@@ -70,7 +70,8 @@ Per slot:
 > quit). Persona's situation right now: <slot note>.
 >
 > Play with the built-in browser (`mcp__Claude_Browser__*`):
-> open a NEW tab, `navigate` to `http://localhost:5183/?devPlayerId=<pt-id><extra>`,
+> open a NEW tab (if `tabs_create` says the pane isn't open, a plain
+> `navigate` opens it), `navigate` to `http://localhost:5183/?devPlayerId=<pt-id><extra>`,
 > then `resize_window` preset `mobile` on that tab and reload. Act through
 > taps (`computer` left_click) and screenshots like a phone player. You may
 > use `read_page`/`find` to locate tap targets, but your persona only "knows"
