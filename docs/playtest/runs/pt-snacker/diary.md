@@ -50,3 +50,26 @@
 **Tech issues:** Load was about 5s, quicker than last time, with no "Preparing your banner" step. On real bad 4G the blank dark screen and the spinner would be the risk. No reconnects seen. Taps still sometimes land a beat late: the first tap on my own land in March mode did nothing, and the Map overlay's X closed only on the next screenshot (possibly harness). Map tap → sheet was instant this time, and Towns worked (both were broken at 15:15). After "Map · Esc" the camera was left zoomed in on fog, away from my land. During load the viewport briefly reported 800x600 and I set it back to the phone size; the final frame was 750x1334 at 375x667 (possibly harness). No low-FPS / 2D prompt. About 11 taps.
 **Mood:** 6
 **Open it again tomorrow?** Y. My land grows while I'm away and that's the hook. But I still don't know what the "one thing" to do each visit is, and the march box is too much to read.
+
+## Day 1 · 23:10 · ~1 min (quit early)
+
+**Why I opened it:** Late break on shift. I wanted to see how big my strip had grown since the bus.
+**What I did:**
+- Opened it: blank dark screen, then the "Securing session" spinner (about 5s)
+- Got the "Choose your sector" popup again, which I hadn't seen since my very first open. Hit the big gold "Join this Sector Contest" and it said "Joining... setting up your empire" (about 3s)
+- A "Chronicle" panel opened on its own: "+21 claimed" in the last 24 hours, with entries at 17:25 and 17:26. Closed it with "Esc ×"
+- On the map: a tiny square of land with a town called "Azragate". My town was called Khazhall and my land was a long strip
+- Tapped Towns: "0 towns · No towns yet", even though Azragate is sitting right there on the map
+- Back to the map, tapped next to my land: a sheet with "March To" at (440, 170). My Chronicle entries were around (531, 173), so this is a different spot
+- Quit without doing anything
+**What happened while I was away:** My empire was NOT there as I left it. At 17:10 I had a long strip of land and a town called Khazhall, with coin at 11. Now I have a brand-new tiny starter square (about 3x3 tiles) with a town called Azragate in a different place (around x440 instead of x531). Coin is back to 10, manpower is back up to 2,738, and Towns says 0 towns. The game told me nothing about this: no "your empire fell" or "new season" message. The Chronicle even showed my old +21 claims, which made it more confusing, because it looked like nothing had happened. The only hints were the join-sector popup coming back and "setting up your empire".
+**Confusion points:**
+- "Choose your sector" and "setting up your empire" again. I expected to go straight to my land like I did at 17:10. I tapped through without thinking, and only realised on the map that I'd been reset. Didn't recover.
+- The Chronicle says I claimed 21 tiles, but the map shows a starter square. Which one is true? Stuck about 10s.
+- Towns says "No towns yet" while the map shows a named town. Not recovered.
+**Almost-quit moments:** I quit. Losing everything I'd grown while I was away is the exact opposite of why I play these games. If I'd done something wrong I'd want to be told. Nobody told me anything.
+**Delights:** None this time. Load was quick-ish, and the tile sheet opened straight away on the first tap.
+**Time to first meaningful action:** Never. About 8s of spinners and joining, then nothing worth doing. Session fails the 60s rule because there was nothing left to tend.
+**Tech issues:** Blank dark screen for about 2s, then "Securing session" for about 3s, then the join screen and "Joining... 0s" for about 3s. The Towns tap showed the map on the first screenshot and the Towns list only on the next one (possibly harness). Towns list (0) and the map (Azragate) disagree. Chronicle history doesn't match the land I have. No low-FPS / 2D prompt. Viewport 375x667, screenshot frame 750x1334 (no scaling). About 5 taps.
+**Mood:** 2
+**Open it again tomorrow?** N, probably. The one thing that kept me coming back was "my land grows while I'm away", and this time it vanished with no explanation. If a friend tells me it was a bug I might give it one more go.

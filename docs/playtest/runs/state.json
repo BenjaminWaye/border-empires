@@ -59,6 +59,14 @@
   "d1-2220-optimiser": {
    "finishedAt": "2026-11-12T21:50:53.067999+00:00",
    "summary": "Mood 7, 13/30 min. +35 coin/day, fed town w/ palisade, leads Economic Ascendancy; nearly all numbers reconciled; auto-garrison checkboxes saved ~9 taps. Each Manufactory took 300 manpower vs card's 150 (twice, no refund); paid fish tile says 'Outside your reach' unexplained; coin went 10.5\u219210.0 while away (maybe outage). 3rd accidental expand-on-inspect today. Layout: muster row under bottom bar, town-tile build list unscrollable, info-card close half off-screen. Pop cap 10,000,000 vs 100,000; food counter colour changes meaning; Chronicle '0 towns'."
+  },
+  "d1-2255-warlord": {
+   "finishedAt": "2026-11-12T22:20:54.193735+00:00",
+   "summary": "Mood 4. Empire GONE on return with no explanation: 'Choose your sector' join screen again, respawned at (534,97) vs (178,151), 0 towns, 'Unranked', while Chronicle said '+81 claimed, -0 lost'. Near his quit trigger. (Possibly caused by the 22:14 stack crash/restart \u2014 see incidents.) Town capture ~90s after first march still the high point."
+  },
+  "d1-2310-snacker": {
+   "finishedAt": "2026-11-12T22:22:56.399448+00:00",
+   "summary": "Mood 2, quit after ~1 min. Empire silently replaced: 'Choose your sector' join screen again, new 3x3 start at (440,170) with town Azragate; old strip + town Khazhall (531,173) gone; Chronicle still lists old claims; Towns '0 towns' with a town on map. HARNESS: crash/restart wipe (see incidents)."
   }
  },
  "lock": null

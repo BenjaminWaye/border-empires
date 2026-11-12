@@ -53,3 +53,47 @@ Harness: phone viewport 375x667 (screenshot frame 750x1334, tap accuracy check p
 - No 2D-fallback prompt appeared.
 **Mood:** 6
 **Open it again tomorrow?** Y. My marches are running and I want to see if I've bumped into anyone. If tonight's bedtime check is just more fog and the coin is still 10, I'm cooling fast. I need somebody to hit.
+
+## Day 1 · 22:55 · 8 min (10 min wall clock 23:09–23:19, incl. 2 min "where's my charger" break)
+
+Harness: phone viewport 375x667 (screenshot frame 750x1334). The tap accuracy check passed, but the viewport reset itself to 800x600 once during load; I set it again and the frame was back to 750x1334. 3D renderer.
+
+**Why I opened it:** In bed. Marches were running when I left at 19:05, so I want to see how big I got and whether I've bumped into Tove yet.
+**What I did:**
+- The "Choose your sector" screen opened again, as if I'd never played. Tapped "Join this Sector Contest" ("Joining... setting up your empire").
+- Landed on Chronicle > Yours: "+81 claimed, -0 lost, 0 towns, 1 built", with entries from 19:05/19:06. Looked good.
+- Chronicle > World: **"UNRANKED"**. Different top five (Ledgerhold 41, Lumen Accord 32...). Last night I was #27.
+- Closed it and my empire was a tiny square of coast in the fog at (534,97). Last night I was at (178,151) with a captured town. Ranks said "You · 0/200 towns". Updates tab was just patch notes, with nothing saying my old empire was gone.
+- Did what I'd do anyway: tapped fog > March To > tapped my own land for a flag (worked first try this time, the bubble sat at the top). Double, Go. Queued north, south and east marches from the same flag using the "Flag (536,97) · N tiles" button.
+- About 1.5 min later: **"TOWN CAPTURED — Thramardelve"**, a fertile coastal town, +12 coin/day once garrisoned. Same thing as last night, different name.
+- Tapped the town's name label, but the tap went through to the fog tile behind it. Got to the town via the Towns tab instead and hit Garrison (0 coin, 20 manpower). Food 0→4, manpower cap 870→1,230.
+- Two "Town survey: signs of Umbrite / Crystal nearby" popups, stacked on top of each other.
+- Minimap (Terrain and Diplomacy lens): only me. Nobody to hit.
+- AFC: "None ready" again. A frontier tile said "Beyond your reach" again.
+- Queued one more march north. Kid break. When I came back, "Waystation activated: Food site" was up, a new grey label "Khazhold Bastion" sat right on my northern edge, and the march was "Fighting at (538,80)". Lights out before it landed.
+
+**What happened while I was away:** I don't really know. The Chronicle said I'd claimed 81 tiles and lost none, but I came back to a brand-new start somewhere else, "Unranked", with 0 towns, after re-joining a "Sector Contest" I'd already joined. Nothing said "your contest ended", "you were reset" or "you were wiped out". Coin was still 10 after 4 hours away.
+**Confusion points:**
+- Big one: where did my empire go? The Chronicle said -0 lost, but my town, my 81 tiles and my #27 are gone. Was it a new round? Did I get rejoined by mistake? I looked for about a minute (World tab, Ranks, Updates) and found nothing. I never worked it out. I just started playing again.
+- Why does the game show the "Choose your sector" join screen again when I already joined?
+- Captured a town and still "Unranked" at the end of the session.
+- Town name labels can't be tapped. The tap goes through to the tile behind.
+- "Beyond your reach" on my own frontier tile again, with no explanation.
+- Coin stuck at 10 for the whole of Day 1. Everything costs 40.
+**Almost-quit moments:** At minute 1, seeing the tiny square at new coordinates. That's my "losing land while away and not understanding why" trigger. I stayed only because the Chronicle said "-0 lost", so it didn't feel like someone beat me. It felt like a glitch or a reset. If it happens again tomorrow, I'm uninstalling.
+**Delights:**
+- Town Captured again within about 90 s of my first march. Still the best moment in the game.
+- The march flow was smooth this time. The bubble was out of the way and the "use existing flag" button is a one-tap repeat.
+- Tracker after the kid break: "Fighting at (538,80)", so I knew where I was straight away.
+- The zoomed-in town with its plots looks lovely.
+**Time to first meaningful action:** ~70 s (load + re-join + a minute puzzling over where my empire went, then the first march). First payoff (town captured) at about 3 min.
+**Tech issues:**
+- Viewport frame jumped to 800x600 during load. I set it again (harness).
+- Load + re-join ≈ 6–8 s, fine.
+- One Chronicle tab tap (World) needed a retry, and the Tracker toggle applied one action late (possibly harness lag).
+- Town name label taps fall through to the tile underneath.
+- Two survey popups stacked; I had to dismiss them one after the other. Waystation popup appeared on top of the map while I was away from the phone.
+- The P badge and the magnifier button changed colour/icon after I used the minimap's Diplomacy lens and stayed that way. It isn't clear what that means.
+- No 2D-fallback prompt.
+**Mood:** 4
+**Open it again tomorrow?** Probably. I'll give it one more go, because the town capture is a real buzz. But I lost everything overnight without a word of explanation, I'm "Unranked", and I still haven't seen another player on my map. If tomorrow's another fresh start or another empty fog-bubble, I'm out.
