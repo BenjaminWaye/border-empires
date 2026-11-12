@@ -27,6 +27,10 @@
   "d1-1725-optimiser": {
    "finishedAt": "2026-11-12T16:30:08.843484+00:00",
    "summary": "Mood 6 (from 7). Inspect-taps do irreversible things without confirm: 'Stage Muster' instantly started a flag; tap near border expanded into neighbour tile. Flag shown x/150 in tracker vs x/744 in Manpower panel; pool drop didn't match fill. 'Active Muster Flags' row hidden under bottom nav, unscrollable. Coin prediction matched exactly; frontier tooltip explained 0 food."
+  },
+  "d1-1750-strategist": {
+   "finishedAt": "2026-11-12T17:10:47.825189+00:00",
+   "summary": "Mood 6. AI diplomacy screen a highlight (personalities, opinion modifiers, alliance prices scale with empire). Town-capture result card taller than 375x667, no scroll/close, button off-screen \u2014 soft-locked twice, needed app restart. Unexplained manpower drain 2270\u2192222 ('60 committed' per march). Both marches hit sea, never reached AI border."
   }
  },
  "lock": null
