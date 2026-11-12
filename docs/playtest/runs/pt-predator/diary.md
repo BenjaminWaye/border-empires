@@ -66,3 +66,54 @@ Harness: phone viewport 375x667, screenshot frame 750x1334 (correct on first che
 **Refill timing:** Manpower panel → "How manpower works": one batch every 4 h (+146/batch for me). No countdown to the next batch visible, so I can't time a 03:00 raid exactly. My 12h truce with Tove runs to ~04:50, so a 03:00 hit means breaking it.
 **Mood:** 5
 **Open it again tomorrow?** Y. Tove took my town and I want it back; the march-slider combat has teeth. But if I can't see Tove's strength or get a clear "you won/lost" next time, I'm done.
+
+## Day 1 · 20:24 · 9 min
+
+Harness: phone viewport 375x667, screenshot frame 750x1334 on first check. Partway through loading the frame jumped to 800x600 (emulation dropped). Re-applied 375x667 and it went back to 750x1334. 3D renderer.
+
+**Why I opened it:** It's been 4 hours, so my manpower batch should be in. Checking whether I've got enough to hit back.
+**What I did:**
+- Loaded straight into the Chronicle: last 24h +119 claimed, −62 lost, −1 town; "Tove +1 · −62 · repelled 6 · 1 failed".
+- Manpower panel: 944/870, "Full", +146 per batch. So it refilled. There's still no countdown to the next batch.
+- Ranks ("The Duke's Seat") now shows victory paths (Town Control, Economic Ascendancy, docks, Diplomatic Dominance) and a power-score standings list. **Tove is #1 with 201. #2 Nordmark has 27, and I'm #23 with 15.** Tove's profile: "#1 · Truce · 9h left". Diplomacy: Tove has 135 tiles (20 last session). Tove is still the only empire I've met.
+- Decided not to break the truce. Hitting a guy 13x my score with ~900 manpower is suicide.
+- Scouting for a weaker target: "March To" a fog tile 15 south of my capital, raised a new muster flag, set the slider to 295. The march crawled about 1 tile every 15–20 s for ~6 min down an empty beach. The tracker said "Fighting at (534,109)" the whole time, with nobody to fight. Got a waystation at the end: +100 coin.
+- Used the coin: AFC "1 ready" → installed **Dwarf Kingdom** (fort build speed +50%, first 3 forts need no titanium) for 40 coin.
+- Tried to build a fort: Build → Military → Fortify said "Need a free FOOD slot". Economy panel: Food 0/0, "No tiles yet". I have 0 towns because Tove took my only one. So no forts.
+- Accidentally expanded onto a mountain at (556,79) while trying to inspect it. Manpower ended at ~97/870. Logged off.
+
+**What happened while I was away:** The Chronicle said I lost 62 tiles and 1 town, repelled 6 attacks and had 1 fail. Readable. Tove went from ~20 tiles to 135 and is now #1 by a mile. Nobody warned me about that: I only found it by opening Ranks.
+**Confusion points:**
+- Manpower: I committed 295 to the march, but my pool went 943 → ~97 and the flag read "324 / 150". I never chose to spend the other ~550. I expected the march to cost 295 plus maybe a small per-tile cost. Never worked out where it went. Not recovered.
+- The march tracker said "Fighting at …" and "Fighting nearby (3 actions active)" on empty neutral beach. I kept expecting an enemy. About 6 min watching for a fight that never came.
+- "Need a free FOOD slot" for a fort. Nothing told me forts depend on food, or that losing my town meant losing all my food. The AFC sold me a fort upgrade I can't use. Stuck, not recovered.
+- Minimap Diplomacy lens has no legend, and choosing it also switched the main map to washed-out colours that hide borders. My "R" badge turned blue in that mode. It took ~1 min to find the way back (minimap → Terrain).
+- Ranks still lists only the top 10 plus me, but this time Tove is #1, so at least I can see the guy who beat me.
+- The "1 needs you" chip appeared, then was gone by the time I opened the tracker.
+
+**Almost-quit moments:**
+- ~20:31, watching the march creep down a beach one tile at a time with the pool draining and nothing to attack. That's exactly the slow-progress-bar feeling I can't stand.
+- ~20:33, "Need a free FOOD slot". My one military tool is locked behind a town I don't have, and the guy who has it is 13x my size. I logged off early (9 of 20 min) because there was nothing left to do with ~100 manpower.
+
+**Delights:**
+- **Power legibility improved:** the standings put Tove at #1 with 201 against everyone else's ~20s. I finally know who's strong. Scary, but clear.
+- The Chronicle 24h summary (claimed/lost/towns, "repelled 6 · 1 failed") told me what happened overnight at a glance.
+- The waystation +100 coin card was a nice payout.
+- The AFC now says "None ready" / "1 ready" honestly. It matched what I could actually install.
+- My empire name "REAPER" is painted across my territory on the map.
+
+**Time to first meaningful action:** ~60 s (load → Chronicle → manpower check). First real decision (march south) ~3 min in.
+**Tech issues:**
+- The viewport emulation reset to 800x600 during load (possibly harness). Re-applied it.
+- Chronicle list wouldn't scroll at 667px height. Only the 24h summary and one entry were visible (layout; it was also cramped last session).
+- The Build panel (Fortify) had no close button, and tapping outside didn't close it. Pressed Escape once to get out.
+- Closing the tile sheet / tapping near the map edge triggered an unintended expansion onto a mountain (possibly harness lag, same as last session).
+- No low-FPS / switch-to-2D prompt seen.
+
+**Exploits / degenerate notes:**
+- A runaway AI: Tove went 20 → 135 tiles in ~4 h and has ~7x the #2 score. A truce with it is the only thing keeping me alive. Breaking it is pointless right now, so the "break truce if it pays" plan doesn't pay.
+- Snowball loop: losing your only town zeroes food, and zero food blocks forts. The loser can't build the defences they need to recover.
+
+**Refill timing:** Still found out only via the manpower panel ("Full", +146 per batch, every 4 h per "How manpower works"). There's no countdown, so I'm guessing my next window is ~00:30.
+**Mood:** 4
+**Open it again tomorrow?** Y, barely. Only because the 03:00 raid is my whole plan. But I've got no food, no forts and no weaker neighbour in sight, and the #1 empire is next door. If the next refill gets eaten by another beach march, I'm out.

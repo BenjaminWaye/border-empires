@@ -3,6 +3,6 @@
  "be-onboarding-checklist-completed:anonymous": "1",
  "be-muster-unlocked:anonymous": "season-1",
  "border-empires-client-changelog-seen-v2": "1794477276494",
- "be-tutorial-guide:anonymous": "{\"status\":\"done\",\"steps\":[\"foothold-take-town\",\"reach-beacon\",\"manifest-open\",\"manifest-commission\",\"build-food-slot\",\"build-first\",\"contest-muster\",\"look-pan\",\"look-zoom\",\"foothold-take-food\",\"manpower-open\",\"turn-activity\",\"turn-finish\"]}",
+ "be-tutorial-guide:anonymous": "{\"status\":\"done\",\"steps\":[\"look-pan\",\"look-zoom\",\"manifest-open\",\"reach-beacon\",\"foothold-take-town\",\"foothold-take-food\",\"manpower-open\",\"manifest-commission\",\"build-food-slot\",\"build-first\",\"turn-activity\",\"turn-finish\",\"contest-muster\"]}",
  "border-empires-renderer-prompt-v1": "1"
 }

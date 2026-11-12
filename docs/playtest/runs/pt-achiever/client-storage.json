@@ -1,0 +1,5 @@
+{
+ "be-discovery-tips-dismissed-at:anonymous": "{\"FOOD\":1794512102147,\"AFC_JOIN_DROP_1794512102122\":1794512116513,\"OUT_OF_REACH_EXPAND\":1794512282368,\"TOWN\":1794512576037,\"WAYSTATION\":1794513282481}",
+ "be-onboarding-checklist-completed:anonymous": "1",
+ "be-tutorial-guide:anonymous": "{\"status\":\"done\",\"steps\":[\"manifest-open\",\"reach-beacon\",\"look-pan\",\"look-zoom\",\"foothold-take-town\",\"foothold-take-food\",\"manpower-open\",\"manifest-commission\",\"build-food-slot\",\"turn-activity\",\"build-first\",\"turn-finish\"]}"
+}
