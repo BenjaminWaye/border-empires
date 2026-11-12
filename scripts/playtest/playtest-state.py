@@ -72,3 +72,29 @@ Play with the built-in browser (`mcp__Claude_Browser__*`): open a NEW tab (if `t
 Obey your profile's behaviour rules (text skimming, interruptions, quit triggers). If you would really quit, quit, and say so.
 
 When done, APPEND to `{diary}` (create it with a `# <your name> — diary` heading if missing) a section using the diary template in rubric.md. Return a 2-line summary: mood score + the single biggest friction.""")
+
+# Per-persona client storage. Dev-bypass sessions have no auth email, so the
+# client scopes guide/checklist/tips state to ":anonymous" — shared by every
+# persona in the one browser. Orchestrator restores each persona's own copy of
+# these keys before its session and saves them after.
+SHARED_KEY_RE = r"(:anonymous$|^border-empires-renderer-prompt-v1$|^border-empires-client-changelog-seen-v2$)"
+DUMP_JS = ("JSON.stringify(Object.fromEntries(Object.keys(localStorage)"
+           f".filter(k=>new RegExp({json.dumps(SHARED_KEY_RE)}).test(k)).map(k=>[k,localStorage.getItem(k)])))")
+if cmd == "ls-dump-js":
+    print(DUMP_JS)
+if cmd == "ls-restore-js":
+    snap = ROOT / "runs" / sys.argv[2] / "client-storage.json"
+    data = json.loads(snap.read_text()) if snap.exists() else {}
+    print("(()=>{const re=new RegExp(" + json.dumps(SHARED_KEY_RE) + ");"
+          "Object.keys(localStorage).filter(k=>re.test(k)).forEach(k=>localStorage.removeItem(k));"
+          "const d=" + json.dumps(data) + ";for(const [k,v] of Object.entries(d))localStorage.setItem(k,v);"
+          "return Object.keys(localStorage).filter(k=>re.test(k));})()")
+if cmd == "ls-save":
+    snap = ROOT / "runs" / sys.argv[2] / "client-storage.json"
+    snap.parent.mkdir(parents=True, exist_ok=True)
+    raw = sys.stdin.read().strip()
+    data = json.loads(raw)
+    if isinstance(data, str):
+        data = json.loads(data)
+    snap.write_text(json.dumps(data, indent=1))
+    print("saved", len(data), "keys")

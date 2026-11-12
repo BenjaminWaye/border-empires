@@ -1,0 +1,8 @@
+{
+ "be-discovery-tips-dismissed-at:anonymous": "{\"TOWN\":1794494474341,\"FOOD\":1794494474342,\"OUT_OF_REACH_EXPAND\":1794495253050,\"WAYSTATION\":1794495960698,\"ENEMY_EMPIRE\":1794497509215,\"FIRST_MUSTER\":1794497568632,\"DOCK\":1794500960213}",
+ "be-onboarding-checklist-completed:anonymous": "1",
+ "be-muster-unlocked:anonymous": "season-1",
+ "border-empires-client-changelog-seen-v2": "1794477276494",
+ "be-tutorial-guide:anonymous": "{\"status\":\"done\",\"steps\":[\"foothold-take-town\",\"reach-beacon\",\"manifest-open\",\"manifest-commission\",\"build-food-slot\",\"build-first\",\"contest-muster\",\"look-pan\",\"look-zoom\",\"foothold-take-food\",\"manpower-open\",\"turn-activity\",\"turn-finish\"]}",
+ "border-empires-renderer-prompt-v1": "1"
+}

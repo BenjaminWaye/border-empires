@@ -53,9 +53,15 @@ Per slot:
    `--fresh` in a Terminal tab and note the outage in `runs/incidents.md`.
 2. Show the Browser pane (`mcp__ccd_view__show_pane` preview) — a hidden
    pane throttles the 3D map and makes taps look laggy.
-3. Spawn **one subagent per persona session** (general-purpose), with the
+3. Restore the persona's client storage: in a Browser tab on
+   `http://localhost:5183/` run the JS printed by
+   `playtest-state.py ls-restore-js <pt-id>` (dev logins share `:anonymous`
+   localStorage keys — see incidents), then close that tab.
+4. Spawn **one subagent per persona session** (general-purpose), with the
    brief below. Never play two personas in one agent: knowledge must not leak.
-4. After it returns, mark the slot done in `runs/state.json` and append its
+5. After it returns, open `http://localhost:5183/`, run the JS from
+   `playtest-state.py ls-dump-js`, pipe the result into
+   `playtest-state.py ls-save <pt-id>`, close the tab. Then mark the slot done in `runs/state.json` and append its
    one-line summary to `runs/log.md`.
 
 ### Subagent brief (fill the <> parts)
