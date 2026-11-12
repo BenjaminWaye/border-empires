@@ -23,7 +23,7 @@
    "minutes": 25,
    "note": "On the train home early. First time opening the game; skeptical.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-1515-snacker",
@@ -35,7 +35,7 @@
    "minutes": 3,
    "note": "Break on shift. Installed from a friend's recommendation, first open.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-1530-optimiser",
@@ -47,7 +47,7 @@
    "minutes": 5,
    "note": "Between meetings. First open: just a peek before tonight's deep dive.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-1600-predator",
@@ -59,7 +59,7 @@
    "minutes": 60,
    "note": "Lecture's over. First time opening the game; looking for prey.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-1710-snacker",
@@ -71,7 +71,7 @@
    "minutes": 3,
    "note": "On the bus, bad 4G connection.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-1725-optimiser",
@@ -83,7 +83,7 @@
    "minutes": 5,
    "note": "Quick check-in between meetings.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-1750-strategist",
@@ -95,7 +95,7 @@
    "minutes": 25,
    "note": "Evening train.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-1845-warlord",
@@ -107,7 +107,7 @@
    "minutes": 15,
    "note": "Just home from work, kids watching TV. First time opening the game.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-1910-newcomer",
@@ -119,7 +119,7 @@
    "minutes": 25,
    "note": "After dinner. Saw the ad, first time opening the game.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-1940-worldbuilder",
@@ -131,7 +131,7 @@
    "minutes": 30,
    "note": "Evening, sketchbook closed. First time opening the game.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-2010-predator",
@@ -143,7 +143,7 @@
    "minutes": 20,
    "note": "Checking if your attack resources have refilled.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-2030-achiever",
@@ -155,7 +155,7 @@
    "minutes": 60,
    "note": "Evening. First time opening the game; wants to see the goals.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-2135-diplomat",
@@ -167,7 +167,7 @@
    "minutes": 40,
    "note": "Evening on the sofa. First time opening the game.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-2220-optimiser",
@@ -179,7 +179,7 @@
    "minutes": 30,
    "note": "Deep evening planning session.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-2255-warlord",
@@ -191,7 +191,7 @@
    "minutes": 10,
    "note": "In bed, phone time before lights out.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d1-2310-snacker",
@@ -203,7 +203,7 @@
    "minutes": 3,
    "note": "Late break.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-0300-predator",
@@ -215,7 +215,7 @@
    "minutes": 20,
    "note": "3 a.m. alarm raid while others sleep.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-0325-snacker",
@@ -227,7 +227,7 @@
    "minutes": 3,
    "note": "Night shift, quiet ward.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-0740-strategist",
@@ -239,7 +239,7 @@
    "minutes": 25,
    "note": "Morning train.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-0810-oldphone",
@@ -263,7 +263,7 @@
    "minutes": 5,
    "note": "Morning check before work.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1015-snacker",
@@ -275,7 +275,7 @@
    "minutes": 3,
    "note": "Coffee break.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1230-diplomat",
@@ -287,7 +287,7 @@
    "minutes": 10,
    "note": "Lunch: checking notifications and messages only.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1245-optimiser",
@@ -299,7 +299,7 @@
    "minutes": 5,
    "note": "Lunch check-in.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1300-snacker",
@@ -311,7 +311,7 @@
    "minutes": 3,
    "note": "Bus, bad 4G connection.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1430-predator",
@@ -323,7 +323,7 @@
    "minutes": 20,
    "note": "Between classes.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1630-optimiser",
@@ -335,7 +335,7 @@
    "minutes": 5,
    "note": "Afternoon check-in.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1750-strategist",
@@ -347,7 +347,7 @@
    "minutes": 25,
    "note": "Evening train.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1830-snacker",
@@ -359,7 +359,7 @@
    "minutes": 3,
    "note": "Waiting in a queue.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1900-newcomer",
@@ -371,7 +371,7 @@
    "minutes": 15,
    "note": "After dinner, day 2.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-1930-achiever",
@@ -383,7 +383,7 @@
    "minutes": 30,
    "note": "Evening.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-2010-diplomat",
@@ -395,7 +395,7 @@
    "minutes": 40,
    "note": "Evening on the sofa.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-2100-optimiser",
@@ -407,7 +407,7 @@
    "minutes": 30,
    "note": "Deep evening planning session.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-2230-warlord",
@@ -419,7 +419,7 @@
    "minutes": 10,
    "note": "In bed. You missed this evening (kid's football) - first look since last night.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d2-2245-predator",
@@ -431,7 +431,7 @@
    "minutes": 20,
    "note": "Night session.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-0810-oldphone",
@@ -455,7 +455,7 @@
    "minutes": 25,
    "note": "Saturday morning, no train - but same habit.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-0930-optimiser",
@@ -467,7 +467,7 @@
    "minutes": 5,
    "note": "Saturday morning check.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1000-snacker",
@@ -479,7 +479,7 @@
    "minutes": 3,
    "note": "Break on a weekend shift.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1100-predator",
@@ -491,7 +491,7 @@
    "minutes": 20,
    "note": "Late-morning raid.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1230-diplomat",
@@ -503,7 +503,7 @@
    "minutes": 10,
    "note": "Lunch: checking notifications.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1300-optimiser",
@@ -515,7 +515,7 @@
    "minutes": 5,
    "note": "Lunch check-in.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1400-snacker",
@@ -527,7 +527,7 @@
    "minutes": 3,
    "note": "Break.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1500-predator",
@@ -539,7 +539,7 @@
    "minutes": 20,
    "note": "Afternoon session. Last session of the test.",
    "final": true,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1600-worldbuilder",
@@ -551,7 +551,7 @@
    "minutes": 30,
    "note": "Saturday afternoon. You skipped yesterday entirely. Last session of the test.",
    "final": true,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1750-strategist",
@@ -563,7 +563,7 @@
    "minutes": 25,
    "note": "Saturday evening. Last session of the test.",
    "final": true,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1845-warlord",
@@ -575,7 +575,7 @@
    "minutes": 15,
    "note": "Saturday evening before dinner.",
    "final": false,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1910-newcomer",
@@ -587,7 +587,7 @@
    "minutes": 20,
    "note": "Saturday evening - decide in character whether you even open it. Last session of the test.",
    "final": true,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-1940-achiever",
@@ -599,7 +599,7 @@
    "minutes": 30,
    "note": "Saturday evening. Last session of the test.",
    "final": true,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-2020-diplomat",
@@ -611,7 +611,7 @@
    "minutes": 40,
    "note": "Saturday evening. Last session of the test.",
    "final": true,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-2110-optimiser",
@@ -623,7 +623,7 @@
    "minutes": 30,
    "note": "Deep evening session. Last session of the test.",
    "final": true,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-2145-snacker",
@@ -635,7 +635,7 @@
    "minutes": 3,
    "note": "Evening. Last session of the test.",
    "final": true,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   },
   {
    "id": "d3-2230-warlord",
@@ -647,7 +647,7 @@
    "minutes": 10,
    "note": "In bed. Last session of the test.",
    "final": true,
-   "extraQuery": ""
+   "extraQuery": "&renderer=3d"
   }
  ]
 }

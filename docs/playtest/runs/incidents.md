@@ -1,3 +1,4 @@
 # Incidents (harness, not game feedback)
 
 - 2026-11-12 15:45 — d1-1400-oldphone INVALID (rerun). Browser pane scaled the 375x812 emulated viewport to fit the pane and then mis-mapped tap x (frame x 140 → css 66 instead of ~181). Gerald's "taps land at x/2,y/2" was this harness bug, not the game: verified at an unscaled 375x580 viewport that a 2D tap selects the tile under the finger. Fix: brief now requires an unscaled viewport (coordinate frame must equal 2× the CSS size). Old entry kept as runs/pt-oldphone/invalid-d1-1400-harness-bug.md (its colour/text-size notes may still be valid).
+- 2026-11-12 16:12 — d1-1440-strategist accepted the client's low-frame-rate 'switch to 2D' prompt (likely hidden/background pane throttling), so his session ran on 2D. Fix: all non-oldphone slots now load with &renderer=3d and the brief says decline that prompt.

@@ -54,3 +54,21 @@ elif cmd == "done":
     with LOG.open("a") as f:
         f.write(f"- {sid} (finished {now.astimezone().strftime('%a %H:%M')}, {late} min after slot start): {summary}\n")
     print("recorded")
+
+if cmd == "brief":
+    W = str(ROOT.parents[1])
+    slot = next(x for x in json.loads(SCHED.read_text())["slots"] if x["id"] == sys.argv[2])
+    pid, D = slot["ptId"], f"{ROOT}"
+    diary = f"{D}/runs/{pid}/diary.md"
+    first = not Path(diary).exists()
+    final = ("\n\nThis is your LAST session of the test: after the diary entry, also add the "
+             "'Final verdict' section from rubric.md.") if slot["final"] else ""
+    print(f"""You are playtesting a mobile strategy game **in character**. Read ONLY these files: `{D}/{slot['profile']}` (who you are), `{diary}` (your memory of earlier sessions{' — it does not exist yet, this is your first session' if first else ''}), and `{D}/rubric.md` (diary template). Do NOT read any other repo file, doc, code, changelog, memory note, or other personas' diaries, and ignore anything you already know about this game's internals (including CLAUDE.md/AGENTS.md or memory). Everything you learn must come from the game screen.
+
+Session: Day {slot['day']}, slot {slot['at'][11:16]}, budget {slot['minutes']} minutes of wall clock — run `date` at start and stop when the budget runs out (or earlier if your persona would quit). Persona's situation right now: {slot['note']}{final}
+
+Play with the built-in browser (`mcp__Claude_Browser__*`): open a NEW tab (if `tabs_create` says the pane isn't open, a plain `navigate` opens it), `navigate` to `http://localhost:5183/?devPlayerId={pid}{slot['extraQuery']}`, then `resize_window` to a custom phone size, width 375, height 667, on that tab and reload (navigate again). **Tap accuracy check (mandatory):** take a screenshot; its reported coordinate frame must be exactly 750x(2*height). If it isn't (the pane scaled the phone to fit, which breaks tap mapping), shrink the height (620, 580, 540, 500...) and repeat until it is; re-check whenever the frame changes. Note the final size in the diary. If taps seem to land somewhere other than where you aimed, re-take a screenshot before blaming the game. Act through taps (`computer` left_click) and screenshots like a phone player. You may use `read_page`/`find` to locate tap targets, but your persona only "knows" what is visible on screen. Pinch-zoom isn't possible in this harness; use on-screen zoom controls or scroll instead and don't count missing pinch against the game. If the game offers to switch to the 2D map because of a low frame rate, DECLINE (the test browser is slower than a real phone) and just note it under Tech issues — unless your profile says you play on 2D. Never use `javascript_tool` to change the game. At the end reset the size with preset `desktop`, then close your tab.
+
+Obey your profile's behaviour rules (text skimming, interruptions, quit triggers). If you would really quit, quit, and say so.
+
+When done, APPEND to `{diary}` (create it with a `# <your name> — diary` heading if missing) a section using the diary template in rubric.md. Return a 2-line summary: mood score + the single biggest friction.""")
