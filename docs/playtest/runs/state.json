@@ -7,6 +7,10 @@
   "d1-1440-strategist": {
    "finishedAt": "2026-11-12T15:12:44.696029+00:00",
    "summary": "Mood 6. Respects 5 victory paths + Empire Integrity. Fed town makes 0 coin and nothing says food gates it; wrong tech pick = ~4-day coin wait. Login name doubled/Enter-map slow; Manufactory 'Place' in town panel silent no-op; long expands show no progress; Gold vs Coin naming; cards clipped at 375px; medieval vs sci-fi naming mix. Played on 2D after accepting low-FPS prompt (harness)."
+  },
+  "d1-1515-snacker": {
+   "finishedAt": "2026-11-12T15:15:04.584921+00:00",
+   "summary": "Mood 5. First expand at ~1 min (~25s game wait). Taps registered one late / wrong target (tile sheet for previous tap; Towns button opened tile sheet) \u2014 SUSPECTED HARNESS (hidden pane throttles 3D rAF), unverified."
   }
  },
  "lock": 1794494367.141351

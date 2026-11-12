@@ -51,9 +51,11 @@ Per slot:
 1. Check the stack: `curl -sf http://localhost:5183 >/dev/null` and
    `lsof -ti tcp:3111 -sTCP:LISTEN`. If down, restart the script **without**
    `--fresh` in a Terminal tab and note the outage in `runs/incidents.md`.
-2. Spawn **one subagent per persona session** (general-purpose), with the
+2. Show the Browser pane (`mcp__ccd_view__show_pane` preview) — a hidden
+   pane throttles the 3D map and makes taps look laggy.
+3. Spawn **one subagent per persona session** (general-purpose), with the
    brief below. Never play two personas in one agent: knowledge must not leak.
-3. After it returns, mark the slot done in `runs/state.json` and append its
+4. After it returns, mark the slot done in `runs/state.json` and append its
    one-line summary to `runs/log.md`.
 
 ### Subagent brief (fill the <> parts)
