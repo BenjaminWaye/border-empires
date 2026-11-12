@@ -82,8 +82,9 @@ Per slot:
 > taps (`computer` left_click) and screenshots like a phone player. You may
 > use `read_page`/`find` to locate tap targets, but your persona only "knows"
 > what is visible on screen. Never use `javascript_tool` to change the game.
-> At the end reset the size with preset `desktop`, then navigate the tab to
-> `file:///private/tmp/` (closing the last tab closes the pane).
+> At the end reset the size with preset `desktop`, then close your tab
+> (if it was the last one the pane closes; the next session's `navigate`
+> reopens it).
 >
 > Obey your profile's behaviour rules (text skimming, interruptions, quit
 > triggers). If you would really quit, quit, and say so.
