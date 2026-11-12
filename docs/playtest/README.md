@@ -72,11 +72,18 @@ Per slot:
 > Play with the built-in browser (`mcp__Claude_Browser__*`):
 > open a NEW tab (if `tabs_create` says the pane isn't open, a plain
 > `navigate` opens it), `navigate` to `http://localhost:5183/?devPlayerId=<pt-id><extra>`,
-> then `resize_window` preset `mobile` on that tab and reload. Act through
+> then `resize_window` to a custom phone size, width 375, height 667, and
+> reload. **Tap accuracy check (mandatory):** take a screenshot; its reported
+> coordinate frame must be exactly 750×(2×height). If it isn't (the pane
+> scaled the phone to fit, which breaks tap mapping), shrink the height
+> (620, 580, 540, 500…) and repeat until it is. Note the final size in the
+> diary. If taps ever seem to land somewhere other than where you aimed,
+> re-take a screenshot before blaming the game. Act through
 > taps (`computer` left_click) and screenshots like a phone player. You may
 > use `read_page`/`find` to locate tap targets, but your persona only "knows"
 > what is visible on screen. Never use `javascript_tool` to change the game.
-> Close your tab at the end and reset its size to desktop first.
+> At the end reset the size with preset `desktop`, then navigate the tab to
+> `file:///private/tmp/` (closing the last tab closes the pane).
 >
 > Obey your profile's behaviour rules (text skimming, interruptions, quit
 > triggers). If you would really quit, quit, and say so.
