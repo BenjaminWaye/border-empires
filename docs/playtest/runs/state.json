@@ -19,6 +19,14 @@
   "d1-1600-predator": {
    "finishedAt": "2026-11-12T15:49:04.412662+00:00",
    "summary": "Mood 5, quit at 30/60 min. AI Tove counter-attacked, took his captured town + 51 tiles; paid 47/50 coin for 12h truce. Can't tell who's strong or who won: Tove's tile count differs across screens (7/19/20/17/31), war tally vs Chronicle disagree, no win/lose result for attacks; Normal/Extra/Double don't change win %. SIMULATION_UNAVAILABLE toast once; offered attack refused 'stage manpower first'; chosen dark red shows blue; rank values stale/inconsistent; no refill countdown. Liked assault modifier list, march slider win%, border-threat alerts, truce deal-builder."
+  },
+  "d1-1710-snacker": {
+   "finishedAt": "2026-11-12T16:26:31.247843+00:00",
+   "summary": "Mood 6. Land grew while away; committed a march ~45s in; 5s load. No clear 'one thing' per visit: March To needs extra 'tap your land' step + commit box with slider/3 options/win-chance; no confirmation after Go; town screen wall of text; 'Map \u00b7 Esc' exit leaves camera on empty fog."
+  },
+  "d1-1725-optimiser": {
+   "finishedAt": "2026-11-12T16:30:08.843484+00:00",
+   "summary": "Mood 6 (from 7). Inspect-taps do irreversible things without confirm: 'Stage Muster' instantly started a flag; tap near border expanded into neighbour tile. Flag shown x/150 in tracker vs x/744 in Manpower panel; pool drop didn't match fill. 'Active Muster Flags' row hidden under bottom nav, unscrollable. Coin prediction matched exactly; frontier tooltip explained 0 food."
   }
  },
  "lock": null
