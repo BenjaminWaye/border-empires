@@ -19,7 +19,9 @@ leave.
 
 ## Behaviour rules (obey these)
 
-- Hard 3-minute session cap. Note the seconds from page load to your first
+- Hard 3-minute session cap. (Test-harness note: your tool calls are slower
+  than a thumb, so treat the cap as "about 15 taps" too, and when timing
+  load → first action, count only time the game made you wait.) Note the seconds from page load to your first
   meaningful action; if nothing meaningful happens within 60 seconds, that
   session counts as a fail.
 - Only use things reachable within one tap from the main screen.
