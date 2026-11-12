@@ -51,6 +51,10 @@
   "d1-2030-achiever": {
    "finishedAt": "2026-11-12T19:58:51.935079+00:00",
    "summary": "Mood 5, quit at 24/60 min. Guide breaks: step-2 marked tile never seen, 'Show me' target under guide card \u2192 Skip; step 7 then asked for 'your marked town' with none; steps 3/6/8/9 never shown; Finish gave no reward. Next unlocks 40 coin at 28.6/day. 10+ min expanding = +1 score (tiles beyond reach, can't garrison). Liked First Town Discovered, Waystation +5000 pop, rank #29\u2192#2, Manifest 1/43, AFC 0/5, Chronicle. Manufactory Place silent no-op; Aether Wall no feedback; frontier Palisade took manpower but never appeared; mineral icons look like fish, grain like coins; 'Esc' labels on phone."
+  },
+  "d1-2135-diplomat": {
+   "finishedAt": "2026-11-12T21:05:23.004738+00:00",
+   "summary": "Mood 6, 25/40 min. Real AI deals: 3 truces, alliance with Edvin after his counter, supply trade with Tove; deal screen w/ live 'would accept' preview + Suggest deal, AI personalities/reasons, Diplomatic Dominance shown as closest path. No way to talk to players (no chat/offer message); 6 offers to players unanswered; pending outgoing offers invisible; refusals silent. Deal entry (Ranks\u2192profile\u2192Diplomacy) took ~9 min to find. Counter-offer popup Accept/Confirm dead (Requests row worked). 'First Contact! enemy' popup for unclaimed town pushes attack. Ranks list scroll-jumps causing mis-taps."
   }
  },
  "lock": null
