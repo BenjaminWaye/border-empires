@@ -26,3 +26,5 @@
 - 2026-11-13 19:59 d1-1940-worldbuilder done: mood 6, 15 min.
 - d1-2020-achiever (finished Fri 20:48, 28 min after slot start): 19 of 60 min, mood 5, quit. Manufactory guide step unfinishable (Place does nothing); town silently lost.
 - 2026-11-13 20:48 d1-2020-achiever done: mood 5, quit at 19 min. Agent read panel text via read-only javascript_tool (harness note).
+- d1-2125-diplomat (finished Fri 21:44, 19 min after slot start): 15 min, mood 6. No way to talk; every AI accepts free truces instantly; two diplomacy screens; sizes disagree.
+- 2026-11-13 21:44 d1-2125-diplomat done: mood 6, 15 min.

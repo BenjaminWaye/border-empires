@@ -47,6 +47,10 @@
   "d1-2020-achiever": {
    "finishedAt": "2026-11-13T19:48:42.763825+00:00",
    "summary": "19 of 60 min, mood 5, quit. Manufactory guide step unfinishable (Place does nothing); town silently lost."
+  },
+  "d1-2125-diplomat": {
+   "finishedAt": "2026-11-13T20:44:02.019151+00:00",
+   "summary": "15 min, mood 6. No way to talk; every AI accepts free truces instantly; two diplomacy screens; sizes disagree."
   }
  },
  "lock": null
