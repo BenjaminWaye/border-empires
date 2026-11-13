@@ -7,3 +7,4 @@
 - 2026-11-13 ~17:00 CET: develop CI red (docs check: docs/house-charges-plan.md links missing galactic-campaign-design.md) -> staging deploys of 6ba0b756e/01c1dfb3e (#2752 guide soft-lock fix) skipped. Staging stays on a930592d9.
 - 2026-11-13 ~19:16 CET: staging deploy ff8735a7b in progress during Sam's session ('Server update in progress' disconnect, one Commission tap failed). develop CI green again; includes #2752 guide soft-lock fix.
 - 2026-11-13 ~19:35 CET: staging now on ff8735a7b (#2752 guide soft-lock fix, #2753 auto-join Sector Contest).
+- 2026-11-13 ~20:2x CET: staging deploy 0bb5cf8da landed between sessions (Merge pull request #2756 from BenjaminWaye/agent/remove-imperial-ward).

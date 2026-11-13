@@ -24,3 +24,5 @@
 - 2026-11-13 19:29 d1-1910-newcomer done: mood 6, 15 min (soft quit).
 - d1-1940-worldbuilder (finished Fri 19:59, 19 min after slot start): 15 min, mood 6. Loves art/cards; fiction not tied together; photo mode leaves UI.
 - 2026-11-13 19:59 d1-1940-worldbuilder done: mood 6, 15 min.
+- d1-2020-achiever (finished Fri 20:48, 28 min after slot start): 19 of 60 min, mood 5, quit. Manufactory guide step unfinishable (Place does nothing); town silently lost.
+- 2026-11-13 20:48 d1-2020-achiever done: mood 5, quit at 19 min. Agent read panel text via read-only javascript_tool (harness note).
