@@ -44,6 +44,8 @@ An orchestrator "tick" fires every ~15 minutes. Each tick: if
 `runs/state.json` has a `lock` younger than 3h, exit. Otherwise set the lock,
 run every due slot not in `done`, **one at a time, oldest first** (one browser
 pane), then clear the lock. Late slots still run; lateness goes in `runs/log.md`.
+Before the first slot, run `scripts/playtest/wipe-staging.sh` (wipes staging once,
+writes `runs/wiped.txt`; a second call is a no-op) and log the new season id.
 After the last Day 3 slot, write `report.md`.
 
 Per slot:
