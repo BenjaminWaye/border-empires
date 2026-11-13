@@ -35,6 +35,10 @@
   "d1-1845-warlord": {
    "finishedAt": "2026-11-13T17:58:41.011701+00:00",
    "summary": "12 min, mood 6. Town in 2 min, then no way to find rivals; coin shown 3 ways."
+  },
+  "d1-1910-newcomer": {
+   "finishedAt": "2026-11-13T18:29:13.795791+00:00",
+   "summary": "15 min, mood 6, soft quit. Stuck after Manufactory step; jargon everywhere."
   }
  },
  "lock": null

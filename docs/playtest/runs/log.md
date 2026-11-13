@@ -20,3 +20,5 @@
 - 2026-11-13 18:45 d1-1830-snacker done: mood 6.
 - d1-1845-warlord (finished Fri 18:58, 13 min after slot start): 12 min, mood 6. Town in 2 min, then no way to find rivals; coin shown 3 ways.
 - 2026-11-13 18:58 d1-1845-warlord done: mood 6, 12 min.
+- d1-1910-newcomer (finished Fri 19:29, 19 min after slot start): 15 min, mood 6, soft quit. Stuck after Manufactory step; jargon everywhere.
+- 2026-11-13 19:29 d1-1910-newcomer done: mood 6, 15 min (soft quit).

@@ -5,3 +5,4 @@
 - 2026-11-13 ~16:08 CET: staging deploy 638bc3999 landed mid-session (Henrik saw 'Server update in progress, reconnecting' >70s and quit). Next deploy a930592d9 in progress at 16:10.
 - 2026-11-13 ~16:20 CET: staging deploy a930592d9 (#2750) landed between sessions.
 - 2026-11-13 ~17:00 CET: develop CI red (docs check: docs/house-charges-plan.md links missing galactic-campaign-design.md) -> staging deploys of 6ba0b756e/01c1dfb3e (#2752 guide soft-lock fix) skipped. Staging stays on a930592d9.
+- 2026-11-13 ~19:16 CET: staging deploy ff8735a7b in progress during Sam's session ('Server update in progress' disconnect, one Commission tap failed). develop CI green again; includes #2752 guide soft-lock fix.
