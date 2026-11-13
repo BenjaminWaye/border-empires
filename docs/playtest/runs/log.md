@@ -22,3 +22,5 @@
 - 2026-11-13 18:58 d1-1845-warlord done: mood 6, 12 min.
 - d1-1910-newcomer (finished Fri 19:29, 19 min after slot start): 15 min, mood 6, soft quit. Stuck after Manufactory step; jargon everywhere.
 - 2026-11-13 19:29 d1-1910-newcomer done: mood 6, 15 min (soft quit).
+- d1-1940-worldbuilder (finished Fri 19:59, 19 min after slot start): 15 min, mood 6. Loves art/cards; fiction not tied together; photo mode leaves UI.
+- 2026-11-13 19:59 d1-1940-worldbuilder done: mood 6, 15 min.

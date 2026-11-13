@@ -39,6 +39,10 @@
   "d1-1910-newcomer": {
    "finishedAt": "2026-11-13T18:29:13.795791+00:00",
    "summary": "15 min, mood 6, soft quit. Stuck after Manufactory step; jargon everywhere."
+  },
+  "d1-1940-worldbuilder": {
+   "finishedAt": "2026-11-13T18:59:30.896373+00:00",
+   "summary": "15 min, mood 6. Loves art/cards; fiction not tied together; photo mode leaves UI."
   }
  },
  "lock": null
