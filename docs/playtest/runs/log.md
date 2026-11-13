@@ -16,3 +16,7 @@
 - 2026-11-13 17:13 d1-1630-optimiser done: mood 6, 3 min, ~45 min late.
 - d1-1750-strategist (finished Fri 18:12, 22 min after slot start): 14 min, mood 6. Coin too scarce for decisions; free truces still dominant.
 - 2026-11-13 18:12 d1-1750-strategist done: mood 6, 14 min.
+- d1-1830-snacker (finished Fri 18:45, 15 min after slot start): 90s, mood 6. Tap-to-claim unreliable: one tap opened jargon panel.
+- 2026-11-13 18:45 d1-1830-snacker done: mood 6.
+- d1-1845-warlord (finished Fri 18:58, 13 min after slot start): 12 min, mood 6. Town in 2 min, then no way to find rivals; coin shown 3 ways.
+- 2026-11-13 18:58 d1-1845-warlord done: mood 6, 12 min.

@@ -27,6 +27,14 @@
   "d1-1750-strategist": {
    "finishedAt": "2026-11-13T17:12:57.553839+00:00",
    "summary": "14 min, mood 6. Coin too scarce for decisions; free truces still dominant."
+  },
+  "d1-1830-snacker": {
+   "finishedAt": "2026-11-13T17:45:35.035612+00:00",
+   "summary": "90s, mood 6. Tap-to-claim unreliable: one tap opened jargon panel."
+  },
+  "d1-1845-warlord": {
+   "finishedAt": "2026-11-13T17:58:41.011701+00:00",
+   "summary": "12 min, mood 6. Town in 2 min, then no way to find rivals; coin shown 3 ways."
   }
  },
  "lock": null
