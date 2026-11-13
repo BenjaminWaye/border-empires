@@ -45,3 +45,42 @@
 - Desktop Ranks layout shows "Your closest path: Resource Monopoly 2%", which I never found in the phone layout.
 **Mood:** 3
 **Open it again tomorrow?** N, probably not. Maybe once at the 4h refill to see if anyone has shown up on my coast, but I came for prey and after 22 minutes I'd seen zero enemies, zero fights, and a ranking that hides the weak and won't tell me where anyone is. If I can't find a target I'm not setting a 3 a.m. alarm for this.
+
+## Day 1 · 22:45 · 7 min
+
+**Why I opened it:** Six hours since I quit. That's past the 4h refill the guide promised, so: is my war chest full, and has anybody turned up on my coast?
+**What I did:**
+- Load dropped me straight into Chronicle → Yours: "Last 24 hours: +100 claimed, -0 lost, +2 towns, 3 built". Nobody touched me.
+- Manpower dial: 2,006 / 1,368, "OVER CAP · NO REGEN". The "How manpower works" note spelled it out: one batch every 4 hours, and no batch while you're over cap. I never got below cap, so the refill I came back for never happened.
+- Watched manpower tick down 2,006 → 1,893 in ~4 min while sitting in menus. Tapped a tile: "Cancel All Waypoints (4)". My marches from 17:00 were still queued six hours later and still eating manpower. Cancelled them all and the drain stopped at 1,855.
+- Diplomacy: "Empires you've met · 0", "Not met yet · 31" (it was 24 earlier). The runt is now House Ashhaven at 9 tiles. Its card says "9 tiles · you have 31", plus truce/alliance/goods. Still no location.
+- Minimap with Terrain, Diplomacy and Resources lenses: only my own S-shaped strip of coast. No other colour anywhere. The black dots turned out to be my own towns.
+- Ranks: #22, score 46. Town Control says "You · 2/210 towns", but the Towns panel lists 3 (Stormfjord is "Unfed"). There's a "docks" path, 0/48. The Relay Beacon text mentions "dock tile", so docks might be my way off the island. Never found one.
+- Towns panel: all three towns show 0.0 coin/day. Bryniswake's own card says +1/day. Economy popup: coin 3.1, +11.2/day (10 of it from the AFC). The next Manifest costs 40 coin, so that's ~3.5 days away. Bryniswake build tabs: Military = Fortify only (Palisade/Fort/Titanium/Thunder Bastion). Infrastructure = Relay Beacon, which mentions a "Siege Battery".
+- Last try: jumped to the north tip, expanded into fog twice (3 tiles/57 MP/26 s, then 6 tiles/114 MP/45 s). It crawled over a mountain, then: Notice "Waypoint cancelled … turned out to be impassable. Got as close as possible." Water on three sides. My island is sealed.
+- Chronicle → World: Tove, the 4-tile runt I wanted to eat this afternoon, is now "Fiercest Attacker" with 2,155 manpower spent. KonradsDelikatessKörv lost 132 tiles. Milo was in "26 flips". Everybody else is at war. I'm on a rock. Quit at 23:06.
+
+**Confusion points:**
+- Refill timing: the guide said "refills every 4 hours", so I timed my return to it. Only the fine print explains that nothing pays out while over cap. The waystation bonus parked me over cap, so my "raid clock" was never running. Understood after ~1 min. Recovered, but it felt like a trap.
+- Old waypoints kept running for 6 hours and silently drained ~150 manpower, maybe more, with nothing shown on the HUD. Only found out by tapping a random tile and seeing "Cancel All Waypoints (4)". ~3 min. Recovered by cancelling.
+- Town count: 3 in Towns, "2/210" in Ranks, "2 Towns +498" in the manpower cap breakdown. I'm guessing the unfed one doesn't count. Not explained.
+- Coin: Towns panel says 0.0/day for every town, the town card says +1/day, the economy popup says towns +1.2/day. Three answers to one question.
+- Ranks Town Control track: my "RE" chip sits at the very top, above Hugo with 12 towns, even though I have 2. Can't read what the vertical position means.
+- Docks: Ranks has a docks path and the beacon mentions dock tiles, but no lens or panel showed me where a dock is or how to get one. Unresolved, and probably the one thing that would get me off this island.
+- Diplomacy: the "Empires you've met" box overlaps the top of the "Not met yet" grid on my screen, so some cards were half-covered while scrolling.
+
+**Almost-quit moments:** 23:05, the "impassable" notice at the north tip. Every edge of my land is water. I have 1,700 manpower, a war branch, fort tiers and a siege hint, and nothing I'm able to aim them at. Quit trigger hit (can't reach anyone, so no combat at all). I quit.
+**Delights:**
+- Opening on "Last 24 hours: -0 lost" is a good hook. It answers "did I get raided?" before I ask.
+- The new "turned out to be impassable. Got as close as possible." notice. Last session marches just vanished into the sea with no word.
+- "How manpower works" is short and honest once you open it.
+- Chronicle World is still the best screen in the game: Tove going from 4-tile runt to Fiercest Attacker in six hours is a story. I just wish I were in it.
+- Possible exploit/degenerate note: queued waypoints persist for hours offline and keep auto-expanding. Free AFK expansion if you're willing to burn manpower (and you're over cap anyway, so manpower is "free").
+**Time to first meaningful action:** ~30 s (load ~20 s, then the 24h summary and manpower dial told me what I came to learn).
+**Tech issues:**
+- Viewport: went straight to the 375x580 that worked last time. Frame was 750x1160 on the first screenshot, then dropped to 800x600 (scaled) during the loading screen. Re-set 375x580 and it held at 750x1160 for the rest. Possibly harness.
+- Screen lags one action behind often (Ranks, Towns, Military tab, Map button all needed a second screenshot). One "Map" tap after closing the economy popup didn't register and needed a second tap. Possibly harness.
+- A drag right after closing a panel errored with "page navigated during drag", but the map did move. Harness.
+- Load ~20 s ("Setting up graphics… Step 1 of 5").
+**Mood:** 2
+**Open it again tomorrow?** N. I came back exactly when the game told me to, and found the refill didn't apply to me, my marches had been bleeding me for six hours, and I'm walled in by sea on every side while a 4-tile nobody is out-fighting the server. Unless someone shows me how to build a dock or cross water, there's nothing here for a predator. Not setting the 3 a.m. alarm.

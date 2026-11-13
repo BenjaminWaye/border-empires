@@ -32,3 +32,5 @@
 - 2026-11-13 22:29 d1-2210-optimiser done: mood 7.
 - d1-2230-warlord (finished Fri 22:38, 8 min after slot start): 8 min, mood 4. Can't find any enemy; coin stuck at 12 vs 70 unlock; leaning toward not returning.
 - 2026-11-13 22:38 d1-2230-warlord done: mood 4.
+- d1-2245-predator (finished Fri 23:06, 21 min after slot start): 7 min, mood 2, quit. Island start, no way to find/reach rivals; stale marches drained manpower 6h unseen; docks never explained.
+- 2026-11-13 23:06 d1-2245-predator done: mood 2, quit at 7 min.
