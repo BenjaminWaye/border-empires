@@ -56,7 +56,6 @@ elif cmd == "done":
     print("recorded")
 
 if cmd == "brief":
-    W = str(ROOT.parents[1])
     slot = next(x for x in json.loads(SCHED.read_text())["slots"] if x["id"] == sys.argv[2])
     pid, D = slot["ptId"], f"{ROOT}"
     diary = f"{D}/runs/{pid}/diary.md"
@@ -67,7 +66,7 @@ if cmd == "brief":
 
 Session: Day {slot['day']}, slot {slot['at'][11:16]}, budget {slot['minutes']} minutes of wall clock — run `date` at start and stop when the budget runs out (or earlier if your persona would quit). Persona's situation right now: {slot['note']}{final}
 
-Play with the built-in browser (`mcp__Claude_Browser__*`): open a NEW tab (if `tabs_create` says the pane isn't open, a plain `navigate` opens it), `navigate` to `http://localhost:5183/?devPlayerId={pid}{slot['extraQuery']}`, then `resize_window` to a custom phone size, width 375, height 667, on that tab and reload (navigate again). **Tap accuracy check (mandatory):** take a screenshot; its reported coordinate frame must be exactly 750x(2*height). If it isn't (the pane scaled the phone to fit, which breaks tap mapping), shrink the height (620, 580, 540, 500...) and repeat until it is; re-check whenever the frame changes. Note the final size in the diary. The test browser runs in the background, so the screen can lag one action behind: after each tap, take a fresh screenshot (wait 1-2 s if needed) before judging what happened, and if a tap seems to land on the wrong thing, retry once before blaming the game; record such cases under Tech issues marked \"possibly harness\". Act through taps (`computer` left_click) and screenshots like a phone player. You may use `read_page`/`find` to locate tap targets, but your persona only "knows" what is visible on screen. Pinch-zoom isn't possible in this harness; use on-screen zoom controls or scroll instead and don't count missing pinch against the game. If the game offers to switch to the 2D map because of a low frame rate, DECLINE (the test browser is slower than a real phone) and just note it under Tech issues — unless your profile says you play on 2D. Never use `javascript_tool` to change the game. At the end reset the size with preset `desktop`, then close your tab.
+Play with the built-in browser (`mcp__Claude_Browser__*`): open a NEW tab (if `tabs_create` says the pane isn't open, a plain `navigate` opens it), `navigate` to `{json.loads(SCHED.read_text())['baseUrl']}/{slot['extraQuery']}` (you are already signed in as this persona; if you ever see a sign-in screen, stop and report it instead of signing in), then `resize_window` to a custom phone size, width 375, height 667, on that tab and reload (navigate again). **Tap accuracy check (mandatory):** take a screenshot; its reported coordinate frame must be exactly 750x(2*height). If it isn't (the pane scaled the phone to fit, which breaks tap mapping), shrink the height (620, 580, 540, 500...) and repeat until it is; re-check whenever the frame changes. Note the final size in the diary. The test browser runs in the background, so the screen can lag one action behind: after each tap, take a fresh screenshot (wait 1-2 s if needed) before judging what happened, and if a tap seems to land on the wrong thing, retry once before blaming the game; record such cases under Tech issues marked \"possibly harness\". Act through taps (`computer` left_click) and screenshots like a phone player. You may use `read_page`/`find` to locate tap targets, but your persona only "knows" what is visible on screen. Pinch-zoom isn't possible in this harness; use on-screen zoom controls or scroll instead and don't count missing pinch against the game. If the game offers to switch to the 2D map because of a low frame rate, DECLINE (the test browser is slower than a real phone) and just note it under Tech issues — unless your profile says you play on 2D. Never use `javascript_tool` to change the game. At the end reset the size with preset `desktop`, then close your tab.
 
 Obey your profile's behaviour rules (text skimming, interruptions, quit triggers). If you would really quit, quit, and say so.
 
@@ -98,3 +97,25 @@ if cmd == "ls-save":
         data = json.loads(data)
     snap.write_text(json.dumps(data, indent=1))
     print("saved", len(data), "keys")
+
+# Staging sign-in (harness-only). The real login UI only offers email links,
+# so the orchestrator signs each persona in through the app's own hidden
+# legacy email/password controls before the persona agent starts. Credentials
+# live in .local-data/staging-accounts.json (gitignored) and never go into a
+# persona agent's prompt.
+CREDS = ROOT.parents[1] / ".local-data" / "staging-accounts.json"
+if cmd == "signout-js":
+    print("(async()=>{await new Promise(r=>{const q=indexedDB.deleteDatabase('firebaseLocalStorageDb');q.onsuccess=q.onerror=q.onblocked=()=>r();});"
+          "Object.keys(localStorage).filter(k=>k.startsWith('firebase:')).forEach(k=>localStorage.removeItem(k));return 'signed-out';})()")
+if cmd == "signin-js":
+    pid = sys.argv[2]
+    c = json.loads(CREDS.read_text())[pid]
+    mode = "register" if (len(sys.argv) > 3 and sys.argv[3] == "register") else "login"
+    btn = "#auth-register" if mode == "register" else "#auth-login"
+    print("(()=>{const box=document.querySelector('.auth-legacy-controls');box.hidden=false;"
+          "const set=(sel,v)=>{const el=document.querySelector(sel);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};"
+          f"set('#auth-email',{json.dumps(c['email'])});set('#auth-password',{json.dumps(c['password'])});"
+          f"set('#auth-display-name',{json.dumps(c['displayName'])});"
+          f"document.querySelector({json.dumps(btn)}).click();box.hidden=true;return {json.dumps(mode)};}})()")
+if cmd == "mark-registered":
+    d = json.loads(CREDS.read_text()); d[sys.argv[2]]["registered"] = True; CREDS.write_text(json.dumps(d, indent=1)); print("ok")
