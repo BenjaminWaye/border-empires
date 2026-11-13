@@ -23,6 +23,10 @@
   "d1-1630-optimiser": {
    "finishedAt": "2026-11-13T16:13:17.949256+00:00",
    "summary": "3 min, mood 6. Town promised +12/day, shows +0 after garrison; food shortage unexplained."
+  },
+  "d1-1750-strategist": {
+   "finishedAt": "2026-11-13T17:12:57.553839+00:00",
+   "summary": "14 min, mood 6. Coin too scarce for decisions; free truces still dominant."
   }
  },
  "lock": null

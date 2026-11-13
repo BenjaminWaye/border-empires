@@ -14,3 +14,5 @@
 - 2026-11-13 17:07 d1-1430-predator done: mood 3, quit at 22 min (no prey reachable).
 - d1-1630-optimiser (finished Fri 17:13, 43 min after slot start): 3 min, mood 6. Town promised +12/day, shows +0 after garrison; food shortage unexplained.
 - 2026-11-13 17:13 d1-1630-optimiser done: mood 6, 3 min, ~45 min late.
+- d1-1750-strategist (finished Fri 18:12, 22 min after slot start): 14 min, mood 6. Coin too scarce for decisions; free truces still dominant.
+- 2026-11-13 18:12 d1-1750-strategist done: mood 6, 14 min.
