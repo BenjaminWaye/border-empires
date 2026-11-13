@@ -1,4 +1,29 @@
 {
- "done": {},
+ "done": {
+  "d1-0740-strategist": {
+   "finishedAt": "2026-11-13T15:09:52.792066+00:00",
+   "summary": "Retry: reached map, ~11 min, mood 6. Free truces + Envoy perk = dominant opener; numbers mismatch; server-update reconnect at end."
+  },
+  "d1-0810-oldphone": {
+   "finishedAt": "2026-11-13T15:36:21.136904+00:00",
+   "summary": "14 min, mood 6, 2D. Finished guide; auto-closing popups eat slow taps; ? badge covers Back."
+  },
+  "d1-0850-optimiser": {
+   "finishedAt": "2026-11-13T15:41:02.852767+00:00",
+   "summary": "3 min, mood 7. Coin +11.5/day but sources only explain 10."
+  },
+  "d1-1015-snacker": {
+   "finishedAt": "2026-11-13T15:44:19.952801+00:00",
+   "summary": "2 min, mood 6. Expand great but unsignposted; Build-first paragraph nearly quit."
+  },
+  "d1-1430-predator": {
+   "finishedAt": "2026-11-13T16:07:49.983161+00:00",
+   "summary": "22 min of 60, mood 3, quit. No way to find/reach prey; island start; marches vanish at sea."
+  },
+  "d1-1630-optimiser": {
+   "finishedAt": "2026-11-13T16:13:17.949256+00:00",
+   "summary": "3 min, mood 6. Town promised +12/day, shows +0 after garrison; food shortage unexplained."
+  }
+ },
  "lock": null
 }

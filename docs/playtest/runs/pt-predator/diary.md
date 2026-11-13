@@ -1,0 +1,47 @@
+# Jay — diary
+
+## Day 1 · 16:45 · 22 min
+
+**Why I opened it:** Spare half hour in the afternoon, new war game, I want to find the weakest guy on the map and hit him before he knows I exist.
+**What I did:**
+- Founded "Red Reaper", red. Sector contest said "4 of 100 Houses" — thin server, fine, less competition.
+- Went straight to Ranks: victory paths (Town Control, Economic Ascendancy, Diplomatic Dominance) plus a "Standings · power score" list. Top 10 shown (Hugo 389 … Kara 173), then me at #24 with 16. Ranks 11–23 — exactly the weak ones I want — are hidden.
+- Tapped Kara: profile shows rank, best finish, peak score/tiles, pacts. No location, no "show on map".
+- Followed the guide: dragged map (fog everywhere), built a Relay Beacon (70 manpower, instant). It revealed a town and the town (Bryniswake) was simply mine. Garrisoned it.
+- Manifest (tech): the War branch is there but the tree window is a thin strip on my phone. Commissioned Titanium Forge (10 coin → unlocks Fort). That unlocked an AFC upgrade: took Pacification Routines (+100% attack vs Planetary Defense incl. barbarians, +25 coin per tile taken).
+- Ticked "Garrison farm tiles automatically" — food went from -4 to +4/+13.
+- Manpower panel: 2,750 / 1,170, "OVER CAP · NO REGEN", +246 per batch; guide says manpower "refills every 4 hours". So that's my raid clock: spend down below cap, come back every 4h.
+- Chronicle → World: headlines (fastest expansion Hugo +73 tiles, bloodiest battle Hugo vs Rasmus "60 manpower lost"). I'm sitting on 2,700 — battles here are tiny compared to my pile.
+- Diplomacy: "Not met yet · 24" with tile counts. Found the runt: Tove, 4 tiles. Opened her card: Truce 12h / Truce 24h / Alliance / goods. Still no way to see where she is.
+- Spent the rest pushing out: two more beacons (8–12 s now, not instant), then "Expand To" long routes into fog (3, 10, 7, 32, 14 tiles, ~40–540 manpower, 23 s–4 min each). Picked up Haldisreach and Stormfjord Beacon towns for free along the way ("Town Captured" cards). Two waystations: one revealed tiles, one gave +1,000 manpower over cap.
+- Every route ended at open sea. My land is an island with long thin coastal spits; the marches dead-end and the red path just disappears. Quit at 17:07 without ever seeing another empire.
+
+**Confusion points:**
+- Ranks hides 11–23, the weakest players. Diplomacy shows all 24 with tile counts, but Ranks and Diplomacy disagree for the same player (Hugo "leader 1750 tiles" in Ranks vs 250 tiles in Diplomacy). Which number is power? ~3 min, never resolved.
+- No way to locate any empire from Ranks/Diplomacy/minimap. I know Tove is the weakest, I can offer her a truce, but I can't find her. Unresolved.
+- "Capture" a town = expand onto an empty tile. Got a "Town Captured" splash with no fight. Expected a garrison to beat.
+- Long "Expand To" routes into fog: the path re-plans every few seconds, then vanishes at a coast with no message. "Cancel All Waypoints (3/4)" kept growing, and manpower kept dropping (2,700 → 2,200 in ~4 min) without the frontier visibly moving. I couldn't tell what I was paying for. ~6 min, not recovered.
+- Ticked auto-garrison and tapped Garrison in the same panel → "Action failed: tile is not one of your frontier tiles". Auto-garrison had already taken it. Recovered in seconds.
+- Manpower showed 2,742 against "Capacity 870" on the first screen. Above cap from the start, unexplained until I opened the panel.
+- AFC choices changed between my first look and after commissioning a Manifest item (different 5 options). Not explained.
+- Relay Beacon greyed out on a far frontier tile ("Beyond your reach"). Fine once the tooltip explained it.
+- Rank stayed "#19" after +80 tiles in 20 minutes (more than the day's "fastest expansion" headline). Felt stale.
+
+**Almost-quit moments:** 16:55–17:07. Watching the march crawl about one tile every 15–20 s down a coastal spit, then dead-end in the sea, three times. That's my quit trigger in its purest form: a slow progress bar with no drama, and here not even combat at the end. I actually quit at 17:07.
+**Delights:**
+- Chronicle "World" headlines (Bloodiest Battle, Toughest Target, Fastest Expansion). Exactly the kind of feed that tells me who to fear and who's bleeding.
+- Diplomacy list with tile counts let me pick a target (Tove, 4 tiles) in seconds.
+- Pacification Routines text ("Court pays for every one cleared"): bounty on barbarians, sounds like fun if I ever see one.
+- "Manpower refills every 4 hours" was stated plainly by the guide. I know when to come back.
+- Possible degenerate strat: waystations give +1,000 manpower above cap and over-cap stock doesn't decay. Stockpile before a strike. Also the first Relay Beacon is instant and auto-annexes a town in reach: town grabbing costs ~70 manpower and zero fighting.
+**Time to first meaningful action:** ~150 s (load ~25 s + setup + Ranks browse; the first beacon/town grab came around 3 min in).
+**Tech issues:**
+- Tap accuracy: 375x667 rendered scaled (frame 800x600). Shrunk to **375x580**, frame 750x1160 OK. Mid-session the pane dropped the emulation once (frame went back to 800x600 desktop layout and a tap hit Ranks instead of Settings). Re-set it. Possibly harness.
+- Screen lags one action behind constantly (screenshot after a tap often shows the previous state). Harness.
+- Mouse-wheel scroll sometimes ignored on the Ranks panel; drag-to-scroll selected page text instead of scrolling, and left blue text-selection highlight over the whole HUD for minutes. Possibly harness (touch emulation), but the game doesn't block text selection on drag.
+- Load: "Securing session / Downloading your world / Shaping the land" ~25 s.
+- Sign-in screen shows "Sign in to your empire / Choose your preferred method" stacked above "Found your first standard", and the footer says "Fly app api-staging…" (stale infra text on a player screen).
+- Manifest tree viewport is ~50 px tall on a 580 px phone screen, under the guide bubble, which also overlaps the "Manifest" title.
+- Desktop Ranks layout shows "Your closest path: Resource Monopoly 2%", which I never found in the phone layout.
+**Mood:** 3
+**Open it again tomorrow?** N, probably not. Maybe once at the 4h refill to see if anyone has shown up on my coast, but I came for prey and after 22 minutes I'd seen zero enemies, zero fights, and a ranking that hides the weak and won't tell me where anyone is. If I can't find a target I'm not setting a 3 a.m. alarm for this.

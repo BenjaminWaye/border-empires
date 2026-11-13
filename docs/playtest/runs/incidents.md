@@ -1,2 +1,7 @@
 # Incidents (harness, not game feedback) — staging run
 
+- 2026-11-13 15:51–15:54 CET: staging API returned 502/503 for ~3 min right after the season-44 wipe (14:51:24Z). Henrik's first session hit it ("Connection interrupted", then a false "3D crashed" fallback to 2D — real client bug: connection failure counted as a 3D crash).
+- 2026-11-13 15:56 CET: harness — subagent's tap on "Enter the map" was blocked by the pane's permission check because the setup screen also shows a stray "Sign in to your empire" heading. Henrik's slot stopped before the map; rerun as a retry. Brief now says the nation setup form is part of the game.
+- 2026-11-13 ~16:08 CET: staging deploy 638bc3999 landed mid-session (Henrik saw 'Server update in progress, reconnecting' >70s and quit). Next deploy a930592d9 in progress at 16:10.
+- 2026-11-13 ~16:20 CET: staging deploy a930592d9 (#2750) landed between sessions.
+- 2026-11-13 ~17:00 CET: develop CI red (docs check: docs/house-charges-plan.md links missing galactic-campaign-design.md) -> staging deploys of 6ba0b756e/01c1dfb3e (#2752 guide soft-lock fix) skipped. Staging stays on a930592d9.
