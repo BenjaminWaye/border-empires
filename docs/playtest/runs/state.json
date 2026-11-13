@@ -51,6 +51,14 @@
   "d1-2125-diplomat": {
    "finishedAt": "2026-11-13T20:44:02.019151+00:00",
    "summary": "15 min, mood 6. No way to talk; every AI accepts free truces instantly; two diplomacy screens; sizes disagree."
+  },
+  "d1-2210-optimiser": {
+   "finishedAt": "2026-11-13T21:29:02.711579+00:00",
+   "summary": "15 min, mood 7. Coin 10->40.9/day; 'Fed' town earning 0 until plots garrisoned, reason cut off at phone width; headline income ~12% above items."
+  },
+  "d1-2230-warlord": {
+   "finishedAt": "2026-11-13T21:38:48.014492+00:00",
+   "summary": "8 min, mood 4. Can't find any enemy; coin stuck at 12 vs 70 unlock; leaning toward not returning."
   }
  },
  "lock": null

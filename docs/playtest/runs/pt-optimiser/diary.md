@@ -68,3 +68,46 @@
 **Tech issues:** Pane dropped phone emulation after load again (frame 800x600); re-applied at 375x580 (frame 750x1160 verified) — possibly harness. Building the beacon dimmed the screen ~2 s before the capture card appeared. Guide "?" badge (11) overlaps the Manpower panel title. Towns table header squashed: "PopulationGrowth/min" run together. Town detail stat cards are cut off (Food upkeep value and Manpower cap subtext hidden), not scrollable sideways that I could find.
 **Mood:** 6
 **Open it again tomorrow?** Y — tonight's deep session has one job: find out how to make food. If food turns out to unlock the town's 12 coin, I'm happy; if the coin numbers still don't add up after that, I'm out.
+
+## Day 1 · 22:14 · 15 min
+
+**Why I opened it:** Evening planning session with one job: work out how to make food, and see if feeding the town gets me the promised 12 coin/day.
+**What I did:**
+- Checked coin: 12.4 (was 10.3 at 16:30, about 9/day against the stated 10/day, close enough). Economy still listed only AFC +10.0/day. Food 4 / 0, short 4.
+- Manifest: found it's a tech tree. Read Hyperfeed Seedstock (unlocks Hydrogarden: +2 FOOD slots on *grain* tiles only), Industrial Tooling (unlocks Manufactory: +10 coin instantly, +1/day, +10% town coin, stacks; and Reclamation Works).
+- Minimap (magnifier) → Resources lens. Jumped to a forest; purple swirls = Umbrite clues (tile Details says so). Tapped a wooden structure: it was a **Waystation**. One tap claimed the tile (10 m.p.) and paid **+100 coin**. No confirm step.
+- Commissioned Hyperfeed Seedstock (10 coin). That unlocked AFC Upgrade I. The six options were different from this morning's four. Installed **Founding Concession** (free): first 3 towns +50% coin, need 2 fewer FOOD slots. Food went −4 → −2.
+- Found a row of **fish** tiles on my own coast. Tile Details: "+2 FOOD, requires Garrison". Garrisoned one (20 m.p.), then ticked "Garrison fish tiles automatically". It garrisoned the other 3 straight away (−60 m.p.). Food went to 3 / 12.
+- Town now "Fed" but still **+0 coin/day**. The Build Plots card was cut off ("0 built · 4 to…"); `find` showed it said "4 to garrison". Tapped a dark plot next to the town and ticked "Garrison these automatically", which garrisoned all 4 (−80 m.p.). **Coin jumped to +31.4/day.**
+- Fortified the town with a Palisade (30 m.p., 1 min, 1 FOOD). The tier picker lists all 4 tiers with cost, defence multiplier and upkeep.
+- Commissioned Industrial Tooling (40 coin; price rose from 10 after my first commission). Built 3 Manufactories (150 m.p. + 1 FOOD each).
+- Integrity is tappable now. Read the open-sides explainer, used "Show weak tiles" (8).
+- Victory Race: Maritime 0/48 docks for me, Linnea 12. Chronicle logs every build with coin gained.
+- Found the Manifest scrolls **sideways** (tiers I/II/III, War, Manpower columns). Found "Reserve Custody Cadre" there (Manpower Tier I → Ancillary Depot, +150 m.p. cap), which solves this morning's mystery. Saved my 93 coin for tomorrow.
+
+**My model (checked against the game):**
+- **Town coin** = 10 base × 1.2 (Fertile) × 1.5 (Founding Concession) = 18 ✓. Then × (1 + 0.1 per Manufactory) + 1 per Manufactory: with 2 → 18×1.2+2 = 23.6 ✓; with 3 → 18×1.3+3 = 26.4 ✓. Exact matches.
+- **Headline coin** = listed sources × ~1.12: (18+10)×1.12 = 31.4 ✓, (23.6+10)×1.12 = 37.7 ✓, (26.4+10)×1.12 = 40.9 ✓. This morning (10 → 11.5) fits the same pattern. My guess: the hidden extra is an Integrity bonus ("your income and growth bonus scales with this score"), but the Economy panel never lists it. Once mid-build the headline showed exactly the sum (33.6) with no bonus, then it came back after reopening.
+- **Town coin needs:** (a) town garrisoned, (b) food met, (c) all support plots garrisoned. Only (a) was ever told to me ("gains begin once garrisoned"). (b) shows as "Unfed". (c) only shows in a truncated card.
+- **Food:** fish +2 each when garrisoned; each fish also got "Agrarian Works +1" that I never built (probably from Hyperfeed). Used = town 4 − 2 (Concession) + Palisade 1 + Manufactory 1 each = 6 ✓. But the "Town support 4" line and the town card's "4 slots" ignore the −2, so the lines don't add up to the total unless you know.
+- **Manpower:** 2989 − 10 − 80 (4 fish) − 30 − 80 (4 plots) − 450 (3 Manufactories) = 2339 ✓. Still over cap 1,230, so regen is idle.
+- **Integrity:** 19 garrisoned tiles × 4 = 76 sides = 27 open + 9 walls + 2×20 shared ✓. But how 27 open sides becomes 91% isn't shown. It dropped 95 → 91 when I garrisoned fish.
+
+**What happened while I was away:** Nothing hostile. Coin ticked up about as stated. Manpower didn't move (over cap).
+**Confusion points:**
+- Town Fed but +0 coin, no reason given. The real blocker (4 ungarrisoned plots) was only in a card cut off at phone width: "0 built · 4 to…". Stuck about 3 min. Recovered only because I tapped a plot by luck.
+- The headline coin/day is about 12% above the listed sources and the bonus is never itemised. Model above. Partly recovered (a guess, not confirmed).
+- One tap on a Waystation claimed the tile and spent manpower with no confirm. Lucky it was good.
+- Manifest cost went 10 → 40 → 70 with no warning that each commission raises the next price.
+- Manifest scrolls sideways and nothing hints at it. Morning-me thought it had 2 items. The tree window is only about 180 px tall on my phone.
+- AFC Upgrade I showed different options tonight than this morning (Frontier Doctrine etc. gone). Unexplained.
+- "Agrarian Works ×4 +1" in food sources. I never built it.
+- Town card "Food upkeep 4 slots" ignores the Concession's −2.
+- Towns list showed Growth 0.0 while the town card showed +7.93/m.
+- Economy panel doesn't update while it's open. I had to close and reopen to see the 3rd Manufactory's effect.
+**Almost-quit moments:** About 22:20, town "Fed" and still +0/day. That was strike three on coin and I was close to calling it. Finding the plot garrison rule two minutes later, and then every number matching my spreadsheet to the decimal, flipped it.
+**Delights:** Once I knew the rules, every modifier was exact. I predicted 23.6 and 26.4 and got them. The auto-garrison checkboxes (fish, town plots) saved me about 8 taps and are exactly what I want. The Fortify tier table is great. The Integrity explainer finally exists, and the open/wall/border counts add up. The Chronicle logs every completion with coin. The fish tile's "Requires: Garrison" card is clear. The +100 coin Waystation was a nice surprise.
+**Time to first meaningful action:** ~2 min (commissioned Hyperfeed). Reading panels first, by choice. Waystation at ~1:30 by accident.
+**Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 during loading (twice, including after a reload); re-applied, fine, possibly harness. The screen lags one action, so taps on info cards sometimes registered late (Hydrogarden card opened when I'd tapped Industrial Tooling), possibly harness. The guide card reopened over the Manifest after reload. The "?" badge overlaps the Manifest coin line and the Manpower title. The town Build Plots card text is cut off ("4 to…"). The Dev tracker briefly showed 2/3 after ticking auto-garrison, then went back to 1/3. On reload the game opened straight onto Chronicle.
+**Mood:** 7
+**Open it again tomorrow?** Y. My spreadsheet finally reconciles, I have 93 coin banked, and tomorrow's job is to choose between Reserve Custody Cadre and Titanium Forge (the Fort path) and to find out where docks come from for Maritime. If the hidden ~12% turns out *not* to be Integrity, that's a problem.

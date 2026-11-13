@@ -46,3 +46,49 @@ Harness: phone viewport 375x667, screenshot frame 750x1334 (verified; the pane b
 - World tab in Chronicle sat on "Loading…" ~3 s.
 **Mood:** 6
 **Open it again tomorrow?** Y — I captured a town and unlocked the war module, so I want to see if I can finally hit someone. But if bedtime is another 10 minutes of watching a dotted line, I'm out.
+
+## Day 1 · 22:30 · 8 min (incl. 2 min interruption)
+
+Harness: phone viewport 375x667, screenshot frame 750x1334 (verified; frame dropped to 800x600 once during load again, re-applied the size and it held).
+
+**Why I opened it:** In bed, 10 minutes before lights out — I unlocked the war module, so tonight I want to hit someone.
+**What I did:**
+- Loaded (~10 s). Landed on the Chronicle: "+35 claimed, 0 lost, +1 town". Good, nothing was taken while I was away.
+- Opened the minimap to find an enemy. Only my own strip of land. Switched the lens to Diplomacy: still only me.
+- Jumped north, tapped some sand and turned out to have queued 3 waypoints by accident (manpower dropping, no panel came up until a later tap).
+- Ranks → Hugo leads 12/210 towns. Hugo's profile: "#1 · No pact · Diplomacy". No way to see where he is.
+- AFC: nothing ready. Manifest: next upgrade 70 coin — I have 12. Towns: my town still says 0.0 coin/day, town panel says +1/day.
+- Town build tab: "Titanium Weapons Factory" needs a free TITANIUM slot; Military tab only offers Fortify. Nothing to attack with.
+- Went to the far west edge of my land and hit Expand To into the fog (queued #4).
+- Diplomacy: 31 empires "Not met yet". Hugo has **284 tiles, I have 19**. That hurt.
+- Found a field of grain farms up north, Expand To on one (queued #5), then "Jump to front of queue". It started claiming.
+- Ticked "Garrison farm tiles automatically" on the claimed grain.
+- Chronicle World: I'm **#24** (was #21 this evening). Tove and Konrads are having a war somewhere I can't see.
+- [Interrupted 2 min at ~minute 6, didn't need a charger, did need water. Came back and remembered: chasing the grain and still looking for a fight.]
+- Chronicle: now +83 claimed today. Still #24. Lights out.
+**What happened while I was away:** Chronicle opened on its own and showed claims since 18:58 (+1 tile at 22:29) and 0 lost. Clear and reassuring. Didn't notice anything else had changed: same 12 coin, same food 20.
+**Confusion points:**
+- Tapping a sand tile queued a waypoint with no panel or confirmation. Manpower started ticking down and I only found "Cancel All Waypoints (3)" when the panel finally showed. ~30 s confused, recovered.
+- Manpower dropped all session (2,325 → 1,813) against a "Capacity 1,035" label. Not sure if that's spending, decay or both. Not recovered.
+- Expand To only queues behind earlier waypoints. I had to open Progress and find "Jump to front of queue" to get the grain now. Once it's active, the panel shows two "Cancel waypoint" buttons.
+- "Beyond your reach" chip on my own frontier grain tile: tapped it, nothing happened. No idea what it means.
+- Still can't find a single enemy: minimap, Ranks and Diplomacy all name rivals but none shows where they are. Hugo's card even says "their armies are spent", like an invitation, and I've got no way to get to him. ~3 min across the session. Not recovered.
+- Coin: 12 coin, next Manifest step 70, town 0.0/day in the list vs +1/day in the panel. Feels like a wall.
+- My own land is hard to pick out in the Diplomacy lens (everything is pale blue), and I couldn't find how to switch it back off.
+**Almost-quit moments:** ~22:33, seeing "Hugo 284 tiles · you have 19" and "You #24" with nothing to spend and nobody to hit. Only stayed because the grain field was right there to grab.
+**Delights:**
+- Chronicle on open: "0 lost". Exactly what I wanted to know first.
+- Grain farms with big wheat icons. Obvious "take me" targets.
+- "Jump to front of queue" did what it said, and claims came in quickly after that (+10 tiles in one go).
+- Auto-garrison checkbox for farms, same as fish. One tap.
+- Hugo's "Merchant · armies are spent" blurb has personality.
+**Time to first meaningful action:** ~3.5 min (Expand To into the fog). Before that it was all menus.
+**Tech issues:**
+- Load ~10 s, right at my limit.
+- Viewport dropped to 800x600 during load (harness).
+- Screen kept showing the result one action late (possibly harness, background browser).
+- First taps on map tiles gave no panel. Later, a panel for an earlier tap appeared (possibly harness lag, but the waypoints were real).
+- Hugo's profile and the Diplomacy deal panel wouldn't scroll with the scroll gesture (possibly harness).
+- Coin shows 12 in the top bar and "You have 11" in the Diplomacy goods list.
+**Mood:** 4
+**Open it again tomorrow?** N (leaning). Two sessions in, I've hit nothing, I'm sliding down the ranks (21 → 24), I'm stuck on 12 coin and the leader has 15x my land. I'll only open it again if a notification says someone has bordered me.

@@ -28,3 +28,7 @@
 - 2026-11-13 20:48 d1-2020-achiever done: mood 5, quit at 19 min. Agent read panel text via read-only javascript_tool (harness note).
 - d1-2125-diplomat (finished Fri 21:44, 19 min after slot start): 15 min, mood 6. No way to talk; every AI accepts free truces instantly; two diplomacy screens; sizes disagree.
 - 2026-11-13 21:44 d1-2125-diplomat done: mood 6, 15 min.
+- d1-2210-optimiser (finished Fri 22:29, 19 min after slot start): 15 min, mood 7. Coin 10->40.9/day; 'Fed' town earning 0 until plots garrisoned, reason cut off at phone width; headline income ~12% above items.
+- 2026-11-13 22:29 d1-2210-optimiser done: mood 7.
+- d1-2230-warlord (finished Fri 22:38, 8 min after slot start): 8 min, mood 4. Can't find any enemy; coin stuck at 12 vs 70 unlock; leaning toward not returning.
+- 2026-11-13 22:38 d1-2230-warlord done: mood 4.
