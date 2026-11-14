@@ -38,3 +38,24 @@ Ranked by personas affected × severity. Sessions: 15 (+1 harness-voided). Sourc
 
 ## Positives
 One-tap expand; victory-path screen; AI temperaments; priced alliances with "would accept / wants X more" preview and reasons; Hydrogarden/capital art and codex cards; auto-garrison checkboxes; manpower math adds up; marches now report "turned out to be impassable".
+
+# Day 2 additions (2026-11-14, up to 18:45)
+
+Fixed and live on staging: #2765 #2759 #2758 #2760 #2761 #2762 #2764 #2763. Open: #2767 (Show on map), #2768 (dock card).
+
+New bugs/layout:
+- Break Truce unreachable at 375px (strategist).
+- Relay Beacon placement Confirm hidden under bottom nav at 375x580 (snacker quit).
+- Integrity panel says +12% income, measured accrual over 4h shows none; Economy headline 36.4 vs 40.9 elsewhere (optimiser).
+- Food lines sum to 8, total says 6; coin shown 3 ways on one screen (optimiser, diplomat, strategist).
+- Titanium source unfindable; "Reveal Titanium" shows nothing; Resources lens has no legend (optimiser x3).
+- Manifest price jumped 40→70 with no warning (oldphone).
+- Truce offer popup lands during map load → accepted blind (diplomat).
+- Supply deal ended silently, town went unfed (strategist).
+- Neighbour border not drawn, only "Inside Linnea Reach" label (strategist).
+- Tapping an unclaimable tile silently sets a waypoint (oldphone).
+- Settings close cut off above screen; Tracker covers map; Manifest columns cut (oldphone).
+- Chronicle auto-opens on patch notes; empty grey map ~30s after closing it (diplomat, snacker).
+- Stale 0 coin still possible in tile sheet/menu (review of #2758).
+
+Retention: predator skipped 03:00 and 14:30; snacker skipped 13:00 then quit 18:30; diplomat says Day 3 is last if raids stay unanswerable.
