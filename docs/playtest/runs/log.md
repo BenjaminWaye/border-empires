@@ -50,3 +50,5 @@
 - 2026-11-14 12:47 d2-1230-diplomat done: mood 5.
 - d2-1245-optimiser (finished Sat 12:51, 6 min after slot start): mood 7. Integrity +12% explains hidden bonus; but Economy headline now 36.4 vs 40.9 (bonus dropped?); titanium unfindable.
 - 2026-11-14 12:51 d2-1245-optimiser done: mood 7.
+- d2-1300-snacker (finished Sat 13:14, 14 min after slot start): Skipped in character (mood 3): last two opens started with losses; no positive reason to return.
+- 2026-11-14 13:14 d2-1300-snacker: skipped in character (retention loss).

@@ -12,3 +12,5 @@
 - 2026-11-14 ~10:1x CET: staging on 529f498a6 Merge pull request #2765 from BenjaminWaye/agent/day1-bugs-guide-manufactory (bug-fix merge train: #2765 Manufactory, #2759 abandon confirm landing).
 - 2026-11-14 ~11:00 CET: bug-fix merge train done — #2765 #2759 #2758 #2760 #2761 #2762 #2764 #2763 merged to develop; staging deploying (personas from Lena 12:30 on see them).
 - 2026-11-14 ~11:xx CET: staging on eef35f7fc (all 8 Day-1 bug-fix PRs live from Lena 12:30 on).
+- 2026-11-14 12:58 CET: staging API 502 during deploy of 87c423780 Merge pull request #2757 from BenjaminWaye/claude/tile-offset-grid-removal-bsad4p.
+- 2026-11-14 ~13:10 CET: staging back (200) on 87c423780.

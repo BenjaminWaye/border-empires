@@ -117,3 +117,17 @@
 - Bottom nav tabs are tight together; the "H" button sits flush against "Manifest".
 **Mood:** 4
 **Open it again tomorrow?** N, probably not. Being greeted by "lost 12 tiles" and an empty map on my coffee break is the opposite of calm. The free Garrison button was nice, but I can't see what my taps are growing any more.
+
+## Day 2 · 13:00 · 0 min
+
+**Why I opened it:** I didn't. On the bus with bad 4G, I saw the icon on my home screen and scrolled past it.
+**What I did:**
+- Thought about opening it, remembered the coffee break ("lost 12 tiles", grey empty map, "No towns yet") and opened something else instead.
+**What happened while I was away:** Don't know, didn't look. That's the point: I didn't want to find out what else KonradsDelikatessKörv took.
+**Confusion points:** None this time, because I didn't open it. The questions from last time are still open: where did my town go, and what are my taps growing now?
+**Almost-quit moments:** The whole session. Two things put me off: bad 4G meant a loading card at best and a reconnect spinner at worst, and the last two opens started with losses. A shaky connection plus probably more bad news isn't worth it for a 3-minute bus ride.
+**Delights:** None.
+**Time to first meaningful action:** n/a. I didn't open the app, so this counts as a fail for the session.
+**Tech issues:** None seen (didn't launch). The browser was never opened, so there's no viewport.
+**Mood:** 3
+**Open it again tomorrow?** N, probably not, unless something pulls me back (a notification that says something nice, like "your land is safe" or "coins collected"). Right now the app means "see what you lost", and I'm not opening that on purpose.
