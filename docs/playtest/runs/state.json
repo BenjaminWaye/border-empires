@@ -99,6 +99,10 @@
   "d2-1300-snacker": {
    "finishedAt": "2026-11-14T12:14:09.747357+00:00",
    "summary": "Skipped in character (mood 3): last two opens started with losses; no positive reason to return."
+  },
+  "d2-1430-predator": {
+   "finishedAt": "2026-11-14T13:44:13.032309+00:00",
+   "summary": "Skipped in character (mood 2): nothing pulls him back; no notifications."
   }
  },
  "lock": null

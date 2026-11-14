@@ -98,3 +98,17 @@
 **Tech issues:** None (browser not opened).
 **Mood:** 2
 **Open it again tomorrow?** N. A 3 a.m. alarm is the most commitment I'll give a war game, and this one gave me nothing to aim it at: walled in by sea, nobody findable, and a refill clock that doesn't run while I'm over cap. If a friend told me "docks let you cross" or a notification said someone had landed next to me, I might look once in daylight. Not at 3 a.m.
+
+## Day 2 · 14:30 · 0 min
+
+**Why I opened it:** I didn't. Twenty minutes between lectures is exactly when I'd check a game that had a fight waiting for me. This one doesn't. Last night I said I'd look once in daylight if a friend told me how docks work or the game told me someone had landed on my coast. Neither happened. No message, no notification, nothing from anyone. So I scrolled ranked-shooter clips and went to class.
+**What I did:**
+- Nothing. Didn't open the browser or the game.
+**What happened while I was away:** Unknown. The game told me nothing: no push, no email, no "your coast is under attack" or "a rival is now in reach". It's been about 15 hours since I quit at 23:06 and it hasn't tried to pull me back once.
+**Confusion points:** None new. Still open from Day 1: no way off my island (docks are hinted at but I never found one), no way to locate any empire from Ranks/Diplomacy/minimap, and manpower doesn't refill while I'm over cap.
+**Almost-quit moments:** Already quit (Day 1, 23:06). Quit trigger: no reachable enemy means no combat.
+**Delights:** None.
+**Time to first meaningful action:** n/a (session skipped).
+**Tech issues:** None (browser not opened).
+**Mood:** 2
+**Open it again tomorrow?** N. Second slot in a row I've skipped. The only things that would bring me back are something outside the game (a friend, a notification) or proof I can reach another empire. The game has given me neither, so to me it's basically uninstalled.
