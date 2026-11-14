@@ -34,3 +34,5 @@
 - 2026-11-13 22:38 d1-2230-warlord done: mood 4.
 - d1-2245-predator (finished Fri 23:06, 21 min after slot start): 7 min, mood 2, quit. Island start, no way to find/reach rivals; stale marches drained manpower 6h unseen; docks never explained.
 - 2026-11-13 23:06 d1-2245-predator done: mood 2, quit at 7 min.
+- d2-0300-predator (finished Sat 03:14, 14 min after slot start): Skipped in character (mood 2): stuck on island, nothing to attack.
+- 2026-11-14 03:14 d2-0300-predator: skipped in character (retention loss).

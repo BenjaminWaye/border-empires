@@ -63,6 +63,10 @@
   "d1-2245-predator": {
    "finishedAt": "2026-11-13T22:06:30.264587+00:00",
    "summary": "7 min, mood 2, quit. Island start, no way to find/reach rivals; stale marches drained manpower 6h unseen; docks never explained."
+  },
+  "d2-0300-predator": {
+   "finishedAt": "2026-11-14T02:14:11.123729+00:00",
+   "summary": "Skipped in character (mood 2): stuck on island, nothing to attack."
   }
  },
  "lock": null

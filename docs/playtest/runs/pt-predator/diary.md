@@ -84,3 +84,17 @@
 - Load ~20 s ("Setting up graphics… Step 1 of 5").
 **Mood:** 2
 **Open it again tomorrow?** N. I came back exactly when the game told me to, and found the refill didn't apply to me, my marches had been bleeding me for six hours, and I'm walled in by sea on every side while a 4-tile nobody is out-fighting the server. Unless someone shows me how to build a dock or cross water, there's nothing here for a predator. Not setting the 3 a.m. alarm.
+
+## Day 2 · 03:00 · 0 min
+
+**Why I opened it:** I didn't. The 3 a.m. raid was the whole reason I'd play this way, and there's nobody I can raid. I quit at 23:06 and didn't set the alarm. I slept.
+**What I did:**
+- Nothing. No alarm, no login. The game never ran in this slot.
+**What happened while I was away:** Unknown. I didn't open it, and the game has no push or alert that would have woken me ("you're under attack", "someone landed on your coast", "a dock is now reachable"). Nothing pulled me back.
+**Confusion points:** None this session. Last night's are still open: no way to leave my island (docks hinted at but never located), and no way to find any empire on the map.
+**Almost-quit moments:** Already quit (Day 1, 23:06). Quit trigger: no reachable enemy means no combat at all.
+**Delights:** None.
+**Time to first meaningful action:** n/a (session skipped).
+**Tech issues:** None (browser not opened).
+**Mood:** 2
+**Open it again tomorrow?** N. A 3 a.m. alarm is the most commitment I'll give a war game, and this one gave me nothing to aim it at: walled in by sea, nobody findable, and a refill clock that doesn't run while I'm over cap. If a friend told me "docks let you cross" or a notification said someone had landed next to me, I might look once in daylight. Not at 3 a.m.
