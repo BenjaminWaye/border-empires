@@ -67,6 +67,10 @@
   "d2-0300-predator": {
    "finishedAt": "2026-11-14T02:14:11.123729+00:00",
    "summary": "Skipped in character (mood 2): stuck on island, nothing to attack."
+  },
+  "d2-0325-snacker": {
+   "finishedAt": "2026-11-14T02:31:05.123388+00:00",
+   "summary": "2 min, mood 5. Boxed in by a hostile neighbour; one-tap claim became Launch Attack (won)."
   }
  },
  "lock": null

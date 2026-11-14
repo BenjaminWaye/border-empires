@@ -36,3 +36,5 @@
 - 2026-11-13 23:06 d1-2245-predator done: mood 2, quit at 7 min.
 - d2-0300-predator (finished Sat 03:14, 14 min after slot start): Skipped in character (mood 2): stuck on island, nothing to attack.
 - 2026-11-14 03:14 d2-0300-predator: skipped in character (retention loss).
+- d2-0325-snacker (finished Sat 03:31, 6 min after slot start): 2 min, mood 5. Boxed in by a hostile neighbour; one-tap claim became Launch Attack (won).
+- 2026-11-14 03:31 d2-0325-snacker done: mood 5.

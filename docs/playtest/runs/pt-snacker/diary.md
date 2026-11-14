@@ -57,3 +57,31 @@
 - The guide panel covers the top third of the map, so a tap there landed on nothing useful.
 **Mood:** 6
 **Open it again tomorrow?** Y. Claiming is quick and calming, but I need to see a number go up that I understand.
+
+## Day 2 · 03:25 · 2 min
+
+**Why I opened it:** Night shift, ward's quiet, 3 a.m. tea break. Quick tend.
+**What I did:**
+- Opened the app: "Securing session / Building your map / Drawing your map" card, then the map in about 10 s.
+- The guide was back open (I'd minimised it last time), now "3/15". Tapped "–" again to shrink it to the "?" badge.
+- Tapped a green grass tile at the top, like last time. Instead of claiming, a panel: "Grassland, Hostile, KonradsDelikatessKörv, Odds 100%, Launch Attack". Closed it.
+- Tapped a brown sand tile on the left. Same thing: Hostile, same name.
+- Nothing else to do, the button was big and said 100%, so I tapped "Launch Attack".
+- A little figure appeared on my land. The top bar said "Expanding 4…", then "Battle 10s".
+- About 20 s later: a green "Victory" card, "Sand was conquered from KonradsDelikatessKörv. Lost 10 manpower." Closed it and put the phone away.
+**What happened while I was away:** Nobody told me, but someone called KonradsDelikatessKörv now owns all the land around me. Every tile I tried was "Hostile". Coins went 11 → 15, which is nice, but no message said so.
+**Confusion points:**
+- The tiles I used to claim with one tap are now "Hostile" to someone I've never met. I expected to keep growing quietly. Stuck about 10 s, then I just attacked because it was the only big button.
+- The top bar said "Expanding" before it said "Battle", and the little figure showed up on a different tile from the one I'd picked. I couldn't tell what was happening to what.
+- "Lost 10 manpower" and "-10 MP": I don't know what manpower is or if 10 is a lot. The big circle number dropped 2,701 → 2,661.
+- The guide came back fully open even though I'd minimised it yesterday.
+**Almost-quit moments:** Seeing "Hostile" on two tiles in a row. At 3 a.m. I don't want a fight, I want a garden. If the attack hadn't been one tap with "100%" on it, I'd have closed the app.
+**Delights:** The green "Victory" card. It felt good, and it was quick. Coins were up to 15 when I opened, so I did earn something while away.
+**Time to first meaningful action:** about 10 s of game waiting (loading card). The first thing that actually did something (Launch Attack) was about 60 s after page load, because two taps went into "Hostile" panels first. Borderline pass.
+**Tech issues:**
+- Final viewport 375x580 (frame 750x1160). It jumped to 800x600 while loading again and I had to set the size again. Possibly harness.
+- Closing panels and the Victory card showed up one screenshot late (about 1-2 s). Possibly harness.
+- The top-bar status "Expanding 4…" was cut off at the edge of its box.
+- The Victory card covers the top-left third of the map until you close it.
+**Mood:** 5
+**Open it again tomorrow?** Y, but wobbling. The win felt good, but being boxed in by a stranger means every tap is now a fight. That's not the calm thing I come here for.
