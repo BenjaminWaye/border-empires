@@ -199,3 +199,46 @@
 **Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on the "Finishing up…" screen again (every session); re-applied, fine. Possibly harness. **The game auto-switched to 2D** ("3D crashed this browser on the last attempts"). I declined with "Try 3D again" and 3D loaded fine, so the crash was probably the test browser; noting it anyway. The Integrity panel wouldn't scroll with the wheel again (2 sessions now); I reached the lower sections only by jumping to them. Possibly harness. The magnifier tap showed up one screenshot late. Possibly harness.
 **Mood:** 6
 **Open it again tomorrow?** Y, just. Tonight's deep session: (1) one more timed coin sample to confirm 36.4 vs 40.8, (2) explore outward to find titanium, since the map won't show it to me. If the Integrity bonus is still a phantom after that, trust drops a lot.
+
+## Day 2 · 21:14 · 15 min
+
+**Why I opened it:** Deep evening session: take one more timed coin sample (36.4 vs 40.8/day), then go and find titanium myself, since the map won't show me any.
+**What I did:**
+- Economy: coin 59.2 at 21:15, headline +36.4/day (Towns 26.4 + AFC 10.0).
+- Tapped an unclaimed forest outside my NE border to inspect it. **The tap itself started "Expanding 8s"** with no confirm. Claimed (145, 55) for 10 m.p. It was "Beyond your reach": no garrison, no beacon.
+- "Garrison Many…" → "Select frontier tiles": nothing happened, twice (0 selected, no message).
+- Built a Relay Beacon at (143, 56) (70 m.p., 12 s). Integrity 91% → 90%.
+- Minimap jump east → tapped a tan tile to inspect → **another one-tap expand**: Sand (149, 53), 11 m.p., beyond reach. Its Details: "Crystal deposits likely within a few tiles, revealed by Aether Resonance Core". The link deep-links into the Manifest.
+- Town Support: built a **4th Manufactory** (150 m.p., 1 min, "Place" step). Predicted the result first (see model).
+- Ranks during the build: Linnea leads economy at 350.2/day and titanium with 25/244 tiles. So titanium exists, just nowhere near me.
+- **Explore** on a fog tile launched a free scout drone with a radar sweep. It revealed a **mountain range** to my north ("Mountains block normal land expansion and attacks").
+- One more accidental one-tap expand onto Plains (138, 50), 11 m.p., beyond reach.
+- Re-checked (145, 55): now in reach after the beacon, so garrisoned it (20 m.p.).
+- Tried a 2nd beacon there ("50 manpower · instant") → got stuck in placement mode (see Tech issues). Reloaded to get out.
+- Second drone flight east → **First Contact: Edvin** (rank #6, 202 tiles vs my 21). The deal screen said "Edvin would accept a 24h truce on these terms". Offered it → **Truce agreed**.
+
+**My model (checked against the game):**
+- **Coin, measured again:** 52.4 at ~16:45 → 59.2 at 21:15 = +6.8 in 4.5 h = **36.3/day**. With the Integrity bonus it would be 40.8/day (+7.65). **Third independent measurement that the +12% was not paid** between lunch and 21:15.
+- **4th Manufactory prediction:** town 18 × 1.4 + 4 = **29.2** → Economy showed Towns +29.2 ✓. Coin +10 instantly (59 → 69) ✓. Food 7 / 12 (Manufactory ×4) ✓. Manpower −150 ✓.
+- **But the headline is flipping.** *Before* the Manufactory finished, the sources were unchanged (26.4 + 10) but the headline read **+40.8** (with bonus), where at 21:15 it had read +36.4. After the build it reads **+43.9** = 39.2 × 1.12. Victory Race also says "You · 40.8 coin/day". So Economy (sometimes), Victory Race and Integrity all claim the bonus, while my accrual all afternoon says it wasn't paid. Whether it's paid *now*, I can't tell: 69.4 → 69.6 over 5 min is inside rounding.
+- **Integrity formula:** income effect = −15% + 30% × score (90% → +12% ✓). New text: "New empires keep at least 90% until 50 garrisoned tiles". So 90% is a **floor**, not my real score. Open sides now 35 vs a 25 threshold (perfect blob 20). 21 tiles × 4 = 84 = 35 open + 9 walls + 2 × 20 ✓. My isolated outpost garrison made the real score worse, but the floor hides it.
+- **Manpower:** 2,339 → 2,329 (expand 10) → 2,259 (beacon 70) → 2,248 (sand expand **11**) → 2,098 (Manufactory 150) → 2,087 (plains expand **11**) → 2,067 (garrison 20) ✓. Expanding forest costs 10, sand/plains 11, never explained. Still 837 over cap, so regen is idle.
+- **Reach:** a beacon brought a tile 2 away into reach. The beacon's own card only says "Local vision +5". Nothing states the reach radius.
+- **Titanium:** forest hints at Umbrite, sand at Crystal, mountains/plains at nothing. Titanium Forge "Reveals Titanium deposits on the map", so there are none in my ~15×18 explored patch. I'll have to drone further.
+
+**What happened while I was away:** Nothing hostile. Coin +6.8, exactly 36.4/day.
+**Confusion points:**
+- **Tapping an unclaimed tile expands immediately.** I did it 3 times tonight wanting to *inspect* (31 m.p., 3 outlying tiles I can't garrison). Owned or fog tiles open an info sheet, but unclaimed land acts on one tap. Recovered (cheap), but annoying.
+- The coin headline changes between 36.4, 40.8 and 43.9 with identical inputs. I still can't say which number is real. About 2 min. Not recovered.
+- "Select frontier tiles" in Garrison Many does nothing silently (probably because the only frontier was out of reach, but it doesn't say so).
+- Beacon card says "vision +5" only, yet it's the reach tool. Reach radius undocumented.
+- Explore greyed while the drone was out, with no reason or timer.
+- Towns list still shows Coin/day 0.0 for my town while its card says +26/day.
+- Diplomacy "Goods" shows "Crystal · 5 spare". Crystal isn't in my top bar or Economy.
+- Integrity "90%" is a floor and only says so in body text. My real compactness is worse.
+**Almost-quit moments:** The coin headline flip (36.4 → 40.8 with no change) is still my quit trigger in waiting. Not tonight, because every *component* number (town 29.2, food, manpower) matched my sheet to the decimal.
+**Delights:** 4th Manufactory prediction exact (29.2). The scout drone is lovely: free, visual radar sweep, and it found mountains and a neighbour. The deal screen *tells you* whether the AI will accept before you offer. That's exactly the transparency I want, and the truce made me feel safe. Tile Details now hint which resource is nearby and link to the Manifest item that reveals it. The Integrity panel explains its formula fully.
+**Time to first meaningful action:** ~30 s after the map loaded (read Economy; coin sample).
+**Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on "Building your map…" again; re-applied, fine. Possibly harness. It held after my mid-session reload. **Beacon placement mode on garrisoned land: the Cancel/Confirm panel is hidden behind the bottom nav bar.** Only the "Placing Relay Beacon — click a tile to move, then confirm" line peeks above the nav. Tapping the tile, the banner, other tabs and scrolling didn't help, and the mode survived opening and closing panels. Only a reload got me out; the beacon was never placed (no manpower spent). A `ref` click on "Confirm" landed mid-screen and opened Diplomacy instead (possibly harness). Screens lagged one action several times (tile sheet, Garrison Many, magnifier) (possibly harness). Integrity panel briefly rendered blank while scrolling.
+**Mood:** 6
+**Open it again tomorrow?** Y. I have a truce, a mountain wall to the north, a clean economy model, and a plan (drone further for titanium, fill gaps to fix my real Integrity). But the coin headline needs to pick one number, and one-tap-to-expand needs a confirm or I'll keep wasting manpower.

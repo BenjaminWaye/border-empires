@@ -127,6 +127,10 @@
   "d2-2010-diplomat": {
    "finishedAt": "2026-11-14T19:31:19.372450+00:00",
    "summary": "17 min, mood 6. Found 3 human players (Konrads, Meadowmere=Sam, Gerald) and sent alliance offers; no chat/reply/online indicator; truces auto-renew free; ally card shows wrong options; overlapping lists."
+  },
+  "d2-2100-optimiser": {
+   "finishedAt": "2026-11-14T20:29:39.473361+00:00",
+   "summary": "15 min, mood 6. Measured accrual 36.3/day 3rd time = Integrity +12% not paid while panels claim it; beacon Confirm hidden (2nd persona); one tap expands without confirm."
   }
  },
  "lock": null

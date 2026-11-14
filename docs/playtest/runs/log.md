@@ -66,3 +66,5 @@
 - 2026-11-14 19:50 d2-1930-achiever done: mood 3, quit.
 - d2-2010-diplomat (finished Sat 20:31, 21 min after slot start): 17 min, mood 6. Found 3 human players (Konrads, Meadowmere=Sam, Gerald) and sent alliance offers; no chat/reply/online indicator; truces auto-renew free; ally card shows wrong options; overlapping lists.
 - 2026-11-14 20:31 d2-2010-diplomat done: mood 6. Pending alliance offers to Gerald (pt-oldphone) and Meadowmere (pt-newcomer) — cross-persona interaction.
+- d2-2100-optimiser (finished Sat 21:29, 29 min after slot start): 15 min, mood 6. Measured accrual 36.3/day 3rd time = Integrity +12% not paid while panels claim it; beacon Confirm hidden (2nd persona); one tap expands without confirm.
+- 2026-11-14 21:29 d2-2100-optimiser done: mood 6.
