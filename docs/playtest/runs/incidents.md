@@ -16,3 +16,4 @@
 - 2026-11-14 ~13:10 CET: staging back (200) on 87c423780.
 - 2026-11-14 16:45 CET: harness — Priya's load fell back to 2D ('3D crashed this browser'). Likely cause: orchestrator sign-in reloads/closes the tab while 3D is still starting, which the client counts as a crash. Consider signing in with ?renderer=2d to avoid poisoning the 3D crash counter.
 - 2026-11-14 ~18:5x CET: staging deploy e83e57dec (Merge pull request #2766 from BenjaminWaye/ccr-8f60ea16-3x3241) — includes scout drone Explore (63e354505).
+- 2026-11-15 00:0x: harness finding — the browser pane sends mouse clicks, not touch; on desktop input a click on an unclaimed tile expands immediately (deliberate), while real touch taps only inspect. 'One tap expands / silent waypoint' reports from personas are partly harness. Also: personas use @example.com, so email alerts (attacks, offers, manpower full) never reach them; 'nothing pulls me back' is partly harness.
