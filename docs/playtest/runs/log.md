@@ -44,3 +44,5 @@
 - 2026-11-14 08:29 d2-0810-oldphone done: mood 7.
 - d2-0850-optimiser (finished Sat 09:00, 10 min after slot start): 2 min, mood 7. Prediction matched; Titanium source unexplained; coin headline +12% unexplained; food 8 vs 6.
 - 2026-11-14 09:00 d2-0850-optimiser done: mood 7.
+- d2-1015-snacker (finished Sat 10:31, 16 min after slot start): 2 min, mood 4. Lost 12 tiles + town to KonradsDelikatessKörv overnight; 30s empty grey map; first action at 100s.
+- 2026-11-14 10:31 d2-1015-snacker done: mood 4.

@@ -85,3 +85,35 @@
 - The Victory card covers the top-left third of the map until you close it.
 **Mood:** 5
 **Open it again tomorrow?** Y, but wobbling. The win felt good, but being boxed in by a stranger means every tap is now a fight. That's not the calm thing I come here for.
+
+## Day 2 · 10:15 · 2 min
+
+**Why I opened it:** Coffee break on the ward. Quick tend before handover.
+**What I did:**
+- Opened the app: "Securing session / Building your map / Drawing your map" card ("Step 5 of 5. About 2s left"), about 8 s.
+- It opened straight onto a big "Chronicle" panel. Skimmed one line: "Lost 12 tiles ... to KonradsDelikatessKörv". Closed it with the X (took two tries to see it go, possibly harness lag).
+- The map behind was just grey fog, no land, no town. The guide was back open again ("Zoom in and out", 4/15). Tapped "Hide guide".
+- Tapped the pink "H" button hoping it would take me home. It opened a "Your Empire" page (rank #32). Tapped "Map" to go back. Still grey fog.
+- Tapped "Towns": "No towns yet". My town is gone. Back to the map.
+- Tapped the magnifier, then the middle of the map. Suddenly my land appeared: a big pink spiky building, forest and farms.
+- Tapped forest on the left: "Your frontier" with "Build Relay Beacon 70 m.p." again. Closed it.
+- Tapped a gold wheat icon on a farm: "Garrison, 0 coin, 20 manpower, Instant (10 free left)". Big gold button, free, so I tapped it. "Dev 0/3" became "Dev 1/3" and the big circle went 5,097 → 5,077. No toast. Put the phone away.
+**What happened while I was away:** The game did tell me this time: it opened on the Chronicle saying I'd lost 12 tiles to KonradsDelikatessKörv (plus a red "-12 lost" box). That's a gut punch to open on during a coffee break. "Towns: No towns yet" suggests I lost my town too. Coins 15 → 12.
+**Confusion points:**
+- Opening onto a list of losses instead of my map. I expected my garden. Recovered in about 5 s by closing it.
+- After closing it, the map was empty grey fog for about 30 s and four taps. I thought my whole empire was gone. The "H" button doesn't take you home, it opens a profile page. It only came back after I tapped the magnifier and the map (not sure which one did it).
+- "No towns yet" on Day 2, when I definitely had one. Nobody said "your town was taken" in words I could skim.
+- Every tile I tapped was "Your frontier" with jargon buttons (Relay Beacon, Stage Muster, m.p.). No more one-tap "Expanding" claims.
+- "Garrison" did something (Dev 1/3) but I don't know what it gives me. No toast, no visible win.
+**Almost-quit moments:** The empty grey map after the Chronicle of losses. If it had stayed grey for one more tap I'd have closed the app and probably not reopened it today.
+**Delights:** The map finally drawing in, with the big pink building and the farms, looked lovely. The Garrison button was big, free and instant, which is exactly my kind of button.
+**Time to first meaningful action:** about 8 s of game waiting (loading card). But the first thing that did anything (Garrison) was about 100 s after page load, mostly because the map showed only fog for about 30 s. Fail by feel, borderline by the 60 s rule (the fog counts as the game making me wait).
+**Tech issues:**
+- Final viewport 375x580 (frame 750x1160). It jumped to 800x600 during loading again and I set it again. Possibly harness.
+- Chronicle close and "Hide guide" showed up one screenshot late (about 1-2 s). Possibly harness.
+- After closing the Chronicle the 3D map showed only grey fog/grid with no terrain for about 30 s, through two tab switches, until I tapped the magnifier and the map. Could be the test browser being slow, but it looked like the camera was pointing at nothing.
+- Camera jumped to a closer framing when the tile panel opened, then back after closing (same as yesterday).
+- The guide reopened again despite being hidden in earlier sessions.
+- Bottom nav tabs are tight together; the "H" button sits flush against "Manifest".
+**Mood:** 4
+**Open it again tomorrow?** N, probably not. Being greeted by "lost 12 tiles" and an empty map on my coffee break is the opposite of calm. The free Garrison button was nice, but I can't see what my taps are growing any more.

@@ -9,3 +9,4 @@
 - 2026-11-13 ~19:35 CET: staging now on ff8735a7b (#2752 guide soft-lock fix, #2753 auto-join Sector Contest).
 - 2026-11-13 ~20:2x CET: staging deploy 0bb5cf8da landed between sessions (Merge pull request #2756 from BenjaminWaye/agent/remove-imperial-ward).
 - 2026-11-13 ~21:2x CET: staging deploy 1b441e1ad landed between sessions (Merge pull request #2754 from BenjaminWaye/ccr-3a0200fc-f13xaz).
+- 2026-11-14 ~10:1x CET: staging on 529f498a6 Merge pull request #2765 from BenjaminWaye/agent/day1-bugs-guide-manufactory (bug-fix merge train: #2765 Manufactory, #2759 abandon confirm landing).
