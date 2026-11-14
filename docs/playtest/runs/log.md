@@ -58,3 +58,5 @@
 - 2026-11-14 16:46 d2-1630-optimiser done: mood 6.
 - d2-1750-strategist (finished Sat 18:08, 18 min after slot start): 10 min, mood 5. Free truces now a daily chore; even Warlike/Annoyed AI accepts free; food supply ended silently; neighbour border invisible.
 - 2026-11-14 18:08 d2-1750-strategist done: mood 5. (2D sign-in worked; game opened 3D.)
+- d2-1830-snacker (finished Sat 18:45, 15 min after slot start): mood 4, quit. Relay Beacon placement Confirm hidden under bottom nav at 375x580 (layout bug).
+- 2026-11-14 18:45 d2-1830-snacker done: mood 4, quit (beacon Confirm hidden).

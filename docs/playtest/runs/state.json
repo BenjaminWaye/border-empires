@@ -111,6 +111,10 @@
   "d2-1750-strategist": {
    "finishedAt": "2026-11-14T17:08:59.725000+00:00",
    "summary": "10 min, mood 5. Free truces now a daily chore; even Warlike/Annoyed AI accepts free; food supply ended silently; neighbour border invisible."
+  },
+  "d2-1830-snacker": {
+   "finishedAt": "2026-11-14T17:45:47.328692+00:00",
+   "summary": "mood 4, quit. Relay Beacon placement Confirm hidden under bottom nav at 375x580 (layout bug)."
   }
  },
  "lock": null

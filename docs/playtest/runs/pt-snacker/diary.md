@@ -131,3 +131,30 @@
 **Tech issues:** None seen (didn't launch). The browser was never opened, so there's no viewport.
 **Mood:** 3
 **Open it again tomorrow?** N, probably not, unless something pulls me back (a notification that says something nice, like "your land is safe" or "coins collected"). Right now the app means "see what you lost", and I'm not opening that on purpose.
+
+## Day 2 · 18:30 · 1.5 min
+
+**Why I opened it:** Stuck in the shop queue with decent signal, bored, and still wondering where my town went. One more look.
+**What I did:**
+- Opened the app: "Securing session" card, then "Drawing your map... Step 5 of 5", about 8 s.
+- Landed straight on my land this time: big pink spiky building, forest, farms with gold wheat icons. No Chronicle of losses, no guide. Coins 15, "Dev 0/3".
+- Tapped a gold wheat icon on a farm: panel "Grain, Your garrisoned land, Produces Food +1". That I understood.
+- The big gold button said "Build Relay Beacon, 50 manpower, instant", so I tapped it, like the free Garrison last time.
+- The panel closed and a strip at the bottom said "Placing Relay Beacon — click a tile to move, then confirm", half hidden behind the magnifier and the nav bar. A faint yellow shape appeared over my land.
+- Tapped a forest tile on the left: it got a yellow outline and the shape moved. No Confirm button anywhere on screen.
+- Looked around for Confirm, couldn't see one. The queue moved, put the phone away with the beacon unplaced.
+**What happened while I was away:** Nothing bad, as far as I could tell. Coins 15 (up from 12), the map opened on my own land, and no losses list. A relief. But still no "welcome back" or "you earned X".
+**Confusion points:**
+- "Click a tile to move, then confirm", but there was no Confirm I could see. I expected a big button like the gold one. Stuck about 40 s, did not recover. (Harness check: a "Confirm" button exists on the page but sits underneath the bottom nav bar, so a player can't see or tap it.)
+- "Instant" on the gold button, then it wasn't instant, it asked me to place something. I expected it to just happen, like Garrison.
+- I still don't know what a Relay Beacon does or what "manpower" is. Tapped it only because it was big and gold.
+**Almost-quit moments:** The missing Confirm. I did quit there: a big button sent me into a mode I couldn't finish.
+**Delights:** Opening straight onto my own pretty map instead of a list of losses. "Produces Food +1" on the farm is the first label I've understood without thinking.
+**Time to first meaningful action:** about 8 s of game waiting (loading card) and about 25 s from page load to tapping the beacon. But the action never completed, so nothing meaningful actually happened. Fail.
+**Tech issues:**
+- Final viewport 375x580 (frame 750x1160). It jumped to 800x600 during loading again and I set it again. Possibly harness.
+- Taps showed up one screenshot late (about 1-2 s). Possibly harness.
+- Relay Beacon placement: the "Placing Relay Beacon..." strip is half covered by the magnifier button and the bottom nav, and its "Confirm" button is fully hidden under the bottom nav bar at 375x580. Couldn't reach it. Looks like a real layout bug on short phones, not lag.
+- The beacon was left in placement mode when I closed the app.
+**Mood:** 4
+**Open it again tomorrow?** Maybe. Coming back to my own land with no bad news felt much better, and that might pull me back once. But the one big button I pressed led to a dead end, so I'm still not getting a win from my taps.
