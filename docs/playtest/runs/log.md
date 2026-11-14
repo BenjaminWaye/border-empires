@@ -56,3 +56,5 @@
 - 2026-11-14 14:44 d2-1430-predator: skipped in character.
 - d2-1630-optimiser (finished Sat 16:46, 16 min after slot start): 2.5 min, mood 6. Measured coin accrual 36/day = no Integrity +12% bonus despite panel saying +12%; titanium still unfindable.
 - 2026-11-14 16:46 d2-1630-optimiser done: mood 6.
+- d2-1750-strategist (finished Sat 18:08, 18 min after slot start): 10 min, mood 5. Free truces now a daily chore; even Warlike/Annoyed AI accepts free; food supply ended silently; neighbour border invisible.
+- 2026-11-14 18:08 d2-1750-strategist done: mood 5. (2D sign-in worked; game opened 3D.)

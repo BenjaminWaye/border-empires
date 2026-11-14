@@ -168,3 +168,45 @@
 - The Towns list headers ("Population" / "Growth/min") still overlap at 375 px.
 **Mood:** 6
 **Open it again tomorrow?** Y. This morning showed the game has an economic engine with real choices: town traits, supply trading, and percentage stacking that rewards *which* town you take. In 15 minutes I made one decision that more than doubled my income, and that's 4X. But three sessions in, I still haven't seen a single AI unit near me. Free truces remain the dominant opener, and the one stick in diplomacy (breaking a truce) can't be reached on a phone. Tonight I want to see the Manifest food tech, and I want to push north until I hit *someone*. If the AI still hasn't touched me by Day 3, the "AI quality" score has nothing to stand on.
+
+## Day 2 · 17:58 · 10 min (evening train)
+
+**Why I opened it:** Evening train. I wanted to see whether anyone had finally reached my border, and whether my economy had held up since the morning.
+**Strategy going in:** (1) Read what changed while I was away. (2) Commission the Manifest food tech if I can afford it. (3) Push out until I hit an AI, then lean on it: stage troops on its border and see if it reacts. (4) Keep the Envoy bonus topped up. Afterwards I'd judge whether the game let me do each of these.
+**What I did:**
+- Loaded in about 25 s. HUD showed 27 coin and food **−2**. Diplomacy showed a request badge.
+- Diplomacy: my four Day 1 truces (Freja, Sigrid, Bryn, Astrid) had expired at 16:04–16:05, and those Houses moved back to "Not met yet". Hugo and Linnea had 2 minutes left.
+- Linnea had sent a resource offer: 3 food supply slots for 12 coin. I accepted, and food went from −2 to +1. Her deal screen now said "Annoyed", "Warlike · Dearer truces, slow to seek peace", "−10 Our borders are contested". That's my first neighbour after four sessions.
+- Extended Linnea's truce by 24h: preview "would accept", price **nothing**, and she accepted. Hugo's truce lapsed while I was tapping, so I signed a fresh 24h one, again free.
+- Economy: income 48/day (towns +22.9, AFC +10, Envoy ×3 +11.1). Food "Trade imports +3", which is Linnea's. **Hugo's 2-food supply from this morning had gone**, and nothing in Chronicle, Diplomacy or anywhere else said when or why.
+- Re-signed lapsed or new truces with Astrid and Kara, both free and both accepted inside a minute. Envoy is back to 5, the +50% cap.
+- Tile on my southern frontier: "Your frontier · Inside Linnea Reach". I staged a **muster** there. A clear confirm dialog explained the rules ("moves up to 198 manpower… Advance or March To from the flag to attack"), and the tooltip added "Cracking a garrisoned tile takes 60 manpower; a fort takes far more." The flag filled to 198/198.
+- Built a Manufactory in Sableythbastion Hearth (150 manpower, 1 min, 1 food upkeep). It worked first time this time. +10 coin on completion, so coin is now 25.
+- Explored east (Expand To, 4 tiles, 76 manpower) and north. Both ended at the coast, and the south is mountains. Manpower is finally under the cap (1967/1986), so regen should resume.
+- Went back to Linnea after about 6 minutes with the muster on her reach line. She had no new modifier, the same "Annoyed" text, and nothing happened. Alliance price: **~399 coin** ("59 to win it over, plus 340"), about 8 days of income.
+- Got off at 18:08 with about 15 minutes of ride left.
+**What happened while I was away:** The game told me nothing up front. What I pieced together: the four free truces from Day 1 expired at 16:05, and that is listed in Chronicle → Yours. Hugo's food supply stopped at some point with no entry anywhere, so my newest town went unfed and food sat at −2. My coin was ~11 lower than income × time suggests (15 + ~23 expected → 38; the deal-screen header actually said "you have 38" while the HUD said 27). Linnea grew to #1 (637) and reached my border, and the game says that only via a −10 modifier in her deal screen. Chronicle → World: Rasmus again spent 2610 manpower on Hugo, and I'm #20.
+**Confusion points:**
+- The Hugo supply vanished silently. The rule text this morning said "Supply runs until either House cancels". If Hugo cancelled, I expected a toast or a Chronicle line, "Hugo ended your food supply". Nothing. I found it only by comparing Economy numbers to my notes. ~2 min. That's the most consequential event of my day, and it was invisible.
+- Three different coin figures at once: HUD 27 (later 15), the deal-screen header "you have 38", and the Coin goods row "You have 26/14". I couldn't tell which is my treasury.
+- "Our borders are contested" with Linnea, but neither the Diplomacy lens nor the 3D map shows a single Linnea tile. Her presence is only a label, "Inside Linnea Reach", on *my* frontier tile. Tapping that badge does nothing, and Details doesn't explain it. ~3 min looking, not recovered.
+- Linnea is "Warlike · Dearer truces", and her truce cost exactly what everyone else's does: zero. The trait text contradicts the price.
+- A truce that expires turns a House back into "Not met yet". Astrid, a 24h treaty partner, became a stranger at 16:05.
+- Towns list still shows all four towns at "0.0 coin/day", while the town panel says "+19/day" and Economy says towns earn +22.9/day. (The column header overlap is fixed now.)
+- After I queued the Manufactory, that town's Coin box changed from "+19/day" to "–".
+- The Tracker panel kept re-expanding over the top third of the map whenever I opened the overview. ~30 s.
+**Almost-quit moments:** Two. First, re-signing Astrid and Kara: two free signatures, two minutes, back to +50% income. The dominant opener is now also a **daily chore**: every 24h I re-tap the same five truces, and even a "Warlike", "Annoyed" neighbour with contested borders signs for free. That's my "obvious dominant strategy" trigger, confirmed for the third session running. Second, at the end: my land is boxed in by sea and mountains, the only AI that touches me is invisible and indifferent to 198 troops on her border, and every upgrade (Manifest 40 coin, alliance 399) is days away. I got off with 15 minutes left. That's the "waiting is the main activity" trigger again.
+**Delights:**
+- An **AI-initiated trade**. Linnea offered me exactly the food I was short, at a sane price. That's the first time an AI has *noticed* me, and it's what Civ VI's AI never manages.
+- The muster system is well explained: a confirm with clear bullet rules, then a tooltip with hard numbers (60 manpower per garrisoned tile). It's real military logistics, like HoI4's staging.
+- Alliance pricing still scales with temperament and contest: Linnea 399 vs Bryn 110 on Day 1. Alliances, at least, have teeth.
+- The Manufactory build went through cleanly with the food upkeep stated up front.
+**Time to first meaningful action:** ~25 s load, then ~40 s to the Linnea trade decision (accepting food for coin). That fixed a real crisis at about 1 minute in.
+**Tech issues:**
+- Viewport 375x667. The frame was 800x600 after the first load (fifth session in a row). Re-setting the size restored 750x1334, and it stayed correct after that.
+- Load ~25 s ("Syncing empire…"), no connection errors, no 2D prompt.
+- Wheel scrolling inside the deal panel and Chronicle **worked** this session (it didn't on Day 1 or this morning).
+- The screen lagged one action behind. One tap on Hugo opened Linnea (possibly harness). One "Offer 24h extension" tap missed because the panel scrolled late (possibly harness). A truce toast covered Hugo's card and had to be closed twice.
+- The muster flag tooltip ("First Muster Flag Placed!") hid the map behind it until dismissed. Fine.
+**Mood:** 5
+**Open it again tomorrow?** Y, but only once more on trust. Tonight finally had contact. An AI offered *me* a trade, and the muster rules are proper wargame text. But that same AI ignored 198 troops on its border, its "Warlike · dearer truces" trait cost me nothing, and the free truce loop is now a daily chore that can't be avoided because it's +50% income. I'm walled in by sea and mountains with the only neighbour invisible on my map. Tomorrow morning I'll check whether anything happened at the flag, and whether docks offer a way off this island. If the AI still won't react to an army on its border, the AI score is a 3.

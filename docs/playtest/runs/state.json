@@ -107,6 +107,10 @@
   "d2-1630-optimiser": {
    "finishedAt": "2026-11-14T15:46:46.234845+00:00",
    "summary": "2.5 min, mood 6. Measured coin accrual 36/day = no Integrity +12% bonus despite panel saying +12%; titanium still unfindable."
+  },
+  "d2-1750-strategist": {
+   "finishedAt": "2026-11-14T17:08:59.725000+00:00",
+   "summary": "10 min, mood 5. Free truces now a daily chore; even Warlike/Annoyed AI accepts free; food supply ended silently; neighbour border invisible."
   }
  },
  "lock": null
