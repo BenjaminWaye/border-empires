@@ -14,3 +14,4 @@
 - 2026-11-14 ~11:xx CET: staging on eef35f7fc (all 8 Day-1 bug-fix PRs live from Lena 12:30 on).
 - 2026-11-14 12:58 CET: staging API 502 during deploy of 87c423780 Merge pull request #2757 from BenjaminWaye/claude/tile-offset-grid-removal-bsad4p.
 - 2026-11-14 ~13:10 CET: staging back (200) on 87c423780.
+- 2026-11-14 16:45 CET: harness — Priya's load fell back to 2D ('3D crashed this browser'). Likely cause: orchestrator sign-in reloads/closes the tab while 3D is still starting, which the client counts as a crash. Consider signing in with ?renderer=2d to avoid poisoning the 3D crash counter.

@@ -169,3 +169,33 @@
 **Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on "Building your map…" again (every session so far); re-applied, fine. Possibly harness. The screen lagged one action on almost every tap (Economy, Integrity, Close, Manifest each showed one screenshot late). Possibly harness. The guide card didn't reappear this time.
 **Mood:** 7
 **Open it again tomorrow?** Y. The bonus mystery is solved in principle. Tonight I want to (1) check the Chronicle's actual coin gained over the afternoon against 36.4 vs 40.8/day to see which headline is true, and (2) actually find a titanium deposit.
+
+## Day 2 · 16:30 · 2.5 min
+
+**Why I opened it:** Afternoon check-in. I want to settle which coin headline is true (36.4 or 40.8/day) and take one more look for titanium.
+**What I did:**
+- On load the game had switched itself to the **2D map** with a card: "3D map unavailable — showing the 2D map. 3D crashed this browser on the last attempts". Tapped "Try 3D again". It reloaded into 3D fine.
+- Economy: coin **52.4**, headline **+36.4/day** (Towns +26.4, AFC +10.0). Food 6 / 12. Titanium "0 / 0 · None yet · From: No tiles yet · Used by: Nothing yet".
+- Chronicle → Yours: nothing new since last night's builds. Last 24 h: +1 claimed, −0 lost, 0 towns, 5 built.
+- Magnifier → Resources lens: only my fish strip. My explored patch is tiny (about 12×16 tiles), with no titanium in it.
+- Tapped the Titanium counter (it opens Economy) and the Titanium row (not tappable).
+- Integrity panel: still 91%, and the "Income & growth effect" section still says **Income effect +12%**, Growth effect +8%.
+
+**My model (checked against the game):**
+- **Coin accrual settles it: the real rate is 36.4/day. The +12% is not being paid.** 46.5 at ~12:49 → 52.4 at ~16:45 = +5.9 in ~3.93 h ≈ **36.0/day**. With the bonus it would be 40.8/day, so +6.7 over that window. Unbonused 36.4/day gives +6.0, a match. So the **Integrity panel claims an income effect the Economy doesn't apply** (or doesn't apply any more; this morning's 08:50 check fitted 40.9). One of the two panels is wrong, and I can't tell which from the screen.
+- The Chronicle doesn't log income ticks, so I can only check coin by sampling the counter at known times. I can do that, but it's spreadsheet work the game could show me.
+- Manpower 2,339 / cap 1,230, unchanged. Still over cap, regen idle ✓.
+- Food lines still sum to 8 against a total of 6 (the Concession's −2 is not listed). No change.
+- Titanium: "No tiles yet" suggests I need to own titanium tiles. None are in my explored area. "Reveal Titanium" (commissioned this morning) hasn't revealed any on the map, and nothing tells me what it does or where to look.
+
+**What happened while I was away:** Nothing. No attacks, no Chronicle entries. Coin rose 5.9.
+**Confusion points:**
+- Integrity says "+12% income" while my measured income is the unbonused 36.4/day. About 1 min to measure. I recovered an answer (the bonus isn't paid) but not an explanation. This is the "numbers that don't reconcile" trigger.
+- Titanium is still nowhere, third session in a row. "Reveal Titanium" gives no visible result, the Economy row isn't tappable, and the Resources lens has no legend. About 40 s. Didn't recover. 70 coin on the Fort path is still dead.
+- The 2D fallback card blamed a crash I never saw as a player.
+**Almost-quit moments:** At 16:45, when the arithmetic confirmed the +12% isn't paid. It's the same contradiction as at lunch, and now I've measured it. Not quitting yet, because everything else (manpower, town coin, Manifest prices) still matches my sheet to the decimal. If tonight's numbers still disagree with the Integrity panel, it goes on my list of reasons to stop.
+**Delights:** Coin accrual is steady and predictable, so I could test the claim at all. Chronicle tallies still match my diary.
+**Time to first meaningful action:** ~25 s after the map loaded (read Economy).
+**Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on the "Finishing up…" screen again (every session); re-applied, fine. Possibly harness. **The game auto-switched to 2D** ("3D crashed this browser on the last attempts"). I declined with "Try 3D again" and 3D loaded fine, so the crash was probably the test browser; noting it anyway. The Integrity panel wouldn't scroll with the wheel again (2 sessions now); I reached the lower sections only by jumping to them. Possibly harness. The magnifier tap showed up one screenshot late. Possibly harness.
+**Mood:** 6
+**Open it again tomorrow?** Y, just. Tonight's deep session: (1) one more timed coin sample to confirm 36.4 vs 40.8, (2) explore outward to find titanium, since the map won't show it to me. If the Integrity bonus is still a phantom after that, trust drops a lot.

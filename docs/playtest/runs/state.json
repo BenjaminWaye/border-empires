@@ -103,6 +103,10 @@
   "d2-1430-predator": {
    "finishedAt": "2026-11-14T13:44:13.032309+00:00",
    "summary": "Skipped in character (mood 2): nothing pulls him back; no notifications."
+  },
+  "d2-1630-optimiser": {
+   "finishedAt": "2026-11-14T15:46:46.234845+00:00",
+   "summary": "2.5 min, mood 6. Measured coin accrual 36/day = no Integrity +12% bonus despite panel saying +12%; titanium still unfindable."
   }
  },
  "lock": null

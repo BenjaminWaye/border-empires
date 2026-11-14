@@ -54,3 +54,5 @@
 - 2026-11-14 13:14 d2-1300-snacker: skipped in character (retention loss).
 - d2-1430-predator (finished Sat 14:44, 14 min after slot start): Skipped in character (mood 2): nothing pulls him back; no notifications.
 - 2026-11-14 14:44 d2-1430-predator: skipped in character.
+- d2-1630-optimiser (finished Sat 16:46, 16 min after slot start): 2.5 min, mood 6. Measured coin accrual 36/day = no Integrity +12% bonus despite panel saying +12%; titanium still unfindable.
+- 2026-11-14 16:46 d2-1630-optimiser done: mood 6.
