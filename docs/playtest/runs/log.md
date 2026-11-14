@@ -40,3 +40,5 @@
 - 2026-11-14 03:31 d2-0325-snacker done: mood 5.
 - d2-0740-strategist (finished Sat 07:59, 19 min after slot start): 15 min, mood 6. Coin 23->55/day; Break Truce unreachable at 375px; truces still free.
 - 2026-11-14 07:59 d2-0740-strategist done: mood 6.
+- d2-0810-oldphone (finished Sat 08:29, 19 min after slot start): 15 min, mood 7 (up). Reach unexplained; owned land barely visible; numbers disagree.
+- 2026-11-14 08:29 d2-0810-oldphone done: mood 7.

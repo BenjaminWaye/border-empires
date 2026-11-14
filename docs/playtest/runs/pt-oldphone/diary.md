@@ -55,3 +55,57 @@
 
 **Mood:** 6
 **Open it again tomorrow?** Y. The pace suits me and most text is readable. I want to see the town grow and the coin pile up for my first Manifest item. But if I keep losing taps to popups and can't easily tell my land from empty land, it won't last the week.
+
+## Day 2 · 08:14 · 15 min
+
+**Why I opened it:** Morning coffee. Wanted to see whether the town had grown and whether I could finally afford that first 40-coin Manifest item.
+**What I did:**
+- Phone size 375x667 (frame 750x1334). The emulation dropped to 800x600 once during load, same as Day 1; setting it again fixed it. `?renderer=2d`, the "You're playing on the 2D map" notice came up again, and the map is plainly 2D (flat square tiles with drawn trees, farms and mountains). Closed the notice.
+- Read the Chronicle: nothing happened overnight. I've slipped from #19 to #21.
+- Used "Garrison Many…" (new to me): tap several tiles, see "3 selected · 60 manpower", Confirm. The garrisoned tiles turn bright cyan, so at last I can see some of my land.
+- Economy: coin +25.2/day (the town now pays +10/day). Opened Lothnormere Weald: 5 build plots open (yesterday it said Full), city in about 6 days.
+- Fortify → Palisade on my town: a clear tier list (30 manpower, 1 min, 1 food slot). It built while I watched the Tracker count down.
+- Went east with the map overview. Claimed 4 tiles past the cyan line, then built a Relay Beacon at (133, 12). The beacon revealed a second town, **Lothglen**, which my auto-garrison setting took over by itself. Manpower capacity went 1170 → 1530 and coin to +38.6/day.
+- Tapped a tower east of my land: by accident this set a "waypoint" instead of claiming it. The game then claimed its way over and activated a Waystation, which gave me a free Manifest item, "Reserve Custody Cadre".
+- Claimed the rest of the east end of the island, about 8 tiles.
+- Ranks: "You · 2/210 towns". Settings: still no text-size or colour option.
+- Built the plan myself: the new Ancillary Depot needed a free food slot. The Resources lens showed a farm at the west tip, but it was "Beyond your reach". I built a beacon at (118, 12), the farm came into reach and garrisoned itself (Food +1), and then I built the Depot in Lothglen. Capacity went 1,530 → 1,716. Stopped there, happy.
+
+**What happened while I was away:** The game told me nothing: no "while you were away" summary, and the Chronicle had no new entries. What I noticed myself: coin 10 → 25, manpower 2,712 → 2,522 with no explanation, the town's build plots changed from "Full" to "5 open", and owned land now gets a cyan tint around garrisoned tiles.
+**Confusion points:**
+- **"Beyond your reach"**: the biggest puzzle today. Tiles showed "Your frontier" but also "Beyond your reach", and Garrison or Build said "Outside your reach". Tapping the badge does nothing, and Details doesn't explain it. I worked out that the cyan line is my reach (not my border) and that beacons push it out, but only by trial and error (about 3 min). As a surveyor I'd love a sentence like "Reach: within N tiles of a beacon/town".
+- I can *claim* tiles beyond reach but not garrison or build on them. That's inconsistent and unexplained.
+- **Waypoint by accident**: tapping a tile I couldn't claim straight away silently set a waypoint (red dashes, the same look as a selected tile). I only found "Cancel Waypoint" by tapping it again. It worked out nicely, but I didn't choose it.
+- **Owned vs. unclaimed land** is still hard. Claimed plain tiles only lose their dark grid lines and turn a touch brighter green. Twice the map took on a yellow-teal wash (after the beacon and after the Depot) that wiped out the grid lines entirely, so I couldn't tell anything apart. Garrisoned land in bright cyan is a big help, though.
+- Numbers that don't agree: Economy said +25.2/day but its lines add to 22.5; later +38.6 with lines adding to 34.5. The Towns table shows both towns at 0.0 coin/day while each town's own page says +10 and +12/day. The town page's coin cell flickered between "–" and "+10/day".
+- The Manifest's "Next" went from 40 coin to **70 coin** after the free item. The thing I'd been saving for moved further away, with no warning.
+- On the Ranks track my "G" token sits above Hugo's even though "Hugo leads", which reads as if I'm ahead.
+- Manpower first went down by 40 for a "60 manpower" order, then caught up to 60. Fine in the end.
+
+**Almost-quit moments:** None. The "Beyond your reach" wall was frustrating for a few minutes, but there was always another thing to try.
+**Delights:**
+- **Garrison Many**: select, see the total cost, confirm. Lovely for slow, deliberate taps, and the gold selection outlines are easy to see.
+- Garrisoned land in bright cyan. With my eyes, that's the first ownership signal I can rely on.
+- The Fortify tier list (cost, time, defence ×, food upkeep, all on one card).
+- The Tracker strip ("Palisade 55s", "Garrisoning (135, 12) 9s") tells me exactly what's happening.
+- Finding Lothglen and the Waystation's free unlock. Then a real chain of reasoning (need food → find grain → extend reach with a beacon → farm → Depot) that I solved myself. That felt like proper strategy over coffee.
+- Food 9/9 "Full" with a clear breakdown (grain ×9, town support ×2, palisade 1). The "0" at the top turned out to mean "none spare", not "starving".
+- Drag-to-pan worked today.
+
+**Time to first meaningful action:** About 3.5 min (Garrison Many confirmed). I spent the first part reading the Chronicle and looking for my land.
+**Tech issues:**
+- Final viewport 375x667 (frame 750x1334). The emulation reset to 800x600 once during load (the same as Day 1, probably the harness).
+- Screens often lag one screenshot behind (the map overview, tile sheets). Taps were never lost, just shown late. Possibly harness.
+- The map overview button vanished from view for one screenshot after closing panels; it came back. Possibly harness.
+- The Tracker panel covers the top two map rows and the town label (Lothglen ended up hidden under it after a recenter). I couldn't find a way to collapse it further.
+- A "Territory Claimed" popup sat over the Ranks page for 9 s+ until I tapped ×. Elsewhere it closed by itself before I could reach it.
+- Settings: the panel's top (heading and close button) is cut off above the screen; only a sliver of the close button shows.
+- Manifest tree: the right-hand columns are cut off at phone width.
+- Towns table headers still run together ("Coin/day ▼PopulatioGrowth/min"); "LOTHNORMERE WE…" is truncated.
+- Mouse-wheel scroll didn't pan the map (drag did).
+- Small text: the monospace cost lines on build cards ("150 manpower • 1m • +150 manpower cap plus +10%…") and the grey "Need a free FOOD slot" are on the small side. Everything else was readable without zooming.
+- Colour (deuteranopia check, by zooming screenshots): owned vs. unclaimed plain land is still only a faint green shift plus grid lines, and the lens washes remove even that. The Resources lens has no legend (I guessed yellow = grain). The Ranks tokens Hu (pink-red) and Li (navy) are separated by their letters, which is fine. The Waystation's "Unlocked" text is green on dark; I could read it by its brightness.
+- No crashes, stutter, or offer to switch to 2D. Load took about 5 s.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. Today it clicked: two towns, a free unlock, and a plan I worked out myself, all at a gentle pace. I'd rate higher if "reach" were explained and I could see my own borders without tapping.
