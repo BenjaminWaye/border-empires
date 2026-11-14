@@ -92,3 +92,18 @@ Harness: phone viewport 375x667, screenshot frame 750x1334 (verified; frame drop
 - Coin shows 12 in the top bar and "You have 11" in the Diplomacy goods list.
 **Mood:** 4
 **Open it again tomorrow?** N (leaning). Two sessions in, I've hit nothing, I'm sliding down the ranks (21 → 24), I'm stuck on 12 coin and the leader has 15x my land. I'll only open it again if a notification says someone has bordered me.
+
+## Day 2 · 22:30 · 0 min (did not open the game)
+
+**Why I opened it:** I didn't. In bed after the kid's football, phone in hand. Last night I said I'd only come back if something told me a rival had bordered me. Nothing did: no notification, no badge, nothing pulling me in. So I opened something else.
+**What I did:**
+- Thought about it for a few seconds: "Did anyone take my land? Did the grain finish?" Decided I didn't care enough to sit through a ~10 s load to find out.
+- Didn't open the app.
+**What happened while I was away:** No idea. The game said nothing to me all day. That silence is why I didn't come back. One push like "Hugo's empire now borders Ironhold" or "Your grain expansion finished, +10 tiles" would have had me in for the full 10 minutes.
+**Confusion points:** none (didn't play).
+**Almost-quit moments:** Effectively quit for tonight. It's down to what happened in the last two sessions: no enemy I could reach, 12 coin with nothing to spend it on, and sliding from #21 to #24. Missing a session didn't feel like a loss, which tells me the game hasn't hooked me.
+**Delights:** none tonight.
+**Time to first meaningful action:** n/a
+**Tech issues:** none (no session). No browser opened, so no harness size to note.
+**Mood:** 3
+**Open it again tomorrow?** N (leaning harder). Same rule as before: only if the game tells me something worth fighting over happened. A rank alert, a border contact or a "your land is under attack" would do it. Without one it drops off my home screen by the weekend.

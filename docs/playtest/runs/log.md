@@ -68,3 +68,5 @@
 - 2026-11-14 20:31 d2-2010-diplomat done: mood 6. Pending alliance offers to Gerald (pt-oldphone) and Meadowmere (pt-newcomer) — cross-persona interaction.
 - d2-2100-optimiser (finished Sat 21:29, 29 min after slot start): 15 min, mood 6. Measured accrual 36.3/day 3rd time = Integrity +12% not paid while panels claim it; beacon Confirm hidden (2nd persona); one tap expands without confirm.
 - 2026-11-14 21:29 d2-2100-optimiser done: mood 6.
+- d2-2230-warlord (finished Sat 22:44, 14 min after slot start): Skipped in character (mood 3): nothing told him a rival reached his border; no reason to return.
+- 2026-11-14 22:44 d2-2230-warlord: skipped in character (retention loss).

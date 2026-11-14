@@ -131,6 +131,10 @@
   "d2-2100-optimiser": {
    "finishedAt": "2026-11-14T20:29:39.473361+00:00",
    "summary": "15 min, mood 6. Measured accrual 36.3/day 3rd time = Integrity +12% not paid while panels claim it; beacon Confirm hidden (2nd persona); one tap expands without confirm."
+  },
+  "d2-2230-warlord": {
+   "finishedAt": "2026-11-14T21:44:16.683251+00:00",
+   "summary": "Skipped in character (mood 3): nothing told him a rival reached his border; no reason to return."
   }
  },
  "lock": null
