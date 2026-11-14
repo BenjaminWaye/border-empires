@@ -98,3 +98,65 @@ _Harness: 375x667 first showed a correct 750x1334 frame on the black pre-load sc
 **Mood:** 5
 
 **Open it again tomorrow?** Y, tonight's evening session anyway. My truces end in ~9h. I want to see if anyone renews, whether Solveig does anything as an ally, and whether Rowan keeps the 12h truce. If the evening is still silent AIs plus raids I can't answer, Day 3 is my last.
+
+## Day 2 · 20:13 · 17 min
+
+_Harness: I went straight to 375x580, because 667 is known to scale here. 580 also flipped from 750x1160 to 800x600 once the game drew ("Syncing empire…"), so I used **375x540** (exact 750x1080 frame). I resized without reloading. 3D renderer, no 2D prompt._
+
+**Why I opened it:** Evening on the sofa. My seven truces run out tonight. I want to renew them, see if Rowan behaves, and finally find someone who can talk back.
+
+**What I did:**
+- Collapsed the guide card. Diplomacy: every truce at **2h left**.
+- Chronicle: nothing new since lunch. World tab: Rasmus is "Fiercest Attacker" (2,870 manpower spent hitting **Hugo**), and **KonradsDelikatessKörv** had a manpower surge. That name sounded like a real person.
+- Diplomacy log (who / what / response / did I understand why):
+  - **Hugo:** alliance price now **213** (was 193). **Extended truce 24h** → accepted at once. Understood.
+  - **Linnea** (now shows **Warlike**, "dearer truces, slow to seek peace", -5): 24h extension for nothing → accepted. **Didn't understand:** "warlike, dearer truces", yet it cost me nothing, and she gave the same "armies are spent" line as everyone else.
+  - **Alden:** 24h extension → accepted.
+  - **Astrid:** alliance **175** coin. 24h extension → accepted.
+  - **Sigrid:** alliance **128** (was 110). 24h extension → accepted.
+  - **Ivar:** alliance **96** (was 86). My only spare goods are 4 food. 24h extension → accepted.
+  - **Rowan (took my Dock last night):** tried "24h extension + Rowan gives me 10 coin" as reparations → "**Rowan won't pay anything to extend a truce.**" "Suggest deal" just deleted my ask. Accepted a plain 24h extension. Understood the rule, but I hate it.
+  - **Solveig (ally):** her card offers *Truce 12h / Truce 24h / Alliance* as if we weren't allied. Tapping Alliance says "**Solveig would refuse: wants about 18 more coin**". Header still says "Ally". **Didn't understand at all.** Cancelled. I couldn't reach the separate Alliances panel (Trade resources / Break Alliance). The map overview showed only my own two patches, not her island.
+  - **Rasmus (unmet, the "fiercest attacker"):** card says "Cautious… looking for peace: their armies are spent". Alliance **57**. Offered a 24h truce → accepted. That counted as meeting him (unmet 24→23). **Didn't understand** how the day's fiercest attacker has spent armies.
+  - **Niko (unmet, Merchant AI):** alliance 98. 24h truce → accepted.
+  - **KonradsDelikatessKörv**: card says "**Another player.**" and "will decide for themselves". **Proposed alliance** (no price!). → "Alliance offered · Waiting". **No answer in ~8 min.**
+  - **Meadowmere** (34 tiles, "Another player"): **proposed alliance** → waiting, no answer.
+  - **Gerald** (39 tiles, "Another player"): **proposed alliance** → waiting, no answer.
+- A new **"Sent · 3"** list sits at the top of Diplomacy, each with Withdraw. Left all three pending and closed.
+- Settings: still no chat, only "Join the Discord". Updates tab: nothing about diplomacy.
+
+**What happened while I was away:** Quiet. No events since Rowan's 12:45 truce. Nobody attacked me, nobody offered anything, Solveig did nothing. The game didn't tell me my truces were about to lapse (2h left). I only saw it on the cards.
+
+**Confusion points:**
+- **Ally card treats Solveig as a stranger** (truce/alliance options, "wants 18 more coin" for an alliance we already have). Unresolved after ~2 min. Is my alliance actually alive?
+- **Can't find the Alliances panel** again. Its buttons exist somewhere but I couldn't reach them from Diplomacy, Profile or the map overview. The overview's "your view" box moved between my own two patches and I briefly thought one was Solveig's. Gave up after ~3 min.
+- **Every AI says the same sentence**: "X is looking for peace: their armies are spent", whether it's Warlike Linnea, Peaceable Ivar, or Rasmus, the fiercest attacker of the day. The line has stopped meaning anything.
+- **Alliance prices only go up** (+10 to +20 since yesterday) while my coin is flat (~25). Alliances with AIs are slipping out of reach.
+- **Three coin numbers again:** top bar 26, header "you have 27", deal builder "You have 25".
+- **Size numbers disagree again:** Diplomacy Hugo = 375 tiles, Ranks Diplomatic Dominance "Hugo leads… 2,758 tiles · 1 member". The race chart still shows my "LE" badge on top although I'm last.
+- **Chronicle memory gap:** it logged the new Rasmus truce, but **none of my seven extensions and none of the three alliance offers**. It's half a diary.
+- No online / last-seen indicator for human players, and no expiry on my sent offers. I can't tell whether Konrad will ever see it.
+- After each deal the empire list jumps back to the top, so I re-scroll for every empire (did it ~8 times).
+
+**Almost-quit moments:** Not tonight. Discovering three **real players** ("Another player") pulled me back from the edge. But I sent three alliance offers into silence and couldn't add a single word ("Hi, I'm Lena, want to form a bloc?"). If they never answer, or answer with no way to talk, the "no way to communicate" trigger fires on Day 3.
+
+**Delights:**
+- **Humans exist and the card tells me so** ("Another player… will decide for themselves"). That one line made my evening.
+- **Truce extensions** (12h/24h) are clean, instant, and keep the timer visible on every card (26H).
+- **Sent list with Withdraw**: my pending proposals are visible and cancellable. That's good protocol.
+- I can offer peace to empires I haven't met, and it counts as meeting them.
+- The "Pick a truce or alliance…" hint no longer says "on the left".
+- Clear reason when a term is impossible ("won't pay anything to extend a truce").
+
+**Time to first meaningful action:** ~3 min (load, collapse guide, check Diplomacy, check Chronicle, then the Hugo extension accepted at ~20:16).
+
+**Tech issues:**
+- Viewport frame flipped to 800x600 at 580 after load; 540 held.
+- The screen often lagged one action behind (Chronicle tab switch, toast close, overview open). Several taps needed a second screenshot. Possibly harness.
+- Mouse-wheel scroll in the empire grid often didn't move. One element ref was "outside the viewport" until re-found. Possibly harness.
+- **Layout:** the "KonradsDelikatessKörv" card overflows (name runs off the card, avatar shoved right). After the Sent list appeared, the met and unmet sections overlap: the met row's avatars draw on top of the unmet row (Niko/Meadowmere/Gerald).
+- The Sent list pushes the empire grid down to a ~1-row peephole on a 540-tall phone.
+
+**Mood:** 6
+
+**Open it again tomorrow?** Y, specifically to see whether Konrad, Meadowmere or Gerald answered my alliance offers. If any accepts, I finally have a bloc of humans. If all three ignore me and I still can't send a word, Day 3 is where I quit.

@@ -64,3 +64,5 @@
 - 2026-11-14 19:23 d2-1900-newcomer done: mood 4.
 - d2-1930-achiever (finished Sat 19:50, 20 min after slot start): 6 min, mood 3, quit. Kara took 57 tiles overnight; only a truce offer shown, accepting it locked him out of retaking farms 12h; Founding Concession costs food slots; Abandon link overlaps bottom nav (new confirm saved it).
 - 2026-11-14 19:50 d2-1930-achiever done: mood 3, quit.
+- d2-2010-diplomat (finished Sat 20:31, 21 min after slot start): 17 min, mood 6. Found 3 human players (Konrads, Meadowmere=Sam, Gerald) and sent alliance offers; no chat/reply/online indicator; truces auto-renew free; ally card shows wrong options; overlapping lists.
+- 2026-11-14 20:31 d2-2010-diplomat done: mood 6. Pending alliance offers to Gerald (pt-oldphone) and Meadowmere (pt-newcomer) — cross-persona interaction.

@@ -123,6 +123,10 @@
   "d2-1930-achiever": {
    "finishedAt": "2026-11-14T18:50:34.456388+00:00",
    "summary": "6 min, mood 3, quit. Kara took 57 tiles overnight; only a truce offer shown, accepting it locked him out of retaking farms 12h; Founding Concession costs food slots; Abandon link overlaps bottom nav (new confirm saved it)."
+  },
+  "d2-2010-diplomat": {
+   "finishedAt": "2026-11-14T19:31:19.372450+00:00",
+   "summary": "17 min, mood 6. Found 3 human players (Konrads, Meadowmere=Sam, Gerald) and sent alliance offers; no chat/reply/online indicator; truces auto-renew free; ally card shows wrong options; overlapping lists."
   }
  },
  "lock": null
