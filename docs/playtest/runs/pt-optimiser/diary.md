@@ -141,3 +141,31 @@
 **Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on the "Building your map…" screen, as on every session so far. I re-applied it and it was fine (possibly harness). The screen lagged one action several times: the Economy panel, "Map" from Manifest and the magnifier each showed up one screenshot late (possibly harness). The guide card reappears every session even though I hid it.
 **Mood:** 7
 **Open it again tomorrow?** Y. The economy now reconciles overnight, which earns trust. Tonight's job is to find titanium so the Fort path isn't a dead 70 coin.
+
+## Day 2 · 12:45 · 2 min
+
+**Why I opened it:** Lunch check-in: check the morning coin prediction and pin down that hidden ~12% coin bonus.
+**What I did:**
+- Read the top bar: coin 46, food 6, titanium 0, Integrity 91%, manpower 2,339 / 1,230. Victory Race: "Nobody holding a path".
+- Economy: coin 46.5, but the headline now says **+36.4/day**. That's exactly Towns 26.4 + AFC 10.0, with no bonus on top. This morning it said +40.9.
+- Integrity panel: read it all. Found new sections. "Where does the % come from?" says a perfect blob my size has 18 open sides, I get 100% at 22.5 or fewer, and I actually have 27 → 91%. "Income & growth effect" says +15% income / +10% growth at 100%, −15% / −10% at 0%. **Mine: Income +12%, Growth +8%.**
+- Reopened Economy: still +36.4/day, so it doesn't include the +12%.
+- Manifest: the Titanium Forge card shows Commissioned, with unlocks Fort, Titanium Weapons Factory and Reveal Titanium. Tapped the "Reveal Umbrite"/"Reveal Titanium" chips; they do nothing.
+
+**My model (checked against the game):**
+- **The hidden bonus is Integrity. Confirmed.** My Day 1 guess was right: (26.4 + 10) × 1.12 = 40.8 ≈ the 40.9 headline from this morning. The game now itemises it, but in the Integrity panel, not the Economy panel.
+- **But the Economy headline changed from 40.9 to 36.4** with the same sources and the same 91%. Accrual check: about 40.0 at 08:50 → 46.5 at 12:49 is about 6.5 coin in 4 h ≈ 39/day. That sits between 36.4 and 40.9, so I can't tell which number is real. Either the headline dropped the bonus or the bonus stopped applying. One of the two panels is wrong.
+- Integrity 27 open vs 22.5 for 100% → 91%. I don't know the exact curve (27/22.5 = 1.2, so maybe 100 − (excess% × something)), but the inputs are all shown now. Good enough for a spreadsheet.
+- Manpower is unchanged (over cap, regen idle) ✓. Food 6 / 12 ✓ (the "Town support 4" line still ignores the Concession's −2: lines sum to 8, total 6).
+
+**What happened while I was away:** Nothing hostile. Coin rose about 6.5. No Chronicle check (out of time).
+**Confusion points:**
+- Economy headline +36.4/day vs Integrity's "+12% income". This morning the headline included it (40.9), now it doesn't. Same inputs, different number. About 1 min. Didn't recover.
+- "Reveal Titanium" is commissioned, but I still have no idea where titanium is. The chips in the Manifest card aren't tappable, and nothing points me to the map lens. Second session stuck on this.
+- The Integrity panel didn't respond to scroll-wheel scrolling the first time (stuck on the top section). It worked later. Possibly harness.
+**Almost-quit moments:** A small one at the 36.4 vs 40.9 flip. Two panels disagree on my income, which is my exact quit trigger. Not quitting, because the Integrity panel finally explains the bonus with real numbers.
+**Delights:** The Integrity panel now shows the whole formula inputs (perfect blob 18, 100% threshold 22.5, my 27) and the actual effect (+12% income, +8% growth). My Day 1 guess was right to the percent. That's the transparency I play for.
+**Time to first meaningful action:** ~20 s (read Economy, saw the 36.4).
+**Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on "Building your map…" again (every session so far); re-applied, fine. Possibly harness. The screen lagged one action on almost every tap (Economy, Integrity, Close, Manifest each showed one screenshot late). Possibly harness. The guide card didn't reappear this time.
+**Mood:** 7
+**Open it again tomorrow?** Y. The bonus mystery is solved in principle. Tonight I want to (1) check the Chronicle's actual coin gained over the afternoon against 36.4 vs 40.8/day to see which headline is true, and (2) actually find a titanium deposit.

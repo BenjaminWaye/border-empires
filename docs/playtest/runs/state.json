@@ -87,6 +87,14 @@
   "d2-1015-snacker": {
    "finishedAt": "2026-11-14T09:31:04.673252+00:00",
    "summary": "2 min, mood 4. Lost 12 tiles + town to KonradsDelikatessK\u00f6rv overnight; 30s empty grey map; first action at 100s."
+  },
+  "d2-1230-diplomat": {
+   "finishedAt": "2026-11-14T11:47:44.146513+00:00",
+   "summary": "3 min, mood 5. Accepted Rowan truce during load, then found he attacked 13x overnight and took her dock; no reparations option; 'Peaceable' label contradicts."
+  },
+  "d2-1245-optimiser": {
+   "finishedAt": "2026-11-14T11:51:00.586164+00:00",
+   "summary": "mood 7. Integrity +12% explains hidden bonus; but Economy headline now 36.4 vs 40.9 (bonus dropped?); titanium unfindable."
   }
  },
  "lock": null

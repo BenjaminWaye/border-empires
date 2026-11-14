@@ -53,3 +53,48 @@ _Harness: phone viewport 375x580 (667 got scaled to fit, which broke the 750x2h 
 **Mood:** 6
 
 **Open it again tomorrow?** Y. My truces expire in 24h and I want to see whether anyone renews, offers me something, or whether Solveig does anything as an ally. If it's still only me pressing buttons at silent AIs by Day 3, I'm out.
+
+## Day 2 · 12:44 · 3 min
+
+_Harness: 375x667 first showed a correct 750x1334 frame on the black pre-load screen, then switched to 800x600 (scaled) once the game drew. Used 375x580 (exact 750x1160) again. 3D renderer, no 2D prompt._
+
+**Why I opened it:** Lunch break. Quick look at notifications: did anyone offer me anything, did Solveig do anything, are my truces still up?
+
+**What I did:**
+- While the map was still loading ("Placing towns and structures… step 3 of 5"), a banner popped up: **"Rowan offers a 12h truce · 6d 13h"** with Accept/Decline. Rowan is new to me. I tapped **Accept** right away, as I always do for peace. Chronicle: "Truce with Rowan began · 12h" at 12:45.
+- The Chronicle then opened on its own, on **Updates** (patch notes, 8 unread), not on my events. Switched to **Yours**.
+- Diplomacy log:
+  - **Rowan:** attacked me **13 times overnight** (~05:53): 2 repelled, 11 tiles lost, and **"Lost your Dock to Rowan"**. Last 24h summary: -10 tiles, all to Rowan. *Then* he offered me a truce, which I accepted without knowing any of this. His card: "Cautious. Rowan is looking for peace: their armies are spent", "Peaceable · forgives lost land", modifiers "-10 Our borders are contested / +5 Peaceable temperament". **Didn't understand** how a "peaceable" empire with "spent" armies just took my Dock. It's the same contradiction as Ivar yesterday.
+  - **Reparations attempt:** asked Rowan for 5 Food supply slots for nothing → preview "Rowan would decline: wants about 20 more coin's worth". The game has no idea he owes me anything. Cancelled.
+  - **Hugo, Alden, Linnea, Astrid, Sigrid, Ivar:** truces at 9h left. Nobody renewed, offered, or did anything.
+  - **Solveig (ally):** nothing. No event, no help while Rowan hit me. Still 4 tiles.
+- No messages anywhere. Rowan's truce banner was the only thing that came *to* me.
+
+**What happened while I was away:** The game told me only "Rowan offers a truce". I found the overnight war, and losing my Dock, only by digging into Chronicle → Yours. No "you were attacked" banner, no "you lost your Dock" alert on opening.
+
+**Confusion points:**
+- **The truce offer came before the bad news.** I accepted peace with the empire that had just raided me, without the game telling me. The order should be "you lost your Dock to Rowan" first, then "Rowan offers a truce". I recovered by reading the Chronicle, but too late.
+- The "6d 13h" chip on the truce offer: no idea what it counts down (the truce itself is 12h).
+- **Three different coin numbers on one screen:** top bar 20, Rowan header "you have 27", deal builder "You have 19".
+- Chronicle opened on Updates (patch notes), not on what happened to me.
+- No reparations or land terms in the deal builder: only coin and supply slots. I can't ask for my Dock back.
+- An ally that doesn't show up when I'm attacked. I can't tell whether Solveig could have helped or even knew.
+
+**Almost-quit moments:** Seeing "Lost your Dock to Rowan" right after I'd happily accepted his truce. It's a mild betrayal of my trust by the *game* rather than by Rowan (we had no truce, so it wasn't a betrayal). I can't answer it with words or terms, only with price-calculator diplomacy. My "betrayed with no recourse" trigger is close. Not quitting yet: a human or an ally doing something tonight could still save it.
+
+**Delights:**
+- **Someone came to me!** The first unprompted diplomatic offer from another empire. The incoming-offer banner with Accept/Decline is exactly the kind of notification I want at lunch.
+- The Chronicle's Yours tab has a per-empire filter ("Rowan") and a clean 24h summary (claimed / lost / towns / built). It's a good war record.
+- Rowan's card explains *why* he wants peace with numbered modifiers (-10 contested borders, +5 peaceable).
+
+**Time to first meaningful action:** ~20 s (accepted Rowan's truce from the loading-screen banner).
+
+**Tech issues:**
+- Viewport: 667 frame flipped from 750x1334 to 800x600 once the game rendered; 580 worked.
+- Screen lagged one action behind twice (the Chronicle scroll applied only after I'd tapped Diplomacy; the Cancel result appeared one screenshot late). Possibly harness.
+- Mouse-wheel scroll in the Chronicle didn't move at first. Element refs went stale instantly (the lists keep re-rendering), so scroll-into-view failed. Possibly harness.
+- A guide card ("Commission the Industrial Tooling Module", 9/15) covered the top row of empire cards on Diplomacy until I collapsed it.
+
+**Mood:** 5
+
+**Open it again tomorrow?** Y, tonight's evening session anyway. My truces end in ~9h. I want to see if anyone renews, whether Solveig does anything as an ally, and whether Rowan keeps the 12h truce. If the evening is still silent AIs plus raids I can't answer, Day 3 is my last.

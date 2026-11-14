@@ -46,3 +46,7 @@
 - 2026-11-14 09:00 d2-0850-optimiser done: mood 7.
 - d2-1015-snacker (finished Sat 10:31, 16 min after slot start): 2 min, mood 4. Lost 12 tiles + town to KonradsDelikatessKörv overnight; 30s empty grey map; first action at 100s.
 - 2026-11-14 10:31 d2-1015-snacker done: mood 4.
+- d2-1230-diplomat (finished Sat 12:47, 17 min after slot start): 3 min, mood 5. Accepted Rowan truce during load, then found he attacked 13x overnight and took her dock; no reparations option; 'Peaceable' label contradicts.
+- 2026-11-14 12:47 d2-1230-diplomat done: mood 5.
+- d2-1245-optimiser (finished Sat 12:51, 6 min after slot start): mood 7. Integrity +12% explains hidden bonus; but Economy headline now 36.4 vs 40.9 (bonus dropped?); titanium unfindable.
+- 2026-11-14 12:51 d2-1245-optimiser done: mood 7.
