@@ -71,6 +71,10 @@
   "d2-0325-snacker": {
    "finishedAt": "2026-11-14T02:31:05.123388+00:00",
    "summary": "2 min, mood 5. Boxed in by a hostile neighbour; one-tap claim became Launch Attack (won)."
+  },
+  "d2-0740-strategist": {
+   "finishedAt": "2026-11-14T06:59:53.348622+00:00",
+   "summary": "15 min, mood 6. Coin 23->55/day; Break Truce unreachable at 375px; truces still free."
   }
  },
  "lock": null

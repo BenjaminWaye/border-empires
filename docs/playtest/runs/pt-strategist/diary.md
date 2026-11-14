@@ -123,3 +123,48 @@
 - No console errors when the Manufactory "Place" silently failed.
 **Mood:** 6
 **Open it again tomorrow?** Y, but this is the session where I started to worry. The systems are more interlocked than I expected: food, reach and integrity all pull against expansion, and that's a genuine design. But my only real lever between sessions is manpower, and that's now capped and wasted. Coin is so scarce that tech and alliances are days away, and free truces remain the dominant opener. Tomorrow morning: does anyone ever reach my border, and does the truce lockout actually bite when someone breaks one?
+
+## Day 2 · 07:40 · 15 min (morning train)
+
+**Why I opened it:** Morning train. I wanted to know whether anyone had reached my borders overnight and whether the free-truce economy really has no ceiling.
+**Strategy going in:** (1) Read the overnight report. (2) Test whether truces have teeth: break one I don't need and watch the penalty and the AI's reaction. (3) Burn the over-cap manpower on exploration until I find a town or an AI border. (4) Fix food so a new town actually pays. Afterwards I'd judge whether the game let me do each of these.
+**What I did:**
+- Loaded in about 25 s. Chronicle → Yours: last event 18:10 yesterday, "−0 lost". Nothing happened to me overnight. Chronicle → World: Rasmus spent 2370 manpower attacking Hugo, Solveig and Lena's Concord formed an alliance, and I dropped from #18 to #20 while idle.
+- Free truce to Alden (#3, "Cautious"; preview "would accept"). Accepted, with "Alden is looking for peace: their armies are spent." That's 7 of 8 free truces accepted. Then I read the AFC card properly: Envoy Accreditation is capped at **+50%**, so truces 6 and 7 add nothing. That is a ceiling, but the cost to reach it is still zero.
+- Tried to break a truce to test the penalty. I picked Bryn ("Vengeful"); with 7 truces against a cap of 5, I lose nothing by breaking one. The deal screen has only Extend 12h/24h, Alliance and goods. The "Break Truce" control exists (the rule text "Breaking a truce locks you out of new truces for 24h" is there), but only in an options menu that is never shown on a phone. I couldn't break a truce at all, so the probe failed. About 3 min lost.
+- Manpower panel: 2554/1770, "+784 over cap · no regen". Cap sources are capital +720, 3 towns +900 and AFC +150, so towns are the lever.
+- Manifest: the next item, Hyperfeed Seedstock (Hydrogarden, i.e. food), costs 40 coin; I had 23. The gold "Commission · 40 Coin" button looks fully enabled but does nothing, with no "not enough coin" message.
+- Explored: one tap on a neighbouring tile starts an expansion at once (18 manpower, about 15 s). The south ended in mountains after 4 tiles. To the west, "Expand To" on fog tiles queues a waypoint path (3 tiles for 54 manpower, 4 for 72), and there's a "Cancel All Waypoints" option. After about 10 tiles of desert coast a neutral town appeared: **Sableythbastion Hearth**. I tapped it and captured it about 12 s later, again with no confirm step.
+- Capture card: "Trade Town · Coastal Town: +92% coin, −28% manpower capacity, −28% manpower regeneration", +19.2 coin/day, +216 cap. That's a real coin-versus-manpower choice, like EU4 province traits. Garrisoned it for 120 manpower (town + 5 around). Food went to −2.
+- Fixed the food by trade, not by waiting: Hugo had 67 spare food slots. I offered 8 coin for 2 food supply slots, and the preview said "would accept". Rule text: "Supply runs until either House cancels. Coin is paid once when accepted." It was accepted. Food 17/17 "Full".
+- Result: income went from **23.1 to 55.4 coin/day** (Towns ×2 +22.9, AFC +10, Envoy ×7 +18.5). The Envoy bonus is a percentage, so it scaled up with the new town. The new town flipped from "unfed, +0/day" to "Fed, +19/day" about a minute after the trade.
+- Stopped at 07:59 with about 10 minutes of ride left. My four goals were done or blocked, coin is 15/40 for the next Manifest item, and manpower was still over cap.
+**What happened while I was away:** Nothing happened to me: no attack, no contact, no event since 18:10. The game didn't summarise the night. I learned what happened only from Chronicle → World (Rasmus vs Hugo, the new alliance, my rank sliding from #18 to #20). Coin rose from 11 to 23 (about right for 23/day). Manpower sat over the cap all night, so the regen was wasted again.
+**Confusion points:**
+- Break Truce is unreachable on a phone. The deal screen offers only Extend/Alliance/goods. The menu that contains "Break Truce" isn't rendered at 375 px. I spent ~3 min, didn't recover, and abandoned the probe. For a diplomacy system whose only stick is "24h lockout on breaking", not being able to break anything makes the system untestable.
+- The Manifest "Commission · 40 Coin" button looks identical whether or not you can afford it, and fails silently. It's the same silent-failure pattern as yesterday's Manufactory "Place". ~30 s.
+- One tap on a tile adjacent to my border, including a *town*, commits manpower instantly with no preview. Fog tiles further out get an "Expand To" card with cost first. The two behaviours are inconsistent. I captured a town I'd only meant to inspect (it worked out, but EU4 always shows the war score before you press).
+- Town Control still reads "You · 3/210 towns" after my 4th town, and my marker still sits *above* Hugo's (13 towns) on the chart. Economy says "Towns ×2". Shaderamanor Hearth is Fed and growing ("City in ~4d") but earns "+0/day" with no reason given. I can't tell which of my towns count for anything.
+- The new town's panel said "Build plots: None · 0 built" right after capture, and "5 open" a few minutes later.
+- Manpower went *up* by about 116 (2295 → 2411) while I was over the cap with "no regen". Possibly the new town's cap/batch, but nothing said so.
+- A "!" marker appeared at the screen edge. My first tap flew the camera into empty fog. The second opened the new town panel ("unfed"). It's an off-screen pointer, but the first tap felt broken. ~20 s.
+- Hugo shows "332 tiles" in Diplomacy and "Hugo 496" in the Chronicle table, with no unit label (same as yesterday).
+- The deal toast still said "Resource trade offered · Waiting for Hugo" after he had accepted and coin had already left my account.
+**Almost-quit moments:** At about 07:50, after failing to break a truce, with no AI anywhere on my explored map after three sessions, and the only next upgrade 17 coin away. Every one of my diplomatic levers is either free (truces) or unavailable (breaking). That's close to "fiction or rules that contradict themselves": a 24h lockout penalty I'm not allowed to trigger. Finding the coastal trade town ten minutes later saved the session.
+**Delights:**
+- Civic character on towns (Trade/Coastal: +92% coin, −28% manpower). It's a genuine trade-off at the moment of capture, and the AFC/Envoy percentage stacking means *which* town I take matters.
+- Resource supply trading is the best system I've touched. A one-off coin price for an ongoing supply, cancellable by either House, priced sensibly (8 coin for 2 food when he has 67 spare). It's how EU4 *should* do trade agreements. It turned a −2 food crisis into a doubled economy in one minute.
+- Waypoint "Expand To" across fog, with cost and time shown, plus "Garrison Many…" multi-select (20 manpower/tile). Real phone-friendly bulk orders, finally.
+- Relay Beacon pricing is now explained ("70 m.p. = 20 garrison + 50 build"), which resolves yesterday's 50-vs-70 confusion.
+- The world is alive without me: AI-vs-AI campaigns (Rasmus vs Hugo, 2370 manpower) and AI alliances forming.
+**Time to first meaningful action:** ~25 s load, then ~60 s reading Chronicle; the Alden truce probe came at about 2 min. First action that changed my position (the town capture): about 11 min.
+**Tech issues:**
+- Viewport 375x667. The frame was 800x600 after the first load (third session in a row). Re-setting the size restored 750x1334, and it stayed correct after that.
+- Load ~25 s, no connection errors. No 2D-switch prompt.
+- The screen often lagged one action behind. Layout shifts in the deal screen (the header text loads late) made three taps land on the wrong row: Titanium instead of Food, Umbrite instead of the ×, and a delayed × that removed Food. I fell back to the exact-amount inputs. Possibly harness for the lag, but the deal panel does visibly reflow 1–2 s after opening.
+- Wheel scroll in the Diplomacy grid and deal panel did nothing. A drag scrolled the grid once, then stopped working, and in the deal panel it selected text. Possibly harness (same as Day 1).
+- A tap on the "Territory Claimed" toast's × fell through to the map and selected a grain tile behind it (possibly harness).
+- Toast: "Waypoint cancelled at (220, 285) — turned out to be impassable. Got as close as possible." That's fine, but it arrived silently behind a panel.
+- The Towns list headers ("Population" / "Growth/min") still overlap at 375 px.
+**Mood:** 6
+**Open it again tomorrow?** Y. This morning showed the game has an economic engine with real choices: town traits, supply trading, and percentage stacking that rewards *which* town you take. In 15 minutes I made one decision that more than doubled my income, and that's 4X. But three sessions in, I still haven't seen a single AI unit near me. Free truces remain the dominant opener, and the one stick in diplomacy (breaking a truce) can't be reached on a phone. Tonight I want to see the Manifest food tech, and I want to push north until I hit *someone*. If the AI still hasn't touched me by Day 3, the "AI quality" score has nothing to stand on.

@@ -38,3 +38,5 @@
 - 2026-11-14 03:14 d2-0300-predator: skipped in character (retention loss).
 - d2-0325-snacker (finished Sat 03:31, 6 min after slot start): 2 min, mood 5. Boxed in by a hostile neighbour; one-tap claim became Launch Attack (won).
 - 2026-11-14 03:31 d2-0325-snacker done: mood 5.
+- d2-0740-strategist (finished Sat 07:59, 19 min after slot start): 15 min, mood 6. Coin 23->55/day; Break Truce unreachable at 375px; truces still free.
+- 2026-11-14 07:59 d2-0740-strategist done: mood 6.
