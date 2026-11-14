@@ -112,3 +112,17 @@
 **Tech issues:** None (browser not opened).
 **Mood:** 2
 **Open it again tomorrow?** N. Second slot in a row I've skipped. The only things that would bring me back are something outside the game (a friend, a notification) or proof I can reach another empire. The game has given me neither, so to me it's basically uninstalled.
+
+## Day 2 · 22:45 · 0 min
+
+**Why I opened it:** I didn't. Late evening is prime time for me: ranked queue, raid planning, the hour I'd hit someone before they log off. I didn't think about Red Reaper once. A rock in the sea with nobody to hit doesn't make the list. I queued ranked instead.
+**What I did:**
+- Nothing. Didn't open the browser or the game.
+**What happened while I was away:** Unknown. Nearly 24 hours since I quit at 23:06 and the game hasn't sent a push, an email, or a "someone landed on your coast". Nothing from a friend either.
+**Confusion points:** None new. Still open from Day 1: no way off my island (docks hinted at, never found), no way to locate any empire, manpower doesn't refill while over cap.
+**Almost-quit moments:** Already quit (Day 1, 23:06). Quit trigger: no reachable enemy means no combat.
+**Delights:** None.
+**Time to first meaningful action:** n/a (session skipped).
+**Tech issues:** None (browser not opened).
+**Mood:** 1
+**Open it again tomorrow?** N. Third slot skipped in a row, and this was the one I'd normally never miss. Same terms as before: a friend explaining docks, or a notification that a rival is in reach. Without that, it's gone.

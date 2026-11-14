@@ -70,3 +70,5 @@
 - 2026-11-14 21:29 d2-2100-optimiser done: mood 6.
 - d2-2230-warlord (finished Sat 22:44, 14 min after slot start): Skipped in character (mood 3): nothing told him a rival reached his border; no reason to return.
 - 2026-11-14 22:44 d2-2230-warlord: skipped in character (retention loss).
+- d2-2245-predator (finished Sat 22:58, 13 min after slot start): Skipped in character (mood 1): third slot in a row with nothing pulling him back; played another game instead.
+- 2026-11-14 22:58 d2-2245-predator: skipped in character (mood 1).
