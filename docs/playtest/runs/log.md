@@ -62,3 +62,5 @@
 - 2026-11-14 18:45 d2-1830-snacker done: mood 4, quit (beacon Confirm hidden).
 - d2-1900-newcomer (finished Sat 19:23, 23 min after slot start): 9 min, mood 4, quit early. Attacked overnight (16 tiles, 2 towns) with no return summary; scout drone gave no feedback / greyed out with no reason; Hydrogarden unlock not findable.
 - 2026-11-14 19:23 d2-1900-newcomer done: mood 4.
+- d2-1930-achiever (finished Sat 19:50, 20 min after slot start): 6 min, mood 3, quit. Kara took 57 tiles overnight; only a truce offer shown, accepting it locked him out of retaking farms 12h; Founding Concession costs food slots; Abandon link overlaps bottom nav (new confirm saved it).
+- 2026-11-14 19:50 d2-1930-achiever done: mood 3, quit.

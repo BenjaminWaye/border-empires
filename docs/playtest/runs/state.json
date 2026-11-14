@@ -119,6 +119,10 @@
   "d2-1900-newcomer": {
    "finishedAt": "2026-11-14T18:23:00.895989+00:00",
    "summary": "9 min, mood 4, quit early. Attacked overnight (16 tiles, 2 towns) with no return summary; scout drone gave no feedback / greyed out with no reason; Hydrogarden unlock not findable."
+  },
+  "d2-1930-achiever": {
+   "finishedAt": "2026-11-14T18:50:34.456388+00:00",
+   "summary": "6 min, mood 3, quit. Kara took 57 tiles overnight; only a truce offer shown, accepting it locked him out of retaking farms 12h; Founding Concession costs food slots; Abandon link overlaps bottom nav (new confirm saved it)."
   }
  },
  "lock": null

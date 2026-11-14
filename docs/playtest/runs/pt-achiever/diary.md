@@ -49,3 +49,57 @@ _Harness: phone viewport 375x620 (667 tall got scaled to 800x600; 620 gave the c
 
 **Mood:** 5
 **Open it again tomorrow?** Y, reluctantly. I want to see if the coin piles up enough for Manifest #2 and AFC Upgrade II, whether the town counts down to "City", and whether the two greyed guide steps unlock. But one broken guide step and a town that disappeared without a log entry already dented my trust in the progress numbers.
+
+## Day 2 · 19:43 · 6 min
+
+_Harness: 375x620 gave 750x1240 at first, then the pane rescaled to 800x600 once the map loaded; 375x580 gave the correct 750x1160 frame and held. 3D renderer, no 2D prompt. Wall clock 19:43 → 19:49._
+
+**Why I opened it:** Said yes last night, reluctantly. I wanted to see the coin pile up toward Manifest #2, the "City in ~7d" bar move, and whether my rank kept climbing.
+
+**What I did:**
+- Load ~18 s. A "Kara offers a 12h truce" banner popped up over the loading card. Accepted it (first diplomacy deal, felt like a tick).
+- Profile: rank **#23 → #30**, score **39 → 29**, coin/day 12.5 → 10.0, 15 garrisoned tiles.
+- Chronicle: last 24h **+8 claimed, −57 lost**, Kara attacked 9 times overnight (2 repelled, 7 tiles lost), my grain at (95,191) fell. The log was clear, at least.
+- Towns: Arccrown Battery now "Unfed", growth 0.0/min. Lumenelwake still growing, "City in ~5d" (was ~7d).
+- Arccrown's Manufactory card now gave a reason ("Garrison a tile next to this town first"). Garrisoned (104,190). Then it said "Need a free FOOD slot". Dead end again.
+- Minimap Resources lens → found my old grain field. It's Kara's now, and I can't attack it: I'd just signed the truce.
+- Garrisoned a Luxury biota tile just to do something.
+- Tapped the food readout: Economy panel. Food "5 / 0, Short 5, FROM: No tiles yet". Coin 9.7, +11.2/day.
+- Manifest: Hyperfeed Seedstock (Hydrogarden) costs 40. Tapped Commission at 10 coin: nothing happened, no "not enough coin".
+- Diplomacy: Empires met **1**, not met 31 (yesterday it was 0/29). Opened Kara. Built a trade: her 2 Food supply slots for my 8 coin ("Suggest deal" filled in the price). She accepted. Coin 10 → 2, food −5 → −3. Arccrown still unfed, Palisade still dormant.
+- AFC: 1 of 5, "None ready". I noticed my guide-picked upgrade, Founding Concession, says "−2 FOOD slots each". So the guide's own pick made my food problem worse.
+- Settings: no way to reopen the Guide or see the 2 greyed steps. Quit.
+
+**What happened while I was away:** The game said nothing on load except Kara's truce banner. That turned out to be the empire that had just eaten 57 of my tiles and my grain. I only found the attack log because I went to Chronicle myself. Nothing warned me that the truce would stop me retaking my farms. Score, rank and coin/day all went backwards. Coin went from 0 to ~10, which matches the rate, so at least that number is honest.
+
+**Confusion points:**
+- **Truce offer with no context.** The banner showed during loading and didn't say "Kara just took 57 of your tiles". I accepted a truce with my attacker and locked myself out of my own farms for 12h. Didn't recover.
+- **Manufactory still blocked**, now for a stated reason ("Need a free FOOD slot"). Better than yesterday's silent button. But with zero food tiles I have no path to it tonight. That's 2 sessions on the same guide step.
+- **Founding Concession −2 FOOD slots** is the guide's suggested upgrade, and it's why both towns can't feed anything. Found out by reading the AFC panel on day 2.
+- **Commission at 10/40 coin**: button looks fully active, tap does nothing, no message.
+- 2 Food slots from Kara changed the top bar (−5 → −3) but Arccrown stayed "Unfed" and the Palisade stayed "Dormant". I can't tell if the trade did anything for my towns.
+- Profile says 10.0 coin/day, Economy panel says +11.2/day, Towns list says 0.0 for both towns.
+- Not-met count went 29 → 31 + 1 met. Fine, but the denominator moving makes the collection counter feel loose.
+- The guide is gone with no way to reopen it, so the 13/15 is stuck forever as far as I can see.
+
+**Almost-quit moments:** Opening the profile and seeing #30 and score 29. Every number I ticked up yesterday had gone down. Then quit for real after the trade didn't unfreeze Arccrown: 2 coin, nothing affordable, AFC "None ready", the Manufactory blocked on food I can't get. Nothing left to tick. Quit at 6 min of 30.
+
+**Delights:**
+- The Chronicle overnight log is good: per-attack lines with coordinates, "repelled 2 assaults", and a 24h summary row. At least the losses are measurable.
+- Manufactory now states why it's blocked. A real improvement on yesterday's silent button.
+- The trade screen is nice. Kara's spare slots are listed, "Kara would decline: wants about 8 more coin's worth" tells me exactly what it costs, and "Suggest deal" fills it in. First trade done.
+- "City in ~5d" moved from ~7d. One bar went the right way.
+- Abandon Territory now has a proper confirm dialog listing what you lose and "This can't be undone". (I hit it by accident; see Tech issues.) It answers yesterday's question about the vanished town.
+
+**Time to first meaningful action:** ~20 s (accepting the truce banner as the map finished loading). In hindsight it was a bad action.
+
+**Tech issues:**
+- The pane rescaled the viewport once the map loaded (620 tall stopped fitting). Harness, fixed by going to 580.
+- **The town sheet's "Abandon Territory" link sits right where the bottom nav bar is.** My tap on the AFC nav button hit "Abandon Lumenelwake Circuit?" instead. The confirm dialog saved me. Without it I'd have lost my capital-adjacent town. Possibly the screen was one frame behind (harness), but the sheet does extend down over the nav row.
+- Tapping the food readout first opened the minimap (the earlier magnifier tap landing late). Possibly harness.
+- The "!" bubble on the map edge opened Arccrown's town sheet. OK, but there was no hint of what the alert was about until it opened.
+- `get_page_text` kept returning only the Kara diplomacy card, not the visible panel. Harness-side, not counted against the game.
+- Scrolling by wheel works in Profile/Chronicle/Diplomacy now (yesterday it didn't).
+
+**Mood:** 3
+**Open it again tomorrow?** N, probably. Overnight I lost a third of my score and my food, and the only reward tonight was paying my attacker 8 coin for 2 food slots that didn't visibly fix anything. Everything I can tick is days away (Manifest 40 coin at ~10/day with 2 in the bank, City in ~5d). The guide is stuck at 13/15 with no way back in. If I do open it, it'll only be to see whether the truce ending lets me take the grain back.
