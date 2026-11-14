@@ -111,3 +111,33 @@
 **Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 during loading (twice, including after a reload); re-applied, fine, possibly harness. The screen lags one action, so taps on info cards sometimes registered late (Hydrogarden card opened when I'd tapped Industrial Tooling), possibly harness. The guide card reopened over the Manifest after reload. The "?" badge overlaps the Manifest coin line and the Manpower title. The town Build Plots card text is cut off ("4 to…"). The Dev tracker briefly showed 2/3 after ticking auto-garrison, then went back to 1/3. On reload the game opened straight onto Chronicle.
 **Mood:** 7
 **Open it again tomorrow?** Y. My spreadsheet finally reconciles, I have 93 coin banked, and tomorrow's job is to choose between Reserve Custody Cadre and Titanium Forge (the Fort path) and to find out where docks come from for Maritime. If the hidden ~12% turns out *not* to be Integrity, that's a problem.
+
+## Day 2 · 08:50 · 2 min
+
+**Why I opened it:** Morning check before work: check last night's coin prediction and spend the 93 banked coin on the Fort path.
+**What I did:**
+- Hid the guide card (it reopened again, at step 11/15).
+- Economy: coin 110.5, +40.9/day. Listed: Towns +26.4, AFC +10.0. Food 6 / 12, "6 free".
+- Manifest: Titanium Forge Module was preselected (AFC Module · War · Tier I; unlocks Fort, Titanium Weapons Factory, Reveal Titanium; no requirements; 70 coin). Commissioned it.
+- Coin 110 → 40 ✓. A new Titanium counter (0) appeared in the top bar. The next commission is now 100 coin.
+- Magnifier → Resources lens to find titanium. In my explored area I only saw the fish strip. No titanium, and no legend.
+- Chronicle → Yours: nothing overnight. Last 24 h: +3 claimed, −0 lost, 0 towns, 5 built.
+
+**My model (checked against the game):**
+- **Coin prediction held.** About 93 at ~22:29, then 10.5 h × 40.9/24 = +17.9 → ~110.9 predicted. The game showed 110.5 ✓. The headline is still the listed sources × ~1.124 ((26.4 + 10) × 1.124 = 40.9). The bonus is still not itemised; my guess is still Integrity.
+- **Manpower:** 2,339 / cap 1,230, unchanged overnight. I'm still over cap, so regen stayed idle, as predicted ✓.
+- **Manifest prices:** 10 → 40 → 70 → 100. Each commission adds +30. Now I can plan, but the game never states the rule.
+- **Food:** the used-by lines are Town support 4 + Manufactory ×3 3 + Palisade 1 = 8, but the total is 6. The Founding Concession's −2 is still not shown as a line. Sources are Fish ×4 +8 and Agrarian Works ×4 +4 = 12 ✓.
+- **Chronicle:** 5 built = Relay Beacon + Palisade + 3 Manufactories ✓. +3 claimed = 2 + 1 ✓.
+
+**What happened while I was away:** Nothing. The Chronicle and the numbers agree, and no attacks. Coin accrued exactly as stated.
+**Confusion points:**
+- After commissioning, the panel jumped straight to the next item (Umbrite Rigging). No confirmation card said what Titanium Forge had unlocked. I only knew it worked because coin dropped and a Titanium counter appeared.
+- Titanium is 0 and I can't see where to get it. "Reveal Titanium" sounds like it should show deposits, but the Resources lens showed none near me and has no legend. About 30 s. Didn't recover (out of time).
+- The Food total still doesn't match its own lines (8 listed vs 6 used).
+**Almost-quit moments:** none.
+**Delights:** My overnight coin prediction matched to within half a coin, and the Chronicle tallies match my diary. This is the payoff I play for. The Manifest preselected the item I came for, so commissioning took one tap.
+**Time to first meaningful action:** ~1.5 min (commissioned Titanium Forge; I audited Economy first, by choice).
+**Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on the "Building your map…" screen, as on every session so far. I re-applied it and it was fine (possibly harness). The screen lagged one action several times: the Economy panel, "Map" from Manifest and the magnifier each showed up one screenshot late (possibly harness). The guide card reappears every session even though I hid it.
+**Mood:** 7
+**Open it again tomorrow?** Y. The economy now reconciles overnight, which earns trust. Tonight's job is to find titanium so the Fort path isn't a dead 70 coin.
