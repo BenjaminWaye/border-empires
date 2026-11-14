@@ -115,6 +115,10 @@
   "d2-1830-snacker": {
    "finishedAt": "2026-11-14T17:45:47.328692+00:00",
    "summary": "mood 4, quit. Relay Beacon placement Confirm hidden under bottom nav at 375x580 (layout bug)."
+  },
+  "d2-1900-newcomer": {
+   "finishedAt": "2026-11-14T18:23:00.895989+00:00",
+   "summary": "9 min, mood 4, quit early. Attacked overnight (16 tiles, 2 towns) with no return summary; scout drone gave no feedback / greyed out with no reason; Hydrogarden unlock not findable."
   }
  },
  "lock": null

@@ -52,3 +52,56 @@
 - No 2D-switch prompt appeared.
 **Mood:** 6
 **Open it again tomorrow?** Y, mostly. My little realm is pretty and nobody attacked me, so I want to see if my towns grew. But I honestly don't know what I'm supposed to do next, and if Day 2 is just more jargon I'll drift away.
+
+## Day 2 · 19:14 · 9 min
+
+**Why I opened it:** After dinner. I wanted to see whether my three little towns had grown overnight.
+**What I did:**
+- The game opened on the Chronicle "Updates" tab (a patch note about the scout drone), with a pop-up: "Astrid offers a 12h truce". A truce sounded like peace, so I tapped Accept.
+- Opened "Yours" in the Chronicle and found out I'd been attacked while I was away.
+- Tapped "Show" on a log entry. It opened yesterday's Manufactory tile, which now says "Unclaimed".
+- Towns list: only 1 town left. Tapped Voltspire on the map; it started an expansion at once (no confirm) and 8 s later "Town Captured: Voltspire". I got it back.
+- Rebuilt a Manufactory beside Voltspire (+10 coin).
+- Magnifier → overview map → tapped fog → "Explore" → scout drone launched. I never saw the drone or a report.
+- Diplomacy → Astrid: "looking for peace: their armies are spent". Alliance wanted about 180 coin ("tribute"), which I couldn't afford. "Extend 24h" was free: offered it, and a few seconds later "Truce agreed".
+- Tapped the food counter: the Economy panel explained food is slots (7/8) and coin is +60.9/day.
+- "M" button → Your Empire: rank #19, score 79.
+- Manifest: commissioned "Hyperfeed Seedstock" (40 coin) because it said "Hydrogarden" and I need food. I couldn't find where to build a Hydrogarden.
+- Built another Manufactory at Lumenorafocus with my last food slot. Food 0, nothing else I understood to do, so I stopped.
+**What happened while I was away:** The game said nothing up front. No "while you were away" screen. The first thing I saw was a patch note plus a truce offer from someone I'd never heard of. Only by opening Chronicle → Yours did I learn: "Last 24 hours: −16 lost", "Lost 13 tiles to Astrid", "Lost 7 tiles to Astrid · −6 coin raided", "Your tile fell to Astrid after a 1m siege", plus some "Your tile is holding · Repelled 2 assaults". I lost Voltspire, Arcrelay Ring and a Manufactory. Yesterday Diplomacy said "No empires met yet". So the truce I accepted was from the person who had just attacked me, and nothing told me that when I tapped Accept.
+**Confusion points:**
+- Truce pop-up shows "6d 20h" next to "12h truce". Two different times, no idea what either means. Accepting gave no confirmation; the banner just disappeared.
+- The log lines are jargon-heavy: "cost them 220 manpower", "seized 2 of their tiles", "1m siege", "repelled 5 · 0 failed".
+- "Show" on a log entry opened a tile card ("Plains (530, 60) · Unclaimed · Building Manufactory · Active") on top of the still-open Chronicle. An "Unclaimed" tile with my "Active" Manufactory on it? Confusing.
+- Voltspire still sat inside my green border with its name label, but the Towns list said I only had 1 town. One tap on it started "Expanding 8s" with no confirm (same as Day 1).
+- Town page bottom button now says "Raise flag on (530, 61)". New, unexplained phrase.
+- Build Manufactory still needs: tap card → tap card again → "Build on (x, y)" → the panel jumps to the town tile with a "Place" button. Easier the second time, but still odd.
+- Explore: the first drone launched (the page says "Scout drone launched toward (500, 58)"), but no message ever appeared on my screen, and the camera sat on a blank brown fog screen. My magnifier button vanished there, and I had to use the overview map to get home. On the second try "Explore" was greyed out with no reason. Details only said "This tile has not been explored yet." No scout report arrived in the 6 minutes I waited. About 1 min stuck.
+- Alliance price text: "Its price is tribute: about 40 coin to win it over, plus 140 for the alliance." I have to pay the person who attacked me?
+- Tapping Astrid's "Food · 52 spare" didn't add it to the deal. Nothing happened.
+- Economy: Food "7 / 8, 1 free", but "Used by: Town support ×2 8, Manufactory ×3 3" adds up to 11, not 7.
+- Coin still doesn't agree: Towns list says 0.0 coin/day for both towns, the town page flips between "+21/day" and "–", and Economy says Towns ×2 +44.4/day.
+- Commissioned "Hyperfeed Seedstock" (unlocks "Hydrogarden"), but no build menu I could find offers a Hydrogarden. It only exists in the page as "+1 FOOD slot on every owned fish tile", and I don't know which tiles are fish tiles. 40 coin spent for nothing I can use. About 2 min stuck.
+- Your Empire shows Attack 10 / Defense 10 / "No bonuses yet", but nothing says how to defend myself next time.
+- The Chronicle never logged my 24h truce extension, the drone launch, or the Seedstock commission.
+**Almost-quit moments:**
+- About 1 min in: reading "Lost 13 tiles to Astrid… Your tile fell…" This is my "attacked early" quit trigger. I only stayed because the truce had just started and I wanted to see what was left.
+- About 8.5 min in: food 0, Hydrogarden nowhere, no guide, no goal. I stopped (soft quit, about 6 min before my 15 were up).
+**Delights:**
+- "Town Captured: Voltspire" card with the sunset again. Getting my town back felt great.
+- The Astrid page in plain English: "Cautious. Astrid is looking for peace: their armies are spent." Then "Astrid would accept a 24h truce extension on these terms" → "Truce agreed". That bit felt safe and clear.
+- The Economy panel (from tapping the food number) finally explained food is slots and coin is +60.9/day. My income almost quadrupled from about 16/day.
+- The overview map ("Tap a place to go there") is lovely and easy.
+- The new Voltspire buildings join up with a little road. Pretty.
+- "Your Empire" card: rank #19, not last.
+**Time to first meaningful action:** About 15 s (accepting the truce). The first action that felt good was retaking Voltspire, about 2 min in.
+**Tech issues:**
+- Final phone size 375x667 (frame 750x1334). As on Day 1, the first load briefly showed an 800x600 frame; re-applying the size fixed it.
+- Several actions showed one step late (the overview map opened on the next tap; the Chronicle scroll applied late, so a "Show" tap hit the wrong row). Possibly harness.
+- Closing the "Territory Claimed" toast passed through to the map and opened the Voltspire tile page (possibly harness; also seen Day 1).
+- The tile card grew after "Details", so my close tap hit text instead of the X, and the card covered the bottom nav bar.
+- Chronicle and Diplomacy lists didn't respond to wheel scrolling at first, then jumped later.
+- The "Truce extension offered" toast covered the "Sent" row and its Withdraw button.
+- No 2D-switch prompt appeared.
+**Mood:** 4
+**Open it again tomorrow?** Probably not. I logged in to find someone had taken most of my land while I slept, and the game didn't even tell me. I had to dig through a log full of words like "siege" and "manpower". I did get a town back and a truce, which helped. But I paid 40 coin for a garden I can't build, my food is at 0, and nothing tells me what to do next or how to stop it happening again. Day 3 only if I'm bored. The truce runs about 36 h, so at least I won't wake up to another loss.

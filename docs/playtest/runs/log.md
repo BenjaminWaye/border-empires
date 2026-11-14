@@ -60,3 +60,5 @@
 - 2026-11-14 18:08 d2-1750-strategist done: mood 5. (2D sign-in worked; game opened 3D.)
 - d2-1830-snacker (finished Sat 18:45, 15 min after slot start): mood 4, quit. Relay Beacon placement Confirm hidden under bottom nav at 375x580 (layout bug).
 - 2026-11-14 18:45 d2-1830-snacker done: mood 4, quit (beacon Confirm hidden).
+- d2-1900-newcomer (finished Sat 19:23, 23 min after slot start): 9 min, mood 4, quit early. Attacked overnight (16 tiles, 2 towns) with no return summary; scout drone gave no feedback / greyed out with no reason; Hydrogarden unlock not findable.
+- 2026-11-14 19:23 d2-1900-newcomer done: mood 4.
