@@ -155,6 +155,10 @@
   "d3-1000-snacker": {
    "finishedAt": "2026-11-15T09:15:44.515238+00:00",
    "summary": "mood 6 up from 4. Beacon built in one tap (layout fix worked), captured a town. Capture card says 'belongs to House Ashhaven', never 'you' -> read as a loss."
+  },
+  "d3-1100-predator": {
+   "finishedAt": "2026-11-15T10:13:20.443211+00:00",
+   "summary": "Skipped in character (mood 1): still walled in by sea, nothing pulled him back."
   }
  },
  "lock": null

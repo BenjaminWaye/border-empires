@@ -80,3 +80,5 @@
 - 2026-11-15 09:47 d3-0930-optimiser done: mood 7.
 - d3-1000-snacker (finished Sun 10:15, 15 min after slot start): mood 6 up from 4. Beacon built in one tap (layout fix worked), captured a town. Capture card says 'belongs to House Ashhaven', never 'you' -> read as a loss.
 - 2026-11-15 10:15 d3-1000-snacker done: mood 6.
+- d3-1100-predator (finished Sun 11:13, 13 min after slot start): Skipped in character (mood 1): still walled in by sea, nothing pulled him back.
+- 2026-11-15 11:13 d3-1100-predator: skipped (mood 1).

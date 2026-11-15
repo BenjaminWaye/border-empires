@@ -126,3 +126,17 @@
 **Tech issues:** None (browser not opened).
 **Mood:** 1
 **Open it again tomorrow?** N. Third slot skipped in a row, and this was the one I'd normally never miss. Same terms as before: a friend explaining docks, or a notification that a rival is in reach. Without that, it's gone.
+
+## Day 3 · 11:00 · 0 min
+
+**Why I opened it:** I didn't. Late-morning raid slot, and there's still nothing to raid. No friend explained docks, no notification said a rival was in reach, so Red Reaper stayed closed. I played two ranked matches instead.
+**What I did:**
+- Nothing. Didn't open the browser or the game.
+**What happened while I was away:** Unknown. About 36 hours since I quit at Day 1, 23:06, and still no push, no email, no "someone landed on your coast". Silence.
+**Confusion points:** None new. Still open from Day 1: no way off my island (docks hinted at, never found), no way to locate any empire, manpower doesn't refill while over cap.
+**Almost-quit moments:** Already quit (Day 1, 23:06). Quit trigger: no reachable enemy means no combat.
+**Delights:** None.
+**Time to first meaningful action:** n/a (session skipped).
+**Tech issues:** None (browser not opened).
+**Mood:** 1
+**Open it again tomorrow?** N. Four slots skipped in a row. I've stopped thinking of it as a game I play. Same terms if anything changes: someone tells me how to cross water, or the game tells me a rival is in reach.
