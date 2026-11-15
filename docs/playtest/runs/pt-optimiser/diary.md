@@ -274,3 +274,32 @@
 **Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on the "Securing session" screen again (every session); re-applied, fine. Possibly harness. Several taps showed their result one screenshot late (Economy, Chronicle, its Close button) (possibly harness). get_page_text only ever returned the Edvin diplomacy card, not the open panel.
 **Mood:** 7
 **Open it again tomorrow?** Y. My numbers finally reconcile in the game's own panels. Tonight: one clean coin sample, use "Show weak tiles" to fill gaps, and send drones further for titanium. I need the game to tell me *what* a drone found, not just how many.
+
+## Day 3 · 13:14 · 2 min
+
+**Why I opened it:** Lunch check-in. One clean coin sample since this morning, then try the new "Show weak tiles" before tonight's gap-filling.
+**What I did:**
+- Top bar: coin 98, food 5 (free), titanium 0, Integrity 90%, manpower 2,067 / cap 1,230. Victory Race: "Nobody holding a path".
+- Economy: **coin 97.6, +43.9/day** (Towns +29.2, AFC +10.0, Integrity +4.7). Food 7 / 12, 5 free. Titanium 0 / 0, "None yet". Nothing changed since the morning.
+- Chronicle → Yours: nothing new since the 09:46 drone report. Last 24 h: +3 claimed, −0 lost, 2 built.
+- Integrity → "Show weak tiles (10)". The button flipped to "Hide weak tiles (10)", but my camera was parked on the empty east edge, so I saw nothing until I panned west by hand twice. Then red-outlined squares showed on forest tiles.
+- Tapped one red tile, Forest (145, 55): "Your garrisoned land". The sheet showed an Umbrite hint, Abandon, **Build Relay Beacon 50 manpower · instant**, Stage Muster, Build, Details. Nothing on the sheet says *why* it's weak or which neighbour to fill. Tapped Details twice and it didn't expand.
+
+**My model (checked against the game):**
+- **Coin:** 91.2 at 09:44 → 97.6 at 13:14 = +6.4 in 3.5 h = **43.9/day exactly** ✓. The bonused figure is the real rate. The 0.9 overnight shortfall must have come from the bonus starting partway through the night. The headline has shown 43.9 in all three panels today. **Case closed on the coin number.**
+- **Truce:** started 21:28 yesterday for 24 h, so 8 h 12 min should remain. Diplomacy shows "9h left". That's consistent with rounding *up* (this morning: 11 h 44 min showed "12h") ✓. It's slightly optimistic for planning, though.
+- **Relay Beacon cost:** yesterday's beacon took **70** manpower (2,329 → 2,259). Today the button says **50**. I don't know whether the price dropped, depends on the tile, or 70 included something else. The button gives no breakdown. ✗
+- Manpower is still 2,067, 837 over cap, regen idle ✓.
+
+**What happened while I was away:** Nothing. No Chronicle entries, coin exactly on rate.
+**Confusion points:**
+- "Show weak tiles" doesn't move the camera to the highlighted tiles. With the camera off my land, the toggle looked like it did nothing until I panned. About 30 s. Recovered.
+- A highlighted weak tile's sheet doesn't explain *why* it's weak (how many open sides) or what to claim to fix it. The highlight is only half a tool. Not recovered.
+- Relay Beacon 50 vs 70 manpower yesterday, with no explanation. Not recovered (I'll compare tonight).
+- "Details" on the tile sheet didn't expand after two taps (possibly harness lag).
+**Almost-quit moments:** none.
+**Delights:** My coin prediction was correct to the decimal over 3.5 h. I finally trust the Economy panel. The weak-tile highlight exists and is clearly visible once you find it.
+**Time to first meaningful action:** ~15 s after the map loaded (Economy coin sample).
+**Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on "Securing session" again (every session); re-applied, fine. Possibly harness. Economy, Chronicle and Integrity each rendered one screenshot late (possibly harness). The tile sheet flickered between a version with the Umbrite hint and one without across consecutive screenshots. Tile-sheet "Details" didn't expand (2 taps; possibly harness).
+**Mood:** 7
+**Open it again tomorrow?** Y. My income model is now fully verified. Tonight I'll fill gaps using the weak-tile overlay. I'd like it to say *which side* is open and to jump the camera there.

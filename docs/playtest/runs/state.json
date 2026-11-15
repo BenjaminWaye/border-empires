@@ -163,6 +163,10 @@
   "d3-1230-diplomat": {
    "finishedAt": "2026-11-15T11:48:39.635910+00:00",
    "summary": "5 min, mood 7. Gerald (pt-oldphone) accepted her alliance (first human ally, no notification); Konrad countered (1 Crystal slot) \u2014 banner let her accept without Crystal, failed with raw DIPLOMACY_SETTLEMENT_FAILED; no counter from banner."
+  },
+  "d3-1300-optimiser": {
+   "finishedAt": "2026-11-15T12:16:04.735652+00:00",
+   "summary": "2 min, mood 7. Coin prediction exact (43.9/day) - income fix confirmed. 'Show weak tiles' doesn't move camera / explain; beacon cost 50 vs 70 unexplained."
   }
  },
  "lock": null

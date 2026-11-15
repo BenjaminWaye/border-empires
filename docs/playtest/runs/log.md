@@ -84,3 +84,5 @@
 - 2026-11-15 11:13 d3-1100-predator: skipped (mood 1).
 - d3-1230-diplomat (finished Sun 12:48, 18 min after slot start): 5 min, mood 7. Gerald (pt-oldphone) accepted her alliance (first human ally, no notification); Konrad countered (1 Crystal slot) — banner let her accept without Crystal, failed with raw DIPLOMACY_SETTLEMENT_FAILED; no counter from banner.
 - 2026-11-15 12:48 d3-1230-diplomat done: mood 7. Cross-persona: Gerald accepted Lena's alliance 08:14.
+- d3-1300-optimiser (finished Sun 13:16, 16 min after slot start): 2 min, mood 7. Coin prediction exact (43.9/day) - income fix confirmed. 'Show weak tiles' doesn't move camera / explain; beacon cost 50 vs 70 unexplained.
+- 2026-11-15 13:16 d3-1300-optimiser done: mood 7. Income now exact.
