@@ -74,3 +74,5 @@
 - 2026-11-14 22:58 d2-2245-predator: skipped in character (mood 1).
 - d3-0810-oldphone (finished Sun 08:27, 17 min after slot start): FINAL 7/10, would play on Day 7. Fixes noticed (reach ⓘ, economy adds up, lens key). Auto-garrisoned new town pushed food to -4 unexplained.
 - 2026-11-15 08:27 d3-0810-oldphone FINAL: 7/10.
+- d3-0850-strategist (finished Sun 09:10, 20 min after slot start): 11 min (ended early by agent misread), mood 7 up. Broke truce: real consequences, AI fought back. Raw error codes (MUSTER_LIMIT, TRUCE_LOCKED_OUT), preview says accept then locked out; supply ended silently again; 34 tiles from #1 for 400 MP (possible exploit).
+- 2026-11-15 09:10 d3-0850-strategist done: mood 7 (11 of 25 min, agent cut short).

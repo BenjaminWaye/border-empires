@@ -143,6 +143,10 @@
   "d3-0810-oldphone": {
    "finishedAt": "2026-11-15T07:27:15.850682+00:00",
    "summary": "FINAL 7/10, would play on Day 7. Fixes noticed (reach \u24d8, economy adds up, lens key). Auto-garrisoned new town pushed food to -4 unexplained."
+  },
+  "d3-0850-strategist": {
+   "finishedAt": "2026-11-15T08:10:42.042380+00:00",
+   "summary": "11 min (ended early by agent misread), mood 7 up. Broke truce: real consequences, AI fought back. Raw error codes (MUSTER_LIMIT, TRUCE_LOCKED_OUT), preview says accept then locked out; supply ended silently again; 34 tiles from #1 for 400 MP (possible exploit)."
   }
  },
  "lock": null

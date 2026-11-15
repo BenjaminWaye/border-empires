@@ -210,3 +210,51 @@
 - The muster flag tooltip ("First Muster Flag Placed!") hid the map behind it until dismissed. Fine.
 **Mood:** 5
 **Open it again tomorrow?** Y, but only once more on trust. Tonight finally had contact. An AI offered *me* a trade, and the muster rules are proper wargame text. But that same AI ignored 198 troops on its border, its "Warlike · dearer truces" trait cost me nothing, and the free truce loop is now a daily chore that can't be avoided because it's +50% income. I'm walled in by sea and mountains with the only neighbour invisible on my map. Tomorrow morning I'll check whether anything happened at the flag, and whether docks offer a way off this island. If the AI still won't react to an army on its border, the AI score is a 3.
+
+## Day 3 · 08:58 · 11 min (morning train)
+
+**Why I opened it:** Morning train, same habit. Last night I gave the game one more chance to show me the AI reacting to an army on its border.
+**Strategy going in:** (1) Check whether anything happened at the muster flag on Linnea's line. (2) Fix food. (3) If the AI still ignores me, use the "Break Truce" I couldn't reach on Day 2 and see whether diplomacy and the AI have any teeth. (4) Judge whether the game let me do each of these.
+**What I did:**
+- Loaded in about 25 s. HUD: 40 coin, food **−3**, and a new stat, "Integrity 90%". Chronicle → Yours: nothing overnight except "Truce with Alden ended". Nothing at the flag. World: I'm #23 (was #20). Kara, my truce partner, is "Fiercest Attacker" against Maren.
+- Alliances & supply: no active supplies. **Linnea's 3-food supply had silently gone**, just like Hugo's yesterday. Bought 4 food supply from Hugo for 16 coin ("Suggest deal", accepted instantly, the same 4 coin/food rate as Day 2). Food went to +1.
+- Opened "Break Truce" on Linnea and read the confirm in full: the truce ends now, **no new truces for 24h**, **−10 opinion with every other AI for 7 days per broken truce (up to −30)**, a permanent grudge from Linnea (−60, never allies), and it's shown on my profile. Cancelled, bought food first, then came back and **broke it**.
+- Toast: "Henrik broke the truce with Linnea early and is locked out of new truces for 24h." Her tile switched to "Hostile". "March Attack from Flag (243, 304)" opened a commit dialog: 60 manpower, "Win chance 100%… extra manpower doesn't change the odds here". Sent it. Little soldiers marched, and tiles flipped.
+- Then "Attack Connected Region (81)": "10 defended targets… About 600 manpower". Committed. I got "**Action failed · Error MUSTER_LIMIT: max 2 muster tiles per player**", but the attack ran anyway, and a second flag I never placed appeared at (223, 288).
+- Linnea's deal screen after the attack: "**Furious · At war (they're losing). Linnea is losing ground fast and can't stop you before its armies reload, so it wants the war over.**" There's an itemised ledger (−60 broke truce, −24 then −40 took our tiles, −10 contested, −5 Warlike) and a War Tally.
+- Chronicle: "Your assault on Linnea: 21 attacks, 19 tiles taken · they seized 2 launch tiles · −310 manpower". Linnea **did** hit back (2 tiles), and she has **garrisoned her Relay Beacon** at (236, 302) right in front of my salient.
+- Checked the truce lockout: Hugo's "Extend 12h" preview said "Hugo would accept", but sending it gave "**Error TRUCE_LOCKED_OUT**". The penalty is enforced server-side, so there's no exploit, but the preview lied.
+- Empire Integrity panel: compactness scoring on garrisoned tiles' open sides, with income scaling with it ("+4.3/day"). Economy: 52.2/day, Envoy down from ×5 to ×3 (+12.1).
+- Tried to garrison my conquered tiles: "**Inside Linnea Reach: Can't garrison inside another empire's reach.**" The beacon is the keystone. The assault screen showed my effective 10 vs her 16 (garrison +30%, hills +20%) → **29%**. Normal / Extra / Double all showed 29%. Backed off.
+- Final War Tally: **34 tiles** taken from Linnea, for ~400 manpower. Manpower 1986 → ~1590. Got off at 09:10 with the war still running.
+**What happened while I was away:** Nothing told me anything. Linnea's food supply had ended with no notice (the second silent supply cancellation in two days). Food was −3. The Alden truce lapsed (that one *was* in Chronicle). The flag held 198/198 all night, and Linnea never reacted to it while the truce stood.
+**Confusion points:**
+- The silent supply cancellation again. My most important trade link vanished with no toast or Chronicle line. ~1 min to spot, because I knew to look this time.
+- **Raw error codes** shown to the player: "Error MUSTER_LIMIT: max 2 muster tiles per player" (and the attack then went ahead anyway, creating a flag I never placed), and "Error TRUCE_LOCKED_OUT" after the preview said Hugo would accept and the button stayed enabled. ~1 min each, recovered.
+- The hold-timer tooltip on a captured tile says "Garrison it to keep it defended", but Garrison is greyed out with "Inside Linnea Reach: Can't garrison inside another empire's reach". Two rules on the same tile contradict each other. ~1 min, understood after reading both.
+- Extra/Double effort cost 90/120 MP and showed the same 29% odds as Normal. What does it buy? Nothing on screen says.
+- Linnea says she "wants the war over" and also "is furious with you and won't talk peace". Those can both be true in CK, but here they sit two lines apart with no reconciling text.
+- Linnea's Diplomacy card says "MET" (not "At war") after I broke the truce and took 34 tiles. Her header stays at "441 tiles" throughout. War Tally says "0 tiles Linnea took from you", but Chronicle says she took 2.
+- Coin shows three figures again: HUD 24, deal header "you have 38", goods row "You have 23".
+- Empire Integrity panel content is clipped at mid-screen ("Tile-to-tile borders" cut off, lower half empty).
+- "Attack Connected Region" was 85, then 81, then 82, then 85 on different tiles. Its count isn't explained.
+**Almost-quit moments:** None. For the first time I was the one with momentum.
+**Delights:**
+- **Breaking a truce is a real decision.** The confirm dialog is the best rules text in the game: concrete penalties, durations, caps, and a public reputation mark. The −10 really did show up on Hugo's ledger, and the 24h lockout really is enforced. That's EU4's truce-breaking stability hit, done well. It also fixes my Day 1–2 "free truces are dominant" complaint: truces are free to sign, but they now cost something to leave, and losing ×2 Envoy is a visible −8/day.
+- **The AI noticed and reacted.** Within two minutes Linnea retook 2 launch tiles and garrisoned her beacon. Her mood text explains *why* she's passive ("armies reload"), which is better AI legibility than Civ VI ever managed.
+- The assault breakdown screen (base strength, garrison +30%, hills +20%, effective 10 vs 16, win chance) is HoI4-grade transparency.
+- Zone of control via Relay Beacon reach: my conquests are untenable until I crack the beacon, so there's a clear operational objective. That's real military geography.
+- Empire Integrity: a geometric anti-sprawl rule that directly punishes the long thin salients I'd just carved. It's a real wide-vs-tall tension.
+- Chronicle groups a whole assault into one live-updating line ("21 attacks, 19 tiles taken…"). Excellent.
+- Town Control now counts my 4 towns correctly.
+**Time to first meaningful action:** ~25 s load. The Hugo food deal at ~2.5 min was the first action that mattered. Breaking the truce came at ~5 min.
+**Tech issues:**
+- Viewport 375x667. The frame was 800x600 after load (sixth session running). Re-setting the size restored 750x1334, and it held.
+- Load ~25 s, no connection errors, no 2D prompt.
+- The screen often lagged one action behind. One tap on "Alliances & supply" fell through to the map and selected an unexplored tile, and the first Diplomacy/Chronicle tab taps needed a retry (possibly harness). The deal panel header reflowed after opening, which made my first Food tap miss. Same as Day 2.
+- The Tracker panel re-expanded over the map by itself after I closed Chronicle.
+- Victory toasts ("Sand (236, 297) was conquered… Lost 10 manpower") arrive every ~20 s during a region attack and sit over the top third of whatever panel is open. They need batching.
+- The tile card opened on top of Chronicle (from "Show") instead of moving me to the map, so Garrison Many couldn't select anything.
+- A three-line wrapped title, "SAND (236, / 297)", next to the "Holding captured ground" chip.
+**Mood:** 7
+**Open it again tomorrow?** Y, and for the first time I *want* to. This morning the game proved its diplomacy has a stick (an enforced lockout, a reputation hit that actually reached Hugo's ledger, a lifelong grudge), and the AI noticed me, struck back and fortified its keystone. The combat screen shows its maths. Empire Integrity and beacon reach turn a land grab into a geometry problem. My doubts: 34 tiles off the #1 empire for ~400 manpower is suspiciously cheap ("can't stop you before its armies reload" looks like a window you can farm). There are still raw error codes and three coin numbers, and supplies vanish silently. Tonight: does Linnea come back once her armies reload, can I crack the beacon at 29%, and what happens to my income when the last three truces lapse and I can't renew them?
