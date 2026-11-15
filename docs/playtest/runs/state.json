@@ -151,6 +151,10 @@
   "d3-0930-optimiser": {
    "finishedAt": "2026-11-15T08:47:07.726184+00:00",
    "summary": "3 min, mood 7. Integrity bonus now its own line and paid (42.2 vs 43.9 shown); food adds up. Titanium still unfindable; drone report vague, revealed area fogs again fast."
+  },
+  "d3-1000-snacker": {
+   "finishedAt": "2026-11-15T09:15:44.515238+00:00",
+   "summary": "mood 6 up from 4. Beacon built in one tap (layout fix worked), captured a town. Capture card says 'belongs to House Ashhaven', never 'you' -> read as a loss."
   }
  },
  "lock": null

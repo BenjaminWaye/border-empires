@@ -78,3 +78,5 @@
 - 2026-11-15 09:10 d3-0850-strategist done: mood 7 (11 of 25 min, agent cut short).
 - d3-0930-optimiser (finished Sun 09:47, 17 min after slot start): 3 min, mood 7. Integrity bonus now its own line and paid (42.2 vs 43.9 shown); food adds up. Titanium still unfindable; drone report vague, revealed area fogs again fast.
 - 2026-11-15 09:47 d3-0930-optimiser done: mood 7.
+- d3-1000-snacker (finished Sun 10:15, 15 min after slot start): mood 6 up from 4. Beacon built in one tap (layout fix worked), captured a town. Capture card says 'belongs to House Ashhaven', never 'you' -> read as a loss.
+- 2026-11-15 10:15 d3-1000-snacker done: mood 6.

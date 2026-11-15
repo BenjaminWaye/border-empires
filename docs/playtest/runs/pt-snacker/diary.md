@@ -158,3 +158,34 @@
 - The beacon was left in placement mode when I closed the app.
 **Mood:** 4
 **Open it again tomorrow?** Maybe. Coming back to my own land with no bad news felt much better, and that might pull me back once. But the one big button I pressed led to a dead end, so I'm still not getting a win from my taps.
+
+## Day 3 · 10:00 · 1.5 min
+
+**Why I opened it:** Break on shift, and yesterday's queue session was the first one without bad news. One more go at that gold button.
+**What I did:**
+- Opened the app: "Securing session... Placing towns and structures, Step 3 of 5, about 4s left", about 7 s.
+- Landed on my own land again: big pink spiky building, farms, coins 22 (up from 15). Yesterday's half-placed beacon was gone, no message about it.
+- Tapped the big pink "5,077 Capacity 870" circle: a Manpower page saying "Over cap · no regen". Closed it.
+- Tapped an empty purple tile of mine: "Tundra Forest, Your frontier", same gold "Build Relay Beacon, 70 m.p., instant total" button.
+- Tapped it. This time it really was instant: a tower appeared on that tile, no placement mode, no hidden Confirm. Manpower 5,077 → 5,007.
+- A second later a big card popped up: "Town captured, Lumenwake Battery, now belongs to House Ashhaven", with "Jump to Town".
+- Tapped "Jump to Town": camera flew to the town. Tapped the town and it had Build / Garrison / Abandon buttons, so it's mine.
+- Tapped the gold "Garrison" on the town. The town tile went pink, numbered squares 1-7 appeared around it. Stopped there.
+**What happened while I was away:** Coins 15 → 22 and nothing bad that I saw. No "welcome back" though, and the unfinished beacon from yesterday just vanished silently.
+**Confusion points:**
+- "Town captured ... now belongs to House Ashhaven". I didn't know if House Ashhaven was me or someone taking it from me. After yesterday's losses my first thought was "oh no, another one". Only worked it out about 10 s later when the town had my Build buttons. One word like "You captured" would fix it.
+- I don't know why building a beacon captured a town. It felt like a lucky accident, not something I chose.
+- Manpower "5077/870, Over cap, no regen": a number five times bigger than its cap. No idea if that's good or a waste.
+- Garrison said "0 coin, 180 manpower" but manpower only went down by 40. And after it, numbered squares 1-7 popped up round the town with no explanation. Looked like homework, so I left.
+- Integrity went 100% → 92% after the beacon. No idea why or if it matters.
+**Almost-quit moments:** The "Town captured" card for a second, because I read it as another loss. Otherwise none.
+**Delights:** The gold button finally did what it said: one tap, instant, a tower appeared. Then a big "Town captured" card with a sunny picture and a town in my colour. That's the first real win since Day 1. Coins up too.
+**Time to first meaningful action:** about 7 s of game waiting (loading card), about 35 s from load to the beacon tap that actually built something. Pass.
+**Tech issues:**
+- Final viewport 375x580 (frame 750x1160). It jumped to 800x600 during loading again and I set it again. Possibly harness.
+- No visible lag between taps this time; every screenshot after a 2 s wait showed the result.
+- The Relay Beacon left in placement mode last session was gone with no message (fine for me, but silent).
+- Garrison label says 180 manpower, counter dropped 40 (5,007 → 4,967). Maybe a different cost, maybe a display mismatch.
+- Bottom nav still tight: "H" sits flush against "Manifest".
+**Mood:** 6
+**Open it again tomorrow?** Y, probably. One tap gave me a tower and a whole town, and nothing bad was waiting for me. If the next open is calm again, this could become a coffee-break habit. But I need the game to say "you" when I win something.
