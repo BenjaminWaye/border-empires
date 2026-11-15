@@ -160,3 +160,55 @@ _Harness: I went straight to 375x580, because 667 is known to scale here. 580 al
 **Mood:** 6
 
 **Open it again tomorrow?** Y, specifically to see whether Konrad, Meadowmere or Gerald answered my alliance offers. If any accepts, I finally have a bloc of humans. If all three ignore me and I still can't send a word, Day 3 is where I quit.
+
+## Day 3 · 12:43 · 5 min
+
+_Harness: 375x667 showed 750x1334 on the black pre-load screen, then flipped to 800x600 at "Securing session". Went to **375x540** (exact 750x1080) without reloading. 3D renderer, no 2D prompt._
+
+**Why I opened it:** Lunch. Did Konrad, Meadowmere or Gerald answer my alliance offers?
+
+**What I did:**
+- On load, a banner was waiting: **"KonradsDelikatessKörv proposes an alliance · you pay 1 Crystal supply slot; resource supply until cancelled"**, with Accept/Decline. A **human counter-offer with terms!** Tapped Accept, then Confirm (two-step).
+- → **"Action failed · Error DIPLOMACY_SETTLEMENT_FAILED: The deal fell through: The promised resource slots are already in use or committed to another deal.."** (raw error code, double full stop).
+- Opened Diplomacy. There's now an **"Alliances & Supply"** button at the top (the panel I couldn't find yesterday). It shows **Gerald: Active ally** next to Solveig. Gerald had accepted at 08:14 and nothing told me.
+- Checked my side of the deal builder: I have **no Crystal at all**, only 4 spare Food slots. So Konrad asked for something I don't own, the banner let me accept it, and the error blamed "slots already in use".
+- Diplomacy log (who / what / response / did I understand why):
+  - **Gerald (human):** accepted my Day 2 alliance offer at 08:14. His card now correctly says "Ally · Already allied. Trade goods below." **Understood.** No notification, though; I found it by accident.
+  - **KonradsDelikatessKörv (human):** countered at 09:14 with alliance + 1 Crystal slot from me. My accept failed. I **counter-countered**: Alliance + **1 Food** supply slot from me → "Alliance offered · Waiting for Konrad". The Sent list now shows the terms ("you pay 1 FOOD supply slot… waiting"). **Didn't understand** why I was offered an Accept button for a deal I couldn't fulfil.
+  - **Meadowmere (human):** still waiting (16h). Left it.
+  - **Solveig:** now **46 tiles** (was 4). She's growing. Still nothing from her directly.
+- Chronicle → Yours: "Alliance with Gerald formed 08:14", "Konrad offered you an alliance 09:14", "You offered Konrad an alliance 12:47". It now logs offers (it didn't yesterday). The failed accept isn't logged. Last 24h: +0 / -0. Nobody attacked me.
+- Ranks → Diplomatic Dominance: still "Hugo leads 3412/57013 · 1 member". Couldn't see my 3-member bloc's land anywhere.
+
+**What happened while I was away:** Two humans responded: Gerald said yes, Konrad haggled. Actual politics! But the game only showed me Konrad's banner. Gerald's acceptance, my **first human ally**, had no banner and no badge. I found it in the Alliances panel.
+
+**Confusion points:**
+- **Accepting a counter-offer I can't pay.** The banner should grey out Accept or say "you have no Crystal". The error message ("slots already in use or committed") is wrong for my case and shows a raw code. ~1 min to work out what happened by checking my goods.
+- No way to answer Konrad's counter *from the banner* (counter / "I don't have Crystal, how about Food?"). I had to rebuild the deal by hand on his card, which showed no trace of his offer.
+- Gerald's alliance had no notification.
+- Coin numbers still disagree: top bar 41, card header "you have 27", deal builder "You have 40".
+- My bloc (me + Solveig + Gerald) isn't visible on the Diplomatic Dominance tracker.
+- Food slot: typing "1" in the number box looked like it did nothing, but it applied one screenshot later. Possibly harness lag.
+
+**Almost-quit moments:** None. The DIPLOMACY_SETTLEMENT_FAILED error after a human finally negotiated with me stung for a second, but the counter-offer itself is the most "real" moment so far.
+
+**Delights:**
+- **A human negotiated with me**: a counter-offer with real terms, delivered as an incoming banner. Exactly the bargaining I wanted.
+- **A second ally, and he's a person** (Gerald). My bloc is three.
+- The Alliances & Supply panel is reachable from Diplomacy now, and an ally's card no longer offers me "Alliance".
+- Sent list shows the terms of each pending offer.
+- The Chronicle now remembers offers in both directions.
+- Konrad's long name wraps properly on his card now.
+
+**Time to first meaningful action:** ~15 s (Konrad's counter-offer banner, tapped Accept). The first one that *worked* took ~3 min (my counter to Konrad, 12:47).
+
+**Tech issues:**
+- Viewport flip 667 → 800x600 again; 540 held.
+- Screen lagged one action behind several times (Accept → Confirm state, toast close, scroll, food input). Possibly harness.
+- Mouse-wheel scroll in the Alliances panel didn't move until the next screenshot. Element refs went stale immediately. Possibly harness.
+- Raw error code "DIPLOMACY_SETTLEMENT_FAILED" shown to the player, with "deal.." double full stop.
+- The guide card ("Commission the Industrial Tooling Module") sat behind the incoming-offer banner on load.
+
+**Mood:** 7
+
+**Open it again tomorrow?** Y. Tonight I want Konrad's answer to my Food counter, and to see whether Gerald and I can actually do anything together. Two humans engaging pulled me well back from my Day 3 quit line. The one thing still missing is words: I couldn't tell Konrad "I have no Crystal, would Food do?". I had to say it with a deal.

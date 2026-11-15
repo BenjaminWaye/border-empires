@@ -82,3 +82,5 @@
 - 2026-11-15 10:15 d3-1000-snacker done: mood 6.
 - d3-1100-predator (finished Sun 11:13, 13 min after slot start): Skipped in character (mood 1): still walled in by sea, nothing pulled him back.
 - 2026-11-15 11:13 d3-1100-predator: skipped (mood 1).
+- d3-1230-diplomat (finished Sun 12:48, 18 min after slot start): 5 min, mood 7. Gerald (pt-oldphone) accepted her alliance (first human ally, no notification); Konrad countered (1 Crystal slot) — banner let her accept without Crystal, failed with raw DIPLOMACY_SETTLEMENT_FAILED; no counter from banner.
+- 2026-11-15 12:48 d3-1230-diplomat done: mood 7. Cross-persona: Gerald accepted Lena's alliance 08:14.
