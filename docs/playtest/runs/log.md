@@ -76,3 +76,5 @@
 - 2026-11-15 08:27 d3-0810-oldphone FINAL: 7/10.
 - d3-0850-strategist (finished Sun 09:10, 20 min after slot start): 11 min (ended early by agent misread), mood 7 up. Broke truce: real consequences, AI fought back. Raw error codes (MUSTER_LIMIT, TRUCE_LOCKED_OUT), preview says accept then locked out; supply ended silently again; 34 tiles from #1 for 400 MP (possible exploit).
 - 2026-11-15 09:10 d3-0850-strategist done: mood 7 (11 of 25 min, agent cut short).
+- d3-0930-optimiser (finished Sun 09:47, 17 min after slot start): 3 min, mood 7. Integrity bonus now its own line and paid (42.2 vs 43.9 shown); food adds up. Titanium still unfindable; drone report vague, revealed area fogs again fast.
+- 2026-11-15 09:47 d3-0930-optimiser done: mood 7.

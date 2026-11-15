@@ -242,3 +242,35 @@
 **Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on "Building your map…" again; re-applied, fine. Possibly harness. It held after my mid-session reload. **Beacon placement mode on garrisoned land: the Cancel/Confirm panel is hidden behind the bottom nav bar.** Only the "Placing Relay Beacon — click a tile to move, then confirm" line peeks above the nav. Tapping the tile, the banner, other tabs and scrolling didn't help, and the mode survived opening and closing panels. Only a reload got me out; the beacon was never placed (no manpower spent). A `ref` click on "Confirm" landed mid-screen and opened Diplomacy instead (possibly harness). Screens lagged one action several times (tile sheet, Garrison Many, magnifier) (possibly harness). Integrity panel briefly rendered blank while scrolling.
 **Mood:** 6
 **Open it again tomorrow?** Y. I have a truce, a mountain wall to the north, a clean economy model, and a plan (drone further for titanium, fill gaps to fix my real Integrity). But the coin headline needs to pick one number, and one-tap-to-expand needs a confirm or I'll keep wasting manpower.
+
+## Day 3 · 09:43 · 3 min
+
+**Why I opened it:** Morning check. Take the overnight coin sample to settle bonused vs unbonused income, and see whether last night's drone left me any titanium leads.
+**What I did:**
+- Top bar: coin 91, food 5, titanium 0, Integrity 90%, manpower 2,067 / cap 1,230. Victory Race: "Nobody holding a path".
+- Economy: **coin 91.2, +43.9/day**. The sources now include a line for the bonus: Towns +29.2, AFC +10.0, **Empire Integrity +4.7/day**. Food 7 / 12, "5 free". The used-by lines now include **"Waived by upgrades −2"**. Titanium now says "From: Garrison a titanium deposit" with a **"Find on map"** button.
+- Tapped "Find on map". It switched the Resources lens on, but the camera didn't move, nothing was highlighted, and no message appeared.
+- Chronicle → Yours: nothing since 21:28 last night. Last 24 h: +3 claimed, −0 lost, 0 towns lost, 2 built. Tapped "Show" on "Scout drone found 5 resource tiles, the borders of Edvin (152, 53)".
+- Show jumped the camera to (152, 53). That tile is **Unexplored** again, back in fog. Sent a fresh drone (free, "Report in 1m 15s").
+- While waiting: Integrity panel still 90% (floor). New button: "Show weak tiles (10)".
+- Drone sweep revealed grass at (152, 53) and a big grey area to the east, presumably Edvin's land. Report: "5 resource tiles, the borders of Edvin" again. With the Resources lens on I saw **no resource markers**, and the revealed area started fading back to fog within seconds.
+- Didn't tap the revealed grass: tapping unclaimed land expands it on one tap, and I don't want an outpost there.
+
+**My model (checked against the game):**
+- **Coin, overnight:** the Manufactory paid +10 at 21:20, which put me at ~69.4. 09:44 = 12.4 h later, coin is 91.2, so +21.8 = **42.2/day measured**. Predictions: with the bonus 43.9/day → 92.1; without it 39.2/day → 89.7. The measurement is closer to bonused but sits 0.9 under it. The bonus looks like it's mostly paid now, maybe not from the very start of the night. I'll take one more clean sample tonight.
+- **Integrity line:** 39.2 × 12% = 4.70 → the Economy shows +4.7 ✓. **The bonus is finally itemised where it belongs.** 29.2 + 10.0 + 4.7 = 43.9 ✓.
+- **Food reconciles now:** 4 (Manufactory ×4) + 4 (town) + 1 (Palisade) − 2 (waived) = 7 ✓, and sources 8 + 4 = 12 ✓. The top bar's "5" is *free* food (12 − 7), not used food. It's a bit odd that it shows the free number, but it's consistent.
+- Manpower is unchanged at 2,067, still 837 over cap, regen idle ✓. Truce with Edvin: 12 h left, which matches a 24 h truce made at 21:28 ✓. Chronicle +3 claimed / 2 built matches my diary exactly ✓.
+- **Titanium:** the rule is now on screen ("Garrison a titanium deposit"). I still haven't seen a single deposit.
+
+**What happened while I was away:** Nothing. No attacks and no Chronicle entries overnight. Coin +21.8. The 24-hour summary matches my notes.
+**Confusion points:**
+- "Find on map" for titanium just toggles the lens. It doesn't say "none found yet" and doesn't point anywhere. I expected a jump to the nearest known deposit or an honest "none discovered". About 20 s. Didn't recover.
+- The drone report says "5 resource tiles" but never says **which** resources, and the lens showed no markers for them. The revealed area went back to fog within seconds, so a report from last night pointed at a tile that now reads "Unexplored". About 1 min. Didn't recover. I still don't know whether titanium is next to Edvin.
+- The overnight coin is 0.9 short of the bonused prediction. That's minor, but I can't tell whether the bonus started partway through the night.
+**Almost-quit moments:** none. The two contradictions from yesterday (hidden bonus, food not summing) are both fixed on screen.
+**Delights:** The Economy panel now itemises the Integrity bonus (+4.7/day), and the Food lines add up (the "Waived by upgrades −2" line). These were my two longest-running reconciliation complaints. The Titanium row finally says how to get it. "Show weak tiles (10)" in Integrity is exactly the tool I need to fix my real compactness tonight. Every Chronicle "Show" button jumps to the tile.
+**Time to first meaningful action:** ~25 s after the map loaded (read Economy, overnight coin sample).
+**Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on the "Securing session" screen again (every session); re-applied, fine. Possibly harness. Several taps showed their result one screenshot late (Economy, Chronicle, its Close button) (possibly harness). get_page_text only ever returned the Edvin diplomacy card, not the open panel.
+**Mood:** 7
+**Open it again tomorrow?** Y. My numbers finally reconcile in the game's own panels. Tonight: one clean coin sample, use "Show weak tiles" to fill gaps, and send drones further for titanium. I need the game to tell me *what* a drone found, not just how many.
