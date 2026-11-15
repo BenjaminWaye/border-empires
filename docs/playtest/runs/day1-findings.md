@@ -59,3 +59,6 @@ New bugs/layout:
 - Stale 0 coin still possible in tile sheet/menu (review of #2758).
 
 Retention: predator skipped 03:00 and 14:30; snacker skipped 13:00 then quit 18:30; diplomat says Day 3 is last if raids stay unanswerable.
+
+## Correction (owner, 2026-11-15)
+- Snacker's Day 2 "lost my only town" was actually losing her **AFC** (Automated Fabrication Complex), not a town (Towns said "No towns yet" because she never had one). Finding becomes: the game didn't make clear *what* was lost — the persona couldn't tell her AFC from a town, and the loss message didn't name the AFC or say what losing it means (e.g. scout drones launch from the AFC; a replacement lands later).
