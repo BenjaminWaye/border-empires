@@ -19,3 +19,4 @@
 - 2026-11-15 00:0x: harness finding — the browser pane sends mouse clicks, not touch; on desktop input a click on an unclaimed tile expands immediately (deliberate), while real touch taps only inspect. 'One tap expands / silent waypoint' reports from personas are partly harness. Also: personas use @example.com, so email alerts (attacks, offers, manpower full) never reach them; 'nothing pulls me back' is partly harness.
 - 2026-11-15 ~03:45 CET: overnight merge train landed 16 PRs (#2767 #2768 #2777 #2778 #2779 #2781 #2775 #2782 #2785 #2786 #2772 #2771 #2774 #2783 #2784 #2787 #2789 #2788); staging deploying in sequence, on 9397f34f2 at 03:45. Day 3 plays on this build.
 - 2026-11-15 07:43 CET: staging on 9d6c142d0 (all overnight merges incl. #2788) before Day 3.
+- 2026-11-15 ~08:1x CET: staging deploy d79258e0d Merge pull request #2791 from BenjaminWaye/claude/wonderful-knuth-raflrd.

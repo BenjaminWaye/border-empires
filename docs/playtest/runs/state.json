@@ -139,6 +139,10 @@
   "d2-2245-predator": {
    "finishedAt": "2026-11-14T21:58:23.623014+00:00",
    "summary": "Skipped in character (mood 1): third slot in a row with nothing pulling him back; played another game instead."
+  },
+  "d3-0810-oldphone": {
+   "finishedAt": "2026-11-15T07:27:15.850682+00:00",
+   "summary": "FINAL 7/10, would play on Day 7. Fixes noticed (reach \u24d8, economy adds up, lens key). Auto-garrisoned new town pushed food to -4 unexplained."
   }
  },
  "lock": null

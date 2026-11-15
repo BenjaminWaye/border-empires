@@ -109,3 +109,66 @@
 
 **Mood:** 7
 **Open it again tomorrow?** Y. Today it clicked: two towns, a free unlock, and a plan I worked out myself, all at a gentle pace. I'd rate higher if "reach" were explained and I could see my own borders without tapping.
+
+## Day 3 · 08:13 · 13 min
+
+**Why I opened it:** Morning coffee, last session. I wanted to see whether the 70-coin Manifest item was within reach and whether my towns had grown.
+**What I did:**
+- Phone size 375x667 (frame 750x1334). The emulation dropped to 800x600 during load again (third day running); setting it again fixed it. Used `?renderer=2d`, closed the "You're playing on the 2D map" notice. The map is plainly 2D (flat square tiles with drawn trees, farms and mountains).
+- The Chronicle opened on a new **Updates** tab (21 entries, like a change list). I read "Clearer reach, Manifest unlocks, resources and town coin". Then the Yours tab: nothing happened overnight.
+- Diplomacy had a badge: **Lena's Concord proposed an alliance**. I accepted. They show as "Ally", and I've now "met" Rowan too. A "First Contact!" card came up; its "Center" button took me to Lena's orange land far away, and I used the map overview to come home.
+- Economy: coin 64 at +38.6/day, and **the lines now add up** (22 + 10 + 2.5 + 4.1). Titanium has a "Find on map" button, which switched on the Resources lens. That lens now has a **colour key**. No titanium anywhere in sight.
+- Manifest: next item is still 70 coin, and I have 64. Tapping Commission did nothing, again with no "not enough coin" message.
+- Went to the east end of my island and claimed about 15 forest, beach and hill tiles one by one. Claims now **queue** ("(141, 13) is #2 in your queue… Cancel from the tracker").
+- Tapped "Beyond your reach": it now has an ⓘ, and tapping it **explains reach** ("within 3 tiles of your towns… and 5 tiles of your Relay Beacons… Build a Relay Beacon nearby to extend it"). That is exactly what I asked for yesterday. I built a Relay Beacon on the last beach inside the line (70 manpower, 8 s), and the reach line jumped 5 tiles east.
+- Claiming further east uncovered a third town, **Silrielmere Sanctum**. Tapping it offered "Expand To · 2 expand — 22 manpower, ~15s". About 25 s later I got a clear "Town Captured · Now belongs to Gerald" card.
+- Auto-garrison took the town over by itself, and **Food dropped to −4** ("14 / 10 · Short 4"). The new town is "Unfed · City growth paused" at +0/day. My other two towns are still fed. I looked for grain or fish with the Resources lens and found nothing I could use. I couldn't fix it today.
+- Looked at Ranks (still says "2/210 towns" right after the capture), Settings (the heading and Close button now show; still no text-size or colour-blind option) and AFC (nothing ready). Stopped at about 13 minutes, a little deflated by the starving town.
+
+**What happened while I was away:** The game told me about the alliance request (Diplomacy badge, then a toast) and, through the new Updates tab, what had changed in the game itself. My own empire had no events. I noticed for myself that coin went 25 → 64 and manpower 2,522 → 2,408. Both now match the rates shown.
+**Confusion points:**
+- **Food after the capture.** Auto-garrison took the new town, and that silently cost 4 food, which I didn't have. Nothing warned me before "Expand To" that this town would go unfed. "14 / 10" reads backwards to me (used over available?), and neither the town page nor Economy suggested where to get 4 more food. I gave up on it after about 3 minutes.
+- **First Contact "Center"** took me to Lena's land at (516, 241), far from home. It was readable, but I didn't know where I was until I opened the overview.
+- **Accidental waypoint again.** I tapped × on an "Expansion queued" popup just as it closed by itself. The tap went through to a mountain and set a waypoint. "Cancel All Waypoints (1)" undid it. From then on I let those popups close on their own (about 8 s each), which made claiming slow.
+- **Tapping the town set a waypoint** as well as showing "Expand To". It worked out, but I'm still not sure what a waypoint is for.
+- **Map washes**: after I built the beacon, and again after I took the town, a teal-green tint with dark grid lines spread over the sea, the mountains, and even the fog. I couldn't tell my land from anything else while it was there.
+- **Owned land** is still only "no dark grid lines" on plain tiles. With everything around me claimed, it all looked the same. Garrisoned cyan still works well.
+- Towns list still shows 0.0 coin/day for every town, while each town page says +10/day. A town page's coin cell flickered between "+10/day" and "–" again.
+- Ranks said "You · 2/210 towns" right after I took my third. The game may not count an unfed town, or it may just be slow to update. It didn't say which.
+
+**Almost-quit moments:** None really. The starving new town made me want to put the phone down early, but that was disappointment, not a quit trigger.
+**Delights:**
+- **The reach explanation**: one tap, plain words, the exact rule. As a surveyor, that made my morning.
+- **Economy now adds up**, and Titanium has a "Find on map" button.
+- **Resources lens key** (Grain, Fish, Titanium… "Tiles in sight only").
+- **Expansion queue**: tap several tiles and they claim in order, with the order shown. Much better for slow taps than waiting on each one.
+- "Expand To · 2 expand — 22 manpower, ~15s": cost and time before I commit.
+- The **Town Captured** card: big serif text, population, coin, manpower, and a plain note that coin starts once the town is garrisoned.
+- Getting an ally without any fuss, and the Updates tab telling me what the makers fixed.
+- Towns table headers no longer run together, and Settings' heading and Close button are no longer cut off.
+
+**Time to first meaningful action:** About 60 s (accepting Lena's alliance).
+**Tech issues:**
+- Final viewport 375x667 (frame 750x1334). The emulation reset to 800x600 once during load, the same as Days 1 and 2 (harness, probably).
+- Screens lag one screenshot behind (possibly harness). After closing panels, the map overview button disappeared for one screenshot twice.
+- Map overview: after switching lens, the panel's layout jumps (the Close button moves down about 40 pt), so my first Close tap missed. The minimap is tiny at phone width (my island is about 40x15 px), with no zoom.
+- Manifest detail: "Next after this: 100 Coin" is drawn on top of the "Commission · 70 Coin" button label.
+- Diplomacy, Lena's page: the "Ally · 27 tiles · you have 39" line sits over the map with the "LOTHGLEN 30k" label drawn through it. The deal shows "You have 63" coin while the top bar says 64.
+- Tracker strip text is cut off ("→ 1 queued · Expar…"). When expanded, the Tracker sits over the Victory Race box.
+- A stray white square outline stayed drawn in the fog below the new town.
+- "Single tap on an empty tile claims it immediately": noted as **possibly harness (mouse click)**. Each claim took about 8 s and cost 10 manpower.
+- Small text: the Resources key labels (about 12 pt) and "Tiles in sight only" (about 10 pt) are on the small side. Everything else was readable without zooming.
+- Colour (deuteranopia check, by zooming screenshots): Lena's land is a mid-orange wash beside yellow-green grass. To red-green eyes those two are close, and the thin orange border line does the real work. The key pairs Titanium (light grey) with Precursor salvage (grey-blue), and Crystal (lilac) with Umbrite (dark purple), which are hard to separate on a 6-pixel minimap. "Short 4" (salmon), "Unfed" (orange) and "ALLY" (green) are all spelled out, so colour is never the only signal there. That's good.
+- No crashes, stutter or offer to switch to 2D. Load took about 5 s.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. I want to feed Silrielmere and finally buy that Manifest item, which is 6 coin away, so tomorrow morning. Seeing the makers fix the exact things I complained about (reach, sums, headers) is encouraging. The starving town and the map washes stop it from being an 8.
+
+## Final verdict
+
+**Overall:** 7
+**Sub-scores:** Readability: 8 · Stability: 8 · Pace: 7 · Clarity: 5 · Depth: 7
+(Weighted: 0.3×8 + 0.25×8 + 0.2×7 + 0.15×5 + 0.1×7 = 7.25, so 7 overall.)
+**App-store review (2–3 sentences, in character):** "A proper slow strategy game for the morning coffee. The serif text is big enough for my eyes, it never stuttered on the 2D map, and the game rewards a bit of planning: beacons, reach, farms and towns. It loses stars because my own land is hard to see on the map unless it's garrisoned, and it let me capture a town I couldn't feed without a word of warning."
+**The one change that would raise my score 2 points:** Draw my territory with a clear, colour-independent outline and fill: a solid border in my empire colour around everything I own, not just the faint loss of grid lines, and no full-screen colour washes that hide it. Add a one-line warning before an action that would leave me short of food ("Taking this town needs 4 food; you have 0 spare").
+**Where I'll be on Day 7:** still playing. It fits a 15-minute coffee perfectly, and each day the makers fixed something I'd stumbled on. I'd be drifting by Day 10, though, if I keep having to tap tiles to find out which ones are mine.

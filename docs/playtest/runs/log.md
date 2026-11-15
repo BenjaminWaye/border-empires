@@ -72,3 +72,5 @@
 - 2026-11-14 22:44 d2-2230-warlord: skipped in character (retention loss).
 - d2-2245-predator (finished Sat 22:58, 13 min after slot start): Skipped in character (mood 1): third slot in a row with nothing pulling him back; played another game instead.
 - 2026-11-14 22:58 d2-2245-predator: skipped in character (mood 1).
+- d3-0810-oldphone (finished Sun 08:27, 17 min after slot start): FINAL 7/10, would play on Day 7. Fixes noticed (reach ⓘ, economy adds up, lens key). Auto-garrisoned new town pushed food to -4 unexplained.
+- 2026-11-15 08:27 d3-0810-oldphone FINAL: 7/10.
