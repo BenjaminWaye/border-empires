@@ -98,3 +98,5 @@
 - 2026-11-16 18:58 d3-1845-warlord: skipped (mood 3).
 - d3-1910-newcomer (finished Mon 19:13, 3 min after slot start): FINAL 4/10 (did not open). Attacked overnight Day 2 with no warning, no next step or protection.
 - 2026-11-16 19:13 d3-1910-newcomer FINAL: 4/10 (did not open).
+- d3-1940-achiever (finished Mon 19:43, 3 min after slot start): FINAL 4/10 (did not open). Nothing to tick off, guide stuck at 13/15 with no way back in, every measurable number went down overnight.
+- 2026-11-16 19:43 d3-1940-achiever FINAL: 4/10 (did not open).

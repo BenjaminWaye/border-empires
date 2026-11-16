@@ -103,3 +103,27 @@ _Harness: 375x620 gave 750x1240 at first, then the pane rescaled to 800x600 once
 
 **Mood:** 3
 **Open it again tomorrow?** N, probably. Overnight I lost a third of my score and my food, and the only reward tonight was paying my attacker 8 coin for 2 food slots that didn't visibly fix anything. Everything I can tick is days away (Manifest 40 coin at ~10/day with 2 in the bank, City in ~5d). The guide is stuck at 13/15 with no way back in. If I do open it, it'll only be to see whether the truce ending lets me take the grain back.
+
+## Day 3 · 19:40 · 0 min
+
+**Why I opened it:** I didn't. I already skipped yesterday evening without missing it. That says enough.
+**What I did:**
+- Saw the icon at 19:40 and thought about what I'd tick off tonight. Manifest #2 needs 40 coin and I had about 2 two days ago, so maybe 25 now. Not enough. City is still "~3–4d" away. The Manufactory still needs a food slot I don't have. The guide is stuck at 13/15 and I can't reopen it. AFC said "None ready".
+- The only reason I'd open it was to retake my grain once Kara's truce ran out. But that was 12h, two days ago. She's had two more nights of free attacks on me, so I'd be logging in to read a longer loss list in Chronicle and watch my rank fall again.
+- Closed the phone and loaded a game where I'm at 87% on the achievement list.
+**What happened while I was away:** Don't know, didn't look. Going by Day 2: more tiles lost, score and rank down again, coin up by roughly 10/day.
+**Confusion points:** None new. The old ones are why I didn't open it: the Manufactory step I can't finish, the Founding Concession food penalty the guide recommended, a Commission button that does nothing when I can't afford it, and three different coin/day numbers.
+**Almost-quit moments:** This was the quit. Nothing on my list could be ticked in 30 minutes, and the last session's numbers only went backwards.
+**Delights:** None tonight. I do remember the guide checklist and the "Town Captured" card fondly.
+**Time to first meaningful action:** n/a
+**Tech issues:** n/a
+**Mood:** 2
+**Open it again tomorrow?** N. I can't see any goal I could reach, and the progress I could measure was shrinking.
+
+## Final verdict
+
+**Overall:** 4
+**Sub-scores:** Visible progress: 4 · Variety of goals: 5 · Rewards: 3 · Clarity: 3 · Looks: 7 (weighted ≈ 4.3)
+**App-store review (2–3 sentences, in character):** The first 15 minutes are a completionist's dream: a numbered guide with ticks, 1/42 Manifests, 1 of 5 upgrades, rank climbing #28 → #23. Then the guide breaks on step 11 (Manufactory won't place, and later needs food I can't get because the guide's own upgrade pick took my food slots), and it ends at 13/15 with no way back in. Overnight an AI took a third of my score, and after that every unlock was days away. Lovely map, but the progress bars only filled on day one.
+**The one change that would raise my score 2 points:** A steady stream of small goals you can actually finish after the guide, like a reopenable checklist or daily/milestone achievements on the profile with rewards. Make every guide step completable. Don't let the guide pick an upgrade that blocks its own next step, and add a "not enough coin" message.
+**Where I'll be on Day 7:** uninstalled. With no goals I can reach and my numbers going down overnight, there's nothing to come back for.
