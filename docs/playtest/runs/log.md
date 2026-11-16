@@ -104,3 +104,5 @@
 - 2026-11-16 20:45 d3-2020-diplomat FINAL: 4/10. Truce-extension bug.
 - d3-2110-optimiser (finished Mon 21:18, 8 min after slot start): FINAL 3/10 (mood 2, quit). Truce with Edvin lapsed silently while offline; he took 124 tiles, only town, all buildings; respawned elsewhere unexplained. AFC lost per Chronicle but still paying; manpower rose 2k->5.6k.
 - 2026-11-16 21:18 d3-2110-optimiser FINAL: 3/10. Wiped after silent truce lapse.
+- d3-2145-snacker (finished Mon 22:00, 15 min after slot start): FINAL 5/10 (mood 6). Fastest open; beacon captured 2nd town ('You captured this town' wording now right). One tap -> 4 stacked full-screen popups, closed app on 4th; food -3 -> -7 unexplained.
+- 2026-11-16 22:00 d3-2145-snacker FINAL: 5/10.

@@ -219,3 +219,42 @@
 - Bottom nav still tight: "H" sits flush against "Manifest".
 **Mood:** 6
 **Open it again tomorrow?** Y. Nothing bad waiting, coins going up, and I built something in two taps. But the openers are popups about rocks and the hungry town is a small worry I don't know how to fix.
+
+## Day 3 · 21:45 · 1.5 min
+
+**Why I opened it:** Evening on the sofa after shift. The last two opens were calm, so one more tend before bed.
+**What I did:**
+- Opened the app: "Securing session... Drawing your map, Step 5 of 5, about 2s left", about 8 s.
+- Landed straight on my land: Lumenwake Battery, my two towers, farms. Coins 39 (up from 35). No popups this time.
+- Tapped an empty tundra tile of mine, then the gold "Build Relay Beacon (70 m.p., 12s total)". Panel closed, "Dev 1/3".
+- Tapped my town while it built: "Growth to City 20,598 / 100,000, City in ~7d", "Coin +6/day". Tapped "Map" to go back.
+- A card: "Waystation Activated, +5,000 Population". Closed it with the X.
+- Under it, a second card: "Town captured, Mythorarelay Circuit. You captured this town." Tapped "Jump to Town".
+- Third card: "Town survey completed, Signs of Umbrite nearby" (same one as this afternoon). Tapped "Got it".
+- Fourth card: "Waystation Discovered!", a whole paragraph. Tapped "Got it" and put the phone down.
+**What happened while I was away:** Coins 35 → 39, both towers still standing, nothing taken. The game didn't say anything on open, which was lovely. The big news (new town, +5,000 people) came after my beacon, not while I was away.
+**Confusion points:**
+- Four cards in a row after one tap: a win, another win, a survey I'd already seen this afternoon, then a tutorial paragraph about waystations. I expected one card, then my map. About 15 s of closing things. Recovered, but it took the shine off.
+- The survey "Signs of Umbrite" popped up again. I already said "Got it" to it earlier today.
+- The "Waystation Discovered!" explainer came AFTER the "Waystation Activated" reward. Back to front.
+- Food went from -3 to -7 after the new town. Two hungry towns now and still nothing tells me what to do about it.
+- The new town's card says "-40% coin, -45% manpower". Is that bad? Didn't read further.
+**Almost-quit moments:** The fourth popup. That was the moment I closed the app. I'd already had my win, so I left happy-ish rather than annoyed.
+**Delights:** "You captured this town." It said YOU! That's exactly what I asked for this morning. Second town from one gold button, plus "+5,000 Population" in green. The new town came already garrisoned (Dev 2/3) because I'd said Yes to auto-garrison earlier, so I didn't have to do anything. A calm open with no losses for the third time running.
+**Time to first meaningful action:** about 8 s of game waiting (loading card), about 20 s from load to tapping the beacon. Pass, my best yet.
+**Tech issues:**
+- Final viewport 375x580 (frame 750x1160). It jumped to 800x600 during loading again and I set it again. Possibly harness.
+- No visible lag between taps; every screenshot after a 2 s wait showed the result.
+- Four modal cards queued back to back after one beacon, each covering most of the screen.
+- Repeat "Signs of Umbrite nearby" survey card that I'd dismissed earlier today.
+- Bottom nav still tight: "H" sits flush against "Manifest".
+**Mood:** 6
+**Open it again tomorrow?** Y, probably. The gold beacon button is my thing now: one tap, a tower, sometimes a whole town. But each win comes with a stack of cards to swipe away, and the food number keeps getting redder.
+
+## Final verdict
+
+**Overall:** 5
+**Sub-scores:** Speed to action: 7 · One-handed UX: 5 · Low stress: 4 · Small wins: 7 · Clarity: 4
+**App-store review (2–3 sentences, in character):** "Gorgeous little world and the gold 'Build' button is so satisfying, one tap and sometimes you get a whole town. But Day 2 opened on 'you lost 12 tiles' and an empty grey map, and every win comes with three or four popups full of words like Manifest and Umbrite. Great for a coffee break when it's calm, stressful when it isn't."
+**The one change that would raise my score 2 points:** A calm "welcome back" screen in plain words ("You earned 13 coins. Your towns are safe. Food is short: tap to fix") with one big button, instead of opening on a list of losses or a stack of popups.
+**Where I'll be on Day 7:** drifting — I'll open it when my break is quiet and the last open was nice, but one more morning of "lost 12 tiles" and it gets moved off my home screen.
