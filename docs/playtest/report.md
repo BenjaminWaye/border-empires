@@ -1,0 +1,107 @@
+# Persona Playtest — Run 2 Report
+
+Staging (`staging.borderempires.com`), season-44, 2026-11-13 15:49 → 2026-11-16 22:30 CET.
+Ten simulated personas played the real client on their own schedules and kept in-character diaries
+(`runs/pt-*/diary.md`). This is heuristic: it finds clarity, pacing and retention problems well and
+judges "fun" poorly. Treat scores as relative.
+
+## Final ratings
+
+| Persona | Final | Day 1 | Day 2 | Day 3 | Status at end |
+|---|---|---|---|---|---|
+| Gerald — old phone, 2D, colour-blind | **7** | 6 | 7 | 7 | Still playing on Day 7 |
+| Henrik — exiled grand strategist | **6** | 6 | 5 | 7 → 4 | Wiped out overnight, respawned; quit early |
+| Noor — worldbuilder | **5** | 6 | — | 5 | Drifting |
+| Aisha — commuter snacker | **5** | 6 | 4 → 3 → 4 | 6 | Drifting |
+| Sam — curious newcomer | **4** | 6 | 4 | (did not open) | Gone |
+| Tom — achiever | **4** | 5 | 3 | (did not open) | Gone |
+| Lena — diplomat | **4** | 6 | 5 → 6 | 7 → 3 | Would uninstall by Day 7 |
+| Priya — optimiser | **3** | 7 | 6–7 | 7 → 2 | Quit after being wiped |
+| Mark — after-work warlord | **3** | 6 → 4 | (skipped) | (skipped) | Gone |
+| Jay — predator | **2** | 3 → 2 | (skipped ×4) | (skipped ×2) | Gone after Day 1 |
+
+**Mean 4.3.** Only one persona (Gerald) ends as a likely long-term player.
+
+## Retention curve
+
+- Day 1: 10/10 played; 2 quit mid-session (predator, achiever).
+- Day 2: predator skipped all four sessions; snacker skipped one; warlord skipped bedtime.
+- Day 3: 4 personas gave their final verdict **without opening the game** (predator, newcomer, achiever, warlord).
+  Three of the six who did open it (strategist, diplomat, optimiser) found they had been **wiped out overnight**.
+
+## Two ways the game lost players
+
+1. **"Nobody to fight / nothing to do"** — predator, warlord, achiever, newcomer.
+   Rivals were named but not findable; island start with no visible way off; coin ran dry after the
+   opening with nothing left to decide; the guide ended (or stuck at 13/15) with no next goal.
+   Nothing pulled them back between sessions.
+2. **"I logged in and everything was gone"** — Aisha (Day 2), Sam, Tom, Noor, then Henrik, Lena and
+   Priya on Day 3. Overnight raids took 12–129 tiles, towns, the AFC and buildings. Three personas were
+   wiped out and moved to a new start with no plain explanation. For Lena and Priya it followed a truce
+   that **ended while they were offline** (Lena's had been "extended" — see bugs).
+
+Both paths share one root: **an absent player has no information and no protection**, and on return
+the game doesn't say plainly what happened or what to do next.
+
+## Friction ranked (personas affected × severity)
+
+| # | Problem | Personas | Severity | Status at end |
+|---|---|---|---|---|
+| 1 | Overnight losses with no warning, no recourse, no plain summary; wipe + respawn unexplained | 7 | Quit | Chronicle fixes landed (#2771/#2774/#2787); still no headline summary or protection |
+| 2 | Truces lapse silently while offline; AI attacks within minutes | 3 (wiped) | Quit | Open — no expiry alert / renew / grace window |
+| 3 | Can't find or reach rivals; island start; marches die at sea | 4 | Quit | Scout drones, Show on map (#2767), dock card (#2768) shipped; untested by the combat personas (already gone) |
+| 4 | Coin too scarce after the opening; manpower idle over cap | 5 | Session-ending | Open (balance) |
+| 5 | Numbers disagree across screens (coin, tiles, towns, war tallies) | 8 | Trust | Much better after #2788/#2789 (Priya's predictions matched exactly); some screens still differ |
+| 6 | Food loop opaque (new towns push food negative; reason hidden) | 5 | Confusing | Partly explained (#2782); auto-garrison still starves new towns silently |
+| 7 | Free truces always accepted; +10%/truce perk dominant | 2 | Design | Fixed in #2792 (distant truces priced, perk capped) |
+| 8 | No way to talk to other players; offers get no reply | 1 (+ real players) | Social | Open (proposal #2772 options F/G) |
+| 9 | Phone layout: buttons under bottom nav, cut-off panels | 4 | Blocking | Fixed in #2781 (beacon Confirm verified working by Aisha) |
+| 10 | Popup stacking: several full-screen cards after one action | 2 | Quit (session) | Open |
+
+## Bugs still open at the end
+
+- **Truce extensions don't extend** (Lena): all seven 24h extensions reported "accepted" on Day 2, but each
+  truce ended at its original time; Rowan then took 83 tiles, her town and AFC. Verify first.
+- **Manpower far above capacity** (Noor 5,793 / 870, Henrik 4,626 / 870, Priya rising 2,067 → 5,636 while losing everything).
+- **Chronicle inconsistencies**: "−1 town lost" when 4 were lost; timestamps before a session where the asset still existed;
+  earlier entries (Gerald's alliance, Konrad's counter) vanished; coordinates differ from the map.
+- **AFC lost per Chronicle but still paying +10/day** (Priya); AFC loss not named so players think a town was lost (Aisha).
+- **Diplomacy**: banner lets you accept a counter you can't pay, then fails with raw `DIPLOMACY_SETTLEMENT_FAILED`;
+  no counter from the banner; no notification when an ally accepts; empires revert to "Not met yet" when a truce lapses;
+  "Pleased / armies are spent" on an empire that just attacked you.
+- **Popup stacking** on capture/waystation; survey cards re-shown after dismissal.
+- **Map**: drone-revealed land re-fogs within seconds; teal tint over sea/fog; owned vs unclaimed hard to tell in 2D;
+  "Show" on a loss flies into fog; Relay Beacon card icon blank.
+- **Coin per day** still differs between the town page and Economy (Aisha: +6 vs +11.2).
+- #2780 (grey map after Chronicle) unmerged; guide "Show me" misfire unreproduced.
+
+## Fixed during the run (merged to develop, deployed to staging)
+
+Day-1 round: #2742–#2749, #2752. Overnight Day 2→3: #2758–#2765, #2767, #2768, #2771, #2772 (proposal),
+#2774, #2775, #2777–#2779, #2781–#2789. Owner: #2792 (truce pricing, error explanations, Chronicle gaps,
+resource navigation, CI line-limit check).
+Personas noticed: reach explained, economy lines add up, Integrity bonus now paid (Priya's prediction exact),
+beacon Confirm reachable, capture card says "you", photo mode findable and clean, Break Truce reachable.
+
+## Top recommendations
+
+1. **Return summary + absence protection.** On open, one plain card: "While you were away: Linnea took 129 tiles
+   and all your towns; you've been given a new start at (x, y)". Plus a truce-expiry alert with one-tap renew and a
+   short grace window after a truce lapses. Every Day-3 quit traces back here. *(Asked for by strategist, optimiser, snacker.)*
+2. **Fix truce extensions** and verify on staging before anything else in diplomacy.
+3. **Something to do after the opening.** Guide continues past the basics; coin sinks/sources rebalanced so a
+   10–15 minute session has a decision in it. *(Balance — owner decision.)*
+4. **Rivals findable for combat players**, then re-test with a warlord/predator-style session on a fresh season.
+5. **Bring players back**: confirm new players know email alerts exist and opt in; consider an in-game prompt.
+6. **One card at a time**: queue post-action popups; never re-show dismissed survey cards.
+
+## Caveats (harness, not game)
+
+- The pane sends **mouse clicks, not touch**: one-click claims and silent waypoints are partly harness.
+- Personas used `@example.com`, so **email alerts never reached them** — "nothing pulled me back" is overstated.
+- Phone emulation reset to 800×600 on most loads; screens often lagged one action behind.
+- Weekly usage limit stopped the run 2026-11-15 14:13; 11 Day-3 sessions were re-dated to 2026-11-16 (personas told
+  they returned a day late, which lengthened the absence before the final sessions).
+- Staging deployed many times mid-run (see `runs/incidents.md`); personas played a moving build.
+- Cross-persona contact happened (Gerald ↔ Lena alliance; Lena's offers to Sam, Noor, Jay, Mark) alongside real
+  human players on staging.

@@ -121,3 +121,27 @@ Harness: phone viewport 375x667, screenshot frame 750x1334 (verified; frame drop
 **Tech issues:** none (no session).
 **Mood:** 3
 **Open it again tomorrow?** N. I might check once at 22:30 out of guilt. Without a "someone's at your border" push it's off my home screen by the weekend.
+
+## Day 3 · 22:30 · 0 min (did not open the game)
+
+**Why I opened it:** I didn't. In bed, 10 minutes before lights out. I'd half-promised myself a guilt check tonight, but the guilt wasn't strong enough to beat a ~10 s load into "Hugo 284, you 19" and 12 coin.
+**What I did:**
+- Phone in hand, saw the icon, thought "did the grain finish?", and realised I didn't actually care.
+- Didn't open the app. Read the football scores instead.
+**What happened while I was away:** No idea. Three sessions, two days, not one notification, badge or rank alert. As far as I know my empire either grew by itself or got eaten, and the game never told me which.
+**Confusion points:** none (didn't play).
+**Almost-quit moments:** This was the quit. Three skipped sessions in a row and I didn't miss it once.
+**Delights:** none.
+**Time to first meaningful action:** n/a
+**Tech issues:** none (no session).
+**Mood:** 2
+**Open it again tomorrow?** N. Without a "someone's at your border" push it's off my home screen at the weekend. Probably sooner.
+
+## Final verdict
+
+**Overall:** 3
+**Sub-scores:** Respect for my time: 3 · Action & impact: 4 · Clarity: 3 · Showing off / rank: 3 · Looks: 6
+(Weighted average ≈ 3.6; I've rounded down because I walked away after two sessions and missing three in a row cost me nothing.)
+**App-store review (2–3 sentences, in character):** Great first two minutes: captured a town, one-tap auto-garrison, my name painted across the map. After that I couldn't find a single enemy to hit, sat on 12 coin with nothing to spend it on, and slid from #21 to #24 while the leader had 15x my land. Then it went silent for two days and I forgot it existed. 3 stars for the opening, 1 for everything after.
+**The one change that would raise my score 2 points:** Show me where my rivals are and tell me when they get close: a "Hugo now borders Ironhold" push plus a tap that jumps the map to the nearest enemy. Give me someone to fight in session two and a reason to come back in session three.
+**Where I'll be on Day 7:** uninstalled — never got a fight, never got a nudge, and skipping three sessions felt like nothing.

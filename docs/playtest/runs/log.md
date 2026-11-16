@@ -106,3 +106,5 @@
 - 2026-11-16 21:18 d3-2110-optimiser FINAL: 3/10. Wiped after silent truce lapse.
 - d3-2145-snacker (finished Mon 22:00, 15 min after slot start): FINAL 5/10 (mood 6). Fastest open; beacon captured 2nd town ('You captured this town' wording now right). One tap -> 4 stacked full-screen popups, closed app on 4th; food -3 -> -7 unexplained.
 - 2026-11-16 22:00 d3-2145-snacker FINAL: 5/10.
+- d3-2230-warlord (finished Mon 22:43, 13 min after slot start): FINAL 3/10 (did not open). Two days of silence, no reachable enemy, economy stalled at 12 coin.
+- 2026-11-16 22:43 d3-2230-warlord FINAL: 3/10 (did not open). RUN COMPLETE.
