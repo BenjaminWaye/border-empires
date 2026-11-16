@@ -21,3 +21,4 @@
 - 2026-11-15 07:43 CET: staging on 9d6c142d0 (all overnight merges incl. #2788) before Day 3.
 - 2026-11-15 ~08:1x CET: staging deploy d79258e0d Merge pull request #2791 from BenjaminWaye/claude/wonderful-knuth-raflrd.
 - 2026-11-15 14:13 → 2026-11-16 02:00 CET: harness outage — the account hit its weekly usage limit mid-session (snacker 14:00 agent killed before writing). All remaining Day-3 slots (11) were missed and are re-dated to 2026-11-16 at the same local times; personas told they're opening a day later. Run now ends 2026-11-16 22:30.
+- 2026-11-16 by 14:13 CET: staging on aee7ffd42 Merge pull request #2804 from BenjaminWaye/ccr-e45728f9-47i6jx (includes #2792 diplomacy/gameplay fixes).

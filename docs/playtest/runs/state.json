@@ -167,6 +167,10 @@
   "d3-1300-optimiser": {
    "finishedAt": "2026-11-15T12:16:04.735652+00:00",
    "summary": "2 min, mood 7. Coin prediction exact (43.9/day) - income fix confirmed. 'Show weak tiles' doesn't move camera / explain; beacon cost 50 vs 70 unexplained."
+  },
+  "d3-1400-snacker": {
+   "finishedAt": "2026-11-16T13:16:50.781144+00:00",
+   "summary": "2 min, mood 6. Calm return, town kept. Opens on two long survey popups before map; 'Raise Flag' actually stages an attack; town food short unexplained; coin +6 vs +11.2."
   }
  },
  "lock": null

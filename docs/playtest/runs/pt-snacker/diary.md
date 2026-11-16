@@ -189,3 +189,33 @@
 - Bottom nav still tight: "H" sits flush against "Manifest".
 **Mood:** 6
 **Open it again tomorrow?** Y, probably. One tap gave me a tower and a whole town, and nothing bad was waiting for me. If the next open is calm again, this could become a coffee-break habit. But I need the game to say "you" when I win something.
+
+## Day 3 · 14:00 · 2 min
+
+**Why I opened it:** Break on shift, and this morning's beacon got me a whole town. Wanted to see if it was still mine.
+**What I did:**
+- Opened the app: "Securing session, Building your map..." loading card, a few seconds.
+- Two "Town survey completed" cards stacked one after another ("Signs of Titanium nearby", then "Signs of Umbrite nearby"). Too much text, tapped "Got it" on each.
+- Landed on my land with Lumenwake Battery in the middle, still mine. Coins 35 (up from 22). But a "-3" next to the wheat in the top bar, and Integrity 90%.
+- Tapped the town: a town page with "Coin +6/day" and "City in ~7d". Nice. Big button at the bottom said "Raise Flag", so I tapped it.
+- Got a "Stage Muster?" box about moving manpower and attacking. Not for me, tapped Cancel.
+- Tapped the "-3": Economy page. Coin +11.2/day. Food "4 / 1, Short 3", used by "Town support 4". So my new town is hungry.
+- Closed it, tapped an empty tile of mine. Same gold "Build Relay Beacon" button, plus a question: "Garrison towns, docks and the tiles around them automatically from now on?" Tapped Yes.
+- Tapped the gold Relay Beacon button. Panel closed, "Dev 1/3", and about 12 s later a second tower stood on the tile. Put the phone away.
+**What happened while I was away:** Town still mine, coins up 13, and nothing bad that I could see. What the game told me first was two long survey cards about rocks. Still no "welcome back, you earned X". The only hint of trouble was the "-3".
+**Confusion points:**
+- The two survey cards on open: long text about "Manifest" and "deposits", and the second appeared right after I closed the first. I expected to land on my map. About 10 s, recovered by tapping Got it twice.
+- "Raise Flag" sounded harmless, like a celebration. It was really an attack setup ("Stage Muster"). Recovered with Cancel, about 5 s.
+- Food "Short 3". I understood that the town eats more than I grow, but nothing told me what to do about it, and the town page didn't say "hungry" in a way I noticed. I don't know whether being short hurts anything. Didn't fix it.
+- The beacon said "instant" this morning and "12s total" this time. Fine either way, but it's not the same button twice.
+- Town page says coin +6/day, Economy page says +11.2/day from the "Automated Fabrication Complex". I don't know which is right, or what that complex is.
+**Almost-quit moments:** The second survey card. If a third had come, I'd have closed the app.
+**Delights:** The town was still mine. Coins went up on their own. The "do it automatically from now on? Yes" question is exactly what I want: one tap and the game looks after things for me. The second tower going up felt like a small win.
+**Time to first meaningful action:** about 5 s of game waiting (loading card) plus about 10 s spent dismissing two survey popups. About 50 s from load to tapping Yes on auto-garrison, and about 70 s to the beacon tap. Pass, just.
+**Tech issues:**
+- Final viewport 375x580 (frame 750x1160). It jumped to 800x600 during loading again and I set it again. Possibly harness.
+- The first "Got it" tap seemed to do nothing for one screenshot, then the second card showed. Screenshots lagged about one action behind. Possibly harness.
+- Manpower 4,992 → 4,972 on tap, then → 4,922 when the beacon finished (70 total, matches the "20 garrison + 50 build" label).
+- Bottom nav still tight: "H" sits flush against "Manifest".
+**Mood:** 6
+**Open it again tomorrow?** Y. Nothing bad waiting, coins going up, and I built something in two taps. But the openers are popups about rocks and the hungry town is a small worry I don't know how to fix.

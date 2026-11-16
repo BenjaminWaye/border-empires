@@ -86,3 +86,5 @@
 - 2026-11-15 12:48 d3-1230-diplomat done: mood 7. Cross-persona: Gerald accepted Lena's alliance 08:14.
 - d3-1300-optimiser (finished Sun 13:16, 16 min after slot start): 2 min, mood 7. Coin prediction exact (43.9/day) - income fix confirmed. 'Show weak tiles' doesn't move camera / explain; beacon cost 50 vs 70 unexplained.
 - 2026-11-15 13:16 d3-1300-optimiser done: mood 7. Income now exact.
+- d3-1400-snacker (finished Mon 14:16, 16 min after slot start): 2 min, mood 6. Calm return, town kept. Opens on two long survey popups before map; 'Raise Flag' actually stages an attack; town food short unexplained; coin +6 vs +11.2.
+- 2026-11-16 14:16 d3-1400-snacker done: mood 6.
