@@ -94,3 +94,5 @@
 - 2026-11-16 16:22 d3-1600-worldbuilder FINAL: 5/10.
 - d3-1750-strategist (finished Mon 18:06, 16 min after slot start): FINAL 6/10 (mood 4). Wiped out overnight by Linnea (129 tiles, all towns) and respawned far away on 9 tiles; game never said so plainly - pieced together from ~15 Chronicle lines. AI retaliation was best part. Manpower 4,626 vs cap 870 unexplained.
 - 2026-11-16 18:06 d3-1750-strategist FINAL: 6/10. Wiped + respawned with no headline.
+- d3-1845-warlord (finished Mon 18:58, 13 min after slot start): Skipped in character (mood 3): no rival contact or notification in two days.
+- 2026-11-16 18:58 d3-1845-warlord: skipped (mood 3).

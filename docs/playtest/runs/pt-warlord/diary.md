@@ -107,3 +107,17 @@ Harness: phone viewport 375x667, screenshot frame 750x1334 (verified; frame drop
 **Tech issues:** none (no session). No browser opened, so no harness size to note.
 **Mood:** 3
 **Open it again tomorrow?** N (leaning harder). Same rule as before: only if the game tells me something worth fighting over happened. A rank alert, a border contact or a "your land is under attack" would do it. Without one it drops off my home screen by the weekend.
+
+## Day 3 · 18:45 · 0 min (did not open the game)
+
+**Why I opened it:** I didn't. Home from work, kids on the telly, 15 minutes on the sofa. Same rule as last night: I come back only if the game tells me something worth fighting over happened. It's been silent for nearly two days, so I spent the 15 minutes on something else.
+**What I did:**
+- Saw the icon, remembered "Hugo 284 tiles, you 19" and the 12 coin with nothing to spend it on, and scrolled past.
+**What happened while I was away:** No idea. No notification, no badge, no rank alert for two days. I don't know if my grain expansion finished or if anyone bordered me, and I'm not curious enough to wait through a ~10 s load to find out.
+**Confusion points:** none (didn't play).
+**Almost-quit moments:** Basically quit. Skipping two sessions in a row didn't feel like losing anything, and that means it hasn't hooked me.
+**Delights:** none.
+**Time to first meaningful action:** n/a
+**Tech issues:** none (no session).
+**Mood:** 3
+**Open it again tomorrow?** N. I might check once at 22:30 out of guilt. Without a "someone's at your border" push it's off my home screen by the weekend.
