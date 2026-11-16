@@ -90,3 +90,5 @@
 - 2026-11-16 14:16 d3-1400-snacker done: mood 6.
 - d3-1500-predator (finished Mon 15:13, 13 min after slot start): FINAL 2/10 (skipped final session). Sea-locked island, never found or fought anyone, nothing pulled him back.
 - 2026-11-16 15:13 d3-1500-predator FINAL: 2/10 (did not open).
+- d3-1600-worldbuilder (finished Mon 16:22, 22 min after slot start): FINAL 5/10 (drifting). Hydrogarden + town lost to Hugo; still no story text; nothing left to look at. Photo mode now findable and clean.
+- 2026-11-16 16:22 d3-1600-worldbuilder FINAL: 5/10.

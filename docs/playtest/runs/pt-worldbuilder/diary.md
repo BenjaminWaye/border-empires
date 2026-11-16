@@ -75,3 +75,82 @@
 **Mood:** 6
 
 **Open it again tomorrow?** N — I skip Day 2 anyway. On Day 3 I'll come back for the Hydrogarden and the Concordance hint, not for the planet. If the "Court" and "Concordance" turn out to be real, written fiction, my score goes up a lot. If it stays stat lines on graph paper, I'll drift.
+
+## Day 3 · 16:13 · 8 min
+
+**Why I opened it:** Last look before I make up my mind. I came back for the Hydrogarden, and hoping someone would finally tell me what the "Concordance" and the "Court" are.
+
+**What I did:**
+- Loaded in (~20 s: "Securing session → Placing towns and structures… Step 3 of 5"). A truce offer from Hugo was waiting on top of the map.
+- Opened the Chronicle → Yours. The truce banner sat on top of the Chronicle. I tapped Accept, the banner went away, then it came back when I closed the Chronicle. Second Accept worked: Diplomacy badge cleared, and "Truce · 12h left" shows under Your Empire → Pacts. No confirmation toast either time.
+- Read what happened while I was away. Tapped "Show" on the Hydrogarden loss: the camera flew into blank fog.
+- Opened the map overview (magnifier). **There's now a "Photo mode" button right on it.** Tapped my island to fly home.
+- Tapped a fish tile and said Yes to "Garrison fish tiles automatically from now on?"
+- Tapped the town **Ghalanvil** to read about it. It turned out to be unowned and a single tap queued an expansion. I got a "Town captured" card (Civic character: *Trade Town*), then garrisoned it from the Towns tab. It now makes +8/day, "City in ~7d".
+- Photo mode: town and capital close-ups.
+- Read Your Empire (stats, Trophies, "Galactic Holdings", Pacts, "Charge Cards… fulfil a House Charge… Sector Contest"), Chronicle → World, Chronicle → Updates, AFC, Manifest → Manufactory card, and Settings.
+- Zoomed out to look at the whole island. Tapped the coast and closed up.
+
+**What happened while I was away:** The game greeted me with "Hugo offers a 12h truce · Attacked you in the last day · took 25 tiles and Bromdelve". The Chronicle's "Last 24 hours" box said +2 claimed, −25 lost, −1 town lost, 0 built, with a log: "Hugo took your tile after 1m of attacks (with your Hydrogarden)", "Lost 15 tiles to Hugo", "Hugo attacked 11 times: 2 repelled, 9 tiles lost", "Lost Bromdelve to Hugo · 43159 population remaining". What I noticed myself: my land has shrunk to a little square around the capital, and **my Hydrogarden, the one thing I came back for, is gone**. "Show" on that loss takes me to an empty fog tile, so I can't even see it in Hugo's hands. The welcome-back summary is clear and honest. It just hurts.
+
+**Confusion points:**
+- Accepting the truce while the Chronicle was open looked like it worked (the banner vanished), but the offer reappeared on the map. About 10 s to notice; fixed by tapping Accept again. Possibly harness lag, but there was no "Truce signed" feedback either way.
+- "Show" on a lost tile drops the camera into featureless brown fog with just a selection square. I expected to see the Hydrogarden under Hugo's flag. Recovered via the map overview.
+- A single tap on Ghalanvil, and later on an empty tile and on the green toast's background, queued an expansion/claim immediately with no panel or confirm (manpower −10 each time; "→ 1 queued · Expan…" appears in the Dev chip). I was trying to *read* about the town. **Possibly harness (mouse click)**, but it's the same thing that happened on Day 1.
+- The manpower dial says **5,793 / Capacity 870**: the number is bigger than its capacity. I don't know what that means.
+- I tapped the sandy beach next to my fish tiles and the panel called it "SEA (572, 238) · Open sea". It looks like sand.
+- Tile coordinates are (573, 238) on the map but (420, 22) in Chronicle entries for nearby events. Two coordinate systems?
+- In the Photo-mode overlay, "Exit Photo Mode" fades away after a few seconds. I needed a tap to wake it and a second tap to hit it.
+
+**Almost-quit moments:**
+- Minute 1, finding that the Hydrogarden was taken. That was my reason to come back.
+- Minute 6, after reading every panel I could find: still no story text anywhere. "Galactic Holdings", "Sector Contest", "House Charge", "Charge Cards" are more lovely nouns, all mechanics, still no codex. The Chronicle's **Updates** tab is still developer patch notes ("Razed structures disappear after a reconnect", "Coming back opens on your land, not grey fog"). I stopped after ~8 minutes. With 10 coin there was nothing pretty I could afford to build, and nothing left to read.
+
+**Delights:**
+- **Photo mode got better.** It's now one tap from the map overview (and a top-level button in Settings). Town name plates hide in it, the exit button uses the game's own font, it auto-fades so the frame is clean, and exiting drops me back on the map instead of in Settings. My capital close-up (brass rings, crane arms, cyan light strips, gold spire) is a real wallpaper-quality shot.
+- **Ghalanvil** zoomed in: an octagonal walled town with tiny gold-roofed houses and green courtyards. Lovely.
+- "Civic character: **Trade Town**" on the town card. Finally a town has a personality, not just numbers.
+- Zoomed all the way out, my island now floats in drifting dark smoke with a glowing amber coastline, like a diorama on a table. Far less "graph paper" than Day 1. Much better.
+- Chronicle → World reads like a broadsheet: "Toughest Target", "Fiercest Attacker", "Open War: Maren and Waypoint are at war — 160 tiles changed hands today." I enjoy that.
+- Little farm on the east edge with striped crop rows and a tiny silo.
+- The welcome-back summary card ("Last 24 hours" with +2 / −25 / −1 / 0) is clear and well laid out.
+
+**Fiction notes:**
+- Rival names are still plain first names (Hugo, Linnea, Rowan, Edvin, Kara…), plus "Waypoint", which reads like a UI word rather than a House.
+- Hugo is called a person ("Hugo offers a 12h truce"), but the Empire screen talks about Houses and House Charges. Is Hugo a House? A duke? Nothing says.
+- The Relay Beacon build card has an **empty square where its icon should be**: placeholder art.
+- Fish "tiles" are grey concrete pads with crates and a round blue pond. They sit inland of the beach and look like industrial lots rather than fisheries or docks.
+- "Lost Bromdelve to Hugo · 43159 population remaining" still reads grim.
+- Still nowhere to read about the Concordance, the Court or the Empire, even after the Manifest cards hinted at them on Day 1.
+
+**Visual/style notes:**
+- After garrisoning Ghalanvil, its build plots were briefly covered with **flat black crosses with white X/+ strokes**. One even sat on top of a fish building. For a minute the town looked like a graveyard of "missing model" markers. They disappeared by themselves later.
+- The "Territory Claimed" toast is still green glass, still a different visual language, and it covered the very tile it was announcing (and the Towns table).
+- Manifest and Chronicle panels are still see-through: the "Ghalanvil" plate shows through the Updates list.
+- In the Manifest, the "Commission · 40 Coin" button sits on top of the "No requirements" text.
+- Town name plate ("Ghalanvil 21k") is huge at far zoom and covers part of my island.
+- Photo mode still shows the white tile-selection square, border glow lines and the fish badges. There's still no tilt/rotate.
+- Zoom still centres on the screen middle, not where I scroll.
+- Fixed since Day 1: the Towns table headers now have proper spacing, and the gold primary button on a plain tile is now "Garrison", with "Build Relay Beacon" demoted to a text link. Right after the garrison was queued, though, the gold button turned into "Build Relay Beacon" again.
+
+**Time to first meaningful action:** ~20 s load, then ~25 s to the first thing that mattered (the truce Accept / reading the away summary).
+
+**Tech issues:**
+- Final phone size **375×620**. 375×667 first reported 750×1334, then switched to a scaled 800×600 frame after reload; 620 gave the correct 750×1240.
+- Load ~20 s ("Securing session → Placing towns and structures… Step 3 of 5, about 3s left").
+- Screen lagged one step behind several times (tile panel didn't close on the first ✕, truce Accept didn't stick on the first try). Possibly harness.
+- Possibly harness (mouse click): single taps on an unowned town / empty tile / behind a toast claimed or queued expansion immediately (−10 manpower each, twice "Territory Claimed").
+- Manpower readout 5,793 over a capacity of 870 (later 1,050).
+- No low-FPS 2D prompt seen.
+
+**Mood:** 5
+
+**Open it again tomorrow?** N. The art is still the best thing here, and photo mode is genuinely better, but I came back to find my favourite building taken and still no story to read. I've screenshotted the capital from every angle now; there's nothing new for my eyes or my curiosity.
+
+## Final verdict
+
+**Overall:** 5
+**Sub-scores:** Looks: 7 · Fiction: 4 · Immersion: 4 · UI style: 5 (weighted ≈ 5.3)
+**App-store review (2–3 sentences, in character):** "The capital is gorgeous: a brass-and-black machine with crane arms that looks like it landed from another century, and the little walled towns and glass Hydrogarden are pure steampunk joy. But the world hints at a Court, an Empire and a lost Concordance and then never tells you a single word about them, and the Chronicle mixes patch notes in with your history. Three stars: lovely diorama, missing story."
+**The one change that would raise my score 2 points:** A real codex: one in-world "Archive" tab with a few pages on the planet, the Houses, the Court and the Concordance, unlocked as you capture towns and build structures, written in the voice of the Reclamation Works card. Moving the patch notes out of the Chronicle and giving rivals proper House names and crests would come with it.
+**Where I'll be on Day 7:** drifting. I'll keep my capital screenshots as references, but with no story to follow and my best building lost to a rival while I was away, there's nothing pulling me back.
