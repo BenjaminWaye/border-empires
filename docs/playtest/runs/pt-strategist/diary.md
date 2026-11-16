@@ -258,3 +258,53 @@
 - A three-line wrapped title, "SAND (236, / 297)", next to the "Holding captured ground" chip.
 **Mood:** 7
 **Open it again tomorrow?** Y, and for the first time I *want* to. This morning the game proved its diplomacy has a stick (an enforced lockout, a reputation hit that actually reached Hugo's ledger, a lifelong grudge), and the AI noticed me, struck back and fortified its keystone. The combat screen shows its maths. Empire Integrity and beacon reach turn a land grab into a geometry problem. My doubts: 34 tiles off the #1 empire for ~400 manpower is suspiciously cheap ("can't stop you before its armies reload" looks like a window you can farm). There are still raw error codes and three coin numbers, and supplies vanish silently. Tonight: does Linnea come back once her armies reload, can I crack the beacon at 29%, and what happens to my income when the last three truces lapse and I can't renew them?
+
+## Day 3 · 17:58 · 7 min (evening train, last session)
+
+**Why I opened it:** Last train of the test. This morning I left a war running against the #1 empire, and I wanted to know whether Linnea came back once her "armies reloaded".
+**Strategy going in:** (1) See whether Linnea counter-attacked, and if so, whether my salient and her beacon held. (2) Try for a truce if the war had turned. (3) Check what my income looks like now that the last three truces have lapsed and I'm locked out of renewing them. (4) Decide whether the game rewards a calculated betrayal or only punishes it.
+**What I did:**
+- Loaded and saw a wholly different HUD: coin 19, food 0, Integrity 100%, "Dev 0/3", and manpower **4,626 / capacity 870** ("Over cap · no regen"). The camera sat on a single unfamiliar square of grass.
+- Chronicle → Yours, last 24h: "+8 claimed · **−129 lost** · −1 town lost · Linnea took 129 of your tiles · you took 8 tiles". The lines read: "Linnea attacked 51 times… 50 tiles lost (incl. your Automated Fabrication Complex)", "39 times… 37 tiles lost (incl. your Manufactory)", "Lost 8 tiles (incl. your Relay Beacon)", "Shaderamanor Hearth / Sableythbastion Hearth was captured by Linnea", "A captured waystation revealed a nearby area". The three truces (Kara, Astrid, Hugo) all ended.
+- Towns: "0 towns". Ranks: You · 0/210 towns, **11.5 gross coin/day** (52 this morning), 42 tiles. Profile: **#31**, with a red **"Oathbreaker ×1"** badge.
+- Map overview: my old heartland at (244, 284) is now "Hostile · Linnea · Frontier territory". I have a brand-new AFC at **(357, 65)**, a 9-garrisoned-tile square on a coast at the far side of the world.
+- Diplomacy: "Empires you've met · 1": only Linnea (556 tiles, up from 441). Hugo, Astrid and Kara, all of whom I signed with or traded with, are back to "Not met yet". Linnea's ledger: −60 broke truce, +5 "our borders don't meet", −5 Warlike, "Furious". Offered a 12h truce anyway. It went out cleanly (no raw error this time) and came back as "Linnea declined… furious with you and won't talk peace."
+- AFC upgrades: Envoy Accreditation (+10% coin with an active truce/alliance) is still installed. It's useless now, because I know no one and can't sign truces anyway. Manifest progress kept (1/42).
+- Tapped three tiles beyond my border. Each queued an expansion at 10 manpower and claimed within seconds, so it's Day 1 again, one tile at a time. Got off at 18:05.
+**What happened while I was away:** Total defeat, and the game never said so in one sentence. Linnea counter-attacked in waves through the night and day (51, 39, 23, 11, 9 attacks), took my AFC, Manufactory, Relay Beacon, two Hearths and every town, and I was moved to a new AFC in a different corner of the world. I pieced this together from Chronicle lines and the minimap. No "your empire fell / you have been re-founded at (357, 65)" screen, no toast.
+**Confusion points:**
+- **No defeat or relocation message.** The single biggest event of the test, losing everything and respawning, had to be reconstructed from ~15 Chronicle entries, the Towns list and the minimap. ~3 min. I recovered, but only because I'm the type who reads ledgers.
+- Chronicle numbers disagree: "−1 town lost", yet I went from 4 towns to 0. "You took 8 tiles" in the 24h box, while this morning's War Tally said 34.
+- The Chronicle order and timestamps were hard to follow: Today 13:15… 09:15, then 05:20 and 01:24 (AFC lost) below them, then 21:18 and 18:14, then "Truce with Kara/Astrid ended 18:04". By my own clock I was playing with an intact AFC at 09:00 this morning, so I couldn't place the AFC loss or the truce expiries in time. ~1 min, not resolved.
+- Manpower 4,626 against a cap of 870: a war chest from the old empire, I guess, but nothing says where it came from or whether it decays.
+- Contacts reset to "Not met" for partners I had real history with (Hugo traded with me this morning). Did they forget me, or am I just out of range?
+- The Manifest "Commission · 40 Coin" button had "Next after this: 70 Coin" printed over it.
+**Almost-quit moments:** I did get off early, at 7 of 25 minutes. Not from anger at the AI. Losing to it was fair. I quit because what remains is a 9-tile restart with one hostile, peace-refusing neighbour, no contacts, 11.5 coin/day and single-tile claiming. That's my "waiting is the main activity" trigger in its purest form.
+**Delights:**
+- **The AI answered my question decisively.** This morning I wondered whether "can't stop you before its armies reload" was a farmable window. It wasn't. Linnea reloaded, then came back with ~130 attacks over the day, took my capital-equivalent and my economy buildings, and stayed furious. That's an EU4-grade grudge, not Civ VI's forgetful AI. I tried to exploit a timing window and got punished for it.
+- Breaking the truce had consequences that compounded: the 24h lockout meant I couldn't truce my way out once the counter-offensive started. That's a real, consistent rule system. The "Oathbreaker ×1" badge on my profile is a lovely touch.
+- The truce offer/decline flow now resolves cleanly with a reason ("furious… won't talk peace") instead of a raw error.
+- Manifest progress and the AFC upgrade survived the defeat, so it's a soft reset, not a wipe.
+**Time to first meaningful action:** ~20 s load. The first meaningful thing was reading the Chronicle at ~40 s and realising I'd lost. The first meaningful *action* was the truce offer at ~3.5 min.
+**Tech issues:**
+- Viewport 375x667. The first screenshot was correct (750x1334) during load, then the frame dropped to 800x600 after the game appeared (seventh session running). Re-setting the size restored 750x1334, and it held.
+- Load ~20 s ("Securing session · Placing towns and structures… Step 3 of 5"), no connection errors, no 2D prompt.
+- The screen lagged one action behind again. A Diplomacy tap after closing the AFC card opened the AFC's Build sheet instead, and the minimap/AFC panels opened one action late (possibly harness). Wheel scroll in the Chronicle worked but rendered one step late.
+- A single tap on an empty tile beyond my border queued and claimed it immediately, with no confirm card. **Possibly harness (mouse click).**
+- `get_page_text` returned only a Linnea diplomacy fragment instead of the open Chronicle (tooling, not visible to a player).
+**Mood:** 4
+**Open it again tomorrow?** N. Not out of spite. The game beat me fairly, and that's the best thing it did all week. But a re-found at 9 tiles on the far side of the map means three days of one-tile-at-a-time expansion before I'm back to where Monday morning had me. On a 25-minute commute that's a week of chores for a second shot.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:**
+- Strategic depth (35%): 6. Empire Integrity (compactness vs sprawl), relay-beacon zones of control, muster logistics and a transparent combat breakdown are genuinely good 4X ideas. They're undercut by a free-truce opener that was dominant for two days, and by an early game that is mostly tapping tiles.
+- AI quality (25%): 7. Passive and exploitable for two days while truces held (it ignored 198 troops on its border). Once provoked, it retaliated proportionately, legibly ("armies reload") and relentlessly, held a grudge and refused peace. AIs also ally with each other and rank as "Fiercest Attacker". It's the best part of the game.
+- Diplomacy (15%): 6. Breaking a truce is the best-designed decision in the game: enforced lockout, opinion hit across all AIs, a lifelong grudge, a public Oathbreaker badge. Signing truces, though, was free and identical for every temperament, supplies vanished silently, and alliances cost days of income with nothing in between.
+- Coherence (15%): 4. Silent supply cancellations, a silent total defeat and relocation, three different coin figures, Chronicle counts that contradict the panels, raw error codes, "garrison it" next to "can't garrison here". The fiction (Hearths, AFCs, Manifests, beacons) is evocative but never explained in-world.
+- UI (10%): 5. The rules text in confirm dialogs is excellent. Elsewhere there are overlapping labels, panels that re-expand on their own, toasts covering the top third, clipped panels, and a 3D camera that starts zoomed onto a single tile.
+- Weighted average ≈ 5.9, so the overall 6 matches it.
+**App-store review (2–3 sentences, in character):** "Three stars from a lapsed EU4 player. Under the mobile skin there's a real rules engine: break a truce and the AI remembers, locks you out of diplomacy and comes back for your capital, which is more than Civ's AI ever did to me. But the first two days are free truces and tapping tiles, the game hides its most important events (your supply was cancelled, your empire fell) in a log, and a defeat sends you back to a 9-tile start."
+**The one change that would raise my score 2 points:** Tell me what happened. A "while you were away" report on login that leads with the big events in plain sentences: "Linnea took your AFC and all four towns; you have been re-founded at (357, 65) with your 4,626 manpower", "Hugo cancelled your food supply", "your truces with Kara, Astrid and Hugo expired". Every serious frustration I had this week was an important consequence the game computed correctly and then didn't tell me about.
+**Where I'll be on Day 7:** uninstalled. I respect the design, and the AI earned my loss honestly, but rebuilding from 9 tiles with one hostile neighbour isn't something I can do 25 minutes at a time. I'd come back for a fresh season, starting with no free-truce opener and a proper away report.
