@@ -88,3 +88,5 @@
 - 2026-11-15 13:16 d3-1300-optimiser done: mood 7. Income now exact.
 - d3-1400-snacker (finished Mon 14:16, 16 min after slot start): 2 min, mood 6. Calm return, town kept. Opens on two long survey popups before map; 'Raise Flag' actually stages an attack; town food short unexplained; coin +6 vs +11.2.
 - 2026-11-16 14:16 d3-1400-snacker done: mood 6.
+- d3-1500-predator (finished Mon 15:13, 13 min after slot start): FINAL 2/10 (skipped final session). Sea-locked island, never found or fought anyone, nothing pulled him back.
+- 2026-11-16 15:13 d3-1500-predator FINAL: 2/10 (did not open).

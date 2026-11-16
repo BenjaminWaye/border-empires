@@ -140,3 +140,25 @@
 **Tech issues:** None (browser not opened).
 **Mood:** 1
 **Open it again tomorrow?** N. Four slots skipped in a row. I've stopped thinking of it as a game I play. Same terms if anything changes: someone tells me how to cross water, or the game tells me a rival is in reach.
+
+## Day 3 · 15:00 · 0 min
+
+**Why I opened it:** I didn't. Last slot of the test, and nothing changed: no friend explained docks, no notification said a rival was in reach. Afternoon was gym and a ranked session. Red Reaper never crossed my mind until I wrote this.
+**What I did:**
+- Nothing. Didn't open the browser or the game.
+**What happened while I was away:** Unknown. About 40 hours since I quit at Day 1, 23:06. No push, no email, no "someone landed on your coast", no "a dock is now reachable". The game never once tried to get me back.
+**Confusion points:** None new. Still open from Day 1: no way off my island (docks hinted at, never found), no way to locate any empire from Ranks/Diplomacy/minimap, manpower doesn't refill while over cap, and old waypoints silently drain manpower for hours.
+**Almost-quit moments:** Already quit (Day 1, 23:06). Quit trigger: no reachable enemy means no combat at all.
+**Delights:** None.
+**Time to first meaningful action:** n/a (session skipped).
+**Tech issues:** None (browser not opened).
+**Mood:** 1
+**Open it again tomorrow?** N. Five slots skipped in a row. It's uninstalled in everything but name.
+
+## Final verdict
+
+**Overall:** 2
+**Sub-scores:** Combat feel: 1 (29 minutes over two sessions and I never fought anyone; "captures" were free walk-ins, marches were progress bars into the sea) · Competitive structure: 3 (Chronicle World headlines are genuinely good and Ranks has victory paths, but Ranks hides ranks 11–23 and my rank felt stale) · Power legibility: 2 (Ranks and Diplomacy disagree on the same player's size, and nothing tells me where anyone is) · Pacing: 2 (refill clock doesn't run over cap, marches crawl a tile every 15–20 s) · Fairness: 2 (spawned on a sea-sealed island with no visible way off while everyone else fights). Weighted average ≈ 1.9, matches overall.
+**App-store review (2–3 sentences, in character):** "Came for a war game, got a lighthouse-keeping sim. Spawned on an island walled in by sea, couldn't find a single enemy on the map, and watched a 4-tile nobody become the server's Fiercest Attacker in the news feed while I sat on 2,000 unusable manpower. The Chronicle is cool; everything between me and a fight is not. 2 stars."
+**The one change that would raise my score 2 points:** Let me reach and find enemies: a clear, early way off my island (show where docks are and how to use them) plus "show on map" for any empire in Ranks/Diplomacy, and a push when a rival comes into reach.
+**Where I'll be on Day 7:** uninstalled — it effectively ended on Day 1 at 23:06 when the north tip came back "impassable"; nothing since has given me a target or a reason to look.
