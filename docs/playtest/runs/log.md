@@ -102,3 +102,5 @@
 - 2026-11-16 19:43 d3-1940-achiever FINAL: 4/10 (did not open).
 - d3-2020-diplomat (finished Mon 20:45, 25 min after slot start): FINAL 4/10 (mood 3, would uninstall by Day 7). BUG: Day-2 truce extensions shown accepted but truces ended at original time; Rowan then took 83 tiles, town, AFC, beacon; nothing on open. Konrad (human) refused all; peace forgotten (back to 'Not met'); Chronicle lost earlier entries.
 - 2026-11-16 20:45 d3-2020-diplomat FINAL: 4/10. Truce-extension bug.
+- d3-2110-optimiser (finished Mon 21:18, 8 min after slot start): FINAL 3/10 (mood 2, quit). Truce with Edvin lapsed silently while offline; he took 124 tiles, only town, all buildings; respawned elsewhere unexplained. AFC lost per Chronicle but still paying; manpower rose 2k->5.6k.
+- 2026-11-16 21:18 d3-2110-optimiser FINAL: 3/10. Wiped after silent truce lapse.

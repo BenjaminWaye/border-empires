@@ -303,3 +303,57 @@
 **Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on "Securing session" again (every session); re-applied, fine. Possibly harness. Economy, Chronicle and Integrity each rendered one screenshot late (possibly harness). The tile sheet flickered between a version with the Umbrite hint and one without across consecutive screenshots. Tile-sheet "Details" didn't expand (2 taps; possibly harness).
 **Mood:** 7
 **Open it again tomorrow?** Y. My income model is now fully verified. Tonight I'll fill gaps using the weak-tile overlay. I'd like it to say *which side* is open and to jump the camera there.
+
+## Day 3 · 21:10 · 4 min
+
+**Why I opened it:** The deep evening session, a day later than planned because I missed yesterday evening. The plan: one clean coin sample, fill gaps with "Show weak tiles", and drone further for titanium.
+**What I did:**
+- On load, a banner appeared: "Edvin offers a 12h truce · Attacked you in the last day · took 124 tiles and Merryfiddlerow Green". The top bar read coin **24** (it was 98), food 0, titanium 0, Integrity **100%**, manpower **5,636 / capacity 870**.
+- Opened Chronicle → Yours. Last 24 hours: +5 claimed, **−124 lost**, **−1 town lost**, 0 built. "Edvin took 124 of your tiles · you took 5 · you held off 15 attacks." I scrolled the whole timeline:
+  - Yesterday **21:28 "Truce with Edvin ended"**.
+  - **21:57**, 29 minutes later: "Lost 3 tiles to Edvin". **22:00** "Lost 11 tiles".
+  - Then attacks all night and all day today (01:56, 05:56, 05:58 "Lost 10 tiles", 06:59/07:01 the Relay Beacon tiles at (145, 56)/(143, 56)).
+  - 10:00 "Your tile held: repelled 2 attacks". "Lost 17 tiles (incl. your Automated Fabrication Complex)". **10:08 "Edvin offered you a truce · 12h"**.
+  - 14:00 "Lost 8 tiles (incl. your Manufactory ×2) · −13 coin raided". "Lost Merryfiddlerow Green to Edvin · 85222 population remaining". "Lost 5 tiles (incl. your Palisade) · −7 coin". 17:57/17:58 the last Manufactory and the last tiles.
+- Economy: coin 24.2, **+11.5/day** = Automated Fabrication Complex +10.0 + Empire Integrity +1.5. Food 0 / 0 "No tiles yet". Titanium 0 / 0.
+- Towns: **0 towns**. Ranks (Duke's Seat): "You · 0/210 towns".
+- The map shows me holding a green-bordered patch around an AFC at **(420, 301)–(421, 303)**, "Your frontier" / "Your garrisoned land". My old home was around (140, 55). The minimap shows only this small patch: all my old exploration is gone. Diplomacy said "Empires you've met · 0" while Edvin's request sat right above it.
+- Accepted Edvin's 12h truce (1 tap). Edvin now appears under "met": Truce 12h, **327 garrisoned tiles** (202 two days ago).
+- Quit.
+
+**My model (checked against the game):**
+- **Coin:** 11.5/day = 10 × 1.15. Integrity 100% → −15% + 30% × 1.0 = +15% → +1.5 ✓. The formula still reconciles. That's the only thing tonight that did.
+- **Contradiction:** Chronicle 10:00 says I lost the Automated Fabrication Complex, yet Economy still pays "Automated Fabrication Complex +10.0/day" and I'm standing next to one at (420, 301). Either I was given a new one at a new spawn, or the Chronicle line is wrong. **Nothing on screen tells me I was relocated.** ✗
+- **Coin loss:** 97.6 at lunch yesterday + ~1 day at 43.9 should give ~140. Raids listed: −13, −7, −13, −5 (and possibly more I didn't count) ≈ −38+, which would leave ~100. I have 24. I can't reconcile the remaining ~75 from what the Chronicle shows (lost income after the town fell is part of it, but no line says so). ✗
+- **Manpower 5,636 vs capacity 870:** up from 2,067 / 1,230. The capacity dropped with the town loss, but I can't explain the stock *rising* by 3,500 while I lost everything. ✗
+- **Relay Beacon 50 vs 70 (yesterday's open question): solved.** The button now reads "70 m.p. (20 garrison + 50 build) · 12s total" on an ungarrisoned frontier tile. Yesterday's 50 was on an already-garrisoned tile ✓. Good breakdown.
+- **Truce timing:** made 21:28, ended 21:28 a day later, exactly 24 h ✓. The game was accurate. It just never warned me.
+
+**What happened while I was away:** Everything. The truce expired at 21:28 while I was offline. Edvin attacked 29 minutes later and kept attacking for 20 hours. I lost 124 tiles, my only town, all 4 Manufactories, the Palisade, the beacon, and (per the Chronicle) the AFC. I'm now apparently somewhere else on the map with 0 towns. The game told me through one banner and the Chronicle. It did not tell me the truce was about to end, and it did not tell me why I'm now at (420, 301).
+**Confusion points:**
+- **Where am I?** I'm at coordinates I've never seen, with a fresh AFC and no explored map, and no message says "you were eliminated / respawned". About 2 min. Not recovered.
+- The Chronicle says the AFC was lost, but Economy pays AFC income and an AFC sits on my land. Not recovered.
+- "Empires you've met · 0" while an Edvin truce request is listed above it. After accepting, Edvin moved to "met · 1".
+- The truce banner badge says "6d 12h" on a "12h truce". I don't know what the 6d counts (the offer's expiry?).
+- A Plains tile (420, 301) lists "Hills: vision +1, defense +20% when garrisoned" under Modifiers.
+- Edvin offered a truce at 10:08 and then took my town at 14:00. The offer sat there while the attacks continued.
+**Almost-quit moments:** This is the quit, not an almost. **Quit trigger hit: "Losing your core to an attack you had no counter for."** My counter was the truce, and it lapsed silently while I slept. No "truce ends in 1 h" alert, no renew button before it ended, no defence prompt. I had ~840 surplus manpower sitting idle that I could have spent on garrisons if anything had told me war was 29 minutes away. "Held off 15 attacks" shows my defences worked a bit. But a 24 h truce plus a one-day absence equals total loss, and that is a rule I could only discover by losing (my *other* quit trigger).
+**Delights:** The Relay Beacon cost breakdown (20 garrison + 50 build) answered yesterday's question exactly. The Chronicle is a genuinely good forensic log: every loss is timestamped, located, and has a Show button. The Integrity bonus still computes to the decimal.
+**Time to first meaningful action:** ~10 s (the attack banner). Reading the Chronicle was the meaningful action.
+**Tech issues:** Phone size 375x667 (frame 750x1334 verified). The pane dropped emulation to 800x600 on "Securing session / Downloading your world" again (every session); re-applied, fine. Possibly harness. Most taps rendered one screenshot late (Chronicle, Economy, Towns, Ranks, AFC, Diplomacy) (possibly harness). A tile-sheet "X" tap landed on the map and selected a neighbouring tile, because the sheet had resized between screenshots (possibly harness). A `ref` click on "Details" expanded it this time, but reported click coordinates in the wrong frame (possibly harness). No game errors.
+**Mood:** 2
+**Open it again tomorrow?** N. I spent two days building a tidy, fully reconciled, fortified 21-tile realm, and it was erased while I was asleep by a truce timer I wasn't warned about. Starting over somewhere unexplained with 0 towns isn't a plan, it's a reset.
+
+## Final verdict
+
+**Overall:** 3
+**Sub-scores:**
+- Depth & transparency (30%): 6. The Economy panel ended up itemised and reconciling to the decimal (towns, AFC, Integrity, waived food), and the Chronicle and beacon cost breakdowns are excellent. Points off: the coin headline flip-flopped for a day, Integrity "90%" was a hidden floor, and tonight coin and manpower don't reconcile with the losses, plus an unexplained relocation.
+- Meaningful decisions (25%): 4. Building placement and Integrity shape mattered and were predictable. But one tap on unclaimed land expands with no confirm, and the decision that actually mattered (truce renewal) was never put in front of me.
+- Long-term goal (20%): 2. I never found titanium, never saw a victory path within reach, and my core is gone.
+- Quality of life (15%): 4. Good: scout drone, "Show weak tiles", deal screen previews acceptance. Bad: beacon placement got stuck behind the nav bar, weak tiles don't jump the camera, and nothing automates defence while offline.
+- Fairness (10%): 1. I was wiped by a 5–10× larger neighbour 29 minutes after a truce lapsed, while offline, with no warning.
+- Weighted average ≈ 3.9. I round down to 3 because the wipe invalidates everything the other scores reward. The deeper the planning, the more it hurts to lose it to a silent timer.
+**App-store review (2–3 sentences, in character):** "The most honest economy panel I've seen in a mobile strategy game. Every coin and food number eventually added up, and I loved predicting my income to the decimal. Then my 24-hour truce expired overnight without a single warning, a neighbour ten times my size ate my whole realm by lunch, and I woke up somewhere else on the map with no explanation. Three stars for the spreadsheet, minus two for the ambush."
+**The one change that would raise my score 2 points:** Make truce expiry impossible to miss and survivable offline: a "truce ends in 2 h" alert with a one-tap Renew/Counter, and a short protection or warning window after a truce lapses (or after a big empire declares on a much smaller one) so an absent player can garrison before losing their only town.
+**Where I'll be on Day 7:** uninstalled. I lost my core to an attack I had no counter for while I was asleep, and the respawn gives me nothing to optimise toward.

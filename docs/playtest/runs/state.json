@@ -199,6 +199,10 @@
   "d3-2020-diplomat": {
    "finishedAt": "2026-11-16T19:45:00.357933+00:00",
    "summary": "FINAL 4/10 (mood 3, would uninstall by Day 7). BUG: Day-2 truce extensions shown accepted but truces ended at original time; Rowan then took 83 tiles, town, AFC, beacon; nothing on open. Konrad (human) refused all; peace forgotten (back to 'Not met'); Chronicle lost earlier entries."
+  },
+  "d3-2110-optimiser": {
+   "finishedAt": "2026-11-16T20:18:03.053268+00:00",
+   "summary": "FINAL 3/10 (mood 2, quit). Truce with Edvin lapsed silently while offline; he took 124 tiles, only town, all buildings; respawned elsewhere unexplained. AFC lost per Chronicle but still paying; manpower rose 2k->5.6k."
   }
  },
  "lock": null

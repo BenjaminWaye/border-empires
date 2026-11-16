@@ -23,3 +23,4 @@
 - 2026-11-15 14:13 → 2026-11-16 02:00 CET: harness outage — the account hit its weekly usage limit mid-session (snacker 14:00 agent killed before writing). All remaining Day-3 slots (11) were missed and are re-dated to 2026-11-16 at the same local times; personas told they're opening a day later. Run now ends 2026-11-16 22:30.
 - 2026-11-16 by 14:13 CET: staging on aee7ffd42 Merge pull request #2804 from BenjaminWaye/ccr-e45728f9-47i6jx (includes #2792 diplomacy/gameplay fixes).
 - 2026-11-16 ~16:1x CET: staging deploy ef42b18f6 Merge pull request #2802 from BenjaminWaye/ccr-d5ab1a40-pgqi7t.
+- 2026-11-16 ~21:1x CET: staging deploy f48d80351 Merge pull request #2805 from BenjaminWaye/ccr-8ed12b17-a9jutg.
