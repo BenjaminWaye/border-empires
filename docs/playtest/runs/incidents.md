@@ -24,3 +24,4 @@
 - 2026-11-16 by 14:13 CET: staging on aee7ffd42 Merge pull request #2804 from BenjaminWaye/ccr-e45728f9-47i6jx (includes #2792 diplomacy/gameplay fixes).
 - 2026-11-16 ~16:1x CET: staging deploy ef42b18f6 Merge pull request #2802 from BenjaminWaye/ccr-d5ab1a40-pgqi7t.
 - 2026-11-16 ~21:1x CET: staging deploy f48d80351 Merge pull request #2805 from BenjaminWaye/ccr-8ed12b17-a9jutg.
+- 2026-11-16 ~21:06 UTC: staging simulation worker crashed and the container restarted (seen while investigating truce extensions; after the last persona session).

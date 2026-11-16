@@ -38,7 +38,7 @@ judges "fun" poorly. Treat scores as relative.
 2. **"I logged in and everything was gone"** — Aisha (Day 2), Sam, Tom, Noor, then Henrik, Lena and
    Priya on Day 3. Overnight raids took 12–129 tiles, towns, the AFC and buildings. Three personas were
    wiped out and moved to a new start with no plain explanation. For Lena and Priya it followed a truce
-   that **ended while they were offline** (Lena's had been "extended" — see bugs).
+   that **ended while they were offline** with no warning (Lena's extension had worked; it simply ran out a day later).
 
 Both paths share one root: **an absent player has no information and no protection**, and on return
 the game doesn't say plainly what happened or what to do next.
@@ -60,8 +60,11 @@ the game doesn't say plainly what happened or what to do next.
 
 ## Bugs still open at the end
 
-- **Truce extensions don't extend** (Lena): all seven 24h extensions reported "accepted" on Day 2, but each
-  truce ended at its original time; Rowan then took 83 tiles, her town and AFC. Verify first.
+- ~~Truce extensions don't extend~~ — **not a bug** (investigated 2026-11-16). Lena's extensions worked (each moved +24h, to the 48h cap);
+  her Day-3 session ran a day later than she believed (harness re-dating), so she read the extended end as the original.
+  Real UX gaps behind it: Chronicle truce rows show only a time of day (no date), no warning before a truce ends, no return summary.
+- **Lapsed empires revert to "Not met yet"**: client-only; the met set is rebuilt from currently loaded tiles and never saved
+  (`client-met-players.ts`). Design gap, fixable by persisting it.
 - **Manpower far above capacity** (Noor 5,793 / 870, Henrik 4,626 / 870, Priya rising 2,067 → 5,636 while losing everything).
 - **Chronicle inconsistencies**: "−1 town lost" when 4 were lost; timestamps before a session where the asset still existed;
   earlier entries (Gerald's alliance, Konrad's counter) vanished; coordinates differ from the map.
@@ -88,7 +91,7 @@ beacon Confirm reachable, capture card says "you", photo mode findable and clean
 1. **Return summary + absence protection.** On open, one plain card: "While you were away: Linnea took 129 tiles
    and all your towns; you've been given a new start at (x, y)". Plus a truce-expiry alert with one-tap renew and a
    short grace window after a truce lapses. Every Day-3 quit traces back here. *(Asked for by strategist, optimiser, snacker.)*
-2. **Fix truce extensions** and verify on staging before anything else in diplomacy.
+2. **Make truce timing legible**: date on Chronicle truce rows, an expiry warning, and persist "met" empires.
 3. **Something to do after the opening.** Guide continues past the basics; coin sinks/sources rebalanced so a
    10–15 minute session has a decision in it. *(Balance — owner decision.)*
 4. **Rivals findable for combat players**, then re-test with a warlord/predator-style session on a fresh season.
