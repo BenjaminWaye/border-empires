@@ -96,3 +96,5 @@
 - 2026-11-16 18:06 d3-1750-strategist FINAL: 6/10. Wiped + respawned with no headline.
 - d3-1845-warlord (finished Mon 18:58, 13 min after slot start): Skipped in character (mood 3): no rival contact or notification in two days.
 - 2026-11-16 18:58 d3-1845-warlord: skipped (mood 3).
+- d3-1910-newcomer (finished Mon 19:13, 3 min after slot start): FINAL 4/10 (did not open). Attacked overnight Day 2 with no warning, no next step or protection.
+- 2026-11-16 19:13 d3-1910-newcomer FINAL: 4/10 (did not open).

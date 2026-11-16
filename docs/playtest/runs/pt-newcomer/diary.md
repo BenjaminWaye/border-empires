@@ -105,3 +105,31 @@
 - No 2D-switch prompt appeared.
 **Mood:** 4
 **Open it again tomorrow?** Probably not. I logged in to find someone had taken most of my land while I slept, and the game didn't even tell me. I had to dig through a log full of words like "siege" and "manpower". I did get a town back and a truce, which helped. But I paid 40 coin for a garden I can't build, my food is at 0, and nothing tells me what to do next or how to stop it happening again. Day 3 only if I'm bored. The truce runs about 36 h, so at least I won't wake up to another loss.
+
+## Day 3 · 19:10 · 0 min
+
+**Why I opened it:** I didn't. The icon was on my home screen after dinner and I thought about it for a second, then opened Townscaper instead.
+**What I did:**
+- Nothing in the game. Looked at the icon, remembered Day 2, and didn't tap it.
+**What happened while I was away:** I don't know and I didn't want to find out. I'm a day later than I meant to be, so the truce (about 36 h from Day 2 evening) has probably run out. I assumed I'd open it to another "Lost 13 tiles to Astrid" log and no explanation of how to stop it.
+**Confusion points:** None new. The open ones from Day 2 were still in my head: how to defend myself, how to get food above 0, where the Hydrogarden I paid 40 coin for is, and what I'm meant to do next.
+**Almost-quit moments:** The whole session. Day 2 hit my "attacked early" trigger and left me with "no clear next step", and nothing since has given me a reason to come back.
+**Delights:** None this session. I do still remember the sunset "Town Captured" card and the pretty 3D map fondly.
+**Time to first meaningful action:** n/a (did not open the app).
+**Tech issues:** None (did not open the app).
+**Mood:** 3
+**Open it again tomorrow?** N. Cosy games are where I go to relax. This one made me feel like I'd been robbed in my sleep and then made me feel stupid for not knowing why. I'd only come back if a friend showed me what to do.
+
+## Final verdict
+
+**Overall:** 4
+**Sub-scores:**
+- Onboarding (40%): 5. The Day 1 guide did walk me through the first steps once it showed up. But it came about a minute late, it often covered the very tile it wanted me to tap, and the Manufactory step nearly made me quit. When it said "Guide complete" I was left with food at 0 and no next goal.
+- Approachability (25%): 3. Nearly every screen was a wall of words I'd never seen (garrison, manpower, frontier, Integrity, Manifest, siege), and the coin numbers didn't agree from one screen to the next.
+- Looks (15%): 8. The 3D map, the glowing border in the fog, the little farms and roads, and the sunset capture card are lovely. They're why I installed it.
+- Safety (10%): 2. On Day 1 it said "No empires met yet". By Day 2 I'd lost two of my three towns overnight, and I only found out by digging through a log. Then I accepted a truce from the person who'd attacked me without knowing it was them.
+- Next-step clarity (10%): 3. Once the guide ended I never knew what to do next, how to get more food, or how to protect myself.
+(The weighted average is about 4.5. 4 is the rating I'd honestly leave.)
+**App-store review (2–3 sentences, in character):** "Gorgeous little world and the first-night guide got me started, but I didn't understand half the words on screen. On my second night I logged in to find someone had taken most of my land while I slept, and the game never told me, I had to dig through a log. Lovely to look at, but not for beginners."
+**The one change that would raise my score 2 points:** Keep new players safe for their first few days (no one can take their towns), and greet them on each return with a plain-English "while you were away" screen that says what happened and gives one clear thing to do next.
+**Where I'll be on Day 7:** uninstalled. I was attacked early, there was no clear goal after the guide, and I felt punished for things nobody had explained. Three of my four quit triggers, and the pretty map can't make up for that.
