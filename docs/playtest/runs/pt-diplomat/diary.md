@@ -212,3 +212,78 @@ _Harness: 375x667 showed 750x1334 on the black pre-load screen, then flipped to 
 **Mood:** 7
 
 **Open it again tomorrow?** Y. Tonight I want Konrad's answer to my Food counter, and to see whether Gerald and I can actually do anything together. Two humans engaging pulled me well back from my Day 3 quit line. The one thing still missing is words: I couldn't tell Konrad "I have no Crystal, would Food do?". I had to say it with a deal.
+
+## Day 3 · 20:28 · 15 min
+
+_Harness: I went straight to 375x540. It showed 750x1080 on "Securing session", then flipped to 800x600 at "Syncing empire…". **375x500** held an exact 750x1000 frame. Resized without reloading. 3D renderer, no 2D prompt._
+
+**Why I opened it:** Last evening of the test. I wanted Konrad's answer to my Food counter-offer, and to see if Gerald, Solveig and I could finally act like a bloc.
+
+**What I did:**
+- No banner on load. Diplomacy: **Sent · 1** (only Meadowmere). Konrad's offer had gone, and "Empires you've met" had dropped to **4** (Solveig, Gerald, Hugo, **Edvin** (new)). Everyone else I'd made peace with, Rowan included, was back under "**Not met yet**".
+- Chronicle → Yours, Last 24h: **+6 claimed / −83 lost / −1 town lost**. "**Rowan** took 83 of your tiles… you held off 22 attacks". Events: "**Lost Khazokanvil to Rowan**" (13:57, my only town), "Lost 35 tiles (incl. your Automated Fabrication Complex) to Rowan", tiles lost "with your Relay Beacon", coin raided several times. Attacks ran from at least 09:59 to 13:57.
+- Why? "**Truce with Rowan ended · 00:45**", and Hugo, Linnea, Alden, Sigrid, Ivar and Astrid's truces all "ended" around **21:30 yesterday**. Those are the *original* expiry times. **All seven 24h extensions I made on Day 2 evening (each "accepted", cards showed 26H) never took effect.** Ranks now says I hold **0/210 towns**.
+- Diplomacy log (who / what / response / did I understand why):
+  - **Rowan** (took my capital today): card says "**Pleased**. Rowan is looking for peace: their armies are spent", "Conciliatory diplomat", "**+5 Our borders don't meet**". 24h truce: "would refuse: wants about 23 more coin". Suggest deal → me paying 23 coin → "would accept". **Paid 23 of my 24 coin** to the empire that just razed me. "Truce agreed." **Didn't understand** any of his card: pleased, borders don't meet, and "not met" after a day of war.
+  - **Alden**: 24h truce renewal now costs **~18 coin** (it was free on Days 1–2). Cancelled, our borders don't meet.
+  - **Edvin** (new, Vengeful): 24h truce **~33 coin**, "more than you can offer". Cancelled. First contact, and I couldn't afford peace.
+  - **Solveig (AI ally, now 79 tiles):** I tried asking for 10 of her 15 coin as help after the raid. The game said "**Coin changes hands with a resource supply. Add one to the deal.**", so an ally can't just help. Suggest deal → I sell **3 Food slots (7 days) for 10 coin** → executed at once (coin 1 → 13). Understood, but it's a sale, not aid.
+  - **Gerald (human ally):** he has 0 spare of everything. Sent him **1 Food slot as a gift** (my only way to say "hi, partner"). Still pending at the end. Oddly it appears under "**Requests · 1** · Review trade" instead of "Sent".
+  - **KonradsDelikatessKörv (human):** the Chronicle says he **declined my alliance offer** (07:59). I re-offered **alliance + 1 Food slot** (coin-per-hour wasn't allowed without a resource slot) → "**declined your alliance offer**" ~2 min later, live, no reason. Then a plain **24h truce** → "**declined your 24h truce offer**" within ~2 min. He's online, he sees me, he refuses even peace, and I can't ask why.
+  - **Verdigris Compact, Red Reaper, Ironhold** (all "Another player", 19–31 tiles): **proposed alliance** to each. No answer in ~7 min.
+  - **Meadowmere:** still waiting (the panel says "2d ago").
+- Diplomatic Dominance: "You: **1301**/57017 alliance-controlled land". My bloc finally counts. The leader row reads "Leader: · 3965… 1 member" with no name.
+
+**What happened while I was away:** The game told me **nothing** on load: no "your truces lapsed", no "you're under attack", no "you lost your capital". I lost my only town, my AFC and my Relay Beacon, and found out by digging into the Chronicle. Neither ally did anything while I was being taken apart.
+
+**Confusion points:**
+- **Truce extensions that silently didn't extend.** On Day 2 the game said "accepted" seven times and the cards showed 26H. Then every truce ended on its old timer. That cost me my capital. I can't tell if I misunderstood "extend" or if it's broken; either way the UI lied to me.
+- **"Not met" resets.** Empires I'd made peace with (and Rowan, who conquered me) dropped back to "Not met yet" when the truces ended, and their cards forgot our history.
+- **Rowan's card**: "Pleased… borders don't meet… armies are spent" right after 83 tiles of war. The card is fiction.
+- **Truce prices**: free on Days 1–2, now 18–33 coin. Nothing explains why. (Lost land? Lost town?)
+- My own outgoing trade to Gerald is listed under "Requests", not "Sent".
+- Coin shown three ways again: top bar 13, header "you have 14", builder "You have 12".
+- Size numbers again: Rowan is 369 tiles on his card and 581 in the Chronicle top-5.
+- The Chronicle shows Konrad's decline at 07:59, but not Gerald's 08:14 alliance or Konrad's 09:14 counter that I saw at lunch. At lunch the Last-24h box said +0/−0, yet tonight there are Rowan attacks from 09:59. The record doesn't match my memory of it.
+- The Chronicle logs my paid truce and the alliance offers, but not the Solveig trade.
+
+**Almost-quit moments:** On opening: capital gone, truces I'd paid attention to renewing had quietly lapsed, and I had to pay the conqueror all my coin for 24h of quiet. Then Konrad, a live human, turned down an alliance and a plain truce within minutes, and I couldn't send one word to ask why. That's three quit triggers at once: **betrayed with no recourse** (by the game's truce timer more than by Rowan), **opponents that ignore/refuse with no reason**, and **no way to communicate**. If this weren't the last session, I'd have uninstalled tonight.
+
+**Delights:**
+- The live **"Alliance declined" / "Truce offered"** toasts. A human was clearly acting in real time.
+- **Suggest deal** found terms Rowan and Solveig would accept in one tap.
+- Dominance tracker finally counts my bloc's land (1301).
+- The Alliances panel now lists active supply ("Solveig · Delivering · 7d 0h left") and pending trade offers.
+- The Sent list shows the terms of offers with goods ("you pay 1 FOOD supply slot…").
+
+**Time to first meaningful action:** ~3.5 min (load → Diplomacy → Alliances → Chronicle → Rowan's paid truce at ~20:32).
+
+**Tech issues:**
+- Viewport flipped to 800x600 at 540 this time; 500 held.
+- Lists re-render and jump after every action. Several taps opened the wrong card (Alden instead of Rowan, Solveig instead of Edvin) or landed on the map and opened an "Unexplored" tile panel (no claim, nothing happened). Possibly harness lag plus layout shift.
+- Treaty buttons move down when the card header expands with personality text, so a tap right after opening a card hits the wrong row.
+- Toasts sometimes need a second tap to close, and sometimes close themselves.
+- On a 500-tall phone the Requests + Sent lists push the empire grid off screen.
+
+**Mood:** 3
+
+**Open it again tomorrow?** N. I'd lost my only town to a war I thought I'd paid to prevent, my allies couldn't or didn't help, and the one human who negotiated with me now refuses even a truce without a word. The deal builder is the best I've seen in a mobile game, but there's nobody to *talk* to and the treaties don't hold.
+
+## Final verdict
+
+**Overall:** 4
+
+**Sub-scores:**
+- Social depth (35%): 5. Real humans exist, a human countered me with terms, and a human ally said yes. But every interaction is a yes/no on a ticket, and allies never act as allies.
+- Meaningful diplomacy (25%): 5. A good deal builder (truces, alliances, coin, supply slots, live "would accept" previews, Suggest deal, reasons for refusals). But extensions silently failed, peace prices rise with no explanation, there are no reparations or land terms, AI cards contradict what AIs do, and "met" status forgets history.
+- Communication (20%): 1. Not one word, in three days. Only Discord outside the game.
+- Fairness (10%): 3. I kept every promise and lost my capital the night my "extended" truces lapsed, with no warning and no recourse except paying the attacker.
+- UI (10%): 5. Clean cards and toasts, but jumping lists, three coin numbers, two diplomacy screens, and important news buried in the Chronicle.
+
+Weighted average ≈ 4.0, matching my overall.
+
+**App-store review (2–3 sentences, in character):** "The most promising diplomacy screen I've seen on mobile: real terms, live counter-offers, and actual human players who sometimes say yes. But you can't send a single word to anyone, AI 'peaceable' neighbours raze you the minute a truce lapses, and my 'extended' truces quietly didn't extend, which cost me my capital. Great bones, but as an alliance leader I had nobody to lead."
+
+**The one change that would raise my score 2 points:** In-game messaging (at least a short note attached to every offer, plus an alliance channel), *and* making truces trustworthy: extensions that visibly extend, a warning before any truce lapses, and a "you're under attack / your truce ended" alert on opening.
+
+**Where I'll be on Day 7:** uninstalled. Without a way to talk, the humans are just faster price calculators. The game let me lose my capital to a treaty it told me I'd renewed, and that broke my trust in its diplomacy.

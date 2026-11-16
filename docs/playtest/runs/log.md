@@ -100,3 +100,5 @@
 - 2026-11-16 19:13 d3-1910-newcomer FINAL: 4/10 (did not open).
 - d3-1940-achiever (finished Mon 19:43, 3 min after slot start): FINAL 4/10 (did not open). Nothing to tick off, guide stuck at 13/15 with no way back in, every measurable number went down overnight.
 - 2026-11-16 19:43 d3-1940-achiever FINAL: 4/10 (did not open).
+- d3-2020-diplomat (finished Mon 20:45, 25 min after slot start): FINAL 4/10 (mood 3, would uninstall by Day 7). BUG: Day-2 truce extensions shown accepted but truces ended at original time; Rowan then took 83 tiles, town, AFC, beacon; nothing on open. Konrad (human) refused all; peace forgotten (back to 'Not met'); Chronicle lost earlier entries.
+- 2026-11-16 20:45 d3-2020-diplomat FINAL: 4/10. Truce-extension bug.
