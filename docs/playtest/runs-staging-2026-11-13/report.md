@@ -112,3 +112,9 @@ beacon Confirm reachable, capture card says "you", photo mode findable and clean
 - Staging deployed many times mid-run (see `runs/incidents.md`); personas played a moving build.
 - Cross-persona contact happened (Gerald ↔ Lena alliance; Lena's offers to Sam, Noor, Jay, Mark) alongside real
   human players on staging.
+
+## Owner decisions after Run 2 (design discussion, 2026-11-17)
+
+| Gap | Decision |
+|---|---|
+| Absence protection beyond truces (grace window after a truce lapses, offline-loss cap, slower AFC/town siege, newbie protection) | **No.** Protection stays: truces + garrisoned (SETTLED) tiles fight back + attack/truce-ending/empire-fell emails (#2830). |
