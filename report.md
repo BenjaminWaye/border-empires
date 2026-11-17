@@ -1,0 +1,2 @@
+| Gap 2, proposal B: over-cap callout converts manpower into "≈ N tiles / M beacons" | **Dropped.** Manpower pays for everything, so a single conversion misleads; #2828's "Over cap · spend to refill" stands. |
+| Gap 3: reachable rivals | **Decided.** Live joins take a pre-computed fair-spawn roster site (`claimFairSpawnSite`) at least 50 tiles from any rival's land, choosing the *closest* such site (today it picks the farthest). Neighbour can be anyone (human or AI). Fallback to today's rule when no site qualifies. |
