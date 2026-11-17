@@ -19,9 +19,13 @@ This is not user research. It finds clarity/UX/pacing problems well and judges
   Stopped after Day 1: a local crash + restart wiped every empire (seed-profile
   snapshot recovery bug, fixed separately; staging/prod unaffected). Day-1
   findings fed fix PRs A–G before run 2.
-- **Run 2 (staging)** — current. `runs/`, `schedule.json`.
+- **Run 2 (staging, 2026-11-13 → 16)** — archived in `runs-staging-2026-11-13/` (diaries, log,
+  incidents, `report.md`). Mean rating 4.3; fixes landed through #2830.
+- **Run 3 (staging, 2026-11-18 → 20)** — current. `runs/`, `schedule.json`. Fresh season, fresh
+  personas (no memory of Run 2), staging client storage cleared once before Day 1 so guide/tips
+  progress starts over. Starts only once #2828, #2829 and #2830 are merged and deployed to staging.
 
-## The world (run 2)
+## The world (runs 2 and 3)
 
 - `https://staging.borderempires.com`, wiped to a fresh season right before
   Day 1 (`/admin/season/start-next?force=true`, see `docs/agents/deploys.md`).
