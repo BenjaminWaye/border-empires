@@ -50,7 +50,7 @@ the game doesn't say plainly what happened or what to do next.
 | 1 | Overnight losses with no warning, no recourse, no plain summary; wipe + respawn unexplained | 7 | Quit | Chronicle fixes landed (#2771/#2774/#2787); still no headline summary or protection |
 | 2 | Truces lapse silently while offline; AI attacks within minutes | 3 (wiped) | Quit | Open — no expiry alert / renew / grace window |
 | 3 | Can't find or reach rivals; island start; marches die at sea | 4 | Quit | Scout drones, Show on map (#2767), dock card (#2768) shipped; untested by the combat personas (already gone) |
-| 4 | Coin too scarce after the opening; manpower idle over cap | 5 | Session-ending | Open (balance) |
+| 4 | Players treated coin as the only gate and sat on 2,000–5,000 manpower saying "nothing to do" (manpower pays for expanding, garrisoning, building and attacking) | 5 | Session-ending | Open (teaching: the game's own copy points them away from manpower, see below) |
 | 5 | Numbers disagree across screens (coin, tiles, towns, war tallies) | 8 | Trust | Much better after #2788/#2789 (Priya's predictions matched exactly); some screens still differ |
 | 6 | Food loop opaque (new towns push food negative; reason hidden) | 5 | Confusing | Partly explained (#2782); auto-garrison still starves new towns silently |
 | 7 | Free truces always accepted; +10%/truce perk dominant | 2 | Design | Fixed in #2792 (distant truces priced, perk capped) |
@@ -65,7 +65,7 @@ the game doesn't say plainly what happened or what to do next.
   Real UX gaps behind it: Chronicle truce rows show only a time of day (no date), no warning before a truce ends, no return summary.
 - **Lapsed empires revert to "Not met yet"**: client-only; the met set is rebuilt from currently loaded tiles and never saved
   (`client-met-players.ts`). Design gap, fixable by persisting it.
-- **Manpower far above capacity** (Noor 5,793 / 870, Henrik 4,626 / 870, Priya rising 2,067 → 5,636 while losing everything).
+- ~~Manpower far above capacity~~ — **by design**: every new empire, and every respawn, gets a one-time landing reserve allowed above the cap, plus late-join catch-up that grows with time since season start (`grantLandingManpowerReserve` / `grantRespawnLandingReserve`, `runtime-manpower-economy.ts`). That explains Henrik's 4,626 and Priya's rise to 5,636 on respawn. The real problem is that players read it as a bug or as waste rather than as a war chest to spend.
 - **Chronicle inconsistencies**: "−1 town lost" when 4 were lost; timestamps before a session where the asset still existed;
   earlier entries (Gerald's alliance, Konrad's counter) vanished; coordinates differ from the map.
 - **AFC lost per Chronicle but still paying +10/day** (Priya); AFC loss not named so players think a town was lost (Aisha).
@@ -92,8 +92,12 @@ beacon Confirm reachable, capture card says "you", photo mode findable and clean
    and all your towns; you've been given a new start at (x, y)". Plus a truce-expiry alert with one-tap renew and a
    short grace window after a truce lapses. Every Day-3 quit traces back here. *(Asked for by strategist, optimiser, snacker.)*
 2. **Make truce timing legible**: date on Chronicle truce rows, an expiry warning, and persist "met" empires.
-3. **Something to do after the opening.** Guide continues past the basics; coin sinks/sources rebalanced so a
-   10–15 minute session has a decision in it. *(Balance — owner decision.)*
+3. **Teach that manpower is the action currency.** Personas quit with "nothing to do" while holding thousands of manpower,
+   because the game's copy steers them away from it: the guide's last step says "Your manpower refills every 4 hours… Come back"
+   even to a player far over the cap (`tutorial-guide-steps.ts`, `turn-finish`); "How manpower works" says it "gates attacks" only
+   (`client-manpower-panel-info.ts`); and the over-cap callout reads as a warning ("Over cap · no regen") rather than "spend this".
+   Coin is shown as the gate on every Manifest/alliance card. *(Earlier drafts of this report repeated the personas' misreading
+   as a coin-balance problem; that was wrong.)*
 4. **Rivals findable for combat players**, then re-test with a warlord/predator-style session on a fresh season.
 5. **Bring players back**: confirm new players know email alerts exist and opt in; consider an in-game prompt.
 6. **One card at a time**: queue post-action popups; never re-show dismissed survey cards.
