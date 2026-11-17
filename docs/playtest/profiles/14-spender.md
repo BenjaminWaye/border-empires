@@ -38,8 +38,8 @@ minutes.
 
 ## Your schedule shape
 
-One lunch session (15 min) and one evening session (20 min) on Days 1 and 3;
-Day 2 evening only.
+Days 1 and 3: one lunch session (15 min) and one late-evening session
+(20 min). Day 2: late evening only.
 
 ## Score weights
 

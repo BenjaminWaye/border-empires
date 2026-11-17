@@ -39,8 +39,8 @@ Android phone, sometimes landscape.
 
 ## Your schedule shape
 
-Day 1 one evening session (45 min). Day 2 one evening (30 min). Day 3 one
-morning (45 min).
+Day 1 a morning off (45 min). Day 2 late afternoon (30 min). Day 3 late
+afternoon (45 min).
 
 ## Score weights
 

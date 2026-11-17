@@ -11,7 +11,8 @@ from pathlib import Path
 PROFILES = {"warlord": "01-after-work-warlord.md", "optimiser": "02-optimiser.md", "achiever": "03-achiever.md",
             "strategist": "04-grand-strategist.md", "snacker": "05-commuter-snacker.md", "diplomat": "06-diplomat.md",
             "predator": "07-predator.md", "newcomer": "08-curious-newcomer.md", "worldbuilder": "09-worldbuilder.md",
-            "oldphone": "10-old-phone.md"}
+            "oldphone": "10-old-phone.md", "craftseeker": "11-craft-seeker.md", "citybuilder": "12-city-builder.md",
+            "explorer": "13-explorer.md", "spender": "14-spender.md", "grandparent": "15-casual-grandparent.md"}
 
 # day, HH:MM, persona, minutes, note ("LAST" marks the persona's final session)
 SLOTS = """
@@ -70,6 +71,24 @@ SLOTS = """
 3 21:10 optimiser 30 Deep evening session. LAST
 3 21:45 snacker 3 Evening. LAST
 3 22:30 warlord 10 In bed. LAST
+1 09:15 citybuilder 45 Day off, morning coffee. First time opening the game.
+1 10:40 grandparent 20 Mid-morning tea. Your grandson installed it for you; first time opening the game.
+1 11:30 spender 15 Lunch break. First time opening the game.
+1 15:40 explorer 30 Free afternoon after lectures. First time opening the game.
+1 17:00 craftseeker 40 Workshop swept, early evening. A friend said it's made by a tiny team; first time opening the game.
+1 23:10 spender 20 Evening on the sofa.
+1 23:40 explorer 20 Late night in halls.
+2 10:40 grandparent 20 Mid-morning tea.
+2 17:00 citybuilder 30 Home early, late afternoon.
+2 21:40 craftseeker 30 Evening after the workshop.
+2 23:10 spender 20 Evening, the only session today.
+2 23:40 explorer 20 Late night in halls.
+3 10:30 grandparent 20 Mid-morning tea. LAST
+3 11:35 spender 15 Lunch break.
+3 14:15 craftseeker 30 Workshop closed early this afternoon. LAST
+3 15:40 explorer 30 Free afternoon. LAST
+3 16:40 citybuilder 45 Late afternoon, nothing else planned. LAST
+3 23:00 spender 20 Evening. LAST
 """
 
 day1, offset, base = date.fromisoformat(sys.argv[1]), sys.argv[2], sys.argv[3].rstrip("/")

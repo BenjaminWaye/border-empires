@@ -110,7 +110,10 @@ if cmd == "signout-js":
 if cmd == "signin-js":
     pid = sys.argv[2]
     c = json.loads(CREDS.read_text())[pid]
-    mode = "register" if (len(sys.argv) > 3 and sys.argv[3] == "register") else "login"
+    # Accounts not yet created on staging register on first sign-in; run
+    # `mark-registered <pt-id>` once the game screen shows.
+    wants_register = (len(sys.argv) > 3 and sys.argv[3] == "register") or not c.get("registered", True)
+    mode = "register" if wants_register else "login"
     btn = "#auth-register" if mode == "register" else "#auth-login"
     print("(()=>{const box=document.querySelector('.auth-legacy-controls');box.hidden=false;"
           "const set=(sel,v)=>{const el=document.querySelector(sel);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};"

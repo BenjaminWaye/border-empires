@@ -46,7 +46,8 @@ minutes, usually after the workshop is swept.
 
 ## Your schedule shape
 
-One evening session each day: Day 1 40 min, Days 2–3 30 min.
+Day 1 early evening (40 min), Day 2 evening (30 min), Day 3 an afternoon
+when the workshop closes early (30 min).
 
 ## Score weights
 

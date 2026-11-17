@@ -1,4 +1,4 @@
-# Persona Playtest (10 profiles × 3 days)
+# Persona Playtest (10–15 profiles × 3 days)
 
 Status: active experiment (started 2026-11-12)
 
@@ -24,6 +24,9 @@ This is not user research. It finds clarity/UX/pacing problems well and judges
 - **Run 3 (staging, 2026-11-18 → 20)** — current. `runs/`, `schedule.json`. Fresh season, fresh
   personas (no memory of Run 2), staging client storage cleared once before Day 1 so guide/tips
   progress starts over. Starts only once #2828, #2829 and #2830 are merged and deployed to staging.
+  Fifteen personas (73 sessions): the original ten plus five new ones (11–15), who have no Run 2
+  baseline. New accounts register on their first sign-in (`signin-js` picks register while
+  `registered` is false; the orchestrator then runs `playtest-state.py mark-registered <pt-id>`).
 
 ## The world (runs 2 and 3)
 
@@ -125,8 +128,8 @@ Per slot:
 | pt-newcomer | [Curious Newcomer](profiles/08-curious-newcomer.md) |
 | pt-worldbuilder | [Worldbuilder](profiles/09-worldbuilder.md) |
 | pt-oldphone | [Old-Phone Player](profiles/10-old-phone.md) |
-| pt-craftseeker | [Craft Seeker](profiles/11-craft-seeker.md) — added after Run 3 was scheduled |
-| pt-citybuilder | [City Builder](profiles/12-city-builder.md) — added after Run 3 was scheduled |
-| pt-explorer | [Explorer](profiles/13-explorer.md) — added after Run 3 was scheduled |
-| pt-spender | [Happy Spender](profiles/14-spender.md) — added after Run 3 was scheduled |
-| pt-grandparent | [Word-Game Grandmother](profiles/15-casual-grandparent.md) — added after Run 3 was scheduled |
+| pt-craftseeker | [Craft Seeker](profiles/11-craft-seeker.md) — new in Run 3 |
+| pt-citybuilder | [City Builder](profiles/12-city-builder.md) — new in Run 3 |
+| pt-explorer | [Explorer](profiles/13-explorer.md) — new in Run 3 |
+| pt-spender | [Happy Spender](profiles/14-spender.md) — new in Run 3 |
+| pt-grandparent | [Word-Game Grandmother](profiles/15-casual-grandparent.md) — new in Run 3 |
