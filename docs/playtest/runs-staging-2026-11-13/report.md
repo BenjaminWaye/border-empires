@@ -119,5 +119,5 @@ beacon Confirm reachable, capture card says "you", photo mode findable and clean
 |---|---|
 | Absence protection beyond truces (grace window after a truce lapses, offline-loss cap, slower AFC/town siege, newbie protection) | **No.** Protection stays: truces + garrisoned (SETTLED) tiles fight back + attack/truce-ending/empire-fell emails (#2830). |
 | Gap 2, proposal A: teach discovery after the guide | **Expanded: rebuild the onboarding guide around the scout drone** (branch `agent/guide-scout-drone`). New Explore step; with nothing known, foothold steps ask for a drone flight before a Relay Beacon; drone-found towns/food survive fog; first-contact waits and the last step point to Explore. |
-| Gap 2, proposal C: small value for simply holding land | **Recommended: park until Run 3 (awaiting owner OK).** Valuable land (towns, food, resources, docks, waystations) already exists and the drone finds it; revisit only if players still sit on manpower. |
-| Gap 3 respawn: avoid landing near the empire that wiped you | **Recommended: no special rule (awaiting owner OK).** Respawns use the same closest-qualifying-site rule; watch Run 3. |
+| Gap 2, proposal C: small value for simply holding land | **Parked until Run 3** (owner OK 2026-11-17). Valuable land (towns, food, resources, docks, waystations) already exists and the drone finds it; revisit only if players still sit on manpower. |
+| Gap 3 respawn: avoid landing near the empire that wiped you | **No special rule** (owner OK 2026-11-17). Respawns use the same closest-qualifying-site rule; watch Run 3. |
