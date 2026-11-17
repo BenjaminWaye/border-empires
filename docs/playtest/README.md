@@ -125,3 +125,8 @@ Per slot:
 | pt-newcomer | [Curious Newcomer](profiles/08-curious-newcomer.md) |
 | pt-worldbuilder | [Worldbuilder](profiles/09-worldbuilder.md) |
 | pt-oldphone | [Old-Phone Player](profiles/10-old-phone.md) |
+| pt-craftseeker | [Craft Seeker](profiles/11-craft-seeker.md) — added after Run 3 was scheduled |
+| pt-citybuilder | [City Builder](profiles/12-city-builder.md) — added after Run 3 was scheduled |
+| pt-explorer | [Explorer](profiles/13-explorer.md) — added after Run 3 was scheduled |
+| pt-spender | [Happy Spender](profiles/14-spender.md) — added after Run 3 was scheduled |
+| pt-grandparent | [Word-Game Grandmother](profiles/15-casual-grandparent.md) — added after Run 3 was scheduled |
