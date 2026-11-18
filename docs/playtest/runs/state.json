@@ -83,6 +83,14 @@
   "d1-2210-optimiser": {
    "finishedAt": "2026-11-18T21:27:20.956747+00:00",
    "summary": "Mood 8/10, 12 of 30 min. Income 11.3 to 43.1 coin/day without new land (garrisoned her town, Manufactory). Friction: the town had earned 0 coin all day because it wasn't garrisoned, explained only inside the town panel; the Towns list shows '0.0' with no reason."
+  },
+  "d1-2230-warlord": {
+   "finishedAt": "2026-11-18T21:51:03.525467+00:00",
+   "summary": "Mood 3/10, quit about 6 min in (the drone again found 'nothing new'). Still 0/37 empires met, nothing to attack; 'Show on map' for the Hold Aurielspire goal dropped him in blank fog. Ranks shows '0/198 towns' after a capture."
+  },
+  "d1-2245-predator": {
+   "finishedAt": "2026-11-18T22:03:48.975339+00:00",
+   "summary": "Mood 2/10, quit at 11 of 20 min. Still 0 of 37 empires met; drone 3m51s per trip finds only resources; no hint where players are. Manpower over the cap (2,641/1,230), so no new batch and nothing to spend it on."
   }
  },
  "lock": null

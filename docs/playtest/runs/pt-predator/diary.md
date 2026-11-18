@@ -43,3 +43,40 @@
 - No 2D-switch prompt.
 **Mood:** 3/10 — weighted (Combat feel ~2 since there was no combat at all, Competitive structure 5, Power legibility 5, Pacing 2, Fairness 4) ≈ 3.6, rounded down because I never got to do what I play these games for.
 **Open it again tomorrow?** Y, reluctantly. Manpower comes in batches every 4 h, so I'll check back at the next batch to see if expansion or drones have found anyone. If I still can't find a target by the 03:00 raid slot, I'm out.
+
+## Day 1 · 22:45 · 11 min
+
+**Why I opened it:** It's been hours. Checking if my attack resources refilled and if the drone/expansion has found me anybody to hit yet.
+**What I did:**
+- Tapped the manpower dial: 2,641 / 1,230 cap, "Over cap · spend to refill", +266 per batch, "refills every 4h". So nothing refilled, because I'm sitting on 2x the cap with nothing to spend it on. Still no countdown to the next batch.
+- Chronicle → Yours: nothing happened while I was away (last entry was my own waystation). Chronicle → World: I slid from #26 to #31. "Fiercest attacker: Niko spent 11,880 manpower on attacks". Meanwhile I've got 2.6k with no target.
+- Diplomacy: still "Empires you've met · 0". The list grew to 37 empires, all "Not met".
+- Found a "Map" overview behind the round button bottom-left (didn't know it existed last time). It has Terrain / Diplomacy / Resources lenses and tap-to-jump. The Diplomacy lens shows only me. My explored world is a small blob.
+- Jumped to the east edge and expanded onto a Grain tile (I need food). Jumped west and queued two plains tiles, then north and queued a sand and a forest tile toward the fog.
+- Sent the scout drone north twice (3m 51s each). Report 1: "GRAIN (1 tile), TITANIUM (6 tiles)". Report 2 revealed a bit more land up north. No people.
+- Tapped a frontier tile: "Beyond your reach". Info said reach is 3 tiles from garrisoned towns, 5 from Relay Beacons, and land outside reach is "lost if cut off". So my long path-expansion tendrils are claim-only and fragile. Couldn't build a Relay Beacon there ("Outside your reach").
+- Manifest: still only an Economy branch (next tech 70 coin, "ready in 5d 22h"). No military tech in sight.
+- Quit at ~11 min.
+**What happened while I was away:** Nothing to me. The game told me nothing (no "while you were away" summary). I worked out from Chronicle → World that I'd dropped 5 ranks while everyone else was fighting.
+**Confusion points:**
+- Refill timing: the panel says "refills every 4h" but there's no clock for when, and over cap I get nothing anyway. To time a raid I'd need a countdown. ~1 min, gave up.
+- Fogged land vs unexplored land vs water all look like the same flat grey-blue. One grey tile was "Plains, Fogged — showing last known data" (expandable). The next identical one was "Unexplored" (explore only). Couldn't tell which was which without tapping each one. Kept happening.
+- My own territory border is red in one view, but after jumping via the overview map my land showed as a pale overlay with a white edge. I wasn't sure what I owned. ~1 min.
+- Mouse-wheel zoom felt random (scroll up zoomed out once, then zoomed in). Max zoom-out still only shows a few tiles (possibly harness, but the cap is real).
+- "Beyond your reach" is the first time I learned my long expansions can be cut off. Nothing warned me when I did the 12-tile path expansions last session.
+- Tile sheet heading overlap: "UNEXPLORED" heading still drawn under the "Unexplored — terrain unknown" chip.
+**Almost-quit moments:**
+- ~2 min: World tab says Niko burned 11,880 manpower on attacks today. I have 2,641 and zero contacts. Felt like watching a match from the lobby.
+- ~11 min (quit): second drone back, 0 empires met, 37 "Not met". Nobody to hit, no sign of when contact happens. My quit trigger is "can't tell who's strong" and here I can't even tell where anyone is.
+**Delights:**
+- The overview Map with tap-to-jump and lenses is genuinely useful. Should be easier to find (an unlabeled round button that sometimes isn't there).
+- Grain on the map with a big crest icon was easy to spot and grab for food.
+- World tab drama ("Toughest target: attacking Hugo cost 7,219 manpower for 161 tiles") still makes me want in.
+**Time to first meaningful action:** ~90 s (expanded onto the Grain tile).
+**Tech issues:**
+- Phone frame 375x667 (screenshot frame 750x1334). Right after the first load the pane dropped to an 800x600 desktop frame. I set the size again and it held for the rest of the session (harness).
+- Background lag: several taps landed one screen late, e.g. a tap meant for a toast's "Show" button opened a tile sheet instead, and a tap on the manpower dial opened a map tile (possibly harness). A drag pan reported "page navigated during drag" and highlighted the sheet text as a selection (possibly harness).
+- The round overview-map button bottom-left disappears on some screenshots, then reappears (possibly harness lag).
+- No 2D-switch prompt. No errors or sync popups this time.
+**Mood:** 2/10. Weighted: Combat feel 1 (no combat again), Competitive structure 4 (the World top 5 is there but I'm sliding and can't act), Power legibility 4 (tile counts in Diplomacy, but no map location), Pacing 2 (3m 51s drone runs that find titanium), Fairness 3 (others have been fighting all day while I've never met anyone) ≈ 2.7. Rounded down because "check if attack resources refilled" came out as "they can't refill, you have nothing to spend them on".
+**Open it again tomorrow?** N, probably. I said I'd give it until the 03:00 raid slot. Two sessions and ~36 minutes in, I have 0 contacts and no idea which direction anyone is in. If a friend told me "they're just north of the titanium" I'd come back. Otherwise I'm drifting.

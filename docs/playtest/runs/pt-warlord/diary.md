@@ -38,3 +38,45 @@
 - I never saw the nation setup ("Found your first standard") screen. The account already had a named empire with farms and an AFC, so "first time" wasn't really a fresh start.
 **Mood:** 4/10
 **Open it again tomorrow?** Y, just about. Only because I want to see if I grabbed that town and whether there's anyone to fight past the fog. If tonight's bedtime session is more drone-watching, I'm out.
+
+## Day 1 · 22:44 · 6 min (quit before the minute-7 interruption)
+
+**Why I opened it:** In bed, last look before lights out. Did I grab Arcrelay, and is there finally someone to hit?
+**What I did:**
+- Loaded straight onto the map, Arcrelay right in front of me with my pink colour. Tapped it: it's mine ("Town · Fertile · Coastal", growth 20,556/100,000). Good start.
+- Next → tracker: "Dev slots 0/3 · Next Manifest 40 Coin, ready in 3d 9h". Coin still 1. Nothing to spend.
+- Ranks: I'm **#35** now (was #31), still 24 power, even with a town. Victory race says "You · 0/198 towns" though I just checked I own one.
+- "Server update in progress — reconnecting" banner for ~1 min. Kept tapping anyway.
+- Tapped fog → Explore → scout drone out, report in ~4 min.
+- Queued expands: 2-tile and 3-tile forest grabs, a 1-tile sand grab NW, a 3-tile forest grab east. Manpower ticked down 2,641 → 2,551, so they went.
+- Tapped my "I" button: Your Empire, #35, House Charges with a one-line explainer ("Secret goals near your landing · hold them at season end"). Opened Manage charges: one says "Hold Aurielspire and grow it to a City". A real target! Tapped "Show on map".
+- Camera jumped into pure fog with a tiny bracket. Tapped it: "Unexplored, Explore (drone is out)". Opened the magnifier map: my land is a thin pink snake; my view box was far top-left near a yellow dot. Tapped home.
+- Diplomacy: "Empires you've met · 0", 37 not met. Niko: 498 garrisoned tiles vs my 9. Only truce/alliance/trade options, no way to find or fight him.
+- Chronicle: "Since you left: gained 6 tiles", last 24 h +40 claimed, +1 town taken (Captured Arcrelay 19:01), 0 lost. That felt good.
+- Waited ~90 s on the drone. Report: "found nothing new". Fog north of my town looked the same. Quit at 22:50.
+**What happened while I was away:** Game told me in Chronicle: +6 tiles since I left, Arcrelay captured at 19:01, nothing lost. What I noticed: the town was mine, but rank went *down* 31 → 35 and power didn't move. Nothing attacked me.
+**Confusion points:**
+- Ranks: "You · 0/198 towns" right after I confirmed I own Arcrelay. Expected 1. ~10 s, didn't recover. Makes me distrust the scoreboard.
+- Rank dropped 31 → 35 with the same 24 power after a town capture. Expected to go up. No idea what power counts.
+- "Show on map" for the Aurielspire charge: took me into blank fog with no label, no "Aurielspire here", no route. Expected a pin and "Expand toward it". ~30 s lost, gave up and went home.
+- Same as yesterday: my own tile says "Your frontier" + "Beyond your reach" + "Build Relay Beacon · Outside your reach". And a mid-claim tile shows "Unclaimed" with "Abandon Territory".
+- Tiles right next to my town say "Fogged — showing last known data". It's my backyard; why is it fogged?
+- Drone sent to (250,86) right by my town; the sweep animation played over my *southern* land on the way back, and the northern fog didn't visibly change.
+- "1 queued" chip on Next came and went again; couldn't tell if the second expand took.
+**Almost-quit moments:** Actually quit at ~6 min (22:50). Yesterday I said "if bedtime is more drone-watching, I'm out", and it was: drone came back with "nothing new", 0 empires met, nothing to attack, coin 1 and research 3 days away. The house charge target looked promising but "Show on map" just dumped me in the fog.
+**Delights:**
+- Opening and seeing Arcrelay in my colour. First real "I did that" moment.
+- Chronicle's "Last 24 hours" card (+40 claimed, +1 town, 0 lost) is exactly the brag sheet I want.
+- House charges finally explained in one line, and one is a concrete conquest goal ("Hold Aurielspire").
+- Expand bubble still slick: tap, cost, go.
+**Time to first meaningful action:** ~15 s (tapped Arcrelay and saw it was mine). First real move (expand) ~2 min, delayed by the server-update banner.
+**Tech issues:**
+- Load ~6–8 s, under my limit.
+- Phone viewport 375x667, frame 750x1334 verified. Pane again reset the viewport to 800x600 during load; re-applied once, then stable.
+- "Server update in progress — Reconnecting automatically" banner for ~1 min about a minute in. Map stayed usable; it cleared on its own.
+- UI lagged a screenshot behind throughout (panels opened/closed a step late; a scroll zoomed the map only after the next tap). A Ranks scroll first selected text instead of scrolling (desktop drag, harness). Possibly harness.
+- Camera drifted between taps once, so a tap meant for forest landed on fog (possibly harness / lag).
+- Tile panel title "UNEXPLORED" overlaps the "Unexplored — terrain unknown" badge on a phone-width screen.
+- No 2D-switch prompt seen.
+**Mood:** 3/10
+**Open it again tomorrow?** N, probably. Bedtime only tomorrow (football), and if it opens to the same empty fog and a rank that goes down when I win, I won't bother. Only thing pulling me back is the "Hold Aurielspire" goal, if the game would actually point me at it.
