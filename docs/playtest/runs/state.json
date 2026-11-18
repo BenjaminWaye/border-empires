@@ -67,6 +67,10 @@
   "d1-1910-newcomer": {
    "finishedAt": "2026-11-18T18:28:22.277539+00:00",
    "summary": "Mood 5/10, 13 of 25 min. Friction: no onboarding on first open (Run 2 account); the guide appeared only via Settings > Restart guide about 10 min in, at step 9/16. Also stuck in Photo mode (4th persona), and auto-recentring turned inspect taps into instant expands."
+  },
+  "d1-1940-worldbuilder": {
+   "finishedAt": "2026-11-18T18:57:26.098582+00:00",
+   "summary": "Mood 6/10, 12 of 30 min. Loved the AFC unfold animation, the scout drone trail and the place names. Friction: Photo mode can't be exited by tap (5th persona; only Escape works). Fiction breaks: plain AI ruler names, raw labels (DEV SLOTS), AFC unexplained, no welcome text."
   }
  },
  "lock": null

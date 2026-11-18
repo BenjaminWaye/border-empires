@@ -18,3 +18,6 @@
 - 2026-11-18 18:16 CET: harness: d1-1750-strategist's first attempt opened on the sign-in screen (saved login not restored); re-signed in and reran. Also: the Chronicle says Niko took the AFC, which is still on the map; tiles-lost totals disagree (34 vs -29).
 - 2026-11-18 18:43 CET: staging deployed mid-run, 356ebaf2e → a4411f47d (#2855 )
 - 2026-11-18 19:28 CET: Photo mode stuck for a 4th persona (pt-newcomer), right after a 'Server update in progress' notice; needed a reload.
+- 2026-11-18 19:43 CET: staging deployed mid-run, a4411f47d → 4e10a38c3 (#2853 ); includes Farm Plot (#2853). Sessions from d1-1940 onward can see it.
+- 2026-11-18 19:45 CET: harness: the first sign-in after sign-out sometimes doesn't stick (Henrik 17:50, Noor 19:40); a second login fixes it. The orchestrator now checks a reload before handing over.
+- 2026-11-18 19:57 CET: Photo mode exit is broken for a 5th persona (pt-worldbuilder), twice in one session; tapping Exit hides the button or selects the tile beneath. Treat as a real bug.
