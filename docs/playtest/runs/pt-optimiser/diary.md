@@ -113,3 +113,49 @@ Harness: viewport 375x540 (580 held at 750x1160 during load, then the pane resca
 **Tech issues:** The pane rescaled the 580 viewport to 800x600 after load (harness); 540 held. The first Chronicle tap showed nothing for one screenshot, then opened (lag, possibly harness). The first Manufactory card close-tap also lagged a screenshot. Load ~6 s.
 **Mood:** 6
 **Open it again tomorrow?** Y. Tonight's deep session: work out why the town makes 0 coin and isn't growing, why Manufactory isn't buildable, and whether the AFC pick is permanent before I choose (leaning Founding Concession, unless my town stays at 0 coin, in which case Relay Fabrication Line).
+
+## Day 1 · 22:10 · ~12 min (wall clock 22:14–22:26; budget 30)
+
+Harness: started at 375x540 (750x1080 for one screenshot, then the pane rescaled to 800x600 during load), 375x500 held at 750x1000 through load; after load, switched to 375x667, which held at 750x1334 for the rest of the session. Renderer: 3D. Stopped early because my evening plan was done and nothing else was worth buying without exploring blind.
+
+**Why I opened it:** Deep evening session. Find out why my town makes 0 coin, get Manufactory built, decide the AFC pick, and lock in my charges.
+**What I did:**
+- Load: Coin 6. Prediction 4 + 4.3 h × 11.3/day ≈ 6 ✓. Manpower 2,574 / 870.
+- Towns → Bromhold: the tile reads **"Your frontier: yours, but it has no real defense yet and produces nothing. Garrison it."** So the town was never garrisoned. Tapped **Garrison** ("0 coin, 160 manpower (town + 7 around) · Instant"). The tracker then queued garrisons 3 at a time, ~5 s each.
+- Result: **Capacity 870 → 1,170** (Town +300 now listed under cap modifiers), regen +246/batch (96 + 100 + 50 ✓). Food 0/2 → 4/10 (Fish sites ×5). **Coin 11.3 → 22.5/day** (Towns +10). City in ~7 d.
+- The town now has a **Town Support** tab (Farm Plot, Manufactory) and 7 build plots. Manufactory: 150 manpower, 1 min, +10 coin on completion, +1/day, +10% town coin, upkeep 1 FOOD. Built **5** (2 of them by accident, see below).
+- AFC → expanded Founding Concession: "first three towns… earn 50% more Coin and each needs 2 **fewer** FOOD slots". **Installed it.** Food freed +2 ✓. No uninstall or swap button afterwards, so I'm treating it as permanent.
+- Military → Fortify → Place opens a tier table with costs: Palisade ×1.35 (30 manpower, 1 FOOD), Fort ×2.50 (300, 1 TITANIUM, needs Titanium Forge), Titanium Bastion ×4.00 (480, 2 TITANIUM), Thunder Bastion ×6.50 (960, 4 TITANIUM). **Built a Palisade** on the town (queued behind the Manufactories automatically).
+- Manifest: compared Hyperfeed (Hydrogarden +2 FOOD, grain only; I only have fish) with Titanium Forge (Fort, Titanium Weapons Factory, reveals Titanium). **Commissioned Titanium Forge, 40 coin.** Next research is 70 coin. Titanium 0/0, "Garrison a titanium deposit".
+- Charges: unticked the Rare Road ("Will be dropped") and ticked the Seat. Now keeping **Seat of Thramurforge Reservoir + Elenbloom Barrens**. "Show on map" for the Barrens put me in pure fog at (568,167). My town is at (539,154), so that's ~29 tiles east.
+- Integrity: weak tiles (11), each listed with its open sides ("north and west (your ungarrisoned land)…"). Used **Garrison Many** to select 3 of my own grass tiles (20 each). It refused non-own tiles with "Not your land". **Integrity 92% → 100%** for 60 manpower.
+- End state: Coin 16, **+43.1/day** (Towns 27.5, AFC 10, Integrity 5.6). Food 8/10. Manpower 1,774 / 1,170. Chronicle shows "6 built" with each Manufactory "+10 coin".
+
+**My running model (and how it did):**
+- Town coin = base 10 × (1 + 0.5 Concession) × (1 + 0.1 × Manufactories), + 1 flat per Manufactory. **The percentages multiply, not add.** With 1 Manufactory, 10 × 1.5 × 1.1 + 1 = 17.5 ✓ (additive would give 17). With 5, 10 × 1.5 × 1.5 + 5 = 27.5 ✓.
+- Integrity bonus = 15% × (Integrity − 50)/50 of base income. 92% → 12.6–12.8% (the panel's "+13% INCOME" badge confirms it). 100% → 15%: 0.15 × 37.5 = 5.6 ✓.
+- Integrity % = open sides vs a "perfect blob" (24 for me). 100% while ≤ 30 (= 1.25 × blob). 34 open sides → 92%. The exact curve isn't shown ("3–4 open sides hurt extra").
+- Garrison = 20 manpower/tile (Garrison Many: 3 = 60 ✓). Manufactory/Farm Plot = 150. Palisade = 30.
+- Research costs 10 → 40 → 70 (+30 each?). Tracker: "Next Manifest 70 Coin, +42.3/day, ready in 30h 41m". My maths: (70 − 16)/42.3 = 30h39m ✓.
+- **Predictions hit tonight: 6/6** (load coin, 22.5→28.2 split, coin 26, coin 56, 42.3/day, 43.1/day).
+- Lunch mystery: solved in part. The town *wasn't* garrisoned before tonight, so lunch's −160 wasn't the town block. Tonight Integrity went 18 → 34 garrisoned tiles (+16 = 320 manpower at 20 each), but the button said 160 and my manpower went 2,574 → **2,614** (up 40). That's ~+200–360 manpower I can't account for. Possibly a batch landed, or a grant, but nothing in the Chronicle or Manpower panel says so.
+
+**Confusion points:**
+- **The town made 0 coin all day because it wasn't garrisoned**, and the only place that said so was the tile-status line inside the town sheet. The Towns list showed "0.0" with no reason. The Economy panel said nothing. The "+300 cap" on the town card was a promise that only applies once garrisoned. Stuck since 16:30, recovered at ~30 s tonight. I'd want a "⚠ Not garrisoned: produces nothing" badge on the town row.
+- **Manufactory double-placed.** After "Place", the Place bar stays live and the screen lags ~3–4 s before food or plots update. My retry tap built a second one (150 manpower + 1 food I didn't plan). It turned out fine (they stack), but I'd want the bar to disappear or show "Placed ✓". Partly harness lag.
+- **Towns list Coin/day disagrees with everything else.** It showed "—", then 10.0, while the town card said +20 and the Economy panel said Towns +27.5. Stale or base-only. Not recovered.
+- Manifest tree: the viewport shows ~2 rows at once and sideways scroll is laggy. One tap landed on a Tier III locked node (possibly harness). It took ~1 min to find all the Tier I nodes. I never found "Reserve Custody Cadre", which I'd seen named somewhere.
+- Fortify card says "pick a tier", but the tier names aren't tappable. You have to tap Place first, and then the picker appears. Fine once known (~20 s).
+- **"Find on map" for titanium** just closes the panel. No camera move, no "none in sight" message. Tried twice.
+- **"Show on map" / weak-tile buttons** still leave the panel covering the map (third time I've noted this).
+- Charge targets in fog show only an empty bracket. No distance, terrain or estimated cost. Explore has no price on the button, so I didn't tap it.
+- The Integrity panel rendered blank for ~3 s after scrolling up (same as this morning).
+- Chronicle logs builds (great) but still not garrisons, research or the AFC install.
+
+**Almost-quit moments:** none tonight. The one sour note is the unexplained manpower (+40 net when I expected −160 or −320). It's the third session in a row where garrison manpower doesn't reconcile. If it happens again, my trust in the manpower number is gone.
+**Delights:** The whole evening was a spreadsheet payoff: six predictions, six hits. Income nearly **4×** (11.3 → 43.1/day) through consolidation alone, without claiming a tile. Garrison Many with a "Not your land" guard is exactly the safe bulk tool I wanted (5 taps instead of 3 sheets). The weak-tiles list tells me which side is open and why. The Fortify tier table has every number. The Founding Concession long text resolved the "−2 FOOD" ambiguity. The tracker finally gives me a **countdown** (to the next Manifest), and builds queue on their own when dev slots are full.
+**Time to first meaningful action:** ~35 s (Garrison on the town). Prediction check at ~5 s.
+**Tech issues:** Viewport rescaled during load again (harness); 500 held, then 667 held after load. At 500 px tall, the town sheet's scroll areas wouldn't wheel-scroll and the build list showed one card (fixed by going to 667). The screen lags 1–4 s behind taps, which caused the Manufactory double-place and one Manifest mis-tap (possibly harness). Integrity panel was blank for ~3 s once. Load ~4 s.
+**Tap count (repetitive):** 5 Manufactories took ~2 taps each after the first (card + Place), fine. Garrison Many: 5 taps for 3 tiles, fine. Nothing over 10.
+**Mood:** 8
+**Open it again tomorrow?** Y. My economy finally works, and I have a 30 h research countdown to plan around. Tomorrow: find titanium for Forts, look at a Farm Plot (food is my next cap at 8/10), and plan a relay-beacon chain toward the Barrens. I need a straight answer on where that extra manpower came from.

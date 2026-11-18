@@ -79,6 +79,10 @@
   "d1-2125-diplomat": {
    "finishedAt": "2026-11-18T20:38:40.962769+00:00",
    "summary": "Mood 6/10, about 9 of 40 min (out of coin). Signed a truce with Kara after her counter-offer; liked the priced offers and reasoned refusals. Friction: alliances cost 125-431 coin at 11.5 coin/day; the only talk channel is an external Discord link."
+  },
+  "d1-2210-optimiser": {
+   "finishedAt": "2026-11-18T21:27:20.956747+00:00",
+   "summary": "Mood 8/10, 12 of 30 min. Income 11.3 to 43.1 coin/day without new land (garrisoned her town, Manufactory). Friction: the town had earned 0 coin all day because it wasn't garrisoned, explained only inside the town panel; the Towns list shows '0.0' with no reason."
   }
  },
  "lock": null
