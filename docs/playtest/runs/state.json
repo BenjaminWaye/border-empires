@@ -23,6 +23,10 @@
   "d1-1040-grandparent": {
    "finishedAt": "2026-11-18T09:55:07.308646+00:00",
    "summary": "Mood 5/10, 10 of 20 min (stuck on an Unfed town). Friction: no guide at start (it appeared ~2 min in at step 3/16 after tapping Explore) and many unexplained terms. Then a dead end: a claimed field can't be garrisoned (outside reach), so the town stays unfed."
+  },
+  "d1-1130-spender": {
+   "finishedAt": "2026-11-18T10:53:15.127836+00:00",
+   "summary": "Mood 6/10, ~9 of 15 min. No shop or anything to buy (honest, no pressure, but nothing to support). Friction: stuck in Photo mode; Exit ignored 3 taps (possibly harness)."
   }
  },
  "lock": null

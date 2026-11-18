@@ -6,3 +6,4 @@
 - 2026-11-18 09:28 CET: staging deployed mid-run, 4596886d2 → d455f712c (11 commits: #2835 )
 - 2026-11-18 09:41 CET: BUG (blocks play, pt-citybuilder): tile (573,300) is stuck on 'Build already queued for this tile' with slots 0/3 and nothing in the Tracker, never cleared in about 6 min. The same tile earlier showed an enabled Build button that failed with a raw 'Error OUT_OF_REACH'. Likely a leftover queued build on the server from the out-of-reach attempt.
 - 2026-11-18 10:55 CET: pt-grandparent (brand-new account): the guide didn't show on entering the map; it appeared ~2 min later at step 3 of 16, after she tapped Explore. It later said 'Guide complete' with the bar at 14/16. Guide card overlaps other notification cards.
+- 2026-11-18 11:50 CET: pt-spender stuck in Photo mode; 'Exit Photo Mode' ignored 3 taps and the session ended early. Possibly harness; needs a manual check. Ranks showed 0/198 towns right after a capture.
