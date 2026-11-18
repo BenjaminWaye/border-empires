@@ -15,6 +15,10 @@
   "d1-0915-citybuilder": {
    "finishedAt": "2026-11-18T08:42:28.968768+00:00",
    "summary": "Mood 6/10, 12 of 45 min (0 coin, nothing to build). Friction: tile (573,300) is stuck on 'Build already queued' with 0/3 slots used and nothing in the Tracker; before that the build button showed a raw OUT_OF_REACH error."
+  },
+  "d1-1015-snacker": {
+   "finishedAt": "2026-11-18T09:31:05.238380+00:00",
+   "summary": "Mood 6/10, about 2 min. Friction: unlabelled manpower orb, Dev 0/3 chip and bottom tabs open number panels, not actions. Relay Beacon placement had no preview and no confirmation."
   }
  },
  "lock": null
