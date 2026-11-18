@@ -73,3 +73,43 @@ Harness: viewport 375x580 (620 held at 750x1240 for one screenshot, then the pan
 **Tech issues:** The pane rescaled the viewport during loading (harness); fixed with 580 height. The "Securing session → Preparing shaders, step 4 of 5" load was ~8 s. The first tap on "Dev 0/3" seemed to register nothing (possibly harness). The Territory Claimed toast showed up ~2 screenshots after the claim (lag).
 **Mood:** 6
 **Open it again tomorrow?** Y. The rule text is great, but I need the Chronicle to log garrisons and manpower spending, and I need a confirm (or inspect-first) on map taps before I trust it.
+
+## Day 1 · 16:30 · ~3 min (wall clock 17:56–17:59; budget 5)
+
+Harness: viewport 375x540 (580 held at 750x1160 during load, then the pane rescaled to 800x600 again; 540 held at 750x1080 for the rest). Renderer: 3D.
+
+**Why I opened it:** Afternoon check-in. Check the coin prediction, see if the Chronicle explains lunch's −160 manpower, and find something worth spending coin on.
+**What I did:**
+- Loaded in: Coin 14, Manpower 2,574 / 870, Integrity 92%. I predicted 12 + 5 h × 11.3/day ≈ 14.4. **Correct.**
+- Chronicle → Yours: Last 24 h "+1 claimed, −0 lost, 0 towns lost, 0 built". Only entry is still "13:04 +1 tile claimed". Still nothing about the 9 garrisons.
+- Manpower panel: 2574/870, "Over cap · spend to refill +1,704" (2574−870 = 1704 ✓), +146 per batch, "refills every 4h". **Still no countdown to the next batch.**
+- Economy: unchanged (AFC +10.0, Integrity +1.3 = 11.3/day; Food 0/2 "2 free", Fish site +2, used by nothing).
+- AFC tab (first visit): "Campaign Loadout, 0 of 5 upgrades installed, None ready. Continue progressing your Manifest."
+- Manifest ("Research · paid in coin", next 10 Coin, 0/42, tier I "Opens AFC I · 6"). Compared Hyperfeed Seedstock (unlocks Hydrogarden: "build on a garrisoned grain tile", no output numbers) with Industrial Tooling (unlocks Manufactory + Reclamation Works). Tapped the Manufactory chip and got a proper card: **instant +10 coin once, +1 coin/day, +10% town coin production per Manufactory, stacks additively.** "Next after this: 40 Coin."
+- **Commissioned Industrial Tooling, 10 coin** (14 → 4). Instant, no confirm, which is fine since the button said the price. Manifest now 1/42, "AFC I ✓", and the AFC tab got a "1" badge.
+- AFC → "Upgrade I · Choose one" from 6: Pacification Routines (+100% attack vs Planetary Defense, +25 coin per tile taken), Citadel Reserves (towns grow during nearby war, +25% defense on fortified towns), Relay Fabrication Line (relays −67% manpower, instant, 10 food-free instead of 5), Founding Concession (first 3 towns +50% coin, −2 food slots each), Starter Resonance Cell (first Aether Tower needs no crystal slot), Envoy Accreditation (+10% coin with an active truce/alliance). Expanded Founding Concession: "Free · included with your Manifest tier" and "Install upgrade". **Didn't install.** Nothing says whether the pick is permanent.
+- Towns: 1 town, Bromhold S…, **Coin/day 0.0**, Pop 22,675 / 100,000, Growth 0.0/min, Slots 0. So +50% town coin would be +50% of zero right now.
+- Opened the town: Fertile Town, Growth to City 22,675/100,000, Coin "—", Manpower cap **+300** ("Base town · +100 per batch regen"). Build: Military · 1 (Fortify: Palisade 1.35x, Forts 2.5x+), Infrastructure · 1 (Relay Beacon: first 5 instant, 50 manpower each, "70 m.p. (20 garrison + 50 build)"). The **Garrison** button says "0 coin, 160 manpower (town + 7 arou…)".
+
+**My running model:**
+- Coin: 11.3/day held exactly over 5 h. AFC is my only real income; the town makes 0.
+- **Garrison = 20 manpower per tile.** The lunch mystery: 160 = 8 × 20 = "town + 7 around". So the −160 was a town-block garrison. Integrity went from 9 to 18 garrisoned tiles, which is 9 not 8, so one tile is still off (maybe the biota tile garrisoned free via the auto toggle?). I still don't know what *triggered* it. My guess is that the auto-garrison "Yes" garrisoned the town block, not just biota.
+- Manpower cap: the town says +300 and +100 regen, but the Manpower panel lists the cap as AFC baseline 720 + AFC 150 = 870, and regen as 96 + 50. **The town's +300 isn't in the cap breakdown.** Either it only applies once the town is fed or garrisoned, or one of the two panels is wrong. Check tonight.
+- Research costs escalate 10 → 40. At 11.3/day, 40 coin is ~3.5 days. Manufactory's +10 instant refund makes the first research effectively free *if* I can build one.
+- Town 0 coin and 0 growth: my guess is it isn't fed (Food 0 used, "Slots 0"). Feeding the town is probably the real economy unlock and what Economic Ascendancy needs.
+
+**Confusion points:**
+- **Researched Manufactory ("build from a town's Build tab"), but the town's Infrastructure tab lists only Relay Beacon.** No reason shown (tier? food? cost?). Stuck ~20 s, not recovered.
+- AFC Upgrade I is "choose one" with no word on whether it's permanent or swappable. For an optimiser that's the most important fact on the card. Not installed for that reason.
+- The town shows Manpower cap +300 that doesn't appear in the Manpower panel's cap modifiers. Numbers don't reconcile across panels.
+- Town Coin/day 0.0 and Growth 0.0/min with no "why" (unfed? unconnected?). I expected a blocker line like "Needs 1 FOOD".
+- Garrison cost per tile (20) is only visible inside a Relay Beacon cost breakdown, not in the auto-garrison prompt or the Chronicle.
+- Chronicle still silent on garrisons and manpower spend.
+- Still no next-batch timer (third session asking).
+
+**Almost-quit moments:** Mild. The town's "+300 cap" not appearing in the cap breakdown is exactly "numbers that don't reconcile". The 160 = 8 × 20 discovery pulled me back.
+**Delights:** The Manufactory card is the best thing so far: instant, per-day and percent effects, with stacking rules. The Manifest tells me the next cost (40) up front. The AFC choices have crisp one-line effects. I solved most of the lunch mystery from in-game numbers.
+**Time to first meaningful action:** ~60 s (commissioning Industrial Tooling). Prediction check at ~5 s.
+**Tech issues:** The pane rescaled the 580 viewport to 800x600 after load (harness); 540 held. The first Chronicle tap showed nothing for one screenshot, then opened (lag, possibly harness). The first Manufactory card close-tap also lagged a screenshot. Load ~6 s.
+**Mood:** 6
+**Open it again tomorrow?** Y. Tonight's deep session: work out why the town makes 0 coin and isn't growing, why Manufactory isn't buildable, and whether the AFC pick is permanent before I choose (leaning Founding Concession, unless my town stays at 0 coin, in which case Relay Fabrication Line).
