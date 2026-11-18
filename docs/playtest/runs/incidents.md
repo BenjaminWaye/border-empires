@@ -21,3 +21,5 @@
 - 2026-11-18 19:43 CET: staging deployed mid-run, a4411f47d → 4e10a38c3 (#2853 ); includes Farm Plot (#2853). Sessions from d1-1940 onward can see it.
 - 2026-11-18 19:45 CET: harness: the first sign-in after sign-out sometimes doesn't stick (Henrik 17:50, Noor 19:40); a second login fixes it. The orchestrator now checks a reload before handing over.
 - 2026-11-18 19:57 CET: Photo mode exit is broken for a 5th persona (pt-worldbuilder), twice in one session; tapping Exit hides the button or selects the tile beneath. Treat as a real bug.
+- 2026-11-18 20:28 CET: staging deployed mid-run, 4e10a38c3 → 51bdc4cbc (#2854 )
+- 2026-11-18 20:58 CET: staging deployed mid-run, 51bdc4cbc → d044ef1c7 (#2844 #2856 ); pt-achiever saw a ~1 min 'Server update in progress' reconnect at ~20:38.
