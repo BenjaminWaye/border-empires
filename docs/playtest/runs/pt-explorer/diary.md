@@ -68,3 +68,57 @@
 **Mood:** 7
 
 **Open it again tomorrow?** Y. Tonight actually: I want to send the drone north over the wrap and see what's on the "other side" of my mountains, and find a real rival or some precursor salvage. If the next session is just more forest, grain and the same Umbrite clue, I'll start drifting.
+
+## Day 1 · 23:44 · 16 min
+
+**Why I opened it:** Late night in halls. I promised myself I'd send the drone north over the wrap and finally find a rival or some precursor salvage.
+
+**What I did:**
+- Loaded straight onto my capital with no welcome-back popup. Tapped the fog just north of the ridge, which showed an "Unexplored" panel with a big **Explore** button (new to me, nice). Sent the drone to (232,6).
+- Opened the Chronicle while it flew. Nothing of mine had changed since 17:54 (0 lost). The World tab had new names (Elin, Hugo) and Niko as "Fiercest Attacker", but still no locations.
+- Drone came back: "found nothing new". It had only uncovered one more block of mountains north of the ridge. I never got anywhere near the wrap.
+- Jumped to Voltfocus via the minimap and pushed a single line east. Tapping fog next to my border only offers Explore, but each claimed tile reveals the tile(s) ahead, so I crawled east tile by tile: forest, then a coast I'd thought was the edge, then sand (266,29), grassland, a strip of hills, a grain farm at (282,27) and a dark mountain band at (283,31).
+- Second drone, to (266,27): "GRAIN (1 tile)". Third, to (281,29): "GRAIN (1 tile)". Each was a 4-minute flight to a tile right next to my border.
+- Checked Diplomacy (37 empires not met, 0 met; Niko's card is a deal screen with no location), the Manifest (only the Economy branch, nothing about seeing further), AFC (no upgrade ready) and Economy (+19.3 coin/day, coin 54→55 all session).
+- Minimap with the Resources lens at the end: my empire is now a long thin line running east about 50 tiles from the capital. The only resource on it is grain.
+- Stopped at midnight after the third grain report.
+
+**What happened while I was away:** The game told me nothing on load. The Chronicle showed my last action at 17:54, with no losses and no events in six hours. Manpower read 3,395 "Capacity 1,068 over cap" and I couldn't tell whether that over-cap amount was being wasted. Nothing had moved on my map.
+
+**Map of the world so far:**
+- North: the ridge at y≈4–8, with another mountain block behind it up to about y≈2. It's still fog beyond that, and I still haven't reached the y≈319 wrap side.
+- Centre and west: unchanged. Capital Prismelharbor Array (232,11), lake to the west, forest belt to the south.
+- East corridor (new): from Voltfocus (255,30) east through forest to about x≈261, then sand at x≈263–268 / y≈27–33, grassland and plains at x≈270–276, hills at x≈277–284, a grain farm at (282,27) and a dark mountain range along y≈31 south of it. Fog continues east past x≈285.
+- People: none met. 37 empires exist somewhere. Rankings: Niko, Milo, Rasmus, Tove, Elin; Kara and Rasmus are at war; Hugo is getting attacked. I still have no idea which direction any of them are.
+- Resources seen: grain, grain, grain. No fish beyond the old one, and no titanium, crystal, umbrite or precursor salvage. The "Blackwood canopy → Umbrite" clue still leads nowhere.
+
+**Confusion points:**
+- **Tapping a revealed tile next to my border still spends manpower instantly** (about 6 times tonight, including the sand and hill tiles I only wanted to identify). I learned the terrain names only after I'd paid. Same as this afternoon, so I've stopped expecting to recover from it.
+- The green "Expand To" bubble is still ambiguous. Sometimes it means "already happening" and sometimes a panel with the same words appears and I must press it (plains at (273,28) sat there until I tapped the panel). It cost about 10 s each time to find out.
+- The drone always takes about 4 minutes, even to a tile one step past my newest border. It seems to launch from home rather than from where I am. The farther I explore, the slower exploring gets.
+- One scout report never appeared on screen. I only noticed the drone was back because Explore stopped saying "out, back in …".
+- "Capacity 1,068 over cap" on the manpower dial: is that bad? It isn't explained.
+- The Diplomacy cards and the Chronicle tell me rivals exist and fight, but nothing points me towards them, not even a rough direction.
+
+**Almost-quit moments:** About 12 min in, the second "GRAIN (1 tile)" came after a 4-minute wait while I crept through featureless grass and sand one tile at a time. This is the "world feels empty or samey" trigger: it's close, though not quite there yet. The grain farm building and the dark mountains at the very end were the only things that looked different.
+
+**Delights:**
+- The new **Explore** button on fog tiles is much clearer than this afternoon.
+- Claiming a tile lifts the fog ahead of it, so a line of expansion really does work like walking into the unknown. The minimap showing my long eastern spear is very satisfying for my style.
+- The terrain changed a few times: forest, sand, grass, hills, dark peaks. It looks good in 3D.
+- Exploring never got me hurt. No losses at all.
+
+**Time to first meaningful action:** ~45 s (load about 15 s, drone launched at about 23:45).
+
+**Tech issues:**
+- Screen size 375x667 (frame 750x1334 checked OK). The frame dropped to 800x600 once during load again and I had to set it again (harness).
+- The screen often lagged one action behind. The first fog tap showed the previous tap's coordinates (possibly harness).
+- Several drags didn't pan, either reading as a tap that moved the selection box or reporting "Page navigated during drag" (possibly harness).
+- Tap-through: closing a toast or panel sometimes also selected the map tile underneath (a different drone target got picked), and once my tap on a panel's Expand To button landed on the AFC tab because the panel had already vanished (possibly harness, but the panel closing on its own is a game behaviour).
+- A missed scout report toast (see above).
+- The magnifier button needed two taps to open the minimap after closing a panel.
+- No 2D-switch prompt appeared.
+
+**Mood:** 5
+
+**Open it again tomorrow?** Y, but only just. The Day 2 slot is late night, and I'll go if I can aim the drone somewhere that isn't next door, or if the east line hits a rival or something that isn't grain. Another night of "GRAIN (1 tile)" and I'm drifting.

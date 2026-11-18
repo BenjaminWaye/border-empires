@@ -95,6 +95,10 @@
   "d1-2310-spender": {
    "finishedAt": "2026-11-18T22:25:24.820068+00:00",
    "summary": "Mood 6/10, 11 of 20 min; nothing to do and nothing to buy, drifting rather than quitting. Friction: stuck in Photo mode again (2/2 tries); Exit hides itself and the controls never return, so she reloaded."
+  },
+  "d1-2340-explorer": {
+   "finishedAt": "2026-11-18T23:00:36.315928+00:00",
+   "summary": "Mood 5/10, about 16 min. Friction: scouting barely pays; 4-min drone trips return 'nothing new' or single grain tiles, fog only peels one tile per claim, and nothing hints where the 37 rivals are."
   }
  },
  "lock": null
