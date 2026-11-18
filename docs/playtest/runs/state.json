@@ -11,6 +11,10 @@
   "d1-0850-optimiser": {
    "finishedAt": "2026-11-18T07:56:44.752024+00:00",
    "summary": "Mood 7/10, read-only peek of about 3 min. Friction: hard to find Manage charges from the crest toast, and no countdown to the next manpower batch while over cap."
+  },
+  "d1-0915-citybuilder": {
+   "finishedAt": "2026-11-18T08:42:28.968768+00:00",
+   "summary": "Mood 6/10, 12 of 45 min (0 coin, nothing to build). Friction: tile (573,300) is stuck on 'Build already queued' with 0/3 slots used and nothing in the Tracker; before that the build button showed a raw OUT_OF_REACH error."
   }
  },
  "lock": null
