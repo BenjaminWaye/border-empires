@@ -63,6 +63,10 @@
   "d1-1845-warlord": {
    "finishedAt": "2026-11-18T18:01:12.418753+00:00",
    "summary": "Mood 4/10, 14 of 15 min. Friction: nothing to attack; ranked 31/31 on a fogged island, every empire 'Not discovered yet', one slow drone, 0 coin with the next research in 3d 11h."
+  },
+  "d1-1910-newcomer": {
+   "finishedAt": "2026-11-18T18:28:22.277539+00:00",
+   "summary": "Mood 5/10, 13 of 25 min. Friction: no onboarding on first open (Run 2 account); the guide appeared only via Settings > Restart guide about 10 min in, at step 9/16. Also stuck in Photo mode (4th persona), and auto-recentring turned inspect taps into instant expands."
   }
  },
  "lock": null
