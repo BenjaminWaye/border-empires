@@ -27,6 +27,14 @@
   "d1-1130-spender": {
    "finishedAt": "2026-11-18T10:53:15.127836+00:00",
    "summary": "Mood 6/10, ~9 of 15 min. No shop or anything to buy (honest, no pressure, but nothing to support). Friction: stuck in Photo mode; Exit ignored 3 taps (possibly harness)."
+  },
+  "d1-1245-optimiser": {
+   "finishedAt": "2026-11-18T12:07:22.908824+00:00",
+   "summary": "Mood 6/10, about 3 min. Friction: a tap to inspect claimed a tile; then 9 garrisons and 160 manpower happened with no visible cause (likely the auto-garrison Yes), and the Chronicle logged only the one tile. Integrity dropped 100 to 92%."
+  },
+  "d1-1300-snacker": {
+   "finishedAt": "2026-11-18T12:10:36.835918+00:00",
+   "summary": "Mood 5/10, about 70 s. Friction: greeted by 'Niko attacked you, took 12 tiles' with no away summary and no map highlight of what was lost. Relay Beacons gave no completion confirmation."
   }
  },
  "lock": null

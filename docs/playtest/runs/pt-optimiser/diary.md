@@ -35,3 +35,41 @@ Harness: viewport 375x620 (375x667 first gave 750x1334, then the pane rescaled t
 **Tech issues:** Loading screen "Drawing your map… Step 5 of 5" ~3 s, fine. Pane rescaled the viewport once mid-session (harness). The first tap on coin seemed to lag one screenshot behind (possibly harness).
 **Mood:** 7
 **Open it again tomorrow?** Y. Transparent numbers. Tonight I'll spend the over-cap manpower and pick charges.
+
+## Day 1 · 12:45 · ~3 min (wall clock 13:04–13:07; budget 5)
+
+Harness: viewport 375x580 (620 held at 750x1240 for one screenshot, then the pane rescaled to 800x600 during load; 580 held at 750x1160 for the rest). Renderer: 3D.
+
+**Why I opened it:** Lunch check-in. Check my income model against the clock, and look for the "next manpower batch" timer.
+**What I did:**
+- Loaded in: Coin 11, a few seconds later 12. Manpower still 2,744 / Capacity 870. That's what I predicted: 4 h × 11.5/day ≈ +1.9 coin, and no batch while over cap.
+- Tapped "Dev 0/3" twice. Nothing visible changed either time.
+- Tapped a tile at the edge of my land to inspect it. It **claimed the tile immediately** (Expand, −10 manpower, 2,744 → 2,734) with no confirmation. A "Territory Claimed (541, 153)" toast showed up later.
+- Manpower panel: 2734/870, over cap +1,864, +146 per batch. Still no countdown to the next batch.
+- Opened the new tile: "Luxury biota (541,153), Your frontier, Beyond your reach ⓘ". The ⓘ says reach = within 3 tiles of my towns (more with Dominion) and 5 of my Relay Beacons. Outside reach I can claim but not garrison or build, and I lose the tile if its supply route is cut. Garrison button: "Outside your reach". Build Relay Beacon greyed out.
+- Details: after development it supplies 2 biota slots, and each slot gives a City, Great City or Metropolis one more tier of manpower. Needs a Cultivation Estate, and the Build menu says that needs a Frontier Export Charter.
+- Prompt: "Garrison luxury biota tiles automatically from now on?" I tapped Yes (automation!). It became a ticked checkbox.
+- Then I noticed Integrity 100% → 92%, Food 0 → 2, Manpower 2,734 → 2,574 (−160).
+- Integrity panel: garrisoned tiles **18** (was 9), open sides 26 (was 12), walls 2, tile-to-tile borders 22, weak tiles 8 (was 4). Check: 18×4 = 72 = 26 + 2 + 2×22. That reconciles.
+- Chronicle "Since you left" lists only "+1 tile claimed 13:04". Nothing about 9 garrisons or −160 manpower.
+- Economy: coin +11.3/day = AFC +10.0 + Integrity +1.3. Food 0/2, from "Fish site +2", used by nothing yet.
+
+**My running model:**
+- Income prediction held: +~1 coin/session-gap at 11.5/day.
+- Integrity bonus ≈ 15% of AFC × integrity%: 0.15 × 0.92 × 10 = 1.38, and it shows 1.3, so either it rounds down or it's a different curve. 100% → 1.5 matches. I'll test again at a lower %.
+- Garrisons seem to cost manpower: 160 for 9 tiles ≈ 17.8 each? Doesn't divide cleanly, so maybe it varies by terrain, or some of it was something else. I don't know what triggered them.
+- Reach: claimed land outside 3 tiles of a town is a liability (can't garrison, can be cut off). Don't expand past reach without a Relay Beacon.
+
+**Confusion points:**
+- **One tap on a frontier tile = claim, no confirmation, costs manpower.** I wanted to inspect it. As a consolidate-first player, I didn't want that land. Recovered (only 10 manpower), but now I'm scared to tap the map.
+- **9 tiles got garrisoned and 160 manpower was spent with no action from me that I could see** (maybe the "Yes" to auto-garrison luxury biota? But that should only cover biota, and the biota tile itself still says "Outside your reach"). Integrity dropped 8 points as a result. Nothing in the Chronicle explains it. ~1 min trying to reconcile, partly recovered: the Integrity maths adds up, but the *cause* doesn't.
+- "Dev 0/3" chip: tapping did nothing visible (twice, possibly harness lag). Later it was a "Tracker / DEV SLOTS ◇◇◇ 0/3 · 3 free" bar, but dev slots still read 0/3 after 9 garrisons. Do garrisons not use dev slots?
+- The auto-garrison prompt doesn't state a cost per tile.
+- Still no "next manpower batch in Xh" timer.
+
+**Almost-quit moments:** Close one: the silent −160 manpower / +9 garrisons with no log entry. "Numbers that don't reconcile" is my quit trigger. The totals reconcile; the cause is hidden. Not quitting yet, because the Integrity panel let me verify the geometry.
+**Delights:** The "Beyond your reach" tooltip is exactly the rule text I want (3 tiles from towns, 5 from beacons, supply cut = loss). Tile Details tell me what developing it gives. A per-resource "garrison automatically from now on" toggle is the automation I asked for.
+**Time to first meaningful action:** ~20 s (the accidental claim). First deliberate one ~60 s (auto-garrison Yes).
+**Tech issues:** The pane rescaled the viewport during loading (harness); fixed with 580 height. The "Securing session → Preparing shaders, step 4 of 5" load was ~8 s. The first tap on "Dev 0/3" seemed to register nothing (possibly harness). The Territory Claimed toast showed up ~2 screenshots after the claim (lag).
+**Mood:** 6
+**Open it again tomorrow?** Y. The rule text is great, but I need the Chronicle to log garrisons and manpower spending, and I need a confirm (or inspect-first) on map taps before I trust it.

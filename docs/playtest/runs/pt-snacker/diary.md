@@ -33,3 +33,37 @@
 - No reconnects or spinners after load. No 2D-switch prompt.
 **Mood:** 6
 **Open it again tomorrow?** Y — food going up and the auto-garrison tick make me want to see if it grew. But if the next screen is more number panels, I'm out.
+
+## Day 1 · 13:00 · 1.5 min
+
+**Why I opened it:** On the bus with dodgy 4G. Wanted to see if my food grew since the coffee break.
+**What I did:**
+- Waited through the "Securing session" loader (about 8 s, "Step 3 of 5, about 3s left"). The map appeared with no HUD at all for a moment.
+- Tapped the wheat bubble. Instead, the HUD popped in with a card: "Niko offers a 12h truce. Attacked you in the last day, took 12 tiles." Accept / Counter / Decline.
+- Tapped Accept. The card faded with a "Sending…" look, and the Diplomacy badge and Chronicle badge cleared. No toast.
+- Tapped the wheat bubble again. "Grain, Your garrisoned land, Produces Food +1". Already done, nothing to collect. The big gold button was "Build Relay Beacon, 50 manpower, instant" again.
+- Tapped it, got the same "click a tile to move, then confirm" bar, hit Confirm. The orb went 2,510 → 2,460 after a second or two. Now there are two ghost beacons top right.
+- Tapped Diplomacy to check the truce stuck: "Niko · Truce 12h · 449 garrisoned tiles". Back to Map.
+- Tapped "Dev 0/3": "Dev slots 0/3 · 3 free". Got off the bus.
+**What happened while I was away:** The game told me nothing directly. The first thing I saw was "Niko attacked you, took 12 tiles". That was a gut-punch, with no "while you were away" summary first. Grain went 4 → 5 and coins show 10 (I didn't notice coins last time). The orb dropped 2,590 → 2,510 on its own. My land also looks different: the pink tint over the big area has gone grey/white, and only the town square is still pink. I can't tell if that's the 12 lost tiles or just a look change.
+**Confusion points:**
+- "Took 12 tiles": which ones? Nothing on the map showed me. That leaves a vague worry with no way to fix it in 3 minutes.
+- My first wheat tap didn't open the wheat. It woke up the HUD/truce card instead. About 5 s lost; I recovered.
+- Relay Beacon again: I still can't see where it goes, and there's still no "built!" message. Last time Dev went to 1/3. This time it stayed 0/3, so I don't know if the first one finished, failed, or got taken with the 12 tiles. There are two ghosts, both still faint.
+- The wheat sheet has "Abandon Territory" as plain text right under "Your garrisoned land". It looks like a label, but it sounds scary to tap by accident.
+**Almost-quit moments:** Seeing "Attacked you… took 12 tiles" as the very first thing. For a "tend my garden" player, getting robbed while away is exactly the punishment I don't want. The one-tap Accept truce calmed it down.
+**Delights:**
+- The truce card was perfect for me: one short line, three big buttons, one tap, done. Then Diplomacy confirmed "Truce 12h" plainly.
+- Food went up by itself (4 → 5). Small, but it's a garden win.
+- Loading was quicker than this morning even on bus 4G.
+**Time to first meaningful action:** about 12 s (about 8 s loader, then Accept truce about 4 s later. The game made me wait only for the loader).
+**Tech issues:**
+- Final harness size 375x580. 375x667 gave a 750x1334 frame first, then the pane rescaled to 800x600 during load (same as last session), so I shrank to 580.
+- The HUD (top bar, bottom bar, orb) was missing on the first post-load screenshot and appeared only after my first tap. Possibly harness lag, possibly a slow HUD mount.
+- Lag of one action: the Confirm and Diplomacy taps showed their result only on the next screenshot. Possibly harness.
+- No reconnects, spinners or desync despite the "bad 4G" scenario (the harness connection isn't actually throttled).
+- The Tracker strip still overlaps the Victory race box, with text bleeding through.
+- Territory tint changed from pink to grey between sessions, with no explanation.
+- No mis-taps. No 2D-switch prompt.
+**Mood:** 5
+**Open it again tomorrow?** Y, just about. I want my food to keep ticking, and the truce means nobody can hit me for 12 h. But if I open it to "took more tiles" again, I'm out.
