@@ -91,6 +91,10 @@
   "d1-2245-predator": {
    "finishedAt": "2026-11-18T22:03:48.975339+00:00",
    "summary": "Mood 2/10, quit at 11 of 20 min. Still 0 of 37 empires met; drone 3m51s per trip finds only resources; no hint where players are. Manpower over the cap (2,641/1,230), so no new batch and nothing to spend it on."
+  },
+  "d1-2310-spender": {
+   "finishedAt": "2026-11-18T22:25:24.820068+00:00",
+   "summary": "Mood 6/10, 11 of 20 min; nothing to do and nothing to buy, drifting rather than quitting. Friction: stuck in Photo mode again (2/2 tries); Exit hides itself and the controls never return, so she reloaded."
   }
  },
  "lock": null

@@ -46,3 +46,52 @@
 - No low-FPS / switch-to-2D prompt seen. Loads were quick, about 5–10 s to the map.
 **Mood:** 6
 **Open it again tomorrow?** Y. I'll do the evening session tonight. The game is pretty and honest, but I want to see if it grabs me. Nothing to spend on yet, and that's a slow-drift risk for me.
+
+## Day 1 · 23:14 · 11 min
+
+**Why I opened it:** Evening on the sofa. I wanted to see if it grabs me now that I know there's no shop, and whether Photo mode was fixed.
+**What I did:**
+- Reloaded into the map. Photo mode had gone after the reload, so the lunchtime trap didn't carry over.
+- Tracker → "Build a Relay Beacon" → Confirm. Built 3 beacons this session; the tracker suggested it every time.
+- A "Waystation Discovered!" card popped up. Center → Activate gave "+1,000 Manpower (can exceed your cap)". Lovely surprise.
+- Shop check again: Settings → Account (just Edit Name & Colour, Delete account, Privacy policy, "Support" link that goes to a help page), Gameplay (music, hints, Restart guide, Get Rally Link, Photo mode). Crest page (tapping the emblem does nothing). Trophies, Galactic Holdings, Pacts, Charge Cards are all "earn by playing". Chronicle → Updates has seven patch notes today. **Still no shop, cosmetics, premium or supporter option anywhere.**
+- Ranks now says "You · 2/198 towns", so the lunchtime 0/198 is fixed.
+- Expanded north (Expand To), sent the scout drone to an unexplored tile (3 min 18 s). It found FISH (3 tiles). Chronicle → Show → Expand To, then a beacon nearer the fish, then Garrison. Food went from 7 to 15.
+- Towns → Arcysaerie Lens → Build Farm Plot → Place. **Ended up placing two** (see confusion).
+- Tapped a purple swirl tile → Details: "Umbrite deposits are likely within a few tiles". That answers my lunchtime question.
+- Garrison Many with 3 tiles. The yellow outlines were clear this time and the count stayed right.
+- Opened Photo mode from the minimap to test it. **Trapped again.** Had to force-close (reload).
+- Minimap Resources lens, then stopped.
+**Confusion points:**
+- Farm Plot "Place" gave no feedback. The sheet just stayed open, so I tapped again, and on the map there were two farm plots (300 manpower instead of 150). That's a real mis-spend caused by the missing confirmation. Same problem as the Manufactory at lunch.
+- The green "Expand To" bubble floats over the tile sheet. Twice the sheet underneath changed tile (Forest 212,76 → 212,78) when I tapped. Once the bubble had already vanished, so my tap hit the sea. Manpower sometimes dropped as soon as I selected the tile, before I tapped Expand To. I never knew if my expand had gone through until "1 queued" showed once. Stuck ~30 s, recovered.
+- Tiles that look like green grass say "Unexplored — terrain unknown". The grey tooltip still overlaps the tile title.
+- "Beyond your reach" on my own fish tile. The ⓘ explanation was clear (3 tiles from towns, 5 from beacons), but the guide could have said "build a beacon here".
+- The tracker said "Next Manifest 40 Coin · ready in 2h 49m" at 23:14, 23:19 and 23:21. It looks frozen. Coin sat at 34 all session.
+- Closing Settings from a sub-page (Account, Gameplay) only goes back to the Settings list. It took 2 taps on "Close", every time.
+- When I opened Diplomacy, the AFC tab stayed highlighted.
+- The Photo mode description says "Ctrl+P … Press Esc". I'm on a phone.
+- After closing the minimap with the Resources lens on, the main map stayed in that lens (my pink borders disappeared).
+- The Gameplay settings scroll jumped. Part of the list rendered blank until I scrolled back.
+**Almost-quit moments:** Photo mode again (23:20). I tapped "Exit Photo Mode" 3 times. The button just hides itself, then comes back on the next tap, and the HUD never returns. That's the second time today I had to force-close the app. Pretty pictures are exactly what I'd pay for, and the feature I'd most want to use is the one that traps me. I reopened because it was the evening, but a third time and I'd stop trusting the app.
+**Delights:**
+- Waystation reward card: big, clear, generous.
+- "Scout drone found FISH (3 tiles)" → Show → Expand To in two taps. Great loop.
+- Still zero ads, offers, nags or countdown sales. "Research · paid in coin" on the Manifest is refreshingly honest.
+- Capital and beacon towers look gorgeous zoomed in, and Photo mode's clean view of my coast is beautiful.
+- Lots of patch notes today. The game feels alive and cared for, which makes me *want* to support it.
+**Monetisation notes:**
+- What exists: still nothing to buy. Checked Settings (all sub-pages), the crest page, every bottom tab and the Chronicle Updates. The only "Support" is a help link.
+- Pay-to-win: none. Timers (drone 3 min, builds 8 s–1 min, Manifest ~3 h) have no "skip for gems" anywhere. Good.
+- Pressure tactics: none.
+- Where I'd happily have paid tonight: a photo-mode **save/share** with frames or my crest stamped on it; a crest designer (my emblem is just a "V" on pink and tapping it does nothing); beacon/capital skins; border glow styles. A one-off "Founder / support the developer" pack with a badge next to my name in Ranks would sell to me instantly. I'd even pay for a second cosmetic drone *skin* (not a second drone, which would be pay-to-win).
+**Time to first meaningful action:** ~15 s (load) + ~10 s. Tracker → Relay Beacon confirmed about 25 s after the map appeared.
+**Tech issues:**
+- The brief's 375x667 isn't usable here. I set 375x580 like at lunch, but this time the pane scaled it (frame 800x600). Final size **375x540**, frame 750x1080 confirmed.
+- Load ~10–12 s ("Drawing your map… Step 5 of 5").
+- Reload again showed "Action blocked — another battle is already being fought for this tile" and auto-opened the Chronicle (same as lunch).
+- Photo mode exit is broken (reproduced, 3 taps including by element reference; the button toggles its own visibility). I consider this a game bug, not the harness, since it's now 2/2.
+- Farm Plot "Place" first tap seemed to do nothing; the retry by element reference also showed nothing, yet both registered (possibly harness lag on screenshots, but the game gave no visual confirmation either way).
+- No low-FPS / switch-to-2D prompt.
+**Mood:** 6
+**Open it again tomorrow?** Y. Probably the evening session. Honest, pretty, and the scout→fish loop was fun. But after two Photo-mode traps and still nothing to support the devs with, I'm in slow-drift mode, not hooked.
