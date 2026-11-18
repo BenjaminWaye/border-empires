@@ -16,3 +16,4 @@
 - 2026-11-18 17:55 CET: staging deployed mid-run, ad4bce996 → 356ebaf2e (#2845 )
 - 2026-11-18 18:14 CET: Photo mode trap confirmed by a 3rd persona (pt-craftseeker): the Exit button flickers, taps fall through to the map and claimed a tile, and only Escape exits.
 - 2026-11-18 18:16 CET: harness: d1-1750-strategist's first attempt opened on the sign-in screen (saved login not restored); re-signed in and reran. Also: the Chronicle says Niko took the AFC, which is still on the map; tiles-lost totals disagree (34 vs -29).
+- 2026-11-18 18:43 CET: staging deployed mid-run, 356ebaf2e → a4411f47d (#2855 )

@@ -55,6 +55,14 @@
   "d1-1750-strategist": {
    "finishedAt": "2026-11-18T17:29:09.960182+00:00",
    "summary": "Mood 5/10, 11 of 25 min (2nd attempt; 1st aborted, login didn't restore). Lost his only town while away. Friction: diplomacy contradicts itself (Hugo offered 7 coin while holding 3, withdrew on Accept; Diplomacy says 0 empires met though two took 34 tiles)."
+  },
+  "d1-1830-snacker": {
+   "finishedAt": "2026-11-18T17:46:15.472362+00:00",
+   "summary": "Mood 6/10, about 2 min. The new 'Next' Tracker led straight to a commission. Friction: the permanent, jargon-heavy AFC 'Choose one' list needs two taps per card, then 'Next Manifest 40 Coin \u00b7 ready in 3d 7h' leaves nothing to do."
+  },
+  "d1-1845-warlord": {
+   "finishedAt": "2026-11-18T18:01:12.418753+00:00",
+   "summary": "Mood 4/10, 14 of 15 min. Friction: nothing to attack; ranked 31/31 on a fogged island, every empire 'Not discovered yet', one slow drone, 0 coin with the next research in 3d 11h."
   }
  },
  "lock": null

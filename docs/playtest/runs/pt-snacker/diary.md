@@ -67,3 +67,36 @@
 - No mis-taps. No 2D-switch prompt.
 **Mood:** 5
 **Open it again tomorrow?** Y, just about. I want my food to keep ticking, and the truce means nobody can hit me for 12 h. But if I open it to "took more tiles" again, I'm out.
+
+## Day 1 · 18:30 · 1.5 min
+
+**Why I opened it:** Stuck in the supermarket queue after a long shift. Quick look to check nobody had robbed me again.
+**What I did:**
+- Waited through the "Securing session" loader (about 8 s). The map came up with the HUD this time. Coins 13, grain 5, Integrity 93%.
+- Tapped the new "Next ›" button top-left. It opened a Tracker: "Build a Relay Beacon" and "Manifest affordable · 10 Coin · commission one".
+- Tapped "Manifest affordable". It took me to a Manifest screen with one big gold "Commission · 10 Coin" button. Tapped it. I got a green tick on "Hyperfeed Seedstock", coins 13 → 3, and a red "1" badge popped up on AFC.
+- Tapped AFC (because of the badge). It said "Campaign Loadout · Upgrade I · Choose one", with a list of cards. Scrolled once and picked "Founding Concession: +50% Coin" because coins are what I understand. I opened it with "+", scrolled, and hit "Install upgrade" ("Free"). The button said "Installing…" for about 2 s, then "1 of 5 upgrades installed".
+- Map → Next › again. The Tracker now said "Next Manifest 40 Coin · ready in 3d 7h".
+- Tapped "Build a Relay Beacon". The camera jumped to my farms, with a green "Build Relay Beacon 50 m.p." label floating over them. I hit Confirm. Dev 1/3, orb 2,460 → 2,410. My queue moved, so I left.
+**What happened while I was away:** Nothing bad, which is a relief. No "took tiles" card this time. Grain stayed at 5 and coins went 10 → 13. The purple orb was exactly where I left it (2,460). The two faint ghost beacons from earlier are still faint, so I still don't know if they ever finished.
+**Confusion points:**
+- "Next ›" looked like a tutorial skip, not a to-do list. My first tap showed nothing; the Tracker only appeared on the next screenshot (possibly harness lag). After that it was the most useful thing on screen.
+- AFC upgrade: "Choose one", and then the small print says picking one closes the others "for this campaign". That's a permanent choice made in a queue. I picked by the one word I understood (Coin) and hoped. I was stuck about 10 s.
+- I had to tap "+" to expand the card and then scroll to find "Install". Two steps for one choice.
+- "Ready in 3d 7h" for the next Manifest is a big wall. Three days, for someone who checks in for 3 minutes.
+- Beacon placement is better (the camera moves there and there's a label), but it still says "click a tile to move" and I still can't tell which square it lands on. I still got no "built!" message afterwards.
+**Almost-quit moments:** The AFC "Choose one" list: five cards of jargon (Pacification Routines, Citadel Reserves, Relay Fabrication Line…). I nearly closed it, but the "1" badge nagged me.
+**Delights:**
+- The Tracker's "Manifest affordable → commission one" is exactly my kind of thing: one obvious, cheap thing to do, with a big gold button.
+- Green tick + coins dropping + new badge = it felt like something happened.
+- Beacon flow now flies the camera to the spot with a big green label. Clearer than last time.
+- No bad news on opening. Calm.
+**Time to first meaningful action:** about 20 s (about 8 s loader, then Next › → Manifest step → Commission. The game only made me wait for the loader. The rest was my taps and harness lag).
+**Tech issues:**
+- Final harness size 375x540. I set 375x580 straight away (667 failed in both earlier sessions). It gave a 750x1160 frame during the loader, then the pane rescaled to 800x600 after load, same as before. Shrinking to 540 gave a stable 750x1080.
+- One-action screen lag on "Next ›", "Manifest affordable" and "Commission". The result only showed on the second screenshot each time. Possibly harness.
+- "Installing… / Waiting for server confirmation" took about 2 s. No spinner hang, no reconnects.
+- The Tracker panel covers the Victory race box (text still bleeds through at top right).
+- No mis-taps. The "+" expander on AFC cards is small, at the far right edge. It hit, but it was fiddly. No 2D-switch prompt.
+**Mood:** 6
+**Open it again tomorrow?** Y. Nothing got stolen, I spent my coins on something with a tick, and the Tracker gave me a to-do. The "3d 7h" until the next Manifest worries me, though: if the Tracker only shows waits next time, there's nothing for me to do.
