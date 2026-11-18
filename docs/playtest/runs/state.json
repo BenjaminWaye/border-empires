@@ -3,6 +3,14 @@
   "d1-0740-strategist": {
    "finishedAt": "2026-11-18T07:08:22.844002+00:00",
    "summary": "Mood 6/10, played 14 of 25 min. Friction: a single tap expands or captures with no preview, plus contradictory rule text (a can't-garrison tooltip above a working Garrison button, a war he never declared)."
+  },
+  "d1-0810-oldphone": {
+   "finishedAt": "2026-11-18T07:53:23.520050+00:00",
+   "summary": "Mood 6/10, 9 of 30 min (out of coin, nothing to do). Friction: red/green-dependent weak-tile outlines and expansion marker on grass, and no colour-blind, contrast or text-size setting. Never saw a guide."
+  },
+  "d1-0850-optimiser": {
+   "finishedAt": "2026-11-18T07:56:44.752024+00:00",
+   "summary": "Mood 7/10, read-only peek of about 3 min. Friction: hard to find Manage charges from the crest toast, and no countdown to the next manpower batch while over cap."
   }
  },
  "lock": null
