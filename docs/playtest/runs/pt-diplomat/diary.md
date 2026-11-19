@@ -107,3 +107,65 @@
 **Mood:** 5
 
 **Open it again tomorrow?** Y, but softer. Tonight I want to try brokering something around the Niko–Kara war. But nothing reached out to me, my only treaty expired without a word, and the prices move in ways I can't read. If tonight is also just me haggling with price tags that then go silent, I'm drifting.
+
+## Day 2 · 20:14 · 10 min
+
+**Why I opened it:** Sofa, evening. I wanted to get back into the Niko–Kara war. Re-sign with Kara, maybe find a way to broker something between them.
+**What I did:**
+- Map loaded with 10 coin, the same guide card ("Commission the Industrial Tooling Module", 10/16) and the same House sealed-charges toast as at lunch.
+- Chronicle → World: "Niko and Kara are locked in open war… Kara… realm 19% smaller". Also a new war: "The front between Freja and Rowan changed hands 26 times today". I'm ranked #37 now (was #36). Chronicle → Yours: nothing new since "Truce with Kara ended".
+- Diplomacy: "Empires you've met · 0", no requests.
+- **Niko:** looked for any way to ask him to stop attacking Kara. The deal only offers Truce 12h / Truce 24h / Alliance plus coin and supply slots, all between him and me. No third-party term, no "make peace with", no mediation. His Profile screen shows only "No pact" and "#1". It doesn't even say he's at war. His 12h truce now costs **~38 coin** (26 yesterday). My +1 gift modifier is gone (decayed to nothing). He still says "Niko is looking for peace: their armies are spent" while being #1 and the "Fastest Expansion" of the day.
+- **Kara:** modifiers +5 borders, **+2** gifts (+4 → +3 → +2, decaying as promised). 12h truce: ~11 coin (8 yesterday, 10 at lunch). She has **111 coin** of her own. I offered 9 coin. Preview: "wants about 2 coin more". **Declined:** "wants about 1 coin more than you can offer". No counter.
+- Tried again with all 10 coin: blocked, "You recently made Kara this kind of offer — Can offer again in 30m".
+- **Freja (new):** a different mood line at last: "Pleased. Freja has no quarrel with you", "Conciliatory diplomat · Warmer starting opinion", +5 borders, +5 temperament. Alliance: ~**169 coin**, so "Pleased" doesn't make it cheap. 12h truce: ~11 coin. Offered 5. **Declined:** "wants about 1 coin more than you can offer". No counter.
+- Alliances & Supply panel: still "You haven't met any other players yet."
+- Ranks → Diplomatic Dominance: Niko leads with "1 member". Nobody in this 37-empire world has a single alliance.
+- Gave up waiting on the cooldown and decided to fix the real problem, money. Economy panel: +11.5 coin/day (Fabrication Complex +10, Integrity +1.5). Food 0/0.
+- Expanded onto 3 grain tiles (10 manpower each). The Chronicle later showed "+3 tiles claimed".
+- Followed the guide: **commissioned the Industrial Tooling Module for my last 10 coin** (coin 10 → 0). AFC unlocked, and the guide pointed at **Founding Concession** ("first 3 towns: +50% Coin"). I noticed a diplomacy option there, **Envoy Accreditation** ("+10% Coin with an active truce or mutual alliance"). It was tempting, but I have no truce, so I took the guide pick.
+- Then the Towns tab said **"0 towns · No towns yet"**. Both things I just bought work through towns I don't have. Economy panel still +11.5/day.
+- Guide 12/16: "A Manufactory needs a free food slot. Tap a marked food tile and Garrison it… Your reach already claimed it". The tile I tapped said "Unclaimed" and offered only Expand. After expanding, it said "Garrison — Outside your reach" (disabled), "Beyond your reach". Couldn't follow the guide.
+- Final Diplomacy check: nothing incoming. 0 coin. Closed it.
+
+**Diplomatic log:**
+| Who | What I offered | Response | Understood why? |
+|---|---|---|---|
+| Niko | (looked for a way to ask him to stop the war on Kara) | No such option exists; 12h truce for me alone ≈ 38 coin | Yes, but it's a dead end for brokering |
+| Kara | 12h truce for 9 coin (price ~11) | Declined: "wants about 1 coin more than you can offer". No counter | Yes, I was short. But she's at war, losing, and sitting on 111 coin |
+| Kara | 12h truce for 10 coin | Blocked: "can offer again in 30m" | Yes |
+| Freja | 12h truce for 5 coin (price ~11) | Declined: "wants about 1 coin more than you can offer". No counter | Partly. "1 more" seems to mean "1 more than everything you own" |
+| Freja | (checked) Alliance | ~169 coin despite "Pleased" | Yes, the price is clear. It's just unreachable |
+
+**What happened while I was away:** Nothing reached me. No offers, no messages, nobody noticed me. World news: Kara's losses went from "37% smaller" at lunch to "19% smaller" tonight (a new day's tally, I guess). Freja and Rowan started a war. I only learned any of it by opening Chronicle → World myself.
+
+**Confusion points:**
+- "Wants about 1 coin more than you can offer". It took me a minute to realise this means *total price minus everything I own*, not *minus what I put in*. I put in 9, the preview said "2 more", and the decline said "1 more". The two numbers on one deal don't agree, and the phrasing reads as if I offered too little when actually I'm too poor. Recovered, roughly.
+- Kara's 12h truce has gone 8 → 10 → 11 coin over 24h while she loses land, and Niko's went 26 → 38. Prices seem to rise with time, not with anyone's situation. I can't read why.
+- "Header says you have 9" vs Coin chip "You have 10" vs top bar 10. Same mismatch as at lunch.
+- The guide had me spend my only 10 coin on a Manufactory module and a "+50% Coin for first 3 towns" upgrade. Then Towns says I have 0 towns, and the next guide step points at a tile I'm told is "beyond your reach". I bought two things that do nothing for me. Not recovered.
+- The Chronicle didn't log any of today's three declined offers (yesterday it logged Niko's decline). My own diplomatic history has gaps.
+- Tapping "Show" on a Chronicle row: a new "+3 tiles claimed" row slid in just before my tap, and the tile sheet then opened *on top of* the Chronicle, two panels layered.
+- "Find on map" in the Economy panel moved the map *behind* the Ranks screen, so nothing visibly happened until I pressed Map.
+
+**Almost-quit moments:** Two. (1) Realising there is no way to broker anything between Niko and Kara. Diplomacy is strictly me ↔ one empire, so the war I care about is just a news ticker. (2) Ranks showing that no one in 37 empires has ever formed an alliance, plus a second night of flat declines with no counter. Opponents aren't ignoring me exactly. They answer, but only with a price I can't pay. I stayed because Freja's "Pleased / Conciliatory diplomat" line proved the personalities are real, and Envoy Accreditation shows the game *thinks* about diplomats.
+
+**Delights:**
+- Freja's card: a genuinely different mood line and temperament ("Conciliatory diplomat · Warmer starting opinion, smaller penalties for lost land"). The first sign that not every AI is the same template.
+- The gift modifier on Kara decaying exactly as promised (+4 → +3 → +2). The memory system is honest.
+- Declined offers don't take my coin, and the cooldown is stated with a timer.
+- Envoy Accreditation existing at all: a diplomat path in the upgrade tree.
+- Chronicle → World is still the best part: two wars, an economy boom, a bloodiest battle. Great gossip.
+
+**Time to first meaningful action:** ~45 s (reading the Niko–Kara war update in Chronicle → World).
+
+**Tech issues:**
+- Viewport: final size 375×667, frame 750×1334 (correct). Again the frame flipped to 800×600 after the first load, and re-applying the size fixed it. Possibly harness.
+- Screen lag of one action, all session: Chronicle → World and Diplomacy each needed a second tap. Once, a tap meant for the Niko card landed on the map after the Diplomacy panel silently closed, which opened a Plains tile sheet. Possibly harness.
+- Layering: the tile sheet opened over the Chronicle. "Find on map" moved the camera behind the Ranks panel.
+- The House sealed-charges toast stays on the map all session and reappears after every panel close.
+- No 2D-switch prompt appeared.
+
+**Mood:** 4
+
+**Open it again tomorrow?** N, probably. I'll look at lunch only if an email says someone offered me something. Three sessions in: the AIs answer with reasons, but they never reach out, never ally with *each other*, never counter twice, and every door costs more coin than I can make. Prices rise each day while my income is 11.5/day, and I just spent my savings on upgrades for towns I don't have. There's no chat and no way to mediate between other empires. For me the game is a price list with nice gossip on top. Drifting.

@@ -167,6 +167,10 @@
   "d2-1930-achiever": {
    "finishedAt": "2026-11-19T19:00:32.235239+00:00",
    "summary": "Mood 7/10, quit at 16 of 30 min (out of manpower, coin and food). Friction: his only town was never garrisoned, so it made 0 coin and 0 growth for a day, and nothing flagged it; garrisoning it took income 11 to 27/day and rank #23 to #21."
+  },
+  "d2-2010-diplomat": {
+   "finishedAt": "2026-11-19T19:25:00.202866+00:00",
+   "summary": "Mood 4/10, about 10 min, drifting toward quitting. Friction: every diplomatic move costs more than she earns (truces 8 to 11 and 26 to 38 vs 11.5 coin/day); two refusals about 1 coin short with no counter. The guide led her to spend 10 coin on town-only upgrades while she has 0 towns."
   }
  },
  "lock": null
