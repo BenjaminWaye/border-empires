@@ -171,6 +171,10 @@
   "d2-2010-diplomat": {
    "finishedAt": "2026-11-19T19:25:00.202866+00:00",
    "summary": "Mood 4/10, about 10 min, drifting toward quitting. Friction: every diplomatic move costs more than she earns (truces 8 to 11 and 26 to 38 vs 11.5 coin/day); two refusals about 1 coin short with no counter. The guide led her to spend 10 coin on town-only upgrades while she has 0 towns."
+  },
+  "d2-2100-optimiser": {
+   "finishedAt": "2026-11-19T20:25:33.486463+00:00",
+   "summary": "Mood 7/10, her best since Day 1: income 46/day as predicted, free 24h truce from Hugo, weak tiles 8 to 4. Friction: a tile 'Inside Hugo Reach' can't be garrisoned even with a beacon 2 tiles away ('Outside your reach' contradicts the beacon rule text); no reach overlay on the map."
   }
  },
  "lock": null

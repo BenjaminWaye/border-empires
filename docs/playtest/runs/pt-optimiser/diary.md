@@ -274,3 +274,52 @@ Harness: viewport 375x667. The first screenshot gave 750x1334, the pane rescaled
 **Tap count (repetitive):** nothing over 10.
 **Mood:** 6
 **Open it again tomorrow?** Y. Tonight's deep session: find out what makes a garrisoned tile fall, and whether Hugo's "spent armies" mean a cheap truce now. If garrisoning doesn't reliably hold and I can't garrison inside his reach, I have no counter, and that's the quit path.
+
+## Day 2 · 21:00 · ~10 min (wall clock 21:14–21:24; budget 30)
+
+Harness: viewport 375x667. The first screenshot gave 750x1334, the pane rescaled to 800x600 during load, and re-applying 667 after load held at 750x1334 for the rest. Renderer: 3D. I stopped early because my evening plan was done and the only thing left to buy is research, which needs 7 more coin.
+
+**Why I opened it:** Deep evening session. Find out what makes garrisoned tiles fall, whether Hugo's "spent armies" means a cheap truce, and finally spend my over-cap manpower.
+**What I did:**
+- Load: Coin **52**. I predicted 44 + 4.5 h × 43.1/day ≈ 52.1. **Correct** (10th straight). Manpower 1,774 / 1,170. Integrity 100%, **34 garrisoned**. No garrisoned tile was lost since 16:30.
+- Chronicle: 20:39 "Hugo attacked 4 times: 1 repelled, 3 tiles lost, seized 1". 20:39 "repelled 3, seized 3". 20:37 "Captured muster flag from Hugo, +0 manpower (**52 on flag, at cap**)". Being over cap wasted another 52.
+- Weak tiles → (542,157) → map. The tile sheet's "Your garrisoned land" tooltip says garrisoned tiles are "defended", with no number. Build → Military → Fortify → Place → **Palisade** on (542,157): −30 manpower, −1 food, Dev 1/3, 1 min ✓. The Fortify card says "Forts stop failed attacks from costing the origin tile."
+- Diplomacy → Hugo: "looking for peace: their armies are spent". Hugo has 112 coin and 6 spare food. Truce 24h → "Hugo would accept a 24h truce on these terms", **for nothing**. **Offered it, accepted.** Chronicle: "Truce with Hugo began · 24h · ends tomorrow 21:16".
+- (541,155): Garrison is now enabled. **Garrison Many** on 2 tiles = 40 ✓ (a brown tile was refused: "Not your land").
+- (541,158) still says "**Inside Hugo Reach ⓘ**" and Garrison is greyed. ⓘ: "Can't garrison inside another empire's reach." The truce doesn't lift it.
+- Tested the reach rule: built a **Relay Beacon** on (541,156), 2 tiles away. 50 manpower, placement step with Confirm ✓. It shows "Active · Reach 5 tiles · Local vision +5". Re-checked (541,158): **still "Outside your reach" and still Inside Hugo Reach.** The new vision revealed Hugo's own beacons on his red tiles right next to my edge.
+- Manifest: finally found **Reserve Custody Cadre** (Manpower branch, Tier I) → Ancillary Depot: +150 manpower cap, 150 manpower, 1 FOOD upkeep, "build from a town's Build tab". Tier I also has Hyperfeed (needs grain I don't have), Umbrite Rigging (War) and Aether Resonance.
+- Town: Growth **+12.8/min**, 36,630 / 100,000, "City in ~4d". Built a **Farm Plot** (+1 FOOD, 150) and a **6th Manufactory** (150, +10 instant). That fills both plots. A "Server update in progress, reconnecting" banner covered the screen for ~1 min mid-build. The Farm Plot I'd tapped just before it went through once the game reconnected.
+- Garrisoned (542,155) and (542,151) by hand (20 each). Those were the "your ungarrisoned land" sides listed for three weak tiles.
+- End state: Coin **63**, **+46.0/day** (Towns 30.0, AFC 10.0, Integrity 6.0). Food 10/11. Manpower **~1,294** / 1,170. **38 garrisoned**, weak tiles 8 → 4. Truce has 24 h left.
+
+**What happened while I was away:** The Chronicle told me about one more raid at 20:39 (3 tiles lost, 4 seized back) and a captured muster flag whose 52 manpower was thrown away because I'm over cap. I noticed on my own that the garrisoned count held at 34, so this time Hugo only took frontier. The 24h summary card still reads "+4 claimed / −17 lost", exactly what it said at 16:44, so tonight's raid never made it into the counters.
+
+**My running model (and how it did):**
+- Coin: 52 vs 52.1 (10th hit). After tonight's builds I predicted town coin = 10 × 1.5 × (1 + 0.6) + 6 = **30.0**, total = (30 + 10) × 1.15 = **46.0**. The game says **46.0** ✓. The Manufactory's +10 instant: 53 → 63 ✓.
+- Integrity bonus is confirmed by the panel's own text: linear from −15% at 0% to +15% at 100% (so 0 at 50%), plus a growth effect of −10%…+10%. My Day 1 formula was right.
+- Integrity geometry: 35 garrisoned × 4 = 140 = 22 open + 10 walls + 2 × 54 borders ✓. Blob 24, 100% threshold 30 (= 1.25 × blob) ✓.
+- Manpower ledger tonight: 1,774 −30 palisade −20 (?) −40 Garrison Many −50 beacon −150 farm −150 manufactory −20 −20 = 1,294. **Every step reconciled except one −20** that happened on its own between the palisade and the truce. The garrison count went 34 → 35 at the same time, so it was an automatic garrison of (541,156). I don't know what triggered it.
+- Food: Fish 10 + Farm 1 = 11. Used: Manufactory 6 + Town support 4 + Palisade 2 − waived 2 = 10 ✓.
+- **Reach model, now broken:** The Day 1 tooltip says my reach is 3 tiles from towns and 5 from my beacons. A beacon 2 tiles away didn't make (541,158) reachable. Either Hugo's reach overrides mine, or reach is measured differently from what the tooltip says. I can't tell which from the screen.
+- Truce price has dropped steadily: 52 → 43 → **0**, which tracks Hugo's mood ("armies are spent"). So it's mood-driven, not size-driven (his garrison count barely moved: 241 → 237).
+- Next: Reserve Custody Cadre in ~3.7 h (70 coin at 46/day). But my town has no free plot for an Ancillary Depot, so the research may unlock something I can't place until the town becomes a City (~4 days).
+
+**Confusion points:**
+- **Food flashed 1 → −1 and Economy showed "11/10, Short 1"** right after the Palisade went in. The breakdown relabelled AFC as "Other +10.0/day", added a food line "Other 2", and the "Waived by upgrades −2" line disappeared. ~10 s later it was back to 9/10 with the waiver. A scary half-minute: a deficit I didn't cause, on the resource that gates my builds. Recovered.
+- **Relay Beacon doesn't extend reach the way the rule text says.** It's Active, "Reach 5 tiles", 2 tiles from the target, and the target is still "Outside your reach". 50 manpower spent to learn the rule text is incomplete. No reach overlay, and nothing in the beacon's info says Hugo's reach wins. Not recovered.
+- **"Inside Hugo Reach" still undefined** (3rd session asking). The tooltip only repeats the ban.
+- The Chronicle's **24h counters didn't update** for the 20:39 raid (still +4/−17). "Held off 10 attacks" and "10 built" did update, so it's specifically claimed/lost that are stuck.
+- Manifest said "+43.4/day" while the Economy said +43.1. Small, but two numbers for one thing.
+- A garrison happened on its own (−20). It's still not in the Chronicle (5th session noting garrisons aren't logged).
+- The floating charge-card button (0/2) sits on top of tile-sheet text and even the Build modal, hiding the first letters of tooltips and tile names.
+- After "Build here", the town sheet reopens with the "Build Farm Plot · Place" bar still live, the same double-place trap as Day 1. I left it alone this time.
+- Diplomacy layout jumped when Hugo's mood text loaded and my first truce tap missed (possibly harness timing).
+
+**Almost-quit moments:** Mild, twice. (1) The food "Short 1" flash. A deficit I hadn't caused looked like the start of a starvation spiral, and it fixed itself 10 s later. (2) Spending 50 manpower on a beacon to test the reach rule and finding the rule text doesn't hold. That is "rules you can only discover by losing" on a small scale. What keeps me in: the core is untouched, garrisoned land held all day, income reconciled to the decimal, and the free truce gives me 24 h of breathing room.
+**Delights:** A **free 24h truce**. The mood line ("armies are spent") told me exactly when to ask, and the deal screen said "Hugo would accept" before I committed. Income prediction **46.0 = 46.0**, to the decimal, after a multi-step build. The new placement flow ("Plot (539,155) · 1 more open · Build here", and the Relay Beacon's Confirm step) killed the double-place problem. Weak tiles went 8 → 4 for 80 manpower, and the list told me exactly which neighbour to garrison. The build queue survived a server update.
+**Time to first meaningful action:** ~10 s (Chronicle, coin prediction). First deliberate action ~60 s (Palisade on the worst weak tile).
+**Tech issues:** Load ~5 s; viewport rescaled during load (harness). **Server update / reconnect banner ~1 min** mid-session; the build I tapped just before it was kept. Food/Economy showed a wrong transient state for ~10 s after a build. Several taps landed one screenshot late (Integrity close, Diplomacy) and one `find`-ref tap only scrolled the sheet (possibly harness). No 2D prompt, no errors.
+**Tap count (repetitive):** Garrisoning 4 tiles took ~3 taps each (find tile, tap, Garrison), ~12 taps total. Garrison Many would have been better, but I had to find each tile on a tilted 3D map first, because the weak-tile chips only move the camera after the panel is closed. Borderline. A "Garrison all fixable weak-tile neighbours" button would remove it.
+**Mood:** 7
+**Open it again tomorrow?** Y. Economy is +7% tonight, defence is the tidiest it's been, I have 24 h of peace, and research lands overnight. My open questions for tomorrow: what Hugo's reach actually is, and whether I can ever garrison my own south-east edge. If the truce ends and Hugo keeps nibbling tiles I'm forbidden to defend, that's my quit path.
