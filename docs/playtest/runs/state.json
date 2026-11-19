@@ -163,6 +163,10 @@
   "d2-1900-newcomer": {
    "finishedAt": "2026-11-19T18:22:47.527653+00:00",
    "summary": "Mood 5/10, 8 of 15 min, returning 'only just'. Friction: no goal after the first step; beacon cost rose 50/70/100/120 unexplained; the wanted building needs 'Frontier Export Charter' with no link or location. Founding Concession's hidden '-2 FOOD slots each' explains her Day 1 food shortage."
+  },
+  "d2-1930-achiever": {
+   "finishedAt": "2026-11-19T19:00:32.235239+00:00",
+   "summary": "Mood 7/10, quit at 16 of 30 min (out of manpower, coin and food). Friction: his only town was never garrisoned, so it made 0 coin and 0 growth for a day, and nothing flagged it; garrisoning it took income 11 to 27/day and rank #23 to #21."
   }
  },
  "lock": null

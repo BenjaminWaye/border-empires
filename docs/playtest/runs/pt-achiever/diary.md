@@ -48,3 +48,50 @@
 
 **Mood:** 6
 **Open it again tomorrow?** Y. I want to see whether Durnurhall passes 89/118 overnight and whether my rank holds at #22. But if tomorrow is "still 3 days to the next Manifest" again, the 30-min sessions will be thin.
+
+## Day 2 · 19:44 · 16 min
+
+**Why I opened it:** Evening check-in. Did Durnurhall pass 89/118 overnight, and is my rank still #22?
+**What I did:**
+- Opened the House Charges sheet first. A stray scroll un-kept my Mythic Concordance card ("Will be dropped"), so I re-kept it. The swap window closes today at 20:29.
+- Profile and Ranks: #22 → **#23** overnight. My row was unchanged (score 94.6, 80 garrisoned, 11.0/day). Chronicle › World showed "YOU #23 ▼1". Chronicle › Yours had nothing new since my own session.
+- Tracker "Next step": built a Relay Beacon (50 MP). That popped a **Waystation · Reward available → Activate**, which became "Discovered: Food site" on a grain tile. Built a **Hydrogarden** on it (food 1 → 4).
+- Used Durnurhall's "Show on map" (it moved the camera this time). Striped tiles = what I still need. Built a 2nd beacon (now 70 → 120 MP, so the price climbs) and 2 Palisades. Forts/Bastions are still locked behind "Titanium Forge Module".
+- Towns tab: my only town, Bramblewhistlenook, showed **0.0 coin/day, growth 0.0/min**. Opened it: it was never garrisoned. Pressed Garrison (180 MP, town + 8 around). Result: coin "+15/day, Fed", growth +6.75/min, "City in ~9d", manpower cap 870 → **1,170**. Two "Town survey completed" cards (Signs of Umbrite / Crystal nearby).
+- Built a **Farm Plot**, my first one (150 MP, nice 8-plot placement grid around the town).
+- Found **Garrison Many…** on a sand tile: 20 MP per tile, multi-select, numbered queue 1–10. Garrisoned 13, then 5 more. Ticked "Garrison towns, docks and tiles around them automatically".
+- Durnurhall: 55 → 56 → 65 (town ring counted) → 74 → **83 of 118** (need 89). Ranks: **#21**, score 94.6 → 140.3, garrisoned 80 → 116, income 11.0 → **27.1/day**.
+- Concordance "Show on map" → fogged tile → **Explore** (drone, 3m 54s). Drone found **"Concordance Relic Discovered: Concordance Resonator"**, right on my border. "Expand To · Need 160 manpower". I had 0.
+- Quit at ~20:00: 0 MP (next +175 in 2h 45m), 10 coin (Manifest needs 40), 1 food.
+
+**What happened while I was away:** Nothing. The game told me nothing (no summary). Same coin, same food, same 55/118, and I'd slipped one rank. I only found out why later: my town had sat ungarrisoned at 0 growth / 0 coin the whole time. Nothing ever told me to garrison it, not yesterday's Tracker "Next step" and not today's.
+
+**Confusion points:**
+- Ungarrisoned town. Towns list showed "0.0 coin/day · 0.0/min", but there was no warning, badge or Tracker step. It cost me a full day of growth and coin. I found it by accident at minute 6. Recovered, but annoyed.
+- Yesterday I thought desert could only take a Beacon or a Palisade (food). Today the same kind of tile offered "Garrison" and "Garrison Many…". Either it's new or it only appears in some states. That's the cheapest route by far (20 MP vs 70–120 for a beacon) and I'd been doing it the expensive way.
+- Relay Beacon cost silently escalated 50 → 70 → 120 MP and 8 s → 1m 8s. No "cost rises with each beacon" explanation.
+- Concordance charge still says "Beacon not found yet" after the "Concordance Resonator" discovery, which sits 4 tiles from the marked spot (570,261 vs 566,261). Is that my beacon or not? Unclear. Stuck, not recovered.
+- Seat of Copperwhistleburrow card has no progress counter. "Show on map" jumps to a single fogged tile, so I couldn't tell whether my own town counts (I think not).
+- Ranks › Town Control says "You · 0/198 towns" even after I garrisoned my town.
+- Chronicle › World said "YOU #23 ▼1" while profile/Ranks said #21 (stale). Chronicle › Yours "+17 claimed" didn't move after ~30 garrisons; "built" went 13 → 19.
+- Build › Fortify: the first tap on the Fortify row was ignored every time and needed a second tap. "Place" still shows no cost until the tier picker.
+
+**Almost-quit moments:** ~19:46, seeing the overnight result: 55/118 unchanged, rank down 1, coin still 10. Then at 20:00, when I found the Mythic relic seconds after spending my last 100 MP on desert tiles. "Need 160 manpower" and a 2h 45m wait killed the session. I did quit there, 14 min under budget.
+
+**Delights:**
+- Discovery popups: Waystation → Food site, two Town Survey clues saved to the Chronicle, and the Concordance Relic reveal. Exactly the "first time you found X" moments I want.
+- Garrison Many with the numbered 1–10 queue ticking down. Watching Durnurhall jump 56 → 83 in about 5 minutes was the best stretch of either session.
+- Town panel "Growth to City 17,602 / 100,000 · City in ~9d". A real progress bar with an ETA.
+- Garrisoning the town: cap +300, income more than doubled, rank #23 → #21, score +45. Big visible numbers.
+- Farm Plot placement grid (8 glowing plots) looked great. "Show on map" now actually moves the camera.
+
+**Time to first meaningful action:** ~60 s (re-keeping the Concordance charge). First thing that moved a number: Beacon + Waystation at ~2.5 min.
+**Tech issues:**
+- Final viewport 375x667 → frame 750x1334. The emulated size reset to 800x600 right after load again and had to be re-applied (possibly harness).
+- A scroll gesture on the House Charges sheet toggled a kept card off (possibly harness: scroll registered as tap). Kept cards un-keep with one tap and no confirm, which is risky.
+- Laggy taps: several taps landed one screen late (Chronicle opened then closed; a Palisade confirm tap fell through and selected a plains tile; a Close tap seemingly went to the map). Possibly harness.
+- Ranks and Profile pages don't scroll with wheel or drag (drag selects text). I had to jump to elements. Ranks rows re-render constantly (refs go stale).
+- Waystation "Activate" popup was partly hidden behind the "Next ›" tracker button.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. I'm 6 tiles from Durnurhall's 89 and 160 MP from garrisoning a Mythic relic, and the next Manifest is about a day away at 27/day. All three should tick tomorrow. But both sessions ended the same way: everything I can do runs out in 15–25 minutes and then it's timers. If tomorrow does the same, I'll start drifting.
