@@ -36,3 +36,5 @@
 - 2026-11-19 21:50 CET: staging deployed mid-run, 91a52d4ca → cf5aac272 (#2877 ). pt-craftseeker found her last AFC lost when signing in.
 - 2026-11-19 22:43 CET: staging deployed mid-run, cf5aac272 → b52aab673 (#2873 #2876 #2878 #2879 #2880 #2881 #2882 )
 - 2026-11-19 23:07 CET: staging deployed mid-run, b52aab673 → cc7ac7745 (#2884 )
+- 2026-11-19 23:43 CET: staging deployed mid-run, cc7ac7745 → 12615b3db (#2885 #2883 #2886 )
+- 2026-11-20 00:06 CET: possible diplomacy issue (pt-explorer, first session on 12615b3db/#2885): Maren's deal screen said it would accept a truce for 16 coin, then declined; the counter-offer vanished before Confirm could be tapped (maybe harness timing). Also: territory lost overnight vanished from the minimap; queued expansion/Hold flag started a war with Maren unprompted.

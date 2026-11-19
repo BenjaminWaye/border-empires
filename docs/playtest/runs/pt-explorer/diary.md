@@ -122,3 +122,66 @@
 **Mood:** 5
 
 **Open it again tomorrow?** Y, but only just. The Day 2 slot is late night, and I'll go if I can aim the drone somewhere that isn't next door, or if the east line hits a rival or something that isn't grain. Another night of "GRAIN (1 tile)" and I'm drifting.
+
+## Day 2 · 23:53 · 12 min
+
+**Why I opened it:** Late night in halls. Last night I said I'd give it one more go if the drone could reach somewhere that wasn't next door, or if my east line ran into something that wasn't grain.
+
+**What I did:**
+- Loaded straight into a red card: "Clara offers a 12h truce. Attacked you in the last day · took 67 tiles, Lumenorawake Lens and Voltfocus."
+- Read the Chronicle: Clara started hitting my east line at (270,29) at 12:05 and took Voltfocus at 19:59. By 21:27 she'd taken 67 tiles and 3 of my 4 towns. She'd been offering a truce since 08:01.
+- Accepted the truce. Diplomacy now shows Clara as the first empire I've met (Truce 12h, 289 tiles; I have 20). Her Profile has **Show on map**, which took me to her land: orange stripes over the forest where Lumenorawake Lens used to be, right next to my capital.
+- Tried to close a tile panel and hit "Break Truce" by accident. Luckily there's a clear confirm screen, so I cancelled.
+- Opened the minimap. My long east spear from last night is gone from it, so the explored area is back to a small blob around the capital.
+- Opened the cards button (House Charges) by accident and found the best thing in the game so far: three named secret places near my landing. **Copperburrow Waste** is a desert of 43 tiles, **Runabrae Frostland** a tundra of 187 tiles ("Our surveyors want Runabrae Frostland entered in the charts under the House's name"), and **Seat of Qadarorbazaar** is a town. Each has **Show on map**, which draws a dotted circle in the fog.
+- Sent the drone into the Copperburrow circle at (201,30). On the way it revealed land west of the lake: grassland, a sand coast at (217,21) and open sea at (212,27). Used Expand To for a 14-tile line west toward the sand (140 manpower).
+- Report: "GRAIN (2 tiles)". No desert. The second time I pressed Show on map for Copperburrow, no circle appeared.
+- Second drone to (206,34): "1 waystation, GRAIN (2 tiles)". When I pressed Show, the spot was already fogged again, so I never saw the waystation.
+- Meanwhile a "Town captured: Lumenaerie (240,11)" popup appeared, then "Victory: Sand (226,46) was conquered from **Maren**". I hadn't attacked anyone on purpose. The Tracker shows a flag "Hold (226,44) 130/150" and "Battle at (225,48)" that I don't remember setting up. Diplomacy now says I'm at **WAR** with Maren.
+- Tried to make peace. Suggest deal said Maren "would accept a 24h truce" for 16 coin, but when I offered, Maren declined because they "want the war over". They countered with 24h for 24 coin. I tapped Accept, then Confirm, but the confirm card kept vanishing before my tap landed and then the request disappeared. Maren is still WAR.
+- Garrisoned Lumenaerie (Dev 1/3), then stopped.
+
+**What happened while I was away:** The game told me plainly on load with the truce card, and the Chronicle had a good 24-hour summary: +14 claimed, −67 lost, −3 towns, "you held off 4 attacks". But nothing warned me while it was happening, and I had no idea Clara even existed until she'd eaten the whole east line. All my exploring east (sand, hills, the grain farm, the dark mountains) is gone, and it's been wiped from my map memory as well. I'm #34 in the sector; Clara is #5.
+
+**Map of the world so far:**
+- North: the ridge at y≈4–8 is unchanged. Lumenaerie (240,11) is a tundra town under the ridge east of the capital, which is now mine.
+- Centre: capital Prismelharbor Array (232,11) and the AFC at (232,17). This is all I have left, roughly 20 tiles plus whatever the queued line adds.
+- West (new): across the lake/river there's a strip of forest and grassland with grain, a sand coast at about (217,21) and open sea from about x≤212. The Copperburrow Waste and Qadarorbazaar circles sit out here at around (201–209, 20–34). I still haven't seen any desert.
+- South: a river valley running south to about y≈48 where Maren's land starts. Sand at (226,46) was taken from Maren.
+- East: **Clara's** territory (orange stripes) now covers the old forest belt from about x≈239 eastward, including Lumenorawake Lens, Voltfocus and my whole old east spear to x≈285.
+- People: Clara (truce, rank #5, 305 tiles), Maren (war, 149 tiles, "Warlike"). 38 still not met. Niko leads with 1,202; Niko vs Kara and Freja vs Rowan are the big wars.
+- Resources seen: grain, grain, grain, plus 1 waystation I never got to look at. The fourth town gave the same "Blackwood canopy west → Umbrite" clue again.
+
+**Confusion points:**
+- **Tiles I explored got un-explored.** The minimap lost my whole east line, and a drone reveal re-fogged within about 2 minutes, before I could look at the "1 waystation" it found. As a mapper this hurts the most. I expected explored land to stay on my map, even as "last known". I didn't recover.
+- **I'm at war and didn't start it.** A flag/hold at (226,44) and a battle at (225,48) appeared in the Tracker. I have no memory of raising a flag, and "Victory … conquered from Maren" was the first I heard of Maren at all. I expected Expand To to stop at another empire's border, not start a war. About 3 min spent working this out, and I'm still not sure.
+- Maren's deal screen said they would accept, then they declined with "wants the war over" as the reason. That contradicts itself.
+- The truce counter-offer card vanished before I could press Confirm three times in a row, and then the request disappeared from Requests entirely (possibly harness, but I lost the truce).
+- "Show on map" for Copperburrow gave a circle the first time and nothing the second.
+- The drone found "GRAIN (2 tiles)" right inside the desert's circle. Either the circle is huge or the target is off. The drone still takes about 4 minutes.
+- Tile panel showed (241,31) as "Unclaimed" and "Fogged — last known" while it was drawn in Clara's stripes.
+- The "Showing: Seat of Qadarorbazaar" bubble stays on top of other panels (it sat over the AFC Modules grid).
+- The card icon sits over the "Show" button on scout reports, so I could only tap its edge.
+
+**Almost-quit moments:** At load (minute 0), seeing "took 67 tiles … and Voltfocus" hit my quit trigger, "exploring gets you killed with no warning". My long line of exploration was exactly what got eaten. The House Charges cards pulled me back in. I really did stop at minute 12, after the war with Maren appeared out of nowhere and the waystation re-fogged before I could see it.
+
+**Delights:**
+- **House Charges / named regions.** Copperburrow Waste, Runabrae Frostland and Qadarorbazaar, each with a little flavour line and a dotted circle in the fog, are exactly the "go chart this place" goals I've wanted since Day 1. I just wish I'd been shown them on Day 1 instead of finding them by accident on Day 2.
+- **Show on map for empires.** Finally a way to find out where a rival is.
+- Nation names written across the map in 3D ("WAYFINDERS", "CLARA").
+- The drone reveals land along its whole flight path, not just at the target, and the radar sweep looks great.
+- The Chronicle's 24-hour summary card is clear, and Break Truce has a proper confirm screen.
+- The Chronicle World tab (Niko 1,202, "Open war", "Bloodiest battle") makes the sector feel alive.
+
+**Time to first meaningful action:** ~20 s (the truce card was on screen at load; accepted at ~1 min after reading the Chronicle).
+
+**Tech issues:**
+- Screen size 375x667 (frame 750x1334 checked OK). The frame dropped to 800x600 once during load again and I had to set it again (harness).
+- Constant one-action lag: Towns, Chronicle tabs, the minimap button and Next each needed an extra screenshot. Taps sometimes landed on whatever had moved under them (possibly harness). One close-tap landed on "Break Truce".
+- The House Charges list, Chronicle list and town-captured popup wouldn't scroll with a swipe or mouse wheel; swiping selected text instead (possibly harness, same as Day 1).
+- Toast and confirm cards (truce counter-offer) disappeared within about 1 s, before a tap could land (possibly harness).
+- No 2D-switch prompt appeared.
+
+**Mood:** 4
+
+**Open it again tomorrow?** N, probably. The House Charges are the hook I wanted: I'd come back for Runabrae Frostland if I knew the map would *remember* what I chart. But I lost everything I explored to someone I'd never seen, I've been put into a war I didn't choose, and the drone keeps saying "GRAIN". The Day 3 afternoon slot is a coin-flip at best.

@@ -95,3 +95,49 @@
 - No low-FPS / switch-to-2D prompt.
 **Mood:** 6
 **Open it again tomorrow?** Y. Probably the evening session. Honest, pretty, and the scout→fish loop was fun. But after two Photo-mode traps and still nothing to support the devs with, I'm in slow-drift mode, not hooked.
+
+## Day 2 · 23:44 · 7 min
+
+**Why I opened it:** Only session today, late on the sofa. I wanted to see what happened overnight and whether Photo mode was fixed. If it was, that's where I'd want to spend money.
+**What I did:**
+- Loaded in. A truce offer was waiting: "Maren offers a 12h truce · Attacked you in the last day · took 90 tiles and Arcysrelay". Tapped Accept. Diplomacy confirmed "Truce 12h".
+- Chronicle → Yours: a clean "Last 24 hours" summary (+8 claimed, -90 lost, -1 town lost, 0 built, "you held off 17 attacks"). Then a timeline of each loss with "Show" buttons.
+- Shop check: Settings (same list as yesterday) and Diagnostics & Support, which is just debug info. Chronicle → Updates had seven notes today (truces, alliances, food tracker, House Charges, scout drones). Nothing about a shop, cosmetics or Photo mode. **Still nothing to buy anywhere.**
+- Tested Photo mode from Settings. **Trapped for the third time** (details below). Force-closed (reload).
+- Tracker → "Manifest affordable" → commissioned Hyperfeed Seedstock for 40 Coin. Food went 3 → 6.
+- Tracker → Manufactory at Vesperharbor Lens. Built two, using the new "Build here / Cancel" placement bar. Coin went 37 → 57 within a few minutes.
+- Built 2 Relay Beacons (one from the tracker, one from a tile sheet) and garrisoned 2 frontier tiles.
+- Towns → Arcysaerie Lens → Farm Plot, then a Manufactory. Dev slots showed 2/3 busy.
+- Checked House Charges. My "Seat of Arcysrelay" card now says "Not held" because Maren took that town. Ranks: 2/198 towns. Empire page: rank #27.
+- Stopped at 7 min.
+**What happened while I was away:** The game told me clearly: truce card on load, then the Chronicle's 24-hour summary. I lost 90 tiles and a town to Maren and kept a few tiles. Nothing hid it. It stings, though, because the town I lost was the one my secret House Charge is about. Coin had built up to 77.
+**Confusion points:**
+- Photo mode, third time. I tapped "Exit Photo Mode" while it was visible, and the button just faded. I tapped the sea to wake it, it came back, and I tapped it again: it faded again. I also tapped it by element reference: same. The HUD never came back, and only a reload got me out. 3/3 sessions now. Stuck ~1 min, recovered by force-closing.
+- Build sheets still give no "started" confirmation. After "Build here", the town sheet comes back with a "Build Manufactory · **Place**" (or "Build Farm Plot · Place") row, which looks like it's asking me to place it again. That's exactly how I double-built a farm yesterday. This time I knew not to tap it. Only the food number dropping and the timer on the map told me it worked.
+- The "0/2" House Charges card icon floats over everything. It covers the first letters of tile titles ("F…ST (209, 93)"), the Military tab inside the town sheet, the tracker's "Build a Manufactory" line and the minimap.
+- The Relay Beacon placement label ("Build Relay Beacon 50 m.p.") is so big it covers the tile it's about to go on, so I couldn't see where it was going. The bar says "click a tile" on a phone.
+- The top bar showed different numbers before and after a reload (Food 3 / Integrity 90% → Food -1 / Integrity 100%, then back to 3 / 90% a few seconds later). For a moment I thought something bad had happened.
+- Closing Settings from a sub-page still takes 2 taps (Close → Settings list → Close).
+- Coin went 37 → 47 → 57 in about 3 minutes, but the tracker says "+57.6/day". I don't understand where the bursts come from. Nice, but unclear.
+**Almost-quit moments:** 23:46, Photo mode trap number three. Yesterday I said a third time and I'd stop trusting the app, and that's how I feel now. I did my quick chores (research, factories, farm) because they're fast and satisfying, then left early instead of exploring. It's the feature I'd most like to pay for, and it's the one that's broken.
+**Delights:**
+- The truce offer was right there on load, with the reason in plain words. One tap and I was safe for 12h. Very respectful of someone who plays once a day.
+- The Chronicle's "Last 24 hours" box is exactly what a busy player needs.
+- The new "Build here / Cancel" bar with glowing plots ("tap another glowing plot to move it, 4 more open") is a real improvement on yesterday's silent Place button.
+- The tracker chain (Manifest affordable → Manufactory → Relay Beacon) got me through four useful actions in about 3 minutes.
+- Still zero ads, offers, nags, timers-for-gems or premium currency.
+**Monetisation notes:**
+- What exists: still nothing. I checked Settings and all its sub-pages, the empire/crest page, Chronicle Updates and every bottom tab. No shop, cosmetics, premium, supporter pack or subscription.
+- Pay-to-win: none. Losing 90 tiles to Maren felt like a game loss, not a wallet loss. Nobody could "buy" a shield, and the truce is free.
+- Pressure tactics: none commercial. The truce has a 12h timer and charge swaps have a deadline, but both are gameplay.
+- Where I'd have paid tonight: a working Photo mode with save/share and crest frames; a crest designer (still a plain "V" on pink); manufactory/beacon skins in my colour. I'd also pay for a "Founder" or supporter badge. **I would not pay for a truce or shield.** I'm glad that's free.
+**Time to first meaningful action:** ~15 s from load (accepted the truce).
+**Tech issues:**
+- Tap check: 375x667 gave a 750x1334 frame on the first screenshot, then the pane rescaled to 800x600 once the game loaded. Tried 375x580, which gave a 750x1160 frame and held all session. Final size **375x580**.
+- Screenshots often lagged one action behind. Two early taps (a map tap and the Diplomacy tab) seemed to land on the map tile under an opening sheet; the retry worked (possibly harness).
+- A tile sheet's ✕ didn't close it on the first tap. It closed on a later tap (possibly harness lag).
+- After the first reload the HUD was hidden until I tapped the map once. That's fine as an idle-fade, but it looked like Photo mode at first glance.
+- Photo mode exit is broken, now 3/3 sessions (coordinate tap ×2 after waking it, plus element-reference tap). I count this as a game bug.
+- Load ~13 s ("Drawing your map… Step 5 of 5"). No low-FPS / 2D prompt.
+**Mood:** 5
+**Open it again tomorrow?** Y, probably, but only for a quick lunch check: my truce runs out at 11:45. The game is fair and honest, and the build flow got better. But Photo mode has trapped me three times out of three, and there's still nothing to support the devs with. I'm drifting.
