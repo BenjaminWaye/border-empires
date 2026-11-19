@@ -29,3 +29,4 @@
 - 2026-11-19 03:13 CET: staging deployed overnight, 2716f7d33 → abd6412cc (#2819 #2850 #2858 #2860 #2862 #2863 #2864 #2865 #2866 #2867 #2870 #2871 )
 - 2026-11-19 08:32 CET: staging deployed mid-run, abd6412cc → d3bd84054 (#2857 )
 - 2026-11-19 08:58 CET: staging deployed mid-run, d3bd84054 → 49adb4c60 (#2869 )
+- 2026-11-19 10:53 CET: Farm Plot (#2853) used by pt-grandparent to feed an unfed town; it worked, but Fed state lagged 1-2 min and the town's 'how to feed' hint doesn't mention Farm Plot.

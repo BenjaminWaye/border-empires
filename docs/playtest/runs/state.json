@@ -123,6 +123,10 @@
   "d2-1015-snacker": {
    "finishedAt": "2026-11-19T09:30:37.675652+00:00",
    "summary": "Mood 6/10, about 1 min, her calmest open; two beacons built. Friction: no 'built' confirmation; beacon cost went 50 to 100 with no reason (6th+ beacon rule) and food 6 to 5 (beacon takes a FOOD slot), both unexplained on screen."
+  },
+  "d2-1040-grandparent": {
+   "finishedAt": "2026-11-19T09:54:06.983931+00:00",
+   "summary": "Mood 7/10 (up from 5), 9 of 20 min. Fixed her unfed town with 'Build Farm Plot' (first Farm Plot use in the run). Friction: Fed/Unfed state disagreed across screens for 1-2 min; the town hint ('garrison grain or fish') doesn't mention Farm Plot."
   }
  },
  "lock": null

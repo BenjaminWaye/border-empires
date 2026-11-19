@@ -55,3 +55,57 @@
 **Mood:** 5
 
 **Open it again tomorrow?** Y, probably, for one more cup of tea. I want to see if my towns grew and whether the Chronicle tells me what happened. But if my second town is still "Unfed" and I can't work out why, I'll likely give up.
+
+## Day 2 · 10:40 · 9 min (wall clock 10:44–10:53; stopped early, contented)
+
+**Why I opened it:** Mid-morning tea. I wanted to know whether poor Vesperfocus was still "Unfed" and whether the Chronicle would tell me what happened overnight.
+
+**What I did:**
+- Opened the Chronicle first, as the guide told me to yesterday. Closed the "Your House has handed you 3 sealed charges. Keep 2." note that sat on top of it.
+- Towns: Vesperfocus showed 24.0 coin/day and +6.5/min, as if it were fine. When I tapped it, it said "City growth paused (town is unfed)", Coin +0/day, with a red hint: "no coin · garrison grain or fish in reach".
+- In the town's Build list I found **Build Farm Plot**: "Town folk farm a plain support tile: +1 FOOD slot". I tapped it. The town's little plots lit up green and asked "Build here", with a Cancel button. I pressed Build here. After a 1-minute timer, Food at the top went from −1 to 0, and the Economy page said "Food 5 / 5 Full".
+- The town still said Unfed for another minute or two. Then it switched to "Fed, +24/day, City in ~9d". Hooray.
+- Tapped "▸ Next" (top left). A **Tracker** opened: "Dev slots: Garrisons and builds running at once", with Next steps. I followed them: "Build a Relay Beacon" (Confirm, 50 m.p.), then "Manifest affordable", which opened the Manifest on Hyperfeed Seedstock. I read the little "Hydrogarden" info card ("adds FOOD slots on grain tiles") and commissioned it for 40 coin.
+- Tapped one of my grain fields. It offered "Build Hydrogarden, 80 manpower, 1m, +2 FOOD slot", so I built it. Food went to +2.
+- Peeked at Chronicle → World and Updates, and at my House Charges.
+- Tapped the big "Capacity / over cap" circle and read "How manpower works".
+- The Tracker's last suggestion was "Build a Manufactory, more Coin from Lumenionfocus Ring". I built one (Build here, 1m). Coin went 12 → 22 when it finished. The Tracker also said "Next Manifest 70 Coin, ready in 20h 15m", so that's tomorrow's treat. I stopped there.
+
+**What happened while I was away:** Very little, as far as the game told me. Chronicle "Last 24 hours" showed only my own things from yesterday (+5 claimed, +2 towns taken, 1 built) and two "Signs of Crystal / Umbrite nearby" clues. Nothing said "while you were away". Lumenionfocus grew from about 23k to 40.5k people. Vesperfocus was stuck at exactly 16,982 all night because it was unfed, but nothing in the Chronicle told me that. Coins were 51, which didn't feel like much after a whole night at "+68.8/day". The Rank showed #27 on my page but "You #26 ▲2" in the World tab, and later #26 on my page too.
+
+**Confusion points:**
+- **The Towns list fibbed.** At first it showed Vesperfocus at 24.0 coin/day, +6.5/min, with no "Unfed" label. Inside, the town said Unfed and +0/day. After my farm plot the list flipped to "0.0, Unfed". Then a minute later the town flipped back to Fed. I didn't know which screen to believe (about 1 min).
+- **Food "Full" but town "Unfed".** The top bar said 0 and the Economy page said "5 / 5 Full", yet the town still said Unfed for a minute or two. I thought my farm hadn't worked. It sorted itself out, but nothing told me to wait.
+- The red hint said "garrison grain or fish in reach". What actually fixed it was a Farm Plot, which the hint didn't mention. I found it by luck in the Build list.
+- After "Build here" (Farm Plot and Manufactory), it dropped me back on the town page with a second "BUILD FARM PLOT / PLACE" bar. I wasn't sure whether I'd built it or still had to press Place. I didn't press it, and luckily it had worked.
+- The Tracker kept saying "Build a Relay Beacon" after I'd built one. Did it count?
+- The Chronicle didn't list anything I did today (farm plot, beacon, hydrogarden, research). "Built" still said 1.
+- The Hydrogarden line in the Manifest just said "build on a garrisoned grain tile", not what it's *for*. I had to tap the little picture to learn it adds food.
+- "Food upkeep: 4 slots" and "Build plots: 7 open" on the same card, and "Slots" in the Towns list changing 3 → 2. Too many kinds of "slots".
+- **Words I didn't understand:** MP (the Tracker says "50 MP", elsewhere it's "m.p."), Dev slots (explained now, thank you), "over cap" / "Capacity" (the manpower page explained it nicely once I opened it), batch, Consignment, Crew / Office, Tier I, Titanium Forge Module, Reveal Titanium, Sector Contest, House Charges / "hold them at season end", Noctwatch Isle, Road of Quartzfocus Lens and Lumenionspire, Court's Ancillaries, Vivarium, Luxury Biota, Refractive ground, Umbrite, Trade Town ("Manpower cap −40% · Regen −40%"), Integrity (still 90%, still unexplained).
+- The beacon placement said "click a tile to move". I'm on a phone, I tap.
+
+**Almost-quit moments:** None really. There was a wobble when the World news said "Open War… Kara is bleeding worst… Bloodiest Battle… 300 manpower in a single assault". It made my tummy drop: are they coming for me? Nothing says whether I'm safe. Diplomacy says "You haven't met any other players yet", which was oddly comforting.
+
+**Delights:**
+- **I fixed my hungry town!** The Farm Plot placement with glowing green plots and a "Build here / Cancel" button is exactly how I want things to work: show me, then ask me.
+- The **Tracker** ("Next") is lovely. It gives plain next steps, and "Next Manifest 70 Coin, ready in 20h 15m" gives me something to come back for.
+- The "How manpower works" note is in proper sentences. More of that please.
+- Food going −1 → 0 → +2 in the top bar, and "City in ~9d" on Vesperfocus.
+- The Manufactory paying +10 coin when it finished.
+
+**Time to first meaningful action:** about 90 s (opened Chronicle, then Towns, then tapped Build Farm Plot). The first thing that mattered, food back to 0, came at about 2.5 min.
+
+**Tech issues:**
+- Final phone size 375×580 (frame 750×1160). The first screenshot after load came back 800×600, but re-applying the size fixed it.
+- Mouse-wheel scrolling did nothing in the Chronicle, the town card or Your Empire. Dragging sometimes scrolled and sometimes just highlighted text in blue (possibly harness).
+- The screen often lagged one action behind. Tapping "Towns" while the Chronicle was open did nothing until I closed the Chronicle. My second tap on the Hydrogarden info "×" closed the whole Manifest (possibly harness).
+- The House-charges toast sat on top of the Chronicle's Resource Surveys.
+- The Capacity circle covers the build timer of the Hydrogarden field next to it.
+- The beacon timer showed "00:00" straight away.
+- The Towns list and the town card disagreed about fed/unfed (see above). It looks like a real stale-data issue, not the harness.
+- No low-frame-rate / 2D prompt seen.
+
+**Mood:** 7
+
+**Open it again tomorrow?** Y. Both towns are fed and growing, and the Tracker told me my next research is ready in about 20 hours. That's my morning treat sorted. If the war news ever turns up on my doorstep with no explanation, I'll be less keen.
