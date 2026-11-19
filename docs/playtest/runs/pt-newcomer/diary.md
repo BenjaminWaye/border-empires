@@ -76,3 +76,71 @@
 **Mood:** 5/10. It's pretty and there's a nice cosy-building game hiding in there, but for the first 10 minutes I was guessing through a wall of words with no tutorial.
 
 **Open it again tomorrow?** Y, tentatively. My town is "City in ~6d", I want to see what the pink flowers are, and nobody has attacked me. But if Day 2 opens with another jargon screen or someone attacking me, I'm out.
+
+## Day 2 · 19:14 · 8 min
+
+**Why I opened it:** After dinner. I wanted to see if my town had become a City and finally work out what the pink flowers are.
+
+**What I did:**
+- Opened the app straight onto my map. There was no "welcome back" and no summary of what happened overnight.
+- Tapped "Next". The Tracker said "Build a Relay Beacon (50 MP)", so I did (ghost + Confirm, same as yesterday). It completed instantly.
+- Tapped my town. Prismvault Ring now says "City in ~3d" (yesterday ~6d). Found "Build Farm Plot" under Town Support. Glowing plots + "Build here" was lovely, and a little drone flew over it while it built. Food went 4 to 5.
+- Chronicle "Yours": "Last 24 hours: +6 claimed, 0 lost, 0 towns lost, 5 built". Nobody attacked me.
+- Panned to the pink flowers. "Luxury biota", "Beyond your reach". The ⓘ explained that reach comes from towns/beacons and that a Relay Beacon extends it.
+- Tapped Next again ("Build a Relay Beacon", now 70 MP) and moved the ghost north toward the flowers.
+- Opened House Charges. "Show on map" now toggles a highlight, but the camera went to a foggy coast with an orange outline and no towns or road visible.
+- Towns tab: still 1 town. Diplomacy: still nobody has met me (0 of 37).
+- Explored a fog tile. A drone with a radar sweep flew out ("Back in 47s"). Its report: "found nothing new".
+- Went back to the flowers: Garrison was now available! The beacon I placed brought them into reach. Garrisoned two.
+- Tried to build on a flower tile. "Build Cultivation Estate, Requires Frontier Export Charter". I couldn't find that anywhere: tapped the text, then looked in Manifest and in AFC. Dead end.
+- The AFC page showed my Day 1 pick, "Founding Concession: +50% Coin | −2 FOOD slots each". So *that* is why my food went short yesterday.
+- Opened the magnifier button hoping for search. It's a minimap with Terrain/Diplomacy/Resources lenses and a clear colour legend.
+- Ticked "Garrison luxury biota tiles automatically". That queued the rest of the flower tiles (numbered 1–3).
+- Integrity: "Show weak tiles (15)". The flower tiles I'd just garrisoned topped the list in red. Garrisoned two jungle tiles to fill gaps. Integrity stayed at 90% (it says new empires keep 90% until 50 tiles), so I couldn't tell whether it helped.
+- Stopped. Next only ever says "Build a Relay Beacon".
+
+**What happened while I was away:** The game didn't tell me anything on opening. I had to go to the Chronicle myself, where it was clear and calming (+6 claimed, 0 lost, beacon completed yesterday 19:27). The town progressed from ~6d to ~3d to City, which felt nice once I found it. Coin was 27, so it barely grew overnight.
+
+**Confusion points:**
+- **No overnight summary on open.** I expected a "while you were away" card. I found the info in the Chronicle on my own after ~1 min. Recovered.
+- **The Tracker is stuck on one suggestion.** Every time I opened it, it said "Build a Relay Beacon". The cost rose 50, then 70, then 100, then 120 MP with no explanation. It never mentioned the farm plot, the flowers, or what to do with coin. Is the whole game building beacons?
+- **"Requires Frontier Export Charter"** is a dead end. It's not a link, and it's not visible in Manifest or AFC. Stuck ~1.5 min, didn't recover.
+- **The flowers are "House-supplied intoxicants [that] keep the civilians of large towns dependent".** I thought they were pretty flowers. That's a bit grim for something I was excited about. Also jargon: "biota slots", "tier of manpower", "Cultivation Estate", "City, Great City or Metropolis".
+- **Garrisoning the thing I wanted made me "weaker".** The flowers immediately showed up as red weak tiles with 3 open sides each. I didn't lose anything (90% floor), but it felt like being told off.
+- **Founding Concession's "−2 FOOD slots each"** is why my food went short on Day 1. Nobody warned me when I picked it, and I only saw it today by accident.
+- **The big gold button changes job depending on the tile.** On some tiles it's Garrison; on others "Build Relay Beacon (120 m.p.)" with plain Garrison as a small text link. I accidentally started a beacon placement once because the panel had shrunk and the gold button moved under my thumb (cancelled it).
+- After "Build here" on the Farm Plot, it bounced me back to the town page showing a "Place" button. I wasn't sure it had worked until I saw manpower drop on the map.
+- The beacon placement label ("Build Relay Beacon 70 m.p.") covers the exact tile it's placing on, so I couldn't see where my beacon would go.
+- House Charges "Show on map" still doesn't show me the towns Auriharbor/Arcwake, just an outline round fog and sea.
+- The magnifier icon isn't a search; it's a map. Fine, but I expected search.
+- "Your frontier" vs "Your garrisoned land" labels: I get it now from context, but "frontier" was never explained.
+
+**Almost-quit moments:**
+- ~5 min: the "Frontier Export Charter" dead end. I'd finally reached the flowers and then couldn't do anything with them. If the weak-tiles thing hadn't given me a small job, I'd have closed the app there.
+- No attacks, no jargon screen on open, so nothing made me want to quit outright.
+
+**Delights:**
+- **Cause and effect clicked.** I read "a Relay Beacon extends reach", placed one toward the flowers, and then the flowers became garrisonable. First time I felt clever rather than lucky.
+- Build Farm Plot: glowing plots, "Build here", a little drone buzzing over the construction. Pure Townscaper.
+- The explore drone with its radar sweep and "Back in 47s" bubble.
+- The Chronicle's "Last 24 hours: 0 lost" box was calming.
+- The minimap lenses and the resource colour legend; the pink tint stays on the map after closing it.
+- "Garrison luxury biota tiles automatically" queued everything with little numbers. Helpful.
+- "Show weak tiles" paints them red on the map. Very clear, even if it made me feel bad.
+- City in ~3d: my town is visibly growing.
+
+**Time to first meaningful action:** ~15 s (Next → Build a Relay Beacon → Confirm). The first thing I *chose* myself (Farm Plot) was at ~45 s.
+
+**Tech issues:**
+- Phone size 375x667 (frame 750x1334). As on Day 1, the pane reported an 800x600 frame right after load. I re-applied the size and it held for the rest of the session (possibly harness).
+- Screen often lagged one action behind (Next, Build Farm Plot, Chronicle, closing panels). Fresh screenshots fixed it (possibly harness).
+- The tile panel's X took two taps to close twice (Build panel and flower tile panel) (possibly harness).
+- The round "0/2" card-stack button overlaps content: the "Beyond your reach" explainer text, the Build header in the town panel, the scout report's "Show" button, and the Integrity text.
+- The "Unexplored — terrain unknown" tooltip still overlaps the tile title.
+- Manifest countdown wobbled: "11h 9m" at start, then "10h 17m", then "10h 18m" a few minutes later.
+- A drag on the map once reported "page navigated during drag", with no visible effect (possibly harness).
+- No low-frame-rate prompt this session.
+
+**Mood:** 5/10. Better moments than Day 1 (the beacon→flowers "aha", the farm plot), but the game still doesn't tell me what to aim for. The Tracker repeats itself, and the one thing I wanted to build is locked behind something I can't find.
+
+**Open it again tomorrow?** Y, but only just. I want to see the town become a City and whether the Manifest unlocks the flower thing. If Day 3 opens with the same "Build a Relay Beacon" and nothing new to do, I'll drift off.
