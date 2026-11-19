@@ -197,3 +197,43 @@ Harness: viewport 375x667. It gave 750x1334 on the first screenshot, the pane re
 **Tap count (repetitive):** nothing over 10.
 **Mood:** 6
 **Open it again tomorrow?** Y, but nervously. Tonight I need to know how the war started, whether garrisoned/palisaded tiles actually hold against Hugo's raids, and whether the "coin per hour from future income" truce is affordable. Spending my 1,774 over-cap manpower on garrisoning the attacked edges is now the obvious move.
+
+## Day 2 · 12:45 · ~3 min (wall clock 12:49–12:52; budget 5)
+
+Harness: viewport 375x667. It gave 750x1334 on the first screenshot, the pane rescaled it to 800x600 during load, and after re-applying 667 post-load it held at 750x1334 for the rest. Renderer: 3D.
+
+**Why I opened it:** Lunch check-in. Check the coin prediction, see whether Hugo hit me again, and spend my over-cap manpower garrisoning the edges he attacks.
+**What I did:**
+- Load: Coin **41**. I predicted 34 + 3.8 h × 43.1/day ≈ 40.8. **Correct** (8th straight hit). Manpower 1,774 / 1,170, unchanged. Integrity 100%.
+- Chronicle, Last 24 h: +4 claimed, **−12 lost**, 0 towns lost, 6 built. "Hugo took 12 of your tiles · you took 3 · you held off 5 attacks." New since breakfast: 12:39 "Your tile held: repelled 2 attacks from Hugo · seized 2 of their tiles". 12:40 "**Lost 8 tiles to Hugo**" (537,160).
+- Integrity → "Great shape! For **37 garrisoned tiles**…" (34 last night + 3 from Garrison Many = 37 ✓). So none of the 8 lost tiles was garrisoned. Show weak tiles (9): worst is (542,157), "3 open sides: east and south (rival land) and west (your ungarrisoned land)".
+- Tapped the (542,157) chip twice. Nothing changed while the panel was open. After closing it, the camera *had* moved to that edge.
+- Tapped my ungarrisoned frontier tile (541,158) to garrison it. Tag: "Inside Hugo Reach ⓘ". The Garrison button is greyed. The ⓘ says: **"Can't garrison inside another empire's reach."**
+- Stage Muster card: "Moves up to 150 manpower from your pool onto this tile over time. Clear Muster returns it to your pool. Set Advance or March To… to attack." It says nothing about defending, and I captured Hugo's own flag at 04:37, so a flag on a contested tile could feed *him*. **Cancelled.**
+- Towns list (mis-tapped on the way to Manifest): Bromhold, **Coin/day 27.5** (finally matches Economy), Pop **31,182** / 100,000, Growth **0.0/min**, Slots 2.
+- Diplomacy: Hugo **WAR**, 235 garrisoned tiles (was 252), "you have 37". Hugo has 99 coin. 12 h truce: "Hugo wants about **43** coin" (52 this morning). I have 41. **Suggest deal** proposed: I give **41 coin + 1 Food supply slot for 7 days** ("binding: only war between you ends it early"). Hugo would accept. **Didn't offer.** Cancelled and closed.
+
+**What happened while I was away:** The Chronicle told me clearly: one raid repelled at 12:39, then 8 tiles lost at 12:40, five minutes before I opened the game. I noticed on my own (via the garrison count) that every lost tile was ungarrisoned and that income didn't move. Still no toast or push for any of it.
+
+**My running model:**
+- Coin: 43.1/day, 8/8 predictions. Losing 12 frontier tiles in 24 h cost **0 coin**. Raw land is worth nothing to me. Only garrisoned land counts.
+- **Garrisoned tiles have held 100%** (37 → 37 through three raids). Ungarrisoned tiles fall. So the right defence is to garrison, and Hugo's reach blocks exactly that on the contested edge.
+- New rule: **you can't garrison your own tile if it sits inside a rival's "reach."** I don't know what reach is (radius from his garrisons? his relays?), how far it extends, or how to push it back. It isn't drawn on the map that I can tell.
+- Truce price fell 52 → 43 for 12 h as Hugo's garrison count fell (252 → 235). My guess is that the price scales with his strength or his winning streak. The suggested deal is ~1 day of income plus a food slot for 7 days, in exchange for 12 h of peace. A bad trade while losses cost me nothing.
+- Population grew 22,675 → 31,182 since yesterday afternoon, but the Towns list says Growth 0.0/min. One of those numbers is wrong (or Growth is a snapshot, not a rate).
+- Manpower: still 1,774 over cap, still unspendable on defence here. That's ~600 regen I'm wasting by sitting over cap.
+
+**Confusion points:**
+- **"Can't garrison inside another empire's reach"** is a rule I only found by trying, on the exact tiles I most need to defend. There's no reach overlay and no hint in the weak-tiles list. The list told me to fix a tile ("west: your ungarrisoned land") that the game then won't let me fix. Not recovered.
+- Weak-tile chip: no visible response while the panel is open. The camera only moves once the panel is closed (5th session noting panels that cover the map they point at).
+- Towns Growth 0.0/min vs. population +8.5k in ~20 h.
+- Muster: no statement on whether a flag defends or can be captured from me. With Hugo's flag captured earlier, I assume it can be, so I won't risk it.
+- The Diplomacy deal sheet won't wheel-scroll. I had to jump to elements.
+
+**Almost-quit moments:** Mild. Losing land I'm *forbidden* to garrison is close to "rules you can only discover by losing". What keeps me here is that the core is untouched: garrisoned land holds, the town is safe, and income is exact.
+**Delights:** 8th straight coin prediction. The Chronicle's 24 h card and the per-event lines are a perfect lunch briefing. The Integrity copy explains open sides precisely, and the garrison count let me prove which tiles fell. "Suggest deal" builds an acceptable offer for me and states the binding terms in plain words.
+**Time to first meaningful action:** ~10 s (Chronicle). First decision ~90 s (trying to garrison (541,158)).
+**Tech issues:** Load ~5 s. Viewport rescaled during load (harness). Integrity and Chronicle taps landed one screenshot late. The Manifest tap opened Towns (possibly harness). The deal sheet doesn't scroll with the wheel. No errors.
+**Tap count (repetitive):** nothing over 10.
+**Mood:** 6
+**Open it again tomorrow?** Y. My economy and core are solid, but tonight I need to find out what "reach" is and how to push it back. If my own edge can never be garrisoned, then Hugo can nibble forever and the 1,774 manpower is dead weight. I'd rather research toward Forts or titanium than pay 41 coin for 12 h of peace.

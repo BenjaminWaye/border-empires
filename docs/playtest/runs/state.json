@@ -127,6 +127,14 @@
   "d2-1040-grandparent": {
    "finishedAt": "2026-11-19T09:54:06.983931+00:00",
    "summary": "Mood 7/10 (up from 5), 9 of 20 min. Fixed her unfed town with 'Build Farm Plot' (first Farm Plot use in the run). Friction: Fed/Unfed state disagreed across screens for 1-2 min; the town hint ('garrison grain or fish') doesn't mention Farm Plot."
+  },
+  "d2-1230-diplomat": {
+   "finishedAt": "2026-11-19T11:48:22.978383+00:00",
+   "summary": "Mood 5/10 (down from 6), 4-min check. Friction: her truce with Kara expired at 09:33 with no in-game notice or renewal offer; Kara's price rose 8 to 10 despite her losing; declined as '3 coin more than you can offer' with 7 coin; coin shown as both 7 and 9."
+  },
+  "d2-1245-optimiser": {
+   "finishedAt": "2026-11-19T11:52:17.165858+00:00",
+   "summary": "Mood 6/10; coin prediction right for the 8th time. Friction: can't garrison her own frontier tiles 'Inside Hugo Reach'; the map never shows rival reach, and the weak-tiles list tells her to fix tiles she's blocked from garrisoning, so she keeps losing them."
   }
  },
  "lock": null
