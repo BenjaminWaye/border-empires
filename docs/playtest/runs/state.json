@@ -115,6 +115,10 @@
   "d2-0810-oldphone": {
    "finishedAt": "2026-11-19T07:32:34.026954+00:00",
    "summary": "Mood 7/10 (up from 6), 18 of 30 min on the 2D map. Captured a second town, income about 11 to 57 coin/day. Friction: own vs unclaimed sand barely distinguishable on 2D for red-green colour blindness; Garrison Many doesn't mark picked tiles, giving 'Not your land'."
+  },
+  "d2-0850-optimiser": {
+   "finishedAt": "2026-11-19T08:03:20.391703+00:00",
+   "summary": "Mood 6/10 (down from 8); the coin prediction was right again (34 vs 34.9). Friction: at war with Hugo (7x her size) without declaring it or any warning; raided twice, lost 6 tiles; truce costs 52-78 coin and she has 34."
   }
  },
  "lock": null

@@ -159,3 +159,41 @@ Harness: started at 375x540 (750x1080 for one screenshot, then the pane rescaled
 **Tap count (repetitive):** 5 Manufactories took ~2 taps each after the first (card + Place), fine. Garrison Many: 5 taps for 3 tiles, fine. Nothing over 10.
 **Mood:** 8
 **Open it again tomorrow?** Y. My economy finally works, and I have a 30 h research countdown to plan around. Tomorrow: find titanium for Forts, look at a Farm Plot (food is my next cap at 8/10), and plan a relay-beacon chain toward the Barrens. I need a straight answer on where that extra manpower came from.
+
+## Day 2 · 08:50 · ~3 min (wall clock 08:59–09:03; budget 5)
+
+Harness: viewport 375x667. It gave 750x1334 on the first screenshot, the pane rescaled it to 800x600 during load, and after re-applying 667 post-load it held at 750x1334 for the rest. Renderer: 3D.
+
+**Why I opened it:** Morning check before work. Check the overnight coin prediction and see whether any builds finished.
+**What I did:**
+- Load: Coin **34**. I predicted 16 + 10.5 h × 43.1/day ≈ 34.9. **Correct.** Manpower 1,774 / 1,170, unchanged as predicted (over cap, so no batch). Integrity 100%. Diplomacy tab had a "1" badge. Striped red/green tiles sat on my eastern and southern edges.
+- Chronicle → Yours, Last 24 h: **+3 claimed, −6 lost**, 0 towns lost, 6 built. "**Hugo** took 6 of your tiles · you took 2 tiles · you held off 3 attacks." 08:41: Hugo attacked 7 times (2 repelled, 5 lost, seized 1 of theirs). 04:37: Hugo attacked 2 times (1 repelled, 1 lost, seized 1), and "Captured muster flag from Hugo · +0 manpower (1 on flag, at cap)".
+- "Show" on 08:41 → tile sheet for Grassland (538,160): Hostile, Hugo, Frontier territory, Odds 100%, "Attack Connected Region (24)", Launch Attack. **Didn't attack.**
+- Diplomacy: Hugo = **WAR**, 252 garrisoned tiles (I have ~35). 36 empires not met yet. Request: a resource trade offer from Hugo.
+- Deal with Hugo: "Cautious. Hugo feels they're winning and wants to keep fighting." Merchant (cheaper truces). "−10 Our borders are contested." Hugo has 91 coin.
+- Priced truces: **12 h ≈ 52 coin, 24 h ≈ 78 coin.** Both read "more than you can offer" (I have 34). A "Coin per hour · From future income" option appeared under Goods after I picked a truce. Ran out of time to price it. Cancelled.
+- Hugo's trade offer: he gives 1 FOOD supply slot for 7 days, I pay 4 coin lump sum. Left it unanswered (I have 2 food free, so I don't need it).
+- Economy: still **+43.1/day** (Towns 27.5, AFC 10, Integrity 5.6). Food 8/10: Manufactory ×5 (5) + Town support (4) + Palisade (1) − waived by upgrades (2) = 8 ✓.
+
+**What happened while I was away:** The game told me plainly, in the Chronicle summary and with per-raid lines, that I was at war with Hugo and lost 6 tiles in two raids (04:37, 08:41). I noticed on my own that income and Integrity didn't drop at all, so the lost tiles must have been ungarrisoned outer frontier. No push notification or toast on load. I only found out because I always open the Chronicle first.
+
+**My running model:**
+- Coin: 43.1/day held exactly overnight (7th straight hit). Losing 6 frontier tiles cost **0 income**, so income comes only from the town, AFC and Integrity, never from raw tiles.
+- Integrity stays at 100% after the losses, so lost tiles weren't garrisoned. Garrisoned land seems to be what holds.
+- Truce price ≈ 26 coin per 6 h at the margin (52 for 12 h, 78 for 24 h), about 1.2 days of my income for 24 h of safety. The "Merchant: cheaper truces" trait suggests other empires charge more.
+- Manpower: still no batch while over cap. The muster flag gave "+0 (at cap)". So being over cap also wastes captured manpower, which is another reason to spend down.
+
+**Confusion points:**
+- **When/why did I go to war with Hugo?** I never declared anything. Diplomacy just says WAR. I had no warning before the first raid and no "Hugo declared war" entry in what I saw. That's the "losing to something I couldn't defend against" fear. Not recovered.
+- Chronicle "Show" didn't respond on the first tap. On the second it opened the tile sheet but left the Chronicle covering the map, so I still couldn't see *where* the losses were (4th session noting panels that hide the map they point at).
+- The tile sheet's Diplomacy button and "Review trade" both seemed to tap through to the map underneath and select a hostile tile (540,161) instead. Retried; possibly harness lag.
+- The truce price only appears as one line after you add the truce to the deal. There's no price on the Truce 12h/24h buttons themselves.
+- The deal sheet jumps scroll position after each tap, so I tapped empty space twice.
+
+**Almost-quit moments:** Close one: an enemy 7× my size raiding me overnight, with no warning and a truce I can't afford. No core loss yet, and income is untouched, which is why I'm still here. If he takes the town, that's a quit.
+**Delights:** The prediction landed again (34 vs 34.9). The Chronicle's 24 h summary card is exactly the right morning briefing: claimed/lost/towns lost/built and a one-line rival summary. The diplomacy screen reads Hugo's mood and tells me a truce price before I commit. Food breakdown reconciles to the unit.
+**Time to first meaningful action:** ~10 s (Chronicle, learning I was at war). First decision ~90 s (pricing a truce).
+**Tech issues:** Load ~6 s ("Drawing your map… step 5 of 5"). Viewport rescaled during load (harness). Several taps landed on the layer under a closing sheet, or one screenshot late (Show, Diplomacy, Review trade, Manifest instead of Diplomacy), possibly harness. Deal sheet scroll position resets after each tap.
+**Tap count (repetitive):** nothing over 10.
+**Mood:** 6
+**Open it again tomorrow?** Y, but nervously. Tonight I need to know how the war started, whether garrisoned/palisaded tiles actually hold against Hugo's raids, and whether the "coin per hour from future income" truce is affordable. Spending my 1,774 over-cap manpower on garrisoning the attacked edges is now the obvious move.
