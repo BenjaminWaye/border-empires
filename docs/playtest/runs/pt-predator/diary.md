@@ -80,3 +80,47 @@
 - No 2D-switch prompt. No errors or sync popups this time.
 **Mood:** 2/10. Weighted: Combat feel 1 (no combat again), Competitive structure 4 (the World top 5 is there but I'm sliding and can't act), Power legibility 4 (tile counts in Diplomacy, but no map location), Pacing 2 (3m 51s drone runs that find titanium), Fairness 3 (others have been fighting all day while I've never met anyone) ≈ 2.7. Rounded down because "check if attack resources refilled" came out as "they can't refill, you have nothing to spend them on".
 **Open it again tomorrow?** N, probably. I said I'd give it until the 03:00 raid slot. Two sessions and ~36 minutes in, I have 0 contacts and no idea which direction anyone is in. If a friend told me "they're just north of the titanium" I'd come back. Otherwise I'm drifting.
+
+## Day 2 · 03:00 (actual 03:14) · 7.5 min
+
+**Why I opened it:** The 3 a.m. alarm raid. Everyone else is asleep. This is the slot I said I'd give it: find a target now or I'm done.
+**What I did:**
+- Diplomacy first: "Empires you've met · 0", 37 "Not met". Same as last night.
+- Chronicle → Yours: nothing since my own 22:59 claims. No "while you were away". Chronicle → World: still #31. "Heaviest defeat: Kara lost 690 tiles today… realm 22% smaller". She's exactly who I'd hit, if I knew where she was.
+- Overview map, Diplomacy lens: only me again.
+- Tapped the fog north → Explore → drone out (no toast; I only knew because the tile sheet now said "Recall drone").
+- Ranks: tapped Niko's token; after a long lag it opened his profile. Score 938, 573 garrisoned tiles, 475 coin/day, manpower cap 10,149, rating 1,200. I make ~11 coin/day. Still "Not discovered yet".
+- Found the "Next ›" tracker (top-left): Dev slots 0/3, next step "Build a Relay Beacon, 50 MP". Built one (50 MP) and a second one I moved further north-east (cost went up to 70).
+- Integrity dropped 100% → 93% → 90%. The Integrity panel says thin shapes = more "open sides" = less income. My beacons and long tendrils are punishing me.
+- A Waystation popped "Reward available" → Activate → "Unlocked: Reserve Custody Cadre" (a manpower depot in a new Power branch). Not a weapon.
+- Panned north, path-expanded onto sand and plains, then found a town, Thalanglen, right there. One tap (16 MP) and it was "Town captured": Trade Town, +16 coin/day, plus intel "Crystal-bearing territory east". Garrisoned it (180 MP).
+- Town Build sheet: Military tab is still only Fortify ("Need a free FOOD slot", food now −6). Town Support has a Titanium Weapons Factory (+1.5% attack empire-wide), the first attack upgrade I've seen.
+- Path-expanded 7 tiles east (119 MP) toward the crystal, queued a grain tile for food.
+- Tapped my big AFC structure → "Send scout drone" → aimed at the far-east fog. Clear "Back in 51s" timer this time. Report: "found nothing new".
+- Diplomacy again: 0 met. Quit.
+**What happened while I was away:** Nothing happened to me. The game didn't tell me anything. A "Your House has handed you 3 sealed charges. Keep 2." toast showed on load and on the overview map, but tapping it (twice) just made it vanish without opening anything. Manpower dropped from 2,641 to 2,498 overnight with nothing to explain it.
+**Confusion points:**
+- Sealed charges toast: tapped the card and the text, it closed both times, never saw what the charges are. Second session in a row I can't open it. Gave up.
+- "◁ Map" button in the Manifest took me back to Ranks (the previous screen), not to the map. I had to tap it twice. It's a back button labelled Map.
+- Tapping a tile next to a town on the map auto-queued an expansion with the floating green "Expand To · 16 manpower" bubble. I didn't know I'd committed until manpower went down. Same as Day 1; I captured a town without knowing I'd attacked it.
+- Beacons: the first one took no dev slot (0/3 after building), the second one did (Dev 1/3). Cost jumped 50 → 70 with no warning until I moved the placement. Manpower only dropped 20 for the 70 one at first, then caught up. ~30 s confused.
+- Integrity is a hidden tax on the exact thing the game told me to do (Relay Beacon, long path expansions). The tracker recommends it, then Integrity goes down.
+- Drone #1 from the tile sheet: no visible launch feedback. Drone #2 from the AFC gave a nice countdown. Two different ways to send the same drone, and only one tells you it worked.
+- Drone #1's report was word-for-word last night's ("GRAIN (1 tile), TITANIUM (6 tiles)") from the same coordinates. Felt like a replay, not news.
+**Almost-quit moments:**
+- 0:30: Diplomacy, 0 met, for the third session.
+- ~7.5 min (quit): second drone of the night "found nothing new", Diplomacy still 0 of 37. I said the 03:00 raid was the deadline. Niko has 10k manpower cap and 475 coin/day and I can't find him or anyone. There's no raid to do at 3 a.m. if nobody exists on my map.
+**Delights:**
+- Capturing Thalanglen. One tap, a big "Town captured" card with stats and a crystal intel tip. That's the second-best moment in the game, and it was against nobody.
+- Rival profile (from Ranks): score, garrisoned tiles, coin/day, manpower cap, rating. That's real power info. It's buried behind a lagging tap on a tiny token.
+- The "Next ›" tracker gives me something to do with idle manpower.
+- AFC drone countdown and radar sweep.
+**Time to first meaningful action:** ~45 s (scout drone sent north). First thing that actually mattered: town capture at ~5 min.
+**Tech issues:**
+- Phone frame 375x667 (screenshot frame 750x1334). The pane dropped to an 800x600 desktop frame right after first load; I set the size again and it held (harness).
+- Heavy background lag: the Ranks token tap opened Niko's profile ~10 s late, over the top of my next tap; a scroll in Ranks applied a screen late; one tap meant for the scout-report X landed on the map and queued a 17 MP expansion (possibly harness).
+- The sealed-charges toast disappears when tapped instead of opening (could be a timing fade, but happened twice).
+- "UNEXPLORED" heading still overlaps the "Unexplored — terrain unknown" chip on tile sheets.
+- No 2D-switch prompt, no errors, no reconnect banner.
+**Mood:** 2/10. Weighted: Combat feel 1 (still zero combat; the town capture was unopposed), Competitive structure 4 (top 5 and rival profiles exist, I'm #31 and can't act on it), Power legibility 5 (profile stats are good, but no map location), Pacing 3 (town + beacons gave me things to do this time), Fairness 3 (37 empires fighting each other, I've met none in ~43 min across three sessions) ≈ 2.9. Rounded down: I set my alarm for a raid and there was nobody to raid.
+**Open it again tomorrow?** N. I said the 03:00 raid was the last chance to find a target. Three sessions, 0 of 37 empires met, two drones tonight found nothing. I'm drifting. I'd only come back if a friend sent me coordinates of someone to hit.

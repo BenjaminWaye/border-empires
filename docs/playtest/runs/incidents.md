@@ -26,3 +26,4 @@
 - 2026-11-18 22:27 CET: staging deployed mid-run, d044ef1c7 → 4fc330845 (#2859 )
 - 2026-11-18 23:03 CET: staging deployed mid-run, 4fc330845 → 2716f7d33 (#2861 )
 - 2026-11-18 23:35 CET: CORRECTION: the 'Photo mode trap' is a harness artifact, not a game bug. The Exit button fades after 2.5 s idle by design (client-photo-mode.ts) and any input wakes it; persona agents take several seconds between screenshot and click, so each click only wakes it or misses. The owner can't reproduce it on a real device. Ignore the Photo mode friction in diaries.
+- 2026-11-19 03:13 CET: staging deployed overnight, 2716f7d33 → abd6412cc (#2819 #2850 #2858 #2860 #2862 #2863 #2864 #2865 #2866 #2867 #2870 #2871 )
