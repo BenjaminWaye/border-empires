@@ -124,3 +124,51 @@
 - No 2D-switch prompt, no errors, no reconnect banner.
 **Mood:** 2/10. Weighted: Combat feel 1 (still zero combat; the town capture was unopposed), Competitive structure 4 (top 5 and rival profiles exist, I'm #31 and can't act on it), Power legibility 5 (profile stats are good, but no map location), Pacing 3 (town + beacons gave me things to do this time), Fairness 3 (37 empires fighting each other, I've met none in ~43 min across three sessions) ≈ 2.9. Rounded down: I set my alarm for a raid and there was nobody to raid.
 **Open it again tomorrow?** N. I said the 03:00 raid was the last chance to find a target. Three sessions, 0 of 37 empires met, two drones tonight found nothing. I'm drifting. I'd only come back if a friend sent me coordinates of someone to hit.
+
+## Day 2 · 14:30 (actual 14:44) · 8 min
+
+**Why I opened it:** Between classes. I said I was done, but I had 10 minutes and wanted to see if anyone had wandered into my fog overnight.
+**What I did:**
+- On load the "Your House has handed you 3 sealed charges. Keep 2." toast was there again. This time I tapped the card icon, not the text, and it finally opened: "House Charges", secret season-end goals (e.g. "Road of Prismwake Battery and Vespervault", join two towns with garrisoned land). Skimmed, closed. Not combat.
+- Diplomacy: "Empires you've met · 0", 37 "Not met". Fourth session in a row.
+- Chronicle → Yours now has a "Last 24 hours" box (+80 claimed, −0 lost, +2 towns taken). Chronicle → World: I'm #29 (up from #31, I guess others fell). "Kara is bleeding worst: 743 tiles lost… realm 35% smaller."
+- Tapped the "!" marker on the map → Thalanglen's town sheet. Built a Farm Plot (150 MP, 1 min, +1 FOOD slot). Placement screen with glowing plots was clear.
+- Fortify still says "Need a free FOOD slot". Tapped the food counter: Economy panel says food 8 used / 3 produced, "Short 5". One farm plot was nowhere near enough. Titanium 0/0, "Garrison a titanium deposit", "Find on map".
+- "Find on map" switched the map to a resources lens centred on my town. No titanium in sight there. The overview map's Resources lens showed grey titanium pixels; jumped there and found only mountains ("Mountain, Unclaimed", no expand).
+- Expanded 2 tiles east (34 MP). Sent the drone east to (158, 228): "found nothing new".
+- Manifest: still Economy only. Tracker: "Next Manifest 100 Coin · ready in 8d 1h".
+- Overview map, Diplomacy lens: only my colour.
+- Jumped to the south-west sea; the glowing orange "coast" across the water turned out to be the edge of unexplored fog, not land. Sent the drone across: "Scout drone returned from (126, 242): found nothing new." Open sea.
+- Opened Waypoint (64 garrisoned tiles, rank #21, "Another player") from Diplomacy. Deal screen: truce 12h/24h, alliance, goods. No war option. Profile: "Not discovered yet".
+- Quit.
+**What happened while I was away:** Nothing happened to me. The new "Last 24 hours" box in Chronicle → Yours is a decent summary, but it only summed up my own 03:00 session. Manpower went 2,498 → 2,145 while I was away, still over cap (1,410), so no refill. Nothing explained the drop.
+**Confusion points:**
+- Sealed charges: tapping the toast text closes it (third time now). Only the card icon opens it. Recovered this time, ~10 s.
+- After "Build here" on the Farm Plot, the town sheet showed a "Build Farm Plot · Place" bar, which made me think it hadn't been placed. Only the map (00:53 timer, Dev 1/3) showed it was building. ~20 s.
+- "+1 FOOD slot" sounds like it frees a slot for Fortify. It doesn't if you're already short. The word "slot" means different things in different places: dev slots, food slots, titanium slots.
+- "Find on map" for titanium didn't point at any titanium. The resource lens on the overview map shows grey pixels, but on the 3D map it was just mountains with no marker. ~1 min, gave up.
+- The glowing orange line at the edge of my explored area looks like a coastline or a border. It's just the fog edge. I wasted a drone on open sea because of it.
+- The drone countdown label sits half off-screen ("ck in 1m 16s", "Back in 2m…" cut at the right edge). The drone model also sat on my base for the first ~30 s of the countdown before flying out, so I thought the launch had failed.
+- "◁ Map" from the AFC panel took me to Ranks once (it's a back button again). Same as yesterday.
+- Tile sheet title overlaps the status chip: "(144, 227)" printed under "Fogged — showing last known data", "UNEXPLORED" under "Unexplored — terrain unknown". Still there.
+**Almost-quit moments:**
+- 0:40: Diplomacy, 0 met, 37 not met. Fourth session.
+- ~5 min: "Next Manifest · ready in 8d 1h". Eight days for my next tech, and nothing on the tree is military.
+- ~8 min (quit): sixth drone report across four sessions, "found nothing new", over open sea. I'm on an island I can't leave, with 2,000 manpower and nobody to spend it on.
+**Delights:**
+- The House Charges screen, once I got it open: secret goals, "Show on map", a reward at season end. Gives me a goal other than "find someone".
+- Farm Plot placement (glowing plots around the town, "tap another glowing plot to move it") is clean.
+- Economy panel finally explains food in one place: produced vs used, "Short 5".
+- Chronicle → Yours "Last 24 hours" box.
+- Chronicle → World is still the best screen ("Open war", "Bloodiest battle"). It's also the most painful one for me.
+**Time to first meaningful action:** ~2 min (Farm Plot built). Nothing that mattered for combat.
+**Tech issues:**
+- Phone frame 375x667 (screenshot frame 750x1334). After the reload the pane dropped to an 800x600 desktop frame during "Securing session"; I set the size again and it held (harness).
+- Background lag: taps often landed a screen late. A tap on the overview-map button opened Ranks; a tap meant for the Manifest tab opened the Manpower panel; a Chronicle tap opened the Chronicle over the scout report (possibly harness).
+- The round overview-map button disappeared from the map twice and was only reachable via `find` (also seen Day 1, possibly harness).
+- The second scout report didn't pop up when the drone landed. I only saw it when my next map tap opened it together with a tile sheet.
+- Drone countdown label clipped off the right screen edge.
+- Text overlap on tile sheets (title vs status chip), as above.
+- No 2D-switch prompt, no errors, no reconnect banner.
+**Mood:** 2/10. Weighted: Combat feel 1 (four sessions, ~51 min, zero combat), Competitive structure 4 (top 5, war digest, rank #29, but no way in), Power legibility 5 (tile counts, rival profiles, the economy panel is clearer now), Pacing 2 (8 days to the next tech, drones that find nothing, manpower stuck over cap), Fairness 3 (spawned on an island with no visible way off while 37 others fight) ≈ 2.8. Rounded down because the one military build I've seen (Fortify) is locked behind food I can't make.
+**Open it again tomorrow?** N. Same answer as 03:00, now confirmed. I can't find anyone, I can't cross the water, my next tech is 8 days out, and there's no military tech at all. Fourth session with nothing to attack. Uninstalling unless someone tells me how to get off this island.
