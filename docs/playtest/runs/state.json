@@ -155,6 +155,10 @@
   "d2-1750-strategist": {
    "finishedAt": "2026-11-19T17:13:36.314707+00:00",
    "summary": "Mood 6/10, 14 of 25 min. First diplomacy worked: 24h truce with Hugo for 13 coin. Friction: island with no dock and no way to build one, so after 4 sessions still no reachable enemy; AI mood lines identical; drone reveals land then says 'nothing new'."
+  },
+  "d2-1830-snacker": {
+   "finishedAt": "2026-11-19T17:45:45.991355+00:00",
+   "summary": "Mood 5/10, about 1 min: accepted Niko's truce, built a beacon. Friction: 2nd session in a row where Next only showed 'Next Manifest, ready in 2d 8h'; found the beacon only by tapping the over-cap orb and a random tile. Harness: phone size had to drop to 375x380."
   }
  },
  "lock": null

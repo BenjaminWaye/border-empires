@@ -192,3 +192,35 @@
 - No reconnects or spinners despite the "bad 4G" bus. No 2D-switch prompt. No mis-taps. The Tracker covers the Victory race box again.
 **Mood:** 4
 **Open it again tomorrow?** Y, but only out of habit. This was the first time my one-minute loop had nothing in it. If the next open is also "wait 2 days", I'll stop bothering.
+
+## Day 2 · 18:30 · 1 min
+
+**Why I opened it:** Stuck in the supermarket queue. Last time Next › gave me nothing, so this was its last chance.
+**What I did:**
+- Loader ("Drawing your map… About 2s left"), then the map with a card: "Niko offers a 12h truce · Attacked you in the last day · you held your ground". Tapped Accept. The card and the Diplomacy badge went away.
+- Tapped Next ›. Same wall as at 13:00: "Dev slots 0/3 · 3 free", next step "Next Manifest 40 Coin · ready in 2d 8h".
+- Tapped the cards button (0/2) bottom-left. It opened "House Charges", a wall of text. Closed it at once. A tip popped up: "Your charges stay here."
+- Tapped the 2,190 orb. It said "Manpower 2190/870 · Over cap · spend to refill +1,320". So the over-cap thing means "go spend it".
+- Closed it, folded the Tracker, tapped a forest tile at the edge of my land. Sheet: "Forest · Your frontier" with a big gold "Build Relay Beacon 120 m.p." button. Tapped it, then Confirm.
+- Button now says "Dev 2/3 · Next ›", orb 2,070. Queue moved, phone away.
+**What happened while I was away:** Niko attacked me and "I held my ground". That's all the game said, and it was in a nice calm way. I noticed coins 11 → 14, grain still 5, Integrity 91%, and Dev slots back to 0/3 (so my old beacons finished). The truce from this morning must have run out, since Niko attacked and offered a new one.
+**Confusion points:**
+- Next › still only shows the 2-day Manifest wait. The beacon build I did was not in it, and I only found it by luck, tapping a random forest tile. Stuck about 10 s, recovered by poking the map.
+- The orb finally explained "over cap · spend to refill", which helped. But it didn't give me a button to go spend it.
+- Beacon cost 120 now (50, then 100 earlier). Still no word on why it keeps going up.
+- One beacon made Dev go 0 → 2. Why 2? The button said "20 garrison + 100 build", so maybe two jobs, but that's maths I don't want.
+- Grain 5 → 4 and Integrity 91% → 90% right after Confirm. Again, building seems to cost me a farm and nothing says so.
+**Almost-quit moments:** At Next › showing "ready in 2d 8h" again. Second session in a row. If I hadn't tapped the orb I'd have left with nothing.
+**Delights:**
+- "You held your ground" in the truce card. Bad news told kindly. One tap to Accept and done.
+- The orb's "spend to refill" was the first time the game told me what the big number wants from me.
+- Tapping my edge tile gave one big gold build button. Tile → Build → Confirm is quick.
+**Time to first meaningful action:** about 6 s (loader about 4 s, then Accept on the truce). First build at about 40 s (my own exploring, not game waiting).
+**Tech issues:**
+- Final harness size 375x380. 420 gave 750x840 at first, then the pane rescaled to 800x600 during the loader (same as every session). 380 gave a stable 750x760.
+- No one-action screen lag this time; each tap showed on the next screenshot.
+- The cards button (0/2) sits on top of the left part of the "Build Relay Beacon" button and the "Placing Relay Beacon…" text in the tile sheet. Easy to tap the cards by mistake. No actual mis-tap.
+- The Tracker panel covers the Victory race box and the top of the map.
+- No reconnects or spinners. No 2D-switch prompt.
+**Mood:** 5
+**Open it again tomorrow?** Y. I found a new thing to do (spend the over-cap orb on my edge tiles), but Next › should have shown it to me. Without that, my one-minute habit is broken.
