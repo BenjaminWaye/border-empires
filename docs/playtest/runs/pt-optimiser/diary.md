@@ -237,3 +237,40 @@ Harness: viewport 375x667. It gave 750x1334 on the first screenshot, the pane re
 **Tap count (repetitive):** nothing over 10.
 **Mood:** 6
 **Open it again tomorrow?** Y. My economy and core are solid, but tonight I need to find out what "reach" is and how to push it back. If my own edge can never be garrisoned, then Hugo can nibble forever and the 1,774 manpower is dead weight. I'd rather research toward Forts or titanium than pay 41 coin for 12 h of peace.
+
+## Day 2 · 16:30 · ~2 min (wall clock 16:44–16:46; budget 5)
+
+Harness: viewport 375x667. The first screenshot gave 750x1334, the pane rescaled to 800x600 during load, and re-applying 667 after load held at 750x1334 for the rest. Renderer: 3D.
+
+**Why I opened it:** Afternoon check-in between meetings. Check the coin prediction, see if Hugo hit again, and see what the red "1" on Diplomacy is.
+**What I did:**
+- Load: Coin **44**. Predicted 41 + 3.9 h × 43.1/day ≈ **48**. Off by 4 until the Chronicle explained it (below). Manpower 1,774 / 1,170, unchanged. Integrity 100%. Food 2.
+- Chronicle, Last 24 h: +4 claimed, **−17 lost**, 0 towns lost, 6 built. "Hugo took 17 of your tiles · you took 4 · you held off 6 attacks". New: **16:40** "Hugo attacked 7 times: 1 repelled, 6 tiles lost · seized 1 of their tiles · **−4 coin raided from you**" (536,159). 48 − 4 = 44, so the prediction **reconciles exactly** (9th straight).
+- Diplomacy: Requests · 1, Hugo, "Resource trade · offer received". Header now says "War · 241 garrisoned tiles · **you have 34**" (37 at lunch). Hugo's mood: "Cautious. Hugo is looking for peace: their armies are spent." Merchant trait. "−10 Our borders are contested."
+- Offer: "Hugo pays 1 FOOD supply slot; you pay 4 coin lump sum. Supply lasts 7 days from acceptance."
+- Before deciding I checked Economy (top-bar food). Coin 44, +43.1/day = Towns 27.5 + AFC 10.0 + Integrity 5.6. Food **8 / 10, 2 free**: Fish sites ×5 = +10; used by Manufactory ×5 = 5, Town support 4, Palisade 1, waived by upgrades −2. That adds up.
+- **Declined** the trade: I already have spare food and nothing to spend it on, so 4 coin buys me nothing. (Also, he raided exactly 4 coin from me five minutes earlier.)
+- Integrity: "+15% INCOME". "For **34 garrisoned tiles**…". Show weak tiles (8): worst is still (542,157), 3 open sides.
+
+**What happened while I was away:** The Chronicle told me clearly: a raid at 16:40 cost 6 tiles and 4 coin. What it didn't say, and I only spotted through the Diplomacy header and Integrity, is that **3 of those 6 tiles were garrisoned** (37 → 34). No toast or push again.
+
+**My running model:**
+- Coin: 43.1/day, 9/9 predictions once raids are counted. Integrity's +5.6 = 15% of the 37.5 base, which reconciles. **Raids can now steal coin directly**, so my forecast has to subtract raids.
+- **Model broken: garrisoned tiles do NOT always hold.** At lunch I had 37 garrisoned, all held through three raids. Today 3 fell. I don't know whether that's attack count (7 attacks this time), Hugo's strength, or which edge. The Chronicle doesn't say which lost tiles were garrisoned.
+- Losing 3 garrisoned tiles still left Integrity at 100% and income at 43.1. So my income is still protected by the town, but my Integrity cushion is shrinking.
+- Hugo's garrison count rose 235 → 241 since lunch while he says his "armies are spent." I can't tell if "spent" means his manpower or something else.
+- Food: Economy says "2 free" but the deal sheet lists "Food · 1 spare". Same resource, two numbers. Possibly one is net of a pending supply, but nothing says so.
+
+**Confusion points:**
+- **Food 2 free (Economy) vs. 1 spare (Diplomacy deal sheet).** Unexplained, and I'm about to trade on that number. Not recovered.
+- The Chronicle mentions "6 tiles lost" but not that some were garrisoned. I had to cross-check the garrison count myself.
+- Hugo raids me, then offers to sell me food for exactly the coin he took. I can't tell whether accepting a trade affects the war (no statement either way).
+- The Chronicle didn't open for the first 3 taps (or the screenshot lagged ~3 actions). Diplomacy "Decline" took one extra screenshot to show.
+
+**Almost-quit moments:** Small one: seeing "you have 34". My one reliable defence rule ("garrison and it holds") just failed, and I learned it by losing. Core and income are still intact, so I'm staying.
+**Delights:** 9th straight coin prediction, with the Chronicle giving me the exact −4 raid line that closes the gap. The Economy food breakdown adds up to the unit. Hugo's mood line ("armies are spent") is a useful hint that a cheap truce may be coming.
+**Time to first meaningful action:** ~15 s (the Chronicle, after retries). First decision ~60 s (declining the trade).
+**Tech issues:** Load ~5 s ("Securing session" spinner). Viewport rescaled during load (harness). The Chronicle needed 3 taps or the screenshot lagged (possibly harness). scroll_to in the deal sheet didn't move the view until the next screenshot. No errors, no 2D prompt.
+**Tap count (repetitive):** nothing over 10.
+**Mood:** 6
+**Open it again tomorrow?** Y. Tonight's deep session: find out what makes a garrisoned tile fall, and whether Hugo's "spent armies" mean a cheap truce now. If garrisoning doesn't reliably hold and I can't garrison inside his reach, I have no counter, and that's the quit path.
