@@ -100,3 +100,34 @@
 - No mis-taps. The "+" expander on AFC cards is small, at the far right edge. It hit, but it was fiddly. No 2D-switch prompt.
 **Mood:** 6
 **Open it again tomorrow?** Y. Nothing got stolen, I spent my coins on something with a tick, and the Tracker gave me a to-do. The "3d 7h" until the next Manifest worries me, though: if the Tracker only shows waits next time, there's nothing for me to do.
+
+## Day 2 · 03:25 · 1 min
+
+**Why I opened it:** 3 a.m., quiet ward, kettle on. Quick check that my truce held and the farms are still mine.
+**What I did:**
+- Loader for about 10 s, then the map with the HUD. Coins 7, grain 6, Integrity 100%. A new card: "Your House has handed you 3 sealed charges. Keep 2."
+- Tapped the card. Instead, the same "Niko offers a 12h truce · Attacked you in the last day · took 12 tiles" card popped up above it (with "6d 21h" next to it).
+- Tapped Accept. It went to "Sending…" and the card cleared. Integrity showed 91% now.
+- Tapped the sealed-charges card again. A "House Charges" panel opened with a paragraph of text and a goal: "Garrison 75% of Zahirorbazaar Frostland, 0 of 240". Too much to read. It said it's already keeping 2 for me, so I hit Close.
+- Next › → Tracker → "Build a Relay Beacon". The camera flew to my farms with the green label. Confirm. The orb went 2,390 → 2,340.
+- Diplomacy: "Niko · Truce 12h · 583 garrisoned tiles". Map → Next › again. Still "Dev slots 0/3" and still "Build a Relay Beacon" at the top. Kettle boiled, done.
+**What happened while I was away:** The game told me nothing except the sealed charges card. Grain went 5 → 6. Coins went 3 → 7 (after the commission). The orb dropped 2,410 → 2,390 by itself. Dev slots are back to 0/3, so maybe the last beacon finished? There's now a big round spidery building on the left of my farms that I don't remember, but nothing said "built". Niko grew 449 → 583 tiles.
+**Confusion points:**
+- The Niko truce card again, word for word, including "took 12 tiles", even though I accepted it on Day 1 and Diplomacy said "Truce 12h" then. Did it expire? Is this a new attack or the old news? About 5 s stuck. I just accepted again.
+- Integrity went 100% → 91% within seconds of opening, with nothing telling me why.
+- House Charges: a whole paragraph plus "Sector Contest", "galaxy reward", "◆ is difficulty". I didn't read it. I only know it auto-picked 2 for me, which is fine.
+- After confirming the beacon, the Tracker still said 0/3 and "Build a Relay Beacon" as the next step. Did it take? The orb dropped by 50, so probably, but there was no tick, no toast and no dev-slot change. Third session in a row with no "built!" moment.
+**Almost-quit moments:** Seeing "took 12 tiles" first thing again at 3 a.m. The one-tap Accept saved it again, but it's starting to feel like nagging rather than news.
+**Delights:**
+- Next › → Build → Confirm is now a 3-tap habit. That's exactly the "do one useful thing" loop I want.
+- Accepting the truce is still one big button.
+- The grain number keeps creeping up by itself.
+**Time to first meaningful action:** about 15 s (about 10 s loader, then Accept truce after one tap that went to the wrong card/lag).
+**Tech issues:**
+- Final harness size 375x500. I started at 540 (667 and 580 failed in earlier sessions). It gave 750x1080 during the loader, then the pane rescaled to 800x600 after load (same as every session). 500 gave a stable 750x1000.
+- One-action screen lag on nearly every tap (Accept, Charges, Next ›, Confirm, Diplomacy, Map). Each result showed only on the second screenshot. Possibly harness.
+- My first tap on the charges card brought up the truce card instead. It might have been sitting there hidden behind lag. Possibly harness.
+- Dev slots showed 0/3 straight after a confirmed build and a 50 drop on the orb. That's either slow to update or wrong.
+- No reconnects or spinners. No 2D-switch prompt. No mis-taps; the charges card's "×" is small and close to the card text, but I didn't hit it.
+**Mood:** 5
+**Open it again tomorrow?** Y, just. The Next › → Build loop is my one-minute habit now. But the same "took 12 tiles" card every time, and builds that never say "done", leave me unsure whether anything I do sticks.
