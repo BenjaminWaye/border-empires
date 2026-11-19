@@ -131,3 +131,35 @@
 - No reconnects or spinners. No 2D-switch prompt. No mis-taps; the charges card's "×" is small and close to the card text, but I didn't hit it.
 **Mood:** 5
 **Open it again tomorrow?** Y, just. The Next › → Build loop is my one-minute habit now. But the same "took 12 tiles" card every time, and builds that never say "done", leave me unsure whether anything I do sticks.
+
+## Day 2 · 10:15 · 1 min
+
+**Why I opened it:** Coffee break. Do my Next › → Build habit and check nobody robbed me.
+**What I did:**
+- Loader for a few seconds, then straight onto the map with the HUD. Coins 10, grain 6, Integrity 100%. No truce card and no charges card this time.
+- Tapped Next ›. The Tracker opened: "Dev slots 0/3 · 3 free", "Build a Relay Beacon · 50 MP", "Next Manifest 40 Coin · ready in 2d 16h".
+- Tapped "Build a Relay Beacon". The camera flew to my farms with the green "Build Relay Beacon 50 m.p." label. Confirm. The orb went 2,340 → 2,290.
+- Next › again. Still "Dev slots 0/3", and the beacon now costs 100 MP.
+- Diplomacy: "Niko · Truce 5h · 617 garrisoned tiles". Map took me back to the Tracker, not the bare map.
+- Tapped "Build a Relay Beacon" (100 m.p.), Confirm. A few seconds later the button top-left said "Dev 1/3 · Next ›" and the orb dropped to 2,190. Finished my coffee, left.
+**What happened while I was away:** Nothing bad. No "took 12 tiles" card, which was a real relief. The game told me nothing. Grain stayed at 6, coins went 7 → 10, and the orb was at 2,340 (it was 2,340 when I left at 3 a.m.). Niko grew 583 → 617.
+**Confusion points:**
+- First beacon: the orb dropped by 50 but Dev stayed 0/3. Second beacon: Dev went to 1/3. So did the first one fail? Finish instantly? I can't tell. Fourth session with no "built!" moment.
+- The beacon price doubled from 50 to 100 with no word about why.
+- Grain went 6 → 5 right after the second beacon. Did building eat a farm? Nothing said so. A small loss in my garden.
+- Integrity dropped 100% → 91% within seconds of opening, same as last time, still with no reason shown.
+- The truce says 5h left. I accepted a 12h one at 3:25, so I expected about 5h too, which is fine, but I'll be at work when it ends and I don't know what happens then.
+**Almost-quit moments:** None. This was the calmest open so far.
+**Delights:**
+- No bad-news card on opening. I just did my thing.
+- The "Dev 1/3 · Next ›" label on the button is nice: I can see a count without opening anything.
+- The Next › → Build → Confirm loop is now muscle memory. Two builds in about a minute.
+**Time to first meaningful action:** about 12 s (a few seconds of loader, then Next › → Build → Confirm; only the loader made me wait).
+**Tech issues:**
+- Final harness size 375x460. 500 gave 750x1000 at first, then the pane rescaled to 800x600 during the loader (same as every session). 460 gave a stable 750x920.
+- One-action screen lag on nearly every tap (Next ›, Build, Confirm, Diplomacy, Map). Each result only showed on the second screenshot. Possibly harness.
+- The orb and Dev counter took a few seconds to update after Confirm.
+- "Map" from Diplomacy brought back the Tracker panel over the map instead of the clean map.
+- No reconnects or spinners. No 2D-switch prompt. No mis-taps.
+**Mood:** 6
+**Open it again tomorrow?** Y. Opening with no bad news and two quick builds felt like tending a garden. But grain going down and builds that never say "done" still leave me wondering if I'm actually growing.
