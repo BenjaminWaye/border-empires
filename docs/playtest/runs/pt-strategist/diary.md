@@ -150,3 +150,69 @@
 
 **Mood:** 5
 **Open it again tomorrow?** Y, reluctantly. The systems underneath are the real thing (priced diplomacy, a loadout draft, reach and integrity logistics, an AI with a world-level personality), and that keeps me curious. But this session I was a passenger: wiped while away, unable to afford peace, unable to see my attackers, and contradicted by my own diplomacy screen. Tomorrow morning I'll chain beacons to the coast and look for a town; if I still can't see or touch an enemy, the war is just weather.
+
+## Day 2 · 07:40 slot (actual 07:44–07:57) · 13 min
+
+**Harness:** phone viewport 375x580 (667 gave a true 750x1334 frame on the first screenshot, then dropped to a scaled 800x600 once the game loaded; 580 gives a true 750x1160 frame). 3D renderer, no 2D prompt. Signed in fine.
+
+**Strategy going in:** chain Relay Beacons to the coast and find a town to recover reach and income. Then use the income to see whether diplomacy becomes affordable, and look for any enemy I can actually see and probe.
+**Did the game let me execute it?** Yes, faster than I planned. No beacon chain was needed: an unclaimed town was sitting two tiles off my south-west border. One town later my income went from 11.2 to 70.3 coin/day and the beacon problem went away. The AI-probing half failed again: I still can't see a single enemy tile.
+
+**Why I opened it:** Morning train. Last night I ended as a passenger with no towns. I wanted to know whether I'd been wiped overnight.
+**What I did:**
+- Chronicle: nothing happened overnight. My last events were my own beacons at 18:28. World tab: Niko vs Kara "open war, 455 tiles changed hands", Kara down 850 tiles. I'm #33 and nobody bothered with me.
+- Tracker: 3 free dev slots, "Next Manifest 40 coin · ready in 2d 16h". Coin 10, manpower 4,010 "Capacity 870 over cap".
+- Minimap → south-west coast → found **Elenrielglen Bower**, an unclaimed Trade/Coastal town. Expand 24 MP. "Town captured" card: +92% coin, −28% manpower, +19.2 coin/day once garrisoned. Garrisoned it (120 MP).
+- Waystation popup next to the town. Activated it: "+1,000 manpower (can exceed your cap)". That finally explains Day 1's "over cap" mystery. Civ tribal-hut equivalent.
+- Second waystation east (12 MP expand) → "Discovered: Food site". It was beyond reach, so I built a Relay Beacon one tile west (70 MP, reach-grid preview again) and garrisoned the grain.
+- Two "Town survey" popups: Titanium west, Umbrite north. The Resources lens (which does have a legend) shows the titanium strip.
+- A "!" off-screen marker revealed I now own a **second town, Silwenbloom Rise**, unfed. Built a Farm Plot (150 MP, 1 min, nice glowing-plot placement UI).
+- Economy panel: coin **+70.3/day** (Towns ×2 +52.8, AFC +10, Integrity +7.5), food 4/4 "Full".
+- Diplomacy: still "Empires you've met · 0". Niko 611 garrisoned tiles (was 493). Niko's 12h truce: ~32 coin. Hugo's: ~15 coin (was 92 yesterday).
+- Scout drone NE → "1 waystation". Expanded 5 tiles (85 MP) to it → "Unlocked: Industrial Tooling Module" (a free Manifest). Built a second Farm Plot, then a Manufactory (150 MP, +10% town coin, 1 food upkeep) in Elenrielglen.
+- Read Empire Integrity in full: only garrisoned tiles count, open sides reduce it, new empires keep ≥90% until 50 garrisoned tiles, income scales with it.
+- Started a 4-tile expansion north into fog. Stopped: everything left was 30 s–1 min timers on empty land.
+
+**What happened while I was away:** The game said nothing and nothing happened. That's correct this time: I was ignored overnight while the big AIs fought each other. What I noticed: the war I was in yesterday has simply stopped, without a truce or any message.
+
+**Confusion points:**
+- **Victory Race says "You · 0/198 towns" while my Towns list says 2 towns.** Same session, same minute. Possibly only towns held for some time count, but nothing says so. Not resolved.
+- **Rank: the Empire page says #24, the Chronicle World tab says "You #33".** Two ranks for one empire.
+- **"Inside Enemy Reach" badge** on my frontier tile (104,222). I tapped its ⓘ, and the layout shifted so the tap hit something else; next time the badge was gone. It never said *whose* reach. Meanwhile Diplomacy says I've met nobody. ~1 min, unresolved.
+- The Waystation popup floats one tile off its actual tile. Tapping the tile under the arrow opened a plain Sand sheet with no waystation; `Activate` on the popup did nothing visible the first time. ~1 min before I found the right tile.
+- The "Garrison towns, docks and the tiles around them automatically" checkbox became **ticked without me choosing it** (a tap during a sheet re-layout). It then silently garrisoned a second town and its support tiles, spending manpower and food. Useful outcome, wrong way to get it.
+- Founding Concession's "−2 FOOD slots each" (AFC upgrade I chose yesterday) reads as a cost. The Economy panel shows it's actually "Waived by upgrades −4", a discount. I misjudged my own pick for a day.
+- Food in the top bar jumped 3 → 1 → −1 → 0 → 1 → 0 while the Economy panel said "4 / 4 Full". The bar seems to show free slots, the panel used/total; neither is labelled.
+- A free Manifest from a waystation **raised my next Manifest price from 40 to 70 coin**. A gift that makes my next choice more expensive. Not explained.
+- "Unlocked: Industrial Tooling Module" link jumped the camera to my AFC instead of opening the tech.
+- Manifest cards still don't state yields (Manufactory/Reclamation Works). The yield is only on the town's Build tab, and the card text is again clipped behind the Commission button.
+- Hugo's opinion: "You took 1 of our tile" (sic), while the Chronicle says I took 7.
+- Niko and Hugo show word-for-word the same mood line, "Cautious… looking for peace: their armies are spent", and both are "Merchant · Cheaper truces". Yet the World tab says they're fighting each other ("29 changes today").
+
+**Almost-quit moments:** none. Closest: the last ten minutes of the session were only timers and fog, with nobody to fight or negotiate with. Not "waiting as the main activity" yet, but I could see it from here.
+
+**Delights:**
+- **Recovery mechanics work.** From zero towns to two towns, 6x income and 4,500 spare manpower in ten minutes. A beaten player isn't locked out, unlike EU4 where a lost capital can end a campaign.
+- Town capture card: civic character (Trade/Coastal), population, coin with the % modifier, manpower trade-off. Proper Civ city-screen information.
+- Waystations: risk-free exploration rewards with distinct outcomes (manpower, a resource site, a tech). Civ goody huts done well.
+- Town surveys hinting at Titanium/Umbrite, plus a Resources lens with a real legend.
+- Build chain: Farm Plot (+1 food) → frees a slot → Manufactory (+10% coin, 1 food upkeep). A real Civ-style tile-economy trade-off.
+- Empire Integrity is Stellaris sprawl with clear rules and a newcomer floor. Wide vs tall exists.
+- Diplomacy pricing reacts to the world: Hugo's truce fell 92 → 15 as he lost ground.
+- Garrison on an out-of-reach tile is now correctly disabled ("Outside your reach"). Day 1's contradiction is fixed.
+
+**AI probe notes:** No direct contact for a second session in a row, so no probing possible. Indirect: the AIs are busy with each other (Niko vs Kara/Hugo); I'm below their interest at #24–33. Both Niko and Hugo show "armies spent, looking for peace" with identical wording, so either the mood line is generic or both genuinely burned out. Their truce prices differ sensibly (32 vs 15, tracking size). Exploit watch: waystations + cheap expansion (12–17 MP/tile) + 1,000-manpower gifts make early sprawl nearly free. Integrity and reach are the only brakes. Not dominant yet, but manpower stopped being a constraint for me today.
+
+**Time to first meaningful action:** ~90 s (Chronicle check, then found and claimed the town at ~2 min).
+**Tech issues:**
+- 375x667 started as a true 750x1334 frame, then scaled to 800x600 once the game loaded; used 375x580 (harness).
+- Screen lags one action behind throughout. Several taps landed on what had just appeared: "Jump to Town" twice went through to the AFC tab, the overview button needed two taps, Chronicle needed two (possibly harness).
+- Bottom sheets re-lay themselves out under the finger: the "Inside Enemy Reach" badge vanished mid-tap and the auto-garrison checkbox got ticked. Possibly harness timing, but the layout shift is real.
+- A stale green "Expand To" toast stays on screen over the next tile sheet, covering its text.
+- After "Build here" for a Farm Plot / Manufactory, the town sheet comes back with a leftover "Build Farm Plot · Place" row, so it looks as if nothing was built (it was).
+- Mouse-wheel scrolling of the town-captured card and Empire page lagged or didn't work (possibly harness).
+- Garrison from a town sheet still closes the sheet with no confirmation.
+- The bottom-left magnifier button turns into a lens icon after using a lens, and the first tap on it sometimes does nothing.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. This is the first session where the game rewarded a plan: find a town, fix food, chain industry. The economy has real Civ texture (city character, support tiles, upkeep, sprawl penalty). What holds it back from an 8: I still haven't seen an enemy, met an empire or used diplomacy after three sessions, and the game contradicts itself on town count and rank. Tonight: spend the coin on a Manifest or a truce, push north toward the Umbrite, and find out who that "enemy reach" belonged to.
