@@ -34,3 +34,4 @@
 - 2026-11-19 17:24 CET: Farm Plot gap (pt-citybuilder): Farm Plots can be disabled but not demolished, so a support plot can't be freed for a later building (Census Hall).
 - 2026-11-19 21:24 CET: possible bug (pt-optimiser): a tile 2 tiles from her active Relay Beacon ('Reach 5') still reads 'Outside your reach'/'Inside Hugo Reach' and can't be garrisoned during a truce. Also a ~10 s food glitch (Short 1) after building a Palisade.
 - 2026-11-19 21:50 CET: staging deployed mid-run, 91a52d4ca → cf5aac272 (#2877 ). pt-craftseeker found her last AFC lost when signing in.
+- 2026-11-19 22:43 CET: staging deployed mid-run, cf5aac272 → b52aab673 (#2873 #2876 #2878 #2879 #2880 #2881 #2882 )

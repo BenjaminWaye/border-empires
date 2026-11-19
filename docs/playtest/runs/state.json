@@ -179,6 +179,10 @@
   "d2-2140-craftseeker": {
    "finishedAt": "2026-11-19T21:00:49.560085+00:00",
    "summary": "Mood 6/10 (down from 7); still nothing looked machine-made. Friction: Hugo took her last AFC 3 min after offering a truce; back to 1 coin, all builds locked, and an 'AFC offline, Requires 20 gold' pop-up covering every screen. (Photo mode exit again reported; harness-related per earlier finding.)"
+  },
+  "d2-2230-warlord": {
+   "finishedAt": "2026-11-19T21:54:14.609708+00:00",
+   "summary": "Mood 4/10 (up from 3), 9.5 min. Garrisoning Arcrelay was the first move that grew his empire; the food popup's 'Find on map' helped. Friction: learned by accident that a captured town earns nothing until garrisoned; still no enemy met."
   }
  },
  "lock": null

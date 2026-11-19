@@ -80,3 +80,50 @@
 - No 2D-switch prompt seen.
 **Mood:** 3/10
 **Open it again tomorrow?** N, probably. Bedtime only tomorrow (football), and if it opens to the same empty fog and a rank that goes down when I win, I won't bother. Only thing pulling me back is the "Hold Aurielspire" goal, if the game would actually point me at it.
+
+## Day 2 · 22:44 · 9.5 min (incl. 2 min interruption)
+
+**Why I opened it:** In bed, missed the evening for football. Said last night I probably wouldn't bother, but the "Hold Aurielspire" goal nagged at me. One look.
+**What I did:**
+- Loaded straight onto the map at Arcrelay. Coin 13 (was 1), manpower 2,551, exactly what I left last night.
+- Chronicle: "Last 24 hours +9 claimed, 0 lost". Every entry was from my own session last night. Nothing happened in the 24 h I was away.
+- Ranks: still "You · 0/198 towns", Niko 37 towns and 5,536 tiles against my 92.
+- New "Towns" tab: Arcrelay 0.0 coin/day, growth 0.0/min, pop 20,556, the same as last night. My only town has done nothing for a day.
+- Next: "Next Manifest 40 Coin · ready in 2d 8h". Same wall as before.
+- Cards icon → House Charges → Aurielspire "Show on map". This time there was a "Showing: Seat of Aurielspire" label and a dotted circle, and tapping inside gave me **Explore**. Sent the drone.
+- Magnifier: Aurielspire is a yellow dot far west of my land, across fog/water.
+- Queued 2-tile then 5-tile expands into the land the drone had uncovered to the SW ("Expansion queued #2" popup).
+- "Server update in progress" for ~1.5 min. Map stayed usable but nothing moved.
+- Peeked at AFC: my upgrade is "+100% attack vs Planetary Defense". Still nothing to attack.
+- Tapped Arcrelay: big **Garrison** button, "0 coin, 100 manpower". Hit it. Done in seconds: Dev 1/3, capacity 870 → 1,230, Towns now shows growth +7.9/min. **Biggest moment of the whole game so far.**
+- Food went 0 → -4. Tapped the food counter: "Short 4 · Garrison a grain or fish site · Find on map". Tapped Find on map; it showed grain icons on my farms. Tapped one, ticked "Garrison farm tiles automatically", tapped Garrison. Food -4 → -2, then an "Action failed: tile is not one of your frontier tiles" popup.
+- Integrity dropped 100% → 92%. Panel said, roughly, "too many sides facing open ground, grow into one fat blob". Fair enough, closed it.
+- Rank #34 (was #35). Drone came back with no report I could see. Sent another west, queued a 3-tile expand.
+- 22:51 interrupted (charger), back 22:53. Remembered straight away: chasing Aurielspire. Checked "Show on map" again: the circle is still pure fog. Out of time, phone down.
+**What happened while I was away:** Game told me: nothing new (Chronicle "since you left" only listed my own claims from last night, then later "gained 7 tiles", which was tonight's work). What I noticed: absolutely nothing changed in 24 h. Coin +12, town frozen at 0 coin/0 growth because (I found out tonight) I'd never garrisoned it. Nobody attacked, nobody came near.
+**Confusion points:**
+- Two days in before I learned a captured town makes nothing until you **garrison** it. Nothing told me after I took Arcrelay. The Towns tab showed 0.0 / 0.0 but not why. The only explanation was a squashed tooltip column in a tile panel ("Frontier: Yours, but… produces nothing. Garrison to…"). ~1 min to work out, recovered by luck.
+- Sand tile panel rendered as a ~60 px wide column of text down the left edge, with the cards icon on top of it. The Expand button was off-screen until I scrolled the panel. ~20 s.
+- Ticking "auto-garrison farms" then tapping Garrison gave "Action failed: tile is not one of your frontier tiles". Did it work or not? Food improved, so probably the checkbox did it and my tap failed. Felt like I'd done something wrong.
+- Garrisoning dropped Integrity 100 → 92%. So the good move was also a bad move? Didn't follow; read one line and moved on.
+- Food now negative (-2) after garrisoning. Is my town going to starve tonight? No idea what "Short" does.
+- Drone sent at Aurielspire flew off south-west and revealed land there instead; the circle stayed pure fog both times. No visible drone report either time.
+- Ranks "You · 0/198 towns" again, with a town I own (now garrisoned too).
+- "1 queued" / "2 queued" chip showed, then vanished after the last expand. Still can't tell if it took.
+**Almost-quit moments:** At load (~22:45). Chronicle with nothing new in 24 h, town on 0.0/0.0, Manifest 2d 8h away: that's my "nothing worthwhile to do" trigger. Stayed only because of the Aurielspire charge. The 1.5 min server-update banner nearly finished me. Garrison saved it.
+**Delights:**
+- **Garrison**: one tap, instant, capacity jumps, town starts growing, Dev slots fill. Finally a button that clearly *did* something to my empire.
+- Food popup with "Garrison a grain or fish site · Find on map" told me exactly what to do and took me there. More of this, please.
+- "Show on map" for a charge now labels the target and lets me Explore it. Better than last night.
+- Rank up one place (#35 → #34).
+**Time to first meaningful action:** ~60 s (drone sent at Aurielspire). First thing that *changed my empire*: Garrison at ~4 min.
+**Tech issues:**
+- Load fast, ~3–4 s.
+- Phone viewport 375x667, frame 750x1334 verified. Pane reset to 800x600 during load again; re-applied once, then stable.
+- "Server update in progress — reconnecting" banner ~1.5 min (22:46–22:47:50); queued expands and drone timer froze during it. Third session in a row with a server update.
+- Tile panel layout broken on a fogged sand tile: title and explainer squeezed into a narrow left column, cards icon over it, primary button below the fold.
+- One tap meant for the cards icon landed on a fog tile right after closing Chronicle (UI one step behind, possibly harness).
+- Drone countdown barely moved between screenshots ~20 s apart (2m15s → 2m13s), possibly harness/background throttling.
+- No 2D-switch prompt seen.
+**Mood:** 4/10
+**Open it again tomorrow?** Y, grudgingly. Garrison is the first lever that felt like real progress, and I want to see whether Arcrelay now makes coin and whether food -2 hurts. But it's day 3 and I still haven't seen an enemy. If tomorrow is drones and fog again, I'm done.
