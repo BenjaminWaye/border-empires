@@ -111,6 +111,10 @@
   "d2-0740-strategist": {
    "finishedAt": "2026-11-19T06:58:04.846296+00:00",
    "summary": "Mood 7/10 (up from 5), 13 of 25 min. Took 2 towns, income 11.2 to 70.3 coin/day, his first plan that paid off. Friction: still no AI contact; contradictory numbers (Victory Race 0 towns vs Towns list 2; rank #24 vs #33); a free tech raised the next price 40 to 70 unexplained."
+  },
+  "d2-0810-oldphone": {
+   "finishedAt": "2026-11-19T07:32:34.026954+00:00",
+   "summary": "Mood 7/10 (up from 6), 18 of 30 min on the 2D map. Captured a second town, income about 11 to 57 coin/day. Friction: own vs unclaimed sand barely distinguishable on 2D for red-green colour blindness; Garrison Many doesn't mark picked tiles, giving 'Not your land'."
   }
  },
  "lock": null
