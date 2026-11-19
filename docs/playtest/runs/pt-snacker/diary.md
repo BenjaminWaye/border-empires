@@ -163,3 +163,32 @@
 - No reconnects or spinners. No 2D-switch prompt. No mis-taps.
 **Mood:** 6
 **Open it again tomorrow?** Y. Opening with no bad news and two quick builds felt like tending a garden. But grain going down and builds that never say "done" still leave me wondering if I'm actually growing.
+
+## Day 2 · 13:00 · 1 min
+
+**Why I opened it:** On the bus, bad signal. Wanted my Next › → Build habit before my stop.
+**What I did:**
+- Loader for a few seconds ("Drawing your map… About 1s left"), then the map. Coins 11, grain 5, Integrity 91%. No cards.
+- Tapped Next ›. The Tracker said "Dev slots 0/3 · 3 free" and the only next step was "Next Manifest 40 Coin · ready in 2d 14h". No "Build a Relay Beacon" this time.
+- Closed the Tracker. Tapped one of the gold wheat bubbles on my farms, hoping to collect something. It opened a tile sheet instead: "Building Relay Beacon · State Active · Reach 5 tiles".
+- Tapped Build ›. The only option was "Build Hydrogarden", greyed out: "Tile already has structure". Closed it.
+- Closed the tile sheet. Diplomacy: "Niko · Truce 2h 15m · 690 garrisoned tiles". Nothing to do, so I put the phone away.
+**What happened while I was away:** The game told me nothing. I noticed coins went 10 → 11 and grain stayed at 5. Integrity was already 91% this time. Dev slots went from 1/3 back to 0/3, and the tile sheet finally showed a beacon "Active", so I think my builds did finish. Niko grew 617 → 690. The orb (2,190) now says "Capacity 870 over cap" underneath, which is new.
+**Confusion points:**
+- My Next › habit gave me nothing to do: only a 2-day wait. Why did "Build a Relay Beacon" disappear? Was it the orb being "over cap"? Nothing said why. Stuck about 5 s, didn't recover. I just left.
+- The gold wheat bubbles look like "tap to collect" (like a garden game), but they're just markers. Tapping one opened a big sheet with "Abandon Territory" and "Stage Muster". It's scary to have "Abandon" right there.
+- "Capacity 870 over cap" on the orb. Is that bad? Am I wasting something? I don't know what to do about it.
+- The truce ends in about 2h, while I'm at work. Nothing tells me what happens then.
+**Almost-quit moments:** Right after the Tracker showed only "ready in 2d 14h". This is the "wait days with nothing to do" wall I was worried about. I didn't rage-quit; I just had nothing to tap.
+**Delights:**
+- The tile sheet saying "Relay Beacon · Active" in green. That's the closest I've had to a "built!" moment, even though I found it by accident.
+- No bad-news card on opening again. Calm.
+- The loader said "About 1s left" and was right.
+**Time to first meaningful action:** no meaningful action this session. The loader was about 5 s and Next › was open at about 10 s, but there was nothing to do in it. By my rule this session counts as a fail.
+**Tech issues:**
+- Final harness size 375x420. 460 gave 750x920 at first, then the pane rescaled to 800x600 during the loader (same as every session). 420 gave a stable 750x840.
+- One-action screen lag on every tap (Next ›, Tracker close, wheat bubble, Build ›, close). Each result only showed on the second screenshot. Possibly harness.
+- The tile sheet covers the bottom nav, so you have to close it before you can reach Diplomacy.
+- No reconnects or spinners despite the "bad 4G" bus. No 2D-switch prompt. No mis-taps. The Tracker covers the Victory race box again.
+**Mood:** 4
+**Open it again tomorrow?** Y, but only out of habit. This was the first time my one-minute loop had nothing in it. If the next open is also "wait 2 days", I'll stop bothering.

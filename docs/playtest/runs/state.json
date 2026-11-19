@@ -135,6 +135,10 @@
   "d2-1245-optimiser": {
    "finishedAt": "2026-11-19T11:52:17.165858+00:00",
    "summary": "Mood 6/10; coin prediction right for the 8th time. Friction: can't garrison her own frontier tiles 'Inside Hugo Reach'; the map never shows rival reach, and the weak-tiles list tells her to fix tiles she's blocked from garrisoning, so she keeps losing them."
+  },
+  "d2-1300-snacker": {
+   "finishedAt": "2026-11-19T12:15:26.086293+00:00",
+   "summary": "Mood 4/10, quit after about 1 min with no action. Friction: the Next tracker's only item was 'Next Manifest 40 Coin, ready in 2d 14h'; Build a Relay Beacon disappeared unexplained; gold wheat bubbles look collectable but only open a tile sheet."
   }
  },
  "lock": null
