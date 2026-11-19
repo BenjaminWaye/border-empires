@@ -172,3 +172,45 @@
 - No 2D-switch prompt, no errors, no reconnect banner.
 **Mood:** 2/10. Weighted: Combat feel 1 (four sessions, ~51 min, zero combat), Competitive structure 4 (top 5, war digest, rank #29, but no way in), Power legibility 5 (tile counts, rival profiles, the economy panel is clearer now), Pacing 2 (8 days to the next tech, drones that find nothing, manpower stuck over cap), Fairness 3 (spawned on an island with no visible way off while 37 others fight) ≈ 2.8. Rounded down because the one military build I've seen (Fortify) is locked behind food I can't make.
 **Open it again tomorrow?** N. Same answer as 03:00, now confirmed. I can't find anyone, I can't cross the water, my next tech is 8 days out, and there's no military tech at all. Fourth session with nothing to attack. Uninstalling unless someone tells me how to get off this island.
+
+## Day 2 · 22:45 (actual 23:09) · 11 min
+
+**Why I opened it:** Night session, mostly out of spite. I said I was uninstalling, but I wanted to see if the north end of the island goes anywhere before I delete it.
+**What I did:**
+- Diplomacy first: "Empires you've met · 0", now 39 "Not met". Fifth session in a row.
+- Chronicle → Yours: nothing new from anyone else. Chronicle → World: back down to #31 (was #29 this afternoon). Top 5 is Niko 1202, Milo 799, Elin 763, Alden 453, Rowan 435. "Open War: Niko and Kara… Kara is bleeding worst: 607 tiles lost." "Bloodiest Battle: Freja lost 300 manpower in a single assault on Rowan and was thrown back."
+- AFC: 1 of 5 upgrades, "None ready", "Continue progressing your Manifest". Manifest: next tech 100 coin, I have 14 (+11.2/day). Still Economy only.
+- Overview map (the round magnifier button, bottom-left, was there this time): jumped to the thin northern spike of my land.
+- Tapped the fog north → Explore. A "Server update in progress — reconnecting" banner was up; the drone order silently didn't happen. After reconnect I sent it again.
+- Expanded 5 single tiles north and north-east (17–18 MP each, ~8–11 s each) up the spike. Ended at a big mountain with fog wall behind it.
+- Scout report #1: "returned from (136, 208): TITANIUM (6 tiles)". "Show" just centred the map on sand; no titanium marker.
+- Opened the manpower dial: 1855/1410, "Over cap · spend to refill", +326 per batch, "refills every 4h". Still no countdown.
+- Sent the drone past the mountain to (135, 202), ~3.5 min wait. Report: "TITANIUM (6 tiles)". Same sentence, fourth time across three sessions. Fog behind the mountain still fog. Quit.
+**What happened while I was away:** Nothing happened to me. Chronicle → Yours opened on load with a "Since you left" box: "Gained 1 tile", which was the tile I'd claimed 2 minutes earlier, before a reload. Nobody touched me, nobody came near me, I dropped 2 ranks.
+**Confusion points:**
+- Explore during the "Server update in progress" banner: I tapped Explore, the sheet closed, nothing told me the order was lost. ~1 min before I re-tapped the tile and saw Explore still available. Recovered.
+- Drone launch from a tile sheet still gives no feedback (sheet just closes). I had to re-tap the tile to see "Recall drone" / "back in 1m 43s". Same as Day 2 03:00.
+- The drone's radar sweep plays at my AFC base in the south, not over the fog I targeted, so it looks like it's scanning the wrong place.
+- The "back in" timer on the tile sheet doesn't match reality: it said "back in 55s", then a minute later "back in 16s"; another time "back in 1m 43s" and the report took ~1m 50s. Close enough, but the first one was off.
+- Scout report text is identical every time ("TITANIUM (6 tiles)") no matter where I send it, and "Show" points at plain sand. I can't tell if it found anything new or is replaying old news.
+- The "0/2" House Charges card icon sits on top of the scout report's "Show" button, so the button reads "how".
+- Tile sheet title still printed under the status chip ("UNEXPLORED" under "Unexplored — terrain unknown").
+- Ranks: "Server update in progress" text visible behind the Duke's Seat header (same as Day 1 on the Henrik screen).
+**Almost-quit moments:**
+- 0:30: Diplomacy, 0 met, 39 not met. Fifth session.
+- ~3 min: World tab, back to #31. Others are getting "thrown back" in bloody battles and I've never seen an enemy tile.
+- ~11 min (quit): the drone flew past the mountain and came back with "TITANIUM (6 tiles)" again. The northern tip is a mountain in fog. That was the last direction I hadn't tried.
+**Delights:**
+- Chronicle → World still writes the best lines in the game ("Freja lost 300 manpower in a single assault on Rowan — and was thrown back"). I want to be in one of those.
+- The "Since you left" box is a good idea, even if it only reported my own tile.
+- Each 1-tile expansion is quick (8 s) and the sheet tells me the exact cost up front.
+- The mountain model at the north tip looked great.
+**Time to first meaningful action:** ~3 min (first tile north). Nothing that mattered for combat, again.
+**Tech issues:**
+- Phone frame 375x667 (screenshot frame 750x1334). The pane dropped to an 800x600 desktop frame three times (right after load, and twice mid-session on a map tap). Once the game kept its desktop layout squeezed into the phone width after I set the size again; I reloaded both times. Harness.
+- "Server update in progress — reconnecting" banner for ~1.5 min at minute 2; a drone order sent during it was dropped with no message.
+- Reload landed on the Chronicle instead of the map both times (fine, but every reload costs a tap).
+- Scout report pops up late and over the House Charges icon (overlap).
+- No 2D-switch prompt, no sync errors.
+**Mood:** 1/10. Weighted: Combat feel 1 (five sessions, ~62 min, zero fights), Competitive structure 3 (top 5 and war digest exist, I'm #31 and falling with no way in), Power legibility 4 (tile counts, but nobody on my map), Pacing 2 (8-second tiles toward a mountain, 3.5-min drone runs that say the same sentence), Fairness 2 (39 empires, none reachable from my island) ≈ 2.4. Rounded down to 1 because this was the session where I ran out of directions to try.
+**Open it again tomorrow?** N. That's it. North is a mountain, south-west is sea, east was "nothing new", and every drone says "TITANIUM (6 tiles)". I've spent an hour in a war game without seeing an enemy. Uninstalled.

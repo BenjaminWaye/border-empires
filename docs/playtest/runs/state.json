@@ -183,6 +183,10 @@
   "d2-2230-warlord": {
    "finishedAt": "2026-11-19T21:54:14.609708+00:00",
    "summary": "Mood 4/10 (up from 3), 9.5 min. Garrisoning Arcrelay was the first move that grew his empire; the food popup's 'Find on map' helped. Friction: learned by accident that a captured town earns nothing until garrisoned; still no enemy met."
+  },
+  "d2-2245-predator": {
+   "finishedAt": "2026-11-19T22:20:28.843854+00:00",
+   "summary": "Mood: 1/10 \u2014 quit and uninstalled after five sessions (~62 min) without meeting a single enemy. Biggest friction: he spawned on an island he can't leave, with no way to find or reach any of the 39 empires, so no combat ever happens."
   }
  },
  "lock": null
