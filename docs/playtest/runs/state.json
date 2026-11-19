@@ -151,6 +151,10 @@
   "d2-1700-citybuilder": {
    "finishedAt": "2026-11-19T16:25:25.135671+00:00",
    "summary": "Mood 6/10, 10 of 30 min. Filled all 8 support plots with Farm Plots, then Census Hall appeared with no plot left; Farm Plots can only be disabled, not demolished. 2 coin, nothing left to place."
+  },
+  "d2-1750-strategist": {
+   "finishedAt": "2026-11-19T17:13:36.314707+00:00",
+   "summary": "Mood 6/10, 14 of 25 min. First diplomacy worked: 24h truce with Hugo for 13 coin. Friction: island with no dock and no way to build one, so after 4 sessions still no reachable enemy; AI mood lines identical; drone reveals land then says 'nothing new'."
   }
  },
  "lock": null

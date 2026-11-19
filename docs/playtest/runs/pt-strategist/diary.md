@@ -216,3 +216,64 @@
 
 **Mood:** 7
 **Open it again tomorrow?** Y. This is the first session where the game rewarded a plan: find a town, fix food, chain industry. The economy has real Civ texture (city character, support tiles, upkeep, sprawl penalty). What holds it back from an 8: I still haven't seen an enemy, met an empire or used diplomacy after three sessions, and the game contradicts itself on town count and rank. Tonight: spend the coin on a Manifest or a truce, push north toward the Umbrite, and find out who that "enemy reach" belonged to.
+
+## Day 2 · 17:50 slot (actual 17:59–18:13) · 14 min (ended early: nothing left to do but timers)
+
+**Harness:** phone viewport 375x580 (true 750x1160 frame). Went straight to 580 because 667 scales on this pane, per earlier sessions. The frame dropped to a scaled 800x600 once during load and needed one re-resize. 3D renderer, no 2D prompt. Signed in fine.
+
+**Strategy going in:** spend the coin on a Manifest or a truce, push north toward the Umbrite, and find out whose "enemy reach" touched my west frontier this morning.
+**Did the game let me execute it?** Half. I made my first diplomatic act (a truce with Hugo) and grew the economy. But a Manifest was out of reach (70 coin, I had 52), and the scouting answered the enemy question in the worst way: I'm on an island with sea to the west and south, I own no dock, and the game offers no way across. Four sessions in, I still haven't seen an enemy tile.
+
+**Why I opened it:** Evening train. This morning ended with two towns and 6x income, and I wanted to finally use that money on diplomacy or tech.
+**What I did:**
+- Chronicle: a quiet day. +21 claimed, −0 lost, 7 built. World tab: Niko #1 (power 1,191), "net 740 tiles gained" today, open war with Kara (Kara −668 tiles). Me: #24, and the Empire page and World tab now agree.
+- Manifest: next is 70 coin, I have 52. Titanium Forge Module (Fort, Titanium Weapons Factory, Reveal Titanium) is the obvious next pick.
+- Victory Race, read in full. Five paths, "hold any path past the line for 24h": Town Control 198 towns (Niko 36, me 2, which now matches my Towns list), Economic Ascendancy (≥1,000 gross coin/day and a 33% lead; my closest path at 5%), Resource 80% of one type, Docks 32 garrisoned (55% of world docks; **Milo 22/32**), Diplomatic Dominance (alliance holds 66% of land and you're its largest member).
+- Diplomacy probe: an alliance with Niko costs about 625 coin, itemised as "about 14 coin to win it over, plus 611 for the alliance". Cancelled.
+- **Truce with Hugo:** 24h truce, "Hugo would refuse: wants about 13 more coin", then "Suggest deal" filled in 13 coin and he accepted. Coin 52 → 39. A rule line says "Breaking a truce locks you out of new truces for 24h".
+- Hugo's profile: 224 garrisoned tiles, 95.5 gross coin/day, 5 Manifests, rank #10. No location information anywhere.
+- Silwenbloom: built a Farm Plot, then a Manufactory ("+10% town coin, stacks; upkeep 1 food"), then another Farm Plot. Dev slots 2/3. Economy panel: +74.7/day, food 6/6, every line itemised.
+- Read the Fortify, Relay Beacon and Stage Muster rules. Muster: "moves up to 150 manpower onto this tile; Advance or March To from the flag to attack". Clear and concise.
+- Scouting: north gave sand, plus a "Ferrous dust: Titanium likely within a few tiles" hint. NE gave "GRAIN (5 tiles)". West of Elenrielglen was open sea. South was sea again. Expanded 2 + 4 tiles north and 1–2 NE (18–68 MP each).
+- Sea tile: "Sea tiles only support naval interactions." No naval action is offered. That's when I stopped.
+
+**What happened while I was away:** Nothing, correctly reported as nothing. The truce I bought is with someone whose territory I can't see and who, on my side, can only be reached across the water.
+
+**Confusion points:**
+- **Island with no visible way off.** I own no dock, there's nothing to build one with in either town's Build tabs, and sea tiles "only support naval interactions" without listing any. Yet Hugo crossed to me on Day 1 (the popup said he took "14 Docks"). Either docks exist somewhere on my island and I haven't found them, or AIs can do something I can't. Not resolved. This is the core problem with the game for me right now.
+- "Inside Enemy Reach" (this morning, on the west coast) next to open sea. Whose reach, and how does it work across water? Never explained.
+- Niko's mood line is "Cautious… looking for peace: their armies are spent" on the same day the World tab says Niko gained 740 tiles in open war. Hugo has the identical sentence word for word. The mood line looks generic.
+- Diplomacy still says "Empires you've met · 0" and "Our borders don't meet", while Hugo's card says "You took 1 of our tile" (still "tile"). Met or not met?
+- The scout drone visibly reveals terrain and then reports "found nothing new" (twice tonight, same as Day 1). Another trip reported "GRAIN (5 tiles)", so it can report finds; the "nothing new" wording just doesn't match what I see.
+- Founding Concession still reads "−2 FOOD slots each" on the AFC page, although the Economy panel shows it as "Waived by upgrades −4".
+- Diplomatic Dominance shows Niko as leader with "1 member", so a solo empire counts as an "alliance". It also says "You: 291 alliance-controlled land" while my card says 28 garrisoned tiles. Two land measures, neither labelled.
+- The Docks race: Milo is at 22/32, about 69% of the way to a win condition. Nothing in the World news suggests anyone is contesting him. Is any AI reacting to the leader? I can't tell from here.
+- The town-name label on the map isn't tappable; tapping "Elenrielglen Bower" opened the sea tile under it.
+
+**Almost-quit moments:** The end of the session. Once I learned that I'm boxed in by sea on two sides with no naval option, the only things left were timers: drone round trips of 1–2 minutes with one drone, 70-coin Manifests at ~75 coin/day, and 1-minute builds. That's my "waiting as the main activity" quit trigger. I ended the session at 14 of my 25 minutes. I'm not uninstalling yet, because the systems are good, but this is the first time I closed the app because there was nothing to decide.
+
+**Delights:**
+- **Diplomacy finally worked, and it's priced honestly.** "Wants about 13 more coin" → "Suggest deal" → accepted instantly. The alliance quote is itemised (tribute + alliance premium) and scales with power: 625 from the #1, 13 for a truce from the #10. That's better than EU4's opaque "−50 relative strength" maths. Last night's withdrawn unfunded offer didn't happen again.
+- A truce-breaking penalty stated up front: a 24h lockout from new truces. Diplomacy has teeth.
+- The contradictions are fixed: Town Control now says 2/198 to match my Towns list, and the rank is #24 everywhere.
+- Five distinct, numerically specified victory paths, and "Your closest path" tells me which one I'm nearest. Civ-quality clarity. The Docks path is a real alternative to conquest.
+- Economy panel: every coin and food line itemised. Farm Plot / Manufactory is bounded by 3 dev slots and 7 plots per town, so stacking Manufactories isn't a runaway exploit.
+- Resource hints ("Ferrous dust… Titanium within a few tiles, revealed by Titanium Forge Module") tie the map to the tech tree. Good Civ design.
+- Muster/flag rules are short and clear.
+
+**AI probe notes:** Still no contact, so still no direct probe. Indirect evidence: the leader (Niko) prices an alliance at roughly 45x a small AI's truce, which is sensible. Milo is quietly building a dock monopoly at 22/32, and nobody visibly reacts. If the AI doesn't coalition against an imminent winner, that's an exploit for a human too. Mood text is generic (Niko "armies spent" while gaining 740 tiles). Exploit watch: none found this session. Manpower is abundant (3,757, "1,266 over cap") and is no longer a real constraint for me.
+
+**Time to first meaningful action:** ~4 min (chronicle and victory reading first; first real decision was the truce at ~5 min). Two minutes were lost to taps landing behind sheets.
+**Tech issues:**
+- The frame scaled to 800x600 during load and needed a re-resize (harness).
+- The screen lags one action behind (possibly harness). Several taps went to whatever had just appeared or disappeared: the Chronicle tab tap hit the auto-garrison checkbox (the tile sheet covers the bottom nav) and **unticked it**; a re-tick tap missed; the World tab tap opened the Empire page; popup-close taps fell through to map tiles twice. I had to use element refs to tap reliably.
+- A bottom tile sheet covers the bottom nav bar, so tapping a nav tab hits the sheet's checkbox instead. That part is a real layout issue, not just lag.
+- Mouse-wheel scrolling of the Diplomacy deal and the Victory Race worked only intermittently (possibly harness).
+- Hugo's profile page went blank on the first scroll, then rendered after a second scroll.
+- The scout's "…k in 1m 10s" label is clipped off the left screen edge.
+- The card-deck "0/2" button overlaps the "Center" button on the Expansion queued popup and the tile-sheet title ("S…(103,221)").
+- After "Build here", the town sheet again shows a leftover "Build Farm Plot · Place" row, as if nothing was built.
+- The "Expansion queued" card said #2 in queue, but the NE expansion still hadn't visibly happened several minutes later.
+
+**Mood:** 6
+**Open it again tomorrow?** Y, but this is the deciding session. The rules layer is now genuinely good: honest priced diplomacy, five clear victory paths, an itemised economy, and the contradictions I logged this morning are fixed. But a 4X where I can't reach anyone after four sessions isn't a 4X, it's a city builder with weather. Tomorrow morning: walk the whole coastline looking for a dock or anything "naval", and buy Titanium Forge if the coin is there. If there's still no way off the island, the AI and diplomacy (60% of what I care about) are unreachable for me, and I'll start drifting.
