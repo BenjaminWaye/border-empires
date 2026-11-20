@@ -46,3 +46,4 @@
 - 2026-11-20 11:49 CET: Photo mode exit (pt-spender, 4/4 sessions in harness): the page had TWO 'Exit Photo Mode' buttons at once — possible real cause (duplicate overlay) worth checking, though the owner can exit fine on device.
 - 2026-11-20 12:30 CET: staging deployed mid-run, 4e5a5b1a3 → 0070f1480 (#2892 )
 - 2026-11-20 12:31 CET: pt-diplomat: 'Server update in progress' banner was hidden behind the expanded guide card; two Propose taps silently did nothing (~40 s). Ranks credits 44 tiles of alliance land to a player with no ally; Niko's profile says 'No pact' after the alliance was announced.
+- 2026-11-20 13:13 CET: staging deployed mid-run, 0070f1480 → 56385ae09 (#2895 #2893 )

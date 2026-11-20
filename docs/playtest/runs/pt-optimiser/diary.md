@@ -363,3 +363,41 @@ Harness: viewport 375x667. The first screenshot gave 750x1334, the pane rescaled
 **Tap count (repetitive):** nothing over 10.
 **Mood:** 6
 **Open it again tomorrow?** Y. Economy is flawless and the truce bought a quiet night, but the truce ends at 21:16 with Hugo "wanting to keep fighting" and me at 16 coin. Tonight decides it: if he resumes nibbling the edge I can't garrison, I'm on the quit path again.
+
+## Day 3 · 13:00 · ~3 min (wall clock 13:14–13:17; budget 5)
+
+Harness: viewport 375x667. The first screenshot gave 750x1334, the pane rescaled to 800x600 during load (same as this morning), and re-applying 667 held at 750x1334. Renderer: 3D.
+
+**Why I opened it:** Lunch check-in. Verify the coin prediction, and find out what a truce renewal costs before tonight's 21:16 deadline.
+**What I did:**
+- Load: Coin **23**. Predicted 16 + 3.45 h × 46.0/day ≈ **22.6**. **Correct** (12th straight). Manpower 1,294 / 1,170 (still over cap). Integrity 100%, +15% income. Food 1. Bromhold **51k** (predicted 47,047 + 207 min × 16.5 ≈ 50.5k ✓).
+- Chronicle: nothing new since last night's builds. Last-24h card: **+2 claimed, −6 lost**, 0 towns lost, 4 built, "held off 5 attacks".
+- Diplomacy: truce **8h 2m** left (ends 21:16 ✓). Hugo 221 garrisoned, me 39. Mood unchanged: "Cautious. Hugo feels they're winning and wants to keep fighting." New lines for me: "**Merchant · Cheaper truces, gifts go further**" and "**−10 Our borders are contested**".
+- Drafted Extend 24h. The preview said "Hugo would refuse: wants about **7 more coin**." Suggest deal → 7 coin → "Hugo would accept". **Sent. Accepted.** Coin 23 → 16 ✓. Truce now **32h 1m** (8h 1m + 24h ✓, ends Sat ~21:16).
+- Integrity → weak tiles 3: (542,157) and (536,158) face rival land, and (540,158) has "east (your ungarrisoned land)". Tapped the chip, closed the panel, tapped the east neighbour (541,158): **Inside Hugo Reach, Garrison greyed out**. The ⓘ only says "Can't garrison inside another empire's reach."
+- Noticed a checkbox on the tile sheet: "**Garrison towns, docks and the tiles around them automatically from now on**". It was unticked. Ticked it. No confirmation, no cost shown, and manpower stayed 1,294.
+
+**What happened while I was away:** The game said: nothing, and that's right. A quiet morning under the truce, no new Chronicle lines, garrisons still 39, weak tiles still 3.
+
+**My running model:**
+- Coin: 46.0/day, 12/12. Truce price was 7 coin for 24 h, which is ~15% of a day's income. Hugo is a "Merchant", so truces come cheap even when he "wants to keep fighting". That contradicts my morning guess that a renewal would be expensive. Mood text ≠ price; the Merchant trait dominates. Good to know.
+- Coin by tonight ≈ 16 + 8 h × 46/day ≈ **31**. Tomorrow morning (09:30) ≈ 16 + 20.2 h × 46/24 ≈ **55**.
+- Last-24h card: −6 lost. My own count of losses since 13:14 yesterday is 6 (16:40) + 3 (20:39) = **9**. Card says 6. Third session in a row this card doesn't reconcile. My new hypothesis: the card counts *events* or *net per raid* differently. I still can't verify it, and the Chronicle lines don't give per-raid tile counts in one place.
+- Auto-garrison: I've seen 6 unlogged automatic garrisons with this box **unticked**. So either something else garrisons for me, or the box's state isn't what's been running. Prediction for tonight: if the box works, garrisons will rise around Bromhold and manpower will drop below 1,294. I'll check.
+- Reach: (541,158) is inside Hugo's reach while my Relay Beacon sits next to it. That's 4 sessions with no reach overlay and no number for Hugo's reach.
+
+**Confusion points:**
+- **Deal sheet layout jump**, again: Hugo's mood text loaded after I tapped and the sheet scrolled back to the top. My Extend 24h tap was lost ("Nothing in the deal yet"). Retried and it worked. Cost ~30 s.
+- **Mood vs. price**: "wants to keep fighting" read as "truce will be dear", but it was 7 coin. The Merchant line explains it, but I only saw it on the second view.
+- **"Inside Hugo Reach"** tooltip is still circular (4th session). I still can't see the reach or what decides it.
+- **Auto-garrison checkbox**: no explanation of cost, range ("tiles around them" = how many?), or whether it already ran. Ticking gave no feedback at all.
+- The 0/2 card button covers the first letters of the tile name ("G…LAND") and sat on Hugo's "TRUCE 8H 2M" in Diplomacy.
+- Last-24h −6 vs. my 9.
+
+**Almost-quit moments:** None. The reach wall annoys me, but the truce covers it until Saturday.
+**Delights:** A **7-coin, 24-hour truce**. "Hugo would refuse: wants about 7 more coin" → "Suggest deal" → accepted is exactly the kind of transparent pricing I want. 32h 1m = 8h 1m + 24h, exact. 12th straight coin prediction. Population reconciles. And there's finally an automation checkbox for garrisons.
+**Time to first meaningful action:** ~10 s (coin check). First decision ~90 s (sending the truce extension).
+**Tech issues:** Load ~6 s. Viewport rescaled during load (harness). The first Diplomacy tap did nothing visible and the screen lagged one tap behind, so Diplomacy took 3 taps (possibly harness). The deal sheet jumped and swallowed one tap (probably game: late-loading mood text). Wheel-scroll on the deal sheet didn't move it (possibly harness). No errors, no 2D prompt.
+**Tap count (repetitive):** nothing over 10. ~4 taps to reach a weak tile's neighbour (chip, close, Map, tap tile). The chip still doesn't close the panel.
+**Mood:** 7
+**Open it again tomorrow?** Y. The core is safe until Saturday evening for 7 coin, income is still flawless, and I've got two predictions to test tonight: coin ≈ 31 and whether the auto-garrison box actually does anything.
