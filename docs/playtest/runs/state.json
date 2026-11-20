@@ -255,6 +255,10 @@
   "d3-1640-citybuilder": {
    "finishedAt": "2026-11-20T15:58:22.854814+00:00",
    "summary": "Mood 7 (final overall 6/10) \u2014 the town grew visibly every day and Integrity hit 100%. Biggest friction: building depth was too thin \u2014 after three days one building per tile type, nothing spends food (43 slots, 2 used), and the 40-coin Manufactory is still out of reach."
+  },
+  "d3-1750-strategist": {
+   "finishedAt": "2026-11-20T17:08:17.619674+00:00",
+   "summary": "Mood 4/10 (final overall 5/10): quit early because the dominant strategy was confirmed. Biggest friction: alliances are near-free and carry no conditions \u2014 AIs at war with each other (Kara, Rasmus) each sold him an alliance for ~10 coin, so diplomacy is a solved shop."
   }
  },
  "lock": null

@@ -341,3 +341,79 @@
 
 **Mood:** 7
 **Open it again tomorrow?** Y. Last night I was ready to drift. Today diplomacy opened the map, and trade solved my food ceiling. That's real 4X texture, and it's what the 15% diplomacy weight in my head was hoping for. But I'm holding this at 7, not 8, because the same discovery looks like an exploit: the #1 empire sold me an alliance for 14 coin the day after quoting 625. If alliances have no hidden cost, diplomacy is the dominant strategy and the AI is a pushover. Tonight: read whatever rules exist on alliances, check whether Niko's war with Kara drags me in, and see whether either ally does anything for or against me.
+
+## Day 3 · 17:50 slot (actual 17:59–18:07) · 8 min (quit: dominant strategy confirmed)
+
+**Harness:** phone viewport 375x580 (true 750x1160 frame). 667 gave a true 750x1334 frame on the first screenshot, then dropped to a scaled 800x600 while loading, same as every session. Re-sized to 580. 3D renderer, no 2D prompt. Signed in fine.
+
+**Strategy going in:** last session. Find out what an alliance actually costs or obliges, and whether either ally does anything for or against me. Specifically: will an AI ally with me while I'm allied with its enemy? If yes, alliances are the dominant strategy and I'm done.
+**Did the game let me execute it?** Yes, completely, and the answer was the bad one. Within 8 minutes I was allied with both sides of the world's headline "Open War" for 10 coin each.
+
+**Why I opened it:** Evening train, final session. This morning ended on a 7 because of cheap alliances. Tonight decides whether that's depth or an exploit.
+**What I did:**
+- Load: an incoming popup, "Lena's Concord proposes an alliance" (Accept / Counter / Decline). The counter screen said "Another player." and "Lena's Concord will decide for themselves", so this is a human. Lena has 9 garrisoned tiles and 8 coin.
+- Chronicle (Yours): quiet. +9 claimed, −0 lost, 3 built. A resource clue: "Signs of Umbrite nearby… Research its Manifest to reveal deposits."
+- Chronicle (World): Niko #1 (1,264), Milo #2. **"Open War: Rasmus and Kara are locked in open war, 264 tiles changed hands today."** I'm #25.
+- Accepted Lena's alliance (free).
+- Niko's card now shows a personality line: **"Merchant · Cheaper truces, gifts go further"**. That's new to me and explains some of this morning's 14-coin price.
+- Tried to get coin out of Niko (my ally, 312 coin): "Coin changes hands with a resource supply. Add one to the deal." I added 1 Food. Then: "Niko already has 16/16 active supply agreements and can't take on another." Two sensible guards.
+- Victory Race: Maritime Supremacy, **Milo 26/32 docks** (22 on Day 2, 23 this morning). Milo is "Not met yet" for me, so I can't do anything about him.
+- Minimap, Diplomacy lens: allies green. Flew to a red-hatched patch inside Niko's northern island. Tile sheet: "Hostile · Kara · Frontier territory", with greyed-out "Launch Attack" / "Attack Connected Region (53)" and no reason given.
+- Kara's card: same "Cautious… looking for peace: their armies are spent" line, also "Merchant". **Alliance price: about 10 coin.** Proposed and accepted. Her tile now reads "Ally". Coin 50 → 40.
+- That revealed Rasmus (her open-war enemy) in my met list. Rasmus: "Measured · No strong leanings", same mood line. **Alliance price: about 10 coin, the same as Kara's.** Proposed and accepted at once.
+- Diplomatic Dominance went from "7,600 · 3 members" to "9,609 · 5 members". Both warring sides are now in one "alliance", and Niko is its leader.
+- Queued a Manufactory in Elenrielglen and a Farm Plot in Silwenbloom. Both went into a queue: "starts when a development slot frees up."
+- Stopped. Quit trigger hit.
+
+**What happened while I was away:** Nothing to me, correctly reported. A human (Lena) offered an alliance 5h ago, and the game showed it as a popup on load. My Hugo truce ran out ("Truce ends 5m") while we were allies. Nothing happened when it expired, which is fine, but the "Truces ending" box for an existing ally is noise.
+
+**Confusion points:**
+- **What does an alliance oblige me to?** After three sessions of alliances there's still no rules text. I can be allied with Kara and Rasmus while they fight each other. Nothing warns me, neither side objects, and neither price changed. The only binding thing I found is in the trade panel: supply "is binding: only war between you ends it early".
+- "Hostile" on Kara's tile only meant "no pact": the Diplomacy list called her "Kara, no pact". Hostile and neutral shouldn't look the same.
+- On Kara's tile, the sheet's "Diplomacy" button opened *my* Alliances panel, not a deal with Kara.
+- "Launch Attack" / "Attack Connected Region (53)" were greyed out with no reason. I assume I can't reach her, but the sheet should say so.
+- Every AI I've opened over three days says "Cautious… looking for peace: their armies are spent", including both parties to the world's biggest open war. The new personality tags (Merchant, Measured) are good, but the mood line is still a constant.
+- Diplomatic Dominance said "3 members" for several minutes after I accepted Lena, then jumped to 5 after Rasmus. I couldn't tell who counts, or when.
+- The Farm Plot row showed "Place another" after queueing, while the Manufactory row said "✓ Queued". Two different confirmations for the same action.
+- "Kara, you have 28" again on every AI card while my top bar said 40–50.
+
+**Almost-quit moments:** The Rasmus acceptance. That's the actual quit: "obvious dominant strategy" plus "dumb or passive AI" together. In Civ, the AI denounces you for dealing with its enemy. In EU4 you can't even ally both sides of a war without breaking one. Here, two empires 264 tiles into a war each sold me an alliance for the same 10 coin, and the leader of my "bloc" (Niko) didn't notice.
+
+**Delights:**
+- A human player found me and offered an alliance on his own initiative. That's the first sign of a real multiplayer world.
+- Guardrails on trade are good: coin only moves alongside a resource supply, and supply slots cap at 16 per empire (Niko was full). Those are real limits.
+- Personality tags on AIs ("Merchant · Cheaper truces, gifts go further", "Measured · No strong leanings") are a good start toward distinct AI characters.
+- The Manufactory placement preview (glowing plots, "tap another glowing plot to move it") is clean, phone-friendly UX.
+
+**AI probe notes:**
+- **Exploit confirmed: alliances are a dominant, near-free strategy.** Kara and Rasmus, at open war with each other, both allied with me for ~10 coin each within two minutes. Neither price reflected my ties to the other side. Total diplomacy spend across three days: about 35 coin for five alliances, including the #1 empire and both sides of the main war.
+- The AI does not react to a near-winner: Milo is at 26/32 docks (81%) and nobody moves. Four sessions running.
+- Mood text is constant. Personality tags modulate price, but nothing modulates it by *relationship* (my enemies, my allies, its enemies).
+- I still have not fought anyone, so I still can't judge combat AI. After five sessions that is itself the finding: an island start plus cheap alliances means a careful player never has to fight.
+
+**Time to first meaningful action:** ~1 min (alliance popup on load; I accepted Lena at ~3 min after reading the counter screen).
+**Tech issues:**
+- Frame scaled to 800x600 during load (harness), fixed by re-resize.
+- The screen lags one action behind (possibly harness). Several taps acted on the previous layout (the Counter tap opened the Diplomacy page first; the Cancel tap needed a ref).
+- Drag-scroll selects UI text (blue highlight over the Alliances panel and the deal panel) instead of scrolling. Mouse wheel scrolled the Diplomacy page but not the Alliances panel.
+- The empire name and avatar on a Requests row aren't tappable. I couldn't open Lena's profile from her request.
+- The deal panel reflows after load (the mood/personality block appears late), so my first "Alliance" tap on Kara's card hit the wrong row.
+
+**Mood:** 4
+**Open it again tomorrow?** N. Tonight answered the question I came with. Diplomacy is the best-presented system in the game, but it has no teeth: everyone sells an alliance for pocket change, regardless of whom you're already allied with. Once that's true, the strategy is "ally everything you meet, turtle, build Manufactories", and the AI never punishes it. That's my quit trigger, not a matter of taste.
+
+## Final verdict
+
+**Overall:** 5
+**Sub-scores:**
+- Strategic depth (35%): 5. Five numerically specified victory paths, an itemised economy, and a tech tree tied to map resources are Civ-grade on paper. In practice my island start had no route to conflict, and the one route out (diplomacy) is a solved problem.
+- AI quality (25%): 3. Priced diplomacy and new personality tags, but it allies with both sides of its own war, never reacts to Milo's 81% dock lead, and every mood line is identical. I never saw it fight me.
+- Diplomacy (15%): 4. The best UX I've seen on mobile ("wants about 13 more coin", "Suggest deal", itemised tribute, binding supply contracts, a truce-breaking lockout). It has no consequences, so it's a shop, not diplomacy.
+- Coherence (15%): 5. A strong fiction voice and battle scars on tiles, but "House Noname 40–43", "Hostile" meaning "no pact", "armies are spent" on the winners, a ~625 → 14 alliance price collapse, and "you have 28" vs a top bar showing 40–50.
+- UI (10%): 6. Clear sheets, good build previews and itemised panels. But tile sheets cover the nav bar, drag selects text, there's a ~120 px build list, taps land on reflowed layouts, and some names aren't tappable.
+
+Weighted average ≈ 4.5. I'm giving 5 because the rules layer and the trade UX really are better than I expected from mobile, and I want that on record.
+
+**App-store review (2–3 sentences, in character):** "Proper 4X bones under a phone UI: five clearly specified victory paths, an itemised economy, and AI diplomacy that tells you exactly what it wants. Then you find that every AI sells you an alliance for ten coins, including both sides of the same war, and the strategy game turns into a shop. Three stars from a sceptical EU4 veteran, so closer than I expected, but not there yet."
+**The one change that would raise my score 2 points:** Make alliances *mean* something. Price them by relationship: an AI should refuse, or charge heavily, to ally someone already allied with its war enemy. State an alliance's obligations in the UI (shared war, or at least a call-to-arms you can refuse at a cost), and make the AI coalition against a near-winner like Milo. That one change would fix the dominant strategy, the passive AI and the toothless diplomacy together.
+**Where I'll be on Day 7:** drifting → uninstalled. I'd check in once to see whether Milo wins the Docks race unopposed (it looks like he will). With an island start, no naval route, and diplomacy solved for ~35 coin, there's nothing left for me to decide, only timers to wait on.
