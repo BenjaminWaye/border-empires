@@ -53,3 +53,4 @@
 - 2026-11-20 16:21 CET: Photo mode exit (pt-worldbuilder, 3/3 sessions): Exit button ignored taps including after waking it and via accessibility ref click; taps fell through to the map; only reload exits. Three personas now report the same.
 - 2026-11-20 17:58 CET: staging deployed mid-run, 8549a9ebd → 957303990 (#2898 #2897 )
 - 2026-11-20 18:07 CET: diplomacy balance (pt-strategist, after #2885): both sides of the headline 'Open War' (Kara and Rasmus) sold him alliances for ~10 coin each minutes apart; pricing ignores the buyer's existing alliances/wars; bloc leader Niko didn't react. Persona quit early (dominant strategy + passive AI).
+- 2026-11-20 19:15 CET: RUN ENDED EARLY by owner decision: new staging season (sector contestation) started to test new Planetary Defense mechanics. d3-1845-warlord stopped mid-session; d3-1910 … d3-2300 (7 slots) skipped. Cron deleted.

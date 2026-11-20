@@ -65,3 +65,11 @@
 - d3-1600-worldbuilder (finished Fri 16:22, 22 min after slot start): Mood 5/10, overall 5 (Looks 7, Fiction 5, Immersion 5, UI style 6); drifting by Day 7. Biggest friction: Exit Photo Mode ignored taps again (taps fall through to the map; only reload exits) — 3rd persona reporting it, see incidents.
 - d3-1640-citybuilder (finished Fri 16:58, 18 min after slot start): Mood 7 (final overall 6/10) — the town grew visibly every day and Integrity hit 100%. Biggest friction: building depth was too thin — after three days one building per tile type, nothing spends food (43 slots, 2 used), and the 40-coin Manufactory is still out of reach.
 - d3-1750-strategist (finished Fri 18:08, 18 min after slot start): Mood 4/10 (final overall 5/10): quit early because the dominant strategy was confirmed. Biggest friction: alliances are near-free and carry no conditions — AIs at war with each other (Kara, Rasmus) each sold him an alliance for ~10 coin, so diplomacy is a solved shop.
+- d3-1845-warlord (finished Fri 19:08, 23 min after slot start): SKIPPED (partial): session stopped mid-play at ~19:15 for the owner's staging season reset. No diary entry; session cut short before the persona finished.
+- d3-1910-newcomer (finished Fri 19:08, -2 min after slot start): SKIPPED: owner started a new staging season at ~19:15 on 2026-11-20; run ended early. Not played.
+- d3-1940-achiever (finished Fri 19:08, -32 min after slot start): SKIPPED: owner started a new staging season at ~19:15 on 2026-11-20; run ended early. Not played.
+- d3-2020-diplomat (finished Fri 19:08, -72 min after slot start): SKIPPED: owner started a new staging season at ~19:15 on 2026-11-20; run ended early. Not played.
+- d3-2110-optimiser (finished Fri 19:08, -122 min after slot start): SKIPPED: owner started a new staging season at ~19:15 on 2026-11-20; run ended early. Not played.
+- d3-2145-snacker (finished Fri 19:08, -157 min after slot start): SKIPPED: owner started a new staging season at ~19:15 on 2026-11-20; run ended early. Not played.
+- d3-2230-warlord (finished Fri 19:08, -202 min after slot start): SKIPPED: owner started a new staging season at ~19:15 on 2026-11-20; run ended early. Not played.
+- d3-2300-spender (finished Fri 19:08, -232 min after slot start): SKIPPED: owner started a new staging season at ~19:15 on 2026-11-20; run ended early. Not played.
