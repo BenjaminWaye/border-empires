@@ -185,3 +185,75 @@
 **Mood:** 4
 
 **Open it again tomorrow?** N, probably. The House Charges are the hook I wanted: I'd come back for Runabrae Frostland if I knew the map would *remember* what I chart. But I lost everything I explored to someone I'd never seen, I've been put into a war I didn't choose, and the drone keeps saying "GRAIN". The Day 3 afternoon slot is a coin-flip at best.
+
+## Day 3 · 15:44 · 20 min
+
+**Why I opened it:** Free afternoon, last go. I said I'd come back for Runabrae Frostland if the map would remember what I charted, so I came back to point the drone at it.
+
+**What I did:**
+- Loaded into the Chronicle: "Since you left: gained 2 tiles", with Clara on 80 tiles taken and Maren on 16. Clara's truce had run out and Diplomacy showed her at WAR again.
+- Maren offered a 12h truce and said they'd *pay me* 1 coin. I tapped Accept, it said "Sending…", then "Maren withdrew its offer: those terms no longer suit it".
+- A "Victory: Plains (231,26) conquered from Clara" popup appeared for a fight I hadn't started (the Day 2 flag/queue still running).
+- Opened House Charges and pressed Show on map for **Runabrae Frostland**: a dotted circle in fog. Tapped the middle and it said **(214, 310)**, across the north wrap. Sent the drone.
+- While it flew (about 6 min), I checked Towns (down to 2: Prismelharbor and Lumenaerie, which is "Unfed"), the Chronicle World tab (I'm #33), AFC (nothing ready) and the Manifest. Commissioned Hyperfeed Seedstock (40 coin).
+- Report 1: "1 waystation, the borders of Linnea". A new empire! I pressed Show and the camera went there, but it was already all fog again, with no waystation and no border.
+- Sent the drone deeper into the circle (210,301). Report 2: "the borders of Linnea. **It was turned back at Linnea's border.**" So my rare charge sits behind someone else's land. That report never popped up on screen; I only found it later in the list.
+- Tried an Expand To line west toward the Qadarorbazaar circle. The button said "8 expand + **1 attack**", so now I know where Day 2's war came from. After that, "Action blocked: another battle is already being fought for this tile" popped up every ~30 s while manpower drained from 2,120 to about 1,775. I used Cancel All Waypoints.
+- Clara offered a 12h truce and paid 46 coin, and I accepted straight away. With that coin I commissioned **Titanium Forge Module** for its "Reveal Titanium".
+- Third drone, into the **Seat of Qadarorbazaar** circle (209,17): it revealed snow, grass, a small lake and a dormant waystation at (216,15) ("When claimed: one random bonus"). I queued Expand To for it (45 tiles, 450 MP, ~390 s, no attack).
+- Report 3: "1 waystation, GRAIN (2 tiles)". No seat or town anywhere in the circle. That's word for word the same kind of report as Day 2. Quit at 16:04.
+
+**What happened while I was away:** The Chronicle told me clearly: Clara took another 80 tiles, Maren took 16, and I lost 3 towns over the 24 h. What it didn't tell me is that Clara's truce had run out and the war had restarted by itself. I worked that out from the WAR tag in Diplomacy. Some of my old queued/flag actions were still running and winning or losing tiles without me.
+
+**Map of the world so far:**
+- North (across the wrap): the long dark mountain spit from Day 1 runs NW from my ridge up to about (214–215, 310). **Linnea** has land somewhere beyond it, around the Runabrae Frostland circle (about 200–230, 290–315), and turned my drone back. I've never actually seen a Linnea tile.
+- Centre: capital Prismelharbor Array (232,11) and Lumenaerie (240,11), about 20 tiles. The "CLARA" name is now written across the land just south of my capital.
+- West: across the lake/river there's snow and grass at x≈205–220, y≈13–20, with a small lake, a dormant waystation at (216,15) and 2 grain tiles. Somewhere in there is the Qadarorbazaar "seat" circle, but I found no town in it.
+- East and south: Clara (orange) everywhere, rank #5. Maren south of the valley, status unclear (missing from my "met" list).
+- People: Clara (truce 12h again), Maren (?), Linnea (seen only as a report line, still "not met"). 39 not met. Niko 1,264 leads; Henrik and Niko are allied; Rasmus and Kara are still at war.
+- Resources: grain, grain, a waystation, snow. "Reveal Titanium" showed me no titanium that I could pick out. No crystal, umbrite or precursor salvage in three days. The "Blackwood canopy → Umbrite" clue is still on the Chronicle front page.
+
+**Confusion points:**
+- **Drone reveals un-reveal within a minute or two.** Snow at (211,16) read "Fogged — showing last known data" while the drone was still circling over it. Pressing Show on a scout report takes me to fog. This is the third session in a row I've hit this.
+- **"It was turned back at Linnea's border"**: the charge card never said Runabrae was inside or past another empire. A rare "+2 Domain" goal I can't even scout feels like a dead end, not a hard posting.
+- **Expand To includes attacks** ("8 expand + 1 attack"). It does say so on the button, which is good, but it's small, and the attack then repeats "Action blocked" every 30 s and quietly drains manpower. I recovered via Cancel All Waypoints after about 2 min.
+- Maren's truce: offered, accepted, withdrawn within 3 s. That's the second time Maren's deals have fallen apart on me.
+- Show on map drew the dotted circle the first time for each charge and **no circle** the second time for Runabrae (same as Copperburrow on Day 2).
+- The "Seat of Qadarorbazaar" is described as a seat to hold and grow into a city, but the drone found no town in its circle.
+- Resources lens: white snow and the light-grey "Titanium" swatch look almost the same on the minimap. I couldn't tell whether my 70-coin reveal found anything (the titanium counter stayed at 0).
+- Lumenaerie shows a "!" bubble on the map. It means "unfed", but I only learned that by opening the town.
+- The Manifest's Titanium Forge card showed empty icon boxes until I'd commissioned it.
+
+**Almost-quit moments:** At about minute 12, the second Runabrae report said "turned back at Linnea's border": my one big exploration goal is behind someone else's wall. At minute 20, the Qadarorbazaar drone came back with "1 waystation, GRAIN (2 tiles)", the same as Day 2's report almost word for word. That hit "the world feels samey", so I quit there with about 10 minutes of budget left.
+
+**Delights:**
+- (214, 310) on the Runabrae circle. The charge sends me across the wrap, and that's still the coolest fact about this world.
+- A rival offering to *pay me* for peace (Clara 46 coin) was a nice surprise, and it funded my titanium reveal.
+- The minimap now keeps the mountain spit and the west patch drawn, even when the 3D view fogs them. So the map partly remembers after all, which was my ask from Day 2.
+- The scout report naming a new empire ("the borders of Linnea") gave me a real "someone's out there" moment.
+- The Expand To button warns about attacks and gives a time (~390 s). That's much clearer than Day 2.
+- Manifest unlocks with "Reveal Titanium / Reveal Umbrite" are exactly the "see what's hidden" tools I wanted, though I found them on Day 3.
+
+**Time to first meaningful action:** ~2 min (Chronicle on load, the Maren truce attempt, then the drone launched at about 15:46).
+
+**Tech issues:**
+- Screen size 375x667 (frame 750x1334 checked OK). The frame dropped to 800x600 during load again, the fourth session running (harness).
+- **Tap-through**: closing Victory, Action blocked and House Charges toasts with their X selected the map tile underneath 4–5 times, opening tile panels I didn't want (possibly harness, but consistent).
+- Constant one-action lag: the Diplomacy accept, minimap, Manifest and Towns all needed a second screenshot (possibly harness).
+- The Chronicle and House Charges lists don't scroll with a mouse wheel; a long drag worked once (possibly harness).
+- **The second scout report never appeared on screen**; I found it only in the page's notice list.
+- The cards icon covers the "Show" button on scout reports again, so only its right edge is tappable.
+- "Action blocked" toasts repeat every ~30 s for a queued attack.
+- No 2D-switch prompt appeared.
+
+**Mood:** 3
+
+**Open it again tomorrow?** N. Three days, three named places, and every drone trip ends in "GRAIN", a re-fog, or "turned back". I've seen the shape of my little corner and it isn't changing.
+
+## Final verdict
+
+**Overall:** 4
+**Sub-scores:** Discovery: 4 · World variety: 3 · Rewards for scouting: 3 · Map readability: 4 · Fun: 3 (weighted ≈ 3.5; I round up to 4 because the wrap-around world, the House Charges circles and the drone fantasy are genuinely good ideas)
+**App-store review (2–3 sentences, in character):** "Gorgeous fogged 3D world that wraps top to bottom, with a scout drone and secret 'charges' that send you to chart named lands. Then the drone takes 6 minutes, reports 'GRAIN (2 tiles)', and the land fogs over again before you can look, while an empire you never saw eats your exploration line overnight. Great bones for explorers, but right now scouting is mostly waiting and losing what you found."
+**The one change that would raise my score 2 points:** Make explored land stay explored on the main map ("last known" terrain, towns, waystations and borders kept visible, not fogged within a minute), and make the drone launch from my nearest border with a shorter flight. Charting would then actually build up a map I own.
+**Where I'll be on Day 7:** uninstalled. The hooks (wrap, charges, drone) got me through three sessions, but each one ended with less on my map than I started with, and the scouting payoff never got past grain.

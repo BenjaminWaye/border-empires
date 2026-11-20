@@ -243,6 +243,10 @@
   "d3-1500-predator": {
    "finishedAt": "2026-11-20T14:13:31.438964+00:00",
    "summary": "SKIPPED: persona quit and uninstalled at end of d2-2245 (mood 1/10). Churned: no reachable enemy after five sessions (~62 min) on an island start."
+  },
+  "d3-1540-explorer": {
+   "finishedAt": "2026-11-20T15:05:31.773959+00:00",
+   "summary": "Mood 3/10; Final verdict overall 4/10, Day 7: uninstalled. Biggest friction: scouted land fogs over again within a minute or two, so after three days of slow drone trips Mateo had less on his map than he started with."
   }
  },
  "lock": null
