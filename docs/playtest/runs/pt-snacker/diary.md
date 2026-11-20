@@ -257,3 +257,36 @@
 - No reconnects or spinners. No 2D-switch prompt.
 **Mood:** 5
 **Open it again tomorrow?** Y. One build per break still works. But my grain keeps dropping and Next › still shows nothing to do, so it feels like I'm keeping a habit, not growing a garden.
+
+## Day 3 · 14:00 · 2 min
+
+**Why I opened it:** Afternoon break, coffee in one hand. One build, then back to the ward.
+**What I did:**
+- Loader ("Drawing your map… Step 5 of 5. About 2s left"), then the map. Coins 23, grain 3, Integrity 92%, orb 1,950 "over cap". No cards.
+- Tapped one of the four gold wheat bubbles, hoping to collect something. It just opened a tile sheet: "Grain · Relay Beacon · Active · Reach 5 tiles". Closed it.
+- Tapped a forest tile at my edge: "Forest · Your frontier", gold "Build Relay Beacon 120 m.p.". Tapped it, then Confirm.
+- Button turned to "Dev 1/3 · Next ›". Tapped it. This time the Tracker showed my beacon with a progress bar and "58s"!
+- Watched it count down. At the end it just vanished from the list: "Dev 0/3 · 3 free", then the Manifest "ready in 36h 26m" again.
+- Folded the Tracker. I could see my new beacon tower standing in the forest.
+- Tapped the next forest tile. Same gold Build button. Grain was down to 2, so I closed it without building and left.
+**What happened while I was away:** The game told me nothing. I noticed coins 21 → 23, grain 3 (same as when I left), Integrity 92%, orb 1,950. No attack, no truce card.
+**Confusion points:**
+- The gold wheat bubbles look like "tap to collect" items, but they only open an info sheet. I expected a harvest. Lost about 5 s, recovered.
+- Grain 3 → 2 and Integrity 92% → 90% right after Confirm. Fourth time in a row a build has cost me a farm. Nothing says why. This time it stopped me from doing a second build.
+- The build finished with no "done!" moment. It just disappeared from the Tracker.
+- After my beacon is done, Next › goes straight back to the 36-hour Manifest wait.
+**Almost-quit moments:** None. I chose to stop at grain 2 rather than lose another farm.
+**Delights:**
+- Next › finally showed my own build with a 58 s bar. Seeing "my thing is cooking" is exactly what I wanted.
+- The build finished in under a minute, inside my break. First time I've seen one of mine finish while I watched.
+- The new tower appeared on the map in the forest. A real "I made that" moment.
+- Tile → Build → Confirm is now muscle memory, about 10 s.
+**Time to first meaningful action:** about 6 s of game waiting (loader about 4 s). Build confirmed about 20 s after the map appeared, including my wheat-bubble detour.
+**Tech issues:**
+- Final harness size 375x300. 340 gave 750x680 at first, then the pane rescaled to 800x600 during the loader (same as every session). 300 gave a stable 750x600.
+- One-action screen lag on the wheat bubble, forest tap, Build, Confirm, Tracker fold and second forest tap: each result only showed on the second screenshot. Possibly harness.
+- The gold "Build Relay Beacon 120 m.p." banner in placing mode covers the "Placing Relay Beacon… tap a tile to move, then confirm" text, so you can only read the end of it.
+- Scrolling the Tracker did nothing; the "Next step" part was cut off at the bottom until the build finished. At 300 px tall that may be my tiny screen.
+- The tile sheet covers the bottom nav and the orb. No mis-taps this time. No reconnects or spinners. No 2D-switch prompt.
+**Mood:** 6
+**Open it again tomorrow?** Y. Watching my build finish was the best minute so far. But grain is down to 2 and every build seems to eat one, so I'm scared to keep building. If I can't build, I have nothing to do.
