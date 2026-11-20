@@ -1,1 +1,9 @@
-{"done": {}, "lock": null}
+{
+ "done": {
+  "d1-0740-strategist": {
+   "finishedAt": "2026-11-20T18:52:09.634217+00:00",
+   "summary": "Mood: 6/10. Interesting choices about upgrades, victory paths and borders, but a skeptic with no rival in sight to test. Biggest friction: ~6 min of waiting at the start (slow scout trips finding nothing, then a 2-min server-update disconnect) before the first town."
+  }
+ },
+ "lock": 1795199577.964041
+}

@@ -1,3 +1,6 @@
 # Incidents (harness, not game feedback) — staging Run 4
 
 - 2026-11-20 19:40 CET: Run 4 set up on season-46 (started ~19:25 by the owner for Planetary Defense testing; not reset again for this run). Build 957303990. No site storage cleared. Persona accounts carry history from Runs 2–3 (cross-season reputation, e.g. Oathbreaker badges).
+- 2026-11-20 19:36 CET: staging on 6b16b65f1 at Run 4 start (deployed ~19:31, after the season-46 rollover; #2889 ).
+- 2026-11-20 19:38 CET: harness — first sign-in for pt-strategist didn't stick (back at the sign-in screen after reload); second attempt worked.
+- 2026-11-20 19:42 CET: 'Server update in progress' disconnected pt-strategist for ~2 min. Page wrote to the OS clipboard on ordinary taps (Manifest, Towns, AFC, Chronicle, Explore) — check for a stray copy handler.
