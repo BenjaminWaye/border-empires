@@ -21,7 +21,14 @@ This is not user research. It finds clarity/UX/pacing problems well and judges
   findings fed fix PRs A–G before run 2.
 - **Run 2 (staging, 2026-11-13 → 16)** — archived in `runs-staging-2026-11-13/` (diaries, log,
   incidents, `report.md`). Mean rating 4.3; fixes landed through #2830.
-- **Run 3 (staging, 2026-11-18 → 20)** — current. `runs/`, `schedule.json`. Fresh season, fresh
+- **Run 3 (staging, 2026-11-18 → 20)** — archived in `runs-staging-2026-11-18/` (diaries, log,
+  incidents, `report.md`). Mean rating 5.5; ended early on Day 3 (~19:15 on 20 Nov) when the owner
+  rolled staging to season-46 to test Planetary Defense; 10 of 73 slots never ran.
+- **Run 4 (staging, 2026-11-21 → 23)** — current. `runs/`, `schedule.json`. Same fifteen personas
+  and 73 slots, played on season-46 as rolled over on 20 Nov (no further reset, no storage clear).
+  Personas start with empty diaries (no memory of Run 3), but their accounts keep cross-season
+  history such as reputation badges.
+- Run 3 setup notes (kept for reference): Fresh season, fresh
   personas (no memory of Run 2), staging client storage cleared once before Day 1 so guide/tips
   progress starts over. Starts only once #2828, #2829 and #2830 are merged and deployed to staging.
   Fifteen personas (73 sessions): the original ten plus five new ones (11–15), who have no Run 2

@@ -1,0 +1,57 @@
+# Run 3 incidents (stack, deploys, harness)
+
+- 2026-11-18 07:53 CET: Run 3 start gate passed (staging 4596886d2 contains #2828–#2830 and #2838). Wiped staging → season-45.
+- 2026-11-18 08:08 CET: pt-strategist account carried Run 2 history into season-45 (an Oathbreaker x1 badge, a -10 broke-truces penalty, the past season listed) and went straight to the map with no nation setup. Either reputation persists across seasons by design, or it is a bug; either way the Run 2 accounts aren't fresh for Run 3.
+- 2026-11-18 08:55 CET: pt-oldphone went straight to the map (no nation setup) and never saw the onboarding guide even though hints are on, likely because the Run 2 account isn't new. The Chronicle badge stayed at 117 after reading.
+- 2026-11-18 09:28 CET: staging deployed mid-run, 4596886d2 → d455f712c (11 commits: #2835 )
+- 2026-11-18 09:41 CET: BUG (blocks play, pt-citybuilder): tile (573,300) is stuck on 'Build already queued for this tile' with slots 0/3 and nothing in the Tracker, never cleared in about 6 min. The same tile earlier showed an enabled Build button that failed with a raw 'Error OUT_OF_REACH'. Likely a leftover queued build on the server from the out-of-reach attempt.
+- 2026-11-18 10:55 CET: pt-grandparent (brand-new account): the guide didn't show on entering the map; it appeared ~2 min later at step 3 of 16, after she tapped Explore. It later said 'Guide complete' with the bar at 14/16. Guide card overlaps other notification cards.
+- 2026-11-18 11:50 CET: pt-spender stuck in Photo mode; 'Exit Photo Mode' ignored 3 taps and the session ended early. Possibly harness; needs a manual check. Ranks showed 0/198 towns right after a capture.
+- 2026-11-18 13:03 CET: staging deployed mid-run, d455f712c → 732db4453 (6 commits: #2843 )
+- 2026-11-18 17:07 CET: staging deployed mid-run, 732db4453 → d3735abc2 (#2846 #2847 #2848 #2851 #2852 )
+- 2026-11-18 17:07 CET: scheduled checks didn't fire 14:00–17:00 (orchestrator session waited on a question to the owner); d1-1430, 1540, 1630 and 1700 ran late.
+- 2026-11-18 17:32 CET: pt-predator saw a player-facing 'Frontier sync mismatch' popup asking him to download a debug log.
+- 2026-11-18 17:33 CET: staging deployed mid-run, d3735abc2 → ad4bce996 (#2849 )
+- 2026-11-18 17:55 CET: BUG (likely real, 2nd persona): 'Exit Photo Mode' ignores taps; pt-explorer escaped only with the Escape key, which phones don't have. pt-spender hit the same at 11:30. Also: the guide said 'No food in your reach' right after grain was garrisoned, and a captured town panel said 'Unclaimed' while offering Garrison.
+- 2026-11-18 17:55 CET: staging deployed mid-run, ad4bce996 → 356ebaf2e (#2845 )
+- 2026-11-18 18:14 CET: Photo mode trap confirmed by a 3rd persona (pt-craftseeker): the Exit button flickers, taps fall through to the map and claimed a tile, and only Escape exits.
+- 2026-11-18 18:16 CET: harness: d1-1750-strategist's first attempt opened on the sign-in screen (saved login not restored); re-signed in and reran. Also: the Chronicle says Niko took the AFC, which is still on the map; tiles-lost totals disagree (34 vs -29).
+- 2026-11-18 18:43 CET: staging deployed mid-run, 356ebaf2e → a4411f47d (#2855 )
+- 2026-11-18 19:28 CET: Photo mode stuck for a 4th persona (pt-newcomer), right after a 'Server update in progress' notice; needed a reload.
+- 2026-11-18 19:43 CET: staging deployed mid-run, a4411f47d → 4e10a38c3 (#2853 ); includes Farm Plot (#2853). Sessions from d1-1940 onward can see it.
+- 2026-11-18 19:45 CET: harness: the first sign-in after sign-out sometimes doesn't stick (Henrik 17:50, Noor 19:40); a second login fixes it. The orchestrator now checks a reload before handing over.
+- 2026-11-18 19:57 CET: Photo mode exit is broken for a 5th persona (pt-worldbuilder), twice in one session; tapping Exit hides the button or selects the tile beneath. Treat as a real bug.
+- 2026-11-18 20:28 CET: staging deployed mid-run, 4e10a38c3 → 51bdc4cbc (#2854 )
+- 2026-11-18 20:58 CET: staging deployed mid-run, 51bdc4cbc → d044ef1c7 (#2844 #2856 ); pt-achiever saw a ~1 min 'Server update in progress' reconnect at ~20:38.
+- 2026-11-18 22:27 CET: staging deployed mid-run, d044ef1c7 → 4fc330845 (#2859 )
+- 2026-11-18 23:03 CET: staging deployed mid-run, 4fc330845 → 2716f7d33 (#2861 )
+- 2026-11-18 23:35 CET: CORRECTION: the 'Photo mode trap' is a harness artifact, not a game bug. The Exit button fades after 2.5 s idle by design (client-photo-mode.ts) and any input wakes it; persona agents take several seconds between screenshot and click, so each click only wakes it or misses. The owner can't reproduce it on a real device. Ignore the Photo mode friction in diaries.
+- 2026-11-19 03:13 CET: staging deployed overnight, 2716f7d33 → abd6412cc (#2819 #2850 #2858 #2860 #2862 #2863 #2864 #2865 #2866 #2867 #2870 #2871 )
+- 2026-11-19 08:32 CET: staging deployed mid-run, abd6412cc → d3bd84054 (#2857 )
+- 2026-11-19 08:58 CET: staging deployed mid-run, d3bd84054 → 49adb4c60 (#2869 )
+- 2026-11-19 10:53 CET: Farm Plot (#2853) used by pt-grandparent to feed an unfed town; it worked, but Fed state lagged 1-2 min and the town's 'how to feed' hint doesn't mention Farm Plot.
+- 2026-11-19 16:43 CET: staging deployed mid-run, 49adb4c60 → 91a52d4ca (#2874 #2875 )
+- 2026-11-19 17:24 CET: Farm Plot gap (pt-citybuilder): Farm Plots can be disabled but not demolished, so a support plot can't be freed for a later building (Census Hall).
+- 2026-11-19 21:24 CET: possible bug (pt-optimiser): a tile 2 tiles from her active Relay Beacon ('Reach 5') still reads 'Outside your reach'/'Inside Hugo Reach' and can't be garrisoned during a truce. Also a ~10 s food glitch (Short 1) after building a Palisade.
+- 2026-11-19 21:50 CET: staging deployed mid-run, 91a52d4ca → cf5aac272 (#2877 ). pt-craftseeker found her last AFC lost when signing in.
+- 2026-11-19 22:43 CET: staging deployed mid-run, cf5aac272 → b52aab673 (#2873 #2876 #2878 #2879 #2880 #2881 #2882 )
+- 2026-11-19 23:07 CET: staging deployed mid-run, b52aab673 → cc7ac7745 (#2884 )
+- 2026-11-19 23:43 CET: staging deployed mid-run, cc7ac7745 → 12615b3db (#2885 #2883 #2886 )
+- 2026-11-20 00:06 CET: possible diplomacy issue (pt-explorer, first session on 12615b3db/#2885): Maren's deal screen said it would accept a truce for 16 coin, then declined; the counter-offer vanished before Confirm could be tapped (maybe harness timing). Also: territory lost overnight vanished from the minimap; queued expansion/Hold flag started a war with Maren unprompted.
+- 2026-11-20 08:58 CET: staging deployed mid-run, 12615b3db → 905f0b49d (#2890 )
+- 2026-11-20 09:13 CET: diplomacy balance after #2885 (pt-strategist): #1 AI Niko accepted an alliance for 14 coin (quoted ~625 on Day 2); Hugo for ~1 coin. Shared vision revealed ~1/3 of the world. Alliance effects are never explained in-game. A 1-min disconnect silently dropped an alliance proposal (no error, no coin taken).
+- 2026-11-20 09:43 CET: staging deployed mid-run, 905f0b49d → 4e5a5b1a3 (#2891 #2887 )
+- 2026-11-20 11:13 CET: pt-predator (Jay) churned — uninstalled at end of d2-2245; remaining Jay slots marked SKIPPED (churn), not replayed.
+- 2026-11-20 11:43 CET: staging gateway restarted (~40 s uptime) on same SHA 4e5a5b1a3 — not a deploy; cause unknown.
+- 2026-11-20 11:49 CET: Photo mode exit (pt-spender, 4/4 sessions in harness): the page had TWO 'Exit Photo Mode' buttons at once — possible real cause (duplicate overlay) worth checking, though the owner can exit fine on device.
+- 2026-11-20 12:30 CET: staging deployed mid-run, 4e5a5b1a3 → 0070f1480 (#2892 )
+- 2026-11-20 12:31 CET: pt-diplomat: 'Server update in progress' banner was hidden behind the expanded guide card; two Propose taps silently did nothing (~40 s). Ranks credits 44 tiles of alliance land to a player with no ally; Niko's profile says 'No pact' after the alliance was announced.
+- 2026-11-20 13:13 CET: staging deployed mid-run, 0070f1480 → 56385ae09 (#2895 #2893 )
+- 2026-11-20 14:40 CET: Photo mode exit (pt-craftseeker, 3/3): tapping the visible Exit button does nothing and the tap falls THROUGH to the map (selects a tile); only keyboard Escape exits. With pt-spender's 'two Exit buttons in the DOM', this looks like a real pointer-events/stacking bug rather than only harness timing — worth a look.
+- 2026-11-20 15:43 CET: staging deployed mid-run, 56385ae09 → 8549a9ebd (#2896 )
+- 2026-11-20 16:04 CET: pt-explorer (first session with unlimited drone range, 8549a9ebd): drone reached a far charge circle across the map wrap but was turned back at Linnea's border (charge unreachable). Scouted land re-fogs within 1-2 min (3rd session); 'Show' on a scout report leads to fog. Expand To silently included '+1 attack' and the queued attack retried 'Action blocked' every ~30s draining 2,120→1,775 MP. Maren withdrew an accepted truce within ~3s. Second scout report never surfaced on screen.
+- 2026-11-20 16:21 CET: Photo mode exit (pt-worldbuilder, 3/3 sessions): Exit button ignored taps including after waking it and via accessibility ref click; taps fell through to the map; only reload exits. Three personas now report the same.
+- 2026-11-20 17:58 CET: staging deployed mid-run, 8549a9ebd → 957303990 (#2898 #2897 )
+- 2026-11-20 18:07 CET: diplomacy balance (pt-strategist, after #2885): both sides of the headline 'Open War' (Kara and Rasmus) sold him alliances for ~10 coin each minutes apart; pricing ignores the buyer's existing alliances/wars; bloc leader Niko didn't react. Persona quit early (dominant strategy + passive AI).
+- 2026-11-20 19:15 CET: RUN ENDED EARLY by owner decision: new staging season (sector contestation) started to test new Planetary Defense mechanics. d3-1845-warlord stopped mid-session; d3-1910 … d3-2300 (7 slots) skipped. Cron deleted.
+- 2026-11-20 ~19:25 CET: owner ran the season rollover; staging now season-46 (sizeStatus match, 20 AI). Run 3 is closed.
