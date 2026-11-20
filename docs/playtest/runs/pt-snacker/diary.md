@@ -224,3 +224,36 @@
 - No reconnects or spinners. No 2D-switch prompt.
 **Mood:** 5
 **Open it again tomorrow?** Y. I found a new thing to do (spend the over-cap orb on my edge tiles), but Next › should have shown it to me. Without that, my one-minute habit is broken.
+
+## Day 3 · 10:00 · 1.5 min
+
+**Why I opened it:** Ten-minute break at work. Wanted my one build before going back to the floor.
+**What I did:**
+- Loader ("Drawing your map… Step 5 of 5. About 2s left"), then the map. Coins 21, grain 4, Integrity 100%, orb 2,070 "over cap". No cards.
+- Tapped Next › out of habit. Same wall: "Dev slots 0/3 · 3 free", next step "Next Manifest 40 Coin · ready in 40h 44m". Folded the Tracker.
+- Aimed for a forest tile bottom-left and hit the magnifier button instead. A big "Map" overview opened. Closed it with the X.
+- Tapped a forest tile next to my town: "Forest · Your frontier" with the gold "Build Relay Beacon 120 m.p." button. Tapped it, then Confirm.
+- Button now says "Dev 1/3 · Next ›". Orb 2,070 → 2,050 → 1,950.
+- Peeked at Diplomacy: just "Empires you've met · 1 · Niko". No truce timer visible without scrolling. Tapped Map, put the phone away.
+**What happened while I was away:** The game told me nothing. I noticed coins 14 → 21, grain still 4, Integrity showed 100% at first (better than the 90% I left), and Dev slots back to 0/3. No attack card this time, so I guess Niko left me alone.
+**Confusion points:**
+- Next › still only shows the 40-hour Manifest wait. The build I actually do every session isn't in it. I know the forest-tile trick now, so I wasn't stuck, but the game never points me to it.
+- Integrity 100% → 90% within seconds of opening, again with no reason. Then 92% after my build.
+- Grain 4 → 3 after Confirm. Third time a build seems to cost me a farm. My garden is shrinking: 6, 5, 4, 3.
+- Beacon cost stayed 120 this time. Nice, but I still don't know why it changes.
+- Diplomacy didn't show the truce. I don't know if I'm still safe.
+**Almost-quit moments:** None. The Next › wall is now expected, not a shock, but that's habit, not fun.
+**Delights:**
+- Forest tile → Build → Confirm is fast. About 15 s from tap to "Dev 1/3".
+- Integrity read 100% on open for a moment, which felt like a reward for coming back.
+- Coins actually went up a lot (14 → 21) while I was at work.
+**Time to first meaningful action:** about 25 s to the build (loader about 4 s; the rest was my Next › habit and one mis-tap). The Next › tap itself was not meaningful.
+**Tech issues:**
+- Final harness size 375x340. 380 gave 750x760 at first, then the pane rescaled to 800x600 during the loader (same as every session). 340 gave a stable 750x680.
+- Mis-tap: the magnifier button sits right on top of the forest tiles in the bottom-left. I meant a forest tile and opened the overview Map.
+- The cards button (0/2) overlaps the left edge of the Cancel button in the placing bar. No mis-tap, but it's close.
+- One-action screen lag on Next ›, Tracker fold, magnifier and Build: the result only showed on the second screenshot. Possibly harness.
+- The HUD (top bar, buttons) appeared a beat after the 3D map.
+- No reconnects or spinners. No 2D-switch prompt.
+**Mood:** 5
+**Open it again tomorrow?** Y. One build per break still works. But my grain keeps dropping and Next › still shows nothing to do, so it feels like I'm keeping a habit, not growing a garden.
