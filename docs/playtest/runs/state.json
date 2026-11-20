@@ -235,6 +235,10 @@
   "d3-1400-snacker": {
    "finishedAt": "2026-11-20T13:16:52.339928+00:00",
    "summary": "Mood 6/10. Watching my build finish was the best minute yet. Biggest friction: every build eats a grain with no explanation, and at grain 2 I'm afraid to build again, which leaves me nothing to do."
+  },
+  "d3-1415-craftseeker": {
+   "finishedAt": "2026-11-20T13:41:15.263115+00:00",
+   "summary": "Mood 7: the craft held up on a third look, with nothing that reads as AI-made. Biggest friction: Photo mode exit didn't respond to taps for the 3rd session (taps fell through to the map; only Escape works) \u2014 see incidents."
   }
  },
  "lock": null

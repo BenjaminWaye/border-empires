@@ -47,3 +47,4 @@
 - 2026-11-20 12:30 CET: staging deployed mid-run, 4e5a5b1a3 → 0070f1480 (#2892 )
 - 2026-11-20 12:31 CET: pt-diplomat: 'Server update in progress' banner was hidden behind the expanded guide card; two Propose taps silently did nothing (~40 s). Ranks credits 44 tiles of alliance land to a player with no ally; Niko's profile says 'No pact' after the alliance was announced.
 - 2026-11-20 13:13 CET: staging deployed mid-run, 0070f1480 → 56385ae09 (#2895 #2893 )
+- 2026-11-20 14:40 CET: Photo mode exit (pt-craftseeker, 3/3): tapping the visible Exit button does nothing and the tap falls THROUGH to the map (selects a tile); only keyboard Escape exits. With pt-spender's 'two Exit buttons in the DOM', this looks like a real pointer-events/stacking bug rather than only harness timing — worth a look.

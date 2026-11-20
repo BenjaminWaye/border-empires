@@ -144,3 +144,98 @@ _(Harness: wall clock 21:49–21:59. Phone viewport 375x667. The coordinate fram
 **Mood:** 6
 
 **Open it again tomorrow?** Y, but barely. The craft is real: the town smoke, the walking figures and the Sable quote are exactly what I come for. But I came home to a lost base, 1 coin, a toast I couldn't dismiss and the same photo-mode trap as yesterday. Tomorrow I'll have the 20 coin for a new AFC. If the game feels alive again after that, I'll stay. If I spend another session locked out of building, I'll drift.
+
+## Day 3 · 14:15 · 11 min
+
+_(Harness: wall clock 14:29–14:40. 375x667 rescaled to an 800x600 frame after load again, so I used 375x620, which gave an exact 750x1240 frame. I stopped early by choice: I'd seen what I came to see, and it's my last session.)_
+
+**Why I opened it:** The workshop closed early and I finally had the coin for a new AFC. Last chance to find out whether this little world comes back to life once I can build again.
+
+**What I did:**
+- Opened onto "Your last AFC has been lost" again, but the top bar now said 60 coin, so I tapped **Choose landing site**.
+- The Chronicle popped open on top of the placement bar ("Call down AFC · 20 gold · choose a tile, then confirm"). I closed it, picked a 3x3 footprint north of Khazhall and confirmed. "AFC inbound 60s".
+- While waiting I read Chronicle → Updates. "Give back a town for peace" says plainly that "An AI values getting its own town back". **So Hugo is a bot.** I'm oddly glad they say so rather than dress it up.
+- The AFC landed. Territory grew, manpower capacity went 576→1,446, and the eight-armed base unfolded again. The toast that hounded me all of Day 2 is finally gone.
+- Manifest: commissioned **Industrial Tooling** (40 coin, coin to 0). The first tap didn't take; the second did.
+- Moranvil: built a **Manufactory** and a **Farm Plot**. The plot picker zooms the camera onto the town and shows glowing plots, with "tap another glowing plot to move it". Scaffolds went up with little timers. The Manufactory finished and gave me +10 coin.
+- Hugo is at war with me again. Building a 24h truce: Hugo wanted 14 coin. "Suggest deal" proposed all 11 of my coin plus my only food slot for 7 days. I took the food off, saw "Hugo wants about 3 coin for this, more than you can offer", and cancelled. I'm staying at war.
+- Photo mode, third test. I'll come back to it.
+- Built a Relay Beacon on a sand tile, and another Farm Plot at Khazanvil, the coastal town.
+- Settings → Diagnostics & Support, hunting for credits: build hashes, Firebase IDs and my test email. **Still no credits, no about screen, no names anywhere.**
+- House Charges → "Road of Orikworks Engine and Khazhall" → Show on map. A dotted circle appeared out in the fog. I tapped inside it, hit Explore, and watched the scout fly out with a radar-sweep ring.
+- Used the map/lens overview to jump north-east. Queued Expand To on a sand tile (4 tiles, 60 manpower). The Chronicle now reads +50 claimed / −7 lost / 4 built.
+
+**What happened while I was away:** The game told me "Since you left: Gained 2 tiles", and Hugo took 7 / I took 4–7 / I held off 4 attacks. What I noticed: my coin had actually grown to 60 overnight, so yesterday's mystery of "where did my coin go" didn't repeat. The truce had quietly lapsed back to war, which nothing pointed out.
+
+**Art judgement (zoomed in):**
+- *AFC landing:* the same brass-and-gunmetal pod, landing with a soft gold halo, then unfolding into its eight arms. **Still my favourite thing in the game. Hand-made, sure.**
+- *Construction:* little scaffold-wrapped plinths with countdown tags, then the finished Manufactory (a squat grey hall on an octagonal plinth) and the farm plot (crops on the same plinth). Every town building shares the octagon base, so they read as one family. They're a bit samey up close, but deliberate. **Hand-made, sure.**
+- *Overview map:* the known world looks like a parchment island floating in brown fog with a glowing gold rim. Region names are set in curved serif lettering, and "HUGO" is lettered across his land like an old atlas. That cartographic touch is lovely. **Hand-made, sure.**
+- *Scout drone:* a tiny quad with a translucent radar-sweep circle. Charming.
+- *House Charge card:* a flat two-houses-and-a-dashed-road pictogram, and a three-tower castle for the "Seat" card. Simple, flat and consistent, like printed game cards. **Not AI, sure.**
+- *Manifest/build icons:* small renders of the 3D models (Manufactory, Reclamation Works, fort frame, titanium ingot). They're consistent with each other, but **still pop in 2–3 seconds late as empty brown squares**: Fortify, Farm Plot, Relay Beacon and both Manifest rows. Three sessions running.
+- *Lens icons* (mountain, crossed flags, gem stack) are still emoji-flavoured next to everything else. That's the one style clash I've seen all three days.
+- *Unchanged:* Hugo's red diagonal stripes still look like a debug overlay. My race token still says "HO".
+- Across three sessions I have **not found one asset I'd call AI-generated.** No melted shapes, no nonsense lettering, no lighting that disagrees between models.
+
+**Writing judgement:**
+- *Lovely:* the House Charge quote: "Our trading families have goods waiting in Orikworks Engine and buyers in Khazhall. They trust you to give them a road no one can cut." Also:
+  - "Orikworks Engine" as a town name, and "Charter of Passage".
+  - "Thunder Bastion" and "Titanium Bastion" as fort tiers.
+  - "Town folk farm a plain support tile."
+  - The gazette now has headlines: "Heaviest Defeat", "Bloodiest Battle", "Open War: Rasmus and Kara are locked in open war — 269 tiles changed hands today." Better than Day 1's bare stat sentences.
+  - "Your charges stay here. Tap the cards to see them again." Kind, plain help.
+- *Honest:* the changelog says outright that rivals are AI. It would have been easy to let me think Hugo was a person. Respect.
+- *Slips:*
+  - "Hugo wants about 3 coin for this, **more than you can offer**". I was offering 11. It means 3 *more*, but as written it contradicts itself.
+  - The AFC card still says "gold" while every other screen says "coin".
+  - The placement bar still says "click a tile" on a phone.
+- No "embark", "unleash" or "delve" in three days. The voice is a small team writing plainly, sometimes with real warmth.
+
+**Confusion points:**
+- The Chronicle opened by itself on top of the landing-site picker. I expected to see the map. About 10 s, recovered by closing it.
+- The truce cost: "wants about 3 coin… more than you can offer" while I had 11 coin in the offer. About 1 minute, and I gave up on the truce.
+- "Coin per hour, from future income" has a 0–100 slider when I earn about 3 coin an hour. I didn't trust it.
+- A tile the scout had just flown over still said "Unexplored · Explore". The tile next to it said "Fogged — showing last known data". The difference wasn't clear. About 30 s.
+- Selecting the Resources lens on the map overview kept the main map on Resources, so my territory colours vanished until I switched back.
+- The scout's "Back in 1m 48s" label on the map is about 4px tall. Unreadable without zooming.
+
+**Almost-quit moments:** Photo mode, again. Three sessions, three times trapped. I tapped Exit while it was visible, woke it and tapped again, and tapped it by its exact element. It stayed in Photo mode every time and my taps selected a tile underneath. Escape got me out again. It's not a values problem, it's a polish problem. But on my iPhone there is no Escape, so a real me would have force-quit the app.
+
+**Delights:** Calling down the AFC and watching it unfold, which felt like the game coming back to life. Scaffolds with tiny timers turning into buildings. The trading-families quote on the House Charge card. "Thunder Bastion". The atlas-style overview with lettered regions. The radar sweep on the scout. The gazette headlines. The changelog being honest that the rivals are AI. And still: no shop, no streaks, no "come back tomorrow" nag.
+
+**Time to first meaningful action:** About 15 s from load to "Choose landing site". The AFC landed at about 1m30s. The first commission was at about 2 minutes.
+
+**Tech issues:**
+- Viewport: 375x667 rescaled to 800x600, so I used 375x620 (750x1240 frame).
+- **Photo mode Exit still can't be tapped** (Day 1, 2 and 3). The visible button doesn't respond and taps fall through to the map, selecting a tile. Only Escape works.
+- Chronicle auto-opened over the AFC landing-site placement.
+- Commission button: the first tap didn't register and the second did (possibly harness).
+- Diplomacy deal panel: the layout jumps when the mood text loads, so my first tap missed. The panel re-renders often. Wheel scroll applies late (possibly harness).
+- Build-icon pop-in (empty squares for 2–3 s) on every build and Manifest list.
+- The House Charges badge overlaps the Chronicle list and tile-panel titles. The "Fogged…" badge truncates the tile title to "Unclai…".
+- A leftover "Build Relay Beacon · 70 m.p." label covered the placement instructions.
+- The "Queued" confirmation banner covers the next build row (Manufactory) in the town panel.
+- No 2D-switch prompt appeared.
+
+**Mood:** 7
+
+**Open it again tomorrow?** Y. With a base again it felt alive: scaffolds, a scout sweeping fog, a sealed goal with a little story attached. The craft holds up on the third look, which is the real test.
+
+## Final verdict
+
+**Overall:** 7
+**Sub-scores:**
+- Feels hand-made: 8. Three days of zooming and I found no AI tells. The unfolding base, the atlas lettering and the trading-families quote all show people who care.
+- Art consistency: 6. The 3D world is one coherent low-poly family. But I saw three icon families, emoji-ish lens buttons, debug-looking enemy stripes, letter tiles for rivals, and icons popping in late.
+- Writing voice: 7. Real warmth in flavour text, survey clues, the Sable quote and the changelog. But tooltips are mostly number stacks, plus gold/coin and "click" slips and the self-contradicting truce line.
+- Respect for the player: 8. No shop, no streaks, no guilt. It's honest that the rivals are AI, and it tells you plainly what an AI will accept. Losing my base overnight and being locked out for a whole session stung, but it wasn't predatory.
+- Fun: 5. When I could build it was pleasant. But one of my three sessions was spent mostly stuck, and I never felt I was steering toward anything.
+
+The weighted average is 6.8. I round it to 7 because the thing I care about most, whether it has a soul, is clearly yes.
+
+**App-store review (2–3 sentences, in character):** "Made by people, and you can tell: a landing pod that unfolds like a pocket-watch, an atlas-lettered map, and little sealed goals with a line of story on each. No shop, no streak nagging, and the patch notes are honest down to the button padding. Rough edges: icons that load late, a photo mode I couldn't tap my way out of three nights running, and a night where I lost my base and could only watch."
+
+**The one change that would raise my score 2 points:** Give it a name and a face. Add a credits/about screen that says who made this, and give rivals a crest or portrait instead of a letter tile. While you're there, unify the icon set so everything looks like it came from the same hands as the 3D models. (Fixing the photo-mode trap is table stakes, not a bonus.)
+
+**Where I'll be on Day 7:** drifting. It's the kind of game I'd open a couple of evenings a week to check on Khazanvil and read the gazette, not one I'd plan my evening around. I'd still mention it to the Kickstarter crowd as "clearly hand-made, worth watching", but I'd wait for a credits screen before I recommend it outright.
