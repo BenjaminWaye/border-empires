@@ -47,6 +47,10 @@
   "d1-1845-warlord": {
    "finishedAt": "2026-11-20T21:30:30.840631+00:00",
    "summary": "Mood 5/10. Biggest friction: a tiny fog-locked island start with no reachable enemy (Alden 508 tiles vs his 14, 'our borders don't meet'); quit at 10 min on a 45s+ 'Server update' banner."
+  },
+  "d1-1910-newcomer": {
+   "finishedAt": "2026-11-20T21:50:42.651680+00:00",
+   "summary": "Mood 5/10. Pretty world and good 'Show me' hand-holding, but it won't stick yet. Biggest friction: the first ~8 min is a jargon wall plus 1.5-2 min drone waits saying 'No town in sight', until a Relay Beacon found a town instantly."
   }
  },
  "lock": 1795199577.964041
