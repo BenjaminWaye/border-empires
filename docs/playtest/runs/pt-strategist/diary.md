@@ -277,3 +277,67 @@
 
 **Mood:** 6
 **Open it again tomorrow?** Y, but this is the deciding session. The rules layer is now genuinely good: honest priced diplomacy, five clear victory paths, an itemised economy, and the contradictions I logged this morning are fixed. But a 4X where I can't reach anyone after four sessions isn't a 4X, it's a city builder with weather. Tomorrow morning: walk the whole coastline looking for a dock or anything "naval", and buy Titanium Forge if the coin is there. If there's still no way off the island, the AI and diplomacy (60% of what I care about) are unreachable for me, and I'll start drifting.
+
+## Day 3 · 08:50 slot (actual 08:59–09:13) · 14 min (ended early: coin spent, only timers left)
+
+**Harness:** phone viewport 375x580 (true 750x1160 frame). The frame dropped to a scaled 800x600 once during load and needed one re-resize, same as before. 3D renderer, no 2D prompt. Signed in fine.
+
+**Strategy going in:** walk the coastline looking for a dock or anything naval, and buy Titanium Forge if the coin is there. If there's no way off the island, I start drifting.
+**Did the game let me execute it?** The plan failed, but the session went better than the plan would have. There's still no dock and no naval tech anywhere in the Manifest. Instead, diplomacy turned out to be the way off the island: allies share their map, ally trades deliver across the sea, and for 15 coin in total I went from "met nobody" to allied with the #1 and #10 empires and able to see roughly a third of the world.
+
+**Why I opened it:** Morning train. Last night was the deciding session. Today either I find a way to reach someone or I start drifting.
+**What I did:**
+- Load: a "Server update in progress" banner for about 2 minutes, then everything worked. Chronicle (Yours): nothing happened overnight. The World tab said "Couldn't load world news" until the reconnect finished.
+- Manifest: searched the tree for anything naval. The only "dock" items are Tier IV Aether: Stratospheric Dockyard (Sky Dock, "aerial bombardment that strips hostile ownership in an area… 30 tiles") and Astral Dock. Nothing for crossing water. Commissioned **Titanium Forge** (70 coin, 98 → 28). The next Manifest now costs 100.
+- A titanium counter appeared in the top bar, then a "Titanium Resource Discovered" tooltip. Its "Center" button did nothing (twice).
+- Sent a scout to the unexplored north tip. Minimap (own territory only) shows sea to the W/S and fog to the N/E.
+- Diplomacy: "Empires you've met · 1" (Hugo, truce 9h left). Hugo's deal panel: **Alliance for "about 1 coin" of tribute**. Proposed it and he accepted instantly.
+- **The alliance shares vision.** The minimap suddenly showed Hugo's large island far to the west, with a tiny speck between us. I flew over it: "Ally · Hugo · Frontier territory", "Battle-scarred ground (1/5)… Relay Beacon destroyed here". Someone has been hitting him.
+- Ally trade: Hugo had 4 spare Food supply slots and 148 coin. Asked for all 4 for 7 days. "Hugo would decline: wants about 16 more coin's worth. Press a good on your side to add just enough" auto-filled 16 coin. Sent it, and it was accepted: food 1 → 5, "Supply agreements in use: 1/16", "Delivering · 7d".
+- Spent the food: queued a Manufactory in each town (150 MP, 1 min, +10% town coin, +10 coin on completion). The new "✓ Queued" state is clear. Both completed within the session (+20 coin).
+- Expanded 4 tiles of sand on the NE coast (72 MP).
+- Chronicle World loaded this time: Niko #1 (1,230), Milo #2, Elin #3. Rasmus vs Kara in open war; Solveig lost 260 tiles. Me #24.
+- Diplomacy now listed **4 met empires** (Hugo, Niko, Priya, House Dovetail), presumably through Hugo's eyes. **Niko (#1, 763 garrisoned tiles): alliance for about 14 coin.** Yesterday the same alliance was quoted at ~625. Proposed it. The first attempt was silently lost to a "Disconnected from server" outage (~1 min). The second attempt was accepted: coin 32 → 18. Met list grew to include Kara and Freja.
+- Final minimap: Niko's lavender empire covers two big islands to the north, Hugo's pink one is in the west, and I'm a small green island in the south-east.
+
+**What happened while I was away:** Nothing, correctly reported. What I found out myself: Hugo is being attacked by someone (scarred ground, a destroyed beacon) and nothing in my feed told me. Fair enough, since I couldn't see him until this morning.
+
+**Confusion points:**
+- **Alliance price collapse: Niko's alliance cost ~625 coin yesterday and 14 today.** Nothing visible changed except that we'd "met" (through my new ally). Yesterday's quote was itemised as "14 to win over + 611 for the alliance". Today the 611 premium is simply gone. Either "meeting" removes the premium, or something is broken. I couldn't tell which, and the game doesn't say. Not resolved.
+- **What does an alliance actually do?** The game never told me. I worked out "shared vision" and "ally-only resource trades" by trying them. There's no rules text on the Alliance button or in the Alliances panel. Can my allies fight each other? Am I now at war with Kara because Niko is? Nothing says.
+- **Diplomatic Dominance didn't move as expected.** "You: 300" became "2,168 alliance-controlled land" after the Hugo alliance, so it counts. After the Niko alliance it still says 2,168, and Niko is still listed as "leader · 1 member". So are alliances bilateral rather than blocs? The rule text ("your alliance controls 66%") reads as if alliances are blocs.
+- "Players you've met" in the Alliances panel listed House Dovetail while the Diplomacy page still said "Empires you've met · 1". About 2 minutes later Diplomacy caught up to 4.
+- **Placeholder names in the world:** the page contains "House Noname 40", "House Noname 41", "House Noname 42" and "House Noname 43" (seen in empire lists). That breaks the fiction.
+- Hugo's deal panel still says "Truce · 8h 58m left" after we became allies, and still "+5 Our borders don't meet". Niko's header says "you have 28" coin while the top bar says 32.
+- An allied tile's sheet shows a "Launch Attack" heading (not a button) on my ally's land.
+- The Terrain lens on the minimap paints Hugo's island in his pink, while the Diplomacy lens paints it green. I'd expect it the other way round, or terrain colours in Terrain.
+- No legend on the Diplomacy lens (the Resources lens has one).
+- Sky Dock is the only thing in the tree called "dock", and it's a bombardment weapon. A player looking for a way across the water will read "Dockyard" and hope.
+
+**Almost-quit moments:** The first two minutes: "Server update in progress", world news failing to load, and still an island with no dock in the tech tree. Last night I said this was the deciding session, and for a moment it looked decided. The 1-coin alliance saved it.
+
+**Delights:**
+- **Diplomacy is the way off the island.** Shared vision from an alliance revealed a third of the map. Cross-sea resource supply contracts (7 days, slot-limited at 16, priced by the AI) are a proper trade system, closer to EU4 trade or Stellaris resource deals than to anything I expected on mobile.
+- "Press a good on your side to add just enough" is lovely negotiation UX. EU4 never told me what the AI actually wanted.
+- Battle scars on tiles ("each battle deepens the scars; they fade in 13h") give history to the map.
+- Food is now a real tradeable bottleneck: buying 4 food slots directly unlocked two Manufactories, which paid back their coin within the session.
+- Build "✓ Queued" feedback is fixed (yesterday's leftover "Build here" row is gone).
+
+**AI probe notes:**
+- **Exploit candidate (dominant strategy?):** alliances are nearly free. Hugo (#10) took 1 coin, and Niko (#1, the runaway leader at 763 garrisoned tiles and 5,519 land) took 14 coin from the #24 player he's never fought. The leader of the world allied with a nobody for pocket change. No AI should price that low unless an alliance is worthless to it, and it's clearly not worthless to me (vision, trade). If alliances are this cheap, the obvious strategy is to ally everyone in sight on day 1, buy their spare food, and turtle. That's my "obvious dominant strategy" quit trigger, unless there's a cost I haven't found yet (alliance upkeep, obligations, betrayal). I'll look tonight.
+- Every AI I've opened still shows the identical mood line "Cautious/Pleased… looking for peace: their armies are spent", including Niko, who "grew faster than any empire today". The mood text is clearly generic.
+- Milo is still quietly at 23/32 docks in the Docks race (22 yesterday). Nobody visibly reacts to a near-winner.
+- I still haven't fought anyone, so I can't judge the AI's combat behaviour.
+
+**Time to first meaningful action:** ~4 min (2 min of server-update banner; Titanium Forge at ~3.5 min; Hugo alliance at ~6 min).
+**Tech issues:**
+- "Server update in progress" on load (~2 min), and later a "Disconnected from server" outage (~1 min) that **silently swallowed my Niko alliance proposal**: there was no error, and no coin was taken. I only noticed because coin hadn't changed.
+- World news: "Couldn't load world news. Tap World to try again" during the update; retry didn't help until the reconnect.
+- The screen lags one action behind (possibly harness). Several taps needed a second try or landed on the previous layout (the Food trade slot after the panel shifted; Diplomacy tab once).
+- A drag-scroll left the whole UI text-selected (blue highlight on every label) until a few more taps (harness drag, but the UI allows text selection on game chrome).
+- Mouse-wheel scrolling doesn't scroll the deal panel or build list; drag works (possibly harness). The town Build list area is only ~120 px tall at this phone size, so I have to scroll for every item.
+- A tile sheet still covers the bottom nav: my Chronicle tap went to a map tile instead.
+- The Titanium tooltip's "Center" did nothing (twice).
+
+**Mood:** 7
+**Open it again tomorrow?** Y. Last night I was ready to drift. Today diplomacy opened the map, and trade solved my food ceiling. That's real 4X texture, and it's what the 15% diplomacy weight in my head was hoping for. But I'm holding this at 7, not 8, because the same discovery looks like an exploit: the #1 empire sold me an alliance for 14 coin the day after quoting 625. If alliances have no hidden cost, diplomacy is the dominant strategy and the AI is a pushover. Tonight: read whatever rules exist on alliances, check whether Niko's war with Kara drags me in, and see whether either ally does anything for or against me.

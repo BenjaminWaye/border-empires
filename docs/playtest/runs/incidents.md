@@ -38,3 +38,5 @@
 - 2026-11-19 23:07 CET: staging deployed mid-run, b52aab673 → cc7ac7745 (#2884 )
 - 2026-11-19 23:43 CET: staging deployed mid-run, cc7ac7745 → 12615b3db (#2885 #2883 #2886 )
 - 2026-11-20 00:06 CET: possible diplomacy issue (pt-explorer, first session on 12615b3db/#2885): Maren's deal screen said it would accept a truce for 16 coin, then declined; the counter-offer vanished before Confirm could be tapped (maybe harness timing). Also: territory lost overnight vanished from the minimap; queued expansion/Hold flag started a war with Maren unprompted.
+- 2026-11-20 08:58 CET: staging deployed mid-run, 12615b3db → 905f0b49d (#2890 )
+- 2026-11-20 09:13 CET: diplomacy balance after #2885 (pt-strategist): #1 AI Niko accepted an alliance for 14 coin (quoted ~625 on Day 2); Hugo for ~1 coin. Shared vision revealed ~1/3 of the world. Alliance effects are never explained in-game. A 1-min disconnect silently dropped an alliance proposal (no error, no coin taken).
