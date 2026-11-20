@@ -55,3 +55,68 @@
 
 **Mood:** 6
 **Open it again tomorrow?** N, and that's by schedule: I skip Day 2. I'll come back on Day 3 for the capital, the drone and those place names. But if Photo mode traps me again, or I still can't zoom, I'll start to drift.
+
+## Day 3 · 16:14 · 7 min
+
+**Why I opened it:** It's a slow afternoon and I'd skipped yesterday. I came back for the capital and the drone, and to see whether I could finally zoom and take a clean screenshot.
+**What I did:**
+- Reloaded into the Verdigris Compact. A "Gerald proposes an alliance" card sat on top of the guide card ("A foothold", 10/16), so I accepted.
+- Read the Chronicle. Yours: "Last 24 hours +0 claimed / -0 lost", plus Gerald's offer. World: rankings (I'm #37) and news cards ("Heaviest Defeat", "Open War", "Bloodiest Battle"). Updates: a list of patch-note headlines.
+- Explored once at the guide's prompt. The drone came back with "FISH (1 tile)" again.
+- Opened the map overview, then Photo mode, and found that the **scroll wheel zooms** (it lags a beat). Zoomed out to the whole diorama and in close on the AFC's arms.
+- Got stuck in Photo mode again and force-reloaded (the phone equivalent of force-quitting).
+- Read House Charges ("How charges work"), the AFC upgrades, Manifest, the Coin/Food economy sheet and the Manpower sheet.
+- Tapped Gerald's Manufactory next door ("Plains", ally) and saw his town label **Arcvault Circuit**.
+- Expanded 3 tiles west (10 manpower each).
+- Looked at Your Empire, Settings > Gameplay, the Diplomacy lens on the overview, and Towns ("No towns yet"). Then stopped.
+
+**What happened while I was away:** Nothing told me. There was no "while you were away" summary. The only signs were the Gerald alliance card (offered 08:20) and a Chronicle reading "+0 claimed, -0 lost, 0 built". Coin shows **0**, even though the economy sheet says +11.5/day, and two days should have earned me something. Nothing explains where it went. Manpower dropped a little (3,005 → 2,965). The guide had moved on to 10/16 by itself. House Charges looked empty at first, then loaded a single charge where I remember three. The world moved on without me (Solveig lost 320 tiles, Rasmus and Kara are at war), but my own corner was exactly as I left it.
+
+**Confusion points:**
+- **Photo mode trap, third time.** Exit Photo Mode still does nothing. I woke the faded button with one tap and then tapped it, tried twice more, and also tried the accessibility-ref click. Each time the tap fell through and selected a map tile. Reloading was the only way out (~1 min). This was the one thing I said would make me drift.
+- **Zoom exists but is hidden.** Only the scroll wheel zooms, and with a lag. There's no on-screen +/- control, so on an iPad without pinch I'd never have found it. Once it worked, it was gorgeous.
+- **Coin 0 with +11.5/day.** I expected a pile of coin after two days and found nothing to spend in the Manifest. Unresolved.
+- **"-0 lost"** in the Chronicle is a small typography glitch, but it reads like a bug.
+- My new frontier tiles are nearly invisible. The bright white rectangle around the capital didn't grow, and the claimed tiles only got a faint tint. I had to tap one to learn it was "Your frontier".
+- House Charges said "0/2 kept", but I couldn't find any "Tap to keep" control on the only card shown. It was empty for a second, then showed one card.
+- A tile labelled "Sand" looks green, and "Plains" under Gerald looks like grass, so labels and visuals don't match.
+- The guide card, alliance card and scout report keep stacking on top of each other, and taps go through to the map when a card vanishes a beat later.
+
+**Almost-quit moments:** At ~4 min, stuck in Photo mode again with no way out but a reload. On a real phone I'd have force-quit, and I'm not sure I'd have reopened today. What kept me in was the zoom-out view of the whole glowing coastline.
+**Delights:**
+- **Zooming in on the AFC.** Brass rings, articulated robot arms and blue lights, close enough to fill the screen. It's the best asset in the game.
+- **The zoomed-out diorama.** The coast glows amber against sepia fog like a map drawn on old parchment, with a winding river, Gerald's teal land and the docks along the shore. I'd frame this.
+- **Lore at last!** In "How charges work": "Domain score is your House's standing in the galaxy, in the Court's race for Emperor and in your Senate vote." Now the Duke's Seat and Citadel make sense as galactic space-feudalism. It just shouldn't be hidden in a rules tooltip.
+- The charge quote, "Caravans from Voltfocus Array have been turned back twice…", is exactly the voice I want everywhere.
+- **Arcvault Circuit** is a lovely town name, and the World chronicle headlines ("Open War", "Bloodiest Battle") make the planet feel alive.
+- The Your Empire crest card (big "V", serif "Verdigris Compact") feels regal.
+
+**Fiction breaks I noted:**
+- Rulers are still Niko, Milo, Elin, Tove, Alden, Gerald, Solveig, Freja, Rowan. That's a Scandinavian office roster, not galactic Houses.
+- The Diplomacy roster shows plain coloured letter tiles (G, N, M, E) where I want heraldry.
+- The Manifest uses **empty square boxes** as icons (Manufactory, Reclamation Works, tree nodes). It reads like placeholder art.
+- Tile sheets are pure spreadsheet: "Manufactory: 1 FOOD slot", "+10% town coin production per Manufactory", coordinates in every title. The flagship AFC sheet still has no description.
+- "AFC baseline +720" and "Automated Fabrication Complex +150" sit side by side in the Manpower sheet, as if they were two different things.
+- A drone timer label ("Back in 1m 3…") stays visible in Photo mode and gets clipped at the screen edge. The town label "Arcvault Circuit" is also clipped at the right edge. Six identical fish badges stack down the coastline.
+- The minimap is chunky pixel art, a different style from the brass UI and the 3D world.
+
+**Time to first meaningful action:** ~20 s (accepted Gerald's alliance). First thing that mattered *to me*, seeing the whole land zoomed out, came at ~3 min.
+**Tech issues:**
+- Viewport 375x540. 580 gave the correct 750x1160 frame at first, then the pane rescaled it to 800x600, so I dropped to 540, which held a steady 750x1080.
+- Heavy screen lag: screenshots often lagged 1–2 actions behind. Several taps landed on the map because a panel closed late (Diplomacy closed, then my "Gerald" tap selected a tile): possibly harness.
+- Scroll-wheel zoom and panel scrolling apply a beat late or not at all. Swipe-drag in Your Empire selects text instead of scrolling: possibly harness.
+- Exit Photo Mode is unresponsive to taps and the ref click, for the 3rd session running. I believe it's a real bug.
+- The House Charges list rendered empty for a moment before the card loaded.
+- The floating House Charges card widget (0/2) overlaps tile-sheet titles ("P..IS (303, 212)", "S..(297, 208)"), the scout report's Show button and the Chronicle.
+- No low-frame-rate 2D prompt appeared.
+
+**Mood:** 5
+**Open it again tomorrow?** N. The art keeps pulling me back, but the one feature made for someone like me (Photo mode) traps me every time, and I still have no towns, coin or story after two sessions. I'd check back only if an update note says Photo mode is fixed.
+
+## Final verdict
+
+**Overall:** 5
+**Sub-scores:** Looks: 7 · Fiction: 5 · Immersion: 5 · UI style: 6 (weighted ≈ 5.9)
+**App-store review (2–3 sentences, in character):** "A gorgeous little steampunk diorama: the capital's brass arms and the glowing coastline in the fog are screenshot-worthy, and the place names (Verdigris Compact, Arcvault Circuit, Prismaerie Ring) are lovely. But Photo mode locks you in with no exit, the lore hides inside a rules tooltip, and rulers called Niko and Gerald sit next to spreadsheet tile sheets. Three stars for the art and a hope they finish the world."
+**The one change that would raise my score 2 points:** A Photo mode that works: an Exit that responds, on-screen zoom/rotate, and all labels (drone timers, fish badges) hidden. Close behind it, a one-screen welcome that tells me I'm a House in a galactic Court on a strange planet.
+**Where I'll be on Day 7:** drifting. I'll open it once more to look at the capital, but with Photo mode broken and no story pulling me forward, it won't become a habit.

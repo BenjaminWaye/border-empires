@@ -247,6 +247,10 @@
   "d3-1540-explorer": {
    "finishedAt": "2026-11-20T15:05:31.773959+00:00",
    "summary": "Mood 3/10; Final verdict overall 4/10, Day 7: uninstalled. Biggest friction: scouted land fogs over again within a minute or two, so after three days of slow drone trips Mateo had less on his map than he started with."
+  },
+  "d3-1600-worldbuilder": {
+   "finishedAt": "2026-11-20T15:22:21.083158+00:00",
+   "summary": "Mood 5/10, overall 5 (Looks 7, Fiction 5, Immersion 5, UI style 6); drifting by Day 7. Biggest friction: Exit Photo Mode ignored taps again (taps fall through to the map; only reload exits) \u2014 3rd persona reporting it, see incidents."
   }
  },
  "lock": null
