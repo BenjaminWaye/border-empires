@@ -122,3 +122,67 @@
 
 **Mood:** 7
 **Open it again tomorrow?** Y. Now I have a goal (garrison the desert, grow Arcvault into a city), income to spend, and the game rewarded my exploring with a whole town. The colour of "my sand vs not my sand" and the vanishing placement highlights are what still trip me up.
+
+## Day 3 · 08:14 · 12 min
+
+**Why I opened it:** Morning coffee, last session of the test. I wanted to spend the coin that had piled up overnight and finish the desert charge.
+**What I did:**
+- Loaded on the 2D map (flat tiles, confirmed) and closed the "You're playing on the 2D map" notice. Coin 86, food 23, Integrity 82%, manpower full (1,446).
+- Chronicle: "Last 24 hours: +41 claimed, -0 lost, +1 town taken". A "Signs of Titanium" clue said to research it in the Manifest.
+- Manifest: commissioned Industrial Tooling (40 coin). The next one, Titanium Forge, reveals Titanium for 70 coin. I'm 4 coin short, about 1.5 h at +62/day.
+- Towns → Mythwake → Build Manufactory → placed it on a glowing plot → Build here. Did the same at Arcvault. Each one finished in about 1 min and paid +10 coin.
+- Charges → "Show on map" for the desert. Garrison Many on 2 tiles (the others were "Outside your reach").
+- Tracker "Next step: Build a Relay Beacon" → placed it on a western tile and confirmed. My border jumped to enclose most of the desert.
+- Garrison Many ×9, then ×9, then ×9, then 1 single Garrison on desert tiles. The desert charge went from 16 of 60 to 46 of 60, and Integrity from 80% to 86%.
+- Map button (magnifier) → minimap → Diplomacy lens. Found a salmon-red patch right on top of Arcvault. Tapped it: "Hostile · Verdigris Compact · Garrisoned territory", next to their "Frontier territory" with a big "Launch Attack, Odds 100%".
+- Didn't attack. Opened Diplomacy → Propose Alliance → "Propose alliance". It was still "waiting" when I left.
+- Ranks (Niko leads 37/198 towns, I'm at 2). Economy panel. Settings → Gameplay, looking for text-size or colour options. Stopped: manpower down to ~500, coin 66, nothing affordable, coffee done.
+
+**What happened while I was away:** The game told me +41 tiles claimed (my auto-garrison and auto-farms working overnight) and gave me a Titanium clue. What it did NOT tell me: a hostile empire, Verdigris Compact, had settled the land directly north of Arcvault Circuit, right beside my fishing docks. I found that out by accident through a map lens. Coin went 66 → 86 and income was about +62/day. Nobody attacked.
+
+**Confusion points:**
+- Neighbour on my doorstep: on the normal map, Verdigris's land looks exactly like unclaimed grass, with only a faint grey dashed outline. Their garrisoned row was a plain brown strip. I only learned it was another empire by switching the minimap to the "Diplomacy" lens, which has no legend, and tapping. ~2 min. Recovered by tapping tiles.
+- House charge "Garrison 75% of the Sands": 45 of 60, then 46 of 60 tiles garrisoned, and it still says "Not held". 45/60 is 75% by my arithmetic. "How charges work" doesn't explain when a charge counts as held. ~2 min, not resolved.
+- After "Build here" on the Manufactory, the town page came back with a "Build Manufactory · Place" bar still showing, as if nothing had happened. I went to the map to check it was building (it was, 00:52 timer). ~30 s.
+- The Manufactory says "+10% town coin", but my total income read +62.6/day before and +62.3/day after both were built (Integrity dipped while I garrisoned, I suppose). I couldn't see the gain anywhere except the Economy "Towns ×2 +47.1".
+- Garrison Many: tiles outside the beacon's reach just silently didn't select, with one line "Outside your reach" at the bottom. I'd tapped 6 and got 2.
+- Relay Beacon placement: the big gold "Build Relay Beacon 50 m.p." label sits on top of the tile you're choosing, so I can't see which tile is picked. Better than yesterday (a dashed box shows the reach), but I still confirmed on trust.
+- Tapping a tile recentres the map under the sheet, so the tiles I'd lined up for Garrison Many had moved. I had to re-find them each time.
+
+**Almost-quit moments:** Finding a hostile empire squatting next to my second town without a word from the game. "Can't tell whose land is whose" is my line, and on the ordinary map I genuinely couldn't. Tapping rescued me, so I stayed, but I came close to deciding this game isn't for my eyes.
+
+**Delights:**
+- "Show on map" for the desert charge now outlines the whole desert in a warm glow. Yesterday it was a tiny dashed square in the fog. A huge improvement.
+- Garrison Many now marks every chosen tile with a thick gold square, and queued tiles show big numbered badges 1–6. Readable without squinting. This was my biggest gripe yesterday and it's fixed.
+- The Manufactory placement screen: glowing plots, "tap another glowing plot to move it (4 more open)", a clear Build here / Cancel. It paid back 10 coin immediately.
+- Economy panel is much clearer: "Food 6 / 27 · 21 free", and "From: Hydrogarden ×9, Grain sites ×9; Used by: Town support, Manufactory ×2".
+- Tracker "Next step" plus "Next Manifest 70 Coin · ready in 1h 33m" gives me a plan for later.
+- Watching the desert fill in with solid pale cyan and Integrity climbing to 86% is very satisfying for a surveyor.
+- Settings Gameplay now has a "‹ Back" button.
+- Ranks now says it plainly: "Niko leads, 37/198 towns · You 2/198".
+
+**Time to first meaningful action:** ~60 s (commissioned Industrial Tooling).
+
+**Tech issues:**
+- Final size 375x667, screenshot frame 750x1334. The first screenshot came back at an 800x600 frame. Re-applying the size fixed it (harness).
+- Map 2D as required. No stutter, lag or crash in 12 min. Garrisons and builds resolved in 10–60 s, no server outages today.
+- Possibly harness: my double tap on the 2D-notice close landed on the Integrity counter (the notice had already gone), opening Empire Integrity instead of the Chronicle. The screen often lagged one action behind.
+- Rendering: when scrolling the House Charges and Settings panels, the lower half of the panel flashed blank/dark for a frame.
+- The town Build list shows the Manufactory picture on the "Build Farm Plot" row too, so it has the wrong icon.
+- The "Showing: The Kettleettlenook Sands" popup covers the tile name in the tile sheet.
+- The Settings sub-page still needs two Closes ("Close" from Gameplay goes back one level).
+- Small text: the build timer "00:52" on the map tile and the Manifest "Next 40 Coin · 1 / 42" line are tiny. The House-charge card body text is pale beige on cream, which I find low contrast.
+- "1m ago" on an alliance request I had sent seconds earlier.
+- Colour (deuteranopia check by zooming): the Diplomacy lens paints the hostile garrisoned row salmon-red directly against their olive-green frontier and the bright-green land beside it, with no legend. To me those are one muddy band. The alliance card writes "You" in salmon-red and "Verdigris Compact" in green. The placement bar's Cancel (red outline) vs Confirm (green fill) is labelled, so OK. The "Hostile" chip on the tile sheet is the only reliable cue, and it's text, so thank goodness for text. My cyan land and the gold selection squares are excellent for my eyes.
+- Still no text-size, contrast or colour-blind option in Settings (checked again).
+
+**Mood:** 7
+**Open it again tomorrow?** Y. The desert is nearly mine, Titanium is 4 coin away and I've an alliance offer out. But the hostile neighbour I couldn't see has made me uneasy about my eyes and this map.
+
+## Final verdict
+
+**Overall:** 7
+**Sub-scores:** Readability: 7 · Stability: 8 · Pace: 8 · Clarity: 6 · Depth: 6 (weighted ≈ 7.2)
+**App-store review (2–3 sentences, in character):** A calm, thoughtful little empire game that respects a slow morning player. The text is big, nothing rushes you, and growing one fat, tidy territory is very satisfying for an old surveyor. Four stars, not five: on the normal map I couldn't tell a hostile neighbour's land from empty grass, and the political view leans on red against green, which is hopeless for colour-blind eyes like mine.
+**The one change that would raise my score 2 points:** Show other empires' land plainly on the normal map, with their own non-red/green colour or pattern, their name lettered across it like "GERALD" is across mine, and a "new neighbour on your border" line in the Chronicle. Plus a colour-blind-safe palette and a legend for the Diplomacy lens.
+**Where I'll be on Day 7:** still playing, with my morning coffee, slowly. The overnight auto-garrison and the charge goals give me a reason to look in each morning, and the pace suits me. If a neighbour I can't see takes Arcvault, I'll drift.
