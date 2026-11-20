@@ -24,8 +24,7 @@ This is not user research. It finds clarity/UX/pacing problems well and judges
 - **Run 3 (staging, 2026-11-18 → 20)** — archived in `runs-staging-2026-11-18/` (diaries, log,
   incidents, `report.md`). Mean rating 5.5; ended early on Day 3 (~19:15 on 20 Nov) when the owner
   rolled staging to season-46 to test Planetary Defense; 10 of 73 slots never ran.
-- **Run 4 (staging, 2026-11-21 → 23)** — current. `runs/`, `schedule.json`. Same fifteen personas
-  and 73 slots, played on season-46 as rolled over on 20 Nov (no further reset, no storage clear).
+- **Run 4 (staging, 2026-11-20 → 22)** — current. Started early at 19:35 on 20 Nov (past Day-1 first contacts moved up, past repeat check-ins dropped; 68 slots). `runs/`, `schedule.json`. Same fifteen personas, played on season-46 as rolled over on 20 Nov (no further reset, no storage clear).
   Personas start with empty diaries (no memory of Run 3), but their accounts keep cross-season
   history such as reputation badges.
 - Run 3 setup notes (kept for reference): Fresh season, fresh
