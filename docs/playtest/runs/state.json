@@ -223,6 +223,10 @@
   "d3-1135-spender": {
    "finishedAt": "2026-11-20T10:50:05.789738+00:00",
    "summary": "Mood: 5/10. She's drifting: the game feels fair and honest, but there's still nothing to spend on. Biggest friction: Photo mode exit didn't respond in the harness again (4/4 sessions); tester saw two 'Exit Photo Mode' buttons in the DOM."
+  },
+  "d3-1230-diplomat": {
+   "finishedAt": "2026-11-20T11:38:09.569946+00:00",
+   "summary": "Mood: 6/10, up from 4. Finding real players to ally with turned 'drifting' back into 'Y, open it tonight'. Biggest friction: there is no way to send a human player a note or message, so an alliance offer to a stranger is a cold call, and human players look the same as AI empires in the list."
   }
  },
  "lock": null

@@ -169,3 +169,55 @@
 **Mood:** 4
 
 **Open it again tomorrow?** N, probably. I'll look at lunch only if an email says someone offered me something. Three sessions in: the AIs answer with reasons, but they never reach out, never ally with *each other*, never counter twice, and every door costs more coin than I can make. Prices rise each day while my income is 11.5/day, and I just spent my savings on upgrades for towns I don't have. There's no chat and no way to mediate between other empires. For me the game is a price list with nice gossip on top. Drifting.
+
+## Day 3 · 12:31 · 6 min
+
+**Why I opened it:** Lunch, checking notifications. No email came, but I wanted to see whether anything had moved since last night.
+**What I did:**
+- Map loaded with 8 coin and the same guide card ("A Manufactory needs a free food slot… Garrison it", 12/16). Went straight to Diplomacy.
+- Diplomacy: "Empires you've met · 0", "Not met yet · 40" (37 yesterday). No requests, no incoming offers.
+- Chronicle → Yours: only yesterday's "+3 tiles claimed". The "Last 24 hours" box says "-0 lost". The old "Truce with Kara ended" row has gone.
+- Chronicle → World: **"New Alliance — Henrik and Niko have sealed an alliance."** The first alliance I've seen in this world. Also: Rasmus vs Kara open war (269 tiles), Freja lost 300 manpower attacking Rowan, Solveig lost 270 tiles, and "Held the Line" for Hugo. I'm #38 now.
+- Niko's Profile: still says "No pact" even though the Chronicle says he just allied with Henrik.
+- Ranks → Diplomatic Dominance: "Niko leads… 7665/55960 alliance-controlled land · **3 members**". A bloc of three exists now. My own line says "You · 44/55960 alliance-controlled land", but I'm in no alliance.
+- Found **Henrik** in the list: only 28 tiles, and his deal screen says **"Another player."** A human! No temperament or price, just "Henrik will decide for themselves."
+- Proposed an **alliance to Henrik** for nothing attached. First tap did nothing: a "Server update in progress… Reconnecting automatically" banner was hidden behind the guide card. Waited ~40 s, the banner cleared, I re-found Henrik (the list reset to the top) and sent it: toast "Alliance offered · Waiting for Henrik".
+- **Rosa's Garden** (28 tiles) also says "Another player." Sent her an alliance offer too, nothing attached.
+- Alliances panel now shows both under "Waiting on others", each with a "Cancel Request" button.
+- **Kara:** gift memory down to **+1** (+4 → +3 → +2 → +1, as promised). 12h truce now "wants about 9 coin… more than you can offer". I have 8 (header says 9 again). One short, again. Cancelled.
+- Lunch over. Closed it.
+
+**Diplomatic log:**
+| Who | What I offered | Response | Understood why? |
+|---|---|---|---|
+| Henrik (human) | Alliance, nothing attached | Pending: "Waiting for Henrik" | Yes. A human decides in their own time |
+| Rosa's Garden (human) | Alliance, nothing attached | Pending: "Waiting for Rosa's Garden" | Yes |
+| Kara | (checked) 12h truce | Wants ~9 coin; I have 8 | Yes, but it's 1 short for the third time |
+| Niko | (read only) | Now allied with Henrik per the Chronicle; his Profile still says "No pact" | No. Which screen is right? |
+
+**What happened while I was away:** Nothing told me directly. No email, no toast. By digging into Chronicle → World I found the first alliance in the world (Henrik + Niko) and a 3-member bloc in Ranks. "Not met yet" went 37 → 40, so new empires (players?) joined. Kara is now at war with Rasmus, not Niko.
+
+**Confusion points:**
+- Henrik is a human allied with an AI. Can he also ally with me? If he accepts, am I in Niko's bloc, or do we make a second bloc? Nothing says. Unresolved.
+- Niko's Profile says "No pact" right after the Chronicle announced his alliance. Contradiction. I trust the Chronicle, but it hurts.
+- Ranks says I control 44 "alliance-controlled land" while I have no ally. Expected 0.
+- Humans and AIs look the same in the empire grid. Only the deal screen's "Another player." line tells them apart. I'd have missed Henrik and Rosa if the Chronicle hadn't named him. I want a "player" badge on the card.
+- Still no way to *say* anything to Henrik. An alliance request with no note to a stranger is a cold call. Who is "Lena's Concord" to him?
+- "You have 9" in the header vs 8 everywhere else, for the third session.
+- Tapping Close on the Alliances panel closed Diplomacy as well and dropped me on the map.
+
+**Almost-quit moments:** None today. Finding real players in the list changed the mood.
+**Delights:**
+- **"Another player."** There are humans here, and they're free to ally with: "Henrik will decide for themselves." That is exactly what I came for.
+- Chronicle → World "New Alliance" headline. The world finally did some politics without me.
+- The Alliances panel's "Waiting on others" list, with who sent it, who it waits on, time sent, and Cancel. Clear and honest.
+- The gift decay on Kara is still exactly as promised.
+**Time to first meaningful action:** ~60 s (reading "Henrik and Niko have sealed an alliance").
+**Tech issues:**
+- Viewport: final size 375×667, frame 750×1334 (correct). The frame flipped to 800×600 after the first load, as on every day; re-applying the size fixed it. Possibly harness.
+- "Server update in progress" banner sat *behind* the expanded guide card, so my first two Propose taps silently did nothing and I didn't know why. Only collapsing the guide revealed it. About 40 s of downtime.
+- After the outage the empire list reset to the top; ~15 scroll ticks to get back to Henrik (he's near the bottom of 40).
+- Accessibility refs went stale instantly in the empire list (constant re-render?). Possibly harness.
+- No 2D-switch prompt appeared.
+**Mood:** 6
+**Open it again tomorrow?** Y. Tonight I want to see whether Henrik or Rosa answer. Two real people now hold an offer from me. If either says yes, this becomes the game I wanted. If both ignore it, and I still can't send them a single line of text, I'm back to drifting.
