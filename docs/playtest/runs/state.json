@@ -39,6 +39,10 @@
   "d1-1540-explorer": {
    "finishedAt": "2026-11-20T21:05:46.905038+00:00",
    "summary": "Mood 7/10: scouting rewards (waystations, the Umbrite hint, an empty town) kept the explorer playing. Biggest friction: the overview map shows only explored tiles and no world edge, and the single slow drone makes long stretches of the session just fog."
+  },
+  "d1-1700-craftseeker": {
+   "finishedAt": "2026-11-20T21:18:25.860060+00:00",
+   "summary": "Mood 7/10 \u2014 writing has a voice and the art shows no AI signs, but there are no credits and four art styles sit side by side. Biggest friction: nothing on screen shows who made the game (no credits or About page), and the mismatched art styles make it feel less hand-made."
   }
  },
  "lock": 1795199577.964041
