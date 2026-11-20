@@ -42,3 +42,5 @@
 - 2026-11-20 09:13 CET: diplomacy balance after #2885 (pt-strategist): #1 AI Niko accepted an alliance for 14 coin (quoted ~625 on Day 2); Hugo for ~1 coin. Shared vision revealed ~1/3 of the world. Alliance effects are never explained in-game. A 1-min disconnect silently dropped an alliance proposal (no error, no coin taken).
 - 2026-11-20 09:43 CET: staging deployed mid-run, 905f0b49d → 4e5a5b1a3 (#2891 #2887 )
 - 2026-11-20 11:13 CET: pt-predator (Jay) churned — uninstalled at end of d2-2245; remaining Jay slots marked SKIPPED (churn), not replayed.
+- 2026-11-20 11:43 CET: staging gateway restarted (~40 s uptime) on same SHA 4e5a5b1a3 — not a deploy; cause unknown.
+- 2026-11-20 11:49 CET: Photo mode exit (pt-spender, 4/4 sessions in harness): the page had TWO 'Exit Photo Mode' buttons at once — possible real cause (duplicate overlay) worth checking, though the owner can exit fine on device.

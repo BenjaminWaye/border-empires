@@ -141,3 +141,48 @@
 - Load ~13 s ("Drawing your map… Step 5 of 5"). No low-FPS / 2D prompt.
 **Mood:** 5
 **Open it again tomorrow?** Y, probably, but only for a quick lunch check: my truce runs out at 11:45. The game is fair and honest, and the build flow got better. But Photo mode has trapped me three times out of three, and there's still nothing to support the devs with. I'm drifting.
+
+## Day 3 · 11:44 · 5 min
+
+**Why I opened it:** Lunch break. My 12h truce with Maren ran out at 11:45, so I wanted to renew it before she came back for more.
+**What I did:**
+- Loaded in (~15 s). Chronicle opened by itself: "Since you left: Truce with Maren ended". Last 24 hours: +4 claimed, -47 lost, 0 towns lost, 6 built, "held off 10 attacks".
+- Chronicle → Updates: two new notes today, "Give back a town for peace" and "Town plot builds confirm, then offer Place another". Nothing about a shop, cosmetics or Photo mode.
+- Diplomacy → Maren → picked Truce 24h. The deal screen said "You give: Nothing" and "Maren would accept a 24h truce on these terms". Offer 24h truce → "Truce agreed · Maren is looking for peace: their armies are spent." Took about 1 minute.
+- Manifest: commissioned Titanium Forge Module (Fort, Titanium Weapons Factory) for 70 Coin. Coin went 97 → 27 and a new titanium counter appeared in the top bar.
+- Shop check on the empire/crest page (rank #26 now) and Settings. Same as before: **nothing to buy.**
+- Tracker → Build a Relay Beacon (now 100 m.p., it was 50 before) → Confirm. The timer showed on the map.
+- Tracker → "Build a Manufactory" only panned the map to Vesperharbor Lens, with no build prompt. Went Towns → Vesperharbor Lens → scrolled the build list → Build Manufactory → "Build here". Food went 3 → 2, so it worked.
+- Settings → Gameplay → Enter Photo Mode, to see if it's fixed. **Trapped for the fourth time.** Stopped.
+**What happened while I was away:** The game told me clearly. The Chronicle opened with "Truce with Maren ended" and the 24-hour summary. I lost 47 tiles but no towns. Maren now has 162 garrisoned tiles to my 33. The truce timer ended at exactly the time the game told me last night, which made planning my lunch check easy.
+**Confusion points:**
+- My first tap on "Truce 24h" missed because text appeared above the list ("Annoyed. Maren is looking for peace…") and pushed the buttons down as I tapped. Scrolled, tapped again, fine. Stuck ~15 s.
+- The "Truce agreed" toast stayed on top of the Manifest after I switched tabs and covered the research list. The ✕ needed a second look before it went.
+- Tracker "Build a Manufactory" just moved the camera; no sheet opened. I expected it to start the build like "Build a Relay Beacon" does. Recovered via Towns (~40 s).
+- In the town sheet the build list is squeezed to about one row. With "Town Support" selected it first showed "Build Titanium Weapons Factory", and I had to scroll the tiny box to find the Manufactory.
+- The Manufactory text says "+10 instant coin on completion". That explains yesterday's coin bursts. Good, but I only found it by reading the build card.
+- "Next Manifest 100 Coin · ready in 29h 2m". That's more than a day for one research step, so my coin feels slow.
+- The 0/2 House Charges card icon still covers the start of the tracker's "Build a Manufactory" line.
+- The beacon placement label ("Build Relay Beacon 100 m.p.") is still huge and covers the tile it's going on.
+- Gameplay settings rendered blank for a moment when I scrolled (same as Day 1).
+**Almost-quit moments:** 11:49, Photo mode trap number four. I tapped "Exit Photo Mode" while it was visible: it faded and the HUD didn't come back. Tapped the sea to wake it, it came back, and I tapped it again by element reference: same. Only a force-close gets me out. I said after the third time that I'd stop trusting the app, and I'm not going to touch Photo mode again. I ended lunch there instead of finding other things to do.
+**Delights:**
+- Renewing the truce was fast, free and told me why Maren agreed ("their armies are spent"). Being safe for 24 hours with one offer is perfect for a lunch-break player.
+- The Chronicle told me the truce had ended before I had to ask.
+- "Build here / Cancel" with "the only open plot" is clear now. No accidental double builds this time.
+- The capital and beacon towers along the pink coast still look gorgeous.
+- Still zero ads, offers, nags, countdown sales or premium currency.
+**Monetisation notes:**
+- What exists: still nothing. Checked the empire/crest page, Settings → Gameplay and the Chronicle Updates. No shop, store, cosmetics, premium, supporter pack or subscription after 4 sessions.
+- Pay-to-win: none. A 24h truce was free, and nobody could pay to skip the 29h Manifest wait. I'm glad it's free.
+- Pressure tactics: none commercial. Truce timers and the Manifest wait are gameplay.
+- Where I'd have paid today: a working Photo mode with save/share and a crest frame. That's still the thing I want most, and it's still the thing that traps me. A crest designer (still a plain "V" on pink). A "Founder" badge next to my name in Ranks. I would NOT pay to skip the 29h Manifest timer; if that ever appears, I'm out.
+**Time to first meaningful action:** ~1 min 15 s from load (truce renewed). That includes reading the Chronicle that opened by itself.
+**Tech issues:**
+- Tap check: 375x580 gave a 750x1160 frame on the loading screen, then the pane rescaled to 800x600 once the map loaded. 375x540 gave 750x1080 and held all session. Final size **375x540**.
+- Load ~15 s ("Securing session · Drawing your map… Step 5 of 5").
+- Screenshots often lagged one action behind (toast close, Chronicle update note); retries worked (possibly harness).
+- Photo mode exit is broken, now 4/4 sessions. Coordinate tap while visible, plus an element-reference tap after waking it. The page seems to have two "Exit Photo Mode" buttons at once. Game bug.
+- No low-FPS / 2D prompt.
+**Mood:** 5
+**Open it again tomorrow?** Y. Tonight for a short evening check, but only for chores. The truce runs until lunch tomorrow, and the game is honest and fair. But after four Photo mode traps I've stopped exploring. There's still nothing to support the devs with, and I'm checking in out of habit, not excitement. Drifting.

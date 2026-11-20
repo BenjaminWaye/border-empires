@@ -219,6 +219,10 @@
   "d3-1100-predator": {
    "finishedAt": "2026-11-20T10:13:37.581083+00:00",
    "summary": "SKIPPED: persona quit and uninstalled at end of d2-2245 (mood 1/10). Churned: no reachable enemy after five sessions (~62 min) on an island start."
+  },
+  "d3-1135-spender": {
+   "finishedAt": "2026-11-20T10:50:05.789738+00:00",
+   "summary": "Mood: 5/10. She's drifting: the game feels fair and honest, but there's still nothing to spend on. Biggest friction: Photo mode exit didn't respond in the harness again (4/4 sessions); tester saw two 'Exit Photo Mode' buttons in the DOM."
   }
  },
  "lock": null
