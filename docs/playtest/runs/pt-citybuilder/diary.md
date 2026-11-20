@@ -120,3 +120,73 @@ Harness: phone viewport 375x667 (screenshot frame 750x1334 confirmed). Wall cloc
 
 **Mood:** 6
 **Open it again tomorrow?** Y. The town should be close to City tier, I'll have ~50 coin for the Manufactory, and I want to keep tightening Integrity. But building depth still feels thin: one usable building per tile type, nothing to spend food on, and a planning trap with no demolish.
+
+## Day 3 · 16:44 · 13 min
+
+Harness: phone viewport 375x667 (screenshot frame 750x1334 confirmed). Wall clock 16:44–16:57. The emulation dropped to 800x600 during load again (possibly harness); I re-applied it and it held. Constant ~1-action screen lag plus a ~1.5 min server update, so it felt like ~25 minutes.
+
+**Why I opened it:** Last evening of the test, nothing else on. I wanted to see the town near City size, finally afford the Manufactory and tidy the block into a proper rectangle.
+
+**What I did:**
+- Chronicle (+1 claimed, 10 built in 24 h; two "Resource survey" clues: Titanium to the west, Umbrite to the north). Towns: 93.6k / 100k, +38.5/min. Manifest: Industrial Tooling still 40 coin; I had 29.
+- Integrity → Show weak tiles → **Garrison Many** on the 4 tiles above and below my west domes (80 m.p.), then 4 more on the row north of the town ring (80 m.p.).
+- Checked the town Build list: Infrastructure has only the Relay Beacon. Farm Plots still have no Remove ("Tile already has structure" for Census Hall).
+- Upgraded **all 7 remaining Farm Plots to Hydrogarden Plots** (80 m.p. and 1 min each, 3 at a time). The town ring is now 8 matching blue-pool plots.
+- Economy panel: +28 coin/day, Food 2 / 32 used, 30 free.
+- Sat through a "Server update in progress" banner (~1.5 min). Builds finished on reconnect.
+- Second Garrison Many of 6 tiles around the east domes (120 m.p.). **Integrity 92 → 94 → 100%**, "+15% income".
+- The Tracker's "Next step" suggested **Build a Relay Beacon (more land to build on)**. Placed one on the west corner (567,299). My stranded grain tile (566,300) came into reach. Garrisoned it and built a **Hydrogarden** there (Integrity back down to 95% because it sticks out).
+- Stopped: 30 coin (Manufactory "ready in 8h 21m"), 180 manpower, every plot used, nothing else to place.
+
+**What happened while I was away:**
+- Game told me: Chronicle "Last 24 hours: +1 claimed, 0 lost, 10 built" (that was my own Day 2 work), plus the two resource clues. Still no "since you left" summary.
+- What I noticed: the town went 53.4k → **93.6k** (+22 → +38.5/min), "City in ~3h". Coin went 2 → 29, which matches +28/day, so Day 2's "coin didn't accumulate" was probably just low income at the time. Nobody touched me. The 3 hours to City means I'll never see it become a City inside the test.
+
+**Base status (final):**
+- Town Merrymerrymintworks (570,300): ~93.8k / 100k, City in ~3h, +15 coin/day. Ring of 8 **Hydrogarden Plots** around it, roads to the centre.
+- West strip: Hydrogardens (566,300) [new], (567,300), (568,300). **Relay Beacon** at (567,299). Garrisoned (567,301), (568,299), (568,301).
+- North row: garrisoned (568–571,298). East: Hydrogardens (573,300), (573,301), (574,300), (575,300); garrisoned (572–575,299), (574,301), (575,301), forest (572,300/301); AFC (577,300).
+- 41 garrisoned tiles, Integrity 95%, coin 30 (+28/day), Food 43 slots / 2 used, manpower 180 / 1,170.
+- Rearrange wish: now that upgraded plots *can* be removed, I'd pull one for the Manufactory once I have 40 coin.
+
+**Confusion points:**
+- **No Manufactory after three days.** I unlocked the Manifest on Day 1 and I'm still 10 coin short. The Tracker's "ready in 8h 21m" countdown is great, but my whole economic chain is gated behind one 40-coin research item. Not recovered.
+- **Farm Plot can't be removed, Hydrogarden Plot can.** After upgrading, the plot showed "Remove Hydrogarden Plot", which a Farm Plot never offered. So the way to free a plot is to upgrade it first and then demolish it. I found this by accident.
+- **Census Hall needs an "Incubation Engine"** that I've never seen anywhere. So even a free plot wouldn't have helped me on Day 2. The planning text names things the game hasn't shown me.
+- **The Relay Beacon is a builder tool, but it's dressed as military.** For two days the gold "Build Relay Beacon" button and its "attack bonus than a full Siege Battery" text made me ignore it. Only the Tracker's "more land to build on" line told me it extends reach, and that fixed my stranded tile in one tap. No preview of the area it would bring into reach before placing.
+- **Beacon placed without Confirm.** Placement said "click a tile to move, then confirm"; my single tile tap built it and spent 50 m.p. with no Confirm press. Possibly harness lag merging taps, but there's no undo.
+- **Food has no use.** 43 FOOD slots, 2 used. Everything I could build this session made more food.
+- **Resource survey clues vanished** from the Chronicle after the server reconnect. "Research its Manifest to reveal deposits", but the Titanium Forge Module is blocked anyway.
+- Upgrading a Farm Plot still jumps the panel back to the town tile after confirming, same as Day 2. I had to check the map for the timer.
+- Integrity dips while new garrisons are pending (91 → 90) before rising. Fine once you know, but alarming the first time.
+
+**Almost-quit moments:** None today. If the Manufactory had cost one more day of waiting I'd have struggled to find a reason to open it.
+
+**Delights:**
+- **Integrity 100%** with "Great shape! For 40 garrisoned tiles, you have no more open sides than the most compact empire your size". Fair, size-relative and with a visible +15% income. Best moment of the test for me.
+- **Garrison Many** with panning while selecting, numbered queue badges (1, 2, 3) on the map and a running manpower total. A real planning tool.
+- The ring of 8 matching blue-pool plots around the town with little roads is properly pretty. It looks like a planned settlement now.
+- The Relay Beacon finally rescuing my out-of-reach grain tile, and a third dome in the west row.
+- Tracker "Next step" with a countdown to the next Manifest item.
+- Town pop 24.8k → 53k → 94k over three days. Visible growth every session.
+- Still never met another empire. Total peace.
+
+**Time to first meaningful action:** ~3 min (first Garrison Many confirmed after Chronicle, Towns, Manifest and Integrity).
+
+**Tech issues:**
+- Load ~10 s. Viewport emulation dropped to 800x600 during load (third time; possibly harness).
+- "Server update in progress — reconnecting" for ~1.5 min mid-session; build timers sat at 00:00 until it reconnected, then everything completed. Nothing lost.
+- Constant ~1-action screenshot lag. Two taps landed on the screen that opened after the previous tap (Diplomacy instead of Towns; Victory race chip after closing Economy) — possibly harness.
+- Beacon placement with no Confirm press (see above; possibly harness).
+- No 2D-switch offer appeared.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. The Manufactory unlocks overnight and the town hits City tier in ~3 h. For the first time I have a plan (pull one plot, place the Manufactory, beacon the west to reach more grain). But it took three days to get here.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:** Building depth: 4 · Visible growth: 7 · Planning clarity: 6 · Being left in peace: 10 · Looks: 7 (weighted ≈ 6.4)
+**App-store review (2–3 sentences, in character):** "A gorgeous little corner to tend: my town tripled in three days, the farm ring and domes look lovely, and the Empire Integrity meter is the best 'make it compact' system I've seen in a strategy game. But for three days I had one building per tile type, a food number nothing uses, and my first real economic building locked behind 40 coin. Great foundations, not yet enough to build."
+**The one change that would raise my score 2 points:** Give builders something to spend on from day one. Make the Manufactory (or any coin/food consumer) affordable in the first session and give food a use, so placement choices trade off against each other instead of every option being "more food".
+**Where I'll be on Day 7:** drifting — I'll check in for the Manufactory and City tier, but unless more buildings and chains open up after that, there won't be enough to plan around to keep me coming back daily.

@@ -251,6 +251,10 @@
   "d3-1600-worldbuilder": {
    "finishedAt": "2026-11-20T15:22:21.083158+00:00",
    "summary": "Mood 5/10, overall 5 (Looks 7, Fiction 5, Immersion 5, UI style 6); drifting by Day 7. Biggest friction: Exit Photo Mode ignored taps again (taps fall through to the map; only reload exits) \u2014 3rd persona reporting it, see incidents."
+  },
+  "d3-1640-citybuilder": {
+   "finishedAt": "2026-11-20T15:58:22.854814+00:00",
+   "summary": "Mood 7 (final overall 6/10) \u2014 the town grew visibly every day and Integrity hit 100%. Biggest friction: building depth was too thin \u2014 after three days one building per tile type, nothing spends food (43 slots, 2 used), and the 40-coin Manufactory is still out of reach."
   }
  },
  "lock": null
