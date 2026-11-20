@@ -7,3 +7,4 @@
 - 2026-11-20 19:42 CET: staging deployed mid-run, 6b16b65f1 → b71b3320c (#2888 )
 - 2026-11-20 20:17 CET: staging deployed mid-run, b71b3320c → 401e00a0e (#2868 )
 - 2026-11-20 21:10 CET: GUIDE SOFT-LOCK (pt-grandparent): stuck at step 4/16 — three drones returned 'No town in sight', then the guide said 'build a Relay Beacon' four times and never advanced; Integrity fell 100→92→90% as she built the beacons the guide asked for; drone reports and Waystation Activate bubbles sat under the guide card. Persona quit at 11 min.
+- 2026-11-20 21:42 CET: pt-predator: still no way to locate rivals (Ranks/Diplomacy/profiles show strength, never position). Persona believed the drone reached ~15-20 tiles — #2895 (unlimited range) is deployed, so he likely only targeted nearby fog; the game doesn't signal that far targets are allowed. Two queued expansions vanished around a reconnect; Ranks #30/Tove vs Chronicle #27/Alden.
