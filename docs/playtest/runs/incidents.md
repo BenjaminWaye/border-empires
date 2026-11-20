@@ -4,3 +4,4 @@
 - 2026-11-20 19:36 CET: staging on 6b16b65f1 at Run 4 start (deployed ~19:31, after the season-46 rollover; #2889 ).
 - 2026-11-20 19:38 CET: harness — first sign-in for pt-strategist didn't stick (back at the sign-in screen after reload); second attempt worked.
 - 2026-11-20 19:42 CET: 'Server update in progress' disconnected pt-strategist for ~2 min. Page wrote to the OS clipboard on ordinary taps (Manifest, Towns, AFC, Chronicle, Explore) — check for a stray copy handler.
+- 2026-11-20 19:42 CET: staging deployed mid-run, 6b16b65f1 → b71b3320c (#2888 )
