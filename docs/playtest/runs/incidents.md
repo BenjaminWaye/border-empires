@@ -13,3 +13,4 @@
 - 2026-11-20 22:49 CET: pt-newcomer: scout report 'Show' button half-covered by the charges icon; all 3 taps fell through to the map (possibly harness, but consistent). Clipboard write warning again on a scout-report tap (2nd persona). Drone-first guide finds no town for 2 of 3 personas so far; beacon finds one instantly.
 - 2026-11-20 22:50 CET: staging deployed mid-run, 1612dc143 → b21169c38 (#2899 )
 - 2026-11-20 23:20 CET: pt-achiever: 'Simulation unavailable … Local action progress was rolled back' twice; second time manpower was still taken and the beacon seems built anyway (desync). Invisible charges badge caught map taps during beacon placement. 'Next Manifest ready in 34h 18m' frozen across ~10 min.
+- 2026-11-20 23:30 CET: #2900 confirmed live: Kara refused an alliance with pt-diplomat because she's at war with Lena's ally Alden (persona loved it). Raw 'tile is not one of your frontier tiles' error after enabling auto-garrison.
