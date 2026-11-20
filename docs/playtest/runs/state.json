@@ -35,6 +35,10 @@
   "d1-1430-predator": {
    "finishedAt": "2026-11-20T20:43:16.529199+00:00",
    "summary": "Mood: 3/10 (quit at 23 min of a 60-min budget). Biggest friction: couldn't find or reach a single target \u2014 nothing shows where rivals are, and the drone has to reveal fog first (he believed it reached only ~15-20 tiles; range is unlimited since #2895, so he likely only tapped near fog)."
+  },
+  "d1-1540-explorer": {
+   "finishedAt": "2026-11-20T21:05:46.905038+00:00",
+   "summary": "Mood 7/10: scouting rewards (waystations, the Umbrite hint, an empty town) kept the explorer playing. Biggest friction: the overview map shows only explored tiles and no world edge, and the single slow drone makes long stretches of the session just fog."
   }
  },
  "lock": 1795199577.964041
