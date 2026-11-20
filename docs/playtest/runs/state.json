@@ -203,6 +203,10 @@
   "d3-0850-strategist": {
    "finishedAt": "2026-11-20T08:14:30.096824+00:00",
    "summary": "Mood: 7/10 \u2014 diplomacy finally let me reach other empires and trade, but the #1 empire sold me an alliance for 14 coin after quoting about 625 the day before. Biggest friction: alliances are nearly free and the game never says what one does, so diplomacy looks like a dominant-strategy exploit."
+  },
+  "d3-0930-optimiser": {
+   "finishedAt": "2026-11-20T08:47:38.105485+00:00",
+   "summary": "Mood 6. Paid 70 coin for research, then found its building (the Ancillary Depot) can't be placed; its card, unlike the others in the list, didn't say there was no free plot. Biggest friction: the missing 'no open build plot' warning on the Depot card, found only through an error after paying."
   }
  },
  "lock": null

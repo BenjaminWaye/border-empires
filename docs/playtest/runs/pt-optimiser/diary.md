@@ -323,3 +323,43 @@ Harness: viewport 375x667. The first screenshot gave 750x1334, the pane rescaled
 **Tap count (repetitive):** Garrisoning 4 tiles took ~3 taps each (find tile, tap, Garrison), ~12 taps total. Garrison Many would have been better, but I had to find each tile on a tilted 3D map first, because the weak-tile chips only move the camera after the panel is closed. Borderline. A "Garrison all fixable weak-tile neighbours" button would remove it.
 **Mood:** 7
 **Open it again tomorrow?** Y. Economy is +7% tonight, defence is the tidiest it's been, I have 24 h of peace, and research lands overnight. My open questions for tomorrow: what Hugo's reach actually is, and whether I can ever garrison my own south-east edge. If the truce ends and Hugo keeps nibbling tiles I'm forbidden to defend, that's my quit path.
+
+## Day 3 · 09:30 · ~3 min (wall clock 09:44–09:47; budget 5)
+
+Harness: viewport 375x667. The first screenshot gave 750x1334, the pane rescaled to 800x600 during load, and re-applying 667 after load held at 750x1334 for the rest. Renderer: 3D.
+
+**Why I opened it:** Morning check. Verify the overnight coin prediction, make sure the truce held, and buy the Reserve Custody Cadre research I've been saving for.
+**What I did:**
+- Load: Coin **86**. Predicted 63 + 12.3 h × 46.0/day ≈ **86.6**. **Correct** (11th straight). Manpower 1,294 / 1,170. Integrity 100%. Food 1 free. Town 47k.
+- Chronicle: nothing since last night's builds and the truce. Quiet night. Last-24h card: +3 claimed, −12 lost, 0 towns lost, 4 built, "held off 7 attacks".
+- Diplomacy: truce **11h 32m** left (ends 21:16 ✓). Hugo 221 garrisoned (237 last night), "**you have 39**". Hugo's mood has flipped: "Cautious. Hugo feels they're winning and wants to keep fighting." He has 164 coin.
+- Hugo's offer: "Hugo pays 2 FOOD supply slots; you pay 8 coin lump sum. Supply lasts 7 days." **Declined.** Temporary food that I'd build upkeep on is a 7-day cliff, and I wanted the coin for research.
+- Manifest → Reserve Custody Cadre (Manpower, Tier I) → **Commission · 70 coin**. Instant: 86 → 16 ✓. Ancillary Depot unlocked.
+- Towns: Bromhold 30.0 coin/day, **47,047 / 100,000**, Growth **+16.5/min**, Slots **0**. Town sheet: "City in ~3d". Manpower cap "+300, Base town · +100 per batch regen".
+- Town Support → **Build Ancillary Depot** (150 manpower, 1 m, +150 cap + 10% of base, Upkeep 1 FOOD). The card did **not** say "No open build plot" (Farm Plot and Manufactory below it did). Tapped it → **Error: "No open build plot next to this town."**
+- Integrity: "For **39 garrisoned tiles**…", weak tiles **3** (4 last night).
+
+**What happened while I was away:** The game said: nothing, and that's accurate for raids. The truce held, no Chronicle events overnight. I noticed on my own that garrisons went 38 → 39 and weak tiles 4 → 3 with no log line. That's another automatic garrison, the 6th session I've seen garrisons go unlogged. Hugo's mood turned from "armies are spent" to "wants to keep fighting", and the truce ends tonight.
+
+**My running model:**
+- Coin: 46.0/day, 11/11 predictions. Research is paid instantly and up front (70 → done), and the Manifest's "Next" price is now 100.
+- Population: 36,630 → 47,047 in ~12.3 h = ~14.1/min average, between last night's 12.8 and today's 16.5. **Reconciles.** At 16.5/min the remaining 52,953 takes ~2.2 days. The game says "~3d". Last night 63k left at 12.8/min was ~3.4 days and it said "~4d". So the estimate either rounds up or assumes growth slows. Either way City (and new plots) lands ~day 5–6.
+- The Depot is blocked until City brings plots, so my **70 coin is parked for ~2–3 days**. Being over cap means manpower regen is wasted until then. My mistake, partly. I knew last night the plots were full, but the Depot card gave me no warning.
+- Last-24h card: −12 lost. My own count of losses since 09:44 yesterday is 8 (12:40) + 6 (16:40) + 3 (20:39) = **17**. The card says 12. Doesn't reconcile (and last night it was stuck at −17 when it should have been higher). Either the window or the counting rule isn't what "last 24 hours" implies.
+- Hugo's truce price tracks his mood. Tonight his mood says "wants to keep fighting", so I expect a renewal to be expensive and I've just spent down to 16 coin. Coin by 21:16 ≈ 16 + 11.5 h × 46/day ≈ **38**.
+
+**Confusion points:**
+- **Ancillary Depot card shows no "No open build plot" line**, while Farm Plot and Manufactory on the same list do. I found out only by tapping and getting an Error popup. Recovered in seconds, but I'd already paid 70 coin for research on the strength of that card.
+- Manifest card said "**Next after this: 400 Coin**"; after commissioning, the header says "**Next 100 Coin**". Two prices for "next research". I can't plan coin on that.
+- Last-24h "−12 lost" vs. my own 17.
+- "City in ~3d" vs. my 2.2 d at the shown rate.
+- Closing the Error popup with its X also closed the whole town sheet (possibly harness: tap passed through).
+- Another unlogged automatic garrison (38 → 39).
+
+**Almost-quit moments:** None. Mild sting at paying 70 coin for a building I can't place for days.
+**Delights:** 11th straight coin prediction. Population growth reconciles across 12 hours. A quiet, truce-protected night: the Chronicle being empty actually reassured me. Research was instant and the coin deducted exactly.
+**Time to first meaningful action:** ~10 s (coin check). First decision ~60 s (declining Hugo's food trade).
+**Tech issues:** Load ~6 s ("Drawing your map… Step 5 of 5"). Viewport rescaled during load (harness). The Decline tap and the Manifest ref-tap showed their result one screenshot late (possibly harness). Manifest tree wheel-scroll moved diagonally. No errors, no 2D prompt.
+**Tap count (repetitive):** nothing over 10.
+**Mood:** 6
+**Open it again tomorrow?** Y. Economy is flawless and the truce bought a quiet night, but the truce ends at 21:16 with Hugo "wanting to keep fighting" and me at 16 coin. Tonight decides it: if he resumes nibbling the edge I can't garrison, I'm on the quit path again.
