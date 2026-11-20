@@ -109,3 +109,67 @@
 **Mood:** 7
 
 **Open it again tomorrow?** Y. Both towns are fed and growing, and the Tracker told me my next research is ready in about 20 hours. That's my morning treat sorted. If the war news ever turns up on my doorstep with no explanation, I'll be less keen.
+
+## Day 3 · 10:30 · 7 min (wall clock 10:44–10:51; stopped early, contented)
+
+**Why I opened it:** Mid-morning tea, last morning of the test. The Tracker had promised me a new Manifest for 70 coin today, and I wanted to see if both towns were still fed.
+
+**What I did:**
+- Opened the game. The top bar said Food **−3**, which gave me a fright. A few seconds later it read +1 without me doing anything.
+- Chronicle first. "Yours" now lists yesterday's Farm Plot, Relay Beacon, Hydrogarden and Manufactory with times (it didn't on Day 2). I also had a peek at "World".
+- Towns: both towns fed and growing. Vesperfocus went from 16,982 to 30,321 people overnight, and it says "City in ~4d". Lumenionfocus says "City in ~16h". Lovely.
+- "▸ Next" → "Manifest affordable, 70 Coin". It opened on the **Titanium Forge Module** ("AFC Module · War · Tier I", with Fort, Titanium Weapons Factory and Reveal Titanium). I tapped the Fort picture and read "Stone perimeter fortification providing 2.5x defense…". Protection sounded sensible, so I commissioned it for 70 coin. There was a little confetti and my coins went 94 → 24.
+- Tracker → "Build a Relay Beacon" → Confirm (50 m.p.). It was built straight away on my town square.
+- Tracker → "Build a Manufactory". I tapped it twice and nothing happened either time. So I opened the town, scrolled its Build list, tapped Build Manufactory and then "Build here (the only open plot)". After a 1-minute timer I got +10 coin.
+- I finally tapped **Integrity** (90%). It explained itself in plain words. "Show weak tiles" put red edges on one of my fields on the map.
+- Tapped the red field and built a Hydrogarden (+2 food). Tapped the field next to it, which was "Your frontier", and pressed Garrison (20 manpower, 8 s). Food went up to +3.
+- Looked in the field's Build → Military tab for my new Fort. It's called "Fortify", with tiers "Palisade · Fort · Titanium Bastion · Thunder Bastion" and a "Place" button. It showed no price, so I didn't press it.
+- Vesperfocus: Build Manufactory → "tap another glowing plot to move it (6 more open)" → Build here → "✓ Queued". After the timer, coins went 34 → 44.
+- Peeked at Ranks ("The Duke's Seat… Need 198 towns", me 2/198). Back to Chronicle: "Today · Manufactory completed +10 coin". I stopped there.
+
+**What happened while I was away:** The game didn't say anything about the night itself. The Chronicle's "Last 24 hours" was 0 claimed / 0 lost / 4 built, and it listed yesterday's buildings, which was nice to see. What I noticed myself: both towns had grown a lot, and coins were 94 (up from about 22). The food scare (−3 on arrival, which fixed itself) wasn't explained anywhere. World news still talks of "Open War" and "Heaviest Defeat", but nobody came near me. Rank #27.
+
+**Confusion points:**
+- **Food −3 when I opened the game**, then +1 a moment later with no word. My heart sank for a second. Was the town starving again? I recovered by watching it, within about 10 s.
+- **The Manifest picked a "War" item for me.** "Manifest affordable" took me straight to Titanium Forge (Fort, *Weapons* Factory). I don't want weapons, I want a garden. I only bought it because the Fort sounded like protection. Afterwards the Weapons Factory says "Need a free TITANIUM slot", and my titanium counter shows 0, so I may have spent my morning treat on something I can't use. There was no "Guide pick" mark to tell me whether this was a good choice. About 1 min unsure.
+- **I can't see how to use the Fort I bought.** It's hidden under "Fortify" with four tier names and a "Place" button with no price on it. I didn't dare press it.
+- **The Tracker's Manufactory line did nothing** when tapped (twice). The Relay Beacon line still showed after I'd built one, the same as yesterday.
+- The little cards button (0/2) sits on top of the Tracker's last line ("…a Manufactory"), and on top of the field card's title.
+- The weak-tile list shows "(281, 116)" style numbers, which mean nothing to me. Tapping one moved the map behind the panel, but I only saw that after I closed it. Once I garrisoned the field next door, the red outline simply moved to that field. Integrity stayed at 90% either way. ("New empires keep at least 90%" explains why, but then why show me weak tiles at all?)
+- The House Charges "How charges work" note is too much for me: Domain score, the Court's race for Emperor, Senate vote, "◆ is difficulty".
+- **Words I didn't understand:** Tier I, Titanium / TITANIUM slot, Reveal Titanium, Umbrite Rigging, Siege Battery, Palisade, Titanium Bastion, Thunder Bastion, "counter-capture of its origin after a failed attack", "stop failed attacks from costing the origin tile", Trade Town, Domain score, Senate vote, Sector Contest, "Hold any path past the line for 24h", "+60 per batch", Survey Claim. Still "MP" in one place and "m.p." in another.
+
+**Almost-quit moments:** None. The −3 food on arrival gave me a wobble, but it sorted itself out before I could worry.
+
+**Delights:**
+- **Integrity is finally explained**, and kindly: "Try to grow into one fat blob instead of long thin shapes", with "+12% income" in green. Three days of worrying, answered by one tap. I wish I'd tapped it on Day 1, or that the game had nudged me to.
+- Both towns growing, with real countdowns: "City in ~16h" and "City in ~4d". That's something to look forward to.
+- The Chronicle now remembers what I built, with times, under "Today" and "Yesterday".
+- The building flow is gentle and clear now: glowing plots, "tap another glowing plot", "Build here / Cancel", then "✓ Queued", then the little timer, then +10 coin.
+- Confetti when I commissioned the research.
+- A "Garrison farm tiles automatically from now on" tick box. I didn't use it, but it's nice to know it's there.
+
+**Time to first meaningful action:** about 60 s (Chronicle, then Towns to confirm both were fed). The first thing I actually did, commissioning the Manifest, came at about 2 min.
+
+**Tech issues:**
+- 375×667 was scaled by the pane to an 800×600 frame. Final phone size **375×580** (frame 750×1160), the same as on Days 1–2.
+- The first screenshot after loading was a blank dark screen, and the HUD appeared about 8 s later. The top bar showed food −3 and Integrity 100% at first, then +1 and 90% a few seconds later. It looks like stale numbers on load (probably the game, not the harness).
+- The screen often lagged one action behind (possibly harness).
+- Mouse-wheel scrolling did nothing in the Manifest tree or the town Build list. Dragging highlighted text in blue instead of scrolling. I had to use find/scroll-to (possibly harness).
+- The Manifest tree area is only about 200 px tall on a phone, under the big detail card, so I could hardly see the other choices.
+- The town card and the "On this tile" card stack on top of each other, and the town's own Build list is squeezed into a strip about 120 px tall.
+- Tapping the Tracker's "Build a Manufactory" did nothing visible. Later the page held a "Build queued… starts when a development slot frees up" notice that I never saw on screen.
+- The Chronicle says "5 built" in the last 24 hours, but I counted about 8 things finished across yesterday and today.
+- No low-frame-rate or 2D prompt seen.
+
+**Mood:** 7
+
+**Open it again tomorrow?** Y. Lumenionfocus becomes a City in about 16 hours, and I'd like to be there for it. I'd only go back to the Manifest if it suggested something peaceful.
+
+## Final verdict
+
+**Overall:** 7
+**Sub-scores:** Understandable: 6 · Gentle pace: 8 · Readability: 6 · Pleasant: 8 · Depth: 5 (weighted ≈ 6.8)
+**App-store review (2–3 sentences, in character):** "A very pretty little kingdom, and once you find the Tracker and the town's Build list it's calm and kind. You tap a glowing plot, press Build here, and your towns grow while you sleep. But the first morning I was lost, and there are far too many made-up words (Umbrite, Titanium Bastion, Domain score…) for someone who just wants a quiet garden. Four stars from a nan who nearly gave up on day one."
+**The one change that would raise my score 2 points:** Start the guide the moment I land, and let it, and the Tracker, explain every new word in one plain sentence the first time it appears. That includes Integrity, food, slots and what a Manifest choice is *for*. Its suggestions should lean peaceful unless I ask for war. Day 1 cost me the most, and nearly all of it was not knowing what words meant.
+**Where I'll be on Day 7:** still playing, gently, a cup of tea a day. I'll be checking whether my towns have become Cities and building the odd farm. If war ever arrives at my border without warning, I'd drift away.
