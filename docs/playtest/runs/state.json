@@ -63,6 +63,10 @@
   "d1-2210-optimiser": {
    "finishedAt": "2026-11-20T23:41:06.139316+00:00",
    "summary": "Mood: 8/10. Income 11.5 \u2192 38.1 coin/day, nearly every number added up, predictions matched to the decimal (ended early: harness usage limit). Biggest friction: nothing showed her only town was ungarrisoned (0 coin, 0 growth) until she found it in Towns; the garrison button quoted 180 manpower but charged 100."
+  },
+  "d1-2230-warlord": {
+   "finishedAt": "2026-11-20T23:51:50.108863+00:00",
+   "summary": "Mood: 7/10. He'll open it tomorrow. Biggest friction: still no enemy in reach (Diplomacy '0 empires met'), so the warlord has nobody to fight."
   }
  },
  "lock": 1795199577.964041
