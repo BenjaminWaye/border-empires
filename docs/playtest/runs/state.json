@@ -11,6 +11,10 @@
   "d1-0850-optimiser": {
    "finishedAt": "2026-11-20T19:20:14.354066+00:00",
    "summary": "Mood 7/10: numbers mostly reconcile, and the long-term goals plus the auto-garrison option land well. Biggest friction: 'Expand To' let me spend manpower on a grain tile I couldn't garrison, with no warning before the claim."
+  },
+  "d1-0915-citybuilder": {
+   "finishedAt": "2026-11-20T19:39:40.440883+00:00",
+   "summary": "Mood 6/10 (would return Day 2 to see whether the two towns visibly grow). Biggest friction: the tutorial asks you to tap a town hidden by the 3D mountain model and label, and there's no way to upgrade, move or demolish a building once placed."
   }
  },
  "lock": 1795199577.964041
