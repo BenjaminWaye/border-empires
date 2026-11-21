@@ -31,3 +31,5 @@
 - 2026-11-21 12:57 CET: Planetary Defense (5th persona): pt-optimiser lost her ONLY town (Aeldormere Bower) at 09:48 plus 2 Manufactories and a Farm Plot (09:45–09:53), 59 tiles in 24h; coin 49.7 → 11.3/day; no warning/alert; Diplomacy still 'haven't met any other players'. Persona quit (2/10). Coin stock short of income-rate prediction for the 2nd session running; 200 MP fell with no action.
 - 2026-11-21 14:40 CET: staging deployed, 3b7c07b06 → 17a1710ba (#2915 #2906 #2914 #2905 #2902 )
 - 2026-11-21 14:53 CET: pt-predator FIRST COMBAT (Run 4): Oskar raided 1 tile, Chronicle 'Show' located him, Jay won an attack (Victory card). Bugs: drone route planner swallows normal map taps as waypoints after launch (~5×); Diplomacy 'Met 0' / 'Our borders don't meet' right after Oskar's attack; March slider 833 vs 'March sent' 1,530; MP 2,461 → 1,047 in ~8 min with no breakdown; Victory card says 10 MP lost vs ~125 observed.
+- 2026-11-21 16:40 CET: staging deployed, 17a1710ba → deba1c501 (#2916 )
+- 2026-11-21 16:45 CET: pt-optimiser CHURNED — uninstalled at d2-1245 after Planetary Defense took her only town; remaining Priya slots marked SKIPPED.

@@ -123,6 +123,26 @@
   "d2-1430-predator": {
    "finishedAt": "2026-11-21T13:53:19.692314+00:00",
    "summary": "Mood: 6/10 (up from 2): first kill \u2014 took Oskar's tile at 100% odds after Oskar raided him; will return at next refill. Biggest friction: after a drone route launches, the route planner keeps turning ordinary map taps (even card-close taps) into new waypoints (~5\u00d7, ~2 min lost)."
+  },
+  "d2-1630-optimiser": {
+   "finishedAt": "2026-11-21T15:42:15.155153+00:00",
+   "summary": "SKIPPED (in character): Priya uninstalled at 12:45 after Planetary Defense took her only town; did not reopen. Churned: lost her only town to an attacker she couldn't fight, with no warning."
+  },
+  "d2-2100-optimiser": {
+   "finishedAt": "2026-11-21T15:42:15.213025+00:00",
+   "summary": "SKIPPED: persona quit and uninstalled (d2-1245, Planetary Defense took her only town). Not played."
+  },
+  "d3-0930-optimiser": {
+   "finishedAt": "2026-11-21T15:42:15.244894+00:00",
+   "summary": "SKIPPED: persona quit and uninstalled (d2-1245, Planetary Defense took her only town). Not played."
+  },
+  "d3-1300-optimiser": {
+   "finishedAt": "2026-11-21T15:42:15.282341+00:00",
+   "summary": "SKIPPED: persona quit and uninstalled (d2-1245, Planetary Defense took her only town). Not played."
+  },
+  "d3-2110-optimiser": {
+   "finishedAt": "2026-11-21T15:42:15.316084+00:00",
+   "summary": "SKIPPED: persona quit and uninstalled (d2-1245, Planetary Defense took her only town). Not played."
   }
  },
  "lock": null

@@ -136,3 +136,18 @@
 **Tech issues:** 375x460 scaled to 800x600 after load. Settled on **375x420 (frame 750x840)**. "Securing session" took ~6 s. The charges toast reappeared on load yet again. A Chronicle wheel scroll overshot (possibly harness). No 2D-switch prompt.
 **Mood:** 2
 **Open it again tomorrow?** N. I lost my only town to a hostile I had never "met" and couldn't defend against, and coin and manpower stocks drifted from the rates twice without any explanation. My two rules (no unexplained numbers, no losing the core without a counter) are both broken. Uninstalling.
+
+## Day 2 · 16:30 · 0 min (did not open)
+
+**Why I opened it:** I didn't. At 12:45 I said I was uninstalling, and I meant it. The afternoon slot came and went. No notification arrived to pull me back, and nothing I'd seen gave me a reason to look.
+**What I did:**
+- Nothing in game. I didn't launch the app.
+**What happened while I was away:** Unknown. The game had no way to reach me (no push or email about the town loss, no "your empire needs you" nudge), so from my side it simply went silent.
+**My running model / prediction check:** None this session. Still unresolved from earlier: coin stock −7 vs rate, manpower −60 and −200 with no action from me, and no visible way to defend a town against Planetary Defense.
+**Confusion points:** none new (not played).
+**Almost-quit moments:** n/a. I had already quit at 12:45 (core lost to an attack with no counter, and stocks that don't reconcile).
+**Delights:** none.
+**Time to first meaningful action:** n/a.
+**Tech issues:** none (not launched).
+**Mood:** 1
+**Open it again tomorrow?** N. Two quit triggers are still unanswered. What would win me back is a clear defence mechanic plus an itemised ledger showing where coin and manpower went, and I'd only find out about those if the game told me, which it can't do now that I've uninstalled.
