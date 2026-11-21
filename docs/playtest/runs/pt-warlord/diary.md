@@ -107,3 +107,58 @@
 - Never offered a 2D switch.
 **Mood:** 7
 **Open it again tomorrow?** Y. I grabbed a town, climbed 6 ranks and the boring stuff now runs itself. Tomorrow I'm only on at bedtime (football), so I want to open it and find someone within reach to actually fight. If it's still "0 empires met" by then, the warlord fantasy is wearing thin.
+
+## Day 2 · 22:30 · 8 min played + 2 min interruption (wall clock 22:41–22:51, Run 4)
+
+**Why I opened it:** Missed the evening for football. In bed: did anyone come for me, and is there finally someone to hit?
+**What I did:**
+- Loaded in ~5 s ("Shaping the land… step 2 of 5"). No popups this time, straight onto Mossrow. Coin 54, food 6, manpower 2,482 ("1,482 over cap").
+- Chronicle > Yours: "Last 24 hours: +4 claimed, -0 lost, +1 town taken". Nothing new since last night. Chronicle > World: "You #23" (was #22 ▲8 last night).
+- Diplomacy: "Empires you've met · 0". Again.
+- Tapped the new big "Explore 8" button: tap-fog mode with a drone counter (8/8). Tapped the coast to the north, got a dotted route and "Go 2m 06s". Sent it.
+- Tracker only said "Dev slots 0/3 · 3 free". Tapping it did nothing more, so there was no suggestion tonight.
+- Tapped two brown "land" patches outside my border. Both were "Sea, open sea". Tapped a green field and it planned another drone route instead ("Add 3m 35s"). Sent that too.
+- The pink "I" button opened "Your Empire: Ironhold, #23" (a beat late).
+- Zoomed out with scroll. My land is a tiny lit patch in a huge fog field.
+- Towns: 3 towns, 10.0 / 7.2 / 7.2 coin/day, all growing. Mossrow > Military > Fortify > Palisade (30 MP, 1 min). Built it. Dev 1/3, done a minute later.
+- Manifest: next research is 70 coin, I have 54. Ranks: "Alden leads 19/200 towns · You 3/200".
+- Followed the drone. It revealed sea, and a third route west revealed more sea. AFC: "None ready", and my upgrade is "+100% attack vs Planetary Defense, +25 coin per camp". Never seen a camp.
+- House Charges deck: blank panel again, scrolled to find "Road of Celebloom and Celemirbloom" (towns I've never seen). Closed.
+- Drone report: "+713 tiles". All water.
+- Overview map: jumped to my home island, Tumbleberrycorner, and sent a drone east. It took off with a nice launch animation and revealed a mountain ridge ("+187 tiles").
+- INTERRUPTION 22:48:04–22:50:04.
+- Back: the "+187 tiles" report was waiting on screen, so I knew exactly where I was. Dismissed it and tapped the mountains, which planned yet another drone route (2/8 left). Cancelled. Tapped a mountain next to my border: "Mountain, Unclaimed, Fogged – showing last known data", no Expand. Lights out.
+
+**What happened while I was away:** The Chronicle said nothing happened: 0 lost, no attacks, the last entry was last night's beacon. The World page showed other people's wars ("Oskar and Linnea locked in open war, 172 tiles changed hands", "Edvin… came out 76 tiles ahead"). I slipped from #22 to #23 without doing anything wrong. Nobody touched me. Nobody even knows I exist.
+
+**Confusion points:**
+- The brown/khaki fog looks exactly like land. I tapped three "land" patches: two were "Open sea" and one silently planned a drone route. I expected an Expand button. ~40 s lost. Recovered by giving up on expanding.
+- Once Explore was used, almost every map tap became a drone waypoint. Tapping a report's X and then a mountain planned a 2-stop route and spent drone slots (8 → 2) without me meaning to. Had to hunt for the small X to cancel.
+- The magnifier (overview) and the drone timer pill take turns in the same bottom-left spot. I tapped the magnifier and hit the pill instead, and the camera flew off after the drone. ~15 s.
+- Tracker: "Dev slots 3 free" and nothing else. Last night it told me exactly what to do. Tonight there was no next step, so I had 2,452 manpower piling up over cap and no idea what to spend it on except a 30 MP palisade.
+- Ranks chart: my "IR" badge sits at the very top of the Town Control chart, above Alden, even though he has 19 towns to my 3. It looked like I was winning.
+- AFC upgrade is all about "camps" and "Planetary Defense". I've never seen either on the map. Where are they?
+- House Charges asks me to road-link Celebloom and Celemirbloom. Never seen those towns. No "show me".
+- A mountain right next to my border says "Unclaimed" but "Fogged" with no Expand option. Why can't I take land I can see?
+
+**Almost-quit moments:**
+- ~22:43, "Empires you've met · 0" for the third session running. The warlord fantasy took a real hit.
+- ~22:46–22:47, watching the drone reveal 713 tiles of empty sea while my manpower sat 1,482 over cap. Nothing worthwhile to do, which is my quit trigger. I only stayed because the drone report was due.
+
+**Delights:**
+- The new "Explore 8" button with the dotted route and a "Go 2m 06s" button. It feels like ordering a recon mission. The drone launching off my island looks great.
+- Drone report card "+713 tiles". Punchy, though it'd be better with something in it.
+- No popups or nags on load. Chronicle "Last 24 hours" summary (+4 / -0 / +1 town) told me in one glance I hadn't been raided.
+- Towns list numbers finally line up (Mossrow 10.0/day on both screens), and Merrywharf is now growing.
+- After the interruption the drone report was sitting on screen. Zero re-orientation.
+
+**Time to first meaningful action:** ~50 s (sending the first scout drone). There was no "yes!" moment this session. The palisade (~3 min in) was the only thing I actually built.
+**Tech issues:**
+- Final phone size 375x667 (frame 750x1334). As before, the first screenshot after load reverted to an 800x600 frame and the resize had to be re-applied (harness).
+- Load ~5 s.
+- The screen lagged one action behind again: "I" button, Diplomacy, Fortify Place, drone Go, the drone pill and zoom-scroll all showed their result one screenshot late. A lagged pill tap moved the camera to the drone. Possibly harness.
+- Layout: the drone timer pill covers the Manifest "Commission 70 Coin" button and the House Charges card text. The Explore button and charges deck overlap Chronicle rows ("Captured Mossrow…"). "Fogged – showing last known data" overlaps the tile name and coordinates in the tile sheet.
+- The House Charges panel still opens on a blank-looking area; the cards are below the fold.
+- No server-update banner tonight. Never offered a 2D switch.
+**Mood:** 4
+**Open it again tomorrow?** N, probably. Three sessions in, I've met zero empires, and tonight the game had nothing for me but drones over empty sea and a palisade nobody will ever attack. The Chronicle shows everyone else fighting and I'm stranded on an island at #23 and sliding. If tomorrow doesn't put an enemy in reach in the first minute, I'm uninstalling.

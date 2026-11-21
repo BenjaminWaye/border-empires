@@ -39,3 +39,4 @@
 - 2026-11-21 20:10 CET: staging deployed, deba1c501 → c5518abf6 (#2917 )
 - 2026-11-21 20:28 CET: pt-diplomat: Ranks coalition counts Henrik ('Not met') but not Kara (actual ally); alliances cheaper than truces (Kara 3 vs 6 coin); 'coin per hour from future income' counts 0 for her; new food diverted into an old supply deal with Bryn who is at war with her ally; floating Explore button covers 'Propose alliance'.
 - 2026-11-21 21:55 CET: pt-craftseeker: Relay Beacon placement grid invisible on phone layout ('Pick a highlighted tile' repeated ~2 min); Explore button vanished after first flight with 5 charges left (in DOM, not visible) — 2nd persona (also pt-achiever); Integrity fell 90→85→79% while following its own 'one fat blob' advice with open sides unchanged (72); Umbrite Refinery and Weapons Factory share one thumbnail.
+- 2026-11-21 22:40 CET: staging deployed, c5518abf6 → 88d0e2d75 (#2919 #2918 )
