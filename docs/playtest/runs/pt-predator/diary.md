@@ -142,3 +142,56 @@ _Harness note: real clock 03:11–03:21 on 21 Nov. 375x667 began at the correct 
 - No 2D prompt and no reconnect banner.
 **Mood:** 2
 **Open it again tomorrow?** N. Three sessions and about 45 minutes in, I have never seen another empire's tile. The game shows great war headlines happening somewhere else, but it won't tell me where. It gives me a 30-tile march and a 3-minute drone to find out, and full manpower I can only spend on empty sand. A predator with no prey uninstalls.
+
+## Day 2 · 14:30 · 11 min
+
+_Harness note: real clock 14:41–14:53 on 21 Nov. 375x667 began at the correct 750x1334 frame, then the pane rescaled it to 800x600 after load. Viewport 375x540 (750x1080) held for the whole session. I said "N" last night, but I opened it once more between classes._
+
+**Why I opened it:** I have 15 minutes between classes. I'm giving it one last look before I uninstall.
+**What I did:**
+- Loaded onto the map: manpower 1,569 / cap 1,350. There was a new "Explore 8" button, a Diplomacy badge (1), and the sealed-charges toast again.
+- Diplomacy toast: **"Oskar offers a 12h truce · Attacked you in the last day · took 1 tile"**. Declined it. Integrity dropped from 100% to 90%.
+- Chronicle → Yours: +76 claimed, −30 lost, "Oskar took 1 of your tiles". The Oskar filter shows "Lost a tile to Oskar (628, 189)" with a **Show** button. Finally a coordinate.
+- Show took me to (628,189), now fogged and "Unclaimed". Expanded back into it (105 MP).
+- Explore: there are 8 drones now with route planning (tap fog to add waypoints, then Go). I sent several. A card popped up: **"Scout drone turned back · Turned back at Oskar's border."**
+- Chronicle search: my **03:20 drone last night had already "found … the borders of Oskar (622, 196)"**, and I never saw it.
+- Garrisoned Lothrest (cap 1,350 → 1,530). Activated a waystation: **+1,000 manpower (can exceed cap)**.
+- March To from the flag to (623,197). The slider showed 833 but the card said "1530 manpower" sent. It claimed tiles and found no enemy, with no combat report.
+- Second march, Double (120), to (625,190). Got a red card: **"Enemy muster flag near your border · Oskar's muster flag is set to Advance, right on your border."**
+- The drone came back: "+508 tiles · 1 Empire · 17 Defense · Oskar". Diplomacy now says "Oskar, war".
+- Found a hostile tile at (624,198). **LAUNCH ATTACK, odds 100%.** "Battle in progress 13s", then **"Victory · Sand (624,198) was conquered from Oskar. Lost 10 manpower."** "Holding captured ground 01:00." First blood.
+- Chronicle World: I'm #24 (was #27). Freja −1,804 tiles (−71%), Kara had 18,635 MP thrown at her for −64 tiles.
+- Left at 11 min when class started. I couldn't find any more Oskar tiles in view.
+
+**What happened while I was away:** The game told me that Oskar attacked me, took 1 tile, and then offered a truce, and that I'd gained 7 tiles. I noticed that this happened at 09:46, and my 03:20 drone had already shown me Oskar's border in a Chronicle line I never read. The game knew where my prey was for 11 hours and never surfaced it.
+**Confusion points:**
+- "Empires you've met · 0" while the truce card says Oskar attacked me. It flipped to "Met · 1" only after the drone touched his border. Oskar's card also said "Our borders don't meet" right after he took my tile.
+- The drone route planner is sticky. After a route launches, taps on the map keep adding waypoints ("ADD 2m 37s"), even when I'm closing a card. This happened about 5 times and cost about 2 minutes. I recovered each time with X.
+- ADD seemed to add legs to a drone already in flight. I didn't know whether I was launching a new drone or extending one (counter 8 → 7 → 6 → 5 → 4 → 3).
+- The March slider showed 833 and the "March sent" card said 1,530. Which one went?
+- Manpower drained from about 2,461 (after the waystation) to 1,047 in about 8 minutes. My two marches plus a few expands don't obviously add up to that. There's no ledger.
+- The first 1,530 march to (623,197) ended with the flag back on Hold, "No combat reports yet", and no result card. Did it do anything?
+- The "Enemy muster flag" card vanished when I tapped its button, and my tap landed on a plains tile. I never saw where Oskar's flag was.
+- The win/loss toast says "Lost 10 manpower", but the dial fell about 125 when I hit Launch Attack. What did it actually cost?
+- The "!" button on the map edge just opened Lothrest's "unfed" town panel. I expected an alert about the war.
+
+**Almost-quit moments:** About 6 min in, the third time the drone planner hijacked a tap. I was close to throwing the phone. Then the "Enemy muster flag … right on your border" card hit and I was locked in.
+**Delights:**
+- **The truce-offer toast with "Attacked you in the last day · took 1 tile".** That's a grudge, a name and a reason to log in.
+- Chronicle "Lost a tile to Oskar (628,189) · Show". That's the location link I've wanted for three sessions.
+- "Turned back at Oskar's border" on the drone card.
+- The red **"Oskar's muster flag is set to Advance, right on your border"** warning. That's real tension.
+- **Launch Attack · Odds 100% → Battle 13s → Victory, conquered from Oskar, lost 10 MP.** It's quick, the result is clear and the cost is shown. Exactly the feedback I asked for.
+- The waystation's +1,000 manpower "can exceed cap" is a great war chest.
+- Moving from #27 to #24, and the World headlines (Freja −71%, Kara under 18k MP) are still the best hype in the game.
+- 8 drones with waypoint routes is a big upgrade over one drone with a 3-minute round trip.
+**Time to first meaningful action:** About 20 s to see the Oskar truce card. First map change was the retake Expand at about 2 min. First combat win at about 10 min.
+**Tech issues:**
+- 375x667 was rescaled to 800x600 after load (harness). 540 was stable.
+- Lots of one-screen-late taps (possibly harness). Diplomacy opened a step late, Ranks opened after the drone planner, the first Chronicle "Show" didn't move the camera until I closed the panel, and a Chronicle scroll plus Show opened a Lothrest sheet. A Garrison tap during that may have been accidental, though I wanted it.
+- The House Charges card icon still floats over sheets. It covered the "Muster" button on the March-sent card, the "Hunt Planetary Defense" label on the flag sheet, and the button on the enemy-flag card.
+- A duplicate floating "LAUNCH ATTACK" label sat over the tile sheet, hiding the owner and odds text.
+- The crossed-swords and magnifier buttons appear and disappear on the left edge.
+- No 2D prompt and no reconnect banner.
+**Mood:** 6
+**Open it again tomorrow?** Y. Oskar is real, he hit me first, his armies are "spent", he has 150 tiles to my 43, and I've already taken one off him. I'll come back at the next 4h refill to push into his land. But if I can't find more of his tiles than this lone outpost, it'll sour fast. I still had to dig through a Chronicle log to learn where my enemy was.

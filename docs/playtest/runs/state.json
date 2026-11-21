@@ -119,6 +119,10 @@
   "d2-1300-snacker": {
    "finishedAt": "2026-11-21T12:13:14.994799+00:00",
    "summary": "Mood: 7. Food went green and the drone gave a quick +90 tiles. Biggest friction: right after the garrison turned food positive, the guide switched to 'No food in your reach: build a Relay Beacon' without moving off 10/16."
+  },
+  "d2-1430-predator": {
+   "finishedAt": "2026-11-21T13:53:19.692314+00:00",
+   "summary": "Mood: 6/10 (up from 2): first kill \u2014 took Oskar's tile at 100% odds after Oskar raided him; will return at next refill. Biggest friction: after a drone route launches, the route planner keeps turning ordinary map taps (even card-close taps) into new waypoints (~5\u00d7, ~2 min lost)."
   }
  },
  "lock": null
