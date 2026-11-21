@@ -61,3 +61,33 @@
 - Map shifted between screenshots so my second grain tap hit the wrong (unclaimed) tile — mis-tap.
 **Mood:** 6
 **Open it again tomorrow?** Y — Garrison taps are exactly my kind of quick win, but the red food number and silent "while you were away" make me a bit uneasy; if that turns into "your town starved" I'm out.
+
+## Day 2 · 10:15 · 1.5 min
+
+**Why I opened it:** Coffee break between patients — quick tend before the kettle's even cold.
+**What I did:**
+- Opened straight onto the map (loading card "Preparing shaders… about 2s left", ~5 s). Guide at 10/16: "Tap a marked food tile and Garrison it (1/4 slots)". Same sealed-charges tip again; closed it with ×.
+- Tapped a grain marker → the map slid and I landed on an unclaimed Plains tile ("Expand To"). Mis-tap. Closed it.
+- Tapped the other grain marker → my already-garrisoned grain. Big gold button "Build Hydrogarden · 80 manpower · 1m · +2 FOOD slot". Food's been -3 for ages and I have thousands of manpower, so: tapped it. Dev 1/3, little 1:00 timer on the tile. Win.
+- "Show me" this time actually panned the map to a cluster of ~7 grain markers. Nice.
+- Tapped a marker → "Grain · Unclaimed · Expand To". Expanded (10 manpower, no feedback).
+- Tapped another marker → "Your frontier" + big "Garrison · 0 coin, 20 manpower · 8s". Tapped. Dev 2/3.
+- Opened the guide bubble ("?" with a 6 badge): still "1/4 slots"; waited ~8 s and it flipped to 2/4, food -3 → -2. Stopped there.
+**What happened while I was away:** Again nothing told me. Manpower 4,976 → 5,066 (still pink "over cap"). Food still -3 in the top bar. Integrity, which I'd never looked at, was 100% at open, then 93%, then 91% while I played — nothing said why.
+**Confusion points:**
+- Guide says "your reach already claimed it", but the marked grain tiles I tapped were "Unclaimed" (needs Expand first). ~3 s, recovered by just expanding.
+- Integrity 100% → 93% → 91% during a 90-second session, no explanation. Is that bad? Didn't investigate (~2 s, not recovered).
+- "1/4 slots" lagged ~8 s behind my Garrison tap; the "8s" on the button explains it only if you notice.
+- Expand To still has no tick/confetti; only the manpower number moving tells me it worked.
+- The "Garrison farm tiles automatically from now on" checkbox under the panel — looks exactly like what I want, but I didn't dare tick something I don't understand on a break.
+**Almost-quit moments:** none — this was the smoothest session yet.
+**Delights:** "Show me" finally did something visible (panned to the grain cluster). Hydrogarden "+2 FOOD" on one big button was the perfect fix-the-red-number tap. Food went -3 → -2 in front of me. The auto-garrison checkbox exists at all — huge for someone like me.
+**Time to first meaningful action:** ~20 s of game time (load ~5 s, close tip, one mis-tap, then Build Hydrogarden).
+**Tech issues:**
+- Harness: 375x540 got rescaled to an 800x600 frame during load; final phone size 375x500 (frame 750x1000).
+- Map pans/moves when a tile panel opens, so my first tap landed on the wrong (unclaimed plains) tile — same mis-tap as yesterday 03:25. Tapping near the top-left of the map seems to shift the camera under my thumb.
+- Screen lag: results of each tap only showed after a ~2 s wait (possibly harness).
+- The sealed-charges card stack still sits on top of the tile panel, covering "Garrison Many…" (only "G… Many…" visible) and the "Your garrisoned land / Food +1" row.
+- The sealed-charges tip reappears every session even after I close it.
+**Mood:** 7
+**Open it again tomorrow?** Y — three real wins in 90 seconds and my food is creeping back toward zero; if that auto-garrison box does what it says, this becomes my garden game.
