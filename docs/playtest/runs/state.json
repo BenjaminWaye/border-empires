@@ -79,7 +79,11 @@
   "d1-2340-explorer": {
    "finishedAt": "2026-11-21T00:29:46.899374+00:00",
    "summary": "Mood: 6/10 (would open it again tomorrow, just about; the wrap-around and the vault hunt kept him curious). Biggest friction: scouting doesn't stick \u2014 ~7 min drone trips, fog covers what it found as soon as it leaves, and the overview map never shows scouted land or the wrap."
+  },
+  "d2-0300-predator": {
+   "finishedAt": "2026-11-21T02:21:54.369959+00:00",
+   "summary": "Mood 2/10 (quit at 10 min; would not open it tomorrow). Biggest friction: after three sessions Jay has still never seen another empire, and nothing shows where anyone is, so manpower stays full with nothing to attack."
   }
  },
- "lock": null
+ "lock": 1795227024.080999
 }

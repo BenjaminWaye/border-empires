@@ -17,3 +17,4 @@
 - 2026-11-20 23:37 CET: harness — first sign-in for pt-optimiser didn't stick; second attempt worked.
 - 2026-11-21 00:40 CET: harness — d1-2210-optimiser agent stopped by the 5-hour API usage limit after ~9 of 30 min; resumed at 00:40 only to write the diary. Ungarrisoned-town-earns-0 still unflagged on map/HUD (Run 3 finding, again); garrison button quoted 180 MP, charged 100.
 - 2026-11-21 00:41 CET: staging deployed mid-run, b21169c38 → 35745843d (#2901 )
+- 2026-11-21 03:21 CET: pt-predator: 0 of 37 empires met after three sessions; Hunt Planetary Defense 'No target in range' again; Victory race and manpower cap count 2 towns while he owns 3.

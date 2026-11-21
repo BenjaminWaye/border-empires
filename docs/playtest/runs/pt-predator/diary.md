@@ -94,3 +94,51 @@ _Harness note: real clock 00:52–01:03 on 21 Nov. Viewport 375x540. 375x580 sta
 - No 2D prompt and no reconnect banner this time.
 **Mood:** 4
 **Open it again tomorrow?** Probably, at the next 4h refill. That would be my first full cycle of the timer, and the march-into-fog trick is my new scout. But if the 03:00 raid also finds nobody within 30 tiles, I'm done. I can see who's strong, but I still can't see where anyone is.
+
+## Day 2 · 03:00 · 10 min
+
+_Harness note: real clock 03:11–03:21 on 21 Nov. 375x667 began at the correct 750x1334 frame, then the pane rescaled it to 800x600 after load. Viewport 375x540 (750x1080) held for the whole session._
+
+**Why I opened it:** 3 a.m. alarm raid. Everyone's asleep, my manpower is full, and Freja is bleeding tiles. Hit someone before morning.
+**What I did:**
+- Loaded straight onto the map: manpower 1,937 / cap 1,350, "over cap". The sealed-charges toast appeared again, and I closed it.
+- Chronicle → Yours, last 24h: +50 claimed, 0 lost, +3 towns, 1 built.
+- Chronicle → World: Freja lost 1,013 tiles (−39%), Alden spent 11,060 MP for +21 tiles, Kara "Under Siege". I'm still #27. Tapped the #4 Freja chip, but it still isn't tappable.
+- Ranks / Victory race: Alden leads with 16/200 towns. It still says "You · 2/200 towns".
+- Map overview: only my own blob, ringed by fog.
+- Flag → Combat reports: "No combat reports yet."
+- March To from the flag, Double (120), to a western tile 5 tiles away. Got a "March sent" card, and the tiles were claimed.
+- Manpower panel: 1,908/1,350, "+306 per batch", "Over cap · spend to refill +557", "refills every 4h". Still no countdown.
+- Diplomacy: 0 empires met, 37 not met. I tried to open Freja but landed on Edvin: "armies are spent", "Our borders don't meet".
+- Expanded 1 tile into the eastern fog edge. Tapped a fogged tile, which gave me an "Unexplored → Explore" button and sent a drone (round trip "Back in 3m 6s").
+- The drone revealed a Waystation. I expanded to it (4 tiles, 60 MP) and activated it, which unlocked an economy Manifest item. Not what I came for.
+- Expand To 7 tiles further east (112 MP, about 53 s). More fogged sand and grass.
+- Hunt Planetary Defense again. Tracker: "1 needs you · Flag (613, 201) stalled · No target in range".
+- Zoomed all the way out: my three towns and nobody else, fog on every side.
+- Quit at 10 min.
+
+**What happened while I was away:** The game told me +50 claimed, 0 lost and +3 towns over 24h, and that manpower was over cap. I noticed that nobody attacked me, nobody came near me, and my rank didn't move (#27). Freja getting gutted for 1,013 tiles happened somewhere I can't see.
+**Confusion points:**
+- "Victory race" still says "You · 2/200 towns" and the Manpower cap list says "2 Towns", but I own 3 named towns (Silwatch Crossing, Elenbloom, Lothrest). Maybe only garrisoned towns count, but nothing says so. Didn't recover.
+- Manpower keeps changing between sessions with no log: 2,302 at the end of last night's session, 1,937 now, and "+306 per batch" versus the "+246" I saw last time. I can't tell whether I gained or lost anything while away.
+- Tapping fog at first did nothing for about 10 s, then an "Unexplored / Explore" sheet appeared. That's useful, but I didn't know fog tiles were tappable for scouting until tonight.
+- The crossed-swords button on the left edge just jumps the camera to my flag. I hoped it was an attack or target finder.
+- The Hunt Planetary Defense order keeps stalling ("No target in range, retrying in 1s") and leaves a "1 needs you" nag that I can't resolve.
+- I still can't jump from a name (Freja, the bleeding one) to where they are on the map.
+
+**Almost-quit moments:** About 5 min in, the drone timer said "Back in 3m 6s" for one scouting trip at 3 a.m. **Actually quit at 10 min:** I zoomed out and saw my island of three towns ringed by fog, with zero empires met on Day 2. This is the quit trigger I set last session ("if the 03:00 raid finds nobody within 30 tiles, I'm done").
+**Delights:**
+- The Chronicle World headline "Freja lost 1,013 tiles — realm 39% smaller" is still the best hook in the game. I want to be the one doing that.
+- The "Explore" button on a fogged tile is a cleaner way to scout than hunting for the drone.
+- The Waystation activation art with confetti looked nice, even though it rewarded the wrong thing for me.
+- The zoomed-out 3D view of my territory with town labels looks great.
+**Time to first meaningful action:** About 60 s to the Chronicle with my overnight result. First map change was the western march at about 3 min.
+**Tech issues:**
+- 375x667 was rescaled to 800x600 after load (harness). 540 was stable.
+- Taps landed late or on the wrong screen several times (possibly harness). The Victory race banner opened about 12 s after the tap. A tile-panel close tapped through to a plains tile. The Manifest tab tap was eaten. Scrolling Diplomacy to Freja opened Edvin. Closing the Waystation popup opened the Manifest list.
+- The House Charges card icon floats above every sheet and covers menu text: "Hunt Planetary Defense" on the flag panel, the "Muster" button on the March-sent card, and the bonus label on a tile sheet.
+- The magnifier/minimap button was missing at times. Scroll-zoom sometimes opened the Map overlay and sometimes only the 3D zoom-out.
+- The Manifest tree is still a tiny strip at phone height. The War branch button found by the page reader sat off-screen.
+- No 2D prompt and no reconnect banner.
+**Mood:** 2
+**Open it again tomorrow?** N. Three sessions and about 45 minutes in, I have never seen another empire's tile. The game shows great war headlines happening somewhere else, but it won't tell me where. It gives me a 30-tile march and a 3-minute drone to find out, and full manpower I can only spend on empty sand. A predator with no prey uninstalls.
