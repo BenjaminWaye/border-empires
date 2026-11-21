@@ -42,3 +42,4 @@
 - 2026-11-21 22:40 CET: staging deployed, c5518abf6 → 88d0e2d75 (#2919 #2918 )
 - 2026-11-21 23:09 CET: pt-predator: 'Server update' reconnect (~90 s) wiped a queued region attack; enemy tiles look like his own on the 3D map (only minimap Diplomacy lens shows Oskar); Victory cards stack one per tile and close-taps fall through to the map; 'Attack Connected Region' looks like a label not a button; Chronicle/Ranks don't scroll at 500 px height.
 - 2026-11-21 23:10 CET: harness slip, d2-2310-spender played on ?renderer=2d (spawn prompt overrode the brief's 3D tab). Treat renderer-specific findings from this slot as 2D-only.
+- 2026-11-21 23:40 CET: staging deployed, 88d0e2d75 → 2182bd457 (#2920 #2926 )

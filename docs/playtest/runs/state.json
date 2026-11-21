@@ -183,6 +183,10 @@
   "d2-2310-spender": {
    "finishedAt": "2026-11-21T22:21:41.284908+00:00",
    "summary": ""
+  },
+  "d2-2340-explorer": {
+   "finishedAt": "2026-11-21T22:57:04.284154+00:00",
+   "summary": "Mood 7/10 (up from 6): persistent drone fog memory fixed his Day 1 complaint; waystations, Titanium, a town capture and a truce. Explore mode stays on after launch, so stray fog taps burned all 8 charges in ~8 min (then 3h55m recharge); several overlays cover buttons."
   }
  },
  "lock": null

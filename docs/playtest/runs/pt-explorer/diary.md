@@ -129,3 +129,69 @@
 **Mood:** 6/10
 
 **Open it again tomorrow?** Y, just about. The wrap-around and Archarbor Vault are good hooks, and I want to know what's at (504,0) on the other side. But 7-minute drone trips and reveals that disappear into fog make scouting feel slow and forgetful. If the map remembered what I'd scouted, I'd be a 7–8.
+
+## Day 2 · 23:40 (real clock 23:41–23:56, 21 Nov) · 15 min
+
+**Why I opened it:** Late night in halls again. I wanted to find Archarbor Vault, finally use the Titanium hint, and see whether the drone had found anything at the wrap edge.
+
+**What I did:**
+- Loaded in at Voltorafocus. There was a new **"Explore 8"** button. It opens a route planner: tap fog to drop numbered waypoints (8 charges), the bar shows the trip time, then tap GO. I planned a 4-stop loop west and north-west and launched it. While it was flying, tapping more fog added stops 5–7 to the route ("ADD").
+- A **"+1 Waystation"** pop-up appeared mid-flight at (502,11). I expanded 7 tiles to it (147 manpower) and activated it: **+100 coin**.
+- With 140 coin I finally commissioned the **Titanium Forge Module** ("Reveal Titanium") in the Manifest. Titanium appeared in the top bar.
+- Drone report: **+618 tiles, 2 waystations**. "Waystations" in the report flew the camera to the find. Right next to Voltfocus Ring there were grey titanium deposits on my own frontier (518,12), exactly where the Day 1 clue said. I ticked auto-garrison, and titanium went 0 → 8 within a minute or two.
+- Used my last charge on a 1-stop trip east of Arcfocus Circuit: **+123 tiles, 1 waystation** at (544,15), one tile from my home town. Expanded (21 manpower) and activated it: "Unlocked: Reserve Custody Cadre".
+- After that, Explore showed **0/8 and "3h 55m"** (out of charges).
+- Pushed a straight line west from the waystation: (501,12) → (496,13) → (492,14) → (484,16). On the way the line **captured a town I didn't know about, Vesperrelay (489,11)** (Tundra Town, 15.7k pop). Garrisoned it. That makes 5 towns.
+- **Solveig offered a 12h truce.** I accepted. Diplomacy now shows "Empires you've met: 1" (Solveig, 202 garrisoned tiles) and 41 not met.
+- House Charges → Charter of Passage → "Show on map" zoomed out and drew the dotted search circle out west, but Archarbor Vault is still "not scouted yet".
+- Logged off with manpower at 436/1,830 after all that spending.
+
+**What happened while I was away:** Not much. The Chronicle showed no new events from the last ~22 hours, and no report ever came back for the drone I sent to the (504,0) wrap edge last night. Nothing was lost. Then during this session the Chronicle filed my own fresh actions under "Since you left: Gained 41 tiles and 1 town" again, even though I was playing.
+
+**Map of the world so far:**
+- **North band (y≈5–16), west to east:** the new **Vesperrelay (489,11)** at the western tip (tundra, forest edge to the SW), then a long snowy plain at (492–501, 11–14), the used waystation at (502,11), **Voltorafocus (510,11)** in its mountain bowl, **titanium deposits** around (515–519, 12) next to **Voltfocus Ring (525,11)**, then home **Arcfocus Circuit (540,11)**. A second used waystation sits at (544,15) on the sand just SE of home.
+- **North of everything:** a big mass of mountains, now on the overview (dark grey). The drone loop found it's mostly peaks with some green valleys.
+- **East:** past the sand at (544,14) is a coastline and then **deep open sea**. The drone only went a few tiles out. I still don't know if east–west wraps.
+- **South:** unchanged (forest tongue, 8 Umbrite, Planetary Defense camp, Mythyrharbor (512,19)).
+- **West of x≈484:** endless brown fog. **Archarbor Vault** should be about x≈495, but the Charter's search circle sits further west than that, so it's still out there.
+- **Rivals:** Solveig (SW, truce 12h). 42 empires in total. Alden is still the big one (550 garrisoned tiles).
+
+**Confusion points:**
+- **Explore charges.** "8/8" went down with every waypoint, including ones I added by accident. When I hit 0 the bar said "3h 55m". I had to guess that this is the recharge time, and nothing told me so before I spent them. As the explorer, that's my whole session's scouting gone in ~8 minutes. (Recovered: I understood it from the 0/8.)
+- **Explore mode stays on.** After the route launched, any tap on fog added another waypoint instead of opening the tile, which cost me charges I didn't mean to spend. I didn't see a clear "exit explore mode" until the X on the route bar.
+- **Waypoints didn't land where I tapped.** Most drops landed 1–3 screen-cm off, and the route crossed itself into a tangle. Possibly harness, because the camera was drifting.
+- **The overview-map button keeps vanishing.** While the drone is out, its timer pill sits exactly where the magnifier button is, so I couldn't open the overview map (twice). I used Towns as a workaround.
+- **The Towns list re-sorted as I tapped.** Mythyrharbor's coin went from "—" to 10.0, the row jumped, and I opened Voltfocus Ring instead (~20 s lost).
+- **My last expansion order landed somewhere else.** The Chronicle said "+5 tiles claimed (485,23)", but I'd ordered (484,15/16). I don't know why it ended up 7 tiles south.
+- "Since you left" still counts what I'm doing right now.
+- The Manifest's "Next 70 Coin" became 100, then 130 after each commission. Fair enough, but it now says ×Coin 130 and I have 71, so the next research is a while away.
+- I still couldn't tell titanium from snow on the Resources lens. Both are light grey.
+
+**Almost-quit moments:** Around 23:53–23:55, watching my line crawl west through featureless grey fog with manpower draining (1,665 → 500) and the drone on a 4-hour cooldown. That's my quit trigger ("samey and empty"). Then Vesperrelay popped out of the fog as a capture card, and Solveig offered a truce in the same minute. That saved it.
+
+**Delights:**
+- **The route planner.** Numbered waypoints, a glowing dotted path, a radar sweep, and a "+1 Waystation" bubble mid-flight. This is the scouting tool I asked for on Day 1.
+- **The overview map now remembers what the drone saw**, and fogged tiles say "Fogged — showing last known data". This was my #1 complaint and it's fixed.
+- The titanium clue paid off where it said it would. That's two clue → research → deposits chains now (Umbrite, Titanium).
+- Waystations everywhere: +100 coin, a research unlock, and one had been sitting a tile from my capital for two sessions.
+- Stumbling into a whole town (Vesperrelay) just by drawing a line toward the unknown.
+- The drone report card (+618 tiles, 2 waystations), and its "Waystations" link flies you to each find.
+- First real diplomatic contact (the Solveig truce) came from pushing toward her.
+
+**Time to first meaningful action:** ~60 s (load ~10 s, checked Chronicle, a mis-tap opened a mountain tile, then Explore → first waypoint).
+
+**Tech issues:**
+- **Phone frame:** 375x667 gave a correct **750x1334** frame this time (no shrink needed). Note: I set it before the first load finished instead of after a full reload, and it held all session.
+- Load ~8–10 s ("Securing session → Preparing shaders, step 4 of 5"). No 2D-switch prompt.
+- The screen lagged one action behind all session. First "Explore 8" tap landed on the map (mountain (508,14)) and the button vanished, then came back a minute later. Possibly harness.
+- The drone timer pill overlaps the Manifest "Commission" button, and it covers or replaces the overview-map button.
+- The House-charges round button again covers tile-sheet titles ("Titanium (518,12)"), the first sheet action ("Build Relay Beacon"), and the Solveig card in Diplomacy.
+- The "Unexplored/Fogged" chip overlaps the tile name when the name wraps ("SNOW (499, 12) Unclai…", "TUNDRA (492, 14)" over "Fogged — showing last known data").
+- Dragging a House-charges card selected text in blue ("decided.") again.
+- Closing the "Showing: Road of Archarbor Vault" tooltip also removed the dotted search circle, so I couldn't look at the circle and the map at the same time.
+- No confirmation toast after accepting the truce. I only knew it worked from Diplomacy.
+- At the zoomed-out Charter view, my own border colour isn't drawn, so I couldn't see how far my line had got.
+
+**Mood:** 7/10
+
+**Open it again tomorrow?** Y. The drone finally feels like an explorer's tool and the map remembers what it saw. A new town fell out of the fog, and Archarbor Vault is still out west. What would stop me is the 4-hour drone recharge, given I play 20–30 minutes at a time. If one session's charges last the whole session, or the cooldown is shown before I spend them, this is an 8.
