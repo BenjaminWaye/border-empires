@@ -195,3 +195,53 @@ _Harness note: real clock 14:41–14:53 on 21 Nov. 375x667 began at the correct 
 - No 2D prompt and no reconnect banner.
 **Mood:** 6
 **Open it again tomorrow?** Y. Oskar is real, he hit me first, his armies are "spent", he has 150 tiles to my 43, and I've already taken one off him. I'll come back at the next 4h refill to push into his land. But if I can't find more of his tiles than this lone outpost, it'll sour fast. I still had to dig through a Chronicle log to learn where my enemy was.
+
+## Day 2 · 22:45 · 13 min
+
+_Harness note: real clock 22:56–23:09 on 21 Nov. I went straight to 375x540, which started at 750x1080 and then rescaled to 800x600 after load. Viewport 375x500 (750x1000) held for the whole session._
+
+**Why I opened it:** It's night and manpower should have refilled. Oskar hit me first, so tonight I push into his land.
+**What I did:**
+- Loaded onto the map: manpower 1,270 / 1,530. The toast said **"Oskar offers a 12h truce · Attacked you in the last day · took 25 tiles · Oskar pays 12 coin"**. Declined it. The button flashed "Sending…" on Accept, which scared me, but Diplomacy still shows "Oskar · WAR".
+- Chronicle → Yours: +87 claimed, −56 lost, "Oskar took 25 of your tiles · you took 1 tile". The Oskar filter showed "Lost 8 tiles to Oskar (618,194) · 21:35" and "Lost 15 tiles · 17:33". Tapped Show, then closed the panel to make the camera jump.
+- Got a Hostile Oskar tile, Odds 100%, with **"Attack Connected Region (3)"**. Launched it: Battle 13s, **Victory, conquered from Oskar, −10 MP**. Ran the region again and got a second Victory.
+- The 17:33 Show landed on tiles I already own. I couldn't see Oskar's colour on the normal map. The minimap **Diplomacy lens** showed a red sliver NE of Elenbloom. Tapped it, and the map stayed in diplomacy colours with Oskar in orange.
+- On an Oskar tile (620,195): **March Attack from Flag**. The dialog said "Win chance 100% · extra manpower doesn't change the odds here · each tile claimed on the way costs 16 more manpower". Sent 60. Then ran Attack Connected Region (8), then (9), then (5) on the rest of the orange column. Victory cards rolled in one tile at a time.
+- "Action blocked: target must be enemy-controlled land". I think the march and the region attack went for the same tile.
+- "Server update in progress, reconnecting" for about 1.5 min mid-assault. The troop figures vanished and the queued region attack was gone afterwards. The column had flipped to mine anyway.
+- Chronicle World: **I'm #25** (I was #24). New headline: **"Oskar and Linnea are locked in open war, 194 tiles changed hands today."** That's why his edge was undefended.
+- Sent a drone NE (2m20s). Report: **+431 tiles · 1 Empire · 9 Defense**. Tapping "Empire" **jumped the camera to a pin on Oskar's land**.
+- Marched on a Planetary Defense tile (628,189), then on Oskar (630,188), both at "Win chance 100%". The march crawled through fog at 17 MP a tile. When it arrived, the "Oskar territory" (last known data) was just more land for me. No Oskar tile left anywhere I could see.
+- Quit at 13 min with manpower down from 1,270 to 530 and no visible enemy left.
+
+**What happened while I was away:** The game told me that Oskar took 25 tiles in two raids (17:33 and 21:35) and now wants a truce. I noticed that he'd been hitting me while I was in class, and the truce card says so right up front. That's a great grudge hook. But nothing woke me or told me during the raid itself.
+**Confusion points:**
+- My Decline tap showed "Sending…" on the **Accept** button. My heart stopped. Diplomacy confirmed I was still at war, so I recovered in about 10 s. Either the label is wrong or the buttons shifted.
+- "Attack Connected Region (N)" looks like a plain text label, not a button. My first tap fell through to the Explore button behind the sheet and opened the drone planner. Once it worked I got "Expanding 1" in the tracker for what was an attack. I was confused for about 1 min, then recovered.
+- On the normal 3D map I can't tell Oskar's tiles from mine or from neutral. Only the minimap Diplomacy lens shows his colour, and the map only switched to diplomacy colours after I used it. I was stuck about 2 min.
+- Every target all night was "Odds 100%" and "not yet garrisoned". I never saw a real defended Oskar tile, so I have no idea how strong he actually is.
+- The Victory card says "−10 MP", but the dial dropped about 15–16 per tile, and the region launch took about 135 up front. I still can't reconcile the cost.
+- The drone's "last known data" said (630,188) was Oskar's. My march spent about 200 MP crawling there and found nothing to fight.
+- A red ✕ marker appeared on a tile next to my march target. Tapping it showed my own frontier. No idea what it meant.
+- Victory cards stack one per tile and cover the map. Closing one often tapped through to the map or opened another sheet.
+- The Ranks tab opened "The Duke's Seat" victory race, not the standings. The Victory toast and the Explore button floated over it, and it wouldn't scroll at this height.
+
+**Almost-quit moments:** About 8 min in, the server reconnect wiped my queued region attack mid-push. About 12 min in, watching the march crawl through empty fog at 17 MP a tile toward an "Oskar" tile that turned out to be nothing. That's the slow progress bar with no drama. **I actually quit at 13 min** with manpower spent and no visible enemy.
+**Delights:**
+- **The truce card leading with "Attacked you in the last day · took 25 tiles".** Perfect grudge.
+- Chronicle "Lost 8 tiles to Oskar · Show" for revenge targeting.
+- **The March commit dialog spelling out "Win chance 100% · extra manpower doesn't change the odds · 16 per tile on the way"**. That's the clearest combat math in the game.
+- The red queued tiles and the little soldier lines standing against Oskar's column. The first time it looked like a front line.
+- The "Oskar and Linnea locked in open war, 194 tiles" headline. Real intel that explained why he was soft.
+- **The drone report's "Empire" button dropping a pin on the enemy.** That's the locate feature I've begged for since Day 1, finally.
+**Time to first meaningful action:** About 20 s to the truce card and Decline. First Victory at about 2 min.
+**Tech issues:**
+- At 375x540 the pane rescaled to 800x600 after load (harness). 500 was stable.
+- "Server update in progress" reconnect for about 90 s at about 23:01. A queued region attack and the troop figures were lost.
+- Taps landing one screen late (possibly harness). The magnifier tap opened the minimap about 20 s later, on top of a Ranks attempt. Victory-card closes tapped through to map tiles twice. The Elenbloom fire-icon tap hit a tile instead.
+- The Explore button and the House Charges card icon float over sheets and panels (Diplomacy's "Empires you've met" card, Ranks, tile owner/odds text).
+- The magnifier and flag buttons on the left edge vanish and reappear.
+- Chronicle and Ranks lists can't be scrolled at 500 px height. Only one Chronicle row is visible at a time.
+- No 2D prompt.
+**Mood:** 5
+**Open it again tomorrow?** Maybe. I finally hit back. I took roughly 25 tiles back from Oskar in one sitting, and the drone pin shows where he lives. But every fight was a 100% walk-over against empty frontier, followed by watching cards tick by one tile at a time. My rank went down, not up. I'll come back only if I can reach Oskar's garrisoned core and find out whether I can actually break him.
