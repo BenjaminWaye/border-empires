@@ -67,6 +67,10 @@
   "d1-2230-warlord": {
    "finishedAt": "2026-11-20T23:51:50.108863+00:00",
    "summary": "Mood: 7/10. He'll open it tomorrow. Biggest friction: still no enemy in reach (Diplomacy '0 empires met'), so the warlord has nobody to fight."
+  },
+  "d1-2245-predator": {
+   "finishedAt": "2026-11-21T00:04:01.849974+00:00",
+   "summary": "Mood 4/10: finally a refill timer and a march that feels like an army, but still nobody to hit. Biggest friction: you can see who's strong (Ranks, Chronicle, Diplomacy) but nothing shows where they are, and nothing hostile is within the 30-tile march range."
   }
  },
  "lock": 1795199577.964041

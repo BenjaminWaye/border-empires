@@ -46,3 +46,51 @@ _Harness note: real clock 21:19–21:42 on 20 Nov. Viewport 375x580. 375x667 got
 - No 2D-switch prompt appeared.
 **Mood:** 3
 **Open it again tomorrow?** Maybe, once. I'd come back only to see whether the drone or my borders finally touch someone, and to try the muster/march. If the next session is more fog and no target, I'm out. I didn't find out when attack resources "refill". Manpower was already over cap the whole time and slowly bleeding.
+
+## Day 1 · 22:45 · 11 min
+
+_Harness note: real clock 00:52–01:03 on 21 Nov. Viewport 375x540. 375x580 started at the right 750x1160 frame, then the pane rescaled it to 800x600 after load. 540 held at 750x1080 all session._
+
+**Why I opened it:** Checking whether my attack manpower refilled so I can finally hit someone.
+**What I did:**
+- Loaded straight onto the map, manpower dial at 2,302, "1,170 over cap". The sealed-charges toast popped up again.
+- Tapped my muster flag (613, 201): Muster 150/150, Order Hold. The options are Hunt Planetary Defense, Attack commitment, Combat reports, Set Advance, and March To.
+- Chronicle → Yours: last 24h +23 claimed, 0 lost. Nobody touched me while I was away.
+- Minimap with the Diplomacy lens: still only my own blob. No other empire visible anywhere.
+- Tapped the manpower dial. Unlike last session, it now opens a real Manpower panel: "refills every 4h", +246 per batch, "Over cap · spend to refill". "How manpower works" says regen is one batch every 4 hours and that no batch is paid while you're over cap. **That's how I found my refill timing.** There's no countdown to the next batch, though.
+- Set the attack commitment to Double (120) and hit Save. Got no confirmation.
+- Tapped "Beyond your reach ⓘ". It says reach is 3 tiles from garrisoned towns and 5 from Relay Beacons, and outside reach you can claim but not garrison.
+- Tapped Hunt Planetary Defense. A scan ring and drone went out, and the flag ended up on Advance. Tracker: "Flag stalled — No target in range."
+- Diplomacy: 37 empires "not met". Alden's card says "looking for peace: their armies are spent". Great intel, but still no location.
+- Expanded east (11 MP a tile). The drone sweep revealed the town Elenbloom, and I took it with Expand To (66 MP, about 45 s). Garrisoned it (180 MP), which raised the cap to 1,350.
+- Chronicle → World: Rasmus lost 786 tiles today (−63%), Alden spent 11,045 MP for +45 tiles, Kara "Under Siege". I'm #26 ▲4.
+- Used March To from the flag. "Commit march to (615, 209)" has a slider up to 1,350, Normal/Extra/Double, "win chances show on enemy tiles along the arrow". Sent 120. Little soldier figures marched south claiming tiles and revealing fog. Hit the coast.
+- The march and the drone revealed the town Lothrest. Expanded into it and got "Town Captured" (3 towns now).
+- Quit at 11 min. Still no enemy within the 30-tile march range, only empty land and free towns.
+
+**Confusion points:**
+- "Save commitment" gives no feedback. When I opened March To later, the slider was back at 60, not the 120 I saved. Did the save do anything?
+- Tapping a fogged tile during the "Tap the tile to march to" prompt does nothing, with no message. I expected either a march into the fog or "can't target unexplored". Stuck about 20 s.
+- The scout report said "returned from (617, 199): found nothing new", but that same sweep revealed Elenbloom. That's misleading.
+- I'm not sure whether Hunt Planetary Defense or Set Advance put my flag on Advance (lag). Either way the flag sat "stalled — retrying in 2s" forever with nothing to hunt.
+- Ranks said "You · 2/200 towns" right after my third capture (possibly just slow to update).
+- The House Charges panel still shows no cards, only "Keeping 2 of 3. You can swap until Sat 21:19". Same as last session.
+- The Chronicle World chips (#1 Alden, #3 Rasmus) aren't tappable. I wanted to jump to the bleeding guy.
+
+**Almost-quit moments:** About 6 min in, when the second scout report said "found nothing new". Actually quit at 11 min. The march ran into the sea and the nearest "enemy" is still a name on a list. Over-cap manpower and nowhere to spend it on a fight is the opposite of what I came back for.
+**Delights:**
+- The Manpower panel is finally a real explanation. "Refills every 4h, no batch while over cap" is exactly the timer info I plan raids around.
+- The March To commit dialog (slider, Normal/Extra/Double, "win chances show on enemy tiles along the arrow") plus watching the little troop figures walk out and lift the fog. First thing that felt like an army.
+- The Chronicle World headlines again: Rasmus −63% and Alden burning 11k manpower. I want in on that.
+- Alden's "their armies are spent" line is real power intel.
+- Free towns grabbed in under a minute each.
+**Time to first meaningful action:** About 90 s (the manpower panel told me the refill rule). First thing that changed the map: Elenbloom captured at about 5 min.
+**Tech issues:**
+- The pane rescaled 375x580 to 800x600 after load. 540 was stable (harness).
+- Several taps landed one screen late (possibly harness): "Jump to Town" hit the AFC tab after the card had already closed, a toast close tapped through to a map tile, and a scout-report close shifted the camera so my next tile tap missed Lothrest.
+- The drag-to-pan selected text on a "Signs of Crystal" popup that appeared mid-drag.
+- The magnifier/minimap button briefly turned into the diplomacy-lens icon. The first scroll-out jumped straight into the Map overlay.
+- The Manifest tree is still a ~100 px scroll strip at phone height.
+- No 2D prompt and no reconnect banner this time.
+**Mood:** 4
+**Open it again tomorrow?** Probably, at the next 4h refill. That would be my first full cycle of the timer, and the march-into-fog trick is my new scout. But if the 03:00 raid also finds nobody within 30 tiles, I'm done. I can see who's strong, but I still can't see where anyone is.
