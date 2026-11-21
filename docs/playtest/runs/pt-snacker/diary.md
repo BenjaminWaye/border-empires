@@ -33,3 +33,31 @@
 - Harness: 375x667 got scaled by the pane; final phone size 375x580 (frame 750x1160).
 **Mood:** 6
 **Open it again tomorrow?** Y — the drone will be back and the commission thing was a nice quick win; but if every open throws a "choose one" essay at me I'll drop it.
+
+## Day 2 · 03:25 · 1.5 min
+
+**Why I opened it:** 3 a.m., quiet ward, patients asleep — quick tend of my little patch before obs round.
+**What I did:**
+- Opened straight onto my map, guide now at 9/16 "Tap the marked town and Garrison it". Same sealed-charges tip sat on top again; closed it with the ×.
+- Tapped "Show me" — nothing obvious moved, but the marked town was right there under the guide card. Tapped it → town panel with a big gold **Garrison** button at thumb height. Tapped it. Dev 1/3, guide jumped to 10/16. Win.
+- Tapped "Show me" for "Garrison a food tile" → instead got TWO back-to-back "Signs of Titanium / Signs of Crystal nearby" popups. Got it, Got it.
+- Tapped a grain tile → big Garrison button ("Instant, 1 free left") → tapped. "1/4 slots". Win.
+- Tried the other grain marker but the map had shifted; landed on an unclaimed grain tile instead → "Expand To · ~8s" → tapped it anyway. Panel just closed; no visible "done".
+- Tapped "1 needs you" → still "AFC upgrade ready" (the choose-one essay from yesterday). Not at 3 a.m. Closed the app.
+**What happened while I was away:** Nothing told me anything. No "welcome back" or "drone found X". Manpower bubble had grown from 2,755 to ~4,976 (still pink "over cap"), so it filled up while I slept — but it never said so. Food was showing **-4** (then -3) in the top bar, which I didn't notice yesterday. Is my town starving? Nobody told me.
+**Confusion points:**
+- Food "-4" in the top bar — looks bad, no explanation in one glance. Didn't stop to check (~3 s, not recovered).
+- "Dev 1/3" flipped back to "Dev 0/3" a couple of seconds after each garrison. Did it undo? (~5 s, guessed garrisons are instant so the slot frees up — not sure.)
+- Expand To: panel just vanished, no tick/confetti. Only clue it worked was manpower dropping by 10.
+- Two survey popups (Titanium, Crystal) stacked right after I tapped "Show me" — I thought Show me had opened them. Didn't read past the title.
+**Almost-quit moments:** The double survey popup interrupting the guide; and seeing the same "AFC upgrade ready" nag I already ignored yesterday.
+**Delights:** Garrison is one big gold button and the guide bar moved 9 → 10 straight away. Two quick, real wins in under a minute — that's the "tend my garden" bit I want. "Instant" on the Garrison button is reassuring.
+**Time to first meaningful action:** ~15 s (load ~5 s, close tip, tap town, Garrison). Big improvement on yesterday.
+**Tech issues:**
+- Harness: 375x580 got rescaled by the pane after load (frame 800x600); final phone size 375x540 (frame 750x1080).
+- Screen lag: first tap on "Show me" and the first town tap looked like they did nothing until a 2 s wait (possibly harness).
+- The sealed-charges card stack (left side) again floats on top of the tile panel, covering "Build Relay Beacon" / "Abandon Territory" — a mis-tap waiting to happen.
+- The guide card covers the top half of the map, including the marked town I'm told to tap; had to aim at the sliver just below it.
+- Map shifted between screenshots so my second grain tap hit the wrong (unclaimed) tile — mis-tap.
+**Mood:** 6
+**Open it again tomorrow?** Y — Garrison taps are exactly my kind of quick win, but the red food number and silent "while you were away" make me a bit uneasy; if that turns into "your town starved" I'm out.

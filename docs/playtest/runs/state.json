@@ -83,6 +83,10 @@
   "d2-0300-predator": {
    "finishedAt": "2026-11-21T02:21:54.369959+00:00",
    "summary": "Mood 2/10 (quit at 10 min; would not open it tomorrow). Biggest friction: after three sessions Jay has still never seen another empire, and nothing shows where anyone is, so manpower stays full with nothing to attack."
+  },
+  "d2-0325-snacker": {
+   "finishedAt": "2026-11-21T02:29:20.427698+00:00",
+   "summary": "Mood 6/10: Garrison is a quick one-tap win, but coming back felt silent and a little worrying. Biggest friction: popups and nags interrupt the guide (two survey modals in a row, the AFC choose-one again), while the food deficit goes unexplained."
   }
  },
  "lock": null
