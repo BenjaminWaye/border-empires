@@ -77,3 +77,83 @@ _Harness: phone viewport 375x667, screenshot frame 750x1334 (verified). 3D rende
 
 **Mood:** 7
 **Open it again tomorrow?** Y. The writing has a real voice in the corners, nothing smelled of AI art, and the devlog shows people care. I want to see if the House's lore deepens and whether the art styles get pulled together. I'd still like to find out who these people are.
+
+## Day 2 · 21:41 (slot 21:40) · 14 min
+
+_Harness: phone viewport 375x667, screenshot frame 750x1334 (verified). 3D renderer. Wall clock 21:41–21:55. I stopped early, not a quit. I had 35 coin against a 70-coin Manifest item, the drone button had vanished, and I'd done my tidying._
+
+**Why I opened it:** Workshop swept. Yesterday's loading quote stayed with me, and I wanted to see whether the voice holds up once the newness wears off.
+
+**What I did:**
+- Loaded into Chronicle > Updates ("The guide's ? works during a drone flight"), then read Yours.
+- Opened House Charges from the toast. Read the third card, "Morshaft Barrens".
+- Tapped the new **Explore** drone. Tapping the brown "fog" around my hub did nothing. Then a "Server update in progress" card appeared, so those taps were probably eaten by the update.
+- After reconnecting: found real fog via the map overview, planned a 3-waypoint route ("Go 1m 02s") and watched the drone fly with a radar sweep. Result card: "+173 Tiles · 3 Luxury Biota".
+- Expanded onto all three biota tiles. They were "Beyond your reach", so I built a Relay Beacon (after a fight with the placement grid, see below). Ticked auto-garrison for biota.
+- Manifest: looked at Industrial Tooling and Umbrite Rigging ("Reveal Umbrite"), both 70 coin. Couldn't afford either.
+- AFC: "Scout drone · 5/8 · +1 in 3h 56m". Towns: built a second farm plot at Morshaft (food 1 → 2).
+- Manpower showed "over cap · spend to refill", so I used Garrison Many on 5 desert tiles, then 3 gap tiles to fatten the shape.
+- Read Empire Integrity (90 → 85 → 79%). Victory race/Ranks: I'm on 2/200 towns, Alden has 19.
+- Diplomacy: drafted a 24h truce with Freja and cancelled it.
+- Photo mode closeups of the beacon, monorail and mountain. Revisited Settings for credits.
+
+**What happened while I was away:** Chronicle > Yours said +2 claimed, 0 lost, 3 built in 24h, and nothing hostile. Coin was still 35 and food 1. My manpower had piled up past the cap (2,725 / 1,530). Nothing told me that was wasteful until I opened the gauge. The charges toast "Keep 2" greeted me again even though I'd already kept 2 yesterday.
+
+**Confusion points:**
+- **Explore drone, first try:** "Tap fog" over my hub's surroundings did nothing for 3 taps (~1 min). The brownish cloud texture over the Morshaft Barrens desert *looks* like fog but is terrain. Real fog was only obvious from the map overview. Recovered, partly because the server update ended too.
+- **Explore button disappears:** after the flight the "Explore 8" pill wasn't on the map or the overview, even with 5/8 charges left. I found the count only in AFC. Not recovered.
+- **Relay Beacon placement (~2 min):** "Pick a highlighted tile", but on the phone layout I couldn't see any highlighted tiles. I tapped where the grid had flashed and kept getting the same nag. I only saw the green grid after the viewport briefly reset. I gave up and confirmed it in place.
+- **Integrity went *down* when I followed its advice.** It says "grow into one fat blob" and "new empires keep at least 90% until 50 garrisoned tiles". Garrisoning 5 tiles took me to 53 and 85%. Then I filled 3 concave gaps to fatten the shape and dropped to 79%, with open sides unchanged at 72. I don't understand why filling a dent made it worse.
+- Rank shows #24 on my House page but "You #28" in Chronicle's "This Sector Contest". Alden has 551 garrisoned tiles in Diplomacy, 808 in Chronicle, and "19/200 towns" in Ranks. Three numbers, no labels saying which is which.
+- Freja is "Pleased · has no quarrel with you · borders don't meet", yet "would refuse: wants about 8 more coin" for a 24h truce. Fine, she's mercenary. But a truce with someone I'll never touch feels pointless.
+- "Over cap · spend to refill +724": I read it three times. I think it means refill stops while I'm over cap.
+- Purple swirl markers dot my frontier. I tapped one and just got a tile sheet. I still don't know what they mark.
+- "AFC" is still never spelled out, and the AFC header subtitle truncates ("Your landing base · up...").
+
+**Almost-quit moments:** none. Nothing tonight smelled of AI. The placement-grid fight was the low point, and it's a UI bug, not a soul problem.
+
+**Delights:**
+- The drone flight. You draw a dotted route with numbered waypoints and get a "Go 1m 02s" button. A little quadcopter model flies it with a radar sweep, and the fog stays pale where it's been. Then a clean tally: "+173 Tiles · 3 Luxury Biota". This is the best thing in the game so far. It's patient and pretty and asks for nothing.
+- The new loading quote, shown again on the reconnect card: "The Court noticed before I did. That is, I have come to believe, always true." (Duke Alvra Sable). It's the same voice as yesterday, so a person is writing a character.
+- Even the *server update* card carries a quote. Somebody thought about the boring moment.
+- Charge flavour: "Nothing grows in Morshaft Barrens, but the Court's charts do not care." Dry, and it gives the desert a reason to exist.
+- Integrity text: "Try to grow into one fat blob instead of long thin shapes." That's a plain, slightly funny human sentence, not a tooltip generator.
+- Tiny figures mill about inside newly garrisoned tiles. Nobody needed to add them.
+- The world has a named alliance, "Kara and Lena's Concord". A named pact, not "Alliance #3".
+- Timers are honest, with no shop and no speed-ups: "Scout drone +1 in 3h 56m", "City in ~3d".
+- Diplomacy personality line: "Conciliatory diplomat · Warmer starting opinion, smaller penalties for lost land". Small, but it makes Freja a someone.
+
+**Art check (closeups):**
+- Scout drone: a dark quadcopter with four rotors, crisp, matching the hub's black-and-brass. Consistent and hand-made looking. Confident it's not AI.
+- Snow-capped mountain: faceted low-poly peaks with white caps. Simple, deliberate, clean. Fine.
+- Luxury biota: a pink orchid emoji-style badge plus a spiky white-green plant model. Readable and consistent with yesterday's grain and fish icons.
+- Aether Purge icon (red banner + blue crystal shard): small, painterly and a bit smudgy at icon size. It's the most "could be generated" image tonight. Low confidence, ~20%, mostly because it's blurry and in a different style from the flat icons.
+- Manifest thumbnails, again: **Umbrite Refinery and Umbrite Weapons Factory use what looks like the same thumbnail**, and Manufactory/Reclamation are near-identical grey blobs. That reads as placeholders reused, not AI. They're still the weakest art.
+- Relay Beacon and monorail (with a train) still match the hub's style. The farm plots' cartoony blocks remain the odd ones out.
+- Verdict, unchanged: mixed styles, no convincing AI tells. The 3D world is getting more coherent, and the 2D icons and thumbnails are lagging behind.
+
+**Writing check:**
+- Human: loading quotes, charge flavour, the Integrity explainer, the "Beyond your reach" rule (terse but exact), the named alliance and the diplomat temperament line.
+- Flat or machine-ish: World Chronicle headlines are still mad-libs ("Fiercest Attacker: Alden spent 12,630 manpower… yet still ended the day 274 tiles down"). The "yet" is a nice touch, to be fair. Place names are still glued from the generator (Durngrimworks + Varrgrimforge Trench on one card).
+- Leftover desktop wording on a phone: "click a tile to move, then confirm" (beacon placement).
+- Still no "embark", "unleash" or "delve".
+
+**Who made it:** Still no credits or About screen in Settings. The Updates devlog is the only signature, and today's note ("The ? is centred in its button again") is so small and specific that I'm sure a human fussed over it. I still want names.
+
+**Time to first meaningful action:** ~70 s (opening the charges card). ~4 min to the first drone flight, delayed by the server update.
+
+**Tech issues:**
+- After load, the viewport reverted to 800x600 and had to be re-set (harness). It happened again mid-session, during beacon placement (harness).
+- "Server update in progress · Reconnecting automatically" lasted ~1.5 min, and taps during it silently did nothing.
+- The Explore pill floats over House Charges cards, covering the "Tap to keep" button and the flavour text. The drone bar covers the last Settings button.
+- The charges (0/2) button overlaps tile-sheet titles ("Luxury biota", "Jungle") and the reach-info text.
+- Beacon placement on the phone: the highlight grid isn't visible, and every tap gives "Pick a highlighted tile". The grid was visible on the desktop layout and briefly after re-sizing.
+- The Explore button vanished after the first flight while charges remained. It's still in the page but not visible.
+- Photo mode exit: tapping the faded button twice did nothing, and wake-then-tap worked on the third try (possibly harness timing, same as yesterday).
+- The Diplomacy deal panel overscrolls into a big empty dark box.
+- The Chronicle tab and close taps needed a retry each time (screen one action behind, possibly harness).
+- Town names are truncated in Towns ("Morshaft Re…", "Orikurhold …"). Towns row tap opened the *right* town this time.
+- Manifest rendered properly today (it was blank twice yesterday).
+
+**Mood:** 7
+**Open it again tomorrow?** Y. The drone made me smile, the Duke's voice is consistent, and I still haven't found anything that smells generated. My score isn't higher because the phone UI fights me (overlapping floaters, the invisible placement grid, a disappearing Explore button), the Integrity score punished me for doing what it asked, and there's still no name on the box.
