@@ -69,3 +69,38 @@
 **Tech issues:** Pane scaled 375x540 to 800x600 this time. Settled on **375x500 (frame 750x1000)**. Screenshots frequently lagged one action (possibly harness). Wheel scroll sometimes moved panels the wrong way (possibly harness). No 2D-switch prompt. Session ended early by a harness API usage limit (~9 min of the 30).
 **Mood:** 8
 **Open it again tomorrow?** Y. I have a model that predicts, a 49.5/day prediction to check, a 40-coin Hydrogarden plan, and a charge swap to decide before Sat 20:17.
+
+## Day 2 · 08:50 slot (played 08:56–09:00 wall clock) · ~4 min
+
+**Why I opened it:** Morning check before work. I wanted to verify my 49.5/day prediction and see if the Manufactories paid off overnight.
+**What I did:**
+- Loaded in: coin 35, **food −5**, Integrity 100%, manpower 1,946/1,050. Guide at 11/16, charges toast on top.
+- Economy: coin +38.3/day (Towns 24.0, AFC 10.0, Integrity 4.3). Food **7/2, "Short 5"**. The source was "Farm Plot +1, Grain site +1", where last night it was "grain ×6". "Manufactory ×3 · 3 dormant". A second later the panel redrew itself: food 5/2, short 3, a "Waived by upgrades −2" line appeared, and Integrity changed 100% → 92%.
+- Chronicle: Last 24h **+12 claimed, −53 lost**, 0 towns lost, 4 built. Roughly twenty entries, all "Lost N tiles to Planetary Defense", every 5–10 minutes overnight up to 07:16, at (60–64, 205–213). That's my grain fields, right next to the town.
+- Tapped a lost tile: SAND (64,209), Hostile, Planetary Defense, frontier, "Attack Connected Region (91)", ODDS 100%, Launch Attack. Details only said "Frontier territory — not yet garrisoned". It showed no manpower cost, so I didn't attack.
+- Fixed food instead. Opened Town → Town Support → Farm Plot ×3 (Build here → Place another, 2 taps each after the first). Manpower 1,946 → 1,496 (3 × 150 ✔).
+- Watched the plots finish (~1 min). Food 5/2 → 5/3 → **5/5 Full**. Manufactories went from 3 dormant to 2 to 0. Coin/day 38.3 → 42.1 → **49.7**.
+
+**What happened while I was away:** The game told me "−53 lost" in the Chronicle and a red food number. It did NOT tell me *why* in any plain way. A hostile empire called "Planetary Defense" ate about 53 tiles of my unfenced frontier, including 5 of my 6 grain tiles. That starved the food slots, which put all 3 Manufactories to sleep. The Diplomacy page still says "You haven't met any other players yet", so who are they? There was no alert, no push, and no map warning before it happened.
+
+**My running model / prediction check:**
+- Predicted coin/day **49.5** → actual **49.7** once food was restored ✔ (Integrity came out at 5.5, slightly higher than my 12% estimate). The formula holds: Towns = 24 × (1 + 0.1 × 3) + 3 = 34.2 ✔. The one-plot step also fits: 24 × 1.1 + 1 = 27.4 ✔.
+- **Didn't reconcile:** coin stock. At ~23:46 I had 31. Over 9.2 h at ≥38/day I'd expect ~45. I have 35 (+4). Did income stop while food was short? Nothing says so.
+- **Didn't reconcile:** manpower 2,006 → 1,946 (−60) with no action from me. Maybe re-garrison or defence spending? Not shown anywhere.
+- Town list said "34.2 coin/day" while Economy said Towns +24.0. The list shows the *potential* (non-dormant) figure. Two numbers for the same thing, unlabeled.
+- New model: food slots are the chokepoint, and land loss → grain loss → dormant buildings. My income depends on frontier tiles I can't protect.
+
+**Confusion points:**
+- Food −5 in the header → no explanation on screen until I opened two panels. ~30 s, recovered.
+- Economy panel values jumped (7/2 → 5/2, Integrity 100 → 92) a second after opening. Which is true?
+- "Planetary Defense": who are they? Hostile, 91-tile region, 3 tiles from my town centre, yet "no players met". The attack sheet shows odds but no cost. I would not launch blind.
+- Chronicle "Show" didn't close the Chronicle panel, so I couldn't actually see the tile on the map.
+- Charges toast reappeared 3 times after I closed it.
+- Two of my taps landed on the map after a panel closed. Both selected hostile tiles and put up a giant floating "LAUNCH ATTACK" button. One bad tap and I'd have started a war (possibly harness lag, but the button is scary-large).
+
+**Almost-quit moments:** Seeing −53 lost. "Losing my core to an attack I had no counter for" is my quit trigger. The town survived, so I stayed, but I'm uneasy. Overnight I had no way to know or respond, and nothing told me how to defend frontier tiles.
+**Delights:** The Farm Plot fix was fast and the numbers snapped exactly to my model (49.7 vs 49.5 predicted). Dormant/short labels told me exactly which buildings were idle. The build flow with "Place another" is low-tap.
+**Time to first meaningful action:** ~90 s (first Farm Plot queued, after Economy + Chronicle).
+**Tech issues:** Pane scaled 375x500 to 800x600 this time. Settled on **375x460 (frame 750x920)**. Panels/map lagged one action. Two taps fell through to the map after a panel closed (possibly harness). Wheel scroll in Chronicle didn't move until a later tap. No 2D-switch prompt.
+**Mood:** 6
+**Open it again tomorrow?** Y, tonight, but only to find out how to defend frontier and who Planetary Defense is. If I lose grain again overnight with no counter, I'm out.
