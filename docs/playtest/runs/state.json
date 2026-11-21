@@ -103,6 +103,10 @@
   "d2-1015-snacker": {
    "finishedAt": "2026-11-21T09:28:10.845662+00:00",
    "summary": "Mood 7/10, best session so far: three quick wins in 90 seconds. Biggest friction: the map slides when a tile panel opens, so her first tap hit the wrong tile (same as 03:25)."
+  },
+  "d2-1040-grandparent": {
+   "finishedAt": "2026-11-21T09:47:17.934279+00:00",
+   "summary": "Mood 3/10: N, wouldn't open it again tomorrow. Biggest friction: the guide loops ('No town in sight' \u2192 explore \u2192 'build a Relay Beacon') without moving forward, and hides the reports and rewards that would get her out."
   }
  },
  "lock": null
