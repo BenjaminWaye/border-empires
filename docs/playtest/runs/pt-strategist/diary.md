@@ -113,3 +113,69 @@
 
 **Mood:** 3
 **Open it again tomorrow?** Maybe, evening only, to see whether "Respawn" or the flags fighting PD change anything. Losing a base to a neutral force is fine; that's 4X. But no warning, no clear way to recover, and three contradicting numbers on the same screen read like an unfinished ruleset, not a deep one. If the evening session is another soft-lock, I'm out.
+
+## Day 2 · 17:56 · 17 min
+
+**Strategy going in:** This morning ended in a soft-lock (no AFC, no food, no coin). Tonight's plan: find out whether "Respawn" or the flags fighting PD had changed anything. If I'm alive, rebuild an economy (town → garrison → Manufactory → food), then finally make contact with another empire and probe how it reacts, both diplomatically and militarily. **Did the game let me execute it?** Mostly yes. I took two towns, fixed food, bought an alliance and fought my first enemy empire. But the empire was a 3-tile dormant "House Noname 43", so the AI probe is still not a real test.
+
+**Why I opened it:** Evening train. I'd promised myself one more try. If it was soft-locked again, I'd uninstall.
+
+**What I did:**
+- Load opened on an "Action blocked: another battle is already being fought for this tile" toast, then the Chronicle. Overnight: lost Thalannorwatch and Lothmirrest Sanctum to Planetary Defense. Yet "Since you left: Gained 3 tiles" at (209–210, 64–66), a place I'd never been. The camera was still parked on the old PD-held home at (639, 55).
+- Towns: 0. Header: coin 14, food 0, manpower 3,195, capacity 870. The "AFC offline" chip was gone and the House Charges deck was "handed to me" again. So I had apparently been relocated to a new landing site with a working AFC. Nothing said "you respawned" or "here is your new base".
+- Cancelled the stale morning expansion order to (29, 53).
+- Found my new landing via a Chronicle "Show" button. Unclaimed town Elenwatch was 2 tiles away (20 MP), so I took it. It's a "Fertile Town" whose character card reads "+0% coin · +0% manpower · +0% regen". Then I garrisoned it (180 MP).
+- Two "Town survey" modals (Titanium, Crystal nearby, "research its Manifest"). A drone report (+216 tiles, 2 towns) landed on top of the survey modal.
+- Food −2. The tracker's "Short 2 FOOD" offered "Garrison grain · 3 in reach". I garrisoned grain with auto-garrison farms ticked, and food went to +1. Built a Manufactory (150 MP, 1 min, +10 coin instantly) and a Farm Plot.
+- **Diplomacy probe:** opened Alden (rank #1, 536 garrisoned tiles vs my 21) and added Alliance. "Alden would refuse: wants about 11 more coin." I tapped Suggest deal, paid 11 coin and proposed. **Accepted within ~10 s.** I instantly "met" 7 empires and could see half the map. "Break Alliance" did nothing when tapped, with no confirm and no reason.
+- Read Diplomatic Dominance: "57,254 alliance-controlled land tiles (66%) and largest member status". So the alliance helps Alden, not me. Alden's bloc: 3,519 land, "2 members". Mine: 46. I'm now in his alliance, yet I'm not counted.
+- Rasmus card: "Cautious. Rasmus is looking for peace: their armies are spent." Nice flavour.
+- Drone south found "1 Empire": **House Noname 43** (rank #41, hostile). "March Attack from New Flag" at 60 MP, "Win chance 100%". The march claimed tiles on the way and captured a second town, Galwenharbor. Then "Plains (212, 85) was conquered from House Noname 43 · −10 MP", and the Chronicle shows "Took 8 tiles from House Noname 43 · −80 manpower".
+- The last Noname tile was garrisoned (odds 37%). The assault screen is clear: me 10 vs them 13 (base 10, garrisoned +30%). Normal, Extra and Double all still showed 37%. I attacked at Normal.
+- Tapped the tracker's "Build 6 Farm Plots" for a 1-food shortfall. It spent ~900 MP and queued six plots at once.
+- End state: 2 towns at 15 coin/day each, food +6, Integrity 90% (it was 100% before my ragged march south), manpower 1,279/1,470, coin 13. Allied to the server leader. Rank #34.
+
+**What happened while I was away:** I lost both remaining towns to Planetary Defense (11:14, 08:39), and the game evidently re-landed me somewhere new. That's actually the fix I needed. But the only clues were a Chronicle line claiming I'd "gained 3 tiles" somewhere I'd never been, a fresh card deck and a missing "AFC offline" chip. In Stellaris terms, I was given a new homeworld and nobody mentioned it. I spent ~3 minutes working out where my empire was.
+
+**Confusion points:**
+- Relocation with no announcement. The camera opened on the old PD-held ruins, not my new base, and the Towns list said "No towns yet". I worked it out in ~3 min via the Chronicle "Show" button.
+- The stale queued expansion from the morning (to the old base, hundreds of tiles away) was still queued after the move.
+- Alliance with the #1 empire for 11 coin, from a rank-34 two-town nobody. In EU4 the AI weighs relative power and threat; here a token tribute is enough. Either the AI's valuation is broken or alliances mean nothing. I can't tell which, because nothing explains what an alliance gives me.
+- After allying: the Dominance bar says Alden's alliance has "2 members", while mine is "46 alliance-controlled land". Am I in his alliance or not?
+- "Break Alliance" gave no feedback. Is it locked, has it a cooldown, or is it broken? Not resolved.
+- The Advance dialog says "more effort improves the odds". On the assault screen Normal, Extra and Double were all 37% with my strength at 10. Either the dialog lies or the numbers don't update.
+- "Muster flags full (2/2) · no flag near (213, 84) to reuse. Attack cancelled", with my own march flag sitting one tile away. The second flag is presumably stranded at my old home. Nothing lets me see or recall it from that toast.
+- "Fertile Town" with every modifier at +0%. What's fertile about it?
+- Towns list shows Elenwatch coin "–" while its own panel says "+15/day · Fed".
+- The Chronicle's "Since you left" counts things I did in this session (3 → 10 → 28 tiles + 2 towns → 27). The summary says "you took 7 tiles" from Noname 43, the line item says 8.
+- "Combat reports: No combat reports yet" on a flag that had just conquered a tile.
+- The tracker's one-tap "Build 6 Farm Plots" for a 1-food deficit spent ~900 MP. It's not wasted (each plot is +1 slot), but it's not what "fix short 1 food" implies.
+- The tracker kept recommending "Build a Manufactory" for Elenwatch after I'd built one (it moved on to Galwenharbor later).
+
+**Almost-quit moments:**
+- 17:57, on load: "Action blocked" toast, the camera on PD ruins, "No towns yet". For 30 seconds this looked like the morning's soft-lock again. It wasn't, but the game made me prove that to myself.
+- 18:02, the 11-coin alliance with the server leader. That's my "dumb AI / dominant strategy" trigger. If every AI sells an alliance for a token, diplomacy has no teeth. I didn't quit, because I need to see whether the alliance actually does anything first.
+
+**Delights:**
+- Recovery finally works: town in 1 tap, garrison, Manufactory, food fixed via the tracker remedies. From "no towns" to 2 towns and +30 coin/day in ~12 minutes.
+- The assault breakdown screen (base strength, +30% garrison, effective 10 vs 13, win chance) is exactly the transparency I want from a 4X. It's better than Civ's combat preview.
+- The March order (flag + commitment + 100% odds + "each tile claimed on the way costs 10 MP") is real operational play, and it rolled through a town on the way.
+- Deal table with "would refuse: wants about 11 more coin" and Suggest deal. The UI is good, even if the AI's price is absurd.
+- Rasmus "armies are spent". AIs with a stated mood are a nice touch.
+- World chronicle: "Alden spent 18,785 manpower on attacks today… yet still ended the day 208 tiles down". The AIs clearly fight each other hard.
+- Integrity dropped to 90% as soon as my march made the border ragged. The wide-vs-tall rule visibly bites.
+
+**Time to first meaningful action:** ~4 min (capturing Elenwatch). The first minutes went on working out where my empire even was.
+
+**Tech issues:**
+- Final phone size 375x667 (frame 750x1334). The viewport reset once right after load and had to be re-applied (harness).
+- The screen often lagged one action behind. Several taps landed on the following screen: the Map button opened Ranks, a Confirm attack tap went through to the Towns tab, and a Diplomacy tap opened the map overview (possibly harness).
+- The Chronicle list went blank after a scroll and came back on scrolling up.
+- The House Charges "handed you 3 sealed charges" toast re-appeared 4–5 times and covered the tracker, tile sheets and towns. The charges icon also overlaps the tracker's food remedies.
+- The drone report toast stacked on top of the Town survey modal and covered its "Got it" button. Two separate survey modals were followed by a third duplicate after the second town capture.
+- A large duplicate "Launch Attack" button floats mid-map above the tile sheet's own Launch Attack.
+- The House Charges panel rendered empty for ~3 s before its cards appeared.
+- No 2D-switch prompt seen.
+
+**Mood:** 5
+**Open it again tomorrow?** Y, morning train. For the first time I have a functioning empire, a front and an ally, and the combat layer has real numbers. But the alliance-for-11-coin is a red flag for the AI and diplomacy (40% of my score). My only "enemy" so far was a placeholder-named dormant account. Tomorrow I need a real AI border. If Rasmus or Bryn also sell themselves for pocket change or never react to my attacks, I'm out.

@@ -147,6 +147,10 @@
   "d2-1700-citybuilder": {
    "finishedAt": "2026-11-21T16:29:01.340065+00:00",
    "summary": "Mood: 6/10. Towns grew a lot overnight and Hydrogardens took food +2 \u2192 +16; Economy panel and beacon reach preview are the best planning tools yet. Biggest friction: dragged into a war he never chose (an unintended attack queued next to Planetary Defense) that paused his best town's growth and cost 6 tiles, with no clear warning."
+  },
+  "d2-1750-strategist": {
+   "finishedAt": "2026-11-21T17:14:31.755030+00:00",
+   "summary": "Mood 5/10 (up from 3): recovery after losing both towns to Planetary Defense worked (silent relocation), combat has real numbers, but the AI and diplomacy have no teeth. Biggest friction: #1 empire Alden sold him an alliance for 11 coin within ~10s; nothing explains what an alliance does, and Break Alliance does nothing."
   }
  },
  "lock": null
