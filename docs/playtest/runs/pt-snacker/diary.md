@@ -91,3 +91,31 @@
 - The sealed-charges tip reappears every session even after I close it.
 **Mood:** 7
 **Open it again tomorrow?** Y — three real wins in 90 seconds and my food is creeping back toward zero; if that auto-garrison box does what it says, this becomes my garden game.
+
+## Day 2 · 13:00 · 1.5 min
+
+**Why I opened it:** On the bus home, patchy 4G — quick check that my food isn't red any more.
+**What I did:**
+- Opened onto the map (loading card "Preparing shaders… about 4s left", ~7 s). No reconnect spinner despite the bad signal. Guide at 10/16 "Garrison a food tile (2/4 slots)". Same sealed-charges tip on top again; closed it with ×.
+- Tapped "Show me" → guide folded away and the map showed my grain tile with its marker.
+- Tapped the grain marker → got "Plains · Your frontier" instead (the marker icon sits over the neighbouring tile). Mis-tap. Closed it.
+- Tapped the grain building itself → "Grain · Your frontier" with a big gold Garrison button (20 manpower, 11s). Tapped it. Dev 1/3, manpower 4,956 → 4,936.
+- Food in the top bar went 0 → **+1, in green**. First time it's been positive. Win.
+- Tapped Explore → "Tap fog" → tapped the fog by the coast → "Go 18s" → Go. Little "17s" drone timer at bottom-left, then a card: "+90 Tiles". Closed it.
+- Opened the guide "?" → it now says "No food in your reach: build a Relay Beacon…" with a paragraph underneath. Still 10/16. That's a planning job, not a bus job. Closed the app.
+**What happened while I was away:** Nothing told me. But I noticed food was 0 (not red) at open, so the Hydrogarden/garrisons from this morning worked. Manpower sat at 4,956 (pink "over cap") — slightly *lower* than the 5,066 I left with, no idea why. Integrity still 91%.
+**Confusion points:**
+- Grain marker icon sits on the border, so tapping it opened the Plains tile next door. ~5 s, recovered by tapping the building.
+- Guide went from "2/4 slots" to "No food in your reach: build a Relay Beacon" straight after my garrison turned food green. Did my garrison count or not? Progress bar didn't move (still 10/16). Didn't read the rest. Not recovered.
+- Dev 1/3 flipped back to 0/3 again a few seconds later (same as before — I've stopped worrying, I think it means "done").
+**Almost-quit moments:** The guide swapping to a Relay Beacon paragraph at the end — that's where I stopped.
+**Delights:** Food turning green **+1** right after my Garrison tap — exactly the "my garden is growing" moment. Explore is now lovely: tap fog → Go → a 17 s countdown I can actually watch → "+90 Tiles". Short, clear, done before my stop.
+**Time to first meaningful action:** ~20 s of game time (load ~7 s, close tip, Show me, one mis-tap, Garrison).
+**Tech issues:**
+- Harness: went straight to 375x500 (667 was always too tall in earlier sessions); 500 gave 750x1000 at first then got rescaled to 800x600 after load; final phone size 375x460 (frame 750x920).
+- No disconnects or spinners on the "bad 4G" bus session (harness can't really throttle, so not a fair test).
+- The Explore pill floats on top of the tile panel's gold action button (covered the left third of "Build Relay Beacon" and "Garrison"). Had to aim at the right half — mis-tap risk for a thumb.
+- Grain marker overlaps the next tile, so the marker isn't a safe tap target.
+- Sealed-charges tip reappears every session after closing it (4th time).
+**Mood:** 7
+**Open it again tomorrow?** Y — food went green and the drone gave me a quick +90; but if the next step really is "plan a Relay Beacon" I'll probably just garrison things and ignore the guide.

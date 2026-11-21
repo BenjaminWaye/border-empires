@@ -115,6 +115,10 @@
   "d2-1245-optimiser": {
    "finishedAt": "2026-11-21T11:57:45.342343+00:00",
    "summary": "Mood: 2/10. Priya quit and won't come back tomorrow. Biggest friction: Planetary Defense, a hostile she had never 'met', took her only town ~50 min after she logged off (09:48), with no warning, alert or visible defence."
+  },
+  "d2-1300-snacker": {
+   "finishedAt": "2026-11-21T12:13:14.994799+00:00",
+   "summary": "Mood: 7. Food went green and the drone gave a quick +90 tiles. Biggest friction: right after the garrison turned food positive, the guide switched to 'No food in your reach: build a Relay Beacon' without moving off 10/16."
   }
  },
  "lock": null
