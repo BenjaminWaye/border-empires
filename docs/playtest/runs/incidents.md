@@ -24,3 +24,6 @@
 - 2026-11-21 08:55 CET: staging deployed, 35745843d → 557fb9d2b (#2908 )
 - 2026-11-21 09:00 CET: Planetary Defense pattern (3rd persona): pt-optimiser lost 53 frontier tiles (5 of 6 grain) overnight in small steps every 5–10 min until 07:16; food −5, all 3 Manufactories dormant; no warning; Diplomacy says 'You haven't met any other players yet'. Attack screen shows 'Odds 100%' with no cost. Towns list 34.2 vs Economy Towns +24.0 coin/day.
 - 2026-11-21 10:47 CET: GUIDE SOFT-LOCK again (pt-grandparent, Day 2): same loop as Day 1 ('No town in sight' ×3 → 'build a Relay Beacon'); guide counter jumped 4→9/16 with the same instruction; drone report and waystation Activate bubble still hidden under the guide card. Persona quit at 6 min, 2nd session in a row.
+- 2026-11-21 12:40 CET: staging deployed, 557fb9d2b → ed3be148f (#2903 #2913 #2911 #2904 #2909 #2910 )
+  (changelog on load: 'Scout drone: see it fly, see what it found', 'Scout drone slower and fits your phone', 'Planetary Defense camps grow slower, raid less and stand out')
+- 2026-11-21 12:45 CET: Planetary Defense (4th persona): pt-diplomat lost 83 tiles, a town and her AFC 08:45–08:52 (before the 12:40 PD-tuning deploy); no alert on login; PD not in Diplomacy; captured tile shows no owner. Expired-truce supply deal still binds 6 more days, paused at 0 food.

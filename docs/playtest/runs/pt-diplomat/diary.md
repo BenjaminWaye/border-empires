@@ -68,3 +68,66 @@ _Harness note: the phone viewport was 375x540. 375x667 got scaled by the pane, s
 
 **Mood:** 6
 **Open it again tomorrow?** Y. I want to see whether Alden is angry about my truce with Kara, whether Kara renews, and whether anyone ever offers me anything. If nobody reaches out and there's still no chat, my patience won't last.
+
+## Day 2 · 12:30 · 4 min
+
+_Harness note: the phone viewport was 375x667 this time. The frame came out exactly 750x1334, so no shrinking was needed. The session clock ran 12:41–12:45._
+
+**Why I opened it:** Lunch break. I wanted to check messages, see whether anyone had made me an offer, and find out whether Alden minded my truce with Kara.
+
+**What I did:**
+- Opened the game. It loaded in about 10 s and the guide card was still on screen. There was no "while you were away" popup. Coin 12, food 0.
+- Diplomacy: 6 empires met. Kara's truce still had 10h 50m left. Bryn's 12h truce had ended and Bryn was back to "Met". Edvin and Velvet Crown were listed as met too, but I hadn't dealt with either.
+- Alliances & Supply: both food supplies (to Kara and Bryn) said **"Paused · 6d 10h left"**. Bryn's details: "Paused — supply unavailable… You supply: 2 FOOD · You receive: none · Binding: only war between you ends it early." So the truce is over but I'm still bound to feed Bryn for 6 more days.
+- "Review supply" on Bryn opened a fresh deal editor, not the existing agreement. I ticked a 12h truce with nothing attached. The preview hung on "Reading Bryn's mood…" (a "Server update in progress" banner was faded behind the panel), so I sent it blind.
+- **Bryn came straight back with a counter-offer**: a toast with "Bryn offers a 12h truce · you pay 8 coin" and Accept / Counter / Decline, valid 6d 23h. Diplomacy got a red "1" badge.
+- Tapped **Counter**. A "Counter Bryn's offer" screen opened with the coin slider pre-filled at 8. The flavour text had changed to "their food is running out", and "+3 Gifts and payments you've made us" was there. I dragged it to 5 coin, and the screen said "You recently made Bryn this kind of offer" with the send button replaced by "Can offer again in 30m". **The Counter button let me haggle and then blocked my counter**, because of my own opening offer seconds earlier.
+- Cancelled and accepted the 8 coin (Accept → Confirm, two steps). Coin went 12 → 4. **Truce with Bryn renewed for 12h.** Bryn has 52 coin and I have 12, and I'm the one paying.
+- Alden (ally): no mention of my truce with his enemy Kara. "Gifts and payments" has decayed from +5 to +3. No other change.
+- Chronicle: **I was attacked this morning**. Last 24h: +84 claimed, **-83 lost, -1 town lost**. At 08:45–08:52: "Lost 5 tiles to Planetary Defense", "Lost your AFC (Automated Fabrication Complex, not a town) to Planetary Defense · 3 tiles", with some tiles taken back in between. Around the same time: "Your supply of 2 food to Bryn stopped · the promised supply is unavailable. The deal can resume when supply returns."
+- "Show" on the loss moved the map behind the Chronicle panel (I only saw it after closing). It was fogged forest, "Showing last known data", with no owner shown. I couldn't find out who Planetary Defense is. They're not in my met list and I couldn't offer them anything.
+- Lunch over, so I put the phone down.
+
+**Diplomatic log:**
+| Who | What happened | Response | Understood why? |
+|---|---|---|---|
+| Bryn | Truce expired overnight; food supply still binding 6 more days | n/a | Yes, from the small print. Feels lopsided |
+| Bryn | I offered a 12h truce, nothing attached | **Counter-offer: pay 8 coin** | Yes, and this is the first time anyone has "replied" to me |
+| Bryn | Tried to counter with 5 coin | Blocked: "Can offer again in 30m" | Yes, but it defeats the Counter button |
+| Bryn | Accepted the 8-coin truce | Truce 12h active | Yes |
+| Alden | Checked mood after my Kara truce | No reaction; gift memory +5 → +3 | Partly. Decay makes sense, but silence about the Kara deal doesn't |
+| Planetary Defense | Took 83 tiles, a town and my AFC overnight | No way to contact them or even see who they are | No |
+| Anyone → me unprompted | — | Nothing | — |
+
+**What happened while I was away:** The game told me nothing on open: no summary, no alert, no badge. I only found the attack because I opened the Chronicle out of habit. Bryn's truce ended and both my food supplies paused because food is at 0 (the attack may be why). Kara's truce is still running. None of my "friends" did anything, and nobody offered me anything.
+
+**Confusion points:**
+- **Who is Planetary Defense?** They took a town and my AFC, but they're not on my Diplomacy list, the tile shows no owner, and there's nothing I can do diplomatically. Stuck about 1 min, didn't recover.
+- Counter → "You recently made Bryn this kind of offer". The counter screen invites haggling and then refuses it. Stuck about 30 s, then gave up and paid full price.
+- "Review supply" opens a new-deal editor. The actual agreement terms sit at the very bottom, under the editor.
+- "Reading Bryn's mood…" never resolved before I sent the offer, so I had no would-accept preview for that one.
+- The truce lasts 12h but the food supply I paid with binds me for 7 days, and "only war between you ends it early". After one day I'm still paying for a truce that has ended.
+- "Lost your AFC (Automated Fabrication Complex, not a town)" is fine, but the summary also says "-1 town lost" and I can't tell which town.
+- Every AI still opens with "Cautious. X is looking for peace". Only the reason changes (armies spent / food running out).
+
+**Almost-quit moments:** Finding out from the Chronicle, not a notification, that someone I can't even name took a town of mine overnight. That's half of my "betrayed with no recourse" trigger: there's no one to negotiate with and no way to ask my ally Alden for help. Bryn's counter-offer pulled me back.
+
+**Delights:**
+- **Bryn counter-offered.** The first time an AI answered me with terms of its own instead of yes or no, with proper Accept / Counter / Decline buttons and a 7-day expiry.
+- The counter screen shows Bryn's current mood reason ("food is running out") and remembers my past payments.
+- The cooldown now shows a time ("Can offer again in 30m"), which yesterday's "recently made this kind of offer" didn't.
+- The agreement detail is clear and honest: what I supply, what I receive, and "only war between you ends it early".
+- Two-step Accept → Confirm before paying.
+
+**Time to first meaningful action:** About 60 s (opened Alliances & Supply and saw both supplies paused). The first real deal was about 2 min in (Bryn truce accepted).
+
+**Tech issues:**
+- 375x667 gave an exact 750x1334 frame today, so no fallback was needed.
+- A "Server update in progress · Reconnecting automatically · 1–2 minutes" banner was again faded behind other panels. The deal preview stuck on "Reading Bryn's mood…" while it was up.
+- Screenshots often lagged one action behind (possibly harness). The first Truce 12h tap seemed lost and the panel looked unchanged after the Cancel tap.
+- The Explore button and card-hand widget sit on top of the Diplomacy grid and the tile info sheet, covering empire names and the tile coordinates.
+- Chronicle "Show" moved the map behind the still-open Chronicle, so it looked like nothing happened until I closed the panel.
+- No frame-rate / 2D prompt seen.
+
+**Mood:** 5
+**Open it again tomorrow?** Y, but only just. Bryn's counter-offer shows the AI can actually bargain, and that's exactly what I want. But I lost a town to a faction I can't see or talk to, my ally didn't react, nobody warned me, and I'm paying 8 of my 12 coin to keep a Vengeful neighbour quiet while I'm also still bound to feed them for 6 days. Tonight I want to know who Planetary Defense is and whether Alden will help. If there's no answer, my patience is running out.
