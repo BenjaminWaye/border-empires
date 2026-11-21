@@ -40,3 +40,43 @@
 **Open it again tomorrow?** Y. It's fair and has no pressure at all, and I want to see the hydrogardens and the next town. But with 0 coin and a 34h wait it feels slow, and there's nothing to spend real money on, so I can't "invest" in it. I'm curious, not hooked.
 
 Shop inventory (Day 1): **nothing**. No store, no IAP, no premium currency, no cosmetics beyond a free name/colour pick, no supporter option. The only external link is the Discord. I'd happily pay for empire banners/crests (the letter-tile avatars in Diplomacy are plain), Photo-mode frames/filters with a share button, or a cosmetic-only supporter badge. A season pass would be fine if it were cosmetic only.
+
+## Day 1 · 23:10 (run clock 01:04) · 7 min
+
+**Why I opened it:** Evening on the sofa. I wanted to see whether the hydrogardens and the new town paid off, and check the shop one more time.
+**What I did:**
+- Loaded straight onto Voltvault. The "3 sealed charges" popup was back, so I closed it.
+- Towns: only 1 town is listed (Voltvault, 15 coin/day, "City in ~7d"). My capital isn't counted. Queued a **Farm Plot** from the town's Build tab (150 manpower, 1 min). The placement flow highlights the glowing plots and has a "Build here" button. Nice.
+- Tracker: "Next Manifest 40 Coin · ready in 30h 51m". I still had 4 Coin, the same as at lunch.
+- Shop re-check: Settings is unchanged. "Diagnostics & Support" sounded like a support pack but is just debug info. Gameplay has a "Get Rally Link" invite with no reward attached. The empire emblem (a plain "V" tile) can't be tapped or customised. **Still no shop, premium currency, cosmetics or supporter option anywhere.**
+- Garrison Many: selected 3 tiles under Voltvault, 60 manpower. It's quick and clear.
+- Tapped a structure north of Voltvault. It was a dormant **Waystation** ("When claimed: one random bonus"). Expanded to it for 10 manpower, then tapped Activate. Got a "Waystation activated, Discovered: Food site" card. "Random bonus" made me think of loot boxes for a second, but it was free.
+- Chronicle: "Since you left: Gained 1 tile." The World tab's headlines (Heaviest Defeat, Fiercest Attacker, Under Siege) were fun to read. I'm #30.
+- Opened the minimap with the magnifier and jumped to my capital. The hydrogardens are active (+2 FOOD slot each) and the domes look lovely.
+- Expanded west, ticked auto-garrison for towns/docks, built 2 Relay Beacons (one from the tracker's "Next step"), ran Garrison Many on 3 more tiles, garrisoned a Luxury biota tile (and ticked auto-garrison for those) and started a Hydrogarden on the new grain tile.
+- Dev slots were 3/3, Coin was 4 and the next research was 30h away. There was nothing left to do and nothing to buy, so I put the phone down after about 7 minutes.
+**Confusion points:**
+- The town panel's "Build Farm Plot" row looked like a description, not a button. The first tap seemed to do nothing, but the placement view appeared on my next action. Lag, not the game. About 10 s.
+- The House Charges panel still opens looking empty ("Keeping 2 of 3…" and a big blank area). The cards only appear when I scroll, and then the sticky "Keeping 2 of 3" banner covers the top of the first card. The map icon reads "0/2" while the panel says "Keeping 2 of 3", and I can't tell which number matters.
+- The Waystation "Activate" prompt popped up half off the top edge of the screen.
+- I couldn't tell my territory from my vision. The white outline is bigger than my pink (garrisoned) land, so I tapped tiles inside the outline expecting them to be mine. Some were "Unclaimed".
+- The Ranks Town Control track still puts my "VE" badge at the top with 1/200 towns, above Alden on 16/200.
+- The placement bar says "click a tile to move". On a phone that should say "tap".
+- Coin read 4 at lunch and still 4 tonight, and the research ETA barely moved (34h → 30h 52m). I don't really understand how Coin builds up.
+**Almost-quit moments:** No anger. It just fizzled out: after 7 minutes every slot was busy, Coin was stuck at 4 with research 30h away, and there was nothing to do or buy. That's the "drift away" feeling, not a rage-quit.
+**Delights:**
+- Still no ads, nags, timers or fake offers. It respects me.
+- The Waystation "activated" card and the food-site discovery: a free little surprise.
+- The Farm Plot placement with glowing plots and "Build here" is very clear.
+- Auto-garrison checkboxes on every tile type mean less tapping.
+- The capital with its hydrogarden domes looks great in 3D. The World headlines are fun.
+**Time to first meaningful action:** about 45 s (queued the Farm Plot).
+**Tech issues:**
+- Viewport: 375x620 gave an 800x600 frame after load. **375x580** gave the correct 750x1160 frame and stayed stable.
+- Taps often registered one action late. Settings "Close" sent me to Back, then into Gameplay. A Close by element ref worked. The magnifier minimap opened one action late, so my next tap landed inside it. Possibly harness.
+- The Waystation Activate prompt was clipped at the top edge.
+- The tile-sheet title is still partly covered by the charges-card icon ("G… LAND", "Ⓒ… (430, 168)").
+**Mood:** 5
+**Open it again tomorrow?** Y, but only out of curiosity. The game is honest and pretty, but tonight I ran out of things to do in 7 minutes. The only lever is a Coin trickle I can't speed up, and there's still nothing I could spend money on even if I wanted to. I'd happily pay for a crest or emblem for my "V" tile, a cosmetic supporter badge, or Photo-mode frames. A cosmetic-only "Founder's" pack would get my money tonight.
+
+Shop inventory (Day 1 evening): **still nothing**. No store, IAP, premium currency, cosmetics beyond the free name and colour, or supporter pack. There's no pay-to-win either. Every leader in Diplomacy and Ranks has the same plain letter-tile emblem, so nobody has bought an advantage.
