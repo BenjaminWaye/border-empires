@@ -63,3 +63,69 @@
 **Mood:** 7/10
 
 **Open it again tomorrow?** Y. I want to see what the drone finds north of the mountain strip, get to the Titanium hint, and find out who Solveig is. I'd like it a lot more if the world map showed the world's edge and the drone came back faster.
+
+## Day 1 · 23:40 (real clock 01:13–01:29, 21 Nov) · 16 min
+
+**Why I opened it:** Late night in halls, can't sleep. I wanted to see what's north of the mountains and chase the Titanium hint north of Mythyrharbor.
+
+**What I did:**
+- Loaded in. The guide finished on its own step: "Tap your manpower gauge". The panel says "Over cap · spend to refill", which answers last session's "is over cap good or bad?" question.
+- Chronicle → World tab: a nice "sector contest" news page (Rasmus lost 815 tiles, Alden is the fiercest attacker, Kara is under siege). I'm #23 now.
+- Overview map: the tiles my drone saw down at Solveig's border yesterday are gone. Only my own land is drawn.
+- Went north of Mythyrharbor and built a Relay Beacon on the tundra (514,16). It revealed a snowy plain with dark specks. Then I found that **Voltorafocus (510,11)**, a tundra town in a valley ringed by mountains, was already mine. I don't remember claiming it. I garrisoned it but got no survey clue this time.
+- Sent the drone over the mountains to the north. While it was out, the overview showed an unclaimed town, **Voltfocus Ring (525,11)**. I expanded to it (4 tiles, 80 manpower), got a "Town captured" card (Tundra Town: -40% coin, -45% manpower) and garrisoned it. That makes 4 towns.
+- Opened House Charges. One I'm keeping is the **Charter of Passage**: build a road of garrisoned land between Voltfocus Ring and **Archarbor Vault**, which is "not scouted yet, about 30 tiles west of Voltfocus Ring". "Show on map" draws a dotted search circle in the fog to the west. A treasure-hunt goal is exactly what I want.
+- Food went 0 → -3 → -7 after the new towns. The Economy panel explained it clearly ("Short 3", town support ×3). Integrity fell 90 → 80% because "sprawling empires take a penalty".
+- Claimed a grain tile at (520,20) by Mythyrharbor, but couldn't garrison it or build a relay there ("Beyond your reach"). Built a Hydrogarden on grain at (542,12) instead, and food recovered to -5.
+- **Big discovery:** I panned north past the top of the map. Tile (504,0) is followed by (510,285), then (520,310) and (514,317). **The world wraps north–south.** It's well over 300 tiles tall.
+- Sent the drone west toward Archarbor Vault (487,16). It took about 7 minutes and came back with "1 waystation", but no vault. "Show" didn't move the camera, and the fog closed back over the area anyway.
+- Sent the drone to (504,0) on the wrap edge and logged off.
+
+**Map of the world so far:**
+- **North strip (y≈5–16):** a band of snow and tundra under a mountain wall that runs along the north. From west to east: **Voltorafocus (510,11)**, a mine in a mountain-ringed valley; my new relay at (514,16); **Voltfocus Ring (525,11)**, mine and unfed; then **Arcfocus Circuit (540,11)**, my home, with a Hydrogarden at (542,12).
+- **Mythyrharbor (512,19)** sits under that strip, with a stray claimed grain tile at (520,20) that's out of reach. "Lumenspire" is a region label in the middle (~525,28).
+- **Southern forest tongue:** 8 Umbrite deposits in the blackwood, the sea to the east, and a Planetary Defense camp as before.
+- **West (x≈483–500):** fog. The drone found a waystation near (487,16). **Archarbor Vault** should be about 30 tiles west of Voltfocus Ring, so x≈495, but it hasn't shown up yet.
+- **The edge:** there's no north edge. y=0 wraps around to y≈318, so the planet is a loop at least that tall. I haven't checked east–west yet.
+- **Rivals:** Solveig is still far SW (x≈420–510, y≈38–45). Diplomacy still says "Empires you've met: 0" and lists 37 not met. Alden leads Town Control with 16/200; I have 4/200.
+
+**Confusion points:**
+- Voltorafocus (510,11) and Voltfocus Ring (525,11) sit next to each other with near-identical names. The floating labels also swap places depending on the view (the same spot showed "Voltfocus Ring" once and "Arcfocus Circuit" another time), and I lost track of which town was which for a few minutes.
+- I don't know how Voltorafocus became mine. I tapped one fog tile and closed a panel, and suddenly (512,13) was "Your frontier" and a third town appeared. I recovered, but I'm still not sure I did it.
+- Drone reveals don't last. The town and waystation it found north (Chronicle: "found 1 town, 1 waystation (525,11)") turned out to be just Voltfocus Ring, which I was already taking. The west waystation vanished back into fog, and the overview never shows anything the drone saw. For a mapper, this is the most frustrating thing.
+- The overview never shows the wrap. I only found it by tapping coordinates, and there's no world outline or "you are here on the planet" view.
+- I could claim the grain at (520,20), but then couldn't garrison it or put a relay on it ("Beyond your reach"). The game let me spend manpower on a tile I can't use.
+- Empire Integrity punishes the exact playstyle my profile pushes (lines toward the unknown). That's fair, but it's the first real "exploring is punished" signal. At 80% it's still a net +9%, so it's mild for now.
+- The scout report's "Show" button did nothing (tried twice, possibly harness). After I garrisoned Voltfocus Ring, a "!" alert told me it was unfed, but I'd only have found that by tapping it.
+- The Chronicle didn't list today's events at first (still "yesterday 22:04"). It caught up a few minutes later.
+
+**Almost-quit moments:** Around 01:24–01:28 I was just staring at the map waiting for a 7-minute drone trip, with no other scouting tool and fog everywhere. At midnight that's where I'd normally close the app. The wrap-around discovery is what kept me curious.
+
+**Delights:**
+- **Finding out the world wraps** (y=0 → y=318). As a geography nerd, this was the best moment of the session.
+- The Charter of Passage card: a named, unscouted destination ("Archarbor Vault, ~30 tiles west") with a dotted search circle on the map. It's a real treasure hunt.
+- Another unclaimed town to grab, with a "Town captured" card that describes its character (Tundra Town).
+- The Economy and Integrity panels explain things in plain words. The coin question from last time is answered (+29/day from towns and the AFC).
+- World news in the Chronicle makes the 37 other empires feel real even though I haven't met any.
+- The snowy valley ringed by mountains around Voltorafocus looks great in 3D.
+
+**Time to first meaningful action:** ~45 s (load ~12 s, then the guide's last step and the Chronicle, then I tapped the Mythyrharbor tundra and built a relay).
+
+**Tech issues:**
+- Phone frame: 375x620 first gave a 750x1240 frame, but after load it switched to 800x600, so I used **375x580** (frame 750x1160 confirmed for the rest of the session).
+- Load ~12 s ("Securing session → Drawing your map, step 5 of 5"). No 2D-switch prompt.
+- The screen often lags one action behind. Several close-X taps landed on the map underneath and opened tile panels (mountain (533,25), snow (512,13), a Build sheet). One of those may be how (512,13) got claimed. Possibly harness.
+- Dragging on sheets selects text in blue (House Charges, the Build sheet) instead of scrolling or dismissing them. Mouse-wheel scroll didn't scroll the House Charges list.
+- The round House-charges button floats over the scout report's "Show" button and over the tile-sheet actions ("Build Relay Beacon", "Abandon Territory"), the same problem as last time.
+- The House-charges "3 sealed charges" toast came back right after I dismissed it.
+- The camera kept drifting after taps and drags (it may have been following the drone), so tile panels sometimes opened for a different tile than the one I tapped (I asked for (511,7) and the drone went to (507,7)). Possibly harness.
+- The unexplored-tile panel's "Scout drone is out, back in 19s" didn't update live, so Explore stayed greyed out until I reopened the panel.
+- The "Unexplored" title still overlaps the "Unexplored — terrain unknown" chip.
+- On the Resources lens, Titanium's legend grey is the same as the snow/tundra terrain grey, so I couldn't tell whether the northern band is titanium or just snow.
+- The floating "Expand To" label on the map is huge and covers the tiles around the target.
+- The overview-map button at the bottom left changes icon (magnifier, pickaxe, resource cubes), which made it hard to recognise.
+- The Ranks Town Control chart still puts my "WA" token at the top with 4/200 towns, while Alden leads with 16.
+
+**Mood:** 6/10
+
+**Open it again tomorrow?** Y, just about. The wrap-around and Archarbor Vault are good hooks, and I want to know what's at (504,0) on the other side. But 7-minute drone trips and reveals that disappear into fog make scouting feel slow and forgetful. If the map remembered what I'd scouted, I'd be a 7–8.
