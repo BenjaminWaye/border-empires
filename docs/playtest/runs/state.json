@@ -87,6 +87,10 @@
   "d2-0325-snacker": {
    "finishedAt": "2026-11-21T02:29:20.427698+00:00",
    "summary": "Mood 6/10: Garrison is a quick one-tap win, but coming back felt silent and a little worrying. Biggest friction: popups and nags interrupt the guide (two survey modals in a row, the AFC choose-one again), while the food deficit goes unexplained."
+  },
+  "d2-0740-strategist": {
+   "finishedAt": "2026-11-21T06:54:12.832073+00:00",
+   "summary": "Mood: 3/10. Overnight Planetary Defense destroyed the AFC with no warning, leaving an empire he could not recover. Biggest friction: soft-lock \u2014 AFC replacement 160 gold at 0 coin income, no garrison/build without AFC, recovery screens contradict (20 vs 160 gold, +24 vs 0/day, in reach vs beyond reach); only way out is respawn."
   }
  },
  "lock": null
