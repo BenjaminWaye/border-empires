@@ -33,3 +33,4 @@
 - 2026-11-21 14:53 CET: pt-predator FIRST COMBAT (Run 4): Oskar raided 1 tile, Chronicle 'Show' located him, Jay won an attack (Victory card). Bugs: drone route planner swallows normal map taps as waypoints after launch (~5×); Diplomacy 'Met 0' / 'Our borders don't meet' right after Oskar's attack; March slider 833 vs 'March sent' 1,530; MP 2,461 → 1,047 in ~8 min with no breakdown; Victory card says 10 MP lost vs ~125 observed.
 - 2026-11-21 16:40 CET: staging deployed, 17a1710ba → deba1c501 (#2916 )
 - 2026-11-21 16:45 CET: pt-optimiser CHURNED — uninstalled at d2-1245 after Planetary Defense took her only town; remaining Priya slots marked SKIPPED.
+- 2026-11-21 17:28 CET: pt-citybuilder: expanding near Planetary Defense queued an attack he didn't intend (possibly a mis-tap on a resizing tile sheet), lost 6 tiles, best town's growth paused ~60 min for 'nearby war'. 3rd persona with an unchosen fight from Expand (Gerald, Mateo Run 3, Dev).

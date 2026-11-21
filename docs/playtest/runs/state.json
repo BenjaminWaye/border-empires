@@ -143,6 +143,10 @@
   "d3-2110-optimiser": {
    "finishedAt": "2026-11-21T15:42:15.316084+00:00",
    "summary": "SKIPPED: persona quit and uninstalled (d2-1245, Planetary Defense took her only town). Not played."
+  },
+  "d2-1700-citybuilder": {
+   "finishedAt": "2026-11-21T16:29:01.340065+00:00",
+   "summary": "Mood: 6/10. Towns grew a lot overnight and Hydrogardens took food +2 \u2192 +16; Economy panel and beacon reach preview are the best planning tools yet. Biggest friction: dragged into a war he never chose (an unintended attack queued next to Planetary Defense) that paused his best town's growth and cost 6 tiles, with no clear warning."
   }
  },
  "lock": null

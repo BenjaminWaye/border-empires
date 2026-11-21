@@ -38,3 +38,4 @@
 - d3-0930-optimiser (finished Sat 16:42, -1008 min after slot start): SKIPPED: persona quit and uninstalled (d2-1245, Planetary Defense took her only town). Not played.
 - d3-1300-optimiser (finished Sat 16:42, -1218 min after slot start): SKIPPED: persona quit and uninstalled (d2-1245, Planetary Defense took her only town). Not played.
 - d3-2110-optimiser (finished Sat 16:42, -1708 min after slot start): SKIPPED: persona quit and uninstalled (d2-1245, Planetary Defense took her only town). Not played.
+- d2-1700-citybuilder (finished Sat 17:29, 29 min after slot start): Mood: 6/10. Towns grew a lot overnight and Hydrogardens took food +2 → +16; Economy panel and beacon reach preview are the best planning tools yet. Biggest friction: dragged into a war he never chose (an unintended attack queued next to Planetary Defense) that paused his best town's growth and cost 6 tiles, with no clear warning.
