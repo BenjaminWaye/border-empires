@@ -80,3 +80,50 @@ Shop inventory (Day 1): **nothing**. No store, no IAP, no premium currency, no c
 **Open it again tomorrow?** Y, but only out of curiosity. The game is honest and pretty, but tonight I ran out of things to do in 7 minutes. The only lever is a Coin trickle I can't speed up, and there's still nothing I could spend money on even if I wanted to. I'd happily pay for a crest or emblem for my "V" tile, a cosmetic supporter badge, or Photo-mode frames. A cosmetic-only "Founder's" pack would get my money tonight.
 
 Shop inventory (Day 1 evening): **still nothing**. No store, IAP, premium currency, cosmetics beyond the free name and colour, or supporter pack. There's no pay-to-win either. Every leader in Diplomacy and Ranks has the same plain letter-tile emblem, so nobody has bought an advantage.
+
+## Day 2 · 23:12 · 9 min
+
+**Why I opened it:** My only session today, on the sofa late in the evening. I wanted to see whether the coin had built up enough for the next research, and to check the shop one more time.
+**What I did:**
+- Loaded straight onto Voltvault. A "Lena's Concord proposes an alliance" banner was waiting, and I tapped Accept (it showed "Sending…", then cleared).
+- Chronicle → Yours: "Last 24 hours +2 claimed, -0 lost, 4 built". Everything listed was my own work from last night. There was also a "Signs of Crystal nearby" survey card.
+- Manifest: next research **40 Coin, I have 30**. I can't commission it yet.
+- Towns → Voltvault → Build Farm Plot twice ("Build here", then "Place another"). Each took 1 minute and both finished while I looked around.
+- Diplomacy → Alliances & Supply → Trade resources with Lena: I can offer Coin, "Coin per hour" or Food supply. Lena only has 5 coin, so there was nothing worth trading, and I cancelled.
+- **Shop check:** Empire page (rank #29, 28.0 net coin/day, plain "V" emblem that does nothing when tapped) and Settings (Account, Gameplay, Email Notifications, Diagnostics & Support) are both unchanged. Chronicle → Updates is all scout-drone fixes. **Still no shop, store, premium currency, cosmetics or supporter option.**
+- Sent the scout east: +168 tiles, 1 Town, 1 Waystation. Expand To on the town (42 manpower) and on the waystation (56 manpower). There was a clear "Expansion queued, #2 in your queue" card.
+- A "Town Captured: Vesperenaerie Lens" card appeared (+10 coin/day, +300 manpower cap). Auto-garrison immediately queued 7 numbered tiles around it, which filled the 3 dev slots by itself.
+- Queued a Farm Plot in the new town.
+- Activated the waystation: "+1,000 Manpower (can exceed your cap)". Lovely.
+- Used Garrison Many on 4 tiles around the new town (80 manpower) to try to fix Integrity.
+- Sent the scout north (tapped the fog directly) and got +209 tiles, nothing special. Peeked at the World headlines, then put the phone down.
+**What happened while I was away:** Coin went from 4 to 30 (the Empire page explains it: 28/day net). Food went from 14 to 16. An AI or player had offered me an alliance. Nothing attacked me. The game showed me this clearly through the Chronicle and the banner. What I noticed myself: the research is still just out of reach, at 30 of 40.
+**Confusion points:**
+- **Integrity kept falling: 100% at the start of the week, then 90% → 88% → 83% → 79% → 74% → 72% tonight, while I was garrisoning tiles to fix it.** The explainer says new empires stay at least 90% until 50 garrisoned tiles, so taking the new town pushed me past that and the floor vanished. Garrisoning more tiles near the town made it worse, not better, because each new tile adds open sides. "Show weak tiles (31)" gives a list of coordinates like "(427, 148) 4 open sides…", which is hard to act on from a phone. I felt punished for capturing a town. About 2 min, not resolved.
+- The Explore button disappeared from the map after the first flight, even though the AFC page said "Scout drone 7/8". I only found out by accident that tapping the fog directly starts a route. About 1 min.
+- The "Founding Concession" I picked yesterday as "Free" shows on the AFC page as "+50% Coin | −2 FOOD slots each". I hadn't noticed it had a cost.
+- The Expand To tile sheet shows **two identical "Expand To" buttons** at once: one floating over the map and one in the sheet.
+- The House Charge card is labelled "✦ Common · +1 Domain". A rarity word on a card is pure gacha language, even though no money is involved. The panel still opens blank for about 1 second before the card draws (better than yesterday's scroll-to-find).
+- The Trade screen says "Coin per hour", but everywhere else in the game says coin per day.
+- In the Alliances panel, a big red **Break Alliance** button sits directly above Trade resources. That's an easy mis-tap for something you can't undo.
+- Ranks Town Control still puts my "VE" badge at the very top.
+**Almost-quit moments:** None from pressure. The low point was watching Integrity slide to 72% (and the income bonus with it) right after the most exciting thing I did all session. If it keeps falling I'll stop expanding, and then there's even less to do.
+**Delights:**
+- This session actually had stuff to do. Scout → find a town → expand → "Town Captured" card in about 2 minutes was the best loop so far.
+- Waystation +1,000 manpower: a free, generous surprise with nice art.
+- Auto-garrison picked up the new town on its own, and farm plots finish in 1 minute.
+- The "Build here" placement bar now says "tap", not "click".
+- Still no ads, no nags, no countdown offers. I accepted an alliance without anyone asking me for money.
+**Time to first meaningful action:** about 15 s (accepting Lena's alliance), or about 60 s to the first build (Farm Plot).
+**Tech issues:**
+- The renderer was **2D** this session (`?renderer=2d`, as the launch instruction asked), not 3D.
+- Viewport: 375x580 gave a 750x1160 frame at first, then flipped to 800x600 after load. **375x540** gave a stable **750x1080** frame.
+- The screen often lagged one action behind. The Infrastructure tab opened after my next tap, a Dev-tracker tap landed on a map tile, the Integrity "Close" tap seemed to hit a weak-tile row and jumped the map to Voltvault, and the trade Cancel needed a second try. Possibly harness.
+- The Explore button and the charges icon float over open panels (Chronicle, Manifest, Towns, Diplomacy, Empire, Settings) and cover text.
+- The scout report bar and the charges icon cover the tile-sheet title ("JUNGLE (437, 159)… Dormant" was half hidden).
+- The waystation "Reward available · Activate" prompt was hidden behind the Victory Race box at the top right.
+- Mouse-wheel scroll doesn't zoom the map (pinch isn't possible here, so I'm not counting it).
+**Mood:** 6
+**Open it again tomorrow?** Y. Tonight was more fun than last night: a new town, a free +1,000 manpower and an ally. But I'm still stuck at 30/40 coin for the next research, the Integrity drop made me nervous about growing, and there is still nothing at all to spend real money on. A cosmetic emblem for my plain "V" would have sold itself tonight, right after the Town Captured card.
+
+Shop inventory (Day 2): **still nothing**. No store, IAP, premium currency, cosmetics (beyond the free name and colour), season pass or supporter pack. No pay-to-win and no pressure. The nearest thing to an economy with other people is ally trading (Coin, Coin per hour, Food), and that's all in-game. Places I'd have paid tonight: an emblem or crest after capturing a town, and a cosmetic frame on the "Town Captured" card.
