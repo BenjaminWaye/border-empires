@@ -119,3 +119,33 @@
 - Sealed-charges tip reappears every session after closing it (4th time).
 **Mood:** 7
 **Open it again tomorrow?** Y — food went green and the drone gave me a quick +90; but if the next step really is "plan a Relay Beacon" I'll probably just garrison things and ignore the guide.
+
+## Day 2 · 18:30 · 1.5 min
+
+**Why I opened it:** Stuck in the Tesco queue after shift — one quick drone run before I reach the till.
+**What I did:**
+- Opened onto the map (loading card "Drawing your map… Step 5 of 5, about 4s left", ~10 s). Food still green **1**. Guide still on "No food in your reach: build a Relay Beacon…" at 10/16, with the Explore pill floating on top of its "Show me"/"Skip" buttons.
+- Tapped Explore → nothing the first time; second tap → "Tap fog" mode.
+- Tapped the fog by the mountains → waypoint 1, "Go 22s". Tapped Go → got a second waypoint instead. Tapped Go again → the explore bar vanished and a "Sand · Unclaimed · Expand To (3 expand, 30 manpower, ~23s)" panel opened under my thumb, with the sealed-charges tip on top of it.
+- Shrugged and tapped Expand To. Drone was actually flying (11 s timer bottom-left). Manpower 4,936 → 4,926 → 4,906.
+- A "Beyond Your Reach" paragraph popup appeared. Read the title only, tapped Got it.
+- Drone card "+113 Tiles" landed on top of that popup. Closed it (took two taps).
+- Guide came straight back with the Relay Beacon paragraph. Tapped "Show me" → nothing moved. Queue moved. Closed the app.
+**What happened while I was away:** Nothing told me. Food stayed green 1 (good — the bus garrison stuck). Manpower exactly where I left it (4,936, pink "over cap"). Integrity showed 100% at open then dropped to 91% a second later, same as every time.
+**Confusion points:**
+- Go didn't seem to send the drone — it added a second waypoint, then the next tap opened a tile panel. Only the 11 s timer told me the drone had gone. ~10 s, recovered by luck.
+- "Beyond Your Reach" — a 4-line paragraph. Skipped it. Not sure if my new sand tile will be "lost".
+- "Show me" on the Relay Beacon step did nothing visible (again, like Day 1). Guide has been stuck at 10/16 for three sessions now.
+- Integrity flicking 100% → 91% on every open with no explanation.
+**Almost-quit moments:** The Go button turning into "add another waypoint" and then a tile panel — felt like the screen was fighting me. And the guide reopening the Relay Beacon paragraph a third session in a row.
+**Delights:** "+113 Tiles" from one drone — still the nicest little pop. Food staying green while I was at work.
+**Time to first meaningful action:** ~25 s of game time (load ~10 s, Explore needed two taps, fog tap). First thing that actually *finished*: drone +113 at ~50 s.
+**Tech issues:**
+- Harness: 375x460 got rescaled to an 800x600 frame during load; final phone size 375x420 (frame 750x840).
+- Screen lagged ~1 action behind (Explore first tap, Got it, closing the +113 card each looked like they did nothing until the next screenshot) — possibly harness.
+- Explore pill sits right on top of the guide's "Show me"/"Skip" buttons (5th session with overlapping floating UI).
+- Go tap produced a second waypoint instead of launching (possibly harness lag, but it felt like a mis-tap).
+- Sealed-charges tip popped up again over the tile panel (5th time).
+- Popups stack: drone result card sat on top of a tooltip, both needing closing.
+**Mood:** 6
+**Open it again tomorrow?** Y — the drone and green food still give me my little hit, but the guide's been nagging the same Relay Beacon step for a day and the screen keeps stacking things under my thumb; I'm starting to just ignore the guide.
