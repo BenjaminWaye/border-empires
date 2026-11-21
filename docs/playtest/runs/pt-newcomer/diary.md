@@ -58,3 +58,58 @@
 - No low-frame-rate / 2D prompt seen. No load errors.
 **Mood:** 5
 **Open it again tomorrow?** Y — probably, but mostly to see my town grow and the farms. The world is pretty enough to pull me back; the menus are not. If tomorrow is more waiting on drones and words I don't know, I'm out.
+
+## Day 2 · 19:11 · 9 min
+
+**Why I opened it:** After dinner. I wanted to see whether my little town and farms had grown overnight.
+**What I did:**
+- Opened the app and landed straight on my town. There was no "welcome back" message. Opened the Chronicle to find out what had happened.
+- Tapped my town. It showed "Growth to City · City in ~4d" and "Coin +18/day", the first goal I fully understood. Built 2 more Farm Plots (glowing plot picker, 1-min timers, progress bars in the Tracker). Food went 9 → 11.
+- Opened the Manifest because of yesterday's "Signs of Titanium… Research its Manifest" clue. The next item costs 40 Coin and I have 26, and there was no Titanium item I could see.
+- Tapped "View" on the Titanium clue. The camera flew to a blank patch of brown fog behind the panel, with no marker.
+- Sent a drone into that fog (Explore → tap fog → Go). The trail looked lovely, but it found "+157 tiles" of lake. No Titanium.
+- Found "Your Empire · Rank #29" and "House Charges: secret goals near your landing". The charge cards are lovely, illustrated quest cards: "Road of Vesperaerie Circuit and Vesperfocus Ring" (join two towns with a road) and "Three Metropolises of the Khazhold Expanse".
+- "Show on map" showed two dotted circles in fog, far west of me. Tapping the fog plotted a drone route (nice!). The drone flew for 2m15s and found "+286 tiles" of grey rock. The quest towns were still not visible.
+- Opened the minimap with the magnifier and tapped my land to fly home. Saw a lovely zoomed-out "Meadowmere" diorama.
+- Tapped two tiles next to my border and pressed "Expand To" (24 manpower each). They went into a "Queued expansions" list and finished.
+- Tapped the new tile. It said "Your frontier" but also "Beyond your reach", and Garrison and Build were greyed out. The ⓘ said this land is "claim only… lost if cut off". Stopped there.
+
+**What happened while I was away:** The game told me nothing. The Chronicle only had yesterday's entries ("Last 24 hours: +4 claimed, 6 built"). Coin had only reached 26 overnight, and Integrity read 100% on load, then 90% a second later. Nobody attacked me, and Diplomacy still says I haven't met anyone. It felt like the world had paused while I was gone, not like my town had been busy.
+
+**Confusion points:**
+- No next step on return. The guide finished yesterday, and the Tracker only says "Dev slots 0/3 · Garrisons and builds running at once". I had to pick things to poke at. Stuck ~30 s, then recovered by tapping my town.
+- Titanium clue: "Research its Manifest to reveal deposits", but the Manifest has no Titanium entry, and the next one costs 40 Coin while I earn 18/day. "View" just pans to empty fog, with no marker or explanation.
+- House Charges: a great idea, but both quests are about towns I can't see, far away in fog. Two long drone trips didn't uncover them. I don't know how to get there.
+- After closing the "Showing: Road of…" popup, the dotted quest circles disappear, so I can't keep them on screen while I explore.
+- "Expand To · 2 expand — 24 manpower". What is "2 expand"? Then the top bar said "Dev 0/3 · → 1 queued". Why queued if all 3 slots are free?
+- "Cancel All Waypoints (1)": waypoints? I wasn't plotting a route.
+- The tile I just expanded to says "Your frontier" AND "Beyond your reach". The explanation ("Reach: 3 tiles from garrisoned towns (more with Dominion), 5 from Relay Beacons… claim only, no garrison or build, lost if cut off") felt like a rules page. It also told me I'd spent manpower on land I might lose. That made me feel punished for not knowing.
+- New unexplained words today: House Charges, Domain (+2 Domain / +3 Domain), Charter of Passage, Town tier / Metropolis, Sector Contest, Victory race / "holding a path" (still), Reach, Dominion, frontier (still), waypoints, queued expansions, "2 expand".
+- Scroll-to-zoom: scrolling down didn't zoom out, but scrolling up did zoom in. I used the magnifier → minimap to get my bearings instead.
+
+**Almost-quit moments:**
+- ~5 min in, during the second 2-minute drone wait. It turned up grey rock and no quest towns. That's the same "wait and get nothing" feeling as yesterday.
+- At the end: "Beyond your reach… lost if cut off" right after spending manpower to grow. That's where I closed the app for the night, about 6 minutes early.
+
+**Delights:**
+- "Growth to City · City in ~4d", a clear, gentle goal for my town. Love it.
+- Farm Plot building is still the cosiest thing in the game: glowing plots, little timers, Tracker progress bars.
+- House Charge cards look like proper collectible cards, with art, a flavour quote and a plain one-line goal ("Join X and Y with an unbroken road"). This is the kind of goal I want.
+- Tapping fog to send a drone straight there. The glowing dotted route and the "Go 2m 14s" button are very intuitive.
+- The minimap and the zoomed-out "Meadowmere" diorama with my name across it.
+- Still safe: nobody has attacked me.
+
+**Time to first meaningful action:** ~70 s (queued a Farm Plot from the town sheet).
+**Tech issues:**
+- Right after load, the screenshot frame came back 800x600 again (same as Day 1). Re-applying 375x667 fixed it. Final size 375x667 (frame 750x1334). Possibly harness.
+- The screen lagged one action behind several times. Once, a scroll still running moved the House Charges list under my tap, so I hit the wrong card's "Show on map". Possibly harness.
+- Chronicle "View" on the Titanium clue looked like it did nothing (two taps). The camera had actually moved behind the full-screen panel to empty fog. No marker.
+- The Explore button and the House Charges card-stack icon draw on top of the Chronicle and Manifest panels and overlap their text. The drone timer pill overlaps the Diplomacy grid.
+- The House Charges card-stack icon overlaps the tile sheet title ("PL[icon]NS (418, 3…", "Your [icon]ntier").
+- The "Showing: Road of…" popup stays on top of the minimap overlay.
+- The Explore button disappeared from the map for most of the session after the first drone (drones still worked by tapping fog).
+- Integrity showed 100% on first frame, then 90% a second later.
+- Floating build timers (00:54 / 00:41) seemed to sit on the wrong plots relative to the Tracker's coordinates.
+- No low-frame-rate / 2D prompt. No load errors. Load ~5 s ("Drawing your map… Step 5 of 5").
+**Mood:** 5
+**Open it again tomorrow?** Y, but only just. My town becoming a City in 4 days and the charge cards are real reasons to look again. But today I mostly sent drones that found nothing, and I learned that the land I bought can be "lost if cut off". If Day 3 starts with no hint of what to do next, I'll close it within a few minutes.

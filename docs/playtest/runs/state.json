@@ -155,6 +155,10 @@
   "d2-1830-snacker": {
    "finishedAt": "2026-11-21T17:43:01.853684+00:00",
    "summary": "Mood: 6/10 (open again tomorrow: Y). The drone and green food still give small wins, but the guide is stuck. Biggest friction: things stack under the thumb (Explore over guide buttons, Go adds a waypoint instead of launching, popups over popups); guide stuck on the Relay Beacon step for 3 sessions and 'Show me' does nothing."
+  },
+  "d2-1900-newcomer": {
+   "finishedAt": "2026-11-21T18:20:41.873283+00:00",
+   "summary": "Mood: 5/10. Sam would open it again on Day 3, but only just. Biggest friction: coming back there's no next step, and every lead (Titanium clue, quest towns, expanding) ends in fog, waiting, or a rule that punishes her."
   }
  },
  "lock": null
