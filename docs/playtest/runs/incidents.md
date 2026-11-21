@@ -27,3 +27,5 @@
 - 2026-11-21 12:40 CET: staging deployed, 557fb9d2b → ed3be148f (#2903 #2913 #2911 #2904 #2909 #2910 )
   (changelog on load: 'Scout drone: see it fly, see what it found', 'Scout drone slower and fits your phone', 'Planetary Defense camps grow slower, raid less and stand out')
 - 2026-11-21 12:45 CET: Planetary Defense (4th persona): pt-diplomat lost 83 tiles, a town and her AFC 08:45–08:52 (before the 12:40 PD-tuning deploy); no alert on login; PD not in Diplomacy; captured tile shows no owner. Expired-truce supply deal still binds 6 more days, paused at 0 food.
+- 2026-11-21 12:55 CET: staging deployed, ed3be148f → 3b7c07b06 (#2912 )
+- 2026-11-21 12:57 CET: Planetary Defense (5th persona): pt-optimiser lost her ONLY town (Aeldormere Bower) at 09:48 plus 2 Manufactories and a Farm Plot (09:45–09:53), 59 tiles in 24h; coin 49.7 → 11.3/day; no warning/alert; Diplomacy still 'haven't met any other players'. Persona quit (2/10). Coin stock short of income-rate prediction for the 2nd session running; 200 MP fell with no action.

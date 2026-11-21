@@ -104,3 +104,35 @@
 **Tech issues:** Pane scaled 375x500 to 800x600 this time. Settled on **375x460 (frame 750x920)**. Panels/map lagged one action. Two taps fell through to the map after a panel closed (possibly harness). Wheel scroll in Chronicle didn't move until a later tap. No 2D-switch prompt.
 **Mood:** 6
 **Open it again tomorrow?** Y, tonight, but only to find out how to defend frontier and who Planetary Defense is. If I lose grain again overnight with no counter, I'm out.
+
+## Day 2 · 12:45 slot (played 12:56–~12:58 wall clock) · ~2 min, quit
+
+**Why I opened it:** Lunch check-in. I wanted to confirm food was still 5/5 and income still ~49.7/day, and to see whether Planetary Defense had taken more grain.
+**What I did:**
+- Loaded in: coin **31**, food 0, Integrity 93%, manpower **1,296, "Capacity 870, over cap"**. Capacity had been 1,050 with the town, so that already looked wrong. Guide still at 11/16, and the charges toast was back again.
+- Closed the toast and opened Chronicle. Last 24h: +17 claimed, **−59 lost, −1 town lost**, 7 built.
+- Entries from 09:45–09:53, all within an hour of my morning session: "Lost 2 tiles to Planetary Defense · incl. your Manufactory ×2" (09:45), **"Lost Aeldormere Bower to Planetary Defense · 23180 population remaining"** (09:48), "Lost 1 tile" (09:48), "Lost 2 tiles · incl. your Farm Plot" (09:53).
+- Towns tab: **"0 towns · No towns yet"**.
+- Economy: coin **+11.3/day** = AFC 10.0 + Integrity 1.3. Food 2/2 "Full", from Farm Plot ×2 and used by Manufactory ×2. Those Manufactories feed a town I no longer own.
+- Quit. My core is gone.
+
+**What happened while I was away:** Planetary Defense took my only town and most of what I built this morning, about 50 minutes after I logged off. The game showed this only as Chronicle lines. There was no alert or push, no warning when I left at 09:00 that the town was in danger, and the HUD showed no sign of the loss until I opened Chronicle and Towns.
+
+**My running model / prediction check:**
+- Predicted coin ≈ 35 + 49.7 × 0.8h/24 + 11.3 × 3.1h/24 ≈ **38**. Actual **31**. **Didn't reconcile** (−7, unexplained, the second time in a row that coin stock is lower than the rate says).
+- Manpower 1,496 → 1,296 (−200) with no action from me. Again nothing explains it. Maybe garrison losses?
+- Capacity 1,050 → 870 = −180 Town ✔. Coin 49.7 → 11.3 = Towns and Manufactory income gone ✔. The rates reconcile, but the stocks don't.
+- Model conclusion: everything I built depends on a town that a hostile I've "never met" can take within an hour, and I had no counter I could find.
+
+**Confusion points:**
+- "23180 population remaining": whose population? Theirs or mine? It isn't explained.
+- Food panel still lists Manufactory ×2 using 2 food with no town. Are they earning anything, or just sinking food? It's unclear.
+- Diplomacy still says "You haven't met any other players yet" while this "player" has taken my capital twice over two sessions.
+- Header showed "over cap" at 1,296 / 870, which looks healthy and hides that I just lost a town.
+
+**Almost-quit moments:** This is the quit. I lost my core to an attack I had no counter for, the exact trigger I wrote down this morning. The odds sheet showed 100% for *them*, there was no defence option, no wall or fort was offered in what I'd read, and the loss came while I was at work.
+**Delights:** none this session. The Chronicle is at least honest and itemised.
+**Time to first meaningful action:** ~25 s to discover the town loss (Chronicle). No meaningful action was possible afterwards.
+**Tech issues:** 375x460 scaled to 800x600 after load. Settled on **375x420 (frame 750x840)**. "Securing session" took ~6 s. The charges toast reappeared on load yet again. A Chronicle wheel scroll overshot (possibly harness). No 2D-switch prompt.
+**Mood:** 2
+**Open it again tomorrow?** N. I lost my only town to a hostile I had never "met" and couldn't defend against, and coin and manpower stocks drifted from the rates twice without any explanation. My two rules (no unexplained numbers, no losing the core without a counter) are both broken. Uninstalling.
