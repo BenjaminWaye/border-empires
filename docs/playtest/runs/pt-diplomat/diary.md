@@ -131,3 +131,81 @@ _Harness note: the phone viewport was 375x667 this time. The frame came out exac
 
 **Mood:** 5
 **Open it again tomorrow?** Y, but only just. Bryn's counter-offer shows the AI can actually bargain, and that's exactly what I want. But I lost a town to a faction I can't see or talk to, my ally didn't react, nobody warned me, and I'm paying 8 of my 12 coin to keep a Vengeful neighbour quiet while I'm also still bound to feed them for 6 days. Tonight I want to know who Planetary Defense is and whether Alden will help. If there's no answer, my patience is running out.
+
+## Day 2 · 20:10 · 17 min
+
+_Harness note: 375x667 gave a 750x1334 frame on the first screenshot, but it switched to 800x600 once the game loaded. I used 375x540, which gave an exact 750x1080 frame. Session clock 20:11–20:28._
+
+**Why I opened it:** Evening on the sofa. I wanted to find out who Planetary Defense is, whether Alden would react to anything, and whether anyone had answered me.
+
+**What I did:**
+- Opened the game. Coin 7, food 0. There was no "while you were away" summary, no badge and no incoming offer. The guide card was still asking me to save 10 coin.
+- Diplomacy: 7 met. **Devhaven Works** was new. Its deal sheet says **"Another player."** and "Devhaven Works will decide for themselves." That's the first time the game has told me who is a human. **Velvet Crown** is also "Another player."
+- **Offered an alliance to Devhaven Works** with nothing attached. The first attempt hit the Explore button floating over "Propose alliance" and opened scout mode instead.
+- **Edvin** (Vengeful): an alliance was blocked with "at war with Alden and won't ally with a friend of theirs". A 24h truce would cost about 26 coin. Tried the new **"Coin per hour · From future income"** option. The terms are clearly explained ("up to 24 Coin over 24h… end only with the term or war"), but the verdict said "It counts Coin per hour only up to your share of income (0/h)". So my future income is worth nothing. Didn't send.
+- **Offered an alliance to Velvet Crown** (human).
+- **Alden** (ally) has no mood line now, only "Already allied. Trade goods below." His profile shows rank #1, 311.5 gross coin per day (I make 11.5) and manpower cap 6,492.
+- Chronicle, World tab: I'm "You #40" (my profile says #35). Alden is "Fiercest Attacker". **"Henrik and Alden have sealed an alliance."** **"Alden and Bryn are locked in open war"**, and Bryn is the neighbour I paid 8 coin to at lunch. Kara is "Under Siege".
+- Ranks → Diplomatic Dominance: 3 members (me, Alden, Henrik), 3,691 of 57,254 tiles needed. Town Control says "You · 0/200 towns", so I've lost every town I had.
+- **Henrik** is listed as "Not met" even though the Ranks screen counts him in my coalition. His sheet also says "Another player." **Offered him an alliance.**
+- Diplomacy now shows a **"Sent · 3"** list with Withdraw buttons. Nice, but there's no expiry time and no way to tell whether these people are online.
+- Map: tapped the Voltionharbor label while explore mode was still on, so it set a scout waypoint. The scout found +115 tiles, a town, fish and Luxury Biota. Queued an expansion into unclaimed jungle and got a "Beyond your reach" tooltip.
+- **Rasmus**: an alliance costs about 10 coin. I offered all 7 → **declined**, "wants about 3 coin more". There was no counter-offer this time, unlike Bryn at lunch.
+- Economy: +11.5 coin/day (AFC +10, Integrity +1.5). Food: "Garrison a grain or fish site". Garrisoned a fish tile (0 coin, 20 manpower) and expanded onto another fish tile. The Economy panel then read **"Fish site +2 · Committed exports −2"**: my new food went straight to Bryn's old supply deal. Kara's 3-food supply is still paused. The second fish tile is "Outside your reach" and can't be garrisoned.
+- **Bryn** is now **"Pleased. Bryn has no quarrel with you"** (+5 gifts and payments). This is the first time an opener has changed. Extending the truce 24h still costs about 11 coin and 12h about 7 (all I had), with 4h still left. Passed.
+- **Tove** (#2, not met): an alliance costs about 10 coin. Same price as everyone else.
+- **Kara**: her profile pacts showed a **truce with Alden**. Re-checked the alliance: the "at war with Alden" block was gone and the price was **3 coin** (a 24h truce extension cost 6). **Offered an alliance for 3 coin → Kara accepted.** Coin 7 → 4. Allies are now Alden and Kara, both "Active".
+- Ranks still says "3 members" (me, Alden, Henrik). Kara isn't counted.
+- Waited about 2 minutes for the three humans. Nothing came back, so I put the phone down.
+
+**Diplomatic log:**
+| Who | What I offered | Response | Understood why? |
+|---|---|---|---|
+| Devhaven Works (human) | Alliance, nothing attached | Still waiting at the end | n/a, can't tell if they're online |
+| Velvet Crown (human) | Alliance, nothing attached | Still waiting | n/a |
+| Henrik (human, Alden's new ally) | Alliance, nothing attached | Still waiting | Confused: "Not met", yet he's in my coalition count |
+| Edvin | Alliance (preview only) | Blocked: at war with Alden | Yes |
+| Edvin | 24h truce + 1 coin/h future income (preview) | "Wants about 14 coin… counts Coin per hour only up to your share of income (0/h)" | Partly. Why offer the option if mine is worth 0? |
+| Rasmus | Alliance + 7 coin | Declined: 3 coin short, no counter | Yes, but Bryn countered at lunch and Rasmus doesn't |
+| Bryn | Extend truce 12h / 24h (preview) | Wants about 7 / about 11 coin, even though "Pleased" and I'm feeding them | Partly |
+| Tove | Alliance (preview) | About 10 coin | Yes. Every AI alliance seems to cost about 10 |
+| Kara | Extend truce 24h (preview) | About 6 coin | Yes ("Merchant: cheaper truces") |
+| Kara | **Alliance + 3 coin** | **Accepted** | Yes, once I'd spotted her truce with Alden on her profile. Odd that an alliance is cheaper than a truce |
+| Alden | No contact | No reaction to my alliance with his recent enemy Kara, or to me paying his war enemy Bryn | No |
+| Anyone → me unprompted | — | Nothing, third session running | — |
+
+**What happened while I was away:** The game told me nothing on open: no summary, no badge, no offers. I worked it out by digging. Alden picked up a second ally (Henrik), went to open war with Bryn, and signed a truce with Kara. My towns are at 0. Bryn turned "Pleased" with me. None of my allies did anything for me or said anything to me.
+
+**Confusion points:**
+- **Henrik shows "Not met" while Ranks counts him in my coalition**, and **Kara, my actual ally, isn't counted**. I can't tell who is in my bloc. Stuck about 2 min, didn't recover.
+- **Alliance cheaper than truce** (Kara: alliance 3 coin, 24h truce 6). An alliance is the bigger commitment, so I expected it to cost more. About 30 s; I took the bargain.
+- **"Coin per hour from future income"** looks like a way to pay over time, then counts 0/h for me. If I can't use it, why show it? About 1 min.
+- **New food went straight to an old binding deal** with Bryn, who is at war with my ally. I only found that in the Economy panel. I expected to choose when a paused supply resumes.
+- **Every AI still opens "Cautious. X is looking for peace: their armies are spent."** Tove, Edvin, Rasmus and Kara all used it word for word. Bryn's "Pleased… no quarrel with you" was the only change, and it stood out because everything else is copy-paste.
+- My rank is "#40" in the Chronicle and "#35" on my profile.
+- The Sent list rows aren't tappable, and there's no expiry or online status.
+- I still don't know who Planetary Defense is. They're not in any list I can see and there's nothing I can tap on them.
+
+**Almost-quit moments:** About 12 minutes in. I'd sent alliance offers to three real people, got silence, and there's no chat to say "hi, I'm your ally's ally, let's coordinate". This is exactly my "no way to communicate" trigger: humans are finally in the game, but the only way to reach them is a single Propose button with no message. Finding the cheap Kara alliance pulled me back.
+
+**Delights:**
+- **"Another player."** on the deal sheet. I can finally tell humans from AI.
+- **Profile → Pacts** shows everyone's truces and alliances with timers. That's real intelligence: it's how I spotted Kara's truce with Alden and unlocked a 3-coin alliance. Proper diplomat's work.
+- **Kara alliance formed**, and Kara is a "Merchant", so the personality actually changed the price.
+- **Bryn's mood moved** to "Pleased… no quarrel with you" because of my payments and food. Memory with consequences.
+- The **"Sent · N"** list with Withdraw.
+- The coin-per-hour terms are written clearly and honestly, including "end only with the term or war".
+
+**Time to first meaningful action:** About 2 min (alliance offered to Devhaven Works, a human). The first deal that landed (Kara alliance) came about 15 min in.
+
+**Tech issues:**
+- Viewport: 375x667 switched to an 800x600 frame after load, so I used 375x540 (exact 750x1080).
+- **The Explore button and the explore bar sit on top of the deal sheet's "Propose alliance" button.** One tap by reference landed on Explore and opened scout mode. The explore bar then stayed on screen across Diplomacy panels, and its close X sits under a "?" bubble. Later a map tap while it was active set a scout waypoint by accident.
+- The diplomacy grid reflows while scrolling (lag), and taps landed on the wrong card twice (Kara instead of Edvin). Possibly harness.
+- Map from Diplomacy once returned to Ranks instead of the map. Possibly harness lag.
+- "→ 2 queued" expansions didn't visibly progress in about 10 minutes.
+- When a deal panel is opened from a truce partner's card, the header (Break Truce, Alliances, Profile) takes half the screen and leaves a thin strip for the deal.
+- No frame-rate / 2D prompt seen.
+
+**Mood:** 5
+**Open it again tomorrow?** Y, but only because three humans have alliance offers from me. If Devhaven, Velvet or Henrik answer, this game turns into what I want. If none of them do, and there's still no chat or message attached to offers, I'm at my quit trigger. Kara's alliance and the pacts intel were the best moments yet. But I'm the poorest player on the map (4 coin, 0 towns), every AI deal costs the same 10 coin, and my "allies" never do anything for me.
