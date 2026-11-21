@@ -51,3 +51,70 @@
 **Mood:** 6
 
 **Open it again tomorrow?** Y — I want to see whether the drone finds Vesperspire and whether my towns grow. But if the screen keeps stacking pop-ups over the bits I need, my patience will thin.
+
+## Day 2 · 08:12 · 24 min
+
+**Why I opened it:** Morning coffee. Wanted to know if the drone had found Vesperspire Battery overnight and whether my two towns had grown.
+
+**What I did:**
+- Loaded the 2D map (flat top-down tiles, confirmed 2D). Read the House Charges nudge, then the Chronicle: a quiet night, coin 10 → 41, no towns lost.
+- Took the tracker's "Build a Relay Beacon" (the gold placement banner hid the spot it chose; Confirm worked, 50 manpower spent).
+- Built a Manufactory at Voltspire and a Farm Plot at Auriioncrown. Both showed a clear "✓ Queued" this time.
+- Charge card "Show on map" drew a dotted search ring north-west. Sent the drone three times: fish, fish, fish. The fourth trip found a dormant Waystation and Titanium north of a big lake.
+- Expanded west along the lake shore one tile at a time (picked up a fish tile).
+- Integrity panel → Show weak tiles → Garrison Many on 5 tiles around the red "weak" crosses.
+- Tapped the Waystation and pressed "Expand To" (29 tiles, 493 manpower, ~218 s). The game laid a long, thin route west around the lake. Along the way, or right after, I picked up three towns I hadn't aimed at (Mythysvault Battery, Lumenwake Lens, Lumenharbor Battery). Then a "Planetary Defense Discovered!" pop-up appeared and a flag was holding 243 manpower in a fight I never started.
+- Food went 5 → 2 → −1 → −2. Garrisoned a fish tile (tracker "Short 1 FOOD → Garrison fish") and built a Farm Plot at Mythysvault. I wanted one more farm, but manpower was down to 51 and the plot costs 150. Stopped there.
+
+**What happened while I was away:** The Chronicle's "Last 24 hours" showed +15 claimed, +2 towns, 5 built. The night list held only yesterday's items (beacon, fish report, Manufactory), so nothing new happened overnight. Coin rose by about 31 at roughly 62 a day. The Chronicle didn't nag me with a pop-up this time. Later in the session it said "Since you left: Gained 51 tiles and 2 towns", but I hadn't left. Those were from this morning's walk.
+
+**Confusion points:**
+- After placing the beacon, the tracker still said "Dev slots 0/3 · 3 free" and kept suggesting "Build a Relay Beacon". The beacon had actually gone up at once on a grain/forest tile. ~1 min, recovered by tapping the tile.
+- Town build list: the "Town Support" tab looks selected but the card under it is "Titanium Weapons Factory", a military building. I had to scroll a thin strip to find Farm Plot and Manufactory. ~30 s each time.
+- The drone never reaches the tile I tap. It stops short with no "out of range" warning, and the report gives a different coordinate. Three trips gave three fish reports. ~4 min of wasted drone time.
+- The Integrity text tells me to grow "one fat blob instead of long thin shapes". Then one "Expand To" press built exactly that: a 29-tile snake round a lake. Integrity went 90 → 88 → 86 → 77 → 74 → 72. Afterwards the "Beyond your reach" note explained that land out there can't be garrisoned or built on and is "lost if cut off". I wish it had said so before I pressed the button.
+- The fighting arrived uninvited: a Planetary Defense pop-up, a ⚑ flag "Advance/Hold" at (469,58), and "Muster 193/207". The sheet listed Hunt Planetary Defense, Expand Capacity, Clear Muster, Attack commitment, Set Advance and March To. Too many military words for my morning coffee. I didn't touch any of it. My manpower drained from 1,822 to 51 and I don't fully know where it went.
+- Food was 5 at the start and −2 by the end, in orange. The Economy panel (tap the wheat) explained it well: slots used vs free. Before I found it, the bare "2" looked like a stock count.
+- Mythysvault showed 0.0 coin/day in the Towns table but +14/day on its own card.
+- Tapping the "VOLTSPIRE" name banner on the map selects the sea tile underneath, not the town.
+
+**Almost-quit moments:** Around 08:34, when Food read −1 in orange, Integrity was dropping fast, a battle pop-up covered the screen and manpower was falling. For a minute it felt like the game was playing itself and I was only watching numbers fall. I stayed because the help texts (Economy, Reach, tracker "Short 1 FOOD") gave me something sensible to do.
+
+**Delights:**
+- "✓ Queued" confirmation on builds. Yesterday's missing feedback is fixed.
+- The Manufactory placement sheet now says "Upkeep: 1 FOOD slot". That answered yesterday's puzzle.
+- The Economy panel (Coin / Food / Titanium with "from" and "used by" lines) is clear, large and well laid out.
+- The Town Captured cards. Three free towns in one morning felt grand, even if I didn't quite know why.
+- The Garrison Many weak-tile workflow still pleases the surveyor in me.
+- The "Beyond your reach" explanation is precise and readable.
+- The overview Map with the Terrain lens shows my land in cyan, easy to read.
+
+**Time to first meaningful action:** ~60 s (built the Relay Beacon off the tracker).
+
+**Tech issues:**
+- Viewport: 375x580 was scaled by the pane (frame 800x600), so I dropped to 375x540 (frame 750x1080) for the whole session.
+- "Server update in progress… Reconnecting automatically" at ~08:16, with a quote card. It recovered in ~40 s on its own. Good calm handling, but food showed 4, then 5 after the reconnect.
+- The round House Charges button (0/2) covered things again, at least 8 times: the scout report's "Show" button (4×), the tile subtitle "Your garrisoned land/frontier" (3×), the "Garrison" link, the tracker's "Build a Manufactory" line and the waystation coordinates.
+- The camera jumps on its own. Opening a tile sheet re-centres or zooms the map, and once the map jumped to an unrelated beacon after a build.
+- Floating gold "Expand To" / "Build Relay Beacon" banners cover the very tiles being chosen.
+- Overlaps: the "Unexplored" title is crossed by the "Unexplored – terrain unknown" chip. Tile names wrap into three lines ("PLAINS (427, 60)") or are cut ("Unclaim…"). Town names are truncated ("MYTHYSVAULT BATT…"). The tracker pill is cut off ("→ 1 que"). The drone "Back in …" label is hidden under the manpower badge. The "Keeping 2 of 3" banner covers card text.
+- Chronicle and town build lists scroll in a small window with empty dark space below.
+- Giant "GERALD" letters are stamped across my land again.
+- The magnifier button changes into a lens icon and back depending on the lens. Confusing.
+- Several of my "close the pop-up" taps landed on the map or a tab behind it (AFC opened once, a sea tile twice), because the pop-up had already closed. Possibly harness lag.
+- A drag over a pop-up highlighted its text in blue (harness).
+- No stutter or crash in the game itself.
+
+**Colour check (deuteranopia):**
+- (1) Weak tiles are now solid salmon-red fills, easier to spot than yesterday's outlines. But they sit on green grass beside orange and yellow markers, which all turn into one olive-brown to me. I needed the zoom.
+- (2) Garrison Many selections are yellow outlines next to red fills. Outline vs fill saves it.
+- (3) In the Resources lens, Umbrite (dark purple) and the lake (dark navy) look the same, and my cyan ownership tint disappears.
+- (4) Diplomacy list: Oskar dark red vs Elin orange. Linnea navy, S blue, E periwinkle and M purple are hard to tell apart. Alden yellow vs Rasmus green turn into the same mustard. The letter on each badge is all that separates them. On the map there are no letters, so meeting these rivals will be a problem.
+- (5) Combat reports: red "−10 manpower lost" next to green "+10 coins plundered". The words make it readable.
+- (6) Food turned orange when negative. Fine, the minus sign does the work.
+- I still haven't met a rival on the map. There is still no colour-blind or text-size setting.
+- Small grey monospace sub-lines (build costs "150 manpower • 4m", "Need a free TITANIUM slot", Chronicle descriptions, Ranks "15/200 towns") are at the edge of what I can read. I'd call them too small.
+
+**Mood:** 6
+
+**Open it again tomorrow?** Y, but warily. I want to see whether the Waystation pays out and whether my snake survives the night. If tomorrow opens with my land cut off and the numbers in the red, I'll feel the game ran away from me. The reading is fine. Keeping control is the problem.
