@@ -179,3 +179,60 @@
 
 **Mood:** 5
 **Open it again tomorrow?** Y, morning train. For the first time I have a functioning empire, a front and an ally, and the combat layer has real numbers. But the alliance-for-11-coin is a red flag for the AI and diplomacy (40% of my score). My only "enemy" so far was a placeholder-named dormant account. Tomorrow I need a real AI border. If Rasmus or Bryn also sell themselves for pocket change or never react to my attacks, I'm out.
+
+## Day 3 · 08:56 · 6 min
+
+**Strategy going in:** Last night I set myself one test: if Rasmus or Bryn also sell an alliance for pocket change, or never react to my attacks, I'm out. Plan: check the overnight Chronicle, then price an alliance with a non-ally AI before I go looking for a real AI border to probe militarily. **Did the game let me execute it?** Yes, too easily. The diplomacy test took five minutes and failed, so I never got to the military probe.
+
+**Why I opened it:** Morning train, same habit. Last night was the first session with a working empire, and I wanted to see if it held.
+
+**What I did:**
+- On load: Lena's Concord was proposing an alliance (sent 12h ago). Coin 46, food +10, Integrity 100% → 90%, manpower 1,470/1,470. Both towns (Elenwatch, Galwenharbor) intact.
+- Countered Lena: alliance, but Lena pays me coin. First I tried 20 coin/hour, which was refused by the UI: "Add a resource slot to pledge Coin per hour outside a truce". Then I asked for all 5 of her coin and sent it. Still "waiting" when I left.
+- Chronicle, last 24h: +66 claimed, −7 lost, +2 towns, −1 town, 9 built. A quiet night with no new disasters. That's the first time.
+- Rasmus (#4, 226 garrisoned tiles vs my 40): the deal screen spelled it out: "Rasmus's opinion of you: +5 (Cautious → Pleased). Pleased is enough for an alliance. Gifts count for up to +25 in all and lose half their effect each day." I gave a 10-coin gift; the next screen said "Rasmus would accept an alliance on these terms". I proposed, and he accepted in seconds.
+- Edvin (#5, 174 tiles), temperament "Vengeful · resents lost land, gifts count less": "would refuse: wants about 10 more coin. Its price is tribute: about 10 coin to win it over." Suggest deal → 10 coin → accepted in seconds.
+- Victory race, Diplomatic Dominance: Alden's bloc went from "2 members" yesterday to "6 members · 4,832/57,254 land". So a rank-34 nobody with two towns stitched three of the top five empires into one bloc for 31 coin.
+- Quit at 09:01.
+
+**What happened while I was away:** Very little, which was a relief. The Chronicle summary was accurate this time. The only real news was Lena's 12-hour-old alliance offer, shown as a toast on load. That was good: the AI made the first diplomatic move.
+
+**Confusion points:**
+- The counter-offer screen for Lena showed no "would accept/refuse" estimate, unlike every outgoing deal. I couldn't tell whether asking for 5 coin was insulting or trivial.
+- "Coin per hour" is offered in the goods list but blocked unless there's a truce or a resource slot. Why list it at all?
+- Lena's Concord proposed an alliance but isn't in my "Empires you've met" list (7, later 8, without Lena).
+- Rasmus and Edvin both carry the identical mood line, "looking for peace: their armies are spent". Is that real per-AI state or a default string?
+- "Vengeful: gifts count less" made no visible difference: Edvin's price was 10 coin, the same as Rasmus's and Alden's (11).
+- The Alliances panel lists allies with only Break / Trade buttons. Still nothing tells me what an alliance actually gives either side (shared vision? war obligations? no-attack?).
+- Diplomatic Dominance: "Leader: · 4832/57254 … 6 members", with the leader's name blank in one line and "Alden" in another. "You: 4832" is the same number as the leader's bloc. Am I credited with the bloc's land or not?
+- The guide ("That's the basics", 15/16) re-appeared after Finish and again after Skip; it took three tries to dismiss.
+
+**Almost-quit moments:**
+- 09:00, Edvin. My Day 2 condition was "if Rasmus or Bryn also sell themselves for pocket change, I'm out". Rasmus did. To be fair, I tried one more, an AI explicitly labelled Vengeful, and it sold for the same 10 coin. That's the quit. Diplomacy is 15% of my score and AI is 25%; both now look broken in the same way. Alliances are a flat ~10-coin purchase, whatever the temperament, relative power or history. In EU4 terms, every great power accepts an alliance from a one-province minor for a token gift, and that is an obvious dominant strategy (my quit trigger #1).
+
+**Delights:**
+- The deal screen is transparent: opinion arithmetic (+5 borders don't meet, +5 gifts), the gift cap (+25) and the decay (halves daily). Stellaris-level legibility. The UI isn't the problem; the numbers behind it are.
+- An AI (Lena) proposing an alliance to me unprompted. That's the first sign of AI initiative in diplomacy.
+- A quiet night: nothing burned down while I slept. After Day 2 that matters.
+
+**Time to first meaningful action:** ~60 s (countering Lena's alliance offer).
+
+**Tech issues:**
+- Final phone size 375x667 (frame 750x1334). The viewport reset once during load and had to be re-applied (harness).
+- The screen often lagged one action behind (possibly harness). A Rasmus avatar tap landed on a map tile and opened Elenwatch's tile sheet. Closing Alliances closed all of Diplomacy, and the next tap opened a Plains tile sheet. The counter-offer "Coin per hour" row toggled open and shut on successive taps.
+- Slider taps on the deal sliders didn't register; I had to type in the exact-amount box.
+- Diplomacy cards re-render constantly, so element references went stale within a second (harness-only symptom, but it may explain the mis-taps).
+- The Explore button floats over the deal panel and covers part of the "Offer gift" / "Suggest gift" row and the Coin goods row.
+- No 2D-switch prompt seen.
+
+**Mood:** 3
+**Open it again tomorrow?** N. I said I'd leave if a second AI sold an alliance for pocket change. Two more did today, one of them supposedly vengeful. Combat has real numbers and the Chronicle and deal screens are well built. But the strategic layer I care about most, AI judgement and diplomacy with teeth, collapses to "pay 10 coin, get an ally". Exploring wouldn't fix that.
+
+## Final verdict
+
+**Overall:** 4
+**Sub-scores:** Strategic depth: 5 · AI quality: 3 · Diplomacy: 2 · Coherence: 4 · UI: 6
+**Weighted average:** 0.35×5 + 0.25×3 + 0.15×2 + 0.15×4 + 0.10×6 = 4.0. The overall is the same.
+**App-store review (2–3 sentences, in character):** There's a real 4X skeleton here: five clear victory paths, a wide-vs-tall integrity rule, muster-and-march warfare with honest odds, and a world where AIs visibly fight each other. But I lost my whole empire overnight to an unexplained neutral force on Day 2. Then on Day 3 I bought alliances with three of the top five empires for 31 coin total. Two stars until the AI values its friendships more than a sandwich.
+**The one change that would raise my score 2 points:** Make AI alliance acceptance depend on relative power, threat, shared enemies and temperament (with a price that scales into hundreds of coin or real concessions for a minor asking a great power). State plainly what an alliance obliges each side to do.
+**Where I'll be on Day 7:** uninstalled. The dominant diplomatic strategy fired my first quit trigger, and the Day 2 overnight wipe already used up most of my patience with "mobile" surprises.

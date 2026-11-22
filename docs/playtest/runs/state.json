@@ -191,6 +191,14 @@
   "d3-0810-oldphone": {
    "finishedAt": "2026-11-22T07:24:48.156208+00:00",
    "summary": "Mood 5/10, final 5, won't open tomorrow: following the Integrity help (garrison neighbours) dropped Integrity 85->75% and bonus +10->+8%. Colour-blind ownership reading poor; stale queued order errored on load; Chronicle 'Gained 3 tiles' hid losing 46 tiles + a town to Zelda."
+  },
+  "d3-0850-strategist": {
+   "finishedAt": "2026-11-22T08:02:27.983886+00:00",
+   "summary": "Mood 3/10, final 4, quit after 6 min and uninstalled: three of the top five AI empires allied for ~31 coin total (even 'Vengeful' Edvin), which Henrik reads as a dominant strategy and broken AI judgement; alliance obligations never explained. Quiet night, nothing lost; deal-screen opinion maths clear."
+  },
+  "d3-1750-strategist": {
+   "finishedAt": "2026-11-22T08:02:31.654576+00:00",
+   "summary": "SKIPPED: persona quit and uninstalled"
   }
  },
  "lock": null
