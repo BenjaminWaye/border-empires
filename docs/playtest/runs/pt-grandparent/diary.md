@@ -88,3 +88,78 @@ _(Run 4, played 21 Nov 10:41–10:47 by the wall clock. Phone viewport 375x580: 
 **Mood:** 3
 
 **Open it again tomorrow?** N. I gave it a second morning, and it sent me round the same circle. The Chronicle and the reward cards are pleasant, but the guide keeps telling me to do things that don't lead anywhere, and the only new choices on offer are about attacks and "Planetary Defense". I'd tell my grandson it's not for me unless he can show me how to find a town.
+
+## Day 3 · 10:30 · 10 min
+
+_(Run 4, played 22 Nov 10:41–10:51 by the wall clock. Phone viewport 375x540. At 580 the pane first gave 750x1160 but then scaled the frame to 800x600 once the game loaded. 540 held the exact 750x1080 frame all session.)_
+
+**Why I opened it:** Mid-morning tea, last morning of the test. I promised myself one more go at finding a town.
+
+**What I did:**
+- The game opened on the same guide message as the last two days: "No town in sight: tap the marked unexplored ground and Explore" (9/16). The coins were 27 now, up from 16. There was a new "Explore 8" button beside the map.
+- I pressed Show me, tapped the ring and tapped GO. The GO button fits on the screen now. The drone took about 1m 45s.
+- While I waited, I read the Chronicle. Nothing had happened overnight. Under "Updates" there were notes such as "Scout drone: reports wait for you".
+- The drone came back with a clear report card in the middle of the screen: "+356 Tiles, Grain 8". There was no town, and the guide said "No town in sight" again (the 4th time across three days).
+- I explored again (Show me, ring, GO, 2m 10s). While waiting I tapped "Towns", which said "0 towns · No towns yet" and gave no hint about how to get one.
+- The second report said "+244 Tiles, 1 Waystation". "Waystation" was underlined, and tapping it lit the waystation up on the map with a glowing ring. That was lovely.
+- I tapped the waystation and pressed "Expand To" ("18 expand — 396 manpower, ~146s"). An orange flag went up. I waited about 2½ minutes and watched green land creep across. When it arrived there was no reward, and the panel now said "Your frontier · Beyond your reach" and "Build Relay Beacon – Outside your reach".
+- I tapped the ⓘ and got a dense paragraph about reach, garrisoned towns, Dominion and "lost if cut off".
+- The Chronicle said "Since you left: Gained 18 tiles", but nothing about the waystation.
+- I tapped exactly on the little building and found it was the square *below* the one I'd chosen before. This time Expand To said "1 expand — 22 manpower, ~11s". I pressed it. Within seconds a "Waystation – Reward available – Activate" bubble appeared, fully visible, and I got the card: "+1,000 Manpower (can exceed your cap)".
+- I opened the guide again and it still said "No town in sight", still 9/16. I stopped.
+
+**What happened while I was away:** The Chronicle's "Last 24 hours" showed nothing new overnight: +1 claimed, 0 lost, 0 built, and yesterday's waystation entries. Coins had gone from 16 to 27 with no explanation. The big round number was 3,461 (3,482 yesterday). Nothing attacked me, which was a relief.
+
+**Confusion points:**
+- **Still no town after three mornings.** That's five explores in all and five "No town in sight". The guide never says why, or whether I'm doing it wrong, or how far away a town might be. The counter has sat at 9/16 since yesterday. I'm stuck in the same spot for the third day. I did not recover.
+- **I expanded to the wrong square.** The glowing ring and the little building sit across two squares. My first tap picked the plain *next to* the waystation, which cost 396 manpower and 2½ minutes for nothing I could see. The right square cost 22 manpower and 11 seconds. Nothing warned me that the square I picked wasn't the waystation, apart from a small "PLAINS" heading that I had no reason to doubt. I was stuck about 3 minutes and recovered by luck.
+- **"Progress" doesn't show progress.** The flag's panel had "Progress ▸", but it only explained "Waypoint active… auto-claims frontier tiles toward it". It gave no time left and no bar. I only knew something was happening because the green crept along.
+- **"Your frontier" but "Beyond your reach".** It's mine, but I can't build on it, and I could "lose it if cut off". That frightened me a bit and I didn't understand it.
+- **The big number kept falling** (3,461 → 3,065) while the flag was up, then jumped to 4,043 after the reward. Nothing on screen said the two were linked.
+- **The "Explore 8" button vanished** after the first drone and never came back. I don't know what the 8 meant.
+- **Words I didn't understand (new today):** Waypoint / "Cancel All Waypoints", Queue #1 of 1, "auto-claims frontier tiles", "Beyond your reach" / Reach, garrisoned towns, Dominion, "lost if cut off", militia, "Fogged – showing last known data", "Empire Fell notice after encirclement", "Captured towns ask you to garrison them". Still not understood: Integrity, Capacity 870 / over cap, Victory race, Dev 0/3, "1 needs you", AFC, R, the cards "0/2", Manifest.
+
+**Almost-quit moments:** At about 5 minutes, at the 4th "No town in sight". At about 10 minutes, when the long expand ended with no reward and "Beyond your reach". I did quit at 10 minutes, when the guide still said "No town in sight" after the nice reward card. Three mornings of the same instruction is enough.
+
+**Delights:**
+- The drone report now pops up big and clear in the middle of the screen, not hidden behind the guide.
+- Tapping the underlined "Waystation" lit it up on the map. That's exactly the kind of help I want.
+- The reward card is lovely again, with a picture and one plain green line.
+- The GO button fits on my screen now.
+- The Chronicle's "Since you left" line is kind and plain.
+- Watching the green land spread across the map was quietly satisfying, like the farming game.
+
+**Time to first meaningful action:** About 15 seconds to send the drone, but it found nothing that mattered. The first thing that *felt* meaningful was the waystation reward at about 9½ minutes.
+
+**Tech issues:**
+- At 375x580 the frame was 750x1160 until the game finished loading, then the pane scaled it to 800x600. 375x540 gave the exact 750x1080 frame.
+- About 4 s of "Drawing your map… Step 5 of 5" on load.
+- The waystation building is drawn straddling two squares, so tapping it picks the wrong one. Perhaps the model sits off-centre on its tile in 3D.
+- The cards "0/2" badge sits on top of the tile panel's title on every tile panel. It covered "PLAINS", "WAYSTATION" and the start of the "Beyond your reach" explanation.
+- The second drone report card sat on top of the tile panel's title. Closing the report also closed the tile panel.
+- The Towns screen has a see-through background, so the map and drone path showed through behind "No towns yet".
+- One tap (on the "Waystation" label) seemed to do nothing until the next screenshot (possibly harness lag).
+- No 2D-switch prompt today.
+
+**Mood:** 4
+
+**Open it again tomorrow?** N. Today was a little kinder than before: the reports and reward bubble weren't hidden, and the game showed me where the waystation was. But I'm on my third morning of the same "No town in sight", and I still don't know what I'm meant to be building towards.
+
+## Final verdict
+
+**Overall:** 3
+
+**Sub-scores:**
+- Understandable: 2
+- Gentle pace: 5
+- Readability: 4
+- Pleasant: 6
+- Depth: 3
+
+That's a weighted average of 3.8. I've rounded down to 3 because across three mornings I never got past the first real step. However kind the little cards are, a game I can't make progress in isn't one I'd keep.
+
+**App-store review (2–3 sentences, in character):** "Pretty map and lovely little reward cards, and nothing ever attacked me, which I appreciated. But for three mornings the guide told me 'No town in sight', and I never did find a town or understand what Integrity, Capacity or half the buttons mean. My grandson will have to play it for me."
+
+**The one change that would raise my score 2 points:** Make sure the guide's first goal can actually be reached. If exploring hasn't found a town after a try or two, show me one or explain plainly what to do instead, and use plain words (no "frontier", "garrison", "reach", "Dev slots"). Three days on the same step made me feel stupid.
+
+**Where I'll be on Day 7:** Uninstalled. I never found the town, so I never found out what the game was about. The reward cards weren't enough to bring me back.

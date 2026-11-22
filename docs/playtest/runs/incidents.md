@@ -44,3 +44,4 @@
 - 2026-11-21 23:10 CET: harness slip, d2-2310-spender played on ?renderer=2d (spawn prompt overrode the brief's 3D tab). Treat renderer-specific findings from this slot as 2D-only.
 - 2026-11-21 23:40 CET: staging deployed, 88d0e2d75 → 2182bd457 (#2920 #2926 )
 - 2026-11-22 09:01 CET: pt-strategist (Henrik) uninstalled after d3-0850 (cheap AI alliances felt like a broken dominant strategy); d3-1750-strategist skipped.
+- 2026-11-22 10:52 CET: pt-grandparent (Rosa) final verdict 3/10, would uninstall; guide soft-lock 'No town in sight' (9/16) persisted all three days (see earlier entries).
