@@ -199,6 +199,10 @@
   "d3-1750-strategist": {
    "finishedAt": "2026-11-22T08:02:31.654576+00:00",
    "summary": "SKIPPED: persona quit and uninstalled"
+  },
+  "d3-1000-snacker": {
+   "finishedAt": "2026-11-22T09:12:58.791675+00:00",
+   "summary": "Mood 5/10 (down from 6-7), ~1.5 min: Garrison on her own grain farm greyed out 'Outside your reach', killing her one quick win; guide stuck on the same Relay Beacon step for four sessions. Drone run (+148 tiles, 1 town) was the only win; '1 upgrade ready' re-opens the AFC choice she keeps skipping."
   }
  },
  "lock": null

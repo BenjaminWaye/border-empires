@@ -149,3 +149,31 @@
 - Popups stack: drone result card sat on top of a tooltip, both needing closing.
 **Mood:** 6
 **Open it again tomorrow?** Y — the drone and green food still give me my little hit, but the guide's been nagging the same Relay Beacon step for a day and the screen keeps stacking things under my thumb; I'm starting to just ignore the guide.
+
+## Day 3 · 10:00 · 1.5 min
+
+**Why I opened it:** Tea break on the ward — send a drone and see if anything grew overnight.
+**What I did:**
+- Opened onto the map (loading card "Preparing shaders… Step 4 of 5, about 2s left", ~6 s). Food still green **1**. Guide card open again on the same "No food in your reach: build a Relay Beacon" step, 10/16, covering the right half of the map.
+- Tapped the guide's "–" to fold it. First tap did nothing; second tap folded it — and the screen was suddenly in drone mode with a waypoint already set and "Go 30s" showing. I hadn't planned a route. Tapped Go anyway.
+- No timer at first, Explore still said 8. Tapped the "↑ 1 upgrade ready" bubble hoping for a quick win → the AFC "Campaign Loadout… Upgrade I · Choose one" screen again. Did see the drone was flying (25 s, 7/8) behind it. Closed.
+- Tapped my grain farm to garrison while waiting → "Garrison · Outside your reach" greyed out. Closed.
+- Waited out the drone timer → "+148 Tiles · 1 Town · 2 Grain". Best haul yet. Closed it.
+- Tapped where Explore used to be for another run → hit the big AFC building instead → "Modules / Module sockets 0/8" panel, then an "Automated Fabrication Complex" panel under it. Break over, closed the app.
+**What happened while I was away:** Nothing told me. Manpower 4,906 (pink "over cap"), exactly what I left with yesterday evening. Food still green 1, coin 38. Integrity 91%. Drone charges were 8/8 so they'd refilled.
+**Confusion points:**
+- Folding the guide dropped me into drone mode with a ready-made route. Expected just a cleaner map. ~5 s, went with it.
+- "↑ 1 upgrade ready" sounds like a free little tap but opens the same choose-one essay I've skipped four times. Not recovered — I'll stop tapping it.
+- My own grain farm says Garrison is "Outside your reach". Yesterday garrisoning grain was my thing; now it's greyed out and I don't know why (the guide paragraph probably explains it, but it's a paragraph). ~5 s, not recovered.
+- Explore pill moves/disappears while the drone's out, so the spot I remembered it was the AFC building. Mis-tap.
+**Almost-quit moments:** The greyed-out Garrison on my own farm — the one quick win I had is gone, and the only way back seems to be the Relay Beacon homework.
+**Delights:** "+148 Tiles · 1 Town · 2 Grain" — a proper little haul with icons, readable at a glance. Drone countdown at bottom-left is easy to watch.
+**Time to first meaningful action:** ~15 s of game time (load ~6 s, fold guide twice, Go). First thing that finished: drone +148 at ~45 s.
+**Tech issues:**
+- Harness: 375x420 got rescaled to an 800x600 frame after load; final phone size 375x380 (frame 750x760).
+- Guide "–" needed two taps (first looked like nothing; possibly harness lag) — and the second may have landed on the map underneath, which would explain the surprise waypoint (possibly harness).
+- Explore pill and the drone timer share the same spot and swap; tapping there after the drone landed opened the AFC Modules panel (mis-tap).
+- Sealed-charges card stack still floats over every tile panel (covers the left edge of Garrison and Modules).
+- Tile panels stack: closing Modules revealed another AFC panel underneath instead of the map.
+**Mood:** 5
+**Open it again tomorrow?** Y, just about — the drone is still a nice 30-second hit, but if Garrison stays greyed out and the guide keeps saying "build a Relay Beacon", there's nothing left for me to tend.
