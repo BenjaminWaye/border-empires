@@ -211,6 +211,10 @@
   "d3-1100-predator": {
    "finishedAt": "2026-11-22T10:23:33.230516+00:00",
    "summary": "Mood 5/10, quit after 12 min (slow progress, no drama): every attack still a 100% walkover on Oskar's frontier; 'Muster flags full (2/2)' cancelled queued attacks while tracker showed 1 flag; Oskar's 129 garrisoned tiles never shrank. Revenge loop (truce card > Chronicle Show > Launch Attack) worked; 'Attack Connected Region' did nothing; drone accepted a route then refused it."
+  },
+  "d3-1135-spender": {
+   "finishedAt": "2026-11-22T10:51:47.756405+00:00",
+   "summary": "Mood 6/10, best session yet: Manufactory '+10 Coin when built' took her 12->62 coin, income 28->48/day, research finally affordable. Still nothing to buy (no shop/cosmetics/supporter); House Charge asks to garrison 'the Concordance installation' with no map pin; town 'Raise Flag' bar caught a Manifest tap (Stage Muster prompt)."
   }
  },
  "lock": null

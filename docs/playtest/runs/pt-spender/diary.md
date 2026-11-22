@@ -127,3 +127,45 @@ Shop inventory (Day 1 evening): **still nothing**. No store, IAP, premium curren
 **Open it again tomorrow?** Y. Tonight was more fun than last night: a new town, a free +1,000 manpower and an ally. But I'm still stuck at 30/40 coin for the next research, the Integrity drop made me nervous about growing, and there is still nothing at all to spend real money on. A cosmetic emblem for my plain "V" would have sold itself tonight, right after the Town Captured card.
 
 Shop inventory (Day 2): **still nothing**. No store, IAP, premium currency, cosmetics (beyond the free name and colour), season pass or supporter pack. No pay-to-win and no pressure. The nearest thing to an economy with other people is ally trading (Coin, Coin per hour, Food), and that's all in-game. Places I'd have paid tonight: an emblem or crest after capturing a town, and a cosmetic frame on the "Town Captured" card.
+
+## Day 3 · 11:41 (slot 11:35) · 10 min
+
+**Why I opened it:** Lunch break. Overnight the coin should finally have reached 40 for the next research, and I wanted my daily look for a shop.
+**What I did:**
+- Loaded straight onto the map (3D) with **52 Coin**. Manifest → commissioned **Industrial Tooling Module (40 Coin)**. The first tap didn't register; the second worked (52 → 12). The next research is Titanium Forge Module at 70 Coin. There was no "research complete" card; the list just moved on.
+- Tapped the capital (AFC). An unexpected **House Charges** card opened first ("A Concordance installation · Garrison the Concordance installation · ✦ Common · +1 Domain"). Closed it and got a tooltip: "Your charges stay here. Tap the cards to see them again."
+- AFC → Modules: Industrial Tooling was already sitting in socket 1 of 8, installed automatically. Nice.
+- AFC → Send scout drone → tapped the fog north → Go (22 s): +104 tiles, nothing special.
+- Towns → Vesperenaerie Lens → Build **Manufactory** (150 manpower, 1 min, "+10% town coin production (stacks)", upkeep 1 FOOD slot). The "Build here" flow is clear. Did the same in Voltvault.
+- **Shop check:** Settings (Account, Gameplay, Email Notifications, Diagnostics & Support, Photo mode, Join the Discord, Log Out), Chronicle → Updates (all bug fixes: drone, tips, garrison asks), the Empire page (plain "V" that does nothing when tapped, now **rank #22**, up from #29) and Diplomacy (plain letter emblems for everyone). **Nothing to buy, again.**
+- Coin kept jumping (12 → 22 → 32 → 42 → 62). The tracker explained it: each Manufactory gives **"+10 Coin when built"**. Its Next step kept suggesting another Manufactory, so I built a Farm Plot plus 2 more Manufactories (Voltvault is now out of plots). Voltvault went from 15 to 20 coin/day, and the Empire page shows **48.0 net coin/day** (was 28).
+- Tapped the Food counter and got a clear Economy panel. Food is **slots** (7/20 used, 13 free), not a stock that drains away, so I stopped worrying about the 15 → 11 number.
+- Magnifier map → jumped to the west coast → tapped fog → sent the scout (1m 07s). It found **"Planetary Defense Discovered!"** (hostile locals: "attack and clear its tiles to earn Coin"), +264 tiles, 1 Luxury Biota, 1 Empire.
+- Ended with 62 Coin (next research 70) and 1,110 manpower, with every build done. Closed the app.
+**What happened while I was away:** Coin went from 30 to 52 overnight, enough for research. Chronicle "Yours" only listed my own work from last night (+11 claimed, -0 lost, 1 town taken, 3 built). Nothing attacked me. Lena is still my ally with only 10 tiles. My rank rose from #29 to #22 without me doing anything, and nothing told me why.
+**Confusion points:**
+- **House Charge has no "show me where".** The card asks me to "garrison the Concordance installation… the beacon you found", but there's no button or map pin, and the Empire page just lists it as "Not held". I have no idea where it is. About 1 min, not resolved. The panel still opens blank for about 2 s before the card draws.
+- The Next step "Build a Manufactory" row only centred the map on Voltvault. It didn't open the build sheet, so I went through Towns instead. About 20 s.
+- The Towns list re-sorts by coin/day, so after the numbers changed I tapped "Vesperenaerie" and got Voltvault. Small, but I opened the wrong town twice.
+- Tapping the Luxury Biota in the scout report centred a pin, but the report covered the tile. When I closed the report and tapped the pin, it **started a new scout route** instead of selecting the tile, and the pin vanished. I cancelled. About 30 s, gave up on the biota.
+- The town panel's "Raise Flag" / "Map" bar sits exactly where the bottom nav bar is. I tapped where "Manifest" normally is, got a **"Stage Muster?"** confirmation and had to cancel it. Thankfully there was a confirmation step.
+- The Explore button disappeared from the map again after the first flight (the same as Day 2). I had to know to tap the fog.
+- Ranks (via the Victory Race box): my "VE" badge still sits at the top of the Town Control track with 2/200 towns, above Alden on 22/200.
+**Almost-quit moments:** None. No pressure, no ads, no nags. The nearest was being 8 Coin short of the next research again at the end, but this time I could see a path (Manufactories, 48/day, Planetary Defense pays Coin).
+**Delights:**
+- Finally commissioning the research I'd waited two days for. The module dropped into its socket by itself.
+- The **"+10 Coin when built"** Manufactory loop: build → a minute later the coin jumps. It's the first time Coin felt like something I can grow instead of a trickle. 12 → 62 in one lunch break.
+- The Economy panel explains Coin and Food line by line. It's honest, clear bookkeeping.
+- The Planetary Defense card explains a new threat in plain words, with a Center button.
+- Still no shop, no timers, no "only today". It respects my lunch break.
+**Time to first meaningful action:** about 25 s (commissioning Industrial Tooling, after one dead tap).
+**Tech issues:**
+- Viewport: 375x667 gave the correct 750x1334 frame before load, then flipped to 800x600 after load. **375x540** gave a stable **750x1080** frame for the whole session. Renderer: 3D. There was no 2D-switch offer.
+- Lag of about one action: the first Commission tap did nothing, the first Towns tap kept Manifest open, and a close tap on Modules registered late. Possibly harness.
+- The Explore button and the charges-cards icon float over panels (the Manifest detail and the tracker's Next step text are partly covered).
+- The scout report and the Planetary Defense tooltip stacked on top of each other.
+- A tap meant to dismiss the scout toast and then hit the town panel's ▷ arrow landed on the Victory Race box instead (the panel had closed underneath). Possibly harness.
+**Mood:** 6
+**Open it again tomorrow?** Y. Today was the most productive session yet. Research was done and the Manufactories turned Coin into something I can grow. I'm curious about the Planetary Defense and the next research at 70. But three days in there is still nothing to spend real money on. If I'd seen a cosmetic emblem or banner for my plain "V" today, after climbing to #22, I'd have bought it on the spot. I'm enjoying it, but it isn't getting any of my money.
+
+Shop inventory (Day 3 lunch): **still nothing**. No store, IAP, premium currency, season pass, supporter pack or cosmetics beyond the free name and colour. No pay-to-win and no pressure tactics anywhere. Builds still have no skip or speed-up and manpower has no refill purchase (not needed: builds take 1 minute). Places I'd have paid today: an emblem when my rank jumped to #22, and a cosmetic skin for the Manufactory buildings now filling my towns.
