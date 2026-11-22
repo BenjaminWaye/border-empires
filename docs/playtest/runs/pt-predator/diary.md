@@ -245,3 +245,58 @@ _Harness note: real clock 22:56–23:09 on 21 Nov. I went straight to 375x540, w
 - No 2D prompt.
 **Mood:** 5
 **Open it again tomorrow?** Maybe. I finally hit back. I took roughly 25 tiles back from Oskar in one sitting, and the drone pin shows where he lives. But every fight was a 100% walk-over against empty frontier, followed by watching cards tick by one tile at a time. My rank went down, not up. I'll come back only if I can reach Oskar's garrisoned core and find out whether I can actually break him.
+
+## Day 3 · 11:00 · 12 min
+
+_Harness note: real clock 11:11–11:23 on 22 Nov. 375x667 started at the correct 750x1334 frame, then the pane rescaled it to 800x600 after load. I went straight to 375x500 (750x1000), which held for the whole session._
+
+**Why I opened it:** Late-morning raid. Manpower should be full after the night refills, and Oskar has been hitting me while I sleep, so I'm taking his land back.
+**What I did:**
+- Loaded onto the map: manpower **1,530 / 1,530 "full"**. Toast: **"Oskar offers a 12h truce · Attacked you in the last day · took 48 tiles · Oskar pays 5 coin"**. Declined it, and this time the button didn't scare me.
+- Chronicle → Yours, last 24h: +63 claimed, −65 lost. "Oskar took 48 of your tiles · you took 27 tiles · you held off 2 attacks". Filtered to Oskar: "Lost 13 tiles to Oskar · −7 coin raided from you (616,202) · 09:35".
+- Tapped **Show**. It now opens the hostile tile sheet directly ("Plains (616,202) · Hostile · Oskar · Launch Attack"). Launched: "Battle 14s", then **Victory, conquered from Oskar, −10 MP**.
+- The magnifier button vanished, so I zoomed out with scroll into the Map overlay and used the Diplomacy lens. Oskar's orange was a strip NE of Elenbloom. Tapping it jumped the camera there.
+- Oskar tile (619,194): "Attack Connected Region (38)". Tapping it did nothing visible, and the tracker showed no queued attack. Used **March Attack from Flag** instead: "Win chance 100% · 15 per tile on the way", sent 60. My little soldiers walked up, Oskar's dark figures stood on the edge, and a 10-tile chunk turned mine. Region count went 38 → 28, then back up to 32.
+- Diplomacy → Oskar: "War · **129 garrisoned tiles · you have 40**". Profile: Oskar **#13**.
+- Second march to (620,192), Double, with "100%" odds labels shown along the route. Took more of the strip.
+- Explore drone to the NE fog: the planner accepted the waypoint and showed "Go 1m 20s", then said **"Action failed: Explore past your own land."**
+- Chronicle World: **"Oskar is bleeding worst: 396 tiles lost, realm 16% smaller."** Some of that is me. I'm **#27**, though (I was #25 last night).
+- Expand To on fogged "Unclaimed (last known data)" tiles inside his strip ("1 expand + 2 attack, 136 MP"). One came back **Victory, conquered from Oskar**, so it was his after all.
+- Then a loop of red/yellow cards: **"Muster flags full (2/2) · no flag near (622,191) to reuse. Attack cancelled."** and "Action blocked: you can only stage muster on your own land tiles." Three expansions sat queued, and manpower froze at about 1,154. Tracker → Cancel all → "Expansions cancelled".
+- Chronicle → Yours: "Oskar took 48 of your tiles · **you took 44**". That's +17 this session.
+- One more Expand To into his east edge (2 expand + 1 attack). It crept along tile by tile.
+- Diplomacy: Oskar still **129 garrisoned**. Quit at 12 min.
+
+**What happened while I was away:** The game told me Oskar took 48 tiles overnight (13 of them plus 7 coin at 09:35), that I held off 2 attacks, and that he wants a truce. I noticed that manpower sat at full cap all night. By the refill rule from Day 1, that means I wasted the batches I was asleep for. Nothing told me "you're capped, go spend". He raids while I'm away, and I raid back into empty frontier.
+**Confusion points:**
+- "Attack Connected Region (N)" still looks like a greyed label. Tapping it (by position and by element) never started a region attack, with no error. Lost about 1.5 min, and switched to marches instead.
+- Expand To silently uses muster flags. Then: "Muster flags full (2/2) … attack cancelled", while the tracker said **"Flags · 1"**. Which is it? I also never got to choose which flag to reuse. Stuck about 2 min, and recovered only with Cancel all.
+- "Action blocked: you can only stage muster on your own land tiles" kept appearing when I hadn't tried to stage anything. Probably a card-close tap fell through to the map.
+- Tiles inside Oskar's orange strip show "Fogged · Unclaimed (last known data)", then turn out to be his when I win them. The fog intel lies about ownership.
+- The drone planner let me plot a route and press Go, then refused with "Explore past your own land". Either block the waypoint or explain the rule up front.
+- Tracker flag "holding 1530/1530" while the dial said 1,154. Two numbers, no ledger, same complaint as Day 2.
+- I took 17 tiles from him this session, yet his "129 garrisoned tiles" didn't move and my rank dropped from #25 to #27. Everything I take is ungarrisoned frontier at 100% odds. I still have never seen a defended tile, a loss, or an odds number below 100%.
+- Ranks still opens "The Duke's Seat" and won't scroll at this height. Oskar's profile won't scroll past "#13 Rank" either.
+- The map recolours between my blue and his orange as frames refresh. For a few seconds my captured plus-shape showed orange again and I thought he'd retaken it.
+
+**Almost-quit moments:** About 9 min in, when the third "Muster flags full — attack cancelled" card popped up while manpower sat frozen with 3 moves queued. That's the opposite of fast, impactful combat. **I actually quit at 12 min.** I'd won every fight at 100% and moved his frontier strip into mine, but his garrisoned core (129 tiles) is somewhere I can't see or reach. The fight was tile-by-tile creep plus error cards: the "slow progress bar, no drama" trigger.
+**Delights:**
+- **Chronicle "Show" now drops me straight onto the hostile tile with Launch Attack.** Grudge → target → hit in 3 taps. That's the revenge loop I wanted.
+- The truce card again leads with "took 48 tiles". I opened the game angry, which is good.
+- Watching my soldiers walk up against Oskar's dark figures standing on his edge. A real front line.
+- "100%" odds labels drawn along the march arrow are readable at a glance.
+- "Oskar is bleeding worst: 396 tiles lost" in World. I'm part of a headline.
+- "you took 44" vs "took 48" in the grudge summary. A scoreboard for the feud.
+**Time to first meaningful action:** About 15 s to the truce card and Decline. First Victory at about 1.5 min (Chronicle Show → Launch Attack).
+**Tech issues:**
+- 375x667 rescaled to 800x600 after load (harness). 375x500 held at 750x1000.
+- The magnifier/minimap button vanished after the first Victory. The scroll-out opened the Map overlay instead.
+- Ranks opened one screen late, and the tracker opened about 3 s after the tap (possibly harness).
+- Card-close taps fell through to the map at least twice and triggered "stage muster" errors (possibly harness, but the cards sit right over map tiles).
+- A duplicate floating "Expand To · 1 expand + 1 attack" banner appeared at the top of the screen over the tracker and Victory race.
+- The House Charges card icon and the Explore button still float over every sheet: the tile owner line, "March Attack from New Flag", and the Diplomacy cards.
+- The map flipped between diplomacy and normal colours on its own after the lens was used.
+- Panels (Ranks, Oskar's profile) can't scroll at 500 px height.
+- No 2D prompt, no reconnect banner.
+**Mood:** 5
+**Open it again tomorrow?** Maybe. The revenge loop (truce card → Chronicle Show → Launch Attack) finally works, and I'm 44–48 against Oskar. But I've spent three sessions winning 100% fights against empty frontier while his 129 garrisoned tiles never shrink, and today half my attacks died to "muster flags full". If the next session doesn't show me where his core is and let me hit a real defended tile, I'm out.

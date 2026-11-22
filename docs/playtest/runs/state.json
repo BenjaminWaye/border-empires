@@ -207,6 +207,10 @@
   "d3-1030-grandparent": {
    "finishedAt": "2026-11-22T09:51:56.690178+00:00",
    "summary": "Mood 4/10, final 3/10 (would uninstall): guide stuck on 'No town in sight' at 9/16 for three mornings; five explores never found a town, no alternative offered. Waystation spans two squares, so a mis-tap expanded onto a plain for 396 manpower; cards '0/2' badge covers tile-panel titles."
+  },
+  "d3-1100-predator": {
+   "finishedAt": "2026-11-22T10:23:33.230516+00:00",
+   "summary": "Mood 5/10, quit after 12 min (slow progress, no drama): every attack still a 100% walkover on Oskar's frontier; 'Muster flags full (2/2)' cancelled queued attacks while tracker showed 1 flag; Oskar's 129 garrisoned tiles never shrank. Revenge loop (truce card > Chronicle Show > Launch Attack) worked; 'Attack Connected Region' did nothing; drone accepted a route then refused it."
   }
  },
  "lock": null
