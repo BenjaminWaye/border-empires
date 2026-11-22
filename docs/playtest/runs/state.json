@@ -187,6 +187,10 @@
   "d2-2340-explorer": {
    "finishedAt": "2026-11-21T22:57:04.284154+00:00",
    "summary": "Mood 7/10 (up from 6): persistent drone fog memory fixed his Day 1 complaint; waystations, Titanium, a town capture and a truce. Explore mode stays on after launch, so stray fog taps burned all 8 charges in ~8 min (then 3h55m recharge); several overlays cover buttons."
+  },
+  "d3-0810-oldphone": {
+   "finishedAt": "2026-11-22T07:24:48.156208+00:00",
+   "summary": "Mood 5/10, final 5, won't open tomorrow: following the Integrity help (garrison neighbours) dropped Integrity 85->75% and bonus +10->+8%. Colour-blind ownership reading poor; stale queued order errored on load; Chronicle 'Gained 3 tiles' hid losing 46 tiles + a town to Zelda."
   }
  },
  "lock": null

@@ -118,3 +118,85 @@
 **Mood:** 6
 
 **Open it again tomorrow?** Y, but warily. I want to see whether the Waystation pays out and whether my snake survives the night. If tomorrow opens with my land cut off and the numbers in the red, I'll feel the game ran away from me. The reading is fine. Keeping control is the problem.
+
+## Day 3 · 08:11 · 13 min
+
+**Why I opened it:** Morning coffee, last look. Wanted to know whether my long snake of land had survived the night, and whether the Waystation had paid out.
+
+**What I did:**
+- Loaded the 2D map (flat top-down tiles, confirmed 2D). Two error pop-ups greeted me before I'd touched anything: "Action blocked: another battle is already being fought for this tile", then "Action failed: Frontier claim failed: that tile is already owned".
+- Read the Chronicle: in the last 24 hours I'd gained 77 tiles but lost 46, took 3 towns and lost 1. Zelda had taken 46 of my tiles and Lumenwake Lens.
+- Diplomacy had a "1" badge. Zelda was offering a 24h truce. I accepted it, and her card now says "TRUCE 24H".
+- Found the cause of the error pop-ups: the tracker still held "Queued expansions · 1 → (430, 46)" left over from yesterday. I tapped Cancel All and got "Expansions cancelled".
+- Integrity was 85%. I opened Show weak tiles and garrisoned 5 tiles round a weak fish tile, which cost 100 manpower. Integrity went to 79, then 76. I tried again on a weak farm with 4 more tiles (80 manpower) and it went to 75.
+- Builds: a Farm Plot at Mythysvault, a Manufactory at Voltspire, a Farm Plot at Auriioncrown, a Manufactory at Lumenharbor and a Farm Plot at Lumenharbor. Every one showed "✓ Queued" and finished in about a minute.
+- Manifest: it pre-selected a war module. I looked at "Reserve Custody Cadre" but couldn't learn what it does, so I didn't buy anything.
+- Drones: the new "Explore 8" button let me tap fog and press "Go". I sent two flights. The first reported "+195 tiles · 1 Grain · 1 Empire", the second "+237 tiles · 1 Empire". On the second I simply tapped the fog without the button and it worked.
+- House Charges: "Show on map" for the Vesperspire road drew a dotted search ring again. Vesperspire is still not found.
+- Checked Settings: there's still no colour-blind or text-size option. Then I stopped. I had no reason to stay: builds done, drones back, and the weak-tile chase only made the number worse.
+
+**What happened while I was away:** The game told me "Since you left: Gained 3 tiles." That was all it said up front. Underneath, the 24-hour box showed −46 tiles, −1 town and "Zelda took 46 of your tiles". On the map Lumenwake Lens now carries Zelda's colour. The headline cheered a 3-tile gain while the box below it showed I'd lost a town and 46 tiles. The list of events below sits in a slit about one line tall, so I couldn't read through the night's fighting. Coin was 153. Food was +1, back above zero, which was a relief after yesterday's −2.
+
+**Confusion points:**
+- Error pop-ups on load, before I'd done anything. They came from yesterday's leftover queued expansion, but nothing said so. I found it in the tracker myself. ~1 min, recovered.
+- **Integrity goes down when I fix weak tiles.** The panel tells me to garrison and grow "one fat blob". I garrisoned the neighbours of the red weak tiles, exactly as told. Integrity went 85 → 76 → 75 and the income bonus fell from +10% to +8%. The weak-tile count barely moved (27 → 28 → 27) because the tiles I'd just garrisoned became the new weak ones. I spent 180 manpower to make my score worse. ~5 min, not recovered. I gave up on it.
+- Zelda's truce offer showed "24h truce" next to a "6d 13h" chip. I couldn't tell which number mattered.
+- During the truce, tapping Zelda's land gives a big gold "LAUNCH ATTACK" button with "ODDS 100%", while "Break Truce" is small text beside it. That's an easy mis-tap for someone who just agreed to peace.
+- The tile "Inside Zelda Reach ⓘ" explanation cut off mid-sentence: "Can't garrison inside another empire's…"
+- Manifest: the item description for "Reserve Custody Cadre" sat under the floating Explore button. Even after scrolling it only said "Ancillary Depot: build from a town's Build tab". It never said what the depot does for me.
+- Coin numbers disagree. In the Towns table Lumenharbor showed 18.0/day while its own card said +21/day, and Mythysvault showed 9.0 in the table but +6 on its card. Voltspire stayed at 34.2 after its Manufactory finished.
+- The Town Support tab again opens on "Titanium Weapons Factory", a military building. ~20 s each town.
+- My own ungarrisoned land looks like plain unowned grass when zoomed in. I only knew it was mine by tapping it.
+- The big "GERALD" name is printed across Zelda's land, not mine. I tapped a tile under the letters to make sure: it said "Zelda · Frontier territory".
+- Both drone reports said "1 Empire" and jumped me to Zelda's border, an empire I already know.
+- The Explore button appeared and vanished on its own. Later it was simply gone from the screen. Tapping fog directly worked, which I only found by accident.
+
+**Almost-quit moments:** At 08:14, when my careful garrisoning dropped Integrity from 85 to 76. I'd done exactly what the help text said and the score went backwards. If this were a real Tuesday rather than the last day of a test, I'd have closed it there.
+
+**Delights:**
+- The truce offer. One tap and a rival who'd been eating my land agreed to stop for a day. Calm and clear.
+- Builds are quick and confirmed. Each showed "✓ Queued", finished in about a minute, and the glowing placement plots made it obvious where each would go.
+- The new drone flow: tap the fog, see the dotted route, a "Back in 1m 20s" label I could actually read, then a neat one-line report.
+- Food is back in the black (+1) with farms queued, so yesterday's worry is settled.
+- The weak-tile list is still a good piece of writing: "3 open sides: north (your ungarrisoned land) and east and south (rival land)". The trouble is the score, not the words.
+- No stutter, no crash, no reconnect this morning.
+
+**Time to first meaningful action:** ~60 s (accepted Zelda's truce). If you count the error pop-ups I had to clear first, ~90 s.
+
+**Tech issues:**
+- Viewport: 375x580 was scaled by the pane (frame 800x600), so I used 375x540 (frame 750x1080) for the whole session.
+- Load was quick (~5 s), but two stale error toasts appeared straight away (see above).
+- Overlaps:
+  - The floating "Explore 8" button (new) covered the first weak-tile row in Integrity, Zelda's card in Diplomacy, the Auriioncrown coin figure in Towns, the Manifest item description and later the Commission button.
+  - The round House Charges button (0/2) covered the tile name and the "Garrison" link in tile sheets, the Zelda truce timer chip, and lines of the Integrity text.
+  - The drone timer covered "Alden leads" in Ranks.
+- The House Charges panel opened scrolled to a blank area. The cards are clipped by a hard horizontal line with an empty dark band below.
+- Settings, House Charges and Integrity all open part-way down their content again.
+- In Settings, "Close" only went back one level, so I had to close twice.
+- The Chronicle event list scrolls in a window about one item tall.
+- The camera jumped by itself: to Lumenharbor when a build started, and to Zelda's border after the drone reports.
+- The magnifier button changed into a lens icon while the Diplomacy lens was on.
+- A drag on the Chronicle highlighted text in blue instead of scrolling (harness).
+- My tap on the magnifier opened the overview map one action late (possibly harness lag).
+
+**Colour check (deuteranopia):**
+- (1) The Diplomacy lens shows Zelda as yellow-khaki right beside bright lime-green border strips. To me those are the same mustard. There's no legend.
+- (2) On the normal map, Zelda's garrisoned land is red-and-cyan stripes. My weak tiles are also red, as red outlines or fills. So "rival" and "my weak spot" share one colour family. Zoomed out they melt into one muddy patch.
+- (3) Zelda's *frontier* land is an olive wash over green grass. That's nearly invisible even before my eyes get to it, and to me it's just grass. I only found it by tapping.
+- (4) My own garrisoned land in cyan still reads well, which is the one thing that has held up all three days.
+- (5) Green "+77 claimed" next to pink "−46 lost" in the Chronicle: the signs carry it.
+- Small grey monospace text (build costs, "Spends manpower per tile", Ranks footer) is still too small for me.
+
+**Mood:** 5
+
+**Open it again tomorrow?** N. Probably not. Nothing on screen asks to be read twice, and nothing crashes. But the one system I cared about, keeping a tidy, defensible shape, punishes me for following its own advice. And I still can't tell my rival's land from grass without tapping it.
+
+## Final verdict
+
+**Overall:** 5
+**Sub-scores:** Readability: 6 · Stability: 8 · Pace: 6 · Clarity: 3 · Depth: 6 (weighted ≈ 6.0)
+**App-store review (2–3 sentences, in character):** "Lovely big serif text, it never stuttered on my old phone, and accepting a truce or building a farm is pleasant and calm. But the map wouldn't let me tell my rival's land from plain grass without tapping each square, my weakest spots are painted the same red as my enemy, and doing what the Integrity help told me made the score go down. Three stars from a retired surveyor who wanted to understand his own borders."
+**The one change that would raise my score 2 points:** Make ownership readable at a glance and colour-blind-safe. Give every empire a solid, distinct tint with a pattern or initial, including frontier land and my own ungarrisoned land, plus a colour-blind setting. Use a non-red marker for weak tiles. And show "Integrity after this: X%" before I confirm a garrison, so fixing my borders can't quietly make things worse.
+**Where I'll be on Day 7:** drifting. I'd open it now and then to check on my towns and renew the truce, but there's no daily pull. The first time Zelda's truce lapses and I can't see where her land ends, I'll uninstall.
+
+The overall (5) is a point below the weighted average (≈6). Stability and readability of the big panels pull the average up, but the clarity failures land on the very things my profile says would make me quit: whose land is whose, and an action whose result I can't predict. That weighs more on whether I keep playing than the arithmetic shows.
