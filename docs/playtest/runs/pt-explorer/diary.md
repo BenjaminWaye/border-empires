@@ -195,3 +195,86 @@
 **Mood:** 7/10
 
 **Open it again tomorrow?** Y. The drone finally feels like an explorer's tool and the map remembers what it saw. A new town fell out of the fog, and Archarbor Vault is still out west. What would stop me is the 4-hour drone recharge, given I play 20–30 minutes at a time. If one session's charges last the whole session, or the cooldown is shown before I spend them, this is an 8.
+
+## Day 3 · 15:40 slot (played late: real clock 02:44–03:06, 23 Nov) · 22 min
+
+**Why I opened it:** Free afternoon, the last session of the test. I wanted to finally reach Archarbor Vault and spend a full set of drone charges on the parts of the map I've never seen (south and east). *(Session replayed late: it was actually ~02:45 at night, not 15:40.)*
+
+**What I did:**
+- Loaded into the Chronicle. Bad news: the 12h truce with Solveig had **ended**, Solveig attacked 21 times, took 46 tiles and **Vesperrelay**, and raided 2 coin. Good news: "Since you left: gained 4 tiles", and a moment later a **"Town captured: Archarbor Vault (495,11)"** card popped up. My westward line had reached the Charter town on its own. Tapped Garrison now (an "Action blocked: origin tile is cut off from supply" toast appeared, but the town showed "Fed · 4/5 plots garrisoned" right after).
+- Solveig offered another 12h truce. Accepted. Then Solveig offered a resource trade (3 FOOD supply slots for 7 days, for a 12-coin lump sum). Accepted; food went −9 → −6.
+- House Charges → Charter of Passage: "No unbroken road yet" between Archarbor Vault and Voltfocus Ring. So I own the vault, but the road isn't done.
+- **Explore 8/8 was full again.** Flight 1 (aimed NW/SW): **+585 tiles, 1 waystation, 1 empire.** Activated the waystation at (494,22): "Unlocked: Industrial Tooling Module".
+- Flight 2 (south): **+309 tiles**, "↩ Solveig". Turned back just past my southern tip.
+- Flight 3 (east over the sea): **+588 tiles, 1 town, 1 waystation, 1 fish, 6 defense.** An island across the channel with **Aelwenvale (569,32)**, a hostile Planetary Defense town.
+- Flight 4 (past the island): **+629 tiles, 1 town, 1 waystation, 8 Umbrite, 27 defense.** The island has Umbrite and a dormant waystation at (571,…). "Expand To: Need 1800 manpower."
+- Flight 5 (last charge): +318 tiles, nothing. Explore went to **0/8 · 3h 41m**.
+- Meanwhile a leftover expansion queue from Day 2 ("→ (484,16)") ate my manpower from **1,720 down to 14** in about 15 minutes, while the Chronicle showed claims at (510,40), far to the south. I ended with no manpower, no drone charges, and food at −6, so I stopped.
+
+**What happened while I was away:** The game told me clearly: the Chronicle had "Truce with Solveig ended", "Solveig attacked 21 times: 1 repelled, 20 tiles lost", "Lost Vesperrelay in a strike by Solveig", and "Lost muster flag to Solveig · −183 manpower". The truce timer ran out while I was asleep and I had no way to renew it from outside the game. On the plus side, my line kept crawling west and captured Archarbor Vault for me. Drone charges had refilled to 8.
+
+**Map of the world so far:**
+- **North band (y≈5–16), west to east:** **Archarbor Vault (495,11)**, NEW and mine (tundra, a mountain wall right behind it), then the snowy plain, Voltorafocus (510,11), titanium at ~(515–519,12), Voltfocus Ring (525,11), and home Arcfocus Circuit (540,11). **Vesperrelay (489,11) is gone** (Solveig struck it; now unclaimed).
+- **North of everything:** a solid mountain mass. The wrap (y=0 → ~318) is still the only "edge" I've found.
+- **West (x<490):** Solveig's tan land, drawn on the overview as a ring around a lake west of Archarbor, with a long tail running south-west.
+- **South:** the forest tongue with the 8 Umbrite, the Planetary Defense camp, Mythyrharbor (grown to 83k pop), and "Lumenspire" (the Tracker calls it a neutral town; on the map it's a label over plains at (525,27)). Below y≈40 the drone hits **Solveig's border again**, so Solveig wraps around my whole west and south.
+- **East:** the coast, then a sea channel, then an **island at ~(560–575, 28–34)**: Aelwenvale (Planetary Defense town), 8 Umbrite, a dormant waystation, fish. Beyond it, more fog.
+- **Shape:** on the overview, my explored world looks like a pistol: the northern band is the barrel, the southern forest is the grip, Solveig curls round the west, and the island is the bullet off to the east.
+- **Rivals:** Solveig (truce 12h, trading partner). World news: Oskar vs Linnea open war, Henrik+Edvin alliance, Alden #1 (930). I'm #22, 5/200 towns; Alden has 25.
+
+**Confusion points:**
+- **The manpower drain.** Manpower fell by ~20 every few seconds the whole session (1,720 → 14). I only found the cause by tapping the "→ 1 queued" pill: a Day-2 expansion order to (484,16) was still running. But the Chronicle showed the claims at (510,40), 25 tiles south, out of reach. Nothing warned me that an old order would quietly spend everything. Stuck ~3 min; I understood it but didn't cancel in time.
+- **Drone waypoints land in the wrong place, and some vanish.** On flight 1, waypoint 2 landed on Archarbor itself instead of the SW fog I tapped. On flight 2 I placed 3 waypoints, but after GO only waypoint 1 stayed on the map and the timer dropped from 5m48 to 1m59. The charge counter also went 3/8 → 4/8 after launch. Two late waypoints snapped ~2 cm from my tap. Possibly harness (camera drift), but it cost me charges.
+- **Tapping fog during a flight still adds waypoints** ("ADD 2m 46s"). I fell for it once and cancelled.
+- **The "Empire" link** in the first drone report just ringed Archarbor Vault (my own town). I couldn't tell which empire it meant.
+- **The Explore button disappears at 0 charges.** The "3h 41m" recharge only shows if you tap fog. And again my whole session's scouting was gone in ~15 minutes.
+- **The truce expired while I was away and Solveig hit me 21 times.** That's fair, but there's no "truce ends in 1h, renew?" warning.
+- **Archarbor Vault flipped from "Fed" to "Unfed, growth paused"** within ~15 minutes, with no alert except the "!" on the map.
+- **Lumenspire:** the Tracker says "Take a neutral town: Lumenspire +300 MP", but tapping the name on the map gives a plains tile. I couldn't find the town.
+- The overview-map button still changes icon (a magnifier, then a little flag/tools icon), so I nearly didn't recognise it.
+
+**Almost-quit moments:** ~02:53–02:56. The south flight came back with "↩ Solveig" after only a few tiles, manpower was at 14 and falling, and I realised Solveig's border wraps my whole south-west. "There's nowhere left for me to go." The eastern flight finding an island with a town and Umbrite pulled me back. At the end, with 0 charges and 14 manpower, I quit for real; there was nothing left for an explorer to do for ~4 hours.
+
+**Delights:**
+- **Archarbor Vault captured itself.** The treasure-hunt town from Day 1's Charter card fell to my westward line overnight, and the "Town captured" card was waiting when I logged in.
+- **The eastern island.** Seeing a whole island with a town, Umbrite and a waystation appear out of the sea fog is exactly the "what's over the next hill" moment I play for.
+- Drone reports are great: "+629 tiles · Town · Waystation · 8 Umbrite · 27 Defense", and each item flies the camera to the find.
+- Another waystation reward (Industrial Tooling Module).
+- Diplomacy feels alive: Solveig attacks, then offers a truce and a food trade in the same session.
+- The overview map now has a real silhouette (north band, south grip, island). For the first time I can sketch the world in my notes app.
+
+**Time to first meaningful action:** ~30 s (load ~10 s, Chronicle, then the Archarbor "Town captured" card → Garrison now).
+
+**Tech issues:**
+- **Phone frame:** 375x667 gave a correct 750x1334 frame during load, then switched to 800x600 once the game loaded. Used **375x580** (frame 750x1160 confirmed for the rest of the session).
+- Load ~12 s ("Securing session → Drawing your map, step 5 of 5"). No 2D-switch prompt.
+- The screen lagged one action behind often. The first "Garrison now" tap and the Chronicle close both needed a second look before they showed. Possibly harness.
+- **The drone timer pill covers buttons:** Solveig's "Accept trade" (I had to tap its visible right edge), the Manifest "Commission" button, and the "→ (484,16)" line in the Tracker.
+- **The drone report bar covers the "Unlocked: …" line** of the Waystation Activated card. I had to guess what I'd unlocked.
+- The House-charges round button still covers tile-sheet titles (the island town's name "Aelwenvale", "Sand (571,…)").
+- Dragging the House Charges carousel still selects text in blue ("Charter of Passage ✦ Common · +2 Do…").
+- Mouse-wheel scroll didn't scroll the Chronicle or Diplomacy panels.
+- A small "⊃" glyph floats in the middle of the fog and moves with the camera. I tapped it thinking it was a discovery; it's just a marker.
+- One "Policy check temporarily unavailable" error from the test browser on a screenshot (harness, not the game).
+
+**Mood:** 6/10
+
+**Open it again tomorrow?** Y, weakly. The island with Umbrite and a waystation is a real goal, and the map finally has a shape. But one session of drone charges lasts 15 minutes, Solveig hems me in on two sides, and an old order drained all my manpower without asking. I'd check in once for the drone recharge, not settle in.
+
+## Final verdict
+
+**Overall:** 6/10
+**Sub-scores:**
+- Discovery: 7. Clue → research → deposit chains, waystation rewards, unclaimed towns in the fog, the north–south wrap and the eastern island are all genuinely good.
+- World variety: 6. Tundra, blackwood, snow valleys, sea and islands look distinct. But after three sessions, most finds are the same three things: grain, waystations and Planetary Defense.
+- Rewards for scouting: 7. Waystations always pay something (population, coin, research), and the drone report is satisfying. That's lowered by reveals that need 1,800 manpower to use, and by the drone turning back at every border.
+- Map readability: 5. The overview now remembers what I've scouted, but it still has no world edge or wrap indicator. Titanium looks like snow, names like Voltorafocus/Voltfocus Ring are confusing, and Lumenspire is a label with no town.
+- Fun: 6. High peaks (Archarbor captured, the island), but sessions end in "0 charges, 0 manpower, wait 4h".
+
+(Weighted average ≈ 6.5. I'd leave 6 because each session ended with me out of things to do. For a 20–30 minute player that ending sticks more than the highs.)
+
+**App-store review (2–3 sentences, in character):** "A fog-of-war strategy game with a proper scout drone, waystations that hand out rewards and clues that actually lead to hidden deposits. As a map nerd I loved finding out the world wraps and spotting an island out at sea. But your scouting for the day is gone in 15 minutes, your neighbour hems you in, and old orders quietly drain your army. 3.5 stars from an explorer."
+
+**The one change that would raise my score 2 points:** Make scouting last a whole session: drone charges that trickle back every ~20–30 minutes instead of 8 at once with a 4-hour wall. Show the recharge time before I spend them, and put that on an overview map with a real world outline and wrap markers, so every flight visibly fills in the planet.
+
+**Where I'll be on Day 7:** drifting. I'd open it when the drone recharges to fly one route and check on the island, but with Solveig boxing me in on the west and south, and only ~15 minutes of exploring per recharge, it won't become a nightly habit.
