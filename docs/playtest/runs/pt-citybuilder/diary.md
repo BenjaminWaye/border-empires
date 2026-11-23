@@ -150,3 +150,101 @@
 **Mood:** 6. Building depth went up a lot today: Hydrogardens, the economy sheet and the beacon preview are the good stuff. But my evening ended with an unwanted war that paused my best town, plus the discovery that a giant neighbour sits on my doorstep.
 
 **Open it again tomorrow?** Y, nervously. Tazadharbor is "City in ~3d" and I want to see what a City unlocks, and whether the Hydrogardens make the towns visibly bigger. If Alden or the Defense force eats my farms after the truce ends overnight, that's my quit trigger.
+
+## Day 3 · 03:25 · 15 min
+
+*(Slot 16:40, replayed late: I actually played 03:25–03:39 on 23 Nov. I stopped 30 minutes early because I'd run out of things I could build. Phone viewport 375x500: 375x667 gave a correct 750x1334 frame on the loading screen, then switched to 800x600 once the map loaded. At 375x500 the screenshot frame was 750x1000, which is correct.)*
+
+**Why I opened it:** Last session. I wanted to see whether the towns had kept growing, whether the Hydrogardens made a difference, and whether anyone had eaten my farms after the truce ended.
+
+**What I did:**
+- On load there were two banners: Alden offered another 12h truce, and Lena's Concord proposed an alliance. I accepted both. The alliance banner kept coming back until my second tap. Diplomacy confirmed "Truce 12h" with Alden and "Ally" with Lena's Concord.
+- Chronicle, last 24h: +4 claimed, **−25 lost** (by the end of the session it said −27), 0 built. It was a long list of "Lost 1 tile to Planetary Defense" around (267–268, 85). One entry, "+1 tile claimed (Planetary Defense)", I couldn't read either way.
+- Towns list: both towns grew again.
+- Manifest: commissioned **Hydroworks Engineering Crew** (70 coin), mostly on the name. Its detail card was hidden behind the Explore pill. My first Commission tap opened the drone planner ("Tap fog") instead.
+- AFC: installed the tier-II upgrade **Colonial Charter**, a free Incubation Engine on an open support tile in every garrisoned town. I skipped Diplomatic Corps (+15 AI opinion), though it was tempting.
+- Hydroworks card: "each Hydrogarden within 10 tiles gains +2 FOOD slots. Any empty land tile you hold." It's a real adjacency building.
+  - Placement attempt 1: I opened it from Tazadharbor's panel, panned to Mirunward and tapped Confirm. It actually started building at (260,90), which is Tazadharbor itself, out of range of my Hydrogardens. I found this in the town panel and cancelled it.
+  - Attempt 2: placement mode highlighted the Hydrogardens in range in green, which was lovely. I tapped a tile next to them and confirmed. The toast said "Building placed at (269,108), construction started", followed straight away by "Action failed: Hydroworks cannot be built on this tile", with no reason given.
+  - Attempt 3: I worked out it needed a *garrisoned* tile. I garrisoned the forest at (270,109), built from its tile sheet (80 MP, 1 min) and it worked. It looks like a little round pool.
+- Economy panel: food went from 9/24 to **9/30 (21 free)**. "Hydroworks ×3 +6", so 3 of my 4 Hydrogardens were in range.
+- Tried to turn the spare food into something. Town Support now offers a **Census Hall** ("+20,000 pop per connected Incubation Engine, −25% tier-upgrade coin cost"). Both towns have "No open build plot". I tried to remove a Manufactory in Mirunward to free a plot. The tile panel only offered "Abandon Territory (town)" and "Disable Manufactory". The Remove option exists, but I couldn't reach it on screen at this height.
+- Photo mode of my land, then a look at House Charges (the road charge is still far away). While I was in session, the Chronicle showed "Under attack: Planetary Defense is striking (267,90) from (268,90)". That's about 7 tiles from Tazadharbor.
+- Stopped. There was nothing left that I could build.
+
+**What happened while I was away:**
+- The game told me: the truce and alliance offers, and the Chronicle 24h box (+4 / −25 / 0 built). Later "Since you left: Lost 2 tiles". The Chronicle also had two resource-survey clues (Umbrite and Titanium nearby).
+- What I noticed:
+  - **Tazadharbor 38.6k → 68.6k, "City in ~23h"** (was ~3d).
+  - **Mirunward 25.4k → 55.4k, "City in ~2d"** (was ~5d).
+  - Coin went from 49 to 124.
+  - The Hydrogarden at (268,105) still says "FOOD slot +2". The grain patch next to Tazadharbor still shows as my garrisoned land with 9 grain sites, but Planetary Defense is chewing at its edge. The growth is real and visible: the town labels and the growth bars move. The map itself looks much the same as yesterday.
+
+**State at end (final):**
+- Tazadharbor: 68.6k / 100k, +23.5 pop/min, ~24 coin/day, 0 slots. It has 2 Farm Plots and 2 Manufactories.
+- Mirunward: 55.4k / 100k, +19 pop/min, ~23 coin/day, 0 slots. It has 2 Manufactories and 3 Farm Plots (I couldn't remove one). 4 Hydrogardens to its west, and a new **Hydroworks at (270,109)**.
+- Coin 54 at ~63/day. Food 9/30 (21 free). Manpower 1,430/1,530. Integrity 90%. Manifest 3/42. AFC 2/5 (Founding Concession, Colonial Charter).
+- Neighbours: truce with Alden (12h), ally with Lena's Concord. Planetary Defense is still taking tiles on the eastern grain edge.
+- Want to rearrange:
+  - Swap one Manufactory or Farm Plot in each town for a Census Hall and an Incubation Engine.
+  - Move the Hydroworks one tile so it catches the 4th Hydrogarden.
+  - Do something about the huge mountain mesh, which visually buries half of Mirunward's ring.
+
+**Confusion points:**
+- **Hydroworks placement (≈3 min, recovered):**
+  - "Click a tile to move" didn't follow my pan. Confirm built it at the town I opened the menu from.
+  - Tapping a tile and confirming showed "construction started" and *then* "cannot be built on this tile", with no reason. The rule I was missing was that the tile must be garrisoned. That's on the Manifest card in small print ("build on a garrisoned tile"), but not in the build card or the placement bar.
+  - The green highlight on Hydrogardens in range was great. I wanted the same for the build tile: a ghost and a 10-tile ring.
+- **Removing buildings:** a Hydrogarden's tile sheet shows "Remove Hydrogarden" in plain view. A Manufactory opens the town panel instead, where only Abandon and Disable are visible. I spent ~3 min trying to scroll or swipe the action row. I never got it.
+- **Colonial Charter:** I installed it, but nothing happened, because neither town has an open support tile. No message told me this. I only worked it out by reasoning.
+- **Spare food has no use:** 21 free FOOD slots and nowhere to spend them. I built a Hydroworks for +6 more food I can't use. The numbers are clear, but the chain dead-ends at "No open build plot".
+- **Census Hall / tier upgrade:** "cuts this town's tier-upgrade coin cost by 25%" is the first hint that Town → City costs coin. I'd have liked to see that cost somewhere on the town panel.
+- **Growth units:** the Towns list shows growth "/min" while coin is "/day". That's fine once I noticed it.
+- **"+1 tile claimed (Planetary Defense)"** in my Chronicle: I couldn't tell whether I took a tile from them or they took one from me.
+- **Tapping buildings in 3D:** taps on a town's building pads usually hit the tile behind them, e.g. Plains (270,102) or (271,102), or the town tile. The Mirunward label and the mountain cover most of the ring.
+
+**Almost-quit moments:** Around 03:35, after the Hydroworks finished. I had 21 spare food, 0 plots, a Census Hall I couldn't place, and a charter that did nothing. Then the Chronicle showed Planetary Defense striking tiles while I was playing. It's not a wipe, so not a quit trigger, but "nothing left to build" is exactly where a city builder puts the phone down.
+
+**Delights:**
+- Both towns grew by ~30k overnight. Tazadharbor shows "City in ~23h". That's the most satisfying number in the game.
+- The **Hydroworks** is the first building where *where* I place it matters (within 10 tiles of Hydrogardens), and placement mode lights up the Hydrogardens it will boost. That's the planning preview I've wanted since Day 1.
+- The Economy panel showed "Hydroworks ×3 +6" straight away, so I could see the input → output.
+- Seeing the Census Hall and the Colonial Charter together is the start of a real chain (Incubation Engine → Census Hall → cheaper City upgrade).
+- Photo mode: my grain column with domes, the Mirunward ring and the new pool look like a tended place, even with lots of grey empty owned land around it.
+- Alden keeps offering truces and Lena's Concord offered an alliance. The humans/AI around me are leaving me in peace; only the Planetary Defense nibbles.
+
+**Time to first meaningful action:** ~15 s (accepted the truce). First build-related action (the Manifest commission) at ~4 min.
+
+**Tech issues:**
+- **Viewport:** played at 375x500, because 375x667 went to an 800x600 frame after the map loaded. Load took ~15 s ("Drawing your map").
+- **Severe input lag (possibly harness):** taps were often acted on 1–3 actions late. A Chronicle tap opened Chronicle after I had moved on. A Ranks tap opened Ranks two actions later. A tap on a town plot opened House Charges.
+- **Explore pill causes mis-taps:** it grows into the drone planner ("Tap fog") and swallowed my Commission tap. It also covers the Manifest detail card, so I never saw Hydroworks' description in the Manifest.
+- **Manifest tree:** only ~80 px tall again. Mouse-wheel scrolling outside the tree closed the whole Manifest once.
+- **AFC panel:** wouldn't scroll at first, and a drag selected text instead. Wheel scrolling later worked.
+- **Town panel footer:** "Remove Manufactory" exists, but it's off-screen at 500 px height.
+- **Photo mode:** tapping "Exit Photo Mode" (including after waking it) didn't exit 4 times. Escape/back worked (possibly harness lag).
+- **Camera:** it re-zooms and moves on its own after closing panels, so a plot I'd lined up moved before my tap landed.
+- **Placement:** the placement ghost isn't visible at the default zoom (just a purple swirl).
+- No low-FPS prompt.
+
+**Mood:** 6. The Hydroworks gave me my best building moment of the whole test, and both towns are about to become Cities. But I spent half the session fighting placement rules and a hidden Remove button. I ended with 21 spare food, no plots, and nothing to do.
+
+**Open it again tomorrow?** Y, briefly. Tazadharbor becomes a City in ~23h and I want to see what that unlocks (more plots, I hope). If City doesn't add plots, I'm done.
+
+## Final verdict
+
+**Overall:** 6
+
+**Sub-scores:**
+- Building depth (30%): 6. Hydrogarden → Hydroworks adjacency and a Census Hall / Incubation chain exist, but everything is capped by about 5 plots per town. Replacing buildings is hard to reach.
+- Visible growth (25%): 8. Population roughly tripled over 3 days and "City" is in sight. The map itself changes less than the numbers.
+- Planning clarity (20%): 5. The Economy panel, the reach grid and the Hydrogarden highlight are excellent. But I had to guess the placement rules (garrisoned only, no reason on failure), and the Hydroworks ghost and range were invisible.
+- Being left in peace (15%): 5. The neighbours offer truces and alliances, but Planetary Defense took ~31 tiles over two days and paused my best town once, while I never meant to fight.
+- Looks (10%): 7. Towns, domes and crop strips look lovely up close. The giant mountain mesh and large grey empty owned areas undercut it.
+- Weighted average ≈ 6.3, so I rounded to 6.
+
+**App-store review (2–3 sentences, in character):** "There's a genuine little city builder hiding in here: towns that visibly grow overnight, farms that slot around them, and a Hydroworks that rewards you for clustering your gardens. But each town only has about five plots, the game rarely tells you *why* a placement fails, and pulling down a building to rebuild is buried. I ran out of things to build by day 3. Three stars, with hope for what 'City' unlocks."
+
+**The one change that would raise my score 2 points:** Let towns *grow their plot ring*, as part of the City upgrade or via a buildable expansion, and make "replace this building" a first-class action on every plot. Show the placement ghost, range ring and a failure reason *before* Confirm. Spare food would then turn into new buildings instead of a dead number.
+
+**Where I'll be on Day 7:** drifting. I'll check in when Tazadharbor becomes a City. If that doesn't open new plots to fill, I'll stop opening it, because the planning loop runs dry once every slot is full.
