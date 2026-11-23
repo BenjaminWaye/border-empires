@@ -45,3 +45,5 @@
 - 2026-11-21 23:40 CET: staging deployed, 88d0e2d75 → 2182bd457 (#2920 #2926 )
 - 2026-11-22 09:01 CET: pt-strategist (Henrik) uninstalled after d3-0850 (cheap AI alliances felt like a broken dominant strategy); d3-1750-strategist skipped.
 - 2026-11-22 10:52 CET: pt-grandparent (Rosa) final verdict 3/10, would uninstall; guide soft-lock 'No town in sight' (9/16) persisted all three days (see earlier entries).
+- 2026-11-23 02:10 CET: staging deployed since last check, 2182bd457 → 9e5d7ad69 (#2929 )
+- 2026-11-23 02:10 CET: orchestrator ticks stalled 2026-11-22 ~12:25 → 2026-11-23 02:10 (host asleep / cron backlog). 14 Day 3 slots now 3–14h late; replaying them in order overnight, so these sessions see an overnight world rather than their scheduled time of day.

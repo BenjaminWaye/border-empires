@@ -209,3 +209,57 @@ _Harness note: 375x667 gave a 750x1334 frame on the first screenshot, but it swi
 
 **Mood:** 5
 **Open it again tomorrow?** Y, but only because three humans have alliance offers from me. If Devhaven, Velvet or Henrik answer, this game turns into what I want. If none of them do, and there's still no chat or message attached to offers, I'm at my quit trigger. Kara's alliance and the pacts intel were the best moments yet. But I'm the poorest player on the map (4 coin, 0 towns), every AI deal costs the same 10 coin, and my "allies" never do anything for me.
+
+## Day 3 · 12:30 · 4 min
+
+_Harness note: this "lunch" session actually ran at 02:11–02:15 on 23 Nov (a late replay). As on Day 2 evening, 375x667 came out as an 800x600 frame once the game loaded, so I used 375x540 (exact 750x1080)._
+
+**Why I opened it:** Lunch-break notification check. Did any of the three humans I sent alliance offers to answer?
+
+**What I did:**
+- Opened the game. This time the **Chronicle opened on its own** with "Since you left: Gained 1 tile". Diplomacy had a red **1** badge.
+- Diplomacy → **Requests · 1: Henrik (human) "Alliance · you pay 5 coin"**, with Accept / Counter / ✕. He'd answered my free alliance offer with a price. A toast with the same Accept / Counter / Decline then popped up over the list.
+- Tapped **Counter**. The sheet said "Another player." Henrik has 33 coin and 10 spare food, and wants my last 5. Lowered it to **2 coin** (tapping the slider track did nothing, typing the number worked) and sent it. **No cooldown block this time**, unlike Bryn's counter on Day 2. Sent list now: "Henrik · Alliance · you pay 2 coin · waiting".
+- **Velvet Crown (human) had accepted my alliance** while I was away. Their sheet says "Ally · Already allied". Nothing told me: no toast, no Chronicle entry, no badge. I only found out by opening their card.
+- Ranks → **Diplomatic Dominance: 7 members**, 5,855 / 57,255 alliance-controlled land, and Alden leads. Henrik, me, Alden and Velvet show on the track.
+- Alliances & Supply: Kara's supply is "Paused · 4d 21h left" and Bryn's is "Delivering · 4d 21h left". Food is 0.
+- Chronicle World: I'm #36. **"Henrik and Edvin have sealed an alliance."** Edvin is the one who wouldn't ally with me because he's at war with Alden. "Open War: Oskar and Linnea". Alden "Held the Line" against 6,575 manpower.
+- Devhaven Works is still "waiting". Lunch over, so I put the phone down.
+
+**Diplomatic log:**
+| Who | What happened | Response | Understood why? |
+|---|---|---|---|
+| Velvet Crown (human) | My no-strings alliance offer from last night | **Accepted** (silently) | Yes, but I only found it by tapping their card |
+| Henrik (human) | My no-strings alliance offer | **Counter: I pay 5 coin** | Partly. He's far richer than me, but a human can name their price |
+| Henrik | I countered at 2 coin | Waiting | n/a, can't tell if he's online (it's the middle of the night) |
+| Devhaven Works (human) | Alliance offer from last night | Still waiting, ~6h on | No idea whether they've even seen it |
+| Anyone else → me | — | Nothing | — |
+
+**What happened while I was away:** The game told me more this time: the Chronicle opened by itself, there was a Diplomacy badge, and Henrik's counter showed as a request plus a toast. But the best news, **a human accepting my alliance**, wasn't announced anywhere. Henrik also allied with Edvin, my ally's enemy, while counter-offering me. I spotted that only in the World tab.
+
+**Confusion points:**
+- **Velvet Crown's acceptance wasn't announced.** I expected a toast or a Chronicle line ("Velvet Crown accepted your alliance"), the same way Henrik's offer showed up. Stuck about 20 s wondering where my Sent entry had gone, then found it on their card.
+- **Chronicle says "yesterday 08:57 Henrik offered you an alliance"**, but I offered him one at about 20:20 last night. That timestamp doesn't match anything I did.
+- "Since you left: Gained 16 tiles" kept growing while I was in the session, so "since you left" again means "recently".
+- Henrik allied with Edvin, who refuses me because of Alden. Can Henrik be in a bloc with both? If Alden and Edvin fight, what happens to my coalition? The game doesn't say.
+- The coin slider ignores taps on the track. Only dragging or typing works.
+
+**Almost-quit moments:** None this time. Two humans answered, one yes and one counter. That's what I've been waiting three sessions for. The lack of chat still stings: I wanted to write "I've only got 5 coin, I'm the poorest one here, meet me at 2?" and could only change a number.
+
+**Delights:**
+- **A human said yes.** Velvet Crown is my first human ally.
+- **A human counter-offered**, and I could counter back straight away with no cooldown. Real bargaining with a person.
+- The Diplomacy badge, the Requests section and the toast made the incoming offer impossible to miss.
+- Diplomatic Dominance shows my bloc at 7 members, with avatars on the track. It finally feels like a coalition.
+
+**Time to first meaningful action:** About 15 s (saw the Requests badge). Counter sent about 90 s in.
+
+**Tech issues:**
+- Viewport: 375x667 switched to an 800x600 frame after load, so I used 375x540 (750x1080).
+- The guide card ("Save up 10 coin for your next Manifest") covered the counter sheet until I minimised it, and the first scroll did nothing (possibly harness lag).
+- The Explore button still floats over the Diplomacy grid (Alden's card) and over Bryn's name in Alliances & Supply.
+- Screenshots lagged one action behind a couple of times (possibly harness).
+- No frame-rate / 2D prompt seen.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. Tonight I want to see whether Henrik takes 2 coin, and whether Velvet Crown does anything as an ally. This is the first session where real people talked back through the deal system. If there were a one-line message with each offer, I'd be recruiting the whole map.
