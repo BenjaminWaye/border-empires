@@ -129,3 +129,88 @@ Nothing was left to tick off, so I stopped at 18 min of a 30-min slot.
 **Mood:** 5
 
 **Open it again tomorrow?** Y, but barely. Coin should reach 40 for Manifest #2 and the city growth pause should be over. If tomorrow is also just checking timers with no new town, I'm done.
+
+## Day 3 · 19:40 · 16 min
+
+(Late replay: real clock 03:51–04:07 on 23 Nov, not the 19:40 slot. Phone viewport 375x667, screenshot frame 750x1334 confirmed. As on Days 1 and 2, the frame flipped to 800x600 once after the first load and resizing again fixed it.)
+
+**Why I opened it:** Last evening of the test. Coin should be at 40 for Manifest #2, and I wanted to see if my town had become a City.
+
+**What I did:**
+- Checked Manifest, Chronicle, Ranks, profile, Towns and AFC before touching anything.
+- The Explore button was back with 8 drones. Drone #1 went north-east with 2 waypoints and found **+510 tiles, 1 Town, 1 Waystation**.
+- Expand To on the town: 8 expand + 1 attack, 180 manpower. A flag got raised automatically and "Took 35 tiles from Planetary Defense". Then the **"Town Captured: Celeharbor"** card: Trade Town, +60% coin, +16 coin/day. It came with a second survey clue, "Signs of Titanium nearby".
+- Expanded onto the Waystation and activated it: **+25 Coin** this time, so it really is random.
+- Commissioned **Manifest #2** (Industrial Tooling, 40 coin). Manifest 2/42, with confetti. It unlocked the Manufactory and Reclamation Works. Next is Titanium Forge (70 coin), which ties in with the Titanium clue.
+- Built my first **Manufactory**. The plot picker is nice. I got +10 coin and Lothdormere went from 15 to 18 coin/day.
+- Ranks after: **#29 → #26, score 74 → 106**, and the Town Control track shows "You · 2/200 towns".
+- Drones #2 and #3 went into the "Garrison the Desert" ring. They found +555 tiles (Waystation, 6 Luxury Biota, Fish), and "Show on map" now shows Thramvault Waste as a hatched region. At last I know where it is.
+- Stopped at 16 min with 0 manpower, 21 coin vs 70 for the next Manifest, and AFC still "None ready".
+
+**What happened while I was away:**
+- No welcome-back summary.
+- The Chronicle said "No activity in the last 24 hours", even though I took 17 tiles in yesterday's session.
+- Coin went 24 → 26 in about 8 hours, while my profile claims "Net coin / day 28.0". So I still couldn't afford the Manifest I'd been waiting two days for. If the Waystation hadn't rolled coin I'd have had nothing to buy.
+- My rank slid #26 → #29 with the score unchanged at 74, while the top 10 gained ~40 each (Linnea 382 → 425).
+- Town 91k/100k, "City in ~4h". So no City badge in any of my sessions.
+- The drone recharged to 8/8 and the Explore button came back.
+
+**Confusion points:**
+- Coin math: "28/day" on the profile, but +2 overnight and the Towns list shows 15/day. I can't measure where my income goes. ~1 min, never resolved.
+- Expand To quietly raised a Muster Flag. It then fought Planetary Defense tiles at (607–610,138–141) and drained manpower 1,170 → 0 over ~10 minutes. It also paused Celeharbor's growth ("nearby war, resumes in ~60m") right after I captured it. Same trap as Day 2, and nothing asked me first.
+- "Not enough manpower for the nearest target — retrying in 7s" showed while I had 884 manpower.
+- My second tap in drone planning (into the desert ring) showed "ADD 2m 03s". I thought it extended the flying drone, but it spent a second drone (8 → 6). The first launched drone also seemed to fly to the wrong waypoint (north rather than the ring).
+- The tracker's "Next step" still suggested "Build a Manufactory" after I had built one.
+- "Expand To" again led to tiles marked "Beyond your reach" (610,140).
+- AFC Upgrade II still says "Continue progressing your Manifest". It never says how many Manifests I need.
+- Profile career: "Peak score 146 / Peak tiles 122 / Best finish #22", but this season I'm at 106 and #26. I don't know where those peaks come from.
+
+**Almost-quit moments:** At the start. Coin 26 vs 40 after a full night, no City yet, and rank down 3. That's exactly my quit trigger. The first drone finding a town saved the session. I stopped at 16 min because I ran out of things to tick again (0 manpower, Manifest at 70, AFC locked, charges 0/2).
+
+**Delights:**
+- **Second town captured after 3 days of looking.** The Town Captured card (civic character, coin, pop, manpower stats) is a proper trophy moment.
+- Manifest 2/42 with confetti, and an unlock I could build immediately (Manufactory, +10 coin, visible +3/day).
+- The Waystation finally rolled something other than population.
+- Two survey clues (Crystal, Titanium) now sit in the Chronicle like collectibles, and the next Manifest links to one of them.
+- The score jump 74 → 106 and rank +3 were clearly measurable. "2/200 towns" on the victory track.
+- The Chronicle logged "Took 35 tiles from Planetary Defense · −350 manpower" with a timestamp.
+- The desert charge finally has a visible shape on the map.
+- The Fortify tier list (Fort, Titanium Bastion, Thunder Bastion) hints at future things to unlock.
+
+**Time to first meaningful action:** ~2.5 min. The first 2 minutes went on checking screens; the first drone launched at about 2.5 min. The town capture came at ~8 min.
+
+**Tech issues:**
+- Load ~8 s. The frame flipped to 800x600 after load and needed a resize (harness).
+- Screenshots often lagged one action behind (harness). A tap meant for the "Showing: Thramvault Waste" × landed on a grassland tile after the map panned, and a tap meant for Celeharbor opened Lothdormere because the Towns list re-sorted (possibly harness).
+- The drone countdown ran slower than wall-clock time (background tab, possibly harness).
+- The House Charges panel opened completely blank again for ~3 s. This happened every day.
+- The "Showing: Thramvault Waste" chip kept reappearing after I closed it with ×, 4–5 times this session.
+- Overlaps:
+  - The House Charges badge again covers the queued-expansion coordinates in the tracker.
+  - The Explore button covers the Manifest detail text and the #10 row in Ranks.
+  - The drone report card covers the tile name in the bottom sheet.
+  - The "Dev 0/3" chip sits on top of fog, so my drone waypoint tap opened the tracker instead.
+- The Explore button disappeared again after "Show on map", and drone planning only came back by tapping fog.
+- In the Chronicle, the Manifest tab stayed highlighted in the bottom bar while the Chronicle was open (stale active tab).
+
+**Mood:** 6
+
+**Open it again tomorrow?** Y, probably. I want to see City status (~4h) and Manifest #3 at 70 coin, and Celeharbor's +24/day should help. But the overnight coin mystery and the flag that eats all my manpower make tomorrow feel like checking timers again.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:**
+- Visible progress: 6. Lots of counters (Manifest x/42, towns x/200, AFC 1/5, rank, score), but they move very slowly and overnight income doesn't add up.
+- Variety of goals: 6. There are Manifests, AFC, charges, towns, Waystations, survey clues and fort tiers, but on any given evening only one or two are actually actionable.
+- Rewards: 6. The Town Captured, Waystation and First Muster Flag cards feel great. The profile's Trophies, Charge Cards, Holdings and Pacts are still all "None" after 3 days.
+- Clarity: 5. Hidden manpower drains from auto-raised flags, coin/day figures that don't match, unclear drone "ADD", and "Beyond your reach" after Expand To.
+- Looks: 7. The cards and the 3D map look good. Overlapping badges and blank panels hurt.
+
+Weighted ≈ 6.0, so the holistic 6 matches.
+
+**App-store review (2–3 sentences, in character):** "Gorgeous cards and a ton of counters to fill — Manifests, towns, House Charges — and capturing my second town on day 3 felt genuinely great. But most evenings I spent 15 minutes waiting on coin that doesn't add up, while an auto-raised flag silently ate my whole army. My trophy shelf is still empty after three days."
+
+**The one change that would raise my score 2 points:** A real achievements/milestones track with frequent small rewards ("first Manufactory", "2 towns", "500 tiles scouted", "first Waystation coin") that fills the empty profile shelf. Pair it with an honest welcome-back ledger: coin earned/spent overnight, what my flags cost, and when the next thing unlocks.
+
+**Where I'll be on Day 7:** drifting. I'll check in for the City badge and the next Manifest, but if each session is "one drone, one purchase, then nothing affordable", I'll stop opening it by the weekend.
