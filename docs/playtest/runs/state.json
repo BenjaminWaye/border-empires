@@ -263,6 +263,10 @@
   "d3-2020-diplomat": {
    "finishedAt": "2026-11-23T03:21:01.890483+00:00",
    "summary": "Mood 7, final 6 (drifting), replayed 04:07 on 23 Nov: built a 10-member bloc (human Devhaven Works accepted overnight; Freja, Solveig and Rowan joined free). Ended up at war with supply partner Bryn without ever ordering an attack ('you attacked Bryn' in log only); peace preview said refuse but Bryn accepted; still no messaging."
+  },
+  "d3-2145-snacker": {
+   "finishedAt": "2026-11-23T03:24:15.367514+00:00",
+   "summary": "Mood 6, final 6 (drifting), replayed 04:22 on 23 Nov, ~2 min: food positive and the guide finally moved to 11/16. Floating food bubbles pass taps through to tiles behind them; guide sent her to the AFC screen where '1 ready' looks like a button but does nothing and the named upgrade sat off-screen, so she quit."
   }
  },
  "lock": 1795396239.142986

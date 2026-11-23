@@ -206,3 +206,45 @@
 - No mis-taps this session; all taps landed first time.
 **Mood:** 7
 **Open it again tomorrow?** Y — the guide finally pointed at one gold button at a time and my food is green 2. But if people can take 42 tiles while I'm on shift, I'm going to worry every time I open it.
+
+## Day 3 · 21:45 (actually played ~04:22 on 23 Nov — late replay of the 21:45 evening slot) · 2 min
+
+**Why I opened it:** Evening, feet up after shift — finish the garrisons the guide wanted and call it a day.
+**What I did:**
+- Opened onto the map (loading card "Drawing your map… Step 5 of 5, about 3s left", ~7 s). Guide card already open: "Tap a marked food tile and Garrison it (2/4 slots)". Food green **2**, coin 23.
+- **Show me** → map showed a cluster of nine little grain bubbles over my farms.
+- Tapped a grain bubble → nothing. Tapped another → "Mountain · Unclaimed" panel (the bubble floats above the tile, my tap hit the mountain behind it). Closed.
+- Tapped the bottom edge of the lowest grain bubble → "Grain · Your frontier" with a gold **Garrison** → Garrison. Dev 1/3.
+- Tapped the next bubble the same way → second grain → Garrison. Food ticked **3**.
+- Opened the guide "?" → 3/4 slots. Show me → tapped one more grain → food **4**, and the guide finally moved on: 11/16 "Open AFC and install the Founding Concession".
+- Tapped the glowing **AFC** tab → "Campaign Loadout · 0 of 5 upgrades installed · 1 ready". Tapped "1 ready" → nothing. The list underneath is a tiny scrolling strip showing "Citadel Reserves" with a paragraph; Founding Concession wasn't in view. Out of time and taps — closed the app.
+**What happened while I was away:** Nothing told me — no attack card this time, no truce news. Food was still green 2 (kept from my 02:16 break), coin 22 → 23, manpower 8,069 → 7,959 (pink "over cap"). Drone 7/8 though I'd only used one. Integrity 93%.
+**Confusion points:**
+- The grain bubbles sit above the farms, so tapping the middle of a bubble hits whatever's behind (a mountain once, nothing once). Had to learn to tap the bottom edge. ~10 s, recovered.
+- "1 ready" on the AFC screen looks like a button but does nothing. ~3 s, not recovered.
+- The guide says "install the Founding Concession" but the AFC screen opens on a different upgrade in a strip two lines tall; I'd have had to scroll and read to find it. Not recovered.
+**Almost-quit moments:** The AFC screen — same "choose an upgrade" homework I've dodged all test, now in a window too small to read. That's where I put the phone down.
+**Delights:** Food going 2 → 3 → 4, green, in about a minute — my best number all week. The guide actually moving to a new step (11/16) after being stuck on 10 for two days. Each Garrison is one gold button, no confirm.
+**Time to first meaningful action:** ~25 s of game time (load ~7 s, Show me, two missed bubble taps, then first Garrison).
+**Tech issues:**
+- Harness: 375x340 gave frame 750x680 during loading, then rescaled to 800x600 after load; final phone size **375x300** (frame 750x600) — a very short screen, which made the AFC list cramped (partly harness).
+- Floating grain bubbles: two mis-taps (one dead tap, one hit an unclaimed mountain behind the bubble).
+- Screen lagged one action behind on Close and on the first Garrison (panel looked unchanged until next screenshot) — possibly harness.
+- Guide card's "Skip guide" button sits over the AFC tab it's telling me to tap; I hit the uncovered sliver.
+- No disconnects, no spinners, no stacked attack/truce cards this time.
+**Mood:** 6
+**Open it again tomorrow?** Y, maybe — four green food is a nice garden to come back to, but the next guide step is the AFC upgrade menu I've avoided all week.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:**
+- Speed to action: 7 — loads in under 10 s every time, and there's usually one obvious thing (drone or Garrison) within half a minute.
+- One-handed UX: 5 — bottom bar is fine, but floating bubbles, guide cards over tabs, and stacked panels gave me mis-taps almost every session.
+- Low stress: 5 — the being-away part was mostly gentle (food held, drones refill), but "Rowan took 42 tiles" while I was on shift and a red guide nagging "No food in reach" for two days both stung.
+- Small wins: 7 — drone "+148 Tiles" pop-ups and food ticking up green are exactly my kind of hit.
+- Clarity: 4 — every step is a paragraph; I only got anywhere once I started reading just the bold line. Greyed-out Garrison and "1 ready" buttons that do nothing left me guessing.
+(Weighted average ≈ 5.8, overall 6 — matches.)
+**App-store review (2–3 sentences, in character):** "Lovely for a 2-minute break when it works — send a drone, watch tiles pop, tap Garrison and see your food go green. But the tutorial got stuck on the same step for two days, the upgrade menus are walls of text, and someone took a chunk of my land while I was at work with barely a word. Three and a half stars, rounded up for the drone."
+**The one change that would raise my score 2 points:** A single "next thing" button on the main screen that always does one useful tap-and-done action (send drone / garrison this farm / collect), with the guide's paragraphs hidden behind it — no long text, no menus to scroll.
+**Where I'll be on Day 7:** drifting — I'd still open it on the bus for the drone and food, but once the guide only offers AFC upgrade menus and attacks happen while I'm away, I'll open it less and less.
