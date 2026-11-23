@@ -47,3 +47,4 @@
 - 2026-11-22 10:52 CET: pt-grandparent (Rosa) final verdict 3/10, would uninstall; guide soft-lock 'No town in sight' (9/16) persisted all three days (see earlier entries).
 - 2026-11-23 02:10 CET: staging deployed since last check, 2182bd457 → 9e5d7ad69 (#2929 )
 - 2026-11-23 02:10 CET: orchestrator ticks stalled 2026-11-22 ~12:25 → 2026-11-23 02:10 (host asleep / cron backlog). 14 Day 3 slots now 3–14h late; replaying them in order overnight, so these sessions see an overnight world rather than their scheduled time of day.
+- 2026-11-23 03:42 CET: pt-warlord (Mark) uninstalled at d3-1845 — never met another empire in four sessions (fog-locked island start). d3-2230-warlord skipped.

@@ -243,6 +243,14 @@
   "d3-1640-citybuilder": {
    "finishedAt": "2026-11-23T02:40:07.011417+00:00",
    "summary": "Mood 6, final 6, replayed 03:25 on 23 Nov: towns grew ~30k overnight (Tazadharbor 'City in ~23h'), but every town plot was full so 21 spare food was unusable; Manufactory Remove sits off-screen. Hydroworks placement failed twice before he learned the tile must be garrisoned (no reason given); Planetary Defense took 25-27 tiles in a day, still attacking."
+  },
+  "d3-1845-warlord": {
+   "finishedAt": "2026-11-23T02:42:21.140722+00:00",
+   "summary": "Mood 2, final 3, quit after ~40s and uninstalled (replayed 03:41 on 23 Nov): after four sessions he has still met zero empires (tiny fog-locked island start); rank slid #23->#26 with no activity; manpower stuck '1,482 over cap' with nothing to spend it on."
+  },
+  "d3-2230-warlord": {
+   "finishedAt": "2026-11-23T02:42:21.169354+00:00",
+   "summary": "SKIPPED: persona quit and uninstalled"
   }
  },
  "lock": 1795396239.142986

@@ -162,3 +162,47 @@
 - No server-update banner tonight. Never offered a 2D switch.
 **Mood:** 4
 **Open it again tomorrow?** N, probably. Three sessions in, I've met zero empires, and tonight the game had nothing for me but drones over empty sea and a palisade nobody will ever attack. The Chronicle shows everyone else fighting and I'm stranded on an island at #23 and sliding. If tomorrow doesn't put an enemy in reach in the first minute, I'm uninstalling.
+
+## Day 3 · 18:45 · ~1 min, QUIT (wall clock 03:41:01–03:41:46 on 23 Nov, Run 4 late replay; the real time was ~03:41, not the scheduled evening slot)
+
+**Why I opened it:** Before dinner. Last chance. If there's an enemy within reach in the first minute I stay; if not, the app goes.
+**What I did:**
+- Loaded in ~6–8 s ("Drawing your map… step 5 of 5. About 5s left."). Straight onto Mossrow. No popups. Coin 55 (54 last night), food 5, manpower **2,452, still "1,482 over cap"**. That's exactly the same number as last night, so it's been frozen at the cap all day.
+- Diplomacy: **"Empires you've met · 0"**, with 42 "not met yet" (Alden 621 garrisoned tiles, Tove 356, Linnea 276…). Fourth session in a row.
+- Chronicle > Yours: "Last 24 hours: +0 claimed, -0 lost, 0 towns lost, 0 built. No activity in the last 24 hours."
+- Chronicle > World: **"You #26 ▼3"** (#22 → #23 → #26). Top 5 are Alden 930, Tove 540, Linnea 425, Edvin 423, Rasmus 418. "Oskar and Linnea are locked in open war, 173 tiles changed hands today." Everyone's fighting except me.
+- Closed it and opened the map overview (magnifier): the same three little specks in a black void as last night. Nobody's border anywhere near mine.
+- Quit. Uninstalled (in character).
+
+**What happened while I was away:** Nothing, and the game said so honestly: 0 claimed, 0 lost, no activity. But I slid three places (#23 → #26) by doing nothing, and my manpower sat 1,482 over cap the whole day, wasted. Nobody attacked me, nobody found me, and no message told me anyone was coming.
+
+**Confusion points:**
+- Chronicle "Last 24 hours … 0 built" even though I built a Palisade at Mossrow last night (~5 h of real time earlier). Either it doesn't count or it fell out of the window. Minor, but it made the summary feel unreliable.
+- The Explore button and House Charges deck vanished from the map after I closed the Chronicle, then reappeared on the next screen. Not stuck.
+- Manpower "over cap" for a whole day with nothing to spend it on. The game is telling me I'm wasting it, but there's no button to stop the waste.
+
+**Almost-quit moments:** It wasn't "almost". At ~40 s, "Empires you've met · 0" for the fourth session triggered my quit rule ("nothing worthwhile to do when I open the app"). The #26 ▼3 sealed it.
+
+**Delights:**
+- Fast, clean load with no popups. Credit where due.
+- The World chronicle still reads brilliantly ("Held the Line: rivals hurled 5,865 manpower at Alden…"). That's the game I wanted to be in. I just never got there.
+
+**Time to first meaningful action:** None. There wasn't one.
+**Tech issues:**
+- Final phone size 375x667 (frame 750x1334). As in every session, the first screenshot after load reverted to an 800x600 frame and the resize had to be re-applied (harness).
+- Load ~6–8 s, under my 10 s limit.
+- Taps lagged one screenshot behind again (Diplomacy, Chronicle, the World tab, the Chronicle X, the magnifier all showed their result one screenshot late). The World tab needed a second tap and briefly said "Loading…". Possibly harness.
+- The Explore button and charges deck disappeared on one screenshot and came back on the next.
+- Never offered a 2D switch.
+
+**Mood:** 2
+**Open it again tomorrow?** N. Four sessions, zero empires met, and my rank drops while I'm away even though nothing happens to me. The game's fun stuff (wars, alliances, captures of real rivals) is all in a feed I read about other people. I'm a warlord with nobody to fight and 1,482 manpower going to waste. Uninstalled.
+
+## Final verdict
+
+**Overall:** 3
+**Sub-scores:** Respect for my time: 4 · Action & impact: 2 · Clarity: 5 · Showing off / rank: 3 · Looks: 7
+(Weighted ≈ 3.7. I'm rounding down because the last two sessions were the opposite of what I want and that's what I'll remember.)
+**App-store review (2–3 sentences, in character):** "Looks great and the first two nights were fun: I grabbed two free towns and climbed eight places. Then I was stuck on an island for three days, met zero other players, watched my manpower max out and my rank fall while the news feed showed everyone else at war. A war game where you never find the war. 2 stars."
+**The one change that would raise my score 2 points:** Within my first couple of sessions, put a real rival within reach (a neighbour on my border, a sea route or a "launch invasion" button towards the nearest empire), or at least tell me where the nearest enemy is and how to get there. Also let over-cap manpower be spent on something that reaches them.
+**Where I'll be on Day 7:** uninstalled. Quit on Day 3 at the first screen because there was still nobody to fight.
