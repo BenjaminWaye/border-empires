@@ -157,3 +157,88 @@ _Harness: phone viewport 375x667, screenshot frame 750x1334 (verified). 3D rende
 
 **Mood:** 7
 **Open it again tomorrow?** Y. The drone made me smile, the Duke's voice is consistent, and I still haven't found anything that smells generated. My score isn't higher because the phone UI fights me (overlapping floaters, the invisible placement grid, a disappearing Explore button), the Integrity score punished me for doing what it asked, and there's still no name on the box.
+
+## Day 3 · 02:19 (slot 14:15, late replay) · 11 min
+
+_Harness: this session ran late, at 02:19–02:30 on 23 Nov instead of the 14:15 slot. Phone viewport 375x667, screenshot frame 750x1334 (verified). The frame reverted to 800x600 once right after the first load and I re-set it (harness); after a mid-session reload it held. 3D renderer. I stopped after 11 min, not a quit. I was 8 coin short of the only Manifest items, the fresh town was settled and fed, and it was the last session._
+
+**Why I opened it:** The workshop closed early. It's the last look before I decide whether this goes on the "tell my friends" list.
+
+**What I did:**
+- Loaded to the quote "The Bleed does not hate you." Read Chronicle > Yours, which was quiet for 24h. The newest Updates entry was 21 Nov, so nothing new in two days.
+- Tapped Explore, but the tap landed on the hub and opened **Modules** (8 sockets, "Aether Resonance Core" in socket 1). Then I opened the hub sheet, which now spells out **Automated Fabrication Complex**, and used Send scout drone.
+- Zoomed out with scroll, drew a 4-waypoint route over the northern fog and launched it (1m 33s). Result: "+226 Tiles", all sea.
+- While it flew I looked in Settings (still no credits) and opened Towns. I built a third Farm Plot at Morshaft. The glowing placement plots were visible this time.
+- Panned west and found a Waystation with "Reward available". I activated it: "Scouts… marked its coordinates on your maps. Revealed: nearby town location" → Jump to Location → **Moranvil**.
+- Expanded To Moranvil (9 tiles, 108 manpower) and queued a second expansion to a dormant Waystation beside it. Got "Town captured", then garrisoned it. A Titanium survey card appeared ("Ferrous dust north of this town…"). The second Waystation gave **+25 coin** (37 → 62).
+- Moranvil was unfed and food went to -1. I built a Farm Plot there, then upgraded it to a Hydrogarden Plot using the Hyperfeed stock I commissioned on Day 1. Food went back to +2.
+- Photo mode closeup of Moranvil, its new road and the delivery drone. Looked at Diplomacy (still 0 empires met) and Ranks (2/200 → 3 towns now; Alden 25).
+- Chronicle > World. Then I reloaded to read the loading quote properly.
+- Empire Integrity → the new **"Show weak tiles (24)"** list → jumped to my lone jungle beacon and Garrison Many'd the 3 tiles around it. Integrity went 77 → 76%.
+- Peeked at House Charges, then stopped.
+
+**What happened while I was away:** Chronicle said "No activity in the last 24 hours": +0 claimed, "-0" lost. The puzzle is coin. It went 35 → 37 in ~29 hours, but Towns shows 12 + 10 coin/day and my House page says "Net coin / day 34.6". Nothing explains where ~30 coin went. After my mid-session reload, a "Since you left: Gained 12 tiles and 1 town" banner appeared. It was accurate, but I had only been "away" for 5 seconds.
+
+**Confusion points:**
+- **Coin doesn't add up** (see above). This is the thing that would make me stop trusting the numbers. Not recovered.
+- **Explore pill vanished again** after the second drone flight while AFC said "Scout drone · 3/8". It's the same bug as yesterday. I could still send drones from the hub sheet, so I half recovered.
+- **First Explore tap opened Modules** instead of the drone. The hub sits right under the pill (possibly harness lag, the screen was a beat behind). In Modules, tapping the Aether Resonance Core socket did nothing. The detail box stayed on "Socket 6 · Empty socket". Three days in, I still don't know what the Core does.
+- **A drone waypoint got placed by accident.** I tapped to dismiss the "Expansion queued" toast and it dropped a waypoint into fog behind it. The drone was apparently still armed. I went with it.
+- **Integrity punished me again.** "Show weak tiles" is a real improvement. It finally told me *why*: "4 open sides… (your ungarrisoned land)". So I fattened my lonely beacon into a 2x2 block as it suggests, and the score went down 1%. I can see the arithmetic now (a 2x2 island has more open edges than one tile), but the advice "grow into one fat blob" still leads me into a loss.
+- "Fertile Town · +0% coin · +0% manpower capacity · +0% manpower regeneration" is on Moranvil too. It's still a trait that does nothing.
+- When Moranvil was briefly fed but not yet producing, it said "City growth paused" with coin "–" and no reason given. It resolved itself 2 s later.
+- The integrity readout flashed **100%** right after the reload, then settled back to 77%.
+
+**Almost-quit moments:** none. The coin mystery was the closest thing to "this game is lying to me", but it's a bug, not a soul problem.
+
+**Delights:**
+- **Two loading quotes, both good.** "The Bleed does not hate you." and "The Wardens burned away the Bleed. Then they could not tell it from their makers." (*Court histories*). That's a world with a past and a moral hangover. Someone is writing lore on purpose, not filling quote slots.
+- **The Waystation chain.** A dormant Waystation pointed me to a town I'd never seen. The next one was "The waystation's quartermaster handed over a purse of coin". It's small, specific and human-sounding, and it gave me exactly the push I needed. This was the best ten minutes of the whole test.
+- "Local records and coerced guides identified strategic extraction prospects near this town." The word *coerced* is doing quiet work. This House isn't nice, and the game doesn't pretend it is.
+- The Waystation header art is a farmhouse silhouette with a lit beacon. It's new, and not the reused town skyline.
+- Moranvil got a little road snaking off to the south, and a delivery drone flew in and hovered over the Farm Plot while it built. Nobody had to animate that.
+- The Hydrogarden upgrade used the seedstock I bought on Day 1 ("Hyperfeed stock turns this Farm Plot into a Hydrogarden Plot…"). Seeing an early choice pay off on the last day felt deliberate.
+- World Chronicle reads better: "Oskar is bleeding worst: 267 tiles lost". My rank now agrees between the House page and the Chronicle (#24 ▲4).
+- "AFC" is finally spelled out on the hub sheet: "Automated Fabrication Complex".
+
+**Art check (closeups):**
+- Moranvil town model: an octagonal walled town with spires and orange-gold roofs, the same family as Morshaft and Orikurhold. Clean, symmetric, no mush. Confident it's hand-made or hand-cleaned.
+- The Farm Plot under construction has a scaffold, a little crane and a delivery quadcopter, all in the hub's black-and-brass. Consistent.
+- The Relay Beacon on the jungle tile is the same dark column with brass bands and cage top, ringed by low-poly palms. Fine.
+- Snow-capped low-poly mountains are still simple and deliberate.
+- Build-menu thumbnails (Farm Plot tent, Aether Condenser, Census Hall) are small rendered 3D shots. They're readable this time but muddy at icon size, and they load late. Blank squares sit there for ~5–10 s in both Build and Manifest.
+- Verdict across three days: **no convincing AI-generation tells anywhere.** The weak spots are consistency (flat vector cards vs. glossy 3D vs. cartoony farms) and placeholder reuse (town skyline header, duplicate Manifest thumbnails), not "AI sheen". I'm ~85% sure humans made or curated every asset I looked at.
+
+**Writing check:**
+- Human: both loading quotes, the quartermaster's purse, "coerced guides", "Ferrous dust north of this town", the Hydrogarden line, and "Oskar is bleeding worst".
+- Flat: Durngrimworks and Varrgrimforge Trench still sit side by side on the charge card. "Aether Resonance Core" and "Aether Condenser" are still generic. The Relay Fabrication Line text is still pipe soup ("Relays: −67% manpower | Instant | 10 FOOD-free instead of 5.").
+- Still no "embark", "unleash" or "delve" in three days. "Moranvil" is a much better generated name than the -grim- ones.
+
+**Who made it:** Still no credits or About page. Settings now offers Report a bug and Join the Discord, and the Updates devlog is the only signature. Three sessions and I still can't name one person who made this.
+
+**Time to first meaningful action:** ~60 s (launching the scout drone). ~3.5 min to the Waystation → new town discovery.
+
+**Tech issues:**
+- The viewport reverted to 800x600 right after the first load (harness, third day running).
+- Screens were one action behind all session. The Chronicle tab, the "Map" button and a town row each needed a second look (possibly harness).
+- The Explore pill disappears after a drone flight while charges remain (3/8).
+- A toast-dismiss tap fell through and placed a drone waypoint.
+- The Modules socket tap didn't change the detail panel.
+- Manifest and Build icons render as empty squares for 5–10 s before the thumbnails appear.
+- House Charges opened as a blank panel for ~3 s before cards drew.
+- The charges (0/2) button still sits on top of the "Center" button in the Expansion-queued toast and on the Gameplay row in Settings.
+- The Moranvil capture card wouldn't scroll to show the "Occupation intelligence" text, and the drone tally toast covered it.
+- Integrity flashed 100% right after the reload.
+- The Photo mode exit took a wake, a tap, another wake and another tap (faded control, possibly harness timing).
+- Render FPS shows "–" in Diagnostics. There was no 2D prompt.
+
+**Mood:** 7
+**Open it again tomorrow?** Y, gently. The Waystation → hidden town → purse of coin chain was a lovely little story, and the lore quotes got better, not worse. My score isn't higher because the coin ledger doesn't add up, the Explore button keeps vanishing, and the Integrity score still turns its own advice against me.
+
+## Final verdict
+
+**Overall:** 7
+**Sub-scores:** Feels hand-made: 7 · Art consistency: 6 · Writing voice: 7 · Respect for the player: 8 · Fun: 6 (weighted ≈ 6.8)
+**App-store review (2–3 sentences, in character):** "A small, odd, clearly human-made strategy game. The Duke's loading-screen quotes and the dry House flavour text are better written than most of what I've backed on Kickstarter, and in three days I didn't find a single asset that smelled of AI. No shop, no ads, no speed-ups, just honest timers. It's still rough on a phone (floating buttons on top of everything, an Explore button that wanders off), the art comes in three different styles, and I wish it told me who made it."
+**The one change that would raise my score 2 points:** Give the game a face. Add a credits/About page naming the people behind it, and pull the 2D icons and card art into the same black-and-brass hand as the 3D world. (Close behind: make the economy numbers reconcile, so "34.6 coin/day" means 34.6 coin a day.)
+**Where I'll be on Day 7:** drifting. I'd open it a few evenings a week to fly the drone and see what the Duke says next. But there's only so much to do between 70-coin Manifest items and nobody to meet, so it won't be a nightly habit yet.

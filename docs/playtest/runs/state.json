@@ -223,6 +223,10 @@
   "d3-1400-snacker": {
    "finishedAt": "2026-11-23T01:18:47.919453+00:00",
    "summary": "Mood 7/10 (up from 5), replayed 02:16 on 23 Nov, ~2.5 min: following only the guide's bold line, Relay Beacon took four taps; garrison worked again, food positive, drone +131 tiles. Overnight attack reported only as one truce-card line ('took 42 tiles and Aelharbor Lantern'), no detail; accepting the truce gave no confirmation."
+  },
+  "d3-1415-craftseeker": {
+   "finishedAt": "2026-11-23T01:31:05.899062+00:00",
+   "summary": "Mood 7, final 7, replayed 02:19 on 23 Nov: no AI-art/writing tells; Waystation leading to hidden town Moranvil was her favourite moment. Coin shown as 22-34.6/day but only rose 35->37 in ~29h with no explanation; Explore button vanished again with 3/8 charges; Integrity advice lowered score 77->76%; no credits page."
   }
  },
  "lock": 1795396239.142986
