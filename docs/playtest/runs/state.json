@@ -219,6 +219,10 @@
   "d3-1230-diplomat": {
    "finishedAt": "2026-11-23T01:15:01.244629+00:00",
    "summary": "Mood 7/10 (up from 5), replayed 02:11 on 23 Nov: two human players finally answered (Velvet Crown accepted an alliance, Henrik counter-offered for 5 coin). Acceptance was never announced (no pop-up/Chronicle/badge); no way to attach a message to offers; Explore button still covers Diplomacy cards."
+  },
+  "d3-1400-snacker": {
+   "finishedAt": "2026-11-23T01:18:47.919453+00:00",
+   "summary": "Mood 7/10 (up from 5), replayed 02:16 on 23 Nov, ~2.5 min: following only the guide's bold line, Relay Beacon took four taps; garrison worked again, food positive, drone +131 tiles. Overnight attack reported only as one truce-card line ('took 42 tiles and Aelharbor Lantern'), no detail; accepting the truce gave no confirmation."
   }
  },
  "lock": 1795396239.142986

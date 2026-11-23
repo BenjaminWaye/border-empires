@@ -177,3 +177,32 @@
 - Tile panels stack: closing Modules revealed another AFC panel underneath instead of the map.
 **Mood:** 5
 **Open it again tomorrow?** Y, just about — the drone is still a nice 30-second hit, but if Garrison stays greyed out and the guide keeps saying "build a Relay Beacon", there's nothing left for me to tend.
+
+## Day 3 · 14:00 (actually played ~02:16 on 23 Nov — late replay of the 14:00 break slot) · 2.5 min
+
+**Why I opened it:** Break — quick tend of the garden before the next patient.
+**What I did:**
+- Opened onto the map (loading card "Drawing your map… Step 5 of 5, about 3s left", ~10 s). Same Relay Beacon guide card open — but on top of it a red-text card: "Rowan offers a 12h truce · Attacked you in the last day · took 42 tiles and Aelharbor Lantern" with Accept / Counter / Decline.
+- Tapped **Accept**. Card vanished, no confirmation.
+- Read just the guide's bold line this time ("tap the marked tile, then Build"). Tapped **Show me** → map jumped to a tile with a green bracket. Tapped it → "Plains · Your frontier" with a gold **Build Relay Beacon** (70 m.p.). Tapped it → big "Build Relay Beacon 70 m.p." card + Cancel/Confirm. **Confirm**.
+- Opened the guide "?" → it had moved on: "Tap a marked food tile and Garrison it (0/4 slots)". Dev 1/3. Show me → two grain farms marked, beacon tower now standing next to them.
+- Tapped the first grain field → **Garrison** is gold again (not "Outside your reach"). Garrison. Tapped the second grain field → Garrison.
+- Food went 0 → **1** → **2**, green.
+- Explore → Tap fog → tapped the fog at the left edge → "Go 28s" → Go (launched first time). Watched the 29 s timer → "+131 Tiles". Closed the app.
+**What happened while I was away:** The game told me, sort of: the truce card said Rowan attacked me and took 42 tiles and "Aelharbor Lantern". I didn't notice anything missing on my screen. Food had dropped back to 0 (was green 1 this morning), coin 38 → 22. Manpower 8,069 (was 4,906 — went *up* a lot). Integrity 100% at open (no flicker to 91% this time until I garrisoned; then 95% → 93%).
+**Confusion points:**
+- Someone attacked me while I was asleep/at work and the only news is one line on a truce card. What was Aelharbor Lantern? Was that my beacon from before? ~3 s, didn't dig. Accepting a truce felt like the safe calm choice, but nothing confirmed it worked.
+- Build Relay Beacon took 20 manpower at Confirm, then the counter dropped another 50 later — the button said 70, fine, but it ticked down in two steps.
+- The "Placing… then confirm" text was half hidden behind the big Build card. Didn't matter, Confirm was obvious.
+- Dev counter keeps flipping 0/3 ↔ 1/3 (known, ignoring).
+**Almost-quit moments:** none — the attack message stung for a second but the truce button made it go away.
+**Delights:** The Relay Beacon finally got done in 4 taps once I only read the bold line — Show me → tile → gold button → Confirm. The guide immediately moving to "Garrison it" and the gold Garrison button coming back felt like getting my garden back. Food going green **2** — highest ever. Drone launched on the first Go this time and came back +131.
+**Time to first meaningful action:** ~12 s of game time (load ~10 s, Accept truce). First real progress (beacon confirmed) at ~35 s.
+**Tech issues:**
+- Harness: went to 375x380 (yesterday's size) → frame 750x760 at first, then rescaled to 800x600 after load; final phone size **375x340** (frame 750x680, stable all session).
+- No disconnects or spinners.
+- Truce card overlapped the guide card (two popups stacked at open, 6th session with stacked floating UI).
+- Sealed-charges tip did NOT appear this session (first time).
+- No mis-taps this session; all taps landed first time.
+**Mood:** 7
+**Open it again tomorrow?** Y — the guide finally pointed at one gold button at a time and my food is green 2. But if people can take 42 tiles while I'm on shift, I'm going to worry every time I open it.
