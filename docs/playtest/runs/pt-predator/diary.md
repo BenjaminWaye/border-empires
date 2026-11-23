@@ -300,3 +300,58 @@ _Harness note: real clock 11:11–11:23 on 22 Nov. 375x667 started at the correc
 - No 2D prompt, no reconnect banner.
 **Mood:** 5
 **Open it again tomorrow?** Maybe. The revenge loop (truce card → Chronicle Show → Launch Attack) finally works, and I'm 44–48 against Oskar. But I've spent three sessions winning 100% fights against empty frontier while his 129 garrisoned tiles never shrink, and today half my attacks died to "muster flags full". If the next session doesn't show me where his core is and let me hit a real defended tile, I'm out.
+
+## Day 3 · 15:00 · 10 min
+
+_Harness note: this session was replayed late. The real clock was 02:32–02:42 on 23 Nov, not the scheduled 15:00. I set the viewport straight to 375x500 (750x1000 frame), skipping 667 because it rescaled every previous session. It still rescaled to 800x600 once after load. I set 375x500 again and it held at 750x1000 for the rest of the session._
+
+**Why I opened it:** Last session of the test, and I'd promised myself one thing: hit a real defended tile of Oskar's, or I'm out.
+**What I did:**
+- Loaded onto the Chronicle. Last 24h: +33 claimed, −48 lost, **−1 town lost**. "Oskar took 48 of your tiles · you took 31 · you held off 6 attacks". He'd also sent a new truce offer ("Oskar pays 16 coin"), which I ignored.
+- Diplomacy → Oskar: "War · **144 garrisoned tiles · you have 34**". He's growing while I shrink. His mood line said "Furious · At war (they're losing). Oskar has lost 17 more tiles to you than it has taken". That contradicts the Chronicle's 48-vs-31.
+- Minimap with the Diplomacy lens, then jumped to his strip. **Elenbloom (my town) was his**: "Hostile · Oskar · Garrisoned territory · **ODDS 29%**". Details showed "Win chance = 100 ÷ (100 + 243.4) = 29%". Finally a real number below 100%.
+- Launch Attack opened a new **Assault screen**: "YOU · ATTACKING Red Reaper vs OSKAR · DEFENDING", the town in the middle, and Normal 60 / Extra 90 / **Double 120 MP**. Both sides stuck on "Reading the odds…" and the win-chance dial stayed "–". I picked Double and confirmed blind. "BATTLE IN PROGRESS", "12s of 3", then **TOWN CAPTURED: Elenbloom**. The Victory card said "Plundered 1.97 coin · Lost 120 manpower". My manpower cap went back up from 1,350 to 1,530.
+- "Attack Connected Region (36)" **worked this time**. A dialog opened: "1 defended target · Extra/Double improve odds". I chose Double. It rolled through a chunk of his strip with a stream of Victory cards, one per tile.
+- During that, a red card: **"Enemy muster flag near your border: Oskar's muster flag is set to Advance, right on your border."** I never found the flag on the map.
+- Tried to Fortify Elenbloom. Military → Fortify ("Palisade 1.35x, Forts 2.5x stop failed attacks costing the origin tile"), but it was blocked: "Need a free FOOD slot · 4 short". Food sits at −4 and Elenbloom shows "Unfed".
+- Region attack on the next chunk (92): **"Muster flags full (2/2) · no flag near … Attack cancelled."** The tracker said "Flags · 1". Same bug as last session. A later retry on the same region (now 95, "2 defended targets") went through on Double, and tiles crept over one Victory card at a time.
+- Chronicle Yours: **"Oskar took 48 of your tiles · you took 70 tiles"**, +1 town taken. World: I'm #28 in "This Sector Contest" (Alden #1 on 930). Headline: "Oskar and Linnea are locked in open war… Oskar is bleeding worst: 267 tiles lost". I'm not named.
+- Final Diplomacy check: Oskar **139 garrisoned**, me 36. Quit at 10 min.
+
+**What happened while I was away:** The Chronicle told me straight: −1 town, −48 tiles, plus a new truce offer. It didn't tell me *which* town. I found out only by panning the map and seeing Elenbloom in his colour. My manpower cap had dropped to 1,350 and nothing explained it until I retook the town and it jumped back to 1,530.
+**Confusion points:**
+- "Muster flags full (2/2)" while the tracker shows "Flags · 1", for the second session running. It cancelled my biggest attack. I recovered only by retrying a minute later. I still don't know what freed the slot.
+- The Assault screen never loaded the odds ("Reading the odds…" on both sides, dial "–"), so I paid 120 MP without seeing what Double bought me. The tile sheet afterwards still said 29%.
+- Manpower drained on its own: 1,519 → 1,429 → 1,323 → 1,259, while the cards only ever said "−10 MP". There's no ledger, which has been my complaint since Day 2.
+- The diplomacy summary ("lost 17 more tiles to you than it has taken") disagrees with the Chronicle (48 vs 31, later 48 vs 70).
+- Fortify is blocked by food. As an attacker I hit an economy wall I'd been ignoring, and the error was the first I'd heard of it.
+- "Enemy muster flag… right on your border" gave no Show/locate button, so I couldn't find the flag to hit it.
+- "Explore past your own land" again, after the planner happily let me press Go.
+- I tried Garrison Many on a freshly captured tile and got "(624,196): Outside your reach". Why is my own frontier out of reach?
+**Almost-quit moments:** About 6 min in, when "Muster flags full — attack cancelled" fired on the 92-tile region right after the town capture high. Then the region attack resumed creeping at one tile per ~10 s with a card for each tile. That's the progress-bar feel again, but this time I'd already had my moment.
+**Delights:**
+- **ODDS 29% on Elenbloom.** I finally fought a real defended target, and the game showed me the formula (100 vs 243.4).
+- **The Assault screen**: attacker vs defender cards, the town in the middle, and Normal/Extra/Double stakes. It's the set-piece I've wanted for three days.
+- **"TOWN CAPTURED"** with a sun-over-rooftops banner, plunder, and my manpower cap visibly coming back. It's the best moment of the whole test.
+- The "Enemy muster flag… set to Advance" warning. Oskar threatening a counter-attack gave the fight some tension.
+- "Attack Connected Region" finally opens a real dialog that tells me how many defended targets are in the region.
+- 70 vs 48 in the grudge line. I'm winning the feud now.
+**Time to first meaningful action:** About 1.5 min to finding Elenbloom under Oskar's colours (29%). Town captured at about 3 min.
+**Tech issues:**
+- 375x500 rescaled to 800x600 once after load (harness). It held after setting it again.
+- Taps landing one screen late (possibly harness). Closing a sheet fell through to the Explore button and opened the drone planner twice. A minimap tap landed after the overlay closed and jumped the camera to Silwatch Crossing. A tracker-row tap produced a stray "Attack blocked: needs 15 manpower mustered on a flag within 10 tiles".
+- The odds on the Assault screen never loaded.
+- The magnifier/minimap button vanished from the left edge again partway through.
+- The Explore button and the House Charges card icon float over the Diplomacy card, the Assault screen's win-chance dial, and tile sheets.
+- Expanded tile Details and the Fortify tier list can't scroll at 500 px height.
+- No 2D prompt, no reconnect.
+**Mood:** 6
+**Open it again tomorrow?** Y, for a few days at least. Capturing a defended town at 29% odds was exactly the drama I came for. But region attacks still creep tile by tile, half my big moves die to the flag cap, and I'm #28 with no idea how to climb.
+
+## Final verdict
+
+**Overall:** 5
+**Sub-scores:** Combat feel: 6 · Competitive structure: 4 · Power legibility: 5 · Pacing: 4 · Fairness: 6 (weighted ≈ 5.1)
+**App-store review (2–3 sentences, in character):** "Three days of 100%-odds land-grabs, then on the last night I retook my town from my rival at 29% odds on a proper assault screen, and it was awesome. Everything around that moment is a grind: wars that crawl one tile at a time, 'muster flags full' errors that cancel your best attack, and manpower that drains with no explanation. Great bones, slow blood. 3 stars."
+**The one change that would raise my score 2 points:** Make big attacks feel like one operation, not 40 one-tile cards. A region or march attack should resolve as a single battle with one odds number, one cost, and one result card ("took 18 tiles, lost 140 MP"). Fix the flag-cap bug while you're there, so the attack I commit to actually fires.
+**Where I'll be on Day 7:** drifting. I'll log in when the Chronicle says Oskar hit me, because that revenge loop works. Without a ranking I can actually climb (I'm #28 and falling) or a core of his I can see and break, I'll stop setting alarms.
