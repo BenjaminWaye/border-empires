@@ -181,8 +181,8 @@
    "summary": "Mood: 5/10. Real revenge on Oskar (~25 tiles back) and a drone pin on his land, but rank fell #24\u2192#25; returns only if he can reach Oskar's garrisoned core. Biggest friction: every fight is a 100% walk-over against empty frontier, resolved one Victory card per tile, so combat feels like a slow progress bar."
   },
   "d2-2310-spender": {
-   "finishedAt": "2026-11-21T22:21:41.284908+00:00",
-   "summary": ""
+   "finishedAt": "2026-11-23T03:25:18.984053+00:00",
+   "summary": "Mood 6/10: second town captured, free waystation boost and a new ally, but still nothing to buy and research 30/40 coin. Biggest friction: capturing the town pushed her past 50 tiles and Empire Integrity fell to 72% while she garrisoned to fix it (each tile adds open edges), shrinking her income bonus. (Played on 2D by harness slip.)"
   },
   "d2-2340-explorer": {
    "finishedAt": "2026-11-21T22:57:04.284154+00:00",
@@ -267,7 +267,11 @@
   "d3-2145-snacker": {
    "finishedAt": "2026-11-23T03:24:15.367514+00:00",
    "summary": "Mood 6, final 6 (drifting), replayed 04:22 on 23 Nov, ~2 min: food positive and the guide finally moved to 11/16. Floating food bubbles pass taps through to tiles behind them; guide sent her to the AFC screen where '1 ready' looks like a button but does nothing and the named upgrade sat off-screen, so she quit."
+  },
+  "d3-2300-spender": {
+   "finishedAt": "2026-11-23T03:36:41.221404+00:00",
+   "summary": "Mood 7, final 6, replayed 04:25 on 23 Nov, best session of the test: the new House Charge 'Show on map' let her finish the Concordance objective; relic art lovely. Still nothing to spend money on after three days; popups let taps fall through to the map and twice started unintended scout routes."
   }
  },
- "lock": 1795396239.142986
+ "lock": null
 }

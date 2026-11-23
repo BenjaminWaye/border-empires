@@ -169,3 +169,55 @@ Shop inventory (Day 2): **still nothing**. No store, IAP, premium currency, cosm
 **Open it again tomorrow?** Y. Today was the most productive session yet. Research was done and the Manufactories turned Coin into something I can grow. I'm curious about the Planetary Defense and the next research at 70. But three days in there is still nothing to spend real money on. If I'd seen a cosmetic emblem or banner for my plain "V" today, after climbing to #22, I'd have bought it on the spot. I'm enjoying it, but it isn't getting any of my money.
 
 Shop inventory (Day 3 lunch): **still nothing**. No store, IAP, premium currency, season pass, supporter pack or cosmetics beyond the free name and colour. No pay-to-win and no pressure tactics anywhere. Builds still have no skip or speed-up and manpower has no refill purchase (not needed: builds take 1 minute). Places I'd have paid today: an emblem when my rank jumped to #22, and a cosmetic skin for the Manufactory buildings now filling my towns.
+
+## Day 3 · 23:00 slot (actually played late, ~04:25–04:36 on 23 Nov) · 11 min
+
+**Why I opened it:** My last evening session of the test (replayed late, at about 04:25 real time). I wanted to spend the coin that built up for research, finish that House Charge, and look for a shop one last time.
+**What I did:**
+- Loaded straight onto Voltvault (3D) with **101 Coin**. Manifest → commissioned **Titanium Forge Module (70 Coin)**, 101 → 31. A new **Titanium** counter (0) appeared in the top bar. The next research is Umbrite Rigging Module at 100 Coin.
+- Diplomacy had a red "1": **Lena's Concord sent a resource trade**. The offer only said "you pay 3 FOOD supply slots. Supply lasts 7 days". I couldn't see anything I'd get in return, so I **declined**. It took three tries because popups kept landing on top of it.
+- Shop check: Chronicle → Updates (all fixes: garrison asks, encirclement notice, drone, tips), Settings (Account, Gameplay, Email Notifications, Diagnostics & Support), Empire page (rank **#23**, the same plain "V" that does nothing when tapped). **Still nothing to buy.**
+- Tapped the coin counter. Economy now reads **+56 coin/day** (Towns +42.5, AFC +10, Integrity +3.5). Food is 9/20 used, 11 free. Titanium is "0 / 0 · None yet".
+- Towns → Vesperenaerie Lens → built **3 Manufactories**, then later **2 more**, which filled the town. Each one paid "+10 Coin when built" again, and the town went from 20 to 27 coin/day. The Titanium Weapons Factory now shows in the build list (+attack/defense).
+- **House Charges now has a "Show on map" button!** It drew a dotted circle over the fog. I sent the scout into it and got **"Concordance Relic Discovered: Concordance Resonator"**. I found the tile (it took a couple of tries), did Expand To (32 manpower), saw a lovely full-screen **"Relic Secured"** painting, and queued a Garrison ("will garrison automatically — even if you log off"). After a reload the charge read **"Held since Mon 04:35"** and the icon showed **1/2**. That finished the objective that had stumped me at lunch.
+- The scout also found a Waystation and 2 Luxury Biota. I expanded toward the waystation and activated two waystations (both "Discovered: Food site").
+- Ended with **81 Coin** (next research 100), 552 manpower and every slot idle. Closed the app.
+**What happened while I was away:** Coin went from 62 to 101 overnight. That was enough for the research, and this time I didn't feel stuck. Chronicle "Last 24 hours": +0 claimed, -0 lost, 6 built (all my lunch work). Nobody attacked me. Lena wanted 3 food slots. Rank slipped from #22 to #23. Integrity showed **100% on the loading frame, then 72% a second later**, which made me look twice. It sank to 69% by the end.
+**Confusion points:**
+- **Lena's trade offer only shows what I pay.** "you pay 3 FOOD supply slots", with no "you get" line. Was it a gift request or a trade? I declined to be safe. The text was also hidden under the floating Explore button until I scrolled. About 1 min.
+- **Popups pass taps through to the map.** Twice a "Got it"/close tap landed on the fog behind and **started a scout route** (once it added a waypoint mid-flight, once it opened a whole new route). I had to Undo/X out, and once I just sent the drone anyway. About 30 s each time.
+- **"Show on map" showed a big circle, not the spot.** After the drone found the relic, "Center" didn't point clearly at it, and the "Showing: A Concordance installation" hint stayed on screen without highlighting anything. I found the tile by tapping a dark structure. About 1 min.
+- The relic's tile sheet had a big gold **"Cancel Waypoint"** as its main button, with Garrison as a small text link. Next to "Garrison to activate", that main button looks like the wrong action.
+- **The build queue looked stuck**: Dev slots "0/3 · 3 free", yet the garrison and 2 Manufactories sat as "Next / #2 / #3" for about 30 s, and a finished expansion was still listed as queued. A reload fixed it (with an "Action failed: Tile already has structure" toast), and then everything was running. About 1 min.
+- The Explore button disappeared from the map after a flight again, but it reappeared over the House Charges panel, where it covers the card.
+- The House Charges panel still opens blank for about 2–3 s before the card draws.
+- Ranks Town Control still puts my "VE" badge at the very top with 2/200 towns.
+**Almost-quit moments:** None. The stuck build queue was the closest thing to annoying, and a reload fixed it.
+**Delights:**
+- **"Show on map" on House Charges.** That's exactly what I asked for at lunch, and it led to the best moment of the test: drone into the circle → "Relic Discovered" → the gorgeous "Relic Secured" painting → charge held.
+- The Manufactory loop again: 5 builds, +50 Coin, and the town's income went up. Coin finally feels like something I grow.
+- The Economy panel's line-by-line breakdown is honest and clear.
+- Two free waystation surprises. Still no ads, nags, timers or "only today" offers.
+**Time to first meaningful action:** about 20 s (commissioning Titanium Forge Module).
+**Tech issues:**
+- Viewport: 375x540 gave 750x1080 before load, then flipped to 800x600 after load. **375x500** gave a stable **750x1000** frame. Renderer: 3D, with no offer to switch to 2D.
+- Lag of about one action: Diplomacy needed 2–3 taps, the Chronicle Updates tab needed 2, and one tap meant for the Titanium Factory row landed on Manufactory after the list scrolled under it. Possibly harness.
+- Mouse-wheel scrolling doesn't scroll panels (Economy, Diplomacy deal) in this harness. Element scroll worked. I'm not counting this against the game.
+- The scout report bar sits on top of other popups (House Charges, Waystation reward text).
+- The Waystation "Activate" prompt was clipped at the top-left under the Dev tracker.
+- After a reload the game opened the Chronicle panel by itself, with an "Action failed: Tile already has structure" toast.
+- Integrity flashed 100% on load before showing the real 72%.
+**Mood:** 7
+**Open it again tomorrow?** Y. This was my best session. I fixed my one open complaint (the House Charge) using a button the game added, saw a beautiful relic card and put 5 buildings up. But it's still a game I'd play for free forever, because there is nothing at all to spend money on.
+
+Shop inventory (Day 3 evening): **still nothing**. No store, IAP, premium currency, season pass, supporter pack or cosmetics beyond the free name and colour. No speed-ups, refills or skips. No pay-to-win, and every leader has the same plain letter emblem. Places I'd have paid tonight: a frame or wallpaper of the **"Relic Secured" painting** (I'd buy that art as a profile banner on the spot), an emblem for my "V" now that I hold a relic, and cosmetic skins for the Manufactories filling my towns.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:** Fun: 7 · Fair monetisation: 9 (it can't be unfair, because nothing is sold) · Something worth buying: 0 · Respect (no pressure): 10 · Looks: 8
+**App-store review (2–3 sentences, in character):** "A gorgeous, honest little empire game. No ads, no timers, no 'only today' offers, and the relic art and town captures are lovely. But after three days I still couldn't give the developers a penny, even though I wanted to, and some sessions ran out of things to do in ten minutes."
+**The one change that would raise my score 2 points:** A small, cosmetic-only shop or supporter pack: empire crests or emblems for the plain letter tile, the relic paintings as profile banners, and building skins. Clearly labelled "cosmetic only, no gameplay advantage", priced in real money with no middle currency.
+**Where I'll be on Day 7:** drifting. I'd still open it a few times a week to spend coin on research and build Manufactories, and the House Charges and relics are a nice hook. But with no way to invest in it and quiet stretches where every slot is busy, it would slowly slide off my home screen rather than get deleted.
+
+(The weighted average is about 6.5: Fun 2.1 + Fair 2.25 + Worth buying 0 + Respect 1.5 + Looks 0.8 = 6.65. Overall 6 is within 1 point. The "Fair 9" only flatters it because nothing exists to judge.)
