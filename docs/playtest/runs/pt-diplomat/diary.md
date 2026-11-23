@@ -263,3 +263,93 @@ _Harness note: this "lunch" session actually ran at 02:11–02:15 on 23 Nov (a l
 
 **Mood:** 7
 **Open it again tomorrow?** Y. Tonight I want to see whether Henrik takes 2 coin, and whether Velvet Crown does anything as an ally. This is the first session where real people talked back through the deal system. If there were a one-line message with each offer, I'd be recruiting the whole map.
+
+## Day 3 · 20:20 · 13 min
+
+_Harness note: this "evening" session actually ran at 04:07–04:20 on 23 Nov (a late replay; the previous "lunch" session ran at ~02:11 the same night). As before, 375x667 gave a 750x1334 frame on the loading screen but switched to 800x600 once the game loaded, so I used 375x540 (exact 750x1080). It's the middle of the night for any real people, which probably explains the silent humans._
+
+**Why I opened it:** Last evening of the test. I wanted to see whether Henrik took my 2-coin counter, whether Devhaven Works ever answered, and whether I could grow my bloc into something that counts.
+
+**What I did:**
+- Opened the game. The Chronicle opened by itself: "Since you left: Gained 3 tiles", plus **"03:25 Alliance with Devhaven Works formed"**. So my second human answered yes, and this time it was in the log (no toast, though).
+- Diplomacy: allies are now Alden, Kara, Velvet Crown and Devhaven Works. Henrik is still "Alliance · you pay 2 coin · waiting" two hours later. 6 coin, 0 food.
+- **Rasmus**: an alliance still costs about 10 coin. I had 6, so I skipped it.
+- **Velvet Crown (human ally)**: they have 64 coin and 11 spare food. I asked them for **3 food supply slots** with nothing in return ("Offer resource trade"). The deal sheet said "Velvet Crown will decide on the offer." My own outgoing offer then showed up under **"Requests · 1 … offer sent"**, not under "Sent". Velvet's profile shows only one pact: me.
+- Ranks → Diplomatic Dominance: 8 members, 6,091 / 57,255 alliance land.
+- Opened **Freja** (#8) from the Ranks list → Diplomacy. She is "Pleased… Conciliatory diplomat · Warmer starting opinion". The preview said she'd accept an alliance for nothing. **Proposed it and Freja accepted** at once.
+- Same with **Solveig** (#6, Pleased, Conciliatory). **Alliance accepted, free.**
+- Food jumped 0 → 2 and a toast said **"Victory −10 MP · Sand (403, 100) was conquered from Bryn."** I hadn't attacked anyone. Diplomacy said **"Bryn, war"**. Bryn's sheet: "Annoyed · At war (they're losing). Bryn has lost 3 more tiles to you than it has taken, and wants the war over." It also shows a war tally: 3 tiles I took, 0 Bryn took. The Chronicle (filter chip "Bryn") said **"04:13 Your supply of 2 food to Bryn stopped · you attacked Bryn"**. Last-24h panel: "Bryn: you took 7 tiles".
+- Tried to make peace. A 24h truce would cost about 35 coin and a 12h truce about 23, even though Bryn is losing and "wants the war over". With 2 food supply slots added it was still "wants about 15 coin, more than you can offer". I sent the **12h truce + 2 food** anyway. **Bryn accepted** ("Truce with Bryn began · 12h · ends 16:15"). The preview had said no. Alliances & Supply now shows a fresh Bryn supply, "Delivering · 6d 23h left". That's 7 days of food for 12 hours of peace, again.
+- Tapped the top-left status chip. A tooltip finally explained **"Planetary Defense Discovered!"**: the planet's own defence force. It raids, multiplies if a raid succeeds, and you clear it for coin. That answers my Day 2 question two days late. The Tracker shows two **flags "Hold" at (415, 107) and (404, 99)**, each holding 150 manpower. The second one sits right next to Bryn's sand tiles. I don't remember placing either.
+- **Rowan** (#7, Pleased): alliance accepted, free. **Edvin** (Cautious, Vengeful): the "at war with Alden" block is gone, and an alliance costs about 10 coin. **Linnea** (#3, Cautious, "no quarrel with you"): skipped.
+- Dominance now reads **10 members, 9,903 / 57,255** (it didn't update after Rowan joined). I'm still "#36 · 17" on the leaderboard.
+- World Chronicle: Oskar is bleeding against Linnea, Rowan (my new ally) is "raising an army", and Edvin is "Fiercest Attacker". None of my new alliances made the news.
+- A second tooltip ("Concordance Relic Discovered") popped over the Diplomacy tab. I waited about 15 s for Henrik or Velvet, got nothing (it's 4 a.m. for them), and put the phone down.
+
+**Diplomatic log:**
+| Who | What happened | Response | Understood why? |
+|---|---|---|---|
+| Devhaven Works (human) | My no-strings alliance offer from Day 2 evening | **Accepted** (03:25, logged in the Chronicle) | Yes |
+| Henrik (human) | My 2-coin counter from the lunch session | Still waiting | No way to know if he's even seen it |
+| Velvet Crown (human ally) | I asked for 3 food supply slots for nothing | Waiting | n/a. Shown under "Requests", which confused me |
+| Rasmus | Alliance (preview) | About 10 coin, I had 6 | Yes |
+| Freja | Alliance, nothing attached | **Accepted instantly** | Yes, "Pleased · Conciliatory diplomat" |
+| Solveig | Alliance, nothing attached | **Accepted instantly** | Yes, same personality |
+| Rowan | Alliance, nothing attached | **Accepted instantly** | Yes, "Pleased" |
+| Bryn | **I was at war with Bryn without choosing to be** | Bryn "Annoyed… wants the war over" | No. "You attacked Bryn" but I gave no order |
+| Bryn | 12h truce + 2 food × 7 days | **Accepted**, though the preview said ~15 coin short | No. Preview and outcome disagreed |
+| Edvin | Alliance (preview) | About 10 coin, no longer blocked by Alden | Partly |
+| Linnea | Opened the deal | "Cautious… no quarrel with you", didn't price it | — |
+| Anyone → me unprompted | — | Nothing, fourth session running | — |
+
+**What happened while I was away:** The Chronicle popped open and logged Devhaven's acceptance. That's better than Velvet's silent yes last time. What it didn't tell me, until it happened in front of me, was that my own territory was about to fight my truce partner. Henrik never answered. Nobody approached me.
+
+**Confusion points:**
+- **I went to war with Bryn without ever deciding to.** "You attacked Bryn" and "Victory… conquered from Bryn" while I was in the Diplomacy screen. As far as I can tell it came from a "Hold" flag or a queued expansion I don't remember setting. For a diplomat this is the worst possible surprise: my first war was an accident, and the game blames me for it. Stuck about 2 min, and I only fixed it by paying.
+- **The truce preview lied.** It said Bryn wanted ~15 coin more than I could give, then Bryn accepted. I almost didn't send it.
+- **The loser charges the winner for peace.** Bryn is losing, "wants the war over", and still asks 23–35 coin for a truce.
+- **My own outgoing offer is filed under "Requests"**, and Rowan stayed in "Sent" with a Withdraw button after accepting.
+- **Free alliances now.** Freja, Solveig and Rowan all said yes for nothing because they're "Pleased", while "Cautious" AIs still want exactly 10 coin. Fun, but it's a mood gate rather than a negotiation.
+- Diplomatic Dominance didn't count Rowan straight away. After three days I still can't say exactly who is in "my" bloc (is Henrik? He's on the track but hasn't accepted me).
+- The Ranks panel jumped back to the top after I'd scrolled to the leaderboard, so my tap on Astrid missed.
+- Kara, my ally, still opens with "Cautious. Kara is looking for peace: their armies are spent."
+
+**Almost-quit moments:** The Bryn war. On Day 1 my quit triggers were betrayal without recourse and diplomacy with no depth. Tonight the betrayer was me, done automatically, and the only remedy was a deal that looked refused until it wasn't. If the truce hadn't gone through I'd have closed the app.
+
+**Delights:**
+- **Devhaven Works said yes.** Two human allies out of three asked.
+- **Building a bloc in five minutes**: Freja, Solveig and Rowan, three top-10 empires, joined straight away. "Conciliatory diplomat" is my kind of AI.
+- **The war tally on Bryn's sheet** ("3 tiles you took from Bryn · 0 tiles Bryn took from you", "recent captures count most") is the clearest explanation of an AI's attitude I've seen in the game.
+- The Chronicle filter chip per empire ("Bryn") and "Truce with Bryn began · 12h · ends 16:15". Proper diplomatic paperwork.
+- Finally learning what Planetary Defense is.
+
+**Time to first meaningful action:** About 20 s (Chronicle showed Devhaven's alliance). The first new alliance (Freja) came about 5 min in.
+
+**Tech issues:**
+- Viewport: 375x667 switched to an 800x600 frame after load, so I used 375x540 (750x1080).
+- **The Explore button covers the left half of "Propose alliance" and "Offer resource trade"** on every deal sheet. I had to tap the visible right edge. It also covers part of Velvet's Pacts list.
+- Screenshots lagged one action behind often (possibly harness). One tap on "All empires" landed on Kara's card, and a second Diplomacy tap closed the tab.
+- Mouse-drag scrolling sometimes selected text (blue highlight) instead of scrolling the deal sheet (possibly harness). The wheel worked.
+- Two tooltips ("Planetary Defense Discovered", "Concordance Relic Discovered") popped up over the Tracker and Diplomacy, and the Tracker stayed open over the map.
+- No frame-rate / 2D prompt seen.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. Ten members in my bloc, two human allies and a truce I fought for. I want to see whether Henrik and Velvet answer when they wake up. But if my borders start another war behind my back, I'll stop.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:**
+- Social depth: 6. Humans exist, two said yes and one haggled. But they're silent partners: no messages, no shared plans, and nobody ever came to me first.
+- Meaningful diplomacy: 6. Live accept/refuse previews, counter-offers, memory of gifts, "won't ally with a friend of my enemy", war tallies and personalities are all real depth. Prices are flat (10 coin or free), the preview can be wrong, and binding 7-day supplies for 12-hour truces are lopsided.
+- Communication: 2. No chat, no note on an offer, no way to say "I'm the poorest one here, meet me at 2". The only channel is a number slider and a Discord link.
+- Fairness: 4. Rich empires (Henrik 33 coin, Bryn 52) charge the poorest player on the map. A losing Bryn charges the winner for peace. My territory started a war I never ordered.
+- UI: 5. The deal sheet is clear, but the Explore button sits on top of the most important button, lists jump, outgoing offers sit under "Requests", and important news (Velvet's yes, Planetary Defense) arrived late or not at all.
+
+The weighted average is about 4.9. I rate it 6 because building a 10-empire coalition in five minutes tonight was the most fun I had in the test.
+
+**App-store review (2–3 sentences, in character):** "Finally a strategy game where the AI actually haggles. Live 'would accept / wants 10 coin' previews, counter-offers, and enemies who refuse to ally with your friends. But there's no chat at all, so real players are just names that click yes or no, and my own borders dragged me into a war I never declared. 3 stars from a career alliance leader, 5 if you let me write a message."
+
+**The one change that would raise my score 2 points:** A short message field on every offer and counter-offer, plus a simple inbox for replies. Every human interaction I had would have been a conversation instead of a number.
+
+**Where I'll be on Day 7:** drifting. I'll keep checking whether my humans answer and whether the bloc grows. But with no chat, no allies who ever act for me, and the risk of another accidental war, the evenings will get shorter until I just look at the Chronicle at lunch.

@@ -259,6 +259,10 @@
   "d3-1940-achiever": {
    "finishedAt": "2026-11-23T03:06:50.042642+00:00",
    "summary": "Mood 6, final 6 (drifting), replayed 03:51 on 23 Nov: captured 2nd town Celeharbor, rank #29->#26, Manifest 2/42. Progress hard to measure or control: coin only 24->26 overnight despite '28/day'; an Expand To quietly raised a muster flag that drained manpower 1,170->0 and paused growth in the new town."
+  },
+  "d3-2020-diplomat": {
+   "finishedAt": "2026-11-23T03:21:01.890483+00:00",
+   "summary": "Mood 7, final 6 (drifting), replayed 04:07 on 23 Nov: built a 10-member bloc (human Devhaven Works accepted overnight; Freja, Solveig and Rowan joined free). Ended up at war with supply partner Bryn without ever ordering an attack ('you attacked Bryn' in log only); peace preview said refuse but Bryn accepted; still no messaging."
   }
  },
  "lock": 1795396239.142986
