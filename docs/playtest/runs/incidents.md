@@ -21,3 +21,6 @@
 - 2026-11-25 17:56: staging SHA 00b29c301 (#2981 beacon, #2982 name box deployed; #2983 deploy-safe join merged, deploying).
 - 2026-11-25 18:40: staging SHA d7d9b35ba (#2983 deploy-safe join live).
 - 2026-11-25 18:40-: staging deploy of #2977 (hosted-split-funding, not ours) restarted the backend during Aisha's 18:30 slot. In game: "Server update in progress" banner hidden behind the guide card; Explore GO accepted offline then silently reverted.
+- 2026-11-25 18:55: staging SHA 028567cfb (#2977 deployed).
+- 2026-11-25 18:56: pt-warlord (Mark) new account registered; fresh "Found your first standard" (name box now shows n/24 count).
+- 2026-11-25 ~18:57: another staging deploy (8a286e016, started 18:47) restarted the backend while Mark entered the map; new #2983 reconnect screen worked (no raw error) but showed no ETA; Mark quit at 2/10. Third deploy-caused bad first impression today (Claire, Aisha, Mark).

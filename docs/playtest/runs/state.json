@@ -51,6 +51,10 @@
   "d1-1830-snacker": {
    "finishedAt": "2026-11-25T17:43:01.606811+00:00",
    "summary": "Mood 4/10, quit after 1.5 min: staging deploy (#2977) restarting the server the whole session. Friction: Explore GO accepted while disconnected then silently undone; reconnect banner hidden behind guide card"
+  },
+  "d1-1845-warlord": {
+   "finishedAt": "2026-11-25T17:58:21.390533+00:00",
+   "summary": "Mood 2/10, QUIT after 1.5 min: tapped Enter the map during staging restart (deploy 8a286e016), 'Server updating / Reconnecting' 16s then 14s+ after reload, never saw the map. Friction: no ETA on the reconnect screen"
   }
  },
  "lock": null

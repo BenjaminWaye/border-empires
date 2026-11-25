@@ -27,3 +27,5 @@
 - 18:08 d1-1750-strategist: mood 6. Coin starvation vs idle manpower.
 - d1-1830-snacker (finished Wed 18:43, 13 min after slot start): Mood 4/10, quit after 1.5 min: staging deploy (#2977) restarting the server the whole session. Friction: Explore GO accepted while disconnected then silently undone; reconnect banner hidden behind guide card
 - 18:44 d1-1830-snacker: mood 4, quit. Deploy of #2977 (18:40) during session; actions silently dropped while offline; banner under guide card.
+- d1-1845-warlord (finished Wed 18:58, 13 min after slot start): Mood 2/10, QUIT after 1.5 min: tapped Enter the map during staging restart (deploy 8a286e016), 'Server updating / Reconnecting' 16s then 14s+ after reload, never saw the map. Friction: no ETA on the reconnect screen
+- 18:58 d1-1845-warlord: mood 2, quit. Joined during deploy restart; no ETA.
