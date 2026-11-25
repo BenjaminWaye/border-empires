@@ -18,3 +18,4 @@
 - 2026-11-25 15:46: pt-predator (Jay) new account registered; fresh "Found your first standard".
 - 2026-11-25 16:26: staging SHA 14b43a20e (#2980 2D crash fix deployed). pt-explorer (Mateo) new account registered; fresh "Found your first standard".
 - 2026-11-25 17:12: pt-craftseeker (Ines) new account registered; fresh "Found your first standard".
+- 2026-11-25 17:56: staging SHA 00b29c301 (#2981 beacon, #2982 name box deployed; #2983 deploy-safe join merged, deploying).

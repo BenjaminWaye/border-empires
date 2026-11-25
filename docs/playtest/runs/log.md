@@ -23,3 +23,5 @@
 - 16:47 d1-1630-optimiser: mood 6. Beacon silently dropped Integrity; coin not accruing as expected.
 - d1-1700-craftseeker (finished Wed 17:22, 22 min after slot start): Mood 7/10, no AI art found, writing and unfolding AFC feel hand-made. Friction: mixed art styles/typefaces, stock controls; anonymous credits; name saved garbled 'House DovetailHouse Dove' and Save Changes dead (same bug as Claire)
 - 17:22 d1-1700-craftseeker: mood 7. Mixed art direction; same garbled-name + dead Save bug.
+- d1-1750-strategist (finished Wed 18:09, 19 min after slot start): Mood 6/10, stopped at 12 min (everything needs coin). Friction: coin-starved (1 coin, ~11/day vs 40 research, 17-43 truce) with 6k manpower over cap and nothing to spend it on; 'come back in 10d 2h' hint. Liked transparent AI diplomacy
+- 18:08 d1-1750-strategist: mood 6. Coin starvation vs idle manpower.
