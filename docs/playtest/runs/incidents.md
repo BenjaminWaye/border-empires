@@ -8,3 +8,7 @@
 - 2026-11-25 14:2x-14:36: **BLOCKER (2D renderer)**: opening a newly captured town from the Towns tab crashes the client: "Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-66.5) is negative" (second time -22.32, other town, after a mid-session client update). Reopening after reload works. Gerald quit on it. Gerald confirmed 2D map loads ("Currently: 2D map").
 - 2026-11-25 ~14:30: "Server update in progress" banner ~1.5 min (a deploy landed mid-session; check SHA).
 - 2026-11-25 ~14:30: staging deployed 5c603a7a5 mid-run (was 932be973d).
+- 2026-11-25 14:45: staging SHA a7b654568 (deploy of #2976 since last slot). pt-optimiser (Priya) new account registered; fresh "Found your first standard".
+- 2026-11-25 14:50: pt-snacker (Aisha) new account registered; fresh "Found your first standard" (after ~14s "Preparing your empire").
+- 2026-11-25 14:55: pt-citybuilder (Dev) new account registered; fresh "Found your first standard".
+- 2026-11-25 ~15:10: playtest.borderempires.com now receives mail: delegated from Namecheap (NS ns1.desec.io / ns2.desec.org) to deSEC, which holds MX receive-euw1.forge.rmta.net + Resend DKIM; Resend shows domain verified and a test message arrived in Receiving. Alerts sent before this (e.g. Gerald's "Planetary Defense is attacking your empire" ~14:40) were lost. Persona briefs show mail once .local-data/resend-playtest.key exists.
