@@ -63,6 +63,30 @@
   "d1-1920-warlord-replay": {
    "finishedAt": "2026-11-25T18:48:52.675372+00:00",
    "summary": "Mood 5/10 (replay). Friction: nothing to attack (0 of 54 empires met, coin stuck at 10, leader far ahead); ~75s server-update freeze at minute 4 (deploy of #2959/#2960 merged 19:27/19:30 by other sessions) nearly made him quit"
+  },
+  "d1-1940-worldbuilder": {
+   "finishedAt": "2026-11-25T19:48:10.791359+00:00",
+   "summary": "Mood 6/10, soft-quit at 13 min. Loved writing + steampunk models. Friction: zoomed-out flat overlays and crowded HUD cover the art; placeholder content (House Noname 42, letter emblems, empty Build icons); ~1 min server-update hold"
+  },
+  "d1-2020-achiever": {
+   "finishedAt": "2026-11-25T20:34:00.589665+00:00",
+   "summary": "Mood 6/10, quit at 36 min (0 coin, nothing left to tick off). Found Achievements 0/6 on profile, liked progress bars + Manifest checks + rank #55->#23. Friction: goal completion silent (road goal only 'No unbroken road yet', no celebration); queued expansion stalled unexplained; relic label pinned mid-screen"
+  },
+  "d1-2125-diplomat": {
+   "finishedAt": "2026-11-25T21:53:16.174845+00:00",
+   "summary": "Mood 7/10 (9 min, harness rate-limit pause). Liked AI personalities, reasoned refusals, bloc diplomacy; sent 3 alliance offers. Friction: 10 starting coin vs 12+ deal costs, no path to coin shown; truce priced above alliance; only 3 canned messages"
+  },
+  "d1-2210-optimiser": {
+   "finishedAt": "2026-11-25T22:09:52.077523+00:00",
+   "summary": "Mood 6/10, stopped at 15 min. Friction: 160 manpower vanished unexplained (palisades garrison neighbours, 8x20); Expand claims ungarrisonable grain ('Beyond your reach') without warning"
+  },
+  "d1-2230-warlord": {
+   "finishedAt": "2026-11-25T22:19:53.135012+00:00",
+   "summary": "Mood 7/10 (up from 5). Won 4 region attacks, captured a rival AFC. Friction: ~2.5 min to first attack (no 'while you were away', same tutorial/cards first); Double hides win chance; victory card shows wrong manpower lost"
+  },
+  "d1-2245-predator": {
+   "finishedAt": "2026-11-25T22:30:05.313360+00:00",
+   "summary": "Mood 4/10, quit at 9 min after 5/9 failed attacks. Friction: win chance identical at Normal/Extra/Double (37%) despite dialog claiming Double improves odds; failed attacks cost own tile with no reason shown"
   }
  },
  "lock": null

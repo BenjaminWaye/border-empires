@@ -33,3 +33,15 @@
 - 19:33 d1-1910-newcomer: mood 3, quit. Guide town immediately taken by Planetary Defense.
 - d1-1920-warlord-replay (finished Wed 19:48, 28 min after slot start): Mood 5/10 (replay). Friction: nothing to attack (0 of 54 empires met, coin stuck at 10, leader far ahead); ~75s server-update freeze at minute 4 (deploy of #2959/#2960 merged 19:27/19:30 by other sessions) nearly made him quit
 - 19:48 d1-1920-warlord-replay: mood 5. No fight in sight; deploy freeze mid-session.
+- d1-1940-worldbuilder (finished Wed 20:48, 68 min after slot start): Mood 6/10, soft-quit at 13 min. Loved writing + steampunk models. Friction: zoomed-out flat overlays and crowded HUD cover the art; placeholder content (House Noname 42, letter emblems, empty Build icons); ~1 min server-update hold
+- 20:48 d1-1940-worldbuilder: mood 6. UI covers art; placeholders; deploy hold ~1 min.
+- d1-2020-achiever (finished Wed 21:34, 74 min after slot start): Mood 6/10, quit at 36 min (0 coin, nothing left to tick off). Found Achievements 0/6 on profile, liked progress bars + Manifest checks + rank #55->#23. Friction: goal completion silent (road goal only 'No unbroken road yet', no celebration); queued expansion stalled unexplained; relic label pinned mid-screen
+- 21:33 d1-2020-achiever: mood 6. Achievements found; completion silent; road goal opaque.
+- d1-2125-diplomat (finished Wed 22:53, 88 min after slot start): Mood 7/10 (9 min, harness rate-limit pause). Liked AI personalities, reasoned refusals, bloc diplomacy; sent 3 alliance offers. Friction: 10 starting coin vs 12+ deal costs, no path to coin shown; truce priced above alliance; only 3 canned messages
+- 22:55 d1-2125-diplomat: mood 7. Coin-gated diplomacy; canned messages only. Harness pause 21:46-22:52 (rate limit).
+- d1-2210-optimiser (finished Wed 23:09, 59 min after slot start): Mood 6/10, stopped at 15 min. Friction: 160 manpower vanished unexplained (palisades garrison neighbours, 8x20); Expand claims ungarrisonable grain ('Beyond your reach') without warning
+- 23:20 d1-2210-optimiser: mood 6. Hidden manpower drain from palisade garrisons.
+- d1-2230-warlord (finished Wed 23:19, 49 min after slot start): Mood 7/10 (up from 5). Won 4 region attacks, captured a rival AFC. Friction: ~2.5 min to first attack (no 'while you were away', same tutorial/cards first); Double hides win chance; victory card shows wrong manpower lost
+- 23:20 d1-2230-warlord: mood 7. Fun fights; slow route to action.
+- d1-2245-predator (finished Wed 23:30, 45 min after slot start): Mood 4/10, quit at 9 min after 5/9 failed attacks. Friction: win chance identical at Normal/Extra/Double (37%) despite dialog claiming Double improves odds; failed attacks cost own tile with no reason shown
+- 23:42 d1-2245-predator: mood 4, quit. Commit size does not change odds; losing origin tile unexplained.

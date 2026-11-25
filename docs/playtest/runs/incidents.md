@@ -28,3 +28,10 @@
 - 2026-11-25 19:25: staging SHA 8a286e016 (#2978 deployed), deploy guard clear. pt-newcomer (Sam) new account registered; fresh "Found your first standard" (~25s "Securing session").
 - 2026-11-25 19:36: Mark replay: account still on "Found your first standard" (attempt 1 never entered the map), deploy guard clear.
 - 2026-11-25 ~19:37: staging restarted again (deploy of #2959 checkpoint-watermark + #2960 late-contest-probe, merged 19:27/19:30 by other sessions) ~4 min into Mark's replay; ~75 s freeze. Deploy guard only checks before a slot starts.
+- 2026-11-25 19:52: holding d1-1940-worldbuilder (Noor) until PR #2984 (merging 19:55) has deployed.
+- 2026-11-25 19:52-20:33: Noor held ~40 min for deploys (#2984 at 19:55, then 5eed20ee5); staging SHA 5eed20ee5.
+- 2026-11-25 20:35: pt-worldbuilder (Noor) new account registered; fresh "Found your first standard".
+- 2026-11-25 20:40: deploy of 80f279afa (#2985, other session) during Noor; holding Tom until done.
+- 2026-11-25 20:57: staging SHA 80f279afa, deploy guard clear. pt-achiever (Tom) new account registered; fresh "Found your first standard".
+- 2026-11-25 21:38: pt-diplomat (Lena) registered (first register attempt stayed on sign-in, second worked); fresh "Found your first standard". Another session has a localhost tab open in the shared browser pane.
+- 2026-11-25 21:46-22:52: harness usage limit paused all agents (Lena mid-session); merge window for pending UI PRs moved to 00:45-02:30.

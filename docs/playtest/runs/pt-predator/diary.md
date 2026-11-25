@@ -60,3 +60,55 @@
 **Mood:** 6
 
 **Open it again tomorrow?** Y. My manpower refills in 4h and Verdigris has 9 garrisoned tiles left. I'm going to finish them, then go after Kara. But if combat stays a pre-rolled bar that eats my whole army for 10 coins, the 03:00 raid won't happen.
+
+## Day 1 · 22:45 · 9 min
+
+**Why I opened it:** Checking whether my manpower had refilled so I could finish off Verdigris's last 9 garrisoned tiles.
+
+**What I did:**
+- Opened to 793 / 1,230 manpower. Not full. The dial said "+266 in 0h 43m", "Manpower full in 4h 43m".
+- Chronicle: while I was away my flags kept attacking. Verdigris went from 28 to 40 tiles taken, and I lost 2 tiles to Planetary Defense. Verdigris still showed 9 garrisoned tiles.
+- Truce test: offered Verdigris a 12h truce with "This fight costs us both. Let's stop." Then I attacked them at once while it was pending.
+- Found their land with the world map's Diplomacy lens (my land blue, theirs a red strip) and tapped it. Ran "Attack Connected Region (7)" on Double. The battles played out across the next few minutes: 1 win ((183, 239), −10), then 2 losses at −120 each. **Each loss also gave them one of my tiles** ((179,238), (180,238)).
+- Opened the new Assault card on a single tile. It shows Red Fang Effective 10 vs Verdigris Effective 13 (base 10 + 30% garrison), 37%. Tried Normal 60, Extra 90 and Double 120. **All three showed 37%.** Confirmed Double anyway. It placed a second flag, mustered and fought. That one lost and cost me (181,238). A later one won: (179, 240) taken, plundered 1.61 coin, −120.
+- Diplomacy now shows Verdigris as "WAR". My truce offer is gone with no message about whether they refused it or my attack cancelled it. Their profile says rank #48, dead last.
+- Ranks: I'm #45 with a score of 28, down from #37 at the end of last session.
+- Found Verdigris's TOWN, Durnanvil Pillar, right on my border: 10 vs 16 (garrison +30%, town +20%), 29%. Hit it on Normal 60 because paying more does nothing. Lost, and they took back (179, 240), the tile I had just won.
+- Chronicle tally: "Gained 5 tiles. Lost 4 tiles." 9 attacks, 5 failed. Pool went from 793 to about 150. Logged off.
+
+**What happened while I was away:** The Chronicle opened with a clear 24h box (+176 claimed, −2 lost, Verdigris "you took 40 tiles · 1 attack of yours failed"). My Advance flags had carried on fighting, which is great. I only learned about the 2 tiles lost to Planetary Defense by scrolling. One of my two flags was gone and nothing said why; the remaining one was on Hold with 150.
+
+**Confusion points:**
+- **The commitment tiers don't change the odds.** The text says "Extra… Double… Both improve your odds", but the Win chance read 37% at 60, 90 and 120, and my Effective stayed 10. On the town it was 29% at every tier. Last session Double moved 37% → 54% and the big slider got me to 92%. The slider is gone and the tiers do nothing visible. Either the % doesn't refresh or paying more is pointless. Checked twice, ~2 min.
+- On "Attack Connected Region", tapping Double made the win-chance line disappear entirely ("About 360 manpower across the defended targets", no %).
+- After tapping Attack in the region dialog, nothing seemed to happen for about 10 s: no toast, and the pool stayed at 793. Then soldiers appeared. The first loss said "Lost 120 manpower" but the dial didn't move, because it came out of the flag (150 → 92), not the pool. Then the pool dropped in chunks as the Hold flags topped themselves back up. I couldn't trace where my manpower went. ~3 min.
+- The tracker said "Expanding to (183, 239)" when it was actually attacking an enemy tile (the toast said "conquered from Verdigris Compact").
+- Battle timer read "4s of 3", then "9s of 15".
+- I only learned *why* I lose a tile on every failed attack because a mis-tap opened Build → Fortify: "Forts (2.5x and up) stop failed attacks from costing the origin tile." The defeat toast itself just says "we lost (179, 238)" with no reason and no hint to fortify. Fortify is blocked anyway: "Need a free FOOD slot · 1 short".
+- My truce offer disappeared with no outcome message. Did they refuse, or did my attack withdraw it? I can't tell, so I learned nothing about breaking truces.
+- I went #37 → #45 in rank while gaining land. Nothing tells me why (did others just grow faster?).
+
+**Almost-quit moments:**
+- About 8 min in, after 3 straight "Attack Beaten Back" results, each costing 120 manpower **and** a tile of mine, against a player who is rank #48. Then the town attack lost and gave back my one fresh win. That is "defence always wins": they sit on +30%/+20%, I sit at a flat 10, and nothing I can buy raises it. I logged off early (9 of 20 min) rather than keep feeding coin flips that cost land.
+
+**Delights:**
+- **The new Assault card is excellent.** Side-by-side Effective numbers with the itemised defender bonuses (Garrisoned tile +30%, Town +20%). This is exactly the "who's strong and why" read I wanted. Then "Battle in progress" with a ring timer and soldiers marching on the actual tile.
+- Win/loss toasts are clear and fast ("Victory −120 MP · Plundered 1.61").
+- The Chronicle "Since you last looked" box and the 24h summary per enemy.
+- Auto-Advance flags gained me 12 tiles while I slept.
+- Verdigris's profile showing "AT WAR · #48". I put them there.
+
+**Time to first meaningful action:** About 2 min (truce offer). First attack about 3 min.
+
+**Tech issues:**
+- Phone size 375x667. The frame was 750x1334 on every check, and the pane did not reset this time.
+- The screen lagged one action behind constantly. Most taps needed a second screenshot (possibly harness).
+- One mis-tap: my close tap on a defeat toast landed after it had auto-dismissed, selected a tile, and my next tap opened Build (possibly harness, but toasts vanishing under your finger is a real phone issue too).
+- Scrolling the Chronicle took 2 tries (possibly harness).
+- No 2D-fallback prompt.
+
+**Exploits / degenerate notes:** Since Normal, Extra and Double all show the same win chance, always pick Normal. Paying more is pure waste (if the displayed % is true). Failed attacks transfer my origin tile to the defender, so a turtle with garrisons gains land just by being attacked. Truce-break test inconclusive (no reply shown).
+
+**Mood:** 4
+
+**Open it again tomorrow?** Y, but barely. Only to see whether the refill lets me hit that town again, and only if I can find a FOOD slot to build a fort first. If the odds stay pinned at 29–37% whatever I commit and every miss costs land, the 03:00 raid is off.

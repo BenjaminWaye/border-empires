@@ -76,3 +76,51 @@
 - Load ~10 s ("Securing session / Drawing your map", 5 steps).
 **Mood:** 6
 **Open it again tomorrow?** Y. I have a real goal now (desert charge) and food to chase, but I need to see the coin actually grow and to know what an action does to Integrity *before* I confirm it.
+
+## Day 1 · 22:10 (played 22:54–23:09 real clock) · ~15 min
+
+**Why I opened it:** The evening planning session: check my coin prediction, get food online, clear the 10% garrison floor, and pick a long-term plan.
+**What I did:**
+- Checked my prediction. Coin **13**. I'd predicted ~13.9 from 11.5/day since 14:42, so the HUD rounds down. Prediction holds. Economy panel: AFC +10.0 + Integrity +1.4 = **+11.4/day**. That matches 10 × 1.14 from last session exactly.
+- The sealed-charges toast came back three times after I'd closed it. One of my taps to close it opened the Victory race / Ranks screen. There are four paths: 200 towns, 1000 gross coin/day with a 33% lead, 80% of one resource, and 66% of alliance land. Alden leads with 506.7 coin/day and 6,666 tiles. I have 11.4/day and 117 tiles.
+- Activated a **Waystation** ("Reward available") at (564,130). It turned into a Food site. Tapped the grain: a plain **Garrison** button at last (0 coin, 20 manpower, instant, "9 free left"). Garrisoned it. Food 0 → 1, Integrity 96% → 98%.
+- Jungle (562,130), a weak tile: no Garrison button, so Build → Fortify → Place → **Palisade** (30 mp, 1 min, +garrison, upkeep 1 FOOD slot, Defense ×1.35). The tier picker shows every cost and upkeep. Integrity **100%**. Economy: Food 1/1 Full (Grain +1, used by Palisade 1). Coin **+11.5/day**. All of it reconciles.
+- Manifest: commissioned **Hyperfeed Seedstock (10 coin)**. Coin 13 → 3. It unlocks Hydrogarden: +2 FOOD slots on grain tiles. The next item costs 40 coin (~3.5 days of income). Built a Hydrogarden on (564,130) for 80 mp.
+- Found the 4 wheat sites to the east, not the north. Expanded into (568,129) and (569,129) at 11 mp each. Ticked "**Garrison farm tiles automatically from now on**". (568,130) got garrisoned right away. Built a second Hydrogarden there. Food free: 5.
+- Then (569,129) said "**Beyond your reach**". Its ⓘ explains that reach is 3 tiles from garrisoned towns or 5 from Relay Beacons, and mountains and sea block it. Outside reach you can claim land but not garrison or build, and you lose it if cut off. **The Expand button never warned me.** I now own 2 grain tiles I can't garrison, and both show as weak tiles.
+- Opened "Relay Beacon to…" to fix reach. The placement ghost outlines a big claim box but says nothing about land gained or the Integrity effect. Cancelled, since last session's beacon cost me 4% income.
+- Palisaded sand (569,140) for the desert charge. 5 taps per tile.
+- AFC "1 upgrade ready": read all 6 choices. One per tier, permanent for the campaign. Envoy Accreditation (+20% coin per House with a truce or alliance, "without limit") looked like my pick. Diplomacy → Alden → Truce 24h: "**Alden wants about 63 coin** for this." That's 5.5 days of income to earn +2.3/day for 1 day, so it's worthless at my size. I left the upgrade unchosen.
+- Chronicle "Ahead" tab: "Manpower is full, next batch in 26m adds nothing" / AFC upgrade ready / dev slots idle. A good to-do list.
+- After a reload the guide (10/16) said "A town is this way: tap the mark, then Explore". The drone revealed **Thalanharbor Sanctum (545,126)**: neutral town, population 20,923, no income figure. "Expand To: 16 expand + 1 attack, 220 manpower, ~135s". The confirm dialog says the path goes through barbarian land and "attacks can fail". **No odds are shown.** Cancelled.
+
+**My running model (updated):**
+- Coin = AFC 10 × (1 + Integrity bonus). The HUD floors the value. Confirmed: 13 at ~13.9.
+- Integrity = shape score (my 34–36 open sides vs 44 for a perfect blob = 100%), minus a garrison-floor penalty that scales linearly below 10% (9% = −4%, 9.4% = −2%).
+- Food slots: 1 per garrisoned grain, +2 per Hydrogarden. Palisades use 1 each.
+- **Manpower mystery solved, with no help from the game:** 160 manpower vanished in two lumps (−60, −100) that nothing explained. Land 119, garrisoned **22**, but I only garrisoned 14. 8 extra tiles × 20 mp = 160. A palisade gives its neighbours a "Fort perimeter +12% defense" and seems to garrison them at 20 mp each. Nothing tells you this before or after.
+- Thramvault charge: 10/81 desert garrisoned and I need 61. Sand has no plain Garrison, so each tile needs a palisade: 1 food slot and 5 taps. About 51 more is ~255 taps and ~51 food slots. **Busywork flag.**
+- Manpower is irrelevant for now (4,940 vs cap 870). Coin (3, +11.5/day) and food slots are what limit me.
+
+**Confusion points:**
+- Expand let me claim grain I can't garrison. The reach rule only shows up after the fact. ~1 min; not fixable without a beacon.
+- Grain tiles get a plain Garrison button, but sand and jungle don't. Same rule as last session; still odd.
+- Manpower dropped 160 with no log entry. ~3 min to back-solve from the Integrity panel. Recovered.
+- The Concordance relic label floats over my south-west tiles and caught 3 of my map taps, opening the relic card each time.
+- Tapping the map outside my border plots an explore route. That explains last session's mystery "7/8 GO" bar, but it's easy to trigger by accident.
+- Integrity weak-tile chips still don't close the panel. Same as last session.
+- The Towns tab says "No towns yet" with no hint about how to get one. The guide only explained it after a reload.
+- An AFC choice that's permanent for the campaign, where 3 of the 6 options depend on towns, before I've been shown what a town earns.
+
+**Almost-quit moments:** The 160 manpower that vanished. It reconciled once I did the maths myself. If I were under cap it would have been a real loss with no explanation. Also the barbarian attack with "attacks can fail" and no odds, which is exactly "rules you only discover by losing".
+**Delights:** The Palisade tier picker (cost, time, upkeep, multiplier, all on one card). Economy food line "Grain site +1 / used by Palisade 1". The auto-garrison farms checkbox (real automation). The Chronicle "Since you last looked" summary and the "Ahead" to-do list. The diplomacy screen telling me Alden's price and mood up front instead of letting me get rejected. Every cost I could see matched the deduction (−20, −50, −122).
+**Time to first meaningful action:** ~10 s (opened Economy to check my prediction).
+**Tech issues:**
+- Final harness size **375x580** (frame 750x1160) both times. I closed the tab once by mistake mid-session and reopened it; load ~12 s ("Securing session / Drawing your map", 5 steps).
+- Screens lag one action behind; most taps only showed their result on the second screenshot (possibly harness).
+- Integrity showed 100% during load, then corrected to 96% a second later.
+- The Hydrogarden info card rendered its bottom half blank after scrolling.
+- The charges deck icon covers tile-sheet text (grain Supply box, the Beyond-your-reach explanation).
+- The charges toast came back after I'd closed it; one close tap landed on Ranks/Victory race (possibly harness).
+**Mood:** 6
+**Open it again tomorrow?** Y, but warily. Food and Integrity are under control and the numbers mostly reconcile. The desert charge is a tap grind, though, and the only route to a town needs an attack with no odds shown. I need the game to tell me what a town earns and what my chance is before I commit.

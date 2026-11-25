@@ -41,3 +41,40 @@
 - No 2D-fallback prompt seen.
 **Mood:** 5
 **Open it again tomorrow?** Y, just about. I want to see if the town made me money and whether anyone's next to me to hit. If I open it at bedtime and there's still nobody to fight and coin is still 10, I'm out.
+
+## Day 1 · 22:30 · 9 min (wall clock 23:10–23:19, incl. 2 min interruption)
+
+**Why I opened it:** In bed, wife's reading. Told myself last time: if there's still nobody to fight and coin's still 10, I'm out. Let's see.
+**What I did:**
+- Loaded straight back onto my land (~8 s, "Securing session" card). Coin 11, food −2, integrity 100% then 88% a second later. Guide still on "No food nearby", 7/16. No "while you were away" summary at all.
+- Minimised the guide (took two taps; the first seemed to land on the map and opened a tile sheet).
+- "Your House has handed you 3 sealed charges. Keep 2." Opened House Charges: the same Concordance beacon card plus "Three Metropolises of the Khazhold Expanse". Homework. Closed it.
+- Diplomacy: I've met 1 empire now, **House Noname 44, "9 garrisoned tiles · you have 17"**. Weaker than me. Game on.
+- Couldn't see where they were from Diplomacy, so went back to the map. Tapped Next ›, which flew me to a waystation with "Reward available → Activate". +50 coin. Coin 11 → 61. Finally some money.
+- Tapped a green tile nearby: "Hostile · House Noname 44 · Odds 100% · Launch Attack". Launched it. 10 s "Battle in progress" with a timer, then **Victory**.
+- Next tile: "Attack Connected Region (3)", Victory. Then "Region (5)": picked **Double** (120 mp), Victory. Then "Region (7)": Normal showed "Win chance 37%", picked Double, Victory, "Plundered 4.22 coin".
+- The camera swung over and their whole block turned red. I'd taken their **Automated Fabrication Complex**. Tapped Garrison on it.
+- [Interrupted at 23:17, back at 23:19. Remembered exactly: I was mid-conquest of Noname 44. Map hadn't moved, AFC was solidly mine, food had gone from −2 to 0.]
+- Diplomacy still says Noname 44 has 9 garrisoned tiles (didn't update?). Ranks: still 1/200 towns, Alden 28. Zoomed out: two red blobs now, mine. Lights out.
+
+**Confusion points:**
+- "Attack Connected Region" picker: Normal shows "Win chance 37%", but when I picked Double the win chance line vanished. The whole reason to pay double is better odds, so show me the number. ~10 s, attacked blind.
+- Victory popups say "Lost 10 manpower" when I'd committed 120 on Double. Did I get the rest back? No idea.
+- Colours: enemy tiles were green, freshly captured ones orange/yellow, then they turned red. Took a couple of taps to work out which were still theirs.
+- Captured tiles show "Holding captured ground 00:59" and "Outside your reach". Am I going to lose them when the timer ends? Didn't explain in one line; I just garrisoned and hoped.
+- Integrity kept slipping (100 → 88 → 85 → 87). Still no idea what moves it.
+- "Dev 1/3" appeared in the top bar during the fight. Don't know what it is.
+- Diplomacy kept saying Noname 44 had 9 garrisoned tiles even after I'd taken their AFC.
+- The Explore button kept appearing and disappearing between screenshots.
+
+**Almost-quit moments:** First 90 seconds. Same food guide as last night, a cards popup, a quest list, and nothing that said "here's what happened" or "here's a fight". If Diplomacy hadn't shown "9 vs your 17" I'd have shut it.
+**Delights:** This is what I wanted. "Odds 100% → Launch Attack → Victory" in 10 seconds, then region attacks chaining 3, 5, 7 tiles, plunder, and nicking their big factory. The Victory card with the green bar is satisfying. The +50 coin waystation also felt good after a day stuck at 10. Remembered my plan straight away after the interruption.
+**Time to first meaningful action:** ~90 s to the waystation coin; ~2 min 30 s to the first attack. Too slow for bedtime: the enemy should be the first thing it shows me.
+**Tech issues:**
+- Final size **375x580** (frame 750x1160 first try).
+- Load ~8 s ("Securing session" card), within my patience.
+- Screen often one action behind: the first Minimise tap opened a tile sheet; tapping Chronicle ticked the "Garrison towns… automatically" checkbox on a sheet I couldn't see yet (it's now on, by accident). Closing a Victory popup by tapping its X twice fell through to the map tile underneath. (possibly harness)
+- Layout: on the captured AFC sheet the long name wraps to 4 lines and the "Holding captured ground" badge plus the round charges button sit over the title and buttons. The Waystation "Activate" bubble is half hidden under the Victory Race box.
+- No 2D-fallback prompt seen.
+**Mood:** 7
+**Open it again tomorrow?** Y. I've got a rival and I'm winning. Tomorrow I want to finish Noname 44 off and see if it moves me up a ranking. But it should open on the fight, not on a food tutorial and a card hand.
