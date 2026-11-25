@@ -140,3 +140,15 @@ Per slot:
 | pt-explorer | [Explorer](profiles/13-explorer.md) — new in Run 3 |
 | pt-spender | [Happy Spender](profiles/14-spender.md) — new in Run 3 |
 | pt-grandparent | [Word-Game Grandmother](profiles/15-casual-grandparent.md) — new in Run 3 |
+
+## Alert emails (Run 5+)
+
+Persona accounts use `<name>@playtest.borderempires.com`. Resend receives that
+subdomain (one MX record on `playtest` in Namecheap; receiving turned on for
+the domain in Resend). `playtest-state.py brief` calls
+`scripts/playtest/playtest-inbox.py`, which lists mail sent to the persona
+since their last session (Resend `GET /emails/receiving?to=`) and puts it in
+the brief as their phone's inbox, links removed. Seen ids are kept in
+`runs/inbox-seen.json`. The full-access API key lives only in
+`.local-data/resend-playtest.key` (gitignored) and never goes into a prompt;
+without it the brief has no mail section.
