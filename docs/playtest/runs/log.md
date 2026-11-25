@@ -9,3 +9,13 @@
 - 14:46 d1-0850-optimiser: mood 7. Unexplained explore route bar; Integrity copy contradiction.
 - d1-1015-snacker (finished Wed 14:49, 41 min after slot start): Mood 7/10, on map in 6s, drone exploring fast. Friction: red '5,494 / over cap' manpower bubble looks like an alarm and opens a numbers-heavy panel; '+110 Tiles' drone toast covers cards 40s+
 - 14:53 d1-1015-snacker: mood 7. Over-cap manpower bubble reads as alarm; drone toast lingers.
+- d1-0915-citybuilder (finished Wed 15:16, 67 min after slot start): Mood 6/10, stopped at 26 min (nothing left to build, coin 0). Friction: attacked NPC grain for Hydrogarden with no warning, town growth paused 60m; few buildings Day 1; Integrity dropped while filling gaps
+- 15:16 d1-0915-citybuilder: mood 6. Unwarned war pause after attacking grain; thin Day-1 building list.
+- d1-1040-grandparent (finished Wed 15:29, 79 min after slot start): Mood 5/10, finished 14/16 guide steps, liked Show me + drone + own Farm Plot. Friction: unexplained jargon everywhere (30+ terms: manpower, garrison, AFC, muster, sealed charges); over-cap number worried her; charges note covered guide targets
+- 15:28 d1-1040-grandparent: mood 5. Jargon wall; charges note covers guide targets.
+- d1-1130-spender (finished Wed 15:42, 91 min after slot start): Mood 6/10, nothing to spend on (no shop), fair but drifts. Friction: first Enter the map failed 'Game server unavailable' (2 reloads); empire name saved garbled 'House BlackcrestHouse Ma'; Settings Save Changes does nothing
+- 15:44 d1-1130-spender: mood 6. Enter-the-map failed twice; name garbled; Settings save dead.
+- d1-1430-predator (finished Wed 16:24, 114 min after slot start): Mood 6/10, took 28 tiles incl a rival AFC, #41->#37. Friction: combat is a pre-rolled timer with little feedback; win still burns full commitment; capturing enemy base gave no notice
+- 16:28 d1-1430-predator: mood 6. Pre-rolled combat, little feedback, silent base capture.
+- d1-1540-explorer (finished Wed 16:37, 57 min after slot start): Mood 6/10, loved drones/relic art/wrap world/first contact. Friction: all 8 scout drones spent in ~10 min with no warning, ~4h each to recharge, exploring stops cold
+- 16:39 d1-1540-explorer: mood 6. Drones exhausted in 10 min, 4h recharge.

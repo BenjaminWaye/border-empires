@@ -12,3 +12,8 @@
 - 2026-11-25 14:50: pt-snacker (Aisha) new account registered; fresh "Found your first standard" (after ~14s "Preparing your empire").
 - 2026-11-25 14:55: pt-citybuilder (Dev) new account registered; fresh "Found your first standard".
 - 2026-11-25 ~15:10: playtest.borderempires.com now receives mail: delegated from Namecheap (NS ns1.desec.io / ns2.desec.org) to deSEC, which holds MX receive-euw1.forge.rmta.net + Resend DKIM; Resend shows domain verified and a test message arrived in Receiving. Alerts sent before this (e.g. Gerald's "Planetary Defense is attacking your empire" ~14:40) were lost. Persona briefs show mail once .local-data/resend-playtest.key exists.
+- 2026-11-25 15:18: staging SHA 72a43bb66 (deploy since a7b654568). pt-grandparent (Rosa) new account registered; fresh "Found your first standard".
+- 2026-11-25 15:30: pt-spender (Claire) new account registered; fresh "Found your first standard".
+- 2026-11-25 ~15:32: Claire first "Enter the map" -> "Game server unavailable", needed two reloads. Name typed got appended to random default and truncated; Settings > Account Save Changes no-op.
+- 2026-11-25 15:46: pt-predator (Jay) new account registered; fresh "Found your first standard".
+- 2026-11-25 16:26: staging SHA 14b43a20e (#2980 2D crash fix deployed). pt-explorer (Mateo) new account registered; fresh "Found your first standard".
