@@ -35,3 +35,4 @@
 - 2026-11-25 20:57: staging SHA 80f279afa, deploy guard clear. pt-achiever (Tom) new account registered; fresh "Found your first standard".
 - 2026-11-25 21:38: pt-diplomat (Lena) registered (first register attempt stayed on sign-in, second worked); fresh "Found your first standard". Another session has a localhost tab open in the shared browser pane.
 - 2026-11-25 21:46-22:52: harness usage limit paused all agents (Lena mid-session); merge window for pending UI PRs moved to 00:45-02:30.
+- 2026-11-26 ~00:00: SUSPECTED BUG: Claire set her muster flag to "Hunt Planetary Defense" and it attacked Henrik (human persona) and took 6 tiles; her pending 24h truce offer to him was silently withdrawn. Name-box fix (#2982) confirmed working for her.

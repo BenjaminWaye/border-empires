@@ -45,3 +45,5 @@
 - 23:20 d1-2230-warlord: mood 7. Fun fights; slow route to action.
 - d1-2245-predator (finished Wed 23:30, 45 min after slot start): Mood 4/10, quit at 9 min after 5/9 failed attacks. Friction: win chance identical at Normal/Extra/Double (37%) despite dialog claiming Double improves odds; failed attacks cost own tile with no reason shown
 - 23:42 d1-2245-predator: mood 4, quit. Commit size does not change odds; losing origin tile unexplained.
+- d1-2310-spender (finished Wed 23:49, 39 min after slot start): Mood 6/10. Name fix confirmed (House Marlowe saved), food -3 to +7. Friction: 'Hunt Planetary Defense' muster flag attacked Henrik (human she had just offered a truce) with no warning; truce offer silently vanished
+- 00:05 d1-2310-spender: mood 6. PD-hunt flag attacked a human player.

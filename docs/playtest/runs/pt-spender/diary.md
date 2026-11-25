@@ -55,3 +55,61 @@
 **Mood:** 6
 
 **Open it again tomorrow?** Y — the town capture and charge cards are pretty and I'm curious, and it's refreshingly fair. But there's literally nothing to spend on and my name is broken; if that stays I'll drift.
+
+## Day 1 · 23:10 · 10 min
+
+(Real wall clock 23:38–23:48 on 25 Nov. Phone size 375x667, frame 750x1334 confirmed first try, no resizes this time. Stopped at ~10 of my 20 minutes: finished the guide, had done what I opened it for, sofa-tired.)
+
+**Why I opened it:** On the sofa, wanted to see if my broken name got fixed and whether a shop had appeared since lunch.
+
+**What I did:**
+- Loaded straight onto my map in ~5 s, no errors this time. Guide (11/16) said food was out of reach: "Show me" → tapped the marked fog → Explore with 2 stops → Go. +458 tiles, 2 Waystations, 13 Grain, 3 Precursor Salvage.
+- Opened my profile again (rank #48 → #40). Still no shop, cosmetics, supporter pack or subscription anywhere: profile, Manifest, Towns, Diplomacy, Settings, Photo mode, Chronicle all checked.
+- Tapped a dormant Waystation ("When claimed: One random bonus") → Expand To (21 tiles, ~158 s). Got a "Beyond your reach" tip.
+- Manifest: next research costs 40 coin and I have 3, at +18/day. Towns → Aelwenrest Rise → Build Farm Plot (150 manpower, 1 min) → Build here.
+- Grain tile: Expand To (10 manpower, ~8 s). Guide → built a Relay Beacon (70 manpower, instant, nice tower) → garrisoned 2 grain tiles, ticked "Garrison farm tiles automatically". Food went -3 → +7. Integrity 76% → 85%.
+- Tapped the manpower gauge ("Over cap · spend to refill +3,802", refills every 4 h). Raised a muster flag on a marked border tile (150 manpower).
+- Guide: "a rival House is near, offer a truce". Diplomacy → Henrik (another player, WAR) → Truce 24h + "Truce while we both grow?" → offered. Guide complete 16/16.
+- Settings → Account → Edit Name & Colour: now has a 13/24 counter and a "Change empire? Once per Sector Contest" confirm. **I'm finally House Marlowe.** The Updates tab even lists "Naming your empire on a phone".
+- Flag tile → tapped "Hunt Planetary Defense", expecting the neutral camps from the Pacifier achievement. Got no message. Chronicle later said "Took 6 tiles from Henrik · -60 manpower" at 23:48. My truce offer had quietly disappeared from Diplomacy and Henrik still shows WAR.
+- Town survey card: "Signs of Crystal nearby". Sent one more explore south, then put the phone down.
+
+**Confusion points:**
+- "Hunt Planetary Defense" seems to have attacked Henrik, the player I'd just offered a truce to. There was no confirm, no toast and no "this will break your truce offer" warning. The "Sent · 1" truce row then vanished with no note saying it was withdrawn or declined. I only found out from the Chronicle. I felt like a backstabber by accident. Didn't recover. I don't know if Henrik saw my offer or just my attack.
+- The Waystation expand later raised a "Combat" card: "Waypoint waiting at (0, 98): the way there now needs an attack. Cancel it, or Expand To again…". I didn't understand why expanding to a dormant waystation turned into an attack. Ignored it.
+- The flag tile sheet has 10+ options (Hunt Planetary Defense, Expand Capacity, Clear Muster, Garrison, Garrison Many…, Relay Beacon toward here, Abandon Territory, Attack commitment, Combat reports, Set Advance, March To…, Build, Details). Way too much for sofa play.
+- The farm plot picker said "Plot (639, 89)" for a town at (0, 90), which looked like a different place.
+- The guide skipped from "raise a muster flag" straight to diplomacy without showing me how to use the flag.
+
+**Almost-quit moments:** When I saw I'd attacked Henrik seconds after offering him peace. If he were a friend I'd be mortified. Not a quit, but it soured the end of the evening.
+
+**Delights:**
+- Name fixed, with a proper counter and confirm. And it's in the patch notes, so the devs clearly read feedback. That builds trust, and trust is what makes me spend.
+- Explore result card (tiles, waystations, grain, salvage) and the jump-to-grain link. The Relay Beacon tower model looks great.
+- Food going from -3 to +7 in a few taps felt like real progress. The auto-garrison checkbox is perfect for someone short on time.
+- "Signs of Crystal nearby" survey card is a lovely teaser.
+- Still zero sales pressure: no popups, no countdown deals, no ads. Truce offers come with friendly preset messages.
+
+**Monetisation log (persona focus):**
+- Shop/store/premium/cosmetics/supporter/subscription: **still none**, second session in a row. Re-checked profile, Settings (Account/Gameplay/Email/Diagnostics/Credits/Photo mode), Manifest, Towns, Diplomacy, Chronicle → Updates.
+- Real-money prices seen: none. In-game: research "40 Coin" (I have 3, earning +18/day). Name change is free, "once per Sector Contest".
+- Timers: manpower "refills every 4h", explore ~1.5–2.5 min, waystation expand ~158 s, farm 1 min, drone recharge. No pay-to-skip anywhere. Good.
+- Pay-to-win: none. Pressure: none. "Crystal" is a dug-up resource here, not a paid gem. Relieved.
+- Where I'd have happily paid but couldn't: a supporter pack or season pass. Banner/crest art for my plain "H" tile. Photo mode is a bare camera with no frames, filters or share, which is exactly where I'd want cosmetic flags or borders to show off. Coin is the obvious squeeze point (3 coin vs a 40-coin research), and I'm glad it ISN'T for sale. But that also means nothing to buy.
+
+**Time to first meaningful action:** ~10 s (loaded into the map and tapped "Show me" on the guide).
+
+**Tech issues:**
+- Taps often registered 3–5 s late: profile "H" needed 3 taps; Share Profile landed as a scroll; the first "Go" on Explore added a second waypoint instead of launching. Possibly harness (background browser).
+- Tile sheet X needed 2–3 taps to close (possibly harness lag).
+- House Charges badge still covers the tile name in the tile sheet ("Build Relay Beacon" text on grain, whole name on the captured sand tile).
+- Concordance relic label covers the guided green ring, twice. Had to tap the ring's edge.
+- "+1 Waystation" and "Precursor Salvage" floating labels overlapped on the explore reveal.
+- Truce toast stayed on screen over the Settings panel.
+- Settings "Close" from the Account sub-page went back one level instead of closing.
+- Chronicle still shows "-0 lost".
+- Profile emblem not tappable (no cosmetic picker), fine but noted.
+
+**Mood:** 6
+
+**Open it again tomorrow?** Y. The name fix and the patch notes win me back a bit, and my food economy finally works. But I've now looked everywhere twice and there's nothing to buy, and the accidental attack on Henrik leaves a bad taste. I'll check whether he accepted or hit back. If there's still no way to support the game or dress up my House, I'll drift.

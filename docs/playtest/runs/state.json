@@ -87,6 +87,10 @@
   "d1-2245-predator": {
    "finishedAt": "2026-11-25T22:30:05.313360+00:00",
    "summary": "Mood 4/10, quit at 9 min after 5/9 failed attacks. Friction: win chance identical at Normal/Extra/Double (37%) despite dialog claiming Double improves odds; failed attacks cost own tile with no reason shown"
+  },
+  "d1-2310-spender": {
+   "finishedAt": "2026-11-25T22:49:17.371234+00:00",
+   "summary": "Mood 6/10. Name fix confirmed (House Marlowe saved), food -3 to +7. Friction: 'Hunt Planetary Defense' muster flag attacked Henrik (human she had just offered a truce) with no warning; truce offer silently vanished"
   }
  },
  "lock": null
