@@ -1,1 +1,13 @@
-{"done": {}, "lock": null}
+{
+ "done": {
+  "d1-0740-strategist": {
+   "finishedAt": "2026-11-25T13:19:55.280667+00:00",
+   "summary": "Mood 6/10, impressed by victory paths + Integrity, worried coin income 10/day vs 40 research. Friction: Explore button covers panel content; grain tile out of reach, Relay Beacon greyed with no reason (stopped at ~7 min)"
+  },
+  "d1-0810-oldphone": {
+   "finishedAt": "2026-11-25T13:36:52.354963+00:00",
+   "summary": "Mood 4/10, QUIT after 15 min. Friction: game crashes opening a newly captured town (2D canvas arc() negative radius -66.5/-22.32); text too small, Explore button covers panels"
+  }
+ },
+ "lock": null
+}
