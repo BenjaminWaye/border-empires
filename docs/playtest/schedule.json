@@ -5,91 +5,127 @@
   {
    "id": "d1-0740-strategist",
    "day": 1,
-   "at": "2026-11-20T19:35:00+01:00",
+   "at": "2026-11-25T14:05:00+01:00",
    "persona": "strategist",
    "ptId": "pt-strategist",
    "profile": "profiles/04-grand-strategist.md",
    "minutes": 25,
-   "note": "Morning train. First time opening the game; skeptical. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Morning train. First time opening the game; skeptical. (moved up: Run 5 started 14:05 on 25 Nov)",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-0810-oldphone",
    "day": 1,
-   "at": "2026-11-20T19:36:00+01:00",
+   "at": "2026-11-25T14:06:00+01:00",
    "persona": "oldphone",
    "ptId": "pt-oldphone",
    "profile": "profiles/10-old-phone.md",
    "minutes": 30,
-   "note": "Morning coffee. First time opening the game. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Morning coffee. First time opening the game. (moved up: Run 5 started 14:05 on 25 Nov)",
    "final": false,
    "extraQuery": "?renderer=2d"
   },
   {
    "id": "d1-0850-optimiser",
    "day": 1,
-   "at": "2026-11-20T19:37:00+01:00",
+   "at": "2026-11-25T14:07:00+01:00",
    "persona": "optimiser",
    "ptId": "pt-optimiser",
    "profile": "profiles/02-optimiser.md",
    "minutes": 5,
-   "note": "Morning check before work. First open: just a peek before tonight's deep dive. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Morning check before work. First open: just a peek before tonight's deep dive. (moved up: Run 5 started 14:05 on 25 Nov)",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-1015-snacker",
    "day": 1,
-   "at": "2026-11-20T19:39:00+01:00",
+   "at": "2026-11-25T14:08:00+01:00",
    "persona": "snacker",
    "ptId": "pt-snacker",
    "profile": "profiles/05-commuter-snacker.md",
    "minutes": 3,
-   "note": "Coffee break on shift. Installed from a friend's recommendation, first open. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Coffee break on shift. Installed from a friend's recommendation, first open. (moved up: Run 5 started 14:05 on 25 Nov)",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-1430-predator",
    "day": 1,
-   "at": "2026-11-20T19:42:00+01:00",
+   "at": "2026-11-25T14:30:00+01:00",
    "persona": "predator",
    "ptId": "pt-predator",
    "profile": "profiles/07-predator.md",
    "minutes": 60,
-   "note": "Lecture's over. First time opening the game; looking for prey. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Lecture's over. First time opening the game; looking for prey.",
+   "final": false,
+   "extraQuery": "?renderer=3d"
+  },
+  {
+   "id": "d1-1630-optimiser",
+   "day": 1,
+   "at": "2026-11-25T16:30:00+01:00",
+   "persona": "optimiser",
+   "ptId": "pt-optimiser",
+   "profile": "profiles/02-optimiser.md",
+   "minutes": 5,
+   "note": "Afternoon check-in.",
+   "final": false,
+   "extraQuery": "?renderer=3d"
+  },
+  {
+   "id": "d1-1750-strategist",
+   "day": 1,
+   "at": "2026-11-25T17:50:00+01:00",
+   "persona": "strategist",
+   "ptId": "pt-strategist",
+   "profile": "profiles/04-grand-strategist.md",
+   "minutes": 25,
+   "note": "Evening train.",
+   "final": false,
+   "extraQuery": "?renderer=3d"
+  },
+  {
+   "id": "d1-1830-snacker",
+   "day": 1,
+   "at": "2026-11-25T18:30:00+01:00",
+   "persona": "snacker",
+   "ptId": "pt-snacker",
+   "profile": "profiles/05-commuter-snacker.md",
+   "minutes": 3,
+   "note": "Waiting in a queue.",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-1845-warlord",
    "day": 1,
-   "at": "2026-11-20T19:45:00+01:00",
+   "at": "2026-11-25T18:45:00+01:00",
    "persona": "warlord",
    "ptId": "pt-warlord",
    "profile": "profiles/01-after-work-warlord.md",
    "minutes": 15,
-   "note": "Just home from work, kids watching TV. First time opening the game. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Just home from work, kids watching TV. First time opening the game.",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-1910-newcomer",
    "day": 1,
-   "at": "2026-11-20T19:46:00+01:00",
+   "at": "2026-11-25T19:10:00+01:00",
    "persona": "newcomer",
    "ptId": "pt-newcomer",
    "profile": "profiles/08-curious-newcomer.md",
    "minutes": 25,
-   "note": "After dinner. Saw the ad, first time opening the game. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "After dinner. Saw the ad, first time opening the game.",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-1940-worldbuilder",
    "day": 1,
-   "at": "2026-11-20T19:40:00+01:00",
+   "at": "2026-11-25T19:40:00+01:00",
    "persona": "worldbuilder",
    "ptId": "pt-worldbuilder",
    "profile": "profiles/09-worldbuilder.md",
@@ -101,7 +137,7 @@
   {
    "id": "d1-2020-achiever",
    "day": 1,
-   "at": "2026-11-20T20:20:00+01:00",
+   "at": "2026-11-25T20:20:00+01:00",
    "persona": "achiever",
    "ptId": "pt-achiever",
    "profile": "profiles/03-achiever.md",
@@ -113,7 +149,7 @@
   {
    "id": "d1-2125-diplomat",
    "day": 1,
-   "at": "2026-11-20T21:25:00+01:00",
+   "at": "2026-11-25T21:25:00+01:00",
    "persona": "diplomat",
    "ptId": "pt-diplomat",
    "profile": "profiles/06-diplomat.md",
@@ -125,7 +161,7 @@
   {
    "id": "d1-2210-optimiser",
    "day": 1,
-   "at": "2026-11-20T22:10:00+01:00",
+   "at": "2026-11-25T22:10:00+01:00",
    "persona": "optimiser",
    "ptId": "pt-optimiser",
    "profile": "profiles/02-optimiser.md",
@@ -137,7 +173,7 @@
   {
    "id": "d1-2230-warlord",
    "day": 1,
-   "at": "2026-11-20T22:30:00+01:00",
+   "at": "2026-11-25T22:30:00+01:00",
    "persona": "warlord",
    "ptId": "pt-warlord",
    "profile": "profiles/01-after-work-warlord.md",
@@ -149,7 +185,7 @@
   {
    "id": "d1-2245-predator",
    "day": 1,
-   "at": "2026-11-20T22:45:00+01:00",
+   "at": "2026-11-25T22:45:00+01:00",
    "persona": "predator",
    "ptId": "pt-predator",
    "profile": "profiles/07-predator.md",
@@ -161,7 +197,7 @@
   {
    "id": "d2-0300-predator",
    "day": 2,
-   "at": "2026-11-21T03:00:00+01:00",
+   "at": "2026-11-26T03:00:00+01:00",
    "persona": "predator",
    "ptId": "pt-predator",
    "profile": "profiles/07-predator.md",
@@ -173,7 +209,7 @@
   {
    "id": "d2-0325-snacker",
    "day": 2,
-   "at": "2026-11-21T03:25:00+01:00",
+   "at": "2026-11-26T03:25:00+01:00",
    "persona": "snacker",
    "ptId": "pt-snacker",
    "profile": "profiles/05-commuter-snacker.md",
@@ -185,7 +221,7 @@
   {
    "id": "d2-0740-strategist",
    "day": 2,
-   "at": "2026-11-21T07:40:00+01:00",
+   "at": "2026-11-26T07:40:00+01:00",
    "persona": "strategist",
    "ptId": "pt-strategist",
    "profile": "profiles/04-grand-strategist.md",
@@ -197,7 +233,7 @@
   {
    "id": "d2-0810-oldphone",
    "day": 2,
-   "at": "2026-11-21T08:10:00+01:00",
+   "at": "2026-11-26T08:10:00+01:00",
    "persona": "oldphone",
    "ptId": "pt-oldphone",
    "profile": "profiles/10-old-phone.md",
@@ -209,7 +245,7 @@
   {
    "id": "d2-0850-optimiser",
    "day": 2,
-   "at": "2026-11-21T08:50:00+01:00",
+   "at": "2026-11-26T08:50:00+01:00",
    "persona": "optimiser",
    "ptId": "pt-optimiser",
    "profile": "profiles/02-optimiser.md",
@@ -221,7 +257,7 @@
   {
    "id": "d2-1015-snacker",
    "day": 2,
-   "at": "2026-11-21T10:15:00+01:00",
+   "at": "2026-11-26T10:15:00+01:00",
    "persona": "snacker",
    "ptId": "pt-snacker",
    "profile": "profiles/05-commuter-snacker.md",
@@ -233,7 +269,7 @@
   {
    "id": "d2-1230-diplomat",
    "day": 2,
-   "at": "2026-11-21T12:30:00+01:00",
+   "at": "2026-11-26T12:30:00+01:00",
    "persona": "diplomat",
    "ptId": "pt-diplomat",
    "profile": "profiles/06-diplomat.md",
@@ -245,7 +281,7 @@
   {
    "id": "d2-1245-optimiser",
    "day": 2,
-   "at": "2026-11-21T12:45:00+01:00",
+   "at": "2026-11-26T12:45:00+01:00",
    "persona": "optimiser",
    "ptId": "pt-optimiser",
    "profile": "profiles/02-optimiser.md",
@@ -257,7 +293,7 @@
   {
    "id": "d2-1300-snacker",
    "day": 2,
-   "at": "2026-11-21T13:00:00+01:00",
+   "at": "2026-11-26T13:00:00+01:00",
    "persona": "snacker",
    "ptId": "pt-snacker",
    "profile": "profiles/05-commuter-snacker.md",
@@ -269,7 +305,7 @@
   {
    "id": "d2-1430-predator",
    "day": 2,
-   "at": "2026-11-21T14:30:00+01:00",
+   "at": "2026-11-26T14:30:00+01:00",
    "persona": "predator",
    "ptId": "pt-predator",
    "profile": "profiles/07-predator.md",
@@ -281,7 +317,7 @@
   {
    "id": "d2-1630-optimiser",
    "day": 2,
-   "at": "2026-11-21T16:30:00+01:00",
+   "at": "2026-11-26T16:30:00+01:00",
    "persona": "optimiser",
    "ptId": "pt-optimiser",
    "profile": "profiles/02-optimiser.md",
@@ -293,7 +329,7 @@
   {
    "id": "d2-1750-strategist",
    "day": 2,
-   "at": "2026-11-21T17:50:00+01:00",
+   "at": "2026-11-26T17:50:00+01:00",
    "persona": "strategist",
    "ptId": "pt-strategist",
    "profile": "profiles/04-grand-strategist.md",
@@ -305,7 +341,7 @@
   {
    "id": "d2-1830-snacker",
    "day": 2,
-   "at": "2026-11-21T18:30:00+01:00",
+   "at": "2026-11-26T18:30:00+01:00",
    "persona": "snacker",
    "ptId": "pt-snacker",
    "profile": "profiles/05-commuter-snacker.md",
@@ -317,7 +353,7 @@
   {
    "id": "d2-1900-newcomer",
    "day": 2,
-   "at": "2026-11-21T19:00:00+01:00",
+   "at": "2026-11-26T19:00:00+01:00",
    "persona": "newcomer",
    "ptId": "pt-newcomer",
    "profile": "profiles/08-curious-newcomer.md",
@@ -329,7 +365,7 @@
   {
    "id": "d2-1930-achiever",
    "day": 2,
-   "at": "2026-11-21T19:30:00+01:00",
+   "at": "2026-11-26T19:30:00+01:00",
    "persona": "achiever",
    "ptId": "pt-achiever",
    "profile": "profiles/03-achiever.md",
@@ -341,7 +377,7 @@
   {
    "id": "d2-2010-diplomat",
    "day": 2,
-   "at": "2026-11-21T20:10:00+01:00",
+   "at": "2026-11-26T20:10:00+01:00",
    "persona": "diplomat",
    "ptId": "pt-diplomat",
    "profile": "profiles/06-diplomat.md",
@@ -353,7 +389,7 @@
   {
    "id": "d2-2100-optimiser",
    "day": 2,
-   "at": "2026-11-21T21:00:00+01:00",
+   "at": "2026-11-26T21:00:00+01:00",
    "persona": "optimiser",
    "ptId": "pt-optimiser",
    "profile": "profiles/02-optimiser.md",
@@ -365,7 +401,7 @@
   {
    "id": "d2-2230-warlord",
    "day": 2,
-   "at": "2026-11-21T22:30:00+01:00",
+   "at": "2026-11-26T22:30:00+01:00",
    "persona": "warlord",
    "ptId": "pt-warlord",
    "profile": "profiles/01-after-work-warlord.md",
@@ -377,7 +413,7 @@
   {
    "id": "d2-2245-predator",
    "day": 2,
-   "at": "2026-11-21T22:45:00+01:00",
+   "at": "2026-11-26T22:45:00+01:00",
    "persona": "predator",
    "ptId": "pt-predator",
    "profile": "profiles/07-predator.md",
@@ -389,7 +425,7 @@
   {
    "id": "d3-0810-oldphone",
    "day": 3,
-   "at": "2026-11-22T08:10:00+01:00",
+   "at": "2026-11-27T08:10:00+01:00",
    "persona": "oldphone",
    "ptId": "pt-oldphone",
    "profile": "profiles/10-old-phone.md",
@@ -401,7 +437,7 @@
   {
    "id": "d3-0850-strategist",
    "day": 3,
-   "at": "2026-11-22T08:50:00+01:00",
+   "at": "2026-11-27T08:50:00+01:00",
    "persona": "strategist",
    "ptId": "pt-strategist",
    "profile": "profiles/04-grand-strategist.md",
@@ -413,7 +449,7 @@
   {
    "id": "d3-0930-optimiser",
    "day": 3,
-   "at": "2026-11-22T09:30:00+01:00",
+   "at": "2026-11-27T09:30:00+01:00",
    "persona": "optimiser",
    "ptId": "pt-optimiser",
    "profile": "profiles/02-optimiser.md",
@@ -425,7 +461,7 @@
   {
    "id": "d3-1000-snacker",
    "day": 3,
-   "at": "2026-11-22T10:00:00+01:00",
+   "at": "2026-11-27T10:00:00+01:00",
    "persona": "snacker",
    "ptId": "pt-snacker",
    "profile": "profiles/05-commuter-snacker.md",
@@ -437,7 +473,7 @@
   {
    "id": "d3-1100-predator",
    "day": 3,
-   "at": "2026-11-22T11:00:00+01:00",
+   "at": "2026-11-27T11:00:00+01:00",
    "persona": "predator",
    "ptId": "pt-predator",
    "profile": "profiles/07-predator.md",
@@ -449,7 +485,7 @@
   {
    "id": "d3-1230-diplomat",
    "day": 3,
-   "at": "2026-11-22T12:30:00+01:00",
+   "at": "2026-11-27T12:30:00+01:00",
    "persona": "diplomat",
    "ptId": "pt-diplomat",
    "profile": "profiles/06-diplomat.md",
@@ -461,7 +497,7 @@
   {
    "id": "d3-1300-optimiser",
    "day": 3,
-   "at": "2026-11-22T13:00:00+01:00",
+   "at": "2026-11-27T13:00:00+01:00",
    "persona": "optimiser",
    "ptId": "pt-optimiser",
    "profile": "profiles/02-optimiser.md",
@@ -473,7 +509,7 @@
   {
    "id": "d3-1400-snacker",
    "day": 3,
-   "at": "2026-11-22T14:00:00+01:00",
+   "at": "2026-11-27T14:00:00+01:00",
    "persona": "snacker",
    "ptId": "pt-snacker",
    "profile": "profiles/05-commuter-snacker.md",
@@ -485,7 +521,7 @@
   {
    "id": "d3-1500-predator",
    "day": 3,
-   "at": "2026-11-22T15:00:00+01:00",
+   "at": "2026-11-27T15:00:00+01:00",
    "persona": "predator",
    "ptId": "pt-predator",
    "profile": "profiles/07-predator.md",
@@ -497,7 +533,7 @@
   {
    "id": "d3-1600-worldbuilder",
    "day": 3,
-   "at": "2026-11-22T16:00:00+01:00",
+   "at": "2026-11-27T16:00:00+01:00",
    "persona": "worldbuilder",
    "ptId": "pt-worldbuilder",
    "profile": "profiles/09-worldbuilder.md",
@@ -509,7 +545,7 @@
   {
    "id": "d3-1750-strategist",
    "day": 3,
-   "at": "2026-11-22T17:50:00+01:00",
+   "at": "2026-11-27T17:50:00+01:00",
    "persona": "strategist",
    "ptId": "pt-strategist",
    "profile": "profiles/04-grand-strategist.md",
@@ -521,7 +557,7 @@
   {
    "id": "d3-1845-warlord",
    "day": 3,
-   "at": "2026-11-22T18:45:00+01:00",
+   "at": "2026-11-27T18:45:00+01:00",
    "persona": "warlord",
    "ptId": "pt-warlord",
    "profile": "profiles/01-after-work-warlord.md",
@@ -533,7 +569,7 @@
   {
    "id": "d3-1910-newcomer",
    "day": 3,
-   "at": "2026-11-22T19:10:00+01:00",
+   "at": "2026-11-27T19:10:00+01:00",
    "persona": "newcomer",
    "ptId": "pt-newcomer",
    "profile": "profiles/08-curious-newcomer.md",
@@ -545,7 +581,7 @@
   {
    "id": "d3-1940-achiever",
    "day": 3,
-   "at": "2026-11-22T19:40:00+01:00",
+   "at": "2026-11-27T19:40:00+01:00",
    "persona": "achiever",
    "ptId": "pt-achiever",
    "profile": "profiles/03-achiever.md",
@@ -557,7 +593,7 @@
   {
    "id": "d3-2020-diplomat",
    "day": 3,
-   "at": "2026-11-22T20:20:00+01:00",
+   "at": "2026-11-27T20:20:00+01:00",
    "persona": "diplomat",
    "ptId": "pt-diplomat",
    "profile": "profiles/06-diplomat.md",
@@ -569,7 +605,7 @@
   {
    "id": "d3-2110-optimiser",
    "day": 3,
-   "at": "2026-11-22T21:10:00+01:00",
+   "at": "2026-11-27T21:10:00+01:00",
    "persona": "optimiser",
    "ptId": "pt-optimiser",
    "profile": "profiles/02-optimiser.md",
@@ -581,7 +617,7 @@
   {
    "id": "d3-2145-snacker",
    "day": 3,
-   "at": "2026-11-22T21:45:00+01:00",
+   "at": "2026-11-27T21:45:00+01:00",
    "persona": "snacker",
    "ptId": "pt-snacker",
    "profile": "profiles/05-commuter-snacker.md",
@@ -593,7 +629,7 @@
   {
    "id": "d3-2230-warlord",
    "day": 3,
-   "at": "2026-11-22T22:30:00+01:00",
+   "at": "2026-11-27T22:30:00+01:00",
    "persona": "warlord",
    "ptId": "pt-warlord",
    "profile": "profiles/01-after-work-warlord.md",
@@ -605,67 +641,67 @@
   {
    "id": "d1-0915-citybuilder",
    "day": 1,
-   "at": "2026-11-20T19:38:00+01:00",
+   "at": "2026-11-25T14:09:00+01:00",
    "persona": "citybuilder",
    "ptId": "pt-citybuilder",
    "profile": "profiles/12-city-builder.md",
    "minutes": 45,
-   "note": "Day off, morning coffee. First time opening the game. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Day off, morning coffee. First time opening the game. (moved up: Run 5 started 14:05 on 25 Nov)",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-1040-grandparent",
    "day": 1,
-   "at": "2026-11-20T19:40:00+01:00",
+   "at": "2026-11-25T14:10:00+01:00",
    "persona": "grandparent",
    "ptId": "pt-grandparent",
    "profile": "profiles/15-casual-grandparent.md",
    "minutes": 20,
-   "note": "Mid-morning tea. Your grandson installed it for you; first time opening the game. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Mid-morning tea. Your grandson installed it for you; first time opening the game. (moved up: Run 5 started 14:05 on 25 Nov)",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-1130-spender",
    "day": 1,
-   "at": "2026-11-20T19:41:00+01:00",
+   "at": "2026-11-25T14:11:00+01:00",
    "persona": "spender",
    "ptId": "pt-spender",
    "profile": "profiles/14-spender.md",
    "minutes": 15,
-   "note": "Lunch break. First time opening the game. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Lunch break. First time opening the game. (moved up: Run 5 started 14:05 on 25 Nov)",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-1540-explorer",
    "day": 1,
-   "at": "2026-11-20T19:43:00+01:00",
+   "at": "2026-11-25T15:40:00+01:00",
    "persona": "explorer",
    "ptId": "pt-explorer",
    "profile": "profiles/13-explorer.md",
    "minutes": 30,
-   "note": "Free afternoon after lectures. First time opening the game. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Free afternoon after lectures. First time opening the game.",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-1700-craftseeker",
    "day": 1,
-   "at": "2026-11-20T19:44:00+01:00",
+   "at": "2026-11-25T17:00:00+01:00",
    "persona": "craftseeker",
    "ptId": "pt-craftseeker",
    "profile": "profiles/11-craft-seeker.md",
    "minutes": 40,
-   "note": "Workshop swept, early evening. A friend said it's made by a tiny team; first time opening the game. (moved up: Run 4 started 19:35 on 20 Nov)",
+   "note": "Workshop swept, early evening. A friend said it's made by a tiny team; first time opening the game.",
    "final": false,
    "extraQuery": "?renderer=3d"
   },
   {
    "id": "d1-2310-spender",
    "day": 1,
-   "at": "2026-11-20T23:10:00+01:00",
+   "at": "2026-11-25T23:10:00+01:00",
    "persona": "spender",
    "ptId": "pt-spender",
    "profile": "profiles/14-spender.md",
@@ -677,7 +713,7 @@
   {
    "id": "d1-2340-explorer",
    "day": 1,
-   "at": "2026-11-20T23:40:00+01:00",
+   "at": "2026-11-25T23:40:00+01:00",
    "persona": "explorer",
    "ptId": "pt-explorer",
    "profile": "profiles/13-explorer.md",
@@ -689,7 +725,7 @@
   {
    "id": "d2-1040-grandparent",
    "day": 2,
-   "at": "2026-11-21T10:40:00+01:00",
+   "at": "2026-11-26T10:40:00+01:00",
    "persona": "grandparent",
    "ptId": "pt-grandparent",
    "profile": "profiles/15-casual-grandparent.md",
@@ -701,7 +737,7 @@
   {
    "id": "d2-1700-citybuilder",
    "day": 2,
-   "at": "2026-11-21T17:00:00+01:00",
+   "at": "2026-11-26T17:00:00+01:00",
    "persona": "citybuilder",
    "ptId": "pt-citybuilder",
    "profile": "profiles/12-city-builder.md",
@@ -713,7 +749,7 @@
   {
    "id": "d2-2140-craftseeker",
    "day": 2,
-   "at": "2026-11-21T21:40:00+01:00",
+   "at": "2026-11-26T21:40:00+01:00",
    "persona": "craftseeker",
    "ptId": "pt-craftseeker",
    "profile": "profiles/11-craft-seeker.md",
@@ -725,7 +761,7 @@
   {
    "id": "d2-2310-spender",
    "day": 2,
-   "at": "2026-11-21T23:10:00+01:00",
+   "at": "2026-11-26T23:10:00+01:00",
    "persona": "spender",
    "ptId": "pt-spender",
    "profile": "profiles/14-spender.md",
@@ -737,7 +773,7 @@
   {
    "id": "d2-2340-explorer",
    "day": 2,
-   "at": "2026-11-21T23:40:00+01:00",
+   "at": "2026-11-26T23:40:00+01:00",
    "persona": "explorer",
    "ptId": "pt-explorer",
    "profile": "profiles/13-explorer.md",
@@ -749,7 +785,7 @@
   {
    "id": "d3-1030-grandparent",
    "day": 3,
-   "at": "2026-11-22T10:30:00+01:00",
+   "at": "2026-11-27T10:30:00+01:00",
    "persona": "grandparent",
    "ptId": "pt-grandparent",
    "profile": "profiles/15-casual-grandparent.md",
@@ -761,7 +797,7 @@
   {
    "id": "d3-1135-spender",
    "day": 3,
-   "at": "2026-11-22T11:35:00+01:00",
+   "at": "2026-11-27T11:35:00+01:00",
    "persona": "spender",
    "ptId": "pt-spender",
    "profile": "profiles/14-spender.md",
@@ -773,7 +809,7 @@
   {
    "id": "d3-1415-craftseeker",
    "day": 3,
-   "at": "2026-11-22T14:15:00+01:00",
+   "at": "2026-11-27T14:15:00+01:00",
    "persona": "craftseeker",
    "ptId": "pt-craftseeker",
    "profile": "profiles/11-craft-seeker.md",
@@ -785,7 +821,7 @@
   {
    "id": "d3-1540-explorer",
    "day": 3,
-   "at": "2026-11-22T15:40:00+01:00",
+   "at": "2026-11-27T15:40:00+01:00",
    "persona": "explorer",
    "ptId": "pt-explorer",
    "profile": "profiles/13-explorer.md",
@@ -797,7 +833,7 @@
   {
    "id": "d3-1640-citybuilder",
    "day": 3,
-   "at": "2026-11-22T16:40:00+01:00",
+   "at": "2026-11-27T16:40:00+01:00",
    "persona": "citybuilder",
    "ptId": "pt-citybuilder",
    "profile": "profiles/12-city-builder.md",
@@ -809,7 +845,7 @@
   {
    "id": "d3-2300-spender",
    "day": 3,
-   "at": "2026-11-22T23:00:00+01:00",
+   "at": "2026-11-27T23:00:00+01:00",
    "persona": "spender",
    "ptId": "pt-spender",
    "profile": "profiles/14-spender.md",
