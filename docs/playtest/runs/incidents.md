@@ -17,3 +17,4 @@
 - 2026-11-25 ~15:32: Claire first "Enter the map" -> "Game server unavailable", needed two reloads. Name typed got appended to random default and truncated; Settings > Account Save Changes no-op.
 - 2026-11-25 15:46: pt-predator (Jay) new account registered; fresh "Found your first standard".
 - 2026-11-25 16:26: staging SHA 14b43a20e (#2980 2D crash fix deployed). pt-explorer (Mateo) new account registered; fresh "Found your first standard".
+- 2026-11-25 17:12: pt-craftseeker (Ines) new account registered; fresh "Found your first standard".

@@ -39,6 +39,10 @@
   "d1-1630-optimiser": {
    "finishedAt": "2026-11-25T15:41:30.175681+00:00",
    "summary": "Mood 6/10. Friction: Relay Beacon only way to garrison without food; it claimed land silently, garrisoned share fell under 10% floor, Integrity 100->96% with no warning; coin stuck at 10 after 2h unexplained"
+  },
+  "d1-1700-craftseeker": {
+   "finishedAt": "2026-11-25T16:22:52.420058+00:00",
+   "summary": "Mood 7/10, no AI art found, writing and unfolding AFC feel hand-made. Friction: mixed art styles/typefaces, stock controls; anonymous credits; name saved garbled 'House DovetailHouse Dove' and Save Changes dead (same bug as Claire)"
   }
  },
  "lock": null

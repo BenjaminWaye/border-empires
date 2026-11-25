@@ -21,3 +21,5 @@
 - 16:39 d1-1540-explorer: mood 6. Drones exhausted in 10 min, 4h recharge.
 - d1-1630-optimiser (finished Wed 16:41, 11 min after slot start): Mood 6/10. Friction: Relay Beacon only way to garrison without food; it claimed land silently, garrisoned share fell under 10% floor, Integrity 100->96% with no warning; coin stuck at 10 after 2h unexplained
 - 16:47 d1-1630-optimiser: mood 6. Beacon silently dropped Integrity; coin not accruing as expected.
+- d1-1700-craftseeker (finished Wed 17:22, 22 min after slot start): Mood 7/10, no AI art found, writing and unfolding AFC feel hand-made. Friction: mixed art styles/typefaces, stock controls; anonymous credits; name saved garbled 'House DovetailHouse Dove' and Save Changes dead (same bug as Claire)
+- 17:22 d1-1700-craftseeker: mood 7. Mixed art direction; same garbled-name + dead Save bug.
