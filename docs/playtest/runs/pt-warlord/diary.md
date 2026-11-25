@@ -1,0 +1,43 @@
+# Mark — diary
+
+## Day 1 · 19:20 · 13 min (wall clock 19:35–19:48, incl. 2 min interruption)
+
+**Why I opened it:** Kids on the telly, beer open. Mate said it's like Civ but on your phone. Let's see if I can carve out an empire before bath time.
+**What I did:**
+- Named my nation "Iron Wolves", picked red, tapped Enter the map. Into the map in ~2 s after that.
+- Guide said drag the map, then zoom, then "tap the marked ground, then Explore". Sent my first drone with Show me → tap → GO. Easy.
+- Tapped the big red "5,609 / Capacity 870 / over cap" circle because it looked like a warning. It's manpower, and I'm sitting on loads. "Spend to refill". OK, spend it is.
+- Tapped a tile, got "Your frontier", then tapped one outside and got "Expand To". Did that. A "Beyond your reach" tip popped up. Read the first line: frontier gets lost if supply is cut. Noted, moved on.
+- Opened the cards button (House Charges): a quest to find some Concordance beacon. Shrugged.
+- Ranks: "The Duke's Seat" victory race. Alden leads with 28/200 towns. Couldn't scroll further (my swipe selected text instead).
+- Tapped Elenbloom Bower (unclaimed town) → Expand To. First drone came back: +231 tiles, 1 town.
+- Sent a second drone. Then "Server update in progress, reconnecting" took about 75 s. Drone kept flying; town got reached in the meantime.
+- Guide said "tap the marked town, then Garrison". Tapping the town's name label just selected the mountain under it, and Show me opened the drone planner instead. Ended up going Towns tab → Elenbloom → Garrison. Worked: capacity went 870 → 1,035.
+- Diplomacy: 54 empires, I've met 0. Alden has 972 garrisoned. I'm a speck.
+- Guide: "No food nearby". Food went to −4. Drone north for food, then Relay Beacon on the marked tile (Confirm). Garrisoned a fish tile and expanded to another one. Food got to −2.
+- [Interrupted at 19:42, back at 19:44. Remembered fine: I was chasing food. Map hadn't changed and "Next ›" brought me back to the centre.]
+- Got a "Signs of Titanium nearby" survey popup, tapped Got it. Third drone east: +256 tiles, 1 town, 1 waystation, and food was discovered. Queued an 8-tile expansion east. Out of time.
+
+**Confusion points:**
+- Red "over cap" manpower circle. Red plus "over cap" reads as a problem; it's actually good news. ~20 s, recovered by tapping it.
+- "Your frontier" vs. owned land vs. unclaimed: the light-pink square is mine but called frontier, so the first tile I tapped expecting to expand was already mine. ~30 s.
+- Garrison step: town label isn't tappable (selects the tile under it), and Show me opened Explore mode. ~60 s stuck, recovered via the Towns tab (2 menus deep, my limit).
+- Integrity dropped 100 → 88% then crept back to 100%. No idea why either way.
+- Coin sat at 10 the entire session. Nothing I did earned or spent coin that I could see.
+- Garrisoning a fish tile that said "Your frontier" threw "Action failed: tile is not one of your frontier tiles". It looks like the auto-garrison tick had already done it, but the raw message read like a bug.
+- Guide progress stalled at 5/16 after I garrisoned the town. Had to hit Skip to move it on.
+
+**Almost-quit moments:** The "Server update in progress" freeze, ~4 min into my very first session. If it had passed 2 minutes I'd have closed it. Also mild deflation seeing 54 empires and Alden at 972 when I own one town.
+**Delights:** The drone results banner ("+231 tiles, 1 Town") is a nice little dopamine hit. Claiming my first town and watching capacity jump felt like progress. The map looks good, with the 3D mountains and my red territory with "IRON WOLVES" written across it.
+**Time to first meaningful action:** ~25 s from map load to first drone sent (Enter the map → drag → zoom → Show me → GO). First land actually claimed at ~1 min.
+**Tech issues:**
+- Harness: the 375x667 phone was scaled to fit (frame 800x600), so I set 375x580 → frame 750x1160. Final size **375x580**.
+- Initial load ~8–10 s to the nation screen ("Drawing your map… Step 5 of 5"). Right at my patience limit.
+- Server update / reconnect ~75 s mid-session (staging deploy).
+- Screen often one action behind: taps on GO/X landed after the bar had changed and opened a tile sheet or added an extra drone waypoint (possibly harness).
+- Wheel/drag couldn't scroll the Ranks panel; the drag selected text instead (possibly harness).
+- Layout: the tile sheet's "Fogged — showing last known data" badge overlaps the tile name and wraps it to 3 lines. The House Charges card button sits on top of the tile sheet title. A floating duplicate "Expand To" popup covers the sheet header.
+- Two overlays stacked (drone result banner on top of the "Food Resource Discovered" tip).
+- No 2D-fallback prompt seen.
+**Mood:** 5
+**Open it again tomorrow?** Y, just about. I want to see if the town made me money and whether anyone's next to me to hit. If I open it at bedtime and there's still nobody to fight and coin is still 10, I'm out.

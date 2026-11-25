@@ -29,3 +29,7 @@
 - 18:44 d1-1830-snacker: mood 4, quit. Deploy of #2977 (18:40) during session; actions silently dropped while offline; banner under guide card.
 - d1-1845-warlord (finished Wed 18:58, 13 min after slot start): Mood 2/10, QUIT after 1.5 min: tapped Enter the map during staging restart (deploy 8a286e016), 'Server updating / Reconnecting' 16s then 14s+ after reload, never saw the map. Friction: no ETA on the reconnect screen
 - 18:58 d1-1845-warlord: mood 2, quit. Joined during deploy restart; no ETA.
+- d1-1910-newcomer (finished Wed 19:33, 23 min after slot start): Mood 3/10, QUIT at 8 min. Friction: guide's first town captured, lost to Planetary Defense (AT WAR) one minute later with no warning/explanation; jargon everywhere; debug-style 'waiting for server confirmation' text
+- 19:33 d1-1910-newcomer: mood 3, quit. Guide town immediately taken by Planetary Defense.
+- d1-1920-warlord-replay (finished Wed 19:48, 28 min after slot start): Mood 5/10 (replay). Friction: nothing to attack (0 of 54 empires met, coin stuck at 10, leader far ahead); ~75s server-update freeze at minute 4 (deploy of #2959/#2960 merged 19:27/19:30 by other sessions) nearly made him quit
+- 19:48 d1-1920-warlord-replay: mood 5. No fight in sight; deploy freeze mid-session.
