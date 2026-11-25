@@ -24,3 +24,4 @@
 - 2026-11-25 18:55: staging SHA 028567cfb (#2977 deployed).
 - 2026-11-25 18:56: pt-warlord (Mark) new account registered; fresh "Found your first standard" (name box now shows n/24 count).
 - 2026-11-25 ~18:57: another staging deploy (8a286e016, started 18:47) restarted the backend while Mark entered the map; new #2983 reconnect screen worked (no raw error) but showed no ETA; Mark quit at 2/10. Third deploy-caused bad first impression today (Claire, Aisha, Mark).
+- 2026-11-25 19:08: owner approved replaying Mark's first session (d1-1920-warlord-replay); attempt 1 diary moved to diary-attempt1-deploy.md so the replay is a fresh first look.

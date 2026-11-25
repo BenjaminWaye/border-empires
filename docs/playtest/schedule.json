@@ -111,6 +111,18 @@
    "extraQuery": "?renderer=3d"
   },
   {
+   "id": "d1-1920-warlord-replay",
+   "day": 1,
+   "at": "2026-11-25T19:20:00+01:00",
+   "persona": "warlord",
+   "ptId": "pt-warlord",
+   "profile": "profiles/01-after-work-warlord.md",
+   "minutes": 15,
+   "note": "Just home from work, kids watching TV. First time opening the game.",
+   "final": false,
+   "extraQuery": "?renderer=3d"
+  },
+  {
    "id": "d1-1910-newcomer",
    "day": 1,
    "at": "2026-11-25T19:10:00+01:00",
