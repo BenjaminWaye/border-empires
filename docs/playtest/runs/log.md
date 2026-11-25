@@ -19,3 +19,5 @@
 - 16:28 d1-1430-predator: mood 6. Pre-rolled combat, little feedback, silent base capture.
 - d1-1540-explorer (finished Wed 16:37, 57 min after slot start): Mood 6/10, loved drones/relic art/wrap world/first contact. Friction: all 8 scout drones spent in ~10 min with no warning, ~4h each to recharge, exploring stops cold
 - 16:39 d1-1540-explorer: mood 6. Drones exhausted in 10 min, 4h recharge.
+- d1-1630-optimiser (finished Wed 16:41, 11 min after slot start): Mood 6/10. Friction: Relay Beacon only way to garrison without food; it claimed land silently, garrisoned share fell under 10% floor, Integrity 100->96% with no warning; coin stuck at 10 after 2h unexplained
+- 16:47 d1-1630-optimiser: mood 6. Beacon silently dropped Integrity; coin not accruing as expected.
