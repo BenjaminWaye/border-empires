@@ -47,3 +47,5 @@
 - 23:42 d1-2245-predator: mood 4, quit. Commit size does not change odds; losing origin tile unexplained.
 - d1-2310-spender (finished Wed 23:49, 39 min after slot start): Mood 6/10. Name fix confirmed (House Marlowe saved), food -3 to +7. Friction: 'Hunt Planetary Defense' muster flag attacked Henrik (human she had just offered a truce) with no warning; truce offer silently vanished
 - 00:05 d1-2310-spender: mood 6. PD-hunt flag attacked a human player.
+- d1-2340-explorer (finished Thu 00:07, 27 min after slot start): Mood 6/10. Friction: floating mid-map 'Launch Attack' with no confirm started a war with Rosa while scouting (lag); hidden drone max range cost 4 drones on an unreachable relic
+- 00:07 d1-2340-explorer: mood 6. Accidental attack via unconfirmed Launch Attack; hidden drone range.
