@@ -35,3 +35,38 @@
 
 **Mood:** 7
 **Open it again tomorrow?** Y. I got two tiles and a drone trip in one coffee break without reading anything. I want to see what's there next break. Please make that red "over cap" thing look less like an alarm.
+
+## Day 1 · 18:30 · ~1.5 min (18:41:11 → 18:42:30 wall clock; ~8 taps, then quit)
+
+**Why I opened it:** Stuck in the queue at the shop. Thought I'd send another drone.
+**What I did:**
+- The app opened straight into a "Chronicle / Updates" panel I hadn't asked for. Too much text. Tapped X.
+- The first X did nothing I could see. The second tap closed it, and then a "Duke's Seat / Victory race" screen appeared (probably my second tap went through to something underneath). Tapped "Map".
+- Map at last. Tapped Explore 7, tapped the grey fog up top, got a dotted path and "GO 36s". Tapped GO.
+- The drone never left. Explore went back to 7, and the guide card ("Drag the map to look around", 4/16) popped back up.
+- Minimised the guide. Behind it: "Server update in progress, reconnecting automatically, 1–2 minutes."
+- Waited about 20 s. Still reconnecting. Queue moved, closed the app.
+
+**Confusion points:**
+- Why did it open on a Chronicle panel? Last time it opened on the map. ~5 s, recovered.
+- Tapped X on Chronicle and ended up on a Victory race screen instead of the map. Felt like I was going deeper, not out. ~5 s, found "Map".
+- GO seemed to work, but the drone silently didn't go. Nothing said "your drone didn't launch". I only spotted the server banner because I minimised the guide that was covering it.
+- My coin says 11 and food 0. Is that bad? No idea, didn't check.
+
+**Almost-quit moments:** The server reconnect. It's one of my quit triggers, and it's why I quit. The banner was also hidden behind the guide card, so for a bit I thought the game had just eaten my tap.
+
+**Delights:**
+- Loading was quick again (~8 s to a screen).
+- Explore → fog → GO is still easy, all within thumb reach.
+
+**Time to first meaningful action:** Map visible after ~8 s of load plus ~10 s spent closing two panels I didn't open. Explore + GO came at about 25 s, but the GO didn't count because the server was down. Effectively nothing meaningful happened, so this counts as a **fail**.
+
+**Tech issues:**
+- Final viewport 375x667, coordinate frame 750x1334 OK. Frame jumped to 800x600 once during loading and I re-set it (possibly harness).
+- Staging server update / reconnect in progress for the whole session (≥30 s seen). The game let me plan an Explore and press GO while disconnected, then silently reset it. No error toast.
+- The "Server update in progress" banner sat underneath the guide card and the House Charges popup, so it was hidden.
+- The first X tap on Chronicle seemed to do nothing, the second one went through to a Victory race screen (possibly harness lag: one tap ahead).
+- The House Charges popup ("3 sealed charges, keep 2") is still there from last time, covering the map.
+
+**Mood:** 4
+**Open it again tomorrow?** Y, probably. Last time was nice and this was a server thing. But if it happens twice more in a row I'll stop opening it. And please don't let me press GO when it can't go.

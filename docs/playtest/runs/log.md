@@ -25,3 +25,5 @@
 - 17:22 d1-1700-craftseeker: mood 7. Mixed art direction; same garbled-name + dead Save bug.
 - d1-1750-strategist (finished Wed 18:09, 19 min after slot start): Mood 6/10, stopped at 12 min (everything needs coin). Friction: coin-starved (1 coin, ~11/day vs 40 research, 17-43 truce) with 6k manpower over cap and nothing to spend it on; 'come back in 10d 2h' hint. Liked transparent AI diplomacy
 - 18:08 d1-1750-strategist: mood 6. Coin starvation vs idle manpower.
+- d1-1830-snacker (finished Wed 18:43, 13 min after slot start): Mood 4/10, quit after 1.5 min: staging deploy (#2977) restarting the server the whole session. Friction: Explore GO accepted while disconnected then silently undone; reconnect banner hidden behind guide card
+- 18:44 d1-1830-snacker: mood 4, quit. Deploy of #2977 (18:40) during session; actions silently dropped while offline; banner under guide card.

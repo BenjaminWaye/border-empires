@@ -19,3 +19,5 @@
 - 2026-11-25 16:26: staging SHA 14b43a20e (#2980 2D crash fix deployed). pt-explorer (Mateo) new account registered; fresh "Found your first standard".
 - 2026-11-25 17:12: pt-craftseeker (Ines) new account registered; fresh "Found your first standard".
 - 2026-11-25 17:56: staging SHA 00b29c301 (#2981 beacon, #2982 name box deployed; #2983 deploy-safe join merged, deploying).
+- 2026-11-25 18:40: staging SHA d7d9b35ba (#2983 deploy-safe join live).
+- 2026-11-25 18:40-: staging deploy of #2977 (hosted-split-funding, not ours) restarted the backend during Aisha's 18:30 slot. In game: "Server update in progress" banner hidden behind the guide card; Explore GO accepted offline then silently reverted.
