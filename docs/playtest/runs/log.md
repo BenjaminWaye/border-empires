@@ -67,3 +67,5 @@
 - 12:48 d2-1230-diplomat: mood 7.5. Alliance accepted; no away-summary, no messaging.
 - d2-1245-optimiser (finished Thu 12:57, 12 min after slot start): Mood 6/10. Friction: 200 manpower vanished between sessions with no Chronicle/spend log; palisade neighbour garrisons took 80 (expected ~60) and silently filled all 3 dev slots
 - 13:00 d2-1245-optimiser: mood 6. Unaccounted manpower drain.
+- d2-1300-snacker (finished Thu 13:10, 10 min after slot start): Mood 7/10. Map ~10s, drone ~20s, 2 expands, no reconnects. Friction: guide card + sealed-charges bubble reappear after every sheet/toast; second floating Expand To over the bubble
+- 13:13 d2-1300-snacker: mood 7. Same recurring overlays.

@@ -131,6 +131,10 @@
   "d2-1245-optimiser": {
    "finishedAt": "2026-11-26T11:57:13.876329+00:00",
    "summary": "Mood 6/10. Friction: 200 manpower vanished between sessions with no Chronicle/spend log; palisade neighbour garrisons took 80 (expected ~60) and silently filled all 3 dev slots"
+  },
+  "d2-1300-snacker": {
+   "finishedAt": "2026-11-26T12:10:12.668089+00:00",
+   "summary": "Mood 7/10. Map ~10s, drone ~20s, 2 expands, no reconnects. Friction: guide card + sealed-charges bubble reappear after every sheet/toast; second floating Expand To over the bubble"
   }
  },
  "lock": null

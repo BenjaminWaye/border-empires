@@ -144,3 +144,39 @@
 
 **Mood:** 7
 **Open it again tomorrow?** Y. This is the habit I want: drone, two tiles, gone. I just want the guide and the charges bubble to stay away once I've closed them, and a plain "your tile is done" moment.
+
+## Day 2 · 13:00 · ~1.5 min (13:08:16 → 13:09:50 wall clock; ~8 taps)
+
+**Why I opened it:** On the bus, bad 4G. Drone and a tile or two before my stop.
+**What I did:**
+- Opened onto the map (one "Securing session… checking your saved session" card first, ~10 s total). Guide card and "3 sealed charges" bubble on top again; Explore was free.
+- Explore 7 → "Tap fog" bar → tapped the misty bit up top → "GO 42s" → drone flew off.
+- Tapped a sand tile left of my border → bottom sheet "Expand To" (10 manpower, ~8s) → tapped it. 5,424 → 5,414.
+- Tapped the sand tile below it → Expand To again. 5,414 → 5,404.
+- Watched the drone circle while my first tile turned pink. Drone came back: "+124 Tiles". Closed it with X. Stop.
+
+**What happened while I was away:** Nothing told me. Coin 19 → 20, food still 0. Explore was 7 this time, not 8, and it's 6 now. Manpower still red "over cap".
+**Confusion points:**
+- Explore count went down to 7 while I was away (last time it was back to 8) and 6 after this trip. Does it refill or not? ~2 s, didn't matter today.
+- Tapping the fog did nothing in the first screenshot, then the route and GO button showed up a second later. Felt like a laggy bus moment.
+- Floating "Expand To" button still sits on top of the charges bubble, with a second one in the bottom sheet. Used the bottom one.
+- Guide card ("Drag the map", 4/16) and the charges bubble came straight back after GO and after the drone toast closed. Every single time.
+
+**Almost-quit moments:** none.
+**Delights:**
+- I actually saw my first tile turn proper pink before I left this time. That's the "it's done" moment I wanted.
+- Watching the drone circle over the map with the countdown pill is a nice bit of waiting.
+- "+124 Tiles" is still my favourite thing.
+- Didn't notice the bad 4G at all — no reconnect, no spinner after loading.
+
+**Time to first meaningful action:** ~10 s of loading ("Securing session", then map) and Explore → GO at ~20 s. Pass.
+
+**Tech issues:**
+- Final viewport 375x667, coordinate frame 750x1334 OK. Frame jumped to 800x600 once right after load, re-set it (possibly harness, same every session).
+- Fog tap, second-tile tap and toast X each looked like they did nothing in the first screenshot but had worked by the next one (one frame behind, possibly harness).
+- Guide card + House Charges bubble reappear after every sheet/toast closes.
+- Floating "Expand To" overlaps the House Charges bubble.
+- No mis-taps, no reconnects, no spinners mid-session.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. Drone, two tiles, saw them go pink, off the bus. Still want the guide and charges bubble to stay closed, and to know if my Explore charges refill.
