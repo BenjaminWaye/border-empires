@@ -98,3 +98,6 @@
 - d2-2140-craftseeker (finished Thu 23:09, 89 min after slot start): Mood 7. Empire rename fails silently again after the new confirm (still 'House DovetailHouse Dove'); coin stuck at 0 despite +28/day; Noname 42 in World news; yellow line artifact on 3D map.
 
 - 2026-11-26 22:47 d2-2140-craftseeker (Ines, ~65 min late after deploy waits, 20/30 min): Mood 7. Rename fails silently after confirm; coin 0 vs +28/day; House Noname 42 in news; fixed horizontal yellow line in 3D; Confirm Commerce hidden under Build panel; relic link dead.
+- d2-2230-warlord (finished Thu 23:20, 50 min after slot start): Mood 5 (down from 7). Last night's rival House Noname 44 vanished from Diplomacy (Empires met: 0) with no explanation, nothing to attack on login; a free town from a drone kept him in.
+
+- 2026-11-26 23:10 d2-2230-warlord (Mark, 40 min late, 9/10 min): health ok, no deploy. Mood 5. Rival vanished from Diplomacy (met 0), nothing to attack; took free town Lothmirrest.

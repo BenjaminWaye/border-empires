@@ -175,6 +175,10 @@
   "d2-2140-craftseeker": {
    "finishedAt": "2026-11-26T22:09:22.406468+00:00",
    "summary": "Mood 7. Empire rename fails silently again after the new confirm (still 'House DovetailHouse Dove'); coin stuck at 0 despite +28/day; Noname 42 in World news; yellow line artifact on 3D map."
+  },
+  "d2-2230-warlord": {
+   "finishedAt": "2026-11-26T22:20:37.628239+00:00",
+   "summary": "Mood 5 (down from 7). Last night's rival House Noname 44 vanished from Diplomacy (Empires met: 0) with no explanation, nothing to attack on login; a free town from a drone kept him in."
   }
  },
  "lock": 1795728162.8516202

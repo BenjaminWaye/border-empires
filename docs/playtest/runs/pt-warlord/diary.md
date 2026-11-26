@@ -78,3 +78,41 @@
 - No 2D-fallback prompt seen.
 **Mood:** 7
 **Open it again tomorrow?** Y. I've got a rival and I'm winning. Tomorrow I want to finish Noname 44 off and see if it moves me up a ranking. But it should open on the fight, not on a food tutorial and a card hand.
+
+## Day 2 · 22:30 · 9 min (wall clock 23:11–23:20, incl. 2 min interruption)
+
+**Why I opened it:** Missed the evening, football. In bed now. Last night I had Noname 44 on the ropes. Time to finish them.
+**What I did:**
+- Loaded in ~10 s ("Securing session" card). Coin 83 (up from 61), food 0, integrity 100% then 87%. Guide on "Open Manifests" 10/16. No "while you were away" popup.
+- Minimised the guide. Tapped a crossed-swords pin on the map edge hoping it was a fight. It opened a frontier tile sheet with about 12 buttons. Tapped "Combat reports": "No combat reports yet."
+- Diplomacy: **"Empires you've met · 0"**. Last night I'd met Noname 44. Now they're gone from the list completely. Ranks: still 1/200 towns, Alden 29.
+- Zoomed out: just my land on a peninsula, sea to the south and east, fog everywhere else. No enemy tiles in sight.
+- Chronicle (Yours): "Last 24 hours: +9 claimed, −0 lost, 0 towns lost" and "you took 9 tiles from House Noname 44". Good to know I lost nothing, but nothing happened today either.
+- Sent a drone north-east. Opened AFC: "None ready". Manifest: commissioned the guide pick, Industrial Tooling, for 10 coin. The AFC tab got a "1" badge, so I installed **Pacification Routines** (+100% attack vs Planetary Defense, +25 coin per camp). It's the attack one, obviously.
+- Drone back: +64 tiles, 1 town. Tapped "1 Town" in the banner and it pinned Lothmirrest for me. Tapped it, Expand To (22 manpower). A few seconds later: "Town captured" card with Garrison now. Garrisoned it. Capacity 1,035 → 1,200. Food went 0 → −4.
+- Sent another drone north-west (2 min). Tapped the Lothmirrest label and got the snow tile under it again, so I just expanded onto it.
+- Chronicle "Ahead" tab: "Manpower is full", "Lothmirrest is unfed", "A Manifest can be commissioned (40 coin)", "Development slots are idle". This is the list I wanted at login. Commissioned Hyperfeed Seedstock (40 coin) because it mentions a farm. Coin 33.
+- [Interrupted at 23:17, back at 23:19. Remembered fine: I was looking for someone to hit and there wasn't anyone. Drone had come back with +34 tiles and nothing else.]
+- Closing the drone banner put me in drone-planning mode with a route going south. Sent it anyway. Lights out.
+
+**What happened while I was away:** Game told me nothing on open. Chronicle had the 24 h summary (+9, −0) once I went looking. Noticed myself: coin +22, food sitting at 0, integrity 87%, and my only rival had vanished from Diplomacy. No idea whether someone else beat me to them, they quit, or "met" just resets.
+**Confusion points:**
+- Noname 44 disappeared from Diplomacy ("met 0") and I couldn't find any of their land. Did I wipe them out? Did someone else? It should tell me. ~1 min, never worked it out.
+- Crossed-swords pin on the map edge opened an ordinary frontier tile sheet. Looks like "battle here", isn't one. ~15 s.
+- Tile sheet is a wall of buttons: Hunt Planetary Defense, Expand Capacity, Clear Muster, Garrison Many, Set Advance, March To… Too much for one thumb in bed. I backed out.
+- Town name labels still aren't tappable; they select the tile underneath (Lothmirrest → "Snow").
+- "Dev 0/3 → 3/3 → 2/3 → 1/3" changed on its own during the session. Still don't know what it counts.
+- Food: every town I take pushes food further negative, and "Lothmirrest is unfed: earns no Coin". So taking towns costs me money? Didn't get it.
+- Tapping "Next ›" did nothing I could see.
+
+**Almost-quit moments:** About 90 s in, when Diplomacy said I'd met nobody and the map had no enemy on it. That's quit trigger #1 (nothing worthwhile to do). The Lothmirrest drone → free town saved it.
+**Delights:** Drone banner's "1 Town" button flying me straight to the town, then the "Town captured" card with one-tap Garrison now. That flow is clean. Picking an attack upgrade felt like a choice. The Chronicle "Ahead" to-do list is exactly the right idea.
+**Time to first meaningful action:** ~2 min 30 s (Manifest commission, then AFC upgrade). First land gain at ~3 min 30 s (Lothmirrest). Too slow for bedtime, again.
+**Tech issues:**
+- Final size **375x580** (frame 750x1160 first try).
+- Load ~10 s to the map, right at my limit.
+- Closing the drone result banner with its X fell through and opened drone planning with a southward route (possibly harness, screen one action behind).
+- One mis-tap was mine (typed a wrong coordinate), so not counted.
+- No 2D-fallback prompt seen. No reconnects.
+**Mood:** 5
+**Open it again tomorrow?** Y, but only just. My rival vanished and nobody told me why, and there's nothing to attack. I've got a +100% attack upgrade and nobody to use it on. If tomorrow's drones don't find a target, I'm done.
