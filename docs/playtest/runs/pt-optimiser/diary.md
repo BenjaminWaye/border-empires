@@ -152,3 +152,37 @@
 - Screens lag one action behind: after closing the Chronicle, the first screenshot still showed it open (possibly harness).
 **Mood:** 7
 **Open it again tomorrow?** Y. The economy reconciles, nothing attacked me, and I'm chipping at the desert charge 2 palisades at a time. But that's ~5 taps a tile with ~49 tiles to go, and that grind is still my biggest worry.
+
+## Day 2 · 12:45 · 4.5 min
+
+**Why I opened it:** Lunch check-in. I wanted to confirm the morning palisades finished, check coin against my model, and put the idle dev slots to work.
+**What I did:**
+- HUD: coin **10**, food 2, Integrity 100%, manpower **4,600** (cap 870, over cap), Dev 0/3.
+- Chronicle "Yours": both palisades completed 08:58. 24h: +2 claimed, 0 lost, 0 towns lost, 7 built. "Ahead": manpower full (next batch 2h 38m), AFC upgrade ready, dev slots idle.
+- Closed the guide and the charges toast. Both came back after I closed a tile sheet, so I had to close them a second time.
+- Opened the Manpower dial and read the whole thing.
+- Tapped grassland (563,136) → Build → Fortify → Place → Palisade. That's 5 taps again. Watched it finish 1 min later.
+- Still holding the AFC upgrade.
+**What happened while I was away:** Nothing hostile. **Prediction check:** 8 + ~4 h × 11.5/24 ≈ 9.9, and the HUD shows 10. Reconciles.
+**Running model check:**
+- **Manpower finally explained:** the dial says "refills every 4h", +146 per batch (AFC baseline +96, AFC +50), cap 870 (720 + 150). That answers yesterday's open question about batch timing. Morning "2h 36m" and now "2h 38m" also fit a 4h cycle.
+- **Manpower still doesn't reconcile:** I left this morning at 4,800 and came back to 4,600. That's −200, and nothing in Chronicle or the dial explains it. The dial has no spending log.
+- Palisade: −30 mp (4,600→4,570) and food 2→1 at once. Matches the tier card exactly. Beacon on an already-garrisoned tile now shows "50 manpower • instant" (vs 70 on raw sand), which is consistent with the 20 garrison part.
+- When the palisade finished: 4,570→4,490 = **−80**, 3 neighbour tiles outlined, Dev jumped to **3/3**. By my 20-per-neighbour model that should have been 60 for 3 tiles. Either there's a 4th tile I can't see or the rate isn't 20. And the auto-garrisons fill all 3 dev slots, so I can't queue anything else until they finish. Nothing warned me of that before I tapped.
+**Confusion points:**
+- The −200 manpower overnight with no record. ~1 min looking, not recovered.
+- The −80 perimeter garrison doesn't match my 20/tile model. Not recovered.
+- The guide now says "A town is this way: tap the mark, then Explore". That's new and useful, but I didn't have time to follow it.
+- The Build sheet's Fortify row has no button until you tap the row. Then "Place" appears at the bottom. It's one extra hidden step.
+**Almost-quit moments:** Mild. Two manpower deltas I can't reconcile in one 5-minute session is exactly my quit trigger. Being 3,600 over cap is the only thing that makes it tolerable.
+**Delights:** The Manpower dial with cap and regen modifiers itemised, plus the 4h interval stated. Palisade costs deducted exactly as listed. Chronicle "Ahead" still tells me precisely what's idle.
+**Time to first meaningful action:** ~20 s (Chronicle to confirm the palisades).
+**Tech issues:**
+- Final harness size **375x500** (frame 750x1000). At 540 the first screenshot was fine (750x1080), but the next one came back as an 800x600 frame with the phone in the corner, the same as yesterday at 580.
+- Load ~16 s (Securing session).
+- A tap meant to close the charges toast landed on the map and opened the Hydrogarden tile sheet (possibly harness, screen lag).
+- The guide panel and the charges toast reopened after I dismissed them once.
+- The Manpower panel showed a blank lower half on the first scroll. It filled in after ~2 s (same as the Hydrogarden card glitch).
+- The charges deck icon again covers tile-sheet text ("Abandon Territory").
+**Mood:** 6
+**Open it again tomorrow?** Y. Income reconciles and the manpower dial is a real improvement. But manpower keeps leaking in amounts I can't account for, and palisade perimeter garrisons silently eat all my dev slots. I need a manpower spend log.

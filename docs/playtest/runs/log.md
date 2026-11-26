@@ -65,3 +65,5 @@
 - 11:24 d2-1040-grandparent: mood 6. X on alliance offer = decline; stacked popups.
 - d2-1230-diplomat (finished Thu 12:42, 12 min after slot start): Mood 7.5/10. Surveyors of Dunmore (human) accepted alliance; paid truce with Freja via Suggest deal. Friction: no 'while you were away' summary/badge for diplomacy replies; no way to message a human ally
 - 12:48 d2-1230-diplomat: mood 7.5. Alliance accepted; no away-summary, no messaging.
+- d2-1245-optimiser (finished Thu 12:57, 12 min after slot start): Mood 6/10. Friction: 200 manpower vanished between sessions with no Chronicle/spend log; palisade neighbour garrisons took 80 (expected ~60) and silently filled all 3 dev slots
+- 13:00 d2-1245-optimiser: mood 6. Unaccounted manpower drain.
