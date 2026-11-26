@@ -69,3 +69,5 @@
 - 13:00 d2-1245-optimiser: mood 6. Unaccounted manpower drain.
 - d2-1300-snacker (finished Thu 13:10, 10 min after slot start): Mood 7/10. Map ~10s, drone ~20s, 2 expands, no reconnects. Friction: guide card + sealed-charges bubble reappear after every sheet/toast; second floating Expand To over the bubble
 - 13:13 d2-1300-snacker: mood 7. Same recurring overlays.
+- d2-1430-predator (finished Thu 15:01, 31 min after slot start): Mood 5/10 (up from 3). Region swarm: 8 tiles from Verdigris + 1 from Ashhaven. Friction: manpower 1031->36 in 15 min with no spending log; garrisoned tiles still 37% whatever committed; 'Truce agreed' toast saying offer withdrawn
+- 15:01 d2-1430-predator: mood 5. Unexplained manpower drain; 37% on garrisoned.

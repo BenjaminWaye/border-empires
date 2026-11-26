@@ -135,6 +135,10 @@
   "d2-1300-snacker": {
    "finishedAt": "2026-11-26T12:10:12.668089+00:00",
    "summary": "Mood 7/10. Map ~10s, drone ~20s, 2 expands, no reconnects. Friction: guide card + sealed-charges bubble reappear after every sheet/toast; second floating Expand To over the bubble"
+  },
+  "d2-1430-predator": {
+   "finishedAt": "2026-11-26T14:01:25.971489+00:00",
+   "summary": "Mood 5/10 (up from 3). Region swarm: 8 tiles from Verdigris + 1 from Ashhaven. Friction: manpower 1031->36 in 15 min with no spending log; garrisoned tiles still 37% whatever committed; 'Truce agreed' toast saying offer withdrawn"
   }
  },
  "lock": null

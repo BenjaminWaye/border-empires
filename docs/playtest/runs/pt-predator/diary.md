@@ -159,3 +159,54 @@
 **Mood:** 3
 
 **Open it again tomorrow?** N, probably. The fun part (taking the AFC, the region swarm) was Day 1 against ungarrisoned land. Since then, every fight against a garrisoned enemy is a 37% roll I can't improve, and losing costs me land. Unless the tiers actually raise my odds or I find a siege tool that cancels garrison, I'm not setting another alarm.
+
+## Day 2 · 14:45 · 16 min
+
+**Why I opened it:** Between classes. Last night I said I was done. But I had about 1,000 manpower sitting there, and Verdigris was still on my border.
+
+**What I did:**
+- Opened on the Chronicle Updates tab. Skimmed it and saw "Town focus… Levy". Switched to Yours: nothing new since 03:13. Pool 1,031 / 1,230.
+- Went to my town, Khazhall Trench, and found a Town Focus card: Balanced / Growth / Levy (MP +20%) / Commerce. Picked **Levy**. It showed "NEXT · Levy next · 1h 18m", so it only kicks in at the next refill. Clear enough.
+- Military build tab: Fortify is still "Need a free FOOD slot · 1 short".
+- World map → Diplomacy lens → tapped the reddish notch. That gave me the same two red Verdigris tiles inside my land. Assault card: 10 vs 13, 37%. **Double still shows 37%.** Backed out.
+- "Attack Connected Region (11)" said "2 defended targets", 37%, about 120 MP. Attacked on Normal. I got an odd toast, "Muster flags full (2/2, 1 still being placed)… Attack cancelled", but the attack ran anyway. Columns of soldiers marched across my land, I got "Victory −10 MP" toasts, and one "Attack Beaten Back −60, lost a tile". Chronicle summary: **"9 attacks, 8 tiles taken · −190 manpower"**, and it included one of the two garrisoned tiles.
+- Ranks: still **#44 with 28**. Eight tiles gained and the score didn't move.
+- Explore: dropped 3 waypoints in the fog east, 1m51s. Result card: "+268 tiles · 7 grain · 2 empires". Met **House Ashhaven** (#42, 14 garrisoned tiles).
+- Truce-break test: offered Ashhaven a 12h truce ("Truce while we both grow?"). Then I found their ungarrisoned frontier tile (192, 238) through Chronicle → the "borders of House Ashhaven" link, and marched on it from my flag ~15 tiles away. The march dialog has a slider again: "Win chance 100% · extra manpower doesn't change the odds here · each tile claimed on the way costs 16 more". Diplomacy flipped them to **WAR** at once, while my truce still read "waiting · 11h 57m left".
+- Set my Verdigris flag to Advance (Normal). It auto-attacked: +3 coin plundered, −350 MP in that campaign line. Verdigris garrisons went 8 → 6.
+- The march crawled tile by tile for about 3 min. Then I got a toast titled **"Truce agreed"** whose body said "Your truce offer to House Ashhaven was withdrawn because your empires fought." Took (192, 238): "Holding captured ground 00:33 · your troops defend this tile until the timer ends."
+- Pool at 36. Logged off at 15:01.
+
+**What happened while I was away:** Nothing at all since 03:13: no new Chronicle entries, flags just sat on Hold. The 24h box was the same as before. The Updates tab opened first instead of my own events.
+
+**Confusion points:**
+- **Where did 1,000 manpower go?** The pool went 1,031 → 36 in 15 min. I can account for maybe 190 (region fight) + 350 (Advance flag) + ~160 (march claims) + flag refills. The pool dropped about 130 in 30 s while both flags already read 150/150. The Manpower panel shows cap and regen modifiers and the flags, but no spending log. Couldn't figure it out, about 2 min.
+- **"Truce agreed"** as the headline of a message saying the truce was *withdrawn*. I read the title, thought "they accepted? while I'm attacking them?", then read the body. Got it after about 10 s.
+- The tracker's "Garrison grain · 3 in reach" again jumped me to grain tiles that say "Garrison — Outside your reach". The ⓘ explains reach (3 tiles from garrisoned towns, 5 from Relay Beacons), so it's understandable now. But the tracker is still pointing me at tiles I can't use. ~2 min.
+- "Show on map" on Ashhaven's profile dumped me in fogged forest with one tile outlined. It doesn't say "this is their land". Only the Chronicle drone line got me to an actual Ashhaven tile.
+- The region attack toast said "Attack cancelled" while the attack was clearly happening.
+- Commit tiers on garrisoned tiles still do nothing (37% at Normal and Double). Same as the last 3 sessions.
+- I gained tiles and Ranks score stayed at 28. What does score even count?
+
+**Almost-quit moments:** About 12 min in, watching the pool drain from 522 to 261 in about a minute while a single 60-MP march walked across empty land. That's the slow-progress-bar feeling again. Stayed only because the target was 100% and the attack lands on a real player.
+
+**Delights:**
+- **The region attack felt like a war.** Soldier columns, rapid Victory toasts, and an 8-of-9 summary line. Best combat moment since Day 1.
+- The Levy focus. It's an actual lever for a raider, with a clear "applies at next refill" label.
+- The march slider says honestly "extra manpower doesn't change the odds here". Finally the UI tells me when paying more is pointless.
+- The truce-break result is finally explicit: the attack flips them to WAR and withdraws my offer. That answers my Day 1 question.
+- Explore result card (+268 tiles, 2 empires) and the Chronicle line with clickable links.
+
+**Time to first meaningful action:** about 2 min (Levy focus), about 4 min to the first attack.
+
+**Tech issues:**
+- Phone size 375x667. The frame was 750x1334 on every check, and the pane did not reset.
+- The same mis-tap as every session: my close-tap on the truce toast landed after it auto-dismissed, selected the captured tile, and my next tap on Chronicle opened Build → Fortify (possibly harness, but it's a real phone risk).
+- The Explore button disappeared from the map once after backing out of the assault card, and came back later.
+- No 2D-fallback prompt.
+
+**Exploits / degenerate notes:** Hit "Attack Connected Region" whenever the region is mostly ungarrisoned. The cheap 10-MP wins carry the 37% coin flips, so you net land even against garrisons. Truce-baiting doesn't work as a trick: attacking auto-withdraws your own offer and declares war, so there's no "accept then stab". I haven't seen what happens if they accept first.
+
+**Mood:** 5
+
+**Open it again tomorrow?** Y. Refill at ~16:02 with Levy +20%, Verdigris down to 6 garrisoned tiles, and a fresh unguarded neighbour (Ashhaven) I'm now at war with. Swarming soft land is fun. Garrisoned tiles are still a 37% wall I can't buy through, and I still can't see where my manpower goes.
