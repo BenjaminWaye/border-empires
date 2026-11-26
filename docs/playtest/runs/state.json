@@ -115,6 +115,10 @@
   "d2-0850-optimiser": {
    "finishedAt": "2026-11-26T07:58:55.954155+00:00",
    "summary": "Mood 7/10, every number reconciled. Friction: desert charge needs ~49 tiles x 5 taps each (Build>Fortify>Place>Palisade); palisade silently garrisons neighbours (+40 manpower)"
+  },
+  "d2-1015-snacker": {
+   "finishedAt": "2026-11-26T09:25:30.147675+00:00",
+   "summary": "Mood 7/10. Drone out in ~20s, 2 expands, +123 tiles. Friction: guide card (4/16) and '3 sealed charges' bubble reappear after every sheet/toast closes, every session"
   }
  },
  "lock": null

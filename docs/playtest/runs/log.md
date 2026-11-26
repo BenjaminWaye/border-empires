@@ -59,3 +59,5 @@
 - 08:36 d2-0810-oldphone: mood 6. 2D crash fixed; colour-blind ownership + tiny text.
 - d2-0850-optimiser (finished Thu 08:58, 8 min after slot start): Mood 7/10, every number reconciled. Friction: desert charge needs ~49 tiles x 5 taps each (Build>Fortify>Place>Palisade); palisade silently garrisons neighbours (+40 manpower)
 - 09:04 d2-0850-optimiser: mood 7. Numbers reconcile; tap-grind for palisades.
+- d2-1015-snacker (finished Thu 10:25, 10 min after slot start): Mood 7/10. Drone out in ~20s, 2 expands, +123 tiles. Friction: guide card (4/16) and '3 sealed charges' bubble reappear after every sheet/toast closes, every session
+- 10:28 d2-1015-snacker: mood 7. Guide card + charges bubble keep coming back.

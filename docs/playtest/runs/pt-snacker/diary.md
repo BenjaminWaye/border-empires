@@ -107,3 +107,40 @@
 
 **Mood:** 7
 **Open it again tomorrow?** Y. Tonight was exactly what I want: open, drone, two tiles, done in a minute. Please stop re-showing the guide and the charges bubble, and tell me when my tiles are actually mine.
+
+## Day 2 · 10:15 · ~1.5 min (10:23:41 → 10:25:09 wall clock; ~8 taps)
+
+**Why I opened it:** Coffee break. Drone and a couple of tiles before I get called back.
+**What I did:**
+- Opened straight onto the map again. The guide card and the "3 sealed charges" bubble were on top again, but Explore was free.
+- Explore 8 → the guide went away by itself → tapped the grey fog up top → "GO 36s" → drone flew off.
+- Tapped a sand tile left of my border, then "Expand To" in the bottom sheet (10 manpower). 5,444 → 5,434, little people walked out.
+- Tapped a second sand tile, Expand To again. 5,434 → 5,424.
+- Drone came back: "+123 Tiles", and a little flag that said "Empire 1". Closed it with X.
+- Done, back to work.
+
+**What happened while I was away:** The game didn't tell me anything. Coin went 16 → 19, food still 0. Manpower is still red "over cap". My two tiles from 3 a.m. look like proper pink squares now, so I think they stuck.
+**Confusion points:**
+- "Empire 1" on the drone toast. Did I find another player? Is that good or scary? Didn't tap it. ~2 s.
+- After my first Expand, the guide card ("Drag the map", 4/16) popped back up over everything for a second and then went away again. Felt flickery.
+- There are still two "Expand To" buttons at once (a floating gold one and the bottom sheet one). I used the bottom one again and it worked.
+- My new tiles are still pale pink when I leave. I'm never sure they're done.
+
+**Almost-quit moments:** none.
+**Delights:**
+- Map on screen in about 10 s, drone out by ~20 s. Fastest loop yet.
+- Drone → GO → "+123 Tiles" is still my favourite thing.
+- Two expands with one tap each, cost printed on the button. Easy with my thumb.
+- No server trouble.
+
+**Time to first meaningful action:** ~10 s of loading ("Drawing your map…", "About 5s left") and Explore → GO at ~20 s. Pass.
+
+**Tech issues:**
+- Final viewport 375x667, coordinate frame 750x1334 OK. The frame jumped to 800x600 once right after loading, so I re-set it (possibly harness, same as every session).
+- The first Explore tap seemed to do nothing in the first screenshot but had worked by the next one. Same with the fog tap. Probably one frame of lag (possibly harness).
+- The guide card and the House Charges bubble come back every time a toast or sheet closes. I've dismissed them every session.
+- The floating "Expand To" button again sits over the House Charges bubble.
+- No mis-taps, no reconnects, no spinners.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. This is the habit I want: drone, two tiles, gone. I just want the guide and the charges bubble to stay away once I've closed them, and a plain "your tile is done" moment.
