@@ -86,3 +86,6 @@
 - d2-1900-newcomer (finished Thu 19:16, 16 min after slot start): Mood 5 (up from 3), guide reached 16/16. Planetary Defense took 14 tiles in 7 min with no warning and can't be offered a truce (not in Diplomacy); she stopped there.
 
 - 2026-11-26 19:07 d2-1900-newcomer (Sam, 7 min late, 8/15 min): health ok, no deploy. Mood 5. Planetary Defense took 14 tiles silently, no truce option; Build Manufactory blocked right after guide asks; guide skips truce step.
+- d2-1930-achiever (finished Thu 19:56, 26 min after slot start): Mood 7 (up from 6): rank #24->#21, 4th town, Manifest 2/42. Progress numbers disagree: drone +160 tiles vs Cartographer +28, ranks still 3/200 towns after 4th, profile rank vs Chronicle rank differ, truce 12h ended in ~2h.
+
+- 2026-11-26 19:37 d2-1930-achiever (Tom, 7 min late, 18/30 min): health ok, no deploy. Mood 7. Inconsistent progress counters (Cartographer vs drone, town count lag, rank mismatch, truce duration).
