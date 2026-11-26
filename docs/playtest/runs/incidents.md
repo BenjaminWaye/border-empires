@@ -49,3 +49,5 @@
 - 2026-11-26 21:12 before d2-2100-optimiser: staging /health ok but startupElapsedMs ~28 min, so a restart around 20:44 with no Deploy staging run in progress (not from this run). Slot started 11 min late.
 
 - 2026-11-26 21:30 Priya: Thramvault Waste charge (75% garrisoned) shows Not held at 62/81 (76.5%). Possible threshold/denominator bug; unverified.
+
+- 2026-11-26 21:53-22:18 deploy guard: Deploy staging runs from other sessions merges (#3000/#3001/#2998 at 21:42, then 1eee22089 at 22:07) kept staging deploying past 25 min; d2-2140-craftseeker not started, unlocked, next tick retries.
