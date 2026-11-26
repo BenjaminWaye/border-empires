@@ -210,3 +210,57 @@
 **Mood:** 5
 
 **Open it again tomorrow?** Y. Refill at ~16:02 with Levy +20%, Verdigris down to 6 garrisoned tiles, and a fresh unguarded neighbour (Ashhaven) I'm now at war with. Swarming soft land is fun. Garrisoned tiles are still a 37% wall I can't buy through, and I still can't see where my manpower goes.
+
+## Day 2 · 22:45 · 13 min
+
+**Why I opened it:** Night check before bed. Verdigris was down to 5 garrisoned tiles, and their town Durnanvil Pillar was sitting on my border.
+
+**What I did:**
+- Opened at 23:21 to 506 / 1,230 manpower. The dial said "+290 in 0h 41m", so **I mistimed the refill again**. The batch is now +290: AFC 96 + Town 120 + AFC building 50 + Town focus +24, so Levy is working. My two flags were on Hold, both full at 150/150.
+- Chronicle 24h box: +42 claimed, −6 lost, Verdigris "took 6 of your tiles · you took 15 tiles · 8 attacks of yours failed". The assault lines now say "they seized 2 launch tiles", which is clearer than before.
+- Diplomacy: Verdigris WAR, 5 garrisoned. **Ashhaven is back to "MET".** The war I started this afternoon ended at some point, and nothing told me.
+- Couldn't find Verdigris on purpose again. The flag "Next" chip took me to a grain field, the world-map Diplomacy lens dropped me into Explore waypoint mode by accident, and finally Chronicle → Verdigris filter → "Show" put me on their town.
+- Town card: 29%. Ran "Attack Connected Region (11)" on Normal, with "4 defended targets". Swarm: lost one at the town, then a string of −10 Victories. My land wrapped right around Durnanvil Pillar, and its Details now said **"Production: 0.0/day"**. I'd starved it.
+- Odds after encircling: still 29%. Ran "Attack Connected Region (15)" again: 1 loss, more −10 wins. Chronicle tally: **"15 attacks, 13 tiles taken · they seized 2 launch tiles · −250 manpower"**.
+- Ranks: #44, score 28. Land on the Duke's Seat board went 293 → 305.
+- Set my (177, 239) flag from Hold to **Advance (Normal)**. It went straight for the garrisoned tiles hugging the town and won **two in a row**: Forest (180, 241) and Plains (180, 239), +1.61 coin plundered each, −60 MP each.
+- Hit the town myself: Assault card 10 vs 16 (garrison +30%, town +20%), 29%. Confirmed on Normal. I got "Action failed: Attack blocked: needs 60 manpower mustered on a flag within 10 tiles" while my pool still dropped 151 → 69. About 20 s later: **"TOWN CAPTURED — Durnanvil Pillar"**, +10 coin/day, **+300 manpower cap, +100 per batch**. Tapped "Garrison now". Pool 19.
+- Ranks: **#45, still 28.** I took a whole town and dropped a place. Logged off at 23:34.
+
+**What happened while I was away:** Not much. My flags sat on Hold from 15:01 to 23:21 and gained nothing. The 24h box is a rolling window, so its numbers had shifted (40 claimed → 42, etc.), and it's hard to tell what's new. Ashhaven quietly went from WAR to MET.
+
+**Confusion points:**
+- **Refill timing (3rd time).** Every session I open 40–60 min before the batch. The dial tells you the countdown once you're in, but nothing outside the game does. ~1 min.
+- **Finding the enemy is still luck.** The flag "Next" chip landed on a grain tile, and tapping the world-map lens dropped me into explore-waypoint mode (an "Explore 7/8 · Go 18s" bar appeared after I tapped a farm). Only Chronicle → filter → Show worked. ~3 min.
+- Chronicle "Show" opened the tile sheet *on top of* the Chronicle instead of closing it. Two closes needed.
+- Region attack: the Win chance line disappeared after I tapped Double and **didn't come back when I switched to Normal**. Same as Day 1.
+- **"Action failed: Attack blocked"**, but my pool dropped 82 and then the town fell anyway. Did my attack go through, or was it the Advance flag? I have no idea which attack took the town.
+- Encircling and starving the town (0.0/day) did nothing to its 29% odds. The assault card has no siege or "cut off" line. I expected a surrounded town to be weaker.
+- Ashhaven WAR → MET with no message. Was it a truce timer? Did they make peace? Is the war over?
+- Score 28 for the 4th session running, while I gained ~30 tiles and a town. I've stopped believing the score table measures anything I do.
+
+**Almost-quit moments:** None. Pool drain while soldiers stood around was annoying (264 → 164 in about 40 s), but wins were landing.
+
+**Delights:**
+- **TOWN CAPTURED.** The full-screen card with the sun, the town name and +300 cap / +100 regen / +10 coin. That's the "I conquered something" moment I've wanted since Day 1. I'd been bouncing off that town at 29% for two sessions.
+- **The Advance flag beat two garrisoned tiles back-to-back at 37%.** It finally felt like the defence can break.
+- Watching my blue hatching close around their town while the soldier columns marched. That's a real siege on the map, even if the numbers don't know it.
+- Levy focus showing up as "+24.0" in the regen list. Clear proof the lever works.
+- The "they seized N launch tiles" wording in the campaign summary.
+
+**Time to first meaningful action:** ~5 min (region attack). Most of that was finding Verdigris.
+
+**Tech issues:**
+- **Phone size 375x580.** At 375x667 the frame came back 800x600 (the pane scaled it), so I dropped to 580. The frame was 750x1160 on every check after that.
+- The screen lagged one action behind often (possibly harness). Several taps needed a second screenshot.
+- The Manpower panel's scroll applied late, then jumped (possibly harness).
+- The Ranks panel scroll gets stuck at the Diplomatic Dominance card and needs extra flicks (possibly harness).
+- The Explore button vanished from the map for one screen after the assault card, then came back (seen before).
+- The House Charges badge covers Verdigris's garrison count on the Diplomacy card and the tile sheet's title rows.
+- No 2D-fallback prompt.
+
+**Exploits / degenerate notes:** Region attack first to eat every ungarrisoned tile around a target. Then put an Advance flag on Normal next to it and let it keep rolling the 29–37% tiles for you. It keeps paying the 60 floor per roll from the pool with no taps. Encirclement doesn't lower odds, but it zeros the town's production, so you can starve a town while you roll at it. Truce-break: nothing new (Ashhaven's war ended silently).
+
+**Mood:** 7
+
+**Open it again tomorrow?** Y. I own their town now, my cap should jump by 300, and Verdigris has maybe 3 tiles left. I want to finish them and then go after Ashhaven. I'll check the dial for the real batch time and not trust "every 4h".

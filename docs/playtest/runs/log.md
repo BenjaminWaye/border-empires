@@ -101,3 +101,6 @@
 - d2-2230-warlord (finished Thu 23:20, 50 min after slot start): Mood 5 (down from 7). Last night's rival House Noname 44 vanished from Diplomacy (Empires met: 0) with no explanation, nothing to attack on login; a free town from a drone kept him in.
 
 - 2026-11-26 23:10 d2-2230-warlord (Mark, 40 min late, 9/10 min): health ok, no deploy. Mood 5. Rival vanished from Diplomacy (met 0), nothing to attack; took free town Lothmirrest.
+- d2-2245-predator (finished Thu 23:35, 50 min after slot start): Mood 7 (up from 5): captured Durnanvil Pillar, town-captured card a highlight. Nothing reacts to player effort: encircled town still 29% odds, rank/score flat, 'Attack blocked' still charged 82 manpower.
+
+- 2026-11-26 23:21 d2-2245-predator (Jay, 36 min late, 13/20 min): health ok, no deploy. Mood 7. Took first town. Siege doesnt change odds; score stuck at 28; blocked attack charges manpower; war ended silently.

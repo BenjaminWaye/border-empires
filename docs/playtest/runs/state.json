@@ -179,7 +179,11 @@
   "d2-2230-warlord": {
    "finishedAt": "2026-11-26T22:20:37.628239+00:00",
    "summary": "Mood 5 (down from 7). Last night's rival House Noname 44 vanished from Diplomacy (Empires met: 0) with no explanation, nothing to attack on login; a free town from a drone kept him in."
+  },
+  "d2-2245-predator": {
+   "finishedAt": "2026-11-26T22:35:31.226371+00:00",
+   "summary": "Mood 7 (up from 5): captured Durnanvil Pillar, town-captured card a highlight. Nothing reacts to player effort: encircled town still 29% odds, rank/score flat, 'Attack blocked' still charged 82 manpower."
   }
  },
- "lock": 1795728162.8516202
+ "lock": null
 }
