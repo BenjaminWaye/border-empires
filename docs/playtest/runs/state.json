@@ -119,6 +119,10 @@
   "d2-1015-snacker": {
    "finishedAt": "2026-11-26T09:25:30.147675+00:00",
    "summary": "Mood 7/10. Drone out in ~20s, 2 expands, +123 tiles. Friction: guide card (4/16) and '3 sealed charges' bubble reappear after every sheet/toast closes, every session"
+  },
+  "d2-1040-grandparent": {
+   "finishedAt": "2026-11-26T10:18:19.302006+00:00",
+   "summary": "Mood 6/10 (up from 5). Liked truce screen with ready messages, frontier explainer, farms. Friction: 3 stacked popups on open; X on an alliance offer silently DECLINED it (irreversible); never learned why she's at WAR or lost 3 tiles overnight"
   }
  },
  "lock": null

@@ -61,3 +61,5 @@
 - 09:04 d2-0850-optimiser: mood 7. Numbers reconcile; tap-grind for palisades.
 - d2-1015-snacker (finished Thu 10:25, 10 min after slot start): Mood 7/10. Drone out in ~20s, 2 expands, +123 tiles. Friction: guide card (4/16) and '3 sealed charges' bubble reappear after every sheet/toast closes, every session
 - 10:28 d2-1015-snacker: mood 7. Guide card + charges bubble keep coming back.
+- d2-1040-grandparent (finished Thu 11:18, 38 min after slot start): Mood 6/10 (up from 5). Liked truce screen with ready messages, frontier explainer, farms. Friction: 3 stacked popups on open; X on an alliance offer silently DECLINED it (irreversible); never learned why she's at WAR or lost 3 tiles overnight
+- 11:24 d2-1040-grandparent: mood 6. X on alliance offer = decline; stacked popups.

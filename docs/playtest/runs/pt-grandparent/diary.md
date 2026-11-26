@@ -52,3 +52,61 @@
 **Mood:** 5
 
 **Open it again tomorrow?** Y, probably. I want to see my farm and whether my town grows into a city ("City in ~9d"). But if tomorrow is all flags, attacks and charges I'll go back to Wordle.
+
+## Day 2 · 11:08 · 9 min
+
+(Slot 10:40, mid-morning tea. Phone size 375x667, screenshot frame 750x1334 confirmed. Wall clock 11:08:39 to 11:17:37. I stopped early because the game had nothing else it was asking me to do, and I wasn't going to tap buttons I didn't understand.)
+
+**Why I opened it:** To see my farm and whether my town was nearer to being a city.
+
+**What I did:**
+- Opened the game to three boxes stacked on top of each other: the guide ("A rival House is near: open Diplomacy to offer a truce"), "Lantern Accord proposes an alliance" (Accept / Counter / Decline) and the "sealed charges" note again.
+- Followed the guide to Diplomacy. It said "Guide complete · You know the basics". I closed that.
+- Saw that I'm at "WAR" with Terra Incognita. Opened their card, chose "Truce 24h", picked the ready-made message "Let's keep our border quiet." and pressed "Offer 24h truce". It now says "waiting · 23h 54m left". No answer before I left.
+- Tapped the X on the Lantern Accord alliance box to put it aside. The Chronicle later said "You declined Lantern Accord's alliance offer". I didn't mean to decline anything.
+- Read the Chronicle: in the night I lost 3 tiles to Terra Incognita, and my Farm Plot finished.
+- Went to my town, Lothrest Bower. "City in ~5d" (yesterday it said ~9d) and "Fed". Built a second Farm Plot ("✓ Queued", lovely), and later a third one. Food went 2 → 3 → 4.
+- Sent the drone exploring once (+164 tiles, all mountains).
+- Opened the little "Dev 0/3" box. It's a tracker that explains "Garrisons and builds running at once". Good.
+- Looked at the Manifest. "Hyperfeed Seedstock" unlocks a "Hydrogarden" (build on a grain tile) for 40 coin. I have 29, so maybe tomorrow.
+- Tapped my land and tapped the underlined "Your frontier". At last a plain explanation: frontier = yours but no defence yet; garrisoned = properly yours. So I garrisoned one tile, then used "Garrison Many" on four more (80 manpower), and ticked the box "Garrison towns, docks and the tiles around them automatically from now on".
+- Peeked at Ranks ("The Duke's Seat"). Went back to my town for a last farm and finished my tea.
+
+**What happened while I was away:** The game didn't tell me anything on its own. There was no "welcome back", just the three popups. I only found out by opening the Chronicle myself. Its "Last 24 hours" box was clear: +5 claimed, -3 lost, +1 town taken, 3 built, "Terra Incognita took 3 of your tiles". Nobody told me *why* we're at war or what I should have done to stop it. The Farm Plot finishing was in the list too.
+
+**Confusion points:**
+- Three popups on top of each other when I opened the game. The alliance box sat right over the guide's words, so I couldn't read the guide's instructions. About 20 s, recovered by following the glowing Diplomacy button.
+- **The X on the alliance box declined it.** I thought X meant "not now". The offer then vanished from Diplomacy with no way to take it back. I felt a bit silly, and sorry to Lantern Accord.
+- "WAR" in red next to Terra Incognita. I never started a war. Their card only says "War · 19 garrisoned tiles · you have 18". It doesn't say how it began. That worried me.
+- When I tapped "Truce 24h", the screen shifted a line just as I tapped, so "Truce 12h" got the tick. I had to tap again.
+- In the Chronicle, "Show" on "Lost 3 tiles" didn't show me the map. The Chronicle stayed on top, and a panel came up with a huge gold "LAUNCH ATTACK" button and "ODDS 100%". That's not what I wanted to see. Also, a new line in the list made it shift, so my first "Show" tap missed.
+- "Tap fog": I couldn't see any fog at first. I had to zoom out to find the brown haze.
+- I couldn't tell where my land ends. I tapped three spots outside what I thought was my white border, and every one said "Your frontier". I wanted to grow my garden but never found land I could claim. Stuck about a minute, then gave up.
+- The Explore button disappeared while the farm was building, then came back.
+- No "done" message when the farm finished. Only the food number went up.
+- Ranks: "Need 200 towns" (I have 1, Alden has 28), "1000 gross coin/day and 33% lead". It made me feel hopelessly behind.
+- **Didn't understand:** Levy focus / Commerce focus / Growth focus / Balanced focus (I left them alone), Counter (on the alliance box), Stage Muster (still), Relay Beacon (it's the big gold button on every tile, but I don't know why I'd want one), Abandon Territory (sounds scary, didn't touch), "gross coin/day", "Hold any path past the line for 24h", Victory race / "Nobody holding a path", Hyperfeed Seedstock, Crew / MOD, "+55 per batch regen", "Capacity 1,035 over cap" (still), the striped spiky green field next to my town, the big black tower thing to the east.
+
+**Almost-quit moments:** None really. The red "WAR" plus losing 3 tiles overnight gave me a jolt, but the truce offer with ready-made friendly messages calmed me down. The Ranks screen deflated me a little.
+
+**Delights:**
+- The truce screen: plain choices, and three ready-written polite messages ("Let's keep our border quiet."). I didn't have to think of what to say.
+- The "Your frontier" explanation. Three short lines and I finally understood garrisons. More of the game should be like this.
+- Building farms again: the glowing plots, "Build here", "✓ Queued", food going up to 4. My little town with four buildings looks sweet.
+- "City in ~5d", down from 9d. Something to look forward to.
+- The drone's blue sweeping circle over the mountains.
+- The Chronicle's "Last 24 hours" box is a nice idea.
+
+**Time to first meaningful action:** About 60 s (popups, then Diplomacy, then sending the truce offer).
+
+**Tech issues:**
+- After loading, the pane dropped the phone size again (frame 800x600). I set it again and it stayed at 750x1334. (harness, same as Day 1)
+- The alliance box's X needed two taps before anything happened, and then it counted as "Decline". The first tap may have been harness lag. Possibly harness.
+- The truce list shifted as I tapped (the "Another player." line appeared), so I ticked the wrong truce. There was also a missed "Show" tap in the Chronicle when a new line pushed the list down. That's layout shifting under the finger, which would happen on a real phone too.
+- The round cards icon (sealed charges) sits on top of the first words of the "Your frontier" explanation, so "Frontier." is hidden.
+- The "sealed charges" note popped up again on the map.
+- Load about 13 s ("Drawing your map... Step 5 of 5"). No low frame-rate prompt.
+
+**Mood:** 6
+
+**Open it again tomorrow?** Y. I want to see if Terra Incognita says yes to my truce, whether my town becomes a city, and whether I can afford the Hydrogarden. But I'd love the game to say "welcome back, here's what happened" when I open it, instead of three boxes, and I wish that X hadn't thrown away a friendship.

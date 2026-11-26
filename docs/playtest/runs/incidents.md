@@ -40,3 +40,4 @@
 - 2026-11-26 ~08:00: Henrik completed a kept House Charge (badge 0/2->1/2) on SHA 14201a71d (includes #2990 celebration); his diary mentions NO celebration card. Check whether the charge trigger fired. Also: his commit dialog showed odds rising with commitment (60->37%, 120->54%, 877->90%), so Jay's flat-37% may be specific to his attack type/target.
 - 2026-11-26 08:23-08:36: Gerald opened towns 4x on 2D with no crash: #2980 negative-arc fix confirmed live. Won tile kept enemy colour; ATTACK_TARGET_INVALID shown silently on stale tile sheet.
 - 2026-11-26 08:55: Priya sign-in: first harness login attempt bounced back to the sign-in screen silently; second attempt sat on "Securing session" ~40 s before loading. Harness-side login, but slow session check worth noting.
+- 2026-11-26 ~11:15: Rosa: closing (X) an incoming alliance offer declined it (Chronicle "You declined..."), no undo. Dismiss should not equal decline.
