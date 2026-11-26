@@ -95,6 +95,10 @@
   "d1-2340-explorer": {
    "finishedAt": "2026-11-25T23:07:26.831577+00:00",
    "summary": "Mood 6/10. Friction: floating mid-map 'Launch Attack' with no confirm started a war with Rosa while scouting (lag); hidden drone max range cost 4 drones on an unreachable relic"
+  },
+  "d2-0300-predator": {
+   "finishedAt": "2026-11-26T02:14:41.387932+00:00",
+   "summary": "Mood 3/10, rage-quit at 6 min. Friction: odds stuck at 37% on garrisoned tiles regardless of commitment; each failed attack also loses his staging tile + flag; refill was 56 min away when he woke"
   }
  },
  "lock": null

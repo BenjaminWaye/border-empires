@@ -112,3 +112,50 @@
 **Mood:** 4
 
 **Open it again tomorrow?** Y, but barely. Only to see whether the refill lets me hit that town again, and only if I can find a FOOD slot to build a fort first. If the odds stay pinned at 29–37% whatever I commit and every miss costs land, the 03:00 raid is off.
+
+## Day 2 · 03:08 · 6 min
+
+**Why I opened it:** 3 a.m. alarm raid. Verdigris is asleep, so I'm going to take their last garrisoned tiles and their town.
+
+**What I did:**
+- Opened to 309 / 1,230 manpower. Tapped the dial: "+266 in 0h 56m", "Manpower full in 12h 56m". **I set my alarm wrong.** The refill comes at ~04:04, not 03:00. My 4h guess from last night was off because the batch timer isn't tied to when I log off.
+- Chronicle: nothing new since 23:28 yesterday. 24h box: +181 claimed, −6 lost; Verdigris "took 4 of your tiles · you took 45 tiles · 5 attacks of yours failed".
+- Saw Integrity had dropped from 100% to 63% (shown on load, then on the next screen). Tapped it: "Too many sides of your land face open ground… Only 9% garrisoned". It's an economy meter, so I closed it.
+- Diplomacy: Verdigris "WAR · 8 garrisoned tiles · you have 22". The Map button there just dropped me back at my home view.
+- Chronicle "Show" on the Verdigris assault highlighted the row but kept the panel open. After I closed it, the camera was over open water.
+- World map (magnifier) → Diplomacy lens. Spotted a reddish notch inside my view box and tapped it. That jumped me to my own core, where two red Verdigris tiles sit *inside* my blob: (179, 239) and (181, 239).
+- Attacked (179, 239). Assault card: me 10 vs them 13 (garrison +30%), 37%. **Tapped Double: still 37%.** Went back to Normal 60 and confirmed. Ring timer "3s of 3" → "11s of 15", soldiers on the tile. **Attack Beaten Back. Lost (178, 239) and 60 manpower.** That was one of my flag tiles; flags went from 2 to 1.
+- Ranks now opens on a "Duke's Seat" victory race (town control, economic, diplomatic). Alden leads everything. Scrolled down to the score table: I'm still **#45 with 28**.
+- Last swing at (181, 239): 37% again, Normal. It placed a Hold flag at (182, 239) that mustered 47/150 for a minute (tracker said "Expanding…"), then "Battle 6s". **Beaten back again. Lost (182, 239), −60.** Flags 2 → 1.
+- Quit at 03:14.
+
+**What happened while I was away:** Nothing, apparently. No new Chronicle entries since 23:28. My remaining Hold flags just sat there. Manpower only went 150 → 309. The "Since you last looked" framing from last time wasn't there; the 24h box was the same numbers as before plus a Titanium survey clue.
+
+**Confusion points:**
+- **Refill timing.** "Refills every 4h" made me set a 03:00 alarm, but the next batch was at ~04:04. Nothing told me the batch clock when I logged off. I had to tap the dial at 3 a.m. to find out I'd woken up an hour early. ~1 min, and it killed the raid plan.
+- **Commit tiers still do nothing.** Normal 60 / Double 120 both show 37% on a garrisoned tile. Same as last session. So the only lever I have is "attack or don't".
+- I couldn't find Verdigris's land on purpose. Diplomacy → Map, Chronicle → Show and Profile all fail to take me to them. Only luck on the minimap Diplomacy lens worked. ~3 min.
+- Manpower bookkeeping: the dial stayed at 309 after the first −60 loss, then dropped to 278 → 233 as the new flag mustered. I still can't tell what a fight costs my pool.
+- The tracker label said "Expanding…" for what was an attack. Same as last time.
+- The failed attack takes my *staging* tile. Here that meant the flag tile itself, so each loss also deleted a flag. Nothing on the confirm screen warns me "if you lose, you lose (178, 239)".
+
+**Almost-quit moments:** I did quit, at 03:14 (6 of 20 min). Two more 37% losses, each giving a rank-#48 player one of my tiles and a flag. That's 5 straight failed attacks on garrisoned tiles across two sessions. It hits both of my quit triggers: defence always wins, and there's no way to break a turtle. Paying more doesn't move the odds, I can't afford Fortify (short 1 FOOD), and every miss feeds them land.
+
+**Delights:**
+- The battle card is still good-looking: ring timer, little soldiers walking onto the tile, a clear "Attack Beaten Back · −60 MP".
+- The new Victory race / Duke's Seat board finally shows paths to win and who leads them. That's the legible-power screen I wanted, even though it says I'm nobody.
+
+**Time to first meaningful action:** about 3 min to the first attack (most of it spent hunting for Verdigris's tiles).
+
+**Tech issues:**
+- Phone size 375x667. The frame was 750x1334 on every check, and the pane did not reset.
+- The screen lagged one action behind constantly (possibly harness). Several taps (Close on panels, the Diplomacy tab) seemed ignored, then landed later.
+- The same mis-tap as last session: my tap to close the defeat toast landed after it auto-dismissed, selected a tile, and my next tap on Ranks opened Build → Fortify instead. That's a real phone risk too.
+- The Close button on the Integrity panel was reported as off-viewport by the harness while visible on screen (possibly harness).
+- No 2D-fallback prompt.
+
+**Exploits / degenerate notes:** The defender gets a free +30% for garrisoning, and the attacker loses its origin tile on failure. That means sitting still and getting attacked is a land *gain*. A pure turtle beats a raider at 63:37 on every coin flip. Didn't test truce-breaking (no truce in play).
+
+**Mood:** 3
+
+**Open it again tomorrow?** N, probably. The fun part (taking the AFC, the region swarm) was Day 1 against ungarrisoned land. Since then, every fight against a garrisoned enemy is a 37% roll I can't improve, and losing costs me land. Unless the tiers actually raise my odds or I find a siege tool that cancels garrison, I'm not setting another alarm.

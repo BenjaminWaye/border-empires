@@ -49,3 +49,5 @@
 - 00:05 d1-2310-spender: mood 6. PD-hunt flag attacked a human player.
 - d1-2340-explorer (finished Thu 00:07, 27 min after slot start): Mood 6/10. Friction: floating mid-map 'Launch Attack' with no confirm started a war with Rosa while scouting (lag); hidden drone max range cost 4 drones on an unreachable relic
 - 00:07 d1-2340-explorer: mood 6. Accidental attack via unconfirmed Launch Attack; hidden drone range.
+- d2-0300-predator (finished Thu 03:14, 14 min after slot start): Mood 3/10, rage-quit at 6 min. Friction: odds stuck at 37% on garrisoned tiles regardless of commitment; each failed attack also loses his staging tile + flag; refill was 56 min away when he woke
+- 03:16 d2-0300-predator: mood 3, rage-quit. Fixed 37% odds + losing origin tile.
