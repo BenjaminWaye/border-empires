@@ -92,3 +92,6 @@
 - d2-2010-diplomat (finished Thu 20:33, 23 min after slot start): Mood 7: AI counter-offer from Freja was a highlight. Coin throttles diplomacy (11.5/day vs 9-16 per deal, ungarrisoned town not linked), and her own rejected offer's 30m cooldown blocks replying to a counter.
 
 - 2026-11-26 20:22 d2-2010-diplomat (Lena, 12 min late, 11/40 min): health ok, no deploy. Mood 7. Coin throttles diplomacy; cooldown blocks counter-offer reply; human alliance offers unanswered 23h; no messaging; bloc members not listed.
+- d2-2100-optimiser (finished Thu 21:31, 31 min after slot start): Mood 5, quit at 17/30 min. Desert charge (75% of Thramvault Waste garrisoned) still 'Not held' at 62/81 = 76.5% with no explanation.
+
+- 2026-11-26 21:12 d2-2100-optimiser (Priya, 11 min late, 17/30 min, quit early): Mood 5. Charge says Not held at 76.5% vs 75% target, unexplained (possible bug).

@@ -45,3 +45,7 @@
 - 2026-11-26 14:37: deploy in progress (other session merge) at Jay 14:30 slot; holding.
 - 2026-11-26 14:43: deploy b27542b6d (#2992) done; Jay starts late.
 - 2026-11-26 15:02: merged #2993 (always-visible frontier Garrison) in the 15:01-16:30 playtest gap; deploy expected done before 16:30.
+
+- 2026-11-26 21:12 before d2-2100-optimiser: staging /health ok but startupElapsedMs ~28 min, so a restart around 20:44 with no Deploy staging run in progress (not from this run). Slot started 11 min late.
+
+- 2026-11-26 21:30 Priya: Thramvault Waste charge (75% garrisoned) shows Not held at 62/81 (76.5%). Possible threshold/denominator bug; unverified.

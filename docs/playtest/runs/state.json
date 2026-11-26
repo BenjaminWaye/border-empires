@@ -167,6 +167,10 @@
   "d2-2010-diplomat": {
    "finishedAt": "2026-11-26T19:33:27.978511+00:00",
    "summary": "Mood 7: AI counter-offer from Freja was a highlight. Coin throttles diplomacy (11.5/day vs 9-16 per deal, ungarrisoned town not linked), and her own rejected offer's 30m cooldown blocks replying to a counter."
+  },
+  "d2-2100-optimiser": {
+   "finishedAt": "2026-11-26T20:31:06.935512+00:00",
+   "summary": "Mood 5, quit at 17/30 min. Desert charge (75% of Thramvault Waste garrisoned) still 'Not held' at 62/81 = 76.5% with no explanation."
   }
  },
  "lock": null

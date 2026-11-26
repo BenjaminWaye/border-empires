@@ -218,3 +218,48 @@
 - The upgrade-ready bubble steals map taps during multi-select (see above).
 **Mood:** 7
 **Open it again tomorrow?** Y. Garrison Many cuts the desert grind from 5 taps a tile to about 2 (plus the expand), and every number reconciled today. My next gate is a town, and I'm still waiting for the game to tell me what one earns and what my odds are before I spend the AFC pick or attack anything.
+
+## Day 2 · 21:13 · 17 min
+
+**Why I opened it:** My deep evening planning session. I wanted to finally work out what a town is worth, decide on the AFC pick I've been holding, and finish the Thramvault desert charge with Garrison Many.
+**What I did:**
+- HUD on load: coin **14**, food 1, Integrity 100%, manpower 4,430 (over cap), Dev 0/3. Chronicle Updates: town focus (Balanced / Growth / Levy / Commerce, each +20% to its own output and −10% to the other two). Still no base numbers for a town.
+- Guide "A town is this way: tap the mark, then Explore" → Show me (the Explore pill half-covers the button) → mark → GO (4/8 drones, 5m 48s). The drone "turned back at Tom's border".
+- Garrison Many ×3 batches on Thramvault sand: 4 tiles (−80), 11 tiles (−220), 8 tiles (−160), plus 2 single Garrisons (−20 each). Every deduction was exact. Tiles past the 3 dev slots queue up with numbered badges (1–8) on the map.
+- Diplomacy → Tom: "Another player", 58 garrisoned tiles vs my 53, **55.9 gross coin/day** vs my 11.5. Truce 12h/24h offered; I didn't send one.
+- Ranks / victory race: Town Control needs 200 towns (Alden 29); Economic needs 1,000 coin/day + 33% lead (Alden 477.9); a docks path (Tove 19/40). Me: 0 towns, 0 docks, 11.5/day.
+- AFC: installed **Relay Fabrication Line** (relays −67% manpower, instant, first 10 need no food slot).
+- Relay Beacon toward the town: now **17 m.p.** (was 70). Placed it on my west edge. Total cost was −77.
+- Economy, Integrity and Manifest checks (see model).
+**What happened while I was away:** Nothing hostile, 0 lost. **Prediction check:** I predicted 12 + ~4.7 h × 11.5/24 ≈ 14.3, and the HUD shows 14. Reconciles. Manpower was 4,430 when I left and 4,430 now. No leak.
+**Running model check:**
+- **Town value (derived, never shown):** Alden makes 477.9/day with 29 towns, so roughly **16 coin/day per town**. Tom makes 55.9 with about my tile count. Land itself earns nothing: Economy shows all my income as AFC +10.0 and Integrity +1.5. So towns are the whole economy, and the game never states a town's yield.
+- Beacon perimeter: 77 = 17 build + 3 neighbours × 20. That's the same mechanism as the palisade, and my 20-per-neighbour model held this time.
+- Manpower over cap: the dial's label says "no batch until you spend below it". That finally explains why batches "add nothing".
+- Drones: 8 → 6/8 after one failed flight, "+1 in 3h 56m". So a flight costs drones, and the route plot didn't say how many or warn that it would hit Tom's border.
+- Food 5/6 (Palisade ×5). The beacon took no food slot, matching the upgrade text.
+- Integrity stayed at 100% after the beacon (weak tiles went from 4 to 6). Last time a remote beacon cost me 4%, so an edge beacon seems safe.
+- Manifest: research costs 40 coin per item, 1/42 done. At 11.5/day that's about 3.5 days per item, roughly 140 days for the tree. Upgrade II is gated behind it.
+- **Charge does not reconcile:** the card says "Garrison 75% of Thramvault Waste". At **61/81** (75.3%) and then **62/81** (76.5%) it still says "Not held", after 5+ minutes. Earlier, 8 Garrison Many tiles only raised the count by 7, so one of the tiles I picked wasn't in the waste, and nothing told me.
+**Confusion points:**
+- "Not held" at 76.5% when the target is 75%. ~4 min; I spent 20 more mp testing a "strictly more than" theory. Not recovered.
+- The guide step "tap the mark, then Explore" never advances after exploring. The mark sits behind Tom's border, so the drone can't reach it. The guide sent me on a flight it couldn't finish. ~2 min.
+- The Chronicle "1 town" link lands on a fogged **Jungle (540,135)** tile ("Expand To: 22 expand, 220 manpower"), not on anything labelled as a town. I couldn't confirm a town is there, so I didn't commit to 22 expansions.
+- "Planetary Defense (46 tiles)" in the drone report is an "empire" profile (unranked, every stat a dash) tagged **Hostile**. Yet the same tile's log says "turned back at Tom's border". Who owns it? Is it a threat? ~2 min, not recovered.
+- Diplomacy lists only Tom as "met", though I've dealt with Alden before.
+- How charges complete: "Kept" vs "Held" is only explained in the "?" help. No Keep button shows on the card. (The 2 cards turned out to be kept already.)
+- A permanent AFC choice ("closes the other choices at this tier for this campaign") installs on a single tap with no confirm.
+**Almost-quit moments:** Yes, at the end. I passed the charge's stated 75% and it still says "Not held", and nothing explains it. That's exactly my "numbers that don't reconcile" trigger, so I closed early at 17 of 30 minutes. Also sobering: every victory path is 40–80× beyond me, and the Manifest at 40 coin/item on 11.5/day is a months-long grind.
+**Delights:** Garrison Many with **queueing** past the 3 dev slots, shown as numbered badges on the map: 25 tiles in ~25 taps instead of ~125. Every manpower deduction matched to the unit. The Relay Fabrication Line card is fully specified (what, how much, which slots), and its effect showed up instantly (70 → 17). Tom's profile shows gross coin/day, which finally gave me a yardstick.
+**Time to first meaningful action:** ~10 s (checked coin against my model on the HUD).
+**Tech issues:**
+- Final harness size **375x420** (frame 750x840). At 460 the first screenshot was fine, but the next came back as an 800x600 frame with the phone in the corner, the fourth session running.
+- Load ~12 s ("Securing session", 5 steps).
+- At 420 tall, the Manifest list shows about one row and item details never appeared. The Garrison Many panel covers the lower half of the map, so I had to pan before each batch (likely just the short harness viewport).
+- The guide's "Show me" button sits under the Explore pill.
+- The "Showing: Thramvault Waste" chip covers tile-sheet buttons (Expand To) and the beacon placement instructions, and it reappears after being dismissed.
+- Panels briefly render blank on scroll (Tom's deal sheet ~2 s).
+- Screens lag one action: a toast "Show" tap opened an Unexplored tile sheet; a close tap opened Bryn's profile from the victory race (possibly harness).
+- A drag on the map selected page text (blue highlight over the HUD) until the next panel opened.
+**Mood:** 5
+**Open it again tomorrow?** Y, reluctantly. The tools are now good (Garrison Many queueing, cheap beacons), but my goal just broke. I hit the charge's number and it won't count, and I still can't see what a town earns or reach one. If the charge flips to "held" overnight I'll forgive it. If not, I need the card to tell me what's actually missing.
