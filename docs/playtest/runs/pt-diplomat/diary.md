@@ -69,3 +69,52 @@
 - "Fogged — showing last known data" still overlaps the tile title on the tile sheet.
 **Mood:** 7.5
 **Open it again tomorrow?** Y. I have an ally, a paid truce with a neighbour who hates my ally, and Velvet Crown still pending. That's a triangle I need to manage tonight. I really want an "Ally replied / new diplomacy" badge on login and a way to message Surveyors.
+
+## Day 2 · 20:23 · ~11 min
+
+**Why I opened it:** Sofa, evening. My truce with Freja runs out at 00:41, Velvet Crown still hasn't answered, and I wanted to grow the bloc.
+**What I did:**
+- Opened the game: 12 coin. Again no badge or "while you were away" note, so I went straight to Diplomacy. Nothing had changed: Sent · 1 (Velvet Crown, waiting), Freja "TRUCE 4H 18M", Surveyors "ALLY".
+- Chronicle › Yours: nothing new since lunch. Chronicle › World: "Norrmark and Alden have sealed an alliance" and "Fiercest Attacker: Freja spent 5,245 manpower… came out 167 tiles ahead". So my truce partner is the sector's most aggressive empire, and she's at war with my ally. I needed that truce extended.
+- Freja's profile: just the flag, "Truce 4h 18m left", rank #11, Diplomacy and Show on map. Thin.
+- Freja deal: the header now lists "+3 Gifts and payments you've made us". **She remembers I paid her!** Prices: Extend 24h ~14 coin (I only had 12), Extend 12h ~9 coin.
+- Tried to haggle. Tapping the coin line opens a slider plus a number box. I typed 6 and the preview said "Freja would refuse: wants about 3 more coin." I sent it anyway → **"Truce declined"**. A moment later a **Requests · 1** card appeared with a Diplomacy tab badge: "Freja offers to extend your truce by 12h · you pay 9 coin" (Accept / Counter / Decline). A real counter-offer!
+- Tapped Counter, set 7 coin and tried to add 2 coin per day. The per-day box reset itself to 0, and the panel said "You recently made Freja this kind of offer." with the send button greyed: "Can offer again in 30m". So I couldn't counter her counter. Cancelled, then Accept → Confirm. Truce is now 16h 16m; coin 12 → 3.
+- Bloc building: scrolled the "Not met yet" grid for small empires that look like players. Sent Alliance offers to **Verdigris Compact** (5 tiles, "Let's grow side by side."), **Lena's Concord** (15 tiles, "Together we hold this region.") and **Terra Incognita** (19 tiles, "Let's grow side by side."). All three are "Another player.", "will decide for themselves", and cost nothing. Sent · 4 now.
+- Ally **Surveyors** deal screen: still "Already allied. Trade goods below." There's still nowhere to talk to them. Profile: rank #33. "Show on map" dropped me on a map with a pink hatched border, and I couldn't tell which land was theirs.
+- On the map I tapped a "!" marker, which opened my town Prismionharbor: **"Not garrisoned · Garrison to start coin"**. I hadn't realised my only town wasn't earning. Garrisoned it (food went 0 → -4, then -3). Garrisoned one more frontier tile with "Garrison Many".
+- Tried **Alden** again (the bloc leader). Alliance "wants about 16 coin… Its price is tribute". With Alliance picked there was no "Coin per day" option, only Coin. I had 3, so I didn't send.
+- Ranks › Diplomatic Dominance: "Alden leads 18684/57257 alliance-controlled land · leader 6738 tiles · 13 members"; "You · 235/57257". My closest path: Economic Ascendancy 1% (11.5 gross coin/day). Tapping "Alden leads" only opened Alden's profile ("NO PACT", #1). It doesn't list who is in the 13-member bloc.
+- Explore drone: +144 tiles, no new empires met. Map overview has a "Diplomacy" lens, but almost everything is black fog and my area is a few pixels, with no legend.
+- Chronicle › Ahead: "Manpower is full", "Development slots idle", "Good moment to come back in about 16h 11m, when a truce ends". The Manpower panel finally explained the big circle (5,614/1,035, over cap).
+- Last check of Diplomacy: still Sent · 4, nobody had answered. Put the phone down with 3 coin and nothing left to spend.
+**What happened while I was away:** Nothing to me personally: no new offers, replies or attacks. The game didn't say "nothing happened" either; I had to check Diplomacy and Chronicle to find that out. World news (Norrmark + Alden alliance, Freja's rampage) I only learned by opening Chronicle › World myself.
+**Confusion points:**
+- Haggling: the deal preview already tells me "would refuse, wants ~3 more", so a lowball is pointless. When I sent one anyway, Freja's counter came back, but my own counter was blocked by a 30-minute cooldown triggered by *my own rejected offer*. "Counter" is a dead button right when you need it. Stuck ~1.5 min; recovered by just accepting.
+- "Coin per day" accepted my typed 2 and then silently showed 0 again. No reason given (my income is too low? not allowed?). Its slider max was 2400 while my income is 11.5/day, which made no sense.
+- Coin per day is offered to players and to Freja (as a truce goods option) but disappears from the Alliance deal with Alden. I don't know the rule.
+- My only town sat un-garrisoned for a day and a half, so I wasn't earning coin. That's why every deal felt unaffordable. The guide card did say "Tap the marked town, then Garrison", but I skimmed it as a tutorial for builders. Nothing on the Diplomacy screen links "you can't afford this" to "garrison your town to earn coin". ~1 day lost.
+- Diplomatic Dominance shows Alden's bloc has 13 members, but I can't see who they are, and the chart initials (VE, HE…) aren't explained. As a bloc-builder that's the list I most want.
+- The diplomacy-lens world map is almost all black with my patch a few pixels wide, so it shows nothing about who's allied with whom.
+- The deal header still says "you have 9" / "you have 18" (garrisoned tiles) right next to coin. Same ambiguity as at lunch.
+**Almost-quit moments:** A small one at the counter-offer cooldown. I'd finally found a real back-and-forth and the game locked me out of my reply. Not a quit, but it deflated me. Also, all four of my outstanding offers to humans have no expiry and no sign the other side has even seen them.
+**Delights:**
+- **Freja counter-offered!** I lowballed, she declined and came back with her own terms in a Requests card with Accept/Counter/Decline. That's the first time an AI felt like it was negotiating *with* me.
+- "+3 Gifts and payments you've made us": past deals carry into future deals. That's diplomatic memory.
+- The Diplomacy tab got a red "1" badge when Freja's request arrived. Finally a notification.
+- World headlines (Norrmark + Alden alliance, Freja as Fiercest Attacker) turned my truce into a real strategic choice.
+- Diplomatic Dominance has real numbers (13-member bloc, 66% of land). The coalition win condition is concrete.
+- Chronicle › Ahead suggests when to come back ("when a truce ends"). Nice for a once-a-day player.
+**Time to first meaningful action:** ~45 s (opening Freja's deal to extend the truce); the extension itself was accepted at ~4 min.
+**Tech issues:**
+- Phone size 375x667 (frame 750x1334). One screenshot right after load came back as an 800x600 frame. I re-applied the size and it went back to 750x1334 for the rest of the session.
+- Alden's deal panel loaded its mood text late, which pushed the treaty buttons down; my first Alliance tap landed on nothing. Possibly harness lag, but the layout does shift after open.
+- My first "Extend 24h" tap on Freja's panel didn't register either (same late-loading shift?). Possibly harness.
+- The "Truce declined" toast and Freja's request card overlapped each other at the top of Diplomacy.
+- The "Town survey completed: Signs of Titanium" popup opened on top of an active "Garrison Many" selection; both panels were visible and stacked.
+- After sending an offer, the Diplomacy list rendered blank for ~2 s.
+- "PRISMIONHARBOR 18k · NOT GARRISONED" map label still bleeds through over the ally deal header.
+- Selected canned-message chip is barely distinguishable from unselected ones.
+- Couldn't scroll the Chronicle › World list with the scroll wheel (stayed on the first 5 headlines).
+**Mood:** 7
+**Open it again tomorrow?** Y. Three new alliance offers are out to small human empires, and my truce with the sector's fiercest attacker now lasts until tomorrow lunch. Freja's counter-offer is the best moment yet. But I'm broke after one deal a day (11.5 coin/day vs ~9–16 per deal), the human side is silent, and there's still no way to actually *talk*. If none of the three answer by tomorrow evening, my enthusiasm drops.

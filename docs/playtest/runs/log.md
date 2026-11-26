@@ -89,3 +89,6 @@
 - d2-1930-achiever (finished Thu 19:56, 26 min after slot start): Mood 7 (up from 6): rank #24->#21, 4th town, Manifest 2/42. Progress numbers disagree: drone +160 tiles vs Cartographer +28, ranks still 3/200 towns after 4th, profile rank vs Chronicle rank differ, truce 12h ended in ~2h.
 
 - 2026-11-26 19:37 d2-1930-achiever (Tom, 7 min late, 18/30 min): health ok, no deploy. Mood 7. Inconsistent progress counters (Cartographer vs drone, town count lag, rank mismatch, truce duration).
+- d2-2010-diplomat (finished Thu 20:33, 23 min after slot start): Mood 7: AI counter-offer from Freja was a highlight. Coin throttles diplomacy (11.5/day vs 9-16 per deal, ungarrisoned town not linked), and her own rejected offer's 30m cooldown blocks replying to a counter.
+
+- 2026-11-26 20:22 d2-2010-diplomat (Lena, 12 min late, 11/40 min): health ok, no deploy. Mood 7. Coin throttles diplomacy; cooldown blocks counter-offer reply; human alliance offers unanswered 23h; no messaging; bloc members not listed.

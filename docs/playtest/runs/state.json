@@ -163,6 +163,10 @@
   "d2-1930-achiever": {
    "finishedAt": "2026-11-26T18:56:52.615635+00:00",
    "summary": "Mood 7 (up from 6): rank #24->#21, 4th town, Manifest 2/42. Progress numbers disagree: drone +160 tiles vs Cartographer +28, ranks still 3/200 towns after 4th, profile rank vs Chronicle rank differ, truce 12h ended in ~2h."
+  },
+  "d2-2010-diplomat": {
+   "finishedAt": "2026-11-26T19:33:27.978511+00:00",
+   "summary": "Mood 7: AI counter-offer from Freja was a highlight. Coin throttles diplomacy (11.5/day vs 9-16 per deal, ungarrisoned town not linked), and her own rejected offer's 30m cooldown blocks replying to a counter."
   }
  },
  "lock": null
