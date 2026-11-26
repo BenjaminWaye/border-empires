@@ -171,7 +171,11 @@
   "d2-2100-optimiser": {
    "finishedAt": "2026-11-26T20:31:06.935512+00:00",
    "summary": "Mood 5, quit at 17/30 min. Desert charge (75% of Thramvault Waste garrisoned) still 'Not held' at 62/81 = 76.5% with no explanation."
+  },
+  "d2-2140-craftseeker": {
+   "finishedAt": "2026-11-26T22:09:22.406468+00:00",
+   "summary": "Mood 7. Empire rename fails silently again after the new confirm (still 'House DovetailHouse Dove'); coin stuck at 0 despite +28/day; Noname 42 in World news; yellow line artifact on 3D map."
   }
  },
- "lock": null
+ "lock": 1795728162.8516202
 }

@@ -86,3 +86,93 @@ Wall clock 17:11 to 17:22. I stopped early, well inside the 40-minute budget. Th
 **Mood:** 7
 
 **Open it again tomorrow?** Y. The AFC unfolding, the cynical biota line and a changelog updated *today* tell me real people are making this with care. I want to see the Concordance installation and whether the art gets a unifying pass. My mangled empire name and the anonymous credits are the two things nagging at me.
+
+## Day 2 · 21:40 · 20 min
+
+Wall clock 22:47 to 23:07, so 20 of my 30 minutes. This was not a quit. By the end the game itself said there was nothing worth doing: 0 coin, manpower full, and my truce offer was still waiting. I put the phone down. Phone size was 375x667. The frame was 750x1334, except one reading of 800x600 just after load. I re-applied the size and it held from then on.
+
+**Why I opened it:** The workshop was swept, and I wanted to know whether the two things nagging at me (my mangled name and the anonymous credits) were still there. I also wanted to look for that Concordance installation.
+
+**What I did:**
+- The Chronicle opened by itself, on Updates. I read the three new entries, then switched to Yours.
+- Tapped "Show" on "Lost 2 tiles to Norrmark", then closed the Chronicle to see the map.
+- The guide ("Raise a muster flag on a marked border tile") led me to Show me, then Stage Muster on a grain tile, then the confirm. A flag went up and a "First Muster Flag Placed!" tip appeared.
+- The guide's last step said to offer a truce. In Diplomacy, Norrmark offered: Truce 24h, with the preset message "Let's keep our border quiet." The offer is still waiting (23h 53m left).
+- Looked at the Manifest (next research costs 40 coin; I have 0) and the Towns list (Lothwatch makes 15 coin/day).
+- Tapped the coin counter. The Economy sheet says +28/day with no upkeep, yet I hold 0 coin after a whole day away.
+- Garrisoned a sand frontier tile from the "!" pin.
+- Sent a drone south: +22 tiles, 4 grain, and 1 empire (Norrmark's blue-striped, spiked land right next to me). It offered "Launch Attack" at 100% odds. I declined, because my truce offer was still out.
+- Read the Chronicle → Ahead and World tabs.
+- In Lothwatch: Build Farm Plot, then placed it on a glowing plot. Previewed Commerce focus and confirmed it.
+- Looked through the Military (Fortify) and Infrastructure (Relay Beacon) build lists.
+- Settings → Account → Edit Name: typed "House Dovetail", then Save Changes, then a new "Change empire?" confirm, then Change. **The name did not change.**
+- Photo mode: looked at the town and the new farm plots up close.
+- Ranks ("The Duke's Seat").
+- House Charges → Concordance → Show on map. Sent a drone into the dotted search circle. It found a dormant **Reclamation Works** relic held by "Red Reaper", not the Concordance beacon.
+- Settings → Credits again.
+
+**What happened while I was away:**
+- **What the game told me:**
+  - The Chronicle "Yours" tab: "Last 24 hours: +0 claimed, -2 lost". "Norrmark took 2 of your tiles" at 18:00, and before that, at 17:56, "Foreign scouts sighted at your border". Town Control went from 0% to 1%. Clear and honest; I liked it.
+  - Three new Updates: a clearer frontier tip, a town-focus preview step, and a fix for progress numbers.
+- **What I noticed myself:**
+  - **Coin was 0**, even though the Economy sheet promised +28/day with "Upkeep: None". Nothing explained where a day's income went.
+  - The Norrmark tiles are drawn as blue diagonal stripes with sawtooth spikes along the edge. That is clear and a little menacing, in a good way.
+
+**Confusion points:**
+- **The name change silently fails again.** On Day 1, Save Changes did nothing. Now there is a proper confirm step ("Change empire? Once per Sector Contest. Name: House Dovetail"), so someone clearly worked on this. I tapped Change. The dialog closed and Settings still read "House DovetailHouse Dove". No error, no toast, no "you've already used your change". Stuck about 1.5 min; not recovered. This is my second evening with a garbled name on the Ranks, and the screen never tells me why. It's the thing most likely to sour me.
+- **Zero coin with +28/day.** I expected about 28 coin waiting. Did a day's income vanish, or was I spending it somewhere without knowing? About 1 min; not recovered. It also blocks the next Manifest research (40 coin), so it stalls me.
+- **The top bar food number disagrees with the Economy sheet.** The top bar says "4" (later "5"); the Economy sheet says "2 / 6 · 4 free". I worked out that the bar shows the *free* slots, but nothing labels it that way.
+- **The Commerce confirm button is hidden.** Tapping Commerce marked it "PREVIEW", but the "Confirm Commerce" button sat under the Build panel. I only found it by scrolling the town header up. About 30 s; recovered. The preview itself is good (coin 18 +3/day, MP 90 −10, city ~58h +6h). It's an honest trade-off shown before I commit.
+- **The House Charges search area disappears.** The dotted circle vanished as soon as I tapped Explore, so I had to aim the drone from memory. Recovered, but it's the moment I most needed the circle.
+- **"View relic installation" looks like a link but does nothing** in the relic's Details. Tried once.
+- **The relic sheet header is crowded.**
+  - The House Charges deck button (0/2) sits on top of the tile title and the "Hostile" chip.
+  - The "Fogged — showing last known data" pill squeezes "RECLAMATION WORKS (600, 200)" onto three broken lines.
+- **Odd ownership on the relic tile.** It says it's held by "Red Reaper", and also "Frontier territory — not yet garrisoned". I wasn't sure whether it's someone's or no one's.
+- **Duplicate Launch Attack buttons again.** One floated over the map and one was in the sheet, for the same tile (same as Expand To on Day 1).
+
+**Almost-quit moments:** None. The name failing again stung, but it reads as a bug, not a soulless game.
+
+**Delights:**
+- **Writing that sounds like this world:**
+  - The World tab reads like a little broadsheet: "Oskar is bleeding worst: 299 tiles lost, more than any empire, leaving their realm 11% smaller." Another: "The front between Surveyors of Dunmore and Freja changed hands 39 times today." "Surveyors of Dunmore" is a lovely name.
+  - "Town folk farm a plain support tile." Plain and specific, like a person explaining their own village.
+  - "The Duke's Seat" as the name of the victory race. Thunder Bastion and Titanium Bastion as fort tiers.
+  - The loading quote: "To hold nothing is to owe everything." (The Writ of Sectors). Another in-world saying, like the Provender line yesterday.
+- **Truce preset messages:** "Truce while we both grow?", "This fight costs us both. Let's stop.", "Let's keep our border quiet." Short and human, and they let a shy player be polite without typing.
+- **The Chronicle → Ahead tab** told me plainly: "Manpower is full. The next batch… adds nothing until you spend some." It was useful, and not a nag to buy anything.
+- **Photo mode, close up:** the farm plots are little octagonal domes with glowing crop rows, joined to the town by thin conduit lines. Somebody modelled the connections between buildings. I love that.
+- **Respect:** I still see no store, no premium currency and no "come back for your reward" popup. The game was happy to tell me "nothing to do, go to bed".
+- **Settings sub-pages now have a "‹ Back" button**, separate from Close. That fixes my Day 1 complaint. I noticed, and I appreciated it.
+
+**Art judgement (this session):**
+- **Manifest and Build thumbnails** (Manufactory, Reclamation Works, Farm Plot): up close these are small *renders of the low-poly 3D models*, the same dark metal with gold windows. That eases yesterday's worry. They match the models exactly, and no AI tool would keep that consistency across a set. Hand-made, about 85% sure.
+- **The Hyperfeed research icon** (a glowing green atom in a ring) is still the soft, glossy one. It's the odd one out next to the model renders. Suspicion down to about 15%: I zoomed in and found no melted detail, just a different finish.
+- **The Relay Beacon build icon** is a thin *line drawing* on black, a third icon style beside the rendered thumbnails and the flat silhouettes.
+- **The Fortify icon** was an empty box at first and filled in a second later (late loading, not an art problem).
+- **Quest-card art** (the Concordance stepped tower, the Three Metropolises towers) is still flat placeholder blocks: honest, but unfinished.
+- **The muster flag model and the tiny garrison figures** are too small to judge at phone zoom; nothing looked off.
+- **Overall:** still several visual languages, but the 3D side is clearly one hand. Nothing I'd call AI.
+
+**Writing judgement:**
+- **"House Noname 42"** in the World tab ("Norrmark lost 712 manpower in a single assault on House Noname 42"). That's a placeholder leaking into the prose, and it broke the spell of an otherwise lovely broadsheet.
+- **Credits** still only say "Made by Wayepoint Studios". Today I read it as "Wayepoint"; yesterday I wrote "Waypoint". Either it's a typo in the one line about the makers, or I misread it yesterday. I'm not sure which. Either way, still no names.
+- **Still a few machine-ish strings:** "70 m.p. (20 garrison + 50 build) · 8s total", "+2 FOOD slot".
+- **No hype words anywhere.**
+
+**Time to first meaningful action:** About 60 s. The game opened on the Chronicle; I read it, then tapped Show on the lost tiles. Raising the muster flag came at about 90 s.
+
+**Tech issues:**
+- **Load:** "Securing session… (6s elapsed)" then the map, about 14 s in total.
+- **Frame size:** the viewport briefly reported an 800x600 frame after load (same as Day 1). After I re-applied 375x667 it was 750x1334 for the whole session (harness).
+- **Screenshots** repeatedly failed with "Browser pane is not displayed" until I re-fronted the tab (harness).
+- **A glowing yellow horizontal line runs straight across the 3D map** at a fixed screen height, through my farms and the sea, in every map view. It looks like a rendering artifact (or an unexplained boundary). I couldn't tell which, so I'm noting it.
+- **Name change:** "Change" confirmed, then silently not applied (see above).
+- **Settings remembered its scroll position.** My tap meant for Credits landed on "Join the Discord", which tried to open discord.gg; the test browser blocked it (possibly harness).
+- **The Commerce focus showed "ACTIVE"** after a refill, but the town summary card briefly showed the Balanced numbers (+15/day) before updating to +18/day.
+- **No 2D-map prompt appeared.**
+
+**Mood:** 7
+
+**Open it again tomorrow?** Y. The World broadsheet, the farm-plot conduits and the truce presets keep convincing me there are people here who care, and I want to know if Norrmark accepts. But if my name is still "House DovetailHouse Dove" tomorrow, with no explanation, and the coin is still at zero, my patience will start to wear thin.

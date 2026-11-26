@@ -95,3 +95,6 @@
 - d2-2100-optimiser (finished Thu 21:31, 31 min after slot start): Mood 5, quit at 17/30 min. Desert charge (75% of Thramvault Waste garrisoned) still 'Not held' at 62/81 = 76.5% with no explanation.
 
 - 2026-11-26 21:12 d2-2100-optimiser (Priya, 11 min late, 17/30 min, quit early): Mood 5. Charge says Not held at 76.5% vs 75% target, unexplained (possible bug).
+- d2-2140-craftseeker (finished Thu 23:09, 89 min after slot start): Mood 7. Empire rename fails silently again after the new confirm (still 'House DovetailHouse Dove'); coin stuck at 0 despite +28/day; Noname 42 in World news; yellow line artifact on 3D map.
+
+- 2026-11-26 22:47 d2-2140-craftseeker (Ines, ~65 min late after deploy waits, 20/30 min): Mood 7. Rename fails silently after confirm; coin 0 vs +28/day; House Noname 42 in news; fixed horizontal yellow line in 3D; Confirm Commerce hidden under Build panel; relic link dead.

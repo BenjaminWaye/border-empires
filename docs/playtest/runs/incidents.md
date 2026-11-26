@@ -51,3 +51,7 @@
 - 2026-11-26 21:30 Priya: Thramvault Waste charge (75% garrisoned) shows Not held at 62/81 (76.5%). Possible threshold/denominator bug; unverified.
 
 - 2026-11-26 21:53-22:18 deploy guard: Deploy staging runs from other sessions merges (#3000/#3001/#2998 at 21:42, then 1eee22089 at 22:07) kept staging deploying past 25 min; d2-2140-craftseeker not started, unlocked, next tick retries.
+
+- 2026-11-26 22:22-22:43 deploy guard: two more Deploy staging runs (1eee22089, b34cba278) from other sessions; staging stable at 22:43 on b34cba278. d2-2140-craftseeker starting ~63 min late. Merge-freeze hook added (user-level) to stop merges during slots.
+
+- 2026-11-26 23:00 Ines: empire rename confirm closes with no change/error (second failure after #2982); possible bug.
