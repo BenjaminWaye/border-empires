@@ -92,3 +92,55 @@
 - No frame-rate prompt.
 **Mood:** 6
 **Open it again tomorrow?** Y, cautiously. The AI diplomacy model is real and the rules mostly hang together. But I need proof tomorrow morning that coin can grow faster than a few per day, or this becomes a waiting game.
+
+## Day 2 · 07:53 · 13 min
+
+**Why I opened it:** Morning train. I wanted proof that coin can grow faster than a trickle, and to know what became of my truce.
+**Strategy going in:** Answer the coin question, then probe the AI and diplomacy again. Along the way I found a charge I had kept, "The Correction of House Noname 42" (capture and garrison their AFC and hold it to the end, +2 Domain). Their AFC is 3 tiles from my town, so my plan became: take it by force, then offer a truce to lock in the gain.
+**What I did:**
+- On load: coin 1 → 8 overnight (as expected at 11/day), food −1, Integrity 100%. The Chronicle didn't open by itself this time.
+- Diplomacy: my truce to Noname 42 had disappeared. No "expired" or "declined" record anywhere. I had also met a new empire, House Vellichor. Both are "Another player", so my only neighbours are humans and the AIs (Alden, Rowan…) are still "not met".
+- Garrisoned a grain tile through the guide. Food went from −1 to 0, and the Economy panel then showed **Towns +10/day**. Income doubled to 22.5/day. So last night's missing town income was simply an unfed town. Good to know, but nothing told me that.
+- Read the victory race: five paths (200 towns; 1,000 coin/day with a 33% lead; 80% of one resource; 40 docks, 55% of the world's; 66% of land for an alliance). You must hold one past its line for 24h. Alden leads towns 28/200 and Solveig titanium 30/264. Nobody is close. These are real, distinct win conditions.
+- Alden's profile shows 507.9 coin/day against my 22.5. The economy scales a lot with size, so the trickle is just my size. That answers my main worry.
+- **War:** "March Attack from New Flag" on their land. The commit dialog shows a clear curve: 60 m.p. → 37%, 120 → 54%, 877 → 90%. I sent 877 and the flag fought its way in tile by tile. Captured tiles show "Holding captured ground 00:13"; you must extend reach before you can garrison. I built a Relay Beacon (instant) and redirected the flag at the AFC with 712 more. After ~6 minutes the AFC fell. Its hold timer ran out, it became "Your garrisoned land", and the charge badge went **0/2 → 1/2**.
+- Side effects I noticed: Integrity fell from 92% to 79% while my land was a long thin captured strip and recovered to 92% after the capture. My town's growth paused ("nearby war, resumes in ~59m"). Manpower went 5,989 → ~4,300. War has real costs.
+- Queued Commerce focus on my town (it starts in 1h; no text says what it does). Ticked "garrison farm tiles automatically", which queued a numbered list of farm tiles 1–6.
+- Offered Noname 42 a 24h truce with the message "This fight costs us both. Let's stop." Still waiting.
+- **AI probe:** Rowan's price for a truce went 17 → 26 coin since yesterday, with no new modifier shown. I tried to buy him with an unaffordable tribute (48 coin/day when I have "0/day spare"). The text said he "counts Coin per day only up to your spare income", but the shortfall dropped to 0 anyway, so I sent it. He **countered immediately**: my full 11 coin, up to 2 coin/hour and 4 FOOD supply slots for 7 days. I declined. The AI saw through the bluff and named its own price.
+- Tried 3 Explore drones into fog: "Action failed · Explore past your own land."
+- Stopped after 13 minutes. The Ahead tab said manpower is full and dev slots are idle. Everything strategic left costs coin I don't have. Nothing more worth doing, so I quit early.
+**What happened while I was away:** The game said +17 tiles, +1 town in 24h, a new Crystal clue and a new contact (Vellichor). What I noticed: my truce offer vanished without a word. Later in the session Vellichor showed as **WAR** with no explanation (I never attacked them on purpose; maybe my flag took one of their tiles?). Noname 42 went WAR → MET a few minutes after my attack ended.
+**Did the game let me execute my plan?** Yes, and that is the first time. The charge gave a concrete goal, and the war took about 6 minutes of real decisions (commit size vs odds, reach, beacon placement). The objective ticked over. Comparable to a quick EU4 siege: the numbers were clear and the costs real. Locking the gain with a truce is still pending, because the other side is a human.
+**Confusion points:**
+- Truce offer from yesterday silently vanished. I expected an "expired" or "ignored" note in the Chronicle. Not recovered.
+- Vellichor at WAR with no cause shown, and the profile doesn't explain it. Noname 42 dropped from WAR to MET on its own. What starts and ends a war? ~1 min, not recovered.
+- Flag tracker "45 / 969" while also saying "Not enough manpower for the nearest target", even though I had 5,900 manpower. It took ~3 minutes to work out that the bar is manpower held in the flag. Recovered.
+- My first march target was a sand tile (568,175), not the AFC. 3D tile picking again chose the neighbour of what I tapped.
+- Garrison on the captured AFC did nothing: no cost, no message. The real rule (wait for the hold timer, or extend reach) only appears in an ⓘ tooltip. ~1 min, recovered.
+- The manpower orb said "1,170 over cap" at 5,989 and still said "1,170 over cap" at 4,306. The march slider maxed at 1,170 both times. Which number is real?
+- Rowan's deal text: "wants about 0 coin for this, more than you can offer" is self-contradictory. It says tribute only counts up to spare income (0/day), but adding 48/day still closed the gap. Why is my spare income 0 when I earn 22.5/day?
+- The Coin per day slider goes to 2,400 when I earn 22.5. That's misleading, even if the AI counters sensibly.
+- The town list says 6.2 coin/day, while the town card and Economy panel say +10/day.
+- The guide still asks me to garrison food (2/4) when food is +7 surplus.
+- Commerce focus: tapping it queued it straight away (starts in 1h) with no description of its effect and no confirmation.
+- Explore: in fog, it accepted 3 targets and then failed with "Explore past your own land."
+**Almost-quit moments:** None. I stopped early by choice: with manpower full, slots idle and 11 coin, the remaining levers all wait on income. That is the "waiting is the main activity" risk, but today had enough real decisions first.
+**Delights:**
+- The odds curve on the march commit (37/54/90%). Honest diminishing returns, like a CK/EU combat preview.
+- War has three visible costs: Integrity drops while your land is ragged, town growth pauses ~1h, and manpower bleeds. No free conquest.
+- The House Charge gave war a *reason*: a grievance with flavour text ("sold our landing charts…") and a concrete target near me. That's coherent fiction driving play, and better than most mobile 4X.
+- **Rowan's instant counter-offer.** The AI didn't take my bluffed tribute and came back with its own terms (lump sum, tribute and food slots). That's genuine negotiation, and more than Civ VI's AI ever does.
+- Auto-garrison farms with a numbered queue, so the chores are automated away.
+- Finally understanding that an unfed town makes no coin; once fed, income doubled.
+**Time to first meaningful action:** ~60 s (garrisoned a grain tile via the guide; the war started about 2 min in).
+**Tech issues:**
+- Phone frame **375x580** gave a clean 750x1160 frame from the first screenshot; no rescaling.
+- Several taps landed one screen late (possibly harness): "Show me" from inside Diplomacy did nothing, a Commerce-focus tap closed the town panel, a Details tap ticked the "garrison towns automatically" checkbox after the sheet re-laid out, and closing a toast in explore mode queued a drone target.
+- The charges badge overlaps tile-sheet controls on every sheet ("G[badge] Many…", the hold tooltip text, the Vellichor card). It blocks reading and tapping.
+- 3D picking chose neighbouring tiles (sand instead of the AFC; the flag tile instead of the beacon target).
+- get_page_text kept returning a hidden Empire Integrity article instead of the visible panel (harness-side, noted only).
+- "Page navigated during drag" on one map pan (harness).
+- No frame-rate prompt.
+**Mood:** 7
+**Open it again tomorrow?** Y. Today the game passed two of my tests: the war was a real decision with real costs, and the AI negotiates instead of rubber-stamping. I still want to know whether Noname 42 answers my truce, why Vellichor is at war with me, and whether coin ever lets me act on the diplomacy I can now see.

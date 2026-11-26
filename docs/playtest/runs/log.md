@@ -53,3 +53,5 @@
 - 03:16 d2-0300-predator: mood 3, rage-quit. Fixed 37% odds + losing origin tile.
 - d2-0325-snacker (finished Thu 03:39, 14 min after slot start): Mood 7/10. Map in ~10s, drone out at 20s, 2 Expands. Friction: guide card + '3 sealed charges' bubble keep reappearing after dismiss; two Expand To buttons at once; expanded tiles stay pale pink (unclear if claimed)
 - 03:42 d2-0325-snacker: mood 7. Cluttered overlays re-appear; unclear claim state.
+- d2-0740-strategist (finished Thu 08:07, 27 min after slot start): Mood 7/10 (up from 6). Captured Noname 42 AFC, completed kept House Charge (0/2->1/2); AI counter-offered his bluff. Friction: diplomatic status changes unexplained (truce offer vanished, Vellichor at WAR, Noname 42 WAR->MET)
+- 08:07 d2-0740-strategist: mood 7. Charge completed via war; diplomacy states change silently.

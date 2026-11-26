@@ -37,3 +37,4 @@
 - 2026-11-25 21:46-22:52: harness usage limit paused all agents (Lena mid-session); merge window for pending UI PRs moved to 00:45-02:30.
 - 2026-11-26 ~00:00: SUSPECTED BUG: Claire set her muster flag to "Hunt Planetary Defense" and it attacked Henrik (human persona) and took 6 tiles; her pending 24h truce offer to him was silently withdrawn. Name-box fix (#2982) confirmed working for her.
 - 2026-11-26 03:07: Day 2 starts; staging SHA 14201a71d (#2989 UI type + #2990 unlock celebration deployed).
+- 2026-11-26 ~08:00: Henrik completed a kept House Charge (badge 0/2->1/2) on SHA 14201a71d (includes #2990 celebration); his diary mentions NO celebration card. Check whether the charge trigger fired. Also: his commit dialog showed odds rising with commitment (60->37%, 120->54%, 877->90%), so Jay's flat-37% may be specific to his attack type/target.

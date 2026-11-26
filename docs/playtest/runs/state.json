@@ -103,6 +103,10 @@
   "d2-0325-snacker": {
    "finishedAt": "2026-11-26T02:39:51.742707+00:00",
    "summary": "Mood 7/10. Map in ~10s, drone out at 20s, 2 Expands. Friction: guide card + '3 sealed charges' bubble keep reappearing after dismiss; two Expand To buttons at once; expanded tiles stay pale pink (unclear if claimed)"
+  },
+  "d2-0740-strategist": {
+   "finishedAt": "2026-11-26T07:07:19.273694+00:00",
+   "summary": "Mood 7/10 (up from 6). Captured Noname 42 AFC, completed kept House Charge (0/2->1/2); AI counter-offered his bluff. Friction: diplomatic status changes unexplained (truce offer vanished, Vellichor at WAR, Noname 42 WAR->MET)"
   }
  },
  "lock": null
