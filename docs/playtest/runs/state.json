@@ -123,6 +123,10 @@
   "d2-1040-grandparent": {
    "finishedAt": "2026-11-26T10:18:19.302006+00:00",
    "summary": "Mood 6/10 (up from 5). Liked truce screen with ready messages, frontier explainer, farms. Friction: 3 stacked popups on open; X on an alliance offer silently DECLINED it (irreversible); never learned why she's at WAR or lost 3 tiles overnight"
+  },
+  "d2-1230-diplomat": {
+   "finishedAt": "2026-11-26T11:42:23.066498+00:00",
+   "summary": "Mood 7.5/10. Surveyors of Dunmore (human) accepted alliance; paid truce with Freja via Suggest deal. Friction: no 'while you were away' summary/badge for diplomacy replies; no way to message a human ally"
   }
  },
  "lock": null

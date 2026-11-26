@@ -63,3 +63,5 @@
 - 10:28 d2-1015-snacker: mood 7. Guide card + charges bubble keep coming back.
 - d2-1040-grandparent (finished Thu 11:18, 38 min after slot start): Mood 6/10 (up from 5). Liked truce screen with ready messages, frontier explainer, farms. Friction: 3 stacked popups on open; X on an alliance offer silently DECLINED it (irreversible); never learned why she's at WAR or lost 3 tiles overnight
 - 11:24 d2-1040-grandparent: mood 6. X on alliance offer = decline; stacked popups.
+- d2-1230-diplomat (finished Thu 12:42, 12 min after slot start): Mood 7.5/10. Surveyors of Dunmore (human) accepted alliance; paid truce with Freja via Suggest deal. Friction: no 'while you were away' summary/badge for diplomacy replies; no way to message a human ally
+- 12:48 d2-1230-diplomat: mood 7.5. Alliance accepted; no away-summary, no messaging.

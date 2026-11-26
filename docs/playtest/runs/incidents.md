@@ -41,3 +41,4 @@
 - 2026-11-26 08:23-08:36: Gerald opened towns 4x on 2D with no crash: #2980 negative-arc fix confirmed live. Won tile kept enemy colour; ATTACK_TARGET_INVALID shown silently on stale tile sheet.
 - 2026-11-26 08:55: Priya sign-in: first harness login attempt bounced back to the sign-in screen silently; second attempt sat on "Securing session" ~40 s before loading. Harness-side login, but slow session check worth noting.
 - 2026-11-26 ~11:15: Rosa: closing (X) an incoming alliance offer declined it (Chronicle "You declined..."), no undo. Dismiss should not equal decline.
+- 2026-11-26: cross-persona: Lena saw "Rosa's Garden II declined your alliance" - that was Rosa tapping X on the offer (X = decline), not a deliberate refusal.
