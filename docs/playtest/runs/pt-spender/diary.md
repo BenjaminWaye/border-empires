@@ -113,3 +113,66 @@
 **Mood:** 6
 
 **Open it again tomorrow?** Y. The name fix and the patch notes win me back a bit, and my food economy finally works. But I've now looked everywhere twice and there's nothing to buy, and the accidental attack on Henrik leaves a bad taste. I'll check whether he accepted or hit back. If there's still no way to support the game or dress up my House, I'll drift.
+
+## Day 2 · 23:10 · 10 min
+
+(Real wall clock 23:36–23:46 on 26 Nov. Phone size 375x667, frame 750x1334 confirmed first try, no pane resizes. Stopped at ~10 of 20 minutes: I'd checked the shop question again, used my build slot and two drones, and was 2 coin short of the only thing I wanted.)
+
+**Why I opened it:** Only session today, on the sofa. Wanted to see whether Henrik hit back after my accidental attack, and whether there's finally something to buy.
+
+**What I did:**
+- Loaded straight to my map in ~11 s ("Securing session" card with a nice lore quote). Coin 38, food +7, Integrity 84%.
+- Diplomacy: "Empires you've met · 0". Henrik is gone from the list even though we fought.
+- Chronicle: "Henrik took 1 of your tiles · you took 10 tiles · 1 attack of yours failed". Last night's "assault" took 8 tiles including his Automated Fabrication Complex. Updates tab: 7 fixes today (town focus, drone timer, progress numbers). Nothing about a shop.
+- Settings: same list as before. Manifest: next research 40 coin, I have 38. **No "buy coin" button.**
+- Explore → tapped fog → Go: +10 tiles, 1 waystation, 3 grain.
+- Profile: rank #40 → #33, name still House Marlowe. A secret goal, "The Correction of House Henrik · Held since Wed 23:50". Tapped the emblem: nothing to customise.
+- House Charges: the Henrik card asks me to "capture and garrison an AFC founded by House Henrik". So my "accidental" attack was what the game wanted.
+- Towns → switched focus to Commerce. Preview first: 18.0 → 21.6 coin/day, manpower and growth a bit down. Then ✓ to confirm. Built a second Farm Plot (150 MP, 1 min). Food 7 → 8.
+- Expanded one sand tile by the coast (14 MP, ~8 s). Two more "sand" taps were actually "Sea".
+- Second charge (garrison 50 tiles in Stormarkeep Barrens) → "Show on map" puts a dotted circle in the fog. Two drones into it: +107 tiles and met **Elin**, then +47 more.
+- Diplomacy → Elin ("Cautious. Elin is looking for peace: their food is running out"). Tried Alliance + 4 food for 5 coin. The panel warned upfront: "Elin already has 16/16 active supply agreements… will be refused". Plain alliance: "wants about 10 more coin". Truce 24h: "wants about 8 more coin". Cancelled.
+- Tapped Elin's land: "Hostile", and the big gold primary button is "March Attack from Flag (0, 95)". Closed it.
+- Ranks: victory race tracks and standings, no season pass or reward track. Diagnostics: tech info and bug-report buttons, no app-store links. Put the phone down.
+
+**What happened while I was away:** Game told me (Chronicle summary): +25 tiles, -1 lost, 2 built, Henrik took 1 tile back. Victory path "Economic Ascendancy 2% → 1%". Coin went 3 → 38, rank #40 → #33. What I noticed myself: Henrik vanished from Diplomacy, and my truce offer to him never got an answer anywhere.
+
+**Confusion points:**
+- Henrik isn't under "Empires you've met" any more, even though the Chronicle has him attacking me and me holding his AFC. Expected him listed with WAR status. I couldn't find any way to talk to or make peace with him. Didn't recover.
+- Elin is "looking for peace" but wants 8 coin even for a truce, while our borders don't touch. That doesn't feel like someone desperate for peace. The panel's honesty about refusals is great though (~1 min, understood).
+- Shallow coast reads as beach. Two taps I thought were sand were "Sea (2,96)" and "Sea (1,96)" (~30 s).
+- The second Explore waypoint snapped to the edge of revealed land instead of the fog I tapped. Got +47 anyway.
+- Tapping "Elin" on the explore result card gave no visible response, tried twice. The camera may already have been on Elin's land.
+- Being 2 coin short of a 40-coin research with ~1.5 h to wait is the exact moment a lot of games say "buy coin". This one doesn't, which I respect. But it was also the moment I'd have paid a little to "support the devs" and got a bonus cosmetic.
+
+**Almost-quit moments:** None. Mild drift feeling at the end: I'd done my chores and there was nothing to look forward to or spend on.
+
+**Delights:**
+- Town focus preview → confirm is exactly right: I can see 18.0 → 21.6 coin/day before I commit. Honest numbers.
+- The diplomacy panel tells you upfront why a deal would be refused and what the AI wants. No wasted offers.
+- House Charge "Show on map" draws a dotted target circle in the fog, a nice little quest hook. The charge cards' art and lore text ("struck our House's name from a chart we paid to survey") are lovely.
+- Farm plot location now reads "(0, 89)" next to my town (0, 90). Yesterday's odd coordinate is fixed.
+- Rank #33 overnight and a secret goal held. Feels like progress without grinding.
+- Still zero sales pressure: no popups, no timers to skip, no ads, nothing for sale.
+
+**Monetisation log (persona focus):**
+- Shop/store/premium/cosmetics/supporter/subscription: **none, third session in a row.** Checked Chronicle → Updates, Settings (incl. Diagnostics), profile/emblem, Manifest, Towns, Ranks (no season pass), Diplomacy.
+- Real-money prices seen: none. In-game: research 40 coin (I have 38, ~30.8 net coin/day), Elin's alliance ~10 coin tribute, truce ~8 coin, Farm Plot 150 manpower, Relay Beacon 50 manpower, expand 14 manpower.
+- Timers: town focus "Next refill 1h 09m", city "~3.7d", explore ~1–1.5 min, farm 1 min. No pay-to-skip anywhere.
+- Pay-to-win: none. Pressure tactics: none. Coin stays earn-only.
+- Where I'd have happily paid but couldn't: a crest/banner for my plain "H" emblem (tapped it, nothing); alternate art frames for House Charge cards; a "supporter" badge on my profile, which already has a Share Profile button that would show it off; a season pass with cosmetic-only rewards on the Ranks page.
+
+**Time to first meaningful action:** ~15 s (load, then straight into Diplomacy to check on Henrik).
+
+**Tech issues:**
+- Load ~11 s, no errors.
+- House Charges badge still sits over the tile-sheet title on the flag tile (Sand (0, 95)).
+- "Fogged — showing last known data" label squeezes the tile title into a narrow column ("FOREST / (610, / 90)") on Elin's tile.
+- Settings reopens at its last scroll position, so my tap meant for Diagnostics landed on blank space. Same issue as Day 1.
+- Explore result "Elin" link gave no visible feedback after two taps. Possibly harness lag, or it had already centred.
+- Flag tile sheet still lists 10+ actions.
+- Diagnostics shows my account email and UID on screen. Fine for support, but I'd want that hidden behind a tap if I'm screenshotting for a bug report.
+
+**Mood:** 6
+
+**Open it again tomorrow?** Y. I'm 2 coin from my research and I want to see the Barrens charge through. But three sessions in, with nothing to support and no way to dress up my House, it's turning into a pleasant chore game rather than one I'm invested in. If tomorrow still has no shop or cosmetics, I'm drifting.

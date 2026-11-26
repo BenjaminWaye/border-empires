@@ -183,7 +183,11 @@
   "d2-2245-predator": {
    "finishedAt": "2026-11-26T22:35:31.226371+00:00",
    "summary": "Mood 7 (up from 5): captured Durnanvil Pillar, town-captured card a highlight. Nothing reacts to player effort: encircled town still 29% odds, rank/score flat, 'Attack blocked' still charged 82 manpower."
+  },
+  "d2-2310-spender": {
+   "finishedAt": "2026-11-26T22:46:43.001828+00:00",
+   "summary": "Mood 6. Still nothing to buy (no shop/cosmetics/supporter pack) for 3rd session; 2 coin short of research is exactly when she'd pay. Henrik missing from Diplomacy despite fights."
   }
  },
- "lock": null
+ "lock": 1795732537.0188448
 }

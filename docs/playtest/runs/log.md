@@ -104,3 +104,6 @@
 - d2-2245-predator (finished Thu 23:35, 50 min after slot start): Mood 7 (up from 5): captured Durnanvil Pillar, town-captured card a highlight. Nothing reacts to player effort: encircled town still 29% odds, rank/score flat, 'Attack blocked' still charged 82 manpower.
 
 - 2026-11-26 23:21 d2-2245-predator (Jay, 36 min late, 13/20 min): health ok, no deploy. Mood 7. Took first town. Siege doesnt change odds; score stuck at 28; blocked attack charges manpower; war ended silently.
+- d2-2310-spender (finished Thu 23:46, 36 min after slot start): Mood 6. Still nothing to buy (no shop/cosmetics/supporter pack) for 3rd session; 2 coin short of research is exactly when she'd pay. Henrik missing from Diplomacy despite fights.
+
+- 2026-11-26 23:36 d2-2310-spender (Claire, 26 min late, 10/20 min): health ok, no deploy. Mood 6. Nothing to buy; met empires shows 0 despite fights (same as Mark); Diagnostics shows account email+UID in plain view.

@@ -55,3 +55,5 @@
 - 2026-11-26 22:22-22:43 deploy guard: two more Deploy staging runs (1eee22089, b34cba278) from other sessions; staging stable at 22:43 on b34cba278. d2-2140-craftseeker starting ~63 min late. Merge-freeze hook added (user-level) to stop merges during slots.
 
 - 2026-11-26 23:00 Ines: empire rename confirm closes with no change/error (second failure after #2982); possible bug.
+
+- 2026-11-26 23:45 Diplomacy "Empires you have met" shows 0 for Claire and Mark despite fights/war (possible regression). Diagnostics panel shows account email and UID unmasked.
