@@ -125,3 +125,67 @@
 
 **Mood:** 6
 **Open it again tomorrow?** Y. 56 empires to meet, two named regions, and the Velvet Crown relic just out of range. That's enough pull. But I'm now at war with my neighbour by accident, and if the drone range cap means I can never reach the far places, the mystery shrinks fast.
+
+## Day 2 · 23:40 · 13 min
+
+**Why I opened it:** Late night in halls again. The drones should be back, and I wanted to get past Rosa's Garden and finally reach the Velvet Crown relic.
+
+**What I did:**
+- The game opened straight onto the Chronicle: "Lost 1 tile to Planetary Defense (626, 16)". Rosa's Garden II had offered a **24 h truce**, and someone called **Lantern Accord** wanted an alliance.
+- Went to Diplomacy to accept Rosa's truce. My first tap opened a **Counter** screen instead. Backing out took 3 tries, because the guide box ("No food nearby…") sat over the Cancel button. Then I tapped Accept on a toast and the truce went through (11 h left). I left the Lantern Accord alliance alone, since I've never met them.
+- Map: **Explore 8**, so all drones were back. Used the overview to jump east past Rosa and found a yellow, spiked, hatched rectangle on my frontier. Tapping it showed my own tundra tile with a badge reading **"Inside Rosa&#39;s Garden II Reach"** (raw HTML code on screen).
+- Tried to scout east into the brown fog. I placed two waypoints, but no markers were drawn and the time stuck at 44 s. Go gave **"Action failed: Explore past your own land."** I retried with one waypoint next to the coast, and it bounced back silently to Explore 8. On the third try I tapped fog outside explore mode, which started a route, and that one launched. It came back with **"1 Empire"** and zero tiles; tapping "Empire" pinned my own frontier. The eastern fog was still there.
+- Guide (13/16) "Show me" marked a spot on the north edge of the mountains. The route drew properly this time and the drone launched. Result: **+44 tiles** (a grey strip going north). The "Tiles" link did nothing.
+- House Charges: the Concordance beacon is still "not found". "Show on map" drew the circle over the snowfield at about (633, 21) near Celelenwatch. That ground is already explored and I couldn't see anything there. Tapping the small object inside turned out to be Celelenwatch itself.
+- Tapped a red frontier tile: "Hunt Planetary Defense · No flag in reach".
+- Drone west over the bay: **+45 tiles, 10 Defense**. "Defense" pinned a tundra tile (633, 16), hostile **Planetary Defense**, odds 100%. Details said **"Ferrous dust: Titanium deposits are likely within a few tiles. Titanium is revealed by Titanium Forge Module."** That's the best scouting clue the game has given me.
+- Tapped the sheet's Launch Attack to take my tile back. It didn't attack. It made a second **muster flag "Hold 22/150"** (Tracker: Flags · 2), the same surprise as yesterday's "Expand To".
+- Checked AFC: **Scout drone 5/8 · +1 in 3h 57m**. Chronicle > World has good news items (Oskar and Linnea at open war, 296 tiles changed hands; Norrmark–Alden alliance; Freja the fiercest attacker). I'm **#48** now (I was #40).
+- Last drone went far west across the bay. The waypoint **snapped to the coast** and the faint dotted line ran on into the fog (range cap again). **+31 tiles**, mostly the bay I already half knew.
+- Diplomacy: **Met 1** (just Rosa, now on truce). Elin and House Noname 44 are **gone** from my met list. Not met yet: **58** (was 56). Put the phone down with 4 drones left.
+
+**What happened while I was away:** The Chronicle was clear about it: lost 1 tile to Planetary Defense, plus a truce offer from Rosa and an alliance offer from Lantern Accord. Last 24 h: +9 claimed, -5 lost. What I noticed myself: Integrity went back to 100% for a moment when I loaded, then settled at 84%. All 8 drones were back again (AFC said +1 every 4 h, and it's been ~24 h). Two "met" empires quietly vanished from Diplomacy and the not-met count went up by 2. Nothing told me why. Capacity also slid from 4,657 to 4,521 while I played. I guess the muster flags are eating it, but nothing says so.
+
+**Map of the world so far:**
+- Home, Terra Incognita, is around x 0–15, y 10–21: Silnorglen (0, 11), Faedorglen (8, 21), the thin finger east to Tundra Forest (14, 16) and Tundra (15, 17), and Fish (14, 21). Muster flag at (14, 16).
+- East: my land ends in a coastline with brown fog past it. **I couldn't get a drone east at all** ("Explore past your own land"). Rosa's Garden II is the pink patch just south-east, on truce for 11 h.
+- North: a band of snowy mountains, and past it a new thin grey strip (+44) running north on the overview.
+- West across the wrap (x ≈ 618–635): Celelenwatch (630, 15), the Combat-Suit Factory ziggurat, a Planetary Defense tile at (633, 16) where the ferrous dust hints at titanium, my second muster flag at (634, 16), and the Concordance quest circle over the snowfield near (633, 21).
+- Further west: a big dark bay with a sand spit, then brown fog. My drone range ends right at the far shore.
+- South-west: the Velvet Crown relic. Tonight's overview doesn't even draw yesterday's south-west corridor, so I've lost track of where it is.
+- Overview shape: a wonky "T", wider than yesterday but still a smear in the middle of an empty frame. I still don't know how big the planet is, or where the other 58 empires live.
+
+**Confusion points:**
+- The **"Explore past your own land"** failure: I'd tapped fog clearly past my land and got no waypoint markers, a fixed 44 s, then failure or a silent bounce. Stuck about 2 min. I recovered only by tapping somewhere else, and still don't know what I did wrong.
+- No waypoint marker drawn in two of my four launches, so I couldn't tell where the drone was going.
+- **"Launch Attack" makes a muster flag** that slowly fills to 150 manpower. Yesterday "Expand To" did the same. I expected an attack, or at least to be told it's a hold.
+- Tapping Accept on the truce opened Counter, and then the guide box covered the Counter screen's Cancel button. About 1 min. Possibly harness lag on the first tap.
+- Report-card links: "Tiles" did nothing, and "Empire" pinned my own land.
+- The Concordance quest circle is over land I've already explored, and nothing in it looks like a beacon. Two days in and I still don't know what I'm meant to look for.
+- Met empires disappearing (3 → 1) with no explanation.
+- Badge text "Rosa&#39;s Garden II", raw HTML code on screen.
+- The quest card button on the left edge of the map stole a fog tap and opened House Charges in the middle of my route.
+
+**Almost-quit moments:** Watching the drone returns shrink: +480 yesterday, then +44, +45, +31 tonight. With the range cap I can only nibble the edge of what I've already seen, and east wouldn't launch at all. That's my "seen everything by Day 2" trigger getting close. I'm not quitting the game yet, but this session ended early (13 of 20 min) because there was nothing new in reach.
+
+**Delights:**
+- Rosa offering a truce. My accidental war is over, so exploring didn't get me killed.
+- "Ferrous dust: Titanium deposits are likely within a few tiles." A real scouting clue, and a module that reveals it. I want more of that.
+- Chronicle > World news (Oskar vs Linnea, Norrmark–Alden). It makes the world feel alive even though I can't reach any of it.
+- The radar sweep revealing a sand spit in the bay as the drone went over.
+- "Hunt Planetary Defense" as an action. It's a mystery I want to understand.
+
+**Time to first meaningful action:** about 40 s (Chronicle → Diplomacy → truce accepted at about 1.5 min with the mis-taps; first drone launch at about 3 min).
+
+**Tech issues:**
+- Phone size 375x667 (frame 750x1334). On the first load the frame came back 800x600 once; I re-applied the size and it held from then on.
+- The screen often lagged one action behind (Accept → Counter, the overview opening a tap late, Cancel landing a frame late). Possibly harness.
+- Raw HTML entity in the reach badge ("Rosa&#39;s").
+- The card-stack button covers tile-sheet titles again ("TUNDRA", "SNOW (630, 20)") and takes taps on the left edge of the map in explore mode.
+- Two Expand To buttons again (floating plus sheet), and a floating Launch Attack over the map.
+- The guide box sits above modal dialogs (it covered Cancel on the counter-offer screen), and its "–" minimise didn't respond the first time.
+- The magnifier/overview button vanishes while a drone is flying.
+- No low-FPS / switch-to-2D prompt seen.
+
+**Mood:** 5
+**Open it again tomorrow?** Y, but only just. The titanium hint, "Hunt Planetary Defense" and the 58 unmet empires are enough for one more afternoon. But if drones can't get past my own coast, and every flight is +30–45 tiles of edge, the fog stops feeling like mystery and starts feeling like a wall.

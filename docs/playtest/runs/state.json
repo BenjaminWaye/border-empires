@@ -187,7 +187,11 @@
   "d2-2310-spender": {
    "finishedAt": "2026-11-26T22:46:43.001828+00:00",
    "summary": "Mood 6. Still nothing to buy (no shop/cosmetics/supporter pack) for 3rd session; 2 coin short of research is exactly when she'd pay. Henrik missing from Diplomacy despite fights."
+  },
+  "d2-2340-explorer": {
+   "finishedAt": "2026-11-26T23:00:55.316298+00:00",
+   "summary": "Mood 5. Drones can't reach new ground: routes into east fog fail ('Explore past your own land') or return unspent; range cap gives +31-45 tiles vs +480 yesterday. Near 'seen everything' quit trigger."
   }
  },
- "lock": 1795732537.0188448
+ "lock": null
 }

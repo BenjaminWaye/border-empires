@@ -107,3 +107,6 @@
 - d2-2310-spender (finished Thu 23:46, 36 min after slot start): Mood 6. Still nothing to buy (no shop/cosmetics/supporter pack) for 3rd session; 2 coin short of research is exactly when she'd pay. Henrik missing from Diplomacy despite fights.
 
 - 2026-11-26 23:36 d2-2310-spender (Claire, 26 min late, 10/20 min): health ok, no deploy. Mood 6. Nothing to buy; met empires shows 0 despite fights (same as Mark); Diagnostics shows account email+UID in plain view.
+- d2-2340-explorer (finished Fri 00:00, 20 min after slot start): Mood 5. Drones can't reach new ground: routes into east fog fail ('Explore past your own land') or return unspent; range cap gives +31-45 tiles vs +480 yesterday. Near 'seen everything' quit trigger.
+
+- 2026-11-26 23:49 d2-2340-explorer (Mateo, ~10 min late, 13/20 min): health ok, no deploy. Mood 5. Drone range/route failures; Launch Attack made a muster flag; reach badge shows escaped HTML (&amp;#39;); empires dropped off met list.

@@ -57,3 +57,5 @@
 - 2026-11-26 23:00 Ines: empire rename confirm closes with no change/error (second failure after #2982); possible bug.
 
 - 2026-11-26 23:45 Diplomacy "Empires you have met" shows 0 for Claire and Mark despite fights/war (possible regression). Diagnostics panel shows account email and UID unmasked.
+
+- 2026-11-27 00:02 Mateo: reach badge renders escaped HTML "Rosa&amp;#39;s Garden II" (double-escape bug). Third persona reporting met-empires list dropping entries.
