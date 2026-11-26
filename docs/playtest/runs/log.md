@@ -74,3 +74,6 @@
 - d2-1630-optimiser (finished Thu 16:42, 12 min after slot start): Mood 7. Garrison Many cut desert grind to ~2 taps/tile; still no town income/odds info so she won't spend the AFC pick or attack.
 
 - 2026-11-26 16:37 d2-1630-optimiser (Priya, 7 min late): health ok, no deploy. Mood 7. Biggest friction: no town income/capture odds. AFC "upgrade ready" bubble catchable by mis-tap during multi-select; "Showing:" chip overlaps tile-sheet button, duplicate Expand To.
+- d2-1700-citybuilder (finished Thu 17:23, 23 min after slot start): Mood 6. Road between towns is tile-by-tile with invisible reach (middle tiles 'Beyond your reach', 2nd beacon didn't cover); coin 0 with no explanation.
+
+- 2026-11-26 17:07 d2-1700-citybuilder (Dev, 7 min late, 14/30 min): health ok, no deploy. Mood 6. Road linking tile-by-tile, reach invisible, accidental drone routes x4; coin 0 unexplained.

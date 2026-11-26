@@ -143,6 +143,10 @@
   "d2-1630-optimiser": {
    "finishedAt": "2026-11-26T15:42:52.136090+00:00",
    "summary": "Mood 7. Garrison Many cut desert grind to ~2 taps/tile; still no town income/odds info so she won't spend the AFC pick or attack."
+  },
+  "d2-1700-citybuilder": {
+   "finishedAt": "2026-11-26T16:23:22.437051+00:00",
+   "summary": "Mood 6. Road between towns is tile-by-tile with invisible reach (middle tiles 'Beyond your reach', 2nd beacon didn't cover); coin 0 with no explanation."
   }
  },
  "lock": null

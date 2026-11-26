@@ -64,3 +64,73 @@
 - No 2D-switch prompt seen.
 **Mood:** 6
 **Open it again tomorrow?** Y. Both towns are growing and Bower says "City in ~7d". I want to see if Thalanmere's growth resumes and whether I can finally build a Hydrogarden. But if tomorrow I still only have Farm Plots to place, I'm drifting.
+
+## Day 2 · 17:08 · 14 min
+
+*(Harness: phone viewport 375x667, frame verified 750x1334 first try. The session ran 17:08–17:22. I stopped early because the road-building got too fiddly, not because I quit the game.)*
+
+**Why I opened it:** Home early. I wanted to see if the towns grew overnight and if I could finally build a Hydrogarden on that grain.
+**What I did:**
+- Checked Towns: both towns grew. Opened the Economy, Chronicle, Manifest and AFC panels to find out why my coin was still 0.
+- Used the minimap's **Resources lens** to find grain. A grain cluster sits right next to Thalanmere, and the attack I launched yesterday had won me some of it.
+- The grain tile was "Beyond your reach". I used "Relay Beacon to…" (the game picked the spot), confirmed, and the beacon went up. Then I garrisoned the grain and built my **first Hydrogarden** (80 manpower, 1 min, +2 FOOD slot).
+- Ticked "Garrison farm tiles automatically". Garrison Many on the next grain tile offered a chained "Build Hydrogarden: 100 m.p. (20 garrison + 80 build), 1m 8s total". Built a second one. Food went 8 → 19.
+- Integrity panel → "Show weak tiles (29)": a list of single, scattered, ungarrisoned tiles with 4 open sides each. I abandoned one (84 → 85%). My next abandon tap fell through to the map. I gave up pruning: it takes 3 taps per tile and there are 28 left.
+- Town Focus (new to me): Elenharbor set to **Growth** (+20% growth, others −10%), Thalanmere set to **Commerce** (+20% coin). Both are queued as "next" and apply in ~2h58m.
+- Diplomacy: Freja is still an ally. A Chronicle line said "Freja offered you a truce" at 04:10, which confused me because we're allied.
+- House Charges → Road charge → "Show on map" drew a dotted line from Thalanmere to Elenharbor. Lovely. Activated a Waystation that sat on the way (+1,000 manpower).
+- Tried to build the road: expanded 6 tiles one by one along the dotted line, west around a lake. Each tile is tap, sheet, Expand, wait about 8 s. Then the middle tiles were "Beyond your reach", so I couldn't garrison them. A second "Relay Beacon to…" auto-placed itself next to Elenharbor at (87,299), and (87,296), only 3 tiles away, was *still* beyond reach. The info says beacon reach is "over land only; mountains and sea stop it", so a lake must be blocking it, but nothing on the map shows that. I stopped there.
+
+**What happened while I was away:**
+- Thalanmere 18,617 → 30,389 pop (+12.5/min), "City in ~3.9d". Elenharbor 21,132 → 34,740 (+14.2/min), "City in ~3.2d" (yesterday it said ~7d, so it's ahead of schedule). Growth on Thalanmere had resumed after yesterday's war pause.
+- The grain attack worked: I owned the grain tiles (but they were ungarrisoned and out of reach).
+- Freja offered a truce (we're already allied?). Diplomatic Dominance went 29% → 32%.
+- **Coin was 0.** The Economy panel says +37.2/day with no upkeep, and roughly a day passed, so I expected ~35–40. Nothing in the Chronicle, Economy or AFC panels says where it went. By the end of the session it read 1. I still can't afford the 40-coin Industrial Tooling (Manufactory).
+- Manpower went from ~4,070 to 1,364 overnight, also unexplained (yesterday it said "over cap, spend to refill", so maybe it decays toward the cap?).
+- Integrity read 100% for a second while loading, then 81%.
+
+**Town tracker (end of session):**
+- Thalanmere Weald: Standard Town, 30,389 / 100,000, +15 coin/day, 6 slots. 2 farm plots. Focus: Balanced → Commerce (pending). New relay beacon to the north. Visually it's still 3 small domes on bare grass, so the extra 12k people don't show at all.
+- Elenharbor Bower: Tundra Town, 34,740 / 100,000, +9 coin/day, 7 slots. 1 farm plot. Focus: Balanced → Growth (pending). Relay beacon placed next to it at (87,299).
+- Grain field NW of Thalanmere: 2 Hydrogardens built, 2 grain tiles garrisoned, about 5 more grain tiles mine but ungarrisoned. This is the prettiest part of my land: golden fields with domes.
+- Road Thalanmere→Elenharbor: (90,290) garrisoned, then (90,291), (89,291), (88,291), (88,292), (87,293)–(87,296) claimed but not garrisoned. "No unbroken road yet."
+- Empire: coin 1 (+37/day), food 19 free, integrity 85%, land 379 tiles, manpower ~1,724.
+- Want to rearrange: the 28 weak single tiles scattered east/south-east of my towns (I don't remember claiming them). I'd love a "release all weak tiles" button.
+
+**Confusion points:**
+- **Coin stuck at 0 after a day of +37/day income.** No explanation anywhere. I spent ~2 min checking four panels and never found out. It blocks the only new building I want (Manufactory).
+- **Reach is invisible on the map.** Tiles I own say "Beyond your reach" only after I tap them. The beacon auto-placement doesn't show where it will land (the "Build Relay Beacon" label covers the spot) or which tiles it will cover. My second beacon didn't cover the tiles I was trying to reach. Water stops beacon reach, but I only learned that from the (i) text. About 4 min lost; didn't recover.
+- **Accidental drone routes again**: 4 times this session. Tapping a lake-edge tile, or a tile next to a claim that hadn't finished, started a drone route instead of opening the tile sheet. I cancelled each one. I now *think* water tiles and not-yet-adjacent tiles start drones, but it's still a guess.
+- **Road building is tile by tile.** The dotted "Show on map" line is a great hint, but it disappears when you tap the map, and there's no way to say "expand/garrison along this line". Without the line I kept picking the wrong row (e.g. (87,293) then (87,295), skipping 294). Tiles are small at the default zoom and the camera jumps out/around every time a sheet opens.
+- **I can't see my own land.** Garrisoned land around the towns has no fill at most zooms; only frontier tiles get outlines and weak tiles show red. Yesterday I had orange fill. I couldn't tell which road tiles were mine without tapping each.
+- Food surplus (8 → 19) changed nothing visible: growth went 12.3 → 12.5/min. I don't know what spare food is *for* beyond slots.
+- The weak-tile list in the Integrity panel: tapping a coordinate did jump the camera there, but behind the panel, so I didn't notice until I closed it.
+- The Town Focus change waits for "Next refill 2h 58m". Fine once I saw the "NEXT" badge, but my first tap looked like it did nothing.
+
+**Placement / planning info:**
+- Hydrogarden: cost, time and effect (+2 FOOD slot) shown, and chaining garrison+build in one tap is excellent. Still no adjacency/"boosts nearby" info; I just put them on the grain.
+- Relay Beacon: no reach preview *before* placing. After it was built a pale-green zone appeared once, briefly. Showing that zone *during* placement would solve half my problems.
+- Town Focus is the first real "tuning" choice for a town. I like it.
+- Still no upgrade/move/demolish for farms or hydrogardens. Abandon Territory is the only removal tool, and it has a clear confirm ("Finished buildings go to whoever claims it next…").
+
+**Almost-quit moments:** At the second beacon, when the tile 3 squares from it still said "Beyond your reach". I'd spent about 6 minutes laying a road I can't finish and couldn't see why. Not a quit, but I closed the app instead of using my last 15 minutes.
+**Delights:**
+- **Resources lens on the minimap.** Grain, fish, crystal etc. colour-coded. Exactly the planning view I asked for yesterday.
+- Hydrogardens finally! And the combined "20 garrison + 80 build, 1m 8s total" button.
+- Both towns grew ~60% overnight, and Elenharbor's city ETA dropped from 7d to 3.2d.
+- The road charge's "Show on map" dotted line between the towns.
+- The golden wheat fields with domes look really good up close.
+- The Chronicle now correctly said "Built 4 structures · gained 9 tiles · lost 1" (yesterday it said 0 built).
+- Waystation +1,000 manpower was a nice surprise.
+**Time to first meaningful action:** ~5 min (load 17:09, first beacon placed toward the grain ~17:10 by game clock; the first ~1 min went on the coin hunt).
+**Tech issues:**
+- Load: "Securing session" ~5 s, then the map came up. Top bar showed 100% integrity / food 4 for a moment before the real values (81% / 8).
+- Screen lag of about one action throughout: Towns, Chronicle and Manifest each needed a second tap or a wait. One abandon tap fell through to the map because the sheet had already closed (possibly harness).
+- The House Charges button (0/2) still covers tile-sheet titles and the second town name in the Towns list.
+- The Relay Beacon icon showed as an empty square at first, then loaded a few seconds later.
+- The lake south of Thalanmere rendered as a dark crater, then as a pale blurry blob, then vanished between screenshots at the same zoom.
+- Mouse-wheel/drag scrolling in the House Charges panel selected card text instead of scrolling (harness/desktop input; on a phone this would be a swipe).
+- The Town panel's Build section covers the bottom of the Town Focus area, so a row there is cut off.
+- No 2D-switch prompt seen. Viewport stayed at 375x667 the whole session.
+**Mood:** 6
+**Open it again tomorrow?** Y, but grudgingly. Real growth happened, I finally have Hydrogardens, and Elenharbor is ~3 days from City. But the road charge is the builder goal I care about most, and right now it's a tile-by-tile slog with invisible reach. If my coin is 0 again tomorrow, I'll stop trusting the economy.
