@@ -77,3 +77,6 @@
 - d2-1700-citybuilder (finished Thu 17:23, 23 min after slot start): Mood 6. Road between towns is tile-by-tile with invisible reach (middle tiles 'Beyond your reach', 2nd beacon didn't cover); coin 0 with no explanation.
 
 - 2026-11-26 17:07 d2-1700-citybuilder (Dev, 7 min late, 14/30 min): health ok, no deploy. Mood 6. Road linking tile-by-tile, reach invisible, accidental drone routes x4; coin 0 unexplained.
+- d2-1750-strategist (finished Thu 18:03, 13 min after slot start): Mood 6. AI alliances near-free (Rowan for nothing, Alden for 16 coin) = dominant opening; alliance land barely counts in victory race; attacking unpacted player silently starts war.
+
+- 2026-11-26 17:52 d2-1750-strategist (Henrik, 2 min late, 10/25 min): health ok, no deploy. Mood 6. AI alliances near-free; alliance territory 305/57,257 in victory race; attack on unpacted player starts war without warning.

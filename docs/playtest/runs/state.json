@@ -147,6 +147,10 @@
   "d2-1700-citybuilder": {
    "finishedAt": "2026-11-26T16:23:22.437051+00:00",
    "summary": "Mood 6. Road between towns is tile-by-tile with invisible reach (middle tiles 'Beyond your reach', 2nd beacon didn't cover); coin 0 with no explanation."
+  },
+  "d2-1750-strategist": {
+   "finishedAt": "2026-11-26T17:03:51.329353+00:00",
+   "summary": "Mood 6. AI alliances near-free (Rowan for nothing, Alden for 16 coin) = dominant opening; alliance land barely counts in victory race; attacking unpacted player silently starts war."
   }
  },
  "lock": null

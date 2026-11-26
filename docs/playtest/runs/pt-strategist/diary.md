@@ -144,3 +144,47 @@
 - No frame-rate prompt.
 **Mood:** 7
 **Open it again tomorrow?** Y. Today the game passed two of my tests: the war was a real decision with real costs, and the AI negotiates instead of rubber-stamping. I still want to know whether Noname 42 answers my truce, why Vellichor is at war with me, and whether coin ever lets me act on the diplomacy I can now see.
+
+## Day 2 · 17:53 · 10 min
+
+**Why I opened it:** Evening train. I wanted to know whether Noname 42 answered my truce, why Vellichor is at war with me, and whether coin finally lets me act on diplomacy.
+**Strategy going in:** Read the overnight news, settle the war questions, then go after the second House Charge. Spend idle manpower, and probe the AI diplomacy again now that I have ~20 coin.
+**What I did:**
+- On load: coin 11 → 21, food 7, Integrity 92%, manpower 3,812. The guide was at 15/16, so I finished it.
+- Chronicle: nothing new since 08:05 this morning ("Rowan offered you a truce · 24h", which was his counter).
+- Diplomacy: my Noname 42 truce is still "waiting · 14h 9m left". So offers last 24h, which explains yesterday's vanished offer. Vellichor (19 tiles, 11 coin/day) is still WAR, with no reason shown on the card or the profile.
+- House Charges: a new card, "A Concordance installation" (+1 Domain): find its beacon in a marked circle and garrison it. "Show on map" drew a dotted circle, all fog.
+- Sent Explore drones into the circle, and this time they flew. Both turned back at a border: first "House DovetailHouse Dove's", then "Red Reaper's". The final report said +249 tiles, 6 grain and 2 empires seen. So the beacon sits behind other people's borders.
+- Town: Commerce focus is ACTIVE ("Coin +20%"). Now each focus shows its effect (Growth +20%, Levy MP +20%, Commerce coin +20%). Built a Farm Plot (150 m.p., 1 min) and food went 7 → 8. Gross coin is now 34.2/day (was 22.5).
+- Attacked Dovetail (24 tiles, 28 coin/day, "Another player"): March from a new flag, "Win chance 100%… extra manpower doesn't change the odds here", and I committed 671. **Dovetail went straight to WAR.** That answers the Vellichor mystery: my flag must have taken one of their tiles yesterday.
+- "Expand To" a grain tile beyond them gave a proper "Attack on the way?" dialog (1 attack, up to 128 m.p., attacks can fail). Good. Expanding dropped Integrity from 92% to 87%.
+- **AI probe:** Rowan is now "Pleased… looking for peace: their armies are spent." He accepted an Alliance for **nothing**, instantly. Alden (#1, 1,043 tiles, "Cautious… armies spent") wanted 16 coin; "Suggest deal" filled it in and I paid. The coin left at once (21 → 5), it showed "Waiting for Alden", and ~10 s later he was ALLY. My "Empires you've met" jumped from 3 to 12.
+- Victory race: under Diplomatic Dominance, "Alden leads 18372/57257 alliance-controlled land · 12 members", while "You · 305/57257". I'm in Alden's alliance and still count only 305?
+**What happened while I was away:** The game told me nothing new (Chronicle empty since 08:05). What I noticed: coin +10, the truce still pending, the AIs' mood changed to "armies spent", and the town list now matches the town card (10.0 coin/day).
+**Did the game let me execute my plan?** Partly. The charge led me to explore and then to war, which is a coherent chain. But the beacon is two borders away and drones can't cross, so I couldn't finish it in one sitting. The diplomacy half went *too* easily: in two taps and 16 coin I allied the #1 and #2 powers on the map with my 41-tile hamlet.
+**Confusion points:**
+- Attacking a "No pact" player puts you at WAR immediately. The march dialog never says "this declares war". I learned it by watching Diplomacy. EU4 would make you press "Declare war" with a casus belli. Recovered, but it explains yesterday's mystery after the fact.
+- Diplomatic Dominance: allied with Alden and Rowan, yet "You · 305/57257". Is the alliance a bloc or not? Alden's "leader 6748 tiles" also doesn't match his 1,043 garrisoned tiles. Not recovered.
+- Allying Alden instantly made 9 more empires "met". Nothing explained why. I assume his allies, but that's a guess.
+- Drones "turned back at … border". The Explore UI never said that drones can't cross foreign land before I spent two of them. And the charge circle sits behind foreign land with no hint.
+- The empire name "House DovetailHouse Dove" looks doubled or garbled (the player's name? the profile shows it the same way).
+- The House Charges panel went blank while scrolling, and the cards floated over the map for a few seconds after "Show on map".
+- The commit slider ignored a tap; only a drag moved it (60 → 671).
+- Manpower barely dropped when I sent 671 (3,662 → 3,628), then slid down over the next minute. Where does the committed amount live?
+**Almost-quit moments:** None. But the free alliance is a borderline trigger for "AI trivially exploited". If every "armies spent" AI allies a nobody for ≤16 coin, then "ally the top two" is the obvious dominant opening. Tomorrow I'll test whether the alliance actually *costs* me anything or binds them.
+**Delights:**
+- "Attack on the way?" confirmation for an expand route. Clear, honest and short.
+- Focus buttons now state their effect in plain numbers.
+- The drone summary (+249 tiles · 6 grain · 2 empires · turned back at Red Reaper) is a nice scouting report.
+- The AI mood line ("armies are spent") gave a *reason* for its stance. That's CK-style flavour, even if it made them pushovers.
+- The House Charge → explore → border → war chain felt like a real campaign objective.
+**Time to first meaningful action:** ~90 s (read the overnight news; the first real decision, sending drones, came about 3 min in).
+**Tech issues:**
+- Phone frame **375x580**. The first in-game screenshot came back as 800x600 with the page shrunk into it (likely the pane resized while loading). Re-applying the size and reloading gave a clean 750x1160 for the rest of the session (harness).
+- Load takes ~15 s ("Securing session… Drawing your map", 5 steps).
+- The charges badge again overlaps tile-sheet text (owner name "H[badge]Dove", the "Garrison" button).
+- My first tap to dismiss the "Showing: Concordance" toast put me back into explore mode with a waypoint queued (possibly harness lag).
+- get_page_text still returns the hidden Empire Integrity article (harness-side).
+- No frame-rate prompt.
+**Mood:** 6
+**Open it again tomorrow?** Y, with suspicion. The war and charge loop is good. But I bought the two strongest AIs as allies for 16 coin. I need to see whether alliances carry real obligations, or whether diplomacy is a free buff, and why my bloc still counts 305 tiles.
