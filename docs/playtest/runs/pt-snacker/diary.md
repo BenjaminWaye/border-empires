@@ -70,3 +70,40 @@
 
 **Mood:** 4
 **Open it again tomorrow?** Y, probably. Last time was nice and this was a server thing. But if it happens twice more in a row I'll stop opening it. And please don't let me press GO when it can't go.
+
+## Day 2 · 03:25 · ~1.5 min (03:38:10 → 03:39:30 wall clock; ~11 taps)
+
+**Why I opened it:** 3 a.m., quiet ward, patient obs done. Wanted my drone trip after last time's server mess.
+**What I did:**
+- App opened straight onto the map this time (no Chronicle panel). Guide card and the House Charges bubble were back on top, but the Explore button was free.
+- Explore 8 → tapped the grey fog up top → "GO 36s" → drone flew off. Worked this time.
+- Tapped a sand tile left of my border, bottom sheet with big "Expand To" (10 manpower, ~8s). Tapped it, manpower 5,464 → 5,454, little people walked out.
+- Tapped another bit of sand, but it was an "Unexplored" tile (Explore / Details). Closed it, tapped a bit lower, got Expand To again, tapped it.
+- Drone came back: "+117 Tiles". Closed the toast with X (it went away straight away, nice).
+- Left it there, happy.
+
+**What happened while I was away:** The game didn't tell me anything. Coin went 11 → 16, food still 0. Manpower still sits at 5,464 "over cap" in red. My map looked the same as when I left, and the Explore button had refilled to 8.
+**Confusion points:**
+- Two "Expand To" buttons at once: a floating gold one up the screen and one in the bottom sheet. Which one? I used the bottom one. The floating one also sat over the House Charges bubble. ~3 s.
+- A tile that looked like sand to me was "Unexplored". The sheet title "UNEXPLORED" had a grey "Unexplored — terrain unknown" label printed on top of it. ~3 s, recovered.
+- My two new tiles stayed pale pink instead of turning proper red before I left. Not sure if they finished. Last time they went red.
+- The Explore count read 7 after the drone came back, not 8. Fine, I guess.
+- The guide card ("Drag the map", 4/16) and the "3 sealed charges" bubble came back the moment the drone toast closed. I've dismissed those every time.
+
+**Almost-quit moments:** none. It just worked tonight.
+**Delights:**
+- Map on screen in about 10 s, no detours. Drone out within ~20 s.
+- Drone → GO → "+117 Tiles" is still my favourite thing. Small win, no reading.
+- Expand sheet at the bottom with the cost on the button is perfect for my thumb.
+- The drone toast closes when I tap X now.
+
+**Time to first meaningful action:** ~10 s of loading (one "Drawing your map…" card, "About 2s left") then Explore → GO at ~20 s. Pass.
+
+**Tech issues:**
+- Final viewport 375x667, coordinate frame 750x1334 OK. The first load came up at an 800x600 frame before the resize took, re-set the size and reloaded (possibly harness).
+- Overlapping text on the Unexplored tile sheet (title and grey tooltip on top of each other).
+- Floating "Expand To" button overlaps the House Charges bubble.
+- No mis-taps. The X circles on the sheets are fine. No reconnects or spinners.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. Tonight was exactly what I want: open, drone, two tiles, done in a minute. Please stop re-showing the guide and the charges bubble, and tell me when my tiles are actually mine.

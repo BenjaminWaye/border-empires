@@ -99,6 +99,10 @@
   "d2-0300-predator": {
    "finishedAt": "2026-11-26T02:14:41.387932+00:00",
    "summary": "Mood 3/10, rage-quit at 6 min. Friction: odds stuck at 37% on garrisoned tiles regardless of commitment; each failed attack also loses his staging tile + flag; refill was 56 min away when he woke"
+  },
+  "d2-0325-snacker": {
+   "finishedAt": "2026-11-26T02:39:51.742707+00:00",
+   "summary": "Mood 7/10. Map in ~10s, drone out at 20s, 2 Expands. Friction: guide card + '3 sealed charges' bubble keep reappearing after dismiss; two Expand To buttons at once; expanded tiles stay pale pink (unclear if claimed)"
   }
  },
  "lock": null
