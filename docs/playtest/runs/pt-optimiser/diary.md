@@ -186,3 +186,35 @@
 - The charges deck icon again covers tile-sheet text ("Abandon Territory").
 **Mood:** 6
 **Open it again tomorrow?** Y. Income reconciles and the manpower dial is a real improvement. But manpower keeps leaking in amounts I can't account for, and palisade perimeter garrisons silently eat all my dev slots. I need a manpower spend log.
+
+## Day 2 · 16:30 · 4.5 min
+
+**Why I opened it:** Afternoon check between meetings. I wanted to check coin and manpower against my model, and the Chronicle "Updates" badge promised something new called Garrison Many.
+**What I did:**
+- HUD on load: coin **12**, food **1**, Integrity 100%, manpower **4,490** (cap 870, over cap), Dev 0/3.
+- Chronicle opened itself on Updates: "Fixed: no Garrison button on plain frontier tiles early on". Frontier tiles now always show Garrison and **Garrison Many**. Yours tab: last event was the 12:56 palisade. 24h: +2 claimed, 0 lost, 0 towns lost, 8 built.
+- Guide "A town is this way: tap the mark, then Explore" → Show me → tapped the mark → route plotted (6/8 drones, GO 2m 28s) → GO. That's 3 taps, and the cost of a drone wasn't shown.
+- Towns tab: still "No towns yet", and it still doesn't say what a town earns.
+- House Charges: Thramvault Waste is "**27 of 81 tiles garrisoned**", target 75% (= 61, so **34 to go**). That's fewer than the ~49 I'd estimated. "Garrison Many works inside your reach; Relay Beacons extend it."
+- Show on map → sand tile → **Garrison Many** → multi-select mode ("1 selected · 20 manpower") → tapped 2 more → "3 selected · 60 manpower" → Confirm. That's 6 taps for 3 tiles (2 taps a tile, down from 5 with palisades).
+- Watched the drone come back: "+271 tiles, 1 Town, 1 Waystation, 6 Luxury Biota, 4 Grain, 12 Defense". Tapping Town panned the camera to it. Still no yield shown.
+**What happened while I was away:** Nothing hostile, 0 lost. **Prediction check:** I predicted 10 + ~3.75 h × 11.5/24 ≈ 11.8, and the HUD shows 12. Reconciles. **Manpower** was 4,490 when I left at 12:45 and 4,490 now. No leak this time, so the earlier −200 still looks like a one-off I can't explain.
+**Running model check:**
+- Garrison Many: 3 tiles × 20 = 60, and manpower went 4,490 → 4,430. Exact. The Dev counter jumped to **3/3** and was back to 0/3 within ~20 s. So each garrison takes a dev slot, which caps one batch at 3 tiles. Short garrisons free the slots fast, so it's tolerable.
+- The hatched tiles in the charge area are **unclaimed** sand, not ungarrisoned sand. Tapping one gave "Expand To, 1 expand, 10 manpower, ~8s" plus "Relay Beacon toward here". So the charge means expanding first (10 mp) and then garrisoning (20 mp): ~30 mp and ~4 taps per tile. For 34 tiles that's ~1,020 mp, which I can afford from 4,430.
+**Confusion points:**
+- While Garrison Many was active, one of my map taps hit the floating "↑ 1 upgrade ready" bubble over the AFC building. The Campaign Loadout panel opened *behind* the Garrison Many bar. Garrison Many still confirmed fine and I bought nothing, but a mis-tap in that state could have spent a permanent AFC pick. ~10 s to sort out, recovered.
+- The "Showing: Thramvault Waste ‹ Back to cards" chip sits on top of the tile sheet's gold primary button, and the Expand To button rendered twice (once floating, once in the sheet).
+- Explore report "Defense 12": is that the town's defence, or the total across the area? No label.
+- I still don't know what a town earns. The Towns tab, the Explore report and the AFC "Founding Concession: First 3 towns +50% coin" all assume I already know the base.
+**Almost-quit moments:** none. This was the calmest session yet.
+**Delights:** **Garrison Many** is exactly the automation I asked for: multi-select, a running manpower total, one confirm. The deduction matched to the unit. The Chronicle Updates tab told me about it before I hunted for it. The charge card now shows an exact "27 of 81" counter. The Explore result card is a tidy resource summary.
+**Time to first meaningful action:** ~10 s (read the coin and manpower on the HUD and checked them against my model).
+**Tech issues:**
+- Final harness size **375x460** (frame 750x920). At 500 the first screenshot was 750x1000, but the next one came back as an 800x600 frame with the phone in the corner. That's the third session in a row this has happened, so I shrank to 460.
+- Load ~12 s ("Securing session", 5 steps).
+- Screens lag one action behind: closing the Chronicle and switching to the Yours tab each only showed on the second screenshot (possibly harness).
+- The House Charges panel was blank for ~1 s on open. Scrolling it kept going on momentum, so my "Show on map" tap landed on the next card's area; I retried via the button. After that, the cards briefly rendered floating over the map before the panel closed.
+- The upgrade-ready bubble steals map taps during multi-select (see above).
+**Mood:** 7
+**Open it again tomorrow?** Y. Garrison Many cuts the desert grind from 5 taps a tile to about 2 (plus the expand), and every number reconciled today. My next gate is a town, and I'm still waiting for the game to tell me what one earns and what my odds are before I spend the AFC pick or attack anything.

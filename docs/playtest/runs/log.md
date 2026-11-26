@@ -71,3 +71,6 @@
 - 13:13 d2-1300-snacker: mood 7. Same recurring overlays.
 - d2-1430-predator (finished Thu 15:01, 31 min after slot start): Mood 5/10 (up from 3). Region swarm: 8 tiles from Verdigris + 1 from Ashhaven. Friction: manpower 1031->36 in 15 min with no spending log; garrisoned tiles still 37% whatever committed; 'Truce agreed' toast saying offer withdrawn
 - 15:01 d2-1430-predator: mood 5. Unexplained manpower drain; 37% on garrisoned.
+- d2-1630-optimiser (finished Thu 16:42, 12 min after slot start): Mood 7. Garrison Many cut desert grind to ~2 taps/tile; still no town income/odds info so she won't spend the AFC pick or attack.
+
+- 2026-11-26 16:37 d2-1630-optimiser (Priya, 7 min late): health ok, no deploy. Mood 7. Biggest friction: no town income/capture odds. AFC "upgrade ready" bubble catchable by mis-tap during multi-select; "Showing:" chip overlaps tile-sheet button, duplicate Expand To.

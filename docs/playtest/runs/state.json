@@ -139,6 +139,10 @@
   "d2-1430-predator": {
    "finishedAt": "2026-11-26T14:01:25.971489+00:00",
    "summary": "Mood 5/10 (up from 3). Region swarm: 8 tiles from Verdigris + 1 from Ashhaven. Friction: manpower 1031->36 in 15 min with no spending log; garrisoned tiles still 37% whatever committed; 'Truce agreed' toast saying offer withdrawn"
+  },
+  "d2-1630-optimiser": {
+   "finishedAt": "2026-11-26T15:42:52.136090+00:00",
+   "summary": "Mood 7. Garrison Many cut desert grind to ~2 taps/tile; still no town income/odds info so she won't spend the AFC pick or attack."
   }
  },
  "lock": null

@@ -44,3 +44,4 @@
 - 2026-11-26: cross-persona: Lena saw "Rosa's Garden II declined your alliance" - that was Rosa tapping X on the offer (X = decline), not a deliberate refusal.
 - 2026-11-26 14:37: deploy in progress (other session merge) at Jay 14:30 slot; holding.
 - 2026-11-26 14:43: deploy b27542b6d (#2992) done; Jay starts late.
+- 2026-11-26 15:02: merged #2993 (always-visible frontier Garrison) in the 15:01-16:30 playtest gap; deploy expected done before 16:30.
