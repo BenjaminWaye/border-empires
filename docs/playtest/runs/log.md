@@ -83,3 +83,6 @@
 - d2-1830-snacker (finished Thu 18:40, 10 min after slot start): Mood 6. Victory race banner sits over the fog Explore asks you to tap (mis-tap opens ranks page); own edge tile indistinguishable from empty sand. Sealed-charges bubble did not reappear.
 
 - 2026-11-26 18:37 d2-1830-snacker (Aisha, 7 min late, 1.5/3 min): health ok, no deploy. Mood 6. Victory race banner over fog tap target; own-edge vs empty tile confusion. Charges bubble stayed hidden.
+- d2-1900-newcomer (finished Thu 19:16, 16 min after slot start): Mood 5 (up from 3), guide reached 16/16. Planetary Defense took 14 tiles in 7 min with no warning and can't be offered a truce (not in Diplomacy); she stopped there.
+
+- 2026-11-26 19:07 d2-1900-newcomer (Sam, 7 min late, 8/15 min): health ok, no deploy. Mood 5. Planetary Defense took 14 tiles silently, no truce option; Build Manufactory blocked right after guide asks; guide skips truce step.

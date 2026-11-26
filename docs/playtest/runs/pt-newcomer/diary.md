@@ -52,3 +52,53 @@
 - No low-FPS / switch-to-2D prompt seen.
 **Mood:** 3
 **Open it again tomorrow?** N. It's pretty, but I did exactly what the guide told me and lost my first town to someone "at war" with me within a minute. I don't understand half the words and it feels like a war game, not a building game.
+
+## Day 2 · 19:08 · 8 min
+
+**Why I opened it:** After dinner. I'd said no last night, but I wanted to see whether anything was left of Meadowbrook after "AT WAR".
+**What I did:**
+- The app opened straight onto the Chronicle: "Since you last looked: Lost 1 tile", "Lost while you were away: 19:07 Lost 1 tile to Planetary Defense". Not a lovely welcome. Closed it.
+- The Guide came back at 10/16, "Commission the Industrial Tooling Module", so yesterday's tap hadn't bought it. This time I tapped the Guide pick card, got a clear "Commission · 10 Coin" button, tapped it, and it turned to "Commissioned" with a tick. Much clearer.
+- Guide 11: AFC, "install the Founding Concession". Found the Guide pick card further down, expanded it, tapped "Install upgrade". It said "1 of 5 upgrades installed".
+- Guide 13: "A Manufactory needs a town." Show me, tapped the ring, Go. The drone flew 54 s and found "Thalanrest Lantern" (Unclaimed), 5 grain and "4 Defense".
+- Tapped the town and Expand To (66 manpower, ~45 s). About 40 s later I got "Town captured! Trade Town". Tapped Garrison now, and the tiles around it counted down and turned pink.
+- Build Manufactory first said "No open build plot next to this town". Once the tiles turned pink I tapped one beside the town and built it (150 manpower, 4 min). A little factory popped up with a timer. Coin went 10 → 20.
+- Guide 14: "A rival House is near: open Diplomacy to offer a truce." YES. Rowan was "WAR · looking for peace: their armies are spent". I picked Truce 24h, it said "Rowan would accept", I tapped Offer, and got "Truce agreed". Relief.
+- Guide finished at 16/16: "That's the basics. Spend your 4,750 manpower. No refill while full."
+- On my own: tapped a frontier tile, ticked "Garrison towns, docks and the tiles around them automatically", used "Garrison Many" on 3 tiles to join my two pink patches into one blob, then built a Farm Plot beside the new town. My land looked like one tidy shape at last.
+- Opened the Chronicle to admire it: "Lost 14 tiles" *while I was playing*: 19:09, 19:12 and 19:15 (8 tiles) to Planetary Defense. Tapped one: "Hostile · Planetary Defense · Odds 100% · Launch Attack". Their profile only says "AT WAR · Unranked · Show on map". There was no truce button. Closed the app.
+**What happened while I was away:** The game showed the Chronicle on launch: one tile lost at 19:07 and "Victory paths: Resource Monopoly 0% → 1%" (no idea). In the last 24 hours: +5 claimed, −6 lost, 1 town lost. My farm patch and big domed base were still there.
+**Confusion points:**
+- Who is "Planetary Defense" vs "Rowan"? I made peace with Rowan, the only empire in "Empires you've met", but Planetary Defense keeps taking my land and isn't in Diplomacy at all. Not recovered.
+- Yesterday's Manifest tap: the guide said I hadn't bought it, though I thought I had. Today's version with the big "Commission · 10 Coin" button was fine. ~10 s.
+- House Charges "?" help: "Domain score", "the Court's race for Emperor", "your Senate vote", "◆ is difficulty". A jargon wall. I only got "you keep 2 of 3 and can swap until Thu 19:25". The charges bubble ("0/2") also covered the guide's ring on the map. ~30 s, skimmed and gave up.
+- AFC tab: "Pacification Routines: +100% attack vs Planetary Defense", "Citadel Reserves", "−2 FOOD slots each", "Relays: −67% manpower | Instant | 10 FOOD-free". I just installed the Guide pick.
+- "Build Manufactory: No open build plot next to this town" right after the guide told me to build it. It turned out I had to wait for the garrison countdown. ~40 s, recovered by waiting.
+- The guide skipped from "offer a truce" straight to "That's the basics. Finish" as soon as I opened Diplomacy, before I'd actually offered anything. I did it anyway.
+- The deal screen: "Resource supply slots · 7 days from acceptance", "Umbrite", "Crystal", "Coin per day from future income". The truce buttons are above all that, so it was OK.
+- Drone results: "4 Defense" with a shield icon. Defence of what? Mine? Theirs?
+- "Spend your 4,750 manpower. No refill while full." That finally explained the red "over cap" bubble from yesterday. On what, though? The guide ended right there.
+- "Your frontier", "Stage Muster", "Raise flag on (120, 31)" in the tile panel.
+- "+1 tile claimed (Planetary Defense)" in my results. Did I claim it from them, or did they claim it?
+- "Victory race · Nobody holding a path" and "Resource Monopoly 0% → 1%". Still meaningless.
+**Almost-quit moments:**
+- 19:08 opening straight onto "Lost 1 tile to Planetary Defense". I nearly closed it again, but the guide popping back up gave me something to do.
+- 19:15 Chronicle: "Lost 14 tiles", eight at once, while I was busy being peaceful and following the guide. It's the same "punished for not knowing" feeling as yesterday, only smaller, because my new town and the truce held. I closed the app here. The guide was done and I had no idea how to stop it.
+**Delights:**
+- "Truce agreed — Rowan accepted your 24h truce." Exactly what I wanted. Rowan even "would accept" before I offered, so no risk.
+- Empire Integrity explainer: "Grow into one fat blob, not long thin lines." That I understand! It's like tidying in Townscaper, and joining my two patches felt good.
+- The Manufactory and Farm Plot popping up as little 3D buildings with timers; my pink land as one shape with farms on the side.
+- The Commission button with its price, then a "Commissioned" tick. Clear.
+- "Garrison Many" selection mode and the auto-garrison checkbox: less fiddling.
+- The guide reached 16/16 with "✓ You know the basics".
+**Time to first meaningful action:** ~25 s from load (closed the Chronicle, scrolled, the guide appeared, tapped Manifest and commissioned).
+**Tech issues:**
+- Final viewport 375x667, frame 750x1334. Like yesterday, the emulation reset to an 800x600 frame once just after the first load (harness); re-applied it.
+- Screen often one action behind: the Integrity panel opened about 10 s after I tapped it and stayed on top of the "Town captured" card, so my "Garrison now" tap may have hit it (possibly harness). The "?" help and the guide "?" each needed a second look or a second tap.
+- My second tap on "Expand To" (the first had worked, but the screen hadn't updated) fell through to the map and started an accidental drone route; I cancelled it (possibly harness, though the sheet closing with no visible feedback didn't help).
+- Mouse-wheel scrolling in the Diplomacy deal screen jumped around and seemed to scroll the wrong way once (possibly harness).
+- The town name "Thalanrest Lantern" in the tile sheet is overlapped by the "Fogged — showing last known data" badge.
+- Explore went 8 → 7 and stayed there after the drone came back; not sure if that's expected.
+- No low-FPS / switch-to-2D prompt seen.
+**Mood:** 5
+**Open it again tomorrow?** Y, but only just. The guide finally made sense, I have a town, a factory, a farm and a truce, and my land looks tidy. If Planetary Defense has eaten more of it by tomorrow and there's still no way to make peace with them, I'm done.

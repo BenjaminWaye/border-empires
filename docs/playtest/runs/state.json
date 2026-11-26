@@ -155,6 +155,10 @@
   "d2-1830-snacker": {
    "finishedAt": "2026-11-26T17:40:25.524766+00:00",
    "summary": "Mood 6. Victory race banner sits over the fog Explore asks you to tap (mis-tap opens ranks page); own edge tile indistinguishable from empty sand. Sealed-charges bubble did not reappear."
+  },
+  "d2-1900-newcomer": {
+   "finishedAt": "2026-11-26T18:16:47.518470+00:00",
+   "summary": "Mood 5 (up from 3), guide reached 16/16. Planetary Defense took 14 tiles in 7 min with no warning and can't be offered a truce (not in Diplomacy); she stopped there."
   }
  },
  "lock": null
