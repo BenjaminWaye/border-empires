@@ -124,3 +124,31 @@
 - The charges toast came back after I'd closed it; one close tap landed on Ranks/Victory race (possibly harness).
 **Mood:** 6
 **Open it again tomorrow?** Y, but warily. Food and Integrity are under control and the numbers mostly reconcile. The desert charge is a tap grind, though, and the only route to a town needs an attack with no odds shown. I need the game to tell me what a town earns and what my chance is before I commit.
+
+## Day 2 · 08:50 · 3.5 min
+
+**Why I opened it:** Morning check before work. I wanted to see whether overnight coin matched my +11.5/day and to put the idle dev slots to work.
+**What I did:**
+- Economy: coin **8**, +11.5/day (AFC +10.0, Integrity +1.5). Food **2/6, 4 free** (Hydrogarden ×2 +4, Grain ×2 +2, Palisade ×2 −2).
+- Chronicle "Yours": last event 23:09. 24h summary: +2 claimed, 0 lost, 5 built. "Ahead": manpower full (next batch in 2h 36m, which adds nothing), AFC upgrade ready, dev slots idle.
+- Tapped sand (564,137) → Build → Fortify → Place → Palisade. Then did the same on (565,136). That's 5 taps each, so 10 taps for 2 tiles of the desert charge.
+- Checked Integrity: 100%, "+15% income", 4 weak tiles.
+- Still haven't picked the AFC upgrade. I'm deliberately holding it until I know what a town earns.
+**What happened while I was away:** Nothing hostile, 0 tiles lost. **Prediction check:** I predicted 3 coin + ~9.8 h × 11.5/24 ≈ 7.7, and the HUD shows 8. Reconciles. Income = 10 × 1.15 = 11.5, which matches the "+15% income" chip. Every number I checked this session added up.
+**Running model check:**
+- Palisade = 20 mp garrison first (4,940→4,920), then 30 build (→4,890), then Food −1 (4→3). Exactly what the tier card said.
+- **Fort-perimeter garrisons confirmed:** when the first palisade finished, manpower dropped another 40 (4,840→4,800). Two neighbouring tiles got outlined and the Dev counter jumped to 3/3. That's 2 neighbours × 20 mp, the same mechanism as yesterday's mystery 160. This time I could see it happen (outlines + Dev counter), but no message or log entry says "your palisade is garrisoning 2 neighbours for 40 mp".
+- Manpower batches: yesterday the next batch was 26m away, today it's 2h 36m. The interval still isn't stated anywhere I've found.
+**Confusion points:**
+- The sand tile sheet's big gold primary button is "Build Relay Beacon, 70 m.p. (20 garrison + 50 build)". Palisade is buried under Build ▸ Fortify ▸ Place ▸ tier. Last time a beacon cost me 4% income, so the most prominent button is the one I want to avoid. Recovered quickly.
+- Fortify card: "Forts stop failed attacks from costing the origin tile". I don't yet understand what a failed attack costs without one.
+- The neighbour auto-garrison from a palisade still isn't stated anywhere before you commit (see above). It cost me 40 mp I didn't choose to spend, which is harmless while I'm over cap.
+**Almost-quit moments:** none.
+**Delights:** The overnight coin reconciled to the decimal. Palisade costs were deducted exactly as the tier card listed. The Chronicle 24h summary tiles (claimed/lost/towns lost/built) are a perfect morning glance. The "Ahead" list told me exactly what was idle.
+**Time to first meaningful action:** ~15 s (opened Economy to check overnight coin).
+**Tech issues:**
+- Final harness size **375x540** (frame 750x1080). At 580 the first full-scale screenshot reported 750x1160, but the next one came back as an 800x600 frame with the phone scaled into the corner, so I shrank to 540.
+- Load ~12 s (Securing session, 5 steps).
+- Screens lag one action behind: after closing the Chronicle, the first screenshot still showed it open (possibly harness).
+**Mood:** 7
+**Open it again tomorrow?** Y. The economy reconciles, nothing attacked me, and I'm chipping at the desert charge 2 palisades at a time. But that's ~5 taps a tile with ~49 tiles to go, and that grind is still my biggest worry.

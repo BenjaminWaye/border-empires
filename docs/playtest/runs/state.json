@@ -111,6 +111,10 @@
   "d2-0810-oldphone": {
    "finishedAt": "2026-11-26T07:37:19.400876+00:00",
    "summary": "Mood 6/10 (up from 4). No crashes, towns open fine (2D fix confirmed), towns fed. Friction: can't tell won tiles from enemy (stays enemy colour, border doesn't grow; green/salmon blur for deuteranopia); text too small, no text-size setting; charges button covers tile names"
+  },
+  "d2-0850-optimiser": {
+   "finishedAt": "2026-11-26T07:58:55.954155+00:00",
+   "summary": "Mood 7/10, every number reconciled. Friction: desert charge needs ~49 tiles x 5 taps each (Build>Fortify>Place>Palisade); palisade silently garrisons neighbours (+40 manpower)"
   }
  },
  "lock": null

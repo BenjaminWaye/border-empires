@@ -57,3 +57,5 @@
 - 08:07 d2-0740-strategist: mood 7. Charge completed via war; diplomacy states change silently.
 - d2-0810-oldphone (finished Thu 08:37, 27 min after slot start): Mood 6/10 (up from 4). No crashes, towns open fine (2D fix confirmed), towns fed. Friction: can't tell won tiles from enemy (stays enemy colour, border doesn't grow; green/salmon blur for deuteranopia); text too small, no text-size setting; charges button covers tile names
 - 08:36 d2-0810-oldphone: mood 6. 2D crash fixed; colour-blind ownership + tiny text.
+- d2-0850-optimiser (finished Thu 08:58, 8 min after slot start): Mood 7/10, every number reconciled. Friction: desert charge needs ~49 tiles x 5 taps each (Build>Fortify>Place>Palisade); palisade silently garrisons neighbours (+40 manpower)
+- 09:04 d2-0850-optimiser: mood 7. Numbers reconcile; tap-grind for palisades.
