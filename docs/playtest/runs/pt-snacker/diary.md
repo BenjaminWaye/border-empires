@@ -180,3 +180,43 @@
 
 **Mood:** 7
 **Open it again tomorrow?** Y. Drone, two tiles, saw them go pink, off the bus. Still want the guide and charges bubble to stay closed, and to know if my Explore charges refill.
+
+## Day 2 · 18:30 · ~1.5 min (18:38:20 → 18:39:59 wall clock; ~9 taps)
+
+**Why I opened it:** Stuck in the queue at the shop. Drone and a tile while I wait.
+**What I did:**
+- Opened onto the map in ~12 s ("Securing session… Drawing your map", "About 5s left"). Only the guide card was on top this time. No charges bubble.
+- Explore 8 → "Tap fog" bar → tapped near the top of the screen and hit the "Victory race" banner by mistake. A full "The Duke's Seat" ranks page opened. Tapped "Map" to get back.
+- Tapped the fog a bit lower → route + "GO 36s" → drone flew off.
+- Tapped a sand tile on the left → bottom sheet "Expand To" (10 manpower) → 5,404 → 5,394.
+- Tried a second tile but hit my own frontier tile. A big sheet came up with Garrison, Abandon Territory, Build Relay Beacon, Stage Muster, Build, a checkbox… Closed it with X.
+- Tapped a different sand tile → Expand To → 5,394 → 5,384.
+- Drone came back: "+123 Tiles", "Empire 1". Closed it. Queue moved, done.
+
+**What happened while I was away:** Nothing told me. Coin 20 → 23, food still 0. Explore was back to 8 (it was 6 when I left the bus), so I think it does refill. Manpower still red "over cap".
+**Confusion points:**
+- Victory race banner sits right where the fog is, at the top. My thumb went for the fog and opened a whole page about towns and coin per day. ~3 s to find "Map" and get back.
+- Tapping my own edge tile gives a wall of six buttons, one says "Beyond your reach" and another "Outside your reach". I didn't read it, just closed it. Couldn't tell my edge tile from an empty one by looking.
+- The cards icon (0/2) sat on top of the sheet's title text on that big sheet.
+- The guide card ("Drag the map", 4/16) came straight back after the drone toast closed. Again.
+
+**Almost-quit moments:** Briefly, when the Duke's Seat page opened. Lots of text and bars. I'd have closed the app if "Map" hadn't been obvious.
+**Delights:**
+- The "3 sealed charges" bubble is gone. Less clutter around the Explore button.
+- Explore refilled to 8. No punishment for being away.
+- Drone → GO → "+123 Tiles" still feels good. Two expands, one tap each.
+- No connection trouble.
+
+**Time to first meaningful action:** ~12 s of loading, then Explore → GO at ~35 s (one detour through the ranks page). Pass.
+
+**Tech issues:**
+- Final viewport 375x667, coordinate frame 750x1334 OK. Frame jumped to 800x600 once right after load, re-set it (possibly harness, same every session).
+- GO tap looked like nothing in the first screenshot, worked by the next one (possibly harness).
+- Mis-tap: Victory Race banner (top right) sits over the fog area I was told to tap.
+- Mis-tap: my own frontier tile vs an empty sand tile look the same. I got the wrong sheet.
+- Cards icon overlaps the big tile sheet's title.
+- Guide card reappears after every toast.
+- No reconnects or spinners.
+
+**Mood:** 6
+**Open it again tomorrow?** Y. The loop still works and charges refill, but two mis-taps in a 90-second queue break felt fiddly. Keep the top of the map clear when it asks me to tap fog.

@@ -80,3 +80,6 @@
 - d2-1750-strategist (finished Thu 18:03, 13 min after slot start): Mood 6. AI alliances near-free (Rowan for nothing, Alden for 16 coin) = dominant opening; alliance land barely counts in victory race; attacking unpacted player silently starts war.
 
 - 2026-11-26 17:52 d2-1750-strategist (Henrik, 2 min late, 10/25 min): health ok, no deploy. Mood 6. AI alliances near-free; alliance territory 305/57,257 in victory race; attack on unpacted player starts war without warning.
+- d2-1830-snacker (finished Thu 18:40, 10 min after slot start): Mood 6. Victory race banner sits over the fog Explore asks you to tap (mis-tap opens ranks page); own edge tile indistinguishable from empty sand. Sealed-charges bubble did not reappear.
+
+- 2026-11-26 18:37 d2-1830-snacker (Aisha, 7 min late, 1.5/3 min): health ok, no deploy. Mood 6. Victory race banner over fog tap target; own-edge vs empty tile confusion. Charges bubble stayed hidden.
