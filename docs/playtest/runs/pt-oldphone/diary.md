@@ -53,3 +53,58 @@
 - Didn't see any low-frame-rate prompt.
 **Mood:** 4
 **Open it again tomorrow?** N, probably not — it crashed twice in fifteen minutes on the most ordinary tap (opening my own town), and I can't read half the panel text without squinting. If someone tells me it's fixed I'd give it one more coffee.
+
+## Day 2 · 08:10 (played 08:23) · 14 min
+
+**Why I opened it:** Morning coffee. I said I'd give it one more cup if it stopped crashing; mainly wanted to know if Aelharbor had starved overnight.
+**What I did:**
+- Loaded in about 8 s. Three things stacked on top of each other: the guide card, a "Lantern Accord proposes an alliance" banner, and a "Your House has handed you 3 sealed charges. Keep 2" note. Accepted the alliance.
+- Opened House Charges: three large, readable cards (Correction of House Rosa's Garden, Coppergate Waste, Founding of the Three Seats). Two were already marked Kept. Closed it.
+- Chronicle: last 24 h +26 claimed, -1 lost, +2 towns. Pressed Show on "Lost 1 tile to Planetary Defense". It's mine again; garrisoned it (20 manpower).
+- Opened the map overview (magnifier) and tried the Diplomacy lens. My land is a 60-pixel smudge on a big black square, so it told me nothing.
+- Tapped the "!" marker: it opened Aelharbor (**no crash today**). Unfed, 0 coin. Built a Farm Plot, then a second one. Food went -2 → -1 → 0 and the town page then said **Fed, +15/day, City in ~6d**. Starving badge gone.
+- Did the guide's "Show me" + Explore twice (2 drone charges). Both reports said exactly the same thing: +265 tiles, 1 waystation, 1 empire, 47 defense. No grain or fish. Tapping "Empire" again showed no rival.
+- Opened Towns from the list twice (Aelharbor). No crash either time. Looked at Diplomacy, AFC, Ranks and Settings (still no text size option).
+- Guide was stuck on "No food nearby" (13/16), so I tapped Skip. Next step: raise a muster flag on a marked border tile. Did Stage Muster (good confirm dialog), then Set Advance (Normal, 60). Guide jumped to "That's the basics" and I finished it.
+- The advance took 5 tiles. Then Aelharbor got a fire badge: "City growth paused (nearby war, resumes in ~60m)".
+- Panned west and found Planetary Defense's sand-coloured land. Tapped a tile: Hostile, Odds 100%, "Battle in progress". Pressed Launch Attack. It now says "Your frontier · Beyond your reach". Stopped there.
+**What happened while I was away:** I got an alliance offer at 21:41, and the 24-hour box said I lost one tile to Planetary Defense and got it back. The "Since you last looked: Built 2 structures · gained 5 tiles" box only showed later in the session, not when I opened the game. Several Chronicle lines read "+1 tile claimed (Planetary Defense)". I can't tell if they took it or I took it from them.
+**Confusion points:**
+- Opening screen has three overlays at once (guide, alliance banner, charges note). The alliance one covered the guide text. About 10 s, recovered.
+- The guide's food step never finished. I fed the town with Farm Plots, but it still said "No food nearby, Explore" after two flights that found nothing. I spent 2 drone charges before I tapped Skip. About 4 min.
+- Both drone reports had identical numbers (+265 / 1 / 1 / 47). I can't tell if the second flight found anything new or just showed the old report again. Not recovered.
+- Farm Plot says "+1 FOOD slot". It took two plots and a few minutes to see that this means "feeds the town". It worked, but the word "slot" didn't tell me that.
+- My own Advance paused my own town's growth for an hour ("nearby war"). Nothing in the Advance dialog warned me. Expected a warning. Not recovered; I left it.
+- The Advance dialog doesn't say *where* the flag will attack. Afterwards the map only showed faint blue dashed arrows.
+- I tapped a captured tile and it says "Your frontier" but still has the same sand-pink fill as Planetary Defense's land, and my blue border line didn't grow around it. Can't tell my new land from theirs by looking. About 1 min.
+- Planetary Defense attacks me and is "Hostile", but they aren't in Diplomacy's "Empires you've met" list. Only my ally Lantern Accord is.
+- The fire badge on the town name label still can't be tapped. The tap went through to the tile behind it, same as Day 1's starving badge.
+- In the Towns list the rows re-sorted between visits. I tapped the top row expecting Silvale and got Aelharbor.
+**Almost-quit moments:** None really. The game didn't crash, which was my Day 1 deal-breaker. Low point at ~08:31 when the second drone report came back identical and the guide was still nagging about food.
+**Delights:**
+- **No crashes.** Opened my towns four times from the Towns list and from the map marker.
+- Feeding Aelharbor: two taps on a big Build here button, and the town flipped to "Fed, +15/day, City in ~6d". Clear cause and effect.
+- House Charges cards: big serif text, nice line drawings, flavour quotes. Easy to read.
+- The Stage Muster confirm dialog lists exactly what will happen in three bullets. Advance dialog has three big Normal/Extra/Double buttons.
+- My own territory now has a bright **blue border line**. That I can see clearly with my eyes.
+- Diplomacy and Ranks use letter tokens (L, A, R, SU, AL) as well as colour.
+**Time to first meaningful action:** ~60 s (accepting the alliance at ~15 s barely counts; the first real move was garrisoning the lost tile at ~60 s, and the Farm Plot came at ~2.5 min).
+**Tech issues:**
+- 2D map: yes, flat top-down tiles all session. Phone size used: 375x580 (frame verified 750x1160). Load ~8 s. No stutter or lag in the game itself. No low-frame-rate prompt. No crash, no reconnect banner.
+- Screen often lagged one action behind (possibly harness). One tap aimed at the guide "?" landed on the map and opened a hostile tile instead. One Chronicle tap only closed the town page.
+- **Floating buttons cover the map and sheets:** the charges deck button (0/2) sits over the tile name in every tile sheet ("S… (88, 238)") and over the "Planetary Defense" link in the flag sheet. It also covers the frontier tiles on the left edge where the fighting is; I tapped it by mistake once when aiming at a tile. Explore sits over the overview map frame and the Manifest legend, and the "?" covers Manifest text.
+- Tile sheet header squeeze again: on a fogged hostile tile, "PLAINS (81, 249)" wrapped onto three lines next to the "Fogged — showing last known data" badge.
+- Town page: the Build section still overlaps the Coin card (cut-off "Unfed…/Fed…" line).
+- The Chronicle "Show" button still opens the tile sheet on top of the Chronicle.
+- Launch Attack on a tile that showed "Odds 100% / Battle in progress": the console logged ATTACK_TARGET_INVALID ("target must be enemy-controlled land"). My Advance had probably already taken it. The screen showed "Expanding" for a moment and no error. The sheet was showing stale state.
+- **Readability:** the Beyond-your-reach explainer, Chronicle sub-lines, coordinates, Manifest descriptions and the "Fed/Unfed" sub-label are still ~11–13 px. Too small for my large-text phone. Still no text-size setting. Headings, cards, dialogs and buttons are fine.
+- **Colour (deuteranopia check):**
+  - My blue border reads well.
+  - Planetary Defense's land is a sand/salmon tint and neutral/grass is green. For me these blur into the same khaki, so the only reliable cue is the thin blue line and the grey dashed edges.
+  - A captured tile kept the enemy's tint (see above).
+  - The guide's muster targets are green rings with green arrows drawn on green grass. Hard to pick out.
+  - The Chronicle uses green ▲ / red ▼, but the arrow shape carries the meaning, so that's OK.
+  - "ALLY" is written in small green text.
+  - The Diplomacy lens didn't add any legend I could find.
+**Mood:** 6
+**Open it again tomorrow?** Y, cautiously. It didn't crash and I fixed my hungry town, which felt good. But I still squint at half the text, and after my first attack I can't tell which sand tiles are mine.

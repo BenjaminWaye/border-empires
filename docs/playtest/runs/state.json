@@ -107,6 +107,10 @@
   "d2-0740-strategist": {
    "finishedAt": "2026-11-26T07:07:19.273694+00:00",
    "summary": "Mood 7/10 (up from 6). Captured Noname 42 AFC, completed kept House Charge (0/2->1/2); AI counter-offered his bluff. Friction: diplomatic status changes unexplained (truce offer vanished, Vellichor at WAR, Noname 42 WAR->MET)"
+  },
+  "d2-0810-oldphone": {
+   "finishedAt": "2026-11-26T07:37:19.400876+00:00",
+   "summary": "Mood 6/10 (up from 4). No crashes, towns open fine (2D fix confirmed), towns fed. Friction: can't tell won tiles from enemy (stays enemy colour, border doesn't grow; green/salmon blur for deuteranopia); text too small, no text-size setting; charges button covers tile names"
   }
  },
  "lock": null

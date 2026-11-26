@@ -55,3 +55,5 @@
 - 03:42 d2-0325-snacker: mood 7. Cluttered overlays re-appear; unclear claim state.
 - d2-0740-strategist (finished Thu 08:07, 27 min after slot start): Mood 7/10 (up from 6). Captured Noname 42 AFC, completed kept House Charge (0/2->1/2); AI counter-offered his bluff. Friction: diplomatic status changes unexplained (truce offer vanished, Vellichor at WAR, Noname 42 WAR->MET)
 - 08:07 d2-0740-strategist: mood 7. Charge completed via war; diplomacy states change silently.
+- d2-0810-oldphone (finished Thu 08:37, 27 min after slot start): Mood 6/10 (up from 4). No crashes, towns open fine (2D fix confirmed), towns fed. Friction: can't tell won tiles from enemy (stays enemy colour, border doesn't grow; green/salmon blur for deuteranopia); text too small, no text-size setting; charges button covers tile names
+- 08:36 d2-0810-oldphone: mood 6. 2D crash fixed; colour-blind ownership + tiny text.
