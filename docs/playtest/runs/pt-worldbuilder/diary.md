@@ -64,3 +64,71 @@
 - No low-FPS / switch-to-2D prompt appeared.
 **Mood:** 6
 **Open it again tomorrow?** N. I skip Day 2 anyway. I'll come back on Day 3 for the writing (I want to know what Umbrite is and who Duke Sable was), but if the placeholder heraldry, empty icons and grid overlays are still there, it won't become a screenshot game for me.
+
+## Day 3 · 16:00 · 7 min
+
+**Why I opened it:** Last session. I wanted to see whether the heraldry, icons and grid overlays had grown up, and to finally learn what Umbrite is.
+**What I did:**
+- Loading screen: a new Duke Alvra Sable quote ("a Duke's debts are never called paid. Only refinanced."). Still the best writing in the game.
+- Read the Chronicle: Yours, then World ("Lantern Accord and Terra Incognita have sealed an alliance", Open War, Bloodiest Battle).
+- Followed the guide ("No food nearby: tap the marked unexplored ground, then Explore") and sent a drone. It "turned back at Norrmark's border" but still revealed +26 tiles and a grain.
+- House tab → **Edit crest**. Swapped my "H" letter for the **Airship** crest (choices: Letter, Cog, Anchor, Tower, Lighthouse, Airship, Spanners, Gear-wing, Key, Compass, Kraken, Stag). Saved it, and the airship now shows in my tab bar and on the Duke's Seat race track.
+- Found Norrmark's spiky striped frontier pressed against my Relay Beacon, with a banner planted next to it. Tile card: "Hostile · Norrmark · Frontier territory".
+- Manifest (40 coin for the next research; I have 1-2 coin). Towns → Aelmirwatch → built a **Farm Plot**. Food went from -4 to -3.
+- Photo mode, zoomed in: the farm is a glass-roofed brass platform with glowing crops, joined to the town by a little brass pipe. A quadcopter hovered by the mountain and smoke rose from the town.
+- AFC tab ("Your landing base"). Diplomacy: offered Norrmark a 24h truce with "Let's keep our border quiet."
+- Overview map with Terrain / Diplomacy / Resources lenses. Second drone north "turned back at House Noname 47's border" (+41 tiles).
+- Read The Duke's Seat victory race. Checked House Charges (same art).
+- Jumped to grain via the overview map and Expanded To it. It is now "Your frontier", but "Beyond your reach" and can't be garrisoned. Stopped there: nothing affordable, both drones blocked.
+
+**What happened while I was away:** The game told me almost nothing. There was no welcome-back card. Chronicle "Last 24 hours" showed "+0 claimed, -0 lost, 0 towns lost, 0 built" (yes, "-0"), and it only covers 24h when I'd been away 48h. What I noticed myself: I had 1 coin even though Empire stats say Net coin/day 11.0. Food was "-4 short". Norrmark's spiky frontier now hugs my beacon, and Diplomacy says we're at **WAR**, which I never declared. A second placeholder House showed up as a neighbour ("House Noname 47"; on Day 1 it was "Noname 42").
+
+**Confusion points:**
+- Whose AFC is whose. An AFC sitting on dark-blue squares near my beacon looked like mine. The tile coordinates later showed my real AFC is the one up north by the grain. Every House gets the identical model, and territory colours (pale wash, dark-blue squares, blue stripes with white spikes) don't say who owns what. About 2 min; I only worked it out from coordinates.
+- I claimed the grain tile, but nothing on the map changed colour, and it says "Beyond your reach". I don't know if the claim helps my food. Unresolved.
+- Diplomacy's offer screen lists my Food as "8 spare" while the top bar says "-3 short".
+- Purple swirl markers in the jungle: tapping one just says "Grassland". Never explained.
+- The guide sent my drone to a marked spot behind a rival border, where it turned back.
+- The Survey card says to research Umbrite's Manifest to learn more, but the Manifest only lists Economy tier I. I still don't know what Umbrite or "Precursor" (new in the Resources lens legend) are.
+- The Photo mode description says "Shortcut: Ctrl+P … Press Esc" and mentions a "minimap". I'm on a phone.
+
+**Almost-quit moments:** "Turned back at House Noname 47's border." A placeholder name inside a story toast, two sessions running. Not a full quit, but it's the moment I stopped believing the world is finished. I stopped at about 7 min because I couldn't afford anything and both drones were blocked. Nothing ugly drove me out this time.
+
+**Delights:**
+- **The crest picker.** Airship, Kraken, Gear-wing, Lighthouse, Compass. Exactly the steampunk heraldry I asked for on Day 1, and it appears on the race track and tab bar.
+- The Farm Plot model plus the brass pipe connecting it to the town, and the drone and smoke. My best screenshot so far.
+- Explore mode hides the territory wash, and the island looks far cleaner and more painterly in that view.
+- Grey fog-mist over the western jungle, and the glowing amber coastline at the island edge.
+- Writing: the Sable quote, "Ferrous dust west of this town", "Refractive ground", "Lantern Accord" and "Terra Incognita", "The Duke's Seat" tying the win condition back to Duke Sable, "Your landing base" (first hint at the colonial landing story).
+- Fixes since Day 1: build placement now says "tap another glowing plot", Fortify has a palisade icon, Farm Plot has a thumbnail, and the Cancel/Build buttons match the gold style.
+
+**Fiction / art breaks I noted:**
+- Placeholder Houses: "House Noname 47" in Diplomacy and in a drone toast.
+- Nobody else uses the crests. Every rival is still a letter in a square (N, H, A, R, A). The race track shows two-letter tokens (AL, RO, SO).
+- Rival rulers are still plain first names (Alden, Rowan, Astrid, Solveig, Tove, Edvin). The Norrmark card's whole description is "Another player."
+- House Charge art is unchanged flat clip-art (sun over dunes) inside the ornate frame.
+- Survey "Clue" icons are just a dot in a box.
+- Raw coordinates everywhere: "Grassland (564, 175)", "Grain (555, 161)", "Aelmirwatch (573, 173)". Raw numbers too: "57261 alliance-controlled land tiles".
+- Photo mode still shows the construction timer ("00:32"), the translucent mint territory box, and the striped hostile squares with white spike edges. Still no capture button and no angle control.
+- "This Sector Contest" / "Once per Sector Contest" adds another register (sci-fi sector) on top of Duke/House/Charter/Aether.
+
+**Time to first meaningful action:** ~25 s (load ~15 s, then the guide's food prompt; first real action was the drone at about 40 s).
+**Tech issues:**
+- Viewport: 375x580 (frame 750x1160 confirmed on the first screenshot).
+- The Edit Crest modal ignored wheel/swipe scroll; I only reached Save Changes by scrolling the element into view (possibly harness).
+- The House Charges card-stack button (0/2) still floats over the map: on top of an AFC model, over the overview minimap, and next to Explore.
+- The Farm Plot I'd just built wasn't drawn at full zoom-out, only when zoomed in.
+- The bottom-left magnifier button turned into a "resources" icon after I used the Resources lens; no label.
+- The tile sheet covers about 55% of the screen.
+- No reconnect banner this time. No low-FPS / 2D prompt.
+**Mood:** 6
+**Open it again tomorrow?** N. The crest picker and the farm model nearly won me back. But I'm boxed in by two neighbours (one still called "Noname"), I can't afford anything, and photo mode still leaves overlays in the shot. I'd check in after an update, not daily.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:** Looks: 7 · Fiction: 5 · Immersion: 5 · UI style: 6
+(Weighted ≈ 5.8; I round to 6 because the improvements since Day 1 — crests, tap wording, real build icons — show someone is listening.)
+**App-store review (2–3 sentences, in character):** "Gorgeous brass-and-iron buildings on a glowing map-table island, and some of the sharpest flavour text I've read in a mobile strategy game. Duke Sable, I want more of you. But rival Houses called 'Noname 47', letter-in-a-square heraldry, flat clip-art cards and debug-looking territory boxes keep pulling me out of a world that's clearly been dreamed up with care."
+**The one change that would raise my score 2 points:** Make the world's identity consistent everywhere it's shown. Give every House (AI included) a real name and one of the new crests, use those crests on the map instead of flat coloured squares and stripes, and make Photo mode hide all overlays (territory wash, timers, selection rings).
+**Where I'll be on Day 7:** drifting. I'll open it for patch notes and new loading-screen quotes, take a screenshot of my farm and AFC, and close it. It's a pretty screenshot game in places, but not yet a world I live in.

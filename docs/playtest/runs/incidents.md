@@ -81,3 +81,5 @@
 - 2026-11-27 21:33 Lena: fealty wording applies to offers sent before #3021 and re-words them by current size ("Fealty demanded" to a smaller human she politely offered alliance). Owner question from #3021 (record liege at send time) now has a real case.
 
 - 2026-11-27 22:26-22:51 deploy guard: Deploy staging run (started 22:31) still in progress after 25 min; d3-1600-worldbuilder not started, unlocked.
+
+- 2026-11-27 22:57 Noor sign-in: first attempts stalled (blank page then "server has not acknowledged sign-in") right after the 22:31 deploy finished; logged in on reload ~1 min later. Transient.

@@ -149,3 +149,6 @@
 - d3-1540-explorer (finished Fri 22:26, 406 min after slot start): Mood 6, final 6 (drifting by Day 7). Drone rules hidden: bare BLOCKED, waypoints jump, border turn-back only explained later; unmarked range cap. Reached the Day-1 relic, captured Celelenwatch, dock discovery delighted.
 
 - 2026-11-27 22:15 d3-1540-explorer (Mateo, ~6h35m late, 16/30 min, FINAL): Mood 6, final 6. Drone BLOCKED unexplained; range cap invisible; report-card links pin own land; map labels cover tiles; overview omits ally land; relic splash "Garrison to activate" not a button. #3014 escaped-HTML fix confirmed.
+- d3-1600-worldbuilder (finished Fri 23:07, 427 min after slot start): Mood 6, final 6 (drifting). Liked airship crest and brass Farm Plot; placeholder 'House Noname 47' and letter crests for rivals break the fiction; territory colours don't make ownership clear (mistook rival AFC for her own). No welcome-back card after 2 days away.
+
+- 2026-11-27 23:05 d3-1600-worldbuilder (Noor, ~7h late, 7/30 min, FINAL): Mood 6, final 6. Placeholder Noname; ownership unclear by colour; no away summary after 2 days (Chronicle only 24h); silent WAR status.
