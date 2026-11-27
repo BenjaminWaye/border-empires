@@ -294,3 +294,35 @@
 - Map re-framed between my screenshot and my taps, so 3 multi-select taps missed (possibly harness).
 **Mood:** 6
 **Open it again tomorrow?** Y. My numbers reconcile again and the charge is a clear 19 tiles away. Two more Garrison Many batches in the evening session should finish it, if I can tell which tiles count.
+
+## Day 3 · 13:00 · 2 min
+
+**Why I opened it:** Lunch check-in. Did this morning's 4 garrisons count toward Thramvault Waste, and does my coin still match my model?
+**What I did:**
+- HUD on load: coin **26**, food "1 free", Integrity 100%, manpower 3,773 (capacity 870, over cap), Dev 0/3. The guide is now "12/18" (it was 12/16 this morning). I minimised it.
+- Opened Victory race (The Duke's Seat): Alden 29/200 towns, me 0/200. Closed it.
+- Tapped the coin: a new **Economy** panel. Coin 26, +11.5/day = AFC +10.0 + Empire Integrity +1.5, upkeep none. Food 5/6 used: Hydrogarden ×2 (+4) and Grain sites ×2 (+2), used by Palisade ×5.
+- Profile → House Charges → Manage charges. Thramvault now reads **66 of 107 · 81 needed**, so all 4 of this morning's tiles counted. There's also a new third card, "The Correction of House Noname 47": capture and garrison another House's AFC. That's a war I didn't start, so I'm ignoring it.
+- "Show on map", then tapped a hatched sand tile (570,134) → Garrison Many. The panel now says **"Shaded tiles count for your charge"**. That's exactly the highlight I asked for.
+- Picked 2 tiles. A third tap on a hatched tile returned "Not your land" and wasn't added. Confirmed: 3,773 → 3,733, exactly 40. Dev 2/3.
+**What happened while I was away:** Nothing hostile, and the queued garrisons finished (Dev back at 0/3). **Prediction check:** I left at 20 coin this morning. At +11.5/day, 3.5 h should give ~21.7. The HUD shows **26** (+6), which is ~12.5 h of income. The Economy panel lists no other source, so either more game time passed than my clock suggests, or something unlisted paid out. Flagged as unreconciled. Manpower stayed at 3,773 while over cap. The tooltip explains it: "over capacity: no batch until you spend below it, 2,903 above capacity." That confirms my guess that regen stops above cap.
+**Running model check:**
+- Charge: 66 + 2 = 68 of 81, so 13 to go, about 260 mp. Very affordable. Dev slots (3) are the only throttle.
+- Coin = AFC 10 + Integrity 15% of 10. The Economy panel now states that outright, so my model is confirmed by the game itself.
+- Food: 6 supply, 5 palisades each eating 1. One free slot means I can build one more palisade before I need another food source.
+- Hatched tiles inside the Waste overlay seem to mean both "mine but not garrisoned" and "not mine". I can't tell them apart until I tap.
+**Confusion points:**
+- Coin +6 vs my predicted +1.7 (see above). I wasn't stuck, but it's a number I can't explain.
+- A hatched tile in the charge overlay turned out to be "Not your land". The hatching doesn't separate my frontier from unclaimed ground. Cost me 1 tap.
+- The guide step count grew from 16 to 18 overnight with no explanation.
+**Almost-quit moments:** none.
+**Delights:** The **Economy panel** is the ledger I've wanted since Day 1: every source and every food consumer, with numbers. Garrison Many now marks which tiles count for the charge. The manpower tooltip explains the over-cap rule in one line. The charge counter moved by exactly the tiles I garrisoned.
+**Time to first meaningful action:** ~8 s (read coin 26 against my 21.7 prediction).
+**Tech issues:**
+- Harness size **375x420** (frame 750x840) on the first try, stable.
+- Load ~10 s ("Securing session" → "Syncing empire" → "Building your map").
+- The Manage charges sheet rendered blank (empty frame) for about a second before the cards appeared.
+- After Confirm, the first screenshot still showed the Garrison Many panel with manpower down only 20. Two seconds later it showed −40 and Dev 2/3 (screen lag, possibly harness).
+- The "Showing: Thramvault Waste" chip still sits over the Explore/cards corner.
+**Mood:** 7
+**Open it again tomorrow?** Y. The game now explains its numbers (Economy panel, charge counter, over-cap tooltip), and Thramvault is 13 tiles away. I'll finish it tonight. The only loose thread is the extra ~4 coin I can't account for.

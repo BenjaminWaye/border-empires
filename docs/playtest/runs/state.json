@@ -223,6 +223,10 @@
   "d3-1230-diplomat": {
    "finishedAt": "2026-11-27T20:31:31.992562+00:00",
    "summary": "Mood 6.5 (down from 7). Her existing alliance offers were relabelled 'Fealty offered/demanded' with no explanation, so a friendly offer now reads as a rude demand; truce renewal costs 8 coin, she has 4."
+  },
+  "d3-1300-optimiser": {
+   "finishedAt": "2026-11-27T20:34:18.366109+00:00",
+   "summary": "Mood 7: new Economy panel and Garrison Many charge shading fixed her main complaints (Thramvault 68/81). Coin rose 20->26, ~3.5x the listed +11.5/day for the elapsed time, with no other source shown."
   }
  },
  "lock": 1795810041.590948
