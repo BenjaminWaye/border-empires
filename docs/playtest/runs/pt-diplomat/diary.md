@@ -118,3 +118,34 @@
 - Couldn't scroll the Chronicle › World list with the scroll wheel (stayed on the first 5 headlines).
 **Mood:** 7
 **Open it again tomorrow?** Y. Three new alliance offers are out to small human empires, and my truce with the sector's fiercest attacker now lasts until tomorrow lunch. Freja's counter-offer is the best moment yet. But I'm broke after one deal a day (11.5 coin/day vs ~9–16 per deal), the human side is silent, and there's still no way to actually *talk*. If none of the three answer by tomorrow evening, my enthusiasm drops.
+
+## Day 3 · 12:30 · ~2 min (wall clock 21:29–21:31; stopped early, the lunch check was done)
+
+**Why I opened it:** Lunch, quick notification check. Did any of my four alliance offers get an answer, and what happened to my truce with Freja?
+**What I did:**
+- Opened the game. This time it opened straight on **Chronicle › Yours**: "Last 24 hours: +0 claimed, -0 lost, 0 towns lost, 0 built", a "Signs of Titanium nearby" survey clue, and **"12:41 Truce with Freja ended"**. Coin 4, food "-3 short".
+- Diplomacy: still Sent · 4, nobody had answered. But the labels had changed: **Velvet Crown "Fealty offered · waiting"**, **Verdigris Compact "Fealty demanded · waiting"**, Lena's Concord and Terra Incognita "Alliance · waiting". I sent all four as Alliances.
+- Freja (truce over, "MET"): "Pleased. Freja has no quarrel with you: your borders don't meet." +4 for gifts and payments I've made (it was +3 yesterday). Truce 12h: "Freja wants about 8 coin… more than you can offer." I have 4. Cancelled. I also noticed Freja has 3 spare Food in her supply slots, and I'm short on food. I'd love to trade for it, but I can't afford anything.
+- Tapping the rows in the Sent list did nothing (twice). I found Velvet Crown in the "Not met yet" grid instead. Their deal screen no longer offers "Alliance", only **"Swear fealty"**, and the text now says the bloc counts toward Diplomatic Dominance, **"won by its largest member"**. Cancelled.
+- Chronicle › Updates (6 patch notes): colours, integrity, tile labels, "Truce offers show the truce you'd get"… nothing about fealty.
+- Chronicle › World: I'm #46 now (I was #57). **"New Alliance: Norrmark and Bryn have sealed an alliance"** (two days ago Norrmark allied with Alden). "Open War: Kara and Bryn", "Tove lost 300 manpower… on Edvin". Closed the app.
+**What happened while I was away:** My truce with Freja expired at 12:41 overnight. The game *did* tell me this time, by landing me on Chronicle with it in the list. That's a big improvement. None of my four human offers was answered (Velvet Crown has been silent for ~2 days now). On my own I noticed that two of my offers had been renamed to "fealty" with no explanation.
+**Confusion points:**
+- **"Fealty offered / Fealty demanded"**: I proposed equal alliances. Now the Sent list says I *offered fealty* to Velvet Crown (58 tiles) and *demanded fealty* from Verdigris (5 tiles). Expected: "Alliance · waiting", as I sent it. My guess is that alliances are now ranked by size, and the bigger partner leads the bloc and gets the Dominance win. Nothing told me, and it's not in the Updates list. Stuck ~1 min; I only half-recovered by reading the Velvet Crown deal text. "Demanding fealty" from a tiny new player is NOT the message I wanted to send. As a diplomat that's mortifying. I'd withdraw it if I were sure.
+- Rows in the Sent list aren't tappable. I had to find Velvet Crown in a 58-empire grid to see the deal.
+- Coin 4, and the truce costs 8. I make ~11 coin a day, and every truce eats most of it. I can't keep the peace with even one neighbour on that budget.
+**Almost-quit moments:** A small one at "Fealty demanded". The game rewrote my diplomatic message to someone into something rude without asking. Not a quit, but it hit my "no way to communicate" nerve: I can't even tell Verdigris "I meant an equal alliance".
+**Delights:**
+- The app opened on Chronicle with "Truce with Freja ended" right there. That's the "while you were away" view I asked for on Days 1 and 2.
+- Freja remembers me: the gifts bonus went from +3 to +4, and she's "Pleased".
+- World gossip keeps moving: Norrmark switched from Alden's camp to Bryn's? Juicy. I want to know whether that means the Alden bloc split.
+- Freja's spare Food in the deal table hints at real trade between empires once I have coin.
+**Time to first meaningful action:** ~10 s (Chronicle showing the truce had ended). First deliberate action: opening Freja's deal at ~1 min.
+**Tech issues:**
+- Phone size 375x667 (frame 750x1334), no shrink needed.
+- Tapping a Sent row (name or icon) did nothing, tried twice. That may be by design, but there's no affordance either way.
+- The HUD coin/food/integrity values briefly showed "–" right after I picked "Swear fealty", then came back.
+- `get_page_text` returned the Empire Integrity panel text instead of the deal panel (a hidden panel in the DOM?), so this is not something a player would see. Harness note only.
+- The guide banner ("Tap a marked food tile, then Garrison (1/4 slots)") covered the bottom of the Diplomacy list again on open.
+**Mood:** 6.5
+**Open it again tomorrow?** Y, but with less enthusiasm. Chronicle-on-open is exactly what I wanted. Still, my truce has lapsed and I can't afford to renew it, four human offers have gone unanswered for up to two days, and my alliance offers have been relabelled as fealty without asking me. Tonight I'll withdraw the "demanded fealty" offer if I can work out what it means. If the human side stays silent through tonight, my bloc plan is dead.

@@ -131,3 +131,6 @@
 - d3-1135-spender (finished Fri 19:59, 504 min after slot start): Mood 7 (up from 6): found the free crest picker, first cosmetic in 4 sessions; still nothing to buy. House Charge pushes into Barrens while Integrity punishes it (84->78%); Elin shows 'Not met yet' right after a truce.
 
 - 2026-11-27 19:50 d3-1135-spender (Claire, ~8h15m late, 8/15 min): Mood 7. Crest picker found and liked. Met list still misses a truce partner (after #3016); explore result card close falls through to map; Share Profile gives no link; name box 0/24 alarming in crest dialog.
+- d3-1230-diplomat (finished Fri 21:31, 541 min after slot start): Mood 6.5 (down from 7). Her existing alliance offers were relabelled 'Fealty offered/demanded' with no explanation, so a friendly offer now reads as a rude demand; truce renewal costs 8 coin, she has 4.
+
+- 2026-11-27 21:31 d3-1230-diplomat (Lena, ~9h late, 2/10 min): Mood 6.5. Fealty wording (#3021) retroactively relabelled pending alliance offers by current size (demand vs offer) without notice; 4 human alliance offers still unanswered; broke for truce renewal.

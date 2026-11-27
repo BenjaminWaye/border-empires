@@ -77,3 +77,5 @@
 - 2026-11-27 20:00-20:25 deploy guard: back-to-back Deploy staging runs (#3036, #3037, #3042 merges) kept staging deploying >25 min; d3-1230-diplomat not started, unlocked, next tick retries.
 
 - 2026-11-27 20:37-21:02 deploy guard: Deploy staging runs for #3043/#3044/#3045 kept staging deploying >25 min; d3-1230-diplomat not started, unlocked.
+
+- 2026-11-27 21:33 Lena: fealty wording applies to offers sent before #3021 and re-words them by current size ("Fealty demanded" to a smaller human she politely offered alliance). Owner question from #3021 (record liege at send time) now has a real case.
