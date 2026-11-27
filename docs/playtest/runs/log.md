@@ -152,3 +152,13 @@
 - d3-1600-worldbuilder (finished Fri 23:07, 427 min after slot start): Mood 6, final 6 (drifting). Liked airship crest and brass Farm Plot; placeholder 'House Noname 47' and letter crests for rivals break the fiction; territory colours don't make ownership clear (mistook rival AFC for her own). No welcome-back card after 2 days away.
 
 - 2026-11-27 23:05 d3-1600-worldbuilder (Noor, ~7h late, 7/30 min, FINAL): Mood 6, final 6. Placeholder Noname; ownership unclear by colour; no away summary after 2 days (Chronicle only 24h); silent WAR status.
+- d3-1750-strategist (finished Fri 23:54, 364 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
+- d3-1845-warlord (finished Fri 23:54, 309 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
+- d3-1910-newcomer (finished Fri 23:54, 284 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
+- d3-1940-achiever (finished Fri 23:54, 254 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
+- d3-2020-diplomat (finished Fri 23:54, 214 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
+- d3-2110-optimiser (finished Fri 23:54, 164 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
+- d3-2145-snacker (finished Fri 23:54, 129 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
+- d3-2230-warlord (finished Fri 23:54, 84 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
+- d3-1640-citybuilder (finished Fri 23:54, 434 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
+- d3-2300-spender (finished Fri 23:54, 54 min after slot start): SKIPPED: Run 5 stopped by owner (2026-11-27 23:50) to start the first-15-minutes optimisation loop
