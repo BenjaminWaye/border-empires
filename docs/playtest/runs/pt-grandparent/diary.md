@@ -110,3 +110,71 @@
 **Mood:** 6
 
 **Open it again tomorrow?** Y. I want to see if Terra Incognita says yes to my truce, whether my town becomes a city, and whether I can afford the Hydrogarden. But I'd love the game to say "welcome back, here's what happened" when I open it, instead of three boxes, and I wish that X hadn't thrown away a friendship.
+
+## Day 3 · 19:21 · 10 min
+
+(Slot 10:30, mid-morning tea, last session of the test. Phone size 375x667, screenshot frame 750x1334 confirmed on the first screenshot, and this time it never dropped. Wall clock 19:21:20 to 19:31:23. I stopped when my tea was finished and the game had nothing left that it was asking me to do.)
+
+**Why I opened it:** To see whether Terra Incognita accepted my truce, whether my town was nearly a city, and whether I could afford the Hydrogarden.
+
+**What I did:**
+- Opened the game to a calm map. **No popups at all this time.** Lovely.
+- Read the Chronicle: "Truce with Terra Incognita began · 11h · ends 11:10", then "Truce ... ended". So they did say yes, but it was only 11 hours, not the 24 I offered, and it ran out while I was away.
+- Went to Diplomacy and offered another 24h truce with the message "Truce while we both grow?". This time the tick landed on the right one. "Truce offered · 24h · Waiting for Terra Incognita".
+- Went to my town: **"City in ~28h"** (yesterday ~5d). Built my last Farm Plot ("the only open plot"). Food went 4 → 5.
+- Checked the Manifest: Hydrogarden still 40 coin and I have 32. Tapped the coin number and got a clear "Economy" card: +24/day.
+- Sent the drone twice (+35 tiles, then +62 tiles and "5 Fish").
+- Tapped a "Tundra Forest · Unclaimed" tile and pressed "Expand To". Later the same tile said "Hostile · Terra Incognita" with a big "LAUNCH ATTACK". I cancelled it.
+- Got a tip, "Beyond your reach". My new tiles couldn't be garrisoned. Used "Relay Beacon toward here" (70 m.p.), Confirm, and a few seconds later I could garrison. Did the same for the fish tiles and said **Yes** to "Garrison fish tiles automatically from now on?". Food jumped to **11**.
+- Integrity dropped to 92% after the fish. I tapped it and, for once, understood it: "Grow into one fat blob, not long thin lines." It went back to 100% after the beacon.
+- Read the Chronicle's new "Ahead" tab ("Worth doing now"), looked at my profile (rank #36, achievements) and the "Updates" tab, then finished.
+
+**What happened while I was away:** No "welcome back" again, but no pile of boxes either. The Chronicle's "Since you last looked" box told me the one thing that mattered: the truce ended. It never told me plainly that Terra *accepted*. I had to work that out from "Truce began". Nothing was lost overnight (-0), which was a relief.
+
+**Confusion points:**
+- **"Unclaimed" land that was really an enemy's.** The tile said "Unclaimed · Fogged, showing last known data", so I pressed "Expand To". When I looked again it was "Hostile · Terra Incognita · LAUNCH ATTACK · ODDS 100%", with "Cancel Waypoint" next to it. Had I just attacked the people I'd offered peace to a minute before? I cancelled at once. Stuck about 30 s, recovered, but it made my stomach drop.
+- I offered a **24h** truce yesterday, but the Chronicle says it was an **11h** truce. Nobody said why.
+- "Beyond your reach": the tip told me to build a Relay Beacon, but on the tile the "Build Relay Beacon" button was greyed out with "Outside your reach". I only found the way out by trying the other button, "Relay Beacon toward here". The little info box ("Reach: 3 tiles from garrisoned towns (more with Dominion), 5 from Relay Beacons...") was small, crowded print. About 1 minute, recovered.
+- When I placed the beacon, the big gold "Build Relay Beacon · 70 m.p." label sat right over the spot, so I couldn't see where it was going.
+- Coin: the Economy card says +24 a day, but I had 29 yesterday and 32 today. Where did the rest go?
+- Food in the top bar said 4, but the Economy card said "3 / 7 · 4 free". Two different numbers for the same thing.
+- Food went from 5 to 11 with the fish, but "City in ~28h" and the growth speed didn't change. I thought food made the town grow.
+- I tapped fog to send the drone, but the marker landed in my own land and the button said "BLOCKED". Undo fixed it and a second tap worked. Possibly harness.
+- I found my old muster flag from Day 1 (crossed swords on the map). Its panel is all war words: "Attack commitment", "Combat reports", "Set Advance", "March To...". I left it alone. I still don't know if it's doing anything.
+- A red pin on a tile right next to my town turned out to be Terra Incognita's land, with "LAUNCH ATTACK" again. Their green dotted patches go right up to my farms.
+- **Didn't understand:** Dominion, "m.p." (still), "supply route is cut", "Attack Connected Region", "Waived by upgrades -2", "Automated Fabrication Complex", "Insurgent camps", the "Updates" list ("Planetary Defense is renamed Insurgents", "AI Houses"), Victory race (still), "Capacity 1,035 over cap" (still. The number went 4,542 → 4,092 and I still don't know if that's bad).
+
+**Almost-quit moments:** The "Unclaimed" tile turning out to be a hostile one with "LAUNCH ATTACK". For a moment I thought I'd broken the peace myself. I didn't quit because "Cancel Waypoint" was right there and the queue cleared.
+
+**Delights:**
+- **No popups when I opened the game.** A quiet start, just my town and my tea.
+- "City in ~28h". My town will be a city tomorrow. That's the something-to-look-forward-to I wanted.
+- The Integrity card. "Grow into one fat blob, not long thin lines" is the plainest sentence in the whole game. More like that, please.
+- "Garrison fish tiles automatically from now on? Yes / No". A kind, simple question. Food jumped to 11.
+- The drone finding "5 Fish" with a little fish picture.
+- The Chronicle's "Ahead" tab ("Worth doing now: your development slots are idle") is a proper to-do list. I wish it greeted me when I open the game.
+- Achievements in plain words: "Master Builder · Finish 100 structures · 7/100". I'm a builder, not a warlord.
+- The truce messages again. "Truce while we both grow?" is exactly how I feel.
+
+**Time to first meaningful action:** About 40 s (Chronicle, then Diplomacy, then sending the truce offer).
+
+**Tech issues:**
+- Phone size held at 750x1334 the whole session (better than Days 1 and 2).
+- **The "switch to 2D for a smoother map" prompt appeared** after about 1 minute. I chose "Keep 3D" as instructed. Before it fully opened, its words ("ON THIS DEVICE... Settings → Gameplay → Map Renderer") showed through faintly behind the Diplomacy header. On the map, the "Dev 0/3" box and "Victory race" box covered the prompt's title, and the cards icon covered the "Switch to 2D" button. (Test browser is slower than a real phone.)
+- A drone tap on fog placed the waypoint in my own land ("BLOCKED"). Possibly harness lag.
+- Chronicle "Show" again opened the tile panel on top of the Chronicle instead of taking me to the map.
+- After I tapped "Garrison" there was no "done" message. The panel just closed. I only knew from "Dev 1/3" in the corner.
+- Diplomacy said "23h 55m left" about 6 minutes after I sent the offer. Small thing.
+- Load about 10-15 s ("Drawing your map... Step 5 of 5"). No errors.
+
+**Mood:** 6
+
+**Open it again tomorrow?** Y. My town should become a city tomorrow and I want to see it. I'd also like to know if Terra says yes again. But I'm still nervous every time a big gold "LAUNCH ATTACK" button appears where I expected a garden.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:** Understandable: 5 · Gentle pace: 7 · Readability: 5 · Pleasant: 7 · Depth: 5 (weighted 5.8)
+**App-store review (2–3 sentences, in character):** "A pretty little map where you can build farms and watch your town grow into a city, and the truce messages are very polite. But it's full of words I've never heard (manpower, muster, Dominion, capacity over cap), and once I nearly attacked my neighbours by accident when I only wanted more land. Lovely when it explains itself in plain English, which isn't often enough."
+**The one change that would raise my score 2 points:** Talk to me in plain words and keep war out of my way unless I ask for it. Open with a "Welcome back, Rosa: here's what happened and here's what's worth doing" card (the Chronicle's "Ahead" list is nearly that), and never show "Unclaimed" or "Expand To" on land that actually belongs to someone, so a gentle player can grow without stumbling into an attack.
+**Where I'll be on Day 7:** drifting. I'll pop in to see my city and my farms for a few more mornings, but once the town is a city and there are no more plots to build, all that's left is flags, attacks and ranks I can never catch up on, and I'll slip back to Wordle.

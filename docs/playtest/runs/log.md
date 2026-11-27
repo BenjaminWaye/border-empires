@@ -122,3 +122,6 @@
 - d3-1000-snacker (finished Fri 19:20, 560 min after slot start): Mood 6. Hostile player's pale pink land inside her island looks like her own; tapping it opened Launch Attack unexpectedly. Integrity dropped 100->89% unexplained.
 
 - 2026-11-27 19:20 d3-1000-snacker (Aisha, ~9h20m late, 2/3 min): Mood 6. Enemy land colour too close to own; Integrity drop unexplained; guide card reappears after every popup and hides errors.
+- d3-1030-grandparent (finished Fri 19:32, 542 min after slot start): Mood 6, final 6. A tile labelled 'Unclaimed · Expand To' belonged to a neighbour she'd just offered a truce to and became a Hostile/Launch Attack waypoint; she cancelled in a panic.
+
+- 2026-11-27 19:21 d3-1030-grandparent (Rosa, ~9h late, 10/20 min, FINAL): Mood 6, final 6. Mislabelled hostile tile as Unclaimed; 24h truce ran 11h; Relay Beacon tip greyed out; coin +24/day vs +3 overnight; food bar vs economy card mismatch.

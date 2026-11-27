@@ -207,6 +207,10 @@
   "d3-1000-snacker": {
    "finishedAt": "2026-11-27T18:20:18.212947+00:00",
    "summary": "Mood 6. Hostile player's pale pink land inside her island looks like her own; tapping it opened Launch Attack unexpectedly. Integrity dropped 100->89% unexplained."
+  },
+  "d3-1030-grandparent": {
+   "finishedAt": "2026-11-27T18:32:17.646875+00:00",
+   "summary": "Mood 6, final 6. A tile labelled 'Unclaimed \u00b7 Expand To' belonged to a neighbour she'd just offered a truce to and became a Hostile/Launch Attack waypoint; she cancelled in a panic."
   }
  },
  "lock": 1795803429.289331
