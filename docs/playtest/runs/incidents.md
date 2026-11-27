@@ -71,3 +71,5 @@
 - 2026-11-27 12:05-12:35 HARNESS BLOCKER (not a game bug): staging sign-in stuck on "Securing session / Checking your saved session" in the test browser. Cause: an IndexedDB deleteDatabase(firebaseLocalStorageDb) from the sign-out step got stuck pending in the browser pane profile; every open of that DB now hangs (other DBs open fine, websocket opens fine, server healthy). Needs the browser pane / app restarted. Playtest paused (lock held).
 
 - 2026-11-27 19:17 app restarted, IndexedDB unblocked; playtest resumes ~9h behind. Sign-out now done on a non-game page (robots.txt) so the delete never blocks.
+
+- 2026-11-27 19:58 Claire: Diplomacy lists Elin as Not met yet / 0 met right after signing a truce with her (post-#3016). Possible remaining met-players gap.

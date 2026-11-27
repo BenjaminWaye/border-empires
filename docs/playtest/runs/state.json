@@ -215,6 +215,10 @@
   "d3-1100-predator": {
    "finishedAt": "2026-11-27T18:49:56.697146+00:00",
    "summary": "Mood 6. A big committed attack only stages troops on a flag that fills slowly (~18 MP/10s); Maren counter-attacked and he lost the flag plus 230 staged MP, with no warning in the commit dialog. Score finally moved 28->37."
+  },
+  "d3-1135-spender": {
+   "finishedAt": "2026-11-27T18:59:42.309612+00:00",
+   "summary": "Mood 7 (up from 6): found the free crest picker, first cosmetic in 4 sessions; still nothing to buy. House Charge pushes into Barrens while Integrity punishes it (84->78%); Elin shows 'Not met yet' right after a truce."
   }
  },
  "lock": 1795803429.289331

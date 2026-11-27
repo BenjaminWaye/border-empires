@@ -128,3 +128,6 @@
 - d3-1100-predator (finished Fri 19:49, 529 min after slot start): Mood 6. A big committed attack only stages troops on a flag that fills slowly (~18 MP/10s); Maren counter-attacked and he lost the flag plus 230 staged MP, with no warning in the commit dialog. Score finally moved 28->37.
 
 - 2026-11-27 19:35 d3-1100-predator (Jay, ~8.5h late, 16/20 min): Mood 6. Flag fill time/risk not shown at commit; refill timing only in Chronicle Ahead; war/met status flips silently; Manpower panel flag rows not tappable (redraw every 1s); ~60s server-update disconnect mid-raid. Positives: effort tiers change odds, under-attack banner, score moved.
+- d3-1135-spender (finished Fri 19:59, 504 min after slot start): Mood 7 (up from 6): found the free crest picker, first cosmetic in 4 sessions; still nothing to buy. House Charge pushes into Barrens while Integrity punishes it (84->78%); Elin shows 'Not met yet' right after a truce.
+
+- 2026-11-27 19:50 d3-1135-spender (Claire, ~8h15m late, 8/15 min): Mood 7. Crest picker found and liked. Met list still misses a truce partner (after #3016); explore result card close falls through to map; Share Profile gives no link; name box 0/24 alarming in crest dialog.

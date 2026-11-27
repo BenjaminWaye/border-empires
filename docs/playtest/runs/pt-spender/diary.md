@@ -176,3 +176,65 @@
 **Mood:** 6
 
 **Open it again tomorrow?** Y. I'm 2 coin from my research and I want to see the Barrens charge through. But three sessions in, with nothing to support and no way to dress up my House, it's turning into a pleasant chore game rather than one I'm invested in. If tomorrow still has no shop or cosmetics, I'm drifting.
+
+## Day 3 · 11:35 · 8 min
+
+(Real wall clock 19:50–19:59 on 27 Nov. Phone size 375x667, frame 750x1334 confirmed first try, no pane resizes. Stopped at ~8 of 15 minutes: I'd spent my coin, got my crest, and the rest (garrisoning the Barrens) needs more time than a lunch break.)
+
+**Why I opened it:** Lunch break. I finally had the coin for my research, and I wanted my daily look for a shop.
+
+**What I did:**
+- Loaded in ~12 s (lore quote loading card). Coin 67, food +6, Integrity flashed 100% then settled at 84%.
+- Manifest → commissioned Industrial Tooling (40 coin). Next one is 70.
+- Towns → Aelwenrest Rise → Build Manufactory (150 MP, 1 min, +10% town coin, +10 instant coin) → Build here. Got the +10 coin a minute later. "City in ~33h" (was ~3.7d).
+- Chronicle → Updates: "Planetary Defense is now the Insurgents" (answers my Day 1 Henrik mix-up), "Ask AI Houses for more than Coin", "Profile sharing buttons fixed". Nothing about a shop.
+- Diplomacy → Elin (listed under "Not met yet", though I met her yesterday) → Truce 24h. Food offer blocked again (her 16/16 supply slots). "Suggest deal" filled in 11 coin → "Elin would accept" → offered → **"Truce agreed"**. Her town tile now shows "Truce 23h 55m".
+- Profile: rank #33 → #31. Tapped Share Profile (a "Stop sharing" button appeared, no other message). **New: "EDIT CREST" under my emblem.** 13 free crests (Letter, Cog, Anchor, Tower, Lighthouse, Airship, Spanners, Gear-wing, Key, Compass, Kraken, Stag, Hammer), "Shown to every House. Looks only." Picked Lighthouse for my coastal capital → Save. Profile and bottom tab show it.
+- Settings: same list, no store. AFC: "None ready".
+- House Charges → Stormarkeep Barrens → Show on map. Drone into the fog: result card said only "1 Empire · Elin", no tiles. Expanded 9 forest tiles into the Barrens (126 MP, ~75 s). Second drone found a Waystation → Activate → "Revealed: nearby town for 5 min" → Jump → Elin's Galharbor Rise.
+- Mid-session "Server update · back in ~0:17 · Reconnecting automatically" banner; it came back on its own.
+- Charge still "0 of 66 tiles garrisoned · 50 needed". Put the phone down.
+
+**What happened while I was away:** Game didn't summarise it this time; Chronicle "Last 24 hours" showed +1 claimed, -0 lost, 1 built. What I noticed: coin 38 → 67, rank #33 → #31, Integrity 84%. A "Signs of Crystal nearby" survey popped up again when I tapped the "!" by my town.
+
+**Confusion points:**
+- Elin sits under "Not met yet · NOT MET" in Diplomacy, even though my drone met her yesterday and I've just signed a truce with her. Henrik also still missing. "Empires you've met · 0" is wrong. ~30 s to find her by scrolling a 60-name grid. Recovered.
+- Her truce price went 8 → 11 coin overnight with no explanation. "Suggest deal" solved it in one tap, which is great.
+- The crest dialog's name field showed "House Marlowe" but the counter read "0/24", and the header says "Once per Sector Contest". I was nervous that saving a crest would blank my name or burn my one change. It didn't. But the warning should be clear about what counts.
+- Share Profile: tapped once, no toast or link shown, just a new "Stop sharing" button. I don't know if I'm now public or where the link went.
+- First drone into the Barrens came back with "1 Empire · Elin" and no tiles; the fog I aimed at stayed fog. Second waypoint snapped to the edge of known land again (same as Day 2).
+- The Barrens charge pulls me out of my blob, and Integrity punishes it: 84% → 78% and the income bonus +10% → +8% while my expansion landed. The game wants two opposite things from me.
+- Manufactory plot again read "Plot (639, 90)" for a town at (0, 90). Yesterday's farm plot showed (0, 89), so this looks back to the odd number.
+- Town list showed Coin/day 18.0, the same as before I switched to Commerce yesterday (preview promised 21.6). Profile shows net 38.5/day, so maybe it's a different number. Unclear.
+
+**Almost-quit moments:** None.
+
+**Delights:**
+- **Crests!** Exactly what I asked for on Day 1. Lovely simple icons, "Looks only", free. A lighthouse for a coastal house. My emblem finally feels like mine.
+- Truce with Elin in three taps thanks to "Suggest deal", and the truce countdown shown right on her town tile. After the Henrik mess this felt like being the good guy.
+- Manufactory paying out +10 coin a minute after I built it.
+- Waystation reveal card with the little silhouette art and "Jump to Location".
+- The server-update banner with a countdown and a lore quote instead of an error. Polite.
+- Updates list keeps answering my diary complaints (Insurgents rename). Again, zero sales pressure.
+
+**Monetisation log (persona focus):**
+- Shop/store/premium/cosmetics/supporter/subscription: **none, fourth session in a row.** Checked profile, Settings, Chronicle Updates, AFC, Manifest, Diplomacy.
+- **New cosmetic: House Crest picker, 13 icons, all free, "Looks only".** Fair to free players, and a natural spot for premium crests later.
+- Real-money prices: none. In-game: research 40 → next 70 coin; Manufactory 150 MP; Elin truce 11 coin; expand 9 tiles 126 MP; drone "+1 in 4h 00m".
+- Pay-to-win: none. Pressure: none. Coin still earn-only.
+- Where I'd have happily paid but couldn't: premium/animated crests or crest frames (the picker is right there); crest colours separate from nation colour; a supporter badge for my now-shareable profile. The crest picker is the first place I could imagine a shop living without hurting fairness.
+
+**Time to first meaningful action:** ~20 s (load, then Manifest → Commission).
+
+**Tech issues:**
+- Load ~12 s, no errors. One mid-session server update (~20 s), auto-reconnected fine.
+- Closing the explore result card (X) fell through to the map and started a new Explore plan (drones 7 → 6/8 shown). Had to cancel. Same bug as Day 1.
+- First tap on Chronicle from the town panel just closed the panel; second tap opened it. Possibly harness lag.
+- "Truce agreed" toast stayed on screen over the profile page, covering my emblem, until I closed it.
+- First scroll in the crest dialog did nothing (possibly harness).
+- Chronicle still shows "-0 lost". Scout-drone line in Chronicle shows "(836, 97)", which looks like a stray coordinate.
+- Integrity reads 100% for a second on load, then 84%.
+
+**Mood:** 7
+
+**Open it again tomorrow?** Y. The crest picker is the first sign the devs are thinking about letting me show off my House, and the truce with Elin felt good. Still nothing to pay for, but this is the first time I can see where a fair shop could go. If premium crests or a supporter pack turned up, I'd buy on the spot.
