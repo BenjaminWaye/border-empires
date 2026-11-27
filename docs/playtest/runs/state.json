@@ -191,7 +191,11 @@
   "d2-2340-explorer": {
    "finishedAt": "2026-11-26T23:00:55.316298+00:00",
    "summary": "Mood 5. Drones can't reach new ground: routes into east fog fail ('Explore past your own land') or return unspent; range cap gives +31-45 tiles vs +480 yesterday. Near 'seen everything' quit trigger."
+  },
+  "d3-0810-oldphone": {
+   "finishedAt": "2026-11-27T08:58:35.877810+00:00",
+   "summary": "Mood 6, final 6/10 (weighted 6.2). Panel sub-text too small for large-text phone, no text-size setting; own land looks like unclaimed grass. No crashes."
   }
  },
- "lock": null
+ "lock": 1795769185.1983
 }

@@ -108,3 +108,73 @@
   - The Diplomacy lens didn't add any legend I could find.
 **Mood:** 6
 **Open it again tomorrow?** Y, cautiously. It didn't crash and I fixed my hungry town, which felt good. But I still squint at half the text, and after my first attack I can't tell which sand tiles are mine.
+
+## Day 3 · 08:10 (played 09:47) · 11 min
+
+**Why I opened it:** Morning coffee, last cup of the test. I wanted to see if Aelharbor was still fed and if my little advance had stirred anything up.
+**What I did:**
+- Loaded in about 8 s. A card was waiting: "Freja offers a truce · Attacked you in the last day · took 98 tiles", with Accept / Counter / Decline. Tapped Accept. The card just vanished; Diplomacy later showed "Freja · TRUCE 11H 34M".
+- Chronicle (Yours): last 24 h +36 claimed, −98 lost, 0 towns lost. "Freja took 98 of your tiles · you took 35 · you held off 15 attacks".
+- Towns list (new "Set every town" row: Balanced / Growth / Levy / Commerce). Opened Aelharbor: **Unfed again**, growth paused. Built two Farm Plots (big Build here button again, then a "Place another" button). Food went −2 → 0, then the Economy panel said Food 4/4 Full. Aelharbor later showed +10.5/min, "City in ~4.5d", 7.5 coin/day.
+- Tapped a pink-striped tile next to Aelharbor: "Sand · Truce 11h 33m · Freja · Frontier territory", Odds 100%, and a big gold **Launch Attack** button. Left it alone.
+- Tapped a green tile: "Your frontier". Ticked the new "Garrison towns, docks and the tiles around them automatically" box.
+- Map overview: my empire is still a smudge in the corner. Diplomacy lens no better.
+- Explore: sent a drone east. Report said "Nothing new" (it had flown over my own base).
+- Manifest: commissioned Industrial Tooling (40 coin). That unlocked the Manufactory.
+- Silvale: Manufactory was greyed out with "Need a free FOOD slot". Built a Farm Plot ("✓ Queued", green), then the Manufactory. Got +10 coin when it finished.
+- Settings → Gameplay: auto-garrison toggles (towns, farms, fish…), "Currently: 2D map". Still no text-size or colour option.
+- Empire Integrity (78%) → "Show weak tiles (23)". The list showed a diagonal run of tiles with "4 open sides". Tapped one. It was "Beyond your reach" and the info said a Relay Beacon extends reach. Built a Relay Beacon (70 MP). Integrity went **78% → 83%**. Then garrisoned the weak tile. Manpower down to 10/1,470, next +346 in 3h 12m.
+- One more drone south: +2 tiles. Out of manpower and coin, so I finished my coffee and stopped.
+**What happened while I was away:** The game told me straight away. A truce card named Freja and said she took 98 tiles, and the Chronicle had the same figures. What I noticed: Aelharbor was starving again, so I'd guess its farm plots went with the lost land. Nothing told me that. The 24-hour "lost" figure dropped from 98 to 97 to 83 during the session. I suppose it's a rolling window, but it looked like the number couldn't make up its mind.
+**Confusion points:**
+- Accepting the truce gave no confirmation. The card just disappeared, and I had to open Diplomacy to check it took. About 20 s. Recovered.
+- Aelharbor was unfed again and nothing said why. I fixed it the same way as yesterday. About 1 min.
+- **During the truce, an enemy tile still shows a big gold "Launch Attack" button**, plus "Break Truce" in small text beside it. I'd expect attack to be greyed out or to ask "this breaks your truce — sure?". I didn't press it to find out.
+- My own land is plain green grass, the same as unclaimed grass. Only my towns, beacon and garrisoned tiles are blue, with a thin blue line round the edge. I had to tap a tile to learn it was "Your frontier". About 30 s.
+- "Show weak tiles": tapping a coordinate in the list highlighted it, but the map only moved after I closed the panel. Then the first weak tile I tapped said "Beyond your reach", so I couldn't garrison it. It took the small ⓘ text to learn that a Relay Beacon fixes reach. About 2 min. Recovered, and it felt good once it worked.
+- Drone targets: twice I tapped one spot of fog and the target ring showed up somewhere else. The first flight went over my own base ("Nothing new"); the second found +2 tiles. Possibly harness (the screen lags one step), but it happened both times.
+- Silvale's coin/day still read 15.0 after the Manufactory finished. It may just not have updated yet.
+**Almost-quit moments:** none. Seeing "took 98 tiles" first thing stung, but the truce card offered a way out in one tap.
+**Delights:**
+- **No crash for the second day running.** I opened towns from the list maybe six times.
+- The truce card: plain words, a timer, three clear buttons.
+- The Economy panel: tap the wheat and it shows Food 4/4 Full, with what feeds it and what uses it. That finally explains "slots".
+- Build feedback: "✓ Queued" in green, "Place another", and "Need a free FOOD slot" telling me exactly why Manufactory was locked.
+- Empire Integrity: a list of weak tiles with "4 open sides: north, east, south and west". It reads like a surveyor's notes. Built a beacon and watched the score go up 5 points.
+- The Manpower panel: "+346 IN 3h 12m", big and readable, with a breakdown of the cap.
+- The auto-garrison checkbox right on the tile sheet means fewer fiddly taps for me.
+- Freja's land is drawn with **diagonal stripes**, not just a colour. I can tell her tiles apart without trusting my eyes on hue.
+**Time to first meaningful action:** ~15 s (accepting the truce). First building: Farm Plot at ~1.5 min.
+**Tech issues:**
+- 2D map: yes, flat top-down tiles all session (Settings confirms "Currently: 2D map"). Load ~8 s, no stutter or lag in the game, no low-frame-rate prompt, no reconnect banner, **no crash**, no console errors.
+- Phone size: 375x667 got scaled by the pane (frame came back 800x600), so I used **375x580** (frame verified 750x1160). Mid-session the pane dropped back to desktop size once (possibly harness). **This time the game re-laid out to the desktop layout** (top bar, minimap, dev slots panel) instead of a squeezed phone layout, so it does respond to resizing now. I re-set the size and reloaded.
+- For the first ~5 s after load the header showed stale figures (Food −4, Integrity 100%), then corrected to +1 / 78%. Same flash on the first load.
+- The screen often lagged one action behind (Farm Plot tap looked ignored, then the placement view showed up a moment later). Possibly harness.
+- On the town page the bottom nav bar is hidden under Raise Flag / Map. I tapped where Ranks should be and hit the gap between those buttons instead.
+- The **charges deck button (0/2) still covers things**: the tile name ("P…S (94, 244)"), the Garrison button and the "Beyond your reach" explainer text, and the "Freja" filter chip in the Chronicle.
+- The Town page still has the Build drawer covering the Town Focus cards (cut-off "No change" line).
+- The Relay Beacon placement prompt says "click a tile". It's a phone, I tap.
+- **Readability:** the panels I needed today were mostly fine: Integrity, Manpower, Economy, Truce card, Build list. Still too small for my large-text phone: the "EARNED / FROM / USED BY" labels, Chronicle sub-lines, tile coordinates, the "Beyond your reach" explainer, Manifest descriptions, and "Need 150 manpower". Still no text-size setting.
+- **Colour (deuteranopia check):**
+  - Freja = magenta with diagonal stripes. On the Diplomacy lens the stripes turn orange-on-green. The stripes carry it either way. **Good.**
+  - Ally / enemy tokens use letters (F, L), and so do the Ranks tokens (RO, AL, B, RA). Good.
+  - Weak-tile highlight = red outline on green grass, the worst pair for my eyes. The tile also greys out a little, so I could just about spot them. Borderline.
+  - My own territory being grass-green with only a thin blue edge is my biggest owner-vs-unclaimed problem.
+  - The "+8% income" pill is green text on dark green. Readable by brightness.
+**Mood:** 6
+**Open it again tomorrow?** Y, gently. I fixed my hungry town, built my first workshop, and pushed my Integrity up with a beacon, all without a crash. But I lost 98 tiles overnight to someone I'd never met. With 10 manpower until lunchtime, there's not much for tomorrow's coffee except checking the truce holds.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:**
+- Readability: 5. Headings, cards and the newer panels are fine. Too much small grey sub-text, and no text-size setting.
+- Stability: 7. Two crashes on Day 1. Days 2 and 3 were clean, with only harness-side resizes.
+- Pace: 8. Calm, timers in minutes and hours, nothing frantic. An overnight raid is the only shock.
+- Clarity: 5. Food, the truce and Integrity are well explained. Owning land vs unclaimed land, attack-during-truce, and "why is my town unfed again" are not.
+- Depth: 6. Beacons, reach, Integrity, the Manifest and town focus give a patient player something to chew on. With 2 towns against the leader's 29, I can't see a path to the victory race.
+
+Weighted: 0.3×5 + 0.25×7 + 0.2×8 + 0.15×5 + 0.1×6 = 6.2, so 6.
+**App-store review (2–3 sentences, in character):** "A thoughtful little border game that rewards tidy, compact territory, which suits an old surveyor fine, and once the first-day crashes stopped it ran smoothly on the flat 2D map. But half the small print needs reading glasses, and my own land looks like everybody's grass, so I rely on striped enemies and a thin blue line. Three stars, four if they add a text-size slider."
+**The one change that would raise my score 2 points:** A text-size setting that scales all panel sub-text, plus a solid tint for *my own* territory instead of plain green grass. Together they'd fix Readability and Clarity, my two heaviest-weighted gripes.
+**Where I'll be on Day 7:** drifting. I'll probably open it with coffee every other day to check my towns are fed and the truce holds. With so little manpower per refill and a raid that can undo days of work overnight, it won't become a daily habit.

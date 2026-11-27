@@ -110,3 +110,6 @@
 - d2-2340-explorer (finished Fri 00:00, 20 min after slot start): Mood 5. Drones can't reach new ground: routes into east fog fail ('Explore past your own land') or return unspent; range cap gives +31-45 tiles vs +480 yesterday. Near 'seen everything' quit trigger.
 
 - 2026-11-26 23:49 d2-2340-explorer (Mateo, ~10 min late, 13/20 min): health ok, no deploy. Mood 5. Drone range/route failures; Launch Attack made a muster flag; reach badge shows escaped HTML (&amp;#39;); empires dropped off met list.
+- d3-0810-oldphone (finished Fri 09:58, 108 min after slot start): Mood 6, final 6/10 (weighted 6.2). Panel sub-text too small for large-text phone, no text-size setting; own land looks like unclaimed grass. No crashes.
+
+- 2026-11-27 09:47 d3-0810-oldphone (Gerald, 97 min late, 11/30 min, FINAL): Mood 6, final 6. Text too small, no text-size setting; own land hard to tell; truce accept gives no confirmation; Launch Attack shown during truce; town starving unexplained.
