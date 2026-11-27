@@ -140,3 +140,6 @@
 - d3-1400-snacker (finished Fri 21:50, 470 min after slot start): Mood 7: smooth 1.5 min, 'Since you last looked' card, no mis-taps. The 'Drag the map' guide card (4/18) still pops back over the map after every toast.
 
 - 2026-11-27 21:49 d3-1400-snacker (Aisha, ~7h50m late, 1.5/3 min): Mood 7. Guide card at 4/18 reappears after every toast.
+- d3-1415-craftseeker (finished Fri 21:58, 463 min after slot start): Mood 8, final 7. Rename now explains failure ('name taken, try House Dovetail II', #3014) and she picked a Hammer crest; but it failed silently for two evenings first. Drone doesn't clear fog in the south of a charge search circle.
+
+- 2026-11-27 21:56 d3-1415-craftseeker (Ines, ~7h40m late, 6/30 min, FINAL): Mood 8, final 7. #3014 rename outcome + #3022 crest confirmed working. Charge search circle fog not clearable by drone.

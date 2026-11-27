@@ -176,3 +176,130 @@ Wall clock 22:47 to 23:07, so 20 of my 30 minutes. This was not a quit. By the e
 **Mood:** 7
 
 **Open it again tomorrow?** Y. The World broadsheet, the farm-plot conduits and the truce presets keep convincing me there are people here who care, and I want to know if Norrmark accepts. But if my name is still "House DovetailHouse Dove" tomorrow, with no explanation, and the coin is still at zero, my patience will start to wear thin.
+
+## Day 3 · 14:15 · 6 min
+
+Wall clock 21:51 to 21:58, so about 6 of my 30 minutes. This was not a quit. I came to settle my name, and it's settled. After that the only things left were a research I couldn't afford (30 of 40 coin) and a truce waiting on Norrmark, so I put the phone down early. Phone size was 375x667. The frame was 750x1334 after I re-applied the size (the very first load read 800x600, the same as Days 1 and 2).
+
+**Why I opened it:** The workshop closed early and it's my last evening with it. I wanted one more go at the name, and one more look for the Concordance beacon.
+
+**What I did:**
+- **Norrmark's offer was waiting on load:** "Norrmark offers a truce · 12h 08m · you pay 2 FOOD supply slots". I tapped Counter, removed the food tribute with its ×, kept Truce 24h, picked the preset "Truce while we both grow?" and sent "Offer 24h truce". Diplomacy now shows "Sent · Truce · waiting".
+- **Chronicle:** read Yours, then Updates. There were ten entries dated today, including "Truce offers show the truce you'd get" and "Fixed: House crest rough edges". Later I read World.
+- **Settings:**
+  - Credits: still just "Made by Wayepoint Studios."
+  - Account → **Edit Name, Colour & Crest.** A crest picker now exists. I chose **Hammer**.
+  - Typed "House Dovetail", tapped Save, then Change. This time the game said **"That name is already taken by another empire. Try: House Dovetail II · Crest saved"**.
+  - Typed "House Mortise", tapped Save, then Change. It **worked**. Settings, the profile button and the Ranks track all show the new name, and the hammer crest now replaces the "H" in the bottom-left button and on the race track.
+- **Manifest:** next research is 40 coin; I have 30. Looked only.
+- **The map:**
+  - A tile sheet asked "Garrison towns, docks and the tiles around them automatically from now on?" I said Yes.
+  - Garrison Many, then garrisoned a frontier tile.
+- **Lothwatch:** built a third Farm Plot. It was queued and finished within a minute, and food went to "6 free".
+- **Peeked at three screens:** Ranks (The Duke's Seat; my hammer crest on the track), Diplomacy and AFC ("None ready").
+- **Muster flag:** staged one on my east tile. Then Photo mode to look at the town, the farm under scaffolding and the flag.
+- **House Charges → Concordance → Show on map.** Explore, two waypoints inside the dotted circle, Go. Result: "+11 Tiles · 1 Grain · 1 Empire · Red Reaper". It found the same dormant Reclamation Works relic as on Day 2. No beacon.
+
+**What happened while I was away:**
+- **What the game told me:**
+  - Norrmark answered my Day 2 truce with a counter that asks me to pay 2 food slots for 7 days. It was waiting as a banner the moment the map loaded.
+  - The Yours tab: "Last 24 hours +0 claimed, -0 lost, 1 built" and "10:00 Norrmark offered you a truce · 24h".
+  - World tab: "Norrmark and Bryn have sealed an alliance."
+- **What I noticed myself:**
+  - Coin is 30 now, so income did arrive this time. That fixes my Day 2 worry, or at least it didn't repeat.
+  - The top bar's food number now says "5 **free**". That's exactly the label I asked for on Day 2.
+  - The World broadsheet says "The front between **House Dovetail** and Alden changed hands 58 times today". So there really is another House Dovetail out there, and that's who has my name. I laughed. Someone else has good taste in joinery.
+
+**Confusion points:**
+- **The truce numbers didn't match.** The banner said "Accept 12h truce", but the counter screen had "Truce 24h ✓" ticked. I only understood after reading the Updates entry: Accept shows the truce *you'd get now*, so 12h means "what's left of their 24h offer". It's clear once explained, but I needed the changelog to get it. About 30 s; recovered.
+- **Sending the counter gave no confirmation.** After "Offer 24h truce" the dialog closed with no toast. I had to open Diplomacy to see "Sent · 1". About 15 s; recovered.
+- **The name change confirmation was a native browser alert.** The success message ("Your display name is now…") came as a browser pop-up, which the test browser swallowed (possibly harness). The settings page updating told me it worked. On a phone that pop-up would look like a different app.
+- **Why the name failed for two evenings.**
+  - "House DovetailHouse Dove" is exactly 24 characters, and the field allows 24. So my first typing on Day 1 doubled and got cut off at the limit.
+  - After that, "House Dovetail" was taken by someone else. Days 1 and 2 never said so; tonight it did, with a suggestion.
+  - Two evenings of silent failure for a one-line explanation. It's fixed now, but I lost goodwill on the way.
+- **The crest grid hides its 13th option.** The picker shows 12 crests in a grid, but **Hammer**, the one I wanted, sits below the fold inside its own scroll box. The mouse wheel didn't scroll it. I only found it because I knew to look (possibly harness for the wheel).
+- **The drone did not lift the fog in the south of the search circle.** I put both waypoints deep in the lower half of the dotted circle. When it came back, only the northern half had cleared, and the brown fog over the south was unchanged. Either those were tiles it can't reveal (sea? map edge?) or the reveal radius stops short. Nothing told me which, and that's where the beacon must be. About 1 min; not recovered. Three evenings and the "Difficulty 1 of 4" charge is still not found.
+- **Mis-taps:**
+  - My first tap meant for the zoom (magnifier) button opened Explore, because the button stack had shifted.
+  - Dismissing the drone report and then tapping the map opened House Charges, because the "Showing: A Concordance installation" chip sits right where the relic is.
+  - Possibly harness in both cases, but the chip really does cover the map in the search area.
+
+**Almost-quit moments:** None. The moment the name finally explained itself, my mood went up, not down.
+
+**Delights:**
+- **The crest picker.** Thirteen simple gold glyphs: Letter, Cog, Anchor, Tower, Lighthouse, Airship, Spanners, Gear-wing, Key, Compass, Kraken, Stag, **Hammer**. The tagline "Shown to every House. Looks only." is honest, and the crest then shows everywhere: the bottom-left button and the race track. I'm a furniture maker with a hammer on my banner. That small personal touch made the evening.
+- **"Try: House Dovetail II"** is a kind, specific suggestion instead of a bare error.
+- **Town focus lines with a voice:** "Everyone keeps to their work." "Shelter families so they multiply." "Draft more into Ancillary service."
+- **The new charge card:** "Caravans from Thalanwatch have been turned back twice on the way to Lothmere Weald. The trading families ask for a road garrisoned end to end." It's a story in two sentences. "Charter of Passage" is a lovely title.
+- **The World broadsheet again:** "Tove lost 300 manpower in a single assault on Edvin — and broke through." The dash and the "and broke through" have rhythm.
+- **Loading quotes from a named in-world author:**
+  - "The Court noticed before I did. That is, I have come to believe, always true." (Duke Alvra Sable, *The Sable Recollections*)
+  - "The Bleed does not hate you." (same author)
+  - These books seem to exist in the world. Somebody is writing a canon.
+- **Small animations:** the farm under construction gets a wireframe scaffold cage, and smoke puffs rise from the town. The House Charge card back (blue diagonal stripes, gold cog medallion) flips as it opens.
+- **My name painted onto the land:** "…SE MORTI…" in spaced serif capitals across my territory next to the AFC.
+- **Day 2 complaints fixed:**
+  - The House Charges search circle now stays on screen while I pick drone waypoints.
+  - The relic sheet header is tidy now ("Hostile · Red Reaper · Frontier territory" on one line, and the "Fogged" pill on its own line).
+  - Settings has a proper "‹ Back".
+  - The auto-garrison checkbox is now a gold, in-style box instead of a blue native one.
+- **Ten changelog entries dated today, again,** one of them about the crest I'd just used. Three days running.
+
+**Art judgement (this session):**
+- **Crest glyphs:** flat, single-colour, consistent line weight, all on the same rounded gold tile. Clearly one designer's set. The Kraken reads more like a jellyfish, but that's a human drawing choice, not AI mush. Hand-made, about 90% sure.
+- **Resource icons, seen side by side for the first time in the counter screen:**
+  - **The set:** a wheat sheaf, a titanium ingot, a crystal globe in a brass ring, an umbrite rock, the orchid and a salvage gear.
+  - **As a set** they're consistent: soft painted shading, all lit from the upper left, with similar outline weight. Seeing them together cut my "AI sheen" suspicion from about 15% to about 10%. Nothing melted, no nonsense shapes, and the brass ring on the crystal is mechanically sensible.
+  - **Against the rest of the game** they're still a different finish from the flat crest glyphs and the line icons.
+- **Manifest thumbnails** were empty squares for about two seconds, then filled with the model renders. The Fortify icon in the Build menu stayed empty while I looked. Loading, not art.
+- **Charge-card art** is still flat placeholder: the purple stepped tower, the three beige towers, and two brown houses joined by a dashed line for the Road charge. Honest and readable, but unfinished.
+- **3D:**
+  - The farm scaffold, the muster flag (a gold banner on a round plinth with a ring of tiny figures), the spidery AFC and a ridge of grey-and-snow mountains.
+  - All one low-poly, flat-shaded family. The crest on the 3D flag was too small to judge at phone zoom.
+- **Overall:** still about four visual languages, but each one is coherent on its own and I've found nothing I'd call generated.
+
+**Writing judgement:**
+- **Still the best part of the game:** the charge flavour, the focus lines, the broadsheet and the loading quotes.
+- **"Another player."** as the subtitle of the counter-offer screen is flat filler.
+- **Still machine-ish strings:**
+  - "70 m.p. (20 garrison + 50 build) • 8s total"
+  - "+1 FOOD slot"
+  - "-0 lost" in the 24-hour summary (minus zero)
+- **Credits still say "Wayepoint Studios".** Seen three times now, so it's a typo in the one line that names the makers, and still no human names.
+- **No hype words in three sessions.** No "embark", "unleash" or "delve".
+
+**Time to first meaningful action:** About 15 s. The truce counter-offer was the first thing on screen, and answering it was a real decision.
+
+**Tech issues:**
+- Load took about 10 s ("Securing session… Checking your saved session…", then "Building your map… World downloaded").
+- The first frame was 800x600; after re-applying the size it was 750x1334 (harness, same as every day).
+- The name-change success came as a native `alert()`, which the test browser suppressed (possibly harness, but it is out of style for the game either way).
+- Icons arrived late: Manifest thumbnails took about 2 s and Fortify stayed empty.
+- The glowing yellow horizontal line is still on the 3D map. This time I noticed it moves with the camera (it sat at different screen heights at different zooms), so it may be a world or sector boundary rather than a screen artifact. Still unexplained on screen.
+- The two mis-taps above (button stack shifting, and the "Showing" chip over the map); possibly harness.
+- The southern fog in the drone's search circle didn't clear (see Confusion).
+- The screen lagged one action behind a few times (harness).
+- No 2D-map prompt appeared.
+
+**Mood:** 8
+
+**Open it again tomorrow?** Y. The name finally works, there's a hammer on my banner, and Norrmark still owes me an answer. Tonight the game explained itself instead of going silent, and that's what I'd been waiting for.
+
+## Final verdict
+
+**Overall:** 7
+**Sub-scores:**
+- **Feels hand-made: 8.** The AFC unfolding, farm conduits and scaffolds, a changelog updated every day, crests, in-world authors.
+- **Art consistency: 6.** Each style is coherent, but low-poly 3D, painted resource icons, flat glyphs and placeholder card art haven't been unified.
+- **Writing voice: 8.** Real worldview and rhythm; dragged down by spreadsheet strings and a typo in the credits.
+- **Respect for the player: 9.** No store, no premium currency, no login bribes, granular emails, auto-garrison offers, honest "nothing to do" states.
+- **Fun: 6.** Gentle and pleasant, but in three short sessions I mostly waited on coin, a truce and a beacon I can't find.
+
+The weighted average is 7.4. I'd leave 7 rather than round up, because two evenings of a silently failing name change and a Difficulty-1 charge I still can't complete are the kind of friction my friends would hit too.
+
+**App-store review (2–3 sentences, in character):** "Made by people, not prompts. The 3D models clearly come from one hand, the flavour text has a cynical, specific worldview, and the devs post plain-English patch notes every single day. It still needs a unifying art pass and a few rough edges sanded (name changes, fog, credits that name nobody), but this is the rare strategy game that respects your evening."
+
+**The one change that would raise my score 2 points:** Make the art and the credits match the care in the writing. Replace the flat placeholder charge-card art with illustrations in the same hand as the 3D models. Then put real human names in the Credits, and fix "Wayepoint". If I can see who made it and the cards look as loved as the AFC, I'd recommend it to my Kickstarter friends without caveats.
+
+**Where I'll be on Day 7:** Still playing, lightly. Ten minutes after the workshop is swept, to check whether Norrmark took the truce and whether the beacon turns up. But unless the early game gives me more to do with my coin, I'll drift.

@@ -231,6 +231,10 @@
   "d3-1400-snacker": {
    "finishedAt": "2026-11-27T20:50:40.895506+00:00",
    "summary": "Mood 7: smooth 1.5 min, 'Since you last looked' card, no mis-taps. The 'Drag the map' guide card (4/18) still pops back over the map after every toast."
+  },
+  "d3-1415-craftseeker": {
+   "finishedAt": "2026-11-27T20:58:56.271374+00:00",
+   "summary": "Mood 8, final 7. Rename now explains failure ('name taken, try House Dovetail II', #3014) and she picked a Hammer crest; but it failed silently for two evenings first. Drone doesn't clear fog in the south of a charge search circle."
   }
  },
  "lock": 1795810041.590948
