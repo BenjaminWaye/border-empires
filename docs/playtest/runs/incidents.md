@@ -73,3 +73,5 @@
 - 2026-11-27 19:17 app restarted, IndexedDB unblocked; playtest resumes ~9h behind. Sign-out now done on a non-game page (robots.txt) so the delete never blocks.
 
 - 2026-11-27 19:58 Claire: Diplomacy lists Elin as Not met yet / 0 met right after signing a truce with her (post-#3016). Possible remaining met-players gap.
+
+- 2026-11-27 20:00-20:25 deploy guard: back-to-back Deploy staging runs (#3036, #3037, #3042 merges) kept staging deploying >25 min; d3-1230-diplomat not started, unlocked, next tick retries.
