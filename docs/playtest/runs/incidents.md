@@ -63,3 +63,9 @@
 - 2026-11-27 09:46 Day 3 starts ~95 min late (orchestrator busy in a long user turn planning fixes). Slots run in order.
 
 - 2026-11-27 10:03: PR #3006 (hosted-withdrawal) merged by another session despite the merge-freeze hook (not a Claude Code session with user settings, or hook bypassed); deploy fe30330a2 restarted staging during Priya 09:30 slot (~50s reconnect).
+
+- 2026-11-27 10:22 owner lifted the merge freeze for 1 h; playtest paused (lock held) so deploys do not hit sessions.
+
+- 2026-11-27 12:04 Aisha sign-in stuck on "Securing session" ~40s (no firebase user stored) while a Deploy staging run (for #3015) was queued; retrying after deploy.
+
+- 2026-11-27 12:05-12:35 HARNESS BLOCKER (not a game bug): staging sign-in stuck on "Securing session / Checking your saved session" in the test browser. Cause: an IndexedDB deleteDatabase(firebaseLocalStorageDb) from the sign-out step got stuck pending in the browser pane profile; every open of that DB now hangs (other DBs open fine, websocket opens fine, server healthy). Needs the browser pane / app restarted. Playtest paused (lock held).
