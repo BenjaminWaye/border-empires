@@ -188,3 +188,46 @@
 - No frame-rate prompt.
 **Mood:** 6
 **Open it again tomorrow?** Y, with suspicion. The war and charge loop is good. But I bought the two strongest AIs as allies for 16 coin. I need to see whether alliances carry real obligations, or whether diplomacy is a free buff, and why my bloc still counts 305 tiles.
+
+## Day 3 · 08:50 · 9 min
+
+**Why I opened it:** Morning train. Yesterday I bought the two strongest AIs as allies for 16 coin. Today I wanted to find out whether an alliance costs or binds anything, or whether diplomacy is a free buff.
+**Strategy going in:** Answer Dovetail's war, then stress-test alliances: ask an ally for help, ally the enemy of my ally, and watch the coin ledger. Then go back to the Concordance charge.
+**What I did:**
+- On load: coin 28, food 8, Integrity 87%, manpower 2,642 (it was ~3,600). A banner said "House DovetailHouse Dove offers a truce · 12h 51m" with Accept / Counter / Decline.
+- **Countered** with Truce 24h plus 2 FOOD supply slots paid by them for 7 days. The rule text is clear ("binding: only war between you ends it early") and the offer now sits in Sent, waiting 24h. The map banner kept showing their original offer after I'd countered.
+- Chronicle: +17 tiles, 0 lost, "you took 2 tiles" from Dovetail. World tab: "House Dovetail was the most attacked empire today… 4,190 manpower… lost 62 tiles, 59% smaller." The Tracker explained my missing manpower: two flags are parked on "Hold" with 969 and 735 manpower.
+- **Ally probe 1:** I asked Alden (ally, #1, makes 500+/day, but "Has 36" coin) for 22 coin. The answer was "Coin changes hands with a resource supply. Add one to the deal." "Suggest deal" then proposed I give **22 coin for his 22 coin**, a pointless swap. Allies don't give aid.
+- **Ally probe 2:** The Chronicle says "The front between Alden and Edvin changed hands 21 times today." Edvin (Vengeful, "armies spent") was willing to ally for 10 coin. I paid. **Alliance formed.** I'm now allied to both sides of an active war. Alden's opinion of me didn't move (+5 borders don't meet, +3 gifts); no "allied with our enemy" modifier.
+- The deal screen finally states the alliance rules: "Allies can't attack each other and count as one bloc toward Diplomatic Dominance. Breaking it takes 24 hours' notice." Good text, but it shows only at the moment you propose.
+- Victory race: Diplomatic Dominance now reads "You · 19,856/57,261", so the bloc does count for me today (yesterday it said 305). It still requires "largest member status", which is the one sensible brake on a minnow winning by alliances.
+- Concordance charge: "Show on map" → Explore → tapped deep fog inside the circle → GO → "Action failed · Explore past your own land." Twice. No drones were spent and the message gave no reason.
+- Built a Relay Beacon at my grain frontier (manpower fell only 20, not the 70 quoted) and expanded one plains tile (19 m.p.).
+- **The ledger:** the Economy panel shows "Envoy Accreditation ×3 +14.7/day". I allied Bryn for 12 coin (Bryn was also "Cautious… armies spent") → **×4 +19.6/day; total 44.0/day.** Each alliance costs ~10–16 coin once and returns ~4.9 coin/day forever, so it pays for itself in 2–3 days. Envoy is now 45% of my income.
+- Quit at ~9 minutes. See Almost-quit.
+**What happened while I was away:** The game told me +17 tiles, 2 tiles taken from Dovetail, and Dovetail's truce offer. What I noticed: my flags kept holding ~1,700 manpower idle all night; the old Noname 42 truce expired silently; and every AI I opened (Alden, Edvin, Bryn) shows the identical line "Cautious. X is looking for peace: their armies are spent."
+**Did the game let me execute my plan?** Yes, and that is the problem. Every test I ran passed too easily. Alliances cost a one-off 10–16 coin, carry no obligation I could find (no call to arms, no aid, no penalty for allying both sides of a war), and with my Day 1 AFC pick each one adds ~5 coin/day with no cap. On Day 1 I feared exactly this dominant loop and thought the truce pricing had closed it. It hadn't. Alliance prices are just as low, and they last.
+**Confusion points:**
+- The Dovetail banner still offered Accept/Decline after I had sent a counter. Is their offer still live, or did my counter replace it? Not recovered.
+- "Suggest deal" with an ally proposed 22 coin for 22 coin. Nonsense output. ~30 s.
+- The Chronicle says Alden and Edvin are fighting, yet both are my allies, both "MET" each other in my list, and the bloc number didn't change when Edvin joined (19,856 before and after). So is Edvin already in Alden's bloc while at war with him? Not recovered.
+- "leader 6,806 tiles" vs Alden's "1,051 garrisoned tiles": still unexplained.
+- "Explore past your own land" when I tapped fog well outside my land. I still don't know the drone launch rule. ~2 min, not recovered.
+- Relay Beacon "70 m.p." but manpower dropped 20, and no confirmation toast or visible beacon appeared.
+- Two "Dovetail" entries in Diplomacy: "House DovetailHouse Dove" (WAR) and "House Dovetail". So the doubled name is a real separate player, not a glitch? Or not. Unclear.
+**Almost-quit moments:** Yes, I quit. Two of my four quit triggers fired together. (1) **Obvious dominant strategy:** "ally every AI for ~12 coin, collect +20% coin each, forever". It's a pure arbitrage with a 2–3 day payback and no downside the game showed me. (2) **Passive/exploitable AI:** every AI is in the same "armies spent, looking for peace" state, and each one sells an alliance to a 42-tile nobody who is also allied to its enemy. In EU4 that would cost me −opinion with both, a coalition, or a call-to-arms I'd have to dishonour. Here it costs nothing. I'm not uninstalling yet; the war and charge systems are good. But the diplomacy layer, the thing I'd praised most, is a coin vending machine.
+**Delights:**
+- Counter-offer flow on a human's truce: a clean deal builder, binding supply terms stated in one line, and an "In this deal" summary. Better than Civ VI trade screens.
+- The alliance rule text, when it finally appears, is precise ("can't attack each other… one bloc… 24 hours' notice").
+- The Economy panel itemises "Envoy Accreditation ×4 +19.6/day". That transparency is why I could prove the exploit in two minutes. Honest numbers, at least.
+- The Chronicle "Under Siege" headline told me my own war in world-news terms. Nice fiction framing.
+**Time to first meaningful action:** ~30 s (countering Dovetail's truce from the load banner).
+**Tech issues:**
+- Phone frame **375x580** gave a clean 750x1160 frame from the first screenshot; no rescaling this time.
+- Load ~10 s ("Securing session… Syncing empire").
+- Inner-panel wheel scrolling mostly worked today (deal builders, victory race). A few scrolls didn't move until repeated (possibly harness).
+- Dismissing a toast while in explore context fell through to the map and queued drone waypoints (7/8, 6/8) twice, the same as on Day 2. Several first taps (Explore, Diplomacy cards, World tab, Tracker) did nothing and needed a retry (possibly harness lag).
+- The charges badge overlaps the "Build Relay Beacon" row on the tile sheet again.
+- No frame-rate prompt.
+**Mood:** 4
+**Open it again tomorrow?** N, probably. I may look once tonight to see whether any AI reacts to my four-way alliance web (does Alden break it, does Edvin's war spill onto me?). If nothing happens, the strategic game reduces to "buy allies, wait for coin", and I've played that game before: it's called a spreadsheet.

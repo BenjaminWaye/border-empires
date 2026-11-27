@@ -195,6 +195,10 @@
   "d3-0810-oldphone": {
    "finishedAt": "2026-11-27T08:58:35.877810+00:00",
    "summary": "Mood 6, final 6/10 (weighted 6.2). Panel sub-text too small for large-text phone, no text-size setting; own land looks like unclaimed grass. No crashes."
+  },
+  "d3-0850-strategist": {
+   "finishedAt": "2026-11-27T09:09:15.481310+00:00",
+   "summary": "Mood 4, quit at 9/25 min. Alliances are a coin vending machine: AI sells them for 10-16 coin and Envoy Accreditation pays +4.9/day per ally (45% of income) with no visible cost."
   }
  },
  "lock": 1795769185.1983

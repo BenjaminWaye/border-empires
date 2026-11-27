@@ -113,3 +113,6 @@
 - d3-0810-oldphone (finished Fri 09:58, 108 min after slot start): Mood 6, final 6/10 (weighted 6.2). Panel sub-text too small for large-text phone, no text-size setting; own land looks like unclaimed grass. No crashes.
 
 - 2026-11-27 09:47 d3-0810-oldphone (Gerald, 97 min late, 11/30 min, FINAL): Mood 6, final 6. Text too small, no text-size setting; own land hard to tell; truce accept gives no confirmation; Launch Attack shown during truce; town starving unexplained.
+- d3-0850-strategist (finished Fri 10:09, 79 min after slot start): Mood 4, quit at 9/25 min. Alliances are a coin vending machine: AI sells them for 10-16 coin and Envoy Accreditation pays +4.9/day per ally (45% of income) with no visible cost.
+
+- 2026-11-27 10:00 d3-0850-strategist (Henrik, 70 min late, 9/25 min, quit): Mood 4. Alliance + Envoy Accreditation dominant; AI accepts alliance while at war with your ally; drone "Explore past your own land" in deep fog; stale truce banner after counter; beacon cost quote mismatch (70 vs 20).
