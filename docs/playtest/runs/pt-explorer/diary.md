@@ -189,3 +189,73 @@
 
 **Mood:** 5
 **Open it again tomorrow?** Y, but only just. The titanium hint, "Hunt Planetary Defense" and the 58 unmet empires are enough for one more afternoon. But if drones can't get past my own coast, and every flight is +30–45 tiles of edge, the fog stops feeling like mystery and starts feeling like a wall.
+
+## Day 3 · 15:40 · 16 min
+
+**Why I opened it:** Free afternoon, last go. I wanted one real breakthrough: the Concordance beacon, something past Rosa's Garden, or proof the fog isn't just a wall.
+
+**What I did:**
+- Loaded into the Chronicle with a red "Under attack · Insurgents" banner. It stayed up the whole session and the count went from 1 to 10 tiles lost. At 00:01 overnight I'd "Took 12 tiles from Insurgents · -120 manpower", which I never ordered. I guess one of my muster flags did it.
+- Diplomacy: Rosa's Garden II had offered a fresh truce (their last one ended at 11:10), so I accepted it (21 h). Lantern Accord offered an alliance again. I accepted to see what an ally gives. Their profile → **Show on map** flew me to **Tundra (450, 301)**, a town called "…rismionharbor" with orange land, very far from my x 0–15 / 618–635. It's the first proof the world is much bigger than my corner. The overview never draws it, though.
+- Tried to scout east past my coast. The first waypoint said **BLOCKED** with no reason. On the second and third tries the waypoint jumped back to the west side of my land. Later a toast finally explained it: **"Scout drone turned back at Rosa's Garden II's border."** Drones can't cross another empire's land, even during a truce. That's why I couldn't go east last night either.
+- Drone north from Silnorglen (tapping a fog marker started the route): **+151 tiles**, more mountains. "Empire" pinned my own land again.
+- Chronicle "Show" on the insurgent losses → **March Attack from Flag (634, 16)**. This time there was a proper confirm screen (Normal / Extra / Double, "Win chance 100%"). The march took 3 tiles and **captured Celelenwatch**, with a lovely "Town Captured · Tundra Town" card. I garrisoned it. Food -5 → -9.
+- A new map label, **"Relic signal · In signal range"**. Tapping it opened an info card: "An old Concordance installation, dormant until a House garrisons it." So **my Combat-Suit Factory is the Concordance installation the quest has been on about since Day 1.** The quest card now shows "◇ Beacon found".
+- Expanded to (628, 22) beside it. Then a "**Town survey completed · Signs of Titanium nearby**" pop-up (ferrous dust west of Celelenwatch).
+- Manifest (first time I opened it properly, 0/42): **Titanium Forge Module** says "Reveal Titanium". Commissioned it for 10 coin. That unlocked an **AFC upgrade**, and I picked **Relay Fabrication Line** (relays cost a third and build instantly). A Relay Beacon at (627, 18) finished and the relic was finally **in reach**. Tapped **Garrison** → "Garrison queued #1 · will garrison automatically even if you log off". Still "Not held" when I left. The Tracker shows my two muster flags each holding 150 manpower, which I think is what's starving the queue.
+- Drones south along my bay: **+121 tiles, 1 town, 1 dock, 1 waystation, 4 fish, 24 Defense**. Then "**Dock Discovered!** Docks… connect to other docks across the sea… expand onto distant shores." The dock sits on an Insurgent island in my bay (13, 28).
+- New House Charge: *Road of Faedorglen and Sillenbloom Weald*. "Sillenbloom Weald: not scouted yet, about 25 tiles east of Faedorglen." East is exactly where Rosa's border stops my drones.
+- Drones south-west and north-west (they snap to the range cap again): **+76 tiles, 1 town (Celelenwatch again), 3 waystations, 18 Defense**. Last drone to the tip of the north mountain arm: **+16 tiles, 1 empire**. Ranked **#37 (▲10)**. Queued the guide's Relay Beacon at (9, 16) and put the phone down with no drones left.
+
+**What happened while I was away:** The Chronicle said: lost 1 tile to Insurgents (624, 16); Rosa's truce ended at 11:10 and was re-offered at 19:22; took 12 tiles from Insurgents at 00:01. Last 24 h: +11 claimed, -14 lost. What I noticed myself: Rosa's pink land has crept onto (14, 14) and (14, 17) beside my flag. Drones were back at 8/8 again.
+
+**Map of the world so far:**
+- Home, Terra Incognita, x 0–15, y 10–21: Silnorglen (0, 11), Faedorglen (8, 21) on a bay. In the bay is an Insurgent island at (13, 28) with a **Dock**. Muster flag at (14, 16). Rosa's Garden II (pink, on truce) wraps around the east side and blocks every drone heading east.
+- North: a V of snowy mountains, now pushed further out (+151, +16). There's nothing in them except a long arm reaching north-east.
+- West across the wrap (x ≈ 618–635): **Celelenwatch (630, 15) is mine now**, a Relay Beacon at (627, 18), and the **Combat-Suit Factory / Concordance installation (628, 21)** with its garrison queued. Insurgents are eating the tundra around (624–629, 16). Titanium is likely just west of Celelenwatch. A big bay, then forest and fog. Three new waystations to the south-west.
+- Far away: Lantern Accord (ally) around (450, 301). Sillenbloom Weald is "about 25 tiles east" behind Rosa. The Velvet Crown relic is still beyond drone range.
+- Overview: my explored land is a small smear on the right edge of a huge empty frame. At last I have a sense of scale. Maybe 5% of the width is known. The Lantern Accord area doesn't show on it at all.
+
+**Confusion points:**
+- **"BLOCKED"** in explore mode with no reason, and waypoints jumping to a different side of my land. Stuck about 2 min. The reason ("turned back at Rosa's Garden II's border") only came later, as a toast after a drone actually hit the border.
+- Three days of hunting the "Concordance beacon" when it was the relic I claimed in my first 10 minutes. Nothing linked the "Relic secured" splash, the quest circle and the reach rule until today's info card.
+- The relic splash's "GARRISON TO ACTIVATE" looks like a button but does nothing.
+- Map labels still swallow taps meant for the tile under them. The "Relic signal" label sat right on top of the relic tile.
+- Report-card links: "Empire" pinned my own land twice, and "Town" pinned Celelenwatch, which I already own.
+- The garrison is queued but the reason it isn't happening (flags holding all my manpower?) is buried in the Tracker. Nothing on the relic tells me what it's waiting for.
+- The Explore button and the overview magnifier disappeared from the map for a while even when no drone was flying.
+- Waypoints were drawn as separate lines from base in one launch and as a chained route in another.
+- I didn't know the Manifest existed as a thing to spend on until Day 3. One 10-coin commission unlocked an AFC upgrade that fixed my relic problem. Nobody told me.
+
+**Almost-quit moments:** The "BLOCKED" east launch at minute 2. It was the same wall as last night, with the same silence, and I nearly closed the app then and there. What kept me going was the Celelenwatch capture.
+
+**Delights:**
+- **Finally reaching the relic.** Relay upgrade → beacon → "Garrison" lit up. Three days of build-up paid off (even if it's still queued).
+- The "Relic signal" info card that explained the Concordance installation in one sentence.
+- "Town Captured: Celelenwatch" and the march confirm screen with win odds. No more accidental wars.
+- **Dock Discovered!** "Expand onto distant shores." That's the reach-places-others-can't promise.
+- "Signs of Titanium nearby" → a Manifest module that reveals it. This clue chain is the best part of the game.
+- An ally whose land is at (450, 301). The world is real and big.
+- The Chronicle World news (Kara vs Bryn, 287 tiles changed hands) and climbing ten ranks.
+- The HTML-entity bug from yesterday ("Rosa&#39;s") is gone.
+
+**Time to first meaningful action:** about 35 s (truce accepted). First drone launch at about 4 min, after the blocked attempts.
+
+**Tech issues:**
+- Phone size 375x667 (frame 750x1334). It held all session.
+- The screen lagged one action behind several times (Victory Race opened a tap late, the first Explore tap selected a map tile, the Celelenwatch splash appeared on a later tap). Possibly harness.
+- The under-attack banner covers the Chronicle close button, so my first close tap only dismissed the banner.
+- The "Showing: A Concordance installation" box from House Charges covers the relic it is showing.
+- The guide box still covers the top of the map when it opens.
+- No low-FPS / switch-to-2D prompt seen.
+
+**Mood:** 6
+**Open it again tomorrow?** Y. The relic garrison, the dock, titanium, and Sillenbloom Weald all give me a reason. But I'd be coming back for the clue chain, not the drones.
+
+## Final verdict
+
+**Overall:** 6
+**Sub-scores:** Discovery: 6 · World variety: 6 · Rewards for scouting: 6 · Map readability: 4 · Fun: 6
+**App-store review (2–3 sentences, in character):** "Gorgeous fog, a wrap-around planet, buried relics with real lore, and clue chains (ferrous dust → titanium) that make scouting feel like detective work. But drones have a hidden range cap, can't fly over neighbours, and come back with +16 tiles of mountains. It took me three days to learn the 'beacon' I was hunting was the relic I'd found in minute ten. Great bones for explorers, but the map hides its own rules."
+**The one change that would raise my score 2 points:** Tell me the drone rules up front: show the range ring and blocked borders while I'm placing waypoints, with a reason ("Rosa's Garden II's land blocks drones") instead of "BLOCKED". And give me a way to see further (a drone-range upgrade, or launching from my Relay Beacons and docks), so the edge of the map moves when I invest in it.
+**Where I'll be on Day 7:** drifting. I'll check in for the relic, the dock and titanium reveals, but once those clue chains run out and the drones only nibble +20 tiles of edge, there's no next hill to look over.

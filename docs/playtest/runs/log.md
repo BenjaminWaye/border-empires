@@ -146,3 +146,6 @@
 - d3-1500-predator (finished Fri 22:08, 428 min after slot start): Mood 3, final 4 (likely uninstalls by Day 7). Maren took his capital, AFC and 90 tiles overnight (#48/48); no offline defence, manpower drained 634->78 into self-refilling flags; score fell after taking 19 tiles; truce Accept failed as 'withdrew'.
 
 - 2026-11-27 22:00 d3-1500-predator (Jay, ~7h late, 9/20 min, FINAL): Mood 3, final 4. Lost capital+AFC overnight; flag auto-refill drains pool invisibly; score down after captures; stale truce Accept button after withdrawal.
+- d3-1540-explorer (finished Fri 22:26, 406 min after slot start): Mood 6, final 6 (drifting by Day 7). Drone rules hidden: bare BLOCKED, waypoints jump, border turn-back only explained later; unmarked range cap. Reached the Day-1 relic, captured Celelenwatch, dock discovery delighted.
+
+- 2026-11-27 22:15 d3-1540-explorer (Mateo, ~6h35m late, 16/30 min, FINAL): Mood 6, final 6. Drone BLOCKED unexplained; range cap invisible; report-card links pin own land; map labels cover tiles; overview omits ally land; relic splash "Garrison to activate" not a button. #3014 escaped-HTML fix confirmed.

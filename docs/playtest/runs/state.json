@@ -239,6 +239,10 @@
   "d3-1500-predator": {
    "finishedAt": "2026-11-27T21:08:55.488484+00:00",
    "summary": "Mood 3, final 4 (likely uninstalls by Day 7). Maren took his capital, AFC and 90 tiles overnight (#48/48); no offline defence, manpower drained 634->78 into self-refilling flags; score fell after taking 19 tiles; truce Accept failed as 'withdrew'."
+  },
+  "d3-1540-explorer": {
+   "finishedAt": "2026-11-27T21:26:30.880878+00:00",
+   "summary": "Mood 6, final 6 (drifting by Day 7). Drone rules hidden: bare BLOCKED, waypoints jump, border turn-back only explained later; unmarked range cap. Reached the Day-1 relic, captured Celelenwatch, dock discovery delighted."
   }
  },
  "lock": 1795810041.590948
