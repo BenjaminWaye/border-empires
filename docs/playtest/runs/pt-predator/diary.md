@@ -322,3 +322,75 @@
 **Mood:** 6
 
 **Open it again tomorrow?** Y, grudgingly. I finally know when to log in (the Ahead tab), I can read who's strong, and someone fought back. But I just lost 15 tiles and 230 MP to a 5x neighbour because my march was a loading bar. Next session: small fast hits on Maren's edge, no big flags.
+
+## Day 3 · 15:00 · 9 min
+
+**Why I opened it:** Last session. The plan was small fast hits on Maren's edge and no big flags.
+
+**What I did:**
+- Opened to a popup: **"Maren offers a truce · Attacked you in the last day · took 90 tiles and Khazhall Trench · Maren pays 15 coin."** While I was offline Maren had taken my capital and my Automated Fabrication Complex. Chronicle: "Maren attacked 89 times: 2 repelled, 87 tiles lost." 24h box: −92 lost, −1 town.
+- Ranks: **#48 of 48, score 25.** Back where I started on Day 1. Land on the Duke's Seat board went 305 → 194. Manpower 634 / 1,170 (the cap shrank).
+- Truce-break test, part 2. I tapped "Accept 10h truce", planning to accept it and then stab Maren. I got **"Action failed: Maren withdrew its offer: those terms no longer suit it."** The offer card had been sitting on my screen the whole time, and the accept button looked live.
+- Diplomacy: Maren "War · 202 garrisoned tiles" (it was 161 yesterday). Verdigris fealty demand is still "waiting".
+- Used the world map's Diplomacy lens and tapped a reddish strip next to my land. That found a Maren sand tile at **100%, "Attack Connected Region (3)"**. This time I picked the **Safe** flag distance (3+ tiles back), which I learned from losing a flag yesterday. Result: **"Took 3 tiles from Maren · −30 manpower".** I didn't see it land, because I was in my town at the time.
+- Durnanvil Pillar is now my only town. Set it to **Levy** (MP +20%, "+120 per refill", "locked until next refill · 2h 01m").
+- Chronicle → "Lost Khazhall Trench" → Show put me on (146, 240): a fogged "Sand · Frontier territory", 19 tiles away. It wasn't shown as a town, and that's too far for a 150 flag.
+- Explore: my first waypoint landed on my own land instead of the fog I tapped, and Go said "Explore past your own land." The second try worked. The drone found "4 Grain · 1 Empire", and "Empire" jumped me to a Maren grain tile 3 tiles from my flag.
+- March Attack from my Safe flag on Normal (100%, "extra manpower doesn't change the odds here"). Took the tile ("Holding captured ground 00:49") and claimed tiles along the way. The Chronicle said "Gained 19 tiles" since I last looked. Then I got an Integrity toast: **76% → 73%, "13 new tiles not garrisoned · Garrison 4 tiles · Fix".**
+- Set that flag to Advance (Normal) to keep chewing on Maren. It took the pool from 157 to 78 in about 40 s while topping itself back up to 150, and gave me nothing new while I watched.
+- Ranks before I quit: **#48, score 24**. After gaining 19 tiles, my score went *down* by 1. Logged off with 78 / 1,170 and Integrity at 68%.
+
+**What happened while I was away:** The game told me plainly in the truce popup ("took 90 tiles and Khazhall Trench"), and the Chronicle had a clear campaign line: 89 attacks, 87 tiles lost, my AFC included. That's good reporting. But nothing outside the game warned me while it happened. Maren rolled my whole western half while I was gone, and there was no defence I could have set up: no fort (still 4 FOOD short), and my flags sat on Hold. The "Since you last looked" box only showed *my* gains, not the town loss.
+
+**Confusion points:**
+- **The truce I accepted was already dead.** The card showed "10h 16m" and an Accept button, then the tap failed with "withdrew its offer". Why show a live Accept on a stale offer? ~30 s, and it killed my last chance to test accept-then-backstab.
+- **Manpower drain, again.** The pool went 634 → 78 in about 8 minutes. The Chronicle accounts for −30 (region attack) plus the claims along a 3-tile march. The rest went into flags silently refilling to 150 after every fight. The Manpower panel lists "Active muster flags 150/150" but never says "refilled from pool". ~2 min, didn't fully recover.
+- **The Manpower panel still lists "Automated Fabrication Complex +150 cap / +50 regen"** after the Chronicle said Maren captured my AFC. Do I have another one? Is the panel stale? Couldn't tell.
+- **Score went down while I took land** (25 → 24 after +19 tiles). Integrity fell 76 → 68 at the same time. I assume ungarrisoned land drags the score, but the Ranks page doesn't say what score is made of. Fifth session in a row that the score ignored what I did.
+- "Lost Khazhall Trench" → Show landed on a tile labelled Sand, not a town. Fogged "last known data" doesn't even remember it was my capital.
+- The town page's Build sheet covers the Town Focus options, so I had to scroll the page under it to reach Levy. ~30 s.
+- The scout result card's "Empire" chip took me to a tile *east* of my flag, though I'd sent the drone west. I didn't learn where the rest of Maren is.
+
+**Almost-quit moments:** At the start: open the app, and your capital, your AFC and half your land are gone, you're #48 again, and the "make peace" button doesn't even work. If this weren't the last session I'd have closed it right there. I stayed because a 100% hit on Maren's edge was right next to me. I quit at the end: out of manpower, score down after a win, Integrity bleeding with every tile I take.
+
+**Delights:**
+- **Safe / Close / Border flag distance** with "An enemy who takes the flag's tile takes the manpower staged on it". It's exactly the lesson I learned the hard way yesterday, and now the dialog teaches it.
+- The truce offer text: "Attacked you in the last day · took 90 tiles and Khazhall Trench · Maren pays 15 coin." That's a great piece of enemy diplomacy. It feels like a real opponent rubbing it in.
+- The Chronicle line "Maren attacked 89 times: 2 repelled, 87 tiles lost (incl. your Automated Fabrication Complex…)". Brutal, but legible.
+- The Explore → "Empire" chip → a hittable enemy tile in 2 taps.
+- The Integrity toast names the cause and the fix ("13 new tiles not garrisoned · Garrison 4 tiles").
+
+**Time to first meaningful action:** about 1 min (the truce accept, which failed). About 2.5 min to the first real attack (the Maren region).
+
+**Tech issues:**
+- **Phone size 375x580.** The frame was 750x1160 on every check, and the pane did not reset.
+- The first Explore waypoint landed on my own land, not on the fog I tapped. Retrying worked (possibly harness lag; the screen was one frame behind).
+- After Chronicle "Show", the camera ended up over water/fog, not on the tile (seen before).
+- The Ranks list scroll stuck at the Diplomatic Dominance card and needed a second fling (possibly harness).
+- The page wrote to the clipboard twice during taps on Ranks and the Chronicle close (flagged by the harness; I didn't press any copy button).
+- No 2D-fallback prompt.
+
+**Exploits / degenerate notes:** None found as an attacker. The degenerate thing is on the defender's side: a big AI with 200+ garrisons can roll 89 attacks on an offline player overnight and take the capital, and the small player has no offline defence to set (Fortify needs FOOD you can't get once you're being eaten). Accept-then-backstab can't be tested: the AI withdraws its offer once you try to take it.
+
+**Mood:** 3
+
+**Open it again tomorrow?** N. I'm back to #48 with one town, the score punishes me for taking land, and the empire that beat me is 10x my size. A predator game where you can only be prey once someone bigger finds you isn't one I'd keep.
+
+## Final verdict
+
+**Overall:** 4
+
+**Sub-scores:**
+- Combat feel: 5. The region swarm, the Assault card and the town capture were genuinely good. Flags that fill at 2 MP/s and silent pool drain are not.
+- Competitive structure: 3. The Duke's Seat race is a nice idea, but the score barely moved in 5 sessions, and taking land lowered it today. A newcomer has no catch-up path.
+- Power legibility: 5. Diplomacy garrison counts and "Warlike · 161 vs you 31" are great. The score breakdown, the manpower spend and enemy territory location are all opaque.
+- Pacing: 4. The refill timer is buried in the Chronicle Ahead tab. I mistimed it 3 times and wasted a full batch once.
+- Fairness: 3. Defence won 63:37 against me while I had no forts. Then an AI 10x my size erased my capital while I was offline, with no defence to set.
+
+Weighted ≈ 4.2. My overall matches it.
+
+**App-store review (2–3 sentences, in character):** "Great moments: swarming an enemy region and capturing a town felt like real war, and the battle cards are slick. But the score never reflects what you do, your manpower drains into flags you can't track, and a big AI took my capital while I slept with nothing I could do about it. 2 stars until the little guy can actually fight back."
+
+**The one change that would raise my score 2 points:** A real manpower ledger plus an offline defence. Show every MP spend ("flag (165,232) refilled +60"). And let me set a defensive posture or garrison reserve that makes a raid on my land cost the attacker, so logging off doesn't mean losing your capital.
+
+**Where I'll be on Day 7:** uninstalled. My last two sessions ended with me losing more than I took, and the leaderboard says I've made zero progress in a week.

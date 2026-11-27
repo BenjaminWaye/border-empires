@@ -143,3 +143,6 @@
 - d3-1415-craftseeker (finished Fri 21:58, 463 min after slot start): Mood 8, final 7. Rename now explains failure ('name taken, try House Dovetail II', #3014) and she picked a Hammer crest; but it failed silently for two evenings first. Drone doesn't clear fog in the south of a charge search circle.
 
 - 2026-11-27 21:56 d3-1415-craftseeker (Ines, ~7h40m late, 6/30 min, FINAL): Mood 8, final 7. #3014 rename outcome + #3022 crest confirmed working. Charge search circle fog not clearable by drone.
+- d3-1500-predator (finished Fri 22:08, 428 min after slot start): Mood 3, final 4 (likely uninstalls by Day 7). Maren took his capital, AFC and 90 tiles overnight (#48/48); no offline defence, manpower drained 634->78 into self-refilling flags; score fell after taking 19 tiles; truce Accept failed as 'withdrew'.
+
+- 2026-11-27 22:00 d3-1500-predator (Jay, ~7h late, 9/20 min, FINAL): Mood 3, final 4. Lost capital+AFC overnight; flag auto-refill drains pool invisibly; score down after captures; stale truce Accept button after withdrawal.

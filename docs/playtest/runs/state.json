@@ -235,6 +235,10 @@
   "d3-1415-craftseeker": {
    "finishedAt": "2026-11-27T20:58:56.271374+00:00",
    "summary": "Mood 8, final 7. Rename now explains failure ('name taken, try House Dovetail II', #3014) and she picked a Hammer crest; but it failed silently for two evenings first. Drone doesn't clear fog in the south of a charge search circle."
+  },
+  "d3-1500-predator": {
+   "finishedAt": "2026-11-27T21:08:55.488484+00:00",
+   "summary": "Mood 3, final 4 (likely uninstalls by Day 7). Maren took his capital, AFC and 90 tiles overnight (#48/48); no offline defence, manpower drained 634->78 into self-refilling flags; score fell after taking 19 tiles; truce Accept failed as 'withdrew'."
   }
  },
  "lock": 1795810041.590948
