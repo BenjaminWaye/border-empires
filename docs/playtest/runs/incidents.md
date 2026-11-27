@@ -83,3 +83,5 @@
 - 2026-11-27 22:26-22:51 deploy guard: Deploy staging run (started 22:31) still in progress after 25 min; d3-1600-worldbuilder not started, unlocked.
 
 - 2026-11-27 22:57 Noor sign-in: first attempts stalled (blank page then "server has not acknowledged sign-in") right after the 22:31 deploy finished; logged in on reload ~1 min later. Transient.
+
+- 2026-11-27 23:07-23:32 deploy guard: back-to-back deploys (#3048, #3049) kept staging deploying >25 min; d3-1640-citybuilder not started, unlocked.
