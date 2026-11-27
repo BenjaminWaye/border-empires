@@ -75,3 +75,5 @@
 - 2026-11-27 19:58 Claire: Diplomacy lists Elin as Not met yet / 0 met right after signing a truce with her (post-#3016). Possible remaining met-players gap.
 
 - 2026-11-27 20:00-20:25 deploy guard: back-to-back Deploy staging runs (#3036, #3037, #3042 merges) kept staging deploying >25 min; d3-1230-diplomat not started, unlocked, next tick retries.
+
+- 2026-11-27 20:37-21:02 deploy guard: Deploy staging runs for #3043/#3044/#3045 kept staging deploying >25 min; d3-1230-diplomat not started, unlocked.
