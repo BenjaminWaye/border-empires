@@ -264,3 +264,61 @@
 **Mood:** 7
 
 **Open it again tomorrow?** Y. I own their town now, my cap should jump by 300, and Verdigris has maybe 3 tiles left. I want to finish them and then go after Ashhaven. I'll check the dial for the real batch time and not trust "every 4h".
+
+## Day 3 · 11:00 · 16 min
+
+**Why I opened it:** Late-morning raid. I own Durnanvil Pillar now and wanted to finish off Verdigris and then go after Ashhaven.
+
+**What I did:**
+- Opened to **1,530 / 1,530, "full: no batch until you spend"**. The Manpower panel says the batch is +390, but only "+48" will fit. **I wasted most of a refill by not logging in sooner.** Chronicle 24h: +21 claimed, −2 lost, +1 town.
+- Diplomacy: **Verdigris had vanished from "met".** It turned up later under "Not met yet" with 9 garrisoned tiles (it was 5 last night). Ashhaven is "Met" with 14 garrisoned tiles, ranked #45.
+- Found a new **"Demand fealty"** treaty. I built a deal that asked Ashhaven for 4 Food supply slots for 7 days (they have 4 spare and I'm 5 short). Then I read that fealty is an alliance ("allies can't attack each other") and cancelled it, because I wanted to raid.
+- Ashhaven "Show on map" put me right on one of their frontier tiles this time. "Attack Connected Region (4)" now asks for a **flag distance first (Safe / Close / Border, "Can be captured")**. I picked Border. The flag sat at 93% for a while, then "Battle 5s", then a Victory toast. **4/4 tiles, −10 MP each.** Then I used a March Attack from the same flag: **+8 more Ashhaven tiles**. Ashhaven went to WAR, then **back to "Met" about 10 minutes later with no message.**
+- Ranks: **#40, score 37**. The score finally moved (it was 28 for 4 sessions).
+- A server update kicked me out mid-raid for about 60 s ("Server update · back in ~0:59"). It reconnected by itself.
+- Set my old Durnanvil flag to Advance (Extra). It stalled at once: "No target in range". **My whole landmass is cleaned out.** The minimap shows it's all mine.
+- Scouted west and north. The drone found **Maren**: rank #14, "Warlike", **161 garrisoned tiles vs my 31**, "our borders don't meet". They even offered me "Swear fealty".
+- Sent **"Demand fealty"** to beaten-down Verdigris. It's still "waiting".
+- Flags were full (2/2). Clearing the east flag took about 5 tries (see Tech). Then Expand To toward Maren (76 MP), and "March Attack from New Flag" on a Maren frontier tile: **+4 tiles**.
+- Found their town, **Orikarforge Engine**. March odds: Normal 29%, Double 45%, and the **slider goes up to my cap (1,530) at 91%**. I committed **831 MP for 85%**.
+- Then Maren hit back: "Enemy muster flag near your border", then "Under attack · Maren · N incoming". My 831 flag was still filling at about 18 MP per 10 s while they ate my new tiles. One retake cost **−208 MP**. I tried a 30-MP Double counter (67%), but it was held because "Muster at (137, 232) is under siege by Maren".
+- End result: **"Lost 15 tiles to Maren"** and **"Lost muster flag to Maren · −230 manpower"**. Maren took 13 of my tiles and I took 4. Pool 1,530 → 586. Logged off at 19:49 (game time 11:16).
+
+**What happened while I was away:** Quiet overnight. The Verdigris rows in the 24h box rolled over. Verdigris went from enemy to "Not met" and grew from 5 to 9 garrisoned tiles. Nothing told me that.
+
+**Confusion points:**
+- **Full pool = wasted batch.** "+390 per batch" but "+48 in 27m". The game does say "full: no batch until you spend", but only once I'm already in. I found the real answer by accident: the Chronicle **Ahead** tab says "Good moment to come back · in about 4h 25m, when manpower is full." **That's the timer I've wanted for 3 days.** It's buried in a tab I never opened.
+- Verdigris back to "Not met" and Ashhaven War→Met, both silent. I can't tell who I'm at war with from one session to the next.
+- The 831-MP march: I thought committing meant sending them. It means *staging* them, and the flag fills slowly from the pool. Meanwhile the enemy can take the flag and the troops in it, and that's what happened. Nothing in the commit dialog warned me how long it would take to fill.
+- The slider max is my cap (1,530), not my pool (~1,030). The map arrow said 94% while the dialog said 91%.
+- "LOST WHILE YOU WERE AWAY" headed the Maren losses, but I was watching the whole time.
+- Battle details in Combat reports just repeat the line above them. There's no attacker vs defender, no odds, no "why".
+- Fealty = alliance? I expected a vassal that pays tribute. The text says "Allies can't attack each other", so a fealty demand locks you out of raiding them.
+
+**Almost-quit moments:** Watching the 831-MP flag fill at about 2 MP/s while "Under attack · Maren · 7 tiles lost" ticked up. That's the slow progress bar again, just pointed the wrong way. I stayed because the counter-attack and siege messages were real drama.
+
+**Delights:**
+- **A real enemy finally fought back.** "Enemy muster flag near your border", the red "Under attack · N incoming" banner, red X marks marching toward my flag, and "Muster under siege". Best war moment yet, even though I lost it.
+- **Effort tiers now change odds on garrisoned targets:** 29 → 45% (Double), 50 → 67% on the counter. Last session they did nothing.
+- The Assault card: "YOU · ATTACKING 10 vs MAREN · DEFENDING · Holding ground 10". Clean.
+- Power is legible now. Diplomacy lists every empire with garrisoned tiles, and Maren's card says "Warlike · 161 vs you 31". I knew I was punching up.
+- Per-flag **Combat reports** (Victory / tile / −MP / time).
+- The score moved (28 → 37, #45 → #40).
+
+**Time to first meaningful action:** ~2.5 min (Ashhaven region attack).
+
+**Tech issues:**
+- **Phone size 375x580.** The frame was 750x1160 on every check.
+- Server update mid-session: about 60 s of "Reconnecting automatically…". It recovered by itself.
+- **Manpower panel → Active muster flags rows don't respond to taps.** The panel re-renders every second (countdown) and swallows the tap. I tried 2 times plus 2 via the Tracker. I had to find the flag on the map by hand. Possibly partly harness, but the Tracker flag rows behaved the same.
+- **Explore mode kept re-opening.** After I cancelled it, the next map tap went back into waypoint mode with the old waypoint still there (happened twice). Once it was started by my close-tap on a toast that had already auto-dismissed (same mis-tap as every session; possibly harness).
+- Tapping a flag on the map often lands on the neighbouring tile (191, 238 vs 239). It took 3 tries.
+- Chronicle "Show" opens the tile sheet on top of the Chronicle (2 closes needed). Scout-card "Show" did nothing while the Chronicle was open.
+- The Explore button vanished from the map once again after an attack, then came back.
+- No 2D-fallback prompt.
+
+**Exploits / degenerate notes:** Commit odds scale with manpower all the way to the cap (85% at 831 MP on a town), but the staging time is the real cost. A strong neighbour can snipe your flag while it fills and take the staged MP. Big commits are bait. Small Double hits (30 MP for 67%) on freshly captured "holding ground" tiles are the efficient move. The truce/fealty trick doesn't work as a raiding tool: fealty = alliance = can't attack. I haven't seen Verdigris's answer yet.
+
+**Mood:** 6
+
+**Open it again tomorrow?** Y, grudgingly. I finally know when to log in (the Ahead tab), I can read who's strong, and someone fought back. But I just lost 15 tiles and 230 MP to a 5x neighbour because my march was a loading bar. Next session: small fast hits on Maren's edge, no big flags.

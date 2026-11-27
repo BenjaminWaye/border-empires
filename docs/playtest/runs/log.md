@@ -125,3 +125,6 @@
 - d3-1030-grandparent (finished Fri 19:32, 542 min after slot start): Mood 6, final 6. A tile labelled 'Unclaimed · Expand To' belonged to a neighbour she'd just offered a truce to and became a Hostile/Launch Attack waypoint; she cancelled in a panic.
 
 - 2026-11-27 19:21 d3-1030-grandparent (Rosa, ~9h late, 10/20 min, FINAL): Mood 6, final 6. Mislabelled hostile tile as Unclaimed; 24h truce ran 11h; Relay Beacon tip greyed out; coin +24/day vs +3 overnight; food bar vs economy card mismatch.
+- d3-1100-predator (finished Fri 19:49, 529 min after slot start): Mood 6. A big committed attack only stages troops on a flag that fills slowly (~18 MP/10s); Maren counter-attacked and he lost the flag plus 230 staged MP, with no warning in the commit dialog. Score finally moved 28->37.
+
+- 2026-11-27 19:35 d3-1100-predator (Jay, ~8.5h late, 16/20 min): Mood 6. Flag fill time/risk not shown at commit; refill timing only in Chronicle Ahead; war/met status flips silently; Manpower panel flag rows not tappable (redraw every 1s); ~60s server-update disconnect mid-raid. Positives: effort tiers change odds, under-attack banner, score moved.
