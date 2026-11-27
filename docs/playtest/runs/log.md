@@ -116,3 +116,6 @@
 - d3-0850-strategist (finished Fri 10:09, 79 min after slot start): Mood 4, quit at 9/25 min. Alliances are a coin vending machine: AI sells them for 10-16 coin and Envoy Accreditation pays +4.9/day per ally (45% of income) with no visible cost.
 
 - 2026-11-27 10:00 d3-0850-strategist (Henrik, 70 min late, 9/25 min, quit): Mood 4. Alliance + Envoy Accreditation dominant; AI accepts alliance while at war with your ally; drone "Explore past your own land" in deep fog; stale truce banner after counter; beacon cost quote mismatch (70 vs 20).
+- d3-0930-optimiser (finished Fri 10:14, 44 min after slot start): Mood 6. New charge label (62 of 107, 81 needed) cleared up 'Not held'. Garrison Many doesn't show which tiles count toward the region charge; ~50s reconnect from a deploy.
+
+- 2026-11-27 10:10 d3-0930-optimiser (Priya, 40 min late, 5 min): Mood 6. #3008 label confirmed clear. Garrison Many lacks region-charge highlighting.

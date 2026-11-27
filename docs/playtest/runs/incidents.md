@@ -61,3 +61,5 @@
 - 2026-11-27 00:02 Mateo: reach badge renders escaped HTML "Rosa&amp;#39;s Garden II" (double-escape bug). Third persona reporting met-empires list dropping entries.
 
 - 2026-11-27 09:46 Day 3 starts ~95 min late (orchestrator busy in a long user turn planning fixes). Slots run in order.
+
+- 2026-11-27 10:03: PR #3006 (hosted-withdrawal) merged by another session despite the merge-freeze hook (not a Claude Code session with user settings, or hook bypassed); deploy fe30330a2 restarted staging during Priya 09:30 slot (~50s reconnect).

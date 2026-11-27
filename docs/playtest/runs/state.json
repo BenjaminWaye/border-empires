@@ -199,6 +199,10 @@
   "d3-0850-strategist": {
    "finishedAt": "2026-11-27T09:09:15.481310+00:00",
    "summary": "Mood 4, quit at 9/25 min. Alliances are a coin vending machine: AI sells them for 10-16 coin and Envoy Accreditation pays +4.9/day per ally (45% of income) with no visible cost."
+  },
+  "d3-0930-optimiser": {
+   "finishedAt": "2026-11-27T09:14:13.168562+00:00",
+   "summary": "Mood 6. New charge label (62 of 107, 81 needed) cleared up 'Not held'. Garrison Many doesn't show which tiles count toward the region charge; ~50s reconnect from a deploy."
   }
  },
  "lock": 1795769185.1983

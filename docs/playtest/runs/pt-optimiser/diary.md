@@ -263,3 +263,34 @@
 - A drag on the map selected page text (blue highlight over the HUD) until the next panel opened.
 **Mood:** 5
 **Open it again tomorrow?** Y, reluctantly. The tools are now good (Garrison Many queueing, cheap beacons), but my goal just broke. I hit the charge's number and it won't count, and I still can't see what a town earns or reach one. If the charge flips to "held" overnight I'll forgive it. If not, I need the card to tell me what's actually missing.
+
+## Day 3 · 09:30 · 5 min
+
+**Why I opened it:** Morning check. I wanted to see whether the Thramvault charge flipped to "held" overnight, and whether my coin prediction held.
+**What I did:**
+- HUD on load: coin **20**, food 1, Integrity 100%, manpower 3,853 (capacity 870, "over cap"), Dev 0/3.
+- Opened House Charges. The Thramvault card now reads **"62 of 107 tiles garrisoned · 81 needed"**, still "Not held".
+- "Show on map". The cards floated over the map for a moment again, then I got the "Showing: Thramvault Waste" chip. Minimised the guide (still stuck on 12/16 "A town is this way").
+- Tapped Dev 0/3. A **"Server update · back in ~0:55"** overlay appeared and counted down, then reconnected by itself in about 50 s.
+- Sand (567,141) tile sheet: there's a new checkbox, "Garrison towns, docks and the tiles around them automatically from now on". The beacon here costs 37 (20 garrison + 17 build).
+- Garrison Many with 4 tiles: 80 manpower, 3,853 → 3,773, exact. Dev 3/3 with 1 queued.
+- Chronicle, last 24 h: +0 claimed, −0 lost, 0 towns lost, 2 built. Relay Beacon completed 21:22.
+**What happened while I was away:** Nothing hostile. **Prediction check:** I left at 14 coin, ~21:30. About 12 h × 11.5/24 ≈ +5.75, so ~19.75. The HUD shows **20**. Reconciles. Integrity says "+15% income". That matches my model: +1.5 on a base of 10 from the AFC. Manpower is down ~577 from 4,430, which matches what I spent last night (beacon plus batches). No leak.
+**Running model check:**
+- **The charge mystery is solved, but by a rewording.** Yesterday the card said "62/81", and I read that as 62 of 81 tiles (76.5%). Today it says 62 of **107**, 81 needed: 75% of 107 is 80.25, rounded up to 81. So I'm 19 tiles short, not over the line. Either the old text was ambiguous or it changed overnight. Either way, I lost 20 manpower and 4 minutes last night chasing a phantom. Today's wording is exactly what I asked for.
+- About 19 more desert tiles at 20 mp each is ~380 mp. I have 3,773, so it's affordable now. Dev slots are the bottleneck at 3 at a time.
+- I'm not sure the 4 tiles I just picked are in the Waste. They looked like green grass near my coast, but the first one was labelled "Sand". The multi-select doesn't show which tiles count toward the charge.
+**Confusion points:**
+- Garrison Many selection: my first 3 taps added nothing ("1 selected" stayed put) because the map had re-framed under the panel. The second try worked. ~20 s.
+- I can't tell which tiles belong to Thramvault Waste while multi-selecting. A highlight for charge tiles would save me wasted garrisons like last night's 8-for-7.
+**Almost-quit moments:** none. The card fixing its wording took the sting out of last night.
+**Delights:** The charge card now gives total, current and target. That's the reconciliation I wanted. The coin prediction landed to the unit. The server-update overlay had a countdown and reconnected by itself. The new "auto-garrison towns/docks" checkbox is the kind of standing order I asked for (I have no towns yet to try it on).
+**Time to first meaningful action:** ~10 s (checked coin 20 against my 19.75 prediction).
+**Tech issues:**
+- Final harness size **375x420** (frame 750x840), stable the whole session this time.
+- Load ~16 s ("Securing session").
+- Server update mid-session: ~50 s of downtime, recovered on its own.
+- "Show on map" from House Charges again rendered the cards floating over the map for about a second.
+- Map re-framed between my screenshot and my taps, so 3 multi-select taps missed (possibly harness).
+**Mood:** 6
+**Open it again tomorrow?** Y. My numbers reconcile again and the charge is a clear 19 tiles away. Two more Garrison Many batches in the evening session should finish it, if I can tell which tiles count.
