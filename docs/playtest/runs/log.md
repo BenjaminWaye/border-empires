@@ -119,3 +119,6 @@
 - d3-0930-optimiser (finished Fri 10:14, 44 min after slot start): Mood 6. New charge label (62 of 107, 81 needed) cleared up 'Not held'. Garrison Many doesn't show which tiles count toward the region charge; ~50s reconnect from a deploy.
 
 - 2026-11-27 10:10 d3-0930-optimiser (Priya, 40 min late, 5 min): Mood 6. #3008 label confirmed clear. Garrison Many lacks region-charge highlighting.
+- d3-1000-snacker (finished Fri 19:20, 560 min after slot start): Mood 6. Hostile player's pale pink land inside her island looks like her own; tapping it opened Launch Attack unexpectedly. Integrity dropped 100->89% unexplained.
+
+- 2026-11-27 19:20 d3-1000-snacker (Aisha, ~9h20m late, 2/3 min): Mood 6. Enemy land colour too close to own; Integrity drop unexplained; guide card reappears after every popup and hides errors.

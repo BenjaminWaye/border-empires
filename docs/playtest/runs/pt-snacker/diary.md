@@ -220,3 +220,42 @@
 
 **Mood:** 6
 **Open it again tomorrow?** Y. The loop still works and charges refill, but two mis-taps in a 90-second queue break felt fiddly. Keep the top of the map clear when it asks me to tap fog.
+
+## Day 3 · 10:00 · ~2 min (19:18:04 → 19:19:52 wall clock; ~11 taps)
+
+**Why I opened it:** On my break. Drone and a tile, then a cup of tea.
+**What I did:**
+- Opened straight onto the map in ~6 s. No "Securing session" card this time. Guide card ("Drag the map", 4/18) on top again; no charges bubble.
+- Explore 8 → "Tap fog" → tapped the dark area on the left. The "1" marker landed inside my own sand instead, "GO 20s" → GO → "Action failed / Explore past your own land." Charge came back (8).
+- Explore again → tapped further out in the fog → "GO 54s" → drone flew.
+- Tapped a pale pink square on my island to expand. Got "SAND · Hostile · Zelda · Frontier territory" with a big "Launch Attack" button. Didn't want a fight. Closed it.
+- Tapped a plain sand tile → "Expand To · 2 expand — 20 manpower" → tapped. "Dev 0/3 · 1 queued". 5,384 → 5,374 → 5,364.
+- Waited for the drone: "+62 Tiles". Closed it. Back to break.
+
+**What happened while I was away:** Nothing told me. Coin 23 → 34 (nice), food still 0, Explore back to 8. But someone called Zelda has land on my island now, and I only found out by tapping it. Integrity went 100% → 94% → 89% while I played; no idea why.
+**Confusion points:**
+- First fog tap put the marker on my own land, not where my thumb was. The game let me press GO and only then said "failed". ~5 s lost, recovered.
+- The "Action failed" box popped up half hidden under the guide card on the first try. I only saw "…e past your own land."
+- The pale pink squares on my island look like mine. One was Zelda's, "Hostile", with "Launch Attack" as the big button. Scary for a tea break.
+- Integrity dropping and I don't know if that's bad. Didn't read about it.
+- "2 expand — 20 manpower" — expand took two tiles this time? Fine, didn't matter.
+
+**Almost-quit moments:** A small one at the "Hostile / Launch Attack" sheet. A rival right inside my land with a big red-ish fight button is not my garden game.
+**Delights:**
+- Fastest load yet, ~6 s, straight to the map.
+- Coins up to 34 while I was away.
+- Failed drone didn't eat my charge.
+- "+62 Tiles" toast, still a nice little pop.
+
+**Time to first meaningful action:** ~6 s load, first GO at ~15 s (failed), real drone launch at ~25 s. Pass.
+
+**Tech issues:**
+- Final viewport 375x667, coordinate frame 750x1334 OK. Frame jumped to 800x600 once right after load again, re-set it (possibly harness, same every session).
+- First fog tap at the left edge put the waypoint well inside my own land (maybe a snap to a reachable spot?), then GO failed. Possibly harness tap mapping, but the second fog tap landed exactly where I tapped.
+- "Action failed" toast rendered underneath the guide card.
+- Guide card reappears after every toast/sheet, still.
+- Mis-tap (game): pale pink rival tile looks the same as my own pale pink tiles.
+- No reconnects or spinners.
+
+**Mood:** 6
+**Open it again tomorrow?** Y, but wary. The loop is quick and coins went up, but a hostile neighbour sitting inside my island and Integrity sliding without a word makes being away feel less safe.
