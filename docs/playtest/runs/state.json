@@ -227,6 +227,10 @@
   "d3-1300-optimiser": {
    "finishedAt": "2026-11-27T20:34:18.366109+00:00",
    "summary": "Mood 7: new Economy panel and Garrison Many charge shading fixed her main complaints (Thramvault 68/81). Coin rose 20->26, ~3.5x the listed +11.5/day for the elapsed time, with no other source shown."
+  },
+  "d3-1400-snacker": {
+   "finishedAt": "2026-11-27T20:50:40.895506+00:00",
+   "summary": "Mood 7: smooth 1.5 min, 'Since you last looked' card, no mis-taps. The 'Drag the map' guide card (4/18) still pops back over the map after every toast."
   }
  },
  "lock": 1795810041.590948

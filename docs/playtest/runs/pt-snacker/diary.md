@@ -259,3 +259,38 @@
 
 **Mood:** 6
 **Open it again tomorrow?** Y, but wary. The loop is quick and coins went up, but a hostile neighbour sitting inside my island and Integrity sliding without a word makes being away feel less safe.
+
+## Day 3 · 14:00 · ~1.5 min (21:48:50 → 21:50:22 wall clock; ~9 taps)
+
+**Why I opened it:** Break between patients. Send the drone, grab a tile, done.
+**What I did:**
+- Loading card "Securing session · Shaping the land… About 4s left", then ~8 s to the game.
+- It opened on a "Chronicle" page: "Since you last looked: Gained 2 tiles." Short, I read it. Closed with X.
+- Map, guide card on top again (4/18). Explore 7 → tapped the dark fog on the left → marker landed right where my thumb was → "GO 50s" → drone off.
+- Tapped plain sand → "SAND · Unclaimed · Expand To (10 manpower)" → tapped. 5,364 → 5,354.
+- Tapped the next sand tile → Expand To again → 5,344.
+- Waited for the drone: "+16 Tiles · Empire 1". Closed it. Back to work.
+
+**What happened while I was away:** This time the game TOLD me: "Since you last looked: Gained 2 tiles", with a little 24-hour box (+2 claimed, -0 lost, 0 towns lost). Lovely. Coin 34 → 36. Food 0. Integrity still 89% (88% by the end). Explore was 7, not back to 8 like before.
+**Confusion points:**
+- The Chronicle page has four tabs and a "Show" button, a bit much, but the top line was all I needed. Recovered in 2 s.
+- "+16 Tiles" felt small after +123 and +62. Not sure if I aimed badly.
+- After expanding, I couldn't really see which two tiles became mine. No pop on the tile.
+- Integrity ticked 89 → 88 while I played, still no idea why.
+
+**Almost-quit moments:** None. No hostile sheet this time, no failed GO.
+**Delights:**
+- "Since you last looked" card. Exactly what I want on a break: one line, what changed.
+- Fog tap landed exactly where I tapped. GO worked first time.
+- Plain sand → Expand To, two taps each, no surprises.
+- Whole thing done in about a minute and a half.
+
+**Time to first meaningful action:** ~8 s load, Chronicle closed at ~12 s, drone GO at ~20 s. Pass.
+
+**Tech issues:**
+- Final viewport 375x667, coordinate frame 750x1334 OK. Frame jumped to 800x600 right after load again, re-set it (possibly harness, same every session).
+- Guide card ("Drag the map", 4/18) reappeared after the drone toast closed. Still.
+- No mis-taps this session. No reconnects or spinners.
+
+**Mood:** 7
+**Open it again tomorrow?** Y. The "since you last looked" line made being away feel safe, and the loop was smooth. The guide card that never goes away is the main itch.

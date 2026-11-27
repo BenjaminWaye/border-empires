@@ -137,3 +137,6 @@
 - d3-1300-optimiser (finished Fri 21:34, 514 min after slot start): Mood 7: new Economy panel and Garrison Many charge shading fixed her main complaints (Thramvault 68/81). Coin rose 20->26, ~3.5x the listed +11.5/day for the elapsed time, with no other source shown.
 
 - 2026-11-27 21:36 d3-1300-optimiser (Priya, ~8.5h late, 2/5 min): Mood 7. #3043/#3044 confirmed helpful. Coin gain exceeds listed rate (likely #3013 restart back-pay, unexplained in UI); charge overlay hatching same for own frontier and unowned land.
+- d3-1400-snacker (finished Fri 21:50, 470 min after slot start): Mood 7: smooth 1.5 min, 'Since you last looked' card, no mis-taps. The 'Drag the map' guide card (4/18) still pops back over the map after every toast.
+
+- 2026-11-27 21:49 d3-1400-snacker (Aisha, ~7h50m late, 1.5/3 min): Mood 7. Guide card at 4/18 reappears after every toast.
