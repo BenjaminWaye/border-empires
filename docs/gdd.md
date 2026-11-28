@@ -112,19 +112,29 @@ self-contained and fair.
   Houses filling the map.
 - **Join at any time, with an honest warning.** A player can join a running
   contest whenever a viable landing site exists. The join screen states the
-  day of the contest, the manpower bonus they land with, and that difficulty
-  is high: they will have to fight tooth and nail to hold ground. They can
-  choose to wait for the next contest instead.
+  day of the contest, the manpower bonus they land with, and how hard landing
+  is now. They can choose to wait for the next contest instead.
+  *Changed 2026-11-28 (owner, first-15 playtest):* difficulty is no longer
+  always "high". It is rated low, moderate or high from the contest's day and
+  the largest House's size, each with one terse line; only moderate and high
+  suggest waiting.
 - **No landing site, no join.** If the map has no viable site, joining is
   closed and the player's place in the next contest is reserved.
   *Decided 2026-11-27 (owner):* a viable site is one whose opening reach is
   clear of every rival's reach; a reserved place gets in even when the next
   contest is at its player cap; a House redeploying after elimination also
   needs a viable site; and the join screen is always shown, never skipped.
+  *Decided 2026-11-27 (owner):* choosing to wait keeps the player on a
+  waiting screen, not an empty map: the Sector Contests running now, the
+  offer to fund a new sector, the running contest's current standings, a
+  way to be emailed when the next contest starts, and the option to land
+  after all. The screen does not close to the map, which is all fog for a
+  player who has not joined. Waiting does not reserve a place.
 - **The sector list** (decided 2026-11-27): the join screen lists the Sector
   Contests running now that the player can play in. A full one (every House
   place taken, or no viable landing site) is greyed out. If none has room,
-  the player can start funding a new sector. The host of a hosted sector is
+  or the player chose to wait for the next contest (decided 2026-11-27), the
+  player can start funding a new sector. The host of a hosted sector is
   not notified.
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
@@ -214,6 +224,9 @@ product, including paid Houses.
   cosmetics before it is submitted. That work comes after the web and Android
   launch and does not hold it up. No links out to the web shop from either app
   at launch. Details and sources: [`app-store-purchase-rules.md`](app-store-purchase-rules.md).
+  *Decided 2026-11-28 (owner):* iOS prices equal the web prices; enrol in
+  Apple's Small Business Program and Google's reduced service fee (the owner
+  enrols); buying requires 18 or older and playing 13 or older.
 - **Dropped:** a recurring patron or supporter pass. A mark plus goodwill is
   too weak to buy twice.
 
@@ -301,6 +314,15 @@ baseline.
     before). A full map has not been run, so which holds is still open. The
     options (a full-map run, a higher heap limit, a shorter contest, cutting
     more per-tile state) are in that record for the owner; none is chosen.
+  - Decided 2026-11-28 (owner): raise the heap limit from 900 MB to
+    1,536 MB as insurance (it applies to the simulation and to every other
+    thread without its own cap), and the checkpoint watermarks with it, from
+    680 to 1,300 MB heap and from 1,500 to 2,300 MB process, so checkpoints
+    are not put off while the heap is still well under its limit. This
+    supersedes the 2026-11-25 watermark values below. Not yet measured at
+    the new limit; a full-map run is still wanted to confirm that growth
+    stops when the land is full
+    ([`load-results/sim-heap-growth-2026-11-28.md`](load-results/sim-heap-growth-2026-11-28.md) §6).
   - Decided 2026-11-23, revised 2026-11-25 (owner): raise the checkpoint
     process-memory watermark from 700 MB to 1,500 MB, and the simulation-heap
     watermark from 480 MB to 680 MB, so that checkpoints stop being put off at
@@ -316,8 +338,8 @@ baseline.
   - Before: a new player was sent into a running contest with no warning, and
     on a full map was landed inside a rival's reach, owning little more than
     their landing site. Nobody was ever told the map was full.
-  - Now, as §6 says: the join card states the day, the extra manpower and that
-    difficulty is high, with the choice to wait. With no viable landing site,
+  - Now, as §6 says: the join card states the day, the extra manpower and the
+    difficulty (rated from real contest state since 2026-11-28), with the choice to wait. With no viable landing site,
     joining is closed and the player is put on the next-Sector waitlist as
     their reserved place.
   - "Viable" keeps the rule the code already had: a site whose opening reach is
@@ -353,6 +375,26 @@ baseline.
     iOS needs an owner decision (add in-app purchase, or ship without it and
     risk rejection); no link-outs at launch. Owner decisions listed in the
     research note.
+  - *Decided 2026-11-28* (proposed by an agent session at the owner's request,
+    confirmed by the owner; recorded in §8 and the research note): iOS prices
+    equal the web prices; no US link-out at launch; enrol in Apple's Small
+    Business Program and Google's reduced service fee (the owner enrols);
+    buying requires 18 or older; playing requires 13 or older; the owner
+    rechecks the store rules before each submission and after the Supreme
+    Court ruling in Apple v. Epic.
+  - Still open from these decisions:
+    - Neither age limit is enforced: the checkout's "18 or older" confirmation
+      is not built, the terms state no minimum playing age, and on iOS a
+      child's account with Ask to Buy can complete an in-app purchase.
+    - Some EU countries set the age of digital consent at 16, so analytics
+      consent from 13–15-year-olds there is not valid consent.
+    - 13+ means minors may play, which §2 (adults with jobs) does not cover.
+      The owner decides whether §2 changes.
+    - For the iOS in-app purchase build: how split funding (variable
+      contributions) and US sales tax work with fixed App Store prices, the
+      sector economics after Apple's cut, and refunds that Apple, not Stripe,
+      decides.
+
 
 ## 12. Keeping this document true
 
