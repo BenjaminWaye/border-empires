@@ -87,6 +87,23 @@ export function refreshOwnedStructureCountIndexForTile(input: {
 }
 
 /**
+ * Moves one tile write (previous -> next) into the per-owner structure count
+ * index. A boot tile is a write from nothing (previous undefined): each
+ * structure is counted by its own ownerId, not the tile's.
+ */
+export function refreshOwnedStructureCounts(
+  ownedStructureCountByPlayerByType: Map<string, Map<BuildableStructureType, number>>,
+  previous: DomainTileState | undefined,
+  next: DomainTileState
+): void {
+  refreshOwnedStructureCountIndexForTile({
+    previous,
+    next,
+    adjustOwnedStructureCount: (ownerId, structureType, delta) => adjustOwnedStructureCount(ownedStructureCountByPlayerByType, ownerId, structureType, delta)
+  });
+}
+
+/**
  * Empire-wide Titanium/Umbrite Weapons Factory counts read from the
  * maintained per-owner index — O(1), versus weaponsFactoryCountsForPlayer's
  * full world-tile scan (202k tiles), which emitPlayerStateUpdate used to pay

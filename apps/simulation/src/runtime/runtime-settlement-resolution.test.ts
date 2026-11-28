@@ -31,7 +31,18 @@ const setup = (townState: DomainTileState["town"] | undefined) => {
     replaceTileState: (key, tile) => tiles.set(key, tile),
     tileDeltaFromState: (tile) => ({ x: tile.x, y: tile.y }),
     emitEvent: noop,
-    emitAutoFillForSettlement: noop
+    emitAutoFillForSettlement: noop,
+    townFedRefresh: {
+      tiles,
+      summaryForPlayer: () => ({ ownedTownTierByTile: new Map() }) as unknown as ReturnType<SettlementResolutionContext["townFedRefresh"]["summaryForPlayer"]>,
+      writeTile: noop,
+      emitEvent: noop,
+      tileDeltaFromState: (tile) => ({ x: tile.x, y: tile.y }),
+      invalidateEconomyCachesForPlayer: noop,
+      foodDormantTownKeysForPlayer: () => new Set(),
+      cachedFoodSupplyForPlayer: () => 0,
+      foodSupplyForPlayer: () => 0
+    }
   };
   resolvePendingSettlement(context, record);
   return player.eventLog?.filter((entry) => entry.type === "OCCUPATION_SURVEY") ?? [];
