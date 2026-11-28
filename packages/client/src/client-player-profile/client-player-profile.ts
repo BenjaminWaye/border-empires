@@ -7,6 +7,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import { fetchGalaxyHoldings } from "./client-player-profile-galaxy.js";
 import { fetchCareerStats } from "./client-player-profile-career.js";
 import { fetchPlayerSocialView } from "./client-player-profile-social.js";
+import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
 import { fetchHouseChargeCards } from "../client-house-charges/client-house-charge-cards.js";
 
 const MAX_CACHED_GALAXY_HOLDINGS = 50;
@@ -43,7 +44,8 @@ export const fetchActivePlayerProfileData = (
   rerender: () => void
 ): void => {
   const profileId = state.activePlayerProfileId;
-  if (!profileId) return;
+  // The Insurgents are no House: their screen is an explainer with nothing to load.
+  if (!profileId || isPlanetaryDefenseOwnerId(profileId)) return;
   const activeId = () => state.activePlayerProfileId;
   fetchAndCacheOnce(state.galaxyHoldingsByPlayerId, profileId, () => fetchGalaxyHoldings(profileId, wsUrl), { planets: [], outposts: [], trophyCase: [] }, activeId, rerender);
   fetchAndCacheOnce(state.careerStatsByPlayerId, profileId, () => fetchCareerStats(profileId, wsUrl), { seasonsPlayed: 0, bestRank: null, peakScore: null, peakTiles: null, rating: null, lastRatingDelta: null, peakRating: null }, activeId, rerender);

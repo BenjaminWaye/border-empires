@@ -8,13 +8,20 @@ const wrapX = (x: number) => x;
 const wrapY = (y: number) => y;
 const heightfield = { elevationAt: () => 0, cornerYAt: () => 0 } as never;
 
-type FakePlate = { visible: boolean; scale: { set: (x: number, y: number, z: number) => void }; position: { set: (x: number, y: number, z: number) => void }; material: { color: { set: (c: string) => void }; opacity: number } };
+type FakePlate = {
+  visible: boolean;
+  scale: { set: (x: number, y: number, z: number) => void };
+  position: { set: (x: number, y: number, z: number) => void };
+  material: { color: { set: (c: string) => void }; opacity: number };
+  userData: { claimStripes: { uClaimProgress: { value: number }; uClaimReverse: { value: number } } };
+};
 
 const createPlate = (): FakePlate => ({
   visible: false,
   scale: { set: () => {} },
   position: { set: () => {} },
-  material: { color: { set: () => {} }, opacity: 0 }
+  material: { color: { set: () => {} }, opacity: 0 },
+  userData: { claimStripes: { uClaimProgress: { value: 0 }, uClaimReverse: { value: 0 } } }
 });
 
 const createPool = (size: number): FakePlate[] => Array.from({ length: size }, createPlate);
@@ -292,12 +299,16 @@ describe("activeFrontierAttackClaimTargetKeys", () => {
     expect(activeFrontierAttackClaimTargetKeys(state, keyFor, Date.now())).toEqual(new Set(["5,5"]));
   });
 
-  it("excludes a manual EXPAND claim's target -- it's already unowned, nothing to hide", () => {
+  // The accepted EXPAND paints its target as this player's frontier at once (optimistic state):
+  // its tint is hidden while the claim's stripes draw in, or they'd draw over the finished hatch.
+  it("includes a live manual EXPAND claim's target, and drops it once the claim has resolved", () => {
+    const now = Date.now();
     const state = createState({
-      capture: { startAt: 0, resolvesAt: Date.now() + 5_000, target: { x: 5, y: 5 }, actionType: "EXPAND" }
+      capture: { startAt: 0, resolvesAt: now + 5_000, target: { x: 5, y: 5 }, actionType: "EXPAND" }
     });
 
-    expect(activeFrontierAttackClaimTargetKeys(state, keyFor, Date.now()).size).toBe(0);
+    expect(activeFrontierAttackClaimTargetKeys(state, keyFor, now)).toEqual(new Set(["5,5"]));
+    expect(activeFrontierAttackClaimTargetKeys(state, keyFor, now + 6_000).size).toBe(0);
   });
 
   it("excludes an ATTACK on a known-SETTLED (defended) target -- that gets a real battle, not this sweep", () => {
@@ -333,20 +344,18 @@ describe("activeFrontierAttackClaimTargetKeys", () => {
 });
 
 describe("frontier claim plates with an expand crew", () => {
-  it("waits for a manual EXPAND's crew to walk in before the plate grows", () => {
+  it("waits for a manual EXPAND's crew to walk in before the stripes start", () => {
     const now = Date.now();
     const state = createState({
       capture: { startAt: now - 200, resolvesAt: now + 7_300, target: { x: 5, y: 5 }, origin: { x: 4, y: 5 }, actionType: "EXPAND" }
     });
     const plates = createPool(1);
-    const scales: Array<[number, number, number]> = [];
-    plates[0]!.scale.set = (x: number, y: number, z: number): void => { scales.push([x, y, z]); };
 
     const placed = sync(state, plates);
 
-    // Still walking in from the origin tile: no fill yet.
-    expect(scales[0]?.[0]).toBeLessThan(0.01);
-    expect(scales[0]?.[2]).toBeLessThan(0.01);
+    // Still walking in from the origin tile: no stripes yet, drawn from the west when they start.
+    expect(plates[0]!.userData.claimStripes.uClaimProgress.value).toBeLessThan(0.01);
+    expect(plates[0]!.userData.claimStripes.uClaimReverse.value).toBe(0);
     expect(placed).toHaveLength(1);
     expect(placed[0]?.claim.crew).toBe(2);
     expect(placed[0]?.claim.fromStep).toEqual({ dx: -1, dy: 0 });
@@ -354,6 +363,7 @@ describe("frontier claim plates with an expand crew", () => {
 
   // Regression: motion turning off mid-claim (slow-device latch, reduced
   // motion) used to jump the plate from empty to part-filled in one frame.
+  // The stripes' progress must likewise not depend on the motion verdict.
   it("fills on the same clock with motion on or off", () => {
     const now = Date.now();
     const state = createState({
@@ -361,24 +371,29 @@ describe("frontier claim plates with an expand crew", () => {
     });
     const scalesFor = (animate: boolean): number => {
       const plates = createPool(1);
-      let x = -1;
-      plates[0]!.scale.set = (sx: number): void => { x = sx; };
       syncFrontierClaimPlates(state, keyFor, heightfield, plates as never, 0, 0, 0, wrapX, wrapY, neverHills, animate, now);
-      return x;
+      return plates[0]!.userData.claimStripes.uClaimProgress.value;
     };
 
     expect(scalesFor(false)).toBeCloseTo(scalesFor(true), 5);
     expect(scalesFor(true)).toBeGreaterThan(0.3);
   });
 
-  it("hands no crew to the layer for an ATTACK on frontier ground", () => {
+  // Regression (player report 2026-11-28): taking Insurgent frontier is an ATTACK on
+  // undefended ground that plays like an expansion, but it showed the plate with no soldiers.
+  it("sends the crew for this player's own ATTACK on undefended frontier ground", () => {
+    const now = Date.now();
     const state = createState({
-      capture: { startAt: 0, resolvesAt: Date.now() + 5_000, target: { x: 5, y: 5 }, actionType: "ATTACK" },
-      tiles: new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "enemy", ownershipState: "FRONTIER" }]])
+      capture: { startAt: now - 200, resolvesAt: now + 5_000, target: { x: 5, y: 5 }, origin: { x: 4, y: 5 }, actionType: "ATTACK" },
+      tiles: new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "FRONTIER" }]])
     });
     const plates = createPool(1);
 
-    expect(sync(state, plates)).toEqual([]);
+    const placed = sync(state, plates);
+
     expect(plates[0]?.visible).toBe(true);
+    expect(placed).toHaveLength(1);
+    expect(placed[0]?.claim.crew).toBe(2);
+    expect(placed[0]?.claim.fromStep).toEqual({ dx: -1, dy: 0 });
   });
 });

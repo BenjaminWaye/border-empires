@@ -32,8 +32,10 @@ type ClaimSourceState = Pick<ClientState, "capture" | "outgoingMusterAttacksByTi
 // sweeps in on top of it. Without this, an ATTACK on an enemy's FRONTIER
 // tile shows the "becoming mine" sweep over ground that never visually goes
 // neutral first, unlike a real EXPAND target, which has no owner tint to
-// begin with. EXPAND targets are deliberately excluded: they're already
-// unowned, so there's no enemy tint to hide. Also covers an enemy's ATTACK on
+// begin with. This client's own manual EXPAND target is included too: the
+// server's acceptance paints it as this player's FRONTIER at once (optimistic
+// state), which would show the finished hatch under the claim's stripes as
+// they draw in (client-claim-stripes.ts). Also covers an enemy's ATTACK on
 // this player's own FRONTIER tile (activeIncomingFrontierClaims): the
 // defender's own frontier fill hides the same way, so the tile visibly goes
 // neutral while the attacker's colour sweeps in.
@@ -53,8 +55,7 @@ export function activeFrontierAttackClaimTargetKeys(
     capture &&
     !capture.fromMusterAdvance &&
     capture.resolvesAt > nowEpochMs &&
-    capture.actionType === "ATTACK" &&
-    isKnownFrontierAttack(capture.target.x, capture.target.y, capture.combatSnapshot?.winChance)
+    (capture.actionType === "EXPAND" || (capture.actionType === "ATTACK" && isKnownFrontierAttack(capture.target.x, capture.target.y, capture.combatSnapshot?.winChance)))
   ) {
     keys.add(keyFor(capture.target.x, capture.target.y));
   }
@@ -72,8 +73,12 @@ export function activeFrontierAttackClaimTargetKeys(
   return keys;
 }
 
-// A claim plus its expand crew (crew 0 for an ATTACK on frontier ground,
-// which keeps the plain plate sweep: only EXPANDs send ancillaries out).
+// A claim plus its expand crew. Every claim of this player's own sends the
+// crew: an EXPAND, and an ATTACK on undefended FRONTIER ground (an enemy's or
+// the Insurgents' frontier), which looks and plays exactly like claiming
+// neutral land (player report 2026-11-28: taking Insurgent frontier showed no
+// soldiers). Only an enemy's claim on this player's frontier has crew 0: the
+// crew layer dresses soldiers in this player's own armour and colour.
 export type FrontierClaim = ExpandCrewClaim & { readonly color: string };
 
 // Every currently-claiming EXPAND, plus every currently-resolving ATTACK on a
@@ -115,15 +120,14 @@ export function collectFrontierClaims(
     capture.resolvesAt > nowEpochMs &&
     (capture.actionType === "EXPAND" || activeFrontierAttackKeys.has(keyFor(capture.target.x, capture.target.y)))
   ) {
-    const isExpand = capture.actionType === "EXPAND";
-    const fromStep = isExpand ? expandCrewFromStep(capture.target, capture.origin, isMineAt) : undefined;
+    const fromStep = expandCrewFromStep(capture.target, capture.origin, isMineAt);
     claims.push({
       targetX: capture.target.x,
       targetY: capture.target.y,
       startAt: capture.startAt,
       resolvesAt: capture.resolvesAt,
       color: empireColor,
-      crew: isExpand ? EXPAND_CREW_SIZE : 0,
+      crew: EXPAND_CREW_SIZE,
       ...(fromStep ? { fromStep } : {})
     });
     coveredTargetKeys.add(keyFor(capture.target.x, capture.target.y));
@@ -140,17 +144,14 @@ export function collectFrontierClaims(
     liveClaimKeys.add(key);
     const startAt = outgoing.transitEndsAt ?? advanceClaimSeenAt.get(key) ?? nowEpochMs;
     if (!advanceClaimSeenAt.has(key)) advanceClaimSeenAt.set(key, startAt);
-    const isExpand = outgoing.isExpand === true;
-    const fromStep = isExpand
-      ? expandCrewFromStep({ x: outgoing.targetX, y: outgoing.targetY }, { x: outgoing.originX, y: outgoing.originY }, isMineAt)
-      : undefined;
+    const fromStep = expandCrewFromStep({ x: outgoing.targetX, y: outgoing.targetY }, { x: outgoing.originX, y: outgoing.originY }, isMineAt);
     claims.push({
       targetX: outgoing.targetX,
       targetY: outgoing.targetY,
       startAt,
       resolvesAt: outgoing.resolvesAt,
       color: empireColor,
-      crew: isExpand ? EXPAND_CREW_SIZE : 0,
+      crew: EXPAND_CREW_SIZE,
       ...(fromStep ? { fromStep } : {})
     });
   }

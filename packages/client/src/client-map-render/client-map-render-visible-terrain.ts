@@ -38,10 +38,24 @@ const settledEdgeMaskCached = (key: string, revision: number, compute: () => num
   return mask;
 };
 
+// This client's own EXPAND is painted as its frontier the moment the server
+// accepts it (optimistic state); while the claim runs, its stripes draw the
+// tile in instead (client-expand-crew-2d.ts, client-claim-stripes.ts), so the
+// finished hatch must not show underneath. Same rule as the 3D map's
+// activeFrontierAttackClaimTargetKeys.
+const isClaimingOwnExpand = (state: Parameters<typeof drawVisibleTerrain2D>[1], tile: Tile, wx: number, wy: number): boolean => {
+  const capture = state.capture;
+  return tile.optimisticPending === "expand" && capture !== undefined && capture.actionType === "EXPAND" && !capture.fromMusterAdvance &&
+    capture.target.x === wx && capture.target.y === wy && capture.resolvesAt > Date.now();
+};
+
 /** Visible land details, then ownership, then small prospect clues above both. */
 export const drawVisibleTerrain2D = (
   deps: VisibleTerrainDeps,
-  state: { readonly techIds: readonly string[]; readonly techCatalog: readonly TechInfo[]; readonly tiles: ReadonlyMap<string, Tile>; readonly tilesRevision: number; readonly showResourceOverlay?: boolean },
+  state: {
+    readonly techIds: readonly string[]; readonly techCatalog: readonly TechInfo[]; readonly tiles: ReadonlyMap<string, Tile>; readonly tilesRevision: number; readonly showResourceOverlay?: boolean;
+    readonly capture?: { readonly target: { readonly x: number; readonly y: number }; readonly resolvesAt: number; readonly actionType?: string; readonly fromMusterAdvance?: boolean } | undefined;
+  },
   tile: Tile,
   wx: number, wy: number, px: number, py: number, size: number
 ): void => {
@@ -50,7 +64,7 @@ export const drawVisibleTerrain2D = (
   // Resources lens: the resource colour replaces territory paint, and tiles without a resource get none.
   const lensColor = resourceLensTileColor(state, tile);
   if (lensColor) drawResourceLensTile2D(deps.ctx, lensColor, px, py, size);
-  else if (tile.ownerId && lensColor === undefined) {
+  else if (tile.ownerId && lensColor === undefined && !isClaimingOwnExpand(state, tile, wx, wy)) {
     const ownerId = tile.ownerId;
     const edgeMask = tile.ownershipState === "SETTLED"
       ? settledEdgeMaskCached(`${ownerId}|${wx},${wy}`, state.tilesRevision, () =>

@@ -73,9 +73,9 @@ everywhere.
    takes towns and docks only while they found new camps (below the camp cap).
    The progress / multiply rule is removed.
 6. **One action per camp at a time, then a rest.** Each camp (the camp and
-   its tiles) rests `BARBARIAN_TILE_REST_MS` (15 s) after an ATTACK and
-   `PLANETARY_DEFENSE_EXPAND_REST_MS` (60 s) after an EXPAND into neutral land
-   (a refused one rests 15 s), counted from when the action settles. The global limit of
+   its tiles) rests `PLANETARY_DEFENSE_EXPAND_REST_MS` (60 s) after an ATTACK or
+   an EXPAND, holding what it took (attacks rested 15 s until 2026-11-28), and
+   `BARBARIAN_TILE_REST_MS` (15 s) after a refused command, counted from when the action settles. The global limit of
    `BARBARIAN_ATTACKS_PER_MINUTE` (12) stays. Since 2026-11-28 every action also **marches out
    of the camp** first: the lock is charged the walk from the camp tile to the
    launch tile, like a House's muster company, and nearby players watch the

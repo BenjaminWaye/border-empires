@@ -84,3 +84,28 @@ describe("2D visible terrain on the Resources lens", () => {
     expect(paintOn({ ownerId: "owner" })).toEqual([]);
   });
 });
+
+describe("2D visible terrain during this client's own EXPAND claim", () => {
+  const renderClaim = (resolvesAt: number): string[] => {
+    const calls: string[] = [];
+    const ctx = {
+      save: () => undefined, restore: () => undefined, beginPath: () => undefined, arc: () => undefined,
+      fill: () => undefined, fillRect: () => calls.push("ownership")
+    } as unknown as CanvasRenderingContext2D;
+    setTrue3DRendererActive(false);
+    drawVisibleTerrain2D({
+      ctx, effectiveOverlayColor: () => "#ff0000", drawForestOverlay: () => undefined, drawHillsOverlay: () => undefined,
+      keyFor: (x, y) => `${x},${y}`, wrapX: (x) => x, wrapY: (y) => y
+    }, {
+      techIds: [], techCatalog: [], tiles: new Map(), tilesRevision: 0,
+      capture: { target: { x: 5, y: 9 }, resolvesAt, actionType: "EXPAND" }
+    }, { x: 5, y: 9, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", optimisticPending: "expand" }, 5, 9, 0, 0, 48);
+    return calls;
+  };
+
+  // The accepted EXPAND is painted as frontier at once; its stripes draw the tile in instead.
+  it("leaves the claiming tile unpainted while the claim runs, and paints it once it has resolved", () => {
+    expect(renderClaim(Date.now() + 5_000)).not.toContain("ownership");
+    expect(renderClaim(Date.now() - 1)).toContain("ownership");
+  });
+});
