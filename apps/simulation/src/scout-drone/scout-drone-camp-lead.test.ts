@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { SCOUT_DRONE_MAX_CHARGES, SCOUT_FINDS_MESSAGE_TYPE } from "@border-empires/shared";
 import { SCOUT_CAMP_LEAD_REVEAL_RADIUS, SCOUT_CAMP_LEAD_SEARCH_RADIUS, findScoutCampLead, isScoutCampLeadFlight } from "./scout-drone-camp-lead.js";
@@ -193,5 +193,36 @@ describe("scout drone camp lead", () => {
     h.advanceTo(planned.landsAt + 60_000);
     expect(h.playerMap.get("me")!.scoutChargeSpends ?? []).toHaveLength(0);
     expect(h.runtime.gauge()).toMatchObject({ borderTurnBacks: 1, chargesRefunded: 0 });
+  });
+
+  // Regression (round 2, pt-oldphone): the guide's camp was one the drone could fly to but no flag could march to,
+  // so "March Attack from your flag" stopped short three times. The lead is now the nearest camp the player could
+  // also march to over land they know of; known sea walls the nearer camp off here.
+  const seaRows = (h: Harness): void => {
+    for (const y of [20, 40]) for (let x = 0; x < 100; x += 1) {
+      h.tiles.set(`${x},${y}`, land(x, y, { terrain: "SEA" }));
+      h.explored.add(`me@${x},${y}`);
+    }
+  };
+
+  it("prefers a camp the player can march to by land over a nearer one across known sea", () => {
+    const h = harness([...homeRow(), camp(2, 30), camp(30, 10)], undefined, () => false, { trackExplored: true, liveCampKeys: () => ["2,30", "30,10"] });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      expect(h.runtime.campLeadFor("me")).toEqual({ x: 2, y: 30 });
+      seaRows(h);
+      // Each answer is kept 5s; once it lapses the sea counts.
+      vi.advanceTimersByTime(6_000);
+      expect(h.runtime.campLeadFor("me")).toEqual({ x: 30, y: 10 });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(h.runtime.gauge().campLeadsSkippedNoLandRoute).toBeGreaterThan(0);
+  });
+
+  it("still leads to a camp the drone can reach when no camp has a land route", () => {
+    const h = harness([...homeRow(), camp(2, 30)], undefined, () => false, { trackExplored: true, liveCampKeys: () => ["2,30"] });
+    seaRows(h);
+    expect(h.runtime.campLeadFor("me")).toEqual({ x: 2, y: 30 });
   });
 });

@@ -20,6 +20,7 @@ export const FIRST_BATTLE_FIXES_ENTRY: Omit<ClientChangelogEntry, "createdAt"> =
     "The March To prompt is no longer squeezed into a narrow box on phones",
     "The guide's free drone flight only goes to a camp it can reach past known borders, and is never charged",
     "A march that can't reach its target says so on the flag and in the tracker, and isn't offered again",
-    "The tracker suggests another Manufactory, not a Manufactory, once you have one"
+    "The tracker suggests another Manufactory, not a Manufactory, once you have one",
+    "The guide's first battle picks a camp you can march to by land, and says so when there is no land route yet"
   ]
 };

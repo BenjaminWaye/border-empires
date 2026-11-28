@@ -11,6 +11,7 @@ import { marchRouteStepsFromTarget, type MarchRouteState } from "./client-march-
 import { handleArrowGestureConfirm, type ArrowGestureConfirmDeps } from "../client-arrow-gesture-confirm.js";
 import { isMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
 import { ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
+import { marchStoppedFlagFor } from "./client-march-stopped.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { attackEnRouteRow, hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
@@ -75,18 +76,6 @@ const flagModeText = (tile: Tile | undefined): string => {
     return `redirects its march on (${muster.targetX}, ${muster.targetY})`;
   }
   return muster?.mode === "ADVANCE" ? "stops advancing" : "leaves Hold";
-};
-
-/** How long a stopped march keeps the same target from being offered again (the map may have changed since). */
-export const MARCH_STOPPED_MEMORY_MS = 30 * 60_000;
-
-/** One of the player's flags whose march on `target` stopped for want of a route, recently; else undefined. */
-const marchStoppedFlagFor = (state: Pick<ClientState, "tiles" | "me">, target: { x: number; y: number }, nowMs = Date.now()): { x: number; y: number } | undefined => {
-  for (const tile of state.tiles.values()) {
-    const stopped = tile.muster?.ownerId === state.me ? tile.muster.marchStopped : undefined;
-    if (stopped && stopped.x === target.x && stopped.y === target.y && nowMs - stopped.at < MARCH_STOPPED_MEMORY_MS) return { x: tile.x, y: tile.y };
-  }
-  return undefined;
 };
 
 /** Why no march was offered because mustering is still locked. */
