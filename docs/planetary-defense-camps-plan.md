@@ -73,9 +73,9 @@ everywhere.
    takes towns and docks only while they found new camps (below the camp cap).
    The progress / multiply rule is removed.
 6. **One action per camp at a time, then a rest.** Each camp (the camp and
-   its tiles) rests `BARBARIAN_TILE_REST_MS` (15 s) after an ATTACK and
-   `PLANETARY_DEFENSE_EXPAND_REST_MS` (60 s) after an EXPAND into neutral land
-   (a refused one rests 15 s), counted from when the action settles. The global limit of
+   its tiles) rests `PLANETARY_DEFENSE_EXPAND_REST_MS` (60 s) after an ATTACK or
+   an EXPAND, holding what it took (attacks rested 15 s until 2026-11-28), and
+   `BARBARIAN_TILE_REST_MS` (15 s) after a refused command, counted from when the action settles. The global limit of
    `BARBARIAN_ATTACKS_PER_MINUTE` (12) stays. Since 2026-11-28 every action also **marches out
    of the camp** first: the lock is charged the walk from the camp tile to the
    launch tile, like a House's muster company, and nearby players watch the
@@ -150,7 +150,7 @@ that.
 |---|---|---|
 | "Is anyone looking?" check | every 1 s over barb tiles × all players (~0.09 ms at 100 tiles; ~2.7 ms at 3,000) | **event-driven**: each camp keeps a count of its tiles an online player or an AI can see, updated only when a player's vision of a tile changes or a camp gains/loses a tile. "Is the camp awake?" is one number check. Rebuilt on boot, not saved. |
 | Planner per decision | loads every barb tile, runs the House AI's frontier scorer | looks at **one camp's** tiles with a small barbarian-only picker (below) |
-| Barbarian commands | up to 100 tiles × one per 15 s | up to 100 camps × one per 15 s (same worst case) |
+| Barbarian commands | up to 100 tiles × one per 15 s | up to 100 camps × one per 60 s after each settles (15 s after a refusal; was 15 s after an attack until 2026-11-28) |
 | Barbarian attacks | ≤ 12/min | ≤ 12/min, plus the raid limit |
 | Idle re-checks | every 2 s per idle tile (`NO_COMMAND_RETRY_MS`) | a camp with no target sleeps until a tile next to it changes owner |
 | Camp captured | n/a | release by `campId`, no flood fill |
