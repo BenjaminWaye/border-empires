@@ -34,6 +34,7 @@ import { F15_R3_GUIDE_COUNT_ENTRY } from "./client-changelog-f15-r3-guide-count.
 import { F15_R3_SWEEP_ENTRY } from "./client-changelog-f15-r3-sweep.js";
 import { UI_SCREENS_POLISH_ENTRY } from "./client-changelog-ui-screens-polish.js";
 import { UI_HUD_POLISH_ENTRY } from "./client-changelog-ui-hud-polish.js";
+import { UI_DIALOGS_POLISH_ENTRY } from "./client-changelog-ui-dialogs-polish.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_ISLAND_DOCK_ENTRY, createdAt: 1795779416929, },
@@ -70,4 +71,5 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...F15_R3_SWEEP_ENTRY, createdAt: 1795911034101, },
   { ...UI_SCREENS_POLISH_ENTRY, createdAt: 1795901614616, },
   { ...UI_HUD_POLISH_ENTRY, createdAt: 1795897297402, },
+  { ...UI_DIALOGS_POLISH_ENTRY, createdAt: 1795903822981, },
 ];
