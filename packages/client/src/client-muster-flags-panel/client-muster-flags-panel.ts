@@ -57,6 +57,7 @@ export const buildManpowerPanelMusterFlags = (
       ...(tile.muster.noTargetInRange !== undefined ? { noTargetInRange: tile.muster.noTargetInRange } : {}),
       ...(tile.muster.insufficientManpower !== undefined ? { insufficientManpower: tile.muster.insufficientManpower } : {}),
       ...(tile.muster.unfundableTarget !== undefined ? { unfundableTarget: tile.muster.unfundableTarget } : {}),
+      ...(tile.muster.blockedByFight !== undefined ? { blockedByFight: tile.muster.blockedByFight } : {}),
       ...(tile.muster.clearing !== undefined ? { clearing: tile.muster.clearing } : {})
     });
   }

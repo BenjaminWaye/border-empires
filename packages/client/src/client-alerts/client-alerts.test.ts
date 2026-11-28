@@ -207,6 +207,21 @@ describe("combatResolutionAlert", () => {
     expect(result.actionLabel).toBe("Center");
   });
 
+  // Regression (first-15 round 2): a failed attack cost the launch tile with no reason given.
+  it("says a beaten-back attack lost its launch tile, and why", () => {
+    const result = combatResolutionAlert(
+      { attackType: "ATTACK", attackerWon: false, defenderOwnerId: "enemy", origin: { x: 556, y: 302 }, target: { x: 557, y: 302 }, changes: [{ x: 556, y: 302, ownerId: "enemy" }], manpowerDelta: -60 },
+      { targetTileBefore: { x: 557, y: 302, terrain: "LAND", ownerId: "enemy", ownershipState: "SETTLED" } as Tile, originTileBefore: undefined },
+      {
+        playerNameForOwner: (ownerId?: string | null) => (ownerId === "enemy" ? "Enemy Empire" : undefined),
+        prettyToken: (value: string) => value, resourceLabel: (value: string) => value,
+        terrainLabel: (_x: number, _y: number, terrain: Tile["terrain"]) => terrain, terrainAt: () => "LAND",
+        tiles: new Map(), keyFor: (x: number, y: number) => `${x},${y}`
+      }
+    );
+    expect(result.detail).toBe("Attack on Enemy Empire was beaten back and we lost our launch tile (556, 302): a failed attack loses it unless a fort holds it. Lost 60 manpower.");
+  });
+
   it("appends manpower lost to the detail text when an attack is beaten back", () => {
     const result = combatResolutionAlert(
       {

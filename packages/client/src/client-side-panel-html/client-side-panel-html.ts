@@ -26,6 +26,8 @@ export type ManpowerPanelMusterFlag = {
   noTargetInRange?: boolean | undefined;
   insufficientManpower?: boolean | undefined;
   unfundableTarget?: { x: number; y: number; required: number } | undefined;
+  /** MARCH: the fight already under way that holds up the next step (MusterState.blockedByFight). */
+  blockedByFight?: { x: number; y: number } | undefined;
   clearing?: boolean | undefined;
 };
 
@@ -42,7 +44,7 @@ export type ManpowerPanelMusterFlag = {
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -88,6 +90,7 @@ const musterBaseStatusText = (
   }
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
+    if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     return `Planning next move — ${remainingS}s.`;

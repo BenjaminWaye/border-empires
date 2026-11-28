@@ -8,6 +8,7 @@ import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-marc
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget, musterFlagCap } from "@border-empires/shared";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
+import { incrementMusterMarchCounter } from "./muster-march-metrics.js";
 import { countSiegeAttackVectors, isMarchSiegeTarget, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget } from "./muster-march-siege.js";
 
 /**
@@ -225,6 +226,10 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
   // whoever holds it and whether or not it is locked right now. When there is
   // none, the march is stuck because of the terrain, not a passing fight.
   let landStepCloser = false;
+  // The soonest fight that is holding up a step toward the target: a closer tile, or the launch tile next to
+  // it, already being fought over (by anyone). With nothing else to do, the flag waits for that fight instead
+  // of reporting "No target within range" (first-15 round 2: a march accepted at 100% stalled that way, twice).
+  let blockedBy: { resolvesAt: number; x: number; y: number } | undefined;
 
   while (head < queue.length) {
     const current = queue[head++]!;
@@ -248,7 +253,13 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
       const neighbor = getTile(x, y);
       if (!neighbor || neighbor.terrain !== "LAND") continue;
       const nKey = simulationTileKey(x, y);
-      if (!landStepCloser && neighbor.ownerId !== playerId && distanceToTarget(x, y) < distFlagToTarget) landStepCloser = true;
+      if (neighbor.ownerId !== playerId && distanceToTarget(x, y) < distFlagToTarget) {
+        landStepCloser = true;
+        const lock = input.locksByTile.targetLockAt(currentKey) ?? input.locksByTile.targetLockAt(nKey);
+        if (lock && !(neighbor.ownerId && actor && isAlliedOrTruced(actor, neighbor.ownerId)) && (!blockedBy || lock.resolvesAt < blockedBy.resolvesAt)) {
+          blockedBy = { resolvesAt: lock.resolvesAt, x: lock.targetX, y: lock.targetY };
+        }
+      }
 
       if (neighbor.ownerId === playerId) {
         // Bound the walk to the same local radius ADVANCE uses. MARCH had no
@@ -396,6 +407,17 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
     const targetUnreachable = targetTile?.terrain !== "LAND" || !flagReachedByFlood;
     if (!options.target && inFlightLocks.length === 0 && !landStepCloser && targetUnreachable) {
       endMarch(input, musterTile, originKey, playerId, "stopped-short");
+      return false;
+    }
+    if (blockedBy && !foundUnaffordable && inFlightLocks.length === 0) {
+      // Verbatim resolvesAt (see the in-flight branch above): the status stays put until the fight ends.
+      incrementMusterMarchCounter("blockedByFight");
+      input.advanceCooldowns.set(originKey, blockedBy.resolvesAt);
+      syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
+        inFlight: false,
+        nextActionAt: blockedBy.resolvesAt,
+        blockedByFight: { x: blockedBy.x, y: blockedBy.y }
+      });
       return false;
     }
     const nextActionAt = input.nowMs + ADVANCE_EMPTY_COOLDOWN_MS;

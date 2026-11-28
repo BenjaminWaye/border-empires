@@ -32,6 +32,20 @@ describe("muster combat history", () => {
     // Flag fights stay off the alert card the feed mirrors warn/error onto (client-feed-alert-surface.ts).
     for (const [entry] of appendFeedEntry.mock.calls) expect(entry).toMatchObject({ feedOnly: true });
   });
+  // Regression (first-15 round 2, Mark): a flag's attack was beaten back and took its launch tile; the only sign
+  // was "Under attack · 1 tile lost". A lost launch tile now gets the alert card, with the reason.
+  it("raises the alert card when a flag fight loses its launch tile", () => {
+    const state = stateFor(); const showCaptureAlert = vi.fn(); const appendFeedEntry = vi.fn();
+    const beaten = { ...result("lost"), attackerWon: false, changes: [{ x: 3, y: 3, ownerId: "barbarian-1", ownershipState: "FRONTIER" }] };
+    const lostAlert = { title: "Attack Beaten Back", detail: "lost our launch tile (3, 3)", tone: "warn" as const };
+    notifyCombatResult(state, beaten, { targetTileBefore: undefined, originTileBefore: undefined }, "9,9", {
+      keyFor: (x, y) => `${x},${y}`, combatResolutionAlert: () => lostAlert,
+      wasPredictedCombatAlreadyShown: () => false, appendFeedEntry, showCaptureAlert
+    });
+    expect(showCaptureAlert).toHaveBeenCalledOnce();
+    expect(appendFeedEntry.mock.calls[0]?.[0]).not.toHaveProperty("feedOnly");
+    expect(musterCombatReports(state, "9,9")).toHaveLength(1);
+  });
   it("keeps normal manually dispatched result notifications", () => {
     const state = stateFor(); const showCaptureAlert = vi.fn();
     const msg = { ...result("manual"), commandId: "manual-attack" };

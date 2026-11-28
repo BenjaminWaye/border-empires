@@ -20,6 +20,7 @@ import { OFFER_NOTES_ENTRY } from "./client-changelog-offer-notes.js";
 import { INSURGENT_MARCH_ENTRY } from "./client-changelog-insurgent-march.js";
 import { HOUSE_IDENTITY_ENTRY } from "./client-changelog-house-identity.js";
 import { SURVEY_PIN_TAP_ENTRY } from "./client-changelog-survey-pin-tap.js";
+import { FIRST_BATTLE_FIXES_ENTRY } from "./client-changelog-first-battle-fixes.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_ISLAND_DOCK_ENTRY, createdAt: 1795779416929, },
@@ -42,4 +43,5 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...SURVEY_PIN_TAP_ENTRY, createdAt: 1795865768993, },
   { ...GUIDE_MANUFACTORY_BUILD_LIST_ENTRY, createdAt: 1795866260277, },
   { ...SINGLE_RECONNECT_NOTICE_ENTRY, createdAt: 1795867136428, },
+  { ...FIRST_BATTLE_FIXES_ENTRY, createdAt: 1795881188293, },
 ];

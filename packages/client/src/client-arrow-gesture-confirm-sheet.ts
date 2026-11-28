@@ -1,6 +1,8 @@
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor.js";
-import { MUSTER_ATTACK_COST } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, MUSTER_BASE_RATE_PER_MIN } from "@border-empires/shared";
+import { CERTAIN_WIN_CHANCE, MARCH_LAUNCH_TILE_RISK, joinSheetNotes } from "./client-launch-tile-risk/client-launch-tile-risk.js";
+import { musterFillNote } from "./client-muster-fill-eta/client-muster-fill-eta.js";
 import { buildArrowGestureSetMusterPayload } from "./client-arrow-gesture-confirm-payload.js";
 import { showEffortConfirmSheet, type EffortConfirmSheetHandle } from "./client-effort-confirm-sheet/client-effort-confirm-sheet.js";
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
@@ -58,6 +60,23 @@ export const hideArrowGestureConfirmSheet = (): void => {
   handle?.close();
 };
 
+/** The fill time for the flag at `origin` to hold the commitment, then the launch-tile warning for a defended target. */
+export const marchSheetNote = (
+  state: Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "manpower">>,
+  origin: ArrowGesturePoint,
+  target: ArrowGesturePoint,
+  keyFor: (x: number, y: number) => string,
+  commitManpower: number,
+  winChance: number | undefined
+): string => {
+  const muster = state.tiles.get(keyFor(origin.x, origin.y))?.muster;
+  const held = muster?.ownerId === state.me ? muster.amount : 0;
+  const fill = musterFillNote(commitManpower - held, muster?.ratePerMin ?? MUSTER_BASE_RATE_PER_MIN, state.manpower ?? Number.POSITIVE_INFINITY);
+  const targetOwner = state.tiles.get(keyFor(target.x, target.y))?.ownerId;
+  const risky = Boolean(targetOwner && targetOwner !== state.me) && (winChance === undefined || winChance < CERTAIN_WIN_CHANCE);
+  return joinSheetNotes(fill, risky ? MARCH_LAUNCH_TILE_RISK : "");
+};
+
 /**
  * Shows the confirm sheet for a just-confirmed arrow-drag gesture from
  * `origin` to `target`. Clears `state.pendingArrowGestureConfirm` on both
@@ -65,7 +84,7 @@ export const hideArrowGestureConfirmSheet = (): void => {
  */
 export const showArrowGestureConfirmSheet = (
   state: Pick<ClientState, "tiles" | "manpowerCap" | "pendingArrowGestureConfirm" | "arrowGesture" | "me" | "winChancePaint" | "attackPreviewCacheByKey" | "captureAlert"> &
-    Partial<Pick<ClientState, "expandManpowerCost">> &
+    Partial<Pick<ClientState, "expandManpowerCost" | "manpower">> &
     SupplyWarningState & Partial<Pick<ClientState, "domainIds">>,
   origin: ArrowGesturePoint,
   target: ArrowGesturePoint,
@@ -106,6 +125,9 @@ export const showArrowGestureConfirmSheet = (
       paint(commitManpower);
       return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${claimCostNote(state.expandManpowerCost)}`;
     },
+    // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
+    // that is beaten back costs the tile it was launched from.
+    note: (commitManpower) => marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance()),
     onChange: paint,
     onConfirm: (commitManpower) => {
       const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(origin, target, commitManpower));

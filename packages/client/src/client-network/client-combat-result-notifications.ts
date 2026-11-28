@@ -1,6 +1,6 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { focusFromAlert } from "../client-alerts/client-alerts.js";
+import { combatResultLostOrigin, focusFromAlert } from "../client-alerts/client-alerts.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 
 type CombatFeedEntry = {
@@ -34,14 +34,17 @@ export const notifyCombatResult = (
   );
   const silentExpandSuccess = Boolean(state.capture?.silent && msg.attackType === "EXPAND" && resultAlert.tone === "success");
   if (flagKey) recordMusterCombatReport(state, msg, flagKey, resultAlert);
+  // A flag fight that cost the tile it launched from interrupts like a manual one: otherwise the only sign was the
+  // "Under attack · 1 tile lost" banner, with no reason (2026-11-28 playtest).
+  const quiet = Boolean(flagKey) && !combatResultLostOrigin(msg);
   if (!predictedAlreadyShown && !silentExpandSuccess) {
     deps.appendFeedEntry({
       title: resultAlert.title, text: resultAlert.detail, type: "combat",
-      severity: resultAlert.tone === "success" ? "success" : "warn", at: Date.now(), ...(flagKey ? { feedOnly: true } : {}),
+      severity: resultAlert.tone === "success" ? "success" : "warn", at: Date.now(), ...(quiet ? { feedOnly: true } : {}),
       ...(typeof resultAlert.focusX === "number" && typeof resultAlert.focusY === "number"
         ? { focusX: resultAlert.focusX, focusY: resultAlert.focusY, actionLabel: resultAlert.actionLabel ?? "Center" } : {})
     });
-    if (!flagKey) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
+    if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
   }
   return { resultAlert, resultTargetKey };
 };

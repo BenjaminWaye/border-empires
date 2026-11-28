@@ -59,7 +59,8 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     id: "camp-odds",
     chapter: "contest",
     title: () => "Tap the marked camp to see your odds",
-    why: "Win chance shows with the attack. More manpower raises it; hills lower it.",
+    // Extra manpower only moves the odds on defended ground; the attack screen says when it can't (playtest 2026-11-28).
+    why: "Win chance shows with the attack. Hills lower it; on defended ground, more manpower raises it.",
     isDone: (i) => i.camp.selected || i.camp.won || i.attackLaunched,
     isAvailable: campStands,
     waitingNote: NO_CAMP_NOTE,
@@ -83,7 +84,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
   {
     id: "camp-win",
     chapter: "contest",
-    title: (i) => (i.attackLaunched ? "Your troops are fighting for the camp" : "Attack the marked camp again, with more manpower"),
+    title: (i) => (i.attackLaunched ? "Your troops are fighting for the camp" : "Attack the marked camp again"),
     why: "Take the camp tile and the rest of its land goes neutral.",
     isDone: (i) => i.camp.won,
     isAvailable: campStands,
