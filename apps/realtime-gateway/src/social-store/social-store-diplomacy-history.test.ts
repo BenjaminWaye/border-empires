@@ -51,6 +51,7 @@ describe.each(stores)("diplomacy history in the %s social store", (_name, makeSt
     const after = boot(store, now);
     expect(after.diplomacyActivityCards("player-1", 0, clock.now)).toEqual([
       expect.objectContaining({ event: "TRUCE_ENDED", counterpartyName: "Tove" }),
+      expect.objectContaining({ event: "TRUCE_OFFERED", counterpartyName: "Tove", byPlayerId: "player-1", durationHours: 12 }),
       expect.objectContaining({ event: "TRUCE_STARTED", counterpartyName: "Tove", durationHours: 12 })
     ]);
 

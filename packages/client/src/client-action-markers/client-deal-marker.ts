@@ -42,3 +42,12 @@ export const showDealMarker = (state: DealAnchorState, otherPlayerId: string | u
   showActionMarker(anchor.x, anchor.y, label);
   return true;
 };
+
+/**
+ * Confirms an offer the server took (first-15 round 2, pt-diplomat: a truce offer to a human closed the deal
+ * screen with nothing to show it went out, since the feed is admin-only and only an AI answers at once). On the
+ * other House's land, like an agreed deal; with none of it known, as with most Houses in the first minutes, on
+ * your own land nearest the camera, naming who it went to.
+ */
+export const showOfferSentMarker = (state: DealAnchorState, me: string | undefined, otherPlayerId: string | undefined, label: string, targetName: string | undefined): boolean =>
+  showDealMarker(state, otherPlayerId, label) || showDealMarker(state, me, targetName ? `${label} to ${targetName}` : label);

@@ -350,8 +350,9 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     if (await resourceTrades.handle(message, playerId, socket, session.isGuest === true)) return true;
     const guestSession = { isGuest: session.isGuest === true };
     // Guests can't send offers, so a counter from one must not reject anything.
-    // A human's alliance offer records its fealty from fresh sizes (bounded wait; a stale or missing board still records).
-    if (message.type === "ALLIANCE_REQUEST" && !guestSession.isGuest) await seasonLeaderboard();
+    // An alliance offer records the standing its button showed; one from an older client, which sends none,
+    // records its fealty from fresh sizes (bounded wait; a stale or missing board still records).
+    if (message.type === "ALLIANCE_REQUEST" && !message.fealtyStanding && !guestSession.isGuest) await seasonLeaderboard();
     if (!guestSession.isGuest) rejectCounteredOffer({ rejectTruce: socialState.rejectTruce, rejectAlliance: socialState.rejectAlliance, fanoutPlayerPayloads: deps.fanoutPlayerPayloads }, message, playerId);
     if (
       await handleAllianceSocketMessage(

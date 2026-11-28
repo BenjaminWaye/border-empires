@@ -6,6 +6,7 @@ import { AUTO_SETTLE_RESOURCES } from "../auto-settle-prefs/auto-settle-prefs.js
 import { AUTO_IMPROVE_RESOURCES } from "../auto-settle-prefs/auto-improve-prefs.js";
 import type { ResourceType } from "../types.js";
 import { OfferNoteSchema } from "../diplomacy-offer-notes/diplomacy-offer-notes.js";
+import { ALLIANCE_FEALTY_STANDINGS } from "../alliance-fealty/alliance-fealty.js";
 import { DiplomacyCounterRefSchema, DiplomacyGoodsSchema, DiplomacyTermsSchema, RECURRING_COIN_NEEDS_SLOT_MESSAGE, TOWNS_ONLY_IN_TRUCES_MESSAGE, recurringCoinHasSlot, termsReturnTowns } from "../diplomacy-terms/diplomacy-terms.js";
 
 /** Alliance and independent trade terms: Coin per hour rides on a supply contract there. */
@@ -80,7 +81,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("CHOOSE_TECH"), techId: z.string().min(1) }),
   // targetPlayerId (optional): address the target by id, so a name shared by two empires can't misdirect the offer.
-  z.object({ type: z.literal("ALLIANCE_REQUEST"), targetPlayerName: z.string().min(1), targetPlayerId: z.string().min(1).optional(), terms: SlottedTermsSchema.optional(), counters: DiplomacyCounterRefSchema.optional(), note: OfferNoteSchema.optional() }),
+  z.object({ type: z.literal("ALLIANCE_REQUEST"), targetPlayerName: z.string().min(1), targetPlayerId: z.string().min(1).optional(), terms: SlottedTermsSchema.optional(), counters: DiplomacyCounterRefSchema.optional(), note: OfferNoteSchema.optional(), fealtyStanding: z.enum(ALLIANCE_FEALTY_STANDINGS).optional() }),
   z.object({ type: z.literal("ALLIANCE_ACCEPT"), requestId: z.string().min(1), confirmedResourceSupply: z.boolean().optional() }),
   z.object({ type: z.literal("ALLIANCE_REJECT"), requestId: z.string().min(1) }),
   z.object({ type: z.literal("ALLIANCE_CANCEL"), requestId: z.string().min(1) }),
