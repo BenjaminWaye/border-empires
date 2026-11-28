@@ -8,10 +8,14 @@ import { buildWorldStatusSnapshot } from "../world-status-snapshot/world-status-
 
 /**
  * Season rollover (startNextSeason) runs worldgen and builds the next runtime
- * on the simulation main thread. Every synchronous stage goes through this
- * tracker as `season_rollover_<stage>` so an event_loop_blocked during a
- * rollover names the stage in `mainThreadTasks` and each stage lands in the
- * sim_main_thread_task_ms quantile (via trackSync's metrics wrapper).
+ * on the simulation main thread. The heavy synchronous stages (worldgen,
+ * runtime construction, state export, world status, summary, baseline cache)
+ * go through this tracker as `season_rollover_<stage>` so an
+ * event_loop_blocked during a rollover names the stage in `mainThreadTasks`
+ * and each stage lands in the sim_main_thread_task_ms quantile (via
+ * trackSync's metrics wrapper). Smaller steps (archive row, cache clears,
+ * event-handler attach, autopilot restart, the SEASON_ROLLOVER stream writes)
+ * are not wrapped yet; a block they cause still shows no rollover task.
  */
 export const seasonRolloverPhaseTracker = (trackSync: MainThreadTaskTracker["trackSync"]): WorldgenPhaseTracker =>
   (phase, task) => trackSync(`season_rollover_${phase}`, undefined, task);

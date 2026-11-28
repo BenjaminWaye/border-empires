@@ -30,11 +30,20 @@ describe("fair-spawn proximity masks", () => {
     }
   });
 
-  it("wrappedProximityMask falls back to the scan when the diamond is wider than the world", () => {
-    const points = [{ x: 1, y: 1 }];
-    const mask = wrappedProximityMask(points, 10, 12, 12);
-    const scan = wrappedScan(points, 10, 12, 12);
-    for (let y = 0; y < 12; y += 1) for (let x = 0; x < 12; x += 1) expect(mask(x, y)).toBe(scan(x, y));
+  it("wrappedProximityMask stays exact when the diamond wraps onto itself", () => {
+    const points = [{ x: 1, y: 1 }, { x: 9, y: 4 }];
+    for (const radius of [6, 10, 30]) {
+      const mask = wrappedProximityMask(points, radius, 12, 9);
+      const scan = wrappedScan(points, radius, 12, 9);
+      for (let y = 0; y < 9; y += 1) for (let x = 0; x < 12; x += 1) expect(mask(x, y), `r=${radius} ${x},${y}`).toBe(scan(x, y));
+    }
+  });
+
+  it("wrappedProximityMask answers like the scan for points and queries outside the world", () => {
+    const points = [{ x: 3, y: 3 }, { x: -2, y: 40 }];
+    const mask = wrappedProximityMask(points, 4, 20, 20);
+    const scan = wrappedScan(points, 4, 20, 20);
+    for (let y = -3; y < 23; y += 1) for (let x = -3; x < 23; x += 1) expect(mask(x, y), `${x},${y}`).toBe(scan(x, y));
   });
 
   it("regionProximityMask answers exactly like the same-region Manhattan scan", () => {

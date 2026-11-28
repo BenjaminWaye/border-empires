@@ -280,7 +280,8 @@ export const createSeasonSeedWorldAsync = async (
     await onYield?.();
   }
   // Island preferences remain best-effort; the starter economy is mandatory.
-  const fairSpawnSites = acceptedFairSpawnSites ?? computeFairSpawnSitesForWorldgen({ WORLD_WIDTH, WORLD_HEIGHT, terrainAt, key, clusterByTile, clustersById, townsByTile, docksByTile });
+  const fairSpawnSites = acceptedFairSpawnSites ??
+    track("worldgen_fair_spawn_sites_fallback", () => computeFairSpawnSitesForWorldgen({ WORLD_WIDTH, WORLD_HEIGHT, terrainAt, key, clusterByTile, clustersById, townsByTile, docksByTile }));
   if (fairSpawnSites.length < FAIR_SPAWN_SITE_WORLDGEN_MINIMUM) throw new Error("worldgen could not secure 50 qualified starter sites after 16 seeds");
   activeSeason.worldSeed = worldSeed;
   // Do NOT re-run setWorldSeed/ensureLandMassesReachSea here -- see the

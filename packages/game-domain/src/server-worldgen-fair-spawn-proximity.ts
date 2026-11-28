@@ -29,9 +29,10 @@ export const wrappedProximityMask = (points: readonly Point[], radius: number, w
     const dy = Math.min(Math.abs(point.y - y), height - Math.abs(point.y - y));
     return dx + dy <= radius;
   });
-  // A diamond wider than the world would stamp the same cell from two
-  // directions with different distances; the scan is exact there.
-  if (radius < 0 || 2 * radius >= width || 2 * radius >= height) return scan;
+  // Stamping stays exact even when the diamond wraps onto itself: every stamped
+  // offset has wrapped distance <= |ox| + |oy| <= radius, and every cell within
+  // the wrapped radius is reached by the offset of that exact distance.
+  if (radius < 0) return scan;
   const mask = new Uint8Array(width * height);
   for (const point of points) {
     if (!inBounds(point.x, point.y, width, height)) return scan;
@@ -46,9 +47,9 @@ export const wrappedProximityMask = (points: readonly Point[], radius: number, w
 
 /**
  * Unwrapped Manhattan proximity restricted to one land region: true when some
- * point has |dx| + |dy| <= radius and `sameRegion(x, y, point)` — the
- * region test computeFairSpawnSites applies (a candidate with no region
- * matches any point). `regionAt` must be the same lookup `sameRegion` uses.
+ * point has |dx| + |dy| <= radius and lies in the candidate's land region —
+ * the region test computeFairSpawnSites applies (a candidate with no region
+ * matches any point). `regionAt` must be the region lookup that function uses.
  */
 export const regionProximityMask = (
   points: readonly Point[],

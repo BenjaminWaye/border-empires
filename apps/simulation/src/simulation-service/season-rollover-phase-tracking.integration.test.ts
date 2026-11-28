@@ -46,6 +46,7 @@ describe("season rollover main-thread attribution", () => {
     cleanup.push(() => service.close());
     const started = await service.start();
     const client = new proto.border_empires.simulation.SimulationService(started.address, credentials.createInsecure());
+    cleanup.push(async () => client.close());
     phases.clear();
 
     await new Promise<void>((resolve, reject) => client.StartNextSeason({ force: true }, (error) => (error ? reject(error) : resolve())));
