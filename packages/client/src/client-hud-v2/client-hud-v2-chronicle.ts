@@ -222,5 +222,7 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
   const headline = input.awaySince === undefined
     ? ""
     : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack });
-  return `${head}${headline}${summaryHtml(timeline, input)}${filtersHtml(timeline, input)}<div class="v2c-list" data-v2-scroll="chronicle">${chronicleSurveysHtml(openSurveys)}${list}</div>`;
+  // The headline, tallies and rival filters scroll with the list: pinned above it they took half a phone sheet and
+  // left the events a strip (playtest 2026-11-28). The filters stick to the top of the list once scrolled to.
+  return `${head}<div class="v2c-list" data-v2-scroll="chronicle">${headline}${summaryHtml(timeline, input)}${filtersHtml(timeline, input)}${chronicleSurveysHtml(openSurveys)}${list}</div>`;
 };

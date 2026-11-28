@@ -8,7 +8,7 @@ import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } f
 import { activityDashboardUnreadCount } from "../client-activity-dashboard/client-activity-dashboard.js";
 import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientChangelogEntries } from "../client-changelog/client-changelog.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
-import { focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
+import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
 import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
@@ -128,9 +128,10 @@ export const chronicleTabClick = (deps: HudV2Deps, target: Element): boolean => 
     const x = Number(ahead.dataset.x);
     const y = Number(ahead.dataset.y);
     if (Number.isFinite(x) && Number.isFinite(y)) {
-      focusCamera(deps, x, y);
       // An agenda row is a decision: open the tile's own menu, where the action is (as the timeline's Show does).
       const tile = ahead.hasAttribute("data-v2-ahead-select") ? deps.state.tiles.get(`${deps.wrapX(x)},${deps.wrapY(y)}`) : undefined;
+      // On a phone the tile sheet then replaces the Chronicle sheet (client-hud-v2-compact-screens.css): frame for it, not the Chronicle.
+      focusCamera(deps, x, y, tile ? { ignoreBottomCovers: [CHRONICLE_DRAWER_SELECTOR] } : undefined);
       if (tile) {
         const centre = screenCentre();
         deps.actionFlow.openSingleTileActionMenu(tile, centre.x, centre.y);

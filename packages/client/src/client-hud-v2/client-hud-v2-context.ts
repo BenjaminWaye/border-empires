@@ -133,12 +133,22 @@ export const FRAME_SKELETON = `<div class="v2s-backdrop" aria-hidden="true"></di
   <header class="v2s-head"><h1 class="v2s-title" id="v2s-title"></h1><span class="v2s-hint" id="v2s-hint"></span><button type="button" class="v2s-back" data-v2-close><span class="v2s-back-arrow" aria-hidden="true">◁</span> <span id="v2s-back-label">Map</span> <kbd>Esc</kbd></button><div class="v2s-head-right" id="v2s-head-right"></div></header>
   <div class="v2s-body" id="v2s-body"></div>`;
 
-/** Centres the map on (x, y) and selects it; on a phone, centred in the map left visible above the bottom panels. */
-export const focusCamera = (deps: Pick<HudV2Deps, "state" | "wrapX" | "wrapY" | "requestViewRefresh">, x: number, y: number): void => {
+/** The Chronicle sheet. On a phone it hides while a tile sheet is up (client-hud-v2-compact-screens.css). */
+export const CHRONICLE_DRAWER_SELECTOR = ".v2c-drawer";
+
+/**
+ * Centres the map on (x, y) and selects it; on a phone, centred in the map left visible above the bottom panels.
+ * `ignoreBottomCovers` names panels that will be gone once this focus's own tile sheet opens (the phone Chronicle,
+ * which hides for it), so the tile is framed above that sheet instead.
+ */
+export const focusCamera = (
+  deps: Pick<HudV2Deps, "state" | "wrapX" | "wrapY" | "requestViewRefresh">, x: number, y: number,
+  options?: { readonly ignoreBottomCovers?: readonly string[] }
+): void => {
   const { state } = deps;
   const selected = { x: deps.wrapX(x), y: deps.wrapY(y) };
   state.camX = selected.x;
-  state.camY = deps.wrapY(y + measuredCompactFocusRowOffset(state.zoom));
+  state.camY = deps.wrapY(y + measuredCompactFocusRowOffset(state.zoom, undefined, undefined, options?.ignoreBottomCovers));
   state.camSubX = 0;
   state.camSubY = 0;
   state.selected = selected;

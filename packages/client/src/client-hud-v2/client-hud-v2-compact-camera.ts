@@ -21,10 +21,13 @@ export const compactFocusRowOffset = (input: { viewportHeight: number; topCoverP
   return Math.max(0, Math.round(shiftPx / input.zoom));
 };
 
-const coverFromBottom = (doc: Document, viewportHeight: number): number => {
+/** How far up from the bottom the panels reach. A panel hidden with visibility keeps its box but covers nothing. */
+export const coverFromBottom = (doc: Document, viewportHeight: number, ignore: readonly string[] = []): number => {
   let cover = 0;
   for (const selector of BOTTOM_COVERS) {
+    if (ignore.includes(selector)) continue;
     doc.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+      if (doc.defaultView?.getComputedStyle(el).visibility === "hidden") return;
       const rect = el.getBoundingClientRect();
       if (rect.height > 0) cover = Math.max(cover, viewportHeight - rect.top);
     });
@@ -43,9 +46,14 @@ export const coverFromTop = (doc: Document, viewportHeight: number): number => {
 };
 
 /** The row offset for the live page; 0 outside the compact layout. */
-export const measuredCompactFocusRowOffset = (zoom: number, doc: Document | undefined = typeof document === "undefined" ? undefined : document, viewportHeight = typeof window === "undefined" ? 0 : window.innerHeight): number => {
+export const measuredCompactFocusRowOffset = (
+  zoom: number,
+  doc: Document | undefined = typeof document === "undefined" ? undefined : document,
+  viewportHeight = typeof window === "undefined" ? 0 : window.innerHeight,
+  ignoreBottomCovers: readonly string[] = []
+): number => {
   if (!doc?.body?.classList.contains("hud-v2-compact")) return 0;
   // Landscape docks the panels to the right edge (client-hud-v2-compact-screens.css), leaving the map's height free.
   if (typeof window !== "undefined" && window.innerWidth > window.innerHeight) return 0;
-  return compactFocusRowOffset({ viewportHeight, topCoverPx: coverFromTop(doc, viewportHeight), bottomCoverPx: coverFromBottom(doc, viewportHeight), zoom });
+  return compactFocusRowOffset({ viewportHeight, topCoverPx: coverFromTop(doc, viewportHeight), bottomCoverPx: coverFromBottom(doc, viewportHeight, ignoreBottomCovers), zoom });
 };

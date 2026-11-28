@@ -10,6 +10,7 @@ import { diplomacyTradeDepsFor, openDiplomacyTradeScreen } from "../client-diplo
 import { battleClick, battleEscape, renderBattle } from "./client-hud-v2-battle-runtime.js";
 import { chronicleTabClick, loadChronicleTab, renderChronicle } from "./client-hud-v2-chronicle-runtime.js";
 import {
+  CHRONICLE_DRAWER_SELECTOR,
   clearScreen,
   focusCamera,
   forgetWritten,
@@ -428,8 +429,9 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     const y = Number(show.dataset.y);
     screen.chronicleSelectedId = show.dataset.v2ChronicleShow;
     if (Number.isFinite(x) && Number.isFinite(y)) {
-      focusCamera(deps, x, y);
       const tile = deps.state.tiles.get(`${deps.wrapX(x)},${deps.wrapY(y)}`);
+      // On a phone the tile sheet then replaces the Chronicle sheet (client-hud-v2-compact-screens.css): frame for it, not the Chronicle.
+      focusCamera(deps, x, y, tile ? { ignoreBottomCovers: [CHRONICLE_DRAWER_SELECTOR] } : undefined);
       if (tile) {
         const centre = screenCentre();
         deps.actionFlow.openSingleTileActionMenu(tile, centre.x, centre.y);
