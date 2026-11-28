@@ -171,8 +171,9 @@ const summaryHtml = (timeline: PersonalActivityTimeline, input: ChronicleInput):
   const s = timeline.summary;
   const chip = (value: string, label: string, tone: string): string => `<span class="v2c-chip"><b class="v2c-${tone}">${value}</b><span>${label}</span></span>`;
   const chips = [
-    chip(`+${s.tilesClaimed}`, "claimed", "gain"),
-    chip(`−${s.tilesLost}`, "lost", "loss"),
+    // A zero is plain "0" in the neutral tone: a red "−0 lost" read like a loss on a quiet day.
+    chip(s.tilesClaimed > 0 ? `+${s.tilesClaimed}` : "0", "claimed", s.tilesClaimed > 0 ? "gain" : "neutral"),
+    chip(s.tilesLost > 0 ? `−${s.tilesLost}` : "0", "lost", s.tilesLost > 0 ? "loss" : "neutral"),
     // Towns taken and lost each get their own count: a net "+1 towns" read as how many towns you hold.
     ...(s.townsCaptured > 0 ? [chip(`+${s.townsCaptured}`, s.townsCaptured === 1 ? "town taken" : "towns taken", "gain")] : []),
     chip(s.townsLost > 0 ? `−${s.townsLost}` : "0", s.townsLost === 1 ? "town lost" : "towns lost", s.townsLost > 0 ? "loss" : "neutral"),
