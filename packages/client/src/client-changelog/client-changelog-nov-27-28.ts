@@ -4,6 +4,7 @@ import { GUIDE_ISLAND_DOCK_ENTRY } from "./client-changelog-guide-island-dock.js
 import { ATTACK_EN_ROUTE_ENTRY } from "./client-changelog-attack-en-route.js";
 import { INSURGENTS_ENTRY } from "./client-changelog-insurgents.js";
 import { SETTINGS_MENU_TIDY_ENTRY } from "./client-changelog-settings-menu-tidy.js";
+import { GUIDE_FIRST_BATTLE_ENTRY } from "./client-changelog-guide-first-battle.js";
 import { LANDING_WAIT_ENTRY } from "./client-changelog-landing-wait.js";
 import { ANALYTICS_CONSENT_ENTRY } from "./client-changelog-analytics-consent.js";
 import { ACTION_CONFIRMATIONS_ENTRY } from "./client-changelog-action-confirmations.js";
@@ -34,6 +35,7 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...OFFER_NOTES_ENTRY, createdAt: 1795864788087, },
   { ...WORLD_MAP_ENTRY, createdAt: 1795864854861, },
   { ...F15_PLACEMENT_TOWN_ENTRY, createdAt: 1795865360884, },
+  { ...GUIDE_FIRST_BATTLE_ENTRY, createdAt: 1795865424860, },
   { ...HOUSE_IDENTITY_ENTRY, createdAt: 1795865620294, },
   { ...SURVEY_PIN_TAP_ENTRY, createdAt: 1795865768993, },
   { ...GUIDE_MANUFACTORY_BUILD_LIST_ENTRY, createdAt: 1795866260277, },
