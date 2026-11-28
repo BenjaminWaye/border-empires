@@ -78,5 +78,8 @@ export const CLAIM_STRIPES_GLSL = `{
   float tri = abs( fract( t ) - 0.5 );
   float aa = fwidth( t );
   float stripe = smoothstep( 0.25 - aa * 0.75, 0.25 + aa * 0.75, tri ) * onStroke;
-  diffuseColor.a = mix( ${glsl(CLAIM_GAP_OPACITY)} * clamp( uClaimProgress, 0.0, 1.0 ), ${glsl(CLAIM_STRIPE_OPACITY)}, stripe );
+  float claimed = mix( ${glsl(CLAIM_GAP_OPACITY)} * clamp( uClaimProgress, 0.0, 1.0 ), ${glsl(CLAIM_STRIPE_OPACITY)}, stripe );
+  // Stripes gone sub-pixel (far zoom): fade toward the drawn share of the
+  // average, as the frontier hatch does, instead of shimmering.
+  diffuseColor.a = mix( claimed, ${glsl((CLAIM_GAP_OPACITY + CLAIM_STRIPE_OPACITY) / 2)} * clamp( uClaimProgress, 0.0, 1.0 ), smoothstep( 0.2, 0.5, aa ) );
 }`;

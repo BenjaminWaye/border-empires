@@ -21,11 +21,11 @@ const SECTIONS: ReadonlyArray<{ title: string; body: string }> = [
   },
   {
     title: "How they fight",
-    body: "A camp acts one move at a time. Its soldiers march out from the camp to the front before every attack or claim, so you can see them coming, and after each move the camp holds its ground for a minute before it strikes again. They raid garrisoned land only a few times per House each manpower window."
+    body: "A camp acts one move at a time. Its soldiers march out from the camp to the front before every attack or claim, so you can see them coming, and after each move the camp holds its ground for a minute before it strikes again. Each camp raids a House's garrisoned land only a few times per manpower window."
   },
   {
     title: "Beating them",
-    body: "Attack and clear their tiles to earn Coin. They cannot raise new troops, so every camp you take is gone for good. Guard your towns and harbours: one they seize becomes a new camp."
+    body: "Take their camp and the land around it falls away. They cannot raise new garrisons, so every camp you take is gone for good, and with Pacification Routines each one pays a Coin bounty. Guard your towns and harbours: one they seize becomes a new camp."
   }
 ];
 

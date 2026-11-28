@@ -79,7 +79,10 @@ export function activeFrontierAttackClaimTargetKeys(
 // neutral land (player report 2026-11-28: taking Insurgent frontier showed no
 // soldiers). Only an enemy's claim on this player's frontier has crew 0: the
 // crew layer dresses soldiers in this player's own armour and colour.
-export type FrontierClaim = ExpandCrewClaim & { readonly color: string };
+// `attack` marks an ATTACK on undefended frontier: in 3D its soldiers are the
+// company that steps onto the tile (client-map-3d-muster-transit-sync.ts), so
+// the 3D crew layer skips it; the 2D map has no such company and draws the crew.
+export type FrontierClaim = ExpandCrewClaim & { readonly color: string; readonly attack?: true };
 
 // Every currently-claiming EXPAND, plus every currently-resolving ATTACK on a
 // tile this client already knows is undefended FRONTIER ground: this
@@ -128,6 +131,7 @@ export function collectFrontierClaims(
       resolvesAt: capture.resolvesAt,
       color: empireColor,
       crew: EXPAND_CREW_SIZE,
+      ...(capture.actionType === "EXPAND" ? {} : { attack: true as const }),
       ...(fromStep ? { fromStep } : {})
     });
     coveredTargetKeys.add(keyFor(capture.target.x, capture.target.y));
@@ -152,6 +156,7 @@ export function collectFrontierClaims(
       resolvesAt: outgoing.resolvesAt,
       color: empireColor,
       crew: EXPAND_CREW_SIZE,
+      ...(outgoing.isExpand === true ? {} : { attack: true as const }),
       ...(fromStep ? { fromStep } : {})
     });
   }

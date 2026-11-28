@@ -394,6 +394,7 @@ describe("frontier claim plates with an expand crew", () => {
     expect(plates[0]?.visible).toBe(true);
     expect(placed).toHaveLength(1);
     expect(placed[0]?.claim.crew).toBe(2);
+    expect(placed[0]?.claim.attack).toBe(true);
     expect(placed[0]?.claim.fromStep).toEqual({ dx: -1, dy: 0 });
   });
 });
