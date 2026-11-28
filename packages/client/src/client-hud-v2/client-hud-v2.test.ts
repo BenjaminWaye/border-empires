@@ -87,6 +87,12 @@ describe("tracker", () => {
     expect(trackerHtml({ ...base, flags })).not.toContain("Needs you");
   });
 
+  // Regression (round 2, pt-oldphone): a march with no land route fell back to Hold and nothing said so.
+  it("lists a flag whose march stopped for want of a route", () => {
+    const needs = trackerNeeds({ ...base, flags: [{ x: 407, y: 307, amount: 519, mode: "HOLD", marchStopped: { x: 410, y: 300, at: 0 } }] });
+    expect(needs).toEqual([{ kind: "flag", title: "Flag (407, 307) march stopped", sub: "No land route to (410, 300)", x: 407, y: 307 }]);
+  });
+
   it("lists idle flags with no target, or a target beyond what the flag can hold", () => {
     const needs = trackerNeeds({
       ...base,

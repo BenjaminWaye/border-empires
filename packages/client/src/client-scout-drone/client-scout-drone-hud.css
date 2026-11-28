@@ -239,6 +239,18 @@ body.scout-focus #house-charges-bubble .hcb-speech { display: none !important; }
 /* The launcher's step count read as "8 of something" beside the drone count. */
 body.scout-focus #tutorial-guide-root .tg-badge { display: none !important; }
 
+/* The pill and the report card are body-level, so their z-index beats everything inside #hud (a fixed
+   box, so its own stacking context): the placement bar and the selected-tile sheet live there. First-15
+   playtest round 2 (2026-11-28): the in-flight "11s" pill sat on the Relay Beacon placement hint, and a
+   landing "+41 Tiles" card covered the middle of an open tile sheet and its buttons.
+   Placing a building takes the foot of the screen: the pill steps aside, like the tab bar does. */
+body:has(#placement-overlay:not([style*="none"])) #scout-drone-pill { display: none !important; }
+/* With a tile sheet open, the report lands at the top of the map instead of over the sheet. */
+body:has(#hud-v2-tile:not([hidden])) #scout-report-card {
+  top: calc(var(--v2c-top, 72px) + 8px);
+  bottom: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #scout-report-card .srs-card,
   #scout-report-card .srs-chip,

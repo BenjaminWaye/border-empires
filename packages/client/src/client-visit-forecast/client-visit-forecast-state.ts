@@ -13,7 +13,32 @@ type ForecastState = Pick<
   ClientState,
   | "me" | "tiles" | "settleProgressByTile" | "developmentQueue" | "activeDevelopmentProcessCount" | "developmentProcessLimit" | "waypoint"
   | "manpower" | "manpowerCap" | "manpowerRegenPerMinute" | "nextManpowerBatchAmount" | "nextManpowerBatchAmountAt" | "seasonVictory" | "activeTruces"
->;
+> & Partial<Pick<ClientState, "capture" | "outgoingMusterAttacksByTile" | "detachedAttacksByCommandId" | "pendingMusterAttacks">>;
+
+/** The player's marching or advancing flags (a HOLD flag only waits). */
+export const activeFlagsForForecast = (tiles: Iterable<Tile>, me: string): NonNullable<ForecastInput["flags"]> => {
+  const flags: NonNullable<ForecastInput["flags"]>[number][] = [];
+  for (const tile of tiles) {
+    const muster = tile.muster;
+    if (!muster || muster.ownerId !== me || tile.ownerId !== me || muster.mode === "HOLD") continue;
+    flags.push({
+      x: tile.x, y: tile.y, mode: muster.mode, targetX: muster.targetX, targetY: muster.targetY,
+      ...(muster.inFlight ? { fightX: muster.fightX, fightY: muster.fightY } : {})
+    });
+  }
+  return flags.sort((a, b) => a.x - b.x || a.y - b.y);
+};
+
+/** Own attacks already sent and not yet resolved, each counted once by its target tile. */
+export const ownAttacksUnderway = (state: ForecastState, nowMs: number): number => {
+  const targets = new Set<string>();
+  const capture = state.capture;
+  if (capture && capture.actionType !== "EXPAND" && capture.resolvesAt > nowMs) targets.add(`${capture.target.x},${capture.target.y}`);
+  for (const [key, attack] of state.outgoingMusterAttacksByTile ?? []) if (!attack.isExpand && attack.resolvesAt > nowMs) targets.add(key);
+  for (const attack of state.detachedAttacksByCommandId?.values() ?? []) if (attack.resolvesAt > nowMs) targets.add(`${attack.targetX},${attack.targetY}`);
+  for (const parked of state.pendingMusterAttacks ?? []) targets.add(`${parked.targetX},${parked.targetY}`);
+  return targets.size;
+};
 
 /** A town the player owns that is still growing toward a tier it can't buy yet; undefined otherwise. */
 export const townReadyForecast = (tile: Tile, me: string, nowMs: number): ForecastInput["towns"][number] | undefined => {
@@ -63,6 +88,8 @@ export const forecastInputForState = (state: ForecastState, towns: Iterable<Tile
     if (row) townRows.push(row);
   }
   return {
+    flags: activeFlagsForForecast(state.tiles.values(), state.me),
+    attacks: ownAttacksUnderway(state, nowMs),
     active: development.activeSlots.map((slot) => ({ label: slot.label, x: slot.x, y: slot.y, remainingMs: slot.remainingMs, ...(slot.paused ? { paused: true } : {}) })),
     // Only the first DEV_QUEUE_SERVER_CAP entries are held by the server; the rest wait in this browser.
     queued: Math.min(development.queue.length, DEV_QUEUE_SERVER_CAP),

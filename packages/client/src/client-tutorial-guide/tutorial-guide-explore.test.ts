@@ -54,7 +54,7 @@ const input = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackLaunched: false,
   attackTargetTiles: () => [],
   truceStage: "none",
-  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [] },
+  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
   allianceStanding: "ALLIANCE",
   allianceSeen: false,
   scout: "ready",
@@ -157,7 +157,8 @@ describe("guide steps with the scout drone", () => {
   });
 
   it("first-contact steps tell the player to Explore while they wait", () => {
-    const notes = GUIDE_STEPS.filter((s) => s.id === "contest-muster" || s.id === "diplomacy-truce").map((s) => s.waitingNote);
+    // With no camp in sight (contest-muster's note names the land route only for a cut-off camp).
+    const notes = GUIDE_STEPS.filter((s) => s.id === "contest-muster" || s.id === "diplomacy-truce").map((s) => (typeof s.waitingNote === "function" ? s.waitingNote(input()) : s.waitingNote));
     expect(notes).toHaveLength(2);
     for (const note of notes) expect(note).toMatch(/^Explore to find/);
   });

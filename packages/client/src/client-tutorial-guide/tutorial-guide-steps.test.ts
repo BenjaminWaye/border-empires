@@ -37,7 +37,7 @@ const baseInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackLaunched: false,
   attackTargetTiles: () => [],
   truceStage: "none",
-  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [] },
+  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
   allianceStanding: "ALLIANCE",
   allianceSeen: false,
   scout: "none",

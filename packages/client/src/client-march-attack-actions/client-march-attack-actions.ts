@@ -11,6 +11,7 @@ import { marchRouteStepsFromTarget, type MarchRouteState } from "./client-march-
 import { handleArrowGestureConfirm, type ArrowGestureConfirmDeps } from "../client-arrow-gesture-confirm.js";
 import { isMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
 import { ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
+import { marchStoppedFlagFor } from "./client-march-stopped.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { attackEnRouteRow, hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
@@ -107,12 +108,17 @@ export const buildMarchAttackActions = (
   const options = marchAttackOptions(state, tile, nowMs);
   const unavailableReason = marchUnavailableReason(options, state);
   if (unavailableReason) return { rows: [], unavailableReason };
+  // A march here already stopped for want of a land route (MusterState.marchStopped): the same Go would only stop
+  // again, so say why instead of offering it (round 2, pt-oldphone: three Go presses, nothing ever marched).
+  const stoppedFrom = marchStoppedFlagFor(state, tile);
+  const noRoute = (from: { x: number; y: number }): Pick<TileActionDef, "disabled" | "disabledReason"> =>
+    ({ disabled: true, disabledReason: `No land route here: a march from (${from.x}, ${from.y}) stopped` });
   const rows: TileActionDef[] = options.flags.map((flag, index) => ({
     id: MARCH_ATTACK_FLAG_ACTION_IDS[index]!,
     label: `March Attack from Flag (${flag.x}, ${flag.y})`,
     detail: `${flag.distance}-tile route · the flag ${flagModeText(state.tiles.get(originKey(flag)))} and fights its way here.`,
     originKey: originKey(flag),
-    disabled: false
+    ...(stoppedFrom ? noRoute(stoppedFrom) : { disabled: false })
   }));
   if (options.newFlag) {
     const { x, y, distance } = options.newFlag;
@@ -121,7 +127,7 @@ export const buildMarchAttackActions = (
       label: "March Attack from New Flag",
       detail: `Raises a muster flag at (${x}, ${y}), a ${distance}-tile route away, which musters troops then marches here.`,
       originKey: originKey(options.newFlag),
-      disabled: false
+      ...(stoppedFrom ? noRoute(stoppedFrom) : { disabled: false })
     });
   }
   return { rows };

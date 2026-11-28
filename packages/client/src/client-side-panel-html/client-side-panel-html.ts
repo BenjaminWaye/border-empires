@@ -26,6 +26,12 @@ export type ManpowerPanelMusterFlag = {
   noTargetInRange?: boolean | undefined;
   insufficientManpower?: boolean | undefined;
   unfundableTarget?: { x: number; y: number; required: number } | undefined;
+  /** MARCH: the fight already under way that holds up the next step (MusterState.blockedByFight). */
+  blockedByFight?: { x: number; y: number } | undefined;
+  /** MARCH: another House's land is the only way on (MusterState.routeBlockedBy). */
+  routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  /** HOLD after a march that could never arrive (MusterState.marchStopped). */
+  marchStopped?: { x: number; y: number; at: number } | undefined;
   clearing?: boolean | undefined;
 };
 
@@ -42,7 +48,7 @@ export type ManpowerPanelMusterFlag = {
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -78,6 +84,9 @@ const musterBaseStatusText = (
   flag: Parameters<typeof musterStatusText>[0],
   nowMs: number
 ): string => {
+  if (flag.mode === "HOLD" && flag.marchStopped) {
+    return `Holding ${Math.floor(flag.amount)} manpower. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. Clear returns the manpower.`;
+  }
   if (flag.mode === "HOLD") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
   if (flag.inFlight) {
     const countSuffix = (flag.inFlightCount ?? 1) > 1 ? ` (${flag.inFlightCount} actions active)` : "";
@@ -88,6 +97,8 @@ const musterBaseStatusText = (
   }
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
+    if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
+    if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     return `Planning next move — ${remainingS}s.`;

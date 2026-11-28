@@ -51,6 +51,19 @@ export type MusterState = {
   // flag skips it and keeps attacking what it can afford; the client uses
   // this to tell the player which tile is being skipped and that Expand Capacity would let the flag take it.
   unfundableTarget?: { x: number; y: number; required: number } | undefined;
+  // MARCH only, set alongside a cooldown nextActionAt (the fight's resolvesAt): every step toward the target
+  // is held up by a fight already under way -- the closer tile, or the launch tile beside it, is being fought
+  // over (by anyone). The flag waits for it; the client says "Waiting for the fight at (x, y)" instead of "No
+  // target within range" (apps/simulation/src/runtime-muster-tick/runtime-muster-march.ts).
+  blockedByFight?: { x: number; y: number } | undefined;
+  // MARCH only, alongside a cooldown nextActionAt: the march was sent against one House and the only step
+  // closer is land of another House (Insurgents excepted). It never attacks a House the player didn't target,
+  // so it waits and the client says whose land is in the way.
+  routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  // HOLD, set when a MARCH ended because its target can never be reached (no land route from this flag: open sea
+  // or mountains, or a route longer than the march cap): where it was marching and when it stopped. Cleared by the
+  // next SET_MUSTER. The client explains the stop and won't offer the same march from this flag again.
+  marchStopped?: { x: number; y: number; at: number } | undefined;
   // Manpower/min this flag is currently accruing at, computed by tickMuster
   // (MUSTER_BASE_RATE_PER_MIN / activeMusterCount * depotMult *
   // wonderMusterRateMult, quantized to ~3 decimals). Lets the client

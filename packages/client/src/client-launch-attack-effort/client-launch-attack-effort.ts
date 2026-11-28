@@ -25,6 +25,8 @@ import {
 } from "../client-attack-commit/client-attack-commit.js";
 import { launchFlagPlacement, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
 import { attackFlagFillNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
+import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
+import { joinSheetNotes, launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
@@ -121,7 +123,8 @@ export const promptAttackEffortForTarget = (
       const siege = winChance ? besiegedOddsSuffix(targetShowsBesieged(tile, state, attackPreviewBreakdownForTarget(state, tile, deps))) : "";
       return `${winChance ? `Win ${winChance}${siege} · ` : ""}${commitManpower} MP`;
     },
-    note: (commitManpower) => attackFlagFillNote(state, origin, tile, commitManpower),
+    note: (commitManpower) =>
+      joinSheetNotes(attackFlagFillNote(state, origin, tile, commitManpower), launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower))),
     onConfirm: (commitManpower) => {
       sheetTargetKey = undefined;
       options.placement?.apply();
@@ -169,26 +172,33 @@ const queueAndReport = (
 
 /**
  * Multi-target sheet: presets only, each eligible target gets its own floor
- * times the chosen multiplier. The tapped tile's win chance (when it is one of
- * the defended targets and has a preview) moves with the preset, so the
- * player can see what Extra/Double buy -- this sheet used to show only a
- * manpower total (2026-11-12 playtest: "Double didn't change the win %").
+ * times the chosen multiplier. It shows the lowest win chance among all the
+ * targets at that preset (client-attack-odds.ts), so Extra/Double visibly buy
+ * something (2026-11-12 playtest: "Double didn't change the win %") and the
+ * odds are never just the tapped tile's while a defended tile in the attack is
+ * far weaker (2026-11-28 playtest: tile 100%, dock 37%, the dock's attack failed).
  */
 const promptBulkEffort = (
   state: ClientState,
   eligible: Tile[],
   title: string,
   onConfirm: (preset: MusterCommitPreset) => void,
-  focus?: { tile: Tile | undefined; deps: PreviewDeps },
+  focus?: { tile: Tile | undefined; deps: PreviewDeps; targets: Tile[] },
   placement?: LaunchFlagPlacement
 ): boolean => {
   const focusTile = focus?.tile && eligible.includes(focus.tile) ? focus.tile : undefined;
-  const winChanceAt = focusTile && focus ? stickyCommitWinChance(state, focusTile, focus.deps) : undefined;
-  const focusOdds = (preset: MusterCommitPreset): string => {
-    if (!focusTile || !winChanceAt) return "";
-    const commit = musterCommitPresetAmount(preset, attackEffortFloorForTarget(focusTile, state));
-    const chance = percent(winChanceAt(commit));
-    return chance ? `Win ${chance} · ` : "";
+  const targets = focus?.targets ?? eligible;
+  // Defended targets first: they are the ones whose odds can be low, so they are the ones kept fresh.
+  const anchor = focusTile ?? eligible[0];
+  if (focus && anchor) watchAttackOdds(focus.deps.keyFor(anchor.x, anchor.y), [...eligible, ...targets.filter((t) => !eligible.includes(t))].map((t) => focus.deps.keyFor(t.x, t.y)));
+  // Each target's last base odds, for as long as this sheet is open (bounded by its targets).
+  const lastBase = new Map<string, number>();
+  const weakestAt = (preset: MusterCommitPreset): WeakestOdds => focus
+    ? weakestAttackOdds(state, targets, (tile) => (eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : undefined), focus.deps, lastBase)
+    : { pending: 0 };
+  const lowestOdds = (preset: MusterCommitPreset): string => {
+    const text = weakestOddsText(weakestAt(preset));
+    return text ? `${text} · ` : "";
   };
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
   // The fill line follows one flag: the tapped tile's when it is one of the targets, else the first.
@@ -206,8 +216,13 @@ const promptBulkEffort = (
     mode: "presets",
     ...(placement ? { flagSpots: placement.sheet } : {}),
     confirmLabel: "Attack",
-    describe: (_commit, preset) => `${focusOdds(preset ?? "normal")}${totalFor(preset ?? "normal")} MP total`,
-    note: (_commit, preset) => fillNote(preset ?? "normal"),
+    describe: (_commit, preset) => `${lowestOdds(preset ?? "normal")}${totalFor(preset ?? "normal")} MP total`,
+    note: (_commit, preset) => {
+      const weakest = weakestAt(preset ?? "normal").weakest;
+      const risky = weakest?.tile ?? fillTile;
+      const riskOrigin = risky && focus ? focus.deps.pickOriginForTarget(risky.x, risky.y) : undefined;
+      return joinSheetNotes(fillNote(preset ?? "normal"), launchTileRiskNote(state.me, riskOrigin, risky, weakest?.winChance));
+    },
     onConfirm: (_commit, preset) => {
       sheetTargetKey = undefined;
       placement?.apply();
@@ -217,7 +232,7 @@ const promptBulkEffort = (
       sheetTargetKey = undefined;
     }
   });
-  if (focus) trackSheetTarget(handle !== undefined, focus.deps, focusTile);
+  if (focus) trackSheetTarget(handle !== undefined, focus.deps, anchor);
   return handle !== undefined;
 };
 
@@ -254,7 +269,10 @@ const launchWithEffort = (
     // attackCommitForTarget already ignores ineligible targets; clearing too
     // means a tile that later settles can't revive an old choice.
     for (const t of enemyTiles) clearAttackCommit(state, t.x, t.y);
-    if (!placement || !promptFlagPlacementOnly(state, enemyTiles, request, placement, launch, deps.pickOriginForTarget)) launch();
+    // Several targets with a fight that can fail get a confirm with the odds and the risk: on a phone the
+    // region row's detail is never seen, so this is the only place they show (first-15 round 2).
+    const confirmRisk = enemyTiles.length > 1 && attackMayFail(state, enemyTiles, deps);
+    if (!(placement || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps)) launch();
     return;
   }
   if (enemyKeys.length === 1 && eligible.length === 1) {
@@ -281,37 +299,54 @@ const launchWithEffort = (
     const multiplier = MUSTER_COMMIT_PRESET_MULTIPLIERS[preset];
     for (const tile of eligible) recordCommit(state, tile, Math.ceil(attackEffortFloorForTarget(tile, state) * multiplier));
     launch();
-  }, { tile: focus, deps }, placement);
+  }, { tile: focus, deps, targets: enemyTiles }, placement);
   if (!shown) launch();
 };
 
 /**
  * The sheet for targets where extra manpower buys nothing (barbarians, plain
- * frontier) when the attack would raise a new flag: only the flag spot.
+ * frontier): where to raise a new flag when the attack would raise one, and
+ * the attack's lowest odds with the launch-tile risk when a fight can fail.
  */
-const promptFlagPlacementOnly = (
+const promptPlainAttackConfirm = (
   state: ClientState,
   targets: Tile[],
   request: { scope: AttackLaunchScope },
-  placement: LaunchFlagPlacement,
+  placement: LaunchFlagPlacement | undefined,
   launch: () => void,
-  pickOriginForTarget: AttackLaunchDeps["pickOriginForTarget"]
+  deps: PreviewDeps
 ): boolean => {
   const only = targets.length === 1 ? targets[0] : undefined;
   const first = targets[0];
-  const origin = first ? pickOriginForTarget(first.x, first.y) : undefined;
+  const origin = first ? deps.pickOriginForTarget(first.x, first.y) : undefined;
+  const lastBase = new Map<string, number>();
+  const odds = (): WeakestOdds => weakestAttackOdds(state, targets, () => undefined, deps, lastBase);
+  if (first && targets.length > 1) watchAttackOdds(deps.keyFor(first.x, first.y), targets.map((t) => deps.keyFor(t.x, t.y)));
   const handle = showEffortConfirmSheet({
     title: only ? `Attack (${only.x}, ${only.y})` : launchTitle(request.scope, targets.length),
     floor: 1,
     cap: Math.max(1, state.manpowerCap),
     mode: "none",
-    flagSpots: placement.sheet,
+    ...(placement ? { flagSpots: placement.sheet } : {}),
     confirmLabel: "Attack",
-    note: () => (first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : ""),
+    describe: () => (targets.length > 1 ? weakestOddsText(odds()) : ""),
+    note: () => {
+      const risky = odds().weakest;
+      const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
+      return joinSheetNotes(
+        first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
+        launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance)
+      );
+    },
     onConfirm: () => {
-      placement.apply();
+      sheetTargetKey = undefined;
+      placement?.apply();
       launch();
+    },
+    onCancel: () => {
+      sheetTargetKey = undefined;
     }
   });
+  if (targets.length > 1) trackSheetTarget(handle !== undefined, deps, first);
   return handle !== undefined;
 };

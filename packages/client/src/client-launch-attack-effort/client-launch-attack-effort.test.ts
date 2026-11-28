@@ -103,7 +103,7 @@ describe("Launch Attack effort sheet", () => {
 describe("region attack effort sheet odds", () => {
   afterEach(() => hideEffortConfirmSheet());
 
-  it("shows the tapped tile's win chance and moves it with the preset", () => {
+  it("shows the region's lowest win chance and moves it with the preset", () => {
     const { state, deps } = setup([
       { x: 1, y: 0, ownershipState: "SETTLED" },
       { x: 2, y: 0, ownershipState: "SETTLED" }
@@ -111,12 +111,12 @@ describe("region attack effort sheet odds", () => {
     (state as { attackPreview?: unknown }).attackPreview = { fromKey: "0,0", toKey: "1,0", valid: true, winChance: 0.22, receivedAt: Date.now() };
     launchAttacksWithEffort(state, { targetKeys: ["1,0", "2,0"], scope: "region", selected: state.tiles.get("1,0") }, deps);
     const info = (): string => document.querySelector("[data-effort-info]")?.textContent ?? "";
-    expect(info()).toContain("Win 22%");
+    expect(info()).toContain("Lowest win 22% at (1, 0)");
     // No explanatory paragraph: each preset shows its own cost instead.
     expect(document.querySelector(".effort-confirm-subtitle")).toBeNull();
     expect(document.querySelector('[data-effort-preset="extra"] small')?.textContent).toMatch(/^\d+ MP$/);
     click('[data-effort-preset="double"]');
-    expect(info()).toContain("Win 36%");
+    expect(info()).toContain("Lowest win 36% at (1, 0)");
   });
 });
 

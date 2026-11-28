@@ -14,6 +14,23 @@ describe("musterStatusText unfundable target", () => {
   });
 });
 
+// First-15 round 2 (Priya): a march whose next step was being fought over read "No target within range".
+describe("march waiting on a fight", () => {
+  it("names the fight it is waiting for", () => {
+    const now = Date.now();
+    const text = musterStatusText({ ...flag, mode: "MARCH", targetX: 570, targetY: 288, nextActionAt: now + 12_000, blockedByFight: { x: 557, y: 301 } }, now);
+    expect(text).toBe("Waiting for the fight at (557, 301) — 12s.");
+  });
+});
+
+describe("march that stopped for want of a route", () => {
+  it("says why the flag is back on Hold", () => {
+    expect(musterStatusText({ ...flag, mode: "HOLD", amount: 519, marchStopped: { x: 410, y: 300, at: 0 } })).toBe(
+      "Holding 519 manpower. The march on (410, 300) stopped: no land route from here. Clear returns the manpower."
+    );
+  });
+});
+
 // 2026-11-12 playtest (pt-predator): a MARCH walking down an empty beach read
 // "Fighting at (534, 109)" because the server reports its neutral claim
 // through the same fightX/fightY as an attack.

@@ -107,6 +107,17 @@ const followsTownLead = (input: GuideInput): boolean => {
 export const townAction = (input: GuideInput): GuideTargetAction =>
   followsTownLead(input) ? (input.scout === "out" ? "scouting" : "explore") : guideTargetAction(input.footholdTargets.town, input.scout, canExplore(input));
 export const foodAction = (input: GuideInput): GuideTargetAction => guideTargetAction(input.footholdTargets.food, input.scout, canExplore(input));
+
+/** The build chapter's food-slot ask: food to take first, then a Farm Plot in a held town, before any drone flight or beacon. */
+export type FoodSlotAction = GuideTargetAction | "plot" | "plotUnderway";
+const FOOD_IN_HAND: ReadonlySet<GuideTargetAction> = new Set(["pending", "garrison", "expand"]);
+export const foodSlotAction = (input: GuideInput): FoodSlotAction => {
+  const action = foodAction(input);
+  if (FOOD_IN_HAND.has(action)) return action;
+  const plot = input.farmPlot?.();
+  if (plot?.underway) return "plotUnderway";
+  return plot?.site ? "plot" : action;
+};
 export const exploreHighlight = (input: GuideInput): ReadonlyArray<{ x: number; y: number }> => {
   const target = input.exploreTarget();
   return target ? [target] : [];
@@ -146,7 +157,8 @@ export const guideBeaconSite = (stepId: string, input: GuideInput): { x: number;
   if (stepId === "reach-beacon") return townBeforeBeacon(input) ? undefined : input.beaconSite();
   const footholdBeacon =
     ((stepId === "foothold-take-town" || (stepId === "build-first" && needsTownForBuild(input))) && !dockStep(input)?.highlight && townAction(input) === "beacon") ||
-    ((stepId === "foothold-take-food" || stepId === "build-food-slot") && foodAction(input) === "beacon");
+    (stepId === "foothold-take-food" && foodAction(input) === "beacon") ||
+    (stepId === "build-food-slot" && foodSlotAction(input) === "beacon");
   return footholdBeacon ? input.checklist.relayBeaconSite : undefined;
 };
 

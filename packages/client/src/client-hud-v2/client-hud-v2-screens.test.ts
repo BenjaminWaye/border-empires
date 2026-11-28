@@ -121,6 +121,16 @@ describe("chronicle", () => {
     expect(groups[1]?.cards.map((c) => c.id)).toEqual(["h"]);
   });
 
+  // Regression (first-15 round 2, Priya): tiles Insurgents took while she was watching were filed under
+  // "Lost while you were away"; only losses from before this play session began are "away".
+  it("keeps losses from this play session out of the away group", () => {
+    const raid: PersonalActivityCard = { kind: "TERRITORY_FLIP_GROUP", id: "r", occurredAt: now - 60_000, direction: "LOST", counterpartyPlayerId: "barbarian-1", tileCount: 4, x: 4, y: 4 };
+    const before: PersonalActivityCard = { ...raid, id: "old", occurredAt: now - 2 * 3_600_000 };
+    const groups = chronicleGroups([...cards, raid, before], "me", "", now, now - 5 * 3_600_000, now - 10 * 60_000);
+    expect(groups.find((g) => g.heading === AWAY_LOSSES_HEADING)?.cards.map((c) => c.id)).toEqual(["old"]);
+    expect(groups.find((g) => g.heading === "TODAY")?.cards.map((c) => c.id)).toEqual(["r"]);
+  });
+
   // Review of #2771: your own failed attacks are "loss"-toned but nothing was taken from you.
   it("leaves your own failed attacks out of the losses since you last looked", () => {
     const failed: PersonalActivityCard = { kind: "COMBAT", id: "f", occurredAt: now - 2 * 3_600_000, attackerId: "me", defenderId: "hugo", attackerWon: false, manpowerLoss: 5, x: 5, y: 5, pillagedGold: 0, defenderGoldLoss: 0, targetWasSettled: false };

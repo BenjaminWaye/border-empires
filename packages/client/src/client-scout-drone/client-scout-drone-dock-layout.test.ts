@@ -54,4 +54,15 @@ describe("scout drone dock on a phone", () => {
     const tipBottom = px(lifted, /bottom:\s*calc\(var\(--v2c-bottom\)\s*\+\s*(\d+)px\)/);
     expect(tipBottom - (pillBottom + pillHeight)).toBeGreaterThanOrEqual(8);
   });
+
+  // First-15 playtest round 2 (2026-11-28): both live in #hud, which the body-level pill and card paint over.
+  it("steps the in-flight pill aside while a building is being placed", () => {
+    expect(ruleBody(hudCss, 'body:has(#placement-overlay:not([style*="none"])) #scout-drone-pill')).toContain("display: none !important");
+  });
+
+  it("lands the report card at the top of the map while a tile sheet is open", () => {
+    const lifted = ruleBody(hudCss, "body:has(#hud-v2-tile:not([hidden])) #scout-report-card");
+    expect(lifted).toMatch(/top:\s*calc\(var\(--v2c-top/);
+    expect(lifted).toContain("bottom: auto");
+  });
 });
