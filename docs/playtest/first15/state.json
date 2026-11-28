@@ -1,81 +1,81 @@
 {
- "round": 2,
- "startedAt": "2026-11-28 15:44",
+ "round": 3,
+ "startedAt": "2026-11-28 21:07",
  "done": {
   "pt-warlord": {
-   "score": 5.0,
-   "summary": "Found camp via tutorial but first attack was slow, hidden flag-fill, ended in 1 tile lost with no explanation",
-   "at": "16:22"
+   "score": 7.0,
+   "summary": "Up from 5; wants first attack to resolve within the session (march to rival too slow)",
+   "at": "21:49"
   },
   "pt-optimiser": {
-   "score": 4.0,
-   "summary": "Odds disagree across commit/region/tile; stalls 'No target within range'; failed attack cost the launch tile",
-   "at": "16:32"
+   "score": 8.0,
+   "summary": "Up from 4; wants bulk manpower spend (garrison all frontier / area select)",
+   "at": "22:05"
   },
   "pt-achiever": {
-   "score": 7.0,
-   "summary": "Still 0/6 achievements after full session; wants small first-session ones (owner declined)",
-   "at": "16:47"
+   "score": 6.0,
+   "summary": "Down from 7; still no achievement payoff (owner declined); hits 40-coin Manifest wall",
+   "at": "22:16"
   },
   "pt-strategist": {
-   "score": 7.0,
-   "summary": "Never met an AI House in 10 min; wants one in scouting range or an envoy",
-   "at": "16:58"
+   "score": 6.0,
+   "summary": "Down from 7; First Contact fires but AI neighbour never visible or acting",
+   "at": "22:28"
   },
   "pt-snacker": {
-   "score": 5.0,
-   "summary": "Guide stuck at 11/22: drone found only sea at marked food spot twice; no fallback",
-   "at": "17:07"
+   "score": 7.0,
+   "summary": "Up from 5; wants thumb-reach 'Next thing' button after guide ends",
+   "at": "22:35"
   },
   "pt-diplomat": {
    "score": 6.0,
-   "summary": "Notes on offers help; wants two-way message thread per empire without an offer",
-   "at": "17:23"
+   "summary": "Flat at 6; wants message thread per House + bloc channel + active-recently marker",
+   "at": "22:49"
   },
   "pt-predator": {
    "score": 6.0,
-   "summary": "Wants battles visible on map with results; flag hit a different House in fog than targeted",
-   "at": "17:36"
+   "summary": "Flat at 6; wants countdown to attack landing, clash on map, result pop-up not buried in Combat reports",
+   "at": "23:04"
   },
   "pt-newcomer": {
    "score": 6.0,
-   "summary": "Got in this time; camp drone turned back at a House border twice; wants optional fighting, calm builder path",
-   "at": "17:49"
+   "summary": "Flat at 6; wants plain words on first sight and the guide to open on its own (was hidden behind ?)",
+   "at": "23:19"
   },
   "pt-worldbuilder": {
    "score": 7.0,
-   "summary": "House names landed; wants truly clean Photo mode + orbit camera",
-   "at": "18:00"
+   "summary": "Flat at 7; wants one-tap clean photo mode hiding all overlays",
+   "at": "23:31"
   },
   "pt-oldphone": {
-   "score": 5.0,
-   "summary": "Got in (was 2); pressed Go 3x, lost manpower with no visible march or result (2D)",
-   "at": "18:53"
+   "score": 6.0,
+   "summary": "Up from 5; colour-blind: wants ownership shown with own colour + pattern, not red/green",
+   "at": "23:44"
   },
   "pt-craftseeker": {
    "score": 7.0,
-   "summary": "Credits fixed; wants one art/voice: cosy names vs sci-fi, icons/crests match 3D, design own crest",
-   "at": "19:03"
+   "summary": "Flat at 7; wants a flavour line per town/building card; name-generator glitches (Kettleettlerun)",
+   "at": "23:57"
   },
   "pt-citybuilder": {
-   "score": 6.0,
-   "summary": "Up from 5; little to build beyond Farm Plots; no warning before researching tech whose resource isn't in reach",
-   "at": "19:12"
+   "score": 7.0,
+   "summary": "Up from 6; fed town showed Coin +0/day all session, no breakdown, so no research",
+   "at": "00:09"
   },
   "pt-explorer": {
    "score": 7.0,
-   "summary": "World map landed; wants coastline/rumoured regions on it and the 8-drone daily budget stated up front",
-   "at": "19:24"
+   "summary": "Flat at 7; drone charges gone in 9 min then 3h50m wait; wants refund on discovery or faster refill",
+   "at": "00:23"
   },
   "pt-spender": {
-   "score": 6.0,
-   "summary": "Still nothing to buy; wants honest cosmetic-only supporter pack (shop on hold by owner)",
-   "at": "19:35"
+   "score": 5.0,
+   "summary": "Down from 6; nothing to buy (shop on hold)",
+   "at": "00:36"
   },
   "pt-grandparent": {
-   "score": 6.0,
-   "summary": "Up from 5; wants plain one-sentence explanation of each new word on first sight; keep Manifest/AFC out of first 15",
-   "at": "19:50"
+   "score": 5.0,
+   "summary": "Down from 6; guide stuck asking for Relay Beacon 4x at 5/17; jargon",
+   "at": "00:49"
   }
  }
 }
