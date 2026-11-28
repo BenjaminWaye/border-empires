@@ -26,6 +26,7 @@ import { answerDiplomacyStanceQuery, tradeHoldingsOf } from "../ai-diplomacy-sta
 import { createHumanTradeState } from "../ai-diplomacy-stance/human-trade-state.js";
 import { createSeasonLeaderboardCache, seasonSizesFromSummary } from "../ai-diplomacy-stance/season-leaderboard-cache.js";
 import { fealtyLookupFromSizes } from "../alliance-fealty/alliance-fealty-lookup.js";
+import { createLiveRequesterSnapshot } from "../ai-diplomacy-stance/requester-live-holdings.js";
 import { createAllianceBreakFinalizer } from "../alliance-break-finalizer/alliance-break-finalizer.js";
 import { handleAllianceSocketMessage, type AllianceSocketMessageDeps } from "../alliance-socket-messages/alliance-socket-messages.js";
 import { rejectCounteredOffer } from "../diplomacy-counter-offer/diplomacy-counter-offer.js";
@@ -157,7 +158,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
       const aiId = request.fromPlayerId;
       if (!isAi(aiId) || deps.hasLiveSocket(aiId)) return undefined;
       return recheckAiOffer(
-        { fetchAiSnapshot, requesterSnapshot, diplomacyContext },
+        { fetchAiSnapshot, requesterSnapshot: liveRequesterSnapshot, diplomacyContext },
         {
           aiPlayerId: aiId,
           aiName: request.fromName ?? socialState.playerNameOf(aiId),
@@ -180,6 +181,12 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
   const returnableTownsOf = createReturnableTownsRead({ getPlayerTradeHoldings: (id) => deps.simulationReads.getPlayerTradeHoldings(id), recordGatewayEvent: deps.recordGatewayEvent });
   const requesterSnapshot = async (playerId: string): Promise<PlayerSubscriptionSnapshot | undefined> =>
     deps.cachedSnapshotForPlayer(playerId) ?? (await deps.ensureSubscribed(playerId));
+  // What an AI weighs an offer against: the cached snapshot dates from login, so coin comes from the simulation now.
+  const liveRequesterSnapshot = createLiveRequesterSnapshot({
+    snapshot: requesterSnapshot,
+    liveHoldings: (playerId) => deps.simulationReads.getPlayerTradeHoldings(playerId),
+    onFallback: (playerId, reason) => deps.recordGatewayEvent("warn", "gateway_ai_diplomacy_requester_holdings_fallback", { playerId, reason })
+  });
   const alliesOf = (playerId: string): readonly string[] => socialState.snapshotForPlayer(playerId).allies;
   // AI snapshots come from a live subscribe without world status, so the bloc
   // check's sizes come from the season leaderboard (cached, bounded wait).
@@ -232,7 +239,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
   const responder = createSeededAiDiplomacyResponder({
     seededAiPlayerIds: deps.seededAiPlayerIds,
     fetchPlayerSnapshot: fetchAiSnapshot,
-    requesterSnapshot,
+    requesterSnapshot: liveRequesterSnapshot,
     diplomacyContext,
     hasLiveSocket: deps.hasLiveSocket,
     acceptTruce: acceptance.acceptTruce,
@@ -302,7 +309,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
         resolvePlayerById: socialState.resolvePlayerById,
         isAutoRespondingAi,
         fetchAiSnapshot,
-        requesterSnapshot,
+        requesterSnapshot: liveRequesterSnapshot,
         diplomacyContext,
         supplyAgreementCount,
         humanTradeState,
