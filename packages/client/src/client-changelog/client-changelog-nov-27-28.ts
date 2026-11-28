@@ -10,6 +10,7 @@ import { ANALYTICS_CONSENT_ENTRY } from "./client-changelog-analytics-consent.js
 import { ACTION_CONFIRMATIONS_ENTRY } from "./client-changelog-action-confirmations.js";
 import { NUMBER_AGREEMENT_ENTRY } from "./client-changelog-number-agreement.js";
 import { FIRST15_GUIDE_CAMERA_ENTRY } from "./client-changelog-first15-guide-camera.js";
+import { FIRST15_HUD_EXPLAIN_ENTRY } from "./client-changelog-first15-hud-explain.js";
 import { GUIDE_MANUFACTORY_BUILD_LIST_ENTRY } from "./client-changelog-guide-manufactory-build-list.js";
 import { SINGLE_RECONNECT_NOTICE_ENTRY } from "./client-changelog-single-reconnect-notice.js";
 import { POPUPS_WAIT_THEIR_TURN_ENTRY } from "./client-changelog-popups-wait-their-turn.js";
@@ -34,6 +35,7 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...INSURGENT_MARCH_ENTRY, createdAt: 1795861349536, },
   { ...OFFER_NOTES_ENTRY, createdAt: 1795864788087, },
   { ...WORLD_MAP_ENTRY, createdAt: 1795864854861, },
+  { ...FIRST15_HUD_EXPLAIN_ENTRY, createdAt: 1795865152971, },
   { ...F15_PLACEMENT_TOWN_ENTRY, createdAt: 1795865360884, },
   { ...GUIDE_FIRST_BATTLE_ENTRY, createdAt: 1795865424860, },
   { ...HOUSE_IDENTITY_ENTRY, createdAt: 1795865620294, },
