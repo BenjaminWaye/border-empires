@@ -1,81 +1,81 @@
 {
- "round": 1,
- "startedAt": "2026-11-28 00:27",
+ "round": 2,
+ "startedAt": "2026-11-28 15:44",
  "done": {
   "pt-warlord": {
    "score": 5.0,
-   "summary": "Never met anyone to fight in 12.5 min; wants a beatable target within 10 min",
-   "at": "00:41"
+   "summary": "Found camp via tutorial but first attack was slow, hidden flag-fill, ended in 1 tile lost with no explanation",
+   "at": "16:22"
   },
   "pt-optimiser": {
-   "score": 7.0,
-   "summary": "Numbers disagree across Towns/town card/Economy/Chronicle (0.0 vs +16/day, Fed vs Short 2, batch 3m vs 4h)",
-   "at": "00:53"
+   "score": 4.0,
+   "summary": "Odds disagree across commit/region/tile; stalls 'No target within range'; failed attack cost the launch tile",
+   "at": "16:32"
   },
   "pt-achiever": {
    "score": 7.0,
-   "summary": "Achievements 0/6 all long grinds; wants small first-session achievements with toasts",
-   "at": "01:17"
+   "summary": "Still 0/6 achievements after full session; wants small first-session ones (owner declined)",
+   "at": "16:47"
   },
   "pt-strategist": {
-   "score": 6.0,
-   "summary": "~10 colour rejections at setup incl. game's own Try: suggestion",
-   "at": "01:37"
+   "score": 7.0,
+   "summary": "Never met an AI House in 10 min; wants one in scouting range or an envoy",
+   "at": "16:58"
   },
   "pt-snacker": {
    "score": 5.0,
-   "summary": "Red warnings (Short 1 FOOD) lack a one-tap fix",
-   "at": "01:46"
+   "summary": "Guide stuck at 11/22: drone found only sea at marked food spot twice; no fallback",
+   "at": "17:07"
   },
   "pt-diplomat": {
-   "score": 5.0,
-   "summary": "No messaging with offers; can't tell human from AI",
-   "at": "01:57"
+   "score": 6.0,
+   "summary": "Notes on offers help; wants two-way message thread per empire without an offer",
+   "at": "17:23"
   },
   "pt-predator": {
-   "score": 5.0,
-   "summary": "No weak enemy in reach; Chronicle names a bleeding House but no Show on map/scout",
-   "at": "02:08"
+   "score": 6.0,
+   "summary": "Wants battles visible on map with results; flag hit a different House in fog than targeted",
+   "at": "17:36"
   },
   "pt-newcomer": {
-   "score": 2.0,
-   "summary": "Never entered the map: every colour rejected, even vs her own House Meadowbrook",
-   "at": "02:12"
+   "score": 6.0,
+   "summary": "Got in this time; camp drone turned back at a House border twice; wants optional fighting, calm builder path",
+   "at": "17:49"
   },
   "pt-worldbuilder": {
-   "score": 6.0,
-   "summary": "Rivals feel placeholder (House Noname 47, letter avatars); ~8 colour rejections",
-   "at": "02:24"
+   "score": 7.0,
+   "summary": "House names landed; wants truly clean Photo mode + orbit camera",
+   "at": "18:00"
   },
   "pt-oldphone": {
-   "score": 2.0,
-   "summary": "Never entered the map: colour rejected every time",
-   "at": "02:27"
+   "score": 5.0,
+   "summary": "Got in (was 2); pressed Go 3x, lost manpower with no visible march or result (2D)",
+   "at": "18:53"
   },
   "pt-craftseeker": {
-   "score": 6.0,
-   "summary": "Credits name no real people",
-   "at": "03:53"
+   "score": 7.0,
+   "summary": "Credits fixed; wants one art/voice: cosy names vs sci-fi, icons/crests match 3D, design own crest",
+   "at": "19:03"
   },
   "pt-citybuilder": {
-   "score": 5.0,
-   "summary": "No town plan: Build plots None, farm locked behind unexplained Consignment",
-   "at": "04:20"
+   "score": 6.0,
+   "summary": "Up from 5; little to build beyond Farm Plots; no warning before researching tech whose resource isn't in reach",
+   "at": "19:12"
   },
   "pt-explorer": {
    "score": 7.0,
-   "summary": "Wants world map/minimap showing explored vs full outline",
-   "at": "04:56"
+   "summary": "World map landed; wants coastline/rumoured regions on it and the 8-drone daily budget stated up front",
+   "at": "19:24"
   },
   "pt-spender": {
    "score": 6.0,
-   "summary": "Nothing to buy; wants cosmetics-only supporter shop",
-   "at": "05:48"
+   "summary": "Still nothing to buy; wants honest cosmetic-only supporter pack (shop on hold by owner)",
+   "at": "19:35"
   },
   "pt-grandparent": {
-   "score": 5.0,
-   "summary": "Jargon wall: every HUD word needs tap-to-explain or hiding until Guide introduces it",
-   "at": "06:22"
+   "score": 6.0,
+   "summary": "Up from 5; wants plain one-sentence explanation of each new word on first sight; keep Manifest/AFC out of first 15",
+   "at": "19:50"
   }
  }
 }
