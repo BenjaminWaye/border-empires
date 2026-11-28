@@ -23,6 +23,14 @@ describe("march waiting on a fight", () => {
   });
 });
 
+describe("march that stopped for want of a route", () => {
+  it("says why the flag is back on Hold", () => {
+    expect(musterStatusText({ ...flag, mode: "HOLD", amount: 519, marchStopped: { x: 410, y: 300, at: 0 } })).toBe(
+      "Holding 519 manpower. The march on (410, 300) stopped: no land route from here. Clear returns the manpower."
+    );
+  });
+});
+
 // 2026-11-12 playtest (pt-predator): a MARCH walking down an empty beach read
 // "Fighting at (534, 109)" because the server reports its neutral claim
 // through the same fightX/fightY as an attack.

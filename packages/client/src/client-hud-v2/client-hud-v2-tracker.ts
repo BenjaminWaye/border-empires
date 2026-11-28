@@ -68,8 +68,12 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
   if (input.afcReady > 0) needs.push({ kind: "afc", title: "AFC upgrade ready", sub: "" });
   for (const flag of input.flags) {
     // A flag saving up (insufficientManpower) keeps filling from the pool, and a fighting flag is busy: neither needs you.
-    if (flag.mode === "HOLD" || flag.inFlight) continue;
     const at = { x: flag.x, y: flag.y };
+    if (flag.mode === "HOLD" && flag.marchStopped) {
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) march stopped`, sub: `No land route to (${flag.marchStopped.x}, ${flag.marchStopped.y})`, ...at });
+      continue;
+    }
+    if (flag.mode === "HOLD" || flag.inFlight) continue;
     const required = flag.unfundableTarget?.required;
     if (required !== undefined) {
       // Expand Capacity only helps up to the manpower cap.

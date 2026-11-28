@@ -30,6 +30,8 @@ export type ManpowerPanelMusterFlag = {
   blockedByFight?: { x: number; y: number } | undefined;
   /** MARCH: another House's land is the only way on (MusterState.routeBlockedBy). */
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  /** HOLD after a march that could never arrive (MusterState.marchStopped). */
+  marchStopped?: { x: number; y: number; at: number } | undefined;
   clearing?: boolean | undefined;
 };
 
@@ -46,7 +48,7 @@ export type ManpowerPanelMusterFlag = {
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -82,6 +84,9 @@ const musterBaseStatusText = (
   flag: Parameters<typeof musterStatusText>[0],
   nowMs: number
 ): string => {
+  if (flag.mode === "HOLD" && flag.marchStopped) {
+    return `Holding ${Math.floor(flag.amount)} manpower. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. Clear returns the manpower.`;
+  }
   if (flag.mode === "HOLD") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
   if (flag.inFlight) {
     const countSuffix = (flag.inFlightCount ?? 1) > 1 ? ` (${flag.inFlightCount} actions active)` : "";

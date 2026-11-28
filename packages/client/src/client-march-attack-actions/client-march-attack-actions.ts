@@ -77,6 +77,18 @@ const flagModeText = (tile: Tile | undefined): string => {
   return muster?.mode === "ADVANCE" ? "stops advancing" : "leaves Hold";
 };
 
+/** How long a stopped march keeps the same target from being offered again (the map may have changed since). */
+export const MARCH_STOPPED_MEMORY_MS = 30 * 60_000;
+
+/** One of the player's flags whose march on `target` stopped for want of a route, recently; else undefined. */
+const marchStoppedFlagFor = (state: Pick<ClientState, "tiles" | "me">, target: { x: number; y: number }, nowMs = Date.now()): { x: number; y: number } | undefined => {
+  for (const tile of state.tiles.values()) {
+    const stopped = tile.muster?.ownerId === state.me ? tile.muster.marchStopped : undefined;
+    if (stopped && stopped.x === target.x && stopped.y === target.y && nowMs - stopped.at < MARCH_STOPPED_MEMORY_MS) return { x: tile.x, y: tile.y };
+  }
+  return undefined;
+};
+
 /** Why no march was offered because mustering is still locked. */
 export const MUSTER_LOCKED_REASON = "Muster flags unlock once you meet an enemy";
 
@@ -107,12 +119,17 @@ export const buildMarchAttackActions = (
   const options = marchAttackOptions(state, tile, nowMs);
   const unavailableReason = marchUnavailableReason(options, state);
   if (unavailableReason) return { rows: [], unavailableReason };
+  // A march here already stopped for want of a land route (MusterState.marchStopped): the same Go would only stop
+  // again, so say why instead of offering it (round 2, pt-oldphone: three Go presses, nothing ever marched).
+  const stoppedFrom = marchStoppedFlagFor(state, tile);
+  const noRoute = (from: { x: number; y: number }): Pick<TileActionDef, "disabled" | "disabledReason"> =>
+    ({ disabled: true, disabledReason: `No land route here: a march from (${from.x}, ${from.y}) stopped` });
   const rows: TileActionDef[] = options.flags.map((flag, index) => ({
     id: MARCH_ATTACK_FLAG_ACTION_IDS[index]!,
     label: `March Attack from Flag (${flag.x}, ${flag.y})`,
     detail: `${flag.distance}-tile route · the flag ${flagModeText(state.tiles.get(originKey(flag)))} and fights its way here.`,
     originKey: originKey(flag),
-    disabled: false
+    ...(stoppedFrom ? noRoute(stoppedFrom) : { disabled: false })
   }));
   if (options.newFlag) {
     const { x, y, distance } = options.newFlag;
@@ -121,7 +138,7 @@ export const buildMarchAttackActions = (
       label: "March Attack from New Flag",
       detail: `Raises a muster flag at (${x}, ${y}), a ${distance}-tile route away, which musters troops then marches here.`,
       originKey: originKey(options.newFlag),
-      disabled: false
+      ...(stoppedFrom ? noRoute(stoppedFrom) : { disabled: false })
     });
   }
   return { rows };

@@ -60,6 +60,10 @@ export type MusterState = {
   // closer is land of another House (Insurgents excepted). It never attacks a House the player didn't target,
   // so it waits and the client says whose land is in the way.
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  // HOLD, set when a MARCH ended because its target can never be reached (no land route from this flag: open sea
+  // or mountains, or a route longer than the march cap): where it was marching and when it stopped. Cleared by the
+  // next SET_MUSTER. The client explains the stop and won't offer the same march from this flag again.
+  marchStopped?: { x: number; y: number; at: number } | undefined;
   // Manpower/min this flag is currently accruing at, computed by tickMuster
   // (MUSTER_BASE_RATE_PER_MIN / activeMusterCount * depotMult *
   // wonderMusterRateMult, quantized to ~3 decimals). Lets the client
