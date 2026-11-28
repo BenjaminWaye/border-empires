@@ -19,11 +19,32 @@ const setup = () => {
 };
 
 describe("Chronicle diplomacy rows", () => {
-  it("logs an incoming offer before the recipient answers", () => {
+  // First-15 r2 (pt-diplomat): the sender's own truce offers, and a refusal of one, were missing from
+  // Chronicle → Yours while alliance offers and refusals were there.
+  it("logs a truce offer for both sides before the recipient answers", () => {
     const { social, clock, events } = setup();
     expect(social.requestTruce("player-1", "Linnea", 12).ok).toBe(true);
-    expect(events("player-2")).toEqual([{ event: "TRUCE_OFFERED", by: "player-1", hours: 12, at: clock.now }]);
-    expect(events("player-1")).toEqual([]);
+    for (const playerId of ["player-1", "player-2"]) {
+      expect(events(playerId)).toEqual([{ event: "TRUCE_OFFERED", by: "player-1", hours: 12, at: clock.now }]);
+    }
+  });
+
+  it("logs a truce refusal for both sides, naming who declined", () => {
+    const { social, events } = setup();
+    expect(social.requestTruce("player-1", "Linnea", 24).ok).toBe(true);
+    const requestId = social.snapshotForPlayer("player-2").incomingTruceRequests[0]!.id;
+    expect(social.rejectTruce("player-2", requestId).ok).toBe(true);
+    for (const playerId of ["player-1", "player-2"]) {
+      expect(events(playerId)).toContainEqual(expect.objectContaining({ event: "TRUCE_DECLINED", by: "player-2", hours: 24 }));
+    }
+  });
+
+  it("logs no truce decline when the offer is set aside without a refusal (a counter-offer)", () => {
+    const { social, events } = setup();
+    expect(social.requestTruce("player-1", "Linnea", 12).ok).toBe(true);
+    const requestId = social.snapshotForPlayer("player-2").incomingTruceRequests[0]!.id;
+    expect(social.rejectTruce("player-2", requestId, { startCooldown: false, recordDecline: false }).ok).toBe(true);
+    expect(events("player-1").map((row) => row.event)).not.toContain("TRUCE_DECLINED");
   });
 
   it("logs a truce extension for both sides, at the time it was agreed", () => {

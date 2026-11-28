@@ -24,6 +24,14 @@ describe("diplomacy timeline rows", () => {
     expect(activityCardText(card({ event: "ALLIANCE_OFFERED", byPlayerId: "me", note: "Together?" }), "me", noNames)).toBe("You offered Tove an alliance · “Together?”");
   });
 
+  // First-15 round 2 (pt-diplomat): your own truce offers and a House's refusal of one were missing from "Yours".
+  it("reads a truce offer and its refusal from either side", () => {
+    expect(activityCardText(card({ event: "TRUCE_OFFERED", byPlayerId: "me", durationHours: 24 }), "me", noNames)).toBe("You offered Tove a truce · 24h");
+    expect(activityCardText(card({ event: "TRUCE_OFFERED", byPlayerId: "p2", durationHours: 24 }), "me", noNames)).toBe("Tove offered you a truce · 24h");
+    expect(activityCardText(card({ event: "TRUCE_DECLINED", byPlayerId: "p2" }), "me", noNames)).toBe("Tove declined your truce offer");
+    expect(activityCardText(card({ event: "TRUCE_DECLINED", byPlayerId: "me" }), "me", noNames)).toBe("You declined Tove's truce offer");
+  });
+
   it("reads each truce and alliance change from the viewer's side", () => {
     expect(activityCardText(card({}), "me", noNames)).toBe("Truce with Tove ended");
     expect(activityCardText(card({ event: "TRUCE_STARTED", durationHours: 12 }), "me", noNames)).toBe("Truce with Tove began · 12h");
