@@ -56,6 +56,10 @@ export type MusterState = {
   // over (by anyone). The flag waits for it; the client says "Waiting for the fight at (x, y)" instead of "No
   // target within range" (apps/simulation/src/runtime-muster-tick/runtime-muster-march.ts).
   blockedByFight?: { x: number; y: number } | undefined;
+  // MARCH only, alongside a cooldown nextActionAt: the march was sent against one House and the only step
+  // closer is land of another House (Insurgents excepted). It never attacks a House the player didn't target,
+  // so it waits and the client says whose land is in the way.
+  routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
   // Manpower/min this flag is currently accruing at, computed by tickMuster
   // (MUSTER_BASE_RATE_PER_MIN / activeMusterCount * depotMult *
   // wonderMusterRateMult, quantized to ~3 decimals). Lets the client

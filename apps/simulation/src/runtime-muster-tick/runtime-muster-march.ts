@@ -8,7 +8,7 @@ import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-marc
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget, musterFlagCap } from "@border-empires/shared";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
-import { incrementMusterMarchCounter } from "./muster-march-metrics.js";
+import { reportMarchWait } from "./muster-march-wait.js";
 import { countSiegeAttackVectors, isMarchSiegeTarget, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget } from "./muster-march-siege.js";
 
 /**
@@ -230,6 +230,10 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
   // it, already being fought over (by anyone). With nothing else to do, the flag waits for that fight instead
   // of reporting "No target within range" (first-15 round 2: a march accepted at 100% stalled that way, twice).
   let blockedBy: { resolvesAt: number; x: number; y: number } | undefined;
+  // A march sent against a House fights only that House (and Insurgents) on the way; another House's land in
+  // the way stops it with routeBlockedBy instead of starting a war the player never chose (muster-march-wait.ts).
+  const committedOwner = !options.target && targetTile?.ownerId && targetTile.ownerId !== playerId ? targetTile.ownerId : undefined;
+  let routeBlockedBy: { x: number; y: number; ownerId: string; dist: number } | undefined;
 
   while (head < queue.length) {
     const current = queue[head++]!;
@@ -312,6 +316,11 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
         !input.locksByTile.targetLockAt(currentKey) &&
         !input.locksByTile.targetLockAt(nKey)
       ) {
+        if (committedOwner && neighbor.ownerId !== committedOwner && !neighbor.ownerId.startsWith("barbarian")) {
+          const dist = distanceToTarget(x, y);
+          if (dist < distFlagToTarget && (!routeBlockedBy || dist < routeBlockedBy.dist)) routeBlockedBy = { x, y, ownerId: neighbor.ownerId, dist };
+          continue;
+        }
         if (availableMuster >= input.requiredMusterForTarget(neighbor, playerId)) {
           const score = scoreCandidate(currentKey, neighbor);
           if (siegeTarget && touchesSiegeTarget(neighbor, siegeTarget)) {
@@ -409,26 +418,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
       endMarch(input, musterTile, originKey, playerId, "stopped-short");
       return false;
     }
-    if (blockedBy && !foundUnaffordable && inFlightLocks.length === 0) {
-      // Verbatim resolvesAt (see the in-flight branch above): the status stays put until the fight ends.
-      incrementMusterMarchCounter("blockedByFight");
-      input.advanceCooldowns.set(originKey, blockedBy.resolvesAt);
-      syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
-        inFlight: false,
-        nextActionAt: blockedBy.resolvesAt,
-        blockedByFight: { x: blockedBy.x, y: blockedBy.y }
-      });
-      return false;
-    }
-    const nextActionAt = input.nowMs + ADVANCE_EMPTY_COOLDOWN_MS;
-    input.advanceCooldowns.set(originKey, nextActionAt);
-    syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
-      inFlight: inFlightLocks.length > 0,
-      inFlightCount: inFlightLocks.length,
-      nextActionAt,
-      insufficientManpower: foundUnaffordable,
-      noTargetInRange: !foundUnaffordable
-    });
+    reportMarchWait(input, musterTile, originKey, playerId, { blockedBy, routeBlockedBy: routeBlockedBy && { x: routeBlockedBy.x, y: routeBlockedBy.y, ownerId: routeBlockedBy.ownerId }, foundUnaffordable, inFlightCount: inFlightLocks.length });
     return false;
   }
 

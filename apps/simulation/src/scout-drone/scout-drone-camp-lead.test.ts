@@ -162,12 +162,36 @@ describe("scout drone camp lead", () => {
     expect(campLooks(h)).toHaveLength(0);
   });
 
-  it("a guided route a known rival border cuts short of the camp is an ordinary flight", () => {
-    const tiles = [...homeRow(), camp(2, 30), ...[0, 1, 2, 3, 4].map((x) => land(x, 25, { ownerId: "rival", ownershipState: "SETTLED" }))];
-    const h = harness(tiles, undefined, (_p, _x, y) => y === 25, { trackExplored: true, liveCampKeys: () => ["2,30"] });
-    h.playerMap.get("me")!.scoutChargeSpends = Array.from({ length: SCOUT_DRONE_MAX_CHARGES }, () => 1_000);
+  // Regression (first-15 round 2, pt-newcomer): the free flight to the camp turned back at House Pellbrook's
+  // border; the camp stayed the lead, the retry ("Stop moved · House Pellbrook border") was charged 7/8 -> 5/8,
+  // and the player skipped the step. A camp whose guided route a known border cuts short is no longer the lead,
+  // its stale route is refused without a charge, and the next camp the drone can reach becomes the lead.
+  const rivalRow = (y: number): DomainTileState[] => [0, 1, 2, 3, 4].map((x) => land(x, y, { ownerId: "rival", ownershipState: "SETTLED" }));
+
+  it("never names a camp behind a known rival border, and refuses its stale route without a charge", () => {
+    const h = harness([...homeRow(), camp(2, 30), ...rivalRow(25)], undefined, (_p, _x, y) => y === 25, { trackExplored: true, liveCampKeys: () => ["2,30"] });
+    expect(h.runtime.campLeadFor("me")).toBeUndefined();
     h.exploreRoute(GUIDED, "me", "cut");
-    expect(h.events.at(-1)).toMatchObject({ eventType: "COMMAND_REJECTED", code: "SCOUT_NO_CHARGES" });
-    expect(h.runtime.gauge()).toMatchObject({ campLeadRoutesCutShort: 1, campLeadFreeFlights: 0 });
+    expect(h.events.at(-1)).toMatchObject({ eventType: "COMMAND_REJECTED", code: "SCOUT_LEAD_BLOCKED" });
+    expect(h.playerMap.get("me")!.scoutChargeSpends ?? []).toHaveLength(0);
+    expect(h.runtime.gauge()).toMatchObject({ campLeadFlightsRefusedBlocked: 1, campLeadFreeFlights: 0 });
+  });
+
+  it("picks the next camp the drone can reach when the nearest is cut off", () => {
+    // The nearer camp (2, 30) sits past the rival row; (30, 10) is farther but open.
+    const h = harness([...homeRow(), camp(2, 30), camp(30, 10), ...rivalRow(25)], undefined, (_p, _x, y) => y === 25, { trackExplored: true, liveCampKeys: () => ["2,30", "30,10"] });
+    expect(h.runtime.campLeadFor("me")).toEqual({ x: 30, y: 10 });
+    expect(h.runtime.gauge().campLeadsSkippedBlocked).toBeGreaterThan(0);
+  });
+
+  it("keeps the guided flight free when a border it could not see turns it back: nothing charged, nothing refunded", () => {
+    // The rival row is in fog at launch, so the camp is still the lead; the drone meets the border in flight.
+    const h = harness([...homeRow(), camp(2, 30), ...rivalRow(25)], undefined, (_p, _x, y) => y !== 25, { trackExplored: true, liveCampKeys: () => ["2,30"] });
+    h.exploreRoute(GUIDED, "me", "free");
+    expect(h.events.at(-1)).toMatchObject({ eventType: "COMMAND_RESOLVED", commandId: "free" });
+    const planned = h.runtime.flightFor("me")!;
+    h.advanceTo(planned.landsAt + 60_000);
+    expect(h.playerMap.get("me")!.scoutChargeSpends ?? []).toHaveLength(0);
+    expect(h.runtime.gauge()).toMatchObject({ borderTurnBacks: 1, chargesRefunded: 0 });
   });
 });

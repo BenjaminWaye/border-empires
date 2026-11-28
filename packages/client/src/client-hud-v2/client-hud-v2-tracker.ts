@@ -76,6 +76,8 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
       needs.push(required <= input.manpowerCap
         ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)}`, ...at }
         : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: `Target needs ${Math.ceil(required)}, over manpower cap`, ...at });
+    } else if (flag.routeBlockedBy) {
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
     } else if (flag.noTargetInRange) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: "No target in range", ...at });
     }

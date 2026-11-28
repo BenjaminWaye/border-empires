@@ -10,6 +10,7 @@ import {
   planScoutDroneRoute,
   planScoutDroneWaypointFlight,
   scoutDroneRouteDeadEnd,
+  scoutLeadRouteStops,
   SCOUT_DRONE_MAX_STOPS,
   extendScoutDroneFlight,
   scoutDroneStepIndexAt,
@@ -290,6 +291,10 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
   const campLeads = createScoutCampLeadFlights({
     ...deps,
     nearestAfc,
+    leadRouteReaches: (playerId, launch, lead) => {
+      const flight = planScoutDroneWaypointFlight(launch, scoutLeadRouteStops(launch, lead, deps.worldWidth, deps.worldHeight), deps.now(), worlds.known(playerId));
+      return Boolean(flight && flight.endReason !== "BLOCKED" && flight.targetX === lead.x && flight.targetY === lead.y);
+    },
     flushVision: (playerId, commandId) => deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId, tileDeltas: [] })
   });
 
@@ -391,7 +396,10 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       const targetOwnerId = deps.tiles().get(keyOf(first.x, first.y))?.ownerId;
       if (targetOwnerId && isOwnOrAllied(actor.id, targetOwnerId)) return reject(command, "SCOUT_TARGET_HOME", "explore past your own land");
       // The guide's flight to its camp lead (scout-drone-camp-lead.ts): checked here, never trusted from the client.
-      const guided = campLeads.guidedFlight(actor.id, stops);
+      const guidedOrBlocked = campLeads.guidedFlight(actor.id, stops);
+      // The client's lead was stale: a border now cuts this camp off. Say so, charge nothing; the guide moves on.
+      if (guidedOrBlocked && "blocked" in guidedOrBlocked) return reject(command, "SCOUT_LEAD_BLOCKED", "a rival border blocks the way to this camp: no charge, the guide picks another");
+      const guided = guidedOrBlocked;
       const launch = guided?.launch ?? nearestAfc(actor.id, first);
       if (!launch) return reject(command, "SCOUT_NO_AFC", "scout drones launch from an active AFC");
       // A border the player can see, right past their land: say so, and spend no charge on a flight that finds nothing.
@@ -400,8 +408,9 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       if (!guided && stops.length > charges.available(actor.id, now)) return refuseNoCharges(command);
       const flight = planScoutDroneWaypointFlight(launch, stops, now, world);
       if (!flight) return reject(command, "SCOUT_NO_PATH", "no clear way out from your AFC toward that tile");
-      // Free only when it reaches the camp: a border the player knows of that cuts it short makes it an ordinary flight.
-      const campLead = guided && campLeads.confirmFree(flight, guided.lead) ? guided.lead : undefined;
+      // The guided flight is always free: one a border cuts short is counted, never charged (first-15 round 2).
+      if (guided) campLeads.confirmFree(flight, guided.lead);
+      const campLead = guided?.lead;
       if (!campLead && stops.length > charges.available(actor.id, now)) return refuseNoCharges(command);
       // One charge per stop it will actually reach: a route cut short at a rival border costs less.
       if (!campLead) charges.spend(actor.id, flight.waypoints?.length ?? 1, now);

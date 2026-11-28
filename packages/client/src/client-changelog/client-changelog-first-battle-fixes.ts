@@ -13,6 +13,11 @@ export const FIRST_BATTLE_FIXES_ENTRY: Omit<ClientChangelogEntry, "createdAt"> =
     "Garrison is greyed out on a tile under attack, with how long until it is free",
     "Chronicle Ahead lists marching flags and attacks under way",
     "Tiles lost while you are playing no longer show under Lost while you were away",
-    "The Under attack banner no longer covers the close buttons of open sheets"
+    "The Under attack banner no longer covers the close buttons of open sheets",
+    "A march sent against one House no longer attacks another House on the way; it stops and says whose land blocks it",
+    "Attacking several tiles reuses the flag still being raised instead of cancelling the rest as flags full",
+    "A flag's Combat reports include the manual attacks it paid for",
+    "The March To prompt is no longer squeezed into a narrow box on phones",
+    "The guide's free drone flight only goes to a camp it can reach past known borders, and is never charged"
   ]
 };

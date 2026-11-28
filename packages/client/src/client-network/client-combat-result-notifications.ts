@@ -1,6 +1,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { combatResultLostOrigin, focusFromAlert } from "../client-alerts/client-alerts.js";
+import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 
 type CombatFeedEntry = {
@@ -36,7 +37,8 @@ export const notifyCombatResult = (
   if (flagKey) recordMusterCombatReport(state, msg, flagKey, resultAlert);
   // A flag fight that cost the tile it launched from interrupts like a manual one: otherwise the only sign was the
   // "Under attack · 1 tile lost" banner, with no reason (2026-11-28 playtest).
-  const quiet = Boolean(flagKey) && !combatResultLostOrigin(msg);
+  // Only the flag's own auto-fire stays in the feed: a manual attack the flag paid for still gets its card.
+  const quiet = Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId) && !combatResultLostOrigin(msg);
   if (!predictedAlreadyShown && !silentExpandSuccess) {
     deps.appendFeedEntry({
       title: resultAlert.title, text: resultAlert.detail, type: "combat",

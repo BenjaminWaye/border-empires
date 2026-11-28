@@ -84,6 +84,8 @@ type MusterStatusPatch = {
   unfundableTarget?: UnfundableTarget | undefined;
   // MARCH: the fight (anyone's) holding up the next step toward the target; see MusterState.blockedByFight.
   blockedByFight?: { x: number; y: number } | undefined;
+  // MARCH: another House's tile is the only way on; see MusterState.routeBlockedBy.
+  routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
   // ADVANCE only: raise the flag's capLevel (never lowered) so it can stage
   // its scaled effort -- see maybeAdvanceFire. Omitted leaves capLevel as is.
   capLevel?: number | undefined;
@@ -131,6 +133,9 @@ export const syncMusterStatus = <TDelta>(
     muster.unfundableTarget?.required === patch.unfundableTarget?.required &&
     muster.blockedByFight?.x === patch.blockedByFight?.x &&
     muster.blockedByFight?.y === patch.blockedByFight?.y &&
+    muster.routeBlockedBy?.x === patch.routeBlockedBy?.x &&
+    muster.routeBlockedBy?.y === patch.routeBlockedBy?.y &&
+    muster.routeBlockedBy?.ownerId === patch.routeBlockedBy?.ownerId &&
     (patch.capLevel === undefined || patch.capLevel === muster.capLevel)
   ) {
     return;
@@ -148,6 +153,7 @@ export const syncMusterStatus = <TDelta>(
       insufficientManpower: patch.insufficientManpower || undefined,
       unfundableTarget: patch.unfundableTarget,
       blockedByFight: patch.blockedByFight,
+      routeBlockedBy: patch.routeBlockedBy,
       ...(patch.capLevel !== undefined ? { capLevel: patch.capLevel } : {})
     }
   };
