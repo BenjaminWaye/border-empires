@@ -31,6 +31,8 @@ export type ChronicleInput = {
   nowMs: number;
   /** The read watermark when the Chronicle opened: losses after it are pinned to the top. */
   awaySince?: number | undefined;
+  /** When this play session began: a loss after it happened while the player was here, not away. */
+  awayUntil?: number | undefined;
   /** The latest respawn notice, so the headline can say the empire was wiped out and restarted. */
   respawn?: ChronicleRespawn | undefined;
   /** The server's welcome-back summary (client-welcome-back.ts). */
@@ -90,7 +92,9 @@ type ChronicleGroup = { heading: string; cards: PersonalActivityCard[] };
  * returning player sees their plan working before the damage
  * (docs/visit-as-a-turn.md §2.1). Lifted cards are not repeated below.
  */
-export const chronicleGroups = (cards: readonly PersonalActivityCard[], me: string, rivalFilter: string, nowMs: number, awaySince?: number): ChronicleGroup[] => {
+export const chronicleGroups = (
+  cards: readonly PersonalActivityCard[], me: string, rivalFilter: string, nowMs: number, awaySince?: number, awayUntil?: number
+): ChronicleGroup[] => {
   const groups: ChronicleGroup[] = [];
   const sorted = [...cards].sort((a, b) => b.occurredAt - a.occurredAt).filter((card) => !rivalFilter || cardCounterparties(card, me).includes(rivalFilter));
   const unread = (card: PersonalActivityCard): boolean => awaySince !== undefined && card.occurredAt > awaySince;
@@ -99,7 +103,10 @@ export const chronicleGroups = (cards: readonly PersonalActivityCard[], me: stri
     (card.kind === "COMBAT" && card.attackerId === me) || (card.kind === "COMBAT_GROUP" && card.role === "ATTACKER");
   const isAwayResult = (card: PersonalActivityCard): boolean =>
     unread(card) && (activityCardTone(card, me) === "gain" || card.kind === "BUILDING_COMPLETED" || card.kind === "WAYSTATION_ACTIVATED");
-  const isAwayLoss = (card: PersonalActivityCard): boolean => unread(card) && activityCardTone(card, me) === "loss" && !ownAttack(card);
+  // A loss while the player was in the game is not "lost while you were away" (2026-11-28 playtest: tiles taken
+  // while Priya watched were filed there); it stays in its day.
+  const whileAway = (card: PersonalActivityCard): boolean => awayUntil === undefined || card.occurredAt <= awayUntil;
+  const isAwayLoss = (card: PersonalActivityCard): boolean => unread(card) && whileAway(card) && activityCardTone(card, me) === "loss" && !ownAttack(card);
   const awayResults = sorted.filter(isAwayResult);
   if (awayResults.length > 0) groups.push({ heading: AWAY_RESULTS_HEADING, cards: awayResults });
   const awayLosses = sorted.filter(isAwayLoss);
@@ -199,7 +206,7 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
     const msg = input.error ?? (input.loading ? "Loading…" : "No activity yet");
     return `${head}${chronicleSurveysHtml(openSurveys)}<div class="v2s-empty">${esc(msg)}</div>`;
   }
-  const groups = chronicleGroups(timeline.cards, input.me, input.rivalFilter, input.nowMs, input.awaySince);
+  const groups = chronicleGroups(timeline.cards, input.me, input.rivalFilter, input.nowMs, input.awaySince, input.awayUntil);
   // Lifted groups (unread results and losses) span days, so their rows name the day.
   const isLifted = (g: ChronicleGroup): boolean => g.heading === AWAY_RESULTS_HEADING || g.heading === AWAY_LOSSES_HEADING;
   const groupHtml = (g: ChronicleGroup): string =>

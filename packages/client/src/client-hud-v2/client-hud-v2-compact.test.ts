@@ -44,7 +44,7 @@ describe("compact tracker", () => {
   });
 
   it("counts queued expansions on the folded line, since each one keeps spending manpower", () => {
-    expect(trackerSummaryHtml(tracker({ waypoints: [{ x: 1, y: 1, paused: false }, { x: 2, y: 2, paused: false }] }))).toContain("→ 2 queued");
+    expect(trackerSummaryHtml(tracker({ waypoints: [{ x: 1, y: 1, status: "", waiting: false }, { x: 2, y: 2, status: "", waiting: false }] }))).toContain("→ 2 queued");
     expect(trackerSummaryHtml(tracker())).not.toContain("queued");
   });
 

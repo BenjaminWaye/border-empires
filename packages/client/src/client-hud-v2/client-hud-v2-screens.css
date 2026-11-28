@@ -244,8 +244,11 @@ body.hud-v2-screen-afc #side-panel {
 .v2d-emp { display: grid; justify-items: center; gap: 4px; padding: 14px 8px; background: var(--v2-well); border: 1px solid var(--v2-line); }
 .v2d-emp:hover { border-color: var(--v2-gold); }
 /* min-width/max-width: a long name ("KonradsDelikatessKörv") ran off its card and pushed the crest aside. */
-.v2d-emp { min-width: 0; }
-.v2d-emp-name { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-family: var(--v2-display); font-size: 14px; font-weight: 700; }
+.v2d-emp { min-width: 0; container-type: inline-size; }
+/* The card is the size container: --v2d-word (the name's longest word, set inline) scales the font down so a long
+   word fits its card whole ("COPPERGAT / E" broke mid-word on phones). overflow-wrap: anywhere is the last resort
+   for a word too long even at the smallest size. */
+.v2d-emp-name { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-family: var(--v2-display); font-size: 14px; font-size: clamp(10px, calc(100cqi / (var(--v2d-word, 1) * 0.8)), 14px); font-weight: 700; }
 /* The "No empires met yet" note sits in the card grid: span every column, not one 104px cell. */
 .v2d-grid > .v2s-empty { grid-column: 1 / -1; }
 .v2d-emp-stance { font-family: var(--v2-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--v2-soft); text-transform: uppercase; }

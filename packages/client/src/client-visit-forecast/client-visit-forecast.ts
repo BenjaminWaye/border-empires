@@ -3,7 +3,7 @@
 // screen's growth estimate, the victory hold clock). It promises nothing it can't see: queued work that has
 // not started gets a count, not a time. Pure; client-visit-forecast-state.ts reads ClientState into the input.
 
-export type ForecastKind = "builds" | "paused" | "queue" | "planned" | "expansions" | "manpower_batch" | "manpower_full" | "town_ready" | "hold_own" | "hold_rival" | "truce_end";
+export type ForecastKind = "flags" | "attacks" | "builds" | "paused" | "queue" | "planned" | "expansions" | "manpower_batch" | "manpower_full" | "town_ready" | "hold_own" | "hold_rival" | "truce_end";
 
 export type ForecastItem = {
   kind: ForecastKind;
@@ -23,8 +23,12 @@ export type ForecastInput = {
   queued: number;
   /** Entries planned past the server's queue: kept in this browser only, so they start only while the game is open. */
   planned: number;
-  /** Queued Expand To targets, and how many of them are waiting for manpower. */
-  expansions: { total: number; paused: number };
+  /** The player's muster flags that are marching or advancing (a HOLD flag only waits, so it is not "underway"). */
+  flags?: ReadonlyArray<{ x: number; y: number; mode: "MARCH" | "ADVANCE"; targetX?: number | undefined; targetY?: number | undefined; fightX?: number | undefined; fightY?: number | undefined }>;
+  /** The player's own attacks already sent: fighting, marching to the fight, or parked until their flag fills. */
+  attacks?: number;
+  /** Queued Expand To targets, how many are waiting for manpower, and how many are held up otherwise (no way there, stuck). */
+  expansions: { total: number; paused: number; held?: number };
   manpower: {
     current: number;
     cap: number;
@@ -75,8 +79,32 @@ const RETURN_REASON: Partial<Record<ForecastKind, string>> = {
   truce_end: "a truce ends"
 };
 
+/** Flags shown one per row before the rest fold into a count. */
+export const FORECAST_FLAG_CAP = 3;
+
+const flagText = (flag: NonNullable<ForecastInput["flags"]>[number]): string => {
+  const at = `Flag (${flag.x}, ${flag.y})`;
+  const fighting = flag.fightX !== undefined && flag.fightY !== undefined ? `, fighting at (${flag.fightX}, ${flag.fightY})` : "";
+  if (flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) return `${at} is marching on (${flag.targetX}, ${flag.targetY})${fighting}`;
+  return `${at} is advancing on nearby enemies${fighting}`;
+};
+
+/**
+ * Fights and marches first: they are what is moving right now (2026-11-28 playtest: Ahead said "Nothing is
+ * underway" while a march and a flag were active, because only builds, expansions and refills were listed).
+ */
+const combatItems = (input: ForecastInput): ForecastItem[] => {
+  const flags = input.flags ?? [];
+  const items: ForecastItem[] = flags.slice(0, FORECAST_FLAG_CAP).map((flag) => ({ kind: "flags", text: flagText(flag), focus: { x: flag.x, y: flag.y } }));
+  const more = flags.length - FORECAST_FLAG_CAP;
+  if (more > 0) items.push({ kind: "flags", text: `${more} more flag${more === 1 ? " is" : "s are"} marching or advancing` });
+  const attacks = input.attacks ?? 0;
+  if (attacks > 0) items.push({ kind: "attacks", text: `${count(attacks)} attack${attacks === 1 ? " is" : "s are"} under way` });
+  return items;
+};
+
 const workItems = (input: ForecastInput): ForecastItem[] => {
-  const items: ForecastItem[] = [];
+  const items: ForecastItem[] = combatItems(input);
   const running = input.active.filter((slot) => !slot.paused);
   const paused = input.active.length - running.length;
   const only = running[0];
@@ -91,9 +119,13 @@ const workItems = (input: ForecastInput): ForecastItem[] => {
   if (paused > 0) items.push({ kind: "paused", text: `${paused} build${paused === 1 ? " is" : "s are"} paused by an attack on the tile` });
   if (input.queued > 0) items.push({ kind: "queue", text: `${count(input.queued)} more queued: each starts when a slot is free` });
   if (input.planned > 0) items.push({ kind: "planned", text: `${count(input.planned)} more planned past the queue: ${input.planned === 1 ? "it starts" : "they start"} only while the game is open` });
-  const { total, paused: waiting } = input.expansions;
-  if (total > 0) {
-    const note = waiting === 0 ? "" : waiting === total ? " (waiting for manpower)" : ` (${waiting} waiting for manpower)`;
+  const { total, paused: waiting, held = 0 } = input.expansions;
+  if (total > 0 && held >= total) {
+    // None of them is claiming: "keep claiming" was false (first-15 playtest round 2). The tracker says why per row.
+    items.push({ kind: "expansions", text: `${total} queued expansion${total === 1 ? " is" : "s are"} held up: see the tracker` });
+  } else if (total > 0) {
+    const parts = [...(waiting > 0 ? [waiting === total ? "waiting for manpower" : `${waiting} waiting for manpower`] : []), ...(held > 0 ? [`${held} held up`] : [])];
+    const note = parts.length > 0 ? ` (${parts.join(", ")})` : "";
     items.push({ kind: "expansions", text: `${total} queued expansion${total === 1 ? " keeps" : "s keep"} claiming toward ${total === 1 ? "its target" : "their targets"}${note}` });
   }
   return items;

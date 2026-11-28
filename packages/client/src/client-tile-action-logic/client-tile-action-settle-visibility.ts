@@ -17,6 +17,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { queuedDevelopmentActionExists } from "../client-development-queue/client-development-queue.js";
 import { garrisonCostText, townRingGarrisonTiles } from "../client-town-ring-garrison/client-town-ring-garrison.js";
+import { formatSiegeRemaining, ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 import { tileActionAvailability, type TileActionLogicDeps } from "./client-tile-action-logic.js";
 
 /** "Instant (N free left)" during the first lifetime garrisons, else the timer with its terrain note. */
@@ -49,8 +50,13 @@ export const settleActionsForFrontierTile = (
   // beacon row to point at, the reason itself names the way out.
   const toward = frontierOutOfReach ? relayBeaconTowardAction(state, tile) : undefined;
   const outOfReachReason = toward ? OUT_OF_REACH_LABEL : `${OUT_OF_REACH_LABEL} · Relay Beacon extends reach`;
+  // The sim refuses SETTLE on a tile an enemy is attacking ("tile is under attack", runtime.ts), so the row
+  // says so instead of failing on tap (2026-11-28 playtest: Garrison was offered, then "Action failed").
+  const nowMs = Date.now();
+  const siege = ownTileSiegeAt(state, tile.x, tile.y, nowMs);
+  const underAttackReason = siege ? `Under attack by ${siege.attackerName} · free in ${formatSiegeRemaining(siege.resolvesAt - nowMs)}` : undefined;
   const withReachGate = ([eligible, reason, cost]: [boolean, string, string]): [boolean, string, string] =>
-    frontierOutOfReach ? [false, outOfReachReason, cost] : [eligible, reason, cost];
+    underAttackReason ? [false, underAttackReason, cost] : frontierOutOfReach ? [false, outOfReachReason, cost] : [eligible, reason, cost];
 
   const isSettling = (tileKey: string): boolean => state.settleProgressByTile.has(tileKey) || queuedDevelopmentActionExists(state, tileKey, "SETTLE");
   const ringCount = townRingGarrisonTiles(state, tile, isSettling).length;

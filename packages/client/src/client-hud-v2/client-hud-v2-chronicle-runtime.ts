@@ -26,6 +26,9 @@ import { occupationSurveyController } from "../client-occupation-survey.js";
 // The newest release note the Chronicle has been opened past. Opening the Chronicle answers the button's badge:
 // it read 117 after the player had read Yours, because unseen release notes only cleared on the Updates tab
 // (playtest 2026-11-18). The Updates tab keeps its own count until it is opened.
+/** When this page load began: Chronicle losses after it happened while the player was playing, not away. */
+const CHRONICLE_SESSION_STARTED_AT = Date.now();
+
 const CHRONICLE_BADGE_SEEN_KEY = "border-empires-chronicle-badge-seen-v1";
 let badgeSeenAt: number | undefined;
 const chronicleBadgeSeenAt = (): number => (badgeSeenAt ??= Number(storageGet(CHRONICLE_BADGE_SEEN_KEY)) || 0);
@@ -73,6 +76,7 @@ export const renderChronicle = (deps: HudV2Deps): void => {
       techName: (id) => state.techCatalog.find((t) => t.id === id)?.name,
       nowMs: Date.now(),
       awaySince: screen.chronicleAwaySince,
+      awayUntil: CHRONICLE_SESSION_STARTED_AT,
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(),
       progress: chronicleProgressForState(state),

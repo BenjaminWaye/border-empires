@@ -32,6 +32,41 @@ describe("muster combat history", () => {
     // Flag fights stay off the alert card the feed mirrors warn/error onto (client-feed-alert-surface.ts).
     for (const [entry] of appendFeedEntry.mock.calls) expect(entry).toMatchObject({ feedOnly: true });
   });
+  // Regression (first-15 round 2, Mark): a flag's attack was beaten back and took its launch tile; the only sign
+  // was "Under attack · 1 tile lost". A lost launch tile now gets the alert card, with the reason.
+  it("raises the alert card when a flag fight loses its launch tile", () => {
+    const state = stateFor(); const showCaptureAlert = vi.fn(); const appendFeedEntry = vi.fn();
+    const beaten = { ...result("lost"), attackerWon: false, changes: [{ x: 3, y: 3, ownerId: "barbarian-1", ownershipState: "FRONTIER" }] };
+    const lostAlert = { title: "Attack Beaten Back", detail: "lost our launch tile (3, 3)", tone: "warn" as const };
+    notifyCombatResult(state, beaten, { targetTileBefore: undefined, originTileBefore: undefined }, "9,9", {
+      keyFor: (x, y) => `${x},${y}`, combatResolutionAlert: () => lostAlert,
+      wasPredictedCombatAlreadyShown: () => false, appendFeedEntry, showCaptureAlert
+    });
+    expect(showCaptureAlert).toHaveBeenCalledOnce();
+    expect(appendFeedEntry.mock.calls[0]?.[0]).not.toHaveProperty("feedOnly");
+    expect(musterCombatReports(state, "9,9")).toHaveLength(1);
+  });
+  // Regression (first-15 round 2, pt-predator): a flag's Combat reports stayed empty while the Chronicle listed
+  // the assaults it paid for. Manual attacks are muster-funded too; they now file under the flag that funded
+  // them (on the launch tile, else the nearest within the 10-tile funding radius) and keep their alert card.
+  it("files a manual attack under the flag that funded it, and still shows its card", () => {
+    const state = stateFor(); const showCaptureAlert = vi.fn();
+    state.tiles.set("629,282", { x: 629, y: 282, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", muster: { ownerId: "me", amount: 0, mode: "HOLD", updatedAt: 0 } } as never);
+    // Across the map seam from the launch tile (wraps at 640).
+    state.tiles.set("2,283", { x: 2, y: 283, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", muster: { ownerId: "me", amount: 0, mode: "HOLD", updatedAt: 0 } } as never);
+    const msg = { commandId: "manual-attack-7", attackType: "ATTACK", origin: { x: 630, y: 283 }, target: { x: 631, y: 283 }, attackerWon: true };
+    const flagKey = musterReportFlagKey(state, msg);
+    expect(flagKey).toBe("629,282");
+    notifyCombatResult(state, msg, { targetTileBefore: undefined, originTileBefore: undefined }, flagKey, {
+      keyFor: (x, y) => `${x},${y}`, combatResolutionAlert: () => alert,
+      wasPredictedCombatAlreadyShown: () => false, appendFeedEntry: vi.fn(), showCaptureAlert
+    });
+    expect(musterCombatReports(state, "629,282")).toHaveLength(1);
+    expect(showCaptureAlert).toHaveBeenCalledOnce();
+    // No flag in range: nothing to file it under.
+    expect(musterReportFlagKey(state, { ...msg, origin: { x: 300, y: 100 } })).toBeUndefined();
+  });
+
   it("keeps normal manually dispatched result notifications", () => {
     const state = stateFor(); const showCaptureAlert = vi.fn();
     const msg = { ...result("manual"), commandId: "manual-attack" };
