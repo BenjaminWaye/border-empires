@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { coverFromTop } from "./client-hud-v2-compact-camera.js";
+import { empireCardNameHtml } from "./client-hud-v2-diplomacy.js";
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const compact = read("./client-hud-v2-compact.css");
@@ -79,6 +80,14 @@ describe("short phone layout", () => {
     expect(rulesFor(desktopScreens, ".v2d-grid > .v2s-empty")).toContain("grid-column: 1 / -1");
     expect(rulesFor(desktopScreens, ".v2d-emp")).toContain("min-width: 0");
     expect(rulesFor(desktopScreens, ".v2d-emp-name")).toContain("overflow-wrap: anywhere");
+  });
+
+  // First-15 playtest round 2: "House Coppergate" broke mid-word as "COPPERGAT / E". The card is a size container and
+  // the name's longest word (set inline by empireCardNameHtml) scales the font, so a word fits whole.
+  it("shrinks a long empire name to its longest word instead of breaking the word", () => {
+    expect(rulesFor(desktopScreens, ".v2d-emp")).toContain("container-type: inline-size");
+    expect(rulesFor(desktopScreens, ".v2d-emp-name")).toContain("calc(100cqi / (var(--v2d-word, 1) * 0.8))");
+    expect(empireCardNameHtml("House Coppergate")).toContain("--v2d-word:10");
   });
 });
 

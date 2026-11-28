@@ -20,6 +20,14 @@ describe("visit forecast", () => {
     expect(visitForecast(input())).toEqual({ items: [] });
   });
 
+  // First-15 playtest round 2: "3 queued expansions keep claiming" while none of them had moved in six minutes.
+  it("doesn't say queued expansions keep claiming when they are held up", () => {
+    const allHeld = visitForecast(input({ expansions: { total: 3, paused: 0, held: 3 } }));
+    expect(allHeld.items.map((item) => item.text)).toEqual(["3 queued expansions are held up: see the tracker"]);
+    const someHeld = visitForecast(input({ expansions: { total: 3, paused: 1, held: 1 } }));
+    expect(someHeld.items.map((item) => item.text)).toEqual(["3 queued expansions keep claiming toward their targets (1 waiting for manpower, 1 held up)"]);
+  });
+
   it("names a single build with its tile, sums several, and gives queued work a count instead of a time", () => {
     const one = visitForecast(input({ active: [{ label: "Fort", x: 3, y: 4, remainingMs: 40_000 }] }));
     expect(one.items).toEqual([{ kind: "builds", text: "Fort at (3, 4) finishes in 40s", inMs: 40_000, focus: { x: 3, y: 4 } }]);

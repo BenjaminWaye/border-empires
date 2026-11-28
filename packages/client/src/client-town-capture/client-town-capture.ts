@@ -24,6 +24,8 @@ export type TownCaptureInfo = {
   destroyed: boolean;
   surveyReports?: OccupationSurveyReport[];
   onJumpToTown: () => void;
+  /** Set by showTownCaptureOverlay: the town's garrison state when it was captured (townCaptureCardStale). */
+  garrisonAtCapture?: TownCaptureGarrisonStatus | undefined;
 };
 
 const tierLabel = (tier: TownPopulationTier): string =>
@@ -45,6 +47,7 @@ let waiting: { info: TownCaptureInfo; timer: ReturnType<typeof setInterval> } | 
  * deal screen mid-draft, and the draft was lost (2026-11-14 playtest). It appears once the deal closes.
  */
 export const showTownCaptureOverlay = (info: TownCaptureInfo): void => {
+  info = { ...info, garrisonAtCapture: info.destroyed ? undefined : townCaptureGarrisonStatus(info.x, info.y) };
   if (!document.querySelector(DEAL_OPEN_SELECTOR)) {
     presentTownCaptureOverlay(info);
     return;
@@ -65,9 +68,30 @@ export const showTownCaptureOverlay = (info: TownCaptureInfo): void => {
   waiting = { info, timer };
 };
 
+/**
+ * The card waits behind open sheets, other cards and deals, sometimes for minutes. A town the player garrisoned in
+ * that time is one they already know is theirs: "You captured this town" then read as wrong, over a town they had
+ * just garrisoned from the Towns list (first-15 playtest round 2). Such a card is dropped.
+ */
+export const townCaptureCardStale = (atCapture: TownCaptureGarrisonStatus | undefined, now: TownCaptureGarrisonStatus | undefined): boolean => {
+  if (atCapture?.status !== "ungarrisoned") return false;
+  if (now?.status === "garrisoned") return true;
+  // Auto-garrison sends one by itself within moments of the capture, so "on its way" is only the player's own doing
+  // when auto-garrison was off: with it on, a card held for a moment must still celebrate the capture.
+  return now?.status === "on_its_way" && !atCapture.auto;
+};
+
 // Behind any other full-screen card (waystation, survey) rather than over it: one card at a time.
 const presentTownCaptureOverlay = (info: TownCaptureInfo): void =>
-  enqueueFullscreenCard({ key: "town-capture", show: (close) => mountTownCaptureOverlay(info, close) });
+  enqueueFullscreenCard({
+    key: "town-capture",
+    show: (close) => {
+      if (!townCaptureCardStale(info.garrisonAtCapture, townCaptureGarrisonStatus(info.x, info.y))) return mountTownCaptureOverlay(info, close);
+      // Nobody read its survey clues: release the popup hold and leave them to present on their own.
+      occupationSurveyController.endCapture([]);
+      return undefined;
+    }
+  });
 
 const mountTownCaptureOverlay = (info: TownCaptureInfo, close: () => void): HTMLElement => {
   const existing = document.getElementById("town-capture-overlay");

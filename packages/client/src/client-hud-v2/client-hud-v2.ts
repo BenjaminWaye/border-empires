@@ -10,6 +10,7 @@ import { warOpponentIds } from "../client-alliance/client-war-status.js";
 import { latestOwnFight } from "../client-detached-attacks/client-detached-attacks.js";
 import { musterFlagCap } from "@border-empires/shared";
 import { clearAllWaypoints } from "../client-waypoint-action-handlers.js";
+import { trackerWaypoints } from "./client-hud-v2-waypoint-status.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upgrade-ready.js";
 import { deriveDevelopmentPanelData } from "../client-development-panel/client-development-html.js";
@@ -376,7 +377,7 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
     slotsOpen: slotsFold.open,
     slotsPulse: slotPulse(trackerScan.buildSlots.busy, trackerScan.queue.length, nowMs),
     capture,
-    waypoints: state.waypoint.map((w) => ({ x: w.target.x, y: w.target.y, paused: Boolean(w.pausedForManpower) })),
+    waypoints: trackerWaypoints(state.waypoint),
     nextSteps: nextStepsForState(state, trackerScan.nextStep),
     food,
     foodOpen: foodFold.open,

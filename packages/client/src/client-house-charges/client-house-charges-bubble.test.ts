@@ -37,6 +37,21 @@ describe("sealed charges bubble", () => {
     expect(root()?.textContent).toContain("Your House has handed you 3 sealed charges. Keep 2.");
   });
 
+  // First-15 playtest round 2: the guide card, this note and a Waystation prompt stacked over the map, and the note
+  // covered the guide's mark. The note waits while the guide card is open; the cards stay.
+  it("holds the note back while the guide card is open, and brings it back after", () => {
+    const guide = document.createElement("div");
+    guide.id = "tutorial-guide-root";
+    guide.innerHTML = `<section class="tg-card"></section>`;
+    document.body.appendChild(guide);
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 2_000, false, () => {});
+    expect(root()?.querySelector(".hcb-orb")).not.toBeNull();
+    expect(root()?.querySelector(".hcb-speech")).toBeNull();
+    guide.querySelector(".tg-card")?.setAttribute("hidden", "");
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 2_100, false, () => {});
+    expect(root()?.querySelector(".hcb-speech")).not.toBeNull();
+  });
+
   it("closing the note hides only the text; the cards stay", () => {
     const state = { houseCharges: deal, activePanel: null };
     syncHouseChargesBubble(state, 2_000, false, () => {});

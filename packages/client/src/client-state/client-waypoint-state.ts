@@ -1,4 +1,5 @@
 import type { WaypointPlan } from "../client-waypoint-planner/client-waypoint-planner.js";
+import type { WaypointBlockReason } from "@border-empires/shared";
 
 /**
  * One entry in the client's waypoint queue, plus the anti-thrash bookkeeping
@@ -30,6 +31,13 @@ export type ClientWaypoint = {
   attacksConfirmed?: boolean;
   // Parked because the next leg became an unapproved ATTACK; resumes when the route is clear again.
   pausedForAttack?: boolean;
+  // The planner found no way there this turn (e.g. NO_PATH: beyond your reach). Only the head waypoint runs, so
+  // a blocked head used to hold every expansion behind it, silently (first-15 playtest round 2); it now moves to
+  // the back and the tracker says why. Cleared once a plan reaches the target again.
+  blockedReason?: WaypointBlockReason;
+  // The step that kept failing when this waypoint halted (client-waypoint-halt.ts); cleared once a different step is
+  // enqueued, i.e. the route made progress. The tracker shows it as stuck instead of "spends manpower per tile".
+  stalledKey?: string;
   // Identity of the client-side plan that produced `plan.steps` -- sent to
   // the server alongside the wire projection of those steps (see
   // client-waypoint-persistence.ts's waypointEnqueueWirePayload and

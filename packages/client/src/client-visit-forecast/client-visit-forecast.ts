@@ -27,8 +27,8 @@ export type ForecastInput = {
   flags?: ReadonlyArray<{ x: number; y: number; mode: "MARCH" | "ADVANCE"; targetX?: number | undefined; targetY?: number | undefined; fightX?: number | undefined; fightY?: number | undefined }>;
   /** The player's own attacks already sent: fighting, marching to the fight, or parked until their flag fills. */
   attacks?: number;
-  /** Queued Expand To targets, and how many of them are waiting for manpower. */
-  expansions: { total: number; paused: number };
+  /** Queued Expand To targets, how many are waiting for manpower, and how many are held up otherwise (no way there, stuck). */
+  expansions: { total: number; paused: number; held?: number };
   manpower: {
     current: number;
     cap: number;
@@ -119,9 +119,13 @@ const workItems = (input: ForecastInput): ForecastItem[] => {
   if (paused > 0) items.push({ kind: "paused", text: `${paused} build${paused === 1 ? " is" : "s are"} paused by an attack on the tile` });
   if (input.queued > 0) items.push({ kind: "queue", text: `${count(input.queued)} more queued: each starts when a slot is free` });
   if (input.planned > 0) items.push({ kind: "planned", text: `${count(input.planned)} more planned past the queue: ${input.planned === 1 ? "it starts" : "they start"} only while the game is open` });
-  const { total, paused: waiting } = input.expansions;
-  if (total > 0) {
-    const note = waiting === 0 ? "" : waiting === total ? " (waiting for manpower)" : ` (${waiting} waiting for manpower)`;
+  const { total, paused: waiting, held = 0 } = input.expansions;
+  if (total > 0 && held >= total) {
+    // None of them is claiming: "keep claiming" was false (first-15 playtest round 2). The tracker says why per row.
+    items.push({ kind: "expansions", text: `${total} queued expansion${total === 1 ? " is" : "s are"} held up: see the tracker` });
+  } else if (total > 0) {
+    const parts = [...(waiting > 0 ? [waiting === total ? "waiting for manpower" : `${waiting} waiting for manpower`] : []), ...(held > 0 ? [`${held} held up`] : [])];
+    const note = parts.length > 0 ? ` (${parts.join(", ")})` : "";
     items.push({ kind: "expansions", text: `${total} queued expansion${total === 1 ? " keeps" : "s keep"} claiming toward ${total === 1 ? "its target" : "their targets"}${note}` });
   }
   return items;

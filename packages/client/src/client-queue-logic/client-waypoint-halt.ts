@@ -53,6 +53,7 @@ export const registerWaypointNoProgressTick = (
   waypoint.consecutiveRetries = retries;
   if (retries <= MAX_CONSECUTIVE_WAYPOINT_RETRIES) return;
   waypoint.plan = { ...plan, reachable: false, blockReason: "NO_PATH" };
+  if (waypoint.lastEnqueuedKey) waypoint.stalledKey = waypoint.lastEnqueuedKey;
   // Rotate a halted waypoint to the back and clear its retry bookkeeping, so
   // the waypoints behind it get a turn and this one re-plans cleanly when it
   // next reaches the head. With only one waypoint there is nothing to rotate

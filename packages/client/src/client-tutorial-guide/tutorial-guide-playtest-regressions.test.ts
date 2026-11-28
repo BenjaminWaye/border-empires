@@ -322,7 +322,16 @@ describe("folded guide after Finish", () => {
     expect(folded).not.toContain("steps left");
     const doable = evaluateGuide(stepInput(), doneExcept(["turn-activity", "contest-muster"]));
     if (doable.kind !== "step") throw new Error("expected a step");
-    expect(guideCardHtml(doable, false)).toContain(`<span class="tg-badge">2</span>`);
+    expect(guideCardHtml(doable, false)).toContain(`<span class="tg-badge">${doable.completedCount}/${doable.totalCount}</span>`);
+  });
+
+  // First-15 playtest round 2 (pt-achiever): the badge read "12" while the card's bar read "10/22".
+  it("counts the same way as the card's progress bar", () => {
+    const view = evaluateGuide(stepInput(), doneExcept(["turn-activity", "contest-muster"]));
+    if (view.kind !== "step") throw new Error("expected a step");
+    const html = guideCardHtml(view, false);
+    const bar = html.match(/<span class="tg-count">([^<]+)<\/span>/)?.[1];
+    expect(html.match(/<span class="tg-badge">([^<]+)<\/span>/)?.[1]).toBe(bar);
   });
 });
 

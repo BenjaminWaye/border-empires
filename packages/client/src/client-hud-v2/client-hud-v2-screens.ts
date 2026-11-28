@@ -361,7 +361,7 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     if (tile) {
       closeScreen(deps, { toMap: true });
       focusCamera(deps, tile.x, tile.y);
-    } else forgetSeenEmpireTile(); // stale "seen" label: rescan so the re-render shows "Not discovered yet"
+    } else forgetSeenEmpireTile(); // stale "seen" label: rescan so the re-render shows "Land not on your map yet"
     deps.renderHud();
     return true;
   }
