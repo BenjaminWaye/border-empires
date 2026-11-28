@@ -60,6 +60,25 @@ export const guidePathFinished = (completed: ReadonlySet<string>): boolean => {
 export const guideScopeSteps = (steps: readonly GuideStepDef[], path: GuidePath | undefined): GuideStepDef[] =>
   steps.filter((step) => !step.path || step.path === path);
 
+/**
+ * The other path started after one was finished (Guide complete card or Settings): its own run.
+ * First-15 playtest round 3: trying First battle after finishing Grow your town turned "Guide complete 22/22"
+ * into 18/23 and sent the player back to a shared step. The finished run stays finished.
+ */
+export const guideRunIsSecond = (completed: ReadonlySet<string>): boolean => {
+  const path = activeGuidePath(completed);
+  return path !== undefined && GUIDE_PATHS.some((other) => other !== path && pathChosen(other, completed) && completed.has(GUIDE_PATH_FINISH[other]));
+};
+
+/**
+ * The steps the card counts: the shared ones, the choice card and the active path's steps, or on a second run
+ * only that path's steps. The total grows once, when a path is picked (the choice buttons show by how much).
+ */
+export const guideRunSteps = (steps: readonly GuideStepDef[], completed: ReadonlySet<string>): GuideStepDef[] => {
+  const path = activeGuidePath(completed);
+  return guideRunIsSecond(completed) ? steps.filter((step) => step.path === path) : guideScopeSteps(steps, path);
+};
+
 /** After a path is finished, the path not yet tried: offered on the Guide complete card and in Settings. */
 export const otherGuidePathOffer = (completed: ReadonlySet<string>): GuidePath | undefined => {
   if (!guidePathFinished(completed)) return undefined;

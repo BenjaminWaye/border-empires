@@ -25,7 +25,7 @@ import { turnFinishTitle, turnFinishWhy } from "./tutorial-guide-turn-finish.js"
 import { allianceTreatyLabel } from "../client-fealty/client-fealty.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 import { GUIDE_CHOICE_STEP, GUIDE_GROW_STEPS } from "./tutorial-guide-grow-steps.js";
-import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideScopeSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
+import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
 import { foodSlotHighlights, foodSlotTitle, foodSlotWhy } from "./tutorial-guide-food-slot.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
 import { exploreHighlight, foodCopy, foodTitle, needsTownForBuild, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
@@ -303,7 +303,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
 ];
 
 export type GuideView =
-  | { kind: "done" }
+  /** `newlyCompleted`: steps this evaluation found done (the last ones), for the caller to persist as on a step view. */
+  | { kind: "done"; newlyCompleted: string[] }
   | {
       kind: "step";
       step: GuideStepDef;
@@ -323,9 +324,15 @@ export type GuideView =
       waiting: boolean;
       /** Chapters before this step that wait on something (a first contact, a docking Manifest): the guide comes back to them. */
       laterChapterTitles: string[];
-      /** On the choice card: the path to suggest first (Grow your town when no camp is in reach). */
-      choice?: { recommended: GuidePath };
+      /**
+       * On the choice card: the path to suggest first (Grow your town when no camp is in reach), and how many steps
+       * each path adds to the total, shown on its button so the total's one change is announced.
+       */
+      choice?: { recommended: GuidePath; adds: Readonly<Record<GuidePath, number>> };
     };
+
+const pathStepCount = (path: GuidePath): number => GUIDE_STEPS.filter((s) => s.path === path).length;
+const PATH_STEP_COUNTS: Readonly<Record<GuidePath, number>> = { battle: pathStepCount("battle"), grow: pathStepCount("grow") };
 
 const CHAPTER_ORDER = Object.keys(GUIDE_CHAPTER_TITLES) as GuideChapterId[];
 
@@ -357,13 +364,13 @@ const carriedBySavedProgress = (completed: ReadonlySet<string>): ReadonlySet<str
  */
 export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>): GuideView => {
   const carried = carriedBySavedProgress(completed);
-  // Only the shared steps and the chosen path's steps count: the other path's steps neither tick nor show.
+  // Only the shared steps and the chosen path's steps count (a second run: only its path's): the other path's steps neither tick nor show.
   const path = activeGuidePath(completed);
-  const scope = guideScopeSteps(GUIDE_STEPS, path);
+  const scope = guideRunSteps(GUIDE_STEPS, completed);
   const newlyCompleted = scope.filter((s) => !completed.has(s.id) && !s.acknowledge && (s.isDone(input) || carried.has(s.id))).map((s) => s.id);
   const done = new Set([...completed, ...newlyCompleted, ...(path ? [GUIDE_CHOICE_STEP_ID] : [])]);
   const remaining = scope.filter((s) => !done.has(s.id));
-  if (remaining.length === 0) return { kind: "done" };
+  if (remaining.length === 0) return { kind: "done", newlyCompleted };
   // An acknowledge step (Finish) is only offered once every other step left is
   // waiting on something the player may never meet (no Planetary Defense or
   // rival House nearby), so the guide can always be finished.
@@ -393,6 +400,6 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
     highlightTiles: waiting ? [] : (step.highlight?.(input) ?? []),
     ...(step.anchor && !waiting ? { anchor: typeof step.anchor === "function" ? step.anchor(input) : step.anchor } : {}),
     ...(step.lookFor && !waiting ? { lookFor: step.lookFor } : {}),
-    ...(step.choice && !waiting ? { choice: { recommended: recommendedGuidePath(input) } } : {})
+    ...(step.choice && !waiting ? { choice: { recommended: recommendedGuidePath(input), adds: PATH_STEP_COUNTS } } : {})
   };
 };
