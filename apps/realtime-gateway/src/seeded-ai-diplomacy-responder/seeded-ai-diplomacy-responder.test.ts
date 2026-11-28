@@ -140,11 +140,12 @@ describe("createSeededAiDiplomacyResponder truce offers", () => {
     expect(acceptTruce).not.toHaveBeenCalled();
     expect(requestTruce).not.toHaveBeenCalled();
     // Neighbours the requester attacked yesterday, so Annoyed: 12h x 1.5 (24h truce) x 1.5 = 27h of 2 coin/min = 3240.
-    // The requester holds 10 coin and pledges all 60 coin/hour of spare income (worth 24h x 0.5 = 12 each, so 720): 2510 short.
+    // The decline names the shortfall against what was offered (nothing), not the requester's purse: first-15 r2
+    // pt-diplomat read "more than you can offer" while holding the coin, having chosen to offer less.
     expect(rejectTruce).toHaveBeenCalledWith(AI_ID, baseRequest.id, {
       announcementByPlayerId: {
         [HUMAN_ID]:
-          "Alden Vale declined your 24h truce offer. Alden Vale is wary of you and won't lower their guard on a contested border. Alden Vale wants about 2510 coin more than you can offer.",
+          "Alden Vale declined your 24h truce offer. Alden Vale is wary of you and won't lower their guard on a contested border. Alden Vale wants about 3240 coin more than you offered.",
         [AI_ID]: "You declined Human's 24h truce offer."
       },
       startCooldown: true,

@@ -31,6 +31,8 @@ import type { GuideTruceStage } from "./tutorial-guide-contest-input.js";
 import type { GuideCamp } from "./tutorial-guide-camp-input.js";
 import { allianceTreatyLabel, type FealtyStanding } from "../client-fealty/client-fealty.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
+import { foodSlotHighlights, foodSlotTitle, foodSlotWhy } from "./tutorial-guide-food-slot.js";
+import type { GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import { exploreHighlight, foodCopy, foodTitle, needsTownForBuild, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
@@ -79,7 +81,10 @@ export type GuideInput = {
   afcUpgradeInstalled: boolean;
   /** At least one FOOD slot is free: the Manufactory needs one (structure-slots.ts). */
   foodSlotFree: boolean;
+  /** A building other than a Relay Beacon or a Farm Plot (food, not the Manufactory the build chapter teaches). */
   ownsBuiltStructure: boolean;
+  /** Where a Farm Plot can free a FOOD slot, and whether one is already going up. A function: computed only when a step asks. */
+  farmPlot?: () => GuideFarmPlot;
   /** The player owns (or is building) a Relay Beacon. */
   ownsRelayBeacon: boolean;
   /** The best tile for a Relay Beacon that adds the most new reach (client-relay-beacon-site.ts), if any. A function: computed only when a step asks. */
@@ -296,14 +301,14 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
   {
     id: "build-food-slot",
     chapter: "build",
-    title: (i) => `A Manufactory needs a free food slot. ${foodCopy(i).title}`,
-    why: (i) => `All your food slots are in use. ${foodCopy(i).why}${needsTownForBuild(i) ? "" : " No food nearby? Build a Farm Plot by your town with manpower."}`,
+    title: foodSlotTitle,
+    why: foodSlotWhy,
     // A free slot only counts once the Manufactory is reachable, so a spare slot a Relay Beacon
     // later uses up isn't ticked off early. Skipped when the player chose another Manifest.
     isDone: (i) => (i.manufactoryResearched && i.foodSlotFree) || i.ownsBuiltStructure || otherManifestChosen(i),
     isAvailable: (i) => i.manufactoryResearched,
     waitingNote: "Commission the Industrial Tooling Module to unlock the Manufactory.",
-    highlight: targetHighlights("food"),
+    highlight: foodSlotHighlights,
     lookFor: FOOD_ICONS
   },
   {
