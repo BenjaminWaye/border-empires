@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import type { PlayerRuntimeSummary } from "../player-runtime-summary.js";
-import { refreshTownFedStateIfFoodChanged, type TownFedRefreshDeps } from "./town-fed-refresh.js";
+import { refreshTownFedStateIfFoodChanged, renderTownFedRefreshPrometheusLines, townFedRefreshCounter, type TownFedRefreshCounterName, type TownFedRefreshDeps } from "./town-fed-refresh.js";
 
 const townTile = (x: number, isFed: boolean): DomainTileState => ({
   x, y: 0, terrain: "LAND", ownerId: "p1", ownershipState: "SETTLED",
@@ -48,5 +48,45 @@ describe("refreshTownFedStateIfFoodChanged", () => {
     const { deps, events } = setup(4, ["0,0"]);
     expect(refreshTownFedStateIfFoodChanged(deps, "p1", "c1", undefined)).toBe(0);
     expect(events).toEqual([]);
+  });
+
+  describe("counters", () => {
+    const snapshot = () => ({
+      fired: townFedRefreshCounter("fired"),
+      skippedUnchanged: townFedRefreshCounter("skippedUnchanged"),
+      noCacheRechecked: townFedRefreshCounter("noCacheRechecked")
+    });
+    const delta = (before: Record<TownFedRefreshCounterName, number>) => {
+      const after = snapshot();
+      return { fired: after.fired - before.fired, skippedUnchanged: after.skippedUnchanged - before.skippedUnchanged, noCacheRechecked: after.noCacheRechecked - before.noCacheRechecked };
+    };
+
+    it("counts an unchanged-supply skip", () => {
+      const before = snapshot();
+      refreshTownFedStateIfFoodChanged(setup(4, []).deps, "p1", "c1", 4);
+      expect(delta(before)).toEqual({ fired: 0, skippedUnchanged: 1, noCacheRechecked: 0 });
+    });
+
+    it("counts each town flipped and sent", () => {
+      const before = snapshot();
+      refreshTownFedStateIfFoodChanged(setup(4, ["1,0"]).deps, "p1", "c1", 2);
+      expect(delta(before)).toEqual({ fired: 2, skippedUnchanged: 0, noCacheRechecked: 0 });
+    });
+
+    it("counts a re-check with no cached supply", () => {
+      const before = snapshot();
+      refreshTownFedStateIfFoodChanged(setup(4, ["0,0"]).deps, "p1", "c1", undefined);
+      expect(delta(before)).toEqual({ fired: 0, skippedUnchanged: 0, noCacheRechecked: 1 });
+    });
+
+    it("renders one labelled /metrics family", () => {
+      const lines = renderTownFedRefreshPrometheusLines();
+      expect(lines[0]).toBe("# TYPE sim_town_fed_refresh_total counter");
+      expect(lines.slice(1).map((line) => line.split(" ")[0])).toEqual([
+        'sim_town_fed_refresh_total{result="fired"}',
+        'sim_town_fed_refresh_total{result="skipped_unchanged"}',
+        'sim_town_fed_refresh_total{result="no_cache_rechecked"}'
+      ]);
+    });
   });
 });
