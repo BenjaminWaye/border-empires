@@ -18,8 +18,8 @@ import { closeUpOn, endCloseUp, TOWN_ZOOM } from "./client-hud-v2-camera.js";
 import { foodFixLabel } from "../client-food-fix/client-food-fix-store.js";
 import { clearScreen, focusCamera, screen, SCREEN_HOST_ID, screenCentre, setScreen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { createFlagTapTracker } from "./client-hud-v2-flag-tap.js";
-import { TOWN_SCREEN_SKELETON, townScreenRegions, type TownGarrisonState } from "./client-hud-v2-town.js";
-import { garrisonPlannedTileKeys, isOwnTownUngarrisoned } from "../client-town-growth/client-town-growth.js";
+import { TOWN_SCREEN_SKELETON, townScreenRegions } from "./client-hud-v2-town.js";
+import { townGarrisonState } from "./client-hud-v2-town-garrison-state.js";
 import { garrisonableTownPlotsFor, townPlotGarrison } from "../client-town-plot-garrison/client-town-plot-garrison.js";
 import { unwatchTownBarHeight, watchTownBarHeight } from "./client-hud-v2-town-bar-height.js";
 import { biotaSteps, type BiotaStep } from "./client-hud-v2-town-biota-steps.js";
@@ -79,10 +79,6 @@ export const forgetMyTowns = (): void => {
  */
 let biotaStepsCache: { key: string; steps: BiotaStep[] } | undefined;
 /** Your town still on FRONTIER: nobody has sent a garrison ("none"), or one is under way, queued or planned. */
-const townGarrisonState = (state: HudV2Deps["state"], town: Tile): TownGarrisonState | undefined => {
-  if (town.ownerId !== state.me || town.ownershipState !== "FRONTIER") return undefined;
-  return isOwnTownUngarrisoned(town, state.me, garrisonPlannedTileKeys(state)) ? "none" : "on_its_way";
-};
 
 const townBiotaSteps = (state: HudV2Deps["state"], town: Tile, townKey: string): BiotaStep[] => {
   const techId = RESOURCE_NETWORKS.LUXURY_BIOTA.tech;

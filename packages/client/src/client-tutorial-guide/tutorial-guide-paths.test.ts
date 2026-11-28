@@ -159,7 +159,7 @@ describe("Grow your town", () => {
 
   it("finishing it finishes the guide, and offers First battle afterwards", () => {
     const finished = new Set([...done(), "grow-finish"]);
-    expect(evaluateGuide(input(), new Set([...finished, ...GUIDE_STEPS.filter((s) => s.path === "grow").map((s) => s.id)]))).toEqual({ kind: "done" });
+    expect(evaluateGuide(input(), new Set([...finished, ...GUIDE_STEPS.filter((s) => s.path === "grow").map((s) => s.id)]))).toEqual({ kind: "done", newlyCompleted: [] });
     expect(otherGuidePathOffer(finished)).toBe("battle");
     expect(otherGuidePathOffer(new Set([...finished, "path-battle"]))).toBeUndefined();
     expect(otherGuidePathOffer(done())).toBeUndefined(); // not before this path is finished

@@ -70,13 +70,16 @@ export const removeGuideCard = (): void => {
   document.getElementById(ROOT_ID)?.remove();
 };
 
-const pathButtonHtml = (path: GuidePath, primary: boolean): string =>
-  `<button type="button" class="tg-btn${primary ? " tg-btn-primary" : ""}" data-guide-action="path-${path}">${GUIDE_PATH_TITLE[path]}</button>`;
+type GuideChoice = NonNullable<StepView["choice"]>;
+
+/** "+5 steps": the guide's total grows by this when the path is picked, so the change is announced, not a surprise. */
+const pathButtonHtml = (path: GuidePath, primary: boolean, adds: number): string =>
+  `<button type="button" class="tg-btn${primary ? " tg-btn-primary" : ""}" data-guide-action="path-${path}">${GUIDE_PATH_TITLE[path]} <span class="tg-path-steps">+${adds} steps</span></button>`;
 
 /** The choice card's two buttons, the suggested path first (Grow your town when no camp is in reach). */
-const choiceActionsHtml = (recommended: GuidePath): string => {
-  const other: GuidePath = recommended === "battle" ? "grow" : "battle";
-  return pathButtonHtml(recommended, true) + pathButtonHtml(other, false);
+const choiceActionsHtml = (choice: GuideChoice): string => {
+  const other: GuidePath = choice.recommended === "battle" ? "grow" : "battle";
+  return pathButtonHtml(choice.recommended, true, choice.adds[choice.recommended]) + pathButtonHtml(other, false, choice.adds[other]);
 };
 
 const stepActionsHtml = (view: StepView): string =>
@@ -90,7 +93,7 @@ const stepActionsHtml = (view: StepView): string =>
 export const guideCardHtml = (view: StepView, expanded: boolean): string => {
   const remaining = view.totalCount - view.completedCount;
   const progressPct = Math.round((view.completedCount / view.totalCount) * 100);
-  const actions = view.choice ? choiceActionsHtml(view.choice.recommended) : stepActionsHtml(view);
+  const actions = view.choice ? choiceActionsHtml(view.choice) : stepActionsHtml(view);
   return `
     <section class="tg-card" ${expanded ? "" : "hidden"} aria-label="Guide">
       <div class="tg-head">
@@ -275,6 +278,7 @@ body.hud-v2-compact #${ROOT_ID}.tg-side-end { right: calc(var(--v2c-safe-right, 
 .tg-actions { margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tg-btn { appearance: none; border-radius: 8px; border: 1px solid rgba(126,224,138,0.35); background: transparent; color: #eafff0; font-size: 12px; font-weight: 700; padding: 5px 10px; cursor: pointer; }
 .tg-btn-primary { background: rgba(126,224,138,0.18); }
+.tg-path-steps { font-weight: 500; opacity: 0.75; }
 .tg-skip-guide { margin-left: auto; padding: 4px 8px; font-size: 11px; border-color: rgba(240,224,200,0.4); color: #fbf3e6; }
 .tg-launcher {
   position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer;

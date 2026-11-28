@@ -14,6 +14,7 @@ import { applyTechGrantSideEffects } from "./tech-grant-side-effects/tech-grant-
 import { hasSupportedStructure } from "./economy-network/economy-network.js";
 import { parseTilePayload } from "./runtime-command-parsers.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
+import { ownedTownDeltasAfterDomainChange } from "./domain-town-resync/domain-town-resync.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import type { SimulationTileWireDelta } from "./runtime-types.js";
 
@@ -287,7 +288,10 @@ export function handleChooseDomainCommand(context: RuntimeProgressionCommandCont
       { ...buildDomainUpdatePayload(actor, context.tiles.values(), { incomePerMinute: context.incomePerMinuteForPlayer(actor.id) }), ...(outcomeGrant ? { afcInstallationOutcome: outcomeGrant, afcInstallationTileDeltas: installationTiles } : {}) }
     )
   });
-  if (installationTiles.length) context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: command.commandId, playerId: actor.id, tileDeltas: installationTiles });
+  // The towns' Coin and FOOD slot demand can change with no town tile touched: re-send them (domain-town-resync.ts).
+  const townTiles = ownedTownDeltasAfterDomainChange(context, actor.id, new Set(installationTiles.map((delta) => simulationTileKey(delta.x, delta.y))));
+  const tileDeltas = [...installationTiles, ...townTiles];
+  if (tileDeltas.length) context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: command.commandId, playerId: actor.id, tileDeltas });
   context.emitPlayerStateUpdate(command);
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
 }

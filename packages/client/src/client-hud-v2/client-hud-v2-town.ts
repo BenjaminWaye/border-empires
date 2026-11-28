@@ -125,9 +125,11 @@ const leftPanelHtml = (input: TownScreenInput): string => {
     m.goldOutputPercent === 0 && m.manpowerCapacityPercent === 0 && m.manpowerRegenPercent === 0
       ? "No terrain bonus"
       : `Coin ${signed(m.goldOutputPercent)} · Manpower cap ${signed(m.manpowerCapacityPercent)} · Regen ${signed(m.manpowerRegenPercent)}`;
+  // The fed/coin rows wait for the garrison (or the server confirming one): until then isFed is the ungarrisoned
+  // false, and "Unfed: no coin" sent a playtester to build Farm Plots on a town about to be fed.
   const modifiers = townStatModifiersForProfile(terrainProfile, coastal).map((m) =>
     `<div class="v2t-built"><span><span class="v2t-built-name">${esc(m.label)}</span><span class="v2t-built-mods">${terrainModsText(m)}</span></span></div>`
-  ).join("") + (typeof town.isFed === "boolean" ? townGoldBonuses(town, { includeBuildings: false, biota: input.biota }) : []).map((b) =>
+  ).join("") + (typeof town.isFed === "boolean" && !ungarrisonedTown(input) ? townGoldBonuses(town, { includeBuildings: false, biota: input.biota }) : []).map((b) =>
     `<div class="v2t-built"><span><span class="v2t-built-name">${esc(b.label)}</span><span class="v2t-built-mods"><span class="v2t-mod-${b.tone}">${/^[+−]/.test(b.effect) ? "Coin " : ""}${esc(b.effect)}</span></span></span></div>`
   ).join("");
   // A large town short of biota gives part of its tier's manpower: show what it gives, and why.

@@ -36,7 +36,7 @@ import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-d
 import { setOnboardingRelayBeaconSite } from "../client-onboarding-checklist/client-onboarding-relay-beacon-recommendation.js";
 import { isOnboardingChecklistCompleted, markOnboardingChecklistCompleted } from "../client-onboarding-checklist/client-onboarding-checklist-storage.js";
 import { syncGuideCardAlertYield } from "./tutorial-guide-alert-yield.js";
-import { activeGuidePath, GUIDE_CHOICE_STEP_ID, GUIDE_PATH_MARKER, guidePathFinished, guideScopeSteps, otherGuidePathOffer, type GuidePath } from "./tutorial-guide-paths.js";
+import { activeGuidePath, GUIDE_CHOICE_STEP_ID, GUIDE_PATH_MARKER, guidePathFinished, guideRunSteps, otherGuidePathOffer, type GuidePath } from "./tutorial-guide-paths.js";
 
 type StepView = Extract<GuideView, { kind: "step" }>;
 
@@ -50,6 +50,8 @@ let lastIdentityKey: string | undefined;
 let lastState: GuideInputState | undefined;
 let showMeIndex = 0;
 let checklistFlagSynced = false;
+// The total of the run the card last showed, for the Guide complete card's "n/n".
+let lastRunTotal: number | undefined;
 // After Finish: the last step id shown ("" while waiting; undefined before
 // Finish or after the guide restarts), the steps already unfolded for once,
 // and whether this page has shown the guide since Finish (so the Guide
@@ -69,10 +71,10 @@ const resetPostFinish = (): void => {
   postFinishShown = false;
 };
 
-/** Steps of the active path (and the shared ones) still to do; the choice card counts as done once a path is picked. */
+/** Steps of this run (tutorial-guide-paths.ts guideRunSteps) still to do; the choice card counts as done once a path is picked. */
 const stepsLeft = (done: ReadonlySet<string>): number => {
   const path = activeGuidePath(done);
-  return guideScopeSteps(GUIDE_STEPS, path).filter((s) => !done.has(s.id) && !(path && s.id === GUIDE_CHOICE_STEP_ID)).length;
+  return guideRunSteps(GUIDE_STEPS, done).filter((s) => !done.has(s.id) && !(path && s.id === GUIDE_CHOICE_STEP_ID)).length;
 };
 
 /**
@@ -94,7 +96,10 @@ const completeGuide = (): void => {
   const done = new Set(readGuideProgress(lastAuthEmail).steps);
   const offer = otherGuidePathOffer(done);
   const email = lastAuthEmail;
-  renderGuideCompleteCard(guideScopeSteps(GUIDE_STEPS, activeGuidePath(done)).length, offer ? { path: offer, onTry: (path) => startTutorialGuidePath(path, email) } : undefined);
+  // The run just finished: with both paths finished activeGuidePath can name the other one, so the card's last total wins.
+  const stepCount = lastRunTotal ?? guideRunSteps(GUIDE_STEPS, done).length;
+  lastRunTotal = undefined;
+  renderGuideCompleteCard(stepCount, offer ? { path: offer, onTry: (path) => startTutorialGuidePath(path, email) } : undefined);
 };
 
 /**
@@ -252,7 +257,9 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
   }
   const completed = new Set(readGuideProgress(state.authEmail).steps);
   const view = evaluateGuide(input, completed);
-  if (view.kind === "step" && view.newlyCompleted.length > 0) markGuideStepsCompleted(view.newlyCompleted, state.authEmail);
+  // Also on "done": a last step met by a passing state (the alliance pick selected) must be saved, or the next run
+  // (the other path) finds it undone (first-15 playtest round 3: "Swear fealty" came back after Guide complete).
+  if (view.newlyCompleted.length > 0) markGuideStepsCompleted(view.newlyCompleted, state.authEmail);
   if (view.kind === "done") {
     // The last waiting step done after Finish: acknowledge it, once no dialog covers the corner.
     if (lastView || postFinishShown) {
@@ -279,6 +286,7 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
   }
   if (lastView?.step.id !== view.step.id) showMeIndex = 0;
   lastView = view;
+  lastRunTotal = view.totalCount;
   const signature = signatureOf(view);
   if (signature !== lastSignature) {
     lastSignature = signature;
@@ -329,6 +337,7 @@ export const resetTutorialGuideForTests = (): void => {
   lastState = undefined;
   showMeIndex = 0;
   checklistFlagSynced = false;
+  lastRunTotal = undefined;
   alertYielding = false;
   alertFoldedStepId = undefined;
   resetPostFinish();
