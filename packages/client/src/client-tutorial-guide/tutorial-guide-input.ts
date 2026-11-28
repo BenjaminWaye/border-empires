@@ -28,6 +28,7 @@ import { leadRouteLegs } from "../client-scout-drone/client-scout-drone-lead-rou
 import { guideAllianceSeen, guideAllianceStanding, guideAttackLaunched, guideAttackTargets, guideTruceStage, type GuideAttackCandidate, type GuideContestState } from "./tutorial-guide-contest-input.js";
 import { guideCampOf, resetGuideCampForTests, type GuideCampState } from "./tutorial-guide-camp-input.js";
 import { fealtyLookupFor } from "../client-fealty/client-fealty.js";
+import { guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 
 export type GuideInputState = Pick<
   ClientState,
@@ -71,6 +72,7 @@ export type GuideInputState = Pick<
   | "leaderboard"
   | "outgoingAllianceRequests"
   | "incomingAllianceRequests"
+  | "developmentQueue"
 > &
   GuideContestState &
   GuideCampState;
@@ -106,8 +108,9 @@ const wrap = (value: number, size: number): number => ((value % size) + size) % 
 const isOwnSettled = (tile: Tile, me: string): boolean => tile.ownerId === me && tile.ownershipState === "SETTLED" && !tile.optimisticPending;
 
 /** A structure the player built or is building, other than a Relay Beacon (which needs no Manifest). */
+// Not a Farm Plot either: the food-slot step asks for one, and it must not tick off the Manufactory steps.
 const isOwnBuiltStructure = (tile: Tile, me: string): boolean =>
-  tile.ownerId === me && ((tile.economicStructure !== undefined && tile.economicStructure.type !== "RELAY_BEACON") || tile.fort !== undefined);
+  tile.ownerId === me && ((tile.economicStructure !== undefined && tile.economicStructure.type !== "RELAY_BEACON" && !isFarmPlotTile(tile)) || tile.fort !== undefined);
 
 const touchesOtherOwner = (tiles: ReadonlyMap<string, Tile>, tile: Tile, me: string): boolean =>
   NEIGHBOUR_OFFSETS.some(([dx, dy]) => {
@@ -254,7 +257,8 @@ const scoutFlightsOf = (state: GuideInputState): number => {
 const exploreTargetOf = (state: GuideInputState): { x: number; y: number } | undefined => {
   const homeKey = state.homeTile ? tileKey(state.homeTile.x, state.homeTile.y) : "";
   if (!exploreCache || exploreCache.size !== state.discoveredTiles.size || exploreCache.homeKey !== homeKey) {
-    exploreCache = { size: state.discoveredTiles.size, homeKey, value: guideExploreTarget(state.discoveredTiles, state.homeTile) };
+    const isKnownLand = (x: number, y: number): boolean => state.tiles.get(tileKey(x, y))?.terrain === "LAND";
+    exploreCache = { size: state.discoveredTiles.size, homeKey, value: guideExploreTarget(state.discoveredTiles, state.homeTile, isKnownLand) };
   }
   return exploreCache.value;
 };
@@ -339,6 +343,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     if (current.dockLead.value) dockSteer.dockLead = current.dockLead.value;
   }
   const signals = guideInputSignals();
+  let farmPlot: GuideFarmPlot | undefined;
   const openPanel = openPanelOf(state);
   return {
     checklist: cached.checklist,
@@ -365,6 +370,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
       return current.beaconSite.value;
     },
     buildTargetTiles: cached.scan.buildTargetTiles,
+    farmPlot: () => (farmPlot ??= guideFarmPlot(state, current.scan.buildTargetTiles)),
     musterUnlocked: cached.musterUnlocked,
     ownsMusterFlag: cached.scan.ownsMusterFlag,
     musterTargetTiles: cached.scan.musterTargetTiles,
