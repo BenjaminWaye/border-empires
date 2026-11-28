@@ -24,6 +24,19 @@ describe("visit agenda", () => {
     ]);
   });
 
+  // First-15 playtest round 2: 2,976 / 1,170 (the landing reserve) read "Manpower is full", which looked like a bug.
+  it("calls manpower above capacity a reserve, not full", () => {
+    const agenda = visitAgenda(input({ manpower: { current: 2_976, cap: 1_170, nextBatchInMs: 80 * 60_000, nextBatchAmount: 0, fullBatch: 240 } }));
+    expect(agenda).toEqual([{ kind: "manpower_full", title: "+1,806 manpower reserve", sub: "No batch until you spend below 1,170", open: "manpower" }]);
+  });
+
+  // First-15 playtest round 2: Ahead said "Nothing is queued" right above "3 queued expansions keep claiming".
+  it("never says nothing is queued: queued expansions don't take a slot", () => {
+    const [idle] = visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: true } }));
+    expect(idle?.kind).toBe("slots_idle");
+    expect(idle?.sub).not.toMatch(/nothing is queued/i);
+  });
+
   // Review of #2945: the server caps its next-batch figure at the room left, so "pool + batch > cap" never held
   // and the row could not appear. 600/750 with 240 of regen due arrives as a batch of 150.
   it("flags a batch that fills the pool with regen to spare as nearly full", () => {
@@ -75,7 +88,7 @@ describe("visit agenda", () => {
 
   it("mentions free slots only when nothing is queued behind them", () => {
     expect(visitAgenda(input({ slots: { busy: 1, limit: 3, queued: 0, canStart: true } }))).toEqual([
-      { kind: "slots_idle", title: "2 of 3 development slots are free", sub: "Nothing is queued: start a build or a garrison", open: "towns" }
+      { kind: "slots_idle", title: "2 of 3 development slots are free", sub: "No build or garrison waiting: start one", open: "towns" }
     ]);
     expect(visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: true } }))[0]?.title).toBe("Your development slots are idle");
     expect(visitAgenda(input({ slots: { busy: 2, limit: 3, queued: 0, canStart: true } }))[0]?.title).toBe("1 of 3 development slots is free");

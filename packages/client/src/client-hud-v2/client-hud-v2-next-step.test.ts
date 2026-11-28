@@ -72,6 +72,13 @@ describe("tracker next step when coin runs low", () => {
     expect(steps).toEqual([{ title: "Build a Manufactory", sub: "150 MP · +10 Coin when built · Ashford", focus: { x: 9, y: 9 } }]);
   });
 
+  // Round 2 (pt-oldphone): "Build a Manufactory" stayed after the Chronicle said one had completed, and read as
+  // stale. Manufactories stack, so the step stays while coin is low, but now says "another".
+  it("asks for another Manufactory once the player has one", () => {
+    const steps = nextSteps({ ...base, netPerMinute: 0, sources: { ...lowSources, hasManufactory: true }, manufactoryCost: 150 });
+    expect(steps.map((s) => s.title)).toEqual(["Build another Manufactory"]);
+  });
+
   it("shows nothing for coin when no town can take a Manufactory", () => {
     expect(nextSteps({ ...base, netPerMinute: 0, sources: {} })).toEqual([]);
   });

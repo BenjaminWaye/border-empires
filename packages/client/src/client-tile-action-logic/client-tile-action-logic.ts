@@ -1,4 +1,5 @@
 import { tileActionAvailability } from "./client-tile-action-availability.js";
+import { regionAttackAction } from "./client-tile-action-region-attack.js";
 import { OUT_OF_REACH_LABEL, frontierBuildBlockedByReach, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, relayBeaconFreeFoodSlotCountFor, manpowerPerBatch, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE, NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, INCUBATION_ENGINE_INSTANT_POPULATION_BURST } from "@border-empires/shared";
 import { resourceBuildActions } from "./client-resource-build-actions.js";
 import { supportPlacementBlockedReason } from "./client-town-tile-support-gate.js";
@@ -1361,11 +1362,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
   const previewDetail = deps.attackPreviewDetailForTarget(tile);
   const previewPending = deps.attackPreviewPendingForTarget(tile);
   const previewManpowerCost = deps.attackPreviewManpowerCostForTarget(tile);
-  const connectedRegionSize = connectedEnemyRegionKeys(state, tile, {
-    keyFor: deps.keyFor,
-    wrapX: deps.wrapX,
-    wrapY: deps.wrapY
-  }).length;
+  const regionKeys = connectedEnemyRegionKeys(state, tile, { keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY });
   const out: TileActionDef[] = [
     {
       id: "launch_attack",
@@ -1378,17 +1375,12 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       )
     }
   ];
-  if (connectedRegionSize > 1) {
-    out.push({
-      id: "attack_connected_region",
-      label: `Attack Connected Region (${connectedRegionSize})`,
-      detail: "Queue attacks across this visible connected enemy region from the edge inward.",
-      ...tileActionAvailability(
-        !targetShielded && reachable,
-        targetShielded ? targetShieldedReason : "No bordering origin tile or linked dock",
-        previewManpowerCost ? `${previewManpowerCost} each` : undefined
-      )
-    });
+  if (regionKeys.length > 1) {
+    out.push(regionAttackAction(state, tile, regionKeys, {
+      enabled: !targetShielded && reachable,
+      reason: targetShielded ? targetShieldedReason : "No bordering origin tile or linked dock",
+      cost: previewManpowerCost ? `${previewManpowerCost} each` : undefined
+    }, deps));
   }
   const observatoryProtection = deps.hostileObservatoryProtectingTile(tile);
   out.push(...crystalCoreActions());

@@ -7,7 +7,8 @@ import { dispatchMusterFundedAttack } from "./client-queue-muster-dispatch.js";
 import { requiredMusterWithCommit, noteWaypointStepEnqueued } from "../client-attack-commit/client-attack-commit.js";
 import { enqueueTarget } from "./client-queue-enqueue-target.js"; export { enqueueTarget };
 import { pauseWaypointForManpowerIfNeeded } from "./client-waypoint-manpower-pause.js";
-import { cancelWaypointOnBarrierBlock, planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
+import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
+import { parkUnreachableWaypoint } from "./client-waypoint-blocked.js";
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { registerWaypointNoProgressTick, isWaypointStepStillPending } from "./client-waypoint-halt.js"; import { settleProgressSetChanged } from "./client-settle-progress-diff.js"; import { recordTileRevisionChange } from "../client-tile-merge/client-tile-merge.js";
 import {
@@ -311,14 +312,8 @@ export const topUpFromWaypoint = (
 
   const plan = planWaypoint(target, { state, keyFor, isInReach: authoritativeIsInReach(state, keyFor) });
   waypoint.plan = plan;
-  if (!plan.reachable) {
-    const result = cancelWaypointOnBarrierBlock(state, plan, target, pushFeed);
-    if (plan.blockReason === "TARGET_BARRIER") {
-      persistWaypointQueueForPlayer(state.me, state.waypoint);
-      sendGameMessage?.(waypointCancelWirePayload(target));
-    }
-    return result;
-  }
+  if (!plan.reachable) return parkUnreachableWaypoint(state, waypoint, plan, pushFeed, sendGameMessage);
+  delete waypoint.blockedReason;
   const firstStep = plan.steps[0];
   if (!firstStep) return false;
   if (pauseWaypointForManpowerIfNeeded(waypoint, firstStep, state.manpower, pushFeed, state.expandManpowerCost)) return false;

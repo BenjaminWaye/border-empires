@@ -148,7 +148,7 @@ export type GuideStepDef = {
   /** Shown instead of the title while the step is not available yet. */
   waitingNote?: string | ((input: GuideInput) => string);
   /** While this step waits, Finish isn't offered: the wait ends by itself (e.g. saving up Coin), unlike meeting a rival. */
-  waitBlocksFinish?: boolean;
+  waitBlocksFinish?: boolean | ((input: GuideInput) => boolean);
   highlight?: (input: GuideInput) => ReadonlyArray<{ x: number; y: number }>;
   anchor?: GuideAnchorId | ((input: GuideInput) => GuideAnchorId);
   /** Resource icons the card shows as "Look for", so the player knows what the target looks like on the map. */
@@ -439,7 +439,8 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
   // waiting on something the player may never meet (no Planetary Defense or
   // rival House nearby), so the guide can always be finished.
   const isAvailable = (s: GuideStepDef): boolean => s.isAvailable?.(input) ?? true;
-  const finishable = remaining.every((r) => isAvailable(r) || !r.waitBlocksFinish);
+  const blocksFinish = (s: GuideStepDef): boolean => (typeof s.waitBlocksFinish === "function" ? s.waitBlocksFinish(input) : Boolean(s.waitBlocksFinish));
+  const finishable = remaining.every((r) => isAvailable(r) || !blocksFinish(r));
   const available = remaining.find((s) => isAvailable(s) && (!s.acknowledge || (finishable && remaining.every((r) => r === s || !isAvailable(r)))));
   const step = available ?? remaining[0]!;
   const waiting = !available;

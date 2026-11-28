@@ -350,6 +350,14 @@ export const aetherPurgeAlertFeedEntry = (msg: Record<string, unknown>): FeedEnt
   };
 };
 
+/** True when a COMBAT_RESULT says the attacker lost the tile it launched from (a beaten-back attack, no fort on it). */
+export const combatResultLostOrigin = (msg: Record<string, unknown>): boolean => {
+  if (msg.attackerWon) return false;
+  const origin = msg.origin as { x: number; y: number } | undefined;
+  const changes = (msg.changes as Array<{ x: number; y: number }> | undefined) ?? [];
+  return Boolean(origin && changes.some((change) => change.x === origin.x && change.y === origin.y));
+};
+
 export const combatResolutionAlert = (
   msg: Record<string, unknown>,
   context: { targetTileBefore: Tile | undefined; originTileBefore: Tile | undefined } | undefined,
@@ -403,12 +411,14 @@ export const combatResolutionAlert = (
       ...(typeof manpowerLoss === "number" ? { manpowerLoss } : {})
     };
   }
-  const originLost = Boolean(origin && changes.some((change) => change.x === origin.x && change.y === origin.y));
+  const originLost = combatResultLostOrigin(msg);
   return {
     title: "Attack Beaten Back",
     detail:
+      // Says why the launch tile went (combat rule: runtime-combat-support.ts), so the loss isn't a mystery
+      // (2026-11-28 playtest: "1 tile lost" straight after an attack, with no reason).
       (originLost && origin
-        ? `Attack on ${targetTerritoryLabel} was beaten back and we lost (${origin.x}, ${origin.y}).`
+        ? `Attack on ${targetTerritoryLabel} was beaten back and we lost our launch tile (${origin.x}, ${origin.y}): a failed attack loses it unless a fort holds it.`
         : `Attack on ${targetTerritoryLabel} was beaten back.`) + manpowerLossDetail,
     tone: "warn",
     ...(target ? { focusX: target.x, focusY: target.y, actionLabel: "Center" } : {}),

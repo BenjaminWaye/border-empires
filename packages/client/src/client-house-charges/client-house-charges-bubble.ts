@@ -147,9 +147,17 @@ export const houseChargesDockHtml = (payload: HouseChargesPayload, showPointer: 
   return `<button type="button" class="hcb-orb is-docked${pointing}" data-hcb-action="open"${hudExplainAttr("charges")} aria-label="Your House charges: ${held} of ${kept.length} held">${focused ? cardsWithFaceHtml(focused) : CARDS_HTML}<span class="hcb-badge" aria-hidden="true">${held}/${kept.length}</span></button>${note}`;
 };
 
-export const houseChargesBubbleHtml = (payload: HouseChargesPayload): string => {
+/**
+ * True while the guide's card is open. Its card, this note and a Waystation prompt stacked over the map at once, and
+ * the note covered the guide's own mark (first-15 playtest round 2): the note waits while the guide is open; the
+ * cards stay, still the way in.
+ */
+export const guideCardOpen = (doc: Pick<Document, "querySelector">): boolean =>
+  doc.querySelector("#tutorial-guide-root .tg-card:not([hidden])") !== null;
+
+export const houseChargesBubbleHtml = (payload: HouseChargesPayload, withSpeech = true): string => {
   const count = payload.charges.length;
-  const speech = `<div class="hcb-speech sp-callout sp-callout-tail-left" role="status">
+  const speech = !withSpeech ? "" : `<div class="hcb-speech sp-callout sp-callout-tail-left" role="status">
         <button type="button" class="hcb-speech-open" data-hcb-action="open">Your House has handed you ${count} sealed charges. Keep ${HOUSE_CHARGES_KEPT}. <span class="hcb-speech-cta">See charges ›</span></button>
 ${closeHtml}
       </div>`;
@@ -241,7 +249,7 @@ export const syncHouseChargesBubble = (
   // A separate name: `unhandled` narrows `payload` itself to never in the docked branch.
   const deal: HouseChargesPayload = payload;
   const html = unhandled
-    ? houseChargesBubbleHtml(deal)
+    ? houseChargesBubbleHtml(deal, !guideCardOpen(document))
     // The one-time pointer waits while the Show on map note takes its place, so it is not spent unseen.
     : houseChargesDockHtml(deal, !focusShown(deal, state.houseChargeFocusId) && flagsFor(me, deal).handled && pointerShowing(me, deal, nowMs), state.houseChargeFocusId);
   if (html !== lastHtml) {
