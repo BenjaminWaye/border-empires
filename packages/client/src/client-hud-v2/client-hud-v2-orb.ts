@@ -8,6 +8,7 @@ import { MANPOWER_HINT } from "./client-hud-v2-hints.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { flagDrainLabel, flagDrainPerMin, flagStagedTotal } from "../client-muster-drain/client-muster-drain.js";
 import type { ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
+import { formatPlatePopulation } from "../client-town-nameplates/client-town-nameplate-model.js";
 import { formatRefillCountdown, freshNextBatchAmount, nextBatchGain, nextManpowerRefillForPlayer } from "../client-manpower-gauge/client-manpower-refill.js";
 
 export type OrbInput = {
@@ -121,8 +122,11 @@ const orbRefillLine = (input: OrbInput): { text: string; label: string; state?: 
   // Nothing accrues at or above the cap (runtime-manpower.ts), so there is no batch to count down to:
   // say so instead of dropping the line (playtest 2026-11-18). Same words as the Manpower panel.
   if (input.manpower > input.manpowerCap) {
-    const reserve = Math.floor(input.manpower - input.manpowerCap).toLocaleString("en-US");
-    return { text: `+${reserve} reserve`, label: `, ${reserve} reserve above capacity: no batch until you spend below it`, state: true };
+    const amount = Math.floor(input.manpower - input.manpowerCap);
+    const reserve = amount.toLocaleString("en-US");
+    // Short form in the orb ("+2.6k reserve"): the full "+2,637 reserve" ran past the 84px phone orb's rim.
+    // The screen-reader label keeps the exact amount.
+    return { text: `+${formatPlatePopulation(amount)} reserve`, label: `, ${reserve} reserve above capacity: no batch until you spend below it`, state: true };
   }
   if (input.manpower >= input.manpowerCap && input.manpowerCap > 0) return { text: "full", label: ", full: no batch until you spend", state: true };
   if (nextRefillAt === undefined) return { text: "", label: "" };

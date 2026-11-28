@@ -11,7 +11,8 @@
 //
 // Self-contained inline styles, matching client-global-error-guard.ts: this
 // has to render even when the failure happened early enough that the HUD
-// stylesheet path is not the thing to depend on.
+// stylesheet path is not the thing to depend on. The colours are HUD v2's
+// ink/brass tokens (client-hud-v2.css) copied as literals for the same reason.
 //
 // The same banner also announces a *chosen* 2D session (`?renderer=2d`, from
 // the "Switch to 2D" prompt or a shared link), where nothing failed and so no
@@ -35,21 +36,21 @@ const buildMarkup = (content: NoticeContent): string => `
   <div style="display:flex;align-items:flex-start;gap:10px;">
     <div style="flex:1;min-width:0;">
       <div style="font-size:13px;font-weight:600;margin-bottom:3px;">${content.title}</div>
-      <div style="font-size:11px;color:#a9b2c8;line-height:1.45;word-break:break-word;">${content.detail}</div>
+      <div style="font-size:11px;color:#bda880;line-height:1.45;word-break:break-word;">${content.detail}</div>
       ${
         content.footnote
-          ? `<div style="font-size:11px;color:#7f8aa6;line-height:1.45;margin-top:4px;">${content.footnote}</div>`
+          ? `<div style="font-size:11px;color:#a8997c;line-height:1.45;margin-top:4px;">${content.footnote}</div>`
           : ""
       }
       ${
         content.actionLabel
           ? `<button id="${NOTICE_ID}-retry" type="button"
-               style="margin-top:6px;padding:3px 10px;border-radius:6px;border:1px solid #4a5a86;background:#26304a;color:#e7ecf7;font-size:11px;line-height:1.4;cursor:pointer;">${content.actionLabel}</button>`
+               style="margin-top:6px;padding:3px 10px;border-radius:4px;border:1px solid #8a6f35;background:#1d1913;color:#d9b25c;font-size:11px;line-height:1.4;cursor:pointer;">${content.actionLabel}</button>`
           : ""
       }
     </div>
     <button id="${NOTICE_ID}-close" type="button" aria-label="Dismiss"
-      style="flex:none;padding:2px 8px;border-radius:6px;border:1px solid #3a4256;background:transparent;color:#a9b2c8;font-size:14px;line-height:1.4;cursor:pointer;">×</button>
+      style="flex:none;padding:2px 8px;border-radius:4px;border:1px solid #5a4828;background:transparent;color:#bda880;font-size:14px;line-height:1.4;cursor:pointer;">×</button>
   </div>
 `;
 
@@ -84,8 +85,8 @@ const showNotice = (content: NoticeContent, onAction?: () => void): boolean => {
   notice.id = NOTICE_ID;
   notice.style.cssText =
     "position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top, 0px) + 10px);z-index:2147483646;" +
-    "max-width:min(460px, calc(100vw - 24px));padding:10px 12px;border-radius:10px;background:#1b1f2a;border:1px solid #3a4256;" +
-    "box-shadow:0 8px 28px rgba(0,0,0,0.45);font-family:system-ui,-apple-system,sans-serif;color:#e7ecf7;";
+    "max-width:min(460px, calc(100vw - 24px));padding:10px 12px;border-radius:4px;background:#0f0d0a;border:1px solid #8a6f35;" +
+    "box-shadow:0 8px 28px rgba(0,0,0,0.45);font-family:Spectral,Georgia,serif;color:#ece2cc;";
   notice.innerHTML = buildMarkup(content);
   document.body.appendChild(notice);
 

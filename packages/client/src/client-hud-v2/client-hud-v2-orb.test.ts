@@ -23,6 +23,13 @@ describe("manpower orb next batch", () => {
     expect(orbHtml({ ...base, nextBatchAmount: 1200 })).not.toContain("hud-v2-orb-refill-state");
   });
 
+  // UI review 2026-11-28: "+2,637 reserve" (the landing reserve) ran past the 84px phone orb's rim.
+  it("shortens a four-digit reserve so it fits inside the orb, keeping the exact amount for screen readers", () => {
+    const html = orbHtml({ ...base, manpower: base.manpowerCap + 2637 });
+    expect(html).toContain('<span class="hud-v2-orb-refill hud-v2-orb-refill-state">+2.6k reserve</span>');
+    expect(html).toContain("2,637 reserve above capacity");
+  });
+
   // First-15 playtest 2026-11-28: "870 over cap" read like a penalty for the landing reserve the game had just paid.
   it("names manpower above capacity a reserve, never over cap, and explains it on first tap", () => {
     const over = orbHtml({ ...base, manpower: 6000 });
