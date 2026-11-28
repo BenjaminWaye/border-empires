@@ -36,6 +36,7 @@ import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-d
 import { setOnboardingRelayBeaconSite } from "../client-onboarding-checklist/client-onboarding-relay-beacon-recommendation.js";
 import { isOnboardingChecklistCompleted, markOnboardingChecklistCompleted } from "../client-onboarding-checklist/client-onboarding-checklist-storage.js";
 import { syncGuideCardAlertYield } from "./tutorial-guide-alert-yield.js";
+import { activeGuidePath, GUIDE_CHOICE_STEP_ID, GUIDE_PATH_MARKER, guidePathFinished, guideScopeSteps, otherGuidePathOffer, type GuidePath } from "./tutorial-guide-paths.js";
 
 type StepView = Extract<GuideView, { kind: "step" }>;
 
@@ -68,15 +69,32 @@ const resetPostFinish = (): void => {
   postFinishShown = false;
 };
 
-const FINISH_STEP_ID = "turn-finish";
+/** Steps of the active path (and the shared ones) still to do; the choice card counts as done once a path is picked. */
+const stepsLeft = (done: ReadonlySet<string>): number => {
+  const path = activeGuidePath(done);
+  return guideScopeSteps(GUIDE_STEPS, path).filter((s) => !done.has(s.id) && !(path && s.id === GUIDE_CHOICE_STEP_ID)).length;
+};
 
-/** Ends the guide with the Guide complete card. */
+/**
+ * Starts one of the guide's two endings (tutorial-guide-paths.ts): from the choice card, or afterwards from the
+ * Guide complete card or Settings › Hints for the path not yet tried. Reopens the card on it.
+ */
+export const startTutorialGuidePath = (path: GuidePath, authEmail: string | null | undefined): void => {
+  markGuideStepsCompleted([GUIDE_PATH_MARKER[path]], authEmail);
+  setGuideStatus("active", authEmail);
+  reopenTutorialGuideCard();
+};
+
+/** Ends the guide with the Guide complete card, offering the ending not yet tried. */
 const completeGuide = (): void => {
   resetPostFinish();
   setGuideStatus("done", lastAuthEmail);
   setOnboardingRelayBeaconSite(undefined);
   removeTutorialGuideUi();
-  renderGuideCompleteCard(GUIDE_STEPS.length);
+  const done = new Set(readGuideProgress(lastAuthEmail).steps);
+  const offer = otherGuidePathOffer(done);
+  const email = lastAuthEmail;
+  renderGuideCompleteCard(guideScopeSteps(GUIDE_STEPS, activeGuidePath(done)).length, offer ? { path: offer, onTry: (path) => startTutorialGuidePath(path, email) } : undefined);
 };
 
 /**
@@ -88,7 +106,7 @@ const completeGuide = (): void => {
  * season, Restart on another device) starts unfolded.
  */
 const syncPostFinishFold = (view: StepView, completed: ReadonlySet<string>): void => {
-  if (!completed.has(FINISH_STEP_ID)) {
+  if (!guidePathFinished(completed)) {
     if (postFinishKey !== undefined) {
       resetPostFinish();
       expanded = true;
@@ -138,7 +156,7 @@ const handlers: GuideCardHandlers = {
   onFinish: () => {
     if (lastView) markGuideStepsCompleted([lastView.step.id], lastAuthEmail);
     const doneIds = new Set(readGuideProgress(lastAuthEmail).steps);
-    if (GUIDE_STEPS.some((s) => !doneIds.has(s.id))) {
+    if (stepsLeft(doneIds) > 0) {
       expanded = false;
       postFinishKey = "";
       postFinishShown = true;
@@ -151,6 +169,11 @@ const handlers: GuideCardHandlers = {
     setGuideStatus("dismissed", lastAuthEmail);
     setOnboardingRelayBeaconSite(undefined);
     removeTutorialGuideUi();
+  },
+  onChoosePath: (path) => {
+    markGuideStepsCompleted([GUIDE_PATH_MARKER[path]], lastAuthEmail);
+    expanded = true;
+    forceRerender();
   },
   onToggle: () => {
     alertFoldedStepId = undefined;
@@ -247,7 +270,7 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
   syncPostFinishFold(view, completed);
   if (alertFoldedStepId !== undefined && alertFoldedStepId !== view.step.id) {
     alertFoldedStepId = undefined;
-    if (!completed.has(FINISH_STEP_ID)) expanded = true;
+    if (!guidePathFinished(completed)) expanded = true;
   }
   setOnboardingRelayBeaconSite(!deferred && !view.waiting ? guideBeaconSite(view.step.id, input) : undefined);
   if (deferred) {
