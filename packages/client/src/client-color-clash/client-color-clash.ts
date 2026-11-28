@@ -135,3 +135,20 @@ export const syncColorClashNote = (
   }
   return reason;
 };
+
+// The gateway's last colour refusal on the setup screen, and the colour it refused. The refusal sits in the auth
+// status line, which nothing cleared when the player picked another colour: "Too close to House Gildmoor's colour"
+// stayed under the suggested colour they had just taken (first-15 playtest round 2).
+let refused: { color: string; message: string } | undefined;
+
+export const noteColorRefusal = (color: string, message: string): void => {
+  refused = { color: color.trim().toLowerCase(), message };
+};
+
+/** The refusal message once the picked colour is no longer the refused one (and forgets it), else undefined. */
+export const takeStaleColorRefusal = (currentColor: string): string | undefined => {
+  if (!refused || refused.color === currentColor.trim().toLowerCase()) return undefined;
+  const { message } = refused;
+  refused = undefined;
+  return message;
+};

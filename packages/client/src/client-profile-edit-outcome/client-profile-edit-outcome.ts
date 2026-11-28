@@ -1,7 +1,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "../client-types.js";
 import { markProfileChangeUsed } from "../client-profile-change-allowance/client-profile-change-allowance.js";
-import { applyServerColorsInUse } from "../client-color-clash/client-color-clash.js";
+import { applyServerColorsInUse, noteColorRefusal } from "../client-color-clash/client-color-clash.js";
 
 // Settings > Account > Edit Name & Colour used to close the moment SET_PROFILE
 // was sent, so the server's answer landed only in the (admin-only) feed or a
@@ -105,6 +105,7 @@ export const applyProfileSaveRejection = (
     // provisional colour). Re-check it against the set the gateway used, so
     // the inline note shows the reason and a one-tap suggestion.
     applyServerColorsInUse(msg as Record<string, unknown>, false);
+    noteColorRefusal(deps.authProfileColorEl.value, reason);
     deps.setAuthStatus(reason, "error");
     deps.syncAuthOverlay();
   }

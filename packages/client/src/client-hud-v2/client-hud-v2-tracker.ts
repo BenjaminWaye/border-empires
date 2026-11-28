@@ -8,6 +8,7 @@ import { DEV_SLOTS_HINT } from "./client-hud-v2-hints.js";
 import { nextStepsHtml, type NextStep } from "./client-hud-v2-next-step.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { foodShortageHtml, type FoodShortage } from "./client-hud-v2-food-shortage.js";
+import type { TrackerWaypoint } from "./client-hud-v2-waypoint-status.js";
 
 export type TrackerNeed = { kind: "afc" | "flag"; title: string; sub: string; x?: number; y?: number };
 
@@ -31,7 +32,7 @@ export type TrackerInput = {
    * manpower as it claims its way there, so they're listed with a Cancel all: the 2026-11-14 playtest found
    * marches queued hours earlier still draining manpower with nothing on the HUD.
    */
-  waypoints: Array<{ x: number; y: number; paused: boolean }>;
+  waypoints: TrackerWaypoint[];
   /** battle: an attack (opens the battle screen); otherwise a frontier expansion still landing. */
   capture?: { x: number; y: number; resolvesAt: number; battle: boolean } | undefined;
   /** What to do while the slots sit idle (client-hud-v2-next-step.ts); empty while anything builds. */
@@ -152,7 +153,7 @@ const capped = <T>(items: T[], render: (item: T) => string): string => {
 export const waypointsHtml = (waypoints: TrackerInput["waypoints"]): string => {
   const head = `<div class="hud-v2-tracker-head"><span>Queued expansions · ${waypoints.length}</span><button type="button" class="hud-v2-tracker-cancel" data-hud-v2-cancel-waypoints>Cancel all</button></div>`;
   return head + capped(waypoints, (w) =>
-    `<button type="button" class="hud-v2-tracker-row"${focusAttrs(w.x, w.y)}><span class="hud-v2-tracker-title">→ (${w.x}, ${w.y})</span><span class="hud-v2-tracker-sub">${w.paused ? "Paused · needs manpower" : "Spends manpower per tile"}</span></button>`);
+    `<button type="button" class="hud-v2-tracker-row"${focusAttrs(w.x, w.y)}><span class="hud-v2-tracker-title">→ (${w.x}, ${w.y})</span><span class="hud-v2-tracker-sub${w.waiting ? " hud-v2-tracker-warn" : ""}">${w.status}</span></button>`);
 };
 
 /** `slotsHint`: the phone's unfolded tracker (opened by a tap) explains Dev slots; the always-visible desktop tracker keeps it to the hover title. */

@@ -7,7 +7,7 @@ import { describeMapPrep } from "../client-map-prep/client-map-prep.js";
 import { PROFILE_NAME_MAX_LENGTH, readFoundingNameDraft, syncProfileNameCount } from "../client-profile-name-field/client-profile-name-field.js";
 import { sectorWaitlistButtonLabel } from "../client-sector-waitlist/client-sector-waitlist.js";
 import { freeEmpireColors, type EmpireColorsInUse } from "@border-empires/shared";
-import { colorsInUseFor, markClashingSwatches, syncColorClashNote } from "../client-color-clash/client-color-clash.js";
+import { colorsInUseFor, markClashingSwatches, syncColorClashNote, takeStaleColorRefusal } from "../client-color-clash/client-color-clash.js";
 
 export const setAuthStatus = (
   state: Pick<ClientState, "authError">,
@@ -52,7 +52,7 @@ export const syncColorSwatchButtons = (
 };
 
 export const syncAuthPanelState = (
-  state: Pick<ClientState, "profileSetupRequired" | "suggestedColors" | "me" | "playerColors" | "playerNames">,
+  state: Pick<ClientState, "profileSetupRequired" | "suggestedColors" | "me" | "playerColors" | "playerNames"> & Partial<Pick<ClientState, "authError">>,
   deps: {
     authEmailLinkSentTo: string;
     authPanelEl: HTMLElement;
@@ -61,6 +61,8 @@ export const syncAuthPanelState = (
     authColorPresetButtons: NodeListOf<HTMLButtonElement> | HTMLButtonElement[];
     /** "Too close to X's colour" note under the custom colour; absent in tests without the panel. */
     authColorClashEl?: HTMLElement | null;
+    /** The status line under Enter the map: a colour refusal shown there is cleared once another colour is picked. */
+    authStatusEl?: HTMLElement | null;
   }
 ): void => {
   deps.authPanelEl.dataset.mode = state.profileSetupRequired ? "setup" : deps.authEmailLinkSentTo ? "sent" : "login";
@@ -77,6 +79,12 @@ export const syncAuthPanelState = (
     syncAuthPanelState(state, deps);
   };
   syncColorClashNote(deps.authColorClashEl, deps.authProfileColorEl.value, inUse, state.playerColors.get(state.me), applySuggestion);
+  const stale = takeStaleColorRefusal(deps.authProfileColorEl.value);
+  if (stale !== undefined && deps.authStatusEl && deps.authStatusEl.textContent === stale) {
+    if (state.authError === stale) state.authError = "";
+    deps.authStatusEl.textContent = "";
+    deps.authStatusEl.dataset.tone = "normal";
+  }
 };
 
 export const syncAuthOverlay = (

@@ -94,7 +94,9 @@ const heroHtml = (input: ProfileInput): string => {
   const showOnMap = input.mapFocus === "seen"
     ? `<button type="button" class="v2p-action" data-v2-profile-show-map="${esc(input.id)}">Show on map</button>`
     : input.mapFocus === "unseen"
-      ? `<button type="button" class="v2p-action" disabled>Not discovered yet</button>`
+      // Not "Not discovered yet": a House you've only traded offers with is already "Met" in Diplomacy (first-15
+      // playtest round 2). This only says none of its land is on your map.
+      ? `<button type="button" class="v2p-action" disabled>Land not on your map yet</button>`
       : "";
   // Your own profile only: makes (on first use) and shares the public web link (client-public-house-share.ts).
   const share = input.relation.kind === "self" ? shareHtml(input.share ?? { state: "unknown" }) : "";

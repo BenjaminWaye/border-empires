@@ -43,6 +43,15 @@ export type EmpireStance = { kind: "ally" | "truce" | "war" | "met"; label: stri
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/**
+ * A card's name span. Its longest word sets the font size (client-hud-v2-screens.css, .v2d-emp-name), so a word such
+ * as "Coppergate" shrinks to fit its card instead of breaking mid-word ("COPPERGAT / E", first-15 playtest round 2).
+ */
+export const empireCardNameHtml = (name: string): string => {
+  const longest = Math.max(1, ...name.split(/\s+/).map((word) => [...word].length));
+  return `<span class="v2d-emp-name" style="--v2d-word:${longest}">${esc(name)}</span>`;
+};
+
 // A rival you are fighting reads "War", not "Met" (playtest: an enemy's card still said MET once the war began).
 export const empireStance = (id: string, input: Pick<DiplomacyListInput, "allies" | "activeTruces" | "nowMs" | "warPlayerIds" | "fealtyWith">): EmpireStance => {
   if (input.allies.includes(id)) return { kind: "ally", label: allyStatusLabel(input.fealtyWith?.(id) ?? "ALLIANCE") };
@@ -148,14 +157,14 @@ export const diplomacyListHtml = (input: DiplomacyListInput): string => {
   const unmet = unmetRankedEmpires(input, new Set(empires.map((e) => e.id)));
   const unmetHtml = unmet.length > 0
     ? `<section class="v2d-grid-wrap"><h2 class="v2s-h2">Not met yet · ${unmet.length}</h2><div class="v2d-grid">${unmet.map((e) => `<button type="button" class="v2d-emp v2d-emp-met" data-v2-dip-open="${esc(e.id)}">
-        ${crest(e.name, e.id, input, " v2d-crest-lg")}<span class="v2d-emp-name">${esc(e.name)}</span>
+        ${crest(e.name, e.id, input, " v2d-crest-lg")}${empireCardNameHtml(e.name)}
         <span class="v2d-emp-stance">Not met</span><span class="v2d-emp-tiles">${garrisonedTilesLabel(e.tiles)}</span>
       </button>`).join("")}</div></section>`
     : "";
   // The empty note sits outside the grid: as a grid cell it was one 104px column wide (playtest 2026-11-12).
   const grid = empires.length > 0
     ? `<div class="v2d-grid">${empires.map((e) => `<button type="button" class="v2d-emp v2d-emp-${e.stance.kind}${e.stance.ending ? " v2d-emp-ending" : ""}" data-v2-dip-open="${esc(e.id)}">
-        ${crest(e.name, e.id, input, " v2d-crest-lg")}<span class="v2d-emp-name">${esc(e.name)}</span>
+        ${crest(e.name, e.id, input, " v2d-crest-lg")}${empireCardNameHtml(e.name)}
         <span class="v2d-emp-stance">${esc(e.stance.label)}</span><span class="v2d-emp-tiles">${e.tiles !== undefined ? garrisonedTilesLabel(e.tiles) : ""}</span>
       </button>`).join("")}</div>`
     : `<div class="v2s-empty">No empires met yet${unmet.length > 0 ? ". You can still offer a deal to any empire below." : ""}</div>`;
