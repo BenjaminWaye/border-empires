@@ -21,6 +21,7 @@ const DIPLOMACY_EVENTS: ReadonlySet<string> = new Set<PersonalActivityDiplomacyE
   "TRUCE_EXTENDED",
   "TRUCE_ENDED",
   "TRUCE_BROKEN",
+  "TRUCE_DECLINED",
   "ALLIANCE_OFFERED",
   "ALLIANCE_DECLINED",
   "ALLIANCE_FORMED",

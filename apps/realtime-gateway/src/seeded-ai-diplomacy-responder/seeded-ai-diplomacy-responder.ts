@@ -169,7 +169,10 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
     if (counter.kind === "counter") return { kind: "counter", reason, terms: counter.terms };
     if (refusal) return { kind: "decline", reason: refusal, startCooldown: true };
     if (counter.kind === "cannotAfford") {
-      return { kind: "decline", reason: `${reason} ${aiName} wants about ${counter.shortfall} coin more than you can offer.`, startCooldown: true };
+      // Measured against the offer, not the requester's purse: the player chose what to offer, and the
+      // holdings the gateway reads can lag theirs (first-15 r2 pt-diplomat: "more than you can offer" with 10 coin in hand).
+      const short = verdict.reason === "shortfall" ? verdict.shortfall : counter.shortfall;
+      return { kind: "decline", reason: `${reason} ${aiName} wants about ${short} coin more than you offered.`, startCooldown: true };
     }
     return { kind: "decline", reason, startCooldown: true };
   };
