@@ -58,7 +58,7 @@ export const syncAuthPanelState = (
     authPanelEl: HTMLElement;
     authEmailSentAddressEl: HTMLElement;
     authProfileColorEl: HTMLInputElement;
-    authColorPresetButtons: NodeListOf<HTMLButtonElement>;
+    authColorPresetButtons: NodeListOf<HTMLButtonElement> | HTMLButtonElement[];
     /** "Too close to X's colour" note under the custom colour; absent in tests without the panel. */
     authColorClashEl?: HTMLElement | null;
   }

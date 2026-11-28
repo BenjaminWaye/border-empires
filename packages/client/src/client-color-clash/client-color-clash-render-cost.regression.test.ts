@@ -1,52 +1,77 @@
 // @vitest-environment happy-dom
-import { describe, expect, test } from "vitest";
-import { allEmpireColorCandidates, empireColorChecker, type EmpireColorEntry, type EmpireColorsInUse } from "@border-empires/shared";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import * as shared from "@border-empires/shared";
+import { allEmpireColorCandidates, isEmpireColorFarEnough, type EmpireColorEntry, type EmpireColorsInUse } from "@border-empires/shared";
 import { syncAuthPanelState } from "../client-auth-ui/client-auth-ui.js";
 import { colorClashReason } from "./client-color-clash.js";
 
 // Bug report bc313812 (staging, 2026-11-28): the game stalled for ~300 ms at a
 // time on a phone. Every HUD render re-ran the setup screen's colour checks,
-// hidden or not, and on a full sector each "too close" verdict rebuilt the
-// shared checker and rescanned every candidate colour against every empire.
+// hidden or not, and on a full sector each "too close" verdict built a fresh
+// shared checker that rescanned every candidate colour against every empire.
 
-/** A sector where no candidate keeps the minimum distance: the expensive case. */
+// Count every fresh checker the client builds: each one repeats the full-map scan.
+vi.mock("@border-empires/shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@border-empires/shared")>();
+  return {
+    ...actual,
+    empireColorChecker: vi.fn(actual.empireColorChecker),
+    empireColorRejection: vi.fn(actual.empireColorRejection)
+  };
+});
+
+const checkerBuilds = (): number =>
+  vi.mocked(shared.empireColorChecker).mock.calls.length + vi.mocked(shared.empireColorRejection).mock.calls.length;
+
+/** Greedy packing of every candidate (as in the shared tests): no candidate keeps the distance any more. */
 const fullMap = (): EmpireColorsInUse => {
   const empires: EmpireColorEntry[] = [];
-  for (const color of allEmpireColorCandidates()) {
-    if (empireColorChecker({ exact: [], empires }).isFree(color)) empires.push({ playerId: `p${empires.length}`, name: `P${empires.length}`, color });
-    if (empires.length >= 30 && empireColorChecker({ exact: [], empires }).isFull()) break;
+  for (const hex of allEmpireColorCandidates()) {
+    if (isEmpireColorFarEnough(hex, empires.map((empire) => empire.color))) empires.push({ playerId: `p${empires.length}`, name: `P${empires.length}`, color: hex });
   }
   return { exact: [], empires };
 };
 
-/** A colour one step away from a rival's: refused as "too close", which triggers the full-map scan. */
+/** A colour one step from a rival's: "too close", which is what triggers the full-map scan. */
 const nudged = (hex: string): string => `#${hex.slice(1, 5)}${(parseInt(hex.slice(5), 16) ^ 4).toString(16).padStart(2, "0")}`;
-
-const makeSwatches = (count: number): HTMLButtonElement[] =>
-  Array.from({ length: count }, () => document.createElement("button"));
 
 describe("colour checks stay cheap across HUD renders (bug report bc313812)", () => {
   const inUse = fullMap();
   const crowdedColors = inUse.empires.slice(0, 7).map((empire) => nudged(empire.color));
 
-  test("the fixture is a genuinely full sector with near-clashing picks", () => {
-    expect(empireColorChecker(inUse).isFull()).toBe(true);
-    for (const hex of crowdedColors) expect(empireColorChecker(inUse).rejection(hex)).toBeUndefined();
+  beforeEach(() => {
+    vi.mocked(shared.empireColorChecker).mockClear();
+    vi.mocked(shared.empireColorRejection).mockClear();
   });
 
-  test("checking the same picks every render does not repeat the full-map scan", () => {
-    // 60 renders x 7 picks. Rebuilding the checker per check cost ~40 ms each
-    // (~17 s here); with one memoised checker the scan runs once.
-    const startedAt = performance.now();
-    for (let render = 0; render < 60; render += 1) for (const hex of crowdedColors) colorClashReason(hex, inUse);
-    expect(performance.now() - startedAt).toBeLessThan(1_500);
+  test("checking the same picks every render builds the checker once, not per check", () => {
+    for (let render = 0; render < 60; render += 1) {
+      // A fresh but equal set each render, as colorsInUseFor returns.
+      const sameColors: EmpireColorsInUse = { exact: [...inUse.exact], empires: inUse.empires.map((empire) => ({ ...empire })) };
+      for (const hex of crowdedColors) colorClashReason(hex, sameColors);
+    }
+    expect(checkerBuilds()).toBe(1);
+  });
+
+  test("a change to the colours in use builds a new checker", () => {
+    colorClashReason(crowdedColors[0]!, inUse);
+    const builds = checkerBuilds();
+    colorClashReason(crowdedColors[0]!, { exact: inUse.exact, empires: inUse.empires.slice(1) });
+    expect(checkerBuilds()).toBe(builds + 1);
+  });
+
+  test("names containing separators cannot make two different sets share a checker", () => {
+    const rosa = { playerId: "rosa", name: "Rosa", color: "#fabebe" };
+    const one: EmpireColorsInUse = { exact: [], empires: [{ playerId: "a", name: "x,b=#fabebe=Rosa", color: "#1f77b4" }] };
+    const two: EmpireColorsInUse = { exact: [], empires: [{ playerId: "a", name: "x", color: "#1f77b4" }, { ...rosa, playerId: "b" }] };
+    expect(colorClashReason("#f7b6d2", one)).toBeUndefined();
+    expect(colorClashReason("#f7b6d2", two)).toBe("Too close to Rosa's colour.");
   });
 
   test("an in-game HUD render leaves the hidden setup colour picker alone", () => {
-    const swatches = makeSwatches(6);
+    const swatches = Array.from({ length: 6 }, () => document.createElement("button"));
     const colorInput = document.createElement("input");
     colorInput.value = crowdedColors[0]!;
-    const clashEl = document.createElement("p");
     syncAuthPanelState(
       { profileSetupRequired: false, suggestedColors: [], me: "me", playerColors: new Map(), playerNames: new Map() },
       {
@@ -54,11 +79,10 @@ describe("colour checks stay cheap across HUD renders (bug report bc313812)", ()
         authPanelEl: document.createElement("div"),
         authEmailSentAddressEl: document.createElement("span"),
         authProfileColorEl: colorInput,
-        authColorPresetButtons: swatches,
-        authColorClashEl: clashEl
-      } as unknown as Parameters<typeof syncAuthPanelState>[1]
+        authColorPresetButtons: swatches
+      }
     );
     for (const swatch of swatches) expect(swatch.dataset.color).toBeUndefined();
-    expect(clashEl.textContent).toBe("");
+    expect(checkerBuilds()).toBe(0);
   });
 });

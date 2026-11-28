@@ -67,8 +67,9 @@ export const colorsInUseFor = (state: Pick<ClientState, "me" | "playerColors" | 
 type CachedChecker = { readonly key: string; readonly checker: ReturnType<typeof empireColorChecker>; readonly suggestions: Map<string, string | undefined> };
 let cachedChecker: CachedChecker | undefined;
 
+// JSON, not a joined string: empire names are player-chosen and could contain any separator.
 const inUseKey = (inUse: EmpireColorsInUse): string =>
-  `${inUse.exact.join(",")}|${inUse.empires.map((empire) => `${empire.playerId}=${empire.color}=${empire.name ?? ""}`).join(",")}`;
+  JSON.stringify([inUse.exact, inUse.empires.map((empire) => [empire.playerId, empire.color, empire.name ?? ""])]);
 
 const cachedCheckerFor = (inUse: EmpireColorsInUse): CachedChecker => {
   const key = inUseKey(inUse);
