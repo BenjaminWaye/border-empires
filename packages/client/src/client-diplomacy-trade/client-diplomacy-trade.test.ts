@@ -336,7 +336,7 @@ describe("diplomacy trade screen", () => {
     const { send, overlay } = openScreen();
     overlay.querySelector<HTMLButtonElement>("[data-trade-kind='alliance:0']")!.click();
     overlay.querySelector<HTMLButtonElement>("[data-trade-send]")!.click();
-    expect(send).toHaveBeenLastCalledWith({ type: "ALLIANCE_REQUEST", targetPlayerName: "Milo" }, expect.any(String));
+    expect(send).toHaveBeenLastCalledWith({ type: "ALLIANCE_REQUEST", targetPlayerName: "Milo", fealtyStanding: "ALLIANCE" }, expect.any(String));
   });
 
   it("shows the re-offer countdown once the target is known", () => {
