@@ -276,7 +276,7 @@ describe("tutorial guide steps", () => {
     const allButFinish = new Set(GUIDE_STEPS.filter((s) => s.id !== "turn-finish").map((s) => s.id));
     const last = evaluateGuide(baseInput(), allButFinish);
     expect(last.kind === "step" && last.step.acknowledge).toBe(true);
-    expect(evaluateGuide(baseInput(), new Set(GUIDE_STEPS.map((s) => s.id)))).toEqual({ kind: "done" });
+    expect(evaluateGuide(baseInput(), new Set(GUIDE_STEPS.map((s) => s.id)))).toEqual({ kind: "done", newlyCompleted: [] });
   });
 
   it("teaches a Relay Beacon after the foothold, ringing the best site, and ticks it off once one is built", () => {
