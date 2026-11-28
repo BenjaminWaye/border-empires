@@ -296,7 +296,10 @@ body.hud-v2-screen-afc #side-panel {
 .v2c-rival { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--v2-soft); }
 .v2c-rival b { font-family: var(--v2-display); color: var(--v2-text); }
 .v2c-crest { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--v2-text); font-family: var(--v2-display); font-size: 9px; font-weight: 700; color: #f6ecd4; }
-.v2c-filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 14px; }
+/* The headline, tallies and filters scroll inside .v2c-list (client-hud-v2-chronicle.ts); the filters stick to its top. */
+.v2c-list > .v2c-headline:first-child, .v2c-list > .v2c-summary:first-child { margin-top: 10px; }
+.v2c-list > .v2c-headline + .v2c-summary { margin-top: 0; }
+.v2c-filters { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 14px; background: rgb(15, 13, 10); }
 .v2c-filter { height: 28px; padding: 0 10px; background: var(--v2-well); border: 1px solid var(--v2-line); color: var(--v2-soft); font-family: var(--v2-mono); font-size: 11px; }
 .v2c-filter-on { background: #2a2216; border-color: var(--v2-gold); color: var(--v2-gold-hi); }
 .v2c-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--v2-line); }

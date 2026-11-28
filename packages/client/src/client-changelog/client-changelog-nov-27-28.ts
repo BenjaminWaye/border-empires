@@ -23,6 +23,7 @@ import { INSURGENT_MARCH_ENTRY } from "./client-changelog-insurgent-march.js";
 import { GUIDE_CLEARS_VICTORY_RACE_ENTRY } from "./client-changelog-guide-clears-victory-race.js";
 import { HOUSE_IDENTITY_ENTRY } from "./client-changelog-house-identity.js";
 import { SURVEY_PIN_TAP_ENTRY } from "./client-changelog-survey-pin-tap.js";
+import { CHRONICLE_PHONE_LAYOUT_ENTRY } from "./client-changelog-chronicle-phone-layout.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_ISLAND_DOCK_ENTRY, createdAt: 1795779416929, },
@@ -48,4 +49,5 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_CLEARS_VICTORY_RACE_ENTRY, createdAt: 1795866694068, },
   { ...SINGLE_RECONNECT_NOTICE_ENTRY, createdAt: 1795867136428, },
   COLOUR_CHECK_LAG_ENTRY,
+  { ...CHRONICLE_PHONE_LAYOUT_ENTRY, createdAt: 1795889787140, },
 ];

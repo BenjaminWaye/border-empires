@@ -29,4 +29,17 @@ describe("HUD v2 panel overlap", () => {
     const screens = css("client-hud-v2-screens.css");
     for (const id of ["frame", "town", "battle"]) expect(screens).toContain(`body.hud-v2-screen-${id} .hud-v2-build-side,`);
   });
+
+  // Playtest 2026-11-28: Chronicle's "Show" opened the tile sheet on top of the Chronicle sheet on a phone.
+  it("hides the phone Chronicle sheet while a tile sheet opened from it is up, keeping its scroll", () => {
+    expect(css("client-hud-v2-compact-screens.css")).toContain(
+      "body.hud-v2-compact.hud-v2-screen-chronicle-peek:has(#hud-v2-tile:not([hidden])) .v2c-drawer { visibility: hidden; pointer-events: none; }"
+    );
+  });
+
+  it("pins the Chronicle's rival filters to the top of its scrolling list on an opaque strip", () => {
+    const filters = rule(css("client-hud-v2-screens.css"), "\n.v2c-filters");
+    expect(filters).toContain("position: sticky");
+    expect(filters).toContain("background: rgb(15, 13, 10)");
+  });
 });

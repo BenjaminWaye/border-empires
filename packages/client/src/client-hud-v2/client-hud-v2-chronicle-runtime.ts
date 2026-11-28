@@ -95,6 +95,14 @@ export const renderChronicle = (deps: HudV2Deps): void => {
   }
 };
 
+/** Body class that hides the phone Chronicle sheet while a tile sheet opened from it is up (cleared with the screen). */
+export const CHRONICLE_PEEK_CLASS = "hud-v2-screen-chronicle-peek";
+
+/** "Show" / an agenda row opened a tile sheet: on a phone the Chronicle steps aside until that sheet closes. */
+export const peekChronicle = (): void => {
+  document.body.classList.add(CHRONICLE_PEEK_CLASS);
+};
+
 /** The forecast scans every tile for work in progress, so it is rebuilt at most this often while the tab is open. */
 const AHEAD_MAX_AGE_MS = 5_000;
 let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[] } | undefined;
@@ -128,6 +136,7 @@ export const chronicleTabClick = (deps: HudV2Deps, target: Element): boolean => 
       // An agenda row is a decision: open the tile's own menu, where the action is (as the timeline's Show does).
       const tile = ahead.hasAttribute("data-v2-ahead-select") ? deps.state.tiles.get(`${deps.wrapX(x)},${deps.wrapY(y)}`) : undefined;
       if (tile) {
+        peekChronicle();
         const centre = screenCentre();
         deps.actionFlow.openSingleTileActionMenu(tile, centre.x, centre.y);
       }

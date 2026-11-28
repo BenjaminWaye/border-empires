@@ -72,6 +72,9 @@ body.hud-v2-compact.hud-v2-screen-town .hud-v2-orb-slot { display: none !importa
 body.hud-v2-compact .v2c-drawer {
   left: 0; right: 0; top: auto; bottom: var(--v2c-bottom); width: auto; height: 56dvh; border-width: 1px 0 0; border-radius: 14px 14px 0 0;
 }
+/* "Show" opened the tile sheet over the Chronicle sheet, the two (and any prompt) stacked into one unreadable pile:
+   the Chronicle steps aside while that tile sheet is up and comes back, scrolled where it was, when it closes. */
+body.hud-v2-compact.hud-v2-screen-chronicle-peek:has(#hud-v2-tile:not([hidden])) .v2c-drawer { visibility: hidden; pointer-events: none; }
 body.hud-v2-compact .v2c-close { height: 36px; }
 body.hud-v2-compact .v2c-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Four tabs on a 375px sheet: tighter gutters so Updates and its badge stay on the row. */
