@@ -17,7 +17,8 @@ import {
   notifyIncomingAllianceRequest,
   notifyIncomingTruceRequest
 } from "./client-diplomacy-notifications.js";
-import { allianceOfferedLine } from "../client-fealty/client-fealty.js";
+import { allianceOfferedLine, allianceOfferedTitle } from "../client-fealty/client-fealty.js";
+import { showOfferSentMarker, type DealAnchorState } from "../client-action-markers/client-deal-marker.js";
 import { recordedFealtyStanding } from "../client-fealty/client-fealty-recorded.js";
 
 type DiplomacyMessageState = Pick<
@@ -34,7 +35,7 @@ type DiplomacyMessageState = Pick<
   | "truceBreaksThisSeason"
   | "incomingTruceRequests"
   | "outgoingTruceRequests"
-> & Partial<Pick<ClientState, "allianceFealty">>;
+> & Partial<Pick<ClientState, "allianceFealty">> & DealAnchorState;
 
 export type DiplomacyMessageDeps = {
   pushFeed: (message: string, type: "alliance", severity: "info" | "success" | "warn" | "error") => void;
@@ -64,6 +65,7 @@ export const handleDiplomacySocketMessage = (state: DiplomacyMessageState, msg: 
     // Worded as the gateway recorded the offer, so it matches the Sent row (client-fealty-recorded.ts).
     const standing = request ? recordedFealtyStanding(request.fealty, state.me, request.toPlayerId) : "ALLIANCE";
     deps.pushFeed(allianceOfferedLine(standing, targetName), "alliance", "success");
+    showOfferSentMarker(state, state.me, request?.toPlayerId, allianceOfferedTitle(standing), targetName);
     return true;
   }
   if (msg.type === "ALLIANCE_UPDATE") {
@@ -84,6 +86,8 @@ export const handleDiplomacySocketMessage = (state: DiplomacyMessageState, msg: 
     const request = msg.request as TruceRequest | undefined;
     const targetName = (msg.targetName as string | undefined) ?? request?.toName ?? (request ? deps.playerNameForOwner(request.toPlayerId) : undefined);
     deps.pushFeed(`Truce offered${targetName ? ` to ${targetName}` : ""}.`, "alliance", "success");
+    // The feed is admin-only: the map shows the offer went out (a human may not answer for hours).
+    showOfferSentMarker(state, state.me, request?.toPlayerId, "Truce offered", targetName);
     return true;
   }
   if (msg.type === "TRUCE_UPDATE") {
