@@ -1,0 +1,24 @@
+/* Sign-in and "Found your first standard" button labels. style.css sizes
+   .auth-primary-sso / .auth-email-cta at 32 / 20 / 17px, but the generic
+   `.panel-btn { font-size: 12px }` comes later in style.css with the same
+   specificity and won, so every sign-in button read 12px inside a 54-68px
+   button. `.panel-btn.` raises the specificity just enough; sizes are tuned to
+   the buttons' height instead of the never-applied 32px. */
+.panel-btn.auth-primary-sso,
+.panel-btn.auth-email-cta {
+  font-size: 17px;
+}
+
+@media (max-width: 480px) {
+  .panel-btn.auth-primary-sso,
+  .panel-btn.auth-email-cta {
+    font-size: 16px;
+  }
+
+  /* The steampunk card draws an inner bevel 8px in and rivets at 12px; the
+     12px side padding left the "Border Empires" header 5px off that line. */
+  .auth-panel {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
