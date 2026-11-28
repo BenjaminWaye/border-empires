@@ -15,6 +15,7 @@ import { markGuideStepsCompleted, readGuideProgress, resetGuideStorageMemoryForT
 import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
 import { guideCardHtml } from "./tutorial-guide-card.js";
 import { resetTutorialGuideForTests } from "./tutorial-guide.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const ME = "p1";
 const EMAIL = "new@example.com";
@@ -48,6 +49,7 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackTargetTiles: () => [],
   truceStage: "none",
   camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  grow: () => EMPTY_GUIDE_GROW,
   allianceStanding: "ALLIANCE",
   allianceSeen: false,
   scout: "none",
@@ -268,7 +270,9 @@ describe("Finish acknowledges the completed guide (Tom: 'No reward, no badge, no
     click('[data-guide-action="finish"]');
     expect(readGuideProgress(EMAIL).status).toBe("done");
     expect(card()?.textContent).toContain("Guide complete");
-    expect(card()?.textContent).toContain(`${GUIDE_STEPS.length}/${GUIDE_STEPS.length}`);
+    // First battle's count: the Grow your town steps belong to the other ending.
+    const battleCount = GUIDE_STEPS.filter((s) => s.path !== "grow").length;
+    expect(card()?.textContent).toContain(`${battleCount}/${battleCount}`);
     expect(card()?.textContent).toContain("Every step done.");
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(card()?.textContent).toContain("Guide complete");

@@ -5,6 +5,9 @@
 // apps/simulation scout-drone-camp-lead.ts) and walking the player through
 // taking it: a muster flag, the odds, the attack, the win.
 //
+// It is one of the guide's two endings (tutorial-guide-paths.ts): the player
+// picks it, or "Grow your town", on the choice card.
+//
 // The muster and attack steps keep the ids of the old Contest chapter they
 // replace, so saved progress carries over. With no camp in sight they still
 // teach against whatever borders the player (a rival House), as before.
@@ -40,6 +43,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
   {
     id: "camp-scout",
     chapter: "contest",
+    path: "battle",
     title: scoutTitle,
     why: "This flight is free. Insurgents are your first fight.",
     isDone: (i) => i.camp.sighted,
@@ -52,6 +56,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
   {
     id: "contest-muster",
     chapter: "contest",
+    path: "battle",
     title: musterTitle,
     why: (i) => (campStands(i) ? "A flag gathers manpower near the fight. Its troops march out from it." : "A flag gathers manpower so you can attack."),
     isDone: (i) => i.ownsMusterFlag,
@@ -66,6 +71,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
   {
     id: "camp-odds",
     chapter: "contest",
+    path: "battle",
     title: () => "Tap the marked camp to see your odds",
     // Extra manpower only moves the odds on defended ground; the attack screen says when it can't (playtest 2026-11-28).
     why: "Win chance shows with the attack. Hills lower it; on defended ground, more manpower raises it.",
@@ -79,6 +85,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     // After the flag, the attack it pays for: raising a flag alone left players waiting for something to happen.
     id: "contest-attack",
     chapter: "contest",
+    path: "battle",
     title: attackTitle,
     why: (i) => (campStands(i) ? "Your flag's manpower pays. Its troops march to the camp and attack." : "Your flag's manpower pays for the attack. Win and the tile is yours."),
     isDone: (i) => i.attackLaunched || i.camp.won,
@@ -92,6 +99,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
   {
     id: "camp-win",
     chapter: "contest",
+    path: "battle",
     title: (i) => (i.attackLaunched ? "Your troops are fighting for the camp" : "Attack the marked camp again"),
     why: "Take the camp tile and the rest of its land goes neutral.",
     isDone: (i) => i.camp.won,

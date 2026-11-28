@@ -27,6 +27,7 @@ import { FIRST_BATTLE_FIXES_ENTRY } from "./client-changelog-first-battle-fixes.
 import { GUIDE_FOOD_SLOT_FARM_PLOT_ENTRY } from "./client-changelog-guide-food-slot-farm-plot.js";
 import { F15_R2_DIPLOMACY_ENTRY } from "./client-changelog-f15-r2-diplomacy.js";
 import { F15_R2_SWEEP_ENTRY } from "./client-changelog-f15-r2-sweep.js";
+import { GUIDE_CHOICE_ENTRY } from "./client-changelog-guide-choice.js";
 import { CHRONICLE_PHONE_LAYOUT_ENTRY } from "./client-changelog-chronicle-phone-layout.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
@@ -56,6 +57,7 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_FOOD_SLOT_FARM_PLOT_ENTRY, createdAt: 1795882554717, },
   { ...F15_R2_DIPLOMACY_ENTRY, createdAt: 1795883602630, },
   { ...F15_R2_SWEEP_ENTRY, createdAt: 1795892721920, },
+  { ...GUIDE_CHOICE_ENTRY, createdAt: 1795894245754, },
   COLOUR_CHECK_LAG_ENTRY,
   { ...CHRONICLE_PHONE_LAYOUT_ENTRY, createdAt: 1795889787140, },
 ];

@@ -29,6 +29,7 @@ import { guideAllianceSeen, guideAllianceStanding, guideAttackLaunched, guideAtt
 import { guideCampOf, resetGuideCampForTests, type GuideCampState } from "./tutorial-guide-camp-input.js";
 import { fealtyLookupFor } from "../client-fealty/client-fealty.js";
 import { guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
+import { guideGrowOf, resetGuideGrowForTests, type GuideGrow } from "./tutorial-guide-grow-input.js";
 
 export type GuideInputState = Pick<
   ClientState,
@@ -346,6 +347,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
   }
   const signals = guideInputSignals();
   let farmPlot: GuideFarmPlot | undefined;
+  let grow: GuideGrow | undefined;
   const openPanel = openPanelOf(state);
   return {
     checklist: cached.checklist,
@@ -380,6 +382,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     attackTargetTiles: () => guideAttackTargets(current.scan.attackCandidates, state, distanceFrom(state.homeTile)),
     truceStage: guideTruceStage(state),
     camp: guideCampOf(state),
+    grow: () => (grow ??= guideGrowOf(state, current.scan.buildTargetTiles, bodyHasClass("hud-v2-screen-town") || bodyHasClass("hud-v2-screen-towns"))),
     allianceStanding: guideAllianceStanding(state.metPlayerIds, fealtyLookupFor({ me: state.me, leaderboard: state.leaderboard })),
     allianceSeen: guideAllianceSeen(state, typeof document === "undefined" ? undefined : document),
     manpower: { current: state.manpower, cap: state.manpowerCap },
@@ -406,4 +409,5 @@ export const resetGuideInputCacheForTests = (): void => {
   exploreCache = undefined;
   flightsSeen = { me: "", launches: new Set() };
   resetGuideCampForTests();
+  resetGuideGrowForTests();
 };
