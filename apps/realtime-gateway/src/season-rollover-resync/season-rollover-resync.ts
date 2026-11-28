@@ -76,12 +76,22 @@ export const scheduleSeasonRolloverResync = <TSocket extends ClosableSocket>(
   for (const open of groups) {
     scheduled += open.length;
     const delayMs = minDelayMs + Math.floor(random() * spreadMs);
-    if (notify) for (const socket of open) notify(socket, delayMs);
     setTimer(() => {
       for (const socket of open) {
         if (socket.readyState === socket.OPEN) socket.close(SEASON_ROLLOVER_CLOSE_CODE, SEASON_ROLLOVER_CLOSE_REASON);
       }
     }, delayMs);
+    // The close is what moves players into the new contest; the notice is only
+    // cosmetic, so a failed send must not stop the remaining sockets.
+    if (notify) {
+      for (const socket of open) {
+        try {
+          notify(socket, delayMs);
+        } catch {
+          // The close above still runs.
+        }
+      }
+    }
   }
   return scheduled;
 };

@@ -8,6 +8,7 @@ import {
   ensureContestProgressTicker,
   resetContestProgressForTests
 } from "./client-next-contest-progress.js";
+import { applyNextContestMessage } from "./client-next-contest.js";
 
 const committed = () => ({ seasonEndStarting: true, seasonStartVoted: true });
 
@@ -74,5 +75,34 @@ describe("ensureContestProgressTicker", () => {
     vi.advanceTimersByTime(1_000);
     expect(line?.textContent).toBe("");
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+// Regression (review of #3075): the clock was only reset when the progress line
+// was painted, so a start cancelled while the line was off screen left a stale
+// clock, and the next start opened on "Still building … 10:00".
+describe("cancelled start", () => {
+  beforeEach(() => {
+    resetContestProgressForTests();
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("restarts the clock from zero after the gateway cancels a start", () => {
+    const state = { me: "p1", seasonStartVoteCount: 10, seasonStartVoteThreshold: 10, seasonStartError: undefined, ...committed() };
+    expect(contestProgressText(state)).toBe("Building the next world · 0:00");
+    vi.setSystemTime(10_000);
+    expect(applyNextContestMessage(state, { type: "SEASON_START_VOTE_UPDATE", starting: false })).toBe(true);
+    vi.setSystemTime(600_000);
+    applyNextContestMessage(state, { type: "SEASON_START_VOTE_UPDATE", starting: true });
+    expect(contestProgressText(state)).toBe("Building the next world · 0:00");
+  });
+
+  it("routes the ready notice and ignores unrelated messages", () => {
+    const state = { me: "p1", seasonStartVoteCount: 10, seasonStartVoteThreshold: 10, seasonStartError: undefined, ...committed() };
+    expect(applyNextContestMessage(state, { type: "SEASON_ROLLOVER_READY", reconnectInMs: 4_000 })).toBe(true);
+    expect(contestProgressText(state)).toBe("World ready · joining in 4s");
+    expect(applyNextContestMessage(state, { type: "TILE_DELTA_BATCH" })).toBe(false);
   });
 });

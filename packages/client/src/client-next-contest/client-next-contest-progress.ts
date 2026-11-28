@@ -1,7 +1,8 @@
 // Live progress for "Starting the next Sector Contest…". Building the next
 // world can take a minute on a busy server, and the button alone gave no sign
 // that anything was happening. Two stages are shown with a running clock:
-//   building: the gateway announced `starting` (or the admin force-started);
+//   building: the gateway announced `starting` (a commit threshold or the
+//             in-game admin force-start; the HTTP admin route announces nothing);
 //   ready:    the gateway sent SEASON_ROLLOVER_READY with this socket's
 //             reconnect delay (sockets are closed over a spread window).
 // After that the socket closes and the reconnect banner takes over.
@@ -20,8 +21,12 @@ const clock = (ms: number): string => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 };
 
-/** Keeps the stage timestamps in step with `seasonEndStarting`. */
-const sync = (state: ProgressState, now: number): void => {
+/**
+ * Keeps the stage timestamps in step with `seasonEndStarting`. Called from the
+ * next-contest message handlers too, so a cancelled start resets the clock even
+ * while the progress line is not on screen.
+ */
+export const syncContestProgress = (state: ProgressState, now = Date.now()): void => {
   if (!state.seasonEndStarting) {
     progress.startedAt = undefined;
     progress.reconnectAt = undefined;
@@ -33,13 +38,13 @@ const sync = (state: ProgressState, now: number): void => {
 /** SEASON_ROLLOVER_READY: the new world is up; this socket closes in `reconnectInMs`. */
 export const applyContestRolloverReady = (state: ProgressState, msg: Record<string, unknown>, now = Date.now()): void => {
   const delay = typeof msg.reconnectInMs === "number" && Number.isFinite(msg.reconnectInMs) ? Math.max(0, msg.reconnectInMs) : 0;
-  sync(state, now);
+  syncContestProgress(state, now);
   if (state.seasonEndStarting) progress.reconnectAt = now + delay;
 };
 
 /** The progress line, or undefined when no start is under way for this House. */
 export const contestProgressText = (state: ProgressState, now = Date.now()): string | undefined => {
-  sync(state, now);
+  syncContestProgress(state, now);
   if (!state.seasonEndStarting || !state.seasonStartVoted || progress.startedAt === undefined) return undefined;
   if (progress.reconnectAt !== undefined) {
     const left = Math.ceil((progress.reconnectAt - now) / 1000);
@@ -62,7 +67,7 @@ let ticker: ReturnType<typeof setInterval> | undefined;
 export const ensureContestProgressTicker = (root: ParentNode, state: ProgressState): void => {
   const paint = (): boolean => {
     const el = root.querySelector<HTMLElement>("[data-se-progress]");
-    const text = el ? contestProgressText(state) : undefined;
+    const text = contestProgressText(state);
     if (!el || text === undefined) {
       if (el) el.textContent = "";
       return false;

@@ -40,6 +40,25 @@ describe("scheduleSeasonRolloverResync", () => {
     expect(notified).toEqual([[a1, 1_000], [a2, 1_000]]);
   });
 
+  it("still schedules every close when sending the notice throws", () => {
+    const first = fakeSocket();
+    const second = fakeSocket();
+    const tasks: Array<() => void> = [];
+
+    scheduleSeasonRolloverResync([[first], [second]], {
+      spreadMs: 0,
+      minDelayMs: 0,
+      setTimer: (task) => tasks.push(task),
+      notify: () => {
+        throw new Error("send failed");
+      }
+    });
+
+    for (const task of tasks) task();
+    expect(first.close).toHaveBeenCalledOnce();
+    expect(second.close).toHaveBeenCalledOnce();
+  });
+
   it("closes each open socket with the rollover code at a random point inside the spread window", () => {
     const first = fakeSocket();
     const second = fakeSocket();

@@ -320,7 +320,7 @@ const renderSeasonEndPlate = (deps: SeasonEndPlateDeps): void => {
             <button id="se-look-around" class="se-btn se-btn-secondary" type="button">Look Around</button>
           </footer>
           ${state.seasonStartError && !starting ? `<p class="se-start-error" role="alert">${escapeHtml(state.seasonStartError)}</p>` : ""}
-          ${!hostedSector && starting && state.seasonStartVoted ? `<p class="se-progress" data-se-progress role="status"></p>` : ""}
+          ${!hostedSector && starting && state.seasonStartVoted ? `<p class="se-progress" data-se-progress aria-live="off"></p>` : ""}
           <p class="se-fineprint" aria-live="polite">${escapeHtml(hostedSector ? HOSTED_SECTOR_ENDED_FINEPRINT : nextContestFineprint(state.seasonStartVoteThreshold, starting, state.seasonStartVoted))}</p>`}
         </div>
       </div>
