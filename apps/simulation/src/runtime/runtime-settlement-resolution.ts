@@ -4,6 +4,7 @@ import type { SimulationTileWireDelta } from "../runtime-types.js";
 import { SETTLE_COST } from "@border-empires/shared";
 import { pendingSettlementMatches, type PendingSettlementRecord } from "../player-runtime-summary.js";
 import { resolveTileAfterBuildTail } from "../runtime-claim-continuation-command-handlers.js";
+import { refreshTownFedStateIfFoodChanged, type TownFedRefreshDeps } from "../town-fed-heal/town-fed-refresh.js";
 
 export type SettlementResolutionInput = Omit<PendingSettlementRecord, "goldCost">;
 
@@ -22,6 +23,7 @@ export interface SettlementResolutionContext {
   tileDeltaFromState(tile: DomainTileState): SimulationTileWireDelta;
   emitEvent(event: SimulationEvent): void;
   emitAutoFillForSettlement(tile: DomainTileState, ownerId: string, tileKey: string): void;
+  townFedRefresh: TownFedRefreshDeps;
 }
 
 export const resolvePendingSettlement = (context: SettlementResolutionContext, input: SettlementResolutionInput): void => {
@@ -50,6 +52,8 @@ export const resolvePendingSettlement = (context: SettlementResolutionContext, i
     context.drainAutoSettle(input.ownerId);
     return;
   }
+  // Read before the tile changes: a settled food tile feeds the empire-wide FOOD pool, see the refresh below.
+  const foodBefore = context.townFedRefresh.cachedFoodSupplyForPlayer(input.ownerId);
   const settledTile: DomainTileState = {
     ...latest,
     ownerId: input.ownerId,
@@ -85,6 +89,10 @@ export const resolvePendingSettlement = (context: SettlementResolutionContext, i
   if (owner && settledTile.town && settledTile.town.populationBeforeCapture === undefined) {
     appendOccupationSurveyReports(owner, context.tiles, settledTile.x, settledTile.y, context.now());
   }
+  // A town's isFed was only re-sent on the 60s growth tick, so a town this settlement just fed kept reading
+  // "Unfed, 0 coin" beside the top bar's new free FOOD for up to a minute (f15 playtest). Before the
+  // PLAYER_UPDATE, so its coin rate reads the refreshed towns too.
+  refreshTownFedStateIfFoodChanged(context.townFedRefresh, input.ownerId, input.commandId, foodBefore);
   context.emitPlayerStateUpdate({ commandId: input.commandId, playerId: input.ownerId });
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: input.commandId, playerId: input.ownerId });
 };

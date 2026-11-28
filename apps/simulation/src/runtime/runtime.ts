@@ -27,6 +27,7 @@ import { expandTileDeltasWithLinkedDocks } from "../runtime-linked-dock-deltas.j
 import { planDirectFrontierCommand } from "../ai/direct-frontier-planner.js";
 import { buildAiTacticalView, type AiTacticalView } from "../ai/ai-tactical-view.js";
 import { resolvePendingSettlement as resolvePendingSettlementImpl, type SettlementResolutionInput } from "./runtime-settlement-resolution.js";
+import type { TownFedRefreshDeps } from "../town-fed-heal/town-fed-refresh.js";
 import { startSettlementProcess as startSettlementProcessImpl, type SettlementStartInput } from "./runtime-settlement-start.js";
 import { PendingSpawnBonuses } from "./runtime-pending-spawn-bonuses.js";
 import { handleCancelSettleCommand as handleCancelSettleCommandImpl, type RuntimeCancelSettleContext } from "./runtime-cancel-settle.js";
@@ -359,11 +360,10 @@ import {
 import { buildProgressionCommandContext } from "./runtime-progression-command-context.js";
 import { adjacentTileStates as adjacentTileStatesImpl, existingTilesForKeys } from "./runtime-tile-lookups.js";
 import {
-  adjustOwnedStructureCount as adjustOwnedStructureCountImpl,
   ownedStructureCountForPlayer as ownedStructureCountForPlayerImpl,
   ownedStructureCountsForPlayer as ownedStructureCountsForPlayerImpl,
-  refreshOwnedStructureCountIndexForTile as refreshOwnedStructureCountIndexForTileImpl,
-  weaponsBreakdownCountsForPlayer, weaponsFactoryCountsFromIndex, indexedEconomicStructureType
+  refreshOwnedStructureCounts,
+  weaponsBreakdownCountsForPlayer, weaponsFactoryCountsFromIndex
 } from "../runtime-owned-structure-index.js";
 import { RuntimeEconomyCaches } from "../runtime-economy-caches/runtime-economy-caches.js";
 import { createPlayerUpdateEmitter, type PlayerUpdateEmitter } from "../runtime-player-update-emitter/runtime-player-update-emitter.js";
@@ -894,14 +894,8 @@ export class SimulationRuntime {
       this.spawnPlacementIndex.refreshForTileChange(tileKey, tile);
       const seededMonument = activeMonumentOnTile(tile);
       if (seededMonument) this.activeMonumentOwnerByType.set(seededMonument.type, { ownerId: seededMonument.ownerId, tileKey });
-      // Populate ownedStructureCountByPlayerByType. Each structure slot has its
-      // own ownerId — count by structure ownership, not by tile ownership,
-      // to mirror the original ownedStructureCountForPlayer semantics.
-      if (tile.fort?.ownerId) this.adjustOwnedStructureCount(tile.fort.ownerId, "FORT", 1);
-      if (tile.observatory?.ownerId) this.adjustOwnedStructureCount(tile.observatory.ownerId, "OBSERVATORY", 1);
-      if (tile.siegeBattery?.ownerId) this.adjustOwnedStructureCount(tile.siegeBattery.ownerId, "SIEGE_BATTERY", 1);
-      const indexedEcoType = indexedEconomicStructureType(tile);
-      if (tile.economicStructure?.ownerId && indexedEcoType) this.adjustOwnedStructureCount(tile.economicStructure.ownerId, indexedEcoType, 1);
+      // Populate ownedStructureCountByPlayerByType (counted by structure owner, not tile owner).
+      refreshOwnedStructureCounts(this.ownedStructureCountByPlayerByType, undefined, tile);
     }
     // Second pass: register PlayerCandidateIndex anchors now that this.state.tiles is
     // fully traversed.  Each anchor is stored at the MAX possible radius for its
@@ -1055,17 +1049,11 @@ export class SimulationRuntime {
     const result = tickPopulationGrowthImpl({
       nowMs,
       players: this.state.players,
-      tiles: this.state.tiles,
       locksByTile: this.state.locksByTile,
       townLastGrowthTickAtByKey: this.townLastGrowthTickAtByKey,
-      summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
-      writeTile: (tileKey, tile) => { this.state.tiles.set(tileKey, tile); this.snapshotTileCache.set(tileKey, mapTile(tile)); this.tileDeltaStringifyCache.invalidate(tileKey); },
-      emitEvent: (event) => this.emitEvent(event),
-      tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
-      invalidateEconomyCachesForPlayer: (playerId) => this.economyCaches.invalidateEconomySnapshot(playerId),
+      ...this.townFedRefreshDeps(),
       integrityGrowthMultForPlayer: integrityGrowthMultSource((playerId) => this.cachedDefensibilityMetrics(playerId, this.summaryForPlayer(playerId))),
       ...frontierSupplyAccessors(id => this.resourceSupply?.network(id), this.state.players, p => this.cachedManpowerStructureBonusForPlayer(p)),
-      foodDormantTownKeysForPlayer: (playerId) => this.foodDormantTownKeysForPlayer(playerId),
       dormantEconomicStructureKeysForPlayer: (playerId) => this.dormantEconomicStructureKeysForPlayer(playerId)
     });
     if (result.growthStalledNoFood > 0) {
@@ -1073,6 +1061,22 @@ export class SimulationRuntime {
     }
     this.applyTownUpkeepAfterGrowth(nowMs);
     return result;
+  }
+
+  // Town tile writes + fresh fed inputs shared by the growth tick and the settle-time fed refresh (town-fed-heal/town-fed-refresh.ts).
+  // writeTile stores a changed town everywhere tile state lives: writing only the live map lost growth on the next deploy.
+  private townFedRefreshDeps(): TownFedRefreshDeps {
+    return {
+      tiles: this.state.tiles,
+      summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
+      writeTile: (tileKey, tile) => { this.state.tiles.set(tileKey, tile); this.snapshotTileCache.set(tileKey, mapTile(tile)); this.tileDeltaStringifyCache.invalidate(tileKey); },
+      emitEvent: (event) => this.emitEvent(event),
+      tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
+      invalidateEconomyCachesForPlayer: (playerId) => this.economyCaches.invalidateEconomySnapshot(playerId),
+      foodDormantTownKeysForPlayer: (playerId) => this.foodDormantTownKeysForPlayer(playerId),
+      cachedFoodSupplyForPlayer: (playerId) => this.economyCaches.resourceSlotSupplyCacheByPlayer.get(playerId)?.FOOD,
+      foodSupplyForPlayer: (playerId) => this.resourceSlotSupplyForPlayer(playerId).FOOD
+    };
   }
 
   // Census Hall population bonus and due town focus changes -- see runtime-town-upkeep.ts.
@@ -1728,7 +1732,7 @@ export class SimulationRuntime {
     // across capture / build / cancel / removal transitions. Each slot is
     // tracked by the STRUCTURE's ownerId (not the tile's), to match the
     // ownedStructureCountForPlayer contract used by structureBuildGoldCost.
-    this.refreshOwnedStructureCountIndexForTile(previous, tile);
+    refreshOwnedStructureCounts(this.ownedStructureCountByPlayerByType, previous, tile);
     this.observeAfcTileChange(previous, tile, commandId);
     if (previous?.ownerId !== tile.ownerId) this.cancelPendingSettlementIfOwnerChanged(tileKey, tile.ownerId, commandId);
     wonderEffects.refreshWonderOwners(tile, previous, id => this.settledTilesForPlayer(id), this.wonderCacheByPlayer, this.state.players, this.now(), id => wonderEffects.emitManifestPriceUpdate(this.progressionCommandContext(), id, commandId));
@@ -2558,7 +2562,8 @@ export class SimulationRuntime {
       replaceTileState: (key, tile) => this.replaceTileState(key, tile),
       tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
       emitEvent: (event) => this.emitEvent(event),
-      emitAutoFillForSettlement: (tile, ownerId, key) => this.emitAutoFillForSettlement(tile, ownerId, key)
+      emitAutoFillForSettlement: (tile, ownerId, key) => this.emitAutoFillForSettlement(tile, ownerId, key),
+      townFedRefresh: this.townFedRefreshDeps()
     }, input));
   }
 
@@ -2933,19 +2938,6 @@ export class SimulationRuntime {
 
   private ownedStructureCountForPlayer(playerId: string, structureType: BuildableStructureType): number { return ownedStructureCountForPlayerImpl(this.ownedStructureCountByPlayerByType, playerId, structureType); }
   private ownedStructureCountsForPlayer(playerId: string) { return ownedStructureCountsForPlayerImpl(this.ownedStructureCountByPlayerByType, playerId); }
-
-  private adjustOwnedStructureCount(ownerId: string, structureType: BuildableStructureType, delta: number): void { adjustOwnedStructureCountImpl(this.ownedStructureCountByPlayerByType, ownerId, structureType, delta); }
-
-  private refreshOwnedStructureCountIndexForTile(
-    previous: DomainTileState | undefined,
-    next: DomainTileState
-  ): void {
-    refreshOwnedStructureCountIndexForTileImpl({
-      previous,
-      next,
-      adjustOwnedStructureCount: (ownerId, structureType, delta) => this.adjustOwnedStructureCount(ownerId, structureType, delta)
-    });
-  }
 
   private structureCommandContext(): RuntimeStructureCommandContext {
     return buildStructureCommandContext({
