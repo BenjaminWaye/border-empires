@@ -30,6 +30,8 @@ const isPlotStructure = (tile: Tile | undefined): boolean =>
 export const isFarmPlotTile = (tile: Tile): boolean => isPlotStructure(tile);
 
 const plotBuilding = (tile: Tile | undefined): boolean => {
+  // Just tapped: the order is out and the server's structure hasn't arrived yet.
+  if (tile?.optimisticPending === "structure_build" && !tile.economicStructure) return true;
   const status = tile?.economicStructure?.status;
   return isPlotStructure(tile) && status !== "active" && status !== "inactive";
 };

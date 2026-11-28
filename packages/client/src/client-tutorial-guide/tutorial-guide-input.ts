@@ -107,8 +107,10 @@ const wrap = (value: number, size: number): number => ((value % size) + size) % 
 
 const isOwnSettled = (tile: Tile, me: string): boolean => tile.ownerId === me && tile.ownershipState === "SETTLED" && !tile.optimisticPending;
 
-/** A structure the player built or is building, other than a Relay Beacon (which needs no Manifest). */
-// Not a Farm Plot either: the food-slot step asks for one, and it must not tick off the Manufactory steps.
+/**
+ * A structure the player built or is building, other than a Relay Beacon (which needs no Manifest) or a
+ * Farm Plot (the food-slot step asks for one: it must not tick off the Manufactory steps).
+ */
 const isOwnBuiltStructure = (tile: Tile, me: string): boolean =>
   tile.ownerId === me && ((tile.economicStructure !== undefined && tile.economicStructure.type !== "RELAY_BEACON" && !isFarmPlotTile(tile)) || tile.fort !== undefined);
 
