@@ -8,7 +8,7 @@ import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } f
 import { activityDashboardUnreadCount } from "../client-activity-dashboard/client-activity-dashboard.js";
 import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientChangelogEntries } from "../client-changelog/client-changelog.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
-import { focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
+import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
 import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
@@ -99,14 +99,6 @@ export const renderChronicle = (deps: HudV2Deps): void => {
   }
 };
 
-/** Body class that hides the phone Chronicle sheet while a tile sheet opened from it is up (cleared with the screen). */
-export const CHRONICLE_PEEK_CLASS = "hud-v2-screen-chronicle-peek";
-
-/** "Show" / an agenda row opened a tile sheet: on a phone the Chronicle steps aside until that sheet closes. */
-export const peekChronicle = (): void => {
-  document.body.classList.add(CHRONICLE_PEEK_CLASS);
-};
-
 /** The forecast scans every tile for work in progress, so it is rebuilt at most this often while the tab is open. */
 const AHEAD_MAX_AGE_MS = 5_000;
 let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[] } | undefined;
@@ -136,11 +128,11 @@ export const chronicleTabClick = (deps: HudV2Deps, target: Element): boolean => 
     const x = Number(ahead.dataset.x);
     const y = Number(ahead.dataset.y);
     if (Number.isFinite(x) && Number.isFinite(y)) {
-      focusCamera(deps, x, y);
       // An agenda row is a decision: open the tile's own menu, where the action is (as the timeline's Show does).
       const tile = ahead.hasAttribute("data-v2-ahead-select") ? deps.state.tiles.get(`${deps.wrapX(x)},${deps.wrapY(y)}`) : undefined;
+      // On a phone the tile sheet then replaces the Chronicle sheet (client-hud-v2-compact-screens.css): frame for it, not the Chronicle.
+      focusCamera(deps, x, y, tile ? { ignoreBottomCovers: [CHRONICLE_DRAWER_SELECTOR] } : undefined);
       if (tile) {
-        peekChronicle();
         const centre = screenCentre();
         deps.actionFlow.openSingleTileActionMenu(tile, centre.x, centre.y);
       }

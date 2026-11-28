@@ -31,10 +31,18 @@ describe("HUD v2 panel overlap", () => {
   });
 
   // Playtest 2026-11-28: Chronicle's "Show" opened the tile sheet on top of the Chronicle sheet on a phone.
-  it("hides the phone Chronicle sheet while a tile sheet opened from it is up, keeping its scroll", () => {
-    expect(css("client-hud-v2-compact-screens.css")).toContain(
-      "body.hud-v2-compact.hud-v2-screen-chronicle-peek:has(#hud-v2-tile:not([hidden])) .v2c-drawer { visibility: hidden; pointer-events: none; }"
-    );
+  // Any tile sheet (Show, an agenda row, a map tap): no JS flag that could outlive the sheet it was set for.
+  it("hides the phone Chronicle sheet while any tile sheet is up, keeping its scroll", () => {
+    const peek = css("client-hud-v2-compact-screens.css").match(
+      /body\.hud-v2-compact\.hud-v2-screen-chronicle:has\(#hud-v2-tile:not\(\[hidden\]\)\) \.v2c-drawer \{([^}]*)\}/
+    )?.[1] ?? "";
+    expect(peek).toMatch(/visibility:\s*hidden/);
+    expect(peek).toMatch(/pointer-events:\s*none/);
+    expect(peek).not.toMatch(/display:\s*none/);
+  });
+
+  it("keeps the phone Chronicle's rival filters to one sideways-scrolling row", () => {
+    expect(rule(css("client-hud-v2-compact-screens.css"), "body.hud-v2-compact .v2c-filters")).toMatch(/flex-wrap: nowrap;\s*overflow-x: auto/);
   });
 
   it("pins the Chronicle's rival filters to the top of its scrolling list on an opaque strip", () => {

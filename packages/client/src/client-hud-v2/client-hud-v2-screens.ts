@@ -8,8 +8,9 @@ import { profileCrestClick, profileCrestFields } from "./client-hud-v2-profile-c
 import { counterOfferScreenInput } from "../client-alliance/client-alliance-counter-offer.js";
 import { diplomacyTradeDepsFor, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { battleClick, battleEscape, renderBattle } from "./client-hud-v2-battle-runtime.js";
-import { chronicleTabClick, loadChronicleTab, peekChronicle, renderChronicle } from "./client-hud-v2-chronicle-runtime.js";
+import { chronicleTabClick, loadChronicleTab, renderChronicle } from "./client-hud-v2-chronicle-runtime.js";
 import {
+  CHRONICLE_DRAWER_SELECTOR,
   clearScreen,
   focusCamera,
   forgetWritten,
@@ -427,11 +428,10 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     const x = Number(show.dataset.x);
     const y = Number(show.dataset.y);
     screen.chronicleSelectedId = show.dataset.v2ChronicleShow;
-    // On a phone the tile sheet opened on top of the Chronicle sheet: the Chronicle steps aside while it is up.
-    peekChronicle();
     if (Number.isFinite(x) && Number.isFinite(y)) {
-      focusCamera(deps, x, y);
       const tile = deps.state.tiles.get(`${deps.wrapX(x)},${deps.wrapY(y)}`);
+      // On a phone the tile sheet then replaces the Chronicle sheet (client-hud-v2-compact-screens.css): frame for it, not the Chronicle.
+      focusCamera(deps, x, y, tile ? { ignoreBottomCovers: [CHRONICLE_DRAWER_SELECTOR] } : undefined);
       if (tile) {
         const centre = screenCentre();
         deps.actionFlow.openSingleTileActionMenu(tile, centre.x, centre.y);
