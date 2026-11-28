@@ -9,6 +9,7 @@ import { guideExploreTarget } from "./tutorial-guide-explore-target.js";
 import { guideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import { scanGuideTiles } from "./tutorial-guide-input.js";
 import { evaluateGuide, GUIDE_STEPS, guideBeaconSite, type GuideInput } from "./tutorial-guide-steps.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const ME = "p1";
 const HOME = { x: 50, y: 50 };
@@ -44,6 +45,7 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackTargetTiles: () => [],
   truceStage: "none",
   camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  grow: () => EMPTY_GUIDE_GROW,
   allianceStanding: "ALLIANCE",
   allianceSeen: false,
   // The drone is ready and fog lies off the coast: before the fix the step marked it and asked for Explore.

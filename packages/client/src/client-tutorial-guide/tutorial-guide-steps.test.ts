@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateGuide, guideBeaconSite, guideRecommendsAfcUpgrade, guideRecommendsManifest, RECOMMENDED_FIRST_AFC_UPGRADE_ID, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const baseInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   checklist: {
@@ -38,6 +39,7 @@ const baseInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackTargetTiles: () => [],
   truceStage: "none",
   camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  grow: () => EMPTY_GUIDE_GROW,
   allianceStanding: "ALLIANCE",
   allianceSeen: false,
   scout: "none",
