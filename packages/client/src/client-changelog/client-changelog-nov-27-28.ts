@@ -19,6 +19,7 @@ import { F15_PLACEMENT_TOWN_ENTRY } from "./client-changelog-f15-placement-town.
 import { WORLD_MAP_ENTRY } from "./client-changelog-world-map.js";
 import { OFFER_NOTES_ENTRY } from "./client-changelog-offer-notes.js";
 import { INSURGENT_MARCH_ENTRY } from "./client-changelog-insurgent-march.js";
+import { GUIDE_CLEARS_VICTORY_RACE_ENTRY } from "./client-changelog-guide-clears-victory-race.js";
 import { HOUSE_IDENTITY_ENTRY } from "./client-changelog-house-identity.js";
 import { SURVEY_PIN_TAP_ENTRY } from "./client-changelog-survey-pin-tap.js";
 
@@ -43,5 +44,6 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...HOUSE_IDENTITY_ENTRY, createdAt: 1795865620294, },
   { ...SURVEY_PIN_TAP_ENTRY, createdAt: 1795865768993, },
   { ...GUIDE_MANUFACTORY_BUILD_LIST_ENTRY, createdAt: 1795866260277, },
+  { ...GUIDE_CLEARS_VICTORY_RACE_ENTRY, createdAt: 1795866694068, },
   { ...SINGLE_RECONNECT_NOTICE_ENTRY, createdAt: 1795867136428, },
 ];
