@@ -14,6 +14,7 @@ import { CONTEST_START_PROGRESS_ENTRY } from "./client-changelog-contest-start-p
 import { FIRST15_HUD_EXPLAIN_ENTRY } from "./client-changelog-first15-hud-explain.js";
 import { GUIDE_MANUFACTORY_BUILD_LIST_ENTRY } from "./client-changelog-guide-manufactory-build-list.js";
 import { SINGLE_RECONNECT_NOTICE_ENTRY } from "./client-changelog-single-reconnect-notice.js";
+import { COLOUR_CHECK_LAG_ENTRY } from "./client-changelog-colour-check-lag.js";
 import { POPUPS_WAIT_THEIR_TURN_ENTRY } from "./client-changelog-popups-wait-their-turn.js";
 import { F15_PLACEMENT_TOWN_ENTRY } from "./client-changelog-f15-placement-town.js";
 import { WORLD_MAP_ENTRY } from "./client-changelog-world-map.js";
@@ -46,4 +47,5 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_MANUFACTORY_BUILD_LIST_ENTRY, createdAt: 1795866260277, },
   { ...GUIDE_CLEARS_VICTORY_RACE_ENTRY, createdAt: 1795866694068, },
   { ...SINGLE_RECONNECT_NOTICE_ENTRY, createdAt: 1795867136428, },
+  COLOUR_CHECK_LAG_ENTRY,
 ];
