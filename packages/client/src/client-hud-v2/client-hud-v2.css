@@ -346,6 +346,11 @@ body.hud-v2 #side-panel { top: 128px; bottom: max(16px, min(236px, calc(100dvh -
 /* Keyed off the panel's own class, set in the same render that opens it, so Settings never shows at the side first. */
 body.hud-v2:has(#side-panel.settings-panel-active) .hud-v2-dim { display: block; }
 body.hud-v2 #side-panel.settings-panel-active { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); height: min(80vh, 760px); z-index: 49; }
+/* Desktop: start under the resource bar + nav stack (12 + 46 + 10 + 66 = 134px). Centred at 80vh, a 900px-tall window
+   put the panel's top at 90px, under the nav bubbles (z-index 50), which hid the "Settings" title. */
+body.hud-v2:not(.hud-v2-compact) #side-panel.settings-panel-active { top: 146px; transform: translateX(-50%); height: min(760px, calc(100dvh - 162px)); }
+/* The AFC offline launcher sat on top of the open settings list (Join the Discord, Auto-garrison) on phones. */
+body.hud-v2:has(#side-panel.settings-panel-active) .afc-recovery-status-minimized { display: none; }
 
 /* ---- Bottom-right: manpower orb ---- */
 .hud-v2-orb-slot { position: fixed; right: 16px; bottom: 16px; z-index: 40; }
