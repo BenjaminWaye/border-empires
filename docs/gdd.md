@@ -121,10 +121,17 @@ self-contained and fair.
   clear of every rival's reach; a reserved place gets in even when the next
   contest is at its player cap; a House redeploying after elimination also
   needs a viable site; and the join screen is always shown, never skipped.
+  *Decided 2026-11-27 (owner):* choosing to wait keeps the player on a
+  waiting screen, not an empty map: the Sector Contests running now, the
+  offer to fund a new sector, the running contest's current standings, a
+  way to be emailed when the next contest starts, and the option to land
+  after all. The screen does not close to the map, which is all fog for a
+  player who has not joined. Waiting does not reserve a place.
 - **The sector list** (decided 2026-11-27): the join screen lists the Sector
   Contests running now that the player can play in. A full one (every House
   place taken, or no viable landing site) is greyed out. If none has room,
-  the player can start funding a new sector. The host of a hosted sector is
+  or the player chose to wait for the next contest (decided 2026-11-27), the
+  player can start funding a new sector. The host of a hosted sector is
   not notified.
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
@@ -304,6 +311,15 @@ baseline.
     before). A full map has not been run, so which holds is still open. The
     options (a full-map run, a higher heap limit, a shorter contest, cutting
     more per-tile state) are in that record for the owner; none is chosen.
+  - Decided 2026-11-28 (owner): raise the heap limit from 900 MB to
+    1,536 MB as insurance (it applies to the simulation and to every other
+    thread without its own cap), and the checkpoint watermarks with it, from
+    680 to 1,300 MB heap and from 1,500 to 2,300 MB process, so checkpoints
+    are not put off while the heap is still well under its limit. This
+    supersedes the 2026-11-25 watermark values below. Not yet measured at
+    the new limit; a full-map run is still wanted to confirm that growth
+    stops when the land is full
+    ([`load-results/sim-heap-growth-2026-11-28.md`](load-results/sim-heap-growth-2026-11-28.md) §6).
   - Decided 2026-11-23, revised 2026-11-25 (owner): raise the checkpoint
     process-memory watermark from 700 MB to 1,500 MB, and the simulation-heap
     watermark from 480 MB to 680 MB, so that checkpoints stop being put off at
