@@ -1,0 +1,46 @@
+// What a MARCH flag with nothing to fire reports, split out of runtime-muster-march.ts (line cap). In order:
+//  - its next step is being fought over: wait for that fight (blockedByFight);
+//  - the only way on is through a House other than the one it was sent against: stop and say so
+//    (routeBlockedBy) rather than pick a fight with them (first-15 round 2, pt-predator: a march on House
+//    Galewright attacked House Vanecliff on the way, twice, then stalled);
+//  - otherwise the old "not enough manpower" / "no target within range" cooldown.
+import type { DomainTileState } from "@border-empires/game-domain";
+import type { MusterTickInput } from "./runtime-muster-tick.js";
+import { ADVANCE_EMPTY_COOLDOWN_MS, syncMusterStatus } from "./muster-auto-fire-shared.js";
+import { incrementMusterMarchCounter } from "./muster-march-metrics.js";
+
+export type MarchWait = {
+  blockedBy: { resolvesAt: number; x: number; y: number } | undefined;
+  routeBlockedBy: { x: number; y: number; ownerId: string } | undefined;
+  foundUnaffordable: boolean;
+  inFlightCount: number;
+};
+
+export const reportMarchWait = (input: MusterTickInput, musterTile: DomainTileState, originKey: string, playerId: string, wait: MarchWait): void => {
+  const { blockedBy, routeBlockedBy, foundUnaffordable, inFlightCount } = wait;
+  if (blockedBy && !foundUnaffordable && inFlightCount === 0) {
+    // Verbatim resolvesAt (see the in-flight branch in maybeMarchFire): the status stays put until the fight ends.
+    incrementMusterMarchCounter("blockedByFight");
+    input.advanceCooldowns.set(originKey, blockedBy.resolvesAt);
+    syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
+      inFlight: false,
+      nextActionAt: blockedBy.resolvesAt,
+      blockedByFight: { x: blockedBy.x, y: blockedBy.y }
+    });
+    return;
+  }
+  const nextActionAt = input.nowMs + ADVANCE_EMPTY_COOLDOWN_MS;
+  input.advanceCooldowns.set(originKey, nextActionAt);
+  if (routeBlockedBy && !foundUnaffordable && inFlightCount === 0) {
+    incrementMusterMarchCounter("routeBlocked");
+    syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, { inFlight: false, nextActionAt, routeBlockedBy });
+    return;
+  }
+  syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
+    inFlight: inFlightCount > 0,
+    inFlightCount,
+    nextActionAt,
+    insufficientManpower: foundUnaffordable,
+    noTargetInRange: !foundUnaffordable
+  });
+};

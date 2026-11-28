@@ -313,7 +313,8 @@ describe("tutorial guide in the onboarding corner", () => {
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(readGuideProgress(EMAIL).status).toBe("done");
     expect(card()?.textContent).toContain("Guide complete");
-    expect(card()?.querySelector(".tg-count")?.textContent).toBe(`${GUIDE_STEPS.length}/${GUIDE_STEPS.length}`);
+    const battleCount = GUIDE_STEPS.filter((s) => s.path !== "grow").length;
+    expect(card()?.querySelector(".tg-count")?.textContent).toBe(`${battleCount}/${battleCount}`);
   });
 
   it("Finish with every step done ends the guide at once", () => {

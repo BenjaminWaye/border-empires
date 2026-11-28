@@ -5,6 +5,9 @@
 // apps/simulation scout-drone-camp-lead.ts) and walking the player through
 // taking it: a muster flag, the odds, the attack, the win.
 //
+// It is one of the guide's two endings (tutorial-guide-paths.ts): the player
+// picks it, or "Grow your town", on the choice card.
+//
 // The muster and attack steps keep the ids of the old Contest chapter they
 // replace, so saved progress carries over. With no camp in sight they still
 // teach against whatever borders the player (a rival House), as before.
@@ -12,6 +15,12 @@
 import type { GuideInput, GuideStepDef } from "./tutorial-guide-steps.js";
 
 const NO_CAMP_NOTE = "Explore to find Insurgents or a rival House: this starts when you meet one.";
+/** The camp stands but no flag of the player's could march there over land they know of (round 2, pt-oldphone). */
+export const NO_LAND_ROUTE_NOTE = "No land route to the camp yet: expand toward it.";
+
+/** The camp stands and no flag can march to it: the march steps wait with NO_LAND_ROUTE_NOTE. */
+const campCutOff = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won && !i.camp.landRoute;
+const marchNote = (i: GuideInput): string => (campCutOff(i) ? NO_LAND_ROUTE_NOTE : NO_CAMP_NOTE);
 
 /** The chapter's camp is on the map and still standing. */
 const campStands = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won;
@@ -34,6 +43,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
   {
     id: "camp-scout",
     chapter: "contest",
+    path: "battle",
     title: scoutTitle,
     why: "This flight is free. Insurgents are your first fight.",
     isDone: (i) => i.camp.sighted,
@@ -46,11 +56,14 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
   {
     id: "contest-muster",
     chapter: "contest",
+    path: "battle",
     title: musterTitle,
     why: (i) => (campStands(i) ? "A flag gathers manpower near the fight. Its troops march out from it." : "A flag gathers manpower so you can attack."),
     isDone: (i) => i.ownsMusterFlag,
-    isAvailable: (i) => i.musterUnlocked,
-    waitingNote: NO_CAMP_NOTE,
+    isAvailable: (i) => i.musterUnlocked && !campCutOff(i),
+    waitingNote: marchNote,
+    // A camp with no land route yet shows its line ("expand toward it") rather than skipping on to Finish.
+    waitBlocksFinish: campCutOff,
     highlight: (i) => (campStands(i) ? i.camp.flagTiles : i.musterTargetTiles),
     // The Stage Muster button once a tile is picked, then the first-flag confirm sheet's button.
     anchor: "muster"
@@ -58,8 +71,10 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
   {
     id: "camp-odds",
     chapter: "contest",
+    path: "battle",
     title: () => "Tap the marked camp to see your odds",
-    why: "Win chance shows with the attack. More manpower raises it; hills lower it.",
+    // Extra manpower only moves the odds on defended ground; the attack screen says when it can't (playtest 2026-11-28).
+    why: "Win chance shows with the attack. Hills lower it; on defended ground, more manpower raises it.",
     isDone: (i) => i.camp.selected || i.camp.won || i.attackLaunched,
     isAvailable: campStands,
     waitingNote: NO_CAMP_NOTE,
@@ -70,24 +85,26 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     // After the flag, the attack it pays for: raising a flag alone left players waiting for something to happen.
     id: "contest-attack",
     chapter: "contest",
+    path: "battle",
     title: attackTitle,
     why: (i) => (campStands(i) ? "Your flag's manpower pays. Its troops march to the camp and attack." : "Your flag's manpower pays for the attack. Win and the tile is yours."),
     isDone: (i) => i.attackLaunched || i.camp.won,
     // Waits until there is something to attack: a camp on the map, or an enemy tile touching your land
     // (an enemy seen only across neutral land has nothing to attack yet, and would block Finish).
-    isAvailable: (i) => i.musterUnlocked && (campStands(i) || i.attackTargetTiles().length > 0),
-    waitingNote: "Expand until an enemy tile borders your land: this starts then.",
+    isAvailable: (i) => i.musterUnlocked && !campCutOff(i) && (campStands(i) || i.attackTargetTiles().length > 0),
+    waitingNote: (i) => (campCutOff(i) ? NO_LAND_ROUTE_NOTE : "Expand until an enemy tile borders your land: this starts then."),
     highlight: (i) => (campStands(i) ? campTile(i) : i.attackTargetTiles()),
     anchor: "attack"
   },
   {
     id: "camp-win",
     chapter: "contest",
-    title: (i) => (i.attackLaunched ? "Your troops are fighting for the camp" : "Attack the marked camp again, with more manpower"),
+    path: "battle",
+    title: (i) => (i.attackLaunched ? "Your troops are fighting for the camp" : "Attack the marked camp again"),
     why: "Take the camp tile and the rest of its land goes neutral.",
     isDone: (i) => i.camp.won,
-    isAvailable: campStands,
-    waitingNote: NO_CAMP_NOTE,
+    isAvailable: (i) => campStands(i) && !campCutOff(i),
+    waitingNote: marchNote,
     highlight: campTile
   }
 ];

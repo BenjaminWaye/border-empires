@@ -81,6 +81,8 @@ export type TileCombatBreakdown = {
   winChance: number;
   attacker: FrontierCombatSideBreakdown;
   defender: FrontierCombatSideBreakdown;
+  /** The launch tile a beaten-back attack would lose (no fort on it, odds below certain); client-launch-tile-risk.ts. */
+  launchTileAtRisk?: { x: number; y: number } | undefined;
 };
 
 export type TileMenuView = {

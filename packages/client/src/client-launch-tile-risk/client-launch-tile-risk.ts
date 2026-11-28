@@ -1,0 +1,44 @@
+// "If beaten back, you lose the launch tile": the warning every attack screen shows before the player commits.
+// The combat rule (apps/simulation/src/runtime-combat-support.ts, originTileHeldByActiveFort): an ATTACK that
+// fails hands the tile it launched from to the defender, unless an active fort of the attacker's stands on it.
+// Nothing said so until the result arrived (2026-11-28 playtest: an attack rated 100% failed and took its
+// launch tile; a 731-manpower march ended in "1 tile lost"). A guaranteed capture (undefended frontier, 100%)
+// can't fail, so it carries no warning.
+import { isFortDefending } from "@border-empires/shared";
+import type { Tile } from "../client-types.js";
+
+/** True when an active fort of the tile's owner holds it, so a failed attack can't cost it (mirrors the sim). */
+export const launchTileHeldByFort = (origin: Pick<Tile, "ownerId" | "fort"> | undefined, nowMs: number): boolean => {
+  const fort = origin?.fort;
+  if (!fort || !origin.ownerId || fort.ownerId !== origin.ownerId || !isFortDefending(fort)) return false;
+  return (fort.disabledUntil ?? 0) <= nowMs;
+};
+
+/** The win chance a fight can't lose at: the sim's guaranteed capture reports 1. */
+export const CERTAIN_WIN_CHANCE = 0.9995;
+
+/** While its odds load: plain frontier ground is a free capture, anything else (garrisoned, a camp) can hold out. */
+export const targetCanHoldOut = (target: Pick<Tile, "ownershipState">): boolean => target.ownershipState !== "FRONTIER";
+
+/**
+ * The warning for attacking `target` from `origin` at `winChance` (undefined while the odds load), or "" when a
+ * loss costs nothing more than manpower: no defender, a certain win, or a fort on the launch tile.
+ */
+export const launchTileRiskNote = (
+  me: string,
+  origin: Pick<Tile, "x" | "y" | "ownerId" | "fort"> | undefined,
+  target: Pick<Tile, "ownerId" | "ownershipState"> | undefined,
+  winChance: number | undefined,
+  nowMs = Date.now()
+): string => {
+  if (!target?.ownerId || target.ownerId === me) return "";
+  if (winChance === undefined ? !targetCanHoldOut(target) : winChance >= CERTAIN_WIN_CHANCE) return "";
+  if (launchTileHeldByFort(origin, nowMs)) return "";
+  return origin ? `If beaten back, you lose (${origin.x}, ${origin.y}) · a fort there prevents it` : "If beaten back, you lose the launch tile · a fort there prevents it";
+};
+
+/** A march fights from whichever tile it reaches, so its warning names no tile. */
+export const MARCH_LAUNCH_TILE_RISK = "Each fight beaten back loses the tile it launched from · forts prevent it";
+
+/** Sheet notes joined into one line, skipping empty ones. */
+export const joinSheetNotes = (...notes: readonly string[]): string => notes.filter(Boolean).join(" · ");

@@ -32,6 +32,8 @@ export type ScoutBorderFlight = {
   homeReroutes: number;
   /** Set once the drone gave up going round on its way home: it flies its route from then on. */
   homeRouteKept: boolean;
+  /** Set on the guide's free flight to a camp (scout-drone-camp-lead.ts): it was never charged, so nothing is refunded. */
+  campLead?: { x: number; y: number } | undefined;
 };
 
 /** A rival who saw the drone: at the border tile it met. */
@@ -84,8 +86,9 @@ export const createScoutDroneBorders = <F extends ScoutBorderFlight>(deps: Scout
     active.lastStepIndex = stepIndex - 1;
     // Each stop was charged at launch. The leg cut short still costs one, as a route cut at a border the
     // player could see does; the stops past the border were never reached, so they come back.
-    const unreached = stopsBefore - (active.flight.waypoints?.length ?? 1) - 1;
-    deps.charges.refund(active.playerId, unreached, nowMs);
+    // The guide's free flight was never charged, so turning it back must not hand charges out (first-15 round 2).
+    const unreached = active.campLead ? 0 : stopsBefore - (active.flight.waypoints?.length ?? 1) - 1;
+    if (unreached > 0) deps.charges.refund(active.playerId, unreached, nowMs);
     gauge.chargesRefunded += Math.max(0, unreached);
     gauge.borderTurnBacks += 1;
     deps.alertRival(active, nowMs);

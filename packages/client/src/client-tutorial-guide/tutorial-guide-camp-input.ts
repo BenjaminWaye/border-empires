@@ -13,6 +13,8 @@ import { tileKey, WORLD_HEIGHT, WORLD_WIDTH, wrappedChebyshevDistance, wrapX, wr
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { isPlanetaryDefenseCampTile } from "../client-planetary-defense-style.js";
+import { marchRouteStepsFromTarget } from "../client-march-attack-actions/client-march-route.js";
+import { marchStoppedFlagFor } from "../client-march-attack-actions/client-march-stopped.js";
 
 type Point = { x: number; y: number };
 
@@ -35,9 +37,36 @@ export type GuideCamp = {
   selected: boolean;
   /** The player's flag-free land nearest the camp: where the first flag goes. */
   flagTiles: ReadonlyArray<Point>;
+  /**
+   * The player could march to the camp over land they know of (campLandRoute), and no march on it has stopped for
+   * want of a route. Without it the chapter's march steps wait with NO_LAND_ROUTE_NOTE instead of repeating
+   * "March Attack from your flag" (round 2, pt-oldphone).
+   */
+  landRoute: boolean;
 };
 
-export type GuideCampState = Pick<ClientState, "tiles" | "tilesRevision" | "chunkFullCount" | "me" | "homeTile" | "guideCampLead" | "discoveredTiles" | "selected">;
+export type GuideCampState = Pick<
+  ClientState,
+  "tiles" | "tilesRevision" | "chunkFullCount" | "me" | "homeTile" | "guideCampLead" | "discoveredTiles" | "selected" | "dockPairs" | "activeAetherBridges"
+>;
+
+/**
+ * True when the player could march to `camp` over what they know: the march route flood (client-march-route.ts:
+ * known sea and mountains block, unexplored ground counts as passable, dock links and live bridges cross) reaches
+ * their own land, and no march on it has already stopped short. Only the player's knowledge is used.
+ */
+export const campLandRoute = (state: GuideCampState, camp: Point, nowMs = Date.now()): boolean => {
+  if (marchStoppedFlagFor(state, camp, nowMs)) return false;
+  let reached: number | undefined;
+  marchRouteStepsFromTarget(state, camp, nowMs, undefined, {
+    reached: (key, steps) => {
+      const tile = state.tiles.get(key);
+      if (reached === undefined && tile?.ownerId === state.me && tile.terrain === "LAND") reached = steps;
+    },
+    doneAtSteps: () => reached
+  });
+  return reached !== undefined;
+};
 
 const NEIGHBOURS = [
   [1, 0],
@@ -52,15 +81,24 @@ const NEIGHBOURS = [
 
 const distance = (a: Point, b: Point): number => wrappedChebyshevDistance(a.x, a.y, b.x, b.y);
 
-/** The live camp tile on the client's map nearest home, within GUIDE_CAMP_RANGE_TILES. */
-export const nearestKnownCamp = (tiles: Iterable<Tile>, home: Point | undefined): Point | undefined => {
+/** Known camps checked for a land route, nearest first, before falling back to the nearest: each check is a flood. */
+const LAND_ROUTE_CHECKS = 3;
+
+/**
+ * The live camp tile on the client's map nearest home, within GUIDE_CAMP_RANGE_TILES: the nearest of the first few
+ * that `hasLandRoute` accepts, else the nearest.
+ */
+export const nearestKnownCamp = (tiles: Iterable<Tile>, home: Point | undefined, hasLandRoute: (camp: Point) => boolean = () => true): Point | undefined => {
   if (!home) return undefined;
-  let best: { x: number; y: number; d: number } | undefined;
+  const camps: Array<{ x: number; y: number; d: number }> = [];
   for (const tile of tiles) {
     if (!isPlanetaryDefenseCampTile(tile)) continue;
     const d = distance(tile, home);
-    if (d <= GUIDE_CAMP_RANGE_TILES && (!best || d < best.d)) best = { x: tile.x, y: tile.y, d };
+    if (d <= GUIDE_CAMP_RANGE_TILES) camps.push({ x: tile.x, y: tile.y, d });
   }
+  camps.sort((a, b) => a.d - b.d || a.x - b.x || a.y - b.y);
+  const routed = camps.slice(0, LAND_ROUTE_CHECKS).find((camp) => hasLandRoute(camp));
+  const best = routed ?? camps[0];
   return best ? { x: best.x, y: best.y } : undefined;
 };
 
@@ -83,13 +121,29 @@ const bordersMine = (tiles: ReadonlyMap<string, Tile>, camp: Point, me: string):
 // The camp the chapter last pointed at, per player: it stays the target after it falls, so `won` can see it.
 let remembered: { me: string; camp: Point } | undefined;
 // Both scans walk every known tile: cached per tiles revision (and per target for the flag tiles).
-let scanCache: { tiles: ReadonlyMap<string, Tile>; revision: number; chunks: number; me: string; known: Point | undefined; flags?: { key: string; tiles: Point[] } } | undefined;
+let scanCache: {
+  tiles: ReadonlyMap<string, Tile>; revision: number; chunks: number; me: string; known: Point | undefined;
+  flags?: { key: string; tiles: Point[] }; routes: Map<string, boolean>;
+} | undefined;
 
 const freshScan = (state: GuideCampState): NonNullable<typeof scanCache> => {
   if (!scanCache || scanCache.tiles !== state.tiles || scanCache.revision !== state.tilesRevision || scanCache.chunks !== state.chunkFullCount || scanCache.me !== state.me) {
-    scanCache = { tiles: state.tiles, revision: state.tilesRevision, chunks: state.chunkFullCount, me: state.me, known: nearestKnownCamp(state.tiles.values(), state.homeTile) };
+    const routes = new Map<string, boolean>();
+    scanCache = { tiles: state.tiles, revision: state.tilesRevision, chunks: state.chunkFullCount, me: state.me, routes, known: undefined };
+    scanCache.known = nearestKnownCamp(state.tiles.values(), state.homeTile, (camp) => landRouteOf(state, camp));
   }
   return scanCache;
+};
+
+/** campLandRoute, cached per tiles revision and camp (bounded by the camps in range). */
+const landRouteOf = (state: GuideCampState, camp: Point): boolean => {
+  const routes = scanCache?.routes;
+  const key = tileKey(camp.x, camp.y);
+  const hit = routes?.get(key);
+  if (hit !== undefined) return hit;
+  const result = campLandRoute(state, camp);
+  routes?.set(key, result);
+  return result;
 };
 
 const flagTilesOf = (state: GuideCampState, camp: Point): Point[] => {
@@ -111,9 +165,14 @@ export const guideCampOf = (state: GuideCampState): GuideCamp => {
   const fog = leadInFog(state);
   const rememberedTile = remembered ? state.tiles.get(tileKey(remembered.camp.x, remembered.camp.y)) : undefined;
   // Keep the camp already pointed at while it stands or has just become the player's; otherwise the nearest one.
-  const keep = remembered && (isPlanetaryDefenseCampTile(rememberedTile) || rememberedTile?.ownerId === state.me) ? remembered.camp : undefined;
-  const target = keep ?? fog ?? freshScan(state).known;
-  if (!target) return { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [] };
+  // A standing camp with no land route gives way to a known camp that has one (a march on it stopped short).
+  const scan = freshScan(state);
+  const standing = remembered && (isPlanetaryDefenseCampTile(rememberedTile) || rememberedTile?.ownerId === state.me) ? remembered.camp : undefined;
+  const switchTo = standing && rememberedTile?.ownerId !== state.me && scan.known && tileKey(scan.known.x, scan.known.y) !== tileKey(standing.x, standing.y) &&
+    !landRouteOf(state, standing) && landRouteOf(state, scan.known) ? scan.known : undefined;
+  const keep = switchTo ? undefined : standing;
+  const target = switchTo ?? keep ?? fog ?? scan.known;
+  if (!target) return { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false };
   remembered = { me: state.me, camp: target };
   const tile = state.tiles.get(tileKey(target.x, target.y));
   const won = tile?.ownerId === state.me;
@@ -124,7 +183,8 @@ export const guideCampOf = (state: GuideCampState): GuideCamp => {
     won,
     bordersMine: bordersMine(state.tiles, target, state.me),
     selected: state.selected?.x === target.x && state.selected.y === target.y,
-    flagTiles: won ? [] : flagTilesOf(state, target)
+    flagTiles: won ? [] : flagTilesOf(state, target),
+    landRoute: won || landRouteOf(state, target)
   };
 };
 

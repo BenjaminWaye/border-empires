@@ -15,6 +15,7 @@ import { markGuideStepsCompleted, readGuideProgress, resetGuideStorageMemoryForT
 import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
 import { guideCardHtml } from "./tutorial-guide-card.js";
 import { resetTutorialGuideForTests } from "./tutorial-guide.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const ME = "p1";
 const EMAIL = "new@example.com";
@@ -47,7 +48,8 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackLaunched: false,
   attackTargetTiles: () => [],
   truceStage: "none",
-  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [] },
+  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  grow: () => EMPTY_GUIDE_GROW,
   allianceStanding: "ALLIANCE",
   allianceSeen: false,
   scout: "none",
@@ -268,7 +270,9 @@ describe("Finish acknowledges the completed guide (Tom: 'No reward, no badge, no
     click('[data-guide-action="finish"]');
     expect(readGuideProgress(EMAIL).status).toBe("done");
     expect(card()?.textContent).toContain("Guide complete");
-    expect(card()?.textContent).toContain(`${GUIDE_STEPS.length}/${GUIDE_STEPS.length}`);
+    // First battle's count: the Grow your town steps belong to the other ending.
+    const battleCount = GUIDE_STEPS.filter((s) => s.path !== "grow").length;
+    expect(card()?.textContent).toContain(`${battleCount}/${battleCount}`);
     expect(card()?.textContent).toContain("Every step done.");
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(card()?.textContent).toContain("Guide complete");
@@ -318,7 +322,16 @@ describe("folded guide after Finish", () => {
     expect(folded).not.toContain("steps left");
     const doable = evaluateGuide(stepInput(), doneExcept(["turn-activity", "contest-muster"]));
     if (doable.kind !== "step") throw new Error("expected a step");
-    expect(guideCardHtml(doable, false)).toContain(`<span class="tg-badge">2</span>`);
+    expect(guideCardHtml(doable, false)).toContain(`<span class="tg-badge">${doable.completedCount}/${doable.totalCount}</span>`);
+  });
+
+  // First-15 playtest round 2 (pt-achiever): the badge read "12" while the card's bar read "10/22".
+  it("counts the same way as the card's progress bar", () => {
+    const view = evaluateGuide(stepInput(), doneExcept(["turn-activity", "contest-muster"]));
+    if (view.kind !== "step") throw new Error("expected a step");
+    const html = guideCardHtml(view, false);
+    const bar = html.match(/<span class="tg-count">([^<]+)<\/span>/)?.[1];
+    expect(html.match(/<span class="tg-badge">([^<]+)<\/span>/)?.[1]).toBe(bar);
   });
 });
 
