@@ -10,8 +10,14 @@ import { ACTION_CONFIRMATIONS_ENTRY } from "./client-changelog-action-confirmati
 import { NUMBER_AGREEMENT_ENTRY } from "./client-changelog-number-agreement.js";
 import { FIRST15_GUIDE_CAMERA_ENTRY } from "./client-changelog-first15-guide-camera.js";
 import { GUIDE_MANUFACTORY_BUILD_LIST_ENTRY } from "./client-changelog-guide-manufactory-build-list.js";
+import { SINGLE_RECONNECT_NOTICE_ENTRY } from "./client-changelog-single-reconnect-notice.js";
 import { POPUPS_WAIT_THEIR_TURN_ENTRY } from "./client-changelog-popups-wait-their-turn.js";
+import { F15_PLACEMENT_TOWN_ENTRY } from "./client-changelog-f15-placement-town.js";
+import { WORLD_MAP_ENTRY } from "./client-changelog-world-map.js";
+import { OFFER_NOTES_ENTRY } from "./client-changelog-offer-notes.js";
 import { INSURGENT_MARCH_ENTRY } from "./client-changelog-insurgent-march.js";
+import { HOUSE_IDENTITY_ENTRY } from "./client-changelog-house-identity.js";
+import { SURVEY_PIN_TAP_ENTRY } from "./client-changelog-survey-pin-tap.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_ISLAND_DOCK_ENTRY, createdAt: 1795779416929, },
@@ -25,5 +31,11 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...ACTION_CONFIRMATIONS_ENTRY, createdAt: 1795850372760, },
   { ...FIRST15_GUIDE_CAMERA_ENTRY, createdAt: 1795851462394, },
   { ...INSURGENT_MARCH_ENTRY, createdAt: 1795861349536, },
+  { ...OFFER_NOTES_ENTRY, createdAt: 1795864788087, },
+  { ...WORLD_MAP_ENTRY, createdAt: 1795864854861, },
+  { ...F15_PLACEMENT_TOWN_ENTRY, createdAt: 1795865360884, },
+  { ...HOUSE_IDENTITY_ENTRY, createdAt: 1795865620294, },
+  { ...SURVEY_PIN_TAP_ENTRY, createdAt: 1795865768993, },
   { ...GUIDE_MANUFACTORY_BUILD_LIST_ENTRY, createdAt: 1795866260277, },
+  { ...SINGLE_RECONNECT_NOTICE_ENTRY, createdAt: 1795867136428, },
 ];
