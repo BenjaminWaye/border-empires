@@ -3,6 +3,7 @@ import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { GUIDE_ISLAND_DOCK_ENTRY } from "./client-changelog-guide-island-dock.js";
 import { ATTACK_EN_ROUTE_ENTRY } from "./client-changelog-attack-en-route.js";
 import { INSURGENTS_ENTRY } from "./client-changelog-insurgents.js";
+import { INSURGENT_FIXES_ENTRY } from "./client-changelog-insurgent-fixes.js";
 import { SETTINGS_MENU_TIDY_ENTRY } from "./client-changelog-settings-menu-tidy.js";
 import { GUIDE_FIRST_BATTLE_ENTRY } from "./client-changelog-guide-first-battle.js";
 import { LANDING_WAIT_ENTRY } from "./client-changelog-landing-wait.js";
@@ -58,4 +59,5 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...F15_R2_SWEEP_ENTRY, createdAt: 1795892721920, },
   { ...GUIDE_CHOICE_ENTRY, createdAt: 1795894245754, },
   COLOUR_CHECK_LAG_ENTRY,
+  { ...INSURGENT_FIXES_ENTRY, createdAt: 1795888682977, },
 ];

@@ -15,8 +15,8 @@ import { candidateKeysForOrigin, createFrontierCommand, type PlannerTile, type P
 /**
  * Planetary Defense planner (docs/planetary-defense-camps-plan.md). Each camp
  * (its camp tile plus the frontier carrying its campId) takes at most one
- * action at a time and rests after it settles: BARBARIAN_TILE_REST_MS after an
- * attack, PLANETARY_DEFENSE_EXPAND_REST_MS after an expansion. A camp holding
+ * action at a time and rests after it settles: PLANETARY_DEFENSE_EXPAND_REST_MS
+ * after an attack or an expansion, BARBARIAN_TILE_REST_MS after a refused command. A camp holding
  * MAX_PLANETARY_DEFENSE_CAMP_TILES stops expanding and stops attacking frontier;
  * it still raids garrisoned House land (raid-limited) and takes towns and docks
  * while they would found new camps (below MAX_PLANETARY_DEFENSE_CAMPS). Only
@@ -149,8 +149,9 @@ export const createBarbarianPlanner = (deps: BarbarianPlannerDeps): BarbarianPla
     if (!entry) return;
     inFlightByCommandId.delete(commandId);
     if (rejected) refundRejected(entry, settledAt);
-    // A refused expansion took no land, so it rests like an attack.
-    restUntilByCamp.set(entry.campId, settledAt + (entry.attack || rejected ? restMs : expandRestMs));
+    // Every settled move, attack or expansion, holds the camp for the long rest (a camp that
+    // took a tile holds it before striking again); a refused command did nothing, so it rests short.
+    restUntilByCamp.set(entry.campId, settledAt + (rejected ? restMs : expandRestMs));
   };
 
   const attackBudgetOpen = (t: number): boolean => {

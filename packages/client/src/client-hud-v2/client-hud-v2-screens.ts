@@ -32,6 +32,7 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
 import { warOpponentIds } from "../client-alliance/client-war-status.js";
 import { crestClosesProfile, profileHtml, type ProfileRelation } from "./client-hud-v2-profile.js";
+import { insurgentsProfileHtml, isInsurgentsProfileId } from "./client-hud-v2-insurgents-profile.js";
 import { pendingTechCommissionId } from "../client-tech-commission/client-tech-commission.js";
 import { ranksBannerHtml, ranksBodyHtml } from "./client-hud-v2-ranks.js";
 import { closeTownScreen, renderTownScreen } from "./client-hud-v2-town-runtime.js";
@@ -277,11 +278,19 @@ const renderProfile = (deps: HudV2Deps): void => {
   if (!id) return;
   const self = id === state.me;
   if (self) profileReturn = undefined;
+  writeHtml("v2s-back-label", profileReturn ? TITLES[profileReturn] ?? "Chronicle" : "Map");
+  if (isInsurgentsProfileId(id)) {
+    // Not a House: explain who they are instead of an empty profile.
+    writeHtml("v2s-title", "Insurgents");
+    writeHtml("v2s-hint", "");
+    bodyMode = "profile";
+    writeHtml("v2s-body", insurgentsProfileHtml({ id, mapFocus: hasSeenEmpireTile({ tiles: state.tiles, discoveredTiles: state.discoveredTiles, ownerId: id, revision: state.tilesRevision, chunkCount: state.chunkFullCount }) ? "seen" : "unseen" }));
+    return;
+  }
   const social = state.socialViewByPlayerId.get(id);
   const name = nameOf(deps, id) || "Empire";
   writeHtml("v2s-title", self ? "Your Empire" : "Profile");
   writeHtml("v2s-hint", self ? SCREEN_HINTS.profile ?? "" : "");
-  writeHtml("v2s-back-label", profileReturn ? TITLES[profileReturn] ?? "Chronicle" : "Map");
   bodyMode = "profile";
   writeHtml("v2s-body", profileHtml({
     id,

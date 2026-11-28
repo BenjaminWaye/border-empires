@@ -84,3 +84,37 @@ describe("2D visible terrain on the Resources lens", () => {
     expect(paintOn({ ownerId: "owner" })).toEqual([]);
   });
 });
+
+describe("2D visible terrain during this client's own claim", () => {
+  const renderClaim = (actionType: "EXPAND" | "ATTACK", resolvesAt: number): string[] => {
+    const calls: string[] = [];
+    const ctx = {
+      save: () => undefined, restore: () => undefined, beginPath: () => undefined, arc: () => undefined,
+      fill: () => undefined, fillRect: () => calls.push("ownership")
+    } as unknown as CanvasRenderingContext2D;
+    const tile: Tile = actionType === "EXPAND"
+      ? { x: 5, y: 9, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", optimisticPending: "expand" }
+      : { x: 5, y: 9, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "FRONTIER" };
+    setTrue3DRendererActive(false);
+    drawVisibleTerrain2D({
+      ctx, effectiveOverlayColor: () => "#ff0000", drawForestOverlay: () => undefined, drawHillsOverlay: () => undefined,
+      keyFor: (x, y) => `${x},${y}`, wrapX: (x) => x, wrapY: (y) => y
+    }, {
+      techIds: [], techCatalog: [], tiles: new Map([["5,9", tile]]), tilesRevision: 0, me: "me", outgoingMusterAttacksByTile: new Map(),
+      capture: { startAt: Date.now() - 1_000, target: { x: 5, y: 9 }, origin: { x: 4, y: 9 }, resolvesAt, actionType }
+    }, tile, 5, 9, 0, 0, 48);
+    return calls;
+  };
+
+  // The accepted EXPAND is painted as frontier at once; its stripes draw the tile in instead.
+  it("leaves an EXPAND's tile unpainted while the claim runs, and paints it once it has resolved", () => {
+    expect(renderClaim("EXPAND", Date.now() + 5_000)).not.toContain("ownership");
+    expect(renderClaim("EXPAND", Date.now() - 1)).toContain("ownership");
+  });
+
+  // Review regression: the stripes of a claim on Insurgent frontier drew over the Insurgents' own hatch.
+  it("hides the old owner's hatch while this player claims undefended frontier", () => {
+    expect(renderClaim("ATTACK", Date.now() + 5_000)).not.toContain("ownership");
+    expect(renderClaim("ATTACK", Date.now() - 1)).toContain("ownership");
+  });
+});

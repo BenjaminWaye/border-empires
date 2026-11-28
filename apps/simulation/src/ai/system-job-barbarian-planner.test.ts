@@ -77,13 +77,17 @@ describe("Planetary Defense planner", () => {
     expect(choose()).toBeUndefined(); // the awake camp is busy, the other camp sleeps
   });
 
-  it("one action per camp: busy until it settles, then rests 15 s after an attack", () => {
+  // Regression (player report 2026-11-28): a camp that took a House tile struck again 15 s
+  // later instead of holding what it took for a minute.
+  it("one action per camp: busy until it settles, then holds 60 s after an attack", () => {
     const { planner, choose, advance } = setup([campTile(10, 10), house(10, 11, "FRONTIER"), house(10, 9, "FRONTIER")]);
     const first = choose()!;
     expect(first.type).toBe("ATTACK");
     expect(choose()).toBeUndefined();
     planner.settle(first.commandId, 1_000);
-    advance(14_000);
+    advance(16_000);
+    expect(choose()).toBeUndefined();
+    advance(43_000);
     expect(choose()).toBeUndefined();
     advance(2_000);
     expect(choose()).toBeDefined();
@@ -156,7 +160,7 @@ describe("Planetary Defense planner", () => {
       const action = choose()!;
       seen.push(`${action.type}:${action.to}`);
       planner.settle(action.commandId, now());
-      advance(16_000);
+      advance(61_000);
     }
     // Two raids on garrisoned tiles, then only the frontier tile is a target.
     expect(seen.filter((s) => s === "ATTACK:10,9" || s === "ATTACK:11,9")).toHaveLength(2);
@@ -202,12 +206,12 @@ describe("Planetary Defense planner", () => {
     expect(action.type).toBe("ATTACK");
     first.planner.settle(action.commandId, first.now());
     const saved = first.planner.exportState();
-    expect(saved.camps).toEqual([{ campId: "10,10", restUntil: first.now() + 15_000, raids: [expect.objectContaining({ houseId: "player-1", count: 1 })] }]);
+    expect(saved.camps).toEqual([{ campId: "10,10", restUntil: first.now() + 60_000, raids: [expect.objectContaining({ houseId: "player-1", count: 1 })] }]);
 
     const second = setup(tiles, { raids: 1 });
     second.planner.restoreState(JSON.parse(JSON.stringify(saved)));
     expect(second.choose()).toBeUndefined(); // still resting
-    second.advance(16_000);
+    second.advance(61_000);
     expect(second.choose()).toBeUndefined(); // raid limit for player-1 already spent this window
   });
 
