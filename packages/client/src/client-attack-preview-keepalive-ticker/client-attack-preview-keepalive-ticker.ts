@@ -1,6 +1,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { attackEffortSheetTargetKey } from "../client-launch-attack-effort/client-launch-attack-effort.js";
+import { attackOddsWatchKeys } from "../client-attack-odds/client-attack-odds.js";
 
 /**
  * The Launch Attack panel's win-chance line/breakdown reads from a preview
@@ -36,16 +37,36 @@ export const startAttackPreviewKeepaliveTicker = (
   setInterval(() => keepAttackPreviewAlive(state, deps), 1_000);
 };
 
-/** One keepalive pass: the open single-tile menu's target, else the open effort sheet's. */
+/**
+ * Only one preview is tracked as pending, so the other targets of a region would read "stale" again while their
+ * reply is in flight; each is re-asked at most this often. Bounded: spent entries are swept every pass.
+ */
+const EXTRA_TARGET_RETRY_MS = 2_500;
+const lastExtraRequestAt = new Map<string, number>();
+
+/**
+ * One keepalive pass: the open single-tile menu's target, else the open effort sheet's, then the other targets
+ * of that attack whose odds are on screen (a connected region's tiles, client-attack-odds.ts).
+ */
 export const keepAttackPreviewAlive = (
   state: ClientState,
-  deps: Parameters<typeof startAttackPreviewKeepaliveTicker>[1]
+  deps: Parameters<typeof startAttackPreviewKeepaliveTicker>[1],
+  nowMs = Date.now()
 ): void => {
   const menuKey = state.tileActionMenu.visible && state.tileActionMenu.mode === "single" ? state.tileActionMenu.currentTileKey : "";
   const targetKey = menuKey || (deps.effortSheetTargetKey ?? attackEffortSheetTargetKey)();
+  // Spent entries go, so this holds at most the watched targets (ODDS_WATCH_CAP).
+  for (const [key, at] of lastExtraRequestAt) if (nowMs - at >= EXTRA_TARGET_RETRY_MS) lastExtraRequestAt.delete(key);
   if (!targetKey) return;
-  const target = state.tiles.get(targetKey);
-  if (!target || !target.ownerId || target.ownerId === state.me || deps.isTileOwnedByAlly(target)) return;
-  if (!deps.attackPreviewIsStaleForTarget(target)) return;
-  deps.requestAttackPreviewForTarget(target);
+  const refresh = (key: string, extra: boolean): void => {
+    const target = state.tiles.get(key);
+    if (!target || !target.ownerId || target.ownerId === state.me || deps.isTileOwnedByAlly(target)) return;
+    if (!deps.attackPreviewIsStaleForTarget(target)) return;
+    if (extra && nowMs - (lastExtraRequestAt.get(key) ?? 0) < EXTRA_TARGET_RETRY_MS) return;
+    if (extra) lastExtraRequestAt.set(key, nowMs);
+    deps.requestAttackPreviewForTarget(target);
+  };
+  for (const key of attackOddsWatchKeys(targetKey)) if (key !== targetKey) refresh(key, true);
+  // The tapped tile last, so it holds the one pending slot its menu's "Calculating..." reads.
+  refresh(targetKey, false);
 };

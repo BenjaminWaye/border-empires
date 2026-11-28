@@ -39,6 +39,8 @@ export type NextStepSources = {
    * Manufactories stack, so a town that already has one still counts.
    */
   manufactoryTown?: NextStepSite;
+  /** True when the player already has a Manufactory (built or building): the step then says "another". */
+  hasManufactory?: boolean;
   /** With no town, waystation or salvage: the nearest undiscovered tile beside known ground (tap it to Explore). */
   explore?: NextStepSite;
 };
@@ -66,6 +68,7 @@ export const scanNextStepSources = (state: ClientState): NextStepSources => {
   let manufactoryTown: Tile | undefined;
   let explore: NextStepSite | undefined;
   let ownedTowns = 0;
+  let hasManufactory = false;
   const manufactoryTech = TECH_REQUIREMENTS_BY_STRUCTURE.MANUFACTORY;
   const manufactoryUnlocked = Boolean(manufactoryTech && state.techIds.includes(manufactoryTech)) && hasFreeResourceSlots(state, "MANUFACTORY");
   for (const tile of state.tiles.values()) {
@@ -78,6 +81,7 @@ export const scanNextStepSources = (state: ClientState): NextStepSources => {
     if (town && !tile.ownerId) neutralTown = nearer(neutralTown, tile);
     if (tile.ownerId !== me) continue;
     if (tile.town && tile.ownershipState === "SETTLED") ownedTowns += 1;
+    if (tile.economicStructure?.type === "MANUFACTORY") hasManufactory = true;
     const status = salvageTributeStatus(state, tile);
     if (status && !status.reason) salvage = nearer(salvage, { x: tile.x, y: tile.y, delivered: status.delivered, loads: status.loads });
     if (manufactoryUnlocked && town && town.populationTier !== "SETTLEMENT" && tile.ownershipState === "SETTLED" &&
@@ -110,6 +114,7 @@ export const scanNextStepSources = (state: ClientState): NextStepSources => {
     ...(waystation ? { waystation: { x: waystation.x, y: waystation.y, owned: waystation === ownedWaystation } } : {}),
     ...(neutralTown ? { neutralTown: { ...named(neutralTown), ...townValue(neutralTown) } } : {}),
     ...(manufactoryTown ? { manufactoryTown: named(manufactoryTown) } : {}),
+    ...(hasManufactory ? { hasManufactory } : {}),
     ...(explore ? { explore } : {})
   };
 };

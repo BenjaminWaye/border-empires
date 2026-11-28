@@ -117,6 +117,21 @@ describe("injectMarchAttackActions", () => {
     expect(shielded.actions.map((action) => action.id)).toEqual(["launch_attack", "reveal_empire"]);
   });
 
+  // Regression (round 2, pt-oldphone): a march on a camp with no land route stopped on the first tick and the
+  // flag fell back to Hold with no word; the player pressed Go twice more for the same nothing. Once a march here
+  // has stopped (MusterState.marchStopped), the rows stay but are disabled with the reason.
+  it("disables the march rows, with the reason, once a march on this tile has stopped for want of a route", () => {
+    const stoppedFlag = own(14, 10, { muster: { ownerId: "me", amount: 519, mode: "HOLD", updatedAt: 0, marchStopped: { x: 20, y: 10, at: Date.now() } } });
+    const { rows } = buildMarchAttackActions(target, stateWith([stoppedFlag, own(17, 10), target]));
+    expect(rows.map((row) => row.id)).toEqual(["march_attack_flag", "march_attack_new_flag"]);
+    for (const row of rows) {
+      expect(row.disabled).toBe(true);
+      expect(row.disabledReason).toBe("No land route here: a march from (14, 10) stopped");
+    }
+    // Another target is unaffected.
+    expect(buildMarchAttackActions(enemy(20, 12), stateWith([stoppedFlag, own(17, 10), enemy(20, 12)])).rows.every((row) => !row.disabled)).toBe(true);
+  });
+
   it("offers nothing against an empire you have a truce with", () => {
     const state = stateWith([flag(14, 10), own(17, 10), target]);
     state.activeTruces = [{ otherPlayerId: "rival", otherPlayerName: "Rival", startedAt: 0, endsAt: Date.now() + 60_000, createdByPlayerId: "me" } as never];

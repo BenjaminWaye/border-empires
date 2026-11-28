@@ -38,7 +38,10 @@ export const createBattleWarningBanner = (state: CameraState, store: BattleWarni
       if (focus) jumpCameraToBattle(state, focus.x, focus.y);
       dismissBattleWarning(store);
     });
-    doc.body.appendChild(el);
+    // Inside #hud, not on <body>: #hud is position: fixed, so it is one stacking context, and a <body> child at
+    // z-index 32 painted over every HUD sheet in it -- the banner hid the close buttons of the Modules and Combat
+    // reports sheets (2026-11-28 playtest). In #hud its z-index ranks against those sheets, which sit above it.
+    (doc.getElementById("hud") ?? doc.body).appendChild(el);
     return el;
   };
   return {

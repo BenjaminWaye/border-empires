@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
 import { forecastInputForState, manpowerFullInMs, townReadyForecast } from "./client-visit-forecast-state.js";
+import { visitForecast } from "./client-visit-forecast.js";
 
 const NOW = 1_000_000;
 
@@ -77,6 +78,34 @@ describe("forecast input from client state", () => {
     const developmentQueue = Array.from({ length: 35 }, (_, i) => ({ label: "Fort", tileKey: `${i},0`, x: i, y: 0 }));
     const input = forecastInputForState(state({ developmentQueue }), [], NOW);
     expect([input.queued, input.planned]).toEqual([20, 15]);
+  });
+
+  // Regression (first-15 round 2, Priya): with a march and a flag active and manpower over the cap, Ahead had no
+  // rows at all and said "Nothing is underway".
+  it("lists marching and advancing flags and own attacks under way, not flags on Hold", () => {
+    const flag = (x: number, muster: Record<string, unknown>): Tile => ({ x, y: 302, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", muster: { ownerId: "me", amount: 50, setAt: 0, ...muster } } as unknown as Tile);
+    const tiles = new Map<string, Tile>([
+      ["556,302", flag(556, { mode: "MARCH", targetX: 570, targetY: 288, inFlight: true, fightX: 557, fightY: 301 })],
+      ["550,302", flag(550, { mode: "HOLD" })],
+      ["540,302", flag(540, { mode: "ADVANCE" })]
+    ]);
+    const input = forecastInputForState(state({
+      tiles,
+      outgoingMusterAttacksByTile: new Map([["557,301", { originX: 556, originY: 302, targetX: 557, targetY: 301, resolvesAt: NOW + 30_000 }], ["1,1", { originX: 0, originY: 0, targetX: 1, targetY: 1, resolvesAt: NOW + 30_000, isExpand: true }]]),
+      pendingMusterAttacks: [{ targetX: 570, targetY: 288, fromX: 569, fromY: 289, musterTileKey: "556,302" }]
+    }), [], NOW);
+    expect(input.flags).toEqual([
+      { x: 540, y: 302, mode: "ADVANCE", targetX: undefined, targetY: undefined },
+      { x: 556, y: 302, mode: "MARCH", targetX: 570, targetY: 288, fightX: 557, fightY: 301 }
+    ]);
+    expect(input.attacks).toBe(2);
+    const { items } = visitForecast({ ...input, manpower: { current: 3_002, cap: 870, fullInMs: undefined, nextBatchInMs: undefined, nextBatchGain: undefined } });
+    expect(items.map((item) => item.text)).toEqual([
+      "Flag (540, 302) is advancing on nearby enemies",
+      "Flag (556, 302) is marching on (570, 288), fighting at (557, 301)",
+      "2 attacks are under way"
+    ]);
+    expect(items[1]?.focus).toEqual({ x: 556, y: 302 });
   });
 
   it("names a rival whose name has not arrived", () => {
