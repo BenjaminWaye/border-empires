@@ -51,7 +51,7 @@ describe("forecast input from client state", () => {
       ],
       activeTruces: [{ otherPlayerId: "kara", otherPlayerName: "Kara", startedAt: 0, endsAt: NOW + 7_200_000, createdByPlayerId: "me" }, { otherPlayerId: "old", otherPlayerName: "Old", startedAt: 0, endsAt: NOW - 1, createdByPlayerId: "me" }]
     }), [townTile({})], NOW);
-    expect(input.expansions).toEqual({ total: 2, paused: 1 });
+    expect(input.expansions).toEqual({ total: 2, paused: 1, held: 0 });
     expect(input.holds).toEqual([{ pathName: "Town Control", holderName: "Konrad", mine: false, remainingMs: 3_600_000 }]);
     expect(input.truces).toEqual([{ name: "Kara", endsInMs: 7_200_000 }]);
     expect(input.towns.map((town) => town.name)).toEqual(["Rivergate"]);

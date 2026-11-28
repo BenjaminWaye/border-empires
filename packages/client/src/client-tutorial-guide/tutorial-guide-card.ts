@@ -101,8 +101,10 @@ export const guideCardHtml = (view: StepView, expanded: boolean): string => {
  * the launcher still read "4 steps left", as if Finish had not taken.
  */
 const launcherHtml = (view: StepView, expanded: boolean, remaining: number): string => {
-  const label = view.waiting ? "Open guide (waiting for what comes next)" : `Open guide (${remaining} steps left)`;
-  const badge = view.waiting ? "" : `<span class="tg-badge">${remaining}</span>`;
+  const label = view.waiting ? "Open guide (waiting for what comes next)" : `Open guide (${view.completedCount} of ${view.totalCount} done, ${remaining} left)`;
+  // The same "done/total" as the card's progress bar: a bare steps-left count ("12") beside the bar's "10/22" read
+  // as a mismatch (first-15 playtest round 2).
+  const badge = view.waiting ? "" : `<span class="tg-badge">${view.completedCount}/${view.totalCount}</span>`;
   return `<button type="button" class="tg-launcher" data-guide-action="toggle" ${expanded ? "hidden" : ""} aria-label="${label}">
       <span aria-hidden="true">?</span>${badge}
     </button>`;
@@ -257,7 +259,8 @@ body.hud-v2-compact #${ROOT_ID}.tg-side-end { right: calc(var(--v2c-safe-right, 
 }
 .tg-badge {
   position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
-  background: #d69644; color: #1c1305; font-size: 11px; font-weight: 800; display: grid; place-items: center;
+  background: #d69644; color: #1c1305; font-size: 10px; font-weight: 800; display: grid; place-items: center;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 @media (max-width: 520px) {
   #${ROOT_ID} { left: 10px; }

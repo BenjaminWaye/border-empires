@@ -67,7 +67,11 @@ export const forecastInputForState = (state: ForecastState, towns: Iterable<Tile
     // Only the first DEV_QUEUE_SERVER_CAP entries are held by the server; the rest wait in this browser.
     queued: Math.min(development.queue.length, DEV_QUEUE_SERVER_CAP),
     planned: Math.max(0, development.queue.length - DEV_QUEUE_SERVER_CAP),
-    expansions: { total: state.waypoint.length, paused: state.waypoint.filter((waypoint) => Boolean(waypoint.pausedForManpower)).length },
+    expansions: {
+      total: state.waypoint.length,
+      paused: state.waypoint.filter((waypoint) => Boolean(waypoint.pausedForManpower)).length,
+      held: state.waypoint.filter((waypoint) => !waypoint.pausedForManpower && Boolean(waypoint.pausedForAttack || waypoint.blockedReason || waypoint.stalledKey)).length
+    },
     manpower: {
       current: state.manpower,
       cap: state.manpowerCap,

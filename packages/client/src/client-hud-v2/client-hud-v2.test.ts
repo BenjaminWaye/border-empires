@@ -132,11 +132,11 @@ describe("tracker", () => {
   // 2026-11-14 playtest: Expand To marches queued hours earlier kept spending manpower with nothing on the HUD.
   it("lists queued expansions with a Cancel all, and says when one is waiting on manpower", () => {
     expect(trackerHtml(base)).not.toContain("Queued expansions");
-    const html = trackerHtml({ ...base, waypoints: [{ x: 4, y: 9, paused: false }, { x: 7, y: 2, paused: true }] });
+    const html = trackerHtml({ ...base, waypoints: [{ x: 4, y: 9, status: "Claiming · spends manpower per tile", waiting: false }, { x: 7, y: 2, status: "Paused · needs manpower", waiting: true }] });
     expect(html).toContain("Queued expansions · 2");
     expect(html).toContain("data-hud-v2-cancel-waypoints");
     expect(html).toContain('data-hud-v2-focus-x="4" data-hud-v2-focus-y="9"');
-    expect(html).toContain("Spends manpower per tile");
+    expect(html).toContain("spends manpower per tile");
     expect(html).toContain("Paused · needs manpower");
   });
 

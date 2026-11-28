@@ -80,6 +80,11 @@ const townItem = (kind: AgendaKind, towns: readonly AgendaTown[], one: (town: Ag
 const manpowerItem = (manpower: AgendaInput["manpower"]): AgendaItem | undefined => {
   const { current, cap, nextBatchInMs, nextBatchAmount, fullBatch } = manpower;
   const when = nextBatchInMs === undefined ? "" : ` in ${duration(nextBatchInMs)}`;
+  // Above capacity is the landing reserve or a Waystation grant (the orb's "+N reserve"), not a full pool:
+  // "Manpower is full" beside 2,976 / 1,170 read as a bug (first-15 playtest round 2).
+  if (current > cap) {
+    return { kind: "manpower_full", title: `+${count(current - cap)} manpower reserve`, sub: `No batch until you spend below ${count(cap)}`, open: "manpower" };
+  }
   if (current >= cap) {
     return { kind: "manpower_full", title: "Manpower is full", sub: `The next batch${when} adds nothing until you spend some`, open: "manpower" };
   }
@@ -97,7 +102,8 @@ const slotsItem = (slots: AgendaInput["slots"]): AgendaItem | undefined => {
   return {
     kind: "slots_idle",
     title: all ? "Your development slots are idle" : `${free} of ${slots.limit} development slots ${free === 1 ? "is" : "are"} free`,
-    sub: "Nothing is queued: start a build or a garrison",
+    // Only builds and garrisons take a slot: queued expansions may still be listed below, so not "Nothing is queued".
+    sub: "No build or garrison waiting: start one",
     open: "towns"
   };
 };

@@ -96,3 +96,63 @@ describe("town capture card garrison prompt", () => {
     expect(el("town-capture-garrison-warning")).toBeNull();
   });
 });
+
+// First-15 playtest round 2: "Town captured · You captured this town" showed over a town the player had just
+// garrisoned from the Towns list. The card had waited behind open sheets since the capture.
+describe("a capture card that waited while the player garrisoned the town", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    resetTownCaptureGarrisonForTest();
+    vi.useRealTimers();
+  });
+
+  it("is dropped once the town is garrisoned", () => {
+    vi.useFakeTimers();
+    const { state } = install(tile());
+    const deal = document.createElement("div");
+    deal.className = "diplomacy-trade-overlay";
+    document.body.appendChild(deal);
+    showTownCaptureOverlay(info());
+    state.tiles.set("481,75", tile({ ownershipState: "SETTLED" }));
+    deal.remove();
+    vi.advanceTimersByTime(1_000);
+    expect(el("town-capture-overlay")).toBeNull();
+  });
+
+  it("is dropped once the player sends a garrison, but not for an auto-garrison on its way", () => {
+    vi.useFakeTimers();
+    const hold = (): HTMLElement => {
+      const deal = document.createElement("div");
+      deal.className = "diplomacy-trade-overlay";
+      document.body.appendChild(deal);
+      return deal;
+    };
+    const manual = install(tile());
+    let deal = hold();
+    showTownCaptureOverlay(info());
+    manual.state.developmentQueue = [{ kind: "SETTLE", tileKey: "481,75" }] as never;
+    deal.remove();
+    vi.advanceTimersByTime(1_000);
+    expect(el("town-capture-overlay")).toBeNull();
+
+    const auto = install(tile(), { towns: true });
+    deal = hold();
+    showTownCaptureOverlay(info());
+    auto.state.developmentQueue = [{ kind: "SETTLE", tileKey: "481,75" }] as never;
+    deal.remove();
+    vi.advanceTimersByTime(1_000);
+    expect(el("town-capture-overlay")).not.toBeNull();
+  });
+
+  it("still shows when the town is still waiting for a garrison", () => {
+    vi.useFakeTimers();
+    install(tile());
+    const deal = document.createElement("div");
+    deal.className = "diplomacy-trade-overlay";
+    document.body.appendChild(deal);
+    showTownCaptureOverlay(info());
+    deal.remove();
+    vi.advanceTimersByTime(1_000);
+    expect(el("town-capture-overlay")).not.toBeNull();
+  });
+});
