@@ -8,3 +8,44 @@
   z-index: 8000;
   color: #e9f2ff; /* what it inherited inside #hud */
 }
+
+/* HUD v2 look: a compact ink-and-brass card like the AFC recovery dialog. It reused the retired guide modal, which
+   drew a 54px title beside an empty decorative "illustration" panel on desktop and a teal primary button. */
+body.hud-v2 #renderer-prompt-overlay { color: var(--v2-text); }
+body.hud-v2 #renderer-prompt-overlay .guide-modal {
+  width: min(460px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  gap: 0;
+  border-radius: 0;
+  border-color: var(--v2-edge-strong);
+  background: var(--v2-ink-solid);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 50%);
+  font-family: var(--v2-body);
+}
+body.hud-v2 #renderer-prompt-overlay .guide-modal::before,
+body.hud-v2 #renderer-prompt-overlay .guide-modal::after { display: none; }
+body.hud-v2 #renderer-prompt-overlay .guide-modal-scroll { width: 100%; max-width: none; gap: 14px; }
+body.hud-v2 #renderer-prompt-overlay .guide-title {
+  font: 700 21px/1.2 var(--v2-display);
+  letter-spacing: 0.04em;
+  color: var(--v2-gold);
+}
+body.hud-v2 #renderer-prompt-overlay .guide-body { margin: 0; font-size: 15px; line-height: 1.5; color: var(--v2-soft); }
+body.hud-v2 #renderer-prompt-overlay .guide-actions { padding-top: 14px; border-top-color: var(--v2-line); }
+body.hud-v2 #renderer-prompt-overlay .panel-btn {
+  min-height: 44px;
+  border-radius: 0;
+  border: 1px solid var(--v2-edge-strong);
+  background: var(--v2-chip);
+  color: var(--v2-text);
+  font-family: var(--v2-body);
+}
+body.hud-v2 #renderer-prompt-overlay .guide-primary-btn { background: var(--v2-gold); border-color: var(--v2-gold); color: #120f0b; }
+body.hud-v2 #renderer-prompt-overlay .guide-primary-btn:hover { background: var(--v2-gold-hi); }
+body.hud-v2 #renderer-prompt-overlay .renderer-prompt-report-bug-btn {
+  width: 100%;
+  margin-top: 10px;
+  border-color: var(--v2-line);
+  background: transparent;
+  color: var(--v2-muted);
+}
