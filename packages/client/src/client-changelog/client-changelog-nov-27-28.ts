@@ -42,6 +42,7 @@ import { UI_SETTINGS_POLISH_ENTRY } from "./client-changelog-ui-settings-polish.
 import { AI_ENVOY_ENTRY } from "./client-changelog-ai-envoy.js";
 import { HOUSE_THREADS_ENTRY } from "./client-changelog-house-threads.js";
 import { FUNNEL_CONSENT_ENTRY } from "./client-changelog-funnel-consent.js";
+import { PRIVACY_POLICY_ENTRY } from "./client-changelog-privacy-policy.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_ISLAND_DOCK_ENTRY, createdAt: 1795779416929, },
@@ -86,4 +87,5 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...F15_R4_TOWN_COIN_ENTRY, createdAt: 1795956349276, },
   { ...GUIDE_FOOD_STEP_ENDS_ENTRY, createdAt: 1795958121837, },
   { ...FUNNEL_CONSENT_ENTRY, createdAt: 1795865286673, },
+  { ...PRIVACY_POLICY_ENTRY, createdAt: 1795865689046, },
 ];
