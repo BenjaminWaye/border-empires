@@ -5,6 +5,7 @@
 // field names, so this reads SEASON_START_VOTE_UPDATE and
 // seasonStartVoteCount / seasonStartVoted / seasonStartVoteThreshold.
 import type { ClientState } from "../client-state/client-state.js";
+import { applyContestRolloverReady, syncContestProgress } from "./client-next-contest-progress.js";
 
 export const NEXT_CONTEST_DEFAULT_THRESHOLD = 10;
 
@@ -31,6 +32,7 @@ export const applyNextContestUpdate = (state: NextContestState, msg: Record<stri
   // or admin force-start). Older gateways omit it; keep the local state then.
   if (typeof msg.starting === "boolean") state.seasonEndStarting = msg.starting;
   if (state.seasonEndStarting) state.seasonStartError = undefined;
+  syncContestProgress(state);
 };
 
 /** INIT carries the same numbers, so a reload shows the real count. */
@@ -40,6 +42,15 @@ export const applyInitNextContest = (state: NextContestState, msg: Record<string
   state.seasonStartVoteThreshold = positiveCount(msg.seasonStartVoteThreshold) || NEXT_CONTEST_DEFAULT_THRESHOLD;
   state.seasonEndStarting = msg.seasonStartStarting === true;
   state.seasonStartError = undefined;
+  syncContestProgress(state);
+};
+
+/** Next-contest messages from the gateway; returns true when `msg` was one. */
+export const applyNextContestMessage = (state: NextContestState, msg: Record<string, unknown>): boolean => {
+  if (msg.type === "SEASON_START_VOTE_UPDATE") applyNextContestUpdate(state, msg);
+  else if (msg.type === "SEASON_ROLLOVER_READY") applyContestRolloverReady(state, msg);
+  else return false;
+  return true;
 };
 
 // Gateway rejections of START_NEW_SEASON (commit or admin force-start). They

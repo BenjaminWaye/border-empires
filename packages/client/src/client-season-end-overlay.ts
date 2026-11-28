@@ -8,6 +8,8 @@ import type {
 } from "./client-types.js";
 import { setReportOpen } from "./client-bug-report/client-bug-report.js";
 import { escapeHtml } from "./client-season-end-overlay/client-season-end-html.js";
+import { playerBadge, standingsLedger } from "./client-season-end-overlay/client-standings-html.js";
+export { playerBadge, safeColorValue } from "./client-season-end-overlay/client-standings-html.js";
 import {
   closeLastContestRecap, installLastContestRecapTriggers, lastContestRecapOverlayState, lastContestRecapStatusHtml
 } from "./client-last-contest-recap/client-last-contest-recap.js";
@@ -16,6 +18,7 @@ import { ensureHouseChargeReveal, houseChargeRevealHtml } from "./client-house-c
 import { renderChargeReward, type ChargeRewardDeps } from "./client-charge-reward/client-charge-reward.js";
 import { scoreGraphPanel } from "./client-season-end-score-graph.js";
 import { nextContestButtonLabel, nextContestFineprint } from "./client-next-contest/client-next-contest.js";
+import { ensureContestProgressTicker } from "./client-next-contest/client-next-contest-progress.js";
 import { activeHostedSectorId, HOSTED_SECTOR_ENDED_FINEPRINT } from "./client-hosted-sectors/client-hosted-sector-session.js";
 
 type SeasonEndLeaderboard = {
@@ -82,36 +85,14 @@ export const seasonStartSenders = (
   forceStartNewSeason: () => send({ type: "START_NEW_SEASON", force: true }, SEASON_START_SIGN_IN_MESSAGE)
 });
 
-export const safeColorValue = (raw: string | undefined): string | undefined => {
-  if (!raw) return undefined;
-  return /^#[0-9a-fA-F]{3,8}$/.test(raw) ? raw : undefined;
-};
-
-export const playerBadge = (
-  playerId: string | undefined,
-  name: string,
-  colors: ReadonlyMap<string, string>
-): string => {
-  const color = safeColorValue(playerId ? colors.get(playerId) : undefined);
-  return `<span class="se-badge"><span class="se-badge-dot${color ? "" : " is-unknown"}"${
-    color ? ` style="--player-color:${color}"` : ""
-  } aria-hidden="true"></span><span class="se-badge-name">${escapeHtml(name)}</span></span>`;
-};
-
 // Rows on the newcomer's short result card.
 const COMPACT_STANDINGS_ROWS = 5;
-
-const rankClass = (rank: number): string =>
-  rank === 1 ? "is-gold" : rank === 2 ? "is-silver" : rank === 3 ? "is-bronze" : "";
 
 const currentPlayerName = (leaderboard: SeasonEndLeaderboard, id: string | undefined, fallback: string): string => {
   const entry = leaderboard.overall.find((player) => player.id === id)
     ?? (leaderboard.selfOverall?.id === id ? leaderboard.selfOverall : undefined);
   return entry?.name ?? fallback;
 };
-
-const num = (value: number, digits = 0): string =>
-  value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 const seasonEndVisible = (state: SeasonEndViewState): boolean =>
   Boolean(state.seasonWinner) && !state.seasonEndDismissed;
@@ -161,54 +142,6 @@ const victorMedallion = (
       <span class="se-victor-date">Crowned ${escapeHtml(new Date(winner.crownedAt).toLocaleString())}</span>
     </div>
   </div>`;
-
-const rankRowHtml = (
-  entry: LeaderboardOverallEntry,
-  colors: ReadonlyMap<string, string>,
-  options: { self: boolean; detached?: boolean; winnerId: string | undefined }
-): string => {
-  // Score rank (the gold/silver/bronze medal) and the season winner (the
-  // crown) are independent -- the winner is decided by their victory path,
-  // not necessarily by having the top score. Swapping the medal's number for
-  // a crown while keeping its rank-based color (e.g. silver) read as if 2nd
-  // place had won, so the crown is now a separate badge next to the name and
-  // the medal always shows the entry's true score rank.
-  const isWinner = Boolean(options.winnerId && entry.id === options.winnerId);
-  const medalClass = options.detached ? "" : rankClass(entry.rank);
-  const crown = isWinner ? `<span class="se-rank-crown" title="Contest Victor" aria-hidden="true">♔</span>` : "";
-  return `
-    <li class="se-rank-row${options.self ? " is-self" : ""}${options.detached ? " is-detached" : ""}${isWinner ? " is-winner" : ""}">
-      <span class="se-rank-medal ${medalClass}">${entry.rank}</span>
-      <span class="se-rank-name">${crown}${playerBadge(entry.id, options.self ? "You" : entry.name, colors)}</span>
-      <span class="se-rank-stats">
-        <span class="se-gauge" title="Final score"><em>${num(entry.score, 1)}</em><span>score</span></span>
-        <span class="se-gauge" title="Garrisoned tiles"><em>${num(entry.tiles)}</em><span>tiles</span></span>
-        <span class="se-gauge" title="Income / day"><em>${num(entry.incomePerMinute * 1440, 1)}</em><span>coin/day</span></span>
-        <span class="se-gauge" title="Manifests"><em>${num(entry.techs)}</em><span>manifests</span></span>
-      </span>
-    </li>`;
-};
-
-const standingsLedger = (
-  leaderboard: SeasonEndLeaderboard,
-  colors: ReadonlyMap<string, string>,
-  selfId: string | undefined,
-  winnerId: string | undefined
-): string => {
-  const rows = leaderboard.overall
-    .map((entry) => rankRowHtml(entry, colors, { self: Boolean(selfId && entry.id === selfId), winnerId }))
-    .join("");
-  const self = leaderboard.selfOverall;
-  const selfFooter =
-    self && self.rank !== 1 && !leaderboard.overall.some((entry) => entry.id === self.id)
-      ? rankRowHtml(self, colors, { self: true, detached: true, winnerId })
-      : "";
-  return `
-    <section class="se-panel se-standings">
-      <h3 class="se-panel-title">Final Standings</h3>
-      <ol class="se-rank-list">${rows}${selfFooter}</ol>
-    </section>`;
-};
 
 const victoryGauges = (
   objectives: SeasonVictoryObjectiveView[],
@@ -290,7 +223,7 @@ const renderSeasonEndPlate = (deps: SeasonEndPlateDeps): void => {
     renderChargeReward({ state, wsUrl: deps.wsUrl, firebaseAuth: deps.firebaseAuth });
   }
   const signature = renderSignature(state, leaderboard, Boolean(recap));
-  if (overlayEl.dataset.seSignature === signature) return;
+  if (overlayEl.dataset.seSignature === signature) { ensureContestProgressTicker(overlayEl, state); return; }
   overlayEl.dataset.seSignature = signature;
 
   const colors = state.playerColors;
@@ -387,10 +320,12 @@ const renderSeasonEndPlate = (deps: SeasonEndPlateDeps): void => {
             <button id="se-look-around" class="se-btn se-btn-secondary" type="button">Look Around</button>
           </footer>
           ${state.seasonStartError && !starting ? `<p class="se-start-error" role="alert">${escapeHtml(state.seasonStartError)}</p>` : ""}
+          ${!hostedSector && starting && state.seasonStartVoted ? `<p class="se-progress" data-se-progress aria-live="off"></p>` : ""}
           <p class="se-fineprint" aria-live="polite">${escapeHtml(hostedSector ? HOSTED_SECTOR_ENDED_FINEPRINT : nextContestFineprint(state.seasonStartVoteThreshold, starting, state.seasonStartVoted))}</p>`}
         </div>
       </div>
     </div>`;
+  ensureContestProgressTicker(overlayEl, state);
 
   overlayEl.querySelectorAll<HTMLButtonElement>("[data-se-report-missing]").forEach((button) => {
     button.onclick = () => {
