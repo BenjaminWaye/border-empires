@@ -2,7 +2,7 @@ import type { Mesh, Scene, Texture } from "three";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Heightfield } from "../client-map-3d-heightfield/client-map-3d-heightfield.js";
 import { createFrontierClaimPlatePool, disposeFrontierClaimPlatePool } from "../client-map-3d-frontier-claim-plate/client-map-3d-frontier-claim-plate.js";
-import { syncFrontierClaimPlates } from "../client-map-3d-frontier-claim-plates.js";
+import { syncFrontierClaimPlates, type PlacedFrontierClaim } from "../client-map-3d-frontier-claim-plates.js";
 import { createUnitMotionGate, type UnitMotionGate } from "../client-map-3d-unit-motion-gate/client-map-3d-unit-motion-gate.js";
 import { createExpandCrewSoldiers } from "./client-map-3d-expand-crew-soldiers.js";
 import { localPlayerSquadGear } from "../client-battle-overlay/client-battle-overlay.js";
@@ -42,6 +42,12 @@ type SyncArgs = [
 export const expandCrewArmour = (state: Pick<ClientState, "tiles" | "me" | "tilesRevision" | "playerCosmetics">): MarineModelKey =>
   marineModelFor(withSquadSkin(state, state.me, localPlayerSquadGear(state)));
 
+// A claim on undefended frontier (an ATTACK) already has its company stepping
+// onto the tile in 3D (client-map-3d-muster-transit-sync.ts's claim-phase
+// step-in), so only EXPAND claims get the crew here: no second set of soldiers.
+export const expandCrewClaimsFor3D = (placed: readonly PlacedFrontierClaim[]): PlacedFrontierClaim[] =>
+  placed.filter((p) => !p.claim.attack);
+
 // envMap: the building environment map the heavy armour reflects.
 export const createFrontierClaimVisuals = (scene: Scene, envMap?: Texture, motionGate: UnitMotionGate = createUnitMotionGate()): FrontierClaimVisuals => {
   const plates = createFrontierClaimPlatePool();
@@ -51,9 +57,10 @@ export const createFrontierClaimVisuals = (scene: Scene, envMap?: Texture, motio
     const animate = motionGate.shouldAnimate();
     const nowEpochMs = Date.now();
     const placed = syncFrontierClaimPlates(state, keyFor, heightfield, plates, originX, originY, markerRise, wrapX, wrapY, isHillsAt, animate, nowEpochMs);
+    const crews = expandCrewClaimsFor3D(placed);
     // Gear is read (cached per tile revision) only when there is a crew to dress.
-    const hasCrew = placed.some((p) => p.claim.crew > 0);
-    soldiers.update(placed, nowEpochMs, animate, hasCrew ? expandCrewArmour(state) : "standard", ownerColor);
+    const hasCrew = crews.some((p) => p.claim.crew > 0);
+    soldiers.update(crews, nowEpochMs, animate, hasCrew ? expandCrewArmour(state) : "standard", ownerColor);
   };
   const dispose = (): void => {
     disposeFrontierClaimPlatePool(plates);

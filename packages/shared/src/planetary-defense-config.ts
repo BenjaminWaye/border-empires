@@ -6,14 +6,16 @@
 // cap a captured town or dock becomes plain FRONTIER. There is no cap on the
 // total number of Planetary Defense tiles, only per camp (below).
 export const MAX_PLANETARY_DEFENSE_CAMPS = 100;
-// A camp rests this long after its action SETTLES (combat resolved, claim
-// resolved, or command rejected) before it may act again. Counted from settle,
-// not issue: combat locks for COMBAT_LOCK_MS, so counting from issue leaves no
-// rest at all between fights.
+// A camp rests this long after a REFUSED command before it may act again: it did
+// nothing, so it only waits briefly. Rests count from settle, not issue: combat
+// locks for COMBAT_LOCK_MS, so counting from issue leaves no rest at all between fights.
 export const BARBARIAN_TILE_REST_MS = 15_000;
-// Expanding into neutral land rests a camp this long instead: AI empires keep
-// most camps awake all the time, so at the attack rest every camp took four
-// tiles a minute and Planetary Defense swamped the map.
+// A camp holds its ground this long after any move SETTLES (combat resolved or
+// claim resolved), attack or expansion. Expansions got it first: AI empires keep
+// most camps awake all the time, so at the short rest every camp took four tiles
+// a minute and Planetary Defense swamped the map. Attacks got it 2026-11-28
+// (player report): a camp that took a House tile struck again 15s later instead
+// of holding what it took.
 export const PLANETARY_DEFENSE_EXPAND_REST_MS = 60_000;
 // A camp holding this many tiles, its camp included, stops expanding and stops
 // attacking frontier. It still raids garrisoned House land (raid-limited) and
