@@ -5,6 +5,7 @@ import type { Tile } from "../client-types.js";
 import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
 import { guideCampOf, resetGuideCampForTests, type GuideCamp } from "./tutorial-guide-camp-input.js";
 import { NO_LAND_ROUTE_NOTE } from "./tutorial-guide-camp-steps.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 import { guideAllianceSeen, guideAllianceStanding } from "./tutorial-guide-contest-input.js";
 
 // Owner decision 2026-11-28, after the first-15-minutes playtest (minutes 8-15 dead: Explore spent, Coin at 0,
@@ -102,6 +103,7 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackTargetTiles: () => [],
   truceStage: "none",
   camp: noCamp,
+  grow: () => EMPTY_GUIDE_GROW,
   allianceStanding: "ALLIANCE",
   allianceSeen: false,
   scout: "ready",
@@ -114,7 +116,7 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
 /** Everything before the First battle chapter done, as a player 8 minutes in. */
 const beforeBattle = (): Set<string> => {
   const first = GUIDE_STEPS.findIndex((s) => s.id === "camp-scout");
-  return new Set(GUIDE_STEPS.slice(0, first).map((s) => s.id));
+  return new Set([...GUIDE_STEPS.slice(0, first).map((s) => s.id), "path-battle"]);
 };
 
 const stepId = (input: GuideInput, done = beforeBattle()): string | false => {
@@ -123,10 +125,9 @@ const stepId = (input: GuideInput, done = beforeBattle()): string | false => {
 };
 
 describe("First battle: the guide's last chapter", () => {
-  it("is the last chapter, right before Finish", () => {
-    const chapters = GUIDE_STEPS.filter((s) => !s.acknowledge).map((s) => s.chapter);
-    expect(chapters.at(-1)).toBe("contest");
-    expect(GUIDE_STEPS.map((s) => s.id).slice(-6)).toEqual(["camp-scout", "contest-muster", "camp-odds", "contest-attack", "camp-win", "turn-finish"]);
+  it("is one of the two endings, right before its Finish", () => {
+    const battle = GUIDE_STEPS.filter((s) => s.path === "battle").map((s) => s.id);
+    expect(battle).toEqual(["camp-scout", "contest-muster", "camp-odds", "contest-attack", "camp-win", "turn-finish"]);
   });
 
   it("walks scout -> flag -> odds -> attack -> win on the camp", () => {

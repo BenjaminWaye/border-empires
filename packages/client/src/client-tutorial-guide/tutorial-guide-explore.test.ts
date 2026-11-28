@@ -6,6 +6,7 @@ import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-st
 import { guideTargetAction, type GuideTargetSet } from "./tutorial-guide-foothold-targets.js";
 import { createInitialState } from "../client-state/client-state.js";
 import { buildGuideInput, resetGuideInputCacheForTests } from "./tutorial-guide-input.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const HOME = { x: 50, y: 50 };
 
@@ -55,6 +56,7 @@ const input = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackTargetTiles: () => [],
   truceStage: "none",
   camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  grow: () => EMPTY_GUIDE_GROW,
   allianceStanding: "ALLIANCE",
   allianceSeen: false,
   scout: "ready",
