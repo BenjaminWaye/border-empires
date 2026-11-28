@@ -1,0 +1,81 @@
+{
+ "round": 1,
+ "startedAt": "2026-11-28 00:27",
+ "done": {
+  "pt-warlord": {
+   "score": 5.0,
+   "summary": "Never met anyone to fight in 12.5 min; wants a beatable target within 10 min",
+   "at": "00:41"
+  },
+  "pt-optimiser": {
+   "score": 7.0,
+   "summary": "Numbers disagree across Towns/town card/Economy/Chronicle (0.0 vs +16/day, Fed vs Short 2, batch 3m vs 4h)",
+   "at": "00:53"
+  },
+  "pt-achiever": {
+   "score": 7.0,
+   "summary": "Achievements 0/6 all long grinds; wants small first-session achievements with toasts",
+   "at": "01:17"
+  },
+  "pt-strategist": {
+   "score": 6.0,
+   "summary": "~10 colour rejections at setup incl. game's own Try: suggestion",
+   "at": "01:37"
+  },
+  "pt-snacker": {
+   "score": 5.0,
+   "summary": "Red warnings (Short 1 FOOD) lack a one-tap fix",
+   "at": "01:46"
+  },
+  "pt-diplomat": {
+   "score": 5.0,
+   "summary": "No messaging with offers; can't tell human from AI",
+   "at": "01:57"
+  },
+  "pt-predator": {
+   "score": 5.0,
+   "summary": "No weak enemy in reach; Chronicle names a bleeding House but no Show on map/scout",
+   "at": "02:08"
+  },
+  "pt-newcomer": {
+   "score": 2.0,
+   "summary": "Never entered the map: every colour rejected, even vs her own House Meadowbrook",
+   "at": "02:12"
+  },
+  "pt-worldbuilder": {
+   "score": 6.0,
+   "summary": "Rivals feel placeholder (House Noname 47, letter avatars); ~8 colour rejections",
+   "at": "02:24"
+  },
+  "pt-oldphone": {
+   "score": 2.0,
+   "summary": "Never entered the map: colour rejected every time",
+   "at": "02:27"
+  },
+  "pt-craftseeker": {
+   "score": 6.0,
+   "summary": "Credits name no real people",
+   "at": "03:53"
+  },
+  "pt-citybuilder": {
+   "score": 5.0,
+   "summary": "No town plan: Build plots None, farm locked behind unexplained Consignment",
+   "at": "04:20"
+  },
+  "pt-explorer": {
+   "score": 7.0,
+   "summary": "Wants world map/minimap showing explored vs full outline",
+   "at": "04:56"
+  },
+  "pt-spender": {
+   "score": 6.0,
+   "summary": "Nothing to buy; wants cosmetics-only supporter shop",
+   "at": "05:48"
+  },
+  "pt-grandparent": {
+   "score": 5.0,
+   "summary": "Jargon wall: every HUD word needs tap-to-explain or hiding until Guide introduces it",
+   "at": "06:22"
+  }
+ }
+}
