@@ -9,14 +9,13 @@ import { counterOfferScreenInput } from "../client-alliance/client-alliance-coun
 import { diplomacyTradeDepsFor, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { battleClick, battleEscape, renderBattle } from "./client-hud-v2-battle-runtime.js";
 import { chronicleTabClick, loadChronicleTab, renderChronicle } from "./client-hud-v2-chronicle-runtime.js";
+import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import {
-  CHRONICLE_DRAWER_SELECTOR,
   clearScreen,
   focusCamera,
   forgetWritten,
   FRAME_SKELETON,
   screen,
-  screenCentre,
   setScreen,
   writeHtml,
   type HudV2Deps,
@@ -70,7 +69,7 @@ export const openScreen = (deps: HudV2Deps, id: HudV2ScreenId, options: { diplom
   if (id === "profile") profileReturn = deps.state.activePlayerProfileId !== deps.state.me && from && PROFILE_RETURNS.has(from) ? from : undefined;
   if (id === "profile") profileReturnDeal = profileReturn === "diplomacy" ? fromDeal : undefined;
   if (id === "chronicle") {
-    setScreen("chronicle", `<aside class="v2c-drawer" id="v2c-drawer" aria-label="Chronicle"></aside>`);
+    setScreen("chronicle", `<aside class="v2c-drawer" id="v2c-drawer" aria-label="Chronicle"></aside>${CHRONICLE_SHOWING_BAR_HTML}`);
     screen.chronicleUpdatesBaseline = undefined;
     screen.chronicleOpenUpdate = undefined;
     screen.chronicleAwaySince = deps.state.activitySeen.lastActivitySeenAt;
@@ -423,20 +422,18 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     renderScreen(deps);
     return true;
   }
+  if (target.closest("[data-v2-chronicle-back]")) {
+    backToChronicle(deps.state);
+    deps.requestViewRefresh();
+    return true;
+  }
   const show = target.closest<HTMLElement>("[data-v2-chronicle-show]");
   if (show) {
     const x = Number(show.dataset.x);
     const y = Number(show.dataset.y);
     screen.chronicleSelectedId = show.dataset.v2ChronicleShow;
-    if (Number.isFinite(x) && Number.isFinite(y)) {
-      const tile = deps.state.tiles.get(`${deps.wrapX(x)},${deps.wrapY(y)}`);
-      // On a phone the tile sheet then replaces the Chronicle sheet (client-hud-v2-compact-screens.css): frame for it, not the Chronicle.
-      focusCamera(deps, x, y, tile ? { ignoreBottomCovers: [CHRONICLE_DRAWER_SELECTOR] } : undefined);
-      if (tile) {
-        const centre = screenCentre();
-        deps.actionFlow.openSingleTileActionMenu(tile, centre.x, centre.y);
-      }
-    }
+    // Where it happened, not the tile's orders: tapping the ringed tile still opens those (client-hud-v2-chronicle-show.ts).
+    if (Number.isFinite(x) && Number.isFinite(y)) showChronicleOnMap(deps, [{ x, y }], chronicleRowLabel(show));
     renderScreen(deps);
     deps.renderHud();
     return true;
@@ -454,6 +451,11 @@ export const screenEscape = (deps: HudV2Deps): boolean => {
       screen.diplomacyTargetId = undefined;
       renderScreen(deps);
     }
+    return true;
+  }
+  // Looking at a Chronicle row on the map: Esc goes back to the list, not out of the Chronicle.
+  if (screen.id === "chronicle" && backToChronicle(deps.state)) {
+    deps.requestViewRefresh();
     return true;
   }
   closeScreen(deps);

@@ -9,8 +9,8 @@ import type { ScoutFindingTile } from "@border-empires/shared";
 import { nameOf as resolvedName, type PlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-names.js";
 import { scoutFindingParts } from "../client-scout-drone/client-scout-drone-state.js";
 import { reportedPlaces } from "../client-scout-drone/client-scout-drone-find-places.js";
-import { showScoutFindingHighlight } from "../client-scout-drone/client-scout-finding-highlight.js";
-import { focusCamera, screen, type HudV2Deps } from "./client-hud-v2-context.js";
+import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
+import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -50,10 +50,7 @@ export const chronicleScoutFindClick = (deps: Pick<HudV2Deps, "state" | "wrapX" 
   const clear = reportedPlaces(deps.state, listed);
   const tiles = clear.length > 0 ? clear : listed;
   const first = tiles[0];
-  if (first) {
-    focusCamera(deps, first.x, first.y);
-    showScoutFindingHighlight(deps.state, tiles, Date.now());
-  }
+  if (first) showChronicleOnMap(deps, tiles, chronicleRowLabel(find));
   screen.chronicleSelectedId = find.dataset.v2ChronicleFind;
   rerender();
   deps.renderHud();

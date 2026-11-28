@@ -3,6 +3,7 @@ import type { PersonalActivityCard, PersonalActivityTimeline } from "@border-emp
 import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import { scoutFindingRingTiles, SCOUT_FINDING_HIGHLIGHT_MS } from "../client-scout-drone/client-scout-finding-highlight.js";
+import { CHRONICLE_SHOW_RING_MS } from "./client-hud-v2-chronicle-show.js";
 import { screen } from "./client-hud-v2-context.js";
 import { chronicleHtml } from "./client-hud-v2-chronicle.js";
 import { chronicleScoutFindClick, decodeScoutFindTiles, scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
@@ -40,7 +41,7 @@ describe("Chronicle scout report finds", () => {
     expect(out).toContain("Scout drone found 1 town, 1 waystation");
   });
 
-  it("clicking a find moves the camera there and rings all its tiles until the highlight runs out", () => {
+  it("clicking a find moves the camera there and rings all its tiles while the player looks", () => {
     const state = createInitialState();
     const deps = { state, wrapX: (x: number) => x, wrapY: (y: number) => y, requestViewRefresh: vi.fn(), renderHud: vi.fn() };
     const host = document.createElement("div");
@@ -54,7 +55,9 @@ describe("Chronicle scout report finds", () => {
     expect(rerender).toHaveBeenCalled();
     const now = Date.now();
     expect(scoutFindingRingTiles(state, now)).toEqual([{ x: 466, y: 249 }, { x: 466, y: 250 }]);
-    expect(scoutFindingRingTiles(state, now + SCOUT_FINDING_HIGHLIGHT_MS + 1_000)).toEqual([]);
+    // Held while the player looks (the old 8s ring was gone before they found it), then it lapses.
+    expect(scoutFindingRingTiles(state, now + SCOUT_FINDING_HIGHLIGHT_MS + 1_000)).toHaveLength(2);
+    expect(scoutFindingRingTiles(state, now + CHRONICLE_SHOW_RING_MS + 1_000)).toEqual([]);
   });
 
   it("ignores malformed tile data", () => {
