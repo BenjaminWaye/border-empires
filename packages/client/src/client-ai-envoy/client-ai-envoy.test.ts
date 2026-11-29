@@ -71,7 +71,8 @@ describe("envoy proposal", () => {
 
   it("a Merchant offers trade on the deal screen; an unread AI offers talks", () => {
     expect(aiEnvoyProposal(envoy({ voice: "TRADE" }), 0)).toMatchObject({ kind: "trade", label: "Open trade" });
-    expect(aiEnvoyProposal(envoy({ prices: undefined }), 0)).toMatchObject({ kind: "talks" });
+    const { prices: _prices, ...unpriced } = envoy();
+    expect(aiEnvoyProposal(unpriced, 0)).toMatchObject({ kind: "talks" });
   });
 });
 
