@@ -35,6 +35,8 @@ import { F15_R3_SWEEP_ENTRY } from "./client-changelog-f15-r3-sweep.js";
 import { UI_SCREENS_POLISH_ENTRY } from "./client-changelog-ui-screens-polish.js";
 import { UI_HUD_POLISH_ENTRY } from "./client-changelog-ui-hud-polish.js";
 import { UI_DIALOGS_POLISH_ENTRY } from "./client-changelog-ui-dialogs-polish.js";
+import { UI_AUTH_POLISH_ENTRY } from "./client-changelog-ui-auth-polish.js";
+import { UI_SETTINGS_POLISH_ENTRY } from "./client-changelog-ui-settings-polish.js";
 import { HOUSE_THREADS_ENTRY } from "./client-changelog-house-threads.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
@@ -73,5 +75,7 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...UI_SCREENS_POLISH_ENTRY, createdAt: 1795901614616, },
   { ...UI_HUD_POLISH_ENTRY, createdAt: 1795897297402, },
   { ...UI_DIALOGS_POLISH_ENTRY, createdAt: 1795903822981, },
+  { ...UI_AUTH_POLISH_ENTRY, createdAt: 1795906252504, },
+  { ...UI_SETTINGS_POLISH_ENTRY, createdAt: 1795908476828, },
   { ...HOUSE_THREADS_ENTRY, createdAt: 1795942064525, },
 ];
