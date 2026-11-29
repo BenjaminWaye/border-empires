@@ -213,3 +213,20 @@ test("deletes the erased account's public profile link so its public page is gon
     assert.deepEqual(db.prepare("SELECT public_id, player_id FROM public_profile_links").all().map((row) => ({ ...row })), [{ public_id: "BBBBBBBBBBBBBBBB", player_id: "p10" }]);
   } finally { db.close(); }
 });
+
+test("deletes every House message thread the erased account was in, both directions, and keeps other Houses' threads", () => {
+  const { db } = fixture();
+  try {
+    // Same columns as apps/realtime-gateway/src/house-threads/house-thread-store-sqlite.ts.
+    db.exec(`CREATE TABLE social_house_thread_entries(id INTEGER PRIMARY KEY AUTOINCREMENT, player_a_id TEXT NOT NULL, player_b_id TEXT NOT NULL,
+        from_player_id TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, offer TEXT, text TEXT);
+      INSERT INTO social_house_thread_entries(player_a_id, player_b_id, from_player_id, at, kind, offer, text) VALUES
+        ('p1', 'p10', 'p1', 1, 'message', NULL, 'Private words'), ('p1', 'p10', 'p10', 2, 'message', NULL, 'A reply'),
+        ('p1', 'p10', 'p10', 3, 'offer', 'truce', 'Peace?'), ('p10', 'p11', 'p10', 4, 'message', NULL, 'Neighbours');
+      CREATE TABLE social_house_thread_reads(player_id TEXT NOT NULL, other_player_id TEXT NOT NULL, last_read_id INTEGER NOT NULL, PRIMARY KEY(player_id, other_player_id));
+      INSERT INTO social_house_thread_reads VALUES('p1', 'p10', 2), ('p10', 'p1', 3), ('p10', 'p11', 4);`);
+    assert.equal(eraseAccountData(db, "receipt", { apply: true, now: 50 }).completed, true);
+    assert.deepEqual(db.prepare("SELECT text FROM social_house_thread_entries").all().map((row) => row.text), ["Neighbours"]);
+    assert.deepEqual(db.prepare("SELECT player_id, other_player_id FROM social_house_thread_reads").all().map((row) => ({ ...row })), [{ player_id: "p10", other_player_id: "p11" }]);
+  } finally { db.close(); }
+});

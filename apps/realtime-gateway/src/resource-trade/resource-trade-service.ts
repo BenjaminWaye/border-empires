@@ -15,6 +15,8 @@ export interface ResourceTradeServiceDeps {
   send(socket:WebSocket,payload:unknown):void;
   fanout(payloads:Map<string,unknown[]>):void;
   record(level:"info"|"warn"|"error",event:string,payload?:Record<string,unknown>):void;
+  /** A new offer was stored: it also shows in the two Houses' message thread (house-thread-offers.ts). */
+  onOffered?(row:ResourceTradeOffer):void;
 }
 export type ResourceTradeRequestResult={ok:true;offerId:string}|{ok:false;message:string};
 export interface ResourceTradeService {
@@ -84,6 +86,7 @@ export function createResourceTradeService(ctx:ResourceTradeServiceDeps):Resourc
       return {ok:false,message:"Too many resource offers are pending. Resolve an existing offer first."};
     }
     publish([from.id,to.id]);
+    ctx.onOffered?.(parsed.data);
     if(ctx.isAutoRespondingAi(to.id)){
       let holdings: DiplomacyGoods | undefined;
       try { holdings=await ctx.aiHoldings(to.id); } catch { ctx.record("warn","gateway_resource_trade_ai_unavailable",{playerId:to.id}); }

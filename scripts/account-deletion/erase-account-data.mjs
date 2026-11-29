@@ -11,7 +11,10 @@ const PERSONAL_TABLES = new Set([
   "galaxy_fleet_blueprints", "galaxy_fleet_orders", "galaxy_endorsements", "galaxy_senate_votes",
   "galaxy_court_contributions", "sector_waitlist", "public_profile_links",
   // Account cosmetics: what the account owns and shows. Deleted with the account.
-  "account_cosmetics_owned", "account_cosmetics_selected", "account_cosmetics_slot_changes"
+  "account_cosmetics_owned", "account_cosmetics_selected", "account_cosmetics_slot_changes",
+  // Per-House message threads (house-thread-store-sqlite.ts): every entry in a thread the account was part of,
+  // either side's words and offers alike, and both sides' read markers. The thread has no meaning without it.
+  "social_house_thread_entries", "social_house_thread_reads"
 ]);
 const SHARED_TABLES = new Set([
   "world_snapshots", "world_events", "world_status_current", "season_archive", "season_deadliest_tiles",
