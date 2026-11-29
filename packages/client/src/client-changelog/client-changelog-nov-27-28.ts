@@ -87,5 +87,5 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...F15_R4_TOWN_COIN_ENTRY, createdAt: 1795956349276, },
   { ...GUIDE_FOOD_STEP_ENDS_ENTRY, createdAt: 1795958121837, },
   { ...FUNNEL_CONSENT_ENTRY, createdAt: 1795865286673, },
-  { ...PRIVACY_POLICY_ENTRY, createdAt: 1795865689046, },
+  { ...PRIVACY_POLICY_ENTRY, createdAt: 1795987781610, },
 ];
