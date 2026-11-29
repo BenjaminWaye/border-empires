@@ -38,8 +38,8 @@ body.hud-v2-compact .v2r-layout { grid-template-columns: minmax(0, 1fr); gap: 12
 body.hud-v2-compact .v2r-race { padding: 10px 12px; }
 body.hud-v2-compact .v2r-axis { display: none; }
 body.hud-v2-compact .v2r-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; }
-/* Crests are centred on their share, so one at the start (or past the line) stuck out half its width. With no path
-   column beside the track on a phone, that landed on the card's border. Inset the track by half a crest. */
+/* Crests are centred on their share (clamped 0..1), so one at the start or on the line stuck out half its width. With
+   no path column beside the track on a phone, that landed on the card's border. Inset the track by half a crest. */
 body.hud-v2-compact .v2r-track { margin: 0 16px; }
 body.hud-v2-compact .v2r-stand { grid-template-columns: 22px 26px minmax(0, 1fr) 48px 52px; min-height: 40px; }
 
