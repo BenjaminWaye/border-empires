@@ -97,6 +97,8 @@ describe("food-slot step: no food in reach", () => {
   });
 });
 
+const reachOf = (tiles: ReadonlyMap<string, Tile>): Set<string> => new Set(tiles.keys());
+
 describe("guideFarmPlot", () => {
   const town = (): Tile =>
     ({ ...TOWN, terrain: "LAND", ownerId: ME, ownershipState: "SETTLED", town: { name: "Bryn", type: "MARKET", populationTier: "TOWN" } }) as unknown as Tile;
@@ -113,14 +115,24 @@ describe("guideFarmPlot", () => {
   it("finds an open plain plot and skips resource tiles", () => {
     const farm: Partial<Tile> = { resource: "FARM" };
     const tiles = ring(Object.fromEntries([...ring().keys()].filter((k) => k !== tileKey(TOWN.x, TOWN.y) && k !== "51,51").map((k) => [k, farm])));
-    expect(guideFarmPlot({ tiles, me: ME, developmentQueue: [] }, [TOWN])).toEqual({ site: { x: 51, y: 51 }, underway: false });
+    expect(guideFarmPlot({ tiles, me: ME, developmentQueue: [] }, [TOWN], reachOf(tiles))).toEqual({ site: { x: 51, y: 51 }, underway: false, built: false });
   });
 
   it("reports a Farm Plot under construction or queued", () => {
     const building = ring({ "51,50": { economicStructure: { ownerId: ME, type: "FARM_PLOT", status: "under_construction" } as never } });
-    expect(guideFarmPlot({ tiles: building, me: ME, developmentQueue: [] }, [TOWN]).underway).toBe(true);
+    expect(guideFarmPlot({ tiles: building, me: ME, developmentQueue: [] }, [TOWN], reachOf(ring())).underway).toBe(true);
     const queue = [{ kind: "BUILD" as const, x: 51, y: 50, tileKey: "51,50", label: "Farm Plot", payload: { type: "BUILD_STRUCTURE" as const, x: 51, y: 50, structureType: "FARM_PLOT" }, optimisticKind: "FARM_PLOT" as never }];
-    expect(guideFarmPlot({ tiles: ring(), me: ME, developmentQueue: queue }, [TOWN]).underway).toBe(true);
+    expect(guideFarmPlot({ tiles: ring(), me: ME, developmentQueue: queue }, [TOWN], reachOf(ring())).underway).toBe(true);
+  });
+
+  // First-15 playtest round 4 (pt-optimiser): the marked plot (452, 64) was "Beyond your reach" and its menu had
+  // no Farm Plot. Before the fix guideFarmPlot never asked about reach and marked it.
+  it("never marks a plot outside reach, and moves on to one inside it", () => {
+    const tiles = ring();
+    const reach = reachOf(tiles);
+    reach.delete("49,49");
+    expect(guideFarmPlot({ tiles, me: ME, developmentQueue: [] }, [TOWN], reach).site).toEqual({ x: 50, y: 49 });
+    expect(guideFarmPlot({ tiles, me: ME, developmentQueue: [] }, [TOWN], new Set([tileKey(TOWN.x, TOWN.y)])).site).toBeUndefined();
   });
 
   it("does not let a Farm Plot tick off the Manufactory steps", () => {

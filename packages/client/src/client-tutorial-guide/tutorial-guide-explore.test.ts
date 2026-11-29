@@ -150,12 +150,12 @@ describe("guide steps with the scout drone", () => {
     expect(guideTargetAction(town, "ready", true)).toBe("expand");
   });
 
-  it("food known only outside reach asks for a beacon even with the drone ready: exploring can't bring it into reach", () => {
+  it("food known only outside reach never asks for a beacon: with the drone ready, the food step's one Explore", () => {
     const food: GuideTargetSet = { ...emptySet(), outOfReach: 3 };
     expect(guideTargetAction(food, "ready", true)).toBe("beacon");
     const done = new Set(["look-pan", "look-zoom", "look-explore", "foothold-take-town"]);
     const view = evaluateGuide(input({ footholdTargets: { town: emptySet(), food } }), done);
-    expect(view.kind === "step" && view.title).toMatch(/^Food is outside your reach: build a Relay Beacon/);
+    expect(view.kind === "step" && view.title).toMatch(/^No food nearby: tap the marked ground, then Explore and Go/);
   });
 
   it("first-contact steps tell the player to Explore while they wait", () => {

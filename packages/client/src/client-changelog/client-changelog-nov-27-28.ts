@@ -1,5 +1,6 @@
 // Entries from 27-28 Nov 2026, split out of client-changelog-data.ts (500-line limit, AGENTS.md).
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { GUIDE_FOOD_STEP_ENDS_ENTRY } from "./client-changelog-guide-food-step-ends.js";
 import { GUIDE_ISLAND_DOCK_ENTRY } from "./client-changelog-guide-island-dock.js";
 import { ATTACK_EN_ROUTE_ENTRY } from "./client-changelog-attack-en-route.js";
 import { INSURGENTS_ENTRY } from "./client-changelog-insurgents.js";
@@ -40,6 +41,7 @@ import { UI_AUTH_POLISH_ENTRY } from "./client-changelog-ui-auth-polish.js";
 import { UI_SETTINGS_POLISH_ENTRY } from "./client-changelog-ui-settings-polish.js";
 import { AI_ENVOY_ENTRY } from "./client-changelog-ai-envoy.js";
 import { HOUSE_THREADS_ENTRY } from "./client-changelog-house-threads.js";
+import { FUNNEL_CONSENT_ENTRY } from "./client-changelog-funnel-consent.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_ISLAND_DOCK_ENTRY, createdAt: 1795779416929, },
@@ -82,4 +84,6 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...AI_ENVOY_ENTRY, createdAt: 1795942044150, },
   { ...HOUSE_THREADS_ENTRY, createdAt: 1795942064525, },
   { ...F15_R4_TOWN_COIN_ENTRY, createdAt: 1795956349276, },
+  { ...GUIDE_FOOD_STEP_ENDS_ENTRY, createdAt: 1795958121837, },
+  { ...FUNNEL_CONSENT_ENTRY, createdAt: 1795865286673, },
 ];

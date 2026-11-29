@@ -11,10 +11,26 @@
 // Hosted sectors are web-only; the apps list the public sector alone and
 // never offer funding (docs/app-store-purchase-rules.md).
 
-/** `houses` and `maxHouses` count player Houses (the join cap); `aiHouses` the AI Houses beside them, when the server reports it. */
-export type SectorBoard = { status: string; houses: number; maxHouses: number; full: boolean; noLandingSite: boolean; aiHouses?: number };
+export type SectorBoardStanding = { rank: number; name: string; score: number };
 
-export type HostedSectorListItem = { sectorId: string; state: string; title: string };
+/** `houses` and `maxHouses` count player Houses (the join cap); `aiHouses` the AI Houses beside them, when the server reports it.
+ * `seasonId`, `startedAt` (running contests only) and the top-5 `standings` feed the Sector Map's card (docs/sector-map-plan.md §4.1). */
+export type SectorBoard = {
+  status: string;
+  houses: number;
+  maxHouses: number;
+  full: boolean;
+  noLandingSite: boolean;
+  aiHouses?: number;
+  seasonId?: string;
+  startedAt?: number;
+  /** Tiles the largest House holds (running contests), for the card's difficulty line. */
+  leaderTiles?: number;
+  standings?: SectorBoardStanding[];
+};
+
+/** `boardUrl`: the sector's public board, checked against its own host before it is listed (client-hosted-sectors-panel.ts). */
+export type HostedSectorListItem = { sectorId: string; state: string; title: string; boardUrl?: string };
 
 export type SectorListAction = "land" | "public" | "enter-hosted" | "none";
 export type SectorListRow = {
@@ -29,15 +45,43 @@ export type SectorListRow = {
   fullReason: string;
   action: SectorListAction;
   sectorId?: string;
+  /** The sector's board, when it was read: the Sector Map's card shows its day and standings. */
+  board?: SectorBoard;
 };
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
+const SECTOR_BOARD_STANDINGS = 5;
+const MAX_HOUSE_NAME_LENGTH = 64;
+
+const parseStandings = (value: unknown): SectorBoardStanding[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const rows = value.flatMap((entry): SectorBoardStanding[] => {
+    if (!entry || typeof entry !== "object") return [];
+    const { rank, name, score } = entry as Record<string, unknown>;
+    if (typeof rank !== "number" || !Number.isFinite(rank) || typeof name !== "string" || typeof score !== "number" || !Number.isFinite(score)) return [];
+    return [{ rank, name: name.slice(0, MAX_HOUSE_NAME_LENGTH), score }];
+  });
+  return rows.sort((a, b) => a.rank - b.rank).slice(0, SECTOR_BOARD_STANDINGS);
+};
+
 export const parseSectorBoard = (body: unknown): SectorBoard | undefined => {
   if (!body || typeof body !== "object") return undefined;
-  const { ok, status, houses, maxHouses, full, noLandingSite, aiHouses } = body as Record<string, unknown>;
+  const { ok, status, houses, maxHouses, full, noLandingSite, aiHouses, seasonId, startedAt, leaderTiles, standings } = body as Record<string, unknown>;
   if (ok !== true || typeof status !== "string" || typeof houses !== "number" || typeof maxHouses !== "number" || typeof full !== "boolean") return undefined;
-  return { status, houses, maxHouses, full, noLandingSite: noLandingSite === true, ...(typeof aiHouses === "number" ? { aiHouses } : {}) };
+  const parsedStandings = parseStandings(standings);
+  return {
+    status,
+    houses,
+    maxHouses,
+    full,
+    noLandingSite: noLandingSite === true,
+    ...(typeof aiHouses === "number" ? { aiHouses } : {}),
+    ...(typeof seasonId === "string" && seasonId ? { seasonId } : {}),
+    ...(typeof startedAt === "number" && Number.isFinite(startedAt) && startedAt > 0 ? { startedAt } : {}),
+    ...(typeof leaderTiles === "number" && Number.isFinite(leaderTiles) && leaderTiles >= 0 ? { leaderTiles } : {}),
+    ...(parsedStandings ? { standings: parsedStandings } : {})
+  };
 };
 
 /** The http(s) origin of a game server's WebSocket URL. */
@@ -71,7 +115,8 @@ const boardRow = (key: string, title: string, board: SectorBoard, here: boolean,
   noLandingSite: board.noLandingSite,
   fullReason: boardFullReason(board),
   action: board.full ? "none" : action,
-  ...(sectorId ? { sectorId } : {})
+  ...(sectorId ? { sectorId } : {}),
+  board
 });
 
 export type SectorListInput = {
@@ -80,14 +125,21 @@ export type SectorListInput = {
   hosted?: { sectorId: string; title: string; board?: SectorBoard | undefined } | undefined;
   /** The player's hosted sectors from the hosting service. */
   hostedSectors?: readonly HostedSectorListItem[];
+  /** Boards read for the player's other hosted sectors, by sector id. */
+  hostedBoards?: ReadonlyMap<string, SectorBoard>;
 };
 
-export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [] }: SectorListInput): SectorListRow[] => {
+export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], hostedBoards }: SectorListInput): SectorListRow[] => {
   const rows: SectorListRow[] = [];
   if (hosted?.board) rows.push(boardRow(`hosted:${hosted.sectorId}`, hosted.title, hosted.board, true, "land", hosted.sectorId));
   if (publicBoard && publicBoard.status === "active") rows.push(boardRow("public", "Public Sector Contest", publicBoard, !hosted, hosted ? "public" : "land"));
   for (const sector of hostedSectors) {
     if (sector.state !== "open" || sector.sectorId === hosted?.sectorId) continue;
+    const sectorBoard = hostedBoards?.get(sector.sectorId);
+    if (sectorBoard) {
+      rows.push(boardRow(`hosted:${sector.sectorId}`, sector.title, sectorBoard, false, "enter-hosted", sector.sectorId));
+      continue;
+    }
     rows.push({ key: `hosted:${sector.sectorId}`, title: sector.title, detail: "Your hosted sector", here: false, full: false, noLandingSite: false, fullReason: "", action: "enter-hosted", sectorId: sector.sectorId });
   }
   return rows;
