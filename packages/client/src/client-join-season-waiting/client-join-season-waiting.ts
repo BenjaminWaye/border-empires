@@ -35,7 +35,8 @@ export const waitingEmailHtml = (status: WaitingEmailStatus, authEmail: string):
 
 export type JoinWaitingTab = "sectors" | "standings";
 
-export type JoinWaitingHtmlInput = { emailHtml: string; sectorListHtml: string; standingsHtml: string; landDisabled: boolean; tab: JoinWaitingTab };
+/** fullByCap: every House place is taken, so landing works only with a reserved place (client-join-now-html.ts). */
+export type JoinWaitingHtmlInput = { emailHtml: string; sectorListHtml: string; standingsHtml: string; landDisabled: boolean; fullByCap?: boolean; tab: JoinWaitingTab };
 
 const tabButton = (tab: JoinWaitingTab, label: string, active: JoinWaitingTab): string =>
   `<button class="se-tab${tab === active ? " is-active" : ""}" type="button" role="tab" aria-selected="${tab === active}" data-join-waiting-tab="${tab}">${label}</button>`;
@@ -43,7 +44,10 @@ const tabButton = (tab: JoinWaitingTab, label: string, active: JoinWaitingTab): 
 const tabPanel = (tab: JoinWaitingTab, html: string, active: JoinWaitingTab): string =>
   `<div class="se-tab-panel${tab === active ? " is-active" : ""}" role="tabpanel" data-join-waiting-panel="${tab}">${html}</div>`;
 
-export const joinWaitingHtml = ({ emailHtml, sectorListHtml, standingsHtml, landDisabled, tab }: JoinWaitingHtmlInput): string => `
+const landLabel = (landDisabled: boolean, fullByCap: boolean): string =>
+  landDisabled ? "This sector is full" : fullByCap ? "Land with a reserved place" : "Land now instead";
+
+export const joinWaitingHtml = ({ emailHtml, sectorListHtml, standingsHtml, landDisabled, fullByCap = false, tab }: JoinWaitingHtmlInput): string => `
     <div class="respawn-backdrop" id="join-season-backdrop"></div>
     <div class="respawn-modal card join-waiting" role="dialog" aria-modal="true" aria-labelledby="join-season-title">
       <div class="respawn-modal-scroll">
@@ -51,7 +55,7 @@ export const joinWaitingHtml = ({ emailHtml, sectorListHtml, standingsHtml, land
         <h2 id="join-season-title" class="respawn-title">Waiting for the next contest</h2>
         <section class="respawn-section respawn-actions">
           ${emailHtml}
-          <button id="join-season-confirm" class="panel-btn" type="button" ${landDisabled ? "disabled" : ""}>${landDisabled ? "This sector is full" : "Land now instead"}</button>
+          <button id="join-season-confirm" class="panel-btn" type="button" ${landDisabled ? "disabled" : ""}>${landLabel(landDisabled, fullByCap)}</button>
         </section>
         <nav class="se-tab-bar" role="tablist">${tabButton("sectors", "Sectors", tab)}${tabButton("standings", "Standings", tab)}</nav>
         ${tabPanel("sectors", sectorListHtml || '<p class="respawn-summary">No other Sector Contests are running.</p>', tab)}
