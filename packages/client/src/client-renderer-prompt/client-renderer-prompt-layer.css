@@ -26,11 +26,14 @@ body.hud-v2 #renderer-prompt-overlay .guide-modal::before,
 body.hud-v2 #renderer-prompt-overlay .guide-modal::after { display: none; }
 body.hud-v2 #renderer-prompt-overlay .guide-modal-scroll { width: 100%; max-width: none; gap: 14px; }
 body.hud-v2 #renderer-prompt-overlay .guide-title {
+  /* style.css caps the guide title at 10.5ch and the body at 42ch on desktop, to leave room for the illustration
+     panel hidden above; without the panel that squeezed the title into four lines. */
+  max-width: none;
   font: 700 21px/1.2 var(--v2-display);
   letter-spacing: 0.04em;
   color: var(--v2-gold);
 }
-body.hud-v2 #renderer-prompt-overlay .guide-body { margin: 0; font-size: 15px; line-height: 1.5; color: var(--v2-soft); }
+body.hud-v2 #renderer-prompt-overlay .guide-body { max-width: none; margin: 0; font-size: 15px; line-height: 1.5; color: var(--v2-soft); }
 body.hud-v2 #renderer-prompt-overlay .guide-actions { padding-top: 14px; border-top-color: var(--v2-line); }
 body.hud-v2 #renderer-prompt-overlay .panel-btn {
   min-height: 44px;
@@ -39,9 +42,11 @@ body.hud-v2 #renderer-prompt-overlay .panel-btn {
   background: var(--v2-chip);
   color: var(--v2-text);
   font-family: var(--v2-body);
+  font-size: 15px;
 }
+body.hud-v2 #renderer-prompt-overlay .panel-btn:hover:not(:disabled) { border-color: var(--v2-gold); color: var(--v2-gold-hi); }
 body.hud-v2 #renderer-prompt-overlay .guide-primary-btn { background: var(--v2-gold); border-color: var(--v2-gold); color: #120f0b; }
-body.hud-v2 #renderer-prompt-overlay .guide-primary-btn:hover { background: var(--v2-gold-hi); }
+body.hud-v2 #renderer-prompt-overlay .guide-primary-btn:hover:not(:disabled) { background: var(--v2-gold-hi); color: #120f0b; }
 body.hud-v2 #renderer-prompt-overlay .renderer-prompt-report-bug-btn {
   width: 100%;
   margin-top: 10px;
