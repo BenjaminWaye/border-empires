@@ -133,7 +133,10 @@ const focusNoteHtml = (title: string): string => `<div class="hcb-speech hcb-foc
 const focusShown = (payload: HouseChargesPayload, focusId: string | undefined): boolean =>
   focusId !== undefined && payload.charges.some((charge) => charge.id === focusId);
 
-/** The cards at rest once the charges have been opened: the way back to them, with how many kept charges are held. */
+/**
+ * The cards at rest once the charges have been opened: the way back to them, with how many kept charges are held.
+ * The badge says "held": a bare "0/2" beside two cards marked Kept read as none kept (first-15 playtest round 3).
+ */
 export const houseChargesDockHtml = (payload: HouseChargesPayload, showPointer: boolean, focusId?: string): string => {
   const kept = payload.charges.filter((charge) => charge.kept);
   const held = kept.filter((charge) => charge.held).length;
@@ -144,7 +147,7 @@ export const houseChargesDockHtml = (payload: HouseChargesPayload, showPointer: 
     ? `<div class="hcb-pointer sp-callout sp-callout-tail-left" role="status">Charges live here</div>`
     : "";
   const pointing = !focused && showPointer ? " is-pointing" : "";
-  return `<button type="button" class="hcb-orb is-docked${pointing}" data-hcb-action="open"${hudExplainAttr("charges")} aria-label="Your House charges: ${held} of ${kept.length} held">${focused ? cardsWithFaceHtml(focused) : CARDS_HTML}<span class="hcb-badge" aria-hidden="true">${held}/${kept.length}</span></button>${note}`;
+  return `<button type="button" class="hcb-orb is-docked${pointing}" data-hcb-action="open"${hudExplainAttr("charges")} aria-label="Your House charges: ${held} of ${kept.length} held">${focused ? cardsWithFaceHtml(focused) : CARDS_HTML}<span class="hcb-badge" aria-hidden="true">${held}/${kept.length} held</span></button>${note}`;
 };
 
 /**

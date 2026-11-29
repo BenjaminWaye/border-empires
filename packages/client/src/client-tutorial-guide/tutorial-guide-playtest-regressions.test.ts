@@ -14,7 +14,8 @@ import { scanGuideFootholdTargets } from "./tutorial-guide-foothold-targets.js";
 import { markGuideStepsCompleted, readGuideProgress, resetGuideStorageMemoryForTests, setGuideStatus } from "./tutorial-guide-storage.js";
 import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
 import { guideCardHtml } from "./tutorial-guide-card.js";
-import { resetTutorialGuideForTests } from "./tutorial-guide.js";
+import { resetTutorialGuideForTests, syncTutorialGuidePlacement } from "./tutorial-guide.js";
+import { setGuideCameraPanHandler } from "./tutorial-guide-show-me.js";
 import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const ME = "p1";
@@ -242,8 +243,37 @@ describe("Show me on a phone (Tom: target ended up under the card)", () => {
     refreshOnboardingChecklistHighlight(state);
     click('[data-guide-action="show-me"]');
     expect(centre).toHaveBeenCalledWith({ x: 2, y: 0 });
+    // Since first-15 round 3 the card waits for the camera to settle (tutorial-guide-show-me.ts): with no free strip
+    // beside the card on this screen and no camera pan wired, it folds to its launcher.
+    const project = (x: number, y: number) => ({ x: (x - 2) * 32 + 187, y: y * 32 + 390 });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, right: 375, top: 20, bottom: 650, width: 375, height: 630, x: 0, y: 20, toJSON: () => ({}) } as DOMRect);
+    const now = performance.now();
+    syncTutorialGuidePlacement(project, now);
+    syncTutorialGuidePlacement(project, now + 200);
     expect(card()?.querySelector(".tg-card")?.hasAttribute("hidden")).toBe(true);
     expect(card()?.querySelector(".tg-launcher")?.hasAttribute("hidden")).toBe(false);
+    vi.restoreAllMocks();
+  });
+
+  it("pans the target clear of the card once the camera settles, keeping the card open (first-15 round 3)", () => {
+    setDiscoveryTipCenterHandler(vi.fn());
+    const pan = vi.fn();
+    setGuideCameraPanHandler(pan);
+    vi.spyOn(window, "innerWidth", "get").mockReturnValue(375);
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(667);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 10, right: 365, top: 340, bottom: 640, width: 355, height: 300, x: 10, y: 340, toJSON: () => ({}) } as DOMRect);
+    setGuideStatus("active", EMAIL);
+    markGuideStepsCompleted(["look-pan", "look-zoom", "look-explore"], EMAIL);
+    refreshOnboardingChecklistHighlight(newPlayerState());
+    click('[data-guide-action="show-me"]');
+    // The target lands just below the middle, under the card's top edge (the old centre check missed it).
+    const project = (x: number, y: number) => ({ x: (x - 2) * 32 + 187, y: y * 32 + 350 });
+    const now = performance.now();
+    syncTutorialGuidePlacement(project, now);
+    syncTutorialGuidePlacement(project, now + 200);
+    expect(pan).toHaveBeenCalledWith({ x: 2, y: 6 });
+    expect(card()?.querySelector(".tg-card")?.hasAttribute("hidden")).toBe(false);
+    setGuideCameraPanHandler(undefined);
     vi.restoreAllMocks();
   });
 

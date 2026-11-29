@@ -108,6 +108,13 @@ export const townAction = (input: GuideInput): GuideTargetAction =>
   followsTownLead(input) ? (input.scout === "out" ? "scouting" : "explore") : guideTargetAction(input.footholdTargets.town, input.scout, canExplore(input));
 export const foodAction = (input: GuideInput): GuideTargetAction => guideTargetAction(input.footholdTargets.food, input.scout, canExplore(input));
 
+/**
+ * The food step's Relay Beacon ask is answered once a beacon stands: with no grain or fish in hand, another
+ * beacon is all the step could ask for. First-15 playtest round 3 (four diaries): the step kept reading
+ * "No food nearby: build a Relay Beacon" after one, two, then four beacons, marking a new site each time.
+ */
+export const foodBeaconAnswered = (input: GuideInput): boolean => input.ownsRelayBeacon && foodAction(input) === "beacon";
+
 /** The build chapter's food-slot ask: food to take first, then a Farm Plot in a held town, before any drone flight or beacon. */
 export type FoodSlotAction = GuideTargetAction | "plot" | "plotUnderway";
 const FOOD_IN_HAND: ReadonlySet<GuideTargetAction> = new Set(["pending", "garrison", "expand"]);

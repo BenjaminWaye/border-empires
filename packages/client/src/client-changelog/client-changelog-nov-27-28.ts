@@ -31,6 +31,7 @@ import { F15_R2_SWEEP_ENTRY } from "./client-changelog-f15-r2-sweep.js";
 import { F15_FED_REFRESH_ENTRY } from "./client-changelog-f15-fed-refresh.js";
 import { GUIDE_CHOICE_ENTRY } from "./client-changelog-guide-choice.js";
 import { F15_R3_GUIDE_COUNT_ENTRY } from "./client-changelog-f15-r3-guide-count.js";
+import { F15_R3_SWEEP_ENTRY } from "./client-changelog-f15-r3-sweep.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_ISLAND_DOCK_ENTRY, createdAt: 1795779416929, },
@@ -64,4 +65,5 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   COLOUR_CHECK_LAG_ENTRY,
   { ...INSURGENT_FIXES_ENTRY, createdAt: 1795888682977, },
   { ...F15_R3_GUIDE_COUNT_ENTRY, createdAt: 1795901281160, },
+  { ...F15_R3_SWEEP_ENTRY, createdAt: 1795911034101, },
 ];

@@ -21,9 +21,12 @@ body.hud-v2-compact {
   --v2c-bottom: calc(var(--v2c-safe-bottom) + var(--v2c-tab-h));
 }
 
-/* Backdrop blur is expensive on the low-end phones most likely to be on the 2D renderer. */
+/* Backdrop blur is expensive on the low-end phones most likely to be on the 2D renderer. Without the blur, the
+   see-through backgrounds let the map and the panel underneath read through as ghost text (first-15 playtest
+   round 3, pt-oldphone: Manifest, Towns and Modules), so on a phone they are solid. */
 body.hud-v2-compact .v2s-backdrop,
-body.hud-v2-compact #side-panel { backdrop-filter: none; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-backdrop { backdrop-filter: none; background: rgb(9, 8, 6); }
+body.hud-v2-compact #side-panel { backdrop-filter: none; background: linear-gradient(145deg, rgb(11, 19, 32), rgb(3, 7, 14)); }
 
 /* No hover on a phone: hover-only labels are shown or dropped below. */
 

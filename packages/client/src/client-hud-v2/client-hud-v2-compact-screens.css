@@ -26,6 +26,7 @@ body.hud-v2-compact .v2s-btn { min-height: var(--v2c-touch); }
 body.hud-v2-compact .v2s-btn-sm { height: 36px; }
 body.hud-v2-compact.hud-v2-screen-afc #side-panel {
   top: calc(var(--v2c-top) + 52px) !important; left: 0 !important; right: 0 !important; bottom: var(--v2c-bottom) !important; border-radius: 0;
+  background: rgb(15, 13, 10);
 }
 
 /* Manifest: the tree scrolls both ways under a finger; the selected node's detail stacks. */

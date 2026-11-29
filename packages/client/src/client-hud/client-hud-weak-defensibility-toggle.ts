@@ -1,6 +1,7 @@
 // Binds the "show weak tiles" toggle buttons of the Empire Integrity panel.
 // Extracted from client-hud.ts, which is over the file-line cap.
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { requestHudV2MapReveal } from "../client-hud-v2/client-hud-v2-map-reveal.js";
 import { focusCameraOnTile } from "../client-activity-dashboard/client-activity-dashboard-center.js";
 import { weakDefensibilityEntries } from "../client-defensibility-weak-tiles/client-defensibility-weak-tiles.js";
 import { openGarrisonManyFromIntegrity } from "../client-integrity-drop/client-integrity-garrison-entry.js";
@@ -27,6 +28,10 @@ export type WeakDefensibilityToggleDeps = {
  */
 const revealMapOnPhone = (deps: WeakDefensibilityToggleDeps): void => {
   if (typeof document !== "undefined" && document.body.classList.contains("hud-v2-compact")) deps.closePanel?.();
+  // The panel can be open over a full-screen view (Diplomacy): the HUD closes that too, keeping the camera's new
+  // view (client-hud-v2-map-reveal.ts). First-15 playtest round 3 (pt-warlord): Show closed Integrity and left
+  // the player on Diplomacy.
+  requestHudV2MapReveal();
 };
 
 type WeakToggleState = Pick<ClientState, "tiles" | "me" | "showWeakDefensibility" | "camX" | "camY" | "camSubX" | "camSubY" | "selected">;

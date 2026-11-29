@@ -17,6 +17,11 @@ export const resetFrontierActionStateAfterError = (
 ): void => {
   const { errorCode, failedCurrentKey, failedTargetKey } = input;
   const failedAction = state.actionCurrent;
+  // An EXPAND's manpower comes off the gauge at send (client-queue-logic.ts); the server charges only an accepted
+  // one (runtime-frontier-command.ts), and a refusal brings no player update. Without this the gauge read short
+  // until the next one: first-15 playtest round 3 saw Expand To "take" 10 manpower and then be refused.
+  // Only this client's own unaccepted send (it carries a commandId), never an order resumed from a reconnect.
+  if (failedAction?.actionType === "EXPAND" && failedAction.commandId !== undefined && !state.actionAcceptedAck) state.manpower += state.expandManpowerCost;
   state.capture = undefined;
   if (state.pendingCombatReveal?.targetKey === failedCurrentKey) state.pendingCombatReveal = undefined;
   state.actionInFlight = false;
