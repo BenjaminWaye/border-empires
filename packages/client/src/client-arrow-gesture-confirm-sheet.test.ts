@@ -73,7 +73,7 @@ describe("March To sheet claim cost", () => {
     showArrowGestureConfirmSheet(state, { x: 1, y: 1 }, { x: 9, y: 1 }, keyFor, { sendGameMessage: vi.fn(() => true), pushFeed: vi.fn(), renderHud: vi.fn() });
     // (2..8, 1) between them: one owned, one sea, five to claim.
     expect(sheets[0]!.describe!(438, "normal")).toContain("about 5 tiles to claim on the way: ~55 more manpower (11 each)");
-    expect(sheets[0]!.note!(438)).toContain("The flag fills to 600");
+    expect(sheets[0]!.note!(438, undefined)).toContain("The flag fills to 600");
   });
 
   it("adds nothing when the cost is unknown", () => {

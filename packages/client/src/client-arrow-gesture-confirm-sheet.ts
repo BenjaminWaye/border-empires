@@ -74,8 +74,8 @@ export const marchSheetNote = (
   const fill = musterFillNote(commitManpower - held, muster?.ratePerMin ?? MUSTER_BASE_RATE_PER_MIN, state.manpower ?? Number.POSITIVE_INFINITY);
   const targetOwner = state.tiles.get(keyFor(target.x, target.y))?.ownerId;
   const risky = Boolean(targetOwner && targetOwner !== state.me) && (winChance === undefined || winChance < CERTAIN_WIN_CHANCE);
-  // The flag can fill past the commitment (first-15 r4, pt-predator): say so with the fill time.
-  const overfill = marchFlagFillNote(state.manpowerCap ?? 0, muster?.ownerId === state.me ? muster.capLevel : undefined, commitManpower);
+  // The flag can fill past the commitment (first-15 r4, pt-predator): said with the fill time, while it still fills.
+  const overfill = fill && marchFlagFillNote(state.manpowerCap ?? 0, muster?.ownerId === state.me ? muster.capLevel : undefined, commitManpower);
   return joinSheetNotes(fill, overfill, risky ? MARCH_LAUNCH_TILE_RISK : "");
 };
 
