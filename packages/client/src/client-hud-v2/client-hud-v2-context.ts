@@ -6,7 +6,7 @@ import { clearTownPlotPlacement } from "../client-town-plot-placement/client-tow
 import type { createClientActionFlow } from "../client-action-flow.js";
 import type { BuildingCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import type { ClientState } from "../client-state/client-state.js";
-import { measuredCompactFocusRowOffset } from "./client-hud-v2-compact-camera.js";
+import { measuredCompactFocusRowOffset, type CompactFocusOptions } from "./client-hud-v2-compact-camera.js";
 
 export type HudV2ActionFlow = Pick<
   ReturnType<typeof createClientActionFlow>,
@@ -138,17 +138,16 @@ export const CHRONICLE_DRAWER_SELECTOR = ".v2c-drawer";
 
 /**
  * Centres the map on (x, y) and selects it; on a phone, centred in the map left visible above the bottom panels.
- * `ignoreBottomCovers` names panels that will be gone once this focus's own tile sheet opens (the phone Chronicle,
- * which hides for it), so the tile is framed above that sheet instead.
+ * `options` tell the phone framing what is about to change on screen (client-hud-v2-compact-camera.ts).
  */
 export const focusCamera = (
   deps: Pick<HudV2Deps, "state" | "wrapX" | "wrapY" | "requestViewRefresh">, x: number, y: number,
-  options?: { readonly ignoreBottomCovers?: readonly string[] }
+  options?: CompactFocusOptions
 ): void => {
   const { state } = deps;
   const selected = { x: deps.wrapX(x), y: deps.wrapY(y) };
   state.camX = selected.x;
-  state.camY = deps.wrapY(y + measuredCompactFocusRowOffset(state.zoom, undefined, undefined, options?.ignoreBottomCovers));
+  state.camY = deps.wrapY(y + measuredCompactFocusRowOffset(state.zoom, undefined, undefined, options));
   state.camSubX = 0;
   state.camSubY = 0;
   state.selected = selected;
