@@ -26,10 +26,10 @@ import { allianceTreatyLabel } from "../client-fealty/client-fealty.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 import { GUIDE_CHOICE_STEP, GUIDE_GROW_STEPS } from "./tutorial-guide-grow-steps.js";
 import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
-import { foodSlotHighlights, foodSlotTitle, foodSlotWhy } from "./tutorial-guide-food-slot.js";
+import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
 import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
-import { exploreHighlight, foodBeaconAnswered, foodCopy, foodTitle, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
+import { exploreHighlight, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 
@@ -147,11 +147,11 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
   {
     id: "foothold-take-food",
     chapter: "foothold",
-    title: foodTitle,
-    why: (i) => foodCopy(i).why,
-    // Or a beacon stands and nothing but another beacon is left to ask for (foodBeaconAnswered).
-    isDone: (i) => i.checklist.foodExpanded || foodBeaconAnswered(i),
-    highlight: targetHighlights("food"),
+    title: footholdFoodTitle,
+    why: footholdFoodWhy,
+    // Or a Farm Plot answers it, or nothing is left to ask for: food steps never loop (tutorial-guide-food-fallback.ts).
+    isDone: footholdFoodDone,
+    highlight: (i) => guideFoodStepHighlights(i, "foothold-take-food"),
     lookFor: FOOD_ICONS
   },
   {
@@ -219,10 +219,11 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     why: foodSlotWhy,
     // A free slot only counts once the Manufactory is reachable, so a spare slot a Relay Beacon
     // later uses up isn't ticked off early. Skipped when the player chose another Manifest.
-    isDone: (i) => (i.manufactoryResearched && i.foodSlotFree) || i.ownsBuiltStructure || otherManifestChosen(i),
+    // Or nothing is left to ask for (no food in reach, no plot, its one drone flight spent): it ends rather than loops.
+    isDone: (i) => (i.manufactoryResearched && i.foodSlotFree) || i.ownsBuiltStructure || otherManifestChosen(i) || foodSlotExhausted(i),
     isAvailable: (i) => i.manufactoryResearched,
     waitingNote: "Commission the Industrial Tooling Module to unlock the Manufactory.",
-    highlight: foodSlotHighlights,
+    highlight: (i) => guideFoodStepHighlights(i, "build-food-slot"),
     lookFor: FOOD_ICONS
   },
   {
@@ -307,6 +308,8 @@ export type GuideView =
       chapterCount: number;
       completedCount: number;
       totalCount: number;
+      /** One line above the step's own, set by the controller (tutorial-guide.ts): a food step that just ended. */
+      note?: string;
       /** Steps already finished that the caller should persist. */
       newlyCompleted: string[];
       highlightTiles: ReadonlyArray<{ x: number; y: number }>;

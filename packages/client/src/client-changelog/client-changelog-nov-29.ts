@@ -12,5 +12,17 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Losing your last AFC shows only \"Your last AFC has been lost\", with its landing, fight-on and withdraw choices"
     ]
   },
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795984733040,
+    title: "Sector Map",
+    why: "With more than one Sector Contest to play in, a list gave no sense of where to go or what each one was like.",
+    changes: [
+      "With two or more Sector Contests, choose where to land on a map of the frontier",
+      "Each sector's card shows its day, landing manpower and top five Houses",
+      "Land here on another sector lands you there without asking again",
+      "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
+    ]
+  },
   EXPLAIN_FIRST_SIGHT_ENTRY
 ];

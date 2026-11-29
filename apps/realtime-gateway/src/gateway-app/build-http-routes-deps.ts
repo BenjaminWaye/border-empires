@@ -237,6 +237,7 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
                   playerIds: overall.map((entry) => entry.id),
                   startedAt,
                   standings: overall.map(({ rank, name, score }) => ({ rank, name, score })),
+                  leaderTiles: overall.reduce((most, entry) => Math.max(most, entry.tiles), 0),
                   ...(typeof landingSiteAvailable === "boolean" ? { landingSiteAvailable } : {})
                 })),
             maxHouses: resolveMaxSeasonPlayersForGateway

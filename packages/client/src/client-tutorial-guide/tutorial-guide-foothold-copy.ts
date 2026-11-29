@@ -1,5 +1,5 @@
-// The foothold steps' copy and map targets (take a town, take food), split out of
-// tutorial-guide-steps.ts. Each step says what to do when nothing is in sight:
+// The foothold town step's copy and map targets, split out of
+// tutorial-guide-steps.ts (the food steps are in tutorial-guide-food-fallback.ts). The step says what to do when nothing is in sight:
 // Explore with the scout drone for the first few flights, then a Relay Beacon.
 // A House with no town is never left without one to find: the simulation names
 // the nearest unowned town (state.guideTownLead) and, while it's still in fog, the
@@ -25,15 +25,6 @@ export const TOWN_STEP: Record<GuideTargetAction, { title: string; why: string }
   garrison: { title: "Tap the marked town, then Garrison", why: "A garrisoned town counts as yours: it grows and earns coin." },
   expand: { title: "Tap the marked town, then Expand To", why: "Expand To takes the land on the way to it." },
   beacon: { title: "No town nearby: build a Relay Beacon", why: "A beacon widens your reach and shows more of the map." }
-};
-
-const FOOD_STEP: Record<GuideTargetAction, { title: string; why: string }> = {
-  explore: { title: `No food nearby: ${EXPLORE_TITLE}`, why: "Your drone shows the grain and fish it flies over." },
-  scouting: { title: "Your drone is flying: wait for its report", why: "Grain and fish it finds stay on your map." },
-  pending: { title: "Taking the marked food tile...", why: "Your troops are on their way." },
-  garrison: { title: "Tap a marked food tile, then Garrison", why: "Food only counts once garrisoned. Fish counts double." },
-  expand: { title: "Tap a marked food tile, then Expand To", why: "Expand To takes the land on the way to it." },
-  beacon: { title: "No food nearby: build a Relay Beacon", why: "A beacon widens your reach toward more grain and fish." }
 };
 
 // On a fully seen island the towns lie across the sea: the step points at the island's dock instead of
@@ -86,17 +77,9 @@ const dockStep = (input: GuideInput): DockStep | undefined => {
   return DOCK_SEARCH_STEP[townAction(input)];
 };
 
-/** The town and food steps ask for Explore only for the first few flights: past that, a target the drone can't reach would loop, so they fall back to a beacon. */
+/** The town step asks for Explore only for the first few flights: past that, a target the drone can't reach would loop, so they fall back to a beacon. */
 const canExplore = (input: GuideInput): boolean =>
   input.scout === "ready" && input.scoutFlights < GUIDE_EXPLORE_MAX_FLIGHTS && input.exploreTarget() !== undefined;
-/** The beacon ask when grain or fish is known but only outside reach, where Garrison is refused. */
-const FOOD_OUT_OF_REACH = { title: "Food is outside your reach: build a Relay Beacon", why: "You can only Garrison inside your reach. A beacon widens it to that food." };
-
-export const foodCopy = (input: GuideInput): { title: string; why: string } => {
-  const action = foodAction(input);
-  return action === "beacon" && input.footholdTargets.food.outOfReach > 0 ? FOOD_OUT_OF_REACH : FOOD_STEP[action];
-};
-
 /** Steering toward the town lead: no town known at all, the lead still in fog, and a drone to send. */
 const followsTownLead = (input: GuideInput): boolean => {
   const town = input.footholdTargets.town;
@@ -106,25 +89,7 @@ const followsTownLead = (input: GuideInput): boolean => {
 
 export const townAction = (input: GuideInput): GuideTargetAction =>
   followsTownLead(input) ? (input.scout === "out" ? "scouting" : "explore") : guideTargetAction(input.footholdTargets.town, input.scout, canExplore(input));
-export const foodAction = (input: GuideInput): GuideTargetAction => guideTargetAction(input.footholdTargets.food, input.scout, canExplore(input));
 
-/**
- * The food step's Relay Beacon ask is answered once a beacon stands: with no grain or fish in hand, another
- * beacon is all the step could ask for. First-15 playtest round 3 (four diaries): the step kept reading
- * "No food nearby: build a Relay Beacon" after one, two, then four beacons, marking a new site each time.
- */
-export const foodBeaconAnswered = (input: GuideInput): boolean => input.ownsRelayBeacon && foodAction(input) === "beacon";
-
-/** The build chapter's food-slot ask: food to take first, then a Farm Plot in a held town, before any drone flight or beacon. */
-export type FoodSlotAction = GuideTargetAction | "plot" | "plotUnderway";
-const FOOD_IN_HAND: ReadonlySet<GuideTargetAction> = new Set(["pending", "garrison", "expand"]);
-export const foodSlotAction = (input: GuideInput): FoodSlotAction => {
-  const action = foodAction(input);
-  if (FOOD_IN_HAND.has(action)) return action;
-  const plot = input.farmPlot?.();
-  if (plot?.underway) return "plotUnderway";
-  return plot?.site ? "plot" : action;
-};
 export const exploreHighlight = (input: GuideInput): ReadonlyArray<{ x: number; y: number }> => {
   const target = input.exploreTarget();
   return target ? [target] : [];
@@ -141,12 +106,12 @@ const TAKEABLE_TOWN_ACTIONS: ReadonlySet<GuideTargetAction> = new Set(["pending"
 export const townBeforeBeacon = (input: GuideInput): boolean => !input.checklist.townExpanded && TAKEABLE_TOWN_ACTIONS.has(townAction(input));
 
 export const targetHighlights =
-  (kind: "town" | "food") =>
+  (kind: "town") =>
   (input: GuideInput): ReadonlyArray<{ x: number; y: number }> => {
-    const dock = kind === "town" ? dockStep(input)?.highlight : undefined;
+    const dock = dockStep(input)?.highlight;
     if (dock) return dock;
-    const action = kind === "town" ? townAction(input) : foodAction(input);
-    if (kind === "town" && action === "explore" && followsTownLead(input) && input.townLead) return leadNeedsCharges(input) > 0 ? [] : [input.townLead];
+    const action = townAction(input);
+    if (action === "explore" && followsTownLead(input) && input.townLead) return leadNeedsCharges(input) > 0 ? [] : [input.townLead];
     if (action === "explore") return exploreHighlight(input);
     if (action === "scouting") return [];
     // Only the recommended beacon site: the checklist's other highlights follow
@@ -157,15 +122,13 @@ export const targetHighlights =
 
 /**
  * The Relay Beacon site the current step asks the player to build on, if any:
- * the Relay Beacon step's own site, or a foothold step's site when no town or
- * food is in reach. Drives the build menu's Recommended badge.
+ * the Relay Beacon step's own site, or the town step's site when no town is in
+ * reach (the food steps never ask for a beacon: tutorial-guide-food-fallback.ts). Drives the build menu's Recommended badge.
  */
 export const guideBeaconSite = (stepId: string, input: GuideInput): { x: number; y: number } | undefined => {
   if (stepId === "reach-beacon") return townBeforeBeacon(input) ? undefined : input.beaconSite();
   const footholdBeacon =
-    ((stepId === "foothold-take-town" || (stepId === "build-first" && needsTownForBuild(input))) && !dockStep(input)?.highlight && townAction(input) === "beacon") ||
-    (stepId === "foothold-take-food" && foodAction(input) === "beacon") ||
-    (stepId === "build-food-slot" && foodSlotAction(input) === "beacon");
+    (stepId === "foothold-take-town" || (stepId === "build-first" && needsTownForBuild(input))) && !dockStep(input)?.highlight && townAction(input) === "beacon";
   return footholdBeacon ? input.checklist.relayBeaconSite : undefined;
 };
 
@@ -209,12 +172,6 @@ export const townTitle = (input: GuideInput): string => {
   if (followsTownLead(input) && townAction(input) === "explore") return TOWN_LEAD_EXPLORE.title;
   const action = townAction(input);
   return townActionTitle(input, action) + (action === "beacon" ? beaconWhere(input) : "");
-};
-
-export const foodTitle = (input: GuideInput): string => {
-  const action = foodAction(input);
-  const progress = ` (${input.checklist.foodSlotsClaimed}/${input.checklist.foodSlotsTarget} slots)`;
-  return foodCopy(input).title + (action === "beacon" ? beaconWhere(input) : action === "explore" || action === "scouting" ? "" : progress);
 };
 
 /** No garrisoned town to build the Manufactory on (the town step was skipped): the build step asks for a town first. */
