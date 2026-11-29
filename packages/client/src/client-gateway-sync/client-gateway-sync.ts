@@ -6,7 +6,7 @@ import { applyCommonTileFields, recordTileRevisionChange, tileRevisionRelevantCh
 import { debugTileLog, debugTileLoggingEnabled, debugTileSnapshot, tileMatchesDebugKey } from "../client-debug/client-debug.js";
 import { enqueueDiscoveryTipForNewlySeenTile } from "../client-discovery-tips/client-discovery-tips.js";
 import { noteInitialMapLoaded, noteRivalTileSeen } from "../client-ai-envoy/client-ai-envoy-contact.js";
-import { unlockMusterOnEnemyContact } from "../client-muster-unlock/client-muster-unlock.js";
+import { firstContactTipPending, unlockMusterOnEnemyContact } from "../client-muster-unlock/client-muster-unlock.js";
 import { isMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
 import { clearResolvedIncomingAttack } from "../client-siege-tracking/client-siege-tracking.js";
 import {
@@ -438,13 +438,15 @@ export const applyGatewayInitialState = (
   // delta path. `musterUnlockPending` stops the per-tile localStorage check
   // once unlocked instead of re-reading storage for every remaining tile.
   const viewerSideIds = preserveExistingDiscoveredTiles ? new Set([deps.state.me, ...(deps.state.allies ?? [])].filter((id): id is string => Boolean(id))) : undefined;
+  // First Contact waits for a House's land even once Insurgents unlocked mustering (client-muster-unlock.ts).
+  let firstContactPending = firstContactTipPending(deps.state.authEmail, deps.state.discoveryTipQueue);
   let musterUnlockPending = !isMusterUnlocked(deps.state.authEmail, deps.state.bridgeDebugSeasonId);
   for (const tile of tiles) {
     const snapshotTile = viewerSideIds ? withReconnectSnapshotClears(tile, viewerSideIds) : tile;
     invalidatedTerrainCache = applyGatewayTileUpdate(deps, snapshotTile, true) || invalidatedTerrainCache;
-    if (musterUnlockPending) {
+    if (musterUnlockPending || firstContactPending) {
       const seenTile = deps.state.tiles.get(deps.keyFor(tile.x, tile.y));
-      unlockMusterOnEnemyContact(seenTile, deps.state.me, deps.state.authEmail, deps.state.discoveryTipQueue, deps.state.bridgeDebugSeasonId);
+      if (unlockMusterOnEnemyContact(seenTile, deps.state.me, deps.state.authEmail, deps.state.discoveryTipQueue, deps.state.bridgeDebugSeasonId)) firstContactPending = false;
       musterUnlockPending = !isMusterUnlocked(deps.state.authEmail, deps.state.bridgeDebugSeasonId);
     }
     noteRivalTileSeen(deps.state.tiles.get(deps.keyFor(tile.x, tile.y)), deps.state.me, deps.state.allies, { initial: true });
