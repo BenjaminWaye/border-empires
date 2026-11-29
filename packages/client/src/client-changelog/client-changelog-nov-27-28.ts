@@ -36,6 +36,7 @@ import { UI_SCREENS_POLISH_ENTRY } from "./client-changelog-ui-screens-polish.js
 import { UI_HUD_POLISH_ENTRY } from "./client-changelog-ui-hud-polish.js";
 import { UI_DIALOGS_POLISH_ENTRY } from "./client-changelog-ui-dialogs-polish.js";
 import { UI_AUTH_POLISH_ENTRY } from "./client-changelog-ui-auth-polish.js";
+import { UI_SETTINGS_POLISH_ENTRY } from "./client-changelog-ui-settings-polish.js";
 
 export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...GUIDE_ISLAND_DOCK_ENTRY, createdAt: 1795779416929, },
@@ -74,4 +75,5 @@ export const NOV_27_28_CHANGELOG: ClientChangelogEntry[] = [
   { ...UI_HUD_POLISH_ENTRY, createdAt: 1795897297402, },
   { ...UI_DIALOGS_POLISH_ENTRY, createdAt: 1795903822981, },
   { ...UI_AUTH_POLISH_ENTRY, createdAt: 1795906252504, },
+  { ...UI_SETTINGS_POLISH_ENTRY, createdAt: 1795908476828, },
 ];
