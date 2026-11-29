@@ -153,7 +153,7 @@ describe("Manufactory step with every plot by the town taken (pt-oldphone)", () 
   });
 });
 
-describe("first sight: the card opens over a scout drone fold for a new player (pt-newcomer)", () => {
+describe("first sight: the card is open while a scout drone is out, for a new player (pt-newcomer)", () => {
   const scoutCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../client-scout-drone/client-scout-drone-hud.css"), "utf8");
   const EMAIL = "sweep@example.com";
   const mapState = () => {
@@ -189,7 +189,8 @@ describe("first sight: the card opens over a scout drone fold for a new player (
     document.head.appendChild(style);
   });
 
-  it("shows the card when it first comes up under the fold", () => {
+  // Round 4 (pt-newcomer at 1:10): the card still started as "?"; scout phases no longer fold it at all.
+  it("shows the card when it first comes up while the drone is out", () => {
     setGuideStatus("active", EMAIL);
     document.body.classList.add("scout-focus"); // Explore tapped while the AFC was still landing
     refreshOnboardingChecklistHighlight(mapState());
