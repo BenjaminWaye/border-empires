@@ -21,5 +21,17 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Your House lands only when you press Redeploy, not on its own or when you sign in again",
       "If no landing site is free, the press is refused; try again shortly"
     ]
+  },
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795984733040,
+    title: "Sector Map",
+    why: "With more than one Sector Contest to play in, a list gave no sense of where to go or what each one was like.",
+    changes: [
+      "With two or more Sector Contests, choose where to land on a map of the frontier",
+      "Each sector's card shows its day, landing manpower and top five Houses",
+      "Land here on another sector lands you there without asking again",
+      "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
+    ]
   }
 ];

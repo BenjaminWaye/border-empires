@@ -23,6 +23,8 @@ export const createInitialJoinSeasonState = () => ({
   joinSeasonClosedMessage: "" as string,
   sectorListRows: [] as SectorListRow[],
   sectorListLoadedFor: "" as string,
+  /** The sector whose card the Sector Map shows (a sector list row key); "" is this page's own (client-sector-map/). */
+  sectorMapSelectedKey: "" as string,
   seasonLobbyWaitingCount: 0,
   seasonLobbyMaxPlayers: 0,
   seasonLobbyRoster: [] as { playerId: string; name: string; title?: string }[]
