@@ -55,6 +55,9 @@ type UpkeepLastTick = {
   umbrite: { contributors: EconomyBucket[] };
 };
 
+/** Economy line for the town-coin domains (townGoldOutputMult), apart from the per-town "Towns" sum. */
+export const DOMAIN_TOWN_BONUS_LABEL = "Domain town bonus";
+
 export type PlayerUpdateEconomySnapshot = {
   resourceTradeProjection?: import("../resource-supply-trades/resource-supply-projection-cache.js").ResourceSupplyProjectionCache;
   networkSupply?: import("@border-empires/shared").NetworkSupplyStatus | undefined;
@@ -360,9 +363,11 @@ export const buildPlayerUpdateEconomySnapshot = (
       );
       // townGoldOutputMult excludes SETTLEMENT-tier towns, same exclusion
       // townGoldCapMult used before it — a fresh settlement's flat base rate
-      // isn't meant to be boosted by administrative/treasury domains.
-      const goldPerMinute = isSettlement ? rawGoldPerMinute : rawGoldPerMinute * townGoldOutputMult;
-      if (goldPerMinute > 0) addBucket(goldSources, "Towns", goldPerMinute, { count: 1 });
+      // isn't meant to be boosted by administrative/treasury domains. The
+      // domain share is its own line: "Towns" is the sum of the per-town
+      // rates the Towns list and town screen show, which never carry it.
+      if (rawGoldPerMinute > 0) addBucket(goldSources, "Towns", rawGoldPerMinute, { count: 1 });
+      if (!isSettlement) addBucket(goldSources, DOMAIN_TOWN_BONUS_LABEL, rawGoldPerMinute * (townGoldOutputMult - 1), { count: 1 });
       addBucket(foodSinks, "Town", townFoodUpkeepPerMinute(town.populationTier), { count: 1 });
     }
     // Automated Fabrication Complex (Phase 6, docs/manifest-tree-mapping-plan.md):

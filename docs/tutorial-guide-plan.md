@@ -167,22 +167,19 @@ or `turn-finish` saved is on First battle without being asked.
 
 **Taking the town and the food** (`tutorial-guide-foothold-targets.ts`): reach
 auto-claims every neutral tile inside it as the player's FRONTIER, so the
-wording follows the target's state. Towns and food tiles (grain and fish) use
-the same rule.
+wording follows the target's state. The list below is the town step; the food
+steps follow their own fixed order (next section).
 
 - Food only counts inside reach: Garrison is reach-gated, so a grain or fish
   tile outside reach (even the player's own frontier from Expand To) shows
-  "Outside your reach" and can never complete the step. With no food in reach,
-  the step asks for a Relay Beacon. Towns ignore reach (`settleIgnoresReach`).
+  "Outside your reach" and can never complete the step. Towns ignore reach
+  (`settleIgnoresReach`).
 - A target that is already the player's frontier: "…, then Garrison". Its tile
   menu offers Garrison, not Expand To.
 - Otherwise, a neutral target the player has seen, in vision or remembered
   under fog (a scout drone's reveal drops back to fog behind it, and fogged
   tiles offer Expand To too), in practice one outside reach: "…, then Expand To".
   Expand To walks the border across through a waypoint chain.
-- Otherwise, with grain or fish known outside reach within 12 tiles of home
-  (Manhattan): "Food is outside your reach: build a Relay Beacon". Exploring more
-  can't bring it into reach; food further out is no reason to stop exploring.
 - Otherwise, no town known at all and the server names one (the town step
   only): "A town is this way: tap the mark, then Explore", ringed at the
   nearest unowned town (`guideTownLead` on PLAYER_UPDATE, computed by
@@ -228,6 +225,33 @@ pairs). A town across water the player has seen has no Expand To in its menu,
 so the step asks for the scout drone instead ("No town you can reach: …"):
 crossing water is what the drone is for. Only the nearest 8 towns are checked.
 
+**The food steps** (`foothold-take-food`, `build-food-slot`;
+`tutorial-guide-food-fallback.ts`) ask in a fixed order, each ask at most once,
+so they can't loop (first-15 playtest rounds 2 to 4 each hit a different loop:
+the drone mark on open sea, "build a Relay Beacon" after beacons stood, and
+"Explore and Go" three times in a row after fruitless flights):
+
+1. Grain or fish in reach: "…, then Garrison" or "…, then Expand To" (or wait
+   while that is under way).
+2. An open plot inside reach by a garrisoned town: "Tap the marked plot by your
+   town, then Build Farm Plot" (manpower, no coin), then wait while it goes up.
+   On the foothold step a Farm Plot standing or going up answers the step.
+3. One drone flight toward unexplored ground. Each food step records the first
+   flight launched after it came up in localStorage
+   (`tutorial-guide-food-explore.ts`), so closing and reopening the game
+   doesn't reset it. Once that flight has landed, Explore is never asked again.
+4. Otherwise the step ends, and the next card says "No food land yet: Farm
+   Plots will feed your town". A step only ends this way once it has been on
+   the card. The food steps never ask for a Relay Beacon (that is the Reach
+   chapter's step).
+
+Every food-step mark passes one check (`tutorial-guide-food-marks.ts`): the
+named action must be on offer on that tile now (Garrison inside reach, Expand
+To on neutral land inside reach, Build Farm Plot on an empty garrisoned plot
+inside reach in a garrisoned town's ring, Explore on never-seen ground). Each
+fallback taken records a `tutorial-guide` / `food_step_fallback` client debug
+event with a per-page count.
+
 Known limits: food targets don't get the route check, and allied or truce
 borders are not modelled in the town route. A fogged target shows its owner as
 last seen, so a town a rival took since the drone flew over can still be
@@ -256,7 +280,8 @@ payouts".
 | `…/tutorial-guide-storage.ts` | Enrollment, progress, server sync |
 | `…/tutorial-guide-placement.ts` | Moves the card off its ringed tiles and notifications |
 | `…/tutorial-guide-town-route.ts` | Overland route check for town targets |
-| `…/tutorial-guide-foothold-targets.ts` | Garrison / Expand To / Explore / beacon choice for the town and food steps |
+| `…/tutorial-guide-foothold-targets.ts` | Garrison / Expand To / Explore / beacon choice for the town step; the food tiles it finds |
+| `…/tutorial-guide-food-fallback.ts`, `…/tutorial-guide-food-explore.ts`, `…/tutorial-guide-food-marks.ts` | The food steps' fixed fallback order, their one remembered drone flight, and the shared mark check |
 | `…/tutorial-guide-camp-steps.ts`, `…/tutorial-guide-camp-input.ts` | First battle chapter and the camp it is about |
 | `…/tutorial-guide-paths.ts` | The two endings: the pick, the active path, which steps count, the offer of the other path |
 | `…/tutorial-guide-grow-steps.ts`, `…/tutorial-guide-grow-input.ts` | The choice card and the Grow your town path, and the expand / plot / Farm Plot targets it rings |
