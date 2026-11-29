@@ -56,7 +56,7 @@ const buildContext = (topCaptor: string | undefined) => {
 describe("empire fell respawn notice", () => {
   it("names who took the most and where the new start is", () => {
     const { ctx, respawnedPayload } = buildContext("ai-4");
-    respawnIfEliminated(ctx, "player-1", "lock-1");
+    respawnIfEliminated(ctx, "player-1", "lock-1", { requested: true });
     const notice = ctx.lastRespawnNoticeByPlayerId.get("player-1");
     expect(notice).toMatchObject({ reasonCode: "eliminated", fellToPlayerId: "ai-4", spawnTileKey: "10,12" });
     expect(respawnedPayload()).toEqual({ reason: "eliminated", x: 10, y: 12, fellToPlayerId: "ai-4" });
@@ -65,7 +65,7 @@ describe("empire fell respawn notice", () => {
   it("does not respawn or notify a player who still holds land", () => {
     const { ctx, respawnedPayload } = buildContext("ai-4");
     ctx.summaryForPlayer("player-1").territoryTileKeys.add("3,3");
-    respawnIfEliminated(ctx, "player-1", "lock-2");
+    respawnIfEliminated(ctx, "player-1", "lock-2", { requested: true });
     expect(ctx.lastRespawnNoticeByPlayerId.has("player-1")).toBe(false);
     expect(respawnedPayload()).toBeUndefined();
   });
@@ -73,7 +73,7 @@ describe("empire fell respawn notice", () => {
   it("marks a withdrawal and names no captor", () => {
     const { ctx, respawnedPayload } = buildContext("ai-4");
     preparePlayerRespawnNotice(ctx, "player-1", "eliminated", "withdraw-1", { withdrawn: true });
-    respawnIfEliminated(ctx, "player-1", "withdraw-1");
+    respawnIfEliminated(ctx, "player-1", "withdraw-1", { voluntary: true });
     expect(ctx.lastRespawnNoticeByPlayerId.get("player-1")?.fellToPlayerId).toBeUndefined();
     expect(respawnedPayload()).toEqual({ reason: "eliminated", x: 10, y: 12, withdrawn: true });
   });

@@ -1,14 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { SimulationRuntime } from "./runtime.js";
-import { buildPlayer, collectEvents } from "./runtime.test-helpers.js";
+import { buildPlayer, collectEvents, submitRedeployHouse } from "./runtime.test-helpers.js";
 import { applyCombatEncirclement } from "../runtime-lock-resolution-encirclement.js";
 import type { LockRecord } from "../runtime-types.js";
 
 // A player who loses their last land to encirclement or frontier decay (a
-// stranded-frontier release) gets the same "empire fell" notice and email as
-// one wiped out by attack: an immediate `eliminated` respawn, not a quiet
-// auth_recovery respawn at their next login.
+// stranded-frontier release) is knocked out the same way as one wiped out by
+// attack: landless until they press Redeploy (owner, 2026-11-29), never landed
+// automatically -- not at once and not at their next login. Redeploy then gives
+// the same `eliminated` "empire fell" notice and email.
 
 type TileSeed = { x: number; y: number; terrain: "LAND"; ownerId?: string; ownershipState?: "FRONTIER" | "SETTLED" };
 
@@ -31,9 +32,14 @@ const respawnedMessages = (seen: SimulationEvent[], playerId = "player-1"): Arra
       : []
   );
 
-const expectEmpireFellOnce = (runtime: SimulationRuntime, seen: SimulationEvent[]): void => {
+const expectKnockedOutThenRedeploy = async (runtime: SimulationRuntime, seen: SimulationEvent[]): Promise<void> => {
+  expect(respawnedMessages(seen)).toHaveLength(0);
+  expect(runtime.exportState().tiles.some((tile) => tile.ownerId === "player-1")).toBe(false);
+  // Signing in again does not land a House already in the contest.
+  expect(runtime.ensurePlayerHasSpawnTerritory("player-1", undefined, undefined, { firstLandingOnly: true })).toBe(false);
+  submitRedeployHouse(runtime, "player-1");
+  await vi.waitFor(() => expect(respawnedMessages(seen)).toHaveLength(1));
   const messages = respawnedMessages(seen);
-  expect(messages).toHaveLength(1);
   expect(messages[0]).toMatchObject({ reason: "eliminated" });
   expect(runtime.peekRespawnNoticeForPlayer("player-1")).toMatchObject({ reasonCode: "eliminated" });
   // Already landed, so the next login has nothing to recover (no second, auth_recovery notice).
@@ -42,7 +48,7 @@ const expectEmpireFellOnce = (runtime: SimulationRuntime, seen: SimulationEvent[
 };
 
 describe("empire fell after encirclement or frontier decay", () => {
-  it("frontier decay: releasing a player's last stranded frontier respawns them with the eliminated notice", async () => {
+  it("frontier decay: releasing a player's last stranded frontier knocks them out until they redeploy", async () => {
     const runtime = buildRuntime([frontier(40, 40), frontier(41, 40)]);
     const seen = collectEvents(runtime);
 
@@ -56,12 +62,11 @@ describe("empire fell after encirclement or frontier decay", () => {
       payloadJson: JSON.stringify({ cx: 0, cy: 0 })
     });
 
-    await vi.waitFor(() => expect(respawnedMessages(seen)).toHaveLength(1));
-    expect(runtime.wireDeltaForTileKey("40,40", "player-1")?.ownerId).toBeUndefined();
-    expectEmpireFellOnce(runtime, seen);
+    await vi.waitFor(() => expect(runtime.wireDeltaForTileKey("40,40", "player-1")?.ownerId).toBeUndefined());
+    await expectKnockedOutThenRedeploy(runtime, seen);
   });
 
-  it("encirclement: cutting off a player's last frontier outside combat respawns them with the eliminated notice", () => {
+  it("encirclement: cutting off a player's last frontier outside combat knocks them out until they redeploy", async () => {
     // The non-combat callers (Aether Lance, bombardment, Create Mountain, AFC
     // hijack, abandon) remove a tile and then re-check encirclement from it.
     const runtime = buildRuntime([frontier(30, 30), frontier(31, 30)]);
@@ -73,7 +78,7 @@ describe("empire fell after encirclement or frontier decay", () => {
     applyEncirclement(["29,30"], "player-1", "aether-lance-1", { bfsCap: 2000 });
 
     expect(runtime.wireDeltaForTileKey("30,30", "player-1")?.ownerId).toBeUndefined();
-    expectEmpireFellOnce(runtime, seen);
+    await expectKnockedOutThenRedeploy(runtime, seen);
   });
 
   it("combat encirclement defers to the lock resolution's own wipe-out check", () => {
@@ -89,7 +94,7 @@ describe("empire fell after encirclement or frontier decay", () => {
     expect(respawnedMessages(seen)).toHaveLength(0);
   });
 
-  it("Aether Lance: purging the tile a player's last frontier hung off respawns them with the eliminated notice", async () => {
+  it("Aether Lance: purging the tile a player's last frontier hung off knocks them out until they redeploy", async () => {
     const runtime = new SimulationRuntime({
       now: () => 1_000,
       seedTiles: new Map(),
@@ -115,8 +120,10 @@ describe("empire fell after encirclement or frontier decay", () => {
       type: "AETHER_LANCE", payloadJson: JSON.stringify({ x: 5, y: 0 })
     });
 
+    await vi.waitFor(() => expect(runtime.wireDeltaForTileKey("6,0", "player-2")?.ownerId).toBeUndefined());
+    expect(respawnedMessages(seen, "player-2")).toHaveLength(0);
+    submitRedeployHouse(runtime, "player-2");
     await vi.waitFor(() => expect(respawnedMessages(seen, "player-2")).toHaveLength(1));
-    expect(runtime.wireDeltaForTileKey("6,0", "player-2")?.ownerId).toBeUndefined();
     expect(respawnedMessages(seen, "player-2")[0]).toMatchObject({ reason: "eliminated" });
     expect(runtime.peekRespawnNoticeForPlayer("player-2")).toMatchObject({ reasonCode: "eliminated" });
   });

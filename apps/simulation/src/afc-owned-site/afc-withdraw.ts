@@ -4,9 +4,11 @@ import type { RuntimeRespawnContext } from "../runtime-respawn-helpers.js";
 import { ensurePlayerHasSpawnTerritory, preparePlayerRespawnNotice, respawnIfEliminated } from "../runtime-respawn-helpers.js";
 import { abandonedStructureFields } from "../capture-structures/capture-structures.js";
 import { emitRecoveryState } from "./afc-recovery.js";
+import { redeployHouse } from "./redeploy-house.js";
 
 /** An explicit withdrawal forfeits territory, treasury and fielded manpower. House knowledge survives. */
 export function withdrawAndRedeploy(context: RuntimeRespawnContext, command: CommandEnvelope): void {
+  if (command.type === "REDEPLOY_HOUSE") return redeployHouse(context, command);
   const effectId = `system-runtime:afc-withdraw:${command.commandId}`;
   const actor = context.players.get(command.playerId);
   const summary = context.summaryForPlayer(command.playerId);

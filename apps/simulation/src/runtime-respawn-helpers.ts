@@ -198,6 +198,8 @@ export type SpawnTerritoryOptions = {
    * now. Backs the Sector board's "full" state (landing-site-probe.ts).
    */
   probeOnly?: boolean;
+  /** Sign-in/join: land only a House with no runtime record yet (owner, 2026-11-29: redeploy is the player's choice). */
+  firstLandingOnly?: boolean;
 };
 
 const landingBlockedTileKeys = (ctx: RuntimeRespawnContext): Set<string> =>
@@ -212,6 +214,9 @@ export const ensurePlayerHasSpawnTerritory = (
 ): boolean => {
   if (options.probeOnly) return ctx.tiles.size > 0 && Boolean(findStarterSpawn(ctx, playerId, landingBlockedTileKeys(ctx), rallyAnchor, true).spawn);
   let player = ctx.players.get(playerId);
+  // Sign-in and join land a House only once: a human House already in the contest lands again
+  // only when its player presses Redeploy (REDEPLOY_HOUSE, respawnIfEliminated).
+  if (options.firstLandingOnly && player && !player.isAi) return false;
   // Chosen before the player record exists, so a refused first join leaves no trace.
   let viableSite: { x: number; y: number } | undefined;
   // An unloaded world (no tiles) falls through to the guard below instead of reading as "no site".
@@ -366,14 +371,26 @@ const countRedeploy = (player: { redeploys?: number }): void => {
   player.redeploys = (player.redeploys ?? 0) + 1;
 };
 
-/** `voluntary`: the House chose Withdraw and redeploy, which lands the same way but is not counted as a redeploy. */
-export const respawnIfEliminated = (ctx: RuntimeRespawnContext, playerId: string, commandId: string, options?: { voluntary?: boolean }): void => {
+/**
+ * `voluntary`: the House chose Withdraw and redeploy, which lands the same way but is not counted as a redeploy.
+ * `requested`: the player pressed Redeploy (REDEPLOY_HOUSE). A human House never lands otherwise: a knock-out
+ * leaves it landless until its player chooses to redeploy (owner, 2026-11-29). AI Houses still land at once.
+ */
+export const respawnIfEliminated = (
+  ctx: RuntimeRespawnContext, playerId: string, commandId: string, options?: { voluntary?: boolean; requested?: boolean }
+): void => {
   const actor = ctx.players.get(playerId);
   if (!actor) return;
   // Holding ground: commission a replacement or explicitly withdraw.
   if (ctx.summaryForPlayer(playerId).territoryTileKeys.size > 0) return;
   if (!actor.isAi && !ctx.pendingRespawnNoticeByPlayerId.has(playerId)) {
     preparePlayerRespawnNotice(ctx, playerId, "eliminated", commandId, { wasOnline: true });
+  }
+  if (!actor.isAi && options?.voluntary !== true && options?.requested !== true) {
+    ctx.runtimeLogInfo({ type: "player_eliminated", playerId, commandId, isAi: false }, "player eliminated — awaiting redeploy");
+    // The PLAYER_UPDATE carries the zero income/land the client reads as "Your empire fell".
+    ctx.emitPlayerStateUpdate({ commandId, playerId });
+    return;
   }
 
   const barbTileCount = ctx.summaryForPlayer("barbarian-1").territoryTileKeys.size;

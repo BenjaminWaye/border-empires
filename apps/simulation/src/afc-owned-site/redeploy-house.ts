@@ -1,0 +1,24 @@
+// REDEPLOY_HOUSE: a human House knocked out of all its land lands again only
+// when its player presses Redeploy (owner, 2026-11-29). Before, it was landed
+// automatically the moment its last tile fell, at login, or by a once-a-minute
+// retry. Holding even one tile rejects the command, so a stale or mistaken
+// client can never forfeit land through it (Withdraw and redeploy does that).
+import type { CommandEnvelope } from "@border-empires/sim-protocol";
+import type { RuntimeRespawnContext } from "../runtime-respawn-helpers.js";
+import { ensurePlayerHasSpawnTerritory, preparePlayerRespawnNotice, respawnIfEliminated } from "../runtime-respawn-helpers.js";
+
+export const REDEPLOY_NO_SITE_MESSAGE = "No landing site is free right now. Try again in a minute";
+
+export function redeployHouse(context: RuntimeRespawnContext, command: CommandEnvelope): void {
+  const actor = context.players.get(command.playerId);
+  const reject = (message: string): void =>
+    context.emitEvent({ eventType: "COMMAND_REJECTED", playerId: command.playerId, commandId: command.commandId, code: "REDEPLOY_INVALID", message });
+  if (!actor || actor.isAi) return reject("Only a House in the contest can redeploy");
+  if (context.summaryForPlayer(actor.id).territoryTileKeys.size > 0) return reject("Your House still holds land");
+  if (!ensurePlayerHasSpawnTerritory(context, actor.id, undefined, undefined, { probeOnly: true })) return reject(REDEPLOY_NO_SITE_MESSAGE);
+  // The knock-out's notice lives in memory only; after a restart this landing still reads as a redeploy.
+  if (!context.pendingRespawnNoticeByPlayerId.has(actor.id)) preparePlayerRespawnNotice(context, actor.id, "eliminated", command.commandId, { wasOnline: true });
+  respawnIfEliminated(context, actor.id, `system-runtime:redeploy-house:${command.commandId}`, { requested: true });
+  if (context.summaryForPlayer(actor.id).territoryTileKeys.size === 0) return reject(REDEPLOY_NO_SITE_MESSAGE);
+  context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: actor.id });
+}

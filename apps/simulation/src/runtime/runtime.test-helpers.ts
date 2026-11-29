@@ -52,6 +52,11 @@ export const buildAiOpponent = (overrides: Partial<RuntimePlayer> = {}): Runtime
   buildPlayer("player-2", { isAi: true, points: 1_000, manpower: 10_000, ...overrides });
 
 /** Attaches a listener and returns the array it appends every emitted event to. */
+/** The player presses Redeploy: a knocked-out human House lands only on REDEPLOY_HOUSE. */
+export const submitRedeployHouse = (runtime: SimulationRuntime, playerId: string, commandId = `redeploy-${playerId}`): void => {
+  runtime.submitCommand({ commandId, sessionId: `session-${playerId}`, playerId, clientSeq: 900, issuedAt: 1_000, type: "REDEPLOY_HOUSE", payloadJson: "{}" });
+};
+
 export const collectEvents = (runtime: SimulationRuntime): SimulationEvent[] => {
   const seen: SimulationEvent[] = [];
   runtime.onEvent((event) => {
