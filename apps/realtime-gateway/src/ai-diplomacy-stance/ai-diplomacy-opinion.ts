@@ -49,6 +49,21 @@ export const atWarFromMemory = (memory: Pick<DiplomacyMemoryView, "lastCombatAt"
 
 export const ATTITUDE_RANK: Record<AiAttitude, number> = { FURIOUS: 0, ANNOYED: 1, CAUTIOUS: 2, PLEASED: 3, FRIENDLY: 4 };
 
+/** How long a refused first-contact demand holds the AI's attitude a step lower (the memory keeps it as long). */
+export const DEMAND_REFUSAL_GRUDGE_MS = 24 * 60 * 60_000;
+/** The highest score of the attitude one step below each attitude; FURIOUS has none. */
+const ONE_STEP_LOWER_TOP: Record<AiAttitude, number | undefined> = { FRIENDLY: 24, PLEASED: 9, CAUTIOUS: -15, ANNOYED: -40, FURIOUS: undefined };
+
+/**
+ * The penalty that puts a score exactly one attitude step lower (owner, 2026-11-29: refusing a
+ * Warlike or Vengeful House's demand costs one step): from wherever the score is in its band to
+ * the top of the band below. 0 when already Furious.
+ */
+export const oneAttitudeStepPenalty = (score: number): number => {
+  const top = ONE_STEP_LOWER_TOP[attitudeForScore(score)];
+  return top === undefined ? 0 : Math.min(0, top - score);
+};
+
 export const computeAiOpinion = (input: {
   stanceKind: AiDiplomacyStanceKind;
   memory: DiplomacyMemoryView;
@@ -93,6 +108,11 @@ export const computeAiOpinion = (input: {
   if (input.diplomaticCorpsBonus) add("Your diplomatic corps", input.diplomaticCorpsBonus);
   add(`${temperament.label} temperament`, temperament.opinionBaseline);
 
+  // Last, so it lowers whatever the attitude would otherwise be by exactly one step.
+  if (memory.demandRefusedAt !== undefined && input.now - memory.demandRefusedAt < DEMAND_REFUSAL_GRUDGE_MS) {
+    const penalty = oneAttitudeStepPenalty(modifiers.reduce((sum, modifier) => sum + modifier.value, 0));
+    if (penalty < 0) modifiers.push({ label: "You refused our demand", value: penalty });
+  }
   const score = modifiers.reduce((sum, modifier) => sum + modifier.value, 0);
   const atWar = atWarFromMemory(memory, input.now);
   const balance = memory.tilesTakenByAi - memory.tilesTakenFromAi;

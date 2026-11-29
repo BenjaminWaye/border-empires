@@ -361,9 +361,9 @@ export class SqliteGatewayPlayerProfileStore implements GatewayPlayerProfileStor
     return toProfile(row);
   }
 
-  async recordAiEnvoyShown(playerId: string, aiPlayerId: string, seasonId: string): Promise<{ profile: StoredPlayerProfile; evicted: number }> {
+  async recordAiEnvoyShown(playerId: string, houseIds: string | readonly string[], seasonId: string): Promise<{ profile: StoredPlayerProfile; evicted: number }> {
     const now = this.now();
-    const { fields, evicted } = recordedAiEnvoyFields(await this.get(playerId), aiPlayerId, seasonId);
+    const { fields, evicted } = recordedAiEnvoyFields(await this.get(playerId), houseIds, seasonId);
     const row = await withGatewaySqliteRetry(() => this.db
       .prepare(
         `INSERT INTO player_profiles (player_id, ai_envoy_shown_ids, ai_envoy_shown_season_id, updated_at)

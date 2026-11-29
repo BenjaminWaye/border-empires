@@ -25,9 +25,18 @@ const setup = (overrides: Partial<AiEnvoyServiceDeps> = {}) => {
   const profiles = new InMemoryGatewayPlayerProfileStore();
   const counters = createAiEnvoyCounters();
   let season: string | undefined = "season-1";
+  const refusals: string[] = [];
+  const names: Record<string, string> = { "ai-3": "House Galewright", "ai-1": "House Brassmoor", "ai-2": "House Cinderfell", "human-1": "Me", "human-2": "Nauticus" };
   const service = createAiEnvoyService({
     isAutoRespondingAi: (id) => id.startsWith("ai-"),
-    playerName: (id) => (id === "ai-3" ? "House Galewright" : id),
+    resolvePlayer: (id) => (names[id] ? { id, name: names[id]! } : undefined),
+    titleOf: async (id) => (id === "human-2" ? "Count" : undefined),
+    recordDemandRefused: (aiId, playerId) => {
+      const key = `${aiId}:${playerId}`;
+      if (refusals.includes(key)) return false;
+      refusals.push(key);
+      return true;
+    },
     currentSeasonId: async () => season,
     profiles,
     answerStance: async () => aiStance(),
@@ -41,7 +50,10 @@ const setup = (overrides: Partial<AiEnvoyServiceDeps> = {}) => {
   });
   const request = (targetPlayerId: string, playerId = "human-1") =>
     service.handle({ type: "AI_ENVOY_REQUEST", targetPlayerId, x: 12, y: 34 }, playerId, socket);
-  return { service, sent, commands, profiles, counters, request, setSeason: (id: string | undefined) => { season = id; } };
+  const answer = (targetPlayerId: string, choice: "ACCEPTED" | "REFUSED" | "LATER") =>
+    service.handle({ type: "AI_ENVOY_ANSWER", targetPlayerId, answer: choice }, "human-1", socket);
+  const seed = (targetPlayerIds: string[]) => service.handle({ type: "AI_ENVOY_SEED", targetPlayerIds }, "human-1", socket);
+  return { service, sent, commands, profiles, counters, refusals, request, answer, seed, setSeason: (id: string | undefined) => { season = id; } };
 };
 
 describe("AI envoy service", () => {
@@ -50,6 +62,7 @@ describe("AI envoy service", () => {
     await request("ai-3");
     expect(sent[0]).toMatchObject({
       type: "AI_ENVOY",
+      kind: "AI",
       targetPlayerId: "ai-3",
       houseName: "House Galewright",
       voice: "DEMAND", // ai-3 is Warlike (ai-diplomacy-temperament.ts rotation)
@@ -74,15 +87,49 @@ describe("AI envoy service", () => {
     expect(counters.snapshot()).toMatchObject({ shown: 2, already_shown: 1 });
   });
 
-  it("answers NONE for a human House, yourself, and an ended contest, without touching the profile", async () => {
-    const { sent, profiles, counters, request, setSeason } = setup();
+  it("sends a human House the same kind of card, with its title and no speech, and records it too", async () => {
+    const { sent, commands, profiles, counters, request } = setup();
     await request("human-2");
+    expect(sent[0]).toEqual({ type: "AI_ENVOY", kind: "HOUSE", targetPlayerId: "human-2", houseName: "Nauticus", title: "Count, Head of House Nauticus", anchor: { x: 12, y: 34 } });
+    expect(commands.map((command) => command.type)).toEqual(["AI_ENVOY_REVEAL"]);
+    await request("human-2");
+    expect(sent[1]).toEqual({ type: "AI_ENVOY_NONE", targetPlayerId: "human-2" });
+    expect((await profiles.get("human-1"))?.aiEnvoyShownIds).toEqual(["human-2"]);
+    expect(counters.snapshot()).toMatchObject({ shown_house: 1, already_shown: 1 });
+  });
+
+  it("answers NONE for yourself, the Insurgents, an unknown id and an ended contest, without touching the profile", async () => {
+    const { sent, profiles, counters, request, setSeason } = setup();
     await request("human-1");
+    await request("barbarian-1");
+    await request("ghost");
     setSeason(undefined);
     await request("ai-3");
-    expect(sent.map((payload) => payload.type)).toEqual(["AI_ENVOY_NONE", "AI_ENVOY_NONE", "AI_ENVOY_NONE"]);
+    expect(sent.map((payload) => payload.type)).toEqual(["AI_ENVOY_NONE", "AI_ENVOY_NONE", "AI_ENVOY_NONE", "AI_ENVOY_NONE"]);
     expect(await profiles.get("human-1")).toBeUndefined();
-    expect(counters.snapshot()).toMatchObject({ not_ai: 2, no_season: 1, shown: 0 });
+    expect(counters.snapshot()).toMatchObject({ not_house: 3, no_season: 1, shown: 0 });
+  });
+
+  it("no backfill: the first load's Houses are recorded as met without a card, and only for a player with no record", async () => {
+    const { sent, profiles, counters, request, seed } = setup();
+    await seed(["ai-3", "human-2", "human-1", "barbarian-1"]);
+    expect(sent).toEqual([{ type: "AI_ENVOY_SEED_DONE" }]);
+    expect((await profiles.get("human-1"))?.aiEnvoyShownIds).toEqual(["ai-3", "human-2"]);
+    await request("ai-3");
+    await request("human-2");
+    expect(sent.slice(1).map((payload) => payload.type)).toEqual(["AI_ENVOY_NONE", "AI_ENVOY_NONE"]);
+    // A House met later still sends its card; a later load's seed changes nothing.
+    await request("ai-1");
+    expect(sent[3]).toMatchObject({ type: "AI_ENVOY", targetPlayerId: "ai-1" });
+    await seed(["ai-2"]);
+    expect((await profiles.get("human-1"))?.aiEnvoyShownIds).toEqual(["ai-3", "human-2", "ai-1"]);
+    expect(counters.snapshot()).toMatchObject({ seeded: 2, seed_skipped: 1, shown: 1 });
+  });
+
+  it("an empty first-load seed still starts the record, so later loads aren't seeded", async () => {
+    const { profiles, seed } = setup();
+    await seed([]);
+    expect(await profiles.get("human-1")).toMatchObject({ aiEnvoyShownIds: [], aiEnvoyShownSeasonId: "season-1" });
   });
 
   it("does not record an envoy that could not be built", async () => {
@@ -105,14 +152,26 @@ describe("AI envoy service", () => {
     expect(counters.snapshot()).toMatchObject({ in_flight: 1, shown: 1 });
   });
 
-  it("counts answers only for an envoy actually sent", async () => {
-    const { service, request, counters } = setup();
-    await service.handle({ type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "ACCEPTED" }, "human-1", socket);
+  it("counts answers only for a card actually sent", async () => {
+    const { request, answer, counters } = setup();
+    await answer("ai-3", "ACCEPTED");
     await request("ai-3");
-    await service.handle({ type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "REFUSED" }, "human-1", socket);
-    await service.handle({ type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "LATER" }, "human-1", socket);
-    expect(counters.snapshot()).toMatchObject({ answer_unknown: 1, accepted: 0, refused: 1, later: 1 });
+    await answer("ai-3", "LATER");
+    expect(counters.snapshot()).toMatchObject({ answer_unknown: 1, accepted: 0, later: 1 });
     expect(counters.renderPrometheus()).toContain('gateway_ai_envoy_total{outcome="shown"} 1');
+  });
+
+  it("refusing a Warlike or Vengeful demand lowers that AI's attitude once; refusing a truce or trade offer is free", async () => {
+    const { request, answer, counters, refusals } = setup();
+    for (const id of ["ai-3", "ai-1", "ai-2", "human-2"]) await request(id); // Warlike, Measured, Merchant, human
+    await answer("ai-1", "REFUSED");
+    await answer("ai-2", "REFUSED");
+    await answer("human-2", "REFUSED");
+    expect(refusals).toEqual([]);
+    await answer("ai-3", "REFUSED");
+    await answer("ai-3", "REFUSED");
+    expect(refusals).toEqual(["ai-3:human-1"]);
+    expect(counters.snapshot()).toMatchObject({ refused: 5, demand_refusal_penalty: 1 });
   });
 
   it("leaves other messages alone", async () => {

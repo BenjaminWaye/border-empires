@@ -1,12 +1,13 @@
-// The AI envoy card: a rival noble's message on first contact (shared
-// ai-envoy.ts). Full screen, through the shared card queue, so it waits for
-// the notice gate (client-notice-gate.ts) and never covers an open sheet or
-// another card. Three answers: the House's proposal at its quoted price,
-// Refuse, or Decide later (Escape too), which leaves the House to Diplomacy.
-// Show on map closes the card the same way and moves the camera to where
-// the player met the House. Every answer is reported (AI_ENVOY_ANSWER) for
-// the gateway's counters.
-import type { AiEnvoyAnswer, AiEnvoyPayload } from "@border-empires/shared";
+// The first-contact card (shared ai-envoy.ts), for every House met: an AI
+// House's envoy, a rival noble's message in character, or a human House's
+// card with "Write to them". Full screen, through the shared card queue, so
+// it waits for the notice gate (client-notice-gate.ts) and never covers an
+// open sheet or another card. An envoy's answers: the House's proposal at its
+// quoted price, Refuse, or Decide later (Escape too), which leaves the House
+// to Diplomacy. Show on map closes the card the same way and moves the camera
+// to where the player met the House. Every answer is reported
+// (AI_ENVOY_ANSWER): counted, and a refused demand costs that AI's goodwill.
+import type { AiEnvoyAiPayload, AiEnvoyAnswer, AiEnvoyHousePayload, AiEnvoyPayload } from "@border-empires/shared";
 
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
@@ -22,6 +23,8 @@ export type AiEnvoyCardDeps = {
   sendGameMessage: (payload: unknown, message?: string) => boolean;
   /** Opens the deal screen with this House ("trade" for a Merchant's offer, "truce" for open talks). */
   openDeal: (envoy: AiEnvoyPayload, kind: "trade" | "truce") => void;
+  /** "Write to them" on a human House's card. */
+  writeTo: (envoy: AiEnvoyHousePayload) => void;
   showOnMap: (x: number, y: number) => void;
 };
 
@@ -41,15 +44,30 @@ const acceptButtonHtml = (proposal: AiEnvoyProposal): string => {
 const noteFor = (proposal: AiEnvoyProposal): string | undefined =>
   proposal.kind === "none" ? proposal.reason : "blocked" in proposal ? proposal.blocked : undefined;
 
-export const aiEnvoyCardHtml = (envoy: AiEnvoyPayload, proposal: AiEnvoyProposal, view: { color: string; crestHtml: string }): string => {
+type CardView = { color: string; crestHtml: string };
+
+const headHtml = (envoy: AiEnvoyPayload, view: CardView, subtitle: string): string => `<p class="ae-eyebrow">First contact</p>
+    <div class="ae-head">
+      <span class="ae-crest" style="background:${esc(view.color)}" aria-hidden="true">${view.crestHtml}</span>
+      <div><h2 class="ae-house" id="ae-house">${esc(envoy.houseName)}</h2><p class="ae-noble">${esc(subtitle)}</p></div>
+    </div>`;
+
+/** A human House's card: who they are, and Write to them in place of a speech. */
+export const houseCardHtml = (envoy: AiEnvoyHousePayload, view: CardView): string =>
+  `<div class="ae-card" role="dialog" aria-modal="true" aria-labelledby="ae-house">
+    ${headHtml(envoy, view, envoy.title)}
+    <div class="ae-actions">
+      <button type="button" class="ae-accept" data-ae-write>Write to them</button>
+      <button type="button" data-ae-later>Decide later<span class="ae-cost">Diplomacy</span></button>
+    </div>
+    <button type="button" class="ae-map" data-ae-map>Show on map</button>
+  </div>`;
+
+export const aiEnvoyCardHtml = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyProposal, view: CardView): string => {
   const note = noteFor(proposal);
   const traits = [envoy.temperament, envoy.attitude].filter((trait): trait is string => Boolean(trait));
   return `<div class="ae-card" role="dialog" aria-modal="true" aria-labelledby="ae-house">
-    <p class="ae-eyebrow">Envoy · First contact</p>
-    <div class="ae-head">
-      <span class="ae-crest" style="background:${esc(view.color)}" aria-hidden="true">${view.crestHtml}</span>
-      <div><h2 class="ae-house" id="ae-house">${esc(envoy.houseName)}</h2><p class="ae-noble">${esc(envoy.noble.name)} · ${esc(envoy.noble.title)}</p></div>
-    </div>
+    ${headHtml(envoy, view, `${envoy.noble.name} · ${envoy.noble.title}`)}
     <ul class="ae-traits" aria-label="Temperament">${traits.map((trait) => `<li>${esc(trait)}</li>`).join("")}</ul>
     <blockquote class="ae-speech">“${esc(aiEnvoyLine(envoy.voice, envoy.targetPlayerId))}”</blockquote>
     ${note ? `<p class="ae-note" data-ae-note>${esc(note)}</p>` : ""}
@@ -66,14 +84,14 @@ export const aiEnvoyCardHtml = (envoy: AiEnvoyPayload, proposal: AiEnvoyProposal
 const SWALLOWED_EVENTS = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "wheel"] as const;
 
 const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () => void): HTMLElement => {
-  const proposal = aiEnvoyProposal(envoy, cardDeps.state.gold);
-  const crest = crestFor(cardDeps.state, envoy.targetPlayerId);
+  const proposal = envoy.kind === "AI" ? aiEnvoyProposal(envoy, cardDeps.state.gold) : undefined;
+  const view = {
+    color: cardDeps.state.playerColors.get(envoy.targetPlayerId) ?? "#5a4828",
+    crestHtml: emblemFaceHtml(emblemInitial(envoy.houseName), crestFor(cardDeps.state, envoy.targetPlayerId))
+  };
   const overlay = document.createElement("div");
   overlay.className = AI_ENVOY_CARD_CLASS;
-  overlay.innerHTML = aiEnvoyCardHtml(envoy, proposal, {
-    color: cardDeps.state.playerColors.get(envoy.targetPlayerId) ?? "#5a4828",
-    crestHtml: emblemFaceHtml(emblemInitial(envoy.houseName), crest)
-  });
+  overlay.innerHTML = envoy.kind === "AI" && proposal ? aiEnvoyCardHtml(envoy, proposal, view) : envoy.kind === "HOUSE" ? houseCardHtml(envoy, view) : "";
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== "Escape") return;
     event.preventDefault();
@@ -99,7 +117,12 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
       cardDeps.showOnMap(envoy.anchor.x, envoy.anchor.y);
       return;
     }
-    if (!target.hasAttribute("data-ae-accept")) return;
+    if (target.hasAttribute("data-ae-write") && envoy.kind === "HOUSE") {
+      close("ACCEPTED");
+      cardDeps.writeTo(envoy);
+      return;
+    }
+    if (!target.hasAttribute("data-ae-accept") || !proposal) return;
     if (proposal.kind === "truce" || proposal.kind === "fealty") {
       const notSignedIn = proposal.kind === "truce" ? "Finish sign-in before sending truce offers." : "Finish sign-in before sending alliance requests.";
       if (!cardDeps.sendGameMessage(proposal.payload, notSignedIn)) return;
@@ -112,7 +135,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
   });
   window.addEventListener("keydown", onKeyDown, true);
   document.body.appendChild(overlay);
-  overlay.querySelector<HTMLButtonElement>("[data-ae-accept]:not([disabled]), [data-ae-later]")?.focus({ preventScroll: true });
+  overlay.querySelector<HTMLButtonElement>("[data-ae-accept]:not([disabled]), [data-ae-write], [data-ae-later]")?.focus({ preventScroll: true });
   return overlay;
 };
 

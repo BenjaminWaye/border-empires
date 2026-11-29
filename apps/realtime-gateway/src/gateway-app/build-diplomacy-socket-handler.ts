@@ -72,8 +72,10 @@ export type DiplomacySocketHandlerDeps = {
   gatewayMetrics: { incrementGuestDiplomacyBlockedTotal: () => void };
   /** Already wrapped in the gateway's submit timeout. */
   submitSimulationCommand: (command: CommandEnvelope) => Promise<unknown>;
-  /** Where the AI envoys a player has had are recorded (ai-envoy-service.ts); without it no envoy is sent. */
+  /** Where the first-contact cards a player has had are recorded (ai-envoy-service.ts); without it none is sent. */
   aiEnvoyProfiles?: AiEnvoyServiceDeps["profiles"];
+  /** A human House's claimed title ("Count") for its first-contact card. */
+  aiEnvoyTitleOf?: AiEnvoyServiceDeps["titleOf"];
   isSimulationConnected: () => boolean;
   /** Every competitive player's tile count, from the simulation's cached season summary. */
   /** The simulation's season summary: leaderboard sizes and the world's land count, for the AI alliance-bloc check. */
@@ -325,7 +327,9 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
 
   const aiEnvoys = deps.aiEnvoyProfiles ? createAiEnvoyService({
     isAutoRespondingAi,
-    playerName: socialState.playerNameOf,
+    resolvePlayer: socialState.resolvePlayerById,
+    ...(deps.aiEnvoyTitleOf ? { titleOf: deps.aiEnvoyTitleOf } : {}),
+    recordDemandRefused: memory.recordDemandRefused,
     currentSeasonId: async () => {
       const season = await deps.simulationReads.getCurrentSeasonSummary();
       return season.status === "ended" ? undefined : season.seasonId;

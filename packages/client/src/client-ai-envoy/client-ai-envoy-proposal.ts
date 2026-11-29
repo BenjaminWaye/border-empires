@@ -3,7 +3,7 @@
 // the same TRUCE_REQUEST / ALLIANCE_REQUEST the deal screen would, so the AI
 // prices the deal again itself when it answers. A demand the AI wouldn't
 // accept as fealty right now falls back to a truce, if it would take one.
-import { emptyDiplomacyTerms, type AiEnvoyPayload, type DiplomacyTerms } from "@border-empires/shared";
+import { emptyDiplomacyTerms, type AiEnvoyAiPayload, type DiplomacyTerms } from "@border-empires/shared";
 
 import { offerRequest } from "../client-diplomacy-trade/client-diplomacy-offer-request.js";
 
@@ -26,7 +26,7 @@ export const termsForPrice = (price: number): DiplomacyTerms => {
 
 const priced = (
   kind: "truce" | "fealty",
-  envoy: Pick<AiEnvoyPayload, "targetPlayerId" | "houseName">,
+  envoy: Pick<AiEnvoyAiPayload, "targetPlayerId" | "houseName">,
   price: number,
   playerGold: number
 ): AiEnvoyProposal => {
@@ -53,7 +53,7 @@ const priced = (
   };
 };
 
-export const aiEnvoyProposal = (envoy: AiEnvoyPayload, playerGold: number): AiEnvoyProposal => {
+export const aiEnvoyProposal = (envoy: AiEnvoyAiPayload, playerGold: number): AiEnvoyProposal => {
   if (!envoy.prices) return { kind: "talks", label: "Open talks", cost: "Deal screen" };
   if (envoy.voice === "TRADE") return { kind: "trade", label: "Open trade", cost: "Pick the goods" };
   const truce = envoy.prices.truce12 !== null && !envoy.truceRefusal ? envoy.prices.truce12 : undefined;

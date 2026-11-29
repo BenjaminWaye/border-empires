@@ -94,19 +94,23 @@ describe("handleAiEnvoyRevealCommand guards", () => {
   const command = (playerId: string, targetPlayerId: string, x = 5, y = 5, payloadJson?: string): CommandEnvelope =>
     ({ ...envoyReveal(x, y, 0, playerId, targetPlayerId), ...(payloadJson ? { payloadJson } : {}) });
 
-  it("refuses everything but a human seeing its own contact with an AI House, and counts each refusal", () => {
+  it("refuses everything but a human seeing its own contact with another House, and counts each refusal", () => {
     const ctx = context();
     expect(handleAiEnvoyRevealCommand(ctx, command("p", "ai-1", 5, 5, "nope"))).toBe("invalid");
     expect(handleAiEnvoyRevealCommand(ctx, command("ai-1", "ai-1"))).toBe("not_human");
     expect(handleAiEnvoyRevealCommand(ctx, command("barbarian-1", "ai-1"))).toBe("not_human");
-    expect(handleAiEnvoyRevealCommand(ctx, command("p", "h2", 6, 5))).toBe("not_ai");
+    expect(handleAiEnvoyRevealCommand(ctx, command("p", "barbarian-1"))).toBe("not_house");
+    expect(handleAiEnvoyRevealCommand(ctx, command("p", "p"))).toBe("not_house");
+    expect(handleAiEnvoyRevealCommand(ctx, command("p", "nobody"))).toBe("not_house");
     expect(handleAiEnvoyRevealCommand(ctx, command("p", "ai-1", 6, 5))).toBe("not_owned");
     expect(handleAiEnvoyRevealCommand(context({ counters: ctx.counters, isTileVisibleToPlayer: () => false }), command("p", "ai-1"))).toBe("not_visible");
     expect(handleAiEnvoyRevealCommand(ctx, command("p", "ai-1"))).toBe("granted");
     expect(handleAiEnvoyRevealCommand(ctx, command("p", "ai-1"))).toBe("duplicate");
-    expect(ctx.pendingReveals).toHaveLength(1);
+    // A human House's card gets the same look (h2 owns 6,5).
+    expect(handleAiEnvoyRevealCommand(ctx, command("p", "h2", 6, 5))).toBe("granted");
+    expect(ctx.pendingReveals).toHaveLength(2);
     const lines = renderAiEnvoyRevealPrometheusLines(ctx.counters!);
-    expect(lines).toContain('sim_ai_envoy_reveal_total{outcome="granted"} 1');
+    expect(lines).toContain('sim_ai_envoy_reveal_total{outcome="granted"} 2');
     expect(lines).toContain('sim_ai_envoy_reveal_total{outcome="not_human"} 2');
   });
 });

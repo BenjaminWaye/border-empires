@@ -5,7 +5,7 @@ import { ensureTileYield } from "../yield-derivation/yield-derivation.js";
 import { applyCommonTileFields, recordTileRevisionChange, tileRevisionRelevantChange } from "../client-tile-merge/client-tile-merge.js";
 import { debugTileLog, debugTileLoggingEnabled, debugTileSnapshot, tileMatchesDebugKey } from "../client-debug/client-debug.js";
 import { enqueueDiscoveryTipForNewlySeenTile } from "../client-discovery-tips/client-discovery-tips.js";
-import { noteRivalTileSeen } from "../client-ai-envoy/client-ai-envoy-contact.js";
+import { noteInitialMapLoaded, noteRivalTileSeen } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import { unlockMusterOnEnemyContact } from "../client-muster-unlock/client-muster-unlock.js";
 import { isMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
 import { clearResolvedIncomingAttack } from "../client-siege-tracking/client-siege-tracking.js";
@@ -447,8 +447,9 @@ export const applyGatewayInitialState = (
       unlockMusterOnEnemyContact(seenTile, deps.state.me, deps.state.authEmail, deps.state.discoveryTipQueue, deps.state.bridgeDebugSeasonId);
       musterUnlockPending = !isMusterUnlocked(deps.state.authEmail, deps.state.bridgeDebugSeasonId);
     }
-    noteRivalTileSeen(deps.state.tiles.get(deps.keyFor(tile.x, tile.y)), deps.state.me, deps.state.allies);
+    noteRivalTileSeen(deps.state.tiles.get(deps.keyFor(tile.x, tile.y)), deps.state.me, deps.state.allies, { initial: true });
   }
+  noteInitialMapLoaded(); // the first full load's Houses are met already: no first-contact cards for them (client-ai-envoy-contact.ts)
   if (invalidatedTerrainCache) {
     deps.clearRenderCaches?.();
     deps.buildMiniMapBase?.();

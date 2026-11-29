@@ -65,7 +65,7 @@ export type StoredPlayerProfile = {
   // not a ranking history or simulation-side event stream.
   lastWorldPulseRank?: number;
   lastWorldPulseRankSeasonId?: string;
-  // AI Houses whose envoy this player has had this Sector Contest (ai-envoy-profile.ts).
+  // Houses whose first-contact card this player has had this Sector Contest (ai-envoy-profile.ts).
   aiEnvoyShownIds?: string[];
   aiEnvoyShownSeasonId?: string;
   updatedAt: number;
@@ -139,9 +139,9 @@ export type GatewayPlayerProfileStore = {
   // seenAtMs isn't in the future and seasonId matches the current season.
   setActivitySeen(playerId: string, seenAtMs: number, seasonId: string): Promise<StoredPlayerProfile>;
   setWorldPulseRank(playerId: string, rank: number, seasonId: string): Promise<StoredPlayerProfile>;
-  // Records that `aiPlayerId`'s envoy was shown to the player in `seasonId` (ai-envoy-profile.ts);
+  // Records that the player met `houseIds` (their first-contact card was shown, or seeded) in `seasonId` (ai-envoy-profile.ts);
   // `evicted` counts old entries the cap dropped.
-  recordAiEnvoyShown(playerId: string, aiPlayerId: string, seasonId: string): Promise<{ profile: StoredPlayerProfile; evicted: number }>;
+  recordAiEnvoyShown(playerId: string, houseIds: string | readonly string[], seasonId: string): Promise<{ profile: StoredPlayerProfile; evicted: number }>;
 };
 
 export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileStore {
@@ -340,9 +340,9 @@ export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileSt
     return { ...updated };
   }
 
-  async recordAiEnvoyShown(playerId: string, aiPlayerId: string, seasonId: string): Promise<{ profile: StoredPlayerProfile; evicted: number }> {
+  async recordAiEnvoyShown(playerId: string, houseIds: string | readonly string[], seasonId: string): Promise<{ profile: StoredPlayerProfile; evicted: number }> {
     const existing = this.profiles.get(playerId);
-    const { fields, evicted } = recordedAiEnvoyFields(existing, aiPlayerId, seasonId);
+    const { fields, evicted } = recordedAiEnvoyFields(existing, houseIds, seasonId);
     const updated: StoredPlayerProfile = { ...existing, playerId, ...fields, updatedAt: Date.now() };
     this.profiles.set(playerId, updated);
     return { profile: { ...updated }, evicted };

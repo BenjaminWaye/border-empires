@@ -1,9 +1,11 @@
-// AI_ENVOY_REVEAL (gateway-issued, never persisted): when an AI House's envoy
-// reaches a human player on first contact, the player gets a short look at
-// that House's border around the tile where they met it (shared ai-envoy.ts).
+// AI_ENVOY_REVEAL (gateway-issued, never persisted): when a House's
+// first-contact card reaches a human player (an AI House's envoy or a human
+// House's card alike, so the look tells nothing about who leads it), the
+// player gets a short look at that House's border around the tile where they
+// met it (shared ai-envoy.ts).
 // It is the waystation VISION look's mechanism (a temporary reveal that
 // expires with the watchtower pulses), with the contact rule checked here:
-// the tile must still belong to that AI House and be in the player's vision
+// the tile must still belong to that House and be in the player's vision
 // right now, so an envoy only ever widens a border the player already sees.
 import type { DomainTileState } from "@border-empires/game-domain";
 import { AI_ENVOY_REVEAL_RADIUS, AI_ENVOY_REVEAL_TTL_MS } from "@border-empires/shared";
@@ -14,7 +16,7 @@ import type { PendingWatchtowerReveal } from "../runtime-watchtower-reveal-tick.
 import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from "../visibility-coverage-cache.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
-export const AI_ENVOY_REVEAL_OUTCOMES = ["granted", "invalid", "not_human", "not_ai", "not_owned", "not_visible", "duplicate"] as const;
+export const AI_ENVOY_REVEAL_OUTCOMES = ["granted", "invalid", "not_human", "not_house", "not_owned", "not_visible", "duplicate"] as const;
 export type AiEnvoyRevealOutcome = (typeof AI_ENVOY_REVEAL_OUTCOMES)[number];
 
 /** Every outcome is counted, refusals included (sim_ai_envoy_reveal_total). */
@@ -73,8 +75,7 @@ const applyAiEnvoyReveal = (context: AiEnvoyRevealContext, command: CommandEnvel
   const viewerId = command.playerId;
   const viewer = context.players.get(viewerId);
   if (!viewer || isAiControlledActor(viewerId, viewer.isAi)) return "not_human";
-  const target = context.players.get(payload.targetPlayerId);
-  if (!target?.isAi || payload.targetPlayerId.startsWith("barbarian-")) return "not_ai";
+  if (payload.targetPlayerId === viewerId || payload.targetPlayerId.startsWith("barbarian-") || !context.players.has(payload.targetPlayerId)) return "not_house";
   if (context.tiles.get(simulationTileKey(payload.x, payload.y))?.ownerId !== payload.targetPlayerId) return "not_owned";
   if (!context.isTileVisibleToPlayer(viewerId, payload.x, payload.y)) return "not_visible";
   const key = aiEnvoyRevealKey(payload.targetPlayerId);

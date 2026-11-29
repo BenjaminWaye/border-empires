@@ -2,17 +2,18 @@
 // First-15 round 4 (owner 2026-11-29): a strategist met an AI House in his first 15 minutes and never saw it act.
 // The House now sends an envoy on first contact: one card per House, behind the notice gate.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_ENVOY_VOICES, type AiEnvoyPayload } from "@border-empires/shared";
+import { AI_ENVOY_VOICES, type AiEnvoyAiPayload } from "@border-empires/shared";
 
 import { activeFullscreenCard, resetFullscreenCardQueueForTests, setFullscreenCardHold } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { AI_ENVOY_LINE_MAX, AI_ENVOY_LINES, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
 import { AI_ENVOY_CARD_CLASS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
-import { AI_ENVOY_REPLY_TIMEOUT_MS, noteRivalTileSeen, resetAiEnvoyContactForTests, setAiEnvoyRequestSender } from "./client-ai-envoy-contact.js";
+import { AI_ENVOY_REPLY_TIMEOUT_MS, noteInitialMapLoaded, noteRivalTileSeen, resetAiEnvoyContactForTests, setAiEnvoyRequestSender, type AiEnvoyClientPayload } from "./client-ai-envoy-contact.js";
 import { receiveAiEnvoyMessage } from "./client-ai-envoy.js";
 
-const envoy = (overrides: Partial<AiEnvoyPayload> = {}): AiEnvoyPayload => ({
+const envoy = (overrides: Partial<AiEnvoyAiPayload> = {}): AiEnvoyAiPayload => ({
   type: "AI_ENVOY",
+  kind: "AI",
   targetPlayerId: "ai-3",
   houseName: "House Coppergate",
   noble: { name: "Milo Coppergate", title: "Head of House Coppergate" },
@@ -76,46 +77,76 @@ describe("envoy proposal", () => {
   });
 });
 
-describe("envoy sightings", () => {
+describe("first-contact sightings", () => {
   afterEach(() => {
     resetAiEnvoyContactForTests();
     vi.useRealTimers();
   });
+  const label = (payload: AiEnvoyClientPayload): string =>
+    payload.type === "AI_ENVOY_SEED" ? `seed:${payload.targetPlayerIds.join(",")}` : payload.targetPlayerId;
+  const live = (sent: string[]) => {
+    setAiEnvoyRequestSender((payload) => { sent.push(label(payload)); return true; });
+    noteInitialMapLoaded();
+    receiveAiEnvoyMessage({ type: "AI_ENVOY_SEED_DONE" });
+  };
 
   it("asks about each rival House once, one at a time, and skips you, allies and the Insurgents", () => {
     const sent: string[] = [];
-    setAiEnvoyRequestSender((payload) => { sent.push(payload.targetPlayerId); return true; });
+    live(sent);
     noteRivalTileSeen({ ownerId: "me", x: 1, y: 1 }, "me");
     noteRivalTileSeen({ ownerId: "barbarian-1", x: 1, y: 1 }, "me");
     noteRivalTileSeen({ ownerId: "friend", x: 1, y: 1 }, "me", ["friend"]);
     noteRivalTileSeen({ ownerId: "ai-1", x: 1, y: 1 }, "me");
     noteRivalTileSeen({ ownerId: "ai-1", x: 2, y: 1 }, "me");
     noteRivalTileSeen({ ownerId: "human-2", x: 3, y: 1 }, "me");
-    expect(sent).toEqual(["ai-1"]);
+    expect(sent).toEqual(["seed:", "ai-1"]);
     receiveAiEnvoyMessage({ type: "AI_ENVOY_NONE", targetPlayerId: "ai-1" });
-    expect(sent).toEqual(["ai-1", "human-2"]);
+    expect(sent).toEqual(["seed:", "ai-1", "human-2"]);
+  });
+
+  it("no backfill: Houses in the first map load go in the seed, and nothing is asked until it is answered", () => {
+    const sent: string[] = [];
+    setAiEnvoyRequestSender((payload) => { sent.push(label(payload)); return true; });
+    noteRivalTileSeen({ ownerId: "ai-1", x: 1, y: 1 }, "me", [], { initial: true });
+    noteRivalTileSeen({ ownerId: "human-2", x: 1, y: 1 }, "me", [], { initial: true });
+    expect(sent).toEqual([]);
+    noteInitialMapLoaded();
+    expect(sent).toEqual(["seed:ai-1,human-2"]);
+    // A later load (a reconnect) doesn't seed again.
+    noteRivalTileSeen({ ownerId: "ai-9", x: 1, y: 1 }, "me", [], { initial: true });
+    receiveAiEnvoyMessage({ type: "AI_ENVOY_SEED_DONE" });
+    expect(sent).toEqual(["seed:ai-1,human-2", "ai-1"]);
+    noteInitialMapLoaded();
+    receiveAiEnvoyMessage({ type: "AI_ENVOY_NONE", targetPlayerId: "ai-1" });
+    receiveAiEnvoyMessage({ type: "AI_ENVOY_NONE", targetPlayerId: "human-2" });
+    expect(sent).toEqual(["seed:ai-1,human-2", "ai-1", "human-2", "ai-9"]);
   });
 
   it("waits for the socket, and moves on when a reply never comes", () => {
     vi.useFakeTimers();
     const sent: string[] = [];
+    noteInitialMapLoaded();
     noteRivalTileSeen({ ownerId: "ai-1", x: 1, y: 1 }, "me");
     noteRivalTileSeen({ ownerId: "ai-2", x: 1, y: 1 }, "me");
-    setAiEnvoyRequestSender((payload) => { sent.push(payload.targetPlayerId); return true; });
-    expect(sent).toEqual(["ai-1"]);
+    setAiEnvoyRequestSender((payload) => { sent.push(label(payload)); return true; });
+    expect(sent).toEqual(["seed:"]);
     vi.advanceTimersByTime(AI_ENVOY_REPLY_TIMEOUT_MS);
-    expect(sent).toEqual(["ai-1", "ai-2"]);
+    expect(sent).toEqual(["seed:", "ai-1"]);
+    vi.advanceTimersByTime(AI_ENVOY_REPLY_TIMEOUT_MS);
+    expect(sent).toEqual(["seed:", "ai-1", "ai-2"]);
   });
 });
 
 describe("envoy card", () => {
   const sent: unknown[] = [];
   const opened: string[] = [];
+  const written: string[] = [];
   const centred: Array<[number, number]> = [];
   const cardDeps = (gold = 100): AiEnvoyCardDeps => ({
     state: { gold, playerColors: new Map([["ai-3", "#336699"]]), playerCosmetics: new Map() } as unknown as AiEnvoyCardDeps["state"],
     sendGameMessage: (payload) => { sent.push(payload); return true; },
     openDeal: (_envoy, kind) => { opened.push(kind); },
+    writeTo: (house) => { written.push(house.targetPlayerId); },
     showOnMap: (x, y) => { centred.push([x, y]); }
   });
   const card = (): HTMLElement | null => document.querySelector(`.${AI_ENVOY_CARD_CLASS}`);
@@ -124,6 +155,7 @@ describe("envoy card", () => {
   beforeEach(() => {
     sent.length = 0;
     opened.length = 0;
+    written.length = 0;
     centred.length = 0;
   });
   afterEach(() => {
@@ -195,9 +227,23 @@ describe("envoy card", () => {
     expect(sent).toEqual([{ type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "ACCEPTED" }]);
   });
 
+  it("a human House gets the same card, with its title and Write to them instead of a speech", () => {
+    setAiEnvoyCardDeps(cardDeps());
+    receiveAiEnvoyMessage({ type: "AI_ENVOY", kind: "HOUSE", targetPlayerId: "h-2", houseName: "Nauticus", title: "Count, Head of House Nauticus", anchor: { x: 3, y: 4 } });
+    expect(card()?.querySelector(".ae-eyebrow")?.textContent).toBe("First contact");
+    expect(card()?.textContent).toContain("Count, Head of House Nauticus");
+    expect(card()?.querySelector(".ae-speech")).toBeNull();
+    expect(card()?.querySelector("[data-ae-refuse]")).toBeNull();
+    press("[data-ae-write]");
+    expect(written).toEqual(["h-2"]);
+    expect(sent).toEqual([{ type: "AI_ENVOY_ANSWER", targetPlayerId: "h-2", answer: "ACCEPTED" }]);
+    expect(card()).toBeNull();
+  });
+
   it("ignores a malformed envoy", () => {
     setAiEnvoyCardDeps(cardDeps());
     expect(receiveAiEnvoyMessage({ type: "AI_ENVOY", targetPlayerId: "ai-3" })).toBe(true);
+    expect(receiveAiEnvoyMessage({ type: "AI_ENVOY", kind: "HOUSE", targetPlayerId: "h-2", houseName: "N", anchor: { x: 1, y: 1 } })).toBe(true);
     expect(card()).toBeNull();
   });
 });
