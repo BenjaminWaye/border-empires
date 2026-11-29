@@ -9,6 +9,8 @@ import type { GuideScoutStatus } from "./tutorial-guide-explore-target.js";
 import type { GuideTruceStage } from "./tutorial-guide-contest-input.js";
 import type { GuideCamp } from "./tutorial-guide-camp-input.js";
 import type { GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
+import type { GuideFoodMarkAction } from "./tutorial-guide-food-marks.js";
+import type { GuideFoodExploreStatus, GuideFoodStepId } from "./tutorial-guide-food-explore.js";
 import type { GuideIslandDock } from "./tutorial-guide-island-dock.js";
 import type { GuideDockLead } from "./tutorial-guide-dock-lead.js";
 import type { GuideGrow } from "./tutorial-guide-grow-input.js";
@@ -50,6 +52,10 @@ export type GuideInput = {
   ownsBuiltStructure: boolean;
   /** Where a Farm Plot can free a FOOD slot, and whether one is already going up. A function: computed only when a step asks. */
   farmPlot?: () => GuideFarmPlot;
+  /** Whether a food-step mark's action is on offer on that tile now (tutorial-guide-food-marks.ts). Unset: every mark passes. */
+  foodMarkValid?: (action: GuideFoodMarkAction, at: { x: number; y: number }) => boolean;
+  /** Each food step's one drone flight, remembered across reloads (tutorial-guide-food-explore.ts). Unset: "unused". */
+  foodExplore?: (stepId: GuideFoodStepId) => GuideFoodExploreStatus;
   /** The player owns (or is building) a Relay Beacon. */
   ownsRelayBeacon: boolean;
   /** The best tile for a Relay Beacon that adds the most new reach (client-relay-beacon-site.ts), if any. A function: computed only when a step asks. */
@@ -86,7 +92,7 @@ export type GuideInput = {
   scout: GuideScoutStatus;
   /** Unexplored ground near home to send the drone toward; undefined when all of it has been seen. A function: computed only when a step asks. */
   exploreTarget: () => { x: number; y: number } | undefined;
-  /** Distinct drone flights this session (capped at GUIDE_EXPLORE_MAX_FLIGHTS). */
+  /** Distinct drone flights this page load (capped at GUIDE_EXPLORE_MAX_FLIGHTS): the town step's cap. The food steps use foodExplore. */
   scoutFlights: number;
   /** The nearest unowned town while the player holds none and it is still in fog (state.guideTownLead). */
   townLead?: { x: number; y: number };

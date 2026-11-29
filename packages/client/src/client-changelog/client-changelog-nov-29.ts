@@ -1,0 +1,26 @@
+import type { ClientChangelogEntry } from "./client-changelog-data.js";
+
+export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795978453828,
+    title: "No more \"Maybe your empire is in ruins\"",
+    why: "Losing your last AFC drops income to zero, and a guess-popup with a Respawn button that only reloaded the page covered the real screen.",
+    changes: [
+      "Zero income no longer opens a popup",
+      "Losing your last AFC shows only \"Your last AFC has been lost\", with its landing, fight-on and withdraw choices"
+    ]
+  },
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795984733040,
+    title: "Sector Map",
+    why: "With more than one Sector Contest to play in, a list gave no sense of where to go or what each one was like.",
+    changes: [
+      "With two or more Sector Contests, choose where to land on a map of the frontier",
+      "Each sector's card shows its day, landing manpower and top five Houses",
+      "Land here on another sector lands you there without asking again",
+      "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
+    ]
+  }
+];

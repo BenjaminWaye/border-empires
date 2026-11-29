@@ -66,15 +66,19 @@ const stepAt = (input: GuideInput, done: Set<string>) => {
   return view;
 };
 
-describe("food step: the Relay Beacon ask (pt-grandparent, pt-spender, pt-oldphone, pt-craftseeker)", () => {
-  it("asks for a beacon while none stands", () => {
-    const view = stepAt(stepInput(), doneBefore("foothold-take-food"));
-    expect(view.step.id).toBe("foothold-take-food");
-    expect(view.title).toMatch(/^No food nearby: build a Relay Beacon/);
+// Round 3 fixed "build a Relay Beacon" repeating after beacons stood; round 4 (tutorial-guide-food-fallback.ts)
+// dropped the food steps' beacon ask altogether: with nothing left to ask for they end on one line.
+describe("food step: no Relay Beacon loop (pt-grandparent, pt-spender, pt-oldphone, pt-craftseeker)", () => {
+  it("never asks for a beacon, with or without one standing", () => {
+    for (const ownsRelayBeacon of [false, true]) {
+      const view = stepAt(stepInput({ ownsRelayBeacon }), doneBefore("foothold-take-food"));
+      expect(view.step.id).toBe("foothold-take-food");
+      expect(view.title).not.toMatch(/Relay Beacon/);
+    }
   });
 
-  it("is done once a beacon stands and only another beacon could be asked for", () => {
-    const view = stepAt(stepInput({ ownsRelayBeacon: true }), doneBefore("foothold-take-food"));
+  it("is done once it has been up and nothing is left to ask for", () => {
+    const view = stepAt(stepInput({ ownsRelayBeacon: true, foodExplore: () => "unused" }), doneBefore("foothold-take-food"));
     expect(view.newlyCompleted).toContain("foothold-take-food");
     expect(view.step.id).not.toBe("foothold-take-food");
   });

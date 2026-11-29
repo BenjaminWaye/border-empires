@@ -108,6 +108,18 @@ describe("my sectors panel", () => {
     expect(h.navigate).not.toHaveBeenCalled();
   });
 
+  it("says why an Enter from the Sector Map failed, and drops the map's land intent", async () => {
+    // Regression: with the panel closed the error went nowhere, and the land intent stayed to land a later visit unasked.
+    const h = makeDeps();
+    h.storage.setItem("be-sector-land-intent", JSON.stringify({ target: "hosted:s-abc", seasonId: "h1", createdAt: Date.now() }));
+    h.api.issueTicket.mockResolvedValueOnce({ ok: false, code: "SECTOR_NOT_READY", message: "This sector is not open." });
+    await createHostedSectorsPanel(h.deps).enter("s-abc");
+    await flush();
+    expect(document.querySelector(".hosted-sectors-panel")?.textContent).toContain("This sector is not open.");
+    expect(h.storage.getItem("be-sector-land-intent")).toBeNull();
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+
   it("offers the way back to the public sector from inside a hosted one", async () => {
     setActiveHostedSectorSession({ sectorId: "s-abc", wsUrl: "wss://s-abc.borderempires-sectors.com/ws", ticket: "t", expiresAt: 1 });
     const h = makeDeps();

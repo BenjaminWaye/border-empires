@@ -35,7 +35,8 @@ export const waitingEmailHtml = (status: WaitingEmailStatus, authEmail: string):
 
 export type JoinWaitingTab = "sectors" | "standings";
 
-export type JoinWaitingHtmlInput = { emailHtml: string; sectorListHtml: string; standingsHtml: string; landDisabled: boolean; tab: JoinWaitingTab };
+/** `sectorsTab: false` on the Sector Map, which is itself the list of sectors: Standings alone, with no tab bar. */
+export type JoinWaitingHtmlInput = { emailHtml: string; sectorListHtml: string; standingsHtml: string; landDisabled: boolean; tab: JoinWaitingTab; sectorsTab?: boolean };
 
 const tabButton = (tab: JoinWaitingTab, label: string, active: JoinWaitingTab): string =>
   `<button class="se-tab${tab === active ? " is-active" : ""}" type="button" role="tab" aria-selected="${tab === active}" data-join-waiting-tab="${tab}">${label}</button>`;
@@ -43,7 +44,7 @@ const tabButton = (tab: JoinWaitingTab, label: string, active: JoinWaitingTab): 
 const tabPanel = (tab: JoinWaitingTab, html: string, active: JoinWaitingTab): string =>
   `<div class="se-tab-panel${tab === active ? " is-active" : ""}" role="tabpanel" data-join-waiting-panel="${tab}">${html}</div>`;
 
-export const joinWaitingHtml = ({ emailHtml, sectorListHtml, standingsHtml, landDisabled, tab }: JoinWaitingHtmlInput): string => `
+export const joinWaitingHtml = ({ emailHtml, sectorListHtml, standingsHtml, landDisabled, tab, sectorsTab = true }: JoinWaitingHtmlInput): string => `
     <div class="respawn-backdrop" id="join-season-backdrop"></div>
     <div class="respawn-modal card join-waiting" role="dialog" aria-modal="true" aria-labelledby="join-season-title">
       <div class="respawn-modal-scroll">
@@ -53,9 +54,9 @@ export const joinWaitingHtml = ({ emailHtml, sectorListHtml, standingsHtml, land
           ${emailHtml}
           <button id="join-season-confirm" class="panel-btn" type="button" ${landDisabled ? "disabled" : ""}>${landDisabled ? "This sector is full" : "Land now instead"}</button>
         </section>
-        <nav class="se-tab-bar" role="tablist">${tabButton("sectors", "Sectors", tab)}${tabButton("standings", "Standings", tab)}</nav>
-        ${tabPanel("sectors", sectorListHtml || '<p class="respawn-summary">No other Sector Contests are running.</p>', tab)}
-        ${tabPanel("standings", standingsHtml || '<p class="respawn-summary">No standings yet.</p>', tab)}
+        ${sectorsTab ? `<nav class="se-tab-bar" role="tablist">${tabButton("sectors", "Sectors", tab)}${tabButton("standings", "Standings", tab)}</nav>` : ""}
+        ${sectorsTab ? tabPanel("sectors", sectorListHtml || '<p class="respawn-summary">No other Sector Contests are running.</p>', tab) : ""}
+        ${tabPanel("standings", standingsHtml || '<p class="respawn-summary">No standings yet.</p>', sectorsTab ? tab : "standings")}
       </div>
     </div>
   `;

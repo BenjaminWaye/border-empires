@@ -9,10 +9,13 @@ import {
 import { supportedConverterGoldPerMinuteForTown } from "../economy-network/economy-network-converter-support.js";
 import { townGoldPerMinuteForPlayer } from "./player-update-economy.js";
 
-// Refresh goldPerMinute/isFed on a town originally from buildTownSummary
-// (detected via the snapshot-only supportMax field) — between full rebuilds
-// the connected-town bonus re-enriches but goldPerMinute doesn't. Partial
-// test-fixture town stubs (no supportMax/supportCurrent) pass through untouched.
+// Refresh goldPerMinute/isFed on the owner's garrisoned town — between full
+// rebuilds the connected-town bonus re-enriches but goldPerMinute doesn't.
+// Every garrisoned town is refreshed, not only towns carrying buildTownSummary's
+// supportMax: world gen stores towns without it (townStateFromDefinition), so
+// gating on it left every captured town's wire coin at whatever was stored, and
+// a town the fed self-heal had zeroed read "Fed, Coin +0/day" for good (first-15
+// playtests rounds 3 and 4). An ungarrisoned town passes through untouched.
 export const refreshTownEconomyFields = (
   town: NonNullable<DomainTileState["town"]>,
   tile: DomainTileState,
@@ -27,8 +30,7 @@ export const refreshTownEconomyFields = (
   // Share of the town's biota need met (biota-town-output.ts); 1 = full tier coin.
   biotaShare = 1
 ): NonNullable<DomainTileState["town"]> => {
-  if (typeof town.supportMax !== "number" || typeof town.supportCurrent !== "number") return town;
-  if (tile.ownerId !== player.id) return town;
+  if (tile.ownerId !== player.id || tile.ownershipState !== "SETTLED") return town;
   const isSettlement = town.populationTier === "SETTLEMENT" || !town.populationTier;
   const resolvedProfile = resolvedTownTerrainProfileId(town.terrainProfile, tile.landBiome);
   const coastal = resolvedTownCoastal(town.terrainProfile, tile.landBiome, town.coastal);

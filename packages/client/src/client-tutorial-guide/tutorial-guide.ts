@@ -40,6 +40,7 @@ import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-d
 import { setOnboardingRelayBeaconSite } from "../client-onboarding-checklist/client-onboarding-relay-beacon-recommendation.js";
 import { isOnboardingChecklistCompleted, markOnboardingChecklistCompleted } from "../client-onboarding-checklist/client-onboarding-checklist-storage.js";
 import { syncGuideCardAlertYield } from "./tutorial-guide-alert-yield.js";
+import { resetGuideFoodFallbackForTests, syncGuideFoodStep } from "./tutorial-guide-food-fallback.js";
 import { activeGuidePath, GUIDE_CHOICE_STEP_ID, GUIDE_PATH_MARKER, guidePathFinished, guideRunSteps, otherGuidePathOffer, type GuidePath } from "./tutorial-guide-paths.js";
 
 type StepView = Extract<GuideView, { kind: "step" }>;
@@ -68,6 +69,8 @@ let postFinishShown = false;
 // over the map after every alert. It now folds to its launcher and unfolds on the next step.
 let alertYielding = false;
 let alertFoldedStepId: string | undefined;
+// A food step that ended with nothing left to ask for: its one line, shown on the card of the step that followed.
+let foodNote: { text: string; stepId: string } | undefined;
 // Whether the card has had its first showing on this page (openOnFirstSight).
 let firstSightDone = false;
 /** Steps of the opening "Explore" chapter: a run with no more than these done is a brand-new player's. */
@@ -237,7 +240,7 @@ export const isEnrolledInTutorialGuide = (authEmail: string | null | undefined):
 const bodyHasScreenOpen = (): boolean => typeof document !== "undefined" && document.body.classList.contains("hud-v2-screen-open");
 
 const signatureOf = (view: StepView): string =>
-  [view.step.id, view.title, view.why, view.lookFor?.join(",") ?? "", view.laterChapterTitles.join(","), view.completedCount, view.waiting, view.highlightTiles.length > 0, expanded].join("|");
+  [view.step.id, view.title, view.why, view.lookFor?.join(",") ?? "", view.laterChapterTitles.join(","), view.completedCount, view.waiting, view.highlightTiles.length > 0, view.note ?? "", expanded].join("|");
 
 /**
  * Evaluates and renders the guide. Returns the map tiles to highlight (empty
@@ -290,6 +293,10 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
     }
     return [];
   }
+  const endedFood = syncGuideFoodStep(state, input, view.waiting || deferred ? undefined : view.step.id, view.newlyCompleted);
+  if (endedFood) foodNote = { text: endedFood, stepId: view.step.id };
+  else if (foodNote && foodNote.stepId !== view.step.id) foodNote = undefined;
+  if (foodNote) view.note = foodNote.text;
   syncPostFinishFold(view, completed);
   guideGrowLandShown(state, view.step.id === GROW_EXPAND_STEP_ID && !view.waiting);
   if (alertFoldedStepId !== undefined && alertFoldedStepId !== view.step.id) {
@@ -364,6 +371,8 @@ export const resetTutorialGuideForTests = (): void => {
   alertYielding = false;
   alertFoldedStepId = undefined;
   firstSightDone = false;
+  foodNote = undefined;
+  resetGuideFoodFallbackForTests();
   resetGuideShowMeForTests();
   resetPostFinish();
 };
