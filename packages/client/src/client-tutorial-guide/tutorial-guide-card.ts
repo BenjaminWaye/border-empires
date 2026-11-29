@@ -78,6 +78,7 @@ export const guideCardHtml = (view: StepView, expanded: boolean): string => {
         <span class="tg-chapter">Guide · ${escapeHtml(view.chapterTitle)}</span>
         <button type="button" class="tg-collapse" data-guide-action="toggle" aria-label="Minimise guide">&#8211;</button>
       </div>
+      ${view.note ? `<div class="tg-note">${escapeHtml(view.note)}</div>` : ""}
       <div class="tg-title${view.waiting ? " tg-title-waiting" : ""}">${escapeHtml(view.title)}</div>
       ${view.waiting ? "" : `<div class="tg-why">${escapeHtml(view.why)}</div>`}
       ${lookForHtml(view.lookFor)}
@@ -240,6 +241,7 @@ body.hud-v2-compact #${ROOT_ID}.tg-side-end { right: calc(var(--v2c-safe-right, 
 .tg-lookfor { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: rgba(240,224,200,0.75); }
 .tg-lookfor-item { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #fbf3e6; }
 .tg-lookfor .resource-icon-img { width: 22px; height: 22px; object-fit: contain; }
+.tg-note { margin-bottom: 4px; font-size: 11px; color: #d6ac6a; }
 .tg-later { margin-top: 5px; font-size: 11px; color: #d6ac6a; }
 .tg-progress-row { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
 .tg-progress { flex: 1; height: 4px; border-radius: 999px; background: rgba(126,224,138,0.15); overflow: hidden; }
