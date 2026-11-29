@@ -157,7 +157,10 @@
   display: none;
 }
 
-.sector-map-card-slot .respawn-modal {
+/* The join card's own rule (#join-season-overlay .respawn-modal) sets 520px: the slot decides here. */
+.sector-map-card-slot .respawn-modal,
+#join-season-overlay .sector-map-card-slot .respawn-modal {
+  box-sizing: border-box;
   width: 100%;
   max-height: none;
 }

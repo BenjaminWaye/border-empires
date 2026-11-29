@@ -66,6 +66,14 @@ describe("Sector Map model", () => {
     }
     expect(placeSectorMarkers(["public"])).toEqual(placeSectorMarkers(["public"]));
   });
+
+  it("keeps markers well apart so their labels do not collide", () => {
+    // Regression: raw hashed spots put public, s1 and s2 on top of each other (checked in the browser 2026-11-29).
+    const places = placeSectorMarkers(["public", "hosted:s1", "hosted:s2", "fund-new-sector"]);
+    for (const [i, a] of places.entries()) {
+      for (const b of places.slice(i + 1)) expect(Math.hypot(a.left - b.left, a.top - b.top)).toBeGreaterThan(30);
+    }
+  });
 });
 
 describe("sector card", () => {
