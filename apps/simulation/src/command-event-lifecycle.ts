@@ -69,6 +69,8 @@ export const SERVER_GENERATED_COMMAND_ID_PREFIXES = [
   "scout-camp-lead-expire:",
   // Waystation VISION look expiry flush (runtime-watchtower-reveal-tick.ts).
   "waystation-vision-expire:",
+  // AI envoy look expiry flush (ai-envoy-reveal/ai-envoy-reveal.ts); the look itself is "system-runtime:ai-envoy:".
+  "envoy-contact-expire:",
   // Reach-border follow-ups (runtime-reach-border-apply.ts, runtime-reach-contested-flush.ts)
   // and the muster ticker (runtime-muster-tick/). Each wraps the id of whatever caused it, so
   // a client only ever resubmits the inner id, never one of these. With 60 AI Houses they were

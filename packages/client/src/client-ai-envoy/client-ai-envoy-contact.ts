@@ -1,0 +1,121 @@
+// Sightings that may bring a House's first-contact card (shared ai-envoy.ts).
+// The client doesn't tell AI from human: the first tile of each rival House it
+// sees this session goes to the gateway as AI_ENVOY_REQUEST, and the gateway
+// answers AI_ENVOY (an AI's envoy or a human House's card) when that House's
+// card is due, AI_ENVOY_NONE otherwise. One request is out at a time, so a
+// login that shows many Houses at once asks about them one by one.
+//
+// No backfill (owner, 2026-11-29): nothing is asked until the first map load
+// is in. Its Houses go first as one AI_ENVOY_SEED: a player the gateway has no
+// record for (the first load after this shipped) has them recorded as met
+// without a card. Requests follow once the seed is answered.
+
+export type RivalSighting = { ownerId: string; x: number; y: number };
+export type AiEnvoyClientPayload =
+  | { type: "AI_ENVOY_REQUEST"; targetPlayerId: string; x: number; y: number }
+  | { type: "AI_ENVOY_SEED"; targetPlayerIds: string[] };
+export type AiEnvoyRequestSender = (payload: AiEnvoyClientPayload) => boolean;
+
+/** Houses asked about per session (and in the seed): above any sector's House count; a hard bound regardless. */
+export const AI_ENVOY_MAX_ASKED = 256;
+/** An unanswered request or seed stops blocking the next one after this long. */
+export const AI_ENVOY_REPLY_TIMEOUT_MS = 20_000;
+/** How soon a request that couldn't be sent (no socket yet) is tried again. */
+export const AI_ENVOY_RETRY_MS = 5_000;
+
+/** "map": waiting for the first map load; "seed": its seed is due or out; "live": requests go. */
+type Phase = "map" | "seed" | "live";
+
+const asked = new Set<string>();
+const seedIds: string[] = [];
+const waiting: RivalSighting[] = [];
+let phase: Phase = "map";
+let send: AiEnvoyRequestSender | undefined;
+/** A House id while its request is out, or SEED while the seed is. */
+const SEED = "\u0000seed";
+let inFlight: string | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+const clearTimer = (): void => {
+  if (timer !== undefined) clearTimeout(timer);
+  timer = undefined;
+};
+
+const sendOrRetry = (payload: AiEnvoyClientPayload, awaiting: string): boolean => {
+  if (!send?.(payload)) {
+    timer = setTimeout(() => { timer = undefined; pump(); }, AI_ENVOY_RETRY_MS);
+    return false;
+  }
+  inFlight = awaiting;
+  timer = setTimeout(() => { timer = undefined; replyArrived(awaiting); }, AI_ENVOY_REPLY_TIMEOUT_MS);
+  return true;
+};
+
+const pump = (): void => {
+  if (!send || inFlight !== undefined || timer !== undefined || phase === "map") return;
+  if (phase === "seed") {
+    sendOrRetry({ type: "AI_ENVOY_SEED", targetPlayerIds: [...seedIds] }, SEED);
+    return;
+  }
+  const next = waiting[0];
+  if (next && sendOrRetry({ type: "AI_ENVOY_REQUEST", targetPlayerId: next.ownerId, x: next.x, y: next.y }, next.ownerId)) waiting.shift();
+};
+
+const replyArrived = (awaiting: string): void => {
+  if (inFlight !== awaiting) return;
+  inFlight = undefined;
+  clearTimer();
+  if (awaiting === SEED) phase = "live";
+  pump();
+};
+
+/**
+ * A tile just seen, or seen changing hands. Queues its owner once per session
+ * when it is another House: not the player, an ally or the Insurgents.
+ * `initial`: it came with a full map load; before the first one is in, such
+ * Houses also go into the no-backfill seed.
+ */
+export const noteRivalTileSeen = (
+  tile: { ownerId?: string | undefined; x: number; y: number } | undefined,
+  me: string | undefined,
+  allies: readonly string[] = [],
+  options: { initial?: boolean } = {}
+): void => {
+  const ownerId = tile?.ownerId;
+  if (!ownerId || !me || ownerId === me || ownerId.startsWith("barbarian-") || allies.includes(ownerId)) return;
+  if (asked.has(ownerId) || asked.size >= AI_ENVOY_MAX_ASKED) return;
+  asked.add(ownerId);
+  if (options.initial && phase === "map") seedIds.push(ownerId);
+  waiting.push({ ownerId, x: tile.x, y: tile.y });
+  pump();
+};
+
+/** A full map load (bootstrap snapshot) has been applied: the first one releases the seed. */
+export const noteInitialMapLoaded = (): void => {
+  if (phase !== "map") return;
+  phase = "seed";
+  pump();
+};
+
+/** Wired once the socket can send; sightings wait for it. */
+export const setAiEnvoyRequestSender = (sender: AiEnvoyRequestSender | undefined): void => {
+  send = sender;
+  pump();
+};
+
+/** AI_ENVOY or AI_ENVOY_NONE arrived for `targetPlayerId`: the next sighting may go. */
+export const aiEnvoyReplyReceived = (targetPlayerId: string): void => replyArrived(targetPlayerId);
+
+/** AI_ENVOY_SEED_DONE arrived: requests may go. */
+export const aiEnvoySeedAnswered = (): void => replyArrived(SEED);
+
+/** Test-only. */
+export const resetAiEnvoyContactForTests = (): void => {
+  asked.clear();
+  seedIds.length = 0;
+  waiting.length = 0;
+  phase = "map";
+  send = undefined;
+  inFlight = undefined;
+  clearTimer();
+};

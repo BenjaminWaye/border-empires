@@ -1,4 +1,5 @@
 import type { CommandDiagnosticSnapshot } from "../player-sync-diagnostics/command-diagnostic-journal.js";
+import { aiEnvoyCounters } from "../ai-envoy/ai-envoy-service.js";
 import { registerAccountCosmeticsAdminRoutes } from "../account-cosmetics/account-cosmetics-admin-routes.js";
 import type { AccountCosmeticsService } from "../account-cosmetics/account-cosmetics-service.js";
 import type { FastifyInstance } from "fastify";
@@ -221,7 +222,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
 
   app.get("/metrics", async (_request, reply) => {
     reply.header("Content-Type", "text/plain; version=0.0.4");
-    return deps.metrics() + (await deps.authBindingStore?.accountDeletion?.metrics() ?? "") + (await deps.accountCosmetics?.renderMetrics() ?? "");
+    return deps.metrics() + (await deps.authBindingStore?.accountDeletion?.metrics() ?? "") + (await deps.accountCosmetics?.renderMetrics() ?? "") + aiEnvoyCounters.renderPrometheus();
   });
 
   registerAdminPageRoutes(app, {

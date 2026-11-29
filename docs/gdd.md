@@ -93,6 +93,13 @@ Three principles sit beside the pillars:
   through the same actions as humans, with no hidden bonuses. A human should
   not be able to tell from the rules alone which Houses are AI. A new system
   may ship before the AI can use it, but AI support is always wanted.
+  *Decided 2026-11-29 (owner, first-15 round 4):* every House a player meets
+  sends a first-contact card, so the card's arrival doesn't reveal which
+  Houses are AI. An AI House's card is an in-character envoy with a proposal;
+  a human House's card offers "Write to them". The content still differs, and
+  the owner accepted that. Refusing a Warlike or Vengeful AI's demand lowers
+  its attitude one step ([`game-mechanics.md`](game-mechanics.md) §8,
+  "First-contact cards and AI envoys").
 
 ## 5. What Border Empires is not
 

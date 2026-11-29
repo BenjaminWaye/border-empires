@@ -48,6 +48,8 @@ export type DiplomacyMemoryView = {
   aiPaidForPeaceAt?: number;
   /** This pair has made a truce deal since the memory was kept (truceDeals fades; this doesn't). */
   everMadeTruce?: boolean;
+  /** When the player refused this AI's first-contact demand (ai-diplomacy-opinion.ts). */
+  demandRefusedAt?: number;
 };
 
 const decayed = (entry: Decaying, now: number, halfLifeMs: number): number =>
@@ -94,6 +96,8 @@ export type AiDiplomacyMemory = {
   recordTruceDeal: (aiPlayerId: string, playerId: string) => void;
   /** Coin-equivalent the player paid the AI (positive) or the AI paid the player (negative). */
   recordPayment: (aiPlayerId: string, playerId: string, coinToAi: number) => void;
+  /** The player refused this AI's first-contact demand. Once: false (nothing changes) when one is already remembered. */
+  recordDemandRefused: (aiPlayerId: string, playerId: string) => boolean;
   view: (aiPlayerId: string, playerId: string) => DiplomacyMemoryView;
   /** Forgets pairs whose values have all faded (expiresAt passed); returns how many. */
   prune: () => number;
@@ -207,6 +211,13 @@ export const createAiDiplomacyMemory = (deps: {
       if (coinToAi < 0) entry.aiPaidForPeaceAt = now;
       commit(entry);
     },
+    recordDemandRefused: (aiPlayerId, playerId) => {
+      if (pairs.get(diplomacyMemoryPairKey(aiPlayerId, playerId))?.demandRefusedAt !== undefined) return false;
+      const entry = touch(aiPlayerId, playerId);
+      entry.demandRefusedAt = deps.now();
+      commit(entry);
+      return true;
+    },
     view: (aiPlayerId, playerId) => {
       const entry = pairs.get(diplomacyMemoryPairKey(aiPlayerId, playerId));
       const now = deps.now();
@@ -237,7 +248,8 @@ export const createAiDiplomacyMemory = (deps: {
         lastCombatAt: entry.lastCombatAt,
         aiAlreadyPaidThisWar: entry.aiPaidForPeaceAt !== undefined && (entry.lastCombatAt === undefined || entry.lastCombatAt <= entry.aiPaidForPeaceAt),
         everMadeTruce: entry.truceDeals.value > 0,
-        ...(entry.aiPaidForPeaceAt !== undefined ? { aiPaidForPeaceAt: entry.aiPaidForPeaceAt } : {})
+        ...(entry.aiPaidForPeaceAt !== undefined ? { aiPaidForPeaceAt: entry.aiPaidForPeaceAt } : {}),
+        ...(entry.demandRefusedAt !== undefined ? { demandRefusedAt: entry.demandRefusedAt } : {})
       };
     },
     prune: () => {

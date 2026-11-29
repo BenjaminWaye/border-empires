@@ -5,12 +5,12 @@ import type { SimulationTileWireDelta } from "./runtime-types.js";
 import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from "./visibility-coverage-cache.js";
 
 /**
- * A queued temporary reveal: a watchtower pulse or a waystation VISION look.
+ * A queued temporary reveal: a watchtower pulse, a waystation VISION look or an AI envoy's look (ai-envoy-reveal.ts).
  * `cellKeys` are the exact cells covered when it was added; expiry removes
  * those, so a mountain created or removed in range meanwhile can't leave a
  * cell counted forever (permanent sight) or fog someone else's.
  */
-export type PendingWatchtowerReveal = { kind: "watchtower" | "waystation-vision"; tileKey: string; playerId: string; expiresAt: number; cellKeys: readonly string[] };
+export type PendingWatchtowerReveal = { kind: "watchtower" | "waystation-vision" | "envoy-contact"; tileKey: string; playerId: string; expiresAt: number; cellKeys: readonly string[] };
 
 export type WatchtowerRevealRuntimeInput = {
   now: () => number;
@@ -70,10 +70,10 @@ export const tickWatchtowerReveals = (input: WatchtowerRevealRuntimeInput, nowMs
         playerId: entry.playerId,
         tileDeltas: [input.tileDeltaFromState(cleared)]
       });
-    } else if (entry.kind === "waystation-vision") {
-      // A waystation look has no tile to update, but the fanout only sends the
+    } else if (entry.kind !== "watchtower") {
+      // A waystation or envoy look has no tile to update, but the fanout only sends the
       // FOG edges above on a TILE_DELTA_BATCH: an empty one flushes them now.
-      input.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `waystation-vision-expire:${entry.tileKey}:${nowMs}`, playerId: entry.playerId, tileDeltas: [] });
+      input.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `${entry.kind}-expire:${entry.tileKey}:${nowMs}`, playerId: entry.playerId, tileDeltas: [] });
     }
   }
   input.pendingWatchtowerReveals.length = 0;

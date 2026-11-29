@@ -1,0 +1,178 @@
+// The first-contact card (shared ai-envoy.ts), for every House met: an AI
+// House's envoy, a rival noble's message in character, or a human House's
+// card with "Write to them". Full screen, through the shared card queue, so
+// it waits for the notice gate (client-notice-gate.ts) and never covers an
+// open sheet or another card. An envoy's answers: the House's proposal at its
+// quoted price, Refuse, or Decide later (Escape too), which leaves the House
+// to Diplomacy. Show on map closes the card the same way and moves the camera
+// to where the player met the House. Every answer is reported
+// (AI_ENVOY_ANSWER): counted, and a refused demand costs that AI's goodwill.
+import type { AiEnvoyAiPayload, AiEnvoyAnswer, AiEnvoyHousePayload, AiEnvoyPayload } from "@border-empires/shared";
+
+import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
+import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
+import type { ClientState } from "../client-state/client-state.js";
+import { aiEnvoyLine } from "./client-ai-envoy-copy.js";
+import { aiEnvoyProposal, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
+import "./client-ai-envoy.css";
+
+export const AI_ENVOY_CARD_CLASS = "ai-envoy";
+
+export type AiEnvoyCardDeps = {
+  state: Pick<ClientState, "gold" | "playerColors" | "playerCosmetics">;
+  sendGameMessage: (payload: unknown, message?: string) => boolean;
+  /** Opens the deal screen with this House ("trade" for a Merchant's offer, "truce" for open talks). */
+  openDeal: (envoy: AiEnvoyPayload, kind: "trade" | "truce") => void;
+  /** "Write to them" on a human House's card. */
+  writeTo: (envoy: AiEnvoyHousePayload) => void;
+  showOnMap: (x: number, y: number) => void;
+};
+
+const esc = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Envoys waiting for their turn, oldest first; at most one per House, and the gateway sends each House once. */
+const pending: AiEnvoyPayload[] = [];
+let deps: AiEnvoyCardDeps | undefined;
+
+const acceptButtonHtml = (proposal: AiEnvoyProposal): string => {
+  if (proposal.kind === "none") return "";
+  const blocked = "blocked" in proposal && proposal.blocked !== undefined;
+  return `<button type="button" class="ae-accept" data-ae-accept${blocked ? " disabled" : ""}>${esc(proposal.label)}<span class="ae-cost">${esc(proposal.cost)}</span></button>`;
+};
+
+const noteFor = (proposal: AiEnvoyProposal): string | undefined =>
+  proposal.kind === "none" ? proposal.reason : "blocked" in proposal ? proposal.blocked : undefined;
+
+type CardView = { color: string; crestHtml: string };
+
+const headHtml = (envoy: AiEnvoyPayload, view: CardView, subtitle: string): string => `<p class="ae-eyebrow">First contact</p>
+    <div class="ae-head">
+      <span class="ae-crest" style="background:${esc(view.color)}" aria-hidden="true">${view.crestHtml}</span>
+      <div><h2 class="ae-house" id="ae-house">${esc(envoy.houseName)}</h2><p class="ae-noble">${esc(subtitle)}</p></div>
+    </div>`;
+
+/** A human House's card: who they are, and Write to them in place of a speech. */
+export const houseCardHtml = (envoy: AiEnvoyHousePayload, view: CardView): string =>
+  `<div class="ae-card" role="dialog" aria-modal="true" aria-labelledby="ae-house">
+    ${headHtml(envoy, view, envoy.title)}
+    <div class="ae-actions">
+      <button type="button" class="ae-accept" data-ae-write>Write to them</button>
+      <button type="button" data-ae-later>Decide later<span class="ae-cost">Diplomacy</span></button>
+    </div>
+    <button type="button" class="ae-map" data-ae-map>Show on map</button>
+  </div>`;
+
+export const aiEnvoyCardHtml = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyProposal, view: CardView): string => {
+  const note = noteFor(proposal);
+  const traits = [envoy.temperament, envoy.attitude].filter((trait): trait is string => Boolean(trait));
+  return `<div class="ae-card" role="dialog" aria-modal="true" aria-labelledby="ae-house">
+    ${headHtml(envoy, view, `${envoy.noble.name} · ${envoy.noble.title}`)}
+    <ul class="ae-traits" aria-label="Temperament">${traits.map((trait) => `<li>${esc(trait)}</li>`).join("")}</ul>
+    <blockquote class="ae-speech">“${esc(aiEnvoyLine(envoy.voice, envoy.targetPlayerId))}”</blockquote>
+    ${note ? `<p class="ae-note" data-ae-note>${esc(note)}</p>` : ""}
+    <div class="ae-actions">
+      ${acceptButtonHtml(proposal)}
+      <button type="button" data-ae-refuse>Refuse</button>
+      <button type="button" data-ae-later>Decide later<span class="ae-cost">Diplomacy</span></button>
+    </div>
+    <button type="button" class="ae-map" data-ae-map>Show on map</button>
+  </div>`;
+};
+
+/** Input that must never reach the map or a sheet below while the card is up. */
+const SWALLOWED_EVENTS = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "wheel"] as const;
+
+const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () => void): HTMLElement => {
+  const proposal = envoy.kind === "AI" ? aiEnvoyProposal(envoy, cardDeps.state.gold) : undefined;
+  const view = {
+    color: cardDeps.state.playerColors.get(envoy.targetPlayerId) ?? "#5a4828",
+    crestHtml: emblemFaceHtml(emblemInitial(envoy.houseName), crestFor(cardDeps.state, envoy.targetPlayerId))
+  };
+  const overlay = document.createElement("div");
+  overlay.className = AI_ENVOY_CARD_CLASS;
+  overlay.innerHTML = envoy.kind === "AI" && proposal ? aiEnvoyCardHtml(envoy, proposal, view) : envoy.kind === "HOUSE" ? houseCardHtml(envoy, view) : "";
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    close("LATER");
+  };
+  const close = (answer: AiEnvoyAnswer): void => {
+    window.removeEventListener("keydown", onKeyDown, true);
+    if (!overlay.isConnected) return;
+    overlay.remove();
+    cardDeps.sendGameMessage({ type: "AI_ENVOY_ANSWER", targetPlayerId: envoy.targetPlayerId, answer });
+    done();
+  };
+  for (const type of SWALLOWED_EVENTS) overlay.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+  overlay.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const target = event.target instanceof Element ? event.target.closest("button") : null;
+    if (!target || target.disabled) return;
+    if (target.hasAttribute("data-ae-refuse")) return close("REFUSED");
+    if (target.hasAttribute("data-ae-later")) return close("LATER");
+    if (target.hasAttribute("data-ae-map")) {
+      close("LATER");
+      cardDeps.showOnMap(envoy.anchor.x, envoy.anchor.y);
+      return;
+    }
+    if (target.hasAttribute("data-ae-write") && envoy.kind === "HOUSE") {
+      close("ACCEPTED");
+      cardDeps.writeTo(envoy);
+      return;
+    }
+    if (!target.hasAttribute("data-ae-accept") || !proposal) return;
+    if (proposal.kind === "truce" || proposal.kind === "fealty") {
+      const notSignedIn = proposal.kind === "truce" ? "Finish sign-in before sending truce offers." : "Finish sign-in before sending alliance requests.";
+      if (!cardDeps.sendGameMessage(proposal.payload, notSignedIn)) return;
+    } else if (proposal.kind === "trade" || proposal.kind === "talks") {
+      close("ACCEPTED");
+      cardDeps.openDeal(envoy, proposal.kind === "trade" ? "trade" : "truce");
+      return;
+    }
+    close("ACCEPTED");
+  });
+  window.addEventListener("keydown", onKeyDown, true);
+  document.body.appendChild(overlay);
+  overlay.querySelector<HTMLButtonElement>("[data-ae-accept]:not([disabled]), [data-ae-write], [data-ae-later]")?.focus({ preventScroll: true });
+  return overlay;
+};
+
+const requestSlot = (): void => {
+  if (pending.length === 0 || !deps) return;
+  const cardDeps = deps;
+  enqueueFullscreenCard({
+    key: "ai-envoy",
+    show: (close) => {
+      const next = pending.shift();
+      if (!next) return undefined;
+      return mountCard(next, cardDeps, () => {
+        close();
+        requestSlot();
+      });
+    }
+  });
+};
+
+/** Wired once at start-up (client-ai-envoy.ts). */
+export const setAiEnvoyCardDeps = (next: AiEnvoyCardDeps | undefined): void => {
+  deps = next;
+  requestSlot();
+};
+
+/** Shows the envoy now, or once the card or sheet in front of it is gone. */
+export const queueAiEnvoyCard = (envoy: AiEnvoyPayload): void => {
+  if (pending.some((queued) => queued.targetPlayerId === envoy.targetPlayerId)) return;
+  pending.push(envoy);
+  requestSlot();
+};
+
+/** Envoys not yet shown. */
+export const pendingAiEnvoyCardCount = (): number => pending.length;
+
+/** Test-only. */
+export const resetAiEnvoyCardsForTests = (): void => {
+  pending.length = 0;
+  deps = undefined;
+};

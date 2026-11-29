@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HudV2Deps } from "../client-hud-v2/client-hud-v2-context.js";
 import { dealSkeletonHtml } from "../client-hud-v2/client-hud-v2-diplomacy.js";
-import { HOUSE_THREADS_SYNC_EVERY_MS, houseNameFor, houseThreadClick, renderHouseThread, syncHouseThreads } from "./client-house-thread-runtime.js";
+import { HOUSE_THREADS_SYNC_EVERY_MS, houseNameFor, houseThreadClick, renderHouseThread, requestHouseThreadOpen, syncHouseThreads } from "./client-house-thread-runtime.js";
 import { applyHouseThreadMessage, createInitialHouseThreadState } from "./client-house-thread-state.js";
 
 vi.mock("./client-house-threads.css", () => ({}));
@@ -27,6 +27,23 @@ describe("house thread in a House's deal", () => {
     renderHouseThread(deps, "p2");
     expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(true);
     expect(sent).toEqual([{ type: "HOUSE_THREAD_OPEN", targetPlayerId: "p2" }]);
+  });
+
+  it("opens on Messages once when a first-contact card's Write to them asked for it", () => {
+    const { deps, sent } = setup();
+    requestHouseThreadOpen("p2");
+    renderHouseThread(deps, "p2");
+    expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(true);
+    expect(sent).toEqual([{ type: "HOUSE_THREAD_OPEN", targetPlayerId: "p2" }]);
+    // Asked while the deal was already drawn: the next repaint opens it.
+    click("[data-v2-thread-toggle]", deps);
+    requestHouseThreadOpen("p2");
+    renderHouseThread(deps, "p2");
+    expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(true);
+    // Taken once: a later repaint after closing it stays closed.
+    click("[data-v2-thread-toggle]", deps);
+    renderHouseThread(deps, "p2");
+    expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(false);
   });
 
   it("stays on the deal otherwise; the Messages tab opens the thread and sends a message", () => {
