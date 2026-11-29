@@ -30,7 +30,7 @@ export type GuideScoutStatus = "ready" | "out" | "none";
  * within a visit.
  */
 export const GUIDE_EXPLORE_SEARCH_RADIUS = 16;
-/** Flights the guide asks for before its town and food steps fall back to a Relay Beacon, so a target the drone can't reach (a rival border, open sea) can't loop forever. */
+/** Flights the guide asks for before its town step falls back to a Relay Beacon, so a target the drone can't reach (a rival border, open sea) can't loop forever. The food steps ask for one flight (tutorial-guide-food-explore.ts). */
 export const GUIDE_EXPLORE_MAX_FLIGHTS = 3;
 /** How far past the nearest unexplored tile the target sits, so one flight uncovers a useful strip. */
 export const GUIDE_EXPLORE_OVERSHOOT = 8;

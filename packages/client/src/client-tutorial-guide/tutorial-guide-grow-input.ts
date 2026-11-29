@@ -7,7 +7,7 @@
 // is the nearest garrisoned Town or bigger (the guide's build targets, nearest
 // home first): a landing Settlement has no support ring yet.
 
-import { supportRingCandidates, supportRingRadiusForTier, tileKey, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { garrisonBlockedByReach, supportRingCandidates, supportRingRadiusForTier, tileKey, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
@@ -32,7 +32,11 @@ export type GuideGrow = {
    * Expand To orders never ticked the step, and with no 3-tile line of known land nothing was marked.
    */
   landGained: number;
-  /** The town's support plots that are the player's frontier, with no garrison under way: tap and Garrison. */
+  /**
+   * The town's support plots that are the player's frontier, with no garrison under way, inside reach: tap and Garrison.
+   * A plot beyond reach can't be garrisoned (first-15 playtest round 4: a "Beyond your reach" plot was marked), so it is
+   * neither a target nor something the step waits on.
+   */
   garrisonTargets: ReadonlyArray<Point>;
   /** The town's support plots nobody holds yet: Expand To them first. */
   claimTargets: ReadonlyArray<Point>;
@@ -94,7 +98,7 @@ const garrisonsUnderway = (state: GuideGrowState): Set<string> => {
 
 type RingScan = Pick<GuideGrow, "garrisonTargets" | "claimTargets" | "ringGarrisoned" | "farmPlotOwned">;
 
-const scanRing = (state: GuideGrowState, town: Tile): RingScan => {
+const scanRing = (state: GuideGrowState, town: Tile, reach: ReadonlySet<string> | undefined): RingScan => {
   const tier = town.town?.populationTier ?? "TOWN";
   const queued = garrisonsUnderway(state);
   const garrisonTargets: Point[] = [];
@@ -113,7 +117,7 @@ const scanRing = (state: GuideGrowState, town: Tile): RingScan => {
     if (isFarmPlotTile(tile)) farmPlotOwned = true;
     const garrisoning = tile.optimisticPending === "settle" || queued.has(tileKey(tile.x, tile.y));
     if (tile.ownershipState === "SETTLED" || garrisoning) ringGarrisoned = true;
-    else if (tile.ownershipState === "FRONTIER") garrisonTargets.push({ x: tile.x, y: tile.y });
+    else if (tile.ownershipState === "FRONTIER" && (!reach || !garrisonBlockedByReach(tile, reach.has(tileKey(tile.x, tile.y))))) garrisonTargets.push({ x: tile.x, y: tile.y });
   }
   return { garrisonTargets: garrisonTargets.slice(0, MAX_TARGETS), claimTargets: claimTargets.slice(0, MAX_TARGETS), ringGarrisoned, farmPlotOwned };
 };
@@ -161,9 +165,9 @@ export const guideGrowLandShown = (state: GuideGrowState, shown: boolean): void 
 
 /**
  * `towns`: the player's garrisoned Towns and bigger, nearest home first. `townScreenOpen`: a HUD v2 town or
- * Towns screen is up.
+ * Towns screen is up. `reach`: the player's reach border; unset (tests), garrison targets aren't reach-checked.
  */
-export const guideGrowOf = (state: GuideGrowState, towns: ReadonlyArray<Point>, townScreenOpen: boolean): GuideGrow => {
+export const guideGrowOf = (state: GuideGrowState, towns: ReadonlyArray<Point>, townScreenOpen: boolean, reach?: ReadonlySet<string>): GuideGrow => {
   const first = towns[0];
   const town = first ? state.tiles.get(tileKey(first.x, first.y)) : undefined;
   const selected = state.selected;
@@ -173,7 +177,7 @@ export const guideGrowOf = (state: GuideGrowState, towns: ReadonlyArray<Point>, 
     expandTargets: expandScanOf(state).value,
     expandQueued: state.waypoint.some((entry) => entry.plan.expandCount >= 2),
     landGained: landBaseline?.me === state.me ? Math.max(0, expandScanOf(state).land - landBaseline.land) : 0,
-    ...(town ? scanRing(state, town) : NO_RING),
+    ...(town ? scanRing(state, town, reach) : NO_RING),
     townViewed: selectedTown || (townScreenOpen && towns.length > 0)
   };
 };
