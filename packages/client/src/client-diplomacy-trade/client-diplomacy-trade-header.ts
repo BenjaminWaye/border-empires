@@ -12,7 +12,7 @@ export const renderTradeHeader = (overlay: HTMLElement, reply: DiplomacyStanceRe
     stanceEl.textContent =
       reply?.found && reply.ai && reply.stance
         ? [attitudeSummary(reply), reply.stance.reason].filter(Boolean).join(". ")
-        : reply?.found && !reply.ai ? "Another player." : "";
+        : ""; // No "Another player." line: the game never says which Houses are AI (owner, first-15 r4 pt-diplomat).
   }
   const temperamentEl = overlay.querySelector<HTMLElement>("[data-trade-temperament]");
   if (temperamentEl) {
