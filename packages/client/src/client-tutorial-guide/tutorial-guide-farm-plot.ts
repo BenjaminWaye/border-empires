@@ -8,17 +8,24 @@
 // usually outside reach anyway, where Garrison is refused. A Farm Plot in a held town always works.
 //
 // Only the player's own land is read: town plots are their garrisoned tiles, so nothing in fog is revealed.
+//
+// First-15 playtest round 4 (pt-optimiser, 2026-11-29): the marked plot was "Beyond your reach" and its menu had
+// no Farm Plot. The site is now only a plot that passes farmPlotSiteValid (tutorial-guide-food-marks.ts), the
+// shared check every food-step mark goes through: in reach, garrisoned, empty, in a garrisoned town's ring.
 
 import { tileKey } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { townBuildPlots } from "../client-hud-v2/client-hud-v2-town-plots.js";
+import { farmPlotSiteValid } from "./tutorial-guide-food-marks.js";
 
 export type GuideFarmPlot = {
   /** An open plain plot in the nearest garrisoned town that has one: tapping it offers Build Farm Plot. */
   site?: { x: number; y: number };
   /** A Farm Plot is queued or under construction: the step waits for it instead of asking for another. */
   underway: boolean;
+  /** A Farm Plot (or its Hydrogarden upgrade) stands finished in one of those towns' plots. */
+  built?: boolean;
 };
 
 export type GuideFarmPlotState = Pick<ClientState, "tiles" | "me" | "developmentQueue">;
@@ -36,8 +43,10 @@ const plotBuilding = (tile: Tile | undefined): boolean => {
   return isPlotStructure(tile) && status !== "active" && status !== "inactive";
 };
 
-/** `towns`: the player's garrisoned towns, nearest home first (the guide's build targets). */
-export const guideFarmPlot = (state: GuideFarmPlotState, towns: ReadonlyArray<{ x: number; y: number }>): GuideFarmPlot => {
+/** `towns`: the player's garrisoned towns, nearest home first (the guide's build targets). `reach`: the player's reach border (resolveMyReach). */
+export const guideFarmPlot = (state: GuideFarmPlotState, towns: ReadonlyArray<{ x: number; y: number }>, reach: ReadonlySet<string>): GuideFarmPlot => {
+  const ctx = { tiles: state.tiles, me: state.me, reach, discovered: new Set<string>() };
+  let built = false;
   const queuedKeys = new Set(state.developmentQueue.map((entry) => entry.tileKey));
   let underway = state.developmentQueue.some(
     (entry) => entry.kind === "BUILD" && entry.payload.type === "BUILD_STRUCTURE" && entry.payload.structureType === "FARM_PLOT"
@@ -49,9 +58,10 @@ export const guideFarmPlot = (state: GuideFarmPlotState, towns: ReadonlyArray<{ 
     for (const plot of townBuildPlots(state.tiles, town, state.me, queuedKeys) ?? []) {
       const tile = state.tiles.get(plot.key);
       if (plotBuilding(tile)) underway = true;
-      // A resource tile takes that resource's own building, not a Farm Plot (farm-plot-tile-actions.ts).
-      if (!site && plot.state === "open" && tile && !tile.resource && !tile.economicStructure) site = { x: tile.x, y: tile.y };
+      else if (isPlotStructure(tile)) built = true;
+      // Only where the tile menu offers Build Farm Plot now (a resource tile takes that resource's own building).
+      if (!site && plot.state === "open" && farmPlotSiteValid(ctx, tile)) site = { x: tile.x, y: tile.y };
     }
   }
-  return { ...(site ? { site } : {}), underway };
+  return { ...(site ? { site } : {}), underway, built };
 };
