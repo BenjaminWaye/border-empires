@@ -61,6 +61,6 @@ describe("agreed deal marker", () => {
       me: "me", tiles: new Map([land(14, 10)]), camX: 10, camY: 10
     };
     applyAllianceUpdateMessage(state as never, { allies: ["ai-2"], incomingAllianceRequests: [], announcement: "You accepted Milo's alliance offer." }, deps());
-    expect(markerText()).toBe("Alliance formed@14,10");
+    expect(markerText()).toBe("Oath sworn@14,10");
   });
 });

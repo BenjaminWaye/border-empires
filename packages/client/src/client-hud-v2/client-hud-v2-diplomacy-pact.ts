@@ -29,9 +29,9 @@ export const dealPactHtml = (input: DealPactInput): string => {
   if (input.allies.includes(input.targetId)) {
     const breaking = input.activeAllianceBreaks.find((b) => b.otherPlayerId === input.targetId && b.endsAt > input.nowMs);
     const control = breaking
-      ? `<span class="v2d-pact-note">Alliance ends in ${esc(socialRemainingLabel(breaking.endsAt, input.nowMs))}</span>`
-      : `<button type="button" class="v2s-btn v2s-btn-sm" data-v2-dip-break="alliance" data-player-id="${id}">Break Alliance</button>`;
-    return `<div class="v2d-pact"><span class="v2d-pact-state">${esc(input.allyLabel ?? "Allied")}</span>${control}</div>`;
+      ? `<span class="v2d-pact-note">Oath ends in ${esc(socialRemainingLabel(breaking.endsAt, input.nowMs))}</span>`
+      : `<button type="button" class="v2s-btn v2s-btn-sm" data-v2-dip-break="alliance" data-player-id="${id}">Break Oath</button>`;
+    return `<div class="v2d-pact"><span class="v2d-pact-state">${esc(input.allyLabel ?? "Bound by oath")}</span>${control}</div>`;
   }
   const truce = input.activeTruces.find((t) => t.otherPlayerId === input.targetId && t.endsAt > input.nowMs);
   if (!truce) return "";
@@ -55,11 +55,11 @@ export const breakPactSheetFor = (kind: "truce" | "alliance", targetId: string, 
         onConfirm: () => void deps.sendGameMessage({ type: "TRUCE_BREAK", targetPlayerId: targetId }, "Finish sign-in before breaking truces.")
       }
     : {
-        title: `Break alliance with ${name}?`,
-        subtitle: `${name} is your ally. Breaking takes 24 hours.`,
+        title: `Break your oath with ${name}?`,
+        subtitle: `${name} is bound to you by fealty. Breaking takes 24 hours.`,
         consequences: breakAllianceConsequences(name),
-        confirmLabel: "Break Alliance",
-        onConfirm: () => void deps.sendGameMessage({ type: "ALLIANCE_BREAK", targetPlayerId: targetId }, "Finish sign-in before breaking alliances.")
+        confirmLabel: "Break Oath",
+        onConfirm: () => void deps.sendGameMessage({ type: "ALLIANCE_BREAK", targetPlayerId: targetId }, "Finish sign-in before breaking an oath.")
       };
 
 /** Clicks on the pact line's Break buttons; true when handled. */

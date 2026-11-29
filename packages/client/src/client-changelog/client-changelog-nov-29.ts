@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { FEALTY_ONLY_ENTRY } from "./client-changelog-fealty-only.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -10,5 +11,6 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Zero income no longer opens a popup",
       "Losing your last AFC shows only \"Your last AFC has been lost\", with its landing, fight-on and withdraw choices"
     ]
-  }
+  },
+  FEALTY_ONLY_ENTRY
 ];

@@ -8,7 +8,8 @@ describe("fetchPlayerSocialView", () => {
       json: async () => ({
         allies: ["ally-1"],
         activeTruces: [{ otherPlayerId: "p2", otherPlayerName: "Valka", endsAt: 5_000 }],
-        truceBreaksThisSeason: [{ targetPlayerId: "p3", targetPlayerName: "Astrid", brokenAt: 1_000 }]
+        truceBreaksThisSeason: [{ targetPlayerId: "p3", targetPlayerName: "Astrid", brokenAt: 1_000 }],
+        allianceFealty: { "ally-1": { liegePlayerId: "ally-1" }, junk: { liege: "x" } }
       })
     });
     global.fetch = fetchMock as unknown as typeof fetch;
@@ -21,7 +22,9 @@ describe("fetchPlayerSocialView", () => {
     expect(result).toEqual({
       allies: ["ally-1"],
       activeTruces: [{ otherPlayerId: "p2", otherPlayerName: "Valka", endsAt: 5_000 }],
-      truceBreaksThisSeason: [{ targetPlayerId: "p3", targetPlayerName: "Astrid", brokenAt: 1_000 }]
+      truceBreaksThisSeason: [{ targetPlayerId: "p3", targetPlayerName: "Astrid", brokenAt: 1_000 }],
+      // The bond's recorded liege, so the profile can say who is liege and who is sworn; malformed entries drop.
+      allianceFealty: { "ally-1": { liegePlayerId: "ally-1" } }
     });
   });
 
@@ -37,6 +40,6 @@ describe("fetchPlayerSocialView", () => {
 
   it("defaults missing fields to empty arrays", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }) as unknown as typeof fetch;
-    expect(await fetchPlayerSocialView("p1", "ws://localhost:3101/ws")).toEqual({ allies: [], activeTruces: [], truceBreaksThisSeason: [] });
+    expect(await fetchPlayerSocialView("p1", "ws://localhost:3101/ws")).toEqual({ allies: [], activeTruces: [], truceBreaksThisSeason: [], allianceFealty: {} });
   });
 });

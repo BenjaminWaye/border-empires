@@ -20,7 +20,7 @@ export const HUD_EXPLAIN_LINES = {
   manifest: "Manifest: research, paid in coin",
   towns: "Towns: food, growth and buildings for each town",
   afc: "AFC: your landing base · upgrades for coin",
-  diplomacy: "Diplomacy: alliances and truces",
+  diplomacy: "Diplomacy: fealty and truces",
   ranks: "Ranks: the leaderboard and the victory race",
   chronicle: "Chronicle: what happened while you were away, and game updates"
 } as const;

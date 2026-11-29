@@ -159,7 +159,12 @@ export const describeDiplomacyTermsForProposer = (terms: DiplomacyTerms | undefi
  * means it would pay up to that much itself; null means it refuses outright.
  */
 export type AiDiplomacyPricing = {
-  required: { truce12: number | null; truce24: number | null; alliance: number | null };
+  /**
+   * `alliance` prices a fealty bond with the AI as liege (the requester swears
+   * fealty). `aiSworn` prices the other side, the requester demanding the AI's
+   * fealty (fealty-pricing.ts); absent from a gateway older than 2026-11-29.
+   */
+  required: { truce12: number | null; truce24: number | null; alliance: number | null; aiSworn?: number | null };
   aiHoldings: DiplomacyGoods;
   /**
    * The requester's earned Coin per hour not already pledged elsewhere. Pledges

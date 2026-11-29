@@ -127,8 +127,8 @@ describe("createAiAllianceReview", () => {
     const { review, breakAlliance } = setup({ "ai-1": 100, human: 120 });
     await review();
     expect(breakAlliance).toHaveBeenCalledWith("ai-1", "human", {
-      human: "Milo started a 24h notice to leave your alliance: it no longer leads an alliance this large, and won't help anyone else toward Diplomatic Dominance.",
-      "ai-1": "You started a 24h notice to leave your alliance with Beejac."
+      human: "Milo started a 24h notice to break its oath of fealty with you: it is no longer the largest House in a realm this large, and won't help anyone else toward Diplomatic Dominance.",
+      "ai-1": "You started a 24h notice to break your oath of fealty with Beejac."
     });
   });
 

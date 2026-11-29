@@ -25,7 +25,7 @@ export const houseCardMarksHtml = (activity: HouseActivity | undefined, unread: 
 export const houseThreadTabHtml = (open: boolean, unread: number): string =>
   `<button type="button" class="v2s-btn v2s-btn-sm${open ? " v2s-btn-primary" : ""} v2h-tab" data-v2-thread-toggle aria-pressed="${open}">${open ? "◁ Deal" : `Messages${unread > 0 ? ` · ${unread}` : ""}`}</button>`;
 
-const OFFER_TEXT: Record<HouseThreadOfferKind, string> = { truce: "offered a truce", alliance: "offered an alliance", trade: "offered a resource trade" };
+const OFFER_TEXT: Record<HouseThreadOfferKind, string> = { truce: "offered a truce", alliance: "offered an oath of fealty", trade: "offered a resource trade" };
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 const pad = (n: number): string => String(n).padStart(2, "0");

@@ -248,7 +248,7 @@ describe("client gateway sync regression", () => {
     expect(state.incomingAllianceRequests).toEqual([expect.objectContaining({ id: "alliance-1", fromName: "Valka" })]);
     expect(state.incomingTruceRequests).toEqual([expect.objectContaining({ id: "truce-1", fromName: "Beejac" })]);
     expect(state.captureAlert).toBeUndefined(); // diplomacy no longer takes over the map: offers wait in the offer dock, news goes to the feed
-    expect(pushFeed).toHaveBeenCalledWith("Valka sent an alliance request.", "alliance", "info");
+    expect(pushFeed).toHaveBeenCalledWith("Valka offers an oath of fealty.", "alliance", "info");
     expect(pushFeed).toHaveBeenCalledWith(expect.stringMatching(/^Beejac offered a truce · .+ left\.$/), "alliance", "info"); // the time left, not the hours offered
     expect(renderHud).toHaveBeenCalled();
 
@@ -286,7 +286,7 @@ describe("client gateway sync regression", () => {
     });
 
     expect(state.captureAlert).toBeUndefined(); // diplomacy no longer takes over the map: offers wait in the offer dock, news goes to the feed
-    expect(pushFeed).toHaveBeenCalledWith("Valka sent an alliance request.", "alliance", "info");
+    expect(pushFeed).toHaveBeenCalledWith("Valka offers an oath of fealty.", "alliance", "info");
 
     ws.emit("message", {
       data: JSON.stringify({
@@ -327,14 +327,14 @@ describe("client gateway sync regression", () => {
         ],
         incomingAllianceRequests: [],
         outgoingAllianceRequests: [],
-        announcement: "Valka started a 24h notice to break your alliance."
+        announcement: "Valka started a 24h notice to break your oath of fealty."
       })
     });
 
     expect(state.allies).toEqual(["player-2"]);
     expect(state.activeAllianceBreaks).toEqual([expect.objectContaining({ otherPlayerId: "player-2" })]);
     expect(state.captureAlert).toBeUndefined(); // diplomacy no longer takes over the map: offers wait in the offer dock, news goes to the feed
-    expect(pushFeed).toHaveBeenCalledWith("Valka started a 24h notice to break your alliance.", "alliance", "info");
+    expect(pushFeed).toHaveBeenCalledWith("Valka started a 24h notice to break your oath of fealty.", "alliance", "info");
   });
 
   it("notifies offline players about active alliance break notices on INIT", () => {
@@ -364,7 +364,7 @@ describe("client gateway sync regression", () => {
     });
 
     expect(state.captureAlert).toBeUndefined(); // diplomacy no longer takes over the map: offers wait in the offer dock, news goes to the feed
-    expect(pushFeed).toHaveBeenCalledWith("Valka started a 24h notice to break your alliance.", "alliance", "info");
+    expect(pushFeed).toHaveBeenCalledWith("Valka started a 24h notice to break your oath of fealty.", "alliance", "info");
     const feedCallCount = pushFeed.mock.calls.length;
 
     ws.emit("message", {
@@ -411,7 +411,7 @@ describe("client gateway sync regression", () => {
     });
 
     expect(state.captureAlert).toBeUndefined(); // diplomacy no longer takes over the map: offers wait in the offer dock, news goes to the feed
-    expect(pushFeed).toHaveBeenCalledWith("Your alliance with Valka is now broken.", "alliance", "warn");
+    expect(pushFeed).toHaveBeenCalledWith("Your oath of fealty with Valka is now broken.", "alliance", "warn");
     const feedCallCount = pushFeed.mock.calls.length;
 
     ws.emit("message", {

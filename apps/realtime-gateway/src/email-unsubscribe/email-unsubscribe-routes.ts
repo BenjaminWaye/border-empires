@@ -16,8 +16,8 @@ export type EmailUnsubscribeRouteDeps = {
 
 // Mirrors the client's Email Notifications settings labels.
 const CATEGORY_LABELS: Record<EmailNotificationCategory, string> = {
-  allianceRequest: "Alliance Request",
-  allianceBreak: "Alliance Break",
+  allianceRequest: "Fealty Offer",
+  allianceBreak: "Oath Break",
   truceOffer: "Truce Offer",
   attackAlert: "Attack",
   aetherPurgeAlert: "Aether Purge",

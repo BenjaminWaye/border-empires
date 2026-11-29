@@ -81,7 +81,7 @@ describe("diplomacy offer dock", () => {
     );
     expect(entries.map((entry) => [entry.kind, entry.headline, entry.terms, entry.remainingMs, entry.pending])).toEqual([
       ["truce", "offers a truce", "you pay 60 coin", 300_000, false],
-      ["alliance", "proposes an alliance", "", undefined, true]
+      ["alliance", "offers an oath of fealty", "", undefined, true]
     ]);
     const html = offerDockHtml(entries);
     // Playtest 2026-11-26: "a 12h truce" ended 2h after accepting; the countdown is the truce's time left.
@@ -98,11 +98,11 @@ describe("diplomacy offer dock", () => {
     expect(html).toContain("&lt;img src=x&gt;");
   });
 
-  it("caps the rows and points to Alliances for the rest", () => {
+  it("caps the rows and points to Diplomacy for the rest", () => {
     const entries = offerDockEntries(state(["a", "b", "c", "d", "e"].map((id) => truce(id))), new Map(), new Set(), 0, () => undefined);
     const html = offerDockHtml(entries);
     expect(html.match(/class="offer-dock-row"/g)).toHaveLength(OFFER_DOCK_MAX_ROWS);
-    expect(html).toContain("+2 more offers in Alliances");
+    expect(html).toContain("+2 more offers in Diplomacy");
   });
 
   it("maps buttons to the same messages the Alliances tab sends", () => {

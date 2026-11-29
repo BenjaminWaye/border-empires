@@ -595,8 +595,8 @@ describe("buildPlayerSubscriptionSnapshot", () => {
     expect(snapshot.worldStatus?.seasonVictory.find((objective) => objective.id === "DIPLOMATIC_DOMINANCE")).toEqual(
       expect.objectContaining({
         name: "Diplomatic Dominance",
-        progressLabel: "3/4 alliance-controlled land · leader 3 tiles · 1 member",
-        thresholdLabel: "Need 4 alliance-controlled land tiles (66%) and largest member status"
+        progressLabel: "3/4 realm-controlled land · largest House 3 tiles · 1 House",
+        thresholdLabel: "Need 4 realm-controlled land tiles (66%) and be the realm's largest House"
       })
     );
   });

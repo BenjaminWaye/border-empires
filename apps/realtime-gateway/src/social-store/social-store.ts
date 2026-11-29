@@ -59,6 +59,8 @@ export type GatewaySocialStore = {
   saveTruceRequest(request: SocialTruceRequest): void;
   deleteTruceRequest(requestId: string): void;
   addAlliance(playerAId: string, playerBId: string, createdAt: number, fealty?: AllianceFealty): void;
+  /** Records an existing alliance's liege (a legacy bond given one once); no-op when the pair isn't allied. */
+  setAllianceFealty?(playerAId: string, playerBId: string, fealty: AllianceFealty): void;
   removeAlliance(playerAId: string, playerBId: string): void;
   saveActiveTruce(truce: SocialActiveTruce): void;
   saveForcedTruce(truce: SocialActiveTruce, cooldownUntil: number): void;
@@ -169,6 +171,11 @@ export class InMemoryGatewaySocialStore implements GatewaySocialStore {
   addAlliance(playerAId: string, playerBId: string, createdAt: number, fealty?: AllianceFealty): void {
     const [aId, bId] = orderedPair(playerAId, playerBId);
     this.alliances.set(pairKey(aId, bId), { aId, bId, createdAt, ...(fealty ? { fealty: { ...fealty } } : {}) });
+  }
+
+  setAllianceFealty(playerAId: string, playerBId: string, fealty: AllianceFealty): void {
+    const alliance = this.alliances.get(pairKey(playerAId, playerBId));
+    if (alliance) alliance.fealty = { ...fealty };
   }
 
   removeAlliance(playerAId: string, playerBId: string): void {

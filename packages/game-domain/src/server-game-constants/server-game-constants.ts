@@ -406,7 +406,7 @@ export const VICTORY_PRESSURE_DEFS: VictoryPressureDefinition[] = [
   {
     id: "DIPLOMATIC_DOMINANCE",
     name: "Diplomatic Dominance",
-    description: "Your alliance controls 66% of claimable land, and you are the largest empire in that alliance.",
+    description: "Your realm, a liege and the Houses sworn to it, controls 66% of claimable land, and you are its largest House.",
     holdDurationSeconds: SEASON_VICTORY_HOLD_MS / 1000
   }
 ];

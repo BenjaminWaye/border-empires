@@ -238,8 +238,8 @@ describe("buildWorldStatusSnapshot", () => {
       expect.objectContaining({
         leaderPlayerId: "player-1",
         leaderName: "Nauticus",
-        progressLabel: "7/7 alliance-controlled land · leader 4 tiles · 2 members",
-        selfProgressLabel: "7/7 alliance-controlled land",
+        progressLabel: "7/7 realm-controlled land · largest House 4 tiles · 2 Houses",
+        selfProgressLabel: "7/7 realm-controlled land",
         conditionMet: true
       })
     );

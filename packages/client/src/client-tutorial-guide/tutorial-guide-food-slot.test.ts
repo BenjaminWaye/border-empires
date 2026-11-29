@@ -46,7 +46,7 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   truceStage: "none",
   camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
   grow: () => EMPTY_GUIDE_GROW,
-  allianceStanding: "ALLIANCE",
+  allianceStanding: "SWEAR",
   allianceSeen: false,
   // The drone is ready and fog lies off the coast: before the fix the step marked it and asked for Explore.
   scout: "ready",

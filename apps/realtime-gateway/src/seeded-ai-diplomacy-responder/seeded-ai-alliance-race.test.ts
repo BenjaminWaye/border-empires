@@ -68,7 +68,7 @@ describe("AI alliance answers race", () => {
     expect(acceptAlliance).toHaveBeenCalledTimes(1);
     expect(acceptAlliance).toHaveBeenCalledWith("ai-kara", "a1", expect.anything());
     expect(rejectAlliance).toHaveBeenCalledWith("ai-rasmus", "a2", expect.objectContaining({
-      announcementByPlayerId: expect.objectContaining({ p1: expect.stringContaining("Rasmus is at war with Kara and won't ally with a friend of theirs.") })
+      announcementByPlayerId: expect.objectContaining({ p1: expect.stringContaining("Rasmus is at war with Kara and won't bind itself by oath to a friend of theirs.") })
     }));
   });
 });

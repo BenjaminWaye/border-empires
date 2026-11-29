@@ -51,7 +51,13 @@ When features compete for attention, time or screen space, this order decides:
 
 1. **Optimising and developing your own territory.**
 2. **Strategic conflict at your borders.**
-3. **Social and diplomatic play:** alliances, truces, ganging up on the leader.
+3. **Social and diplomatic play:** fealty, truces, ganging up on the leader.
+   (2026-11-29, owner decision: "No alliances where two members treat each
+   other as equals." What were alliances are now oaths of fealty: every bond
+   has one liege and one sworn House, the offering House picks Swear fealty or
+   Demand fealty whatever the sizes, and the liege is fixed for the life of the
+   bond. Diplomatic Dominance counts a liege's realm. See `game-mechanics.md`,
+   "Fealty (alliances)".)
    (2026-11-29, owner decision, First-15 round 4: rulers can message any
    House, one House at a time, from that House's Diplomacy card, with offers
    shown in the same thread. No bloc or global chat. AI Houses take messages

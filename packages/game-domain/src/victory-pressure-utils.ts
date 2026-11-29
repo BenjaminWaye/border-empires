@@ -41,10 +41,10 @@ export const diplomaticDominanceProgressLabel = (input: {
   leaderControlledTiles: number;
   blocMemberCount: number;
 }): string =>
-  `${input.blocControlledTiles}/${input.targetTiles} alliance-controlled land · leader ${input.leaderControlledTiles} tiles · ${input.blocMemberCount} member${input.blocMemberCount === 1 ? "" : "s"}`;
+  `${input.blocControlledTiles}/${input.targetTiles} realm-controlled land · largest House ${input.leaderControlledTiles} tiles · ${input.blocMemberCount} House${input.blocMemberCount === 1 ? "" : "s"}`;
 
 export const diplomaticDominanceThresholdLabel = (requiredShare: number, targetTiles: number): string =>
-  `Need ${targetTiles} alliance-controlled land tiles (${formatVictoryShare(requiredShare)}) and largest member status`;
+  `Need ${targetTiles} realm-controlled land tiles (${formatVictoryShare(requiredShare)}) and be the realm's largest House`;
 
 export const resourceMonopolyLeader = (
   ownedResourceCountsByPlayerId: Map<string, Record<ResourceType, number>>,

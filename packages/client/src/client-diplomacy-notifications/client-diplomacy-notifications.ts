@@ -13,8 +13,8 @@ import { showDealMarker, type DealAnchorState } from "../client-action-markers/c
 
 type DiplomacyNotificationState = Pick<ClientState, "me" | "notifiedIncomingDiplomacyRequestIds" | "notifiedDiplomacyIdsLoadedFor">;
 
-// An offer reads as fealty only when the gateway recorded it so when it was sent (client-fealty-recorded.ts).
-const offerStanding = (state: Partial<Pick<ClientState, "me">>, request: AllianceRequest): FealtyStanding =>
+// An offer reads with the side the gateway recorded when it was sent (client-fealty-recorded.ts).
+const offerStanding = (state: Partial<Pick<ClientState, "me">>, request: AllianceRequest): FealtyStanding | undefined =>
   recordedFealtyStanding(request.fealty, state.me ?? "", request.fromPlayerId);
 
 // Diplomacy no longer takes over the map with the capture popup: offers wait
@@ -35,10 +35,8 @@ const termsSuffix = (request: AllianceRequest | TruceRequest): string => {
   return terms ? ` (${terms})` : "";
 };
 
-const allianceDetail = (request: AllianceRequest, standing: FealtyStanding = "ALLIANCE"): string =>
-  standing === "ALLIANCE"
-    ? `${senderName(request)} sent an alliance request${termsSuffix(request)}.`
-    : `${senderName(request)} ${incomingAllianceHeadline(standing)}${termsSuffix(request)}.`;
+const allianceDetail = (request: AllianceRequest, standing?: FealtyStanding): string =>
+  `${senderName(request)} ${incomingAllianceHeadline(standing)}${termsSuffix(request)}.`;
 
 // A new truce runs from the offer (offeredTruceEndsAt), so the line says what is left now: "a 12h
 // truce" read wrong when an unseen offer was replayed at login hours later (playtest run 5).
@@ -83,11 +81,11 @@ export const markUnseenRequest = (state: DiplomacyNotificationState, kind: "alli
 
 const allianceBreakDetail = (state: DiplomacyNotificationState, notice: ActiveAllianceBreakView): string =>
   notice.createdByPlayerId === state.me
-    ? `You started a 24h notice to break your alliance with ${notice.otherPlayerName}.`
-    : `${notice.otherPlayerName} started a 24h notice to break your alliance.`;
+    ? `You started a 24h notice to break your oath of fealty with ${notice.otherPlayerName}.`
+    : `${notice.otherPlayerName} started a 24h notice to break your oath of fealty.`;
 
 const completedAllianceBreakDetail = (notice: RecentAllianceBreakView): string =>
-  `Your alliance with ${notice.otherPlayerName} is now broken.`;
+  `Your oath of fealty with ${notice.otherPlayerName} is now broken.`;
 
 export const notifyIncomingAllianceRequest = (
   state: DiplomacyNotificationState,
@@ -199,15 +197,18 @@ type AllianceUpdateNotificationState = Pick<
 > & Partial<Pick<ClientState, "me" | "allianceFealty">> & DealAnchorState;
 
 // Popup title for an ALLIANCE_UPDATE announcement. Besides break notices,
-// announcements now also carry an (AI) answer to an alliance offer, e.g.
-// "Milo declined your alliance offer. Milo is wary of you ...".
+// announcements also carry an answer to a fealty offer, e.g. "Milo declined
+// your fealty. Milo is wary of you ..." (or, from an older gateway, "Milo
+// declined your alliance offer.").
+export const FEALTY_SWORN_TITLE = "Fealty sworn";
+export const FEALTY_REFUSED_TITLE = "Fealty refused";
 export const allianceAnnouncementTitle = (announcement: string): { title: string; tone: "info" | "success" | "warn" } => {
   const normalized = announcement.toLocaleLowerCase();
-  if (normalized.includes("now broken")) return { title: "Alliance broken", tone: "warn" };
-  if (normalized.includes("withdrew the alliance offer")) return { title: "Offer withdrawn", tone: "warn" };
-  if (normalized.includes("declined")) return { title: "Alliance declined", tone: "warn" };
-  if (normalized.includes("accepted")) return { title: "Alliance formed", tone: "success" };
-  return { title: "Alliance break notice", tone: "info" };
+  if (normalized.includes("now broken")) return { title: "Oath broken", tone: "warn" };
+  if (/withdrew the (alliance|fealty) offer/.test(normalized)) return { title: "Offer withdrawn", tone: "warn" };
+  if (normalized.includes("declined")) return { title: FEALTY_REFUSED_TITLE, tone: "warn" };
+  if (normalized.includes("accepted") || normalized.includes("swore fealty")) return { title: FEALTY_SWORN_TITLE, tone: "success" };
+  return { title: "Oath break notice", tone: "info" };
 };
 
 // Applies an ALLIANCE_UPDATE socket message's fields and surfaces its
@@ -232,11 +233,11 @@ export const applyAllianceUpdateMessage = (
   const raw = msg.announcement as string | undefined;
   if (!raw) return;
   // A new ally whose offer this client never saw (another device) reads the alliance's own record.
-  const standing = standingBefore !== "ALLIANCE" ? standingBefore : recordedFealtyLookupFor({ ...state, me: state.me })(counterpart);
+  const standing = standingBefore ?? recordedFealtyLookupFor({ ...state, me: state.me })(counterpart);
   const announcement = fealtyAnnouncement(raw, standing);
   const plain = allianceAnnouncementTitle(raw);
-  const answered = plain.title === "Alliance formed" || plain.title === "Alliance declined";
-  const title = (answered ? fealtyAnswerTitle(plain.title === "Alliance formed", standing) : undefined) ?? plain.title;
+  const answered = plain.title === FEALTY_SWORN_TITLE || plain.title === FEALTY_REFUSED_TITLE;
+  const title = answered ? fealtyAnswerTitle(plain.title === FEALTY_SWORN_TITLE, standing) : plain.title;
   const tone = plain.tone;
   deps.pushFeed(announcement, "alliance", tone === "success" ? "success" : tone);
   if (answeredOutgoing && tone !== "success") deps.showCaptureAlert(title, announcement, tone);

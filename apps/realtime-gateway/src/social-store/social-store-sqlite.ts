@@ -5,7 +5,7 @@ import { applyDiplomacyHistorySchema, loadDiplomacyHistory, saveDiplomacyHistory
 import { applyAiDiplomacyMemorySchema, loadAiDiplomacyMemory, writeAiDiplomacyMemory } from "./social-store-ai-diplomacy-memory.js";
 import { clearSeasonSocialTables, pruneExpiredSocialRows } from "./social-store-sqlite-maintenance.js";
 import type { DiplomacyHistoryEntry } from "../social-state/social-diplomacy-history.js";
-import { addAllianceRow, applyAllianceFealtySchema, fealtyFromJson, saveAllianceRequestRow } from "./social-store-sqlite-alliances.js";
+import { addAllianceRow, applyAllianceFealtySchema, fealtyFromJson, saveAllianceRequestRow, setAllianceFealtyRow } from "./social-store-sqlite-alliances.js";
 import type { AllianceFealty } from "@border-empires/shared";
 // SqliteGatewaySocialStore, extracted out of social-store.ts (already over
 // the repo's 500-line file-size gate and may not grow further -- see
@@ -370,6 +370,10 @@ export class SqliteGatewaySocialStore implements GatewaySocialStore {
 
   addAlliance(playerAId: string, playerBId: string, createdAt: number, fealty?: AllianceFealty): void {
     addAllianceRow(this.db, playerAId, playerBId, createdAt, fealty);
+  }
+
+  setAllianceFealty(playerAId: string, playerBId: string, fealty: AllianceFealty): void {
+    setAllianceFealtyRow(this.db, playerAId, playerBId, fealty);
   }
 
   removeAlliance(playerAId: string, playerBId: string): void {

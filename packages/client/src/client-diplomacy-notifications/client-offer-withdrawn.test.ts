@@ -39,8 +39,8 @@ describe("withdrawn offers", () => {
   it("logs the server's withdraw line as a warning for truces and alliances", () => {
     const d = deps();
     handleDiplomacySocketMessage(state(), { type: "TRUCE_UPDATE", incomingTruceRequests: [], announcement: "Maren withdrew the truce offer." }, d);
-    handleDiplomacySocketMessage(state(), { type: "ALLIANCE_UPDATE", allies: [], incomingAllianceRequests: [], announcement: "Maren withdrew the alliance offer." }, d);
+    handleDiplomacySocketMessage(state(), { type: "ALLIANCE_UPDATE", allies: [], incomingAllianceRequests: [], announcement: "Maren withdrew the fealty offer." }, d);
     expect(d.pushFeed).toHaveBeenNthCalledWith(1, "Maren withdrew the truce offer.", "alliance", "warn");
-    expect(d.pushFeed).toHaveBeenNthCalledWith(2, "Maren withdrew the alliance offer.", "alliance", "warn");
+    expect(d.pushFeed).toHaveBeenNthCalledWith(2, "Maren withdrew the fealty offer.", "alliance", "warn");
   });
 });

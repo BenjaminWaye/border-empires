@@ -1,10 +1,11 @@
 // Free AI peace offers stand until expiry or combat withdraws them from
 // SocialState. Paid counters and alliances are rechecked before settlement:
 // an AI may no longer afford a payment or qualify for the resulting bloc.
-import { diplomacyTermsAreEmpty, emptyDiplomacyTerms, evaluateAiOffer, extensionPricing, returnsPricedTown, swapDiplomacyTerms, truceNeedsTownReturn, type DiplomacyOfferKind, type DiplomacyTerms } from "@border-empires/shared";
+import { type AllianceFealty, diplomacyTermsAreEmpty, emptyDiplomacyTerms, evaluateAiOffer, extensionPricing, returnsPricedTown, swapDiplomacyTerms, truceNeedsTownReturn, type DiplomacyOfferKind, type DiplomacyTerms } from "@border-empires/shared";
 import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 
 import { evaluateAiDiplomacy, type AiDiplomacyContextSource } from "./ai-diplomacy-evaluation.js";
+import { aiIsLiegeOf, evaluationForFealtySide } from "./ai-fealty-side.js";
 
 /** How far past the agreed coin the AI's price may drift before it withdraws: prices follow live income. */
 const COUNTER_PRICE_TOLERANCE = 0.1;
@@ -20,7 +21,7 @@ export type AiOfferRecheck = undefined | { reason: string; withdraw: boolean };
 
 export const recheckAiOffer = async (
   deps: AiOfferRecheckDeps,
-  offer: { aiPlayerId: string; aiName: string; playerId: string; kind: DiplomacyOfferKind; durationHours: 12 | 24; termsFromAi: DiplomacyTerms | undefined; extendsTruce?: boolean }
+  offer: { aiPlayerId: string; aiName: string; playerId: string; kind: DiplomacyOfferKind; durationHours: 12 | 24; termsFromAi: DiplomacyTerms | undefined; extendsTruce?: boolean; fealty?: AllianceFealty }
 ): Promise<AiOfferRecheck> => {
   // Proactive peace is an offer of peace for free, not an invitation to
   // recalculate what the player should pay later. This also honors restored
@@ -32,7 +33,7 @@ export const recheckAiOffer = async (
     deps.fetchAiSnapshot(offer.aiPlayerId),
     deps.requesterSnapshot(offer.playerId).catch(() => undefined)
   ]);
-  const evaluation = evaluateAiDiplomacy({
+  const evaluated = evaluateAiDiplomacy({
     aiPlayerId: offer.aiPlayerId,
     aiName: offer.aiName,
     aiSnapshot,
@@ -40,6 +41,8 @@ export const recheckAiOffer = async (
     requesterSnapshot,
     ...(await deps.diplomacyContext(offer.playerId, offer.aiPlayerId))
   });
+  // An alliance offer is rechecked on the side it named: the AI as liege, or sworn.
+  const evaluation = evaluated && offer.kind === "alliance" ? evaluationForFealtySide(evaluated, aiIsLiegeOf(offer.fealty, offer.aiPlayerId)) : evaluated;
   // Can't judge right now: refuse this time, but leave the offer standing.
   if (!evaluation) return { reason: `${offer.aiName} couldn't confirm the deal right now. Try again shortly.`, withdraw: false };
   // The player's side of the deal is the AI's terms swapped.

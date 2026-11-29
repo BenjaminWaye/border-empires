@@ -6,7 +6,7 @@ const player = (id: string, upgrades: string[] = []) => ({ ...createHumanRuntime
   domainIds: new Set(upgrades), truces: new Set<string>() });
 const ally = (a: ReturnType<typeof player>, b: ReturnType<typeof player>): void => { a.allies.add(b.id); b.allies.add(a.id); };
 
-describe("Envoy Accreditation and Allied Levies scale the House's own economy", () => {
+describe("Envoy Accreditation and Sworn Levies scale the House's own economy", () => {
   it("counts each partner once across mutual alliances and active truces, ignoring barbarians and one-sided pacts", () => {
     const actor = player("p"), a = player("a"), b = player("b"), oneSided = player("c");
     const peers = new Map([actor, a, b, oneSided].map(p => [p.id, p]));
@@ -28,7 +28,7 @@ describe("Envoy Accreditation and Allied Levies scale the House's own economy", 
     expect(afcEnvoyIncomeShare(player("q"), peers).share).toBe(0);
   });
 
-  it("adds 15% manpower per mutual ally for Allied Levies, counting at most three allies", () => {
+  it("adds 15% manpower per mutual ally for Sworn Levies, counting at most three allies", () => {
     const actor = player("p", ["afc-chancery-3"]);
     const allies = Array.from({ length: 5 }, (_, i) => player(`a${i}`));
     const peers = new Map([actor, ...allies].map(p => [p.id, p]));

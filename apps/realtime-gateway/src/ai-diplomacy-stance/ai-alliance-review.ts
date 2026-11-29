@@ -69,8 +69,8 @@ export const createAiAllianceReview = (deps: AiAllianceReviewDeps): (() => Promi
           if (pending.has(allyId)) continue;
           const aiName = deps.playerName(aiId);
           const result = deps.breakAlliance(aiId, allyId, {
-            [allyId]: `${aiName} started a 24h notice to leave your alliance: it no longer leads an alliance this large, and won't help anyone else toward Diplomatic Dominance.`,
-            [aiId]: `You started a 24h notice to leave your alliance with ${deps.playerName(allyId)}.`
+            [allyId]: `${aiName} started a 24h notice to break its oath of fealty with you: it is no longer the largest House in a realm this large, and won't help anyone else toward Diplomatic Dominance.`,
+            [aiId]: `You started a 24h notice to break your oath of fealty with ${deps.playerName(allyId)}.`
           });
           deps.recordGatewayEvent(result.ok ? "info" : "warn", "gateway_ai_alliance_left", {
             aiPlayerId: aiId,
@@ -90,8 +90,8 @@ export const createAiAllianceReview = (deps: AiAllianceReviewDeps): (() => Promi
           for (const allyId of view ? weakNeighboursToLeave(aiId, stillAllied, tilesOf, view, atWarWith) : []) {
             const aiName = deps.playerName(aiId);
             const result = deps.breakAlliance(aiId, allyId, {
-              [allyId]: `${aiName} started a 24h notice to leave your alliance: it would rather take your land. Fortify the towns and resources on your border with them to keep the alliance.`,
-              [aiId]: `You started a 24h notice to leave your alliance with ${deps.playerName(allyId)}.`
+              [allyId]: `${aiName} started a 24h notice to break its oath of fealty with you: it would rather take your land. Fortify the towns and resources on your border with them to keep the oath.`,
+              [aiId]: `You started a 24h notice to break your oath of fealty with ${deps.playerName(allyId)}.`
             });
             deps.recordGatewayEvent(result.ok ? "info" : "warn", "gateway_ai_alliance_left_weak_neighbour", {
               aiPlayerId: aiId,

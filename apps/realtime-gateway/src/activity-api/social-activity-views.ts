@@ -12,7 +12,12 @@ import type { SocialStoreSnapshot } from "../social-store/social-store.js";
 
 export const activeAlliancesView = (snapshot: SocialStoreSnapshot): SocialAlliancePairView[] =>
   snapshot.allianceRecords
-    .map(({ playerAId, playerBId, createdAt }) => ({ playerA: playerAId, playerB: playerBId, since: createdAt }))
+    .map(({ playerAId, playerBId, createdAt, fealty }) => ({
+      playerA: playerAId,
+      playerB: playerBId,
+      since: createdAt,
+      ...(fealty?.liegePlayerId ? { liege: fealty.liegePlayerId } : {})
+    }))
     .sort((a, b) => a.since - b.since);
 
 // `activeAllianceBreaks` (not `completedAllianceBreaks`) is the right source

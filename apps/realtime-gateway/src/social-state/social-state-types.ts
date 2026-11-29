@@ -5,7 +5,9 @@ import type { ResourceTradeOfferStore } from "../resource-trade/resource-trade-s
 // are just the shapes createSocialState operates on plus small pure helpers
 // shared by its request/truce lookups.
 import type { PersonalActivityDiplomacyCard } from "@border-empires/game-domain";
-import type { AllianceFealty, AllianceFealtyStanding, DiplomacyTerms } from "@border-empires/shared";
+import type { AllianceFealty, AllianceFealtyStanding, DiplomacyTerms, SwornFealty } from "@border-empires/shared";
+
+import { fealtyAnswerLines } from "../alliance-fealty/fealty-answer-lines.js";
 
 import type { SocialOfferCooldown, SocialOfferKind } from "./social-offer-cooldowns.js";
 import type { DiplomacyHistoryEntry, StoredDiplomacyHistoryEntry } from "./social-diplomacy-history.js";
@@ -197,7 +199,7 @@ export type SocialOfferOptions = {
   note?: string;
   /** Address the target by id instead of display name (e.g. an AI's counter-offer back to the requester). */
   targetPlayerId?: string;
-  /** An alliance offer: the standing its deal button showed, recorded as sent. Absent (an older client): measured from the board. */
+  /** An alliance offer: the side its deal button showed (Swear / Demand fealty), recorded as sent. Absent: the liege is picked from sizes. */
   fealtyStanding?: AllianceFealtyStanding;
 };
 
@@ -263,13 +265,20 @@ export type SocialState = {
    */
   takeStaleOfferSync: () => SocialSyncResult | undefined;
   /**
-   * How new alliance offers record fealty (sender, target): wired once the
-   * season leaderboard is available. Unset, offers record near-equals.
+   * Who is liege in an alliance offer that names no side (an older client, an
+   * AI counter with no record), from sizes when sent: wired once the season
+   * leaderboard is available. Unset, the id that sorts first is liege.
    */
   setFealtyLookup: (lookup: SocialFealtyLookup) => void;
+  /**
+   * Gives every alliance and pending offer stored without a liege (before
+   * 2026-11-29) one from `lookup`, once, and persists it. Returns how many.
+   */
+  settleLegacyLieges: (lookup: SocialFealtyLookup) => { alliances: number; requests: number };
 };
 
-export type SocialFealtyLookup = (fromPlayerId: string, toPlayerId: string) => AllianceFealty;
+/** Always names one of the two Houses: no treaty is between equals. */
+export type SocialFealtyLookup = (fromPlayerId: string, toPlayerId: string) => SwornFealty;
 
 export type SocialStateSink = {
   upsertPlayer: (playerId: string, name: string) => void;
@@ -280,6 +289,8 @@ export type SocialStateSink = {
   saveTruceRequest: (request: SocialTruceRequest) => void;
   deleteTruceRequest: (requestId: string) => void;
   addAlliance: (playerAId: string, playerBId: string, createdAt: number, fealty?: AllianceFealty) => void;
+  /** Records an existing alliance's liege (social-state-legacy-lieges.ts). */
+  setAllianceFealty?: (playerAId: string, playerBId: string, fealty: AllianceFealty) => void;
   removeAlliance: (playerAId: string, playerBId: string) => void;
   saveAllianceBreak: (notice: SocialAllianceBreak) => void;
   removeAllianceBreak: (playerAId: string, playerBId: string) => void;
@@ -319,11 +330,15 @@ export type SocialStateInitial = {
  * "declined": the client picks the warn tone and the popup title off it.
  */
 export const declinedOfferAnnouncements = (
-  request: { fromPlayerId: string; durationHours?: number },
+  request: { fromPlayerId: string; durationHours?: number; fealty?: AllianceFealty },
   declinerName: string,
   given: Partial<Record<string, string>> | undefined
 ): Partial<Record<string, string>> =>
-  given ?? { [request.fromPlayerId]: `${declinerName} declined your ${request.durationHours ? `${request.durationHours}h truce` : "alliance"} offer.` };
+  given ?? {
+    [request.fromPlayerId]: request.durationHours
+      ? `${declinerName} declined your ${request.durationHours}h truce offer.`
+      : fealtyAnswerLines({ proposerName: "", answererName: declinerName, answererIsLiege: request.fealty?.liegePlayerId !== request.fromPlayerId, accepted: false }).toProposer
+  };
 
 /**
  * The line the recipient gets when the server takes an offer back on the
@@ -335,12 +350,16 @@ export const withdrawnOfferAnnouncements = (
   kind: "truce" | "alliance",
   request: { toPlayerId: string },
   senderName: string
-): Partial<Record<string, string>> => ({ [request.toPlayerId]: `${senderName} withdrew the ${kind} offer.` });
+): Partial<Record<string, string>> => ({ [request.toPlayerId]: `${senderName} withdrew the ${kind === "truce" ? "truce" : "fealty"} offer.` });
 
-/** Both Houses hear about a new alliance; before, a human's accept told the proposer nothing (playtest 2026-11-16). */
+/** Both Houses hear about a new bond of fealty; before, a human's accept told the proposer nothing (playtest 2026-11-16). */
 export const acceptedAllianceAnnouncements = (
   proposer: { id: string; name: string },
   accepter: { id: string; name: string },
-  given: Partial<Record<string, string>> | undefined
-): Partial<Record<string, string>> =>
-  given ?? { [proposer.id]: `${accepter.name} accepted your alliance offer.`, [accepter.id]: `You accepted ${proposer.name}'s alliance offer.` };
+  given: Partial<Record<string, string>> | undefined,
+  fealty?: AllianceFealty
+): Partial<Record<string, string>> => {
+  if (given) return given;
+  const lines = fealtyAnswerLines({ proposerName: proposer.name, answererName: accepter.name, answererIsLiege: fealty?.liegePlayerId !== proposer.id, accepted: true });
+  return { [proposer.id]: lines.toProposer, [accepter.id]: lines.toAnswerer };
+};

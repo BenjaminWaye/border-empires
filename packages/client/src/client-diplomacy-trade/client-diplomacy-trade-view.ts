@@ -1,4 +1,4 @@
-import { truceNeedsTownReturn, type ReturnableTown } from "@border-empires/shared";
+import { pricingForFealtySide, truceNeedsTownReturn, type ReturnableTown } from "@border-empires/shared";
 import { RESOURCE_SUPPLY_TRADE_DAYS, spendableCoin, hasRecurringCoin, TRADABLE_SUPPLY_RESOURCES, supplyResourceLabel, evaluateResourceTradeOffer, hasResourceSupplyOffer, supplyAgreementLimitMessage } from "@border-empires/shared";
 // Pure view logic for the diplomacy trade screen: what the verdict line says
 // and whether the offer can be sent. Uses the same shared pricing rules the
@@ -50,7 +50,10 @@ export type DiplomacyStanceReply = {
       /** The tile counts are absent from a gateway older than the war tally. */
       war?: { atWar: boolean; aiWinning: boolean; aiLosing: boolean; tilesTakenFromAi?: number; tilesTakenByAi?: number };
       truceRefusal?: string;
+      /** Why you can't swear fealty to it (it won't be your liege). */
       allianceRefusal?: string;
+      /** Why you can't demand its fealty; absent from a gateway older than two-sided fealty prices. */
+      aiSwornRefusal?: string;
       pricing?: AiDiplomacyPricing;
       /** Absent from a gateway older than gifts. */
       gift?: AiGiftView;
@@ -61,8 +64,8 @@ export type DiplomacyStanceReply = {
 
 export type DiplomacyAttitude = "FURIOUS" | "ANNOYED" | "CAUTIOUS" | "PLEASED" | "FRIENDLY";
 
-/** What an alliance obliges both sides to (game-mechanics.md Alliances; the break notice and bloc rules). */
-export const ALLIANCE_OBLIGATIONS = "Allies can't attack each other. Their land counts as one bloc toward Diplomatic Dominance, won by its largest member. Breaking it takes 24 hours' notice.";
+/** What an oath of fealty obliges both sides to (game-mechanics.md Fealty; the break notice and realm rules). */
+export const ALLIANCE_OBLIGATIONS = "A liege and its sworn House can't attack each other. Their land counts as one realm toward Diplomatic Dominance, won by its largest House. Breaking the oath takes 24 hours' notice.";
 
 export const ATTITUDE_LABEL: Record<DiplomacyAttitude, string> = {
   FURIOUS: "Furious",
@@ -128,13 +131,23 @@ export const warTallyHtml = (reply: DiplomacyStanceReply | undefined, targetName
 /** "gift": coin for goodwill alone (client-diplomacy-gift-view.ts). "trade": an independent resource supply trade.
  * extendsTruce: a truce with this empire is running, so a truce offer extends it. */
 export type TradeKind = DiplomacyOfferKind | "trade" | "gift";
-export type TradeSelection = { kind: TradeKind; durationHours: 12 | 24; terms: DiplomacyTerms; extendsTruce?: boolean };
+/** `fealty`: a fealty offer's side (Swear: the AI would be liege; Demand: it would be sworn), which the AI prices separately. */
+export type TradeSelection = { kind: TradeKind; durationHours: 12 | 24; terms: DiplomacyTerms; extendsTruce?: boolean; fealty?: FealtyStanding };
 
 const extendsTruce = (selection: TradeSelection): boolean => selection.kind === "truce" && selection.extendsTruce === true;
 
-/** The AI's prices for this offer: an extension never has the AI pay (shared extensionPricing, as the gateway decides). */
+/**
+ * The AI's prices for this offer: an extension never has the AI pay (shared
+ * extensionPricing, as the gateway decides), and Demand fealty is the AI's
+ * price to swear to you (shared pricingForFealtySide).
+ */
 export const pricingFor = (pricing: AiDiplomacyPricing, selection: TradeSelection): AiDiplomacyPricing =>
-  extendsTruce(selection) ? extensionPricing(pricing) : pricing;
+  extendsTruce(selection) ? extensionPricing(pricing)
+    : selection.kind === "alliance" ? pricingForFealtySide(pricing, selection.fealty !== "DEMAND") : pricing;
+
+/** Why the AI refuses this fealty offer's side: as liege (you swear), or as sworn (you demand). */
+const fealtyRefusal = (reply: { allianceRefusal?: string; aiSwornRefusal?: string }, selection: TradeSelection): string | undefined =>
+  selection.fealty === "DEMAND" ? reply.aiSwornRefusal : reply.allianceRefusal;
 
 export type TradeVerdict = {
   tone: "good" | "bad" | "neutral";
@@ -154,12 +167,12 @@ const offerLabel = (selection: TradeSelection, fealty: FealtyStanding): string =
  */
 export const allianceTributeNote = (reply: DiplomacyStanceReply | undefined, selection: TradeSelection): string => {
   if (selection.kind !== "alliance" || !reply?.found || !reply.ai || !reply.attitude || !reply.gift) return "";
-  const required = reply.pricing ? requiredForOffer(reply.pricing, "alliance", selection.durationHours) : null;
+  const required = reply.pricing ? requiredForOffer(pricingFor(reply.pricing, selection), "alliance", selection.durationHours) : null;
   if (required === null || reply.attitude.score >= ATTITUDE_MIN_SCORE.PLEASED) return "";
   const winOver = giftToReach(reply.gift, reply.attitude.score, ATTITUDE_MIN_SCORE.PLEASED);
   if (winOver === undefined) return "";
   const rest = Math.max(0, required - winOver);
-  return ` Its price is tribute: about ${winOver} coin to win it over${rest > 0 ? `, plus ${rest} for the alliance` : ""}.`;
+  return ` Its price is tribute: about ${winOver} coin to win it over${rest > 0 ? `, plus ${rest} for the oath` : ""}.`;
 };
 
 export const formatOfferCooldown = (remainingMs: number): string => `${Math.max(1, Math.ceil(remainingMs / 60_000))}m`;
@@ -194,14 +207,14 @@ export const tradeVerdict = (input: {
   nowMs?: number;
   /** Your active supply agreements; at the limit, a deal with resource supply can't be sent. */
   ownSupplyAgreements?: number;
-  /** Your standing with the target by size: an unequal alliance is sworn or demanded fealty (client-fealty.ts). */
+  /** The fealty offer's side: Swear or Demand fealty (client-fealty.ts); else the selection's. */
   fealty?: FealtyStanding;
 }): TradeVerdict => {
   const { targetName, reply, selection, own } = input;
-  const fealty = input.fealty ?? "ALLIANCE";
+  const fealty = input.fealty ?? selection.fealty ?? "SWEAR";
   const kind = selection.kind;
   if (kind === "gift") return giftVerdict(input);
-  // What an alliance binds you to, said plainly (Playtest Run 4: Henrik couldn't tell what he had signed up for).
+  // What an oath of fealty binds you to, said plainly (Playtest Run 4: Henrik couldn't tell what he had signed up for).
   const binds = kind === "alliance" ? ` ${ALLIANCE_OBLIGATIONS}` : "";
   const sendLabel =
     kind === "trade" ? "Offer resource trade" : kind === "alliance" ? allianceActionLabel(fealty) : extendsTruce(selection) ? `Offer ${selection.durationHours}h extension` : `Offer ${selection.durationHours}h truce`;
@@ -252,10 +265,10 @@ export const tradeVerdict = (input: {
   const tribute = allianceTributeNote(reply, selection) + (pledged > spare ? ` It counts Coin per day only up to your spare income (${spare * 24}/day).` : "");
   if (verdict.accepts) return { tone: "good", text: `${targetName} would accept ${offerLabel(selection, fealty)} on these terms.${tribute}${binds}`, canSend: true, sendLabel };
   if (verdict.reason === "refuses") {
-    const refusal = kind === "alliance" ? reply.allianceRefusal : reply.truceRefusal;
+    const refusal = kind === "alliance" ? fealtyRefusal(reply, { ...selection, fealty }) : reply.truceRefusal;
     return { tone: "bad", text: refusal ?? `${targetName} won't agree to ${offerLabel(selection, fealty)} at any price right now.`, canSend: true, sendLabel };
   }
-  if (verdict.reason === "aiWontPay") return { tone: "bad", text: `${targetName} won't give anything to join an alliance.`, canSend: true, sendLabel };
+  if (verdict.reason === "aiWontPay") return { tone: "bad", text: `${targetName} won't give anything to enter a bond of fealty.`, canSend: true, sendLabel };
   if (verdict.reason === "aiCannotPay") return { tone: "bad", text: `${targetName} ${cannotPayText(verdict.missing, reply.pricing.aiSpareCoinPerHour)}`, canSend: true, sendLabel };
   const required = requiredForOffer(pricing, kind, selection.durationHours, selection.terms) ?? 0;
   // An extension costs a content AI nothing, and it never pays for one: the shortfall is only what was asked of it.

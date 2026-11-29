@@ -26,7 +26,8 @@ import {
   type SocialTruceBreakRecord,
   type SocialTruceRequest
 } from "./social-state-types.js";
-import { allianceFealtyFromStanding, diplomacyTermsAreEmpty, type AllianceFealty, type DiplomacyTerms } from "@border-empires/shared";
+import { allianceFealtyFromStanding, allianceFealtyFromTiles, diplomacyTermsAreEmpty, hasLiege, type AllianceFealty, type DiplomacyTerms } from "@border-empires/shared";
+import { settleLegacyLieges } from "./social-state-legacy-lieges.js";
 import { loadSocialStateInitial } from "./social-state-initial.js";
 
 import { buildUpdatePayloads } from "./social-state-payloads.js";
@@ -78,7 +79,7 @@ export const createSocialState = (options: {
   const allianceRequests = new Map<string, SocialAllianceRequest>();
   // Each alliance's recorded fealty by pair (alliance-fealty.ts): bounded by the alliances, dropped when one ends.
   const allianceFealtyByPair = new Map<string, AllianceFealty>();
-  let fealtyLookup: SocialFealtyLookup = () => ({ liegePlayerId: null });
+  let fealtyLookup: SocialFealtyLookup = (a, b) => allianceFealtyFromTiles({ id: a, tiles: undefined }, { id: b, tiles: undefined });
   const allianceBreaksByPair = new Map<string, SocialAllianceBreak>();
   const completedAllianceBreaks = new Map<string, SocialCompletedAllianceBreak>();
   const truceRequests = new Map<string, SocialTruceRequest>();
@@ -103,7 +104,7 @@ export const createSocialState = (options: {
     const remainingMs = offerCooldowns.remainingMs(kind, fromPlayerId, target.id);
     if (remainingMs <= 0) return undefined;
     const code = kind === "truce" ? "TRUCE_OFFER_COOLDOWN" : "ALLIANCE_OFFER_COOLDOWN";
-    return { ok: false, code, message: `You can offer ${target.name} ${kind === "truce" ? "a truce" : "an alliance"} again in ${formatCooldownRemaining(remainingMs)}.` };
+    return { ok: false, code, message: `You can offer ${target.name} ${kind === "truce" ? "a truce" : "fealty"} again in ${formatCooldownRemaining(remainingMs)}.` };
   };
 
   const ensurePlayer = (playerId: string, fallbackName?: string): SocialPlayerRecord => {
@@ -230,7 +231,7 @@ export const createSocialState = (options: {
       const existingRequest = findAllianceRequestBetweenPlayers(allianceRequests.values(), actor.id, target.id);
       if (existingRequest) {
         const message =
-          existingRequest.fromPlayerId === actor.id ? "alliance request already pending" : "that player already sent you an alliance request";
+          existingRequest.fromPlayerId === actor.id ? "fealty offer already pending" : "that player already sent you a fealty offer";
         return { ok: false, code: "ALLIANCE_REQUEST_PENDING", message };
       }
       const allianceCooldownError = offerCooldownError("alliance", actor.id, target);
@@ -244,7 +245,7 @@ export const createSocialState = (options: {
         toName: target.name,
         ...termsField(offerOptions?.terms),
         ...(offerOptions?.note ? { note: offerOptions.note } : {}),
-        // As the sender's button worded it; an older client's offer is measured from the board.
+        // The side the sender's button showed; an offer naming none gets its liege from sizes. Never equals.
         fealty: offerOptions?.fealtyStanding ? allianceFealtyFromStanding(offerOptions.fealtyStanding, actor.id, target.id) : fealtyLookup(actor.id, target.id)
       };
       allianceRequests.set(request.id, request);
@@ -266,19 +267,19 @@ export const createSocialState = (options: {
         sink?.deleteAllianceRequest(requestId);
         return { ok: false, code: "ALLIANCE_REQUEST_INVALID", message: "request sender offline/unknown" };
       }
-      // The alliance keeps the standing its offer was sent with; an offer from before that was recorded keeps none.
-      if (sink?.commitAcceptedAlliance) sink.commitAcceptedAlliance(requestId, actor.id, from.id, now(), request.fealty);
-      else { sink?.addAlliance(actor.id, from.id, now(), request.fealty); sink?.deleteAllianceRequest(requestId); sink?.removeCompletedAllianceBreak(actor.id, from.id); }
+      // The bond keeps the liege its offer was sent with; an offer stored without one gets one now, for good.
+      const fealty = hasLiege(request.fealty) ? request.fealty : fealtyLookup(from.id, actor.id);
+      if (sink?.commitAcceptedAlliance) sink.commitAcceptedAlliance(requestId, actor.id, from.id, now(), fealty);
+      else { sink?.addAlliance(actor.id, from.id, now(), fealty); sink?.deleteAllianceRequest(requestId); sink?.removeCompletedAllianceBreak(actor.id, from.id); }
       actor.allies.add(from.id);
       from.allies.add(actor.id);
-      if (request.fealty) allianceFealtyByPair.set(pairKey(actor.id, from.id), { ...request.fealty });
-      else allianceFealtyByPair.delete(pairKey(actor.id, from.id));
-      diplomacyHistory.recordPair(actor.id, from.id, "ALLIANCE_FORMED", now(), fealtyField(request.fealty));
+      allianceFealtyByPair.set(pairKey(actor.id, from.id), { ...fealty });
+      diplomacyHistory.recordPair(actor.id, from.id, "ALLIANCE_FORMED", now(), fealtyField(fealty));
       allianceRequests.delete(requestId);
       completedAllianceBreaks.delete(pairKey(actor.id, from.id));
       settlingRequestIds.delete(requestId);
       const notifyPlayerIds = [actor.id, from.id];
-      return { ok: true, notifyPlayerIds, payloadsByPlayerId: updatePayloadsFor(notifyPlayerIds, undefined, acceptedAllianceAnnouncements(from, actor, announcementByPlayerId)) };
+      return { ok: true, notifyPlayerIds, payloadsByPlayerId: updatePayloadsFor(notifyPlayerIds, undefined, acceptedAllianceAnnouncements(from, actor, announcementByPlayerId, fealty)) };
     },
     rejectAlliance(playerId, requestId, options) {
       sweepExpired();
@@ -481,6 +482,7 @@ export const createSocialState = (options: {
     activeTruceEndsAt: (playerAId, playerBId) => activeTruceBetween(playerAId, playerBId, trucesByPair, now())?.endsAt,
     activeTrucePairs: () => (sweepExpired(), [...trucesByPair.values()].map((truce): [string, string] => [truce.playerAId, truce.playerBId])),
     activeTruces: () => (sweepExpired(), [...trucesByPair.values()].map((truce) => ({ ...truce }))),
-    setFealtyLookup: (lookup) => { fealtyLookup = lookup; }
+    setFealtyLookup: (lookup) => { fealtyLookup = lookup; },
+    settleLegacyLieges: (lookup) => settleLegacyLieges({ playersById, allianceFealtyByPair, allianceRequests, sink }, lookup)
   };
 };

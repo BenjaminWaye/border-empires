@@ -1,36 +1,31 @@
-// Fealty wording for unequal alliances (owner decision 2026-11-27). Playtesters
-// read alliances with the biggest empires as cheap and generic, but an alliance
-// bloc's land wins Diplomatic Dominance for its largest member only
-// (season-victory-objectives.ts). So when one side is clearly the bigger
-// empire, the alliance reads as fealty: the smaller House swears it, the
-// larger demands it. Near-equals keep "Alliance". Wording only: the treaty,
-// its rules and AI pricing are the same alliance as before.
+// Fealty wording. Owner decisions 2026-11-27 and 2026-11-29: every treaty
+// between two Houses is fealty, with one liege and one sworn House; there are
+// no alliances between equals. Internally it is still the alliance (`allies`,
+// ALLIANCE_* messages); only the meaning and the words changed.
 //
-// "Clearly" is FEALTY_SIZE_RATIO (shared alliance-fealty.ts) on the
-// leaderboard's garrisoned (settled) tile count: the size the Diplomacy list
-// shows each empire with, and the count AI Houses compare when deciding who
-// leads a bloc. Live sizes here only word the deal screen for a NEW offer; the
-// gateway records the standing when an offer is sent, and every other surface
-// reads that record (client-fealty-recorded.ts, owner decision 2026-11-27).
+// The sender picks the side on the deal screen: Swear fealty (you become the
+// sworn House) or Demand fealty (you become liege), whatever the sizes. The
+// gateway records the liege when the offer is sent and it never changes, so
+// every list, bar, status and Chronicle row reads that record
+// (client-fealty-recorded.ts), never live sizes. Live sizes here only pick the
+// deal screen's starting side for a NEW offer.
 import { FEALTY_SIZE_RATIO } from "@border-empires/shared";
 
 export { FEALTY_SIZE_RATIO };
 
+/** Your side of a bond of fealty with another House. SWEAR: they are (or would be) your liege. DEMAND: you are theirs. */
+export type FealtyStanding = "SWEAR" | "DEMAND";
+
 /**
- * Your side of an alliance with another empire. SWEAR: you are clearly the
- * smaller and would swear fealty. DEMAND: you are clearly the larger and
- * would demand it. ALLIANCE: near-equals, or a size is unknown.
+ * Your side with another House, or undefined when there is none to show: no
+ * bond or offer, or a bond stored before every treaty had a liege that the
+ * gateway has not yet given one (it reads "Bound by oath" until then).
  */
-export type FealtyStanding = "SWEAR" | "DEMAND" | "ALLIANCE";
+export type FealtyLookup = (otherPlayerId: string | undefined) => FealtyStanding | undefined;
 
-export type FealtyLookup = (otherPlayerId: string | undefined) => FealtyStanding;
-
-export const fealtyStanding = (mine: number | undefined, theirs: number | undefined): FealtyStanding => {
-  if (mine === undefined || theirs === undefined) return "ALLIANCE";
-  if (theirs > 0 && theirs >= mine * FEALTY_SIZE_RATIO) return "SWEAR";
-  if (mine > 0 && mine >= theirs * FEALTY_SIZE_RATIO) return "DEMAND";
-  return "ALLIANCE";
-};
+/** The deal screen's starting side by size: swear to a House at least your size, demand fealty of a smaller one. */
+export const fealtyStanding = (mine: number | undefined, theirs: number | undefined): FealtyStanding =>
+  (mine ?? 0) > (theirs ?? 0) ? "DEMAND" : "SWEAR";
 
 type SizedEntry = { id: string; tiles: number };
 export type FealtyState = {
@@ -45,44 +40,42 @@ const tilesOf = (state: FealtyState, playerId: string): number | undefined => {
   return entry?.tiles;
 };
 
-/** Your standing with each empire, from the client's live leaderboard. */
+/** The deal screen's starting side with each House, from the client's live leaderboard. Not a record: only for a new offer. */
 export const fealtyLookupFor = (state: FealtyState): FealtyLookup => (otherPlayerId) =>
-  !otherPlayerId || !state.me || otherPlayerId === state.me ? "ALLIANCE" : fealtyStanding(tilesOf(state, state.me), tilesOf(state, otherPlayerId));
+  !otherPlayerId || !state.me || otherPlayerId === state.me ? undefined : fealtyStanding(tilesOf(state, state.me), tilesOf(state, otherPlayerId));
 
-/** The send button for an alliance offer. */
-export const allianceActionLabel = (standing: FealtyStanding): string =>
-  standing === "SWEAR" ? "Swear fealty" : standing === "DEMAND" ? "Demand fealty" : "Propose alliance";
+/** The send button for a fealty offer. */
+export const allianceActionLabel = (standing: FealtyStanding): string => (standing === "SWEAR" ? "Swear fealty" : "Demand fealty");
 
-/** The treaty's short name: the deal screen's button and deal line, and the Diplomacy list's offer rows. */
-export const allianceTreatyLabel = (standing: FealtyStanding): string =>
-  standing === "SWEAR" ? "Swear fealty" : standing === "DEMAND" ? "Demand fealty" : "Alliance";
+/** The treaty's short name: the deal screen's buttons and deal line, and the Diplomacy list's offer rows. */
+export const allianceTreatyLabel = (standing: FealtyStanding | undefined): string =>
+  standing === "SWEAR" ? "Swear fealty" : standing === "DEMAND" ? "Demand fealty" : "Oath of fealty";
 
 /** "would accept ___ on these terms": the offer you are making. */
-export const allianceOfferPhrase = (standing: FealtyStanding): string =>
-  standing === "SWEAR" ? "your fealty" : standing === "DEMAND" ? "your demand for fealty" : "an alliance";
+export const allianceOfferPhrase = (standing: FealtyStanding | undefined): string =>
+  standing === "SWEAR" ? "your fealty" : standing === "DEMAND" ? "your demand for fealty" : "an oath of fealty";
 
-/** What a sender's alliance offer says to you, after their name. `standing` is yours with the sender. */
-export const incomingAllianceHeadline = (standing: FealtyStanding): string =>
-  standing === "SWEAR" ? "demands your fealty" : standing === "DEMAND" ? "swears fealty" : "proposes an alliance";
+/** What a sender's fealty offer says to you, after their name. `standing` is yours with the sender. */
+export const incomingAllianceHeadline = (standing: FealtyStanding | undefined): string =>
+  standing === "SWEAR" ? "demands your fealty" : standing === "DEMAND" ? "swears fealty" : "offers an oath of fealty";
 
 /** An incoming offer's short label in the Diplomacy list. */
-export const incomingAllianceLabel = (standing: FealtyStanding): string =>
-  standing === "SWEAR" ? "Demands fealty" : standing === "DEMAND" ? "Swears fealty" : "Alliance";
+export const incomingAllianceLabel = (standing: FealtyStanding | undefined): string =>
+  standing === "SWEAR" ? "Demands fealty" : standing === "DEMAND" ? "Swears fealty" : "Oath offered";
 
 /** Your own pending offer's short label in the Diplomacy list. */
-export const sentAllianceLabel = (standing: FealtyStanding): string =>
-  standing === "SWEAR" ? "Fealty offered" : standing === "DEMAND" ? "Fealty demanded" : "Alliance";
+export const sentAllianceLabel = (standing: FealtyStanding | undefined): string =>
+  standing === "SWEAR" ? "Fealty offered" : standing === "DEMAND" ? "Fealty demanded" : "Oath offered";
 
 /** Alert title once your offer has gone out. */
-export const allianceOfferedTitle = (standing: FealtyStanding): string =>
-  standing === "SWEAR" ? "Fealty offered" : standing === "DEMAND" ? "Fealty demanded" : "Alliance offered";
+export const allianceOfferedTitle = (standing: FealtyStanding | undefined): string => sentAllianceLabel(standing);
 
 /** Feed line once your offer has gone out. */
-export const allianceOfferedLine = (standing: FealtyStanding, targetName: string | undefined): string => {
+export const allianceOfferedLine = (standing: FealtyStanding | undefined, targetName: string | undefined): string => {
   const to = targetName ? (standing === "DEMAND" ? ` of ${targetName}` : ` to ${targetName}`) : "";
   return `${allianceOfferedTitle(standing)}${to}.`;
 };
 
-/** An ally's status: the Diplomacy list, the deal's pact line, the tile menu and the profile. */
-export const allyStatusLabel = (standing: FealtyStanding): string =>
-  standing === "SWEAR" ? "Your liege" : standing === "DEMAND" ? "Sworn to you" : "Ally";
+/** A bound House's status: the Diplomacy list, the deal's pact line, the tile menu and the profile. */
+export const allyStatusLabel = (standing: FealtyStanding | undefined): string =>
+  standing === "SWEAR" ? "Your liege" : standing === "DEMAND" ? "Sworn to you" : "Bound by oath";

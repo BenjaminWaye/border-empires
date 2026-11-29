@@ -279,7 +279,7 @@ export const explainActionFailureFromServer = (
   if (code === "BARRIER") return "Action blocked: only land tiles can be claimed or attacked.";
   if (code === "AETHER_WALL_BLOCKED") return "Action blocked: that border is sealed by an Aether Wall.";
   if (code === "SHIELDED") return "Action blocked: that empire is still under spawn protection.";
-  if (code === "ALLY_TARGET") return "Action blocked: you cannot attack an allied or truced empire.";
+  if (code === "ALLY_TARGET") return "Action blocked: you cannot attack a House bound to you by fealty or truce.";
   if (code === "TRUCE_TARGET") return "Cannot offer truce: target not found.";
   if (code === "TRUCE_EXISTS") return `Cannot offer truce: ${message}.`;
   if (code === "TRUCE_EXTENSION_CAP") return `Cannot extend truce: ${message}.`;

@@ -96,8 +96,8 @@ describe("GET /api/activity", () => {
     ]);
     expect(body.dailyStory[0]).toEqual({
       type: "ALLIANCE_BROKEN",
-      headline: "Alliance Broken",
-      text: "Alice has broken their alliance with p5.",
+      headline: "Oath Broken",
+      text: "Alice has broken their oath of fealty with p5.",
       significance: 80,
       players: ["Alice", "p5"]
     });

@@ -51,7 +51,7 @@ const input = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   truceStage: "none",
   camp: noCamp,
   grow: () => EMPTY_GUIDE_GROW,
-  allianceStanding: "ALLIANCE",
+  allianceStanding: "SWEAR",
   allianceSeen: false,
   scout: "ready",
   exploreTarget: () => undefined,

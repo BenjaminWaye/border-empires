@@ -42,7 +42,7 @@ export const offerRequest = (input: OfferRequestInput): OfferRequest => {
     ...input.note
   };
   if (input.kind === "alliance") {
-    return { payload: { type: "ALLIANCE_REQUEST", ...shared, fealtyStanding: input.fealty }, notSignedInMessage: "Finish sign-in before sending alliance requests." };
+    return { payload: { type: "ALLIANCE_REQUEST", ...shared, fealtyStanding: input.fealty }, notSignedInMessage: "Finish sign-in before sending fealty offers." };
   }
   return { payload: { type: "TRUCE_REQUEST", ...shared, durationHours: input.durationHours }, notSignedInMessage: "Finish sign-in before sending truce offers." };
 };

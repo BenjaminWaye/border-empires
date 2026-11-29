@@ -18,7 +18,7 @@ describe("an empire at war with you", () => {
       colorOf: () => "#123456",
       nowMs: 0
     });
-    expect(shown.map((t) => [t.id, t.stance, t.label])).toEqual([["w", "war", "WAR"], ["a", "ally", "ALLY"], ["b", "met", "NO PACT"]]);
+    expect(shown.map((t) => [t.id, t.stance, t.label])).toEqual([["w", "war", "WAR"], ["a", "ally", "FEALTY"], ["b", "met", "NO PACT"]]);
   });
 
   it("reads War first on the Diplomacy list, with its count named as garrisoned tiles", () => {

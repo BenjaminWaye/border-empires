@@ -73,7 +73,7 @@ describe("weak-neighbour re-check in the alliance review", () => {
     const { review, breakAlliance } = setup(["ai"]);
     await review();
     expect(breakAlliance).toHaveBeenCalledWith("ai", "ally", expect.objectContaining({
-      ally: "ai started a 24h notice to leave your alliance: it would rather take your land. Fortify the towns and resources on your border with them to keep the alliance."
+      ally: "ai started a 24h notice to break its oath of fealty with you: it would rather take your land. Fortify the towns and resources on your border with them to keep the oath."
     }));
   });
 
