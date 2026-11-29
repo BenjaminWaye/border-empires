@@ -145,6 +145,11 @@ export const nextNonBootstrapMessage = async (
     if (message.type === "SCOUT_DRONE" && message.flight === null) {
       continue;
     }
+    // An offer also lands in the two Houses' message thread (house-thread-offers.ts), pushed as it is
+    // recorded, ahead of the offer's own ALLIANCE_UPDATE / TRUCE_UPDATE.
+    if (message.type === "HOUSE_THREAD_ENTRY") {
+      continue;
+    }
     if (message.type === "TILE_DELTA_BATCH" && typeof message.commandId === "string" && message.commandId.startsWith("bootstrap:")) {
       continue;
     }
