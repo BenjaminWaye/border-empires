@@ -132,6 +132,9 @@ body.hud-v2 .afc-recovery-status-minimized {
   text-transform: none; letter-spacing: normal;
 }
 .afc-recovery-cost-unaffordable { color: var(--v2-red-hi, #e8907f); }
+/* A full screen (town, Manifest, Ranks...) covers the map; the launcher sat on top of its build list / footer.
+   Those screens already say an AFC is needed, and the chip returns with the map. */
+body.hud-v2.hud-v2-screen-open .afc-recovery-status-minimized { display: none; }
 body.hud-v2-compact .afc-recovery-status-minimized {
   left: 12px; transform: none; bottom: calc(var(--v2c-bottom) + 104px);
 }

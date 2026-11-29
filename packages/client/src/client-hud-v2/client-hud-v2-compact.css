@@ -182,7 +182,7 @@ body.hud-v2-compact .hud-v2-orb { width: 84px; height: 84px; }
 body.hud-v2-compact .hud-v2-orb-label,
 body.hud-v2-compact .hud-v2-orb-refill { display: none; }
 /* Full / over cap stays visible inside the fixed 84px orb (no countdown exists in that state). */
-body.hud-v2-compact .hud-v2-orb-refill.hud-v2-orb-refill-state { display: block; margin-top: 1px; font-size: 9px; }
+body.hud-v2-compact .hud-v2-orb-refill.hud-v2-orb-refill-state { display: block; margin-top: 1px; font-size: 9px; letter-spacing: -0.03em; }
 /* The flag drain stays visible on phones, smaller. */
 body.hud-v2-compact .hud-v2-orb-drain { margin-top: 0; font-size: 8px; }
 body.hud-v2-compact .hud-v2-orb-value { font-size: 18px; }
