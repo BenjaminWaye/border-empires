@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HudV2Deps } from "../client-hud-v2/client-hud-v2-context.js";
 import { dealSkeletonHtml } from "../client-hud-v2/client-hud-v2-diplomacy.js";
-import { HOUSE_THREADS_SYNC_EVERY_MS, houseThreadClick, renderHouseThread, syncHouseThreads } from "./client-house-thread-runtime.js";
+import { HOUSE_THREADS_SYNC_EVERY_MS, houseNameFor, houseThreadClick, renderHouseThread, syncHouseThreads } from "./client-house-thread-runtime.js";
 import { applyHouseThreadMessage, createInitialHouseThreadState } from "./client-house-thread-state.js";
 
 vi.mock("./client-house-threads.css", () => ({}));
@@ -60,13 +60,13 @@ describe("house thread in a House's deal", () => {
     expect(document.getElementById("v2h-status")?.textContent).toContain("Keep your message civil.");
   });
 
-  it("shows the one-line reason instead of the input for an AI House", () => {
+  it("shows the one-line reason instead of the input for a guest House", () => {
     const { deps, state } = setup(1);
     renderHouseThread(deps, "p2");
-    applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "p2", canMessage: false, blockedReason: "AI Houses don't read messages.", entries: [] });
+    applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "p2", canMessage: false, blockedReason: "This House can't receive messages yet", entries: [] });
     renderHouseThread(deps, "p2");
     expect(document.getElementById("v2h-input")).toBeNull();
-    expect(document.getElementById("v2h-composer")?.textContent).toBe("AI Houses don't read messages.");
+    expect(document.getElementById("v2h-composer")?.textContent).toBe("This House can't receive messages yet");
   });
 
   it("marks a message that arrives while the thread is open as read instead of unread", () => {
@@ -78,6 +78,27 @@ describe("house thread in a House's deal", () => {
     renderHouseThread(deps, "p2");
     expect(sent.at(-1)).toEqual({ type: "HOUSE_THREAD_READ", targetPlayerId: "p2" });
     expect(document.getElementById("v2h-list")?.textContent).toContain("Agreed");
+  });
+});
+
+describe("departed Houses", () => {
+  it("names a House whose account was deleted \"a departed House\"", () => {
+    const names = new Map([["p2", "Linnea"], ["deleted-9a", "Deleted empire"]]);
+    expect(houseNameFor(names, "deleted-9a")).toBe("a departed House");
+    expect(houseNameFor(names, "p2")).toBe("Linnea");
+  });
+
+  it("shows the other House's kept messages and offers against a departed House, read-only", () => {
+    document.body.innerHTML = `<div id="v2s-body">${dealSkeletonHtml("Deleted empire", "", "deleted-9a")}</div>`;
+    const state = { me: "p1", playerNames: new Map<string, string>(), authSessionReady: true, serverSupportedMessageTypes: new Set<string>(), ...createInitialHouseThreadState() };
+    state.houseThreads.unread.set("deleted-9a", 1);
+    const deps = { state, sendGameMessage: () => true } as unknown as HudV2Deps;
+    renderHouseThread(deps, "deleted-9a");
+    applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "deleted-9a", canMessage: false, blockedReason: "This House has departed.", entries: [{ id: 2, fromPlayerId: "p1", at: 2, kind: "message", text: "A reply" }] });
+    renderHouseThread(deps, "deleted-9a");
+    expect(document.getElementById("v2h-list")?.textContent).toContain("A reply");
+    expect(document.getElementById("v2h-composer")?.textContent).toBe("This House has departed.");
+    expect(document.getElementById("v2h-input")).toBeNull();
   });
 });
 

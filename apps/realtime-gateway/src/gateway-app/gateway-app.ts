@@ -967,7 +967,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     onDiplomacyInteraction: (playerId, targetPlayerId, kind) => playerFunnel.onDiplomacyInteraction(playerId, targetPlayerId, kind), guideProgressOf: (playerId) => cachedProfileGet(playerId),
     submitSimulationCommand: (command) => withTimeout(simulationClient.submitCommand(command), simulationSubmitTimeoutMs, "gateway diplomacy settlement"),
     isSimulationConnected: () => simulationHealth.connected,
-    simulationReads: simulationClient, houseThreads: { store: socialStore.houseThreads, lastSeen: () => playerFunnelStore.listPlayers() } // house-thread-service.ts
+    simulationReads: simulationClient, houseThreads: { store: socialStore.houseThreads, lastSeen: () => playerFunnelStore.listPlayers(), isGuestHouse: async (id) => (await cachedProfileGet(id))?.profileComplete === false } // house-thread-service.ts
   });
   const refreshPlayerFogSnapshot = async (
     playerId: string,

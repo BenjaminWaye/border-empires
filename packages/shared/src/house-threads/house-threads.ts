@@ -4,8 +4,9 @@ import { cleanPlainTextLine, OFFER_NOTE_REFUSED_MESSAGE, plainTextLineIsBlocked 
 import { isSeasonalAiPlayerId } from "../seasonal-ai-names/seasonal-ai-names.js";
 
 // Per-House message threads (owner decision, First-15 round 4): one thread per pair of Houses, reached from that
-// House's card in Diplomacy. Short plain-text messages between human players, with the offers the two Houses sent
-// each other shown inline. No bloc or global channel. The gateway stores the last HOUSE_THREAD_MAX_ENTRIES entries
+// House's card in Diplomacy. Short plain-text messages to any House, with the offers the two Houses sent each other
+// shown inline. AI Houses take messages like anyone else and now and then answer in character (the gateway's
+// ai-house-replies.ts), so a thread never gives away which Houses are AI. No bloc or global channel. The gateway stores the last HOUSE_THREAD_MAX_ENTRIES entries
 // per pair for the current Sector Contest only (social store, cleared at a new contest).
 
 /** The longest message a House can send; longer text is cut, like an offer note. */
@@ -30,8 +31,16 @@ export const houseMessageRefusal = (raw: unknown): string | undefined => {
   return plainTextLineIsBlocked(text) ? OFFER_NOTE_REFUSED_MESSAGE : undefined;
 };
 
-export const HOUSE_MESSAGE_AI_REASON = "AI Houses don't read messages.";
 export const HOUSE_MESSAGE_GUEST_REASON = "Save your empire to a real account to send messages.";
+/** A guest House: locked out of diplomacy, so it can't be messaged either. */
+export const HOUSE_MESSAGE_GUEST_RECIPIENT_REASON = "This House can't receive messages yet";
+/** A House whose account was deleted: its own messages are gone, the other side's stay. */
+export const HOUSE_MESSAGE_DEPARTED_REASON = "This House has departed.";
+
+/** Account erasure replaces a deleted account's id with "deleted-<uuid>" (scripts/account-deletion). */
+export const DEPARTED_HOUSE_ID_PREFIX = "deleted-";
+export const isDepartedHouseId = (playerId: string): boolean => playerId.startsWith(DEPARTED_HOUSE_ID_PREFIX);
+export const DEPARTED_HOUSE_NAME = "a departed House";
 
 /** Only seasonal AI ids are recognisable from the id alone; the gateway also checks its seeded AI set. */
 export const isAiHouseId = (playerId: string): boolean => isSeasonalAiPlayerId(playerId);

@@ -1,4 +1,4 @@
-import { houseMessageRefusal } from "@border-empires/shared";
+import { DEPARTED_HOUSE_NAME, houseMessageRefusal, isDepartedHouseId } from "@border-empires/shared";
 import "./client-house-threads.css";
 
 import { forgetWritten, writeHtml, type HudV2Deps } from "../client-hud-v2/client-hud-v2-context.js";
@@ -28,6 +28,10 @@ export const syncHouseThreads = (state: SyncState, send: HudV2Deps["sendGameMess
   if (since < (opening ? HOUSE_THREADS_SYNC_MIN_MS : HOUSE_THREADS_SYNC_EVERY_MS)) return;
   if (send({ type: "HOUSE_THREADS_SYNC" })) state.houseThreads.syncedAt = nowMs;
 };
+
+/** A House's name in its thread; one whose account was deleted reads "a departed House". */
+export const houseNameFor = (names: ReadonlyMap<string, string>, playerId: string): string =>
+  isDepartedHouseId(playerId) ? DEPARTED_HOUSE_NAME : names.get(playerId) ?? "";
 
 const hostFor = (): { host: HTMLElement; body: HTMLElement } | undefined => {
   const host = document.getElementById("v2h-thread");
@@ -64,7 +68,7 @@ export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
   const view = threads.threads.get(target);
   const list = document.getElementById("v2h-list");
   const lastId = String(view?.entries.at(-1)?.id ?? "");
-  writeHtml("v2h-list", houseThreadListHtml(view, { me: state.me, otherName: state.playerNames.get(target) ?? "this House", nameOf: (id) => state.playerNames.get(id) ?? "", nowMs: Date.now() }));
+  writeHtml("v2h-list", houseThreadListHtml(view, { me: state.me, otherName: houseNameFor(state.playerNames, target) || "this House", nameOf: (id) => houseNameFor(state.playerNames, id), nowMs: Date.now() }));
   // A new entry scrolls the thread to its end.
   if (list && list.dataset.lastId !== lastId) {
     list.dataset.lastId = lastId;

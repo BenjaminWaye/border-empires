@@ -116,10 +116,12 @@ for a pending or completed deletion. Erasure then deletes the account's
 `public_profile_links` row.
 
 The tool deletes profiles, bindings, telemetry, queued commands, invitations,
-owned and selected cosmetics ([`../cosmetics.md`](../cosmetics.md)), every
-House message thread the account was part of (`social_house_thread_entries`,
-both sides' messages and offers, and `social_house_thread_reads`) and
-private per-account rows. Shared world checkpoints, event logs, season summaries,
+owned and selected cosmetics ([`../cosmetics.md`](../cosmetics.md)), the
+account's own House messages and offers (`social_house_thread_entries` rows it
+authored) and the read markers on its threads (`social_house_thread_reads`),
+and private per-account rows. The other House keeps its own messages in that
+thread, re-addressed to the replacement identifier; its thread then shows "a
+departed House". Shared world checkpoints, event logs, season summaries,
 social relationships and galaxy history retain consistent **random replacement
 identifiers**, with account names removed. This preserves other players' world
 state without retaining a mapping back to the removed account. The ledger keeps

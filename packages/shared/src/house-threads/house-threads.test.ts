@@ -10,7 +10,8 @@ import {
   cleanHouseMessage,
   houseActivityFor,
   houseMessageRefusal,
-  isAiHouseId
+  isAiHouseId,
+  isDepartedHouseId
 } from "./house-threads.js";
 
 // First-15 round 4 owner decision: per-House message threads.
@@ -40,6 +41,11 @@ describe("house messages", () => {
   it("recognises seasonal AI ids only", () => {
     expect(isAiHouseId("ai-3")).toBe(true);
     expect(isAiHouseId("player-ai-3")).toBe(false);
+  });
+
+  it("recognises the ids account erasure leaves behind", () => {
+    expect(isDepartedHouseId("deleted-3f1c")).toBe(true);
+    expect(isDepartedHouseId("p1")).toBe(false);
   });
 
   it("accepts the thread client messages and caps the wire text", () => {

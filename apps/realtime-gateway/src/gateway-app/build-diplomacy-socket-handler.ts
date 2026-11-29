@@ -84,7 +84,12 @@ export type DiplomacySocketHandlerDeps = {
     getPlayerTradeHoldings: (playerId: string) => Promise<PlayerTradeHoldingsResult | undefined>;
   };
   /** Per-House message threads: the social store's thread store, and the player funnel's lastSeenAt rows for "active recently". */
-  houseThreads?: { store?: HouseThreadStore | undefined; lastSeen?: () => Promise<ReadonlyArray<LastSeenRow>> };
+  houseThreads?: {
+    store?: HouseThreadStore | undefined;
+    lastSeen?: () => Promise<ReadonlyArray<LastSeenRow>>;
+    /** A guest's House (its stored profile is still provisional) can't be messaged. */
+    isGuestHouse?: (playerId: string) => Promise<boolean>;
+  };
 };
 
 export type DiplomacySocketHandler = {
@@ -127,7 +132,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
   const threadStore = deps.houseThreads?.store ?? new InMemoryHouseThreadStore();
   const houseThreads = createHouseThreadService({
     store: threadStore, resolvePlayerById: socialState.resolvePlayerById, isAiPlayer: isAi, hasLiveSocket: deps.hasLiveSocket,
-    lastSeen: deps.houseThreads?.lastSeen, sendJson: deps.sendJson, fanoutPlayerPayloads: deps.fanoutPlayerPayloads,
+    lastSeen: deps.houseThreads?.lastSeen, isGuestHouse: deps.houseThreads?.isGuestHouse, sendJson: deps.sendJson, fanoutPlayerPayloads: deps.fanoutPlayerPayloads,
     recordGatewayEvent: deps.recordGatewayEvent, now: () => Date.now()
   });
   const truceEndingEmails = createTruceEndingEmailNotifier({

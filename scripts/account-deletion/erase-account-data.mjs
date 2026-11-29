@@ -12,10 +12,13 @@ const PERSONAL_TABLES = new Set([
   "galaxy_court_contributions", "sector_waitlist", "public_profile_links",
   // Account cosmetics: what the account owns and shows. Deleted with the account.
   "account_cosmetics_owned", "account_cosmetics_selected", "account_cosmetics_slot_changes",
-  // Per-House message threads (house-thread-store-sqlite.ts): every entry in a thread the account was part of,
-  // either side's words and offers alike, and both sides' read markers. The thread has no meaning without it.
-  "social_house_thread_entries", "social_house_thread_reads"
+  // Per-House thread read markers (house-thread-store-sqlite.ts): the account's own and others' markers on its threads.
+  "social_house_thread_reads"
 ]);
+// Tables whose rows each have one author: the account's own rows are deleted, everyone else's are kept with the
+// account's id replaced, like shared tables. Per-House message threads (house-thread-store-sqlite.ts): the other
+// House keeps its own messages and offers, and its thread shows the counterpart as "a departed House".
+const AUTHORED_TABLES = new Map([["social_house_thread_entries", "from_player_id"]]);
 const SHARED_TABLES = new Set([
   "world_snapshots", "world_events", "world_status_current", "season_archive", "season_deadliest_tiles",
   "season_activity_logs", "command_results", "social_alliances", "social_alliance_breaks",
@@ -92,7 +95,8 @@ export const eraseAccountData = (db, requestId, { apply = false, now = Date.now(
       let changed = false;
       for (const row of rows) {
         const owned = textColumns.some((column) => identities.has(row[column]));
-        if (PERSONAL_TABLES.has(table) && owned) {
+        const author = AUTHORED_TABLES.get(table);
+        if (author ? identities.has(row[author]) : PERSONAL_TABLES.has(table) && owned) {
           if (apply) db.prepare(`DELETE FROM ${quote(table)} WHERE rowid = ?`).run(row.__rowid);
           result.deletedRows += 1;
           changed = true;
@@ -114,7 +118,7 @@ export const eraseAccountData = (db, requestId, { apply = false, now = Date.now(
           if (next !== value) updates.push([column, next]);
         }
         if (!updates.length) continue;
-        if (!PERSONAL_TABLES.has(table) && !SHARED_TABLES.has(table)) throw new Error(`Unclassified identity-bearing table: ${table}. Add an explicit erasure policy before processing.`);
+        if (!PERSONAL_TABLES.has(table) && !SHARED_TABLES.has(table) && !AUTHORED_TABLES.has(table)) throw new Error(`Unclassified identity-bearing table: ${table}. Add an explicit erasure policy before processing.`);
         if (apply) db.prepare(`UPDATE ${quote(table)} SET ${updates.map(([column]) => `${quote(column)} = ?`).join(", ")} WHERE rowid = ?`)
           .run(...updates.map(([, value]) => value), row.__rowid);
         result.changedRows += 1;

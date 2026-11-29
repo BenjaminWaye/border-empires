@@ -1,23 +1,27 @@
 import {
-  HOUSE_MESSAGE_AI_REASON,
+  HOUSE_MESSAGE_DEPARTED_REASON,
   HOUSE_MESSAGE_GUEST_REASON,
+  HOUSE_MESSAGE_GUEST_RECIPIENT_REASON,
   HOUSE_MESSAGE_RATE_LIMIT_PER_MINUTE,
   cleanHouseMessage,
   houseMessageRefusal,
   isAiHouseId,
+  isDepartedHouseId,
   type ClientMessage
 } from "@border-empires/shared";
 import type { WebSocket } from "ws";
 
 import { CommandRateLimiter } from "../command-rate-limiter/command-rate-limiter.js";
+import { aiHouseReplyDiagnostics, createAiHouseReplies, type AiHouseRepliesDeps } from "./ai-house-replies.js";
 import { createHouseActivitySource, type LastSeenRow } from "./house-thread-activity.js";
 import { houseThreadOfferDiagnostics } from "./house-thread-offers.js";
 import { houseThreadDiagnostics, type HouseThreadStore } from "./house-thread-store.js";
 
 // HOUSE_THREAD_* socket messages (house-thread-messages.ts in shared): open a thread, send a message, mark a
-// thread read, and the Diplomacy screen's summary (unread counts and "active recently"). Messages go between human
-// Houses only: guests can read but not send (they are locked out of diplomacy), and AI Houses never receive
-// messages. Sending is rate limited per House with the gateway's token bucket (command-rate-limiter.ts).
+// thread read, and the Diplomacy screen's summary (unread counts and "active recently"). Any House can message any
+// House, AI Houses included (they now and then answer: ai-house-replies.ts). Guests are locked out of diplomacy, so
+// they can read but not send, and can't be messaged. A House whose account was deleted keeps its thread read-only.
+// Sending is rate limited per House with the gateway's token bucket (command-rate-limiter.ts).
 
 /** Every 10 minutes the store's size and eviction totals are logged (state-and-persistence-discipline.md). */
 const STATS_INTERVAL_MS = 10 * 60_000;
@@ -28,6 +32,11 @@ export type HouseThreadServiceDeps = {
   isAiPlayer: (playerId: string) => boolean;
   hasLiveSocket: (playerId: string) => boolean;
   lastSeen?: (() => Promise<ReadonlyArray<LastSeenRow>>) | undefined;
+  /** Whether a House is a guest's (its stored profile is still provisional); a live guest session is checked first. */
+  isGuestHouse?: ((playerId: string) => Promise<boolean>) | undefined;
+  /** Injected in tests; the real clock, Math.random and setTimeout otherwise. */
+  random?: (() => number) | undefined;
+  setTimer?: AiHouseRepliesDeps["setTimer"] | undefined;
   sendJson: (socket: WebSocket, payload: unknown) => void;
   fanoutPlayerPayloads: (payloadsByPlayerId: Map<string, unknown[]>) => void;
   recordGatewayEvent: (level: "info" | "warn" | "error", event: string, payload?: Record<string, unknown>) => void;
@@ -53,6 +62,10 @@ export const createHouseThreadService = (deps: HouseThreadServiceDeps): HouseThr
     onReadFailed: (error) => deps.recordGatewayEvent("warn", "gateway_house_activity_read_failed", { error: String(error) })
   });
   let statsAt = 0;
+  const aiReplies = createAiHouseReplies({
+    store: deps.store, hasLiveSocket: deps.hasLiveSocket, now: deps.now, random: deps.random ?? Math.random, recordGatewayEvent: deps.recordGatewayEvent,
+    setTimer: deps.setTimer ?? ((task, delayMs) => { const handle = setTimeout(task, delayMs); handle.unref?.(); return { clear: () => clearTimeout(handle) }; })
+  });
 
   // Every new entry (a message, or an offer recorded by house-thread-offers.ts) goes to both Houses' sockets.
   deps.store.onAppended = (entry, toPlayerId) => {
@@ -62,23 +75,28 @@ export const createHouseThreadService = (deps: HouseThreadServiceDeps): HouseThr
     ]));
   };
 
-  const blockedReason = (playerId: string, otherId: string, isGuest: boolean): string | undefined =>
-    isGuest ? HOUSE_MESSAGE_GUEST_REASON : isAi(otherId) ? HOUSE_MESSAGE_AI_REASON : isAi(playerId) ? HOUSE_MESSAGE_AI_REASON : undefined;
+  const blockedReason = async (playerId: string, otherId: string, isGuest: boolean): Promise<string | undefined> => {
+    if (isGuest) return HOUSE_MESSAGE_GUEST_REASON;
+    if (isDepartedHouseId(otherId)) return HOUSE_MESSAGE_DEPARTED_REASON;
+    if (!isAi(otherId) && (await deps.isGuestHouse?.(otherId).catch(() => false))) return HOUSE_MESSAGE_GUEST_RECIPIENT_REASON;
+    return undefined;
+  };
 
+  // A departed House (account erased) is no longer in the contest, but its thread can still be read.
   const otherHouse = (playerId: string, targetPlayerId: string): string | undefined => {
     if (targetPlayerId === playerId) return undefined;
-    return deps.resolvePlayerById(targetPlayerId)?.id;
+    return deps.resolvePlayerById(targetPlayerId)?.id ?? (isDepartedHouseId(targetPlayerId) ? targetPlayerId : undefined);
   };
 
   const refuse = (socket: WebSocket, otherPlayerId: string, message: string, retryAfterMs?: number): void =>
     deps.sendJson(socket, { type: "HOUSE_THREAD_REFUSED", otherPlayerId, message, ...(retryAfterMs === undefined ? {} : { retryAfterMs }) });
 
-  const send = (message: Extract<ClientMessage, { type: "HOUSE_THREAD_SEND" }>, playerId: string, isGuest: boolean, socket: WebSocket): void => {
+  const send = async (message: Extract<ClientMessage, { type: "HOUSE_THREAD_SEND" }>, playerId: string, isGuest: boolean, socket: WebSocket): Promise<void> => {
     const otherId = otherHouse(playerId, message.targetPlayerId);
     if (!otherId) return refuse(socket, message.targetPlayerId, "That House isn't in this contest.");
-    const blocked = blockedReason(playerId, otherId, isGuest);
+    const blocked = await blockedReason(playerId, otherId, isGuest);
     if (blocked) {
-      deps.recordGatewayEvent("info", "gateway_house_message_blocked", { reason: isGuest ? "guest" : "ai" });
+      deps.recordGatewayEvent("info", "gateway_house_message_blocked", { reason: isGuest ? "guest_sender" : blocked === HOUSE_MESSAGE_GUEST_RECIPIENT_REASON ? "guest_recipient" : "departed" });
       return refuse(socket, otherId, blocked);
     }
     const refusal = houseMessageRefusal(message.text);
@@ -93,6 +111,7 @@ export const createHouseThreadService = (deps: HouseThreadServiceDeps): HouseThr
       deps.store.append({ fromPlayerId: playerId, toPlayerId: otherId, at: deps.now(), kind: "message", text });
       // The sender has read everything up to their own message.
       deps.store.markRead(playerId, otherId);
+      if (isAi(otherId)) aiReplies.onMessageToAi(playerId, otherId);
     } catch (error) {
       deps.recordGatewayEvent("error", "gateway_house_message_store_failed", { error: String(error) });
       refuse(socket, otherId, "Couldn't send that. Try again.");
@@ -101,7 +120,7 @@ export const createHouseThreadService = (deps: HouseThreadServiceDeps): HouseThr
 
   const handle: HouseThreadService["handle"] = async (message, playerId, isGuest, socket) => {
     if (message.type === "HOUSE_THREAD_SEND") {
-      send(message, playerId, isGuest, socket);
+      await send(message, playerId, isGuest, socket);
       return true;
     }
     if (message.type === "HOUSE_THREAD_OPEN") {
@@ -110,7 +129,7 @@ export const createHouseThreadService = (deps: HouseThreadServiceDeps): HouseThr
         refuse(socket, message.targetPlayerId, "That House isn't in this contest.");
         return true;
       }
-      const reason = blockedReason(playerId, otherId, isGuest);
+      const reason = await blockedReason(playerId, otherId, isGuest);
       deps.sendJson(socket, { type: "HOUSE_THREAD", otherPlayerId: otherId, entries: deps.store.list(playerId, otherId), canMessage: !reason, ...(reason ? { blockedReason: reason } : {}) });
       deps.store.markRead(playerId, otherId);
       return true;
@@ -132,12 +151,15 @@ export const createHouseThreadService = (deps: HouseThreadServiceDeps): HouseThr
     maintain: () => {
       const now = deps.now();
       limiter.pruneRefilled(now);
+      aiReplies.prune();
       deps.store.pruneReadMarkers();
       if (now - statsAt < STATS_INTERVAL_MS) return;
       statsAt = now;
       deps.recordGatewayEvent("info", "gateway_house_thread_stats", {
         entries: deps.store.entryCount(),
         throttledHouses: limiter.trackedPlayerCount,
+        aiReplyThreads: aiReplies.trackedThreads(),
+        aiReplies: { ...aiHouseReplyDiagnostics },
         ...houseThreadDiagnostics,
         offersRecorded: houseThreadOfferDiagnostics.recorded,
         offerRecordFailures: houseThreadOfferDiagnostics.failures

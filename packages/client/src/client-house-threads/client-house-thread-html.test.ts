@@ -33,8 +33,8 @@ describe("house thread markup", () => {
     expect(houseThreadListHtml(undefined, input)).toContain("Loading");
   });
 
-  it("hides the input with a one-line reason for an AI House", () => {
-    expect(houseThreadComposerHtml({ canMessage: false, blockedReason: "AI Houses don't read messages.", entries: [] })).toBe(`<p class="v2h-blocked">AI Houses don't read messages.</p>`);
+  it("hides the input with a one-line reason for a guest House", () => {
+    expect(houseThreadComposerHtml({ canMessage: false, blockedReason: "This House can't receive messages yet", entries: [] })).toBe(`<p class="v2h-blocked">This House can't receive messages yet</p>`);
     const composer = houseThreadComposerHtml({ canMessage: true, entries: [] });
     expect(composer).toContain(`maxlength="280"`);
     expect(composer).toContain("data-v2-thread-send");

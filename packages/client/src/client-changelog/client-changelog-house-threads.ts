@@ -9,6 +9,6 @@ export const HOUSE_THREADS_ENTRY: Omit<ClientChangelogEntry, "createdAt"> = {
     "Offers between you show in the same thread, with their notes",
     "A dot on each House shows if its ruler was active today or this week",
     "Diplomacy's badge counts unread messages",
-    "AI Houses don't take messages"
+    "Guest Houses can't be messaged until they save their empire"
   ]
 };
