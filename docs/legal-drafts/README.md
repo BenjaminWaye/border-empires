@@ -192,16 +192,16 @@ acknowledgement (8c) and saving results (8d).
    cookies; cookies left by earlier builds are deleted at load unless the
    answer is yes. The native apps run no analytics and do not ask. Before
    publishing: the live `packages/client/public/privacy.html` does not yet
-   describe this (the draft does), and the prompt links to it. Staging uses
-   the production measurement id by default and shares
-   `.borderempires.com` cookies with the game, so a yes on staging sets the
-   same cookie for play; set a separate id for staging.
-   **Open:** the game's own sign-up funnel (`client-acquisition-funnel.ts`)
-   stores a random visitor id in the browser (`localStorage`) to count each
-   step once per browser. That is also storage for statistics, so it most
-   likely needs the same consent; gating it would undercount the funnel for
-   visitors who say no. **Question for the lawyer and the owner:** gate it on
-   the same consent, or keep the id for the visit only (no storage)?
+   describe this (the draft does), and the prompt links to it.
+   **Settled 2026-11-28 (owner: "just build the consent"):** the game's own
+   sign-up funnel (`client-acquisition-funnel.ts`), which stores a random
+   visitor id in the browser to count each step once, now follows the same
+   consent. Until the visitor answers, its steps wait in memory; on "No", on
+   withdrawal, and where nobody is asked, the ids it stored are removed. The
+   native apps and staging (`staging.borderempires.com` and the staging
+   previews) run no measurement at all. The funnel now undercounts visitors
+   who say no or leave the page before answering. Other branch previews and
+   localhost still ask, with the production measurement id.
 12. **Hetzner locations.** The location is a setting of the Hetzner provider
     (`location` in `apps/sector-control/src/providers/hetzner/hetzner-server-provider.ts`),
     and the plan allows a fallback location. The privacy draft says sector
