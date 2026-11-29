@@ -10,5 +10,14 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Zero income no longer opens a popup",
       "Losing your last AFC shows only \"Your last AFC has been lost\", with its landing, fight-on and withdraw choices"
     ]
+  },
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795986373609,
+    title: "Late joiners no longer land on the map's edge",
+    why: "Spawn placement measured distance without wrapping round the map, so sites beside the edge looked far from empires just across it.",
+    changes: [
+      "New players spawn as far from existing empires as the map really allows, counting the wrap"
+    ]
   }
 ];
