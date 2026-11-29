@@ -283,3 +283,26 @@ test("every table the gateway and simulation create has exactly one erasure poli
   const missing = [...tables].filter((table) => table !== "account_deletion_requests" && policies(table) !== 1).sort();
   assert.deepEqual(missing, []);
 });
+
+test("erases only the account's own House messages; the other House keeps theirs, now addressed to a departed House", () => {
+  const { db } = fixture();
+  try {
+    // Same columns as apps/realtime-gateway/src/house-threads/house-thread-store-sqlite.ts.
+    db.exec(`CREATE TABLE social_house_thread_entries(id INTEGER PRIMARY KEY AUTOINCREMENT, player_a_id TEXT NOT NULL, player_b_id TEXT NOT NULL,
+        from_player_id TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, offer TEXT, text TEXT);
+      INSERT INTO social_house_thread_entries(player_a_id, player_b_id, from_player_id, at, kind, offer, text) VALUES
+        ('p1', 'p10', 'p1', 1, 'message', NULL, 'Private words'), ('p1', 'p10', 'p10', 2, 'message', NULL, 'A reply'),
+        ('p1', 'p10', 'p1', 3, 'offer', 'truce', 'My note'), ('p1', 'p10', 'p10', 4, 'offer', 'alliance', 'Their note'),
+        ('p10', 'p11', 'p10', 5, 'message', NULL, 'Neighbours');
+      CREATE TABLE social_house_thread_reads(player_id TEXT NOT NULL, other_player_id TEXT NOT NULL, last_read_id INTEGER NOT NULL, PRIMARY KEY(player_id, other_player_id));
+      INSERT INTO social_house_thread_reads VALUES('p1', 'p10', 2), ('p10', 'p1', 3), ('p10', 'p11', 4);`);
+    assert.equal(eraseAccountData(db, "receipt", { apply: true, now: 50 }).completed, true);
+    const rows = db.prepare("SELECT player_a_id, player_b_id, from_player_id, text FROM social_house_thread_entries ORDER BY id").all().map((row) => ({ ...row }));
+    assert.deepEqual(rows.map((row) => row.text), ["A reply", "Their note", "Neighbours"]);
+    const departed = rows[0].player_a_id;
+    assert.match(departed, /^deleted-/);
+    assert.equal(departed, db.prepare("SELECT player_a_id FROM social_alliances").get().player_a_id);
+    assert.deepEqual(rows.slice(0, 2).map((row) => [row.player_a_id, row.player_b_id, row.from_player_id]), [[departed, "p10", "p10"], [departed, "p10", "p10"]]);
+    assert.deepEqual(db.prepare("SELECT player_id, other_player_id FROM social_house_thread_reads").all().map((row) => ({ ...row })), [{ player_id: "p10", other_player_id: "p11" }]);
+  } finally { db.close(); }
+});

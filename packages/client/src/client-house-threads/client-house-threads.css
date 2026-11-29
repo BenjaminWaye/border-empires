@@ -1,0 +1,36 @@
+/* Per-House message threads (client-house-thread-html.ts). The Messages tab swaps the deal for the thread: the
+   trade view stays mounted (hidden) so switching back keeps the deal as it was. */
+
+.v2h-thread { display: none; }
+.v2d-thread-open .v2d-deal { display: none; }
+.v2d-thread-open .v2h-thread {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
+  background: rgba(15, 13, 10, 0.95); border: 1px solid var(--v2-edge);
+}
+.v2h-list { flex: 1; min-height: 120px; overflow-y: auto; overscroll-behavior-y: contain; }
+.v2h-entries { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.v2h-msg { display: grid; gap: 2px; max-width: min(78%, 520px); padding: 6px 10px; border: 1px solid var(--v2-line); background: var(--v2-well); }
+.v2h-mine { align-self: flex-end; border-color: var(--v2-gold); }
+.v2h-theirs { align-self: flex-start; }
+.v2h-text { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.v2h-time { font-family: var(--v2-mono); font-size: 10px; color: var(--v2-muted); }
+.v2h-mine .v2h-time { justify-self: end; }
+.v2h-offer { align-self: center; display: grid; justify-items: center; gap: 2px; padding: 4px 10px; font-size: 12px; color: var(--v2-soft); text-align: center; }
+.v2h-offer-note { font-style: italic; color: var(--v2-text); overflow-wrap: anywhere; }
+.v2h-empty, .v2h-blocked { margin: 0; font-size: 13px; color: var(--v2-muted); }
+.v2h-composer { display: flex; gap: 8px; align-items: flex-end; }
+.v2h-input {
+  flex: 1; min-width: 0; resize: none; padding: 8px 10px; font: inherit; font-size: 14px; color: var(--v2-text);
+  background: var(--v2-well); border: 1px solid var(--v2-line);
+}
+.v2h-input:focus { outline: none; border-color: var(--v2-gold); }
+.v2h-refusal { margin: 0; font-size: 12px; color: var(--v2-red-hi); }
+
+/* House cards: the "active recently" dot and unread messages. */
+.v2h-card-marks { display: inline-flex; align-items: center; gap: 6px; }
+.v2h-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--v2-green); }
+.v2h-dot-week { background: transparent; border: 1px solid var(--v2-green); }
+.v2h-unread {
+  min-width: 18px; padding: 0 5px; border-radius: 9px; font-family: var(--v2-mono); font-size: 11px; line-height: 18px;
+  text-align: center; color: #fff; background: var(--v2-red);
+}

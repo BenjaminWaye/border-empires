@@ -27,6 +27,18 @@ describe("CommandRateLimiter", () => {
     expect(limiter.tryConsume("p1", t0 + 500).allowed).toBe(false);
   });
 
+  it("pruneRefilled drops only buckets that are full again, so the map stays bounded without resetting a throttle", () => {
+    const limiter = new CommandRateLimiter({ capacity: 2, refillPerSecond: 1 });
+    const t0 = 1_000_000;
+    limiter.tryConsume("p1", t0);
+    limiter.tryConsume("p1", t0);
+    limiter.tryConsume("p2", t0);
+    expect(limiter.pruneRefilled(t0 + 1_000)).toBe(1); // p2 refilled; p1 still has a token to regain
+    expect(limiter.trackedPlayerCount).toBe(1);
+    expect(limiter.tryConsume("p1", t0 + 1_000).allowed).toBe(true);
+    expect(limiter.tryConsume("p1", t0 + 1_000).allowed).toBe(false);
+  });
+
   it("tracks each player independently", () => {
     const limiter = new CommandRateLimiter({ capacity: 1, refillPerSecond: 1 });
     const now = 1_000_000;

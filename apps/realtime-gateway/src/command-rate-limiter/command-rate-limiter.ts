@@ -68,6 +68,23 @@ export class CommandRateLimiter {
     return { allowed: true };
   }
 
+  /**
+   * Forgets players whose bucket has refilled to capacity by `nowMs`. Lossless: a missing bucket starts full, so a
+   * caller with no disconnect hook (the house message limiter) can bound the Map this way without letting a
+   * reconnect reset a half-empty bucket. Returns how many were dropped.
+   */
+  pruneRefilled(nowMs: number): number {
+    let dropped = 0;
+    for (const [playerId, bucket] of this.buckets) {
+      const refilled = bucket.tokens + (Math.max(0, nowMs - bucket.lastRefillAtMs) / 1000) * this.options.refillPerSecond;
+      if (refilled >= this.options.capacity) {
+        this.buckets.delete(playerId);
+        dropped += 1;
+      }
+    }
+    return dropped;
+  }
+
   /** Call once a player has no remaining open sockets, so this Map doesn't grow unbounded across reconnects. */
   releasePlayer(playerId: string): void {
     this.buckets.delete(playerId);

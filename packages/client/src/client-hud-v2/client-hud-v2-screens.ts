@@ -45,6 +45,8 @@ import { allyStatusLabel } from "../client-fealty/client-fealty.js";
 import { recordedFealtyLookupFor } from "../client-fealty/client-fealty-recorded.js";
 import { ownPublicProfileShareView } from "../client-public-house/client-public-house-share.js";
 import { getGuestSave } from "../client-guest-save/client-guest-save.js";
+import { houseActivityOf } from "../client-house-threads/client-house-thread-state.js";
+import { houseThreadClick, renderHouseThread, syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
 
 const TITLES: Partial<Record<HudV2ScreenId, string>> = { manifest: "Manifest", afc: "AFC Upgrades", diplomacy: "Diplomacy", ranks: "The Duke's Seat", towns: "Towns" };
 
@@ -212,8 +214,11 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
       fealtyWith: recordedFealtyLookupFor(state),
       colorOf: (id) => deps.ownerColor(id),
       crestOf: (id) => crestFor(state, id),
+      activityOf: (id) => houseActivityOf(state, id),
+      unreadOf: (id) => state.houseThreads.unread.get(id) ?? 0,
       nowMs: Date.now()
     }));
+    syncHouseThreads(state, deps.sendGameMessage, Date.now(), true);
     const list = fromDeal ? document.querySelector<HTMLElement>("[data-v2-scroll='diplomacy']") : null;
     if (list) list.scrollTop = diplomacyListScrollTop;
     return;
@@ -227,6 +232,7 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
   const fealty = recordedFealtyLookupFor(state)(target);
   const allyLabel = fealty === "ALLIANCE" ? {} : { allyLabel: allyStatusLabel(fealty) };
   writeHtml("v2d-pact", dealPactHtml({ targetId: target, allies: state.allies, activeTruces: state.activeTruces, activeAllianceBreaks: state.activeAllianceBreaks, nowMs: Date.now(), ...allyLabel }));
+  renderHouseThread(deps, target);
 };
 
 const rememberDiplomacyListScroll = (): void => {
@@ -378,6 +384,7 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
   }
   if (manifestClick(deps, target, () => renderScreen(deps), () => closeScreen(deps, { toMap: true }))) return true;
   if (dealPactClick(deps, target)) return true;
+  if (houseThreadClick(deps, target, screen.id === "diplomacy" ? screen.diplomacyTargetId : undefined)) return true;
   const open = target.closest<HTMLElement>("[data-v2-dip-open]");
   if (open) {
     rememberDiplomacyListScroll();

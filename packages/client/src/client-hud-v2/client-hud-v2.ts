@@ -35,6 +35,8 @@ import { closeProfileFromCrest, closeScreen, openRequestedTechDetail, openScreen
 import { backToChronicle } from "./client-hud-v2-chronicle-show.js";
 import { profileScreenStep } from "./client-hud-v2-profile.js";
 import { chronicleBadgeCount, takeOverLegacyDashboard } from "./client-hud-v2-chronicle-runtime.js";
+import { houseThreadUnreadTotal } from "../client-house-threads/client-house-thread-state.js";
+import { syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
 import { setDockListener } from "./client-hud-v2-tile-dock.js";
 import { closeTownScreen, townOnMenuHidden, townOnMenuView } from "./client-hud-v2-town-runtime.js";
 import { nextStepScanForState, nextStepsForState, type NextStepScan } from "./client-hud-v2-next-step.js";
@@ -312,7 +314,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     color: ownerColor(state.me),
     crest: crestFor(state, state.me),
     afcReady: readyAfcUpgradeCount(state),
-    diplomacyRequests: state.incomingAllianceRequests.length + state.incomingTruceRequests.length + state.resourceTradeOffers.filter(row => row.toPlayerId === state.me).length,
+    diplomacyRequests: state.incomingAllianceRequests.length + state.incomingTruceRequests.length + state.resourceTradeOffers.filter(row => row.toPlayerId === state.me).length + houseThreadUnreadTotal(state),
     chronicleUnread: chronicleBadgeCount(state),
     active: screen.id === "profile" && state.activePlayerProfileId === state.me ? "self" : screen.id ? NAV_ACTIVE[screen.id] : undefined
   }));
@@ -461,6 +463,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     if (!onScreen || !deps.state.me) return;
     openRequestedTechDetail(deps);
     renderFast(deps.state, deps.ownerColor, nowMs);
+    syncHouseThreads(deps.state, deps.sendGameMessage, nowMs); // unread badge + "active recently" (client-house-threads/)
     if (tick % TRACKER_EVERY_TICKS === 0) renderTracker(deps.state, nowMs);
     // The login briefing and release notes open as the Chronicle on the matching tab.
     const dashboardTab = takeOverLegacyDashboard(deps.state, screen.id);

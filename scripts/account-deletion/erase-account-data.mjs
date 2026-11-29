@@ -18,7 +18,9 @@ export const PERSONAL_TABLES = new Set([
   "galaxy_fleet_blueprints", "galaxy_fleet_orders", "galaxy_endorsements", "galaxy_senate_votes",
   "galaxy_court_contributions", "sector_waitlist", "public_profile_links",
   // Account cosmetics: what the account owns and shows. Deleted with the account.
-  "account_cosmetics_owned", "account_cosmetics_selected", "account_cosmetics_slot_changes"
+  "account_cosmetics_owned", "account_cosmetics_selected", "account_cosmetics_slot_changes",
+  // Per-House thread read markers (house-thread-store-sqlite.ts): the account's and the markers others hold on its threads.
+  "social_house_thread_reads"
 ]);
 export const SHARED_TABLES = new Set([
   "world_snapshots", "world_events", "world_status_current", "season_archive", "season_deadliest_tiles",
@@ -29,8 +31,13 @@ export const SHARED_TABLES = new Set([
   "social_diplomacy_history", "galaxy_planets",
   "galaxy_territory_stability", "galaxy_battle_log", "galaxy_senate_proposals", "galaxy_contested_queue",
   "galaxy_ownership_transfers", "galaxy_duke_state", "galaxy_court_era", "galaxy_hall_of_fame",
-  "sovereign_siege_engine_strikes", "player_funnel_acquisition"
+  "sovereign_siege_engine_strikes", "player_funnel_acquisition",
+  // Per-House message threads (house-thread-store-sqlite.ts): the other House keeps its own messages and offers
+  // against the replacement ID (its thread reads "a departed House"); the account's own rows go (OWN_ROWS_DELETED).
+  "social_house_thread_entries"
 ]);
+// Shared tables whose rows each have one author: a row the account wrote is deleted outright instead of rewritten.
+const OWN_ROWS_DELETED = new Map([["social_house_thread_entries", "from_player_id"]]);
 // Never hold player identities: metric histograms, seed-derived terrain (large, so
 // not scanned) and a numeric singleton. Skipped rather than rewritten by accident.
 export const IDENTITY_FREE_TABLES = new Set(["gateway_activity_calibration", "worldgen_baselines", "galaxy_court_writs"]);
@@ -102,7 +109,8 @@ export const eraseAccountData = (db, requestId, { apply = false, now = Date.now(
       let changed = false;
       for (const row of rows) {
         const owned = textColumns.some((column) => identities.has(row[column]));
-        if (PERSONAL_TABLES.has(table) && owned) {
+        const author = OWN_ROWS_DELETED.get(table);
+        if ((PERSONAL_TABLES.has(table) && owned) || (author !== undefined && identities.has(row[author]))) {
           if (apply) db.prepare(`DELETE FROM ${quote(table)} WHERE rowid = ?`).run(row.__rowid);
           result.deletedRows += 1;
           changed = true;
