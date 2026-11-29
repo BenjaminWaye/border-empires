@@ -56,7 +56,24 @@ describe("March To sheet claim cost", () => {
     state.expandManpowerCost = 14;
     state.tiles.set("1,1", { x: 1, y: 1, terrain: "LAND", ownerId: "me" });
     showArrowGestureConfirmSheet(state, { x: 1, y: 1 }, { x: 9, y: 1 }, keyFor, { sendGameMessage: vi.fn(() => true), pushFeed: vi.fn(), renderHud: vi.fn() });
-    expect(sheets[0]!.describe!(60, "normal")).toContain("each tile claimed on the way costs 14 more manpower");
+    expect(sheets[0]!.describe!(60, "normal")).toContain("~98 more manpower (14 each)");
+  });
+
+  // Regression (first-15 r4, pt-predator): manpower fell by ~850 after a 438 commit. The claims on the way and the
+  // flag filling past the commitment were never totalled on the sheet.
+  it("totals the claims on the way and says when the flag fills past the commitment", () => {
+    sheets.length = 0;
+    const state = createInitialState();
+    state.me = "me";
+    state.expandManpowerCost = 11;
+    state.manpowerCap = 2_000;
+    state.tiles.set("1,1", { x: 1, y: 1, terrain: "LAND", ownerId: "me" });
+    state.tiles.set("2,1", { x: 2, y: 1, terrain: "LAND", ownerId: "me" });
+    state.tiles.set("3,1", { x: 3, y: 1, terrain: "SEA" });
+    showArrowGestureConfirmSheet(state, { x: 1, y: 1 }, { x: 9, y: 1 }, keyFor, { sendGameMessage: vi.fn(() => true), pushFeed: vi.fn(), renderHud: vi.fn() });
+    // (2..8, 1) between them: one owned, one sea, five to claim.
+    expect(sheets[0]!.describe!(438, "normal")).toContain("about 5 tiles to claim on the way: ~55 more manpower (11 each)");
+    expect(sheets[0]!.note!(438)).toContain("The flag fills to 600");
   });
 
   it("adds nothing when the cost is unknown", () => {
