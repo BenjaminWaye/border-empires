@@ -1,81 +1,81 @@
 {
- "round": 3,
- "startedAt": "2026-11-28 21:07",
+ "round": 4,
+ "startedAt": "2026-11-29 12:37",
  "done": {
   "pt-warlord": {
-   "score": 7.0,
-   "summary": "Up from 5; wants first attack to resolve within the session (march to rival too slow)",
-   "at": "21:49"
+   "score": 6.0,
+   "summary": "Down from 7; assault screen sits there after Confirm attack, result only found in Chronicle",
+   "at": "13:12"
   },
   "pt-optimiser": {
    "score": 8.0,
-   "summary": "Up from 4; wants bulk manpower spend (garrison all frontier / area select)",
-   "at": "22:05"
+   "summary": "Held 8; Towns list coin 12-14/day vs Economy 17.5-24; wants per-town step-by-step breakdown",
+   "at": "13:23"
   },
   "pt-achiever": {
-   "score": 6.0,
-   "summary": "Down from 7; still no achievement payoff (owner declined); hits 40-coin Manifest wall",
-   "at": "22:16"
+   "score": 7.0,
+   "summary": "Up from 6; still wants early achievements (owner declined)",
+   "at": "13:35"
   },
   "pt-strategist": {
    "score": 6.0,
-   "summary": "Down from 7; First Contact fires but AI neighbour never visible or acting",
-   "at": "22:28"
+   "summary": "Flat at 6; no rival AI within reach in first session; envoy never appeared",
+   "at": "13:49"
   },
   "pt-snacker": {
    "score": 7.0,
-   "summary": "Up from 5; wants thumb-reach 'Next thing' button after guide ends",
-   "at": "22:35"
+   "summary": "Held 7; 'No food nearby' guide step repeated 3x sending drone to spots without grain/fish",
+   "at": "14:03"
   },
   "pt-diplomat": {
    "score": 6.0,
-   "summary": "Flat at 6; wants message thread per House + bloc channel + active-recently marker",
-   "at": "22:49"
+   "summary": "Flat at 6; only truce or Swear fealty offered, wants equal 'Propose alliance' with terms + bloc list",
+   "at": "14:15"
   },
   "pt-predator": {
-   "score": 6.0,
-   "summary": "Flat at 6; wants countdown to attack landing, clash on map, result pop-up not buried in Combat reports",
-   "at": "23:04"
+   "score": 5.0,
+   "summary": "Rerun on fresh season; no rival House found; wants nearest rival on map + battle-result card",
+   "at": "20:05"
   },
   "pt-newcomer": {
    "score": 6.0,
-   "summary": "Flat at 6; wants plain words on first sight and the guide to open on its own (was hidden behind ?)",
-   "at": "23:19"
+   "summary": "Flat at 6; guide not on screen at landing / hidden by popups; jargon",
+   "at": "20:17"
   },
   "pt-worldbuilder": {
    "score": 7.0,
-   "summary": "Flat at 7; wants one-tap clean photo mode hiding all overlays",
-   "at": "23:31"
+   "summary": "Held 7; wants a lore codex that unlocks entries as you discover",
+   "at": "20:28"
   },
   "pt-oldphone": {
    "score": 6.0,
-   "summary": "Up from 5; colour-blind: wants ownership shown with own colour + pattern, not red/green",
-   "at": "23:44"
+   "summary": "Held 6; own territory looks like unclaimed grass in 2D; colour-blind cues",
+   "at": "20:40"
   },
   "pt-craftseeker": {
-   "score": 7.0,
-   "summary": "Flat at 7; wants a flavour line per town/building card; name-generator glitches (Kettleettlerun)",
-   "at": "23:57"
+   "score": 6.0,
+   "summary": "Down from 7; mixed voice (feudal vs corporate sci-fi names); wants flavour line per build/tile",
+   "at": "20:52"
   },
   "pt-citybuilder": {
    "score": 7.0,
-   "summary": "Up from 6; fed town showed Coin +0/day all session, no breakdown, so no research",
-   "at": "00:09"
+   "summary": "Held 7; wants plot-ring planning overlay + demolish/move (guide put beacon on a town plot)",
+   "at": "21:02"
   },
   "pt-explorer": {
-   "score": 7.0,
-   "summary": "Flat at 7; drone charges gone in 9 min then 3h50m wait; wants refund on discovery or faster refill",
-   "at": "00:23"
+   "score": 8.0,
+   "summary": "Up from 7; wants zoomed-out world atlas (didn't find the World map)",
+   "at": "21:15"
   },
   "pt-spender": {
-   "score": 5.0,
-   "summary": "Down from 6; nothing to buy (shop on hold)",
-   "at": "00:36"
+   "score": 6.0,
+   "summary": "Up from 5; still nothing to buy (shop on hold)",
+   "at": "21:26"
   },
   "pt-grandparent": {
    "score": 5.0,
-   "summary": "Down from 6; guide stuck asking for Relay Beacon 4x at 5/17; jargon",
-   "at": "00:49"
+   "summary": "Flat at 5; jargon; guide box disappears after Go / Expand To",
+   "at": "21:41"
   }
  }
 }
