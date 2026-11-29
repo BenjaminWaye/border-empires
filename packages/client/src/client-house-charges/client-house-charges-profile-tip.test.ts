@@ -110,8 +110,9 @@ describe("House Charges profile tip", () => {
     tap('[data-house-charge-pick="c"]');
     tap('[data-house-charge-pick="a"]');
     tap("[data-house-charges-save]");
+    // The draft is still [c, a]: tap it back to the server's pair.
     tap('[data-house-charge-pick="c"]');
-    tap('[data-house-charge-pick="a"]');
+    tap('[data-house-charge-pick="b"]');
     expect(state.houseChargesDraftKeep?.slice().sort()).toEqual(["a", "b"]);
     expect(panelEl.querySelector(".house-charges-tip")).toBeNull();
   });

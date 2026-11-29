@@ -26,6 +26,12 @@ export type GuideGrow = {
   expandTargets: ReadonlyArray<Point>;
   /** An Expand To route claiming at least two tiles is queued. */
   expandQueued: boolean;
+  /**
+   * Tiles the player's land grew by since the Expand To step came up (guideGrowLandShown), 0 before. Two 1-tile
+   * Expand To orders count as well as one longer route: first-15 playtest round 3, two diaries' single-tile
+   * Expand To orders never ticked the step, and with no 3-tile line of known land nothing was marked.
+   */
+  landGained: number;
   /** The town's support plots that are the player's frontier, with no garrison under way: tap and Garrison. */
   garrisonTargets: ReadonlyArray<Point>;
   /** The town's support plots nobody holds yet: Expand To them first. */
@@ -115,16 +121,42 @@ const scanRing = (state: GuideGrowState, town: Tile): RingScan => {
 const NO_RING: RingScan = { garrisonTargets: [], claimTargets: [], ringGarrisoned: false, farmPlotOwned: false };
 
 /** Nothing to point at and nothing done: no town, no targets. */
-export const EMPTY_GUIDE_GROW: GuideGrow = { expandTargets: [], expandQueued: false, ...NO_RING, townViewed: false };
+export const EMPTY_GUIDE_GROW: GuideGrow = { expandTargets: [], expandQueued: false, landGained: 0, ...NO_RING, townViewed: false };
 
-// The expand scan walks every own tile, so it is cached per tiles revision and chunk load.
-let expandCache: { revision: number; chunks: number; me: string; value: Point[] } | undefined;
+/** Land tiles the player holds, frontier included. */
+export const ownLandCount = (tiles: ReadonlyMap<string, Tile>, me: string): number => {
+  let count = 0;
+  for (const tile of tiles.values()) if (tile.ownerId === me && tile.terrain === "LAND") count += 1;
+  return count;
+};
 
-const expandTargetsOf = (state: GuideGrowState): Point[] => {
+// Both scans walk every tile, so they are cached per tiles revision and chunk load.
+let expandCache: { revision: number; chunks: number; me: string; value: Point[]; land: number } | undefined;
+
+const expandScanOf = (state: GuideGrowState): { value: Point[]; land: number } => {
   if (!expandCache || expandCache.revision !== state.tilesRevision || expandCache.chunks !== state.chunkFullCount || expandCache.me !== state.me) {
-    expandCache = { revision: state.tilesRevision, chunks: state.chunkFullCount, me: state.me, value: guideGrowExpandTargets(state.tiles, state.me, state.homeTile) };
+    expandCache = {
+      revision: state.tilesRevision,
+      chunks: state.chunkFullCount,
+      me: state.me,
+      value: guideGrowExpandTargets(state.tiles, state.me, state.homeTile),
+      land: ownLandCount(state.tiles, state.me)
+    };
   }
-  return expandCache.value;
+  return expandCache;
+};
+
+// The player's land when the Expand To step came up: landGained counts from it. Page memory only: after a
+// reload the count starts again from the land then.
+let landBaseline: { me: string; land: number } | undefined;
+
+/** Each guide render: `shown` while the Expand To step is the one up. Takes the baseline the first frame it is. */
+export const guideGrowLandShown = (state: GuideGrowState, shown: boolean): void => {
+  if (!shown) {
+    landBaseline = undefined;
+    return;
+  }
+  if (landBaseline?.me !== state.me) landBaseline = { me: state.me, land: expandScanOf(state).land };
 };
 
 /**
@@ -138,8 +170,9 @@ export const guideGrowOf = (state: GuideGrowState, towns: ReadonlyArray<Point>, 
   const selectedTown = selected ? towns.some((t) => t.x === selected.x && t.y === selected.y) : false;
   return {
     ...(first ? { town: first } : {}),
-    expandTargets: expandTargetsOf(state),
+    expandTargets: expandScanOf(state).value,
     expandQueued: state.waypoint.some((entry) => entry.plan.expandCount >= 2),
+    landGained: landBaseline?.me === state.me ? Math.max(0, expandScanOf(state).land - landBaseline.land) : 0,
     ...(town ? scanRing(state, town) : NO_RING),
     townViewed: selectedTown || (townScreenOpen && towns.length > 0)
   };
@@ -148,4 +181,5 @@ export const guideGrowOf = (state: GuideGrowState, towns: ReadonlyArray<Point>, 
 /** Test-only: drops the expand-target cache. */
 export const resetGuideGrowForTests = (): void => {
   expandCache = undefined;
+  landBaseline = undefined;
 };

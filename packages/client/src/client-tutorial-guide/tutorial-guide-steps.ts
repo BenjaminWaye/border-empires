@@ -27,8 +27,9 @@ import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 import { GUIDE_CHOICE_STEP, GUIDE_GROW_STEPS } from "./tutorial-guide-grow-steps.js";
 import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
 import { foodSlotHighlights, foodSlotTitle, foodSlotWhy } from "./tutorial-guide-food-slot.js";
+import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
-import { exploreHighlight, foodCopy, foodTitle, needsTownForBuild, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
+import { exploreHighlight, foodBeaconAnswered, foodCopy, foodTitle, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 
@@ -105,13 +106,6 @@ const truceTitle = (i: GuideInput): string => {
   return "Tap a rival House, pick Truce 12h, then send it";
 };
 
-const buildFirstTitle = (i: GuideInput): string => {
-  if (needsTownForBuild(i)) return `A Manufactory needs a town. ${townTitle(i)}`;
-  return i.manufactoryUnlocked
-    ? "Tap your marked town and build a Manufactory"
-    : "Your Industrial Tooling Module is docking at your AFC: then build a Manufactory on your marked town";
-};
-
 /** True while the guide is on a Manifest step: the Manifest screens mark RECOMMENDED_FIRST_MANIFEST_ID as the guide's pick. */
 export const guideRecommendsManifest = (stepId: string): boolean => stepId === "manifest-open" || stepId === "manifest-commission";
 
@@ -155,7 +149,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     chapter: "foothold",
     title: foodTitle,
     why: (i) => foodCopy(i).why,
-    isDone: (i) => i.checklist.foodExpanded,
+    // Or a beacon stands and nothing but another beacon is left to ask for (foodBeaconAnswered).
+    isDone: (i) => i.checklist.foodExpanded || foodBeaconAnswered(i),
     highlight: targetHighlights("food"),
     lookFor: FOOD_ICONS
   },
@@ -234,14 +229,11 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     id: "build-first",
     chapter: "build",
     title: buildFirstTitle,
-    why: (i) =>
-      needsTownForBuild(i)
-        ? townWhy(i)
-        : "Build it on your town or right next to it. It earns coin.",
+    why: buildFirstWhy,
     isDone: (i) => i.ownsBuiltStructure || otherManifestChosen(i),
     isAvailable: (i) => i.manufactoryResearched,
     waitingNote: "Commission the Industrial Tooling Module to unlock the Manufactory.",
-    highlight: (i) => (needsTownForBuild(i) ? targetHighlights("town")(i) : i.buildTargetTiles)
+    highlight: buildFirstHighlight
   },
   {
     id: "diplomacy-truce",

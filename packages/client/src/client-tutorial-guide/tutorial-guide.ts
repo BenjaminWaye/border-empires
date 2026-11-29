@@ -17,7 +17,7 @@ import { buildGuideInput, type GuideInputState } from "./tutorial-guide-input.js
 import { evaluateGuide, GUIDE_STEPS, guideBeaconSite, needsTownForBuild, guideRecommendsAfcUpgrade, guideRecommendsManifest, RECOMMENDED_FIRST_AFC_UPGRADE_ID, RECOMMENDED_FIRST_MANIFEST_ID, type GuideView } from "./tutorial-guide-steps.js";
 import { isGuideActive, markGuideStepsCompleted, readGuideProgress, setGuideStatus } from "./tutorial-guide-storage.js";
 import {
-  guideCardCoversScreenCentre,
+  guideCardRect,
   openGuideCardOverScoutFold,
   removeGuideCard,
   renderGuideCard,
@@ -30,7 +30,11 @@ import { setGuideManufactoryTargets } from "./tutorial-guide-manufactory-recomme
 import { syncGuideAfcPick } from "./tutorial-guide-afc-pick.js";
 import { removeGuideAnchorOutline, syncGuideAnchorOutline } from "./tutorial-guide-anchor.js";
 import { resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
+import { GROW_EXPAND_STEP_ID } from "./tutorial-guide-grow-steps.js";
+import { guideGrowLandShown } from "./tutorial-guide-grow-input.js";
+import { manufactoryTowns } from "./tutorial-guide-manufactory-step.js";
 import { syncGuideCardPlacement, type GuideTileProjector } from "./tutorial-guide-placement.js";
+import { noteGuideShowMe, resetGuideShowMeForTests, syncGuideShowMe } from "./tutorial-guide-show-me.js";
 import { debugAuthIdentityKeyForEmail } from "../client-debug/client-debug.js";
 import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-discovery-tip-overlay.js";
 import { setOnboardingRelayBeaconSite } from "../client-onboarding-checklist/client-onboarding-relay-beacon-recommendation.js";
@@ -64,6 +68,21 @@ let postFinishShown = false;
 // over the map after every alert. It now folds to its launcher and unfolds on the next step.
 let alertYielding = false;
 let alertFoldedStepId: string | undefined;
+// Whether the card has had its first showing on this page (openOnFirstSight).
+let firstSightDone = false;
+/** Steps of the opening "Explore" chapter: a run with no more than these done is a brand-new player's. */
+const LOOK_STEP_COUNT = GUIDE_STEPS.filter((s) => s.chapter === "look").length;
+
+/**
+ * The card's first showing on this page, for a brand-new player, opens over a scout drone fold. First-15 playtest
+ * round 3 (pt-newcomer): the player tapped Explore while the AFC was still landing, so the card first came up under
+ * the drone's fold, as a "?" they found only by luck a minute later. The next scout phase folds it as usual.
+ */
+const openOnFirstSight = (view: StepView): void => {
+  if (firstSightDone) return;
+  firstSightDone = true;
+  if (expanded && view.completedCount <= LOOK_STEP_COUNT) openGuideCardOverScoutFold();
+};
 
 const resetPostFinish = (): void => {
   postFinishKey = undefined;
@@ -144,11 +163,8 @@ const handlers: GuideCardHandlers = {
     const target = tiles[showMeIndex % tiles.length]!;
     showMeIndex += 1;
     centerCameraOnDiscoveryTarget({ x: target.x, y: target.y });
-    // The camera centres the target; on a phone the card covers the centre, so fold it to its launcher.
-    if (guideCardCoversScreenCentre()) {
-      expanded = false;
-      forceRerender();
-    }
+    // Once the camera settles, the target is panned clear of the card, or the card folds (tutorial-guide-show-me.ts).
+    noteGuideShowMe(target, performance.now());
   },
   onSkip: () => {
     if (lastView) markGuideStepsCompleted([lastView.step.id], lastAuthEmail);
@@ -275,6 +291,7 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
     return [];
   }
   syncPostFinishFold(view, completed);
+  guideGrowLandShown(state, view.step.id === GROW_EXPAND_STEP_ID && !view.waiting);
   if (alertFoldedStepId !== undefined && alertFoldedStepId !== view.step.id) {
     alertFoldedStepId = undefined;
     if (!guidePathFinished(completed)) expanded = true;
@@ -292,8 +309,10 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
     lastSignature = signature;
     renderGuideCard(view, expanded, handlers);
   }
+  openOnFirstSight(view);
   // Without a town the build step points at a town to take, not at Manufactory sites.
-  const manufactoryStep = view.step.id === "build-first" && !needsTownForBuild(input);
+  // Only towns with an open plot: with none, the step marks a plot to take (tutorial-guide-manufactory-step.ts).
+  const manufactoryStep = view.step.id === "build-first" && !needsTownForBuild(input) && manufactoryTowns(input).length > 0;
   const buildAnchor = manufactoryStep && input.manufactoryUnlocked ? "manufactory" : undefined;
   syncGuideAnchorOutline(expanded ? buildAnchor ?? view.anchor : undefined);
   // Not over Settings: on the new HUD its modal dim shares the raised layer.
@@ -317,6 +336,10 @@ export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefin
     if (!lastView) return;
   }
   syncGuideCardPlacement(lastView.highlightTiles, project, nowMs);
+  if (syncGuideShowMe(project, guideCardRect(), nowMs)) {
+    expanded = false;
+    forceRerender();
+  }
 };
 
 /** Settings "Restart guide": reopen the card on the first unfinished step. */
@@ -340,5 +363,7 @@ export const resetTutorialGuideForTests = (): void => {
   lastRunTotal = undefined;
   alertYielding = false;
   alertFoldedStepId = undefined;
+  firstSightDone = false;
+  resetGuideShowMeForTests();
   resetPostFinish();
 };

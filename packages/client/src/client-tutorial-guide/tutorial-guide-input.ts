@@ -30,6 +30,7 @@ import { guideCampOf, resetGuideCampForTests, type GuideCampState } from "./tuto
 import { fealtyLookupFor } from "../client-fealty/client-fealty.js";
 import { guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import { guideGrowOf, resetGuideGrowForTests, type GuideGrow } from "./tutorial-guide-grow-input.js";
+import { guideBuildPlots, type GuideBuildPlots } from "./tutorial-guide-build-plots.js";
 
 export type GuideInputState = Pick<
   ClientState,
@@ -74,6 +75,8 @@ export type GuideInputState = Pick<
   | "outgoingAllianceRequests"
   | "incomingAllianceRequests"
   | "developmentQueue"
+  | "settleProgressByTile"
+  | "autoSettleTargets"
 > &
   GuideContestState &
   GuideCampState;
@@ -348,6 +351,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
   const signals = guideInputSignals();
   let farmPlot: GuideFarmPlot | undefined;
   let grow: GuideGrow | undefined;
+  let buildPlots: GuideBuildPlots | undefined;
   const openPanel = openPanelOf(state);
   return {
     checklist: cached.checklist,
@@ -375,6 +379,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     },
     buildTargetTiles: cached.scan.buildTargetTiles,
     farmPlot: () => (farmPlot ??= guideFarmPlot(state, current.scan.buildTargetTiles)),
+    buildPlots: () => (buildPlots ??= guideBuildPlots(state, current.scan.buildTargetTiles)),
     musterUnlocked: cached.musterUnlocked,
     ownsMusterFlag: cached.scan.ownsMusterFlag,
     musterTargetTiles: cached.scan.musterTargetTiles,

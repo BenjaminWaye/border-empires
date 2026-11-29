@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tile } from "../client-types.js";
 import { bindWeakDefensibilityToggle, toggleWeakDefensibility } from "./client-hud-weak-defensibility-toggle.js";
 import type { ClientState } from "../client-state/client-state.js";
+import { takeHudV2MapReveal } from "../client-hud-v2/client-hud-v2-map-reveal.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
 
@@ -74,5 +75,12 @@ describe("Integrity Show buttons", () => {
     const { state, closePanel } = press(false);
     expect([state.camX, state.camY]).toEqual([589, 30]);
     expect(closePanel).not.toHaveBeenCalled();
+  });
+
+  // First-15 playtest round 3 (pt-warlord): Show closed Integrity but left the Diplomacy screen over the map.
+  it("asks the HUD to close a full-screen view over the map", () => {
+    takeHudV2MapReveal();
+    press(true);
+    expect(takeHudV2MapReveal()).toBe(true);
   });
 });
