@@ -8,7 +8,9 @@ import type { AiEnvoyPayload } from "@border-empires/shared";
 import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-discovery-tip-overlay.js";
 import { diplomacyTradeDepsFor, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { rewriteGatewaySupportsMessageType } from "../client-gateway-capabilities/client-gateway-capabilities.js";
+import { requestHouseThreadOpen } from "../client-house-threads/client-house-thread-runtime.js";
 import type { ClientState } from "../client-state/client-state.js";
+import { openDiplomacyForPlayer } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
 import { queueAiEnvoyCard, setAiEnvoyCardDeps } from "./client-ai-envoy-card.js";
 import { aiEnvoyReplyReceived, aiEnvoySeedAnswered, setAiEnvoyRequestSender } from "./client-ai-envoy-contact.js";
 
@@ -40,9 +42,10 @@ export const receiveAiEnvoyMessage = (msg: Record<string, unknown>): boolean => 
 type AiEnvoyInstallDeps = {
   state: ClientState;
   sendGameMessage: (payload: unknown, message?: string) => boolean;
+  renderHud: () => void;
 };
 
-export const installAiEnvoy = ({ state, sendGameMessage }: AiEnvoyInstallDeps): void => {
+export const installAiEnvoy = ({ state, sendGameMessage, renderHud }: AiEnvoyInstallDeps): void => {
   // Background requests: only when the session is live and the gateway knows the message, so none ever raises a sign-in or "unavailable" notice.
   setAiEnvoyRequestSender((payload) =>
     state.authSessionReady && state.connection === "initialized" && rewriteGatewaySupportsMessageType(state, payload.type) && sendGameMessage(payload));
@@ -51,9 +54,12 @@ export const installAiEnvoy = ({ state, sendGameMessage }: AiEnvoyInstallDeps): 
     sendGameMessage,
     openDeal: (envoy, kind) =>
       openDiplomacyTradeScreen({ targetName: envoy.houseName, targetPlayerId: envoy.targetPlayerId, kind, durationHours: 12 }, diplomacyTradeDepsFor(state, sendGameMessage)),
-    // TODO(#3107): open this House's message thread once client-house-threads has an entry point to open it directly.
-    writeTo: (envoy) =>
-      openDiplomacyTradeScreen({ targetName: envoy.houseName, targetPlayerId: envoy.targetPlayerId, kind: "trade", durationHours: 12 }, diplomacyTradeDepsFor(state, sendGameMessage)),
+    // The House's deal in Diplomacy, opened on its Messages tab (client-house-threads).
+    writeTo: (house) => {
+      requestHouseThreadOpen(house.targetPlayerId);
+      openDiplomacyForPlayer(state, house.targetPlayerId);
+      renderHud();
+    },
     showOnMap: (x, y) => centerCameraOnDiscoveryTarget({ x, y })
   });
 };

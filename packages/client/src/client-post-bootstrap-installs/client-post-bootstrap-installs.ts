@@ -47,7 +47,7 @@ export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, s
   // March To banner + pointer arrow, and dragging a march's destination (read by client-map-input.ts).
   installMarchInteraction({ state, renderHud, sendGameMessage: (payload) => sendGameMessage(payload, "Finish sign-in before changing a march.") });
   installWaystationActivation(state, sendGameMessage);
-  installAiEnvoy({ state, sendGameMessage }); // a rival AI House's envoy on first contact, behind the notice gate
+  installAiEnvoy({ state, sendGameMessage, renderHud }); // a rival AI House's envoy on first contact, behind the notice gate
   installSalvageTributeSheet(state, sendGameMessage); // lets the map's salvage toasts open the ship-salvage popup
   // Refinery field / town pickers, opened from the tile menu and the map's "needs a field" toasts.
   installRefineryPickers({ state, sendGameMessage, buildRefinery: (payload, label) =>

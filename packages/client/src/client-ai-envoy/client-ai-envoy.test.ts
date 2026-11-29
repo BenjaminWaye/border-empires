@@ -9,7 +9,8 @@ import { AI_ENVOY_LINE_MAX, AI_ENVOY_LINES, aiEnvoyLine } from "./client-ai-envo
 import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
 import { AI_ENVOY_CARD_CLASS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
 import { AI_ENVOY_REPLY_TIMEOUT_MS, noteInitialMapLoaded, noteRivalTileSeen, resetAiEnvoyContactForTests, setAiEnvoyRequestSender, type AiEnvoyClientPayload } from "./client-ai-envoy-contact.js";
-import { receiveAiEnvoyMessage } from "./client-ai-envoy.js";
+import { installAiEnvoy, receiveAiEnvoyMessage } from "./client-ai-envoy.js";
+import type { ClientState } from "../client-state/client-state.js";
 
 const envoy = (overrides: Partial<AiEnvoyAiPayload> = {}): AiEnvoyAiPayload => ({
   type: "AI_ENVOY",
@@ -238,6 +239,16 @@ describe("envoy card", () => {
     expect(written).toEqual(["h-2"]);
     expect(sent).toEqual([{ type: "AI_ENVOY_ANSWER", targetPlayerId: "h-2", answer: "ACCEPTED" }]);
     expect(card()).toBeNull();
+  });
+
+  it("Write to them opens that House's deal in Diplomacy on its Messages tab", () => {
+    const renderHud = vi.fn();
+    const state = { gold: 0, playerColors: new Map(), playerCosmetics: new Map(), requestedDiplomacyTargetId: undefined } as unknown as ClientState;
+    installAiEnvoy({ state, sendGameMessage: () => true, renderHud });
+    receiveAiEnvoyMessage({ type: "AI_ENVOY", kind: "HOUSE", targetPlayerId: "h-2", houseName: "Nauticus", title: "Head of House Nauticus", anchor: { x: 3, y: 4 } });
+    press("[data-ae-write]");
+    expect(state.requestedDiplomacyTargetId).toBe("h-2");
+    expect(renderHud).toHaveBeenCalled();
   });
 
   it("ignores a malformed envoy", () => {

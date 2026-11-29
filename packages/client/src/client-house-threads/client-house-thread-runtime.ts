@@ -50,6 +50,20 @@ const setOpen = (deps: HudV2Deps, target: string, open: boolean): void => {
   deps.sendGameMessage({ type: "HOUSE_THREAD_OPEN", targetPlayerId: target }, "Finish sign-in before reading messages.");
 };
 
+/** A House whose deal should open on its Messages tab (a first-contact card's "Write to them"); taken once. */
+let openOnMessagesFor: string | undefined;
+
+/** The next time this House's deal is drawn, it opens on the Messages tab. */
+export const requestHouseThreadOpen = (playerId: string): void => {
+  openOnMessagesFor = playerId;
+};
+
+const takeMessagesRequest = (target: string): boolean => {
+  if (openOnMessagesFor !== target) return false;
+  openOnMessagesFor = undefined;
+  return true;
+};
+
 /** Draws the Messages tab and, while it is open, the thread. Called on every Diplomacy repaint of a deal. */
 export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
   const found = hostFor();
@@ -60,8 +74,8 @@ export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
     found.host.dataset.mountedFor = target;
     found.host.innerHTML = HOUSE_THREAD_SKELETON;
     forgetWritten("v2h-list", "v2h-status", "v2h-composer", "v2d-thread-tab");
-    setOpen(deps, target, (threads.unread.get(target) ?? 0) > 0);
-  }
+    setOpen(deps, target, takeMessagesRequest(target) || (threads.unread.get(target) ?? 0) > 0);
+  } else if (takeMessagesRequest(target) && !isOpen()) setOpen(deps, target, true);
   const open = isOpen();
   writeHtml("v2d-thread-tab", houseThreadTabHtml(open, threads.unread.get(target) ?? 0));
   if (!open) return;
