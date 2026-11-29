@@ -1,26 +1,39 @@
 import { createHash, randomUUID } from "node:crypto";
 
+// Every gateway/simulation table must appear in exactly one set below
+// (erase-account-data.test.mjs scans the schemas to enforce it).
 // galaxy_endorsements is no longer written (Imperial Ward removed) but the table
 // still exists in older databases, so it stays classified here.
-const PERSONAL_TABLES = new Set([
+export const PERSONAL_TABLES = new Set([
   "auth_identity_bindings", "player_profiles", "player_growth_baseline", "player_funnel",
   "player_funnel_session", "rally_links", "season_participation", "social_players",
   "social_alliance_requests", "social_truce_requests", "social_offer_cooldowns",
   "social_forced_truce_cooldowns", "social_truce_lockouts", "social_truce_breaks", "social_ai_diplomacy_memory",
+  // Open resource trade offers are requests between two Houses, like
+  // social_alliance_requests: an offer sent or received by the account goes.
+  "social_resource_trade_offers",
+  // Per-account Galaxy stipend payout ledger, like galaxy_economy_balances.
+  "galaxy_stipend_payouts",
   "commands", "client_seq_watermarks", "galaxy_survey_snapshot", "galaxy_economy_balances",
   "galaxy_fleet_blueprints", "galaxy_fleet_orders", "galaxy_endorsements", "galaxy_senate_votes",
   "galaxy_court_contributions", "sector_waitlist", "public_profile_links",
   // Account cosmetics: what the account owns and shows. Deleted with the account.
   "account_cosmetics_owned", "account_cosmetics_selected", "account_cosmetics_slot_changes"
 ]);
-const SHARED_TABLES = new Set([
+export const SHARED_TABLES = new Set([
   "world_snapshots", "world_events", "world_status_current", "season_archive", "season_deadliest_tiles",
   "season_activity_logs", "command_results", "social_alliances", "social_alliance_breaks",
-  "social_completed_alliance_breaks", "social_active_truces", "galaxy_planets",
+  "social_completed_alliance_breaks", "social_active_truces",
+  // Each House's Chronicle of diplomacy with the other party: history, like
+  // alliance/truce breaks, so other Houses keep the event against the replacement ID.
+  "social_diplomacy_history", "galaxy_planets",
   "galaxy_territory_stability", "galaxy_battle_log", "galaxy_senate_proposals", "galaxy_contested_queue",
   "galaxy_ownership_transfers", "galaxy_duke_state", "galaxy_court_era", "galaxy_hall_of_fame",
   "sovereign_siege_engine_strikes", "player_funnel_acquisition"
 ]);
+// Never hold player identities: metric histograms, seed-derived terrain (large, so
+// not scanned) and a numeric singleton. Skipped rather than rewritten by accident.
+export const IDENTITY_FREE_TABLES = new Set(["gateway_activity_calibration", "worldgen_baselines", "galaxy_court_writs"]);
 const quote = (identifier) => `"${identifier.replaceAll('"', '""')}"`;
 const isIdentityKey = (key) => /^(?:id|uid|playerId|authUid|ownerId|ownerAuthUid|player_id|auth_uid|owner_auth_uid)$/i.test(key);
 const isPersonalName = (key) => /^(?:name|displayName|playerName|player_name|display_name|empireName|countryFlag|country_flag)$/i.test(key);
@@ -77,7 +90,7 @@ export const eraseAccountData = (db, requestId, { apply = false, now = Date.now(
     // command_results has an FK to commands; normal application schema uses ON
     // DELETE CASCADE. Nothing else should point to personal rows by SQL FK.
     for (const { name: table } of tables) {
-      if (table === "account_deletion_requests") continue;
+      if (table === "account_deletion_requests" || IDENTITY_FREE_TABLES.has(table)) continue;
       const columns = db.prepare(`PRAGMA table_info(${quote(table)})`).all();
       const textColumns = columns.filter((column) => /TEXT|CHAR|CLOB/i.test(column.type)).map((column) => column.name);
       if (!textColumns.length) continue;
@@ -107,6 +120,9 @@ export const eraseAccountData = (db, requestId, { apply = false, now = Date.now(
           // Social request/history names correlate to their corresponding IDs.
           if (column === "from_name" && identities.has(row.from_player_id)) next = "Deleted empire";
           if (column === "to_name" && identities.has(row.to_player_id)) next = "Deleted empire";
+          if (column === "counterparty_name" && identities.has(row.counterparty_player_id)) next = "Deleted empire";
+          // An offer note is free text written by by_player_id (the sender).
+          if (column === "note" && identities.has(row.by_player_id)) next = "";
           if (column === "planet_name" && identities.has(row.owner_auth_uid)) next = "Unnamed planet";
           if (next !== value) updates.push([column, next]);
         }

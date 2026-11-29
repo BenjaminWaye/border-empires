@@ -116,12 +116,27 @@ for a pending or completed deletion. Erasure then deletes the account's
 `public_profile_links` row.
 
 The tool deletes profiles, bindings, telemetry, queued commands, invitations,
-owned and selected cosmetics ([`../cosmetics.md`](../cosmetics.md)) and
-private per-account rows. Shared world checkpoints, event logs, season summaries,
-social relationships and galaxy history retain consistent **random replacement
-identifiers**, with account names removed. This preserves other players' world
-state without retaining a mapping back to the removed account. The ledger keeps
-only hashes, receipts and completion times, including hashes of older linked UIDs.
+open resource trade offers sent or received, owned and selected cosmetics
+([`../cosmetics.md`](../cosmetics.md)), Galaxy stipend payouts and private
+per-account rows. Shared world checkpoints, event logs, season summaries,
+social relationships, diplomacy Chronicle history and galaxy history retain
+consistent **random replacement identifiers**, with account names and the
+account's offer notes removed. This preserves other players' world state without
+retaining a mapping back to the removed account.
+
+Every table in `scripts/account-deletion/erase-account-data.mjs` is in exactly
+one policy set. `PERSONAL_TABLES` delete any row that names the account; use it
+for per-account state and for pending two-party requests/offers (both
+directions). `SHARED_TABLES` rewrite identities in place; use it for
+relationships and history that other players still see. `IDENTITY_FREE_TABLES`
+are skipped because they never hold player identities. A gateway or simulation
+schema change that adds a table fails `erase-account-data.test.mjs` until the
+table is classified. The sector-control hosting database
+(`HOSTING_SQLITE_PATH`, not yet deployed) is a separate file that this tool does
+not process.
+
+The ledger keeps only hashes, receipts and completion times, including hashes
+of older linked UIDs.
 Erasure and ledger persistence must both succeed before the transaction commits.
 The CLI checkpoints/truncates WAL and vacuums deleted page contents afterward.
 
