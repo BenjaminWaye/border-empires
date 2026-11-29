@@ -19,6 +19,7 @@ const memoryStorage = (initial: Record<string, string> = {}): NonNullable<Acquis
   return {
     getItem: (key) => data.get(key) ?? null,
     setItem: (key, value) => { data.set(key, value); },
+    removeItem: (key) => { data.delete(key); },
     get length() { return data.size; },
     key: (index) => [...data.keys()][index] ?? null
   };
@@ -85,10 +86,8 @@ describe("client acquisition funnel consent", () => {
     const { funnel, sent, consent } = setup(storage, consentOf());
     funnel.report("visit", { referrerHost: "borderempires.com" });
     funnel.report("auth_form_shown");
-    funnel.markKnownPlayer();
     expect(sent).toEqual([]);
     expect(storage.getItem(VISITOR_ID_STORAGE_KEY)).toBeNull();
-    expect(storage.getItem(KNOWN_PLAYER_STORAGE_KEY)).toBeNull();
     consent.answer("granted");
     expect(sent.map((s) => s.body.step)).toEqual(["visit", "auth_form_shown"]);
     expect(storage.getItem(VISITOR_ID_STORAGE_KEY)).toBe("visitor-1");
@@ -104,6 +103,30 @@ describe("client acquisition funnel consent", () => {
     funnel.markKnownPlayer();
     expect(sent).toEqual([]);
     expect(storage.length).toBe(0);
+  });
+
+  it("removes the stored ids on no, after an earlier yes, and at start without a yes", () => {
+    const { funnel, storage, consent } = setup(memoryStorage(), consentOf("granted"));
+    funnel.report("visit");
+    funnel.markKnownPlayer();
+    expect(storage?.getItem(VISITOR_ID_STORAGE_KEY)).toBe("visitor-1");
+    consent.answer("denied");
+    expect(storage?.getItem(VISITOR_ID_STORAGE_KEY)).toBeNull();
+    expect(storage?.getItem(KNOWN_PLAYER_STORAGE_KEY)).toBeNull();
+    // Left by an earlier build, which stored them for everyone.
+    const old = memoryStorage({ [VISITOR_ID_STORAGE_KEY]: "old", [KNOWN_PLAYER_STORAGE_KEY]: "1" });
+    setup(old, consentOf(undefined));
+    expect(old.getItem(VISITOR_ID_STORAGE_KEY)).toBeNull();
+    expect(old.getItem(KNOWN_PLAYER_STORAGE_KEY)).toBeNull();
+  });
+
+  it("does not count a player who signed in before saying yes as a new visitor", () => {
+    const { funnel, sent, storage, consent } = setup(memoryStorage(), consentOf(undefined));
+    funnel.report("visit");
+    funnel.markKnownPlayer();
+    consent.answer("granted");
+    expect(sent).toEqual([]);
+    expect(storage?.getItem(KNOWN_PLAYER_STORAGE_KEY)).toBe("1");
   });
 
   it("keeps each waiting step once", () => {

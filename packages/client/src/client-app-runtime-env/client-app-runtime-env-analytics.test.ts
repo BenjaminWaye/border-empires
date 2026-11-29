@@ -35,8 +35,7 @@ describe("starting analytics", () => {
   });
 
   it("runs no analytics and asks nothing on staging", () => {
-    const location = window.location.href;
-    window.history.replaceState(null, "", "/");
+    const original = Object.getOwnPropertyDescriptor(window, "location");
     Object.defineProperty(window, "location", { value: { ...window.location, hostname: "staging.borderempires.com" }, configurable: true });
     try {
       window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, JSON.stringify({ choice: "granted", at: 1 }));
@@ -44,7 +43,9 @@ describe("starting analytics", () => {
       expect(setup.analyticsConsent).toBeUndefined();
       expect(getAnalytics).not.toHaveBeenCalled();
     } finally {
-      Object.defineProperty(window, "location", { value: new URL(location), configurable: true });
+      // Put the real Location back (assign, reload and replace included) for the tests after this one.
+      if (original) Object.defineProperty(window, "location", original);
+      else Reflect.deleteProperty(window, "location");
     }
   });
 
