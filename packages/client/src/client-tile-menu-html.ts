@@ -18,6 +18,7 @@ import { statusWithHelpHtml } from "./client-tile-menu-ownership-help/client-til
 import { buildActionIconHtml, buildingCategoryIconHtml } from "./client-build-menu-icons/client-build-menu-icons.js";
 import { abilityIconHtml, abilityKeyForTileAction } from "./client-ability-icons/client-ability-icons.js";
 import type { TileActionDef, TileCombatBreakdown, TileMenuProgressView, TileMenuTab, TileMenuView } from "./client-types.js";
+import { firstSightCostAttr, firstSightLabelAttr } from "./client-hud-explain/client-hud-explain-terms.js";
 
 // Two-color versus bar shown on the "Battle in progress" / "Under attack"
 // progress card — attacker's share of the bar (left, filled) vs defender's
@@ -261,11 +262,11 @@ export const tileActionButtonHtml = (action: TileActionDef): string => `${tileAc
 const tileActionButtonOnlyHtml = (action: TileActionDef): string => `<button class="tile-action-btn${action.recommended ? " is-recommended" : ""}" data-action="${action.id}" ${action.targetKey ? `data-target-key="${action.targetKey}"` : ""} ${action.originKey ? `data-origin-key="${action.originKey}"` : ""} ${action.disabled ? "disabled" : ""}>
           <span class="tile-action-icon">${buildActionIconHtml(action.id) ?? abilityActionIconHtml(action.id) ?? actionIcon(action.id)}</span>
           <span class="tile-action-copy">
-            <span class="tile-action-label">${action.label}${action.recommended ? '<span class="tile-action-recommended-badge">★ Recommended</span>' : ""}</span>
+            <span class="tile-action-label"${firstSightLabelAttr(action.label)}>${action.label}${action.recommended ? '<span class="tile-action-recommended-badge">★ Recommended</span>' : ""}</span>
             ${action.detail ? `<span class="tile-action-detail${action.loading ? " is-loading" : ""}">${action.loading ? '<span class="tile-action-spinner" aria-hidden="true"></span>' : ""}${action.detail}</span>` : ""}
             ${action.disabled && action.disabledReason ? `<span class="tile-action-blocker">✗ ${action.disabledReason}</span>` : ""}
           </span>
-          ${action.cost ? `<span class="tile-action-cost">${action.cost}</span>` : ""}
+          ${action.cost ? `<span class="tile-action-cost"${firstSightCostAttr(action.cost)}>${action.cost}</span>` : ""}
         </button>`;
 
 // Buildings tab is the one that regularly grows past 15-30 options on a

@@ -4,6 +4,7 @@ import { occupationSurveyController, type OccupationSurveyReport } from "../clie
 import { townCharacterLabelForProfile } from "../client-town-terrain-modifiers/client-town-terrain-modifiers.js";
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { garrisonCapturedTown, townCaptureGarrisonStatus, type TownCaptureGarrisonStatus } from "./client-town-capture-garrison.js";
+import { firstSightAttr } from "../client-hud-explain/client-hud-explain-terms.js";
 
 type TownPopulationTier = "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
 
@@ -220,7 +221,7 @@ const overlayHtml = (info: TownCaptureInfo, garrison: TownCaptureGarrisonStatus 
         ${surveyHtml}
       </div>
       <div id="town-capture-footer">
-        ${garrison?.status === "ungarrisoned" ? `<button id="town-capture-garrison" class="v2s-btn v2s-btn-primary town-capture-garrison-btn" type="button">Garrison now</button>` : ""}
+        ${garrison?.status === "ungarrisoned" ? `<button id="town-capture-garrison" class="v2s-btn v2s-btn-primary town-capture-garrison-btn" type="button"${firstSightAttr("garrison")}>Garrison now</button>` : ""}
         <button id="town-capture-jump" class="v2s-btn town-capture-jump-btn" type="button">Jump to Town</button>
       </div>
     </div>`;
