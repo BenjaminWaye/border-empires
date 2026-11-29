@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MANPOWER_REFILL_WINDOW_MS, lastManpowerRefillAtMs, nextManpowerRefillAtMs } from "@border-empires/shared";
-import { orbHtml, orbInputForState, orbOverflowFraction, orbLiquidStyle, type OrbState } from "./client-hud-v2-orb.js";
+import { formatReserveShort, orbHtml, orbInputForState, orbOverflowFraction, orbLiquidStyle, type OrbState } from "./client-hud-v2-orb.js";
 
 const MIN = 60_000;
 const base = { manpower: 1975, manpowerCap: 5622, nextRefillAt: 45 * MIN, nowMs: 0 };
@@ -28,6 +28,14 @@ describe("manpower orb next batch", () => {
     const html = orbHtml({ ...base, manpower: base.manpowerCap + 2637 });
     expect(html).toContain('<span class="hud-v2-orb-refill hud-v2-orb-refill-state">+2.6k reserve</span>');
     expect(html).toContain("2,637 reserve above capacity");
+  });
+
+  it("rounds the short reserve down, never up", () => {
+    expect(formatReserveShort(870)).toBe("870");
+    expect(formatReserveShort(1_960)).toBe("1.9k");
+    expect(formatReserveShort(2_000)).toBe("2k");
+    expect(formatReserveShort(9_960)).toBe("9.9k");
+    expect(formatReserveShort(12_637)).toBe("12k");
   });
 
   // First-15 playtest 2026-11-28: "870 over cap" read like a penalty for the landing reserve the game had just paid.

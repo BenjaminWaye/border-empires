@@ -8,7 +8,6 @@ import { MANPOWER_HINT } from "./client-hud-v2-hints.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { flagDrainLabel, flagDrainPerMin, flagStagedTotal } from "../client-muster-drain/client-muster-drain.js";
 import type { ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
-import { formatPlatePopulation } from "../client-town-nameplates/client-town-nameplate-model.js";
 import { formatRefillCountdown, freshNextBatchAmount, nextBatchGain, nextManpowerRefillForPlayer } from "../client-manpower-gauge/client-manpower-refill.js";
 
 export type OrbInput = {
@@ -113,6 +112,15 @@ export const orbInputForState = (
 });
 
 /**
+ * 870, 2.6k, 12k: rounded down, so the orb never promises more reserve than you can spend while staying above the cap.
+ */
+export const formatReserveShort = (amount: number): string => {
+  if (amount < 1_000) return String(amount);
+  if (amount < 10_000) return `${(Math.floor(amount / 100) / 10).toString()}k`;
+  return `${Math.floor(amount / 1_000)}k`;
+};
+
+/**
  * `state`: full / reserve, the one line phones keep inside the orb (no countdown to show there). Above capacity reads
  * "+870 reserve", not "over cap": the landing reserve and Waystation grants are paid above it on purpose, and
  * "over cap" read like a penalty (first-15 playtest 2026-11-28).
@@ -126,7 +134,7 @@ const orbRefillLine = (input: OrbInput): { text: string; label: string; state?: 
     const reserve = amount.toLocaleString("en-US");
     // Short form in the orb ("+2.6k reserve"): the full "+2,637 reserve" ran past the 84px phone orb's rim.
     // The screen-reader label keeps the exact amount.
-    return { text: `+${formatPlatePopulation(amount)} reserve`, label: `, ${reserve} reserve above capacity: no batch until you spend below it`, state: true };
+    return { text: `+${formatReserveShort(amount)} reserve`, label: `, ${reserve} reserve above capacity: no batch until you spend below it`, state: true };
   }
   if (input.manpower >= input.manpowerCap && input.manpowerCap > 0) return { text: "full", label: ", full: no batch until you spend", state: true };
   if (nextRefillAt === undefined) return { text: "", label: "" };
