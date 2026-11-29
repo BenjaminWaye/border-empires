@@ -47,29 +47,39 @@ const DROPPED = /(?![\u200C\u200D])[\p{Cf}\p{Cs}]/gu;
 const STACKED_MARKS = /(\p{M}{3})\p{M}+/gu;
 
 /**
- * The note as the recipient will see it: a preset id becomes its line; markup characters and control characters
- * go; whitespace collapses; the result is cut to OFFER_NOTE_MAX_LENGTH. Undefined when nothing is left.
+ * One line of plain text as its reader will see it: markup characters and control characters go; whitespace
+ * collapses; the result is cut to `maxLength`. Undefined when nothing is left. Offer notes and House messages
+ * (house-threads.ts) share it.
  */
-export const cleanOfferNote = (raw: unknown): string | undefined => {
+export const cleanPlainTextLine = (raw: unknown, maxLength: number): string | undefined => {
   if (typeof raw !== "string") return undefined;
-  if (isOfferNoteId(raw)) return OFFER_NOTE_TEXT[raw];
   // Cut in UTF-16 units (what the stored schema counts), without leaving half of an emoji's surrogate pair.
   const plain = raw.replace(DROPPED, "").replace(STACKED_MARKS, "$1").replace(SPACED, " ");
-  const cut = plain.replace(/\s+/g, " ").trim().slice(0, OFFER_NOTE_MAX_LENGTH);
+  const cut = plain.replace(/\s+/g, " ").trim().slice(0, maxLength);
   const cleaned = cut.replace(/[\uD800-\uDBFF]$/, "").trim();
   return cleaned.length > 0 ? cleaned : undefined;
+};
+
+/** The note as the recipient will see it: a preset id becomes its line, anything else is cleanPlainTextLine's. */
+export const cleanOfferNote = (raw: unknown): string | undefined => {
+  if (isOfferNoteId(raw)) return OFFER_NOTE_TEXT[raw];
+  return cleanPlainTextLine(raw, OFFER_NOTE_MAX_LENGTH);
 };
 
 export const OFFER_NOTE_REFUSED_MESSAGE = "Keep your message civil.";
 
 /**
- * Why a note can't be sent, or undefined when it can (an empty note included). The repo's place-name blocklist,
- * checked word by word: matched across the whole line, "of a good" would read as a slur.
+ * True when an already-cleaned line has a word on the repo's place-name blocklist, checked word by word: matched
+ * across the whole line, "of a good" would read as a slur.
  */
+export const plainTextLineIsBlocked = (line: string): boolean => {
+  // Fold compatibility forms and accents first, so fullwidth "ｆｕｃｋ" or "fück" reads as the word it shows.
+  const folded = line.normalize("NFKD").replace(/\p{M}/gu, "");
+  return folded.split(" ").some((word) => containsBlockedWord(word));
+};
+
+/** Why a note can't be sent, or undefined when it can (an empty note included). */
 export const offerNoteRefusal = (raw: unknown): string | undefined => {
   const note = cleanOfferNote(raw);
-  if (!note) return undefined;
-  // Fold compatibility forms and accents first, so fullwidth "ｆｕｃｋ" or "fück" reads as the word it shows.
-  const folded = note.normalize("NFKD").replace(/\p{M}/gu, "");
-  return folded.split(" ").some((word) => containsBlockedWord(word)) ? OFFER_NOTE_REFUSED_MESSAGE : undefined;
+  return note && plainTextLineIsBlocked(note) ? OFFER_NOTE_REFUSED_MESSAGE : undefined;
 };

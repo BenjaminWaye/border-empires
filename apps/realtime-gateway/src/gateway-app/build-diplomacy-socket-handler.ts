@@ -44,6 +44,10 @@ import { handleTruceSocketMessage, type TruceSocketMessageDeps } from "../truce-
 import { createTruceEndingEmailNotifier, type TruceEndingEmailNotifierDeps } from "../truce-ending-email/truce-ending-email.js";
 import { everTrucedAnAi, onGuideTruceStep, type GuideProgressView } from "../ai-diplomacy-stance/ai-guide-truce-welcome.js";
 import type { SendGameplayEmailAlert } from "../gameplay-email-alert/gameplay-email-alert.js";
+import { createHouseThreadService } from "../house-threads/house-thread-service.js";
+import { recordTradeOfferInThread } from "../house-threads/house-thread-offers.js";
+import { InMemoryHouseThreadStore, type HouseThreadStore } from "../house-threads/house-thread-store.js";
+import type { LastSeenRow } from "../house-threads/house-thread-activity.js";
 
 /** Every 10 minutes the memory's size and eviction/prune totals are logged (state-and-persistence-discipline.md). */
 const AI_MEMORY_STATS_INTERVAL_MS = 10 * 60_000;
@@ -84,6 +88,13 @@ export type DiplomacySocketHandlerDeps = {
     /** A player's coin, spare supply and supply agreement count for the deal screen (no full subscribe). */
     getPlayerTradeHoldings: (playerId: string) => Promise<PlayerTradeHoldingsResult | undefined>;
   };
+  /** Per-House message threads: the social store's thread store, and the player funnel's lastSeenAt rows for "active recently". */
+  houseThreads?: {
+    store?: HouseThreadStore | undefined;
+    lastSeen?: () => Promise<ReadonlyArray<LastSeenRow>>;
+    /** A guest's House (its stored profile is still provisional) can't be messaged. */
+    isGuestHouse?: (playerId: string) => Promise<boolean>;
+  };
 };
 
 export type DiplomacySocketHandler = {
@@ -123,6 +134,12 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     recordGatewayEvent: deps.recordGatewayEvent
   });
   const isAi = (playerId: string): boolean => deps.seededAiPlayerIds.has(playerId);
+  const threadStore = deps.houseThreads?.store ?? new InMemoryHouseThreadStore();
+  const houseThreads = createHouseThreadService({
+    store: threadStore, resolvePlayerById: socialState.resolvePlayerById, isAiPlayer: isAi, hasLiveSocket: deps.hasLiveSocket,
+    lastSeen: deps.houseThreads?.lastSeen, isGuestHouse: deps.houseThreads?.isGuestHouse, sendJson: deps.sendJson, fanoutPlayerPayloads: deps.fanoutPlayerPayloads,
+    recordGatewayEvent: deps.recordGatewayEvent, now: () => Date.now()
+  });
   const truceEndingEmails = createTruceEndingEmailNotifier({
     activeTruces: () => socialState.activeTruces(),
     nameOf: (playerId) => socialState.playerNameOf(playerId),
@@ -293,7 +310,8 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     isAutoRespondingAi:id=>isAi(id)&&!deps.hasLiveSocket(id),
     aiHoldings:async id=>{const player=(await deps.ensureSubscribed(id)).player;return player?tradeHoldingsOf(player):undefined;},
     supplyAgreementCount,
-    send:deps.sendJson,fanout:deps.fanoutPlayerPayloads,record:deps.recordGatewayEvent });
+    send:deps.sendJson,fanout:deps.fanoutPlayerPayloads,record:deps.recordGatewayEvent,
+    onOffered:row=>recordTradeOfferInThread(threadStore,row) });
   const aiFoodTrades = createProactiveAiResourceTrade({ aiPlayerIds: deps.seededAiPlayerIds, hasLiveSocket: deps.hasLiveSocket,
     fetchAiSnapshot: requesterSnapshot, playerState: async id => (await deps.ensureSubscribed(id)).player,
     trades: resourceTrades, cancelSupply: (id, agreementId) => settlement.cancel(id, agreementId),
@@ -348,6 +366,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     if (!playerId) return false;
     if (aiEnvoys && (await aiEnvoys.handle(message, playerId, socket))) return true;
     if (await handleAfcCourtMessage(deps, message, session, socket)) return true;
+    if (await houseThreads.handle(message, playerId, session.isGuest === true, socket)) return true;
     if (message.type === "DIPLOMACY_STANCE_REQUEST") {
       deps.sendJson(socket, await answerStance(playerId, message.targetPlayerName, message.targetPlayerId));
       return true;
@@ -447,6 +466,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
       const staleOffers = socialState.takeStaleOfferSync();
       if (staleOffers) deps.fanoutPlayerPayloads(staleOffers.payloadsByPlayerId);
       truceEndingEmails.tick(Date.now());
+      houseThreads.maintain();
     },
     resetAiDiplomacyMemory: () => { memoryWriter.discard(); memory.reset(); },
     flushAiDiplomacyMemory: memoryWriter.flush,
