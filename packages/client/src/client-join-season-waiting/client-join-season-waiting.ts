@@ -35,8 +35,11 @@ export const waitingEmailHtml = (status: WaitingEmailStatus, authEmail: string):
 
 export type JoinWaitingTab = "sectors" | "standings";
 
-/** fullByCap: every House place is taken, so landing works only with a reserved place (client-join-now-html.ts). */
-export type JoinWaitingHtmlInput = { emailHtml: string; sectorListHtml: string; standingsHtml: string; landDisabled: boolean; fullByCap?: boolean; tab: JoinWaitingTab };
+/**
+ * `sectorsTab: false` on the Sector Map, which is itself the list of sectors: Standings alone, with no tab bar.
+ * fullByCap: every House place is taken, so landing works only with a reserved place (client-join-now-html.ts).
+ */
+export type JoinWaitingHtmlInput = { emailHtml: string; sectorListHtml: string; standingsHtml: string; landDisabled: boolean; fullByCap?: boolean; tab: JoinWaitingTab; sectorsTab?: boolean };
 
 const tabButton = (tab: JoinWaitingTab, label: string, active: JoinWaitingTab): string =>
   `<button class="se-tab${tab === active ? " is-active" : ""}" type="button" role="tab" aria-selected="${tab === active}" data-join-waiting-tab="${tab}">${label}</button>`;
@@ -47,7 +50,7 @@ const tabPanel = (tab: JoinWaitingTab, html: string, active: JoinWaitingTab): st
 const landLabel = (landDisabled: boolean, fullByCap: boolean): string =>
   landDisabled ? "This sector is full" : fullByCap ? "Land with a reserved place" : "Land now instead";
 
-export const joinWaitingHtml = ({ emailHtml, sectorListHtml, standingsHtml, landDisabled, fullByCap = false, tab }: JoinWaitingHtmlInput): string => `
+export const joinWaitingHtml = ({ emailHtml, sectorListHtml, standingsHtml, landDisabled, fullByCap = false, tab, sectorsTab = true }: JoinWaitingHtmlInput): string => `
     <div class="respawn-backdrop" id="join-season-backdrop"></div>
     <div class="respawn-modal card join-waiting" role="dialog" aria-modal="true" aria-labelledby="join-season-title">
       <div class="respawn-modal-scroll">
@@ -57,9 +60,9 @@ export const joinWaitingHtml = ({ emailHtml, sectorListHtml, standingsHtml, land
           ${emailHtml}
           <button id="join-season-confirm" class="panel-btn" type="button" ${landDisabled ? "disabled" : ""}>${landLabel(landDisabled, fullByCap)}</button>
         </section>
-        <nav class="se-tab-bar" role="tablist">${tabButton("sectors", "Sectors", tab)}${tabButton("standings", "Standings", tab)}</nav>
-        ${tabPanel("sectors", sectorListHtml || '<p class="respawn-summary">No other Sector Contests are running.</p>', tab)}
-        ${tabPanel("standings", standingsHtml || '<p class="respawn-summary">No standings yet.</p>', tab)}
+        ${sectorsTab ? `<nav class="se-tab-bar" role="tablist">${tabButton("sectors", "Sectors", tab)}${tabButton("standings", "Standings", tab)}</nav>` : ""}
+        ${sectorsTab ? tabPanel("sectors", sectorListHtml || '<p class="respawn-summary">No other Sector Contests are running.</p>', tab) : ""}
+        ${tabPanel("standings", standingsHtml || '<p class="respawn-summary">No standings yet.</p>', sectorsTab ? tab : "standings")}
       </div>
     </div>
   `;

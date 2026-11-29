@@ -20,6 +20,8 @@ export type SectorOccupancy = {
   landingSiteAvailable?: boolean;
   /** When the contest started; the client derives its day and the landing manpower from it. */
   startedAt?: number;
+  /** Tiles the largest House holds: the Sector Map card's difficulty uses it, as the join card does. */
+  leaderTiles?: number;
   /** The overall leaderboard, best first or not; the route keeps the top SECTOR_BOARD_STANDINGS. */
   standings?: readonly SectorBoardStanding[];
 };
@@ -46,6 +48,7 @@ export type SectorBoardReply =
       noLandingSite: boolean;
       waitingCount: number;
       startedAt?: number;
+      leaderTiles?: number;
       standings: SectorBoardStanding[];
     }
   | { ok: false; error: string };
@@ -99,6 +102,7 @@ export const registerSectorBoardRoute = (app: FastifyInstance, deps: SectorBoard
       noLandingSite,
       waitingCount,
       ...(occupancy.status === "active" && typeof occupancy.startedAt === "number" && occupancy.startedAt > 0 ? { startedAt: occupancy.startedAt } : {}),
+      ...(occupancy.status === "active" && typeof occupancy.leaderTiles === "number" && Number.isFinite(occupancy.leaderTiles) ? { leaderTiles: occupancy.leaderTiles } : {}),
       standings: topStandings(occupancy.standings)
     };
   });
