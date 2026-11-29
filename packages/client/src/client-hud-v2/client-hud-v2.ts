@@ -32,6 +32,7 @@ import { applyResourceChip } from "./client-hud-v2-resource-panel.js";
 import { hasRevealedResourceCategory } from "../client-tech-html/client-tech-html.js";
 import { rivalsHtml, seasonClockHtml } from "./client-hud-v2-rivals.js";
 import { closeProfileFromCrest, closeScreen, openRequestedTechDetail, openScreen, renderScreen, screenClick, screenEscape } from "./client-hud-v2-screens.js";
+import { backToChronicle } from "./client-hud-v2-chronicle-show.js";
 import { profileScreenStep } from "./client-hud-v2-profile.js";
 import { chronicleBadgeCount, takeOverLegacyDashboard } from "./client-hud-v2-chronicle-runtime.js";
 import { houseThreadUnreadTotal } from "../client-house-threads/client-house-thread-state.js";
@@ -114,7 +115,9 @@ const SIDE_PANEL_TARGETS: Readonly<Record<string, NonNullable<HudV2Deps["state"]
 const openTarget = (deps: HudV2Deps, open: string): void => {
   const id = SCREEN_TARGETS[open];
   if (id) {
-    if (screen.id === id) closeScreen(deps);
+    // Its own tab while a Chronicle row is shown on the map: back to the list, not out of the Chronicle.
+    if (screen.id === id && id === "chronicle" && backToChronicle(deps.state)) deps.requestViewRefresh();
+    else if (screen.id === id) closeScreen(deps);
     else openScreen(deps, id);
     return;
   }

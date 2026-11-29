@@ -332,6 +332,8 @@ body.hud-v2-screen-afc #side-panel {
 /* A scout report's finds, each a link to where it is (client-hud-v2-chronicle-scout-chips.ts). */
 .v2c-find { padding: 0; border: 0; background: none; color: var(--v2-gold-hi); font: inherit; text-decoration: underline; text-decoration-color: rgba(240, 207, 130, 0.45); text-underline-offset: 3px; cursor: pointer; }
 .v2c-find:hover { text-decoration-color: currentColor; }
+/* The phone's "Show" bar (client-hud-v2-chronicle-show.ts, client-hud-v2-compact-screens.css); none on desktop. */
+.v2c-showing { display: none; }
 /* Chronicle tabs (Yours / World / Updates). The legacy activity dashboard they replace never shows under the new HUD. */
 .v2c-tabs { display: flex; gap: 2px; padding: 0 14px; border-bottom: 1px solid var(--v2-line); }
 .v2c-tab { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--v2-soft); font-family: var(--v2-display); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
