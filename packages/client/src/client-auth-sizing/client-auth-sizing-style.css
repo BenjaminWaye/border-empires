@@ -9,16 +9,19 @@
   font-size: 17px;
 }
 
+/* The steampunk card draws an inner bevel 8px in and rivets at 12px; the
+   12px (<= 480px) and 16px (<= 720px) side padding left the "Border Empires"
+   header 5-8px off that line. */
+@media (max-width: 720px) {
+  .auth-panel {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
 @media (max-width: 480px) {
   .panel-btn.auth-primary-sso,
   .panel-btn.auth-email-cta {
     font-size: 16px;
-  }
-
-  /* The steampunk card draws an inner bevel 8px in and rivets at 12px; the
-     12px side padding left the "Border Empires" header 5px off that line. */
-  .auth-panel {
-    padding-left: 20px;
-    padding-right: 20px;
   }
 }

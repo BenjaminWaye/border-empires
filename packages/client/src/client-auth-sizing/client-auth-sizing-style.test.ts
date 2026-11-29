@@ -12,6 +12,13 @@ describe("auth button label size", () => {
     expect(top).toMatch(/font-size:\s*17px/);
   });
 
+  it("gives the sign-in card at least 20px side padding up to 720px, clear of the 8px bevel", () => {
+    const css = read("./client-auth-sizing-style.css");
+    const block = css.match(/@media \(max-width: 720px\) \{\s*\.auth-panel \{([^}]*)\}/)?.[1] ?? "";
+    expect(Number(block.match(/padding-left:\s*(\d+)px/)?.[1])).toBeGreaterThanOrEqual(20);
+    expect(Number(block.match(/padding-right:\s*(\d+)px/)?.[1])).toBeGreaterThanOrEqual(20);
+  });
+
   it("is loaded after style.css so it is not itself overridden", () => {
     const styles = read("../client-styles.ts");
     const base = styles.indexOf('"./style.css"');
