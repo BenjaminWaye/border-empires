@@ -33,6 +33,8 @@ export type HostedSectorSummary = {
   funding?: HostedSectorFunding;
   /** True while this account can withdraw from what it paid for here. */
   canWithdraw?: boolean;
+  /** The sector's public board (`https://<host>/sector/board`), while it is open or ended. */
+  boardUrl?: string;
 };
 
 export type HostedWithdrawalQuote = { purchaseKey: string; paidCents: number; daysOpen: number; deductionCents: number; refundCents: number; deadline: number };
@@ -85,7 +87,8 @@ const parseSector = (value: unknown): HostedSectorSummary | undefined => {
     delayed: record.delayed === true,
     ...(typeof record.checkoutUrl === "string" ? { checkoutUrl: record.checkoutUrl } : {}),
     ...(parseFunding(record.funding) ? { funding: parseFunding(record.funding) as HostedSectorFunding } : {}),
-    ...(record.canWithdraw === true ? { canWithdraw: true } : {})
+    ...(record.canWithdraw === true ? { canWithdraw: true } : {}),
+    ...(typeof record.boardUrl === "string" ? { boardUrl: record.boardUrl } : {})
   };
 };
 

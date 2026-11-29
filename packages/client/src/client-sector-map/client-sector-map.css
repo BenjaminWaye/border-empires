@@ -1,0 +1,214 @@
+/* The Sector Map (client-sector-map-html.ts). It sits inside the join card's
+   overlay (#join-season-overlay, which defines the --sl-* tokens) or the
+   in-game Sectors overlay (.sector-map-overlay, below). Every token carries
+   its value as a fallback so the map reads the same in both. */
+
+.sector-map-overlay {
+  --sl-ink: var(--v2-ink, rgba(15, 13, 10, 0.94));
+  --sl-edge: var(--v2-edge, #5a4828);
+  --sl-edge-strong: var(--v2-edge-strong, #8a6f35);
+  --sl-gold: var(--v2-gold, #d9b25c);
+  --sl-text: var(--v2-text, #ece2cc);
+  --sl-muted: var(--v2-muted, #a8997c);
+  --sl-mono: var(--v2-mono, "Space Mono", monospace);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+  background: rgba(9, 8, 6, 0.92);
+  color: var(--sl-text, #ece2cc);
+}
+
+.sector-map-screen {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 440px);
+  gap: 16px;
+  width: min(1100px, 100%);
+  height: min(680px, calc(100vh - 32px));
+}
+
+.sector-map {
+  position: relative;
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--sl-edge, #5a4828);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(217, 178, 92, 0.16) 0, rgba(217, 178, 92, 0) 22%),
+    radial-gradient(circle at 50% 50%, #141019 0, #08070a 70%);
+}
+
+.sector-map-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #f0cf82 0, #8a6f35 55%, rgba(138, 111, 53, 0) 72%);
+}
+
+.sector-map-core span {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--sl-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-muted, #a8997c);
+  white-space: nowrap;
+}
+
+.sector-map-marker {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  transform: translate(-50%, -22px);
+  border: 0;
+  background: none;
+  color: var(--sl-text, #ece2cc);
+  cursor: pointer;
+}
+
+.sector-map-world {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #9fc6e8 0, #3b6b93 60%, #1d3550 100%);
+  box-shadow: 0 0 10px rgba(120, 170, 220, 0.45);
+}
+
+.sector-map-marker.is-public .sector-map-world {
+  background: radial-gradient(circle at 35% 35%, #f6dc9a 0, #d9b25c 55%, #7a5d22 100%);
+  box-shadow: 0 0 12px rgba(240, 207, 130, 0.55);
+}
+
+.sector-map-marker.is-full .sector-map-world {
+  filter: grayscale(1);
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.sector-map-marker.is-fund .sector-map-world {
+  background: none;
+  border: 2px dashed var(--sl-muted, #a8997c);
+  box-shadow: none;
+}
+
+.sector-map-marker.is-fund.is-prominent .sector-map-world {
+  width: 32px;
+  height: 32px;
+  border-color: var(--sl-gold, #d9b25c);
+}
+
+.sector-map-marker.is-selected .sector-map-world {
+  outline: 2px solid var(--sl-gold, #d9b25c);
+  outline-offset: 3px;
+}
+
+.sector-map-ring {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -4px 0 0 -20px;
+  border: 1px solid var(--sl-gold, #d9b25c);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sector-map-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 6px;
+  background: rgba(9, 8, 6, 0.75);
+  font-family: var(--sl-mono, monospace);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.sector-map-sub {
+  font-size: 10px;
+  color: var(--sl-muted, #a8997c);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sector-map-card-slot {
+  min-height: 0;
+  overflow: auto;
+}
+
+.sector-map-card-slot .respawn-backdrop {
+  display: none;
+}
+
+.sector-map-card-slot .respawn-modal {
+  width: 100%;
+  max-height: none;
+}
+
+.sector-card-standings ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sector-card-standings li {
+  display: grid;
+  grid-template-columns: 2em minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(90, 72, 40, 0.5);
+}
+
+.sector-card-rank,
+.sector-card-score {
+  font-family: var(--sl-mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.sector-card-house {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sector-map-overlay {
+  align-content: center;
+  gap: 8px;
+}
+
+.sector-map-overlay-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: min(1100px, 100%);
+}
+
+/* Phones: the map on top, the card below it, the page scrolls. */
+@media (max-width: 720px) {
+  .sector-map-screen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(240px, 42vh) auto;
+    height: auto;
+  }
+
+  .sector-map-card-slot {
+    overflow: visible;
+  }
+}

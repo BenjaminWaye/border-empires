@@ -11,6 +11,10 @@ import { joinWaitingHtml, waitingEmailHtml, waitingEmailStatus } from "./client-
 import { bindJoinWaiting, JOIN_WAITING_TAB_ATTR } from "./client-join-season-waiting/client-join-season-waiting-bind.js";
 import { standingsLedger } from "./client-season-end-overlay/client-standings-html.js";
 import { getEmailNotificationPrefs } from "./client-email-notifications/client-email-notification-prefs-storage.js";
+import { activeHostedSectorId, safeSessionStorage } from "./client-hosted-sectors/client-hosted-sector-session.js";
+import { landFromIntent, sectorTargetOf } from "./client-sector-land-intent/client-sector-land-intent.js";
+import { sectorMapShown } from "./client-sector-map/client-sector-map-model.js";
+import { renderSectorMapJoin } from "./client-sector-map/client-sector-map-join.js";
 
 type JoinSeasonOverlayDeps = {
   state: Pick<
@@ -38,6 +42,7 @@ type JoinSeasonOverlayDeps = {
     | "leaderboard"
     | "sectorListRows"
     | "sectorListLoadedFor"
+    | "sectorMapSelectedKey"
     | "me"
     | "authSessionReady"
     | "hasOwnedTileInCache"
@@ -173,7 +178,7 @@ const computeRenderKey = (state: JoinSeasonOverlayDeps["state"], visible: boolea
         // the running-contest card an update must not rebuild the spinner.
         state.seasonPending ? [state.seasonLobbyWaitingCount, state.seasonLobbyMaxPlayers, state.seasonLobbyRoster] : null,
         // The honest card's day/bonus lines and the closed card (client-join-season-late-join.ts).
-        state.seasonPending ? null : [state.seasonStartedAt, state.singleContest, state.joinSeasonClosedMessage, state.sectorListRows],
+        state.seasonPending ? null : [state.seasonStartedAt, state.singleContest, state.joinSeasonClosedMessage, state.sectorListRows, state.sectorMapSelectedKey],
         // The waiting view (client-join-season-waiting/) and its email line.
         state.joinSeasonWaiting
           ? [state.authIsGuest, state.authEmail, getEmailNotificationPrefs().seasonStart, waitingStandingsKey(state)]
@@ -275,6 +280,14 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   setSeasonLobbyFullscreen(true);
   // Before the render-key check, so the once-a-minute refresh runs while the card sits unchanged.
   if (!state.seasonPending && deps.wsUrl) refreshSectorListIfNeeded({ state, wsUrl: deps.wsUrl, renderHud });
+  // Land here on another sector's card reloaded the page onto this server: land at once (client-sector-land-intent.ts).
+  if (!state.seasonPending && !state.joinSeasonPending && !state.joinSeasonClosedMessage) {
+    const here = { target: sectorTargetOf(activeHostedSectorId()), seasonId: state.joinSeasonId };
+    if (landFromIntent({ storage: safeSessionStorage(), here, nowMs: Date.now(), joinSeason })) {
+      state.joinSeasonPending = true;
+      state.joinSeasonWaiting = false;
+    }
+  }
 
   const renderKey = computeRenderKey(state, visible);
   if (renderKey === overlayEl.dataset[RENDER_KEY_ATTR]) return;
@@ -335,38 +348,48 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   // straight in. A NO_LANDING_SITE reply turns the card into the closed one.
   // The running Sector Contests, full ones greyed out, and funding a new one when none has room.
   const sectorRows = state.sectorListRows ?? [];
-  const listHtml = sectorListHtml(sectorRows, canFundSectors());
+  // Two or more sectors to choose from: the Sector Map, with this card as this sector's (client-sector-map/).
+  const mapMode = !state.joinSeasonPending && sectorMapShown(sectorRows);
+  const listHtml = mapMode ? "" : sectorListHtml(sectorRows, canFundSectors());
+  const paint = (html: string): void => {
+    if (!mapMode) {
+      overlayEl.innerHTML = html;
+      return;
+    }
+    renderSectorMapJoin({ overlayEl, rows: sectorRows, state, hereCardHtml: html, canFund: canFundSectors(), renderHud, storage: safeSessionStorage() });
+  };
   if (state.joinSeasonClosedMessage) {
-    overlayEl.innerHTML = joinClosedHtml(state.joinSeasonClosedMessage, listHtml);
+    paint(joinClosedHtml(state.joinSeasonClosedMessage, listHtml));
     bindDismiss(overlayEl, "#join-season-close", state, renderHud);
     return;
   }
   const landDisabled = sectorRows.some((row) => row.here && row.noLandingSite);
   if (state.joinSeasonWaiting && !state.joinSeasonPending && !state.singleContest) {
     const emailStatus = waitingEmailStatus({ authIsGuest: state.authIsGuest, authEmail: state.authEmail, seasonStartEmailOn: getEmailNotificationPrefs().seasonStart });
-    overlayEl.innerHTML = joinWaitingHtml({
+    paint(joinWaitingHtml({
       emailHtml: waitingEmailHtml(emailStatus, state.authEmail),
-      sectorListHtml: sectorListHtml(sectorRows, canFundSectors(), true),
+      sectorListHtml: mapMode ? "" : sectorListHtml(sectorRows, canFundSectors(), true),
+      sectorsTab: !mapMode,
       standingsHtml: state.leaderboard.overall.length > 0
         ? standingsLedger(state.leaderboard, state.playerColors, state.leaderboard.selfOverall?.id || state.me || undefined, undefined, "Current Standings")
         : "",
       landDisabled,
-      tab: overlayEl.dataset[JOIN_WAITING_TAB_ATTR] === "standings" ? "standings" : "sectors"
-    });
+      tab: mapMode || overlayEl.dataset[JOIN_WAITING_TAB_ATTR] === "standings" ? "standings" : "sectors"
+    }));
     bindJoinWaiting(overlayEl, { renderHud });
     bindConfirm(overlayEl, state, joinSeason, renderHud);
     return;
   }
   if (state.joinSeasonPending) armJoinPendingWatchdog(deps);
   const joining = state.joinSeasonPending;
-  overlayEl.innerHTML = joinNowHtml({
+  paint(joinNowHtml({
     joining,
     waitHintHtml: joining ? `<p id="join-season-wait-hint" class="season-lobby-join-wait-hint">${currentJoinWaitHint()}</p>` : "",
     warningHtml: lateJoinWarningHtml(lateJoinFacts(Date.now(), state.seasonStartedAt), state.singleContest, leaderTilesFrom(state.leaderboard)),
     waitButtonHtml: waitButtonHtml(state.singleContest),
     sectorListHtml: listHtml,
     landDisabled
-  });
+  }));
   // On a hosted sector there is no next contest: "Not now" and × just close the card.
   // Otherwise both lead to the waiting view, since the unjoined map is all fog.
   if (state.singleContest) {

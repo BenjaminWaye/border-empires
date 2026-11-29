@@ -11,6 +11,7 @@ import {
   activeHostedSectorId,
   clearHostedSectorSession,
   hostedInviteCodeFromPath,
+  isAllowedHostedSectorBoardUrl,
   isAllowedHostedSectorWsUrl,
   stashHostedSectorSession,
   type StorageLike
@@ -399,13 +400,19 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
  * The sign-in is restored after page load, so an invite link waits for
  * `whenAuthReady` before deciding whether the player is signed in.
  */
-export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAuthReady: () => Promise<void> }): void => {
+export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAuthReady: () => Promise<void> }): { openList: () => void } => {
   const panel = createHostedSectorsPanel(deps);
   // The join card's sector list (client-sector-list/) lists these sectors and uses the buttons below.
   registerHostedSectorListSource(async () => {
     if (!deps.isSignedIn()) return [];
     const listed = await deps.api.listSectors();
-    return listed.ok ? listed.sectors.filter(hostedSectorFitsThisBuild).map((sector) => ({ sectorId: sector.sectorId, state: sector.state, title: hostedSectorTitle(sector) })) : [];
+    if (!listed.ok) return [];
+    return listed.sectors.filter(hostedSectorFitsThisBuild).map((sector) => ({
+      sectorId: sector.sectorId,
+      state: sector.state,
+      title: hostedSectorTitle(sector),
+      ...(sector.boardUrl && isAllowedHostedSectorBoardUrl(sector.boardUrl, deps.pageIsLocal, sector.sectorId) ? { boardUrl: sector.boardUrl } : {})
+    }));
   });
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
@@ -429,6 +436,7 @@ export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAut
     window.history.replaceState(null, "", "/");
     void deps.whenAuthReady().catch(() => undefined).then(() => panel.openList(notice));
   }
+  return { openList: () => void panel.openList() };
 };
 
 /** The notice for a return from Stripe Checkout (`?hosted=paid|cancelled`), or undefined for any other page. */

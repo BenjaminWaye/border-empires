@@ -1,0 +1,91 @@
+// Switching sector in game (docs/sector-map-plan.md §6): the settings hub's
+// Sectors button opens the Sector Map over the game. The sector this page is
+// on is marked "You are here"; any other sector's card offers Land here, which
+// reloads onto that server (the House left behind stays, §6.2). With fewer than
+// two sectors there is nothing to choose, so the button opens "My sectors"
+// (invites, funding, entering) as it always has; the map links there too.
+import { safeSessionStorage, type StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
+import type { SectorListRow } from "../client-sector-list/client-sector-list.js";
+import { sectorCardHtml } from "./client-sector-map-card.js";
+import { bindSectorMap, sectorMapHtml } from "./client-sector-map-html.js";
+import { sectorMapShown, selectedSectorRow } from "./client-sector-map-model.js";
+
+export type SectorMapOverlayDeps = {
+  /** Reads the running sectors (client-sector-list-loader.ts loadSectorList). */
+  loadRows: () => Promise<SectorListRow[]>;
+  /** Opens the "My sectors" panel (client-hosted-sectors-panel.ts). */
+  openHostedList: () => void;
+  canFund: () => boolean;
+  storage?: StorageLike | undefined;
+  now?: () => number;
+};
+
+export const SECTOR_MAP_OVERLAY_ID = "sector-map-overlay";
+
+const headerHtml = (): string => `
+  <div class="sector-map-overlay-bar">
+    <button type="button" class="panel-btn" data-hosted-sectors-open>My sectors</button>
+    <button type="button" class="panel-btn sector-map-overlay-close" data-sector-map-close aria-label="Close">Close</button>
+  </div>`;
+
+export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
+  let el: HTMLDivElement | undefined;
+  let rows: SectorListRow[] = [];
+  let selectedKey = "";
+  const now = deps.now ?? Date.now;
+
+  const close = (): void => {
+    el?.remove();
+    el = undefined;
+  };
+
+  const render = (): void => {
+    if (!el) return;
+    const selected = selectedSectorRow(rows, selectedKey);
+    el.innerHTML = `${headerHtml()}${sectorMapHtml({
+      rows,
+      selectedKey: selected?.key ?? "",
+      cardHtml: selected ? sectorCardHtml(selected, now()) : "",
+      canFund: deps.canFund(),
+      fundProminent: false
+    })}`;
+    bindSectorMap(el, { onSelect: (key) => { selectedKey = key; render(); }, storage: deps.storage ?? safeSessionStorage(), now });
+  };
+
+  const open = async (): Promise<void> => {
+    rows = await deps.loadRows().catch(() => [] as SectorListRow[]);
+    if (!sectorMapShown(rows)) {
+      close();
+      deps.openHostedList();
+      return;
+    }
+    if (!el) {
+      el = document.createElement("div");
+      el.id = SECTOR_MAP_OVERLAY_ID;
+      el.className = "sector-map-overlay";
+      el.setAttribute("role", "dialog");
+      el.setAttribute("aria-label", "Sector Map");
+      el.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return;
+        // Leaving for another sector, funding or "My sectors": the map steps aside for what follows.
+        if (event.target.closest("[data-sector-map-close], [data-hosted-sectors-open], [data-sector-land]")) close();
+      });
+      document.body.appendChild(el);
+    }
+    selectedKey = "";
+    render();
+  };
+
+  return { open, close, isOpen: (): boolean => el !== undefined };
+};
+
+/** Binds every Sectors button ([data-sector-map-open]) to the map. Web with hosted sectors only. */
+export const mountSectorMapOverlay = (deps: SectorMapOverlayDeps): void => {
+  const overlay = createSectorMapOverlay(deps);
+  document.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("[data-sector-map-open]")) void overlay.open();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && overlay.isOpen()) overlay.close();
+  });
+};

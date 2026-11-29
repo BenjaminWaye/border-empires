@@ -34,10 +34,12 @@ export type SectorListLoaderDeps = {
 
 export const SECTOR_LIST_REFRESH_MS = 60_000;
 
-const fetchBoard = async (origin: string | undefined, fetchImpl: typeof fetch): Promise<SectorBoard | undefined> => {
-  if (!origin) return undefined;
+const fetchBoard = async (origin: string | undefined, fetchImpl: typeof fetch): Promise<SectorBoard | undefined> =>
+  origin ? fetchBoardAt(`${origin}/sector/board`, fetchImpl) : undefined;
+
+const fetchBoardAt = async (url: string, fetchImpl: typeof fetch): Promise<SectorBoard | undefined> => {
   try {
-    const response = await fetchImpl(`${origin}/sector/board`);
+    const response = await fetchImpl(url);
     return parseSectorBoard(await response.json());
   } catch {
     return undefined;
@@ -54,10 +56,15 @@ export const loadSectorList = async (deps: Omit<SectorListLoaderDeps, "state" | 
     hostedSource ? hostedSource().catch(() => [] as HostedSectorListItem[]) : Promise.resolve([] as HostedSectorListItem[])
   ]);
   const hostedTitle = hostedSectors.find((sector) => sector.sectorId === hostedId)?.title ?? "Your hosted sector";
+  // The player's other open hosted sectors: their own boards (Sector Map card, docs/sector-map-plan.md §4.1).
+  const others = hostedSectors.filter((sector) => sector.state === "open" && sector.sectorId !== hostedId && sector.boardUrl);
+  const otherBoards = await Promise.all(others.map(async (sector) => [sector.sectorId, await fetchBoardAt(sector.boardUrl as string, fetchImpl)] as const));
+  const hostedBoards = new Map(otherBoards.filter((entry): entry is readonly [string, SectorBoard] => entry[1] !== undefined));
   return buildSectorListRows({
     publicBoard,
     ...(hostedId ? { hosted: { sectorId: hostedId, title: hostedTitle, board: hereBoard } } : {}),
-    hostedSectors
+    hostedSectors,
+    hostedBoards
   });
 };
 

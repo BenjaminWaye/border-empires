@@ -8,6 +8,8 @@ import type { Auth } from "firebase/auth";
 import { createHostingApi } from "../client-hosted-sectors/client-hosted-sectors-api.js";
 import { hostedSectorsEnabled, safeSessionStorage } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-panel.js";
+import { mountSectorMapOverlay } from "../client-sector-map/client-sector-map-overlay.js";
+import { canFundSectors, loadSectorList } from "../client-sector-list/client-sector-list-loader.js";
 import { mountRallyInvitePanel, mountRallyNewPanel } from "../client-rally-links/client-rally-links.js";
 import { mountGalaxyView } from "../client-galaxy-view/client-galaxy-view.js";
 import { mountSpaceView } from "../client-space-view/client-space-view.js";
@@ -22,7 +24,7 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
   mountSpaceView({ state, firebaseAuth, wsUrl });
   if (hostedSectorsEnabled(Capacitor.isNativePlatform())) {
     const hostname = window.location.hostname.toLowerCase();
-    mountHostedSectorsPanel({
+    const hostedPanel = mountHostedSectorsPanel({
       api: createHostingApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() }),
       isSignedIn: () => Boolean(firebaseAuth?.currentUser),
       navigate: (path) => window.location.assign(path),
@@ -31,5 +33,7 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
       shareOrigin: window.location.origin,
       pageIsLocal: hostname === "localhost" || hostname === "127.0.0.1"
     });
+    // The settings hub's Sectors button: the Sector Map when there is a choice, else "My sectors" (docs/sector-map-plan.md §6).
+    mountSectorMapOverlay({ loadRows: () => loadSectorList({ wsUrl }), openHostedList: hostedPanel.openList, canFund: canFundSectors });
   }
 };
