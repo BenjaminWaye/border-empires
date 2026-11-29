@@ -346,6 +346,16 @@ body.hud-v2 #side-panel { top: 128px; bottom: max(16px, min(236px, calc(100dvh -
 /* Keyed off the panel's own class, set in the same render that opens it, so Settings never shows at the side first. */
 body.hud-v2:has(#side-panel.settings-panel-active) .hud-v2-dim { display: block; }
 body.hud-v2 #side-panel.settings-panel-active { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); height: min(80vh, 760px); z-index: 49; }
+/* Desktop: stay centred, but never above the resource bar + nav stack (12 + 46 + 10 + 66 = 134px). Centred at 80vh, a
+   900px-tall window put the panel's top at 90px, under the nav bubbles (z-index 50), which hid the "Settings" title.
+   The height still fits below the nav, with a floor so a very short window keeps a usable panel. */
+body.hud-v2:not(.hud-v2-compact) #side-panel.settings-panel-active {
+  top: max(146px, calc(50% - min(40vh, 380px))); transform: translateX(-50%);
+  height: max(240px, min(80vh, 760px, calc(100dvh - 162px)));
+}
+/* AFC recovery statuses (offline launcher, inbound countdown) live in a body-level layer at z-index 45, above #hud's
+   stacking context, so they painted over the open settings list. */
+body.hud-v2:has(#side-panel.settings-panel-active) .afc-recovery-status { display: none; }
 
 /* ---- Bottom-right: manpower orb ---- */
 .hud-v2-orb-slot { position: fixed; right: 16px; bottom: 16px; z-index: 40; }
