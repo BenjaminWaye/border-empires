@@ -10,5 +10,16 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Zero income no longer opens a popup",
       "Losing your last AFC shows only \"Your last AFC has been lost\", with its landing, fight-on and withdraw choices"
     ]
+  },
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795984650488,
+    title: "You choose when to redeploy",
+    why: "Losing your last land dropped your House somewhere new straight away, with no say in it.",
+    changes: [
+      "Losing all your land shows \"Your empire fell\" with a Redeploy button",
+      "Your House lands only when you press Redeploy, not on its own or when you sign in again",
+      "If no landing site is free, the press is refused; try again shortly"
+    ]
   }
 ];
