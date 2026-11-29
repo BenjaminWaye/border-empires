@@ -5,10 +5,10 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     introducedIn: "2026.11.29",
     createdAt: 1795978453828,
     title: "No more \"Maybe your empire is in ruins\"",
-    why: "Zero coin income popped a guess that your empire might be gone, with a Respawn button that only reloaded the page.",
+    why: "Losing your last AFC drops income to zero, and a guess-popup with a Respawn button that only reloaded the page covered the real screen.",
     changes: [
       "Zero income no longer opens a popup",
-      "If your empire falls, \"Your empire fell\" names who took it and shows your new start"
+      "Losing your last AFC shows only \"Your last AFC has been lost\", with its landing, fight-on and withdraw choices"
     ]
   }
 ];

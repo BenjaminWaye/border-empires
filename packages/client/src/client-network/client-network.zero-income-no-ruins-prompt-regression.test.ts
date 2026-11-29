@@ -1,7 +1,9 @@
 // Regression: a zero-income PLAYER_UPDATE used to pop a "Maybe your empire is
-// in ruins" modal with a reload-to-respawn button. Zero income does not mean
-// elimination; real eliminations arrive as a respawn notice and open the
-// "Your empire fell" overlay. The guess-modal was removed; this pins both.
+// in ruins" modal (z-index 9999, reload-to-respawn button) on top of the real
+// screen. Losing the last AFC zeroes income and the server sends
+// afcRecovery.requiredSince in the same live PLAYER_UPDATE
+// (runtime-player-state-update.ts), which opens "Your last AFC has been lost".
+// The guess-modal was removed; this pins both halves.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { showCaptureAlert } from "../client-alerts/client-alerts.js";
@@ -111,24 +113,6 @@ const stubDocument = () => {
   return appendChild;
 };
 
-const eliminatedNotice = {
-  id: "respawn-1",
-  at: 1_000,
-  reasonCode: "eliminated",
-  title: "Empire fell",
-  summary: "",
-  detail: "",
-  triggerEvent: "territory_lost",
-  playerId: "player-1",
-  playerName: "Player One",
-  previousTerritoryTiles: 0,
-  previousTerritoryStrength: 0,
-  previousExposure: 0,
-  wasEliminated: true,
-  respawnPending: false,
-  spawnTileKey: "12,34"
-};
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -149,18 +133,19 @@ describe("PLAYER_UPDATE with zero income", () => {
     expect(state.respawnOverlayOpen).toBe(false);
   });
 
-  it("opens the empire-fell overlay when the server reports an elimination", () => {
-    stubDocument();
+  it("opens the AFC recovery screen, and nothing else, when the last AFC is lost", () => {
+    const appendChild = stubDocument();
     const state = createState();
     state.me = "player-1";
     const ws = new FakeWebSocket();
     bind(state, ws);
 
     ws.emit("message", {
-      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0, respawnNotice: eliminatedNotice })
+      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0, afcRecovery: { globalLosses: 1, requiredSince: 1_000 } })
     });
 
-    expect(state.respawnOverlayOpen).toBe(true);
-    expect(state.respawnNotice?.reasonCode).toBe("eliminated");
+    expect(state.afcRecoveryPopupOpen).toBe(true);
+    expect(state.afcRecovery?.requiredSince).toBe(1_000);
+    expect(appendChild).not.toHaveBeenCalled();
   });
 });
