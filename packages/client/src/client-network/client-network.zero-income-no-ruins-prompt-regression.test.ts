@@ -1,12 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+// Regression: a zero-income PLAYER_UPDATE used to pop a "Maybe your empire is
+// in ruins" modal (z-index 9999, reload-to-respawn button) on top of the real
+// screen. Losing the last AFC zeroes income and the server sends
+// afcRecovery.requiredSince in the same live PLAYER_UPDATE
+// (runtime-player-state-update.ts), which opens "Your last AFC has been lost".
+// The guess-modal was removed; this pins both halves.
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { showCaptureAlert } from "../client-alerts/client-alerts.js";
 import { createInitialState } from "../client-state/client-state.js";
-
-const maybeShowRuinsPrompt = vi.fn();
-vi.mock("../client-ruins-prompt.js", () => ({ maybeShowRuinsPrompt: (...args: unknown[]) => maybeShowRuinsPrompt(...args) }));
-
-const { bindClientNetwork } = await import("./client-network.js");
+import { bindClientNetwork } from "./client-network.js";
 
 class FakeWebSocket {
   static readonly OPEN = 1;
@@ -90,36 +92,34 @@ const bind = (state: any, ws: FakeWebSocket) => {
   } as any);
 };
 
-describe("PLAYER_UPDATE ruins prompt lobby guard", () => {
-  it("does not suggest a respawn while still waiting in the pre-game lobby", () => {
-    const state = createState();
-    state.me = "player-1";
-    state.needsSeasonJoin = true;
-    const ws = new FakeWebSocket();
-    bind(state, ws);
+const fakeElement = (): Record<string, unknown> => ({
+  style: {},
+  setAttribute: vi.fn(),
+  appendChild: vi.fn(),
+  addEventListener: vi.fn(),
+  querySelector: vi.fn(() => null),
+  focus: vi.fn()
+});
 
-    ws.emit("message", {
-      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0 })
-    });
-
-    expect(maybeShowRuinsPrompt).not.toHaveBeenCalled();
+/** Minimal DOM so any modal mounted on document.body is observable in node. */
+const stubDocument = () => {
+  const appendChild = vi.fn();
+  vi.stubGlobal("document", {
+    body: { appendChild },
+    createElement: vi.fn(fakeElement),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn()
   });
+  return appendChild;
+};
 
-  it("does not suggest a respawn while a season is pending", () => {
-    const state = createState();
-    state.me = "player-1";
-    state.seasonPending = true;
-    const ws = new FakeWebSocket();
-    bind(state, ws);
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-    ws.emit("message", {
-      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0 })
-    });
-
-    expect(maybeShowRuinsPrompt).not.toHaveBeenCalled();
-  });
-
-  it("still suggests a respawn once the season has started and income drops to zero", () => {
+describe("PLAYER_UPDATE with zero income", () => {
+  it("does not mount a guess-the-elimination modal once the season is live", () => {
+    const appendChild = stubDocument();
     const state = createState();
     state.me = "player-1";
     state.needsSeasonJoin = false;
@@ -127,10 +127,25 @@ describe("PLAYER_UPDATE ruins prompt lobby guard", () => {
     const ws = new FakeWebSocket();
     bind(state, ws);
 
+    ws.emit("message", { data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0 }) });
+
+    expect(appendChild).not.toHaveBeenCalled();
+    expect(state.respawnOverlayOpen).toBe(false);
+  });
+
+  it("opens the AFC recovery screen, and nothing else, when the last AFC is lost", () => {
+    const appendChild = stubDocument();
+    const state = createState();
+    state.me = "player-1";
+    const ws = new FakeWebSocket();
+    bind(state, ws);
+
     ws.emit("message", {
-      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0 })
+      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0, afcRecovery: { globalLosses: 1, requiredSince: 1_000 } })
     });
 
-    expect(maybeShowRuinsPrompt).toHaveBeenCalledTimes(1);
+    expect(state.afcRecoveryPopupOpen).toBe(true);
+    expect(state.afcRecovery?.requiredSince).toBe(1_000);
+    expect(appendChild).not.toHaveBeenCalled();
   });
 });
