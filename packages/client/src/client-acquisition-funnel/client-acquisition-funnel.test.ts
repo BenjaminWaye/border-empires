@@ -62,7 +62,7 @@ describe("client acquisition funnel", () => {
   });
 
   it("still works, per page, when storage is unavailable", () => {
-    const throwing = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); }, length: 0, key: () => null };
+    const throwing = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); }, removeItem: () => { throw new Error("blocked"); }, length: 0, key: () => null };
     const { funnel, sent } = setup(throwing);
     funnel.report("visit");
     funnel.report("auth_form_shown");
