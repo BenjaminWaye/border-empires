@@ -50,7 +50,7 @@ export const chronicleScoutFindClick = (deps: Pick<HudV2Deps, "state" | "wrapX" 
   const clear = reportedPlaces(deps.state, listed);
   const tiles = clear.length > 0 ? clear : listed;
   const first = tiles[0];
-  if (first) showChronicleOnMap(deps, tiles, chronicleRowLabel(find));
+  if (first) showChronicleOnMap(deps, tiles, find.textContent?.trim() || chronicleRowLabel(find));
   screen.chronicleSelectedId = find.dataset.v2ChronicleFind;
   rerender();
   deps.renderHud();

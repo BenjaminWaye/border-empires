@@ -7,21 +7,23 @@
 // tile takes, not the event, and where the tile was not loaded (fog), nothing visible happened at all.
 import type { ScoutFindingTile } from "@border-empires/shared";
 import { showScoutFindingHighlight } from "../client-scout-drone/client-scout-finding-highlight.js";
-import { CHRONICLE_DRAWER_SELECTOR, focusCamera, type HudV2Deps } from "./client-hud-v2-context.js";
+import { focusCamera, type HudV2Deps } from "./client-hud-v2-context.js";
 
 /** Body class while a row is being shown. Its hud-v2-screen- prefix clears it when the screen changes. */
 export const CHRONICLE_SHOWING_CLASS = "hud-v2-screen-chronicle-showing";
 
-/** The ring stays while the player looks; it is cleared on the way back to the list. */
-export const CHRONICLE_SHOW_RING_MS = 60_000;
+/** On a phone the ring stays while the player looks (the bar is up); going back or closing the Chronicle clears it. */
+export const CHRONICLE_SHOW_RING_MS = 10 * 60_000;
 
 /** The bar standing in for the phone Chronicle while a row is shown. Part of the Chronicle's screen skeleton. */
 export const CHRONICLE_SHOWING_BAR_HTML =
   `<div class="v2c-showing" id="v2c-showing" role="status"><span class="v2c-showing-what"></span>` +
   `<button type="button" class="v2c-showing-back" data-v2-chronicle-back>◂ Chronicle</button></div>`;
 
-/** The event's own words from its row, for the bar. */
+/** The event's own words from its row (a timeline or an Ahead row), for the bar. */
 export const chronicleRowLabel = (from: Element): string => {
+  const ahead = from.closest(".v2c-ahead-row")?.querySelector(".v2c-ahead-text")?.textContent?.trim();
+  if (ahead) return ahead;
   const row = from.closest(".v2c-row");
   const what = row?.querySelector(".v2c-what")?.textContent?.trim() ?? "";
   const where = row?.querySelector(".v2c-where")?.textContent?.trim() ?? "";
@@ -37,15 +39,20 @@ export const showChronicleOnMap = (
 ): void => {
   const first = tiles[0];
   if (!first) return;
-  // On a phone the Chronicle steps aside: frame for the map above the bar, not above the sheet. The desktop drawer
-  // sits beside the map, so it stays.
+  // On a phone the Chronicle steps aside for the bar (set first, so the camera measures the bar, not the sheet, and
+  // frames the tile between the top bar and the bar: no tile sheet opens). The desktop drawer sits beside the map.
   const phone = doc.body.classList.contains("hud-v2-compact");
-  if (phone) doc.body.classList.add(CHRONICLE_SHOWING_CLASS);
-  focusCamera(deps, first.x, first.y, phone ? { ignoreBottomCovers: [CHRONICLE_DRAWER_SELECTOR] } : undefined);
-  showScoutFindingHighlight(deps.state, tiles, Date.now(), CHRONICLE_SHOW_RING_MS);
   const what = doc.querySelector("#v2c-showing .v2c-showing-what");
   if (what) what.textContent = label;
+  if (phone) doc.body.classList.add(CHRONICLE_SHOWING_CLASS);
+  focusCamera(deps, first.x, first.y, phone ? { noTileSheet: true } : undefined);
+  // Desktop has no bar to go back from: the usual short ring.
+  showScoutFindingHighlight(deps.state, tiles, Date.now(), phone ? CHRONICLE_SHOW_RING_MS : undefined);
+  if (phone) doc.querySelector<HTMLElement>("#v2c-showing [data-v2-chronicle-back]")?.focus({ preventScroll: true });
 };
+
+/** True while a row is shown on a phone. */
+export const isShowingChronicleRow = (doc: Document = document): boolean => doc.body.classList.contains(CHRONICLE_SHOWING_CLASS);
 
 /** Back to the list: the Chronicle returns where it was scrolled, and the ring goes. True when a row was being shown. */
 export const backToChronicle = (state: Pick<HudV2Deps["state"], "scoutFindingHighlight">, doc: Document = document): boolean => {

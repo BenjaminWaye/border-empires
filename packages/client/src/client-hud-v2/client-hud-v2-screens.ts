@@ -9,7 +9,7 @@ import { counterOfferScreenInput } from "../client-alliance/client-alliance-coun
 import { diplomacyTradeDepsFor, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { battleClick, battleEscape, renderBattle } from "./client-hud-v2-battle-runtime.js";
 import { chronicleTabClick, loadChronicleTab, renderChronicle } from "./client-hud-v2-chronicle-runtime.js";
-import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
+import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, chronicleRowLabel, isShowingChronicleRow, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import {
   clearScreen,
   focusCamera,
@@ -104,6 +104,8 @@ export const closeScreen = (deps: HudV2Deps, options: { toMap?: boolean } = {}):
     return;
   }
   if (id === "afc" && deps.state.activePanel === "domains") deps.state.activePanel = null;
+  // A row shown from the Chronicle: its ring goes with it.
+  if (id === "chronicle") backToChronicle(deps.state);
   const back = id === "profile" && deps.state.activePlayerProfileId !== deps.state.me && !options.toMap ? profileReturn : undefined;
   const backDeal = back === "diplomacy" ? profileReturnDeal : undefined;
   if (id === "profile") {
@@ -453,9 +455,13 @@ export const screenEscape = (deps: HudV2Deps): boolean => {
     }
     return true;
   }
-  // Looking at a Chronicle row on the map: Esc goes back to the list, not out of the Chronicle.
-  if (screen.id === "chronicle" && backToChronicle(deps.state)) {
+  // Looking at a Chronicle row on the map: a tile sheet opened there closes first, then Esc / back returns to the
+  // list, and only then closes the Chronicle.
+  if (screen.id === "chronicle" && isShowingChronicleRow()) {
+    if (document.querySelector("#hud-v2-tile:not([hidden])")) deps.actionFlow.hideTileActionMenu();
+    else backToChronicle(deps.state);
     deps.requestViewRefresh();
+    deps.renderHud();
     return true;
   }
   closeScreen(deps);

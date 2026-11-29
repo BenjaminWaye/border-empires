@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import { scoutFindingRingTiles } from "../client-scout-drone/client-scout-finding-highlight.js";
 import { screen } from "./client-hud-v2-context.js";
-import { screenClick, screenEscape } from "./client-hud-v2-screens.js";
+import { closeScreen, screenClick, screenEscape } from "./client-hud-v2-screens.js";
 import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, CHRONICLE_SHOWING_CLASS, chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 
 // Playtest 2026-11-28 (phone): Show on a Chronicle row opened the tile's sheet of orders, not the event, and on a
@@ -59,6 +59,53 @@ describe("Chronicle Show", () => {
     expect(screenEscape(deps as never)).toBe(true);
     expect(screen.id).toBe("chronicle");
     expect(backToChronicle(deps.state)).toBe(false);
+  });
+
+  it("closes a tile sheet opened from a shown row before going back to the list (phone back / Esc order)", () => {
+    document.body.classList.add("hud-v2-compact");
+    document.body.innerHTML = `${CHRONICLE_SHOWING_BAR_HTML}<section id="hud-v2-tile"></section>`;
+    screen.id = "chronicle";
+    const deps = depsFor();
+    showChronicleOnMap(deps, [{ x: 5, y: 6 }], "Lost 3 tiles");
+    expect(screenEscape(deps as never)).toBe(true);
+    expect(deps.actionFlow.hideTileActionMenu).toHaveBeenCalledTimes(1);
+    expect(document.body.classList.contains(CHRONICLE_SHOWING_CLASS)).toBe(true);
+    document.getElementById("hud-v2-tile")!.hidden = true;
+    expect(screenEscape(deps as never)).toBe(true);
+    expect(document.body.classList.contains(CHRONICLE_SHOWING_CLASS)).toBe(false);
+    expect(screen.id).toBe("chronicle");
+  });
+
+  it("drops the ring when the Chronicle closes while a row is shown", () => {
+    document.body.classList.add("hud-v2-compact");
+    document.body.innerHTML = CHRONICLE_SHOWING_BAR_HTML;
+    screen.id = "chronicle";
+    const deps = depsFor();
+    showChronicleOnMap(deps, [{ x: 5, y: 6 }], "Lost 3 tiles");
+    closeScreen(deps as never);
+    expect(scoutFindingRingTiles(deps.state, Date.now())).toEqual([]);
+    expect(document.body.classList.contains(CHRONICLE_SHOWING_CLASS)).toBe(false);
+  });
+
+  it("keeps the phone ring for as long as the bar is up, not a fixed minute", () => {
+    document.body.classList.add("hud-v2-compact");
+    document.body.innerHTML = CHRONICLE_SHOWING_BAR_HTML;
+    const deps = depsFor();
+    showChronicleOnMap(deps, [{ x: 5, y: 6 }], "Lost 3 tiles");
+    expect(scoutFindingRingTiles(deps.state, Date.now() + 5 * 60_000)).toHaveLength(1);
+    expect(document.activeElement?.hasAttribute("data-v2-chronicle-back")).toBe(true);
+  });
+
+  it("shows a forecast row from the Ahead tab the same way, named by its own text", () => {
+    document.body.classList.add("hud-v2-compact");
+    document.body.innerHTML = `<div class="v2c-ahead-row"><span class="v2c-ahead-text">Fort at (7, 8) finishes in 5m</span>
+      <button type="button" class="v2c-show" data-v2-ahead-focus data-x="7" data-y="8">Show</button></div>${CHRONICLE_SHOWING_BAR_HTML}`;
+    screen.id = "chronicle";
+    const deps = depsFor();
+    expect(screenClick(deps as never, document.querySelector(".v2c-show")!)).toBe(true);
+    expect(deps.state.camX).toBe(7);
+    expect(document.querySelector(".v2c-showing-what")?.textContent).toBe("Fort at (7, 8) finishes in 5m");
+    expect(deps.actionFlow.openSingleTileActionMenu).not.toHaveBeenCalled();
   });
 
   it("leaves the desktop drawer, which sits beside the map, where it is", () => {

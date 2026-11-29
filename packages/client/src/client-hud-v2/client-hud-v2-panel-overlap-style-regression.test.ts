@@ -41,6 +41,17 @@ describe("HUD v2 panel overlap", () => {
     expect(peek).not.toMatch(/display:\s*none/);
   });
 
+  it("swaps the phone Chronicle for the Show bar, which gives way to a tile sheet and clears the safe areas", () => {
+    const compact = css("client-hud-v2-compact-screens.css");
+    expect(compact).toMatch(/body\.hud-v2-compact\.hud-v2-screen-chronicle-showing \.v2c-drawer \{ visibility: hidden; pointer-events: none; \}/);
+    const bar = rule(compact, "body.hud-v2-compact.hud-v2-screen-chronicle-showing .v2c-showing");
+    expect(bar).toContain("bottom: var(--v2c-bottom)");
+    expect(bar).toContain("var(--v2c-safe-left)");
+    expect(bar).toContain("var(--v2c-safe-right)");
+    expect(compact).toMatch(/hud-v2-screen-chronicle-showing:has\(#hud-v2-tile:not\(\[hidden\]\)\) \.v2c-showing \{ display: none; \}/);
+    expect(rule(css("client-hud-v2-screens.css"), "\n.v2c-showing")).toContain("display: none");
+  });
+
   it("keeps the phone Chronicle's rival filters to one sideways-scrolling row", () => {
     expect(rule(css("client-hud-v2-compact-screens.css"), "body.hud-v2-compact .v2c-filters")).toMatch(/flex-wrap: nowrap;\s*overflow-x: auto/);
   });
