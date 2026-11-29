@@ -112,6 +112,15 @@ export const orbInputForState = (
 });
 
 /**
+ * 870, 2.6k, 12k: rounded down, so the orb never promises more reserve than you can spend while staying above the cap.
+ */
+export const formatReserveShort = (amount: number): string => {
+  if (amount < 1_000) return String(amount);
+  if (amount < 10_000) return `${(Math.floor(amount / 100) / 10).toString()}k`;
+  return `${Math.floor(amount / 1_000)}k`;
+};
+
+/**
  * `state`: full / reserve, the one line phones keep inside the orb (no countdown to show there). Above capacity reads
  * "+870 reserve", not "over cap": the landing reserve and Waystation grants are paid above it on purpose, and
  * "over cap" read like a penalty (first-15 playtest 2026-11-28).
@@ -121,8 +130,11 @@ const orbRefillLine = (input: OrbInput): { text: string; label: string; state?: 
   // Nothing accrues at or above the cap (runtime-manpower.ts), so there is no batch to count down to:
   // say so instead of dropping the line (playtest 2026-11-18). Same words as the Manpower panel.
   if (input.manpower > input.manpowerCap) {
-    const reserve = Math.floor(input.manpower - input.manpowerCap).toLocaleString("en-US");
-    return { text: `+${reserve} reserve`, label: `, ${reserve} reserve above capacity: no batch until you spend below it`, state: true };
+    const amount = Math.floor(input.manpower - input.manpowerCap);
+    const reserve = amount.toLocaleString("en-US");
+    // Short form in the orb ("+2.6k reserve"): the full "+2,637 reserve" ran past the 84px phone orb's rim.
+    // The screen-reader label keeps the exact amount.
+    return { text: `+${formatReserveShort(amount)} reserve`, label: `, ${reserve} reserve above capacity: no batch until you spend below it`, state: true };
   }
   if (input.manpower >= input.manpowerCap && input.manpowerCap > 0) return { text: "full", label: ", full: no batch until you spend", state: true };
   if (nextRefillAt === undefined) return { text: "", label: "" };

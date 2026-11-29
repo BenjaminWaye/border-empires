@@ -13,9 +13,10 @@ export type ScoutFindingHighlight = { tiles: ScoutFindingTile[]; until: number }
 export const showScoutFindingHighlight = (
   state: { scoutFindingHighlight: ScoutFindingHighlight | undefined },
   tiles: readonly ScoutFindingTile[],
-  wallNowMs: number
+  wallNowMs: number,
+  durationMs = SCOUT_FINDING_HIGHLIGHT_MS
 ): void => {
-  state.scoutFindingHighlight = tiles.length > 0 ? { tiles: tiles.map((t) => ({ x: t.x, y: t.y })), until: wallNowMs + SCOUT_FINDING_HIGHLIGHT_MS } : undefined;
+  state.scoutFindingHighlight = tiles.length > 0 ? { tiles: tiles.map((t) => ({ x: t.x, y: t.y })), until: wallNowMs + durationMs } : undefined;
 };
 
 /** The tiles to ring now (wall clock, not the renderers' performance.now()); empty once the highlight has run out. */

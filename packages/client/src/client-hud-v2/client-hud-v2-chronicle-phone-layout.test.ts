@@ -41,9 +41,19 @@ describe("phone camera around the Chronicle sheet", () => {
     document.body.classList.add("hud-v2-compact");
     panel("v2c-drawer", 100);
     const withChronicle = measuredCompactFocusRowOffset(40, document, VIEWPORT);
-    const forTileSheet = measuredCompactFocusRowOffset(40, document, VIEWPORT, [CHRONICLE_DRAWER_SELECTOR]);
+    const forTileSheet = measuredCompactFocusRowOffset(40, document, VIEWPORT, { ignoreBottomCovers: [CHRONICLE_DRAWER_SELECTOR] });
     expect(withChronicle).toBe(Math.round(700 / 2 / 40));
     // No tile sheet on screen yet: the 40% a selection's sheet is assumed to cover.
     expect(forTileSheet).toBe(Math.round((VIEWPORT * 0.4) / 2 / 40));
+  });
+
+  it("frames a Chronicle Show between the top bar and its bar: no tile sheet is coming", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 375 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: VIEWPORT });
+    document.body.classList.add("hud-v2-compact");
+    panel("v2c-showing", 700);
+    expect(measuredCompactFocusRowOffset(40, document, VIEWPORT, { noTileSheet: true })).toBe(Math.round(100 / 2 / 40));
+    // A plain selection still assumes the tile sheet it opens.
+    expect(measuredCompactFocusRowOffset(40, document, VIEWPORT)).toBe(Math.round((VIEWPORT * 0.4) / 2 / 40));
   });
 });
