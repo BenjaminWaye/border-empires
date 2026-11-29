@@ -33,7 +33,7 @@ import { PendingSpawnBonuses } from "./runtime-pending-spawn-bonuses.js";
 import { handleCancelSettleCommand as handleCancelSettleCommandImpl, type RuntimeCancelSettleContext } from "./runtime-cancel-settle.js";
 import { createRuntimeSideTickers } from "../side-tickers/runtime-side-tickers.js";
 import { EventEmitter } from "node:events";
-import type { CommandEnvelope, ManpowerBreakdown, SimulationEvent } from "@border-empires/sim-protocol";
+import { isNonRetainedSimCommand, type CommandEnvelope, type ManpowerBreakdown, type SimulationEvent } from "@border-empires/sim-protocol";
 import type { PlayerRespawnNotice, PlayerRespawnReasonCode } from "@border-empires/shared";
 import {
   type PendingRespawnNoticeContext
@@ -389,7 +389,7 @@ import {
   type PendingWatchtowerReveal,
   type WatchtowerRevealRuntimeInput
 } from "../runtime-watchtower-reveal-tick.js";
-import { handleActivateWaystationCommand } from "../waystation-activation/waystation-activation-command.js";
+import { revealCommandDispatchHandlers } from "../ai-envoy-reveal/reveal-command-dispatch-handlers.js";
 import { activateWaystationAt as activateWaystationAtImpl } from "../runtime-waystation-activation.js";
 import type { EmpireStorageCap } from "../runtime-empire-storage.js";
 import {
@@ -1852,7 +1852,7 @@ export class SimulationRuntime {
 
   submitCommand(command: CommandEnvelope): void {
     if (this.replayCache.replayOrRegister(command, event => this.events.emit("event", event))) return;
-    if (command.type !== "CHECK_STRANDED_REGION") this.persistence.recordCommand(command); // ephemeral: never retained
+    if (!isNonRetainedSimCommand(command.type)) this.persistence.recordCommand(command); // ephemeral: never retained
     this.queueCommandForProcessing(command);
   }
 
@@ -3141,7 +3141,7 @@ export class SimulationRuntime {
       handlePurgeSiphonCommand: (command) => handlePurgeSiphonCommandImpl(this.abilityCommandContext(), command),
       handleCancelSiphonCommand: (command) => handleCancelSiphonCommandImpl(this.abilityCommandContext(), command),
       ...buildMapCommandDispatchHandlers(() => this.mapCommandContext()),
-      handleActivateWaystationCommand: (command) => handleActivateWaystationCommand({ ...this.watchtowerRevealContext(), visibilityCoverage: this.state.visibilityCoverage, emitPlayerStateUpdate: (cmd) => this.emitPlayerStateUpdate(cmd) }, command, (key, x, y, playerId, commandId) => this.activateWaystationAt(key, x, y, playerId, commandId, false)),
+      ...revealCommandDispatchHandlers({ watchtowerRevealContext: () => this.watchtowerRevealContext(), state: this.state, emitPlayerStateUpdate: (cmd) => this.emitPlayerStateUpdate(cmd), activateWaystationAt: (key, x, y, playerId, commandId) => this.activateWaystationAt(key, x, y, playerId, commandId, false) }),
       ...scoutDroneCommandDispatchHandlers(() => this.scoutDrones),
       handleUpgradeTownTierCommand: (command) => handleUpgradeTownTierCommandImpl(this.progressionCommandContext(), command),
       handleSyncAllianceCommand: (command) => this.handleSyncAllianceCommand(command),

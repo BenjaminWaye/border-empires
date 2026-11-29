@@ -23,6 +23,7 @@ import type { createClientActionFlow } from "../client-action-flow.js";
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import { installTownCaptureGarrison } from "../client-town-capture/client-town-capture-garrison.js";
 import { installNoticeGate } from "../client-notice-gate/client-notice-gate.js";
+import { installAiEnvoy } from "../client-ai-envoy/client-ai-envoy.js";
 
 type PostBootstrapDeps = {
   state: ClientState;
@@ -46,6 +47,7 @@ export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, s
   // March To banner + pointer arrow, and dragging a march's destination (read by client-map-input.ts).
   installMarchInteraction({ state, renderHud, sendGameMessage: (payload) => sendGameMessage(payload, "Finish sign-in before changing a march.") });
   installWaystationActivation(state, sendGameMessage);
+  installAiEnvoy({ state, sendGameMessage }); // a rival AI House's envoy on first contact, behind the notice gate
   installSalvageTributeSheet(state, sendGameMessage); // lets the map's salvage toasts open the ship-salvage popup
   // Refinery field / town pickers, opened from the tile menu and the map's "needs a field" toasts.
   installRefineryPickers({ state, sendGameMessage, buildRefinery: (payload, label) =>

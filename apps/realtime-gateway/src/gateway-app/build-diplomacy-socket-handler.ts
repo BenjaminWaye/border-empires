@@ -3,6 +3,7 @@ import { attackPairFromSimulationEvent, type AttackPairEvent } from "../resource
 import { handleAfcCourtMessage } from "../afc-specializations/afc-force-truce-message.js";
 import { createProactiveAiDiplomacy } from "../proactive-ai-diplomacy/proactive-ai-diplomacy.js";
 import { createProactiveAiResourceTrade } from "../proactive-ai-resource-trade/proactive-ai-resource-trade.js";
+import { createAiEnvoyService, type AiEnvoyServiceDeps } from "../ai-envoy/ai-envoy-service.js";
 // Wires the ALLIANCE_* / TRUCE_* socket handlers, the trade screen's stance
 // query, deal settlement, and the seeded-AI diplomacy responder, extracted out of gateway-app.ts (well over the repo's
 // 500-line file-size gate and may not grow further -- see AGENTS.md's
@@ -71,11 +72,13 @@ export type DiplomacySocketHandlerDeps = {
   gatewayMetrics: { incrementGuestDiplomacyBlockedTotal: () => void };
   /** Already wrapped in the gateway's submit timeout. */
   submitSimulationCommand: (command: CommandEnvelope) => Promise<unknown>;
+  /** Where the AI envoys a player has had are recorded (ai-envoy-service.ts); without it no envoy is sent. */
+  aiEnvoyProfiles?: AiEnvoyServiceDeps["profiles"];
   isSimulationConnected: () => boolean;
   /** Every competitive player's tile count, from the simulation's cached season summary. */
   /** The simulation's season summary: leaderboard sizes and the world's land count, for the AI alliance-bloc check. */
   simulationReads: {
-    getCurrentSeasonSummary: () => Promise<Pick<CurrentSeasonSummary, "overall" | "landTileCount" | "dominanceTilesByPlayerId" | "status">>;
+    getCurrentSeasonSummary: () => Promise<Pick<CurrentSeasonSummary, "overall" | "landTileCount" | "dominanceTilesByPlayerId" | "status" | "seasonId">>;
     /** A player's coin, spare supply and supply agreement count for the deal screen (no full subscribe). */
     getPlayerTradeHoldings: (playerId: string) => Promise<PlayerTradeHoldingsResult | undefined>;
   };
@@ -320,9 +323,26 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
       targetPlayerId
     );
 
+  const aiEnvoys = deps.aiEnvoyProfiles ? createAiEnvoyService({
+    isAutoRespondingAi,
+    playerName: socialState.playerNameOf,
+    currentSeasonId: async () => {
+      const season = await deps.simulationReads.getCurrentSeasonSummary();
+      return season.status === "ended" ? undefined : season.seasonId;
+    },
+    profiles: deps.aiEnvoyProfiles,
+    answerStance: (requesterId, targetName, targetId) => answerStance(requesterId, targetName, targetId),
+    submitSimulationCommand: deps.submitSimulationCommand,
+    isSimulationConnected: deps.isSimulationConnected,
+    sendJson: deps.sendJson,
+    recordGatewayEvent: deps.recordGatewayEvent,
+    now: () => Date.now()
+  }) : undefined;
+
   const handleMessage: DiplomacySocketHandler["handleMessage"] = async (message, session, socket) => {
     const playerId = session.playerId;
     if (!playerId) return false;
+    if (aiEnvoys && (await aiEnvoys.handle(message, playerId, socket))) return true;
     if (await handleAfcCourtMessage(deps, message, session, socket)) return true;
     if (message.type === "DIPLOMACY_STANCE_REQUEST") {
       deps.sendJson(socket, await answerStance(playerId, message.targetPlayerName, message.targetPlayerId));

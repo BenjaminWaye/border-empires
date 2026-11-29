@@ -12,7 +12,7 @@
 //   occupation survey popup, opened from its map pin). It takes the slot only
 //   when it is free and gives it back through the returned release.
 
-export type FullscreenCardKey = "town-capture" | "waystation-activation" | "occupation-survey" | "unlock-celebration";
+export type FullscreenCardKey = "town-capture" | "waystation-activation" | "occupation-survey" | "unlock-celebration" | "ai-envoy";
 
 /** What the queue needs of a mounted card: whether it is still on the page (an HTMLElement fits). */
 export type MountedFullscreenCard = { readonly isConnected: boolean };

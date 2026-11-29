@@ -13,3 +13,10 @@ export const clientSequenceIndexNeedsMigration = (sql: string): boolean =>
  * streams it even when the command's player (often an AI) has no subscriber.
  */
 export const DIPLOMACY_SETTLEMENT_COMMAND_PREFIX = "diplomacy-settle:";
+/**
+ * Gateway-issued commands that only touch transient view state (a region check, an envoy's
+ * temporary look): never written to the command log or the replay cache.
+ */
+export const NON_RETAINED_SIM_COMMAND_TYPES = ["CHECK_STRANDED_REGION", "AI_ENVOY_REVEAL"] as const;
+export const isNonRetainedSimCommand = (type: string): boolean =>
+  NON_RETAINED_SIM_COMMAND_TYPES.some(value => value === type);

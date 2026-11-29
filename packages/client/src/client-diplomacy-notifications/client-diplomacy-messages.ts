@@ -20,6 +20,7 @@ import {
 import { allianceOfferedLine, allianceOfferedTitle } from "../client-fealty/client-fealty.js";
 import { showOfferSentMarker, type DealAnchorState } from "../client-action-markers/client-deal-marker.js";
 import { recordedFealtyStanding } from "../client-fealty/client-fealty-recorded.js";
+import { receiveAiEnvoyMessage } from "../client-ai-envoy/client-ai-envoy.js";
 
 type DiplomacyMessageState = Pick<
   ClientState,
@@ -104,6 +105,7 @@ export const handleDiplomacySocketMessage = (state: DiplomacyMessageState, msg: 
     state.incomingAllianceRequests = state.incomingAllianceRequests.filter((request) => request.id !== gone);
     return false;
   }
+  if (receiveAiEnvoyMessage(msg)) return true;
   if (msg.type === "DIPLOMACY_STANCE") {
     receiveDiplomacyStance(msg as unknown as DiplomacyStanceReply);
     return true;

@@ -90,6 +90,8 @@ export const supportedClientMessageTypes = [
   "TRUCE_BREAK",
   "FORCE_TRUCE",
   "DIPLOMACY_STANCE_REQUEST",
+  "AI_ENVOY_REQUEST",
+  "AI_ENVOY_ANSWER",
   "DIPLOMACY_GIFT",
   "DEV_QUEUE_ENQUEUE",
   "DEV_QUEUE_CANCEL",

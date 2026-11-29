@@ -4,8 +4,9 @@ import { upgradeLegacyStructureNames } from "@border-empires/shared";
 import type { EmailNotificationPrefs, GatewayPlayerProfileStore, GuideStatus, HintStatePatch, StoredPlayerProfile } from "./player-profile-store/player-profile-store.js";
 import { withGatewaySqliteRetry } from "./sqlite-busy-retry.js";
 import { mergeMetPlayers } from "./player-profile-store/met-players-profile.js";
+import { aiEnvoyShownFields, recordedAiEnvoyFields } from "./player-profile-store/ai-envoy-profile.js";
 
-const PROFILE_COLUMNS = "player_id, display_name, tile_color, profile_complete, name_changed_season_id, color_changed_season_id, country_flag, dismissed_hints, hints_muted, onboarding_checklist_completed, muster_unlocked_season_id, dashboard_quieted_season_id, guide_status, guide_steps, guide_season_id, met_player_ids, met_players_season_id, email_notification_prefs, last_activity_seen_at, last_activity_seen_season_id, last_world_pulse_rank, last_world_pulse_rank_season_id, updated_at";
+const PROFILE_COLUMNS = "player_id, display_name, tile_color, profile_complete, name_changed_season_id, color_changed_season_id, country_flag, dismissed_hints, hints_muted, onboarding_checklist_completed, muster_unlocked_season_id, dashboard_quieted_season_id, guide_status, guide_steps, guide_season_id, met_player_ids, met_players_season_id, email_notification_prefs, last_activity_seen_at, last_activity_seen_season_id, last_world_pulse_rank, last_world_pulse_rank_season_id, ai_envoy_shown_ids, ai_envoy_shown_season_id, updated_at";
 
 type Row = {
   player_id: string;
@@ -30,6 +31,8 @@ type Row = {
   last_activity_seen_season_id: string | null;
   last_world_pulse_rank: number | null;
   last_world_pulse_rank_season_id: string | null;
+  ai_envoy_shown_ids: string | null;
+  ai_envoy_shown_season_id: string | null;
   updated_at: number;
 };
 
@@ -78,6 +81,7 @@ const toProfile = (row: Row): StoredPlayerProfile => {
   const guideStatus = parseGuideStatus(row.guide_status);
   const guideSteps = parseGuideSteps(row.guide_steps);
   const metPlayerIds = parseGuideSteps(row.met_player_ids);
+  const aiEnvoyShownIds = parseGuideSteps(row.ai_envoy_shown_ids);
   const emailNotificationPrefs = parseEmailNotificationPrefs(row.email_notification_prefs);
   return {
     playerId: row.player_id,
@@ -102,6 +106,7 @@ const toProfile = (row: Row): StoredPlayerProfile => {
     ...(row.last_activity_seen_season_id ? { lastActivitySeenSeasonId: row.last_activity_seen_season_id } : {}),
     ...(row.last_world_pulse_rank !== null ? { lastWorldPulseRank: row.last_world_pulse_rank } : {}),
     ...(row.last_world_pulse_rank_season_id ? { lastWorldPulseRankSeasonId: row.last_world_pulse_rank_season_id } : {}),
+    ...aiEnvoyShownFields({ ...(aiEnvoyShownIds ? { aiEnvoyShownIds } : {}), ...(row.ai_envoy_shown_season_id ? { aiEnvoyShownSeasonId: row.ai_envoy_shown_season_id } : {}) }),
     updatedAt: row.updated_at
   };
 };
@@ -160,7 +165,7 @@ export class SqliteGatewayPlayerProfileStore implements GatewayPlayerProfileStor
     } catch {
       // Column already exists from a previous applySchema() call.
     }
-    for (const column of ["guide_status TEXT", "guide_steps TEXT", "guide_season_id TEXT", "met_player_ids TEXT", "met_players_season_id TEXT"]) {
+    for (const column of ["guide_status TEXT", "guide_steps TEXT", "guide_season_id TEXT", "met_player_ids TEXT", "met_players_season_id TEXT", "ai_envoy_shown_ids TEXT", "ai_envoy_shown_season_id TEXT"]) {
       try {
         this.db.exec(`ALTER TABLE player_profiles ADD COLUMN ${column};`);
       } catch {
@@ -354,5 +359,22 @@ export class SqliteGatewayPlayerProfileStore implements GatewayPlayerProfileStor
       )
       .get(playerId, rank, seasonId, now) as Row);
     return toProfile(row);
+  }
+
+  async recordAiEnvoyShown(playerId: string, aiPlayerId: string, seasonId: string): Promise<{ profile: StoredPlayerProfile; evicted: number }> {
+    const now = this.now();
+    const { fields, evicted } = recordedAiEnvoyFields(await this.get(playerId), aiPlayerId, seasonId);
+    const row = await withGatewaySqliteRetry(() => this.db
+      .prepare(
+        `INSERT INTO player_profiles (player_id, ai_envoy_shown_ids, ai_envoy_shown_season_id, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(player_id) DO UPDATE SET
+           ai_envoy_shown_ids = excluded.ai_envoy_shown_ids,
+           ai_envoy_shown_season_id = excluded.ai_envoy_shown_season_id,
+           updated_at = excluded.updated_at
+         RETURNING ${PROFILE_COLUMNS}`
+      )
+      .get(playerId, JSON.stringify(fields.aiEnvoyShownIds), fields.aiEnvoyShownSeasonId, now) as Row);
+    return { profile: toProfile(row), evicted };
   }
 }

@@ -209,6 +209,13 @@ House **demands** it. Houses of comparable size still speak of alliance. The
 oath binds no tribute and hands over no worlds; it is a promise of support,
 and either side may still renounce it.
 
+A House may still set a price before it accepts an oath. When two Houses
+first meet on a Sector, the head of a House can send an **envoy**: a
+proud, plain message that either demands fealty and a payment for taking
+it, offers a truce while both grow, or offers trade, for Houses that mean to
+win the world with Coin rather than conquest. An envoy shows its House's
+border where the two met. Refusing one is no act of war.
+
 ### Grievances and Renown
 
 A Duke may lodge a **grievance** against a rival with the Court's heralds:
@@ -513,6 +520,7 @@ Do not infer gameplay rules from these while doing unrelated work.
 | Farm Plots and fertile land | No contradiction proposed: fertile land stays the efficient food source and a plot is a costly fallback. Confirm, and settle the final name ("Farm Plot" is a working name). |
 | Relic reactivation risk | Repair costs, activation encounters and breakdowns are ideas, not mechanics. |
 | Umbrite in forests | Since 2026-11-23 the 3D map draws every Umbrite deposit as violet Umbrite inside wood: a mineralized elder tree, a bed of split roots, or a fallen log (Storybook **Sandbox / Umbrite Forest / Concepts**). Why Umbrite grows through wood, and what it is doing in deserts and tundra, is still undecided. |
+| Envoys (2026-11-29) | Canon in §8 (Fealty). In play only AI-led Houses send one, which tells a player which Houses are AI; whether every House's head should send one is the owner's call. |
 | Town focus and the sale of labour | Canon since 2026-11-25 as contracted labour (§11, "Manpower and materials"; [town focus plan](../town-focus-plan.md)). Undecided: whether Houses also sell people outright, and whether creditors lend against population generally or only through a Commerce focus. |
 
 ### Retired concepts
