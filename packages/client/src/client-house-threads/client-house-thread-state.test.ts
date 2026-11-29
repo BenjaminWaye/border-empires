@@ -7,6 +7,7 @@ import {
   houseActivityOf,
   houseThreadUnreadTotal
 } from "./client-house-thread-state.js";
+import { diplomacyContactIds } from "../client-alliance/client-met-players.js";
 
 const fresh = () => ({ me: "p1", ...createInitialHouseThreadState() });
 const message = (id: number, fromPlayerId: string, text = `m${id}`) => ({ id, fromPlayerId, at: id, kind: "message" as const, text });
@@ -63,5 +64,14 @@ describe("house thread client state", () => {
     expect(applyHouseThreadMessage(state, { type: "HOUSE_THREADS_SUMMARY", unread: { p2: -1 }, activity: {} })).toBe(true);
     expect(houseThreadUnreadTotal(state)).toBe(0);
     expect(applyHouseThreadMessage(state, { type: "TRUCE_UPDATE" })).toBe(false);
+  });
+
+  // Regression (first-15 r4, pt-diplomat): messaging a House left it under "Not met yet".
+  it("counts a House a message went to or came from as met", () => {
+    const state = fresh();
+    applyHouseThreadMessage(state, { type: "HOUSE_THREAD_ENTRY", otherPlayerId: "p2", entry: message(1, "p1") });
+    applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "p3", canMessage: true, entries: [message(2, "p3")] });
+    applyHouseThreadMessage(state, { type: "HOUSE_THREAD_ENTRY", otherPlayerId: "p4", entry: { id: 3, fromPlayerId: "p1", at: 3, kind: "offer", offer: "truce" } });
+    expect(diplomacyContactIds({ me: "p1", houseThreads: state.houseThreads })).toEqual(["p2", "p3"]);
   });
 });

@@ -56,7 +56,7 @@ describe("Chronicle diplomacy rows", () => {
     expect(social.acceptTruce("player-2", social.snapshotForPlayer("player-2").incomingTruceRequests[0]!.id).ok).toBe(true);
 
     for (const playerId of ["player-1", "player-2"]) {
-      expect(events(playerId)).toContainEqual({ event: "TRUCE_EXTENDED", by: undefined, hours: 24, at: clock.now });
+      expect(events(playerId)).toContainEqual({ event: "TRUCE_EXTENDED", by: "player-2", hours: 24, at: clock.now }); // by: who agreed (house-thread-offers.ts)
     }
   });
 
