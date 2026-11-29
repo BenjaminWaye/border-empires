@@ -47,3 +47,24 @@ export const resetHouseChargesPickForTests = (): void => {
 /** The draft after a tap on `id`: set aside if kept, else kept. */
 export const toggleHouseChargePick = (draft: readonly string[], id: string): string[] =>
   draft.includes(id) ? draft.filter((entry) => entry !== id) : [...draft, id];
+
+/**
+ * The draft after a tap on `id` in the panel. While the server still keeps its default pair (the first cards dealt)
+ * and the player hasn't touched the cards, a tap on a card set aside starts the player's own pick from that card:
+ * nobody chose the default pair, so neither of them stays ticked. First-15 playtest round 3 (pt-warlord): the tap
+ * ticked a third card, "Keep these 2" stayed greyed, and the player had to work out to set one of the pair aside.
+ * A kept card tapped, or any tap once the player has a draft or saved their own pick, toggles as before.
+ */
+export const houseChargePickAfterTap = (
+  charges: ReadonlyArray<{ id: string; kept: boolean }>,
+  draft: readonly string[] | undefined,
+  id: string,
+  wanted: number
+): string[] => {
+  const kept = charges.filter((charge) => charge.kept).map((charge) => charge.id);
+  if (draft === undefined && !kept.includes(id) && kept.length === wanted) {
+    const defaults = charges.slice(0, wanted).map((charge) => charge.id);
+    if (defaults.every((entry) => kept.includes(entry))) return [id];
+  }
+  return toggleHouseChargePick(draft ?? kept, id);
+};

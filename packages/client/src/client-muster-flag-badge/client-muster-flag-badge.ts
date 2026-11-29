@@ -89,10 +89,14 @@ export const musterBadgeForFlag = (
  * it picks (advanceFlagCommitForTarget), not an amount it gathers toward, so
  * ADVANCE shows the capacity ring like HOLD.
  */
-const flagCommitment = (state: Pick<MusterBadgeState, "tiles">, muster: NonNullable<Tile["muster"]>): number | undefined => {
+const flagCommitment = (state: Pick<MusterBadgeState, "tiles">, muster: NonNullable<Tile["muster"]>): number | undefined =>
+  marchFlagCommitment(muster, (x, y) => state.tiles.get(`${x},${y}`));
+
+/** flagCommitment with a tile lookup: also the strike target the flag lists show (client-muster-flags-panel.ts). */
+export const marchFlagCommitment = (muster: NonNullable<Tile["muster"]>, tileAt: (x: number, y: number) => Tile | undefined, nowMs: number = Date.now()): number | undefined => {
   if (muster.mode !== "MARCH" || !muster.commitManpower) return undefined;
   if (muster.targetX === undefined || muster.targetY === undefined) return muster.commitManpower;
-  return flagCommitForTarget(state.tiles.get(`${muster.targetX},${muster.targetY}`), muster.commitManpower, Date.now());
+  return flagCommitForTarget(tileAt(muster.targetX, muster.targetY), muster.commitManpower, nowMs);
 };
 
 /**

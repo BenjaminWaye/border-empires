@@ -36,3 +36,26 @@ describe("muster flag fill", () => {
     expect(tracker).toContain("69 / 350");
   });
 });
+
+// First-15 playtest round 3 (pt-predator): a MARCH flag committed 1170 read "/ 1170" and then "/ 1530" once a captured
+// town raised the manpower cap (the flag's cap follows it), so the strike looked further away; a saved lower
+// commitment (711) never showed either. The fill now reads against the commitment the strike fires at.
+describe("MARCH flag fill reads against its strike commitment", () => {
+  const target: Tile = { x: 9, y: 6, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED" };
+  const marchTile = (commitManpower: number): Tile => ({
+    x: 5, y: 6, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED",
+    muster: { ownerId: "me", amount: 759, mode: "MARCH", updatedAt: 0, capLevel: 5, targetX: 9, targetY: 6, commitManpower }
+  });
+  const tileAt = (x: number, y: number) => (x === 9 && y === 6 ? target : undefined);
+  const trackerFor = (flags: ReturnType<typeof buildManpowerPanelMusterFlags>, manpowerCap: number) =>
+    trackerHtml({ buildSlots: { busy: 0, limit: 3 }, afcReady: 0, flags, flagCap: musterFlagCap(manpowerCap, 0), manpowerCap, building: [], queue: [], waypoints: [], slotsOpen: false, nowMs: 0 });
+
+  it("keeps the strike figure when the manpower cap grows, and follows a saved commitment", () => {
+    const before = buildManpowerPanelMusterFlags([marchTile(1170)], "me", 1_800, 1_800, new Map(), tileAt);
+    const after = buildManpowerPanelMusterFlags([marchTile(1170)], "me", 2_400, 2_400, new Map(), tileAt);
+    expect(trackerFor(before, 1_800)).toContain("759 / 1170 to strike");
+    expect(trackerFor(after, 2_400)).toContain("759 / 1170 to strike");
+    const lowered = buildManpowerPanelMusterFlags([marchTile(711)], "me", 2_400, 2_400, new Map(), tileAt);
+    expect(trackerFor(lowered, 2_400)).toContain("759 / 711 to strike");
+  });
+});

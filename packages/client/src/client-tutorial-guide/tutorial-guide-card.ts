@@ -173,19 +173,12 @@ export const renderGuideCompleteCard = (stepCount: number, offer?: { path: Guide
   setTimeout(close, COMPLETE_CARD_MS);
 };
 
-/**
- * True when the card covers the middle of the screen, where "Show me" puts the
- * target (the camera centres on it). On a phone the card is most of the
- * screen's width, so the target would land under it.
- */
-export const guideCardCoversScreenCentre = (): boolean => {
-  if (typeof document === "undefined" || typeof window === "undefined") return false;
+/** The open card's box in CSS pixels, or undefined while it is folded, hidden or not laid out. */
+export const guideCardRect = (): { left: number; top: number; right: number; bottom: number } | undefined => {
+  if (typeof document === "undefined") return undefined;
   const card = document.querySelector<HTMLElement>(`#${ROOT_ID} .tg-card:not([hidden])`);
-  if (!card) return false;
-  const rect = card.getBoundingClientRect();
-  const cx = window.innerWidth / 2;
-  const cy = window.innerHeight / 2;
-  return cx >= rect.left && cx <= rect.right && cy >= rect.top && cy <= rect.bottom;
+  const rect = card?.getBoundingClientRect();
+  return rect && rect.width > 0 && rect.height > 0 ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } : undefined;
 };
 
 /**

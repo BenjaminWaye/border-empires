@@ -98,7 +98,7 @@ describe("sealed charges bubble", () => {
     const held = { ...deal, charges: [{ ...charge("a"), held: true }, charge("b"), charge("c")] };
     syncHouseChargesBubble({ houseCharges: held, activePanel: "charges" }, 2_000, false, open);
     syncHouseChargesBubble({ houseCharges: held, activePanel: null }, 3_000, false, open);
-    expect(root()?.querySelector(".hcb-badge")?.textContent).toBe("1/2");
+    expect(root()?.querySelector(".hcb-badge")?.textContent).toBe("1/2 held");
     expect(root()?.querySelector(".hcb-orb")?.getAttribute("aria-label")).toBe("Your House charges: 1 of 2 held");
     root()!.querySelector<HTMLButtonElement>(".hcb-orb")!.click();
     expect(open).toHaveBeenCalledOnce();

@@ -12,7 +12,7 @@ import { houseChargeUnscoutedHint } from "./client-house-charges-map.js";
 import { HOUSE_CHARGES_DRAW_MS, houseChargeDeckCardHtml, houseChargesDeckHtml } from "./client-house-charges-deck.js";
 import { formatHouseChargeWhen } from "./client-house-charges-status.js";
 import { foldHouseChargeCards } from "./client-house-charges-fold.js";
-import { houseChargesDealing, toggleHouseChargePick } from "./client-house-charges-pick.js";
+import { houseChargePickAfterTap, houseChargesDealing } from "./client-house-charges-pick.js";
 import { houseChargeGuideCentre } from "./client-house-charges-search-guide.js";
 import { houseChargesWithLiveNames } from "./client-house-charges-live-names.js";
 import { correctionFramePoints, correctionGarrisonHint } from "./client-house-charges-correction-afcs.js";
@@ -231,8 +231,8 @@ export const renderHouseChargesPanel = (
   if (!payload) return;
   deps.panelEl.querySelectorAll<HTMLButtonElement>("[data-house-charge-pick]").forEach((card) => {
     card.onclick = () => {
-      const current = state.houseChargesDraftKeep ?? payload.charges.filter((charge) => charge.kept).map((charge) => charge.id);
-      state.houseChargesDraftKeep = toggleHouseChargePick(current, card.dataset.houseChargePick ?? "");
+      const wanted = Math.min(HOUSE_CHARGES_KEPT, payload.charges.length);
+      state.houseChargesDraftKeep = houseChargePickAfterTap(payload.charges, state.houseChargesDraftKeep, card.dataset.houseChargePick ?? "", wanted);
       deps.rerender();
     };
   });

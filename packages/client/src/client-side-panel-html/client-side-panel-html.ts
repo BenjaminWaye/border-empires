@@ -9,6 +9,12 @@ export type ManpowerPanelMusterFlag = {
   amount: number;
   /** This flag's own cap (musterFlagCap with its capLevel), so every screen shows the same "x / cap". */
   cap?: number | undefined;
+  /**
+   * MARCH with a commitment: the manpower the strike fires at (the badge's figure). Shown instead of the cap, which
+   * follows the manpower cap and grew mid-march when a captured town raised it (first-15 playtest round 3: "1170"
+   * became "1530", and a saved lower commitment never showed).
+   */
+  strike?: number | undefined;
   /** Manpower this flag drew from the pool in the last 10 minutes (client-muster-draw-log.ts). */
   drawnRecently?: number | undefined;
   /** Manpower/min this flag is drawing from the pool right now; 0 when full or the pool is empty. */
@@ -110,9 +116,14 @@ const musterBaseStatusText = (
   return `Advancing ${Math.floor(flag.amount)} manpower — scouting for a target.`;
 };
 
-/** "93 / 150": whole manpower over the flag's cap, the same figure the tracker shows. */
-export const musterFillText = (flag: Pick<ManpowerPanelMusterFlag, "amount" | "cap">): string =>
-  flag.cap === undefined ? String(Math.floor(flag.amount)) : `${Math.floor(flag.amount)} / ${Math.floor(flag.cap)}`;
+/** "93 / 150": whole manpower over the flag's cap, the same figure the tracker shows; "759 / 711 to strike" for a MARCH commitment. */
+export const musterFillText = (flag: Pick<ManpowerPanelMusterFlag, "amount" | "cap" | "strike">): string => {
+  if (flag.strike !== undefined) return `${Math.floor(flag.amount)} / ${Math.floor(flag.strike)} to strike`;
+  return flag.cap === undefined ? String(Math.floor(flag.amount)) : `${Math.floor(flag.amount)} / ${Math.floor(flag.cap)}`;
+};
+
+/** What the flag's bar fills toward: the strike's commitment when it has one, else its cap. */
+export const musterFillGoal = (flag: Pick<ManpowerPanelMusterFlag, "cap" | "strike">): number | undefined => flag.strike ?? flag.cap;
 
 const musterFlagsSectionHtml = (flags: ManpowerPanelMusterFlag[]): string => {
   const rows = flags.length

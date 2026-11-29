@@ -54,13 +54,16 @@ const farmHighlight = (i: GuideInput): ReadonlyArray<{ x: number; y: number }> =
   return site ? [site] : garrisonHighlight(i);
 };
 
+export const GROW_EXPAND_STEP_ID = "grow-expand";
+
 export const GUIDE_GROW_STEPS: readonly GuideStepDef[] = [
   {
-    id: "grow-expand",
+    id: GROW_EXPAND_STEP_ID,
     chapter: "grow",
     title: (i) => (i.grow().expandTargets.length > 0 ? "Tap the marked tile, then Expand To" : "Tap land a few tiles out, then Expand To"),
-    why: "Expand To claims every tile on the way.",
-    isDone: (i) => i.grow().expandQueued,
+    why: "Expand To claims every tile on the way. Take 2 tiles or more.",
+    // One route of 2+ tiles, or land grown by 2+ tiles while the step is up (GuideGrow.landGained).
+    isDone: (i) => i.grow().expandQueued || i.grow().landGained >= 2,
     highlight: (i) => i.grow().expandTargets,
     path: "grow"
   },

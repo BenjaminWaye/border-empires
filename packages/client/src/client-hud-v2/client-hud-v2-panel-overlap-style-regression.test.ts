@@ -21,6 +21,14 @@ describe("HUD v2 panel overlap", () => {
     expect(disabled).toMatch(/background: rgb\(/);
   });
 
+  // First-15 playtest round 3 (pt-oldphone): with the blur off on phones, Manifest, Towns and Modules read see-through.
+  it("makes screens and hosted panels solid on a phone, where the backdrop blur is off", () => {
+    const compact = css("client-hud-v2-compact.css");
+    expect(rule(compact, "body.hud-v2-compact.hud-v2-screen-manifest .v2s-backdrop")).toContain("background: rgb(9, 8, 6)");
+    expect(rule(compact, "body.hud-v2-compact #side-panel")).toMatch(/backdrop-filter: none; background: linear-gradient\(145deg, rgb\(/);
+    expect(rule(css("client-hud-v2-compact-screens.css"), "body.hud-v2-compact.hud-v2-screen-afc #side-panel")).toContain("background: rgb(15, 13, 10)");
+  });
+
   it("draws a near-solid backdrop behind the screen headers, so map labels don't read through Diplomacy's title", () => {
     expect(rule(css("client-hud-v2-screens.css"), ".v2s-backdrop")).toContain("rgba(9, 8, 6, 0.95) 200px");
   });

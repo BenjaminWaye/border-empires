@@ -57,4 +57,14 @@ describe("suggestions always pass the rule", () => {
     // An exact match is still refused on a full map.
     expect(empireColorRejection(inUse.empires[0]!.color, inUse)?.message).toBe(EMPIRE_COLOR_TAKEN_REASON);
   });
+
+  // First-15 playtest round 3 (pt-diplomat): two identical magentas and two near-identical greens among the six.
+  test("no two swatches look alike, on an empty map or a full one", () => {
+    for (const inUse of [{ exact: [], empires: [] }, fullMap()]) {
+      const swatches = freeEmpireColors(6, inUse);
+      expect(swatches).toHaveLength(6);
+      for (let i = 0; i < swatches.length; i += 1)
+        for (let j = i + 1; j < swatches.length; j += 1) expect(ciede2000(swatches[i]!, swatches[j]!)).toBeGreaterThanOrEqual(MIN_EMPIRE_COLOR_DELTA_E);
+    }
+  });
 });

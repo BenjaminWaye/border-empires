@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { HouseChargeView } from "@border-empires/shared";
 import { houseChargesPanelHtml, renderHouseChargesPanel } from "./client-house-charges-panel.js";
-import { HOUSE_CHARGES_DEAL_MS, houseChargesDealing, resetHouseChargesPickForTests, toggleHouseChargePick } from "./client-house-charges-pick.js";
+import { HOUSE_CHARGES_DEAL_MS, houseChargePickAfterTap, houseChargesDealing, resetHouseChargesPickForTests, toggleHouseChargePick } from "./client-house-charges-pick.js";
 
 const charge = (id: string, kept: boolean): HouseChargeView => ({
   id, kind: "SURVEY", title: `Survey ${id}`, rarity: "COMMON", renown: 2, kept, held: false, size: 0, searchCircle: { x: 5, y: 5, radius: 10 }, targets: []
@@ -70,7 +70,8 @@ describe("House Charges keep choice", () => {
     renderHouseChargesPanel(state, deps);
     expect(panelEl.querySelector('[data-house-charge-pick="c"]')).toBe(card);
     card!.click();
-    expect(state.houseChargesDraftKeep).toEqual(["a", "b", "c"]);
+    // The untouched default pair steps aside: the tap starts the player's own pick (houseChargePickAfterTap).
+    expect(state.houseChargesDraftKeep).toEqual(["c"]);
   });
 
   // Review of #2878: opening the read-more changed the panel's HTML, so it was rewritten, dropping focus.
@@ -137,5 +138,33 @@ describe("House Charges keep choice", () => {
     renderHouseChargesPanel(state, deps);
     expect(panelEl.querySelector<HTMLElement>("[data-house-charges-more]")!.hidden).toBe(true);
     expect(help.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+// First-15 playtest round 3 (pt-warlord): the server keeps the first two dealt cards until the player chooses, so a
+// tap on the third ticked three cards and "Keep these 2" stayed greyed until the player set one of the pair aside.
+describe("houseChargePickAfterTap", () => {
+  const dealt = [
+    { id: "a", kept: true },
+    { id: "b", kept: true },
+    { id: "c", kept: false }
+  ];
+
+  it("starts the player's own pick from a set-aside card while the untouched default pair is kept", () => {
+    expect(houseChargePickAfterTap(dealt, undefined, "c", 2)).toEqual(["c"]);
+  });
+
+  it("toggles as before once the player has a draft, or taps a kept card", () => {
+    expect(houseChargePickAfterTap(dealt, ["c"], "a", 2)).toEqual(["c", "a"]);
+    expect(houseChargePickAfterTap(dealt, undefined, "a", 2)).toEqual(["b"]);
+  });
+
+  it("toggles as before when the kept pair is the player's own saved pick", () => {
+    const saved = [
+      { id: "a", kept: true },
+      { id: "b", kept: false },
+      { id: "c", kept: true }
+    ];
+    expect(houseChargePickAfterTap(saved, undefined, "b", 2)).toEqual(["a", "c", "b"]);
   });
 });

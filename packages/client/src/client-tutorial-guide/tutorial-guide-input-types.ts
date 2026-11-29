@@ -12,6 +12,7 @@ import type { GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import type { GuideIslandDock } from "./tutorial-guide-island-dock.js";
 import type { GuideDockLead } from "./tutorial-guide-dock-lead.js";
 import type { GuideGrow } from "./tutorial-guide-grow-input.js";
+import type { GuideBuildPlots } from "./tutorial-guide-build-plots.js";
 
 export type GuideInput = {
   checklist: Pick<
@@ -55,6 +56,8 @@ export type GuideInput = {
   beaconSite: () => { x: number; y: number } | undefined;
   /** The player's garrisoned town tiles: where a Manufactory goes. */
   buildTargetTiles: ReadonlyArray<{ x: number; y: number }>;
+  /** Which of buildTargetTiles has an open plot for the Manufactory (tutorial-guide-build-plots.ts). Unset: all of them. */
+  buildPlots?: () => GuideBuildPlots;
   /** The player has seen another House's territory (not Planetary Defense): client-met-players.ts. */
   rivalHouseMet: boolean;
   /** Diplomacy panel/screen open, or a truce or alliance offered or in force. */
