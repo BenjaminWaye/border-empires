@@ -55,6 +55,9 @@ type UpkeepLastTick = {
   umbrite: { contributors: EconomyBucket[] };
 };
 
+/** Economy line for the town-coin domains (townGoldOutputMult), apart from the per-town "Towns" sum. */
+export const DOMAIN_TOWN_BONUS_LABEL = "Domain town bonus";
+
 export type PlayerUpdateEconomySnapshot = {
   resourceTradeProjection?: import("../resource-supply-trades/resource-supply-projection-cache.js").ResourceSupplyProjectionCache;
   networkSupply?: import("@border-empires/shared").NetworkSupplyStatus | undefined;
@@ -74,9 +77,6 @@ export type PlayerUpdateEconomySnapshot = {
 // relative to the new magnitudes that two independently-accumulated chains
 // could round to different 4th-decimal values despite being mathematically
 // identical. 6dp restores that invariant at the new scale.
-/** Economy line for the town-coin domains (townGoldOutputMult), apart from the per-town "Towns" sum. */
-export const DOMAIN_TOWN_BONUS_LABEL = "Domain town bonus";
-
 const addBucket = (
   buckets: Map<string, EconomyBucket>,
   label: string,
