@@ -1,5 +1,5 @@
 import { resourceCounterTerms, resourceOfferCardsHtml } from "./client-resource-offer-cards.js";
-import { OFFER_NOTE_ROW_HTML, handleOfferNoteTap, offerNoteField, syncOfferNoteRow } from "./client-diplomacy-offer-note.js";
+import { OFFER_NOTE_ROW_HTML, handleOfferNoteTap, offerNoteField, offerNoteRefusalText, syncOfferNoteChips, syncOfferNoteRow } from "./client-diplomacy-offer-note.js";
 import { activeResourceDealsHtml } from "./client-active-resource-deals.js";
 import { ownSupplyAgreementCount, ownSupplyLimitReason, supplyAgreementUsageHtml } from "./client-supply-agreement-limit.js";
 import { pressResourceEnd, resetResourceEndConfirm, RESOURCE_END_CONFIRM_RESET_MS } from "./client-resource-end-confirm.js";
@@ -14,7 +14,6 @@ import { pressResourceEnd, resetResourceEndConfirm, RESOURCE_END_CONFIRM_RESET_M
 // removes itself on close, keeps only the one open screen's state.
 import {
   emptyDiplomacyTerms,
-  diplomacyTermsAreEmpty,
   TRUCE_MAX_LIFETIME_MS,
   truceExtensionFits,
   type DiplomacyCounterRef,
@@ -24,7 +23,8 @@ import {
 } from "@border-empires/shared";
 
 import { diplomacyTradeDepsFor, treatyButtonsHtml, type DiplomacyTradeDeps } from "./client-diplomacy-trade-deps.js";
-import { allianceTreatyLabel } from "../client-fealty/client-fealty.js";
+import { allianceTreatyLabel, type FealtyStanding } from "../client-fealty/client-fealty.js";
+import { offerRequest } from "./client-diplomacy-offer-request.js";
 import { socialRemainingLabel } from "../client-panel-html/client-panel-html.js";
 import { diplomacyTradeStyles } from "./client-diplomacy-trade-style.js";
 import {
@@ -86,6 +86,8 @@ type OpenScreen = {
   notice: Pick<TradeVerdict, "tone" | "text"> | undefined;
   /** The gift this screen sent and is waiting on, with the timer that gives up waiting. */
   giftPending: { gift: DiplomacyGoods; timer: ReturnType<typeof setTimeout> } | undefined;
+  /** The fealty standing the alliance button was last rendered with: what an alliance offer sends. */
+  shownFealty: FealtyStanding;
 };
 
 /** Longer than the gateway's 30s settlement timeout: a gift with no answer by then lost its reply (e.g. a reconnect). */
@@ -156,6 +158,7 @@ const render = (screen: OpenScreen): void => {
   const active = screen.deps.activeSupply?.(), agreementsEl = overlay.querySelector<HTMLElement>("[data-resource-agreements]");
   const otherId = reply?.found ? reply.targetPlayerId : screen.targetPlayerId;
   const fealty = screen.deps.fealtyWith?.(otherId) ?? "ALLIANCE"; // unequal sizes: Swear / Demand fealty (client-fealty.ts)
+  screen.shownFealty = fealty; // an alliance sends the standing its button shows (client-diplomacy-offer-request.ts)
   const ownSupplyAgreements = active ? ownSupplyAgreementCount(active.agreements, active.ownId) : undefined;
   if (agreementsEl && active) agreementsEl.innerHTML = (ownSupplyAgreements ? supplyAgreementUsageHtml(ownSupplyAgreements) : "") + resourceOfferCardsHtml(active.offers ?? [], active.ownId, otherId, ownSupplyLimitReason(ownSupplyAgreements ?? 0)) + activeResourceDealsHtml(active.agreements, active.ownId, otherId);
   screen.shownHoldings = own;
@@ -183,7 +186,7 @@ const render = (screen: OpenScreen): void => {
   const dealEl = overlay.querySelector<HTMLElement>("[data-trade-deal]");
   if (dealEl) dealEl.innerHTML = dealSummaryHtml({ selection, treaty: screen.treaty, targetName, locked: screen.counters !== undefined, townName: townNameLookup([...towns, ...askable]), fealty });
   const shared = tradeVerdict({ targetName, reply, selection, own, fealty, cooldownRemainingMs: cooldownRemainingMs(screen), ...(ownSupplyAgreements === undefined ? {} : { ownSupplyAgreements }) });
-  const verdict = dealVerdictOverride(screen.treaty, selection.kind, selection.terms, shared.sendLabel, screen.allied) ?? shared;
+  const verdict = dealVerdictOverride(screen.treaty, selection.kind, selection.terms, shared.sendLabel, screen.allied, fealty) ?? shared;
   const shown = screen.notice ?? verdict;
   const verdictEl = overlay.querySelector<HTMLElement>("[data-trade-verdict]");
   if (verdictEl) {
@@ -254,21 +257,14 @@ const sendOffer = (screen: OpenScreen): void => {
     sendGift(screen);
     return;
   }
-  const terms = screen.selection.terms;
-  const termsField = {
-    ...(screen.targetPlayerId ? { targetPlayerId: screen.targetPlayerId } : {}),
-    ...(!diplomacyTermsAreEmpty(terms) ? { terms } : {}),
-    ...(screen.counters ? { counters: screen.counters } : {}),
-    ...offerNoteField(screen.overlay)
-  };
-  const sent = screen.selection.kind === "trade"
-    ? screen.deps.send({type:"RESOURCE_TRADE_REQUEST",targetPlayerName:screen.targetName,...(screen.targetPlayerId?{targetPlayerId:screen.targetPlayerId}:{}),terms,...(screen.resourceCounters?{countersOfferId:screen.resourceCounters}:{})},"Finish sign-in before trading resources.")
-    : screen.selection.kind === "alliance"
-      ? screen.deps.send({ type: "ALLIANCE_REQUEST", targetPlayerName: screen.targetName, ...termsField }, "Finish sign-in before sending alliance requests.")
-      : screen.deps.send(
-          { type: "TRUCE_REQUEST", targetPlayerName: screen.targetName, durationHours: screen.selection.durationHours, ...termsField },
-          "Finish sign-in before sending truce offers."
-        );
+  const refusal = offerNoteRefusalText(screen.overlay); // the server's own note check, said here so the deal stays open
+  if (refusal) { screen.notice = { tone: "bad", text: refusal }; render(screen); return; }
+  const { kind, durationHours, terms } = screen.selection;
+  const request = offerRequest({
+    kind: kind === "alliance" || kind === "trade" ? kind : "truce", targetName: screen.targetName, targetPlayerId: screen.targetPlayerId, durationHours, terms,
+    counters: screen.counters, resourceCounters: screen.resourceCounters, note: offerNoteField(screen.overlay), fealty: screen.shownFealty
+  });
+  const sent = screen.deps.send(request.payload, request.notSignedInMessage);
   // A treaty sent while countering a resource offer still answers it: decline the original.
   if (sent && screen.resourceCounters && screen.selection.kind !== "trade") screen.deps.send({ type: "RESOURCE_TRADE_REJECT", offerId: screen.resourceCounters }, "Finish sign-in before trading resources.");
   if (sent) closeDiplomacyTradeScreen();
@@ -365,7 +361,8 @@ export const openDiplomacyTradeScreen = (
     shownTruceLockoutReason: undefined,
     holdingsWatch: undefined,
     notice: undefined,
-    giftPending: undefined
+    giftPending: undefined,
+    shownFealty: "ALLIANCE"
   };
   open = screen;
   // Keep "You have", the verdict and the top-up honest as coin comes in or is spent elsewhere.
@@ -427,6 +424,7 @@ export const openDiplomacyTradeScreen = (
   });
   overlay.querySelector<HTMLButtonElement>("[data-trade-send]")?.addEventListener("click", () => sendOffer(screen));
   overlay.addEventListener("click", (event) => handleOfferNoteTap(overlay, event.target));
+  overlay.addEventListener("input", () => syncOfferNoteChips(overlay));
   overlay.querySelector<HTMLButtonElement>("[data-trade-cancel]")?.addEventListener("click", closeDiplomacyTradeScreen);
   overlay.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-resource-end], [data-resource-offer-accept], [data-resource-offer-reject], [data-resource-offer-counter]") : null;

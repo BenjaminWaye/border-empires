@@ -44,3 +44,39 @@ describe("resetFrontierActionStateAfterError", () => {
     expect(state.frontierSyncWaitUntilByTarget.has("156,12")).toBe(true);
   });
 });
+
+// First-15 playtest round 3 (pt-strategist): Expand To took 10 manpower off the gauge at send, the server refused
+// it, and the gauge stayed 10 short. The server charges only an accepted EXPAND, so the client gives it back.
+describe("resetFrontierActionStateAfterError: a refused Expand To", () => {
+  const stateWithSentExpand = (accepted: boolean): ClientState =>
+    ({
+      capture: { startAt: 0, resolvesAt: 1, target: { x: 4, y: 5 }, actionType: "EXPAND" },
+      pendingCombatReveal: undefined,
+      actionInFlight: true,
+      actionAcceptedAck: accepted,
+      combatStartAck: false,
+      actionAcceptTimeoutHandledAt: 0,
+      actionStartedAt: 1,
+      actionTargetKey: "4,5",
+      actionCurrent: { x: 4, y: 5, retries: 0, actionType: "EXPAND", commandId: "c-9", clientSeq: 3 },
+      musterTransitByCommand: new Map(),
+      deferredAttackByCommand: new Map(),
+      frontierSyncWaitUntilByTarget: new Map(),
+      manpower: 3_224,
+      expandManpowerCost: 10
+    }) as unknown as ClientState;
+  const reject = (state: ClientState): void =>
+    resetFrontierActionStateAfterError(state, { errorCode: "NOT_ADJACENT", cooldownRemainingMs: undefined, failedCurrentKey: "4,5", failedTargetKey: "4,5", clearLateFrontierAck: () => {} });
+
+  it("gives back the manpower taken at send", () => {
+    const state = stateWithSentExpand(false);
+    reject(state);
+    expect(state.manpower).toBe(3_234);
+  });
+
+  it("gives nothing back for an order the server had already accepted (and charged)", () => {
+    const state = stateWithSentExpand(true);
+    reject(state);
+    expect(state.manpower).toBe(3_224);
+  });
+});

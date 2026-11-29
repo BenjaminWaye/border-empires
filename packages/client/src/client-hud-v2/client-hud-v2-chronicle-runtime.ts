@@ -8,7 +8,7 @@ import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } f
 import { activityDashboardUnreadCount } from "../client-activity-dashboard/client-activity-dashboard.js";
 import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientChangelogEntries } from "../client-changelog/client-changelog.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
-import { focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
+import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
 import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
@@ -21,11 +21,15 @@ import { forecastInputForState } from "../client-visit-forecast/client-visit-for
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { chronicleSurveyClick } from "./client-hud-v2-chronicle-surveys.js";
 import { chronicleScoutFindClick } from "./client-hud-v2-chronicle-scout-chips.js";
+import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import { occupationSurveyController } from "../client-occupation-survey.js";
 
 // The newest release note the Chronicle has been opened past. Opening the Chronicle answers the button's badge:
 // it read 117 after the player had read Yours, because unseen release notes only cleared on the Updates tab
 // (playtest 2026-11-18). The Updates tab keeps its own count until it is opened.
+/** When this page load began: Chronicle losses after it happened while the player was playing, not away. */
+const CHRONICLE_SESSION_STARTED_AT = Date.now();
+
 const CHRONICLE_BADGE_SEEN_KEY = "border-empires-chronicle-badge-seen-v1";
 let badgeSeenAt: number | undefined;
 const chronicleBadgeSeenAt = (): number => (badgeSeenAt ??= Number(storageGet(CHRONICLE_BADGE_SEEN_KEY)) || 0);
@@ -73,6 +77,7 @@ export const renderChronicle = (deps: HudV2Deps): void => {
       techName: (id) => state.techCatalog.find((t) => t.id === id)?.name,
       nowMs: Date.now(),
       awaySince: screen.chronicleAwaySince,
+      awayUntil: CHRONICLE_SESSION_STARTED_AT,
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(),
       progress: chronicleProgressForState(state),
@@ -124,12 +129,16 @@ export const chronicleTabClick = (deps: HudV2Deps, target: Element): boolean => 
     const x = Number(ahead.dataset.x);
     const y = Number(ahead.dataset.y);
     if (Number.isFinite(x) && Number.isFinite(y)) {
-      focusCamera(deps, x, y);
-      // An agenda row is a decision: open the tile's own menu, where the action is (as the timeline's Show does).
+      // An agenda row is a decision: open the tile's own menu, where the action is.
       const tile = ahead.hasAttribute("data-v2-ahead-select") ? deps.state.tiles.get(`${deps.wrapX(x)},${deps.wrapY(y)}`) : undefined;
       if (tile) {
+        // On a phone the tile sheet then replaces the Chronicle sheet (client-hud-v2-compact-screens.css): frame for it.
+        focusCamera(deps, x, y, { ignoreBottomCovers: [CHRONICLE_DRAWER_SELECTOR] });
         const centre = screenCentre();
         deps.actionFlow.openSingleTileActionMenu(tile, centre.x, centre.y);
+      } else {
+        // A forecast's Show, or a decision on a tile not loaded yet: show the place, as the timeline's Show does.
+        showChronicleOnMap(deps, [{ x, y }], chronicleRowLabel(ahead));
       }
       deps.renderHud();
     }

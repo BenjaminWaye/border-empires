@@ -22,6 +22,8 @@ import { installRefineryPickers } from "../client-refineries/refinery-picker-flo
 import type { createClientActionFlow } from "../client-action-flow.js";
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import { installTownCaptureGarrison } from "../client-town-capture/client-town-capture-garrison.js";
+import { installNoticeGate } from "../client-notice-gate/client-notice-gate.js";
+import { installAiEnvoy } from "../client-ai-envoy/client-ai-envoy.js";
 
 type PostBootstrapDeps = {
   state: ClientState;
@@ -33,6 +35,8 @@ type PostBootstrapDeps = {
 
 export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, setActivePanel, actionFlow, wrapX, wrapY, requestViewRefresh }: PostBootstrapDeps): void => {
   installDiscoveryTipCenterBinding({ state, wrapX, wrapY, requestViewRefresh, renderHud });
+  // Town Captured and the other full-screen cards wait while a sheet or modal is open or the player is mid-tap.
+  installNoticeGate();
   installDebugSeasonEndOverlay(state, renderHud);
   installHudV2({ state, renderHud, requestViewRefresh, wrapX, wrapY, setActivePanel, sendGameMessage, actionFlow, ownerColor: createIdentityOwnerColor(state) }); // the HUD, desktop and phone layouts; crests keep identity colours under the Diplomacy lens
   // Incoming truce/alliance offers, answered in place -- held while the map loads and while the return
@@ -43,6 +47,7 @@ export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, s
   // March To banner + pointer arrow, and dragging a march's destination (read by client-map-input.ts).
   installMarchInteraction({ state, renderHud, sendGameMessage: (payload) => sendGameMessage(payload, "Finish sign-in before changing a march.") });
   installWaystationActivation(state, sendGameMessage);
+  installAiEnvoy({ state, sendGameMessage, renderHud }); // a rival AI House's envoy on first contact, behind the notice gate
   installSalvageTributeSheet(state, sendGameMessage); // lets the map's salvage toasts open the ship-salvage popup
   // Refinery field / town pickers, opened from the tile menu and the map's "needs a field" toasts.
   installRefineryPickers({ state, sendGameMessage, buildRefinery: (payload, label) =>

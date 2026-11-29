@@ -28,6 +28,21 @@ describe("battle warning banner", () => {
     expect(el.style.display).toBe("none");
   });
 
+  // Regression (first-15 round 2): appended to <body> the banner (z-index 32) painted over every sheet inside #hud,
+  // which is position: fixed and so its own stacking context, hiding the Modules / Combat reports close buttons.
+  it("mounts inside #hud so HUD sheets stack above it", () => {
+    const hud = document.createElement("div");
+    hud.id = "hud";
+    document.body.appendChild(hud);
+    const state = createInitialState();
+    state.me = "me";
+    const store = createBattleWarningStore();
+    const now = Date.now();
+    recordOwnTileLosses(store, state, [{ x: 1, y: 1, newOwnerId: "barbarian-1" }], now);
+    createBattleWarningBanner(state, store).sync(battleWarningView(store, state, now));
+    expect(document.getElementById(BATTLE_WARNING_BANNER_ID)?.parentElement).toBe(hud);
+  });
+
   it("creates no element until there is something to show", () => {
     const state = createInitialState();
     createBattleWarningBanner(state, createBattleWarningStore()).sync(undefined);

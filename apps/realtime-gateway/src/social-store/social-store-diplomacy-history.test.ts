@@ -51,12 +51,23 @@ describe.each(stores)("diplomacy history in the %s social store", (_name, makeSt
     const after = boot(store, now);
     expect(after.diplomacyActivityCards("player-1", 0, clock.now)).toEqual([
       expect.objectContaining({ event: "TRUCE_ENDED", counterpartyName: "Tove" }),
+      expect.objectContaining({ event: "TRUCE_OFFERED", counterpartyName: "Tove", byPlayerId: "player-1", durationHours: 12 }),
       expect.objectContaining({ event: "TRUCE_STARTED", counterpartyName: "Tove", durationHours: 12 })
     ]);
 
     // And again: the expiry recorded on the last boot is not lost or doubled.
     const again = boot(store, now);
     expect(again.diplomacyActivityCards("player-2", 0, clock.now).map((card) => card.event)).toEqual(["TRUCE_ENDED", "TRUCE_OFFERED", "TRUCE_STARTED"]);
+  });
+
+  it("keeps an offer's note across a restart", () => {
+    const clock = { now: 1_000 };
+    const now = (): number => clock.now;
+    const store = makeStore(now);
+    expect(boot(store, now).requestTruce("player-1", "Tove", 12, { note: "Peace while we grow?" }).ok).toBe(true);
+    expect(boot(store, now).diplomacyActivityCards("player-2", 0, clock.now)).toEqual([
+      expect.objectContaining({ event: "TRUCE_OFFERED", note: "Peace while we grow?" })
+    ]);
   });
 
   it("keeps who broke a truce and court armistices across a restart", () => {

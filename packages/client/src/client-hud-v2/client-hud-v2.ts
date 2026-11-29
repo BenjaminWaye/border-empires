@@ -10,6 +10,7 @@ import { warOpponentIds } from "../client-alliance/client-war-status.js";
 import { latestOwnFight } from "../client-detached-attacks/client-detached-attacks.js";
 import { musterFlagCap } from "@border-empires/shared";
 import { clearAllWaypoints } from "../client-waypoint-action-handlers.js";
+import { trackerWaypoints } from "./client-hud-v2-waypoint-status.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upgrade-ready.js";
 import { deriveDevelopmentPanelData } from "../client-development-panel/client-development-html.js";
@@ -31,12 +32,18 @@ import { applyResourceChip } from "./client-hud-v2-resource-panel.js";
 import { hasRevealedResourceCategory } from "../client-tech-html/client-tech-html.js";
 import { rivalsHtml, seasonClockHtml } from "./client-hud-v2-rivals.js";
 import { closeProfileFromCrest, closeScreen, openRequestedTechDetail, openScreen, renderScreen, screenClick, screenEscape } from "./client-hud-v2-screens.js";
+import { backToChronicle } from "./client-hud-v2-chronicle-show.js";
 import { profileScreenStep } from "./client-hud-v2-profile.js";
 import { chronicleBadgeCount, takeOverLegacyDashboard } from "./client-hud-v2-chronicle-runtime.js";
+import { houseThreadUnreadTotal } from "../client-house-threads/client-house-thread-state.js";
+import { syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
 import { setDockListener } from "./client-hud-v2-tile-dock.js";
 import { closeTownScreen, townOnMenuHidden, townOnMenuView } from "./client-hud-v2-town-runtime.js";
 import { nextStepScanForState, nextStepsForState, type NextStepScan } from "./client-hud-v2-next-step.js";
-import { foodShortageForState } from "./client-hud-v2-food-shortage.js";
+import { foodShortageForState, primaryFoodFix } from "./client-hud-v2-food-shortage.js";
+import { runFoodFix } from "./client-hud-v2-food-fix.js";
+import { interceptHudExplainTap } from "../client-hud-explain/client-hud-explain.js";
+import { setFoodFixLabel, setFoodFixRunner } from "../client-food-fix/client-food-fix-store.js";
 import { handleFoodShortageClick } from "./client-hud-v2-food-plots.js";
 import { startRelayBeaconPlacement } from "./client-hud-v2-beacon-start.js";
 import { RELAY_BEACON_TOWARD_ACTION_ID } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
@@ -44,6 +51,8 @@ import { syncHouseChargesBubble } from "../client-house-charges/client-house-cha
 import { houseChargesBubbleCovered } from "../client-house-charges/client-house-charges-bubble-cover.js";
 import { takeHouseChargeMapShowRequest } from "../client-house-charges/client-house-charges-panel.js";
 import { closeScreenKeepingView } from "./client-hud-v2-camera.js";
+import { applyHudV2MapReveal } from "./client-hud-v2-map-reveal.js";
+import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 import { captureIsBattle, createSlotPulse, handleSlotsToggle, tickSlots, trackerHtml, type TrackerInput } from "./client-hud-v2-tracker.js";
 import { closeTreasury, compactLayerClick, compactTrackerHtml, syncBackEntry, syncTreasury, treasuryOpen } from "./client-hud-v2-compact.js";
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
@@ -69,7 +78,7 @@ const TRACKER_EVERY_TICKS = 4;
 
 const shellHtml = `
   <div class="hud-v2-top"><div id="hud-v2-bar" class="hud-v2-bar"></div><div id="hud-v2-nav" class="hud-v2-nav"></div></div>
-  <div class="hud-v2-right"><button type="button" id="hud-v2-season" class="hud-v2-season" data-hud-v2-open="ranks" title="Ranks" aria-label="Victory race: open Ranks"></button><div id="hud-v2-rivals" class="hud-v2-rivals"></div></div>
+  <div class="hud-v2-right"><button type="button" id="hud-v2-season" class="hud-v2-season" data-hud-v2-open="ranks" data-hud-explain="victory" title="Ranks" aria-label="Victory race: open Ranks"></button><div id="hud-v2-rivals" class="hud-v2-rivals"></div></div>
   <aside id="hud-v2-tracker" class="hud-v2-tracker" aria-label="Tracker"></aside>
   <section id="hud-v2-tile" class="hud-v2-tile" hidden aria-label="Selected tile"></section>
   <section id="hud-v2-build" class="v2t-right hud-v2-build-side" hidden aria-label="Build"></section>
@@ -106,7 +115,9 @@ const SIDE_PANEL_TARGETS: Readonly<Record<string, NonNullable<HudV2Deps["state"]
 const openTarget = (deps: HudV2Deps, open: string): void => {
   const id = SCREEN_TARGETS[open];
   if (id) {
-    if (screen.id === id) closeScreen(deps);
+    // Its own tab while a Chronicle row is shown on the map: back to the list, not out of the Chronicle.
+    if (screen.id === id && id === "chronicle" && backToChronicle(deps.state)) deps.requestViewRefresh();
+    else if (screen.id === id) closeScreen(deps);
     else openScreen(deps, id);
     return;
   }
@@ -143,10 +154,17 @@ const foodFold = { open: false };
 const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
   const target = event.target instanceof Element ? event.target : null;
   if (!target || (target.closest("#hud-v2-tile") && !target.closest("[data-hud-v2-open]"))) return;
+  // A HUD word's first tap explains it in one line (client-hud-explain.ts); later taps act.
+  if (interceptHudExplainTap(target)) return;
   // Settings opens centred over a dimmed map; clicking the dim closes it.
   if (target.closest("[data-hud-v2-dim]")) {
     deps.state.activePanel = null;
     deps.renderHud();
+    return;
+  }
+  // A red FOOD warning's one-tap fix (tracker, town screen): back to the map, where the fix shows.
+  if (target.closest("[data-hud-v2-food-fix]")) {
+    runFoodFixToMap(deps);
     return;
   }
   if (target.closest(`#${SCREEN_HOST_ID}`) && screenClick(deps, target)) return;
@@ -203,10 +221,15 @@ const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
     const x = Number(focus.dataset.hudV2FocusX);
     const y = Number(focus.dataset.hudV2FocusY);
     if (Number.isFinite(x) && Number.isFinite(y)) {
-      focusCamera(deps, x, y);
+      focusTileAndOpenMenu(deps, x, y);
       deps.renderHud();
     }
   }
+};
+
+const runFoodFixToMap = (deps: HudV2Deps): void => {
+  if (screen.id) closeScreen(deps, { toMap: true });
+  runFoodFix(deps);
 };
 
 /**
@@ -291,7 +314,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     color: ownerColor(state.me),
     crest: crestFor(state, state.me),
     afcReady: readyAfcUpgradeCount(state),
-    diplomacyRequests: state.incomingAllianceRequests.length + state.incomingTruceRequests.length + state.resourceTradeOffers.filter(row => row.toPlayerId === state.me).length,
+    diplomacyRequests: state.incomingAllianceRequests.length + state.incomingTruceRequests.length + state.resourceTradeOffers.filter(row => row.toPlayerId === state.me).length + houseThreadUnreadTotal(state),
     chronicleUnread: chronicleBadgeCount(state),
     active: screen.id === "profile" && state.activePlayerProfileId === state.me ? "self" : screen.id ? NAV_ACTIVE[screen.id] : undefined
   }));
@@ -344,6 +367,9 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
   const capture = fight && !fight.silent
     ? { x: fight.target.x, y: fight.target.y, resolvesAt: fight.resolvesAt, battle: captureIsBattle(fight) }
     : undefined;
+  const food = foodShortageForState(state, trackerScan.nextStep.food);
+  // Unfed town nameplates and the town screen offer the same fix (client-food-fix-store.ts).
+  setFoodFixLabel(primaryFoodFix(food)?.label);
   const input: TrackerInput = {
     buildSlots: trackerScan.buildSlots,
     afcReady: readyAfcUpgradeCount(state),
@@ -356,9 +382,9 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
     slotsOpen: slotsFold.open,
     slotsPulse: slotPulse(trackerScan.buildSlots.busy, trackerScan.queue.length, nowMs),
     capture,
-    waypoints: state.waypoint.map((w) => ({ x: w.target.x, y: w.target.y, paused: Boolean(w.pausedForManpower) })),
+    waypoints: trackerWaypoints(state.waypoint),
     nextSteps: nextStepsForState(state, trackerScan.nextStep),
-    food: foodShortageForState(state, trackerScan.nextStep.food),
+    food,
     foodOpen: foodFold.open,
     nowMs
   };
@@ -394,6 +420,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     }
   });
   installBattleWatch(deps);
+  setFoodFixRunner(() => runFoodFixToMap(deps));
   let tick = 0;
   let lastLayout: HudV2Layout | undefined;
   const frame = (): void => {
@@ -406,6 +433,13 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     if (lastLayout && layout !== lastLayout && screen.id) closeScreen(deps, { toMap: true });
     const chargeView = takeHouseChargeMapShowRequest(); // Show on map from a charge opened over a screen (your profile)
     if (chargeView && screen.id) closeScreenKeepingView(deps, chargeView, () => closeScreen(deps, { toMap: true }));
+    applyHudV2MapReveal({
+      screenOpen: screen.id !== null,
+      closeScreenKeepingView: () => closeScreenKeepingView(deps, { x: deps.state.camX, y: deps.state.camY, zoom: deps.state.zoom }, () => closeScreen(deps, { toMap: true })),
+      panelOpen: deps.state.activePanel !== null,
+      compact: layout === "compact",
+      closePanel: () => deps.setActivePanel(null)
+    });
     lastLayout = layout;
     if (layout !== "compact") closeTreasury();
     // The map overview is a phone view: rotating to a desktop-sized layout, or leaving the game, closes it.
@@ -429,6 +463,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     if (!onScreen || !deps.state.me) return;
     openRequestedTechDetail(deps);
     renderFast(deps.state, deps.ownerColor, nowMs);
+    syncHouseThreads(deps.state, deps.sendGameMessage, nowMs); // unread badge + "active recently" (client-house-threads/)
     if (tick % TRACKER_EVERY_TICKS === 0) renderTracker(deps.state, nowMs);
     // The login briefing and release notes open as the Chronicle on the matching tab.
     const dashboardTab = takeOverLegacyDashboard(deps.state, screen.id);

@@ -11,7 +11,9 @@ import { GUIDE_EXPLORE_MAX_FLIGHTS } from "./tutorial-guide-explore-target.js";
 import type { GuideInput } from "./tutorial-guide-steps.js";
 import type { GuideIslandDock, GuideIslandDockAction } from "./tutorial-guide-island-dock.js";
 
-const EXPLORE_TITLE = "tap the marked unexplored ground, then Explore";
+// "Go" launches the drone (the plan bar's button); Explore opens the plan (first-15 playtest 2026-11-28:
+// "the guide said Explore, but the button said Go").
+const EXPLORE_TITLE = "tap the marked ground, then Explore and Go";
 
 // Plain words, one short line each (Playtest Run 4: "frontier", "garrison", "reach" lost first-time players).
 // Button names (Explore, Expand To, Garrison, Relay Beacon) stay exact, so the line matches what's on screen.
@@ -46,13 +48,13 @@ const ISLAND_DOCK_STEP: Record<GuideIslandDockAction, { title: string; why: stri
 // told to look for a dock (owner, 2026-11-27: never fly the drone more than one leg to a town). Not "you're
 // on an island": only a fully seen island is sure (QA review of PR #3029).
 const DOCK_SEARCH_STEP: Partial<Record<GuideTargetAction, { title: string; why: string }>> = {
-  explore: { title: "No town close by: tap the marked ground, then Explore", why: "Look for a dock. On an island, it's how your troops cross the sea." },
+  explore: { title: "No town close by: tap the marked ground, then Explore and Go", why: "Look for a dock. On an island, it's how your troops cross the sea." },
   scouting: { title: "Your drone is flying: wait for its report", why: "Look for a dock in what it finds. On an island, it's how your troops cross the sea." }
 };
 
 // The dock lead (tutorial-guide-dock-lead.ts): marked like the town lead, and here the guide does say what
 // is there, so the player knows what they're looking for.
-const DOCK_LEAD_EXPLORE = { title: "Find a dock: tap the mark, then Explore", why: "No town close by. On an island, a dock is how your troops cross the sea." };
+const DOCK_LEAD_EXPLORE = { title: "Find a dock: tap the mark, then Explore and Go", why: "No town close by. On an island, a dock is how your troops cross the sea." };
 /** The free dock on land that isn't a confirmed island. */
 const LAND_DOCK_EXPAND = { title: "No town close by: tap the marked dock, then Expand To", why: "On an island, a dock is how your troops cross the sea." };
 
@@ -105,6 +107,24 @@ const followsTownLead = (input: GuideInput): boolean => {
 export const townAction = (input: GuideInput): GuideTargetAction =>
   followsTownLead(input) ? (input.scout === "out" ? "scouting" : "explore") : guideTargetAction(input.footholdTargets.town, input.scout, canExplore(input));
 export const foodAction = (input: GuideInput): GuideTargetAction => guideTargetAction(input.footholdTargets.food, input.scout, canExplore(input));
+
+/**
+ * The food step's Relay Beacon ask is answered once a beacon stands: with no grain or fish in hand, another
+ * beacon is all the step could ask for. First-15 playtest round 3 (four diaries): the step kept reading
+ * "No food nearby: build a Relay Beacon" after one, two, then four beacons, marking a new site each time.
+ */
+export const foodBeaconAnswered = (input: GuideInput): boolean => input.ownsRelayBeacon && foodAction(input) === "beacon";
+
+/** The build chapter's food-slot ask: food to take first, then a Farm Plot in a held town, before any drone flight or beacon. */
+export type FoodSlotAction = GuideTargetAction | "plot" | "plotUnderway";
+const FOOD_IN_HAND: ReadonlySet<GuideTargetAction> = new Set(["pending", "garrison", "expand"]);
+export const foodSlotAction = (input: GuideInput): FoodSlotAction => {
+  const action = foodAction(input);
+  if (FOOD_IN_HAND.has(action)) return action;
+  const plot = input.farmPlot?.();
+  if (plot?.underway) return "plotUnderway";
+  return plot?.site ? "plot" : action;
+};
 export const exploreHighlight = (input: GuideInput): ReadonlyArray<{ x: number; y: number }> => {
   const target = input.exploreTarget();
   return target ? [target] : [];
@@ -144,7 +164,8 @@ export const guideBeaconSite = (stepId: string, input: GuideInput): { x: number;
   if (stepId === "reach-beacon") return townBeforeBeacon(input) ? undefined : input.beaconSite();
   const footholdBeacon =
     ((stepId === "foothold-take-town" || (stepId === "build-first" && needsTownForBuild(input))) && !dockStep(input)?.highlight && townAction(input) === "beacon") ||
-    ((stepId === "foothold-take-food" || stepId === "build-food-slot") && foodAction(input) === "beacon");
+    (stepId === "foothold-take-food" && foodAction(input) === "beacon") ||
+    (stepId === "build-food-slot" && foodSlotAction(input) === "beacon");
   return footholdBeacon ? input.checklist.relayBeaconSite : undefined;
 };
 
@@ -168,7 +189,7 @@ const townLeadWait = (short: number) => ({
 });
 
 const TOWN_LEAD_EXPLORE = {
-  title: "Let's try exploring some more: tap the mark, then Explore",
+  title: "Let's try exploring some more: tap the mark, then Explore and Go",
   why: "Your drone flies over here and shows what it finds."
 };
 

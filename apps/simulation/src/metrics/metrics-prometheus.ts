@@ -1,6 +1,9 @@
 import { formatMetricValue } from "./metrics-format.js";
 import { renderEncirclementPrometheusLines } from "../encirclement/encirclement-metrics.js";
+import { renderMusterMarchPrometheusLines } from "../runtime-muster-tick/muster-march-metrics.js";
+import { renderTownFedRefreshPrometheusLines } from "../town-fed-heal/town-fed-refresh.js";
 import { renderStrandedFrontierPrometheusLines } from "../stranded-frontier/stranded-frontier-metrics.js";
+import { renderAiEnvoyRevealPrometheusLines } from "../ai-envoy-reveal/ai-envoy-reveal.js";
 import {
   AI_PLANNER_PHASES,
   AI_TICK_THROTTLE_REASONS,
@@ -351,5 +354,8 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
 
   lines.push(...renderStrandedFrontierPrometheusLines());
   lines.push(...renderEncirclementPrometheusLines());
+  lines.push(...renderMusterMarchPrometheusLines());
+  lines.push(...renderTownFedRefreshPrometheusLines());
+  lines.push(...renderAiEnvoyRevealPrometheusLines());
   return lines.join("\n");
 };

@@ -105,4 +105,14 @@ describe("Chronicle headline", () => {
     expect(opened.indexOf("v2c-headline")).toBeLessThan(opened.indexOf("v2c-summary"));
     expect(chronicleHtml(base)).not.toContain("v2c-headline");
   });
+
+  it("scrolls the headline and tallies with the list (pinned above it they left a phone two rows of events)", () => {
+    const html = chronicleHtml({
+      me: "me", timeline: henrik(), loading: false, error: undefined, rivalFilter: "", selectedId: undefined,
+      nameOf: names, colorOf: () => undefined, techName: () => undefined, nowMs: 1_000, awaySince: 500
+    });
+    expect(html.indexOf("v2c-list")).toBeGreaterThan(-1);
+    expect(html.indexOf("v2c-list")).toBeLessThan(html.indexOf("v2c-headline"));
+    expect(html.indexOf("v2c-list")).toBeLessThan(html.indexOf("v2c-summary"));
+  });
 });

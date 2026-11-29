@@ -1,3 +1,4 @@
+import { aiEnvoyShownFields, recordedAiEnvoyFields } from "./ai-envoy-profile.js";
 import { metPlayersFields } from "./met-players-profile.js";
 
 export type StoredPlayerProfile = {
@@ -64,6 +65,9 @@ export type StoredPlayerProfile = {
   // not a ranking history or simulation-side event stream.
   lastWorldPulseRank?: number;
   lastWorldPulseRankSeasonId?: string;
+  // Houses whose first-contact card this player has had this Sector Contest (ai-envoy-profile.ts).
+  aiEnvoyShownIds?: string[];
+  aiEnvoyShownSeasonId?: string;
   updatedAt: number;
 };
 
@@ -135,6 +139,9 @@ export type GatewayPlayerProfileStore = {
   // seenAtMs isn't in the future and seasonId matches the current season.
   setActivitySeen(playerId: string, seenAtMs: number, seasonId: string): Promise<StoredPlayerProfile>;
   setWorldPulseRank(playerId: string, rank: number, seasonId: string): Promise<StoredPlayerProfile>;
+  // Records that the player met `houseIds` (their first-contact card was shown, or seeded) in `seasonId` (ai-envoy-profile.ts);
+  // `evicted` counts old entries the cap dropped.
+  recordAiEnvoyShown(playerId: string, houseIds: string | readonly string[], seasonId: string): Promise<{ profile: StoredPlayerProfile; evicted: number }>;
 };
 
 export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileStore {
@@ -176,6 +183,7 @@ export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileSt
       ...(resolvedSeasonId ? { colorChangedSeasonId: resolvedSeasonId } : {}),
       ...guideFields(existing),
       ...metPlayersFields(existing),
+      ...aiEnvoyShownFields(existing),
       updatedAt: Date.now()
     };
     this.profiles.set(playerId, updated);
@@ -198,6 +206,7 @@ export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileSt
       ...(resolvedColorSeasonId ? { colorChangedSeasonId: resolvedColorSeasonId } : {}),
       ...guideFields(existing),
       ...metPlayersFields(existing),
+      ...aiEnvoyShownFields(existing),
       updatedAt: Date.now()
     };
     this.profiles.set(playerId, updated);
@@ -218,6 +227,7 @@ export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileSt
       ...(existing?.lastWorldPulseRankSeasonId ? { lastWorldPulseRankSeasonId: existing.lastWorldPulseRankSeasonId } : {}),
       ...guideFields(existing),
       ...metPlayersFields(existing),
+      ...aiEnvoyShownFields(existing),
       updatedAt: Date.now()
     };
     this.profiles.set(playerId, updated);
@@ -249,6 +259,7 @@ export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileSt
         : existing?.dashboardQuietedSeasonId ? { dashboardQuietedSeasonId: existing.dashboardQuietedSeasonId } : {}),
       ...guideFields(existing, patch),
       ...metPlayersFields(existing, patch),
+      ...aiEnvoyShownFields(existing),
       ...(typeof existing?.lastWorldPulseRank === "number" ? { lastWorldPulseRank: existing.lastWorldPulseRank } : {}),
       ...(existing?.lastWorldPulseRankSeasonId ? { lastWorldPulseRankSeasonId: existing.lastWorldPulseRankSeasonId } : {}),
       updatedAt: Date.now()
@@ -275,6 +286,7 @@ export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileSt
       ...(existing?.dashboardQuietedSeasonId ? { dashboardQuietedSeasonId: existing.dashboardQuietedSeasonId } : {}),
       ...guideFields(existing),
       ...metPlayersFields(existing),
+      ...aiEnvoyShownFields(existing),
       ...(typeof existing?.lastWorldPulseRank === "number" ? { lastWorldPulseRank: existing.lastWorldPulseRank } : {}),
       ...(existing?.lastWorldPulseRankSeasonId ? { lastWorldPulseRankSeasonId: existing.lastWorldPulseRankSeasonId } : {}),
       emailNotificationPrefs: mergedPrefs,
@@ -303,6 +315,7 @@ export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileSt
       ...(existing?.dashboardQuietedSeasonId ? { dashboardQuietedSeasonId: existing.dashboardQuietedSeasonId } : {}),
       ...guideFields(existing),
       ...metPlayersFields(existing),
+      ...aiEnvoyShownFields(existing),
       ...(existing?.emailNotificationPrefs ? { emailNotificationPrefs: existing.emailNotificationPrefs } : {}),
       ...(typeof existing?.lastWorldPulseRank === "number" ? { lastWorldPulseRank: existing.lastWorldPulseRank } : {}),
       ...(existing?.lastWorldPulseRankSeasonId ? { lastWorldPulseRankSeasonId: existing.lastWorldPulseRankSeasonId } : {}),
@@ -325,5 +338,13 @@ export class InMemoryGatewayPlayerProfileStore implements GatewayPlayerProfileSt
     };
     this.profiles.set(playerId, updated);
     return { ...updated };
+  }
+
+  async recordAiEnvoyShown(playerId: string, houseIds: string | readonly string[], seasonId: string): Promise<{ profile: StoredPlayerProfile; evicted: number }> {
+    const existing = this.profiles.get(playerId);
+    const { fields, evicted } = recordedAiEnvoyFields(existing, houseIds, seasonId);
+    const updated: StoredPlayerProfile = { ...existing, playerId, ...fields, updatedAt: Date.now() };
+    this.profiles.set(playerId, updated);
+    return { profile: { ...updated }, evicted };
   }
 }

@@ -52,6 +52,12 @@ When features compete for attention, time or screen space, this order decides:
 1. **Optimising and developing your own territory.**
 2. **Strategic conflict at your borders.**
 3. **Social and diplomatic play:** alliances, truces, ganging up on the leader.
+   (2026-11-29, owner decision, First-15 round 4: rulers can message any
+   House, one House at a time, from that House's Diplomacy card, with offers
+   shown in the same thread. No bloc or global chat. AI Houses take messages
+   too and now and then answer in character, so messages never reveal which
+   Houses are AI. Guests can't send or receive messages. See
+   `game-mechanics.md`, "House messages".)
 4. **Exploration and discovery.**
 
 ## 4. Pillars
@@ -87,6 +93,13 @@ Three principles sit beside the pillars:
   through the same actions as humans, with no hidden bonuses. A human should
   not be able to tell from the rules alone which Houses are AI. A new system
   may ship before the AI can use it, but AI support is always wanted.
+  *Decided 2026-11-29 (owner, first-15 round 4):* every House a player meets
+  sends a first-contact card, so the card's arrival doesn't reveal which
+  Houses are AI. An AI House's card is an in-character envoy with a proposal;
+  a human House's card offers "Write to them". The content still differs, and
+  the owner accepted that. Refusing a Warlike or Vengeful AI's demand lowers
+  its attitude one step ([`game-mechanics.md`](game-mechanics.md) §8,
+  "First-contact cards and AI envoys").
 
 ## 5. What Border Empires is not
 
@@ -112,19 +125,29 @@ self-contained and fair.
   Houses filling the map.
 - **Join at any time, with an honest warning.** A player can join a running
   contest whenever a viable landing site exists. The join screen states the
-  day of the contest, the manpower bonus they land with, and that difficulty
-  is high: they will have to fight tooth and nail to hold ground. They can
-  choose to wait for the next contest instead.
+  day of the contest, the manpower bonus they land with, and how hard landing
+  is now. They can choose to wait for the next contest instead.
+  *Changed 2026-11-28 (owner, first-15 playtest):* difficulty is no longer
+  always "high". It is rated low, moderate or high from the contest's day and
+  the largest House's size, each with one terse line; only moderate and high
+  suggest waiting.
 - **No landing site, no join.** If the map has no viable site, joining is
   closed and the player's place in the next contest is reserved.
   *Decided 2026-11-27 (owner):* a viable site is one whose opening reach is
   clear of every rival's reach; a reserved place gets in even when the next
   contest is at its player cap; a House redeploying after elimination also
   needs a viable site; and the join screen is always shown, never skipped.
+  *Decided 2026-11-27 (owner):* choosing to wait keeps the player on a
+  waiting screen, not an empty map: the Sector Contests running now, the
+  offer to fund a new sector, the running contest's current standings, a
+  way to be emailed when the next contest starts, and the option to land
+  after all. The screen does not close to the map, which is all fog for a
+  player who has not joined. Waiting does not reserve a place.
 - **The sector list** (decided 2026-11-27): the join screen lists the Sector
   Contests running now that the player can play in. A full one (every House
   place taken, or no viable landing site) is greyed out. If none has room,
-  the player can start funding a new sector. The host of a hosted sector is
+  or the player chose to wait for the next contest (decided 2026-11-27), the
+  player can start funding a new sector. The host of a hosted sector is
   not notified.
 - **The Sector Map** (decided 2026-11-28, [`sector-map-plan.md`](sector-map-plan.md)):
   when a player can choose between two or more Sector Contests, they pick
@@ -224,6 +247,9 @@ product, including paid Houses.
   cosmetics before it is submitted. That work comes after the web and Android
   launch and does not hold it up. No links out to the web shop from either app
   at launch. Details and sources: [`app-store-purchase-rules.md`](app-store-purchase-rules.md).
+  *Decided 2026-11-28 (owner):* iOS prices equal the web prices; enrol in
+  Apple's Small Business Program and Google's reduced service fee (the owner
+  enrols); buying requires 18 or older and playing 13 or older.
 - **Dropped:** a recurring patron or supporter pass. A mark plus goodwill is
   too weak to buy twice.
 
@@ -298,6 +324,28 @@ baseline.
     day 10 of a contest. What holds it is not known yet. Tap times from that
     run do not count, because the Mac was heavily loaded by other programs.
     The hosting price is still not settled.
+  - Known 2026-11-28
+    ([`load-results/sim-heap-growth-2026-11-28.md`](load-results/sim-heap-growth-2026-11-28.md)),
+    from heap snapshots of an aged world: the growth above follows owned
+    land, about 5 KB per newly owned tile, which accounts for the whole
+    day-3 rate; nothing found grows with time alone
+    without a cap. One memo that grew without a bound was fixed and the
+    largest per-tile holder halved: on the same world the heap grows half as
+    fast and is 42 MB smaller. If growth stops when the land is full, heap
+    peaks level off near 600–650 MB of the 900 MB limit; if the day-3 rate
+    went on regardless, peaks would reach 900 MB around day 13 (day 10
+    before). A full map has not been run, so which holds is still open. The
+    options (a full-map run, a higher heap limit, a shorter contest, cutting
+    more per-tile state) are in that record for the owner; none is chosen.
+  - Decided 2026-11-28 (owner): raise the heap limit from 900 MB to
+    1,536 MB as insurance (it applies to the simulation and to every other
+    thread without its own cap), and the checkpoint watermarks with it, from
+    680 to 1,300 MB heap and from 1,500 to 2,300 MB process, so checkpoints
+    are not put off while the heap is still well under its limit. This
+    supersedes the 2026-11-25 watermark values below. Not yet measured at
+    the new limit; a full-map run is still wanted to confirm that growth
+    stops when the land is full
+    ([`load-results/sim-heap-growth-2026-11-28.md`](load-results/sim-heap-growth-2026-11-28.md) §6).
   - Decided 2026-11-23, revised 2026-11-25 (owner): raise the checkpoint
     process-memory watermark from 700 MB to 1,500 MB, and the simulation-heap
     watermark from 480 MB to 680 MB, so that checkpoints stop being put off at
@@ -313,8 +361,8 @@ baseline.
   - Before: a new player was sent into a running contest with no warning, and
     on a full map was landed inside a rival's reach, owning little more than
     their landing site. Nobody was ever told the map was full.
-  - Now, as §6 says: the join card states the day, the extra manpower and that
-    difficulty is high, with the choice to wait. With no viable landing site,
+  - Now, as §6 says: the join card states the day, the extra manpower and the
+    difficulty (rated from real contest state since 2026-11-28), with the choice to wait. With no viable landing site,
     joining is closed and the player is put on the next-Sector waitlist as
     their reserved place.
   - "Viable" keeps the rule the code already had: a site whose opening reach is
@@ -326,8 +374,9 @@ baseline.
     sectors are greyed out in the sector list (§6), which offers funding a new
     sector when none has room, on hosted sectors too. AI Houses still land in
     the last-resort pass.
-  - Not built yet: an eliminated House that is online when a site frees up is
-    not landed until it logs in again, and is not told why it is waiting.
+  - Built 2026-11-28 (chosen by the agent on the owner's delegation): an
+    online House waiting for a landing site is landed within about a minute of
+    one freeing up, and the player is told it is waiting.
 - Current Apple and Google rules on purchases made on the web and used in the
   apps. *Researched 2026-11-25*
   ([`app-store-purchase-rules.md`](app-store-purchase-rules.md); Google
@@ -349,6 +398,26 @@ baseline.
     iOS needs an owner decision (add in-app purchase, or ship without it and
     risk rejection); no link-outs at launch. Owner decisions listed in the
     research note.
+  - *Decided 2026-11-28* (proposed by an agent session at the owner's request,
+    confirmed by the owner; recorded in §8 and the research note): iOS prices
+    equal the web prices; no US link-out at launch; enrol in Apple's Small
+    Business Program and Google's reduced service fee (the owner enrols);
+    buying requires 18 or older; playing requires 13 or older; the owner
+    rechecks the store rules before each submission and after the Supreme
+    Court ruling in Apple v. Epic.
+  - Still open from these decisions:
+    - Neither age limit is enforced: the checkout's "18 or older" confirmation
+      is not built, the terms state no minimum playing age, and on iOS a
+      child's account with Ask to Buy can complete an in-app purchase.
+    - Some EU countries set the age of digital consent at 16, so analytics
+      consent from 13–15-year-olds there is not valid consent.
+    - 13+ means minors may play, which §2 (adults with jobs) does not cover.
+      The owner decides whether §2 changes.
+    - For the iOS in-app purchase build: how split funding (variable
+      contributions) and US sales tax work with fixed App Store prices, the
+      sector economics after Apple's cut, and refunds that Apple, not Stripe,
+      decides.
+
 
 ## 12. Keeping this document true
 

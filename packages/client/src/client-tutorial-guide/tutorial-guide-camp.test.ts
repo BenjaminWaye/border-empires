@@ -1,0 +1,196 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it } from "vitest";
+import { createInitialState } from "../client-state/client-state.js";
+import type { Tile } from "../client-types.js";
+import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
+import { guideCampOf, resetGuideCampForTests, type GuideCamp } from "./tutorial-guide-camp-input.js";
+import { NO_LAND_ROUTE_NOTE } from "./tutorial-guide-camp-steps.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
+import { guideAllianceSeen, guideAllianceStanding } from "./tutorial-guide-contest-input.js";
+
+// Owner decision 2026-11-28, after the first-15-minutes playtest (minutes 8-15 dead: Explore spent, Coin at 0,
+// no one to fight): the guide's last chapter sends the drone to the nearest Insurgent camp and walks the player
+// through taking it, and the Diplomacy chapter teaches that "Swear fealty" is the alliance.
+
+const tile = (t: Partial<Tile> & { x: number; y: number }): Tile => ({ terrain: "LAND", ...t }) as Tile;
+const campTile = (x: number, y: number): Tile => tile({ x, y, ownerId: "barbarian-1", ownershipState: "SETTLED" });
+
+const campState = (tiles: Tile[], lead?: { x: number; y: number }) => {
+  const state = { ...createInitialState(), me: "me", homeTile: { x: 10, y: 10 }, tiles: new Map(tiles.map((t) => [`${t.x},${t.y}`, t])) };
+  if (lead) state.guideCampLead = lead;
+  return state;
+};
+
+const home = [tile({ x: 10, y: 10, ownerId: "me", ownershipState: "SETTLED" }), tile({ x: 11, y: 10, ownerId: "me", ownershipState: "FRONTIER" })];
+
+describe("the First battle chapter's camp", () => {
+  beforeEach(() => resetGuideCampForTests());
+
+  it("points at the server's lead while it is fog, then at the camp once seen, and sees it fall", () => {
+    const state = campState(home, { x: 30, y: 10 });
+    expect(guideCampOf(state)).toMatchObject({ target: { x: 30, y: 10 }, inFog: true, sighted: false, won: false });
+
+    // The guided flight shows the camp; PLAYER_UPDATE then clears the lead.
+    state.tiles.set("30,10", campTile(30, 10));
+    state.guideCampLead = undefined;
+    state.tilesRevision += 1;
+    state.selected = { x: 30, y: 10 };
+    expect(guideCampOf(state)).toMatchObject({ target: { x: 30, y: 10 }, inFog: false, sighted: true, won: false, selected: true, flagTiles: [{ x: 11, y: 10 }, { x: 10, y: 10 }] });
+
+    state.tiles.set("30,10", tile({ x: 30, y: 10, ownerId: "me", ownershipState: "FRONTIER" }));
+    state.tilesRevision += 1;
+    expect(guideCampOf(state)).toMatchObject({ target: { x: 30, y: 10 }, sighted: true, won: true });
+  });
+
+  // Regression (round 2, pt-oldphone): the chapter's camp was across the sea from every flag, so "March Attack
+  // from your flag" stopped short three times. The chapter prefers a known camp the player can march to by land
+  // (judged on what the player knows), and leaves a camp a march has stopped short on for one that has a route.
+  const seaRing = (cx: number, cy: number): Tile[] =>
+    [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].map(([dx, dy]) => tile({ x: cx + dx!, y: cy + dy!, terrain: "SEA" }));
+
+  it("prefers a camp the player can march to over a nearer one ringed by known sea", () => {
+    const state = campState([...home, campTile(20, 10), ...seaRing(20, 10), campTile(30, 10)]);
+    expect(guideCampOf(state)).toMatchObject({ target: { x: 30, y: 10 }, landRoute: true });
+  });
+
+  it("moves on from a camp a march stopped short on to one with a land route", () => {
+    const state = campState([...home, campTile(20, 10), campTile(30, 10)]);
+    expect(guideCampOf(state)).toMatchObject({ target: { x: 20, y: 10 }, landRoute: true });
+    state.tiles.set("11,10", tile({ x: 11, y: 10, ownerId: "me", ownershipState: "FRONTIER", muster: { ownerId: "me", amount: 519, mode: "HOLD", updatedAt: 0, marchStopped: { x: 20, y: 10, at: Date.now() } } }));
+    state.tilesRevision += 1;
+    expect(guideCampOf(state)).toMatchObject({ target: { x: 30, y: 10 }, landRoute: true });
+  });
+
+  it("with only a cut-off camp, says it has no land route", () => {
+    const state = campState([...home, campTile(20, 10), ...seaRing(20, 10)]);
+    expect(guideCampOf(state)).toMatchObject({ target: { x: 20, y: 10 }, sighted: true, landRoute: false });
+  });
+
+  it("with no lead, picks the nearest live camp on the map near home, not frontier or far camps", () => {
+    const state = campState([...home, tile({ x: 14, y: 10, ownerId: "barbarian-1", ownershipState: "FRONTIER" }), campTile(60, 10), campTile(25, 12)]);
+    expect(guideCampOf(state)).toMatchObject({ target: { x: 25, y: 12 }, sighted: true, bordersMine: false });
+    const none = guideCampOf(campState(home));
+    expect(none.target).toBeUndefined();
+    expect(none.sighted).toBe(false);
+  });
+});
+
+const noCamp: GuideCamp = { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false };
+const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
+  checklist: { step: "DONE", townFound: true, townExpanded: true, foodFound: true, foodExpanded: true, foodSlotsFound: 4, foodSlotsClaimed: 4, foodSlotsTarget: 4, highlightTiles: [] },
+  footholdTargets: { town: { outOfReach: 0, unreachable: 0, pending: [], garrison: [], expand: [] }, food: { outOfReach: 0, unreachable: 0, pending: [], garrison: [], expand: [] } },
+  manufactoryResearched: true,
+  manufactoryUnlocked: true,
+  afcUpgradeReady: false,
+  afcUpgradeInstalled: true,
+  foodSlotFree: true,
+  rivalHouseMet: false,
+  diplomacyUsed: false,
+  panned: true,
+  zoomed: true,
+  openPanel: null,
+  hudV2: true,
+  activityDashboardOpen: true,
+  manifestCount: 1,
+  ownsBuiltStructure: true,
+  ownsRelayBeacon: true,
+  beaconSite: () => undefined,
+  buildTargetTiles: [],
+  musterUnlocked: false,
+  ownsMusterFlag: false,
+  musterTargetTiles: [],
+  attackLaunched: false,
+  attackTargetTiles: () => [],
+  truceStage: "none",
+  camp: noCamp,
+  grow: () => EMPTY_GUIDE_GROW,
+  allianceStanding: "ALLIANCE",
+  allianceSeen: false,
+  scout: "ready",
+  exploreTarget: () => undefined,
+  nothingToExplore: () => true,
+  scoutFlights: 3,
+  ...overrides
+});
+
+/** Everything before the First battle chapter done, as a player 8 minutes in. */
+const beforeBattle = (): Set<string> => {
+  const first = GUIDE_STEPS.findIndex((s) => s.id === "camp-scout");
+  return new Set([...GUIDE_STEPS.slice(0, first).map((s) => s.id), "path-battle"]);
+};
+
+const stepId = (input: GuideInput, done = beforeBattle()): string | false => {
+  const view = evaluateGuide(input, done);
+  return view.kind === "step" && view.step.id;
+};
+
+describe("First battle: the guide's last chapter", () => {
+  it("is one of the two endings, right before its Finish", () => {
+    const battle = GUIDE_STEPS.filter((s) => s.path === "battle").map((s) => s.id);
+    expect(battle).toEqual(["camp-scout", "contest-muster", "camp-odds", "contest-attack", "camp-win", "turn-finish"]);
+  });
+
+  it("walks scout -> flag -> odds -> attack -> win on the camp", () => {
+    const lead = { x: 30, y: 10 };
+    const scouting = evaluateGuide(stepInput({ camp: { ...noCamp, target: lead, inFog: true } }), beforeBattle());
+    expect(scouting).toMatchObject({ kind: "step", step: { id: "camp-scout" }, title: "An Insurgent camp is near: tap the mark, then Go", highlightTiles: [lead], chapterTitle: "First battle" });
+
+    const seen: GuideCamp = { ...noCamp, target: lead, sighted: true, flagTiles: [{ x: 11, y: 10 }], landRoute: true };
+    const done = new Set([...beforeBattle(), "camp-scout"]);
+    const muster = evaluateGuide(stepInput({ camp: seen, musterUnlocked: true }), done);
+    expect(muster).toMatchObject({ step: { id: "contest-muster" }, title: "Raise a muster flag on your marked land nearest the camp", highlightTiles: [{ x: 11, y: 10 }] });
+
+    done.add("contest-muster");
+    expect(stepId(stepInput({ camp: seen, musterUnlocked: true, ownsMusterFlag: true }), done)).toBe("camp-odds");
+    done.add("camp-odds");
+    const attack = evaluateGuide(stepInput({ camp: { ...seen, selected: true }, musterUnlocked: true, ownsMusterFlag: true }), done);
+    expect(attack).toMatchObject({ step: { id: "contest-attack" }, title: "Tap the camp, then March Attack from your flag", highlightTiles: [lead] });
+
+    done.add("contest-attack");
+    const fighting = evaluateGuide(stepInput({ camp: seen, musterUnlocked: true, attackLaunched: true }), done);
+    expect(fighting).toMatchObject({ step: { id: "camp-win" }, title: "Your troops are fighting for the camp" });
+    const won = evaluateGuide(stepInput({ camp: { ...seen, won: true }, musterUnlocked: true }), done);
+    expect(won.kind === "step" && won.newlyCompleted).toContain("camp-win");
+    expect(won.kind === "step" && won.step.id).toBe("turn-finish");
+  });
+
+  it("waits on the march steps with a clear line while the camp has no land route, instead of looping or finishing", () => {
+    const cutOff: GuideCamp = { ...noCamp, target: { x: 30, y: 10 }, sighted: true, flagTiles: [{ x: 11, y: 10 }], landRoute: false };
+    const done = new Set([...beforeBattle(), "camp-scout", "camp-odds"]);
+    const view = evaluateGuide(stepInput({ camp: cutOff, musterUnlocked: true }), done);
+    expect(view).toMatchObject({ kind: "step", step: { id: "contest-muster" }, waiting: true, title: NO_LAND_ROUTE_NOTE });
+    // Once a land route is known, the march steps carry on.
+    expect(stepId(stepInput({ camp: { ...cutOff, landRoute: true }, musterUnlocked: true }), done)).toBe("contest-muster");
+  });
+
+  it("with no camp anywhere, waits without blocking Finish", () => {
+    expect(stepId(stepInput())).toBe("turn-finish");
+  });
+
+  it("a player who raised a flag under the old Contest chapter skips the camp flight", () => {
+    const view = evaluateGuide(stepInput({ camp: { ...noCamp, target: { x: 30, y: 10 }, inFog: true } }), new Set([...beforeBattle(), "contest-muster"]));
+    expect(view.kind === "step" && view.newlyCompleted).toContain("camp-scout");
+  });
+});
+
+describe("Diplomacy: Swear fealty is the alliance", () => {
+  it("names the alliance button the player will see, Swear fealty against a House twice their size", () => {
+    const done = new Set(GUIDE_STEPS.filter((s) => s.id !== "diplomacy-alliance" && s.id !== "turn-finish").map((s) => s.id));
+    const view = evaluateGuide(stepInput({ rivalHouseMet: true, allianceStanding: "SWEAR" }), done);
+    expect(view).toMatchObject({ step: { id: "diplomacy-alliance" }, title: "Tap a rival House, then Swear fealty" });
+    expect(view.kind === "step" && view.why).toContain("Swear fealty");
+    const seen = evaluateGuide(stepInput({ rivalHouseMet: true, allianceStanding: "SWEAR", allianceSeen: true }), done);
+    expect(seen.kind === "step" && seen.newlyCompleted).toContain("diplomacy-alliance");
+  });
+
+  it("reads the standing from the met Houses, and sees the deal screen's alliance option", () => {
+    expect(guideAllianceStanding(["a", "b"], (id) => (id === "b" ? "SWEAR" : "DEMAND"))).toBe("SWEAR");
+    expect(guideAllianceStanding([], () => "SWEAR")).toBe("ALLIANCE");
+    const none = { allies: [], outgoingAllianceRequests: [], incomingAllianceRequests: [] };
+    document.body.innerHTML = `<button data-trade-kind="alliance:0" aria-pressed="false">Swear fealty</button>`;
+    expect(guideAllianceSeen(none, document)).toBe(false);
+    document.body.querySelector("button")!.setAttribute("aria-pressed", "true");
+    expect(guideAllianceSeen(none, document)).toBe(true);
+    document.body.innerHTML = "";
+  });
+});

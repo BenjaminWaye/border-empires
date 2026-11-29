@@ -15,10 +15,11 @@ import { townPlotsCardHtml } from "./client-hud-v2-town-plots-card.js";
 import { BUILD_PLACED_FLASH_MS, buildPlacedPresses, nextPlaceFlash, placeButtonState, type PlaceFlash } from "../client-queue-logic/client-build-placed-feedback.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { closeUpOn, endCloseUp, TOWN_ZOOM } from "./client-hud-v2-camera.js";
+import { foodFixLabel } from "../client-food-fix/client-food-fix-store.js";
 import { clearScreen, focusCamera, screen, SCREEN_HOST_ID, screenCentre, setScreen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { createFlagTapTracker } from "./client-hud-v2-flag-tap.js";
-import { TOWN_SCREEN_SKELETON, townScreenRegions, type TownGarrisonState } from "./client-hud-v2-town.js";
-import { garrisonPlannedTileKeys, isOwnTownUngarrisoned } from "../client-town-growth/client-town-growth.js";
+import { TOWN_SCREEN_SKELETON, townScreenRegions } from "./client-hud-v2-town.js";
+import { townGarrisonState } from "./client-hud-v2-town-garrison-state.js";
 import { garrisonableTownPlotsFor, townPlotGarrison } from "../client-town-plot-garrison/client-town-plot-garrison.js";
 import { unwatchTownBarHeight, watchTownBarHeight } from "./client-hud-v2-town-bar-height.js";
 import { biotaSteps, type BiotaStep } from "./client-hud-v2-town-biota-steps.js";
@@ -78,10 +79,6 @@ export const forgetMyTowns = (): void => {
  */
 let biotaStepsCache: { key: string; steps: BiotaStep[] } | undefined;
 /** Your town still on FRONTIER: nobody has sent a garrison ("none"), or one is under way, queued or planned. */
-const townGarrisonState = (state: HudV2Deps["state"], town: Tile): TownGarrisonState | undefined => {
-  if (town.ownerId !== state.me || town.ownershipState !== "FRONTIER") return undefined;
-  return isOwnTownUngarrisoned(town, state.me, garrisonPlannedTileKeys(state)) ? "none" : "on_its_way";
-};
 
 const townBiotaSteps = (state: HudV2Deps["state"], town: Tile, townKey: string): BiotaStep[] => {
   const techId = RESOURCE_NETWORKS.LUXURY_BIOTA.tech;
@@ -128,6 +125,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     dormantResourcesFor: (tile, field) => dormantResourcesForTile(deps.state, tile, field),
     refineryStatusOf: (tile) => refineryStatusFor(deps.state, tile),
     plotsHtml: townPlotsCardHtml(deps.state, town),
+    foodFixLabel: foodFixLabel(),
     biota,
     ...(deps.state.me ? { me: deps.state.me, focusExtras: townFocusExtras(deps.state, towns, townKey) } : {}),
     ...(biota && biota.received < biota.needed ? { biotaSteps: townBiotaSteps(deps.state, town, townKey) } : {}),
@@ -229,8 +227,12 @@ export const townOnMenuView = (deps: HudV2Deps, view: TileMenuView, tileKey: str
     placeFlash = undefined;
   }
   if (screen.id !== "town" || current?.focusKey !== tileKey) screen.townCategory = undefined;
-  // Close in on the town when the screen opens or moves to another town; picking support tiles doesn't move the camera.
-  if (screen.id !== "town" || current?.townKey !== keyOf(town)) closeUpOn(deps, town.x, town.y, TOWN_ZOOM);
+  // Close in on the town when the screen opens or moves to another town from the town itself (a tap on it,
+  // the Towns list, the steppers). A tap on a support tile -- a grain plot to Garrison -- leaves the camera
+  // where the player is working: the close-up there jumped to the town and glided back after every Garrison
+  // (first-15 playtest 2026-11-28). Picking support tiles never moves the camera.
+  const fromTownTile = picked || tileKey === keyOf(town);
+  if (fromTownTile && (screen.id !== "town" || current?.townKey !== keyOf(town))) closeUpOn(deps, town.x, town.y, TOWN_ZOOM);
   lastDeps = deps;
   installMapGuard();
   current = { townKey: keyOf(town), focusKey: tileKey, focusView: view };

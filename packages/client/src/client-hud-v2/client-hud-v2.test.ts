@@ -87,6 +87,12 @@ describe("tracker", () => {
     expect(trackerHtml({ ...base, flags })).not.toContain("Needs you");
   });
 
+  // Regression (round 2, pt-oldphone): a march with no land route fell back to Hold and nothing said so.
+  it("lists a flag whose march stopped for want of a route", () => {
+    const needs = trackerNeeds({ ...base, flags: [{ x: 407, y: 307, amount: 519, mode: "HOLD", marchStopped: { x: 410, y: 300, at: 0 } }] });
+    expect(needs).toEqual([{ kind: "flag", title: "Flag (407, 307) march stopped", sub: "No land route to (410, 300)", x: 407, y: 307 }]);
+  });
+
   it("lists idle flags with no target, or a target beyond what the flag can hold", () => {
     const needs = trackerNeeds({
       ...base,
@@ -132,11 +138,11 @@ describe("tracker", () => {
   // 2026-11-14 playtest: Expand To marches queued hours earlier kept spending manpower with nothing on the HUD.
   it("lists queued expansions with a Cancel all, and says when one is waiting on manpower", () => {
     expect(trackerHtml(base)).not.toContain("Queued expansions");
-    const html = trackerHtml({ ...base, waypoints: [{ x: 4, y: 9, paused: false }, { x: 7, y: 2, paused: true }] });
+    const html = trackerHtml({ ...base, waypoints: [{ x: 4, y: 9, status: "Claiming · spends manpower per tile", waiting: false }, { x: 7, y: 2, status: "Paused · needs manpower", waiting: true }] });
     expect(html).toContain("Queued expansions · 2");
     expect(html).toContain("data-hud-v2-cancel-waypoints");
     expect(html).toContain('data-hud-v2-focus-x="4" data-hud-v2-focus-y="9"');
-    expect(html).toContain("Spends manpower per tile");
+    expect(html).toContain("spends manpower per tile");
     expect(html).toContain("Paused · needs manpower");
   });
 

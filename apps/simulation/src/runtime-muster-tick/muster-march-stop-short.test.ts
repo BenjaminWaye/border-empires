@@ -98,7 +98,11 @@ describe("muster MARCH into terrain it can't reach", () => {
       { x: 13, y: 10, terrain: "LAND" }
     ]);
     runtime.tickMuster(1_000);
-    expect(flagMuster(runtime)?.mode).toBe("HOLD");
+    const muster = flagMuster(runtime);
+    expect(muster?.mode).toBe("HOLD");
+    // Regression (round 2, pt-oldphone): the flag fell back to Hold with no reason, three times over. It now
+    // records where it was marching, so the client can say why and not offer the same march again.
+    expect(muster?.marchStopped).toEqual({ x: 13, y: 10, at: 1_000 });
   });
 
   it("still stops short when the only enemy tile it can't afford is behind the flag", () => {

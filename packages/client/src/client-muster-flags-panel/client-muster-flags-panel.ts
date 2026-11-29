@@ -3,6 +3,7 @@ import { musterFightIsClaim, type ManpowerPanelMusterFlag } from "../client-side
 import type { Tile } from "../client-types.js";
 import { predictedMusterAmount, type MusterRateCache } from "../client-muster-prediction/client-muster-prediction.js";
 import { setManpowerInfoOpen } from "../client-manpower-panel-info/client-manpower-panel-info.js";
+import { marchFlagCommitment } from "../client-muster-flag-badge/client-muster-flag-badge.js";
 import { forgetMusterDrawsExcept, musterDrawLog, musterDrawnRecently, observeMusterSample, type MusterDrawLog } from "../client-muster-draw-log/client-muster-draw-log.js";
 
 /**
@@ -37,11 +38,13 @@ export const buildManpowerPanelMusterFlags = (
     seen.add(key);
     observeMusterSample(drawLog, key, tile.muster, nowMs);
     const ratePerMin = tile.muster.ratePerMin ?? 0;
+    const strike = marchFlagCommitment(tile.muster, tileAt, nowMs);
     flags.push({
       x: tile.x,
       y: tile.y,
       amount,
       cap,
+      ...(strike !== undefined ? { strike } : {}),
       drawnRecently: musterDrawnRecently(drawLog, key, nowMs),
       // Inflow stops at the flag's cap and when the pool is empty (runtime-muster-tick.ts).
       refillPerMin: ratePerMin > 0 && amount < cap - 0.5 && manpower > 0 ? ratePerMin : 0,
@@ -57,6 +60,9 @@ export const buildManpowerPanelMusterFlags = (
       ...(tile.muster.noTargetInRange !== undefined ? { noTargetInRange: tile.muster.noTargetInRange } : {}),
       ...(tile.muster.insufficientManpower !== undefined ? { insufficientManpower: tile.muster.insufficientManpower } : {}),
       ...(tile.muster.unfundableTarget !== undefined ? { unfundableTarget: tile.muster.unfundableTarget } : {}),
+      ...(tile.muster.blockedByFight !== undefined ? { blockedByFight: tile.muster.blockedByFight } : {}),
+      ...(tile.muster.routeBlockedBy !== undefined ? { routeBlockedBy: tile.muster.routeBlockedBy } : {}),
+      ...(tile.muster.marchStopped !== undefined ? { marchStopped: tile.muster.marchStopped } : {}),
       ...(tile.muster.clearing !== undefined ? { clearing: tile.muster.clearing } : {})
     });
   }

@@ -1,5 +1,6 @@
 import { recordClientDebugEvent } from "../client-debug/client-debug.js";
 import type { ClientState } from "../client-state/client-state.js";
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 
 export type ReportState = Pick<ClientState, "me" | "joinSeasonId" | "tiles">;
@@ -86,12 +87,38 @@ export const trackMusterReportStart = (state: ReportState, msg: Record<string, u
   }
   logBuffer(store);
 };
+/**
+ * The flag that paid for a manual attack launched from `origin`, as the server picks it (resolveMusterSource):
+ * a flag on the launch tile, else the nearest of this player's flags within the remote-funding radius. Manual
+ * attacks are all muster-funded, but only auto-fire used to be filed under a flag, so its Combat reports stayed
+ * empty while the Chronicle listed the assaults it paid for (first-15 round 2, pt-predator).
+ */
+/** The server's remote-funding radius (runtime-muster-source.ts; MUSTER_REMOTE_FUNDING_RADIUS_TILES on the client). */
+const FUNDING_RADIUS_TILES = 10;
+const fundingFlagKey = (state: ReportState, origin: { x: number; y: number } | undefined): string | undefined => {
+  if (!origin) return undefined;
+  const r = FUNDING_RADIUS_TILES;
+  let best: { key: string; dist: number } | undefined;
+  for (let dy = -r; dy <= r; dy += 1) {
+    for (let dx = -r; dx <= r; dx += 1) {
+      const x = (((origin.x + dx) % WORLD_WIDTH) + WORLD_WIDTH) % WORLD_WIDTH;
+      const y = (((origin.y + dy) % WORLD_HEIGHT) + WORLD_HEIGHT) % WORLD_HEIGHT;
+      const key = `${x},${y}`;
+      const tile = state.tiles.get(key);
+      if (tile?.ownerId !== state.me || tile.muster?.ownerId !== state.me) continue;
+      const dist = Math.max(Math.abs(dx), Math.abs(dy));
+      if (!best || dist < best.dist) best = { key, dist };
+    }
+  }
+  return best?.key;
+};
 export const musterReportFlagKey = (state: ReportState, msg: Record<string, unknown>): string | undefined => {
-  if (!isMusterAdvanceCommandId(msg.commandId)) return undefined;
+  if (typeof msg.commandId !== "string") return undefined;
   const store = storeFor(state);
   prunePending(store, Date.now());
   const tracked = store.pending.get(msg.commandId);
   if (tracked) return tracked.flagKey;
+  if (!isMusterAdvanceCommandId(msg.commandId)) return msg.attackType === "ATTACK" ? fundingFlagKey(state, point(msg.origin)) : undefined;
   const origin = point(msg.musterOrigin) ?? point(msg.origin);
   if (!origin) return undefined;
   const key = `${origin.x},${origin.y}`;

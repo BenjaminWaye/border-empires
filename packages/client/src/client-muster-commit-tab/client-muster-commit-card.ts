@@ -16,6 +16,13 @@ const commitOddsText = (commit: MusterCommitView): string =>
         ? "Win chance unavailable — open Launch Attack on the target tile once to preview odds"
         : "Set a march target to preview odds";
 
+const SAVE_LABEL = "Save commitment";
+/**
+ * The Save button's text while nothing is unsaved: the commitment in force. First-15 playtest round 3 (pt-predator):
+ * Save changed nothing on screen, so the player couldn't tell it had worked.
+ */
+export const savedLabel = (amount: number): string => `Saved: ${amount} committed`;
+
 /** `idPrefix` keeps the slider's id unique when the legacy menu and the sidebar both hold a card. */
 export const musterCommitCardHtml = (commit: MusterCommitView | undefined, idPrefix = "muster-commit"): string => {
   if (!commit) return `<div class="tile-menu-empty">No muster flag here.</div>`;
@@ -31,7 +38,7 @@ export const musterCommitCardHtml = (commit: MusterCommitView | undefined, idPre
           ${commit.presets.map((preset) => `<button type="button" class="muster-commit-preset-btn" data-muster-commit-preset="${preset.amount}">${preset.label} (${preset.amount})</button>`).join("")}
         </div>
         <div class="muster-commit-odds" data-muster-commit-odds>${commitOddsText(commit)}</div>
-        <button type="button" class="muster-commit-save-btn" data-muster-commit-save>Save commitment</button>
+        <button type="button" class="muster-commit-save-btn" data-muster-commit-save>${savedLabel(commit.commitManpower)}</button>
       </div>
     `;
 };
@@ -67,9 +74,11 @@ export const wireMusterCommitCard = (root: ParentNode, wiring: MusterCommitWirin
       oddsEl.textContent = advanceCommitOddsText(value, floor);
     }
   };
+  const saveBtn = root.querySelector<HTMLButtonElement>("[data-muster-commit-save]");
   const pick = (value: string): void => {
     slider.value = value;
     slider.dataset.musterCommitDirty = "1";
+    if (saveBtn) saveBtn.textContent = SAVE_LABEL;
     updatePreview();
   };
   slider.oninput = () => pick(slider.value);
@@ -82,7 +91,6 @@ export const wireMusterCommitCard = (root: ParentNode, wiring: MusterCommitWirin
       if (Number.isFinite(amount)) pick(String(amount));
     };
   });
-  const saveBtn = root.querySelector<HTMLButtonElement>("[data-muster-commit-save]");
   if (!saveBtn) return;
   saveBtn.onclick = () => {
     const { state } = wiring;
@@ -98,6 +106,8 @@ export const wireMusterCommitCard = (root: ParentNode, wiring: MusterCommitWirin
       commitManpower: Number(slider.value)
     });
     // Not sent (offline): the pick stays unsaved, so a repaint keeps it for another try.
-    if (sent) delete slider.dataset.musterCommitDirty;
+    if (!sent) return;
+    delete slider.dataset.musterCommitDirty;
+    saveBtn.textContent = savedLabel(Number(slider.value));
   };
 };

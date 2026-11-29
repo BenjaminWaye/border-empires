@@ -32,14 +32,19 @@ const fealtyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, o
 
 // Timeline text for the gateway's truce/alliance rows. The live roster name
 // wins (a renamed player reads correctly); the card's own name is the
-// fallback for someone this client never saw.
-export const diplomacyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, playerNames: PlayerNameLookup, nowMs: number = Date.now()): string => {
+// fallback for someone this client never saw. The offer's note, if any, is
+// quoted after by diplomacyCardText below.
+const diplomacyEventText = (card: PersonalActivityDiplomacyCard, playerId: string, playerNames: PlayerNameLookup, nowMs: number): string => {
   const other = playerNames(card.counterpartyPlayerId) ?? card.counterpartyName;
   const fealty = fealtyCardText(card, playerId, other, recordedFealtyStanding(card.fealty, playerId, card.counterpartyPlayerId));
   if (fealty) return fealty;
   switch (card.event) {
-    case "TRUCE_OFFERED":
-      return `${other} offered you a truce${card.durationHours ? ` · ${card.durationHours}h` : ""}`;
+    case "TRUCE_OFFERED": {
+      const hours = card.durationHours ? ` · ${card.durationHours}h` : "";
+      return card.byPlayerId === playerId ? `You offered ${other} a truce${hours}` : `${other} offered you a truce${hours}`;
+    }
+    case "TRUCE_DECLINED":
+      return card.byPlayerId === playerId ? `You declined ${other}'s truce offer` : `${other} declined your truce offer`;
     case "TRUCE_STARTED":
       if (card.court) return `Court armistice with ${other} began${card.durationHours ? ` · ${card.durationHours}h` : ""}${endsPart(card, nowMs)}`;
       return `Truce with ${other} began${card.durationHours ? ` · ${card.durationHours}h` : ""}${endsPart(card, nowMs)}`;
@@ -61,3 +66,7 @@ export const diplomacyCardText = (card: PersonalActivityDiplomacyCard, playerId:
       return `Diplomacy with ${other} changed`;
   }
 };
+
+/** A Chronicle diplomacy row's text; an offer's note (plain text, escaped by the caller) is quoted after it. */
+export const diplomacyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, playerNames: PlayerNameLookup, nowMs: number = Date.now()): string =>
+  `${diplomacyEventText(card, playerId, playerNames, nowMs)}${card.note ? ` · “${card.note}”` : ""}`;

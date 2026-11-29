@@ -55,6 +55,18 @@ describe("March To targeting banner", () => {
     expect(state.arrowGesture).toBeUndefined();
     expect(banner?.style.display).toBe("none");
   });
+
+  // Regression (first-15 round 2, pt-predator): at left:50% the fixed banner shrank to half the screen, so on a
+  // 375px phone the prompt wrapped one or two words a line. It sizes to its text, capped at the screen width.
+  it("sizes the banner to its text instead of half the screen", () => {
+    const state = makeState();
+    installMarchInteraction({ state, sendGameMessage: vi.fn(), renderHud: vi.fn() });
+    state.musterMarchTargeting = { active: true, originX: 10, originY: 10 };
+    syncMarchInteraction(0);
+    const banner = document.getElementById(MARCH_HINT_ID);
+    expect(banner?.style.width).toBe("max-content");
+    expect(banner?.style.maxWidth).toBe("calc(100vw - 32px)");
+  });
 });
 
 describe("dragging a march's destination", () => {

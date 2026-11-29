@@ -9,6 +9,12 @@ export type ManpowerPanelMusterFlag = {
   amount: number;
   /** This flag's own cap (musterFlagCap with its capLevel), so every screen shows the same "x / cap". */
   cap?: number | undefined;
+  /**
+   * MARCH with a commitment: the manpower the strike fires at (the badge's figure). Shown instead of the cap, which
+   * follows the manpower cap and grew mid-march when a captured town raised it (first-15 playtest round 3: "1170"
+   * became "1530", and a saved lower commitment never showed).
+   */
+  strike?: number | undefined;
   /** Manpower this flag drew from the pool in the last 10 minutes (client-muster-draw-log.ts). */
   drawnRecently?: number | undefined;
   /** Manpower/min this flag is drawing from the pool right now; 0 when full or the pool is empty. */
@@ -26,6 +32,12 @@ export type ManpowerPanelMusterFlag = {
   noTargetInRange?: boolean | undefined;
   insufficientManpower?: boolean | undefined;
   unfundableTarget?: { x: number; y: number; required: number } | undefined;
+  /** MARCH: the fight already under way that holds up the next step (MusterState.blockedByFight). */
+  blockedByFight?: { x: number; y: number } | undefined;
+  /** MARCH: another House's land is the only way on (MusterState.routeBlockedBy). */
+  routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  /** HOLD after a march that could never arrive (MusterState.marchStopped). */
+  marchStopped?: { x: number; y: number; at: number } | undefined;
   clearing?: boolean | undefined;
 };
 
@@ -42,7 +54,7 @@ export type ManpowerPanelMusterFlag = {
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -78,6 +90,9 @@ const musterBaseStatusText = (
   flag: Parameters<typeof musterStatusText>[0],
   nowMs: number
 ): string => {
+  if (flag.mode === "HOLD" && flag.marchStopped) {
+    return `Holding ${Math.floor(flag.amount)} manpower. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. Clear returns the manpower.`;
+  }
   if (flag.mode === "HOLD") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
   if (flag.inFlight) {
     const countSuffix = (flag.inFlightCount ?? 1) > 1 ? ` (${flag.inFlightCount} actions active)` : "";
@@ -88,6 +103,8 @@ const musterBaseStatusText = (
   }
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
+    if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
+    if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     return `Planning next move — ${remainingS}s.`;
@@ -99,9 +116,14 @@ const musterBaseStatusText = (
   return `Advancing ${Math.floor(flag.amount)} manpower — scouting for a target.`;
 };
 
-/** "93 / 150": whole manpower over the flag's cap, the same figure the tracker shows. */
-export const musterFillText = (flag: Pick<ManpowerPanelMusterFlag, "amount" | "cap">): string =>
-  flag.cap === undefined ? String(Math.floor(flag.amount)) : `${Math.floor(flag.amount)} / ${Math.floor(flag.cap)}`;
+/** "93 / 150": whole manpower over the flag's cap, the same figure the tracker shows; "759 / 711 to strike" for a MARCH commitment. */
+export const musterFillText = (flag: Pick<ManpowerPanelMusterFlag, "amount" | "cap" | "strike">): string => {
+  if (flag.strike !== undefined) return `${Math.floor(flag.amount)} / ${Math.floor(flag.strike)} to strike`;
+  return flag.cap === undefined ? String(Math.floor(flag.amount)) : `${Math.floor(flag.amount)} / ${Math.floor(flag.cap)}`;
+};
+
+/** What the flag's bar fills toward: the strike's commitment when it has one, else its cap. */
+export const musterFillGoal = (flag: Pick<ManpowerPanelMusterFlag, "cap" | "strike">): number | undefined => flag.strike ?? flag.cap;
 
 const musterFlagsSectionHtml = (flags: ManpowerPanelMusterFlag[]): string => {
   const rows = flags.length
@@ -205,7 +227,7 @@ export const renderManpowerPanelHtml = (args: {
         </div>
         ${manpowerNextBatchHtml({ manpower: args.manpower, manpowerCap: args.manpowerCap, manpowerRegenPerMinute: regen, nextBatchAmount: args.nextBatchAmount, nextRefillAtMs: args.nextRefillAtMs })}
         ${fullEtaText ? `<div class="economy-footnote manpower-full-eta">${fullEtaText}</div>` : ""}
-        ${manpowerInfoHtml()}
+        ${manpowerInfoHtml(args.nextRefillAtMs)}
       </section>
       ${sectionHtml("Cap modifiers", args.manpowerBreakdown.cap)}
       ${sectionHtml("Regen modifiers (per batch)", args.manpowerBreakdown.regen.map((line) => ({ ...line, amount: line.amount * (MANPOWER_REFILL_WINDOW_MS / 60_000) })))}

@@ -1,4 +1,5 @@
 import { SqliteResourceTradeOfferStore } from "../resource-trade/resource-trade-store.js";
+import { SqliteHouseThreadStore } from "../house-threads/house-thread-store-sqlite.js";
 import { applyForcedTruceSchema, loadForcedTruceCooldowns } from "./social-store-forced-truces.js";
 import { applyDiplomacyHistorySchema, loadDiplomacyHistory, saveDiplomacyHistory } from "./social-store-diplomacy-history.js";
 import { applyAiDiplomacyMemorySchema, loadAiDiplomacyMemory, writeAiDiplomacyMemory } from "./social-store-ai-diplomacy-memory.js";
@@ -44,7 +45,11 @@ import {
 
 export class SqliteGatewaySocialStore implements GatewaySocialStore {
   readonly resourceTrades: SqliteResourceTradeOfferStore;
-  constructor(private readonly db: DatabaseSync, private readonly now: () => number = () => Date.now()) { this.resourceTrades = new SqliteResourceTradeOfferStore(db); }
+  readonly houseThreads: SqliteHouseThreadStore;
+  constructor(private readonly db: DatabaseSync, private readonly now: () => number = () => Date.now()) {
+    this.resourceTrades = new SqliteResourceTradeOfferStore(db);
+    this.houseThreads = new SqliteHouseThreadStore(db);
+  }
 
   applySchema(): void {
     this.db.exec(`
@@ -460,6 +465,7 @@ export class SqliteGatewaySocialStore implements GatewaySocialStore {
 
   clearSeasonData(): void {
     this.resourceTrades.clear();
+    this.houseThreads.clear();
     clearSeasonSocialTables(this.db);
   }
 }

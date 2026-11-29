@@ -1,11 +1,13 @@
 /* "Under attack" banner (client-battle-warning-banner.ts): a tappable red
-   strip under the top HUD that jumps the camera to the fight. */
+   strip under the top HUD that jumps the camera to the fight. It lives in #hud, so the
+   HUD's screens and sheets draw over it and keep their close buttons tappable. */
 #battle-warning-banner {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 72px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 32;
+  /* Above the tracker (38) and top-right pills (40); below full screens (44), sheets (46+) and the dim (48). */
+  z-index: 43;
   max-width: calc(100vw - 24px);
   padding: 8px 16px;
   border-radius: 999px;
@@ -18,6 +20,7 @@
   text-overflow: ellipsis;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   cursor: pointer;
+  pointer-events: auto;
   animation: battle-warning-pulse 1.2s ease-in-out infinite;
 }
 

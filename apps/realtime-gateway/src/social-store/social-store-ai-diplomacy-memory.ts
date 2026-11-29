@@ -29,6 +29,7 @@ const ALL_COLUMNS = [
   "last_player_attack_at",
   "last_combat_at",
   "ai_paid_for_peace_at",
+  "demand_refused_at",
   "touched_at",
   "expires_at"
 ];
@@ -41,12 +42,16 @@ export function applyAiDiplomacyMemorySchema(db: DatabaseSync): void {
       last_player_attack_at INTEGER,
       last_combat_at INTEGER,
       ai_paid_for_peace_at INTEGER,
+      demand_refused_at INTEGER,
       touched_at INTEGER NOT NULL,
       expires_at INTEGER NOT NULL,
       PRIMARY KEY (ai_player_id, player_id)
     );
     CREATE INDEX IF NOT EXISTS ${TABLE}_expires_idx ON ${TABLE} (expires_at);
     CREATE INDEX IF NOT EXISTS ${TABLE}_touched_idx ON ${TABLE} (touched_at);`);
+  // Added 2026-11-29 (refused first-contact demands) to tables made before it.
+  const columns = db.prepare(`PRAGMA table_info(${TABLE})`).all() as Array<{ name?: unknown }>;
+  if (!columns.some((column) => column.name === "demand_refused_at")) db.exec(`ALTER TABLE ${TABLE} ADD COLUMN demand_refused_at INTEGER`);
 }
 
 type Row = Record<string, unknown>;
@@ -70,6 +75,7 @@ export const aiDiplomacyMemoryFromRow = (row: Row): StoredDiplomacyMemoryPair[] 
     lastPlayerAttackAt: optionalNumber(row.last_player_attack_at),
     lastCombatAt: optionalNumber(row.last_combat_at),
     aiPaidForPeaceAt: optionalNumber(row.ai_paid_for_peace_at),
+    demandRefusedAt: optionalNumber(row.demand_refused_at),
     touchedAt,
     expiresAt: numberOr(row.expires_at, 0)
   }];
@@ -82,6 +88,7 @@ const rowValues = (pair: StoredDiplomacyMemoryPair): Array<string | number | nul
   pair.lastPlayerAttackAt ?? null,
   pair.lastCombatAt ?? null,
   pair.aiPaidForPeaceAt ?? null,
+  pair.demandRefusedAt ?? null,
   pair.touchedAt,
   pair.expiresAt
 ];

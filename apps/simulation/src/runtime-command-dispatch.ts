@@ -50,9 +50,11 @@ export type RuntimeCommandDispatchHandlers = {
   handleNameIslandCommand: (command: CommandEnvelope) => void;
   handleChooseHouseChargesCommand: (command: CommandEnvelope) => void;
   handleActivateWaystationCommand: (command: CommandEnvelope) => void;
+  handleAiEnvoyRevealCommand: (command: CommandEnvelope) => void;
   handleExploreCommand: (command: CommandEnvelope) => void;
   handleRecallScoutCommand: (command: CommandEnvelope) => void;
   handleScoutReportSeenCommand: (command: CommandEnvelope) => void;
+  handleScoutCampLeadDoneCommand: (command: CommandEnvelope) => void;
   handleUpgradeTownTierCommand: (command: CommandEnvelope) => void;
   handleSyncAllianceCommand: (command: CommandEnvelope) => void;
   handleSyncTruceCommand: (command: CommandEnvelope) => void;
@@ -91,6 +93,7 @@ export const dispatchRuntimeCommand = (command: CommandEnvelope, handlers: Runti
   if ((command.type as string) === "UPGRADE_MUSTER_CAP") return handlers.handleUpgradeMusterCapCommand(command);
   if ((command.type as string) === "WATCH_MUSTER") return handlers.handleWatchMusterCommand(command);
   if (command.type === "CHECK_STRANDED_REGION") return handlers.handleCheckStrandedRegionCommand(command);
+  if (command.type === "AI_ENVOY_REVEAL") return handlers.handleAiEnvoyRevealCommand(command);
   if ((command.type as string) === "UNWATCH_MUSTER") return handlers.handleUnwatchMusterCommand(command);
   if (command.type === "CANCEL_CAPTURE") return handlers.handleCancelCaptureCommand(command);
   if (command.type === "CANCEL_FORT_BUILD") return handlers.handleCancelFortBuildCommand(command);
@@ -133,6 +136,7 @@ export const dispatchRuntimeCommand = (command: CommandEnvelope, handlers: Runti
   if (command.type === "EXPLORE") return handlers.handleExploreCommand(command);
   if (command.type === "RECALL_SCOUT") return handlers.handleRecallScoutCommand(command);
   if (command.type === "SCOUT_REPORT_SEEN") return handlers.handleScoutReportSeenCommand(command);
+  if (command.type === "SCOUT_CAMP_LEAD_DONE") return handlers.handleScoutCampLeadDoneCommand(command);
   if (command.type === "UPGRADE_TOWN_TIER") return handlers.handleUpgradeTownTierCommand(command);
   if (command.type === "SYNC_ALLIANCE") return handlers.handleSyncAllianceCommand(command);
   if (command.type === "SYNC_TRUCE") return handlers.handleSyncTruceCommand(command);
@@ -169,6 +173,7 @@ const isSupportedRuntimeCommand = (command: CommandEnvelope): boolean =>
   (command.type as string) === "WATCH_MUSTER" ||
   (command.type as string) === "UNWATCH_MUSTER" ||
   command.type === "CHECK_STRANDED_REGION" ||
+  command.type === "AI_ENVOY_REVEAL" ||
   command.type === "CANCEL_CAPTURE" ||
   command.type === "CANCEL_FORT_BUILD" ||
   command.type === "CANCEL_STRUCTURE_BUILD" ||
@@ -218,6 +223,7 @@ const isSupportedRuntimeCommand = (command: CommandEnvelope): boolean =>
   command.type === "EXPLORE" ||
   command.type === "RECALL_SCOUT" ||
   command.type === "SCOUT_REPORT_SEEN" ||
+  command.type === "SCOUT_CAMP_LEAD_DONE" ||
   command.type === "UPGRADE_TOWN_TIER" ||
   command.type === "SYNC_ALLIANCE" ||
   command.type === "SYNC_TRUCE" ||

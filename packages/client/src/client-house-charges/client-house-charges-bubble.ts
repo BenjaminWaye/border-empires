@@ -17,6 +17,7 @@
 // Show on map left the panel open over the map). It replaced a one-time alert card that other alerts could
 // bury (owner, 2026-11-18). The flags are kept per account and deal in localStorage; a keep the server
 // already confirmed also counts as seen. Taps on the bubble never reach the map or controls under it.
+import { hudExplainAttr, interceptHudExplainTap } from "../client-hud-explain/client-hud-explain.js";
 import { HOUSE_CHARGES_KEPT, type HouseChargeView, type HouseChargesPayload } from "@border-empires/shared";
 // Shared pieces first, so the bubble's own rules come after them.
 import { houseChargeCardBackHtml } from "./client-house-charge-cards.js";
@@ -132,7 +133,10 @@ const focusNoteHtml = (title: string): string => `<div class="hcb-speech hcb-foc
 const focusShown = (payload: HouseChargesPayload, focusId: string | undefined): boolean =>
   focusId !== undefined && payload.charges.some((charge) => charge.id === focusId);
 
-/** The cards at rest once the charges have been opened: the way back to them, with how many kept charges are held. */
+/**
+ * The cards at rest once the charges have been opened: the way back to them, with how many kept charges are held.
+ * The badge says "held": a bare "0/2" beside two cards marked Kept read as none kept (first-15 playtest round 3).
+ */
 export const houseChargesDockHtml = (payload: HouseChargesPayload, showPointer: boolean, focusId?: string): string => {
   const kept = payload.charges.filter((charge) => charge.kept);
   const held = kept.filter((charge) => charge.held).length;
@@ -143,16 +147,24 @@ export const houseChargesDockHtml = (payload: HouseChargesPayload, showPointer: 
     ? `<div class="hcb-pointer sp-callout sp-callout-tail-left" role="status">Charges live here</div>`
     : "";
   const pointing = !focused && showPointer ? " is-pointing" : "";
-  return `<button type="button" class="hcb-orb is-docked${pointing}" data-hcb-action="open" aria-label="Your House charges: ${held} of ${kept.length} held">${focused ? cardsWithFaceHtml(focused) : CARDS_HTML}<span class="hcb-badge" aria-hidden="true">${held}/${kept.length}</span></button>${note}`;
+  return `<button type="button" class="hcb-orb is-docked${pointing}" data-hcb-action="open"${hudExplainAttr("charges")} aria-label="Your House charges: ${held} of ${kept.length} held">${focused ? cardsWithFaceHtml(focused) : CARDS_HTML}<span class="hcb-badge" aria-hidden="true">${held}/${kept.length} held</span></button>${note}`;
 };
 
-export const houseChargesBubbleHtml = (payload: HouseChargesPayload): string => {
+/**
+ * True while the guide's card is open. Its card, this note and a Waystation prompt stacked over the map at once, and
+ * the note covered the guide's own mark (first-15 playtest round 2): the note waits while the guide is open; the
+ * cards stay, still the way in.
+ */
+export const guideCardOpen = (doc: Pick<Document, "querySelector">): boolean =>
+  doc.querySelector("#tutorial-guide-root .tg-card:not([hidden])") !== null;
+
+export const houseChargesBubbleHtml = (payload: HouseChargesPayload, withSpeech = true): string => {
   const count = payload.charges.length;
-  const speech = `<div class="hcb-speech sp-callout sp-callout-tail-left" role="status">
+  const speech = !withSpeech ? "" : `<div class="hcb-speech sp-callout sp-callout-tail-left" role="status">
         <button type="button" class="hcb-speech-open" data-hcb-action="open">Your House has handed you ${count} sealed charges. Keep ${HOUSE_CHARGES_KEPT}. <span class="hcb-speech-cta">See charges ›</span></button>
 ${closeHtml}
       </div>`;
-  return `<button type="button" class="hcb-orb" data-hcb-action="open" aria-label="Open your ${count} sealed House charges">${CARDS_HTML}</button>${speech}`;
+  return `<button type="button" class="hcb-orb" data-hcb-action="open"${hudExplainAttr("charges")} aria-label="Open your ${count} sealed House charges">${CARDS_HTML}</button>${speech}`;
 };
 
 export type HouseChargesBubbleState = {
@@ -178,6 +190,8 @@ const onBubbleClick = (ev: MouseEvent): void => {
   ev.stopPropagation();
   const action = (ev.target as Element | null)?.closest("[data-hcb-action]")?.getAttribute("data-hcb-action");
   if (!current) return;
+  // The cards explain "sealed charges" in one line on their first tap (client-hud-explain.ts).
+  if (ev.target instanceof Element && interceptHudExplainTap(ev.target)) return;
   const { state, payload, nowMs, overUi, openCharges, refreshMap } = current;
   const me = state.me ?? "";
   if (action === "dismiss-speech") {
@@ -238,7 +252,7 @@ export const syncHouseChargesBubble = (
   // A separate name: `unhandled` narrows `payload` itself to never in the docked branch.
   const deal: HouseChargesPayload = payload;
   const html = unhandled
-    ? houseChargesBubbleHtml(deal)
+    ? houseChargesBubbleHtml(deal, !guideCardOpen(document))
     // The one-time pointer waits while the Show on map note takes its place, so it is not spent unseen.
     : houseChargesDockHtml(deal, !focusShown(deal, state.houseChargeFocusId) && flagsFor(me, deal).handled && pointerShowing(me, deal, nowMs), state.houseChargeFocusId);
   if (html !== lastHtml) {

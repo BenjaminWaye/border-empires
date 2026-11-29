@@ -17,6 +17,10 @@ describe("supported client messages", () => {
     expect(supportedClientMessageTypes).toContain("TRUCE_BREAK");
   });
 
+  it("advertises the per-House message thread messages", () => {
+    for (const type of ["HOUSE_THREAD_OPEN", "HOUSE_THREAD_SEND", "HOUSE_THREAD_READ", "HOUSE_THREADS_SYNC"]) expect(supportedClientMessageTypes).toContain(type);
+  });
+
   it("advertises season rollover from the season-end overlay", () => {
     expect(supportedClientMessageTypes).toContain("START_NEW_SEASON");
   });

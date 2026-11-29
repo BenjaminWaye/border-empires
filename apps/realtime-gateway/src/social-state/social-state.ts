@@ -26,7 +26,7 @@ import {
   type SocialTruceBreakRecord,
   type SocialTruceRequest
 } from "./social-state-types.js";
-import { diplomacyTermsAreEmpty, type AllianceFealty, type DiplomacyTerms } from "@border-empires/shared";
+import { allianceFealtyFromStanding, diplomacyTermsAreEmpty, type AllianceFealty, type DiplomacyTerms } from "@border-empires/shared";
 import { loadSocialStateInitial } from "./social-state-initial.js";
 
 import { buildUpdatePayloads } from "./social-state-payloads.js";
@@ -244,11 +244,12 @@ export const createSocialState = (options: {
         toName: target.name,
         ...termsField(offerOptions?.terms),
         ...(offerOptions?.note ? { note: offerOptions.note } : {}),
-        fealty: fealtyLookup(actor.id, target.id)
+        // As the sender's button worded it; an older client's offer is measured from the board.
+        fealty: offerOptions?.fealtyStanding ? allianceFealtyFromStanding(offerOptions.fealtyStanding, actor.id, target.id) : fealtyLookup(actor.id, target.id)
       };
       allianceRequests.set(request.id, request);
       sink?.saveAllianceRequest(request);
-      diplomacyHistory.recordPair(actor.id, target.id, "ALLIANCE_OFFERED", request.createdAt, { byPlayerId: actor.id, ...fealtyField(request.fealty) });
+      diplomacyHistory.recordPair(actor.id, target.id, "ALLIANCE_OFFERED", request.createdAt, { byPlayerId: actor.id, ...fealtyField(request.fealty), ...(request.note ? { note: request.note } : {}) });
       const payloads = updatePayloadsFor([actor.id, target.id]);
       payloads.get(actor.id)?.push({ type: "ALLIANCE_REQUESTED", request, targetName: target.name });
       payloads.get(target.id)?.push({ type: "ALLIANCE_REQUEST_INCOMING", request, fromName: actor.name });
@@ -340,7 +341,7 @@ export const createSocialState = (options: {
       };
       truceRequests.set(request.id, request);
       sink?.saveTruceRequest(request);
-      diplomacyHistory.recordIncomingTruceOffer(target.id, actor.id, request.createdAt, request.durationHours);
+      diplomacyHistory.recordPair(actor.id, target.id, "TRUCE_OFFERED", request.createdAt, { durationHours, byPlayerId: actor.id, ...(request.note ? { note: request.note } : {}) });
       const payloads = updatePayloadsFor([actor.id, target.id]);
       payloads.get(actor.id)?.push({ type: "TRUCE_REQUESTED", request, targetName: target.name });
       payloads.get(target.id)?.push({ type: "TRUCE_REQUEST_INCOMING", request, fromName: actor.name });
@@ -418,6 +419,7 @@ export const createSocialState = (options: {
       if (request.settlementPhase || settlingRequestIds.has(requestId)) return settlingError;
       truceRequests.delete(requestId);
       sink?.deleteTruceRequest(requestId);
+      if (options?.recordDecline !== false) diplomacyHistory.recordPair(playerId, request.fromPlayerId, "TRUCE_DECLINED", now(), { byPlayerId: playerId, durationHours: request.durationHours });
       if (options?.startCooldown !== false) startOfferCooldown("truce", request.fromPlayerId, request.toPlayerId, OFFER_REJECTED_COOLDOWN_MS);
       if (options?.waiveOwnCooldown) startOfferCooldown(options.waiveOwnCooldown, playerId, request.fromPlayerId, 0);
       return ok([playerId, request.fromPlayerId], declinedOfferAnnouncements(request, playersById.get(playerId)?.name ?? playerId, options?.announcementByPlayerId));

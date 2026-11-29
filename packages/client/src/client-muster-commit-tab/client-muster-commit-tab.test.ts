@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { advanceCommitOddsText, buildMusterCommitView, musterCommitPresetAmount } from "./client-muster-commit-tab.js";
 import { estimateTileWinChance } from "../client-win-chance-paint-trigger.js";
@@ -162,5 +163,25 @@ describe("buildMusterCommitView", () => {
     expect(advanceCommitOddsText(60, 60)).toContain("×1 odds");
     expect(advanceCommitOddsText(90, 60)).toContain("×1.5 odds");
     expect(advanceCommitOddsText(120, 60)).toContain("×2 odds");
+  });
+});
+
+// First-15 playtest round 3 (pt-predator): Save commitment changed nothing on screen.
+describe("Save commitment confirms on the button", () => {
+  it("reads the commitment in force, Save while a pick is unsaved, and the saved amount after Save", async () => {
+    const { musterCommitCardHtml, wireMusterCommitCard } = await import("./client-muster-commit-card.js");
+    const root = document.createElement("div");
+    const state = createInitialState();
+    const view = buildMusterCommitView(makeTile({ x: 5, y: 5, muster: { ownerId: "me", amount: 100, mode: "HOLD", updatedAt: 0, commitManpower: 120 } }), state, deps)!;
+    root.innerHTML = musterCommitCardHtml(view);
+    state.tiles.set("5,5", makeTile({ x: 5, y: 5, muster: { ownerId: "me", amount: 100, mode: "HOLD", updatedAt: 0, commitManpower: 120 } }));
+    state.tileActionMenu.currentTileKey = "5,5";
+    wireMusterCommitCard(root, { state, sendGameMessage: () => true });
+    const save = root.querySelector<HTMLButtonElement>("[data-muster-commit-save]")!;
+    expect(save.textContent).toBe("Saved: 120 committed");
+    root.querySelector<HTMLButtonElement>("[data-muster-commit-preset]")!.click();
+    expect(save.textContent).toBe("Save commitment");
+    save.click();
+    expect(save.textContent).toBe("Saved: 60 committed");
   });
 });

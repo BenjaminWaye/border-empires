@@ -6,6 +6,7 @@ import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-st
 import { guideTargetAction, type GuideTargetSet } from "./tutorial-guide-foothold-targets.js";
 import { createInitialState } from "../client-state/client-state.js";
 import { buildGuideInput, resetGuideInputCacheForTests } from "./tutorial-guide-input.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const HOME = { x: 50, y: 50 };
 
@@ -54,6 +55,10 @@ const input = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackLaunched: false,
   attackTargetTiles: () => [],
   truceStage: "none",
+  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  grow: () => EMPTY_GUIDE_GROW,
+  allianceStanding: "ALLIANCE",
+  allianceSeen: false,
   scout: "ready",
   exploreTarget: () => ({ x: 70, y: 50 }),
   nothingToExplore: () => false,
@@ -103,7 +108,7 @@ describe("guide steps with the scout drone", () => {
     if (view.kind !== "step") throw new Error("expected a step");
     expect(view.step.id).toBe("look-explore");
     expect(view.chapterTitle).toBe("Explore");
-    expect(view.title).toBe("Tap the marked unexplored ground, then Explore");
+    expect(view.title).toBe("Tap the marked unexplored ground, then Explore and Go");
     expect(view.highlightTiles).toEqual([{ x: 70, y: 50 }]);
   });
 
@@ -131,7 +136,7 @@ describe("guide steps with the scout drone", () => {
     const done = new Set(["look-pan", "look-zoom", "look-explore"]);
     const explore = evaluateGuide(input(), done);
     expect(explore).toEqual(
-      expect.objectContaining({ title: "No town nearby: tap the marked unexplored ground, then Explore", highlightTiles: [{ x: 70, y: 50 }] })
+      expect.objectContaining({ title: "No town nearby: tap the marked ground, then Explore and Go", highlightTiles: [{ x: 70, y: 50 }] })
     );
     const scouting = evaluateGuide(input({ scout: "out" }), done);
     expect(scouting).toEqual(expect.objectContaining({ title: "Your drone is flying: wait for its report", highlightTiles: [] }));
@@ -154,7 +159,8 @@ describe("guide steps with the scout drone", () => {
   });
 
   it("first-contact steps tell the player to Explore while they wait", () => {
-    const notes = GUIDE_STEPS.filter((s) => s.id === "contest-muster" || s.id === "diplomacy-truce").map((s) => s.waitingNote);
+    // With no camp in sight (contest-muster's note names the land route only for a cut-off camp).
+    const notes = GUIDE_STEPS.filter((s) => s.id === "contest-muster" || s.id === "diplomacy-truce").map((s) => (typeof s.waitingNote === "function" ? s.waitingNote(input()) : s.waitingNote));
     expect(notes).toHaveLength(2);
     for (const note of notes) expect(note).toMatch(/^Explore to find/);
   });
@@ -199,7 +205,7 @@ describe("review fixes: no Explore loops, beacon step stays a beacon", () => {
   it("stops asking for Explore after a few flights, so a target the drone can't reach can't loop", () => {
     const done = new Set(["look-pan", "look-zoom", "look-explore"]);
     const early = evaluateGuide(input({ scoutFlights: 2 }), done);
-    expect(early.kind === "step" && early.title).toMatch(/Explore$/);
+    expect(early.kind === "step" && early.title).toMatch(/Explore and Go$/);
     const capped = evaluateGuide(input({ scoutFlights: 3 }), done);
     expect(capped.kind === "step" && capped.title).toMatch(/^No town nearby: build a Relay Beacon/);
   });

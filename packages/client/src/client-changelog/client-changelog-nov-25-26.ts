@@ -1,5 +1,6 @@
 // Entries from 25-26 Nov 2026, split out of client-changelog-data.ts (500-line limit, AGENTS.md).
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { COLOUR_SETUP_FIXES_ENTRY } from "./client-changelog-colour-setup-fixes.js";
 import { MANPOWER_VISIBILITY_ENTRY } from "./client-changelog-manpower-visibility.js";
 import { INTEGRITY_EXPLAIN_ENTRY } from "./client-changelog-integrity-explain.js";
 import { KEEP_CHARGES_DISABLED_ENTRY } from "./client-changelog-keep-charges-disabled.js";
@@ -29,6 +30,7 @@ import { PUBLIC_HOUSE_SHARE_STATE_ENTRY } from "./client-changelog-public-house-
 import { PHONE_OVERLAPS_ENTRY } from "./client-changelog-phone-overlaps.js";
 import { TOWN_GROWTH_GARRISON_ENTRY } from "./client-changelog-town-growth-garrison.js";
 import { HONEST_JOIN_ENTRY } from "./client-changelog-honest-join.js";
+import { WAIT_CONTEST_NO_STALL_ENTRY } from "./client-changelog-wait-contest-no-stall.js";
 import { FEALTY_WORDING_ENTRY } from "./client-changelog-fealty-wording.js";
 import { HOUSE_CRESTS_ENTRY } from "./client-changelog-house-crests.js";
 import { HOUSE_CREST_FIXES_ENTRY } from "./client-changelog-house-crest-fixes.js";
@@ -94,4 +96,6 @@ export const NOV_25_26_CHANGELOG: ClientChangelogEntry[] = [
   { ...DRONE_EXPLORE_R3_ENTRY, createdAt: 1795816268758 },
   { ...GUIDE_PROFILE_R3_ENTRY, createdAt: 1795816165167 },
   { ...DIPLOMACY_R3_ENTRY, createdAt: 1795816471552 },
+  { ...WAIT_CONTEST_NO_STALL_ENTRY, createdAt: 1795819627566 },
+  { ...COLOUR_SETUP_FIXES_ENTRY, createdAt: 1795827318288 },
 ];

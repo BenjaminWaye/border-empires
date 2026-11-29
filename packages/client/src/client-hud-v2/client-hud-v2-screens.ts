@@ -9,13 +9,13 @@ import { counterOfferScreenInput } from "../client-alliance/client-alliance-coun
 import { diplomacyTradeDepsFor, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { battleClick, battleEscape, renderBattle } from "./client-hud-v2-battle-runtime.js";
 import { chronicleTabClick, loadChronicleTab, renderChronicle } from "./client-hud-v2-chronicle-runtime.js";
+import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, chronicleRowLabel, isShowingChronicleRow, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import {
   clearScreen,
   focusCamera,
   forgetWritten,
   FRAME_SKELETON,
   screen,
-  screenCentre,
   setScreen,
   writeHtml,
   type HudV2Deps,
@@ -32,6 +32,7 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
 import { warOpponentIds } from "../client-alliance/client-war-status.js";
 import { crestClosesProfile, profileHtml, type ProfileRelation } from "./client-hud-v2-profile.js";
+import { insurgentsProfileHtml, isInsurgentsProfileId } from "./client-hud-v2-insurgents-profile.js";
 import { pendingTechCommissionId } from "../client-tech-commission/client-tech-commission.js";
 import { ranksBannerHtml, ranksBodyHtml } from "./client-hud-v2-ranks.js";
 import { closeTownScreen, renderTownScreen } from "./client-hud-v2-town-runtime.js";
@@ -44,6 +45,8 @@ import { allyStatusLabel } from "../client-fealty/client-fealty.js";
 import { recordedFealtyLookupFor } from "../client-fealty/client-fealty-recorded.js";
 import { ownPublicProfileShareView } from "../client-public-house/client-public-house-share.js";
 import { getGuestSave } from "../client-guest-save/client-guest-save.js";
+import { houseActivityOf } from "../client-house-threads/client-house-thread-state.js";
+import { houseThreadClick, renderHouseThread, syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
 
 const TITLES: Partial<Record<HudV2ScreenId, string>> = { manifest: "Manifest", afc: "AFC Upgrades", diplomacy: "Diplomacy", ranks: "The Duke's Seat", towns: "Towns" };
 
@@ -68,7 +71,7 @@ export const openScreen = (deps: HudV2Deps, id: HudV2ScreenId, options: { diplom
   if (id === "profile") profileReturn = deps.state.activePlayerProfileId !== deps.state.me && from && PROFILE_RETURNS.has(from) ? from : undefined;
   if (id === "profile") profileReturnDeal = profileReturn === "diplomacy" ? fromDeal : undefined;
   if (id === "chronicle") {
-    setScreen("chronicle", `<aside class="v2c-drawer" id="v2c-drawer" aria-label="Chronicle"></aside>`);
+    setScreen("chronicle", `<aside class="v2c-drawer" id="v2c-drawer" aria-label="Chronicle"></aside>${CHRONICLE_SHOWING_BAR_HTML}`);
     screen.chronicleUpdatesBaseline = undefined;
     screen.chronicleOpenUpdate = undefined;
     screen.chronicleAwaySince = deps.state.activitySeen.lastActivitySeenAt;
@@ -103,6 +106,8 @@ export const closeScreen = (deps: HudV2Deps, options: { toMap?: boolean } = {}):
     return;
   }
   if (id === "afc" && deps.state.activePanel === "domains") deps.state.activePanel = null;
+  // A row shown from the Chronicle: its ring goes with it.
+  if (id === "chronicle") backToChronicle(deps.state);
   const back = id === "profile" && deps.state.activePlayerProfileId !== deps.state.me && !options.toMap ? profileReturn : undefined;
   const backDeal = back === "diplomacy" ? profileReturnDeal : undefined;
   if (id === "profile") {
@@ -209,8 +214,11 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
       fealtyWith: recordedFealtyLookupFor(state),
       colorOf: (id) => deps.ownerColor(id),
       crestOf: (id) => crestFor(state, id),
+      activityOf: (id) => houseActivityOf(state, id),
+      unreadOf: (id) => state.houseThreads.unread.get(id) ?? 0,
       nowMs: Date.now()
     }));
+    syncHouseThreads(state, deps.sendGameMessage, Date.now(), true);
     const list = fromDeal ? document.querySelector<HTMLElement>("[data-v2-scroll='diplomacy']") : null;
     if (list) list.scrollTop = diplomacyListScrollTop;
     return;
@@ -224,6 +232,7 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
   const fealty = recordedFealtyLookupFor(state)(target);
   const allyLabel = fealty === "ALLIANCE" ? {} : { allyLabel: allyStatusLabel(fealty) };
   writeHtml("v2d-pact", dealPactHtml({ targetId: target, allies: state.allies, activeTruces: state.activeTruces, activeAllianceBreaks: state.activeAllianceBreaks, nowMs: Date.now(), ...allyLabel }));
+  renderHouseThread(deps, target);
 };
 
 const rememberDiplomacyListScroll = (): void => {
@@ -277,11 +286,19 @@ const renderProfile = (deps: HudV2Deps): void => {
   if (!id) return;
   const self = id === state.me;
   if (self) profileReturn = undefined;
+  writeHtml("v2s-back-label", profileReturn ? TITLES[profileReturn] ?? "Chronicle" : "Map");
+  if (isInsurgentsProfileId(id)) {
+    // Not a House: explain who they are instead of an empty profile.
+    writeHtml("v2s-title", "Insurgents");
+    writeHtml("v2s-hint", "");
+    bodyMode = "profile";
+    writeHtml("v2s-body", insurgentsProfileHtml({ id, mapFocus: hasSeenEmpireTile({ tiles: state.tiles, discoveredTiles: state.discoveredTiles, ownerId: id, revision: state.tilesRevision, chunkCount: state.chunkFullCount }) ? "seen" : "unseen" }));
+    return;
+  }
   const social = state.socialViewByPlayerId.get(id);
   const name = nameOf(deps, id) || "Empire";
   writeHtml("v2s-title", self ? "Your Empire" : "Profile");
   writeHtml("v2s-hint", self ? SCREEN_HINTS.profile ?? "" : "");
-  writeHtml("v2s-back-label", profileReturn ? TITLES[profileReturn] ?? "Chronicle" : "Map");
   bodyMode = "profile";
   writeHtml("v2s-body", profileHtml({
     id,
@@ -361,12 +378,13 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     if (tile) {
       closeScreen(deps, { toMap: true });
       focusCamera(deps, tile.x, tile.y);
-    } else forgetSeenEmpireTile(); // stale "seen" label: rescan so the re-render shows "Not discovered yet"
+    } else forgetSeenEmpireTile(); // stale "seen" label: rescan so the re-render shows "Land not on your map yet"
     deps.renderHud();
     return true;
   }
   if (manifestClick(deps, target, () => renderScreen(deps), () => closeScreen(deps, { toMap: true }))) return true;
   if (dealPactClick(deps, target)) return true;
+  if (houseThreadClick(deps, target, screen.id === "diplomacy" ? screen.diplomacyTargetId : undefined)) return true;
   const open = target.closest<HTMLElement>("[data-v2-dip-open]");
   if (open) {
     rememberDiplomacyListScroll();
@@ -413,19 +431,18 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     renderScreen(deps);
     return true;
   }
+  if (target.closest("[data-v2-chronicle-back]")) {
+    backToChronicle(deps.state);
+    deps.requestViewRefresh();
+    return true;
+  }
   const show = target.closest<HTMLElement>("[data-v2-chronicle-show]");
   if (show) {
     const x = Number(show.dataset.x);
     const y = Number(show.dataset.y);
     screen.chronicleSelectedId = show.dataset.v2ChronicleShow;
-    if (Number.isFinite(x) && Number.isFinite(y)) {
-      focusCamera(deps, x, y);
-      const tile = deps.state.tiles.get(`${deps.wrapX(x)},${deps.wrapY(y)}`);
-      if (tile) {
-        const centre = screenCentre();
-        deps.actionFlow.openSingleTileActionMenu(tile, centre.x, centre.y);
-      }
-    }
+    // Where it happened, not the tile's orders: tapping the ringed tile still opens those (client-hud-v2-chronicle-show.ts).
+    if (Number.isFinite(x) && Number.isFinite(y)) showChronicleOnMap(deps, [{ x, y }], chronicleRowLabel(show));
     renderScreen(deps);
     deps.renderHud();
     return true;
@@ -443,6 +460,15 @@ export const screenEscape = (deps: HudV2Deps): boolean => {
       screen.diplomacyTargetId = undefined;
       renderScreen(deps);
     }
+    return true;
+  }
+  // Looking at a Chronicle row on the map: a tile sheet opened there closes first, then Esc / back returns to the
+  // list, and only then closes the Chronicle.
+  if (screen.id === "chronicle" && isShowingChronicleRow()) {
+    if (document.querySelector("#hud-v2-tile:not([hidden])")) deps.actionFlow.hideTileActionMenu();
+    else backToChronicle(deps.state);
+    deps.requestViewRefresh();
+    deps.renderHud();
     return true;
   }
   closeScreen(deps);

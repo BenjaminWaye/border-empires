@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { anonymizeJson, eraseAccountData } from "./erase-account-data.mjs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { IDENTITY_FREE_TABLES, PERSONAL_TABLES, SHARED_TABLES, anonymizeJson, eraseAccountData } from "./erase-account-data.mjs";
 import { restoreDeletedAccounts, saveDeletionLedger } from "./deletion-ledger.mjs";
 
 const fixture = () => {
@@ -211,5 +212,97 @@ test("deletes the erased account's public profile link so its public page is gon
       INSERT INTO public_profile_links VALUES('AAAAAAAAAAAAAAAA', 'p1', 1), ('BBBBBBBBBBBBBBBB', 'p10', 2);`);
     assert.equal(eraseAccountData(db, "receipt", { apply: true, now: 50 }).completed, true);
     assert.deepEqual(db.prepare("SELECT public_id, player_id FROM public_profile_links").all().map((row) => ({ ...row })), [{ public_id: "BBBBBBBBBBBBBBBB", player_id: "p10" }]);
+  } finally { db.close(); }
+});
+
+// Production schemas from apps/realtime-gateway/src/social-store/social-store-diplomacy-history.ts
+// (with its later columns) and apps/realtime-gateway/src/resource-trade/resource-trade-store.ts.
+const addDiplomacyAndTradeTables = (db) => {
+  db.exec(`CREATE TABLE social_diplomacy_history(player_id TEXT NOT NULL, event TEXT NOT NULL, occurred_at INTEGER NOT NULL,
+      counterparty_player_id TEXT NOT NULL, counterparty_name TEXT NOT NULL, duration_hours INTEGER, by_player_id TEXT,
+      court INTEGER, ends_at INTEGER, fealty_json TEXT, note TEXT);
+    INSERT INTO social_diplomacy_history VALUES
+      ('p1', 'TRUCE_OFFERED', 1, 'p10', 'Other player', 8, 'p1', NULL, NULL, NULL, 'Private note from p1'),
+      ('p10', 'TRUCE_OFFERED', 1, 'p1', 'Private name', 8, 'p1', NULL, NULL, NULL, 'Private note from p1'),
+      ('p10', 'ALLIANCE_OFFERED', 2, 'p1', 'Private name', NULL, 'p10', NULL, NULL, NULL, 'Note p10 wrote'),
+      ('p10', 'TRUCE_STARTED', 3, 'p20', 'Third player', 8, NULL, NULL, 9, NULL, NULL);
+    CREATE TABLE social_resource_trade_offers(id TEXT PRIMARY KEY, from_id TEXT NOT NULL, to_id TEXT NOT NULL,
+      expires_at INTEGER NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL);`);
+  const offer = (id, from, fromName, to, toName, status) => db.prepare("INSERT INTO social_resource_trade_offers VALUES(?, ?, ?, 99, ?, ?)")
+    .run(id, from, to, status, JSON.stringify({ id, fromPlayerId: from, toPlayerId: to, fromPlayerName: fromName, toPlayerName: toName, status, note: "hello" }));
+  offer("offer-sent", "p1", "Private name", "p10", "Other player", "pending");
+  offer("offer-received", "p10", "Other player", "p1", "Private name", "settling");
+  offer("offer-unrelated", "p10", "Other player", "p20", "Third player", "pending");
+};
+
+test("erases an account that has sent truce, alliance and trade offers (social_diplomacy_history / social_resource_trade_offers)", () => {
+  const { db } = fixture();
+  try {
+    addDiplomacyAndTradeTables(db);
+    assert.equal(eraseAccountData(db, "receipt", { apply: true, now: 50 }).completed, true);
+    const anon = db.prepare("SELECT player_a_id FROM social_alliances").get().player_a_id;
+    assert.match(anon, /^deleted-/);
+    // Shared history: the other Houses' Chronicles keep the event against the same
+    // replacement identifier, without the deleted name or the deleted player's note.
+    const history = db.prepare("SELECT player_id, event, counterparty_player_id, counterparty_name, by_player_id, note FROM social_diplomacy_history ORDER BY rowid").all().map((row) => ({ ...row }));
+    assert.deepEqual(history, [
+      { player_id: anon, event: "TRUCE_OFFERED", counterparty_player_id: "p10", counterparty_name: "Other player", by_player_id: anon, note: "" },
+      { player_id: "p10", event: "TRUCE_OFFERED", counterparty_player_id: anon, counterparty_name: "Deleted empire", by_player_id: anon, note: "" },
+      { player_id: "p10", event: "ALLIANCE_OFFERED", counterparty_player_id: anon, counterparty_name: "Deleted empire", by_player_id: "p10", note: "Note p10 wrote" },
+      { player_id: "p10", event: "TRUCE_STARTED", counterparty_player_id: "p20", counterparty_name: "Third player", by_player_id: null, note: null }
+    ]);
+    // Open offers are requests, like social_alliance_requests: both directions go.
+    assert.deepEqual(db.prepare("SELECT id FROM social_resource_trade_offers").all().map((row) => row.id), ["offer-unrelated"]);
+    assert.equal(db.prepare("SELECT payload_json FROM social_resource_trade_offers").get().payload_json.includes("Private"), false);
+  } finally { db.close(); }
+});
+
+test("erases the account's Galaxy stipend payout ledger and keeps other accounts'", () => {
+  const { db } = fixture();
+  try {
+    db.exec(`CREATE TABLE galaxy_stipend_payouts(auth_uid TEXT NOT NULL, season_id TEXT NOT NULL, influence INTEGER NOT NULL, paid_at INTEGER NOT NULL, PRIMARY KEY (auth_uid, season_id));
+      INSERT INTO galaxy_stipend_payouts VALUES('auth-user-1', 's1', 5, 1), ('auth-linked-1', 's0', 5, 1), ('auth-user-2', 's1', 5, 1);`);
+    assert.equal(eraseAccountData(db, "receipt", { apply: true, now: 50 }).completed, true);
+    assert.deepEqual(db.prepare("SELECT auth_uid FROM galaxy_stipend_payouts").all().map((row) => row.auth_uid), ["auth-user-2"]);
+  } finally { db.close(); }
+});
+
+test("every table the gateway and simulation create has exactly one erasure policy", () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const sources = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory()
+    ? sources(join(dir, entry.name))
+    : entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [join(dir, entry.name)] : []);
+  const tables = new Set();
+  for (const file of ["apps/realtime-gateway/src", "apps/simulation/src"].flatMap((dir) => sources(join(root, dir)))) {
+    const text = readFileSync(file, "utf8");
+    for (const match of text.matchAll(/CREATE TABLE (?:IF NOT EXISTS\s+)?([a-z_][a-z_0-9]*)/g)) tables.add(match[1]);
+    for (const match of text.matchAll(/\bTABLE = "([a-z_0-9]+)"/g)) tables.add(match[1]);
+  }
+  assert.ok(tables.has("social_diplomacy_history") && tables.has("social_ai_diplomacy_memory"), "schema scan found the social tables");
+  const policies = (table) => [PERSONAL_TABLES, SHARED_TABLES, IDENTITY_FREE_TABLES].filter((set) => set.has(table)).length;
+  const missing = [...tables].filter((table) => table !== "account_deletion_requests" && policies(table) !== 1).sort();
+  assert.deepEqual(missing, []);
+});
+
+test("erases only the account's own House messages; the other House keeps theirs, now addressed to a departed House", () => {
+  const { db } = fixture();
+  try {
+    // Same columns as apps/realtime-gateway/src/house-threads/house-thread-store-sqlite.ts.
+    db.exec(`CREATE TABLE social_house_thread_entries(id INTEGER PRIMARY KEY AUTOINCREMENT, player_a_id TEXT NOT NULL, player_b_id TEXT NOT NULL,
+        from_player_id TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, offer TEXT, text TEXT);
+      INSERT INTO social_house_thread_entries(player_a_id, player_b_id, from_player_id, at, kind, offer, text) VALUES
+        ('p1', 'p10', 'p1', 1, 'message', NULL, 'Private words'), ('p1', 'p10', 'p10', 2, 'message', NULL, 'A reply'),
+        ('p1', 'p10', 'p1', 3, 'offer', 'truce', 'My note'), ('p1', 'p10', 'p10', 4, 'offer', 'alliance', 'Their note'),
+        ('p10', 'p11', 'p10', 5, 'message', NULL, 'Neighbours');
+      CREATE TABLE social_house_thread_reads(player_id TEXT NOT NULL, other_player_id TEXT NOT NULL, last_read_id INTEGER NOT NULL, PRIMARY KEY(player_id, other_player_id));
+      INSERT INTO social_house_thread_reads VALUES('p1', 'p10', 2), ('p10', 'p1', 3), ('p10', 'p11', 4);`);
+    assert.equal(eraseAccountData(db, "receipt", { apply: true, now: 50 }).completed, true);
+    const rows = db.prepare("SELECT player_a_id, player_b_id, from_player_id, text FROM social_house_thread_entries ORDER BY id").all().map((row) => ({ ...row }));
+    assert.deepEqual(rows.map((row) => row.text), ["A reply", "Their note", "Neighbours"]);
+    const departed = rows[0].player_a_id;
+    assert.match(departed, /^deleted-/);
+    assert.equal(departed, db.prepare("SELECT player_a_id FROM social_alliances").get().player_a_id);
+    assert.deepEqual(rows.slice(0, 2).map((row) => [row.player_a_id, row.player_b_id, row.from_player_id]), [[departed, "p10", "p10"], [departed, "p10", "p10"]]);
+    assert.deepEqual(db.prepare("SELECT player_id, other_player_id FROM social_house_thread_reads").all().map((row) => ({ ...row })), [{ player_id: "p10", other_player_id: "p11" }]);
   } finally { db.close(); }
 });
