@@ -89,6 +89,10 @@ Three principles sit beside the pillars:
 - **A knocked-out House plays on.** It redeploys with a manpower reserve and
   can fight its way back. Even when it can no longer win, it plays for its
   Charges, the records and its rating.
+  *Changed 2026-11-29 (owner):* redeploying is the player's choice. A
+  knocked-out human House no longer lands on its own: it waits, landless,
+  under "Your empire fell" until its player presses Redeploy. AI Houses still
+  land at once.
 - **AI Houses are rivals, not filler.** They play by the same rules and
   through the same actions as humans, with no hidden bonuses. A human should
   not be able to tell from the rules alone which Houses are AI. A new system
@@ -359,8 +363,8 @@ baseline.
     clear of every rival's reach (confirmed 2026-11-27).
   - Decided 2026-11-27 and built: a reserved place skips the next contest's
     player cap; human redeploys need a viable site (an eliminated House waits,
-    landless, and tries again at its next login; a withdrawal is refused while
-    no site is free); the join screen is kept, with no automatic join; full
+    landless, and since 2026-11-29 lands only when its player presses Redeploy,
+    which is refused while no site is free, as is a withdrawal); the join screen is kept, with no automatic join; full
     sectors are greyed out in the sector list (§6), which offers funding a new
     sector when none has room, on hosted sectors too. AI Houses still land in
     the last-resort pass.
