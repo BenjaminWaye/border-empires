@@ -1,6 +1,6 @@
 # Choosing and switching Sector Contests from a galaxy map — design for approval
 
-Status: accepted 2026-11-28, being built
+Status: accepted 2026-11-28; phases 0–2 built 2026-11-29 (behind `VITE_HOSTED_SECTORS`), phases 3–4 to come
 Owner: Benjamin Waye (every question in [§10](#10-questions-for-the-owner) is his to answer)
 Last verified: 2026-11-28, against `develop` at `5cd2616e6` and PR 3055 (branch `agent/wait-contest-map-stall`)
 Replaces: none. Builds on [`hosted-sectors-plan.md`](hosted-sectors-plan.md) and the join card and waiting screen in [`gdd.md`](gdd.md) §6.
@@ -238,6 +238,27 @@ between two sectors.
 Each phase is a separate PR to `develop` with a changelog entry when it is
 visible, and regression tests for the board fields and the land intent's
 fallbacks.
+
+**Built (2026-11-29).** Phase 0 shipped `startedAt` (the client derives the
+day and landing manpower) rather than `day` and `landingManpowerReserve`, plus
+top-5 `standings` and each hosted sector's `boardUrl`. Phases 1 and 2 shipped
+together (`packages/client/src/client-sector-map/`,
+`client-sector-land-intent/`):
+
+- The map is a DOM screen of markers placed with the strategic map's hash and
+  fitted to the box; with a handful of sectors it needs no pan or zoom
+  gestures. It is shown only when one of the two or more rows is this page's
+  own sector, so the join card always has a place on it.
+- Ended hosted sectors are not drawn yet (the list skips them as before), and
+  there is no **Return** label: a player with a House in the other sector
+  presses **Land here**, and the page that loads finds the House and skips
+  joining.
+- Hosted sectors of another map size are still left out of the list
+  (`hostedSectorFitsThisBuild`), so the Small-map navigation in phase 2 is
+  not needed yet; it comes with Small-map builds.
+- The in-game **Sectors** button opens **My sectors** when there are fewer
+  than two sectors, and the map links to it, since invites, funding and
+  withdrawals live there.
 
 ## 8. Lore
 
