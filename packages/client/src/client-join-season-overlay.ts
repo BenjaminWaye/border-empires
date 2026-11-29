@@ -178,7 +178,7 @@ const computeRenderKey = (state: JoinSeasonOverlayDeps["state"], visible: boolea
         // the running-contest card an update must not rebuild the spinner.
         state.seasonPending ? [state.seasonLobbyWaitingCount, state.seasonLobbyMaxPlayers, state.seasonLobbyRoster] : null,
         // The honest card's day/bonus lines and the closed card (client-join-season-late-join.ts).
-        state.seasonPending ? null : [state.seasonStartedAt, state.singleContest, state.joinSeasonClosedMessage, state.sectorListRows, state.sectorMapSelectedKey],
+        state.seasonPending ? null : [state.seasonStartedAt, state.singleContest, state.joinSeasonClosedMessage, state.joinSeasonPending ? null : state.sectorListRows, state.sectorMapSelectedKey],
         // The waiting view (client-join-season-waiting/) and its email line.
         state.joinSeasonWaiting
           ? [state.authIsGuest, state.authEmail, getEmailNotificationPrefs().seasonStart, waitingStandingsKey(state)]
@@ -274,6 +274,8 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     clearJoinPendingWatchdog();
     setSeasonLobbyFullscreen(false);
     delete overlayEl.dataset[RENDER_KEY_ATTR];
+    // The map opens on this page's sector each time the card comes back (docs/sector-map-plan.md §5).
+    state.sectorMapSelectedKey = "";
     return;
   }
 

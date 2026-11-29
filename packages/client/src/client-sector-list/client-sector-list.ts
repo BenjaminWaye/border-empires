@@ -24,6 +24,8 @@ export type SectorBoard = {
   aiHouses?: number;
   seasonId?: string;
   startedAt?: number;
+  /** Tiles the largest House holds (running contests), for the card's difficulty line. */
+  leaderTiles?: number;
   standings?: SectorBoardStanding[];
 };
 
@@ -65,7 +67,7 @@ const parseStandings = (value: unknown): SectorBoardStanding[] | undefined => {
 
 export const parseSectorBoard = (body: unknown): SectorBoard | undefined => {
   if (!body || typeof body !== "object") return undefined;
-  const { ok, status, houses, maxHouses, full, noLandingSite, aiHouses, seasonId, startedAt, standings } = body as Record<string, unknown>;
+  const { ok, status, houses, maxHouses, full, noLandingSite, aiHouses, seasonId, startedAt, leaderTiles, standings } = body as Record<string, unknown>;
   if (ok !== true || typeof status !== "string" || typeof houses !== "number" || typeof maxHouses !== "number" || typeof full !== "boolean") return undefined;
   const parsedStandings = parseStandings(standings);
   return {
@@ -77,6 +79,7 @@ export const parseSectorBoard = (body: unknown): SectorBoard | undefined => {
     ...(typeof aiHouses === "number" ? { aiHouses } : {}),
     ...(typeof seasonId === "string" && seasonId ? { seasonId } : {}),
     ...(typeof startedAt === "number" && Number.isFinite(startedAt) && startedAt > 0 ? { startedAt } : {}),
+    ...(typeof leaderTiles === "number" && Number.isFinite(leaderTiles) && leaderTiles >= 0 ? { leaderTiles } : {}),
     ...(parsedStandings ? { standings: parsedStandings } : {})
   };
 };

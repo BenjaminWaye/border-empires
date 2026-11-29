@@ -30,7 +30,8 @@ export const renderSectorMapJoin = (input: SectorMapJoinInput): void => {
   const { overlayEl, rows, state, renderHud } = input;
   const now = input.now ?? Date.now;
   const selected = selectedSectorRow(rows, state.sectorMapSelectedKey);
-  const cardHtml = !selected || selected.here ? withoutBackdrop(input.hereCardHtml) : sectorCardHtml(selected, now());
+  const hereKey = rows.find((row) => row.here)?.key ?? "";
+  const cardHtml = !selected || selected.here ? withoutBackdrop(input.hereCardHtml) : sectorCardHtml(selected, now(), hereKey);
   overlayEl.innerHTML = `${BACKDROP_HTML}${sectorMapHtml({
     rows,
     selectedKey: selected?.key ?? "",

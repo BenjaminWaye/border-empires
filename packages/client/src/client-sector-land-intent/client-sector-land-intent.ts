@@ -60,6 +60,25 @@ export const landIntentMatches = (intent: LandIntent, here: { target: string; se
   return !intent.seasonId || !here.seasonId || intent.seasonId === here.seasonId;
 };
 
+// The note is taken off storage the first time this page asks, whatever happens next: a note
+// left behind (the page had a House here, or the join card never showed) must not land a later
+// visit to that sector without its join card. undefined = not taken yet.
+let pageIntent: LandIntent | null | undefined;
+
+/** Reads the note once per page load and removes it from storage. Call early in boot. */
+export const takePageLandIntent = (storage: StorageLike | undefined): LandIntent | undefined => {
+  if (pageIntent === undefined) {
+    pageIntent = readLandIntent(storage) ?? null;
+    clearLandIntent(storage);
+  }
+  return pageIntent ?? undefined;
+};
+
+/** Tests only: forget what this page took. */
+export const resetPageLandIntent = (): void => {
+  pageIntent = undefined;
+};
+
 export type LandFromIntentInput = {
   storage: StorageLike | undefined;
   here: { target: string; seasonId: string };
@@ -68,15 +87,15 @@ export type LandFromIntentInput = {
   joinSeason: () => boolean;
 };
 
-/** Called while the join card would be shown. True when JoinSeason was sent from the note. */
+/** Called while the join card would be shown. True when JoinSeason was sent from the note; the note is used at most once. */
 export const landFromIntent = ({ storage, here, nowMs, joinSeason }: LandFromIntentInput): boolean => {
-  const intent = readLandIntent(storage);
+  const intent = takePageLandIntent(storage);
   if (!intent) return false;
   if (!landIntentMatches(intent, here, nowMs)) {
-    clearLandIntent(storage);
+    pageIntent = null;
     return false;
   }
   if (!joinSeason()) return false;
-  clearLandIntent(storage);
+  pageIntent = null;
   return true;
 };

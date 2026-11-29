@@ -32,11 +32,32 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
   let el: HTMLDivElement | undefined;
   let rows: SectorListRow[] = [];
   let selectedKey = "";
+  // Each open() gets a number; a load that finishes after a close or a newer open is dropped.
+  let openSeq = 0;
   const now = deps.now ?? Date.now;
 
   const close = (): void => {
+    openSeq += 1;
     el?.remove();
     el = undefined;
+  };
+
+  const mountEl = (): HTMLDivElement => {
+    if (el) return el;
+    const created = document.createElement("div");
+    created.id = SECTOR_MAP_OVERLAY_ID;
+    created.className = "sector-map-overlay";
+    created.setAttribute("role", "dialog");
+    created.setAttribute("aria-modal", "true");
+    created.setAttribute("aria-label", "Sector Map");
+    created.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      // Leaving for another sector, funding or "My sectors": the map steps aside for what follows.
+      if (event.target.closest("[data-sector-map-close], [data-hosted-sectors-open], [data-sector-land], [data-hosted-sectors-enter], [data-hosted-sectors-leave]")) close();
+    });
+    document.body.appendChild(created);
+    el = created;
+    return created;
   };
 
   const render = (): void => {
@@ -53,25 +74,16 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
   };
 
   const open = async (): Promise<void> => {
-    rows = await deps.loadRows().catch(() => [] as SectorListRow[]);
-    if (!sectorMapShown(rows)) {
+    const seq = ++openSeq;
+    mountEl().innerHTML = `${headerHtml()}<p class="respawn-summary sector-map-loading" role="status">Loading sectors…</p>`;
+    const loaded = await deps.loadRows().catch(() => [] as SectorListRow[]);
+    if (seq !== openSeq) return;
+    if (!sectorMapShown(loaded)) {
       close();
       deps.openHostedList();
       return;
     }
-    if (!el) {
-      el = document.createElement("div");
-      el.id = SECTOR_MAP_OVERLAY_ID;
-      el.className = "sector-map-overlay";
-      el.setAttribute("role", "dialog");
-      el.setAttribute("aria-label", "Sector Map");
-      el.addEventListener("click", (event) => {
-        if (!(event.target instanceof Element)) return;
-        // Leaving for another sector, funding or "My sectors": the map steps aside for what follows.
-        if (event.target.closest("[data-sector-map-close], [data-hosted-sectors-open], [data-sector-land]")) close();
-      });
-      document.body.appendChild(el);
-    }
+    rows = loaded;
     selectedKey = "";
     render();
   };

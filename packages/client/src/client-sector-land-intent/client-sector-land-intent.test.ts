@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LAND_INTENT_STORAGE_KEY,
   LAND_INTENT_TTL_MS,
   landFromIntent,
   readLandIntent,
+  resetPageLandIntent,
+  takePageLandIntent,
   sectorTargetOf,
   writeLandIntent
 } from "./client-sector-land-intent.js";
@@ -20,6 +22,8 @@ const memoryStorage = () => {
 
 const here = { target: "public", seasonId: "season-9" };
 
+beforeEach(() => resetPageLandIntent());
+
 // docs/sector-map-plan.md §4.2: Land here on another sector reloads onto it and lands without a second click.
 describe("land intent", () => {
   it("names this page's server: its hosted sector, else the public one", () => {
@@ -35,6 +39,9 @@ describe("land intent", () => {
     expect(joinSeason).toHaveBeenCalledTimes(1);
     expect(storage.items.has(LAND_INTENT_STORAGE_KEY)).toBe(false);
     expect(landFromIntent({ storage, here, nowMs: 2_000, joinSeason })).toBe(false);
+    // A note written later on the same page (an Enter that failed) is not this page's.
+    writeLandIntent(storage, { target: "public", seasonId: "season-9", createdAt: 1_000 });
+    expect(landFromIntent({ storage, here, nowMs: 2_000, joinSeason })).toBe(false);
     expect(joinSeason).toHaveBeenCalledTimes(1);
   });
 
@@ -45,6 +52,7 @@ describe("land intent", () => {
       [{ target: "public", seasonId: "season-8", createdAt: 0 }, 10],
       [{ target: "public", seasonId: "season-9", createdAt: 100 }, 10]
     ] as const) {
+      resetPageLandIntent();
       const storage = memoryStorage();
       writeLandIntent(storage, intent);
       const joinSeason = vi.fn(() => true);
@@ -54,11 +62,19 @@ describe("land intent", () => {
     }
   });
 
-  it("keeps the note while JoinSeason cannot be sent yet (not signed in)", () => {
+  it("keeps the note for this page while JoinSeason cannot be sent yet (not signed in)", () => {
     const storage = memoryStorage();
     writeLandIntent(storage, { target: "public", seasonId: "season-9", createdAt: 1_000 });
     expect(landFromIntent({ storage, here, nowMs: 1_500, joinSeason: () => false })).toBe(false);
-    expect(readLandIntent(storage)).toEqual({ target: "public", seasonId: "season-9", createdAt: 1_000 });
+    expect(landFromIntent({ storage, here, nowMs: 1_600, joinSeason: () => true })).toBe(true);
+  });
+
+  it("takes the note off storage once per page, even when the join card never shows", () => {
+    // Regression: a note left behind (House already here, or a failed Enter) landed a later visit with no join card.
+    const storage = memoryStorage();
+    writeLandIntent(storage, { target: "hosted:s1", seasonId: "h1", createdAt: 1_000 });
+    expect(takePageLandIntent(storage)?.target).toBe("hosted:s1");
+    expect(readLandIntent(storage)).toBeUndefined();
   });
 
   it("ignores a damaged note and survives blocked storage", () => {

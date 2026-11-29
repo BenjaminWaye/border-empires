@@ -20,7 +20,7 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "With two or more Sector Contests, choose where to land on a map of the frontier",
       "Each sector's card shows its day, landing manpower and top five Houses",
       "Land here on another sector lands you there without asking again",
-      "Settings: Sectors opens the map to switch sector; your House stays where you left it"
+      "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
     ]
   }
 ];

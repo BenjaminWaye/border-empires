@@ -10,6 +10,7 @@ import { hostedSectorsEnabled, safeSessionStorage } from "../client-hosted-secto
 import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-panel.js";
 import { mountSectorMapOverlay } from "../client-sector-map/client-sector-map-overlay.js";
 import { canFundSectors, loadSectorList } from "../client-sector-list/client-sector-list-loader.js";
+import { takePageLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
 import { mountRallyInvitePanel, mountRallyNewPanel } from "../client-rally-links/client-rally-links.js";
 import { mountGalaxyView } from "../client-galaxy-view/client-galaxy-view.js";
 import { mountSpaceView } from "../client-space-view/client-space-view.js";
@@ -23,6 +24,8 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
   mountGalaxyView(firebaseAuth ? { firebaseAuth, wsUrl } : { wsUrl });
   mountSpaceView({ state, firebaseAuth, wsUrl });
   if (hostedSectorsEnabled(Capacitor.isNativePlatform())) {
+    // Land here's note is this page load's only: take it off storage now (client-sector-land-intent.ts).
+    takePageLandIntent(safeSessionStorage());
     const hostname = window.location.hostname.toLowerCase();
     const hostedPanel = mountHostedSectorsPanel({
       api: createHostingApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() }),

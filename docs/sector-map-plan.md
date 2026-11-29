@@ -256,6 +256,13 @@ together (`packages/client/src/client-sector-map/`,
 - Hosted sectors of another map size are still left out of the list
   (`hostedSectorFitsThisBuild`), so the Small-map navigation in phase 2 is
   not needed yet; it comes with Small-map builds.
+- **Land here** lands on arrival only when its card showed the whole warning
+  (board read, contest active, a landing site left); otherwise the button is
+  **Go there** and the other server's join card asks as usual. The board
+  gained `leaderTiles` so the card's difficulty matches the join card's.
+- The land intent is taken off `sessionStorage` once per page load at boot,
+  whatever happens next, so a note left behind (a failed Enter, a page where
+  the player already had a House) never lands a later visit unasked.
 - The in-game **Sectors** button opens **My sectors** when there are fewer
   than two sectors, and the map links to it, since invites, funding and
   withdrawals live there.

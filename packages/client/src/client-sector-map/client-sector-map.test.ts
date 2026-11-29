@@ -4,7 +4,7 @@ import { buildSectorListRows, type SectorBoard } from "../client-sector-list/cli
 import { placeSectorMarkers, sectorMapShown, selectedSectorRow } from "./client-sector-map-model.js";
 import { sectorCardHtml } from "./client-sector-map-card.js";
 import { renderJoinSeasonOverlay } from "../client-join-season-overlay.js";
-import { LAND_INTENT_STORAGE_KEY, readLandIntent, writeLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
+import { LAND_INTENT_STORAGE_KEY, readLandIntent, resetPageLandIntent, writeLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
 import { createSectorMapOverlay } from "./client-sector-map-overlay.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,7 +14,7 @@ const board = (overrides: Partial<SectorBoard> = {}): SectorBoard => ({ status: 
 const twoSectors = () => buildSectorListRows({
   publicBoard: board({ seasonId: "season-9" }),
   hostedSectors: [{ sectorId: "s1", state: "open", title: "Islands, standard map" }],
-  hostedBoards: new Map([["s1", board({ seasonId: "hosted-1", startedAt: Date.now() - 2 * DAY_MS, standings: [{ rank: 1, name: "<b>House Vaer</b>", score: 1234 }] })]])
+  hostedBoards: new Map([["s1", board({ seasonId: "hosted-1", startedAt: Date.now() - 2 * DAY_MS, leaderTiles: 620, standings: [{ rank: 1, name: "<b>House Vaer</b>", score: 1234 }] })]])
 });
 
 const makeState = (overrides: Record<string, unknown> = {}) => ({
@@ -35,6 +35,7 @@ const mount = (state: ReturnType<typeof makeState>, joinSeason: () => boolean = 
 };
 
 afterEach(() => {
+  resetPageLandIntent();
   window.sessionStorage.clear();
   document.body.innerHTML = "";
   document.body.classList.remove("season-lobby-active");
@@ -86,8 +87,23 @@ describe("sector card", () => {
     expect(html).not.toContain("<b>House Vaer");
     expect(html).toContain('data-hosted-sectors-enter="s1"');
     expect(html).toContain('data-sector-land="hosted:s1"');
-    // A hosted sector runs one contest: it never suggests waiting for the next.
+    // This card has no wait button, so it never suggests waiting.
     expect(html).not.toContain("wait for the next");
+    // Difficulty by the leader's size, as the join card says it: day 3 with a 620-tile leader is high, not low.
+    expect(html).toContain('data-contest-difficulty="high"');
+  });
+
+  it("only goes there, without landing on arrival, when the card could not show the warning", () => {
+    // Regression: a sector whose board could not be read offered Land here, which landed with no warning at all.
+    const [, unread] = buildSectorListRows({ publicBoard: board(), hostedSectors: [{ sectorId: "s1", state: "open", title: "Unread" }] });
+    const unreadHtml = sectorCardHtml(unread!, Date.now());
+    expect(unreadHtml).toContain(">Go there<");
+    expect(unreadHtml).toContain('data-hosted-sectors-enter="s1"');
+    expect(unreadHtml).not.toContain("data-sector-land");
+    const [, pending] = buildSectorListRows({ publicBoard: board(), hostedSectors: [{ sectorId: "s1", state: "open", title: "Pending" }], hostedBoards: new Map([["s1", board({ status: "pending", seasonId: "h1" })]]) });
+    expect(sectorCardHtml(pending!, Date.now())).not.toContain("data-sector-land");
+    const [, noSite] = buildSectorListRows({ publicBoard: board(), hostedSectors: [{ sectorId: "s1", state: "open", title: "No site" }], hostedBoards: new Map([["s1", board({ seasonId: "h1", startedAt: 1, noLandingSite: true })]]) });
+    expect(sectorCardHtml(noSite!, Date.now())).not.toContain("data-sector-land");
   });
 
   it("offers no landing on a full sector", () => {
@@ -123,6 +139,28 @@ describe("join card on the Sector Map", () => {
     expect(overlayEl.querySelector("#sector-card-title")?.textContent).toBe("Islands, standard map");
     (overlayEl.querySelector("[data-sector-land]") as HTMLButtonElement).click();
     expect(readLandIntent(window.sessionStorage)).toMatchObject({ target: "hosted:s1", seasonId: "hosted-1" });
+    // Back returns to this sector's join card, where Land now and Wait live.
+    (overlayEl.querySelector('.sector-card [data-sector-map-select="public"]') as HTMLButtonElement).click();
+    expect(overlayEl.querySelector("#join-season-confirm")?.textContent?.trim()).toBe("Land now");
+  });
+
+  it("keeps the join card's own buttons working on the map", () => {
+    const state = makeState();
+    const joinSeason = vi.fn(() => true);
+    const { overlayEl } = mount(state, joinSeason);
+    (overlayEl.querySelector("#join-season-wait") as HTMLButtonElement).click();
+    expect(state.joinSeasonWaiting).toBe(true);
+    (overlayEl.querySelector("#join-season-confirm") as HTMLButtonElement).click();
+    expect(joinSeason).toHaveBeenCalledTimes(1);
+    expect(state.joinSeasonPending).toBe(true);
+  });
+
+  it("opens on this page's sector again after the card was closed", () => {
+    const state = makeState({ sectorMapSelectedKey: "hosted:s1" });
+    const { renderHud } = mount(state);
+    state.joinSeasonOverlayOpen = false;
+    renderHud();
+    expect(state.sectorMapSelectedKey).toBe("");
   });
 
   it("drops the Sectors tab from the waiting view, since the map is the list", () => {
@@ -158,11 +196,27 @@ describe("Sectors in game", () => {
     await overlay.open();
     const el = document.getElementById("sector-map-overlay")!;
     expect(el.querySelector("[data-sector-card]")?.textContent).toContain("You are here");
+    // The House is already here: no late-join warning on its own card.
+    expect(el.querySelector("[data-sector-card]")?.textContent).not.toContain("extra manpower");
     expect(el.querySelector("[data-sector-land]")).toBeNull();
     (el.querySelector('[data-sector-map-select="hosted:s1"]') as HTMLButtonElement).click();
     (el.querySelector("[data-sector-land]") as HTMLButtonElement).click();
     expect(readLandIntent(window.sessionStorage)?.target).toBe("hosted:s1");
     expect(overlay.isOpen()).toBe(false);
+  });
+
+  it("shows loading at once and stays closed when closed before the sectors arrive", async () => {
+    // Regression: the map popped up after the player had closed it while it loaded.
+    let resolve: (rows: ReturnType<typeof twoSectors>) => void = () => undefined;
+    const openHostedList = vi.fn();
+    const overlay = createSectorMapOverlay({ loadRows: () => new Promise((done) => { resolve = done; }), openHostedList, canFund: () => false });
+    const opening = overlay.open();
+    expect(document.getElementById("sector-map-overlay")?.textContent).toContain("Loading sectors");
+    overlay.close();
+    resolve(twoSectors());
+    await opening;
+    expect(document.getElementById("sector-map-overlay")).toBeNull();
+    expect(openHostedList).not.toHaveBeenCalled();
   });
 
   it("opens My sectors instead when there is nothing to choose", async () => {
