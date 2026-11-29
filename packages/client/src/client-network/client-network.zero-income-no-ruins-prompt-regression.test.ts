@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+// Regression: a zero-income PLAYER_UPDATE used to pop a "Maybe your empire is
+// in ruins" modal with a reload-to-respawn button. Zero income does not mean
+// elimination; real eliminations arrive as a respawn notice and open the
+// "Your empire fell" overlay. The guess-modal was removed; this pins both.
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { showCaptureAlert } from "../client-alerts/client-alerts.js";
 import { createInitialState } from "../client-state/client-state.js";
-
-const maybeShowRuinsPrompt = vi.fn();
-vi.mock("../client-ruins-prompt.js", () => ({ maybeShowRuinsPrompt: (...args: unknown[]) => maybeShowRuinsPrompt(...args) }));
-
-const { bindClientNetwork } = await import("./client-network.js");
+import { bindClientNetwork } from "./client-network.js";
 
 class FakeWebSocket {
   static readonly OPEN = 1;
@@ -90,36 +90,52 @@ const bind = (state: any, ws: FakeWebSocket) => {
   } as any);
 };
 
-describe("PLAYER_UPDATE ruins prompt lobby guard", () => {
-  it("does not suggest a respawn while still waiting in the pre-game lobby", () => {
-    const state = createState();
-    state.me = "player-1";
-    state.needsSeasonJoin = true;
-    const ws = new FakeWebSocket();
-    bind(state, ws);
+const fakeElement = (): Record<string, unknown> => ({
+  style: {},
+  setAttribute: vi.fn(),
+  appendChild: vi.fn(),
+  addEventListener: vi.fn(),
+  querySelector: vi.fn(() => null),
+  focus: vi.fn()
+});
 
-    ws.emit("message", {
-      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0 })
-    });
-
-    expect(maybeShowRuinsPrompt).not.toHaveBeenCalled();
+/** Minimal DOM so any modal mounted on document.body is observable in node. */
+const stubDocument = () => {
+  const appendChild = vi.fn();
+  vi.stubGlobal("document", {
+    body: { appendChild },
+    createElement: vi.fn(fakeElement),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn()
   });
+  return appendChild;
+};
 
-  it("does not suggest a respawn while a season is pending", () => {
-    const state = createState();
-    state.me = "player-1";
-    state.seasonPending = true;
-    const ws = new FakeWebSocket();
-    bind(state, ws);
+const eliminatedNotice = {
+  id: "respawn-1",
+  at: 1_000,
+  reasonCode: "eliminated",
+  title: "Empire fell",
+  summary: "",
+  detail: "",
+  triggerEvent: "territory_lost",
+  playerId: "player-1",
+  playerName: "Player One",
+  previousTerritoryTiles: 0,
+  previousTerritoryStrength: 0,
+  previousExposure: 0,
+  wasEliminated: true,
+  respawnPending: false,
+  spawnTileKey: "12,34"
+};
 
-    ws.emit("message", {
-      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0 })
-    });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-    expect(maybeShowRuinsPrompt).not.toHaveBeenCalled();
-  });
-
-  it("still suggests a respawn once the season has started and income drops to zero", () => {
+describe("PLAYER_UPDATE with zero income", () => {
+  it("does not mount a guess-the-elimination modal once the season is live", () => {
+    const appendChild = stubDocument();
     const state = createState();
     state.me = "player-1";
     state.needsSeasonJoin = false;
@@ -127,10 +143,24 @@ describe("PLAYER_UPDATE ruins prompt lobby guard", () => {
     const ws = new FakeWebSocket();
     bind(state, ws);
 
+    ws.emit("message", { data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0 }) });
+
+    expect(appendChild).not.toHaveBeenCalled();
+    expect(state.respawnOverlayOpen).toBe(false);
+  });
+
+  it("opens the empire-fell overlay when the server reports an elimination", () => {
+    stubDocument();
+    const state = createState();
+    state.me = "player-1";
+    const ws = new FakeWebSocket();
+    bind(state, ws);
+
     ws.emit("message", {
-      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0 })
+      data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0, respawnNotice: eliminatedNotice })
     });
 
-    expect(maybeShowRuinsPrompt).toHaveBeenCalledTimes(1);
+    expect(state.respawnOverlayOpen).toBe(true);
+    expect(state.respawnNotice?.reasonCode).toBe("eliminated");
   });
 });
