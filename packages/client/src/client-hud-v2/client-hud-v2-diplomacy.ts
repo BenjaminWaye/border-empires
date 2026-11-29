@@ -13,6 +13,8 @@ import { offeredTruceEndsAt } from "../client-diplomacy-trade/client-treaty-requ
 import { acceptTruceLabel, offeredTruceLength } from "../client-truce-offer-length/client-truce-offer-length.js";
 import { isTruceEndingSoon, truceCanExtend, truceTimeLeftLabel, trucesEndingSoon } from "../client-truce-ending/client-truce-ending.js";
 import { allyStatusLabel, incomingAllianceLabel, sentAllianceLabel, type FealtyLookup } from "../client-fealty/client-fealty.js";
+import { houseCardMarksHtml } from "../client-house-threads/client-house-thread-html.js";
+import type { HouseActivity } from "@border-empires/shared";
 
 export type DiplomacyListInput = {
   resourceOffers?: readonly import("@border-empires/shared").ResourceTradeOffer[];
@@ -34,6 +36,9 @@ export type DiplomacyListInput = {
   colorOf: (playerId: string) => string | undefined;
   /** A House's crest (cosmetic); its initial shows when unset. */
   crestOf?: (playerId: string) => CrestCosmeticId | undefined;
+  /** "Active recently" (client-house-thread-state.ts houseActivityOf) and unread messages, shown on each card. */
+  activityOf?: (playerId: string) => HouseActivity | undefined;
+  unreadOf?: (playerId: string) => number;
   nowMs: number;
 };
 
@@ -139,6 +144,8 @@ const endingRow = (truce: ActiveTruceView, input: DiplomacyListInput): string =>
 export const unmetRankedEmpires = (input: DiplomacyListInput, listed: ReadonlySet<string>): Array<{ id: string; name: string; tiles: number }> =>
   input.leaderboard.filter((e) => e.id !== input.me && !e.id.startsWith("barbarian") && !listed.has(e.id)).map((e) => ({ id: e.id, name: input.nameOf(e.id) || e.name || "Empire", tiles: e.tiles }));
 
+const cardMarks = (id: string, input: DiplomacyListInput): string => houseCardMarksHtml(input.activityOf?.(id), input.unreadOf?.(id) ?? 0);
+
 export const diplomacyListHtml = (input: DiplomacyListInput): string => {
   const requests = [
     ...(input.resourceOffers ?? []).map(row => {
@@ -158,14 +165,14 @@ export const diplomacyListHtml = (input: DiplomacyListInput): string => {
   const unmetHtml = unmet.length > 0
     ? `<section class="v2d-grid-wrap"><h2 class="v2s-h2">Not met yet · ${unmet.length}</h2><div class="v2d-grid">${unmet.map((e) => `<button type="button" class="v2d-emp v2d-emp-met" data-v2-dip-open="${esc(e.id)}">
         ${crest(e.name, e.id, input, " v2d-crest-lg")}${empireCardNameHtml(e.name)}
-        <span class="v2d-emp-stance">Not met</span><span class="v2d-emp-tiles">${garrisonedTilesLabel(e.tiles)}</span>
+        <span class="v2d-emp-stance">Not met</span><span class="v2d-emp-tiles">${garrisonedTilesLabel(e.tiles)}</span>${cardMarks(e.id, input)}
       </button>`).join("")}</div></section>`
     : "";
   // The empty note sits outside the grid: as a grid cell it was one 104px column wide (playtest 2026-11-12).
   const grid = empires.length > 0
     ? `<div class="v2d-grid">${empires.map((e) => `<button type="button" class="v2d-emp v2d-emp-${e.stance.kind}${e.stance.ending ? " v2d-emp-ending" : ""}" data-v2-dip-open="${esc(e.id)}">
         ${crest(e.name, e.id, input, " v2d-crest-lg")}${empireCardNameHtml(e.name)}
-        <span class="v2d-emp-stance">${esc(e.stance.label)}</span><span class="v2d-emp-tiles">${e.tiles !== undefined ? garrisonedTilesLabel(e.tiles) : ""}</span>
+        <span class="v2d-emp-stance">${esc(e.stance.label)}</span><span class="v2d-emp-tiles">${e.tiles !== undefined ? garrisonedTilesLabel(e.tiles) : ""}</span>${cardMarks(e.id, input)}
       </button>`).join("")}</div>`
     : `<div class="v2s-empty">No empires met yet${unmet.length > 0 ? ". You can still offer a deal to any empire below." : ""}</div>`;
   // One scrolling column (data-v2-scroll keeps its place across repaints). Playtest 2026-11-13: each
@@ -190,11 +197,12 @@ export const dealSkeletonHtml = (targetName: string, facts = "", targetId?: stri
     ? `<button type="button" class="v2d-deal-with v2d-deal-profile" data-hud-v2-profile="${esc(targetId)}" title="View ${esc(targetName)}'s profile">${esc(targetName)}</button>`
     : `<span class="v2d-deal-with">${esc(targetName)}</span>`;
   const profileLink = targetId ? `<button type="button" class="v2s-btn v2s-btn-sm v2s-btn-ghost v2d-deal-profile-link" data-hud-v2-profile="${esc(targetId)}">Profile ▸</button>` : "";
-  return `<div class="v2d-deal-nav"><button type="button" class="v2s-link" data-v2-dip-back>◁ All empires</button>${name}${facts ? `<span class="v2d-deal-facts">${esc(facts)}</span>` : ""}${profileLink}</div>
+  return `<div class="v2d-deal-nav"><button type="button" class="v2s-link" data-v2-dip-back>◁ All empires</button>${name}${facts ? `<span class="v2d-deal-facts">${esc(facts)}</span>` : ""}<span id="v2d-thread-tab"></span>${profileLink}</div>
    <div id="v2d-pact"></div>
    <div class="v2d-deal">
      <section class="v2d-terms" id="v2s-dip-host" aria-label="Deal"></section>
-   </div>`;
+   </div>
+   <section class="v2h-thread" id="v2h-thread" aria-label="Messages"></section>`;
 };
 
 /** Answer to an offer in the list: accept or decline one sent to you, or withdraw (CANCEL) one you sent. */

@@ -116,7 +116,9 @@ for a pending or completed deletion. Erasure then deletes the account's
 `public_profile_links` row.
 
 The tool deletes profiles, bindings, telemetry, queued commands, invitations,
-owned and selected cosmetics ([`../cosmetics.md`](../cosmetics.md)) and
+owned and selected cosmetics ([`../cosmetics.md`](../cosmetics.md)), every
+House message thread the account was part of (`social_house_thread_entries`,
+both sides' messages and offers, and `social_house_thread_reads`) and
 private per-account rows. Shared world checkpoints, event logs, season summaries,
 social relationships and galaxy history retain consistent **random replacement
 identifiers**, with account names removed. This preserves other players' world

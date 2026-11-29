@@ -1,0 +1,75 @@
+import { HOUSE_MESSAGE_MAX_LENGTH, type HouseActivity, type HouseThreadEntry, type HouseThreadOfferKind } from "@border-empires/shared";
+
+import type { HouseThreadView } from "./client-house-thread-state.js";
+
+// Markup for per-House threads: the activity dot and unread count on a House card, the Messages tab in that
+// House's deal, and the thread itself (messages, offers inline with their notes, and the composer).
+// Everything a player typed is escaped; nothing here is markup from the wire.
+
+const esc = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const ACTIVITY_LABEL: Record<HouseActivity, string> = { today: "Active today", week: "Active this week" };
+
+/** The "active recently" dot; nothing when the House hasn't been seen this week. */
+export const houseActivityDotHtml = (activity: HouseActivity | undefined): string =>
+  activity ? `<span class="v2h-dot v2h-dot-${activity}" title="${ACTIVITY_LABEL[activity]}" role="img" aria-label="${ACTIVITY_LABEL[activity]}"></span>` : "";
+
+/** A House card's marks: the activity dot and, when there are any, its unread messages. */
+export const houseCardMarksHtml = (activity: HouseActivity | undefined, unread: number): string => {
+  const count = unread > 0 ? `<span class="v2h-unread" aria-label="${unread} unread message${unread === 1 ? "" : "s"}">${unread > 99 ? "99+" : unread}</span>` : "";
+  return activity || count ? `<span class="v2h-card-marks">${houseActivityDotHtml(activity)}${count}</span>` : "";
+};
+
+/** The deal's Messages / Deal switch. */
+export const houseThreadTabHtml = (open: boolean, unread: number): string =>
+  `<button type="button" class="v2s-btn v2s-btn-sm${open ? " v2s-btn-primary" : ""} v2h-tab" data-v2-thread-toggle aria-pressed="${open}">${open ? "◁ Deal" : `Messages${unread > 0 ? ` · ${unread}` : ""}`}</button>`;
+
+const OFFER_TEXT: Record<HouseThreadOfferKind, string> = { truce: "offered a truce", alliance: "offered an alliance", trade: "offered a resource trade" };
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const pad = (n: number): string => String(n).padStart(2, "0");
+
+/** "14:05" today, "Mon 14:05" before that (the viewer's local time). */
+export const houseThreadTimeLabel = (at: number, nowMs: number): string => {
+  const when = new Date(at);
+  const now = new Date(nowMs);
+  const time = `${pad(when.getHours())}:${pad(when.getMinutes())}`;
+  return when.toDateString() === now.toDateString() ? time : `${WEEKDAYS[when.getDay()]} ${time}`;
+};
+
+const entryHtml = (entry: HouseThreadEntry, input: { me: string; nameOf: (id: string) => string; nowMs: number }): string => {
+  const mine = entry.fromPlayerId === input.me;
+  const who = mine ? "You" : input.nameOf(entry.fromPlayerId) || "Empire";
+  const when = `<time class="v2h-time">${houseThreadTimeLabel(entry.at, input.nowMs)}</time>`;
+  if (entry.kind === "offer") {
+    const what = OFFER_TEXT[entry.offer ?? "truce"];
+    const note = entry.text ? `<q class="v2h-offer-note">${esc(entry.text)}</q>` : "";
+    return `<li class="v2h-offer"><span><b>${esc(who)}</b> ${what}</span>${note}${when}</li>`;
+  }
+  return `<li class="v2h-msg ${mine ? "v2h-mine" : "v2h-theirs"}"><span class="v2h-text">${esc(entry.text ?? "")}</span>${when}</li>`;
+};
+
+/** The thread, oldest first; a note when it is empty or still loading. */
+export const houseThreadListHtml = (view: HouseThreadView | undefined, input: { me: string; otherName: string; nameOf: (id: string) => string; nowMs: number }): string => {
+  if (!view) return `<p class="v2h-empty">Loading…</p>`;
+  if (view.entries.length === 0) return `<p class="v2h-empty">No messages with ${esc(input.otherName)} yet.</p>`;
+  return `<ol class="v2h-entries">${view.entries.map((entry) => entryHtml(entry, input)).join("")}</ol>`;
+};
+
+/** The input, or the one line saying why there is none (an AI House, a guest viewer). */
+export const houseThreadComposerHtml = (view: HouseThreadView | undefined): string => {
+  if (!view) return "";
+  if (!view.canMessage) return `<p class="v2h-blocked">${esc(view.blockedReason ?? "You can't message this House.")}</p>`;
+  return `<form class="v2h-composer" data-v2-thread-form>
+    <textarea id="v2h-input" class="v2h-input" rows="2" maxlength="${HOUSE_MESSAGE_MAX_LENGTH}" placeholder="Message" aria-label="Message"></textarea>
+    <button type="submit" class="v2s-btn v2s-btn-primary v2s-btn-sm" data-v2-thread-send>Send</button>
+  </form>`;
+};
+
+/** Why the last message didn't go, under the composer. */
+export const houseThreadStatusHtml = (view: HouseThreadView | undefined): string =>
+  view?.refusal ? `<p class="v2h-refusal" role="alert">${esc(view.refusal)}</p>` : "";
+
+/** The thread's frame inside the deal view; its parts are filled by id. */
+export const HOUSE_THREAD_SKELETON = `<div class="v2h-list" id="v2h-list"></div><div id="v2h-status"></div><div id="v2h-composer"></div>`;

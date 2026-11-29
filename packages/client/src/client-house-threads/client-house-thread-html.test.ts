@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  houseCardMarksHtml,
+  houseThreadComposerHtml,
+  houseThreadListHtml,
+  houseThreadTabHtml,
+  houseThreadTimeLabel
+} from "./client-house-thread-html.js";
+
+const input = { me: "p1", otherName: "Linnea", nameOf: (id: string) => (id === "p2" ? "Linnea" : ""), nowMs: new Date(2026, 10, 29, 18, 0).getTime() };
+
+describe("house thread markup", () => {
+  it("escapes message text and shows offers inline with their notes", () => {
+    const html = houseThreadListHtml({
+      canMessage: true,
+      entries: [
+        { id: 1, fromPlayerId: "p2", at: input.nowMs, kind: "message", text: "<img src=x onerror=alert(1)>" },
+        { id: 2, fromPlayerId: "p1", at: input.nowMs, kind: "offer", offer: "alliance", text: "Together & strong" },
+        { id: 3, fromPlayerId: "p2", at: input.nowMs, kind: "offer", offer: "trade" }
+      ]
+    }, input);
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(html).toContain("<b>You</b> offered an alliance");
+    expect(html).toContain("Together &amp; strong");
+    expect(html).toContain("<b>Linnea</b> offered a resource trade");
+    expect(html).toContain("v2h-theirs");
+  });
+
+  it("says when a thread is empty or still loading", () => {
+    expect(houseThreadListHtml({ canMessage: true, entries: [] }, input)).toContain("No messages with Linnea yet.");
+    expect(houseThreadListHtml(undefined, input)).toContain("Loading");
+  });
+
+  it("hides the input with a one-line reason for an AI House", () => {
+    expect(houseThreadComposerHtml({ canMessage: false, blockedReason: "AI Houses don't read messages.", entries: [] })).toBe(`<p class="v2h-blocked">AI Houses don't read messages.</p>`);
+    const composer = houseThreadComposerHtml({ canMessage: true, entries: [] });
+    expect(composer).toContain(`maxlength="280"`);
+    expect(composer).toContain("data-v2-thread-send");
+  });
+
+  it("marks House cards with a coarse activity dot and unread count", () => {
+    expect(houseCardMarksHtml(undefined, 0)).toBe("");
+    expect(houseCardMarksHtml("today", 0)).toContain(`aria-label="Active today"`);
+    expect(houseCardMarksHtml("week", 3)).toContain(`aria-label="Active this week"`);
+    expect(houseCardMarksHtml(undefined, 3)).toContain(">3<");
+    expect(houseThreadTabHtml(false, 2)).toContain("Messages · 2");
+    expect(houseThreadTabHtml(true, 0)).toContain("Deal");
+  });
+
+  it("labels times as the clock today and with the weekday before", () => {
+    expect(houseThreadTimeLabel(new Date(2026, 10, 29, 9, 5).getTime(), input.nowMs)).toBe("09:05");
+    expect(houseThreadTimeLabel(new Date(2026, 10, 27, 23, 59).getTime(), input.nowMs)).toBe("Fri 23:59");
+  });
+});

@@ -6,6 +6,7 @@ import type {
 } from "../client-types.js";
 import type { CareerStatsView, GalaxyHoldingsView, SocialPublicView, TruceBreakView } from "../client-player-profile/client-player-profile-types.js";
 import type { HouseChargeCardView } from "../client-house-charges/client-house-charge-cards.js";
+import { createInitialHouseThreadState } from "../client-house-threads/client-house-thread-state.js";
 
 /**
  * Alliance/truce/profile client state, extracted out of client-state.ts
@@ -46,5 +47,7 @@ export const createInitialSocialState = () => ({
   houseChargeCardsByPlayerId: new Map<string, HouseChargeCardView[] | "loading">(),
   // Same lifecycle/caching semantics as galaxyHoldingsByPlayerId above, for
   // GET /hq/social/by-player/:playerId (current-season allies/truces).
-  socialViewByPlayerId: new Map<string, SocialPublicView | "loading">()
+  socialViewByPlayerId: new Map<string, SocialPublicView | "loading">(),
+  // Per-House message threads: unread counts, activity and opened threads (client-house-threads/).
+  ...createInitialHouseThreadState()
 });

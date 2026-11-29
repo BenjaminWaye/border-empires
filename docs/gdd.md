@@ -52,6 +52,11 @@ When features compete for attention, time or screen space, this order decides:
 1. **Optimising and developing your own territory.**
 2. **Strategic conflict at your borders.**
 3. **Social and diplomatic play:** alliances, truces, ganging up on the leader.
+   (2026-11-29, owner decision, First-15 round 4: rulers can message each
+   other one House at a time, from that House's Diplomacy card, with offers
+   shown in the same thread. No bloc or global chat. AI Houses don't take
+   messages and say so, a deliberate exception to "AI Houses are rivals, not
+   filler" below. See `game-mechanics.md`, "House messages".)
 4. **Exploration and discovery.**
 
 ## 4. Pillars
