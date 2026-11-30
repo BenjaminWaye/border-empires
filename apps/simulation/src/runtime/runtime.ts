@@ -175,7 +175,7 @@ import {
   type RuntimeTileYieldEconomyContext,
   type PersistenceLogStats,
   type SimulationPersistence,
-  type SimulationRuntimeOptions,
+  type SimulationRuntimeOptions, type RuntimeRespawnMetricHooks,
   type SimulationTileWireDelta,
   type StrategicResourceKey
 } from "../runtime-types.js";
@@ -603,8 +603,7 @@ export class SimulationRuntime {
   private readonly onMusterRemoteBlockedBarbarian: (() => void) | undefined;
   private readonly onAutoFillTiles: ((count: number) => void) | undefined;
   private readonly onUpkeepNettedWhileIncomePaused: ((playerId: string) => void) | undefined;
-  private readonly onAuthRecoveryRespawn: (() => void) | undefined;
-  private readonly onAuthRecoveryRespawnGuarded: (() => void) | undefined;
+  private readonly respawnMetricHooks: RuntimeRespawnMetricHooks;
   // Index of unowned LAND tiles with a town, dock, or resource — navigation
   // beacons for AI directional expansion. Maintained in replaceTileState via
   // refreshNeutralBeaconIndexForTileImpl; rebuilt from this.state.tiles in the
@@ -769,8 +768,8 @@ export class SimulationRuntime {
     });
     this.onAutoFillTiles = options.onAutoFillTiles;
     this.onUpkeepNettedWhileIncomePaused = options.onUpkeepNettedWhileIncomePaused;
-    this.onAuthRecoveryRespawn = options.onAuthRecoveryRespawn;
-    this.onAuthRecoveryRespawnGuarded = options.onAuthRecoveryRespawnGuarded;
+    const { onAuthRecoveryRespawn, onAuthRecoveryRespawnGuarded, onSpawnAiBandPick } = options;
+    this.respawnMetricHooks = { onAuthRecoveryRespawn, onAuthRecoveryRespawnGuarded, onSpawnAiBandPick };
     this.commandTrace = options.commandTrace;
     this.onOwnershipChange = options.onOwnershipChange; this.isPlayerSubscribed = options.isPlayerSubscribed;
     this.onVisibilityAudit = options.onVisibilityAudit;
@@ -1258,8 +1257,9 @@ export class SimulationRuntime {
       playerManpowerCap: (player) => this.playerManpowerCap(player),
       grantLandingReserve: (player) => grantRespawnLandingReserveImpl(this.manpowerEconomyContext(), player),
       topCaptorOf: (playerId) => this.activityLogs.topCaptorOf(playerId),
-      incrementAuthRecoveryRespawn: () => this.onAuthRecoveryRespawn?.(),
-      incrementAuthRecoveryRespawnGuarded: () => this.onAuthRecoveryRespawnGuarded?.(),
+      incrementAuthRecoveryRespawn: () => this.respawnMetricHooks.onAuthRecoveryRespawn?.(),
+      incrementAuthRecoveryRespawnGuarded: () => this.respawnMetricHooks.onAuthRecoveryRespawnGuarded?.(),
+      onAiHouseBandPick: (path) => this.respawnMetricHooks.onSpawnAiBandPick?.(path),
       // reachBorder is reassigned on every anchor activation, so it is read lazily per lookup.
       ...this.spawnPlacementIndex.spawnSearchLookups(this.state.tiles, (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y))
     };
