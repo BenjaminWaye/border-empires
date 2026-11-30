@@ -17,7 +17,7 @@ export const AI_HOUSE_BAND_MAX_DISTANCE = 35;
 export const AI_HOUSE_BAND_TARGET_DISTANCE = 27;
 
 /**
- * Which rule placed a human join: "band" (a site inside 20-35), "nearest_band"
+ * Which rule placed a human landing (a join or a knock-out re-landing): "band" (a site inside 20-35), "nearest_band"
  * (no site in the band; the one whose AI distance is nearest it) or "no_ai"
  * (no AI House on the map; the old farthest-from-every-empire pick).
  */

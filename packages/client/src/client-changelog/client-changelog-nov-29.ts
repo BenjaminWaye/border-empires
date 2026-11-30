@@ -62,6 +62,15 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "With no AI House on the map you still land as far from every empire as possible"
     ]
   },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796033438743,
+    title: "Redeploy lands near a rival House too",
+    why: "After a knock-out, Redeploy still put your House as far from every empire as the map allowed, unlike a new join.",
+    changes: [
+      "Redeploying after a knock-out lands you 20-35 tiles from the nearest AI House, the same as joining"
+    ]
+  },
   { ...STARTING_COLOUR_ENTRY, createdAt: 1796034123317, },
   { ...TWO_D_NOTICE_AUTO_DISMISS_ENTRY, createdAt: 1796035016484, },
 ];
