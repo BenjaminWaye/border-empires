@@ -223,17 +223,17 @@ describe("createSeededAiDiplomacyResponder alliance offers", () => {
   });
 
   // No size for the AI on its leaderboard: it can't tell whether it would lead the bloc, so it doesn't guess.
-  it("declines an alliance while its leaderboard can't vouch for its size", async () => {
-    const { deps, acceptAlliance, rejectAlliance } = makeDeps(
-      snapshotFor(AI_ID, { manpower: 800, manpowerCap: 1000, score: 100 }),
-      snapshotFor(HUMAN_ID, { manpower: 800, manpowerCap: 1000, score: 200 }),
-      quietContext({ goodwillCoin: 120 })
-    );
-
-    await createSeededAiDiplomacyResponder(deps).maybeAutoRespondToSeededAiAlliance(allianceRequest);
-
-    expect(acceptAlliance).not.toHaveBeenCalled();
-    expect(rejectAlliance).toHaveBeenCalledWith(AI_ID, allianceRequest.id, expect.objectContaining({
+  // Owner 2026-11-30: a House swearing to the AI hands no one else the crown, so it needs no sizes to take an oath.
+  it("takes an oath while its leaderboard can't vouch for its size, but won't swear one", async () => {
+    const ai = () => snapshotFor(AI_ID, { manpower: 800, manpowerCap: 1000, score: 100 });
+    const human = () => snapshotFor(HUMAN_ID, { manpower: 800, manpowerCap: 1000, score: 200 });
+    const liege = makeDeps(ai(), human(), quietContext({ goodwillCoin: 120 }));
+    await createSeededAiDiplomacyResponder(liege.deps).maybeAutoRespondToSeededAiAlliance({ ...allianceRequest, fealty: { liegePlayerId: AI_ID } });
+    expect(liege.acceptAlliance).toHaveBeenCalled();
+    const sworn = makeDeps(ai(), human(), quietContext({ goodwillCoin: 120 }));
+    await createSeededAiDiplomacyResponder(sworn.deps).maybeAutoRespondToSeededAiAlliance({ ...allianceRequest, fealty: { liegePlayerId: HUMAN_ID } });
+    expect(sworn.acceptAlliance).not.toHaveBeenCalled();
+    expect(sworn.rejectAlliance).toHaveBeenCalledWith(AI_ID, allianceRequest.id, expect.objectContaining({
       announcementByPlayerId: expect.objectContaining({ [HUMAN_ID]: expect.stringContaining("can't weigh up fealty right now") })
     }));
   });

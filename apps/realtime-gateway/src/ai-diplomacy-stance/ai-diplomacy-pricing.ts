@@ -25,10 +25,8 @@
 // also overrides fury: an AI that hates you still wants a war it is losing
 // over -- unless you broke a truce with it, which it never deals past.
 // Alliances need an AI that is at least Pleased, hasn't fought the player for
-// a day, isn't at war with any of the player's allies (ai-enemy-allies.ts: no
-// price buys an alliance with a friend of its enemy), and -- when the
-// resulting bloc would hold 40%+ of the world's land -- would be its largest
-// member (Diplomatic Dominance victory goes to the bloc's largest member);
+// a day, and isn't at war with any House bound to the player by oath
+// (ai-enemy-allies.ts: no price buys an oath with a friend of its enemy);
 // the AI never pays to join one. An AI below Pleased that payments could still win over (the
 // goodwill cap allows it) asks tribute instead of refusing: the coin that
 // lifts it to Pleased -- deal payments count as goodwill once accepted.
@@ -41,10 +39,14 @@
 // (ai-conquest-worth.ts). Fortified or worthless border land: it allies as usual
 // (owner rule, Playtest Run 4 follow-up).
 // Every alliance is fealty (owner, 2026-11-29): one liege, one sworn House.
-// The price above is for the AI as liege (the requester swears fealty). The
-// other side, the requester demanding the AI's fealty, is priced by
-// ai-fealty-sworn-pricing.ts: the same refusals, then a House much bigger than
-// the requester refuses outright and a somewhat bigger one asks tribute.
+// The price above is for the AI as liege (the requester swears fealty): a
+// House swearing to the AI never hands anyone else the crown, so realm size
+// doesn't matter there. The other side, the requester demanding the AI's
+// fealty, is priced by ai-fealty-sworn-pricing.ts: the same refusals (an AI
+// losing a war to the requester may surrender past the fight and its
+// attitude), then near Diplomatic Dominance survival against ambition
+// (ai-fealty-survival.ts), then a House much bigger than the requester
+// refuses outright and a somewhat bigger one asks tribute.
 import { GOODWILL_POINTS_PER_INCOME_HOUR, type AiDiplomacyPricing, type DiplomacyGoods, type ReturnableTown } from "@border-empires/shared";
 
 import type { DiplomacyMemoryView } from "../ai-diplomacy-memory/ai-diplomacy-memory.js";
@@ -55,7 +57,8 @@ import { joinNames } from "./ai-enemy-allies.js";
 import type { AiRetaliationReadiness } from "./ai-retaliation-readiness.js";
 import type { AiWarOutlook } from "./ai-war-outlook.js";
 import { pricedReturnableTowns } from "./ai-town-return-value.js";
-import { aiSwornPrice } from "./ai-fealty-sworn-pricing.js";
+import { aiSwornPrice, aiSwornRefusal } from "./ai-fealty-sworn-pricing.js";
+import type { FealtyRealmSizes } from "./ai-fealty-survival.js";
 
 export const TRUCE_HOURS = { apartAtPeace: 2, neighboursAtPeace: 12, atWar: 24, aiWinning: 48 } as const;
 export const REPARATION_HOURS_PER_TILE = 1;
@@ -122,11 +125,10 @@ export const aiDiplomacyPricing = (input: {
   aiHoldings: DiplomacyGoods;
   requesterBrokeTruceWithAi: boolean;
   /**
-   * The AI only joins large realms it would lead as their largest House. Since
-   * 2026-11-30 Diplomatic Dominance goes to a realm's top liege instead; this
-   * check is unchanged pending an owner decision. undefined: sizes unknown right now.
+   * The realms the AI would join by swearing fealty to the requester, weighed near Diplomatic
+   * Dominance (ai-fealty-survival.ts). undefined: sizes unknown right now, so it won't swear.
    */
-  aiWouldLeadAlliance: boolean | undefined;
+  fealtyRealm: FealtyRealmSizes | undefined;
   /**
    * Coin of goodwill that would lift the AI to Pleased (shared giftToReach), or
    * undefined when the goodwill cap stops payments from getting there.
@@ -259,12 +261,18 @@ export const aiDiplomacyPricing = (input: {
   else if (enemyAllies.length > 0) allianceRefusal = `${aiName} is at war with ${joinNames(enemyAllies)} and won't bind itself by oath to a friend of theirs.`;
   else if (wouldRatherConquer) allianceRefusal = `${aiName} would rather take your land. Fortify the towns and resources on your border with them, and they may think again.`;
   else if (belowPleased && tribute === undefined) allianceRefusal = `${aiName} doesn't think well enough of you for a bond of fealty.`;
-  else if (input.aiWouldLeadAlliance === undefined) allianceRefusal = `${aiName} can't weigh up fealty right now. Try again shortly.`;
-  else if (!input.aiWouldLeadAlliance) allianceRefusal = `${aiName} won't join a realm this large unless it is its largest House: it won't help anyone else toward Diplomatic Dominance.`;
   const allianceHours = allianceRefusal ? undefined : tribute !== undefined ? ALLIANCE_HOURS.PLEASED : ALLIANCE_HOURS[opinion.attitude];
   const alliance = allianceHours === undefined ? null : hoursToCoin(allianceHours, aiIncome) + (tribute ?? 0);
+  // Losing a war it can't turn around, the AI may kneel to the winner: a surrender past the fight and its mood.
+  const aiLosingWar = (war.aiLosing || input.outlook?.kind === "SUE_FOR_PEACE") && !canRetake;
+  const surrendering = aiLosingWar && !input.requesterBrokeTruceWithAi;
+  const aiToRequesterSize = finite(input.aiToRequesterSize ?? strength) || strength;
+  const swornRefusal = aiSwornRefusal({
+    aiName, liegeRefusal: allianceRefusal, surrendering, aiLosingWar, fealtyRealm: input.fealtyRealm, aiToRequesterSize,
+    ...(input.aiToRequesterStrength !== undefined ? { aiToRequesterStrength: input.aiToRequesterStrength } : {})
+  });
   const sworn = aiSwornPrice({
-    aiName, alliance, allianceRefusal, aiToRequesterSize: finite(input.aiToRequesterSize ?? strength) || strength,
+    aiName, alliance: surrendering ? 0 : alliance, allianceRefusal: swornRefusal, surrendering, aiToRequesterSize,
     hoursToCoin: (hours) => hoursToCoin(hours, aiIncome)
   });
 

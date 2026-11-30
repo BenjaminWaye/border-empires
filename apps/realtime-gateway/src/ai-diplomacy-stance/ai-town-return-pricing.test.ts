@@ -1,3 +1,4 @@
+import { NO_DOMINANCE_RISK } from "./ai-fealty-survival.js";
 import { describe, expect, it, vi } from "vitest";
 import { evaluateAiOffer, type ReturnableTown } from "@border-empires/shared";
 
@@ -26,7 +27,7 @@ const price = (options: { outlook?: AiWarOutlook; towns?: ReturnableTown[]; brok
   });
   return aiDiplomacyPricing({
     aiName: "Milo", stanceKind: "WARY", opinion, memory: atWar, bordersTouch: true, aiIncomePerMinute: 1, aiHoldings: { gold: 0 },
-    requesterBrokeTruceWithAi: options.brokeTruce ?? false, aiWouldLeadAlliance: true, aiPlayerId: "ai-1",
+    requesterBrokeTruceWithAi: options.brokeTruce ?? false, fealtyRealm: NO_DOMINANCE_RISK, aiPlayerId: "ai-1",
     ...(options.outlook ? { outlook: options.outlook } : {}), ...(options.towns ? { returnableTowns: options.towns } : {}), now: NOW
   });
 };

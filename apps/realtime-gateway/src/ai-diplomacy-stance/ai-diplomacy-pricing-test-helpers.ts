@@ -1,5 +1,6 @@
 // Shared fixtures for the AI diplomacy pricing tests (split out of
 // ai-diplomacy-pricing.test.ts to keep each test file under the line cap).
+import { NO_DOMINANCE_RISK, type FealtyRealmSizes } from "./ai-fealty-survival.js";
 import type { DiplomacyMemoryView } from "../ai-diplomacy-memory/ai-diplomacy-memory.js";
 import { computeAiOpinion } from "./ai-diplomacy-opinion.js";
 import { aiDiplomacyPricing, goodwillIncomePerHour } from "./ai-diplomacy-pricing.js";
@@ -33,8 +34,8 @@ export const price = (options: {
   brokeTruce?: boolean;
   breaksWithOthers?: number;
   brokeAlliance?: boolean;
-  /** Pass undefined explicitly for "sizes unknown". */
-  aiWouldLeadAlliance?: boolean | undefined;
+  /** The realms an oath would join; pass undefined explicitly for "sizes unknown". */
+  fealtyRealm?: FealtyRealmSizes | undefined;
   giftToPleased?: number;
   retaliation?: AiRetaliationReadiness;
   temperament?: AiTemperament;
@@ -72,7 +73,7 @@ export const price = (options: {
       aiIncomePerMinute: aiIncome,
       aiHoldings: { gold: options.aiGold ?? 0 },
       requesterBrokeTruceWithAi: options.brokeTruce ?? false,
-      aiWouldLeadAlliance: "aiWouldLeadAlliance" in options ? options.aiWouldLeadAlliance : true,
+      fealtyRealm: "fealtyRealm" in options ? options.fealtyRealm : NO_DOMINANCE_RISK,
       ...(options.giftToPleased !== undefined ? { giftToPleased: options.giftToPleased } : {}),
       ...(options.aiCanOpenFront !== undefined ? { aiCanOpenFront: options.aiCanOpenFront } : {}),
       ...(options.retaliation ? { retaliation: options.retaliation } : {}),

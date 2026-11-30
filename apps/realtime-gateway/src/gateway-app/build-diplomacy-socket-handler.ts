@@ -252,6 +252,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     seededAiPlayerIds: deps.seededAiPlayerIds,
     hasLiveSocket: deps.hasLiveSocket,
     alliesOf,
+    isLiegeOf: (playerId, allyId) => socialState.snapshotForPlayer(playerId).allianceFealty[allyId]?.liegePlayerId === allyId,
     pendingBreaksOf: (playerId) => socialState.snapshotForPlayer(playerId).activeAllianceBreaks.map((notice) => notice.otherPlayerId),
     fetchLeaderboard: fetchSeasonSizes,
     playerName: socialState.playerNameOf,

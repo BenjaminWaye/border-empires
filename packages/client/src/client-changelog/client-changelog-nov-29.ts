@@ -1,5 +1,6 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { FEALTY_ONLY_ENTRY } from "./client-changelog-fealty-only.js";
+import { FEALTY_SURVIVAL_ENTRY } from "./client-changelog-fealty-survival.js";
 import { F15_R4_SWEEP_ENTRY } from "./client-changelog-f15-r4-sweep.js";
 import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
 
@@ -59,5 +60,6 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Joining a running contest lands you 20-35 tiles from the nearest AI House, never inside anyone's reach",
       "With no AI House on the map you still land as far from every empire as possible"
     ]
-  }
+  },
+  FEALTY_SURVIVAL_ENTRY
 ];

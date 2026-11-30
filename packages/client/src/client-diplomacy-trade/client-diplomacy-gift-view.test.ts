@@ -38,7 +38,7 @@ describe("giftVerdict", () => {
 
   // Regression: a gift was sold as "enough for an alliance" while the AI already refused one on bloc size.
   it("doesn't promise an alliance the AI refuses for reasons opinion can't change", () => {
-    const refusal = "Elin won't join a realm this large unless it is its largest House: it won't help anyone else toward Diplomatic Dominance.";
+    const refusal = "Elin doesn't fear your realm enough to help it toward Diplomatic Dominance.";
     const refusing = { ...elin, allianceRefusal: refusal };
     expect(verdict(giving(195), undefined, refusing).text).toBe(
       `Elin's opinion of you: +20 (Cautious → Pleased). Gifts won't win their oath right now: ${refusal} Gifts count for up to +25 in all and lose half their effect each day.`

@@ -221,6 +221,13 @@ a **realm**, and what the realm wins, its top liege wins: the House sworn to
 no one, however great its sworn Houses grow. The oath binds no tribute and hands over no worlds; it is a
 promise of support, and either side may still renounce it.
 
+So the oath is a noble's wager on survival. A House weighs what it would
+lose by refusing a strong realm on its border against what kneeling costs:
+every sworn House brings its liege nearer the crown, and a House that can
+still win for itself kneels to no one. A House losing a war may kneel to the
+victor and swear its fealty rather than be destroyed; it keeps its seat, its
+standing and the charges it has fulfilled.
+
 A House may still set a price before it accepts an oath. When two Houses
 first meet on a Sector, the head of a House can send an **envoy**: a
 proud, plain message that either demands fealty and a payment for taking
