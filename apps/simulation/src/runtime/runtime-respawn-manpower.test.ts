@@ -53,7 +53,7 @@ const buildContext = (manpower: number) => {
 describe("respawn manpower", () => {
   it("gives an eliminated player the same manpower as a brand-new player", () => {
     const { ctx, player, tiles } = buildContext(12);
-    respawnIfEliminated(ctx, "player-1", "eliminated-1");
+    respawnIfEliminated(ctx, "player-1", "eliminated-1", { requested: true });
     expect(tiles.get("10,10")?.ownerId).toBe("player-1");
     expect(player.manpower).toBe(createHumanRuntimePlayer("fresh").manpower);
     expect(player.manpower).toBe(STARTING_CAPITAL_MANPOWER_CAP);
@@ -67,14 +67,14 @@ describe("respawn manpower", () => {
 
   it("never lowers manpower a player already holds above the starting amount", () => {
     const { ctx, player } = buildContext(STARTING_CAPITAL_MANPOWER_CAP + 50);
-    respawnIfEliminated(ctx, "player-1", "eliminated-2");
+    respawnIfEliminated(ctx, "player-1", "eliminated-2", { requested: true });
     expect(player.manpower).toBe(STARTING_CAPITAL_MANPOWER_CAP + 50);
   });
 
   it("grants the landing reserve only on a true elimination, never on the territory-holding repair respawn", () => {
     const eliminated = buildContext(12);
     eliminated.ctx.grantLandingReserve = (target) => { target.manpower += 2_000; };
-    respawnIfEliminated(eliminated.ctx, "player-1", "eliminated-3");
+    respawnIfEliminated(eliminated.ctx, "player-1", "eliminated-3", { requested: true });
     expect(eliminated.player.manpower).toBe(STARTING_CAPITAL_MANPOWER_CAP + 2_000);
     // respawnPlayerOnUnownedLand also runs for players who still hold land (zero-income repair at
     // startup and after captures), so granting there would pay out on routine repair.
@@ -88,7 +88,7 @@ describe("respawn manpower", () => {
   it("keeps the lifetime garrison count through a respawn, so instant garrisons don't refill", () => {
     const { ctx, player } = buildContext(12);
     player.lifetimeGarrisons = 10;
-    respawnIfEliminated(ctx, "player-1", "eliminated-garrisons");
+    respawnIfEliminated(ctx, "player-1", "eliminated-garrisons", { requested: true });
     expect(ctx.players.get("player-1")).toBe(player);
     expect(player.lifetimeGarrisons).toBe(10);
   });

@@ -15,6 +15,18 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.11.29",
+    createdAt: 1795984650488,
+    title: "You choose when to redeploy",
+    why: "Losing your last land dropped your House somewhere new straight away, with no say in it.",
+    changes: [
+      "Losing all your land shows \"Your empire fell\" with a Redeploy button",
+      "Your House lands only when you press Redeploy, not on its own or when you sign in again",
+      "If no landing site is free, the press is refused; try again shortly",
+      "The \"Your Empire Fell\" email now arrives when you're knocked out, not after you land"
+    ]
+  },
+  {
+    introducedIn: "2026.11.29",
     createdAt: 1795984733040,
     title: "Sector Map",
     why: "With more than one Sector Contest to play in, a list gave no sense of where to go or what each one was like.",
