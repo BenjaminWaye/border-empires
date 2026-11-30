@@ -251,3 +251,31 @@ body:has(#hud-v2-tile:not([hidden])) #scout-report-card {
   #scout-drone-pill .sdp-pill.is-ready,
   #scout-drone-pill .sdp-drone { animation: none; }
 }
+
+/* "+1 drone · Town found" (client-scout-drone-refill-notice.ts): a brass chip just above the bottom slot,
+   never taking taps, so it can't cover the dock's or the pill's buttons. Under sheets and screens (z 44+). */
+#scout-refill-notice {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px);
+  transform: translateX(-50%);
+  z-index: 41;
+  pointer-events: none;
+  padding: 8px 14px;
+  border: 1px solid rgba(242, 198, 107, 0.85);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(48, 36, 18, 0.95), rgba(24, 17, 9, 0.97));
+  color: #ffe7a6;
+  font: 700 14px/1 var(--sp-font-mono, "Space Mono", monospace);
+  white-space: nowrap;
+  animation: scout-refill-notice-in 220ms ease-out;
+}
+
+@keyframes scout-refill-notice-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #scout-refill-notice { animation: none; }
+}

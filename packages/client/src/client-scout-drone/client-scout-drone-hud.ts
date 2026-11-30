@@ -26,6 +26,7 @@ import type { ScoutDroneLandingReport } from "./client-scout-drone-state.js";
 import { SCOUT_FIND_LABEL as FIND_LABEL, pluralLabel as plural, scoutResourceLabel } from "./client-scout-drone-find-labels.js";
 import { scoutReportChipPlaces } from "./client-scout-drone-find-places.js";
 import { noteCaptureCardAutoHidden } from "../client-capture-effects/client-capture-ghost-tap.js";
+import { renderScoutRefillNotice } from "./client-scout-drone-refill-notice.js";
 import "./client-scout-drone-hud.css";
 
 export type ScoutHudDeps = ScoutDockDeps & {
@@ -339,6 +340,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   if (state.scoutReportUnacked && state.connection === "initialized" && deps.send({ type: "SCOUT_REPORT_SEEN", id: state.scoutReportUnacked })) state.scoutReportUnacked = undefined;
   syncScoutCampLeadRelease(state, deps.send);
   const card = mapUp ? renderCard(state, deps, nowMs) : (hide(CARD_ID), false);
+  renderScoutRefillNotice(state, nowMs, mapUp);
   const pillMode = mapUp ? renderPill(state, deps, nowMs, card) : (hide(PILL_ID), undefined);
   const pill = pillMode !== undefined;
   const offering = pillMode === "offer";

@@ -20,6 +20,7 @@ import { resourceLabel } from "../client-map-display.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import type { FeedEntry } from "../client-types.js";
 import { createInitialScoutFindsState, handleScoutFindsMessage, parseScoutFindingSites } from "./client-scout-drone-finds.js";
+import { createInitialScoutRefillState, handleScoutChargeGrantedMessage } from "./client-scout-drone-refill-notice.js";
 
 export const createInitialScoutDroneState = () => ({
   /** The player's drone while it is in the air (times in local clock), otherwise undefined. */
@@ -41,7 +42,9 @@ export const createInitialScoutDroneState = () => ({
   /** The flight in the air's launch time on the server's clock: identifies "the same flight" across messages. */
   scoutDroneLaunchedAtServer: undefined as number | undefined,
   // What the drone spots as it flies: pops over the map, and the card's chips frame them (client-scout-drone-finds.ts).
-  ...createInitialScoutFindsState()
+  ...createInitialScoutFindsState(),
+  // "+1 drone · Town found": a newly seen town gave back a charge (client-scout-drone-refill-notice.ts).
+  ...createInitialScoutRefillState()
 });
 
 /** What a landed drone found, as the report card shows it. `at` is local time of landing. */
@@ -179,7 +182,7 @@ export const scoutReportFeedText = (report: ScoutReport, nameOf: (playerId: stri
 type PushFeedEntry = (entry: FeedEntry) => void;
 
 /**
- * Applies SCOUT_DRONE / SCOUT_SIGHTED. Returns true when `msg` was one of
+ * Applies SCOUT_DRONE / SCOUT_SIGHTED (and SCOUT_FINDS, SCOUT_CHARGE_GRANTED). Returns true when `msg` was one of
  * them (handled or ignored as malformed), false for any other message.
  */
 export const handleScoutDroneMessage = (
@@ -191,6 +194,10 @@ export const handleScoutDroneMessage = (
   nowMs: number = Date.now()
 ): boolean => {
   if (handleScoutFindsMessage(msg, state, nowMs)) return true;
+  if (handleScoutChargeGrantedMessage(msg, state, (value) => parseScoutDroneCharges(value, toLocal), pushEntry, nowMs)) {
+    renderHud();
+    return true;
+  }
   const nameOf = (playerId: string): string => state.playerNames.get(playerId) ?? "another empire";
   // The Alerts feed is admin-only; these lines are warnings, so they reach the alert card (client-feed-alert-surface.ts).
   const push = (title: string, text: string, severity: FeedEntry["severity"], at: { x: number; y: number }, type: FeedEntry["type"] = "info"): void =>

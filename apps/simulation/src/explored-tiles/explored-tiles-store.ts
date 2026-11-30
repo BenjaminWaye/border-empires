@@ -32,35 +32,37 @@ export class ExploredTilesStore {
     this.byteLength = Math.ceil((width * height) / 8);
   }
 
-  /** Records `tileKey` ("x,y") as explored by `playerId`. Malformed or off-world keys are ignored. */
-  markKey(playerId: string, tileKey: string): void {
+  /** Records `tileKey` ("x,y") as explored by `playerId`; true when it was not explored before. Malformed or off-world keys are ignored. */
+  markKey(playerId: string, tileKey: string): boolean {
     let x = 0;
     let i = 0;
     for (; i < tileKey.length; i += 1) {
       const code = tileKey.charCodeAt(i);
       if (code === 44) break;
-      if (code < 48 || code > 57) return;
+      if (code < 48 || code > 57) return false;
       x = x * 10 + code - 48;
     }
-    if (i === 0 || i >= tileKey.length - 1) return;
+    if (i === 0 || i >= tileKey.length - 1) return false;
     let y = 0;
     for (i += 1; i < tileKey.length; i += 1) {
       const code = tileKey.charCodeAt(i);
-      if (code < 48 || code > 57) return;
+      if (code < 48 || code > 57) return false;
       y = y * 10 + code - 48;
     }
-    this.mark(playerId, x, y);
+    return this.mark(playerId, x, y);
   }
 
-  mark(playerId: string, x: number, y: number): void {
-    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+  /** True when the tile was not explored before (the first sighting this season: scout-drone-town-refill.ts pays on it). */
+  mark(playerId: string, x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
     const cell = y * this.width + x;
     const bits = this.bitsetFor(playerId);
     const byte = bits[cell >> 3] ?? 0;
     const bit = 1 << (cell & 7);
-    if ((byte & bit) !== 0) return;
+    if ((byte & bit) !== 0) return false;
     bits[cell >> 3] = byte | bit;
     this.counts.set(playerId, (this.counts.get(playerId) ?? 0) + 1);
+    return true;
   }
 
   /** How many tiles `playerId` has explored. */

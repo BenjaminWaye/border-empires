@@ -4,6 +4,7 @@ import { F15_R4_SWEEP_ENTRY } from "./client-changelog-f15-r4-sweep.js";
 import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
 import { STARTING_COLOUR_ENTRY } from "./client-changelog-starting-colour.js";
 import { TWO_D_NOTICE_AUTO_DISMISS_ENTRY } from "./client-changelog-2d-notice-auto-dismiss.js";
+import { DRONE_REFILL_ON_TOWN_ENTRY } from "./client-changelog-drone-refill-on-town.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -73,4 +74,5 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   },
   { ...STARTING_COLOUR_ENTRY, createdAt: 1796034123317, },
   { ...TWO_D_NOTICE_AUTO_DISMISS_ENTRY, createdAt: 1796035016484, },
+  { ...DRONE_REFILL_ON_TOWN_ENTRY, createdAt: 1796069238926, },
 ];
