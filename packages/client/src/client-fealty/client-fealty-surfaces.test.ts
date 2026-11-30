@@ -46,8 +46,8 @@ describe("deal screen", () => {
     expect(dealSummaryHtml({ selection: { ...alliance, fealty: "DEMAND" }, treaty: "alliance", targetName: "big" })).toContain("<span>Demand fealty</span>");
   });
 
-  it("says the realm's land is won by its largest House, and never says alliance", () => {
-    expect(verdict("SWEAR").text).toContain("won by its largest House");
+  it("says the realm's land is won by its top liege, and never says alliance", () => {
+    expect(verdict("SWEAR").text).toContain("won by its top liege");
     expect(verdict("DEMAND").text).not.toMatch(/allian|\bally\b|allies/i);
   });
 

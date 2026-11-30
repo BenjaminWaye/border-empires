@@ -378,7 +378,7 @@ away.
 ### 4.4 Season loop (no fixed length): "pick a path and hold it"
 
 A season has no maximum length. It ends when one empire (for Diplomatic
-Dominance, a realm of a liege and its sworn Houses, crowning its largest House) holds a victory path
+Dominance, a realm of a liege and its sworn Houses, crowning its top liege) holds a victory path
 continuously for 24 hours (`SEASON_VICTORY_HOLD_MS`); the hold restarts if the
 leader changes or the condition lapses. The only other way a season ends is an
 admin forced rollover (`POST /admin/season/start-next?force=true`), which
@@ -397,7 +397,7 @@ the player arc:
 
 Victory thresholds (`SEASON_VICTORY_*`): towns ≥50%; income ≥1.33× the next
 player's and ≥1,000 gold/day; ≥80% of one resource type; ≥55% of docks (min
-3); a realm (Houses joined by fealty) ≥66% of land with you as its largest House. All are held
+3); a realm (Houses joined by fealty) ≥66% of land with you as its top liege, sworn to nobody in it. All are held
 for 24h, and the client streams leader and hold-time live, so there are no
 hidden standings.
 

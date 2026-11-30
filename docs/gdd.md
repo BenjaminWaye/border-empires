@@ -58,6 +58,10 @@ When features compete for attention, time or screen space, this order decides:
    Demand fealty whatever the sizes, and the liege is fixed for the life of the
    bond. Diplomatic Dominance counts a liege's realm. See `game-mechanics.md`,
    "Fealty (alliances)".)
+   (2026-11-30, owner decision: Diplomatic Dominance goes to the realm's
+   **top liege**, the House in it sworn to nobody, not to its largest member.
+   The realm must still hold ≥66% of land, with Chancery V doubling a member's
+   land toward that total. A realm with no single top liege has no winner.)
    (2026-11-29, owner decision, First-15 round 4: rulers can message any
    House, one House at a time, from that House's Diplomacy card, with offers
    shown in the same thread. No bloc or global chat. AI Houses take messages

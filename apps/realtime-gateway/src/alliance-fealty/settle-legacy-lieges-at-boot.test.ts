@@ -37,4 +37,16 @@ describe("settleLegacyLiegesAtBoot", () => {
     expect(lookups[0]?.("b", "a")).toEqual({ liegePlayerId: "a" });
     expect(recordGatewayEvent).toHaveBeenCalledWith("warn", "gateway_legacy_lieges_settled", expect.objectContaining({ bySize: false, attempts: 3 }));
   });
+
+  it("then resyncs every bond to the simulation, which attaches each bond's liege", async () => {
+    const socialState = { settleLegacyLieges: vi.fn(() => ({ alliances: 0, requests: 0 })), alliancePairs: () => [["a", "b"], ["c", "d"]] as Array<[string, string]> };
+    const syncAlliance = vi.fn(async (input: { playerId: string }) => input.playerId === "a");
+    const recordGatewayEvent = vi.fn();
+    await settleLegacyLiegesAtBoot({ socialState, leaderboard: async () => ({ tiles: [] }), recordGatewayEvent, syncAlliance });
+    expect(syncAlliance.mock.calls.map(([input]) => input)).toEqual([
+      { playerId: "a", targetPlayerId: "b", allied: true },
+      { playerId: "c", targetPlayerId: "d", allied: true }
+    ]);
+    expect(recordGatewayEvent).toHaveBeenCalledWith("warn", "gateway_alliance_lieges_synced", { synced: 1, failed: 1 });
+  });
 });

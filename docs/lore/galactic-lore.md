@@ -217,7 +217,8 @@ pledges its worlds to the other's claim, and the other, its **liege**,
 sworn, not by size alone: a small House may demand a great one's fealty if the
 great House will pay that price, and the oath stands as sworn even if the
 sworn House later outgrows its liege. A liege and the Houses sworn to it form
-a **realm**. The oath binds no tribute and hands over no worlds; it is a
+a **realm**, and what the realm wins, its top liege wins: the House sworn to
+no one, however great its sworn Houses grow. The oath binds no tribute and hands over no worlds; it is a
 promise of support, and either side may still renounce it.
 
 A House may still set a price before it accepts an oath. When two Houses

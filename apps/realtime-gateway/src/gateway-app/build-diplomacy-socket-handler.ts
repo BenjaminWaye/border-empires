@@ -219,7 +219,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
   // New alliance offers record who is liege from these sizes, so later size changes don't reword them.
   socialState.setFealtyLookup(fealtyLookupFromSizes(seasonLeaderboard.latest));
   // Bonds stored before every treaty had a liege get one once, from sizes, and keep it.
-  void settleLegacyLiegesAtBoot({ socialState, leaderboard: seasonLeaderboard, recordGatewayEvent: deps.recordGatewayEvent });
+  void settleLegacyLiegesAtBoot({ socialState, leaderboard: seasonLeaderboard, recordGatewayEvent: deps.recordGatewayEvent, syncAlliance: deps.syncAllianceToSimulation });
   const diplomacyContext = async (requesterId: string, aiPlayerId: string): Promise<AiDiplomacyContext> => {
     // Both reads are bounded; run them side by side so the waits don't add up.
     const [sizes, returnableTowns, aiReturnableTowns, guide] = await Promise.all([

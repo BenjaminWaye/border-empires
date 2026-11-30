@@ -64,6 +64,8 @@ export type RecoveredPlayerState = {
   truces?: string[];
   /** Partner id -> when that truce ends (see DomainPlayer.truceEndsAt). */
   truceEndsAt?: Record<string, number>;
+  /** Allies this player swore fealty to (see DomainPlayer.lieges). */
+  lieges?: string[];
   vision?: number;
   incomeMultiplier?: number;
   incomePerMinute?: number;
@@ -87,6 +89,7 @@ export const cloneRecoveredPlayerState = (player: RecoveredPlayerState): Recover
   ...(player.allies ? { allies: [...player.allies] } : {}),
   ...(player.truces ? { truces: [...player.truces] } : {}),
   ...(player.truceEndsAt ? { truceEndsAt: { ...player.truceEndsAt } } : {}),
+  ...(player.lieges ? { lieges: [...player.lieges] } : {}),
   ...(player.ownedTownTileKeys ? { ownedTownTileKeys: [...player.ownedTownTileKeys] } : {}),
   ...(player.townSettledAt ? { townSettledAt: player.townSettledAt.map((entry) => ({ ...entry })) } : {}),
   ...(player.waypointQueue

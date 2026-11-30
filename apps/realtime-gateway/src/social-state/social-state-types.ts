@@ -275,6 +275,10 @@ export type SocialState = {
    * 2026-11-29) one from `lookup`, once, and persists it. Returns how many.
    */
   settleLegacyLieges: (lookup: SocialFealtyLookup) => { alliances: number; requests: number };
+  /** The recorded liege of the pair's bond, if they are bound and it has one. */
+  allianceLiege: (playerAId: string, playerBId: string) => string | undefined;
+  /** Every bond, once per pair: the boot resync tells the simulation each bond's liege. */
+  alliancePairs: () => Array<[string, string]>;
 };
 
 /** Always names one of the two Houses: no treaty is between equals. */

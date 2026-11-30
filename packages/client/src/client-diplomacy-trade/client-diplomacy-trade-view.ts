@@ -65,7 +65,7 @@ export type DiplomacyStanceReply = {
 export type DiplomacyAttitude = "FURIOUS" | "ANNOYED" | "CAUTIOUS" | "PLEASED" | "FRIENDLY";
 
 /** What an oath of fealty obliges both sides to (game-mechanics.md Fealty; the break notice and realm rules). */
-export const ALLIANCE_OBLIGATIONS = "A liege and its sworn House can't attack each other. Their land counts as one realm toward Diplomatic Dominance, won by its largest House. Breaking the oath takes 24 hours' notice.";
+export const ALLIANCE_OBLIGATIONS = "A liege and its sworn House can't attack each other. Their land counts as one realm toward Diplomatic Dominance, won by its top liege. Breaking the oath takes 24 hours' notice.";
 
 export const ATTITUDE_LABEL: Record<DiplomacyAttitude, string> = {
   FURIOUS: "Furious",

@@ -116,6 +116,8 @@ export type DomainPlayer = {
   // When each truce ends (partner id -> ms), when the gateway sent it. AI
   // planners bank manpower ahead of an expiry (truceExpiringSoon in apps/simulation/src/ai/automation-command-planner-war-reserve.ts).
   truceEndsAt?: Map<string, number>;
+  // Allies this player swore fealty to (SYNC_ALLIANCE liegePlayerId). Every bond has one liege (owner, 2026-11-29); Diplomatic Dominance goes to a realm's top liege.
+  lieges?: Set<string>;
   strategicResources?: Partial<Record<DomainStrategicResourceKey, number>>;
   strategicProductionPerMinute?: Partial<Record<DomainStrategicResourceKey, number>>;
   // Persistent sub-choice for domains that ask the player to pick a resource

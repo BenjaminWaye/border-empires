@@ -121,7 +121,11 @@ export const aiDiplomacyPricing = (input: {
   aiIncomePerMinute: number;
   aiHoldings: DiplomacyGoods;
   requesterBrokeTruceWithAi: boolean;
-  /** Diplomatic Dominance goes to a bloc's largest member: the AI only joins blocs it would lead. undefined: sizes unknown right now. */
+  /**
+   * The AI only joins large realms it would lead as their largest House. Since
+   * 2026-11-30 Diplomatic Dominance goes to a realm's top liege instead; this
+   * check is unchanged pending an owner decision. undefined: sizes unknown right now.
+   */
   aiWouldLeadAlliance: boolean | undefined;
   /**
    * Coin of goodwill that would lift the AI to Pleased (shared giftToReach), or

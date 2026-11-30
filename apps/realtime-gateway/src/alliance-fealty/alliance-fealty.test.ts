@@ -172,3 +172,15 @@ describe("legacy bonds stored with no liege (before 2026-11-29)", () => {
     expect(restarted.snapshotForPlayer("small").allianceFealty).toEqual({ big: { liegePlayerId: "big" } });
   });
 });
+
+describe("allianceLiege and alliancePairs", () => {
+  it("read a bond's recorded liege and list each bond once", () => {
+    const social = createSocialState({ now: () => 1_000, players });
+    social.requestAlliance("small", "Big", { fealtyStanding: "SWEAR" });
+    social.acceptAlliance("big", social.snapshotForPlayer("big").incomingAllianceRequests[0]!.id);
+    expect(social.allianceLiege("small", "big")).toBe("big");
+    expect(social.allianceLiege("big", "small")).toBe("big");
+    expect(social.allianceLiege("small", "peer")).toBeUndefined();
+    expect(social.alliancePairs()).toEqual([["big", "small"]]);
+  });
+});

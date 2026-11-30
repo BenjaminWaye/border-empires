@@ -483,6 +483,8 @@ export const createSocialState = (options: {
     activeTrucePairs: () => (sweepExpired(), [...trucesByPair.values()].map((truce): [string, string] => [truce.playerAId, truce.playerBId])),
     activeTruces: () => (sweepExpired(), [...trucesByPair.values()].map((truce) => ({ ...truce }))),
     setFealtyLookup: (lookup) => { fealtyLookup = lookup; },
-    settleLegacyLieges: (lookup) => settleLegacyLieges({ playersById, allianceFealtyByPair, allianceRequests, sink }, lookup)
+    settleLegacyLieges: (lookup) => settleLegacyLieges({ playersById, allianceFealtyByPair, allianceRequests, sink }, lookup),
+    allianceLiege: (a, b) => (playersById.get(a)?.allies.has(b) ? (allianceFealtyByPair.get(pairKey(a, b))?.liegePlayerId ?? undefined) : undefined),
+    alliancePairs: () => [...playersById.values()].flatMap((player) => [...player.allies].filter((allyId) => player.id < allyId).map((allyId): [string, string] => [player.id, allyId]))
   };
 };

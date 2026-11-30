@@ -181,13 +181,14 @@ export const parseRevealPayload = (payloadJson: string): { targetPlayerId: strin
   }
 };
 
-export const parseAllianceSyncPayload = (payloadJson: string): { targetPlayerId: string; allied: boolean } | null => {
+export const parseAllianceSyncPayload = (payloadJson: string): { targetPlayerId: string; allied: boolean; liegePlayerId?: string } | null => {
   try {
     const parsed = JSON.parse(payloadJson) as Record<string, unknown>;
     if (typeof parsed.targetPlayerId !== "string" || parsed.targetPlayerId.length === 0 || typeof parsed.allied !== "boolean") {
       return null;
     }
-    return { targetPlayerId: parsed.targetPlayerId, allied: parsed.allied };
+    const liege = typeof parsed.liegePlayerId === "string" && parsed.liegePlayerId.length > 0 ? { liegePlayerId: parsed.liegePlayerId } : {};
+    return { targetPlayerId: parsed.targetPlayerId, allied: parsed.allied, ...liege };
   } catch {
     return null;
   }

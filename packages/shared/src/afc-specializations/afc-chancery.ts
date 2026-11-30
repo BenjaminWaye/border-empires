@@ -60,7 +60,7 @@ export const AFC_CHANCERY = [
     "tier": 5,
     "branch": "chancery",
     "name": "Suzerainty Recognition",
-    "description": "Your land contributes 100% more to your realm’s diplomatic victory total. Actual territory still determines the realm’s largest House and sole winner; a tie has no leader. Court recognition increases your claims’ standing.",
+    "description": "Your land contributes 100% more to your realm’s diplomatic victory total. The realm’s top liege, the House sworn to no one in it, is the sole winner; a realm with no single top liege has no leader. Court recognition increases your claims’ standing.",
     "mechanicalSummary": "+100% territory weight for diplomatic victory.",
     "category": "ongoing",
     "requiresTechId": "",

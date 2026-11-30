@@ -94,7 +94,7 @@ renderers through the shared AFC effects layer.
 | II `afc-chancery-2` | **Diplomatic Corps** | AI empires judge the House +15 opinion warmer; truces bought from them cost 50% less. | A permanent diplomatic staff. |
 | III `afc-chancery-3` | **Sworn Levies** (formerly Allied Levies) | +15% manpower cap and regeneration per House bound to it by fealty (liege or sworn), counting at most three (+45%). Scales the House's own numbers, never reads an ally's. | Allied Houses send ancillary contingents. |
 | IV `afc-chancery-4` | **Court Armistice Mandate** | Impose a binding 12h truce; 48h cooldown. With Envoy Accreditation it qualifies for the Coin bonus (🔗). | The Court enforces the armistice. |
-| V `afc-chancery-5` | **Suzerainty Recognition** | Own territory counts ×2 toward the bloc's Diplomatic Dominance metric; actual territory still decides the largest member and winner. | Court recognition of the guarantor House's claims. |
+| V `afc-chancery-5` | **Suzerainty Recognition** | Own territory counts ×2 toward the realm's Diplomatic Dominance metric; the realm's top liege (the House sworn to no one in it) is the sole winner. | Court recognition of the guarantor House's claims. |
 
 Truce changes settle both Houses' income at the old rate before the Envoy rate moves.
 

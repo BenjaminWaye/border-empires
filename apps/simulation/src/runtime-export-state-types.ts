@@ -52,6 +52,8 @@ export type RuntimeExportState = {
     allies: string[];
     truces: string[];
     truceEndsAt?: Record<string, number>;
+    /** Allies this player swore fealty to (DomainPlayer.lieges). */
+    lieges?: string[];
     vision: number;
     visionRadiusBonus: number;
     incomeMultiplier?: number;

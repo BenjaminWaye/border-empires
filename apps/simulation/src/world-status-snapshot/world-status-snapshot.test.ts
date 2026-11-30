@@ -173,7 +173,7 @@ describe("buildWorldStatusSnapshot", () => {
     );
   });
 
-  it("counts alliance-bloc land for diplomatic dominance and awards the largest bloc member", () => {
+  it("counts a realm's land for diplomatic dominance and awards its top liege", () => {
     const tiles = Array.from({ length: 10 }, (_, x) => ({
       x,
       y: 0,
@@ -208,6 +208,7 @@ describe("buildWorldStatusSnapshot", () => {
           domainIds: [],
           strategicResources: {},
           allies: ["player-1"],
+          lieges: ["player-1"],
           vision: 1,
           visionRadiusBonus: 0,
           territoryTileKeys: ["4,0", "5,0", "6,0"]
@@ -238,7 +239,7 @@ describe("buildWorldStatusSnapshot", () => {
       expect.objectContaining({
         leaderPlayerId: "player-1",
         leaderName: "Nauticus",
-        progressLabel: "7/7 realm-controlled land · largest House 4 tiles · 2 Houses",
+        progressLabel: "7/7 realm-controlled land · top liege 4 tiles · 2 Houses",
         selfProgressLabel: "7/7 realm-controlled land",
         conditionMet: true
       })
