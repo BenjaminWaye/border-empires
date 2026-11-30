@@ -40,6 +40,7 @@ The owner rejected a generic review (2026-11-30) because it did not understand t
    - What exactly changes: which constant, which value, which guide step, which screen?
 
    Drop every proposal whose premise the code contradicts.
+   The "already exists?" check covers every screen the player already sees, not just the code path: the Next/Ahead panel, the guide card, tooltips, price lines and notices. In 2026-11-30 the review proposed telling coin-short players to build Manufactories, but the Next panel already does that.
 5. **Give each surviving proposal an observable check.** Name the diary signal or sim counter that would show it worked in the next round, for example "predator diaries name a fight result before 12:00".
 
 ## Output (`docs/playtest/<loop>/design-review-<date>.md`)
@@ -60,3 +61,5 @@ Leave out:
 - generic genre advice.
 
 Keep it short and concrete, in plain English with no unexplained internal terms.
+
+Open every proposal with one or two sentences in player terms: what the player does today, what goes wrong, and what they'd see instead. Put the code detail after that. The owner couldn't follow the 2026-11-30 proposals, which led with function names.
