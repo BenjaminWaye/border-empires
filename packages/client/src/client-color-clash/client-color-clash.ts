@@ -92,6 +92,18 @@ const suggestedColorFor = (hex: string, inUse: EmpireColorsInUse): string | unde
   return suggestions.get(color);
 };
 
+/**
+ * A colour the gateway would accept, for a picker the player hasn't touched: `current` when it is free, else the
+ * first free suggested swatch, else the gateway's nearest free colour. Every new player used to start on the same
+ * #38b000, so once one House held a green, each later newcomer opened the setup screen on a refused colour
+ * (UI review 2026-11-28).
+ */
+export const freeStartingColor = (current: string, suggested: readonly string[], inUse: EmpireColorsInUse): string => {
+  if (colorClashReason(current, inUse) === undefined) return current;
+  const free = suggested.find((hex) => HEX6.test(hex.trim().toLowerCase()) && colorClashReason(hex, inUse) === undefined);
+  return free ?? suggestedColorFor(current, inUse) ?? current;
+};
+
 /** Greys out and labels swatches whose colour the gateway would refuse. */
 export const markClashingSwatches = (buttons: NodeListOf<HTMLButtonElement> | HTMLButtonElement[], inUse: EmpireColorsInUse): void => {
   buttons.forEach((btn) => {

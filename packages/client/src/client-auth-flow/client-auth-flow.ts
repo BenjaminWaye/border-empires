@@ -367,6 +367,7 @@ export const createClientAuthFlow = (deps: AuthFlowDeps): ClientAuthFlow => {
           dom.authProfileNameEl.value = "";
           clearFoundingNameDraft();
           dom.authProfileColorEl.value = "#38b000";
+          delete dom.authProfileColorEl.dataset.picked;
           syncAuthOverlay();
           return;
         }

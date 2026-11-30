@@ -7,7 +7,7 @@ import { describeMapPrep } from "../client-map-prep/client-map-prep.js";
 import { PROFILE_NAME_MAX_LENGTH, readFoundingNameDraft, syncProfileNameCount } from "../client-profile-name-field/client-profile-name-field.js";
 import { sectorWaitlistButtonLabel } from "../client-sector-waitlist/client-sector-waitlist.js";
 import { freeEmpireColors, type EmpireColorsInUse } from "@border-empires/shared";
-import { colorsInUseFor, markClashingSwatches, syncColorClashNote, takeStaleColorRefusal } from "../client-color-clash/client-color-clash.js";
+import { colorsInUseFor, freeStartingColor, markClashingSwatches, syncColorClashNote, takeStaleColorRefusal } from "../client-color-clash/client-color-clash.js";
 
 export const setAuthStatus = (
   state: Pick<ClientState, "authError">,
@@ -72,13 +72,21 @@ export const syncAuthPanelState = (
   // (bug report bc313812). Entering setup runs it again with fresh colours.
   if (!state.profileSetupRequired) return;
   const inUse = colorsInUseFor(state);
+  // Until the player picks (a swatch, the custom input or "Use this" set data-picked), never open on a refused colour.
+  // The colour INIT gives a player still on this step (player.tileColor) is provisional: SET_PROFILE checks it like
+  // any pick, since no colour is stored for them yet, so it is not exempt as "already held" here (UI review
+  // 2026-11-28: fresh players opened on a provisional colour too close to an AI House and were refused).
+  if (deps.authProfileColorEl.dataset.picked !== "true") {
+    deps.authProfileColorEl.value = freeStartingColor(deps.authProfileColorEl.value, state.suggestedColors, inUse);
+  }
   syncColorSwatchButtons(deps.authColorPresetButtons, state.suggestedColors, deps.authProfileColorEl.value, inUse);
   // One tap on the suggestion applies it (playtest 2026-11-28: players typed "Try: #..." in by hand).
   const applySuggestion = (hex: string): void => {
     deps.authProfileColorEl.value = hex;
+    deps.authProfileColorEl.dataset.picked = "true";
     syncAuthPanelState(state, deps);
   };
-  syncColorClashNote(deps.authColorClashEl, deps.authProfileColorEl.value, inUse, state.playerColors.get(state.me), applySuggestion);
+  syncColorClashNote(deps.authColorClashEl, deps.authProfileColorEl.value, inUse, undefined, applySuggestion);
   const stale = takeStaleColorRefusal(deps.authProfileColorEl.value);
   if (stale !== undefined && deps.authStatusEl && deps.authStatusEl.textContent === stale) {
     if (state.authError === stale) state.authError = "";
