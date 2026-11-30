@@ -303,7 +303,7 @@ Staging: run steps 2-10 there and leave it for a day or two before production.
 
 **Owner checklist for production (as of 2026-11-30):** (a) set the lifecycle of
 `border-empires-prod` (step 1) — done; (b) create its bucket-scoped application key
-(step 3) — done, it goes onto the server, or to an agent only through the secure
+(step 3) — done, and on the production server with `BACKUP_BUCKET=border-empires-prod` (steps 4-5, done 2026-11-30, the key checked against the bucket); it goes onto the server, or to an agent only through the secure
 credential form, never in chat; (c) steps 4-9 on the production server; (d)
 publish the privacy page naming Backblaze; (e) only then switch the timer on
 (step 10). Steps (b) and (e) need the owner; agents prepare the rest.
