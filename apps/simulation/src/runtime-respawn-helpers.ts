@@ -48,6 +48,8 @@ export type RuntimeRespawnContext = SpawnSearchLookups & {
   grantLandingReserve?: (player: RuntimePlayer) => void;
   /** Who took the most of this player's land recently (elimination-captor.ts); named in the "empire fell" notice. */
   topCaptorOf?: (playerId: string) => string | undefined;
+  /** Counts which AI House band rule placed a human landing that passes no onAiHouseBandPick of its own, e.g. a knock-out re-landing (sim_spawn_ai_band_*_total). */
+  onAiHouseBandPick?: (path: AiHouseBandPath) => void;
 };
 
 // Keep an opening buffer without rejecting good food/town routes merely
@@ -229,13 +231,16 @@ export type SpawnTerritoryOptions = {
   onAiHouseBandPick?: (path: AiHouseBandPath) => void;
 };
 
-// Human landings through here (first join and sign-in)
-// prefer a site 20-35 tiles from the nearest AI House (ai-house-band.ts); a
-// rally anchor still wins. AI Houses and Redeploy landings (respawnIfEliminated) keep the farthest-site pick.
-const aiHouseBandFor = (ctx: RuntimeRespawnContext, playerId: string, options: SpawnTerritoryOptions): { onPick?: (path: AiHouseBandPath) => void } | undefined => {
+// Every human landing -- first join, sign-in, and each knock-out re-landing
+// (respawnIfEliminated, respawnPlayerOnUnownedLand; owner, 2026-11-30) -- prefers
+// a site 20-35 tiles from the nearest AI House (ai-house-band.ts); a rally anchor
+// still wins. AI Houses keep the farthest-site pick. A join reports its pick
+// through its own option; the knock-out paths report through the context.
+const aiHouseBandFor = (ctx: RuntimeRespawnContext, playerId: string, options: SpawnTerritoryOptions = {}): { onPick?: (path: AiHouseBandPath) => void } | undefined => {
   const player = ctx.players.get(playerId);
   if (player && isAiControlledActor(playerId, player.isAi)) return undefined;
-  return options.onAiHouseBandPick ? { onPick: options.onAiHouseBandPick } : {};
+  const onPick = options.onAiHouseBandPick ?? ctx.onAiHouseBandPick;
+  return onPick ? { onPick } : {};
 };
 
 const landingBlockedTileKeys = (ctx: RuntimeRespawnContext): Set<string> =>
@@ -365,7 +370,7 @@ export const respawnPlayerOnUnownedLand = (ctx: RuntimeRespawnContext, playerId:
   if (!actor || ctx.summaryForPlayer(playerId).territoryTileKeys.size > 0) return false;
   if (!actor.isAi && !ctx.pendingRespawnNoticeByPlayerId.has(playerId)) preparePlayerRespawnNotice(ctx, playerId, "auth_recovery", commandId, { wasOnline: true });
   const blockedTileKeys = new Set<string>([...ctx.pendingSettlementsByTile.keys(), ...ctx.locksByTile.keys()]);
-  const spawn = chooseStarterSpawn(ctx, playerId, blockedTileKeys, undefined, !actor.isAi);
+  const spawn = chooseStarterSpawn(ctx, playerId, blockedTileKeys, undefined, !actor.isAi, aiHouseBandFor(ctx, playerId));
   if (!spawn) return false;
   const respawnedTileKey = simulationTileKey(spawn.x, spawn.y);
   const tile = ctx.tiles.get(respawnedTileKey);
@@ -434,8 +439,8 @@ export const respawnIfEliminated = (
   );
 
   const blockedTileKeys = new Set<string>([...ctx.pendingSettlementsByTile.keys(), ...ctx.locksByTile.keys()]);
-  // Human redeploys need a viable site (see ensurePlayerHasSpawnTerritory); AI Houses keep the last resort.
-  const spawn = chooseStarterSpawn(ctx, playerId, blockedTileKeys, undefined, !actor.isAi);
+  // Human redeploys need a viable site in the AI House band (see ensurePlayerHasSpawnTerritory); AI Houses keep the last resort.
+  const spawn = chooseStarterSpawn(ctx, playerId, blockedTileKeys, undefined, !actor.isAi, aiHouseBandFor(ctx, playerId));
   if (!spawn) return;
   const respawnedTileKey = simulationTileKey(spawn.x, spawn.y);
   const tile = ctx.tiles.get(respawnedTileKey);

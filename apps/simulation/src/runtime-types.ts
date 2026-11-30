@@ -10,6 +10,7 @@ import type { VisibilityAuditSample } from "./tile-delta-visibility-filter.js";
 import type { buildConnectedTownNetworkForPlayer } from "./economy-network/economy-network.js";
 import type { MainThreadTaskTracker } from "./main-thread-task-tracker/main-thread-task-tracker.js";
 import type { OwnershipChangeSample } from "./runtime/runtime-ownership-change-sample.js";
+import type { AiHouseBandPath } from "./spawn-placement/ai-house-band.js";
 
 export type RuntimeTileYieldEconomyContext = {
   player: DomainPlayer;
@@ -297,7 +298,16 @@ export type SimulationRuntimeOptions = {
    *  world-sanity guard (territory read as zero but the world tile map
    *  itself was empty, i.e. territory data was not confirmed loaded). */
   onAuthRecoveryRespawnGuarded?: () => void;
+  /** Fires with the AI House band rule that placed a human landing
+   *  (sim_spawn_ai_band_*_total): knock-out re-landings (respawnIfEliminated,
+   *  respawnPlayerOnUnownedLand) and any landing that passes no
+   *  onAiHouseBandPick of its own (the join path passes one). */
+  onSpawnAiBandPick?: (path: AiHouseBandPath) => void;
 };
+
+/** The respawn metric callbacks, copied out of the options so the runtime does not retain initialState. */
+export type RespawnMetricHookKey = "onAuthRecoveryRespawn" | "onAuthRecoveryRespawnGuarded" | "onSpawnAiBandPick";
+export type RuntimeRespawnMetricHooks = { [K in RespawnMetricHookKey]: SimulationRuntimeOptions[K] | undefined };
 
 export type SimulationTileWireDelta = {
   x: number;

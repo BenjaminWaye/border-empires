@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { DomainTileState } from "@border-empires/game-domain";
 
 import type { RecoveredSimulationState } from "../event-recovery/event-recovery.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
@@ -7,31 +6,10 @@ import { buildPlayer } from "../runtime/runtime.test-helpers.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { AiHouseBandPath } from "./ai-house-band.js";
 import { SpawnPlacementIndex } from "./spawn-placement-index.js";
-
-// 60x60 of land with a town and farms every 20 tiles. Its live fair-spawn
-// roster includes (32,53), 27 tiles from (59,59), and (12,7)/(34,7), 52 away.
-const buildTiles = (): DomainTileState[] => {
-  const tiles: DomainTileState[] = [];
-  for (let y = 0; y < 60; y += 1) for (let x = 0; x < 60; x += 1) tiles.push({ x, y, terrain: "LAND" });
-  const byKey = new Map(tiles.map((tile) => [simulationTileKey(tile.x, tile.y), tile]));
-  for (let y = 10; y < 60; y += 20) for (let x = 10; x < 60; x += 20) {
-    byKey.get(simulationTileKey(x, y))!.town = { type: "MARKET", populationTier: "TOWN" } as DomainTileState["town"];
-    for (let dx = 1; dx <= 4; dx += 1) byKey.get(simulationTileKey(x + dx, y))!.resource = "FARM";
-  }
-  return tiles;
-};
-
-const withOwner = (tiles: DomainTileState[], x: number, y: number, ownerId: string, ownershipState: DomainTileState["ownershipState"]): DomainTileState[] =>
-  tiles.map((tile) => (tile.x === x && tile.y === y ? { ...tile, ownerId, ownershipState } : tile));
-
-const landingOf = (runtime: SimulationRuntime, playerId: string): { x: number; y: number } | undefined => {
-  const afc = runtime.exportSnapshotSections().initialState.tiles.find((tile) => tile.ownerId === playerId && tile.afc);
-  return afc ? { x: afc.x, y: afc.y } : undefined;
-};
+import { bandTestFairSpawnSites, buildBandTestTiles as buildTiles, landingOf, withOwner } from "./ai-house-band.test-helpers.js";
 
 const joinWith = (tiles: RecoveredSimulationState["tiles"], players: [string, ReturnType<typeof buildPlayer>][], joinerId = "joiner") => {
-  // The saved roster is this map's own live roster (the runtime's world is larger than the 60x60 of land).
-  const fairSpawnSites = [...new SpawnPlacementIndex().fairSpawnSites(new Map(buildTiles().map((tile) => [simulationTileKey(tile.x, tile.y), tile])))];
+  const fairSpawnSites = bandTestFairSpawnSites();
   const runtime = new SimulationRuntime({ now: () => 1_000, initialPlayers: new Map(players), initialState: { tiles, activeLocks: [], fairSpawnSites } });
   const picks: AiHouseBandPath[] = [];
   const landed = runtime.ensurePlayerHasSpawnTerritory(joinerId, undefined, undefined, { requireViableSite: true, onAiHouseBandPick: (path) => picks.push(path) });
