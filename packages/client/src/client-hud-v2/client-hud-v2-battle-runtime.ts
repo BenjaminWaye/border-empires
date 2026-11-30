@@ -1,9 +1,13 @@
 // Runtime for the battle screen. Attack from the action bar on a garrisoned
 // tile opens the existing effort sheet; while it's open this screen shows the
 // face-off and forwards Effort / Confirm / Back to the sheet's own buttons
-// (the sheet still validates and sends). After launch it follows the live
-// capture, then shows whether the tile fell. Frontier attacks never get here:
-// the sheet only opens for garrisoned targets.
+// (the sheet still validates and sends). Confirm closes it with the camera
+// left on the target, where the result lands as a map marker
+// (client-combat-result-notifications.ts): first-15 r4, pt-warlord, the screen
+// sat on "Confirm attack" after launch and the win only reached the Chronicle.
+// The tracker's battle row reopens the live view of a fight under way, which
+// then shows whether the tile fell. Frontier attacks never get here: the sheet
+// only opens for garrisoned targets.
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { latestOwnFight, ownFightAt } from "../client-detached-attacks/client-detached-attacks.js";
@@ -14,7 +18,7 @@ import { BATTLE_ZOOM, closeUpOn, endCloseUp } from "./client-hud-v2-camera.js";
 import { clearScreen, focusCamera, screen, setScreen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { captureIsBattle } from "./client-hud-v2-tracker.js";
 
-type BattleMode = "preview" | "pending" | "live" | "settling" | "result";
+type BattleMode = "preview" | "live" | "settling" | "result";
 
 type Battle = {
   mode: BattleMode;
@@ -98,7 +102,6 @@ export const shownBattleTileKey = (): string | undefined => battle?.tileKey;
 const ATTACK_CONTEXT_TTL_MS = 4_000;
 /** How long after the capture clears to wait for its result before closing quietly. */
 const SETTLE_TIMEOUT_MS = 4_000;
-const PENDING_TIMEOUT_MS = 5_000;
 const SHEET = ".effort-confirm-overlay";
 
 let attack: { tileKey: string; view: TileMenuView; at: number } | undefined;
@@ -160,14 +163,13 @@ const onSheetOpened = (deps: HudV2Deps): void => {
   renderBattle(deps);
 };
 
+/** What the battle screen does when the effort sheet closes: launched stays on the target tile, backed out returns. */
+export const sheetClosedPlan = (mode: BattleMode | undefined, launched: boolean): "ignore" | "close" | "close-on-tile" =>
+  mode !== "preview" ? "ignore" : launched ? "close-on-tile" : "close";
+
 const onSheetClosed = (): void => {
-  if (battle?.mode !== "preview") return;
-  if (!confirmed) {
-    closeBattle();
-    return;
-  }
-  battle.mode = "pending";
-  battle.since = Date.now();
+  const plan = sheetClosedPlan(battle?.mode, confirmed);
+  if (plan !== "ignore") closeBattle(plan === "close-on-tile");
 };
 
 /** Watches for the effort sheet being added to / removed from the page. */
@@ -214,20 +216,6 @@ export const renderBattle = (deps: HudV2Deps): void => {
   const b = battle;
   if (!b || screen.id !== "battle") return;
   const now = Date.now();
-  if (b.mode === "pending") {
-    if (captureMatches(deps, b)) {
-      b.mode = "live";
-      b.alertBefore = deps.state.captureAlert;
-      b.goodNewsBefore = deps.state.goodNewsAlert;
-      const fight = fightFor(deps, b);
-      b.winPct = fight?.combatSnapshot ? Math.round(fight.combatSnapshot.winChance * 100) : b.winPct;
-    } else if (now - b.since > PENDING_TIMEOUT_MS) {
-      closeBattle();
-      return;
-    } else {
-      return;
-    }
-  }
   if (b.mode === "live" && !captureMatches(deps, b)) {
     b.mode = "settling";
     b.since = now;

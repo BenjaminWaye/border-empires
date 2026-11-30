@@ -18,7 +18,6 @@ import { evaluateGuide, GUIDE_STEPS, guideBeaconSite, needsTownForBuild, guideRe
 import { isGuideActive, markGuideStepsCompleted, readGuideProgress, setGuideStatus } from "./tutorial-guide-storage.js";
 import {
   guideCardRect,
-  openGuideCardOverScoutFold,
   removeGuideCard,
   renderGuideCard,
   renderGuideCompleteCard,
@@ -64,28 +63,12 @@ let lastRunTotal: number | undefined;
 let postFinishKey: string | undefined;
 const postFinishOpened = new Set<string>();
 let postFinishShown = false;
-// An alert hid the card (tutorial-guide-alert-yield.ts): whether one was up last frame, and the step the
-// card was folded on when it closed. Playtest 2026-11-27: the card stuck on "Drag the map" popped back
-// over the map after every alert. It now folds to its launcher and unfolds on the next step.
-let alertYielding = false;
-let alertFoldedStepId: string | undefined;
+// The card stays open unless the player folds it (first-15 r4, pt-newcomer and pt-grandparent): it used to
+// fold for a scout drone's plan, flight and report, and after every alert, so it vanished on Go, on a drone
+// report and after a popup, and started as a "?" on landing. An alert still hides it while it is up
+// (tutorial-guide-alert-yield.ts); the drone's pill and report push it to the other side (tutorial-guide-placement.ts).
 // A food step that ended with nothing left to ask for: its one line, shown on the card of the step that followed.
 let foodNote: { text: string; stepId: string } | undefined;
-// Whether the card has had its first showing on this page (openOnFirstSight).
-let firstSightDone = false;
-/** Steps of the opening "Explore" chapter: a run with no more than these done is a brand-new player's. */
-const LOOK_STEP_COUNT = GUIDE_STEPS.filter((s) => s.chapter === "look").length;
-
-/**
- * The card's first showing on this page, for a brand-new player, opens over a scout drone fold. First-15 playtest
- * round 3 (pt-newcomer): the player tapped Explore while the AFC was still landing, so the card first came up under
- * the drone's fold, as a "?" they found only by luck a minute later. The next scout phase folds it as usual.
- */
-const openOnFirstSight = (view: StepView): void => {
-  if (firstSightDone) return;
-  firstSightDone = true;
-  if (expanded && view.completedCount <= LOOK_STEP_COUNT) openGuideCardOverScoutFold();
-};
 
 const resetPostFinish = (): void => {
   postFinishKey = undefined;
@@ -200,9 +183,7 @@ const handlers: GuideCardHandlers = {
     forceRerender();
   },
   onToggle: () => {
-    alertFoldedStepId = undefined;
-    // Over a scout fold the card was hidden whatever `expanded` said: "?" opens it.
-    expanded = openGuideCardOverScoutFold() ? true : !expanded;
+    expanded = !expanded;
     forceRerender();
   }
 };
@@ -299,10 +280,6 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
   if (foodNote) view.note = foodNote.text;
   syncPostFinishFold(view, completed);
   guideGrowLandShown(state, view.step.id === GROW_EXPAND_STEP_ID && !view.waiting);
-  if (alertFoldedStepId !== undefined && alertFoldedStepId !== view.step.id) {
-    alertFoldedStepId = undefined;
-    if (!guidePathFinished(completed)) expanded = true;
-  }
   setOnboardingRelayBeaconSite(!deferred && !view.waiting ? guideBeaconSite(view.step.id, input) : undefined);
   if (deferred) {
     if (lastView) removeTutorialGuideUi();
@@ -316,7 +293,6 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
     lastSignature = signature;
     renderGuideCard(view, expanded, handlers);
   }
-  openOnFirstSight(view);
   // Without a town the build step points at a town to take, not at Manufactory sites.
   // Only towns with an open plot: with none, the step marks a plot to take (tutorial-guide-manufactory-step.ts).
   const manufactoryStep = view.step.id === "build-first" && !needsTownForBuild(input) && manufactoryTowns(input).length > 0;
@@ -333,15 +309,7 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
 /** Every frame, after renderTutorialGuide: moves the card off the step's ringed tiles and off notifications (tutorial-guide-placement.ts). */
 export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefined, nowMs: number): void => {
   if (!lastView) return;
-  const yielding = syncGuideCardAlertYield();
-  const alertClosed = alertYielding && !yielding;
-  alertYielding = yielding;
-  if (alertClosed && expanded) {
-    expanded = false;
-    alertFoldedStepId = lastView.step.id;
-    forceRerender();
-    if (!lastView) return;
-  }
+  syncGuideCardAlertYield();
   syncGuideCardPlacement(lastView.highlightTiles, project, nowMs);
   if (syncGuideShowMe(project, guideCardRect(), nowMs)) {
     expanded = false;
@@ -352,7 +320,6 @@ export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefin
 /** Settings "Restart guide": reopen the card on the first unfinished step. */
 export const reopenTutorialGuideCard = (): void => {
   expanded = true;
-  alertFoldedStepId = undefined;
   resetPostFinish();
   lastSignature = "";
 };
@@ -368,9 +335,6 @@ export const resetTutorialGuideForTests = (): void => {
   showMeIndex = 0;
   checklistFlagSynced = false;
   lastRunTotal = undefined;
-  alertYielding = false;
-  alertFoldedStepId = undefined;
-  firstSightDone = false;
   foodNote = undefined;
   resetGuideFoodFallbackForTests();
   resetGuideShowMeForTests();
