@@ -1,3 +1,4 @@
+import { NO_DOMINANCE_RISK } from "./ai-fealty-survival.js";
 import { describe, expect, it } from "vitest";
 
 import type { DiplomacyMemoryView } from "../ai-diplomacy-memory/ai-diplomacy-memory.js";
@@ -68,7 +69,7 @@ describe("an AI suing for peace", () => {
     const opinion = computeAiOpinion({ stanceKind: "SEEKING_PEACE", memory, requesterBrokeTruceWithAi: false, requesterTruceBreaksWithOthers: 0,
       requesterBrokeAllianceWithAi: false, bordersTouch: true, incomePerHour: 60, outlook: warOutlook, now: NOW });
     return aiDiplomacyPricing({ aiName: "Milo", stanceKind: "SEEKING_PEACE", opinion, memory, bordersTouch: true, aiIncomePerMinute: 1,
-      aiHoldings: { gold: 10_000 }, requesterBrokeTruceWithAi: false, aiWouldLeadAlliance: true,
+      aiHoldings: { gold: 10_000 }, requesterBrokeTruceWithAi: false, fealtyRealm: NO_DOMINANCE_RISK,
       retaliation: { readiness: 0.05, ready: false, boxedIn: false }, outlook: warOutlook, now: NOW });
   };
 
@@ -117,7 +118,7 @@ describe("an AI that can win its land back", () => {
     const opinion = computeAiOpinion({ stanceKind: "WARY", memory: grabbed, requesterBrokeTruceWithAi: false, requesterTruceBreaksWithOthers: 0,
       requesterBrokeAllianceWithAi: false, bordersTouch: true, incomePerHour: 60, outlook: warOutlook, now: NOW });
     return aiDiplomacyPricing({ aiName: "Milo", stanceKind: "WARY", opinion, memory: grabbed, bordersTouch: true, aiIncomePerMinute: 1,
-      aiHoldings: { gold: 10_000 }, requesterBrokeTruceWithAi: false, aiWouldLeadAlliance: true, outlook: warOutlook, now: NOW });
+      aiHoldings: { gold: 10_000 }, requesterBrokeTruceWithAi: false, fealtyRealm: NO_DOMINANCE_RISK, outlook: warOutlook, now: NOW });
   };
 
   it("refuses a truce while it can retake the land, now or after a reload", () => {
