@@ -289,7 +289,13 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
     "# TYPE sim_rally_spawn_total counter",
     `sim_rally_spawn_total ${formatMetricValue(sample.simRallySpawnTotal)}`,
     "# TYPE sim_rally_spawn_fallback_total counter",
-    `sim_rally_spawn_fallback_total ${formatMetricValue(sample.simRallySpawnFallbackTotal)}`
+    `sim_rally_spawn_fallback_total ${formatMetricValue(sample.simRallySpawnFallbackTotal)}`,
+    "# TYPE sim_spawn_ai_band_hit_total counter",
+    `sim_spawn_ai_band_hit_total ${formatMetricValue(sample.simSpawnAiBandHitTotal)}`,
+    "# TYPE sim_spawn_ai_band_nearest_fallback_total counter",
+    `sim_spawn_ai_band_nearest_fallback_total ${formatMetricValue(sample.simSpawnAiBandNearestFallbackTotal)}`,
+    "# TYPE sim_spawn_ai_band_no_ai_fallback_total counter",
+    `sim_spawn_ai_band_no_ai_fallback_total ${formatMetricValue(sample.simSpawnAiBandNoAiFallbackTotal)}`
   );
   lines.push("# TYPE sim_ai_expansion_objective_total counter");
   for (const [kind, count] of Object.entries(sample.simAiExpansionObjectiveTotalByKind)) {

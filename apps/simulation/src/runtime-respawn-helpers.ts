@@ -6,6 +6,7 @@ import { chooseLegacySpawnPlacement, RALLY_SPAWN_RADIUS, type LegacySpawnPlaceme
 import { simulationTileKey } from "./seed-state/seed-state.js";
 import { hasBarbarianWithin } from "./spawn-placement/barbarian-proximity.js";
 import type { SpawnSearchLookups } from "./spawn-placement/spawn-placement-index.js";
+import { buildAiHouseBandPreference, type AiHouseBandPath, type AiHouseBandPreference } from "./spawn-placement/ai-house-band.js";
 import { prepareAfcLandingFootprint } from "./afc-landing-footprint/afc-landing-footprint.js";
 import { clearBarbariansAroundAfcLanding } from "./afc-landing-footprint/afc-landing-barbarian-clear.js";
 import { clearWaystationsAroundAfcLanding, withoutLandingWaystation } from "./afc-landing-footprint/afc-landing-waystation-clear.js";
@@ -100,9 +101,10 @@ const legacySpawnSearchInput = (
 // The search alone, with no log line. claimFairSpawnSite never marks a site
 // used, so this is also a side-effect-free probe (hasViableLandingSite).
 const findStarterSpawn = (
-  ctx: RuntimeRespawnContext, playerId: string, blockedTileKeys: ReadonlySet<string>, rallyAnchor: { x: number; y: number } | undefined, viableOnly: boolean
+  ctx: RuntimeRespawnContext, playerId: string, blockedTileKeys: ReadonlySet<string>, rallyAnchor: { x: number; y: number } | undefined, viableOnly: boolean,
+  aiHouseBand?: AiHouseBandPreference
 ): { fair: ReturnType<RuntimeRespawnContext["claimFairSpawnSite"]>; spawn: { x: number; y: number } | undefined } => {
-  const fair = ctx.claimFairSpawnSite(isSpawnableTile(ctx, blockedTileKeys), rallyAnchor);
+  const fair = ctx.claimFairSpawnSite(isSpawnableTile(ctx, blockedTileKeys), rallyAnchor, aiHouseBand);
   return { fair, spawn: fair ?? chooseLegacySpawnPlacement(legacySpawnSearchInput(ctx, playerId, blockedTileKeys, rallyAnchor, viableOnly)) };
 };
 
@@ -111,12 +113,15 @@ const findStarterSpawn = (
 // clear of every rival's reach. Without it a full map still yields a landing
 // inside a rival's reach ("spawn map nearly full").
 const chooseStarterSpawn = (
-  ctx: RuntimeRespawnContext, playerId: string, blockedTileKeys: ReadonlySet<string>, rallyAnchor?: { x: number; y: number }, viableOnly = false
+  ctx: RuntimeRespawnContext, playerId: string, blockedTileKeys: ReadonlySet<string>, rallyAnchor?: { x: number; y: number }, viableOnly = false,
+  aiHouseBand?: { onPick?: (path: AiHouseBandPath) => void }
 ): { x: number; y: number } | undefined => {
-  const { fair, spawn } = findStarterSpawn(ctx, playerId, blockedTileKeys, rallyAnchor, viableOnly);
+  const preference = aiHouseBand && !rallyAnchor ? buildAiHouseBandPreference(ctx.players, (id) => ctx.summaryForPlayer(id).territoryTileKeys, playerId) : undefined;
+  const { fair, spawn } = findStarterSpawn(ctx, playerId, blockedTileKeys, rallyAnchor, viableOnly, preference);
+  if (spawn && fair?.aiHouseBand) aiHouseBand?.onPick?.(fair.aiHouseBand);
   if (spawn) {
     const quality = starterSiteQuality(ctx.tiles, spawn.x, spawn.y, WORLD_WIDTH, WORLD_HEIGHT, (x, y) => !blockedTileKeys.has(simulationTileKey(x, y)) && !ctx.reachOwnerAt(x, y));
-    ctx.runtimeLogInfo({ type: "starter_spawn_placed", playerId, source: fair ? "qualified_roster" : "fallback", ...(fair?.rosterSource ? { rosterSource: fair.rosterSource } : {}), x: spawn.x, y: spawn.y, qualified: Boolean(quality), ...quality }, "starter spawn quality");
+    ctx.runtimeLogInfo({ type: "starter_spawn_placed", playerId, source: fair ? "qualified_roster" : "fallback", ...(fair?.rosterSource ? { rosterSource: fair.rosterSource } : {}), ...(fair?.aiHouseBand ? { aiHouseBand: fair.aiHouseBand } : {}), x: spawn.x, y: spawn.y, qualified: Boolean(quality), ...quality }, "starter spawn quality");
   }
   return spawn;
 };
@@ -220,6 +225,17 @@ export type SpawnTerritoryOptions = {
   probeOnly?: boolean;
   /** Sign-in/join: land only a House with no runtime record yet (owner, 2026-11-29: redeploy is the player's choice). */
   firstLandingOnly?: boolean;
+  /** Counts which AI House band rule placed a human landing (sim_spawn_ai_band_*_total). */
+  onAiHouseBandPick?: (path: AiHouseBandPath) => void;
+};
+
+// Human landings through here (first join and sign-in)
+// prefer a site 20-35 tiles from the nearest AI House (ai-house-band.ts); a
+// rally anchor still wins. AI Houses and Redeploy landings (respawnIfEliminated) keep the farthest-site pick.
+const aiHouseBandFor = (ctx: RuntimeRespawnContext, playerId: string, options: SpawnTerritoryOptions): { onPick?: (path: AiHouseBandPath) => void } | undefined => {
+  const player = ctx.players.get(playerId);
+  if (player && isAiControlledActor(playerId, player.isAi)) return undefined;
+  return options.onAiHouseBandPick ? { onPick: options.onAiHouseBandPick } : {};
 };
 
 const landingBlockedTileKeys = (ctx: RuntimeRespawnContext): Set<string> =>
@@ -241,7 +257,7 @@ export const ensurePlayerHasSpawnTerritory = (
   let viableSite: { x: number; y: number } | undefined;
   // An unloaded world (no tiles) falls through to the guard below instead of reading as "no site".
   if (!player && options.requireViableSite && ctx.tiles.size > 0) {
-    viableSite = chooseStarterSpawn(ctx, playerId, landingBlockedTileKeys(ctx), rallyAnchor, true);
+    viableSite = chooseStarterSpawn(ctx, playerId, landingBlockedTileKeys(ctx), rallyAnchor, true, aiHouseBandFor(ctx, playerId, options));
     if (!viableSite) {
       ctx.runtimeLogInfo({ type: "join_no_viable_landing_site", playerId, rallyAnchor: rallyAnchor ?? null }, "join refused: no viable landing site");
       return false;
@@ -286,7 +302,7 @@ export const ensurePlayerHasSpawnTerritory = (
   ctx.rememberedAutomationVictoryPathByPlayer.delete(playerId);
   // A human House lands only on a viable site, a redeploy too (owner, 2026-11-27); with none it stays
   // landless, its notice pending, and the next login tries again. AI Houses keep the last-resort pass.
-  const spawn = viableSite ?? chooseStarterSpawn(ctx, playerId, landingBlockedTileKeys(ctx), rallyAnchor, !player.isAi);
+  const spawn = viableSite ?? chooseStarterSpawn(ctx, playerId, landingBlockedTileKeys(ctx), rallyAnchor, !player.isAi, aiHouseBandFor(ctx, playerId, options));
   if (!spawn) return false;
   const tileKey = simulationTileKey(spawn.x, spawn.y);
   const tile = ctx.tiles.get(tileKey);
