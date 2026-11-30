@@ -75,8 +75,14 @@ export type RendererFallbackNoticeOptions = {
   readonly onRetry?: () => void;
 };
 
+/**
+ * How long the chosen-2D notice stays up on its own. It sat on the guide's first card ("Drag the map to look
+ * around") on phones until closed (UI review 2026-11-30); a failure banner stays, since it carries the reason.
+ */
+export const TWO_D_NOTICE_AUTO_DISMISS_MS = 12_000;
+
 /** Mounts the banner. Returns false (and does nothing) if one was already shown or there is no DOM. */
-const showNotice = (content: NoticeContent, onAction?: () => void): boolean => {
+const showNotice = (content: NoticeContent, onAction?: () => void, autoDismissMs?: number): boolean => {
   if (shown) return false;
   if (typeof document === "undefined" || !document.body) return false;
   shown = true;
@@ -92,6 +98,13 @@ const showNotice = (content: NoticeContent, onAction?: () => void): boolean => {
 
   document.getElementById(`${NOTICE_ID}-close`)?.addEventListener("click", () => notice.remove());
   document.getElementById(`${NOTICE_ID}-retry`)?.addEventListener("click", () => onAction?.());
+  if (autoDismissMs !== undefined) {
+    const timer = setTimeout(() => notice.remove(), autoDismissMs);
+    // Reading it or reaching for its button keeps it up.
+    const keep = (): void => clearTimeout(timer);
+    notice.addEventListener("pointerenter", keep, { once: true });
+    notice.addEventListener("focusin", keep, { once: true });
+  }
   return true;
 };
 
@@ -154,7 +167,8 @@ export const showTwoDimensionalModeNotice = (options: { readonly onSwitchTo3D: (
       footnote: SETTINGS_POINTER,
       actionLabel: "Switch to 3D map"
     },
-    options.onSwitchTo3D
+    options.onSwitchTo3D,
+    TWO_D_NOTICE_AUTO_DISMISS_MS
   );
   if (!mounted) return;
   twoDimensionalNoticeHandled = true;

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  TWO_D_NOTICE_AUTO_DISMISS_MS,
   resetRendererFallbackNotice,
   showRendererFallbackNotice,
   showTwoDimensionalModeNotice
@@ -19,6 +20,38 @@ describe("2D mode notice", () => {
     showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
     expect(noticeText()).toContain("You're playing on the 2D map");
     expect(noticeText()).toContain("Settings → Gameplay → Map Renderer");
+  });
+
+  // UI review 2026-11-30: on phones the notice sat on the guide's first card until closed.
+  it("goes away on its own, unless the player is reading or using it", () => {
+    vi.useFakeTimers();
+    try {
+      showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS - 1);
+      expect(noticeText()).toContain("You're playing on the 2D map");
+      vi.advanceTimersByTime(1);
+      expect(noticeText()).not.toContain("You're playing on the 2D map");
+
+      resetRendererFallbackNotice();
+      window.sessionStorage.clear();
+      showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
+      document.getElementById("be-renderer-fallback-notice")?.dispatchEvent(new Event("pointerenter"));
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS * 2);
+      expect(noticeText()).toContain("You're playing on the 2D map");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a 3D failure banner up: it carries the reason", () => {
+    vi.useFakeTimers();
+    try {
+      showRendererFallbackNotice("WebGL context lost");
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS * 2);
+      expect(noticeText()).toContain("WebGL context lost");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("its button switches to 3D", () => {
