@@ -11,7 +11,7 @@ import { clearBarbariansAroundAfcLanding } from "./afc-landing-footprint/afc-lan
 import { clearWaystationsAroundAfcLanding, withoutLandingWaystation } from "./afc-landing-footprint/afc-landing-waystation-clear.js";
 import { liveTile } from "./afc-landing-footprint/afc-landing-live-tile.js";
 import { backfillMissingHouseModules, rebalanceOverfullAfcs } from "./afc-module-commissioning.js";
-import { createHumanRuntimePlayer } from "./runtime-player-factory.js";
+import { createHumanRuntimePlayer, isAiControlledActor } from "./runtime-player-factory.js";
 import { createEmptyPlayerRuntimeSummary, type PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import type { RuntimePlayer, SimulationTileWireDelta } from "./runtime-types.js";
 import type { CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
@@ -153,7 +153,8 @@ const respawnTileCoords = (spawnTileKey: string): { x?: number; y?: number } => 
   return x !== undefined && y !== undefined && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : {};
 };
 
-export const finalizeRespawnNotice = (ctx: RuntimeRespawnContext, playerId: string, spawnTileKey: string): void => {
+/** `requested`: a Redeploy press, whose knock-out already announced the fall (no second email). */
+export const finalizeRespawnNotice = (ctx: RuntimeRespawnContext, playerId: string, spawnTileKey: string, requested = false): void => {
   const pending = ctx.pendingRespawnNoticeByPlayerId.get(playerId);
   if (!pending) return;
   const player = ctx.players.get(playerId);
@@ -175,9 +176,28 @@ export const finalizeRespawnNotice = (ctx: RuntimeRespawnContext, playerId: stri
       reason: pending.reasonCode,
       ...respawnTileCoords(spawnTileKey),
       ...(pending.fellToPlayerId ? { fellToPlayerId: pending.fellToPlayerId } : {}),
-      ...(pending.withdrawn ? { withdrawn: true } : {})
+      ...(pending.withdrawn ? { withdrawn: true } : {}),
+      ...(requested ? { requested: true } : {})
     })
   });
+};
+
+/**
+ * A human House just lost its last land and waits for its player to press Redeploy. The gateway's
+ * "Empire Fell" email and ops alert go out now, while the player may be offline (no new start yet).
+ */
+const announceKnockOut = (ctx: RuntimeRespawnContext, playerId: string, commandId: string): void => {
+  const pending = ctx.pendingRespawnNoticeByPlayerId.get(playerId);
+  ctx.emitEvent({
+    eventType: "PLAYER_MESSAGE",
+    commandId: `knock-out-notice:${playerId}:${ctx.now()}`,
+    playerId,
+    messageType: "PLAYER_RESPAWNED",
+    payloadJson: JSON.stringify({ reason: "eliminated", awaitingRedeploy: true, ...(pending?.fellToPlayerId ? { fellToPlayerId: pending.fellToPlayerId } : {}) })
+  });
+  ctx.runtimeLogInfo({ type: "player_eliminated", playerId, commandId, isAi: false }, "player eliminated — awaiting redeploy");
+  // Its PLAYER_UPDATE carries landless: true, which opens the client's "Your empire fell" + Redeploy.
+  ctx.emitPlayerStateUpdate({ commandId, playerId });
 };
 
 export type RallySpawnOutcome = {
@@ -386,10 +406,8 @@ export const respawnIfEliminated = (
   if (!actor.isAi && !ctx.pendingRespawnNoticeByPlayerId.has(playerId)) {
     preparePlayerRespawnNotice(ctx, playerId, "eliminated", commandId, { wasOnline: true });
   }
-  if (!actor.isAi && options?.voluntary !== true && options?.requested !== true) {
-    ctx.runtimeLogInfo({ type: "player_eliminated", playerId, commandId, isAi: false }, "player eliminated — awaiting redeploy");
-    // The PLAYER_UPDATE carries the zero income/land the client reads as "Your empire fell".
-    ctx.emitPlayerStateUpdate({ commandId, playerId });
+  if (!isAiControlledActor(playerId, actor.isAi) && options?.voluntary !== true && options?.requested !== true) {
+    announceKnockOut(ctx, playerId, commandId);
     return;
   }
 
@@ -429,7 +447,7 @@ export const respawnIfEliminated = (
   // An opening package includes the AFC baseline once, never another starting-capital refill.
   actor.manpower = landingManpower + (ctx.playerManpowerCap ? TOWN_MANPOWER_BY_TIER.SETTLEMENT.cap : 0);
   actor.manpowerCapSnapshot = ctx.playerManpowerCap?.(actor) ?? STARTING_CAPITAL_MANPOWER_CAP + TOWN_MANPOWER_BY_TIER.SETTLEMENT.cap;
-  finalizeRespawnNotice(ctx, playerId, respawnedTileKey);
+  finalizeRespawnNotice(ctx, playerId, respawnedTileKey, options?.requested === true);
   ctx.emitEvent({
     eventType: "TILE_DELTA_BATCH",
     commandId: respawnCommandId,

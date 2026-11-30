@@ -55,6 +55,7 @@ export type EmpireFellAlertInput = {
   recipientPlayerId: string;
   /** Who took the most of the fallen empire's land, when known. */
   captorName?: string;
-  x: number;
-  y: number;
+  /** The new start. Absent at knock-out: a human House lands only when its player presses Redeploy. */
+  x?: number;
+  y?: number;
 };

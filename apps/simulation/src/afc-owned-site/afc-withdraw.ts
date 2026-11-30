@@ -8,7 +8,9 @@ import { redeployHouse } from "./redeploy-house.js";
 
 /** An explicit withdrawal forfeits territory, treasury and fielded manpower. House knowledge survives. */
 export function withdrawAndRedeploy(context: RuntimeRespawnContext, command: CommandEnvelope): void {
-  if (command.type === "REDEPLOY_HOUSE") return redeployHouse(context, command);
+  // A House with no land has nothing to withdraw: its way back is Redeploy (counted, captor named, treasury kept).
+  const landlessHuman = context.players.get(command.playerId)?.isAi === false && context.summaryForPlayer(command.playerId).territoryTileKeys.size === 0;
+  if (command.type === "REDEPLOY_HOUSE" || landlessHuman) return redeployHouse(context, command);
   const effectId = `system-runtime:afc-withdraw:${command.commandId}`;
   const actor = context.players.get(command.playerId);
   const summary = context.summaryForPlayer(command.playerId);
@@ -42,7 +44,7 @@ export function withdrawAndRedeploy(context: RuntimeRespawnContext, command: Com
   respawnIfEliminated(context, actor.id, effectId, { voluntary: true });
   if (context.summaryForPlayer(actor.id).ownedAfcTileKeys.size === 0) {
     actor.afcRecovery.requiredSince = context.now();
-    actor.afcRecovery.cancellation = "Redeployment is waiting for a clear landing site. Try withdrawing and redeploying again.";
+    actor.afcRecovery.cancellation = "Redeployment is waiting for a clear landing site. Press Redeploy to try again.";
   }
   emitRecoveryState(context, actor, effectId);
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: actor.id });

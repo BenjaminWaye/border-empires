@@ -59,7 +59,7 @@ describe("empire fell respawn notice", () => {
     respawnIfEliminated(ctx, "player-1", "lock-1", { requested: true });
     const notice = ctx.lastRespawnNoticeByPlayerId.get("player-1");
     expect(notice).toMatchObject({ reasonCode: "eliminated", fellToPlayerId: "ai-4", spawnTileKey: "10,12" });
-    expect(respawnedPayload()).toEqual({ reason: "eliminated", x: 10, y: 12, fellToPlayerId: "ai-4" });
+    expect(respawnedPayload()).toEqual({ reason: "eliminated", x: 10, y: 12, fellToPlayerId: "ai-4", requested: true });
   });
 
   it("does not respawn or notify a player who still holds land", () => {

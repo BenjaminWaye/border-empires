@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LANDING_WAIT_DELAY_MS,
+  LANDING_WAIT_FALLBACK_DELAY_MS,
   REDEPLOY_BUTTON_TEXT,
   REDEPLOY_RETRY_MS,
   REDEPLOY_TITLE,
@@ -11,7 +12,7 @@ import {
 
 // A knocked-out House no longer lands on its own (owner decision 2026-11-29):
 // its player sees "Your empire fell" and lands only by pressing Redeploy.
-const landless = { me: "p1", authSessionReady: true, needsSeasonJoin: false, seasonPending: false, hasOwnedTileInCache: false };
+const landless = { me: "p1", authSessionReady: true, needsSeasonJoin: false, seasonPending: false, hasOwnedTileInCache: false, houseLandless: true };
 const panel = () => document.getElementById("landing-wait-notice");
 const button = () => panel()?.querySelector<HTMLButtonElement>("button") ?? null;
 const noSend = (): boolean => false;
@@ -29,8 +30,31 @@ describe("Your empire fell + Redeploy", () => {
     syncLandingWaitNotice(landless, noSend, 1_000 + LANDING_WAIT_DELAY_MS);
     expect(panel()?.querySelector("h2")?.textContent).toBe(REDEPLOY_TITLE);
     expect(button()?.textContent).toBe(REDEPLOY_BUTTON_TEXT);
-    syncLandingWaitNotice({ ...landless, hasOwnedTileInCache: true }, noSend, 2_000 + LANDING_WAIT_DELAY_MS);
+    syncLandingWaitNotice({ ...landless, houseLandless: false }, noSend, 2_000 + LANDING_WAIT_DELAY_MS);
     expect(panel()).toBeNull();
+  });
+
+  // Regression (review of #3114): the tile cache's hasOwnedTileInCache stays true after the last tile
+  // falls mid-session, so it alone never opened the panel. The server's live flag must win.
+  it("trusts the server's landless flag over a stale tile cache, both ways", () => {
+    syncLandingWaitNotice({ ...landless, hasOwnedTileInCache: true }, noSend, 0);
+    syncLandingWaitNotice({ ...landless, hasOwnedTileInCache: true }, noSend, LANDING_WAIT_DELAY_MS);
+    expect(panel()).not.toBeNull();
+    panel()?.remove();
+    resetLandingWaitForTests();
+    // An intact empire whose map is still loading (nothing cached yet) is not shown the panel.
+    syncLandingWaitNotice({ ...landless, houseLandless: false }, noSend, 0);
+    syncLandingWaitNotice({ ...landless, houseLandless: false }, noSend, LANDING_WAIT_FALLBACK_DELAY_MS * 2);
+    expect(panel()).toBeNull();
+  });
+
+  it("falls back to the tile cache, behind the longer delay, before the first PLAYER_UPDATE", () => {
+    const unknown = { ...landless, houseLandless: undefined };
+    syncLandingWaitNotice(unknown, noSend, 0);
+    syncLandingWaitNotice(unknown, noSend, LANDING_WAIT_FALLBACK_DELAY_MS - 1);
+    expect(panel()).toBeNull();
+    syncLandingWaitNotice(unknown, noSend, LANDING_WAIT_FALLBACK_DELAY_MS);
+    expect(panel()).not.toBeNull();
   });
 
   it("sends a redeploy on press, then re-arms the button so a refused press can be retried", () => {
@@ -73,7 +97,7 @@ describe("Your empire fell + Redeploy", () => {
 
   it("restarts the delay after the player held land again", () => {
     syncLandingWaitNotice(landless, noSend, 0);
-    syncLandingWaitNotice({ ...landless, hasOwnedTileInCache: true }, noSend, 10_000);
+    syncLandingWaitNotice({ ...landless, houseLandless: false }, noSend, 10_000);
     syncLandingWaitNotice(landless, noSend, 12_000);
     syncLandingWaitNotice(landless, noSend, 12_000 + LANDING_WAIT_DELAY_MS - 1);
     expect(panel()).toBeNull();

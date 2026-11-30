@@ -19,7 +19,8 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "Losing all your land shows \"Your empire fell\" with a Redeploy button",
       "Your House lands only when you press Redeploy, not on its own or when you sign in again",
-      "If no landing site is free, the press is refused; try again shortly"
+      "If no landing site is free, the press is refused; try again shortly",
+      "The \"Your Empire Fell\" email now arrives when you're knocked out, not after you land"
     ]
   },
   {

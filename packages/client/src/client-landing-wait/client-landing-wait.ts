@@ -3,12 +3,17 @@
 // Redeploy, which sends REDEPLOY_HOUSE. The simulation refuses it while the
 // House holds any land, and while no landing site is free (that refusal shows
 // as an action-failure message; the button re-arms so the player can retry).
-// Shown once the player has been in the contest with no land for
-// LANDING_WAIT_DELAY_MS, so a map still loading does not flash it.
+// The server's live PLAYER_UPDATE `landless` flag decides; the tile cache's
+// hasOwnedTileInCache is sticky mid-session (it only resets at INIT), so it is
+// only the fallback before the first update, behind a longer delay so a map
+// still loading does not flash it.
 import "./client-landing-wait.css";
 
 const PANEL_ID = "landing-wait-notice";
-export const LANDING_WAIT_DELAY_MS = 5_000;
+/** After the server says the House is landless. */
+export const LANDING_WAIT_DELAY_MS = 2_000;
+/** Fallback before any PLAYER_UPDATE: no owned tile cached for this long. */
+export const LANDING_WAIT_FALLBACK_DELAY_MS = 15_000;
 export const REDEPLOY_TITLE = "Your empire fell";
 export const REDEPLOY_BUTTON_TEXT = "Redeploy";
 /** How long the button stays disabled after a press before it can be pressed again. */
@@ -20,11 +25,16 @@ export type LandingWaitState = {
   needsSeasonJoin: boolean;
   seasonPending: boolean;
   hasOwnedTileInCache: boolean;
+  /** PLAYER_UPDATE `landless`; undefined until the first update. */
+  houseLandless?: boolean | undefined;
   seasonWinner?: unknown;
 };
 
+const inContest = (state: LandingWaitState): boolean =>
+  Boolean(state.me) && state.authSessionReady && !state.needsSeasonJoin && !state.seasonPending && !state.seasonWinner;
+
 const isLandless = (state: LandingWaitState): boolean =>
-  Boolean(state.me) && state.authSessionReady && !state.needsSeasonJoin && !state.seasonPending && !state.seasonWinner && !state.hasOwnedTileInCache;
+  inContest(state) && (state.houseLandless ?? !state.hasOwnedTileInCache);
 
 // One slot for this page: when the player last became landless.
 let landlessSince: number | undefined;
@@ -39,7 +49,7 @@ export const shouldShowLandingWait = (state: LandingWaitState, now: number): boo
     return false;
   }
   landlessSince ??= now;
-  return now - landlessSince >= LANDING_WAIT_DELAY_MS;
+  return now - landlessSince >= (state.houseLandless === true ? LANDING_WAIT_DELAY_MS : LANDING_WAIT_FALLBACK_DELAY_MS);
 };
 
 const buildPanel = (doc: Document, redeploy: () => boolean): HTMLElement => {

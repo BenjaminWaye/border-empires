@@ -25,12 +25,13 @@ const buildRuntime = (tiles: TileSeed[]): SimulationRuntime =>
     initialState: { tiles: [...openGround, ...tiles], activeLocks: [] }
   });
 
+/** Landings only: the knock-out's own announcement (`awaitingRedeploy`) is checked separately. */
 const respawnedMessages = (seen: SimulationEvent[], playerId = "player-1"): Array<Record<string, unknown>> =>
   seen.flatMap((event) =>
     event.eventType === "PLAYER_MESSAGE" && event.messageType === "PLAYER_RESPAWNED" && event.playerId === playerId
       ? [JSON.parse(event.payloadJson) as Record<string, unknown>]
       : []
-  );
+  ).filter((payload) => payload.awaitingRedeploy !== true);
 
 const expectKnockedOutThenRedeploy = async (runtime: SimulationRuntime, seen: SimulationEvent[]): Promise<void> => {
   expect(respawnedMessages(seen)).toHaveLength(0);

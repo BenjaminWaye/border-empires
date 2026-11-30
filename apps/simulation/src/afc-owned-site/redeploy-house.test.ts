@@ -25,8 +25,19 @@ const knockOut = (runtime: SimulationRuntime, playerId: string): void =>
 
 const owns = (runtime: SimulationRuntime, playerId: string): boolean => runtime.exportState().tiles.some((tile) => tile.ownerId === playerId);
 
-const respawned = (seen: SimulationEvent[], playerId: string): number =>
-  seen.filter((event) => event.eventType === "PLAYER_MESSAGE" && event.messageType === "PLAYER_RESPAWNED" && event.playerId === playerId).length;
+const respawnPayloads = (seen: SimulationEvent[], playerId: string): Array<Record<string, unknown>> =>
+  seen.flatMap((event) =>
+    event.eventType === "PLAYER_MESSAGE" && event.messageType === "PLAYER_RESPAWNED" && event.playerId === playerId ? [JSON.parse(event.payloadJson) as Record<string, unknown>] : []
+  );
+/** Landings only: a knock-out's own announcement carries `awaitingRedeploy`. */
+const respawned = (seen: SimulationEvent[], playerId: string): number => respawnPayloads(seen, playerId).filter((payload) => payload.awaitingRedeploy !== true).length;
+
+const landlessUpdates = (seen: SimulationEvent[], playerId: string): boolean[] =>
+  seen.flatMap((event) => {
+    if (event.eventType !== "PLAYER_MESSAGE" || event.playerId !== playerId || event.messageType !== "PLAYER_UPDATE") return [];
+    const payload = JSON.parse(event.payloadJson) as { landless?: boolean };
+    return typeof payload.landless === "boolean" ? [payload.landless] : [];
+  });
 
 const rejection = (seen: SimulationEvent[], commandId: string): { code?: string; message?: string } | undefined => {
   const event = seen.find((candidate) => candidate.eventType === "COMMAND_REJECTED" && candidate.commandId === commandId);
@@ -42,6 +53,10 @@ describe("REDEPLOY_HOUSE", () => {
 
     expect(owns(runtime, "player-1")).toBe(false);
     expect(respawned(seen, "player-1")).toBe(0);
+    // Announced at once (the gateway's Empire Fell email, sent while the player may be offline) ...
+    expect(respawnPayloads(seen, "player-1")).toEqual([{ reason: "eliminated", awaitingRedeploy: true }]);
+    // ... and the live PLAYER_UPDATE tells the client to show "Your empire fell" + Redeploy.
+    expect(landlessUpdates(seen, "player-1").at(-1)).toBe(true);
   });
 
   it("does not land a knocked-out House when its player signs in again", () => {
@@ -65,6 +80,28 @@ describe("REDEPLOY_HOUSE", () => {
     expect(respawned(seen, "player-1")).toBe(1);
     expect(runtime.peekRespawnNoticeForPlayer("player-1")).toMatchObject({ reasonCode: "eliminated" });
     expect(seen.some((event) => event.eventType === "COMMAND_RESOLVED" && event.commandId === "redeploy-1")).toBe(true);
+    // The landing is flagged so the gateway sends no second Empire Fell email.
+    expect(respawnPayloads(seen, "player-1").at(-1)).toMatchObject({ reason: "eliminated", requested: true });
+    expect(landlessUpdates(seen, "player-1").at(-1)).toBe(false);
+  });
+
+  it("sends a landless House's Withdraw and redeploy through Redeploy, so it counts", async () => {
+    const runtime = buildRuntime(openGround());
+    knockOut(runtime, "player-1");
+
+    runtime.submitCommand({ commandId: "withdraw-1", sessionId: "session-1", playerId: "player-1", clientSeq: 1, issuedAt: 1_000, type: "WITHDRAW_AND_REDEPLOY", payloadJson: "{}" });
+
+    await vi.waitFor(() => expect(owns(runtime, "player-1")).toBe(true));
+    expect(runtime.exportState().players.find((player) => player.id === "player-1")?.redeploys).toBe(1);
+  });
+
+  it("treats barbarians as AI-controlled, not as a House waiting for Redeploy", () => {
+    const runtime = buildRuntime(openGround(), [buildPlayer("barbarian-1", { isAi: false })]);
+    const seen = collectEvents(runtime);
+
+    knockOut(runtime, "barbarian-1");
+
+    expect(respawnPayloads(seen, "barbarian-1").some((payload) => payload.awaitingRedeploy === true)).toBe(false);
   });
 
   it("refuses a House that still holds land, and takes none of it", async () => {

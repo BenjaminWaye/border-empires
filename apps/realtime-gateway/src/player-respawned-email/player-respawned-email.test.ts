@@ -23,6 +23,11 @@ describe("readEmpireFell", () => {
     expect(readEmpireFell("p1", { reason: "auth_recovery", x: 4, y: 9 })).toBeUndefined();
     expect(readEmpireFell("p1", { reason: "eliminated" })).toBeUndefined();
   });
+
+  it("announces a knock-out awaiting Redeploy without a new start, and not the Redeploy landing again", () => {
+    expect(readEmpireFell("p1", { reason: "eliminated", awaitingRedeploy: true, fellToPlayerId: "ai-2" })).toEqual({ recipientPlayerId: "p1", captorId: "ai-2" });
+    expect(readEmpireFell("p1", { reason: "eliminated", x: 4, y: 9, requested: true })).toBeUndefined();
+  });
 });
 
 describe("handlePlayerRespawned", () => {
