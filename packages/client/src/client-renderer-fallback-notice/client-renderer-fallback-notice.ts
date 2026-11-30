@@ -81,6 +81,46 @@ export type RendererFallbackNoticeOptions = {
  */
 export const TWO_D_NOTICE_AUTO_DISMISS_MS = 12_000;
 
+/**
+ * Counts `ms` of visible, untouched time, then removes `notice`. A pointer on it or focus inside it pauses the count
+ * (it restarts in full on leave), and so does a hidden page, so it never expires unseen or under a finger.
+ */
+const armAutoDismiss = (notice: HTMLElement, ms: number): void => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let held = false;
+  const stop = (): void => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
+  const start = (): void => {
+    stop();
+    if (held || !notice.isConnected || document.visibilityState === "hidden") return;
+    timer = setTimeout(() => {
+      notice.remove();
+      document.removeEventListener("visibilitychange", onVisibility);
+    }, ms);
+  };
+  const onVisibility = (): void => (document.visibilityState === "hidden" ? stop() : start());
+  const hold = (): void => {
+    held = true;
+    stop();
+  };
+  const release = (): void => {
+    held = false;
+    start();
+  };
+  notice.addEventListener("pointerenter", hold);
+  notice.addEventListener("pointerleave", release);
+  notice.addEventListener("focusin", hold);
+  notice.addEventListener("focusout", release);
+  document.addEventListener("visibilitychange", onVisibility);
+  document.getElementById(`${NOTICE_ID}-close`)?.addEventListener("click", () => {
+    stop();
+    document.removeEventListener("visibilitychange", onVisibility);
+  });
+  start();
+};
+
 /** Mounts the banner. Returns false (and does nothing) if one was already shown or there is no DOM. */
 const showNotice = (content: NoticeContent, onAction?: () => void, autoDismissMs?: number): boolean => {
   if (shown) return false;
@@ -89,6 +129,7 @@ const showNotice = (content: NoticeContent, onAction?: () => void, autoDismissMs
 
   const notice = document.createElement("div");
   notice.id = NOTICE_ID;
+  notice.setAttribute("role", "status");
   notice.style.cssText =
     "position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top, 0px) + 10px);z-index:2147483646;" +
     "max-width:min(460px, calc(100vw - 24px));padding:10px 12px;border-radius:4px;background:#0f0d0a;border:1px solid #8a6f35;" +
@@ -98,13 +139,7 @@ const showNotice = (content: NoticeContent, onAction?: () => void, autoDismissMs
 
   document.getElementById(`${NOTICE_ID}-close`)?.addEventListener("click", () => notice.remove());
   document.getElementById(`${NOTICE_ID}-retry`)?.addEventListener("click", () => onAction?.());
-  if (autoDismissMs !== undefined) {
-    const timer = setTimeout(() => notice.remove(), autoDismissMs);
-    // Reading it or reaching for its button keeps it up.
-    const keep = (): void => clearTimeout(timer);
-    notice.addEventListener("pointerenter", keep, { once: true });
-    notice.addEventListener("focusin", keep, { once: true });
-  }
+  if (autoDismissMs !== undefined) armAutoDismiss(notice, autoDismissMs);
   return true;
 };
 
