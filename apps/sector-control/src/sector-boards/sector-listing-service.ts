@@ -32,18 +32,22 @@ export const createSectorListingService = (deps: { store: Pick<HostingStore, "li
   return {
     /** One pass: the open sectors from the store, then every board. A pass already running is joined, not doubled. */
     refresh(): Promise<void> {
-      refreshing ??= (async () => {
-        try {
-          const latest = deps.store.listSectorsWithBoards();
-          await boards.refresh(latest.flatMap((sector) => (sector.hostname ? [{ sectorId: sector.sectorId, hostname: sector.hostname }] : [])));
-          sectors = latest;
-          byId = new Map(latest.map((sector) => [sector.sectorId, sector]));
-          lists = new Map();
-        } finally {
-          refreshing = undefined;
-        }
+      if (refreshing) return refreshing;
+      const pass = (async () => {
+        const latest = deps.store.listSectorsWithBoards();
+        await boards.refresh(latest.flatMap((sector) => (sector.hostname ? [{ sectorId: sector.sectorId, hostname: sector.hostname }] : [])));
+        sectors = latest;
+        byId = new Map(latest.map((sector) => [sector.sectorId, sector]));
+        lists = new Map();
       })();
-      return refreshing;
+      // Cleared after assignment: a store error thrown before the first await would
+      // otherwise run a `finally` before `refreshing` is set and leave the rejected pass in place for good.
+      refreshing = pass;
+      pass.then(
+        () => (refreshing = undefined),
+        () => (refreshing = undefined)
+      );
+      return pass;
     },
     page(query: SectorListingQuery): SectorListingPage {
       const all = sortedList(query);

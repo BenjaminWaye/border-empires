@@ -44,6 +44,30 @@ export const SECTOR_BOARD_STALE_AFTER_MS = 5 * 60_000;
 /** A board is a few hundred bytes; anything far larger is not one. */
 export const SECTOR_BOARD_MAX_BYTES = 16 * 1024;
 
+/** The body as text, or undefined once it passes `maxBytes`: stops reading there instead of buffering an oversized answer. */
+const readCapped = async (response: Response, maxBytes: number): Promise<string | undefined> => {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel();
+    return undefined;
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return undefined;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+};
+
 const defaultBoardUrl = (target: SectorBoardTarget): string => `https://${target.hostname}/sector/board`;
 
 export const createSectorBoardCache = (options: SectorBoardCacheOptions = {}) => {
@@ -60,8 +84,8 @@ export const createSectorBoardCache = (options: SectorBoardCacheOptions = {}) =>
     try {
       const response = await fetchImpl(boardUrl(target), { signal: AbortSignal.timeout(timeoutMs), redirect: "error" });
       if (!response.ok) return undefined;
-      const text = await response.text();
-      if (text.length > SECTOR_BOARD_MAX_BYTES) return undefined;
+      const text = await readCapped(response, SECTOR_BOARD_MAX_BYTES);
+      if (text === undefined) return undefined;
       return parseSectorBoard(JSON.parse(text));
     } catch {
       return undefined;

@@ -38,7 +38,7 @@ export type SectorListingItem = {
   openPlaces: number;
   startedAt?: number;
   leaderTiles?: number;
-  /** The board's age when listed, so the client can tell how fresh "3 places left" is. */
+  /** When the board was read (Unix ms), so the client can tell how fresh "3 places left" is. */
   readAt: number;
 };
 

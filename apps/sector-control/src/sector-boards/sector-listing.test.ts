@@ -84,6 +84,28 @@ describe("open sector listing", () => {
     expect(last.nextOffset).toBeUndefined();
   });
 
+  it("recovers on the next pass after the store throws", async () => {
+    // Regression: a synchronous store error used to leave the rejected pass in place, so every later refresh returned it and read nothing.
+    const real = new SqliteHostingStore(new DatabaseSync(":memory:"));
+    real.applySchema();
+    real.insertSector(openSectorRecord("s-open"));
+    let failNext = true;
+    const store = {
+      listSectorsWithBoards: () => {
+        if (failNext) {
+          failNext = false;
+          throw new Error("SQLITE_BUSY");
+        }
+        return real.listSectorsWithBoards();
+      }
+    };
+    const boards = new Map<string, BoardBody>([[openSectorRecord("s-open").hostname as string, boardBody()]]);
+    const listing = createSectorListingService({ store, board: { fetchImpl: fakeBoardFetch(boards).fetchImpl } });
+    await expect(listing.refresh()).rejects.toThrow("SQLITE_BUSY");
+    await listing.refresh();
+    expect(listing.page(query()).items.map((item) => item.sectorId)).toEqual(["s-open"]);
+  });
+
   it("refuses a query it does not understand", () => {
     expect(parseSectorListingQuery({ sort: "price" })).toBeUndefined();
     expect(parseSectorListingQuery({ mapSize: "huge" })).toBeUndefined();

@@ -52,6 +52,27 @@ describe("sector board cache", () => {
     expect(cache.stats()).toMatchObject({ entries: 0, lastPassFailures: 3 });
   });
 
+  it("stops reading a board answer once it passes the size cap", async () => {
+    // No content-length and an answer far larger than a board: the read must stop at the cap, not buffer it all.
+    let sent = 0;
+    const chunk = new Uint8Array(1024).fill(32);
+    const fetchImpl = (async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            if (sent >= 1024 * 1024) return controller.close();
+            sent += chunk.byteLength;
+            controller.enqueue(chunk);
+          }
+        }),
+        { status: 200 }
+      )) as typeof fetch;
+    const cache = createSectorBoardCache({ fetchImpl });
+    await cache.refresh([target("s-a")]);
+    expect(cache.stats()).toMatchObject({ entries: 0, lastPassFailures: 1 });
+    expect(sent).toBeLessThan(SECTOR_BOARD_MAX_BYTES * 4);
+  });
+
   it("reads no more boards at once than its concurrency", async () => {
     let inFlight = 0;
     let peak = 0;
