@@ -175,7 +175,9 @@ describe("proactive AI diplomacy", () => {
     await first;
     expect(social.snapshotForPlayer("human").incomingTruceRequests).toHaveLength(0);
   });
-  it("honors the whole merged bloc rather than just the neighboring empire", async () => {
+  // Owner 2026-11-30: the AI proposes to be liege, and a House swearing to it hands no one else the crown,
+  // so a giant in the neighbour's realm no longer stops the offer (it used to demand to be the realm's largest).
+  it("offers to be liege whatever the size of the neighbour's realm", async () => {
     const { social, snapshots, coordinator } = setup();
     social.registerPlayer("giant", "Giant");
     social.requestAlliance("human", "Giant");
@@ -183,7 +185,7 @@ describe("proactive AI diplomacy", () => {
     expect(social.acceptAlliance("giant", request.id).ok).toBe(true);
     snapshots["ai-1"]!.worldStatus!.leaderboard.overall = [{ id: "ai-1", tiles: 2 }, { id: "human", tiles: 1 }, { id: "giant", tiles: 100 }];
     await coordinator.tick();
-    expect(social.snapshotForPlayer("human").incomingAllianceRequests).toHaveLength(0);
+    expect(social.snapshotForPlayer("human").incomingAllianceRequests).toHaveLength(1);
   });
   it("honors attitude and recent-attack refusals from the shared evaluator", async () => {
     for (const manpower of [900, 10]) {

@@ -27,7 +27,8 @@ describe("createSeededAiDiplomacyResponder fealty sides", () => {
     const { deps, acceptAlliance, requestAlliance } = makeDeps(
       snapshotFor(AI_ID, { manpower: 800, manpowerCap: 1000, score: 100, leaderboardTiles: { [AI_ID]: 100, [HUMAN_ID]: 80 } }),
       snapshotFor(HUMAN_ID, { manpower: 800, manpowerCap: 1000, score: 200, gold: 5_000 }),
-      quietContext({ goodwillCoin: 120 })
+      // A realm far short of Diplomatic Dominance: no survival weighing.
+      quietContext({ goodwillCoin: 120 }, { dominance: { landTileCount: 10_000, dominanceTilesOf: () => 100 } })
     );
     await createSeededAiDiplomacyResponder(deps).maybeAutoRespondToSeededAiAlliance(demand);
     expect(acceptAlliance).not.toHaveBeenCalled();

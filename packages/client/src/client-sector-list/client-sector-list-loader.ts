@@ -63,9 +63,11 @@ export const loadSectorList = async (deps: Omit<SectorListLoaderDeps, "state" | 
     hostedSource ? hostedSource().catch(() => [] as HostedSectorListItem[]) : Promise.resolve([] as HostedSectorListItem[])
   ]);
   const hostedTitle = hostedSectors.find((sector) => sector.sectorId === hostedId)?.title ?? "Your hosted sector";
-  // The player's other open hosted sectors: their own boards (Sector Map card, docs/sector-map-plan.md §4.1).
-  const others = hostedSectors.filter((sector) => sector.state === "open" && sector.sectorId !== hostedId && sector.boardUrl);
-  const otherBoards = await Promise.all(others.map(async (sector) => [sector.sectorId, await fetchBoardAt(sector.boardUrl as string, fetchImpl)] as const));
+  // The player's other open hosted sectors: their boards (Sector Map card, docs/sector-map-plan.md §4.1). The hosting
+  // service sends each board it has read with the list; only one it has not read yet is fetched from the sector itself.
+  const others = hostedSectors.filter((sector) => sector.state === "open" && sector.sectorId !== hostedId && (sector.board || sector.boardUrl));
+  const otherBoards = await Promise.all(others.map(async (sector) =>
+    [sector.sectorId, sector.board ?? await fetchBoardAt(sector.boardUrl as string, fetchImpl)] as const));
   const hostedBoards = new Map(otherBoards.filter((entry): entry is readonly [string, SectorBoard] => entry[1] !== undefined));
   return buildSectorListRows({
     publicBoard,
