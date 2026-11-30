@@ -264,7 +264,8 @@ export const aiDiplomacyPricing = (input: {
   const allianceHours = allianceRefusal ? undefined : tribute !== undefined ? ALLIANCE_HOURS.PLEASED : ALLIANCE_HOURS[opinion.attitude];
   const alliance = allianceHours === undefined ? null : hoursToCoin(allianceHours, aiIncome) + (tribute ?? 0);
   // Losing a war it can't turn around, the AI may kneel to the winner: a surrender past the fight and its mood.
-  const aiLosingWar = (war.aiLosing || input.outlook?.kind === "SUE_FOR_PEACE") && !canRetake;
+  // Only once it has actually lost land: an outmatched AI that repelled an attack hasn't lost a war.
+  const aiLosingWar = ((war.aiLosing && war.balance < 0) || input.outlook?.kind === "SUE_FOR_PEACE") && !canRetake;
   const surrendering = aiLosingWar && !input.requesterBrokeTruceWithAi;
   const aiToRequesterSize = finite(input.aiToRequesterSize ?? strength) || strength;
   const swornRefusal = aiSwornRefusal({

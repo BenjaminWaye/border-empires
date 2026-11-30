@@ -114,8 +114,8 @@ export function createProactiveAiDiplomacy(deps: ProactiveAiDiplomacyDeps): { ti
       const { stance } = evaluation;
       const aiLand = ai.tiles.filter(tile => tile.ownerId === aiId).length;
       const targetLand = target.tiles.filter(tile => tile.ownerId === targetId).length;
-      // Alliances need a common enemy and cannot knowingly concede bloc
-      // leadership to a larger partner. A threatened AI asks for peace instead.
+      // Alliances need a common enemy and a partner no larger than the AI.
+      // A threatened AI asks for peace instead.
       // An AI that would only ally for tribute (below Pleased) doesn't propose one.
       const alliance = !evaluation.allianceRefusal && ATTITUDE_RANK[evaluation.opinion.attitude] >= ATTITUDE_RANK.PLEASED && social.allies.length < 2 && aiLand >= targetLand && targetLand > 0 &&
         stance.kind !== "SEEKING_PEACE" && stance.kind !== "DISTRUSTFUL" &&

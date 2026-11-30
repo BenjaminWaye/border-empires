@@ -9,7 +9,7 @@
 // controlled tiles against the world's LAND tiles. When those are missing (a
 // summary saved before they existed) the AI can't weigh an oath and says so,
 // and never leaves one on a guess.
-import { FEALTY_LEAVE_HYSTERESIS, leaderboardPlace, weighFealtySurvival, type FealtyRealmSizes, type FealtySurvivalVerdict } from "./ai-fealty-survival.js";
+import { FEALTY_LEAVE_HYSTERESIS, FEALTY_THREAT_STRENGTH_RATIO, leaderboardPlace, weighFealtySurvival, type FealtyRealmSizes, type FealtySurvivalVerdict } from "./ai-fealty-survival.js";
 
 export type AllyLookup = (playerId: string) => readonly string[];
 export type TileLookup = (playerId: string) => number;
@@ -21,7 +21,7 @@ export type SeasonSizes = DominanceTotals & { tiles: LeaderboardTiles };
 /** How the victory check sizes a bloc: members' weighted controlled tiles against the world's land. */
 export type DominanceSizing = { landTileCount: number; dominanceTilesOf: TileLookup };
 
-/** undefined when the summary lacks either number: callers then judge every bloc strictly. */
+/** undefined when the summary lacks either number: callers then can't weigh an oath. */
 export const dominanceSizingFor = (totals: DominanceTotals | undefined): DominanceSizing | undefined => {
   const landTileCount = totals?.landTileCount;
   const byPlayer = totals?.dominanceTilesByPlayerId;
@@ -93,7 +93,8 @@ export const fealtyRealmSizes = (input: {
 /**
  * The AI's lieges whose realm it should now leave, with the verdict behind each. Only an oath the AI
  * swore is re-weighed: a liege's own realm is its own to win. The review has no map view, so it assumes
- * the AI still borders its liege's realm and judges land only; refusing needs FEALTY_LEAVE_HYSTERESIS more.
+ * the AI still borders its liege's realm and is still outmatched by it, and judges land; refusing needs
+ * FEALTY_LEAVE_HYSTERESIS more.
  */
 export const alliancesAiShouldLeave = (
   aiPlayerId: string,
@@ -117,7 +118,9 @@ export const alliancesAiShouldLeave = (
         ...place,
         bordersRealm: true
       },
-      aiToRequesterStrength: undefined,
+      // Strength isn't known here either: assume the liege still outmatches it, as when it swore (a
+      // surrender counted it), so an unseen point never tips a standing oath into a walk-out.
+      aiToRequesterStrength: 1 / FEALTY_THREAT_STRENGTH_RATIO,
       aiLosingWar: false,
       margin: FEALTY_LEAVE_HYSTERESIS
     });

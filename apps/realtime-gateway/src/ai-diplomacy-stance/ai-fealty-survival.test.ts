@@ -94,6 +94,14 @@ describe("surrender", () => {
     expect(result.pricing.required.aiSworn).toBe(0);
   });
 
+  // Regression (review 2026-11-30): an outmatched AI that had lost no land counted as losing, and swore for nothing.
+  it("doesn't surrender a war in which it has lost no land", () => {
+    const repelled = memory({ lastCombatAt: NOW - HOUR, lastPlayerAttackAt: NOW - HOUR });
+    const result = price({ stanceKind: "OUTMATCHED", memory: repelled });
+    expect(result.opinion.war.aiLosing).toBe(true);
+    expect(result.aiSwornRefusal).toBe("Milo won't bind itself by oath to an empire it fought within the last day.");
+  });
+
   it("still never swears to a truce-breaker, or to a House half its size", () => {
     expect(price({ memory: losing, brokeTruce: true }).aiSwornRefusal).toBe("Milo will never bind itself by oath to someone who broke a truce with them.");
     expect(price({ memory: losing, aiToRequesterSize: 2 }).aiSwornRefusal).toBe(

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { alliancesAiShouldLeave, allianceBloc, dominanceSizingFor, fealtyRealmSizes } from "./ai-alliance-bloc.js";
 import { createAiAllianceReview, AI_ALLIANCE_REVIEW_INTERVAL_MS } from "./ai-alliance-review.js";
+import { weighFealtySurvival } from "./ai-fealty-survival.js";
 
 const graph = (edges: Array<[string, string]>) => (playerId: string): string[] =>
   edges.flatMap(([a, b]) => (a === playerId ? [b] : b === playerId ? [a] : []));
@@ -55,10 +56,23 @@ describe("realms", () => {
     // 47% of the land: cost 1. Assumed border (1) + realm 2x its land (1) against cost 1: stays.
     const small = { ai: 90, liege: 380, c: 300, d: 200, e: 100 };
     expect(alliancesAiShouldLeave("ai", graph([["ai", "liege"]]), (id) => id === "liege", leaderboard(small), dominance(1_000, small))).toEqual([]);
-    // 60%, a realm under 2x its land, bottom half: cost 2 against border 1 + 1 hysteresis: leaves.
+    // 60%, a realm under 2x its land, bottom half: cost 2 against assumed border + strength (2): stays.
     const middling = { ai: 250, liege: 350, c: 400, d: 300, e: 280 };
-    expect(alliancesAiShouldLeave("ai", graph([["ai", "liege"]]), (id) => id === "liege", leaderboard(middling), dominance(1_000, middling)))
-      .toEqual([{ allyId: "liege", verdict: expect.objectContaining({ refusal: "TOO_LITTLE_THREAT" }) }]);
+    expect(alliancesAiShouldLeave("ai", graph([["ai", "liege"]]), (id) => id === "liege", leaderboard(middling), dominance(1_000, middling))).toEqual([]);
+    // 68%: cost 3 against 2 + 1 hysteresis: it won't hand over the crown.
+    const crowning = { ai: 250, liege: 430, c: 300, d: 280, e: 260 };
+    expect(alliancesAiShouldLeave("ai", graph([["ai", "liege"]]), (id) => id === "liege", leaderboard(crowning), dominance(1_000, crowning)))
+      .toEqual([{ allyId: "liege", verdict: expect.objectContaining({ refusal: "CROWN" }) }]);
+  });
+
+  // Regression (review 2026-11-30): the review dropped the strength point a surrender counted, so the AI
+  // swore to the victor past 66% and gave notice at the next review.
+  it("keeps an oath it swore in surrender past the Dominance line", () => {
+    const tiles = { ai: 90, liege: 600, c: 50, d: 40 };
+    const sizes = fealtyRealmSizes({ aiPlayerId: "ai", requesterId: "liege", alliesOf: graph([]), tiles: leaderboard(tiles),
+      dominance: dominance(1_000, tiles), bordersAny: () => true });
+    expect(sizes && weighFealtySurvival({ sizes, aiToRequesterStrength: 0.5, aiLosingWar: true })).toMatchObject({ swear: true, cost: 3 });
+    expect(alliancesAiShouldLeave("ai", graph([["ai", "liege"]]), (id) => id === "liege", leaderboard(tiles), dominance(1_000, tiles))).toEqual([]);
   });
 });
 
@@ -112,7 +126,7 @@ describe("createAiAllianceReview", () => {
       human: "Milo started a 24h notice to break its oath of fealty with you: your realm nears Diplomatic Dominance and Milo still means to win this Contest itself.",
       "ai-1": "You started a 24h notice to break your oath of fealty with Beejac."
     });
-    expect(events[0]).toMatchObject({ reason: "CONTENDER", cost: 2, ambition: 2, threat: 1, placement: 0 });
+    expect(events[0]).toMatchObject({ reason: "CONTENDER", cost: 2, ambition: 2, threat: 2, placement: 0 });
   });
 
   it("stays in a realm far from Dominance size", async () => {
