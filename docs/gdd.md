@@ -172,18 +172,21 @@ self-contained and fair.
   the same map switches sectors in game. A House left behind stays and plays
   on. With only one contest running, there is no map and the player goes
   straight into it. In the fiction a funded sector is an ordinary Sector
-  campaign: paying is how Houses make the Court open more of them.
-- **Open or private funded sectors** (decided 2026-11-30): the host picks on
-  the order form, with **Open** preselected, and the choice is fixed once
-  paid. An open sector is listed on every player's Sector Map and anyone may
-  land without an invite, guests on the web included; its winner counts in
-  the galaxy (Planet, Outposts, Stipends). A private sector shows only to its
-  members and earns no galaxy holdings. The target is **1,000 open sectors
-  at once**: the listing comes from the hosting service in one response,
-  and the map is a **zoomable galaxy that groups sectors into clusters**,
-  splitting as the player zooms in. Open landing, the order-form choice,
-  galaxy credit and the clustered map are not built yet
-  ([`sector-map-plan.md`](sector-map-plan.md) §8).
+  campaign: paying is how Houses make the Court open more of them. Its
+  backers may keep it private: then it shows only to its members and its
+  win probably earns no galaxy holdings (direction 2026-11-28). **Open is
+  the default** (decided 2026-11-30, owner): a funded campaign is listed on
+  every player's Sector Map and anyone may land, unless its backers choose
+  private, which is expected to be rare. Open campaigns are not built yet;
+  every hosted sector is private until they are.
+- **Open campaign details** (decided 2026-11-30, owner, asked by the Sector
+  Map session): the host picks on the order form with **Open** preselected,
+  fixed once paid. Anyone may land in an open sector without an invite,
+  guests on the web included; the apps stay public-sector only. A private
+  sector earns no galaxy holdings. Built for **1,000 open sectors at once**:
+  the hosting service serves the listing in one response, and the map is a
+  **zoomable galaxy that groups sectors into clusters**, splitting as the
+  player zooms in ([`sector-map-plan.md`](sector-map-plan.md) §8).
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
   whether to pay for a second free sector.
@@ -214,7 +217,7 @@ product, including paid Houses.
 | Product | What it is | Status |
 |---|---|---|
 | Free play | The full game in the one free public sector | Launch |
-| Hosted sector | A private Sector Contest for a host and the people they invite, with AI Houses filling the rest. Paid by one host or split among a group; it opens when its funding bar is full | Launch |
+| Hosted sector | A Sector Contest paid for by one host or split among a group, with AI Houses filling the rest; it opens when its funding bar is full. Open by default: listed for every player and anyone may land; its backers may make it private, for them and the people they invite (decided 2026-11-30; open campaigns are not built yet) | Launch |
 | Cosmetics | One-time purchases kept permanently across contests. Sell what rivals see. Launch set, in build order (decided 2026-11-23): muster flag design, ancillary soldier skin, then colour scheme and beacon skin | Launch |
 | Paid playable Houses | Houses that play differently, balanced as sidegrades | Decide after the first public contest, on its data |
 
