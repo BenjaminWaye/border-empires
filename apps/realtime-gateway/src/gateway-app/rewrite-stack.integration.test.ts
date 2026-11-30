@@ -7,7 +7,7 @@ import { InMemoryGatewayPlayerProfileStore } from "../player-profile-store/playe
 import { InMemorySimulationCommandStore } from "../../../simulation/src/command-store/command-store.js";
 import { createSimulationService } from "../../../simulation/src/simulation-service/simulation-service.js"; import { afcModuleFixtureTile } from "../../../simulation/src/afc-test-fixture/afc-test-fixture.js";
 import {
-  closeSocket,
+  closeSocket, meetHouses,
   createStartupSnapshotStore,
   firebaseJwtFor,
   testFirebaseTokenVerifier,
@@ -456,7 +456,7 @@ describe("rewrite stack integration", () => {
     playerOne.socket.send(JSON.stringify({ type: "AUTH", token: "player-1" }));
     playerTwo.socket.send(JSON.stringify({ type: "AUTH", token: "player-2" }));
 
-    expect(await nextNonBootstrapMessage(playerOne, "player one init")).toEqual(expect.objectContaining({ type: "INIT" }));
+    await meetHouses(playerOne, await nextNonBootstrapMessage(playerOne, "player one init"), ["player-2"]); // checks it is the INIT
     expect(await nextNonBootstrapMessage(playerTwo, "player two init")).toEqual(expect.objectContaining({ type: "INIT" }));
 
     playerOne.socket.send(JSON.stringify({ type: "ALLIANCE_REQUEST", targetPlayerName: "player-2" }));
