@@ -2057,7 +2057,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
                 playerId: playerIdentity.playerId,
                 channel
               });
-              applyInitColorFields(initMessage.player as Record<string, unknown>, takenColorSet);
+              applyInitColorFields(initMessage.player as Record<string, unknown>, takenColorSet, persistedProfile?.tileColor);
               if ((initMessage.player as { profileNeedsSetup?: boolean }).profileNeedsSetup) (initMessage.player as Record<string, unknown>).suggestedName = suggestDefaultDisplayName(providerDisplayName(playerIdentity), await buildTakenNameSet(playerIdentity.playerId));
               // Hint/tutorial state now lives on the player profile row (see
               // player-profile-store.ts) instead of client-only localStorage --

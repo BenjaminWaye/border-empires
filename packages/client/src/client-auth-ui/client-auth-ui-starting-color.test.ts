@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-// UI review 2026-11-28: every new player started on the same #38b000. Once one House held a green, each later
-// newcomer opened "Found your first standard" on a colour the gateway refuses, with an error before they chose anything.
+// UI review 2026-11-30: a player with no colour from INIT started on the fixed #38b000. Once one House held a green,
+// the colour step opened on a colour the gateway refuses, with an error before they chose anything. (Provisional INIT
+// colours are made free by the gateway: init-color-fields.ts.)
 import { afterEach, describe, expect, it } from "vitest";
 import { applyServerColorsInUse, colorClashReason, colorsInUseFor } from "../client-color-clash/client-color-clash.js";
 import { syncAuthPanelState } from "./client-auth-ui.js";
@@ -53,19 +54,11 @@ describe("the setup screen's starting colour", () => {
     expect(deps.authColorClashEl.hidden).toBe(false);
   });
 
-  it("replaces a provisional INIT colour that is too close to another House", () => {
-    const { state, deps, authProfileColorEl } = setup();
-    state.playerColors.set("me", "#3aa50a");
-    authProfileColorEl.value = "#3aa50a";
-    syncAuthPanelState(state, deps);
-    expect(authProfileColorEl.value).toBe("#1e40af");
-  });
-
-  it("flags a picked colour that clashes even when INIT gave it as the player's provisional colour", () => {
+  it("keeps the colour INIT gave the player (stored, or made free by the gateway)", () => {
     const { state, deps, authProfileColorEl } = setup();
     state.playerColors.set("me", "#38b000");
-    authProfileColorEl.dataset.picked = "true";
     syncAuthPanelState(state, deps);
-    expect(deps.authColorClashEl.hidden).toBe(false);
+    expect(authProfileColorEl.value).toBe("#38b000");
+    expect(deps.authColorClashEl.hidden).toBe(true);
   });
 });

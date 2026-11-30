@@ -72,11 +72,11 @@ export const syncAuthPanelState = (
   // (bug report bc313812). Entering setup runs it again with fresh colours.
   if (!state.profileSetupRequired) return;
   const inUse = colorsInUseFor(state);
-  // Until the player picks (a swatch, the custom input or "Use this" set data-picked), never open on a refused colour.
-  // The colour INIT gives a player still on this step (player.tileColor) is provisional: SET_PROFILE checks it like
-  // any pick, since no colour is stored for them yet, so it is not exempt as "already held" here (UI review
-  // 2026-11-28: fresh players opened on a provisional colour too close to an AI House and were refused).
-  if (deps.authProfileColorEl.dataset.picked !== "true") {
+  // Until the player picks (a swatch, the custom input or "Use this" set data-picked), never open on a refused colour
+  // (UI review 2026-11-30). The colour INIT gives (player.tileColor) is kept: the gateway already makes a provisional
+  // one free (init-color-fields.ts), and a stored one is accepted unchanged by SET_PROFILE.
+  const ownColor = state.playerColors.get(state.me);
+  if (deps.authProfileColorEl.dataset.picked !== "true" && deps.authProfileColorEl.value.toLowerCase() !== ownColor?.toLowerCase()) {
     deps.authProfileColorEl.value = freeStartingColor(deps.authProfileColorEl.value, state.suggestedColors, inUse);
   }
   syncColorSwatchButtons(deps.authColorPresetButtons, state.suggestedColors, deps.authProfileColorEl.value, inUse);
@@ -86,7 +86,7 @@ export const syncAuthPanelState = (
     deps.authProfileColorEl.dataset.picked = "true";
     syncAuthPanelState(state, deps);
   };
-  syncColorClashNote(deps.authColorClashEl, deps.authProfileColorEl.value, inUse, undefined, applySuggestion);
+  syncColorClashNote(deps.authColorClashEl, deps.authProfileColorEl.value, inUse, ownColor, applySuggestion);
   const stale = takeStaleColorRefusal(deps.authProfileColorEl.value);
   if (stale !== undefined && deps.authStatusEl && deps.authStatusEl.textContent === stale) {
     if (state.authError === stale) state.authError = "";
