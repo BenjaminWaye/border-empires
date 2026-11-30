@@ -14,7 +14,10 @@ import { announcePreparedPlayer, type PrepareOrJoinDeps } from "../simulation-se
 
 export const LAND_WAITING_HOUSES_INTERVAL_MS = 60_000;
 
-type LandWaitingDeps = Pick<PrepareOrJoinDeps, "runtime" | "log" | "deleteCachedSnapshot" | "getSeasonState">;
+type LandWaitingDeps = Pick<PrepareOrJoinDeps, "runtime" | "log" | "deleteCachedSnapshot" | "getSeasonState"> & {
+  /** Optional so tests can omit it; the service passes its metrics (sim_spawn_ai_band_*_total). */
+  simulationMetrics?: Pick<PrepareOrJoinDeps["simulationMetrics"], "incrementSimSpawnAiBand">;
+};
 
 /** Returns how many waiting Houses landed. */
 export const landWaitingHouses = (deps: LandWaitingDeps, onlinePlayerIds: readonly string[]): number => {
@@ -24,7 +27,8 @@ export const landWaitingHouses = (deps: LandWaitingDeps, onlinePlayerIds: readon
   let landed = 0;
   for (const playerId of waiting) {
     // A House that still holds land (but no reach) is left alone: the call returns false at once.
-    if (!deps.runtime.ensurePlayerHasSpawnTerritory(playerId)) continue;
+    const onAiHouseBandPick = deps.simulationMetrics ? deps.simulationMetrics.incrementSimSpawnAiBand : undefined;
+    if (!deps.runtime.ensurePlayerHasSpawnTerritory(playerId, undefined, undefined, onAiHouseBandPick ? { onAiHouseBandPick } : undefined)) continue;
     landed += 1;
     deps.deleteCachedSnapshot(playerId);
     deps.log.info({ playerId }, "landed a House that was waiting for a landing site");

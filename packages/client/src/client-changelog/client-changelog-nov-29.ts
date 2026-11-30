@@ -22,5 +22,15 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Land here on another sector lands you there without asking again",
       "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
     ]
+  },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796026694120,
+    title: "Land near a rival House",
+    why: "Joining a running contest put you as far from every House as the map allowed, so new Houses met no one in their first session.",
+    changes: [
+      "Joining a running contest lands you 20-35 tiles from the nearest AI House, never inside anyone's reach",
+      "With no AI House on the map you still land as far from every empire as possible"
+    ]
   }
 ];
