@@ -19,6 +19,12 @@ describe("client achievements", () => {
     expect(achievementsProfileSectionHtml(undefined)).toBe("");
   });
 
+  // Regression (first-15 r4, pt-achiever): Iron Wall's bar read "0 / 100" beside "1,000 tiles".
+  it("says what Iron Wall's bar counts", () => {
+    expect(achievementsProfileSectionHtml({ progress: { IRON_WALL: 0 }, earned: {} })).toContain('<span class="ach-state">Needs 1,000 tiles</span>');
+    expect(achievementsProfileSectionHtml({ progress: { IRON_WALL: 87 }, earned: {} })).toContain('<span class="ach-state">87% Integrity</span>');
+  });
+
   it("keeps the Longest Road holder from LONGEST_ROAD and shows it on Ranks", () => {
     const state = createInitialAchievementsState();
     expect(applyLongestRoadMessage(state, { type: "LONGEST_ROAD", road: { playerId: "p2", playerName: "Rival", tileCount: 41, fromTown: "Ash", toTown: "Brine" } })).toBe(true);

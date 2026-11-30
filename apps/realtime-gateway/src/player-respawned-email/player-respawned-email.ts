@@ -6,15 +6,21 @@ import type { EmailAlertOutcome } from "../email-alerts/email-alerts.js";
 import type { EmpireFellAlertInput } from "../email-alerts/email-alert-inputs.js";
 import type { SendGameplayEmailAlert } from "../gameplay-email-alert/gameplay-email-alert.js";
 
-export type EmpireFell = { recipientPlayerId: string; captorId?: string; x: number; y: number };
+export type EmpireFell = { recipientPlayerId: string; captorId?: string; x?: number; y?: number };
 
-/** A conquest elimination with a known landing tile, or undefined. */
+/**
+ * A conquest elimination worth an email, or undefined. A human House is announced at knock-out
+ * (`awaitingRedeploy`, no new start yet); its later Redeploy landing (`requested`) sends no second email.
+ * An AI-style immediate landing still carries its new start tile.
+ */
 export const readEmpireFell = (playerId: string, payload: Record<string, unknown>): EmpireFell | undefined => {
-  if (payload.reason !== "eliminated" || payload.withdrawn === true) return undefined;
+  if (payload.reason !== "eliminated" || payload.withdrawn === true || payload.requested === true) return undefined;
+  const captorId = typeof payload.fellToPlayerId === "string" && payload.fellToPlayerId.length > 0 ? payload.fellToPlayerId : undefined;
+  const base = { recipientPlayerId: playerId, ...(captorId ? { captorId } : {}) };
+  if (payload.awaitingRedeploy === true) return base;
   const { x, y } = payload;
   if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
-  const captorId = typeof payload.fellToPlayerId === "string" && payload.fellToPlayerId.length > 0 ? payload.fellToPlayerId : undefined;
-  return { recipientPlayerId: playerId, x, y, ...(captorId ? { captorId } : {}) };
+  return { ...base, x, y };
 };
 
 /** Barbarians have no display name of their own. */
@@ -34,6 +40,6 @@ export const handlePlayerRespawned = (playerId: string, payload: Record<string, 
   if (!fell) return;
   const captorName = fell.captorId ? captorDisplayName(fell.captorId, deps.nameOf) : undefined;
   deps.sendGameplayEmailAlert("empire_fell", playerId, () =>
-    deps.sendEmpireFellAlert({ recipientPlayerId: playerId, x: fell.x, y: fell.y, ...(captorName ? { captorName } : {}) })
+    deps.sendEmpireFellAlert({ recipientPlayerId: playerId, ...(fell.x !== undefined && fell.y !== undefined ? { x: fell.x, y: fell.y } : {}), ...(captorName ? { captorName } : {}) })
   );
 };

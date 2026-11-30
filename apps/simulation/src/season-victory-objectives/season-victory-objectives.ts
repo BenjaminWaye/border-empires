@@ -24,6 +24,7 @@ import {
 import type { LeaderboardOverallEntry, SeasonVictoryObjectiveSnapshot } from "@border-empires/sim-protocol";
 import { objectiveSelfProgress, objectiveSelfProgressLabel } from "./season-victory-self-progress.js";
 import { MAX_SEASON_VICTORY_CONTENDERS, withContenders } from "./season-victory-contenders.js";
+import { diplomaticDominanceLeader } from "./diplomatic-dominance-leader.js";
 import { revealResourceCategoryForTech } from "../tech-domain-bridge/tech-domain-bridge.js";
 
 type RuntimeState = ReturnType<SimulationRuntime["exportState"]>;
@@ -56,58 +57,6 @@ export const allianceBlocForPlayer = (
     }
   }
   return bloc;
-};
-
-const diplomaticDominanceLeader = (
-  metricsByPlayerId: ReadonlyMap<string, VictoryMetrics>,
-  playerAlliesById: ReadonlyMap<string, ReadonlySet<string>>,
-  competitivePlayerIds: ReadonlySet<string>
-): { leaderPlayerId?: string; blocControlledTiles: number; leaderControlledTiles: number; blocMemberCount: number } => {
-  let bestLeaderPlayerId: string | undefined;
-  let bestBlocControlledTiles = 0;
-  let bestLeaderControlledTiles = 0;
-  let bestBlocMemberCount = 0;
-  const seenBlocKeys = new Set<string>();
-  for (const candidatePlayerId of competitivePlayerIds) {
-    const bloc = allianceBlocForPlayer(candidatePlayerId, playerAlliesById, competitivePlayerIds);
-    const members = [...bloc];
-    const blocKey = members.sort().join("|");
-    if (seenBlocKeys.has(blocKey)) continue;
-    seenBlocKeys.add(blocKey);
-    const blocControlledTiles = members.reduce((sum, memberId) => sum + (metricsByPlayerId.get(memberId)?.controlledTiles ?? 0) * (metricsByPlayerId.get(memberId)?.diplomaticWeight ?? 1), 0);
-    let leaderPlayerId: string | undefined;
-    let leaderControlledTiles = -1;
-    let tiedLargest = false;
-    for (const memberId of members) {
-      const controlledTiles = metricsByPlayerId.get(memberId)?.controlledTiles ?? 0;
-      if (controlledTiles > leaderControlledTiles) {
-        leaderPlayerId = memberId;
-        leaderControlledTiles = controlledTiles;
-        tiedLargest = false;
-      } else if (controlledTiles === leaderControlledTiles) {
-        tiedLargest = true;
-      }
-    }
-    if (!leaderPlayerId || tiedLargest) continue;
-    if (
-      blocControlledTiles > bestBlocControlledTiles ||
-      (
-        blocControlledTiles === bestBlocControlledTiles &&
-        (leaderControlledTiles > bestLeaderControlledTiles || (leaderControlledTiles === bestLeaderControlledTiles && leaderPlayerId < (bestLeaderPlayerId ?? "~")))
-      )
-    ) {
-      bestLeaderPlayerId = leaderPlayerId;
-      bestBlocControlledTiles = blocControlledTiles;
-      bestLeaderControlledTiles = leaderControlledTiles;
-      bestBlocMemberCount = members.length;
-    }
-  }
-  return {
-    ...(bestLeaderPlayerId ? { leaderPlayerId: bestLeaderPlayerId } : {}),
-    blocControlledTiles: bestBlocControlledTiles,
-    leaderControlledTiles: bestLeaderControlledTiles,
-    blocMemberCount: bestBlocMemberCount
-  };
 };
 
 const economicHegemonyDef = VICTORY_PRESSURE_DEFS.find((def) => def.id === "ECONOMIC_HEGEMONY")!;
@@ -242,6 +191,8 @@ export const seasonVictoryForBroadcast = (
 type SeasonVictoryContext = {
   competitivePlayerIds: Set<string>;
   playerAlliesById: Map<string, ReadonlySet<string>>;
+  /** Allies each player swore fealty to (DomainPlayer.lieges): who tops a realm. */
+  playerLiegesById: Map<string, ReadonlySet<string>>;
   metricsByPlayerId: Map<string, VictoryMetrics>;
   totalResourceCounts: Record<ResourceType, number>;
   ownedResourceCountsByPlayerId: Map<string, Record<ResourceType, number>>;
@@ -259,10 +210,12 @@ const buildSeasonVictoryContext = (
 ): SeasonVictoryContext => {
   const competitivePlayerIds = new Set(leaderboardOverall.map((entry) => entry.id));
   const playerAlliesById = new Map<string, ReadonlySet<string>>();
+  const playerLiegesById = new Map<string, ReadonlySet<string>>();
   const techIdsByPlayerId = new Map<string, readonly string[]>();
   for (const player of players) {
     if (!competitivePlayerIds.has(player.id)) continue;
     playerAlliesById.set(player.id, new Set(player.allies ?? []));
+    playerLiegesById.set(player.id, new Set(player.lieges ?? []));
     techIdsByPlayerId.set(player.id, player.techIds ?? []);
   }
   const townCountByPlayerId = new Map<string, number>();
@@ -316,6 +269,7 @@ const buildSeasonVictoryContext = (
   return {
     competitivePlayerIds,
     playerAlliesById,
+    playerLiegesById,
     metricsByPlayerId,
     totalResourceCounts: resourceTally.totalResourceCounts,
     ownedResourceCountsByPlayerId: resourceTally.ownedResourceCountsByPlayerId,
@@ -390,7 +344,7 @@ export const computeSeasonVictory = (
       conditionMet = Boolean(leaderPlayerId && leaderValue >= ctx.maritimeDockTarget);
       progress = clamp01(leaderValue / ctx.maritimeDockTarget); // always >= SEASON_VICTORY_MARITIME_MIN_DOCKS (Math.max floor)
     } else {
-      const diplomatic = diplomaticDominanceLeader(ctx.metricsByPlayerId, ctx.playerAlliesById, ctx.competitivePlayerIds);
+      const diplomatic = diplomaticDominanceLeader(ctx.metricsByPlayerId, ctx.playerAlliesById, ctx.playerLiegesById, ctx.competitivePlayerIds);
       leaderPlayerId = diplomatic.leaderPlayerId;
       leaderValue = diplomatic.blocControlledTiles;
       leaderName = leaderPlayerId ? (ctx.metricsByPlayerId.get(leaderPlayerId)?.name ?? leaderPlayerId) : "No leader";

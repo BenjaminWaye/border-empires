@@ -17,14 +17,24 @@ describe("accepted alliance announcements", () => {
       ]
     });
 
-  it("tells the proposer when a human accepts their alliance offer", () => {
+  it("tells the proposer when a human accepts their fealty, worded by the side it named", () => {
     const social = setup();
-    social.requestAlliance("player-1", "Gerald");
+    social.requestAlliance("player-1", "Gerald", { fealtyStanding: "SWEAR" });
     const id = social.snapshotForPlayer("player-2").incomingAllianceRequests[0]!.id;
     const result = social.acceptAlliance("player-2", id);
     if (!result.ok) throw new Error(result.message);
-    expect(announcementsFor(result.payloadsByPlayerId, "player-1")).toEqual(["Gerald accepted your alliance offer."]);
-    expect(announcementsFor(result.payloadsByPlayerId, "player-2")).toEqual(["You accepted Lena's alliance offer."]);
+    expect(announcementsFor(result.payloadsByPlayerId, "player-1")).toEqual(["Gerald accepted your fealty."]);
+    expect(announcementsFor(result.payloadsByPlayerId, "player-2")).toEqual(["You accepted Lena's fealty."]);
+  });
+
+  it("words a demand that was accepted as the accepter swearing fealty", () => {
+    const social = setup();
+    social.requestAlliance("player-1", "Gerald", { fealtyStanding: "DEMAND" });
+    const id = social.snapshotForPlayer("player-2").incomingAllianceRequests[0]!.id;
+    const result = social.acceptAlliance("player-2", id);
+    if (!result.ok) throw new Error(result.message);
+    expect(announcementsFor(result.payloadsByPlayerId, "player-1")).toEqual(["Gerald swore fealty to you."]);
+    expect(announcementsFor(result.payloadsByPlayerId, "player-2")).toEqual(["You swore fealty to Lena."]);
   });
 
   it("keeps an AI's own wording when it gives one", () => {

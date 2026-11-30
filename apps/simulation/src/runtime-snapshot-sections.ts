@@ -144,6 +144,7 @@ function buildSnapshotBody(input: SnapshotExportInput, tiles: SnapshotTile[]): S
           allies: [...player.allies].sort(),
           truces: [...(player.truces ?? [])].sort(),
           ...(player.truceEndsAt?.size ? { truceEndsAt: Object.fromEntries(player.truceEndsAt) } : {}),
+          ...(player.lieges?.size ? { lieges: [...player.lieges].sort() } : {}),
           vision: player.mods?.vision ?? 1,
           visionRadiusBonus: visionRadiusBonusForPlayer(player),
           incomeMultiplier: player.mods?.income ?? 1,

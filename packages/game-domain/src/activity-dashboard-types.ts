@@ -105,7 +105,8 @@ export type ActivityDashboardSnapshot = {
   toughestTarget24h: ToughestTarget24h;
 };
 
-export type SocialAlliancePairView = { playerA: string; playerB: string; since: number };
+/** `liege`: the House the other swore fealty to (every bond has one since 2026-11-29); absent on a legacy bond not yet given one. */
+export type SocialAlliancePairView = { playerA: string; playerB: string; since: number; liege?: string };
 export type SocialAllianceBreakView = { playerA: string; playerB: string; brokenBy: string; brokenAt: number; noticeEndsAt: number };
 export type SocialTruceWatchView = { playerA: string; playerB: string; endsAt: number };
 

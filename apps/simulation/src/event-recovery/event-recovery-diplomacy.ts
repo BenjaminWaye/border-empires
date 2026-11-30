@@ -1,8 +1,9 @@
 import type { RecoveredPlayerState } from "./event-recovery-player-state.js";
+import { applyRecoveredAllianceLiege } from "../fealty-lieges/fealty-lieges.js";
 
 /** Apply the durable social sync event to a checkpoint's two-sided relationship. */
 export const applyRecoveredDiplomacy = (players: RecoveredPlayerState[], playerId: string, payloadJson: string): void => {
-  let payload: { targetPlayerId?: unknown; truced?: unknown; allied?: unknown; endsAt?: unknown };
+  let payload: { targetPlayerId?: unknown; truced?: unknown; allied?: unknown; endsAt?: unknown; liegePlayerId?: unknown };
   try { payload = JSON.parse(payloadJson); } catch { return; }
   if (!payload || typeof payload.targetPlayerId !== "string" || payload.targetPlayerId === playerId) return;
   const actor = players.find(player => player.id === playerId);
@@ -16,6 +17,9 @@ export const applyRecoveredDiplomacy = (players: RecoveredPlayerState[], playerI
       else members.delete(partner.id);
       player[key] = [...members].sort();
     }
+  }
+  if (typeof payload.allied === "boolean") {
+    applyRecoveredAllianceLiege(actor, target, payload.allied, typeof payload.liegePlayerId === "string" ? payload.liegePlayerId : undefined);
   }
   if (typeof payload.truced !== "boolean") return;
   const endsAt = payload.truced && typeof payload.endsAt === "number" && Number.isFinite(payload.endsAt) ? payload.endsAt : undefined;

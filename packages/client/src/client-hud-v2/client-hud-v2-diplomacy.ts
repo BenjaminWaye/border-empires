@@ -59,7 +59,7 @@ export const empireCardNameHtml = (name: string): string => {
 
 // A rival you are fighting reads "War", not "Met" (playtest: an enemy's card still said MET once the war began).
 export const empireStance = (id: string, input: Pick<DiplomacyListInput, "allies" | "activeTruces" | "nowMs" | "warPlayerIds" | "fealtyWith">): EmpireStance => {
-  if (input.allies.includes(id)) return { kind: "ally", label: allyStatusLabel(input.fealtyWith?.(id) ?? "ALLIANCE") };
+  if (input.allies.includes(id)) return { kind: "ally", label: allyStatusLabel(input.fealtyWith?.(id)) };
   const truce = input.activeTruces.find((t) => t.otherPlayerId === id);
   if (truce && isTruceEndingSoon(truce, input.nowMs)) return { kind: "truce", label: `Truce ends ${truceTimeLeftLabel(truce.endsAt, input.nowMs)}`, ending: true };
   if (truce) return { kind: "truce", label: `Truce ${socialRemainingLabel(truce.endsAt, input.nowMs)}` };
@@ -97,7 +97,7 @@ const crest = (name: string, id: string, input: Pick<DiplomacyListInput, "colorO
 // An alliance row says which way fealty runs, as recorded when the offer was sent (client-fealty-recorded.ts).
 const offerWhat = (kind: "alliance" | "truce", r: AllianceRequest | TruceRequest, input: DiplomacyListInput, incoming: boolean): string => {
   if (kind === "alliance") {
-    const standing = input.fealtyWith?.(incoming ? r.fromPlayerId : r.toPlayerId) ?? "ALLIANCE";
+    const standing = input.fealtyWith?.(incoming ? r.fromPlayerId : r.toPlayerId);
     return incoming ? incomingAllianceLabel(standing) : sentAllianceLabel(standing);
   }
   return (r as TruceRequest).extendsTruce ? `Extend truce ${(r as TruceRequest).durationHours}h` : "Truce";

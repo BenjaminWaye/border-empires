@@ -124,7 +124,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
     }
     if (!target.hasAttribute("data-ae-accept") || !proposal) return;
     if (proposal.kind === "truce" || proposal.kind === "fealty") {
-      const notSignedIn = proposal.kind === "truce" ? "Finish sign-in before sending truce offers." : "Finish sign-in before sending alliance requests.";
+      const notSignedIn = proposal.kind === "truce" ? "Finish sign-in before sending truce offers." : "Finish sign-in before sending fealty offers.";
       if (!cardDeps.sendGameMessage(proposal.payload, notSignedIn)) return;
     } else if (proposal.kind === "trade" || proposal.kind === "talks") {
       close("ACCEPTED");

@@ -27,6 +27,7 @@ import { answerDiplomacyStanceQuery, tradeHoldingsOf } from "../ai-diplomacy-sta
 import { createHumanTradeState } from "../ai-diplomacy-stance/human-trade-state.js";
 import { createSeasonLeaderboardCache, seasonSizesFromSummary } from "../ai-diplomacy-stance/season-leaderboard-cache.js";
 import { fealtyLookupFromSizes } from "../alliance-fealty/alliance-fealty-lookup.js";
+import { settleLegacyLiegesAtBoot } from "../alliance-fealty/settle-legacy-lieges-at-boot.js";
 import { createLiveRequesterSnapshot } from "../ai-diplomacy-stance/requester-live-holdings.js";
 import { createAllianceBreakFinalizer } from "../alliance-break-finalizer/alliance-break-finalizer.js";
 import { handleAllianceSocketMessage, type AllianceSocketMessageDeps } from "../alliance-socket-messages/alliance-socket-messages.js";
@@ -188,7 +189,8 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
           kind,
           durationHours: "durationHours" in request ? request.durationHours : 12,
           termsFromAi: request.terms,
-          extendsTruce: "extendsTruce" in request && request.extendsTruce === true
+          extendsTruce: "extendsTruce" in request && request.extendsTruce === true,
+          ...("fealty" in request && request.fealty ? { fealty: request.fealty } : {})
         }
       );
     },
@@ -216,6 +218,8 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
   const seasonLeaderboard = createSeasonLeaderboardCache({ fetch: fetchSeasonSizes, now: () => Date.now() });
   // New alliance offers record who is liege from these sizes, so later size changes don't reword them.
   socialState.setFealtyLookup(fealtyLookupFromSizes(seasonLeaderboard.latest));
+  // Bonds stored before every treaty had a liege get one once, from sizes, and keep it.
+  void settleLegacyLiegesAtBoot({ socialState, leaderboard: seasonLeaderboard, recordGatewayEvent: deps.recordGatewayEvent, syncAlliance: deps.syncAllianceToSimulation });
   const diplomacyContext = async (requesterId: string, aiPlayerId: string): Promise<AiDiplomacyContext> => {
     // Both reads are bounded; run them side by side so the waits don't add up.
     const [sizes, returnableTowns, aiReturnableTowns, guide] = await Promise.all([
@@ -400,9 +404,9 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     if (await resourceTrades.handle(message, playerId, socket, session.isGuest === true)) return true;
     const guestSession = { isGuest: session.isGuest === true };
     // Guests can't send offers, so a counter from one must not reject anything.
-    // An alliance offer records the standing its button showed; one from an older client, which sends none,
-    // records its fealty from fresh sizes (bounded wait; a stale or missing board still records).
-    if (message.type === "ALLIANCE_REQUEST" && !message.fealtyStanding && !guestSession.isGuest) await seasonLeaderboard();
+    // An alliance offer records the side its button showed; one from an older client, which sends none
+    // (or "ALLIANCE"), gets its liege from fresh sizes (bounded wait; a stale or missing board still records one).
+    if (message.type === "ALLIANCE_REQUEST" && (!message.fealtyStanding || message.fealtyStanding === "ALLIANCE") && !guestSession.isGuest) await seasonLeaderboard();
     if (!guestSession.isGuest) rejectCounteredOffer({ rejectTruce: socialState.rejectTruce, rejectAlliance: socialState.rejectAlliance, fanoutPlayerPayloads: deps.fanoutPlayerPayloads }, message, playerId);
     if (
       await handleAllianceSocketMessage(

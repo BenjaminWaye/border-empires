@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LANDING_MANPOWER_RESERVE, MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
 import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_CAPITAL_MANPOWER_REGEN_PER_MINUTE, type DomainTileState } from "@border-empires/game-domain";
 import { SimulationRuntime } from "./runtime.js";
-import { buildPlayer } from "./runtime.test-helpers.js";
+import { buildPlayer, submitRedeployHouse } from "./runtime.test-helpers.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
 const NOW = 40 * MANPOWER_REFILL_WINDOW_MS + 5_000_000;
@@ -18,7 +18,7 @@ const landTiles = (): DomainTileState[] => {
 // A veteran (already past their first landing) who is eliminated and
 // respawns lands anew: same one-time reserve a brand-new empire gets, plus the
 // late-join catch-up, so a last-minute comeback is a real option.
-const respawnedVeteran = (seasonStartedAt: (() => number | undefined) | undefined) => {
+const respawnedVeteran = async (seasonStartedAt: (() => number | undefined) | undefined): Promise<SimulationRuntime> => {
   const runtime = new SimulationRuntime({
     now: () => NOW,
     ...(seasonStartedAt ? { seasonStartedAt } : {}),
@@ -26,7 +26,8 @@ const respawnedVeteran = (seasonStartedAt: (() => number | undefined) | undefine
     seedTiles: new Map(landTiles().map((tile) => [simulationTileKey(tile.x, tile.y), tile])),
     initialState: { tiles: landTiles(), activeLocks: [] }
   });
-  (runtime as unknown as { respawnIfEliminated(playerId: string, commandId: string): void }).respawnIfEliminated("veteran", "eliminated-1");
+  submitRedeployHouse(runtime, "veteran");
+  await vi.waitFor(() => expect(runtime.exportState().tiles.some((tile) => tile.ownerId === "veteran")).toBe(true));
   return runtime;
 };
 
@@ -41,14 +42,14 @@ const capOf = (runtime: SimulationRuntime): number => {
 };
 
 describe("respawn landing reserve", () => {
-  it("lands a respawned empire with the base reserve on top of the starting manpower", () => {
-    const runtime = respawnedVeteran(() => undefined);
+  it("lands a respawned empire with the base reserve on top of the starting manpower", async () => {
+    const runtime = await respawnedVeteran(() => undefined);
     expect(manpowerOf(runtime)).toBe(capOf(runtime) + LANDING_MANPOWER_RESERVE);
     expect(manpowerOf(runtime)).toBeGreaterThanOrEqual(STARTING_CAPITAL_MANPOWER_CAP + LANDING_MANPOWER_RESERVE);
   });
 
-  it("adds the late-join catch-up for a respawn deep into the season", () => {
-    const runtime = respawnedVeteran(() => NOW - 25 * DAY);
+  it("adds the late-join catch-up for a respawn deep into the season", async () => {
+    const runtime = await respawnedVeteran(() => NOW - 25 * DAY);
     const catchUp = Math.floor(25 * 24 * 60 * STARTING_CAPITAL_MANPOWER_REGEN_PER_MINUTE);
     expect(catchUp).toBe(14_400);
     expect(manpowerOf(runtime)).toBe(capOf(runtime) + LANDING_MANPOWER_RESERVE + catchUp);

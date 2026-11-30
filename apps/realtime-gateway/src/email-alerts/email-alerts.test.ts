@@ -32,7 +32,7 @@ describe("email alerts", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         to: "player@one.example",
-        subject: "Nauticus sent you an alliance request",
+        subject: "Nauticus sent you an offer of fealty",
         text: expect.stringContaining("https://play.example")
       })
     ]);
@@ -343,7 +343,7 @@ describe("email alerts", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         to: "player@example.com",
-        subject: "Nauticus started breaking your alliance",
+        subject: "Nauticus started breaking your oath of fealty",
         text: expect.stringContaining("24")
       })
     ]);
@@ -443,7 +443,7 @@ describe("email alerts", () => {
       alerts.sendAllianceRequestAlert({ recipientPlayerId: "player-1", senderName: "Milo Ash" })
     ).resolves.toBe("sent");
 
-    expect(sent).toEqual(["Milo Ash sent you an alliance request"]);
+    expect(sent).toEqual(["Milo Ash sent you an offer of fealty"]);
   });
 
   it("sends a manpower-full alert and honors its own opt-out category", async () => {

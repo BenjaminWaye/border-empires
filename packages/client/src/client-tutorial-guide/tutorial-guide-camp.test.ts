@@ -10,7 +10,7 @@ import { guideAllianceSeen, guideAllianceStanding } from "./tutorial-guide-conte
 
 // Owner decision 2026-11-28, after the first-15-minutes playtest (minutes 8-15 dead: Explore spent, Coin at 0,
 // no one to fight): the guide's last chapter sends the drone to the nearest Insurgent camp and walks the player
-// through taking it, and the Diplomacy chapter teaches that "Swear fealty" is the alliance.
+// through taking it, and the Diplomacy chapter teaches fealty: Swear (be sworn) or Demand (be liege).
 
 const tile = (t: Partial<Tile> & { x: number; y: number }): Tile => ({ terrain: "LAND", ...t }) as Tile;
 const campTile = (x: number, y: number): Tile => tile({ x, y, ownerId: "barbarian-1", ownershipState: "SETTLED" });
@@ -104,7 +104,7 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   truceStage: "none",
   camp: noCamp,
   grow: () => EMPTY_GUIDE_GROW,
-  allianceStanding: "ALLIANCE",
+  allianceStanding: "SWEAR",
   allianceSeen: false,
   scout: "ready",
   exploreTarget: () => undefined,
@@ -173,21 +173,26 @@ describe("First battle: the guide's last chapter", () => {
   });
 });
 
-describe("Diplomacy: Swear fealty is the alliance", () => {
-  it("names the alliance button the player will see, Swear fealty against a House twice their size", () => {
+describe("Diplomacy: fealty on its own terms", () => {
+  it("names the fealty button the player will see and explains liege and sworn House without the word alliance", () => {
     const done = new Set(GUIDE_STEPS.filter((s) => s.id !== "diplomacy-alliance" && s.id !== "turn-finish").map((s) => s.id));
     const view = evaluateGuide(stepInput({ rivalHouseMet: true, allianceStanding: "SWEAR" }), done);
     expect(view).toMatchObject({ step: { id: "diplomacy-alliance" }, title: "Tap a rival House, then Swear fealty" });
     expect(view.kind === "step" && view.why).toContain("Swear fealty");
+    expect(view.kind === "step" && view.why).toContain("liege");
+    expect(view.kind === "step" && String(view.why)).not.toMatch(/allian|\bally\b|allies/i);
+    const demand = evaluateGuide(stepInput({ rivalHouseMet: true, allianceStanding: "DEMAND" }), done);
+    expect(demand).toMatchObject({ title: "Tap a rival House, then Demand fealty" });
     const seen = evaluateGuide(stepInput({ rivalHouseMet: true, allianceStanding: "SWEAR", allianceSeen: true }), done);
     expect(seen.kind === "step" && seen.newlyCompleted).toContain("diplomacy-alliance");
   });
 
-  it("reads the standing from the met Houses, and sees the deal screen's alliance option", () => {
+  it("reads the side from the met Houses, and sees either of the deal screen's fealty options", () => {
     expect(guideAllianceStanding(["a", "b"], (id) => (id === "b" ? "SWEAR" : "DEMAND"))).toBe("SWEAR");
-    expect(guideAllianceStanding([], () => "SWEAR")).toBe("ALLIANCE");
+    expect(guideAllianceStanding(["a"], () => "DEMAND")).toBe("DEMAND");
+    expect(guideAllianceStanding([], () => undefined)).toBe("SWEAR");
     const none = { allies: [], outgoingAllianceRequests: [], incomingAllianceRequests: [] };
-    document.body.innerHTML = `<button data-trade-kind="alliance:0" aria-pressed="false">Swear fealty</button>`;
+    document.body.innerHTML = `<button data-trade-kind="alliance:DEMAND" aria-pressed="false">Demand fealty</button>`;
     expect(guideAllianceSeen(none, document)).toBe(false);
     document.body.querySelector("button")!.setAttribute("aria-pressed", "true");
     expect(guideAllianceSeen(none, document)).toBe(true);

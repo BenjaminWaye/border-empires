@@ -14,7 +14,7 @@ export const achievementsProfileSectionHtml = (view: AchievementsView | undefine
     const earned = view.earned[a.id] !== undefined;
     const value = view.progress[a.id] ?? 0;
     const pct = Math.max(0, Math.min(100, (value / a.target) * 100));
-    const state = earned ? "Earned" : `${int(value)} / ${int(a.target)}`;
+    const state = earned ? "Earned" : value === 0 && a.gate ? a.gate : a.progressSuffix ? `${int(value)}${a.progressSuffix}` : `${int(value)} / ${int(a.target)}`;
     return `<li class="ach-badge${earned ? " is-earned" : ""}" title="${esc(a.goal)}">
       <span class="ach-seal" aria-hidden="true">${earned ? "★" : "☆"}</span>
       <span class="ach-name">${esc(a.name)}</span>

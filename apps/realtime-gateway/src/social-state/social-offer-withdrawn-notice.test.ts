@@ -32,7 +32,7 @@ describe("server-withdrawn offers", () => {
     if (!result.ok) throw new Error(result.message);
     const update = updateOf(result.payloadsByPlayerId.get("me"), "ALLIANCE_UPDATE");
     expect(update?.incomingAllianceRequests).toEqual([]);
-    expect(update?.announcement).toBe("Maren withdrew the alliance offer.");
+    expect(update?.announcement).toBe("Maren withdrew the fealty offer.");
   });
 
   it("a sender's own withdraw stays silent", () => {

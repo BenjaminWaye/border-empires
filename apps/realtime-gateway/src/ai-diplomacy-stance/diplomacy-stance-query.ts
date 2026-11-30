@@ -44,7 +44,10 @@ export type DiplomacyStancePayload = {
       /** tilesTakenFromAi/ByAi: the fading tile counts the AI judges the war by. */
       war?: { atWar: boolean; aiWinning: boolean; aiLosing: boolean; tilesTakenFromAi: number; tilesTakenByAi: number };
       truceRefusal?: string;
+      /** Why you can't swear fealty to the AI (it won't be your liege). */
       allianceRefusal?: string;
+      /** Why you can't demand the AI's fealty; its price is pricing.required.aiSworn. */
+      aiSwornRefusal?: string;
       pricing?: AiDiplomacyPricing;
       /** For the gift preview: coin per opinion point and the goodwill already paid. */
       gift?: AiGiftView;
@@ -160,6 +163,7 @@ export const answerDiplomacyStanceQuery = async (
     },
     ...(evaluation.truceRefusal ? { truceRefusal: evaluation.truceRefusal } : {}),
     ...(evaluation.allianceRefusal ? { allianceRefusal: evaluation.allianceRefusal } : {}),
+    ...(evaluation.aiSwornRefusal ? { aiSwornRefusal: evaluation.aiSwornRefusal } : {}),
     pricing: evaluation.pricing,
     gift: evaluation.gift,
     temperament: { label: evaluation.temperament.label, traits: evaluation.temperament.traits }

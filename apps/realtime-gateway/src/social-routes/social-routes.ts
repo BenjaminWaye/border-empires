@@ -1,3 +1,4 @@
+import type { AllianceFealty } from "@border-empires/shared";
 import type { FastifyInstance } from "fastify";
 
 export type PublicSocialActiveTruce = {
@@ -16,6 +17,8 @@ export type PublicSocialView = {
   allies: string[];
   activeTruces: PublicSocialActiveTruce[];
   truceBreaksThisSeason: PublicSocialTruceBreak[];
+  /** Each bond's recorded liege, keyed by the other House: the profile shows who is liege and who is sworn. */
+  allianceFealty?: Record<string, AllianceFealty>;
 };
 
 export type RegisterSocialRoutesDeps = {
@@ -32,10 +35,12 @@ export const toPublicSocialView = (snapshot: {
   allies: string[];
   activeTruces: PublicSocialActiveTruce[];
   truceBreaksThisSeason: PublicSocialTruceBreak[];
+  allianceFealty?: Record<string, AllianceFealty>;
 }): PublicSocialView => ({
   allies: snapshot.allies,
   activeTruces: snapshot.activeTruces,
-  truceBreaksThisSeason: snapshot.truceBreaksThisSeason
+  truceBreaksThisSeason: snapshot.truceBreaksThisSeason,
+  ...(snapshot.allianceFealty ? { allianceFealty: snapshot.allianceFealty } : {})
 });
 
 // Public, unauthenticated -- same reasoning as GET /hq/galaxy/by-player/:playerId

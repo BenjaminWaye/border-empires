@@ -95,7 +95,9 @@ describe("tutorial guide and alerts", () => {
     expect(card()?.classList.contains("tg-yield-alert")).toBe(false);
   });
 
-  it("folds to its launcher when an alert closes instead of popping back over the map", () => {
+  // Regression (first-15 r4, pt-newcomer): the card folded to "?" after every popup, so it vanished on landing
+  // (the sealed charges popup) and after a drone report. It now comes back open once the alert closes.
+  it("comes back open when an alert closes", () => {
     const state = footholdDoneState();
     const alert = document.createElement("div");
     alert.id = "capture-card";
@@ -104,27 +106,22 @@ describe("tutorial guide and alerts", () => {
     startAt(state, 2);
     const cardShown = (): boolean => !(card()?.querySelector(".tg-card") as HTMLElement | null)?.hidden;
     expect(cardShown()).toBe(true);
-    const stepBefore = card()?.querySelector(".tg-title")?.textContent;
 
     alert.dataset.state = "error";
     alert.style.display = "grid";
     tickOnboardingUiGateForFrame(state, vi.fn());
+    expect(card()?.classList.contains("tg-yield-alert")).toBe(true);
     alert.style.display = "none";
     tickOnboardingUiGateForFrame(state, vi.fn());
-    expect(cardShown()).toBe(false);
-    expect(card()?.querySelector(".tg-launcher")?.hasAttribute("hidden")).toBe(false);
+    expect(card()?.classList.contains("tg-yield-alert")).toBe(false);
+    expect(cardShown()).toBe(true);
 
-    // Later alerts leave it folded; the next step unfolds it.
+    // Folded by the player, it stays folded.
+    click("toggle");
     alert.style.display = "grid";
     tickOnboardingUiGateForFrame(state, vi.fn());
     alert.style.display = "none";
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(cardShown()).toBe(false);
-    click("toggle");
-    expect(cardShown()).toBe(true);
-    click("skip");
-    tickOnboardingUiGateForFrame(state, vi.fn());
-    expect(card()?.querySelector(".tg-title")?.textContent).not.toBe(stepBefore);
-    expect(cardShown()).toBe(true);
   });
 });

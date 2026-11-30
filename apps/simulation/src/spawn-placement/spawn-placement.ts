@@ -4,6 +4,7 @@ import { TOWN_REACH_RADIUS, type Terrain } from "@border-empires/shared";
 
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { BARBARIAN_SPAWN_AVOID_RADIUS } from "./barbarian-proximity.js";
+import { toroidalChebyshevDistance, toroidalManhattanDistance } from "./coord-grid.js";
 
 // computeCoastalLandKeys/computeLandRegions/computeFairSpawnSites live in
 // game-domain (server-worldgen-fair-spawn-sites.ts) so apps/worldgen-lab can
@@ -129,8 +130,9 @@ const LEGACY_SPAWN_SEARCH_ORDER: readonly SpawnSearchPass[] = [
   { tries: 3_000, requirements: { needsTown: false, needsFood: false, minSpawnDistance: 0, minTownDistance: 0 } }
 ];
 
-const manhattanDistance = (ax: number, ay: number, bx: number, by: number): number => Math.abs(ax - bx) + Math.abs(ay - by);
-const chebyshevDistance = (ax: number, ay: number, bx: number, by: number): number => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+// Wrapped on both axes, like the world and SpawnPlacementIndex's CoordGrid.
+const manhattanDistance = (ax: number, ay: number, bx: number, by: number): number => toroidalManhattanDistance(ax, ay, bx, by);
+const chebyshevDistance = (ax: number, ay: number, bx: number, by: number): number => toroidalChebyshevDistance(ax, ay, bx, by);
 
 const hashString = (value: string): number => {
   let hash = 2166136261;

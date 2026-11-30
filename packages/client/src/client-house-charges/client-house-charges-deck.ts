@@ -13,6 +13,7 @@ import { houseChargeHeldStatus } from "./client-house-charges-status.js";
 import "./client-house-charge-cards.css";
 import "./client-house-charges-deck.css";
 import "./client-house-charges-deck-motion.css";
+import { firstSightAttr } from "../client-hud-explain/client-hud-explain-terms.js";
 
 export type HouseChargeDeckCardOptions = {
   /** The keep choice is open: the card carries a Keep button. */
@@ -55,7 +56,7 @@ export const houseChargeDeckCardHtml = (charge: HouseChargeView, options: HouseC
     <div class="hc-frame">
       <div class="hc-bar"><span class="hc-name">${esc(charge.title)}</span><span class="hc-pips" title="Difficulty ${difficulty} of 4" aria-label="Difficulty ${difficulty} of 4">${"◆".repeat(difficulty)}</span></div>
       <div class="hc-art">${houseChargeCardArtSvg({ kind: charge.kind })}</div>
-      <div class="hc-bar hc-type"><span>${HOUSE_CHARGE_KIND_LABEL[charge.kind]}</span><span class="hcd-reward">✦ ${HOUSE_CHARGE_RARITY_LABEL[charge.rarity]}${kept ? ` · +${domain} Domain` : ""}</span></div>
+      <div class="hc-bar hc-type"><span>${HOUSE_CHARGE_KIND_LABEL[charge.kind]}</span><span class="hcd-reward"${kept ? firstSightAttr("domain") : ""}>✦ ${HOUSE_CHARGE_RARITY_LABEL[charge.rarity]}${kept ? ` · +${domain} Domain` : ""}</span></div>
       <div class="hc-text">
         <p class="hcd-objective">${esc(houseChargeObjective(charge))}</p>
         ${progress ? `<p class="hcd-progress">${esc(progress)}</p>` : ""}

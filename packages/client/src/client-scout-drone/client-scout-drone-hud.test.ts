@@ -60,33 +60,6 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     expect(document.body.classList.contains("scout-focus")).toBe(false);
   });
 
-  // Player report 2026-11-21: "?" opened the guide for one scout phase; the next phase must start folded,
-  // even when it follows with no gap (report, then the next plan keeps scout-focus on throughout).
-  it("refolds a guide the player opened when the scout phase changes", () => {
-    const guideRoot = document.createElement("div");
-    guideRoot.id = "tutorial-guide-root";
-    document.body.appendChild(guideRoot);
-    const state = baseState();
-    state.scoutDroneReport = { ...report };
-    const deps = { send: vi.fn(() => true), rerender: vi.fn(), focus: vi.fn(), now: () => 2_000 };
-    try {
-      renderScoutDroneHud(state, deps);
-      expect(document.body.classList.contains("scout-focus")).toBe(true);
-      guideRoot.classList.add("tg-scout-peek"); // the player taps "?" over the report
-      renderScoutDroneHud(state, deps);
-      expect(guideRoot.classList.contains("tg-scout-peek")).toBe(true); // same phase: stays open
-      state.scoutDronePicking.active = true; // straight into planning the next drone
-      renderScoutDroneHud(state, deps);
-      expect(document.body.classList.contains("scout-focus")).toBe(true);
-      expect(guideRoot.classList.contains("tg-scout-peek")).toBe(false);
-    } finally {
-      state.scoutDronePicking.active = false;
-      state.scoutDroneReport = undefined;
-      renderScoutDroneHud(state, deps);
-      guideRoot.remove();
-    }
-  });
-
   it("hides the report while planning, once the next drone is up, and after it times out", () => {
     const state = baseState();
     state.scoutDroneReport = { ...report };
@@ -254,7 +227,7 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     }
   });
 
-  it("leaves the scout focus alone under a full-screen card, so the guide does not unfold behind it", () => {
+  it("leaves the scout focus alone under a full-screen card", () => {
     const state = baseState();
     state.scoutDroneFlight = { ...flight };
     const deps = { send: vi.fn(() => true), rerender: vi.fn(), focus: vi.fn(), now: () => 6_000 };
@@ -335,8 +308,7 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     expect(scoutDroneReadyToOffer(state, 1_000)).toBe(false);
   });
 
-  // Player review round 6: with the guide open in flight it covered the drone and the route for all three.
-  it("folds the guide while the drone flies, as while planning and reporting", () => {
+  it("marks the flight on the body while the drone flies, as while planning and reporting", () => {
     const state = baseState();
     state.scoutDroneFlight = { ...flight };
     renderScoutDroneHud(state, { send: vi.fn(() => true), rerender: vi.fn(), focus: vi.fn(), now: () => 6_000 });

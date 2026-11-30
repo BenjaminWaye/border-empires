@@ -35,6 +35,6 @@ describe("offer sent marker", () => {
   it("marks a sent alliance offer as its recorded standing", () => {
     const sent = { type: "ALLIANCE_REQUESTED", targetName: "Iron Mark", request: { id: "a1", fromPlayerId: "me", toPlayerId: "iron", createdAt: 1, fealty: { liegePlayerId: null } } };
     handleDiplomacySocketMessage(state([land(20, 20, "iron")]) as never, sent, deps());
-    expect(markerText()).toBe("Alliance offered@20,20");
+    expect(markerText()).toBe("Oath offered@20,20");
   });
 });

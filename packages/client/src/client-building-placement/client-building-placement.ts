@@ -5,6 +5,7 @@ import type { OptimisticStructureKind, Tile } from "../client-types.js";
 import { isValidAfcLandingTile, ownedAfcCount } from "../client-afc-actions.js";
 import type { TapConfirmButton } from "../client-tap-confirm-button/client-tap-confirm-button.js";
 import { isRelayBeaconPlacementTarget, relayBeaconPlacementCostLabel } from "../client-relay-beacon-placement/client-relay-beacon-placement.js";
+import { firstSightCostKey, setFirstSight } from "../client-hud-explain/client-hud-explain-terms.js";
 import { beaconNewReachLabel, beaconReachExpansionCached, resetBeaconExpansionClock } from "../client-beacon-reach-expansion/client-beacon-reach-expansion.js";
 
 type PlacedStructureType = "HYDROWORKS" | "RELAY_BEACON";
@@ -113,6 +114,8 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
     const valid = st === "RELAY_BEACON" && isPlacementValidForTile(placementTile);
     // How much ground the beacon adds here, as the map shows it growing (owner, First-15 round 1).
     const reach = valid ? beaconNewReachLabel(beaconReachExpansionCached(state, state.buildingPlacement.x, state.buildingPlacement.y).tiles.length) : "";
+    // "reach" and "m.p." are explained on first sight for a newcomer (client-hud-explain-first-sight.ts).
+    setFirstSight(deps.placementLabelEl, firstSightCostKey(reach) ?? firstSightCostKey(cost));
     deps.placementLabelEl.textContent = `Placing ${name}${cost ? ` (${cost})` : ""}${reach ? ` · ${reach}` : ""} — click a tile to move, then confirm`;
     deps.placementOverlayEl.style.display = "flex";
     if (st !== "RELAY_BEACON") return;

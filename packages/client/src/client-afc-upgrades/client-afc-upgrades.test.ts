@@ -39,6 +39,23 @@ describe("single-level AFC upgrade management", () => {
     vi.useRealTimers();
   });
 
+  // Regression (first-15 r4, pt-optimiser): "+1 in 4h 00m" stood still for minutes; the line was written only
+  // when the HUD happened to re-render.
+  it("counts the refill clock down on its own between HUD renders", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    const { state, panel, install } = setup();
+    state.scoutDroneCharges = { max: 8, refillMs: 14_400_000, usedAt: [10_000] };
+    renderAfcUpgradePanels(state, panel, install);
+    expect(panel.querySelector(".afc-scout-charges")?.textContent).toBe("Scout drone · 7/8 · +1 in 4h 00m");
+    vi.advanceTimersByTime(2 * 60_000);
+    expect(panel.querySelector(".afc-scout-charges")?.textContent).toBe("Scout drone · 7/8 · +1 in 3h 58m");
+    panel.remove();
+    vi.advanceTimersByTime(60_000);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+
   it("shows inline details without a sub-tab bar or a second screen", () => {
     const { panel, install } = setup();
     expect(panel.querySelector('[role="tablist"]')).toBeNull();

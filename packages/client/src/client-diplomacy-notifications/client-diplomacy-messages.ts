@@ -64,7 +64,7 @@ export const handleDiplomacySocketMessage = (state: DiplomacyMessageState, msg: 
     }
     const targetName = (msg.targetName as string | undefined) ?? request?.toName ?? (request ? deps.playerNameForOwner(request.toPlayerId) : undefined);
     // Worded as the gateway recorded the offer, so it matches the Sent row (client-fealty-recorded.ts).
-    const standing = request ? recordedFealtyStanding(request.fealty, state.me, request.toPlayerId) : "ALLIANCE";
+    const standing = request ? recordedFealtyStanding(request.fealty, state.me, request.toPlayerId) : undefined;
     deps.pushFeed(allianceOfferedLine(standing, targetName), "alliance", "success");
     showOfferSentMarker(state, state.me, request?.toPlayerId, allianceOfferedTitle(standing), targetName);
     return true;

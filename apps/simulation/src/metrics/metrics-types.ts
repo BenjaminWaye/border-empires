@@ -284,6 +284,12 @@ export type SimulationMetricsSnapshot = {
   simRallySpawnTotal: number;
   /** Rally-linked spawns that landed outside RALLY_SPAWN_RADIUS of the inviter. */
   simRallySpawnFallbackTotal: number;
+  /** Human joins placed at a site 20-35 tiles from the nearest AI House. */
+  simSpawnAiBandHitTotal: number;
+  /** Human joins with no site in the band, placed at the site whose AI distance is nearest it. */
+  simSpawnAiBandNearestFallbackTotal: number;
+  /** Human joins on a map with no AI House land, placed at the site farthest from every empire. */
+  simSpawnAiBandNoAiFallbackTotal: number;
   /** Counter per objective kind acted on (neutral_value / enemy / none). */
   simAiExpansionObjectiveTotalByKind: Record<string, number>;
   /** Exploration-only relay beacon candidates rejected, per rule (ai/relay-beacon-site-rules.ts). */

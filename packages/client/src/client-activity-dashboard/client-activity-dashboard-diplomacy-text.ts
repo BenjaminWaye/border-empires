@@ -8,12 +8,12 @@ import { recordedFealtyStanding } from "../client-fealty/client-fealty-recorded.
 const endsPart = (card: PersonalActivityDiplomacyCard, nowMs: number): string =>
   typeof card.endsAt === "number" ? ` · ends ${relativeDayTimeLabel(card.endsAt, nowMs)}` : "";
 
-// An alliance row reads as fealty when the gateway recorded it so: the card
-// carries the offer's fealty from when it was sent (client-fealty-recorded.ts),
-// so the row never changes with sizes. A row from before that was recorded,
-// and a broken alliance, stay plain "alliance".
-const fealtyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, other: string, standing: FealtyStanding): string | undefined => {
-  if (standing === "ALLIANCE") return undefined;
+// Every alliance row reads as fealty (owner, 2026-11-29). The card carries
+// the offer's liege from when it was sent (client-fealty-recorded.ts), so the
+// row never changes with sizes. A row from before a liege was recorded, and a
+// broken bond, read as an oath of fealty without naming sides.
+const fealtyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, other: string, standing: FealtyStanding | undefined): string | undefined => {
+  if (!standing) return undefined;
   const swear = standing === "SWEAR";
   const byMe = card.byPlayerId === playerId;
   switch (card.event) {
@@ -55,13 +55,13 @@ const diplomacyEventText = (card: PersonalActivityDiplomacyCard, playerId: strin
     case "TRUCE_BROKEN":
       return card.byPlayerId === playerId ? `You broke the truce with ${other}` : `${other} broke your truce`;
     case "ALLIANCE_OFFERED":
-      return card.byPlayerId === playerId ? `You offered ${other} an alliance` : `${other} offered you an alliance`;
+      return card.byPlayerId === playerId ? `You offered ${other} an oath of fealty` : `${other} offered you an oath of fealty`;
     case "ALLIANCE_DECLINED":
-      return card.byPlayerId === playerId ? `You declined ${other}'s alliance offer` : `${other} declined your alliance offer`;
+      return card.byPlayerId === playerId ? `You declined ${other}'s oath of fealty` : `${other} declined your oath of fealty`;
     case "ALLIANCE_FORMED":
-      return `Alliance with ${other} formed`;
+      return `Oath of fealty with ${other} sworn`;
     case "ALLIANCE_BROKEN":
-      return `Alliance with ${other} ended`;
+      return `Oath of fealty with ${other} broken`;
     default:
       return `Diplomacy with ${other} changed`;
   }

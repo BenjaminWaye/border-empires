@@ -1,3 +1,4 @@
+import type { AllianceFealty } from "@border-empires/shared";
 // Builds the dependency object handed to `registerGatewayHttpRoutes`. Lifted
 // out of gateway-app.ts (which is already over the file-line gate's 500-line
 // budget and may not grow) so gateway-app.ts only needs to assemble a context
@@ -105,7 +106,7 @@ export type BuildGatewayHttpRoutesDepsContext = {
   alertSeasonStarted?: (seasonId: string, force: boolean) => void;
   onSeasonStarted?: () => void;
   simDiagnostics?: () => unknown[];
-  snapshotForPlayer: (playerId: string) => { allies: string[]; activeTruces: PublicSocialActiveTruce[]; truceBreaksThisSeason: PublicSocialTruceBreak[] };
+  snapshotForPlayer: (playerId: string) => { allies: string[]; activeTruces: PublicSocialActiveTruce[]; truceBreaksThisSeason: PublicSocialTruceBreak[]; allianceFealty?: Record<string, AllianceFealty> };
   playerFunnel?: { store: PlayerFunnelStore; tracker: PlayerFunnelTracker };
 };
 

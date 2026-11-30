@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
-import { HOUSE_THREAD_MAX_ENTRIES, HOUSE_THREAD_OFFER_KINDS, type HouseThreadEntry, type HouseThreadOfferKind } from "@border-empires/shared";
+import { HOUSE_THREAD_ENTRY_KINDS, HOUSE_THREAD_MAX_ENTRIES, HOUSE_THREAD_OFFER_KINDS, type HouseThreadEntry, type HouseThreadEntryKind, type HouseThreadOfferKind } from "@border-empires/shared";
 import {
   MAX_HOUSE_THREAD_ENTRIES_TOTAL,
   houseThreadDiagnostics,
@@ -16,12 +16,13 @@ import {
 type EntryRow = { id: number; from_player_id: string; at: number; kind: string; offer: string | null; text: string | null };
 
 const OFFER_KINDS: ReadonlySet<string> = new Set(HOUSE_THREAD_OFFER_KINDS);
+const ENTRY_KINDS: ReadonlySet<string> = new Set(HOUSE_THREAD_ENTRY_KINDS);
 
 const entryFromRow = (row: EntryRow): HouseThreadEntry => ({
   id: Number(row.id),
   fromPlayerId: row.from_player_id,
   at: Number(row.at),
-  kind: row.kind === "offer" ? "offer" : "message",
+  kind: ENTRY_KINDS.has(row.kind) ? (row.kind as HouseThreadEntryKind) : "message",
   ...(row.text ? { text: row.text } : {}),
   ...(row.offer && OFFER_KINDS.has(row.offer) ? { offer: row.offer as HouseThreadOfferKind } : {})
 });

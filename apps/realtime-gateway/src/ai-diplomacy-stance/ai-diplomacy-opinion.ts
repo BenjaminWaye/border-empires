@@ -98,7 +98,7 @@ export const computeAiOpinion = (input: {
       -Math.min(BROKEN_TRUCE_REPUTATION_OPINION_PENALTY_CAP, BROKEN_TRUCE_REPUTATION_OPINION_PENALTY * input.requesterTruceBreaksWithOthers)
     );
   }
-  if (input.requesterBrokeAllianceWithAi) add("You broke our alliance", -BROKEN_ALLIANCE_OPINION_PENALTY);
+  if (input.requesterBrokeAllianceWithAi) add("You broke your oath to us", -BROKEN_ALLIANCE_OPINION_PENALTY);
   const tilesTaken = Math.round(memory.tilesTakenFromAi);
   if (tilesTaken > 0) add(`You took ${tilesTaken} of our ${tilesTaken === 1 ? "tile" : "tiles"}`, -Math.min(40, 4 * memory.tilesTakenFromAi * temperament.tileGrudge));
   else if (memory.lastPlayerAttackAt !== undefined && input.now - memory.lastPlayerAttackAt < 24 * 60 * 60_000) add("You attacked us", -10);

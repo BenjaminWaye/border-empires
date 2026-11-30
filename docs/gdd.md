@@ -51,7 +51,17 @@ When features compete for attention, time or screen space, this order decides:
 
 1. **Optimising and developing your own territory.**
 2. **Strategic conflict at your borders.**
-3. **Social and diplomatic play:** alliances, truces, ganging up on the leader.
+3. **Social and diplomatic play:** fealty, truces, ganging up on the leader.
+   (2026-11-29, owner decision: "No alliances where two members treat each
+   other as equals." What were alliances are now oaths of fealty: every bond
+   has one liege and one sworn House, the offering House picks Swear fealty or
+   Demand fealty whatever the sizes, and the liege is fixed for the life of the
+   bond. Diplomatic Dominance counts a liege's realm. See `game-mechanics.md`,
+   "Fealty (alliances)".)
+   (2026-11-30, owner decision: Diplomatic Dominance goes to the realm's
+   **top liege**, the House in it sworn to nobody, not to its largest member.
+   The realm must still hold ≥66% of land, with Chancery V doubling a member's
+   land toward that total. A realm with no single top liege has no winner.)
    (2026-11-29, owner decision, First-15 round 4: rulers can message any
    House, one House at a time, from that House's Diplomacy card, with offers
    shown in the same thread. No bloc or global chat. AI Houses take messages
@@ -89,6 +99,10 @@ Three principles sit beside the pillars:
 - **A knocked-out House plays on.** It redeploys with a manpower reserve and
   can fight its way back. Even when it can no longer win, it plays for its
   Charges, the records and its rating.
+  *Changed 2026-11-29 (owner):* redeploying is the player's choice. A
+  knocked-out human House no longer lands on its own: it waits, landless,
+  under "Your empire fell" until its player presses Redeploy. AI Houses still
+  land at once.
 - **AI Houses are rivals, not filler.** They play by the same rules and
   through the same actions as humans, with no hidden bonuses. A human should
   not be able to tell from the rules alone which Houses are AI. A new system
@@ -131,6 +145,9 @@ self-contained and fair.
   always "high". It is rated low, moderate or high from the contest's day and
   the largest House's size, each with one terse line; only moderate and high
   suggest waiting.
+  *Decided 2026-11-30 (owner):* a player joining a running contest lands
+  20-35 tiles from the nearest AI House, so they meet a House in their first
+  session, instead of as far from every empire as the map allows.
 - **No landing site, no join.** If the map has no viable site, joining is
   closed and the player's place in the next contest is reserved.
   *Decided 2026-11-27 (owner):* a viable site is one whose opening reach is
@@ -157,8 +174,11 @@ self-contained and fair.
   straight into it. In the fiction a funded sector is an ordinary Sector
   campaign: paying is how Houses make the Court open more of them. Its
   backers may keep it private: then it shows only to its members and its
-  win probably earns no galaxy holdings (direction 2026-11-28; an open
-  funded campaign, listed for everyone, is not built).
+  win probably earns no galaxy holdings (direction 2026-11-28). **Open is
+  the default** (decided 2026-11-30, owner): a funded campaign is listed on
+  every player's Sector Map and anyone may land, unless its backers choose
+  private, which is expected to be rare. Open campaigns are not built yet;
+  every hosted sector is private until they are.
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
   whether to pay for a second free sector.
@@ -189,7 +209,7 @@ product, including paid Houses.
 | Product | What it is | Status |
 |---|---|---|
 | Free play | The full game in the one free public sector | Launch |
-| Hosted sector | A private Sector Contest for a host and the people they invite, with AI Houses filling the rest. Paid by one host or split among a group; it opens when its funding bar is full | Launch |
+| Hosted sector | A Sector Contest paid for by one host or split among a group, with AI Houses filling the rest; it opens when its funding bar is full. Open by default: listed for every player and anyone may land; its backers may make it private, for them and the people they invite (decided 2026-11-30; open campaigns are not built yet) | Launch |
 | Cosmetics | One-time purchases kept permanently across contests. Sell what rivals see. Launch set, in build order (decided 2026-11-23): muster flag design, ancillary soldier skin, then colour scheme and beacon skin | Launch |
 | Paid playable Houses | Houses that play differently, balanced as sidegrades | Decide after the first public contest, on its data |
 
@@ -369,8 +389,8 @@ baseline.
     clear of every rival's reach (confirmed 2026-11-27).
   - Decided 2026-11-27 and built: a reserved place skips the next contest's
     player cap; human redeploys need a viable site (an eliminated House waits,
-    landless, and tries again at its next login; a withdrawal is refused while
-    no site is free); the join screen is kept, with no automatic join; full
+    landless, and since 2026-11-29 lands only when its player presses Redeploy,
+    which is refused while no site is free, as is a withdrawal); the join screen is kept, with no automatic join; full
     sectors are greyed out in the sector list (§6), which offers funding a new
     sector when none has room, on hosted sectors too. AI Houses still land in
     the last-resort pass.

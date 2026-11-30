@@ -71,10 +71,13 @@ describe("proactive AI diplomacy", () => {
     // ~7 tiles projected over the next 2h, an hour of income (60 coin) each.
     expect(offer).toMatchObject({ fromPlayerId: "ai-1", durationHours: 12, terms: { give: { gold: 420 }, ask: { gold: 0 } } });
   });
-  it("offers an alliance for a shared threat when it retains bloc leadership", async () => {
+  it("offers an alliance for a shared threat when it retains bloc leadership, demanding fealty as liege", async () => {
     const { coordinator, social } = setup();
     await coordinator.tick();
-    expect(social.snapshotForPlayer("human").incomingAllianceRequests).toHaveLength(1);
+    const offers = social.snapshotForPlayer("human").incomingAllianceRequests;
+    expect(offers).toHaveLength(1);
+    // Owner, 2026-11-29: never equals. The AI only proposes to a House no bigger than itself, as its liege.
+    expect(offers[0]?.fealty).toEqual({ liegePlayerId: "ai-1" });
   });
   // A Cautious AI would ally for tribute when asked, but doesn't go asking itself.
   it("does not propose an alliance it would only take for tribute", async () => {

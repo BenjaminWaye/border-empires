@@ -12,15 +12,18 @@ const allianceState = () => ({
 
 describe("alliance announcements", () => {
   // Regression: every non-"now broken" alliance announcement used to be
-  // titled "Alliance break notice", including an AI's answer to an offer.
-  it("titles AI alliance answers as formed or declined", () => {
-    expect(allianceAnnouncementTitle("Milo accepted your alliance. Milo fears your strength.")).toEqual({ title: "Alliance formed", tone: "success" });
-    expect(allianceAnnouncementTitle("Milo declined your alliance offer. Milo is wary of you.")).toEqual({ title: "Alliance declined", tone: "warn" });
+  // titled "Oath break notice", including an AI's answer to an offer.
+  it("titles fealty answers as sworn or refused, from a current or an older gateway", () => {
+    expect(allianceAnnouncementTitle("Milo accepted your alliance. Milo fears your strength.")).toEqual({ title: "Fealty sworn", tone: "success" });
+    expect(allianceAnnouncementTitle("Milo declined your alliance offer. Milo is wary of you.")).toEqual({ title: "Fealty refused", tone: "warn" });
+    expect(allianceAnnouncementTitle("Milo swore fealty to you. Milo fears your strength.")).toEqual({ title: "Fealty sworn", tone: "success" });
+    expect(allianceAnnouncementTitle("Milo declined to swear fealty to you.")).toEqual({ title: "Fealty refused", tone: "warn" });
+    expect(allianceAnnouncementTitle("Milo withdrew the fealty offer.")).toEqual({ title: "Offer withdrawn", tone: "warn" });
   });
 
   it("keeps the existing break titles", () => {
-    expect(allianceAnnouncementTitle("Your alliance with Valka is now broken.").title).toBe("Alliance broken");
-    expect(allianceAnnouncementTitle("Valka started a 24h notice to break your alliance.").title).toBe("Alliance break notice");
+    expect(allianceAnnouncementTitle("Your oath of fealty with Valka is now broken.").title).toBe("Oath broken");
+    expect(allianceAnnouncementTitle("Valka started a 24h notice to break your oath of fealty.").title).toBe("Oath break notice");
   });
 
   it("applies the update and puts the announcement in the feed, not a popup", () => {
@@ -129,7 +132,7 @@ describe("answers to your own offers", () => {
     const deps = { pushFeed: vi.fn(), showCaptureAlert: vi.fn() };
     const announcement = "Astrid declined your alliance offer. Astrid wants about 16 coin more than you can offer.";
     applyAllianceUpdateMessage(state, { allies: [], outgoingAllianceRequests: [], announcement }, deps);
-    expect(deps.showCaptureAlert).toHaveBeenCalledWith("Alliance declined", announcement, "warn");
+    expect(deps.showCaptureAlert).toHaveBeenCalledWith("Fealty refused", announcement, "warn");
     expect(state.outgoingAllianceRequests).toEqual([]);
   });
 

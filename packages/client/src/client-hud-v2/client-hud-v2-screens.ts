@@ -230,7 +230,7 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
     hostTradeView(deps, target);
   }
   const fealty = recordedFealtyLookupFor(state)(target);
-  const allyLabel = fealty === "ALLIANCE" ? {} : { allyLabel: allyStatusLabel(fealty) };
+  const allyLabel = { allyLabel: allyStatusLabel(fealty) };
   writeHtml("v2d-pact", dealPactHtml({ targetId: target, allies: state.allies, activeTruces: state.activeTruces, activeAllianceBreaks: state.activeAllianceBreaks, nowMs: Date.now(), ...allyLabel }));
   renderHouseThread(deps, target);
 };
@@ -310,7 +310,7 @@ const renderProfile = (deps: HudV2Deps): void => {
     career: state.careerStatsByPlayerId.get(id),
     chargeCards: state.houseChargeCardsByPlayerId.get(id),
     holdings: state.galaxyHoldingsByPlayerId.get(id),
-    pacts: self ? { allies: state.allies, activeTruces: state.activeTruces } : social,
+    pacts: self ? { allies: state.allies, activeTruces: state.activeTruces, ...(state.allianceFealty ? { allianceFealty: { ...state.allianceFealty } } : {}) } : social,
     truceBreaks: self ? state.truceBreaksThisSeason : social === "loading" || social === undefined ? social : social.truceBreaksThisSeason,
     nameOf: (other) => nameOf(deps, other) || undefined,
     nowMs: Date.now(),

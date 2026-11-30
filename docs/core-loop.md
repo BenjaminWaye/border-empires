@@ -210,7 +210,7 @@ flowchart LR
     H[Tech / Domains<br/>core loop] -.->|unlocks| AB[Aether abilities<br/>3 shots per tower per 24h]
     AB -.->|Bridge, Wall, Purge, Siphon| I[Attack enemy tile<br/>core loop]
     AB -.->|Reveal Empire, Survey Sweep| SC[Scouting]
-    DP[Diplomacy<br/>alliances, truces] -.->|who you can attack| I
+    DP[Diplomacy<br/>fealty, truces] -.->|who you can attack| I
     DP -.->|Diplomatic Dominance| V{Victory path<br/>core loop}
     H -.->|unlocks| SD[Sky Dock<br/>not a monument]
     SD -.->|Bombard| I
@@ -297,7 +297,7 @@ growing your economy *means* taking the land around you.
 | **Build Sky Dock** | Ability structure, not a monument. Needs a powered Aether Tower and grants Bombard (range 30, 20 min cooldown, 15% base miss chance, +25% against forts) | 150 MP, doubling per Sky Dock owned | `SKY_DOCK` in `structure-costs.ts`, `SKY_DOCK_BOMBARD_*` |
 | **Rush-buy** | Finish an in-progress settle or build with gold | 0.5 gold × MP × fraction of time left | `rush-buy.ts` |
 | **Queue / Waypoint** | Plan settles, builds and routes that run while you're away | — | `dev-queue.ts`, `waypoint-planner.ts` |
-| **Diplomacy** | Alliances, and truces of 12h or 24h | Breaking a truce locks you out of truces for 24h | `social-state.ts` |
+| **Diplomacy** | Oaths of fealty (one liege, one sworn House), and truces of 12h or 24h | Breaking a truce locks you out of truces for 24h | `social-state.ts` |
 | **Abilities** | Reveal Empire, Survey Sweep, Aether Purge/Bridge/Wall, Siphon, terrain shaping, monument strikes. Each is unlocked by a tech. See §7.1 | Tower-cast abilities spend one of the tower's 3 shots per 24h (`aether-tower-shots.ts`); monument abilities keep cooldowns, 10 min to 24h (a few also cost gold) | `ABILITY_DEFS` in `server-game-constants.ts` |
 
 ## 4. Nested loops
@@ -378,7 +378,7 @@ away.
 ### 4.4 Season loop (no fixed length): "pick a path and hold it"
 
 A season has no maximum length. It ends when one empire (for Diplomatic
-Dominance, an alliance, crowning its largest member) holds a victory path
+Dominance, a realm of a liege and its sworn Houses, crowning its top liege) holds a victory path
 continuously for 24 hours (`SEASON_VICTORY_HOLD_MS`); the hold restarts if the
 leader changes or the condition lapses. The only other way a season ends is an
 admin forced rollover (`POST /admin/season/start-next?force=true`), which
@@ -392,12 +392,12 @@ the player arc:
 |---|---|---|
 | **Opening** (day 0–2) | Grab a town and 4 food slots, and push reach outward | Relay Beacons, Expand To a nearby town, first techs (Agrarian Works) |
 | **Build-up** | Grow town tiers, fill slots, pick domains | Structures, town upgrades, docks, clearing barbarians |
-| **Contact / war** | Borders meet. Take towns, docks and resource tiles from rivals | Muster, siege batteries, forts, truces and alliances |
+| **Contact / war** | Borders meet. Take towns, docks and resource tiles from rivals | Muster, siege batteries, forts, truces and oaths of fealty |
 | **Victory race** | Reach a threshold and hold it for 24h while everyone else turns on the leader | Defend the path you're on, or pivot to another |
 
 Victory thresholds (`SEASON_VICTORY_*`): towns ≥50%; income ≥1.33× the next
 player's and ≥1,000 gold/day; ≥80% of one resource type; ≥55% of docks (min
-3); alliance bloc ≥66% of land with you as its largest member. All are held
+3); a realm (Houses joined by fealty) ≥66% of land with you as its top liege, sworn to nobody in it. All are held
 for 24h, and the client streams leader and hold-time live, so there are no
 hidden standings.
 
@@ -513,7 +513,7 @@ to expansion and war.
    (20 MP, in reach) or it stays zero-defense FRONTIER; outside reach it can't
    be settled and is lost at once if cut off from supply. A failed assault can
    lose the **origin** tile.
-   Eliminated players respawn.
+   Eliminated players redeploy when they choose (Redeploy).
 6. **Consolidate:** settle captured ground, re-anchor reach, fort the new
    border, or offer a truce.
 
@@ -536,7 +536,7 @@ loop at a named point.
 | **Waystations** | **Core (reward for expanding)** | About one per 400 tiles, world-generated. Claiming its tile makes the Survey Rig available to activate; pressing **Activate** grants one random reward and removes the rig and hovering prompt (AI captures collect automatically): a 5-minute look at the nearest unseen town, a +5,000 population burst to the nearest town you own (coin instead if you own none), a free tier-1 tech (coin if none are left), a resource site on that tile, coin, or a manpower grant (`runtime-waystation-activation.ts`). They are a direct reason to push reach toward a particular spot | Reach → Waystations → Slots / Towns / Tech |
 | **Monuments** | **Core as a late-game sink, supporting through their abilities** | Six globally unique buildings that cost 4,600 MP, which makes them the biggest manpower sink in the game. Unlike economic or military buildings, they give *abilities*: Imperial Exchange Levy (takes 100% of a target's gold, 24h cooldown), Sovereign Siege Engine Strike (1,000 gold, 30% population loss, 10 min), Aegis Dome's Aegis Lock (blocks attacks for 15 min, 60 min cooldown), Astral Dock Launch (1,000 gold, 24h satellite). Census Directorate and Titanium Levy feed manpower instead | Manpower → Monuments → abilities |
 | **Sky Dock** | **Supporting (ability structure, not a monument)** | Works like a monument ability but isn't unique and has no stages: 150 MP (doubling per copy), and it needs a powered Aether Tower. Its Bombard hits tiles up to 30 away | Tech → Sky Dock → Attack |
-| **Diplomacy** | **Supporting (social layer)**, with one exception | Alliances and truces decide *who* you fight and when, not how you grow. Allies can't attack each other, and breaking a truce locks you out of truces for 24h. The exception: **Diplomatic Dominance** is a victory path, so for a player going for it, diplomacy moves into the season loop | Choice of attack target; the Victory path |
+| **Diplomacy** | **Supporting (social layer)**, with one exception | Fealty and truces decide *who* you fight and when, not how you grow. A liege and its sworn House can't attack each other, and breaking a truce locks you out of truces for 24h. The exception: **Diplomatic Dominance** is a victory path, so for a player going for it, diplomacy moves into the season loop | Choice of attack target; the Victory path |
 
 Keep supporting loops out of the core loop diagram. Mention them where they
 plug in, so the diagram stays readable and the core cycle stays visible.
@@ -629,7 +629,7 @@ deliberately no decay for simply being offline.
 | Dormant structure | Lost its slot-backing tile | Stops giving its bonus but stays standing | Retake the resource or free a slot |
 | Unfed town | Not enough food support | Gold income pauses | Add FOOD slots or use Ministry Hall provisioning to reduce demand |
 | Out-of-reach frontier | Lost the anchor | Stays FRONTIER but can't be settled; lost at once if cut off from supply | Re-anchor with a beacon or recapture |
-| Eliminated | Last tile lost | Respawn (`respawnIfEliminated`) | Start again mid-season |
+| Eliminated | Last tile lost | Landless until Redeploy (`REDEPLOY_HOUSE`; AI respawn at once) | Start again mid-season |
 | Lost the season | Someone held a path for 24h | Season ends, score graph | Next season; the galactic layer if you won |
 
 ## 12. Known tensions and open questions

@@ -4,6 +4,8 @@
 // with hudExplainAttr(key) explains itself on its FIRST tap, as one plain line in a callout beside it with an
 // Open button; after that its taps act as before. Each word is explained once per device (browser storage, with
 // an in-memory fallback when storage is blocked). Lines stay terse: one line, no mechanic essays.
+// For a newcomer the line also shows by itself the first time the word is on screen, with no tap
+// (client-hud-explain-first-sight.ts, owner decision after first-15 round 4); either way it shows once.
 
 import { HOUSE_CHARGES_KEPT, MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
 import "./client-hud-explain.css";
@@ -20,14 +22,19 @@ export const HUD_EXPLAIN_LINES = {
   manifest: "Manifest: research, paid in coin",
   towns: "Towns: food, growth and buildings for each town",
   afc: "AFC: your landing base · upgrades for coin",
-  diplomacy: "Diplomacy: alliances and truces",
+  diplomacy: "Diplomacy: fealty and truces",
   ranks: "Ranks: the leaderboard and the victory race",
-  chronicle: "Chronicle: what happened while you were away, and game updates"
+  chronicle: "Chronicle: what happened while you were away, and game updates",
+  // Words on tile menus and cards, explained on first sight only (client-hud-explain-first-sight.ts).
+  garrison: "Garrison: station troops on your tile · only garrisoned land earns coin and food",
+  expand: "Expand To: claims every tile on the way there · costs manpower per tile",
+  reach: "Reach: land near your towns and beacons, where you can garrison · beacons widen it",
+  domain: "Domain: your House's score in the wider galaxy · charges held to the crowning add to it"
 } as const;
 
 export type HudExplainKey = keyof typeof HUD_EXPLAIN_LINES;
 
-const isKey = (key: string | undefined): key is HudExplainKey => key !== undefined && Object.prototype.hasOwnProperty.call(HUD_EXPLAIN_LINES, key);
+export const isHudExplainKey = (key: string | undefined): key is HudExplainKey => key !== undefined && Object.prototype.hasOwnProperty.call(HUD_EXPLAIN_LINES, key);
 
 /** The attribute that makes an element explain itself on its first tap. */
 export const hudExplainAttr = (key: HudExplainKey): string => ` data-hud-explain="${key}"`;
@@ -48,7 +55,10 @@ const readSeen = (): Set<string> => {
 
 export const hudExplainSeen = (key: HudExplainKey): boolean => readSeen().has(key);
 
-const markSeen = (key: HudExplainKey): void => {
+/** Every word seen on this device, read once (callers checking many words at a time). */
+export const hudExplainSeenKeys = (): ReadonlySet<string> => new Set(readSeen());
+
+export const markHudExplainSeen = (key: HudExplainKey): void => {
   const seen = readSeen();
   seen.add(key);
   try {
@@ -83,8 +93,11 @@ export const hideHudExplain = (doc: Document = document): void => {
   doc.getElementById(CALLOUT_ID)?.remove();
 };
 
-/** Places the callout under the element (above it in the lower half of the screen), inside a 16px gutter. */
-const place = (callout: HTMLElement, anchor: Element, doc: Document): void => {
+/** Which side of its word the callout sits: "auto" is under it, or above it in the lower half of the screen. */
+export type HudExplainSide = "auto" | "above" | "below";
+
+/** Places the callout beside the element, inside a 16px gutter. */
+const place = (callout: HTMLElement, anchor: Element, doc: Document, side: HudExplainSide): void => {
   const view = doc.defaultView;
   const vw = view?.innerWidth ?? 0;
   const vh = view?.innerHeight ?? 0;
@@ -92,7 +105,8 @@ const place = (callout: HTMLElement, anchor: Element, doc: Document): void => {
   const width = Math.min(callout.offsetWidth || 280, Math.max(0, vw - GUTTER_PX * 2));
   const left = Math.max(GUTTER_PX, Math.min(rect.left + rect.width / 2 - width / 2, vw - GUTTER_PX - width));
   callout.style.left = `${Math.round(left)}px`;
-  if (rect.top > vh / 2) callout.style.bottom = `${Math.round(vh - rect.top + 8)}px`;
+  const above = side === "above" || (side === "auto" && rect.top > vh / 2);
+  if (above) callout.style.bottom = `${Math.round(vh - rect.top + 8)}px`;
   else callout.style.top = `${Math.round(rect.bottom + 8)}px`;
 };
 
@@ -102,7 +116,20 @@ const visibleExplainTarget = (key: HudExplainKey, doc: Document): HTMLElement | 
   return all.find((el) => el.getClientRects().length > 0) ?? all[0];
 };
 
-const showCallout = (anchor: Element, key: HudExplainKey, doc: Document): void => {
+export type HudExplainCalloutOptions = {
+  /** An Open button that performs the word's own action (taps on HUD words); none on first sight. */
+  open: boolean;
+  ms: number;
+  side: HudExplainSide;
+};
+
+const TAP_OPTIONS: HudExplainCalloutOptions = { open: true, ms: CALLOUT_MS, side: "auto" };
+
+/** True while a callout (tapped or shown on first sight) is up. */
+export const hudExplainCalloutShowing = (doc: Document = document): boolean => doc.getElementById(CALLOUT_ID) !== null;
+
+/** Shows `key`'s line beside `anchor`, replacing any callout up, and returns it. Does not mark the word seen. */
+export const showHudExplainCallout = (anchor: Element, key: HudExplainKey, doc: Document = document, options: HudExplainCalloutOptions = TAP_OPTIONS): HTMLElement => {
   hideHudExplain(doc);
   const callout = doc.createElement("div");
   callout.id = CALLOUT_ID;
@@ -111,11 +138,14 @@ const showCallout = (anchor: Element, key: HudExplainKey, doc: Document): void =
   const text = doc.createElement("span");
   text.className = "hud-explain-text";
   text.textContent = HUD_EXPLAIN_LINES[key];
-  const open = doc.createElement("button");
-  open.type = "button";
-  open.className = "hud-explain-open";
-  open.textContent = "Open ›";
-  callout.append(text, open);
+  callout.append(text);
+  if (options.open) {
+    const open = doc.createElement("button");
+    open.type = "button";
+    open.className = "hud-explain-open";
+    open.textContent = "Open ›";
+    callout.append(open);
+  }
   // Taps on the callout never reach the map under it.
   for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend"]) callout.addEventListener(type, (event) => event.stopPropagation());
   callout.addEventListener("click", (event) => {
@@ -125,14 +155,15 @@ const showCallout = (anchor: Element, key: HudExplainKey, doc: Document): void =
     if (event.target instanceof Element && event.target.closest(".hud-explain-open")) visibleExplainTarget(key, doc)?.click();
   });
   doc.body.append(callout);
-  place(callout, anchor, doc);
-  hideTimer = setTimeout(() => hideHudExplain(doc), CALLOUT_MS);
+  place(callout, anchor, doc, options.side);
+  hideTimer = setTimeout(() => hideHudExplain(doc), options.ms);
   // A press on another explained word is left to its own tap, which closes this callout and may open its own.
   outsidePress = (event) => {
     if (event.target instanceof Element && event.target.closest(`#${CALLOUT_ID}, [data-hud-explain]`)) return;
     hideHudExplain(doc);
   };
   doc.addEventListener("pointerdown", outsidePress, true);
+  return callout;
 };
 
 /**
@@ -142,11 +173,11 @@ const showCallout = (anchor: Element, key: HudExplainKey, doc: Document): void =
 export const interceptHudExplainTap = (target: Element | null, doc: Document = document): boolean => {
   const el = target?.closest<HTMLElement>("[data-hud-explain]");
   const key = el?.dataset.hudExplain;
-  if (!el || !isKey(key) || hudExplainSeen(key)) {
+  if (!el || !isHudExplainKey(key) || hudExplainSeen(key)) {
     hideHudExplain(doc);
     return false;
   }
-  markSeen(key);
-  showCallout(el, key, doc);
+  markHudExplainSeen(key);
+  showHudExplainCallout(el, key, doc);
   return true;
 };

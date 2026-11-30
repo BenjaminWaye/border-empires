@@ -1,19 +1,18 @@
-// Fealty as the gateway recorded it (AllianceFealty in shared), not as sizes
-// stand now. Owner decision 2026-11-27: an offer keeps the wording it was sent
-// with and an alliance the wording of the offer that formed it, so a polite
-// offer to a House that later shrank never turns into "Fealty demanded". An
-// offer or alliance from before the gateway recorded fealty has no record and
-// reads plain "Alliance". Only the deal screen for a NEW offer reads live sizes
-// (fealtyLookupFor in client-fealty.ts).
+// Fealty as the gateway recorded it (AllianceFealty in shared), never as sizes
+// stand now. Owner decisions 2026-11-27 / 2026-11-29: an offer keeps the side
+// it was sent with and a bond the liege of the offer that formed it, for its
+// whole life; an oath doesn't flip when sizes change. A bond or offer stored
+// before every treaty had a liege has none until the gateway gives it one
+// (once, persisted); until then it reads "Bound by oath", not as equals.
 import { parseAllianceFealty, type AllianceFealty } from "@border-empires/shared";
 
 import type { FealtyLookup, FealtyStanding } from "./client-fealty.js";
 
-/** Your standing with `otherPlayerId` from a record; no record (or a liege who is neither of you) is plain alliance. */
-export const recordedFealtyStanding = (record: AllianceFealty | undefined, me: string, otherPlayerId: string): FealtyStanding => {
-  if (!record?.liegePlayerId) return "ALLIANCE";
+/** Your side with `otherPlayerId` from a record; no liege on record (or one who is neither of you) is undefined. */
+export const recordedFealtyStanding = (record: AllianceFealty | undefined, me: string, otherPlayerId: string): FealtyStanding | undefined => {
+  if (!record?.liegePlayerId) return undefined;
   if (record.liegePlayerId === me) return "DEMAND";
-  return record.liegePlayerId === otherPlayerId ? "SWEAR" : "ALLIANCE";
+  return record.liegePlayerId === otherPlayerId ? "SWEAR" : undefined;
 };
 
 type RecordedRequest = { fromPlayerId: string; toPlayerId: string; fealty?: AllianceFealty };
@@ -21,19 +20,19 @@ type RecordedRequest = { fromPlayerId: string; toPlayerId: string; fealty?: Alli
 export type RecordedFealtyState = {
   me: string | undefined;
   allies: readonly string[];
-  /** Each ally's recorded fealty (ALLIANCE_UPDATE / INIT allianceFealty). */
+  /** Each bound House's recorded fealty (ALLIANCE_UPDATE / INIT allianceFealty). */
   allianceFealty?: Readonly<Record<string, AllianceFealty>>;
   incomingAllianceRequests: readonly RecordedRequest[];
   outgoingAllianceRequests: readonly RecordedRequest[];
 };
 
 /**
- * Your recorded standing with each empire: the alliance's record for an ally,
- * else the pending alliance offer's (a pair has at most one), else plain.
+ * Your recorded side with each House: the bond's record, else the pending
+ * fealty offer's (a pair has at most one), else none.
  */
 export const recordedFealtyLookupFor = (state: RecordedFealtyState): FealtyLookup => (otherPlayerId) => {
   const me = state.me ?? "";
-  if (!otherPlayerId || !me || otherPlayerId === me) return "ALLIANCE";
+  if (!otherPlayerId || !me || otherPlayerId === me) return undefined;
   if (state.allies.includes(otherPlayerId)) return recordedFealtyStanding(state.allianceFealty?.[otherPlayerId], me, otherPlayerId);
   const request =
     state.incomingAllianceRequests.find((r) => r.fromPlayerId === otherPlayerId) ??

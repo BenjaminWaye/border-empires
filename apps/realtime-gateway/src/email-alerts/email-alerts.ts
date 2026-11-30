@@ -225,11 +225,11 @@ export const createEmailAlertService = (options: EmailAlertServiceOptions): Emai
         (recipient) =>
           formatBrandedEmail(appUrl, {
             ...recipient,
-            subject: `${input.senderName} sent you an alliance request`,
-            eyebrow: "Border Empires — Alliance Request",
-            headline: "You've Been Offered an Alliance",
+            subject: `${input.senderName} sent you an offer of fealty`,
+            eyebrow: "Border Empires — Fealty Offer",
+            headline: "You've Been Offered Fealty",
             body: [
-              `${input.senderName} sent your empire an alliance request.`,
+              `${input.senderName} sent your empire an offer of fealty.`,
               "Open Border Empires to accept or reject it."
             ],
             linkLabel: "Respond to Request"
@@ -244,12 +244,12 @@ export const createEmailAlertService = (options: EmailAlertServiceOptions): Emai
         (recipient) =>
           formatBrandedEmail(appUrl, {
             ...recipient,
-            subject: `${input.senderName} started breaking your alliance`,
-            eyebrow: "Border Empires — Alliance Break Notice",
-            headline: "An Alliance Break Is Underway",
+            subject: `${input.senderName} started breaking your oath of fealty`,
+            eyebrow: "Border Empires — Oath Break Notice",
+            headline: "An Oath of Fealty Is Being Broken",
             body: [
-              `${input.senderName} started a 24-hour notice to break your alliance.`,
-              "The alliance stays active for the next 24 hours, so you still have time to prepare before it ends."
+              `${input.senderName} started a 24-hour notice to break your oath of fealty.`,
+              "The oath holds for the next 24 hours, so you still have time to prepare before it ends."
             ],
             highlight: { label: "Break Completes In", value: "24 hours" },
             linkLabel: "Open Border Empires"
@@ -375,19 +375,17 @@ export const createEmailAlertService = (options: EmailAlertServiceOptions): Emai
     },
     sendEmpireFellAlert(input) {
       // Rare and decisive, so it skips the hourly throttle like truce offers.
+      const fell = input.captorName ? `Your empire fell to ${input.captorName}.` : "Your empire lost its last territory.";
+      const start = typeof input.x === "number" && typeof input.y === "number" ? { x: input.x, y: input.y } : undefined;
       return send(input.recipientPlayerId, "empireFell", (recipient) =>
         formatBrandedEmail(appUrl, {
           ...recipient,
           subject: "Your empire fell in Border Empires",
           eyebrow: "Border Empires — Empire Fell",
           headline: "Your Empire Fell",
-          body: [
-            input.captorName ? `Your empire fell to ${input.captorName}.` : "Your empire lost its last territory.",
-            `You've been given a new start at ${input.x}, ${input.y}.`
-          ],
-          highlight: { label: "New Start", value: `${input.x}, ${input.y}` },
-          linkUrl: `${appUrl}/?x=${input.x}&y=${input.y}`,
-          linkLabel: "Go to New Start"
+          ...(start
+            ? { body: [fell, `You've been given a new start at ${start.x}, ${start.y}.`], highlight: { label: "New Start", value: `${start.x}, ${start.y}` }, linkUrl: `${appUrl}/?x=${start.x}&y=${start.y}`, linkLabel: "Go to New Start" }
+            : { body: [fell, "Sign in and press Redeploy to land somewhere new."], linkLabel: "Redeploy" })
         }), { bypassRateLimit: true });
     },
     sendSeasonStartAlert(input) {
@@ -411,11 +409,11 @@ export const createEmailAlertService = (options: EmailAlertServiceOptions): Emai
                     ? `You claimed victory through ${input.objectiveName}, and your name is now etched into this Sector Contest's history.`
                     : "Your name is now etched into this Sector Contest's history.",
                   "The map has already reset for a new Sector Contest — come defend your title before your rivals stake their claim.",
-                  "Last Sector Contest's final stats — yours, your allies', and your rivals' — are ready to browse on the recap screen. Open it from the link below, or any time from the Last Contest Recap button on the leaderboard."
+                  "Last Sector Contest's final stats — yours, your liege's and sworn Houses', and your rivals' — are ready to browse on the recap screen. Open it from the link below, or any time from the Last Contest Recap button on the leaderboard."
                 ]
               : [
                   "The map has been reset, borders are undrawn, and every empire starts from the same first tile again.",
-                  "Claim your territory early, forge alliances, and build toward this Sector Contest's objective before your rivals do.",
+                  "Claim your territory early, win or swear fealty, and build toward this Sector Contest's objective before your rivals do.",
                   ...(hasRecap
                     ? ["Curious how the last Sector Contest shook out? The recap screen shows final stats for you and every friend or foe you played against. Open it from the link below, or any time from the Last Contest Recap button on the leaderboard."]
                     : [])

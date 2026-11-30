@@ -40,7 +40,7 @@ describe("diplomacy deal table", () => {
     const yours = overlay.querySelector<HTMLElement>("[data-trade-side='give']")!;
     const theirs = overlay.querySelector<HTMLElement>("[data-trade-side='ask']")!;
     expect(yours.querySelector("[data-trade-kind='truce:12']")).not.toBeNull();
-    expect(yours.querySelector("[data-trade-kind='alliance:0']")).not.toBeNull();
+    expect(yours.querySelector("[data-trade-kind='alliance:SWEAR']")).not.toBeNull();
     expect(yours.querySelector("[data-trade-good='give-gold']")).not.toBeNull();
     expect(theirs.querySelector("[data-trade-good='ask-gold']")).not.toBeNull();
     // You only list resources you have spare; their spare slots are unknown, so all are listed.
@@ -100,15 +100,15 @@ describe("diplomacy deal table", () => {
 
   it("picks one treaty at a time; only the deal's ✕ takes it out", () => {
     const { overlay, send, typeAmount } = openScreen();
-    overlay.querySelector<HTMLButtonElement>("[data-trade-kind='alliance:0']")!.click();
-    expect(overlay.querySelector("[data-deal-treaty]")?.textContent).toContain("Alliance");
+    overlay.querySelector<HTMLButtonElement>("[data-trade-kind='alliance:SWEAR']")!.click();
+    expect(overlay.querySelector("[data-deal-treaty]")?.textContent).toContain("Swear fealty");
     expect(overlay.querySelector("[data-trade-kind='truce:12']")?.getAttribute("aria-pressed")).toBe("false");
     // Regression (review): a second tap deselected the treaty, so a double-tap turned a paid truce into a gift.
-    overlay.querySelector<HTMLButtonElement>("[data-trade-kind='alliance:0']")!.click();
-    expect(overlay.querySelector("[data-deal-treaty]")?.textContent).toContain("Alliance");
+    overlay.querySelector<HTMLButtonElement>("[data-trade-kind='alliance:SWEAR']")!.click();
+    expect(overlay.querySelector("[data-deal-treaty]")?.textContent).toContain("Swear fealty");
     overlay.querySelector<HTMLButtonElement>("[data-deal-remove='treaty']")!.click();
     expect(overlay.querySelector("[data-deal-treaty]")).toBeNull();
-    expect(overlay.querySelector("[data-trade-verdict]")?.textContent).toBe("Pick a truce or alliance, or add goods from either side.");
+    expect(overlay.querySelector("[data-trade-verdict]")?.textContent).toBe("Pick a truce, Swear fealty or Demand fealty, or add goods from either side.");
     expect(overlay.querySelector<HTMLButtonElement>("[data-trade-send]")!.disabled).toBe(true);
 
     // Asking for coin alone, with no treaty or supply, is not a deal the server takes.
@@ -190,11 +190,10 @@ describe("treaty hint names the buttons on screen", () => {
   afterEach(() => closeDiplomacyTradeScreen());
   const emptyTerms = { give: { gold: 0 }, ask: { gold: 0 } };
 
-  it("says Swear fealty / Demand fealty when that is the alliance button", () => {
-    expect(dealVerdictOverride(undefined, "trade", emptyTerms, "Send offer", false, "SWEAR")?.text).toBe("Pick a truce or Swear fealty, or add goods from either side.");
-    expect(dealVerdictOverride(undefined, "trade", emptyTerms, "Send offer", false, "DEMAND")?.text).toBe("Pick a truce or Demand fealty, or add goods from either side.");
-    expect(dealVerdictOverride(undefined, "trade", { give: { gold: 0 }, ask: { gold: 10 } }, "Send offer", false, "SWEAR")?.text)
-      .toBe("Coin changes hands with a truce, Swear fealty or a resource supply. Add one to the deal.");
+  it("names both fealty buttons, whatever the sizes", () => {
+    expect(dealVerdictOverride(undefined, "trade", emptyTerms, "Send offer", false)?.text).toBe("Pick a truce, Swear fealty or Demand fealty, or add goods from either side.");
+    expect(dealVerdictOverride(undefined, "trade", { give: { gold: 0 }, ask: { gold: 10 } }, "Send offer", false)?.text)
+      .toBe("Coin changes hands with a truce, an oath of fealty or a resource supply. Add one to the deal.");
   });
 
   it("matches the button the open screen shows", () => {
@@ -204,7 +203,8 @@ describe("treaty hint names the buttons on screen", () => {
     const overlay = document.querySelector<HTMLElement>(".diplomacy-trade-overlay")!;
     overlay.querySelector<HTMLButtonElement>("[data-trade-kind='truce:12']")!.click();
     overlay.querySelector<HTMLButtonElement>("[data-deal-remove='treaty']")!.click();
-    expect(overlay.querySelector("[data-trade-kind='alliance:0']")?.textContent).toBe("Swear fealty");
-    expect(overlay.querySelector("[data-trade-verdict]")?.textContent).toBe("Pick a truce or Swear fealty, or add goods from either side.");
+    expect(overlay.querySelector("[data-trade-kind='alliance:SWEAR']")?.textContent).toBe("Swear fealty");
+    expect(overlay.querySelector("[data-trade-kind='alliance:DEMAND']")?.textContent).toBe("Demand fealty");
+    expect(overlay.querySelector("[data-trade-verdict]")?.textContent).toBe("Pick a truce, Swear fealty or Demand fealty, or add goods from either side.");
   });
 });

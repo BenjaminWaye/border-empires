@@ -2,7 +2,8 @@
 // House Umberly, but the gateway re-measured sizes from its own leaderboard and
 // recorded fealty, so the answer read "Fealty refused" and the Chronicle "You
 // offered House Umberly your fealty". The offer now carries the standing its
-// button showed, and the gateway records exactly that.
+// button showed, and the gateway records exactly that. Since 2026-11-29 there
+// is no equal "Alliance": an older client's "ALLIANCE" gets a liege from the board.
 import { ClientMessageSchema } from "@border-empires/shared";
 import { describe, expect, it } from "vitest";
 
@@ -22,11 +23,17 @@ const sentWith = (fealtyStanding: "SWEAR" | "DEMAND" | "ALLIANCE" | undefined) =
 };
 
 describe("an alliance offer records the standing its button showed", () => {
-  it("records an offer sent as \"Alliance\" as equals, whatever the gateway's board says", () => {
+  it("never records equals: an older client's \"Alliance\" gets its liege from the board", () => {
     const social = sentWith("ALLIANCE");
-    expect(social.snapshotForPlayer("small").outgoingAllianceRequests[0]?.fealty).toEqual({ liegePlayerId: null });
+    expect(social.snapshotForPlayer("small").outgoingAllianceRequests[0]?.fealty).toEqual({ liegePlayerId: "umberly" });
     const offered = social.diplomacyActivityCards("small", 0, 1_000).find((card) => card.event === "ALLIANCE_OFFERED");
-    expect(offered?.fealty).toEqual({ liegePlayerId: null });
+    expect(offered?.fealty).toEqual({ liegePlayerId: "umberly" });
+  });
+
+  it("with no board wired yet, still names one of the two Houses", () => {
+    const social = createSocialState({ now: () => 1_000, players });
+    expect(social.requestAlliance("small", "House Umberly").ok).toBe(true);
+    expect(social.snapshotForPlayer("small").outgoingAllianceRequests[0]?.fealty).toEqual({ liegePlayerId: "small" });
   });
 
   it("names the target liege for \"Swear fealty\" and the sender for \"Demand fealty\"", () => {
@@ -38,7 +45,7 @@ describe("an alliance offer records the standing its button showed", () => {
     expect(sentWith(undefined).snapshotForPlayer("small").outgoingAllianceRequests[0]?.fealty).toEqual({ liegePlayerId: "umberly" });
   });
 
-  it("refuses a standing that isn't one of the three", () => {
+  it("refuses a standing that isn't Swear, Demand or an older client's Alliance", () => {
     expect(ClientMessageSchema.safeParse({ type: "ALLIANCE_REQUEST", targetPlayerName: "House Umberly", fealtyStanding: "VASSAL" }).success).toBe(false);
   });
 });

@@ -1,25 +1,83 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from "vitest";
-import { LANDING_WAIT_DELAY_MS, LANDING_WAIT_TEXT, resetLandingWaitForTests, syncLandingWaitNotice } from "./client-landing-wait.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  LANDING_WAIT_DELAY_MS,
+  LANDING_WAIT_FALLBACK_DELAY_MS,
+  REDEPLOY_BUTTON_TEXT,
+  REDEPLOY_RETRY_MS,
+  REDEPLOY_TITLE,
+  resetLandingWaitForTests,
+  syncLandingWaitNotice
+} from "./client-landing-wait.js";
 
-// A House knocked out on a full map waits for a landing site; its player used
-// to see an empty map with no word of why (owner decision 2026-11-27 follow-up).
-const landless = { me: "p1", authSessionReady: true, needsSeasonJoin: false, seasonPending: false, hasOwnedTileInCache: false };
-const notice = () => document.getElementById("landing-wait-notice");
+// A knocked-out House no longer lands on its own (owner decision 2026-11-29):
+// its player sees "Your empire fell" and lands only by pressing Redeploy.
+const landless = { me: "p1", authSessionReady: true, needsSeasonJoin: false, seasonPending: false, hasOwnedTileInCache: false, houseLandless: true };
+const panel = () => document.getElementById("landing-wait-notice");
+const button = () => panel()?.querySelector<HTMLButtonElement>("button") ?? null;
+const noSend = (): boolean => false;
 
 afterEach(() => {
   resetLandingWaitForTests();
-  notice()?.remove();
+  panel()?.remove();
+  vi.useRealTimers();
 });
 
-describe("landing wait notice", () => {
+describe("Your empire fell + Redeploy", () => {
   it("appears once the player has had no land for the delay, and goes when the House lands", () => {
-    syncLandingWaitNotice(landless, 1_000);
-    expect(notice()).toBeNull();
-    syncLandingWaitNotice(landless, 1_000 + LANDING_WAIT_DELAY_MS);
-    expect(notice()?.textContent).toBe(LANDING_WAIT_TEXT);
-    syncLandingWaitNotice({ ...landless, hasOwnedTileInCache: true }, 2_000 + LANDING_WAIT_DELAY_MS);
-    expect(notice()).toBeNull();
+    syncLandingWaitNotice(landless, noSend, 1_000);
+    expect(panel()).toBeNull();
+    syncLandingWaitNotice(landless, noSend, 1_000 + LANDING_WAIT_DELAY_MS);
+    expect(panel()?.querySelector("h2")?.textContent).toBe(REDEPLOY_TITLE);
+    expect(button()?.textContent).toBe(REDEPLOY_BUTTON_TEXT);
+    syncLandingWaitNotice({ ...landless, houseLandless: false }, noSend, 2_000 + LANDING_WAIT_DELAY_MS);
+    expect(panel()).toBeNull();
+  });
+
+  // Regression (review of #3114): the tile cache's hasOwnedTileInCache stays true after the last tile
+  // falls mid-session, so it alone never opened the panel. The server's live flag must win.
+  it("trusts the server's landless flag over a stale tile cache, both ways", () => {
+    syncLandingWaitNotice({ ...landless, hasOwnedTileInCache: true }, noSend, 0);
+    syncLandingWaitNotice({ ...landless, hasOwnedTileInCache: true }, noSend, LANDING_WAIT_DELAY_MS);
+    expect(panel()).not.toBeNull();
+    panel()?.remove();
+    resetLandingWaitForTests();
+    // An intact empire whose map is still loading (nothing cached yet) is not shown the panel.
+    syncLandingWaitNotice({ ...landless, houseLandless: false }, noSend, 0);
+    syncLandingWaitNotice({ ...landless, houseLandless: false }, noSend, LANDING_WAIT_FALLBACK_DELAY_MS * 2);
+    expect(panel()).toBeNull();
+  });
+
+  it("falls back to the tile cache, behind the longer delay, before the first PLAYER_UPDATE", () => {
+    const unknown = { ...landless, houseLandless: undefined };
+    syncLandingWaitNotice(unknown, noSend, 0);
+    syncLandingWaitNotice(unknown, noSend, LANDING_WAIT_FALLBACK_DELAY_MS - 1);
+    expect(panel()).toBeNull();
+    syncLandingWaitNotice(unknown, noSend, LANDING_WAIT_FALLBACK_DELAY_MS);
+    expect(panel()).not.toBeNull();
+  });
+
+  it("sends a redeploy on press, then re-arms the button so a refused press can be retried", () => {
+    vi.useFakeTimers();
+    const redeploy = vi.fn(() => true);
+    syncLandingWaitNotice(landless, redeploy, 0);
+    syncLandingWaitNotice(landless, redeploy, LANDING_WAIT_DELAY_MS);
+
+    button()?.click();
+    expect(redeploy).toHaveBeenCalledTimes(1);
+    expect(button()?.disabled).toBe(true);
+    button()?.click();
+    expect(redeploy).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(REDEPLOY_RETRY_MS);
+    expect(button()?.disabled).toBe(false);
+  });
+
+  it("keeps the button armed when the message could not be sent", () => {
+    syncLandingWaitNotice(landless, noSend, 0);
+    syncLandingWaitNotice(landless, noSend, LANDING_WAIT_DELAY_MS);
+    button()?.click();
+    expect(button()?.disabled).toBe(false);
   });
 
   it("is not shown before joining, during the countdown, after the contest is won, or before sign-in", () => {
@@ -31,17 +89,17 @@ describe("landing wait notice", () => {
       { ...landless, me: "" }
     ]) {
       resetLandingWaitForTests();
-      syncLandingWaitNotice(state, 0);
-      syncLandingWaitNotice(state, LANDING_WAIT_DELAY_MS * 2);
-      expect(notice()).toBeNull();
+      syncLandingWaitNotice(state, noSend, 0);
+      syncLandingWaitNotice(state, noSend, LANDING_WAIT_DELAY_MS * 2);
+      expect(panel()).toBeNull();
     }
   });
 
   it("restarts the delay after the player held land again", () => {
-    syncLandingWaitNotice(landless, 0);
-    syncLandingWaitNotice({ ...landless, hasOwnedTileInCache: true }, 10_000);
-    syncLandingWaitNotice(landless, 12_000);
-    syncLandingWaitNotice(landless, 12_000 + LANDING_WAIT_DELAY_MS - 1);
-    expect(notice()).toBeNull();
+    syncLandingWaitNotice(landless, noSend, 0);
+    syncLandingWaitNotice({ ...landless, houseLandless: false }, noSend, 10_000);
+    syncLandingWaitNotice(landless, noSend, 12_000);
+    syncLandingWaitNotice(landless, noSend, 12_000 + LANDING_WAIT_DELAY_MS - 1);
+    expect(panel()).toBeNull();
   });
 });

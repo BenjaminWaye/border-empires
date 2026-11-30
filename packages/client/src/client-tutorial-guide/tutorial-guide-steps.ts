@@ -239,7 +239,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
   {
     id: "diplomacy-truce",
     chapter: "diplomacy",
-    title: (i) => `A rival House is near: open ${i.hudV2 ? "Diplomacy" : "Allies"}`,
+    title: () => "A rival House is near: open Diplomacy",
     why: "A truce stops a neighbour attacking you while you grow.",
     // Opening the panel before meeting anyone doesn't count: there was no one to offer a truce to.
     isDone: (i) => i.rivalHouseMet && i.diplomacyUsed,
@@ -263,8 +263,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     id: "diplomacy-alliance",
     chapter: "diplomacy",
     title: (i) => `Tap a rival House, then ${allianceTreatyLabel(i.allianceStanding)}`,
-    // Owner, 2026-11-28: against a House at least twice their size, new players see only "Swear fealty".
-    why: "Allies can't attack each other. With a House twice your size, the alliance reads Swear fealty.",
+    // Owner, 2026-11-29: every bond is fealty with one liege; the sender picks Swear (be sworn) or Demand (be liege).
+    why: "Swear fealty and they become your liege; demand it and you become theirs. Liege and sworn House can't attack each other.",
     isDone: (i) => i.rivalHouseMet && i.allianceSeen,
     isAvailable: (i) => i.rivalHouseMet,
     waitingNote: "Explore to find a rival House: this starts when you meet one.",

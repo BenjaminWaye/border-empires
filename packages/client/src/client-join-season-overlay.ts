@@ -46,10 +46,13 @@ type JoinSeasonOverlayDeps = {
     | "me"
     | "authSessionReady"
     | "hasOwnedTileInCache"
+    | "houseLandless"
   >;
   overlayEl: HTMLDivElement;
   renderHud: () => void;
   joinSeason: () => boolean;
+  /** Sends REDEPLOY_HOUSE for a knocked-out House (client-landing-wait.ts). */
+  redeployHouse?: () => boolean;
   /** The main gateway's WebSocket URL; with it the card lists the running Sector Contests (client-sector-list/). */
   wsUrl?: string;
   pushFeed?: ((message: string, type: FeedType, severity?: FeedSeverity) => void) | undefined;
@@ -247,7 +250,7 @@ const setSeasonLobbyFullscreen = (active: boolean): void => {
 // once it elapses; the plain branch (contest already running) joins the
 // player automatically and only shows a short "joining" card.
 export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
-  const { state, overlayEl, renderHud, joinSeason } = deps;
+  const { state, overlayEl, renderHud, joinSeason, redeployHouse = () => false } = deps;
   // Profile setup (name/color) must complete before the join-season overlay
   // ever takes over the screen -- a brand-new player needs both a name and a
   // tile color before joining a season and appearing in its roster. Without
@@ -261,8 +264,8 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   // instead of a "Let's go!" prompt that could only ever fail.
   const visible = state.needsSeasonJoin && state.joinSeasonOverlayOpen && !state.profileSetupRequired && !state.seasonWinner;
   overlayEl.style.display = visible ? "grid" : "none";
-  // A House in the contest with no land is waiting for a landing site (client-landing-wait.ts).
-  syncLandingWaitNotice({ me: state.me ?? "", authSessionReady: state.authSessionReady === true, needsSeasonJoin: state.needsSeasonJoin, seasonPending: state.seasonPending, hasOwnedTileInCache: state.hasOwnedTileInCache === true, seasonWinner: state.seasonWinner });
+  // A House in the contest with no land was knocked out: "Your empire fell" + Redeploy (client-landing-wait.ts).
+  syncLandingWaitNotice({ me: state.me ?? "", authSessionReady: state.authSessionReady === true, needsSeasonJoin: state.needsSeasonJoin, seasonPending: state.seasonPending, hasOwnedTileInCache: state.hasOwnedTileInCache === true, houseLandless: state.houseLandless, seasonWinner: state.seasonWinner }, redeployHouse);
   syncJoinSeasonReopenButton({ ...state, profileSetupRequired: state.profileSetupRequired === true }, () => {
     state.joinSeasonWaiting = false; // the reopen button reads "Join this Sector Contest": back to the join card
     state.joinSeasonOverlayOpen = true;
@@ -366,6 +369,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     return;
   }
   const landDisabled = sectorRows.some((row) => row.here && row.noLandingSite);
+  const fullByCap = sectorRows.some((row) => row.here && row.full && !row.noLandingSite);
   if (state.joinSeasonWaiting && !state.joinSeasonPending && !state.singleContest) {
     const emailStatus = waitingEmailStatus({ authIsGuest: state.authIsGuest, authEmail: state.authEmail, seasonStartEmailOn: getEmailNotificationPrefs().seasonStart });
     paint(joinWaitingHtml({
@@ -376,6 +380,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
         ? standingsLedger(state.leaderboard, state.playerColors, state.leaderboard.selfOverall?.id || state.me || undefined, undefined, "Current Standings")
         : "",
       landDisabled,
+      fullByCap,
       tab: mapMode || overlayEl.dataset[JOIN_WAITING_TAB_ATTR] === "standings" ? "standings" : "sectors"
     }));
     bindJoinWaiting(overlayEl, { renderHud });
@@ -388,9 +393,10 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     joining,
     waitHintHtml: joining ? `<p id="join-season-wait-hint" class="season-lobby-join-wait-hint">${currentJoinWaitHint()}</p>` : "",
     warningHtml: lateJoinWarningHtml(lateJoinFacts(Date.now(), state.seasonStartedAt), state.singleContest, leaderTilesFrom(state.leaderboard)),
-    waitButtonHtml: waitButtonHtml(state.singleContest),
+    waitButtonHtml: (primary) => waitButtonHtml(state.singleContest, primary),
     sectorListHtml: listHtml,
-    landDisabled
+    landDisabled,
+    fullByCap
   }));
   // On a hosted sector there is no next contest: "Not now" and × just close the card.
   // Otherwise both lead to the waiting view, since the unjoined map is all fog.

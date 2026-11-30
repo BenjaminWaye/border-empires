@@ -39,7 +39,7 @@ const WAYPOINT_BLOCK_REASON_MESSAGES: Record<WaypointBlockReason, string> = {
   NO_PATH: "No expansion path to that tile.",
   TARGET_OWN: "You already own that tile.",
   TARGET_BARRIER: "That tile turned out to be impassable.",
-  TARGET_ALLIED: "That tile belongs to an ally.",
+  TARGET_ALLIED: "That tile belongs to a House bound to you by fealty.",
   TARGET_TRUCED: "You have a truce with that tile's owner.",
   NO_OWNED_TERRITORY: "You don't have any territory to expand from."
 };

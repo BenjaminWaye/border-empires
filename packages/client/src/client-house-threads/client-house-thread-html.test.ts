@@ -11,6 +11,20 @@ import {
 const input = { me: "p1", otherName: "Linnea", nameOf: (id: string) => (id === "p2" ? "Linnea" : ""), nowMs: new Date(2026, 10, 29, 18, 0).getTime() };
 
 describe("house thread markup", () => {
+  // Regression (first-15 r4, pt-diplomat): the thread said "You offered a truce" and never that it was accepted.
+  it("shows the answer to an offer", () => {
+    const html = houseThreadListHtml({
+      canMessage: true,
+      entries: [
+        { id: 1, fromPlayerId: "p1", at: input.nowMs, kind: "offer", offer: "truce" },
+        { id: 2, fromPlayerId: "p2", at: input.nowMs, kind: "accepted", offer: "truce" },
+        { id: 3, fromPlayerId: "p2", at: input.nowMs, kind: "declined", offer: "alliance" }
+      ]
+    }, input);
+    expect(html).toContain("<b>Linnea</b> accepted the truce");
+    expect(html).toContain("<b>Linnea</b> declined the oath of fealty");
+  });
+
   it("escapes message text and shows offers inline with their notes", () => {
     const html = houseThreadListHtml({
       canMessage: true,
@@ -22,7 +36,7 @@ describe("house thread markup", () => {
     }, input);
     expect(html).not.toContain("<img");
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
-    expect(html).toContain("<b>You</b> offered an alliance");
+    expect(html).toContain("<b>You</b> offered an oath of fealty");
     expect(html).toContain("Together &amp; strong");
     expect(html).toContain("<b>Linnea</b> offered a resource trade");
     expect(html).toContain("v2h-theirs");

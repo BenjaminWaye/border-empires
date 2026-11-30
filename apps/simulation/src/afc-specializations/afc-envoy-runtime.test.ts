@@ -34,7 +34,7 @@ function fixture(upgrades: readonly string[], production = false, relation: "all
   return { runtime, players, rebuilds, scheduled, setNow: (value: number) => { now = value; }, advance: () => { now += 60_000; runtime.applyPassiveIncome(now, Number.MAX_SAFE_INTEGER); } };
 }
 
-describe("Envoy Accreditation and Allied Levies through accrual and reconnect", () => {
+describe("Envoy Accreditation and Sworn Levies through accrual and reconnect", () => {
   it("adds 20% of the House's own Coin for a single active truce, without touching the partner", async () => {
     const base = fixture([], false, "truce"), envoy = fixture(["afc-chancery-1"], false, "truce");
     const before = base.runtime.exportState().players;
@@ -51,7 +51,7 @@ describe("Envoy Accreditation and Allied Levies through accrual and reconnect", 
     }
   });
 
-  it("raises the House's manpower cap and refill by 15% per mutual ally with Allied Levies", () => {
+  it("raises the House's manpower cap and refill by 15% per mutual ally with Sworn Levies", () => {
     const base = fixture([], true), levies = fixture(["afc-chancery-3"], true);
     const before = base.runtime.exportState().players.find(p => p.id === "p")!;
     const after = levies.runtime.exportState().players.find(p => p.id === "p")!;

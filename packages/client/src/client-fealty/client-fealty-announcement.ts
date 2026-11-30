@@ -1,8 +1,9 @@
-// The gateway words an alliance answer as "<Name> accepted your alliance offer."
-// (social-state-types.ts, and the AI responder's "accepted your alliance.
-// <reason>"). The gateway doesn't know sizes, so the client rewords that first
-// sentence as fealty when the pair is unequal (client-fealty.ts) and keeps
-// anything after it (an AI's reason). Text it doesn't recognise passes through.
+// A gateway since 2026-11-29 words a fealty answer itself ("<Name> swore
+// fealty to you."). An older gateway worded it "<Name> accepted your alliance
+// offer." (social-state-types.ts, the AI responder's "accepted your alliance.
+// <reason>"): the client rewords that first sentence as fealty from the
+// recorded side (client-fealty-recorded.ts) and keeps anything after it (an
+// AI's reason). Text it doesn't recognise passes through.
 import type { FealtyStanding } from "./client-fealty.js";
 
 type Rewrite = { pattern: RegExp; swear: (name: string) => string; demand: (name: string) => string };
@@ -15,8 +16,8 @@ const REWRITES: readonly Rewrite[] = [
   { pattern: /^You declined (.+?)'s alliance(?: offer)?\./, swear: (n) => `You refused to swear fealty to ${n}.`, demand: (n) => `You refused ${n}'s fealty.` }
 ];
 
-export const fealtyAnnouncement = (announcement: string, standing: FealtyStanding): string => {
-  if (standing === "ALLIANCE") return announcement;
+export const fealtyAnnouncement = (announcement: string, standing: FealtyStanding | undefined): string => {
+  if (!standing) return announcement;
   for (const rewrite of REWRITES) {
     const match = rewrite.pattern.exec(announcement);
     if (!match?.[1]) continue;
@@ -26,10 +27,10 @@ export const fealtyAnnouncement = (announcement: string, standing: FealtyStandin
   return announcement;
 };
 
-/** Popup title for an answered alliance offer, by your standing with the other House. */
-export const fealtyAnswerTitle = (accepted: boolean, standing: FealtyStanding): string | undefined => {
-  if (standing === "ALLIANCE") return undefined;
+/** Popup title for an answered fealty offer, by your side with the other House. */
+export const fealtyAnswerTitle = (accepted: boolean, standing: FealtyStanding | undefined): string => {
   if (!accepted) return "Fealty refused";
+  if (!standing) return "Oath sworn";
   return standing === "SWEAR" ? "Fealty sworn" : "Fealty sworn to you";
 };
 

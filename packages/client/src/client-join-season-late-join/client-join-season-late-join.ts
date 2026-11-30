@@ -85,8 +85,8 @@ export const lateJoinWarningHtml = (facts: LateJoinFacts | undefined, singleCont
 };
 
 /** The second button on the join card: wait for the next contest (or, on a hosted sector, simply not now). */
-export const waitButtonHtml = (singleContest: boolean): string =>
-  `<button id="join-season-wait" class="panel-btn" type="button">${singleContest ? "Not now" : "Wait for the next contest"}</button>`;
+export const waitButtonHtml = (singleContest: boolean, primary = false): string =>
+  `<button id="join-season-wait" class="panel-btn${primary ? " season-lobby-lets-go-btn" : ""}" type="button">${singleContest ? "Not now" : "Wait for the next contest"}</button>`;
 
 /** The card shown once joining is closed for lack of a landing site. */
 export const joinClosedHtml = (message: string, sectorListHtml = ""): string => `

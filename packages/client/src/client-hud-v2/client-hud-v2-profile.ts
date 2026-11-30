@@ -30,7 +30,7 @@ export type ProfileInput = ProfileCrestFields & {
   career: Loadable<CareerStatsView>;
   holdings: Loadable<GalaxyHoldingsView>;
   /** Your own pacts come from live state; anyone else's from their fetched public view. */
-  pacts: Loadable<Pick<SocialPublicView, "allies" | "activeTruces">>;
+  pacts: Loadable<Pick<SocialPublicView, "allies" | "activeTruces" | "allianceFealty">>;
   truceBreaks: Loadable<TruceBreakView[]>;
   nameOf: (id: string) => string | undefined;
   nowMs: number;
@@ -201,7 +201,12 @@ const pactsHtml = (input: ProfileInput): string => {
   const pacts = input.pacts;
   const wait = pending(pacts);
   if (wait || typeof pacts !== "object") return panel("Pacts", wait ?? "");
-  const allies = pacts.allies.map((id) => `<li><span class="v2p-tag v2p-tag-ally">Ally</span>${esc(input.nameOf(id) ?? "Empire")}</li>`);
+  // Relative to the profile's House: its liege, a House sworn to it, or a legacy bond not yet given a liege.
+  const tag = (id: string): string => {
+    const liege = pacts.allianceFealty?.[id]?.liegePlayerId;
+    return liege === id ? "Liege" : liege ? "Sworn" : "Oath";
+  };
+  const allies = pacts.allies.map((id) => `<li><span class="v2p-tag v2p-tag-ally">${tag(id)}</span>${esc(input.nameOf(id) ?? "Empire")}</li>`);
   const truces = pacts.activeTruces.map((t) => `<li><span class="v2p-tag v2p-tag-truce">Truce</span>${esc(t.otherPlayerName)}<span>${socialRemainingLabel(t.endsAt, input.nowMs)} left</span></li>`);
   const items = [...allies, ...truces];
   return panel("Pacts", items.length === 0 ? `<p class="v2p-none">None</p>` : `<ul class="v2p-list">${items.join("")}</ul>`);

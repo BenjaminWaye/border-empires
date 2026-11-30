@@ -1,8 +1,11 @@
-// How the gateway records an alliance offer's fealty when it is sent
-// (alliance-fealty.ts in shared): from the season leaderboard's garrisoned
-// tiles, the same count the client's Diplomacy list and deal screen show. The
-// leaderboard is the one AI diplomacy already caches (season-leaderboard-cache.ts);
-// a player missing from it, or no leaderboard yet, records near-equals.
+// Who is liege in an alliance offer that names no side (an older client, an
+// AI counter with no record), and in a bond stored before every treaty had a
+// liege (social-state-legacy-lieges.ts): the larger House on the season
+// leaderboard's garrisoned tiles, the count the client's Diplomacy list shows.
+// The leaderboard is the one AI diplomacy already caches
+// (season-leaderboard-cache.ts). A House missing from it counts as 0 tiles,
+// and a tie goes to the id that sorts first (allianceFealtyFromTiles), so the
+// answer is always one of the two Houses.
 import { allianceFealtyFromTiles } from "@border-empires/shared";
 
 import type { SeasonSizes } from "../ai-diplomacy-stance/ai-alliance-bloc.js";
