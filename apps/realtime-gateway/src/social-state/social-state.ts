@@ -274,7 +274,7 @@ export const createSocialState = (options: {
       actor.allies.add(from.id);
       from.allies.add(actor.id);
       allianceFealtyByPair.set(pairKey(actor.id, from.id), { ...fealty });
-      diplomacyHistory.recordPair(actor.id, from.id, "ALLIANCE_FORMED", now(), fealtyField(fealty));
+      diplomacyHistory.recordPair(actor.id, from.id, "ALLIANCE_FORMED", now(), { byPlayerId: actor.id, ...fealtyField(fealty) });
       allianceRequests.delete(requestId);
       completedAllianceBreaks.delete(pairKey(actor.id, from.id));
       settlingRequestIds.delete(requestId);
@@ -405,7 +405,7 @@ export const createSocialState = (options: {
       trucesByPair.set(pairKey(actor.id, from.id), truce);
       // Logs the hours actually added: extendTruce caps the total; a new truce runs from its offer.
       const addedHours = running ? Math.round((truce.endsAt - running.endsAt) / 3_600_000) : Math.max(1, Math.round((truce.endsAt - now()) / 3_600_000));
-      if (addedHours > 0) diplomacyHistory.recordPair(actor.id, from.id, running ? "TRUCE_EXTENDED" : "TRUCE_STARTED", now(), { durationHours: addedHours, endsAt: truce.endsAt });
+      if (addedHours > 0) diplomacyHistory.recordPair(actor.id, from.id, running ? "TRUCE_EXTENDED" : "TRUCE_STARTED", now(), { durationHours: addedHours, endsAt: truce.endsAt, byPlayerId: actor.id });
       const announcement = running
         ? `${actor.name} and ${from.name} extended their truce by ${request.durationHours}h.`
         : `${actor.name} and ${from.name} agreed to a ${request.durationHours}h truce, counted from the offer: ${formatTruceTimeLeft(truce.endsAt - now())} left.`;

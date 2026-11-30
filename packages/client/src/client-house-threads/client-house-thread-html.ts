@@ -26,6 +26,11 @@ export const houseThreadTabHtml = (open: boolean, unread: number): string =>
   `<button type="button" class="v2s-btn v2s-btn-sm${open ? " v2s-btn-primary" : ""} v2h-tab" data-v2-thread-toggle aria-pressed="${open}">${open ? "◁ Deal" : `Messages${unread > 0 ? ` · ${unread}` : ""}`}</button>`;
 
 const OFFER_TEXT: Record<HouseThreadOfferKind, string> = { truce: "offered a truce", alliance: "offered an oath of fealty", trade: "offered a resource trade" };
+/** An answer to an offer (first-15 r4, pt-diplomat: the thread never said the truce was accepted). */
+const ANSWER_TEXT: Record<"accepted" | "declined", Record<HouseThreadOfferKind, string>> = {
+  accepted: { truce: "accepted the truce", alliance: "accepted the oath of fealty", trade: "accepted the trade" },
+  declined: { truce: "declined the truce", alliance: "declined the oath of fealty", trade: "declined the trade" }
+};
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 const pad = (n: number): string => String(n).padStart(2, "0");
@@ -42,6 +47,9 @@ const entryHtml = (entry: HouseThreadEntry, input: { me: string; nameOf: (id: st
   const mine = entry.fromPlayerId === input.me;
   const who = mine ? "You" : input.nameOf(entry.fromPlayerId) || "Empire";
   const when = `<time class="v2h-time">${houseThreadTimeLabel(entry.at, input.nowMs)}</time>`;
+  if (entry.kind === "accepted" || entry.kind === "declined") {
+    return `<li class="v2h-offer v2h-answer-${entry.kind}"><span><b>${esc(who)}</b> ${ANSWER_TEXT[entry.kind][entry.offer ?? "truce"]}</span>${when}</li>`;
+  }
   if (entry.kind === "offer") {
     const what = OFFER_TEXT[entry.offer ?? "truce"];
     const note = entry.text ? `<q class="v2h-offer-note">${esc(entry.text)}</q>` : "";

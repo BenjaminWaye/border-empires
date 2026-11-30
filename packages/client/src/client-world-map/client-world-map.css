@@ -34,3 +34,14 @@
   .world-map-key { order: 3; flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .world-map { animation: none; } }
+/* The nudge to the world map when zooming out past the limit (client-world-map-hint.ts). */
+.world-map-nudge {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 72px); transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  border: 1px solid #6b5630; border-radius: 999px; background: rgba(13, 11, 8, 0.92); color: #c9bfa8; font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); animation: world-map-in 0.16s ease-out;
+}
+.world-map-nudge-btn {
+  flex: none; min-height: 32px; padding: 0 12px; cursor: pointer; border: 1px solid #d9b25c; border-radius: 999px;
+  background: #2a2112; color: #f0cf82; font: inherit; font-weight: 700;
+}

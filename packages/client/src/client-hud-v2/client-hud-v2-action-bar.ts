@@ -15,6 +15,7 @@ import { minorActionButtonHtml } from "./client-hud-v2-minor-button.js";
 import { detailLinesBeyondFacts } from "./client-hud-v2-tile-details.js";
 import { TILE_VIEW_PANELS, TILE_VIEW_TITLE, type TileViewPanel } from "./client-hud-v2-tile-views.js";
 import { isAttackEnRouteRow } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
+import { firstSightCostAttr, firstSightLabelAttr } from "../client-hud-explain/client-hud-explain-terms.js";
 
 export type BarPanel = "aether" | "build" | "details" | "progress" | "status" | TileViewPanel;
 
@@ -187,7 +188,7 @@ const actionButtonHtml = (b: Extract<BarButton, { kind: "action" }>): string => 
   const title = a.disabled ? a.disabledReason ?? a.label : a.detail ?? a.label;
   // Touch has no tooltips, so a disabled button says why where its cost would be.
   const note = a.disabled ? a.disabledReason ?? a.cost : a.cost;
-  return `<button type="button" class="${cls}" data-hud-v2-action="${esc(a.id)}"${targets(a)}${a.disabled ? " disabled" : ""} title="${esc(title)}"><span class="hud-v2-act-label">${esc(a.label)}</span>${note ? `<span class="hud-v2-act-cost">${esc(note)}</span>` : ""}</button>`;
+  return `<button type="button" class="${cls}" data-hud-v2-action="${esc(a.id)}"${targets(a)}${a.disabled ? " disabled" : ""} title="${esc(title)}"><span class="hud-v2-act-label"${firstSightLabelAttr(a.label)}>${esc(a.label)}</span>${note ? `<span class="hud-v2-act-cost"${firstSightCostAttr(note)}>${esc(note)}</span>` : ""}</button>`;
 };
 
 /** The minor row: small text buttons for everything else, plus links to the sidebar tile views (modules, commitment, reports). */

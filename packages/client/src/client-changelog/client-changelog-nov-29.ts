@@ -1,5 +1,7 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { FEALTY_ONLY_ENTRY } from "./client-changelog-fealty-only.js";
+import { F15_R4_SWEEP_ENTRY } from "./client-changelog-f15-r4-sweep.js";
+import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -24,5 +26,17 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
     ]
   },
-  FEALTY_ONLY_ENTRY
+  FEALTY_ONLY_ENTRY,
+  EXPLAIN_FIRST_SIGHT_ENTRY,
+  { ...F15_R4_SWEEP_ENTRY, createdAt: 1795986422950 },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796026694120,
+    title: "Land near a rival House",
+    why: "Joining a running contest put you as far from every House as the map allowed, so new Houses met no one in their first session.",
+    changes: [
+      "Joining a running contest lands you 20-35 tiles from the nearest AI House, never inside anyone's reach",
+      "With no AI House on the map you still land as far from every empire as possible"
+    ]
+  }
 ];

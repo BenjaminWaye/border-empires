@@ -10,6 +10,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
+import { marchClaimCostNote, marchClaimTilesOnLine, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
 
 // F-revision (docs/replenishment-update-plan.md, "the hold-drag gesture is
 // replaced by click-to-target"): the confirm sheet shown after a March-To
@@ -48,8 +49,7 @@ const floorForTarget = (state: Pick<ClientState, "tiles"> & Partial<Pick<ClientS
  * sheet only spoke of the commitment, so a long march looked like it drained
  * the pool for nothing (2026-11-12 playtest: 943 -> 97 on a 295 commit).
  */
-export const claimCostNote = (expandManpowerCost: number | undefined): string =>
-  expandManpowerCost && expandManpowerCost > 0 ? ` · each tile claimed on the way costs ${Math.ceil(expandManpowerCost)} more manpower` : "";
+export const claimCostNote = (expandManpowerCost: number | undefined, tilesOnWay = 0): string => marchClaimCostNote(expandManpowerCost, tilesOnWay);
 
 let activeHandle: EffortConfirmSheetHandle | undefined;
 
@@ -62,7 +62,7 @@ export const hideArrowGestureConfirmSheet = (): void => {
 
 /** The fill time for the flag at `origin` to hold the commitment, then the launch-tile warning for a defended target. */
 export const marchSheetNote = (
-  state: Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "manpower">>,
+  state: Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "manpower" | "manpowerCap">>,
   origin: ArrowGesturePoint,
   target: ArrowGesturePoint,
   keyFor: (x: number, y: number) => string,
@@ -74,7 +74,9 @@ export const marchSheetNote = (
   const fill = musterFillNote(commitManpower - held, muster?.ratePerMin ?? MUSTER_BASE_RATE_PER_MIN, state.manpower ?? Number.POSITIVE_INFINITY);
   const targetOwner = state.tiles.get(keyFor(target.x, target.y))?.ownerId;
   const risky = Boolean(targetOwner && targetOwner !== state.me) && (winChance === undefined || winChance < CERTAIN_WIN_CHANCE);
-  return joinSheetNotes(fill, risky ? MARCH_LAUNCH_TILE_RISK : "");
+  // The flag can fill past the commitment (first-15 r4, pt-predator): said with the fill time, while it still fills.
+  const overfill = fill && marchFlagFillNote(state.manpowerCap ?? 0, muster?.ownerId === state.me ? muster.capLevel : undefined, commitManpower);
+  return joinSheetNotes(fill, overfill, risky ? MARCH_LAUNCH_TILE_RISK : "");
 };
 
 /**
@@ -92,6 +94,7 @@ export const showArrowGestureConfirmSheet = (
   deps: ArrowGestureConfirmSheetDeps
 ): void => {
   const floor = floorForTarget(state, target, keyFor);
+  const tilesOnWay = marchClaimTilesOnLine(state, origin, target, keyFor);
   // The march ends in an ATTACK on the target's owner, which ends supply trades with them.
   const marchSupplyWarning = supplyTradeAttackWarningText(state, state.tiles.get(keyFor(target.x, target.y))?.ownerId);
   // Opening this sheet closes any previous one, whose onCancel runs after
@@ -123,7 +126,7 @@ export const showArrowGestureConfirmSheet = (
       // repaint the arrow labels once they land, not only on slider moves.
       preview.poll();
       paint(commitManpower);
-      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${claimCostNote(state.expandManpowerCost)}`;
+      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${claimCostNote(state.expandManpowerCost, tilesOnWay)}`;
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.
