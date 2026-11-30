@@ -61,11 +61,13 @@ later, even if the job stops), deletions reaching backups within 15 days and
 reapplied on restore, and the hashed deletion ledger stored beside them. The job is still
 switched off until the owner turns it on (`docs/agents/deploys.md`
 "Backups"), and must not be turned on before this page is published.
-**Before publishing, check the old buckets** (`be-backups-staging`,
-`be-backups-prod`, from `docs/hetzner-migration-plan.md`): expiry was done
-only by the disabled job, and B2 kept "deleted" files as hidden versions, so
-old snapshots may still be there. Empty or delete them; production uses a new
-EU bucket with the age-based lifecycle rules in `docs/agents/deploys.md` "Backups".
+**Old buckets: checked 2026-11-30.** `be-backups-staging` and
+`be-backups-prod` (named in `docs/hetzner-migration-plan.md`) do not exist in
+the account. The staging bucket actually used, `border-empires-staging`, held
+stale `hourly/` snapshots from 2026-10-02; it now has the same age-based
+lifecycle rules as production, which remove them within about two days.
+Production uses the EU bucket `border-empires-prod` with those rules
+(`docs/agents/deploys.md` "Backups").
 Hetzner keeps the 7 most recent daily backups of the production server
 (hosted sector servers and staging have none). Logs: the privacy page says
 what is true without a size or a day count, because only the app container's
