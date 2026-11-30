@@ -59,5 +59,15 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Joining a running contest lands you 20-35 tiles from the nearest AI House, never inside anyone's reach",
       "With no AI House on the map you still land as far from every empire as possible"
     ]
+  },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796038416508,
+    title: "Your hosted sectors' boards load in one request",
+    why: "The sector list fetched the board of every hosted sector you belong to from each sector's own server, which does not hold up once there are many sectors.",
+    changes: [
+      "The hosting service now sends each open hosted sector's House count and standings with your list of sectors",
+      "Only a sector it has not read yet is fetched from that sector's own server"
+    ]
   }
 ];
