@@ -36,7 +36,12 @@ export const createInitialHouseThreadState = () => ({
     /** The text of the message waiting on the gateway, by House, restored if it is refused. */
     pendingText: new Map<string, string>(),
     /** A House whose thread got a new message while open: the screen tells the gateway it was read. */
-    readOwed: undefined as string | undefined
+    readOwed: undefined as string | undefined,
+    /**
+     * Houses a message went to or came from this session: they count as met (client-met-players.ts). First-15 r4,
+     * pt-diplomat: messaging a House left it under "Not met yet".
+     */
+    messaged: new Set<string>()
   }
 });
 
@@ -82,6 +87,7 @@ export const applyHouseThreadMessage = (state: State, msg: Record<string, unknow
     if (!parsed.success) return true;
     const { otherPlayerId, entries, canMessage, blockedReason } = parsed.data;
     remember(threads.threads, otherPlayerId, { entries, canMessage, blockedReason });
+    if (entries.some((entry) => entry.kind === "message")) threads.messaged.add(otherPlayerId);
     threads.unread.delete(otherPlayerId);
     return true;
   }
@@ -89,6 +95,7 @@ export const applyHouseThreadMessage = (state: State, msg: Record<string, unknow
     const parsed = HouseThreadEntryPayloadSchema.safeParse(msg);
     if (!parsed.success) return true;
     const { otherPlayerId, entry } = parsed.data;
+    if (entry.kind === "message") threads.messaged.add(otherPlayerId);
     const view = threads.threads.get(otherPlayerId);
     if (view && !view.entries.some((existing) => existing.id === entry.id)) {
       view.entries = [...view.entries, entry].sort((a, b) => a.id - b.id).slice(-HOUSE_THREAD_MAX_ENTRIES);

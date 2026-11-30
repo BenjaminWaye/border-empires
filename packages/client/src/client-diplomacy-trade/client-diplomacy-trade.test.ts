@@ -43,7 +43,7 @@ describe("temperament line", () => {
     expect(line().hidden).toBe(true);
     receiveDiplomacyStance({ ...aiReply, temperament: { label: "Merchant", traits: "Cheaper truces, gifts go further" } } as DiplomacyStanceReply);
     expect(line().hidden).toBe(false);
-    expect(line().textContent).toBe("Merchant · Cheaper truces, gifts go further");
+    expect(line().textContent).toBe("By nature: Merchant · Cheaper truces, gifts go further");
   });
 
   it("stays hidden for a gateway that sends none", () => {
@@ -182,7 +182,7 @@ describe("diplomacy trade screen", () => {
     const { send, overlay } = openScreen();
     expect(send).toHaveBeenCalledWith({ type: "DIPLOMACY_STANCE_REQUEST", targetPlayerName: "Milo" }, expect.any(String));
     receiveDiplomacyStance(aiReply);
-    expect(overlay.querySelector("[data-trade-stance]")?.textContent).toBe("Annoyed · At war (they're winning). Milo is wary of you.");
+    expect(overlay.querySelector("[data-trade-stance]")?.textContent).toBe("Right now: Annoyed · At war (they're winning). Milo is wary of you.");
     expect(Array.from(overlay.querySelectorAll("[data-trade-modifiers] li")).map((item) => item.textContent)).toEqual([
       "-8 You took 2 of our tiles",
       "-10 Our borders are contested"

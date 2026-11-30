@@ -5,9 +5,9 @@
 //   the wait for the next charge ("next in 3h 58m");
 // - flying: a pill with the drone and the time until it is back; tapping it frames the drone;
 // - landed: the report card, what the flight found as icons with counts (each tappable to frame its finds).
-// While any of them is up, the body carries `scout-focus`, which tucks away the guide card and the House
-// charges speech bubble (client-scout-drone-hud.css): first-time players found the landing report buried
-// under both, and the drone lost behind them (player review 2026-11-21).
+// While any of them is up, the body carries `scout-focus`, which tucks away the House charges speech bubble
+// (client-scout-drone-hud.css): first-time players found the landing report buried under it (player review
+// 2026-11-21). The guide card stays and moves off the pill and report (tutorial-guide-placement.ts).
 import { noteScoutReportShownHere } from "./client-scout-drone-seen-reports.js";
 import { syncScoutCampLeadRelease } from "./client-scout-drone-camp-release.js";
 import { WORLD_HEIGHT, WORLD_WIDTH, scoutDronePositionAt, type ScoutFind } from "@border-empires/shared";
@@ -25,7 +25,6 @@ import { SCOUT_DRONE_ICON, SCOUT_FIND_ICONS, type ScoutFindKind } from "./client
 import type { ScoutDroneLandingReport } from "./client-scout-drone-state.js";
 import { SCOUT_FIND_LABEL as FIND_LABEL, pluralLabel as plural, scoutResourceLabel } from "./client-scout-drone-find-labels.js";
 import { scoutReportChipPlaces } from "./client-scout-drone-find-places.js";
-import { clearGuideScoutPeek } from "../client-tutorial-guide/tutorial-guide-card.js";
 import { noteCaptureCardAutoHidden } from "../client-capture-effects/client-capture-ghost-tap.js";
 import "./client-scout-drone-hud.css";
 
@@ -149,8 +148,6 @@ const guardClosedCard = (el: HTMLElement, nowMs: number): void => {
 
 let ticker: ReturnType<typeof setInterval> | undefined;
 let current: { state: ClientState; deps: ScoutHudDeps } | undefined;
-/** The scout phase that last folded the guide ("" for none); see clearGuideScoutPeek below. */
-let lastFocusPhase = "";
 /** When a full-screen card covered the HUD (undefined while none does): the report's 90 s pause under it. */
 let coveredSince: number | undefined;
 
@@ -345,18 +342,12 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   const pillMode = mapUp ? renderPill(state, deps, nowMs, card) : (hide(PILL_ID), undefined);
   const pill = pillMode !== undefined;
   const offering = pillMode === "offer";
-  // Planning, the flight and the report fold the guide to its "?" launcher and hide the House nudge. The code
-  // review worried a long flight would hide a guide step; the players disagreed: with the guide open in flight
-  // it covered the drone and the route for all three (round 6). The step stays one tap away on the launcher.
-  // The offer leaves them be.
-  // Under a full-screen card the phase stands as it was: dropping it unfolded the guide behind the card, and
-  // folded a guide step the player had opened once the card closed (review of PR #2931).
+  // Planning, the flight and the report hide the House nudge (client-scout-drone-hud.css). They no longer fold
+  // the guide card: it vanished on Go and on every drone report (first-15 r4, pt-newcomer, pt-grandparent);
+  // the card sidesteps the pill and report instead (tutorial-guide-placement.ts). The offer leaves them be.
+  // Under a full-screen card the phase stands as it was.
   if (!cardOver) {
     const focusPhase = state.scoutDronePicking.active ? "plan" : pill && !offering ? "flight" : card ? "report" : "";
-    // A tap on "?" opens the guide for this phase only. The phases can follow one another with no gap
-    // (report, then the next plan), so a change of phase, not of scout-focus, folds it again.
-    if (focusPhase !== lastFocusPhase) clearGuideScoutPeek();
-    lastFocusPhase = focusPhase;
     document.body.classList.toggle("scout-focus", focusPhase !== "");
     // On a phone the flight pill takes the search lens's corner (client-scout-drone-dock.css).
     document.body.classList.toggle("scout-flying", pill && !offering);

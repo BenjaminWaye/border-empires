@@ -24,6 +24,10 @@ export type AchievementDefinition = {
   goal: string;
   target: number;
   progress: (stats: AchievementStats) => number;
+  /** Progress shown as the value plus this ("87% Integrity") instead of "value / target". */
+  progressSuffix?: string;
+  /** Shown while progress is 0 because a condition isn't met yet, e.g. "Needs 1,000 tiles". */
+  gate?: string;
 };
 
 export const TOWN_TIER_RANK = { SETTLEMENT: 0, TOWN: 1, CITY: 2, GREAT_CITY: 3, METROPOLIS: 4 } as const;
@@ -36,7 +40,8 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   { id: "CARTOGRAPHER", name: "Cartographer", goal: "Explore 30,000 tiles", target: 30_000, progress: (s) => s.tilesExplored },
   { id: "MASTER_BUILDER", name: "Master Builder", goal: "Finish 100 structures", target: 100, progress: (s) => s.structuresBuilt },
   // Progress is the Integrity percentage, counted only once the realm is big enough.
-  { id: "IRON_WALL", name: "Iron Wall", goal: "Reach 100% Integrity with 1,000 tiles", target: 100, progress: (s) => (s.ownedTiles >= IRON_WALL_MIN_TILES ? s.integrityPct : 0) }
+  // The bar read "0 / 100" beside "1,000 tiles" (first-15 r4, pt-achiever): it now says what it counts.
+  { id: "IRON_WALL", name: "Iron Wall", goal: "Reach 100% Integrity with 1,000 tiles", target: 100, progressSuffix: "% Integrity", gate: "Needs 1,000 tiles", progress: (s) => (s.ownedTiles >= IRON_WALL_MIN_TILES ? s.integrityPct : 0) }
 ];
 
 export const ACHIEVEMENT_IDS: readonly AchievementId[] = ACHIEVEMENTS.map((a) => a.id);

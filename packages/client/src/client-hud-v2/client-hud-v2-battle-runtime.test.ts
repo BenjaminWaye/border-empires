@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { battleRowPlan, liveBattleBreakdown, liveBattleTarget } from "./client-hud-v2-battle-runtime.js";
+import { battleRowPlan, liveBattleBreakdown, liveBattleTarget, sheetClosedPlan } from "./client-hud-v2-battle-runtime.js";
 
 type Input = Parameters<typeof liveBattleTarget>[0];
 const state = (capture: Partial<NonNullable<ClientState["capture"]>> | undefined, tiles: Tile[] = []): Input => ({
@@ -78,5 +78,20 @@ describe("pressing the tracker's battle row", () => {
   it("keeps this fight's battle screen but replaces another fight's", () => {
     expect(battleRowPlan("battle", "4,5", "4,5")).toBe("keep");
     expect(battleRowPlan("battle", "9,9", "4,5")).toBe("close");
+  });
+});
+
+describe("closing the effort sheet", () => {
+  // Regression (first-15 r4, pt-warlord): after Confirm attack the screen stayed up, still showing the Confirm
+  // button, and closed with no result; the win only reached the Chronicle. It now closes on the target tile,
+  // where the result marker lands.
+  it("closes on Confirm with the camera on the target", () => {
+    expect(sheetClosedPlan("preview", true)).toBe("close-on-tile");
+  });
+
+  it("returns to the earlier view on Back, and ignores a fight already shown", () => {
+    expect(sheetClosedPlan("preview", false)).toBe("close");
+    expect(sheetClosedPlan("live", true)).toBe("ignore");
+    expect(sheetClosedPlan(undefined, true)).toBe("ignore");
   });
 });

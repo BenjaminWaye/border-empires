@@ -2,8 +2,8 @@
 // lives inside #hud, which is position: fixed and so its own stacking context: no z-index inside it can
 // lift the alert over a body-level layer like the guide card (z-index 23, 48 over a panel), so the card
 // covered it ("Action failed" half hidden, playtest 2026-11-27). The card also came back the moment a
-// dialog closed, right over an error just shown. It now stays hidden until the alert is gone, and then
-// folds to its launcher (tutorial-guide.ts) instead of popping back over the map after every alert.
+// dialog closed, right over an error just shown. It now stays hidden until the alert is gone. It no longer
+// folds to its launcher afterwards: that made it vanish after every popup (first-15 r4, pt-newcomer).
 
 const ROOT_ID = "tutorial-guide-root";
 export const GUIDE_ALERT_YIELD_CLASS = "tg-yield-alert";

@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { F15_R4_SWEEP_ENTRY } from "./client-changelog-f15-r4-sweep.js";
 import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
@@ -24,5 +25,6 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
     ]
   },
-  EXPLAIN_FIRST_SIGHT_ENTRY
+  EXPLAIN_FIRST_SIGHT_ENTRY,
+  { ...F15_R4_SWEEP_ENTRY, createdAt: 1795986422950 }
 ];
