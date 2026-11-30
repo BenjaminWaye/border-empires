@@ -142,11 +142,13 @@ export const bindClientUiControls = (deps: UiControlsDeps): void => {
       const color = btn.dataset.color;
       if (!color) return;
       authProfileColorEl.value = color;
+      authProfileColorEl.dataset.picked = "true";
       syncAuthPanelState();
     };
   });
 
   authProfileColorEl.oninput = () => {
+    authProfileColorEl.dataset.picked = "true";
     syncAuthPanelState();
   };
 
