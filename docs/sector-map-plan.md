@@ -285,6 +285,10 @@ all alike. Recorded in the world bible's §2, "Sector campaigns".
 
 **Open or private (owner direction, 2026-11-28, details to decide):** the
 Houses paying for a campaign choose whether it is open or private.
+**Decided 2026-11-30 (owner): open is the default**, and private is an
+opt-in expected to be rare. That makes the open campaign below the normal
+case and core launch work, not an extra; the other details are still to
+decide.
 
 - An **open** campaign is listed on every player's Sector Map like the
   public one, anyone may land, and its winner's world counts in the galaxy

@@ -4,7 +4,7 @@
 # /opt/border-empires/backup by `deploy`, with backup-snapshot.mjs next to it.
 # Restore: docs/agents/deploys.md "Backups" (deploy/bin/restore-backup).
 #
-# /etc/border-empires/host.conf: BE_ENV, optional BACKUP_BUCKET (e.g. be-backups-staging),
+# /etc/border-empires/host.conf: BE_ENV, optional BACKUP_BUCKET (e.g. border-empires-staging),
 # optional BACKUP_RATE_MB (snapshot pace in MB/s, default 16).
 # /etc/border-empires/rclone.conf: a `[b2]` remote scoped to that bucket.
 # Retention: B2 holds 48 hourly + 14 daily; the host keeps the newest 3.
