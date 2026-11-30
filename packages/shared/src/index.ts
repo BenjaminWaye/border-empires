@@ -14,6 +14,7 @@ export * from "./truce-extension/truce-extension.js";
 export * from "./diplomacy-gift/diplomacy-gift.js";
 export * from "./diplomacy-betrayal/diplomacy-betrayal.js";
 export * from "./alliance-fealty/alliance-fealty.js";
+export * from "./alliance-fealty/fealty-pricing.js";
 export * from "./ai-envoy/ai-envoy.js";
 export * from "./muster-config.js";
 export * from "./manpower-refill.js";

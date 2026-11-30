@@ -20,7 +20,7 @@ const INAPP_NOTICE_STORAGE_KEY = "be_guest_inapp_notice_shown";
 
 const INTRO: Record<OpenReason, string> = {
   badge: "You're playing as a guest.",
-  diplomacy: "Alliances and truces are for saved empires. You're playing as a guest.",
+  diplomacy: "Fealty and truces are for saved empires. You're playing as a guest.",
   nudge: "Enjoying it? Save your empire so you don't lose it.",
   "next-contest": "Joining the next Sector Contest needs a saved empire. You're playing as a guest.",
   "contest-email": "Save your empire to get an email when the next Sector Contest starts. You're playing as a guest.",
@@ -50,7 +50,7 @@ const action = (label: string, name: string, className = "panel-btn guest-save-b
 
 const benefits = (): HTMLElement => {
   const list = el("ul", "guest-save-benefits");
-  for (const text of ["Keep this empire", "Make alliances and truces", "Get Sector Contest updates by email"]) list.append(el("li", undefined, text));
+  for (const text of ["Keep this empire", "Swear fealty and make truces", "Get Sector Contest updates by email"]) list.append(el("li", undefined, text));
   return list;
 };
 

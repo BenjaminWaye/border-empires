@@ -1,7 +1,8 @@
 // Alliance and alliance-offer rows for SqliteGatewaySocialStore, extracted out
 // of social-store-sqlite.ts to keep it under the repo's 500-line cap. Both
 // carry the recorded fealty (alliance-fealty.ts in shared) as fealty_json; a
-// row from before that column existed has NULL and reads plain "Alliance".
+// row from before that column existed has NULL until the gateway gives it a
+// liege once (social-state-legacy-lieges.ts) and writes it back here.
 import type { DatabaseSync } from "node:sqlite";
 import { parseAllianceFealty, type AllianceFealty } from "@border-empires/shared";
 
@@ -53,6 +54,12 @@ export const saveAllianceRequestRow = (db: DatabaseSync, request: SocialAlliance
     request.settlementPhase ?? null,
     fealtyJson(request.fealty)
   );
+};
+
+/** Records the liege of an existing alliance row (a legacy bond given its liege once, social-state-legacy-lieges.ts). */
+export const setAllianceFealtyRow = (db: DatabaseSync, playerAId: string, playerBId: string, fealty: AllianceFealty): void => {
+  const [aId, bId] = orderedPair(playerAId, playerBId);
+  db.prepare(`UPDATE social_alliances SET fealty_json = ? WHERE player_a_id = ? AND player_b_id = ?`).run(fealtyJson(fealty), aId, bId);
 };
 
 export const addAllianceRow = (db: DatabaseSync, playerAId: string, playerBId: string, createdAt: number, fealty?: AllianceFealty): void => {

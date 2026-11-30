@@ -40,6 +40,8 @@ export const price = (options: {
   temperament?: AiTemperament;
   /** How many times stronger the AI is than the requester. */
   aiToRequesterStrength?: number;
+  /** How many times the requester's garrisoned tiles the AI holds (the fealty size). */
+  aiToRequesterSize?: number;
   aiCanOpenFront?: boolean;
   /** The requester holds unfortified towns or resources near the AI's border. */
   requesterLandWorthTaking?: boolean;
@@ -76,6 +78,7 @@ export const price = (options: {
       ...(options.retaliation ? { retaliation: options.retaliation } : {}),
       ...(options.temperament ? { temperament: options.temperament } : {}),
       ...(options.aiToRequesterStrength !== undefined ? { aiToRequesterStrength: options.aiToRequesterStrength } : {}),
+      ...(options.aiToRequesterSize !== undefined ? { aiToRequesterSize: options.aiToRequesterSize } : {}),
       ...(options.requesterLandWorthTaking !== undefined ? { requesterLandWorthTaking: options.requesterLandWorthTaking } : {}),
       now: NOW
     })

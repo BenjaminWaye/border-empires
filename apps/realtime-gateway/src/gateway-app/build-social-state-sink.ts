@@ -17,6 +17,7 @@ export const buildSocialStateSink = (socialStore: GatewaySocialStore): SocialSta
   saveTruceRequest: (request) => socialStore.saveTruceRequest(request),
   deleteTruceRequest: (requestId) => socialStore.deleteTruceRequest(requestId),
   addAlliance: (playerAId, playerBId, createdAt, fealty) => socialStore.addAlliance(playerAId, playerBId, createdAt, fealty),
+  ...(socialStore.setAllianceFealty ? { setAllianceFealty: socialStore.setAllianceFealty.bind(socialStore) } : {}),
   removeAlliance: (playerAId, playerBId) => socialStore.removeAlliance(playerAId, playerBId),
   saveAllianceBreak: (notice) => socialStore.saveAllianceBreak(notice),
   removeAllianceBreak: (playerAId, playerBId) => socialStore.removeAllianceBreak(playerAId, playerBId),

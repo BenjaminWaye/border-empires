@@ -15,15 +15,15 @@ describe("trade screen for an empire you're allied with", () => {
     const deps = diplomacyTradeDepsFor({ gold: 40, allies: ["ai-7"] }, vi.fn().mockReturnValue(true));
     openDiplomacyTradeScreen({ targetName: "Solveig", targetPlayerId: "ai-7", kind: "alliance", durationHours: 12 }, deps);
     expect(overlay().querySelector("[data-trade-kind]")).toBeNull();
-    expect(overlay().querySelector("[data-trade-allied]")?.textContent).toBe("Already allied. Trade goods below.");
-    expect(overlay().querySelector("[data-trade-verdict]")?.textContent).toBe("Add goods from either side to trade with your ally.");
+    expect(overlay().querySelector("[data-trade-allied]")?.textContent).toBe("Already bound by fealty. Trade goods below.");
+    expect(overlay().querySelector("[data-trade-verdict]")?.textContent).toBe("Add goods from either side to trade with a House bound to you.");
   });
 
   it("keeps the treaty buttons for an empire you're not allied with", () => {
     const deps = diplomacyTradeDepsFor({ gold: 40, allies: ["ai-7"] }, vi.fn().mockReturnValue(true));
     openDiplomacyTradeScreen({ targetName: "Hugo", targetPlayerId: "ai-2", kind: "truce", durationHours: 24 }, deps);
     expect(overlay().querySelector("[data-trade-allied]")).toBeNull();
-    expect(overlay().querySelector("[data-trade-kind='alliance:0']")).not.toBeNull();
+    expect(overlay().querySelector("[data-trade-kind='alliance:SWEAR']")).not.toBeNull();
   });
 
   // Review of #2777: countering an ally's truce offer must stay a truce

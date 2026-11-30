@@ -10,7 +10,7 @@ import { dormantStructureLineHtml, type DormancyField } from "./client-tile-menu
 // is shielding it.
 
 export const AETHER_SHIELD_LEGEND_LINE =
-  "On the map: tiles glowing <b>blue</b> inside a blue outline are shielded by your or allied Aether Towers; <b>red</b> means an enemy tower's shield. Shielded tiles can't be hit by hostile Aether abilities.";
+  "On the map: tiles glowing <b>blue</b> inside a blue outline are shielded by Aether Towers of yours or of a House bound to you by fealty; <b>red</b> means an enemy tower's shield. Shielded tiles can't be hit by hostile Aether abilities.";
 
 export type ObservatoryOverviewDeps = {
   readonly me: string;

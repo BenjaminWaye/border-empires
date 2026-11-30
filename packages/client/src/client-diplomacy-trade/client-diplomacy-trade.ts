@@ -23,7 +23,7 @@ import {
 } from "@border-empires/shared";
 
 import { diplomacyTradeDepsFor, treatyButtonsHtml, type DiplomacyTradeDeps } from "./client-diplomacy-trade-deps.js";
-import { allianceTreatyLabel, type FealtyStanding } from "../client-fealty/client-fealty.js";
+import type { FealtyStanding } from "../client-fealty/client-fealty.js";
 import { offerRequest } from "./client-diplomacy-offer-request.js";
 import { socialRemainingLabel } from "../client-panel-html/client-panel-html.js";
 import { diplomacyTradeStyles } from "./client-diplomacy-trade-style.js";
@@ -86,8 +86,9 @@ type OpenScreen = {
   notice: Pick<TradeVerdict, "tone" | "text"> | undefined;
   /** The gift this screen sent and is waiting on, with the timer that gives up waiting. */
   giftPending: { gift: DiplomacyGoods; timer: ReturnType<typeof setTimeout> } | undefined;
-  /** The fealty standing the alliance button was last rendered with: what an alliance offer sends. */
+  /** The side a fealty offer sends: Swear (you are sworn) or Demand (you are liege); set by sizes until the player picks. */
   shownFealty: FealtyStanding;
+  fealtyPicked?: boolean;
 };
 
 /** Longer than the gateway's 30s settlement timeout: a gift with no answer by then lost its reply (e.g. a reconnect). */
@@ -153,12 +154,13 @@ const setDeal = (screen: OpenScreen, treaty: DealTreaty, terms: DiplomacyTerms):
 };
 
 const render = (screen: OpenScreen): void => {
+  const otherId = screen.reply?.found ? screen.reply.targetPlayerId : screen.targetPlayerId;
+  if (!screen.fealtyPicked) screen.shownFealty = screen.deps.fealtyWith?.(otherId) ?? "SWEAR";
+  const fealty = screen.shownFealty; // what a fealty offer sends (client-diplomacy-offer-request.ts)
+  screen.selection = { ...screen.selection, fealty };
   const { overlay, selection, reply, targetName } = screen;
   const own = screen.deps.ownHoldings();
   const active = screen.deps.activeSupply?.(), agreementsEl = overlay.querySelector<HTMLElement>("[data-resource-agreements]");
-  const otherId = reply?.found ? reply.targetPlayerId : screen.targetPlayerId;
-  const fealty = screen.deps.fealtyWith?.(otherId) ?? "ALLIANCE"; // unequal sizes: Swear / Demand fealty (client-fealty.ts)
-  screen.shownFealty = fealty; // an alliance sends the standing its button shows (client-diplomacy-offer-request.ts)
   const ownSupplyAgreements = active ? ownSupplyAgreementCount(active.agreements, active.ownId) : undefined;
   if (agreementsEl && active) agreementsEl.innerHTML = (ownSupplyAgreements ? supplyAgreementUsageHtml(ownSupplyAgreements) : "") + resourceOfferCardsHtml(active.offers ?? [], active.ownId, otherId, ownSupplyLimitReason(ownSupplyAgreements ?? 0)) + activeResourceDealsHtml(active.agreements, active.ownId, otherId);
   screen.shownHoldings = own;
@@ -168,8 +170,7 @@ const render = (screen: OpenScreen): void => {
   renderTradeHeader(overlay, reply, targetName, reply?.found ? screen.deps.chronicleRival?.(reply.targetPlayerId) : undefined);
   for (const button of Array.from(overlay.querySelectorAll<HTMLButtonElement>("[data-trade-kind]"))) {
     const [kind, hours] = (button.dataset.tradeKind ?? "").split(":");
-    button.setAttribute("aria-pressed", String(kind === screen.treaty && (kind !== "truce" || Number(hours) === selection.durationHours)));
-    if (kind === "alliance") button.textContent = allianceTreatyLabel(fealty);
+    button.setAttribute("aria-pressed", String(kind === screen.treaty && (kind === "alliance" ? hours === fealty : Number(hours) === selection.durationHours)));
   }
   const theirs = theirHoldings(reply);
   screen.expanded = renderTradeGoods(overlay, {
@@ -186,7 +187,7 @@ const render = (screen: OpenScreen): void => {
   const dealEl = overlay.querySelector<HTMLElement>("[data-trade-deal]");
   if (dealEl) dealEl.innerHTML = dealSummaryHtml({ selection, treaty: screen.treaty, targetName, locked: screen.counters !== undefined, townName: townNameLookup([...towns, ...askable]), fealty });
   const shared = tradeVerdict({ targetName, reply, selection, own, fealty, cooldownRemainingMs: cooldownRemainingMs(screen), ...(ownSupplyAgreements === undefined ? {} : { ownSupplyAgreements }) });
-  const verdict = dealVerdictOverride(screen.treaty, selection.kind, selection.terms, shared.sendLabel, screen.allied, fealty) ?? shared;
+  const verdict = dealVerdictOverride(screen.treaty, selection.kind, selection.terms, shared.sendLabel, screen.allied) ?? shared;
   const shown = screen.notice ?? verdict;
   const verdictEl = overlay.querySelector<HTMLElement>("[data-trade-verdict]");
   if (verdictEl) {
@@ -362,7 +363,7 @@ export const openDiplomacyTradeScreen = (
     holdingsWatch: undefined,
     notice: undefined,
     giftPending: undefined,
-    shownFealty: "ALLIANCE"
+    shownFealty: deps.fealtyWith?.(input.targetPlayerId) ?? "SWEAR"
   };
   open = screen;
   // Keep "You have", the verdict and the top-up honest as coin comes in or is spent elsewhere.
@@ -378,6 +379,7 @@ export const openDiplomacyTradeScreen = (
       const [kind, hours] = (button.dataset.tradeKind ?? "").split(":");
       const durationHours: 12 | 24 = hours === "24" ? 24 : 12;
       const next: DealTreaty = kind === "alliance" ? "alliance" : "truce";
+      if (hours === "SWEAR" || hours === "DEMAND") Object.assign(screen, { shownFealty: hours, fealtyPicked: true });
       screen.selection = { ...screen.selection, durationHours: next === "truce" ? durationHours : screen.selection.durationHours };
       setDeal(screen, next, screen.selection.terms);
       render(screen);

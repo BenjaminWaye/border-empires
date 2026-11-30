@@ -105,7 +105,7 @@ describe("social state", () => {
       expect.arrayContaining([
         expect.objectContaining({
           type: "ALLIANCE_UPDATE",
-          announcement: "Nauticus started a 24h notice to break your alliance."
+          announcement: "Nauticus started a 24h notice to break your oath of fealty."
         }),
         expect.objectContaining({
           type: "ALLIANCE_BREAK_INCOMING",
@@ -144,7 +144,7 @@ describe("social state", () => {
               finalizedAt: nowMs
             })
           ],
-          announcement: "Your alliance with Nauticus is now broken."
+          announcement: "Your oath of fealty with Nauticus is now broken."
         })
       ])
     );

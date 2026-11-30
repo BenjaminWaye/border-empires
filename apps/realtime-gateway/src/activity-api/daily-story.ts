@@ -108,11 +108,16 @@ const buildAllianceFormed = (
   if (!newest) return undefined;
   const playerA = nameFor(newest.playerA);
   const playerB = nameFor(newest.playerB);
+  // Every bond is fealty: the sworn House kneels to its liege. A legacy bond not yet given a liege reads as an oath.
+  const liegeIsA = newest.liege === newest.playerA;
+  const text = newest.liege === newest.playerA || newest.liege === newest.playerB
+    ? `${liegeIsA ? playerB : playerA} has sworn fealty to ${liegeIsA ? playerA : playerB}.`
+    : `${playerA} and ${playerB} are bound by oath.`;
   return story({
     type: "ALLIANCE_FORMED",
-    headline: "New Alliance",
-    text: `${playerA} and ${playerB} have sealed an alliance.`,
-    // Fixed weight, not tile-count-derived — an alliance is dramatic
+    headline: "Fealty Sworn",
+    text,
+    // Fixed weight, not tile-count-derived — an oath of fealty is dramatic
     // regardless of either empire's current size.
     significance: FIXED_SIGNIFICANCE.allianceFormed,
     players: [playerA, playerB]
@@ -132,8 +137,8 @@ const buildAllianceBroken = (
   const betrayed = nameFor(newest.brokenBy === newest.playerA ? newest.playerB : newest.playerA);
   return story({
     type: "ALLIANCE_BROKEN",
-    headline: "Alliance Broken",
-    text: `${brokenBy} has broken their alliance with ${betrayed}.`,
+    headline: "Oath Broken",
+    text: `${brokenBy} has broken their oath of fealty with ${betrayed}.`,
     significance: FIXED_SIGNIFICANCE.allianceBroken,
     players: [playerA, playerB]
   }, [newest.playerA, newest.playerB, newest.brokenBy]);

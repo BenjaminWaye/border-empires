@@ -2,7 +2,9 @@
 // buttons it shows. Split out of client-diplomacy-trade.ts (line cap).
 import type { DiplomacyGoods, ResourceSupplyAgreementStatus, ResourceSupplyOffer, ResourceTradeOffer } from "@border-empires/shared";
 import type { ChronicleWarCounts } from "./client-diplomacy-trade-view.js";
+import type { AllianceFealty } from "@border-empires/shared";
 import { fealtyLookupFor, type FealtyLookup, type FealtyState } from "../client-fealty/client-fealty.js";
+import { recordedFealtyLookupFor } from "../client-fealty/client-fealty-recorded.js";
 import { dropCounteredOffer, type CounteredOfferState } from "./client-countered-offer-drop.js";
 
 export type DiplomacyTradeDeps = {
@@ -16,7 +18,11 @@ export type DiplomacyTradeDeps = {
   activeSupply?: () => { ownId: string; agreements: readonly ResourceSupplyAgreementStatus[]; offers?: readonly ResourceTradeOffer[] };
   /** This empire's row in your last-fetched Chronicle, so the war tally shows the Chronicle's own tile counts. */
   chronicleRival?: (targetPlayerId: string) => ChronicleWarCounts | undefined;
-  /** Your standing with the target by size: an unequal alliance is sworn or demanded fealty (client-fealty.ts). */
+  /**
+   * The side a fealty offer to the target starts on: the recorded side of a
+   * pending offer between you (a counter keeps it), else by size (swear to a
+   * House your size or bigger, demand of a smaller one). The player can switch.
+   */
   fealtyWith?: FealtyLookup;
 };
 
@@ -30,7 +36,13 @@ type TradeDepsState = CounteredOfferState & {
   allies?: readonly string[];
   activityDashboard?: { timeline?: { rivals?: ReadonlyArray<ChronicleWarCounts & { playerId: string }> } | undefined };
   leaderboard?: FealtyState["leaderboard"];
+  allianceFealty?: Readonly<Record<string, AllianceFealty>>;
+  outgoingAllianceRequests?: ReadonlyArray<RecordedRequest>;
 };
+
+type RecordedRequest = { fromPlayerId: string; toPlayerId: string; fealty?: AllianceFealty };
+const isRecordedRequest = (request: { id: string }): request is { id: string } & RecordedRequest =>
+  typeof (request as Partial<RecordedRequest>).fromPlayerId === "string" && typeof (request as Partial<RecordedRequest>).toPlayerId === "string";
 
 /**
  * Trade-screen deps from the client's own state: every truce/alliance entry
@@ -44,7 +56,14 @@ export const diplomacyTradeDepsFor = (state: TradeDepsState, send: DiplomacyTrad
     if (sent) dropCounteredOffer(state, payload);
     return sent;
   },
-  fealtyWith: fealtyLookupFor({ me: state.me ?? "", leaderboard: state.leaderboard }),
+  fealtyWith: (otherPlayerId) =>
+    recordedFealtyLookupFor({
+      me: state.me,
+      allies: state.allies ?? [],
+      ...(state.allianceFealty ? { allianceFealty: state.allianceFealty } : {}),
+      incomingAllianceRequests: (state.incomingAllianceRequests ?? []).filter(isRecordedRequest),
+      outgoingAllianceRequests: state.outgoingAllianceRequests ?? []
+    })(otherPlayerId) ?? fealtyLookupFor({ me: state.me ?? "", leaderboard: state.leaderboard })(otherPlayerId),
   chronicleRival: (targetPlayerId) => state.activityDashboard?.timeline?.rivals?.find((rival) => rival.playerId === targetPlayerId),
   runningTruce: (targetPlayerId, targetName) =>
     state.activeTruces?.find((t) => (targetPlayerId ? t.otherPlayerId === targetPlayerId : t.otherPlayerName.toLocaleLowerCase() === targetName.toLocaleLowerCase())),
@@ -57,16 +76,19 @@ export const diplomacyTradeDepsFor = (state: TradeDepsState, send: DiplomacyTrad
 });
 
 /**
- * The Truce / Alliance buttons on the deal's left. An ally gets a note
- * instead: playtest 2026-11-13 (pt-diplomat) found an ally's screen still
- * offering both and pricing an alliance that already existed.
+ * The Truce / Swear fealty / Demand fealty buttons on the deal's left: every
+ * bond has one liege, and the sender picks which side it takes (owner,
+ * 2026-11-29). A House already bound to you gets a note instead: playtest
+ * 2026-11-13 (pt-diplomat) found an ally's screen still offering both and
+ * pricing a bond that already existed.
  */
 export const treatyButtonsHtml = (input: { allied: boolean; inTruce: boolean; fits: (hours: 12 | 24) => boolean; capTitle: string }): string => {
-  if (input.allied) return `<p class="diplomacy-trade-allied-note" data-trade-allied>Already allied. Trade goods below.</p>`;
+  if (input.allied) return `<p class="diplomacy-trade-allied-note" data-trade-allied>Already bound by fealty. Trade goods below.</p>`;
   const truceButton = (hours: 12 | 24): string =>
     input.inTruce
       ? `<button type="button" data-trade-kind="truce:${hours}"${input.fits(hours) ? "" : ` disabled title="${input.capTitle}"`}>Extend ${hours}h</button>`
       : `<button type="button" data-trade-kind="truce:${hours}">Truce ${hours}h</button>`;
   return `${truceButton(12)}${truceButton(24)}
-          <button type="button" data-trade-kind="alliance:0">Alliance</button>`;
+          <button type="button" data-trade-kind="alliance:SWEAR" title="You become their sworn House">Swear fealty</button>
+          <button type="button" data-trade-kind="alliance:DEMAND" title="You become their liege">Demand fealty</button>`;
 };

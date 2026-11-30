@@ -49,7 +49,7 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   truceStage: "none",
   camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
   grow: () => EMPTY_GUIDE_GROW,
-  allianceStanding: "ALLIANCE",
+  allianceStanding: "SWEAR",
   allianceSeen: false,
   // No drone charge and nothing to explore: the food step can only ask for a Relay Beacon.
   scout: "none",

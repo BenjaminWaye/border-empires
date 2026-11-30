@@ -3,10 +3,12 @@ import { SimulationRuntime } from "../runtime/runtime.js";
 import { buildPlayer } from "../runtime/runtime.test-helpers.js";
 import { computeSeasonVictory } from "./season-victory-objectives.js";
 
-function diplomaticObjective(upgraded: boolean, tied = false) {
+// "small" swore fealty to "large" unless `liege` says otherwise (owner, 2026-11-30: the realm's top liege wins).
+function diplomaticObjective(upgraded: boolean, tied = false, liege: "large" | "small" | "none" = "large") {
+  const swornTo = (id: string) => (liege !== "none" && liege !== id ? { lieges: new Set([liege]) } : {});
   const players = new Map([
-    ["large", buildPlayer("large", { allies: new Set(["small"]), domainIds: new Set() })],
-    ["small", buildPlayer("small", { allies: new Set(["large"]), domainIds: new Set(upgraded ? ["afc-chancery-5"] : []) })]
+    ["large", buildPlayer("large", { allies: new Set(["small"]), domainIds: new Set(), ...swornTo("large") })],
+    ["small", buildPlayer("small", { allies: new Set(["large"]), domainIds: new Set(upgraded ? ["afc-chancery-5"] : []), ...swornTo("small") })]
   ]);
   const tiles = Array.from({ length: 10 }, (_, x) => ({ x, y: 0, terrain: "LAND" as const,
     ...(x < 3 ? { ownerId: "large", ownershipState: "SETTLED" as const } : x < (tied ? 6 : 5) ? { ownerId: "small", ownershipState: "SETTLED" as const } : {}) }));
@@ -18,12 +20,15 @@ function diplomaticObjective(upgraded: boolean, tied = false) {
 }
 
 describe("Suzerainty Recognition diplomatic victory", () => {
-  it("doubles only the installing member's contribution and gives the actual largest member the win", () => {
+  it("doubles only the installing member's contribution toward the realm's land, and the top liege wins", () => {
     expect(diplomaticObjective(false).objective).toMatchObject({ leaderPlayerId: "large", conditionMet: false, progress: 5 / 7 });
     expect(diplomaticObjective(true).objective).toMatchObject({ leaderPlayerId: "large", conditionMet: true, progress: 1 });
   });
-  it("does not give a tied member leadership even when only one has the upgrade", () => {
-    expect(diplomaticObjective(true, true).objective).toMatchObject({ conditionMet: false });
-    expect(diplomaticObjective(true, true).objective?.leaderPlayerId).toBeUndefined();
+  it("gives the win to a smaller liege, not to its larger sworn House", () => {
+    expect(diplomaticObjective(true, false, "small").objective).toMatchObject({ leaderPlayerId: "small", conditionMet: true });
+  });
+  it("has no leader while the simulation knows of no single top liege", () => {
+    expect(diplomaticObjective(true, true, "none").objective).toMatchObject({ conditionMet: false });
+    expect(diplomaticObjective(true, false, "none").objective?.leaderPlayerId).toBeUndefined();
   });
 });

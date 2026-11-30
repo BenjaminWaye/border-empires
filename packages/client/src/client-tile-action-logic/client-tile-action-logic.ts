@@ -319,7 +319,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
         !obsInRange
           ? "Need active Aether Tower in range"
           : isOwnOrAllyTile
-            ? "Cannot purge your own or allied tiles"
+            ? "Cannot purge your own tiles or those of a House bound to you"
             : isUnclaimed || !targetHasPurgeableOwnership
               ? "Target enemy garrisoned or frontier land"
               : observatoryProtection
@@ -341,7 +341,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
         !obsInRange
           ? "Need active Aether Tower in range"
           : isOwnOrAllyTile
-            ? "Cannot EMP your own or allied tiles"
+            ? "Cannot EMP your own tiles or those of a House bound to you"
             : isUnclaimed
               ? "Cannot EMP unclaimed land"
               : !isMonumentType &&

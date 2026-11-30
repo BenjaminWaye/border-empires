@@ -8,7 +8,7 @@ export type TrackerWaypoint = { x: number; y: number; status: string; waiting: b
 
 const BLOCKED: Partial<Record<WaypointBlockReason, string>> = {
   NO_PATH: "No way there yet · the others go first",
-  TARGET_ALLIED: "Waiting · that land is allied",
+  TARGET_ALLIED: "Waiting · that land is bound to you by fealty",
   TARGET_TRUCED: "Waiting · truce with its owner",
   NO_OWNED_TERRITORY: "Waiting · no land to claim from"
 };

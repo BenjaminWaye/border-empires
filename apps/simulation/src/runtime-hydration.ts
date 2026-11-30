@@ -76,6 +76,7 @@ export const createPlayersFromRecoveredState = (
           allies: new Set(player.allies ?? []),
           truces: new Set(player.truces ?? []),
           ...(player.truceEndsAt ? { truceEndsAt: new Map(Object.entries(player.truceEndsAt).filter(([id]) => player.truces?.includes(id))) } : {}),
+          ...(player.lieges?.length ? { lieges: new Set(player.lieges.filter((id) => player.allies?.includes(id))) } : {}),
           strategicResources: {
             FOOD: player.strategicResources?.FOOD ?? 0,
             TITANIUM: player.strategicResources?.TITANIUM ?? 0,

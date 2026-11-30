@@ -132,7 +132,8 @@ export function createProactiveAiDiplomacy(deps: ProactiveAiDiplomacyDeps): { ti
         const forced = deps.socialState.forceTruce(aiId, targetId);
         if (forced.ok) { await deps.syncForcedTruce(aiId, targetId); deps.fanout(forced.payloadsByPlayerId); return; }
       }
-      const result = alliance ? deps.socialState.requestAlliance(aiId, targetName)
+      // The AI only proposes to a House no bigger than itself, and it demands fealty: it is the liege.
+      const result = alliance ? deps.socialState.requestAlliance(aiId, targetName, { fealtyStanding: "DEMAND" })
         : deps.socialState.requestTruce(aiId, targetName, 12, payment > 0 ? { targetPlayerId: targetId, terms: { give: { gold: payment }, ask: { gold: 0 } } } : undefined);
       if (!result.ok) {
         deps.recordEvent("info", "gateway_ai_diplomacy_offer_blocked", { aiPlayerId: aiId, targetId, code: result.code });

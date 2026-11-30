@@ -22,7 +22,7 @@ describe("house thread markup", () => {
       ]
     }, input);
     expect(html).toContain("<b>Linnea</b> accepted the truce");
-    expect(html).toContain("<b>Linnea</b> declined the alliance");
+    expect(html).toContain("<b>Linnea</b> declined the oath of fealty");
   });
 
   it("escapes message text and shows offers inline with their notes", () => {
@@ -36,7 +36,7 @@ describe("house thread markup", () => {
     }, input);
     expect(html).not.toContain("<img");
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
-    expect(html).toContain("<b>You</b> offered an alliance");
+    expect(html).toContain("<b>You</b> offered an oath of fealty");
     expect(html).toContain("Together &amp; strong");
     expect(html).toContain("<b>Linnea</b> offered a resource trade");
     expect(html).toContain("v2h-theirs");

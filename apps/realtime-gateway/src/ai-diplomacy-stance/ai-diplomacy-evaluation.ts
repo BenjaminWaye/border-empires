@@ -25,7 +25,10 @@ export type AiDiplomacyEvaluation = {
   /** The one-line reason the AI gives, before any offer-specific refusal. */
   reason: string;
   truceRefusal?: string;
+  /** Why the AI won't be liege to the requester (it won't take the requester's fealty). */
   allianceRefusal?: string;
+  /** Why the AI won't swear fealty to the requester (pricing.required.aiSworn is null). */
+  aiSwornRefusal?: string;
   requesterHoldings: DiplomacyGoods;
   /** What a gift buys: coin per opinion point and the goodwill already paid. */
   gift: AiGiftView;
@@ -139,6 +142,18 @@ const aiLeads = (input: {
   return tilesOf ? aiWouldLeadAlliance(input.aiPlayerId, input.requesterId, input.alliesOf, tilesOf, input.dominance) : undefined;
 };
 
+/** The AI's garrisoned tiles over the requester's, from the same sizes the bloc check reads; undefined without them. */
+const aiToRequesterSize = (input: { aiPlayerId: string; requesterId: string; aiSnapshot: AiDiplomacySnapshot | undefined; seasonLeaderboard?: LeaderboardTiles }): number | undefined => {
+  const tilesOf =
+    tileLookupFromSnapshot(input.aiSnapshot, input.aiPlayerId) ??
+    (input.seasonLeaderboard ? tileLookupFor(input.seasonLeaderboard, input.aiPlayerId) : undefined);
+  if (!tilesOf) return undefined;
+  const ai = tilesOf(input.aiPlayerId), requester = tilesOf(input.requesterId);
+  if (requester <= 0) return ai > 0 ? Number.MAX_SAFE_INTEGER : 1;
+  return ai / requester;
+};
+const sizeField = (size: number | undefined): { aiToRequesterSize?: number } => (size === undefined ? {} : { aiToRequesterSize: size });
+
 /** Time left in the fresh-aggression window after the player's last attack (0 when it has passed). */
 const cooldownRemainingMs = (lastPlayerAttackAt: number | undefined, now: number): number =>
   lastPlayerAttackAt === undefined ? 0 : Math.max(0, TRUCE_COOLDOWN_AFTER_ATTACK_MS - (now - lastPlayerAttackAt));
@@ -204,6 +219,7 @@ export const evaluateAiDiplomacy = (input: {
     requesterAlliesAtWarWithAi: input.requesterAlliesAtWarWithAi,
     ...(input.returnableTowns ? { returnableTowns: input.returnableTowns } : {}),
     aiToRequesterStrength: aiToRequesterStrength(stanceInput),
+    ...sizeField(aiToRequesterSize(input)),
     requesterLandWorthTaking: stanceInput.requesterLandWorthTaking === true,
     ...(stanceInput.aiCanOpenFront !== undefined ? { aiCanOpenFront: stanceInput.aiCanOpenFront } : {}),
     now: input.now
@@ -216,6 +232,7 @@ export const evaluateAiDiplomacy = (input: {
     reason: warReason(input.aiName, opinion, outlook, stance.reason),
     ...(priced.truceRefusal ? { truceRefusal: priced.truceRefusal } : {}),
     ...(priced.allianceRefusal ? { allianceRefusal: priced.allianceRefusal } : {}),
+    ...(priced.aiSwornRefusal ? { aiSwornRefusal: priced.aiSwornRefusal } : {}),
     requesterHoldings: holdingsOf(input.requesterSnapshot),
     gift,
     temperament,

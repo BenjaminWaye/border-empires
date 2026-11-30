@@ -32,7 +32,7 @@ describe("phone Diplomacy list: offers you sent", () => {
     expect(html).toContain("Astrid");
     expect(html).toContain('data-v2-dip-cancel="alliance" data-request-id="a1"');
     expect(html).toContain('data-v2-dip-cancel="truce" data-request-id="t1"');
-    expect(html).toMatch(/Alliance · [^<]*10 coin[^<]* · waiting/);
+    expect(html).toMatch(/Oath offered · [^<]*10 coin[^<]* · waiting/);
   });
 
   it("withdraws through the gateway's existing cancel messages", () => {

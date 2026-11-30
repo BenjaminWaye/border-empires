@@ -3,7 +3,7 @@ import type { SocialActionResult } from "../social-state/social-state-types.js";
 export const GUEST_DIPLOMACY_LOCKED_RESULT: Extract<SocialActionResult, { ok: false }> = {
   ok: false,
   code: "GUEST_DIPLOMACY_LOCKED",
-  message: "Save your empire to a real account to make alliances and truces."
+  message: "Save your empire to a real account to swear fealty or make truces."
 };
 
 // Guests cannot request or accept alliances or truces: allies share vision

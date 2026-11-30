@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { FEALTY_ONLY_ENTRY } from "./client-changelog-fealty-only.js";
 import { F15_R4_SWEEP_ENTRY } from "./client-changelog-f15-r4-sweep.js";
 import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
 
@@ -37,6 +38,7 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
     ]
   },
+  FEALTY_ONLY_ENTRY,
   {
     introducedIn: "2026.11.29",
     createdAt: 1795986373609,

@@ -2,8 +2,9 @@
 // First-15 round 2 (pt-diplomat): the alliance button read "Alliance" for House
 // Umberly, yet the answer came back "Fealty refused" and the Chronicle said
 // "You offered House Umberly your fealty". The button's label and what was
-// recorded came from two size reads. The offer now sends the standing the
-// button was rendered with.
+// recorded came from two size reads. The offer now sends the side the player
+// pressed. Owner, 2026-11-29: every offer is fealty, Swear or Demand, never an
+// equal alliance.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { FealtyLookup, FealtyStanding } from "../client-fealty/client-fealty.js";
@@ -20,34 +21,41 @@ const openAllianceDeal = (fealtyWith: FealtyLookup | undefined) => {
 const sentAlliance = (send: ReturnType<typeof vi.fn>) =>
   send.mock.calls.map(([payload]) => payload as { type: string; fealtyStanding?: string }).find((payload) => payload.type === "ALLIANCE_REQUEST");
 
-describe("an alliance offer sends what its button said", () => {
+describe("a fealty offer sends the side its button said", () => {
   afterEach(() => closeDiplomacyTradeScreen());
 
-  it.each<[FealtyStanding, string]>([
-    ["ALLIANCE", "Alliance"],
-    ["SWEAR", "Swear fealty"],
-    ["DEMAND", "Demand fealty"]
-  ])("a %s button sends that standing", (standing, label) => {
-    const { send, overlay } = openAllianceDeal(() => standing);
-    expect(overlay.querySelector('[data-trade-kind="alliance:0"]')?.textContent).toBe(label);
-    overlay.querySelector<HTMLButtonElement>("[data-trade-send]")!.click();
-    expect(sentAlliance(send)?.fealtyStanding).toBe(standing);
+  it("offers both Swear fealty and Demand fealty toward any House, and no equal Alliance", () => {
+    const { overlay } = openAllianceDeal(undefined);
+    const labels = Array.from(overlay.querySelectorAll<HTMLButtonElement>('[data-trade-kind^="alliance"]')).map((button) => button.textContent);
+    expect(labels).toEqual(["Swear fealty", "Demand fealty"]);
+    expect(overlay.textContent).not.toMatch(/\bAlliance\b/);
   });
 
-  it("sends \"Alliance\" when the screen had no sizes to word it from", () => {
+  it.each<[FealtyStanding, FealtyStanding]>([
+    ["SWEAR", "DEMAND"],
+    ["DEMAND", "SWEAR"]
+  ])("starts on %s by size, and the player can switch to %s whatever the sizes", (start, other) => {
+    const { send, overlay } = openAllianceDeal(() => start);
+    expect(overlay.querySelector(`[data-trade-kind="alliance:${start}"]`)?.getAttribute("aria-pressed")).toBe("true");
+    overlay.querySelector<HTMLButtonElement>(`[data-trade-kind="alliance:${other}"]`)!.click();
+    expect(overlay.querySelector(`[data-trade-kind="alliance:${other}"]`)?.getAttribute("aria-pressed")).toBe("true");
+    overlay.querySelector<HTMLButtonElement>("[data-trade-send]")!.click();
+    expect(sentAlliance(send)?.fealtyStanding).toBe(other);
+  });
+
+  it("never sends an equal standing: with no sizes to go on it starts on Swear fealty", () => {
     const { send, overlay } = openAllianceDeal(undefined);
-    expect(overlay.querySelector('[data-trade-kind="alliance:0"]')?.textContent).toBe("Alliance");
     overlay.querySelector<HTMLButtonElement>("[data-trade-send]")!.click();
-    expect(sentAlliance(send)?.fealtyStanding).toBe("ALLIANCE");
+    expect(sentAlliance(send)?.fealtyStanding).toBe("SWEAR");
   });
 
-  it("sends the standing last rendered, not a fresh read taken at send time", () => {
-    let standing: FealtyStanding = "ALLIANCE";
+  it("keeps the side the player picked when sizes change before sending", () => {
+    let standing: FealtyStanding = "SWEAR";
     const { send, overlay } = openAllianceDeal(() => standing);
-    // Sizes change after the button was drawn; the player presses what they saw.
-    standing = "SWEAR";
+    overlay.querySelector<HTMLButtonElement>('[data-trade-kind="alliance:SWEAR"]')!.click();
+    standing = "DEMAND";
     overlay.querySelector<HTMLButtonElement>("[data-trade-send]")!.click();
-    expect(sentAlliance(send)?.fealtyStanding).toBe("ALLIANCE");
+    expect(sentAlliance(send)?.fealtyStanding).toBe("SWEAR");
   });
 });
 

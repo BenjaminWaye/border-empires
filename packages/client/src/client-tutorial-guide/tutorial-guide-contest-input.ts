@@ -62,8 +62,8 @@ export const guideTruceStage = (state: Pick<GuideContestState, "activeTruces" | 
 };
 
 /**
- * Your alliance wording with the met rival Houses (client-fealty.ts): SWEAR as soon as one of them is at least
- * twice your size, since that is the case new players misread (owner, 2026-11-28), else the first one's.
+ * The fealty side the guide points at with the met rival Houses (client-fealty.ts): Swear fealty as soon as one
+ * of them is at least your size, since a new player is usually the smaller House, else Demand fealty.
  */
 export const guideAllianceStanding = (metPlayerIds: Iterable<string>, standingWith: FealtyLookup): FealtyStanding => {
   let first: FealtyStanding | undefined;
@@ -72,10 +72,10 @@ export const guideAllianceStanding = (metPlayerIds: Iterable<string>, standingWi
     if (standing === "SWEAR") return standing;
     first ??= standing;
   }
-  return first ?? "ALLIANCE";
+  return first ?? "SWEAR";
 };
 
-/** An alliance is offered or in force, or a deal screen has its alliance option picked (its pressed treaty button). */
+/** An oath of fealty is offered or in force, or a deal screen has a fealty option picked (its pressed treaty button). */
 export const guideAllianceSeen = (state: Pick<ClientState, "allies" | "outgoingAllianceRequests" | "incomingAllianceRequests">, root: Pick<Document, "querySelector"> | undefined): boolean =>
   state.allies.length > 0 ||
   state.outgoingAllianceRequests.length > 0 ||

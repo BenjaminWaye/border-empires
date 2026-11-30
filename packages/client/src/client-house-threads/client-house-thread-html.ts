@@ -25,11 +25,11 @@ export const houseCardMarksHtml = (activity: HouseActivity | undefined, unread: 
 export const houseThreadTabHtml = (open: boolean, unread: number): string =>
   `<button type="button" class="v2s-btn v2s-btn-sm${open ? " v2s-btn-primary" : ""} v2h-tab" data-v2-thread-toggle aria-pressed="${open}">${open ? "◁ Deal" : `Messages${unread > 0 ? ` · ${unread}` : ""}`}</button>`;
 
-const OFFER_TEXT: Record<HouseThreadOfferKind, string> = { truce: "offered a truce", alliance: "offered an alliance", trade: "offered a resource trade" };
+const OFFER_TEXT: Record<HouseThreadOfferKind, string> = { truce: "offered a truce", alliance: "offered an oath of fealty", trade: "offered a resource trade" };
 /** An answer to an offer (first-15 r4, pt-diplomat: the thread never said the truce was accepted). */
 const ANSWER_TEXT: Record<"accepted" | "declined", Record<HouseThreadOfferKind, string>> = {
-  accepted: { truce: "accepted the truce", alliance: "accepted the alliance", trade: "accepted the trade" },
-  declined: { truce: "declined the truce", alliance: "declined the alliance", trade: "declined the trade" }
+  accepted: { truce: "accepted the truce", alliance: "accepted the oath of fealty", trade: "accepted the trade" },
+  declined: { truce: "declined the truce", alliance: "declined the oath of fealty", trade: "declined the trade" }
 };
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;

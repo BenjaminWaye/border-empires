@@ -18,13 +18,13 @@ describe("blockUnsupportedRewriteMessage", () => {
 
     expect(blocked).toBe(true);
     expect(pushFeed).toHaveBeenCalledWith(
-      expect.stringContaining("Alliance requests are not yet migrated to the rewrite gateway."),
+      expect.stringContaining("Fealty offers are not yet migrated to the rewrite gateway."),
       "error",
       "warn"
     );
     expect(showCaptureAlert).toHaveBeenCalledWith(
       "Action unavailable",
-      expect.stringContaining("Alliance requests are not yet migrated to the rewrite gateway."),
+      expect.stringContaining("Fealty offers are not yet migrated to the rewrite gateway."),
       "warn"
     );
   });

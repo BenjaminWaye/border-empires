@@ -197,7 +197,7 @@ describe("AI alliance pricing", () => {
     expect(cautious.pricing.required.alliance).toBe(92);
     // Other refusals still hold.
     expect(price({ giftToPleased: 92, memory: memory({ lastCombatAt: NOW - HOUR }) }).pricing.required.alliance).toBeNull();
-    expect(price({ giftToPleased: 92, aiWouldLeadAlliance: false }).allianceRefusal).toBe("Milo won't join an alliance this large unless it clearly leads it: it won't help anyone else toward Diplomatic Dominance.");
+    expect(price({ giftToPleased: 92, aiWouldLeadAlliance: false }).allianceRefusal).toBe("Milo won't join a realm this large unless it is its largest House: it won't help anyone else toward Diplomatic Dominance.");
   });
 
   // Owner rule (Playtest Run 4 follow-up): an alliance is a pledge to help the bloc's largest member win, so a
@@ -216,7 +216,7 @@ describe("AI alliance pricing", () => {
   });
 
   it("needs at least Pleased, and the AI never pays", () => {
-    expect(price({}).allianceRefusal).toBe("Milo doesn't think well enough of you for an alliance.");
+    expect(price({}).allianceRefusal).toBe("Milo doesn't think well enough of you for a bond of fealty.");
     // Borders apart (+5) and fear (+10): Pleased, and alliances aren't bought (playtest 2026-11-19: 625 coin).
     const pleased = price({ stanceKind: "OUTMATCHED", bordersTouch: false });
     expect(pleased.opinion.attitude).toBe("PLEASED");
@@ -230,17 +230,17 @@ describe("AI alliance pricing", () => {
     const goodwill = memory({ goodwillCoin: 100_000 });
     expect(price({ stanceKind: "OUTMATCHED", bordersTouch: false, memory: { ...goodwill, lastCombatAt: NOW - 2 * HOUR } }).pricing.required.alliance).toBeNull();
     expect(price({ stanceKind: "OUTMATCHED", bordersTouch: false, memory: goodwill, brokeTruce: true }).allianceRefusal).toBe(
-      "Milo will never ally with someone who broke a truce with them."
+      "Milo will never bind itself by oath to someone who broke a truce with them."
     );
   });
 
   // Regression: "can't weigh up an alliance right now" hid the real reason (a war) behind a missing leaderboard.
   it("gives the real refusal before saying it can't weigh up bloc sizes", () => {
     const atWar = memory({ lastCombatAt: NOW - HOUR, lastPlayerAttackAt: NOW - HOUR, tilesTakenFromAi: 15 });
-    expect(price({ memory: atWar, aiWouldLeadAlliance: undefined }).allianceRefusal).toBe("Milo won't ally with an empire it fought within the last day.");
-    expect(price({ aiWouldLeadAlliance: undefined }).allianceRefusal).toBe("Milo doesn't think well enough of you for an alliance.");
+    expect(price({ memory: atWar, aiWouldLeadAlliance: undefined }).allianceRefusal).toBe("Milo won't bind itself by oath to an empire it fought within the last day.");
+    expect(price({ aiWouldLeadAlliance: undefined }).allianceRefusal).toBe("Milo doesn't think well enough of you for a bond of fealty.");
     const friendly = { stanceKind: "OUTMATCHED" as const, bordersTouch: false, memory: memory({ goodwillCoin: 600 }), aiWouldLeadAlliance: undefined };
-    expect(price(friendly).allianceRefusal).toBe("Milo can't weigh up an alliance right now. Try again shortly.");
+    expect(price(friendly).allianceRefusal).toBe("Milo can't weigh up fealty right now. Try again shortly.");
   });
 
   // Diplomatic Dominance goes to a bloc's largest member, so the AI only joins blocs it would lead.
@@ -248,7 +248,7 @@ describe("AI alliance pricing", () => {
     const result = price({ stanceKind: "OUTMATCHED", bordersTouch: false, memory: memory({ goodwillCoin: 600 }), aiWouldLeadAlliance: false });
     expect(result.opinion.attitude).toBe("FRIENDLY");
     expect(result.pricing.required.alliance).toBeNull();
-    expect(result.allianceRefusal).toBe("Milo won't join an alliance this large unless it clearly leads it: it won't help anyone else toward Diplomatic Dominance.");
+    expect(result.allianceRefusal).toBe("Milo won't join a realm this large unless it is its largest House: it won't help anyone else toward Diplomatic Dominance.");
   });
 
   // Goodwill is capped: coin alone can't buy friendship.
@@ -271,7 +271,7 @@ describe("AI attitude modifiers", () => {
 
   it("holds a broken alliance against the breaker", () => {
     const { opinion } = price({ brokeAlliance: true, bordersTouch: false });
-    expect(opinion.modifiers).toContainEqual({ label: "You broke our alliance", value: -10 });
+    expect(opinion.modifiers).toContainEqual({ label: "You broke your oath to us", value: -10 });
   });
 });
 
@@ -305,7 +305,9 @@ describe("answerDiplomacyStanceQuery", () => {
       stance: { kind: "INDIFFERENT", reason: "Milo has no quarrel with you: your borders don't meet." },
       attitude: { level: "CAUTIOUS", score: 5, modifiers: [{ label: "Our borders don't meet", value: 5 }] },
       war: { atWar: false, aiWinning: false, aiLosing: false, tilesTakenFromAi: 0, tilesTakenByAi: 0 },
-      pricing: { required: { truce12: 240, truce24: 360, alliance: 92 }, aiHoldings: { gold: 40 }, aiSpareCoinPerHour: 120 },
+      // Milo holds more than twice p1's land: it would take p1's fealty, but won't swear its own.
+      aiSwornRefusal: "Milo is more than twice your size and won't swear fealty to you. You could swear fealty to it instead.",
+      pricing: { required: { truce12: 240, truce24: 360, alliance: 92, aiSworn: null }, aiHoldings: { gold: 40 }, aiSpareCoinPerHour: 120 },
       gift: { coinPerPoint: 20, goodwillPoints: 0, maxPoints: 25 },
       temperament: { label: "Measured", traits: "No strong leanings" }
     });
@@ -394,7 +396,7 @@ describe("answerDiplomacyStanceQuery", () => {
     const bare = { ...aiSnapshot, worldStatus: undefined } as unknown as PlayerSubscriptionSnapshot;
     const friendly = { ...deps.diplomacyContext(), memory: memory({ goodwillCoin: 100_000 }) };
     const withoutBoard = await answerDiplomacyStanceQuery({ ...deps, fetchAiSnapshot: async () => bare, diplomacyContext: () => friendly }, "p1", "Milo");
-    expect(withoutBoard).toEqual(expect.objectContaining({ allianceRefusal: "Milo can't weigh up an alliance right now. Try again shortly." }));
+    expect(withoutBoard).toEqual(expect.objectContaining({ allianceRefusal: "Milo can't weigh up fealty right now. Try again shortly." }));
     const withBoard = await answerDiplomacyStanceQuery(
       { ...deps, fetchAiSnapshot: async () => bare, diplomacyContext: async () => ({ ...friendly, seasonLeaderboard: [{ id: "ai-1", tiles: 100 }, { id: "p1", tiles: 40 }] }) },
       "p1",

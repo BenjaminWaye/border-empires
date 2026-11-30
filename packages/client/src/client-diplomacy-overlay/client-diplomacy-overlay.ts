@@ -15,7 +15,7 @@ export const DIPLOMACY_OVERLAY_COLORS: Readonly<Record<DiplomacyOverlayStance, s
 };
 
 export const DIPLOMACY_OVERLAY_LABELS: Readonly<Record<DiplomacyOverlayStance, string>> = {
-  ally: "Ally",
+  ally: "Fealty",
   truce: "Truce",
   hostile: "Hostile"
 };

@@ -78,7 +78,7 @@ describe("crystal core actions regression", () => {
     });
   });
 
-  it("shows Aether Purge disabled with 'Cannot purge your own or allied tiles' on own tile", () => {
+  it("shows Aether Purge disabled with 'Cannot purge your own tiles or those of a House bound to you' on own tile", () => {
     const state = stateWithSignalFires();
     const obsTile: Tile = {
       x: 0,
@@ -103,7 +103,7 @@ describe("crystal core actions regression", () => {
     expect(lance).toBeDefined();
     expect(lance).toMatchObject({
       disabled: true,
-      disabledReason: "Cannot purge your own or allied tiles"
+      disabledReason: "Cannot purge your own tiles or those of a House bound to you"
     });
   });
 
@@ -133,12 +133,12 @@ describe("crystal core actions regression", () => {
     const lance = findAction(actions, "aether_lance");
     expect(lance).toMatchObject({
       disabled: true,
-      disabledReason: "Cannot purge your own or allied tiles"
+      disabledReason: "Cannot purge your own tiles or those of a House bound to you"
     });
     const emp = findAction(actions, "aether_emp");
     expect(emp).toMatchObject({
       disabled: true,
-      disabledReason: "Cannot EMP your own or allied tiles"
+      disabledReason: "Cannot EMP your own tiles or those of a House bound to you"
     });
   });
 

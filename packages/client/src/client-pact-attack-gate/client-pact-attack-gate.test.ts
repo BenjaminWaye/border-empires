@@ -76,8 +76,8 @@ describe("dispatchPactGatedAction", () => {
   it("starts the 24h alliance break without queueing an attack or muster flag", () => {
     const { deps, state, sheets } = setup({ ally: true });
     expect(dispatchPactGatedAction("launch_attack", tile, state, deps, NOW)).toBe(true);
-    expect(sheets[0]!.title).toBe("Break alliance with Rival?");
-    expect(sheets[0]!.consequences[0]).toBe("Your alliance with Rival will be broken in 24 hours. Until then you are still allies.");
+    expect(sheets[0]!.title).toBe("Break your oath with Rival?");
+    expect(sheets[0]!.consequences[0]).toBe("Your oath of fealty with Rival will be broken in 24 hours. Until then it holds.");
     sheets[0]!.onConfirm();
     expect(deps.breakAlliance).toHaveBeenCalledWith("rival");
     // The gateway announces the break once it has started; nothing optimistic here.
@@ -89,13 +89,13 @@ describe("dispatchPactGatedAction", () => {
     expect(dispatchPactGatedAction("launch_attack", tile, state, deps, NOW)).toBe(true);
     expect(sheets).toEqual([]);
     expect(deps.breakAlliance).not.toHaveBeenCalled();
-    expect(deps.pushFeed).toHaveBeenCalledWith("Your alliance with Rival is already breaking. You can attack them in 3h.", "alliance", "warn");
+    expect(deps.pushFeed).toHaveBeenCalledWith("Your oath of fealty with Rival is already breaking. You can attack them in 3h.", "alliance", "warn");
   });
 
   // Regression: 1h 5m left read "2h" here while Diplomacy showed "1h 5m".
   it("counts an alliance break down in hours and minutes, like Diplomacy", () => {
     const { deps, state } = setup({ ally: true, allianceBreakEndsAt: NOW + 65 * 60_000 });
     expect(dispatchPactGatedAction("launch_attack", tile, state, deps, NOW)).toBe(true);
-    expect(deps.pushFeed).toHaveBeenCalledWith("Your alliance with Rival is already breaking. You can attack them in 1h 5m.", "alliance", "warn");
+    expect(deps.pushFeed).toHaveBeenCalledWith("Your oath of fealty with Rival is already breaking. You can attack them in 1h 5m.", "alliance", "warn");
   });
 });

@@ -457,7 +457,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   };
   const syncAllianceToSimulation = createAllianceSimulationSync({
     simulationClient, simulationHealth, simulationSubmitTimeoutMs,
-    withTimeout, markSimulationReady, handleSubmitError, recordGatewayEvent
+    withTimeout, markSimulationReady, handleSubmitError, recordGatewayEvent, liegeOf: (a, b) => socialState.allianceLiege(a, b) // socialState is built below; syncs only run after
   });
   const markSimulationEventStreamConnected = (): void => {
     simulationEventStreamConnected = true;

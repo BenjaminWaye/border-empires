@@ -1,3 +1,4 @@
+import type { AllianceFealty } from "@border-empires/shared";
 import type { SectorCampaign } from "../client-galaxy-view/galaxy-sector-label.js";
 
 // Season-scoped record of a truce a player broke -- see gateway's
@@ -73,6 +74,8 @@ export type SocialActiveTruceView = {
 // already does for the profiled player's own name, via playerNameForOwner.
 export type SocialPublicView = {
   allies: string[];
+  /** Each bond's recorded liege, keyed by the other House; absent from a gateway older than 2026-11-29. */
+  allianceFealty?: Record<string, AllianceFealty>;
   activeTruces: SocialActiveTruceView[];
   truceBreaksThisSeason: TruceBreakView[];
 };

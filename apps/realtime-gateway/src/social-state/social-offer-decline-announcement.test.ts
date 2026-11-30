@@ -19,11 +19,11 @@ describe("declined offer announcements", () => {
 
   it("tells the sender when a human declines their alliance offer", () => {
     const social = setup();
-    social.requestAlliance("player-1", "Tom");
+    social.requestAlliance("player-1", "Tom", { fealtyStanding: "DEMAND" });
     const id = social.snapshotForPlayer("player-2").incomingAllianceRequests[0]!.id;
     const result = social.rejectAlliance("player-2", id);
     if (!result.ok) throw new Error(result.message);
-    expect(announcementsFor(result.payloadsByPlayerId, "player-1")).toEqual(["Tom declined your alliance offer."]);
+    expect(announcementsFor(result.payloadsByPlayerId, "player-1")).toEqual(["Tom declined to swear fealty to you."]);
     expect(announcementsFor(result.payloadsByPlayerId, "player-2")).toEqual([]);
   });
 

@@ -221,7 +221,7 @@ const rowHtml = (entry: OfferDockEntry, confirmingId: string | undefined, canCou
       ${counter}
       <button type="button" class="offer-dock-btn offer-dock-decline" data-offer-action="decline" data-offer-kind="${entry.kind}" data-offer-id="${esc(entry.id)}"${disabled}>Decline</button>
     </div>
-    <button type="button" class="offer-dock-hide" data-offer-action="hide" data-offer-id="${esc(entry.id)}" title="Hide · answer later in Alliances" aria-label="Hide this offer; answer it later in Alliances">✕</button>
+    <button type="button" class="offer-dock-hide" data-offer-action="hide" data-offer-id="${esc(entry.id)}" title="Hide · answer later in Diplomacy" aria-label="Hide this offer; answer it later in Diplomacy">✕</button>
   </div>`;
 };
 
@@ -229,7 +229,7 @@ const rowHtml = (entry: OfferDockEntry, confirmingId: string | undefined, canCou
 export const offerDockHtml = (entries: readonly OfferDockEntry[], confirmingId?: string, canCounter = false): string => {
   const shown = entries.slice(0, OFFER_DOCK_MAX_ROWS);
   const hidden = entries.length - shown.length;
-  const more = hidden > 0 ? `<div class="offer-dock-more">+${hidden} more offer${hidden === 1 ? "" : "s"} in Alliances</div>` : "";
+  const more = hidden > 0 ? `<div class="offer-dock-more">+${hidden} more offer${hidden === 1 ? "" : "s"} in Diplomacy</div>` : "";
   return `${shown.map((entry) => rowHtml(entry, confirmingId, canCounter)).join("")}${more}`;
 };
 
@@ -337,7 +337,7 @@ export const installDiplomacyOfferDock = (deps: {
       return;
     }
     confirming = undefined;
-    const failure = message.type.startsWith("TRUCE") ? "Finish sign-in before responding to truces." : "Finish sign-in before responding to alliance requests.";
+    const failure = message.type.startsWith("TRUCE") ? "Finish sign-in before responding to truces." : "Finish sign-in before responding to fealty offers.";
     if (deps.sendGameMessage(message, failure)) pendingSince.set(message.requestId, Date.now());
     render();
   });

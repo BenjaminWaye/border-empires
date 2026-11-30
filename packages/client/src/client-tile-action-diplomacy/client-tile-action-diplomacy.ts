@@ -12,11 +12,9 @@ type DiplomacyActionDeps = {
   activeTruceWithPlayer: (playerId?: string | null) => ActiveTruceView | undefined;
 };
 
-// "Your liege" / "Sworn to you" for an alliance recorded as fealty (client-fealty-recorded.ts), else "Allied".
-const allyDetail = (state: DiplomacyActionState, ownerId: string): string => {
-  const standing = recordedFealtyStanding(state.allianceFealty?.[ownerId], state.me ?? "", ownerId);
-  return standing === "ALLIANCE" ? "Allied" : allyStatusLabel(standing);
-};
+// "Your liege" / "Sworn to you" from the bond's recorded liege (client-fealty-recorded.ts); "Bound by oath" before it has one.
+const allyDetail = (state: DiplomacyActionState, ownerId: string): string =>
+  allyStatusLabel(recordedFealtyStanding(state.allianceFealty?.[ownerId], state.me ?? "", ownerId));
 
 /**
  * The single diplomacy entry on another player's tile. It replaces the old
@@ -44,7 +42,7 @@ export const diplomacyActionForOwner = (
         ? "Truce active"
         : sentByYou
           ? "Your request is pending"
-          : "Propose an alliance or truce";
+          : "Offer a truce or fealty";
   return { id: "diplomacy", label: "Diplomacy", detail, ...(awaitingYou ? { recommended: true } : {}) };
 };
 

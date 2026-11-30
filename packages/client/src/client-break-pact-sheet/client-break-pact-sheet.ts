@@ -33,15 +33,15 @@ export const breakTruceConsequences = (targetName: string): string[] => [
   `The truce with ${targetName} ends immediately and you can attack them.`,
   `You can't make or accept new truces for ${Math.round(TRUCE_BREAK_LOCKOUT_MS / HOUR_MS)} hours.`,
   `Every other AI ruler thinks less of you: −${BROKEN_TRUCE_REPUTATION_OPINION_PENALTY} opinion for ${BROKEN_PACT_OPINION_WINDOW_DAYS} days per broken truce (up to −${BROKEN_TRUCE_REPUTATION_OPINION_PENALTY_CAP}).`,
-  `If ${targetName} is an AI ruler, it holds a grudge for the rest of the Sector Contest (−${BROKEN_TRUCE_GRUDGE_OPINION_PENALTY} opinion) and will never ally with you.`,
+  `If ${targetName} is an AI ruler, it holds a grudge for the rest of the Sector Contest (−${BROKEN_TRUCE_GRUDGE_OPINION_PENALTY} opinion) and will never bind itself by oath to you.`,
   "The broken truce is shown on your profile for the rest of the Sector Contest."
 ];
 
-/** What breaking an alliance with `targetName` means for the breaker, one line each. */
+/** What breaking an oath of fealty with `targetName` means for the breaker, one line each. */
 export const breakAllianceConsequences = (targetName: string): string[] => [
-  `Your alliance with ${targetName} will be broken in 24 hours. Until then you are still allies.`,
+  `Your oath of fealty with ${targetName} will be broken in 24 hours. Until then it holds.`,
   `You can attack ${targetName} once the 24 hours have passed. No attack or muster flag is queued now.`,
-  `${targetName} is told right away that you are breaking the alliance.`,
+  `${targetName} is told right away that you are breaking the oath.`,
   `If ${targetName} is an AI ruler, it thinks less of you: −${BROKEN_ALLIANCE_OPINION_PENALTY} opinion for ${BROKEN_PACT_OPINION_WINDOW_DAYS} days.`
 ];
 

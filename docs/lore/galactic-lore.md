@@ -205,17 +205,21 @@ the Duke with the greatest **domain**: the most worlds, standing and holdings.
 That Duke becomes **Emperor**, and the Court re-forms around them. The
 dictatorship survives; its master changes, and a new era begins.
 
-So every alliance is uneasy: a Duke can spend everything against the Court
-and watch a quieter rival inherit it.
+So every bond between Houses is uneasy: a Duke can spend everything against
+the Court and watch a quieter rival inherit it.
 
 ### Fealty
 
-Because the throne goes to the greatest domain, an alliance between Houses of
-very different size is not a pact of equals. The lesser House **swears
-fealty**: it pledges its worlds to the greater House's claim. The greater
-House **demands** it. Houses of comparable size still speak of alliance. The
-oath binds no tribute and hands over no worlds; it is a promise of support,
-and either side may still renounce it.
+Because the throne goes to the greatest domain, no two Houses bind themselves
+as equals. Every bond is an oath of **fealty**: one House **swears** it and
+pledges its worlds to the other's claim, and the other, its **liege**,
+**demands** or accepts it. Which House kneels is settled when the oath is
+sworn, not by size alone: a small House may demand a great one's fealty if the
+great House will pay that price, and the oath stands as sworn even if the
+sworn House later outgrows its liege. A liege and the Houses sworn to it form
+a **realm**, and what the realm wins, its top liege wins: the House sworn to
+no one, however great its sworn Houses grow. The oath binds no tribute and hands over no worlds; it is a
+promise of support, and either side may still renounce it.
 
 A House may still set a price before it accepts an oath. When two Houses
 first meet on a Sector, the head of a House can send an **envoy**: a
@@ -496,9 +500,10 @@ and settlement (**Dominion**), a compact commercial core (**Exchequer**), aether
 operations (**Oracle**) and Court representation (**Chancery**). See the
 [upgrade catalogue](../afc-specializations-catalog.md).
 
-Chancery equips envoys, a diplomatic corps, levy agreements for allied
-contingents and authority to invoke a Court armistice. Envoys earn trade credit
-from truces and alliances without taking the partner's Coin.
+Chancery equips envoys, a diplomatic corps, levy agreements for contingents
+from Houses bound by fealty (Sworn Levies) and authority to invoke a Court
+armistice. Envoys earn trade credit from truces and oaths of fealty without
+taking the partner's Coin.
 
 Oracle includes the **resonance hijack**: a nearby resonator overwrites the
 control lattice of a tower that is spent or jammed. It is slow and exposes the

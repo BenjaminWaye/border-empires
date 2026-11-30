@@ -92,7 +92,7 @@ export const formatBrandedEmail = (appUrl: string, input: BrandedEmailInput): Em
             </tr>
             <tr>
               <td style="padding:20px 40px 28px;border-top:1px solid #232a3f;text-align:center;">
-                <div style="font:400 12px/1.5 'Segoe UI',Arial,sans-serif;color:#5b647f;">Border Empires &mdash; build, ally, conquer.</div>${unsubscribeHtml}
+                <div style="font:400 12px/1.5 'Segoe UI',Arial,sans-serif;color:#5b647f;">Border Empires &mdash; build, swear fealty, conquer.</div>${unsubscribeHtml}
               </td>
             </tr>
           </table>
