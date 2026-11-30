@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { SimulationRuntime } from "./runtime.js";
-import { buildPlayer, testRuntimePlayer } from "./runtime.test-helpers.js";
+import { buildPlayer, submitRedeployHouse, testRuntimePlayer } from "./runtime.test-helpers.js";
 
 // End-to-end regression for "I spawned and barbarians were all over my
 // territory, and my AFC had no reach on one side": the only open tile on a
@@ -61,7 +61,7 @@ describe("AFC landing among barbarians", () => {
 
   // The elimination-respawn path (respawnIfEliminated) lands an AFC the same way a fresh spawn does and must
   // clear barbarians too. Real flow: the player's only tile falls to a Planetary Defense counter-capture,
-  // they are eliminated and respawn on the open ground beside that camp -- which the landing then releases.
+  // they are eliminated, press Redeploy and land on the open ground beside that camp -- which the landing then releases.
   it("clears barbarians in reach when an eliminated player respawns", async () => {
     const scheduledTasks: Array<{ delayMs: number; task: () => void }> = [];
     const randomSpy = vi.spyOn(Math, "random").mockReturnValue(1);
@@ -100,6 +100,10 @@ describe("AFC landing among barbarians", () => {
       await Promise.resolve();
       expect(scheduledTasks).toHaveLength(1);
       scheduledTasks[0]?.task();
+      // Knocked out, the House lands only when its player presses Redeploy.
+      expect(runtime.exportState().tiles.some((tile) => tile.ownerId === "player-1")).toBe(false);
+      submitRedeployHouse(runtime, "player-1");
+      await vi.waitFor(() => expect(runtime.exportState().tiles.some((tile) => tile.ownerId === "player-1" && tile.afcJson)).toBe(true));
 
       const tiles = runtime.exportState().tiles;
       const afc = tiles.find((tile) => tile.ownerId === "player-1" && tile.afcJson);

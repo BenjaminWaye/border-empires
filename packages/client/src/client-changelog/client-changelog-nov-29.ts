@@ -16,6 +16,18 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.11.29",
+    createdAt: 1795984650488,
+    title: "You choose when to redeploy",
+    why: "Losing your last land dropped your House somewhere new straight away, with no say in it.",
+    changes: [
+      "Losing all your land shows \"Your empire fell\" with a Redeploy button",
+      "Your House lands only when you press Redeploy, not on its own or when you sign in again",
+      "If no landing site is free, the press is refused; try again shortly",
+      "The \"Your Empire Fell\" email now arrives when you're knocked out, not after you land"
+    ]
+  },
+  {
+    introducedIn: "2026.11.29",
     createdAt: 1795984733040,
     title: "Sector Map",
     why: "With more than one Sector Contest to play in, a list gave no sense of where to go or what each one was like.",
@@ -27,6 +39,15 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   FEALTY_ONLY_ENTRY,
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795986373609,
+    title: "Spawn distances count the map's wrap",
+    why: "Spawn placement measured distance without wrapping round the map, so a site beside the edge looked far from an empire just across it.",
+    changes: [
+      "New players no longer land beside an empire on the far side of the map's edge"
+    ]
+  },
   EXPLAIN_FIRST_SIGHT_ENTRY,
   { ...F15_R4_SWEEP_ENTRY, createdAt: 1795986422950 },
   {

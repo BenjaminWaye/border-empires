@@ -37,7 +37,8 @@ export function renderAfcRecovery(deps: AfcRecoveryUiDeps): void {
   let root = document.getElementById("afc-recovery-ui");
   const recovery = state.afcRecovery;
   const required = recovery?.requiredSince !== undefined;
-  if (!required || !state.me || !state.authSessionReady || state.needsSeasonJoin) {
+  // A House with no land at all gets "Your empire fell" + Redeploy instead (client-landing-wait.ts).
+  if (!required || !state.me || !state.authSessionReady || state.needsSeasonJoin || state.houseLandless === true) {
     state.afcRecoveryPopupOpen = false;
     stopCountdown();
     root?.remove();

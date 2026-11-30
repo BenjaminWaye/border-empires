@@ -513,7 +513,7 @@ to expansion and war.
    (20 MP, in reach) or it stays zero-defense FRONTIER; outside reach it can't
    be settled and is lost at once if cut off from supply. A failed assault can
    lose the **origin** tile.
-   Eliminated players respawn.
+   Eliminated players redeploy when they choose (Redeploy).
 6. **Consolidate:** settle captured ground, re-anchor reach, fort the new
    border, or offer a truce.
 
@@ -629,7 +629,7 @@ deliberately no decay for simply being offline.
 | Dormant structure | Lost its slot-backing tile | Stops giving its bonus but stays standing | Retake the resource or free a slot |
 | Unfed town | Not enough food support | Gold income pauses | Add FOOD slots or use Ministry Hall provisioning to reduce demand |
 | Out-of-reach frontier | Lost the anchor | Stays FRONTIER but can't be settled; lost at once if cut off from supply | Re-anchor with a beacon or recapture |
-| Eliminated | Last tile lost | Respawn (`respawnIfEliminated`) | Start again mid-season |
+| Eliminated | Last tile lost | Landless until Redeploy (`REDEPLOY_HOUSE`; AI respawn at once) | Start again mid-season |
 | Lost the season | Someone held a path for 24h | Season ends, score graph | Next season; the galactic layer if you won |
 
 ## 12. Known tensions and open questions

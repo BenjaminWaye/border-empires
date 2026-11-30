@@ -84,7 +84,8 @@ export const dispatchRuntimeCommand = (command: CommandEnvelope, handlers: Runti
     handlers.emitUnsupported(command);
     return;
   }
-  if (command.type === "WITHDRAW_AND_REDEPLOY") return handlers.handleWithdrawAndRedeployCommand?.(command);
+  // REDEPLOY_HOUSE shares the withdraw handler slot: runtime.ts is over the line cap (afc-withdraw.ts routes it).
+  if (command.type === "WITHDRAW_AND_REDEPLOY" || command.type === "REDEPLOY_HOUSE") return handlers.handleWithdrawAndRedeployCommand?.(command);
   if (command.type === "SETTLE") return handlers.handleSettleCommand(command);
   if ((command.type as string) === "BUILD_STRUCTURE") return handlers.handleBuildStructureCommand(command);
   if (isLegacyBuildCommand(command)) return handlers.handleBuildStructureCommand(handlers.normalizeLegacyBuildCommand(command));
@@ -209,6 +210,7 @@ const isSupportedRuntimeCommand = (command: CommandEnvelope): boolean =>
   command.type === "RETORT_RECAST" ||
   command.type === "REDEPLOY_AFC_MODULE" ||
   command.type === "WITHDRAW_AND_REDEPLOY" ||
+  command.type === "REDEPLOY_HOUSE" ||
   command.type === "BUILD_AFC" ||
   command.type === "SKY_DOCK_BOMBARD" ||
   command.type === "IMPERIAL_EXCHANGE_LEVY" ||

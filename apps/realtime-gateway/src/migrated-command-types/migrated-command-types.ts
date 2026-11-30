@@ -57,6 +57,7 @@ const migratedDurableCommandTypesList: readonly SupportedClientMessageType[] = [
   "REDEPLOY_AFC_MODULE",
   "BUILD_AFC",
   "WITHDRAW_AND_REDEPLOY",
+  "REDEPLOY_HOUSE",
   "SKY_DOCK_BOMBARD",
   "IMPERIAL_EXCHANGE_LEVY",
   "SOVEREIGN_SIEGE_ENGINE_STRIKE",

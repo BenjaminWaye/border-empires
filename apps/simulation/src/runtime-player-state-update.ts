@@ -134,6 +134,8 @@ export function emitPlayerStateUpdate(
       upkeepPerMinute: economy.upkeepPerMinute,
       upkeepLastTick: economy.upkeepLastTick,
       T: metrics.T,
+      // Live (not the cached metrics): true opens the client's "Your empire fell" + Redeploy (client-landing-wait.ts).
+      landless: summary.territoryTileKeys.size === 0,
       E: metrics.E,
       Ts: metrics.Ts,
       Es: metrics.Es,

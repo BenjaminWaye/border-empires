@@ -71,7 +71,7 @@ const spawnAndAnnounce = (
     if (outcome.withinRadius) return;
     deps.simulationMetrics.incrementSimRallySpawnFallback();
     deps.log.info({ playerId, rallyAnchor, spawn: outcome.spawn, distance: outcome.distance }, "rally spawn landed outside the rally radius");
-  }, { ...(requireViableSite ? { requireViableSite: true } : {}), onAiHouseBandPick: (path) => deps.simulationMetrics.incrementSimSpawnAiBand(path) });
+  }, { firstLandingOnly: true, ...(requireViableSite ? { requireViableSite: true } : {}), onAiHouseBandPick: (path) => deps.simulationMetrics.incrementSimSpawnAiBand(path) });
   // A refused first join created nothing, so there is nothing to announce.
   if (requireViableSite && !deps.runtime.hasPlayer(playerId)) return false;
   if (recordSpawnMetric) deps.simulationMetrics.observeSimPreparePlayerLatencyMs("spawn", Date.now() - spawnStartedAt);

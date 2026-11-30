@@ -93,7 +93,6 @@ import { captureSeasonWinnerAtCrowning } from "../season-crowning/season-crownin
 import { finalScoreHistory, restoreScoreHistory } from "../score-history-sampler/score-history-persistence.js";
 import { preparePlayerHandler, joinSeasonHandler } from "./prepare-and-join-player.js";
 import { runPopulationGrowthTick } from "../population-growth-tick/population-growth-tick.js";
-import { LAND_WAITING_HOUSES_INTERVAL_MS, landWaitingHouses } from "../land-waiting-houses/land-waiting-houses.js";
 import { generateSeasonWorld } from "../season-worldgen/season-worldgen.js";
 import { createWorldgenBaselineCache, resolveDockRouteBackfillReader } from "../worldgen-baseline-cache/worldgen-baseline-cache.js";
 import { createActivePlayerIdentityMap, createRecoveredActivePlayerIdentityMap } from "../active-player-identity-map.js";
@@ -860,7 +859,6 @@ export const createSimulationService = async (options: SimulationServiceOptions 
   let watchedMusterTicker: ReturnType<typeof setInterval> | undefined;
   let watchtowerRevealTicker: ReturnType<typeof setInterval> | undefined;
   let populationGrowthTicker: ReturnType<typeof setInterval> | undefined;
-  let landWaitingHousesTicker: ReturnType<typeof setInterval> | undefined;
   let passiveIncomeTicker: ReturnType<typeof setInterval> | undefined;
   let eventLoopWindowMaxMs = 0;
   let latestEventLoopLagMs = 0;
@@ -2166,14 +2164,6 @@ export const createSimulationService = async (options: SimulationServiceOptions 
         if (currentSeasonState.status === "ended") return;
         runPopulationGrowthTick({ runtime, log, trackSync: trackSyncMainThreadTaskWithMetrics });
       }, 60_000);
-      // Online human Houses waiting for a landing site land once one is free (land-waiting-houses.ts).
-      landWaitingHousesTicker = setInterval(() => {
-        try {
-          landWaitingHouses({ runtime, log, deleteCachedSnapshot, simulationMetrics, getSeasonState: () => currentSeasonState }, subscriptionRegistry.subscribedPlayerIds());
-        } catch (error) {
-          log.error({ err: error }, "waiting-House landing tick failed");
-        }
-      }, LAND_WAITING_HOUSES_INTERVAL_MS);
       let territoryAutomationRunning = false;
       territoryAutomationTicker = setInterval(() => {
         if (currentSeasonState.status === "ended") return;
@@ -2478,7 +2468,6 @@ export const createSimulationService = async (options: SimulationServiceOptions 
       if (watchedMusterTicker) clearInterval(watchedMusterTicker);
       if (watchtowerRevealTicker) clearInterval(watchtowerRevealTicker);
       if (populationGrowthTicker) clearInterval(populationGrowthTicker);
-      if (landWaitingHousesTicker) clearInterval(landWaitingHousesTicker);
       if (passiveIncomeTicker) clearInterval(passiveIncomeTicker);
       gcObserver?.disconnect();
       gcPauseObserver.disconnect();
