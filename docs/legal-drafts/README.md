@@ -49,7 +49,7 @@ Publishing is blocked until these markers are filled in.
 | Marker | File | What is needed |
 |---|---|---|
 | `[[EFFECTIVE_DATE]]` | both | The date the pages go live |
-| `[[UK_REPRESENTATIVE]]` | `privacy.html` | Name and address of TIDN AB's UK GDPR representative (UK GDPR Art. 27; added 2026-11-28, review section 4). Required because the game is offered to people in the UK |
+| `[[UK_REPRESENTATIVE]]` | `privacy.html` (left out of the published copy until appointed, 2026-11-28) | Name and address of TIDN AB's UK GDPR representative (UK GDPR Art. 27; added 2026-11-28, review section 4). Required because the game is offered to people in the UK |
 
 **Backblaze, decided 2026-11-27** (the owner): production gets an hourly
 off-site database backup in Backblaze B2 again, beside Hetzner's daily server
@@ -192,16 +192,16 @@ acknowledgement (8c) and saving results (8d).
    cookies; cookies left by earlier builds are deleted at load unless the
    answer is yes. The native apps run no analytics and do not ask. Before
    publishing: the live `packages/client/public/privacy.html` does not yet
-   describe this (the draft does), and the prompt links to it. Staging uses
-   the production measurement id by default and shares
-   `.borderempires.com` cookies with the game, so a yes on staging sets the
-   same cookie for play; set a separate id for staging.
-   **Open:** the game's own sign-up funnel (`client-acquisition-funnel.ts`)
-   stores a random visitor id in the browser (`localStorage`) to count each
-   step once per browser. That is also storage for statistics, so it most
-   likely needs the same consent; gating it would undercount the funnel for
-   visitors who say no. **Question for the lawyer and the owner:** gate it on
-   the same consent, or keep the id for the visit only (no storage)?
+   describe this (the draft does), and the prompt links to it.
+   **Settled 2026-11-28 (owner: "just build the consent"):** the game's own
+   sign-up funnel (`client-acquisition-funnel.ts`), which stores a random
+   visitor id in the browser to count each step once, now follows the same
+   consent. Until the visitor answers, its steps wait in memory; on "No", on
+   withdrawal, and where nobody is asked, the ids it stored are removed. The
+   native apps and staging (`staging.borderempires.com` and the staging
+   previews) run no measurement at all. The funnel now undercounts visitors
+   who say no or leave the page before answering. Other branch previews and
+   localhost still ask, with the production measurement id.
 12. **Hetzner locations.** The location is a setting of the Hetzner provider
     (`location` in `apps/sector-control/src/providers/hetzner/hetzner-server-provider.ts`),
     and the plan allows a fallback location. The privacy draft says sector
@@ -428,7 +428,7 @@ file).
    ending only that sector, is already in the draft.
 6. **Analytics.** Recommended: add a consent prompt before the privacy page is
    published; until then turn analytics off for the web client.
-7. **Google Fonts.** Recommended: serve the fonts from our own server.
+7. **Google Fonts.** Recommended: serve the fonts from our own server. **Done 2026-11-28:** bundled from the Fontsource packages (`packages/client/src/client-fonts/client-fonts.ts`); Google Fonts removed from the privacy page; `client-fonts.test.ts` fails if a Google Fonts host returns.
 8. **Hetzner fallback location.** Recommended: EU locations only.
 9. **Backblaze region.** Settled 2026-11-27: Backblaze is used again for
    hourly production backups, in an EU-region bucket (Netherlands); the
@@ -458,6 +458,17 @@ file).
    registration before sales open).
 3. Finish "What the code and settings must do before sales open", and the
    further code items in the review, section 7.
+**Privacy page published 2026-11-28** (owner): `packages/client/public/privacy.html`
+is `privacy.html` here with the date filled in and the UK representative
+sentence left out until one is appointed. Until the Terms are published too,
+edit both copies together; `client-legal-pages.test.ts` fails when they differ.
+Still required **before the first sale** (both are on this checklist until done):
+appoint the UK representative and put the sentence back (`UK_REPRESENTATIVE`;
+the game is offered in the UK, so the first UK sale needs it), and, once the
+Backblaze backup timer runs, remove "once we switch these backups on" from
+both Backblaze sentences in both copies, since the page must not claim a
+backup that is not running.
+
 4. Move `purchase-terms.html` and `privacy.html` into
    `packages/client/public/`, apply the Terms of Service change, link the
    Terms of Sale from the hosting page and from `support.html`, add a client
