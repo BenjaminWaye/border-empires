@@ -1,81 +1,81 @@
 {
- "round": 4,
- "startedAt": "2026-11-29 12:37",
+ "round": 5,
+ "startedAt": "2026-11-30 11:09",
  "done": {
   "pt-warlord": {
    "score": 6.0,
-   "summary": "Down from 7; assault screen sits there after Confirm attack, result only found in Chronicle",
-   "at": "13:12"
+   "summary": "First fight came at minute 13; wants a camp next to start and an attack in guide step 3",
+   "at": "11:25"
   },
   "pt-optimiser": {
-   "score": 8.0,
-   "summary": "Held 8; Towns list coin 12-14/day vs Economy 17.5-24; wants per-town step-by-step breakdown",
-   "at": "13:23"
+   "score": 7.0,
+   "summary": "Wants reach shown when planning Expand/garrison and a warning before spending on out-of-reach targets",
+   "at": "11:37"
   },
   "pt-achiever": {
    "score": 7.0,
-   "summary": "Up from 6; still wants early achievements (owner declined)",
-   "at": "13:35"
+   "summary": "Wants an achievements/milestones screen (owner earlier said no early achievements)",
+   "at": "11:50"
   },
   "pt-strategist": {
    "score": 6.0,
-   "summary": "Flat at 6; no rival AI within reach in first session; envoy never appeared",
-   "at": "13:49"
+   "summary": "Never met an AI House; wants a rival near the border with one diplomatic moment in 10 min",
+   "at": "12:03"
   },
   "pt-snacker": {
-   "score": 7.0,
-   "summary": "Held 7; 'No food nearby' guide step repeated 3x sending drone to spots without grain/fish",
-   "at": "14:03"
+   "score": 6.0,
+   "summary": "Wants to open zoomed out and a two-tap first drone send, no Sector Open paragraph",
+   "at": "12:19"
   },
   "pt-diplomat": {
-   "score": 6.0,
-   "summary": "Flat at 6; only truce or Swear fealty offered, wants equal 'Propose alliance' with terms + bloc list",
-   "at": "14:15"
+   "score": 7.0,
+   "summary": "Wants a player/AI badge and last-seen on every empire card",
+   "at": "12:31"
   },
   "pt-predator": {
-   "score": 5.0,
-   "summary": "Rerun on fresh season; no rival House found; wants nearest rival on map + battle-result card",
-   "at": "20:05"
+   "score": 6.0,
+   "summary": "Wants a reachable weak target in first 10 min; muster flag stalled 'No target in range'; got vassals just via Demand fealty menu",
+   "at": "12:44"
   },
   "pt-newcomer": {
    "score": 6.0,
-   "summary": "Flat at 6; guide not on screen at landing / hidden by popups; jargon",
-   "at": "20:17"
+   "summary": "Wants each word explained in the guide step that first uses it; hide Integrity/Victory/charges/AFC until reached",
+   "at": "12:57"
   },
   "pt-worldbuilder": {
-   "score": 7.0,
-   "summary": "Held 7; wants a lore codex that unlocks entries as you discover",
-   "at": "20:28"
+   "score": 6.0,
+   "summary": "Wants a photo mode hiding all UI with a free camera",
+   "at": "13:08"
   },
   "pt-oldphone": {
    "score": 6.0,
-   "summary": "Held 6; own territory looks like unclaimed grass in 2D; colour-blind cues",
-   "at": "20:40"
+   "summary": "Small grey/orange text too small; on-map % unreadable green on orange",
+   "at": "13:22"
   },
   "pt-craftseeker": {
-   "score": 6.0,
-   "summary": "Down from 7; mixed voice (feudal vs corporate sci-fi names); wants flavour line per build/tile",
-   "at": "20:52"
+   "score": 7.0,
+   "summary": "Wants distinct hand-drawn building/research icons; Farm Plot vs Manufactory too similar; Manifest icons clash",
+   "at": "13:34"
   },
   "pt-citybuilder": {
-   "score": 7.0,
-   "summary": "Held 7; wants plot-ring planning overlay + demolish/move (guide put beacon on a town plot)",
-   "at": "21:02"
+   "score": 6.0,
+   "summary": "Hit a build wall at ~10 min: next research 40 coin at 13.5 coin/day; only Farm Plots buildable",
+   "at": "13:46"
   },
   "pt-explorer": {
-   "score": 8.0,
-   "summary": "Up from 7; wants zoomed-out world atlas (didn't find the World map)",
-   "at": "21:15"
+   "score": 6.0,
+   "summary": "Drone ran out 6 min in ('next in 3h 55m'); wants faster early recharge or a refund on finds",
+   "at": "13:58"
   },
   "pt-spender": {
    "score": 6.0,
-   "summary": "Up from 5; still nothing to buy (shop on hold)",
-   "at": "21:26"
+   "summary": "Wants a cosmetics-only supporter pack/season pass (owner: no shop for now)",
+   "at": "14:11"
   },
   "pt-grandparent": {
    "score": 5.0,
-   "summary": "Flat at 5; jargon; guide box disappears after Go / Expand To",
-   "at": "21:41"
+   "summary": "Wants every game word explained in plain language or renamed (manpower, garrison, AFC, Manifest, '-4 short')",
+   "at": "14:23"
   }
  }
 }
