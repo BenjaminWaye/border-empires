@@ -148,4 +148,20 @@ describe("PLAYER_UPDATE with zero income", () => {
     expect(state.afcRecovery?.requiredSince).toBe(1_000);
     expect(appendChild).not.toHaveBeenCalled();
   });
+
+  // Regression (review of #3114): losing the last tile mid-session leaves hasOwnedTileInCache true (it only
+  // resets at INIT), so the "Your empire fell" + Redeploy panel reads the server's live landless flag instead.
+  it("records the server's landless flag even while the tile cache still holds an owned tile", () => {
+    stubDocument();
+    const state = createState();
+    state.me = "player-1";
+    state.hasOwnedTileInCache = true;
+    const ws = new FakeWebSocket();
+    bind(state, ws);
+
+    ws.emit("message", { data: JSON.stringify({ type: "PLAYER_UPDATE", incomePerMinute: 0, landless: true }) });
+    expect(state.houseLandless).toBe(true);
+    ws.emit("message", { data: JSON.stringify({ type: "PLAYER_UPDATE", landless: false }) });
+    expect(state.houseLandless).toBe(false);
+  });
 });

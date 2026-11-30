@@ -60,10 +60,10 @@ const buildContext = (options: { siteFree?: () => boolean } = {}) => {
 describe("redeploy counting", () => {
   it("counts each landing after a knock-out and marks its tile batch for recovery", () => {
     const { ctx, redeployBatches, redeploys, loseLanding } = buildContext();
-    respawnIfEliminated(ctx, "player-1", "lock-1");
+    respawnIfEliminated(ctx, "player-1", "lock-1", { requested: true });
     expect(redeploys()).toBe(1);
     loseLanding();
-    respawnIfEliminated(ctx, "player-1", "lock-2");
+    respawnIfEliminated(ctx, "player-1", "lock-2", { requested: true });
     expect(redeploys()).toBe(2);
     expect(redeployBatches()).toBe(2);
   });
@@ -88,12 +88,13 @@ describe("redeploy counting", () => {
     let siteFree = false;
     const { ctx, redeployBatches, redeploys } = buildContext({ siteFree: () => siteFree });
     for (const [key, tile] of ctx.tiles) ctx.tiles.set(key, { ...tile, ownerId: "rival", ownershipState: "SETTLED" });
-    respawnIfEliminated(ctx, "player-1", "lock-1");
+    respawnIfEliminated(ctx, "player-1", "lock-1", { requested: true });
     expect(redeploys()).toBeUndefined();
     siteFree = true;
     ctx.tiles.set(simulationTileKey(10, 12), { x: 10, y: 12, terrain: "LAND" });
-    // The sign-in recovery landing completes the redeploy that was waiting.
-    expect(ensurePlayerHasSpawnTerritory(ctx, "player-1")).toBe(true);
+    // Pressing Redeploy again once a site is free completes the redeploy that was waiting.
+    respawnIfEliminated(ctx, "player-1", "redeploy-2", { requested: true });
+    expect(ctx.tiles.get(simulationTileKey(10, 12))?.ownerId).toBe("player-1");
     expect(redeploys()).toBe(1);
     expect(redeployBatches()).toBe(1);
   });

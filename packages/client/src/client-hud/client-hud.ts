@@ -497,7 +497,7 @@ export const renderClientHud = (deps: HudDeps): void => {
   renderJoinSeasonOverlay({
     state, overlayEl: dom.joinSeasonOverlayEl, renderHud: () => renderClientHud(deps),
     joinSeason: () => sendGameMessage({ type: "JOIN_SEASON" }, "Finish sign-in before joining the Sector Contest."),
-    pushFeed, wsUrl
+    pushFeed, wsUrl, redeployHouse: () => sendGameMessage({ type: "REDEPLOY_HOUSE" }, "Finish sign-in before redeploying.")
   });
   renderSeasonEndOverlay({
     state, overlayEl: dom.seasonEndOverlayEl, renderHud: () => renderClientHud(deps),

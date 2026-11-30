@@ -12,6 +12,8 @@ export interface AfcClientState {
   afcRecovery?: AfcRecoveryState | undefined;
   afcRecoveryPopupOpen?: boolean;
   afcRecoveryDismissedKey?: string;
+  /** PLAYER_UPDATE `landless` (live on the server): the House holds no land and waits for Redeploy. Unknown until the first update. */
+  houseLandless?: boolean | undefined;
   afcUpgradeRuleset: "afc-v1" | undefined;
   afcUpgradeInstallAllowed: boolean | undefined;
   afcInstallationOutcome: string;
@@ -26,6 +28,7 @@ export interface AfcClientState {
 export const createInitialAfcState = (): AfcClientState => ({ afcRecovery: undefined, afcRecoveryPopupOpen: false, afcRecoveryDismissedKey: "", afcUpgradeRuleset: undefined, afcUpgradeInstallAllowed: undefined, afcInstallationOutcome: "", afcInstallationPreviews: {}, forcedTruceCooldownUntil: 0, hijackReadyAt: 0, freeFortsUsed: 0, afcHijacks: [], afcHijackOutcomes: [], afcBreakthroughs: [] });
 const object = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
 export function applyAfcStateMessage(state: Partial<AfcClientState>, payload: Record<string, unknown>): void {
+  if (typeof payload.landless === "boolean") state.houseLandless = payload.landless;
   if (object(payload.afcRecovery)) {
     const raw = payload.afcRecovery;
     if (typeof raw.globalLosses === "number" && Number.isSafeInteger(raw.globalLosses) && raw.globalLosses >= 0) {

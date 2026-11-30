@@ -7,13 +7,12 @@ import { simulationTileKey } from "./seed-state/seed-state.js";
 import { hasBarbarianWithin } from "./spawn-placement/barbarian-proximity.js";
 import type { SpawnSearchLookups } from "./spawn-placement/spawn-placement-index.js";
 import { buildAiHouseBandPreference, type AiHouseBandPath, type AiHouseBandPreference } from "./spawn-placement/ai-house-band.js";
-import { isAiControlledActor } from "./runtime-player-factory.js";
 import { prepareAfcLandingFootprint } from "./afc-landing-footprint/afc-landing-footprint.js";
 import { clearBarbariansAroundAfcLanding } from "./afc-landing-footprint/afc-landing-barbarian-clear.js";
 import { clearWaystationsAroundAfcLanding, withoutLandingWaystation } from "./afc-landing-footprint/afc-landing-waystation-clear.js";
 import { liveTile } from "./afc-landing-footprint/afc-landing-live-tile.js";
 import { backfillMissingHouseModules, rebalanceOverfullAfcs } from "./afc-module-commissioning.js";
-import { createHumanRuntimePlayer } from "./runtime-player-factory.js";
+import { createHumanRuntimePlayer, isAiControlledActor } from "./runtime-player-factory.js";
 import { createEmptyPlayerRuntimeSummary, type PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import type { RuntimePlayer, SimulationTileWireDelta } from "./runtime-types.js";
 import type { CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
@@ -159,7 +158,8 @@ const respawnTileCoords = (spawnTileKey: string): { x?: number; y?: number } => 
   return x !== undefined && y !== undefined && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : {};
 };
 
-export const finalizeRespawnNotice = (ctx: RuntimeRespawnContext, playerId: string, spawnTileKey: string): void => {
+/** `requested`: a Redeploy press, whose knock-out already announced the fall (no second email). */
+export const finalizeRespawnNotice = (ctx: RuntimeRespawnContext, playerId: string, spawnTileKey: string, requested = false): void => {
   const pending = ctx.pendingRespawnNoticeByPlayerId.get(playerId);
   if (!pending) return;
   const player = ctx.players.get(playerId);
@@ -181,9 +181,28 @@ export const finalizeRespawnNotice = (ctx: RuntimeRespawnContext, playerId: stri
       reason: pending.reasonCode,
       ...respawnTileCoords(spawnTileKey),
       ...(pending.fellToPlayerId ? { fellToPlayerId: pending.fellToPlayerId } : {}),
-      ...(pending.withdrawn ? { withdrawn: true } : {})
+      ...(pending.withdrawn ? { withdrawn: true } : {}),
+      ...(requested ? { requested: true } : {})
     })
   });
+};
+
+/**
+ * A human House just lost its last land and waits for its player to press Redeploy. The gateway's
+ * "Empire Fell" email and ops alert go out now, while the player may be offline (no new start yet).
+ */
+const announceKnockOut = (ctx: RuntimeRespawnContext, playerId: string, commandId: string): void => {
+  const pending = ctx.pendingRespawnNoticeByPlayerId.get(playerId);
+  ctx.emitEvent({
+    eventType: "PLAYER_MESSAGE",
+    commandId: `knock-out-notice:${playerId}:${ctx.now()}`,
+    playerId,
+    messageType: "PLAYER_RESPAWNED",
+    payloadJson: JSON.stringify({ reason: "eliminated", awaitingRedeploy: true, ...(pending?.fellToPlayerId ? { fellToPlayerId: pending.fellToPlayerId } : {}) })
+  });
+  ctx.runtimeLogInfo({ type: "player_eliminated", playerId, commandId, isAi: false }, "player eliminated — awaiting redeploy");
+  // Its PLAYER_UPDATE carries landless: true, which opens the client's "Your empire fell" + Redeploy.
+  ctx.emitPlayerStateUpdate({ commandId, playerId });
 };
 
 export type RallySpawnOutcome = {
@@ -204,13 +223,15 @@ export type SpawnTerritoryOptions = {
    * now. Backs the Sector board's "full" state (landing-site-probe.ts).
    */
   probeOnly?: boolean;
+  /** Sign-in/join: land only a House with no runtime record yet (owner, 2026-11-29: redeploy is the player's choice). */
+  firstLandingOnly?: boolean;
   /** Counts which AI House band rule placed a human landing (sim_spawn_ai_band_*_total). */
   onAiHouseBandPick?: (path: AiHouseBandPath) => void;
 };
 
-// Human landings through here (first join, login recovery, waiting Houses)
+// Human landings through here (first join and sign-in)
 // prefer a site 20-35 tiles from the nearest AI House (ai-house-band.ts); a
-// rally anchor still wins. AI Houses and the knock-out respawn paths keep the farthest-site pick.
+// rally anchor still wins. AI Houses and Redeploy landings (respawnIfEliminated) keep the farthest-site pick.
 const aiHouseBandFor = (ctx: RuntimeRespawnContext, playerId: string, options: SpawnTerritoryOptions): { onPick?: (path: AiHouseBandPath) => void } | undefined => {
   const player = ctx.players.get(playerId);
   if (player && isAiControlledActor(playerId, player.isAi)) return undefined;
@@ -229,6 +250,9 @@ export const ensurePlayerHasSpawnTerritory = (
 ): boolean => {
   if (options.probeOnly) return ctx.tiles.size > 0 && Boolean(findStarterSpawn(ctx, playerId, landingBlockedTileKeys(ctx), rallyAnchor, true).spawn);
   let player = ctx.players.get(playerId);
+  // Sign-in and join land a House only once: a human House already in the contest lands again
+  // only when its player presses Redeploy (REDEPLOY_HOUSE, respawnIfEliminated).
+  if (options.firstLandingOnly && player && !player.isAi) return false;
   // Chosen before the player record exists, so a refused first join leaves no trace.
   let viableSite: { x: number; y: number } | undefined;
   // An unloaded world (no tiles) falls through to the guard below instead of reading as "no site".
@@ -383,14 +407,24 @@ const countRedeploy = (player: { redeploys?: number }): void => {
   player.redeploys = (player.redeploys ?? 0) + 1;
 };
 
-/** `voluntary`: the House chose Withdraw and redeploy, which lands the same way but is not counted as a redeploy. */
-export const respawnIfEliminated = (ctx: RuntimeRespawnContext, playerId: string, commandId: string, options?: { voluntary?: boolean }): void => {
+/**
+ * `voluntary`: the House chose Withdraw and redeploy, which lands the same way but is not counted as a redeploy.
+ * `requested`: the player pressed Redeploy (REDEPLOY_HOUSE). A human House never lands otherwise: a knock-out
+ * leaves it landless until its player chooses to redeploy (owner, 2026-11-29). AI Houses still land at once.
+ */
+export const respawnIfEliminated = (
+  ctx: RuntimeRespawnContext, playerId: string, commandId: string, options?: { voluntary?: boolean; requested?: boolean }
+): void => {
   const actor = ctx.players.get(playerId);
   if (!actor) return;
   // Holding ground: commission a replacement or explicitly withdraw.
   if (ctx.summaryForPlayer(playerId).territoryTileKeys.size > 0) return;
   if (!actor.isAi && !ctx.pendingRespawnNoticeByPlayerId.has(playerId)) {
     preparePlayerRespawnNotice(ctx, playerId, "eliminated", commandId, { wasOnline: true });
+  }
+  if (!isAiControlledActor(playerId, actor.isAi) && options?.voluntary !== true && options?.requested !== true) {
+    announceKnockOut(ctx, playerId, commandId);
+    return;
   }
 
   const barbTileCount = ctx.summaryForPlayer("barbarian-1").territoryTileKeys.size;
@@ -429,7 +463,7 @@ export const respawnIfEliminated = (ctx: RuntimeRespawnContext, playerId: string
   // An opening package includes the AFC baseline once, never another starting-capital refill.
   actor.manpower = landingManpower + (ctx.playerManpowerCap ? TOWN_MANPOWER_BY_TIER.SETTLEMENT.cap : 0);
   actor.manpowerCapSnapshot = ctx.playerManpowerCap?.(actor) ?? STARTING_CAPITAL_MANPOWER_CAP + TOWN_MANPOWER_BY_TIER.SETTLEMENT.cap;
-  finalizeRespawnNotice(ctx, playerId, respawnedTileKey);
+  finalizeRespawnNotice(ctx, playerId, respawnedTileKey, options?.requested === true);
   ctx.emitEvent({
     eventType: "TILE_DELTA_BATCH",
     commandId: respawnCommandId,

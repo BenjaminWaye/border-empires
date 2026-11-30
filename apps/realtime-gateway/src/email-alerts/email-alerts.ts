@@ -375,19 +375,17 @@ export const createEmailAlertService = (options: EmailAlertServiceOptions): Emai
     },
     sendEmpireFellAlert(input) {
       // Rare and decisive, so it skips the hourly throttle like truce offers.
+      const fell = input.captorName ? `Your empire fell to ${input.captorName}.` : "Your empire lost its last territory.";
+      const start = typeof input.x === "number" && typeof input.y === "number" ? { x: input.x, y: input.y } : undefined;
       return send(input.recipientPlayerId, "empireFell", (recipient) =>
         formatBrandedEmail(appUrl, {
           ...recipient,
           subject: "Your empire fell in Border Empires",
           eyebrow: "Border Empires — Empire Fell",
           headline: "Your Empire Fell",
-          body: [
-            input.captorName ? `Your empire fell to ${input.captorName}.` : "Your empire lost its last territory.",
-            `You've been given a new start at ${input.x}, ${input.y}.`
-          ],
-          highlight: { label: "New Start", value: `${input.x}, ${input.y}` },
-          linkUrl: `${appUrl}/?x=${input.x}&y=${input.y}`,
-          linkLabel: "Go to New Start"
+          ...(start
+            ? { body: [fell, `You've been given a new start at ${start.x}, ${start.y}.`], highlight: { label: "New Start", value: `${start.x}, ${start.y}` }, linkUrl: `${appUrl}/?x=${start.x}&y=${start.y}`, linkLabel: "Go to New Start" }
+            : { body: [fell, "Sign in and press Redeploy to land somewhere new."], linkLabel: "Redeploy" })
         }), { bypassRateLimit: true });
     },
     sendSeasonStartAlert(input) {
