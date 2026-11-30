@@ -3,6 +3,7 @@
 // spawn-placement counters: auth_recovery respawns, rally-linked spawns and
 // which AI House band rule placed a human join.
 import type { AiHouseBandPath } from "../spawn-placement/ai-house-band.js";
+import type { RespawnMetricHookKey, SimulationRuntimeOptions } from "../runtime-types.js";
 
 export const createAuthRecoveryMetrics = () => {
   let simAuthRecoveryRespawnTotal = 0;
@@ -50,8 +51,8 @@ export const createAuthRecoveryMetrics = () => {
       incrementSimRallySpawnFallback: (): void => {
         simRallySpawnFallbackTotal += 1;
       },
-      // One per human join placed by the AI House band rule (ai-house-band.ts):
-      // in the 20-35 band, nearest-to-band fallback, or no AI House on the map.
+      // One per human landing (a join or a knock-out re-landing) placed by the AI House band
+      // rule (ai-house-band.ts): in the 20-35 band, nearest-to-band fallback, or no AI House on the map.
       // A rising nearest_band share means the roster has no sites in the band.
       incrementSimSpawnAiBand: (path: AiHouseBandPath): void => {
         if (path === "band") simSpawnAiBandHitTotal += 1;
@@ -61,3 +62,12 @@ export const createAuthRecoveryMetrics = () => {
     }
   };
 };
+
+type AuthRecoveryIncrements = ReturnType<typeof createAuthRecoveryMetrics>["increments"];
+
+/** The runtime's respawn callbacks, fed into these counters (SimulationRuntimeOptions). */
+export const runtimeRespawnMetricHooks = (metrics: AuthRecoveryIncrements): Required<Pick<SimulationRuntimeOptions, RespawnMetricHookKey>> => ({
+  onAuthRecoveryRespawn: () => { metrics.incrementSimAuthRecoveryRespawn(); },
+  onAuthRecoveryRespawnGuarded: () => { metrics.incrementSimAuthRecoveryRespawnGuarded(); },
+  onSpawnAiBandPick: (path) => { metrics.incrementSimSpawnAiBand(path); }
+});
