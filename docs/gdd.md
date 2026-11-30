@@ -131,6 +131,9 @@ self-contained and fair.
   always "high". It is rated low, moderate or high from the contest's day and
   the largest House's size, each with one terse line; only moderate and high
   suggest waiting.
+  *Decided 2026-11-30 (owner):* a player joining a running contest lands
+  20-35 tiles from the nearest AI House, so they meet a House in their first
+  session, instead of as far from every empire as the map allows.
 - **No landing site, no join.** If the map has no viable site, joining is
   closed and the player's place in the next contest is reserved.
   *Decided 2026-11-27 (owner):* a viable site is one whose opening reach is
