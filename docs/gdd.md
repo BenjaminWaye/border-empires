@@ -179,6 +179,14 @@ self-contained and fair.
   every player's Sector Map and anyone may land, unless its backers choose
   private, which is expected to be rare. Open campaigns are not built yet;
   every hosted sector is private until they are.
+- **Open campaign details** (decided 2026-11-30, owner, asked by the Sector
+  Map session): the host picks on the order form with **Open** preselected,
+  fixed once paid. Anyone may land in an open sector without an invite,
+  guests on the web included; the apps stay public-sector only. A private
+  sector earns no galaxy holdings. Built for **1,000 open sectors at once**:
+  the hosting service serves the listing in one response, and the map is a
+  **zoomable galaxy that groups sectors into clusters**, splitting as the
+  player zooms in ([`sector-map-plan.md`](sector-map-plan.md) §8).
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
   whether to pay for a second free sector.

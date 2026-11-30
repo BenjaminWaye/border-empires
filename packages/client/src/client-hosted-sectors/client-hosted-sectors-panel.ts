@@ -425,7 +425,8 @@ export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAut
       sectorId: sector.sectorId,
       state: sector.state,
       title: hostedSectorTitle(sector),
-      ...(sector.boardUrl && isAllowedHostedSectorBoardUrl(sector.boardUrl, deps.pageIsLocal, sector.sectorId) ? { boardUrl: sector.boardUrl } : {})
+      ...(sector.boardUrl && isAllowedHostedSectorBoardUrl(sector.boardUrl, deps.pageIsLocal, sector.sectorId) ? { boardUrl: sector.boardUrl } : {}),
+      ...(sector.board ? { board: sector.board } : {})
     }));
   });
   document.addEventListener("click", (event) => {
