@@ -15,6 +15,9 @@ import { createHostingReconciler } from "../hosting-service/hosting-reconciler.j
 import { createHostingService, type HostingAccount } from "../hosting-service/hosting-service.js";
 import type { HostingStore } from "../hosting-store/hosting-store.js";
 import { registerHostingRoutes, type HostingRoutesDeps } from "../http-routes/hosting-routes.js";
+import { registerSectorListingRoutes } from "../http-routes/sector-listing-routes.js";
+import type { SectorBoardCacheOptions } from "../sector-boards/sector-board-cache.js";
+import { createSectorListingService } from "../sector-boards/sector-listing-service.js";
 import type { HostingAlert, PaymentProvider, ServerProvider } from "../providers/providers.js";
 import { createSectorTicketSigner } from "../sector-ticket/sector-ticket-signer.js";
 
@@ -27,6 +30,10 @@ export type SectorControlAppOptions = {
   verifyIdToken: (token: string) => Promise<HostingAccount | undefined>;
   parsePaymentWebhook: HostingRoutesDeps["parsePaymentWebhook"];
   reconcileIntervalMs: number;
+  /** How often every open sector's board is read for the listing (sector-boards/). Default a minute. */
+  boardRefreshIntervalMs?: number;
+  /** For tests and the load test: how boards are read. */
+  boardCache?: SectorBoardCacheOptions;
   alert?: HostingAlert;
   /** Where results are saved before a server is deleted (plan step 8d). */
   results?: HostedResultsStore;
@@ -41,7 +48,7 @@ const ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** Random, lowercase, URL-safe. 36 symbols: each byte is reduced without a noticeable bias for ids of this size. */
 export const randomId = (length: number): string => Array.from(randomBytes(length), (byte) => ID_ALPHABET[byte % ID_ALPHABET.length]).join("");
 
-export const createSectorControlApp = (options: SectorControlAppOptions): { app: FastifyInstance; runReconcilerOnce: () => Promise<void>; startReconciler: () => void; close: () => Promise<void> } => {
+export const createSectorControlApp = (options: SectorControlAppOptions): { app: FastifyInstance; runReconcilerOnce: () => Promise<void>; refreshBoardsOnce: () => Promise<void>; startReconciler: () => void; close: () => Promise<void> } => {
   const app = Fastify({ logger: options.logger ?? false });
   const now = options.now ?? (() => Date.now());
   // Until an alert channel is wired (Slack, in a later PR), alerts go to the log at error level so they are not lost.
@@ -50,8 +57,10 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
     ? createHostingMailer({ store: options.store, outbox: options.email.outbox, alert, appUrl: options.email.appUrl, now,
       ...(options.email.transport ? { transport: options.email.transport } : {}), ...(options.email.terms ? { terms: options.email.terms } : {}) })
     : undefined;
+  const listing = createSectorListingService({ store: options.store, ...(options.boardCache ? { board: options.boardCache } : {}) });
   const service = createHostingService({
     store: options.store, payment: options.payment, alert, config: options.config, now, newId: randomId,
+    boardFor: (sectorId) => listing.boardFor(sectorId),
     signTicket: createSectorTicketSigner({ privateKeyPem: options.ticketPrivateKeyPem, now }),
     // Runs after the purchase or join is stored: a failure here must not turn that success into an error.
     ...(mailer
@@ -95,8 +104,19 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
     parsePaymentWebhook: options.parsePaymentWebhook,
     onWebhookRejected: () => { app.log.warn("hosting payment webhook rejected: signature did not verify"); }
   });
-  app.get("/hosting/health", async () => ({ ok: true, salesEnabled: options.config.salesEnabled, sectors: options.store.countSectorsByState() }));
+  registerSectorListingRoutes(app, listing);
+  app.get("/hosting/health", async () => ({ ok: true, salesEnabled: options.config.salesEnabled, sectors: options.store.countSectorsByState(), boards: listing.stats() }));
 
+  let boardTimer: NodeJS.Timeout | undefined;
+  const refreshBoardsOnce = async (): Promise<void> => {
+    try {
+      await listing.refresh();
+      const stats = listing.stats();
+      if (stats.lastPassFailures > 0) app.log.warn({ sectorBoards: stats }, "sector boards not read");
+    } catch (error) {
+      app.log.error({ err: error }, "sector board pass failed");
+    }
+  };
   let timer: NodeJS.Timeout | undefined;
   let running = false;
   const runReconcilerOnce = async (): Promise<void> => {
@@ -114,13 +134,19 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
   return {
     app,
     runReconcilerOnce,
+    refreshBoardsOnce,
     startReconciler: () => {
+      if (!boardTimer) {
+        boardTimer = setInterval(() => { void refreshBoardsOnce(); }, options.boardRefreshIntervalMs ?? 60_000);
+        void refreshBoardsOnce();
+      }
       if (timer) return;
       timer = setInterval(() => { void runReconcilerOnce(); }, options.reconcileIntervalMs);
       void runReconcilerOnce();
     },
     close: async () => {
       if (timer) clearInterval(timer);
+      if (boardTimer) clearInterval(boardTimer);
       await app.close();
     }
   };

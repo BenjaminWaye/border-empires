@@ -56,6 +56,7 @@ describe("weak-neighbour re-check in the alliance review", () => {
       seededAiPlayerIds: new Set(ais),
       hasLiveSocket: () => false,
       alliesOf: (id) => (ais.includes(id) ? ["ally"] : id === "ally" ? ais : []),
+      isLiegeOf: () => false,
       pendingBreaksOf: () => [],
       fetchLeaderboard: async () => ({ tiles: [...ais.map((id) => ({ id, tiles: 100 })), { id: "ally", tiles: 40 }] }),
       playerName: (id) => id,

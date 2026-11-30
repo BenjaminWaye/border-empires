@@ -55,6 +55,12 @@ export type SectorRecord = {
   lastError?: string;
   /** The host's consent when ordering in full. A split-funded sector keeps one per share instead. */
   consent?: ConsentRecord;
+  /**
+   * "open": listed for every player on the Sector Map and joinable without an invite
+   * (owner decision 2026-11-30, docs/sector-map-plan.md §8). Absent means private: members only,
+   * as every hosted sector is until open landing is built; no order sets it yet.
+   */
+  visibility?: "open";
 };
 
 /**
@@ -139,6 +145,8 @@ export interface HostingStore {
   liveSectorForHost(hostUid: string): SectorRecord | undefined;
   listSectorsInStates(states: readonly SectorState[]): SectorRecord[];
   listSectorsForAccount(accountUid: string): SectorRecord[];
+  /** Open sectors with a server address: the ones whose public board is read (board cache) and that may be listed. */
+  listSectorsWithBoards(): SectorRecord[];
   countSectorsByState(): Record<SectorState, number>;
 
   /** Returns false when the account was already a member. */

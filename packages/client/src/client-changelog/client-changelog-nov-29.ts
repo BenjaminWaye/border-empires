@@ -1,5 +1,6 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { FEALTY_ONLY_ENTRY } from "./client-changelog-fealty-only.js";
+import { FEALTY_SURVIVAL_ENTRY } from "./client-changelog-fealty-survival.js";
 import { F15_R4_SWEEP_ENTRY } from "./client-changelog-f15-r4-sweep.js";
 import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
 import { STARTING_COLOUR_ENTRY } from "./client-changelog-starting-colour.js";
@@ -72,7 +73,18 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   { ...STARTING_COLOUR_ENTRY, createdAt: 1796034123317, },
+  FEALTY_SURVIVAL_ENTRY,
   { ...TWO_D_NOTICE_AUTO_DISMISS_ENTRY, createdAt: 1796035016484, },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796038416508,
+    title: "Your hosted sectors' boards load in one request",
+    why: "The sector list fetched the board of every hosted sector you belong to from each sector's own server, which does not hold up once there are many sectors.",
+    changes: [
+      "The hosting service now sends each open hosted sector's House count and standings with your list of sectors",
+      "Only a sector it has not read yet is fetched from that sector's own server"
+    ]
+  },
   {
     introducedIn: "2026.11.30",
     createdAt: 1796069382194,
@@ -82,5 +94,5 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Houses you haven't met still show in Diplomacy with their size, but read \"Meet them first\" instead of opening a deal",
       "See a House's land, or fight it, before offering it a truce, fealty or a trade; answering an offer it sent you still works"
     ]
-  },
+  }
 ];
