@@ -172,10 +172,18 @@ self-contained and fair.
   the same map switches sectors in game. A House left behind stays and plays
   on. With only one contest running, there is no map and the player goes
   straight into it. In the fiction a funded sector is an ordinary Sector
-  campaign: paying is how Houses make the Court open more of them. Its
-  backers may keep it private: then it shows only to its members and its
-  win probably earns no galaxy holdings (direction 2026-11-28; an open
-  funded campaign, listed for everyone, is not built).
+  campaign: paying is how Houses make the Court open more of them.
+- **Open or private funded sectors** (decided 2026-11-30): the host picks on
+  the order form, with **Open** preselected, and the choice is fixed once
+  paid. An open sector is listed on every player's Sector Map and anyone may
+  land without an invite, guests on the web included; its winner counts in
+  the galaxy (Planet, Outposts, Stipends). A private sector shows only to its
+  members and earns no galaxy holdings. The target is **1,000 open sectors
+  at once**: the listing comes from the hosting service in one response,
+  and the map is a **zoomable galaxy that groups sectors into clusters**,
+  splitting as the player zooms in. Open landing, the order-form choice,
+  galaxy credit and the clustered map are not built yet
+  ([`sector-map-plan.md`](sector-map-plan.md) §8).
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
   whether to pay for a second free sector.
