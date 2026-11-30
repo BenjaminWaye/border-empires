@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  TWO_D_NOTICE_AUTO_DISMISS_MS,
   resetRendererFallbackNotice,
   showRendererFallbackNotice,
   showTwoDimensionalModeNotice
@@ -19,6 +20,63 @@ describe("2D mode notice", () => {
     showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
     expect(noticeText()).toContain("You're playing on the 2D map");
     expect(noticeText()).toContain("Settings → Gameplay → Map Renderer");
+  });
+
+  // UI review 2026-11-30: on phones the notice sat on the guide's first card until closed.
+  describe("auto-dismiss", () => {
+    const notice = (): HTMLElement | null => document.getElementById("be-renderer-fallback-notice");
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it("goes away on its own after the visible countdown", () => {
+      showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
+      expect(notice()?.getAttribute("role")).toBe("status");
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS - 1);
+      expect(notice()).not.toBeNull();
+      vi.advanceTimersByTime(1);
+      expect(notice()).toBeNull();
+    });
+
+    it("pauses under a pointer or focus and restarts the full count on leave", () => {
+      showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
+      notice()?.dispatchEvent(new Event("pointerenter"));
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS * 2);
+      expect(notice()).not.toBeNull();
+      notice()?.dispatchEvent(new Event("pointerleave"));
+      notice()?.dispatchEvent(new Event("focusin"));
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS * 2);
+      expect(notice()).not.toBeNull();
+      notice()?.dispatchEvent(new Event("focusout"));
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS);
+      expect(notice()).toBeNull();
+    });
+
+    it("does not count down while the page is hidden", () => {
+      let visibility: DocumentVisibilityState = "hidden";
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+      try {
+        showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
+        vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS * 2);
+        expect(notice()).not.toBeNull();
+        visibility = "visible";
+        document.dispatchEvent(new Event("visibilitychange"));
+        vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS);
+        expect(notice()).toBeNull();
+      } finally {
+        delete (document as { visibilityState?: unknown }).visibilityState;
+      }
+    });
+  });
+
+  it("keeps a 3D failure banner up: it carries the reason", () => {
+    vi.useFakeTimers();
+    try {
+      showRendererFallbackNotice("WebGL context lost");
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS * 2);
+      expect(noticeText()).toContain("WebGL context lost");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("its button switches to 3D", () => {
