@@ -19,14 +19,16 @@ describe("Settings > Gameplay", () => {
   });
 
   it("leaves invites and sector switching to the hub", () => {
-    expect(settingsGameplayPageHtml(gameplayState)).not.toContain("data-hosted-sectors-open");
+    expect(settingsGameplayPageHtml(gameplayState)).not.toContain("data-sector-map-open");
     expect(settingsGameplayPageHtml(gameplayState)).not.toContain("data-rally-link-open");
   });
 
   it("shows no trace of hosted sectors until the build turns them on", () => {
     expect(hostedSectorsButtonHtml({ authSessionReady: true }, false)).toBe("");
     expect(hostedSectorsButtonHtml({ authSessionReady: false }, true)).toBe("");
-    expect(hostedSectorsButtonHtml({ authSessionReady: true }, true)).toContain("data-hosted-sectors-open");
+    // The hub's Sectors button opens the Sector Map (docs/sector-map-plan.md §6.1), which falls back to "My sectors".
+    expect(hostedSectorsButtonHtml({ authSessionReady: true }, true)).toContain("data-sector-map-open");
+    expect(hostedSectorsButtonHtml({ authSessionReady: true }, true)).toContain(">Sectors<");
   });
 
   it("uses the custom toggle and slider for every checkbox and range", () => {

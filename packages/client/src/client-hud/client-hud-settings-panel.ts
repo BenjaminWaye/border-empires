@@ -162,7 +162,7 @@ export const rallyLinkButtonHtml = (state: Pick<ClientState, "authSessionReady">
 
 export const hostedSectorsButtonHtml = (state: Pick<ClientState, "authSessionReady">, enabled: boolean): string =>
   state.authSessionReady && enabled
-    ? `<button type="button" class="panel-btn" data-hosted-sectors-open title="Switch between the public sector and private Sector Contests">My sectors</button>`
+    ? `<button type="button" class="panel-btn" data-sector-map-open title="Switch between the public sector and private Sector Contests">Sectors</button>`
     : "";
 
 export const settingsGameplayPageHtml = (state: Pick<ClientState, "authEmail" | "autoSettle" | "photoModeActive">): string => `

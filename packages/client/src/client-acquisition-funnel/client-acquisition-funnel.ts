@@ -1,4 +1,9 @@
-// Anonymous pre-login funnel for /admin/players/insights:
+// Anonymous pre-login funnel for /admin/players/insights. It stores a visitor
+// id in the browser, so it runs only with the visitor's consent, the same one
+// Google Analytics needs (client-analytics-consent.ts; plan step 8f): until
+// the visitor answers, steps wait in memory, are sent on "Yes" and dropped on
+// "No". Where nobody is asked (the native apps, staging) it does not run.
+//
 //
 //   visit -> auth_form_shown -> auth_method_clicked -> sign_up
 //
@@ -12,7 +17,7 @@
 // listener and button listeners instead of threading hooks through
 // client-auth-flow.ts. Best-effort throughout — nothing here may throw into,
 // or delay, sign-in.
-import type { AnalyticsSource } from "../client-analytics-consent/client-analytics-consent.js";
+import type { AnalyticsConsent, AnalyticsConsentController, AnalyticsSource } from "../client-analytics-consent/client-analytics-consent.js";
 import { logEvent } from "firebase/analytics";
 import { onAuthStateChanged, type Auth } from "firebase/auth";
 
@@ -27,7 +32,7 @@ export const KNOWN_PLAYER_STORAGE_KEY = "be:funnel-known-player";
 const FIREBASE_USER_KEY_PREFIX = "firebase:authUser:";
 
 export type AcquisitionFunnelEnv = {
-  storage: Pick<Storage, "getItem" | "setItem" | "length" | "key"> | undefined;
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem" | "length" | "key"> | undefined;
   sendBeacon: (url: string, body: string) => void;
   randomId: () => string;
   locationHost: string;
@@ -54,9 +59,31 @@ const hasPersistedFirebaseUser = (storage: AcquisitionFunnelEnv["storage"]): boo
     return false;
   }, false);
 
-export const createAcquisitionFunnel = (endpoint: string, env: AcquisitionFunnelEnv): AcquisitionFunnel => {
+/**
+ * Removes what the funnel keeps in the browser. Run without consent (at
+ * start, on "No", where nobody is asked), so a withdrawal, or an id stored by
+ * an earlier build, does not leave an identifier behind.
+ */
+export const forgetFunnelStorage = (storage: AcquisitionFunnelEnv["storage"]): void => {
+  safe(() => {
+    storage?.removeItem(VISITOR_ID_STORAGE_KEY);
+    storage?.removeItem(KNOWN_PLAYER_STORAGE_KEY);
+  }, undefined);
+};
+
+/** The visitor's answer now, and a way to hear the next one. */
+export type FunnelConsent = { choice: () => AnalyticsConsent | undefined; onChange: (listener: (choice: AnalyticsConsent) => void) => void };
+
+/** Steps of this page that wait for an answer: one of each at most, so it cannot grow. */
+const MAX_WAITING_STEPS = 4;
+
+export const createAcquisitionFunnel = (endpoint: string, env: AcquisitionFunnelEnv, consent: FunnelConsent): AcquisitionFunnel => {
   const sentThisPage = new Set<AcquisitionStep>();
+  let waiting: Array<{ step: AcquisitionStep; detail: AcquisitionDetail }> = [];
   let ephemeralVisitorId: string | undefined;
+  // Signed in on this page: an existing player, remembered here until there is consent to keep the note.
+  let knownThisPage = false;
+  if (consent.choice() !== "granted") forgetFunnelStorage(env.storage);
   const visitorId = (): string => {
     const stored = safe(() => env.storage?.getItem(VISITOR_ID_STORAGE_KEY) ?? null, null);
     if (stored) return stored;
@@ -66,16 +93,44 @@ export const createAcquisitionFunnel = (endpoint: string, env: AcquisitionFunnel
     return fresh;
   };
   const isKnownPlayer = (): boolean =>
-    safe(() => env.storage?.getItem(KNOWN_PLAYER_STORAGE_KEY) === "1", false) || hasPersistedFirebaseUser(env.storage);
+    knownThisPage || safe(() => env.storage?.getItem(KNOWN_PLAYER_STORAGE_KEY) === "1", false) || hasPersistedFirebaseUser(env.storage);
+  const keepKnownPlayerNote = (): void => {
+    if (knownThisPage) safe(() => env.storage?.setItem(KNOWN_PLAYER_STORAGE_KEY, "1"), undefined);
+  };
+
+  const send = (step: AcquisitionStep, detail: AcquisitionDetail): void => {
+    if (sentThisPage.has(step)) return;
+    if (step !== "sign_up" && isKnownPlayer()) return;
+    sentThisPage.add(step);
+    safe(() => env.sendBeacon(endpoint, JSON.stringify({ visitorId: visitorId(), step, detail })), undefined);
+  };
+  consent.onChange((answer) => {
+    const steps = waiting;
+    waiting = [];
+    if (answer === "granted") {
+      // An existing player who says yes after signing in is not counted as a new visitor.
+      keepKnownPlayerNote();
+      for (const { step, detail } of steps) send(step, detail);
+    } else {
+      forgetFunnelStorage(env.storage);
+    }
+  });
 
   return {
     report: (step, detail = {}) => {
-      if (sentThisPage.has(step)) return;
-      if (step !== "sign_up" && isKnownPlayer()) return;
-      sentThisPage.add(step);
-      safe(() => env.sendBeacon(endpoint, JSON.stringify({ visitorId: visitorId(), step, detail })), undefined);
+      const answer = consent.choice();
+      if (answer === "denied") return;
+      if (answer === "granted") {
+        send(step, detail);
+        return;
+      }
+      if (!waiting.some((entry) => entry.step === step) && waiting.length < MAX_WAITING_STEPS) waiting.push({ step, detail });
     },
-    markKnownPlayer: () => safe(() => env.storage?.setItem(KNOWN_PLAYER_STORAGE_KEY, "1"), undefined),
+    // A note in the browser for the funnel only, so it is kept only with consent.
+    markKnownPlayer: () => {
+      knownThisPage = true;
+      if (consent.choice() === "granted") keepKnownPlayerNote();
+    },
     isKnownPlayer
   };
 };
@@ -110,14 +165,21 @@ export type StartAcquisitionFunnelDeps = {
   firebaseAuth: Auth | undefined;
   /** Read per event: undefined without the player's consent. */
   analytics: AnalyticsSource;
+  /** Undefined where nobody is asked (native apps, staging): the funnel then does not run. */
+  consent: AnalyticsConsentController | undefined;
   wsUrl: string;
   methodButtons: Array<{ button: HTMLElement; method: string }>;
 };
 
 export const startClientAcquisitionFunnel = (deps: StartAcquisitionFunnelDeps): void => {
   safe(() => {
+    const { consent } = deps;
     const env = browserEnv();
-    const funnel = createAcquisitionFunnel(`${serverHttpOriginFromWsUrl(deps.wsUrl)}/api/funnel`, env);
+    if (!consent) {
+      forgetFunnelStorage(env.storage);
+      return;
+    }
+    const funnel = createAcquisitionFunnel(`${serverHttpOriginFromWsUrl(deps.wsUrl)}/api/funnel`, env, consent);
     activeFunnel = funnel;
     const logGa = (name: string, params: Record<string, string>): void => {
       const analytics = deps.analytics();

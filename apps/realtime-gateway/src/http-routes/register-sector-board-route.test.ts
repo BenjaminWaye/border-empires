@@ -46,11 +46,12 @@ describe("GET /sector/board", () => {
     const overall = Array.from({ length: 7 }, (_, index) => ({ rank: 7 - index, name: `House ${7 - index}`, score: (index + 1) * 10, id: `p${index}` }));
     registerSectorBoardRoute(app, {
       store: new InMemorySectorWaitlistStore(),
-      getOccupancy: async () => ({ seasonId: "season-9", status: "active", playerIds: [], startedAt: 1_000, standings: overall }),
+      getOccupancy: async () => ({ seasonId: "season-9", status: "active", playerIds: [], startedAt: 1_000, standings: overall, leaderTiles: 640 }),
       maxHouses: () => 100
     });
     const body = (await app.inject({ method: "GET", url: "/sector/board" })).json();
     expect(body.startedAt).toBe(1_000);
+    expect(body.leaderTiles).toBe(640);
     expect(body.standings).toEqual([
       { rank: 1, name: "House 1", score: 70 },
       { rank: 2, name: "House 2", score: 60 },
