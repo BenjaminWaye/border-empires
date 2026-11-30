@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -22,5 +23,6 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Land here on another sector lands you there without asking again",
       "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
     ]
-  }
+  },
+  EXPLAIN_FIRST_SIGHT_ENTRY
 ];

@@ -9,6 +9,8 @@
 // Any press elsewhere (a pan, a wheel zoom, another tile, a menu button) hides
 // it; the selection itself stays armed, so re-tapping the tile still confirms.
 
+import { firstSightCostKey, firstSightLabelKey, setFirstSight } from "../client-hud-explain/client-hud-explain-terms.js";
+
 export type ConfirmOffer = {
   label: string;
   cost?: string | undefined;
@@ -95,11 +97,13 @@ export const createTapConfirmButton = (doc: Document = document): TapConfirmButt
     const label = doc.createElement("span");
     label.className = "tap-confirm-label";
     label.textContent = action.label;
+    setFirstSight(label, firstSightLabelKey(action.label));
     el.appendChild(label);
     if (action.cost) {
       const cost = doc.createElement("span");
       cost.className = "tap-confirm-cost";
       cost.textContent = action.cost;
+      setFirstSight(cost, firstSightCostKey(action.cost));
       el.appendChild(cost);
     }
     el.disabled = Boolean(action.disabled);

@@ -319,7 +319,7 @@ describe("town screen", () => {
     expect(bar.startsWith('<button type="button" class="v2t-act v2t-act-primary" data-hud-v2-action="settle_land" data-target-key="6,5"')).toBe(true);
     expect(bar).toContain(">Garrison<small>30 coin, 10 manpower</small>");
     const blocked = regions(frontierSupport, act("settle_land", { label: "Garrison", disabled: true, disabledReason: "Need 10 manpower" }));
-    expect(blocked).toContain('data-target-key="6,5" disabled title="Need 10 manpower">Garrison<small>Need 10 manpower</small>');
+    expect(blocked).toContain('data-target-key="6,5" disabled title="Need 10 manpower" data-first-sight="garrison">Garrison<small>Need 10 manpower</small>');
     // With the town itself selected, a stale focus view never puts a Garrison on the bar.
     expect(regions(town, act("settle_land", { label: "Garrison" }))).not.toContain('data-hud-v2-action="settle_land"');
   });
