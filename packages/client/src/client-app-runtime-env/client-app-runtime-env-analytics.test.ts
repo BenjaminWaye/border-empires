@@ -34,6 +34,21 @@ describe("starting analytics", () => {
     expect(setup.analytics()).toBeDefined();
   });
 
+  it("runs no analytics and asks nothing on staging", () => {
+    const original = Object.getOwnPropertyDescriptor(window, "location");
+    Object.defineProperty(window, "location", { value: { ...window.location, hostname: "staging.borderempires.com" }, configurable: true });
+    try {
+      window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, JSON.stringify({ choice: "granted", at: 1 }));
+      const setup = createClientFirebaseSetup();
+      expect(setup.analyticsConsent).toBeUndefined();
+      expect(getAnalytics).not.toHaveBeenCalled();
+    } finally {
+      // Put the real Location back (assign, reload and replace included) for the tests after this one.
+      if (original) Object.defineProperty(window, "location", original);
+      else Reflect.deleteProperty(window, "location");
+    }
+  });
+
   it("starts it at load after an earlier yes, and not after a no", () => {
     window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, JSON.stringify({ choice: "denied", at: 1 }));
     createClientFirebaseSetup();

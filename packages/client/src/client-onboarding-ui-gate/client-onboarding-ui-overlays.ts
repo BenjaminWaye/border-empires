@@ -8,6 +8,8 @@ import { isEnrolledInTutorialGuide, isTutorialGuideHoldingTips, renderTutorialGu
 import type { GuideTileProjector } from "../client-tutorial-guide/tutorial-guide-placement.js";
 import { retireQueuedDiscoveryTips } from "../client-discovery-tips/client-discovery-tips.js";
 import type { GuideInputState } from "../client-tutorial-guide/tutorial-guide-input.js";
+import { tickFirstSightExplain } from "../client-hud-explain/client-hud-explain-first-sight.js";
+import { firstSightExplainEligible } from "../client-hud-explain/client-hud-explain-newcomer.js";
 
 // ClientState-aware entry points for the discovery-tip toast and the
 // onboarding checklist bubble, so every caller applies the same
@@ -97,5 +99,10 @@ export const tickOnboardingUiGateForFrame = (state: DiscoveryTipUiState & Onboar
   if (state.me && state.firstChunkAt > 0 && isEnrolledInTutorialGuide(state.authEmail)) {
     state.onboardingHighlightTiles = renderTutorialGuide(state, isTutorialGuideDeferred(state));
     syncTutorialGuidePlacement(project, performance.now());
+  }
+  // A newcomer's words explain themselves the first time they are on screen (after INIT: the gate reads the
+  // account's onboarding flag the server sent).
+  if (state.me && state.firstChunkAt > 0 && typeof document !== "undefined") {
+    tickFirstSightExplain({ doc: document, nowMs: Date.now(), eligible: firstSightExplainEligible(state.authEmail), deferred: isOnboardingUiDeferred(state) });
   }
 };
