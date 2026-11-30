@@ -41,7 +41,8 @@ import { lockedForGuests } from "../guest-diplomacy-lock/guest-diplomacy-lock.js
 import { createSeededAiDiplomacyResponder, memoizeWithTtl } from "../seeded-ai-diplomacy-responder/seeded-ai-diplomacy-responder.js";
 import type { SocialState } from "../social-state/social-state.js";
 import { withdrawnOfferAnnouncements } from "../social-state/social-state-types.js";
-import { createDiplomacyContactGate, type DiplomacyContactGateDeps } from "../diplomacy-contact-gate/diplomacy-contact-gate.js";
+import type { DiplomacyContactGateDeps } from "../diplomacy-contact-gate/diplomacy-contact-gate.js";
+import { createSocketContactGate } from "../diplomacy-contact-gate/diplomacy-contact-gate-socket.js";
 import { handleTruceSocketMessage, type TruceSocketMessageDeps } from "../truce-socket-messages/truce-socket-messages.js";
 import { createTruceEndingEmailNotifier, type TruceEndingEmailNotifierDeps } from "../truce-ending-email/truce-ending-email.js";
 import { everTrucedAnAi, onGuideTruceStep, type GuideProgressView } from "../ai-diplomacy-stance/ai-guide-truce-welcome.js";
@@ -369,11 +370,9 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     now: () => Date.now()
   }) : undefined;
 
-  const contactGate = createDiplomacyContactGate({
+  const contactGate = createSocketContactGate({
     resolvePlayerById: socialState.resolvePlayerById, resolvePlayerByName: socialState.resolvePlayerByName, socialSnapshot: socialState.snapshotForPlayer,
-    profileOf: deps.contactProfileOf ?? (async () => undefined), currentSeasonId: async () => (await deps.simulationReads.getCurrentSeasonSummary()).seasonId,
-    foughtWith: (a, b) => (isAi(b) ? memory.view(b, a) : isAi(a) ? memory.view(a, b) : undefined)?.lastCombatAt !== undefined,
-    recordGatewayEvent: deps.recordGatewayEvent
+    profileOf: deps.contactProfileOf, currentSeason: deps.simulationReads.getCurrentSeasonSummary, isAi, memory, recordGatewayEvent: deps.recordGatewayEvent
   });
   const handleMessage: DiplomacySocketHandler["handleMessage"] = async (message, session, socket) => {
     const playerId = session.playerId;
@@ -412,7 +411,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
       return true;
     }
     // Deals need contact (guests are refused by the guest lock below instead).
-    const notMet = session.isGuest === true ? undefined : await contactGate(message, playerId);
+    const notMet = await contactGate(message, playerId, session.isGuest === true);
     if (notMet) { deps.sendJson(socket, notMet); return true; }
     if (await resourceTrades.handle(message, playerId, socket, session.isGuest === true)) return true;
     const guestSession = { isGuest: session.isGuest === true };
