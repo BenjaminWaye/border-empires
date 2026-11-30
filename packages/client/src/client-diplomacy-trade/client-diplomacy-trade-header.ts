@@ -11,12 +11,15 @@ export const renderTradeHeader = (overlay: HTMLElement, reply: DiplomacyStanceRe
   if (stanceEl) {
     stanceEl.textContent =
       reply?.found && reply.ai && reply.stance
-        ? [attitudeSummary(reply), reply.stance.reason].filter(Boolean).join(". ")
-        : reply?.found && !reply.ai ? "Another player." : "";
+        ? `Right now: ${[attitudeSummary(reply), reply.stance.reason].filter(Boolean).join(". ")}`
+        : ""; // No "Another player." line: the game never says which Houses are AI (owner, first-15 r4 pt-diplomat).
   }
   const temperamentEl = overlay.querySelector<HTMLElement>("[data-trade-temperament]");
   if (temperamentEl) {
-    temperamentEl.textContent = temperamentLine(reply);
+    // The mood above is the House's state today, this its lasting nature: unlabelled, "looking for peace: their
+    // armies are spent" beside "Warlike · slow to seek peace" read as a contradiction (first-15 r4, pt-strategist).
+    const temperament = temperamentLine(reply);
+    temperamentEl.textContent = temperament ? `By nature: ${temperament}` : "";
     temperamentEl.hidden = !temperamentEl.textContent;
   }
   // Civ-style breakdown of the attitude: what pleases or angers this empire.

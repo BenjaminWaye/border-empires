@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Regression (player report 2026-11-21): during a scout drone flight the guide folds to its "?" launcher,
-// but tapping "?" did nothing (the fold kept the card hidden whatever the tap did) and the "?" sat off centre.
+// Regression (first-15 r4, pt-newcomer and pt-grandparent): the guide card folded to "?" for a scout drone's
+// plan, flight and report, so it vanished on Go and on every drone report. It now stays as the player left it.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,7 @@ import { resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.j
 import { resetGuideInputCacheForTests } from "./tutorial-guide-input.js";
 import { resetGuideStorageMemoryForTests, setGuideStatus } from "./tutorial-guide-storage.js";
 import { resetTutorialGuideForTests } from "./tutorial-guide.js";
-import { clearGuideScoutPeek, renderGuideCompleteCard } from "./tutorial-guide-card.js";
+import { renderGuideCompleteCard } from "./tutorial-guide-card.js";
 import { GUIDE_STEPS } from "./tutorial-guide-steps.js";
 
 const EMAIL = "new@example.com";
@@ -62,34 +62,25 @@ const addScoutCss = (): void => {
 };
 const shown = (el: Element): string => getComputedStyle(el).display;
 
-describe("guide launcher over a scout drone fold", () => {
-  it("opens the card when '?' is tapped while the scout fold hides it, with the '?' centred", () => {
+describe("the guide card while a scout drone is out", () => {
+  it("stays open, and folds only when the player folds it", () => {
     setGuideStatus("active", EMAIL);
     const state = playerState();
     refreshOnboardingChecklistHighlight(state);
     addScoutCss();
     document.body.classList.add("scout-focus");
-    expect(shown(cardEl())).toBe("none"); // folded by the scout fold
-    expect(shown(launcher())).toBe("grid"); // grid centres the "?"
-    launcher().click();
-    refreshOnboardingChecklistHighlight(state);
     expect(shown(cardEl())).not.toBe("none");
     expect(shown(launcher())).toBe("none");
-    // Minimise from the card: back to the launcher.
     root().querySelector<HTMLElement>(".tg-collapse")!.click();
     refreshOnboardingChecklistHighlight(state);
     expect(shown(cardEl())).toBe("none");
-    expect(shown(launcher())).toBe("grid");
-    // And "?" opens it again.
+    expect(shown(launcher())).not.toBe("none");
     launcher().click();
     refreshOnboardingChecklistHighlight(state);
     expect(shown(cardEl())).not.toBe("none");
-    // The next scout phase folds it again.
-    clearGuideScoutPeek();
-    expect(shown(cardEl())).toBe("none");
   });
 
-  it("shows the Guide complete card even under the fold (Finish can now be tapped in flight)", () => {
+  it("shows the Guide complete card while the drone is out", () => {
     addScoutCss();
     document.body.classList.add("scout-focus");
     renderGuideCompleteCard(GUIDE_STEPS.length);

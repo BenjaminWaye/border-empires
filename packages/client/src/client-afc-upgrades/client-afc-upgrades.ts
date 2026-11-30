@@ -111,6 +111,40 @@ export function renderAfcUpgradesHtml(state: UpgradeState, view: UpgradeView, pr
   </section>`;
 }
 
+const writeScoutCharges = (root: HTMLElement, state: UpgradeState): void => {
+  const charges = root.querySelector(".afc-scout-charges");
+  const text = `Scout drone · ${scoutChargeStatus(state, Date.now())}`;
+  if (charges && charges.textContent !== text) charges.textContent = text;
+};
+
+/** How often the scout line's refill clock is rewritten between HUD renders. */
+export const AFC_SCOUT_TICK_MS = 15_000;
+const scoutTickers = new WeakMap<HTMLElement, { state: UpgradeState; timer: ReturnType<typeof setInterval> }>();
+
+/**
+ * The scout line keeps its own clock: it was written only when the HUD re-rendered, so in a quiet minute
+ * "+1 in 4h 00m" stood still (first-15 r4, pt-optimiser). One ticker per panel, stopped once the panel leaves the page.
+ */
+const startScoutChargeTicker = (root: HTMLElement, state: UpgradeState): void => {
+  const running = scoutTickers.get(root);
+  if (running) {
+    running.state = state;
+    return;
+  }
+  const entry = {
+    state,
+    timer: setInterval(() => {
+      if (!root.isConnected) {
+        clearInterval(entry.timer);
+        scoutTickers.delete(root);
+        return;
+      }
+      writeScoutCharges(root, entry.state);
+    }, AFC_SCOUT_TICK_MS)
+  };
+  scoutTickers.set(root, entry);
+};
+
 /** Single-level inline details; no tab-within-tab or modal. */
 export function renderAfcUpgradePanels(
   state: UpgradeState, root: HTMLElement, install: (id: string) => void, actions?: AfcActionDependencies
@@ -147,13 +181,13 @@ export function renderAfcUpgradePanels(
       else root.querySelector<HTMLElement>("[data-afc-upgrade-current-tier], [data-afc-upgrade-complete]")?.focus();
     }
   };
-  // The scout line's clock ticks every minute: written as text, so it never rebuilds the page (review 2026-11-21).
+  // The scout line's clock is written as text, so it never rebuilds the page (review 2026-11-21).
   const repaint = (): void => {
     repaintPage();
-    const charges = root.querySelector(".afc-scout-charges");
-    if (charges) charges.textContent = `Scout drone · ${scoutChargeStatus(state, Date.now())}`;
+    writeScoutCharges(root, state);
   };
   repaint();
+  startScoutChargeTicker(root, state);
   if (actions) bindAfcActions(root, actions);
   root.onclick = event => {
     const target = event.target as HTMLElement;
