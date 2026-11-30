@@ -115,6 +115,8 @@ describe("House Charges panel", () => {
     expect(html).not.toContain("Influence");
     expect(html).toContain("✦ Common · +2 Domain");
     expect(html).toContain("✦ Mythic · +4 Domain");
+    // First-15 rounds 2-4: "+3 Domain" meant nothing to newcomers; it is explained the first time it shows.
+    expect(html).toContain('<span class="hcd-reward" data-first-sight="domain">✦ Mythic · +4 Domain');
   });
 
   // Review of #2897: a charge dealt before difficulty scoring still shows the pay it was dealt with.

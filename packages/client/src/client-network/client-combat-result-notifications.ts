@@ -3,6 +3,17 @@ import type { Tile } from "../client-types.js";
 import { combatResultLostOrigin, focusFromAlert } from "../client-alerts/client-alerts.js";
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
+import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+
+/**
+ * The map marker a fight's result raises on its tile: a win was recorded off the alert card, so after the
+ * battle screen closed on Confirm it reached only the Chronicle (first-15 r4, pt-warlord). Claims and
+ * garrisons have their own confirmations (client-claim-confirm.ts); undefined for those.
+ */
+export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOwnerId: string | undefined): string | undefined => {
+  if (msg.attackType === "SETTLE" || !defenderOwnerId) return undefined;
+  return msg.attackerWon ? "Victory" : "Beaten back";
+};
 
 type CombatFeedEntry = {
   title: string; text: string; type: "combat"; severity: "success" | "warn"; at: number;
@@ -47,6 +58,9 @@ export const notifyCombatResult = (
         ? { focusX: resultAlert.focusX, focusY: resultAlert.focusY, actionLabel: resultAlert.actionLabel ?? "Center" } : {})
     });
     if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
+    const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : context.targetTileBefore?.ownerId;
+    const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId);
+    if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
   }
   return { resultAlert, resultTargetKey };
 };

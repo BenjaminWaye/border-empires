@@ -65,14 +65,22 @@ export const HOUSE_THREAD_OFFER_KINDS = ["truce", "alliance", "trade"] as const;
 export type HouseThreadOfferKind = (typeof HOUSE_THREAD_OFFER_KINDS)[number];
 
 /**
+ * Every kind of thread row. "accepted" / "declined" answer a truce or alliance offer, from the House that answered
+ * (first-15 r4, pt-diplomat: the thread said "You offered a truce" and never that it was accepted).
+ */
+export const HOUSE_THREAD_ENTRY_KINDS = ["message", "offer", "accepted", "declined"] as const;
+export type HouseThreadEntryKind = (typeof HOUSE_THREAD_ENTRY_KINDS)[number];
+
+/**
  * One row of a thread. `kind: "message"` carries the cleaned text; `kind: "offer"` is an offer one House sent the
- * other, with its note as `text` when it had one. `id` increases with time within a contest.
+ * other, with its note as `text` when it had one; "accepted" / "declined" is the answer to one, with `offer` naming
+ * what was answered. `id` increases with time within a contest.
  */
 export const HouseThreadEntrySchema = z.object({
   id: z.number().int().nonnegative(),
   fromPlayerId: z.string().min(1).max(128),
   at: z.number().finite(),
-  kind: z.enum(["message", "offer"]),
+  kind: z.enum(HOUSE_THREAD_ENTRY_KINDS),
   text: z.string().min(1).max(HOUSE_MESSAGE_MAX_LENGTH).optional(),
   offer: z.enum(HOUSE_THREAD_OFFER_KINDS).optional()
 });

@@ -2169,7 +2169,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
       // Online human Houses waiting for a landing site land once one is free (land-waiting-houses.ts).
       landWaitingHousesTicker = setInterval(() => {
         try {
-          landWaitingHouses({ runtime, log, deleteCachedSnapshot, getSeasonState: () => currentSeasonState }, subscriptionRegistry.subscribedPlayerIds());
+          landWaitingHouses({ runtime, log, deleteCachedSnapshot, simulationMetrics, getSeasonState: () => currentSeasonState }, subscriptionRegistry.subscribedPlayerIds());
         } catch (error) {
           log.error({ err: error }, "waiting-House landing tick failed");
         }

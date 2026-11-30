@@ -366,6 +366,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     return;
   }
   const landDisabled = sectorRows.some((row) => row.here && row.noLandingSite);
+  const fullByCap = sectorRows.some((row) => row.here && row.full && !row.noLandingSite);
   if (state.joinSeasonWaiting && !state.joinSeasonPending && !state.singleContest) {
     const emailStatus = waitingEmailStatus({ authIsGuest: state.authIsGuest, authEmail: state.authEmail, seasonStartEmailOn: getEmailNotificationPrefs().seasonStart });
     paint(joinWaitingHtml({
@@ -376,6 +377,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
         ? standingsLedger(state.leaderboard, state.playerColors, state.leaderboard.selfOverall?.id || state.me || undefined, undefined, "Current Standings")
         : "",
       landDisabled,
+      fullByCap,
       tab: mapMode || overlayEl.dataset[JOIN_WAITING_TAB_ATTR] === "standings" ? "standings" : "sectors"
     }));
     bindJoinWaiting(overlayEl, { renderHud });
@@ -388,9 +390,10 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     joining,
     waitHintHtml: joining ? `<p id="join-season-wait-hint" class="season-lobby-join-wait-hint">${currentJoinWaitHint()}</p>` : "",
     warningHtml: lateJoinWarningHtml(lateJoinFacts(Date.now(), state.seasonStartedAt), state.singleContest, leaderTilesFrom(state.leaderboard)),
-    waitButtonHtml: waitButtonHtml(state.singleContest),
+    waitButtonHtml: (primary) => waitButtonHtml(state.singleContest, primary),
     sectorListHtml: listHtml,
-    landDisabled
+    landDisabled,
+    fullByCap
   }));
   // On a hosted sector there is no next contest: "Not now" and × just close the card.
   // Otherwise both lead to the waiting view, since the unjoined map is all fog.

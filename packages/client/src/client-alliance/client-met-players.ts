@@ -2,12 +2,12 @@ import type { ClientState } from "../client-state/client-state.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 import { sendHintStateUpdate } from "../client-discovery-tips/client-hint-server-sync.js";
 
-/** The diplomacy lists whose counterparts count as met (diplomacyContactIds). */
+/** The diplomacy lists whose counterparts count as met (diplomacyContactIds), and the Houses messaged. */
 type DiplomacyContacts = Partial<Pick<
   ClientState,
   | "allies" | "activeTruces" | "truceBreaksThisSeason" | "activeAllianceBreaks" | "recentAllianceBreaks"
   | "incomingTruceRequests" | "outgoingTruceRequests" | "incomingAllianceRequests" | "outgoingAllianceRequests"
->>;
+>> & { houseThreads?: { messaged: ReadonlySet<string> } };
 
 export type MetPlayersState = Pick<
   ClientState,
@@ -20,7 +20,8 @@ export type MetPlayersState = Pick<
  * just broken, a truce you broke. Playtest run 5 (pt-spender): right after a
  * truce with Elin, Diplomacy still listed her as "Not met yet" with 0 met,
  * because only seen land counted and a pact counted only while it ran. Added
- * to the saved set, so a partner stays met after the pact ends.
+ * to the saved set, so a partner stays met after the pact ends. A House you
+ * exchanged a message with counts too.
  */
 export const diplomacyContactIds = (state: DiplomacyContacts & Pick<ClientState, "me">): string[] => {
   const ids = [
@@ -28,7 +29,9 @@ export const diplomacyContactIds = (state: DiplomacyContacts & Pick<ClientState,
     ...(state.activeTruces ?? []).map((truce) => truce.otherPlayerId),
     ...(state.truceBreaksThisSeason ?? []).map((record) => record.targetPlayerId),
     ...(state.activeAllianceBreaks ?? []).map((notice) => notice.otherPlayerId),
-    ...(state.recentAllianceBreaks ?? []).map((notice) => notice.otherPlayerId)
+    ...(state.recentAllianceBreaks ?? []).map((notice) => notice.otherPlayerId),
+    // A House a message went to or came from (first-15 r4, pt-diplomat: messaging one left it "Not met yet").
+    ...(state.houseThreads?.messaged ?? [])
   ];
   for (const request of [...(state.incomingTruceRequests ?? []), ...(state.outgoingTruceRequests ?? []), ...(state.incomingAllianceRequests ?? []), ...(state.outgoingAllianceRequests ?? [])]) {
     ids.push(request.fromPlayerId, request.toPlayerId);

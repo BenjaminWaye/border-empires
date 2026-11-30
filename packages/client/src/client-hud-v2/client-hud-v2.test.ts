@@ -293,7 +293,7 @@ describe("action bar", () => {
     });
     expect(selectBarButtons(v)[0]).toMatchObject({ primary: true, action: { id: "build_relay_beacon" } });
     const html = actionBarHtml(v);
-    expect(html).toContain('<span class="hud-v2-act-cost">Need 50 manpower</span>');
+    expect(html).toContain('<span class="hud-v2-act-cost" data-first-sight="manpower">Need 50 manpower</span>');
     expect(html).toContain('class="hud-v2-act hud-v2-act-primary hud-v2-act-disabled" data-hud-v2-action="build_relay_beacon" disabled');
   });
 

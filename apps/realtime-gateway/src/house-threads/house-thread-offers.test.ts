@@ -45,4 +45,21 @@ describe("offers in house threads", () => {
     recordTradeOfferInThread(store.houseThreads, { fromPlayerId: "p2", toPlayerId: "p1", createdAt: 5, note: "Food for crystal?" } as Parameters<typeof recordTradeOfferInThread>[1]);
     expect(store.houseThreads.list("p1", "p2")).toEqual([expect.objectContaining({ fromPlayerId: "p2", at: 5, offer: "trade", text: "Food for crystal?" })]);
   });
+
+  // Regression (first-15 r4, pt-diplomat): the thread said "You offered a truce" and never that it was accepted.
+  it("records the answer to an offer, from the House that answered", () => {
+    const { store, social } = setup();
+    expect(social.requestTruce("p1", "Linnea", 12).ok).toBe(true);
+    const truceId = social.snapshotForPlayer("p2").incomingTruceRequests[0]!.id;
+    expect(social.acceptTruce("p2", truceId).ok).toBe(true);
+    expect(social.requestAlliance("p1", "Linnea").ok).toBe(true);
+    const allianceId = social.snapshotForPlayer("p2").incomingAllianceRequests[0]!.id;
+    expect(social.rejectAlliance("p2", allianceId).ok).toBe(true);
+    expect(store.houseThreads.list("p1", "p2").map(({ fromPlayerId, kind, offer }) => ({ fromPlayerId, kind, offer }))).toEqual([
+      { fromPlayerId: "p1", kind: "offer", offer: "truce" },
+      { fromPlayerId: "p2", kind: "accepted", offer: "truce" },
+      { fromPlayerId: "p1", kind: "offer", offer: "alliance" },
+      { fromPlayerId: "p2", kind: "declined", offer: "alliance" }
+    ]);
+  });
 });

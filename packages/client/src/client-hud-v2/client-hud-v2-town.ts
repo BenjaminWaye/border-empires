@@ -34,6 +34,7 @@ import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import type { RefineryStatusOf } from "./client-hud-v2-refinery-gives.js";
 import type { BuildPlacedOutcome } from "../client-queue-logic/client-build-placed-feedback.js";
 import type { TownPlotGarrison } from "../client-town-plot-garrison/client-town-plot-garrison.js";
+import { firstSightAttr } from "../client-hud-explain/client-hud-explain-terms.js";
 
 /** An ungarrisoned town gives no coin or manpower: "none" sent yet, or a garrison "on_its_way". */
 export type TownGarrisonState = "none" | "on_its_way";
@@ -232,7 +233,7 @@ const barHtml = (input: TownScreenInput): string => {
   const garrisonLabel = garrison?.label ?? "";
   const garrisonNote = garrison?.disabled ? garrison.disabledReason : garrison?.cost;
   const garrisonBtn = garrison
-    ? `<button type="button" class="v2t-act v2t-act-primary" data-hud-v2-action="settle_land"${targetAttrs(garrison, garrisonKey)}${garrison.disabled ? " disabled" : ""} title="${esc(garrison.disabled ? garrison.disabledReason ?? garrisonLabel : garrison.detail ?? garrisonLabel)}">${esc(garrisonLabel)}${garrisonNote ? `<small>${esc(garrisonNote)}</small>` : ""}</button>`
+    ? `<button type="button" class="v2t-act v2t-act-primary" data-hud-v2-action="settle_land"${targetAttrs(garrison, garrisonKey)}${garrison.disabled ? " disabled" : ""} title="${esc(garrison.disabled ? garrison.disabledReason ?? garrisonLabel : garrison.detail ?? garrisonLabel)}"${firstSightAttr("garrison")}>${esc(garrisonLabel)}${garrisonNote ? `<small>${esc(garrisonNote)}</small>` : ""}</button>`
     : "";
   const improvement = garrison ? undefined : availableResourceImprovement(input.focusView);
   const improvementBtn = improvement

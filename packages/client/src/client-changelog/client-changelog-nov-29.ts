@@ -1,4 +1,6 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { F15_R4_SWEEP_ENTRY } from "./client-changelog-f15-r4-sweep.js";
+import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -26,10 +28,22 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
     introducedIn: "2026.11.29",
     createdAt: 1795986373609,
-    title: "Late joiners no longer land on the map's edge",
-    why: "Spawn placement measured distance without wrapping round the map, so sites beside the edge looked far from empires just across it.",
+    title: "Spawn distances count the map's wrap",
+    why: "Spawn placement measured distance without wrapping round the map, so a site beside the edge looked far from an empire just across it.",
     changes: [
-      "New players spawn as far from existing empires as the map really allows, counting the wrap"
+      "New players no longer land beside an empire on the far side of the map's edge"
+    ]
+  },
+  EXPLAIN_FIRST_SIGHT_ENTRY,
+  { ...F15_R4_SWEEP_ENTRY, createdAt: 1795986422950 },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796026694120,
+    title: "Land near a rival House",
+    why: "Joining a running contest put you as far from every House as the map allowed, so new Houses met no one in their first session.",
+    changes: [
+      "Joining a running contest lands you 20-35 tiles from the nearest AI House, never inside anyone's reach",
+      "With no AI House on the map you still land as far from every empire as possible"
     ]
   }
 ];

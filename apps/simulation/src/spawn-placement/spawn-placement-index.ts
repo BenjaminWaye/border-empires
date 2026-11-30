@@ -4,13 +4,17 @@ import { computeCoastalLandKeys, computeFairSpawnSites, computeLandRegions, type
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { CoordGrid, toroidalChebyshevDistance } from "./coord-grid.js";
+import { pickSiteNearAiHouse, type AiHouseBandPath, type AiHouseBandPreference } from "./ai-house-band.js";
 
 // Worldgen saves exactly 50 sites (FAIR_SPAWN_SITE_WORLDGEN_MINIMUM); a hard bound on what a snapshot can restore.
 const MAX_SAVED_FAIR_SPAWN_SITES = 50;
 
 export type SpawnPlacementCoord = { x: number; y: number };
-/** Which roster a claimed site came from; set only for seasons with a saved worldgen roster. */
-export type ClaimedFairSpawnSite = SpawnPlacementCoord & { rosterSource?: "saved" | "live" };
+/**
+ * `rosterSource`: which roster a claimed site came from; set only for seasons with a saved worldgen roster.
+ * `aiHouseBand`: which band rule picked it; set only when the caller passed a band preference (human joins).
+ */
+export type ClaimedFairSpawnSite = SpawnPlacementCoord & { rosterSource?: "saved" | "live"; aiHouseBand?: AiHouseBandPath };
 
 /**
  * The spawn-search slice of RuntimeRespawnContext, bound to the live world by
@@ -31,7 +35,7 @@ export type SpawnSearchLookups = {
   // computeFairSpawnSites/SpawnPlacementIndex.claimFairSpawnSite). Tried
   // before falling back to chooseLegacySpawnPlacement's per-player random
   // search, which stays as the fallback once the roster is exhausted.
-  claimFairSpawnSite: (isAvailable: (x: number, y: number) => boolean, rallyAnchor?: SpawnPlacementCoord) => ClaimedFairSpawnSite | undefined;
+  claimFairSpawnSite: (isAvailable: (x: number, y: number) => boolean, rallyAnchor?: SpawnPlacementCoord, aiHouseBand?: AiHouseBandPreference) => ClaimedFairSpawnSite | undefined;
   // Reach-border owner of (x, y) — keeps a spawn's AFC disk out of a rival's
   // reach (see SpawnRequirements.avoidRivalReach).
   reachOwnerAt: (x: number, y: number) => string | undefined;
@@ -84,7 +88,7 @@ export class SpawnPlacementIndex {
       hasNearbySettled: (x, y, radius) => this.hasNearbySettled(x, y, radius),
       hasNearbyTown: (x, y, radius) => this.hasNearbyTown(tiles, x, y, radius),
       hasNearbyFood: (x, y, radius) => this.hasNearbyFood(tiles, x, y, radius),
-      claimFairSpawnSite: (isAvailable, rallyAnchor) => this.claimFairSpawnSite(tiles, isAvailable, rallyAnchor),
+      claimFairSpawnSite: (isAvailable, rallyAnchor, aiHouseBand) => this.claimFairSpawnSite(tiles, isAvailable, rallyAnchor, aiHouseBand),
       reachOwnerAt
     };
   }
@@ -182,20 +186,23 @@ export class SpawnPlacementIndex {
   // is the caller's live-tile check (unowned/no town/no dock/not blocked) — a
   // site is never marked "used" here, since that same live check already lets
   // a site free up again if its player is later eliminated/abandons it,
-  // instead of retiring it from the roster forever.
+  // instead of retiring it from the roster forever. With `aiHouseBand` (a
+  // human join, no rally anchor) the pick is by AI House distance instead
+  // (ai-house-band.ts), keeping the farthest pick only when no AI House holds land.
   claimFairSpawnSite(
     tiles: ReadonlyMap<string, DomainTileState>,
     isAvailable: (x: number, y: number) => boolean,
-    rallyAnchor?: SpawnPlacementCoord
+    rallyAnchor?: SpawnPlacementCoord,
+    aiHouseBand?: AiHouseBandPreference
   ): ClaimedFairSpawnSite | undefined {
-    const fromRoster = this.pickFairSpawnSite(tiles, this.fairSpawnSites(tiles), isAvailable, rallyAnchor);
+    const fromRoster = this.pickFairSpawnSite(tiles, this.fairSpawnSites(tiles), isAvailable, rallyAnchor, aiHouseBand);
     // A saved worldgen roster only has the sites season-start AI left open;
     // once those are all taken, fall back to sites recomputed from live
     // tiles (what every join used before the roster was saved) rather than
     // straight to the unqualified legacy search.
     if (!this.fairSpawnSitesPersisted) return fromRoster;
     if (fromRoster) return { ...fromRoster, rosterSource: "saved" };
-    const fromLive = this.pickFairSpawnSite(tiles, this.liveFairSpawnSites(tiles), isAvailable, rallyAnchor);
+    const fromLive = this.pickFairSpawnSite(tiles, this.liveFairSpawnSites(tiles), isAvailable, rallyAnchor, aiHouseBand);
     return fromLive ? { ...fromLive, rosterSource: "live" } : undefined;
   }
 
@@ -203,8 +210,9 @@ export class SpawnPlacementIndex {
     tiles: ReadonlyMap<string, DomainTileState>,
     sites: readonly FairSpawnSite[],
     isAvailable: (x: number, y: number) => boolean,
-    rallyAnchor?: SpawnPlacementCoord
-  ): FairSpawnSite | undefined {
+    rallyAnchor?: SpawnPlacementCoord,
+    aiHouseBand?: AiHouseBandPreference
+  ): (FairSpawnSite & { aiHouseBand?: AiHouseBandPath }) | undefined {
     const available = sites.filter((site) => isAvailable(site.x, site.y) && starterSiteQuality(tiles, site.x, site.y));
     if (available.length === 0) return undefined;
     if (rallyAnchor) {
@@ -219,6 +227,8 @@ export class SpawnPlacementIndex {
       }
       return best;
     }
+    const nearAiHouse = aiHouseBand ? pickSiteNearAiHouse(available, aiHouseBand) : undefined;
+    if (nearAiHouse) return { ...nearAiHouse.site, aiHouseBand: nearAiHouse.path };
     let best: FairSpawnSite | undefined;
     let bestMinDistance = -1;
     for (const site of available) {
@@ -228,7 +238,7 @@ export class SpawnPlacementIndex {
         best = site;
       }
     }
-    return best;
+    return best && aiHouseBand ? { ...best, aiHouseBand: "no_ai" } : best;
   }
 
   private foodGrid(tiles: ReadonlyMap<string, DomainTileState>): CoordGrid {
