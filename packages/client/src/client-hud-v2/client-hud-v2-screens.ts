@@ -24,6 +24,7 @@ import {
 import { dealPactClick, dealPactHtml } from "./client-hud-v2-diplomacy-pact.js";
 import { dealContactIds, dealFactsText, dealSkeletonHtml, diplomacyListHtml, diplomacyResponseMessage, empireStance, unmetDealHtml } from "./client-hud-v2-diplomacy.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
+import { manufactoryPointer } from "./client-hud-v2-manufactory-pointer.js";
 import { SCREEN_HINTS } from "./client-hud-v2-hints.js";
 import { MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml } from "./client-hud-v2-manifest.js";
 import { manifestClick } from "./client-hud-v2-manifest-click.js";
@@ -155,13 +156,14 @@ const renderManifest = (deps: HudV2Deps): void => {
   const nextCost = deps.state.techCatalog.find((t) => !deps.state.techIds.includes(t.id))?.requirements.gold ?? 0;
   const pendingId = pendingTechCommissionId(deps.state, Date.now());
   const netPerMinute = empireCoinIncome(deps.state).netPerMinute;
-  const key = [coinShortText(deps.state.gold, nextCost, netPerMinute), pendingId, deps.state.techIds.join(","), deps.state.techChoices.join(","), deps.state.techCatalog.filter((t) => t.requirements.canResearch).length, deps.state.techCatalog.length, screen.manifestSelectedId, [...screen.manifestClosedLanes].join(","), deps.state.gold >= nextCost, nextCost, bodyMode].join("|");
+  const manufactory = manufactoryPointer();
+  const key = [coinShortText(deps.state.gold, nextCost, netPerMinute), manufactory ? `${manufactory.x},${manufactory.y}` : "", pendingId, deps.state.techIds.join(","), deps.state.techChoices.join(","), deps.state.techCatalog.filter((t) => t.requirements.canResearch).length, deps.state.techCatalog.length, screen.manifestSelectedId, [...screen.manifestClosedLanes].join(","), deps.state.gold >= nextCost, nextCost, bodyMode].join("|");
   if (key === manifestKey) return;
   manifestKey = key;
   const owned = ownedTechs(deps);
   const techs = deps.state.techCatalog;
   const afcTier = Math.max(0, ...techs.filter((t) => owned.has(t.id)).map((t) => t.tier));
-  const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute };
+  const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute, manufactory };
   writeHtml("v2s-head-right", manifestHeadRightHtml(input));
   if (bodyMode !== "manifest") {
     writeHtml("v2s-body", `<div class="v2m-scroll" id="v2m-scroll" data-v2-scroll="manifest"></div>${MANIFEST_LEGEND_HTML}<div class="v2m-detail" id="v2m-detail"></div>`);

@@ -10,7 +10,8 @@ describe("manpowerNextBatchHtml", () => {
 
   it("says how far over the cap the pool is, and that regen is paused", () => {
     const html = manpowerNextBatchHtml({ ...base, manpower: 2_800 });
-    expect(html).toContain("Reserve");
+    expect(html).toContain("Bonus · refill resumes below 870");
+    expect(html).not.toContain("Reserve");
     expect(html).not.toContain("Over cap");
     expect(html).toContain("+1,930");
     expect(html).not.toContain("Full");
@@ -28,8 +29,18 @@ describe("manpowerNextBatchHtml", () => {
   // and its explainer said only "every 4 hours", which read as three different schedules.
   it("gives the next batch time over the cap and at full, from the same schedule", () => {
     const at = { ...base, nextRefillAtMs: 3 * 60_000 };
-    expect(manpowerNextBatchHtml({ ...at, manpower: 2_800 })).toContain("Reserve · batch in 0h 3m adds nothing");
     expect(manpowerNextBatchHtml({ ...at, manpower: 870 })).toContain("batch in 0h 3m adds nothing");
+  });
+
+  // Owner 2026-11-30: the extra is a bonus (the landing bonus, a Waystation grant), so over the cap never reads
+  // "Reserve" or "adds nothing"; it says where refill picks up again. Only exactly full keeps "adds nothing".
+  it("calls manpower over the cap a bonus, with the cap refill resumes below", () => {
+    const html = manpowerNextBatchHtml({ ...base, manpowerCap: 1_170, manpower: 3_170, nextRefillAtMs: 3 * 60_000 });
+    expect(html).toContain("Bonus · refill resumes below 1,170");
+    expect(html).toContain("+2,000");
+    expect(html).not.toContain("adds nothing");
+    expect(html).not.toContain("Reserve");
+    expect(manpowerNextBatchHtml({ ...base, manpowerCap: 1_170, manpower: 1_170, nextRefillAtMs: 3 * 60_000 })).toContain("adds nothing");
   });
 
   it("puts the player's next batch beside \"every 4 hours\", and says new capacity lands at once", () => {
