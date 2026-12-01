@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { InMemoryGatewayCommandStore } from "../command-store/command-store.js";
 import { createSimulationService } from "../../../simulation/src/simulation-service/simulation-service.js";
 import { createRealtimeGatewayApp } from "./gateway-app.js";
-import { closeSocket, nextNonBootstrapMessage, nextTypedMessage, openSocket, silentLog } from "./rewrite-stack-test-helpers.js";
+import { closeSocket, meetHouses, nextNonBootstrapMessage, nextTypedMessage, openSocket, silentLog } from "./rewrite-stack-test-helpers.js";
 
 describe("alliance requests against the uncustomized player-1 cosmetic display name", () => {
   const cleanup: Array<() => Promise<void>> = [];
@@ -55,7 +55,9 @@ describe("alliance requests against the uncustomized player-1 cosmetic display n
     playerTwo.socket.send(JSON.stringify({ type: "AUTH", token: "player-2" }));
 
     expect(await nextNonBootstrapMessage(playerOne, "player one init")).toEqual(expect.objectContaining({ type: "INIT" }));
-    expect(await nextNonBootstrapMessage(playerTwo, "player two init")).toEqual(expect.objectContaining({ type: "INIT" }));
+    const playerTwoInit = await nextNonBootstrapMessage(playerTwo, "player two init");
+    expect(playerTwoInit).toEqual(expect.objectContaining({ type: "INIT" }));
+    await meetHouses(playerTwo, playerTwoInit, ["player-1"]);
 
     playerTwo.socket.send(JSON.stringify({ type: "ALLIANCE_REQUEST", targetPlayerName: "Nauticus" }));
 
