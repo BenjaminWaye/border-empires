@@ -26,6 +26,12 @@ Write in character, first person, plain language. Be specific: quote on-screen t
 ## Bugs I hit
 - … (mark "possibly harness" where the test browser may be to blame)
 
+## What would make this a 10
+Describe the session you'd score 10: what would have happened in these 15 minutes, what you'd be waiting to come back for, and which of the two you were closest to. If nothing in this game could ever be a 10 for you, say why. Name what you saw on screen, not general genre wishes.
+
+## What kept it from one point higher
+The specific thing that cost the last point you didn't give.
+
 ## The ONE change that would most raise my score
 …
 

@@ -91,7 +91,7 @@ Play with the built-in browser (`mcp__Claude_Browser__*`): open a NEW tab (if `t
 
 Obey your profile's behaviour rules (text skimming, interruptions, quit triggers). If you would really quit, quit, and say so.
 
-When done, WRITE `{diary}` using the template in rubric.md. Return exactly two lines: `SCORE: <1-10>` (how likely you are to come back for a second session, per the rubric) and `TOP: <the single change that would most raise your score>`.""")
+When done, WRITE `{diary}` using the template in rubric.md. Return exactly three lines: `SCORE: <1-10>` (how likely you are to come back for a second session, per the rubric), `TEN: <what this first session would need for you to score it 10>` and `TOP: <the single change that would most raise your score>`.""")
 elif cmd == "done":
     pid, score, summary = sys.argv[2], float(sys.argv[3]), " ".join(sys.argv[4:])
     st["done"][pid] = {"score": score, "summary": summary, "at": time.strftime("%H:%M")}
