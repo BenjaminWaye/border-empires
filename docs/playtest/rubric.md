@@ -28,6 +28,7 @@ average by more than 1 point, explain why.
 **Time to first meaningful action:** <seconds from load to first thing that mattered>
 **Tech issues:** <load time, lag, errors, layout breakage, mis-taps>
 **Mood:** <0–10>
+**What would have made this session a 10:** <what would have happened, on screen, and what you'd be waiting to come back for>
 **Open it again tomorrow?** <Y/N — why>
 ```
 
@@ -39,6 +40,7 @@ average by more than 1 point, explain why.
 **Overall:** <0–10>
 **Sub-scores:** <dimension: score, for each weighted dimension in my profile>
 **App-store review (2–3 sentences, in character):** <text>
+**What would make this game a 10:** <what the week would have needed; if nothing could, why>
 **The one change that would raise my score 2 points:** <text>
-**Where I'll be on Day 7:** still playing / drifting / uninstalled — <why>
+**Where I'll be in a month:** still playing / drifting / uninstalled — <why>
 ```

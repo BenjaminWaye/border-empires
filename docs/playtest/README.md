@@ -1,4 +1,4 @@
-# Persona Playtest (10–15 profiles × 3 days)
+# Persona Playtest (10–15 profiles × 3–7 days)
 
 Status: active experiment (started 2026-11-12)
 
@@ -24,7 +24,8 @@ This is not user research. It finds clarity/UX/pacing problems well and judges
 - **Run 3 (staging, 2026-11-18 → 20)** — archived in `runs-staging-2026-11-18/` (diaries, log,
   incidents, `report.md`). Mean rating 5.5; ended early on Day 3 (~19:15 on 20 Nov) when the owner
   rolled staging to season-46 to test Planetary Defense; 10 of 73 slots never ran.
-- **Run 5 (staging, 2026-11-25 → 27)** — current. `runs/`, `schedule.json`. Started 14:05 on 25 Nov (past Day-1 first contacts moved up, past repeat check-ins dropped; 71 slots). Same fifteen personas with empty diaries, on the current staging season (no reset, no storage clear). Every persona joins on a NEW account (`<name>@playtest.borderempires.com`, registered on first sign-in; alert emails land there once the subdomain receives mail), because the Run 1–4 accounts hold wiped or half-played empires on this season (Gerald's was wiped and would have had to redeploy), which breaks the first-time premise. New since Run 4: achievements and the live Longest Road holder. Goal: mean rating 8.
+- **Run 6 (staging, 2026-12-02 → 08)** — current. `runs/`, `schedule.json` (from `scripts/playtest/make-schedule-week.py`). Seven days, every persona twice a day (morning and evening, 210 slots). Staging rolled to a fresh season-49 at 22:16 UTC on 1 Dec, right before. Same fifteen accounts on the new season, with empty diaries and no saved client storage, and the profiles rewritten on 1 Dec so every persona is in the GDD audience. The diary now asks what would make the session a 10. Driven by the `border-empires-playtest-tick` scheduled task every 15 minutes.
+- **Run 5 (staging, 2026-11-25 → 27)** — archived in `runs-staging-2026-11-25/`. `runs/`, `schedule.json`. Started 14:05 on 25 Nov (past Day-1 first contacts moved up, past repeat check-ins dropped; 71 slots). Same fifteen personas with empty diaries, on the current staging season (no reset, no storage clear). Every persona joins on a NEW account (`<name>@playtest.borderempires.com`, registered on first sign-in; alert emails land there once the subdomain receives mail), because the Run 1–4 accounts hold wiped or half-played empires on this season (Gerald's was wiped and would have had to redeploy), which breaks the first-time premise. New since Run 4: achievements and the live Longest Road holder. Goal: mean rating 8.
 - **Run 4 (staging, 2026-11-20 → 23)** — archived in `runs-staging-2026-11-20/`; report in `runs-staging-2026-11-20/report.md` (mean rating 5.0; 61 of 68 slots played, 7 skipped after uninstalls; 14 Day-3 slots replayed late overnight on 23 Nov). Started early at 19:35 on 20 Nov (past Day-1 first contacts moved up, past repeat check-ins dropped; 68 slots). `runs/`, `schedule.json`. Same fifteen personas, played on season-46 as rolled over on 20 Nov (no further reset, no storage clear).
   Personas start with empty diaries (no memory of Run 3), but their accounts keep cross-season
   history such as reputation badges.
