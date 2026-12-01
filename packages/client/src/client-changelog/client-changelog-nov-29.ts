@@ -6,6 +6,7 @@ import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sigh
 import { STARTING_COLOUR_ENTRY } from "./client-changelog-starting-colour.js";
 import { TWO_D_NOTICE_AUTO_DISMISS_ENTRY } from "./client-changelog-2d-notice-auto-dismiss.js";
 import { DRONE_REFILL_ON_TOWN_ENTRY } from "./client-changelog-drone-refill-on-town.js";
+import { REACH_WARNING_EXPAND_ENTRY } from "./client-changelog-reach-warning-expand.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -87,4 +88,5 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   { ...DRONE_REFILL_ON_TOWN_ENTRY, createdAt: 1796069238926, },
+  { ...REACH_WARNING_EXPAND_ENTRY, createdAt: 1796161460449, },
 ];

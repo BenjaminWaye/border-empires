@@ -35,7 +35,7 @@ import { createMapNameLabels } from "./client-map-name-labels/client-map-name-la
 import { drawCrystalTargetingLine2D } from "./client-crystal-targeting-2d-line.js";
 import { drawTileOwnershipAndBreachBorder } from "./client-tile-borders/client-tile-borders.js";
 import { resolveMyReachCached } from "./client-reach-authoritative/client-reach-authoritative.js";
-import { drawReachBoundaryLine } from "./client-reach-overlay/client-reach-overlay.js";
+import { drawReachBoundary2D, reachBoundaryFrame2D } from "./client-reach-expand-plan-2d/client-reach-expand-plan-2d.js";
 import { drawReachTileTreatments2D } from "./client-reach-incursion/client-reach-incursion-2d.js";
 import { createPersistentAlertsFrame } from "./client-persistent-alerts/client-persistent-alerts-frame.js"; import { showCaptureTimeoutAlert } from "./client-alerts/client-alerts.js"; import { drawMapGuideOverlays } from "./client-house-charges/client-map-guide-overlays-2d.js";
 import { drawTileFeatureOverlays2D } from "./client-map-2d-tile-feature-overlays.js";
@@ -242,6 +242,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
     // server reach actually changed (same cache the 3D renderer uses).
     const myReach = isTrue3DRendererActive() ? state.myReach : resolveMyReachCached(state);
     const tileIntel2D = { state, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY, terrainAt }; // weak-defensibility, client-map-2d-tile-intel.ts
+    const reachBoundary2D = myReach && !isTrue3DRendererActive() ? reachBoundaryFrame2D(state, myReach, deps.effectiveOverlayColor(state.me), { keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY }) : undefined; // client-reach-expand-plan-2d.ts
     const reachTileDeps2D = { me: state.me, tiles: state.tiles, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY, ownerColor: deps.effectiveOverlayColor }; // hoisted: drawReachTileTreatments2D runs per visible tile per frame
     const aetherTowerSpriteDeps2D = { ctx: deps.ctx, sprite: deps.structureOverlayImages.OBSERVATORY, structureAccentColor: deps.structureAccentColor };
     // Buildings on fogged tiles, drawn as last seen and standing still (client-remembered-structures-2d).
@@ -386,15 +387,9 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
 
       // Fixed-borders-via-reach overlay. Boundary renders over fogged tiles
       // too (a fixed claim, not fog-dependent) but stays hidden over unexplored.
-      if (!isTrue3DRendererActive() && myReach && t && vis !== "unexplored" && !state.showResourceOverlay) {
+      if (!isTrue3DRendererActive() && myReach && reachBoundary2D && t && vis !== "unexplored" && !state.showResourceOverlay) {
         if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, myReach, reachTileDeps2D); // dormant frontier + rival incursions -- client-reach-incursion-2d.ts
-        if (t.ownerId === state.me) {
-          drawReachBoundaryLine(deps.ctx, wx, wy, px, py, size, myReach, deps.effectiveOverlayColor(state.me), {
-            keyFor: deps.keyFor,
-            wrapX: deps.wrapX,
-            wrapY: deps.wrapY
-          });
-        }
+        drawReachBoundary2D(deps.ctx, t, wx, wy, px, py, size, reachBoundary2D); // own border; over unowned land too while planning Expand To
       }
       drawTileIntelOverlays2D(deps.ctx, t, vis, px, py, size, tileIntel2D);
 
@@ -608,15 +603,9 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         });
 
         // Fixed-borders-via-reach overlay -- see the main pass above.
-        if (!isTrue3DRendererActive() && myReach && t && vis !== "unexplored" && !state.showResourceOverlay) {
+        if (!isTrue3DRendererActive() && myReach && reachBoundary2D && t && vis !== "unexplored" && !state.showResourceOverlay) {
           if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, myReach, reachTileDeps2D); // dormant frontier + rival incursions -- client-reach-incursion-2d.ts
-          if (t.ownerId === state.me) {
-            drawReachBoundaryLine(deps.ctx, wx, wy, px, py, size, myReach, deps.effectiveOverlayColor(state.me), {
-              keyFor: deps.keyFor,
-              wrapX: deps.wrapX,
-              wrapY: deps.wrapY
-            });
-          }
+          drawReachBoundary2D(deps.ctx, t, wx, wy, px, py, size, reachBoundary2D);
         }
         drawTileIntelOverlays2D(deps.ctx, t, vis, px, py, size, tileIntel2D);
 
