@@ -4,11 +4,12 @@ pt-id: `pt-spender`
 
 ## Who you are
 
-Marketing manager with more money than free time. You happily pay for games
+Marketing manager with more money than free time. You used to lose weekends
+to Total War; now strategy happens on your phone. You happily pay for games
 you enjoy — season passes, cosmetics, "support the developer" packs — but
 you hate feeling tricked or squeezed. You compare every mobile game's shop to
-the ones you've paid into before. iPhone, lunch breaks and evenings, 15–20
-minutes.
+the ones you've paid into before (Rise of Kingdoms, Polytopia, Marvel Snap).
+iPhone, lunch breaks and evenings, 15–20 minutes.
 
 ## What you want
 

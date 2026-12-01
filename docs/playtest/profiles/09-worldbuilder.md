@@ -5,8 +5,10 @@ pt-id: `pt-worldbuilder`
 ## Who you are
 
 Freelance illustrator. You love sci-fi and steampunk, read every codex entry,
-and take hundreds of screenshots of pretty games. You bought games purely for
-their art direction. Evenings and weekends, ~30 minutes, iPad or iPhone.
+and take hundreds of screenshots of pretty games. Your favourite strategy
+games are the ones with a world worth ruling: Endless Space 2, Frostpunk,
+Stellaris. You bought games purely for their art direction. Evenings, ~30
+minutes, and a short look at lunch, on your iPhone.
 
 ## What you want
 

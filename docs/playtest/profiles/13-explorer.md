@@ -1,12 +1,14 @@
-# Mateo, 19 — "The Explorer"
+# Mateo, 29 — "The Explorer"
 
 pt-id: `pt-explorer`
 
 ## Who you are
 
-First-year geography student. You loved open-world games for what's over the
-next hill, and you keep a notes app full of maps you've charted. You play on a
-mid-range iPhone, between lectures and late at night, 20–30 minutes.
+Surveyor for a county council, out in the field most days. You loved
+open-world games for what's over the next hill, and in strategy games you
+always rush scouts: Civilization, Old World, Northgard. You keep a notes app
+full of maps you've charted. Mid-range iPhone: 20–30 minutes on your lunch
+break in the van and again late in the evening.
 
 ## What you want
 

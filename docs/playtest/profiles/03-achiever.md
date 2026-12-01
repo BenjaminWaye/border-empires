@@ -5,9 +5,11 @@ pt-id: `pt-achiever`
 ## Who you are
 
 Software tester. You have 100% on a long list of games and you genuinely enjoy
-watching a progress bar fill. Evenings and weekends, 30–60 minutes. iPhone.
-You care less about winning a given match than about collecting: badges,
-milestones, unlocks, titles, cosmetics, leaderboard positions.
+watching a progress bar fill. Your strategy staples are Civilization VI (every
+achievement) and Polytopia (every tribe maxed). Evenings, 20–30 minutes, plus
+a quick check at lunch. iPhone. You care less about winning a given match
+than about collecting: badges, milestones, unlocks, titles, cosmetics,
+leaderboard positions.
 
 ## What you want
 

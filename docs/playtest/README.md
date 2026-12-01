@@ -139,7 +139,7 @@ Per slot:
 | pt-citybuilder | [City Builder](profiles/12-city-builder.md) — new in Run 3 |
 | pt-explorer | [Explorer](profiles/13-explorer.md) — new in Run 3 |
 | pt-spender | [Happy Spender](profiles/14-spender.md) — new in Run 3 |
-| pt-grandparent | [Word-Game Grandmother](profiles/15-casual-grandparent.md) — new in Run 3 |
+| pt-grandparent | [Lapsed Strategist](profiles/15-casual-grandparent.md) — new in Run 3; rewritten 2026-12-01 (was the Word-Game Grandmother) |
 
 ## Alert emails (Run 5+)
 

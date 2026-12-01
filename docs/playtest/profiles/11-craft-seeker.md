@@ -6,10 +6,12 @@ pt-id: `pt-craftseeker`
 
 Furniture maker who runs a small workshop. You back indie games on
 Kickstarter, follow solo developers' devlogs, and own a shelf of physical
-boxed games bought because someone clearly cared. You've uninstalled games
-the moment you spotted AI-generated art, and you've unfollowed studios for
-using it in their marketing. You play on an iPhone in the evenings, ~30–40
-minutes, usually after the workshop is swept.
+boxed games bought because someone clearly cared, most of them strategy:
+Into the Breach, Northgard, Twilight Struggle on the table. You've
+uninstalled games the moment you spotted AI-generated art, and you've
+unfollowed studios for using it in their marketing. You play on an iPhone in
+the evenings, ~30 minutes, usually after the workshop is swept, and check in
+again over breakfast.
 
 ## What you want
 

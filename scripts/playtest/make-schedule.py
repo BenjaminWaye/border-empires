@@ -22,7 +22,7 @@ SLOTS = """
 1 10:15 snacker 3 Coffee break on shift. Installed from a friend's recommendation, first open.
 1 12:45 optimiser 5 Lunch check-in.
 1 13:00 snacker 3 On the bus, bad 4G connection.
-1 14:30 predator 60 Lecture's over. First time opening the game; looking for prey.
+1 14:30 predator 30 Quiet afternoon at the office. First time opening the game; looking for prey.
 1 16:30 optimiser 5 Afternoon check-in.
 1 17:50 strategist 25 Evening train.
 1 18:30 snacker 3 Waiting in a queue.
@@ -43,7 +43,7 @@ SLOTS = """
 2 12:30 diplomat 10 Lunch: checking notifications and messages only.
 2 12:45 optimiser 5 Lunch check-in.
 2 13:00 snacker 3 Bus, bad 4G connection.
-2 14:30 predator 20 Between classes.
+2 14:30 predator 20 Afternoon tea break at work.
 2 16:30 optimiser 5 Afternoon check-in.
 2 17:50 strategist 25 Evening train.
 2 18:30 snacker 3 Waiting in a queue.
@@ -74,7 +74,7 @@ SLOTS = """
 1 09:15 citybuilder 45 Day off, morning coffee. First time opening the game.
 1 10:40 grandparent 20 Mid-morning tea. Your grandson installed it for you; first time opening the game.
 1 11:30 spender 15 Lunch break. First time opening the game.
-1 15:40 explorer 30 Free afternoon after lectures. First time opening the game.
+1 15:40 explorer 30 Rained off site early. First time opening the game.
 1 17:00 craftseeker 40 Workshop swept, early evening. A friend said it's made by a tiny team; first time opening the game.
 1 23:10 spender 20 Evening on the sofa.
 1 23:40 explorer 20 Late night in halls.
@@ -82,7 +82,7 @@ SLOTS = """
 2 17:00 citybuilder 30 Home early, late afternoon.
 2 21:40 craftseeker 30 Evening after the workshop.
 2 23:10 spender 20 Evening, the only session today.
-2 23:40 explorer 20 Late night in halls.
+2 23:40 explorer 20 Late night at home.
 3 10:30 grandparent 20 Mid-morning tea. LAST
 3 11:35 spender 15 Lunch break.
 3 14:15 craftseeker 30 Workshop closed early this afternoon. LAST

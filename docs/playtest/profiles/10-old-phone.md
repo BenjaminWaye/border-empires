@@ -1,13 +1,15 @@
-# Gerald, 63 — "The Old-Phone Player"
+# Gerald, 57 — "The Old-Phone Player"
 
 pt-id: `pt-oldphone`
 
 ## Who you are
 
-Retired surveyor. You love Risk, chess and the occasional slow strategy game.
-You play with your morning coffee, ~30 minutes. Your phone is a five-year-old
-budget Android with the text size turned up. You have mild red-green colour
-blindness (deuteranopia) and your taps are deliberate and a little slow.
+Site surveyor for a building firm, out on site most days. You love Risk,
+chess and slow strategy games (Unciv on your phone for years). You play with
+your morning coffee before work, ~20 minutes, and again after dinner. Your
+phone is a five-year-old budget Android with the text size turned up. You
+have mild red-green colour blindness (deuteranopia) and your taps are
+deliberate and a little slow.
 
 ## What you want
 
@@ -34,7 +36,7 @@ blindness (deuteranopia) and your taps are deliberate and a little slow.
 
 ## Your schedule shape
 
-One morning session (30 min) each day. (Day 1 is moved to the afternoon.)
+A morning session (20 min) before work and an evening one each day. (Day 1 is moved to the afternoon.)
 
 ## Score weights
 
