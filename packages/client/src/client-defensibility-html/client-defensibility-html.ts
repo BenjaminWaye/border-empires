@@ -65,7 +65,7 @@ const holeListHtml = (holes: readonly IntegrityShapeSpot[]): string =>
     ? ""
     : `<ul class="defense-weak-tile-list">${holes
         .slice(0, WEAK_TILE_LIST_LIMIT)
-        .map((hole) => `<li class="defense-weak-tile is-critical"><button class="panel-btn defense-weak-tile-go" type="button" data-weak-def-focus="${hole.x},${hole.y}">(${hole.x}, ${hole.y})</button><span>Hole · take it</span></li>`)
+        .map((hole) => `<li class="defense-weak-tile is-critical"><button class="panel-btn defense-weak-tile-go" type="button" data-weak-def-focus="${hole.x},${hole.y}" data-weak-def-take="true">Take (${hole.x}, ${hole.y})</button><span>Hole</span></li>`)
         .join("")}</ul>`;
 
 const formatDefenseNumber = (value: number): string => (Number.isInteger(value) ? `${value}` : value.toFixed(1));

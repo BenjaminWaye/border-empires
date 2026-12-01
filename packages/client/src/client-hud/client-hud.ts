@@ -39,7 +39,8 @@ import type { ClientState, storageSet } from "../client-state/client-state.js";
 import { refreshLiveTechRequirements } from "../client-tech-live-requirements/client-tech-live-requirements.js";
 import { bindStructureInfoActions } from "../client-structure-info-overlay/client-structure-info-actions.js";
 import type { DevelopmentSlotSummary } from "../client-queue-logic/client-queue-logic.js";
-import type { DomainInfo, PlayerRespawnNotice, TechInfo, Tile, TileMenuView } from "../client-types.js";
+import type { DomainInfo, PlayerRespawnNotice, TechInfo, Tile } from "../client-types.js";
+import type { createClientActionFlow } from "../client-action-flow.js";
 
 type ClientDom = ReturnType<typeof initClientDom>;
 
@@ -68,8 +69,7 @@ type HudDeps = {
   parseKey: (key: string) => { x: number; y: number };
   selectedTile: () => Tile | undefined;
   requestTileDetailIfNeeded: (tile: Tile | undefined) => void;
-  renderTileActionMenu: (view: TileMenuView, clientX: number, clientY: number) => void;
-  tileMenuViewForTile: (tile: Tile) => TileMenuView;
+  actionFlow: Pick<ReturnType<typeof createClientActionFlow>, "renderTileActionMenu" | "tileMenuViewForTile" | "openSingleTileActionMenu">;
   renderCaptureProgress: () => void;
   renderVictoryHoldAlert: () => void;
   renderTechChoiceGrid: () => string;
@@ -139,8 +139,7 @@ export const renderClientHud = (deps: HudDeps): void => {
     parseKey,
     selectedTile,
     requestTileDetailIfNeeded,
-    renderTileActionMenu,
-    tileMenuViewForTile,
+    actionFlow,
     renderCaptureProgress, renderVictoryHoldAlert,
     renderTechChoiceGrid,
     bindTechTreeDragScroll,
@@ -191,7 +190,7 @@ export const renderClientHud = (deps: HudDeps): void => {
   if (selected) requestTileDetailIfNeeded(selected);
   if (state.tileActionMenu.visible && state.tileActionMenu.mode === "single" && state.tileActionMenu.currentTileKey) {
     const menuTile = state.tiles.get(state.tileActionMenu.currentTileKey);
-    if (menuTile) renderTileActionMenu(tileMenuViewForTile(menuTile), state.tileActionMenu.x, state.tileActionMenu.y);
+    if (menuTile) actionFlow.renderTileActionMenu(actionFlow.tileMenuViewForTile(menuTile), state.tileActionMenu.x, state.tileActionMenu.y);
   }
 
 
@@ -371,7 +370,7 @@ export const renderClientHud = (deps: HudDeps): void => {
 
   renderHouseChargesPanel(state, { root: dom.hud, panelEl: dom.panelChargesEl, rerender: () => renderClientHud(deps), requestViewRefresh, sendGameMessage, wrapX, wrapY, now: Date.now, closePanel: () => setActivePanel(null), viewport: () => dom.canvas });
   renderDefensibilityPanels(state, dom, { keyFor, wrapX, wrapY, terrainAt, safeValue, fallbackCard });
-  bindWeakDefensibilityToggle(dom.hud, state, { keyFor, wrapX, wrapY, terrainAt, pushFeed, requestViewRefresh, rerender: () => renderClientHud(deps), closePanel: () => setActivePanel(null) });
+  bindWeakDefensibilityToggle(dom.hud, state, { keyFor, wrapX, wrapY, terrainAt, pushFeed, requestViewRefresh, rerender: () => renderClientHud(deps), closePanel: () => setActivePanel(null), actionFlow });
 
   const economyPanelHtml = safeValue("renderEconomyPanelHtml", fallbackCard("Economy"), () =>
     hudEconomyPanelHtml(state, { prettyToken, resourceIconHtml, rateToneClass, resourceLabel, economicStructureName, hasRevealedResourceCategory })

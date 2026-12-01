@@ -7,6 +7,7 @@ import { STARTING_COLOUR_ENTRY } from "./client-changelog-starting-colour.js";
 import { TWO_D_NOTICE_AUTO_DISMISS_ENTRY } from "./client-changelog-2d-notice-auto-dismiss.js";
 import { DRONE_REFILL_ON_TOWN_ENTRY } from "./client-changelog-drone-refill-on-town.js";
 import { FIRST_SESSION_NUDGES_ENTRY } from "./client-changelog-first-session-nudges.js";
+import { INTEGRITY_TAKE_HOLE_ENTRY } from "./client-changelog-integrity-take-hole.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -99,4 +100,5 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   { ...FIRST_SESSION_NUDGES_ENTRY, createdAt: 1796075082985, },
+  { ...INTEGRITY_TAKE_HOLE_ENTRY, createdAt: 1796161453842, },
 ];
