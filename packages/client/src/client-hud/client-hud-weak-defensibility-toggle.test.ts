@@ -4,6 +4,8 @@ import type { Tile } from "../client-types.js";
 import { bindWeakDefensibilityToggle, toggleWeakDefensibility } from "./client-hud-weak-defensibility-toggle.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { takeHudV2MapReveal } from "../client-hud-v2/client-hud-v2-map-reveal.js";
+import { integrityDropCardHtml } from "../client-integrity-drop/client-integrity-drop-card.js";
+import type { IntegrityDropNotice } from "../client-integrity-drop/client-integrity-drop-cause.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
 
@@ -21,7 +23,8 @@ const setup = () => {
     terrainAt: (x: number, y: number) => tiles.get(keyFor(x, y))?.terrain ?? "LAND",
     pushFeed,
     requestViewRefresh: vi.fn(),
-    rerender: vi.fn()
+    rerender: vi.fn(),
+    actionFlow: { openSingleTileActionMenu: vi.fn() }
   };
   return { state, deps, pushFeed };
 };
@@ -82,5 +85,39 @@ describe("Integrity Show buttons", () => {
     takeHudV2MapReveal();
     press(true);
     expect(takeHudV2MapReveal()).toBe(true);
+  });
+});
+
+// Owner-approved 2026-12-01: the drop card's "Show (x, y)" for a hole only centred the map, so players tapped
+// around for the action. A hole's button reads "Take" and opens the tile's menu, where Expand is.
+describe("Integrity Take button (hole)", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  const pressCard = (notice: IntegrityDropNotice) => {
+    const { state, deps } = setup();
+    state.tiles.set("7,3", { x: 7, y: 3, terrain: "LAND" });
+    document.body.innerHTML = integrityDropCardHtml(notice);
+    bindWeakDefensibilityToggle(document.body, state as unknown as ClientState, deps);
+    const btn = document.querySelector<HTMLButtonElement>("[data-weak-def-focus]")!;
+    const label = btn.textContent;
+    btn.click();
+    return { state, label, open: deps.actionFlow.openSingleTileActionMenu };
+  };
+  const base = { fromPct: 80, toPct: 70, focus: { x: 7, y: 3 }, at: 0 } as const;
+
+  it("labels a hole Take and opens its tile menu", () => {
+    const { state, label, open } = pressCard({ ...base, kind: "hole", cause: "Hole at (7, 3)", fix: "Take the hole" });
+    expect(label).toBe("Take (7, 3)");
+    expect(state.selected).toEqual({ x: 7, y: 3 });
+    expect(open).toHaveBeenCalledWith(state.tiles.get("7,3"), expect.any(Number), expect.any(Number));
+  });
+
+  it("keeps Show for other causes: centres and selects, no menu", () => {
+    const { state, label, open } = pressCard({ ...base, kind: "thin_line", cause: "Thin line in the north", fix: "Fill in behind it" });
+    expect(label).toBe("Show (7, 3)");
+    expect([state.camX, state.camY, state.selected]).toEqual([7, 3, { x: 7, y: 3 }]);
+    expect(open).not.toHaveBeenCalled();
   });
 });

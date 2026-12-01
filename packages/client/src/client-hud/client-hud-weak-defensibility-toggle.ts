@@ -2,6 +2,7 @@
 // Extracted from client-hud.ts, which is over the file-line cap.
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { requestHudV2MapReveal } from "../client-hud-v2/client-hud-v2-map-reveal.js";
+import { focusTileAndOpenMenu, type FocusTileMenuDeps } from "../client-hud-v2/client-hud-v2-focus-tile.js";
 import { focusCameraOnTile } from "../client-activity-dashboard/client-activity-dashboard-center.js";
 import { weakDefensibilityEntries } from "../client-defensibility-weak-tiles/client-defensibility-weak-tiles.js";
 import { openGarrisonManyFromIntegrity } from "../client-integrity-drop/client-integrity-garrison-entry.js";
@@ -18,6 +19,8 @@ export type WeakDefensibilityToggleDeps = {
   readonly rerender: () => void;
   /** Closes the Empire Integrity panel. */
   readonly closePanel?: () => void;
+  /** Opens a hole's tile menu, where Expand is. */
+  readonly actionFlow: FocusTileMenuDeps["actionFlow"];
 };
 
 /**
@@ -72,7 +75,7 @@ export const toggleWeakDefensibility = (state: WeakToggleState, deps: WeakDefens
   deps.rerender();
 };
 
-/** Wires the panel's toggle button, its per-tile "go to" buttons and the drop card's Garrison Many. */
+/** Wires the panel's toggle button, its per-tile "go to" / "Take" buttons and the drop card's Garrison Many. */
 export const bindWeakDefensibilityToggle = (root: ParentNode, state: ClientState, deps: WeakDefensibilityToggleDeps): void => {
   root.querySelectorAll<HTMLButtonElement>("[data-toggle-weak-def]").forEach((btn) => {
     btn.onclick = () => toggleWeakDefensibility(state, deps);
@@ -81,7 +84,9 @@ export const bindWeakDefensibilityToggle = (root: ParentNode, state: ClientState
     btn.onclick = () => {
       const [x, y] = (btn.dataset.weakDefFocus ?? "").split(",").map(Number);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      focusCameraOnTile(state, x as number, y as number, deps);
+      // "Take" (a hole) opens the tile's menu so Expand is one tap away; "Show" only centres and selects.
+      if (btn.dataset.weakDefTake === "true") focusTileAndOpenMenu({ ...deps, state }, x as number, y as number);
+      else focusCameraOnTile(state, x as number, y as number, deps);
       revealMapOnPhone(deps);
       deps.rerender();
     };
