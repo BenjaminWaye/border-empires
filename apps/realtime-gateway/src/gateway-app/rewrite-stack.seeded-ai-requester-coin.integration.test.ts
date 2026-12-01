@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { InMemoryGatewayCommandStore } from "../command-store/command-store.js";
 import { createRealtimeGatewayApp } from "./gateway-app.js";
-import { closeSocket, nextMatchingMessage, nextNonBootstrapMessage, openSocket } from "./rewrite-stack-test-helpers.js";
+import { closeSocket, meetHouses, nextMatchingMessage, nextNonBootstrapMessage, openSocket } from "./rewrite-stack-test-helpers.js";
 import type { SimulationClientMethods } from "../sim-client/sim-client.js";
 import type { PlayerTradeHoldingsResult } from "../sim-client/sim-client-trade-holdings.js";
 
@@ -78,7 +78,9 @@ describe("rewrite stack integration: the AI weighs the requester's current coin"
     cleanup.push(() => closeSocket(player.socket));
 
     player.socket.send(JSON.stringify({ type: "AUTH", token: "player-1" }));
-    expect(await nextNonBootstrapMessage(player, "init")).toEqual(expect.objectContaining({ type: "INIT" }));
+    const playerInit = await nextNonBootstrapMessage(player, "init");
+    expect(playerInit).toEqual(expect.objectContaining({ type: "INIT" }));
+    await meetHouses(player, playerInit, ["ai-2"]);
 
     // Coin earned after login: the cached snapshot still says 0.
     gold = 10;
