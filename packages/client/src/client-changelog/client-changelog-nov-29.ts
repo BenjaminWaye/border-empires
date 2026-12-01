@@ -6,6 +6,7 @@ import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sigh
 import { STARTING_COLOUR_ENTRY } from "./client-changelog-starting-colour.js";
 import { TWO_D_NOTICE_AUTO_DISMISS_ENTRY } from "./client-changelog-2d-notice-auto-dismiss.js";
 import { DRONE_REFILL_ON_TOWN_ENTRY } from "./client-changelog-drone-refill-on-town.js";
+import { FIRST_SESSION_NUDGES_ENTRY } from "./client-changelog-first-session-nudges.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -96,5 +97,6 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Houses you haven't met still show in Diplomacy with their size, but read \"Meet them first\" instead of opening a deal",
       "See a House's land, or fight it, before offering it a truce, fealty or a trade; answering an offer it sent you still works"
     ]
-  }
+  },
+  { ...FIRST_SESSION_NUDGES_ENTRY, createdAt: 1796075082985, },
 ];

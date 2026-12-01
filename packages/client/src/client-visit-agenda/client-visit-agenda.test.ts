@@ -25,9 +25,9 @@ describe("visit agenda", () => {
   });
 
   // First-15 playtest round 2: 2,976 / 1,170 (the landing reserve) read "Manpower is full", which looked like a bug.
-  it("calls manpower above capacity a reserve, not full", () => {
+  it("calls manpower above capacity a bonus, not full, in the Manpower panel's words", () => {
     const agenda = visitAgenda(input({ manpower: { current: 2_976, cap: 1_170, nextBatchInMs: 80 * 60_000, nextBatchAmount: 0, fullBatch: 240 } }));
-    expect(agenda).toEqual([{ kind: "manpower_full", title: "+1,806 manpower reserve", sub: "No batch until you spend below 1,170", open: "manpower" }]);
+    expect(agenda).toEqual([{ kind: "manpower_full", title: "+1,806 manpower bonus", sub: "Refill resumes below 1,170", open: "manpower" }]);
   });
 
   // First-15 playtest round 2: Ahead said "Nothing is queued" right above "3 queued expansions keep claiming".
