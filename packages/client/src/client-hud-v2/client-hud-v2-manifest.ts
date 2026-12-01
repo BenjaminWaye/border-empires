@@ -14,6 +14,7 @@ import type { TechInfo } from "../client-types.js";
 import { manifestGoldCost, NATURAL_WONDER_LABELS } from "@border-empires/shared";
 import { revealWhere, structureBuildWhere } from "./client-hud-v2-manifest-where.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
+import { MANUFACTORY_POINTER_LABEL, manufactoryPointerAttrs } from "./client-hud-v2-manufactory-pointer.js";
 
 export type ManifestNodeState = "owned" | "available" | "locked";
 
@@ -195,6 +196,8 @@ export type ManifestInput = {
   pendingId?: string;
   /** Net coin per minute; when set, an unaffordable Manifest says when coin covers it (in coin per day). */
   netPerMinute?: number;
+  /** A town a Manufactory can go up on now (manufactoryPointer): short of coin, the detail points there. */
+  manufactory?: { x: number; y: number } | undefined;
 };
 
 /** The current price: every Manifest costs the same at any moment. */
@@ -279,7 +282,10 @@ export const manifestTreeHtml = (input: ManifestInput): string => {
 const manifestCoinShortHtml = (input: ManifestInput, cost: number): string => {
   if (input.netPerMinute === undefined) return "";
   const text = coinShortText(input.gold, cost, input.netPerMinute);
-  return text ? `<span class="v2m-req v2m-coin-short">${esc(text)}</span>` : "";
+  if (!text) return "";
+  // A Manufactory pays coin at once: point at the town that can take one (owner 2026-11-30).
+  const pointer = input.manufactory ? `<button type="button" class="v2m-req v2m-manufactory"${manufactoryPointerAttrs(input.manufactory)}>${MANUFACTORY_POINTER_LABEL} →</button>` : "";
+  return `<span class="v2m-req v2m-coin-short">${esc(text)}</span>${pointer}`;
 };
 
 export const manifestDetailHtml = (input: ManifestInput): string => {
