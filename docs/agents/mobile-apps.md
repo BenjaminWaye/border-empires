@@ -273,6 +273,20 @@ listing is reviewed. Play warned only that no deobfuscation file was supplied
 (R8 is not enabled). Note that `develop` was 60 commits ahead of `main` (the
 production server) when built. The next Play upload needs versionCode 2.
 
+On 2026-12-01 both apps were rebuilt from `develop` `5fdfa359f` (native social
+sign-in plus the manual Redeploy panel from PR #3114) with production build
+metadata. Android versionCode 2 / versionName 1.0 was published to the internal
+testing track as "1.0 (2) internal - develop 5fdfa359f" (only warning: no
+deobfuscation file). iOS 1.0 build 3 was uploaded to App Store Connect and
+began processing; Apple warned that uploads from April 2027 need the iOS 27 SDK
+(Xcode 27). No testers were added and nothing was submitted for review.
+`develop` was 315 commits ahead of `main` (the production server) when built, so
+the Redeploy button only appears once that work reaches production. The
+browser-automation upload limit is 10 MB, so the 43 MB AAB has to be dropped
+into Play Console by hand; an expired Xcode account fails the upload with
+"Failed to Use Accounts" (re-sign in under Xcode → Settings → Accounts).
+The next uploads need iOS build 4 and Android versionCode 3 (already set).
+
 ## Required before store submission
 
 These are existing product gaps, not tasks that signing the wrapper completes:
