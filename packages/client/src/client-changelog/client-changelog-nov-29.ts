@@ -87,4 +87,14 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   { ...DRONE_REFILL_ON_TOWN_ENTRY, createdAt: 1796069238926, },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796069382194,
+    title: "Deals need contact",
+    why: "You could offer truces, fealty and trades to Houses you had never met, so AI Houses swore fealty to strangers.",
+    changes: [
+      "Houses you haven't met still show in Diplomacy with their size, but read \"Meet them first\" instead of opening a deal",
+      "See a House's land, or fight it, before offering it a truce, fealty or a trade; answering an offer it sent you still works"
+    ]
+  }
 ];

@@ -22,7 +22,7 @@ import {
   type HudV2ScreenId
 } from "./client-hud-v2-context.js";
 import { dealPactClick, dealPactHtml } from "./client-hud-v2-diplomacy-pact.js";
-import { dealFactsText, dealSkeletonHtml, diplomacyListHtml, diplomacyResponseMessage, empireStance } from "./client-hud-v2-diplomacy.js";
+import { dealContactIds, dealFactsText, dealSkeletonHtml, diplomacyListHtml, diplomacyResponseMessage, empireStance, unmetDealHtml } from "./client-hud-v2-diplomacy.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
 import { SCREEN_HINTS } from "./client-hud-v2-hints.js";
 import { MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml } from "./client-hud-v2-manifest.js";
@@ -223,6 +223,13 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
     if (list) list.scrollTop = diplomacyListScrollTop;
     return;
   }
+  // Deals need contact: every way in (list, Rivals, profile, tile menu) lands here, so an unmet House offers nothing.
+  if (!hasDealContact(state, target)) {
+    if (bodyMode !== `unmet:${target}`) document.querySelector(".diplomacy-trade-overlay")?.remove();
+    bodyMode = `unmet:${target}`;
+    writeHtml("v2s-body", unmetDealHtml(nameOf(deps, target) || "Empire", dealFacts(deps, target, "Not met"), target));
+    return;
+  }
   if (bodyMode !== `deal:${target}`) {
     writeHtml("v2s-body", dealSkeletonHtml(nameOf(deps, target) || "Empire", dealFacts(deps, target), target));
     bodyMode = `deal:${target}`;
@@ -240,14 +247,18 @@ const rememberDiplomacyListScroll = (): void => {
   if (list) diplomacyListScrollTop = list.scrollTop;
 };
 
+/** Whether a deal can be offered to this empire (client-hud-v2-diplomacy.ts dealContactIds). */
+const hasDealContact = (state: HudV2Deps["state"], id: string): boolean =>
+  dealContactIds({ me: state.me, metPlayerIds: refreshMetPlayerIds(state), allies: state.allies, activeTruces: state.activeTruces, warPlayerIds: warOpponentIds(state, Date.now()), resourceOffers: state.resourceTradeOffers, resourceAgreements: state.resourceTradeAgreements }).has(id);
+
 /** The relation and both tile counts, for the deal's top line (the trade view shows goods, not standing). */
-const dealFacts = (deps: HudV2Deps, target: string): string => {
+const dealFacts = (deps: HudV2Deps, target: string, relation?: string): string => {
   const { state } = deps;
   const tilesOf = (id: string): number | undefined =>
     (state.leaderboard.overall.find((e) => e.id === id) ?? (id === state.me ? state.leaderboard.selfOverall : undefined))?.tiles;
   const stance = empireStance(target, { allies: state.allies, activeTruces: state.activeTruces, nowMs: Date.now(), warPlayerIds: warOpponentIds(state, Date.now()), fealtyWith: recordedFealtyLookupFor(state) });
   const theirs = tilesOf(target), mine = tilesOf(state.me);
-  return dealFactsText(stance.kind === "met" ? "" : stance.label, theirs, mine);
+  return dealFactsText(relation ?? (stance.kind === "met" ? "" : stance.label), theirs, mine);
 };
 
 /** Opens the existing trade view and moves it into the deal's middle column; closing it returns to the list. */
@@ -306,6 +317,7 @@ const renderProfile = (deps: HudV2Deps): void => {
     color: deps.ownerColor(id),
     ...profileCrestFields(state, id, self),
     relation: profileRelation(state, id),
+    ...(self || hasDealContact(state, id) ? {} : { notMet: true }),
     entry: state.leaderboard.overall.find((e) => e.id === id),
     career: state.careerStatsByPlayerId.get(id),
     chargeCards: state.houseChargeCardsByPlayerId.get(id),
@@ -393,7 +405,10 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     return true;
   }
   if (target.closest("[data-v2-dip-back]")) {
-    document.querySelector(".diplomacy-trade-overlay")?.remove();
+    const overlay = document.querySelector(".diplomacy-trade-overlay");
+    // The trade view's removal returns to the list (hostTradeView); an unmet House's read-only deal has none.
+    if (overlay) overlay.remove();
+    else { screen.diplomacyTargetId = undefined; renderScreen(deps); }
     return true;
   }
   const accept = target.closest<HTMLElement>("[data-v2-dip-accept]");

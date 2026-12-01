@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { InMemoryGatewayCommandStore } from "../command-store/command-store.js";
 import { createRealtimeGatewayApp } from "./gateway-app.js";
 import { createSimulationService } from "../../../simulation/src/simulation-service/simulation-service.js";
-import { closeSocket, nextMatchingMessage, nextNonBootstrapMessage, nextTypedMessage, openSocket, silentLog } from "./rewrite-stack-test-helpers.js";
+import { closeSocket, meetHouses, nextMatchingMessage, nextNonBootstrapMessage, nextTypedMessage, openSocket, silentLog } from "./rewrite-stack-test-helpers.js";
 import type { SimulationClientMethods } from "../sim-client/sim-client.js";
 
 // A sim client whose subscribePlayer serves fixed per-player state, so the
@@ -91,7 +91,9 @@ describe("rewrite stack integration: seeded AI truce responses", () => {
     cleanup.push(() => closeSocket(playerOne.socket));
 
     playerOne.socket.send(JSON.stringify({ type: "AUTH", token: "player-1" }));
-    expect(await nextNonBootstrapMessage(playerOne, "player one init")).toEqual(expect.objectContaining({ type: "INIT" }));
+    const playerOneInit = await nextNonBootstrapMessage(playerOne, "player one init");
+    expect(playerOneInit).toEqual(expect.objectContaining({ type: "INIT" }));
+    await meetHouses(playerOne, playerOneInit, ["ai-4"]);
 
     // Sent by the old numbered name: it still resolves to the AI, which now answers as House Emberwick.
     playerOne.socket.send(JSON.stringify({ type: "TRUCE_REQUEST", targetPlayerName: "AI 4", durationHours: 12 }));
@@ -163,7 +165,9 @@ describe("rewrite stack integration: seeded AI truce responses", () => {
     cleanup.push(() => closeSocket(playerOne.socket));
 
     playerOne.socket.send(JSON.stringify({ type: "AUTH", token: "player-1" }));
-    expect(await nextNonBootstrapMessage(playerOne, "player one init")).toEqual(expect.objectContaining({ type: "INIT" }));
+    const playerOneInit = await nextNonBootstrapMessage(playerOne, "player one init");
+    expect(playerOneInit).toEqual(expect.objectContaining({ type: "INIT" }));
+    await meetHouses(playerOne, playerOneInit, ["ai-1"]);
 
     playerOne.socket.send(JSON.stringify({ type: "TRUCE_REQUEST", targetPlayerName: "House Brassmoor", durationHours: 24 }));
 
@@ -225,7 +229,9 @@ describe("rewrite stack integration: seeded AI truce responses", () => {
     cleanup.push(() => closeSocket(playerOne.socket));
 
     playerOne.socket.send(JSON.stringify({ type: "AUTH", token: "player-1" }));
-    expect(await nextNonBootstrapMessage(playerOne, "player one init")).toEqual(expect.objectContaining({ type: "INIT" }));
+    const playerOneInit = await nextNonBootstrapMessage(playerOne, "player one init");
+    expect(playerOneInit).toEqual(expect.objectContaining({ type: "INIT" }));
+    await meetHouses(playerOne, playerOneInit, ["ai-2"]);
 
     playerOne.socket.send(JSON.stringify({ type: "TRUCE_REQUEST", targetPlayerName: "House Cinderfell", durationHours: 12 }));
 

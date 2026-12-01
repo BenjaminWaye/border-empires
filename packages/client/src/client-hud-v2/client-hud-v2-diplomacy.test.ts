@@ -49,9 +49,11 @@ describe("phone Diplomacy list: offers you sent", () => {
 // Playtest 2026-11-12: the only way to a first deal was Ranks → profile →
 // Diplomacy (about 9 minutes to find), while this list said only "No empires met yet".
 describe("phone Diplomacy list: empires you haven't met", () => {
-  it("offers ranked empires you haven't met, without you or barbarians", () => {
+  // Deals need contact (owner decision 2026-11-30): they are listed for their size; the card opens a read-only deal.
+  it("lists ranked empires you haven't met, without you or barbarians, and no promise of a deal", () => {
     const html = diplomacyListHtml(input());
-    expect(html).toContain("No empires met yet. You can still offer a deal to any empire below.");
+    expect(html).toContain("No empires met yet</div>");
+    expect(html).not.toContain("offer a deal");
     expect(html).toContain("Not met yet · 2");
     expect(html).toContain('data-v2-dip-open="ai-1"');
     expect(html).toContain('data-v2-dip-open="p-3"');
