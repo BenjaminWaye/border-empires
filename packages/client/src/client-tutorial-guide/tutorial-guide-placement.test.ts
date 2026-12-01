@@ -90,3 +90,58 @@ describe("end side drops below the right-hand column (Victory Race)", () => {
     });
   });
 });
+
+// Playtest 2026-12-02 (desktop): on the deal screen the card was docked over the screen (tg-raised),
+// where placement never ran, so it sat on the "Truce 12h" button its own step outlined.
+describe("over a screen, the card keeps off the outlined control its step points at", () => {
+  let root: HTMLElement;
+  let outline: HTMLElement;
+  let portrait = false;
+  const sync = (): void => {
+    resetGuidePlacementForTests();
+    syncGuideCardPlacement([], undefined, 0);
+  };
+  beforeEach(() => {
+    portrait = false;
+    document.body.className = "";
+    root = document.createElement("div");
+    root.id = "tutorial-guide-root";
+    root.className = "tg-raised";
+    root.innerHTML = `<div class="tg-card"></div>`;
+    outline = document.createElement("div");
+    outline.id = "tutorial-guide-anchor-outline";
+    document.body.append(root, outline);
+    const card = root.querySelector<HTMLElement>(".tg-card");
+    vi.spyOn(window, "innerWidth", "get").mockReturnValue(1200);
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({ matches: query.includes("portrait") && portrait }) as MediaQueryList);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this === card) return root.classList.contains(GUIDE_SIDE_END_CLASS) ? rect(914, 60, 1184, 220) : rect(16, 60, 286, 220);
+      if (this === outline) return rect(40, 70, 440, 120); // "Truce 12h" in the left-hand column
+      return rect(0, 0, 0, 0);
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+    document.body.className = "";
+  });
+
+  it("moves to the other side when it covers the outline", () => {
+    sync();
+    expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(true);
+  });
+
+  it("stays put when nothing is outlined", () => {
+    outline.remove();
+    sync();
+    expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(false);
+  });
+
+  it("stays in its full-width dock on a phone in portrait", () => {
+    document.body.className = "hud-v2-compact";
+    portrait = true;
+    root.classList.add(GUIDE_SIDE_END_CLASS);
+    sync();
+    expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(false);
+  });
+});

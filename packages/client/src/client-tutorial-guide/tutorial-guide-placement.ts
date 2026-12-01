@@ -10,13 +10,19 @@
 //     discovery-tip toast and the HUD v2 tracker and right-hand column,
 // and moves to the other side when that side covers fewer of them. It only
 // moves when its current side covers something, so it doesn't flip back and
-// forth. While the card is docked over a panel (`tg-raised`) or minimised,
+// forth. It also keeps off the pulsing outline on the HUD button or screen
+// control the step points at (tutorial-guide-anchor.ts). Over a panel or
+// screen (`tg-raised`) that outline is all it avoids: on the deal screen the
+// card sat right on the "Truce 12h" it asked the player to pick (playtest
+// 2026-12-02). Docked at the foot of a phone screen (portrait) or minimised,
 // it stays where the layout puts it.
 //
 // On phones the right edge holds the Victory Race column (`.hud-v2-right`), and
 // the mirrored spot started at the same height as the left one, so the card or
 // its "?" sat on that card (playtest 2026-11-28). There the end spot drops below
 // the column: `--tg-end-drop` (a margin-top, client-hud-v2-compact.css).
+
+import { GUIDE_ANCHOR_OUTLINE_ID } from "./tutorial-guide-anchor.js";
 
 export type GuideRect = { left: number; top: number; right: number; bottom: number };
 /** Projects a world tile to CSS pixels in the viewport; undefined when it can't (no canvas yet). */
@@ -96,6 +102,15 @@ const notificationRects = (): GuideRect[] =>
     .map((el) => el.getBoundingClientRect())
     .filter((rect) => rect.width > 0 && rect.height > 0);
 
+const anchorOutlineRects = (): GuideRect[] => {
+  const rect = document.getElementById(GUIDE_ANCHOR_OUTLINE_ID)?.getBoundingClientRect();
+  return rect && rect.width > 0 && rect.height > 0 ? [rect] : [];
+};
+
+/** Phones in portrait dock the raised card in a full-width strip above the tab bar (client-hud-v2-compact-overlays.css). */
+const raisedCardDockedAtFoot = (): boolean =>
+  document.body.classList.contains("hud-v2-compact") && (window.matchMedia?.("(orientation: portrait)").matches ?? false);
+
 let lastSyncAt = -Infinity;
 
 /** Test-only: lets the next sync run at once. */
@@ -112,13 +127,16 @@ export const syncGuideCardPlacement = (tiles: ReadonlyArray<{ x: number; y: numb
   // Measured before the card checks: during a drone flight only the "?" shows and it keeps the end spot.
   const endDrop = root ? syncEndSideDrop(root) : 0;
   const card = root?.querySelector<HTMLElement>(".tg-card:not([hidden])");
-  if (!root || !card || root.classList.contains("tg-raised")) {
+  const raised = root?.classList.contains("tg-raised") ?? false;
+  if (!root || !card || (raised && raisedCardDockedAtFoot())) {
     root?.classList.remove(GUIDE_SIDE_END_CLASS);
     return;
   }
   const rect = card.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return;
-  const avoid = [...(project ? guideTargetRects(tiles, project) : []), ...notificationRects()];
+  const avoid = raised
+    ? anchorOutlineRects()
+    : [...(project ? guideTargetRects(tiles, project) : []), ...notificationRects(), ...anchorOutlineRects()];
   const onEnd = root.classList.contains(GUIDE_SIDE_END_CLASS);
   root.classList.toggle(GUIDE_SIDE_END_CLASS, guideCardOnEndSide(rect, onEnd, window.innerWidth, avoid, endDrop));
 };
