@@ -12,11 +12,11 @@ export const SCOUT_FIND_LABEL: Record<ScoutFindKind, string> = {
   watchtower: "Tower",
   resource: "Resources",
   empire: "Empire",
-  defense: "Defense"
+  defense: "Insurgents"
 };
 
-/** "Town" -> "Towns" past one ("2 Waystation" read as a typo, review 2026-11-21). */
-export const pluralLabel = (label: string, count: number): string => (count === 1 ? label : `${label}s`);
+/** "Town" -> "Towns" past one ("2 Waystation" read as a typo, review 2026-11-21); "Insurgents" is already plural. */
+export const pluralLabel = (label: string, count: number): string => (count === 1 || label.endsWith("s") ? label : `${label}s`);
 
 /** "FISH" -> "Fish", "Luxury Biota" stays. */
 export const titleCase = (text: string): string => text.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());

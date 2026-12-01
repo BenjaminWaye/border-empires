@@ -57,6 +57,16 @@ export const traceFistCuts = (ctx: CanvasRenderingContext2D): void => {
   ctx.quadraticCurveTo(2, 20, 17, 17);
 };
 
+/**
+ * The same silhouette and cuts as SVG path data (same 100-unit box), so HUD icons show the exact
+ * mark the map stamps on Insurgent land (scout report chip, client-scout-drone-icons.ts). Keep in
+ * step with traceFistSilhouette / traceFistCuts above.
+ */
+export const FIST_SILHOUETTE_PATH =
+  "M-28 -20Q-29 -40 -19 -40Q-13 -41 -11 -36Q-9 -44 1 -43Q8 -42 9 -36Q12 -42 19 -40Q25 -38 25 -31Q31 -33 32 -25Q33 -6 25 8L18 16L21 50L-19 50L-16 16Q-31 8 -32 -6Q-33 -16 -28 -20Z";
+export const FIST_CUTS_PATH =
+  "M-11 -35L-10 -20M9 -35L8 -20M25 -30L24 -18M-29 -14Q-12 -22 6 -16Q11 -14 9 -9M-27 -2Q-10 -4 9 -9M-14 17Q2 20 17 17";
+
 /** Paints the mark, centred, into a square context `px` wide: fill, cut the lines out, then tint to the single colour. */
 export const paintInsurgentMark = (ctx: CanvasRenderingContext2D, px: number): void => {
   const unit = (px * MARK_FRACTION) / 100;
