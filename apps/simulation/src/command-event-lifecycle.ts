@@ -64,6 +64,8 @@ export const SERVER_GENERATED_COMMAND_ID_PREFIXES = [
   "scout-report:",
   "scout-sighted:",
   "scout-finds:",
+  // A first-seen town's refilled drone charge (scout-drone/scout-drone-town-refill.ts).
+  "scout-town-refill:",
   // A launch's camp lead look and its expiry flush (scout-drone/scout-drone-camp-lead.ts).
   "scout-camp-lead:",
   "scout-camp-lead-expire:",

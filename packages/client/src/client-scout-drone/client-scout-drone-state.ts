@@ -19,7 +19,8 @@ import {
 import { resourceLabel } from "../client-map-display.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import type { FeedEntry } from "../client-types.js";
-import { createInitialScoutFindsState, handleScoutFindsMessage, parseScoutFindingSites } from "./client-scout-drone-finds.js";
+import { createInitialScoutFindsState, handleScoutFindsMessage, parseScoutFindingSites, scoutFindPlaces } from "./client-scout-drone-finds.js";
+import { createInitialScoutRefillState, handleScoutChargeGrantedMessage, scoutReportPaidTowns } from "./client-scout-drone-refill-notice.js";
 
 export const createInitialScoutDroneState = () => ({
   /** The player's drone while it is in the air (times in local clock), otherwise undefined. */
@@ -41,12 +42,15 @@ export const createInitialScoutDroneState = () => ({
   /** The flight in the air's launch time on the server's clock: identifies "the same flight" across messages. */
   scoutDroneLaunchedAtServer: undefined as number | undefined,
   // What the drone spots as it flies: pops over the map, and the card's chips frame them (client-scout-drone-finds.ts).
-  ...createInitialScoutFindsState()
+  ...createInitialScoutFindsState(),
+  // "+1 drone · Town found": a newly seen town gave back a charge (client-scout-drone-refill-notice.ts).
+  ...createInitialScoutRefillState()
 });
 
 /** What a landed drone found, as the report card shows it. `at` is local time of landing. */
 /** `id` names the flight; `viewed: false` until the card has been on a visible page (client-scout-drone-hud.ts), and `at` restarts then. */
-export type ScoutDroneLandingReport = ScoutReportFindings & { targetX: number; targetY: number; blockedBy?: string; at: number; explored?: number; id?: string; viewed?: boolean };
+/** `paidTowns`: how many of its towns gave back a drone charge (client-scout-drone-refill-notice.ts); this page's grants only. */
+export type ScoutDroneLandingReport = ScoutReportFindings & { targetX: number; targetY: number; blockedBy?: string; at: number; explored?: number; id?: string; viewed?: boolean; paidTowns?: number };
 
 type ScoutDroneState = ReturnType<typeof createInitialScoutDroneState> & { playerNames: Map<string, string>; discoveredTiles?: ReadonlySet<string> };
 
@@ -179,7 +183,7 @@ export const scoutReportFeedText = (report: ScoutReport, nameOf: (playerId: stri
 type PushFeedEntry = (entry: FeedEntry) => void;
 
 /**
- * Applies SCOUT_DRONE / SCOUT_SIGHTED. Returns true when `msg` was one of
+ * Applies SCOUT_DRONE / SCOUT_SIGHTED (and SCOUT_FINDS, SCOUT_CHARGE_GRANTED). Returns true when `msg` was one of
  * them (handled or ignored as malformed), false for any other message.
  */
 export const handleScoutDroneMessage = (
@@ -191,6 +195,10 @@ export const handleScoutDroneMessage = (
   nowMs: number = Date.now()
 ): boolean => {
   if (handleScoutFindsMessage(msg, state, nowMs)) return true;
+  if (handleScoutChargeGrantedMessage(msg, state, (value) => parseScoutDroneCharges(value, toLocal), pushEntry, nowMs)) {
+    renderHud();
+    return true;
+  }
   const nameOf = (playerId: string): string => state.playerNames.get(playerId) ?? "another empire";
   // The Alerts feed is admin-only; these lines are warnings, so they reach the alert card (client-feed-alert-surface.ts).
   const push = (title: string, text: string, severity: FeedEntry["severity"], at: { x: number; y: number }, type: FeedEntry["type"] = "info"): void =>
@@ -240,7 +248,10 @@ export const handleScoutDroneMessage = (
       // 2026-11-26: "+160 Tiles" counted known ground too). Older servers send only the tiles the drone saw,
       // or nothing, so fall back to those, then to the tiles discovered since launch.
       const explored = report.tilesExplored ?? report.tilesSeen ?? (baseline !== undefined && state.discoveredTiles ? Math.max(0, state.discoveredTiles.size - baseline) : undefined);
-      state.scoutDroneReport = { ...report, ...(blockedBy ? { blockedBy } : {}), ...(explored ? { explored } : {}), at: nowMs, ...(reportId ? { id: reportId } : {}), viewed: false };
+      // Towns this flight saw that gave back a charge: grants since its launch. A report replayed after a reload
+      // has no flight here and this page saw none of its grants, so it marks none.
+      const paidTowns = previous ? scoutReportPaidTowns(state.scoutRefillPaidTowns, [...(report.sites?.towns ?? []), ...scoutFindPlaces(state, "town")], previous.launchedAt) : 0;
+      state.scoutDroneReport = { ...report, ...(blockedBy ? { blockedBy } : {}), ...(explored ? { explored } : {}), ...(paidTowns > 0 ? { paidTowns } : {}), at: nowMs, ...(reportId ? { id: reportId } : {}), viewed: false };
       state.scoutFindFocus = undefined;
       state.scoutDroneExploredAtLaunch = undefined;
     }
