@@ -1,7 +1,12 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { FEALTY_ONLY_ENTRY } from "./client-changelog-fealty-only.js";
+import { FEALTY_SURVIVAL_ENTRY } from "./client-changelog-fealty-survival.js";
 import { F15_R4_SWEEP_ENTRY } from "./client-changelog-f15-r4-sweep.js";
 import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
+import { STARTING_COLOUR_ENTRY } from "./client-changelog-starting-colour.js";
+import { TWO_D_NOTICE_AUTO_DISMISS_ENTRY } from "./client-changelog-2d-notice-auto-dismiss.js";
+import { DRONE_REFILL_ON_TOWN_ENTRY } from "./client-changelog-drone-refill-on-town.js";
+import { FIRST_SESSION_NUDGES_ENTRY } from "./client-changelog-first-session-nudges.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -59,5 +64,39 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Joining a running contest lands you 20-35 tiles from the nearest AI House, never inside anyone's reach",
       "With no AI House on the map you still land as far from every empire as possible"
     ]
-  }
+  },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796033438743,
+    title: "Redeploy lands near a rival House too",
+    why: "After a knock-out, Redeploy still put your House as far from every empire as the map allowed, unlike a new join.",
+    changes: [
+      "Redeploying after a knock-out lands you 20-35 tiles from the nearest AI House, the same as joining"
+    ]
+  },
+  { ...STARTING_COLOUR_ENTRY, createdAt: 1796034123317, },
+  FEALTY_SURVIVAL_ENTRY,
+  { ...TWO_D_NOTICE_AUTO_DISMISS_ENTRY, createdAt: 1796035016484, },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796038416508,
+    title: "Your hosted sectors' boards load in one request",
+    why: "The sector list fetched the board of every hosted sector you belong to from each sector's own server, which does not hold up once there are many sectors.",
+    changes: [
+      "The hosting service now sends each open hosted sector's House count and standings with your list of sectors",
+      "Only a sector it has not read yet is fetched from that sector's own server"
+    ]
+  },
+  { ...DRONE_REFILL_ON_TOWN_ENTRY, createdAt: 1796069238926, },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796069382194,
+    title: "Deals need contact",
+    why: "You could offer truces, fealty and trades to Houses you had never met, so AI Houses swore fealty to strangers.",
+    changes: [
+      "Houses you haven't met still show in Diplomacy with their size, but read \"Meet them first\" instead of opening a deal",
+      "See a House's land, or fight it, before offering it a truce, fealty or a trade; answering an offer it sent you still works"
+    ]
+  },
+  { ...FIRST_SESSION_NUDGES_ENTRY, createdAt: 1796075082985, },
 ];

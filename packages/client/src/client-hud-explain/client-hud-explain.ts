@@ -16,7 +16,7 @@ export const HUD_EXPLAIN_LINES = {
   integrity: "Integrity: how compact your garrisoned land is · higher pays more coin and growth",
   dev: "Dev: garrisons and builds running at once, out of your slots",
   manpower: `Manpower: spent on every claim, garrison, build and attack · refills every ${REFILL_HOURS}h`,
-  reserve: "Reserve: manpower above your capacity, yours to spend · refills resume below capacity",
+  reserve: "Bonus: manpower above your capacity, yours to spend · refill resumes below capacity",
   charges: `Sealed charges: secret goals from your House · keep ${HOUSE_CHARGES_KEPT} and hold them at season end`,
   victory: "Victory race: the ways to win this contest, and who is closest",
   manifest: "Manifest: research, paid in coin",

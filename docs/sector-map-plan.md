@@ -285,6 +285,10 @@ all alike. Recorded in the world bible's §2, "Sector campaigns".
 
 **Open or private (owner direction, 2026-11-28, details to decide):** the
 Houses paying for a campaign choose whether it is open or private.
+**Decided 2026-11-30 (owner): open is the default**, and private is an
+opt-in expected to be rare. That makes the open campaign below the normal
+case and core launch work, not an extra; the other details are still to
+decide.
 
 - An **open** campaign is listed on every player's Sector Map like the
   public one, anyone may land, and its winner's world counts in the galaxy
@@ -301,6 +305,64 @@ Houses paying for a campaign choose whether it is open or private.
 
 Until the open option exists, every hosted sector is private, so phases 1–3
 need nothing from this.
+
+**Details decided 2026-11-30 (owner, asked by the Sector Map session):**
+
+- The host picks Open or Private on the order form, **Open preselected**,
+  fixed once paid.
+- Anyone may land in an open sector without an invite: signed-in web
+  players **and guests on the web**. The apps still list only the public
+  sector until native hosted support.
+- An open sector's winner counts in the galaxy; a private one earns no
+  Planet, Outpost or Stipend.
+- The target is **1,000 open sectors at once**, and the map is a
+  **zoomable galaxy that groups sectors into clusters** that split as the
+  player zooms in (not a ring, not a list).
+
+**Built (2026-11-30), hidden: the listing.** Every sector record has a
+`visibility` (`open`, or absent for private); no order sets it yet, so every
+sector is still private. The hosting service reads every open sector's
+`/sector/board` once a minute (32 at a time, 5 s timeout, a board kept at
+most 5 minutes after its last good read; `apps/sector-control/src/sector-boards/`)
+and serves:
+
+- `GET /hosting/listing?sort=open|day|newest&mapSize=&mapStyle=&hasRoom=1&offset=&limit=`
+  (no sign-in, `limit` up to 1,000 so one request draws the whole map):
+  each open sector's House counts, full flags, open places, start time and
+  leader's tiles. Sorted lists are computed once per pass, so a request does
+  no database read and no sort.
+- `GET /hosting/listing/:sectorId`: one open sector with its top-5 standings,
+  for its card.
+- `GET /hosting/sectors` ("My sectors") now carries each open sector's
+  `board`, so the client no longer fetches every member sector's board
+  itself; it still fetches one the service has not read yet.
+- `/hosting/health` reports the pass (`boards`: entries, pass time,
+  failures, stale drops).
+
+**Load test** (`pnpm --filter @border-empires/sector-control load-test:listing`,
+2026-11-30, a MacBook, one process): 1,000 sectors, one in ten private,
+boards answered after 20–200 ms over real HTTP.
+
+| | Result |
+|---|---|
+| Board pass, 1,000 sectors | 3.6 s, 0 failures (well inside the 1-minute interval) |
+| Listing, 2,000 mixed requests at 50 concurrent | 2,820 requests/s, p50 15 ms, p95 22 ms, p99 147 ms, 0 failures |
+| Worst event-loop stall while serving | 13 ms |
+| Whole map (900 listed) | 254 KB raw, 17 KB gzipped (Caddy already gzips), 3.5 ms to parse |
+| A page of 100 | 28 KB raw, 2.3 KB gzipped |
+
+Not built yet, in order:
+
+1. **Open landing** on a sector server: no membership-ticket check for an
+   open sector, and a guest path (hosted sectors refuse guests today).
+2. **The order-form choice** (Open preselected) and the server accepting it.
+3. **Galaxy credit**: an open sector's crowning sent to the main gateway's
+   galaxy stores.
+4. **The clustered galaxy map** on `/hosting/listing`, replacing the ring
+   (`client-sector-map-model.ts`), with a client load test at 1,000.
+5. **Deployment**: the hosting service on staging (owned by the hosted
+   sectors launch session), then `VITE_HOSTED_SECTORS=1` in the staging
+   client build and the end-to-end check across two real servers.
 
 Still open, and only if the owner builds the matching rule:
 

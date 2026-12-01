@@ -964,7 +964,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     cachedSnapshotForPlayer: (playerId) => playerSubscriptions.snapshotForPlayer(playerId),
     hasLiveSocket: (playerId) => playerSubscriptions.socketsForPlayer(playerId).size > 0,
     sendAllianceRequestAlert: emailAlerts.sendAllianceRequestAlert, sendAllianceBreakAlert: emailAlerts.sendAllianceBreakAlert, sendTruceRequestAlert: emailAlerts.sendTruceRequestAlert, sendTruceEndingAlert: emailAlerts.sendTruceEndingAlert,
-    onDiplomacyInteraction: (playerId, targetPlayerId, kind) => playerFunnel.onDiplomacyInteraction(playerId, targetPlayerId, kind), guideProgressOf: (playerId) => cachedProfileGet(playerId), aiEnvoyProfiles: profileStore, aiEnvoyTitleOf: (playerId) => accountCosmetics.titleOf(playerId),
+    onDiplomacyInteraction: (playerId, targetPlayerId, kind) => playerFunnel.onDiplomacyInteraction(playerId, targetPlayerId, kind), guideProgressOf: (playerId) => cachedProfileGet(playerId), contactProfileOf: (playerId) => cachedProfileGet(playerId), aiEnvoyProfiles: profileStore, aiEnvoyTitleOf: (playerId) => accountCosmetics.titleOf(playerId),
     submitSimulationCommand: (command) => withTimeout(simulationClient.submitCommand(command), simulationSubmitTimeoutMs, "gateway diplomacy settlement"),
     isSimulationConnected: () => simulationHealth.connected,
     simulationReads: simulationClient, houseThreads: { store: socialStore.houseThreads, lastSeen: () => playerFunnelStore.listPlayers(), isGuestHouse: async (id) => (await cachedProfileGet(id))?.profileComplete === false } // house-thread-service.ts
@@ -2057,7 +2057,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
                 playerId: playerIdentity.playerId,
                 channel
               });
-              applyInitColorFields(initMessage.player as Record<string, unknown>, takenColorSet);
+              applyInitColorFields(initMessage.player as Record<string, unknown>, takenColorSet, persistedProfile?.tileColor);
               if ((initMessage.player as { profileNeedsSetup?: boolean }).profileNeedsSetup) (initMessage.player as Record<string, unknown>).suggestedName = suggestDefaultDisplayName(providerDisplayName(playerIdentity), await buildTakenNameSet(playerIdentity.playerId));
               // Hint/tutorial state now lives on the player profile row (see
               // player-profile-store.ts) instead of client-only localStorage --

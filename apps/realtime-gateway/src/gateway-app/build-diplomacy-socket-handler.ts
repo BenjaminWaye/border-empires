@@ -41,6 +41,8 @@ import { lockedForGuests } from "../guest-diplomacy-lock/guest-diplomacy-lock.js
 import { createSeededAiDiplomacyResponder, memoizeWithTtl } from "../seeded-ai-diplomacy-responder/seeded-ai-diplomacy-responder.js";
 import type { SocialState } from "../social-state/social-state.js";
 import { withdrawnOfferAnnouncements } from "../social-state/social-state-types.js";
+import type { DiplomacyContactGateDeps } from "../diplomacy-contact-gate/diplomacy-contact-gate.js";
+import { createSocketContactGate } from "../diplomacy-contact-gate/diplomacy-contact-gate-socket.js";
 import { handleTruceSocketMessage, type TruceSocketMessageDeps } from "../truce-socket-messages/truce-socket-messages.js";
 import { createTruceEndingEmailNotifier, type TruceEndingEmailNotifierDeps } from "../truce-ending-email/truce-ending-email.js";
 import { everTrucedAnAi, onGuideTruceStep, type GuideProgressView } from "../ai-diplomacy-stance/ai-guide-truce-welcome.js";
@@ -73,6 +75,8 @@ export type DiplomacySocketHandlerDeps = {
   sendTruceEndingAlert: TruceEndingEmailNotifierDeps["sendTruceEndingAlert"];
   /** The player's saved tutorial-guide progress (player profile): an AI welcomes a player on the guide's truce step. */
   guideProgressOf?: (playerId: string) => Promise<GuideProgressView | undefined>;
+  /** The sender's cached profile (met set, envoy cards): offers to a House it hasn't met are refused (diplomacy-contact-gate.ts). */
+  contactProfileOf?: DiplomacyContactGateDeps["profileOf"];
   onDiplomacyInteraction: (playerId: string, targetPlayerId: string | undefined, kind: "truce" | "alliance") => void;
   gatewayMetrics: { incrementGuestDiplomacyBlockedTotal: () => void };
   /** Already wrapped in the gateway's submit timeout. */
@@ -252,6 +256,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     seededAiPlayerIds: deps.seededAiPlayerIds,
     hasLiveSocket: deps.hasLiveSocket,
     alliesOf,
+    isLiegeOf: (playerId, allyId) => socialState.snapshotForPlayer(playerId).allianceFealty[allyId]?.liegePlayerId === allyId,
     pendingBreaksOf: (playerId) => socialState.snapshotForPlayer(playerId).activeAllianceBreaks.map((notice) => notice.otherPlayerId),
     fetchLeaderboard: fetchSeasonSizes,
     playerName: socialState.playerNameOf,
@@ -365,6 +370,10 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     now: () => Date.now()
   }) : undefined;
 
+  const contactGate = createSocketContactGate({
+    resolvePlayerById: socialState.resolvePlayerById, resolvePlayerByName: socialState.resolvePlayerByName, socialSnapshot: socialState.snapshotForPlayer,
+    profileOf: deps.contactProfileOf, currentSeason: deps.simulationReads.getCurrentSeasonSummary, isAi, memory, recordGatewayEvent: deps.recordGatewayEvent
+  });
   const handleMessage: DiplomacySocketHandler["handleMessage"] = async (message, session, socket) => {
     const playerId = session.playerId;
     if (!playerId) return false;
@@ -401,6 +410,9 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
       }
       return true;
     }
+    // Deals need contact (guests are refused by the guest lock below instead).
+    const notMet = await contactGate(message, playerId, session.isGuest === true);
+    if (notMet) { deps.sendJson(socket, notMet); return true; }
     if (await resourceTrades.handle(message, playerId, socket, session.isGuest === true)) return true;
     const guestSession = { isGuest: session.isGuest === true };
     // Guests can't send offers, so a counter from one must not reject anything.

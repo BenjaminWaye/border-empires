@@ -42,14 +42,18 @@ export const musterManpowerFromTiles = (tiles: readonly SnapshotTile[], ownerId:
 };
 
 /** True when any requester-owned tile is orthogonally adjacent to an AI-owned tile. */
-export const bordersTouchInTiles = (tiles: readonly SnapshotTile[], aiPlayerId: string, requesterId: string): boolean => {
+export const bordersTouchInTiles = (tiles: readonly SnapshotTile[], aiPlayerId: string, requesterId: string): boolean =>
+  bordersAnyInTiles(tiles, aiPlayerId, new Set([requesterId]));
+
+/** True when a tile owned by any of `ownerIds` is orthogonally adjacent to an AI-owned tile. */
+export const bordersAnyInTiles = (tiles: readonly SnapshotTile[], aiPlayerId: string, ownerIds: ReadonlySet<string>): boolean => {
   const aiTileKeys = new Set<string>();
   for (const tile of tiles) {
     if (tile.ownerId === aiPlayerId) aiTileKeys.add(tileKey(tile.x, tile.y));
   }
   if (aiTileKeys.size === 0) return false;
   for (const tile of tiles) {
-    if (tile.ownerId !== requesterId) continue;
+    if (tile.ownerId === undefined || tile.ownerId === null || tile.ownerId === aiPlayerId || !ownerIds.has(tile.ownerId)) continue;
     if (
       aiTileKeys.has(tileKey(wrapX(tile.x + 1, WORLD_WIDTH), tile.y)) ||
       aiTileKeys.has(tileKey(wrapX(tile.x - 1, WORLD_WIDTH), tile.y)) ||
