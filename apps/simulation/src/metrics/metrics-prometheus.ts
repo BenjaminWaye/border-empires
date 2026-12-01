@@ -4,6 +4,7 @@ import { renderMusterMarchPrometheusLines } from "../runtime-muster-tick/muster-
 import { renderTownFedRefreshPrometheusLines } from "../town-fed-heal/town-fed-refresh.js";
 import { renderStrandedFrontierPrometheusLines } from "../stranded-frontier/stranded-frontier-metrics.js";
 import { renderAiEnvoyRevealPrometheusLines } from "../ai-envoy-reveal/ai-envoy-reveal.js";
+import { renderScoutTownRefillPrometheusLines } from "../scout-drone/scout-drone-town-refill.js";
 import {
   AI_PLANNER_PHASES,
   AI_TICK_THROTTLE_REASONS,
@@ -363,5 +364,6 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
   lines.push(...renderMusterMarchPrometheusLines());
   lines.push(...renderTownFedRefreshPrometheusLines());
   lines.push(...renderAiEnvoyRevealPrometheusLines());
+  lines.push(...renderScoutTownRefillPrometheusLines());
   return lines.join("\n");
 };
