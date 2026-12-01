@@ -19,7 +19,7 @@ import { buildPlayerCombatSummary } from "../afc-specializations/afc-player-comb
 import { playerTradeHoldingsForRuntime, type PlayerTradeHoldings } from "../player-trade-holdings/player-trade-holdings.js";
 import type { PlayerCombatSummary } from "@border-empires/sim-protocol";
 import { withAfcFortFacts, refreshAfcFortFacts } from "../afc-specializations/afc-fort-facts.js";
-import { restoreSameOwnerSummaryOrder } from "../runtime-same-owner-summary-order.js";
+import { captureSameOwnerSummaryOrder, restoreSameOwnerSummaryOrder } from "../runtime-same-owner-summary-order.js";
 import { handleAfcActiveCommand } from "../afc-specializations/afc-active-commands.js";
 import { sendAfcHijacks, tickResonanceHijacks, type AfcHijackDeps } from "../afc-specializations/afc-hijack.js";
 import { createColonialCharterSweep } from "../afc-specializations/afc-colonial-charter.js";
@@ -27,12 +27,13 @@ import { expandTileDeltasWithLinkedDocks } from "../runtime-linked-dock-deltas.j
 import { planDirectFrontierCommand } from "../ai/direct-frontier-planner.js";
 import { buildAiTacticalView, type AiTacticalView } from "../ai/ai-tactical-view.js";
 import { resolvePendingSettlement as resolvePendingSettlementImpl, type SettlementResolutionInput } from "./runtime-settlement-resolution.js";
+import type { TownFedRefreshDeps } from "../town-fed-heal/town-fed-refresh.js";
 import { startSettlementProcess as startSettlementProcessImpl, type SettlementStartInput } from "./runtime-settlement-start.js";
 import { PendingSpawnBonuses } from "./runtime-pending-spawn-bonuses.js";
 import { handleCancelSettleCommand as handleCancelSettleCommandImpl, type RuntimeCancelSettleContext } from "./runtime-cancel-settle.js";
 import { createRuntimeSideTickers } from "../side-tickers/runtime-side-tickers.js";
 import { EventEmitter } from "node:events";
-import type { CommandEnvelope, ManpowerBreakdown, SimulationEvent } from "@border-empires/sim-protocol";
+import { isNonRetainedSimCommand, type CommandEnvelope, type ManpowerBreakdown, type SimulationEvent } from "@border-empires/sim-protocol";
 import type { PlayerRespawnNotice, PlayerRespawnReasonCode } from "@border-empires/shared";
 import {
   type PendingRespawnNoticeContext
@@ -174,7 +175,7 @@ import {
   type RuntimeTileYieldEconomyContext,
   type PersistenceLogStats,
   type SimulationPersistence,
-  type SimulationRuntimeOptions,
+  type SimulationRuntimeOptions, type RuntimeRespawnMetricHooks,
   type SimulationTileWireDelta,
   type StrategicResourceKey
 } from "../runtime-types.js";
@@ -359,11 +360,10 @@ import {
 import { buildProgressionCommandContext } from "./runtime-progression-command-context.js";
 import { adjacentTileStates as adjacentTileStatesImpl, existingTilesForKeys } from "./runtime-tile-lookups.js";
 import {
-  adjustOwnedStructureCount as adjustOwnedStructureCountImpl,
   ownedStructureCountForPlayer as ownedStructureCountForPlayerImpl,
   ownedStructureCountsForPlayer as ownedStructureCountsForPlayerImpl,
-  refreshOwnedStructureCountIndexForTile as refreshOwnedStructureCountIndexForTileImpl,
-  weaponsBreakdownCountsForPlayer, weaponsFactoryCountsFromIndex, indexedEconomicStructureType
+  refreshOwnedStructureCounts,
+  weaponsBreakdownCountsForPlayer, weaponsFactoryCountsFromIndex
 } from "../runtime-owned-structure-index.js";
 import { RuntimeEconomyCaches } from "../runtime-economy-caches/runtime-economy-caches.js";
 import { createPlayerUpdateEmitter, type PlayerUpdateEmitter } from "../runtime-player-update-emitter/runtime-player-update-emitter.js";
@@ -389,7 +389,7 @@ import {
   type PendingWatchtowerReveal,
   type WatchtowerRevealRuntimeInput
 } from "../runtime-watchtower-reveal-tick.js";
-import { handleActivateWaystationCommand } from "../waystation-activation/waystation-activation-command.js";
+import { revealCommandDispatchHandlers } from "../ai-envoy-reveal/reveal-command-dispatch-handlers.js";
 import { activateWaystationAt as activateWaystationAtImpl } from "../runtime-waystation-activation.js";
 import type { EmpireStorageCap } from "../runtime-empire-storage.js";
 import {
@@ -465,6 +465,7 @@ import {
   type RuntimeCombatResolutionContext
 } from "../runtime-combat-resolution.js";
 import { handleFrontierCommandImpl, type FrontierCommandResult, type RuntimeFrontierCommandContext } from "../runtime-frontier-command.js";
+import { campMarchBroadcaster } from "../planetary-defense-camps/camp-march.js";
 import { createStrandedFrontierCleanup, handleCheckStrandedRegionCommand as handleCheckStrandedRegionCommandImpl } from "../stranded-frontier/stranded-frontier-cleanup.js";
 import {
   handleRushBuyCommandImpl,
@@ -485,7 +486,7 @@ import {
 import { SpawnPlacementIndex } from "../spawn-placement/spawn-placement-index.js";
 import { buildRelocatedSettlementTile, firstTownlessOwnedLandKey } from "../runtime-relocated-settlement-tile.js";
 import { publishOwnershipChange } from "./runtime-ownership-change-sample.js";
-import { handleDuplicatePendingSettlement } from "../runtime-settle-duplicate.js";
+import { handleDuplicatePendingSettlement, handleSettleOnNonFrontierTile } from "../runtime-settle-duplicate.js";
 import { holdDevelopmentForAttack, releaseDevelopmentHold, type AttackDevelopmentHoldContext } from "../attack-development-hold/attack-development-hold.js";
 import { installAttackReleaseHandler } from "./runtime-attack-release-handler.js";
 import { rescheduleRecoveredStructureTimers } from "../structure-timer-recovery/structure-timer-recovery.js";
@@ -602,8 +603,7 @@ export class SimulationRuntime {
   private readonly onMusterRemoteBlockedBarbarian: (() => void) | undefined;
   private readonly onAutoFillTiles: ((count: number) => void) | undefined;
   private readonly onUpkeepNettedWhileIncomePaused: ((playerId: string) => void) | undefined;
-  private readonly onAuthRecoveryRespawn: (() => void) | undefined;
-  private readonly onAuthRecoveryRespawnGuarded: (() => void) | undefined;
+  private readonly respawnMetricHooks: RuntimeRespawnMetricHooks;
   // Index of unowned LAND tiles with a town, dock, or resource — navigation
   // beacons for AI directional expansion. Maintained in replaceTileState via
   // refreshNeutralBeaconIndexForTileImpl; rebuilt from this.state.tiles in the
@@ -658,7 +658,7 @@ export class SimulationRuntime {
   // Explore scout drones (scout-drone/scout-drone-runtime.ts): in memory only, a restart docks any drone in the air.
   private readonly scoutDrones = createScoutDroneRuntime({ now: () => this.now(), worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, tiles: () => this.state.tiles, players: () => this.state.players,
     afcTileKeys: (playerId) => this.summaryForPlayer(playerId).ownedAfcTileKeys, reachOwnerAt: (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y), isVisible: (playerId, x, y) => this.state.visibilityCoverage.isVisible(playerId, `${x},${y}`), visibilityCoverage: () => this.state.visibilityCoverage, visionTransitionCallbacks: () => this.visionTransitions.callbacks,
-    emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event), isPlayerSubscribed: (id) => this.isPlayerSubscribed?.(id) ?? true, isExplored: (pid, x, y) => this.exploredTiles.isExplored(pid, x, y), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command) });
+    emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event), isPlayerSubscribed: (id) => this.isPlayerSubscribed?.(id) ?? true, isExplored: (pid, x, y) => this.exploredTiles.isExplored(pid, x, y), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command), liveCampKeys: () => this.planetaryDefenseCamps.liveCampIds() });
   // Change-driven REACH_UPDATE push bookkeeping — see runtime-reach-update.ts.
   private readonly reachUpdateState: ReachUpdateState = createReachUpdateState(Date.now()); private readonly reachContestedDirtyState: ReachChangedTilesDirtyState = createReachChangedTilesDirtyState(); // changed-reach-tile TILE_DELTA_BATCH dirty set, see runtime-reach-contested-tiles.ts
   private frontierAutoHealQueue: FrontierAutoHealQueue = createFrontierAutoHealQueue(); // deadline-ordered; derived state, rebuilt at hydration, never snapshotted -- see runtime-frontier-auto-heal.ts
@@ -768,8 +768,8 @@ export class SimulationRuntime {
     });
     this.onAutoFillTiles = options.onAutoFillTiles;
     this.onUpkeepNettedWhileIncomePaused = options.onUpkeepNettedWhileIncomePaused;
-    this.onAuthRecoveryRespawn = options.onAuthRecoveryRespawn;
-    this.onAuthRecoveryRespawnGuarded = options.onAuthRecoveryRespawnGuarded;
+    const { onAuthRecoveryRespawn, onAuthRecoveryRespawnGuarded, onSpawnAiBandPick } = options;
+    this.respawnMetricHooks = { onAuthRecoveryRespawn, onAuthRecoveryRespawnGuarded, onSpawnAiBandPick };
     this.commandTrace = options.commandTrace;
     this.onOwnershipChange = options.onOwnershipChange; this.isPlayerSubscribed = options.isPlayerSubscribed;
     this.onVisibilityAudit = options.onVisibilityAudit;
@@ -893,14 +893,8 @@ export class SimulationRuntime {
       this.spawnPlacementIndex.refreshForTileChange(tileKey, tile);
       const seededMonument = activeMonumentOnTile(tile);
       if (seededMonument) this.activeMonumentOwnerByType.set(seededMonument.type, { ownerId: seededMonument.ownerId, tileKey });
-      // Populate ownedStructureCountByPlayerByType. Each structure slot has its
-      // own ownerId — count by structure ownership, not by tile ownership,
-      // to mirror the original ownedStructureCountForPlayer semantics.
-      if (tile.fort?.ownerId) this.adjustOwnedStructureCount(tile.fort.ownerId, "FORT", 1);
-      if (tile.observatory?.ownerId) this.adjustOwnedStructureCount(tile.observatory.ownerId, "OBSERVATORY", 1);
-      if (tile.siegeBattery?.ownerId) this.adjustOwnedStructureCount(tile.siegeBattery.ownerId, "SIEGE_BATTERY", 1);
-      const indexedEcoType = indexedEconomicStructureType(tile);
-      if (tile.economicStructure?.ownerId && indexedEcoType) this.adjustOwnedStructureCount(tile.economicStructure.ownerId, indexedEcoType, 1);
+      // Populate ownedStructureCountByPlayerByType (counted by structure owner, not tile owner).
+      refreshOwnedStructureCounts(this.ownedStructureCountByPlayerByType, undefined, tile);
     }
     // Second pass: register PlayerCandidateIndex anchors now that this.state.tiles is
     // fully traversed.  Each anchor is stored at the MAX possible radius for its
@@ -1054,17 +1048,11 @@ export class SimulationRuntime {
     const result = tickPopulationGrowthImpl({
       nowMs,
       players: this.state.players,
-      tiles: this.state.tiles,
       locksByTile: this.state.locksByTile,
       townLastGrowthTickAtByKey: this.townLastGrowthTickAtByKey,
-      summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
-      writeTile: (tileKey, tile) => { this.state.tiles.set(tileKey, tile); this.snapshotTileCache.set(tileKey, mapTile(tile)); this.tileDeltaStringifyCache.invalidate(tileKey); },
-      emitEvent: (event) => this.emitEvent(event),
-      tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
-      invalidateEconomyCachesForPlayer: (playerId) => this.economyCaches.invalidateEconomySnapshot(playerId),
+      ...this.townFedRefreshDeps(),
       integrityGrowthMultForPlayer: integrityGrowthMultSource((playerId) => this.cachedDefensibilityMetrics(playerId, this.summaryForPlayer(playerId))),
       ...frontierSupplyAccessors(id => this.resourceSupply?.network(id), this.state.players, p => this.cachedManpowerStructureBonusForPlayer(p)),
-      foodDormantTownKeysForPlayer: (playerId) => this.foodDormantTownKeysForPlayer(playerId),
       dormantEconomicStructureKeysForPlayer: (playerId) => this.dormantEconomicStructureKeysForPlayer(playerId)
     });
     if (result.growthStalledNoFood > 0) {
@@ -1072,6 +1060,22 @@ export class SimulationRuntime {
     }
     this.applyTownUpkeepAfterGrowth(nowMs);
     return result;
+  }
+
+  // Town tile writes + fresh fed inputs shared by the growth tick and the settle-time fed refresh (town-fed-heal/town-fed-refresh.ts).
+  // writeTile stores a changed town everywhere tile state lives: writing only the live map lost growth on the next deploy.
+  private townFedRefreshDeps(): TownFedRefreshDeps {
+    return {
+      tiles: this.state.tiles,
+      summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
+      writeTile: (tileKey, tile) => { this.state.tiles.set(tileKey, tile); this.snapshotTileCache.set(tileKey, mapTile(tile)); this.tileDeltaStringifyCache.invalidate(tileKey); },
+      emitEvent: (event) => this.emitEvent(event),
+      tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
+      invalidateEconomyCachesForPlayer: (playerId) => this.economyCaches.invalidateEconomySnapshot(playerId),
+      foodDormantTownKeysForPlayer: (playerId) => this.foodDormantTownKeysForPlayer(playerId),
+      cachedFoodSupplyForPlayer: (playerId) => this.economyCaches.resourceSlotSupplyCacheByPlayer.get(playerId)?.FOOD,
+      foodSupplyForPlayer: (playerId) => this.resourceSlotSupplyForPlayer(playerId).FOOD
+    };
   }
 
   // Census Hall population bonus and due town focus changes -- see runtime-town-upkeep.ts.
@@ -1253,8 +1257,9 @@ export class SimulationRuntime {
       playerManpowerCap: (player) => this.playerManpowerCap(player),
       grantLandingReserve: (player) => grantRespawnLandingReserveImpl(this.manpowerEconomyContext(), player),
       topCaptorOf: (playerId) => this.activityLogs.topCaptorOf(playerId),
-      incrementAuthRecoveryRespawn: () => this.onAuthRecoveryRespawn?.(),
-      incrementAuthRecoveryRespawnGuarded: () => this.onAuthRecoveryRespawnGuarded?.(),
+      incrementAuthRecoveryRespawn: () => this.respawnMetricHooks.onAuthRecoveryRespawn?.(),
+      incrementAuthRecoveryRespawnGuarded: () => this.respawnMetricHooks.onAuthRecoveryRespawnGuarded?.(),
+      onAiHouseBandPick: (path) => this.respawnMetricHooks.onSpawnAiBandPick?.(path),
       // reachBorder is reassigned on every anchor activation, so it is read lazily per lookup.
       ...this.spawnPlacementIndex.spawnSearchLookups(this.state.tiles, (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y))
     };
@@ -1327,7 +1332,13 @@ export class SimulationRuntime {
       isInReach: (playerId, x, y) => this.isPlayerTileInReach(playerId, x, y), reachBorderOwnerAt: (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y),
       releaseIfStrandedOrigin: (originKey, ownerId, commandId) => this.strandedFrontier.releaseIfStrandedOrigin(originKey, ownerId, commandId),
       frontierTileCountForPlayer: (playerId) => this.ownerIndexes.frontierTilesByOwner.get(playerId)?.size ?? 0,
-      endSupplyTradesOnAttack: (attackerId, defenderId) => this.resourceSupply?.cancelBetween(attackerId, defenderId) ?? 0
+      endSupplyTradesOnAttack: (attackerId, defenderId) => this.resourceSupply?.cancelBetween(attackerId, defenderId) ?? 0,
+      onCampMarch: campMarchBroadcaster({
+        players: this.state.players,
+        isPlayerSubscribed: (id) => this.isPlayerSubscribed?.(id) ?? false,
+        isVisible: (id, x, y) => this.state.visibilityCoverage.isVisible(id, `${x},${y}`),
+        emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload)
+      })
     };
   }
 
@@ -1684,14 +1695,7 @@ export class SimulationRuntime {
     // ownership instead of invalidating unconditionally on every mutation.
     this.economyCaches.refreshForTileChange(tileKey, previous, tile, this.state.players);
     updateTileSettledAt(this.tileSettledAtByKey, tileKey, previous, tile, this.now());
-    const previousOwnerTileOrder =
-      previous?.ownerId && sameOwner
-        ? [...this.summaryForPlayer(previous.ownerId).territoryTileKeys]
-        : undefined;
-    const previousOwnerTownOrder =
-      previous?.ownerId && sameOwner
-        ? [...this.summaryForPlayer(previous.ownerId).ownedTownTierByTile.keys()]
-        : undefined;
+    const previousOwnerOrder = captureSameOwnerSummaryOrder(previous?.ownerId && sameOwner ? this.summaryForPlayer(previous.ownerId) : undefined);
     publishOwnershipChange({ tileKey, tile, previous, commandId, strikeByPlayerId }, this.onOwnershipChange, this.state.players, this.now(), this.activityLogs);
     if (previous) this.removeTileFromPlayerSummaries(tileKey, previous);
     this.state.tiles.set(tileKey, tile);
@@ -1714,7 +1718,7 @@ export class SimulationRuntime {
         nextOwnershipState: tile.ownershipState
       });
     }
-    if (tile.ownerId) restoreSameOwnerSummaryOrder(this.summaryForPlayer(tile.ownerId), previousOwnerTileOrder, previousOwnerTownOrder);
+    if (tile.ownerId) restoreSameOwnerSummaryOrder(this.summaryForPlayer(tile.ownerId), previousOwnerOrder?.tileOrder, previousOwnerOrder?.townOrder);
     this.plannerCandidates.refreshAroundTileChange(tileKey, previous, tile);
     this.plannerCandidates.refreshAnchorForTile(tileKey, previous, tile);
     this.ownerIndexes.refreshForTileChange(tileKey, previous, tile);
@@ -1728,7 +1732,7 @@ export class SimulationRuntime {
     // across capture / build / cancel / removal transitions. Each slot is
     // tracked by the STRUCTURE's ownerId (not the tile's), to match the
     // ownedStructureCountForPlayer contract used by structureBuildGoldCost.
-    this.refreshOwnedStructureCountIndexForTile(previous, tile);
+    refreshOwnedStructureCounts(this.ownedStructureCountByPlayerByType, previous, tile);
     this.observeAfcTileChange(previous, tile, commandId);
     if (previous?.ownerId !== tile.ownerId) this.cancelPendingSettlementIfOwnerChanged(tileKey, tile.ownerId, commandId);
     wonderEffects.refreshWonderOwners(tile, previous, id => this.settledTilesForPlayer(id), this.wonderCacheByPlayer, this.state.players, this.now(), id => wonderEffects.emitManifestPriceUpdate(this.progressionCommandContext(), id, commandId));
@@ -1848,7 +1852,7 @@ export class SimulationRuntime {
 
   submitCommand(command: CommandEnvelope): void {
     if (this.replayCache.replayOrRegister(command, event => this.events.emit("event", event))) return;
-    if (command.type !== "CHECK_STRANDED_REGION") this.persistence.recordCommand(command); // ephemeral: never retained
+    if (!isNonRetainedSimCommand(command.type)) this.persistence.recordCommand(command); // ephemeral: never retained
     this.queueCommandForProcessing(command);
   }
 
@@ -2452,7 +2456,7 @@ export class SimulationRuntime {
   private playerStateUpdateContext(): RuntimePlayerStateUpdateContext {
     return {
       players: this.state.players,
-      mapHintsForPlayer: id => playerMapHints({ player: this.state.players.get(id), tiles: this.state.tiles, summaryForPlayer: pid => this.summaryForPlayer(pid), relicIndex: this.relicMapHintIndex, neutralTileKeys: this.neutralBeaconTileKeys, isExplored: (pid, x, y) => this.exploredTiles.isExplored(pid, x, y) }), exploredCountForPlayer: (pid) => this.exploredTiles.exploredCount(pid), now: () => this.now(),
+      mapHintsForPlayer: id => playerMapHints({ player: this.state.players.get(id), tiles: this.state.tiles, summaryForPlayer: pid => this.summaryForPlayer(pid), relicIndex: this.relicMapHintIndex, neutralTileKeys: this.neutralBeaconTileKeys, isExplored: (pid, x, y) => this.exploredTiles.isExplored(pid, x, y), campLeadFor: (pid) => this.scoutDrones.campLeadFor(pid) }), exploredCountForPlayer: (pid) => this.exploredTiles.exploredCount(pid), now: () => this.now(),
       lastEmittedStorageCapByPlayer: this.lastEmittedStorageCapByPlayer,
       hasActiveOwnedAfc: id => [...this.summaryForPlayer(id).ownedAfcTileKeys].some(key => this.state.tiles.get(key)?.afc?.status === "active"),
       applyManpowerRegen: (player) => this.applyManpowerRegen(player),
@@ -2558,7 +2562,8 @@ export class SimulationRuntime {
       replaceTileState: (key, tile) => this.replaceTileState(key, tile),
       tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
       emitEvent: (event) => this.emitEvent(event),
-      emitAutoFillForSettlement: (tile, ownerId, key) => this.emitAutoFillForSettlement(tile, ownerId, key)
+      emitAutoFillForSettlement: (tile, ownerId, key) => this.emitAutoFillForSettlement(tile, ownerId, key),
+      townFedRefresh: this.townFedRefreshDeps()
     }, input));
   }
 
@@ -2588,7 +2593,7 @@ export class SimulationRuntime {
     const clicked = this.state.tiles.get(simulationTileKey(payload.x, payload.y)); const target = clicked ? superTileActionTarget(this.state.tiles, clicked) : undefined; // settling any of an AFC/relic's nine tiles settles the site
     if (!target) { this.rejectCommand(command, "UNKNOWN_TILE", "tile not found"); return; }
     const targetKey = simulationTileKey(target.x, target.y);
-    if (target.ownerId !== command.playerId || target.ownershipState !== "FRONTIER") { this.rejectCommand(command, "SETTLE_INVALID", "tile is not one of your frontier tiles"); return; }
+    if (target.ownerId !== command.playerId || target.ownershipState !== "FRONTIER") { handleSettleOnNonFrontierTile({ emitEvent: (e) => this.emitEvent(e), rejectCommand: (c, code, msg) => this.rejectCommand(c, code, msg), emitPlayerStateUpdate: (c) => this.emitPlayerStateUpdate(c) }, target, command); return; }
     if (this.state.locksByTile.targetLockAt(targetKey)?.actionType === "ATTACK") { this.rejectCommand(command, "SETTLE_INVALID", "tile is under attack"); return; } // attack-development-hold.ts
     // Encirclement guard: a cut-off tile cannot be settled. Settling a
     // disconnected tile would let a player convert an encircled pocket into
@@ -2934,19 +2939,6 @@ export class SimulationRuntime {
   private ownedStructureCountForPlayer(playerId: string, structureType: BuildableStructureType): number { return ownedStructureCountForPlayerImpl(this.ownedStructureCountByPlayerByType, playerId, structureType); }
   private ownedStructureCountsForPlayer(playerId: string) { return ownedStructureCountsForPlayerImpl(this.ownedStructureCountByPlayerByType, playerId); }
 
-  private adjustOwnedStructureCount(ownerId: string, structureType: BuildableStructureType, delta: number): void { adjustOwnedStructureCountImpl(this.ownedStructureCountByPlayerByType, ownerId, structureType, delta); }
-
-  private refreshOwnedStructureCountIndexForTile(
-    previous: DomainTileState | undefined,
-    next: DomainTileState
-  ): void {
-    refreshOwnedStructureCountIndexForTileImpl({
-      previous,
-      next,
-      adjustOwnedStructureCount: (ownerId, structureType, delta) => this.adjustOwnedStructureCount(ownerId, structureType, delta)
-    });
-  }
-
   private structureCommandContext(): RuntimeStructureCommandContext {
     return buildStructureCommandContext({
       summaryForPlayer: (id) => this.summaryForPlayer(id),
@@ -3149,7 +3141,7 @@ export class SimulationRuntime {
       handlePurgeSiphonCommand: (command) => handlePurgeSiphonCommandImpl(this.abilityCommandContext(), command),
       handleCancelSiphonCommand: (command) => handleCancelSiphonCommandImpl(this.abilityCommandContext(), command),
       ...buildMapCommandDispatchHandlers(() => this.mapCommandContext()),
-      handleActivateWaystationCommand: (command) => handleActivateWaystationCommand({ ...this.watchtowerRevealContext(), visibilityCoverage: this.state.visibilityCoverage, emitPlayerStateUpdate: (cmd) => this.emitPlayerStateUpdate(cmd) }, command, (key, x, y, playerId, commandId) => this.activateWaystationAt(key, x, y, playerId, commandId, false)),
+      ...revealCommandDispatchHandlers({ watchtowerRevealContext: () => this.watchtowerRevealContext(), state: this.state, emitPlayerStateUpdate: (cmd) => this.emitPlayerStateUpdate(cmd), activateWaystationAt: (key, x, y, playerId, commandId) => this.activateWaystationAt(key, x, y, playerId, commandId, false) }),
       ...scoutDroneCommandDispatchHandlers(() => this.scoutDrones),
       handleUpgradeTownTierCommand: (command) => handleUpgradeTownTierCommandImpl(this.progressionCommandContext(), command),
       handleSyncAllianceCommand: (command) => this.handleSyncAllianceCommand(command),

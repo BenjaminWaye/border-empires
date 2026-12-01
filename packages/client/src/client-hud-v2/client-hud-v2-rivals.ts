@@ -53,7 +53,7 @@ export const rivalTokens = (input: RivalInput): { shown: RivalToken[]; hidden: n
   for (const id of input.allies) {
     if (id === input.me || seen.has(id)) continue;
     seen.add(id);
-    tokens.push(token(input, id, "ally", "ALLY"));
+    tokens.push(token(input, id, "ally", "FEALTY"));
   }
   for (const id of input.metPlayerIds) {
     if (id === input.me || seen.has(id)) continue;

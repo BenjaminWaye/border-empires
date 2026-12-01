@@ -191,6 +191,16 @@ const plannedFlagTile = (state: ClientState, to: Tile, from: Tile): Tile | undef
   return chebyshevDistanceClient(tile.x, tile.y, from.x, from.y) <= MUSTER_REMOTE_FUNDING_RADIUS_TILES ? tile : undefined;
 };
 
+/** A flag this player has asked for but the server hasn't shown yet, within funding range of `from`. */
+const pendingFlagWithinRange = (state: ClientState, pending: ReadonlyMap<string, number>, from: Tile): Tile | undefined => {
+  for (const key of pending.keys()) {
+    const tile = state.tiles.get(key);
+    if (!tile || tile.ownerId !== state.me || tile.terrain !== "LAND") continue;
+    if (chebyshevDistanceClient(tile.x, tile.y, from.x, from.y) <= MUSTER_REMOTE_FUNDING_RADIUS_TILES) return tile;
+  }
+  return undefined;
+};
+
 // SET_MUSTER (sent by processActionQueue when auto-creating a flag for a
 // parked attack) is fire-and-forget — no ack, no optimistic local state. If
 // the server rejects it (e.g. MUSTER_LIMIT: "max 3 muster tiles per player")
@@ -233,10 +243,7 @@ export const parkOrReuseMusterFlagForAttack = (
   // (docs/launch-attack-flag-placement-plan.md) replaces the firing tile as
   // where a new flag goes -- but a flag that is already near still wins.
   const planned = plannedFlagTile(state, to, from);
-  const placeAt = (nearbyOwned ? undefined : planned) ?? from;
   const ourMusterCount = [...state.tiles.values()].filter((tile) => tile.muster?.ownerId === state.me).length;
-  const placeKey = deps.keyFor(placeAt.x, placeAt.y);
-  const musterTileKey = nearbyOwned ? deps.keyFor(nearbyOwned.tile.x, nearbyOwned.tile.y) : placeKey;
   const now = Date.now();
   const pendingPlacements = new Map<string, number>();
   for (const entry of state.pendingMusterAttacks) {
@@ -244,6 +251,14 @@ export const parkOrReuseMusterFlagForAttack = (
     if (requestedAt == null || now - requestedAt > MUSTER_FLAG_REQUEST_TIMEOUT_MS) continue;
     if (state.tiles.get(entry.musterTileKey)?.muster?.ownerId !== state.me) pendingPlacements.set(entry.musterTileKey, requestedAt);
   }
+  // A flag already being raised within funding range is reused like a standing one. A region or multi-tile
+  // attack queues its targets one after another; only the first raises the flag, so without this the rest
+  // found the cap "full" with that flag and were cancelled while the first went ahead (first-15 round 2:
+  // "Attack cancelled · Muster flags full (2/2, 1 still being placed)", then the attack ran anyway).
+  const placingNear = nearbyOwned ? undefined : pendingFlagWithinRange(state, pendingPlacements, from);
+  const placeAt = (nearbyOwned ? undefined : placingNear ?? planned) ?? from;
+  const placeKey = deps.keyFor(placeAt.x, placeAt.y);
+  const musterTileKey = nearbyOwned ? deps.keyFor(nearbyOwned.tile.x, nearbyOwned.tile.y) : placeKey;
   const pendingAtPlace = pendingPlacements.get(placeKey);
   const needsNewFlag = !nearbyOwned && state.tiles.get(placeKey)?.muster?.ownerId !== state.me && pendingAtPlace === undefined;
   const slotsInUse = ourMusterCount + pendingPlacements.size;
@@ -252,7 +267,7 @@ export const parkOrReuseMusterFlagForAttack = (
     // next to a Tracker showing one flag (Playtest Run 4).
     const placing = pendingPlacements.size > 0 ? `, ${pendingPlacements.size} still being placed` : "";
     deps.pushFeed(
-      `Muster flags full (${slotsInUse}/${state.musterFlagLimit}${placing}) · no flag near (${to.x}, ${to.y}) to reuse. Attack cancelled.`,
+      `Muster flags full (${slotsInUse}/${state.musterFlagLimit}${placing}) · no flag near (${to.x}, ${to.y}) to reuse. Attack on (${to.x}, ${to.y}) cancelled.`,
       "combat", "error"
     );
     deps.renderHud();

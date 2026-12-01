@@ -3,6 +3,7 @@ import { attackPairFromSimulationEvent, type AttackPairEvent } from "../resource
 import { handleAfcCourtMessage } from "../afc-specializations/afc-force-truce-message.js";
 import { createProactiveAiDiplomacy } from "../proactive-ai-diplomacy/proactive-ai-diplomacy.js";
 import { createProactiveAiResourceTrade } from "../proactive-ai-resource-trade/proactive-ai-resource-trade.js";
+import { createAiEnvoyService, type AiEnvoyServiceDeps } from "../ai-envoy/ai-envoy-service.js";
 // Wires the ALLIANCE_* / TRUCE_* socket handlers, the trade screen's stance
 // query, deal settlement, and the seeded-AI diplomacy responder, extracted out of gateway-app.ts (well over the repo's
 // 500-line file-size gate and may not grow further -- see AGENTS.md's
@@ -26,6 +27,8 @@ import { answerDiplomacyStanceQuery, tradeHoldingsOf } from "../ai-diplomacy-sta
 import { createHumanTradeState } from "../ai-diplomacy-stance/human-trade-state.js";
 import { createSeasonLeaderboardCache, seasonSizesFromSummary } from "../ai-diplomacy-stance/season-leaderboard-cache.js";
 import { fealtyLookupFromSizes } from "../alliance-fealty/alliance-fealty-lookup.js";
+import { settleLegacyLiegesAtBoot } from "../alliance-fealty/settle-legacy-lieges-at-boot.js";
+import { createLiveRequesterSnapshot } from "../ai-diplomacy-stance/requester-live-holdings.js";
 import { createAllianceBreakFinalizer } from "../alliance-break-finalizer/alliance-break-finalizer.js";
 import { handleAllianceSocketMessage, type AllianceSocketMessageDeps } from "../alliance-socket-messages/alliance-socket-messages.js";
 import { rejectCounteredOffer } from "../diplomacy-counter-offer/diplomacy-counter-offer.js";
@@ -42,6 +45,10 @@ import { handleTruceSocketMessage, type TruceSocketMessageDeps } from "../truce-
 import { createTruceEndingEmailNotifier, type TruceEndingEmailNotifierDeps } from "../truce-ending-email/truce-ending-email.js";
 import { everTrucedAnAi, onGuideTruceStep, type GuideProgressView } from "../ai-diplomacy-stance/ai-guide-truce-welcome.js";
 import type { SendGameplayEmailAlert } from "../gameplay-email-alert/gameplay-email-alert.js";
+import { createHouseThreadService } from "../house-threads/house-thread-service.js";
+import { recordTradeOfferInThread } from "../house-threads/house-thread-offers.js";
+import { InMemoryHouseThreadStore, type HouseThreadStore } from "../house-threads/house-thread-store.js";
+import type { LastSeenRow } from "../house-threads/house-thread-activity.js";
 
 /** Every 10 minutes the memory's size and eviction/prune totals are logged (state-and-persistence-discipline.md). */
 const AI_MEMORY_STATS_INTERVAL_MS = 10 * 60_000;
@@ -70,13 +77,24 @@ export type DiplomacySocketHandlerDeps = {
   gatewayMetrics: { incrementGuestDiplomacyBlockedTotal: () => void };
   /** Already wrapped in the gateway's submit timeout. */
   submitSimulationCommand: (command: CommandEnvelope) => Promise<unknown>;
+  /** Where the first-contact cards a player has had are recorded (ai-envoy-service.ts); without it none is sent. */
+  aiEnvoyProfiles?: AiEnvoyServiceDeps["profiles"];
+  /** A human House's claimed title ("Count") for its first-contact card. */
+  aiEnvoyTitleOf?: AiEnvoyServiceDeps["titleOf"];
   isSimulationConnected: () => boolean;
   /** Every competitive player's tile count, from the simulation's cached season summary. */
   /** The simulation's season summary: leaderboard sizes and the world's land count, for the AI alliance-bloc check. */
   simulationReads: {
-    getCurrentSeasonSummary: () => Promise<Pick<CurrentSeasonSummary, "overall" | "landTileCount" | "dominanceTilesByPlayerId" | "status">>;
+    getCurrentSeasonSummary: () => Promise<Pick<CurrentSeasonSummary, "overall" | "landTileCount" | "dominanceTilesByPlayerId" | "status" | "seasonId">>;
     /** A player's coin, spare supply and supply agreement count for the deal screen (no full subscribe). */
     getPlayerTradeHoldings: (playerId: string) => Promise<PlayerTradeHoldingsResult | undefined>;
+  };
+  /** Per-House message threads: the social store's thread store, and the player funnel's lastSeenAt rows for "active recently". */
+  houseThreads?: {
+    store?: HouseThreadStore | undefined;
+    lastSeen?: () => Promise<ReadonlyArray<LastSeenRow>>;
+    /** A guest's House (its stored profile is still provisional) can't be messaged. */
+    isGuestHouse?: (playerId: string) => Promise<boolean>;
   };
 };
 
@@ -117,6 +135,12 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     recordGatewayEvent: deps.recordGatewayEvent
   });
   const isAi = (playerId: string): boolean => deps.seededAiPlayerIds.has(playerId);
+  const threadStore = deps.houseThreads?.store ?? new InMemoryHouseThreadStore();
+  const houseThreads = createHouseThreadService({
+    store: threadStore, resolvePlayerById: socialState.resolvePlayerById, isAiPlayer: isAi, hasLiveSocket: deps.hasLiveSocket,
+    lastSeen: deps.houseThreads?.lastSeen, isGuestHouse: deps.houseThreads?.isGuestHouse, sendJson: deps.sendJson, fanoutPlayerPayloads: deps.fanoutPlayerPayloads,
+    recordGatewayEvent: deps.recordGatewayEvent, now: () => Date.now()
+  });
   const truceEndingEmails = createTruceEndingEmailNotifier({
     activeTruces: () => socialState.activeTruces(),
     nameOf: (playerId) => socialState.playerNameOf(playerId),
@@ -157,7 +181,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
       const aiId = request.fromPlayerId;
       if (!isAi(aiId) || deps.hasLiveSocket(aiId)) return undefined;
       return recheckAiOffer(
-        { fetchAiSnapshot, requesterSnapshot, diplomacyContext },
+        { fetchAiSnapshot, requesterSnapshot: liveRequesterSnapshot, diplomacyContext },
         {
           aiPlayerId: aiId,
           aiName: request.fromName ?? socialState.playerNameOf(aiId),
@@ -165,7 +189,8 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
           kind,
           durationHours: "durationHours" in request ? request.durationHours : 12,
           termsFromAi: request.terms,
-          extendsTruce: "extendsTruce" in request && request.extendsTruce === true
+          extendsTruce: "extendsTruce" in request && request.extendsTruce === true,
+          ...("fealty" in request && request.fealty ? { fealty: request.fealty } : {})
         }
       );
     },
@@ -180,6 +205,12 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
   const returnableTownsOf = createReturnableTownsRead({ getPlayerTradeHoldings: (id) => deps.simulationReads.getPlayerTradeHoldings(id), recordGatewayEvent: deps.recordGatewayEvent });
   const requesterSnapshot = async (playerId: string): Promise<PlayerSubscriptionSnapshot | undefined> =>
     deps.cachedSnapshotForPlayer(playerId) ?? (await deps.ensureSubscribed(playerId));
+  // What an AI weighs an offer against: the cached snapshot dates from login, so coin comes from the simulation now.
+  const liveRequesterSnapshot = createLiveRequesterSnapshot({
+    snapshot: requesterSnapshot,
+    liveHoldings: (playerId) => deps.simulationReads.getPlayerTradeHoldings(playerId),
+    onFallback: (playerId, reason) => deps.recordGatewayEvent("warn", "gateway_ai_diplomacy_requester_holdings_fallback", { playerId, reason })
+  });
   const alliesOf = (playerId: string): readonly string[] => socialState.snapshotForPlayer(playerId).allies;
   // AI snapshots come from a live subscribe without world status, so the bloc
   // check's sizes come from the season leaderboard (cached, bounded wait).
@@ -187,6 +218,8 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
   const seasonLeaderboard = createSeasonLeaderboardCache({ fetch: fetchSeasonSizes, now: () => Date.now() });
   // New alliance offers record who is liege from these sizes, so later size changes don't reword them.
   socialState.setFealtyLookup(fealtyLookupFromSizes(seasonLeaderboard.latest));
+  // Bonds stored before every treaty had a liege get one once, from sizes, and keep it.
+  void settleLegacyLiegesAtBoot({ socialState, leaderboard: seasonLeaderboard, recordGatewayEvent: deps.recordGatewayEvent, syncAlliance: deps.syncAllianceToSimulation });
   const diplomacyContext = async (requesterId: string, aiPlayerId: string): Promise<AiDiplomacyContext> => {
     // Both reads are bounded; run them side by side so the waits don't add up.
     const [sizes, returnableTowns, aiReturnableTowns, guide] = await Promise.all([
@@ -219,6 +252,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     seededAiPlayerIds: deps.seededAiPlayerIds,
     hasLiveSocket: deps.hasLiveSocket,
     alliesOf,
+    isLiegeOf: (playerId, allyId) => socialState.snapshotForPlayer(playerId).allianceFealty[allyId]?.liegePlayerId === allyId,
     pendingBreaksOf: (playerId) => socialState.snapshotForPlayer(playerId).activeAllianceBreaks.map((notice) => notice.otherPlayerId),
     fetchLeaderboard: fetchSeasonSizes,
     playerName: socialState.playerNameOf,
@@ -232,7 +266,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
   const responder = createSeededAiDiplomacyResponder({
     seededAiPlayerIds: deps.seededAiPlayerIds,
     fetchPlayerSnapshot: fetchAiSnapshot,
-    requesterSnapshot,
+    requesterSnapshot: liveRequesterSnapshot,
     diplomacyContext,
     hasLiveSocket: deps.hasLiveSocket,
     acceptTruce: acceptance.acceptTruce,
@@ -281,7 +315,8 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     isAutoRespondingAi:id=>isAi(id)&&!deps.hasLiveSocket(id),
     aiHoldings:async id=>{const player=(await deps.ensureSubscribed(id)).player;return player?tradeHoldingsOf(player):undefined;},
     supplyAgreementCount,
-    send:deps.sendJson,fanout:deps.fanoutPlayerPayloads,record:deps.recordGatewayEvent });
+    send:deps.sendJson,fanout:deps.fanoutPlayerPayloads,record:deps.recordGatewayEvent,
+    onOffered:row=>recordTradeOfferInThread(threadStore,row) });
   const aiFoodTrades = createProactiveAiResourceTrade({ aiPlayerIds: deps.seededAiPlayerIds, hasLiveSocket: deps.hasLiveSocket,
     fetchAiSnapshot: requesterSnapshot, playerState: async id => (await deps.ensureSubscribed(id)).player,
     trades: resourceTrades, cancelSupply: (id, agreementId) => settlement.cancel(id, agreementId),
@@ -302,7 +337,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
         resolvePlayerById: socialState.resolvePlayerById,
         isAutoRespondingAi,
         fetchAiSnapshot,
-        requesterSnapshot,
+        requesterSnapshot: liveRequesterSnapshot,
         diplomacyContext,
         supplyAgreementCount,
         humanTradeState,
@@ -313,10 +348,30 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
       targetPlayerId
     );
 
+  const aiEnvoys = deps.aiEnvoyProfiles ? createAiEnvoyService({
+    isAutoRespondingAi,
+    resolvePlayer: socialState.resolvePlayerById,
+    ...(deps.aiEnvoyTitleOf ? { titleOf: deps.aiEnvoyTitleOf } : {}),
+    recordDemandRefused: memory.recordDemandRefused,
+    currentSeasonId: async () => {
+      const season = await deps.simulationReads.getCurrentSeasonSummary();
+      return season.status === "ended" ? undefined : season.seasonId;
+    },
+    profiles: deps.aiEnvoyProfiles,
+    answerStance: (requesterId, targetName, targetId) => answerStance(requesterId, targetName, targetId),
+    submitSimulationCommand: deps.submitSimulationCommand,
+    isSimulationConnected: deps.isSimulationConnected,
+    sendJson: deps.sendJson,
+    recordGatewayEvent: deps.recordGatewayEvent,
+    now: () => Date.now()
+  }) : undefined;
+
   const handleMessage: DiplomacySocketHandler["handleMessage"] = async (message, session, socket) => {
     const playerId = session.playerId;
     if (!playerId) return false;
+    if (aiEnvoys && (await aiEnvoys.handle(message, playerId, socket))) return true;
     if (await handleAfcCourtMessage(deps, message, session, socket)) return true;
+    if (await houseThreads.handle(message, playerId, session.isGuest === true, socket)) return true;
     if (message.type === "DIPLOMACY_STANCE_REQUEST") {
       deps.sendJson(socket, await answerStance(playerId, message.targetPlayerName, message.targetPlayerId));
       return true;
@@ -350,8 +405,9 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
     if (await resourceTrades.handle(message, playerId, socket, session.isGuest === true)) return true;
     const guestSession = { isGuest: session.isGuest === true };
     // Guests can't send offers, so a counter from one must not reject anything.
-    // A human's alliance offer records its fealty from fresh sizes (bounded wait; a stale or missing board still records).
-    if (message.type === "ALLIANCE_REQUEST" && !guestSession.isGuest) await seasonLeaderboard();
+    // An alliance offer records the side its button showed; one from an older client, which sends none
+    // (or "ALLIANCE"), gets its liege from fresh sizes (bounded wait; a stale or missing board still records one).
+    if (message.type === "ALLIANCE_REQUEST" && (!message.fealtyStanding || message.fealtyStanding === "ALLIANCE") && !guestSession.isGuest) await seasonLeaderboard();
     if (!guestSession.isGuest) rejectCounteredOffer({ rejectTruce: socialState.rejectTruce, rejectAlliance: socialState.rejectAlliance, fanoutPlayerPayloads: deps.fanoutPlayerPayloads }, message, playerId);
     if (
       await handleAllianceSocketMessage(
@@ -415,6 +471,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
       const staleOffers = socialState.takeStaleOfferSync();
       if (staleOffers) deps.fanoutPlayerPayloads(staleOffers.payloadsByPlayerId);
       truceEndingEmails.tick(Date.now());
+      houseThreads.maintain();
     },
     resetAiDiplomacyMemory: () => { memoryWriter.discard(); memory.reset(); },
     flushAiDiplomacyMemory: memoryWriter.flush,

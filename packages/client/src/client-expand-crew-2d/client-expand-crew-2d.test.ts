@@ -33,6 +33,8 @@ const fakeCtx = () => {
     moveTo: () => {},
     lineTo: () => {},
     closePath: () => {},
+    rect: () => {},
+    clip: () => {},
     fill: () => {},
     stroke: () => {},
     fillRect(x: number, y: number, w: number, h: number) {
@@ -104,10 +106,21 @@ describe("drawExpandCrews2D", () => {
     expect(fills).toHaveLength(1);
   });
 
-  it("draws nothing for an ATTACK on frontier ground", () => {
+  // Regression (player report 2026-11-28): taking Insurgent frontier showed no soldiers.
+  it("sends the crew for this player's ATTACK on undefended frontier ground", () => {
     const state = createState({
-      capture: { startAt: NOW, resolvesAt: NOW + 5_000, target: { x: 5, y: 5 }, actionType: "ATTACK" },
-      tiles: new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "enemy", ownershipState: "FRONTIER" }]])
+      capture: { startAt: NOW, resolvesAt: NOW + 5_000, target: { x: 5, y: 5 }, origin: { x: 4, y: 5 }, actionType: "ATTACK" },
+      tiles: new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "FRONTIER" }]])
+    });
+    const { ctx, helmets } = fakeCtx();
+    drawExpandCrews2D(state, keyFor, worldToScreen, ctx, "#00ff00", SIZE, 0, 0, NOW, true);
+    expect(helmets).toHaveLength(2);
+  });
+
+  it("draws no crew for an enemy taking this player's frontier", () => {
+    const state = createState({
+      tiles: new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER" }]]),
+      incomingAttacksByTile: new Map([["5,5", { attackerName: "Enemy", attackerId: "enemy", resolvesAt: NOW + 5_000, fromX: 6, fromY: 5 }]])
     });
     const { ctx, fills, helmets } = fakeCtx();
     drawExpandCrews2D(state, keyFor, worldToScreen, ctx, "#00ff00", SIZE, 0, 0, NOW, true);

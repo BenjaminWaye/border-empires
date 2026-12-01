@@ -46,6 +46,6 @@ describe("a guest trying to make an alliance", () => {
 
     const panel = document.getElementById("guest-save-panel");
     expect(panel).not.toBeNull();
-    expect(panel!.textContent).toContain("Alliances and truces are for saved empires");
+    expect(panel!.textContent).toContain("Fealty and truces are for saved empires");
   });
 });

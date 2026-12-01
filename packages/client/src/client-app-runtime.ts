@@ -19,6 +19,7 @@ import { createClientViewSupport } from "./client-app-runtime-view-support.js";
 import { formatCooldownShort, formatManpowerAmount, FULL_MAP_CHUNK_RADIUS, keyForTile, parseTileKey, prettyToken, rateToneClass, wrapTileX, wrapTileY } from "./client-app-runtime-utils.js";
 import { createClientMapFacade } from "./client-map-facade.js";
 import { createClientMapMath } from "./client-map-math.js";
+import { installWorldMap } from "./client-world-map/client-world-map.js";
 import { wasPredictedCombatAlreadyShown } from "./client-predicted-combat/client-predicted-combat.js";
 import { busyDevelopmentProcessCount } from "./client-development-queue/client-development-queue.js";
 import { renderManpowerPanelHtml } from "./client-side-panel-html/client-side-panel-html.js";
@@ -59,7 +60,7 @@ const { firebaseAuth, googleProvider, twitchProvider, discordProvider, analytics
 // Asks once, on the web, before any analytics runs (plan step 8f).
 startAnalyticsConsentUi(analyticsConsent);
 const { ws, wsUrl } = createClientSocketSetup(state);
-startClientAcquisitionFunnel({ firebaseAuth, analytics, wsUrl, methodButtons: [{ button: dom.authGoogleBtn, method: "google.com" }, { button: dom.authTwitchBtn, method: "oidc.twitch" }, { button: dom.authDiscordBtn, method: "oidc.discord" }, { button: dom.authAppleBtn, method: "apple.com" }, { button: dom.authEmailLinkBtn, method: "email-link" }, { button: dom.authLoginBtn, method: "password-login" }, { button: dom.authRegisterBtn, method: "password-register" }] });
+startClientAcquisitionFunnel({ firebaseAuth, analytics, consent: analyticsConsent, wsUrl, methodButtons: [{ button: dom.authGoogleBtn, method: "google.com" }, { button: dom.authTwitchBtn, method: "oidc.twitch" }, { button: dom.authDiscordBtn, method: "oidc.discord" }, { button: dom.authAppleBtn, method: "apple.com" }, { button: dom.authEmailLinkBtn, method: "email-link" }, { button: dom.authLoginBtn, method: "password-login" }, { button: dom.authRegisterBtn, method: "password-register" }] });
 const devAuthPlayerId = resolveDevAuthPlayerId(window.location.hostname, window.location.search);
 
 dom.miniMapBase.width = dom.miniMapEl.width;
@@ -132,6 +133,8 @@ const {
   ws,
   fullMapChunkRadius: FULL_MAP_CHUNK_RADIUS
 });
+// Tapping the minimap opens the whole world (client-world-map.ts); a place picked there moves the camera.
+installWorldMap({ state, mapCanvas: dom.canvas, ownerColor: effectiveOverlayColor, wrapX, wrapY, requestViewRefresh, maybeRefreshForCamera });
 
 const { structureGoldCost, structureCostText, structureInfoForKey, structureInfoButtonHtml, terrainLabel } =
   createClientRuntimeDisplaySupport({

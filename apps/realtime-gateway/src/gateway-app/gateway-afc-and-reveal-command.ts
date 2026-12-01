@@ -7,8 +7,8 @@ type DispatchDurableCommand = (type: DurableCommandType, payload: Record<string,
 export const dispatchAfcOrRevealCommand = async (message: GatewayCommandMessage, dispatch: DispatchDurableCommand): Promise<boolean> => {
   // Town focus rides this passthrough so gateway-app.ts (over the line cap) needs no new branch.
   if (await dispatchTownFocusCommand(message, dispatch)) return true;
-  if (message.type === "WITHDRAW_AND_REDEPLOY") {
-    await dispatch("WITHDRAW_AND_REDEPLOY", {});
+  if (message.type === "WITHDRAW_AND_REDEPLOY" || message.type === "REDEPLOY_HOUSE") {
+    await dispatch(message.type, {});
     return true;
   }
   if (message.type === "RECRUIT_ANCILLARIES" && typeof message.coin === "number") {

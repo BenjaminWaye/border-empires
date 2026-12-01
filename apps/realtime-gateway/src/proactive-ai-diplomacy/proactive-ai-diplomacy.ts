@@ -114,8 +114,8 @@ export function createProactiveAiDiplomacy(deps: ProactiveAiDiplomacyDeps): { ti
       const { stance } = evaluation;
       const aiLand = ai.tiles.filter(tile => tile.ownerId === aiId).length;
       const targetLand = target.tiles.filter(tile => tile.ownerId === targetId).length;
-      // Alliances need a common enemy and cannot knowingly concede bloc
-      // leadership to a larger partner. A threatened AI asks for peace instead.
+      // Alliances need a common enemy and a partner no larger than the AI.
+      // A threatened AI asks for peace instead.
       // An AI that would only ally for tribute (below Pleased) doesn't propose one.
       const alliance = !evaluation.allianceRefusal && ATTITUDE_RANK[evaluation.opinion.attitude] >= ATTITUDE_RANK.PLEASED && social.allies.length < 2 && aiLand >= targetLand && targetLand > 0 &&
         stance.kind !== "SEEKING_PEACE" && stance.kind !== "DISTRUSTFUL" &&
@@ -132,7 +132,8 @@ export function createProactiveAiDiplomacy(deps: ProactiveAiDiplomacyDeps): { ti
         const forced = deps.socialState.forceTruce(aiId, targetId);
         if (forced.ok) { await deps.syncForcedTruce(aiId, targetId); deps.fanout(forced.payloadsByPlayerId); return; }
       }
-      const result = alliance ? deps.socialState.requestAlliance(aiId, targetName)
+      // The AI only proposes to a House no bigger than itself, and it demands fealty: it is the liege.
+      const result = alliance ? deps.socialState.requestAlliance(aiId, targetName, { fealtyStanding: "DEMAND" })
         : deps.socialState.requestTruce(aiId, targetName, 12, payment > 0 ? { targetPlayerId: targetId, terms: { give: { gold: payment }, ask: { gold: 0 } } } : undefined);
       if (!result.ok) {
         deps.recordEvent("info", "gateway_ai_diplomacy_offer_blocked", { aiPlayerId: aiId, targetId, code: result.code });

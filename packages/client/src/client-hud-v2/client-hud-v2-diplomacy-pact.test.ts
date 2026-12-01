@@ -56,7 +56,7 @@ describe("Diplomacy deal pact line", () => {
   it("offers Break Alliance for an ally, or the time left once breaking", () => {
     expect(dealPactHtml(input({ allies: ["ai-4"] }))).toContain('data-v2-dip-break="alliance"');
     const breaking = dealPactHtml(input({ allies: ["ai-4"], activeAllianceBreaks: [{ otherPlayerId: "ai-4", otherPlayerName: "Bryn", startedAt: 0, endsAt: 20 * HOUR, createdByPlayerId: "me" }] }));
-    expect(breaking).toContain("Alliance ends in 20h");
+    expect(breaking).toContain("Oath ends in 20h");
     expect(breaking).not.toContain("data-v2-dip-break");
   });
 
@@ -79,7 +79,7 @@ describe("Diplomacy deal pact line", () => {
   // 2026-11-21: the old Alliances side panel was deleted; the deal screen is the only Diplomacy UI.
   it("has no link out to the removed Alliances panel", () => {
     const allied = dealPactHtml(input({ allies: ["ai-4"] }));
-    expect(allied).toContain("Break Alliance");
+    expect(allied).toContain("Break Oath");
     expect(allied).not.toContain("Alliances ▸");
   });
 });

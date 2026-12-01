@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateGuide, guideBeaconSite, guideRecommendsAfcUpgrade, guideRecommendsManifest, RECOMMENDED_FIRST_AFC_UPGRADE_ID, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const baseInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   checklist: {
@@ -37,6 +38,10 @@ const baseInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackLaunched: false,
   attackTargetTiles: () => [],
   truceStage: "none",
+  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  grow: () => EMPTY_GUIDE_GROW,
+  allianceStanding: "SWEAR",
+  allianceSeen: false,
   scout: "none",
   exploreTarget: () => undefined,
   nothingToExplore: () => false,
@@ -165,7 +170,7 @@ describe("tutorial guide steps", () => {
     expect(pending).toEqual(expect.objectContaining({ title: "Taking the marked town...", highlightTiles: [{ x: 3, y: 0 }] }));
   });
 
-  it("treats food like towns: Garrison own frontier food, Expand To food in vision, else a beacon, and shows the grain and fish icons", () => {
+  it("treats food like towns: Garrison own frontier food, Expand To food in vision, never a beacon, and shows the grain and fish icons", () => {
     const pastTown = new Set([...ids("look"), "foothold-take-town"]);
     const checklist = { ...footholdDone, step: "EXPAND_FOOD" as const, foodExpanded: false, foodSlotsClaimed: 1, highlightTiles: [{ x: 1, y: 1 }] };
     const food = (garrison: Array<{ x: number; y: number }>, expand: Array<{ x: number; y: number }>) => ({ town: { outOfReach: 0, unreachable: 0, pending: [], garrison: [], expand: [] }, food: { outOfReach: 0, unreachable: 0, pending: [], garrison, expand } });
@@ -176,8 +181,10 @@ describe("tutorial guide steps", () => {
     const expand = evaluateGuide(baseInput({ checklist, footholdTargets: food([], [{ x: 8, y: 8 }]) }), pastTown);
     expect(expand).toEqual(expect.objectContaining({ title: "Tap a marked food tile, then Expand To (1/4 slots)", highlightTiles: [{ x: 8, y: 8 }] }));
 
-    const beacon = evaluateGuide(baseInput({ checklist: { ...checklist, relayBeaconSite: { x: 1, y: 1 } } }), pastTown);
-    expect(beacon).toEqual(expect.objectContaining({ title: "No food nearby: build a Relay Beacon: tap the marked tile, then Build", highlightTiles: [{ x: 1, y: 1 }] }));
+    // No food, no plot, no drone: the end line, never a Relay Beacon (first-15 playtest round 3 and 4: food beacon loops).
+    const none = evaluateGuide(baseInput({ checklist: { ...checklist, relayBeaconSite: { x: 1, y: 1 } } }), pastTown);
+    expect(none).toEqual(expect.objectContaining({ title: "No food land yet: Farm Plots will feed your town", highlightTiles: [] }));
+    expect(guideBeaconSite("foothold-take-food", baseInput({ checklist: { ...checklist, relayBeaconSite: { x: 1, y: 1 } } }))).toBeUndefined();
   });
 
   it("offers Finish once every other step left is waiting, but not while one can still be done", () => {
@@ -214,7 +221,7 @@ describe("tutorial guide steps", () => {
     const allButDiplomacy = new Set(GUIDE_STEPS.filter((s) => s.id !== "diplomacy-truce" && s.id !== "turn-finish").map((s) => s.id));
     expect(evaluateGuide(baseInput({ checklist: footholdDone }), allButDiplomacy)).toEqual(expect.objectContaining({ step: expect.objectContaining({ id: "turn-finish" }) }));
     expect(evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true }), allButDiplomacy)).toEqual(
-      expect.objectContaining({ title: "A rival House is near: open Allies", anchor: "diplomacy" })
+      expect.objectContaining({ title: "A rival House is near: open Diplomacy", anchor: "diplomacy" })
     );
     expect(evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true, hudV2: true }), allButDiplomacy)).toEqual(
       expect.objectContaining({ title: "A rival House is near: open Diplomacy" })
@@ -271,7 +278,7 @@ describe("tutorial guide steps", () => {
     const allButFinish = new Set(GUIDE_STEPS.filter((s) => s.id !== "turn-finish").map((s) => s.id));
     const last = evaluateGuide(baseInput(), allButFinish);
     expect(last.kind === "step" && last.step.acknowledge).toBe(true);
-    expect(evaluateGuide(baseInput(), new Set(GUIDE_STEPS.map((s) => s.id)))).toEqual({ kind: "done" });
+    expect(evaluateGuide(baseInput(), new Set(GUIDE_STEPS.map((s) => s.id)))).toEqual({ kind: "done", newlyCompleted: [] });
   });
 
   it("teaches a Relay Beacon after the foothold, ringing the best site, and ticks it off once one is built", () => {
@@ -365,8 +372,6 @@ describe("tutorial guide steps", () => {
       expect(noSlot.title).toMatch(/free food slot/i);
       expect(noSlot.highlightTiles).toEqual([{ x: 7, y: 7 }]);
       expect(noSlot.step.lookFor).toEqual(["FOOD", "FISH"]);
-      // Farm Plot (docs/farm-plot-plan.md): a held town can grow its own food with manpower.
-      expect(noSlot.kind === "step" && noSlot.why).toMatch(/Farm Plot/);
 
       const slotFree = evaluateGuide(baseInput({ ...withManifest, foodSlotFree: true, manufactoryUnlocked: true }), new Set([...afcDone, "build-food-slot"]));
       expect(slotFree.kind === "step" && slotFree.step.id).toBe("build-first");
@@ -384,9 +389,9 @@ describe("tutorial guide steps", () => {
       expect(early.newlyCompleted).not.toContain("build-food-slot");
     });
 
-    it("sends the player to a Relay Beacon when no food is in sight for the slot", () => {
+    it("never sends the player to a Relay Beacon for the slot", () => {
       const input = baseInput({ ...withManifest, foodSlotFree: false, checklist: { ...footholdDone, relayBeaconSite: { x: 3, y: 3 } } });
-      expect(guideBeaconSite("build-food-slot", input)).toEqual({ x: 3, y: 3 });
+      expect(guideBeaconSite("build-food-slot", input)).toBeUndefined();
     });
   });
 

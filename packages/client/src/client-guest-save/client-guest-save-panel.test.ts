@@ -218,7 +218,7 @@ describe("Save your empire panel", () => {
 
     openGuestSavePanel("diplomacy");
 
-    expect(panel()!.textContent).toContain("Alliances and truces are for saved empires");
+    expect(panel()!.textContent).toContain("Fealty and truces are for saved empires");
     expect(panel()!.textContent).toContain("lives only in this browser");
     expect(panel()!.querySelector('[data-guest-save="google"]')).not.toBeNull();
     expect(panel()!.querySelector('[data-guest-save="twitch"]')).not.toBeNull();
@@ -233,7 +233,7 @@ describe("Save your empire panel", () => {
     openGuestSavePanel("diplomacy");
 
     expect(document.querySelectorAll("#guest-save-panel")).toHaveLength(1);
-    expect(panel()!.textContent).toContain("Alliances and truces");
+    expect(panel()!.textContent).toContain("Fealty and truces");
   });
 
   it("starts Google saving from its button and shows a busy message meanwhile", () => {

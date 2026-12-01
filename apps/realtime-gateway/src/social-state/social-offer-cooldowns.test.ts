@@ -84,7 +84,7 @@ describe("truce/alliance re-offer cooldowns", () => {
     social.requestAlliance("player-1", "Valka");
     social.rejectAlliance("player-2", incomingAllianceId(social, "player-2"));
     expect(social.requestAlliance("player-1", "Valka")).toEqual(
-      expect.objectContaining({ ok: false, code: "ALLIANCE_OFFER_COOLDOWN", message: "You can offer Valka an alliance again in 30m." })
+      expect.objectContaining({ ok: false, code: "ALLIANCE_OFFER_COOLDOWN", message: "You can offer Valka fealty again in 30m." })
     );
 
     social.requestAlliance("player-1", "Orrin");

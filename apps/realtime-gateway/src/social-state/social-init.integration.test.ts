@@ -243,7 +243,8 @@ describe("rewrite social integration", () => {
       expect.objectContaining({
         type: "SYNC_ALLIANCE",
         playerId: "player-2",
-        payloadJson: JSON.stringify({ targetPlayerId: "player-1", allied: true })
+        // The bond's recorded liege goes with it: the simulation awards Diplomatic Dominance to a realm's top liege.
+        payloadJson: JSON.stringify({ targetPlayerId: "player-1", allied: true, liegePlayerId: "player-1" })
       })
     );
 

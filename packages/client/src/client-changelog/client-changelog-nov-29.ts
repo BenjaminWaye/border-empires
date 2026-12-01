@@ -1,0 +1,88 @@
+import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { FEALTY_ONLY_ENTRY } from "./client-changelog-fealty-only.js";
+import { FEALTY_SURVIVAL_ENTRY } from "./client-changelog-fealty-survival.js";
+import { F15_R4_SWEEP_ENTRY } from "./client-changelog-f15-r4-sweep.js";
+import { EXPLAIN_FIRST_SIGHT_ENTRY } from "./client-changelog-explain-first-sight.js";
+import { STARTING_COLOUR_ENTRY } from "./client-changelog-starting-colour.js";
+import { TWO_D_NOTICE_AUTO_DISMISS_ENTRY } from "./client-changelog-2d-notice-auto-dismiss.js";
+
+export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795978453828,
+    title: "No more \"Maybe your empire is in ruins\"",
+    why: "Losing your last AFC drops income to zero, and a guess-popup with a Respawn button that only reloaded the page covered the real screen.",
+    changes: [
+      "Zero income no longer opens a popup",
+      "Losing your last AFC shows only \"Your last AFC has been lost\", with its landing, fight-on and withdraw choices"
+    ]
+  },
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795984650488,
+    title: "You choose when to redeploy",
+    why: "Losing your last land dropped your House somewhere new straight away, with no say in it.",
+    changes: [
+      "Losing all your land shows \"Your empire fell\" with a Redeploy button",
+      "Your House lands only when you press Redeploy, not on its own or when you sign in again",
+      "If no landing site is free, the press is refused; try again shortly",
+      "The \"Your Empire Fell\" email now arrives when you're knocked out, not after you land"
+    ]
+  },
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795984733040,
+    title: "Sector Map",
+    why: "With more than one Sector Contest to play in, a list gave no sense of where to go or what each one was like.",
+    changes: [
+      "With two or more Sector Contests, choose where to land on a map of the frontier",
+      "Each sector's card shows its day, landing manpower and top five Houses",
+      "Land here on another sector lands you there without asking again",
+      "Settings: Sectors opens the map when there is a choice, else My sectors; your House stays where you left it"
+    ]
+  },
+  FEALTY_ONLY_ENTRY,
+  {
+    introducedIn: "2026.11.29",
+    createdAt: 1795986373609,
+    title: "Spawn distances count the map's wrap",
+    why: "Spawn placement measured distance without wrapping round the map, so a site beside the edge looked far from an empire just across it.",
+    changes: [
+      "New players no longer land beside an empire on the far side of the map's edge"
+    ]
+  },
+  EXPLAIN_FIRST_SIGHT_ENTRY,
+  { ...F15_R4_SWEEP_ENTRY, createdAt: 1795986422950 },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796026694120,
+    title: "Land near a rival House",
+    why: "Joining a running contest put you as far from every House as the map allowed, so new Houses met no one in their first session.",
+    changes: [
+      "Joining a running contest lands you 20-35 tiles from the nearest AI House, never inside anyone's reach",
+      "With no AI House on the map you still land as far from every empire as possible"
+    ]
+  },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796033438743,
+    title: "Redeploy lands near a rival House too",
+    why: "After a knock-out, Redeploy still put your House as far from every empire as the map allowed, unlike a new join.",
+    changes: [
+      "Redeploying after a knock-out lands you 20-35 tiles from the nearest AI House, the same as joining"
+    ]
+  },
+  { ...STARTING_COLOUR_ENTRY, createdAt: 1796034123317, },
+  FEALTY_SURVIVAL_ENTRY,
+  { ...TWO_D_NOTICE_AUTO_DISMISS_ENTRY, createdAt: 1796035016484, },
+  {
+    introducedIn: "2026.11.30",
+    createdAt: 1796038416508,
+    title: "Your hosted sectors' boards load in one request",
+    why: "The sector list fetched the board of every hosted sector you belong to from each sector's own server, which does not hold up once there are many sectors.",
+    changes: [
+      "The hosting service now sends each open hosted sector's House count and standings with your list of sectors",
+      "Only a sector it has not read yet is fetched from that sector's own server"
+    ]
+  }
+];

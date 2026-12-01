@@ -11,10 +11,13 @@
 // Hosted sectors are web-only; the apps list the public sector alone and
 // never offer funding (docs/app-store-purchase-rules.md).
 
-/** `houses` and `maxHouses` count player Houses (the join cap); `aiHouses` the AI Houses beside them, when the server reports it. */
-export type SectorBoard = { status: string; houses: number; maxHouses: number; full: boolean; noLandingSite: boolean; aiHouses?: number };
+import { parseSectorBoard, type SectorBoard, type SectorBoardStanding } from "@border-empires/shared";
 
-export type HostedSectorListItem = { sectorId: string; state: string; title: string };
+export { parseSectorBoard, type SectorBoard, type SectorBoardStanding };
+
+/** `boardUrl`: the sector's public board, checked against its own host before it is listed (client-hosted-sectors-panel.ts).
+ * `board`: that board as the hosting service last read it, so the client need not fetch it (sector-control's board cache). */
+export type HostedSectorListItem = { sectorId: string; state: string; title: string; boardUrl?: string; board?: SectorBoard };
 
 export type SectorListAction = "land" | "public" | "enter-hosted" | "none";
 export type SectorListRow = {
@@ -29,16 +32,11 @@ export type SectorListRow = {
   fullReason: string;
   action: SectorListAction;
   sectorId?: string;
+  /** The sector's board, when it was read: the Sector Map's card shows its day and standings. */
+  board?: SectorBoard;
 };
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-
-export const parseSectorBoard = (body: unknown): SectorBoard | undefined => {
-  if (!body || typeof body !== "object") return undefined;
-  const { ok, status, houses, maxHouses, full, noLandingSite, aiHouses } = body as Record<string, unknown>;
-  if (ok !== true || typeof status !== "string" || typeof houses !== "number" || typeof maxHouses !== "number" || typeof full !== "boolean") return undefined;
-  return { status, houses, maxHouses, full, noLandingSite: noLandingSite === true, ...(typeof aiHouses === "number" ? { aiHouses } : {}) };
-};
 
 /** The http(s) origin of a game server's WebSocket URL. */
 export const httpOriginOfWsUrl = (wsUrl: string): string | undefined => {
@@ -71,7 +69,8 @@ const boardRow = (key: string, title: string, board: SectorBoard, here: boolean,
   noLandingSite: board.noLandingSite,
   fullReason: boardFullReason(board),
   action: board.full ? "none" : action,
-  ...(sectorId ? { sectorId } : {})
+  ...(sectorId ? { sectorId } : {}),
+  board
 });
 
 export type SectorListInput = {
@@ -80,14 +79,21 @@ export type SectorListInput = {
   hosted?: { sectorId: string; title: string; board?: SectorBoard | undefined } | undefined;
   /** The player's hosted sectors from the hosting service. */
   hostedSectors?: readonly HostedSectorListItem[];
+  /** Boards read for the player's other hosted sectors, by sector id. */
+  hostedBoards?: ReadonlyMap<string, SectorBoard>;
 };
 
-export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [] }: SectorListInput): SectorListRow[] => {
+export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], hostedBoards }: SectorListInput): SectorListRow[] => {
   const rows: SectorListRow[] = [];
   if (hosted?.board) rows.push(boardRow(`hosted:${hosted.sectorId}`, hosted.title, hosted.board, true, "land", hosted.sectorId));
   if (publicBoard && publicBoard.status === "active") rows.push(boardRow("public", "Public Sector Contest", publicBoard, !hosted, hosted ? "public" : "land"));
   for (const sector of hostedSectors) {
     if (sector.state !== "open" || sector.sectorId === hosted?.sectorId) continue;
+    const sectorBoard = hostedBoards?.get(sector.sectorId);
+    if (sectorBoard) {
+      rows.push(boardRow(`hosted:${sector.sectorId}`, sector.title, sectorBoard, false, "enter-hosted", sector.sectorId));
+      continue;
+    }
     rows.push({ key: `hosted:${sector.sectorId}`, title: sector.title, detail: "Your hosted sector", here: false, full: false, noLandingSite: false, fullReason: "", action: "enter-hosted", sectorId: sector.sectorId });
   }
   return rows;
@@ -102,17 +108,19 @@ const rowButtonHtml = (row: SectorListRow): string => {
   return "";
 };
 
-/** The list, plus "Fund a new sector" when no listed sector has room and funding is offered here. */
-export const sectorListHtml = (rows: readonly SectorListRow[], canFund: boolean): string => {
-  if (rows.length === 0) return "";
+/** The list, plus "Fund a new sector" when funding is offered here and either no listed sector has
+ * room or the player chose to wait for the next contest (alwaysOfferFunding, the waiting view). */
+export const sectorListHtml = (rows: readonly SectorListRow[], canFund: boolean, alwaysOfferFunding = false): string => {
+  if (rows.length === 0 && !(canFund && alwaysOfferFunding)) return "";
+  const allFull = rows.length > 0 && !anySectorOpen(rows);
   const items = rows.map((row) => `
       <li class="sector-list-row${row.full ? " is-full" : ""}${row.here ? " is-here" : ""}" data-sector-row="${escapeHtml(row.key)}"${row.full ? ' aria-disabled="true"' : ""}>
         <div><strong>${escapeHtml(row.title)}</strong>${row.here ? ' <span class="sector-list-here">You are here</span>' : ""}
           <span class="sector-list-meta">${escapeHtml(row.full ? `${row.detail} · ${row.fullReason}` : row.detail)}</span></div>
         <div class="sector-list-action">${row.here ? "" : rowButtonHtml(row)}</div>
       </li>`).join("");
-  const fund = !anySectorOpen(rows) && canFund
-    ? `<p class="respawn-summary">Every Sector Contest is full right now.</p><button type="button" class="panel-btn" data-hosted-sectors-open="host">Fund a new sector</button>`
+  const fund = canFund && (allFull || alwaysOfferFunding)
+    ? `${allFull ? '<p class="respawn-summary">Every Sector Contest is full right now.</p>' : ""}<button type="button" class="panel-btn" data-hosted-sectors-open="host">Fund a new sector</button>`
     : "";
-  return `<section class="respawn-section sector-list" aria-label="Sector Contests"><h3 class="sector-list-title">Sector Contests now</h3><ul class="sector-list-rows">${items}</ul>${fund}</section>`;
+  return `<section class="respawn-section sector-list" aria-label="Sector Contests"><h3 class="sector-list-title">Sector Contests now</h3>${items ? `<ul class="sector-list-rows">${items}</ul>` : ""}${fund}</section>`;
 };

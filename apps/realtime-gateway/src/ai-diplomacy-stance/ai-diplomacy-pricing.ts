@@ -25,10 +25,8 @@
 // also overrides fury: an AI that hates you still wants a war it is losing
 // over -- unless you broke a truce with it, which it never deals past.
 // Alliances need an AI that is at least Pleased, hasn't fought the player for
-// a day, isn't at war with any of the player's allies (ai-enemy-allies.ts: no
-// price buys an alliance with a friend of its enemy), and -- when the
-// resulting bloc would hold 40%+ of the world's land -- would be its largest
-// member (Diplomatic Dominance victory goes to the bloc's largest member);
+// a day, and isn't at war with any House bound to the player by oath
+// (ai-enemy-allies.ts: no price buys an oath with a friend of its enemy);
 // the AI never pays to join one. An AI below Pleased that payments could still win over (the
 // goodwill cap allows it) asks tribute instead of refusing: the coin that
 // lifts it to Pleased -- deal payments count as goodwill once accepted.
@@ -40,6 +38,15 @@
 // taking -- a town or resource near its border that no fort covers
 // (ai-conquest-worth.ts). Fortified or worthless border land: it allies as usual
 // (owner rule, Playtest Run 4 follow-up).
+// Every alliance is fealty (owner, 2026-11-29): one liege, one sworn House.
+// The price above is for the AI as liege (the requester swears fealty): a
+// House swearing to the AI never hands anyone else the crown, so realm size
+// doesn't matter there. The other side, the requester demanding the AI's
+// fealty, is priced by ai-fealty-sworn-pricing.ts: the same refusals (an AI
+// losing a war to the requester may surrender past the fight and its
+// attitude), then near Diplomatic Dominance survival against ambition
+// (ai-fealty-survival.ts), then a House much bigger than the requester
+// refuses outright and a somewhat bigger one asks tribute.
 import { GOODWILL_POINTS_PER_INCOME_HOUR, type AiDiplomacyPricing, type DiplomacyGoods, type ReturnableTown } from "@border-empires/shared";
 
 import type { DiplomacyMemoryView } from "../ai-diplomacy-memory/ai-diplomacy-memory.js";
@@ -50,6 +57,8 @@ import { joinNames } from "./ai-enemy-allies.js";
 import type { AiRetaliationReadiness } from "./ai-retaliation-readiness.js";
 import type { AiWarOutlook } from "./ai-war-outlook.js";
 import { pricedReturnableTowns } from "./ai-town-return-value.js";
+import { aiSwornPrice, aiSwornRefusal } from "./ai-fealty-sworn-pricing.js";
+import type { FealtyRealmSizes } from "./ai-fealty-survival.js";
 
 export const TRUCE_HOURS = { apartAtPeace: 2, neighboursAtPeace: 12, atWar: 24, aiWinning: 48 } as const;
 export const REPARATION_HOURS_PER_TILE = 1;
@@ -96,7 +105,10 @@ export type AiDiplomacyPricingResult = {
   pricing: AiDiplomacyPricing;
   /** Why a truce is off the table, when it is. */
   truceRefusal?: string;
+  /** Why the AI won't be liege to the requester (the requester can't swear fealty to it). */
   allianceRefusal?: string;
+  /** Why the AI won't swear fealty to the requester (the requester can't demand it). */
+  aiSwornRefusal?: string;
 };
 
 /** Inside the fresh-aggression window: refuse only with a counter-attack ready on a border worth fighting for. */
@@ -112,8 +124,11 @@ export const aiDiplomacyPricing = (input: {
   aiIncomePerMinute: number;
   aiHoldings: DiplomacyGoods;
   requesterBrokeTruceWithAi: boolean;
-  /** Diplomatic Dominance goes to a bloc's largest member: the AI only joins blocs it would lead. undefined: sizes unknown right now. */
-  aiWouldLeadAlliance: boolean | undefined;
+  /**
+   * The realms the AI would join by swearing fealty to the requester, weighed near Diplomatic
+   * Dominance (ai-fealty-survival.ts). undefined: sizes unknown right now, so it won't swear.
+   */
+  fealtyRealm: FealtyRealmSizes | undefined;
   /**
    * Coin of goodwill that would lift the AI to Pleased (shared giftToReach), or
    * undefined when the goodwill cap stops payments from getting there.
@@ -129,6 +144,11 @@ export const aiDiplomacyPricing = (input: {
   outlook?: AiWarOutlook;
   /** How many times stronger the AI is than the requester (ai-diplomacy-stance.ts aiToRequesterStrength); 1 when omitted. */
   aiToRequesterStrength?: number;
+  /**
+   * How many times the requester's garrisoned tiles the AI holds (the size
+   * fealty compares, FEALTY_SIZE_RATIO); falls back to aiToRequesterStrength.
+   */
+  aiToRequesterSize?: number;
   /** The requester holds unfortified towns or resources near the AI's border (ai-conquest-worth.ts). */
   requesterLandWorthTaking?: boolean;
   /** False when the AI's army can't cover one more war (ai-war-fronts.ts): it allies rather than conquer. */
@@ -235,25 +255,37 @@ export const aiDiplomacyPricing = (input: {
     input.aiCanOpenFront !== false;
   const enemyAllies = input.requesterAlliesAtWarWithAi ?? [];
   // Refusals that don't depend on bloc sizes come first, so the player hears the real reason.
-  if (input.requesterBrokeTruceWithAi) allianceRefusal = `${aiName} will never ally with someone who broke a truce with them.`;
-  else if (foughtRecently) allianceRefusal = `${aiName} won't ally with an empire it fought within the last day.`;
+  if (input.requesterBrokeTruceWithAi) allianceRefusal = `${aiName} will never bind itself by oath to someone who broke a truce with them.`;
+  else if (foughtRecently) allianceRefusal = `${aiName} won't bind itself by oath to an empire it fought within the last day.`;
   // No tribute buys this one: allying would bind the AI to peace with its enemy's friend mid-war.
-  else if (enemyAllies.length > 0) allianceRefusal = `${aiName} is at war with ${joinNames(enemyAllies)} and won't ally with a friend of theirs.`;
+  else if (enemyAllies.length > 0) allianceRefusal = `${aiName} is at war with ${joinNames(enemyAllies)} and won't bind itself by oath to a friend of theirs.`;
   else if (wouldRatherConquer) allianceRefusal = `${aiName} would rather take your land. Fortify the towns and resources on your border with them, and they may think again.`;
-  else if (belowPleased && tribute === undefined) allianceRefusal = `${aiName} doesn't think well enough of you for an alliance.`;
-  else if (input.aiWouldLeadAlliance === undefined) allianceRefusal = `${aiName} can't weigh up an alliance right now. Try again shortly.`;
-  else if (!input.aiWouldLeadAlliance) allianceRefusal = `${aiName} won't join an alliance this large unless it clearly leads it: it won't help anyone else toward Diplomatic Dominance.`;
+  else if (belowPleased && tribute === undefined) allianceRefusal = `${aiName} doesn't think well enough of you for a bond of fealty.`;
   const allianceHours = allianceRefusal ? undefined : tribute !== undefined ? ALLIANCE_HOURS.PLEASED : ALLIANCE_HOURS[opinion.attitude];
   const alliance = allianceHours === undefined ? null : hoursToCoin(allianceHours, aiIncome) + (tribute ?? 0);
+  // Losing a war it can't turn around, the AI may kneel to the winner: a surrender past the fight and its mood.
+  // Only once it has actually lost land: an outmatched AI that repelled an attack hasn't lost a war.
+  const aiLosingWar = ((war.aiLosing && war.balance < 0) || input.outlook?.kind === "SUE_FOR_PEACE") && !canRetake;
+  const surrendering = aiLosingWar && !input.requesterBrokeTruceWithAi;
+  const aiToRequesterSize = finite(input.aiToRequesterSize ?? strength) || strength;
+  const swornRefusal = aiSwornRefusal({
+    aiName, liegeRefusal: allianceRefusal, surrendering, aiLosingWar, fealtyRealm: input.fealtyRealm, aiToRequesterSize,
+    ...(input.aiToRequesterStrength !== undefined ? { aiToRequesterStrength: input.aiToRequesterStrength } : {})
+  });
+  const sworn = aiSwornPrice({
+    aiName, alliance: surrendering ? 0 : alliance, allianceRefusal: swornRefusal, surrendering, aiToRequesterSize,
+    hoursToCoin: (hours) => hoursToCoin(hours, aiIncome)
+  });
 
   return {
     pricing: {
-      required: { truce12, truce24, alliance },
+      required: { truce12, truce24, alliance, aiSworn: sworn.price },
       aiHoldings,
       ...(townValues.length > 0 ? { townValues } : {}),
       ...(townReturn ? { townReturn } : {})
     },
     ...(truceRefusal ? { truceRefusal } : {}),
-    ...(allianceRefusal ? { allianceRefusal } : {})
+    ...(allianceRefusal ? { allianceRefusal } : {}),
+    ...(sworn.refusal ? { aiSwornRefusal: sworn.refusal } : {})
   };
 };

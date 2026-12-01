@@ -27,7 +27,9 @@ const SimulationCommandTypeSchema = z.union([
   z.literal("WATCH_MUSTER"),
   z.literal("UNWATCH_MUSTER"),
   // Gateway-forwarded, never persisted: releases stranded frontier tiles in the chunk a player is viewing.
-  z.literal("CHECK_STRANDED_REGION")
+  z.literal("CHECK_STRANDED_REGION"),
+  // Gateway-issued, never persisted: an AI envoy's short look at that House's border (ai-envoy.ts in shared).
+  z.literal("AI_ENVOY_REVEAL")
 ]);
 
 export const CommandEnvelopeSchema = z.object({

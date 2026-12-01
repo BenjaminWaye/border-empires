@@ -76,6 +76,22 @@ describe("sector list loader", () => {
     expect(rows.find((row) => row.here)).toMatchObject({ title: "Islands, small map", full: true, fullReason: "Full: no landing site left" });
   });
 
+  it("uses the board the hosting service sent with each sector, and fetches only one it has not read yet", async () => {
+    registerHostedSectorListSource(async () => [
+      { sectorId: "s2", state: "open", title: "Continents, standard map", boardUrl: "https://s2.sectors.example.com/sector/board", board: board({ houses: 9 }) },
+      { sectorId: "s3", state: "open", title: "Islands, small map", boardUrl: "https://s3.sectors.example.com/sector/board" }
+    ]);
+    const fetchImpl = fetchFor({
+      "https://api.example.com": { ok: true, status: "active", houses: 1, maxHouses: 40, full: false },
+      "https://s3.sectors.example.com": { ok: true, status: "active", houses: 5, maxHouses: 40, full: false }
+    });
+    const rows = await loadSectorList({ wsUrl: "wss://api.example.com/ws", fetchImpl });
+    expect(rows.find((row) => row.sectorId === "s2")?.board?.houses).toBe(9);
+    expect(rows.find((row) => row.sectorId === "s3")?.board?.houses).toBe(5);
+    const fetched = vi.mocked(fetchImpl).mock.calls.map(([input]) => new URL(String(input)).origin);
+    expect(fetched).not.toContain("https://s2.sectors.example.com");
+  });
+
   it("reloads at most once a minute, so a failed load is retried and a freed sector shows open (review regression)", async () => {
     const state = { joinSeasonId: "season-3", sectorListRows: [] as never[], sectorListLoadedFor: "" };
     let now = 0;
@@ -131,6 +147,25 @@ describe("join card when the sector is at its House cap (review regression)", ()
     renderJoinSeasonOverlay({ state: state as never, overlayEl, renderHud: () => {}, joinSeason: () => true, wsUrl: "wss://api.example.com/ws" });
     expect((overlayEl.querySelector("#join-season-confirm") as HTMLButtonElement).disabled).toBe(false);
     expect(overlayEl.querySelector(".sector-list-row.is-full")?.textContent).toContain("every House place is taken");
+  });
+});
+
+describe("sectorListHtml on the waiting view", () => {
+  const openRow = buildSectorListRows({ publicBoard: { status: "active", houses: 3, maxHouses: 40, full: false, noLandingSite: false } });
+
+  it("offers funding even while a sector has room", () => {
+    const html = sectorListHtml(openRow, true, true);
+    expect(html).toContain("Fund a new sector");
+    expect(html).not.toContain("Every Sector Contest is full");
+  });
+
+  it("never offers funding where funding is not available", () => {
+    expect(sectorListHtml(openRow, false, true)).not.toContain("Fund a new sector");
+  });
+
+  it("offers funding with no sectors listed", () => {
+    expect(sectorListHtml([], true, true)).toContain("Fund a new sector");
+    expect(sectorListHtml([], false, true)).toBe("");
   });
 });
 

@@ -1,5 +1,5 @@
 import type { PersonalActivityTimeline } from "@border-empires/game-domain";
-import { OFFER_NOTE_TEXT, describeDiplomacyTermsForRecipient, hasResourceSupplyOffer, isOfferNoteId, type DiplomacyGoods, type ResourceSupplyAgreementStatus, type ResourceSupplyOffer } from "@border-empires/shared";
+import { cleanOfferNote, describeDiplomacyTermsForRecipient, hasResourceSupplyOffer, type DiplomacyGoods, type ResourceSupplyAgreementStatus, type ResourceSupplyOffer } from "@border-empires/shared";
 
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -50,7 +50,7 @@ export type OfferDockEntry = {
   attackerNote?: string;
   /** Why you can't pay what this offer asks of you right now; Accept stays disabled while set. */
   blockedReason?: string;
-  /** The preset line the sender attached, as text (diplomacy-offer-notes.ts). */
+  /** The sender's note, plain text (diplomacy-offer-notes.ts in shared). */
   message?: string;
   /** A new truce: it ends when the countdown does, accepted or not. */
   truceRunsOut?: boolean;
@@ -131,8 +131,10 @@ export const offerDockEntries = (
     const note = attackerNoteText(attacks.get(fromPlayerId));
     return note ? { ...entry, attackerNote: note } : entry;
   };
-  const withMessage = (entry: OfferDockEntry, request: { note?: unknown }): OfferDockEntry =>
-    isOfferNoteId(request.note) ? { ...entry, message: OFFER_NOTE_TEXT[request.note] } : entry;
+  const withMessage = (entry: OfferDockEntry, request: { note?: unknown }): OfferDockEntry => {
+    const message = cleanOfferNote(request.note);
+    return message ? { ...entry, message } : entry;
+  };
   const truces = state.incomingTruceRequests.map((request: TruceRequest): OfferDockEntry => withMessage(withNote(withBlocked({
     kind: "truce",
     id: request.id,
@@ -219,7 +221,7 @@ const rowHtml = (entry: OfferDockEntry, confirmingId: string | undefined, canCou
       ${counter}
       <button type="button" class="offer-dock-btn offer-dock-decline" data-offer-action="decline" data-offer-kind="${entry.kind}" data-offer-id="${esc(entry.id)}"${disabled}>Decline</button>
     </div>
-    <button type="button" class="offer-dock-hide" data-offer-action="hide" data-offer-id="${esc(entry.id)}" title="Hide · answer later in Alliances" aria-label="Hide this offer; answer it later in Alliances">✕</button>
+    <button type="button" class="offer-dock-hide" data-offer-action="hide" data-offer-id="${esc(entry.id)}" title="Hide · answer later in Diplomacy" aria-label="Hide this offer; answer it later in Diplomacy">✕</button>
   </div>`;
 };
 
@@ -227,7 +229,7 @@ const rowHtml = (entry: OfferDockEntry, confirmingId: string | undefined, canCou
 export const offerDockHtml = (entries: readonly OfferDockEntry[], confirmingId?: string, canCounter = false): string => {
   const shown = entries.slice(0, OFFER_DOCK_MAX_ROWS);
   const hidden = entries.length - shown.length;
-  const more = hidden > 0 ? `<div class="offer-dock-more">+${hidden} more offer${hidden === 1 ? "" : "s"} in Alliances</div>` : "";
+  const more = hidden > 0 ? `<div class="offer-dock-more">+${hidden} more offer${hidden === 1 ? "" : "s"} in Diplomacy</div>` : "";
   return `${shown.map((entry) => rowHtml(entry, confirmingId, canCounter)).join("")}${more}`;
 };
 
@@ -335,7 +337,7 @@ export const installDiplomacyOfferDock = (deps: {
       return;
     }
     confirming = undefined;
-    const failure = message.type.startsWith("TRUCE") ? "Finish sign-in before responding to truces." : "Finish sign-in before responding to alliance requests.";
+    const failure = message.type.startsWith("TRUCE") ? "Finish sign-in before responding to truces." : "Finish sign-in before responding to fealty offers.";
     if (deps.sendGameMessage(message, failure)) pendingSince.set(message.requestId, Date.now());
     render();
   });

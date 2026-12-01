@@ -192,6 +192,9 @@ The hook becomes: **"see what my turn produced, and set up the next one"**.
 4. **"End visit" summary.** Shows the forecast and the suggested return time.
    ✅ Built 2026-11-23 as the Chronicle's Ahead tab, without an End visit
    button; details in `docs/replenishment-update-plan.md` workstream G.
+   Since 2026-11-28 it also lists marching or advancing muster flags and the
+   player's attacks under way, and the Yours tab's "Lost while you were away"
+   group only holds losses from before the current play session began.
 5. **Map playback since last visit.** The most expensive step (it needs a
    bounded border-change history). Must be built for both renderers.
 

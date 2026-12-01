@@ -69,7 +69,10 @@ const hintEl = (): HTMLElement | null => {
   el.style.cssText =
     "position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:12px;" +
     "padding:10px 14px;border-radius:10px;background:rgba(20,18,12,0.92);border:1px solid #ffd54a;color:#fff3c4;" +
-    "font:600 14px/1.3 var(--sp-font-body);box-shadow:0 6px 18px rgba(0,0,0,0.45);max-width:calc(100vw - 32px)";
+    "font:600 14px/1.3 var(--sp-font-body);box-shadow:0 6px 18px rgba(0,0,0,0.45);max-width:calc(100vw - 32px)" +
+    // A fixed box at left:50% shrinks to fit the half of the screen right of its left edge, so on a 375px phone
+    // the text wrapped one or two words a line (first-15 round 2). Size to the text, capped at the screen.
+    ";width:max-content;box-sizing:border-box";
   el.innerHTML = `<span data-march-hint-text></span><button type="button" data-march-hint-cancel class="v2s-btn">Cancel</button>`;
   el.querySelector("[data-march-hint-cancel]")?.addEventListener("click", cancelMarchTargeting);
   document.body.appendChild(el);

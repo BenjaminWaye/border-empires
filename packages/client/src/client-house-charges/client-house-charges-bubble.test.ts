@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { HouseChargeView, HouseChargesPayload } from "@border-empires/shared";
+import { resetHudExplainForTests } from "../client-hud-explain/client-hud-explain.js";
 import { HOUSE_CHARGES_POINTER_MS, houseChargesUnhandled, resetHouseChargesBubbleForTests, syncHouseChargesBubble } from "./client-house-charges-bubble.js";
 
 const charge = (id: string): HouseChargeView => ({
@@ -36,6 +37,21 @@ describe("sealed charges bubble", () => {
     expect(root()?.textContent).toContain("Your House has handed you 3 sealed charges. Keep 2.");
   });
 
+  // First-15 playtest round 2: the guide card, this note and a Waystation prompt stacked over the map, and the note
+  // covered the guide's mark. The note waits while the guide card is open; the cards stay.
+  it("holds the note back while the guide card is open, and brings it back after", () => {
+    const guide = document.createElement("div");
+    guide.id = "tutorial-guide-root";
+    guide.innerHTML = `<section class="tg-card"></section>`;
+    document.body.appendChild(guide);
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 2_000, false, () => {});
+    expect(root()?.querySelector(".hcb-orb")).not.toBeNull();
+    expect(root()?.querySelector(".hcb-speech")).toBeNull();
+    guide.querySelector(".tg-card")?.setAttribute("hidden", "");
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 2_100, false, () => {});
+    expect(root()?.querySelector(".hcb-speech")).not.toBeNull();
+  });
+
   it("closing the note hides only the text; the cards stay", () => {
     const state = { houseCharges: deal, activePanel: null };
     syncHouseChargesBubble(state, 2_000, false, () => {});
@@ -47,8 +63,13 @@ describe("sealed charges bubble", () => {
 
   it("tapping the cards opens the Charges panel and the bubble does not come back; the cards dock instead", () => {
     const open = vi.fn();
+    resetHudExplainForTests();
     syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 2_000, false, open);
+    // The cards' first tap explains "sealed charges" in one line (first-15 playtest 2026-11-28); its Open opens them.
     root()!.querySelector<HTMLButtonElement>(".hcb-orb")!.click();
+    expect(open).not.toHaveBeenCalled();
+    expect(document.getElementById("hud-explain-callout")?.textContent).toContain("Sealed charges:");
+    document.querySelector<HTMLButtonElement>("#hud-explain-callout .hud-explain-open")!.click();
     expect(open).toHaveBeenCalledOnce();
     syncHouseChargesBubble({ houseCharges: deal, activePanel: "charges" }, 2_500, false, open);
     expect(root()).toBeNull();
@@ -77,7 +98,7 @@ describe("sealed charges bubble", () => {
     const held = { ...deal, charges: [{ ...charge("a"), held: true }, charge("b"), charge("c")] };
     syncHouseChargesBubble({ houseCharges: held, activePanel: "charges" }, 2_000, false, open);
     syncHouseChargesBubble({ houseCharges: held, activePanel: null }, 3_000, false, open);
-    expect(root()?.querySelector(".hcb-badge")?.textContent).toBe("1/2");
+    expect(root()?.querySelector(".hcb-badge")?.textContent).toBe("1/2 held");
     expect(root()?.querySelector(".hcb-orb")?.getAttribute("aria-label")).toBe("Your House charges: 1 of 2 held");
     root()!.querySelector<HTMLButtonElement>(".hcb-orb")!.click();
     expect(open).toHaveBeenCalledOnce();

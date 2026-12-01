@@ -291,6 +291,7 @@ export type PersonalActivityDiplomacyEvent =
   | "TRUCE_EXTENDED"
   | "TRUCE_ENDED"
   | "TRUCE_BROKEN"
+  | "TRUCE_DECLINED"
   | "ALLIANCE_OFFERED"
   | "ALLIANCE_DECLINED"
   | "ALLIANCE_FORMED"
@@ -307,7 +308,7 @@ export type PersonalActivityDiplomacyCard = {
   durationHours?: number;
   /** TRUCE_STARTED / TRUCE_EXTENDED: when the truce ends as of this row (an extension's new end). */
   endsAt?: number;
-  /** TRUCE_BROKEN: who broke it. ALLIANCE_OFFERED: who offered. ALLIANCE_DECLINED: who declined. */
+  /** TRUCE_BROKEN: who broke it. TRUCE_OFFERED / ALLIANCE_OFFERED: who offered. TRUCE_DECLINED / ALLIANCE_DECLINED: who declined. */
   byPlayerId?: string;
   /** TRUCE_STARTED: a Court armistice rather than a negotiated truce. */
   court?: boolean;
@@ -316,6 +317,8 @@ export type PersonalActivityDiplomacyCard = {
    * (AllianceFealty in shared; null for near-equals). Absent on rows from before it was recorded.
    */
   fealty?: { liegePlayerId: string | null };
+  /** TRUCE_OFFERED / ALLIANCE_OFFERED: the sender's note (diplomacy-offer-notes.ts in shared), plain text. */
+  note?: string;
 };
 
 // A resource supply deal with another House ended: cancelled by either side,

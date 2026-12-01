@@ -1,0 +1,68 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { tileKey } from "@border-empires/shared";
+import { createInitialState } from "../client-state/client-state.js";
+import type { Tile } from "../client-types.js";
+import { guideGrowExpandTargets, guideGrowOf, resetGuideGrowForTests } from "./tutorial-guide-grow-input.js";
+
+const ME = "me";
+const tile = (t: Partial<Tile> & { x: number; y: number }): Tile => ({ terrain: "LAND", ...t }) as Tile;
+const mapOf = (tiles: Tile[]): Map<string, Tile> => new Map(tiles.map((t) => [tileKey(t.x, t.y), t]));
+
+/** A garrisoned Town at (5,5) with its 8 support plots in the given states. */
+const townWithRing = (plot: (x: number, y: number) => Partial<Tile>): Tile[] => {
+  const tiles = [tile({ x: 5, y: 5, ownerId: ME, ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "TOWN" } as never })];
+  for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) if (dx || dy) tiles.push(tile({ x: 5 + dx, y: 5 + dy, ...plot(5 + dx, 5 + dy) }));
+  return tiles;
+};
+
+const stateOf = (tiles: Tile[]) => ({ ...createInitialState(), me: ME, homeTile: { x: 5, y: 5 }, tiles: mapOf(tiles) });
+
+describe("Grow your town: guide input", () => {
+  beforeEach(() => resetGuideGrowForTests());
+
+  it("points Expand To at neutral land three tiles out over known neutral land, not next to the border", () => {
+    const tiles = mapOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0 }), tile({ x: 2, y: 0 }), tile({ x: 3, y: 0 })]);
+    expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 })).toEqual([{ x: 3, y: 0 }]);
+    // Sea on the way: no straight claim line, no target.
+    tiles.set(tileKey(2, 0), tile({ x: 2, y: 0, terrain: "SEA" }));
+    expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 })).toEqual([]);
+    // Another House's land on the way: Expand To would attack, so no target.
+    tiles.set(tileKey(2, 0), tile({ x: 2, y: 0, ownerId: "rival" }));
+    expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 })).toEqual([]);
+  });
+
+  it("asks to Garrison the town's frontier plots, and to claim its neutral ones", () => {
+    const state = stateOf(townWithRing((x) => (x === 6 ? { ownerId: ME, ownershipState: "FRONTIER" } : {})));
+    const grow = guideGrowOf(state, [{ x: 5, y: 5 }], false);
+    expect(grow.town).toEqual({ x: 5, y: 5 });
+    expect(grow.garrisonTargets.length).toBe(3);
+    expect(grow.claimTargets.length).toBe(3);
+    expect(grow.ringGarrisoned).toBe(false);
+  });
+
+  it("counts the ring fed once a plot is garrisoned or being garrisoned, and sees a Farm Plot", () => {
+    const state = stateOf(
+      townWithRing((x, y) =>
+        x === 4 && y === 4 ? { ownerId: ME, ownershipState: "SETTLED", economicStructure: { type: "FARM_PLOT", status: "under_construction" } as never } : x === 6 && y === 6 ? { ownerId: ME, ownershipState: "FRONTIER", optimisticPending: "settle" } : {}
+      )
+    );
+    const grow = guideGrowOf(state, [{ x: 5, y: 5 }], false);
+    expect(grow.ringGarrisoned).toBe(true);
+    expect(grow.farmPlotOwned).toBe(true);
+    expect(grow.garrisonTargets).toEqual([]);
+  });
+
+  it("sees an Expand To route of several tiles, and the town tapped or its screen open", () => {
+    const state = stateOf(townWithRing(() => ({})));
+    expect(guideGrowOf(state, [{ x: 5, y: 5 }], false)).toMatchObject({ expandQueued: false, townViewed: false });
+    state.waypoint = [{ target: { x: 9, y: 5 }, plan: { expandCount: 1 } } as never];
+    expect(guideGrowOf(state, [{ x: 5, y: 5 }], false).expandQueued).toBe(false);
+    state.waypoint = [{ target: { x: 9, y: 5 }, plan: { expandCount: 3 } } as never];
+    expect(guideGrowOf(state, [{ x: 5, y: 5 }], false).expandQueued).toBe(true);
+    state.selected = { x: 5, y: 5 };
+    expect(guideGrowOf(state, [{ x: 5, y: 5 }], false).townViewed).toBe(true);
+    state.selected = undefined;
+    expect(guideGrowOf(state, [{ x: 5, y: 5 }], true).townViewed).toBe(true);
+    expect(guideGrowOf(state, [], true).townViewed).toBe(false);
+  });
+});

@@ -121,6 +121,8 @@ export const noteWaypointStepEnqueued = (
   stepKey: string
 ): void => {
   waypoint.lastEnqueuedKey = stepKey;
+  // A different step than the one it halted on: the route moved on (client-waypoint-halt.ts).
+  if (waypoint.stalledKey !== undefined && waypoint.stalledKey !== stepKey) delete waypoint.stalledKey;
   const isFinalAttack = step.action === "ATTACK" && step.target.x === waypoint.target.x && step.target.y === waypoint.target.y;
   if (isFinalAttack && waypoint.commitManpower != null) setAttackCommit(state, step.target.x, step.target.y, waypoint.commitManpower);
 };

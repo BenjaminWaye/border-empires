@@ -5,7 +5,8 @@ import { TRUCE_REQUEST_TTL_MS } from "@border-empires/game-domain";
 import { createSocialState, MAX_TRUCE_BREAKS_PER_PLAYER } from "./social-state.js";
 
 describe("social state", () => {
-  // Regression: gateways saved every AI as "AI <n>"; a restart restores the listed name.
+  // Regression: gateways saved every AI as "AI <n>"; a restart restores the listed name. Since
+  // 2026-11-28 the listed name is a House name, and the pre-House name ("Maren") still answers too.
   it("restores saved placeholder AI names to their seasonal names, and still answers to the old one", () => {
     const social = createSocialState({
       now: () => 1_000,
@@ -13,7 +14,7 @@ describe("social state", () => {
       initial: { players: [{ id: "ai-13", name: "AI 13" }, { id: "ai-3", name: "Lady Milo" }] }
     });
     expect(social.requestTruce("player-1", "Maren", 12)).toEqual(expect.objectContaining({ ok: true }));
-    expect(social.snapshotForPlayer("player-1").outgoingTruceRequests).toEqual([expect.objectContaining({ toPlayerId: "ai-13", toName: "Maren" })]);
+    expect(social.snapshotForPlayer("player-1").outgoingTruceRequests).toEqual([expect.objectContaining({ toPlayerId: "ai-13", toName: "House Umberly" })]);
     expect(social.requestAlliance("player-1", "AI 13")).toEqual(expect.objectContaining({ ok: true }));
     // A real saved name is kept.
     expect(social.requestAlliance("player-1", "Lady Milo")).toEqual(expect.objectContaining({ ok: true }));
@@ -104,7 +105,7 @@ describe("social state", () => {
       expect.arrayContaining([
         expect.objectContaining({
           type: "ALLIANCE_UPDATE",
-          announcement: "Nauticus started a 24h notice to break your alliance."
+          announcement: "Nauticus started a 24h notice to break your oath of fealty."
         }),
         expect.objectContaining({
           type: "ALLIANCE_BREAK_INCOMING",
@@ -143,7 +144,7 @@ describe("social state", () => {
               finalizedAt: nowMs
             })
           ],
-          announcement: "Your alliance with Nauticus is now broken."
+          announcement: "Your oath of fealty with Nauticus is now broken."
         })
       ])
     );

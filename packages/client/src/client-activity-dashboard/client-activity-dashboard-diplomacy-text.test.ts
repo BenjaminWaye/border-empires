@@ -18,22 +18,36 @@ const card = (overrides: Partial<PersonalActivityDiplomacyCard>): PersonalActivi
 const noNames = (): string | undefined => undefined;
 
 describe("diplomacy timeline rows", () => {
+  // First-15 round 1: an offer's note is quoted on its Chronicle row; the chronicle escapes it.
+  it("quotes an offer's note after the row", () => {
+    expect(activityCardText(card({ event: "TRUCE_OFFERED", durationHours: 12, note: "Peace?" }), "me", noNames)).toBe("Tove offered you a truce · 12h · “Peace?”");
+    expect(activityCardText(card({ event: "ALLIANCE_OFFERED", byPlayerId: "me", note: "Together?" }), "me", noNames)).toBe("You offered Tove an oath of fealty · “Together?”");
+  });
+
+  // First-15 round 2 (pt-diplomat): your own truce offers and a House's refusal of one were missing from "Yours".
+  it("reads a truce offer and its refusal from either side", () => {
+    expect(activityCardText(card({ event: "TRUCE_OFFERED", byPlayerId: "me", durationHours: 24 }), "me", noNames)).toBe("You offered Tove a truce · 24h");
+    expect(activityCardText(card({ event: "TRUCE_OFFERED", byPlayerId: "p2", durationHours: 24 }), "me", noNames)).toBe("Tove offered you a truce · 24h");
+    expect(activityCardText(card({ event: "TRUCE_DECLINED", byPlayerId: "p2" }), "me", noNames)).toBe("Tove declined your truce offer");
+    expect(activityCardText(card({ event: "TRUCE_DECLINED", byPlayerId: "me" }), "me", noNames)).toBe("You declined Tove's truce offer");
+  });
+
   it("reads each truce and alliance change from the viewer's side", () => {
     expect(activityCardText(card({}), "me", noNames)).toBe("Truce with Tove ended");
     expect(activityCardText(card({ event: "TRUCE_STARTED", durationHours: 12 }), "me", noNames)).toBe("Truce with Tove began · 12h");
     expect(activityCardText(card({ event: "TRUCE_STARTED", durationHours: 12, court: true }), "me", noNames)).toBe("Court armistice with Tove began · 12h");
     expect(activityCardText(card({ event: "TRUCE_BROKEN", byPlayerId: "p2" }), "me", noNames)).toBe("Tove broke your truce");
     expect(activityCardText(card({ event: "TRUCE_BROKEN", byPlayerId: "me" }), "me", noNames)).toBe("You broke the truce with Tove");
-    expect(activityCardText(card({ event: "ALLIANCE_FORMED" }), "me", noNames)).toBe("Alliance with Tove formed");
-    expect(activityCardText(card({ event: "ALLIANCE_BROKEN" }), "me", noNames)).toBe("Alliance with Tove ended");
+    expect(activityCardText(card({ event: "ALLIANCE_FORMED" }), "me", noNames)).toBe("Oath of fealty with Tove sworn");
+    expect(activityCardText(card({ event: "ALLIANCE_BROKEN" }), "me", noNames)).toBe("Oath of fealty with Tove broken");
   });
 
   it("reads truce extensions and alliance offers from the viewer's side", () => {
     expect(activityCardText(card({ event: "TRUCE_EXTENDED", durationHours: 24 }), "me", noNames)).toBe("Truce with Tove extended by 24h");
-    expect(activityCardText(card({ event: "ALLIANCE_OFFERED", byPlayerId: "me" }), "me", noNames)).toBe("You offered Tove an alliance");
-    expect(activityCardText(card({ event: "ALLIANCE_OFFERED", byPlayerId: "p2" }), "me", noNames)).toBe("Tove offered you an alliance");
-    expect(activityCardText(card({ event: "ALLIANCE_DECLINED", byPlayerId: "p2" }), "me", noNames)).toBe("Tove declined your alliance offer");
-    expect(activityCardText(card({ event: "ALLIANCE_DECLINED", byPlayerId: "me" }), "me", noNames)).toBe("You declined Tove's alliance offer");
+    expect(activityCardText(card({ event: "ALLIANCE_OFFERED", byPlayerId: "me" }), "me", noNames)).toBe("You offered Tove an oath of fealty");
+    expect(activityCardText(card({ event: "ALLIANCE_OFFERED", byPlayerId: "p2" }), "me", noNames)).toBe("Tove offered you an oath of fealty");
+    expect(activityCardText(card({ event: "ALLIANCE_DECLINED", byPlayerId: "p2" }), "me", noNames)).toBe("Tove declined your oath of fealty");
+    expect(activityCardText(card({ event: "ALLIANCE_DECLINED", byPlayerId: "me" }), "me", noNames)).toBe("You declined Tove's oath of fealty");
     expect(activityCardTone(card({ event: "TRUCE_EXTENDED" }), "me")).toBe("hold");
   });
 

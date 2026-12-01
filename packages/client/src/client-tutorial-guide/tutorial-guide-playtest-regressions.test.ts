@@ -14,7 +14,9 @@ import { scanGuideFootholdTargets } from "./tutorial-guide-foothold-targets.js";
 import { markGuideStepsCompleted, readGuideProgress, resetGuideStorageMemoryForTests, setGuideStatus } from "./tutorial-guide-storage.js";
 import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
 import { guideCardHtml } from "./tutorial-guide-card.js";
-import { resetTutorialGuideForTests } from "./tutorial-guide.js";
+import { resetTutorialGuideForTests, syncTutorialGuidePlacement } from "./tutorial-guide.js";
+import { setGuideCameraPanHandler } from "./tutorial-guide-show-me.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const ME = "p1";
 const EMAIL = "new@example.com";
@@ -47,6 +49,10 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackLaunched: false,
   attackTargetTiles: () => [],
   truceStage: "none",
+  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  grow: () => EMPTY_GUIDE_GROW,
+  allianceStanding: "SWEAR",
+  allianceSeen: false,
   scout: "none",
   exploreTarget: () => undefined,
   nothingToExplore: () => false,
@@ -146,10 +152,11 @@ describe("guide progress reads as steps done, with waiting chapters named (Tom: 
     );
     if (view.kind !== "step") throw new Error("expected a step");
     expect(view.step.id).toBe("turn-activity");
-    expect(view.laterChapterTitles).toEqual(["AFC upgrade", "Contest", "Diplomacy"]);
+    // First battle (the old Contest chapter) is the last chapter since 2026-11-28: it comes after this step.
+    expect(view.laterChapterTitles).toEqual(["AFC upgrade", "Diplomacy"]);
     const html = guideCardHtml(view, true);
     expect(html).not.toMatch(/\d+\/10 /);
-    expect(html).toContain("Later: AFC upgrade, Contest, Diplomacy");
+    expect(html).toContain("Later: AFC upgrade, Diplomacy");
     expect(html).toContain(`${view.completedCount}/${view.totalCount}`);
   });
 });
@@ -236,8 +243,37 @@ describe("Show me on a phone (Tom: target ended up under the card)", () => {
     refreshOnboardingChecklistHighlight(state);
     click('[data-guide-action="show-me"]');
     expect(centre).toHaveBeenCalledWith({ x: 2, y: 0 });
+    // Since first-15 round 3 the card waits for the camera to settle (tutorial-guide-show-me.ts): with no free strip
+    // beside the card on this screen and no camera pan wired, it folds to its launcher.
+    const project = (x: number, y: number) => ({ x: (x - 2) * 32 + 187, y: y * 32 + 390 });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, right: 375, top: 20, bottom: 650, width: 375, height: 630, x: 0, y: 20, toJSON: () => ({}) } as DOMRect);
+    const now = performance.now();
+    syncTutorialGuidePlacement(project, now);
+    syncTutorialGuidePlacement(project, now + 200);
     expect(card()?.querySelector(".tg-card")?.hasAttribute("hidden")).toBe(true);
     expect(card()?.querySelector(".tg-launcher")?.hasAttribute("hidden")).toBe(false);
+    vi.restoreAllMocks();
+  });
+
+  it("pans the target clear of the card once the camera settles, keeping the card open (first-15 round 3)", () => {
+    setDiscoveryTipCenterHandler(vi.fn());
+    const pan = vi.fn();
+    setGuideCameraPanHandler(pan);
+    vi.spyOn(window, "innerWidth", "get").mockReturnValue(375);
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(667);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 10, right: 365, top: 340, bottom: 640, width: 355, height: 300, x: 10, y: 340, toJSON: () => ({}) } as DOMRect);
+    setGuideStatus("active", EMAIL);
+    markGuideStepsCompleted(["look-pan", "look-zoom", "look-explore"], EMAIL);
+    refreshOnboardingChecklistHighlight(newPlayerState());
+    click('[data-guide-action="show-me"]');
+    // The target lands just below the middle, under the card's top edge (the old centre check missed it).
+    const project = (x: number, y: number) => ({ x: (x - 2) * 32 + 187, y: y * 32 + 350 });
+    const now = performance.now();
+    syncTutorialGuidePlacement(project, now);
+    syncTutorialGuidePlacement(project, now + 200);
+    expect(pan).toHaveBeenCalledWith({ x: 2, y: 6 });
+    expect(card()?.querySelector(".tg-card")?.hasAttribute("hidden")).toBe(false);
+    setGuideCameraPanHandler(undefined);
     vi.restoreAllMocks();
   });
 
@@ -264,7 +300,9 @@ describe("Finish acknowledges the completed guide (Tom: 'No reward, no badge, no
     click('[data-guide-action="finish"]');
     expect(readGuideProgress(EMAIL).status).toBe("done");
     expect(card()?.textContent).toContain("Guide complete");
-    expect(card()?.textContent).toContain(`${GUIDE_STEPS.length}/${GUIDE_STEPS.length}`);
+    // First battle's count: the Grow your town steps belong to the other ending.
+    const battleCount = GUIDE_STEPS.filter((s) => s.path !== "grow").length;
+    expect(card()?.textContent).toContain(`${battleCount}/${battleCount}`);
     expect(card()?.textContent).toContain("Every step done.");
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(card()?.textContent).toContain("Guide complete");
@@ -314,7 +352,16 @@ describe("folded guide after Finish", () => {
     expect(folded).not.toContain("steps left");
     const doable = evaluateGuide(stepInput(), doneExcept(["turn-activity", "contest-muster"]));
     if (doable.kind !== "step") throw new Error("expected a step");
-    expect(guideCardHtml(doable, false)).toContain(`<span class="tg-badge">2</span>`);
+    expect(guideCardHtml(doable, false)).toContain(`<span class="tg-badge">${doable.completedCount}/${doable.totalCount}</span>`);
+  });
+
+  // First-15 playtest round 2 (pt-achiever): the badge read "12" while the card's bar read "10/22".
+  it("counts the same way as the card's progress bar", () => {
+    const view = evaluateGuide(stepInput(), doneExcept(["turn-activity", "contest-muster"]));
+    if (view.kind !== "step") throw new Error("expected a step");
+    const html = guideCardHtml(view, false);
+    const bar = html.match(/<span class="tg-count">([^<]+)<\/span>/)?.[1];
+    expect(html.match(/<span class="tg-badge">([^<]+)<\/span>/)?.[1]).toBe(bar);
   });
 });
 

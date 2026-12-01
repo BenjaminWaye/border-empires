@@ -62,7 +62,7 @@ describe("tile action diplomacy", () => {
     const actions = menuActionsForSingleTile(state, rivalTile, baseDeps as never);
 
     expect(actions.filter((action) => action.id === "diplomacy")).toEqual([
-      { id: "diplomacy", label: "Diplomacy", detail: "Propose an alliance or truce" }
+      { id: "diplomacy", label: "Diplomacy", detail: "Offer a truce or fealty" }
     ]);
     expect(actions.map((action) => action.id)).not.toContain("offer_truce_12h" as never);
     expect(actions.map((action) => action.id)).not.toContain("offer_truce_24h" as never);
@@ -99,7 +99,7 @@ describe("tile action diplomacy", () => {
 
     const actions = menuActionsForSingleTile(state, rivalTile, baseDeps as never);
 
-    expect(actions.find((action) => action.id === "diplomacy")).toMatchObject({ detail: "Propose an alliance or truce" });
+    expect(actions.find((action) => action.id === "diplomacy")).toMatchObject({ detail: "Offer a truce or fealty" });
     expect(actions.find((action) => action.id === "break_truce")).toBeUndefined();
   });
 
@@ -128,8 +128,8 @@ describe("tile action diplomacy", () => {
       pickOriginForTarget: () => ({ x: 4, y: 4, terrain: "LAND", ownerId: "me" })
     } as never);
 
-    expect(actions[0]).toMatchObject({ id: "diplomacy", detail: "Allied" });
-    expect(actions[1]).toMatchObject({ id: "launch_attack", disabled: false, detail: "Allied: attacking means breaking the alliance (24h notice)" });
+    expect(actions[0]).toMatchObject({ id: "diplomacy", detail: "Bound by oath" });
+    expect(actions[1]).toMatchObject({ id: "launch_attack", disabled: false, detail: "Bound by fealty: attacking means breaking the oath (24h notice)" });
   });
 
   it("disables Launch Attack on an ally's tile while the alliance break notice runs", () => {
@@ -144,7 +144,7 @@ describe("tile action diplomacy", () => {
       pickOriginForTarget: () => ({ x: 4, y: 4, terrain: "LAND", ownerId: "me" })
     } as never);
 
-    expect(actions.find((action) => action.id === "launch_attack")).toMatchObject({ disabled: true, disabledReason: "Alliance ends in 5h; attack after that" });
+    expect(actions.find((action) => action.id === "launch_attack")).toMatchObject({ disabled: true, disabledReason: "Oath ends in 5h; attack after that" });
   });
 
   it("does not offer to break an alliance with an ally that doesn't border you", () => {
@@ -156,7 +156,7 @@ describe("tile action diplomacy", () => {
 
     expect(actions.find((action) => action.id === "launch_attack")).toMatchObject({
       disabled: true,
-      disabledReason: "Ally doesn't border your territory or a linked dock"
+      disabledReason: "That House doesn't border your territory or a linked dock"
     });
   });
 

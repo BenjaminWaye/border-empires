@@ -17,7 +17,7 @@ const ATTACK_ROW_IDS: ReadonlyArray<TileActionDef["id"]> = ["launch_attack", "at
 export const COURT_ARMISTICE_ATTACK_REASON = "Court armistice: no attacks until it ends";
 /** Shown on a truced House's attack button, where a cost would be: phones never see the detail tooltip. */
 export const BREAKS_TRUCE_NOTE = "Breaks truce";
-export const ALLY_NOT_BORDERING_REASON = "Ally doesn't border your territory or a linked dock";
+export const ALLY_NOT_BORDERING_REASON = "That House doesn't border your territory or a linked dock";
 // Same "1h 23m" countdown as the Diplomacy and Alliances screens.
 const hoursLeft = socialRemainingLabel;
 
@@ -77,8 +77,8 @@ export const allyLaunchAttackAction = (
   const pending = pendingAllianceBreak(state, ownerId, nowMs);
   if (!reachable) return { id: "launch_attack", label: "Launch Attack", ...tileActionAvailability(false, ALLY_NOT_BORDERING_REASON) };
   return pending
-    ? { id: "launch_attack", label: "Launch Attack", detail: "Alliance is breaking", ...tileActionAvailability(false, `Alliance ends in ${hoursLeft(pending.endsAt, nowMs)}; attack after that`) }
-    : { id: "launch_attack", label: "Launch Attack", detail: "Allied: attacking means breaking the alliance (24h notice)", ...tileActionAvailability(true, "") };
+    ? { id: "launch_attack", label: "Launch Attack", detail: "Oath is breaking", ...tileActionAvailability(false, `Oath ends in ${hoursLeft(pending.endsAt, nowMs)}; attack after that`) }
+    : { id: "launch_attack", label: "Launch Attack", detail: "Bound by fealty: attacking means breaking the oath (24h notice)", ...tileActionAvailability(true, "") };
 };
 
 export type PactAttackGateDeps = {
@@ -115,14 +115,14 @@ export const dispatchPactGatedAction = (
     const name = deps.playerNameForOwner(ownerId);
     const pending = pendingAllianceBreak(state, ownerId, nowMs);
     if (pending) {
-      deps.pushFeed(`Your alliance with ${name} is already breaking. You can attack them in ${hoursLeft(pending.endsAt, nowMs)}.`, "alliance", "warn");
+      deps.pushFeed(`Your oath of fealty with ${name} is already breaking. You can attack them in ${hoursLeft(pending.endsAt, nowMs)}.`, "alliance", "warn");
       return true;
     }
     showSheet({
-      title: `Break alliance with ${name}?`,
-      subtitle: `${name} is your ally, and allies can't attack each other.`,
+      title: `Break your oath with ${name}?`,
+      subtitle: `${name} is bound to you by fealty, and liege and sworn House can't attack each other.`,
       consequences: breakAllianceConsequences(name),
-      confirmLabel: "Break Alliance",
+      confirmLabel: "Break Oath",
       // The gateway's announcement says when the break completes (social-state-alliance-breaks.ts).
       onConfirm: () => deps.breakAlliance(ownerId)
     });

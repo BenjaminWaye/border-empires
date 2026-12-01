@@ -33,7 +33,7 @@ describe("handleDiplomacySocketMessage", () => {
     const s = state();
     const request = { id: "a1", fromPlayerId: "p1", toPlayerId: "p2", createdAt: 0 };
     handleDiplomacySocketMessage(s, { type: "ALLIANCE_REQUESTED", request, targetName: "Sam's Meadow" }, handlerDeps);
-    expect(handlerDeps.pushFeed).toHaveBeenCalledWith("Alliance offered to Sam's Meadow.", "alliance", "success");
+    expect(handlerDeps.pushFeed).toHaveBeenCalledWith("Oath offered to Sam's Meadow.", "alliance", "success");
     expect(s.outgoingAllianceRequests).toEqual([request]);
   });
 

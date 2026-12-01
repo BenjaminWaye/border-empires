@@ -1,7 +1,7 @@
 // The middle column of the diplomacy trade screen: only what is in the deal
 // right now -- the treaty (if any), what you give and what they give -- each
 // with a ✕ to take it out again. Also decides what kind of offer the deal is:
-// a truce or alliance when one is picked, otherwise a resource trade, or a
+// a truce or an oath of fealty when one is picked, otherwise a resource trade, or a
 // gift when you only give an AI coin.
 import { RESOURCE_SUPPLY_TRADE_DAYS, hasRecurringCoin, recurringCoinTermHours, diplomacyTermsAreEmpty, hasResourceSupplyOffer, type DiplomacyOfferKind, type DiplomacyTerms } from "@border-empires/shared";
 
@@ -30,21 +30,25 @@ const hasSupply = (terms: DiplomacyTerms): boolean => hasResourceSupplyOffer(ter
 export const dealKind = (treaty: DealTreaty, terms: DiplomacyTerms, targetIsAi: boolean): TradeKind =>
   treaty ?? (hasSupply(terms) || hasRecurringCoin(terms) || asksAnything(terms) || !targetIsAi ? "trade" : "gift");
 
-/** Treaty-less trade/gift verdicts that the shared verdict words for a different screen. */
+/**
+ * Treaty-less trade/gift verdicts that the shared verdict words for a different screen. The hint names the
+ * treaty buttons as the screen shows them (first-15 playtest r1: "Pick a truce or alliance" while the only
+ * button read "Swear fealty"); since 2026-11-29 both fealty buttons are always shown.
+ */
 export const dealVerdictOverride = (treaty: DealTreaty, kind: TradeKind, terms: DiplomacyTerms, sendLabel: string, allied = false): TradeVerdict | undefined => {
   if (treaty) return undefined;
   if (diplomacyTermsAreEmpty(terms)) {
-    const text = allied ? "Add goods from either side to trade with your ally." : "Pick a truce or alliance, or add goods from either side.";
+    const text = allied ? "Add goods from either side to trade with a House bound to you." : "Pick a truce, Swear fealty or Demand fealty, or add goods from either side.";
     return { tone: "neutral", text, canSend: false, sendLabel: "Send offer" };
   }
   if (!hasSupply(terms) && kind !== "gift") {
-    const text = allied ? "Coin changes hands with a resource supply. Add one to the deal." : "Coin changes hands with a truce, an alliance or a resource supply. Add one to the deal.";
+    const text = allied ? "Coin changes hands with a resource supply. Add one to the deal." : "Coin changes hands with a truce, an oath of fealty or a resource supply. Add one to the deal.";
     return { tone: "neutral", text, canSend: false, sendLabel };
   }
   return undefined;
 };
 
-export const treatyLabel = (selection: TradeSelection, fealty: FealtyStanding = "ALLIANCE"): string =>
+export const treatyLabel = (selection: TradeSelection, fealty: FealtyStanding | undefined = selection.fealty): string =>
   selection.kind === "alliance" ? allianceTreatyLabel(fealty) : `${selection.extendsTruce ? "Extend truce" : "Truce"} · ${selection.durationHours}h`;
 
 const sideItemsHtml = (terms: DiplomacyTerms, side: TradeSide, coinHours: number): string =>
@@ -73,7 +77,7 @@ export const dealSummaryHtml = (input: { selection: TradeSelection; treaty: Deal
   const { terms } = selection;
   const treatyHtml = treaty
     ? `<div class="diplomacy-deal-treaty" data-deal-treaty="${treaty}"><span>${escapeHtml(treatyLabel(selection, input.fealty))}</span>
-        ${input.locked ? "" : `<button type="button" class="diplomacy-deal-remove" data-deal-remove="treaty" aria-label="Remove the ${treaty} from the deal">✕</button>`}</div>`
+        ${input.locked ? "" : `<button type="button" class="diplomacy-deal-remove" data-deal-remove="treaty" aria-label="Remove the ${treaty === "alliance" ? "oath of fealty" : treaty} from the deal">✕</button>`}</div>`
     : "";
   if (!treaty && diplomacyTermsAreEmpty(terms)) {
     return `<p class="diplomacy-deal-empty">Nothing in the deal yet.</p>`;

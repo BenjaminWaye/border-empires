@@ -98,7 +98,9 @@ describe("player profile screen", () => {
     const unseen = render({ ...base, mapFocus: "unseen" });
     expect(unseen.querySelector("[data-v2-profile-show-map]")).toBeNull();
     const disabled = Array.from(unseen.querySelectorAll<HTMLButtonElement>(".v2p-action")).find((b) => b.disabled);
-    expect(disabled?.textContent).toBe("Not discovered yet");
+    expect(disabled?.textContent).toBe("Land not on your map yet");
+    // First-15 playtest round 2: Diplomacy listed this House as MET while this said "NOT DISCOVERED YET".
+    expect(unseen.textContent).not.toMatch(/not discovered/i);
     expect(render({ ...base, relation: { kind: "self" } }).textContent).not.toContain("Show on map");
   });
 

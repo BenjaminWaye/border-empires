@@ -20,6 +20,18 @@ const fixture = (gold = 500) => {
 afterEach(() => { document.body.innerHTML = ""; document.body.className = ""; vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe("AFC recovery popup", () => {
+  // A House that lost its last tile (not just its last AFC) waits for Redeploy instead: one screen, not two.
+  it("stays hidden while the server says the House holds no land, and returns once it does", () => {
+    const f = fixture();
+    applyAfcStateMessage(f.state, { type: "PLAYER_UPDATE", landless: true, afcRecovery: { globalLosses: 1, requiredSince: 1000 } });
+    f.render();
+    expect(f.state.houseLandless).toBe(true);
+    expect(document.getElementById("afc-recovery-ui")).toBeNull();
+    applyAfcStateMessage(f.state, { type: "PLAYER_UPDATE", landless: false, afcRecovery: { globalLosses: 1, requiredSince: 1000 } });
+    f.render();
+    expect(document.querySelector("[role=dialog]")?.textContent).toContain("Your last AFC has been lost");
+  });
+
   it("opens on AFC loss with the flat 20 gold quote, however many AFCs the planet has lost, and arms a landing site", () => {
     const f = fixture(); f.update({ globalLosses: 15, requiredSince: 1000 });
     expect(document.querySelector("[role=dialog]")?.textContent).toContain("Call down a new AFC to continue construction");

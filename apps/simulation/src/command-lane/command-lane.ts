@@ -26,6 +26,7 @@ export const laneForCommand = (command: Pick<CommandEnvelope, "type" | "sessionI
     case "CANCEL_CAPTURE":
     case "UNCAPTURE_TILE":
     case "WITHDRAW_AND_REDEPLOY":
+    case "REDEPLOY_HOUSE":
     case "SET_CONVERTER_STRUCTURE_ENABLED":
     case "SET_CONVERTER_STRUCTURE_MODE":
     case "ASSIGN_REFINERY_FIELD":
@@ -67,6 +68,7 @@ export const laneForCommand = (command: Pick<CommandEnvelope, "type" | "sessionI
     case "EXPLORE":
     case "RECALL_SCOUT":
     case "SCOUT_REPORT_SEEN":
+    case "SCOUT_CAMP_LEAD_DONE":
     case "UPGRADE_TOWN_TIER":
     case "WATCH_MUSTER":
     case "UNWATCH_MUSTER":

@@ -21,9 +21,12 @@ body.hud-v2-compact {
   --v2c-bottom: calc(var(--v2c-safe-bottom) + var(--v2c-tab-h));
 }
 
-/* Backdrop blur is expensive on the low-end phones most likely to be on the 2D renderer. */
+/* Backdrop blur is expensive on the low-end phones most likely to be on the 2D renderer. Without the blur, the
+   see-through backgrounds let the map and the panel underneath read through as ghost text (first-15 playtest
+   round 3, pt-oldphone: Manifest, Towns and Modules), so on a phone they are solid. */
 body.hud-v2-compact .v2s-backdrop,
-body.hud-v2-compact #side-panel { backdrop-filter: none; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-backdrop { backdrop-filter: none; background: rgb(9, 8, 6); }
+body.hud-v2-compact #side-panel { backdrop-filter: none; background: linear-gradient(145deg, rgb(11, 19, 32), rgb(3, 7, 14)); }
 
 /* No hover on a phone: hover-only labels are shown or dropped below. */
 
@@ -179,7 +182,7 @@ body.hud-v2-compact .hud-v2-orb { width: 84px; height: 84px; }
 body.hud-v2-compact .hud-v2-orb-label,
 body.hud-v2-compact .hud-v2-orb-refill { display: none; }
 /* Full / over cap stays visible inside the fixed 84px orb (no countdown exists in that state). */
-body.hud-v2-compact .hud-v2-orb-refill.hud-v2-orb-refill-state { display: block; margin-top: 1px; font-size: 9px; }
+body.hud-v2-compact .hud-v2-orb-refill.hud-v2-orb-refill-state { display: block; margin-top: 1px; font-size: 9px; letter-spacing: -0.03em; }
 /* The flag drain stays visible on phones, smaller. */
 body.hud-v2-compact .hud-v2-orb-drain { margin-top: 0; font-size: 8px; }
 body.hud-v2-compact .hud-v2-orb-value { font-size: 18px; }
@@ -188,6 +191,8 @@ body.hud-v2-compact .hud-v2-orb-cap { font-size: 10px; }
 /* The tutorial guide (a layer above the whole HUD) moves under the top bar, clear of the bottom sheets, and steps
    aside while a full screen is open. */
 body.hud-v2-compact #tutorial-guide-root { top: calc(var(--v2c-top) + 44px); bottom: auto !important; left: calc(var(--v2c-safe-left) + 6px); }
+/* On the right edge it starts below the Victory Race column, not on it (tutorial-guide-placement.ts measures the drop). */
+body.hud-v2-compact #tutorial-guide-root.tg-side-end { margin-top: var(--tg-end-drop, 0px); }
 body.hud-v2-compact.hud-v2-screen-open #tutorial-guide-root { display: none; }
 body.hud-v2-compact:has(#hud.desktop-side-panel-open) #tutorial-guide-root,
 body.hud-v2-compact:has(.hud-v2-sheet) #tutorial-guide-root { display: none; }

@@ -57,6 +57,7 @@ const migratedDurableCommandTypesList: readonly SupportedClientMessageType[] = [
   "REDEPLOY_AFC_MODULE",
   "BUILD_AFC",
   "WITHDRAW_AND_REDEPLOY",
+  "REDEPLOY_HOUSE",
   "SKY_DOCK_BOMBARD",
   "IMPERIAL_EXCHANGE_LEVY",
   "SOVEREIGN_SIEGE_ENGINE_STRIKE",
@@ -81,7 +82,8 @@ const migratedDurableCommandTypesList: readonly SupportedClientMessageType[] = [
   "CHOOSE_HOUSE_CHARGES",
   "EXPLORE",
   "RECALL_SCOUT",
-  "SCOUT_REPORT_SEEN"
+  "SCOUT_REPORT_SEEN",
+  "SCOUT_CAMP_LEAD_DONE"
 ];
 
 export const migratedDurableCommandTypes: ReadonlySet<string> = new Set(migratedDurableCommandTypesList);

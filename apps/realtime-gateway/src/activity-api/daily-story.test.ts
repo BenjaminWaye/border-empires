@@ -224,15 +224,23 @@ describe("buildDailyStory", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
-        alliances: [{ playerA: "p1", playerB: "p2", since: 500 }],
+        alliances: [{ playerA: "p1", playerB: "p2", since: 500, liege: "p2" }],
         allianceBreaks: [{ playerA: "p3", playerB: "p4", brokenBy: "p3", brokenAt: 900, noticeEndsAt: 1900 }]
       },
       (id) => `Name(${id})`
     );
     const formed = events.find((e) => e.type === "ALLIANCE_FORMED");
     const broken = events.find((e) => e.type === "ALLIANCE_BROKEN");
-    expect(formed?.text).toBe("Name(p1) and Name(p2) have sealed an alliance.");
-    expect(broken?.text).toBe("Name(p3) has broken their alliance with Name(p4).");
+    expect(formed?.text).toBe("Name(p1) has sworn fealty to Name(p2).");
+    expect(formed?.headline).toBe("Fealty Sworn");
+    expect(broken?.text).toBe("Name(p3) has broken their oath of fealty with Name(p4).");
+  });
+
+  it("names the sworn House and its liege whichever way round the pair is stored, and an unsettled legacy bond as an oath", () => {
+    const formedText = (alliance: { playerA: string; playerB: string; since: number; liege?: string }) =>
+      buildDailyStory({ ...emptyInput, alliances: [alliance], allianceBreaks: [] }, (id) => id).find((e) => e.type === "ALLIANCE_FORMED")?.text;
+    expect(formedText({ playerA: "p1", playerB: "p2", since: 1, liege: "p1" })).toBe("p2 has sworn fealty to p1.");
+    expect(formedText({ playerA: "p1", playerB: "p2", since: 1 })).toBe("p1 and p2 are bound by oath.");
   });
 
   it("narrates the fastest expander, but only when net territory is actually positive", () => {

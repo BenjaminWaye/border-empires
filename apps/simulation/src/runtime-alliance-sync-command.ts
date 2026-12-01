@@ -3,6 +3,7 @@ import type { DomainPlayer } from "@border-empires/game-domain";
 import { parseAllianceSyncPayload } from "./runtime-command-parsers.js";
 import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from "./visibility-coverage-cache.js";
 import { syncReachVisionAlliance } from "./reach-border-vision.js";
+import { applyAllianceLiege } from "./fealty-lieges/fealty-lieges.js";
 
 export type RuntimeAllianceSyncCommandContext = {
   settleEconomyBeforeChange?: (player: DomainPlayer) => void;
@@ -40,6 +41,8 @@ export function handleSyncAllianceCommand(context: RuntimeAllianceSyncCommandCon
     actor.allies.delete(target.id);
     target.allies.delete(actor.id);
   }
+  // Who is liege (a resync of an existing bond may carry only this).
+  applyAllianceLiege(actor, target, payload.allied, payload.liegePlayerId);
   if (wasAllied !== payload.allied) {
     for (const player of [actor, target]) context.invalidateEconomyAfterChange?.(player.id);
     for (const player of [actor, target]) context.emitPlayerStateUpdate?.({ commandId: command.commandId, playerId: player.id });
@@ -62,7 +65,8 @@ export function handleSyncAllianceCommand(context: RuntimeAllianceSyncCommandCon
 
   context.emitPlayerMessage(
     { commandId: command.commandId, playerId: actor.id },
-    { type: "SOCIAL_STATE_SYNCED", playerId: actor.id, targetPlayerId: target.id, allied: payload.allied }
+    // Carries the liege so event recovery replays it onto the checkpoint (event-recovery-diplomacy.ts).
+    { type: "SOCIAL_STATE_SYNCED", playerId: actor.id, targetPlayerId: target.id, allied: payload.allied, ...(payload.allied && payload.liegePlayerId ? { liegePlayerId: payload.liegePlayerId } : {}) }
   );
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
 }

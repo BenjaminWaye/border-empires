@@ -107,7 +107,9 @@ const manufactoryStep = (input: NextStepInput): NextStep | undefined => {
   const town = input.sources?.manufactoryTown;
   if (!town) return undefined;
   const cost = input.manufactoryCost === undefined ? "" : `${Math.ceil(input.manufactoryCost)} MP · `;
-  return { title: "Build a Manufactory", sub: `${cost}+${MANUFACTORY_INSTANT_GOLD_BONUS} Coin when built · ${place(town)}`, focus: at(town) };
+  // Manufactories stack, so with coin still low the step stays after one is built; "another" says it isn't stale
+  // (first-15 round 2: "Build a Manufactory" read as stuck after the Chronicle said one had completed).
+  return { title: input.sources?.hasManufactory ? "Build another Manufactory" : "Build a Manufactory", sub: `${cost}+${MANUFACTORY_INSTANT_GOLD_BONUS} Coin when built · ${place(town)}`, focus: at(town) };
 };
 
 /** No-brainer fixes for whatever is low; nothing when nothing is. */

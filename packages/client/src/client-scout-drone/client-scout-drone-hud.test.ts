@@ -60,33 +60,6 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     expect(document.body.classList.contains("scout-focus")).toBe(false);
   });
 
-  // Player report 2026-11-21: "?" opened the guide for one scout phase; the next phase must start folded,
-  // even when it follows with no gap (report, then the next plan keeps scout-focus on throughout).
-  it("refolds a guide the player opened when the scout phase changes", () => {
-    const guideRoot = document.createElement("div");
-    guideRoot.id = "tutorial-guide-root";
-    document.body.appendChild(guideRoot);
-    const state = baseState();
-    state.scoutDroneReport = { ...report };
-    const deps = { send: vi.fn(() => true), rerender: vi.fn(), focus: vi.fn(), now: () => 2_000 };
-    try {
-      renderScoutDroneHud(state, deps);
-      expect(document.body.classList.contains("scout-focus")).toBe(true);
-      guideRoot.classList.add("tg-scout-peek"); // the player taps "?" over the report
-      renderScoutDroneHud(state, deps);
-      expect(guideRoot.classList.contains("tg-scout-peek")).toBe(true); // same phase: stays open
-      state.scoutDronePicking.active = true; // straight into planning the next drone
-      renderScoutDroneHud(state, deps);
-      expect(document.body.classList.contains("scout-focus")).toBe(true);
-      expect(guideRoot.classList.contains("tg-scout-peek")).toBe(false);
-    } finally {
-      state.scoutDronePicking.active = false;
-      state.scoutDroneReport = undefined;
-      renderScoutDroneHud(state, deps);
-      guideRoot.remove();
-    }
-  });
-
   it("hides the report while planning, once the next drone is up, and after it times out", () => {
     const state = baseState();
     state.scoutDroneReport = { ...report };
@@ -196,7 +169,9 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     expect(pill.style.display).toBe("flex");
     expect(pill.classList.contains("is-offer")).toBe(true);
     expect(pill.matches(IN_FLIGHT_PILL)).toBe(false);
-    expect(pill.querySelector(".sdp-time")?.textContent).toBe("8");
+    // "Explore 8/8": ready charges of the most (owner, First-15 round 1).
+    expect(pill.querySelector(".sdp-word")?.textContent).toBe("Explore");
+    expect(pill.querySelector(".sdp-time")?.textContent).toBe("8/8");
     (pill.querySelector("button") as HTMLButtonElement).click();
     expect(state.scoutDronePicking.active).toBe(true);
     expect(rerender).toHaveBeenCalled();
@@ -252,7 +227,7 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     }
   });
 
-  it("leaves the scout focus alone under a full-screen card, so the guide does not unfold behind it", () => {
+  it("leaves the scout focus alone under a full-screen card", () => {
     const state = baseState();
     state.scoutDroneFlight = { ...flight };
     const deps = { send: vi.fn(() => true), rerender: vi.fn(), focus: vi.fn(), now: () => 6_000 };
@@ -285,6 +260,31 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     expect(scoutDroneReadyToOffer(state, 1_000)).toBe(false);
   });
 
+  // Owner, First-15 round 1: the pill vanished with every charge out, so players never learned they come back.
+  it("keeps the pill with every charge out, greyed, telling the wait for the next charge", () => {
+    const state = baseState();
+    state.scoutDroneCharges = { max: 2, refillMs: 14_400_000, usedAt: [0, 500] };
+    const rerender = vi.fn();
+    renderScoutDroneHud(state, { send: vi.fn(() => true), rerender, focus: vi.fn(), now: () => 1_000 });
+    const pill = document.getElementById("scout-drone-pill")!;
+    const button = pill.querySelector("button") as HTMLButtonElement;
+    expect(pill.style.display).toBe("flex");
+    expect(pill.classList.contains("is-offer")).toBe(true);
+    expect(pill.matches(IN_FLIGHT_PILL)).toBe(false);
+    expect(button.classList.contains("is-empty")).toBe(true);
+    expect(button.classList.contains("is-ready")).toBe(false);
+    expect(button.disabled).toBe(true);
+    expect(pill.querySelector(".sdp-time")?.textContent).toBe(`next in ${scoutClock(14_400_000 - 1_000)}`);
+    expect(document.body.classList.contains("scout-flying")).toBe(false);
+    button.click();
+    expect(state.scoutDronePicking.active).toBe(false);
+    // A charge back: the offer is live again, with the count.
+    renderScoutDroneHud(state, { send: vi.fn(() => true), rerender, focus: vi.fn(), now: () => 14_400_000 });
+    expect(button.classList.contains("is-empty")).toBe(false);
+    expect(button.disabled).toBe(false);
+    expect(pill.querySelector(".sdp-time")?.textContent).toBe("1/2");
+  });
+
   // Owner, Playtest Run 4: by a House's third day the pill only sits over the map.
   it("stops offering the drone 3 days after the player was first seen this season, and again offers it next season", () => {
     resetExploreOfferWindowForTests();
@@ -308,8 +308,7 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     expect(scoutDroneReadyToOffer(state, 1_000)).toBe(false);
   });
 
-  // Player review round 6: with the guide open in flight it covered the drone and the route for all three.
-  it("folds the guide while the drone flies, as while planning and reporting", () => {
+  it("marks the flight on the body while the drone flies, as while planning and reporting", () => {
     const state = baseState();
     state.scoutDroneFlight = { ...flight };
     renderScoutDroneHud(state, { send: vi.fn(() => true), rerender: vi.fn(), focus: vi.fn(), now: () => 6_000 });

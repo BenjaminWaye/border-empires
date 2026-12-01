@@ -169,3 +169,30 @@ describe("recheckAiOffer on the AI's own peace payment", () => {
     await expect(recheckPayment(400, {})).resolves.toEqual(expect.objectContaining({ withdraw: true }));
   });
 });
+
+// Owner, 2026-11-29: an AI's fealty offer is rechecked on the side it named.
+describe("recheckAiOffer on a fealty offer", () => {
+  const sized = (playerId: string, tilesById: Record<string, number>): PlayerSubscriptionSnapshot =>
+    ({
+      playerId,
+      tiles: [],
+      player: { manpower: 800, manpowerCap: 1000, gold: 0, incomePerMinute: 1 },
+      worldStatus: { leaderboard: { selfOverall: { score: 100 }, overall: Object.entries(tilesById).map(([id, tiles]) => ({ id, tiles })) } }
+    }) as unknown as PlayerSubscriptionSnapshot;
+  const friendly = { goodwillCoin: 100_000, lastPlayerAttackAt: undefined, lastCombatAt: undefined };
+  const recheckFealty = (liegePlayerId: string) =>
+    recheckAiOffer(
+      {
+        // The AI now holds ten times the player's land.
+        fetchAiSnapshot: async () => sized(AI_ID, { [AI_ID]: 500, [HUMAN_ID]: 50 }),
+        requesterSnapshot: async () => sized(HUMAN_ID, {}),
+        diplomacyContext: () => context(friendly)
+      },
+      { aiPlayerId: AI_ID, aiName: "Alden Vale", playerId: HUMAN_ID, kind: "alliance", durationHours: 12, termsFromAi: undefined, fealty: { liegePlayerId } }
+    );
+
+  it("stands by an offer to be liege, and withdraws one to swear fealty to a House a tenth its size", async () => {
+    await expect(recheckFealty(AI_ID)).resolves.toBeUndefined();
+    await expect(recheckFealty(HUMAN_ID)).resolves.toEqual({ reason: expect.stringContaining("won't swear fealty to you"), withdraw: true });
+  });
+});

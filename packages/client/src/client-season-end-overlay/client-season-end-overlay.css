@@ -5,9 +5,12 @@
   /* Above HUD controls and the guest badge (40), below authentication (50). */
   z-index: 45;
 }
-/* Shared with the charge reward overlay (client-charge-reward/), which uses the same se-* pieces. */
+/* Shared with the charge reward overlay (client-charge-reward/), which uses the same se-* pieces.
+   The join card's waiting view (client-join-season-waiting/) draws the standings ledger and tabs
+   with them too, but takes only the colors, not the text styling below. */
 #season-end-overlay,
-#charge-reward-overlay {
+#charge-reward-overlay,
+#join-season-overlay {
   --se-brass: #c9a24b;
   --se-brass-dim: #8c6535;
   --se-brass-hi: #f0d79a;
@@ -17,6 +20,9 @@
   --se-patina: #5fae7d;
   --se-plate-1: #241809;
   --se-plate-2: #160e05;
+}
+#season-end-overlay,
+#charge-reward-overlay {
   color: var(--se-parch);
   font-family: var(--sp-font-body);
 }
@@ -349,6 +355,7 @@
   border-color: rgba(201, 162, 75, 0.4);
 }
 .se-btn-secondary:hover { filter: brightness(1.12); border-color: rgba(201, 162, 75, 0.7); }
+.se-progress { text-align: center; margin: 12px 0 0; font-size: 13px; letter-spacing: 0.04em; color: rgba(236, 220, 180, 0.85); font-variant-numeric: tabular-nums; min-height: 1.3em; }
 .se-fineprint { text-align: center; margin: 12px 0 2px; font-size: 11px; color: rgba(236, 220, 180, 0.5); }
 .se-fineprint strong { color: var(--se-copper); }
 .se-arrival-note { text-align: center; margin: 4px auto 12px; max-width: 34em; font-size: 13px; line-height: 1.45; color: rgba(236, 220, 180, 0.82); }

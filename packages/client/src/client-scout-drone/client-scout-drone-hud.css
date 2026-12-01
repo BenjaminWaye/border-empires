@@ -53,6 +53,18 @@
 #scout-drone-pill .sdp-pill.is-ready .sdp-word { display: inline; }
 #scout-drone-pill .sdp-pill.is-ready .sdp-time { opacity: 0.75; font-size: 13px; }
 
+/* Every charge out: the offer greys and tells the wait for the next charge. */
+#scout-drone-pill .sdp-pill.is-empty {
+  border-color: rgba(170, 170, 170, 0.5);
+  background: linear-gradient(180deg, rgba(36, 36, 38, 0.95), rgba(20, 20, 22, 0.97));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #c9c9c9;
+  cursor: default;
+}
+#scout-drone-pill .sdp-pill.is-empty .sdp-drone { color: #9a9a9a; animation: none; }
+#scout-drone-pill .sdp-pill.is-empty .sdp-word { display: inline; }
+#scout-drone-pill .sdp-pill.is-empty .sdp-time { opacity: 0.8; font-size: 13px; }
+
 #scout-drone-pill .sdp-drone {
   width: 26px;
   height: 26px;
@@ -216,16 +228,22 @@ body.hud-v2-compact #scout-report-card .srs-card { width: 100%; box-sizing: bord
 /* Phone: the finds take the width between the drone and ✕, which stays top right. */
 body.hud-v2-compact #scout-report-card .srs-finds { flex: 1 1 auto; gap: 8px 14px; }
 
-/* While planning, flying or reporting: the guide card folds to its "?" launcher and the House charges
-   speech bubble hides, so neither covers the route, the drone or the report (player review 2026-11-21).
-   Tapping the launcher adds .tg-scout-peek (tutorial-guide-card.ts), which hands the card back to its
-   own open/minimised state until the scout phase changes. The launcher keeps its grid so the "?" stays
-   centred. The short "Guide complete" card is left alone: a Finish tapped in flight must show it. */
-body.scout-focus #tutorial-guide-root:not(.tg-scout-peek) .tg-card:not(.tg-card-complete) { display: none !important; }
-body.scout-focus #tutorial-guide-root:not(.tg-scout-peek) .tg-launcher { display: grid !important; }
+/* While planning, flying or reporting the House charges speech bubble hides, so it doesn't cover the route,
+   the drone or the report (player review 2026-11-21). The guide card no longer folds here: it vanished on Go
+   and on every report (first-15 r4); it sidesteps the pill and report instead (tutorial-guide-placement.ts). */
 body.scout-focus #house-charges-bubble .hcb-speech { display: none !important; }
-/* The launcher's step count read as "8 of something" beside the drone count. */
-body.scout-focus #tutorial-guide-root .tg-badge { display: none !important; }
+
+/* The pill and the report card are body-level, so their z-index beats everything inside #hud (a fixed
+   box, so its own stacking context): the placement bar and the selected-tile sheet live there. First-15
+   playtest round 2 (2026-11-28): the in-flight "11s" pill sat on the Relay Beacon placement hint, and a
+   landing "+41 Tiles" card covered the middle of an open tile sheet and its buttons.
+   Placing a building takes the foot of the screen: the pill steps aside, like the tab bar does. */
+body:has(#placement-overlay:not([style*="none"])) #scout-drone-pill { display: none !important; }
+/* With a tile sheet open, the report lands at the top of the map instead of over the sheet. */
+body:has(#hud-v2-tile:not([hidden])) #scout-report-card {
+  top: calc(var(--v2c-top, 72px) + 8px);
+  bottom: auto;
+}
 
 @media (prefers-reduced-motion: reduce) {
   #scout-report-card .srs-card,

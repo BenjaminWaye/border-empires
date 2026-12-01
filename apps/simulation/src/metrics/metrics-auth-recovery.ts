@@ -1,18 +1,28 @@
 // Extracted from metrics.ts (which sits at the repo's 500-line file cap) to make
 // room for new metrics without growing that file past the cap. Holds the
-// spawn-placement counters: auth_recovery respawns and rally-linked spawns.
+// spawn-placement counters: auth_recovery respawns, rally-linked spawns and
+// which AI House band rule placed a human join.
+import type { AiHouseBandPath } from "../spawn-placement/ai-house-band.js";
+import type { RespawnMetricHookKey, SimulationRuntimeOptions } from "../runtime-types.js";
+
 export const createAuthRecoveryMetrics = () => {
   let simAuthRecoveryRespawnTotal = 0;
   let simAuthRecoveryRespawnGuardedTotal = 0;
   let simRallySpawnTotal = 0;
   let simRallySpawnFallbackTotal = 0;
+  let simSpawnAiBandHitTotal = 0;
+  let simSpawnAiBandNearestFallbackTotal = 0;
+  let simSpawnAiBandNoAiFallbackTotal = 0;
 
   return {
     snapshot: () => ({
       simAuthRecoveryRespawnTotal,
       simAuthRecoveryRespawnGuardedTotal,
       simRallySpawnTotal,
-      simRallySpawnFallbackTotal
+      simRallySpawnFallbackTotal,
+      simSpawnAiBandHitTotal,
+      simSpawnAiBandNearestFallbackTotal,
+      simSpawnAiBandNoAiFallbackTotal
     }),
     // Spread into the simulation metrics object so metrics.ts needs one line for all of these.
     increments: {
@@ -40,7 +50,24 @@ export const createAuthRecoveryMetrics = () => {
       // sim_rally_spawn_total means the rally search or the fair-spawn-site claim is missing the anchor.
       incrementSimRallySpawnFallback: (): void => {
         simRallySpawnFallbackTotal += 1;
+      },
+      // One per human landing (a join or a knock-out re-landing) placed by the AI House band
+      // rule (ai-house-band.ts): in the 20-35 band, nearest-to-band fallback, or no AI House on the map.
+      // A rising nearest_band share means the roster has no sites in the band.
+      incrementSimSpawnAiBand: (path: AiHouseBandPath): void => {
+        if (path === "band") simSpawnAiBandHitTotal += 1;
+        else if (path === "nearest_band") simSpawnAiBandNearestFallbackTotal += 1;
+        else simSpawnAiBandNoAiFallbackTotal += 1;
       }
     }
   };
 };
+
+type AuthRecoveryIncrements = ReturnType<typeof createAuthRecoveryMetrics>["increments"];
+
+/** The runtime's respawn callbacks, fed into these counters (SimulationRuntimeOptions). */
+export const runtimeRespawnMetricHooks = (metrics: AuthRecoveryIncrements): Required<Pick<SimulationRuntimeOptions, RespawnMetricHookKey>> => ({
+  onAuthRecoveryRespawn: () => { metrics.incrementSimAuthRecoveryRespawn(); },
+  onAuthRecoveryRespawnGuarded: () => { metrics.incrementSimAuthRecoveryRespawnGuarded(); },
+  onSpawnAiBandPick: (path) => { metrics.incrementSimSpawnAiBand(path); }
+});

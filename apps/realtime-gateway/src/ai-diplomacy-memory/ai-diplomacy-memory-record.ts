@@ -44,6 +44,8 @@ export type PairMemoryValues = Record<DecayingMemoryField, Decaying> & {
   lastCombatAt: number | undefined;
   /** When the AI last paid this player for peace; it won't again until they fight anew. */
   aiPaidForPeaceAt: number | undefined;
+  /** When the player refused this AI's first-contact demand (ai-envoy-service.ts); attitude is a step lower for a day. */
+  demandRefusedAt?: number | undefined;
 };
 
 /** One stored row: the raw memory plus when it was last touched (LRU order) and when it fades out. */
@@ -65,7 +67,7 @@ const fadesOutAt = (entry: Decaying, halfLifeMs: number): number =>
 export const diplomacyMemoryExpiresAt = (memory: PairMemoryValues): number => {
   let expiresAt = 0;
   for (const [field, halfLifeMs] of DECAYING_MEMORY_FIELDS) expiresAt = Math.max(expiresAt, fadesOutAt(memory[field], halfLifeMs));
-  for (const at of [memory.lastPlayerAttackAt, memory.lastCombatAt, memory.aiPaidForPeaceAt]) {
+  for (const at of [memory.lastPlayerAttackAt, memory.lastCombatAt, memory.aiPaidForPeaceAt, memory.demandRefusedAt]) {
     if (at !== undefined) expiresAt = Math.max(expiresAt, at + DIPLOMACY_MEMORY_TIMESTAMP_RETENTION_MS);
   }
   return expiresAt;

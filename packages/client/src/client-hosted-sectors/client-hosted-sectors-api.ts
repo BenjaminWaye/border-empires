@@ -1,7 +1,7 @@
 // Calls to the hosting service (apps/sector-control), which lists the hosted
 // sectors an account belongs to and hands out the ticket needed to enter one.
 // Always the main API origin, never a sector's own server.
-import type { HostedSectorConsent, HostedSectorMapSize, HostedSectorMapStyle } from "@border-empires/shared";
+import { parseSectorBoard, type HostedSectorConsent, type HostedSectorMapSize, type HostedSectorMapStyle, type SectorBoard } from "@border-empires/shared";
 
 import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 
@@ -33,6 +33,10 @@ export type HostedSectorSummary = {
   funding?: HostedSectorFunding;
   /** True while this account can withdraw from what it paid for here. */
   canWithdraw?: boolean;
+  /** The sector's public board (`https://<host>/sector/board`), while it is open or ended. */
+  boardUrl?: string;
+  /** That board as the hosting service last read it (within about a minute), so the client need not fetch it. */
+  board?: SectorBoard;
 };
 
 export type HostedWithdrawalQuote = { purchaseKey: string; paidCents: number; daysOpen: number; deductionCents: number; refundCents: number; deadline: number };
@@ -85,7 +89,9 @@ const parseSector = (value: unknown): HostedSectorSummary | undefined => {
     delayed: record.delayed === true,
     ...(typeof record.checkoutUrl === "string" ? { checkoutUrl: record.checkoutUrl } : {}),
     ...(parseFunding(record.funding) ? { funding: parseFunding(record.funding) as HostedSectorFunding } : {}),
-    ...(record.canWithdraw === true ? { canWithdraw: true } : {})
+    ...(record.canWithdraw === true ? { canWithdraw: true } : {}),
+    ...(typeof record.boardUrl === "string" ? { boardUrl: record.boardUrl } : {}),
+    ...(parseSectorBoard(record.board) ? { board: parseSectorBoard(record.board) as SectorBoard } : {})
   };
 };
 

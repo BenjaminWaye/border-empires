@@ -102,11 +102,27 @@ export const cultureIdForIsland = (worldSeed: number, islandId: number): string 
 const cultureForIsland = (worldSeed: number, islandId: number): NameCulture =>
   pick(NAME_CULTURES, mixSeed(worldSeed, islandId));
 
+/** A run of three or more letters straight after itself ("Kettleettle", "Stormorm"): read as a stutter. */
+const DOUBLED_FRAGMENT = /([a-z]{3,})\1/i;
+
+/**
+ * A glued name that repeats a fragment ("Kettle" + "ettle" + "run", "Storm" + "or" + "march"), or uses one of the
+ * culture's start words as its middle ("Willow" + "merry" + "corner": three words glued), reads as a generator
+ * stutter: first-15 playtest round 3 (pt-craftseeker). The name then goes without its middle.
+ */
+const middleFits = (culture: NameCulture, start: string, middle: string, end: string): boolean =>
+  !DOUBLED_FRAGMENT.test(`${start}${middle}${end}`) && !culture.starts.some((word) => word.toLowerCase() === middle.toLowerCase());
+
 const buildCompoundName = (culture: NameCulture, seed: number, includeMiddle: boolean): string => {
   const start = pick(culture.starts, mixSeed(seed, 11));
-  const middle = includeMiddle ? pick(culture.middles, mixSeed(seed, 23)) : "";
+  const picked = includeMiddle ? pick(culture.middles, mixSeed(seed, 23)) : "";
   const end = pick(culture.ends, mixSeed(seed, 37));
-  return `${start}${middle}${end}`;
+  const middle = picked && middleFits(culture, start, picked, end) ? picked : "";
+  const name = `${start}${middle}${end}`;
+  // Start and end alone can stutter too ("Durn" + "...", rare): the next end in the list then.
+  if (!DOUBLED_FRAGMENT.test(name)) return name;
+  const index = culture.ends.indexOf(end);
+  return `${start}${middle}${culture.ends[(index + 1) % culture.ends.length]}`;
 };
 
 const candidateTownName = (town: TownLike, worldSeed: number, islandId: number, attempt: number): string => {

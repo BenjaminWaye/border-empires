@@ -1,6 +1,9 @@
 import { formatMetricValue } from "./metrics-format.js";
 import { renderEncirclementPrometheusLines } from "../encirclement/encirclement-metrics.js";
+import { renderMusterMarchPrometheusLines } from "../runtime-muster-tick/muster-march-metrics.js";
+import { renderTownFedRefreshPrometheusLines } from "../town-fed-heal/town-fed-refresh.js";
 import { renderStrandedFrontierPrometheusLines } from "../stranded-frontier/stranded-frontier-metrics.js";
+import { renderAiEnvoyRevealPrometheusLines } from "../ai-envoy-reveal/ai-envoy-reveal.js";
 import {
   AI_PLANNER_PHASES,
   AI_TICK_THROTTLE_REASONS,
@@ -286,7 +289,13 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
     "# TYPE sim_rally_spawn_total counter",
     `sim_rally_spawn_total ${formatMetricValue(sample.simRallySpawnTotal)}`,
     "# TYPE sim_rally_spawn_fallback_total counter",
-    `sim_rally_spawn_fallback_total ${formatMetricValue(sample.simRallySpawnFallbackTotal)}`
+    `sim_rally_spawn_fallback_total ${formatMetricValue(sample.simRallySpawnFallbackTotal)}`,
+    "# TYPE sim_spawn_ai_band_hit_total counter",
+    `sim_spawn_ai_band_hit_total ${formatMetricValue(sample.simSpawnAiBandHitTotal)}`,
+    "# TYPE sim_spawn_ai_band_nearest_fallback_total counter",
+    `sim_spawn_ai_band_nearest_fallback_total ${formatMetricValue(sample.simSpawnAiBandNearestFallbackTotal)}`,
+    "# TYPE sim_spawn_ai_band_no_ai_fallback_total counter",
+    `sim_spawn_ai_band_no_ai_fallback_total ${formatMetricValue(sample.simSpawnAiBandNoAiFallbackTotal)}`
   );
   lines.push("# TYPE sim_ai_expansion_objective_total counter");
   for (const [kind, count] of Object.entries(sample.simAiExpansionObjectiveTotalByKind)) {
@@ -351,5 +360,8 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
 
   lines.push(...renderStrandedFrontierPrometheusLines());
   lines.push(...renderEncirclementPrometheusLines());
+  lines.push(...renderMusterMarchPrometheusLines());
+  lines.push(...renderTownFedRefreshPrometheusLines());
+  lines.push(...renderAiEnvoyRevealPrometheusLines());
   return lines.join("\n");
 };

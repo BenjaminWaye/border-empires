@@ -11,7 +11,8 @@
 //
 // Self-contained inline styles, matching client-global-error-guard.ts: this
 // has to render even when the failure happened early enough that the HUD
-// stylesheet path is not the thing to depend on.
+// stylesheet path is not the thing to depend on. The colours are HUD v2's
+// ink/brass tokens (client-hud-v2.css) copied as literals for the same reason.
 //
 // The same banner also announces a *chosen* 2D session (`?renderer=2d`, from
 // the "Switch to 2D" prompt or a shared link), where nothing failed and so no
@@ -35,21 +36,21 @@ const buildMarkup = (content: NoticeContent): string => `
   <div style="display:flex;align-items:flex-start;gap:10px;">
     <div style="flex:1;min-width:0;">
       <div style="font-size:13px;font-weight:600;margin-bottom:3px;">${content.title}</div>
-      <div style="font-size:11px;color:#a9b2c8;line-height:1.45;word-break:break-word;">${content.detail}</div>
+      <div style="font-size:11px;color:#bda880;line-height:1.45;word-break:break-word;">${content.detail}</div>
       ${
         content.footnote
-          ? `<div style="font-size:11px;color:#7f8aa6;line-height:1.45;margin-top:4px;">${content.footnote}</div>`
+          ? `<div style="font-size:11px;color:#a8997c;line-height:1.45;margin-top:4px;">${content.footnote}</div>`
           : ""
       }
       ${
         content.actionLabel
           ? `<button id="${NOTICE_ID}-retry" type="button"
-               style="margin-top:6px;padding:3px 10px;border-radius:6px;border:1px solid #4a5a86;background:#26304a;color:#e7ecf7;font-size:11px;line-height:1.4;cursor:pointer;">${content.actionLabel}</button>`
+               style="margin-top:6px;padding:3px 10px;border-radius:4px;border:1px solid #8a6f35;background:#1d1913;color:#d9b25c;font-size:11px;line-height:1.4;cursor:pointer;">${content.actionLabel}</button>`
           : ""
       }
     </div>
     <button id="${NOTICE_ID}-close" type="button" aria-label="Dismiss"
-      style="flex:none;padding:2px 8px;border-radius:6px;border:1px solid #3a4256;background:transparent;color:#a9b2c8;font-size:14px;line-height:1.4;cursor:pointer;">×</button>
+      style="flex:none;padding:2px 8px;border-radius:4px;border:1px solid #5a4828;background:transparent;color:#bda880;font-size:14px;line-height:1.4;cursor:pointer;">×</button>
   </div>
 `;
 
@@ -74,23 +75,71 @@ export type RendererFallbackNoticeOptions = {
   readonly onRetry?: () => void;
 };
 
+/**
+ * How long the chosen-2D notice stays up on its own. It sat on the guide's first card ("Drag the map to look
+ * around") on phones until closed (UI review 2026-11-30); a failure banner stays, since it carries the reason.
+ */
+export const TWO_D_NOTICE_AUTO_DISMISS_MS = 12_000;
+
+/**
+ * Counts `ms` of visible, untouched time, then removes `notice`. A pointer on it or focus inside it pauses the count
+ * (it restarts in full on leave), and so does a hidden page, so it never expires unseen or under a finger.
+ */
+const armAutoDismiss = (notice: HTMLElement, ms: number): void => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let held = false;
+  const stop = (): void => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
+  const start = (): void => {
+    stop();
+    if (held || !notice.isConnected || document.visibilityState === "hidden") return;
+    timer = setTimeout(() => {
+      notice.remove();
+      document.removeEventListener("visibilitychange", onVisibility);
+    }, ms);
+  };
+  const onVisibility = (): void => (document.visibilityState === "hidden" ? stop() : start());
+  const hold = (): void => {
+    held = true;
+    stop();
+  };
+  const release = (): void => {
+    held = false;
+    start();
+  };
+  notice.addEventListener("pointerenter", hold);
+  notice.addEventListener("pointerleave", release);
+  notice.addEventListener("focusin", hold);
+  notice.addEventListener("focusout", release);
+  document.addEventListener("visibilitychange", onVisibility);
+  document.getElementById(`${NOTICE_ID}-close`)?.addEventListener("click", () => {
+    stop();
+    document.removeEventListener("visibilitychange", onVisibility);
+  });
+  start();
+};
+
 /** Mounts the banner. Returns false (and does nothing) if one was already shown or there is no DOM. */
-const showNotice = (content: NoticeContent, onAction?: () => void): boolean => {
+const showNotice = (content: NoticeContent, onAction?: () => void, autoDismissMs?: number): boolean => {
   if (shown) return false;
   if (typeof document === "undefined" || !document.body) return false;
   shown = true;
 
   const notice = document.createElement("div");
   notice.id = NOTICE_ID;
+  notice.setAttribute("role", "status");
   notice.style.cssText =
     "position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top, 0px) + 10px);z-index:2147483646;" +
-    "max-width:min(460px, calc(100vw - 24px));padding:10px 12px;border-radius:10px;background:#1b1f2a;border:1px solid #3a4256;" +
-    "box-shadow:0 8px 28px rgba(0,0,0,0.45);font-family:system-ui,-apple-system,sans-serif;color:#e7ecf7;";
+    "max-width:min(460px, calc(100vw - 24px));padding:10px 12px;border-radius:4px;background:#0f0d0a;border:1px solid #8a6f35;" +
+    "box-shadow:0 8px 28px rgba(0,0,0,0.45);font-family:Spectral,Georgia,serif;color:#ece2cc;";
   notice.innerHTML = buildMarkup(content);
   document.body.appendChild(notice);
 
   document.getElementById(`${NOTICE_ID}-close`)?.addEventListener("click", () => notice.remove());
   document.getElementById(`${NOTICE_ID}-retry`)?.addEventListener("click", () => onAction?.());
+  if (autoDismissMs !== undefined) armAutoDismiss(notice, autoDismissMs);
   return true;
 };
 
@@ -153,7 +202,8 @@ export const showTwoDimensionalModeNotice = (options: { readonly onSwitchTo3D: (
       footnote: SETTINGS_POINTER,
       actionLabel: "Switch to 3D map"
     },
-    options.onSwitchTo3D
+    options.onSwitchTo3D,
+    TWO_D_NOTICE_AUTO_DISMISS_MS
   );
   if (!mounted) return;
   twoDimensionalNoticeHandled = true;

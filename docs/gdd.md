@@ -51,7 +51,23 @@ When features compete for attention, time or screen space, this order decides:
 
 1. **Optimising and developing your own territory.**
 2. **Strategic conflict at your borders.**
-3. **Social and diplomatic play:** alliances, truces, ganging up on the leader.
+3. **Social and diplomatic play:** fealty, truces, ganging up on the leader.
+   (2026-11-29, owner decision: "No alliances where two members treat each
+   other as equals." What were alliances are now oaths of fealty: every bond
+   has one liege and one sworn House, the offering House picks Swear fealty or
+   Demand fealty whatever the sizes, and the liege is fixed for the life of the
+   bond. Diplomatic Dominance counts a liege's realm. See `game-mechanics.md`,
+   "Fealty (alliances)".)
+   (2026-11-30, owner decision: Diplomatic Dominance goes to the realm's
+   **top liege**, the House in it sworn to nobody, not to its largest member.
+   The realm must still hold ≥66% of land, with Chancery V doubling a member's
+   land toward that total. A realm with no single top liege has no winner.)
+   (2026-11-29, owner decision, First-15 round 4: rulers can message any
+   House, one House at a time, from that House's Diplomacy card, with offers
+   shown in the same thread. No bloc or global chat. AI Houses take messages
+   too and now and then answer in character, so messages never reveal which
+   Houses are AI. Guests can't send or receive messages. See
+   `game-mechanics.md`, "House messages".)
 4. **Exploration and discovery.**
 
 ## 4. Pillars
@@ -83,10 +99,21 @@ Three principles sit beside the pillars:
 - **A knocked-out House plays on.** It redeploys with a manpower reserve and
   can fight its way back. Even when it can no longer win, it plays for its
   Charges, the records and its rating.
+  *Changed 2026-11-29 (owner):* redeploying is the player's choice. A
+  knocked-out human House no longer lands on its own: it waits, landless,
+  under "Your empire fell" until its player presses Redeploy. AI Houses still
+  land at once.
 - **AI Houses are rivals, not filler.** They play by the same rules and
   through the same actions as humans, with no hidden bonuses. A human should
   not be able to tell from the rules alone which Houses are AI. A new system
   may ship before the AI can use it, but AI support is always wanted.
+  *Decided 2026-11-29 (owner, first-15 round 4):* every House a player meets
+  sends a first-contact card, so the card's arrival doesn't reveal which
+  Houses are AI. An AI House's card is an in-character envoy with a proposal;
+  a human House's card offers "Write to them". The content still differs, and
+  the owner accepted that. Refusing a Warlike or Vengeful AI's demand lowers
+  its attitude one step ([`game-mechanics.md`](game-mechanics.md) §8,
+  "First-contact cards and AI envoys").
 
 ## 5. What Border Empires is not
 
@@ -112,20 +139,54 @@ self-contained and fair.
   Houses filling the map.
 - **Join at any time, with an honest warning.** A player can join a running
   contest whenever a viable landing site exists. The join screen states the
-  day of the contest, the manpower bonus they land with, and that difficulty
-  is high: they will have to fight tooth and nail to hold ground. They can
-  choose to wait for the next contest instead.
+  day of the contest, the manpower bonus they land with, and how hard landing
+  is now. They can choose to wait for the next contest instead.
+  *Changed 2026-11-28 (owner, first-15 playtest):* difficulty is no longer
+  always "high". It is rated low, moderate or high from the contest's day and
+  the largest House's size, each with one terse line; only moderate and high
+  suggest waiting.
+  *Decided 2026-11-30 (owner):* a player joining a running contest lands
+  20-35 tiles from the nearest AI House, so they meet a House in their first
+  session, instead of as far from every empire as the map allows.
 - **No landing site, no join.** If the map has no viable site, joining is
   closed and the player's place in the next contest is reserved.
   *Decided 2026-11-27 (owner):* a viable site is one whose opening reach is
   clear of every rival's reach; a reserved place gets in even when the next
   contest is at its player cap; a House redeploying after elimination also
   needs a viable site; and the join screen is always shown, never skipped.
+  *Decided 2026-11-27 (owner):* choosing to wait keeps the player on a
+  waiting screen, not an empty map: the Sector Contests running now, the
+  offer to fund a new sector, the running contest's current standings, a
+  way to be emailed when the next contest starts, and the option to land
+  after all. The screen does not close to the map, which is all fog for a
+  player who has not joined. Waiting does not reserve a place.
 - **The sector list** (decided 2026-11-27): the join screen lists the Sector
   Contests running now that the player can play in. A full one (every House
   place taken, or no viable landing site) is greyed out. If none has room,
-  the player can start funding a new sector. The host of a hosted sector is
+  or the player chose to wait for the next contest (decided 2026-11-27), the
+  player can start funding a new sector. The host of a hosted sector is
   not notified.
+- **The Sector Map** (decided 2026-11-28, [`sector-map-plan.md`](sector-map-plan.md)):
+  when a player can choose between two or more Sector Contests, they pick
+  from a map of the galaxy, where each sector's card is the join screen, and
+  the same map switches sectors in game. A House left behind stays and plays
+  on. With only one contest running, there is no map and the player goes
+  straight into it. In the fiction a funded sector is an ordinary Sector
+  campaign: paying is how Houses make the Court open more of them. Its
+  backers may keep it private: then it shows only to its members and its
+  win probably earns no galaxy holdings (direction 2026-11-28). **Open is
+  the default** (decided 2026-11-30, owner): a funded campaign is listed on
+  every player's Sector Map and anyone may land, unless its backers choose
+  private, which is expected to be rare. Open campaigns are not built yet;
+  every hosted sector is private until they are.
+- **Open campaign details** (decided 2026-11-30, owner, asked by the Sector
+  Map session): the host picks on the order form with **Open** preselected,
+  fixed once paid. Anyone may land in an open sector without an invite,
+  guests on the web included; the apps stay public-sector only. A private
+  sector earns no galaxy holdings. Built for **1,000 open sectors at once**:
+  the hosting service serves the listing in one response, and the map is a
+  **zoomable galaxy that groups sectors into clusters**, splitting as the
+  player zooms in ([`sector-map-plan.md`](sector-map-plan.md) §8).
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
   whether to pay for a second free sector.
@@ -156,7 +217,7 @@ product, including paid Houses.
 | Product | What it is | Status |
 |---|---|---|
 | Free play | The full game in the one free public sector | Launch |
-| Hosted sector | A private Sector Contest for a host and the people they invite, with AI Houses filling the rest. Paid by one host or split among a group; it opens when its funding bar is full | Launch |
+| Hosted sector | A Sector Contest paid for by one host or split among a group, with AI Houses filling the rest; it opens when its funding bar is full. Open by default: listed for every player and anyone may land; its backers may make it private, for them and the people they invite (decided 2026-11-30; open campaigns are not built yet) | Launch |
 | Cosmetics | One-time purchases kept permanently across contests. Sell what rivals see. Launch set, in build order (decided 2026-11-23): muster flag design, ancillary soldier skin, then colour scheme and beacon skin | Launch |
 | Paid playable Houses | Houses that play differently, balanced as sidegrades | Decide after the first public contest, on its data |
 
@@ -214,6 +275,9 @@ product, including paid Houses.
   cosmetics before it is submitted. That work comes after the web and Android
   launch and does not hold it up. No links out to the web shop from either app
   at launch. Details and sources: [`app-store-purchase-rules.md`](app-store-purchase-rules.md).
+  *Decided 2026-11-28 (owner):* iOS prices equal the web prices; enrol in
+  Apple's Small Business Program and Google's reduced service fee (the owner
+  enrols); buying requires 18 or older and playing 13 or older.
 - **Dropped:** a recurring patron or supporter pass. A mark plus goodwill is
   too weak to buy twice.
 
@@ -301,6 +365,15 @@ baseline.
     before). A full map has not been run, so which holds is still open. The
     options (a full-map run, a higher heap limit, a shorter contest, cutting
     more per-tile state) are in that record for the owner; none is chosen.
+  - Decided 2026-11-28 (owner): raise the heap limit from 900 MB to
+    1,536 MB as insurance (it applies to the simulation and to every other
+    thread without its own cap), and the checkpoint watermarks with it, from
+    680 to 1,300 MB heap and from 1,500 to 2,300 MB process, so checkpoints
+    are not put off while the heap is still well under its limit. This
+    supersedes the 2026-11-25 watermark values below. Not yet measured at
+    the new limit; a full-map run is still wanted to confirm that growth
+    stops when the land is full
+    ([`load-results/sim-heap-growth-2026-11-28.md`](load-results/sim-heap-growth-2026-11-28.md) §6).
   - Decided 2026-11-23, revised 2026-11-25 (owner): raise the checkpoint
     process-memory watermark from 700 MB to 1,500 MB, and the simulation-heap
     watermark from 480 MB to 680 MB, so that checkpoints stop being put off at
@@ -316,16 +389,16 @@ baseline.
   - Before: a new player was sent into a running contest with no warning, and
     on a full map was landed inside a rival's reach, owning little more than
     their landing site. Nobody was ever told the map was full.
-  - Now, as §6 says: the join card states the day, the extra manpower and that
-    difficulty is high, with the choice to wait. With no viable landing site,
+  - Now, as §6 says: the join card states the day, the extra manpower and the
+    difficulty (rated from real contest state since 2026-11-28), with the choice to wait. With no viable landing site,
     joining is closed and the player is put on the next-Sector waitlist as
     their reserved place.
   - "Viable" keeps the rule the code already had: a site whose opening reach is
     clear of every rival's reach (confirmed 2026-11-27).
   - Decided 2026-11-27 and built: a reserved place skips the next contest's
     player cap; human redeploys need a viable site (an eliminated House waits,
-    landless, and tries again at its next login; a withdrawal is refused while
-    no site is free); the join screen is kept, with no automatic join; full
+    landless, and since 2026-11-29 lands only when its player presses Redeploy,
+    which is refused while no site is free, as is a withdrawal); the join screen is kept, with no automatic join; full
     sectors are greyed out in the sector list (§6), which offers funding a new
     sector when none has room, on hosted sectors too. AI Houses still land in
     the last-resort pass.
@@ -353,6 +426,26 @@ baseline.
     iOS needs an owner decision (add in-app purchase, or ship without it and
     risk rejection); no link-outs at launch. Owner decisions listed in the
     research note.
+  - *Decided 2026-11-28* (proposed by an agent session at the owner's request,
+    confirmed by the owner; recorded in §8 and the research note): iOS prices
+    equal the web prices; no US link-out at launch; enrol in Apple's Small
+    Business Program and Google's reduced service fee (the owner enrols);
+    buying requires 18 or older; playing requires 13 or older; the owner
+    rechecks the store rules before each submission and after the Supreme
+    Court ruling in Apple v. Epic.
+  - Still open from these decisions:
+    - Neither age limit is enforced: the checkout's "18 or older" confirmation
+      is not built, the terms state no minimum playing age, and on iOS a
+      child's account with Ask to Buy can complete an in-app purchase.
+    - Some EU countries set the age of digital consent at 16, so analytics
+      consent from 13–15-year-olds there is not valid consent.
+    - 13+ means minors may play, which §2 (adults with jobs) does not cover.
+      The owner decides whether §2 changes.
+    - For the iOS in-app purchase build: how split funding (variable
+      contributions) and US sales tax work with fixed App Store prices, the
+      sector economics after Apple's cut, and refunds that Apple, not Stripe,
+      decides.
+
 
 ## 12. Keeping this document true
 

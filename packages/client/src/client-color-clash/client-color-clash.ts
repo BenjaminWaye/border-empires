@@ -1,4 +1,4 @@
-import { empireColorRejection, nearestFreeEmpireColor, type EmpireColorEntry, type EmpireColorsInUse } from "@border-empires/shared";
+import { empireColorChecker, nearestFreeEmpireColor, type EmpireColorEntry, type EmpireColorsInUse } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 
 // Marks colours in the two empire-colour pickers ("Found your first standard"
@@ -57,11 +57,51 @@ export const colorsInUseFor = (state: Pick<ClientState, "me" | "playerColors" | 
   return { exact: serverColorsInUse.exact, empires };
 };
 
+// One checker per set of colours in use. empireColorRejection builds a fresh
+// checker per call, and on a full map every "too close" verdict scans all
+// ~1,800 candidates against every empire (CIEDE2000) to confirm the map is
+// full. The pickers check each swatch plus the custom colour on every HUD
+// render, so on a crowded sector that rescan cost ~300 ms per render and froze
+// the game on phones (bug report bc313812). The checker memoises the scan, so
+// it now runs once per change to the colours in use.
+type CachedChecker = { readonly key: string; readonly checker: ReturnType<typeof empireColorChecker>; readonly suggestions: Map<string, string | undefined> };
+let cachedChecker: CachedChecker | undefined;
+
+// JSON, not a joined string: empire names are player-chosen and could contain any separator.
+const inUseKey = (inUse: EmpireColorsInUse): string =>
+  JSON.stringify([inUse.exact, inUse.empires.map((empire) => [empire.playerId, empire.color, empire.name ?? ""])]);
+
+const cachedCheckerFor = (inUse: EmpireColorsInUse): CachedChecker => {
+  const key = inUseKey(inUse);
+  if (cachedChecker?.key !== key) cachedChecker = { key, checker: empireColorChecker(inUse), suggestions: new Map() };
+  return cachedChecker;
+};
+
 /** Why `hex` can't be picked, or undefined when it can. */
 export const colorClashReason = (hex: string, inUse: EmpireColorsInUse): string | undefined => {
   const color = hex.trim().toLowerCase();
   if (!HEX6.test(color)) return undefined;
-  return empireColorRejection(color, inUse)?.message;
+  return cachedCheckerFor(inUse).checker.rejection(color)?.message;
+};
+
+/** The colour the gateway would suggest instead of `hex`, memoised with the checker. */
+const suggestedColorFor = (hex: string, inUse: EmpireColorsInUse): string | undefined => {
+  const { suggestions } = cachedCheckerFor(inUse);
+  const color = hex.trim().toLowerCase();
+  if (!suggestions.has(color)) suggestions.set(color, nearestFreeEmpireColor(color, inUse));
+  return suggestions.get(color);
+};
+
+/**
+ * A colour the gateway would accept, for a picker the player hasn't touched: `current` when it is free, else the
+ * first free suggested swatch, else the gateway's nearest free colour. Every new player used to start on the same
+ * #38b000, so once one House held a green, each later newcomer opened the setup screen on a refused colour
+ * (UI review 2026-11-28).
+ */
+export const freeStartingColor = (current: string, suggested: readonly string[], inUse: EmpireColorsInUse): string => {
+  if (colorClashReason(current, inUse) === undefined) return current;
+  const free = suggested.find((hex) => HEX6.test(hex.trim().toLowerCase()) && colorClashReason(hex, inUse) === undefined);
+  return free ?? suggestedColorFor(current, inUse) ?? current;
 };
 
 /** Greys out and labels swatches whose colour the gateway would refuse. */
@@ -92,7 +132,7 @@ export const syncColorClashNote = (
   if (clashEl) {
     clashEl.textContent = reason ?? "";
     clashEl.hidden = reason === undefined;
-    const suggestion = reason && onApply ? nearestFreeEmpireColor(color, inUse) : undefined;
+    const suggestion = reason && onApply ? suggestedColorFor(color, inUse) : undefined;
     if (suggestion && onApply) {
       const tryBtn = document.createElement("button");
       tryBtn.type = "button";
@@ -106,4 +146,21 @@ export const syncColorClashNote = (
     }
   }
   return reason;
+};
+
+// The gateway's last colour refusal on the setup screen, and the colour it refused. The refusal sits in the auth
+// status line, which nothing cleared when the player picked another colour: "Too close to House Gildmoor's colour"
+// stayed under the suggested colour they had just taken (first-15 playtest round 2).
+let refused: { color: string; message: string } | undefined;
+
+export const noteColorRefusal = (color: string, message: string): void => {
+  refused = { color: color.trim().toLowerCase(), message };
+};
+
+/** The refusal message once the picked colour is no longer the refused one (and forgets it), else undefined. */
+export const takeStaleColorRefusal = (currentColor: string): string | undefined => {
+  if (!refused || refused.color === currentColor.trim().toLowerCase()) return undefined;
+  const { message } = refused;
+  refused = undefined;
+  return message;
 };

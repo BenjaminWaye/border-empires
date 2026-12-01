@@ -17,8 +17,7 @@ import { buildGuideInput, type GuideInputState } from "./tutorial-guide-input.js
 import { evaluateGuide, GUIDE_STEPS, guideBeaconSite, needsTownForBuild, guideRecommendsAfcUpgrade, guideRecommendsManifest, RECOMMENDED_FIRST_AFC_UPGRADE_ID, RECOMMENDED_FIRST_MANIFEST_ID, type GuideView } from "./tutorial-guide-steps.js";
 import { isGuideActive, markGuideStepsCompleted, readGuideProgress, setGuideStatus } from "./tutorial-guide-storage.js";
 import {
-  guideCardCoversScreenCentre,
-  openGuideCardOverScoutFold,
+  guideCardRect,
   removeGuideCard,
   renderGuideCard,
   renderGuideCompleteCard,
@@ -30,12 +29,18 @@ import { setGuideManufactoryTargets } from "./tutorial-guide-manufactory-recomme
 import { syncGuideAfcPick } from "./tutorial-guide-afc-pick.js";
 import { removeGuideAnchorOutline, syncGuideAnchorOutline } from "./tutorial-guide-anchor.js";
 import { resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
+import { GROW_EXPAND_STEP_ID } from "./tutorial-guide-grow-steps.js";
+import { guideGrowLandShown } from "./tutorial-guide-grow-input.js";
+import { manufactoryTowns } from "./tutorial-guide-manufactory-step.js";
 import { syncGuideCardPlacement, type GuideTileProjector } from "./tutorial-guide-placement.js";
+import { noteGuideShowMe, resetGuideShowMeForTests, syncGuideShowMe } from "./tutorial-guide-show-me.js";
 import { debugAuthIdentityKeyForEmail } from "../client-debug/client-debug.js";
 import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-discovery-tip-overlay.js";
 import { setOnboardingRelayBeaconSite } from "../client-onboarding-checklist/client-onboarding-relay-beacon-recommendation.js";
 import { isOnboardingChecklistCompleted, markOnboardingChecklistCompleted } from "../client-onboarding-checklist/client-onboarding-checklist-storage.js";
 import { syncGuideCardAlertYield } from "./tutorial-guide-alert-yield.js";
+import { resetGuideFoodFallbackForTests, syncGuideFoodStep } from "./tutorial-guide-food-fallback.js";
+import { activeGuidePath, GUIDE_CHOICE_STEP_ID, GUIDE_PATH_MARKER, guidePathFinished, guideRunSteps, otherGuidePathOffer, type GuidePath } from "./tutorial-guide-paths.js";
 
 type StepView = Extract<GuideView, { kind: "step" }>;
 
@@ -49,6 +54,8 @@ let lastIdentityKey: string | undefined;
 let lastState: GuideInputState | undefined;
 let showMeIndex = 0;
 let checklistFlagSynced = false;
+// The total of the run the card last showed, for the Guide complete card's "n/n".
+let lastRunTotal: number | undefined;
 // After Finish: the last step id shown ("" while waiting; undefined before
 // Finish or after the guide restarts), the steps already unfolded for once,
 // and whether this page has shown the guide since Finish (so the Guide
@@ -56,11 +63,12 @@ let checklistFlagSynced = false;
 let postFinishKey: string | undefined;
 const postFinishOpened = new Set<string>();
 let postFinishShown = false;
-// An alert hid the card (tutorial-guide-alert-yield.ts): whether one was up last frame, and the step the
-// card was folded on when it closed. Playtest 2026-11-27: the card stuck on "Drag the map" popped back
-// over the map after every alert. It now folds to its launcher and unfolds on the next step.
-let alertYielding = false;
-let alertFoldedStepId: string | undefined;
+// The card stays open unless the player folds it (first-15 r4, pt-newcomer and pt-grandparent): it used to
+// fold for a scout drone's plan, flight and report, and after every alert, so it vanished on Go, on a drone
+// report and after a popup, and started as a "?" on landing. An alert still hides it while it is up
+// (tutorial-guide-alert-yield.ts); the drone's pill and report push it to the other side (tutorial-guide-placement.ts).
+// A food step that ended with nothing left to ask for: its one line, shown on the card of the step that followed.
+let foodNote: { text: string; stepId: string } | undefined;
 
 const resetPostFinish = (): void => {
   postFinishKey = undefined;
@@ -68,15 +76,35 @@ const resetPostFinish = (): void => {
   postFinishShown = false;
 };
 
-const FINISH_STEP_ID = "turn-finish";
+/** Steps of this run (tutorial-guide-paths.ts guideRunSteps) still to do; the choice card counts as done once a path is picked. */
+const stepsLeft = (done: ReadonlySet<string>): number => {
+  const path = activeGuidePath(done);
+  return guideRunSteps(GUIDE_STEPS, done).filter((s) => !done.has(s.id) && !(path && s.id === GUIDE_CHOICE_STEP_ID)).length;
+};
 
-/** Ends the guide with the Guide complete card. */
+/**
+ * Starts one of the guide's two endings (tutorial-guide-paths.ts): from the choice card, or afterwards from the
+ * Guide complete card or Settings › Hints for the path not yet tried. Reopens the card on it.
+ */
+export const startTutorialGuidePath = (path: GuidePath, authEmail: string | null | undefined): void => {
+  markGuideStepsCompleted([GUIDE_PATH_MARKER[path]], authEmail);
+  setGuideStatus("active", authEmail);
+  reopenTutorialGuideCard();
+};
+
+/** Ends the guide with the Guide complete card, offering the ending not yet tried. */
 const completeGuide = (): void => {
   resetPostFinish();
   setGuideStatus("done", lastAuthEmail);
   setOnboardingRelayBeaconSite(undefined);
   removeTutorialGuideUi();
-  renderGuideCompleteCard(GUIDE_STEPS.length);
+  const done = new Set(readGuideProgress(lastAuthEmail).steps);
+  const offer = otherGuidePathOffer(done);
+  const email = lastAuthEmail;
+  // The run just finished: with both paths finished activeGuidePath can name the other one, so the card's last total wins.
+  const stepCount = lastRunTotal ?? guideRunSteps(GUIDE_STEPS, done).length;
+  lastRunTotal = undefined;
+  renderGuideCompleteCard(stepCount, offer ? { path: offer, onTry: (path) => startTutorialGuidePath(path, email) } : undefined);
 };
 
 /**
@@ -88,7 +116,7 @@ const completeGuide = (): void => {
  * season, Restart on another device) starts unfolded.
  */
 const syncPostFinishFold = (view: StepView, completed: ReadonlySet<string>): void => {
-  if (!completed.has(FINISH_STEP_ID)) {
+  if (!guidePathFinished(completed)) {
     if (postFinishKey !== undefined) {
       resetPostFinish();
       expanded = true;
@@ -121,11 +149,8 @@ const handlers: GuideCardHandlers = {
     const target = tiles[showMeIndex % tiles.length]!;
     showMeIndex += 1;
     centerCameraOnDiscoveryTarget({ x: target.x, y: target.y });
-    // The camera centres the target; on a phone the card covers the centre, so fold it to its launcher.
-    if (guideCardCoversScreenCentre()) {
-      expanded = false;
-      forceRerender();
-    }
+    // Once the camera settles, the target is panned clear of the card, or the card folds (tutorial-guide-show-me.ts).
+    noteGuideShowMe(target, performance.now());
   },
   onSkip: () => {
     if (lastView) markGuideStepsCompleted([lastView.step.id], lastAuthEmail);
@@ -138,7 +163,7 @@ const handlers: GuideCardHandlers = {
   onFinish: () => {
     if (lastView) markGuideStepsCompleted([lastView.step.id], lastAuthEmail);
     const doneIds = new Set(readGuideProgress(lastAuthEmail).steps);
-    if (GUIDE_STEPS.some((s) => !doneIds.has(s.id))) {
+    if (stepsLeft(doneIds) > 0) {
       expanded = false;
       postFinishKey = "";
       postFinishShown = true;
@@ -152,10 +177,13 @@ const handlers: GuideCardHandlers = {
     setOnboardingRelayBeaconSite(undefined);
     removeTutorialGuideUi();
   },
+  onChoosePath: (path) => {
+    markGuideStepsCompleted([GUIDE_PATH_MARKER[path]], lastAuthEmail);
+    expanded = true;
+    forceRerender();
+  },
   onToggle: () => {
-    alertFoldedStepId = undefined;
-    // Over a scout fold the card was hidden whatever `expanded` said: "?" opens it.
-    expanded = openGuideCardOverScoutFold() ? true : !expanded;
+    expanded = !expanded;
     forceRerender();
   }
 };
@@ -193,7 +221,7 @@ export const isEnrolledInTutorialGuide = (authEmail: string | null | undefined):
 const bodyHasScreenOpen = (): boolean => typeof document !== "undefined" && document.body.classList.contains("hud-v2-screen-open");
 
 const signatureOf = (view: StepView): string =>
-  [view.step.id, view.title, view.why, view.lookFor?.join(",") ?? "", view.laterChapterTitles.join(","), view.completedCount, view.waiting, view.highlightTiles.length > 0, expanded].join("|");
+  [view.step.id, view.title, view.why, view.lookFor?.join(",") ?? "", view.laterChapterTitles.join(","), view.completedCount, view.waiting, view.highlightTiles.length > 0, view.note ?? "", expanded].join("|");
 
 /**
  * Evaluates and renders the guide. Returns the map tiles to highlight (empty
@@ -229,7 +257,9 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
   }
   const completed = new Set(readGuideProgress(state.authEmail).steps);
   const view = evaluateGuide(input, completed);
-  if (view.kind === "step" && view.newlyCompleted.length > 0) markGuideStepsCompleted(view.newlyCompleted, state.authEmail);
+  // Also on "done": a last step met by a passing state (the alliance pick selected) must be saved, or the next run
+  // (the other path) finds it undone (first-15 playtest round 3: "Swear fealty" came back after Guide complete).
+  if (view.newlyCompleted.length > 0) markGuideStepsCompleted(view.newlyCompleted, state.authEmail);
   if (view.kind === "done") {
     // The last waiting step done after Finish: acknowledge it, once no dialog covers the corner.
     if (lastView || postFinishShown) {
@@ -244,11 +274,12 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
     }
     return [];
   }
+  const endedFood = syncGuideFoodStep(state, input, view.waiting || deferred ? undefined : view.step.id, view.newlyCompleted);
+  if (endedFood) foodNote = { text: endedFood, stepId: view.step.id };
+  else if (foodNote && foodNote.stepId !== view.step.id) foodNote = undefined;
+  if (foodNote) view.note = foodNote.text;
   syncPostFinishFold(view, completed);
-  if (alertFoldedStepId !== undefined && alertFoldedStepId !== view.step.id) {
-    alertFoldedStepId = undefined;
-    if (!completed.has(FINISH_STEP_ID)) expanded = true;
-  }
+  guideGrowLandShown(state, view.step.id === GROW_EXPAND_STEP_ID && !view.waiting);
   setOnboardingRelayBeaconSite(!deferred && !view.waiting ? guideBeaconSite(view.step.id, input) : undefined);
   if (deferred) {
     if (lastView) removeTutorialGuideUi();
@@ -256,13 +287,15 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
   }
   if (lastView?.step.id !== view.step.id) showMeIndex = 0;
   lastView = view;
+  lastRunTotal = view.totalCount;
   const signature = signatureOf(view);
   if (signature !== lastSignature) {
     lastSignature = signature;
     renderGuideCard(view, expanded, handlers);
   }
   // Without a town the build step points at a town to take, not at Manufactory sites.
-  const manufactoryStep = view.step.id === "build-first" && !needsTownForBuild(input);
+  // Only towns with an open plot: with none, the step marks a plot to take (tutorial-guide-manufactory-step.ts).
+  const manufactoryStep = view.step.id === "build-first" && !needsTownForBuild(input) && manufactoryTowns(input).length > 0;
   const buildAnchor = manufactoryStep && input.manufactoryUnlocked ? "manufactory" : undefined;
   syncGuideAnchorOutline(expanded ? buildAnchor ?? view.anchor : undefined);
   // Not over Settings: on the new HUD its modal dim shares the raised layer.
@@ -276,22 +309,17 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
 /** Every frame, after renderTutorialGuide: moves the card off the step's ringed tiles and off notifications (tutorial-guide-placement.ts). */
 export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefined, nowMs: number): void => {
   if (!lastView) return;
-  const yielding = syncGuideCardAlertYield();
-  const alertClosed = alertYielding && !yielding;
-  alertYielding = yielding;
-  if (alertClosed && expanded) {
-    expanded = false;
-    alertFoldedStepId = lastView.step.id;
-    forceRerender();
-    if (!lastView) return;
-  }
+  syncGuideCardAlertYield();
   syncGuideCardPlacement(lastView.highlightTiles, project, nowMs);
+  if (syncGuideShowMe(project, guideCardRect(), nowMs)) {
+    expanded = false;
+    forceRerender();
+  }
 };
 
 /** Settings "Restart guide": reopen the card on the first unfinished step. */
 export const reopenTutorialGuideCard = (): void => {
   expanded = true;
-  alertFoldedStepId = undefined;
   resetPostFinish();
   lastSignature = "";
 };
@@ -306,7 +334,9 @@ export const resetTutorialGuideForTests = (): void => {
   lastState = undefined;
   showMeIndex = 0;
   checklistFlagSynced = false;
-  alertYielding = false;
-  alertFoldedStepId = undefined;
+  lastRunTotal = undefined;
+  foodNote = undefined;
+  resetGuideFoodFallbackForTests();
+  resetGuideShowMeForTests();
   resetPostFinish();
 };

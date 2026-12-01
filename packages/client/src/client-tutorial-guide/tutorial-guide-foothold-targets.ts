@@ -1,5 +1,7 @@
-// What the guide's "take a town" and "take food" steps tell the player to do,
-// from the state of the towns / food tiles (grain FARM, FISH) they know about:
+// What the guide's "take a town" step tells the player to do, from the state of
+// the towns / food tiles (grain FARM, FISH) they know about. The food tiles found
+// here feed the food steps, which choose their own ask in a fixed order
+// (tutorial-guide-food-fallback.ts) and never use guideTargetAction:
 //
 //   1. A target that is already the player's FRONTIER (reach auto-claims every
 //      neutral tile inside it, so an in-reach target usually ends up here):

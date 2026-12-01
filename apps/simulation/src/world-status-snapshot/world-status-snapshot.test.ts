@@ -12,15 +12,17 @@ describe("buildWorldStatusSnapshot", () => {
     const runtimeState = {
       tiles: [
         { x: 1, y: 1, terrain: "LAND", ownerId: "ai-13", ownershipState: "SETTLED" },
-        { x: 2, y: 1, terrain: "LAND", ownerId: "ai-21", ownershipState: "SETTLED" }
+        { x: 2, y: 1, terrain: "LAND", ownerId: "ai-21", ownershipState: "SETTLED" },
+        { x: 3, y: 1, terrain: "LAND", ownerId: "ai-10", ownershipState: "SETTLED" }
       ],
-      players: [aiPlayer("ai-13", "ai-13"), aiPlayer("ai-21", "ai-21")],
+      players: [aiPlayer("ai-13", "ai-13"), aiPlayer("ai-21", "ai-21"), aiPlayer("ai-10", "Tove")],
       pendingSettlements: [],
       activeLocks: []
     } as unknown as ReturnType<SimulationRuntime["exportState"]>;
 
     const names = buildWorldStatusSnapshot("ai-13", runtimeState).leaderboard.overall.map((entry) => [entry.id, entry.name]);
-    expect(names).toEqual(expect.arrayContaining([["ai-13", "Maren"], ["ai-21", "AI 21"]]));
+    // ai-10 is a season begun before House names (2026-11-28): its stored "Tove" shows as its House name.
+    expect(names).toEqual(expect.arrayContaining([["ai-13", "House Umberly"], ["ai-21", "House Brassmoor II"], ["ai-10", "House Rookstead"]]));
   });
 
   it("uses the rewrite leaderboard score formula and excludes barbarians from competition", () => {
@@ -171,7 +173,7 @@ describe("buildWorldStatusSnapshot", () => {
     );
   });
 
-  it("counts alliance-bloc land for diplomatic dominance and awards the largest bloc member", () => {
+  it("counts a realm's land for diplomatic dominance and awards its top liege", () => {
     const tiles = Array.from({ length: 10 }, (_, x) => ({
       x,
       y: 0,
@@ -206,6 +208,7 @@ describe("buildWorldStatusSnapshot", () => {
           domainIds: [],
           strategicResources: {},
           allies: ["player-1"],
+          lieges: ["player-1"],
           vision: 1,
           visionRadiusBonus: 0,
           territoryTileKeys: ["4,0", "5,0", "6,0"]
@@ -236,8 +239,8 @@ describe("buildWorldStatusSnapshot", () => {
       expect.objectContaining({
         leaderPlayerId: "player-1",
         leaderName: "Nauticus",
-        progressLabel: "7/7 alliance-controlled land · leader 4 tiles · 2 members",
-        selfProgressLabel: "7/7 alliance-controlled land",
+        progressLabel: "7/7 realm-controlled land · top liege 4 tiles · 2 Houses",
+        selfProgressLabel: "7/7 realm-controlled land",
         conditionMet: true
       })
     );

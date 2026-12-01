@@ -1,4 +1,5 @@
 import { InMemoryResourceTradeOfferStore, type ResourceTradeOfferStore } from "../resource-trade/resource-trade-store.js";
+import { InMemoryHouseThreadStore, type HouseThreadStore } from "../house-threads/house-thread-store.js";
 import {
   MAX_TRUCE_BREAKS_PER_PLAYER,
   type SocialActiveTruce,
@@ -43,6 +44,8 @@ export type SocialStoreSnapshot = {
 
 export type GatewaySocialStore = {
   resourceTrades?: ResourceTradeOfferStore;
+  /** Per-House message threads (house-thread-store.ts); season-scoped, cleared by clearSeasonData. */
+  houseThreads?: HouseThreadStore;
   loadSnapshot(): SocialStoreSnapshot;
   upsertPlayer(playerId: string, name: string): void;
   commitAcceptedAlliance?(requestId: string, playerAId: string, playerBId: string, createdAt: number, fealty?: AllianceFealty): void;
@@ -56,6 +59,8 @@ export type GatewaySocialStore = {
   saveTruceRequest(request: SocialTruceRequest): void;
   deleteTruceRequest(requestId: string): void;
   addAlliance(playerAId: string, playerBId: string, createdAt: number, fealty?: AllianceFealty): void;
+  /** Records an existing alliance's liege (a legacy bond given one once); no-op when the pair isn't allied. */
+  setAllianceFealty?(playerAId: string, playerBId: string, fealty: AllianceFealty): void;
   removeAlliance(playerAId: string, playerBId: string): void;
   saveActiveTruce(truce: SocialActiveTruce): void;
   saveForcedTruce(truce: SocialActiveTruce, cooldownUntil: number): void;
@@ -79,6 +84,7 @@ export const pairKey = (a: string, b: string): string => {
 
 export class InMemoryGatewaySocialStore implements GatewaySocialStore {
   readonly resourceTrades = new InMemoryResourceTradeOfferStore();
+  readonly houseThreads = new InMemoryHouseThreadStore();
   private readonly players = new Map<string, { name: string; updatedAt: number }>();
   private readonly alliances = new Map<string, { aId: string; bId: string; createdAt: number; fealty?: AllianceFealty }>();
   private readonly allianceRequests = new Map<string, SocialAllianceRequest>();
@@ -167,6 +173,11 @@ export class InMemoryGatewaySocialStore implements GatewaySocialStore {
     this.alliances.set(pairKey(aId, bId), { aId, bId, createdAt, ...(fealty ? { fealty: { ...fealty } } : {}) });
   }
 
+  setAllianceFealty(playerAId: string, playerBId: string, fealty: AllianceFealty): void {
+    const alliance = this.alliances.get(pairKey(playerAId, playerBId));
+    if (alliance) alliance.fealty = { ...fealty };
+  }
+
   removeAlliance(playerAId: string, playerBId: string): void {
     this.alliances.delete(pairKey(playerAId, playerBId));
   }
@@ -248,6 +259,7 @@ export class InMemoryGatewaySocialStore implements GatewaySocialStore {
 
   clearSeasonData(): void {
     this.resourceTrades.clear();
+    this.houseThreads.clear();
     this.forcedTruceCooldowns.clear();
     this.alliances.clear();
     this.allianceRequests.clear();

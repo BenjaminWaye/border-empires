@@ -1,5 +1,6 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
+import { incrementMusterMarchCounter } from "./muster-march-metrics.js";
 
 // Route ranking and march-ending helpers for runtime-muster-march.ts, split
 // out to keep that file under the line cap.
@@ -33,10 +34,14 @@ export const endMarch = (
   playerId: string,
   reason: "complete" | "stopped-short"
 ): void => {
-  const { targetX: _targetX, targetY: _targetY, ...restMuster } = musterTile.muster!;
+  const { targetX, targetY, ...restMuster } = musterTile.muster!;
+  // A march that can never get there says so (round 2, pt-oldphone: three Go presses, the flag back on Hold each
+  // time with no word why). The client shows the reason and won't offer the same march from this flag again.
+  const stopped = reason === "stopped-short" && targetX !== undefined && targetY !== undefined ? { marchStopped: { x: targetX, y: targetY, at: input.nowMs } } : {};
+  if (reason === "stopped-short") incrementMusterMarchCounter("stoppedShort");
   const clearedTile: DomainTileState = {
     ...musterTile,
-    muster: { ...restMuster, mode: "HOLD" }
+    muster: { ...restMuster, mode: "HOLD", ...stopped }
   };
   input.replaceTileState(originKey, clearedTile);
   input.emitEvent({

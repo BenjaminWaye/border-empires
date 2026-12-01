@@ -1,5 +1,5 @@
-import type { ClientMessage, DiplomacyTerms } from "@border-empires/shared";
-import { offerOptionsFor } from "../diplomacy-offer-options/diplomacy-offer-options.js";
+import type { ClientMessage } from "@border-empires/shared";
+import { offerNoteError, offerOptionsFor } from "../diplomacy-offer-options/diplomacy-offer-options.js";
 import {
   readIncomingAllianceBreakAlert,
   readIncomingAllianceRequestAlert,
@@ -7,13 +7,14 @@ import {
 } from "../email-alerts/email-alerts.js";
 import { extractAllianceRequestFromPayloads } from "../seeded-ai-diplomacy-responder/seeded-ai-diplomacy-responder.js";
 import type { SocialAllianceRequest } from "../social-state/social-state.js";
+import type { SocialOfferOptions } from "../social-state/social-state-types.js";
 
 type SocialAllianceActionResult =
   | { ok: true; notifyPlayerIds: string[]; payloadsByPlayerId: Map<string, unknown[]> }
   | { ok: false; code: string; message: string; requestId?: string };
 
 export type AllianceSocketMessageDeps = {
-  requestAlliance: (fromPlayerId: string, targetPlayerName: string, options?: { terms?: DiplomacyTerms }) => SocialAllianceActionResult;
+  requestAlliance: (fromPlayerId: string, targetPlayerName: string, options?: SocialOfferOptions) => SocialAllianceActionResult;
   /** Async when the offer carries terms the simulation must pay out first. */
   acceptAlliance: (playerId: string, requestId: string, announcements?: Partial<Record<string, string>>, confirmedResourceSupply?: boolean) => SocialAllianceActionResult | Promise<SocialAllianceActionResult>;
   rejectAlliance: (playerId: string, requestId: string) => SocialAllianceActionResult;
@@ -57,6 +58,8 @@ export const handleAllianceSocketMessage = async (
   socket: import("ws").WebSocket
 ): Promise<boolean> => {
   if (message.type === "ALLIANCE_REQUEST") {
+    const refused = offerNoteError(message);
+    if (refused) { sendError(deps, socket, refused); return true; }
     const result = deps.requestAlliance(playerId, message.targetPlayerName, offerOptionsFor(message));
     if (!result.ok) { sendError(deps, socket, result); return true; }
     deps.onDiplomacyInteraction?.(playerId, result.notifyPlayerIds.find((id) => id !== playerId));

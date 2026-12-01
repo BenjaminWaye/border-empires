@@ -10,7 +10,7 @@ import { Server, ServerCredentials, loadPackageDefinition, type UntypedServiceIm
 import { loadSync } from "@grpc/proto-loader";
 import {
   SIMULATION_PROTO_PATH,
-  measurePlayerSubscriptionSnapshot,
+  isNonRetainedSimCommand, measurePlayerSubscriptionSnapshot,
   summarizePlayerSubscriptionSnapshotCache,
   type CommandEnvelope,
   type CurrentSeasonSummary,
@@ -78,6 +78,7 @@ import { parseSubscribeOptions, shouldServeCachedSubscribeSnapshot } from "../pa
 import { laneForCommand } from "../command-lane/command-lane.js";
 import { createPerPlayerAiBudgetTrackers, createPlayerBudgetCheck } from "../ai/ai-time-budget-tracker.js";
 import { AI_PLANNER_PHASES, createSimulationMetrics, type AiPlannerPhase } from "../metrics/metrics.js";
+import { runtimeRespawnMetricHooks } from "../metrics/metrics-auth-recovery.js";
 import { applyAiPlayerDebugSnapshotToMetrics, sampleRuntimeGaugeMetrics } from "./simulation-service-metrics-sampling.js";
 import { recoveredStateFromSeedWorld } from "../recovered-state-from-seed-world/recovered-state-from-seed-world.js";
 import { persistSeasonActivityState, restoreSeasonActivityState, saveShutdownSeasonActivityState } from "../season-activity-persistence/season-activity-persistence.js";
@@ -93,7 +94,6 @@ import { captureSeasonWinnerAtCrowning } from "../season-crowning/season-crownin
 import { finalScoreHistory, restoreScoreHistory } from "../score-history-sampler/score-history-persistence.js";
 import { preparePlayerHandler, joinSeasonHandler } from "./prepare-and-join-player.js";
 import { runPopulationGrowthTick } from "../population-growth-tick/population-growth-tick.js";
-import { LAND_WAITING_HOUSES_INTERVAL_MS, landWaitingHouses } from "../land-waiting-houses/land-waiting-houses.js";
 import { generateSeasonWorld } from "../season-worldgen/season-worldgen.js";
 import { createWorldgenBaselineCache, resolveDockRouteBackfillReader } from "../worldgen-baseline-cache/worldgen-baseline-cache.js";
 import { createActivePlayerIdentityMap, createRecoveredActivePlayerIdentityMap } from "../active-player-identity-map.js";
@@ -116,6 +116,7 @@ import { repairPlayerInfrastructure } from "./repair-player-infrastructure.js";
 import { zeroGrossIncomeRepairCandidateIds } from "./zero-gross-income-repair-candidates.js";
 import { marshalDocksToProto } from "./dock-proto-marshal.js";
 import { createSeasonVictoryRecheckTimer } from "../season-victory-recheck-timer/season-victory-recheck-timer.js";
+import { buildNextSeasonSummary, seasonRolloverPhaseTracker } from "../season-rollover-phases/season-rollover-phases.js";
 
 export type SimulationRuntimeIdentity = {
   sourceType: "legacy-snapshot" | "managed-season" | "seed-profile";
@@ -631,8 +632,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
     onMusterRemoteBlockedBarbarian: () => { simulationMetrics.incrementSimMusterRemoteBlockedBarbarian(); },
     onAutoFillTiles: (count) => { simulationMetrics.incrementSimAutoFillTiles(count); },
     onUpkeepNettedWhileIncomePaused: () => { simulationMetrics.incrementSimUpkeepNettedWhileIncomePaused(); },
-    onAuthRecoveryRespawn: () => { simulationMetrics.incrementSimAuthRecoveryRespawn(); },
-    onAuthRecoveryRespawnGuarded: () => { simulationMetrics.incrementSimAuthRecoveryRespawnGuarded(); },
+    ...runtimeRespawnMetricHooks(simulationMetrics),
     onOwnershipChange: createOwnershipChangeHandler({
       log,
       env: process.env,
@@ -859,7 +859,6 @@ export const createSimulationService = async (options: SimulationServiceOptions 
   let watchedMusterTicker: ReturnType<typeof setInterval> | undefined;
   let watchtowerRevealTicker: ReturnType<typeof setInterval> | undefined;
   let populationGrowthTicker: ReturnType<typeof setInterval> | undefined;
-  let landWaitingHousesTicker: ReturnType<typeof setInterval> | undefined;
   let passiveIncomeTicker: ReturnType<typeof setInterval> | undefined;
   let eventLoopWindowMaxMs = 0;
   let latestEventLoopLagMs = 0;
@@ -1131,7 +1130,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
     // after a player's first collided with UNIQUE(player_id, client_seq) —
     // the gateway submits them with clientSeq 0 by design.
     const isEphemeralViewCommand =
-      (command.type as string) === "WATCH_MUSTER" || (command.type as string) === "UNWATCH_MUSTER" || command.type === "CHECK_STRANDED_REGION";
+      (command.type as string) === "WATCH_MUSTER" || (command.type as string) === "UNWATCH_MUSTER" || isNonRetainedSimCommand(command.type);
     if (isEphemeralViewCommand) {
       simulationMetrics.incrementSimEphemeralCommandPersistSkipped();
     } else {
@@ -1565,7 +1564,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
     runtimeSeededTileCount = nextSeededTileCount;
     clearCachedSnapshots();
     attachRuntimeEventHandlers();
-    repairPlayerInfrastructure(runtime, activePlayers, [...nextPlayers.keys()]);
+    trackSyncMainThreadTaskWithMetrics("runtime_replace_repair_infrastructure", undefined, () => repairPlayerInfrastructure(runtime, activePlayers, [...nextPlayers.keys()]));
     await startAutopilots();
   };
   const readCurrentSummary = async (): Promise<CurrentSeasonSummary> => {
@@ -1610,16 +1609,17 @@ export const createSimulationService = async (options: SimulationServiceOptions 
       // Safe to yield unconditionally: seasonRolloverInFlight (set above,
       // not status === "ended") is what makes SubmitCommand reject mid-yield.
       // Unyielded, a ~200k-tile build blocked 100s+, losing to the watchdog.
+      const track = seasonRolloverPhaseTracker(trackSyncMainThreadTaskWithMetrics);
       const bootstrap = await buildBootstrapSeason({
         seasonSequence: currentSeasonState.seasonSequence + 1,
         rulesetId,
         mapStyle,
         ...(typeof options.aiPlayerCount === "number" ? { aiPlayerCount: options.aiPlayerCount } : {}),
         now: Date.now(),
-        onYield: yieldToEventLoop, ...(defenseCampaignTargetSeasonId ? { defenseCampaignTargetSeasonId } : {})
+        onYield: yieldToEventLoop, trackPhase: track, ...(defenseCampaignTargetSeasonId ? { defenseCampaignTargetSeasonId } : {})
       });
-      warmWorldgenBaselineCache(bootstrap.seasonState, bootstrap.initialState.tiles);
-      const nextRuntime = new SimulationRuntime({
+      track("warm_baseline_cache", () => warmWorldgenBaselineCache(bootstrap.seasonState, bootstrap.initialState.tiles));
+      const nextRuntime = track("runtime_construct", () => new SimulationRuntime({
         ...(options.runtimeOptions ?? {}),
         initialState: bootstrap.initialState,
         initialCommandHistory: recoverCommandHistory([], []),
@@ -1638,18 +1638,8 @@ export const createSimulationService = async (options: SimulationServiceOptions 
           return false;
         },
         onUpkeepNettedWhileIncomePaused: () => { simulationMetrics.incrementSimUpkeepNettedWhileIncomePaused(); }
-      });
-      const nextRuntimeState = nextRuntime.exportState();
-      const nextWorldStatus = buildWorldStatusSnapshot("", nextRuntimeState, {
-        ...(nonCompetitivePlayerIds ? { nonCompetitivePlayerIds } : {})
-      });
-      const nextSummary = buildCurrentSeasonSummary({
-        seasonState: bootstrap.seasonState,
-        runtimeState: nextRuntimeState,
-        onlinePlayers: 0,
-        updatedAt: bootstrap.seasonState.startedAt,
-        worldStatus: nextWorldStatus
-      });
+      }));
+      const { worldStatus: nextWorldStatus, summary: nextSummary } = buildNextSeasonSummary({ track, nextRuntime, seasonState: bootstrap.seasonState, nonCompetitivePlayerIds });
       await seasonSummaryStore.startNextSeason({
         archiveSummary,
         snapshotSections: {
@@ -2174,14 +2164,6 @@ export const createSimulationService = async (options: SimulationServiceOptions 
         if (currentSeasonState.status === "ended") return;
         runPopulationGrowthTick({ runtime, log, trackSync: trackSyncMainThreadTaskWithMetrics });
       }, 60_000);
-      // Online human Houses waiting for a landing site land once one is free (land-waiting-houses.ts).
-      landWaitingHousesTicker = setInterval(() => {
-        try {
-          landWaitingHouses({ runtime, log, deleteCachedSnapshot, getSeasonState: () => currentSeasonState }, subscriptionRegistry.subscribedPlayerIds());
-        } catch (error) {
-          log.error({ err: error }, "waiting-House landing tick failed");
-        }
-      }, LAND_WAITING_HOUSES_INTERVAL_MS);
       let territoryAutomationRunning = false;
       territoryAutomationTicker = setInterval(() => {
         if (currentSeasonState.status === "ended") return;
@@ -2486,7 +2468,6 @@ export const createSimulationService = async (options: SimulationServiceOptions 
       if (watchedMusterTicker) clearInterval(watchedMusterTicker);
       if (watchtowerRevealTicker) clearInterval(watchtowerRevealTicker);
       if (populationGrowthTicker) clearInterval(populationGrowthTicker);
-      if (landWaitingHousesTicker) clearInterval(landWaitingHousesTicker);
       if (passiveIncomeTicker) clearInterval(passiveIncomeTicker);
       gcObserver?.disconnect();
       gcPauseObserver.disconnect();

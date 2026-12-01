@@ -25,7 +25,14 @@ import { bestRelayBeaconSites } from "../client-relay-beacon-site/client-relay-b
 import { GUIDE_EXPLORE_MAX_FLIGHTS, guideExploreTarget, guideScoutStatus } from "./tutorial-guide-explore-target.js";
 import { scoutChargesReady, scoutLaunchAfc } from "../client-scout-drone/client-scout-drone-plan.js";
 import { leadRouteLegs } from "../client-scout-drone/client-scout-drone-lead-route.js";
-import { guideAttackLaunched, guideAttackTargets, guideTruceStage, type GuideAttackCandidate, type GuideContestState } from "./tutorial-guide-contest-input.js";
+import { guideAllianceSeen, guideAllianceStanding, guideAttackLaunched, guideAttackTargets, guideTruceStage, type GuideAttackCandidate, type GuideContestState } from "./tutorial-guide-contest-input.js";
+import { guideCampOf, resetGuideCampForTests, type GuideCampState } from "./tutorial-guide-camp-input.js";
+import { fealtyLookupFor } from "../client-fealty/client-fealty.js";
+import { guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
+import { guideFoodMarkValid } from "./tutorial-guide-food-marks.js";
+import { guideFoodExploreStatus, resetGuideFoodExploreMemoryForTests } from "./tutorial-guide-food-explore.js";
+import { guideGrowOf, resetGuideGrowForTests, type GuideGrow } from "./tutorial-guide-grow-input.js";
+import { guideBuildPlots, type GuideBuildPlots } from "./tutorial-guide-build-plots.js";
 
 export type GuideInputState = Pick<
   ClientState,
@@ -65,8 +72,16 @@ export type GuideInputState = Pick<
   | "scoutDroneCharges"
   | "dockPairs"
   | "waypoint"
+  | "metPlayerIds"
+  | "leaderboard"
+  | "outgoingAllianceRequests"
+  | "incomingAllianceRequests"
+  | "developmentQueue"
+  | "settleProgressByTile"
+  | "autoSettleTargets"
 > &
-  GuideContestState;
+  GuideContestState &
+  GuideCampState;
 
 const MAX_BUILD_TARGETS = 6;
 const MAX_MUSTER_TARGETS = 6;
@@ -98,9 +113,12 @@ const wrap = (value: number, size: number): number => ((value % size) + size) % 
 
 const isOwnSettled = (tile: Tile, me: string): boolean => tile.ownerId === me && tile.ownershipState === "SETTLED" && !tile.optimisticPending;
 
-/** A structure the player built or is building, other than a Relay Beacon (which needs no Manifest). */
+/**
+ * A structure the player built or is building, other than a Relay Beacon (which needs no Manifest) or a
+ * Farm Plot (the food-slot step asks for one: it must not tick off the Manufactory steps).
+ */
 const isOwnBuiltStructure = (tile: Tile, me: string): boolean =>
-  tile.ownerId === me && ((tile.economicStructure !== undefined && tile.economicStructure.type !== "RELAY_BEACON") || tile.fort !== undefined);
+  tile.ownerId === me && ((tile.economicStructure !== undefined && tile.economicStructure.type !== "RELAY_BEACON" && !isFarmPlotTile(tile)) || tile.fort !== undefined);
 
 const touchesOtherOwner = (tiles: ReadonlyMap<string, Tile>, tile: Tile, me: string): boolean =>
   NEIGHBOUR_OFFSETS.some(([dx, dy]) => {
@@ -191,6 +209,8 @@ let cached:
       waypointKey: string;
       me: string;
       footholdSaved: boolean;
+      /** The player's reach border (resolveMyReach), once per rebuild: the checklist, food targets and food marks share it. */
+      reach: Set<string>;
       checklist: OnboardingChecklistState;
       scan: TileScan;
       footholdTargets: GuideFootholdTargets;
@@ -247,7 +267,8 @@ const scoutFlightsOf = (state: GuideInputState): number => {
 const exploreTargetOf = (state: GuideInputState): { x: number; y: number } | undefined => {
   const homeKey = state.homeTile ? tileKey(state.homeTile.x, state.homeTile.y) : "";
   if (!exploreCache || exploreCache.size !== state.discoveredTiles.size || exploreCache.homeKey !== homeKey) {
-    exploreCache = { size: state.discoveredTiles.size, homeKey, value: guideExploreTarget(state.discoveredTiles, state.homeTile) };
+    const isKnownLand = (x: number, y: number): boolean => state.tiles.get(tileKey(x, y))?.terrain === "LAND";
+    exploreCache = { size: state.discoveredTiles.size, homeKey, value: guideExploreTarget(state.discoveredTiles, state.homeTile, isKnownLand) };
   }
   return exploreCache.value;
 };
@@ -279,8 +300,7 @@ const foodSlotFreeFor = (state: GuideInputState): boolean => {
 };
 
 /** Towns and food to point at; food only inside reach (the server's border once a REACH_UPDATE has arrived), towns only with an overland route. */
-const footholdTargetsFor = (state: GuideInputState): GuideFootholdTargets => {
-  const reach = resolveMyReach(state);
+const footholdTargetsFor = (state: GuideInputState, reach: ReadonlySet<string>): GuideFootholdTargets => {
   const hasRoute = createGuideTownRouteCheck(state.tiles, state.me, state.dockPairs);
   return scanGuideFootholdTargets(state.tiles.values(), state.me, distanceFrom(state.homeTile), (x, y) => reach.has(tileKey(x, y)), hasRoute, queuedTargetKeysOf(state));
 };
@@ -300,6 +320,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     cached.me !== state.me ||
     cached.footholdSaved !== footholdSaved
   ) {
+    const reach = resolveMyReach(state);
     cached = {
       revision: state.tilesRevision,
       chunks: state.chunkFullCount,
@@ -307,11 +328,12 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
       waypointKey: waypointKeyOf(state),
       me: state.me,
       footholdSaved,
+      reach,
       // Judged from the live tiles, not the checklist's account-wide saved flag, until the guide's
       // own foothold steps are saved; then a constant DONE, so later chapters skip the reach scan.
-      checklist: onboardingChecklistState(state.tiles, state.me, state.authEmail, { completed: footholdSaved, reach: resolveMyReach(state) }),
+      checklist: onboardingChecklistState(state.tiles, state.me, state.authEmail, { completed: footholdSaved, reach }),
       scan: scanGuideTiles(state.tiles, state.me, state.homeTile),
-      footholdTargets: footholdTargetsFor(state),
+      footholdTargets: footholdTargetsFor(state, reach),
       // Only while the foothold is still being taught: a big empire's walk would just run out of budget.
       landDock: footholdSaved ? undefined : guideLandDock(state.tiles, state.me, state.homeTile),
       musterUnlocked: isMusterUnlocked(state.authEmail, state.bridgeDebugSeasonId)
@@ -332,6 +354,9 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     if (current.dockLead.value) dockSteer.dockLead = current.dockLead.value;
   }
   const signals = guideInputSignals();
+  let farmPlot: GuideFarmPlot | undefined;
+  let grow: GuideGrow | undefined;
+  let buildPlots: GuideBuildPlots | undefined;
   const openPanel = openPanelOf(state);
   return {
     checklist: cached.checklist,
@@ -358,12 +383,20 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
       return current.beaconSite.value;
     },
     buildTargetTiles: cached.scan.buildTargetTiles,
+    farmPlot: () => (farmPlot ??= guideFarmPlot(state, current.scan.buildTargetTiles, current.reach)),
+    foodMarkValid: (action, at) => guideFoodMarkValid({ tiles: state.tiles, me: state.me, reach: current.reach, discovered: state.discoveredTiles }, action, at),
+    foodExplore: (stepId) => guideFoodExploreStatus(state.authEmail, state.me, stepId, Date.now(), state.scoutDroneFlight),
+    buildPlots: () => (buildPlots ??= guideBuildPlots(state, current.scan.buildTargetTiles)),
     musterUnlocked: cached.musterUnlocked,
     ownsMusterFlag: cached.scan.ownsMusterFlag,
     musterTargetTiles: cached.scan.musterTargetTiles,
     attackLaunched: guideAttackLaunched(state),
     attackTargetTiles: () => guideAttackTargets(current.scan.attackCandidates, state, distanceFrom(state.homeTile)),
     truceStage: guideTruceStage(state),
+    camp: guideCampOf(state),
+    grow: () => (grow ??= guideGrowOf(state, current.scan.buildTargetTiles, bodyHasClass("hud-v2-screen-town") || bodyHasClass("hud-v2-screen-towns"), current.reach)),
+    allianceStanding: guideAllianceStanding(state.metPlayerIds, fealtyLookupFor({ me: state.me, leaderboard: state.leaderboard })),
+    allianceSeen: guideAllianceSeen(state, typeof document === "undefined" ? undefined : document),
     manpower: { current: state.manpower, cap: state.manpowerCap },
     // No AFC (lost, awaiting a replacement): no drone to send, as in the unexplored tile menu.
     scout: guideScoutStatus(state.scoutDroneFlight, state.afcRecovery?.requiredSince === undefined, Date.now()),
@@ -387,4 +420,7 @@ export const resetGuideInputCacheForTests = (): void => {
   cached = undefined;
   exploreCache = undefined;
   flightsSeen = { me: "", launches: new Set() };
+  resetGuideFoodExploreMemoryForTests();
+  resetGuideCampForTests();
+  resetGuideGrowForTests();
 };

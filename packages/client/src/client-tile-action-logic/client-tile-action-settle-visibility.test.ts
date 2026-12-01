@@ -100,6 +100,22 @@ describe("Garrison visibility on your own frontier", () => {
     expect(settle?.disabledReason).toMatch(/^Outside your reach/);
   });
 
+  // Regression (first-15 round 2, Priya): Garrison was offered on her frontier tile while Insurgents were
+  // capturing it, then failed with "Action failed: tile is under attack".
+  it("disables Garrison with the reason on a tile an enemy is attacking", () => {
+    const state = createInitialState();
+    state.me = "me";
+    state.gold = 10_000;
+    state.manpower = 10_000;
+    state.tiles.set(keyFor(0, 0), settledTownTile);
+    state.tiles.set(keyFor(1, 0), frontierTile);
+    state.incomingAttacksByTile.set(keyFor(1, 0), { attackerName: "Insurgents", resolvesAt: Date.now() + 18_000 });
+
+    const settle = findAction(menuActionsForSingleTile(state, frontierTile, baseDeps as never), "settle_land");
+    expect(settle?.disabled).toBe(true);
+    expect(settle?.disabledReason).toMatch(/^Under attack by Insurgents · free in 1[78]s$/);
+  });
+
   it("shows settle_land with its gain/upkeep line and auto-settle checkbox on a resource tile even before the economy exists", () => {
     const state = createInitialState();
     state.me = "me";

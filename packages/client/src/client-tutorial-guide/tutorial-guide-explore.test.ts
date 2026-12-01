@@ -6,6 +6,7 @@ import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-st
 import { guideTargetAction, type GuideTargetSet } from "./tutorial-guide-foothold-targets.js";
 import { createInitialState } from "../client-state/client-state.js";
 import { buildGuideInput, resetGuideInputCacheForTests } from "./tutorial-guide-input.js";
+import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 
 const HOME = { x: 50, y: 50 };
 
@@ -54,6 +55,10 @@ const input = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackLaunched: false,
   attackTargetTiles: () => [],
   truceStage: "none",
+  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  grow: () => EMPTY_GUIDE_GROW,
+  allianceStanding: "SWEAR",
+  allianceSeen: false,
   scout: "ready",
   exploreTarget: () => ({ x: 70, y: 50 }),
   nothingToExplore: () => false,
@@ -145,16 +150,17 @@ describe("guide steps with the scout drone", () => {
     expect(guideTargetAction(town, "ready", true)).toBe("expand");
   });
 
-  it("food known only outside reach asks for a beacon even with the drone ready: exploring can't bring it into reach", () => {
+  it("food known only outside reach never asks for a beacon: with the drone ready, the food step's one Explore", () => {
     const food: GuideTargetSet = { ...emptySet(), outOfReach: 3 };
     expect(guideTargetAction(food, "ready", true)).toBe("beacon");
     const done = new Set(["look-pan", "look-zoom", "look-explore", "foothold-take-town"]);
     const view = evaluateGuide(input({ footholdTargets: { town: emptySet(), food } }), done);
-    expect(view.kind === "step" && view.title).toMatch(/^Food is outside your reach: build a Relay Beacon/);
+    expect(view.kind === "step" && view.title).toMatch(/^No food nearby: tap the marked ground, then Explore and Go/);
   });
 
   it("first-contact steps tell the player to Explore while they wait", () => {
-    const notes = GUIDE_STEPS.filter((s) => s.id === "contest-muster" || s.id === "diplomacy-truce").map((s) => s.waitingNote);
+    // With no camp in sight (contest-muster's note names the land route only for a cut-off camp).
+    const notes = GUIDE_STEPS.filter((s) => s.id === "contest-muster" || s.id === "diplomacy-truce").map((s) => (typeof s.waitingNote === "function" ? s.waitingNote(input()) : s.waitingNote));
     expect(notes).toHaveLength(2);
     for (const note of notes) expect(note).toMatch(/^Explore to find/);
   });

@@ -50,7 +50,7 @@ describe("social state diplomacy cards", () => {
     expect(update).not.toHaveProperty("announcement");
 
     const cards = social.diplomacyActivityCards(me.id, 0, clock.now);
-    expect(cards.map((card) => card.event)).toEqual(["TRUCE_ENDED", "TRUCE_STARTED"]);
+    expect(cards.map((card) => card.event)).toEqual(["TRUCE_ENDED", "TRUCE_OFFERED", "TRUCE_STARTED"]);
     // Dated at the truce's own end, so it reads right for a player who was offline.
     expect(cards[0]).toEqual(expect.objectContaining({ occurredAt: endsAt, counterpartyName: "Tove" }));
     expect(social.diplomacyActivityCards(tove.id, 0, clock.now)[0]).toEqual(expect.objectContaining({ event: "TRUCE_ENDED", counterpartyPlayerId: me.id }));
@@ -108,7 +108,7 @@ describe("social state diplomacy cards", () => {
     const extension = social.snapshotForPlayer(me.id).incomingTruceRequests[0]!;
     expect(extension).toMatchObject({ extendsTruce: true });
     expect(social.acceptTruce(me.id, extension.id).ok).toBe(true);
-    expect(social.diplomacyActivityCards(me.id, 0, clock.now).map((card) => card.event)).toEqual(["TRUCE_OFFERED", "TRUCE_EXTENDED", "TRUCE_STARTED"]);
+    expect(social.diplomacyActivityCards(me.id, 0, clock.now).map((card) => card.event)).toEqual(["TRUCE_OFFERED", "TRUCE_EXTENDED", "TRUCE_OFFERED", "TRUCE_STARTED"]);
 
     // The extended truce outlasts the start's 24h window; its end shows with the extension that led to it.
     const extendedAt = clock.now;

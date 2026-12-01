@@ -6,12 +6,13 @@ import { afcAdditiveEffect, afcMultiplicativeEffect } from "@border-empires/shar
 import { ATTITUDE_MIN_SCORE, giftToReach, giftView, type AiDiplomacyPricing, type AiGiftView, type DiplomacyGoods, type ReturnableTown } from "@border-empires/shared";
 
 import type { DiplomacyMemoryView } from "../ai-diplomacy-memory/ai-diplomacy-memory.js";
-import { aiWouldLeadAlliance, tileLookupFor, type AllyLookup, type DominanceSizing, type LeaderboardTiles, type TileLookup } from "./ai-alliance-bloc.js";
+import { fealtyRealmSizes, tileLookupFor, type AllyLookup, type DominanceSizing, type LeaderboardTiles, type TileLookup } from "./ai-alliance-bloc.js";
 import type { AiDiplomacyGrudges } from "./ai-diplomacy-grudges.js";
 import { AT_WAR_WINDOW_MS, atWarFromMemory, computeAiOpinion, type AiOpinion } from "./ai-diplomacy-opinion.js";
 import { aiDiplomacyPricing, goodwillIncomePerHour, REPARATION_HOURS_PER_TILE, TRUCE_COOLDOWN_AFTER_ATTACK_MS } from "./ai-diplomacy-pricing.js";
 import { aiToRequesterStrength, computeAiDiplomacyStance, type AiDiplomacyStance } from "./ai-diplomacy-stance.js";
-import { buildAiDiplomacyStanceInput, type AiDiplomacySnapshot } from "./ai-diplomacy-stance-input.js";
+import { bordersAnyInTiles, buildAiDiplomacyStanceInput, type AiDiplomacySnapshot } from "./ai-diplomacy-stance-input.js";
+import type { FealtyRealmSizes } from "./ai-fealty-survival.js";
 import { aiTemperamentForId, type AiTemperament } from "./ai-diplomacy-temperament.js";
 import { pricedReturnableTowns } from "./ai-town-return-value.js";
 import { aiRetaliationReadiness } from "./ai-retaliation-readiness.js";
@@ -25,7 +26,10 @@ export type AiDiplomacyEvaluation = {
   /** The one-line reason the AI gives, before any offer-specific refusal. */
   reason: string;
   truceRefusal?: string;
+  /** Why the AI won't be liege to the requester (it won't take the requester's fealty). */
   allianceRefusal?: string;
+  /** Why the AI won't swear fealty to the requester (pricing.required.aiSworn is null). */
+  aiSwornRefusal?: string;
   requesterHoldings: DiplomacyGoods;
   /** What a gift buys: coin per opinion point and the goodwill already paid. */
   gift: AiGiftView;
@@ -38,14 +42,14 @@ export type AiDiplomacyEvaluation = {
 export type AiDiplomacyContext = AiDiplomacyGrudges & {
   memory: DiplomacyMemoryView;
   now: number;
-  /** Current alliances, for the Diplomatic Dominance "who leads the bloc" check. */
+  /** Current bonds of fealty, to size the realms an oath would join (ai-fealty-survival.ts). */
   alliesOf: AllyLookup;
   /**
    * The simulation's season leaderboard: sizes for the bloc check when the AI's
    * snapshot carries none (a live subscribe without world status, the usual case).
    */
   seasonLeaderboard?: LeaderboardTiles;
-  /** The victory check's bloc sizing: blocs well short of Dominance don't need the AI to lead. undefined: always strict. */
+  /** The victory check's realm sizing: realms well short of Dominance aren't weighed. undefined: the AI can't weigh an oath. */
   dominance?: DominanceSizing;
   /** Towns the requester could hand back (simulation GetPlayerTradeHoldings); the AI prices the ones it lost. */
   returnableTowns?: readonly ReturnableTown[];
@@ -125,19 +129,42 @@ export const warReason = (aiName: string, opinion: AiOpinion, outlook: AiWarOutl
   return fallback;
 };
 
-const aiLeads = (input: {
+/** The leaderboard the AI's own snapshot carries when it vouches for the AI, else the season's cached one. */
+const leaderboardEntries = (snapshot: AiDiplomacySnapshot | undefined, aiPlayerId: string, seasonLeaderboard: LeaderboardTiles | undefined): LeaderboardTiles | undefined => {
+  const leaderboard = snapshot?.worldStatus?.leaderboard;
+  const own = [...(leaderboard?.overall ?? []), ...(leaderboard?.selfOverall ? [leaderboard.selfOverall] : [])];
+  if (tileLookupFor(own, aiPlayerId)) return [...new Map(own.map((entry) => [entry.id, entry])).values()];
+  return seasonLeaderboard && tileLookupFor(seasonLeaderboard, aiPlayerId) ? seasonLeaderboard : undefined;
+};
+
+/** The realms swearing to the requester would join, for the survival weighing; undefined when sizes are unknown. */
+const fealtyRealmFor = (input: {
   aiPlayerId: string;
   requesterId: string;
   aiSnapshot: AiDiplomacySnapshot | undefined;
   alliesOf: AllyLookup;
   seasonLeaderboard?: LeaderboardTiles;
   dominance?: DominanceSizing;
-}): boolean | undefined => {
+}): FealtyRealmSizes | undefined => {
+  const tiles = leaderboardEntries(input.aiSnapshot, input.aiPlayerId, input.seasonLeaderboard);
+  if (!tiles) return undefined;
+  return fealtyRealmSizes({
+    aiPlayerId: input.aiPlayerId, requesterId: input.requesterId, alliesOf: input.alliesOf, tiles, dominance: input.dominance,
+    bordersAny: (members) => bordersAnyInTiles(input.aiSnapshot?.tiles ?? [], input.aiPlayerId, members)
+  });
+};
+
+/** The AI's garrisoned tiles over the requester's, from the same sizes the bloc check reads; undefined without them. */
+const aiToRequesterSize = (input: { aiPlayerId: string; requesterId: string; aiSnapshot: AiDiplomacySnapshot | undefined; seasonLeaderboard?: LeaderboardTiles }): number | undefined => {
   const tilesOf =
     tileLookupFromSnapshot(input.aiSnapshot, input.aiPlayerId) ??
     (input.seasonLeaderboard ? tileLookupFor(input.seasonLeaderboard, input.aiPlayerId) : undefined);
-  return tilesOf ? aiWouldLeadAlliance(input.aiPlayerId, input.requesterId, input.alliesOf, tilesOf, input.dominance) : undefined;
+  if (!tilesOf) return undefined;
+  const ai = tilesOf(input.aiPlayerId), requester = tilesOf(input.requesterId);
+  if (requester <= 0) return ai > 0 ? Number.MAX_SAFE_INTEGER : 1;
+  return ai / requester;
 };
+const sizeField = (size: number | undefined): { aiToRequesterSize?: number } => (size === undefined ? {} : { aiToRequesterSize: size });
 
 /** Time left in the fresh-aggression window after the player's last attack (0 when it has passed). */
 const cooldownRemainingMs = (lastPlayerAttackAt: number | undefined, now: number): number =>
@@ -194,7 +221,7 @@ export const evaluateAiDiplomacy = (input: {
     aiIncomePerMinute: aiIncome,
     aiHoldings: holdingsOf(input.aiSnapshot),
     requesterBrokeTruceWithAi: input.requesterBrokeTruceWithAi,
-    aiWouldLeadAlliance: aiLeads(input),
+    fealtyRealm: fealtyRealmFor(input),
     ...giftToPleasedField(giftToReach(gift, opinion.score, ATTITUDE_MIN_SCORE.PLEASED)),
     requesterTruceCostMult: afcMultiplicativeEffect(input.requesterSnapshot?.player?.domainIds, "truceCostMult"),
     retaliation: aiRetaliationReadiness(stanceInput.ai, cooldownRemainingMs(input.memory.lastPlayerAttackAt, input.now)),
@@ -204,6 +231,7 @@ export const evaluateAiDiplomacy = (input: {
     requesterAlliesAtWarWithAi: input.requesterAlliesAtWarWithAi,
     ...(input.returnableTowns ? { returnableTowns: input.returnableTowns } : {}),
     aiToRequesterStrength: aiToRequesterStrength(stanceInput),
+    ...sizeField(aiToRequesterSize(input)),
     requesterLandWorthTaking: stanceInput.requesterLandWorthTaking === true,
     ...(stanceInput.aiCanOpenFront !== undefined ? { aiCanOpenFront: stanceInput.aiCanOpenFront } : {}),
     now: input.now
@@ -216,6 +244,7 @@ export const evaluateAiDiplomacy = (input: {
     reason: warReason(input.aiName, opinion, outlook, stance.reason),
     ...(priced.truceRefusal ? { truceRefusal: priced.truceRefusal } : {}),
     ...(priced.allianceRefusal ? { allianceRefusal: priced.allianceRefusal } : {}),
+    ...(priced.aiSwornRefusal ? { aiSwornRefusal: priced.aiSwornRefusal } : {}),
     requesterHoldings: holdingsOf(input.requesterSnapshot),
     gift,
     temperament,

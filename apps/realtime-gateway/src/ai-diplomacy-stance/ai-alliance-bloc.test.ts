@@ -1,57 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { aiWouldLeadAlliance, alliancesAiShouldLeave, allianceBloc, dominanceSizingFor, largestOtherMember, tileLookupFor } from "./ai-alliance-bloc.js";
+import { alliancesAiShouldLeave, allianceBloc, dominanceSizingFor, fealtyRealmSizes } from "./ai-alliance-bloc.js";
 import { createAiAllianceReview, AI_ALLIANCE_REVIEW_INTERVAL_MS } from "./ai-alliance-review.js";
+import { weighFealtySurvival } from "./ai-fealty-survival.js";
 
 const graph = (edges: Array<[string, string]>) => (playerId: string): string[] =>
   edges.flatMap(([a, b]) => (a === playerId ? [b] : b === playerId ? [a] : []));
 const sizes = (tiles: Record<string, number>) => (playerId: string): number => tiles[playerId] ?? 0;
 const dominance = (landTileCount: number, tiles: Record<string, number>) => ({ landTileCount, dominanceTilesOf: sizes(tiles) });
+const leaderboard = (tiles: Record<string, number>) => Object.entries(tiles).map(([id, count]) => ({ id, tiles: count }));
 
-describe("alliance blocs", () => {
-  it("follows alliances transitively", () => {
+describe("realms", () => {
+  it("follows oaths transitively", () => {
     expect([...allianceBloc("a", graph([["a", "b"], ["b", "c"], ["d", "e"]]))].sort()).toEqual(["a", "b", "c"]);
   });
 
-  it("compares the AI against everyone in the merged bloc, not just the requester", () => {
-    const alliesOf = graph([["human", "big-friend"]]);
-    expect(largestOtherMember("ai", "human", alliesOf, sizes({ ai: 100, human: 50, "big-friend": 95 }))).toEqual({ playerId: "big-friend", tiles: 95 });
-    expect(aiWouldLeadAlliance("ai", "human", alliesOf, sizes({ ai: 100, human: 50, "big-friend": 95 }))).toBe(false);
-    expect(aiWouldLeadAlliance("ai", "human", alliesOf, sizes({ ai: 120, human: 50, "big-friend": 95 }))).toBe(true);
-  });
-
-  it("needs a clear lead to join, so small swings don't flip alliances", () => {
-    expect(aiWouldLeadAlliance("ai", "human", graph([]), sizes({ ai: 105, human: 100 }))).toBe(false);
-    expect(aiWouldLeadAlliance("ai", "human", graph([]), sizes({ ai: 110, human: 100 }))).toBe(true);
-  });
-
-  it("only vouches for sizes when the leaderboard lists the AI", () => {
-    expect(tileLookupFor([], "ai")).toBeUndefined();
-    expect(tileLookupFor([{ id: "human", tiles: 40 }], "ai")).toBeUndefined();
-    const tilesOf = tileLookupFor([{ id: "ai", tiles: 100 }, { id: "human", tiles: 40 }], "ai");
-    expect([tilesOf?.("ai"), tilesOf?.("human"), tilesOf?.("inactive")]).toEqual([100, 40, 0]);
-  });
-
-  // Regression: an AI only ever allied as the larger partner, so growing players could never ally with one.
-  it("joins as the junior partner while the merged bloc is far from Dominance size", () => {
-    const tiles = { ai: 100, human: 300 };
-    const tilesOf = sizes(tiles);
-    expect(aiWouldLeadAlliance("ai", "human", graph([]), tilesOf)).toBe(false); // Dominance sizes unknown: strict
-    expect(aiWouldLeadAlliance("ai", "human", graph([]), tilesOf, dominance(1_001, tiles))).toBe(true); // 400 < 40% of 1001
-    expect(aiWouldLeadAlliance("ai", "human", graph([]), tilesOf, dominance(1_000, tiles))).toBe(false); // 400 = 40%
-    // The requester's existing allies count toward the merged bloc.
-    const withFriend = { ai: 100, human: 300, friend: 200 };
-    expect(aiWouldLeadAlliance("ai", "human", graph([["human", "friend"]]), sizes(withFriend), dominance(1_400, withFriend))).toBe(false);
-  });
-
-  // The bloc is sized as the victory check sizes it (controlled tiles x Chancery weight), not by settled tiles.
-  it("judges closeness to Dominance on the victory check's numbers", () => {
-    const settled = sizes({ ai: 100, human: 300 });
-    expect(aiWouldLeadAlliance("ai", "human", graph([]), settled, dominance(1_001, { ai: 100, human: 300 }))).toBe(true);
-    expect(aiWouldLeadAlliance("ai", "human", graph([]), settled, dominance(1_001, { ai: 100, human: 600 }))).toBe(false);
-  });
-
-  it("only sizes blocs when the summary carries both Dominance numbers", () => {
+  it("only sizes realms when the summary carries both Dominance numbers", () => {
     expect(dominanceSizingFor(undefined)).toBeUndefined();
     expect(dominanceSizingFor({ landTileCount: 1_000 })).toBeUndefined();
     expect(dominanceSizingFor({ dominanceTilesByPlayerId: { ai: 1 } })).toBeUndefined();
@@ -60,33 +24,63 @@ describe("alliance blocs", () => {
     expect([sizing?.landTileCount, sizing?.dominanceTilesOf("ai"), sizing?.dominanceTilesOf("nobody")]).toEqual([1_000, 7, 0]);
   });
 
-  it("only leaves a bloc it doesn't lead once that bloc nears Dominance size", () => {
-    const alliesOf = graph([["ai", "human"]]);
-    const tiles = { ai: 100, human: 300 };
-    const tilesOf = sizes(tiles);
-    expect(alliancesAiShouldLeave("ai", alliesOf, tilesOf, dominance(1_000, tiles))).toEqual([]); // 40%: joined fine, no flip-flop
-    expect(alliancesAiShouldLeave("ai", alliesOf, tilesOf, dominance(888, tiles))).toEqual(["human"]); // just over 45%
-    expect(alliancesAiShouldLeave("ai", alliesOf, tilesOf)).toEqual(["human"]);
+  it("sizes both realms an oath would join, and whether the AI borders the requester's", () => {
+    const tiles = { ai: 120, human: 300, vassal: 150, other: 400 };
+    const alliesOf = graph([["human", "vassal"]]);
+    const bordered: string[][] = [];
+    const realm = fealtyRealmSizes({
+      aiPlayerId: "ai", requesterId: "human", alliesOf, tiles: leaderboard(tiles), dominance: dominance(1_000, tiles),
+      bordersAny: (members) => { bordered.push([...members].sort()); return members.has("vassal"); }
+    });
+    expect(realm).toEqual({ mergedShare: 0.57, aiRealmTiles: 120, requesterRealmTiles: 450, aiRank: 4, rankedCount: 4, bordersRealm: true });
+    expect(bordered).toEqual([["human", "vassal"]]);
+    // No Dominance numbers, or no size for the AI: it can't weigh the oath.
+    const base = { aiPlayerId: "ai", requesterId: "human", alliesOf, bordersAny: () => true };
+    expect(fealtyRealmSizes({ ...base, tiles: leaderboard(tiles), dominance: undefined })).toBeUndefined();
+    expect(fealtyRealmSizes({ ...base, tiles: leaderboard({ human: 300 }), dominance: dominance(1_000, tiles) })).toBeUndefined();
   });
 
-  it("leaves only the allies through whom a larger empire is reached", () => {
-    const alliesOf = graph([["ai", "small"], ["ai", "grown"], ["ai", "bridge"], ["bridge", "giant"]]);
-    expect(alliancesAiShouldLeave("ai", alliesOf, sizes({ ai: 100, small: 40, grown: 100, bridge: 30, giant: 150 })).sort()).toEqual(["bridge", "grown"]);
+  it("re-weighs only the oaths the AI swore, and leaves when ambition outweighs what it fears", () => {
+    // A contender near Dominance: 300 against its liege's 350, 65% of the land.
+    const contender = { ai: 300, liege: 350, c: 100, d: 50 };
+    const swornTo = graph([["ai", "liege"]]);
+    expect(alliancesAiShouldLeave("ai", swornTo, (id) => id === "liege", leaderboard(contender), dominance(1_000, contender)))
+      .toEqual([{ allyId: "liege", verdict: expect.objectContaining({ swear: false, refusal: "CONTENDER" }) }]);
+    // The same bond with the AI as liege: its realm is its own to win.
+    expect(alliancesAiShouldLeave("ai", swornTo, () => false, leaderboard(contender), dominance(1_000, contender))).toEqual([]);
+    // No Dominance numbers: never leaves on a guess.
+    expect(alliancesAiShouldLeave("ai", swornTo, (id) => id === "liege", leaderboard(contender), undefined)).toEqual([]);
+  });
+
+  it("stays sworn to a far larger realm, with one point of hysteresis", () => {
+    // 47% of the land: cost 1. Assumed border (1) + realm 2x its land (1) against cost 1: stays.
+    const small = { ai: 90, liege: 380, c: 300, d: 200, e: 100 };
+    expect(alliancesAiShouldLeave("ai", graph([["ai", "liege"]]), (id) => id === "liege", leaderboard(small), dominance(1_000, small))).toEqual([]);
+    // 60%, a realm under 2x its land, bottom half: cost 2 against assumed border + strength (2): stays.
+    const middling = { ai: 250, liege: 350, c: 400, d: 300, e: 280 };
+    expect(alliancesAiShouldLeave("ai", graph([["ai", "liege"]]), (id) => id === "liege", leaderboard(middling), dominance(1_000, middling))).toEqual([]);
+    // 68%: cost 3 against 2 + 1 hysteresis: it won't hand over the crown.
+    const crowning = { ai: 250, liege: 430, c: 300, d: 280, e: 260 };
+    expect(alliancesAiShouldLeave("ai", graph([["ai", "liege"]]), (id) => id === "liege", leaderboard(crowning), dominance(1_000, crowning)))
+      .toEqual([{ allyId: "liege", verdict: expect.objectContaining({ refusal: "CROWN" }) }]);
+  });
+
+  // Regression (review 2026-11-30): the review dropped the strength point a surrender counted, so the AI
+  // swore to the victor past 66% and gave notice at the next review.
+  it("keeps an oath it swore in surrender past the Dominance line", () => {
+    const tiles = { ai: 90, liege: 600, c: 50, d: 40 };
+    const sizes = fealtyRealmSizes({ aiPlayerId: "ai", requesterId: "liege", alliesOf: graph([]), tiles: leaderboard(tiles),
+      dominance: dominance(1_000, tiles), bordersAny: () => true });
+    expect(sizes && weighFealtySurvival({ sizes, aiToRequesterStrength: 0.5, aiLosingWar: true })).toMatchObject({ swear: true, cost: 3 });
+    expect(alliancesAiShouldLeave("ai", graph([["ai", "liege"]]), (id) => id === "liege", leaderboard(tiles), dominance(1_000, tiles))).toEqual([]);
   });
 });
 
 describe("createAiAllianceReview", () => {
-  const leaderboard = (tiles: Record<string, number>) => Object.entries(tiles).map(([id, count]) => ({ id, tiles: count }));
-
-  const setup = (
-    tiles: Record<string, number>,
-    pending: string[] = [],
-    ais = ["ai-1"],
-    edges: Array<[string, string]> = [["ai-1", "human"]],
-    landTileCount?: number
-  ) => {
+  const setup = (tiles: Record<string, number>, pending: string[] = [], landTileCount: number | undefined = 1_000, ais = ["ai-1"]) => {
     const clock = { now: 0 };
     const breakAlliance = vi.fn().mockReturnValue({ ok: true, payloadsByPlayerId: new Map() });
+    const events: Array<Record<string, unknown> | undefined> = [];
     const fetchLeaderboard = vi.fn(async () => ({
       tiles: leaderboard(tiles),
       ...(landTileCount !== undefined ? { landTileCount, dominanceTilesByPlayerId: tiles } : {})
@@ -94,27 +88,28 @@ describe("createAiAllianceReview", () => {
     const review = createAiAllianceReview({
       seededAiPlayerIds: new Set(ais),
       hasLiveSocket: () => false,
-      alliesOf: graph(edges),
+      alliesOf: graph(ais.map((id): [string, string] => [id, "human"])),
+      isLiegeOf: (playerId, allyId) => playerId !== "human" && allyId === "human",
       pendingBreaksOf: () => pending,
       fetchLeaderboard,
       playerName: (id) => (id === "ai-1" ? "Milo" : "Beejac"),
       breakAlliance,
       fanoutPlayerPayloads: () => undefined,
-      recordGatewayEvent: () => undefined,
+      recordGatewayEvent: (_level, _event, payload) => { events.push(payload); },
       now: () => clock.now
     });
-    return { review, breakAlliance, clock, fetchLeaderboard };
+    return { review, breakAlliance, clock, fetchLeaderboard, events };
   };
+  // ai-1 is a contender (300 against 350) in a realm at 65% of the land.
+  const contender = { "ai-1": 300, human: 350, c: 100 };
 
-  // One cached season-summary read per run, never a subscription as each AI.
   it("reads the leaderboard once per run, however many AIs it checks", async () => {
-    const { review, breakAlliance, fetchLeaderboard } = setup({ "ai-1": 100, "ai-2": 100, human: 120 }, [], ["ai-1", "ai-2"], [["ai-1", "human"], ["ai-2", "human"]]);
+    const { review, breakAlliance, fetchLeaderboard } = setup({ "ai-1": 400, "ai-2": 400, human: 100 }, [], 1_500, ["ai-1", "ai-2"]);
     await review();
     expect(fetchLeaderboard).toHaveBeenCalledTimes(1);
     expect(breakAlliance).toHaveBeenCalledTimes(2);
   });
 
-  // An AI missing from the leaderboard would otherwise count as 0 tiles and leave every alliance.
   it("doesn't leave on a guess when the leaderboard has no size for the AI", async () => {
     for (const tiles of [{}, { human: 120 }]) {
       const { review, breakAlliance } = setup(tiles);
@@ -123,37 +118,32 @@ describe("createAiAllianceReview", () => {
     }
   });
 
-  it("gives notice to an ally that has outgrown the AI, explaining why", async () => {
-    const { review, breakAlliance } = setup({ "ai-1": 100, human: 120 });
+  // Regression (owner 2026-11-30): the notice said "no longer the largest House", a rule that no longer exists.
+  it("gives its liege notice with the real reason, and logs the weighing", async () => {
+    const { review, breakAlliance, events } = setup(contender);
     await review();
     expect(breakAlliance).toHaveBeenCalledWith("ai-1", "human", {
-      human: "Milo started a 24h notice to leave your alliance: it no longer leads an alliance this large, and won't help anyone else toward Diplomatic Dominance.",
-      "ai-1": "You started a 24h notice to leave your alliance with Beejac."
+      human: "Milo started a 24h notice to break its oath of fealty with you: your realm nears Diplomatic Dominance and Milo still means to win this Contest itself.",
+      "ai-1": "You started a 24h notice to break your oath of fealty with Beejac."
     });
+    expect(events[0]).toMatchObject({ reason: "CONTENDER", cost: 2, ambition: 2, threat: 2, placement: 0 });
   });
 
-  it("stays in a bloc it doesn't lead while that bloc is far from Dominance size", async () => {
-    const small = setup({ "ai-1": 100, human: 120 }, [], ["ai-1"], [["ai-1", "human"]], 10_000);
+  it("stays in a realm far from Dominance size", async () => {
+    const small = setup(contender, [], 10_000);
     await small.review();
     expect(small.breakAlliance).not.toHaveBeenCalled();
-    const large = setup({ "ai-1": 100, human: 120 }, [], ["ai-1"], [["ai-1", "human"]], 400);
-    await large.review();
-    expect(large.breakAlliance).toHaveBeenCalledTimes(1);
   });
 
-  it("stays while it leads, skips allies already given notice, and runs at most every few minutes", async () => {
-    const leading = setup({ "ai-1": 200, human: 120 });
-    await leading.review();
-    expect(leading.breakAlliance).not.toHaveBeenCalled();
-
-    const noticed = setup({ "ai-1": 100, human: 120 }, ["human"]);
+  it("skips lieges already given notice, and runs at most every few minutes", async () => {
+    const noticed = setup(contender, ["human"]);
     await noticed.review();
     expect(noticed.breakAlliance).not.toHaveBeenCalled();
 
-    const throttled = setup({ "ai-1": 200, human: 120 });
+    const throttled = setup(contender);
     await throttled.review();
     throttled.clock.now += AI_ALLIANCE_REVIEW_INTERVAL_MS - 1;
     await throttled.review();
-    expect(throttled.breakAlliance).not.toHaveBeenCalled();
+    expect(throttled.breakAlliance).toHaveBeenCalledTimes(1);
   });
 });

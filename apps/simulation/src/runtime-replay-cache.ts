@@ -1,4 +1,4 @@
-import { usesPlayerCommandSequence, type CommandEnvelope, type SimulationEvent } from "@border-empires/sim-protocol";
+import { isNonRetainedSimCommand, usesPlayerCommandSequence, type CommandEnvelope, type SimulationEvent } from "@border-empires/sim-protocol";
 
 import {
   DEFAULT_MAX_RECORDED_COMMAND_HISTORY,
@@ -36,7 +36,7 @@ export class RuntimeReplayCache {
       return true;
     };
     if (replay(command.commandId)) return true;
-    if (usesPlayerCommandSequence(command.type) && command.type !== "CHECK_STRANDED_REGION") {
+    if (usesPlayerCommandSequence(command.type) && !isNonRetainedSimCommand(command.type)) {
       const key = `${command.playerId}:${command.clientSeq}`;
       const existing = this.commandIdsByPlayerSeq.get(key);
       if (existing && (this.isTerminalOnlyReplayCommand(existing) || replay(existing))) return true;

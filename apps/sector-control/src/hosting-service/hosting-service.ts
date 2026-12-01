@@ -1,7 +1,7 @@
 // What players can ask the hosting service to do: order a sector, invite
 // friends, join, and enter. Everything that happens without a player (creating
 // the server, retries, refunds, teardown) is in hosting-reconciler.ts.
-import { HOSTED_SECTOR_MAP_SIZES, HOSTED_SECTOR_PRICE_USD_CENTS, type HostedSectorOptions } from "@border-empires/shared";
+import { HOSTED_SECTOR_MAP_SIZES, HOSTED_SECTOR_PRICE_USD_CENTS, type HostedSectorOptions, type SectorBoard } from "@border-empires/shared";
 
 import type { HostingStore, SectorInvite, SectorRecord, SectorState } from "../hosting-store/hosting-store.js";
 import type { HostingAlert, PaymentProvider } from "../providers/providers.js";
@@ -41,6 +41,14 @@ export type SectorView = {
   funding?: FundingView;
   /** True while this account can withdraw from what it paid for here: shows the "Withdraw from contract" button. */
   canWithdraw: boolean;
+  /**
+   * The sector server's public `/sector/board` (day, Houses, top standings), once it has an
+   * address and is open or ended: the Sector Map reads it before entering, with no ticket
+   * (docs/sector-map-plan.md §4.1). Board data is public under Q9.
+   */
+  boardUrl?: string;
+  /** That board as the hosting service last read it (sector-boards/), while open: the client then need not fetch it. */
+  board?: SectorBoard;
 };
 
 /**
@@ -66,6 +74,8 @@ export type HostingServiceDeps = {
   newId: (length: number) => string;
   /** Keeps the address of an account that buys or joins, for the emails about that sector (hosting-mailer.ts). */
   rememberAddress?: (account: HostingAccount) => void;
+  /** The latest board read from an open sector's server (sector-listing-service.ts). */
+  boardFor?: (sectorId: string) => SectorBoard | undefined;
 };
 
 /** A sector people can still be invited to and join. */
@@ -77,6 +87,11 @@ export const createHostingService = (deps: HostingServiceDeps) => {
   const { store, config } = deps;
   const funding = createFundingService(deps);
   const withdrawal = createWithdrawalService(deps);
+
+  const boardOf = (sector: SectorRecord): { board?: SectorBoard } => {
+    const board = sector.state === "open" ? deps.boardFor?.(sector.sectorId) : undefined;
+    return board ? { board } : {};
+  };
 
   const view = (sector: SectorRecord, role: "host" | "member", accountUid: string): SectorView => {
     const fundingView = funding.view(sector, accountUid);
@@ -93,7 +108,9 @@ export const createHostingService = (deps: HostingServiceDeps) => {
       ...(role === "host" && sector.state === "awaiting_payment" && sector.checkoutUrl ? { checkoutUrl: sector.checkoutUrl } : {}),
       delayed: sector.state === "creating" && sector.createAttempts > 0,
       ...(fundingView ? { funding: fundingView } : {}),
-      canWithdraw: withdrawal.canWithdraw(accountUid, sector.sectorId)
+      canWithdraw: withdrawal.canWithdraw(accountUid, sector.sectorId),
+      ...((sector.state === "open" || sector.state === "ended") && sector.hostname ? { boardUrl: `https://${sector.hostname}/sector/board` } : {}),
+      ...boardOf(sector)
     };
   };
 

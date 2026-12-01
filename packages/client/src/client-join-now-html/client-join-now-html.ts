@@ -5,12 +5,29 @@
 // flight the card only shows the spinner and wait hint. The close button
 // keeps the HUD reachable.
 // sectorListHtml: the running Sector Contests (client-sector-list/); landDisabled
-// when this one is full, so Land now cannot be pressed.
-export type JoinNowHtmlInput = { joining: boolean; waitHintHtml: string; warningHtml?: string; waitButtonHtml?: string; sectorListHtml?: string; landDisabled?: boolean };
+// when no landing site is left, so Land now cannot be pressed. fullByCap: every
+// House place is taken. Land now then failed for everyone without a reserved
+// place ("This Sector Contest is full"), yet was the card's big primary button
+// (first-15 r4, pt-predator). Waiting is then the primary action, under a line
+// that says why, and landing stays as a plain button for a reserved place.
+export type JoinNowHtmlInput = {
+  joining: boolean;
+  waitHintHtml: string;
+  warningHtml?: string;
+  /** Builds the wait button; `primary` styles it as the card's main action. */
+  waitButtonHtml?: (primary: boolean) => string;
+  sectorListHtml?: string;
+  landDisabled?: boolean;
+  fullByCap?: boolean;
+};
 
-export const joinNowHtml = ({ joining, waitHintHtml, warningHtml = "", waitButtonHtml = "", sectorListHtml = "", landDisabled = false }: JoinNowHtmlInput): string => {
-  const buttonLabel = joining ? '<span class="season-lobby-join-spinner" aria-hidden="true"></span>Joining... setting up your empire' : landDisabled ? "This sector is full" : "Land now";
+const FULL_LINE = '<p class="respawn-summary" data-join-full="cap">Every House place in this Sector Contest is taken. Wait for the next contest, or land if you hold a reserved place.</p>';
+
+export const joinNowHtml = ({ joining, waitHintHtml, warningHtml = "", waitButtonHtml = () => "", sectorListHtml = "", landDisabled = false, fullByCap = false }: JoinNowHtmlInput): string => {
+  const waitFirst = fullByCap && !joining && !landDisabled;
+  const buttonLabel = joining ? '<span class="season-lobby-join-spinner" aria-hidden="true"></span>Joining... setting up your empire' : landDisabled ? "This sector is full" : waitFirst ? "Land with a reserved place" : "Land now";
   const disabled = joining ? 'disabled aria-busy="true"' : landDisabled ? "disabled" : "";
+  const landButton = `<button id="join-season-confirm" class="panel-btn${waitFirst ? "" : " season-lobby-lets-go-btn"}${joining ? " is-joining" : ""}" type="button" ${disabled}>${buttonLabel}</button>`;
   return `
     <div class="respawn-backdrop" id="join-season-backdrop"></div>
     <div class="respawn-modal card" role="dialog" aria-modal="true" aria-labelledby="join-season-title">
@@ -19,9 +36,9 @@ export const joinNowHtml = ({ joining, waitHintHtml, warningHtml = "", waitButto
         <div class="respawn-kicker">Sector Contest</div>
         <h2 id="join-season-title" class="respawn-title">${joining ? "Entering the Sector" : "Sector open"}</h2>
         ${joining ? "" : warningHtml}
+        ${waitFirst ? FULL_LINE : ""}
         <section class="respawn-section respawn-actions">
-          <button id="join-season-confirm" class="panel-btn season-lobby-lets-go-btn${joining ? " is-joining" : ""}" type="button" ${disabled}>${buttonLabel}</button>
-          ${joining ? "" : waitButtonHtml}
+          ${waitFirst ? waitButtonHtml(true) + landButton : landButton + (joining ? "" : waitButtonHtml(false))}
           ${waitHintHtml}
         </section>
         ${joining ? "" : sectorListHtml}

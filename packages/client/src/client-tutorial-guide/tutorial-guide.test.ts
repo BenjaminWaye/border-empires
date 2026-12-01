@@ -126,7 +126,7 @@ describe("tutorial guide in the onboarding corner", () => {
     refreshOnboardingChecklistHighlight(state);
     click("skip"); // zoom
     tickOnboardingUiGateForFrame(state, vi.fn());
-    expect(cardTitle()).toMatch(/^No food nearby: build a Relay Beacon/); // no grain or fish on this tiny test map
+    expect(cardTitle()).toMatch(/^No food nearby: tap the marked ground, then Explore and Go/); // no grain or fish on this tiny test map
     const icons = Array.from(card()?.querySelectorAll(".tg-lookfor img") ?? []);
     expect(icons).toHaveLength(2);
     // The visible "Grain" / "Fish" label names each icon, so the image is decorative to screen readers.
@@ -284,7 +284,7 @@ describe("tutorial guide in the onboarding corner", () => {
     markGuideStepsCompleted(waitingOnly, EMAIL);
     const state = newPlayerState();
     refreshOnboardingChecklistHighlight(state);
-    expect(card()?.querySelector(".tg-later")?.textContent).toBe("The guide returns for: Contest, Diplomacy");
+    expect(card()?.querySelector(".tg-later")?.textContent).toBe("The guide returns for: Diplomacy, First battle");
     click("finish");
     expect(readGuideProgress(EMAIL).status).toBe("active");
     expect(readGuideProgress(EMAIL).steps).toContain("turn-finish");
@@ -313,7 +313,8 @@ describe("tutorial guide in the onboarding corner", () => {
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(readGuideProgress(EMAIL).status).toBe("done");
     expect(card()?.textContent).toContain("Guide complete");
-    expect(card()?.querySelector(".tg-count")?.textContent).toBe(`${GUIDE_STEPS.length}/${GUIDE_STEPS.length}`);
+    const battleCount = GUIDE_STEPS.filter((s) => s.path !== "grow").length;
+    expect(card()?.querySelector(".tg-count")?.textContent).toBe(`${battleCount}/${battleCount}`);
   });
 
   it("Finish with every step done ends the guide at once", () => {

@@ -38,6 +38,11 @@ The Court never gave up the powers it took for the war. It rules through
 noble **Houses**; a House that holds a world for the Court is led by a
 **Duke**.
 
+Every House goes by its family name, "House Brassmoor", and bears a
+**crest** on its emblem: one plain device such as a cog, an anchor, a
+lighthouse or a kraken, set on a field of the House's colour. Every rival
+landed on a Sector is such a House, whoever leads it.
+
 A House may also claim the title of **Count** at Court: a mark of
 standing, shown in its gilded muster standard and its hooded Lancet guard. It
 commands nothing and wins nothing; the title of Duke is only won by holding a
@@ -65,6 +70,16 @@ The Core watches each campaign as the **Sector Contest**, and that is half the
 point. While the nobility fights for worlds and the people watch them do it,
 nobody is looking at the dictatorship at home. Each campaign also shows the
 Court which Houses can actually command.
+
+The Court opens few Sectors on its own. Houses force its hand by paying for
+the expedition themselves, and most campaigns are opened that way; the Court
+can hardly refuse a frontier world retaken at someone else's cost. A Sector
+opened this way is no different from any other campaign (owner decision,
+2026-11-28), unless its backers keep it private: a private campaign is their
+own affair, and the Court does not recognise its winner as holding a Sector
+of the Imperium (decided 2026-11-30). Backers choose when they pay, and an
+open campaign is proclaimed to every House, which may land without the
+backers' leave.
 
 A Sector takes only as many Houses as it can hold. Houses turned away wait
 for the next one. Once a campaign is decided, the next Sector is proclaimed,
@@ -113,7 +128,10 @@ refused.
 
 It holds out in fortified **camps**: old barracks, depots and strongpoints. A
 camp does not move. It holds the ground around it with pickets, and that ground
-falls away if cut off from the camp or if the camp is taken. The force digs in
+falls away if cut off from the camp or if the camp is taken. The pickets only
+hold; the fighting soldiers live in the camp, so every raid or advance begins
+with a company marching out of the camp to the edge of its ground, and a camp
+whose ground is wide is slow to strike its far edge. The force digs in
 as a new camp in any town or harbour it seizes; open land it only pickets. It
 cannot raise new garrisons, so every camp taken is gone for good and the force
 dwindles through the campaign. The Court pays a bounty for every camp taken
@@ -189,17 +207,36 @@ the Duke with the greatest **domain**: the most worlds, standing and holdings.
 That Duke becomes **Emperor**, and the Court re-forms around them. The
 dictatorship survives; its master changes, and a new era begins.
 
-So every alliance is uneasy: a Duke can spend everything against the Court
-and watch a quieter rival inherit it.
+So every bond between Houses is uneasy: a Duke can spend everything against
+the Court and watch a quieter rival inherit it.
 
 ### Fealty
 
-Because the throne goes to the greatest domain, an alliance between Houses of
-very different size is not a pact of equals. The lesser House **swears
-fealty**: it pledges its worlds to the greater House's claim. The greater
-House **demands** it. Houses of comparable size still speak of alliance. The
-oath binds no tribute and hands over no worlds; it is a promise of support,
-and either side may still renounce it.
+Because the throne goes to the greatest domain, no two Houses bind themselves
+as equals. Every bond is an oath of **fealty**: one House **swears** it and
+pledges its worlds to the other's claim, and the other, its **liege**,
+**demands** or accepts it. Which House kneels is settled when the oath is
+sworn, not by size alone: a small House may demand a great one's fealty if the
+great House will pay that price, and the oath stands as sworn even if the
+sworn House later outgrows its liege. A liege and the Houses sworn to it form
+a **realm**, and what the realm wins, its top liege wins: the House sworn to
+no one, however great its sworn Houses grow. The oath binds no tribute and hands over no worlds; it is a
+promise of support, and either side may still renounce it.
+
+So the oath is a noble's wager on survival. A House weighs what it would
+lose by refusing a strong realm on its border against what kneeling costs:
+every sworn House brings its liege nearer the crown, and a House that can
+still win for itself kneels to no one. A House losing a war may kneel to the
+victor and swear its fealty rather than be destroyed; it keeps its seat, its
+standing and the charges it has fulfilled.
+
+A House may still set a price before it accepts an oath. When two Houses
+first meet on a Sector, the head of a House can send an **envoy**: a
+proud, plain message that either demands fealty and a payment for taking
+it, offers a truce while both grow, or offers trade, for Houses that mean to
+win the world with Coin rather than conquest. An envoy shows its House's
+border where the two met. Refusing one is no act of war, though a House that
+made a demand remembers the refusal for a while.
 
 ### Grievances and Renown
 
@@ -472,9 +509,10 @@ and settlement (**Dominion**), a compact commercial core (**Exchequer**), aether
 operations (**Oracle**) and Court representation (**Chancery**). See the
 [upgrade catalogue](../afc-specializations-catalog.md).
 
-Chancery equips envoys, a diplomatic corps, levy agreements for allied
-contingents and authority to invoke a Court armistice. Envoys earn trade credit
-from truces and alliances without taking the partner's Coin.
+Chancery equips envoys, a diplomatic corps, levy agreements for contingents
+from Houses bound by fealty (Sworn Levies) and authority to invoke a Court
+armistice. Envoys earn trade credit from truces and oaths of fealty without
+taking the partner's Coin.
 
 Oracle includes the **resonance hijack**: a nearby resonator overwrites the
 control lattice of a tower that is spent or jammed. It is slow and exposes the
@@ -505,7 +543,9 @@ Do not infer gameplay rules from these while doing unrelated work.
 | Farm Plots and fertile land | No contradiction proposed: fertile land stays the efficient food source and a plot is a costly fallback. Confirm, and settle the final name ("Farm Plot" is a working name). |
 | Relic reactivation risk | Repair costs, activation encounters and breakdowns are ideas, not mechanics. |
 | Umbrite in forests | Since 2026-11-23 the 3D map draws every Umbrite deposit as violet Umbrite inside wood: a mineralized elder tree, a bed of split roots, or a fallen log (Storybook **Sandbox / Umbrite Forest / Concepts**). Why Umbrite grows through wood, and what it is doing in deserts and tundra, is still undecided. |
+| Envoys (2026-11-29) | Canon in §8 (Fealty). In play every House met sends a first-contact card, but only AI-led Houses speak through an envoy; a player-led House's card invites the player to write instead. Whether player-led Houses get envoys of their own is open. |
 | Town focus and the sale of labour | Canon since 2026-11-25 as contracted labour (§11, "Manpower and materials"; [town focus plan](../town-focus-plan.md)). Undecided: whether Houses also sell people outright, and whether creditors lend against population generally or only through a Commerce focus. |
+| Private campaigns | Decided 2026-11-30: a campaign its backers keep private earns no Planet, Outpost or Stipend, and its winner is not recognised as holding a Sector of the Imperium (§2). Not built yet. Still undecided: whether its world is shown anywhere in the galaxy afterwards. See [`sector-map-plan.md`](../sector-map-plan.md) §8. |
 
 ### Retired concepts
 

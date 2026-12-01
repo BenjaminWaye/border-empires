@@ -71,10 +71,13 @@ describe("proactive AI diplomacy", () => {
     // ~7 tiles projected over the next 2h, an hour of income (60 coin) each.
     expect(offer).toMatchObject({ fromPlayerId: "ai-1", durationHours: 12, terms: { give: { gold: 420 }, ask: { gold: 0 } } });
   });
-  it("offers an alliance for a shared threat when it retains bloc leadership", async () => {
+  it("offers an alliance for a shared threat when it retains bloc leadership, demanding fealty as liege", async () => {
     const { coordinator, social } = setup();
     await coordinator.tick();
-    expect(social.snapshotForPlayer("human").incomingAllianceRequests).toHaveLength(1);
+    const offers = social.snapshotForPlayer("human").incomingAllianceRequests;
+    expect(offers).toHaveLength(1);
+    // Owner, 2026-11-29: never equals. The AI only proposes to a House no bigger than itself, as its liege.
+    expect(offers[0]?.fealty).toEqual({ liegePlayerId: "ai-1" });
   });
   // A Cautious AI would ally for tribute when asked, but doesn't go asking itself.
   it("does not propose an alliance it would only take for tribute", async () => {
@@ -172,7 +175,9 @@ describe("proactive AI diplomacy", () => {
     await first;
     expect(social.snapshotForPlayer("human").incomingTruceRequests).toHaveLength(0);
   });
-  it("honors the whole merged bloc rather than just the neighboring empire", async () => {
+  // Owner 2026-11-30: the AI proposes to be liege, and a House swearing to it hands no one else the crown,
+  // so a giant in the neighbour's realm no longer stops the offer (it used to demand to be the realm's largest).
+  it("offers to be liege whatever the size of the neighbour's realm", async () => {
     const { social, snapshots, coordinator } = setup();
     social.registerPlayer("giant", "Giant");
     social.requestAlliance("human", "Giant");
@@ -180,7 +185,7 @@ describe("proactive AI diplomacy", () => {
     expect(social.acceptAlliance("giant", request.id).ok).toBe(true);
     snapshots["ai-1"]!.worldStatus!.leaderboard.overall = [{ id: "ai-1", tiles: 2 }, { id: "human", tiles: 1 }, { id: "giant", tiles: 100 }];
     await coordinator.tick();
-    expect(social.snapshotForPlayer("human").incomingAllianceRequests).toHaveLength(0);
+    expect(social.snapshotForPlayer("human").incomingAllianceRequests).toHaveLength(1);
   });
   it("honors attitude and recent-attack refusals from the shared evaluator", async () => {
     for (const manpower of [900, 10]) {

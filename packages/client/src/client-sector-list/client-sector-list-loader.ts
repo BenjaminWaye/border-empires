@@ -34,10 +34,19 @@ export type SectorListLoaderDeps = {
 
 export const SECTOR_LIST_REFRESH_MS = 60_000;
 
-const fetchBoard = async (origin: string | undefined, fetchImpl: typeof fetch): Promise<SectorBoard | undefined> => {
-  if (!origin) return undefined;
+const fetchBoard = async (origin: string | undefined, fetchImpl: typeof fetch): Promise<SectorBoard | undefined> =>
+  origin ? fetchBoardAt(`${origin}/sector/board`, fetchImpl) : undefined;
+
+// A server that accepts the connection and never answers must not hold up the list (the in-game Sectors button waits on it).
+export const SECTOR_BOARD_TIMEOUT_MS = 8_000;
+
+const timeoutSignal = (): AbortSignal | undefined =>
+  typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(SECTOR_BOARD_TIMEOUT_MS) : undefined;
+
+const fetchBoardAt = async (url: string, fetchImpl: typeof fetch): Promise<SectorBoard | undefined> => {
   try {
-    const response = await fetchImpl(`${origin}/sector/board`);
+    const signal = timeoutSignal();
+    const response = await fetchImpl(url, signal ? { signal } : undefined);
     return parseSectorBoard(await response.json());
   } catch {
     return undefined;
@@ -54,10 +63,17 @@ export const loadSectorList = async (deps: Omit<SectorListLoaderDeps, "state" | 
     hostedSource ? hostedSource().catch(() => [] as HostedSectorListItem[]) : Promise.resolve([] as HostedSectorListItem[])
   ]);
   const hostedTitle = hostedSectors.find((sector) => sector.sectorId === hostedId)?.title ?? "Your hosted sector";
+  // The player's other open hosted sectors: their boards (Sector Map card, docs/sector-map-plan.md §4.1). The hosting
+  // service sends each board it has read with the list; only one it has not read yet is fetched from the sector itself.
+  const others = hostedSectors.filter((sector) => sector.state === "open" && sector.sectorId !== hostedId && (sector.board || sector.boardUrl));
+  const otherBoards = await Promise.all(others.map(async (sector) =>
+    [sector.sectorId, sector.board ?? await fetchBoardAt(sector.boardUrl as string, fetchImpl)] as const));
+  const hostedBoards = new Map(otherBoards.filter((entry): entry is readonly [string, SectorBoard] => entry[1] !== undefined));
   return buildSectorListRows({
     publicBoard,
     ...(hostedId ? { hosted: { sectorId: hostedId, title: hostedTitle, board: hereBoard } } : {}),
-    hostedSectors
+    hostedSectors,
+    hostedBoards
   });
 };
 

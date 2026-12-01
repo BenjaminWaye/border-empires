@@ -2,7 +2,7 @@
 
 Status: active; phases 1–3 implemented, phase 4 (telemetry and playtests) open
 Owner: client maintainers
-Last verified: 2026-11-17
+Last verified: 2026-11-28
 
 ## Why
 
@@ -68,7 +68,7 @@ card shows:
 - **Show me** (centres the camera on the step's map target; repeated presses
   cycle through the targets; when the card covers the screen centre, as on a
   phone, it folds to its launcher so the target isn't under it), **Skip** (this step)
-  and, on the last step, **Finish**;
+  and, on the last step, **Finish** (on the choice card, the two path buttons instead: **First battle** and **Grow your town**);
 - a compact **Skip guide** button in the same action row (no new HUD element,
   and the card keeps its size on a 375px phone).
 
@@ -144,33 +144,42 @@ is unavailable until the recommended Manifest exists.
 | 4 | Manpower | the manpower panel is open | manpower gauge |
 | 5 | Manifests | the Manifest panel is open; a Manifest commissioned (`techIds`, minus any Manifest a Waystation granted for free: the activated waystation tile's `grantedTechId`). The step recommends the **Industrial Tooling Module** (`trade`): tier 1, 10 Coin, and it unlocks the Manufactory. A free Manifest raises the next price (10 to 40 Coin), so the commission step waits while the player's Coin is below the catalog price, showing the price; Finish isn't offered during that wait (`waitBlocksFinish`) | Manifest button |
 | 6 | Build | owns a structure other than a Relay Beacon. Available once the Industrial Tooling Module is commissioned. It asks for a **Manufactory**, which goes on a garrisoned town (never the spawn settlement) or its support ring and uses one food slot. Until the module docks on an active AFC (about a minute; the tile menu hides the Manufactory until then), the step says it is docking. Without the module, the step waits with a pointer to that Manifest. The Manifest step itself completes only on that Manifest, or once anything has been built. Without any garrisoned town (the town step was skipped), it asks for a town first, with the town step's wording and target | the player's garrisoned towns; without one, the town to take |
-| 7 | Contest | owns a muster flag. Available once mustering unlocks on first contact with Planetary Defense or a rival House; until then the note says to Explore to find one | own garrisoned tiles touching another owner |
-| 8 | Diplomacy | (waiting note: Explore to find a rival House) after a rival House's land has been seen (Planetary Defense doesn't count, `isMeetablePlayerId`), the Allies panel, mobile Social panel or HUD v2 Diplomacy screen is open, or a truce or alliance is offered or in force. Opening the panel before meeting anyone doesn't count | Allies / Social / Diplomacy button |
-| 9 | Your turn | the Activity dashboard (or Chronicle) is open; then **Finish** on "That's the basics." with "Manpower refills every 4 hours." (at or over the manpower cap, where no batch is paid: "Spend your N manpower. No refill while full."). Each sentence is six words or fewer (owner, 2026-11-24: longer lines go unread) | Activity button |
+| 7 | Diplomacy | (waiting note: Explore to find a rival House) after a rival House's land has been seen (Planetary Defense doesn't count, `isMeetablePlayerId`), the Allies panel, mobile Social panel or HUD v2 Diplomacy screen is open, or a truce or alliance is offered or in force. Opening the panel before meeting anyone doesn't count. Then **Swear fealty is the alliance** (`diplomacy-alliance`, owner 2026-11-28): "Tap a rival House, then Swear fealty" (or Demand fealty / Alliance, `allianceTreatyLabel` for the player's standing with the met Houses, SWEAR when any is at least twice their size); done when a deal screen shows its alliance option pressed, or an alliance is offered or in force | Allies / Social / Diplomacy button |
+| 8 | Your turn | the Activity dashboard (or Chronicle) is open; then **Finish** on "That's the basics." with "Manpower refills every 4 hours." (at or over the manpower cap, where no batch is paid: "Spend your N manpower. No refill while full."). Each sentence is six words or fewer (owner, 2026-11-24: longer lines go unread) | Activity button |
+| 9 | Choice (owner decision 2026-11-28, newcomer persona: wanted a calm ending, fighting optional) | `turn-path`, one card with two buttons, **First battle** and **Grow your town** (`tutorial-guide-paths.ts`). It is an acknowledge step: offered once every shared step left is done or waiting, like Finish. The suggested path is the first, primary button: First battle when a camp is reachable (the camp lead in fog with a drone to fly, or a camp on the map with a land route, `guideCampReachable`), otherwise Grow your town ("No Insurgent camp in reach. Grow your town."). The pick is saved as a marker id (`path-battle` / `path-grow`) in `guideSteps`, so it needs no new storage. Before a pick, neither path's steps tick or count | none |
+| 10a | First battle (one ending; owner decision 2026-11-28: minutes 8-15 of a first session went dead, Explore spent, Coin at 0, no one to fight) | `tutorial-guide-camp-steps.ts`, on the camp from `tutorial-guide-camp-input.ts` (the server's `guideCampLead` while it is fog, else the nearest live camp on the map within 35 of home, remembered so its fall is seen): **scout** "An Insurgent camp is near: tap the mark, then Go" (the guided flight is free, see game-mechanics §1 Explore; done once the camp is on the map); **muster** (`contest-muster`, owns a flag; on the camp, the marked tiles are the player's land nearest it); **odds** (`camp-odds`: tap the camp, its menu shows the win chance; more manpower raises it, hills lower it); **attack** (`contest-attack`: Launch Attack when the camp borders the player's land, else March Attack from the flag); **win** (`camp-win`: the camp tile is the player's). With no camp, muster and attack still teach against a bordering rival as the old Contest chapter did (same step ids, so saved progress carries); the camp steps wait without blocking Finish. Ends on `turn-finish` | the camp; for the flag, the player's land nearest it |
+| 10b | Grow your town (the other ending; `tutorial-guide-grow-steps.ts`, input from `tutorial-guide-grow-input.ts`, existing mechanics only) | **Expand To** (`grow-expand`: an Expand To route claiming 2+ tiles is queued; the mark is neutral land 3 tiles out along a straight line of known neutral land, touching none of the player's); **Garrison** (`grow-garrison`: at least one support plot of the nearest garrisoned Town or bigger is garrisoned or being garrisoned and none of its frontier plots waits; neutral plots are marked for Expand To first); **Farm Plot** (`grow-farm`: a Farm Plot stands or is going up on one of the town's plots; marks the open plot `guideFarmPlot` finds); **watch** (`grow-watch`: the town is tapped, its menu shows growth, or the HUD v2 town or Towns screen is open: "Tap your town to see it grow toward City"); then its own Finish (`grow-finish`, same copy as `turn-finish`). Without a garrisoned Town, the steps ask for a town first, with the town step's wording and target | the expand tile, the town's plots, the Farm Plot site, the town |
 
 **Finish rule:** Finish appears once every other step left is waiting (no
 Planetary Defense or rival House met yet), so a player with no neighbours can
 still finish. Pressing Finish ends the guide for good. The existing "First
-Contact!" discovery tip teaches muster flags later.
+Contact!" discovery tip teaches muster flags later. Each ending has its own
+Finish, after its steps; finishing either one finishes the guide.
+
+**Switching endings.** Nothing forces the other path. Once one ending's Finish
+is pressed, the Guide complete card offers "Try <other path>" and Settings ›
+Hints shows "Guide: <other path>" next to Restart guide
+(`otherGuidePathOffer`, `startTutorialGuidePath`): it saves that path's
+marker and makes the guide active again on it. With both picked, the guide
+shows the first unfinished one (`activeGuidePath`). The Chronicle has no entry
+point. Saved progress keeps its step ids: a player with any First battle step
+or `turn-finish` saved is on First battle without being asked.
 
 **Taking the town and the food** (`tutorial-guide-foothold-targets.ts`): reach
 auto-claims every neutral tile inside it as the player's FRONTIER, so the
-wording follows the target's state. Towns and food tiles (grain and fish) use
-the same rule.
+wording follows the target's state. The list below is the town step; the food
+steps follow their own fixed order (next section).
 
 - Food only counts inside reach: Garrison is reach-gated, so a grain or fish
   tile outside reach (even the player's own frontier from Expand To) shows
-  "Outside your reach" and can never complete the step. With no food in reach,
-  the step asks for a Relay Beacon. Towns ignore reach (`settleIgnoresReach`).
+  "Outside your reach" and can never complete the step. Towns ignore reach
+  (`settleIgnoresReach`).
 - A target that is already the player's frontier: "…, then Garrison". Its tile
   menu offers Garrison, not Expand To.
 - Otherwise, a neutral target the player has seen, in vision or remembered
   under fog (a scout drone's reveal drops back to fog behind it, and fogged
   tiles offer Expand To too), in practice one outside reach: "…, then Expand To".
   Expand To walks the border across through a waypoint chain.
-- Otherwise, with grain or fish known outside reach within 12 tiles of home
-  (Manhattan): "Food is outside your reach: build a Relay Beacon". Exploring more
-  can't bring it into reach; food further out is no reason to stop exploring.
 - Otherwise, no town known at all and the server names one (the town step
   only): "A town is this way: tap the mark, then Explore", ringed at the
   nearest unowned town (`guideTownLead` on PLAYER_UPDATE, computed by
@@ -216,6 +225,33 @@ pairs). A town across water the player has seen has no Expand To in its menu,
 so the step asks for the scout drone instead ("No town you can reach: …"):
 crossing water is what the drone is for. Only the nearest 8 towns are checked.
 
+**The food steps** (`foothold-take-food`, `build-food-slot`;
+`tutorial-guide-food-fallback.ts`) ask in a fixed order, each ask at most once,
+so they can't loop (first-15 playtest rounds 2 to 4 each hit a different loop:
+the drone mark on open sea, "build a Relay Beacon" after beacons stood, and
+"Explore and Go" three times in a row after fruitless flights):
+
+1. Grain or fish in reach: "…, then Garrison" or "…, then Expand To" (or wait
+   while that is under way).
+2. An open plot inside reach by a garrisoned town: "Tap the marked plot by your
+   town, then Build Farm Plot" (manpower, no coin), then wait while it goes up.
+   On the foothold step a Farm Plot standing or going up answers the step.
+3. One drone flight toward unexplored ground. Each food step records the first
+   flight launched after it came up in localStorage
+   (`tutorial-guide-food-explore.ts`), so closing and reopening the game
+   doesn't reset it. Once that flight has landed, Explore is never asked again.
+4. Otherwise the step ends, and the next card says "No food land yet: Farm
+   Plots will feed your town". A step only ends this way once it has been on
+   the card. The food steps never ask for a Relay Beacon (that is the Reach
+   chapter's step).
+
+Every food-step mark passes one check (`tutorial-guide-food-marks.ts`): the
+named action must be on offer on that tile now (Garrison inside reach, Expand
+To on neutral land inside reach, Build Farm Plot on an empty garrisoned plot
+inside reach in a garrisoned town's ring, Explore on never-seen ground). Each
+fallback taken records a `tutorial-guide` / `food_step_fallback` client debug
+event with a per-page count.
+
 Known limits: food targets don't get the route check, and allied or truce
 borders are not modelled in the town route. A fogged target shows its owner as
 last seen, so a town a rival took since the drone flew over can still be
@@ -244,7 +280,13 @@ payouts".
 | `…/tutorial-guide-storage.ts` | Enrollment, progress, server sync |
 | `…/tutorial-guide-placement.ts` | Moves the card off its ringed tiles and notifications |
 | `…/tutorial-guide-town-route.ts` | Overland route check for town targets |
-| `…/tutorial-guide-foothold-targets.ts` | Garrison / Expand To / Explore / beacon choice for the town and food steps |
+| `…/tutorial-guide-foothold-targets.ts` | Garrison / Expand To / Explore / beacon choice for the town step; the food tiles it finds |
+| `…/tutorial-guide-food-fallback.ts`, `…/tutorial-guide-food-explore.ts`, `…/tutorial-guide-food-marks.ts` | The food steps' fixed fallback order, their one remembered drone flight, and the shared mark check |
+| `…/tutorial-guide-camp-steps.ts`, `…/tutorial-guide-camp-input.ts` | First battle chapter and the camp it is about |
+| `…/tutorial-guide-paths.ts` | The two endings: the pick, the active path, which steps count, the offer of the other path |
+| `…/tutorial-guide-grow-steps.ts`, `…/tutorial-guide-grow-input.ts` | The choice card and the Grow your town path, and the expand / plot / Farm Plot targets it rings |
+| `…/tutorial-guide-input-types.ts` | `GuideInput`, the steps' input type |
+| `apps/simulation/src/scout-drone/scout-drone-camp-lead.ts` | Camp lead (PLAYER_UPDATE `guideCampLead`), the free guided flight check and the camp reveal |
 | `…/tutorial-guide-explore-target.ts` | Scout drone status and the unexplored tile the Explore steps ring |
 | `client-onboarding-ui-gate/client-onboarding-ui-overlays.ts` | Chooses guide versus checklist; per-frame tick |
 | `apps/realtime-gateway/src/gateway-app/handle-set-hint-state-message.ts`, `sqlite-player-profile-store.ts` | Server persistence (`guide_status`, `guide_steps`, `guide_season_id` columns) |

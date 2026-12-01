@@ -52,6 +52,13 @@ body.hud-v2.hud-v2-waiting #tile-action-menu { display: none !important; }
 
 /* ---- Top-left: resource bar, crest + bubbles ---- */
 .hud-v2-top { position: fixed; top: 12px; left: 16px; z-index: 50; display: grid; gap: 10px; justify-items: start; }
+/* Result toasts (#capture-overlay, top: 72px in style.css) start under the resource bar + nav stack
+   (12 + 46 + 10 + 66 = 134px) so they no longer slide under the Ranks/Chronicle bubbles on laptop widths. Only on the
+   map: an open screen keeps them at 72px, clear of its header row (title, Map/Esc back button at 140px). Below 1100px
+   wide the centred toast would reach the tracker column (left 16-296px, z-index 38), so it stays put there too. */
+@media (min-width: 1100px) {
+  body.hud-v2:not(.hud-v2-compact):not(.hud-v2-screen-open) #capture-overlay { top: 146px; }
+}
 .hud-v2-bar { display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 6px; border-bottom-color: var(--v2-edge-strong); }
 .hud-v2-chip {
   display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px;
@@ -182,6 +189,8 @@ body.hud-v2.hud-v2-waiting #tile-action-menu { display: none !important; }
 .hud-v2-tracker-amt { margin-left: auto; font-family: var(--v2-mono); font-size: 11px; color: var(--v2-soft); }
 .hud-v2-tracker-sub { font-size: 12px; color: var(--v2-muted); }
 .hud-v2-need-flag .hud-v2-tracker-sub { color: var(--v2-amber); }
+/* A queued expansion that is held up, not claiming (client-hud-v2-waypoint-status.ts). */
+.hud-v2-tracker-sub.hud-v2-tracker-warn { color: var(--v2-amber); }
 .hud-v2-tracker-bar { height: 4px; background: #2a241b; }
 .hud-v2-tracker-bar > span { display: block; height: 100%; background: var(--v2-gold); }
 .hud-v2-tracker-timed { grid-template-columns: 1fr auto; align-items: baseline; }
@@ -337,6 +346,16 @@ body.hud-v2 #side-panel { top: 128px; bottom: max(16px, min(236px, calc(100dvh -
 /* Keyed off the panel's own class, set in the same render that opens it, so Settings never shows at the side first. */
 body.hud-v2:has(#side-panel.settings-panel-active) .hud-v2-dim { display: block; }
 body.hud-v2 #side-panel.settings-panel-active { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); height: min(80vh, 760px); z-index: 49; }
+/* Desktop: stay centred, but never above the resource bar + nav stack (12 + 46 + 10 + 66 = 134px). Centred at 80vh, a
+   900px-tall window put the panel's top at 90px, under the nav bubbles (z-index 50), which hid the "Settings" title.
+   The height still fits below the nav, with a floor so a very short window keeps a usable panel. */
+body.hud-v2:not(.hud-v2-compact) #side-panel.settings-panel-active {
+  top: max(146px, calc(50% - min(40vh, 380px))); transform: translateX(-50%);
+  height: max(240px, min(80vh, 760px, calc(100dvh - 162px)));
+}
+/* AFC recovery statuses (offline launcher, inbound countdown) live in a body-level layer at z-index 45, above #hud's
+   stacking context, so they painted over the open settings list. */
+body.hud-v2:has(#side-panel.settings-panel-active) .afc-recovery-status { display: none; }
 
 /* ---- Bottom-right: manpower orb ---- */
 .hud-v2-orb-slot { position: fixed; right: 16px; bottom: 16px; z-index: 40; }

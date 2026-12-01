@@ -1,10 +1,11 @@
 import { SqliteResourceTradeOfferStore } from "../resource-trade/resource-trade-store.js";
+import { SqliteHouseThreadStore } from "../house-threads/house-thread-store-sqlite.js";
 import { applyForcedTruceSchema, loadForcedTruceCooldowns } from "./social-store-forced-truces.js";
 import { applyDiplomacyHistorySchema, loadDiplomacyHistory, saveDiplomacyHistory } from "./social-store-diplomacy-history.js";
 import { applyAiDiplomacyMemorySchema, loadAiDiplomacyMemory, writeAiDiplomacyMemory } from "./social-store-ai-diplomacy-memory.js";
 import { clearSeasonSocialTables, pruneExpiredSocialRows } from "./social-store-sqlite-maintenance.js";
 import type { DiplomacyHistoryEntry } from "../social-state/social-diplomacy-history.js";
-import { addAllianceRow, applyAllianceFealtySchema, fealtyFromJson, saveAllianceRequestRow } from "./social-store-sqlite-alliances.js";
+import { addAllianceRow, applyAllianceFealtySchema, fealtyFromJson, saveAllianceRequestRow, setAllianceFealtyRow } from "./social-store-sqlite-alliances.js";
 import type { AllianceFealty } from "@border-empires/shared";
 // SqliteGatewaySocialStore, extracted out of social-store.ts (already over
 // the repo's 500-line file-size gate and may not grow further -- see
@@ -44,7 +45,11 @@ import {
 
 export class SqliteGatewaySocialStore implements GatewaySocialStore {
   readonly resourceTrades: SqliteResourceTradeOfferStore;
-  constructor(private readonly db: DatabaseSync, private readonly now: () => number = () => Date.now()) { this.resourceTrades = new SqliteResourceTradeOfferStore(db); }
+  readonly houseThreads: SqliteHouseThreadStore;
+  constructor(private readonly db: DatabaseSync, private readonly now: () => number = () => Date.now()) {
+    this.resourceTrades = new SqliteResourceTradeOfferStore(db);
+    this.houseThreads = new SqliteHouseThreadStore(db);
+  }
 
   applySchema(): void {
     this.db.exec(`
@@ -367,6 +372,10 @@ export class SqliteGatewaySocialStore implements GatewaySocialStore {
     addAllianceRow(this.db, playerAId, playerBId, createdAt, fealty);
   }
 
+  setAllianceFealty(playerAId: string, playerBId: string, fealty: AllianceFealty): void {
+    setAllianceFealtyRow(this.db, playerAId, playerBId, fealty);
+  }
+
   removeAlliance(playerAId: string, playerBId: string): void {
     const [aId, bId] = orderedPair(playerAId, playerBId);
     this.db.prepare(`DELETE FROM social_alliances WHERE player_a_id = ? AND player_b_id = ?`).run(aId, bId);
@@ -460,6 +469,7 @@ export class SqliteGatewaySocialStore implements GatewaySocialStore {
 
   clearSeasonData(): void {
     this.resourceTrades.clear();
+    this.houseThreads.clear();
     clearSeasonSocialTables(this.db);
   }
 }

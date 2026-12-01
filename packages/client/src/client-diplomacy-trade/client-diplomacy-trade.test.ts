@@ -23,7 +23,7 @@ const aiReply: DiplomacyStanceReply = {
   stance: { kind: "WARY", reason: "Milo is wary of you." },
   attitude: { level: "ANNOYED", score: -20, modifiers: [{ label: "You took 2 of our tiles", value: -8 }, { label: "Our borders are contested", value: -10 }] },
   war: { atWar: true, aiWinning: true, aiLosing: false, tilesTakenFromAi: 2, tilesTakenByAi: 5 },
-  allianceRefusal: "Milo doesn't think well enough of you for an alliance.",
+  allianceRefusal: "Milo doesn't think well enough of you for a bond of fealty.",
   pricing
 };
 const selection = (giveGold = 0, kind: TradeSelection["kind"] = "truce", durationHours: 12 | 24 = 12): TradeSelection => ({
@@ -43,7 +43,7 @@ describe("temperament line", () => {
     expect(line().hidden).toBe(true);
     receiveDiplomacyStance({ ...aiReply, temperament: { label: "Merchant", traits: "Cheaper truces, gifts go further" } } as DiplomacyStanceReply);
     expect(line().hidden).toBe(false);
-    expect(line().textContent).toBe("Merchant · Cheaper truces, gifts go further");
+    expect(line().textContent).toBe("By nature: Merchant · Cheaper truces, gifts go further");
   });
 
   it("stays hidden for a gateway that sends none", () => {
@@ -64,10 +64,10 @@ describe("tradeVerdict", () => {
   it("previews an AI's answer with the shared pricing rules", () => {
     expect(verdict({ selection: selection(40) })).toEqual(expect.objectContaining({ tone: "good", text: "Milo would accept a 12h truce on these terms." }));
     expect(verdict({})).toEqual(expect.objectContaining({ tone: "bad", text: "Milo would refuse: wants about 40 more coin." }));
-    expect(verdict({ selection: selection(0, "alliance") }).text).toBe("Milo doesn't think well enough of you for an alliance.");
+    expect(verdict({ selection: selection(0, "alliance") }).text).toBe("Milo doesn't think well enough of you for a bond of fealty.");
     const askingForCoin = { kind: "alliance" as const, durationHours: 12 as const, terms: { give: { gold: 0 }, ask: { gold: 5 } } };
     const friendly = { ...aiReply, pricing: { ...pricing, required: { ...pricing.required, alliance: 0 } } };
-    expect(verdict({ reply: friendly, selection: askingForCoin }).text).toBe("Milo won't give anything to join an alliance.");
+    expect(verdict({ reply: friendly, selection: askingForCoin }).text).toBe("Milo won't give anything to enter a bond of fealty.");
   });
 
   // A player with 10 coin is told the price is out of reach, not suggested a deal they can't pay.
@@ -134,11 +134,11 @@ describe("alliance tribute", () => {
     expect(verdict({ reply: cautious, selection: { ...selection(0, "alliance"), terms: deal! }, own: { gold: 5_000 } })).toEqual(
       expect.objectContaining({
         tone: "good",
-        text: "Milo would accept an alliance on these terms. Its price is tribute: about 92 coin to win it over, plus 2880 for the alliance. Allies can't attack each other. Their land counts as one bloc toward Diplomatic Dominance, won by its largest member. Breaking it takes 24 hours' notice."
+        text: "Milo would accept your fealty on these terms. Its price is tribute: about 92 coin to win it over, plus 2880 for the oath. A liege and its sworn House can't attack each other. Their land counts as one realm toward Diplomatic Dominance, won by its top liege. Breaking the oath takes 24 hours' notice."
       })
     );
     expect(verdict({ reply: cautious, selection: selection(0, "alliance"), own: { gold: 100 } }).text).toBe(
-      "Milo wants about 2972 coin for this, more than you can offer. Its price is tribute: about 92 coin to win it over, plus 2880 for the alliance."
+      "Milo wants about 2972 coin for this, more than you can offer. Its price is tribute: about 92 coin to win it over, plus 2880 for the oath."
     );
   });
 
@@ -152,7 +152,7 @@ describe("alliance tribute", () => {
 
   it("names no tribute once the AI is Pleased", () => {
     const pleased = { ...cautious, attitude: { level: "PLEASED" as const, score: 12, modifiers: [] }, pricing: { ...pricing, required: { ...pricing.required, alliance: 2880 } } };
-    expect(verdict({ reply: pleased, selection: selection(2880, "alliance"), own: { gold: 5_000 } }).text).toBe("Milo would accept an alliance on these terms. Allies can't attack each other. Their land counts as one bloc toward Diplomatic Dominance, won by its largest member. Breaking it takes 24 hours' notice.");
+    expect(verdict({ reply: pleased, selection: selection(2880, "alliance"), own: { gold: 5_000 } }).text).toBe("Milo would accept your fealty on these terms. A liege and its sworn House can't attack each other. Their land counts as one realm toward Diplomatic Dominance, won by its top liege. Breaking the oath takes 24 hours' notice.");
   });
 });
 
@@ -182,7 +182,7 @@ describe("diplomacy trade screen", () => {
     const { send, overlay } = openScreen();
     expect(send).toHaveBeenCalledWith({ type: "DIPLOMACY_STANCE_REQUEST", targetPlayerName: "Milo" }, expect.any(String));
     receiveDiplomacyStance(aiReply);
-    expect(overlay.querySelector("[data-trade-stance]")?.textContent).toBe("Annoyed · At war (they're winning). Milo is wary of you.");
+    expect(overlay.querySelector("[data-trade-stance]")?.textContent).toBe("Right now: Annoyed · At war (they're winning). Milo is wary of you.");
     expect(Array.from(overlay.querySelectorAll("[data-trade-modifiers] li")).map((item) => item.textContent)).toEqual([
       "-8 You took 2 of our tiles",
       "-10 Our borders are contested"
@@ -203,7 +203,7 @@ describe("diplomacy trade screen", () => {
     // Already on the suggested terms: nothing more to suggest.
     expect(suggest.disabled).toBe(true);
     // The alliance is refused outright, so there is no deal to suggest.
-    overlay.querySelector<HTMLButtonElement>("[data-trade-kind='alliance:0']")!.click();
+    overlay.querySelector<HTMLButtonElement>("[data-trade-kind='alliance:SWEAR']")!.click();
     expect(suggest.disabled).toBe(true);
   });
 
@@ -334,9 +334,9 @@ describe("diplomacy trade screen", () => {
 
   it("sends a plain offer when no terms are set", () => {
     const { send, overlay } = openScreen();
-    overlay.querySelector<HTMLButtonElement>("[data-trade-kind='alliance:0']")!.click();
+    overlay.querySelector<HTMLButtonElement>("[data-trade-kind='alliance:SWEAR']")!.click();
     overlay.querySelector<HTMLButtonElement>("[data-trade-send]")!.click();
-    expect(send).toHaveBeenLastCalledWith({ type: "ALLIANCE_REQUEST", targetPlayerName: "Milo" }, expect.any(String));
+    expect(send).toHaveBeenLastCalledWith({ type: "ALLIANCE_REQUEST", targetPlayerName: "Milo", fealtyStanding: "SWEAR" }, expect.any(String));
   });
 
   it("shows the re-offer countdown once the target is known", () => {

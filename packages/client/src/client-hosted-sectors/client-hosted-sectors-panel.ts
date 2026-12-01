@@ -11,6 +11,7 @@ import {
   activeHostedSectorId,
   clearHostedSectorSession,
   hostedInviteCodeFromPath,
+  isAllowedHostedSectorBoardUrl,
   isAllowedHostedSectorWsUrl,
   stashHostedSectorSession,
   type StorageLike
@@ -20,6 +21,7 @@ import { withdrawalConfirmHtml, withdrawalReceivedNotice, withdrawButtonHtml } f
 import { CHECKOUT_CONSENT, hostSectorFormHtml, isAllowedCheckoutUrl, readHostSectorForm } from "./client-hosted-sector-order.js";
 import type { HostedSectorSummary, HostingApi } from "./client-hosted-sectors-api.js";
 import { registerHostedSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
+import { clearLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
 
 export type HostedSectorsPanelDeps = {
   api: Pick<HostingApi, "listSectors" | "issueTicket" | "acceptInvite" | "createOrder" | "createInvite" | "openFundingBar" | "contribute" | "quoteWithdrawal" | "withdraw">;
@@ -288,18 +290,31 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
     await showList(withdrawalReceivedNotice(done.refundCents, done.requestedAt, done.refundPending));
   };
 
+  // Enter can come from the Sector Map with this panel closed: open it to say why, and drop the
+  // map's land intent so a later visit to that sector is not joined without its join card.
+  const enterFailed = (message: string): void => {
+    clearLandIntent(deps.storage);
+    // The list's error line exists only once the list is drawn; otherwise draw it with the reason.
+    if (panel?.querySelector("[data-hosted-sectors-error]")) {
+      showError(message);
+      return;
+    }
+    open();
+    void showList(message);
+  };
+
   const enter = async (sectorId: string): Promise<void> => {
     const issued = await deps.api.issueTicket(sectorId);
     if (!issued.ok) {
-      showError(issued.message);
+      enterFailed(issued.message);
       return;
     }
     if (!isAllowedHostedSectorWsUrl(issued.wsUrl, deps.pageIsLocal, sectorId)) {
-      showError("This sector's address was not recognised, so it was not opened.");
+      enterFailed("This sector's address was not recognised, so it was not opened.");
       return;
     }
     if (!stashHostedSectorSession({ sectorId, wsUrl: issued.wsUrl, ticket: issued.ticket, expiresAt: issued.expiresAt }, deps.storage)) {
-      showError("This browser is blocking the storage a hosted sector needs. Allow site data for Border Empires and try again.");
+      enterFailed("This browser is blocking the storage a hosted sector needs. Allow site data for Border Empires and try again.");
       return;
     }
     deps.navigate(`/?sector=${encodeURIComponent(sectorId)}`);
@@ -399,13 +414,20 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
  * The sign-in is restored after page load, so an invite link waits for
  * `whenAuthReady` before deciding whether the player is signed in.
  */
-export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAuthReady: () => Promise<void> }): void => {
+export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAuthReady: () => Promise<void> }): { openList: () => void } => {
   const panel = createHostedSectorsPanel(deps);
   // The join card's sector list (client-sector-list/) lists these sectors and uses the buttons below.
   registerHostedSectorListSource(async () => {
     if (!deps.isSignedIn()) return [];
     const listed = await deps.api.listSectors();
-    return listed.ok ? listed.sectors.filter(hostedSectorFitsThisBuild).map((sector) => ({ sectorId: sector.sectorId, state: sector.state, title: hostedSectorTitle(sector) })) : [];
+    if (!listed.ok) return [];
+    return listed.sectors.filter(hostedSectorFitsThisBuild).map((sector) => ({
+      sectorId: sector.sectorId,
+      state: sector.state,
+      title: hostedSectorTitle(sector),
+      ...(sector.boardUrl && isAllowedHostedSectorBoardUrl(sector.boardUrl, deps.pageIsLocal, sector.sectorId) ? { boardUrl: sector.boardUrl } : {}),
+      ...(sector.board ? { board: sector.board } : {})
+    }));
   });
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
@@ -429,6 +451,7 @@ export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAut
     window.history.replaceState(null, "", "/");
     void deps.whenAuthReady().catch(() => undefined).then(() => panel.openList(notice));
   }
+  return { openList: () => void panel.openList() };
 };
 
 /** The notice for a return from Stripe Checkout (`?hosted=paid|cancelled`), or undefined for any other page. */

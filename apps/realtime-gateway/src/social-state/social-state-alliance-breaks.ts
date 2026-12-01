@@ -68,8 +68,8 @@ export const createSocialAllianceBreaks = (
       allianceBreaksByPair.set(pairKey(actor.id, target.id), notice);
       sink?.saveAllianceBreak(notice);
       const announcements = announcementByPlayerId ?? {
-        [actor.id]: `Your alliance with ${target.name} will be broken in 24 hours. You can attack them after that.`,
-        [target.id]: `${actor.name} started a 24h notice to break your alliance.`
+        [actor.id]: `Your oath of fealty with ${target.name} will be broken in 24 hours. You can attack them after that.`,
+        [target.id]: `${actor.name} started a 24h notice to break your oath of fealty.`
       };
       const payloads = deps.updatePayloadsFor([actor.id, target.id], undefined, announcements);
       payloads.get(target.id)?.push({ type: "ALLIANCE_BREAK_INCOMING", fromName: actor.name, fromPlayerId: actor.id, toPlayerId: target.id });
@@ -107,8 +107,8 @@ export const createSocialAllianceBreaks = (
         const [playerAId, playerBId] = notice.playerIds;
         const playerA = ensurePlayer(playerAId);
         const playerB = ensurePlayer(playerBId);
-        announcementByPlayerId[playerAId] = `Your alliance with ${playerB.name} is now broken.`;
-        announcementByPlayerId[playerBId] = `Your alliance with ${playerA.name} is now broken.`;
+        announcementByPlayerId[playerAId] = `Your oath of fealty with ${playerB.name} is now broken.`;
+        announcementByPlayerId[playerBId] = `Your oath of fealty with ${playerA.name} is now broken.`;
       }
       return {
         expiredBreaks,

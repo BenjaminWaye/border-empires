@@ -1,13 +1,14 @@
-// Periodically has each seeded AI leave alliances it no longer leads: once its
-// bloc nears Dominance size (ALLIANCE_LEAVE_LAND_SHARE of the world's land) and a
-// partner (or anyone in the bloc reached through them) is at least as large as
-// the AI, staying would help that player toward the Diplomatic Dominance win.
-// Uses the normal 24h break notice, so the partner sees it coming.
+// Periodically has each seeded AI re-weigh the oaths it swore: once its realm
+// nears Diplomatic Dominance, staying helps its liege's line toward the crown,
+// and it leaves when ambition and that cost outweigh what it fears and what
+// surviving keeps (alliancesAiShouldLeave, ai-fealty-survival.ts). Uses the
+// normal 24h break notice, so the liege sees it coming.
 //
 // Sizes come from the simulation's cached season leaderboard, fetched once
 // per run -- not from a subscription as each AI, which would hold a full
 // player snapshot per allied AI for the rest of the season.
 import { alliancesAiShouldLeave, dominanceSizingFor, tileLookupFor, type AllyLookup, type SeasonSizes } from "./ai-alliance-bloc.js";
+import { fealtyLeaveLine } from "./ai-fealty-survival.js";
 import { weakNeighboursToLeave, type AiAllianceView } from "./ai-alliance-conquest-review.js";
 
 /** How often the review actually runs (it is called from the gateway's 60s alliance-break task). */
@@ -22,6 +23,8 @@ export type AiAllianceReviewDeps = {
   /** A seeded AI identity claimed by a live human decides for itself. */
   hasLiveSocket: (playerId: string) => boolean;
   alliesOf: AllyLookup;
+  /** True when `allyId` is `playerId`'s liege (the bond's recorded fealty). */
+  isLiegeOf: (playerId: string, allyId: string) => boolean;
   /** Allies the AI already gave notice to leave. */
   pendingBreaksOf: (playerId: string) => readonly string[];
   /** Every competitive player's tile count (the season summary's overall leaderboard) and the world's land count. */
@@ -65,18 +68,24 @@ export const createAiAllianceReview = (deps: AiAllianceReviewDeps): (() => Promi
         // No size for the AI: don't leave an alliance on a guess.
         const tilesOf = tileLookupFor(sizes.tiles, aiId);
         if (!tilesOf) continue;
-        for (const allyId of alliancesAiShouldLeave(aiId, deps.alliesOf, tilesOf, dominanceSizingFor(sizes))) {
-          if (pending.has(allyId)) continue;
+        const leaving = alliancesAiShouldLeave(aiId, deps.alliesOf, (allyId) => deps.isLiegeOf(aiId, allyId), sizes.tiles, dominanceSizingFor(sizes));
+        for (const { allyId, verdict } of leaving) {
+          if (pending.has(allyId) || !verdict.refusal) continue;
           const aiName = deps.playerName(aiId);
           const result = deps.breakAlliance(aiId, allyId, {
-            [allyId]: `${aiName} started a 24h notice to leave your alliance: it no longer leads an alliance this large, and won't help anyone else toward Diplomatic Dominance.`,
-            [aiId]: `You started a 24h notice to leave your alliance with ${deps.playerName(allyId)}.`
+            [allyId]: fealtyLeaveLine(aiName, verdict.refusal),
+            [aiId]: `You started a 24h notice to break your oath of fealty with ${deps.playerName(allyId)}.`
           });
           deps.recordGatewayEvent(result.ok ? "info" : "warn", "gateway_ai_alliance_left", {
             aiPlayerId: aiId,
             allyId,
             aiTiles: tilesOf(aiId),
             allyTiles: tilesOf(allyId),
+            reason: verdict.refusal,
+            cost: verdict.cost,
+            ambition: verdict.ambition,
+            threat: verdict.threat,
+            placement: verdict.placement,
             ...(result.ok ? {} : { code: result.code })
           });
           if (result.ok) deps.fanoutPlayerPayloads(result.payloadsByPlayerId);
@@ -90,8 +99,8 @@ export const createAiAllianceReview = (deps: AiAllianceReviewDeps): (() => Promi
           for (const allyId of view ? weakNeighboursToLeave(aiId, stillAllied, tilesOf, view, atWarWith) : []) {
             const aiName = deps.playerName(aiId);
             const result = deps.breakAlliance(aiId, allyId, {
-              [allyId]: `${aiName} started a 24h notice to leave your alliance: it would rather take your land. Fortify the towns and resources on your border with them to keep the alliance.`,
-              [aiId]: `You started a 24h notice to leave your alliance with ${deps.playerName(allyId)}.`
+              [allyId]: `${aiName} started a 24h notice to break its oath of fealty with you: it would rather take your land. Fortify the towns and resources on your border with them to keep the oath.`,
+              [aiId]: `You started a 24h notice to break your oath of fealty with ${deps.playerName(allyId)}.`
             });
             deps.recordGatewayEvent(result.ok ? "info" : "warn", "gateway_ai_alliance_left_weak_neighbour", {
               aiPlayerId: aiId,

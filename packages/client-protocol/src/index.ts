@@ -45,6 +45,7 @@ export const DurableCommandTypeSchema = z.enum([
   "REDEPLOY_AFC_MODULE",
   "BUILD_AFC",
   "WITHDRAW_AND_REDEPLOY",
+  "REDEPLOY_HOUSE",
   "SKY_DOCK_BOMBARD",
   "IMPERIAL_EXCHANGE_LEVY",
   "SOVEREIGN_SIEGE_ENGINE_STRIKE",
@@ -67,7 +68,8 @@ export const DurableCommandTypeSchema = z.enum([
   "CHOOSE_HOUSE_CHARGES",
   "EXPLORE",
   "RECALL_SCOUT",
-  "SCOUT_REPORT_SEEN"
+  "SCOUT_REPORT_SEEN",
+  "SCOUT_CAMP_LEAD_DONE"
 ]);
 
 export type DurableCommandType = z.infer<typeof DurableCommandTypeSchema>;

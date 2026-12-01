@@ -2,12 +2,17 @@ import { isTrue3DRendererActive } from "../client-renderer-mode.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { activateWaystationSite, waystationActivationReason } from "./client-waystation-site.js";
+import { toastAnchorClearOf, toastObstacleBoxes, type ToastBox } from "./client-waystation-toast-clearance.js";
 import "./client-waystation-ready-toasts.css";
 
 interface MapTile { readonly wx: number; readonly wy: number; readonly wk: string; readonly px: number; readonly py: number; readonly vis: string; readonly t?: Tile | undefined }
 interface Projection { readonly size: number; readonly project: (x: number, y: number) => { sx: number; sy: number } }
 type State = Pick<ClientState, "me" | "authSessionReady" | "profileSetupRequired">;
 const MAX_TOASTS = 64;
+/** The card's CSS width (client-waystation-ready-toasts.css) and usual height: constants, so placing it reads no layout. */
+const TOAST_WIDTH_PX = 168;
+const TOAST_HEIGHT_PX = 76;
+const OBSTACLE_READ_MS = 250;
 
 /** Persistent screen-space cards anchored above visible, unactivated rigs on tiles the player owns, in either renderer. */
 export function createWaystationReadyToasts(canvas: HTMLCanvasElement, state: State, activate = activateWaystationSite): {
@@ -23,6 +28,7 @@ export function createWaystationReadyToasts(canvas: HTMLCanvasElement, state: St
   canvas.parentElement?.append(layer);
   const cards = new Map<string, { card: HTMLDivElement; note: HTMLSpanElement; button: HTMLButtonElement }>();
   let cardTiles = new Set<string>();
+  let obstacleCache: { at: number; boxes: ToastBox[] } | undefined;
   return {
     render(tiles, { size, project }) {
       const shown = new Set<string>();
@@ -30,6 +36,12 @@ export function createWaystationReadyToasts(canvas: HTMLCanvasElement, state: St
       const bounds = canvas.getBoundingClientRect();
       const sx = bounds.width / Math.max(1, canvas.width), sy = bounds.height / Math.max(1, canvas.height);
       const three = isTrue3DRendererActive();
+      // The pills' boxes, re-read at most every OBSTACLE_READ_MS and only while there is a card to place.
+      const obstaclesNow = (): ToastBox[] => {
+        const now = performance.now();
+        if (!obstacleCache || now - obstacleCache.at > OBSTACLE_READ_MS) obstacleCache = { at: now, boxes: toastObstacleBoxes(doc, bounds) };
+        return obstacleCache.boxes;
+      };
       let omitted = 0;
       for (const { wx, wy, wk, px, py, vis, t } of state.authSessionReady && !state.profileSetupRequired ? tiles : []) {
         if (vis !== "visible" || !t?.waystation || t.waystation.activated || t.fogged) continue;
@@ -68,8 +80,9 @@ export function createWaystationReadyToasts(canvas: HTMLCanvasElement, state: St
         button.setAttribute("aria-label", `Activate waystation at ${t.x}, ${t.y}`);
         button.title = reason || "Collect one random reward";
         button.onclick = event => { event.stopPropagation(); activate(t); };
-        const left = `${Math.max(88, Math.min(bounds.width - 88, x))}px`;
-        const top = `${Math.max(108, y)}px`;
+        const cx = Math.max(88, Math.min(bounds.width - 88, x));
+        const left = `${cx}px`;
+        const top = `${toastAnchorClearOf(cx, Math.max(108, y), TOAST_WIDTH_PX, TOAST_HEIGHT_PX, obstaclesNow())}px`;
         if (card.style.left !== left) card.style.left = left;
         if (card.style.top !== top) card.style.top = top;
       }

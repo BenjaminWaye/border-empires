@@ -21,14 +21,15 @@
 // uses canon terms from docs/lore/galactic-lore.md: Manifests are
 // *commissioned*, barbarians are *Insurgents*, empires are *Houses*.
 
-import type { GuideIslandDock } from "./tutorial-guide-island-dock.js";
-import type { GuideDockLead } from "./tutorial-guide-dock-lead.js";
 import { turnFinishTitle, turnFinishWhy } from "./tutorial-guide-turn-finish.js";
-import type { OnboardingChecklistState } from "../client-onboarding-checklist/client-onboarding-checklist.js";
-import type { GuideFootholdTargets } from "./tutorial-guide-foothold-targets.js";
-import type { GuideScoutStatus } from "./tutorial-guide-explore-target.js";
-import type { GuideTruceStage } from "./tutorial-guide-contest-input.js";
-import { exploreHighlight, foodCopy, foodTitle, needsTownForBuild, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
+import { allianceTreatyLabel } from "../client-fealty/client-fealty.js";
+import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
+import { GUIDE_CHOICE_STEP, GUIDE_GROW_STEPS } from "./tutorial-guide-grow-steps.js";
+import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
+import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
+import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
+import type { GuideInput } from "./tutorial-guide-input-types.js";
+import { exploreHighlight, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 
@@ -44,84 +45,10 @@ export const RECOMMENDED_FIRST_AFC_UPGRADE_ID = "afc-exchequer-1";
 export type GuideLookForIcon = "FOOD" | "FISH";
 const FOOD_ICONS: ReadonlyArray<GuideLookForIcon> = ["FOOD", "FISH"];
 
-export type GuideInput = {
-  checklist: Pick<
-    OnboardingChecklistState,
-    "step" | "townFound" | "townExpanded" | "foodFound" | "foodExpanded" | "foodSlotsFound" | "foodSlotsClaimed" | "foodSlotsTarget" | "highlightTiles" | "relayBeaconSite"
-  >;
-  /** Towns and food tiles to Garrison (own frontier) or Expand To (neutral, in vision): tutorial-guide-foothold-targets.ts. */
-  footholdTargets: GuideFootholdTargets;
-  /** Input signals (client-map-input.ts): the player dragged / zoomed the map themselves. */
-  panned: boolean;
-  zoomed: boolean;
-  /** The side panel (desktop) or mobile panel currently open, if any. */
-  openPanel: string | null;
-  activityDashboardOpen: boolean;
-  /** The new desktop HUD is active: the Activity dashboard is its Chronicle. */
-  hudV2: boolean;
-  /** Manifests the player has commissioned (state.techIds, excluding the tree root). */
-  manifestCount: number;
-  /**
-   * The next Manifest's Coin price (the catalog's, so it matches the Manifests screen) and the player's Coin.
-   * Absent before the catalog arrives: the commission step then doesn't wait.
-   */
-  manifestPrice?: { cost: number; coin: number };
-  /** The Industrial Tooling Module has been commissioned (it may still be on its way to the AFC). */
-  manufactoryResearched: boolean;
-  /** The Industrial Tooling Module is installed on an active AFC, so a Manufactory can be built (hideTechLockedTileAction). */
-  manufactoryUnlocked: boolean;
-  /** An AFC upgrade is ready to install (a Manifest unlocked a tier and nothing is installed there yet): client-afc-upgrade-ready.ts. */
-  afcUpgradeReady: boolean;
-  /** The player has installed at least one AFC upgrade. */
-  afcUpgradeInstalled: boolean;
-  /** At least one FOOD slot is free: the Manufactory needs one (structure-slots.ts). */
-  foodSlotFree: boolean;
-  ownsBuiltStructure: boolean;
-  /** The player owns (or is building) a Relay Beacon. */
-  ownsRelayBeacon: boolean;
-  /** The best tile for a Relay Beacon that adds the most new reach (client-relay-beacon-site.ts), if any. A function: computed only when a step asks. */
-  beaconSite: () => { x: number; y: number } | undefined;
-  /** The player's garrisoned town tiles: where a Manufactory goes. */
-  buildTargetTiles: ReadonlyArray<{ x: number; y: number }>;
-  /** The player has seen another House's territory (not Planetary Defense): client-met-players.ts. */
-  rivalHouseMet: boolean;
-  /** Diplomacy panel/screen open, or a truce or alliance offered or in force. */
-  diplomacyUsed: boolean;
-  /** Mustering unlocks on first contact with Planetary Defense or a rival House (client-muster-unlock.ts). */
-  musterUnlocked: boolean;
-  ownsMusterFlag: boolean;
-  musterTargetTiles: ReadonlyArray<{ x: number; y: number }>;
-  /** An attack the player ordered is under way (parked on a flag, in flight or resolving). */
-  attackLaunched: boolean;
-  /** Planetary Defense or rival tiles touching the player's land, allies and truce partners left out. A function: computed only when a step asks. */
-  attackTargetTiles: () => ReadonlyArray<{ x: number; y: number }>;
-  /** How far the first truce has got (tutorial-guide-contest-input.ts). */
-  truceStage: GuideTruceStage;
-  /** The player's manpower and cap: the last step tells a player at or over the cap to spend, not to wait. */
-  manpower?: { current: number; cap: number };
-  /** The scout drone: ready to launch, in the air, or no AFC to launch from (tutorial-guide-explore-target.ts). */
-  scout: GuideScoutStatus;
-  /** Unexplored ground near home to send the drone toward; undefined when all of it has been seen. A function: computed only when a step asks. */
-  exploreTarget: () => { x: number; y: number } | undefined;
-  /** Distinct drone flights this session (capped at GUIDE_EXPLORE_MAX_FLIGHTS). */
-  scoutFlights: number;
-  /** The nearest unowned town while the player holds none and it is still in fog (state.guideTownLead). */
-  townLead?: { x: number; y: number };
-  /** Drone charges still missing to fly the whole way to townLead (0 when enough are ready). */
-  townLeadChargesShort?: number;
-  /** The nearest unowned town is more than one drone leg away: no lead to fly to, the player is probably on an island. */
-  townLeadFar?: boolean;
-  /** With townLeadFar and no dock on the player's land: the nearest dock that may be on it (tutorial-guide-dock-lead.ts). */
-  dockLead?: GuideDockLead;
-  /** The player's land is a fully seen island (not just a far town lead): the copy may say so. */
-  islandSealed?: boolean;
-  /** The dock to steer to on an island (tutorial-guide-island-dock.ts). */
-  islandDock?: GuideIslandDock;
-  /** Home is known and every tile within the search radius has been seen: nothing left for Explore to point at. */
-  nothingToExplore: () => boolean;
-};
+export type { GuideInput } from "./tutorial-guide-input-types.js";
+export type { GuidePath } from "./tutorial-guide-paths.js";
 
-export type GuideChapterId = "look" | "foothold" | "reach" | "manpower" | "manifest" | "afc" | "build" | "contest" | "diplomacy" | "turn";
+export type GuideChapterId = "look" | "foothold" | "reach" | "manpower" | "manifest" | "afc" | "build" | "diplomacy" | "turn" | "choice" | "contest" | "grow";
 
 export type GuideStepDef = {
   id: string;
@@ -134,7 +61,7 @@ export type GuideStepDef = {
   /** Shown instead of the title while the step is not available yet. */
   waitingNote?: string | ((input: GuideInput) => string);
   /** While this step waits, Finish isn't offered: the wait ends by itself (e.g. saving up Coin), unlike meeting a rival. */
-  waitBlocksFinish?: boolean;
+  waitBlocksFinish?: boolean | ((input: GuideInput) => boolean);
   highlight?: (input: GuideInput) => ReadonlyArray<{ x: number; y: number }>;
   anchor?: GuideAnchorId | ((input: GuideInput) => GuideAnchorId);
   /** Resource icons the card shows as "Look for", so the player knows what the target looks like on the map. */
@@ -149,6 +76,10 @@ export type GuideStepDef = {
    * does not tick it.
    */
   doneIfLaterStepDone?: boolean;
+  /** Belongs to one of the guide's two endings (tutorial-guide-paths.ts): counted and shown only on that path. */
+  path?: GuidePath;
+  /** The card offers the two paths as buttons instead of Finish (an acknowledge step). */
+  choice?: boolean;
 };
 
 export const GUIDE_CHAPTER_TITLES: Record<GuideChapterId, string> = {
@@ -159,9 +90,13 @@ export const GUIDE_CHAPTER_TITLES: Record<GuideChapterId, string> = {
   manifest: "Manifests",
   afc: "AFC upgrade",
   build: "Build",
-  contest: "Contest",
   diplomacy: "Diplomacy",
-  turn: "Your turn"
+  turn: "Your turn",
+  // The last chapter (owner decision 2026-11-28): the scout drone finds an Insurgent camp and the player takes it.
+  // The two endings the player picks between (owner decision 2026-11-28): tutorial-guide-paths.ts.
+  choice: "What next?",
+  contest: "First battle",
+  grow: "Grow your town"
 };
 
 
@@ -169,13 +104,6 @@ const truceTitle = (i: GuideInput): string => {
   if (i.truceStage === "incoming") return "A rival offers a truce: tap Accept";
   if (i.truceStage === "offered") return "Truce offered: waiting for their answer";
   return "Tap a rival House, pick Truce 12h, then send it";
-};
-
-const buildFirstTitle = (i: GuideInput): string => {
-  if (needsTownForBuild(i)) return `A Manufactory needs a town. ${townTitle(i)}`;
-  return i.manufactoryUnlocked
-    ? "Tap your marked town and build a Manufactory"
-    : "Your Industrial Tooling Module is docking at your AFC: then build a Manufactory on your marked town";
 };
 
 /** True while the guide is on a Manifest step: the Manifest screens mark RECOMMENDED_FIRST_MANIFEST_ID as the guide's pick. */
@@ -219,10 +147,11 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
   {
     id: "foothold-take-food",
     chapter: "foothold",
-    title: foodTitle,
-    why: (i) => foodCopy(i).why,
-    isDone: (i) => i.checklist.foodExpanded,
-    highlight: targetHighlights("food"),
+    title: footholdFoodTitle,
+    why: footholdFoodWhy,
+    // Or a Farm Plot answers it, or nothing is left to ask for: food steps never loop (tutorial-guide-food-fallback.ts).
+    isDone: footholdFoodDone,
+    highlight: (i) => guideFoodStepHighlights(i, "foothold-take-food"),
     lookFor: FOOD_ICONS
   },
   {
@@ -286,59 +215,31 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
   {
     id: "build-food-slot",
     chapter: "build",
-    title: (i) => `A Manufactory needs a free food slot. ${foodCopy(i).title}`,
-    why: (i) => `All your food slots are in use. ${foodCopy(i).why}${needsTownForBuild(i) ? "" : " No food nearby? Build a Farm Plot by your town with manpower."}`,
+    title: foodSlotTitle,
+    why: foodSlotWhy,
     // A free slot only counts once the Manufactory is reachable, so a spare slot a Relay Beacon
     // later uses up isn't ticked off early. Skipped when the player chose another Manifest.
-    isDone: (i) => (i.manufactoryResearched && i.foodSlotFree) || i.ownsBuiltStructure || otherManifestChosen(i),
+    // Or nothing is left to ask for (no food in reach, no plot, its one drone flight spent): it ends rather than loops.
+    isDone: (i) => (i.manufactoryResearched && i.foodSlotFree) || i.ownsBuiltStructure || otherManifestChosen(i) || foodSlotExhausted(i),
     isAvailable: (i) => i.manufactoryResearched,
     waitingNote: "Commission the Industrial Tooling Module to unlock the Manufactory.",
-    highlight: targetHighlights("food"),
+    highlight: (i) => guideFoodStepHighlights(i, "build-food-slot"),
     lookFor: FOOD_ICONS
   },
   {
     id: "build-first",
     chapter: "build",
     title: buildFirstTitle,
-    why: (i) =>
-      needsTownForBuild(i)
-        ? townWhy(i)
-        : "Build it on your town or right next to it. It earns coin.",
+    why: buildFirstWhy,
     isDone: (i) => i.ownsBuiltStructure || otherManifestChosen(i),
     isAvailable: (i) => i.manufactoryResearched,
     waitingNote: "Commission the Industrial Tooling Module to unlock the Manufactory.",
-    highlight: (i) => (needsTownForBuild(i) ? targetHighlights("town")(i) : i.buildTargetTiles)
-  },
-  {
-    id: "contest-muster",
-    chapter: "contest",
-    title: () => "Raise a muster flag on a marked border tile",
-    why: "A flag gathers manpower so you can attack.",
-    isDone: (i) => i.ownsMusterFlag,
-    isAvailable: (i) => i.musterUnlocked,
-    waitingNote: "Explore to find Insurgents or a rival House: this starts when you meet one.",
-    highlight: (i) => i.musterTargetTiles,
-    // The Stage Muster button once a tile is picked, then the first-flag confirm sheet's button.
-    anchor: "muster"
-  },
-  {
-    // After the flag, the attack it pays for: raising a flag alone left players waiting for something to happen.
-    id: "contest-attack",
-    chapter: "contest",
-    title: () => "Tap a marked enemy tile, then Launch Attack",
-    why: "Your flag's manpower pays for the attack. Win and the tile is yours.",
-    isDone: (i) => i.attackLaunched,
-    // Waits until an enemy tile touches your land: an enemy seen only across neutral
-    // land has nothing to attack yet, and an always-available step would block Finish.
-    isAvailable: (i) => i.musterUnlocked && i.attackTargetTiles().length > 0,
-    waitingNote: "Expand until an enemy tile borders your land: this starts then.",
-    highlight: (i) => i.attackTargetTiles(),
-    anchor: "attack"
+    highlight: buildFirstHighlight
   },
   {
     id: "diplomacy-truce",
     chapter: "diplomacy",
-    title: (i) => `A rival House is near: open ${i.hudV2 ? "Diplomacy" : "Allies"}`,
+    title: () => "A rival House is near: open Diplomacy",
     why: "A truce stops a neighbour attacking you while you grow.",
     // Opening the panel before meeting anyone doesn't count: there was no one to offer a truce to.
     isDone: (i) => i.rivalHouseMet && i.diplomacyUsed,
@@ -359,6 +260,17 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     anchor: (i) => (i.truceStage === "incoming" ? "truceAccept" : "truce")
   },
   {
+    id: "diplomacy-alliance",
+    chapter: "diplomacy",
+    title: (i) => `Tap a rival House, then ${allianceTreatyLabel(i.allianceStanding)}`,
+    // Owner, 2026-11-29: every bond is fealty with one liege; the sender picks Swear (be sworn) or Demand (be liege).
+    why: "Swear fealty and they become your liege; demand it and you become theirs. Liege and sworn House can't attack each other.",
+    isDone: (i) => i.rivalHouseMet && i.allianceSeen,
+    isAvailable: (i) => i.rivalHouseMet,
+    waitingNote: "Explore to find a rival House: this starts when you meet one.",
+    anchor: "diplomacy"
+  },
+  {
     id: "turn-activity",
     chapter: "turn",
     title: (i) => (i.hudV2 ? "Open the Chronicle" : "Open the Activity dashboard"),
@@ -366,18 +278,26 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     isDone: (i) => i.activityDashboardOpen,
     anchor: "activity"
   },
+  // The player picks how the guide ends (tutorial-guide-paths.ts): First battle or Grow your town.
+  GUIDE_CHOICE_STEP,
+  // First battle (tutorial-guide-camp-steps.ts).
+  ...GUIDE_CAMP_STEPS,
   {
     id: "turn-finish",
     chapter: "turn",
     title: () => turnFinishTitle(),
     why: (i) => turnFinishWhy(i.manpower),
     isDone: () => false,
-    acknowledge: true
-  }
+    acknowledge: true,
+    path: "battle"
+  },
+  // Grow your town (tutorial-guide-grow-steps.ts), ending on its own Finish.
+  ...GUIDE_GROW_STEPS
 ];
 
 export type GuideView =
-  | { kind: "done" }
+  /** `newlyCompleted`: steps this evaluation found done (the last ones), for the caller to persist as on a step view. */
+  | { kind: "done"; newlyCompleted: string[] }
   | {
       kind: "step";
       step: GuideStepDef;
@@ -388,6 +308,8 @@ export type GuideView =
       chapterCount: number;
       completedCount: number;
       totalCount: number;
+      /** One line above the step's own, set by the controller (tutorial-guide.ts): a food step that just ended. */
+      note?: string;
       /** Steps already finished that the caller should persist. */
       newlyCompleted: string[];
       highlightTiles: ReadonlyArray<{ x: number; y: number }>;
@@ -397,7 +319,15 @@ export type GuideView =
       waiting: boolean;
       /** Chapters before this step that wait on something (a first contact, a docking Manifest): the guide comes back to them. */
       laterChapterTitles: string[];
+      /**
+       * On the choice card: the path to suggest first (Grow your town when no camp is in reach), and how many steps
+       * each path adds to the total, shown on its button so the total's one change is announced.
+       */
+      choice?: { recommended: GuidePath; adds: Readonly<Record<GuidePath, number>> };
     };
+
+const pathStepCount = (path: GuidePath): number => GUIDE_STEPS.filter((s) => s.path === path).length;
+const PATH_STEP_COUNTS: Readonly<Record<GuidePath, number>> = { battle: pathStepCount("battle"), grow: pathStepCount("grow") };
 
 const CHAPTER_ORDER = Object.keys(GUIDE_CHAPTER_TITLES) as GuideChapterId[];
 
@@ -429,15 +359,19 @@ const carriedBySavedProgress = (completed: ReadonlySet<string>): ReadonlySet<str
  */
 export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>): GuideView => {
   const carried = carriedBySavedProgress(completed);
-  const newlyCompleted = GUIDE_STEPS.filter((s) => !completed.has(s.id) && !s.acknowledge && (s.isDone(input) || carried.has(s.id))).map((s) => s.id);
-  const done = new Set([...completed, ...newlyCompleted]);
-  const remaining = GUIDE_STEPS.filter((s) => !done.has(s.id));
-  if (remaining.length === 0) return { kind: "done" };
+  // Only the shared steps and the chosen path's steps count (a second run: only its path's): the other path's steps neither tick nor show.
+  const path = activeGuidePath(completed);
+  const scope = guideRunSteps(GUIDE_STEPS, completed);
+  const newlyCompleted = scope.filter((s) => !completed.has(s.id) && !s.acknowledge && (s.isDone(input) || carried.has(s.id))).map((s) => s.id);
+  const done = new Set([...completed, ...newlyCompleted, ...(path ? [GUIDE_CHOICE_STEP_ID] : [])]);
+  const remaining = scope.filter((s) => !done.has(s.id));
+  if (remaining.length === 0) return { kind: "done", newlyCompleted };
   // An acknowledge step (Finish) is only offered once every other step left is
   // waiting on something the player may never meet (no Planetary Defense or
   // rival House nearby), so the guide can always be finished.
   const isAvailable = (s: GuideStepDef): boolean => s.isAvailable?.(input) ?? true;
-  const finishable = remaining.every((r) => isAvailable(r) || !r.waitBlocksFinish);
+  const blocksFinish = (s: GuideStepDef): boolean => (typeof s.waitBlocksFinish === "function" ? s.waitBlocksFinish(input) : Boolean(s.waitBlocksFinish));
+  const finishable = remaining.every((r) => isAvailable(r) || !blocksFinish(r));
   const available = remaining.find((s) => isAvailable(s) && (!s.acknowledge || (finishable && remaining.every((r) => r === s || !isAvailable(r)))));
   const step = available ?? remaining[0]!;
   const waiting = !available;
@@ -453,13 +387,14 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
     chapterTitle: GUIDE_CHAPTER_TITLES[step.chapter],
     chapterIndex: CHAPTER_ORDER.indexOf(step.chapter),
     chapterCount: CHAPTER_ORDER.length,
-    completedCount: GUIDE_STEPS.length - remaining.length,
-    totalCount: GUIDE_STEPS.length,
+    completedCount: scope.length - remaining.length,
+    totalCount: scope.length,
     newlyCompleted,
     waiting,
     laterChapterTitles,
     highlightTiles: waiting ? [] : (step.highlight?.(input) ?? []),
     ...(step.anchor && !waiting ? { anchor: typeof step.anchor === "function" ? step.anchor(input) : step.anchor } : {}),
-    ...(step.lookFor && !waiting ? { lookFor: step.lookFor } : {})
+    ...(step.lookFor && !waiting ? { lookFor: step.lookFor } : {}),
+    ...(step.choice && !waiting ? { choice: { recommended: recommendedGuidePath(input), adds: PATH_STEP_COUNTS } } : {})
   };
 };

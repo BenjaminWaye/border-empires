@@ -6,6 +6,7 @@ import type { GatewaySocialStore } from "../social-store/social-store.js";
 import type { SocialStateSink } from "../social-state/social-state.js";
 import type { SocialStoreSnapshot } from "../social-store/social-store.js";
 import type { DiplomacyMemoryPersistence } from "../ai-diplomacy-memory/ai-diplomacy-memory-writer.js";
+import { recordTreatyOfferInThread } from "../house-threads/house-thread-offers.js";
 
 export const buildSocialStateSink = (socialStore: GatewaySocialStore): SocialStateSink => ({
   ...(socialStore.commitAcceptedAlliance ? { commitAcceptedAlliance: socialStore.commitAcceptedAlliance.bind(socialStore) } : {}),
@@ -16,6 +17,7 @@ export const buildSocialStateSink = (socialStore: GatewaySocialStore): SocialSta
   saveTruceRequest: (request) => socialStore.saveTruceRequest(request),
   deleteTruceRequest: (requestId) => socialStore.deleteTruceRequest(requestId),
   addAlliance: (playerAId, playerBId, createdAt, fealty) => socialStore.addAlliance(playerAId, playerBId, createdAt, fealty),
+  ...(socialStore.setAllianceFealty ? { setAllianceFealty: socialStore.setAllianceFealty.bind(socialStore) } : {}),
   removeAlliance: (playerAId, playerBId) => socialStore.removeAlliance(playerAId, playerBId),
   saveAllianceBreak: (notice) => socialStore.saveAllianceBreak(notice),
   removeAllianceBreak: (playerAId, playerBId) => socialStore.removeAllianceBreak(playerAId, playerBId),
@@ -27,7 +29,11 @@ export const buildSocialStateSink = (socialStore: GatewaySocialStore): SocialSta
   saveTruceLockout: (playerId, lockoutUntil) => socialStore.saveTruceLockout(playerId, lockoutUntil),
   saveTruceBreak: (playerId, record) => socialStore.saveTruceBreak(playerId, record),
   saveOfferCooldown: (cooldown) => socialStore.saveOfferCooldown(cooldown),
-  saveDiplomacyHistory: (playerId, entry) => socialStore.saveDiplomacyHistory(playerId, entry),
+  // A truce or alliance offer also lands in the two Houses' message thread (house-thread-offers.ts).
+  saveDiplomacyHistory: (playerId, entry) => {
+    socialStore.saveDiplomacyHistory(playerId, entry);
+    recordTreatyOfferInThread(socialStore.houseThreads, playerId, entry);
+  },
   pruneExpired: (now) => socialStore.pruneExpired(now)
 });
 

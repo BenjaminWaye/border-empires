@@ -7,7 +7,7 @@ import { describeMapPrep } from "../client-map-prep/client-map-prep.js";
 import { PROFILE_NAME_MAX_LENGTH, readFoundingNameDraft, syncProfileNameCount } from "../client-profile-name-field/client-profile-name-field.js";
 import { sectorWaitlistButtonLabel } from "../client-sector-waitlist/client-sector-waitlist.js";
 import { freeEmpireColors, type EmpireColorsInUse } from "@border-empires/shared";
-import { colorsInUseFor, markClashingSwatches, syncColorClashNote } from "../client-color-clash/client-color-clash.js";
+import { colorsInUseFor, freeStartingColor, markClashingSwatches, syncColorClashNote, takeStaleColorRefusal } from "../client-color-clash/client-color-clash.js";
 
 export const setAuthStatus = (
   state: Pick<ClientState, "authError">,
@@ -52,27 +52,47 @@ export const syncColorSwatchButtons = (
 };
 
 export const syncAuthPanelState = (
-  state: Pick<ClientState, "profileSetupRequired" | "suggestedColors" | "me" | "playerColors" | "playerNames">,
+  state: Pick<ClientState, "profileSetupRequired" | "suggestedColors" | "me" | "playerColors" | "playerNames"> & Partial<Pick<ClientState, "authError">>,
   deps: {
     authEmailLinkSentTo: string;
     authPanelEl: HTMLElement;
     authEmailSentAddressEl: HTMLElement;
     authProfileColorEl: HTMLInputElement;
-    authColorPresetButtons: NodeListOf<HTMLButtonElement>;
+    authColorPresetButtons: NodeListOf<HTMLButtonElement> | HTMLButtonElement[];
     /** "Too close to X's colour" note under the custom colour; absent in tests without the panel. */
     authColorClashEl?: HTMLElement | null;
+    /** The status line under Enter the map: a colour refusal shown there is cleared once another colour is picked. */
+    authStatusEl?: HTMLElement | null;
   }
 ): void => {
   deps.authPanelEl.dataset.mode = state.profileSetupRequired ? "setup" : deps.authEmailLinkSentTo ? "sent" : "login";
   deps.authEmailSentAddressEl.textContent = deps.authEmailLinkSentTo;
+  // The colour picker only shows in setup mode. This runs on every HUD render,
+  // in game too, so checking colours for a hidden picker was pure cost
+  // (bug report bc313812). Entering setup runs it again with fresh colours.
+  if (!state.profileSetupRequired) return;
   const inUse = colorsInUseFor(state);
+  // Until the player picks (a swatch, the custom input or "Use this" set data-picked), never open on a refused colour
+  // (UI review 2026-11-30). The colour INIT gives (player.tileColor) is kept: the gateway already makes a provisional
+  // one free (init-color-fields.ts), and a stored one is accepted unchanged by SET_PROFILE.
+  const ownColor = state.playerColors.get(state.me);
+  if (deps.authProfileColorEl.dataset.picked !== "true" && deps.authProfileColorEl.value.toLowerCase() !== ownColor?.toLowerCase()) {
+    deps.authProfileColorEl.value = freeStartingColor(deps.authProfileColorEl.value, state.suggestedColors, inUse);
+  }
   syncColorSwatchButtons(deps.authColorPresetButtons, state.suggestedColors, deps.authProfileColorEl.value, inUse);
   // One tap on the suggestion applies it (playtest 2026-11-28: players typed "Try: #..." in by hand).
   const applySuggestion = (hex: string): void => {
     deps.authProfileColorEl.value = hex;
+    deps.authProfileColorEl.dataset.picked = "true";
     syncAuthPanelState(state, deps);
   };
-  syncColorClashNote(deps.authColorClashEl, deps.authProfileColorEl.value, inUse, state.playerColors.get(state.me), applySuggestion);
+  syncColorClashNote(deps.authColorClashEl, deps.authProfileColorEl.value, inUse, ownColor, applySuggestion);
+  const stale = takeStaleColorRefusal(deps.authProfileColorEl.value);
+  if (stale !== undefined && deps.authStatusEl && deps.authStatusEl.textContent === stale) {
+    if (state.authError === stale) state.authError = "";
+    deps.authStatusEl.textContent = "";
+    deps.authStatusEl.dataset.tone = "normal";
+  }
 };
 
 export const syncAuthOverlay = (

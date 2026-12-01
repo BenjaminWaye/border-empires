@@ -8,12 +8,12 @@ import { recordedFealtyStanding } from "../client-fealty/client-fealty-recorded.
 const endsPart = (card: PersonalActivityDiplomacyCard, nowMs: number): string =>
   typeof card.endsAt === "number" ? ` · ends ${relativeDayTimeLabel(card.endsAt, nowMs)}` : "";
 
-// An alliance row reads as fealty when the gateway recorded it so: the card
-// carries the offer's fealty from when it was sent (client-fealty-recorded.ts),
-// so the row never changes with sizes. A row from before that was recorded,
-// and a broken alliance, stay plain "alliance".
-const fealtyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, other: string, standing: FealtyStanding): string | undefined => {
-  if (standing === "ALLIANCE") return undefined;
+// Every alliance row reads as fealty (owner, 2026-11-29). The card carries
+// the offer's liege from when it was sent (client-fealty-recorded.ts), so the
+// row never changes with sizes. A row from before a liege was recorded, and a
+// broken bond, read as an oath of fealty without naming sides.
+const fealtyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, other: string, standing: FealtyStanding | undefined): string | undefined => {
+  if (!standing) return undefined;
   const swear = standing === "SWEAR";
   const byMe = card.byPlayerId === playerId;
   switch (card.event) {
@@ -32,14 +32,19 @@ const fealtyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, o
 
 // Timeline text for the gateway's truce/alliance rows. The live roster name
 // wins (a renamed player reads correctly); the card's own name is the
-// fallback for someone this client never saw.
-export const diplomacyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, playerNames: PlayerNameLookup, nowMs: number = Date.now()): string => {
+// fallback for someone this client never saw. The offer's note, if any, is
+// quoted after by diplomacyCardText below.
+const diplomacyEventText = (card: PersonalActivityDiplomacyCard, playerId: string, playerNames: PlayerNameLookup, nowMs: number): string => {
   const other = playerNames(card.counterpartyPlayerId) ?? card.counterpartyName;
   const fealty = fealtyCardText(card, playerId, other, recordedFealtyStanding(card.fealty, playerId, card.counterpartyPlayerId));
   if (fealty) return fealty;
   switch (card.event) {
-    case "TRUCE_OFFERED":
-      return `${other} offered you a truce${card.durationHours ? ` · ${card.durationHours}h` : ""}`;
+    case "TRUCE_OFFERED": {
+      const hours = card.durationHours ? ` · ${card.durationHours}h` : "";
+      return card.byPlayerId === playerId ? `You offered ${other} a truce${hours}` : `${other} offered you a truce${hours}`;
+    }
+    case "TRUCE_DECLINED":
+      return card.byPlayerId === playerId ? `You declined ${other}'s truce offer` : `${other} declined your truce offer`;
     case "TRUCE_STARTED":
       if (card.court) return `Court armistice with ${other} began${card.durationHours ? ` · ${card.durationHours}h` : ""}${endsPart(card, nowMs)}`;
       return `Truce with ${other} began${card.durationHours ? ` · ${card.durationHours}h` : ""}${endsPart(card, nowMs)}`;
@@ -50,14 +55,18 @@ export const diplomacyCardText = (card: PersonalActivityDiplomacyCard, playerId:
     case "TRUCE_BROKEN":
       return card.byPlayerId === playerId ? `You broke the truce with ${other}` : `${other} broke your truce`;
     case "ALLIANCE_OFFERED":
-      return card.byPlayerId === playerId ? `You offered ${other} an alliance` : `${other} offered you an alliance`;
+      return card.byPlayerId === playerId ? `You offered ${other} an oath of fealty` : `${other} offered you an oath of fealty`;
     case "ALLIANCE_DECLINED":
-      return card.byPlayerId === playerId ? `You declined ${other}'s alliance offer` : `${other} declined your alliance offer`;
+      return card.byPlayerId === playerId ? `You declined ${other}'s oath of fealty` : `${other} declined your oath of fealty`;
     case "ALLIANCE_FORMED":
-      return `Alliance with ${other} formed`;
+      return `Oath of fealty with ${other} sworn`;
     case "ALLIANCE_BROKEN":
-      return `Alliance with ${other} ended`;
+      return `Oath of fealty with ${other} broken`;
     default:
       return `Diplomacy with ${other} changed`;
   }
 };
+
+/** A Chronicle diplomacy row's text; an offer's note (plain text, escaped by the caller) is quoted after it. */
+export const diplomacyCardText = (card: PersonalActivityDiplomacyCard, playerId: string, playerNames: PlayerNameLookup, nowMs: number = Date.now()): string =>
+  `${diplomacyEventText(card, playerId, playerNames, nowMs)}${card.note ? ` · “${card.note}”` : ""}`;

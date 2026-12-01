@@ -10,6 +10,13 @@
 // the Explore menu. It is the nearest unexplored tile to home pushed further out
 // along the same line, so the flight crosses new ground instead of stopping one
 // tile past what the player already sees.
+//
+// Ground at the edge of land the player has seen comes first (first-15 playtest
+// round 2, 2026-11-28): every ring around home is the same distance away, and the
+// scan used to pick the first unexplored tile in scan order, so on a coast the
+// mark could sit beyond the shoreline and the drone found only open sea, twice.
+// Only seen terrain is read: an unexplored tile qualifies when a seen neighbour is
+// land, which says nothing about the fogged tile itself.
 
 import { tileKey, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { ScoutDroneFlight } from "@border-empires/shared";
@@ -23,7 +30,7 @@ export type GuideScoutStatus = "ready" | "out" | "none";
  * within a visit.
  */
 export const GUIDE_EXPLORE_SEARCH_RADIUS = 16;
-/** Flights the guide asks for before its town and food steps fall back to a Relay Beacon, so a target the drone can't reach (a rival border, open sea) can't loop forever. */
+/** Flights the guide asks for before its town step falls back to a Relay Beacon, so a target the drone can't reach (a rival border, open sea) can't loop forever. The food steps ask for one flight (tutorial-guide-food-explore.ts). */
 export const GUIDE_EXPLORE_MAX_FLIGHTS = 3;
 /** How far past the nearest unexplored tile the target sits, so one flight uncovers a useful strip. */
 export const GUIDE_EXPLORE_OVERSHOOT = 8;
@@ -35,13 +42,19 @@ export const guideScoutStatus = (flight: ScoutDroneFlight | undefined, hasAfc: b
   return hasAfc ? "ready" : "none";
 };
 
-/** Nearest unexplored tile to home, ring by ring (ties broken by scan order, so it is stable). */
-const nearestUnexplored = (isDiscovered: (x: number, y: number) => boolean, home: { x: number; y: number }): { dx: number; dy: number } | undefined => {
+const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+type Accept = (x: number, y: number) => boolean;
+
+/** Nearest unexplored tile to home that `accept` allows, ring by ring (ties broken by scan order, so it is stable). */
+const nearestUnexplored = (isDiscovered: Accept, home: { x: number; y: number }, accept: Accept = () => true): { dx: number; dy: number } | undefined => {
   for (let r = 1; r <= GUIDE_EXPLORE_SEARCH_RADIUS; r++) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        if (!isDiscovered(wrap(home.x + dx, WORLD_WIDTH), wrap(home.y + dy, WORLD_HEIGHT))) return { dx, dy };
+        const x = wrap(home.x + dx, WORLD_WIDTH);
+        const y = wrap(home.y + dy, WORLD_HEIGHT);
+        if (!isDiscovered(x, y) && accept(x, y)) return { dx, dy };
       }
     }
   }
@@ -53,10 +66,22 @@ const nearestUnexplored = (isDiscovered: (x: number, y: number) => boolean, home
  * GUIDE_EXPLORE_SEARCH_RADIUS of home has been seen. The pushed-out tile is
  * used only while it is itself unexplored; otherwise the nearest one.
  */
-export const guideExploreTarget = (discovered: ReadonlySet<string>, home: { x: number; y: number } | undefined): { x: number; y: number } | undefined => {
+export const guideExploreTarget = (
+  discovered: ReadonlySet<string>,
+  home: { x: number; y: number } | undefined,
+  /** Seen terrain: true for a discovered LAND tile. Without it, the nearest unexplored tile of any kind. */
+  isKnownLand?: Accept
+): { x: number; y: number } | undefined => {
   if (!home) return undefined;
   const isDiscovered = (x: number, y: number): boolean => discovered.has(tileKey(x, y));
-  const nearest = nearestUnexplored(isDiscovered, home);
+  const bordersKnownLand = (x: number, y: number): boolean =>
+    NEIGHBOURS.some(([dx, dy]) => {
+      const nx = wrap(x + dx, WORLD_WIDTH);
+      const ny = wrap(y + dy, WORLD_HEIGHT);
+      return isDiscovered(nx, ny) && isKnownLand!(nx, ny);
+    });
+  // Past the edge of seen land when there is one in range; otherwise (all seen land explored around), any fog.
+  const nearest = (isKnownLand ? nearestUnexplored(isDiscovered, home, bordersKnownLand) : undefined) ?? nearestUnexplored(isDiscovered, home);
   if (!nearest) return undefined;
   const distance = Math.max(Math.abs(nearest.dx), Math.abs(nearest.dy));
   const scale = Math.min(distance + GUIDE_EXPLORE_OVERSHOOT, GUIDE_EXPLORE_SEARCH_RADIUS) / distance;

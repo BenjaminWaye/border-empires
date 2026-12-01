@@ -30,18 +30,18 @@ describe("giftVerdict", () => {
         tone: "good",
         canSend: true,
         sendLabel: "Offer gift",
-        text: "Elin's opinion of you: +10 (still Cautious). About 96 more coin would make them Pleased, enough for an alliance. Gifts count for up to +25 in all and lose half their effect each day."
+        text: "Elin's opinion of you: +10 (still Cautious). About 96 more coin would make them Pleased, enough for an oath of fealty. Gifts count for up to +25 in all and lose half their effect each day."
       })
     );
-    expect(verdict(giving(195)).text).toBe("Elin's opinion of you: +20 (Cautious → Pleased). Pleased is enough for an alliance. Gifts count for up to +25 in all and lose half their effect each day.");
+    expect(verdict(giving(195)).text).toBe("Elin's opinion of you: +20 (Cautious → Pleased). Pleased is enough for an oath of fealty. Gifts count for up to +25 in all and lose half their effect each day.");
   });
 
   // Regression: a gift was sold as "enough for an alliance" while the AI already refused one on bloc size.
   it("doesn't promise an alliance the AI refuses for reasons opinion can't change", () => {
-    const refusal = "Elin won't join an alliance this large unless it clearly leads it: it won't help anyone else toward Diplomatic Dominance.";
+    const refusal = "Elin doesn't fear your realm enough to help it toward Diplomatic Dominance.";
     const refusing = { ...elin, allianceRefusal: refusal };
     expect(verdict(giving(195), undefined, refusing).text).toBe(
-      `Elin's opinion of you: +20 (Cautious → Pleased). Gifts won't win an alliance right now: ${refusal} Gifts count for up to +25 in all and lose half their effect each day.`
+      `Elin's opinion of you: +20 (Cautious → Pleased). Gifts won't win their oath right now: ${refusal} Gifts count for up to +25 in all and lose half their effect each day.`
     );
     expect(verdict(giving(100), undefined, refusing).text).not.toContain("enough for an alliance");
   });

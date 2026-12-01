@@ -58,6 +58,21 @@ describe("first enemy contact unlocks mustering", () => {
     applyGatewayTileDeltaBatch(deps, [{ x: 5, y: 5, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "BARBARIAN" }]);
 
     expect(isMusterUnlocked("a@example.com", "season-1")).toBe(true);
+    expect(deps.state.discoveryTipQueue).toContain("BARBARIAN");
+  });
+
+  // Regression (first-15 r4, pt-warlord): Insurgents taking a known tile fired "First Contact!", while Diplomacy
+  // said "Empires you've met · 0" and no envoy came. Only a House's land is a first contact.
+  it("keeps First Contact for a House, even after Insurgents unlocked mustering", () => {
+    stubWindowStorage();
+    const deps = createDeps();
+    deps.state.tiles.set("5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER" });
+
+    applyGatewayTileDeltaBatch(deps, [{ x: 5, y: 5, ownerId: "barbarian-1", ownershipState: "BARBARIAN" }]);
+    expect(isMusterUnlocked("a@example.com", "season-1")).toBe(true);
+    expect(deps.state.discoveryTipQueue).not.toContain("ENEMY_EMPIRE");
+
+    applyGatewayTileDeltaBatch(deps, [{ x: 9, y: 9, terrain: "LAND", ownerId: "rival-1", ownershipState: "SETTLED" }]);
     expect(deps.state.discoveryTipQueue).toContain("ENEMY_EMPIRE");
   });
 
@@ -138,5 +153,18 @@ describe("first enemy contact unlocks mustering from the initial bootstrap snaps
     });
 
     expect(isMusterUnlocked("a@example.com", "season-1")).toBe(true);
+    expect(deps.state.discoveryTipQueue).not.toContain("ENEMY_EMPIRE");
+  });
+
+  it("finds a House behind Insurgent land in the initial snapshot", () => {
+    stubWindowStorage();
+    const deps = createDeps("me");
+    applyGatewayInitialState(deps, {
+      tiles: [
+        { x: 2, y: 2, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "BARBARIAN" },
+        { x: 3, y: 3, terrain: "LAND", ownerId: "rival-1", ownershipState: "SETTLED" }
+      ]
+    });
+    expect(deps.state.discoveryTipQueue).toContain("ENEMY_EMPIRE");
   });
 });

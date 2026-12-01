@@ -3,127 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 
 import { aiDiplomacyAnnouncements, createSeededAiDiplomacyResponder, memoizeWithTtl } from "./seeded-ai-diplomacy-responder.js";
-import type { SocialAllianceRequest, SocialTruceRequest } from "../social-state/social-state.js";
-import type { AiDiplomacyContext } from "../ai-diplomacy-stance/ai-diplomacy-evaluation.js";
-
-const NOW = 10_000_000;
-const quietContext = (overrides: Partial<AiDiplomacyContext["memory"]> = {}, context: Partial<AiDiplomacyContext> = {}): AiDiplomacyContext => ({
-  requesterBrokeTruceWithAi: false,
-  requesterTruceBreaksWithOthers: 0, requesterBrokeAllianceWithAi: false,
-  memory: {
-    tilesTakenFromAi: 0,
-    tilesTakenByAi: 0,
-    battles: 0,
-    truceDeals: 0,
-    goodwillCoin: 0,
-    lastPlayerAttackAt: undefined,
-    lastCombatAt: undefined,
-    aiAlreadyPaidThisWar: false,
-    ...overrides
-  },
-  now: NOW,
-  alliesOf: () => [],
-  requesterAlliesAtWarWithAi: [],
-  ...context
-});
-
-const AI_ID = "ai-1";
-const HUMAN_ID = "human-1";
-/** Fought a day ago (outside the 6h war window): neighbours still pay the 12h neighbour price. */
-const foughtLately = () => quietContext({ lastCombatAt: NOW - 12 * 60 * 60_000, lastPlayerAttackAt: NOW - 12 * 60 * 60_000 });
-
-const baseRequest: SocialTruceRequest = {
-  id: "req-1",
-  fromPlayerId: HUMAN_ID,
-  toPlayerId: AI_ID,
-  createdAt: 0,
-  expiresAt: 999_999,
-  durationHours: 24,
-  fromName: "Human",
-  toName: "Alden Vale"
-};
-
-const allianceRequest: SocialAllianceRequest = { id: "alliance-1", fromPlayerId: HUMAN_ID, toPlayerId: AI_ID, createdAt: 0, fromName: "Human", toName: "Alden Vale" };
-
-type SnapshotOptions = {
-  manpower: number;
-  manpowerCap?: number;
-  score?: number;
-  gold?: number;
-  incomePerMinute?: number;
-  tiles?: PlayerSubscriptionSnapshot["tiles"];
-  /** Leaderboard tile counts by player id (the alliance bloc-lead check reads these). */
-  leaderboardTiles?: Record<string, number>;
-};
-
-const snapshotFor = (playerId: string, options: SnapshotOptions): PlayerSubscriptionSnapshot =>
-  ({
-    playerId,
-    tiles: options.tiles ?? [],
-    player: {
-      manpower: options.manpower,
-      gold: options.gold ?? 0,
-      incomePerMinute: options.incomePerMinute ?? 1,
-      ...(options.manpowerCap !== undefined ? { manpowerCap: options.manpowerCap } : {})
-    },
-    ...(options.score !== undefined
-      ? {
-          worldStatus: {
-            leaderboard: {
-              selfOverall: { score: options.score },
-              overall: Object.entries(options.leaderboardTiles ?? {}).map(([id, tiles]) => ({ id, tiles }))
-            }
-          }
-        }
-      : {})
-  }) as unknown as PlayerSubscriptionSnapshot;
-
-// AI at (0,0) and the human at (1,0): their borders touch.
-const touchingTiles = [
-  { x: 0, y: 0, ownerId: AI_ID },
-  { x: 1, y: 0, ownerId: HUMAN_ID }
-] as PlayerSubscriptionSnapshot["tiles"];
-
-const okResult = () => ({ ok: true as const, notifyPlayerIds: [HUMAN_ID, AI_ID], payloadsByPlayerId: new Map<string, unknown[]>() });
-
-const makeDeps = (aiSnapshot: PlayerSubscriptionSnapshot | undefined, requesterSnapshot?: PlayerSubscriptionSnapshot, context = quietContext()) => {
-  const acceptTruce = vi.fn().mockResolvedValue(okResult());
-  const rejectTruce = vi.fn().mockReturnValue(okResult());
-  const acceptAlliance = vi.fn().mockResolvedValue(okResult());
-  const requestTruce = vi.fn().mockReturnValue(okResult());
-  const requestAlliance = vi.fn().mockReturnValue(okResult());
-  const rejectAlliance = vi.fn().mockReturnValue(okResult());
-  const syncAllianceToSimulation = vi.fn().mockResolvedValue(true);
-  const syncTruceToSimulation = vi.fn().mockResolvedValue(true);
-  return {
-    deps: {
-      seededAiPlayerIds: new Set([AI_ID]),
-      fetchPlayerSnapshot: async (playerId: string) => (playerId === AI_ID ? aiSnapshot : undefined),
-      requesterSnapshot: async () => requesterSnapshot,
-      diplomacyContext: () => context,
-      hasLiveSocket: () => false,
-      acceptTruce,
-      rejectTruce,
-      acceptAlliance,
-      rejectAlliance,
-      requestTruce,
-      requestAlliance,
-      syncPlayers: () => ({ payloadsByPlayerId: new Map() }),
-      fanoutPlayerPayloads: () => {},
-      recordGatewayEvent: () => {},
-      syncTruceToSimulation,
-      syncAllianceToSimulation
-    },
-    acceptTruce,
-    rejectTruce,
-    acceptAlliance,
-    rejectAlliance,
-    requestTruce,
-    requestAlliance,
-    syncTruceToSimulation,
-    syncAllianceToSimulation
-  };
-};
+import { NOW, quietContext, AI_ID, HUMAN_ID, foughtLately, baseRequest, allianceRequest, snapshotFor, touchingTiles, makeDeps } from "./seeded-ai-diplomacy-responder-test-helpers.js";
 
 describe("createSeededAiDiplomacyResponder truce offers", () => {
   // The AI only asks for what the requester actually holds: with nothing to
@@ -140,11 +20,12 @@ describe("createSeededAiDiplomacyResponder truce offers", () => {
     expect(acceptTruce).not.toHaveBeenCalled();
     expect(requestTruce).not.toHaveBeenCalled();
     // Neighbours the requester attacked yesterday, so Annoyed: 12h x 1.5 (24h truce) x 1.5 = 27h of 2 coin/min = 3240.
-    // The requester holds 10 coin and pledges all 60 coin/hour of spare income (worth 24h x 0.5 = 12 each, so 720): 2510 short.
+    // The decline names the shortfall against what was offered (nothing), not the requester's purse: first-15 r2
+    // pt-diplomat read "more than you can offer" while holding the coin, having chosen to offer less.
     expect(rejectTruce).toHaveBeenCalledWith(AI_ID, baseRequest.id, {
       announcementByPlayerId: {
         [HUMAN_ID]:
-          "Alden Vale declined your 24h truce offer. Alden Vale is wary of you and won't lower their guard on a contested border. Alden Vale wants about 2510 coin more than you can offer.",
+          "Alden Vale declined your 24h truce offer. Alden Vale is wary of you and won't lower their guard on a contested border. Alden Vale wants about 3240 coin more than you offered.",
         [AI_ID]: "You declined Human's 24h truce offer."
       },
       startCooldown: true,
@@ -335,25 +216,25 @@ describe("createSeededAiDiplomacyResponder alliance offers", () => {
 
     expect(rejectAlliance).not.toHaveBeenCalled();
     expect(acceptAlliance).toHaveBeenCalledWith(AI_ID, allianceRequest.id, {
-      [HUMAN_ID]: "Alden Vale accepted your alliance. Alden Vale fears your strength.",
-      [AI_ID]: "You accepted Human's alliance."
+      [HUMAN_ID]: "Alden Vale accepted your fealty. Alden Vale fears your strength.",
+      [AI_ID]: "You accepted Human's fealty."
     });
     expect(syncAllianceToSimulation).toHaveBeenCalledWith({ playerId: AI_ID, targetPlayerId: HUMAN_ID, allied: true });
   });
 
   // No size for the AI on its leaderboard: it can't tell whether it would lead the bloc, so it doesn't guess.
-  it("declines an alliance while its leaderboard can't vouch for its size", async () => {
-    const { deps, acceptAlliance, rejectAlliance } = makeDeps(
-      snapshotFor(AI_ID, { manpower: 800, manpowerCap: 1000, score: 100 }),
-      snapshotFor(HUMAN_ID, { manpower: 800, manpowerCap: 1000, score: 200 }),
-      quietContext({ goodwillCoin: 120 })
-    );
-
-    await createSeededAiDiplomacyResponder(deps).maybeAutoRespondToSeededAiAlliance(allianceRequest);
-
-    expect(acceptAlliance).not.toHaveBeenCalled();
-    expect(rejectAlliance).toHaveBeenCalledWith(AI_ID, allianceRequest.id, expect.objectContaining({
-      announcementByPlayerId: expect.objectContaining({ [HUMAN_ID]: expect.stringContaining("can't weigh up an alliance right now") })
+  // Owner 2026-11-30: a House swearing to the AI hands no one else the crown, so it needs no sizes to take an oath.
+  it("takes an oath while its leaderboard can't vouch for its size, but won't swear one", async () => {
+    const ai = () => snapshotFor(AI_ID, { manpower: 800, manpowerCap: 1000, score: 100 });
+    const human = () => snapshotFor(HUMAN_ID, { manpower: 800, manpowerCap: 1000, score: 200 });
+    const liege = makeDeps(ai(), human(), quietContext({ goodwillCoin: 120 }));
+    await createSeededAiDiplomacyResponder(liege.deps).maybeAutoRespondToSeededAiAlliance({ ...allianceRequest, fealty: { liegePlayerId: AI_ID } });
+    expect(liege.acceptAlliance).toHaveBeenCalled();
+    const sworn = makeDeps(ai(), human(), quietContext({ goodwillCoin: 120 }));
+    await createSeededAiDiplomacyResponder(sworn.deps).maybeAutoRespondToSeededAiAlliance({ ...allianceRequest, fealty: { liegePlayerId: HUMAN_ID } });
+    expect(sworn.acceptAlliance).not.toHaveBeenCalled();
+    expect(sworn.rejectAlliance).toHaveBeenCalledWith(AI_ID, allianceRequest.id, expect.objectContaining({
+      announcementByPlayerId: expect.objectContaining({ [HUMAN_ID]: expect.stringContaining("can't weigh up fealty right now") })
     }));
   });
 
@@ -397,7 +278,18 @@ describe("aiDiplomacyAnnouncements", () => {
     const names = { aiName: "Milo", requesterName: "Beejac" };
     expect(aiDiplomacyAnnouncements("truce", false, names, "Milo fears your strength.", 12).toRequester).toContain("declined");
     expect(aiDiplomacyAnnouncements("truce", true, names, "Milo fears your strength.", 12).toRequester).not.toContain("declined");
-    expect(aiDiplomacyAnnouncements("alliance", true, names, "Milo fears your strength.").toRequester).toBe("Milo accepted your alliance. Milo fears your strength.");
+    expect(aiDiplomacyAnnouncements("alliance", true, names, "Milo fears your strength.").toRequester).toBe("Milo accepted your fealty. Milo fears your strength.");
+    expect(aiDiplomacyAnnouncements("alliance", true, names, "Milo fears your strength.", undefined, undefined, false).toRequester).toBe("Milo swore fealty to you. Milo fears your strength.");
+    expect(aiDiplomacyAnnouncements("alliance", false, names, "Milo is wary.", undefined, undefined, false).toRequester).toBe("Milo declined to swear fealty to you. Milo is wary.");
+    expect(aiDiplomacyAnnouncements("alliance", false, names, "Milo is wary.").toRequester).toContain("declined");
+  });
+
+  it("never words a fealty answer as an alliance", () => {
+    const names = { aiName: "Milo", requesterName: "Beejac" };
+    for (const accepted of [true, false]) for (const aiIsLiege of [true, false]) {
+      const text = aiDiplomacyAnnouncements("alliance", accepted, names, "", undefined, undefined, aiIsLiege);
+      expect(`${text.toRequester} ${text.toAi}`).not.toMatch(/allian|\bally\b/i);
+    }
   });
 });
 

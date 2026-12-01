@@ -28,6 +28,18 @@ describe("Chronicle 24h summary", () => {
     expect(out).not.toContain("<span>towns</span>");
   });
 
+  // UI review 2026-11-28: a quiet day showed a red "−0 lost" and a green "+0 claimed".
+  it("shows zero tile counts as a plain neutral 0, without a sign", () => {
+    const out = html(timeline({}));
+    expect(out).toContain("<b class=\"v2c-neutral\">0</b><span>claimed</span>");
+    expect(out).toContain("<b class=\"v2c-neutral\">0</b><span>lost</span>");
+    expect(out).not.toContain("−0");
+    expect(out).not.toContain("+0");
+    const busy = html(timeline({ tilesClaimed: 3, tilesLost: 2 }));
+    expect(busy).toContain("<b class=\"v2c-gain\">+3</b><span>claimed</span>");
+    expect(busy).toContain("<b class=\"v2c-loss\">−2</b><span>lost</span>");
+  });
+
   it("says a rival's tally in words", () => {
     expect(rivalTallyText({ playerId: "astrid", tilesTaken: 1, tilesLost: 13, attacksRepelled: 2, attacksFailed: 0 }))
       .toBe("took 13 of your tiles · you took 1 tile · you held off 2 attacks");

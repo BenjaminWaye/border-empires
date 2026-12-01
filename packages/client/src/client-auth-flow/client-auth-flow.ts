@@ -94,7 +94,8 @@ export const createClientAuthFlow = (deps: AuthFlowDeps): ClientAuthFlow => {
       authEmailSentAddressEl: dom.authEmailSentAddressEl,
       authProfileColorEl: dom.authProfileColorEl,
       authColorPresetButtons: dom.authColorPresetButtons,
-      authColorClashEl: document.getElementById("auth-color-clash")
+      authColorClashEl: document.getElementById("auth-color-clash"),
+      authStatusEl: dom.authStatusEl
     });
 
   const setAuthBusy = (busy: boolean): void => {
@@ -366,6 +367,7 @@ export const createClientAuthFlow = (deps: AuthFlowDeps): ClientAuthFlow => {
           dom.authProfileNameEl.value = "";
           clearFoundingNameDraft();
           dom.authProfileColorEl.value = "#38b000";
+          if (dom.authProfileColorEl.dataset) delete dom.authProfileColorEl.dataset.picked; // the next account starts unpicked
           syncAuthOverlay();
           return;
         }

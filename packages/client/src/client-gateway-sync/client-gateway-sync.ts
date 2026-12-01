@@ -4,7 +4,9 @@ import type { Tile } from "../client-types.js";
 import { ensureTileYield } from "../yield-derivation/yield-derivation.js";
 import { applyCommonTileFields, recordTileRevisionChange, tileRevisionRelevantChange } from "../client-tile-merge/client-tile-merge.js";
 import { debugTileLog, debugTileLoggingEnabled, debugTileSnapshot, tileMatchesDebugKey } from "../client-debug/client-debug.js";
-import { enqueueDiscoveryTipForNewlySeenTile } from "../client-discovery-tips/client-discovery-tips.js"; import { unlockMusterOnEnemyContact } from "../client-muster-unlock/client-muster-unlock.js";
+import { enqueueDiscoveryTipForNewlySeenTile } from "../client-discovery-tips/client-discovery-tips.js";
+import { noteInitialMapLoaded, noteRivalTileSeen } from "../client-ai-envoy/client-ai-envoy-contact.js";
+import { firstContactTipPending, unlockMusterOnEnemyContact } from "../client-muster-unlock/client-muster-unlock.js";
 import { isMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
 import { clearResolvedIncomingAttack } from "../client-siege-tracking/client-siege-tracking.js";
 import {
@@ -436,16 +438,20 @@ export const applyGatewayInitialState = (
   // delta path. `musterUnlockPending` stops the per-tile localStorage check
   // once unlocked instead of re-reading storage for every remaining tile.
   const viewerSideIds = preserveExistingDiscoveredTiles ? new Set([deps.state.me, ...(deps.state.allies ?? [])].filter((id): id is string => Boolean(id))) : undefined;
+  // First Contact waits for a House's land even once Insurgents unlocked mustering (client-muster-unlock.ts).
+  let firstContactPending = firstContactTipPending(deps.state.authEmail, deps.state.discoveryTipQueue);
   let musterUnlockPending = !isMusterUnlocked(deps.state.authEmail, deps.state.bridgeDebugSeasonId);
   for (const tile of tiles) {
     const snapshotTile = viewerSideIds ? withReconnectSnapshotClears(tile, viewerSideIds) : tile;
     invalidatedTerrainCache = applyGatewayTileUpdate(deps, snapshotTile, true) || invalidatedTerrainCache;
-    if (musterUnlockPending) {
+    if (musterUnlockPending || firstContactPending) {
       const seenTile = deps.state.tiles.get(deps.keyFor(tile.x, tile.y));
-      unlockMusterOnEnemyContact(seenTile, deps.state.me, deps.state.authEmail, deps.state.discoveryTipQueue, deps.state.bridgeDebugSeasonId);
+      if (unlockMusterOnEnemyContact(seenTile, deps.state.me, deps.state.authEmail, deps.state.discoveryTipQueue, deps.state.bridgeDebugSeasonId)) firstContactPending = false;
       musterUnlockPending = !isMusterUnlocked(deps.state.authEmail, deps.state.bridgeDebugSeasonId);
     }
+    noteRivalTileSeen(deps.state.tiles.get(deps.keyFor(tile.x, tile.y)), deps.state.me, deps.state.allies, { initial: true });
   }
+  noteInitialMapLoaded(); // the first full load's Houses are met already: no first-contact cards for them (client-ai-envoy-contact.ts)
   if (invalidatedTerrainCache) {
     deps.clearRenderCaches?.();
     deps.buildMiniMapBase?.();
@@ -465,6 +471,8 @@ export const applyGatewayTileDeltaBatch = (
     const wasKnown = deps.state.tiles.has(tileKey); const priorOwnerId = deps.state.tiles.get(tileKey)?.ownerId; // priorOwnerId: read before the merge, so an ownership FLIP (not just a first sighting) can also unlock mustering
     invalidatedTerrainCache = applyGatewayTileUpdate(deps, update) || invalidatedTerrainCache; const seenTile = deps.state.tiles.get(tileKey);
     if (!wasKnown && deps.state.discoveryTipQueue) enqueueDiscoveryTipForNewlySeenTile(deps.state.discoveryTipQueue, seenTile, deps.state.authEmail); if (seenTile?.ownerId !== priorOwnerId) unlockMusterOnEnemyContact(seenTile, deps.state.me, deps.state.authEmail, deps.state.discoveryTipQueue, deps.state.bridgeDebugSeasonId);
+    // First sighting of a rival House's land may bring its envoy (client-ai-envoy-contact.ts).
+    if (seenTile?.ownerId !== priorOwnerId) noteRivalTileSeen(seenTile, deps.state.me, deps.state.allies);
   }
   if (invalidatedTerrainCache) {
     deps.clearRenderCaches?.();

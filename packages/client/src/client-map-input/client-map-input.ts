@@ -1,9 +1,12 @@
 import { noteMapPress } from "../client-scout-drone/client-scout-drone-closing-press.js";
 import { noteGuideMapPanned, noteGuideMapZoomed } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { DOUBLE_TAP_ZOOM_STEP, MAX_ZOOM, MIN_ZOOM } from "../client-constants.js";
+import { noteZoomOutAttempt } from "../client-world-map/client-world-map-hint.js";
 import { deltaYInPixels, zoomStepFor } from "../client-map-zoom-step/client-map-zoom-step.js";
 import type { initClientDom } from "../client-dom.js";
-import { bindMinimapDrag } from "../client-map-input-minimap-drag.js";
+import { bindMinimapDrag } from "../client-minimap/client-minimap-drag.js";
+import { openWorldMap } from "../client-world-map/client-world-map.js";
+import { mapOverview } from "../client-hud-v2/client-hud-v2-overlays.js";
 import { persistentAlertLocatorAt } from "../client-persistent-alerts/client-persistent-alerts.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -140,7 +143,9 @@ export const bindClientMapInput = (state: ClientState, deps: BindClientMapInputD
     wrapX: deps.wrapX,
     wrapY: deps.wrapY,
     requestViewRefresh: deps.requestViewRefresh,
-    maybeRefreshForCamera: deps.maybeRefreshForCamera
+    maybeRefreshForCamera: deps.maybeRefreshForCamera,
+    onTap: () => openWorldMap(),
+    panOnPress: () => mapOverview.open
   });
 
   deps.canvas.addEventListener("click", (ev) => {
@@ -183,6 +188,7 @@ export const bindClientMapInput = (state: ClientState, deps: BindClientMapInputD
     pendingWheelPixels = 0;
     if (pixels === 0) return;
     noteGuideMapZoomed();
+    noteZoomOutAttempt(state.zoom, pixels > 0, MIN_ZOOM); // the world map nudge (client-world-map-hint.ts)
     state.zoom = zoomStepFor({ zoom: state.zoom, deltaY: pixels, deltaMode: 0, minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM });
   };
 
@@ -420,6 +426,7 @@ export const bindClientMapInput = (state: ClientState, deps: BindClientMapInputD
         if (!a || !b) return;
         const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
         const factor = d / Math.max(1, pinchStart.distance);
+        noteZoomOutAttempt(state.zoom, pinchStart.zoom * factor < MIN_ZOOM, MIN_ZOOM);
         state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(pinchStart.zoom * factor)));
         noteGuideMapZoomed();
       }

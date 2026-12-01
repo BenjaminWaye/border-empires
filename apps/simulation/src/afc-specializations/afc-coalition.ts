@@ -33,7 +33,7 @@ export function afcAlliedLevyShare(player: Pick<DomainPlayer, "techIds" | "domai
 }
 
 export const AFC_ENVOY_SOURCE_LABEL = "Envoy Accreditation";
-export const AFC_LEVY_SOURCE_LABEL = "Allied Levies";
+export const AFC_LEVY_SOURCE_LABEL = "Sworn Levies";
 export function afcEnvoyIncomeInSnapshot(snapshot: { economyBreakdown?: { GOLD: { sources: readonly { label: string; amountPerMinute: number }[] } } }): number {
   return snapshot.economyBreakdown?.GOLD.sources.find(row => row.label === AFC_ENVOY_SOURCE_LABEL)?.amountPerMinute ?? 0;
 }

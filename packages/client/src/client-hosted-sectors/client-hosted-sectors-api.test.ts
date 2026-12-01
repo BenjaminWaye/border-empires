@@ -18,6 +18,13 @@ describe("hosting API client", () => {
     expect(listed).toEqual({ ok: true, sectors: [{ sectorId: "s-abc", state: "open", role: "member", options: { mapStyle: "continents", mapSize: "standard" }, members: 2, humanPlaces: 40, delayed: false }] });
   });
 
+  it("keeps the board the service read for a sector, and drops one that is not a board", async () => {
+    const board = { ok: true, status: "active", houses: 4, maxHouses: 50, full: false, noLandingSite: false };
+    const fetchImpl = vi.fn(async () => reply(200, { ok: true, sectors: [{ ...SECTOR, board }, { ...SECTOR, sectorId: "s-def", board: { houses: "many" } }] }));
+    const listed = await makeApi(fetchImpl as unknown as typeof fetch).listSectors();
+    expect(listed.ok && listed.sectors.map((sector) => sector.board?.houses)).toEqual([4, undefined]);
+  });
+
   it("asks for nothing when signed out", async () => {
     const fetchImpl = vi.fn();
     expect(await makeApi(fetchImpl as unknown as typeof fetch, false).listSectors()).toMatchObject({ ok: false, code: "UNAUTHORIZED" });

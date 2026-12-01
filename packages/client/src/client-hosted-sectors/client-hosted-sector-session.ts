@@ -68,6 +68,18 @@ export const isAllowedHostedSectorWsUrl = (wsUrl: string, pageIsLocal: boolean, 
   }
 };
 
+/** A sector's public board address, from the hosting service: read before entering, so it gets the same host check (no ticket is sent). */
+export const isAllowedHostedSectorBoardUrl = (boardUrl: string, pageIsLocal: boolean, sectorId: string): boolean => {
+  try {
+    const url = new URL(boardUrl);
+    if (url.pathname !== "/sector/board" || url.search !== "" || url.username !== "" || url.password !== "") return false;
+    if (pageIsLocal) return url.protocol === "http:" || url.protocol === "https:";
+    return url.protocol === "https:" && url.hostname === `${sectorId}${HOSTED_SECTOR_HOST_SUFFIX}` && url.port === "";
+  } catch {
+    return false;
+  }
+};
+
 /** False when the browser refuses to store it (storage blocked or full). */
 export const stashHostedSectorSession = (session: HostedSectorSession, storage: StorageLike | undefined): boolean => {
   try {

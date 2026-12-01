@@ -97,17 +97,31 @@ export const empireColorChecker = (inUse: EmpireColorsInUse) => {
 export const empireColorRejection = (hex: string, inUse: EmpireColorsInUse): EmpireColorRejection | undefined =>
   empireColorChecker(inUse).rejection(hex);
 
-/** Up to `count` free colours to offer as swatches: palette order first, then every other candidate. */
-export const freeEmpireColors = (count: number, inUse: EmpireColorsInUse): string[] => {
-  const checker = empireColorChecker(inUse);
-  if (checker.isFull()) return checker.leastClashing().slice(0, count);
-  const { isFree } = checker;
+/**
+ * The first `count` of `ordered` that look different from each other: a colour closer than
+ * MIN_EMPIRE_COLOR_DELTA_E to one already taken is skipped, as two empires that close would be. First-15
+ * playtest round 3 (pt-diplomat): the picker offered two identical magentas and two near-identical greens.
+ */
+const distinctColors = (ordered: Iterable<string>, count: number, keep: (hex: string) => boolean = () => true): string[] => {
   const result: string[] = [];
-  for (const hex of allEmpireColorCandidates()) {
+  const labs: Lab[] = [];
+  for (const hex of ordered) {
     if (result.length >= count) break;
-    if (isFree(hex)) result.push(hex);
+    if (!keep(hex)) continue;
+    const lab = labOf(hex);
+    if (labs.some((other) => ciede2000Lab(lab, other) < MIN_EMPIRE_COLOR_DELTA_E)) continue;
+    result.push(hex);
+    labs.push(lab);
   }
   return result;
+};
+
+/** Up to `count` free colours to offer as swatches, no two alike: palette order first, then every other candidate. */
+export const freeEmpireColors = (count: number, inUse: EmpireColorsInUse): string[] => {
+  const checker = empireColorChecker(inUse);
+  if (checker.isFull()) return distinctColors(checker.leastClashing(), count);
+  const { isFree } = checker;
+  return distinctColors(allEmpireColorCandidates(), count, isFree);
 };
 
 const rgbDistance = (a: string, b: string): number => {

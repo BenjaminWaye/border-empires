@@ -6,8 +6,13 @@ import {
   swapDiplomacyTerms,
   truceNeedsTownReturn,
   describeDiplomacyTermsForRecipient,
+  fealtyStandingOfSender,
+  hasLiege,
+  type AllianceFealty,
   type DiplomacyTerms
 } from "@border-empires/shared";
+import { aiIsLiegeOf, evaluationForFealtySide } from "../ai-diplomacy-stance/ai-fealty-side.js";
+import { fealtyAnswerLines } from "../alliance-fealty/fealty-answer-lines.js";
 import type { AiDiplomacySnapshot } from "../ai-diplomacy-stance/ai-diplomacy-stance-input.js";
 
 import { evaluateAiDiplomacy, type AiDiplomacyContextSource } from "../ai-diplomacy-stance/ai-diplomacy-evaluation.js";
@@ -114,9 +119,15 @@ export const aiDiplomacyAnnouncements = (
   names: { aiName: string; requesterName: string },
   reason: string,
   durationHours?: number,
-  extendsTruce?: boolean
+  extendsTruce?: boolean,
+  /** An alliance (fealty) offer: whether the AI would be liege. Omitted: liege, the one side there was before 2026-11-29. */
+  aiIsLiege = true
 ): { toRequester: string; toAi: string } => {
-  const offer = kind === "truce" ? `${durationHours ? `${durationHours}h ` : ""}truce${extendsTruce ? " extension" : ""}` : "alliance";
+  if (kind === "alliance") {
+    const lines = fealtyAnswerLines({ proposerName: names.requesterName, answererName: names.aiName, answererIsLiege: aiIsLiege, accepted });
+    return { toRequester: `${lines.toProposer} ${reason}`, toAi: lines.toAnswerer };
+  }
+  const offer = `${durationHours ? `${durationHours}h ` : ""}truce${extendsTruce ? " extension" : ""}`;
   if (accepted) {
     return {
       toRequester: `${names.aiName} accepted your ${offer}. ${reason}`,
@@ -141,6 +152,8 @@ type PendingOffer = {
   durationHours?: 12 | 24;
   terms?: DiplomacyTerms;
   extendsTruce?: true;
+  /** An alliance offer's liege on record: the AI prices the side it would take. */
+  fealty?: AllianceFealty;
 };
 
 type Decision =
@@ -149,7 +162,8 @@ type Decision =
   | { kind: "counter"; reason: string; terms: DiplomacyTerms };
 
 export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponderDeps): SeededAiDiplomacyResponder => {
-  const decide = (offer: PendingOffer, aiName: string, evaluation: ReturnType<typeof evaluateAiDiplomacy>): Decision => {
+  const decide = (offer: PendingOffer, aiName: string, evaluated: ReturnType<typeof evaluateAiDiplomacy>): Decision => {
+    const evaluation = evaluated && offer.kind === "alliance" ? evaluationForFealtySide(evaluated, aiIsLiegeOf(offer.fealty, offer.toPlayerId)) : evaluated;
     if (!evaluation) return { kind: "decline", reason: UNAVAILABLE_REASON(aiName), startCooldown: false };
     const { requesterHoldings, reason } = evaluation;
     // An extension is priced like a new truce, but the AI never pays for one (extensionPricing).
@@ -163,13 +177,16 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
     const verdict = evaluateAiOffer(pricing, offer.kind, duration, terms);
     if (verdict.accepts) return { kind: "accept", reason };
     if (!verdict.accepts && verdict.reason === "aiWontPay") {
-      return { kind: "decline", reason: `${aiName} won't pay anything to join an alliance.`, startCooldown: true };
+      return { kind: "decline", reason: `${aiName} won't pay anything to enter a bond of fealty.`, startCooldown: true };
     }
     const counter = aiCounterOffer(pricing, offer.kind, duration, terms, requesterHoldings);
     if (counter.kind === "counter") return { kind: "counter", reason, terms: counter.terms };
     if (refusal) return { kind: "decline", reason: refusal, startCooldown: true };
     if (counter.kind === "cannotAfford") {
-      return { kind: "decline", reason: `${reason} ${aiName} wants about ${counter.shortfall} coin more than you can offer.`, startCooldown: true };
+      // Measured against the offer, not the requester's purse: the player chose what to offer, and the
+      // holdings the gateway reads can lag theirs (first-15 r2 pt-diplomat: "more than you can offer" with 10 coin in hand).
+      const short = verdict.reason === "shortfall" ? verdict.shortfall : counter.shortfall;
+      return { kind: "decline", reason: `${reason} ${aiName} wants about ${short} coin more than you offered.`, startCooldown: true };
     }
     return { kind: "decline", reason, startCooldown: true };
   };
@@ -207,7 +224,7 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
     const decision = decide(offer, aiName, evaluation);
     const names = { aiName, requesterName };
     const announce = (accepted: boolean, reason: string): Announcements => {
-      const text = aiDiplomacyAnnouncements(offer.kind, accepted, names, reason, offer.durationHours, offer.extendsTruce);
+      const text = aiDiplomacyAnnouncements(offer.kind, accepted, names, reason, offer.durationHours, offer.extendsTruce, aiIsLiegeOf(offer.fealty, offer.toPlayerId));
       return { [offer.fromPlayerId]: text.toRequester, [offer.toPlayerId]: text.toAi };
     };
     // recordDecline false: a counter or a failed payment isn't the AI saying no (no Chronicle decline row).
@@ -268,7 +285,9 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
   // The counter goes back as the AI's own offer, so the requester accepts or
   // rejects it like any incoming offer. Its terms are from the AI's side.
   const sendCounterOffer = (offer: PendingOffer, requesterTerms: DiplomacyTerms): void => {
-    const options: SocialOfferOptions = { targetPlayerId: offer.fromPlayerId, terms: swapDiplomacyTerms(requesterTerms) };
+    // A counter keeps the offer's liege: the AI is now the sender.
+    const side = offer.kind === "alliance" && hasLiege(offer.fealty) ? { fealtyStanding: fealtyStandingOfSender(offer.fealty, offer.toPlayerId) } : {};
+    const options: SocialOfferOptions = { targetPlayerId: offer.fromPlayerId, terms: swapDiplomacyTerms(requesterTerms), ...side };
     const counter =
       offer.kind === "truce"
         ? deps.requestTruce(offer.toPlayerId, offer.fromName ?? offer.fromPlayerId, offer.durationHours ?? 12, options)

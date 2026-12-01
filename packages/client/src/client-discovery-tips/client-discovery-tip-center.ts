@@ -5,6 +5,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import { setDiscoveryTipCenterHandler } from "./client-discovery-tip-overlay.js";
 import { requestHudV2MapReveal } from "../client-hud-v2/client-hud-v2-map-reveal.js";
+import { setGuideCameraPanHandler } from "../client-tutorial-guide/tutorial-guide-show-me.js";
 
 export type DiscoveryTipCenterDeps = {
   state: Pick<ClientState, "camX" | "camY" | "camSubX" | "camSubY" | "selected">;
@@ -26,5 +27,13 @@ export const installDiscoveryTipCenterBinding = ({ state, wrapX, wrapY, requestV
     requestHudV2MapReveal();
     requestViewRefresh();
     renderHud();
+  });
+  // The guide's "Show me" pans the target clear of its card (tutorial-guide-show-me.ts): camera only, the selection stays.
+  setGuideCameraPanHandler(({ x, y }) => {
+    state.camX = wrapX(x);
+    state.camY = wrapY(y);
+    state.camSubX = 0;
+    state.camSubY = 0;
+    requestViewRefresh();
   });
 };

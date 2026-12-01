@@ -6,6 +6,7 @@
 // Stats/Galactic Holdings which persist across seasons.
 import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 import type { SocialPublicView } from "./client-player-profile-types.js";
+import { allianceFealtyFromMessage } from "../client-fealty/client-fealty-recorded.js";
 
 
 export const fetchPlayerSocialView = async (playerId: string, wsUrl: string): Promise<SocialPublicView | undefined> => {
@@ -16,7 +17,8 @@ export const fetchPlayerSocialView = async (playerId: string, wsUrl: string): Pr
     if (!response.ok) return undefined;
     const body = (await response.json().catch(() => undefined)) as Partial<SocialPublicView> | undefined;
     if (!body) return undefined;
-    return { allies: body.allies ?? [], activeTruces: body.activeTruces ?? [], truceBreaksThisSeason: body.truceBreaksThisSeason ?? [] };
+    const allianceFealty = allianceFealtyFromMessage(body.allianceFealty);
+    return { allies: body.allies ?? [], activeTruces: body.activeTruces ?? [], truceBreaksThisSeason: body.truceBreaksThisSeason ?? [], allianceFealty };
   } catch {
     return undefined;
   }

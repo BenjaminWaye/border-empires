@@ -32,7 +32,7 @@ describe("phone Diplomacy list: offers you sent", () => {
     expect(html).toContain("Astrid");
     expect(html).toContain('data-v2-dip-cancel="alliance" data-request-id="a1"');
     expect(html).toContain('data-v2-dip-cancel="truce" data-request-id="t1"');
-    expect(html).toMatch(/Alliance · [^<]*10 coin[^<]* · waiting/);
+    expect(html).toMatch(/Oath offered · [^<]*10 coin[^<]* · waiting/);
   });
 
   it("withdraws through the gateway's existing cancel messages", () => {
@@ -157,5 +157,25 @@ describe("Diplomacy list: playtest run 5", () => {
     const html = diplomacyListHtml(input({ incomingAlliance: [alliance] }));
     expect(html).toMatch(/data-v2-dip-reject="alliance" data-request-id="a9">Decline<\/button>/);
     expect(html).not.toContain("✕");
+  });
+});
+
+// First-15 round 4 owner decision: an "active recently" dot and unread messages on each House card, and a
+// Messages tab with the thread in that House's deal.
+describe("House cards: activity and messages", () => {
+  it("marks met and unmet cards with the activity dot and unread count", () => {
+    const html = diplomacyListHtml(input({
+      metPlayerIds: new Set(["p-3"]),
+      activityOf: (id) => (id === "p-3" ? "today" : id === "ai-1" ? "today" : undefined),
+      unreadOf: (id) => (id === "p-3" ? 2 : 0)
+    }));
+    expect(html.match(/aria-label="Active today"/g)).toHaveLength(2);
+    expect(html).toContain(`aria-label="2 unread messages"`);
+  });
+
+  it("gives the deal a Messages tab slot and a thread section", () => {
+    const html = dealSkeletonHtml("Nordmark", "", "p-3");
+    expect(html).toContain(`id="v2d-thread-tab"`);
+    expect(html).toContain(`id="v2h-thread"`);
   });
 });
