@@ -28,6 +28,7 @@ import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from ".
 import { campHasKnownLandRoute } from "./scout-drone-camp-land-route.js";
 import { holdScoutReport, markScoutReportSeen, unseenScoutReport } from "./scout-drone-held-report.js";
 import { createScoutChargeLedger } from "./scout-drone-charge-ledger.js";
+import { createScoutTownRefill, type ScoutTownRefill } from "./scout-drone-town-refill.js";
 import { parseScoutDroneExploreStops } from "./scout-drone-explore-payload.js";
 import { createScoutFindings, scoutFindingsReport, type ScoutExploredLookup, type ScoutFindings } from "./scout-drone-findings.js";
 import { createScoutDroneBorders, type ScoutBorderFlight, type ScoutDroneBorderGauge, type ScoutSighting } from "./scout-drone-borders.js";
@@ -90,6 +91,8 @@ export type ScoutDroneRuntimeDeps = {
   readonly emitPlayerStateUpdate?: (command: Pick<CommandEnvelope, "commandId" | "playerId">) => void;
   /** Live Insurgent camp tile keys: the guided flight to the nearest one the player has never seen is free and shows it (scout-drone-camp-lead.ts). Needs isExplored. */
   readonly liveCampKeys?: () => Iterable<string>;
+  /** The House is landing (pending respawn notice): towns in sight at spawn give no charge (scout-drone-town-refill.ts). */
+  readonly isLanding?: (playerId: string) => boolean;
 };
 
 export type ScoutDroneGauge = ScoutDroneBorderGauge & ScoutCampLeadFlightsGauge & {
@@ -129,6 +132,8 @@ export type ScoutDroneRuntime = {
   /** The guide's camp lead for PLAYER_UPDATE guideCampLead: the camp a free guided flight may go to (scout-drone-camp-lead.ts). */
   readonly campLeadFor: (playerId: string) => { x: number; y: number } | undefined;
   readonly gauge: () => ScoutDroneGauge;
+  /** A tile entered the player's coverage (`firstSighting`: never explored before): a new town gives back a charge. */
+  readonly onTileSighted: ScoutTownRefill["onTileSighted"];
 };
 
 /** The runtime's EXPLORE, RECALL_SCOUT, SCOUT_REPORT_SEEN and SCOUT_CAMP_LEAD_DONE dispatch entries (runtime-command-dispatch.ts). A getter: the runtime's drones are a class field. */
@@ -156,6 +161,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
   // back-to-back flights can't crowd out everyone's other cards. Same bound as lastAlertAt.
   const lastReportActivityAt = new Map<string, number>();
   const charges = createScoutChargeLedger(deps.players);
+  const townRefill = createScoutTownRefill({ ...deps, charges });
   let capRefusals = 0;
   let noChargeRefusals = 0;
   let routeFullRefusals = 0;
@@ -460,12 +466,14 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       deps.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
     },
     tick: (nowMs) => {
+      townRefill.arm(); // booted: coverage rebuilt and explored memory restored
       for (const active of [...flights.values()]) advance(active, nowMs);
       campLeads.tick();
       for (const [key, at] of lastAlertAt) if (nowMs - at >= SCOUT_SIGHTED_ALERT_COOLDOWN_MS) lastAlertAt.delete(key);
       for (const [key, at] of lastReportActivityAt) if (nowMs - at >= SCOUT_REPORT_ACTIVITY_MIN_INTERVAL_MS) lastReportActivityAt.delete(key);
     },
     sendTo,
+    onTileSighted: townRefill.onTileSighted,
     flightFor: (playerId) => flights.get(playerId)?.flight,
     gauge: () => ({
       activeFlights: flights.size,
