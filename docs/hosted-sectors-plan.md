@@ -596,6 +596,7 @@ the United Kingdom after all.
   §11). If a late contest needs a larger server, the cost per sector rises and
   the price is the owner's to revisit. The design does not depend on the
   server type.
+  **Measured 2026-12-01** ([`load-results/cx23-soak-2026-12-01.md`](load-results/cx23-soak-2026-12-01.md)): 72 hours on a real CX23 with 60 AI Houses and 40 bot humans peaked at 1.25 GB of 3.7 GB, every checkpoint regular; growth follows owned land, so a full map is expected around 1.3–1.4 GB. A few tile taps never got the simulation's reply; not yet explained.
 - **Time to open is an estimate** until PR 6.
 - **Islands** may not be fit to offer (§8).
 - **Per-size client builds** add a publish step and a second place for a build
