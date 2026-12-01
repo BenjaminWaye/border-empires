@@ -6,7 +6,7 @@ import { buildPlayer } from "../../../simulation/src/runtime/runtime.test-helper
 import { createSimulationService } from "../../../simulation/src/simulation-service/simulation-service.js";
 import { createRealtimeGatewayApp } from "../gateway-app/gateway-app.js";
 import { InMemoryGatewayCommandStore } from "../command-store/command-store.js";
-import { closeSocket, createStartupSnapshotStore, nextMatchingMessage, nextTypedMessage, openSocket, silentLog,
+import { closeSocket, createStartupSnapshotStore, meetHouses, nextMatchingMessage, nextTypedMessage, openSocket, silentLog,
   type BufferedSocket } from "../gateway-app/rewrite-stack-test-helpers.js";
 
 const cleanup: Array<() => Promise<void>> = [];
@@ -53,7 +53,9 @@ it("negotiates, pays and delivers an independent trade over real sockets and RPC
   const initial = await nextTypedMessage(buyer, "buyer init", "INIT");
   const initialRegen = initial.player && typeof initial.player === "object" ? Reflect.get(initial.player,"manpowerRegenPerMinute") : undefined;
   expect(typeof initialRegen).toBe("number");
-  expect(await nextTypedMessage(seller, "seller init", "INIT")).toMatchObject({ player: { resourceTradeHoldings: { LUXURY_BIOTA: 1 } } });
+  const sellerInit = await nextTypedMessage(seller, "seller init", "INIT");
+  expect(sellerInit).toMatchObject({ player: { resourceTradeHoldings: { LUXURY_BIOTA: 1 } } });
+  await meetHouses(seller, sellerInit, ["buyer"]);
   {
     const round = 0;
     seller.socket.send(JSON.stringify({ type: "RESOURCE_TRADE_REQUEST", targetPlayerName: "buyer", targetPlayerId: "buyer",
