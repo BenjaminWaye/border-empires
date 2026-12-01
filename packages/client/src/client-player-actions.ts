@@ -223,7 +223,7 @@ export const explainActionFailureFromServer = (
   }
   // The gateway already words these for players; "Error DIPLOMACY_SETTLEMENT_FAILED: …" was shown raw.
   if (code === "DIPLOMACY_SETTLEMENT_FAILED") return `Couldn't accept the offer. ${message || "The deal fell through."}`;
-  if (code === "DIPLOMACY_OFFER_WITHDRAWN" || code === "RESOURCE_TERMS_CONFIRMATION_REQUIRED" || code === "OFFER_SETTLING") return message;
+  if (code === "DIPLOMACY_OFFER_WITHDRAWN" || code === "RESOURCE_TERMS_CONFIRMATION_REQUIRED" || code === "OFFER_SETTLING" || code === "DIPLOMACY_NOT_MET") return message;
   // Resource trade refusals are worded by the gateway too ("Astrid already has 16/16 active supply agreements…").
   if (code === "RESOURCE_TRADE_FAILED") return message || "The resource trade didn't go through.";
   if (code === "TRUCE_LOCKED_OUT") return "A House in this deal recently broke a truce. New truces are locked for 24 hours after a break.";

@@ -46,6 +46,8 @@ export type ProfileInput = ProfileCrestFields & {
   chargeCards?: HouseChargeCardView[] | "loading" | undefined;
   /** Your own profile only: a guest must save first; otherwise Stop sharing shows only while a public link exists. */
   share?: "guest" | PublicProfileShareView;
+  /** Rivals only: a House you haven't met can't be offered a deal (deals need contact), so Diplomacy is shut. */
+  notMet?: boolean;
   /** Rivals only: whether you've ever seen one of their tiles, so "Show on map" has somewhere to go. */
   mapFocus?: "seen" | "unseen";
 };
@@ -87,10 +89,12 @@ const heroHtml = (input: ProfileInput): string => {
   const rank = input.entry
     ? `<div class="v2p-rank"><b>#${input.entry.rank}</b><span>Rank</span></div>`
     : `<div class="v2p-rank"><b>—</b><span>Unranked</span></div>`;
-  // Barbarians take no deals.
+  // Barbarians take no deals; a House you haven't met takes none yet.
   const diplomacy = input.relation.kind === "self" || input.id.startsWith("barbarian")
     ? ""
-    : `<button type="button" class="v2p-action" data-v2-profile-diplomacy="${esc(input.id)}">Diplomacy ▸</button>`;
+    : input.notMet
+      ? `<button type="button" class="v2p-action" disabled data-v2-profile-not-met>Meet them first</button>`
+      : `<button type="button" class="v2p-action" data-v2-profile-diplomacy="${esc(input.id)}">Diplomacy ▸</button>`;
   const showOnMap = input.mapFocus === "seen"
     ? `<button type="button" class="v2p-action" data-v2-profile-show-map="${esc(input.id)}">Show on map</button>`
     : input.mapFocus === "unseen"

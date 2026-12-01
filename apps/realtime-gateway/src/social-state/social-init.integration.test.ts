@@ -224,6 +224,10 @@ describe("rewrite social integration", () => {
     const secondInit = await authenticateUntilInit(second, "player-2");
     expect(secondInit).toEqual(expect.objectContaining({ type: "INIT" }));
 
+    // Deals need contact: record player-2 as met, as the client does on sight (diplomacy-contact-gate.ts).
+    const seasonId = (firstInit.config as { season: { seasonId: string } }).season.seasonId;
+    first.socket.send(JSON.stringify({ type: "SET_HINT_STATE", metPlayerIds: ["player-2"], metPlayersSeasonId: seasonId }));
+    await nextTypedMessage(first, "met saved", "HINT_STATE_SET");
     first.socket.send(JSON.stringify({ type: "ALLIANCE_REQUEST", targetPlayerName: "player-2" }));
     expect(await nextTypedMessage(first, "alliance update first", "ALLIANCE_UPDATE")).toEqual(
       expect.objectContaining({ type: "ALLIANCE_UPDATE", outgoingAllianceRequests: expect.any(Array) })
