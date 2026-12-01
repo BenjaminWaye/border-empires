@@ -26,6 +26,7 @@ import type { ScoutDroneLandingReport } from "./client-scout-drone-state.js";
 import { SCOUT_FIND_LABEL as FIND_LABEL, pluralLabel as plural, scoutResourceLabel } from "./client-scout-drone-find-labels.js";
 import { scoutReportChipPlaces } from "./client-scout-drone-find-places.js";
 import { noteCaptureCardAutoHidden } from "../client-capture-effects/client-capture-ghost-tap.js";
+import { renderScoutRefillNotice, scoutRefillChargeLabel, syncScoutRefillPulse } from "./client-scout-drone-refill-notice.js";
 import "./client-scout-drone-hud.css";
 
 export type ScoutHudDeps = ScoutDockDeps & {
@@ -44,6 +45,8 @@ type Chip = {
   label: string;
   html?: string;
   tone?: "warn";
+  /** Town chip: how many of its towns gave back a drone charge ("+1 charge"). */
+  paid?: number;
   /** The finds this chip stands for: tapping it frames them in turn (absent for the tiles count). */
   find?: { kind: ScoutFind["kind"]; resource?: string };
 };
@@ -55,7 +58,8 @@ export const scoutReportChips = (report: ScoutDroneLandingReport): Chip[] => {
   const chips: Chip[] = [];
   // Every flight uncovers map, so the card always has something to show, even on open sea (review 2026-11-21).
   if (report.explored) chips.push({ kind: "explored", count: report.explored, label: FIND_LABEL.explored });
-  if (report.towns > 0) chips.push({ kind: "town", count: report.towns, label: plural(FIND_LABEL.town, report.towns), find: { kind: "town" } });
+  const paid = Math.min(report.paidTowns ?? 0, report.towns);
+  if (report.towns > 0) chips.push({ kind: "town", count: report.towns, label: plural(FIND_LABEL.town, report.towns), find: { kind: "town" }, ...(paid > 0 ? { paid } : {}) });
   if (report.docks > 0) chips.push({ kind: "dock", count: report.docks, label: plural(FIND_LABEL.dock, report.docks), find: { kind: "dock" } });
   if (report.waystations > 0) chips.push({ kind: "waystation", count: report.waystations, label: plural(FIND_LABEL.waystation, report.waystations), find: { kind: "waystation" } });
   if (report.watchtowers > 0) chips.push({ kind: "watchtower", count: report.watchtowers, label: plural(FIND_LABEL.watchtower, report.watchtowers), find: { kind: "watchtower" } });
@@ -86,7 +90,7 @@ export const scoutReportCardVisible = (state: Pick<ClientState, "scoutDroneRepor
 const chipHtml = (chip: Chip, i: number, framable: boolean): string => {
   const icon = chip.kind === "resource-icon" ? chip.html ?? "" : SCOUT_FIND_ICONS[chip.kind];
   const cls = `srs-chip${chip.tone ? ` is-${chip.tone}` : ""}${chip.kind === "explored" ? " is-explored" : ""}`;
-  const inner = `<span class="srs-chip-row"><span class="srs-chip-icon">${icon}</span><b>${chip.kind === "explored" ? "+" : ""}${chip.count}</b></span><span class="srs-chip-label">${escapeHtml(chip.label)}</span>`;
+  const inner = `<span class="srs-chip-row"><span class="srs-chip-icon">${icon}</span><b>${chip.kind === "explored" ? "+" : ""}${chip.count}</b></span><span class="srs-chip-label">${escapeHtml(chip.label)}</span>${chip.paid ? `<span class="srs-chip-paid">${scoutRefillChargeLabel(chip.paid)}</span>` : ""}`;
   // A chip whose finds the flight reported (SCOUT_FINDS) is a button: tapping steps the camera through them
   // (player review 2026-11-21: "let me tap Fish 4 to see them").
   if (!chip.find || !framable) return `<span class="${cls}" style="--i:${i}">${inner}</span>`;
@@ -215,6 +219,8 @@ const renderPill = (state: ClientState, deps: ScoutHudDeps, nowMs: number, cardU
     };
   }
   const button = el.querySelector("button") as HTMLButtonElement;
+  // A town just gave back a charge: "+1" flashes on the pill (client-scout-drone-refill-notice.ts).
+  syncScoutRefillPulse(button, state.scoutRefillNotice, nowMs);
   const empty = refill !== undefined;
   button.classList.toggle("is-ready", ready);
   button.classList.toggle("is-empty", empty);
@@ -339,6 +345,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   if (state.scoutReportUnacked && state.connection === "initialized" && deps.send({ type: "SCOUT_REPORT_SEEN", id: state.scoutReportUnacked })) state.scoutReportUnacked = undefined;
   syncScoutCampLeadRelease(state, deps.send);
   const card = mapUp ? renderCard(state, deps, nowMs) : (hide(CARD_ID), false);
+  renderScoutRefillNotice(state, nowMs, mapUp);
   const pillMode = mapUp ? renderPill(state, deps, nowMs, card) : (hide(PILL_ID), undefined);
   const pill = pillMode !== undefined;
   const offering = pillMode === "offer";
