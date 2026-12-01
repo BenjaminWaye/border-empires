@@ -58,6 +58,7 @@ import { captureIsBattle, createSlotPulse, handleSlotsToggle, tickSlots, tracker
 import { closeTreasury, compactLayerClick, compactTrackerHtml, syncBackEntry, syncTreasury, treasuryOpen } from "./client-hud-v2-compact.js";
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { takeRequestedDiplomacyTarget } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
+import { dismissIntegrityDropTip, integrityDropTipHtml } from "./client-hud-v2-integrity-tip.js";
 import "./client-hud-v2.css";
 import "./client-hud-v2-screens.css";
 import "./client-hud-v2-town-battle.css";
@@ -144,6 +145,7 @@ const openTarget = (deps: HudV2Deps, open: string): void => {
 /** Resource chips open the Economy panel on that resource; Integrity opens its own panel. */
 const openResourcePanel = (deps: HudV2Deps, chip: string, mode: "toggle" | "open" = "toggle"): void => {
   applyResourceChip(deps.state, chip, mode);
+  if (chip === "integrity") dismissIntegrityDropTip(deps.state.integrityDropNotice);
   deps.renderHud();
 };
 
@@ -302,7 +304,7 @@ const closeOnBack = (deps: HudV2Deps): void => {
 const NAV_ACTIVE: Partial<Record<HudV2ScreenId, string>> = { manifest: "manifest", afc: "afc", diplomacy: "diplomacy", ranks: "ranks", towns: "towns", chronicle: "chronicle" };
 
 const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], nowMs: number): void => {
-  writeRegion("bar", resourceBarHtml({
+  const bar = resourceBarHtml({
     gold: state.gold,
     netPerMinute: empireCoinIncome(state).netPerMinute,
     slotSupply: state.resourceSlots.supply,
@@ -310,8 +312,9 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     integrityPct: state.defensibilityPct,
     isRevealed: (key) => hasRevealedResourceCategory(key, state.techIds, state.techCatalog),
     pending: isAwaitingFreshPlayer(state, nowMs)
-  }));
-  syncTreasury(written.get("bar") ?? "");
+  });
+  writeRegion("bar", bar + integrityDropTipHtml(state.integrityDropNotice, nowMs));
+  syncTreasury(bar); // The phone Treasury lists the chips only, not the drop tip.
   writeRegion("nav", navHtml({
     name: state.playerNames.get(state.me) ?? "You",
     color: ownerColor(state.me),
