@@ -8,6 +8,7 @@ import { TWO_D_NOTICE_AUTO_DISMISS_ENTRY } from "./client-changelog-2d-notice-au
 import { DRONE_REFILL_ON_TOWN_ENTRY } from "./client-changelog-drone-refill-on-town.js";
 import { FIRST_SESSION_NUDGES_ENTRY } from "./client-changelog-first-session-nudges.js";
 import { INTEGRITY_TAKE_HOLE_ENTRY } from "./client-changelog-integrity-take-hole.js";
+import { INTEGRITY_RIBBON_TIP_ENTRY } from "./client-changelog-integrity-ribbon-tip.js";
 import { REACH_WARNING_EXPAND_ENTRY } from "./client-changelog-reach-warning-expand.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
@@ -113,4 +114,5 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "On the map it also moves off the outlined HUD button"
     ]
   },
+  { ...INTEGRITY_RIBBON_TIP_ENTRY, createdAt: 1796166934996, },
 ];
