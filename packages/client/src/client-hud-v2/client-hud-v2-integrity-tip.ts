@@ -1,27 +1,97 @@
 // The Integrity drop tip: a small dropdown under the ribbon's Integrity chip
 // that says how far Integrity fell and why (client-integrity-drop/). It
 // replaced the warn alert card (owner, 2026-12-02: the card over the map
-// "looks ugly"). It shows for INTEGRITY_TIP_MS after the drop; tapping it opens
-// the Integrity panel, whose "Why it fell" card has the Take/Show buttons.
+// "looks ugly"). It lives in its own element beside the bar (#hud-v2-integrity-tip),
+// so the bar's frequent rewrites never rebuild it, and is pinned under the chip
+// by measuring it. It stays up for INTEGRITY_TIP_MS of time the player can see
+// it (on the map, tab visible); tapping it opens the Integrity panel with weak
+// tiles and holes highlighted (2D and 3D), as the alert card's Fix did.
 
+import type { ClientState } from "../client-state/client-state.js";
 import type { IntegrityDropNotice } from "../client-integrity-drop/client-integrity-drop-cause.js";
+import { escapeHtml } from "../client-duke-panel/client-duke-escape.js";
 import "./client-hud-v2-integrity-tip.css";
 
 export const INTEGRITY_TIP_MS = 12_000;
+/** A drop the player never got to see in this long is old news; the panel's "Why it fell" card keeps it. */
+export const INTEGRITY_TIP_STALE_MS = 10 * 60_000;
+export const INTEGRITY_TIP_SLOT_ID = "hud-v2-integrity-tip";
+const INTEGRITY_PANEL: ClientState["activePanel"] = "defensibility";
 
-/** The `at` of the notice the player already opened or dismissed. */
-let dismissedAt: number | undefined;
+/** Per notice (keyed by its `at`): when the player first could see it, and whether they closed it. */
+type TipTrack = { at: number | undefined; shownFrom: number | undefined; dismissed: boolean };
+const track: TipTrack = { at: undefined, shownFrom: undefined, dismissed: false };
 
-export const dismissIntegrityDropTip = (notice: IntegrityDropNotice | undefined): void => {
-  if (notice) dismissedAt = notice.at;
+const trackFor = (notice: IntegrityDropNotice, t: TipTrack): TipTrack => {
+  if (t.at !== notice.at) Object.assign(t, { at: notice.at, shownFrom: undefined, dismissed: false });
+  return t;
 };
 
-export const integrityDropTipHtml = (
-  notice: IntegrityDropNotice | undefined,
-  nowMs: number,
-  dismissed: number | undefined = dismissedAt
-): string => {
-  if (!notice || notice.at === dismissed) return "";
-  if (nowMs < notice.at || nowMs - notice.at >= INTEGRITY_TIP_MS) return "";
-  return `<button type="button" class="hud-v2-integrity-tip" data-hud-v2-chip="integrity" role="status"><span class="hud-v2-integrity-tip-head">Integrity ${notice.fromPct}% → ${notice.toPct}%</span><span class="hud-v2-integrity-tip-cause">${notice.cause}</span></button>`;
+export type TipContext = {
+  readonly nowMs: number;
+  /** On the map with the bar showing and the browser tab visible. */
+  readonly canSee: boolean;
+  readonly activePanel: ClientState["activePanel"];
+};
+
+/** Whether the tip shows this frame; starts its clock on the first frame the player can see it. */
+export const integrityDropTipVisible = (notice: IntegrityDropNotice | undefined, ctx: TipContext, t: TipTrack = track): boolean => {
+  if (!notice) return false;
+  const tip = trackFor(notice, t);
+  // The panel already shows the "Why it fell" card: the tip has done its job.
+  if (ctx.activePanel === INTEGRITY_PANEL) tip.dismissed = true;
+  if (tip.dismissed || !ctx.canSee) return false;
+  if (tip.shownFrom === undefined) {
+    if (ctx.nowMs - notice.at >= INTEGRITY_TIP_STALE_MS) return false;
+    tip.shownFrom = ctx.nowMs;
+  }
+  return ctx.nowMs - tip.shownFrom < INTEGRITY_TIP_MS;
+};
+
+export const integrityDropTipHtml = (notice: IntegrityDropNotice): string =>
+  `<button type="button" class="hud-v2-integrity-tip" data-hud-v2-integrity-tip="open" aria-label="Integrity ${notice.fromPct}% to ${notice.toPct}%: ${escapeHtml(notice.cause)}. Open Integrity"><span class="hud-v2-integrity-tip-head">Integrity ${notice.fromPct}% → ${notice.toPct}%</span><span class="hud-v2-integrity-tip-cause">${escapeHtml(notice.cause)}</span></button><button type="button" class="hud-v2-integrity-tip-close" data-hud-v2-integrity-tip="close" aria-label="Dismiss">×</button>`;
+
+/** Shows, pins or clears the tip; writes the markup only when the notice changes, so it is never rebuilt mid-show. */
+export const syncIntegrityDropTip = (doc: Document, notice: IntegrityDropNotice | undefined, ctx: TipContext): void => {
+  const slot = doc.getElementById(INTEGRITY_TIP_SLOT_ID);
+  if (!slot) return;
+  const chip = doc.querySelector<HTMLElement>('#hud-v2-bar [data-hud-v2-chip="integrity"]');
+  const host = slot.parentElement;
+  const show = Boolean(chip && host) && integrityDropTipVisible(notice, ctx);
+  const key = show && notice ? String(notice.at) : "";
+  if (slot.dataset.tipAt !== key) {
+    slot.innerHTML = show && notice ? integrityDropTipHtml(notice) : "";
+    slot.dataset.tipAt = key;
+  }
+  slot.hidden = !show;
+  if (!show || !chip || !host) return;
+  const chipBox = chip.getBoundingClientRect();
+  const hostBox = host.getBoundingClientRect();
+  slot.style.top = `${Math.round(chipBox.bottom - hostBox.top + 8)}px`;
+  slot.style.right = `${Math.round(hostBox.right - chipBox.right)}px`;
+  slot.style.setProperty("--tip-arrow-right", `${Math.max(8, Math.round(chipBox.width / 2 - 6))}px`);
+};
+
+export type TipClickDeps = {
+  readonly state: Pick<ClientState, "activePanel" | "showWeakDefensibility" | "integrityDropNotice">;
+  readonly setActivePanel: (panel: ClientState["activePanel"]) => void;
+  readonly requestViewRefresh: () => void;
+  readonly renderHud: () => void;
+};
+
+/** Tip taps (desktop and phone): open the Integrity panel with weak tiles shown, never toggling it shut; or close. True when handled. */
+export const integrityDropTipClick = (target: Element, deps: TipClickDeps, t: TipTrack = track): boolean => {
+  const action = target.closest<HTMLElement>("[data-hud-v2-integrity-tip]")?.dataset.hudV2IntegrityTip;
+  if (!action) return false;
+  const notice = deps.state.integrityDropNotice;
+  if (notice) trackFor(notice, t).dismissed = true;
+  if (action === "open") {
+    if (!deps.state.showWeakDefensibility) {
+      deps.state.showWeakDefensibility = true; // the 2D and 3D map overlays redraw on the next view refresh
+      deps.requestViewRefresh();
+    }
+    if (deps.state.activePanel !== INTEGRITY_PANEL) deps.setActivePanel(INTEGRITY_PANEL);
+  }
+  deps.renderHud();
+  return true;
 };

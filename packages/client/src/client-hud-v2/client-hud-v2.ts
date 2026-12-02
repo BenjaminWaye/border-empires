@@ -58,7 +58,7 @@ import { captureIsBattle, createSlotPulse, handleSlotsToggle, tickSlots, tracker
 import { closeTreasury, compactLayerClick, compactTrackerHtml, syncBackEntry, syncTreasury, treasuryOpen } from "./client-hud-v2-compact.js";
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { takeRequestedDiplomacyTarget } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
-import { dismissIntegrityDropTip, integrityDropTipHtml } from "./client-hud-v2-integrity-tip.js";
+import { INTEGRITY_TIP_SLOT_ID, integrityDropTipClick, syncIntegrityDropTip } from "./client-hud-v2-integrity-tip.js";
 import "./client-hud-v2.css";
 import "./client-hud-v2-screens.css";
 import "./client-hud-v2-town-battle.css";
@@ -79,7 +79,7 @@ const FAST_TICK_MS = 250;
 const TRACKER_EVERY_TICKS = 4;
 
 const shellHtml = `
-  <div class="hud-v2-top"><div id="hud-v2-bar" class="hud-v2-bar"></div><div id="hud-v2-nav" class="hud-v2-nav"></div></div>
+  <div class="hud-v2-top"><div id="hud-v2-bar" class="hud-v2-bar"></div><div id="${INTEGRITY_TIP_SLOT_ID}" class="hud-v2-integrity-tip-slot" role="status" hidden></div><div id="hud-v2-nav" class="hud-v2-nav"></div></div>
   <div class="hud-v2-right"><button type="button" id="hud-v2-season" class="hud-v2-season" data-hud-v2-open="ranks" data-hud-explain="victory" title="Ranks" aria-label="Victory race: open Ranks"></button><div id="hud-v2-rivals" class="hud-v2-rivals"></div></div>
   <aside id="hud-v2-tracker" class="hud-v2-tracker" aria-label="Tracker"></aside>
   <section id="hud-v2-tile" class="hud-v2-tile" hidden aria-label="Selected tile"></section>
@@ -145,7 +145,6 @@ const openTarget = (deps: HudV2Deps, open: string): void => {
 /** Resource chips open the Economy panel on that resource; Integrity opens its own panel. */
 const openResourcePanel = (deps: HudV2Deps, chip: string, mode: "toggle" | "open" = "toggle"): void => {
   applyResourceChip(deps.state, chip, mode);
-  if (chip === "integrity") dismissIntegrityDropTip(deps.state.integrityDropNotice);
   deps.renderHud();
 };
 
@@ -159,6 +158,7 @@ const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
   // Short of coin: "Manufactory +10 each" goes to the map and opens the town that can take one.
   if (target && manufactoryPointerClick(target, (x, y) => { if (screen.id) closeScreen(deps, { toMap: true }); focusTileAndOpenMenu(deps, x, y); deps.renderHud(); })) return;
   if (!target || (target.closest("#hud-v2-tile") && !target.closest("[data-hud-v2-open]"))) return;
+  if (integrityDropTipClick(target, deps)) return; // the Integrity drop tip under the bar (client-hud-v2-integrity-tip.ts)
   // A HUD word's first tap explains it in one line (client-hud-explain.ts); later taps act.
   if (interceptHudExplainTap(target)) return;
   // Settings opens centred over a dimmed map; clicking the dim closes it.
@@ -304,7 +304,7 @@ const closeOnBack = (deps: HudV2Deps): void => {
 const NAV_ACTIVE: Partial<Record<HudV2ScreenId, string>> = { manifest: "manifest", afc: "afc", diplomacy: "diplomacy", ranks: "ranks", towns: "towns", chronicle: "chronicle" };
 
 const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], nowMs: number): void => {
-  const bar = resourceBarHtml({
+  writeRegion("bar", resourceBarHtml({
     gold: state.gold,
     netPerMinute: empireCoinIncome(state).netPerMinute,
     slotSupply: state.resourceSlots.supply,
@@ -312,9 +312,9 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     integrityPct: state.defensibilityPct,
     isRevealed: (key) => hasRevealedResourceCategory(key, state.techIds, state.techCatalog),
     pending: isAwaitingFreshPlayer(state, nowMs)
-  });
-  writeRegion("bar", bar + integrityDropTipHtml(state.integrityDropNotice, nowMs));
-  syncTreasury(bar); // The phone Treasury lists the chips only, not the drop tip.
+  }));
+  syncTreasury(written.get("bar") ?? "");
+  syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel });
   writeRegion("nav", navHtml({
     name: state.playerNames.get(state.me) ?? "You",
     color: ownerColor(state.me),
