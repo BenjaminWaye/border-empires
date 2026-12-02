@@ -592,11 +592,17 @@ the United Kingdom after all.
 
 ## 16. Risks and what is not known yet
 
-- **Late-contest memory on real Hetzner hardware is unmeasured** (`gdd.md`
+- **Late-contest memory on real Hetzner hardware is only partly measured** (`gdd.md`
   §11). If a late contest needs a larger server, the cost per sector rises and
   the price is the owner's to revisit. The design does not depend on the
   server type.
-  **Measured 2026-12-01** ([`load-results/cx23-soak-2026-12-01.md`](load-results/cx23-soak-2026-12-01.md)): 72 hours on a real CX23 with 60 AI Houses and 40 bot humans peaked at 1.25 GB of 3.7 GB, every checkpoint regular; growth follows owned land, so a full map is expected around 1.3–1.4 GB. A few tile taps never got the simulation's reply; not yet explained.
+  **First real-hardware measurement 2026-12-01**
+  ([`load-results/cx23-soak-2026-12-01.md`](load-results/cx23-soak-2026-12-01.md)):
+  72 hours on a CX23 at the 1,536 MiB heap limit, 60 AI Houses and 40 bots,
+  peaked at 1,246 MiB process memory of about 3.7 GiB with every checkpoint
+  regular. Memory was still growing; whether it stops when the land is full
+  (about 1.3 GiB) or keeps growing with time (about 3.2 GiB by day 30) is
+  still open, so late-contest memory remains only partly measured.
 - **Time to open is an estimate** until PR 6.
 - **Islands** may not be fit to offer (§8).
 - **Per-size client builds** add a publish step and a second place for a build
