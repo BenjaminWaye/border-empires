@@ -174,7 +174,7 @@ Plan, phases and rationale: [`../hetzner-migration-plan.md`](../hetzner-migratio
 - **Restart countdown:** just before `docker compose up` (in `switch_to`, so also for `rollback` and auto-rollback), `deploy/bin/deploy` atomically writes `/srv/border-empires/client/current/__deploy_status.json` = `{"state":"deploying","startedAt":<unix ms>,"expectedSeconds":<n>}`. Caddy's `@static` route serves it from the live client release while the app is down. `expectedSeconds` is the median of the last 5 lines in `/srv/border-empires/restart-durations` (seconds from compose up to `/health` ok; last 20 kept), clamped to 60–600, 120 with no history. The file is deleted once `/health` is ok, on failure, and on script exit; `publish-client` also drops a leftover one when it activates a release. All of this is best effort and never fails a deploy. While the realtime socket is down the client fetches it every 15s (`packages/client/src/client-deploy-countdown/`) and shows "Server update · back in ~m:ss", then "Almost ready…"; a missing file or one older than 15 minutes falls back to "Reconnecting…". Tests: `deploy/tests/test_deploy_status.py`. Because the script lives at `/opt/border-empires/bin/deploy` and is not fetched per deploy, a change to it only applies after the root `curl` update described under **Deploy** above.
 - **Logs:** `scripts/ops/backend-logs.sh <staging|production> [--since 6h] [--lines N]`. It uses the read-only logs key (`~/.ssh/be_logs_ed25519`, override with `BE_LOGS_SSH_KEY`), whose `authorized_keys` entry is `command="/opt/border-empires/bin/deploy --logs-only",restrict <pubkey>` (or `LOGS_PUBKEY` at bootstrap), so it can only run `logs <since>`. Host keys are pinned in `deploy/known_hosts` with strict checking; update that file (after checking the fingerprint in the Hetzner console) if a server is rebuilt. Hosts default to the servers below; override with `BE_STAGING_HOST`/`BE_PRODUCTION_HOST`. With the admin key: `ssh deploy@host "cd /opt/border-empires && docker compose logs -f app"`.
 - **Rollback:** `ssh deploy@host rollback` (admin key) restores the previous release. There is no Fly fallback any more.
-- **Servers:** staging `178.105.133.33`, production `188.245.240.42` (Nuremberg, Ubuntu 26.04). Production has Hetzner daily server backups (7 kept). The hourly off-site B2 backup is **on in production since 2026-12-02** and still off on staging; see **Backups** below.
+- **Servers:** staging `178.105.133.33`, production `188.245.240.42` (Nuremberg, Ubuntu 26.04). Production has Hetzner daily server backups (7 kept). The hourly off-site B2 backup is **on in production and on staging since 2026-12-02**; see **Backups** below.
 - **Metrics/debug port:** `ssh -L 50052:127.0.0.1:50052 deploy@host`, then `curl 127.0.0.1:50052/metrics`.
 - **Prod-shape clone:** `pnpm ops:prod-shape:clone-snapshot --ssh deploy@host` (uses the `snapshot` forced command).
 - **Backups:** see the **Backups** section below.
@@ -185,7 +185,7 @@ Status: owner decision 2026-11-27 — production keeps an hourly off-site
 database backup in Backblaze B2 beside Hetzner's daily server backups (at most
 about an hour of play lost; a copy survives the loss of the Hetzner account).
 **On in production since 2026-12-02** (owner go-ahead with the 2026-12-01
-release); **still off on staging** (steps below). Switching it on, creating buckets and
+release); **on staging since 2026-12-02** too (owner go-ahead the same day). Switching it on, creating buckets and
 entering credentials need the owner's explicit go-ahead.
 
 **What runs.** `border-empires-backup.timer` (hourly, up to 5 min random delay)
@@ -299,7 +299,8 @@ On each server, as root:
 10. `systemctl enable --now border-empires-backup.timer`; review
     `journalctl -u border-empires-backup` and the logs around :00-:05 for the first day.
 
-Staging: run steps 2-10 there and leave it for a day or two before production.
+Staging: run steps 2-10 there. (In 2026 production was switched on first and
+staging the same day; see below.)
 
 **Production, done 2026-12-02:** the release of `040bc15` put the privacy page
 (`/privacy.html`) and `backup-snapshot.mjs` on the server. A hand run (step 8)
@@ -310,7 +311,25 @@ then enabled (step 10); its first run uploaded at 07:18 UTC. Restore check
 (step 9) passed the same day: that upload, fetched from B2 through the server
 (the key never left it), was prepared on a laptop by `restore-prepare.mjs`:
 `ok:true`, 200 MB, 60 tables, latest snapshot at event 42,843,018 of
-42,843,996. The laptop copy was deleted afterwards. Staging's timer is still off.
+42,843,996. The laptop copy was deleted afterwards.
+
+**Staging, done 2026-12-02** (switched on second, the same day as
+production, not as a rehearsal before it): its `/opt/border-empires/bin/deploy`
+was an older copy that did not fetch the backup helpers, so it was replaced as
+root with `deploy/bin/deploy` at `ded8d7163` (old copy kept as
+`bin/deploy.bak-20261202`), and `backup-snapshot.mjs`, `restore-prepare.mjs`
+and `restore-backup` were installed by hand at the then-deployed sha
+(`6b9d918`); every later deploy refreshes them. Staging's privacy page also
+names Backblaze. A hand run copied the 462 MB database to 28.6 MB in 60 s and
+uploaded it to `border-empires-staging`; the app logs showed no
+`event_loop_blocked` or watchdog lines during it (largest snapshot step 1.5 s,
+in the backup process). The timer was then enabled and uploads hourly.
+Not done on staging: the restore check (step 9). **Differs from step 4:**
+staging's `rclone.conf` (from 2026-10-02) is an S3-type remote
+(`type = s3`, `provider = Other`, Backblaze S3 endpoint), not `type = b2`, so
+neither `hard_delete` nor `--b2-hard-delete` applies there: the 48 h / 14 d
+prunes only *hide* old files, and they are removed for good only by the
+bucket's lifecycle rule. Production uses `type = b2` with `hard_delete = true`.
 
 **Owner checklist for production (as of 2026-11-30):** (a) set the lifecycle of
 `border-empires-prod` (step 1) — done; (b) create its bucket-scoped application key
