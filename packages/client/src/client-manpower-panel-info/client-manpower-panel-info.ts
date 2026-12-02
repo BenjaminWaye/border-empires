@@ -14,8 +14,10 @@ export const setManpowerInfoOpen = (open: boolean): void => {
 };
 
 /**
- * Big "+N in 0h 19m" callout; degrades to "Reserve · batch in 0h 19m adds nothing" / "Full" / "Regen paused". Empty before the player id is known.
- * Over the cap is legitimate: the landing reserve and Waystation grants are paid above it, and no batch lands until the pool drops below.
+ * Big "+N in 0h 19m" callout; degrades to "Bonus · refill resumes below 1,170" / "Full" / "Regen paused". Empty before the player id is known.
+ * Over the cap is legitimate: the landing bonus and Waystation grants are paid above it, and no batch lands until the pool drops below.
+ * The client can't tell which paid the extra (the server keeps no split), so it says "Bonus", not "Starter bonus"
+ * (owner 2026-11-30: never "Reserve", never "adds nothing" over the cap).
  */
 export const manpowerNextBatchHtml = (args: {
   manpower: number;
@@ -27,11 +29,13 @@ export const manpowerNextBatchHtml = (args: {
 }): string => {
   const callout = (label: string, value: string, tone: string): string =>
     `<div class="manpower-next-batch manpower-next-batch-${tone}"><span class="manpower-next-batch-label">${label}</span><strong class="manpower-next-batch-value">${value}</strong></div>`;
-  // At or over the cap the batch still comes on the same schedule, it just adds nothing: say when, so this panel
+  // Exactly full, the batch still comes on the same schedule, it just adds nothing: say when, so this panel
   // agrees with the Chronicle's "next batch in 3m" (first-15 playtest 2026-11-28).
   const skipped = (state: string): string =>
     args.nextRefillAtMs === undefined ? state : `${state} · batch in ${formatHoursMinutes(args.nextRefillAtMs - (args.nowMs ?? Date.now()))} adds nothing`;
-  if (args.manpower > args.manpowerCap) return callout(skipped("Reserve"), `+${Math.floor(args.manpower - args.manpowerCap).toLocaleString("en-US")}`, "full");
+  if (args.manpower > args.manpowerCap) {
+    return callout(`Bonus · refill resumes below ${Math.floor(args.manpowerCap).toLocaleString("en-US")}`, `+${Math.floor(args.manpower - args.manpowerCap).toLocaleString("en-US")}`, "full");
+  }
   if (args.manpower >= args.manpowerCap) return callout(skipped("Manpower"), "Full", "full");
   if (!(args.manpowerRegenPerMinute > 0) && !(args.nextBatchAmount && args.nextBatchAmount > 0)) return callout("Regeneration", "Paused", "paused");
   if (args.nextRefillAtMs === undefined) return "";

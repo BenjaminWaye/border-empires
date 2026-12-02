@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INSURGENT_MARK_COLOR, paintInsurgentMark } from "./client-insurgent-insignia.js";
+import { FIST_CUTS_PATH, FIST_SILHOUETTE_PATH, INSURGENT_MARK_COLOR, paintInsurgentMark, traceFistCuts, traceFistSilhouette } from "./client-insurgent-insignia.js";
 
 // Records the compositing steps and the single colour the mark is tinted to.
 const recordingCtx = () => {
@@ -31,5 +31,26 @@ describe("paintInsurgentMark", () => {
     const alpha = Number(/rgba\([^)]*,\s*([\d.]+)\)/.exec(INSURGENT_MARK_COLOR)?.[1]);
     expect(alpha).toBeGreaterThan(0.2);
     expect(alpha).toBeLessThan(0.6);
+  });
+});
+
+// The scout report's HUD icon draws the SVG copy of the fist; it must stay the map's exact mark (PR #3136 review).
+const tracedPath = (trace: (ctx: CanvasRenderingContext2D) => void): string => {
+  let d = "";
+  const ctx = {
+    beginPath: (): void => {},
+    moveTo: (x: number, y: number): void => { d += `M${x} ${y}`; },
+    lineTo: (x: number, y: number): void => { d += `L${x} ${y}`; },
+    quadraticCurveTo: (cx: number, cy: number, x: number, y: number): void => { d += `Q${cx} ${cy} ${x} ${y}`; },
+    closePath: (): void => { d += "Z"; }
+  };
+  trace(ctx as unknown as CanvasRenderingContext2D);
+  return d;
+};
+
+describe("insurgent mark SVG paths", () => {
+  it("match the canvas tracers point for point", () => {
+    expect(FIST_SILHOUETTE_PATH).toBe(tracedPath(traceFistSilhouette));
+    expect(FIST_CUTS_PATH).toBe(tracedPath(traceFistCuts));
   });
 });

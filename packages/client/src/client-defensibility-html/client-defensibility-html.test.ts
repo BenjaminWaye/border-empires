@@ -121,6 +121,17 @@ describe("renderDefensibilityPanelHtml", () => {
     expect(html).toContain("4 open sides: north, east, south and west (unexplored land)");
   });
 
+  // Owner-approved 2026-12-01: a hole's button opens its tile menu (Expand), so it reads "Take", not a bare position.
+  it("labels hole rows Take and marks them to open the tile menu", () => {
+    const tiles = new Map<string, Tile>();
+    for (const [x, y] of [[5, 4], [4, 5], [6, 5], [5, 6]] as const) tiles.set(keyFor(x, y), { x, y, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
+    const html = renderDefensibilityPanelHtml({
+      tiles, me: "me", defensibilityPct: 50, settledT: 4, settledE: 16, empireIntegrityEnabled: false, showWeakDefensibility: true,
+      keyFor, wrapX: (x: number) => x, wrapY: (y: number) => y, terrainAt: () => "LAND" as const
+    });
+    expect(html).toContain('data-weak-def-focus="5,5" data-weak-def-take="true">Take (5, 5)</button><span>Hole</span>');
+  });
+
   // Playtest 2026-11-18: the hero card read "half blank": a body-size score with an empty right half.
   it("leads with the score and fills the hero with its income effect", () => {
     const tiles = new Map<string, Tile>([["0,0", { x: 0, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" }]]);

@@ -16,8 +16,8 @@ describe("manpower orb next batch", () => {
 
   // Playtest 2026-11-18: over the cap the orb's refill line vanished, with no countdown and no reason why.
   it("says why there is no countdown at or over the cap", () => {
-    expect(orbHtml({ ...base, manpower: 6000, nextBatchAmount: 1200 })).toContain('<span class="hud-v2-orb-refill hud-v2-orb-refill-state">+378 reserve</span>');
-    expect(orbHtml({ ...base, manpower: 6000 })).toContain("378 reserve above capacity: no batch until you spend below it");
+    expect(orbHtml({ ...base, manpower: 6000, nextBatchAmount: 1200 })).toContain('<span class="hud-v2-orb-refill hud-v2-orb-refill-state">+378 bonus</span>');
+    expect(orbHtml({ ...base, manpower: 6000 })).toContain("378 bonus above capacity: refill resumes below 5,622");
     expect(orbHtml({ ...base, manpower: 5622 })).toContain('<span class="hud-v2-orb-refill hud-v2-orb-refill-state">full</span>');
     // A countdown is not a state line, so phones keep hiding it.
     expect(orbHtml({ ...base, nextBatchAmount: 1200 })).not.toContain("hud-v2-orb-refill-state");
@@ -26,8 +26,8 @@ describe("manpower orb next batch", () => {
   // UI review 2026-11-28: "+2,637 reserve" (the landing reserve) ran past the 84px phone orb's rim.
   it("shortens a four-digit reserve so it fits inside the orb, keeping the exact amount for screen readers", () => {
     const html = orbHtml({ ...base, manpower: base.manpowerCap + 2637 });
-    expect(html).toContain('<span class="hud-v2-orb-refill hud-v2-orb-refill-state">+2.6k reserve</span>');
-    expect(html).toContain("2,637 reserve above capacity");
+    expect(html).toContain('<span class="hud-v2-orb-refill hud-v2-orb-refill-state">+2.6k bonus</span>');
+    expect(html).toContain("2,637 bonus above capacity");
   });
 
   it("rounds the short reserve down, never up", () => {

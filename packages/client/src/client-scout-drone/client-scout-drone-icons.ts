@@ -1,5 +1,6 @@
 // Small line icons for the scout drone's HUD (dock, flight pill, landing report). Simple shapes that
 // read at 16-24px, drawn in currentColor (project icon rule: "think emoji").
+import { FIST_CUTS_PATH, FIST_SILHOUETTE_PATH } from "../client-insurgent-insignia.js";
 
 const svg = (body: string): string =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -21,7 +22,11 @@ export const SCOUT_FIND_ICONS = {
   watchtower: svg(`<path d="M8 21l1-12h6l1 12M7 9h10M9 9V5h6v4M6 21h12"/>`),
   resource: svg(`<path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M12 20L9 9l3-5 3 5z"/>`),
   empire: svg(`<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>`),
-  defense: svg(`<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>`)
+  // Insurgents: the raised fist stamped on their land (client-insurgent-insignia.ts), not a generic
+  // shield, so the report and the map show the same mark (player report 2026-12-02).
+  defense: svg(
+    `<g transform="translate(12 11.4) scale(0.2)"><path d="${FIST_SILHOUETTE_PATH}" fill="currentColor" stroke="none"/><path d="${FIST_CUTS_PATH}" stroke="#0b1720" stroke-width="6"/></g>`
+  )
 } as const;
 
 export type ScoutFindKind = keyof typeof SCOUT_FIND_ICONS;

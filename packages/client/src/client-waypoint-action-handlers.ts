@@ -1,7 +1,7 @@
 import { announceQueuedBehindEarlierWaypoints } from "./client-adjacent-expand-claim/client-adjacent-expand-claim.js";
 import { planWaypoint } from "./client-waypoint-planner/client-waypoint-planner.js";
 import { authoritativeIsInReach } from "./client-reach-authoritative/client-reach-authoritative.js";
-import { settleIgnoresReach, wireStepsForPlan } from "@border-empires/shared";
+import { wireStepsForPlan } from "@border-empires/shared";
 import {
   persistWaypointQueueForPlayer,
   waypointCancelAllWirePayload,
@@ -10,7 +10,6 @@ import {
   WAYPOINT_QUEUE_CLIENT_CAP
 } from "./client-waypoint-planner/client-waypoint-persistence.js";
 import { showVisibleActionWarning } from "./client-visible-action-warning.js";
-import { announceDiscoveryTipForState } from "./client-onboarding-ui-gate/client-onboarding-ui-overlays.js";
 import { dispatchMarchAttackAction } from "./client-march-attack-actions/client-march-attack-actions.js";
 import { dispatchExploreAction } from "./client-scout-drone/client-scout-drone-explore-action.js";
 import { dispatchAfcScoutAction } from "./client-scout-drone/client-scout-drone-picking.js";
@@ -19,6 +18,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { Tile } from "./client-types.js";
 import type { WaypointPlan } from "./client-waypoint-planner/client-waypoint-planner.js";
 import { confirmWaypointAttacks } from "./client-waypoint-attack-confirm/client-waypoint-attack-confirm.js";
+import { confirmWaypointReach, waypointEndsOutsideReach } from "./client-waypoint-reach-confirm/client-waypoint-reach-confirm.js";
 
 type WaypointHandlerDeps = {
   state: ClientState;
@@ -50,6 +50,8 @@ const setWaypointForSelected = (
     sendGameMessage?: (payload: unknown) => boolean;
     /** How many attacks the player approved on this route (confirmWaypointAttacks); more on a re-plan asks again. */
     approvedAttacks?: number;
+    /** The player confirmed ending outside reach (confirmWaypointReach); a re-plan on confirm does not ask again. */
+    reachConfirmed?: boolean;
     /** Clear every queued waypoint first, but only once the route is approved: a cancelled prompt keeps the queue. */
     clearQueueFirst?: boolean;
   },
@@ -83,12 +85,20 @@ const setWaypointForSelected = (
     renderHud();
     return true;
   }
-  if (params.clearQueueFirst) feedPrefix = clearAllWaypoints({ state, ...(sendGameMessage ? { sendGameMessage } : {}) });
   const selectedTile = state.tiles.get(keyFor(selected.x, selected.y));
   // Anchors and captured structures can be garrisoned without existing reach.
-  if (!isInReach(selected.x, selected.y) && !settleIgnoresReach(selectedTile ?? {}) && state.discoveryTipQueue) {
-    announceDiscoveryTipForState(state, "OUT_OF_REACH_EXPAND", renderHud, { x: selected.x, y: selected.y });
+  const outsideReach = waypointEndsOutsideReach(selected, selectedTile, isInReach);
+  // Asks before the order is sent when it ends on land that can't be garrisoned; cancel sends nothing. This
+  // replaces the "Beyond Your Reach" tip that used to fire here after sending (the player has just read the warning).
+  if (outsideReach && !params.reachConfirmed) {
+    hideTileActionMenu();
+    confirmWaypointReach(true, () => {
+      setWaypointForSelected({ ...params, reachConfirmed: true }, feedPrefix);
+    });
+    renderHud();
+    return true;
   }
+  if (params.clearQueueFirst) feedPrefix = clearAllWaypoints({ state, ...(sendGameMessage ? { sendGameMessage } : {}) });
   const trackBarbarian = selectedTile?.ownerId === "barbarian-1";
   const planId = `plan-${state.me}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const plannedAt = Date.now();

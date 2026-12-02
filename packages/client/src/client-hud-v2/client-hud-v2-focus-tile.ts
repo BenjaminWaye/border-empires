@@ -6,9 +6,13 @@
 // now opens on the tile, as the Chronicle's Show does. Camera state is shared
 // by the 2D and true-3D renderers.
 
-import { focusCamera, screenCentre, type HudV2Deps } from "./client-hud-v2-context.js";
+import { focusCamera, screenCentre, type HudV2ActionFlow, type HudV2Deps } from "./client-hud-v2-context.js";
 
-export const focusTileAndOpenMenu = (deps: Pick<HudV2Deps, "state" | "wrapX" | "wrapY" | "requestViewRefresh" | "actionFlow">, x: number, y: number): void => {
+export type FocusTileMenuDeps = Pick<HudV2Deps, "state" | "wrapX" | "wrapY" | "requestViewRefresh"> & {
+  readonly actionFlow: Pick<HudV2ActionFlow, "openSingleTileActionMenu">;
+};
+
+export const focusTileAndOpenMenu = (deps: FocusTileMenuDeps, x: number, y: number): void => {
   focusCamera(deps, x, y);
   const tile = deps.state.tiles.get(`${deps.wrapX(x)},${deps.wrapY(y)}`);
   if (!tile) return;
