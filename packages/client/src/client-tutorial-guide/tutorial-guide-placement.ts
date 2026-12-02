@@ -14,8 +14,11 @@
 // control the step points at (tutorial-guide-anchor.ts). Over a panel or
 // screen (`tg-raised`) that outline is all it avoids: on the deal screen the
 // card sat right on the "Truce 12h" it asked the player to pick (playtest
-// 2026-12-02). Docked at the foot of a phone screen (portrait) or minimised,
-// it stays where the layout puts it.
+// 2026-12-02). There the side is chosen afresh each time from the usual
+// (left) spot, so a side picked on the map never carries over a right-hand
+// panel, and the card is back on the left when the screen closes. Docked at
+// the foot of a phone screen (portrait) or minimised, it stays where the
+// layout puts it.
 //
 // On phones the right edge holds the Victory Race column (`.hud-v2-right`), and
 // the mirrored spot started at the same height as the left one, so the card or
@@ -111,11 +114,23 @@ const anchorOutlineRects = (): GuideRect[] => {
 const raisedCardDockedAtFoot = (): boolean =>
   document.body.classList.contains("hud-v2-compact") && (window.matchMedia?.("(orientation: portrait)").matches ?? false);
 
+/**
+ * Pure: the side for a card over a screen or panel. Only the outline counts,
+ * and it starts from the usual spot every time: the end side only while the
+ * usual spot covers the outline and the mirrored one does not.
+ */
+export const raisedGuideCardOnEndSide = (card: GuideRect, onEnd: boolean, viewportWidth: number, outline: ReadonlyArray<GuideRect>): boolean => {
+  const start = onEnd ? mirrored(card, viewportWidth, true, 0) : card;
+  return guideCardOnEndSide(start, false, viewportWidth, outline);
+};
+
 let lastSyncAt = -Infinity;
+let wasRaised = false;
 
 /** Test-only: lets the next sync run at once. */
 export const resetGuidePlacementForTests = (): void => {
   lastSyncAt = -Infinity;
+  wasRaised = false;
 };
 
 /** Called every frame; does the DOM reads at most every SYNC_INTERVAL_MS. */
@@ -128,15 +143,20 @@ export const syncGuideCardPlacement = (tiles: ReadonlyArray<{ x: number; y: numb
   const endDrop = root ? syncEndSideDrop(root) : 0;
   const card = root?.querySelector<HTMLElement>(".tg-card:not([hidden])");
   const raised = root?.classList.contains("tg-raised") ?? false;
+  // Back on the map from a screen: start from the usual spot, as before raised cards could move.
+  if (wasRaised && !raised) root?.classList.remove(GUIDE_SIDE_END_CLASS);
+  wasRaised = raised;
   if (!root || !card || (raised && raisedCardDockedAtFoot())) {
     root?.classList.remove(GUIDE_SIDE_END_CLASS);
     return;
   }
   const rect = card.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return;
-  const avoid = raised
-    ? anchorOutlineRects()
-    : [...(project ? guideTargetRects(tiles, project) : []), ...notificationRects(), ...anchorOutlineRects()];
   const onEnd = root.classList.contains(GUIDE_SIDE_END_CLASS);
+  if (raised) {
+    root.classList.toggle(GUIDE_SIDE_END_CLASS, raisedGuideCardOnEndSide(rect, onEnd, window.innerWidth, anchorOutlineRects()));
+    return;
+  }
+  const avoid = [...(project ? guideTargetRects(tiles, project) : []), ...notificationRects(), ...anchorOutlineRects()];
   root.classList.toggle(GUIDE_SIDE_END_CLASS, guideCardOnEndSide(rect, onEnd, window.innerWidth, avoid, endDrop));
 };

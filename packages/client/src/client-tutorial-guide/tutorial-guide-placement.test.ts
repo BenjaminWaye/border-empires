@@ -2,7 +2,7 @@
 // Playtest 2026-11-28 (phone): on the right edge the guide's "?" (and card) sat on the
 // Victory Race card, because the mirrored spot started at the same height as the left one.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GUIDE_SIDE_END_CLASS, guideCardOnEndSide, guideEndSideDrop, resetGuidePlacementForTests, syncGuideCardPlacement } from "./tutorial-guide-placement.js";
+import { GUIDE_SIDE_END_CLASS, guideCardOnEndSide, guideEndSideDrop, raisedGuideCardOnEndSide, resetGuidePlacementForTests, syncGuideCardPlacement } from "./tutorial-guide-placement.js";
 
 const rect = (left: number, top: number, right: number, bottom: number): DOMRect =>
   ({ left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top }) as DOMRect;
@@ -97,12 +97,17 @@ describe("over a screen, the card keeps off the outlined control its step points
   let root: HTMLElement;
   let outline: HTMLElement;
   let portrait = false;
+  let outlineRect = rect(40, 70, 440, 120); // "Truce 12h" in the left-hand column
+  let nowMs = 0;
+  // Keeps whether the card was raised on the last sync, like the live per-frame calls.
   const sync = (): void => {
-    resetGuidePlacementForTests();
-    syncGuideCardPlacement([], undefined, 0);
+    nowMs += 1000;
+    syncGuideCardPlacement([], undefined, nowMs);
   };
   beforeEach(() => {
     portrait = false;
+    outlineRect = rect(40, 70, 440, 120);
+    resetGuidePlacementForTests();
     document.body.className = "";
     root = document.createElement("div");
     root.id = "tutorial-guide-root";
@@ -116,7 +121,7 @@ describe("over a screen, the card keeps off the outlined control its step points
     vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({ matches: query.includes("portrait") && portrait }) as MediaQueryList);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       if (this === card) return root.classList.contains(GUIDE_SIDE_END_CLASS) ? rect(914, 60, 1184, 220) : rect(16, 60, 286, 220);
-      if (this === outline) return rect(40, 70, 440, 120); // "Truce 12h" in the left-hand column
+      if (this === outline) return outlineRect;
       return rect(0, 0, 0, 0);
     });
   });
@@ -143,5 +148,44 @@ describe("over a screen, the card keeps off the outlined control its step points
     root.classList.add(GUIDE_SIDE_END_CLASS);
     sync();
     expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(false);
+  });
+
+  it("does not carry the map's end side over a screen or panel (the desktop side panel is on the right)", () => {
+    outline.remove();
+    root.classList.add(GUIDE_SIDE_END_CLASS);
+    sync();
+    expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(false);
+  });
+
+  it("goes back to the usual side when the outline moves under the end spot", () => {
+    sync();
+    expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(true);
+    outlineRect = rect(950, 150, 1100, 200); // e.g. Send, once Truce 12h is picked
+    sync();
+    expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(false);
+  });
+
+  it("is back on the usual side when the screen closes", () => {
+    sync();
+    expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(true);
+    root.classList.remove("tg-raised");
+    outline.remove();
+    sync();
+    expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(false);
+  });
+
+  it("on the map, also moves off an outlined HUD button", () => {
+    root.classList.remove("tg-raised");
+    sync();
+    expect(root.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(true);
+  });
+
+  it("raised: judges from the usual spot whichever side the card is on now", () => {
+    const leftCard = { left: 16, top: 60, right: 286, bottom: 220 };
+    const rightCard = { left: 914, top: 60, right: 1184, bottom: 220 };
+    const leftOutline = { left: 40, top: 70, right: 440, bottom: 120 };
+    expect(raisedGuideCardOnEndSide(leftCard, false, 1200, [leftOutline])).toBe(true);
+    expect(raisedGuideCardOnEndSide(rightCard, true, 1200, [leftOutline])).toBe(true);
+    expect(raisedGuideCardOnEndSide(rightCard, true, 1200, [])).toBe(false);
   });
 });
