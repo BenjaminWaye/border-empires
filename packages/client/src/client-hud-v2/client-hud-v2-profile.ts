@@ -12,6 +12,7 @@ import { socialRemainingLabel } from "../client-panel-html/client-panel-html.js"
 import { COMBAT_FOOTNOTE_HTML, combatPanelsHtml, combatStatCardsHtml, type ProfileCombat } from "./client-hud-v2-profile-combat.js";
 import { coinPerDay, type AchievementsView, type HouseChargesPayload } from "@border-empires/shared";
 import { NET_COIN_TITLE } from "./client-hud-v2-resource-bar.js";
+import { MEET_THEM_HOW } from "./client-hud-v2-diplomacy.js";
 import { houseChargesProfileSectionHtml } from "../client-house-charges/client-house-charges-profile.js";
 import { houseChargeCollectionHtml, type HouseChargeCardView } from "../client-house-charges/client-house-charge-cards.js";
 import { achievementsProfileSectionHtml } from "../client-achievements/client-achievements-html.js";
@@ -93,7 +94,7 @@ const heroHtml = (input: ProfileInput): string => {
   const diplomacy = input.relation.kind === "self" || input.id.startsWith("barbarian")
     ? ""
     : input.notMet
-      ? `<button type="button" class="v2p-action" disabled data-v2-profile-not-met>Meet them first</button>`
+      ? `<button type="button" class="v2p-action" disabled data-v2-profile-not-met>Meet them first<span class="v2d-not-met-how" data-v2-dip-not-met-how>${MEET_THEM_HOW}</span></button>`
       : `<button type="button" class="v2p-action" data-v2-profile-diplomacy="${esc(input.id)}">Diplomacy ▸</button>`;
   const showOnMap = input.mapFocus === "seen"
     ? `<button type="button" class="v2p-action" data-v2-profile-show-map="${esc(input.id)}">Show on map</button>`

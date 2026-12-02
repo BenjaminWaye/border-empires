@@ -69,6 +69,15 @@ export const tilesAlongLine = (x0: number, y0: number, x1: number, y1: number): 
 };
 
 /**
+ * The commitment that actually scales the odds on `tile`: the chosen one only where the simulation applies it
+ * (isCommitOddsEligibleTarget, the same test resolveAttackCombat uses); elsewhere commitment equals the floor,
+ * so the shown odds are the rolled ones. The March sheet used to scale every target: an 81% march on a camp
+ * tile whose own Launch Attack (and real roll) said 37% (playtest run 6, 2026-12-02, pt-warlord).
+ */
+const effectiveCommit = (tile: Tile, commit: { committedManpower: number; baseMusterCost: number }): { committedManpower: number; baseMusterCost: number } =>
+  isCommitOddsEligibleTarget(tile, Date.now()) ? commit : { committedManpower: commit.baseMusterCost, baseMusterCost: commit.baseMusterCost };
+
+/**
  * Client-side win-chance estimate for one enemy tile (the same math as the
  * march arrow's labels). `serverBaseWinChance`, when passed, is the cached
  * server ATTACK_PREVIEW odds and replaces the modifier-less estimate as the
@@ -83,8 +92,7 @@ export const estimateTileWinChance = (
   winChanceForTile(previewTileFor(tile, state), {
     knownShieldAmount: tile.ownerId ? findKnownShieldAmount(tile.x, tile.y, tile.ownerId, collectKnownShieldFlags(state.tiles.values())) : 0,
     modifiers: { nowMs: Date.now(), ...hillsDefenseModifiersAt(tile.x, tile.y) },
-    committedManpower: commit.committedManpower,
-    baseMusterCost: commit.baseMusterCost,
+    ...effectiveCommit(tile, commit),
     ...(serverBaseWinChance != null ? { baseWinChance: serverBaseWinChance } : {})
   }).winChance;
 
@@ -122,7 +130,7 @@ export const winChanceEntriesAlongLine = (
     const { winChance, color } = winChanceForTile(previewTileFor(tile, state), {
       knownShieldAmount,
       modifiers: { nowMs: Date.now(), ...hillsDefenseModifiersAt(x, y) },
-      ...(commit ? { committedManpower: commit.committedManpower, baseMusterCost: commit.baseMusterCost } : {}),
+      ...(commit ? effectiveCommit(tile, commit) : {}),
       ...(targetServerWinChance != null && x === targetX && y === targetY ? { baseWinChance: targetServerWinChance } : {})
     });
     entries.push({ x, y, winChance, color });

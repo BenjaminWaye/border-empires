@@ -122,4 +122,16 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   { ...INTEGRITY_RIBBON_TIP_ENTRY, createdAt: 1796166934996, },
+  {
+    introducedIn: "2026.12.02",
+    createdAt: 1796218778651,
+    title: "Fight results, march odds, town coin",
+    why: "Playtesters took Insurgent camps and only found out from the Chronicle; a march promised 81% where the roll was 37%; a town's coin didn't move when its Manufactory finished; nothing said how to meet a House.",
+    changes: [
+      "A fight that ends while another order is on its way still shows its result card and Victory marker, and files under the flag that paid",
+      "The March sheet's win chance only rises with manpower where extra manpower changes the roll",
+      "A finished economic building updates your towns' coin and food straight away",
+      "Unmet Houses say how to meet them: find their land"
+    ]
+  },
 ];

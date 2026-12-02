@@ -94,6 +94,11 @@ export const dealContactIds = (input: DealContactInput): Set<string> => {
 
 /** Shown in place of any deal action toward an empire you haven't met. */
 export const MEET_THEM_FIRST_LABEL = "Meet them first";
+/**
+ * How to meet one, under every "Meet them first": a House counts as met once any of its land has been seen
+ * (client-met-players.ts). Nothing said so, and the label read as a dead button (playtest run 6, pt-diplomat).
+ */
+export const MEET_THEM_HOW = "Find their land to meet them";
 
 /** Every met empire, wars then truces then allies then the rest, each group by tiles. */
 export const diplomacyEmpires = (input: DiplomacyListInput): Array<{ id: string; name: string; stance: EmpireStance; tiles: number | undefined }> => {
@@ -177,7 +182,7 @@ export const diplomacyListHtml = (input: DiplomacyListInput): string => {
   const empires = diplomacyEmpires(input);
   const unmet = unmetRankedEmpires(input, new Set(empires.map((e) => e.id)));
   const unmetHtml = unmet.length > 0
-    ? `<section class="v2d-grid-wrap"><h2 class="v2s-h2">Not met yet · ${unmet.length}</h2><div class="v2d-grid">${unmet.map((e) => `<button type="button" class="v2d-emp v2d-emp-met" data-v2-dip-open="${esc(e.id)}">
+    ? `<section class="v2d-grid-wrap"><h2 class="v2s-h2">Not met yet · ${unmet.length}</h2><p class="v2d-not-met-how" data-v2-dip-not-met-how>${MEET_THEM_HOW}</p><div class="v2d-grid">${unmet.map((e) => `<button type="button" class="v2d-emp v2d-emp-met" data-v2-dip-open="${esc(e.id)}">
         ${crest(e.name, e.id, input, " v2d-crest-lg")}${empireCardNameHtml(e.name)}
         <span class="v2d-emp-stance">Not met</span><span class="v2d-emp-tiles">${garrisonedTilesLabel(e.tiles)}</span>${cardMarks(e.id, input)}
       </button>`).join("")}</div></section>`
@@ -222,7 +227,8 @@ export const dealSkeletonHtml = (targetName: string, facts = "", targetId?: stri
 /** The deal with an empire you haven't met: who and how big, with its profile, but no offer to make. */
 export const unmetDealHtml = (targetName: string, facts: string, targetId: string): string =>
   `<div class="v2d-deal-nav"><button type="button" class="v2s-link" data-v2-dip-back>◁ All empires</button><button type="button" class="v2d-deal-with v2d-deal-profile" data-hud-v2-profile="${esc(targetId)}" title="View ${esc(targetName)}'s profile">${esc(targetName)}</button>${facts ? `<span class="v2d-deal-facts">${esc(facts)}</span>` : ""}<button type="button" class="v2s-btn v2s-btn-sm v2s-btn-ghost v2d-deal-profile-link" data-hud-v2-profile="${esc(targetId)}">Profile ▸</button></div>
-   <div class="v2s-empty v2d-not-met" data-v2-dip-not-met>${MEET_THEM_FIRST_LABEL}</div>`;
+   <div class="v2s-empty v2d-not-met" data-v2-dip-not-met>${MEET_THEM_FIRST_LABEL}</div>
+   <div class="v2d-not-met-how" data-v2-dip-not-met-how>${MEET_THEM_HOW}</div>`;
 
 /** Answer to an offer in the list: accept or decline one sent to you, or withdraw (CANCEL) one you sent. */
 export const diplomacyResponseMessage = (kind: "alliance" | "truce", verb: "ACCEPT" | "REJECT" | "CANCEL", requestId: string): Record<string, unknown> => ({
