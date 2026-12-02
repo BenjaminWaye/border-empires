@@ -374,6 +374,11 @@ baseline.
     the new limit; a full-map run is still wanted to confirm that growth
     stops when the land is full
     ([`load-results/sim-heap-growth-2026-11-28.md`](load-results/sim-heap-growth-2026-11-28.md) §6).
+    Measured 2026-12-01 at the new limits, 72 hours on a real CX23
+    ([`load-results/cx23-soak-2026-12-01.md`](load-results/cx23-soak-2026-12-01.md)):
+    process memory peaked at 1,246 MiB and the heap at 641 MiB, and no
+    checkpoint was put off. Growth had not stopped by hour 72, so the
+    full-map run is still wanted.
   - Decided 2026-11-23, revised 2026-11-25 (owner): raise the checkpoint
     process-memory watermark from 700 MB to 1,500 MB, and the simulation-heap
     watermark from 480 MB to 680 MB, so that checkpoints stop being put off at
