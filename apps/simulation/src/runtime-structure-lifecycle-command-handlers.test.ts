@@ -436,6 +436,19 @@ describe("completion handlers flush reach updates", () => {
     expect(batch && "tileDeltas" in batch ? batch.tileDeltas.map((delta) => `${delta.x},${delta.y}`) : []).toEqual(["5,5", "6,5"]);
   });
 
+  it("completeStructureBuild re-sends every owned town when a runtime summary is there (network structures move far towns)", () => {
+    const player = makePlayer({ points: 500 });
+    const tile = makeTile({ economicStructure: { ownerId: PLAYER_ID, type: "MANUFACTORY", status: "under_construction", completesAt: 5_000 } });
+    const { context, events } = createContext(player, tile);
+    for (const x of [6, 30]) context.tiles.set(simulationTileKey(x, 5), { ...makeTile({}), x, y: 5, town: { populationTier: "TOWN" } } as DomainTileState);
+    context.summaryForPlayer = () => ({ ownedTownTierByTile: new Map([[simulationTileKey(6, 5), "TOWN"], [simulationTileKey(30, 5), "TOWN"]]) }) as unknown as ReturnType<NonNullable<typeof context.summaryForPlayer>>;
+
+    completeStructureBuild(context, simulationTileKey(5, 5), PLAYER_ID, "MANUFACTORY", "build-net");
+
+    const batch = events.find((event) => event.eventType === "TILE_DELTA_BATCH");
+    expect(batch && "tileDeltas" in batch ? batch.tileDeltas.map((delta) => `${delta.x},${delta.y}`) : []).toEqual(["5,5", "6,5", "30,5"]);
+  });
+
   it("completeStructureRemoval flushes reach updates for its own commandId", () => {
     const player = makePlayer({ points: 0, manpower: 0 });
     const tile = makeTile({

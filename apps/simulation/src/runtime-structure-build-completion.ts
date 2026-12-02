@@ -1,4 +1,5 @@
 import type { DomainTileState } from "@border-empires/game-domain";
+import { ownedTownDeltasAfterDomainChange } from "./domain-town-resync/domain-town-resync.js";
 import { countStructureBuilt } from "./achievements/achievement-counters.js";
 import { MANUFACTORY_INSTANT_GOLD_BONUS } from "@border-empires/game-domain";
 import { INCUBATION_ENGINE_INSTANT_POPULATION_BURST, STRUCTURE_REGISTRY, type MonumentalStructureType } from "@border-empires/shared";
@@ -94,16 +95,22 @@ export function grantManufactoryInstantGoldBonus(
 }
 
 /**
- * The towns a just-finished structure supports, re-sent. A town's coin/day rides on its own tile
- * (goldPerMinute), so a Manufactory going active changed the server's numbers but no town delta went
- * out: the town screen kept "+18/day" until something else rewrote the town tile, such as a focus
- * change (playtest run 6, 2026-12-02, pt-citybuilder). Same gap as domain-town-resync.ts closed for domains.
+ * Towns re-sent when an economic structure finishes. A town's coin/day rides on its own tile (goldPerMinute),
+ * so a Manufactory going active changed the server's numbers but no town delta went out: the town screen kept
+ * "+18/day" until a focus change rewrote the town tile (playtest run 6, 2026-12-02, pt-citybuilder). Every
+ * owned town, as domain-town-resync.ts does for domains: a network structure (Clearing House) moves towns it
+ * doesn't sit beside. Without a runtime summary, the towns the tile supports. Forts and the like change no town.
  */
-const supportedTownDeltas = (context: RuntimeStructureCommandContext, ownerId: string, structureTile: DomainTileState, structureKey: string) =>
-  context.supportedTownKeysForTile(ownerId, structureTile.x, structureTile.y).flatMap((townKey) => {
+const townDeltasAfterCompletion = (context: RuntimeStructureCommandContext, ownerId: string, structureTile: DomainTileState, structureKey: string, economic: boolean) => {
+  if (!economic) return [];
+  if (context.summaryForPlayer) {
+    return ownedTownDeltasAfterDomainChange({ tiles: context.tiles, summaryForPlayer: context.summaryForPlayer, tileDeltaFromState: context.tileDeltaFromState }, ownerId, new Set([structureKey]));
+  }
+  return context.supportedTownKeysForTile(ownerId, structureTile.x, structureTile.y).flatMap((townKey) => {
     const town = townKey === structureKey ? undefined : context.tiles.get(townKey);
     return town?.town && town.ownerId === ownerId ? [context.tileDeltaFromState(town)] : [];
   });
+};
 
 export function completeStructureBuild(context: RuntimeStructureCommandContext, targetKey: string, ownerId: string, structureType: string, commandId: string): void {
   const spec = STRUCTURE_REGISTRY[structureType];
@@ -137,7 +144,7 @@ export function completeStructureBuild(context: RuntimeStructureCommandContext, 
   } as DomainTileState;
 
   context.replaceTileState(targetKey, completedTile);
-  context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: ownerId, tileDeltas: [context.tileDeltaFromState(completedTile), ...supportedTownDeltas(context, ownerId, completedTile, targetKey)] });
+  context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: ownerId, tileDeltas: [context.tileDeltaFromState(completedTile), ...townDeltasAfterCompletion(context, ownerId, completedTile, targetKey, spec.tileField === "economicStructure")] });
   countStructureBuilt(context.players.get(ownerId));
   // Manufactory rebalance (structure-detail-screen task): instant one-time gold
   // grant on completion, on top of its ongoing flat/percentage gold bonuses.

@@ -94,7 +94,7 @@ const heroHtml = (input: ProfileInput): string => {
   const diplomacy = input.relation.kind === "self" || input.id.startsWith("barbarian")
     ? ""
     : input.notMet
-      ? `<button type="button" class="v2p-action" disabled data-v2-profile-not-met>Meet them first</button><span class="v2d-not-met-how" data-v2-dip-not-met-how>${MEET_THEM_HOW}</span>`
+      ? `<button type="button" class="v2p-action" disabled data-v2-profile-not-met>Meet them first<span class="v2d-not-met-how" data-v2-dip-not-met-how>${MEET_THEM_HOW}</span></button>`
       : `<button type="button" class="v2p-action" data-v2-profile-diplomacy="${esc(input.id)}">Diplomacy ▸</button>`;
   const showOnMap = input.mapFocus === "seen"
     ? `<button type="button" class="v2p-action" data-v2-profile-show-map="${esc(input.id)}">Show on map</button>`

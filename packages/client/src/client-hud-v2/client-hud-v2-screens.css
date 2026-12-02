@@ -398,3 +398,4 @@ body.hud-v2-screen-afc #side-panel {
 .v2l-num { justify-self: end; display: grid; justify-items: end; font-family: var(--v2-mono); font-size: 13px; }
 /* How to meet a House, under "Meet them first" (client-hud-v2-diplomacy.ts MEET_THEM_HOW). */
 .v2d-not-met-how { margin: 4px 0 8px; font-size: 12px; color: var(--v2-muted); text-align: center; }
+.v2p-action .v2d-not-met-how { display: block; margin: 2px 0 0; font-size: 11px; }

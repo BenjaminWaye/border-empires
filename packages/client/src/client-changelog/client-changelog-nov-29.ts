@@ -130,7 +130,7 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "A fight that ends while another order is on its way still shows its result card and Victory marker, and files under the flag that paid",
       "The March sheet's win chance only rises with manpower where extra manpower changes the roll",
-      "A finished building updates the coin and food of the towns it serves straight away",
+      "A finished economic building updates your towns' coin and food straight away",
       "Unmet Houses say how to meet them: find their land"
     ]
   },

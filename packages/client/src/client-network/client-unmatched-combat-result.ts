@@ -11,6 +11,9 @@ import type { ClientState } from "../client-state/client-state.js";
 // fight. It is shown without touching the dispatch slot, which belongs to
 // whatever command is in it now.
 
+/** The simulation's own command ids (TERRITORY_AUTO_COMMAND_PREFIX, apps/simulation/src/runtime-types.ts). */
+const SERVER_AUTO_COMMAND_PREFIX = "territory-auto:";
+
 /** Logs the unmatched result as the old drop did, so attack-sync diagnostics keep the line. */
 export const logUnmatchedCombatResult = (state: Pick<ClientState, "actionCurrent" | "actionTargetKey">, msg: Record<string, unknown>): void => {
   attackSyncLog("combat-result-ignored-command-mismatch", {
@@ -27,10 +30,10 @@ export const logUnmatchedCombatResult = (state: Pick<ClientState, "actionCurrent
 };
 
 /**
- * Whether an unmatched result is still shown. Only a full ATTACK outcome: an
- * EXPAND result belongs to a waypoint or claim the player already sees land,
- * and a bare commit (no attackerWon) has nothing to describe without the
- * locked prediction its slot held.
+ * Whether an unmatched result is still shown: an ATTACK the player sent. Not an EXPAND (a waypoint or claim
+ * the player already sees land), and not one the server sent for them (`territory-auto:` ids, such as an
+ * offline waypoint drain): those were never shown, and a card each would pile up over the fight in hand.
  */
 export const unmatchedCombatResultShown = (msg: Record<string, unknown>): boolean =>
-  msg.attackType === "ATTACK" && typeof msg.attackerWon === "boolean";
+  msg.attackType === "ATTACK" && typeof msg.attackerWon === "boolean" &&
+  !(typeof msg.commandId === "string" && msg.commandId.startsWith(SERVER_AUTO_COMMAND_PREFIX));

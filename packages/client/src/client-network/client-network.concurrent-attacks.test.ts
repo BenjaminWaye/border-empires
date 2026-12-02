@@ -127,6 +127,17 @@ describe("client-network concurrent manual attacks", () => {
     vi.restoreAllMocks();
   });
 
+  it("does not show an untracked result the server sent for the player (territory-auto ids)", () => {
+    const state = createInitialState();
+    state.me = "player-1";
+    const ws = new FakeWebSocket();
+    const showCaptureAlert = vi.fn();
+    bindWithDeps(state, ws, { showCaptureAlert, combatResolutionAlert: vi.fn(() => ({ title: "Victory", detail: "", tone: "success" })) });
+    startAttack(state, "cmd-2", 2, 20);
+    emit(ws, { type: "COMBAT_RESULT", commandId: "territory-auto:waypoint-queue-drain:1", attackType: "ATTACK", attackerWon: true, origin: { x: 10, y: 10 }, target: { x: 10, y: 11 } });
+    expect(showCaptureAlert).not.toHaveBeenCalled();
+  });
+
   it("does not show an untracked EXPAND result (waypoint and claim land already shows itself)", () => {
     const state = createInitialState();
     state.me = "player-1";
