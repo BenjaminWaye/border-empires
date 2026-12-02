@@ -51,6 +51,8 @@ describe("deals need contact", () => {
     expect(body()).not.toContain("You can still offer a deal");
     screenClick(deps, document.querySelector('[data-v2-dip-open="ai-3"]')!);
     expect(notMetView()?.textContent).toBe("Meet them first");
+    // Regression (playtest run 6, pt-diplomat): nothing said how to meet a House.
+    expect(document.querySelector("[data-v2-dip-not-met-how]")?.textContent).toBe("Find their land to meet them");
     expect(tradeView()).toBeNull();
     expect(body()).toContain("Sigrid");
     expect(body()).toContain("300 garrisoned tiles");
@@ -86,6 +88,7 @@ describe("deals need contact", () => {
     openScreen(deps, "profile");
     expect(document.querySelector("[data-v2-profile-diplomacy]")).toBeNull();
     expect(document.querySelector<HTMLButtonElement>("[data-v2-profile-not-met]")?.disabled).toBe(true);
+    expect(document.querySelector("[data-v2-dip-not-met-how]")?.textContent).toBe("Find their land to meet them");
     closeScreen(deps, { toMap: true });
     deps.state.activePlayerProfileId = "ai-1";
     openScreen(deps, "profile");

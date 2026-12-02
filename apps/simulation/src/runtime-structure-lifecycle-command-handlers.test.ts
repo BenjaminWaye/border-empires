@@ -420,6 +420,22 @@ describe("completion handlers flush reach updates", () => {
     expect(personalImpacts).toEqual([expect.objectContaining({ kind: "BUILDING_COMPLETED", playerId: PLAYER_ID, structureType: "MANUFACTORY", instantGold: 10 })]);
   });
 
+  // Regression (playtest run 6, 2026-12-02): a finished Manufactory never re-sent the town it supports, so
+  // the town screen's coin/day stayed stale until a focus change rewrote the town tile.
+  it("completeStructureBuild re-sends the towns the structure supports", () => {
+    const player = makePlayer({ points: 500 });
+    const tile = makeTile({ economicStructure: { ownerId: PLAYER_ID, type: "MANUFACTORY", status: "under_construction", completesAt: 5_000 } });
+    const { context, events } = createContext(player, tile);
+    const town = { ...makeTile({}), x: 6, y: 5, town: { populationTier: "TOWN" } } as DomainTileState;
+    context.tiles.set(simulationTileKey(6, 5), town);
+    context.supportedTownKeysForTile = () => [simulationTileKey(6, 5)];
+
+    completeStructureBuild(context, simulationTileKey(5, 5), PLAYER_ID, "MANUFACTORY", "build-town");
+
+    const batch = events.find((event) => event.eventType === "TILE_DELTA_BATCH");
+    expect(batch && "tileDeltas" in batch ? batch.tileDeltas.map((delta) => `${delta.x},${delta.y}`) : []).toEqual(["5,5", "6,5"]);
+  });
+
   it("completeStructureRemoval flushes reach updates for its own commandId", () => {
     const player = makePlayer({ points: 0, manpower: 0 });
     const tile = makeTile({

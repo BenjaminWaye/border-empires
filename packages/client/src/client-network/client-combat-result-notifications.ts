@@ -29,6 +29,22 @@ interface CombatNotificationDeps {
   showCaptureAlert: (title: string, detail: string, tone: "success" | "warn", loss?: number, focus?: { x: number; y: number; actionLabel?: string }) => void;
 }
 
+// Results already shown, by commandId. An attack's result is shown even when it no longer matches the dispatch
+// slot (client-unmatched-combat-result.ts), so a copy delivered again (a reconnect resend) must not show twice.
+// Kept per state object, so a new session (and every test's fresh state) starts empty.
+const SHOWN_RESULT_CAP = 256;
+const shownResultIdsByState = new WeakMap<object, Set<string>>();
+/** True the first time a commandId's result is seen; results without one always count as new. */
+export const firstShowingOfCombatResult = (state: object, commandId: unknown): boolean => {
+  if (typeof commandId !== "string" || !commandId) return true;
+  let shownResultIds = shownResultIdsByState.get(state);
+  if (!shownResultIds) shownResultIdsByState.set(state, (shownResultIds = new Set()));
+  if (shownResultIds.has(commandId)) return false;
+  shownResultIds.add(commandId);
+  if (shownResultIds.size > SHOWN_RESULT_CAP) shownResultIds.delete(shownResultIds.values().next().value as string);
+  return true;
+};
+
 /** Keep automatic flag reports available for review without interrupting commands. */
 export const notifyCombatResult = (
   state: ClientState, msg: Record<string, unknown>,
@@ -50,7 +66,7 @@ export const notifyCombatResult = (
   // "Under attack · 1 tile lost" banner, with no reason (2026-11-28 playtest).
   // Only the flag's own auto-fire stays in the feed: a manual attack the flag paid for still gets its card.
   const quiet = Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId) && !combatResultLostOrigin(msg);
-  if (!predictedAlreadyShown && !silentExpandSuccess) {
+  if (!predictedAlreadyShown && !silentExpandSuccess && firstShowingOfCombatResult(state, msg.commandId)) {
     deps.appendFeedEntry({
       title: resultAlert.title, text: resultAlert.detail, type: "combat",
       severity: resultAlert.tone === "success" ? "success" : "warn", at: Date.now(), ...(quiet ? { feedOnly: true } : {}),

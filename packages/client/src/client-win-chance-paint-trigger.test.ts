@@ -133,6 +133,17 @@ describe("describeMarchWinChance", () => {
     expect(describeMarchWinChance(state, { x: 2, y: 0 }, keyFor, { committedManpower: 120, baseMusterCost: 60 })).toContain("extra manpower doesn't change the odds here");
   });
 
+  // Regression (playtest run 6, 2026-12-02): the sheet scaled a camp tile's odds by the commitment, showing
+  // 81% where the tile's own Launch Attack, and the simulation's roll, said 37%.
+  it("shows the rolled odds, not commitment-scaled ones, where commitment doesn't apply", () => {
+    const camp = { x: 2, y: 0, ownerId: "barbarian-1", terrain: "LAND", ownershipState: "BARBARIAN" } as Tile;
+    const state = stateWith([["2,0", camp]]);
+    const at = (committedManpower: number) =>
+      percentIn(describeMarchWinChance(state, { x: 2, y: 0 }, keyFor, { committedManpower, baseMusterCost: 150 }, { winChance: 0.37 }));
+    expect(at(1_050)).toBe(37);
+    expect(at(150)).toBe(37);
+  });
+
   it("points at the arrow's labels when the target itself isn't enemy-held", () => {
     const state = stateWith([["2,0", { terrain: "LAND" } as Tile]]);
     expect(describeMarchWinChance(state, { x: 2, y: 0 }, keyFor, { committedManpower: 60, baseMusterCost: 60 })).toContain("isn't enemy-held");
