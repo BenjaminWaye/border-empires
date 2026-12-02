@@ -93,4 +93,59 @@ describe("client-network concurrent manual attacks", () => {
     expect(state.capture?.target).toEqual({ x: 20, y: 11 });
     vi.restoreAllMocks();
   });
+
+  // Regression (playtest run 6, 2026-12-02): a fight whose COMBAT_START never detached it (a reconnect or
+  // server restart in between, or a pruned entry) finished while another order held the slot. The result was
+  // dropped as a command mismatch: no tile change, no card, no "Victory" marker, nothing in the flag's reports.
+  it("still shows an untracked attack's result while another command holds the slot, and leaves the slot alone", () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_000);
+    const state = createInitialState();
+    state.me = "player-1";
+    state.authSessionReady = true;
+    for (const x of [10, 20]) {
+      state.tiles.set(`${x},10`, { x, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" });
+      state.tiles.set(`${x},11`, { x, y: 11, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "BARBARIAN" });
+    }
+    const ws = new FakeWebSocket();
+    const showCaptureAlert = vi.fn();
+    bindWithDeps(state, ws, { showCaptureAlert, combatResolutionAlert: vi.fn(() => ({ title: "Camp taken", detail: "Captured.", tone: "success" })) });
+    startAttack(state, "cmd-2", 2, 20);
+    emit(ws, {
+      type: "COMBAT_RESULT", commandId: "cmd-lost", attackType: "ATTACK", attackerWon: true, defenderOwnerId: "barbarian-1",
+      origin: { x: 10, y: 10 }, target: { x: 10, y: 11 }, manpowerDelta: -120,
+      changes: [{ x: 10, y: 11, ownerId: "player-1", ownershipState: "FRONTIER" }]
+    });
+
+    expect(state.tiles.get("10,11")?.ownerId).toBe("player-1");
+    expect(showCaptureAlert).toHaveBeenCalledWith("Camp taken", "Captured.", "success", undefined, undefined);
+    // The same result delivered again (a reconnect resend) is not shown twice.
+    emit(ws, { type: "COMBAT_RESULT", commandId: "cmd-lost", attackType: "ATTACK", attackerWon: true, defenderOwnerId: "barbarian-1", origin: { x: 10, y: 10 }, target: { x: 10, y: 11 } });
+    expect(showCaptureAlert).toHaveBeenCalledTimes(1);
+    expect(state.actionInFlight).toBe(true);
+    expect(state.actionCurrent?.commandId).toBe("cmd-2");
+    expect(state.capture?.target).toEqual({ x: 20, y: 11 });
+    vi.restoreAllMocks();
+  });
+
+  it("does not show an untracked result the server sent for the player (territory-auto ids)", () => {
+    const state = createInitialState();
+    state.me = "player-1";
+    const ws = new FakeWebSocket();
+    const showCaptureAlert = vi.fn();
+    bindWithDeps(state, ws, { showCaptureAlert, combatResolutionAlert: vi.fn(() => ({ title: "Victory", detail: "", tone: "success" })) });
+    startAttack(state, "cmd-2", 2, 20);
+    emit(ws, { type: "COMBAT_RESULT", commandId: "territory-auto:waypoint-queue-drain:1", attackType: "ATTACK", attackerWon: true, origin: { x: 10, y: 10 }, target: { x: 10, y: 11 } });
+    expect(showCaptureAlert).not.toHaveBeenCalled();
+  });
+
+  it("does not show an untracked EXPAND result (waypoint and claim land already shows itself)", () => {
+    const state = createInitialState();
+    state.me = "player-1";
+    const ws = new FakeWebSocket();
+    const showCaptureAlert = vi.fn();
+    bindWithDeps(state, ws, { showCaptureAlert, combatResolutionAlert: vi.fn(() => ({ title: "Expanded", detail: "", tone: "success" })) });
+    startAttack(state, "cmd-2", 2, 20);
+    emit(ws, { type: "COMBAT_RESULT", commandId: "cmd-x", attackType: "EXPAND", attackerWon: true, origin: { x: 10, y: 10 }, target: { x: 10, y: 11 } });
+    expect(showCaptureAlert).not.toHaveBeenCalled();
+  });
 });
