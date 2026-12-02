@@ -1,0 +1,25 @@
+/* Integrity drop tip (client-hud-v2-integrity-tip.ts): its own slot in .hud-v2-top (position: fixed), pinned
+   under the Integrity chip by measured top/right; --tip-arrow-right puts the arrow over the chip's centre. */
+.hud-v2-integrity-tip-slot {
+  position: absolute; z-index: 2;
+  display: flex; align-items: flex-start; max-width: 260px;
+  background: var(--v2-ink-solid, #15120d); border: 1px solid var(--v2-red); border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); pointer-events: auto;
+  animation: hud-v2-integrity-tip-in 180ms ease-out;
+}
+.hud-v2-integrity-tip-slot[hidden] { display: none; }
+.hud-v2-integrity-tip-slot::before {
+  content: ""; position: absolute; top: -6px; right: var(--tip-arrow-right, 22px); width: 10px; height: 10px;
+  background: inherit; border-left: 1px solid var(--v2-red); border-top: 1px solid var(--v2-red); transform: rotate(45deg);
+}
+.hud-v2-integrity-tip {
+  display: grid; gap: 3px; padding: 7px 4px 7px 10px; background: none; border: 0;
+  font-family: var(--v2-mono); text-align: left; cursor: pointer; color: inherit;
+}
+.hud-v2-integrity-tip-head { font-size: 12px; color: var(--v2-red-hi); }
+.hud-v2-integrity-tip-cause { font-size: 11px; color: var(--v2-muted); }
+.hud-v2-integrity-tip-close {
+  padding: 4px 8px; background: none; border: 0; color: var(--v2-muted); font-size: 15px; line-height: 1; cursor: pointer;
+}
+.hud-v2-integrity-tip-close:hover { color: var(--v2-gold-hi); }
+@keyframes hud-v2-integrity-tip-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

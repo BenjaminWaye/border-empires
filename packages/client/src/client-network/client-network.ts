@@ -1057,7 +1057,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       state.stamina = msg.stamina as number;
       if (typeof (msg.Ts as number | undefined) === "number") state.settledT = msg.Ts as number;
       if (typeof (msg.Es as number | undefined) === "number") state.settledE = msg.Es as number;
-      applyPlayerUpdateIntegrityWithNotices(state, msg, prevDefensibility, { keyFor, terrainAt, pushFeedEntry: appendFeedEntry, renderHud }); applyPlayerUpdateAchievementsAndCelebrate(state, msg);
+      applyPlayerUpdateIntegrityWithNotices(state, msg, prevDefensibility, { keyFor, terrainAt, renderHud }); applyPlayerUpdateAchievementsAndCelebrate(state, msg);
       state.availableTechPicks = (msg.availableTechPicks as number) ?? state.availableTechPicks;
       state.developmentProcessLimit = (msg.developmentProcessLimit as number | undefined) ?? state.developmentProcessLimit;
       if (typeof msg.activeDevelopmentProcessCount === "number") clearQueuedDevelopmentDispatchPending();
