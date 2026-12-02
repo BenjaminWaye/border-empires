@@ -103,4 +103,14 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   { ...FIRST_SESSION_NUDGES_ENTRY, createdAt: 1796075082985, },
   { ...INTEGRITY_TAKE_HOLE_ENTRY, createdAt: 1796161453842, },
   { ...REACH_WARNING_EXPAND_ENTRY, createdAt: 1796161460449, },
+  {
+    introducedIn: "2026.12.02",
+    createdAt: 1796166864615,
+    title: "Guide keeps off the button it points at",
+    why: "On the Diplomacy deal screen the guide card sat on Truce 12h, the button it asked you to pick.",
+    changes: [
+      "Over a screen or panel, the guide card moves to the other side while it covers the outlined button, and returns once it doesn't",
+      "On the map it also moves off the outlined HUD button"
+    ]
+  },
 ];
