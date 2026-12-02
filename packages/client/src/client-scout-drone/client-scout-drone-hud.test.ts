@@ -39,6 +39,8 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     expect(chip?.label).toBe("Insurgents");
     expect(SCOUT_FIND_ICONS.defense).toContain(FIST_SILHOUETTE_PATH);
     expect(scoutFindPopText("defense", 3)).toBe("+3 Insurgents");
+    expect(scoutFindPopText("town", 2)).toBe("+2 Towns");
+    expect(scoutFindPopText("watchtower", 2)).toBe("+2 Towers");
   });
 
   it("gives resources without an icon a shared gem chip, never a bare dot", () => {

@@ -59,8 +59,8 @@ export const traceFistCuts = (ctx: CanvasRenderingContext2D): void => {
 
 /**
  * The same silhouette and cuts as SVG path data (same 100-unit box), so HUD icons show the exact
- * mark the map stamps on Insurgent land (scout report chip, client-scout-drone-icons.ts). Keep in
- * step with traceFistSilhouette / traceFistCuts above.
+ * mark the map stamps on Insurgent land (scout report chip, client-scout-drone-icons.ts).
+ * client-insurgent-insignia.test.ts fails if these drift from traceFistSilhouette / traceFistCuts above.
  */
 export const FIST_SILHOUETTE_PATH =
   "M-28 -20Q-29 -40 -19 -40Q-13 -41 -11 -36Q-9 -44 1 -43Q8 -42 9 -36Q12 -42 19 -40Q25 -38 25 -31Q31 -33 32 -25Q33 -6 25 8L18 16L21 50L-19 50L-16 16Q-31 8 -32 -6Q-33 -16 -28 -20Z";
