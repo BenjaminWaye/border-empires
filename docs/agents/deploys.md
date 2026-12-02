@@ -306,8 +306,11 @@ Staging: run steps 2-10 there and leave it for a day or two before production.
 copied the 200 MB database to 13.5 MB in 32 s and uploaded it; no
 `event_loop_blocked` or watchdog lines in the app logs during it (largest
 snapshot step 3.8 s, in the backup process, not the game). The timer was
-then enabled (step 10); its first run uploaded at 07:18 UTC. **Not done:** the
-restore rehearsal (step 9).
+then enabled (step 10); its first run uploaded at 07:18 UTC. Restore check
+(step 9) passed the same day: that upload, fetched from B2 through the server
+(the key never left it), was prepared on a laptop by `restore-prepare.mjs`:
+`ok:true`, 200 MB, 60 tables, latest snapshot at event 42,843,018 of
+42,843,996. The laptop copy was deleted afterwards. Staging's timer is still off.
 
 **Owner checklist for production (as of 2026-11-30):** (a) set the lifecycle of
 `border-empires-prod` (step 1) — done; (b) create its bucket-scoped application key
