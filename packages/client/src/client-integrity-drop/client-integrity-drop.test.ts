@@ -4,7 +4,7 @@ import type { Tile } from "../client-types.js";
 import { integrityDropNotice, type IntegritySnapshot } from "./client-integrity-drop-cause.js";
 import { createIntegrityDropTracker, INTEGRITY_DROP_BATCH_MS, INTEGRITY_DROP_COOLDOWN_MS, observeIntegrity } from "./client-integrity-drop-tracker.js";
 import { isIntegrityHoleAt, scanIntegrityShape } from "./client-integrity-shape.js";
-import { integrityDropFeedEntry, observeIntegrityDropFromUpdate, resetIntegrityDropTracking } from "./client-integrity-drop-notice.js";
+import { observeIntegrityDropFromUpdate, resetIntegrityDropTracking } from "./client-integrity-drop-notice.js";
 import { integrityDropCardHtml } from "./client-integrity-drop-card.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -105,30 +105,31 @@ describe("integrity drop notice", () => {
   });
 
   // Owner request 2026-11-27: players saw 100% -> 89% with no explanation.
-  it("explains a drop on the alert card with a Fix that opens the Integrity panel", () => {
+  // Owner 2026-12-02: the drop no longer raises an alert card; the ribbon tip shows it (client-hud-v2-integrity-tip.ts).
+  it("keeps the drop on state for the ribbon tip and repaints the HUD", () => {
     const tiles = owned(square(5));
     const pct = (t: number, e: number, s: number) => empireIntegrity(t, e, s) * 100;
     const state = { me: "me", tiles, defensibilityPct: pct(25, 20, 25), ownedT: 25, settledT: 25, settledE: 20, integrityDropNotice: undefined as ReturnType<typeof integrityDropNotice> | undefined };
-    const pushFeedEntry = vi.fn();
-    const deps = { keyFor, terrainAt: land, pushFeedEntry, renderHud: vi.fn() };
+    const renderHud = vi.fn();
+    const deps = { keyFor, terrainAt: land, renderHud };
     observeIntegrityDropFromUpdate(state, { integrityPct: state.defensibilityPct }, deps);
     // Punch a hole in the middle: 4 more open sides, the same land count.
     tiles.delete("2,2");
     Object.assign(state, { ownedT: 24, settledT: 24, settledE: 24, defensibilityPct: pct(24, 24, 24) - 5 });
     observeIntegrityDropFromUpdate(state, { integrityPct: state.defensibilityPct }, deps);
-    expect(pushFeedEntry).not.toHaveBeenCalled();
+    expect(state.integrityDropNotice).toBeUndefined();
     vi.advanceTimersByTime(INTEGRITY_DROP_BATCH_MS);
-    expect(pushFeedEntry).toHaveBeenCalledTimes(1);
+    expect(renderHud).toHaveBeenCalledTimes(1);
     expect(state.integrityDropNotice).toMatchObject({ kind: "hole", cause: "1 tile lost · Hole at (2, 2)", focus: { x: 2, y: 2 } });
-    expect(pushFeedEntry.mock.calls[0]?.[0]).toMatchObject({ severity: "warn", openPanel: "integrity", actionLabel: "Fix", text: "1 tile lost · Hole at (2, 2) · Take the hole" });
   });
 
   it("ignores partial updates without the server's integrityPct", () => {
     const state = { me: "me", tiles: owned(square(3)), defensibilityPct: 50, ownedT: 9, settledT: 9, settledE: 12, integrityDropNotice: undefined };
-    const pushFeedEntry = vi.fn();
-    observeIntegrityDropFromUpdate(state, {}, { keyFor, terrainAt: land, pushFeedEntry, renderHud: vi.fn() });
+    const renderHud = vi.fn();
+    observeIntegrityDropFromUpdate(state, {}, { keyFor, terrainAt: land, renderHud });
     vi.advanceTimersByTime(INTEGRITY_DROP_COOLDOWN_MS);
-    expect(pushFeedEntry).not.toHaveBeenCalled();
+    expect(renderHud).not.toHaveBeenCalled();
+    expect(state.integrityDropNotice).toBeUndefined();
   });
 
   it("renders the panel card with what, cause, fix and Garrison Many for a garrison shortfall", () => {
@@ -137,7 +138,6 @@ describe("integrity drop notice", () => {
     expect(html).toContain("Why it fell · 100% → 89%");
     expect(html).toContain("how compact and garrisoned your land is");
     expect(html).toContain("data-integrity-garrison-many");
-    expect(integrityDropFeedEntry(notice).title).toBe("Integrity 100% → 89%");
     expect(integrityDropCardHtml(undefined)).toBe("");
   });
 });

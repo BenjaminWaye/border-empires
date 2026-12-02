@@ -1,13 +1,13 @@
 // Raises the Integrity drop notice (owner request, 2026-11-27: players saw
 // 100% → 89% with no explanation). Fed from every PLAYER_UPDATE that carries
 // the server's integrityPct; the throttle lives in client-integrity-drop-tracker.ts
-// and the cause in client-integrity-drop-cause.ts. The notice goes on the alert
-// card (warn feed entry) whose "Fix" button opens the Integrity panel with weak
-// tiles and holes highlighted on the map, and is kept on state for the panel's
-// "Why it fell" card.
+// and the cause in client-integrity-drop-cause.ts. The notice is kept on state:
+// the ribbon shows it briefly as a tip under the Integrity chip
+// (client-hud-v2-integrity-tip.ts; it replaced a warn alert card, owner
+// 2026-12-02) and the Integrity panel shows it as the "Why it fell" card.
 
 import type { ClientState } from "../client-state/client-state.js";
-import type { FeedEntry, Tile } from "../client-types.js";
+import type { Tile } from "../client-types.js";
 import { wrapTileX, wrapTileY } from "../client-app-runtime-utils.js";
 import { integrityDropNotice, type IntegritySnapshot } from "./client-integrity-drop-cause.js";
 import { createIntegrityDropTracker, observeIntegrity } from "./client-integrity-drop-tracker.js";
@@ -18,7 +18,6 @@ type DropState = Pick<ClientState, "me" | "tiles" | "defensibilityPct" | "ownedT
 export type IntegrityDropDeps = {
   readonly keyFor: (x: number, y: number) => string;
   readonly terrainAt: (x: number, y: number) => Tile["terrain"];
-  readonly pushFeedEntry: (entry: FeedEntry) => void;
   readonly renderHud: () => void;
 };
 
@@ -45,17 +44,6 @@ const rememberShape = (state: DropState, deps: IntegrityDropDeps): void => {
   baselineKeys = new Set([...scan.holes, ...scan.thinLines].map((spot) => spot.key));
 };
 
-/** The alert card line: cause, then the fix. */
-export const integrityDropFeedEntry = (notice: NonNullable<ClientState["integrityDropNotice"]>): FeedEntry => ({
-  title: `Integrity ${notice.fromPct}% → ${notice.toPct}%`,
-  text: `${notice.cause} · ${notice.fix}`,
-  type: "info",
-  severity: "warn",
-  at: notice.at,
-  openPanel: "integrity",
-  actionLabel: "Fix"
-});
-
 const observe = (state: DropState, deps: IntegrityDropDeps): void => {
   const snapshot = snapshotOf(state);
   if (!snapshot) return;
@@ -76,7 +64,6 @@ const observe = (state: DropState, deps: IntegrityDropDeps): void => {
   const notice = integrityDropNotice(decision.before, decision.after, scan, baselineKeys, nowMs);
   baselineKeys = new Set([...scan.holes, ...scan.thinLines].map((spot) => spot.key));
   state.integrityDropNotice = notice;
-  deps.pushFeedEntry(integrityDropFeedEntry(notice));
   deps.renderHud();
 };
 

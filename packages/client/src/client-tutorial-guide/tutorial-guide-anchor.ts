@@ -9,7 +9,8 @@
 
 import type { GuideAnchorId } from "./tutorial-guide-steps.js";
 
-const OUTLINE_ID = "tutorial-guide-anchor-outline";
+export const GUIDE_ANCHOR_OUTLINE_ID = "tutorial-guide-anchor-outline";
+const OUTLINE_ID = GUIDE_ANCHOR_OUTLINE_ID;
 const OUTLINE_PADDING_PX = 4;
 
 export const GUIDE_ANCHOR_SELECTORS: Record<GuideAnchorId, string> = {

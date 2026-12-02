@@ -8,6 +8,7 @@ import { TWO_D_NOTICE_AUTO_DISMISS_ENTRY } from "./client-changelog-2d-notice-au
 import { DRONE_REFILL_ON_TOWN_ENTRY } from "./client-changelog-drone-refill-on-town.js";
 import { FIRST_SESSION_NUDGES_ENTRY } from "./client-changelog-first-session-nudges.js";
 import { INTEGRITY_TAKE_HOLE_ENTRY } from "./client-changelog-integrity-take-hole.js";
+import { INTEGRITY_RIBBON_TIP_ENTRY } from "./client-changelog-integrity-ribbon-tip.js";
 import { REACH_WARNING_EXPAND_ENTRY } from "./client-changelog-reach-warning-expand.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
@@ -103,4 +104,15 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   { ...FIRST_SESSION_NUDGES_ENTRY, createdAt: 1796075082985, },
   { ...INTEGRITY_TAKE_HOLE_ENTRY, createdAt: 1796161453842, },
   { ...REACH_WARNING_EXPAND_ENTRY, createdAt: 1796161460449, },
+  {
+    introducedIn: "2026.12.02",
+    createdAt: 1796166864615,
+    title: "Guide keeps off the button it points at",
+    why: "On the Diplomacy deal screen the guide card sat on Truce 12h, the button it asked you to pick.",
+    changes: [
+      "Over a screen or panel, the guide card moves to the other side while it covers the outlined button, and returns once it doesn't",
+      "On the map it also moves off the outlined HUD button"
+    ]
+  },
+  { ...INTEGRITY_RIBBON_TIP_ENTRY, createdAt: 1796166934996, },
 ];
