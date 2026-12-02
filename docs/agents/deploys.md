@@ -299,7 +299,8 @@ On each server, as root:
 10. `systemctl enable --now border-empires-backup.timer`; review
     `journalctl -u border-empires-backup` and the logs around :00-:05 for the first day.
 
-Staging: run steps 2-10 there and leave it for a day or two before production.
+Staging: run steps 2-10 there. (In 2026 production was switched on first and
+staging the same day; see below.)
 
 **Production, done 2026-12-02:** the release of `040bc15` put the privacy page
 (`/privacy.html`) and `backup-snapshot.mjs` on the server. A hand run (step 8)
@@ -312,15 +313,23 @@ then enabled (step 10); its first run uploaded at 07:18 UTC. Restore check
 `ok:true`, 200 MB, 60 tables, latest snapshot at event 42,843,018 of
 42,843,996. The laptop copy was deleted afterwards.
 
-**Staging, done 2026-12-02:** its `/opt/border-empires/bin/deploy` was an
-older copy that did not fetch the backup helpers, so it was replaced as root
-from `develop` (old copy kept as `bin/deploy.bak-20261202`), and
-`backup-snapshot.mjs`, `restore-prepare.mjs` and `restore-backup` were
-installed at the deployed sha (`6b9d918`). Its `rclone.conf` is in
-`/etc/border-empires/`; hard delete comes from the `--b2-hard-delete` flag in
-`backup`. A hand run copied the 462 MB database to 28.6 MB in 60 s and
-uploaded it to `border-empires-staging`, with no `event_loop_blocked` or
-watchdog lines (largest snapshot step 1.5 s). The timer was then enabled.
+**Staging, done 2026-12-02** (switched on second, the same day as
+production, not as a rehearsal before it): its `/opt/border-empires/bin/deploy`
+was an older copy that did not fetch the backup helpers, so it was replaced as
+root with `deploy/bin/deploy` at `ded8d7163` (old copy kept as
+`bin/deploy.bak-20261202`), and `backup-snapshot.mjs`, `restore-prepare.mjs`
+and `restore-backup` were installed by hand at the then-deployed sha
+(`6b9d918`); every later deploy refreshes them. Staging's privacy page also
+names Backblaze. A hand run copied the 462 MB database to 28.6 MB in 60 s and
+uploaded it to `border-empires-staging`; the app logs showed no
+`event_loop_blocked` or watchdog lines during it (largest snapshot step 1.5 s,
+in the backup process). The timer was then enabled and uploads hourly.
+Not done on staging: the restore check (step 9). **Differs from step 4:**
+staging's `rclone.conf` (from 2026-10-02) is an S3-type remote
+(`type = s3`, `provider = Other`, Backblaze S3 endpoint), not `type = b2`, so
+neither `hard_delete` nor `--b2-hard-delete` applies there: the 48 h / 14 d
+prunes only *hide* old files, and they are removed for good only by the
+bucket's lifecycle rule. Production uses `type = b2` with `hard_delete = true`.
 
 **Owner checklist for production (as of 2026-11-30):** (a) set the lifecycle of
 `border-empires-prod` (step 1) — done; (b) create its bucket-scoped application key
