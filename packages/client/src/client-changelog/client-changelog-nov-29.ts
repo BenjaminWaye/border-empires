@@ -110,4 +110,14 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     why: "A scout drone's report listed Insurgent camps as \"Defense\" under a shield, which matched nothing else in the game.",
     changes: ["The report's chip reads Insurgents and shows the raised fist stamped on their land"]
   },
+  {
+    introducedIn: "2026.12.02",
+    createdAt: 1796166864615,
+    title: "Guide keeps off the button it points at",
+    why: "On the Diplomacy deal screen the guide card sat on Truce 12h, the button it asked you to pick.",
+    changes: [
+      "Over a screen or panel, the guide card moves to the other side while it covers the outlined button, and returns once it doesn't",
+      "On the map it also moves off the outlined HUD button"
+    ]
+  },
 ];
