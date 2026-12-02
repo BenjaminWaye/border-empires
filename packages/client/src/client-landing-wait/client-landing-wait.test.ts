@@ -24,6 +24,16 @@ afterEach(() => {
 });
 
 describe("Your empire fell + Redeploy", () => {
+  // Regression (playtest run 6, pt-optimiser): the card gave no cause and no hint of what Redeploy does.
+  it("says who took the land when known, and what Redeploy does", () => {
+    syncLandingWaitNotice({ ...landless, fellTo: "House Brassmoor" }, noSend, 0);
+    syncLandingWaitNotice({ ...landless, fellTo: "House Brassmoor" }, noSend, LANDING_WAIT_DELAY_MS);
+    expect(panel()?.querySelector("[data-landing-wait-cause]")?.textContent).toBe("Your land fell to House Brassmoor.");
+    expect(panel()?.querySelector(".landing-wait-effect")?.textContent).toBe("Lands a new base on free land.");
+    syncLandingWaitNotice(landless, noSend, LANDING_WAIT_DELAY_MS + 1);
+    expect(panel()?.querySelector("[data-landing-wait-cause]")?.textContent).toBe("");
+  });
+
   it("appears once the player has had no land for the delay, and goes when the House lands", () => {
     syncLandingWaitNotice(landless, noSend, 1_000);
     expect(panel()).toBeNull();

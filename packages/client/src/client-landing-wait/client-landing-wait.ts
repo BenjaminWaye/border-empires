@@ -16,6 +16,8 @@ export const LANDING_WAIT_DELAY_MS = 2_000;
 export const LANDING_WAIT_FALLBACK_DELAY_MS = 15_000;
 export const REDEPLOY_TITLE = "Your empire fell";
 export const REDEPLOY_BUTTON_TEXT = "Redeploy";
+/** What Redeploy does, under the button: the card used to offer it with no cost or effect (playtest run 6, pt-optimiser). */
+export const REDEPLOY_EFFECT_TEXT = "Lands a new base on free land.";
 /** How long the button stays disabled after a press before it can be pressed again. */
 export const REDEPLOY_RETRY_MS = 5_000;
 
@@ -28,7 +30,12 @@ export type LandingWaitState = {
   /** PLAYER_UPDATE `landless`; undefined until the first update. */
   houseLandless?: boolean | undefined;
   seasonWinner?: unknown;
+  /** Who took the last of the House's land, when the server's notice names them (empireFellCaptorName). */
+  fellTo?: string | undefined;
 };
+
+/** "Your land fell to X." when the captor is known; the card used to give no cause at all (playtest run 6). */
+export const landingWaitCauseText = (fellTo: string | undefined): string => (fellTo ? `Your land fell to ${fellTo}.` : "");
 
 const inContest = (state: LandingWaitState): boolean =>
   Boolean(state.me) && state.authSessionReady && !state.needsSeasonJoin && !state.seasonPending && !state.seasonWinner;
@@ -73,7 +80,13 @@ const buildPanel = (doc: Document, redeploy: () => boolean): HTMLElement => {
       button.disabled = false;
     }, REDEPLOY_RETRY_MS);
   });
-  panel.append(title, button);
+  const cause = doc.createElement("p");
+  cause.className = "landing-wait-cause";
+  cause.dataset.landingWaitCause = "";
+  const effect = doc.createElement("p");
+  effect.className = "landing-wait-effect";
+  effect.textContent = REDEPLOY_EFFECT_TEXT;
+  panel.append(title, cause, button, effect);
   return panel;
 };
 
@@ -89,6 +102,9 @@ export const syncLandingWaitNotice = (
     existing?.remove();
     return;
   }
-  if (existing) return;
-  (doc.getElementById("hud") ?? doc.body).append(buildPanel(doc, redeploy));
+  const panel = existing ?? buildPanel(doc, redeploy);
+  const cause = panel.querySelector<HTMLElement>("[data-landing-wait-cause]");
+  const causeText = landingWaitCauseText(state.fellTo);
+  if (cause && cause.textContent !== causeText) cause.textContent = causeText;
+  if (!existing) (doc.getElementById("hud") ?? doc.body).append(panel);
 };

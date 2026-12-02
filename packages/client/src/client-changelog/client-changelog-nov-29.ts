@@ -134,4 +134,14 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Unmet Houses say how to meet them: find their land"
     ]
   },
+  {
+    introducedIn: "2026.12.02",
+    createdAt: 1796243894101,
+    title: "Your empire fell, said plainly",
+    why: "A House knocked out while its player was away loaded to \"Map sync stalled\" under the \"Your empire fell\" card, so a defeat read as a loading bug, with no cause given.",
+    changes: [
+      "With no land left, the loading screen gives way to the \"Your empire fell\" card",
+      "The card names who took your last land, when known, and says what Redeploy does"
+    ]
+  },
 ];

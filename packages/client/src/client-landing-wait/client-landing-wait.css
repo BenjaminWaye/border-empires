@@ -39,3 +39,13 @@
   opacity: 0.55;
   cursor: default;
 }
+
+.landing-wait-cause,
+.landing-wait-effect {
+  margin: 0;
+  font-size: 13px;
+}
+
+.landing-wait-cause:empty { display: none; }
+
+.landing-wait-effect { font-size: 12px; opacity: 0.8; }
