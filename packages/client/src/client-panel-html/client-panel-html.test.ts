@@ -95,7 +95,7 @@ describe("leaderboardHtml victory leader", () => {
   // Playtest Run 4: a live update with a blank leaderName printed "Leader: · 4832/57254".
   it("names the leader from the leaderboard when the objective's leader name is blank", () => {
     const html = leaderboardHtml(board, [dominance("")], undefined);
-    expect(html).toMatch(/Leader: .*Alden.* · 4832\/57254/);
+    expect(html).toMatch(/Leader: .*Alden.* · 4,832\/57,254/);
   });
 
   it("keeps the objective's own leader name when it has one", () => {
