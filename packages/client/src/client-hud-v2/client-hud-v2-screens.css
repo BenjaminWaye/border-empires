@@ -106,8 +106,8 @@ body.hud-v2-screen-afc #side-panel {
 }
 /* The screen header already titles it "AFC Upgrades" and its Map / Esc button closes it: the hosted panel's own
    "AFC upgrades" eyebrow and Close button doubled both (UI review 2026-12-03). "Campaign Loadout" stays as its title. */
-body.hud-v2-screen-afc #side-panel #panel-close,
-body.hud-v2-screen-afc #side-panel .afc-upgrade-eyebrow { display: none; }
+body.hud-v2-screen-afc #side-panel.afc-upgrades-panel #panel-close,
+body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { display: none; }
 
 /* ---- Manifest ---- */
 .v2m-scroll { flex: 1; min-height: 0; overflow: auto; }

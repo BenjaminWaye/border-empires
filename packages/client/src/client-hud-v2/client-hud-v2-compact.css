@@ -27,8 +27,8 @@ body.hud-v2-compact {
 body.hud-v2-compact .v2s-backdrop,
 body.hud-v2-compact.hud-v2-screen-manifest .v2s-backdrop { backdrop-filter: none; background: rgb(9, 8, 6); }
 /* Solid, in the panel's own brass-and-leather colours (--sp-panel-bg without its alpha): the navy first used here
-   turned Settings and the AFC screen blue on phones (UI review 2026-12-03). */
-body.hud-v2-compact #side-panel { backdrop-filter: none; background: linear-gradient(175deg, rgb(43, 32, 21), rgb(20, 16, 10)); }
+   turned Settings blue on phones (UI review 2026-12-03). */
+body.hud-v2-compact #side-panel { backdrop-filter: none; background: linear-gradient(145deg, rgb(43, 32, 21), rgb(20, 16, 10)); }
 
 /* No hover on a phone: hover-only labels are shown or dropped below. */
 

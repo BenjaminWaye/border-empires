@@ -10,7 +10,10 @@ describe("account and profile editor styling", () => {
     const css = read("./client-auth-setup-style.css");
     expect(css).toMatch(/#hud \.profile-edit-modal \.auth-style-input \{[^}]*background: rgba\(20, 16, 10/);
     expect(css).toMatch(/#hud \.profile-edit-modal \.auth-color-custom input \{/);
-    expect(css).toMatch(/#hud \.profile-edit-modal \.auth-panel-title \{ font-size: 2\dpx;/);
+    expect(css).toMatch(/#hud \.profile-edit-modal \.auth-panel-title \{ font-size: clamp\(22px,/);
+    expect(css).toMatch(/#hud \.profile-edit-modal \.auth-style-input \{[^}]*font-size: 16px/);
+    expect(css).toMatch(/#hud \.profile-edit-modal \.auth-style-input:focus \{[^}]*border-color/);
+    expect(css).toMatch(/#hud \.profile-edit-modal \.profile-edit-actions \{[^}]*position: sticky/);
   });
 
   it("keeps the phone side panel in the panel's own warm colours, not navy", () => {

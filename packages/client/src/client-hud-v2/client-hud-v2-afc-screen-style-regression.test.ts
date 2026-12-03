@@ -6,6 +6,6 @@ import { readFileSync } from "node:fs";
 describe("AFC screen chrome", () => {
   it("hides the hosted panel's duplicate eyebrow and Close inside the AFC screen", () => {
     const css = readFileSync(new URL("./client-hud-v2-screens.css", import.meta.url), "utf8");
-    expect(css).toMatch(/body\.hud-v2-screen-afc #side-panel #panel-close,\s*body\.hud-v2-screen-afc #side-panel \.afc-upgrade-eyebrow \{ display: none; \}/);
+    expect(css).toMatch(/body\.hud-v2-screen-afc #side-panel\.afc-upgrades-panel #panel-close,\s*body\.hud-v2-screen-afc #side-panel\.afc-upgrades-panel \.afc-upgrade-eyebrow \{ display: none; \}/);
   });
 });
