@@ -166,7 +166,11 @@ export const orbHtml = (input: OrbInput): string => {
   const refill = line.text ? `<span class="hud-v2-orb-refill${line.state ? " hud-v2-orb-refill-state" : ""}">${line.text}</span>` : "";
   const overCapacity = input.manpower > input.manpowerCap;
   const overflow = orbOverflowHtml(input);
-  const capPrefix = overCapacity ? "Capacity " : "/ ";
+  // Phones show "Cap": "Capacity 10,000" ran ~90px wide in the 84px orb (UI review 2026-12-03). The button's
+  // aria-label carries the full figure, so the visible words are display-only.
+  const capPrefix = overCapacity
+    ? `<span class="hud-v2-orb-cap-long">Capacity </span><span class="hud-v2-orb-cap-short">Cap </span>`
+    : "/ ";
   const drain = flagDrainLabel(input.flagDrainPerMin ?? 0);
   const drainHtml = drain ? `<span class="hud-v2-orb-drain">${drain}</span>` : "";
   const staged = Math.floor(input.flagStaged ?? 0);

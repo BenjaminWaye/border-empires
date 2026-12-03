@@ -10,6 +10,7 @@ import { FIRST_SESSION_NUDGES_ENTRY } from "./client-changelog-first-session-nud
 import { INTEGRITY_TAKE_HOLE_ENTRY } from "./client-changelog-integrity-take-hole.js";
 import { INTEGRITY_RIBBON_TIP_ENTRY } from "./client-changelog-integrity-ribbon-tip.js";
 import { REACH_WARNING_EXPAND_ENTRY } from "./client-changelog-reach-warning-expand.js";
+import { HUD_FOLLOWUPS_ENTRY } from "./client-changelog-hud-followups.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -134,4 +135,5 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "Unmet Houses say how to meet them: find their land"
     ]
   },
+  { ...HUD_FOLLOWUPS_ENTRY, createdAt: 1796286903602 },
 ];
