@@ -138,4 +138,14 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   },
   { ...HUD_FOLLOWUPS_ENTRY, createdAt: 1796286903602 },
   { ...VICTORY_NUMBER_GROUPING_ENTRY, createdAt: 1796287085065 },
+  {
+    introducedIn: "2026.12.03",
+    createdAt: 1796330016804,
+    title: "Captured relics get garrisoned",
+    why: "On staging every captured relic sat ungarrisoned, so none ran and none showed up for other Houses; the relic card said Garrison to activate with no way to do it.",
+    changes: [
+      "AI Houses now garrison the relics they capture inside their reach, so those relics run and other Houses see them",
+      "The relic card, on capture or from View relic installation, has a Garrison now button, says when a garrison is on its way, and says when the relic is outside your reach"
+    ]
+  },
 ];

@@ -44,6 +44,15 @@ interior lighting. A depleted ruin remains selectable and capturable, retaining
 its House banner but losing its operating lights. Both renderers show a crossed
 empty-cell symbol and the tile information/dialog says **Depleted**.
 
+**Garrisoning a captured relic.** A captured relic lands as its captor's
+FRONTIER and stays dormant until garrisoned. Garrisoning needs the relic inside
+the holder's own reach (relics have no reach exemption). Auto-garrison takes
+an AI House's live captured relic once it is in reach, which is how AI Houses
+operate theirs; humans garrison relics by hand. The relic card (on capture and
+from the tile menu's View relic installation) offers **Garrison now** when a garrison could
+start, says when one is on its way, and says **Outside your reach** when it
+cannot (`relic-capture-garrison.ts`).
+
 **Aether wake.** While an installation is garrisoned (SETTLED) and not
 depleted, it gives off an aether wake every other House sees, through fog and
 unexplored ground: a named plate on the site on both map renderers
