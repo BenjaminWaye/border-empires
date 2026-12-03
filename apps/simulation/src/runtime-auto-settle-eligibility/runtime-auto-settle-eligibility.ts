@@ -271,12 +271,14 @@ export type EvaluateTileEligibilityDeps = {
    * (refillForOwner). Optional so existing fixtures stay valid; omitted means allowed.
    */
   isAutoSettleAllowed?: (tile: DomainTileState) => boolean;
+  /** True for AI Houses: a live captured relic in reach is eligible on its own (isAutoSettlementEligibleTarget). */
+  garrisonsRelicsInReach?: boolean;
 };
 
 export const evaluateTileEligibility = (tileKey: string, playerId: string, deps: EvaluateTileEligibilityDeps): boolean => {
   if (deps.isBlocked(tileKey)) return false;
   const tile = deps.getTile(tileKey);
-  if (!isAutoSettlementEligibleTarget(tile, playerId, deps.hasTownSupport, deps.isRevealedToPlayer, deps.isInReach)) return false;
+  if (!isAutoSettlementEligibleTarget(tile, playerId, deps.hasTownSupport, deps.isRevealedToPlayer, deps.isInReach, deps.garrisonsRelicsInReach)) return false;
   return deps.isAutoSettleAllowed?.(tile) ?? true;
 };
 

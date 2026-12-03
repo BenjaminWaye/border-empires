@@ -8,8 +8,8 @@ import { installRelicCaptureGarrison, resetRelicCaptureGarrisonForTest } from ".
 
 const RELIC = { type: "BASTION_FRAME", relicVersion: 1, remainingUses: 12 } as const;
 
-const install = (opts: { inReach: boolean; queued?: boolean }) => {
-  const relic: Tile = { x: 5, y: 6, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", naturalWonder: { ...RELIC } };
+const install = (opts: { inReach: boolean; queued?: boolean; garrisoned?: boolean }) => {
+  const relic: Tile = { x: 5, y: 6, terrain: "LAND", ownerId: "me", ownershipState: opts.garrisoned ? "SETTLED" : "FRONTIER", naturalWonder: { ...RELIC } };
   const state = {
     tiles: new Map([["5,6", relic]]), me: "me",
     serverReach: new Set(opts.inReach ? ["5,6"] : []), serverReachRevision: 1,
@@ -59,4 +59,20 @@ it("shows a garrison already queued as on its way, with no second button", () =>
   const dialog = open();
   expect(dialog.querySelector<HTMLButtonElement>(".relic-dialog-garrison")?.hidden).toBe(true);
   expect(dialog.querySelector(".relic-status")?.textContent).toBe("Garrison on its way");
+});
+
+// Review of #3144: the tile menu's "View relic installation" is how a player gets back to the card after the
+// capture; it carried no tile, so the card there never offered Garrison now or said "Outside your reach".
+it("offers Garrison now when the card is opened from the tile menu's View relic link", () => {
+  install({ inReach: true });
+  document.body.innerHTML = `<button type="button" data-relic-state="${encodeURIComponent(JSON.stringify(RELIC))}" data-relic-garrisoned="false" data-relic-x="5" data-relic-y="6">View relic installation</button>`;
+  document.querySelector<HTMLButtonElement>("[data-relic-state]")!.click();
+  expect(document.querySelector<HTMLButtonElement>(".relic-capture-dialog .relic-dialog-garrison")?.hidden).toBe(false);
+});
+
+it("reads the live tile: a relic garrisoned since the capture shows as active, not dormant", () => {
+  install({ inReach: true, garrisoned: true });
+  const dialog = open();
+  expect(dialog.querySelector(".relic-status")?.textContent).toBe("Installation active");
+  expect(dialog.querySelector<HTMLButtonElement>(".relic-dialog-garrison")?.hidden).toBe(true);
 });

@@ -130,16 +130,20 @@ export const isAutoSettlementEligibleTarget = (
   // immediately regardless of reach. Reach only gates resource tiles and
   // plain support tiles here -- those have no such bypass and no
   // consolation prize for being claimed too far out.
-  isInReach: (tile: DomainTileState) => boolean = () => true
+  isInReach: (tile: DomainTileState) => boolean = () => true,
+  // AI Houses only: a live captured relic in reach garrisons like a town. The
+  // AI has no Garrison decision of its own, so without this its relics stayed
+  // FRONTIER for good and never operated or gave off a wake. Humans garrison
+  // relics by hand (61e8e836a: "wonders are rare and strategic"), with the
+  // relic card's Garrison now; a relic still auto-garrisons as an ordinary
+  // support-ring tile below, for anyone.
+  garrisonsRelicsInReach = false
 ): tile is DomainTileState => {
   if (!isAutoSettlementTarget(tile, playerId)) return false;
   if (tile.town || tile.dockId) return true;
   if (!isInReach(tile)) return false;
-  // A captured relic (the landmark centre) garrisons like a town once it is in
-  // reach: the AI has no Garrison decision of its own, so without this its
-  // relics stayed FRONTIER for good and never operated or gave off a wake. A
-  // depleted relic is left alone: it would cost manpower and do nothing.
-  if (tile.naturalWonder) return relicRemainingUses(tile.naturalWonder) !== 0;
+  // A depleted relic is not taken for its own sake (it can no longer operate), but falls through like any tile.
+  if (garrisonsRelicsInReach && tile.naturalWonder && relicRemainingUses(tile.naturalWonder) !== 0) return true;
   if (tile.resource) return isRevealedToPlayer(tile);
   return hasTownSupport(tile);
 };

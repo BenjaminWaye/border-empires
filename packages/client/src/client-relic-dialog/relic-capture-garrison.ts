@@ -29,7 +29,7 @@ export const relicCaptureGarrisonStatus = (x: number, y: number): RelicGarrisonS
   if (!tile?.naturalWonder || !state.me || tile.ownerId !== state.me) return undefined;
   if (tile.ownershipState === "SETTLED") return "garrisoned";
   if (tile.ownershipState !== "FRONTIER") return undefined;
-  if (tile.optimisticPending || garrisonPlannedTileKeys(state).has(key)) return "on_its_way";
+  if (tile.optimisticPending === "settle" || garrisonPlannedTileKeys(state).has(key)) return "on_its_way";
   return garrisonBlockedByReach(tile, resolveMyReachCached(state).has(key)) ? "out_of_reach" : "ready";
 };
 

@@ -14,7 +14,8 @@ const PANELS: Readonly<Record<NaturalWonderType, [number, number]>> = {
 /** `at`: the relic's tile, so a dormant relic can offer Garrison now (or say it is out of reach). */
 export function createRelicCaptureDialog(state: NaturalWonderState, garrisoned: boolean, secured = true, at?: { x: number; y: number }): HTMLDialogElement {
   const definition = RELIC_DEFINITIONS[state.type];
-  const status = relicOperationalState(state, garrisoned);
+  // Read live where we can: a card opened from a notice can lag the relic, which may be garrisoned by now.
+  const status = relicOperationalState(state, garrisoned || (at !== undefined && relicCaptureGarrisonStatus(at.x, at.y) === "garrisoned"));
   const dialog = document.createElement("dialog");
   dialog.className = "relic-capture-dialog";
   dialog.setAttribute("aria-label", definition.name);
@@ -100,8 +101,14 @@ export function notifyRelicCapture(existing: Tile | undefined, tile: Tile, viewe
   });
 }
 
+/** The relic's tile from the tile menu's View relic button, when it carries one. */
+const relicTileOf = (button: HTMLElement): { x: number; y: number } | undefined => {
+  const x = Number(button.dataset.relicX), y = Number(button.dataset.relicY);
+  return button.dataset.relicX !== undefined && button.dataset.relicY !== undefined && Number.isInteger(x) && Number.isInteger(y) ? { x, y } : undefined;
+};
+
 if (typeof document !== "undefined") document.addEventListener("click", event => {
   const button = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-relic-state]") : null;
   if (!button?.dataset.relicState) return;
-  try { const state: NaturalWonderState = JSON.parse(decodeURIComponent(button.dataset.relicState)); if (isRedesignedRelic(state) && state.type in RELIC_DEFINITIONS) showRelicDetails(state, button.dataset.relicGarrisoned === "true"); } catch { /* Ignore invalid UI attributes. */ }
+  try { const state: NaturalWonderState = JSON.parse(decodeURIComponent(button.dataset.relicState)); if (isRedesignedRelic(state) && state.type in RELIC_DEFINITIONS) showRelicDetails(state, button.dataset.relicGarrisoned === "true", relicTileOf(button)); } catch { /* Ignore invalid UI attributes. */ }
 });
