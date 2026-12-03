@@ -22,6 +22,7 @@ import { installRefineryPickers } from "../client-refineries/refinery-picker-flo
 import type { createClientActionFlow } from "../client-action-flow.js";
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import { installTownCaptureGarrison } from "../client-town-capture/client-town-capture-garrison.js";
+import { installRelicCaptureGarrison } from "../client-relic-dialog/relic-capture-garrison.js";
 import { installNoticeGate } from "../client-notice-gate/client-notice-gate.js";
 import { installAiEnvoy } from "../client-ai-envoy/client-ai-envoy.js";
 
@@ -55,6 +56,7 @@ export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, s
   installAutoSettleSettingsBinding((payload) => sendGameMessage(payload, "Finish sign-in before changing auto-garrison."));
   installAutoSettleTileOptionBinding(state, (payload) => sendGameMessage(payload, "Finish sign-in before changing auto-garrison."));
   installTownCaptureGarrison(state, actionFlow.settleSelected); // the capture card's Garrison now
+  installRelicCaptureGarrison(state, actionFlow.settleSelected, requestViewRefresh); // the relic card's Garrison now
   installAutoImproveOptionBinding(state, (payload) => sendGameMessage(payload, "Finish sign-in before changing auto-improve."));
   // One-time "name this landmass" prompt once the player garrisons a whole landmass (throttled inside).
   const landmassNamePrompt = createLandmassNamePrompt({ state, sendGameMessage });
