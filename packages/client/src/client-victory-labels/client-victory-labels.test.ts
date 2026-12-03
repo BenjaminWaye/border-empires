@@ -17,4 +17,17 @@ describe("readable victory labels", () => {
     expect(readableVictoryLabel("12,500 tiles")).toBe("12,500 tiles");
     expect(readableVictoryLabel(undefined)).toBe("");
   });
+
+  it("groups a number followed by a prose comma, and long digit runs without losing precision", () => {
+    expect(readableVictoryLabel("Need 55979, then hold for 24h")).toBe("Need 55,979, then hold for 24h");
+    expect(readableVictoryLabel("12345678901234567890")).toBe("12,345,678,901,234,567,890");
+    expect(readableVictoryLabel("5000")).toBe("5,000");
+  });
+
+  // Safari before 16.4 (the iOS app supports iOS 15) throws on lookbehind when the module loads.
+  it("uses no regex lookbehind", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(new URL("./client-victory-labels.ts", import.meta.url), "utf8");
+    expect(source.replace(/\/\/.*$/gm, "")).not.toMatch(/\(\?<[!=]/);
+  });
 });
