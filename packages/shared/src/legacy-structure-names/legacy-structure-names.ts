@@ -36,6 +36,8 @@ const RULE_TABLE: ReadonlyArray<readonly [string, string]> = [
   ["airports", "sky docks"],
   ["wooden fort", "palisade"],
   ["wooden forts", "palisades"],
+  ["iron bastion", "titanium bastion"],
+  ["iron bastions", "titanium bastions"],
   ["caravanary", "trade nexus"],
   ["caravanaries", "trade nexuses"],
   ["foundry", "ore refinery"],
@@ -75,7 +77,7 @@ const BLOCKED_BEFORE: Readonly<Record<string, ReadonlySet<string>>> = {
 const PROTECTED_VALUES: ReadonlySet<string> = new Set(["world-engine", "urban-mintworks", "cogwork-foundries", "war-foundries"]);
 
 // Cheap pre-filter: a string without any of these fragments cannot match.
-const CANDIDATE = /mintworks|synthesizer|aether.?tower|siege.?outpost|farmstead|waterworks|granar|airport|wooden.?fort|caravanar|foundr|garrison.?hall|customs.?house|governors.?office|radar.?system|logistics.?guild|assembly.?works|rail.?depot|world.?engine|population.?bureau/i;
+const CANDIDATE = /mintworks|synthesizer|aether.?tower|siege.?outpost|farmstead|waterworks|granar|airport|wooden.?fort|iron.?bastion|caravanar|foundr|garrison.?hall|customs.?house|governors.?office|radar.?system|logistics.?guild|assembly.?works|rail.?depot|world.?engine|population.?bureau/i;
 
 const ruleAt = (words: readonly string[], i: number): Rule | undefined => {
   for (const rule of RULES) {
