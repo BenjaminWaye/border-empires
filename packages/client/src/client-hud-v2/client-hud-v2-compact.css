@@ -187,6 +187,8 @@ body.hud-v2-compact .hud-v2-orb-refill.hud-v2-orb-refill-state { display: block;
 body.hud-v2-compact .hud-v2-orb-drain { margin-top: 0; font-size: 8px; }
 body.hud-v2-compact .hud-v2-orb-value { font-size: 18px; }
 body.hud-v2-compact .hud-v2-orb-cap { font-size: 10px; }
+body.hud-v2-compact .hud-v2-orb-cap-long { display: none; }
+body.hud-v2-compact .hud-v2-orb-cap-short { display: inline; }
 
 /* The tutorial guide (a layer above the whole HUD) moves under the top bar, clear of the bottom sheets, and steps
    aside while a full screen is open. */

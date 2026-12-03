@@ -53,7 +53,7 @@ describe("manpower orb next batch", () => {
     expect(html).not.toContain("<pattern");
     expect(html).not.toContain('hud-v2-orb-excess-ring');
     expect(html).not.toContain(">+378<");
-    expect(html).toContain(">Capacity 5,622<");
+    expect(html).toContain('<span class="hud-v2-orb-cap-long">Capacity </span><span class="hud-v2-orb-cap-short">Cap </span>5,622<');
     expect(html).toContain("above capacity");
     expect(orbHtml({ ...base, manpower: 5622 })).not.toContain("Above capacity");
   });
