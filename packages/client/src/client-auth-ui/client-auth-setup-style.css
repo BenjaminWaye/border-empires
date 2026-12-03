@@ -39,3 +39,20 @@
 .profile-edit-status:empty {
   display: none;
 }
+
+/* "Update your empire" (client-hud-profile-edit-overlay.ts) sits inside #hud, where `#hud input` (white fill, navy
+   text) out-ranks .auth-style-input and the custom-colour frame: the name field was a pale box with grey text and
+   the colour well had a white frame. Its 36-54px setup title also wrapped and pushed Save below the card on a
+   900px-tall desktop (UI review 2026-12-03). */
+#hud .profile-edit-modal .auth-style-input {
+  border: 1px solid var(--sp-walnut-600, #5a4828);
+  border-radius: 4px;
+  background: rgba(20, 16, 10, 0.92);
+  color: var(--sp-parchment-100, #ece2cc);
+}
+#hud .profile-edit-modal .auth-color-custom input {
+  border: 1px solid var(--sp-brass-700, #8a6f35);
+  background: rgba(12, 9, 6, 0.85);
+}
+#hud .profile-edit-modal .auth-panel-title { font-size: 26px; line-height: 1.15; }
+
