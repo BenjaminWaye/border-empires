@@ -11,6 +11,7 @@ import { INTEGRITY_TAKE_HOLE_ENTRY } from "./client-changelog-integrity-take-hol
 import { INTEGRITY_RIBBON_TIP_ENTRY } from "./client-changelog-integrity-ribbon-tip.js";
 import { REACH_WARNING_EXPAND_ENTRY } from "./client-changelog-reach-warning-expand.js";
 import { HUD_FOLLOWUPS_ENTRY } from "./client-changelog-hud-followups.js";
+import { VICTORY_NUMBER_GROUPING_ENTRY } from "./client-changelog-victory-number-grouping.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -136,4 +137,5 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   { ...HUD_FOLLOWUPS_ENTRY, createdAt: 1796286903602 },
+  { ...VICTORY_NUMBER_GROUPING_ENTRY, createdAt: 1796287085065 },
 ];

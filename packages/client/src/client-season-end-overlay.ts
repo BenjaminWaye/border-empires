@@ -1,3 +1,4 @@
+import { readableVictoryLabel } from "./client-victory-labels/client-victory-labels.js";
 import type { ClientState } from "./client-state/client-state.js";
 import { attachSeasonForceHold, consumeForceHoldClick } from "./client-season-end-overlay/season-end-force-hold.js";
 import type {
@@ -157,7 +158,7 @@ const victoryGauges = (
         : escapeHtml(objective.leaderName);
       const selfLine =
         objective.selfProgressLabel && !isSelfLeader
-          ? `<p class="se-dial-self">You: ${escapeHtml(objective.selfProgressLabel)}</p>`
+          ? `<p class="se-dial-self">You: ${escapeHtml(readableVictoryLabel(objective.selfProgressLabel))}</p>`
           : "";
       return `
       <article class="se-dial${objective.conditionMet ? " is-met" : ""}">
@@ -166,8 +167,8 @@ const victoryGauges = (
           <span class="se-dial-status">${escapeHtml(objective.statusLabel)}</span>
         </header>
         <p class="se-dial-desc">${escapeHtml(objective.description)}</p>
-        <p class="se-dial-leader">${leader} · ${escapeHtml(objective.progressLabel)}</p>${selfLine}
-        <p class="se-dial-threshold">${escapeHtml(objective.thresholdLabel)}</p>
+        <p class="se-dial-leader">${leader} · ${escapeHtml(readableVictoryLabel(objective.progressLabel))}</p>${selfLine}
+        <p class="se-dial-threshold">${escapeHtml(readableVictoryLabel(objective.thresholdLabel))}</p>
       </article>`;
     })
     .join("");

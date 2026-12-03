@@ -1,3 +1,4 @@
+import { readableVictoryLabel } from "../client-victory-labels/client-victory-labels.js";
 // Ranks for the new HUD, drawn as the race for the Duke's seat: one track per
 // victory path from zero to the win line, with the top three's crests and yours
 // placed by their numeric progress. Standings below keep the plain ranking.
@@ -113,7 +114,7 @@ const trackHtml = (o: SeasonVictoryObjectiveView, input: RanksInput, letters: Cr
   const pins: TrackPin[] = [];
   if (lead !== undefined && o.leaderPlayerId && !iLead) {
     const color = input.colorOf(o.leaderPlayerId);
-    pins.push({ playerId: o.leaderPlayerId, share: lead, priority: 3, color, classes: "v2r-pin", title: `${esc(leaderName)} · ${esc(o.progressLabel)}`, crest: crest(leaderName, color, holding ? "v2r-holding" : "", letters, input.crestOf?.(o.leaderPlayerId)) });
+    pins.push({ playerId: o.leaderPlayerId, share: lead, priority: 3, color, classes: "v2r-pin", title: `${esc(leaderName)} · ${esc(readableVictoryLabel(o.progressLabel))}`, crest: crest(leaderName, color, holding ? "v2r-holding" : "", letters, input.crestOf?.(o.leaderPlayerId)) });
   }
   // Runners-up (2nd and 3rd); the viewer is drawn by their own pin instead.
   for (const c of (o.contenders ?? []).filter((entry) => entry.playerId !== input.me)) {
@@ -125,7 +126,7 @@ const trackHtml = (o: SeasonVictoryObjectiveView, input: RanksInput, letters: Cr
   }
   if (mine !== undefined) {
     const color = input.colorOf(input.me);
-    pins.push({ playerId: input.me, share: mine, priority: 2, color, classes: "v2r-pin v2r-pin-you", title: `You · ${esc(iLead ? o.progressLabel : o.selfProgressLabel ?? "")}`, crest: crest(input.nameOf(input.me) || "You", color, `v2r-you${iLead && holding ? " v2r-holding" : ""}`, letters, input.crestOf?.(input.me)) });
+    pins.push({ playerId: input.me, share: mine, priority: 2, color, classes: "v2r-pin v2r-pin-you", title: `You · ${esc(readableVictoryLabel(iLead ? o.progressLabel : o.selfProgressLabel))}`, crest: crest(input.nameOf(input.me) || "You", color, `v2r-you${iLead && holding ? " v2r-holding" : ""}`, letters, input.crestOf?.(input.me)) });
   }
   const laid = pinsHtml(pins);
   const leaderLink = o.leaderPlayerId
@@ -142,12 +143,12 @@ const trackHtml = (o: SeasonVictoryObjectiveView, input: RanksInput, letters: Cr
         ? `<span class="v2r-status">${leaderLink} leads</span>`
         : `<span class="v2r-status">No contender</span>`;
   // The leader's figure sits under their name; yours gets its own line when you trail.
-  const leaderLine = o.leaderName ? `<span class="v2r-path-line">${esc(o.progressLabel)}</span>` : "";
-  const youLine = !iLead && o.selfProgressLabel ? `<span class="v2r-path-line v2r-side-you">You · ${esc(o.selfProgressLabel)}</span>` : "";
+  const leaderLine = o.leaderName ? `<span class="v2r-path-line">${esc(readableVictoryLabel(o.progressLabel))}</span>` : "";
+  const youLine = !iLead && o.selfProgressLabel ? `<span class="v2r-path-line v2r-side-you">You · ${esc(readableVictoryLabel(o.selfProgressLabel))}</span>` : "";
   const trackStyle = laid.lanes > 0 ? ` style="height:${44 + laid.lanes * 2 * LANE_STEP_PX}px"` : "";
   return `<div class="v2r-row">
-    <div class="v2r-path"><span class="v2r-path-name">${esc(o.name)}</span><span class="v2r-path-line">${esc(o.thresholdLabel)}</span></div>
-    <div class="v2r-track"${trackStyle} role="group" aria-label="${esc(o.name)}: ${esc(o.progressLabel)}"><span class="v2r-rail"></span><span class="v2r-line" aria-hidden="true"></span>${laid.html}</div>
+    <div class="v2r-path"><span class="v2r-path-name">${esc(o.name)}</span><span class="v2r-path-line">${esc(readableVictoryLabel(o.thresholdLabel))}</span></div>
+    <div class="v2r-track"${trackStyle} role="group" aria-label="${esc(o.name)}: ${esc(readableVictoryLabel(o.progressLabel))}"><span class="v2r-rail"></span><span class="v2r-line" aria-hidden="true"></span>${laid.html}</div>
     <div class="v2r-side">${status}${leaderLine}${youLine}</div>
   </div>`;
 };
@@ -187,7 +188,7 @@ export const ranksBodyHtml = (input: RanksInput): string => {
     : `<div class="v2s-empty">No Sector Contest running</div>`;
   const best = closestPath(input.objectives, input.me);
   const closest = best
-    ? `<section class="v2r-card"><h2 class="v2s-h2">Your closest path</h2><span class="v2r-closest-name">${esc(best.name)}</span><span class="v2r-closest-pct">${Math.round((selfShare(best, input.me) ?? 0) * 100)}%</span><span class="v2r-path-line">${esc(best.leaderPlayerId === input.me ? best.progressLabel : best.selfProgressLabel ?? "")}</span></section>`
+    ? `<section class="v2r-card"><h2 class="v2s-h2">Your closest path</h2><span class="v2r-closest-name">${esc(best.name)}</span><span class="v2r-closest-pct">${Math.round((selfShare(best, input.me) ?? 0) * 100)}%</span><span class="v2r-path-line">${esc(readableVictoryLabel(best.leaderPlayerId === input.me ? best.progressLabel : best.selfProgressLabel))}</span></section>`
     : "";
   return `<div class="v2r-layout">
     <section class="v2r-race"><div class="v2r-axis"><span>Start</span><span>Win line</span></div>${tracks}</section>
