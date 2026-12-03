@@ -62,33 +62,6 @@ export const migrateLegacyStructureKinds = (tiles: RecoveredSimulationState["til
   return migrated;
 };
 
-// The IRON -> TITANIUM material rename (2026-08) also renamed the IRON_BASTION
-// fort tier to TITANIUM_BASTION as a find-and-replace, with no migration.
-// Worlds saved before it (the nightly load-harness fixture, for one) still
-// carry "IRON_BASTION" in tile.fort.variant / upgradingFrom, which the fort
-// perimeter scan (2026-11) looks up in FORT_PERIMETER_BY_VARIANT and crashes
-// on at boot. Same boot-time, idempotent self-heal as the kinds above.
-const LEGACY_FORT_VARIANT_RENAMES: Readonly<Record<string, NonNullable<RecoveredSimulationState["tiles"][number]["fort"]>["variant"]>> = {
-  IRON_BASTION: "TITANIUM_BASTION"
-};
-
-export const migrateLegacyFortVariants = (tiles: RecoveredSimulationState["tiles"]): number => {
-  let migrated = 0;
-  for (const tile of tiles) {
-    const fort = tile.fort;
-    if (!fort) continue;
-    const variant = LEGACY_FORT_VARIANT_RENAMES[fort.variant as string];
-    const upgradingFrom = fort.upgradingFrom === undefined ? undefined : LEGACY_FORT_VARIANT_RENAMES[fort.upgradingFrom as string];
-    if (!variant && !upgradingFrom) continue;
-    tile.fort = { ...fort, ...(variant ? { variant } : {}), ...(upgradingFrom ? { upgradingFrom } : {}) };
-    migrated += 1;
-  }
-  if (migrated > 0) {
-    console.log(`[legacy-structure-kind-migration] migrated ${migrated} fort(s) off legacy fort variants`);
-  }
-  return migrated;
-};
-
 type RecoveredTile = RecoveredSimulationState["tiles"][number];
 
 export type LegacyPalisadeMigrationResult = {
