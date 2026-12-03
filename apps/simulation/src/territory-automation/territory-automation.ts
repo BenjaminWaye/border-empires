@@ -1,4 +1,4 @@
-import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
+import { relicRemainingUses, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import type { DomainTileState, DomainPlayer } from "@border-empires/game-domain";
 import { hasRevealedResourceForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 
@@ -135,6 +135,11 @@ export const isAutoSettlementEligibleTarget = (
   if (!isAutoSettlementTarget(tile, playerId)) return false;
   if (tile.town || tile.dockId) return true;
   if (!isInReach(tile)) return false;
+  // A captured relic (the landmark centre) garrisons like a town once it is in
+  // reach: the AI has no Garrison decision of its own, so without this its
+  // relics stayed FRONTIER for good and never operated or gave off a wake. A
+  // depleted relic is left alone: it would cost manpower and do nothing.
+  if (tile.naturalWonder) return relicRemainingUses(tile.naturalWonder) !== 0;
   if (tile.resource) return isRevealedToPlayer(tile);
   return hasTownSupport(tile);
 };

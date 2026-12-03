@@ -1,5 +1,6 @@
 import { isRedesignedRelic, RELIC_DEFINITIONS, relicOperationalState, relicReserveLabel, relicRemainingUses, worldSeed, type NaturalWonderState, type NaturalWonderType } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
+import { garrisonCapturedRelic, relicCaptureGarrisonStatus } from "./relic-capture-garrison.js";
 import "./relic-capture-dialog.css";
 
 const atlas = new URL("./artwork/installation-atlas-v1.jpg", import.meta.url).href;
@@ -10,7 +11,8 @@ const PANELS: Readonly<Record<NaturalWonderType, [number, number]>> = {
   QUICKFORGE: [0, 2], WATCHTOWER_ENGINE: [1, 2], CARTOGRAPHERS_LENS: [2, 2]
 };
 
-export function createRelicCaptureDialog(state: NaturalWonderState, garrisoned: boolean, secured = true): HTMLDialogElement {
+/** `at`: the relic's tile, so a dormant relic can offer Garrison now (or say it is out of reach). */
+export function createRelicCaptureDialog(state: NaturalWonderState, garrisoned: boolean, secured = true, at?: { x: number; y: number }): HTMLDialogElement {
   const definition = RELIC_DEFINITIONS[state.type];
   const status = relicOperationalState(state, garrisoned);
   const dialog = document.createElement("dialog");
@@ -19,7 +21,7 @@ export function createRelicCaptureDialog(state: NaturalWonderState, garrisoned: 
   dialog.innerHTML = `<header><div class="relic-dialog-eyebrow">${secured ? "Relic secured" : "Concordance installation"}</div><button class="relic-dialog-close" type="button" autofocus aria-label="Close relic details">×</button><h1></h1><p class="relic-installation"></p></header>
     <figure><div class="relic-art" role="img"></div><figcaption>Surface access structure · buried installation · illustrative section</figcaption></figure>
     <section class="relic-dialog-copy"><p class="relic-description"></p><div class="relic-effect"><span class="relic-status"></span><p class="relic-benefit"></p><p class="relic-allocation"></p><p class="relic-reserve"></p></div><p class="relic-footnote"></p></section>
-    <footer><button class="relic-dialog-continue" type="button">Continue →</button></footer>`;
+    <footer><button class="relic-dialog-garrison" type="button" hidden>Garrison now</button><button class="relic-dialog-continue" type="button">Continue →</button></footer>`;
   const set = (selector: string, value: string): void => { const node = dialog.querySelector(selector); if (node) node.textContent = value; };
   set("h1", definition.name); set(".relic-installation", definition.installation);
   set(".relic-description", definition.description);
@@ -31,6 +33,7 @@ export function createRelicCaptureDialog(state: NaturalWonderState, garrisoned: 
   set(".relic-reserve", active ? relicReserveLabel(state) ?? "" : "");
   // A dormant relic's effect panel holds only its status; boxed alone it read as a dead button (playtest), so it is plain text.
   if (status === "dormant") dialog.querySelector(".relic-effect")?.classList.add("relic-effect--status-only");
+  if (status === "dormant" && at) mountRelicGarrison(dialog, at, set);
   set(".relic-footnote", "The installation remains part of the planet. Taking it from another House does not replenish its reserves.");
   const art = dialog.querySelector<HTMLElement>(".relic-art")!;
   art.setAttribute("aria-label", `Cutaway artwork of a weathered ziggurat above ${definition.installation.toLowerCase()}`);
@@ -48,9 +51,20 @@ export function createRelicCaptureDialog(state: NaturalWonderState, garrisoned: 
   return dialog;
 }
 
-export function showRelicDetails(state: NaturalWonderState, garrisoned: boolean): void {
+/** Read live: the card can show a while after the capture, by when the relic may be garrisoned, queued or lost. */
+function mountRelicGarrison(dialog: HTMLDialogElement, at: { x: number; y: number }, set: (selector: string, value: string) => void): void {
+  const garrison = relicCaptureGarrisonStatus(at.x, at.y);
+  if (garrison === "on_its_way") set(".relic-status", "Garrison on its way");
+  if (garrison === "out_of_reach") { set(".relic-status", "Outside your reach"); set(".relic-benefit", "Extend your reach to garrison it."); }
+  const button = dialog.querySelector<HTMLButtonElement>(".relic-dialog-garrison");
+  if (!button || garrison !== "ready") return;
+  button.hidden = false;
+  button.addEventListener("click", () => { garrisonCapturedRelic(at.x, at.y); dialog.close(); });
+}
+
+export function showRelicDetails(state: NaturalWonderState, garrisoned: boolean, at?: { x: number; y: number }): void {
   document.querySelector<HTMLDialogElement>(".relic-capture-dialog[open]")?.close();
-  const dialog = createRelicCaptureDialog(state, garrisoned, false);
+  const dialog = createRelicCaptureDialog(state, garrisoned, false, at);
   dialog.addEventListener("close", () => dialog.remove(), { once: true });
   document.body.append(dialog); dialog.showModal();
 }
@@ -70,7 +84,7 @@ export function notifyRelicCapture(existing: Tile | undefined, tile: Tile, viewe
   const garrisoned = tile.ownershipState === "SETTLED";
   queueMicrotask(() => {
     if (first && !document.querySelector(".relic-capture-dialog[open]")) {
-      const dialog = createRelicCaptureDialog(state, garrisoned);
+      const dialog = createRelicCaptureDialog(state, garrisoned, true, { x: tile.x, y: tile.y });
       dialog.addEventListener("close", () => dialog.remove(), { once: true }); document.body.append(dialog); dialog.showModal();
     } else {
       document.querySelector(".relic-recapture-notice")?.remove();
@@ -80,7 +94,7 @@ export function notifyRelicCapture(existing: Tile | undefined, tile: Tile, viewe
       const reserve = status === "active" ? relicReserveLabel(state) : undefined;
       const detail = status === "dormant" ? "Garrison to activate." : status === "depleted" ? "Depleted." : reserve ? `${reserve}.` : "";
       notice.textContent = `${RELIC_DEFINITIONS[state.type].name} secured. ${detail} `;
-      const button = document.createElement("button"); button.textContent = "View relic"; button.onclick = () => { showRelicDetails(state, garrisoned); notice.remove(); }; notice.append(button); document.body.append(notice);
+      const button = document.createElement("button"); button.textContent = "View relic"; button.onclick = () => { showRelicDetails(state, garrisoned, { x: tile.x, y: tile.y }); notice.remove(); }; notice.append(button); document.body.append(notice);
       noticeTimer = window.setTimeout(() => { notice.remove(); noticeTimer = undefined; }, 12000);
     }
   });
