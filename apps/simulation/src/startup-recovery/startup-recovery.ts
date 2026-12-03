@@ -14,7 +14,7 @@ import {
   recoverSimulationStateFromEvents
 } from "../event-recovery/event-recovery.js";
 import type { SimulationEventStore, StoredSimulationEvent } from "../event-store/event-store.js";
-import { migrateLegacyPalisades, migrateLegacyStructureKinds } from "../legacy-structure-kind-migration.js";
+import { migrateLegacyFortVariants, migrateLegacyPalisades, migrateLegacyStructureKinds } from "../legacy-structure-kind-migration.js";
 import { backfillEmptiedSalvageFields } from "../salvage-tribute/salvage-field-backfill.js";
 import type { SimulationSeedProfile } from "../seed-state/seed-state.js";
 import type { SimulationSnapshotStore } from "../snapshot-store/snapshot-store.js";
@@ -105,6 +105,7 @@ export const loadSimulationStartupRecovery = async ({
   const recoveredState = finalizeRecoveredSimulationAccumulator(recoveredStateAccumulator);
   migrateLegacyStructureKinds(recoveredState.tiles);
   migrateLegacyPalisades(recoveredState.tiles);
+  migrateLegacyFortVariants(recoveredState.tiles);
   if (recoveredState.season) {
     const shipments = await commandStore.loadResolvedCommandsOfType("SHIP_SALVAGE_TO_COURT", recoveredState.season.startedAt);
     const backfill = backfillEmptiedSalvageFields(recoveredState.tiles, shipments);

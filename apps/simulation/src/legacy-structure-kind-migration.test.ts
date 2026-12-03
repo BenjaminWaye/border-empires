@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { migrateLegacyPalisades, migrateLegacyStructureKinds } from "./legacy-structure-kind-migration.js";
+import { fortPerimeterSourceVariant } from "@border-empires/shared";
+
+import { migrateLegacyFortVariants, migrateLegacyPalisades, migrateLegacyStructureKinds } from "./legacy-structure-kind-migration.js";
 import type { RecoveredSimulationState } from "./event-recovery/event-recovery.js";
 
 type Tile = RecoveredSimulationState["tiles"][number];
@@ -202,5 +204,31 @@ describe("migrateLegacyPalisades", () => {
 
     expect(tiles[0]!.economicStructure).toEqual({ ownerId: "player-1", type: "RELAY_BEACON", status: "active" });
     expect(secondPass).toEqual({ moved: 0, mergedIntoUpgrade: 0, droppedUnderFort: 0, reactivated: 0 });
+  });
+});
+
+describe("migrateLegacyFortVariants", () => {
+  it("rewrites the pre-rename IRON_BASTION fort variant to TITANIUM_BASTION", () => {
+    const tiles = [
+      tile({ ownerId: "ai-5", fort: { ownerId: "ai-5", status: "active", variant: "IRON_BASTION" as never } }),
+      tile({ ownerId: "ai-5", fort: { ownerId: "ai-5", status: "under_construction", variant: "THUNDER_BASTION", upgradingFrom: "IRON_BASTION" as never } }),
+      tile({ ownerId: "ai-5", fort: { ownerId: "ai-5", status: "active", variant: "FORT" } })
+    ];
+
+    const migrated = migrateLegacyFortVariants(tiles);
+
+    expect(migrated).toBe(2);
+    expect(tiles[0]!.fort?.variant).toBe("TITANIUM_BASTION");
+    expect(tiles[1]!.fort?.variant).toBe("THUNDER_BASTION");
+    expect(tiles[1]!.fort?.upgradingFrom).toBe("TITANIUM_BASTION");
+    expect(tiles[2]!.fort?.variant).toBe("FORT");
+    expect(migrateLegacyFortVariants(tiles)).toBe(0);
+  });
+
+  it("lets the fort perimeter scan run on a migrated IRON_BASTION tile", () => {
+    const fortTile = tile({ x: 5, y: 5, ownerId: "ai-5", fort: { ownerId: "ai-5", status: "active", variant: "IRON_BASTION" as never } });
+    migrateLegacyFortVariants([fortTile]);
+    const lookup = (x: number, y: number) => (x === 5 && y === 5 ? fortTile : undefined);
+    expect(fortPerimeterSourceVariant("ai-5", 6, 6, lookup, 0)).toBe("TITANIUM_BASTION");
   });
 });
