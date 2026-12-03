@@ -53,11 +53,14 @@ body.hud-v2.hud-v2-waiting #tile-action-menu { display: none !important; }
 /* ---- Top-left: resource bar, crest + bubbles ---- */
 .hud-v2-top { position: fixed; top: 12px; left: 16px; z-index: 50; display: grid; gap: 10px; justify-items: start; }
 /* Result toasts (#capture-overlay, top: 72px in style.css) start under the resource bar + nav stack
-   (12 + 46 + 10 + 66 = 134px), with the victory-hold banner (same top: 72px), so they no longer slide under the Ranks/Chronicle bubbles on laptop widths. Only on the
-   map: an open screen keeps them at 72px, clear of its header row (title, Map/Esc back button at 140px). Below 1100px
-   wide the centred toast would reach the tracker column (left 16-296px, z-index 38), so it stays put there too. */
+   (12 + 46 + 10 + 66 = 134px) so they no longer slide under the Ranks/Chronicle bubbles on laptop widths. Only on the
+   map: an open screen keeps them at 72px, clear of its header row (title, Map/Esc back button at 140px). The offset
+   waits until the centred card clears the tracker column (left 16-296px, z-index 38): the 460px toast from 1100px
+   wide, the 560px victory-hold banner (also top: 72px) from 1160px. */
 @media (min-width: 1100px) {
-  body.hud-v2:not(.hud-v2-compact):not(.hud-v2-screen-open) #capture-overlay,
+  body.hud-v2:not(.hud-v2-compact):not(.hud-v2-screen-open) #capture-overlay { top: 146px; }
+}
+@media (min-width: 1160px) {
   body.hud-v2:not(.hud-v2-compact):not(.hud-v2-screen-open) #victory-alert-overlay { top: 146px; }
 }
 .hud-v2-bar { display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 6px; border-bottom-color: var(--v2-edge-strong); }

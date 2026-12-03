@@ -8,16 +8,20 @@ const read = (file: string): string => readFileSync(new URL(file, import.meta.ur
 describe("map HUD chrome placement", () => {
   it("drops desktop map toasts below the nav stack, but not over an open screen or the narrow-desktop tracker", () => {
     const css = read("./client-hud-v2.css");
-    const block = css.match(/@media \(min-width: (\d+)px\) \{\s*body\.hud-v2:not\(\.hud-v2-compact\):not\(\.hud-v2-screen-open\) #capture-overlay[^{]*\{ top: (\d+)px; \}/);
+    const block = css.match(/@media \(min-width: (\d+)px\) \{\s*body\.hud-v2:not\(\.hud-v2-compact\):not\(\.hud-v2-screen-open\) #capture-overlay \{ top: (\d+)px; \}/);
     expect(block).not.toBeNull();
     expect(Number(block?.[1])).toBeGreaterThanOrEqual(1060);
     expect(Number(block?.[2])).toBeGreaterThanOrEqual(134);
   });
 
   // UI review 2026-12-03: the victory-hold banner shares the toasts' top: 72px and slid under the nav the same way.
-  it("drops the victory-hold banner below the nav with the toasts", () => {
+  it("drops the victory-hold banner below the nav only once its 560px card clears the tracker column", () => {
     const css = read("./client-hud-v2.css");
-    expect(css).toMatch(/:not\(\.hud-v2-screen-open\) #victory-alert-overlay \{ top: (\d+)px; \}/);
+    const block = css.match(/@media \(min-width: (\d+)px\) \{\s*body\.hud-v2:not\(\.hud-v2-compact\):not\(\.hud-v2-screen-open\) #victory-alert-overlay \{ top: (\d+)px; \}/);
+    expect(block).not.toBeNull();
+    // Centred 560px card: left edge = vw/2 - 280 must clear the tracker's right edge (296px).
+    expect(Number(block?.[1]) / 2 - 280).toBeGreaterThan(296);
+    expect(Number(block?.[2])).toBeGreaterThanOrEqual(134);
   });
 
   // UI review 2026-12-03: "Capacity 10,000" ran past the 84px phone orb's rim.
