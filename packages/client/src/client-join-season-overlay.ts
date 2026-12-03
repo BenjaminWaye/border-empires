@@ -1,6 +1,4 @@
 import type { ClientState } from "./client-state/client-state.js";
-import { playerDisplayNameForOwnerFromState } from "./client-owner-name/client-owner-name.js";
-import { empireFellCaptorName } from "./client-respawn-notice/client-empire-fell-message.js";
 import type { FeedType, FeedSeverity } from "./client-types.js";
 import { renderSeasonLobbyPanelHtml, bindSeasonLobbyPanel } from "./client-season-lobby-panel.js";
 import { joinClosedHtml, lateJoinFacts, lateJoinWarningHtml, leaderTilesFrom, waitButtonHtml } from "./client-join-season-late-join/client-join-season-late-join.js";
@@ -49,9 +47,6 @@ type JoinSeasonOverlayDeps = {
     | "authSessionReady"
     | "hasOwnedTileInCache"
     | "houseLandless"
-    | "respawnNotice"
-    | "meName"
-    | "playerNames"
   >;
   overlayEl: HTMLDivElement;
   renderHud: () => void;
@@ -270,7 +265,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   const visible = state.needsSeasonJoin && state.joinSeasonOverlayOpen && !state.profileSetupRequired && !state.seasonWinner;
   overlayEl.style.display = visible ? "grid" : "none";
   // A House in the contest with no land was knocked out: "Your empire fell" + Redeploy (client-landing-wait.ts).
-  syncLandingWaitNotice({ me: state.me ?? "", authSessionReady: state.authSessionReady === true, needsSeasonJoin: state.needsSeasonJoin, seasonPending: state.seasonPending, hasOwnedTileInCache: state.hasOwnedTileInCache === true, houseLandless: state.houseLandless, seasonWinner: state.seasonWinner, fellTo: empireFellCaptorName(state.respawnNotice, (id) => playerDisplayNameForOwnerFromState(state, id)) }, redeployHouse);
+  syncLandingWaitNotice({ me: state.me ?? "", authSessionReady: state.authSessionReady === true, needsSeasonJoin: state.needsSeasonJoin, seasonPending: state.seasonPending, hasOwnedTileInCache: state.hasOwnedTileInCache === true, houseLandless: state.houseLandless, seasonWinner: state.seasonWinner }, redeployHouse);
   syncJoinSeasonReopenButton({ ...state, profileSetupRequired: state.profileSetupRequired === true }, () => {
     state.joinSeasonWaiting = false; // the reopen button reads "Join this Sector Contest": back to the join card
     state.joinSeasonOverlayOpen = true;

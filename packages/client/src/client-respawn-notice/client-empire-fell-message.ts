@@ -16,10 +16,6 @@ export const isEmpireFellNotice = (notice: PlayerRespawnNotice): boolean => noti
 const captorLabel = (captorId: string, nameOf: (playerId: string) => string | undefined): string | undefined =>
   captorId.startsWith("barbarian") ? "the Insurgents" : nameOf(captorId);
 
-/** Who an elimination notice says took the House's last land; undefined for a withdrawal or an unnamed captor. */
-export const empireFellCaptorName = (notice: PlayerRespawnNotice | undefined, nameOf: (playerId: string) => string | undefined): string | undefined =>
-  notice && isEmpireFellNotice(notice) && !notice.withdrawn && notice.fellToPlayerId ? captorLabel(notice.fellToPlayerId, nameOf) : undefined;
-
 export const empireFellMessage = (notice: PlayerRespawnNotice, nameOf: (playerId: string) => string | undefined): string => {
   const coords = spawnCoordsLabel(notice.spawnTileKey);
   const newStart = coords ? `You've been given a new start at ${coords}.` : "You've been given a new start.";

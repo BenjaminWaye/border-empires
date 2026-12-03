@@ -35,8 +35,8 @@ export type MapLoadingView = {
 export const isMapLoadingOverlayActive = (
   state: Pick<
     ClientState,
-    "connection" | "firstChunkAt" | "hasEverInitialized" | "disconnectedSince" | "seasonPending" | "needsSeasonJoin" | "joinSeasonOverlayOpen"
-  > & { houseLandless?: boolean | undefined },
+    "connection" | "firstChunkAt" | "hasEverInitialized" | "disconnectedSince" | "seasonPending" | "needsSeasonJoin" | "joinSeasonOverlayOpen" | "houseLandless"
+  >,
   now: number = Date.now()
 ): boolean => {
   if (state.seasonPending || (state.needsSeasonJoin && state.joinSeasonOverlayOpen)) return false;
