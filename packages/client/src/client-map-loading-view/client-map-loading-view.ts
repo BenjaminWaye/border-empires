@@ -35,7 +35,7 @@ export type MapLoadingView = {
 export const isMapLoadingOverlayActive = (
   state: Pick<
     ClientState,
-    "connection" | "firstChunkAt" | "hasEverInitialized" | "disconnectedSince" | "seasonPending" | "needsSeasonJoin" | "joinSeasonOverlayOpen"
+    "connection" | "firstChunkAt" | "hasEverInitialized" | "disconnectedSince" | "seasonPending" | "needsSeasonJoin" | "joinSeasonOverlayOpen" | "houseLandless"
   >,
   now: number = Date.now()
 ): boolean => {
@@ -45,6 +45,10 @@ export const isMapLoadingOverlayActive = (
   // the reopen button is their way back. Only an initialized session counts,
   // so a real disconnect still shows its overlay.
   if (state.needsSeasonJoin && state.connection === "initialized") return false;
+  // A House with no land has no nearby land to load: chunks stay at 0, and the overlay timed out to "Map sync
+  // stalled" on top of the "Your empire fell" + Redeploy card, so a knock-out read as a sync bug (playtest run 6,
+  // pt-optimiser). The server's live landless flag decides; that card is the screen's state.
+  if (state.houseLandless === true && state.connection === "initialized") return false;
   const rawActive = state.connection !== "initialized" || state.firstChunkAt === 0;
   if (!rawActive) return false;
   if (!state.hasEverInitialized) return true;

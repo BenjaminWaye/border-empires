@@ -148,4 +148,14 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "The relic card, on capture or from View relic installation, has a Garrison now button, says when a garrison is on its way, and says when the relic is outside your reach"
     ]
   },
+  {
+    introducedIn: "2026.12.02",
+    createdAt: 1796243894101,
+    title: "Your empire fell, said plainly",
+    why: "A House knocked out while its player was away loaded to \"Map sync stalled\" under the \"Your empire fell\" card, so a defeat read as a loading bug.",
+    changes: [
+      "With no land left, the loading screen gives way to the \"Your empire fell\" card",
+      "The card says what Redeploy does"
+    ]
+  },
 ];
