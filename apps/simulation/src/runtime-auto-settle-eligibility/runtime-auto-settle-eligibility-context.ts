@@ -9,6 +9,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import { isAutoSettlementResourceTechRevealed } from "../territory-automation/territory-automation.js";
 import { tileResourceMatchesRevealCategory } from "../tech-domain-bridge/tech-domain-bridge.js";
 import { settleRejectionForActor } from "../runtime-settlement-rules.js";
+import { isAiControlledActor } from "../runtime-player-factory.js";
 import {
   drainEligibleFrontierQueue,
   evaluateAndAttemptSettle,
@@ -135,7 +136,8 @@ export const buildAutoSettleEligibilityRuntime = (deps: AutoSettleEligibilityRun
         isInOwnFortPerimeter(deps.tiles, playerId, tile, deps.now()),
       isRevealedToPlayer: (tile) =>
         deps.isVisible(playerId, simulationTileKey(tile.x, tile.y)) && isAutoSettlementResourceTechRevealed(tile, player),
-      isAutoSettleAllowed: (tile) => player !== undefined && isAllowedFor(player, tile)
+      isAutoSettleAllowed: (tile) => player !== undefined && isAllowedFor(player, tile),
+      garrisonsRelicsInReach: player !== undefined && isAiControlledActor(player.id, player.isAi)
     };
   };
 

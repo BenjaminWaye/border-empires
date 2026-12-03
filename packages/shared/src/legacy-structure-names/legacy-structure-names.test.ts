@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { fortPerimeterSourceVariant, type FortPerimeterTileFacts } from "../fort-perimeter/fort-perimeter.js";
 import {
   upgradeLegacyStructureNames,
   upgradeLegacyStructureNamesInJson,
@@ -24,6 +25,9 @@ describe("upgradeLegacyStructureToken", () => {
     expect(upgradeLegacyStructureToken("siegeOutpost")).toBe("siegeBattery");
     expect(upgradeLegacyStructureToken("hasGranary")).toBe("hasIncubationEngine");
     expect(upgradeLegacyStructureToken("build_wooden_fort")).toBe("build_palisade");
+    expect(upgradeLegacyStructureToken("IRON_BASTION")).toBe("TITANIUM_BASTION");
+    expect(upgradeLegacyStructureToken("ironBastions")).toBe("titaniumBastions");
+    expect(upgradeLegacyStructureToken("IRON")).toBe("IRON");
     expect(upgradeLegacyStructureToken("world-engine-strike")).toBe("sovereign-siege-engine-strike");
   });
 
@@ -65,6 +69,19 @@ describe("upgradeLegacyStructureNames", () => {
       tiles: [{ economicStructure: { type: "TRADE_NEXUS" }, siegeBattery: { variant: "SIEGE_BATTERY" }, fort: { variant: "PALISADE" } }],
       player: { name: "AIRPORT", techIds: ["world-engine"], structureHistory: ["INCUBATION_ENGINE", "FORT"] }
     });
+  });
+
+  it("upgrades a pre-rename IRON_BASTION fort so the fort perimeter can read it", () => {
+    // The 2026-08 IRON -> TITANIUM rename left saved worlds (the nightly
+    // load-harness fixture) with this variant; the fort perimeter scan then
+    // crashed the simulation at boot on FORT_PERIMETER_BY_VARIANT[variant].
+    const upgraded = upgradeLegacyStructureNames({
+      tiles: [{ x: 5, y: 5, ownerId: "ai-5", fort: { ownerId: "ai-5", status: "active", variant: "IRON_BASTION", upgradingFrom: "IRON_BASTION" } }]
+    });
+    const fortTile = upgraded.tiles[0]!;
+    expect(fortTile.fort).toMatchObject({ variant: "TITANIUM_BASTION", upgradingFrom: "TITANIUM_BASTION" });
+    const lookup = (x: number, y: number) => (x === 5 && y === 5 ? (fortTile as FortPerimeterTileFacts) : undefined);
+    expect(fortPerimeterSourceVariant("ai-5", 6, 6, lookup, 0)).toBe("TITANIUM_BASTION");
   });
 
   it("upgrades JSON nested as strings inside persisted state", () => {

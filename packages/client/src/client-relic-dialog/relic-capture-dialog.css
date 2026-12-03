@@ -33,6 +33,11 @@
 .relic-capture-dialog footer { display:flex; justify-content:flex-end; padding:8px 26px 20px; }
 .relic-capture-dialog .relic-dialog-continue { min-height:44px; padding:8px 28px; border-color:var(--relic-gold); background:var(--relic-gold); color:var(--relic-ink); font-size:14px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
 .relic-capture-dialog .relic-dialog-continue:hover { background:var(--relic-gold-hi); color:var(--relic-ink); }
+.relic-capture-dialog footer { gap:10px; }
+.relic-capture-dialog .relic-dialog-garrison { min-height:44px; padding:8px 24px; border-color:var(--relic-gold); background:var(--relic-gold); color:var(--relic-ink); font-size:14px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+.relic-capture-dialog .relic-dialog-garrison:hover { background:var(--relic-gold-hi); }
+/* With Garrison now on offer, it is the primary action and Continue steps back. */
+.relic-capture-dialog .relic-dialog-garrison:not([hidden]) + .relic-dialog-continue { background:transparent; color:var(--relic-gold); }
 .relic-dialog--depleted .relic-status { color:#e0a845; }
 .relic-dialog--depleted .relic-effect { border-color:#e0a845; }
 .relic-recapture-notice { position:fixed; z-index:15000; bottom:24px; left:50%; transform:translateX(-50%); max-width:calc(100vw - 28px); padding:12px 16px; border:1px solid var(--relic-edge); background:var(--relic-ink); color:var(--relic-text); box-shadow:0 8px 28px #0009; font:15px/1.5 var(--relic-body); }
