@@ -7,7 +7,7 @@
 import type { StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import { anySectorOpen, type SectorListRow } from "../client-sector-list/client-sector-list.js";
 import { sectorCardHtml } from "./client-sector-map-card.js";
-import { bindSectorMap, sectorMapHtml, sectorMapViewFor } from "./client-sector-map-html.js";
+import { bindSectorMap, sectorMapHtml, sectorMapBoxPxFor, sectorMapViewFor } from "./client-sector-map-html.js";
 import { selectedSectorRow } from "./client-sector-map-model.js";
 
 export type SectorMapJoinInput = {
@@ -38,7 +38,7 @@ export const renderSectorMapJoin = (input: SectorMapJoinInput): void => {
     canFund: input.canFund,
     fundProminent: !anySectorOpen(rows) || state.joinSeasonWaiting
   };
-  overlayEl.innerHTML = `${BACKDROP_HTML}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(overlayEl) })}`;
+  overlayEl.innerHTML = `${BACKDROP_HTML}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(overlayEl), boxPx: sectorMapBoxPxFor(overlayEl) })}`;
   bindSectorMap(overlayEl, {
     layer,
     onSelect: (key) => {

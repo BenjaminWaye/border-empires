@@ -32,9 +32,26 @@
   height: min(680px, calc(100vh - 32px));
 }
 
+/* The map column: the zoom bar, then the map, kept square in whatever room is left (UI review 2026-12-04:
+   a narrow column squashed the galaxy into an oval and piled the clusters up). */
+.sector-map-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.sector-map-stage {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
 .sector-map {
   position: relative;
-  min-height: 300px;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  margin: 0 auto;
   overflow: hidden;
   border: 1px solid var(--sl-edge, #5a4828);
   /* No glow of its own at the centre: the Core marker carries it and moves when the map is zoomed or panned. */
@@ -130,7 +147,12 @@
   pointer-events: none;
 }
 
+/* Below the marker, outside its tap target; near an edge it grows inward rather than past the edge. */
 .sector-map-label {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -138,6 +160,32 @@
   background: rgba(9, 8, 6, 0.75);
   font-family: var(--sl-mono, monospace);
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.sector-map-marker.label-start .sector-map-label {
+  left: 0;
+  transform: none;
+}
+
+.sector-map-marker.label-end .sector-map-label {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.sector-map-marker:focus-visible,
+.sector-map-cluster:focus-visible {
+  outline: 3px solid var(--sl-gold, #d9b25c);
+  outline-offset: 3px;
+}
+
+.sector-map-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -189,9 +237,11 @@
   cursor: zoom-in;
 }
 
+/* Full: grey and dashed, the count kept at full strength so it stays readable (it was about 3:1). */
 .sector-map-cluster.is-full {
-  filter: grayscale(1);
-  opacity: 0.55;
+  border-style: dashed;
+  border-color: var(--sl-muted, #a8997c);
+  background: rgba(46, 43, 38, 0.92);
 }
 
 .sector-map-cluster.is-selected {
@@ -199,16 +249,13 @@
   outline-offset: 2px;
 }
 
-.sector-map-zoom {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  z-index: 2;
+.sector-map-bar {
   display: flex;
+  justify-content: flex-end;
   gap: 4px;
 }
 
-.sector-map-zoom .panel-btn {
+.sector-map-bar .panel-btn {
   min-width: 44px;
   min-height: 44px;
 }
@@ -268,11 +315,11 @@
   width: min(1100px, 100%);
 }
 
-/* Phones: the map on top, the card below it, the page scrolls. */
-@media (max-width: 720px) {
+/* Phones and tablets: the map on top, the card below it, the page scrolls. */
+@media (max-width: 900px) {
   .sector-map-screen {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(240px, 42vh) auto;
+    grid-template-rows: minmax(300px, 54vh) auto;
     height: auto;
   }
 

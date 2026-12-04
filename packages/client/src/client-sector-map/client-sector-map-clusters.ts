@@ -25,6 +25,17 @@ export const SECTOR_MAP_MAX_ZOOM = 128;
 export const SECTOR_MAP_RIM_PERCENT = 42;
 /** One grid cell, in percent of the box: about the size of a marker with room around it. */
 export const CLUSTER_CELL_PERCENT = 11;
+/** A marker's tap target (px). */
+export const SECTOR_MAP_MARKER_PX = 44;
+/** The smallest cell in pixels: a marker plus a gap, so clusters never sit on top of each other on a phone. */
+export const CLUSTER_CELL_MIN_PX = 64;
+
+/**
+ * The cell for a box this many pixels wide (the map is square): never under CLUSTER_CELL_MIN_PX, so a 340px
+ * phone map groups into fewer, larger cells than a desktop one. Unknown size (0): the desktop default.
+ */
+export const clusterCellPercent = (boxPx: number): number =>
+  boxPx > 0 ? Math.max(CLUSTER_CELL_PERCENT, (CLUSTER_CELL_MIN_PX / boxPx) * 100) : CLUSTER_CELL_PERCENT;
 /** Markers this far outside the box are not drawn (percent), so a label at the edge is not cut off mid-marker. */
 const DRAW_MARGIN_PERCENT = 6;
 
@@ -58,51 +69,66 @@ const inBox = (place: { left: number; top: number }): boolean =>
   place.left >= -DRAW_MARGIN_PERCENT && place.left <= 100 + DRAW_MARGIN_PERCENT && place.top >= -DRAW_MARGIN_PERCENT && place.top <= 100 + DRAW_MARGIN_PERCENT;
 
 /** The view a cluster's tap opens: centred on it, zoomed until its members are about four cells apart. */
-const zoomIntoCluster = (view: SectorMapView, members: readonly SectorMapPoint[], cx: number, cy: number): SectorMapView => {
+const zoomIntoCluster = (view: SectorMapView, members: readonly SectorMapPoint[], cx: number, cy: number, cellPercent: number): SectorMapView => {
   let spread = 0;
   for (const point of members) spread = Math.max(spread, Math.abs(point.x - cx), Math.abs(point.y - cy));
-  const needed = spread > 0 ? (2 * CLUSTER_CELL_PERCENT) / (spread * SECTOR_MAP_RIM_PERCENT) : SECTOR_MAP_MAX_ZOOM;
+  const needed = spread > 0 ? (2 * cellPercent) / (spread * SECTOR_MAP_RIM_PERCENT) : SECTOR_MAP_MAX_ZOOM;
   return clampView({ zoom: Math.max(view.zoom * 2, needed), x: cx, y: cy });
 };
 
 /**
  * The markers to draw in this view: each pinned point alone, the rest grouped by grid cell. Only what falls
  * in the box is returned, so the number of markers is bounded by the box, not by the number of sectors.
+ *
+ * A grouped marker (a cluster, or a sector alone in its cell) is kept half a marker inside its cell, so two
+ * neighbouring cells' markers are always at least a marker apart (seen 2026-12-04: on a phone the 44px
+ * clusters overlapped when they sat at their members' centre near a cell edge).
  */
-export const sectorMapMarks = (points: readonly SectorMapPoint[], pinned: ReadonlySet<string>, view: SectorMapView): SectorMapMark[] => {
+export const sectorMapMarks = (
+  points: readonly SectorMapPoint[],
+  pinned: ReadonlySet<string>,
+  view: SectorMapView,
+  cellPercent: number = CLUSTER_CELL_PERCENT,
+  boxPx = 0
+): SectorMapMark[] => {
   const marks: SectorMapMark[] = [];
-  const cells = new Map<string, SectorMapPoint[]>();
+  const cells = new Map<string, { ix: number; iy: number; members: SectorMapPoint[] }>();
   const grouping = view.zoom < SECTOR_MAP_MAX_ZOOM;
-  const cellUnits = CLUSTER_CELL_PERCENT / (view.zoom * SECTOR_MAP_RIM_PERCENT);
+  const cellUnits = cellPercent / (view.zoom * SECTOR_MAP_RIM_PERCENT);
+  // Half a marker, as a share of a cell (at most just under half, so the band never inverts).
+  const insetShare = Math.min(0.49, (boxPx > 0 ? (SECTOR_MAP_MARKER_PX / 2 / boxPx) * 100 : cellPercent * 0.35) / cellPercent);
+  const keepInCell = (value: number, index: number): number =>
+    Math.min((index + 1 - insetShare) * cellUnits, Math.max((index + insetShare) * cellUnits, value));
   for (const point of points) {
     if (pinned.has(point.key) || !grouping) {
       const place = projectToBox(view, point.x, point.y);
       if (inBox(place)) marks.push({ kind: "single", key: point.key, ...place });
       continue;
     }
-    const cell = `${Math.floor(point.x / cellUnits)}:${Math.floor(point.y / cellUnits)}`;
-    const members = cells.get(cell);
-    if (members) members.push(point);
-    else cells.set(cell, [point]);
+    const ix = Math.floor(point.x / cellUnits);
+    const iy = Math.floor(point.y / cellUnits);
+    const cell = cells.get(`${ix}:${iy}`);
+    if (cell) cell.members.push(point);
+    else cells.set(`${ix}:${iy}`, { ix, iy, members: [point] });
   }
-  for (const members of cells.values()) {
+  for (const { ix, iy, members } of cells.values()) {
     let sx = 0;
     let sy = 0;
     for (const point of members) {
       sx += point.x;
       sy += point.y;
     }
-    const cx = sx / members.length;
-    const cy = sy / members.length;
+    const cx = keepInCell(sx / members.length, ix);
+    const cy = keepInCell(sy / members.length, iy);
     const place = projectToBox(view, cx, cy);
     if (!inBox(place)) continue;
     const first = members[0] as SectorMapPoint;
     if (members.length === 1) {
-      marks.push({ kind: "single", key: first.key, ...projectToBox(view, first.x, first.y) });
+      marks.push({ kind: "single", key: first.key, ...place });
       continue;
     }
     const keys = members.map((point) => point.key).sort();
-    marks.push({ kind: "cluster", key: `cluster:${keys[0]}:${keys.length}`, keys, ...place, target: zoomIntoCluster(view, members, cx, cy) });
+    marks.push({ kind: "cluster", key: `cluster:${keys[0]}:${keys.length}`, keys, ...place, target: zoomIntoCluster(view, members, cx, cy, cellPercent) });
   }
   return marks;
 };

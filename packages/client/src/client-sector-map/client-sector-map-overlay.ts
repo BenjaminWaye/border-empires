@@ -7,7 +7,7 @@
 import { safeSessionStorage, type StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import type { SectorListRow } from "../client-sector-list/client-sector-list.js";
 import { sectorCardHtml } from "./client-sector-map-card.js";
-import { bindSectorMap, resetSectorMapView, sectorMapHtml, sectorMapViewFor } from "./client-sector-map-html.js";
+import { bindSectorMap, resetSectorMapView, sectorMapHtml, sectorMapBoxPxFor, sectorMapViewFor } from "./client-sector-map-html.js";
 import { sectorMapShown, selectedSectorRow } from "./client-sector-map-model.js";
 
 export type SectorMapOverlayDeps = {
@@ -64,7 +64,7 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     if (!el) return;
     const selected = selectedSectorRow(rows, selectedKey);
     const layer = { rows, selectedKey: selected?.key ?? "", canFund: deps.canFund(), fundProminent: false };
-    el.innerHTML = `${headerHtml()}${sectorMapHtml({ ...layer, cardHtml: selected ? sectorCardHtml(selected, now()) : "", view: sectorMapViewFor(el) })}`;
+    el.innerHTML = `${headerHtml()}${sectorMapHtml({ ...layer, cardHtml: selected ? sectorCardHtml(selected, now()) : "", view: sectorMapViewFor(el), boxPx: sectorMapBoxPxFor(el) })}`;
     bindSectorMap(el, { layer, onSelect: (key) => { selectedKey = key; render(); }, storage: deps.storage ?? safeSessionStorage(), now });
   };
 
