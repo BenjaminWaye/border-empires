@@ -20,6 +20,23 @@ export type SectorControlRuntimeEnv = {
   reconcileIntervalMs: number;
   config: HostingConfig;
   email: HostingEmailEnv;
+  /** The main gateway's POST /galaxy/hosted-crownings. Unset: open sectors' crownings are not credited to the galaxy. */
+  galaxyCreditUrl?: string;
+};
+
+/** HTTPS only, except to this machine for local runs: the request carries Planets. */
+const galaxyCreditUrl = (raw: string | undefined): string | undefined => {
+  const value = (raw ?? "").trim();
+  if (!value) return undefined;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("HOSTING_GALAXY_CREDIT_URL is not a URL");
+  }
+  const local = url.hostname === "127.0.0.1" || url.hostname === "localhost";
+  if (url.protocol !== "https:" && !(local && url.protocol === "http:")) throw new Error("HOSTING_GALAXY_CREDIT_URL must be https");
+  return value;
 };
 
 /**
@@ -93,6 +110,7 @@ export const parseSectorControlRuntimeEnv = (env: NodeJS.ProcessEnv): SectorCont
   const ticketKey = (env.HOSTING_TICKET_PRIVATE_KEY ?? "").trim();
   if (!ticketKey) throw new Error("HOSTING_TICKET_PRIVATE_KEY is required");
   const firebaseProjectId = (env.HOSTING_FIREBASE_PROJECT_ID ?? env.FIREBASE_PROJECT_ID ?? "").trim();
+  const creditUrl = galaxyCreditUrl(env.HOSTING_GALAXY_CREDIT_URL);
   return {
     host: env.HOSTING_HOST ?? "127.0.0.1",
     port: positiveInt("HOSTING_PORT", env.HOSTING_PORT, 3201),
@@ -104,6 +122,7 @@ export const parseSectorControlRuntimeEnv = (env: NodeJS.ProcessEnv): SectorCont
     reconcileIntervalMs: positiveInt("HOSTING_RECONCILE_INTERVAL_MS", env.HOSTING_RECONCILE_INTERVAL_MS, 60_000),
     // Sales stay off unless switched on explicitly (the kill switch, plan section 11).
     config: { ...DEFAULT_HOSTING_CONFIG, salesEnabled: env.HOSTING_SALES_ENABLED === "1" },
-    email: parseEmailEnv(env)
+    email: parseEmailEnv(env),
+    ...(creditUrl ? { galaxyCreditUrl: creditUrl } : {})
   };
 };

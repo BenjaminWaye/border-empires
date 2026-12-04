@@ -1,6 +1,6 @@
 // In-memory stand-ins for Stripe and Hetzner, for tests and local development.
 // They take no money and create no servers.
-import type { CheckoutStatus, ContributionStatus, PaymentProvider, ServerProvider } from "./providers.js";
+import { CrowningRouteMissingError, type CheckoutStatus, type ContributionStatus, type PaymentProvider, type ServerProvider } from "./providers.js";
 
 export class FakePaymentProvider implements PaymentProvider {
   readonly statuses = new Map<string, CheckoutStatus>();
@@ -116,6 +116,18 @@ export class FakeServerProvider implements ServerProvider {
     if (this.failStatus) throw new Error("fake server unreachable");
     const lastHumanVisitAt = this.lastHumanVisitAt.get(hostname);
     return { ended: this.ended.has(hostname), ...(lastHumanVisitAt !== undefined ? { lastHumanVisitAt } : {}) };
+  }
+
+  /** What getCrowning answers per hostname; undefined (not crowned) when unset. */
+  readonly crownings = new Map<string, unknown>();
+  failCrownings = false;
+  /** Hosts whose server has no crowning route (a build from before it). */
+  readonly missingCrowningRoutes = new Set<string>();
+
+  async getCrowning(hostname: string): Promise<unknown> {
+    if (this.failCrownings) throw new Error("fake crowning unavailable");
+    if (this.missingCrowningRoutes.has(hostname)) throw new CrowningRouteMissingError(hostname);
+    return this.crownings.get(hostname);
   }
 
   async getContestSummary(hostname: string): Promise<unknown> {

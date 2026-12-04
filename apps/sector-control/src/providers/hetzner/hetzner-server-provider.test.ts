@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createHetznerApi, type HetznerFetch } from "./hetzner-api.js";
 import { createHetznerServerProvider, type SectorHttpFetch } from "./hetzner-server-provider.js";
 import { sectorAdminToken } from "./sector-admin-token.js";
+import { CrowningRouteMissingError } from "../providers.js";
 
 const SHA = "a".repeat(40);
 const CONFIG = {
@@ -141,5 +142,28 @@ describe("Hetzner server provider: asking a sector server", () => {
     // The summary saved before teardown comes from the same server, and only from a sector host.
     expect(await provider.getContestSummary(host)).toEqual({ status: "ended" });
     await expect(provider.getContestSummary("evil.example.com")).rejects.toThrow(/not a sector host/);
+  });
+
+  // Regression (PR #3149 review): any 404 counted as "not crowned yet", so a
+  // sector server built before the crowning route was never credited and never alerted.
+  it("waits on a sector that is not crowned yet, but fails on a server without the crowning route", async () => {
+    const host = "s-abc.borderempires-sectors.com";
+    const url = `https://${host}/admin/hosted/crowning`;
+    const read = (answer: { status: number; body: unknown }) => {
+      const http = sectorFetch({ [url]: answer });
+      return { http, crowning: createHetznerServerProvider(fakeHetzner().api, CONFIG, http).getCrowning(host) };
+    };
+    const crowned = read({ status: 200, body: { ok: true, crowning: { sectorId: "s-abc" } } });
+    expect(await crowned.crowning).toEqual({ sectorId: "s-abc" });
+    expect(crowned.http.seen[0]?.authorization).toBe(`Bearer ${sectorAdminToken("secret", "s-abc")}`);
+    expect(await read({ status: 404, body: { ok: false, error: "not_crowned" } }).crowning).toBeUndefined();
+    await expect(read({ status: 404, body: { message: "Route GET:/admin/hosted/crowning not found", error: "Not Found", statusCode: 404 } }).crowning).rejects.toThrow(/no crowning route/);
+    await expect(read({ status: 404, body: undefined }).crowning).rejects.toThrow(/404/);
+    await expect(read({ status: 503, body: { ok: false } }).crowning).rejects.toThrow(/503/);
+    await expect(read({ status: 404, body: undefined }).crowning).rejects.toBeInstanceOf(CrowningRouteMissingError);
+    // Regression (PR #3149 second review): a 200 without a crowning read as "not crowned".
+    await expect(read({ status: 200, body: undefined }).crowning).rejects.toThrow(/without a crowning/);
+    await expect(read({ status: 200, body: { ok: true } }).crowning).rejects.toThrow(/without a crowning/);
+    await expect(read({ status: 200, body: { ok: false, crowning: { sectorId: "s-abc" } } }).crowning).rejects.toThrow(/without a crowning/);
   });
 });

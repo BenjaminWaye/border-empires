@@ -33,5 +33,8 @@ export type RealtimeGatewayAppOptions = {
   playerReportGithubIssues?: PlayerReportGithubIssueConfig;
   // Set on a hosted sector: members-only entry and a single Sector Contest.
   hostedSector?: HostedSectorConfig;
+  /** Base64 SPKI of the hosting service's ticket key: open hosted sectors' crownings signed with it are credited to this galaxy. */
+  hostedGalaxyCreditPublicKey?: string;
+  hostedGalaxyCrowningStore?: import("../hosted-galaxy-credit/hosted-galaxy-crowning-store.js").HostedGalaxyCrowningStore;
   playOrigin?: string; simMetricsUrl?: string; simDiagnostics?: () => unknown[]; wsHeartbeatIntervalMs?: number;
 };

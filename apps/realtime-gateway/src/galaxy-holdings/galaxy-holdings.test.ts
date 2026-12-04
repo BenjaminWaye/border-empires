@@ -230,3 +230,22 @@ describe("resolveDukeAuthUids", () => {
     expect(dukeAuthUids.size).toBe(1);
   });
 });
+
+// Open hosted sectors (hosted-galaxy-credit/): a hosted row's updatedAt is when
+// its credit was recorded. Regression (PR #3149 second review): the numbering
+// test copied that mapping, so dropping it here went unnoticed.
+describe("resolveEndedSeasons: hosted Sector numbers", () => {
+  it("numbers hosted Sectors after one contest by credit arrival, not crowning time", async () => {
+    const winner = (crownedAt: number) => ({ playerId: "player-1", playerName: "One", objectiveId: "TOWN_CONTROL" as const, objectiveName: "Town Control", crownedAt });
+    const archives: SeasonArchiveRow[] = [
+      archive({ seasonId: "season-1", seasonSequence: 1, winner: winner(1) }),
+      // Crowned first, credited second (the main gateway was down when it ended).
+      // Names run against arrival order, so neither crowning time nor seasonId can stand in for it.
+      archive({ seasonId: "hosted-s-alpha", seasonSequence: 1, updatedAt: 200, winner: winner(10) }),
+      archive({ seasonId: "hosted-s-zulu", seasonSequence: 1, updatedAt: 100, winner: winner(90) })
+    ];
+    const { won } = await resolveEndedSeasons({ listSeasonArchives: async () => archives });
+    const numbers = Object.fromEntries(won.map((season) => [season.seasonId, season.sectorLabel.sectorNumber]));
+    expect(numbers).toEqual({ "season-1": 1, "hosted-s-zulu": 2, "hosted-s-alpha": 3 });
+  });
+});
