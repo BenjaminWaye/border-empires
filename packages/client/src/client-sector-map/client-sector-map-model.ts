@@ -8,6 +8,9 @@
 // one ring around the Core in that order: raw hashed spots put two or three
 // sectors on top of each other and their labels collided (checked 2026-11-29).
 // The order, and so each world's place, changes only when the set changes.
+// That ring holds the player's own sectors and the Fund marker; open sectors
+// from the public listing, up to 1,000, keep their raw hashed spots and group
+// into clusters as the map zooms (client-sector-map-clusters.ts).
 import { strategicPosition } from "../client-space-view/client-strategic-map/client-strategic-map-layout.js";
 import type { SectorListRow } from "../client-sector-list/client-sector-list.js";
 
@@ -48,3 +51,9 @@ export const placeSectorMarkers = (keys: readonly string[]): SectorMapPlacement[
   }));
   return keys.map((key) => placed.get(key) as SectorMapPlacement);
 };
+
+/**
+ * Open sectors from the public listing (the rows with an address, full ones included) are grouped into
+ * clusters; the player's own sectors and the Fund marker sit on the ring.
+ */
+export const isPinnedSectorRow = (row: SectorListRow): boolean => row.wsUrl === undefined || row.here;

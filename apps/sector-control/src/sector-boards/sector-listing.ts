@@ -31,6 +31,8 @@ export type SectorListingItem = {
   humanPlaces: number;
   openedAt?: number;
   status: string;
+  /** The running contest, so a Land here note made from this listing matches the contest it lands in. */
+  seasonId?: string;
   houses: number;
   maxHouses: number;
   aiHouses?: number;
@@ -59,6 +61,7 @@ const item = (sector: SectorRecord, board: SectorBoard, readAt: number): SectorL
   humanPlaces: HOSTED_SECTOR_MAP_SIZES[sector.options.mapSize].humanPlaces,
   ...(sector.openedAt !== undefined ? { openedAt: sector.openedAt } : {}),
   status: board.status,
+  ...(board.seasonId !== undefined ? { seasonId: board.seasonId } : {}),
   houses: board.houses,
   maxHouses: board.maxHouses,
   ...(board.aiHouses !== undefined ? { aiHouses: board.aiHouses } : {}),

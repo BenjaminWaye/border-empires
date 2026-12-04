@@ -9,7 +9,10 @@ import { createHostingApi } from "../client-hosted-sectors/client-hosted-sectors
 import { hostedSectorsEnabled, safeSessionStorage } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-panel.js";
 import { mountSectorMapOverlay } from "../client-sector-map/client-sector-map-overlay.js";
-import { canFundSectors, loadSectorList } from "../client-sector-list/client-sector-list-loader.js";
+import { canFundSectors, loadSectorList, registerOpenSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
+import { fetchOpenSectorListing } from "../client-sector-list/client-open-sector-listing.js";
+import { mountOpenSectorEntry } from "../client-sector-list/client-open-sector-entry.js";
+import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 import { takePageLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
 import { mountRallyInvitePanel, mountRallyNewPanel } from "../client-rally-links/client-rally-links.js";
 import { mountGalaxyView } from "../client-galaxy-view/client-galaxy-view.js";
@@ -27,6 +30,11 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
     // Land here's note is this page load's only: take it off storage now (client-sector-land-intent.ts).
     takePageLandIntent(safeSessionStorage());
     const hostname = window.location.hostname.toLowerCase();
+    const pageIsLocal = hostname === "localhost" || hostname === "127.0.0.1";
+    const apiOrigin = rallyApiOrigin(wsUrl);
+    // Open sectors on the galaxy map: the public listing, no sign-in needed, so guests see them too (docs/sector-map-plan.md §8).
+    if (apiOrigin) registerOpenSectorListSource(() => fetchOpenSectorListing({ apiOrigin, pageIsLocal }));
+    mountOpenSectorEntry({ storage: safeSessionStorage(), pageIsLocal, navigate: (path) => window.location.assign(path) });
     const hostedPanel = mountHostedSectorsPanel({
       api: createHostingApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() }),
       isSignedIn: () => Boolean(firebaseAuth?.currentUser),
@@ -34,7 +42,7 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
       storage: safeSessionStorage(),
       whenAuthReady: async () => { await firebaseAuth?.authStateReady(); },
       shareOrigin: window.location.origin,
-      pageIsLocal: hostname === "localhost" || hostname === "127.0.0.1"
+      pageIsLocal
     });
     // The settings hub's Sectors button: the Sector Map when there is a choice, else "My sectors" (docs/sector-map-plan.md §6).
     mountSectorMapOverlay({ loadRows: () => loadSectorList({ wsUrl }), openHostedList: hostedPanel.openList, canFund: canFundSectors });
