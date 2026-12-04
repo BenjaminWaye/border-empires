@@ -24,5 +24,14 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The card names the House that took the most of your land in the last day, or the Insurgents",
       "After a second fall it names that fall's House, not the one before; a withdrawal names no one"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796377127937,
+    title: "A lost attack no longer pops up over the map",
+    why: "The Attack Beaten Back card covered the map on top of the Beaten back marker on the tile.",
+    changes: [
+      "A lost attack shows as Beaten back on its tile, and in the battle screen for a fight you watched"
+    ]
   }
 ];
