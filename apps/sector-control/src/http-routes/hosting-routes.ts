@@ -1,7 +1,7 @@
 // HTTP surface of the hosting service, served under /hosting on the API host.
 // Every player route needs a Firebase ID token; the payment webhook is
 // authenticated by the provider's signature instead.
-import { isHostedSectorMapSize, isHostedSectorMapStyle, isHostedSectorVisibility, type HostedSectorVisibility } from "@border-empires/shared";
+import { isGalaxyStarIndex, isHostedSectorMapSize, isHostedSectorMapStyle, isHostedSectorVisibility, type HostedSectorVisibility } from "@border-empires/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import type { HostingAccount, HostingErrorCode, HostingPaymentEvent, HostingService } from "../hosting-service/hosting-service.js";
@@ -22,10 +22,13 @@ export type HostingRoutesDeps = {
 const STATUS_BY_CODE: Record<HostingErrorCode, number> = {
   SALES_CLOSED: 503, ACCOUNT_REQUIRED: 403, EMAIL_NOT_VERIFIED: 403, ALREADY_HOSTING: 409, PAYMENT_UNAVAILABLE: 502,
   NOT_FOUND: 404, NOT_HOST: 403, NOT_MEMBER: 403, SECTOR_CLOSED: 409, SECTOR_NOT_READY: 409, SECTOR_FULL: 409,
-  INVITE_INVALID: 404, TOO_MANY_INVITES: 429, FUNDING_CLOSED: 409, BAD_AMOUNT: 400, CONSENT_REQUIRED: 400, TERMS_OUTDATED: 409, PURCHASES_PAUSED: 403, WITHDRAWAL_NOT_AVAILABLE: 409
+  INVITE_INVALID: 404, TOO_MANY_INVITES: 429, FUNDING_CLOSED: 409, BAD_AMOUNT: 400, CONSENT_REQUIRED: 400, TERMS_OUTDATED: 409, PURCHASES_PAUSED: 403, WITHDRAWAL_NOT_AVAILABLE: 409, STAR_TAKEN: 409
 };
 
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
+
+/** The galaxy star picked on the Sector Map; absent means pick one for me. */
+const starIndexOk = (value: unknown): value is number | undefined => value === undefined || isGalaxyStarIndex(value);
 
 /**
  * Open or private, as the order form sent it. A request that names neither (a
@@ -61,24 +64,24 @@ export const registerHostingRoutes = (app: FastifyInstance, deps: HostingRoutesD
   app.post("/hosting/orders", async (request, reply) => {
     const account = await authenticate(request, reply);
     if (!account) return reply;
-    const body = (request.body ?? {}) as { mapStyle?: unknown; mapSize?: unknown; visibility?: unknown; consent?: unknown };
+    const body = (request.body ?? {}) as { mapStyle?: unknown; mapSize?: unknown; visibility?: unknown; consent?: unknown; starIndex?: unknown };
     const visibility = visibilityOf(body.visibility);
-    if (!isHostedSectorMapStyle(body.mapStyle) || !isHostedSectorMapSize(body.mapSize) || !visibility) {
+    if (!isHostedSectorMapStyle(body.mapStyle) || !isHostedSectorMapSize(body.mapSize) || !visibility || !starIndexOk(body.starIndex)) {
       return reply.code(400).send({ ok: false, code: "BAD_OPTIONS", message: "Choose a map type, a map size, and open or private." });
     }
-    return send(reply, await service.createOrder(account, { mapStyle: body.mapStyle, mapSize: body.mapSize }, body.consent, visibility));
+    return send(reply, await service.createOrder(account, { mapStyle: body.mapStyle, mapSize: body.mapSize }, body.consent, visibility, body.starIndex));
   });
 
   // Split funding (plan section 12): open a bar instead of paying in full.
   app.post("/hosting/funding-bars", async (request, reply) => {
     const account = await authenticate(request, reply);
     if (!account) return reply;
-    const body = (request.body ?? {}) as { mapStyle?: unknown; mapSize?: unknown; visibility?: unknown };
+    const body = (request.body ?? {}) as { mapStyle?: unknown; mapSize?: unknown; visibility?: unknown; starIndex?: unknown };
     const visibility = visibilityOf(body.visibility);
-    if (!isHostedSectorMapStyle(body.mapStyle) || !isHostedSectorMapSize(body.mapSize) || !visibility) {
+    if (!isHostedSectorMapStyle(body.mapStyle) || !isHostedSectorMapSize(body.mapSize) || !visibility || !starIndexOk(body.starIndex)) {
       return reply.code(400).send({ ok: false, code: "BAD_OPTIONS", message: "Choose a map type, a map size, and open or private." });
     }
-    return send(reply, service.openFundingBar(account, { mapStyle: body.mapStyle, mapSize: body.mapSize }, visibility));
+    return send(reply, service.openFundingBar(account, { mapStyle: body.mapStyle, mapSize: body.mapSize }, visibility, body.starIndex));
   });
 
   // A member's share of a funding bar, in cents. The host pays the rest by pledging exactly what is left.
