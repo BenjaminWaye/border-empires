@@ -376,8 +376,9 @@ describe("my sectors panel", () => {
   });
 
   it("says on each row whether the sector is open or private", () => {
-    expect(hostedSectorRowHtml(sector({ visibility: "open" }), undefined)).toContain("· Open ·");
-    expect(hostedSectorRowHtml(sector(), undefined)).toContain("· Private ·");
+    // A running open sector must not read "Open · Open": the state label already uses "Open".
+    expect(hostedSectorRowHtml(sector({ visibility: "open" }), undefined)).toContain("Open · Anyone can land ·");
+    expect(hostedSectorRowHtml(sector(), undefined)).toContain("Open · Invite only ·");
   });
 
   it("opens a funding bar when the host chooses to split, without going to payment", async () => {

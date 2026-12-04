@@ -89,7 +89,7 @@ export const hostSectorFormHtml = (): string => {
         <legend>Who can land</legend>
         ${option("visibility", "open", "Open", "On the galaxy map. Anyone can land, guests too. The winner's world counts in the galaxy.", true, true)}
         ${option("visibility", "private", "Private", "Only players you invite. Not on the map, and the winner earns no Planet, Outpost or Stipend.", true, false)}
-        <p class="hosted-sector-note">Fixed once paid.</p>
+        <p class="hosted-sector-note">Can't be changed later.</p>
       </fieldset>
       <fieldset>
         <legend>How to pay</legend>

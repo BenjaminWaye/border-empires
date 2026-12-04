@@ -75,7 +75,7 @@ export const hostedSectorRowHtml = (sector: HostedSectorSummary, activeSectorId:
     <li class="hosted-sector-row">
       <div>
         <strong>${escapeHtml(title)}</strong>
-        <span class="hosted-sector-meta">${escapeHtml(status)} · ${sector.visibility === "open" ? "Open" : "Private"} · ${sector.members} of ${sector.humanPlaces} places taken${sector.role === "host" ? " · You host this sector" : ""}</span>
+        <span class="hosted-sector-meta">${escapeHtml(status)} · ${sector.visibility === "open" ? "Anyone can land" : "Invite only"} · ${sector.members} of ${sector.humanPlaces} places taken${sector.role === "host" ? " · You host this sector" : ""}</span>
         ${fundingRowHtml(sector, Date.now())}
       </div>
       <div class="hosted-sector-actions">${hostActions}${action}</div>
