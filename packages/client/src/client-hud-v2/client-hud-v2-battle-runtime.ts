@@ -136,6 +136,9 @@ type NameState = Pick<ClientState, "me" | "meName" | "playerNames" | "leaderboar
 export const battleSideName = (state: NameState, id: string, fallback = "Empire"): string =>
   id === state.me ? state.playerNames.get(id) ?? "You" : playerDisplayNameForOwnerFromState(state, id) ?? fallback;
 
+/** The name already shows on the line below; repeating it here wrapped the role onto two lines on phones. */
+export const DEFENDER_ROLE = "DEFENDING";
+
 const sideFor = (deps: HudV2Deps, id: string, role: string, sub: string): BattleSide => ({
   id,
   name: battleSideName(deps.state, id),
@@ -148,7 +151,7 @@ const sideFor = (deps: HudV2Deps, id: string, role: string, sub: string): Battle
 const sides = (deps: HudV2Deps, b: Battle): { you: BattleSide; them: BattleSide } => {
   const tile = deps.state.tiles.get(b.tileKey);
   const origin = deps.state.capture?.origin;
-  const them = sideFor(deps, b.defenderId, `${battleSideName(deps.state, b.defenderId, "Defender").toUpperCase()} · DEFENDING`, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground");
+  const them = sideFor(deps, b.defenderId, DEFENDER_ROLE, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground");
   return { you: sideFor(deps, deps.state.me, "YOU · ATTACKING", origin ? `From (${origin.x}, ${origin.y})` : ""), them };
 };
 
