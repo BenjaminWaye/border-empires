@@ -224,7 +224,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       return;
     }
     if (options.split) {
-      const opened = await deps.api.openFundingBar({ mapStyle: options.mapStyle, mapSize: options.mapSize }, options.visibility);
+      const opened = await deps.api.openFundingBar({ mapStyle: options.mapStyle, mapSize: options.mapSize }, options.visibility, options.starIndex);
       if (!opened.ok) {
         fail(opened.message);
         return;
@@ -232,7 +232,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       await showList("Your funding bar is open for 72 hours. Press Invite to get the link for your friends; everyone chips in here.");
       return;
     }
-    const ordered = await deps.api.createOrder({ mapStyle: options.mapStyle, mapSize: options.mapSize }, CHECKOUT_CONSENT, options.visibility);
+    const ordered = await deps.api.createOrder({ mapStyle: options.mapStyle, mapSize: options.mapSize }, CHECKOUT_CONSENT, options.visibility, options.starIndex);
     if (!ordered.ok) {
       fail(ordered.message);
       return;
@@ -374,12 +374,12 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       await showList(notice);
     },
 
-    /** "Fund a new sector" on the join card's sector list: straight to the hosting form. */
-    openHostForm(): void {
+    /** "Fund a new sector", or an unclaimed star on the Sector Map (its `starIndex`): straight to the hosting form. */
+    openHostForm(starIndex?: number): void {
       open();
       stopRefresh();
       listRequest += 1;
-      setBody(deps.isSignedIn() ? hostSectorFormHtml() : `<p>Sign in to fund a new Sector Contest.</p>`);
+      setBody(deps.isSignedIn() ? hostSectorFormHtml(starIndex) : `<p>Sign in to fund a new Sector Contest.</p>`);
     },
 
     /** "Enter" on the join card's sector list (client-sector-list/). */
@@ -433,7 +433,7 @@ export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAut
     if (!(event.target instanceof Element)) return;
     const opener = event.target.closest<HTMLElement>("[data-hosted-sectors-open]");
     if (opener) {
-      if (opener.dataset.hostedSectorsOpen === "host") panel.openHostForm();
+      if (opener.dataset.hostedSectorsOpen === "host") panel.openHostForm(opener.dataset.sectorStar ? Number(opener.dataset.sectorStar) : undefined);
       else void panel.openList();
     }
     const enterId = event.target.closest<HTMLElement>("[data-hosted-sectors-enter]")?.dataset.hostedSectorsEnter;
