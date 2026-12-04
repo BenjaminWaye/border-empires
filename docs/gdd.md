@@ -239,7 +239,8 @@ product, including paid Houses.
   single-player product at launch.
 - **Hosting options at launch:** map size and map type. Contest length, clock
   speed, AI difficulty and custom rules come later.
-- **Price at launch: USD 20 for a standard sector** (decided 2026-11-23). Each
+- **Price at launch: USD 20 for a standard sector** (decided 2026-11-23;
+  confirmed by the owner 2026-12-03). Each
   sector needs its own server for now. Smaller maps should cost less, but a
   cheaper tier is added only after it has been measured.
 - **A funded sector starts by itself.** Once payment completes, the server is
@@ -278,6 +279,10 @@ product, including paid Houses.
   *Decided 2026-11-28 (owner):* iOS prices equal the web prices; enrol in
   Apple's Small Business Program and Google's reduced service fee (the owner
   enrols); buying requires 18 or older and playing 13 or older.
+  *Changed 2026-12-03 (owner):* no 18-or-older requirement for buying; the
+  game asks each player's age at sign-up instead (playing stays 13 or older).
+  Unchanged and reconfirmed: iOS sells through in-app purchase, built after
+  the web and Android launch as decided 2026-11-26.
 - **Dropped:** a recurring patron or supporter pass. A mark plus goodwill is
   too weak to buy twice.
 
@@ -445,12 +450,27 @@ baseline.
     buying requires 18 or older; playing requires 13 or older; the owner
     rechecks the store rules before each submission and after the Supreme
     Court ruling in Apple v. Epic.
+  - *Changed 2026-12-03 (owner):* the 18-or-older purchase rule is dropped.
+    Sign-up asks for the player's age instead; that is how the game will tell
+    who is under the EU digital-consent age below. The USD 20 hosted-sector
+    price is confirmed. iOS in-app purchase is reconfirmed, not changed.
   - Still open from these decisions:
-    - Neither age limit is enforced: the checkout's "18 or older" confirmation
-      is not built, the terms state no minimum playing age, and on iOS a
-      child's account with Ask to Buy can complete an in-app purchase.
+    - Age at sign-up is not built, and the terms state no minimum playing
+      age. Guests play without signing up, so it is not decided whether, or
+      when, a guest is asked their age. The privacy page must list the age
+      as collected data once it is.
+    - With no 18-or-older rule, 13–17-year-olds may buy. Not decided: whether
+      a minor needs a parent's or guardian's permission, and whether the
+      Terms of Sale keep the guardian refund (a Swedish minor can generally
+      bind themselves only with money they control). The legal drafts still
+      say 18 or older (`legal-drafts/purchase-terms.html`, the 2026-11-27
+      owner answer in `legal-drafts/README.md`, item 6 of the
+      `legal-drafts/ai-review-2026-11-28.md` to-build list) and need changing
+      before they are published.
     - Some EU countries set the age of digital consent at 16, so analytics
-      consent from 13–15-year-olds there is not valid consent.
+      consent from 13–15-year-olds there is not valid consent. The age asked
+      at sign-up is how the game will tell; what it does for under-16s in
+      those countries (no analytics, or a parent's consent) is not decided.
     - 13+ means minors may play, which §2 (adults with jobs) does not cover.
       The owner decides whether §2 changes.
     - For the iOS in-app purchase build: how split funding (variable

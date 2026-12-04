@@ -8,7 +8,7 @@ import { ANALYTICS_CONSENT_STORAGE_KEY } from "../client-analytics-consent/clien
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: vi.fn(() => false) } }));
 vi.mock("firebase/app", () => ({ getApps: vi.fn(() => []), initializeApp: vi.fn((config: unknown) => config) }));
 vi.mock("firebase/auth", () => ({
-  GoogleAuthProvider: vi.fn(function GoogleAuthProviderMock(this: unknown) { return this; }),
+  GoogleAuthProvider: vi.fn(function GoogleAuthProviderMock(this: unknown) { return Object.assign(this as object, { setCustomParameters: vi.fn() }); }),
   OAuthProvider: vi.fn(function OAuthProviderMock(this: unknown) { return Object.assign(this as object, { addScope: vi.fn(), setCustomParameters: vi.fn() }); }),
   initializeAuth: vi.fn(() => ({})),
   indexedDBLocalPersistence: { type: "LOCAL" },
