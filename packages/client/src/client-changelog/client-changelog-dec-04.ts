@@ -36,6 +36,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.04",
+    createdAt: 1796377230830,
+    title: "Short a FOOD slot? One tap to a Farm Plot",
+    why: "A build blocked with \"Need a free FOOD slot\", such as a Relay Beacon, said what was missing but not where to fix it.",
+    changes: [
+      "A \"Farm Plot in <town> ›\" link now sits beside the blocked build. Tap it to open the nearest town with a free plot, with Farm Plot already picked: press Place to build it",
+      "The link shows only while you can afford a plot, and goes away once plots you have queued or are building will cover the shortfall",
+      "Build lists show the same link under any building greyed for a FOOD slot"
+    ]
+  },
+  {
+    introducedIn: "2026.12.04",
     createdAt: 1796377421837,
     title: "Clearer manpower gains",
     why: "The \"+50 manpower\" label over a captured muster flag was cut off at the edges, and the manpower orb didn't react.",

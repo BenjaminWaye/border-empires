@@ -14,6 +14,7 @@ import { supportPlotAnchorTown } from "../client-town-support-plot-lookup.js";
 import { townPlotsCardHtml } from "./client-hud-v2-town-plots-card.js";
 import { BUILD_PLACED_FLASH_MS, buildPlacedPresses, nextPlaceFlash, placeButtonState, type PlaceFlash } from "../client-queue-logic/client-build-placed-feedback.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
+import { buildingActionCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import { closeUpOn, endCloseUp, TOWN_ZOOM } from "./client-hud-v2-camera.js";
 import { foodFixLabel } from "../client-food-fix/client-food-fix-store.js";
 import { clearScreen, focusCamera, screen, SCREEN_HOST_ID, screenCentre, setScreen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
@@ -196,6 +197,8 @@ export const installMapGuard = (): void => {
 const flagTaps = createFlagTapTracker();
 /** The town openTownAt is opening: its next menu view opens the town screen without the flag's second tap. */
 let pickedTownKey: string | undefined;
+/** The building openTownAt asked the town screen to open on (a Farm Plot from a FOOD-slot pointer). */
+let pickedTownBuild: TileActionDef["id"] | undefined;
 
 /** Dock listener: the tile bar was hidden, by a press on the map (`byMapPress`) or any other close. */
 export const townOnMenuHidden = (byMapPress: number | undefined): void => {
@@ -210,7 +213,9 @@ export const townOnMenuView = (deps: HudV2Deps, view: TileMenuView, tileKey: str
   const town = townForTile(deps, tile);
   // A town picked from the Towns list or the steppers always opens, even with a muster flag on it.
   const picked = pickedTownKey === tileKey;
+  const pickedBuild = picked ? pickedTownBuild : undefined;
   pickedTownKey = undefined;
+  pickedTownBuild = undefined;
   const openTown = flagTaps.onView({ tileKey, flagged: Boolean(tile?.muster), inTown: Boolean(town), tapPress, townScreenOpen: screen.id === "town" }) || picked;
   if (screen.id !== null && screen.id !== "town") return false;
   if (!town) {
@@ -227,6 +232,10 @@ export const townOnMenuView = (deps: HudV2Deps, view: TileMenuView, tileKey: str
     placeFlash = undefined;
   }
   if (screen.id !== "town" || current?.focusKey !== tileKey) screen.townCategory = undefined;
+  if (pickedBuild) {
+    screen.townBuildSelection = pickedBuild;
+    screen.townCategory = buildingActionCategory({ id: pickedBuild, label: "" });
+  }
   // Close in on the town when the screen opens or moves to another town from the town itself (a tap on it,
   // the Towns list, the steppers). A tap on a support tile -- a grain plot to Garrison -- leaves the camera
   // where the player is working: the close-up there jumped to the town and glided back after every Garrison
@@ -336,12 +345,13 @@ export const stepTown = (deps: HudV2Deps, delta: number): void => {
   if (listed) openTownAt(deps, listed.x, listed.y);
 };
 
-/** Moves the camera to your town at (x, y) and opens its town screen, the way a press on it would. */
-export const openTownAt = (deps: HudV2Deps, x: number, y: number): void => {
+/** Moves the camera to your town at (x, y) and opens its town screen, the way a press on it would; `build` opens it with that building picked. */
+export const openTownAt = (deps: HudV2Deps, x: number, y: number, build?: TileActionDef["id"]): void => {
   // The cached list may predate a tile-detail reply; open the current record.
   const next = deps.state.tiles.get(keyOf({ x, y }));
   if (!next?.town || next.ownerId !== deps.state.me) return;
   pickedTownKey = keyOf(next);
+  pickedTownBuild = build;
   focusCamera(deps, next.x, next.y);
   // Match a map press: even a previously full tile can have stale economy
   // fields, so bypass the ordinary full-detail/freshness shortcut on a step.
