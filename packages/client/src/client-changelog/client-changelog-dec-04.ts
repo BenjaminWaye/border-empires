@@ -14,5 +14,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Switch account logs out the same way as Settings; a guest sees Log out, with the usual warning for an unsaved empire",
       "Signing in with Google on the web now always lets you choose which Google account"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796377230830,
+    title: "Short a FOOD slot? One tap to a Farm Plot",
+    why: "A build blocked with \"Need a free FOOD slot\", such as a Relay Beacon, said what was missing but not where to fix it.",
+    changes: [
+      "The blocked build now reads \"Need a free FOOD slot · Farm Plot ›\". Tap it to open the nearest town with a free plot, with Farm Plot already picked: press Place to build it",
+      "Build lists show the same link under any building greyed for a FOOD slot"
+    ]
   }
 ];
