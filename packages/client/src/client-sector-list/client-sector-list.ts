@@ -19,7 +19,8 @@ export { parseSectorBoard, type SectorBoard, type SectorBoardStanding };
  * `board`: that board as the hosting service last read it, so the client need not fetch it (sector-control's board cache). */
 export type HostedSectorListItem = { sectorId: string; state: string; title: string; boardUrl?: string; board?: SectorBoard };
 
-export type SectorListAction = "land" | "public" | "enter-hosted" | "none";
+/** "enter-open": an open sector from the public listing, entered with its address alone (no ticket). */
+export type SectorListAction = "land" | "public" | "enter-hosted" | "enter-open" | "none";
 export type SectorListRow = {
   key: string;
   title: string;
@@ -32,6 +33,8 @@ export type SectorListRow = {
   fullReason: string;
   action: SectorListAction;
   sectorId?: string;
+  /** An open sector's game socket, from the listing (checked against its own host when parsed). */
+  wsUrl?: string;
   /** The sector's board, when it was read: the Sector Map's card shows its day and standings. */
   board?: SectorBoard;
 };
@@ -81,9 +84,14 @@ export type SectorListInput = {
   hostedSectors?: readonly HostedSectorListItem[];
   /** Boards read for the player's other hosted sectors, by sector id. */
   hostedBoards?: ReadonlyMap<string, SectorBoard>;
+  /** Open sectors from the hosting service's public listing; one already listed above is skipped. */
+  openSectors?: readonly OpenSectorListItem[];
 };
 
-export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], hostedBoards }: SectorListInput): SectorListRow[] => {
+/** One open sector as the public listing gives it (client-open-sector-listing.ts parses it). */
+export type OpenSectorListItem = { sectorId: string; title: string; wsUrl: string; board: SectorBoard };
+
+export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], hostedBoards, openSectors = [] }: SectorListInput): SectorListRow[] => {
   const rows: SectorListRow[] = [];
   if (hosted?.board) rows.push(boardRow(`hosted:${hosted.sectorId}`, hosted.title, hosted.board, true, "land", hosted.sectorId));
   if (publicBoard && publicBoard.status === "active") rows.push(boardRow("public", "Public Sector Contest", publicBoard, !hosted, hosted ? "public" : "land"));
@@ -96,16 +104,41 @@ export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], h
     }
     rows.push({ key: `hosted:${sector.sectorId}`, title: sector.title, detail: "Your hosted sector", here: false, full: false, noLandingSite: false, fullReason: "", action: "enter-hosted", sectorId: sector.sectorId });
   }
+  const listed = new Set(rows.map((row) => row.key));
+  // This page's own sector, even when its board could not be read: it is never offered as another sector to enter.
+  if (hosted) listed.add(`hosted:${hosted.sectorId}`);
+  for (const sector of openSectors) {
+    const key = `hosted:${sector.sectorId}`;
+    if (listed.has(key)) continue;
+    listed.add(key);
+    rows.push({ ...boardRow(key, sector.title, sector.board, false, "enter-open", sector.sectorId), wsUrl: sector.wsUrl });
+  }
   return rows;
 };
 
 export const anySectorOpen = (rows: readonly SectorListRow[]): boolean => rows.some((row) => !row.full);
 
+/** The attributes client-open-sector-entry.ts acts on: an open sector is entered with its address alone. */
+export const openEntryAttrs = (row: SectorListRow): string =>
+  `data-sector-enter-open="${escapeHtml(row.sectorId ?? "")}" data-sector-ws="${escapeHtml(row.wsUrl ?? "")}"`;
+
 const rowButtonHtml = (row: SectorListRow): string => {
   if (row.full) return `<button type="button" class="panel-btn" disabled>Full</button>`;
   if (row.action === "public") return `<button type="button" class="panel-btn" data-hosted-sectors-leave>Go there</button>`;
   if (row.action === "enter-hosted" && row.sectorId) return `<button type="button" class="panel-btn" data-hosted-sectors-enter="${escapeHtml(row.sectorId)}">Enter</button>`;
+  if (row.action === "enter-open") return `<button type="button" class="panel-btn" ${openEntryAttrs(row)}>Enter</button>`;
   return "";
+};
+
+/** Open sectors the list shows by name when the Sector Map is not drawn; the listing can hold 1,000. */
+export const OPEN_LIST_MAX = 8;
+
+/** The player's own rows, then the first open sectors with room (full ones only if room is short), and a count of the rest. */
+const listedRows = (rows: readonly SectorListRow[]): { shown: SectorListRow[]; moreOpen: number } => {
+  const isOpen = (row: SectorListRow): boolean => row.wsUrl !== undefined && !row.here;
+  const open = rows.filter(isOpen);
+  const picked = new Set([...open.filter((row) => !row.full), ...open.filter((row) => row.full)].slice(0, OPEN_LIST_MAX));
+  return { shown: rows.filter((row) => !isOpen(row) || picked.has(row)), moreOpen: open.length - picked.size };
 };
 
 /** The list, plus "Fund a new sector" when funding is offered here and either no listed sector has
@@ -113,12 +146,14 @@ const rowButtonHtml = (row: SectorListRow): string => {
 export const sectorListHtml = (rows: readonly SectorListRow[], canFund: boolean, alwaysOfferFunding = false): string => {
   if (rows.length === 0 && !(canFund && alwaysOfferFunding)) return "";
   const allFull = rows.length > 0 && !anySectorOpen(rows);
-  const items = rows.map((row) => `
+  const { shown, moreOpen } = listedRows(rows);
+  const more = moreOpen > 0 ? `<li class="sector-list-row sector-list-more"><span class="sector-list-meta">${moreOpen} more open ${moreOpen === 1 ? "sector" : "sectors"}</span></li>` : "";
+  const items = shown.map((row) => `
       <li class="sector-list-row${row.full ? " is-full" : ""}${row.here ? " is-here" : ""}" data-sector-row="${escapeHtml(row.key)}"${row.full ? ' aria-disabled="true"' : ""}>
         <div><strong>${escapeHtml(row.title)}</strong>${row.here ? ' <span class="sector-list-here">You are here</span>' : ""}
           <span class="sector-list-meta">${escapeHtml(row.full ? `${row.detail} · ${row.fullReason}` : row.detail)}</span></div>
         <div class="sector-list-action">${row.here ? "" : rowButtonHtml(row)}</div>
-      </li>`).join("");
+      </li>`).join("") + more;
   const fund = canFund && (allFull || alwaysOfferFunding)
     ? `${allFull ? '<p class="respawn-summary">Every Sector Contest is full right now.</p>' : ""}<button type="button" class="panel-btn" data-hosted-sectors-open="host">Fund a new sector</button>`
     : "";
