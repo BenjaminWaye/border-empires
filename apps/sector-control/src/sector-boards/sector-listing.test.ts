@@ -44,6 +44,8 @@ describe("open sector listing", () => {
     expect(listing.one("s-private")).toBeUndefined();
     // Open sectors need no ticket: the address is all a player needs to land.
     expect(listing.page(query()).items[0]?.wsUrl).toBe("wss://s-open.sectors.invalid/ws");
+    // The running contest, so the map's Land here note matches the contest it lands in.
+    expect(listing.page(query()).items[0]?.seasonId).toBe("season-1");
     expect(listing.one("s-open")).toMatchObject({ sectorId: "s-open", openPlaces: 47, standings: [{ rank: 1, name: "House Vael", score: 900 }] });
   });
 

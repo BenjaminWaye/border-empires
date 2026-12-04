@@ -32,18 +32,35 @@
   height: min(680px, calc(100vh - 32px));
 }
 
+/* The map column: the zoom bar, then the map, kept square in whatever room is left (UI review 2026-12-04:
+   a narrow column squashed the galaxy into an oval and piled the clusters up). */
+.sector-map-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.sector-map-stage {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
 .sector-map {
   position: relative;
-  min-height: 300px;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  margin: 0 auto;
   overflow: hidden;
   border: 1px solid var(--sl-edge, #5a4828);
-  background:
-    radial-gradient(circle at 50% 50%, rgba(217, 178, 92, 0.16) 0, rgba(217, 178, 92, 0) 22%),
-    radial-gradient(circle at 50% 50%, #141019 0, #08070a 70%);
+  /* No glow of its own at the centre: the Core marker carries it and moves when the map is zoomed or panned. */
+  background: radial-gradient(circle at 50% 50%, #141019 0, #08070a 70%);
 }
 
 .sector-map-core {
   position: absolute;
+  box-shadow: 0 0 60px 30px rgba(217, 178, 92, 0.12);
   left: 50%;
   top: 50%;
   width: 56px;
@@ -130,7 +147,12 @@
   pointer-events: none;
 }
 
+/* Below the marker, outside its tap target; near an edge it grows inward rather than past the edge. */
 .sector-map-label {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -141,11 +163,107 @@
   white-space: nowrap;
 }
 
+.sector-map-marker.label-start .sector-map-label {
+  left: 0;
+  transform: none;
+}
+
+.sector-map-marker.label-end .sector-map-label {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.sector-map-marker:focus-visible,
+.sector-map-cluster:focus-visible {
+  outline: 3px solid var(--sl-gold, #d9b25c);
+  outline-offset: 3px;
+}
+
+.sector-map-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .sector-map-sub {
   font-size: 10px;
   color: var(--sl-muted, #a8997c);
   text-transform: uppercase;
   letter-spacing: 0.06em;
+}
+
+/* The galaxy (client-sector-map-layer.ts): open sectors, clusters, zoom. */
+.sector-map {
+  touch-action: none;
+  cursor: grab;
+}
+
+/* Nothing to zoom or pan (client-sector-map-html.ts): a touch on the map scrolls the page. */
+.sector-map.is-static {
+  touch-action: auto;
+  cursor: default;
+}
+
+.sector-map-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.sector-map-marker.is-open .sector-map-world {
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(circle at 35% 35%, #b9e4c9 0, #4f9a6e 60%, #23462f 100%);
+  box-shadow: 0 0 8px rgba(120, 210, 150, 0.4);
+}
+
+/* The player's own sectors and Fund stay above the open ones. */
+.sector-map-marker:not(.is-open) {
+  z-index: 1;
+}
+
+.sector-map-cluster {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(120, 210, 150, 0.7);
+  border-radius: 22px;
+  background: radial-gradient(circle, rgba(79, 154, 110, 0.55) 0, rgba(35, 70, 47, 0.85) 100%);
+  color: var(--sl-text, #ece2cc);
+  font-family: var(--sl-mono, monospace);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: zoom-in;
+}
+
+/* Full: grey and dashed, the count kept at full strength so it stays readable (it was about 3:1). */
+.sector-map-cluster.is-full {
+  border-style: dashed;
+  border-color: var(--sl-muted, #a8997c);
+  background: rgba(46, 43, 38, 0.92);
+}
+
+.sector-map-cluster.is-selected {
+  outline: 2px solid var(--sl-gold, #d9b25c);
+  outline-offset: 2px;
+}
+
+.sector-map-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.sector-map-bar .panel-btn {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .sector-map-card-slot {
@@ -203,15 +321,22 @@
   width: min(1100px, 100%);
 }
 
-/* Phones: the map on top, the card below it, the page scrolls. */
-@media (max-width: 720px) {
+/* Phones and tablets: the map on top, the card below it, the page scrolls. */
+@media (max-width: 900px) {
   .sector-map-screen {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(240px, 42vh) auto;
+    grid-template-rows: minmax(300px, 54vh) auto;
     height: auto;
   }
 
   .sector-map-card-slot {
     overflow: visible;
   }
+}
+
+/* An open sector could not be entered (client-open-sector-entry.ts). */
+.sector-entry-error {
+  margin: 8px 0 0;
+  color: #f0a08a;
+  font-size: 14px;
 }

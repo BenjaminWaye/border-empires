@@ -17,6 +17,7 @@ import { activeHostedSectorId, safeSessionStorage } from "./client-hosted-sector
 import { landFromIntent, sectorTargetOf } from "./client-sector-land-intent/client-sector-land-intent.js";
 import { sectorMapShown } from "./client-sector-map/client-sector-map-model.js";
 import { renderSectorMapJoin } from "./client-sector-map/client-sector-map-join.js";
+import { resetSectorMapView } from "./client-sector-map/client-sector-map-html.js";
 import { appendJoinAccountFooter } from "./client-join-season-account/client-join-season-account.js";
 
 type JoinSeasonOverlayDeps = {
@@ -291,6 +292,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     delete overlayEl.dataset[RENDER_KEY_ATTR];
     // The map opens on this page's sector each time the card comes back (docs/sector-map-plan.md §5).
     state.sectorMapSelectedKey = "";
+    resetSectorMapView(overlayEl);
     return;
   }
 
