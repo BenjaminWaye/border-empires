@@ -287,7 +287,9 @@ product, including paid Houses.
 humans, on a server that stays stable with the map fully revealed, with
 hosting on sale.
 
-**Scope.** No new game systems before launch.
+**Scope.** No new game systems before launch, with one exception: the galaxy
+map and open sectors (owner, 2026-12-04; until then planned as "Later" in
+[`sector-map-plan.md`](sector-map-plan.md) §7).
 
 1. Stable server (gate number one).
 2. The visit-as-a-turn flow ([`visit-as-a-turn.md`](visit-as-a-turn.md),
@@ -296,6 +298,11 @@ hosting on sale.
 4. Hosted sectors with payment.
 5. Cosmetics.
 6. Public web profile with rating and awards.
+7. The galaxy map and open sectors (added 2026-12-04, owner): an open funded
+   sector takes anyone without an invite, guests on the web included, its
+   crowning counts in the galaxy, and players pick a sector to join, or fund
+   a new one, from a clustered galaxy map
+   ([`sector-map-plan.md`](sector-map-plan.md) §8).
 
 **If time gets tight,** cut in this order: cosmetics, then the rating
 (keeping the profile). Items 1–3 are never cut. Split funding was first in

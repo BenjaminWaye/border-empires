@@ -75,7 +75,7 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
     try {
       let { serverRef, hostname } = sector;
       if (!serverRef || !hostname) {
-        ({ serverRef, hostname } = await deps.servers.createServer({ sectorId: sector.sectorId, options: sector.options }));
+        ({ serverRef, hostname } = await deps.servers.createServer({ sectorId: sector.sectorId, options: sector.options, ...(sector.visibility ? { visibility: sector.visibility } : {}) }));
         // Recorded before anything else, so a restart never requests a second server.
         if (!store.transitionSector(sector.sectorId, ["creating"], { serverRef, hostname }, now)) {
           // The order changed while the server was being made (a refund

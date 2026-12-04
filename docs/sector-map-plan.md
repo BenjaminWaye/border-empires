@@ -1,6 +1,6 @@
 # Choosing and switching Sector Contests from a galaxy map — design for approval
 
-Status: accepted 2026-11-28; phases 0–2 built 2026-11-29 (behind `VITE_HOSTED_SECTORS`), phases 3–4 to come
+Status: accepted 2026-11-28; phases 0–2 built 2026-11-29 (behind `VITE_HOSTED_SECTORS`), phases 3–4 to come; open sectors and the galaxy map are launch scope (owner, 2026-12-04)
 Owner: Benjamin Waye (every question in [§10](#10-questions-for-the-owner) is his to answer)
 Last verified: 2026-11-28, against `develop` at `5cd2616e6` and PR 3055 (branch `agent/wait-contest-map-stall`)
 Replaces: none. Builds on [`hosted-sectors-plan.md`](hosted-sectors-plan.md) and the join card and waiting screen in [`gdd.md`](gdd.md) §6.
@@ -233,7 +233,8 @@ between two sectors.
 | 2 | Land intent across servers (§4.2), including Small-map builds. In-game **Sectors** entry replaces "My sectors". | Same |
 | 3 | Ships when hosted sectors launch, with that flag. | Web players with a hosted sector |
 | 4 | Running contests drawn in Space View (2D strategic map and true-3D), so a Duke sees them beside their worlds. | Dukes |
-| Later | Open funded campaigns (§8), Leave this sector (Q4), a second free sector (Q6), native apps. | Needs owner decisions |
+| Launch | Open funded campaigns and the clustered galaxy map (§8), moved from Later by the owner on 2026-12-04 (`gdd.md` §9). | Everyone on the web with the flag |
+| Later | Leave this sector (Q4), a second free sector (Q6), native apps. | Needs owner decisions |
 
 Each phase is a separate PR to `develop` with a changelog entry when it is
 visible, and regression tests for the board fields and the land intent's
@@ -351,10 +352,18 @@ boards answered after 20–200 ms over real HTTP.
 | Whole map (900 listed) | 254 KB raw, 17 KB gzipped (Caddy already gzips), 3.5 ms to parse |
 | A page of 100 | 28 KB raw, 2.3 KB gzipped |
 
+**Built (2026-12-04): open landing.** A sector server started with
+`HOSTED_SECTOR_VISIBILITY=open` (the hosting service writes it, with guest
+seats equal to the House places, for a sector whose record is open) checks no
+ticket: any signed-in account or guest may connect, and its signed-in HTTP
+routes are open too. Any other value than `open` or `private` stops the boot.
+Each listing item carries the sector's `wsUrl`, and the client's
+`enterOpenSector` stores only that address (no ticket, no call to the hosting
+service) and loads `/?sector=<id>`. Nothing shows it to players yet.
+
 Not built yet, in order:
 
-1. **Open landing** on a sector server: no membership-ticket check for an
-   open sector, and a guest path (hosted sectors refuse guests today).
+1. ~~Open landing~~ (built above).
 2. **The order-form choice** (Open preselected) and the server accepting it.
 3. **Galaxy credit**: an open sector's crowning sent to the main gateway's
    galaxy stores.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { account, createHostingHarness, DAY, HOUR, MINUTE } from "../hosting-test-support.js";
+import { openSectorRecord } from "../sector-boards/sector-board-test-support.js";
 import { creationRetryDelayMs } from "./hosting-config.js";
 
 const paid = async (h: Awaited<ReturnType<typeof createHostingHarness>>, uid = "host"): Promise<string> => {
@@ -53,6 +54,17 @@ describe("hosting reconciler: creating a server", () => {
     await h.reconciler.runOnce();
     expect(h.store.getSector(sectorId)).toMatchObject({ state: "open", openedAt: h.clock.now });
     expect(h.opened.map((sector) => sector.sectorId)).toEqual([sectorId]);
+  });
+
+  it("creates an open sector's server as open, and a private one as private", async () => {
+    const h = await createHostingHarness();
+    const privateId = await paid(h);
+    // Until the order form sets it (the next step), an open sector is written straight into the store.
+    const { hostname: _hostname, openedAt: _openedAt, ...open } = openSectorRecord("s-open", { state: "creating", paidAt: h.clock.now, hostUid: "host-open" });
+    h.store.insertSector(open);
+    await h.reconciler.runOnce();
+    expect(h.servers.createdVisibility.get(privateId)).toBe("private");
+    expect(h.servers.createdVisibility.get("s-open")).toBe("open");
   });
 
   it("never requests a second server after a restart in the middle of creation", async () => {
