@@ -33,5 +33,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "A lost attack shows as Beaten back on its tile, and in the battle screen for a fight you watched"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796377421837,
+    title: "Clearer manpower gains",
+    why: "The \"+50 manpower\" label over a captured muster flag was cut off at the edges, and the manpower orb didn't react.",
+    changes: [
+      "Muster capture labels like +50 manpower are now a badge sized to fit the whole label, on the 3D and 2D maps; the 3D −657 pop capture label uses the same badge",
+      "Capturing a muster flag makes the manpower orb pulse green with a +50 MP chip; losing one shakes it red"
+    ]
   }
 ];
