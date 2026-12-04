@@ -17,8 +17,8 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
 
 /**
  * A lost fight that gets a "Beaten back" marker on its tile reports there, not on the alert card that covered
- * the map on top of it (owner, 2026-12-04): a lost launch tile gets its own marker, and the result is recorded
- * off-card for the battle screen. Shared by the server result, the predicted reveal and its finalize.
+ * the map on top of it (owner, 2026-12-04); a lost launch tile is part of that same defeat and gets no marker
+ * of its own. The result is recorded off-card for the battle screen. Shared by the server result, the predicted reveal and its finalize.
  * Returns false (and does nothing) for anything else, which keeps its card.
  */
 export const reportCombatLossOnMap = (
@@ -31,8 +31,6 @@ export const reportCombatLossOnMap = (
   if (alert.tone !== "warn" || !target || !combatResultMarkerLabel(msg, defenderOwnerId)) return false;
   recordOffCardAlert(state, alert.title, alert.detail, "warn", alert.manpowerLoss, target);
   showActionMarker(target.x, target.y, "Beaten back");
-  const origin = msg.origin as { x: number; y: number } | undefined;
-  if (origin && combatResultLostOrigin(msg)) showActionMarker(origin.x, origin.y, "Launch tile lost");
   return true;
 };
 
@@ -102,7 +100,7 @@ export const notifyCombatResult = (
   if (flagKey) recordMusterCombatReport(state, msg, flagKey, resultAlert);
   // A flag fight that cost the tile it launched from reports like a manual one: otherwise the only sign was the
   // "Under attack · 1 tile lost" banner, with no reason (2026-11-28 playtest); since 2026-12-04 that report is the
-  // "Launch tile lost" marker (reportCombatLossOnMap). Only the flag's own auto-fire stays in the feed.
+  // "Beaten back" marker (reportCombatLossOnMap). Only the flag's own auto-fire stays in the feed.
   const quiet = Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId) && !combatResultLostOrigin(msg);
   const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : context.targetTileBefore?.ownerId;
   const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId);

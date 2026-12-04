@@ -21,8 +21,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "A lost attack no longer pops up over the map",
     why: "The Attack Beaten Back card covered the map on top of the Beaten back marker on the tile.",
     changes: [
-      "A lost attack shows as Beaten back on its tile, and in the battle screen for a fight you watched",
-      "If the launch tile was lost too, it shows Launch tile lost"
+      "A lost attack shows as Beaten back on its tile, and in the battle screen for a fight you watched"
     ]
   }
 ];

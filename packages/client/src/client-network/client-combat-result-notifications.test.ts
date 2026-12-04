@@ -35,8 +35,8 @@ describe("a fight's result on the map", () => {
   });
 
   // Regression (owner, 2026-12-04): a lost attack drew the big "Attack Beaten Back" card over the map on top of
-  // the "Beaten back" marker on its tile. The marker reports it now; the battle screen reads it off-card.
-  it("reports a lost attack with markers, not the alert card", () => {
+  // the "Beaten back" marker on its tile. The marker reports it now (a lost launch tile included); the battle screen reads it off-card.
+  it("reports a lost attack with its Beaten back marker, not the alert card", () => {
     const state = createInitialState();
     const d = { ...deps("Attack Beaten Back", "warn"), combatResolutionAlert: () => ({ title: "Attack Beaten Back", detail: "lost our launch tile (3, 3)", tone: "warn" as const, manpowerLoss: 60 }) };
     notifyCombatResult(state, {
@@ -48,14 +48,13 @@ describe("a fight's result on the map", () => {
     expect(d.appendFeedEntry).toHaveBeenCalledWith(expect.objectContaining({ title: "Attack Beaten Back", feedOnly: true }));
     expect(state.offCardAlert).toMatchObject({ title: "Attack Beaten Back", tone: "warn", manpowerLoss: 60 });
     expect(pendingActionMarkers().map(({ x, y, label }) => ({ x, y, label }))).toEqual([
-      { x: 4, y: 3, label: "Beaten back" },
-      { x: 3, y: 3, label: "Launch tile lost" }
+      { x: 4, y: 3, label: "Beaten back" }
     ]);
   });
 
   // Same regression on the predicted path: the result locked at combat start is finalized by the client
   // (client-action-flow.ts) and the server's copy is then skipped as already shown, so this drew the card too.
-  it("finalizes a predicted lost attack with markers, not the alert card", () => {
+  it("finalizes a predicted lost attack with its Beaten back marker, not the alert card", () => {
     const state = createInitialState();
     const d = { pushFeed: vi.fn(), showCaptureAlert: vi.fn() };
     announcePredictedCombatOutcome(state, {
@@ -66,8 +65,7 @@ describe("a fight's result on the map", () => {
     expect(d.pushFeed).toHaveBeenCalledWith("lost our launch tile (533, 184)", "combat", "warn");
     expect(state.offCardAlert).toMatchObject({ title: "Attack Beaten Back", tone: "warn", focusX: 534, focusY: 184 });
     expect(pendingActionMarkers().map(({ x, y, label }) => ({ x, y, label }))).toEqual([
-      { x: 534, y: 184, label: "Beaten back" },
-      { x: 533, y: 184, label: "Launch tile lost" }
+      { x: 534, y: 184, label: "Beaten back" }
     ]);
   });
 
