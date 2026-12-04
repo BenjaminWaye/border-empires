@@ -26,9 +26,9 @@ export type PreviousTileSnapshot = { ownerId?: string; town?: Tile["town"] };
  * just happened — in that case we fall back to the pre-capture snapshot so
  * the popup still fires, just with a "destroyed" presentation.
  *
- * Announces at most one town per batch (multi-town batches are rare). The
- * first capture shows the full card; later ones mark the town's nameplate
- * with a "!" that opens it (client-town-capture-pending.ts).
+ * Announces every captured town in the batch: the first capture shows the
+ * full card (only once, so a batch never stacks cards); the rest mark their
+ * town's nameplate with a button that opens it (client-town-capture-pending.ts).
  */
 export const emitTownCaptureIfCaptured = (
   input: {
@@ -41,7 +41,7 @@ export const emitTownCaptureIfCaptured = (
     onJumpToTown: (x: number, y: number) => void;
     techIds?: readonly string[];
   },
-  deps: { showOverlay: (info: TownCaptureInfo) => void } = { showOverlay: (info) => announceTownCapture(info) }
+  deps: { showOverlay: (info: TownCaptureInfo) => void } = { showOverlay: announceTownCapture }
 ): void => {
   for (const update of input.tileUpdates) {
     const key = input.keyFor(update.x, update.y);
@@ -68,7 +68,6 @@ export const emitTownCaptureIfCaptured = (
       surveyReports: occupationSurveyReportsForCapture(input.techIds),
       onJumpToTown: () => input.onJumpToTown(update.x, update.y)
     });
-    return;
   }
 };
 

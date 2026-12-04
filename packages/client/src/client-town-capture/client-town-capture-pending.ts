@@ -1,7 +1,8 @@
 // Town captures after the first one no longer open a full-screen card by themselves: the card took over the screen
-// mid-action (owner feedback, 2026-12-04). The very first capture still shows it, so a new player learns what a
-// town gives them. Later captures leave a "!" on the town's nameplate (client-town-nameplates.ts); tapping it opens
-// the same card. The "!" goes once it is opened, or once the town is no longer yours.
+// mid-action (owner feedback, 2026-12-04). The very first capture of a town that survives still shows it, so a new
+// player learns what a town gives them. Later captures put a tappable mark on the town's nameplate
+// (client-town-nameplates.ts) and a note on its Towns row; either opens the same card. The mark goes once it is
+// opened, or once the town is no longer yours.
 
 import { showTownCaptureOverlay, type TownCaptureInfo } from "./client-town-capture.js";
 
@@ -44,12 +45,13 @@ const markFirstCardShown = (storage: FlagStorage | undefined): void => {
 
 /**
  * A town just became yours. The first capture shows the full card; later ones only mark the town's nameplate.
- * A razed settlement leaves no town to carry the mark, so after the first capture it shows nothing (the map's
- * capture effect still plays).
+ * A razed settlement leaves no town to carry the mark, so after the first card it shows nothing (the map's
+ * capture effect still plays). Its card has no town to teach about, so it doesn't count as the first card: the
+ * next town that survives still shows it.
  */
 export const announceTownCapture = (info: TownCaptureInfo, deps: TownCaptureAnnounceDeps = defaultDeps()): void => {
   if (!firstCardShown(deps.storage)) {
-    markFirstCardShown(deps.storage);
+    if (!info.destroyed) markFirstCardShown(deps.storage);
     deps.show(info);
     return;
   }
@@ -64,10 +66,10 @@ export const announceTownCapture = (info: TownCaptureInfo, deps: TownCaptureAnno
   }
 };
 
-/** Whether the town at this tile key (`x,y`) carries an unread capture "!". */
+/** Whether the town at this tile key (`x,y`) carries an unread capture mark. */
 export const hasUnreadTownCapture = (tileKey: string): boolean => unread.has(tileKey);
 
-/** Opens the capture card for the town's "!" and clears it. False when there was none. */
+/** Opens the capture card for the town's mark and clears it. False when there was none. */
 export const openUnreadTownCapture = (tileKey: string, show: (info: TownCaptureInfo) => void = showTownCaptureOverlay): boolean => {
   const info = unread.get(tileKey);
   if (!info) return false;
@@ -76,7 +78,7 @@ export const openUnreadTownCapture = (tileKey: string, show: (info: TownCaptureI
   return true;
 };
 
-/** The town is no longer yours: its "!" no longer applies. */
+/** The town is no longer yours: its mark no longer applies. */
 export const forgetUnreadTownCapture = (tileKey: string): void => {
   unread.delete(tileKey);
 };

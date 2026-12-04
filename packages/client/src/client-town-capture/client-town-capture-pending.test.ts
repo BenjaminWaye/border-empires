@@ -42,6 +42,29 @@ describe("announceTownCapture", () => {
     expect(hasUnreadTownCapture("2,0")).toBe(true);
   });
 
+  // QA review: a razed settlement's card has no town to teach about, so it must not use up the first card.
+  it("keeps the first card for the first town that survives", () => {
+    const storage = memoryStorage();
+    const show = vi.fn();
+    announceTownCapture(capture(6, { destroyed: true }), { show, storage });
+    expect(show).toHaveBeenCalledOnce();
+    announceTownCapture(capture(7), { show, storage });
+    expect(show).toHaveBeenCalledTimes(2);
+    expect(hasUnreadTownCapture("7,0")).toBe(false);
+    announceTownCapture(capture(8), { show, storage });
+    expect(show).toHaveBeenCalledTimes(2);
+    expect(hasUnreadTownCapture("8,0")).toBe(true);
+  });
+
+  it("shows one card for a batch of first captures and marks the rest", () => {
+    const storage = memoryStorage();
+    const show = vi.fn();
+    announceTownCapture(capture(9), { show, storage });
+    announceTownCapture(capture(10), { show, storage });
+    expect(show).toHaveBeenCalledOnce();
+    expect(hasUnreadTownCapture("10,0")).toBe(true);
+  });
+
   it("opens the card from the mark once, then clears it", () => {
     const storage = memoryStorage();
     storage.setItem(TOWN_CAPTURE_FIRST_CARD_STORAGE_KEY, "1");

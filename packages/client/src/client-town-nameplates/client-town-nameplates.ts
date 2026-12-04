@@ -62,7 +62,7 @@ const UNGARRISONED_TAG = "Not garrisoned", UNGARRISONED_TAG_W = 106;
 // offers the HUD's one-tap FOOD fix ("Garrison grain ›", client-food-fix-store.ts) when one is in reach.
 const UNFED_TAG = "Unfed", UNFED_TAG_W = 46, FIX_CHAR_W = 7, FIX_PAD_W = 22;
 const unfedFix = (plate: TownNameplate): string | undefined => (plate.status === "unfed" ? foodFixLabel() : undefined);
-// A capture after the first leaves a tappable "!" instead of a full-screen card (client-town-capture-pending.ts).
+// A capture after the first leaves a tappable mark instead of a full-screen card (client-town-capture-pending.ts).
 // It rides on what the plate already shows, so one town never carries two signals: an ungarrisoned town's tag becomes
 // the button ("Not garrisoned ›"), a recently-captured town's fist badge becomes it, any other town gets a fist badge.
 const CAPTURE_MARK_W = 24, CAPTURE_TAG_ARROW_W = 12, CAPTURE_MARK_RANK = 40;
@@ -142,7 +142,7 @@ export function createTownNameplates(
   // map under it (its window mouseup/mousedown and canvas touches would select the tile). Touch events are only
   // stopped, never cancelled: a cancelled touchstart/touchend makes the browser skip the click that runs the fix.
   // The button is tabindex -1 because the layer is aria-hidden; the same fix is in the HUD's tracker row.
-  // A captured town's "!" takes taps the same way, and opens its capture card.
+  // A captured town's capture mark takes taps the same way, and opens its capture card.
   const onFix = (event: Event): void => {
     if (!(event.target instanceof Element)) return;
     const capture = event.target.closest("[data-town-plate-capture]");
@@ -152,8 +152,8 @@ export function createTownNameplates(
     if (event.type !== "click") return;
     if (!capture) { requestFoodFix(); return; }
     const key = capture.closest<HTMLElement>("[data-town-plate-key]")?.dataset.townPlateKey;
-    capture.remove();
-    if (key) openUnreadTownCapture(key);
+    // Already opened elsewhere (the Towns list): leave the plate as is; the next render drops the button.
+    if (key && openUnreadTownCapture(key)) capture.remove();
   };
   for (const type of ["click", "pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend"]) layer.addEventListener(type, onFix);
   const elements = new Map<string, { el: HTMLElement; html: string }>();
