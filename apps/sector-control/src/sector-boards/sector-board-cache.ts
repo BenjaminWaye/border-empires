@@ -9,6 +9,8 @@
 // no longer passed (ended, deleted) is dropped on the next pass.
 import { parseSectorBoard, type SectorBoard } from "@border-empires/shared";
 
+import { sectorBoardUrl } from "../sector-address/sector-address.js";
+
 export type SectorBoardTarget = { sectorId: string; hostname: string };
 
 export type CachedSectorBoard = { board: SectorBoard; readAt: number };
@@ -68,7 +70,7 @@ const readCapped = async (response: Response, maxBytes: number): Promise<string 
   return Buffer.concat(chunks).toString("utf8");
 };
 
-const defaultBoardUrl = (target: SectorBoardTarget): string => `https://${target.hostname}/sector/board`;
+const defaultBoardUrl = (target: SectorBoardTarget): string => sectorBoardUrl(target.hostname);
 
 export const createSectorBoardCache = (options: SectorBoardCacheOptions = {}) => {
   const fetchImpl = options.fetchImpl ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));

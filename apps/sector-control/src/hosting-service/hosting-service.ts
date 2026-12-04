@@ -11,6 +11,7 @@ import { consentRecord } from "./hosting-consent.js";
 import { PURCHASES_PAUSED_MESSAGE } from "./hosting-disputes.js";
 import { createWithdrawalService } from "./hosting-withdrawal.js";
 import { createFundingService, type ContributionEvent, type FundingErrorCode, type FundingView } from "./hosting-funding.js";
+import { sectorBoardUrl, sectorWsUrl } from "../sector-address/sector-address.js";
 
 /** The signed-in caller, as verified from their Firebase ID token. */
 /** `email` is the token's address; it is kept only when verified, for the emails about a purchase (hosting-email). */
@@ -112,7 +113,7 @@ export const createHostingService = (deps: HostingServiceDeps) => {
       visibility: sector.visibility ?? "private",
       ...(fundingView ? { funding: fundingView } : {}),
       canWithdraw: withdrawal.canWithdraw(accountUid, sector.sectorId),
-      ...((sector.state === "open" || sector.state === "ended") && sector.hostname ? { boardUrl: `https://${sector.hostname}/sector/board` } : {}),
+      ...((sector.state === "open" || sector.state === "ended") && sector.hostname ? { boardUrl: sectorBoardUrl(sector.hostname) } : {}),
       ...boardOf(sector)
     };
   };
@@ -297,7 +298,7 @@ export const createHostingService = (deps: HostingServiceDeps) => {
       // An ended sector stays enterable while it is up, to look at the final map.
       if ((sector.state !== "open" && sector.state !== "ended") || !sector.hostname) return fail("SECTOR_NOT_READY", "This sector is not open.");
       const signed = await deps.signTicket({ sectorId, accountUid: account.uid });
-      return { ok: true, ticket: signed.ticket, expiresAt: signed.expiresAt, wsUrl: `wss://${sector.hostname}/ws` };
+      return { ok: true, ticket: signed.ticket, expiresAt: signed.expiresAt, wsUrl: sectorWsUrl(sector.hostname) };
     }
   };
 };

@@ -1,6 +1,8 @@
 // Which server this page is connected to. By default it is the public
-// sector. `/?sector=<id>` means a hosted sector: a private Sector Contest on
-// its own server, entered with a short-lived membership ticket.
+// sector. `/?sector=<id>` means a hosted sector: a Sector Contest on its own
+// server. A private one is entered with a short-lived membership ticket; an
+// open one (the host's default, owner decision 2026-11-30) with none, by
+// anyone, guests included (docs/sector-map-plan.md §8).
 //
 // The socket is created synchronously at page load, before sign-in resolves,
 // so "Enter" (client-hosted-sectors-panel.ts) fetches the ticket first, puts
@@ -10,7 +12,9 @@ import { HOSTED_SECTOR_DNS_ZONE } from "@border-empires/shared";
 
 import type { HostedSectorTicket, HostingApi } from "./client-hosted-sectors-api.js";
 
-export type HostedSectorSession = { sectorId: string; wsUrl: string; ticket: string; expiresAt: number };
+/** A private sector's session holds its ticket; an open sector's holds only the address. */
+export type PrivateSectorSession = { sectorId: string; wsUrl: string; ticket: string; expiresAt: number; open?: never };
+export type HostedSectorSession = PrivateSectorSession | { sectorId: string; wsUrl: string; open: true; ticket?: never; expiresAt?: never };
 
 const STORAGE_KEY = "be-hosted-sector";
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -100,9 +104,10 @@ export const clearHostedSectorSession = (storage: StorageLike | undefined): void
 
 export const readHostedSectorSession = (sectorId: string, storage: StorageLike | undefined, pageIsLocal: boolean): HostedSectorSession | undefined => {
   try {
-    const parsed = JSON.parse(storage?.getItem(STORAGE_KEY) ?? "null") as Partial<HostedSectorSession> | null;
-    if (!parsed || parsed.sectorId !== sectorId) return undefined;
-    if (typeof parsed.wsUrl !== "string" || typeof parsed.ticket !== "string" || typeof parsed.expiresAt !== "number") return undefined;
+    const parsed = JSON.parse(storage?.getItem(STORAGE_KEY) ?? "null") as { sectorId?: unknown; wsUrl?: unknown; ticket?: unknown; expiresAt?: unknown; open?: unknown } | null;
+    if (!parsed || parsed.sectorId !== sectorId || typeof parsed.wsUrl !== "string") return undefined;
+    if (parsed.open === true) return isAllowedHostedSectorWsUrl(parsed.wsUrl, pageIsLocal, sectorId) ? { sectorId, wsUrl: parsed.wsUrl, open: true } : undefined;
+    if (typeof parsed.ticket !== "string" || typeof parsed.expiresAt !== "number") return undefined;
     if (!Number.isFinite(parsed.expiresAt) || !isAllowedHostedSectorWsUrl(parsed.wsUrl, pageIsLocal, sectorId)) return undefined;
     return { sectorId, wsUrl: parsed.wsUrl, ticket: parsed.ticket, expiresAt: parsed.expiresAt };
   } catch {
@@ -127,7 +132,7 @@ export const activeHostedSectorWsUrl = (): string | undefined => active?.wsUrl;
  * fetched when the held one is close to expiry or the server refused it.
  */
 export const createSectorTicketProvider = (deps: {
-  session: HostedSectorSession;
+  session: PrivateSectorSession;
   issueTicket: HostingApi["issueTicket"];
   now?: () => number;
   onTicket?: (ticket: HostedSectorTicket) => void;
@@ -147,7 +152,8 @@ export const createSectorTicketProvider = (deps: {
 
 /** The provider for the page's own hosted sector, or undefined on the public sector. */
 export const createActiveSectorTicketProvider = (deps: { issueTicket: HostingApi["issueTicket"]; storage?: StorageLike | undefined }): ((forceRefresh: boolean) => Promise<string | undefined>) | undefined => {
-  if (!active) return undefined;
+  // An open sector asks for no ticket.
+  if (!active || active.open) return undefined;
   const session = active;
   return createSectorTicketProvider({
     session,
@@ -155,6 +161,22 @@ export const createActiveSectorTicketProvider = (deps: { issueTicket: HostingApi
     // Kept in step so a reload within the ticket's life needs no round trip.
     onTicket: (ticket) => { if (deps.storage) stashHostedSectorSession({ sectorId: session.sectorId, wsUrl: session.wsUrl, ticket: ticket.ticket, expiresAt: ticket.expiresAt }, deps.storage); }
   });
+};
+
+/**
+ * Lands on an open sector: no ticket, so no call to the hosting service and
+ * no sign-in needed first (guests may land too). The address comes from the
+ * public listing and gets the same host check as a ticket's. False, and
+ * nothing done, when the address is refused or the browser will not store it.
+ */
+export const enterOpenSector = (
+  sector: { sectorId: string; wsUrl: string },
+  deps: { storage: StorageLike | undefined; pageIsLocal: boolean; navigate: (path: string) => void }
+): boolean => {
+  if (!ID_PATTERN.test(sector.sectorId) || !isAllowedHostedSectorWsUrl(sector.wsUrl, deps.pageIsLocal, sector.sectorId)) return false;
+  if (!stashHostedSectorSession({ sectorId: sector.sectorId, wsUrl: sector.wsUrl, open: true }, deps.storage)) return false;
+  deps.navigate(`/?sector=${encodeURIComponent(sector.sectorId)}`);
+  return true;
 };
 
 /**

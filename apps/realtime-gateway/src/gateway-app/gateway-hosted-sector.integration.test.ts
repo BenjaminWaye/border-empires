@@ -51,7 +51,7 @@ describe("gateway in hosted-sector mode", () => {
       .setExpirationTime(Math.floor(Date.now() / 1000) + 600)
       .sign(hosting.privateKey);
 
-  const startGateway = async (hosted: boolean) => {
+  const startGateway = async (hosted: boolean | "open") => {
     const simulation = await createSimulationService({ host: "127.0.0.1", port: 0, log: silentLog });
     cleanup.push(() => simulation.close());
     const simulationAddress = await simulation.start();
@@ -63,7 +63,7 @@ describe("gateway in hosted-sector mode", () => {
       commandStore: new InMemoryGatewayCommandStore(),
       adminApiToken: ADMIN_TOKEN,
       firebaseTokenVerifier: createFirebaseTokenVerifier({ projectId: PROJECT, keySet: async () => firebase.publicKey, onReject: () => undefined }),
-      ...(hosted ? { hostedSector: { sectorId: SECTOR_ID, ticketPublicKey } } : {})
+      ...(hosted ? { hostedSector: { sectorId: SECTOR_ID, ticketPublicKey, ...(hosted === "open" ? { open: true as const } : {}) } } : {})
     });
     cleanup.push(() => gateway.close());
     const address = await gateway.start();
@@ -104,13 +104,27 @@ describe("gateway in hosted-sector mode", () => {
     // The hosting service closes a sector nobody visits; a member's entry counts as a visit.
     await expect.poll(async () => ((await (await statusOf(ADMIN_TOKEN)).json()) as { lastHumanVisitAt?: number }).lastHumanVisitAt).toBeGreaterThan(0);
     expect((await waitlist(stranger)).status).toBe(401);
-    expect((await waitlist(member)).status).not.toBe(401);
+    expect((await waitlist(member)).status).toBe(200);
   }, TEST_TIMEOUT_MS);
 
   it("leaves a public server open to accounts without a ticket", async () => {
     const { address } = await startGateway(false);
     const player = await idToken({ sub: "player-uid", user_id: "player-uid", email: "player@example.com" });
     expect((await authOverSocket(address.wsUrl, { token: player })).type).toBe("INIT");
+  }, TEST_TIMEOUT_MS);
+
+  // An open sector, the host's default (owner decision 2026-11-30): anyone may land, guests on the web included.
+  it("admits anyone to an open sector without a ticket, guests included", async () => {
+    const { address, httpUrl } = await startGateway("open");
+    const player = await idToken({ sub: "player-uid", user_id: "player-uid", email: "player@example.com" });
+    const guest = await idToken({ sub: "guest-uid", user_id: "guest-uid", firebase: { sign_in_provider: "anonymous", identities: {} } });
+    expect((await authOverSocket(address.wsUrl, { token: player })).type).toBe("INIT");
+    expect((await authOverSocket(address.wsUrl, { token: guest })).type).toBe("INIT");
+    expect(await authOverSocket(address.wsUrl, { token: "not-a-token" })).toMatchObject({ type: "ERROR", code: "AUTH_FAIL" });
+    // Signed-in HTTP routes are open too: there is no membership to have entered with.
+    const stranger = await idToken({ sub: "stranger-uid", user_id: "stranger-uid", email: "stranger@example.com" });
+    const waitlist = await fetch(`${httpUrl}/sector/waitlist`, { method: "POST", headers: { authorization: `Bearer ${stranger}`, "content-type": "application/json" }, body: "{}" });
+    expect(waitlist.status).toBe(200);
   }, TEST_TIMEOUT_MS);
 
   it("refuses to start a second contest, even forced by an admin", async () => {
