@@ -10,6 +10,7 @@
 // only opens for garrisoned targets.
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
+import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
 import { latestOwnFight, ownFightAt } from "../client-detached-attacks/client-detached-attacks.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot, Tile, TileActionDef, TileCombatBreakdown, TileMenuView } from "../client-types.js";
@@ -125,9 +126,13 @@ export const battleOnMenuView = (view: TileMenuView, tileKey: string): void => {
   if (battle?.tileKey === tileKey && view.combatBreakdown) battle.breakdown = view.combatBreakdown;
 };
 
+/** The Insurgents are a system owner with no player name; any other unnamed defender is a generic Empire. */
+export const battleSideName = (state: Pick<ClientState, "me" | "playerNames">, id: string): string =>
+  state.playerNames.get(id) ?? (id === state.me ? "You" : isPlanetaryDefenseOwnerId(id) ? "Insurgents" : "Empire");
+
 const sideFor = (deps: HudV2Deps, id: string, role: string, sub: string): BattleSide => ({
   id,
-  name: id === deps.state.me ? deps.state.playerNames.get(id) ?? "You" : deps.state.playerNames.get(id) ?? "Empire",
+  name: battleSideName(deps.state, id),
   color: deps.ownerColor(id),
   crest: crestFor(deps.state, id),
   role,
@@ -137,7 +142,7 @@ const sideFor = (deps: HudV2Deps, id: string, role: string, sub: string): Battle
 const sides = (deps: HudV2Deps, b: Battle): { you: BattleSide; them: BattleSide } => {
   const tile = deps.state.tiles.get(b.tileKey);
   const origin = deps.state.capture?.origin;
-  const them = sideFor(deps, b.defenderId, `${(deps.state.playerNames.get(b.defenderId) ?? "Defender").toUpperCase()} · DEFENDING`, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground");
+  const them = sideFor(deps, b.defenderId, `${(deps.state.playerNames.get(b.defenderId) ?? (isPlanetaryDefenseOwnerId(b.defenderId) ? "Insurgents" : "Defender")).toUpperCase()} · DEFENDING`, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground");
   return { you: sideFor(deps, deps.state.me, "YOU · ATTACKING", origin ? `From (${origin.x}, ${origin.y})` : ""), them };
 };
 

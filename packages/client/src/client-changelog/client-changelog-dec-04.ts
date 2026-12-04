@@ -54,5 +54,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Muster capture labels like +50 manpower are now a badge sized to fit the whole label, on the 3D and 2D maps; the 3D −657 pop capture label uses the same badge",
       "Capturing a muster flag makes the manpower orb pulse green with a +50 MP chip; losing one shakes it red"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796379648373,
+    title: "Battle preview for Insurgent camps",
+    why: "Launch Attack on an Insurgent camp fired straight away, with no battle preview and no win chance, though the camp can beat you back.",
+    changes: [
+      "Launch Attack on a single tile you might lose, such as an Insurgent camp, opens the battle preview with your win chance before you confirm",
+      "The battle preview names the Insurgents as the defender"
+    ]
   }
 ];

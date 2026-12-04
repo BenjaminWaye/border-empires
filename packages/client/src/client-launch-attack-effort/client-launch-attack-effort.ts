@@ -269,9 +269,9 @@ const launchWithEffort = (
     // attackCommitForTarget already ignores ineligible targets; clearing too
     // means a tile that later settles can't revive an old choice.
     for (const t of enemyTiles) clearAttackCommit(state, t.x, t.y);
-    // Several targets with a fight that can fail get a confirm with the odds and the risk: on a phone the
-    // region row's detail is never seen, so this is the only place they show (first-15 round 2).
-    const confirmRisk = enemyTiles.length > 1 && attackMayFail(state, enemyTiles, deps);
+    // A fight that can fail gets a confirm with the odds and the risk: on a phone the region row's detail is
+    // never seen (first-15 round 2), and a lone Insurgent camp otherwise fired with no battle preview at all.
+    const confirmRisk = attackMayFail(state, enemyTiles, deps);
     if (!(placement || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps)) launch();
     return;
   }
@@ -329,7 +329,7 @@ const promptPlainAttackConfirm = (
     mode: "none",
     ...(placement ? { flagSpots: placement.sheet } : {}),
     confirmLabel: "Attack",
-    describe: () => (targets.length > 1 ? weakestOddsText(odds()) : ""),
+    describe: () => (targets.length > 1 ? weakestOddsText(odds()) : singleOddsText(odds())),
     note: () => {
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
@@ -347,6 +347,10 @@ const promptPlainAttackConfirm = (
       sheetTargetKey = undefined;
     }
   });
-  if (targets.length > 1) trackSheetTarget(handle !== undefined, deps, first);
+  // The tile menu is closed under the sheet; tracking keeps the target's odds fresh while it is open.
+  trackSheetTarget(handle !== undefined, deps, first);
   return handle !== undefined;
 };
+
+/** "Win 63%" for a lone target ("" before its odds arrive), which the battle screen reads as its odds. */
+const singleOddsText = (odds: WeakestOdds): string => (odds.weakest ? `Win ${percent(odds.weakest.winChance)}` : "");
