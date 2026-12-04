@@ -600,7 +600,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
         (resultTargetKey &&
           deps.wasPredictedCombatAlreadyShown(state.revealedPredictedCombatByKey, resultTargetKey, resultAlert.title, resultAlert.detail))
     );
-    if (!predictedAlreadyShown) announcePredictedCombatOutcome(state, msg, targetBefore?.ownerId, resultAlert, { pushFeed, showCaptureAlert });
+    if (!predictedAlreadyShown) announcePredictedCombatOutcome(state, msg, targetBefore?.ownerId, resultAlert, { showCaptureAlert });
     if (resultTargetKey) {
       if (opts?.predicted) state.revealedPredictedCombatByKey.set(resultTargetKey, { title: resultAlert.title, detail: resultAlert.detail });
       else state.revealedPredictedCombatByKey.delete(resultTargetKey);

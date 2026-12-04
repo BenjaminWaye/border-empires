@@ -53,28 +53,43 @@ describe("a fight's result on the map", () => {
   });
 
   // Same regression on the predicted path: the result locked at combat start is finalized by the client
-  // (client-action-flow.ts) and the server's copy is then skipped as already shown, so this drew the card too.
+  // (client-action-flow.ts) and the server's copy is then skipped as already shown. Runs the real feed, whose
+  // mirror (client-feed-alert-surface.ts) would put a "Combat" card back for a plain warn entry.
   it("finalizes a predicted lost attack with its Beaten back marker, not the alert card", () => {
     const state = createInitialState();
-    const d = { pushFeed: vi.fn(), showCaptureAlert: vi.fn() };
+    const d = { showCaptureAlert: vi.fn() };
     announcePredictedCombatOutcome(state, {
       attackType: "ATTACK", attackerWon: false, defenderOwnerId: "barbarian-1",
       origin: { x: 533, y: 184 }, target: { x: 534, y: 184 }, changes: [{ x: 533, y: 184, ownerId: "barbarian-1" }]
     }, undefined, { title: "Attack Beaten Back", detail: "lost our launch tile (533, 184)", tone: "warn", manpowerLoss: 60 }, d);
     expect(d.showCaptureAlert).not.toHaveBeenCalled();
-    expect(d.pushFeed).toHaveBeenCalledWith("lost our launch tile (533, 184)", "combat", "warn");
+    expect(state.captureAlert).toBeUndefined();
+    expect(state.feed[0]).toMatchObject({ text: "lost our launch tile (533, 184)", severity: "warn", feedOnly: true });
     expect(state.offCardAlert).toMatchObject({ title: "Attack Beaten Back", tone: "warn", focusX: 534, focusY: 184 });
-    expect(pendingActionMarkers().map(({ x, y, label }) => ({ x, y, label }))).toEqual([
-      { x: 534, y: 184, label: "Beaten back" }
-    ]);
+    expect(pendingActionMarkers().map(({ x, y, label }) => ({ x, y, label }))).toEqual([{ x: 534, y: 184, label: "Beaten back" }]);
   });
 
   it("still shows the card for a loss with no marker (a claim of empty land that failed)", () => {
     const state = createInitialState();
-    const d = { pushFeed: vi.fn(), showCaptureAlert: vi.fn() };
+    const d = { showCaptureAlert: vi.fn() };
     announcePredictedCombatOutcome(state, { attackType: "EXPAND", attackerWon: false, target: { x: 1, y: 1 } }, undefined,
       { title: "Attack Beaten Back", detail: "x", tone: "warn" }, d);
     expect(d.showCaptureAlert).toHaveBeenCalledTimes(1);
     expect(pendingActionMarkers()).toHaveLength(0);
+  });
+
+  // A flag's own auto-fire must not take the battle screen's one result slot from a fight the player watches.
+  it("marks a flag auto-fire loss without recording it for the battle screen", () => {
+    const state = createInitialState();
+    const watched = { title: "Attack Beaten Back", detail: "watched", until: Date.now() + 10_000, tone: "warn" as const, focusX: 10, focusY: 10 };
+    state.offCardAlert = watched;
+    const d = deps("Attack Beaten Back", "warn");
+    notifyCombatResult(state, {
+      attackType: "ATTACK", attackerWon: false, defenderOwnerId: "barbarian-1", commandId: "territory-auto:muster-advance:f1:1",
+      target: { x: 40, y: 40 }, origin: { x: 39, y: 40 }, changes: []
+    }, noContext, "39,40", d);
+    expect(state.offCardAlert).toBe(watched);
+    expect(d.showCaptureAlert).not.toHaveBeenCalled();
+    expect(pendingActionMarkers().map(({ label }) => label)).toEqual(["Beaten back"]);
   });
 });
