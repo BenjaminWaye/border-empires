@@ -57,6 +57,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.04",
+    createdAt: 1796379648373,
+    title: "Battle preview for Insurgent camps",
+    why: "Launch Attack on an Insurgent camp fired straight away, with no battle preview and no win chance, though the camp can beat you back.",
+    changes: [
+      "Launch Attack on an Insurgent camp now asks before attacking, with your win chance; from the action bar it opens the battle preview",
+      "The battle preview names the Insurgents as the defender",
+      "The guide's camp attack step points at the confirm button once it opens"
+    ]
+  },
+  {
+    introducedIn: "2026.12.04",
     createdAt: 1796416857488,
     title: "Town captures no longer take over the screen",
     why: "Every town you took opened a full-screen card in the middle of whatever you were doing.",
