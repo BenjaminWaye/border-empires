@@ -14,48 +14,34 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  overflow: auto;
-  background: rgba(9, 8, 6, 0.92);
+  background: #030712;
   color: var(--sl-text, #ece2cc);
 }
 
+/* The whole screen is space (owner direction 2026-12-04): the sky canvas fills it, the markers sit in a
+   centred square box over it (so the galaxy is a circle at every width), and the zoom bar and the card
+   float above both. */
 .sector-map-screen {
-  position: relative;
+  position: fixed;
+  inset: 0;
   z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 440px);
-  gap: 16px;
-  width: min(1100px, 100%);
-  height: min(680px, calc(100vh - 32px));
-}
-
-/* The map column: the zoom bar, then the map, kept square in whatever room is left (UI review 2026-12-04:
-   a narrow column squashed the galaxy into an oval and piled the clusters up). */
-.sector-map-pane {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-}
-
-.sector-map-stage {
-  flex: 1;
-  min-height: 0;
-  container-type: size;
 }
 
 .sector-map {
-  position: relative;
-  width: min(100cqw, 100cqh);
-  aspect-ratio: 1;
-  margin: 0 auto;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  border: 1px solid var(--sl-edge, #5a4828);
-  /* No glow of its own at the centre: the Core marker carries it and moves when the map is zoomed or panned. */
-  background: radial-gradient(circle at 50% 50%, #141019 0, #08070a 70%);
+  container-type: size;
+  background: #030712;
+}
+
+.sector-map-sky-slot,
+.sector-map-sky {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .sector-map-core {
@@ -202,15 +188,23 @@
   cursor: grab;
 }
 
-/* Nothing to zoom or pan (client-sector-map-html.ts): a touch on the map scrolls the page. */
-.sector-map.is-static {
-  touch-action: auto;
-  cursor: default;
-}
-
 .sector-map-layer {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 50%;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  transform: translate(-50%, -50%);
+}
+
+/* The unclaimed star the card is about: a grey ring around the sky's dot. */
+.sector-map-marker.is-star .sector-map-world {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  background: none;
+  border: 2px solid #c4c8d6;
+  box-shadow: 0 0 12px rgba(196, 200, 214, 0.6);
 }
 
 .sector-map-marker.is-open .sector-map-world {
@@ -256,8 +250,11 @@
 }
 
 .sector-map-bar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
   display: flex;
-  justify-content: flex-end;
   gap: 4px;
 }
 
@@ -267,7 +264,12 @@
 }
 
 .sector-map-card-slot {
-  min-height: 0;
+  position: absolute;
+  top: 68px;
+  right: 16px;
+  z-index: 3;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100% - 84px);
   overflow: auto;
 }
 
@@ -309,28 +311,33 @@
   white-space: nowrap;
 }
 
-.sector-map-overlay {
-  align-content: center;
-  gap: 8px;
-}
-
+/* In game, My sectors and Close sit top right, above the card; the zoom bar keeps the top left. */
 .sector-map-overlay-bar {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 4;
   display: flex;
-  justify-content: space-between;
   gap: 8px;
-  width: min(1100px, 100%);
 }
 
-/* Phones and tablets: the map on top, the card below it, the page scrolls. */
-@media (max-width: 900px) {
-  .sector-map-screen {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(300px, 54vh) auto;
-    height: auto;
-  }
+.sector-map-overlay .sector-map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
 
+/* Phones and tablets: the card is a sheet along the bottom, the map stays full screen behind it. */
+@media (max-width: 900px) {
   .sector-map-card-slot {
-    overflow: visible;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 46vh;
   }
 }
 

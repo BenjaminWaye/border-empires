@@ -37,7 +37,7 @@ export const CLUSTER_CELL_MIN_PX = 64;
 export const clusterCellPercent = (boxPx: number): number =>
   boxPx > 0 ? Math.max(CLUSTER_CELL_PERCENT, (CLUSTER_CELL_MIN_PX / boxPx) * 100) : CLUSTER_CELL_PERCENT;
 /** Markers this far outside the box are not drawn (percent), so a label at the edge is not cut off mid-marker. */
-const DRAW_MARGIN_PERCENT = 6;
+export const DRAW_MARGIN_PERCENT = 6;
 
 export type SectorMapPoint = { key: string; x: number; y: number };
 
@@ -65,8 +65,8 @@ export const projectToBox = (view: SectorMapView, x: number, y: number): { left:
   top: round(50 + (y - view.y) * view.zoom * SECTOR_MAP_RIM_PERCENT)
 });
 
-const inBox = (place: { left: number; top: number }): boolean =>
-  place.left >= -DRAW_MARGIN_PERCENT && place.left <= 100 + DRAW_MARGIN_PERCENT && place.top >= -DRAW_MARGIN_PERCENT && place.top <= 100 + DRAW_MARGIN_PERCENT;
+const inBox = (place: { left: number; top: number }, margin: number): boolean =>
+  place.left >= -margin && place.left <= 100 + margin && place.top >= -margin && place.top <= 100 + margin;
 
 /** The view a cluster's tap opens: centred on it, zoomed until its members are about four cells apart. */
 const zoomIntoCluster = (view: SectorMapView, members: readonly SectorMapPoint[], cx: number, cy: number, cellPercent: number): SectorMapView => {
@@ -89,8 +89,10 @@ export const sectorMapMarks = (
   pinned: ReadonlySet<string>,
   view: SectorMapView,
   cellPercent: number = CLUSTER_CELL_PERCENT,
-  boxPx = 0
+  boxPx = 0,
+  marginPercent: number = DRAW_MARGIN_PERCENT
 ): SectorMapMark[] => {
+  const margin = Math.max(DRAW_MARGIN_PERCENT, marginPercent);
   const marks: SectorMapMark[] = [];
   const cells = new Map<string, { ix: number; iy: number; members: SectorMapPoint[] }>();
   const grouping = view.zoom < SECTOR_MAP_MAX_ZOOM;
@@ -102,7 +104,7 @@ export const sectorMapMarks = (
   for (const point of points) {
     if (pinned.has(point.key) || !grouping) {
       const place = projectToBox(view, point.x, point.y);
-      if (inBox(place)) marks.push({ kind: "single", key: point.key, ...place });
+      if (inBox(place, margin)) marks.push({ kind: "single", key: point.key, ...place });
       continue;
     }
     const ix = Math.floor(point.x / cellUnits);
@@ -121,7 +123,7 @@ export const sectorMapMarks = (
     const cx = keepInCell(sx / members.length, ix);
     const cy = keepInCell(sy / members.length, iy);
     const place = projectToBox(view, cx, cy);
-    if (!inBox(place)) continue;
+    if (!inBox(place, margin)) continue;
     const first = members[0] as SectorMapPoint;
     if (members.length === 1) {
       marks.push({ kind: "single", key: first.key, ...place });

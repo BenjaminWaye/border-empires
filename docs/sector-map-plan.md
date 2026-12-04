@@ -59,7 +59,8 @@ play in as a frontier world with a marker. Tapping a world opens its **sector
 card** (§4). It is a new screen, not the Space View, because most players
 own no Planet and must still use it.
 
-- **2D first.** It reuses the strategic map's layout and gesture code
+- **2D first** (superseded 2026-12-04, see §3.4: the map is now space, in
+  3D). It reuses the strategic map's layout and gesture code
   (`client-strategic-map-layout.ts`, `-gestures.ts`), which already places a
   world at a stable spot from its id and works on a phone. A handful of
   markers do not need a 3D scene, and the map may be the first thing a new
@@ -99,6 +100,50 @@ site left" / "Full: every House place is taken"), matching the list today.
 Decided (Q1): show the map whenever the player can choose between two or
 more sectors, and never otherwise. With one, the player goes straight into
 that sector as today.
+
+### 3.4 Space and the galaxy's stars (owner direction, 2026-12-04)
+
+After seeing the flat map the owner asked for this instead: "full screen
+space, you are in space with stars everywhere like when you are in the space
+part of the game", zooming out "turns the space map into a disk of stars",
+the grey stars "can be clicked to open up a new sector", and the galaxy is
+populated "with new stars if players start to use up all the grey ones". Owner
+choices: a funded sector goes on the star that was clicked, and it is one 3D
+scene throughout.
+
+- **The galaxy's stars** (`packages/shared/src/hosted-sector/galaxy-stars.ts`).
+  A star is an index; its place on a four-armed spiral disc comes from the
+  index alone, so every client draws the same galaxy with nothing sent but
+  which stars are taken. The galaxy starts at 1,200 stars and grows by 400
+  whenever fewer than 300 are free.
+- **Sectors hold stars** (`apps/sector-control`). Every hosted sector record
+  carries `starIndex`, unique among sectors that are live or ended (an ended
+  one keeps its star while it stays on the map). An order or funding bar may
+  name a star; a taken or not-yet-existing one is refused with `STAR_TAKEN`
+  (409). One that names none gets a free star picked for it, and sectors from
+  before stars get one at boot. `GET /hosting/galaxy` gives the star count
+  and the taken stars, nothing about who holds them. The listing's items carry
+  `starIndex`.
+- **The screen** (`packages/client/src/client-sector-map/`). Space View's
+  starfield and nebula (`createStarfield`) fill the screen in a Three.js
+  scene, with the galaxy's stars as point clouds on a flat disc: taken stars
+  warm, unclaimed stars grey, faint dust for body. The camera looks straight
+  down from the height that matches the DOM markers' scale, so each sector's
+  marker sits on its star at every zoom; the markers stay DOM buttons for
+  keyboard and screen readers. Drawn on demand, not in a loop. Where WebGL
+  does not start, a 2D canvas draws the same stars.
+- **Opening view.** Zoomed in (at most ×4) on the player's own sectors and
+  the nearest open sector with room, all kept in view; "Galaxy" zooms out to
+  the whole disc.
+- **Funding on a star.** Where funding is offered, a tap on empty space picks
+  the nearest unclaimed star within about a fingertip (18px). Its card offers
+  "Fund a new sector here", which opens the existing hosting form with the
+  star attached; the "Fund a new sector" marker still funds on a star picked
+  for the host.
+- **Layout.** The card floats over the map on desktop and is a sheet along
+  the bottom on a phone (≤900px).
+- **Not a game-map overlay**, so the AGENTS.md 2D/true-3D rule does not apply;
+  the 2D canvas fallback covers devices without WebGL.
 
 ## 4. Selecting a sector, and landing
 

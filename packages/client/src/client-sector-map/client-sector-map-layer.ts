@@ -3,9 +3,16 @@
 // clusters, and "Fund a new sector". Redrawn on its own when the player zooms
 // or pans, so the card beside the map (and the join card's bound buttons)
 // stays as it is.
+//
+// A sector placed on a galaxy star (row.starIndex, from the hosting service)
+// is drawn on that star, so its marker sits on the star the sky draws under
+// it. One without a star keeps its old place: a hashed spot for an open
+// sector, the ring for the player's own.
+import { galaxyStarPoint } from "@border-empires/shared";
 import type { SectorListRow } from "../client-sector-list/client-sector-list.js";
-import { clusterCellPercent, projectToBox, SECTOR_MAP_RIM_PERCENT, sectorMapMarks, sectorMapPoint, type SectorMapPoint, type SectorMapView } from "./client-sector-map-clusters.js";
+import { clampView, clusterCellPercent, FIT_VIEW, projectToBox, SECTOR_MAP_RIM_PERCENT, sectorMapMarks, sectorMapPoint, type SectorMapPoint, type SectorMapView } from "./client-sector-map-clusters.js";
 import { FUND_MARKER_KEY, isPinnedSectorRow, placeSectorMarkers } from "./client-sector-map-model.js";
+import { starOfKey, starPlace } from "./client-sector-map-stars.js";
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
@@ -17,6 +24,11 @@ export type SectorMapLayerInput = {
   view: SectorMapView;
   /** The map's width in pixels (it is square), once measured: sets the cluster cell (clusterCellPercent). */
   boxPx?: number;
+  /**
+   * How far past the box (percent of it) markers are still drawn: the box is a centred square, and on a
+   * wide screen the space beside it is map too. Default: just enough for a label at the box's edge.
+   */
+  marginPercent?: number;
 };
 
 /** Open sectors drawn alone show their name only while few are in view; more would bury the map in labels. */
@@ -67,18 +79,71 @@ const clusterHtml = (keys: readonly string[], place: Place, target: SectorMapVie
   return `<button type="button" class="${classes}" ${markAttrs(place, focusable)} data-sector-map-view="${target.zoom},${target.x},${target.y}" aria-label="${escapeHtml(clusterLabel(keys, rowsByKey))}">${keys.length}</button>`;
 };
 
+/** The selected unclaimed star, marked so the player sees which one the card is about. */
+const starMarkerHtml = (key: string, place: Place): string =>
+  `<button type="button" class="sector-map-marker is-star is-selected ${edgeClass(place)}" ${markAttrs(place, false)} data-sector-map-select="${escapeHtml(key)}" aria-pressed="true" aria-label="Unclaimed star">
+        <span class="sector-map-world" aria-hidden="true"></span><span class="sector-map-label">Unclaimed star</span>
+      </button>`;
+
 /** The player's own sectors and Fund keep the ring they always had, scaled into galaxy units so they zoom with the rest. */
 const pinnedPoints = (keys: readonly string[]): SectorMapPoint[] =>
   placeSectorMarkers(keys).map((place) => ({ key: place.key, x: (place.left - 50) / SECTOR_MAP_RIM_PERCENT, y: (place.top - 50) / SECTOR_MAP_RIM_PERCENT }));
 
 export const hasOpenSectors = (rows: readonly SectorListRow[]): boolean => rows.some((row) => !isPinnedSectorRow(row));
 
-export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, view, boxPx = 0 }: SectorMapLayerInput): string => {
+const starPoint = (row: SectorListRow): SectorMapPoint | undefined => {
+  if (row.starIndex === undefined) return undefined;
+  const point = galaxyStarPoint(row.starIndex);
+  return { key: row.key, x: point.x, y: point.y };
+};
+
+/** Every row's and Fund's point in galaxy units: its star when it has one, else its old place. */
+const sectorPoints = (rows: readonly SectorListRow[], canFund: boolean): SectorMapPoint[] => {
+  const pinnedRows = rows.filter(isPinnedSectorRow);
+  const ringKeys = [...pinnedRows.filter((row) => row.starIndex === undefined).map((row) => row.key), ...(canFund ? [FUND_MARKER_KEY] : [])];
+  return [
+    ...pinnedPoints(ringKeys),
+    ...pinnedRows.flatMap((row) => starPoint(row) ?? []),
+    ...rows.filter((row) => !isPinnedSectorRow(row)).map((row) => starPoint(row) ?? sectorMapPoint(row.key))
+  ];
+};
+
+/** How far in the map opens at most: among the stars, with the neighbourhood in view. */
+export const SECTOR_MAP_START_ZOOM = 4;
+/** The player's own sectors are kept this far from the box's centre (percent) in the start view. */
+const START_FIT_PERCENT = 36;
+
+/**
+ * Where the map opens: centred on the player's own sectors and the nearest open sector with room, zoomed in as
+ * far as SECTOR_MAP_START_ZOOM while all of them stay in view, so the choice the map offers is never off
+ * screen. With none of their own, the whole galaxy.
+ */
+export const sectorMapStartView = (rows: readonly SectorListRow[]): SectorMapView => {
+  const own = new Set(rows.filter(isPinnedSectorRow).map((row) => row.key));
+  const withRoom = new Set(rows.filter((row) => !isPinnedSectorRow(row) && !row.full).map((row) => row.key));
+  const all = sectorPoints(rows, false);
+  const points = all.filter((point) => own.has(point.key));
+  if (points.length === 0) return FIT_VIEW;
+  // And the nearest open sector with room, so a player with one sector of their own still sees a choice.
+  const ox = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+  const oy = points.reduce((sum, point) => sum + point.y, 0) / points.length;
+  const nearest = all
+    .filter((point) => withRoom.has(point.key))
+    .reduce<SectorMapPoint | undefined>((best, point) => (!best || Math.hypot(point.x - ox, point.y - oy) < Math.hypot(best.x - ox, best.y - oy) ? point : best), undefined);
+  if (nearest) points.push(nearest);
+  const xs = points.map((point) => point.x);
+  const ys = points.map((point) => point.y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const reach = Math.max(...points.map((point) => Math.max(Math.abs(point.x - cx), Math.abs(point.y - cy))));
+  const zoom = reach > 0 ? Math.min(SECTOR_MAP_START_ZOOM, START_FIT_PERCENT / (reach * SECTOR_MAP_RIM_PERCENT)) : SECTOR_MAP_START_ZOOM;
+  return clampView({ zoom, x: cx, y: cy });
+};
+
+export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, view, boxPx = 0, marginPercent }: SectorMapLayerInput): string => {
   const rowsByKey = new Map(rows.map((row) => [row.key, row]));
-  const pinnedKeys = [...rows.filter(isPinnedSectorRow).map((row) => row.key), ...(canFund ? [FUND_MARKER_KEY] : [])];
-  const pinned = new Set(pinnedKeys);
-  const points = [...pinnedPoints(pinnedKeys), ...rows.filter((row) => !isPinnedSectorRow(row)).map((row) => sectorMapPoint(row.key))];
-  const marks = sectorMapMarks(points, pinned, view, clusterCellPercent(boxPx), boxPx);
+  const pinned = new Set([...rows.filter(isPinnedSectorRow).map((row) => row.key), ...(canFund ? [FUND_MARKER_KEY] : [])]);
+  const marks = sectorMapMarks(sectorPoints(rows, canFund), pinned, view, clusterCellPercent(boxPx), boxPx, marginPercent);
   const openAlone = marks.filter((mark) => mark.kind === "single" && !pinned.has(mark.key)).length;
   // The one tab stop: the selected sector (or the cluster holding it), else this page's own, else the first marker.
   const hereKey = rows.find((row) => row.here)?.key ?? "";
@@ -93,5 +158,7 @@ export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, 
     return markerHtml(row, mark, row.key === selectedKey, isPinnedSectorRow(row) || openAlone <= OPEN_LABELS_MAX, focusable);
   });
   const core = projectToBox(view, 0, 0);
-  return `<div class="sector-map-core" style="${at(core)}" aria-hidden="true"><span>The Core</span></div>${html.join("")}`;
+  const star = starOfKey(selectedKey);
+  const starHtml = star === undefined ? "" : starMarkerHtml(selectedKey, starPlace(view, star));
+  return `<div class="sector-map-core" style="${at(core)}" aria-hidden="true"><span>The Core</span></div>${html.join("")}${starHtml}`;
 };
