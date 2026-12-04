@@ -8,12 +8,12 @@ describe("withFogMemory", () => {
   const player = { id: "me" } as unknown as Player;
 
   it("adds explored tiles and the land the player lost with who took it", () => {
-    const reply = withFogMemory(player, { exploredTiles: [[0, 0, 3]] as never, lostTiles: [{ x: 4, y: 5, ownerId: "barbarian-1" }], landless: false });
+    const reply = withFogMemory(player, { exploredTiles: [[0, 0, 3]] as never, lostTiles: [{ x: 4, y: 5, ownerId: "barbarian-1" }], landless: false, landlessCause: {} });
     expect(reply).toMatchObject({ id: "me", exploredTiles: [[0, 0, 3]], lostTiles: [{ x: 4, y: 5, ownerId: "barbarian-1" }] });
   });
 
   it("adds neither field when there is nothing to remember", () => {
-    const reply = withFogMemory(player, { exploredTiles: undefined, lostTiles: [], landless: false });
+    const reply = withFogMemory(player, { exploredTiles: undefined, lostTiles: [], landless: false, landlessCause: {} });
     expect(reply).not.toHaveProperty("exploredTiles");
     expect(reply).not.toHaveProperty("lostTiles");
   });
@@ -23,8 +23,10 @@ describe("withFogMemory", () => {
   it("says whether the House holds any land, and who took it", () => {
     expect(withFogMemory(player, { exploredTiles: undefined, lostTiles: [], landless: true, landlessCause: { fellToPlayerId: "ai-3" } }))
       .toMatchObject({ landless: true, landlessCause: { fellToPlayerId: "ai-3" } });
-    const held = withFogMemory(player, { exploredTiles: undefined, lostTiles: [], landless: false });
+    // A cause the subscribe cache merged earlier is overwritten, never left behind.
+    const cached = { id: "me", landlessCause: { fellToPlayerId: "ai-9" } } as unknown as Player;
+    const held = withFogMemory(cached, { exploredTiles: undefined, lostTiles: [], landless: false, landlessCause: {} });
     expect(held.landless).toBe(false);
-    expect(held).not.toHaveProperty("landlessCause");
+    expect(held.landlessCause).toEqual({});
   });
 });

@@ -23,8 +23,11 @@ export type FogMemory = {
   exploredTiles: ReturnType<ExploredTilesStore["encodedFor"]>;
   lostTiles: LostTile[];
   landless: boolean;
-  landlessCause?: { fellToPlayerId?: string; withdrawn?: true };
+  /** Empty unless landless; always sent so it overwrites a cause the subscribe cache merged earlier. */
+  landlessCause: { fellToPlayerId?: string; withdrawn?: true };
 };
+/** Built per reply in runtime-subscribe-stamp.ts; re-exported for runtime.ts, which is over the file-line cap. */
+export { fogMemoryForPlayer } from "./runtime-subscribe-stamp.js";
 
 /** Per-player fog memory sized to the world, saved in snapshots (explored-tiles-store.ts). */
 export const createRuntimeExploredTilesStore = (): ExploredTilesStore => new ExploredTilesStore(WORLD_WIDTH, WORLD_HEIGHT);

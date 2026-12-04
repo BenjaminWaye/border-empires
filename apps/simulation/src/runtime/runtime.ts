@@ -144,7 +144,7 @@ import { refreshResourceSlotCachesForPlayer as refreshResourceSlotCachesForPlaye
 import { foodDormantEconomicStructureKeysFromDormancy } from "../snapshot-economy-helpers.js";
 import { flushRadiusYieldRefresh } from "../radius-yield-refresh/radius-yield-refresh.js";
 import { createRuntimeVisibilityCoverage } from "./runtime-visibility-coverage-factory.js";
-import { type FogMemory, createRuntimeExploredTilesStore, restoreRuntimeSnapshotSidecars, runtimeSnapshotSidecarExports } from "./runtime-snapshot-sidecars.js";
+import { type FogMemory, fogMemoryForPlayer, createRuntimeExploredTilesStore, restoreRuntimeSnapshotSidecars, runtimeSnapshotSidecarExports } from "./runtime-snapshot-sidecars.js";
 import { createVisionFootprintTableForRuntime } from "../vision-footprint-table.js";
 import { VisionTransitionAccumulator } from "../runtime-vision-transition.js";
 import type { PlannerPlayerView, PlannerTileView, PlannerWorldView } from "../ai/planner-world-view.js";
@@ -393,7 +393,7 @@ import { revealCommandDispatchHandlers } from "../ai-envoy-reveal/reveal-command
 import { activateWaystationAt as activateWaystationAtImpl } from "../runtime-waystation-activation.js";
 import type { EmpireStorageCap } from "../runtime-empire-storage.js";
 import {
-  emitPlayerStateUpdate as emitPlayerStateUpdateImpl, landlessCause,
+  emitPlayerStateUpdate as emitPlayerStateUpdateImpl,
   type RuntimePlayerStateUpdateContext
 } from "../runtime-player-state-update.js";
 import {
@@ -1925,7 +1925,7 @@ export class SimulationRuntime {
     };
   }
 
-  fogMemoryFor(playerId: string): FogMemory { const landless = this.summaryForPlayer(playerId).territoryTileKeys.size === 0; return { exploredTiles: this.exploredTiles.encodedFor(playerId), lostTiles: this.activityLogs.lostTilesOf(playerId), landless, ...(landless ? { landlessCause: landlessCause({ pendingRespawnNoticeFor: (id) => this.pendingRespawnNoticeByPlayerId.get(id), topCaptorOf: (id) => this.activityLogs.topCaptorOf(id) }, playerId) } : {}) }; } // live per subscribe, never cached (simulation-service.ts, subscribe-player-reply.ts)
+  fogMemoryFor(playerId: string): FogMemory { return fogMemoryForPlayer({ exploredTiles: this.exploredTiles, activityLogs: this.activityLogs, playerSummaries: this.playerSummaries, causes: this.playerStateUpdateContext() }, playerId); } // per subscribe reply (simulation-service.ts)
   exportSnapshotSections(): SimulationSnapshotSections {
     return snapshotSectionsForRuntime(this.exportContext());
   }

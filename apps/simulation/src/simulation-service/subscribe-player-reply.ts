@@ -14,7 +14,7 @@ export const withFogMemory = (player: SubscribePlayer, memory: FogMemory): Subsc
   ...(memory.exploredTiles ? { exploredTiles: memory.exploredTiles } : {}),
   ...(memory.lostTiles.length > 0 ? { lostTiles: memory.lostTiles } : {}),
   landless: memory.landless,
-  ...(memory.landlessCause ? { landlessCause: memory.landlessCause } : {})
+  landlessCause: memory.landlessCause
 });
 
 /** DEBUG_SIM_SUBSCRIBE=1 size line for one SubscribePlayer reply. */

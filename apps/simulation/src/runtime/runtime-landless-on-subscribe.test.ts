@@ -15,8 +15,10 @@ it("tells each subscribe reply, live, whether the House holds any land", () => {
       activeLocks: []
     }
   });
-  expect(runtime.fogMemoryFor("fallen")).toMatchObject({ landless: true, landlessCause: {} });
+  const fallen = runtime.fogMemoryFor("fallen");
+  expect(fallen.landless).toBe(true);
+  expect(fallen.landlessCause).toEqual({});
   const held = runtime.fogMemoryFor("held");
   expect(held.landless).toBe(false);
-  expect(held).not.toHaveProperty("landlessCause");
+  expect(held.landlessCause).toEqual({});
 });

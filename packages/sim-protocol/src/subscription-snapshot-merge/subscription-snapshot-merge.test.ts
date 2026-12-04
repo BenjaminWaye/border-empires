@@ -57,7 +57,8 @@ describe("applyPlayerMessageToSnapshot", () => {
     const fell = applyPlayerMessageToSnapshot(snapshot(), { type: "PLAYER_UPDATE", landless: true, landlessCause: { fellToPlayerId: "ai-3" } });
     expect(fell.player).toMatchObject({ landless: true, landlessCause: { fellToPlayerId: "ai-3" } });
     const landed = applyPlayerMessageToSnapshot(fell, { type: "PLAYER_UPDATE", landless: false });
-    expect(landed.player).toMatchObject({ landless: false, landlessCause: {} });
+    expect(landed.player?.landless).toBe(false);
+    expect(landed.player?.landlessCause).toEqual({});
   });
 
   it("merges resourceSlots from a PLAYER_UPDATE into the cached snapshot", () => {

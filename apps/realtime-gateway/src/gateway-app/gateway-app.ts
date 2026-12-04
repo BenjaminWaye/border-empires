@@ -74,7 +74,7 @@ import {
   shouldMarkUnavailableOnSubmitError
 } from "./sim-submit-health.js";
 import { retryStartup } from "../startup-retry.js";
-import { resolveInitialState } from "../initial-state/initial-state.js";
+import { resolveInitialState, withLiveSubscribeRefresh } from "../initial-state/initial-state.js";
 import { createFullVisibilityReplacementPayloadCache } from "../full-visibility-replacement-payload-cache/full-visibility-replacement-payload-cache.js";
 import { createRevealMapChunkCache, type RevealMapPayloadSet } from "../reveal-map-chunk-cache/reveal-map-chunk-cache.js";
 import { buildInitMessage, INIT_RECOVERY_TIMEOUT_MS } from "../reconnect-recovery/reconnect-recovery.js"; import { handleJoinSeasonMessage } from "./handle-join-season-message.js"; import { joinSeasonReservationDeps } from "../season-full-rejection/reserve-next-contest-place.js"; import { handleSetTileColorMessage } from "./handle-set-tile-color-message.js"; import { handleSetHintStateMessage } from "./handle-set-hint-state-message.js"; import { applyInitProfileFields } from "./init-profile-fields.js"; import { handleSetProfileMessage } from "./handle-set-profile-message.js"; import { handleSetEmailNotificationPrefsMessage } from "./handle-set-email-notification-prefs-message.js"; import { handleRequestPersonalActivityMessage, handleAcknowledgeActivitySeenMessage } from "./handle-activity-timeline-messages.js"; import { handleRequestWorldPulseMessage } from "./handle-world-pulse-message.js"; import { createWorldPulseActivitySource } from "../activity-api/world-pulse-activity-source.js";
@@ -2023,11 +2023,8 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
               authTrace.startStep("hydrate_leaderboard_profiles");
               await hydrateVisibleLeaderboardProfileOverrides(initialState, profileStore, profileOverrides);
               authTrace.endStep("hydrate_leaderboard_profiles");
-              // Refresh only tiles (the field that goes stale during a slow bootstrap_subscribe,
-              // causing EXPAND_TARGET_OWNED) from the live subscribe cache -- it never sets
-              // includeWorldStatus, so swapping the whole object would blank worldStatus/leaderboard.
-              const liveTilesSnapshot = playerSubscriptions.snapshotForPlayer(playerIdentity.playerId);
-              if (liveTilesSnapshot) initialState = { ...initialState, tiles: liveTilesSnapshot.tiles };
+              // Tiles and landless go stale during a slow bootstrap_subscribe: refresh just those (initial-state.ts).
+              initialState = withLiveSubscribeRefresh(initialState, playerSubscriptions.snapshotForPlayer(playerIdentity.playerId));
               finalizeStage.setStage("Assembling your session data.");
               authTrace.startStep("build_init");
               const buildInitMessageStartedAt = Date.now();
