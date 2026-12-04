@@ -25,6 +25,7 @@ import { currentHudV2Layout, type HudV2Layout } from "./client-hud-v2-layout.js"
 import { navHtml } from "./client-hud-v2-nav.js";
 import { fallbackOwnerColor, resolveOwnerColor } from "../client-owner-colors/client-owner-colors.js";
 import { orbHtml, orbInputForState } from "./client-hud-v2-orb.js";
+import { createOrbGainPulse, ORB_GAIN_CHIP_ID, ORB_WRAP_ID } from "./client-hud-v2-orb-gain.js";
 import { activeLens, installLens, lensMenu, mapOverview, overlaysHtml, setMapOverview } from "./client-hud-v2-overlays.js";
 import { resourceBarHtml } from "./client-hud-v2-resource-bar.js";
 import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
@@ -86,12 +87,13 @@ const shellHtml = `
   <section id="hud-v2-build" class="v2t-right hud-v2-build-side" hidden aria-label="Build"></section>
   <div id="${SCREEN_HOST_ID}" class="hud-v2-screen"></div>
   <div id="hud-v2-overlays" class="hud-v2-overlays"></div>
-  <div id="hud-v2-orb-slot" class="hud-v2-orb-slot"></div>
+  <div id="${ORB_WRAP_ID}" class="hud-v2-orb-slot"><div id="hud-v2-orb-slot"></div><span id="${ORB_GAIN_CHIP_ID}" class="hud-v2-orb-gain" aria-hidden="true"></span></div>
   <div class="hud-v2-dim" data-hud-v2-dim aria-hidden="true"></div>`;
 
 type Region = "bar" | "nav" | "season" | "rivals" | "tracker" | "orb-slot" | "overlays";
 
 const written = new Map<Region, string>();
+const pulseOrbGain = createOrbGainPulse();
 
 const writeRegion = (region: Region, html: string): void => {
   if (written.get(region) === html) return;
@@ -338,6 +340,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
   }));
   renderLens(state);
   writeRegion("orb-slot", orbHtml(orbInputForState(state, nowMs, resolveOwnerColor(state.me, state.playerColors, fallbackOwnerColor), trackerScan?.flags))); // Base colour: the Diplomacy view recolours ownerColor.
+  pulseOrbGain(state.musterCaptureLabels, Date.now()); // Labels carry wall-clock startedAt.
 };
 
 const renderLens = (state: ClientState): void => writeRegion("overlays", overlaysHtml(activeLens(state.showDiplomacyOverlay, state.showResourceOverlay), lensMenu.open, mapOverview.open));

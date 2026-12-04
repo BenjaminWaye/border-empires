@@ -1,0 +1,50 @@
+/* Manpower orb pulse on a muster capture (client-hud-v2-orb-gain.ts). Plays on the orb's wrapper, which
+   is the orb's size; the orb itself is re-rendered freely underneath. */
+.hud-v2-orb-slot { --v2-orb-pulse: #7fe08a; }
+.hud-v2-orb-slot.hud-v2-orb-pulse-loss { --v2-orb-pulse: #ff4a3d; }
+.hud-v2-orb-slot::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0;
+  border: 3px solid var(--v2-orb-pulse);
+}
+.hud-v2-orb-slot:is(.hud-v2-orb-pulse-gain, .hud-v2-orb-pulse-loss) { animation: hud-v2-orb-pulse 900ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+.hud-v2-orb-slot:is(.hud-v2-orb-pulse-gain, .hud-v2-orb-pulse-loss)::after { animation: hud-v2-orb-ring 900ms ease-out both; }
+.hud-v2-orb-slot.hud-v2-orb-pulse-loss { animation-name: hud-v2-orb-shake; animation-timing-function: ease-out; }
+
+.hud-v2-orb-gain {
+  position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 1; pointer-events: none; opacity: 0;
+  padding: 3px 12px 2px; border-radius: 999px; white-space: nowrap;
+  font-family: var(--v2-display); font-size: 18px; font-weight: 700; letter-spacing: 0.04em;
+  color: var(--v2-orb-pulse); background: linear-gradient(#261f16f0, #0c0a08f0);
+  border: 2px solid var(--v2-orb-pulse); box-shadow: 0 0 14px color-mix(in srgb, var(--v2-orb-pulse) 55%, transparent), 0 6px 14px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8); transform: translate(-50%, 0);
+}
+.hud-v2-orb-slot:is(.hud-v2-orb-pulse-gain, .hud-v2-orb-pulse-loss) .hud-v2-orb-gain { animation: hud-v2-orb-chip 2200ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+body.hud-v2-compact .hud-v2-orb-gain { font-size: 14px; padding: 2px 9px 1px; }
+
+@keyframes hud-v2-orb-pulse {
+  0% { transform: scale(1); filter: none; }
+  30% { transform: scale(1.12); filter: drop-shadow(0 0 18px var(--v2-orb-pulse)) brightness(1.25); }
+  100% { transform: scale(1); filter: none; }
+}
+@keyframes hud-v2-orb-shake {
+  0%, 100% { transform: none; filter: none; }
+  15% { transform: translateX(-5px); filter: drop-shadow(0 0 16px var(--v2-orb-pulse)); }
+  35% { transform: translateX(5px); }
+  55% { transform: translateX(-3px); }
+  75% { transform: translateX(2px); }
+}
+@keyframes hud-v2-orb-ring {
+  0% { opacity: 0.95; transform: scale(0.9); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+@keyframes hud-v2-orb-chip {
+  0% { opacity: 0; transform: translate(-50%, 14px) scale(0.6); }
+  14% { opacity: 1; transform: translate(-50%, -4px) scale(1.08); }
+  24% { transform: translate(-50%, 0) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, -10px); }
+  100% { opacity: 0; transform: translate(-50%, -26px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-v2-orb-slot:is(.hud-v2-orb-pulse-gain, .hud-v2-orb-pulse-loss),
+  .hud-v2-orb-slot:is(.hud-v2-orb-pulse-gain, .hud-v2-orb-pulse-loss)::after { animation: none; }
+}

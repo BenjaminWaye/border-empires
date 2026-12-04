@@ -1,41 +1,15 @@
 import { CanvasTexture, Sprite, SpriteMaterial, type Object3D } from "three";
+import { BADGE_CANVAS_HEIGHT, badgePopScale, drawBadgeCanvas } from "../client-map-fx-badge/client-map-fx-badge.js";
+
+/** World units per badge-canvas pixel: the pill reads at about one tile tall. */
+const BADGE_WORLD_PER_PX = 1.15 / BADGE_CANVAS_HEIGHT;
 
 const FLOAT_DURATION_MS = 5000;
-const FLOAT_RISE_HEIGHT = 4.2;
-const SPRITE_BASE_SCALE_X = 3.2;
-const SPRITE_BASE_SCALE_Y = 1.0;
-const POP_IN_SCALE = 1.35;
+const FLOAT_RISE_HEIGHT = 3.0;
 const FADE_START_PROGRESS = 0.55;
 const FADE_END_PROGRESS = 0.9;
-const POP_IN_END_PROGRESS = 0.12;
-const POP_IN_OPACITY_END_PROGRESS = 0.08;
-
-const buildLabelTexture = (text: string, color: string): CanvasTexture => {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 160;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.font = "900 96px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    // Soft dark shadow so red reads against bright smoke/terrain without a chunky outline.
-    ctx.shadowColor = "rgba(0,0,0,0.9)";
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 2;
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "rgba(0,0,0,0.95)";
-    ctx.strokeText(text, canvas.width / 2, canvas.height / 2);
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
-    ctx.fillStyle = color;
-    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.needsUpdate = true;
-  return texture;
-};
+const POP_IN_END_PROGRESS = 0.08;
+const POP_IN_OPACITY_END_PROGRESS = 0.05;
 
 type FloatingEntry = {
   sprite: Sprite;
@@ -45,6 +19,9 @@ type FloatingEntry = {
   worldX: number;
   worldZ: number;
   baseY: number;
+  /** Rest size in world units, from the badge canvas so wide labels keep their proportions. */
+  restX: number;
+  restY: number;
 };
 
 export type FloatingTextLayer = {
@@ -58,14 +35,18 @@ export const createFloatingTextLayer = (scene: Object3D): FloatingTextLayer => {
   const entries: FloatingEntry[] = [];
 
   const spawn = (worldX: number, worldZ: number, surfaceY: number, text: string, color = "#ff2d2d"): void => {
-    const texture = buildLabelTexture(text, color);
-    const material = new SpriteMaterial({ toneMapped: false, map: texture, transparent: true, depthWrite: false, depthTest: false });
+    const canvas = drawBadgeCanvas(text, color);
+    const texture = new CanvasTexture(canvas);
+    texture.needsUpdate = true;
+    const restX = canvas.width * BADGE_WORLD_PER_PX;
+    const restY = canvas.height * BADGE_WORLD_PER_PX;
+    const material = new SpriteMaterial({ toneMapped: false, map: texture, transparent: true, depthWrite: false, depthTest: false, opacity: 0 });
     const sprite = new Sprite(material);
-    sprite.scale.set(SPRITE_BASE_SCALE_X, SPRITE_BASE_SCALE_Y, 1);
+    sprite.scale.set(restX * badgePopScale(0), restY * badgePopScale(0), 1);
     sprite.position.set(worldX, surfaceY + 2.2, worldZ);
     sprite.renderOrder = 9999;
     scene.add(sprite);
-    entries.push({ sprite, material, texture, startMs: performance.now(), worldX, worldZ, baseY: surfaceY + 2.2 });
+    entries.push({ sprite, material, texture, startMs: performance.now(), worldX, worldZ, baseY: surfaceY + 2.2, restX, restY });
   };
 
   const disposeEntry = (entry: FloatingEntry): void => {
@@ -86,10 +67,9 @@ export const createFloatingTextLayer = (scene: Object3D): FloatingTextLayer => {
       // Ease-out rise: fast at first, slows as it floats away.
       const rise = 1 - Math.pow(1 - t, 2);
       entry.sprite.position.y = entry.baseY + rise * FLOAT_RISE_HEIGHT;
-      // Pop-in scale: briefly larger than rest size for the first ~120ms.
-      const popPhase = Math.min(1, t / POP_IN_END_PROGRESS);
-      const popScale = 1 + (POP_IN_SCALE - 1) * (1 - popPhase);
-      entry.sprite.scale.set(SPRITE_BASE_SCALE_X * popScale, SPRITE_BASE_SCALE_Y * popScale, 1);
+      // Pop-in: springs from a smaller badge past rest size and settles over the first ~400ms.
+      const popScale = badgePopScale(t / POP_IN_END_PROGRESS);
+      entry.sprite.scale.set(entry.restX * popScale, entry.restY * popScale, 1);
       // Hold full opacity long enough to read the loss, then remove at fade completion.
       entry.material.opacity =
         t < POP_IN_OPACITY_END_PROGRESS

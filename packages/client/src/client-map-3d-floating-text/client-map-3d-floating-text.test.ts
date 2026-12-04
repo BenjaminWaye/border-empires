@@ -1,31 +1,7 @@
 import { Scene, Sprite, SpriteMaterial } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubBadgeCanvasDocument as stubCanvasDocument } from "../client-map-fx-badge/client-map-fx-badge.test-helpers.js";
 import { createFloatingTextLayer } from "./client-map-3d-floating-text.js";
-
-const stubCanvasDocument = (): void => {
-  const ctx = {
-    clearRect: vi.fn(),
-    fillText: vi.fn(),
-    strokeText: vi.fn(),
-    font: "",
-    textAlign: "",
-    textBaseline: "",
-    shadowColor: "",
-    shadowBlur: 0,
-    shadowOffsetY: 0,
-    lineWidth: 0,
-    strokeStyle: "",
-    fillStyle: ""
-  };
-
-  vi.stubGlobal("document", {
-    createElement: vi.fn(() => ({
-      width: 0,
-      height: 0,
-      getContext: vi.fn(() => ctx)
-    }))
-  });
-};
 
 describe("createFloatingTextLayer", () => {
   afterEach(() => {
@@ -53,5 +29,18 @@ describe("createFloatingTextLayer", () => {
     layer.update(5_500);
 
     expect(scene.children).toHaveLength(0);
+  });
+
+  // Regression: the sprite was a fixed 3.2 x 1.0, so a wide label squashed into it (or clipped off its canvas).
+  it("keeps the badge's proportions, so a long label is not squashed", () => {
+    const { canvases } = stubCanvasDocument();
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    const scene = new Scene();
+    const layer = createFloatingTextLayer(scene);
+    layer.spawn(0, 0, 0, "+1,250 manpower", "#7fe08a");
+    layer.update(2_000);
+    const sprite = scene.children[0] as Sprite;
+    const canvas = canvases[0]!;
+    expect(sprite.scale.x / sprite.scale.y).toBeCloseTo(canvas.width / canvas.height);
   });
 });

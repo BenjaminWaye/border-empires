@@ -14,5 +14,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Switch account logs out the same way as Settings; a guest sees Log out, with the usual warning for an unsaved empire",
       "Signing in with Google on the web now always lets you choose which Google account"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796377421837,
+    title: "Clearer manpower gains",
+    why: "The \"+50 manpower\" label over a captured muster flag was cut off at the edges, and the manpower orb didn't react.",
+    changes: [
+      "Map labels like +50 manpower and −657 pop are now a badge sized to fit the whole label, in 3D and 2D",
+      "Capturing a muster flag makes the manpower orb pulse green with a +50 MP chip; losing one shakes it red"
+    ]
   }
 ];
