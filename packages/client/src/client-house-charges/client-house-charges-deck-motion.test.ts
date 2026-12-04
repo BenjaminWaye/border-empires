@@ -28,8 +28,11 @@ describe("House Charges card styles", () => {
   // the bottom of every card was cut off; and How charges work pushed the cards down into a scroll.
   // Owner 2026-12-04: on short screens the hand also takes the top HUD's band: full height, over the nav bubbles
   // (.hud-v2-top, z-index 50), the cards centred in what is left.
-  it("lets the desktop hand reach the bottom of the screen and floats the help over the cards", () => {
-    expect(motionCss).toMatch(/#side-panel\.charges-panel-active \{[^}]*top: 0;[^}]*bottom: 0;/);
+  it("gives the desktop hand the full screen height over a hidden top bar, and floats the help over the cards", () => {
+    expect(motionCss).toMatch(/#side-panel\.charges-panel-active \{[^}]*top: 0;/);
+    expect(motionCss).toMatch(/#side-panel\.charges-panel-active \{[^}]*bottom: 0;/);
+    // A box-shadow dim takes no clicks, so the covered top bar is hidden rather than left half-clickable.
+    expect(motionCss).toMatch(/#hud:has\(#side-panel\.charges-panel-active\) \.hud-v2-top \{ visibility: hidden; \}/);
     expect(motionCss).toMatch(/#side-panel\.charges-panel-active \{[^}]*z-index: 51/);
     expect(motionCss).toMatch(/charges-panel-active #side-panel-body \{[^}]*justify-content: safe center/);
     // The shrink-to-fit rules for short screens stay off the compact (phone) HUD as well.
