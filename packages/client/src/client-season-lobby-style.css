@@ -366,3 +366,26 @@ body.season-lobby-active .hosted-sectors-panel {
     align-items: stretch;
   }
 }
+
+/* Who is signed in, with Switch account (client-join-season-account/): the card hides Settings. */
+#join-season-overlay .join-season-account {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--sl-edge);
+  font-family: var(--sl-body);
+  font-size: 14px;
+  color: var(--sl-text);
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+#join-season-overlay .join-season-account-switch {
+  background: none;
+  border: 0;
+  padding: 8px 4px;
+  min-height: 44px;
+  color: var(--sl-gold-hi);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

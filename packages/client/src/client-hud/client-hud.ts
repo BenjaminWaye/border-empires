@@ -4,7 +4,7 @@ import { renderAfcUpgradePanels } from "../client-afc-upgrades/client-afc-upgrad
 import { updateManifestDetail } from "../client-manifest-detail/client-manifest-detail-dom.js";
 import { syncInfoOverlay } from "../client-structure-info-overlay/client-structure-info-overlay-dom.js";
 import type { Auth } from "firebase/auth";
-import { bindAccountSettingsControls } from "./client-account-settings-controls.js";
+import { bindAccountSettingsControls, logOutWithGuestWarning } from "./client-account-settings-controls.js";
 import { type ChosenTrickleResource } from "@border-empires/shared";
 import { renderCrystalAbilityInfoOverlay, type CrystalAbilityInfoKey } from "../client-crystal-ability-info/client-crystal-ability-info.js";
 import { revealEmpireStatsDossierHtml, wireEmpireIntelOverlay } from "../client-empire-intel/client-empire-intel.js";
@@ -496,7 +496,7 @@ export const renderClientHud = (deps: HudDeps): void => {
   renderJoinSeasonOverlay({
     state, overlayEl: dom.joinSeasonOverlayEl, renderHud: () => renderClientHud(deps),
     joinSeason: () => sendGameMessage({ type: "JOIN_SEASON" }, "Finish sign-in before joining the Sector Contest."),
-    pushFeed, wsUrl, redeployHouse: () => sendGameMessage({ type: "REDEPLOY_HOUSE" }, "Finish sign-in before redeploying.")
+    pushFeed, wsUrl, redeployHouse: () => sendGameMessage({ type: "REDEPLOY_HOUSE" }, "Finish sign-in before redeploying."), logOut: () => void logOutWithGuestWarning(firebaseAuth)
   });
   renderSeasonEndOverlay({
     state, overlayEl: dom.seasonEndOverlayEl, renderHud: () => renderClientHud(deps),
