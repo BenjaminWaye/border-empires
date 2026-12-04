@@ -26,7 +26,7 @@ const FOOD_SLOT_REASON = /^Need (a|\d+) free FOOD slots?\b/;
 let source: PointerState | undefined;
 let cache: { key: string; pointer: FarmPlotPointer | undefined; building: number } | undefined;
 
-/** The HUD's state, set on every render (renderTracker); pointers read it when a row is drawn. */
+/** The HUD's state, set on every tile-menu render (dockTileActionMenuForHudV2); pointers read it when a row is drawn. */
 export const setFarmPlotPointerState = (state: PointerState | undefined): void => {
   source = state;
 };
