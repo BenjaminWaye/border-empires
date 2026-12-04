@@ -7,27 +7,30 @@ import { openGuestSavePanel } from "../client-guest-save/client-guest-save-panel
 
 export const GUEST_LOGOUT_WARNING = "Log out? This guest empire can't be recovered.\n\nCancel to save it instead.";
 
+/** Settings' Log Out, also the join card's Switch account (client-join-season-account/). */
+export const logOutWithGuestWarning = async (auth: Auth | null | undefined): Promise<void> => {
+  if (!auth) return;
+  // A guest (anonymous) account has no way to sign back in, so logging out abandons the empire.
+  // Cancel opens the save panel, which also explains when saving isn't possible here.
+  if (auth.currentUser?.isAnonymous && !window.confirm(GUEST_LOGOUT_WARNING)) {
+    openGuestSavePanel("badge");
+    return;
+  }
+  await signOut(auth);
+  if (Capacitor.isNativePlatform()) {
+    // Also forget the native Google/Apple session so the next sign-in offers the account picker.
+    const { signOutNativeSso } = await import("../client-native-sso/client-native-sso.js");
+    await signOutNativeSso();
+  }
+  window.location.reload();
+};
+
 /** Account actions and navigation share one binder; game HUD rerenders do not own the deletion dialog. */
 export const bindAccountSettingsControls = (
   root: HTMLElement, auth: Auth | null | undefined, state: ClientState, wsUrl: string, rerender: () => void
 ): void => {
   root.querySelectorAll<HTMLButtonElement>("[data-auth-logout]").forEach((button) => {
-    button.onclick = async () => {
-      if (!auth) return;
-      // A guest (anonymous) account has no way to sign back in, so logging out abandons the empire.
-      // Cancel opens the save panel, which also explains when saving isn't possible here.
-      if (auth.currentUser?.isAnonymous && !window.confirm(GUEST_LOGOUT_WARNING)) {
-        openGuestSavePanel("badge");
-        return;
-      }
-      await signOut(auth);
-      if (Capacitor.isNativePlatform()) {
-        // Also forget the native Google/Apple session so the next sign-in offers the account picker.
-        const { signOutNativeSso } = await import("../client-native-sso/client-native-sso.js");
-        await signOutNativeSso();
-      }
-      window.location.reload();
-    };
+    button.onclick = () => logOutWithGuestWarning(auth);
   });
   root.querySelectorAll<HTMLButtonElement>("[data-settings-guest-save]").forEach((button) => {
     button.onclick = () => openGuestSavePanel("badge");
