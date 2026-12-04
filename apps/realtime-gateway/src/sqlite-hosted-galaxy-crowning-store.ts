@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 
 import { parseHostedGalaxyCrowning } from "@border-empires/shared";
 
+import { hostedGalaxyCreditCounters } from "./hosted-galaxy-credit/hosted-galaxy-credit-counters.js";
 import { byCreditOrder, type HostedGalaxyCrowningStore, type StoredHostedCrowning } from "./hosted-galaxy-credit/hosted-galaxy-crowning-store.js";
 
 type Row = { sector_id: string; crowning_json: string; after_season_sequence: number; received_at: number };
@@ -55,17 +56,26 @@ export class SqliteHostedGalaxyCrowningStore implements HostedGalaxyCrowningStor
     return inserted;
   }
 
+  /** A copy each time: a caller sorting or filtering it must not change what the next caller reads. */
   async list(): Promise<StoredHostedCrowning[]> {
-    if (this.cached) return this.cached;
+    if (!this.cached) this.cached = this.readAll();
+    return [...this.cached];
+  }
+
+  private readAll(): StoredHostedCrowning[] {
     // rowid breaks a receivedAt tie in the order the credits were written.
     const rows = this.db.prepare(`SELECT sector_id, crowning_json, after_season_sequence, received_at FROM hosted_galaxy_crownings ORDER BY received_at, rowid`).all() as Row[];
     const entries: StoredHostedCrowning[] = [];
     for (const row of rows) {
       const entry = parseRow(row);
-      if (entry) entries.push(entry);
-      else this.onRowSkipped(row.sector_id);
+      if (entry) {
+        entries.push(entry);
+        continue;
+      }
+      // Counted here, at the guard, so every skip shows on /metrics whoever wired the store.
+      hostedGalaxyCreditCounters.increment("row_skipped");
+      this.onRowSkipped(row.sector_id);
     }
-    this.cached = entries.sort(byCreditOrder);
-    return this.cached;
+    return entries.sort(byCreditOrder);
   }
 }

@@ -12,7 +12,7 @@ import { SqliteHostingStore } from "../hosting-store/sqlite-hosting-store.js";
 import { FakePaymentProvider, FakeServerProvider } from "../providers/fake-providers.js";
 import type { HostingAlertKind } from "../providers/providers.js";
 import { openSectorRecord } from "../sector-boards/sector-board-test-support.js";
-import { galaxyCreditOutstanding } from "./galaxy-credit.js";
+import { createGalaxyCreditor, galaxyCreditOutstanding } from "./galaxy-credit.js";
 import { SqliteGalaxyCreditLog } from "./galaxy-credit-log.js";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as { DatabaseSync: typeof Database };
@@ -34,11 +34,21 @@ const setup = () => {
     alert: (kind, details) => { alerts.push({ kind, details }); },
     galaxyCreditOutstanding: galaxyCreditOutstanding(log)
   });
+  const creditor = createGalaxyCreditor({
+    store, servers, log, url: "https://api.example/galaxy/hosted-crownings", now: () => clock.now,
+    alert: (kind, details) => { alerts.push({ kind, details }); },
+    sign: async () => "signed", post: async () => ({ status: 503, body: undefined })
+  });
   const endSector = (sectorId: string, open = true) => {
     store.insertSector(openSectorRecord(sectorId, { state: "ended", endedAt: ENDED_AT, serverRef: `srv-${sectorId}`, visibility: open ? "open" : undefined, hostUid: `host-${sectorId}` }));
     servers.servers.set(`srv-${sectorId}`, `${sectorId}.sectors.invalid`);
   };
-  return { store, log, servers, alerts, clock, reconciler, endSector };
+  /** One service pass: the reconciler, then the creditor (sector-control-app.ts). */
+  const pass = async (): Promise<void> => {
+    await reconciler.runOnce();
+    await creditor.runOnce();
+  };
+  return { store, log, servers, alerts, clock, reconciler, pass, endSector };
 };
 
 describe("an ended open sector's server and its galaxy credit", () => {
@@ -74,5 +84,45 @@ describe("an ended open sector's server and its galaxy credit", () => {
     expect(h.servers.servers.has("srv-s-open")).toBe(false);
     expect(h.store.getSector("s-open")?.state).toBe("deleted");
     expect(h.alerts).toEqual([{ kind: "galaxy_credit_abandoned", details: { sectorId: "s-open", endedAt: ENDED_AT } }]);
+  });
+
+  // Regression (PR #3149 second review): a crowned sector refunded afterwards
+  // went through the plain teardown, skipping the hold and the alert.
+  it("holds a sector refunded after it ended the same way, and alerts when it gives up", async () => {
+    const h = setup();
+    h.endSector("s-open");
+    h.store.transitionSector("s-open", ["ended"], { state: "refunded" }, ENDED_AT);
+    h.clock.now = ENDED_AT + 1;
+    await h.reconciler.runOnce();
+    expect(h.servers.servers.has("srv-s-open")).toBe(true);
+    h.clock.now = LOOK_AROUND_ENDS + GALAXY_CREDIT_GRACE_MS;
+    await h.reconciler.runOnce();
+    await h.reconciler.runOnce();
+    expect(h.servers.servers.has("srv-s-open")).toBe(false);
+    expect(h.alerts).toEqual([{ kind: "galaxy_credit_abandoned", details: { sectorId: "s-open", endedAt: ENDED_AT } }]);
+  });
+
+  it("still deletes at once a refunded sector that never ended (nothing to credit)", async () => {
+    const h = setup();
+    h.store.insertSector(openSectorRecord("s-early", { state: "refunded", serverRef: "srv-s-early", hostUid: "host-early" }));
+    h.servers.servers.set("srv-s-early", "s-early.sectors.invalid");
+    await h.reconciler.runOnce();
+    expect(h.servers.servers.has("srv-s-early")).toBe(false);
+  });
+
+  // Regression (PR #3149 second review): a server whose build has no crowning
+  // route answers a bare 404 for ever, so holding it 3 days only cost money.
+  it("gives up at once on a server without the crowning route, tells the owner once, and releases it", async () => {
+    const h = setup();
+    h.endSector("s-old");
+    h.servers.missingCrowningRoutes.add("s-old.sectors.invalid");
+    h.clock.now = ENDED_AT + 1;
+    await h.pass();
+    expect(h.log.isGivenUp("s-old")).toBe(true);
+    expect(h.alerts.map((alert) => alert.kind)).toEqual(["galaxy_credit_abandoned"]);
+    h.clock.now = LOOK_AROUND_ENDS;
+    await h.pass();
+    expect(h.servers.servers.has("srv-s-old")).toBe(false);
+    expect(h.alerts.map((alert) => alert.kind)).toEqual(["galaxy_credit_abandoned"]);
   });
 });

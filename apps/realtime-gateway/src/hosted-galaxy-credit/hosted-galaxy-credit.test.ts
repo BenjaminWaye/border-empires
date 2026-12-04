@@ -2,13 +2,22 @@ import { HOSTED_GALAXY_CREDIT_AUDIENCE, HOSTED_SECTOR_TICKET_ISSUER, type Hosted
 import type { SeasonArchiveRow } from "@border-empires/sim-protocol";
 import Fastify from "fastify";
 import { exportSPKI, generateKeyPair, SignJWT } from "jose";
+import { createRequire } from "node:module";
+
 import { describe, expect, it } from "vitest";
 
 import { resolveGalaxyHoldingsByOwner } from "../galaxy-holdings/galaxy-holdings.js";
-import { createGalaxyArchiveSource, createHostedArchiveRows, HOSTED_ARCHIVE_ROWS_TTL_MS } from "./hosted-galaxy-archives.js";
+import { createGalaxyArchiveSource, createHostedArchiveRows, HOSTED_BINDING_TTL_MS } from "./hosted-galaxy-archives.js";
 import { createHostedGalaxyCreditVerifier, registerHostedGalaxyCreditRoute } from "./hosted-galaxy-credit-route.js";
-import { InMemoryHostedGalaxyCrowningStore } from "./hosted-galaxy-crowning-store.js";
+import { InMemoryHostedGalaxyCrowningStore, type HostedGalaxyCrowningStore } from "./hosted-galaxy-crowning-store.js";
+import { hostedGalaxyCreditCounters } from "./hosted-galaxy-credit-counters.js";
+import { SqliteHostedGalaxyCrowningStore } from "../sqlite-hosted-galaxy-crowning-store.js";
 import { lastEndedSeasonSequence, wireHostedGalaxyCredit } from "./wire-hosted-galaxy-credit.js";
+
+// Vitest's bundler can't resolve `node:sqlite` statically; load it at runtime.
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
+  DatabaseSync: new (path: string) => ConstructorParameters<typeof SqliteHostedGalaxyCrowningStore>[0];
+};
 
 const CROWNING: HostedGalaxyCrowning = {
   sectorId: "s-open",
@@ -47,8 +56,7 @@ const authBindingStore = {
   }
 } as unknown as Parameters<typeof resolveGalaxyHoldingsByOwner>[0]["authBindingStore"];
 
-const startRoute = async (publicKeyBase64: string) => {
-  const store = new InMemoryHostedGalaxyCrowningStore();
+const startRoute = async (publicKeyBase64: string, store: HostedGalaxyCrowningStore = new InMemoryHostedGalaxyCrowningStore()) => {
   const events: string[] = [];
   const app = Fastify();
   registerHostedGalaxyCreditRoute(app, {
@@ -123,21 +131,50 @@ describe("galaxy credit for open hosted sectors", () => {
     expect(archives.map((archive) => archive.seasonId)).toEqual(["season-1", "hosted-s-open"]);
   });
 
-  it("looks up hosted Houses' accounts once per window, and at once for a new credit", async () => {
+  // Regression (PR #3149 second review): the 30 s reuse also kept "no account
+  // yet" placeholders, so a hosted winner's first login here showed no Duke title.
+  it("matches an account that signs in here at once, and reuses found accounts for a short window", async () => {
     const store = new InMemoryHostedGalaxyCrowningStore();
     await store.record({ crowning: CROWNING, afterSeasonSequence: 1, receivedAt: 9_000 });
-    let lookups = 0;
+    const bindings = new Map<string, string>([["uid-second", "main-8"]]);
+    const looked: string[] = [];
     let clock = 0;
-    const rows = createHostedArchiveRows({ store, now: () => clock, playerIdFor: async (uid) => { lookups += 1; return BINDINGS.get(uid); } });
+    const rows = createHostedArchiveRows({ store, now: () => clock, playerIdFor: async (uid) => { looked.push(uid); return bindings.get(uid); } });
+    expect((await rows())[0]?.winner?.playerId).toBe("hosted-account:uid-winner");
+    // The winner signs in here for the first time: the next read already holds the Planet.
+    bindings.set("uid-winner", "main-7");
+    looked.length = 0;
+    expect((await rows())[0]?.winner?.playerId).toBe("main-7");
+    // Found accounts were not asked again; the one with no account yet was.
+    expect(looked.sort()).toEqual(["uid-stranger", "uid-winner"]);
+    looked.length = 0;
     await rows();
-    await rows();
-    expect(lookups).toBe(3);
+    expect(looked).toEqual(["uid-stranger"]);
+    // A new credit is in the very next read.
     await store.record({ crowning: { ...CROWNING, sectorId: "s-two" }, afterSeasonSequence: 1, receivedAt: 9_500 });
     expect((await rows()).map((row) => row.seasonId)).toEqual(["hosted-s-open", "hosted-s-two"]);
-    expect(lookups).toBe(9);
-    // An account that signs in here later is matched once the window passes.
-    clock = HOSTED_ARCHIVE_ROWS_TTL_MS;
+    // Past the window, found accounts are asked again (a binding can be deleted).
+    clock = HOSTED_BINDING_TTL_MS;
+    looked.length = 0;
     await rows();
-    expect(lookups).toBe(15);
+    expect(new Set(looked)).toEqual(new Set(["uid-winner", "uid-second", "uid-stranger"]));
+  });
+
+  // Regression (PR #3149 second review): a repeat credit for a sector whose
+  // stored row no longer parses answered ok, so the hosting service marked it
+  // credited while the galaxy left it out.
+  it("refuses a repeat credit when the stored crowning can no longer be read, and counts it", async () => {
+    const hosting = await keys();
+    const db = new DatabaseSync(":memory:");
+    const store = new SqliteHostedGalaxyCrowningStore(db);
+    await store.applySchema();
+    db.prepare("INSERT INTO hosted_galaxy_crownings (sector_id, crowning_json, after_season_sequence, received_at) VALUES (?, ?, 1, 1)").run("s-open", "{torn");
+    const { events, post } = await startRoute(hosting.publicKeyBase64, store);
+    const before = hostedGalaxyCreditCounters.snapshot().stored_unreadable;
+    const response = await post(await sign(hosting.privateKey, CROWNING));
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toEqual({ ok: false, error: "stored_crowning_unreadable" });
+    expect(events).toEqual(["hosted_galaxy_credit_stored_unreadable"]);
+    expect(hostedGalaxyCreditCounters.snapshot().stored_unreadable).toBe(before + 1);
   });
 });

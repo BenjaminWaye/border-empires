@@ -12,7 +12,7 @@ import { HOSTED_GALAXY_CREDIT_AUDIENCE, HOSTED_SECTOR_TICKET_ALGORITHM, HOSTED_S
 import { importPKCS8, SignJWT } from "jose";
 
 import type { HostingStore, SectorRecord } from "../hosting-store/hosting-store.js";
-import type { HostingAlert, ServerProvider } from "../providers/providers.js";
+import { CrowningRouteMissingError, type HostingAlert, type ServerProvider } from "../providers/providers.js";
 import type { GalaxyCreditLog } from "./galaxy-credit-log.js";
 
 /** Ten minutes: the gateway accepts a signed credit for at most an hour, and a new one is signed on every try. */
@@ -68,12 +68,19 @@ export const createGalaxyCreditor = (deps: {
   return {
     /** Every open sector that has ended and is not yet credited. A private sector is never sent. */
     async runOnce(): Promise<void> {
-      for (const sector of deps.store.listSectorsInStates(["ended"])) {
-        if (sector.visibility !== "open" || !sector.hostname || deps.log.isCredited(sector.sectorId)) continue;
+      // A crowned sector refunded afterwards keeps its credit (no revocation), so it is sent while its server stands.
+      for (const sector of deps.store.listSectorsInStates(["ended", "refunded"])) {
+        if (!awaitsCredit(deps.log, sector) || !sector.hostname || (sector.state === "refunded" && !sector.serverRef)) continue;
         const now = deps.now();
         try {
           if ((await creditOne(sector.sectorId, sector.hostname)) === "credited") deps.log.markCredited(sector.sectorId, now);
         } catch (error) {
+          if (error instanceof CrowningRouteMissingError) {
+            // It can never answer: stop waiting, so the server is not kept days for nothing (hosting-reconciler.ts).
+            deps.log.giveUp(sector.sectorId, now);
+            deps.alert("galaxy_credit_abandoned", { sectorId: sector.sectorId, error: error.message });
+            continue;
+          }
           if (deps.log.noteFailure(sector.sectorId, now)) {
             deps.alert("galaxy_credit_failed", { sectorId: sector.sectorId, error: error instanceof Error ? error.message : String(error) });
           }
@@ -85,6 +92,10 @@ export const createGalaxyCreditor = (deps: {
 
 export type GalaxyCreditor = ReturnType<typeof createGalaxyCreditor>;
 
-/** For the reconciler: an open sector whose crowning the galaxy does not have yet keeps its server (hosting-reconciler.ts). */
-export const galaxyCreditOutstanding = (log: Pick<GalaxyCreditLog, "isCredited">) =>
-  (sector: Pick<SectorRecord, "sectorId" | "visibility">): boolean => sector.visibility === "open" && !log.isCredited(sector.sectorId);
+/** An open sector that ended with a crowning the galaxy does not have yet, and that has not been given up. */
+const awaitsCredit = (log: Pick<GalaxyCreditLog, "isCredited" | "isGivenUp">, sector: Pick<SectorRecord, "sectorId" | "visibility" | "endedAt">): boolean =>
+  sector.visibility === "open" && sector.endedAt !== undefined && !log.isCredited(sector.sectorId) && !log.isGivenUp(sector.sectorId);
+
+/** For the reconciler: a sector whose credit is outstanding keeps its server (hosting-reconciler.ts). */
+export const galaxyCreditOutstanding = (log: Pick<GalaxyCreditLog, "isCredited" | "isGivenUp">) =>
+  (sector: Pick<SectorRecord, "sectorId" | "visibility" | "endedAt">): boolean => awaitsCredit(log, sector);

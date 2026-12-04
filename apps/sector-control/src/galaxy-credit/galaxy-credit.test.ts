@@ -48,8 +48,8 @@ const setup = async () => {
 describe("galaxy credit", () => {
   it("credits an open sector's crowning once, signed for the galaxy, and never a private sector's", async () => {
     const h = await setup();
-    h.store.insertSector(openSectorRecord("s-open", { state: "ended" }));
-    h.store.insertSector(openSectorRecord("s-private", { state: "ended", visibility: undefined, hostUid: "host-2" }));
+    h.store.insertSector(openSectorRecord("s-open", { state: "ended", endedAt: 4_000 }));
+    h.store.insertSector(openSectorRecord("s-private", { state: "ended", endedAt: 4_000, visibility: undefined, hostUid: "host-2" }));
     h.store.insertSector(openSectorRecord("s-running", { hostUid: "host-3" }));
     for (const id of ["s-open", "s-private", "s-running"]) h.servers.crownings.set(`${id}.sectors.invalid`, crowningOf(id));
 
@@ -65,7 +65,7 @@ describe("galaxy credit", () => {
 
   it("waits for a crowning, keeps trying while the gateway is down, and tells the owner once", async () => {
     const h = await setup();
-    h.store.insertSector(openSectorRecord("s-open", { state: "ended" }));
+    h.store.insertSector(openSectorRecord("s-open", { state: "ended", endedAt: 4_000 }));
     await h.creditor.runOnce();
     expect(h.alerts).toEqual([]);
 
@@ -82,7 +82,7 @@ describe("galaxy credit", () => {
 
   it("refuses a crowning that names another sector", async () => {
     const h = await setup();
-    h.store.insertSector(openSectorRecord("s-open", { state: "ended" }));
+    h.store.insertSector(openSectorRecord("s-open", { state: "ended", endedAt: 4_000 }));
     h.servers.crownings.set("s-open.sectors.invalid", crowningOf("s-other"));
     await h.creditor.runOnce();
     expect(h.posted).toEqual([]);

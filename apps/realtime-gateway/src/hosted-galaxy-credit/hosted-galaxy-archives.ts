@@ -5,9 +5,9 @@
 //
 // The galaxy finds an owner through the player id bound to an account on
 // this server. A hosted sector names accounts by sign-in uid instead, so each
-// is mapped when the rows are built (reused briefly, HOSTED_ARCHIVE_ROWS_TTL_MS):
-// an account that has never signed in here has no player id yet, and its
-// holding shows as unclaimed until it does.
+// is mapped on every read (a found binding is reused briefly,
+// HOSTED_BINDING_TTL_MS): an account that has never signed in here has no
+// player id yet, and its holding shows as unclaimed until it does.
 import type { SeasonArchiveRow, SeasonGalaxyTierSnapshot } from "@border-empires/sim-protocol";
 import { hostedGalaxySeasonId, isSeasonalAiPlayerId } from "@border-empires/shared";
 
@@ -56,30 +56,41 @@ export const hostedCrowningArchiveRow = async (entry: StoredHostedCrowning, play
 };
 
 /**
- * How long resolved hosted rows are reused. Every login's Duke check and
+ * How long a found account binding is reused. Every login's Duke check and
  * every galaxy tick reads the galaxy archives; without this each read would
- * look up every hosted House's account. A new credit is shown at once (the
- * store only grows, so a longer list is a new credit); an account that signs
- * in here for the first time is matched to its holding within this window.
+ * look up every hosted House's account. Only found bindings are kept: an
+ * account with none yet is looked up on every read, so a hosted winner who
+ * signs in here for the first time holds their Planet on that same login.
+ * Kept short because a binding can go (account deletion).
  */
-export const HOSTED_ARCHIVE_ROWS_TTL_MS = 30_000;
+export const HOSTED_BINDING_TTL_MS = 30_000;
 
-/** Credited hosted sectors as archive rows, reused for HOSTED_ARCHIVE_ROWS_TTL_MS. One entry: the latest list. */
+/**
+ * Credited hosted sectors as archive rows, built on every read from the
+ * store's (cached) rows. The binding cache holds at most one entry per
+ * account named in a credited crowning, so it is bounded by the store, and
+ * entries past HOSTED_BINDING_TTL_MS are dropped on each read.
+ */
 export const createHostedArchiveRows = (deps: {
   store: HostedGalaxyCrowningStore;
   playerIdFor: PlayerIdForAccount;
   now?: () => number;
 }): (() => Promise<SeasonArchiveRow[]>) => {
   const now = deps.now ?? Date.now;
-  let memo: { count: number; at: number; rows: SeasonArchiveRow[] } | undefined;
+  const found = new Map<string, { playerId: string; at: number }>();
   return async () => {
     const credited = await deps.store.list();
     if (credited.length === 0) return [];
     const at = now();
-    if (memo && memo.count === credited.length && at - memo.at < HOSTED_ARCHIVE_ROWS_TTL_MS) return memo.rows;
-    const rows = await Promise.all(credited.map((entry) => hostedCrowningArchiveRow(entry, deps.playerIdFor)));
-    memo = { count: credited.length, at, rows };
-    return rows;
+    for (const [authUid, binding] of found) if (at - binding.at >= HOSTED_BINDING_TTL_MS) found.delete(authUid);
+    const playerIdFor: PlayerIdForAccount = async (authUid) => {
+      const cached = found.get(authUid);
+      if (cached) return cached.playerId;
+      const playerId = await deps.playerIdFor(authUid);
+      if (playerId !== undefined) found.set(authUid, { playerId, at });
+      return playerId;
+    };
+    return Promise.all(credited.map((entry) => hostedCrowningArchiveRow(entry, playerIdFor)));
   };
 };
 

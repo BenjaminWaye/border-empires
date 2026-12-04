@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createHetznerApi, type HetznerFetch } from "./hetzner-api.js";
 import { createHetznerServerProvider, type SectorHttpFetch } from "./hetzner-server-provider.js";
 import { sectorAdminToken } from "./sector-admin-token.js";
+import { CrowningRouteMissingError } from "../providers.js";
 
 const SHA = "a".repeat(40);
 const CONFIG = {
@@ -159,5 +160,10 @@ describe("Hetzner server provider: asking a sector server", () => {
     await expect(read({ status: 404, body: { message: "Route GET:/admin/hosted/crowning not found", error: "Not Found", statusCode: 404 } }).crowning).rejects.toThrow(/no crowning route/);
     await expect(read({ status: 404, body: undefined }).crowning).rejects.toThrow(/404/);
     await expect(read({ status: 503, body: { ok: false } }).crowning).rejects.toThrow(/503/);
+    await expect(read({ status: 404, body: undefined }).crowning).rejects.toBeInstanceOf(CrowningRouteMissingError);
+    // Regression (PR #3149 second review): a 200 without a crowning read as "not crowned".
+    await expect(read({ status: 200, body: undefined }).crowning).rejects.toThrow(/without a crowning/);
+    await expect(read({ status: 200, body: { ok: true } }).crowning).rejects.toThrow(/without a crowning/);
+    await expect(read({ status: 200, body: { ok: false, crowning: { sectorId: "s-abc" } } }).crowning).rejects.toThrow(/without a crowning/);
   });
 });

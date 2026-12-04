@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import type { HostedGalaxyCrowning } from "@border-empires/shared";
 import { describe, expect, it } from "vitest";
 
+import { hostedGalaxyCreditCounters } from "./hosted-galaxy-credit/hosted-galaxy-credit-counters.js";
 import { SqliteHostedGalaxyCrowningStore } from "./sqlite-hosted-galaxy-crowning-store.js";
 
 // Vitest's bundler can't resolve `node:sqlite` statically; load it at runtime.
@@ -46,22 +47,35 @@ describe("SqliteHostedGalaxyCrowningStore", () => {
     await store.record({ crowning: crowning("s-good"), afterSeasonSequence: 1, receivedAt: 100 });
     insertRaw("s-torn", "{\"sectorId\":", 150);
     insertRaw("s-stale", JSON.stringify({ sectorId: "s-stale" }), 160);
+    const before = hostedGalaxyCreditCounters.snapshot().row_skipped;
     expect((await store.list()).map((entry) => entry.crowning.sectorId)).toEqual(["s-good"]);
     expect(skipped).toEqual(["s-torn", "s-stale"]);
+    // Regression (PR #3149 second review): a skip was only logged; it is a /metrics counter now.
+    expect(hostedGalaxyCreditCounters.snapshot().row_skipped).toBe(before + 2);
   });
 
   it("reads the table once and again only after a new credit", async () => {
     const { store, insertRaw } = await setup();
     await store.record({ crowning: crowning("s-one"), afterSeasonSequence: 1, receivedAt: 100 });
-    const first = await store.list();
+    await store.list();
     // Written behind the store's back: not seen, since the store is the table's only writer.
     insertRaw("s-outside", JSON.stringify(crowning("s-outside")), 150);
-    expect(await store.list()).toBe(first);
+    expect((await store.list()).map((entry) => entry.crowning.sectorId)).toEqual(["s-one"]);
     await store.record({ crowning: crowning("s-two"), afterSeasonSequence: 1, receivedAt: 200 });
     expect((await store.list()).map((entry) => entry.crowning.sectorId)).toEqual(["s-one", "s-outside", "s-two"]);
-    // A duplicate changes nothing and keeps the copy.
-    const second = await store.list();
+    // A duplicate changes nothing.
+    insertRaw("s-late", JSON.stringify(crowning("s-late")), 250);
     await store.record({ crowning: crowning("s-two"), afterSeasonSequence: 1, receivedAt: 300 });
-    expect(await store.list()).toBe(second);
+    expect((await store.list()).map((entry) => entry.crowning.sectorId)).toEqual(["s-one", "s-outside", "s-two"]);
+  });
+
+  // Regression (PR #3149 second review): list() handed out the cached array itself.
+  it("hands out a copy, so a caller changing it changes nothing for the next", async () => {
+    const { store } = await setup();
+    await store.record({ crowning: crowning("s-one"), afterSeasonSequence: 1, receivedAt: 100 });
+    const handed = await store.list();
+    handed.length = 0;
+    handed.push({ crowning: crowning("s-forged"), afterSeasonSequence: 1, receivedAt: 1 });
+    expect((await store.list()).map((entry) => entry.crowning.sectorId)).toEqual(["s-one"]);
   });
 });

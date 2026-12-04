@@ -11,6 +11,7 @@ import { HOSTED_GALAXY_CREDIT_AUDIENCE, HOSTED_SECTOR_TICKET_ALGORITHM, HOSTED_S
 import type { FastifyInstance } from "fastify";
 import { importSPKI, jwtVerify } from "jose";
 
+import { hostedGalaxyCreditCounters } from "./hosted-galaxy-credit-counters.js";
 import type { HostedGalaxyCrowningStore } from "./hosted-galaxy-crowning-store.js";
 
 const MAX_AGE_SECONDS = 3_600;
@@ -60,7 +61,10 @@ export type HostedGalaxyCreditRouteDeps = {
   lastEndedSeasonSequence: () => Promise<number>;
   now?: () => number;
   /** Every refusal and every credit is logged (a guard that never shows is a guard nobody can check). */
-  onEvent: (event: "hosted_galaxy_credit_rejected" | "hosted_galaxy_credit_recorded" | "hosted_galaxy_credit_duplicate", details: Record<string, unknown>) => void;
+  onEvent: (
+    event: "hosted_galaxy_credit_rejected" | "hosted_galaxy_credit_recorded" | "hosted_galaxy_credit_duplicate" | "hosted_galaxy_credit_stored_unreadable",
+    details: Record<string, unknown>
+  ) => void;
 };
 
 export const registerHostedGalaxyCreditRoute = (app: FastifyInstance, deps: HostedGalaxyCreditRouteDeps): void => {
@@ -75,7 +79,16 @@ export const registerHostedGalaxyCreditRoute = (app: FastifyInstance, deps: Host
       afterSeasonSequence: await deps.lastEndedSeasonSequence(),
       receivedAt: (deps.now ?? Date.now)()
     });
-    deps.onEvent(recorded ? "hosted_galaxy_credit_recorded" : "hosted_galaxy_credit_duplicate", { sectorId: verified.crowning.sectorId });
+    const { sectorId } = verified.crowning;
+    // A repeat is fine only if the first credit still counts. A stored row that
+    // no longer parses is left out of the galaxy (the store skips it), so the
+    // hosting service is told, keeps trying and alerts, instead of marking it done.
+    if (!recorded && !(await deps.store.list()).some((entry) => entry.crowning.sectorId === sectorId)) {
+      hostedGalaxyCreditCounters.increment("stored_unreadable");
+      deps.onEvent("hosted_galaxy_credit_stored_unreadable", { sectorId });
+      return reply.code(500).send({ ok: false, error: "stored_crowning_unreadable" });
+    }
+    deps.onEvent(recorded ? "hosted_galaxy_credit_recorded" : "hosted_galaxy_credit_duplicate", { sectorId });
     return { ok: true, recorded };
   });
 };

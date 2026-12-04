@@ -6,7 +6,7 @@
 // the record is set rather than added.
 import { HOSTED_CROWNING_NOT_CROWNED, type HostedSectorOptions } from "@border-empires/shared";
 
-import type { ServerProvider } from "../providers.js";
+import { CrowningRouteMissingError, type ServerProvider } from "../providers.js";
 import { isConflict, isNotFound, type HetznerApi } from "./hetzner-api.js";
 import { sectorAdminToken } from "./sector-admin-token.js";
 import { sectorCloudInit } from "./sector-cloud-init.js";
@@ -140,8 +140,11 @@ export const createHetznerServerProvider = (api: HetznerApi, config: HetznerServ
       // own answer says so; a bare 404 is a server without the route, which
       // would otherwise wait for ever without anyone hearing of it.
       if (response.status === 404 && body?.error === HOSTED_CROWNING_NOT_CROWNED) return undefined;
-      if (response.status !== 200) throw new Error(`crowning of ${hostname} answered ${response.status}${response.status === 404 ? " (no crowning route)" : ""}`);
-      return body?.crowning;
+      if (response.status === 404) throw new CrowningRouteMissingError(hostname);
+      if (response.status !== 200) throw new Error(`crowning of ${hostname} answered ${response.status}`);
+      // Only a well-formed answer carries a crowning; anything else is a failure, never "not crowned".
+      if (body?.ok !== true || body.crowning === undefined || body.crowning === null) throw new Error(`crowning of ${hostname} answered 200 without a crowning`);
+      return body.crowning;
     },
 
     async getContestSummary(hostname) {

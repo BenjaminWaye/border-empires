@@ -12,6 +12,7 @@ import { createAdminIdTokenCheck, type AdminFirebaseAuthConfig } from "../admin-
 import { ADMIN_AGENT_TOKEN_MAX_SIGN_IN_AGE_MS, createAdminAgentTokens } from "../admin-auth/admin-agent-token.js";
 import { registerAdminAgentTokenRoute } from "./register-admin-agent-token-route.js";
 import { registerHostedCrowningRoute } from "./register-hosted-crowning-route.js";
+import { hostedGalaxyCreditCounters } from "../hosted-galaxy-credit/hosted-galaxy-credit-counters.js";
 import { registerHostedStatusRoute } from "./register-hosted-status-route.js";
 import { registerAdminTileRoute, type RegisterAdminTileRouteDeps } from "./register-admin-tile-route.js";
 import { registerAdminPageRoutes } from "../admin-pages/admin-page-routes.js";
@@ -227,7 +228,8 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
 
   app.get("/metrics", async (_request, reply) => {
     reply.header("Content-Type", "text/plain; version=0.0.4");
-    return deps.metrics() + (await deps.authBindingStore?.accountDeletion?.metrics() ?? "") + (await deps.accountCosmetics?.renderMetrics() ?? "") + aiEnvoyCounters.renderPrometheus() + diplomacyContactCounters.renderPrometheus();
+    return deps.metrics() + (await deps.authBindingStore?.accountDeletion?.metrics() ?? "") + (await deps.accountCosmetics?.renderMetrics() ?? "") + aiEnvoyCounters.renderPrometheus() + diplomacyContactCounters.renderPrometheus()
+      + hostedGalaxyCreditCounters.renderPrometheus();
   });
 
   registerAdminPageRoutes(app, {
