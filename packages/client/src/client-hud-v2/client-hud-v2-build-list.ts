@@ -15,6 +15,7 @@ import {
 } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import type { TileActionDef } from "../client-types.js";
 import { buildCoinShortPointerText, manufactoryPointer, manufactoryPointerAttrs } from "./client-hud-v2-manufactory-pointer.js";
+import { FARM_PLOT_POINTER_ACTION, farmPlotPointerAttrs, farmPlotPointerFor, farmPlotPointerTitle } from "./client-hud-v2-farm-plot-pointer.js";
 
 export type BuildListInput = {
   buildings: readonly TileActionDef[];
@@ -74,6 +75,9 @@ const buildRowHtml = (b: TileActionDef, on: boolean): string => {
   const short = !locked && b.disabled ? buildCoinShortPointerText(b.disabledReason) : undefined;
   const town = short ? manufactoryPointer() : undefined;
   if (short && town) return `<div class="v2t-build-item">${row}<button type="button" class="v2t-build-tech v2t-build-manufactory"${manufactoryPointerAttrs(town)}>${esc(short)} →</button></div>`;
+  // Greyed for a FOOD slot, with a town that can take a Farm Plot: tapping opens it with Farm Plot picked.
+  const farm = !locked && b.disabled && b.id !== FARM_PLOT_POINTER_ACTION ? farmPlotPointerFor(b.disabledReason) : undefined;
+  if (farm) return `<div class="v2t-build-item">${row}<button type="button" class="v2t-build-tech v2t-build-farm"${farmPlotPointerAttrs(farm)}>${esc(farmPlotPointerTitle(farm))} →</button></div>`;
   if (!locked) return row;
   const why = b.disabledReason ?? "Requires research";
   return `<div class="v2t-build-item v2t-build-item-locked">${row}<button type="button" class="v2t-build-tech" data-view-tech="${esc(b.techLinkId!)}" title="Open in the Manifest">${esc(why)} →</button></div>`;

@@ -393,7 +393,7 @@ import { revealCommandDispatchHandlers } from "../ai-envoy-reveal/reveal-command
 import { activateWaystationAt as activateWaystationAtImpl } from "../runtime-waystation-activation.js";
 import type { EmpireStorageCap } from "../runtime-empire-storage.js";
 import {
-  emitPlayerStateUpdate as emitPlayerStateUpdateImpl,
+  emitPlayerStateUpdate as emitPlayerStateUpdateImpl, landlessCause,
   type RuntimePlayerStateUpdateContext
 } from "../runtime-player-state-update.js";
 import {
@@ -461,8 +461,7 @@ import {
 } from "../runtime-lock-resolution.js";
 import {
   consumeOriginMuster as consumeOriginMusterImpl,
-  requiredMusterForTarget as requiredMusterForTargetImpl,
-  type RuntimeCombatResolutionContext
+  requiredMusterForTarget as requiredMusterForTargetImpl
 } from "../runtime-combat-resolution.js";
 import { handleFrontierCommandImpl, type FrontierCommandResult, type RuntimeFrontierCommandContext } from "../runtime-frontier-command.js";
 import { campMarchBroadcaster } from "../planetary-defense-camps/camp-march.js";
@@ -1926,7 +1925,7 @@ export class SimulationRuntime {
     };
   }
 
-  fogMemoryFor(playerId: string): FogMemory { return { exploredTiles: this.exploredTiles.encodedFor(playerId), lostTiles: this.activityLogs.lostTilesOf(playerId) }; } // sent on subscribe (simulation-service.ts, subscribe-player-reply.ts)
+  fogMemoryFor(playerId: string): FogMemory { const landless = this.summaryForPlayer(playerId).territoryTileKeys.size === 0; return { exploredTiles: this.exploredTiles.encodedFor(playerId), lostTiles: this.activityLogs.lostTilesOf(playerId), landless, ...(landless ? { landlessCause: landlessCause({ pendingRespawnNoticeFor: (id) => this.pendingRespawnNoticeByPlayerId.get(id), topCaptorOf: (id) => this.activityLogs.topCaptorOf(id) }, playerId) } : {}) }; } // live per subscribe, never cached (simulation-service.ts, subscribe-player-reply.ts)
   exportSnapshotSections(): SimulationSnapshotSections {
     return snapshotSectionsForRuntime(this.exportContext());
   }
@@ -2458,6 +2457,8 @@ export class SimulationRuntime {
       players: this.state.players,
       mapHintsForPlayer: id => playerMapHints({ player: this.state.players.get(id), tiles: this.state.tiles, summaryForPlayer: pid => this.summaryForPlayer(pid), relicIndex: this.relicMapHintIndex, neutralTileKeys: this.neutralBeaconTileKeys, isExplored: (pid, x, y) => this.exploredTiles.isExplored(pid, x, y), campLeadFor: (pid) => this.scoutDrones.campLeadFor(pid) }), exploredCountForPlayer: (pid) => this.exploredTiles.exploredCount(pid), now: () => this.now(),
       lastEmittedStorageCapByPlayer: this.lastEmittedStorageCapByPlayer,
+      pendingRespawnNoticeFor: (id) => this.pendingRespawnNoticeByPlayerId.get(id),
+      topCaptorOf: (id) => this.activityLogs.topCaptorOf(id),
       hasActiveOwnedAfc: id => [...this.summaryForPlayer(id).ownedAfcTileKeys].some(key => this.state.tiles.get(key)?.afc?.status === "active"),
       applyManpowerRegen: (player) => this.applyManpowerRegen(player),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
@@ -3094,11 +3095,7 @@ export class SimulationRuntime {
    * muster during accumulation).
    */
   private consumeOriginMuster(originKey: string, playerId: string, amount: number): void {
-    consumeOriginMusterImpl(this.combatResolutionContext(), originKey, playerId, amount);
-  }
-
-  private combatResolutionContext(): RuntimeCombatResolutionContext {
-    return this.watchtowerRevealContext();
+    consumeOriginMusterImpl(this.watchtowerRevealContext(), originKey, playerId, amount);
   }
 
   private respawnIfEliminated(playerId: string, commandId: string): void { respawnIfEliminatedImpl(this.respawnContext(), playerId, commandId); }

@@ -1,0 +1,71 @@
+// @vitest-environment happy-dom
+// The "Your empire fell" card names who took the House's land. Regression (review of #3140): the client read
+// respawnNotice.fellToPlayerId, which only updates once a Redeploy lands, so a second knock-out named the first
+// one's captor. It now reads PLAYER_UPDATE `landlessCause`, the knock-out still waiting for Redeploy.
+import { afterEach, describe, expect, it } from "vitest";
+import { applyAfcStateMessage, type AfcClientState } from "../client-afc-upgrades/client-afc-state.js";
+import { landlessCauseText } from "../client-respawn-notice/client-empire-fell-message.js";
+import { LANDING_WAIT_DELAY_MS, resetLandingWaitForTests, syncLandingWaitNotice } from "./client-landing-wait.js";
+
+const names = new Map([["ai-4", "House Vell"], ["player-2", "House Orrin"]]);
+const nameOf = (id: string): string | undefined => names.get(id);
+const base = { me: "p1", authSessionReady: true, needsSeasonJoin: false, seasonPending: false, hasOwnedTileInCache: false };
+const panel = () => document.getElementById("landing-wait-notice");
+const causeLine = () => panel()?.querySelector<HTMLElement>(".landing-wait-cause") ?? null;
+
+/** What the join-season overlay passes the card for this client state. */
+const render = (state: Partial<AfcClientState>, now: number): void =>
+  syncLandingWaitNotice({ ...base, houseLandless: state.houseLandless, causeText: landlessCauseText(state.houseLandlessCause, nameOf) }, () => false, now);
+
+afterEach(() => {
+  resetLandingWaitForTests();
+  panel()?.remove();
+});
+
+describe("Your empire fell: who took the land", () => {
+  it("names the new captor on a second knock-out, not the previous one", () => {
+    const state: Partial<AfcClientState> = {};
+    applyAfcStateMessage(state, { type: "PLAYER_UPDATE", landless: true, landlessCause: { fellToPlayerId: "ai-4" } });
+    render(state, 0);
+    render(state, LANDING_WAIT_DELAY_MS);
+    expect(causeLine()?.textContent).toBe("Your empire fell to House Vell.");
+
+    // Redeploy lands: the cause is cleared with the card.
+    applyAfcStateMessage(state, { type: "PLAYER_UPDATE", landless: false });
+    expect(state.houseLandlessCause).toBeUndefined();
+    render(state, 10_000);
+    expect(panel()).toBeNull();
+
+    applyAfcStateMessage(state, { type: "PLAYER_UPDATE", landless: true, landlessCause: { fellToPlayerId: "player-2" } });
+    render(state, 20_000);
+    render(state, 20_000 + LANDING_WAIT_DELAY_MS);
+    expect(causeLine()?.textContent).toBe("Your empire fell to House Orrin.");
+  });
+
+  it("names the Insurgents for barbarians, and nothing for a withdrawal, an unknown House or no cause", () => {
+    expect(landlessCauseText({ fellToPlayerId: "barbarian-1" }, nameOf)).toBe("Your empire fell to the Insurgents.");
+    expect(landlessCauseText({ withdrawn: true }, nameOf)).toBeUndefined();
+    expect(landlessCauseText({ fellToPlayerId: "stranger" }, nameOf)).toBeUndefined();
+    expect(landlessCauseText({}, nameOf)).toBeUndefined();
+    expect(landlessCauseText(undefined, nameOf)).toBeUndefined();
+  });
+
+  it("drops an earlier captor when a landless update carries no cause", () => {
+    const state: Partial<AfcClientState> = {};
+    applyAfcStateMessage(state, { type: "PLAYER_UPDATE", landless: true, landlessCause: { fellToPlayerId: "ai-4" } });
+    applyAfcStateMessage(state, { type: "PLAYER_UPDATE", landless: true });
+    expect(state.houseLandlessCause).toEqual({});
+  });
+
+  it("hides the line until the captor's name is known, then fills it in on the open card", () => {
+    const state: Partial<AfcClientState> = {};
+    applyAfcStateMessage(state, { type: "PLAYER_UPDATE", landless: true, landlessCause: { fellToPlayerId: "late" } });
+    render(state, 0);
+    render(state, LANDING_WAIT_DELAY_MS);
+    expect(causeLine()?.hidden).toBe(true);
+    names.set("late", "House Late");
+    render(state, LANDING_WAIT_DELAY_MS + 1);
+    expect(causeLine()?.hidden).toBe(false);
+    expect(causeLine()?.textContent).toBe("Your empire fell to House Late.");
+  });
+});

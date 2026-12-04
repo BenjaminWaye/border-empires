@@ -74,6 +74,23 @@ export const freeFarmPlotCount = (state: Pick<ClientState, "tiles" | "me" | "dev
   return plots.filter((plot) => plot.state === "open" && !state.tiles.get(plot.key)?.resource).length;
 };
 
+/** A town of yours that can take a Farm Plot: settled and grown past a Settlement. */
+export const isFarmPlotTown = (tile: Tile, me: string): boolean =>
+  tile.ownerId === me && tile.ownershipState === "SETTLED" && Boolean(tile.town) && tile.town?.populationTier !== "SETTLEMENT";
+
+/** The town nearest by `distance` with a plot a Farm Plot can take. */
+export const nearestFarmPlotTown = (
+  state: Parameters<typeof freeFarmPlotCount>[0], towns: readonly Tile[], distance: (t: Site) => number
+): FoodScan["plotTown"] => {
+  for (const town of [...towns].sort((a, b) => distance(a) - distance(b))) {
+    const free = freeFarmPlotCount(state, town);
+    if (free <= 0) continue;
+    const name = townIdentityForTile(town)?.name;
+    return { x: town.x, y: town.y, free, ...(name ? { name } : {}) };
+  }
+  return undefined;
+};
+
 /** One pass over the known tiles; the candidate nearest home wins. */
 export const scanFoodSources = (state: ClientState): FoodScan => {
   const me = state.me;
@@ -101,16 +118,9 @@ export const scanFoodSources = (state: ClientState): FoodScan => {
       }
     }
     if (tile.afc?.ownerId === me && tile.afc.status === "active") afc = nearer(afc, tile);
-    if (tile.ownerId === me && tile.ownershipState === "SETTLED" && tile.town && tile.town.populationTier !== "SETTLEMENT") towns.push(tile);
+    if (isFarmPlotTown(tile, me)) towns.push(tile);
   }
-  let plotTown: FoodScan["plotTown"];
-  for (const town of towns.sort((a, b) => distance(a) - distance(b))) {
-    const free = freeFarmPlotCount(state, town);
-    if (free <= 0) continue;
-    const name = townIdentityForTile(town)?.name;
-    plotTown = { x: town.x, y: town.y, free, ...(name ? { name } : {}) };
-    break;
-  }
+  const plotTown = nearestFarmPlotTown(state, towns, distance);
   const food = (t: Tile): FoodSite => ({ x: t.x, y: t.y, resource: t.resource as FoodSite["resource"] });
   return {
     ...(garrison ? { garrison: { ...food(garrison), count: garrisonCount } } : {}),

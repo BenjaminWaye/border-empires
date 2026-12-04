@@ -5,6 +5,8 @@ import { joinClosedHtml, lateJoinFacts, lateJoinWarningHtml, leaderTilesFrom, wa
 import { sectorListHtml } from "./client-sector-list/client-sector-list.js";
 import { syncJoinSeasonReopenButton } from "./client-join-season-reopen/client-join-season-reopen.js";
 import { syncLandingWaitNotice } from "./client-landing-wait/client-landing-wait.js";
+import { landlessCauseText } from "./client-respawn-notice/client-empire-fell-message.js";
+import { playerDisplayNameForOwnerFromState } from "./client-owner-name/client-owner-name.js";
 import { canFundSectors, refreshSectorListIfNeeded } from "./client-sector-list/client-sector-list-loader.js";
 import { joinNowHtml } from "./client-join-now-html/client-join-now-html.js";
 import { joinWaitingHtml, waitingEmailHtml, waitingEmailStatus } from "./client-join-season-waiting/client-join-season-waiting.js";
@@ -17,7 +19,6 @@ import { sectorMapShown } from "./client-sector-map/client-sector-map-model.js";
 import { renderSectorMapJoin } from "./client-sector-map/client-sector-map-join.js";
 import { resetSectorMapView } from "./client-sector-map/client-sector-map-html.js";
 import { appendJoinAccountFooter } from "./client-join-season-account/client-join-season-account.js";
-import { playerDisplayNameForOwnerFromState } from "./client-owner-name/client-owner-name.js";
 
 type JoinSeasonOverlayDeps = {
   state: Pick<
@@ -51,9 +52,9 @@ type JoinSeasonOverlayDeps = {
     | "authSessionReady"
     | "hasOwnedTileInCache"
     | "houseLandless"
-    | "respawnNotice"
-    | "meName"
+    | "houseLandlessCause"
     | "playerNames"
+    | "meName"
   >;
   overlayEl: HTMLDivElement;
   renderHud: () => void;
@@ -277,7 +278,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   const visible = state.needsSeasonJoin && state.joinSeasonOverlayOpen && !state.profileSetupRequired && !state.seasonWinner;
   overlayEl.style.display = visible ? "grid" : "none";
   // A House in the contest with no land was knocked out: "Your empire fell" + Redeploy (client-landing-wait.ts).
-  syncLandingWaitNotice({ me: state.me ?? "", authSessionReady: state.authSessionReady === true, needsSeasonJoin: state.needsSeasonJoin, seasonPending: state.seasonPending, hasOwnedTileInCache: state.hasOwnedTileInCache === true, houseLandless: state.houseLandless, seasonWinner: state.seasonWinner, fellToName: playerDisplayNameForOwnerFromState(state, state.respawnNotice?.fellToPlayerId) }, redeployHouse);
+  syncLandingWaitNotice({ me: state.me ?? "", authSessionReady: state.authSessionReady === true, needsSeasonJoin: state.needsSeasonJoin, seasonPending: state.seasonPending, hasOwnedTileInCache: state.hasOwnedTileInCache === true, houseLandless: state.houseLandless, causeText: landlessCauseText(state.houseLandlessCause, (id) => playerDisplayNameForOwnerFromState(state, id)), seasonWinner: state.seasonWinner }, redeployHouse);
   syncJoinSeasonReopenButton({ ...state, profileSetupRequired: state.profileSetupRequired === true }, () => {
     state.joinSeasonWaiting = false; // the reopen button reads "Join this Sector Contest": back to the join card
     state.joinSeasonOverlayOpen = true;

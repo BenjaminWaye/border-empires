@@ -167,10 +167,9 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     introducedIn: "2026.12.04",
     createdAt: 1796380119408,
     title: "Your empire fell, on sign-in too",
-    why: "A House knocked out while its player was offline still signed in to \"Map sync stalled\" under the \"Your empire fell\" card, with no word on who took the land.",
+    why: "A House knocked out while its player was offline still signed in to \"Map sync stalled\" under the \"Your empire fell\" card.",
     changes: [
-      "Signing in with no land left goes straight to the \"Your empire fell\" card",
-      "The card names the House that took your land"
+      "Signing in with no land left goes straight to the \"Your empire fell\" card, already naming who took your land"
     ]
   },
   { ...AFC_SCREEN_TIDY_ENTRY, createdAt: 1796334655404 },

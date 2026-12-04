@@ -18,6 +18,8 @@ export type MusterCaptureLabel = {
   y: number;
   text: string;
   color: string;
+  /** Signed manpower change for this player: the HUD orb pulses on it (client-hud-v2-orb-gain.ts). */
+  delta: number;
   startedAt: number;
 };
 
@@ -68,11 +70,11 @@ export const handleMusterCaptureMessage = (
     const gained = isCount(msg.gained) ? msg.gained : msg.amount;
     const from = typeof msg.fromPlayerId === "string" ? state.playerNames.get(msg.fromPlayerId) : undefined;
     const capped = gained < msg.amount ? ` (${whole(msg.amount)} on flag, at cap)` : "";
-    pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `+${whole(gained)} manpower`, color: MUSTER_CAPTURE_GAIN_COLOR, startedAt: nowMs });
+    pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `+${whole(gained)} manpower`, color: MUSTER_CAPTURE_GAIN_COLOR, delta: gained, startedAt: nowMs });
     pushFeed({ title: "Muster flag captured", text: `${from ? `From ${from}` : "Captured"} at (${msg.x}, ${msg.y}): +${whole(gained)} manpower${capped}.`, type: "combat", severity: "success", at: nowMs, ...at });
   } else {
     const by = typeof msg.byPlayerId === "string" ? state.playerNames.get(msg.byPlayerId) : undefined;
-    pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `−${whole(msg.amount)} manpower`, color: MUSTER_CAPTURE_LOSS_COLOR, startedAt: nowMs });
+    pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `−${whole(msg.amount)} manpower`, color: MUSTER_CAPTURE_LOSS_COLOR, delta: -msg.amount, startedAt: nowMs });
     pushFeed({ title: "Muster flag lost", text: `${by ? `Taken by ${by}` : "Taken"} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} manpower.`, type: "combat", severity: "warn", at: nowMs, ...at });
   }
   renderHud();

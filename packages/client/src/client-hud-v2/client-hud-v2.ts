@@ -25,6 +25,7 @@ import { currentHudV2Layout, type HudV2Layout } from "./client-hud-v2-layout.js"
 import { navHtml } from "./client-hud-v2-nav.js";
 import { fallbackOwnerColor, resolveOwnerColor } from "../client-owner-colors/client-owner-colors.js";
 import { orbHtml, orbInputForState } from "./client-hud-v2-orb.js";
+import { createOrbGainPulse, ORB_GAIN_CHIP_ID, ORB_WRAP_ID } from "./client-hud-v2-orb-gain.js";
 import { activeLens, installLens, lensMenu, mapOverview, overlaysHtml, setMapOverview } from "./client-hud-v2-overlays.js";
 import { resourceBarHtml } from "./client-hud-v2-resource-bar.js";
 import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
@@ -53,7 +54,8 @@ import { takeHouseChargeMapShowRequest } from "../client-house-charges/client-ho
 import { closeScreenKeepingView } from "./client-hud-v2-camera.js";
 import { applyHudV2MapReveal } from "./client-hud-v2-map-reveal.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
-import { manufactoryPointerClick, manufactoryPointerSourceForState, setManufactoryPointerSource } from "./client-hud-v2-manufactory-pointer.js";
+import { manufactoryPointerSourceForState, setManufactoryPointerSource } from "./client-hud-v2-manufactory-pointer.js";
+import { hudPointerClick } from "./client-hud-v2-pointer-clicks.js";
 import { captureIsBattle, createSlotPulse, handleSlotsToggle, tickSlots, trackerHtml, type TrackerInput } from "./client-hud-v2-tracker.js";
 import { closeTreasury, compactLayerClick, compactTrackerHtml, syncBackEntry, syncTreasury, treasuryOpen } from "./client-hud-v2-compact.js";
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
@@ -86,12 +88,13 @@ const shellHtml = `
   <section id="hud-v2-build" class="v2t-right hud-v2-build-side" hidden aria-label="Build"></section>
   <div id="${SCREEN_HOST_ID}" class="hud-v2-screen"></div>
   <div id="hud-v2-overlays" class="hud-v2-overlays"></div>
-  <div id="hud-v2-orb-slot" class="hud-v2-orb-slot"></div>
+  <div id="${ORB_WRAP_ID}" class="hud-v2-orb-slot"><div id="hud-v2-orb-slot"></div><span id="${ORB_GAIN_CHIP_ID}" class="hud-v2-orb-gain" aria-hidden="true"></span></div>
   <div class="hud-v2-dim" data-hud-v2-dim aria-hidden="true"></div>`;
 
 type Region = "bar" | "nav" | "season" | "rivals" | "tracker" | "orb-slot" | "overlays";
 
 const written = new Map<Region, string>();
+const pulseOrbGain = createOrbGainPulse();
 
 const writeRegion = (region: Region, html: string): void => {
   if (written.get(region) === html) return;
@@ -155,8 +158,8 @@ const foodFold = { open: false };
 
 const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
   const target = event.target instanceof Element ? event.target : null;
-  // Short of coin: "Manufactory +10 each" goes to the map and opens the town that can take one.
-  if (target && manufactoryPointerClick(target, (x, y) => { if (screen.id) closeScreen(deps, { toMap: true }); focusTileAndOpenMenu(deps, x, y); deps.renderHud(); })) return;
+  // "Manufactory +10 each" (short of coin) and "Farm Plot in <town> ›" (short of FOOD) go to the town that fixes it.
+  if (target && hudPointerClick(deps, target)) return;
   if (!target || (target.closest("#hud-v2-tile") && !target.closest("[data-hud-v2-open]"))) return;
   if (integrityDropTipClick(target, deps)) return; // the Integrity drop tip under the bar (client-hud-v2-integrity-tip.ts)
   // A HUD word's first tap explains it in one line (client-hud-explain.ts); later taps act.
@@ -338,6 +341,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
   }));
   renderLens(state);
   writeRegion("orb-slot", orbHtml(orbInputForState(state, nowMs, resolveOwnerColor(state.me, state.playerColors, fallbackOwnerColor), trackerScan?.flags))); // Base colour: the Diplomacy view recolours ownerColor.
+  pulseOrbGain(state.musterCaptureLabels, nowMs); // nowMs and label startedAt are both wall-clock.
 };
 
 const renderLens = (state: ClientState): void => writeRegion("overlays", overlaysHtml(activeLens(state.showDiplomacyOverlay, state.showResourceOverlay), lensMenu.open, mapOverview.open));

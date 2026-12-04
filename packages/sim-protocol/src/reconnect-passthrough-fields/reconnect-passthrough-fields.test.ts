@@ -25,6 +25,7 @@ describe("reconnectPassthroughFields", () => {
   it("carries landless through, false included", () => {
     expect(reconnectPassthroughFields(basePlayer({ landless: true })).landless).toBe(true);
     expect(reconnectPassthroughFields(basePlayer({ landless: false })).landless).toBe(false);
+    expect(reconnectPassthroughFields(basePlayer({ landless: true, landlessCause: { fellToPlayerId: "ai-3" } })).landlessCause).toEqual({ fellToPlayerId: "ai-3" });
   });
 
   it("returns nothing when there is no live snapshot player", () => {
