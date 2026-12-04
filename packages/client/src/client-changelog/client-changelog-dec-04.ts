@@ -17,6 +17,25 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.04",
+    createdAt: 1796375995883,
+    title: "Your empire fell, and to whom",
+    why: "The \"Your empire fell\" card said nothing about who brought your House down while you waited to Redeploy.",
+    changes: [
+      "The card names the House that took the most of your land in the last day, or the Insurgents",
+      "After a second fall it names that fall's House, not the one before; a withdrawal names no one"
+    ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796377127937,
+    title: "A lost attack no longer pops up over the map",
+    why: "The Attack Beaten Back card covered the map on top of the Beaten back marker on the tile.",
+    changes: [
+      "A lost attack shows as Beaten back on its tile, and in the battle screen for a fight you watched"
+    ]
+  },
+  {
+    introducedIn: "2026.12.04",
     createdAt: 1796377230830,
     title: "Short a FOOD slot? One tap to a Farm Plot",
     why: "A build blocked with \"Need a free FOOD slot\", such as a Relay Beacon, said what was missing but not where to fix it.",

@@ -785,7 +785,7 @@ describe("client gateway sync regression", () => {
       })
     });
 
-    expect(state.goodNewsAlert).toEqual(
+    expect(state.offCardAlert).toEqual(
       expect.objectContaining({
         tone: "success"
       })

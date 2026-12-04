@@ -37,10 +37,10 @@ type Battle = {
   fromSnapshot?: boolean;
   /** The capture alert (bad news) and the good-news record when the fight went live; only a newer one is this fight's result. */
   alertBefore?: ClientState["captureAlert"];
-  goodNewsBefore?: ClientState["goodNewsAlert"];
+  offCardBefore?: ClientState["offCardAlert"];
 };
 
-/** A loss shows on the alert card (captureAlert); a win is recorded off-card in goodNewsAlert (showCaptureAlert). */
+/** A result is on the alert card (captureAlert) or recorded off-card in offCardAlert: every win, and a loss its map marker reports. */
 type OutcomeAlert = { title: string; detail: string; until: number; tone: "success" | "warn" | "error"; manpowerLoss?: number; fromFeed?: boolean; focusX?: number; focusY?: number } | undefined;
 
 /**
@@ -62,16 +62,16 @@ export const battleOutcomeFromAlert = (
  * this fight's result; when both are still new, the later one.
  */
 export const battleOutcomeFromState = (
-  state: Pick<ClientState, "captureAlert" | "goodNewsAlert">,
-  before: { alert: ClientState["captureAlert"]; goodNews: ClientState["goodNewsAlert"] },
+  state: Pick<ClientState, "captureAlert" | "offCardAlert">,
+  before: { alert: ClientState["captureAlert"]; offCard: ClientState["offCardAlert"] },
   at: { x: number; y: number },
   nowMs: number
 ): ReturnType<typeof battleOutcomeFromAlert> => {
   const elsewhere = (a: OutcomeAlert): boolean => typeof a?.focusX === "number" && (a.focusX !== at.x || a.focusY !== at.y);
-  const loss = elsewhere(state.captureAlert) ? undefined : battleOutcomeFromAlert(state.captureAlert, before.alert, nowMs);
-  const win = elsewhere(state.goodNewsAlert) ? undefined : battleOutcomeFromAlert(state.goodNewsAlert, before.goodNews, nowMs);
-  if (!loss || !win) return loss ?? win;
-  return (state.goodNewsAlert?.until ?? 0) >= (state.captureAlert?.until ?? 0) ? win : loss;
+  const onCard = elsewhere(state.captureAlert) ? undefined : battleOutcomeFromAlert(state.captureAlert, before.alert, nowMs);
+  const offCard = elsewhere(state.offCardAlert) ? undefined : battleOutcomeFromAlert(state.offCardAlert, before.offCard, nowMs);
+  if (!onCard || !offCard) return onCard ?? offCard;
+  return (state.offCardAlert?.until ?? 0) >= (state.captureAlert?.until ?? 0) ? offCard : onCard;
 };
 
 const flatSide = (effective: number): TileCombatBreakdown["attacker"] =>
@@ -207,7 +207,7 @@ const fightFor = (deps: HudV2Deps, b: Battle): NonNullable<ClientState["capture"
 const captureMatches = (deps: HudV2Deps, b: Battle): boolean => Boolean(fightFor(deps, b));
 
 const settle = (deps: HudV2Deps, b: Battle): void => {
-  const outcome = battleOutcomeFromState(deps.state, { alert: b.alertBefore, goodNews: b.goodNewsBefore }, b.coords, Date.now());
+  const outcome = battleOutcomeFromState(deps.state, { alert: b.alertBefore, offCard: b.offCardBefore }, b.coords, Date.now());
   if (!outcome) return;
   Object.assign(b, outcome, { mode: "result" as const, since: Date.now() });
 };
@@ -283,7 +283,7 @@ export const reopenLiveBattle = (deps: HudV2Deps): boolean => {
   battle = {
     mode: "live",
     alertBefore: deps.state.captureAlert,
-    goodNewsBefore: deps.state.goodNewsAlert,
+    offCardBefore: deps.state.offCardAlert,
     tileKey: `${x},${y}`,
     coords: { x, y },
     title: tile ? stripCoords(deps.actionFlow.tileMenuViewForTile(tile).title) : "Battle",

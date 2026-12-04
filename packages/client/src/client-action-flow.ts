@@ -174,6 +174,7 @@ import { retortTargetResourceForAction } from "./client-retort-target-resource.j
 import { attackWireMessage } from "./client-attack-commit/client-attack-commit.js";
 import { launchAttacksWithEffort, type AttackLaunchDeps } from "./client-launch-attack-effort/client-launch-attack-effort.js";
 import { dispatchPactGatedAction } from "./client-pact-attack-gate/client-pact-attack-gate.js";
+import { announcePredictedCombatOutcome } from "./client-network/client-combat-result-notifications.js";
 import { FRONTIER_CLAIM_BLOCKED_TITLE, frontierClaimBlockedMessage, reportBulkFrontierClaim } from "./client-frontier-claim-blocked/client-frontier-claim-blocked.js";
 
 type ActionFlowDeps = Record<string, any> & {
@@ -599,10 +600,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
         (resultTargetKey &&
           deps.wasPredictedCombatAlreadyShown(state.revealedPredictedCombatByKey, resultTargetKey, resultAlert.title, resultAlert.detail))
     );
-    if (!predictedAlreadyShown) {
-      pushFeed(resultAlert.detail, "combat", resultAlert.tone === "success" ? "success" : state.capture?.fromMusterAdvance ? "info" : "warn");
-      if (!state.capture?.fromMusterAdvance) showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss);
-    }
+    if (!predictedAlreadyShown) announcePredictedCombatOutcome(state, msg, targetBefore?.ownerId, resultAlert, { showCaptureAlert });
     if (resultTargetKey) {
       if (opts?.predicted) state.revealedPredictedCombatByKey.set(resultTargetKey, { title: resultAlert.title, detail: resultAlert.detail });
       else state.revealedPredictedCombatByKey.delete(resultTargetKey);

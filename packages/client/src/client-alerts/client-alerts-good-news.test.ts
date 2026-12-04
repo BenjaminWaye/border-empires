@@ -5,11 +5,11 @@ import { battleOutcomeFromState } from "../client-hud-v2/client-hud-v2-battle-ru
 import type { ClientState } from "../client-state/client-state.js";
 import type { FeedEntry } from "../client-types.js";
 
-// Owner call 2026-11-27: good news never takes the alert card. It is kept off-card (goodNewsAlert) so it can
+// Owner call 2026-11-27: good news never takes the alert card. It is kept off-card (offCardAlert) so it can
 // neither wipe a warning that is showing nor be overwritten before the battle screen reads a fight's win.
-type State = { feed: FeedEntry[] } & Pick<ClientState, "captureAlert" | "goodNewsAlert">;
-const fresh = (): State => ({ feed: [], captureAlert: undefined, goodNewsAlert: undefined });
-const none = { alert: undefined, goodNews: undefined };
+type State = { feed: FeedEntry[] } & Pick<ClientState, "captureAlert" | "offCardAlert">;
+const fresh = (): State => ({ feed: [], captureAlert: undefined, offCardAlert: undefined });
+const none = { alert: undefined, offCard: undefined };
 
 describe("good news stays off the alert card", () => {
   it("records a win off-card and leaves a warning that is showing in place", () => {
@@ -17,7 +17,7 @@ describe("good news stays off the alert card", () => {
     showCaptureAlert(state, "Insufficient coin", "Needs 50 coin.", "warn");
     showCaptureAlert(state, "Victory", "Tundra (4, 5) taken.", "success", 0, { x: 4, y: 5 });
     expect(state.captureAlert).toMatchObject({ title: "Insufficient coin", tone: "warn" });
-    expect(state.goodNewsAlert).toMatchObject({ title: "Victory", tone: "success", focusX: 4, focusY: 5 });
+    expect(state.offCardAlert).toMatchObject({ title: "Victory", tone: "success", focusX: 4, focusY: 5 });
   });
 
   it("never mirrors an info or success feed line onto the card", () => {
@@ -62,6 +62,6 @@ describe("battle outcome with the win off-card", () => {
   it("ignores a win recorded before the fight went live", () => {
     const state = fresh();
     showCaptureAlert(state, "Victory", "Earlier.", "success", 0, { x: 4, y: 5 });
-    expect(battleOutcomeFromState(state, { alert: undefined, goodNews: state.goodNewsAlert }, { x: 4, y: 5 }, Date.now())).toBeUndefined();
+    expect(battleOutcomeFromState(state, { alert: undefined, offCard: state.offCardAlert }, { x: 4, y: 5 }, Date.now())).toBeUndefined();
   });
 });
