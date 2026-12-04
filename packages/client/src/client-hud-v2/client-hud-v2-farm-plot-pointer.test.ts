@@ -26,6 +26,7 @@ const stateWith = (tiles: Tile[], selected: string) => {
   const s = createInitialState();
   s.me = "me";
   s.homeTile = { x: 0, y: 0 };
+  s.manpower = 1000;
   s.tiles = new Map(tiles.map((t) => [`${t.x},${t.y}`, t]));
   s.tileActionMenu.currentTileKey = selected;
   return s;
@@ -56,18 +57,46 @@ describe("the Farm Plot pointer on a build short of FOOD slots", () => {
     expect(minorActionButtonHtml(beacon, "", "")).toContain(" disabled");
   });
 
-  it("turns the blocked minor button into a link to that town", () => {
+  // Review of #3156: the link took over the beacon's own button, so a tap on "Build Relay Beacon" left the tile.
+  it("leaves the blocked build as it was and adds the link beside it", () => {
     setFarmPlotPointerState(stateWith([townAt(5, 5, "Alder"), ...ring(5, 5)], "9,9"));
     const host = document.createElement("div");
     host.innerHTML = minorActionButtonHtml(beacon, "", "");
-    const button = host.querySelector("button")!;
-    expect(button.disabled).toBe(false);
-    expect(button.hasAttribute("data-hud-v2-action")).toBe(false);
-    expect(button.querySelector(".hud-v2-minor-why")?.textContent).toBe("Need a free FOOD slot · Farm Plot ›");
-    expect(button.title).toBe("Build a Farm Plot in Alder");
+    const [build, link] = Array.from(host.querySelectorAll("button"));
+    expect(build!.disabled).toBe(true);
+    expect(build!.dataset.hudV2Action).toBe("build_relay_beacon_frontier");
+    expect(build!.querySelector(".hud-v2-minor-why")?.textContent).toBe("Need a free FOOD slot");
+    expect(farmPlotPointerClick(build!, vi.fn())).toBe(false);
+    expect(link!.textContent).toBe("Farm Plot in Alder ›");
+    expect(link!.title).toBe("Build a Farm Plot in Alder");
     const go = vi.fn();
-    expect(farmPlotPointerClick(button.querySelector("span")!, go)).toBe(true);
+    expect(farmPlotPointerClick(link!, go)).toBe(true);
     expect(go).toHaveBeenCalledWith(5, 5);
+  });
+
+  // Review of #3156: with less manpower than a plot costs, the town screen only showed Farm Plot greyed.
+  it("offers nothing while a Farm Plot is unaffordable", () => {
+    const state = stateWith([townAt(5, 5, "Alder"), ...ring(5, 5)], "9,9");
+    state.manpower = 100;
+    setFarmPlotPointerState(state);
+    expect(farmPlotPointerFor("Need a free FOOD slot")).toBeUndefined();
+    state.manpower = 150;
+    expect(farmPlotPointerFor("Need a free FOOD slot")).toEqual({ x: 5, y: 5, name: "Alder" });
+  });
+
+  // Review of #3156: every tap and Place queued one more plot, past what the shortfall needed.
+  it("stops once plots queued or building cover the shortfall", () => {
+    const tiles = [townAt(5, 5, "Alder"), ...ring(5, 5), townAt(30, 5, "Birch"), ...ring(30, 5)];
+    const state = stateWith(tiles, "9,9");
+    state.resourceSlots = { supply: { FOOD: 3, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 4, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } };
+    setFarmPlotPointerState(state);
+    // 1 FOOD short and the build needs 1 more: a shortfall of 2.
+    expect(farmPlotPointerFor("Need a free FOOD slot · 1 short")).toBeDefined();
+    state.developmentQueue.push({ kind: "BUILD", x: 4, y: 4, tileKey: "4,4", label: "Farm Plot", payload: { type: "BUILD_STRUCTURE", x: 4, y: 4, structureType: "FARM_PLOT" }, optimisticKind: "economic" } as unknown as (typeof state.developmentQueue)[number]);
+    expect(farmPlotPointerFor("Need a free FOOD slot · 1 short")).toBeDefined();
+    state.tiles.set("31,6", mine(31, 6, { economicStructure: { type: "FARM_PLOT", ownerId: "me", status: "under_construction" } }));
+    state.tilesRevision += 1;
+    expect(farmPlotPointerFor("Need a free FOOD slot · 1 short")).toBeUndefined();
   });
 
   it("adds the link under a Build list row greyed for a FOOD slot", () => {

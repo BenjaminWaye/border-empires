@@ -21,7 +21,8 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Short a FOOD slot? One tap to a Farm Plot",
     why: "A build blocked with \"Need a free FOOD slot\", such as a Relay Beacon, said what was missing but not where to fix it.",
     changes: [
-      "The blocked build now reads \"Need a free FOOD slot · Farm Plot ›\". Tap it to open the nearest town with a free plot, with Farm Plot already picked: press Place to build it",
+      "A \"Farm Plot in <town> ›\" link now sits beside the blocked build. Tap it to open the nearest town with a free plot, with Farm Plot already picked: press Place to build it",
+      "The link shows only while you can afford a plot, and goes away once plots you have queued or are building will cover the shortfall",
       "Build lists show the same link under any building greyed for a FOOD slot"
     ]
   }
