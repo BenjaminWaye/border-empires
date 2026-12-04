@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createDiscordProvider, createTwitchProvider } from "./client-app-runtime-env.js";
+import { createDiscordProvider, createGoogleProvider, createTwitchProvider } from "./client-app-runtime-env.js";
+
+describe("createGoogleProvider", () => {
+  it("always shows the account picker, so Switch account can reach another Google account", () => {
+    expect(createGoogleProvider().getCustomParameters()).toEqual({ prompt: "select_account" });
+  });
+});
 
 describe("createTwitchProvider", () => {
   it("targets the oidc.twitch provider and asks Twitch for the email claim", () => {
