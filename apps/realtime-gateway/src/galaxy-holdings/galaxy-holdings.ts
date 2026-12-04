@@ -6,7 +6,7 @@ import type {
   SeasonWinnerSnapshot
 } from "@border-empires/sim-protocol";
 import { specializationForVictoryPath } from "@border-empires/sim-protocol";
-import { aiNameFromStored, isSeasonalAiPlayerId } from "@border-empires/shared";
+import { aiNameFromStored, isHostedGalaxySeasonId, isSeasonalAiPlayerId } from "@border-empires/shared";
 
 import type { GatewayAuthBindingStore } from "../auth-binding-store/auth-binding-store.js";
 import type { GalaxyDefenseCampaignStore } from "../galaxy-defense-campaign-store/galaxy-defense-campaign-store.js";
@@ -70,7 +70,8 @@ export const resolveEndedSeasons = async (
     seasonId: a.seasonId,
     seasonSequence: a.seasonSequence,
     winner: a.winner,
-    defenseCampaignTargetSeasonId: a.defenseCampaignTargetSeasonId
+    defenseCampaignTargetSeasonId: a.defenseCampaignTargetSeasonId,
+    ...(isHostedGalaxySeasonId(a.seasonId) ? { creditedAt: a.updatedAt } : {})
   }));
 
   const current = deps.getCurrentSeasonSummary ? await deps.getCurrentSeasonSummary() : undefined;

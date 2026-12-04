@@ -7,7 +7,7 @@
 // so every named human player showed their anonymized name on the activity
 // API regardless of what they'd actually set.
 import { describe, expect, it } from "vitest";
-import type { CurrentSeasonSummary } from "@border-empires/sim-protocol";
+import type { CurrentSeasonSummary, SeasonArchiveRow } from "@border-empires/sim-protocol";
 import { anonymizedEmpireNameForId } from "@border-empires/shared";
 import Fastify from "fastify";
 
@@ -15,6 +15,8 @@ import { buildGatewayHttpRoutesDeps, type BuildGatewayHttpRoutesDepsContext } fr
 import { InMemoryGatewayPlayerProfileStore } from "../player-profile-store/player-profile-store.js";
 import { InMemoryPlayerGrowthBaselineStore } from "../player-growth-baseline-store/player-growth-baseline-store.js";
 import type { createSimulationClient } from "../sim-client/sim-client.js";
+import { InMemoryHostedGalaxyCrowningStore } from "../hosted-galaxy-credit/hosted-galaxy-crowning-store.js";
+import { wireHostedGalaxyCredit } from "../hosted-galaxy-credit/wire-hosted-galaxy-credit.js";
 
 const opaquePlayerId = "AAAABBBBCCCCDDDDEEEE";
 
@@ -111,5 +113,47 @@ describe("buildGatewayHttpRoutesDeps activityApi.getPowerScore", () => {
     expect(withEmail.adminFirebaseAuth?.adminEmail).toBe("admin@example.com");
     const withoutEmail = buildGatewayHttpRoutesDeps(Fastify(), buildMinimalCtx({ simulationClient, admin: { apiToken: "t" } }));
     expect(withoutEmail.adminFirebaseAuth).toBeUndefined();
+  });
+});
+
+// Regression (PR #3149 review): with the hosted galaxy wiring always present,
+// the galaxy routes read listGalaxyArchives, which skipped the display-name
+// hydration listSeasonArchives applies, so /hq/galaxy showed stale House names.
+describe("buildGatewayHttpRoutesDeps listGalaxyArchives", () => {
+  it("shows current House names on public and credited hosted archives alike", async () => {
+    const profileStore = new InMemoryGatewayPlayerProfileStore();
+    await profileStore.setProfile("main-1", "House Renamed", "#ffffff");
+    await profileStore.setProfile("main-7", "House Vael Reborn", "#ffffff");
+    const crowningStore = new InMemoryHostedGalaxyCrowningStore();
+    await crowningStore.record({
+      afterSeasonSequence: 1,
+      receivedAt: 9_000,
+      crowning: {
+        sectorId: "s-open", seasonId: "season-1", crownedAt: 5_000, endedAt: 5_000,
+        winner: { authUid: "uid-winner", playerId: "p-7", playerName: "House Vael", objectiveId: "TOWN_CONTROL", objectiveName: "Town Control" },
+        galaxyTiers: []
+      }
+    });
+    const hostedGalaxy = await wireHostedGalaxyCredit({
+      publicKey: undefined,
+      storeOptions: {},
+      existingStore: crowningStore,
+      getCurrentSeasonSummary: async () => buildSummary(),
+      authBindingStore: { getByUid: async (uid: string) => (uid === "uid-winner" ? { uid, playerId: "main-7" } as Awaited<ReturnType<BuildGatewayHttpRoutesDepsContext["authBindingStore"]["getByUid"]>> : undefined) }
+    });
+    const publicArchive: SeasonArchiveRow = {
+      seasonId: "season-1", seasonSequence: 1, endedAt: 1, updatedAt: 1, mostTerritory: [], mostPoints: [], longestSurvivalMs: [], replayEvents: [],
+      winner: { playerId: "main-1", playerName: "House Old", crownedAt: 1, objectiveId: "TOWN_CONTROL", objectiveName: "Town Control" }
+    };
+    const simulationClient = { listSeasonArchives: async () => [publicArchive] } as unknown as ReturnType<typeof createSimulationClient>;
+    const deps = buildGatewayHttpRoutesDeps(Fastify(), buildMinimalCtx({ profileStore, simulationClient, hostedGalaxy }));
+
+    const archives = await deps.listGalaxyArchives!();
+    expect(archives.map((archive) => [archive.seasonId, archive.winner?.playerName])).toEqual([
+      ["season-1", "House Renamed"],
+      ["hosted-s-open", "House Vael Reborn"]
+    ]);
+    // The non-galaxy readers keep the hydrated public archives as before.
+    expect((await deps.listSeasonArchives()).map((archive) => archive.winner?.playerName)).toEqual(["House Renamed"]);
   });
 });

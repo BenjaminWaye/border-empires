@@ -410,6 +410,44 @@ Not built yet, in order:
    Private.
 3. **Galaxy credit**: an open sector's crowning sent to the main gateway's
    galaxy stores.
+   **Built 2026-12-04** (`apps/sector-control/src/galaxy-credit/`,
+   `apps/realtime-gateway/src/hosted-galaxy-credit/`, `hosted-crowning/`):
+   - The sector server answers `GET /admin/hosted/crowning` (sector admin
+     token): the winner and every Outpost and Stipend, each with its account
+     uid, once the contest has ended with a winner.
+   - After each reconciler pass the hosting service reads it for every open
+     sector that has ended, signs it with the ticket key (audience
+     `galaxy-credit`, 10 minutes) and posts it to
+     `HOSTING_GALAXY_CREDIT_URL` until the main gateway has it; the owner is
+     told once when a credit starts failing (`galaxy_credit_failed`). A
+     private sector is never sent. Before the crowning the route answers 404
+     with `error: "not_crowned"`; a bare 404 (a server without the route)
+     counts as a failure. A 200 without `ok: true` and a crowning is a
+     failure too.
+   - While an open sector's credit is outstanding its server is kept past the
+     look-around, for up to `GALAXY_CREDIT_GRACE_MS` (3 days), also when the
+     sector was refunded after it ended; after that it is deleted anyway and
+     the owner told (`galaxy_credit_abandoned`). A server without the
+     crowning route is given up at once with the same alert.
+   - The main gateway, given `HOSTED_GALAXY_CREDIT_PUBLIC_KEY` (the public
+     half of the ticket key), accepts `POST /galaxy/hosted-crownings`, keeps
+     one row per sector (`hosted_galaxy_crownings`; a repeat is ignored) and
+     adds each as a season `hosted-<sectorId>` to the archives every galaxy
+     reader uses (holdings, Cycle tick, Senate, Dukes, routes). Credits
+     already recorded count without the key; only the receiving route needs
+     it. Accounts are mapped to this server's player ids on every read (a
+     found account is reused for 30 seconds), so one that has never signed
+     in here holds nothing until it does, and holds it on the login that
+     binds it. A repeat credit whose stored row no longer parses is refused
+     (500), so the hosting service keeps trying and alerts; skipped rows are
+     counted on `/metrics` (`gateway_hosted_galaxy_credit_guard_total`). The galaxy routes show current House names
+     on these rows as on public ones.
+   - Sector numbers: a hosted Sector ranks after the last public contest that
+     had ended when it was credited, and among hosted Sectors after the same
+     contest in the order their credits arrived, so no number already given
+     moves.
+   - Deployment (the hosted-sectors launch session): set both settings, and
+     route `/galaxy/hosted-crownings` on the main API like the other routes.
 4. ~~**The clustered galaxy map**~~ (built above).
 5. **Deployment**: the hosting service on staging (owned by the hosted
    sectors launch session), then `VITE_HOSTED_SECTORS=1` in the staging

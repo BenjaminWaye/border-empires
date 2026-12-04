@@ -10,9 +10,13 @@ import { registerGalaxySenateRoutes } from "../galaxy-senate-routes/galaxy-senat
 import { registerGalaxyFleetRoutes } from "../galaxy-fleet-routes/galaxy-fleet-routes.js";
 import { registerGalaxyExplorationRoutes } from "../galaxy-exploration-routes/galaxy-exploration-routes.js";
 import { registerGalaxyDukeRoutes } from "../galaxy-duke-routes/galaxy-duke-routes.js";
+import { registerHostedGalaxyCreditRoute } from "../hosted-galaxy-credit/hosted-galaxy-credit-route.js";
 import type { RegisterGatewayHttpRoutesDeps } from "./http-routes.js";
 
-export const registerGalaxyHttpRoutes = (app: FastifyInstance, deps: RegisterGatewayHttpRoutesDeps): void => {
+export const registerGalaxyHttpRoutes = (app: FastifyInstance, routeDeps: RegisterGatewayHttpRoutesDeps): void => {
+  // Every galaxy reader sees open hosted sectors' crownings too (hosted-galaxy-credit/).
+  const deps = routeDeps.listGalaxyArchives ? { ...routeDeps, listSeasonArchives: routeDeps.listGalaxyArchives } : routeDeps;
+  if (deps.hostedGalaxyCredit) registerHostedGalaxyCreditRoute(app, deps.hostedGalaxyCredit);
   registerGalaxyRoutes(app, {
     listSeasonArchives: deps.listSeasonArchives,
     getCurrentSeasonSummary: deps.getCurrentSeasonSummary,

@@ -11,6 +11,8 @@ import { createAdminAuthorizer, type AdminGithubAuthConfig } from "../admin-auth
 import { createAdminIdTokenCheck, type AdminFirebaseAuthConfig } from "../admin-auth/admin-firebase-auth.js";
 import { ADMIN_AGENT_TOKEN_MAX_SIGN_IN_AGE_MS, createAdminAgentTokens } from "../admin-auth/admin-agent-token.js";
 import { registerAdminAgentTokenRoute } from "./register-admin-agent-token-route.js";
+import { registerHostedCrowningRoute } from "./register-hosted-crowning-route.js";
+import { hostedGalaxyCreditCounters } from "../hosted-galaxy-credit/hosted-galaxy-credit-counters.js";
 import { registerHostedStatusRoute } from "./register-hosted-status-route.js";
 import { registerAdminTileRoute, type RegisterAdminTileRouteDeps } from "./register-admin-tile-route.js";
 import { registerAdminPageRoutes } from "../admin-pages/admin-page-routes.js";
@@ -98,6 +100,9 @@ export type RegisterGatewayHttpRoutesDeps = {
   getCurrentSeasonSummary: () => Promise<CurrentSeasonSummary>;
   getCurrentSeasonStatus: () => Promise<SeasonLifecycleStatus>;
   listSeasonArchives: () => Promise<SeasonArchiveRow[]>;
+  /** The archives the galaxy reads: listSeasonArchives plus open hosted sectors' crownings. Defaults to listSeasonArchives. */
+  listGalaxyArchives?: () => Promise<SeasonArchiveRow[]>;
+  hostedGalaxyCredit?: import("../hosted-galaxy-credit/hosted-galaxy-credit-route.js").HostedGalaxyCreditRouteDeps;
   getSeasonParticipationForPlayer?: (playerId: string) => Promise<SeasonParticipationRow[]>;
   getSocialSnapshotForPlayer?: (playerId: string) => PublicSocialView;
   getAdminPlayers: () => Promise<AdminPlayerRow[]>;
@@ -134,8 +139,8 @@ export type RegisterGatewayHttpRoutesDeps = {
   sovereignSiegeEngineStrikeStore?: SovereignSiegeEngineStrikeStore;
   activityApi?: RegisterActivityApiRouteDeps;
   playerInsights?: PlayerInsightsRouteDeps;
-  /** Set only on a hosted sector: what the hosting service asks it (register-hosted-status-route.ts). */
-  hostedStatus?: { lastHumanVisitAt: () => Promise<number | undefined> };
+  /** Set only on a hosted sector: what the hosting service asks it (register-hosted-status-route.ts, register-hosted-crowning-route.ts). */
+  hostedStatus?: { lastHumanVisitAt: () => Promise<number | undefined>; readCrowning?: () => Promise<import("@border-empires/shared").HostedGalaxyCrowning | undefined> };
 };
 
 
@@ -223,7 +228,8 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
 
   app.get("/metrics", async (_request, reply) => {
     reply.header("Content-Type", "text/plain; version=0.0.4");
-    return deps.metrics() + (await deps.authBindingStore?.accountDeletion?.metrics() ?? "") + (await deps.accountCosmetics?.renderMetrics() ?? "") + aiEnvoyCounters.renderPrometheus() + diplomacyContactCounters.renderPrometheus();
+    return deps.metrics() + (await deps.authBindingStore?.accountDeletion?.metrics() ?? "") + (await deps.accountCosmetics?.renderMetrics() ?? "") + aiEnvoyCounters.renderPrometheus() + diplomacyContactCounters.renderPrometheus()
+      + hostedGalaxyCreditCounters.renderPrometheus();
   });
 
   registerAdminPageRoutes(app, {
@@ -367,6 +373,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
   if (deps.publicHouseProfile) registerPublicHouseProfileRoutes(app, deps.publicHouseProfile);
   if (deps.sectorBoard) registerSectorBoardRoute(app, deps.sectorBoard);
   if (deps.hostedStatus) registerHostedStatusRoute(app, { adminAuthorized, lastHumanVisitAt: deps.hostedStatus.lastHumanVisitAt });
+  if (deps.hostedStatus?.readCrowning) registerHostedCrowningRoute(app, { adminAuthorized, readCrowning: deps.hostedStatus.readCrowning });
   if (deps.emailUnsubscribe) registerEmailUnsubscribeRoutes(app, deps.emailUnsubscribe);
   if (deps.authBindingStore?.accountDeletion) registerAccountDeletionRoutes(app, {
     ...(deps.disconnectDeletedPlayer ? { disconnectPlayer: deps.disconnectDeletedPlayer } : {}),

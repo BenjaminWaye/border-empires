@@ -545,7 +545,7 @@ Do not infer gameplay rules from these while doing unrelated work.
 | Umbrite in forests | Since 2026-11-23 the 3D map draws every Umbrite deposit as violet Umbrite inside wood: a mineralized elder tree, a bed of split roots, or a fallen log (Storybook **Sandbox / Umbrite Forest / Concepts**). Why Umbrite grows through wood, and what it is doing in deserts and tundra, is still undecided. |
 | Envoys (2026-11-29) | Canon in §8 (Fealty). In play every House met sends a first-contact card, but only AI-led Houses speak through an envoy; a player-led House's card invites the player to write instead. Whether player-led Houses get envoys of their own is open. |
 | Town focus and the sale of labour | Canon since 2026-11-25 as contracted labour (§11, "Manpower and materials"; [town focus plan](../town-focus-plan.md)). Undecided: whether Houses also sell people outright, and whether creditors lend against population generally or only through a Commerce focus. |
-| Private campaigns | Decided 2026-11-30: a campaign its backers keep private earns no Planet, Outpost or Stipend, and its winner is not recognised as holding a Sector of the Imperium (§2). Not built yet. Still undecided: whether its world is shown anywhere in the galaxy afterwards. See [`sector-map-plan.md`](../sector-map-plan.md) §8. |
+| Private campaigns | Decided 2026-11-30: a campaign its backers keep private earns no Planet, Outpost or Stipend, and its winner is not recognised as holding a Sector of the Imperium (§2). Built 2026-12-04: only an open campaign's crowning is credited to the galaxy. Still undecided: whether its world is shown anywhere in the galaxy afterwards. See [`sector-map-plan.md`](../sector-map-plan.md) §8. |
 
 ### Retired concepts
 
