@@ -32,6 +32,15 @@ import { hostedSectorsEnabled, hostedSectorIdFromSearch, leaveHostedSectorWhenRe
 const FALLBACK_AUTH_DOMAIN = "border-empires.firebaseapp.com";
 const CUSTOM_AUTH_DOMAIN_HOSTNAMES = new Set(["play.borderempires.com", "staging.borderempires.com"]);
 
+// Google signs a browser with one Google session straight back into it unless
+// asked to show the account picker, so Switch account on the join card
+// (client-join-season-account/) could never reach a second account.
+export const createGoogleProvider = (): GoogleAuthProvider => {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  return provider;
+};
+
 // Twitch is a custom OpenID Connect provider (Firebase Identity Platform,
 // provider id "oidc.twitch"). Twitch only puts the email in the ID token when
 // it is asked for explicitly through the OIDC claims parameter, and the
@@ -113,7 +122,7 @@ export const createClientFirebaseSetup = (): {
 
   return {
     firebaseAuth,
-    googleProvider: new GoogleAuthProvider(),
+    googleProvider: createGoogleProvider(),
     twitchProvider: createTwitchProvider(),
     discordProvider: createDiscordProvider(),
     analytics: analyticsConsent?.analytics ?? (() => undefined),

@@ -369,7 +369,8 @@ body.season-lobby-active .hosted-sectors-panel {
 
 /* Who is signed in, with Switch account (client-join-season-account/): the card hides Settings. */
 #join-season-overlay .join-season-account {
-  margin: 18px 0 0;
+  /* The scroll column gap (18px) already spaces it from the card above. */
+  margin: 0;
   padding-top: 12px;
   border-top: 1px solid var(--sl-edge);
   font-family: var(--sl-body);

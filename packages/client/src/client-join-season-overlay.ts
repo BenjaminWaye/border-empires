@@ -27,6 +27,7 @@ type JoinSeasonOverlayDeps = {
     | "joinSeasonWaiting"
     | "authIsGuest"
     | "authEmail"
+    | "authUserLabel"
     | "leaderboard"
     | "playerColors"
     | "me"
@@ -58,7 +59,7 @@ type JoinSeasonOverlayDeps = {
   wsUrl?: string;
   pushFeed?: ((message: string, type: FeedType, severity?: FeedSeverity) => void) | undefined;
   /** Settings' log out; the card hides the HUD, so it offers Switch account itself (client-join-season-account/). */
-  logOut?: () => void;
+  logOut?: (() => void) | undefined;
 };
 
 const formatCountdown = (remainingMs: number): string => {
@@ -187,8 +188,10 @@ const computeRenderKey = (state: JoinSeasonOverlayDeps["state"], visible: boolea
         state.seasonPending ? null : [state.seasonStartedAt, state.singleContest, state.joinSeasonClosedMessage, state.joinSeasonPending ? null : state.sectorListRows, state.sectorMapSelectedKey],
         // The waiting view (client-join-season-waiting/) and its email line.
         state.joinSeasonWaiting
-          ? [state.authIsGuest, state.authEmail, getEmailNotificationPrefs().seasonStart, waitingStandingsKey(state)]
-          : null
+          ? [getEmailNotificationPrefs().seasonStart, waitingStandingsKey(state)]
+          : null,
+        // Who is signed in: the waiting view's email line and every branch's account footer.
+        [state.authIsGuest, state.authEmail, state.authUserLabel]
       ]);
 
 // The waiting view's standings change with every leaderboard push; only what it draws counts.
@@ -329,7 +332,8 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     `;
 
     bindSeasonLobbyPanel({ overlayEl });
-    addAccountFooter();
+    // Not while the countdown auto-retry join is in flight, as on the running-contest card.
+    if (!state.joinSeasonPending) addAccountFooter();
     clearCountdownTimer();
     const tick = (): void => {
       const countdownEl = overlayEl.querySelector("#join-season-countdown") as HTMLElement | null;
