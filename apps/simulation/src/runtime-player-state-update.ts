@@ -12,6 +12,7 @@ import { waypointQueueWireEntries } from "./player-runtime-summary.js";
 import type { PlayerDefensibilityMetrics } from "./player-defensibility-metrics.js";
 import type { PlayerUpdateEconomySnapshot } from "./player-update-economy/player-update-economy.js";
 import type { RuntimePlayer } from "./runtime-types.js";
+import type { PendingRespawnNoticeContext } from "./player-respawn-notice.js";
 import type { WeaponsFactoryBreakdownCounts } from "./tech-domain-bridge/weapons-factory-mod-breakdown.js";
 import { achievementStatsFor, updateAchievements } from "./achievements/achievement-view.js";
 import type { DormantStructureDetail, ResourceSlotTotals } from "./resource-slot-view/resource-slot-view.js";
@@ -23,6 +24,8 @@ export type RuntimePlayerStateUpdateContext = {
   /** Map pointers for this player: relic hints, the guide's town lead while they hold no town (guide-town-lead.ts) and its camp lead. */
   mapHintsForPlayer?: (id: string) => import("./guide-town-lead/player-map-hints.js").PlayerMapHints;
   hasActiveOwnedAfc?: (playerId: string) => boolean;
+  /** The knock-out notice still waiting for this House's Redeploy (runtime-respawn-helpers.ts), for the landless card's cause line. */
+  pendingRespawnNoticeFor?: (playerId: string) => Pick<PendingRespawnNoticeContext, "fellToPlayerId" | "withdrawn"> | undefined;
   lastEmittedStorageCapByPlayer: Map<string, EmpireStorageCap>;
   applyManpowerRegen: (player: RuntimePlayer) => void;
   summaryForPlayer: (playerId: string) => PlayerRuntimeSummary;
@@ -51,6 +54,17 @@ export type RuntimePlayerStateUpdateContext = {
 const mapHintFields = (context: RuntimePlayerStateUpdateContext, playerId: string): Record<string, unknown> => {
   const hints = context.mapHintsForPlayer?.(playerId);
   return hints ? { relicMapHints: hints.relicMapHints, guideTownLead: hints.guideTownLead ?? null, guideCampLead: hints.guideCampLead ?? null } : {};
+};
+
+/**
+ * Who took a landless House's land, from its pending notice: `lastRespawnNoticeByPlayerId` only fills once a
+ * Redeploy lands, so it would name the previous knock-out's captor. Sent on every landless update (empty when
+ * unknown) so the client never keeps an older one.
+ */
+const landlessCause = (context: RuntimePlayerStateUpdateContext, playerId: string): { fellToPlayerId?: string; withdrawn?: true } => {
+  const pending = context.pendingRespawnNoticeFor?.(playerId);
+  if (pending?.withdrawn) return { withdrawn: true };
+  return pending?.fellToPlayerId ? { fellToPlayerId: pending.fellToPlayerId } : {};
 };
 
 /**
@@ -136,6 +150,7 @@ export function emitPlayerStateUpdate(
       T: metrics.T,
       // Live (not the cached metrics): true opens the client's "Your empire fell" + Redeploy (client-landing-wait.ts).
       landless: summary.territoryTileKeys.size === 0,
+      ...(summary.territoryTileKeys.size === 0 ? { landlessCause: landlessCause(context, playerId) } : {}),
       E: metrics.E,
       Ts: metrics.Ts,
       Es: metrics.Es,

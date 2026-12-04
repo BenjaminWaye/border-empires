@@ -29,6 +29,8 @@ export type LandingWaitState = {
   hasOwnedTileInCache: boolean;
   /** PLAYER_UPDATE `landless`; undefined until the first update. */
   houseLandless?: boolean | undefined;
+  /** "Your empire fell to House X." (landlessCauseText), or undefined to show no cause. */
+  causeText?: string | undefined;
   seasonWinner?: unknown;
 };
 
@@ -64,6 +66,9 @@ const buildPanel = (doc: Document, redeploy: () => boolean): HTMLElement => {
   title.id = "landing-wait-title";
   title.className = "landing-wait-title";
   title.textContent = REDEPLOY_TITLE;
+  const cause = doc.createElement("p");
+  cause.className = "landing-wait-cause";
+  cause.hidden = true;
   const button = doc.createElement("button");
   button.type = "button";
   button.className = "landing-wait-redeploy";
@@ -78,7 +83,7 @@ const buildPanel = (doc: Document, redeploy: () => boolean): HTMLElement => {
   const effect = doc.createElement("p");
   effect.className = "landing-wait-effect";
   effect.textContent = REDEPLOY_EFFECT_TEXT;
-  panel.append(title, button, effect);
+  panel.append(title, cause, button, effect);
   return panel;
 };
 
@@ -94,6 +99,11 @@ export const syncLandingWaitNotice = (
     existing?.remove();
     return;
   }
-  if (existing) return;
-  (doc.getElementById("hud") ?? doc.body).append(buildPanel(doc, redeploy));
+  const panel = existing ?? (doc.getElementById("hud") ?? doc.body).appendChild(buildPanel(doc, redeploy));
+  // Updated on every sync: the captor's name can arrive after the card opens.
+  const cause = panel.querySelector<HTMLElement>(".landing-wait-cause");
+  if (cause && cause.textContent !== (state.causeText ?? "")) {
+    cause.textContent = state.causeText ?? "";
+    cause.hidden = !state.causeText;
+  }
 };
