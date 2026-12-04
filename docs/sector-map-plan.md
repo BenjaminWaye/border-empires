@@ -25,8 +25,9 @@ What this plan does not reopen (all in [`gdd.md`](gdd.md) §6 and §8):
   difficulty is high, and is always shown, never skipped (decided 2026-11-27).
 - A full sector (every House place taken, or no viable landing site) is greyed
   out; if none has room, or the player chose to wait, they can fund a new one.
-- Waiting does not reserve a place. Hosted sectors are web only, private
-  (unlisted, members only) and closed to guests.
+- Waiting does not reserve a place. Hosted sectors are web only. A private
+  one is unlisted, members only and closed to guests; an open one (the default
+  since 2026-12-04, §8) is listed and anyone may land, guests included.
 - Money never buys power.
 
 ## 2. What exists today
@@ -89,9 +90,9 @@ site left" / "Full: every House place is taken"), matching the list today.
 
 | Player | What they get |
 |---|---|
-| Any player, only one sector available (public only: guests, the apps, flag off, or no hosted sectors) | **No map.** The join card and waiting screen stay exactly as PR 3055 ships them. A map with one world adds a tap and nothing to choose. |
+| Any player, only one sector available (public only: the apps, flag off, or no hosted sectors) | **No map.** The join card and waiting screen stay exactly as PR 3055 ships them. A map with one world adds a tap and nothing to choose. |
 | Signed-in web player with two or more sectors available | The Sector Map in place of the sector list (§5). |
-| Guest | Public sector only (guests cannot join hosted sectors, Q8), so no map. |
+| Guest | The public sector and open hosted sectors (§8); private hosted sectors stay closed to guests (Q8). |
 | The apps | Public sector only until native hosted support (Q15), so no map. When that ships, the map comes with it; funding stays off in the apps. |
 | Duke (holds a Planet) | As above, plus, in phase 4, running contests drawn in Space View. |
 
@@ -360,6 +361,15 @@ routes are open too. Any other value than `open` or `private` stops the boot.
 Each listing item carries the sector's `wsUrl`, and the client's
 `enterOpenSector` stores only that address (no ticket, no call to the hosting
 service) and loads `/?sector=<id>`. Nothing shows it to players yet.
+
+Deploy order: a new sector server runs production's release, not
+sector-control's, so production must carry this gateway change before
+sector-control lists any open sector. Otherwise the server ignores
+`HOSTED_SECTOR_VISIBILITY`, still asks for a ticket, and every landing from
+the map is refused. Open owner question: guest seats equal the House places,
+and a hosted sector never rolls over, so throwaway guest accounts could fill
+an open sector for its whole life; the public sector has the same caps but
+resets each season.
 
 Not built yet, in order:
 

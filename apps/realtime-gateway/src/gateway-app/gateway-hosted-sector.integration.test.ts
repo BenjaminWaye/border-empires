@@ -104,7 +104,7 @@ describe("gateway in hosted-sector mode", () => {
     // The hosting service closes a sector nobody visits; a member's entry counts as a visit.
     await expect.poll(async () => ((await (await statusOf(ADMIN_TOKEN)).json()) as { lastHumanVisitAt?: number }).lastHumanVisitAt).toBeGreaterThan(0);
     expect((await waitlist(stranger)).status).toBe(401);
-    expect((await waitlist(member)).status).not.toBe(401);
+    expect((await waitlist(member)).status).toBe(200);
   }, TEST_TIMEOUT_MS);
 
   it("leaves a public server open to accounts without a ticket", async () => {
@@ -124,7 +124,7 @@ describe("gateway in hosted-sector mode", () => {
     // Signed-in HTTP routes are open too: there is no membership to have entered with.
     const stranger = await idToken({ sub: "stranger-uid", user_id: "stranger-uid", email: "stranger@example.com" });
     const waitlist = await fetch(`${httpUrl}/sector/waitlist`, { method: "POST", headers: { authorization: `Bearer ${stranger}`, "content-type": "application/json" }, body: "{}" });
-    expect(waitlist.status).not.toBe(401);
+    expect(waitlist.status).toBe(200);
   }, TEST_TIMEOUT_MS);
 
   it("refuses to start a second contest, even forced by an admin", async () => {
