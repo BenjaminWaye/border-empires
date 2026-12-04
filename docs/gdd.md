@@ -468,8 +468,13 @@ baseline.
       or older. Draft Terms of Sale §3 says 13 or older to play and buy, that
       under-18s ask a parent or guardian before buying, and keeps the
       guardian refund (a Swedish minor can generally bind themselves only
-      with money they control); the draft privacy policy lists the age given
-      at sign-up. The owner reviews that wording before publishing.
+      with money they control). The owner reviews that wording before
+      publishing. The privacy page is live (the published copy must equal
+      `legal-drafts/privacy.html`), so it changes only when the thing it
+      describes ships: with age at sign-up, list the age given; with hosted
+      sectors, say that an Open sector sends its result (account id and House
+      name of the winner and each Outpost and Stipend holder) to the main
+      game's galaxy.
     - Some EU countries set the age of digital consent at 16, so analytics
       consent from 13–15-year-olds there is not valid consent. The age asked
       at sign-up is how the game will tell; what it does for under-16s in
