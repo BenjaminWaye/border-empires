@@ -2,13 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   clearHostedSectorSession,
+  createActiveSectorTicketProvider,
   createSectorTicketProvider,
+  enterOpenSector,
   hostedInviteCodeFromPath,
   hostedSectorIdFromSearch,
   hostedSectorsEnabled,
   isAllowedHostedSectorWsUrl,
   leaveHostedSectorWhenRefused,
   readHostedSectorSession,
+  setActiveHostedSectorSession,
   stashHostedSectorSession
 } from "./client-hosted-sector-session.js";
 
@@ -87,6 +90,40 @@ describe("hosted sector session", () => {
     listener?.(new MessageEvent("message", { data: JSON.stringify({ type: "ERROR", code: "SECTOR_TICKET_REJECTED" }) }));
     expect(navigate).toHaveBeenCalledWith("/");
     expect(readHostedSectorSession("s-abc", storage, false)).toBeUndefined();
+  });
+});
+
+// Open sectors (owner decision 2026-11-30): anyone may land, guests included, with no ticket.
+describe("open sector entry", () => {
+  const OPEN = { sectorId: "s-open", wsUrl: "wss://s-open.borderempires-sectors.com/ws" };
+
+  it("lands without a ticket: stores only the address and opens the sector's page", () => {
+    const storage = memoryStorage();
+    const navigate = vi.fn();
+    expect(enterOpenSector(OPEN, { storage, pageIsLocal: false, navigate })).toBe(true);
+    expect(navigate).toHaveBeenCalledWith("/?sector=s-open");
+    expect(readHostedSectorSession("s-open", storage, false)).toEqual({ ...OPEN, open: true });
+  });
+
+  it("asks the hosting service for no ticket on an open sector's page", () => {
+    const issueTicket = vi.fn();
+    setActiveHostedSectorSession({ ...OPEN, open: true });
+    expect(createActiveSectorTicketProvider({ issueTicket })).toBeUndefined();
+    setActiveHostedSectorSession({ ...SESSION });
+    expect(createActiveSectorTicketProvider({ issueTicket })).toBeDefined();
+    setActiveHostedSectorSession(undefined);
+    expect(issueTicket).not.toHaveBeenCalled();
+  });
+
+  it("refuses an address outside the sector's own host, and does nothing when storage is blocked", () => {
+    const navigate = vi.fn();
+    expect(enterOpenSector({ sectorId: "s-open", wsUrl: "wss://evil.example.com/ws" }, { storage: memoryStorage(), pageIsLocal: false, navigate })).toBe(false);
+    expect(enterOpenSector(OPEN, { storage: undefined, pageIsLocal: false, navigate })).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+    // A stored open session with a tampered address is not used either.
+    const storage = memoryStorage();
+    storage.setItem("be-hosted-sector", JSON.stringify({ ...OPEN, wsUrl: "wss://evil.example.com/ws", open: true }));
+    expect(readHostedSectorSession("s-open", storage, false)).toBeUndefined();
   });
 });
 

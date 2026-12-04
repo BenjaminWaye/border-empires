@@ -63,9 +63,9 @@ export const createHetznerServerProvider = (api: HetznerApi, config: HetznerServ
     return (listed.servers as HetznerServer[] | undefined)?.[0];
   };
 
-  const createNew = async (sectorId: string, options: HostedSectorOptions): Promise<HetznerServer> => {
+  const createNew = async (sectorId: string, options: HostedSectorOptions, visibility: "open" | undefined): Promise<HetznerServer> => {
     const userData = sectorCloudInit({
-      sectorId, hostname: hostnameOf(sectorId), options, releaseSha: await config.releaseSha(),
+      sectorId, hostname: hostnameOf(sectorId), options, ...(visibility ? { visibility } : {}), releaseSha: await config.releaseSha(),
       adminToken: sectorAdminToken(config.sectorAdminSecret, sectorId), ticketPublicKey: config.ticketPublicKey, githubRepo: config.githubRepo
     });
     try {
@@ -106,9 +106,9 @@ export const createHetznerServerProvider = (api: HetznerApi, config: HetznerServ
   };
 
   return {
-    async createServer({ sectorId, options }) {
+    async createServer({ sectorId, options, visibility }) {
       if (!SECTOR_ID.test(sectorId)) throw new Error(`bad sector id ${sectorId}`);
-      const server = (await findServer(sectorId)) ?? (await createNew(sectorId, options));
+      const server = (await findServer(sectorId)) ?? (await createNew(sectorId, options, visibility));
       const ip = server.public_net?.ipv4?.ip;
       if (!ip) throw new Error(`server for ${sectorId} has no IPv4 address yet`);
       await setDnsRecord(sectorId, ip);

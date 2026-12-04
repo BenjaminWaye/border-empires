@@ -263,7 +263,10 @@ anyone who has the address. Hiding those too is possible and is Q9.
   does not lock players out.
 - **Guests** (anonymous "Play now" accounts) cannot host and, as recommended in
   Q8, cannot join: a guest account is easily lost, and guests are locked out
-  of diplomacy, which is most of the point of playing with friends.
+  of diplomacy, which is most of the point of playing with friends. This
+  holds for **private** sectors. An **open** sector (the host's default,
+  owner 2026-11-30) checks no ticket and takes guests on the web too; see
+  [`sector-map-plan.md`](sector-map-plan.md) §8.
 - **Removing a member.** Before the member has landed, the host can remove
   them. After landing, only the owner can, so a host cannot kick a rival who
   is winning.

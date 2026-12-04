@@ -108,6 +108,17 @@ describe("parseHostedSectorConfig", () => {
     expect(parseHostedSectorConfig({ HOSTED_SECTOR_ID: "s-abc", HOSTED_SECTOR_TICKET_PUBLIC_KEY: " key " })).toEqual({ sectorId: "s-abc", ticketPublicKey: "key" });
   });
 
+  it("reads an open sector, and treats an unset visibility as private", () => {
+    const base = { HOSTED_SECTOR_ID: "s-abc", HOSTED_SECTOR_TICKET_PUBLIC_KEY: "key" };
+    expect(parseHostedSectorConfig({ ...base, HOSTED_SECTOR_VISIBILITY: "open" })).toEqual({ sectorId: "s-abc", ticketPublicKey: "key", open: true });
+    expect(parseHostedSectorConfig({ ...base, HOSTED_SECTOR_VISIBILITY: "private" })).toEqual({ sectorId: "s-abc", ticketPublicKey: "key" });
+    expect(parseHostedSectorConfig(base)).toEqual({ sectorId: "s-abc", ticketPublicKey: "key" });
+  });
+
+  it("refuses to boot with a visibility it does not know, rather than guess open or private", () => {
+    expect(() => parseHostedSectorConfig({ HOSTED_SECTOR_ID: "s-abc", HOSTED_SECTOR_TICKET_PUBLIC_KEY: "key", HOSTED_SECTOR_VISIBILITY: "Open" })).toThrow(/HOSTED_SECTOR_VISIBILITY/);
+  });
+
   it("refuses to boot a hosted sector without a key, or with a malformed id", () => {
     expect(() => parseHostedSectorConfig({ HOSTED_SECTOR_ID: "s-abc" })).toThrow(/HOSTED_SECTOR_TICKET_PUBLIC_KEY/);
     expect(() => parseHostedSectorConfig({ HOSTED_SECTOR_ID: "S ABC", HOSTED_SECTOR_TICKET_PUBLIC_KEY: "key" })).toThrow(/HOSTED_SECTOR_ID/);
