@@ -26,7 +26,9 @@ body.hud-v2-compact {
    round 3, pt-oldphone: Manifest, Towns and Modules), so on a phone they are solid. */
 body.hud-v2-compact .v2s-backdrop,
 body.hud-v2-compact.hud-v2-screen-manifest .v2s-backdrop { backdrop-filter: none; background: rgb(9, 8, 6); }
-body.hud-v2-compact #side-panel { backdrop-filter: none; background: linear-gradient(145deg, rgb(11, 19, 32), rgb(3, 7, 14)); }
+/* Solid, in the panel's own brass-and-leather colours (--sp-panel-bg without its alpha): the navy first used here
+   turned Settings blue on phones (UI review 2026-12-03). */
+body.hud-v2-compact #side-panel { backdrop-filter: none; background: linear-gradient(145deg, rgb(43, 32, 21), rgb(20, 16, 10)); }
 
 /* No hover on a phone: hover-only labels are shown or dropped below. */
 

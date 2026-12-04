@@ -39,3 +39,9 @@
   opacity: 0.55;
   cursor: default;
 }
+
+.landing-wait-effect {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.8;
+}

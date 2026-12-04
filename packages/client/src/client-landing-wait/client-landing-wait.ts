@@ -16,6 +16,8 @@ export const LANDING_WAIT_DELAY_MS = 2_000;
 export const LANDING_WAIT_FALLBACK_DELAY_MS = 15_000;
 export const REDEPLOY_TITLE = "Your empire fell";
 export const REDEPLOY_BUTTON_TEXT = "Redeploy";
+/** What Redeploy does, under the button: the card used to offer it with no cost or effect (playtest run 6, pt-optimiser). */
+export const REDEPLOY_EFFECT_TEXT = "Calls down a new AFC on free land, if any is left.";
 /** How long the button stays disabled after a press before it can be pressed again. */
 export const REDEPLOY_RETRY_MS = 5_000;
 
@@ -73,7 +75,10 @@ const buildPanel = (doc: Document, redeploy: () => boolean): HTMLElement => {
       button.disabled = false;
     }, REDEPLOY_RETRY_MS);
   });
-  panel.append(title, button);
+  const effect = doc.createElement("p");
+  effect.className = "landing-wait-effect";
+  effect.textContent = REDEPLOY_EFFECT_TEXT;
+  panel.append(title, button, effect);
   return panel;
 };
 
