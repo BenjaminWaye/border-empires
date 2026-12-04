@@ -7,6 +7,7 @@ import type { Tile } from "../client-types.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import { formatPlatePopulation, STATUS_LABEL, townNameplateFor, type TownNameplate, type TownNameplateGrowth, type TownNameplateStatus } from "./client-town-nameplate-model.js";
 import { foodFixLabel, requestFoodFix } from "../client-food-fix/client-food-fix-store.js";
+import { forgetUnreadTownCapture, hasUnreadTownCapture, openUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
 import "./client-town-nameplates.css";
 
 interface NameplateTile { readonly wx: number; readonly wy: number; readonly wk: string; readonly px: number; readonly py: number; readonly vis: string; readonly t?: Tile | undefined }
@@ -61,9 +62,11 @@ const UNGARRISONED_TAG = "Not garrisoned", UNGARRISONED_TAG_W = 106;
 // offers the HUD's one-tap FOOD fix ("Garrison grain ›", client-food-fix-store.ts) when one is in reach.
 const UNFED_TAG = "Unfed", UNFED_TAG_W = 46, FIX_CHAR_W = 7, FIX_PAD_W = 22;
 const unfedFix = (plate: TownNameplate): string | undefined => (plate.status === "unfed" ? foodFixLabel() : undefined);
-const plateWidth = (plate: TownNameplate): number => {
+// A capture after the first leaves a tappable "!" instead of a full-screen card (client-town-capture-pending.ts).
+const CAPTURE_MARK_W = 26, CAPTURE_MARK_RANK = 40;
+const plateWidth = (plate: TownNameplate, unreadCapture = false): number => {
   const fix = unfedFix(plate);
-  return 22 + Math.min(NAME_MAX_W, plate.name.length * NAME_CHAR_W) + (plate.status ? 22 : 0) + (plate.population === undefined ? 0 : 40) + (plate.growth ? 12 : 0) +
+  return (unreadCapture ? CAPTURE_MARK_W : 0) + 22 + Math.min(NAME_MAX_W, plate.name.length * NAME_CHAR_W) + (plate.status ? 22 : 0) + (plate.population === undefined ? 0 : 40) + (plate.growth ? 12 : 0) +
     (plate.status === "ungarrisoned" ? UNGARRISONED_TAG_W : 0) + (plate.status === "unfed" ? UNFED_TAG_W : 0) + (fix ? FIX_PAD_W + (fix.length + 2) * FIX_CHAR_W : 0);
 };
 
@@ -73,11 +76,11 @@ const escapeHtml = (text: string): string =>
 /** Like Civ banners, plates grow as you zoom in: base size up to ~48px tiles, then up to 1.6x. */
 export const plateScaleForTile = (tileCssPx: number): number => Math.min(1.6, Math.max(1, 0.7 + tileCssPx / 160));
 
-interface Placed { readonly key: string; readonly plate: TownNameplate; readonly x: number; readonly y: number; readonly scale: number }
+interface Placed { readonly key: string; readonly plate: TownNameplate; readonly x: number; readonly y: number; readonly scale: number; readonly unreadCapture?: boolean }
 
 // Plates are centred on x but grow upward from y (their bottom), so each spans [y - PLATE_H * scale, y].
 const overlaps = (a: Placed, b: Placed): boolean =>
-  Math.abs(a.x - b.x) * 2 < plateWidth(a.plate) * a.scale + plateWidth(b.plate) * b.scale &&
+  Math.abs(a.x - b.x) * 2 < plateWidth(a.plate, a.unreadCapture) * a.scale + plateWidth(b.plate, b.unreadCapture) * b.scale &&
   a.y - PLATE_H * a.scale < b.y && b.y - PLATE_H * b.scale < a.y;
 
 /** Pick which plates to draw: highest rank first (ties by tile key, so panning doesn't flip them), dropping any that would overlap one already placed. */
@@ -91,7 +94,7 @@ export const placeNameplates = (candidates: readonly Placed[]): Placed[] => {
   return placed;
 };
 
-const plateHtml = (plate: TownNameplate): string => {
+const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
   const badge = plate.status
     ? `<span class="town-plate-badge" data-status="${plate.status}"><img src="${STATUS_ICON[plate.status]}" alt="" draggable="false">${plate.status === "ungarrisoned" || plate.status === "plots" || plate.status === "unfed" || plate.status === "unruly" ? STATUS_STRIKE : ""}</span>`
     : "";
@@ -103,7 +106,10 @@ const plateHtml = (plate: TownNameplate): string => {
   const tag = plate.status === "ungarrisoned" ? `<span class="town-plate-tag">${UNGARRISONED_TAG}</span>`
     : plate.status === "unfed" ? `<span class="town-plate-tag town-plate-tag-unfed">${UNFED_TAG}</span>${fix ? `<button type="button" class="town-plate-fix" tabindex="-1" data-town-plate-fix>${escapeHtml(fix)} ›</button>` : ""}`
     : "";
-  return `${badge}<span class="town-plate-body"><span class="town-plate-name"></span>${population}${tag}</span>`;
+  const captureMark = unreadCapture
+    ? '<button type="button" class="town-plate-capture" tabindex="-1" data-town-plate-capture aria-label="Town captured: see what it gives you">!</button>'
+    : "";
+  return `${badge}<span class="town-plate-body"><span class="town-plate-name"></span>${population}${tag}</span>${captureMark}`;
 };
 
 /** Screen-space town plates over either map renderer, fed the frame's visible tiles and real projection. */
@@ -124,11 +130,18 @@ export function createTownNameplates(
   // map under it (its window mouseup/mousedown and canvas touches would select the tile). Touch events are only
   // stopped, never cancelled: a cancelled touchstart/touchend makes the browser skip the click that runs the fix.
   // The button is tabindex -1 because the layer is aria-hidden; the same fix is in the HUD's tracker row.
+  // A captured town's "!" takes taps the same way, and opens its capture card.
   const onFix = (event: Event): void => {
-    if (!(event.target instanceof Element) || !event.target.closest("[data-town-plate-fix]")) return;
+    if (!(event.target instanceof Element)) return;
+    const capture = event.target.closest("[data-town-plate-capture]");
+    if (!capture && !event.target.closest("[data-town-plate-fix]")) return;
     if (!event.type.startsWith("touch")) event.preventDefault();
     event.stopPropagation();
-    if (event.type === "click") requestFoodFix();
+    if (event.type !== "click") return;
+    if (!capture) { requestFoodFix(); return; }
+    const key = capture.closest<HTMLElement>("[data-town-plate-key]")?.dataset.townPlateKey;
+    capture.remove();
+    if (key) openUnreadTownCapture(key);
   };
   for (const type of ["click", "pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend"]) layer.addEventListener(type, onFix);
   const elements = new Map<string, { el: HTMLElement; html: string }>();
@@ -159,19 +172,22 @@ export function createTownNameplates(
         const backEdge = three ? Math.min(project(wx, wy - 0.5).sy, project(wx, wy + 0.5).sy) : py;
         const x = at.sx * scaleX, y = backEdge * scaleY - PLATE_GAP;
         if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > bounds.width || y > bounds.height) continue;
-        candidates.push({ key: wk, plate, x, y, scale: plateScaleForTile(tile) });
+        if (!plate.own) forgetUnreadTownCapture(wk);
+        const unreadCapture = plate.own && hasUnreadTownCapture(wk);
+        candidates.push({ key: wk, plate: unreadCapture ? { ...plate, rank: plate.rank + CAPTURE_MARK_RANK } : plate, x, y, scale: plateScaleForTile(tile), unreadCapture });
       }
       const shown = new Set<string>();
-      for (const { key, plate, x, y, scale } of placeNameplates(candidates)) {
+      for (const { key, plate, x, y, scale, unreadCapture } of placeNameplates(candidates)) {
         shown.add(key);
         let entry = elements.get(key);
         if (!entry) {
           const el = canvas.ownerDocument.createElement("div");
           layer.append(el);
+          el.dataset.townPlateKey = key;
           entry = { el, html: "" };
           elements.set(key, entry);
         }
-        const html = plateHtml(plate);
+        const html = plateHtml(plate, unreadCapture);
         if (entry.html !== html) { entry.el.innerHTML = html; entry.html = html; }
         const name = entry.el.querySelector(".town-plate-name");
         if (name && name.textContent !== plate.name) name.textContent = plate.name;

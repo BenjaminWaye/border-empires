@@ -113,3 +113,30 @@
   border-color: #f0b04f;
   box-shadow: 0 0 0 2px rgba(240, 176, 79, 0.35), 0 4px 8px rgba(0, 0, 0, 0.55);
 }
+/* A captured town's unread "!": tap it for the capture card (client-town-capture-pending.ts). Takes taps like the fix button. */
+.town-plate-capture {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #fff0c4;
+  background: #f0b04f;
+  color: #1c1206;
+  font: 800 14px/1 var(--sp-font-display, "Cinzel", Georgia, serif);
+  box-shadow: 0 0 0 0 rgba(240, 176, 79, 0.6), 0 4px 8px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  animation: town-plate-capture-pulse 1.8s ease-out infinite;
+}
+@keyframes town-plate-capture-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(240, 176, 79, 0.6), 0 4px 8px rgba(0, 0, 0, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(240, 176, 79, 0), 0 4px 8px rgba(0, 0, 0, 0.55); }
+  100% { box-shadow: 0 0 0 0 rgba(240, 176, 79, 0), 0 4px 8px rgba(0, 0, 0, 0.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .town-plate-capture { animation: none; }
+}

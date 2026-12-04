@@ -1,6 +1,7 @@
 import type { Tile } from "../client-types.js";
 import { townTerrainForTile } from "../client-town-terrain-modifiers/client-town-tile-terrain.js";
-import { showTownCaptureOverlay, type TownCaptureInfo } from "./client-town-capture.js";
+import type { TownCaptureInfo } from "./client-town-capture.js";
+import { announceTownCapture } from "./client-town-capture-pending.js";
 import { occupationSurveyReportsForCapture } from "../client-occupation-survey.js";
 import { townPopulationTarget } from "../client-town-growth/client-town-growth.js";
 
@@ -25,9 +26,9 @@ export type PreviousTileSnapshot = { ownerId?: string; town?: Tile["town"] };
  * just happened — in that case we fall back to the pre-capture snapshot so
  * the popup still fires, just with a "destroyed" presentation.
  *
- * Shows the capture hero overlay for at most one town per batch (multi-town
- * batches are rare and a single celebratory popup is preferable to several
- * stacking instantly).
+ * Announces at most one town per batch (multi-town batches are rare). The
+ * first capture shows the full card; later ones mark the town's nameplate
+ * with a "!" that opens it (client-town-capture-pending.ts).
  */
 export const emitTownCaptureIfCaptured = (
   input: {
@@ -40,7 +41,7 @@ export const emitTownCaptureIfCaptured = (
     onJumpToTown: (x: number, y: number) => void;
     techIds?: readonly string[];
   },
-  deps: { showOverlay: (info: TownCaptureInfo) => void } = { showOverlay: showTownCaptureOverlay }
+  deps: { showOverlay: (info: TownCaptureInfo) => void } = { showOverlay: (info) => announceTownCapture(info) }
 ): void => {
   for (const update of input.tileUpdates) {
     const key = input.keyFor(update.x, update.y);

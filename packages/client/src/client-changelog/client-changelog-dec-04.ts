@@ -54,5 +54,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Muster capture labels like +50 manpower are now a badge sized to fit the whole label, on the 3D and 2D maps; the 3D −657 pop capture label uses the same badge",
       "Capturing a muster flag makes the manpower orb pulse green with a +50 MP chip; losing one shakes it red"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796416857488,
+    title: "Town captures no longer take over the screen",
+    why: "Every town you took opened a full-screen card in the middle of whatever you were doing.",
+    changes: [
+      "Only your first town capture opens the full card",
+      "After that, a captured town gets a pulsing ! on its map nameplate. Tap it to open the same card, with its stats and the Garrison now button",
+      "The ! goes once you open it or lose the town; the Not garrisoned tag stays until you garrison it"
+    ]
   }
 ];
