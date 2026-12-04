@@ -267,6 +267,26 @@ test("erases the account's Galaxy stipend payout ledger and keeps other accounts
   } finally { db.close(); }
 });
 
+test("keeps an open hosted sector's crowning but severs the account from it, other Houses untouched", () => {
+  const { db } = fixture();
+  try {
+    // Same columns as apps/realtime-gateway/src/sqlite-hosted-galaxy-crowning-store.ts.
+    const crowning = {
+      sectorId: "s-open", seasonId: "hosted-s-open", crownedAt: 10, endedAt: 11,
+      winner: { authUid: "auth-user-1", playerId: "sector-player-7", playerName: "Private name", objectiveId: "o", objectiveName: "Objective" },
+      galaxyTiers: [{ authUid: "auth-user-2", playerId: "sector-player-8", playerName: "Other player", tier: "OUTPOST" }]
+    };
+    db.exec("CREATE TABLE hosted_galaxy_crownings(sector_id TEXT PRIMARY KEY, crowning_json TEXT NOT NULL, after_season_sequence INTEGER NOT NULL, received_at INTEGER NOT NULL)");
+    db.prepare("INSERT INTO hosted_galaxy_crownings VALUES('s-open', ?, 3, 12)").run(JSON.stringify(crowning));
+    assert.equal(eraseAccountData(db, "receipt", { apply: true, now: 50 }).completed, true);
+    const stored = JSON.parse(db.prepare("SELECT crowning_json FROM hosted_galaxy_crownings").get().crowning_json);
+    assert.match(stored.winner.authUid, /^deleted-/);
+    assert.equal(stored.winner.playerName, "Deleted empire");
+    assert.equal(JSON.stringify(stored).includes("auth-user-1") || JSON.stringify(stored).includes("Private name"), false);
+    assert.deepEqual(stored.galaxyTiers[0], crowning.galaxyTiers[0]);
+  } finally { db.close(); }
+});
+
 test("every table the gateway and simulation create has exactly one erasure policy", () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const sources = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory()

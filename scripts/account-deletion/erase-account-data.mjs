@@ -34,7 +34,10 @@ export const SHARED_TABLES = new Set([
   "sovereign_siege_engine_strikes", "player_funnel_acquisition",
   // Per-House message threads (house-thread-store-sqlite.ts): the other House keeps its own messages and offers
   // against the replacement ID (its thread reads "a departed House"); the account's own rows go (OWN_ROWS_DELETED).
-  "social_house_thread_entries"
+  "social_house_thread_entries",
+  // Open hosted sectors' crownings, credited to the galaxy (sqlite-hosted-galaxy-crowning-store.ts): contest history
+  // like season_archive. The account's uid gets the replacement ID and its House name is removed; other Houses keep theirs.
+  "hosted_galaxy_crownings"
 ]);
 // Shared tables whose rows each have one author: a row the account wrote is deleted outright instead of rewritten.
 const OWN_ROWS_DELETED = new Map([["social_house_thread_entries", "from_player_id"]]);
