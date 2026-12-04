@@ -14,8 +14,20 @@ import type { LostTile } from "../lost-tile-memory/lost-tile-memory.js";
  */
 export type { ExploredTilesStore };
 
-/** A player's fog memory for the subscribe reply: explored tiles, and who took the land they lost (lost-tile-memory.ts). */
-export type FogMemory = { exploredTiles: ReturnType<ExploredTilesStore["encodedFor"]>; lostTiles: LostTile[] };
+/**
+ * Stamped live on each subscribe reply: explored tiles, who took the land they lost (lost-tile-memory.ts), and
+ * whether the House holds no land, with why (runtime-player-state-update.ts landlessCause). Without `landless` a
+ * House knocked out while offline signed in to "Map sync stalled": only PLAYER_UPDATE carried it (playtest run 6).
+ */
+export type FogMemory = {
+  exploredTiles: ReturnType<ExploredTilesStore["encodedFor"]>;
+  lostTiles: LostTile[];
+  landless: boolean;
+  /** Empty unless landless; always sent so it overwrites a cause the subscribe cache merged earlier. */
+  landlessCause: { fellToPlayerId?: string; withdrawn?: true };
+};
+/** Built per reply in runtime-subscribe-stamp.ts; re-exported for runtime.ts, which is over the file-line cap. */
+export { fogMemoryForPlayer } from "./runtime-subscribe-stamp.js";
 
 /** Per-player fog memory sized to the world, saved in snapshots (explored-tiles-store.ts). */
 export const createRuntimeExploredTilesStore = (): ExploredTilesStore => new ExploredTilesStore(WORLD_WIDTH, WORLD_HEIGHT);

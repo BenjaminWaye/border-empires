@@ -77,5 +77,14 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The Towns list notes \"Captured: open for report\" on that town; its row opens the card too",
       "The offer goes once you open it or lose the town; the Not garrisoned tag stays until you garrison it"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796380119408,
+    title: "Your empire fell, on sign-in too",
+    why: "A House knocked out while its player was offline still signed in to \"Map sync stalled\" under the \"Your empire fell\" card.",
+    changes: [
+      "Signing in with no land left goes straight to the \"Your empire fell\" card, already naming who took your land"
+    ]
   }
 ];

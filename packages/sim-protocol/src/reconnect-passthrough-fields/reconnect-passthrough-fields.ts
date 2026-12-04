@@ -92,6 +92,9 @@ export const RECONNECT_PASSTHROUGH_FIELDS = {
   logisticsThroughputPerMinute: numberField("logisticsThroughputPerMinute"),
   wonderLastFreeRushBuyAt: numberField("wonderLastFreeRushBuyAt"),
   manifestGoldDiscount: numberField("manifestGoldDiscount"),
+  // A knocked-out House logging in: without it the client waited for chunks that never come ("Map sync stalled").
+  landless: presentField("landless"),
+  landlessCause: presentField("landlessCause"),
   relicMapHints: presentField("relicMapHints"),
   guideTownLead: presentField("guideTownLead"),
   guideCampLead: presentField("guideCampLead"),
