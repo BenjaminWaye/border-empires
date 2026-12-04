@@ -266,8 +266,8 @@ export const createInitialState = () => ({
   latestSettleTargetKey: "",
   optimisticTileSnapshots: new Map<string, Tile | undefined>(),
   captureAlert: undefined as { title: string; detail: string; fromFeed?: boolean; until: number; tone: "error" | "warn"; manpowerLoss?: number; focusX?: number; focusY?: number; actionLabel?: string; openPanel?: "charges" | "integrity"; timeout?: boolean } | undefined,
-  /** Good news (a won fight, a claimed tile): never drawn as a card, kept only so the battle screen can read a win. */
-  goodNewsAlert: undefined as { title: string; detail: string; until: number; tone: "success"; manpowerLoss?: number; focusX?: number; focusY?: number } | undefined,
+  /** Never drawn as a card; the battle screen reads a fight's result here: every win, and a loss its map marker reports. */
+  offCardAlert: undefined as { title: string; detail: string; until: number; tone: "success" | "warn"; manpowerLoss?: number; focusX?: number; focusY?: number } | undefined,
   settlementRepairDiagnosticKey: "" as string,
   leaderboard: {
     overall: [] as LeaderboardOverallEntry[],

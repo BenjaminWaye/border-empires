@@ -1,6 +1,6 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { combatResultLostOrigin, focusFromAlert } from "../client-alerts/client-alerts.js";
+import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
@@ -15,10 +15,58 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   return msg.attackerWon ? "Victory" : "Beaten back";
 };
 
+/**
+ * A lost fight with a "Beaten back" marker on its tile reports there, not on the alert card that covered the
+ * map on top of it (owner, 2026-12-04); a lost launch tile is part of that same defeat and gets no marker of its
+ * own. The tile to mark, or undefined for anything that keeps its card. Its feed entry must be feedOnly, or
+ * the feed mirror (client-feed-alert-surface.ts) puts the card back.
+ */
+export const markerReportedLossTarget = (
+  msg: Record<string, unknown>,
+  defenderOwnerId: string | undefined,
+  alert: { tone: "success" | "warn" }
+): { x: number; y: number } | undefined => {
+  const target = msg.target as { x: number; y: number } | undefined;
+  return alert.tone === "warn" && target && combatResultMarkerLabel(msg, defenderOwnerId) ? target : undefined;
+};
+
+/**
+ * Marks the loss on its tile. A fight the player launched is also recorded off-card for the battle screen; a
+ * flag's own auto-fire is not, so it cannot take that one slot from a fight the player is watching.
+ */
+const reportCombatLossOnMap = (
+  state: Partial<Pick<ClientState, "offCardAlert">>,
+  target: { x: number; y: number },
+  alert: CombatReportAlert,
+  flagAutoFire: boolean
+): void => {
+  if (!flagAutoFire) recordOffCardAlert(state, alert.title, alert.detail, "warn", alert.manpowerLoss, target);
+  showActionMarker(target.x, target.y, "Beaten back");
+};
+
+/** A predicted fight's result as it is finalized (client-action-flow.ts): the feed, then its marker or card. */
+export const announcePredictedCombatOutcome = (
+  state: FeedMutableState & Pick<ClientState, "capture"> & Partial<Pick<ClientState, "offCardAlert">>,
+  msg: Record<string, unknown>,
+  targetOwnerBefore: string | undefined,
+  alert: CombatReportAlert,
+  deps: { showCaptureAlert: (title: string, detail: string, tone: "success" | "warn", manpowerLoss?: number) => void }
+): void => {
+  const fromMuster = Boolean(state.capture?.fromMusterAdvance);
+  const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : targetOwnerBefore;
+  const lossTarget = markerReportedLossTarget(msg, defenderOwnerId, alert);
+  pushFeedEntry(state, {
+    text: alert.detail, type: "combat", severity: alert.tone === "success" ? "success" : fromMuster ? "info" : "warn",
+    at: Date.now(), ...(lossTarget ? { feedOnly: true } : {})
+  });
+  if (lossTarget) reportCombatLossOnMap(state, lossTarget, alert, fromMuster);
+  else if (!fromMuster) deps.showCaptureAlert(alert.title, alert.detail, alert.tone, alert.manpowerLoss);
+};
+
 type CombatFeedEntry = {
   title: string; text: string; type: "combat"; severity: "success" | "warn"; at: number;
   focusX?: number; focusY?: number; actionLabel?: string;
-  /** Flag-driven fights report via muster combat reports, never the alert card. */
+  /** Never mirrored onto the alert card: flag fights (muster combat reports) and losses their map marker reports. */
   feedOnly?: true;
 };
 interface CombatNotificationDeps {
@@ -62,21 +110,25 @@ export const notifyCombatResult = (
   );
   const silentExpandSuccess = Boolean(state.capture?.silent && msg.attackType === "EXPAND" && resultAlert.tone === "success");
   if (flagKey) recordMusterCombatReport(state, msg, flagKey, resultAlert);
-  // A flag fight that cost the tile it launched from interrupts like a manual one: otherwise the only sign was the
-  // "Under attack · 1 tile lost" banner, with no reason (2026-11-28 playtest).
-  // Only the flag's own auto-fire stays in the feed: a manual attack the flag paid for still gets its card.
+  // A flag fight that cost the tile it launched from interrupts like a manual one (2026-11-28 playtest): when it
+  // was a defended fight, that is now its "Beaten back" marker (owner, 2026-12-04), else the card.
+  // Only the flag's own auto-fire that kept its launch tile stays in the feed.
   const quiet = Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId) && !combatResultLostOrigin(msg);
+  const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : context.targetTileBefore?.ownerId;
+  const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId);
+  const lossTarget = markerReportedLossTarget(msg, defenderOwnerId, resultAlert);
   if (!predictedAlreadyShown && !silentExpandSuccess && firstShowingOfCombatResult(state, msg.commandId)) {
     deps.appendFeedEntry({
       title: resultAlert.title, text: resultAlert.detail, type: "combat",
-      severity: resultAlert.tone === "success" ? "success" : "warn", at: Date.now(), ...(quiet ? { feedOnly: true } : {}),
+      severity: resultAlert.tone === "success" ? "success" : "warn", at: Date.now(), ...(quiet || lossTarget ? { feedOnly: true } : {}),
       ...(typeof resultAlert.focusX === "number" && typeof resultAlert.focusY === "number"
         ? { focusX: resultAlert.focusX, focusY: resultAlert.focusY, actionLabel: resultAlert.actionLabel ?? "Center" } : {})
     });
-    if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
-    const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : context.targetTileBefore?.ownerId;
-    const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId);
-    if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
+    if (lossTarget) reportCombatLossOnMap(state, lossTarget, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
+    else {
+      if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
+      if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
+    }
   }
   return { resultAlert, resultTargetKey };
 };
