@@ -60,17 +60,19 @@ everywhere.
    neutral by `campId`, with no flood fill; the House-wide encirclement pass
    skips Planetary Defense land. A tile cut off from its camp mid-territory,
    or won by a camp that has already fallen, is released the same way.
-5. **New camps come only from towns and docks.** When Planetary Defense
-   captures a **town or a dock**, neutral or a House's, that tile becomes a
-   new camp (SETTLED, its own new `campId`). Nothing else creates a camp, and a
-   destroyed camp never comes back, so the force shrinks over a season as
-   Houses clear it. At most **100 camps** (`MAX_BARBARIAN_TILES` is repurposed
-   as the camp cap); at the cap a captured town or dock becomes FRONTIER. There
+5. **No new camps.** Camps stay on the tiles world gen gave them (owner
+   decision 2026-12-04, "the camp is moving"): everything Planetary Defense
+   captures, a **town or dock** included, becomes FRONTIER of the camp it came
+   from. Until then a captured town or dock founded a new camp, which players
+   read as a camp jumping to a new tile. Nothing creates a camp after boot, and
+   a destroyed camp never comes back, so the force shrinks over a season as
+   Houses clear it. `MAX_PLANETARY_DEFENSE_CAMPS` (100) now only caps the boot
+   conversion of pre-camp land (`camp-migration.ts`). There
    is no cap on total tiles, but **each camp holds at most 20 tiles**
    (`MAX_PLANETARY_DEFENSE_CAMP_TILES`, camp included; added 2026-11-21 after
    camps swamped the map): a full camp stops expanding and stops attacking
-   frontier. It still raids a House's garrisoned land (raid limit, rule 8) and
-   takes towns and docks only while they found new camps (below the camp cap).
+   frontier. It still raids a House's garrisoned land (raid limit, rule 8); a
+   town or dock counts against the 20 like any other tile.
    The progress / multiply rule is removed.
 6. **One action per camp at a time, then a rest.** Each camp (the camp and
    its tiles) rests `PLANETARY_DEFENSE_EXPAND_REST_MS` (60 s) after an ATTACK or
@@ -233,10 +235,9 @@ posting and the worker-side barbarian tile copy are gone.
 
 - Worldgen seeds 30 single tiles at least 4 apart and 12+ from spawns
   (`season-barbarian-seed.ts`), so a season starts with about 30 camps.
-- Camps will go for towns and docks next to their land. A camp beside a cluster
-  of neutral towns can chain new camps quickly; watch the early-season camp
-  count on staging.
-- Taking a House's town makes a camp inside that House's land. The House's
+- Camps still prefer towns and docks next to their land, but since 2026-12-04
+  taking one only adds frontier, so camps no longer chain.
+- Taking a House's town makes it that camp's frontier. The House's
   cut-off frontier goes neutral, not to Planetary Defense (barbarian pockets
   already go neutral).
 

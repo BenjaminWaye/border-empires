@@ -2,8 +2,9 @@
 
 // Planetary Defense camps (docs/planetary-defense-camps-plan.md). A camp is a
 // SETTLED Planetary Defense tile; its land is FRONTIER carrying its campId.
-// New camps come only from captured towns and docks, up to this many; at the
-// cap a captured town or dock becomes plain FRONTIER. There is no cap on the
+// Camps never move or multiply: every capture, town and dock included, is
+// FRONTIER of its camp (2026-12-04). This caps only the boot conversion of
+// pre-camp land (camp-migration.ts). There is no cap on the
 // total number of Planetary Defense tiles, only per camp (below).
 export const MAX_PLANETARY_DEFENSE_CAMPS = 100;
 // A camp rests this long after a REFUSED command before it may act again: it did
@@ -18,8 +19,7 @@ export const BARBARIAN_TILE_REST_MS = 15_000;
 // of holding what it took.
 export const PLANETARY_DEFENSE_EXPAND_REST_MS = 60_000;
 // A camp holding this many tiles, its camp included, stops expanding and stops
-// attacking frontier. It still raids garrisoned House land (raid-limited) and
-// takes towns and docks while they found new camps (below MAX_PLANETARY_DEFENSE_CAMPS).
+// attacking frontier. It still raids garrisoned House land (raid-limited).
 export const MAX_PLANETARY_DEFENSE_CAMP_TILES = 20;
 // Faction-wide budget of barbarian ATTACKS started per rolling minute (all
 // camps on the map combined). Attacks are the expensive action (~15ms main

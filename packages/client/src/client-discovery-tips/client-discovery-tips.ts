@@ -63,7 +63,7 @@ export const DISCOVERY_TIPS: Record<DiscoveryTipId, DiscoveryTipDef> = {
   BARBARIAN: {
     id: "BARBARIAN",
     title: "Insurgents Discovered!",
-    body: "Insurgents are the planet's own defense forces that survived the Court's purge of this world. They hold out in fortified camps, picket the land around them (marked with a raised fist) and raid your empire. Attack and clear their tiles to earn Coin. They cannot raise new troops, so every camp you take is gone for good, but a town or harbour they seize becomes a new camp."
+    body: "Insurgents are the planet's own defense forces that survived the Court's purge of this world. They hold out in fortified camps, picket the land around them (marked with a raised fist) and raid your empire. Attack and clear their tiles to earn Coin. They cannot raise new troops, so every camp you take is gone for good. A town or harbour they seize only joins the land around their camp."
   },
   FOOD: {
     id: "FOOD",

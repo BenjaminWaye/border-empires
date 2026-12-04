@@ -25,7 +25,7 @@ const SECTIONS: ReadonlyArray<{ title: string; body: string }> = [
   },
   {
     title: "Beating them",
-    body: "Take their camp and the land around it falls away. They cannot raise new garrisons, so every camp you take is gone for good, and with Pacification Routines each one pays a Coin bounty. Guard your towns and harbours: one they seize becomes a new camp."
+    body: "Take their camp and the land around it falls away. They cannot raise new garrisons, so every camp you take is gone for good, and with Pacification Routines each one pays a Coin bounty. Their camps never move: a town or harbour they seize only joins the land around a camp."
   }
 ];
 

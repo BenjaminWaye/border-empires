@@ -149,7 +149,7 @@ describe("Planetary Defense captures", () => {
     expect(runtime.barbarianStateSizes()).toMatchObject({ camps: 0, tiles: 0 });
   });
 
-  it("a fight that started on a pre-2026-12-04 lock still reports the capture as frontier", async () => {
+  it("taking a dock keeps one camp, and the fight reports the dock as frontier", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const { runtime, resolve, tile } = buildRuntime(
       [camp(10, 10), { x: 10, y: 11, ownerId: "player-1", ownershipState: "SETTLED", dockId: "d1" }, { x: 30, y: 30, ownerId: "player-1", ownershipState: "SETTLED" }],
