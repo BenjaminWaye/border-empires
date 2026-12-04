@@ -37,13 +37,13 @@
   min-height: 300px;
   overflow: hidden;
   border: 1px solid var(--sl-edge, #5a4828);
-  background:
-    radial-gradient(circle at 50% 50%, rgba(217, 178, 92, 0.16) 0, rgba(217, 178, 92, 0) 22%),
-    radial-gradient(circle at 50% 50%, #141019 0, #08070a 70%);
+  /* No glow of its own at the centre: the Core marker carries it and moves when the map is zoomed or panned. */
+  background: radial-gradient(circle at 50% 50%, #141019 0, #08070a 70%);
 }
 
 .sector-map-core {
   position: absolute;
+  box-shadow: 0 0 60px 30px rgba(217, 178, 92, 0.12);
   left: 50%;
   top: 50%;
   width: 56px;

@@ -18,7 +18,7 @@ export type SectorMapLayerInput = {
 };
 
 /** Open sectors drawn alone show their name only while few are in view; more would bury the map in labels. */
-export const OPEN_LABELS_MAX = 12;
+export const OPEN_LABELS_MAX = 4;
 
 const markerClass = (row: SectorListRow, selected: boolean): string =>
   ["sector-map-marker", row.key === "public" ? "is-public" : !isPinnedSectorRow(row) ? "is-open" : "is-hosted", row.full ? "is-full" : "", row.here ? "is-here" : "", selected ? "is-selected" : ""]
