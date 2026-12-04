@@ -25,8 +25,9 @@ What this plan does not reopen (all in [`gdd.md`](gdd.md) §6 and §8):
   difficulty is high, and is always shown, never skipped (decided 2026-11-27).
 - A full sector (every House place taken, or no viable landing site) is greyed
   out; if none has room, or the player chose to wait, they can fund a new one.
-- Waiting does not reserve a place. Hosted sectors are web only, private
-  (unlisted, members only) and closed to guests.
+- Waiting does not reserve a place. Hosted sectors are web only. A private
+  one is unlisted, members only and closed to guests; an open one (the default
+  since 2026-12-04, §8) is listed and anyone may land, guests included.
 - Money never buys power.
 
 ## 2. What exists today
@@ -89,9 +90,9 @@ site left" / "Full: every House place is taken"), matching the list today.
 
 | Player | What they get |
 |---|---|
-| Any player, only one sector available (public only: guests, the apps, flag off, or no hosted sectors) | **No map.** The join card and waiting screen stay exactly as PR 3055 ships them. A map with one world adds a tap and nothing to choose. |
+| Any player, only one sector available (public only: the apps, flag off, or no hosted sectors) | **No map.** The join card and waiting screen stay exactly as PR 3055 ships them. A map with one world adds a tap and nothing to choose. |
 | Signed-in web player with two or more sectors available | The Sector Map in place of the sector list (§5). |
-| Guest | Public sector only (guests cannot join hosted sectors, Q8), so no map. |
+| Guest | The public sector and open hosted sectors (§8); private hosted sectors stay closed to guests (Q8). |
 | The apps | Public sector only until native hosted support (Q15), so no map. When that ships, the map comes with it; funding stays off in the apps. |
 | Duke (holds a Planet) | As above, plus, in phase 4, running contests drawn in Space View. |
 
@@ -361,6 +362,15 @@ Each listing item carries the sector's `wsUrl`, and the client's
 `enterOpenSector` stores only that address (no ticket, no call to the hosting
 service) and loads `/?sector=<id>`. Nothing shows it to players yet.
 
+Deploy order: a new sector server runs production's release, not
+sector-control's, so production must carry this gateway change before
+sector-control lists any open sector. Otherwise the server ignores
+`HOSTED_SECTOR_VISIBILITY`, still asks for a ticket, and every landing from
+the map is refused. Open owner question: guest seats equal the House places,
+and a hosted sector never rolls over, so throwaway guest accounts could fill
+an open sector for its whole life; the public sector has the same caps but
+resets each season.
+
 **Built (2026-12-04): the clustered galaxy map** (`client-sector-map-clusters.ts`,
 `-layer.ts`, `client-sector-list/client-open-sector-listing.ts`). The Sector
 Map reads `/hosting/listing?limit=1000` (no sign-in, so guests see it) and
@@ -374,8 +384,16 @@ An open sector's card offers **Land here** (listing items now carry
 `seasonId`), which stores its address and reloads onto it (open landing,
 above). Client load test at 1,000 open sectors
 (`client-sector-map-galaxy.test.ts`): one draw puts under 60 markers in the
-page and takes a few milliseconds; every zoom step redraws in well under
-50 ms; every one of the 1,000 is reachable by tapping clusters within 12 taps.
+page (57 measured; 27 on a phone); every zoom step redraws only the markers,
+never more than the box's cells; every one of the 1,000 is reachable by
+tapping clusters within 12 taps. Bounds, not stopwatch times, so the test
+cannot flake on a loaded CI runner. UI review (2026-12-04): clusters group in
+real pixels (a cell is at least 64px) and never overlap on a phone; the map
+stays square (card below it up to 900px wide); the zoom bar sits above the
+map; the map is one tab stop with arrow keys between markers; clusters say
+how many sectors have room. The wheel zooms about the cursor in proportion to
+its travel. Without the map, the list names at most 8 open sectors and
+counts the rest.
 Not yet: an open sector's card shows no Current Standings (they are on
 `/hosting/listing/:sectorId`, not fetched yet), and the map has no filters
 (the listing's `hasRoom`, `mapStyle` are unused).
@@ -384,6 +402,12 @@ Not built yet, in order:
 
 1. ~~Open landing~~ (built above).
 2. **The order-form choice** (Open preselected) and the server accepting it.
+   **Built 2026-12-04:** the form's "Who can land" (Open preselected, "Fixed
+   once paid"); `POST /hosting/orders` and `/hosting/funding-bars` take
+   `visibility: "open" | "private"`, refuse anything else, and treat a request
+   without one (a client from before the choice) as private, so a sector is
+   never listed unless its buyer chose that. "My sectors" rows say Open or
+   Private.
 3. **Galaxy credit**: an open sector's crowning sent to the main gateway's
    galaxy stores.
 4. ~~**The clustered galaxy map**~~ (built above).

@@ -16,6 +16,7 @@ import { landFromIntent, sectorTargetOf } from "./client-sector-land-intent/clie
 import { sectorMapShown } from "./client-sector-map/client-sector-map-model.js";
 import { renderSectorMapJoin } from "./client-sector-map/client-sector-map-join.js";
 import { resetSectorMapView } from "./client-sector-map/client-sector-map-html.js";
+import { appendJoinAccountFooter } from "./client-join-season-account/client-join-season-account.js";
 
 type JoinSeasonOverlayDeps = {
   state: Pick<
@@ -27,6 +28,7 @@ type JoinSeasonOverlayDeps = {
     | "joinSeasonWaiting"
     | "authIsGuest"
     | "authEmail"
+    | "authUserLabel"
     | "leaderboard"
     | "playerColors"
     | "me"
@@ -57,6 +59,8 @@ type JoinSeasonOverlayDeps = {
   /** The main gateway's WebSocket URL; with it the card lists the running Sector Contests (client-sector-list/). */
   wsUrl?: string;
   pushFeed?: ((message: string, type: FeedType, severity?: FeedSeverity) => void) | undefined;
+  /** Settings' log out; the card hides the HUD, so it offers Switch account itself (client-join-season-account/). */
+  logOut?: (() => void) | undefined;
 };
 
 const formatCountdown = (remainingMs: number): string => {
@@ -185,8 +189,10 @@ const computeRenderKey = (state: JoinSeasonOverlayDeps["state"], visible: boolea
         state.seasonPending ? null : [state.seasonStartedAt, state.singleContest, state.joinSeasonClosedMessage, state.joinSeasonPending ? null : state.sectorListRows, state.sectorMapSelectedKey],
         // The waiting view (client-join-season-waiting/) and its email line.
         state.joinSeasonWaiting
-          ? [state.authIsGuest, state.authEmail, getEmailNotificationPrefs().seasonStart, waitingStandingsKey(state)]
-          : null
+          ? [getEmailNotificationPrefs().seasonStart, waitingStandingsKey(state)]
+          : null,
+        // Who is signed in: the waiting view's email line and every branch's account footer.
+        [state.authIsGuest, state.authEmail, state.authUserLabel]
       ]);
 
 // The waiting view's standings change with every leaderboard push; only what it draws counts.
@@ -252,6 +258,7 @@ const setSeasonLobbyFullscreen = (active: boolean): void => {
 // player automatically and only shows a short "joining" card.
 export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   const { state, overlayEl, renderHud, joinSeason, redeployHouse = () => false } = deps;
+  const addAccountFooter = (): void => appendJoinAccountFooter(overlayEl, state, deps.logOut);
   // Profile setup (name/color) must complete before the join-season overlay
   // ever takes over the screen -- a brand-new player needs both a name and a
   // tile color before joining a season and appearing in its roster. Without
@@ -327,6 +334,8 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     `;
 
     bindSeasonLobbyPanel({ overlayEl });
+    // Not while the countdown auto-retry join is in flight, as on the running-contest card.
+    if (!state.joinSeasonPending) addAccountFooter();
     clearCountdownTimer();
     const tick = (): void => {
       const countdownEl = overlayEl.querySelector("#join-season-countdown") as HTMLElement | null;
@@ -368,6 +377,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   if (state.joinSeasonClosedMessage) {
     paint(joinClosedHtml(state.joinSeasonClosedMessage, listHtml));
     bindDismiss(overlayEl, "#join-season-close", state, renderHud);
+    addAccountFooter();
     return;
   }
   const landDisabled = sectorRows.some((row) => row.here && row.noLandingSite);
@@ -387,6 +397,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     }));
     bindJoinWaiting(overlayEl, { renderHud });
     bindConfirm(overlayEl, state, joinSeason, renderHud);
+    addAccountFooter();
     return;
   }
   if (state.joinSeasonPending) armJoinPendingWatchdog(deps);
@@ -411,4 +422,5 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   }
 
   bindConfirm(overlayEl, state, joinSeason, renderHud);
+  if (!joining) addAccountFooter();
 };

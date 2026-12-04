@@ -65,6 +65,16 @@ describe("Hetzner server provider", () => {
     expect(hetzner.records.get("s-abc")).toBe("203.0.113.1");
   });
 
+  it("passes an open sector's visibility into its cloud-init, and leaves a private one ticket-only", async () => {
+    const hetzner = fakeHetzner();
+    const provider = createHetznerServerProvider(hetzner.api, CONFIG);
+    await provider.createServer({ sectorId: "s-open", options: OPTIONS, visibility: "open" });
+    await provider.createServer({ sectorId: "s-priv", options: OPTIONS });
+    const userData = (name: string): string => String(hetzner.calls.find((call) => call.method === "POST" && call.path === "/servers" && call.body?.name === name)?.body?.user_data);
+    expect(userData("s-open")).toContain("HOSTED_SECTOR_VISIBILITY=open");
+    expect(userData("s-priv")).not.toContain("HOSTED_SECTOR_VISIBILITY");
+  });
+
   it("never makes a second server for a sector, even after a restart mid-creation", async () => {
     const hetzner = fakeHetzner();
     const provider = createHetznerServerProvider(hetzner.api, CONFIG);

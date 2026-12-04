@@ -13,7 +13,7 @@ vi.mock("firebase/app", () => ({
 }));
 vi.mock("firebase/auth", () => ({
   GoogleAuthProvider: vi.fn(function GoogleAuthProviderMock(this: unknown) {
-    return this;
+    return Object.assign(this as object, { setCustomParameters: vi.fn() });
   }),
   OAuthProvider: vi.fn(function OAuthProviderMock(this: unknown) {
     return Object.assign(this as object, { addScope: vi.fn(), setCustomParameters: vi.fn() });

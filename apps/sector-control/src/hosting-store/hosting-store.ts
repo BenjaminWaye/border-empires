@@ -58,7 +58,7 @@ export type SectorRecord = {
   /**
    * "open": listed for every player on the Sector Map and joinable without an invite
    * (owner decision 2026-11-30, docs/sector-map-plan.md §8). Absent means private: members only,
-   * as every hosted sector is until open landing is built; no order sets it yet.
+   * the host's choice on the order form (open is preselected); fixed once paid.
    */
   visibility?: "open";
 };
