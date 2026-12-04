@@ -8,6 +8,7 @@ export const GALAXY_SECTOR_MAP_ENTRY: Omit<ClientChangelogEntry, "createdAt"> = 
     "Open sectors appear on the Sector Map, grouped into clusters that split as you zoom in",
     "Zoom with + and −, the mouse wheel or a tap on a cluster; drag to pan; Fit shows the whole galaxy",
     "Land here on an open sector's card takes you straight there, guests included",
-    "Arrow keys move between sectors; a cluster says how many of its sectors have room"
+    "Arrow keys move between sectors; a cluster says how many of its sectors have room",
+    "The wheel zooms where you point, in proportion to how far it turns"
   ]
 };

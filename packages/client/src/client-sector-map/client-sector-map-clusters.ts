@@ -136,6 +136,35 @@ export const sectorMapMarks = (
 /** Zooms by a factor about the view's centre (the + and − buttons, the mouse wheel). */
 export const zoomView = (view: SectorMapView, factor: number): SectorMapView => clampView({ ...view, zoom: view.zoom * factor });
 
+/**
+ * Zooms by a factor about a point of the box (percent), which stays under the cursor: the mouse wheel
+ * zooms where the player points, not about the centre.
+ */
+export const zoomViewAt = (view: SectorMapView, factor: number, leftPercent: number, topPercent: number): SectorMapView => {
+  const next = clampView({ ...view, zoom: view.zoom * factor });
+  if (next.zoom === 1) return next;
+  const gx = view.x + (leftPercent - 50) / (view.zoom * SECTOR_MAP_RIM_PERCENT);
+  const gy = view.y + (topPercent - 50) / (view.zoom * SECTOR_MAP_RIM_PERCENT);
+  return clampView({ zoom: next.zoom, x: gx - (leftPercent - 50) / (next.zoom * SECTOR_MAP_RIM_PERCENT), y: gy - (topPercent - 50) / (next.zoom * SECTOR_MAP_RIM_PERCENT) });
+};
+
+/** Pixels of wheel travel that double (or halve) the zoom. */
+const WHEEL_PX_PER_DOUBLING = 300;
+/** Wheel lines and pages in pixels (WheelEvent.deltaMode 1 and 2). */
+const WHEEL_LINE_PX = 16;
+const WHEEL_PAGE_PX = 400;
+
+/**
+ * The zoom factor for one wheel event, in proportion to how far the wheel moved: a trackpad's many small
+ * events add up to a smooth zoom instead of each stepping ×1.5. A horizontal or empty event zooms nothing (1).
+ * One event never more than doubles or halves the zoom.
+ */
+export const wheelZoomFactor = (deltaX: number, deltaY: number, deltaMode: number): number => {
+  if (deltaY === 0 || Math.abs(deltaX) > Math.abs(deltaY)) return 1;
+  const px = deltaY * (deltaMode === 1 ? WHEEL_LINE_PX : deltaMode === 2 ? WHEEL_PAGE_PX : 1);
+  return Math.min(2, Math.max(0.5, 2 ** (-px / WHEEL_PX_PER_DOUBLING)));
+};
+
 /** Pans by a drag of dx, dy percent of the box. */
 export const panView = (view: SectorMapView, dxPercent: number, dyPercent: number): SectorMapView =>
   view.zoom === 1 ? view : clampView({ ...view, x: view.x - dxPercent / (view.zoom * SECTOR_MAP_RIM_PERCENT), y: view.y - dyPercent / (view.zoom * SECTOR_MAP_RIM_PERCENT) });

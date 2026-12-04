@@ -8,7 +8,7 @@
 // the card's Land now is a few Tabs away instead of fifty; the arrow keys move
 // between markers by where they are on screen; + and − zoom. The map measures
 // itself so clusters are grouped in real pixels (clusterCellPercent).
-import { clampView, FIT_VIEW, panView, zoomView, type SectorMapView } from "./client-sector-map-clusters.js";
+import { clampView, FIT_VIEW, panView, wheelZoomFactor, zoomView, zoomViewAt, type SectorMapView } from "./client-sector-map-clusters.js";
 import { sectorMapLayerHtml, type SectorMapLayerInput } from "./client-sector-map-layer.js";
 
 const views = new WeakMap<HTMLElement, SectorMapView>();
@@ -34,7 +34,6 @@ const readTarget = (value: string | undefined): SectorMapView | undefined => {
 
 /** A press that moves this far (pixels) is a pan, and the tap it ends in selects nothing. */
 const DRAG_THRESHOLD_PX = 5;
-const WHEEL_ZOOM_STEP = 1.5;
 /** A re-measure smaller than this (pixels) does not regroup the map. */
 const RESIZE_TOLERANCE_PX = 8;
 
@@ -71,6 +70,49 @@ const moveFocus = (from: HTMLElement | undefined, to: HTMLElement): void => {
 };
 
 /**
+ * The mouse wheel zooms about the cursor; a primary-button drag pans. A drag captures the pointer once it
+ * moves, so it keeps panning off the map's edge; capturing on press would send a plain tap's click to the
+ * map instead of the marker. `onRelease(moved)`: whether the press was a drag, whose click selects nothing.
+ */
+const bindPointerZoomAndPan = (map: HTMLElement, host: HTMLElement, setView: (view: SectorMapView) => void, onRelease: (moved: boolean) => void): void => {
+  let press: { id: number; x: number; y: number; moved: boolean } | undefined;
+  map.addEventListener("wheel", (event) => {
+    const factor = wheelZoomFactor(event.deltaX, event.deltaY, event.deltaMode);
+    if (factor === 1) return;
+    event.preventDefault();
+    const rect = map.getBoundingClientRect();
+    const left = rect.width > 0 ? ((event.clientX - rect.left) / rect.width) * 100 : 50;
+    const top = rect.height > 0 ? ((event.clientY - rect.top) / rect.height) * 100 : 50;
+    setView(zoomViewAt(sectorMapViewFor(host), factor, left, top));
+  }, { passive: false });
+  map.addEventListener("pointerdown", (event) => {
+    // A new press starts clean: a touch pan is not followed by a click, so the last drag's flag must not
+    // swallow this tap. Other buttons and a second finger do not pan.
+    onRelease(false);
+    if (event.button !== 0 || !event.isPrimary) return;
+    press = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+  });
+  map.addEventListener("pointermove", (event) => {
+    if (!press || event.pointerId !== press.id) return;
+    const rect = map.getBoundingClientRect();
+    const dx = event.clientX - press.x;
+    const dy = event.clientY - press.y;
+    if (!press.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+    if (rect.width <= 0 || rect.height <= 0) return;
+    if (!press.moved && !map.hasPointerCapture?.(event.pointerId)) map.setPointerCapture?.(event.pointerId);
+    press = { ...press, x: event.clientX, y: event.clientY, moved: true };
+    setView(panView(sectorMapViewFor(host), (dx / rect.width) * 100, (dy / rect.height) * 100));
+  });
+  const release = (event: PointerEvent): void => {
+    if (!press || event.pointerId !== press.id) return;
+    onRelease(press.moved);
+    press = undefined;
+  };
+  map.addEventListener("pointerup", release);
+  map.addEventListener("pointercancel", release);
+};
+
+/**
  * Binds one render's map: one listener each on this render's screen element (a new element every render,
  * so listeners never pile up).
  */
@@ -95,7 +137,6 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
     boxSizes.set(host, px);
     redraw();
   };
-  let press: { x: number; y: number; moved: boolean } | undefined;
   let suppressClick = false;
   screen.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
@@ -115,6 +156,8 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
     else if (zoom === "fit") setView(FIT_VIEW);
   });
   if (!map || !layer) return;
+  // Only a map with open sectors on it zooms (it alone draws the zoom bar); the rest still moves by arrow keys.
+  const zoomable = screen.querySelector("[data-sector-map-zoom]") !== null;
   map.addEventListener("keydown", (event) => {
     if (event.key in DIRECTIONS) {
       const current = event.target instanceof HTMLElement && event.target.matches("[data-sector-map-mark]") ? event.target : undefined;
@@ -124,33 +167,11 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
       if (next) moveFocus(current, next);
       return;
     }
+    if (!zoomable) return;
     if (event.key === "+" || event.key === "=") setView(zoomView(sectorMapViewFor(host), 2));
     else if (event.key === "-" || event.key === "_") setView(zoomView(sectorMapViewFor(host), 0.5));
   });
-  map.addEventListener("wheel", (event) => {
-    event.preventDefault();
-    setView(zoomView(sectorMapViewFor(host), event.deltaY < 0 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP));
-  }, { passive: false });
-  map.addEventListener("pointerdown", (event) => {
-    press = { x: event.clientX, y: event.clientY, moved: false };
-  });
-  map.addEventListener("pointermove", (event) => {
-    if (!press) return;
-    const rect = map.getBoundingClientRect();
-    const dx = event.clientX - press.x;
-    const dy = event.clientY - press.y;
-    if (!press.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
-    if (rect.width <= 0 || rect.height <= 0) return;
-    press = { x: event.clientX, y: event.clientY, moved: true };
-    setView(panView(sectorMapViewFor(host), (dx / rect.width) * 100, (dy / rect.height) * 100));
-  });
-  const release = (): void => {
-    suppressClick = press?.moved === true;
-    press = undefined;
-  };
-  map.addEventListener("pointerup", release);
-  map.addEventListener("pointercancel", release);
-  map.addEventListener("pointerleave", () => { press = undefined; });
+  if (zoomable) bindPointerZoomAndPan(map, host, setView, (moved) => { suppressClick = moved; });
   measure();
   if (typeof ResizeObserver === "undefined") return;
   const observer = new ResizeObserver(() => {
