@@ -7,7 +7,7 @@
 import type { StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import { anySectorOpen, type SectorListRow } from "../client-sector-list/client-sector-list.js";
 import { sectorCardHtml } from "./client-sector-map-card.js";
-import { bindSectorMap, sectorMapHtml } from "./client-sector-map-html.js";
+import { bindSectorMap, sectorMapHtml, sectorMapBoxPxFor, sectorMapViewFor } from "./client-sector-map-html.js";
 import { selectedSectorRow } from "./client-sector-map-model.js";
 
 export type SectorMapJoinInput = {
@@ -32,14 +32,15 @@ export const renderSectorMapJoin = (input: SectorMapJoinInput): void => {
   const selected = selectedSectorRow(rows, state.sectorMapSelectedKey);
   const hereKey = rows.find((row) => row.here)?.key ?? "";
   const cardHtml = !selected || selected.here ? withoutBackdrop(input.hereCardHtml) : sectorCardHtml(selected, now(), hereKey);
-  overlayEl.innerHTML = `${BACKDROP_HTML}${sectorMapHtml({
+  const layer = {
     rows,
     selectedKey: selected?.key ?? "",
-    cardHtml,
     canFund: input.canFund,
     fundProminent: !anySectorOpen(rows) || state.joinSeasonWaiting
-  })}`;
+  };
+  overlayEl.innerHTML = `${BACKDROP_HTML}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(overlayEl), boxPx: sectorMapBoxPxFor(overlayEl) })}`;
   bindSectorMap(overlayEl, {
+    layer,
     onSelect: (key) => {
       state.sectorMapSelectedKey = key;
       renderHud();

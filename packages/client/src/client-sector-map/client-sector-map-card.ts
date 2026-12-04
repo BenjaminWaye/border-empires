@@ -13,7 +13,7 @@
 // Both buttons carry the hosted panel's own Enter / Leave attributes, so the
 // reload onto the other server is the existing flow.
 import { lateJoinFacts, lateJoinWarningHtml, type LateJoinFacts } from "../client-join-season-late-join/client-join-season-late-join.js";
-import type { SectorBoardStanding, SectorListRow } from "../client-sector-list/client-sector-list.js";
+import { openEntryAttrs, type SectorBoardStanding, type SectorListRow } from "../client-sector-list/client-sector-list.js";
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const formatScore = (value: number): string => Math.round(value).toLocaleString("en-US");
@@ -44,6 +44,7 @@ const goButtonHtml = (row: SectorListRow, intentAttrs: string, label: string): s
   if (row.action === "enter-hosted" && row.sectorId) {
     return `<button type="button" class="panel-btn${primary}" ${intentAttrs} data-hosted-sectors-enter="${escapeHtml(row.sectorId)}">${label}</button>`;
   }
+  if (row.action === "enter-open" && row.sectorId && row.wsUrl) return `<button type="button" class="panel-btn${primary}" ${intentAttrs} ${openEntryAttrs(row)}>${label}</button>`;
   return "";
 };
 

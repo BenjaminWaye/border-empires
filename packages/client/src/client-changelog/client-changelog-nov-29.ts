@@ -16,6 +16,7 @@ import { AFC_SCREEN_TIDY_ENTRY } from "./client-changelog-afc-screen-tidy.js";
 import { OPEN_SECTOR_LANDING_ENTRY } from "./client-changelog-open-sector-landing.js";
 import { SECTOR_ORDER_VISIBILITY_ENTRY } from "./client-changelog-sector-order-visibility.js";
 import { OPEN_SECTOR_GALAXY_CREDIT_ENTRY } from "./client-changelog-open-sector-galaxy-credit.js";
+import { GALAXY_SECTOR_MAP_ENTRY } from "./client-changelog-galaxy-sector-map.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -166,4 +167,5 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   { ...SECTOR_ORDER_VISIBILITY_ENTRY, createdAt: 1796364005972 },
   { ...OPEN_SECTOR_LANDING_ENTRY, createdAt: 1796364036708 },
   { ...OPEN_SECTOR_GALAXY_CREDIT_ENTRY, createdAt: 1796364541961 },
+  { ...GALAXY_SECTOR_MAP_ENTRY, createdAt: 1796365155658 },
 ];

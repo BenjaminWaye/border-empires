@@ -371,6 +371,33 @@ and a hosted sector never rolls over, so throwaway guest accounts could fill
 an open sector for its whole life; the public sector has the same caps but
 resets each season.
 
+**Built (2026-12-04): the clustered galaxy map** (`client-sector-map-clusters.ts`,
+`-layer.ts`, `client-sector-list/client-open-sector-listing.ts`). The Sector
+Map reads `/hosting/listing?limit=1000` (no sign-in, so guests see it) and
+draws every open sector at the spot hashed from its key. Open sectors group
+on a grid fixed to the galaxy (so panning never regroups them) into clusters
+with their count; a tap on a cluster zooms until it splits; at the deepest
+zoom nothing is grouped. The player's own sectors and Fund keep the ring and
+are never grouped. Zoom with +, −, the wheel or a cluster tap; drag to pan;
+Fit returns to the whole galaxy; the zoom survives the card's redraws.
+An open sector's card offers **Land here** (listing items now carry
+`seasonId`), which stores its address and reloads onto it (open landing,
+above). Client load test at 1,000 open sectors
+(`client-sector-map-galaxy.test.ts`): one draw puts under 60 markers in the
+page (57 measured; 27 on a phone); every zoom step redraws only the markers,
+never more than the box's cells; every one of the 1,000 is reachable by
+tapping clusters within 12 taps. Bounds, not stopwatch times, so the test
+cannot flake on a loaded CI runner. UI review (2026-12-04): clusters group in
+real pixels (a cell is at least 64px) and never overlap on a phone; the map
+stays square (card below it up to 900px wide); the zoom bar sits above the
+map; the map is one tab stop with arrow keys between markers; clusters say
+how many sectors have room. The wheel zooms about the cursor in proportion to
+its travel. Without the map, the list names at most 8 open sectors and
+counts the rest.
+Not yet: an open sector's card shows no Current Standings (they are on
+`/hosting/listing/:sectorId`, not fetched yet), and the map has no filters
+(the listing's `hasRoom`, `mapStyle` are unused).
+
 Not built yet, in order:
 
 1. ~~Open landing~~ (built above).
@@ -421,8 +448,7 @@ Not built yet, in order:
      moves.
    - Deployment (the hosted-sectors launch session): set both settings, and
      route `/galaxy/hosted-crownings` on the main API like the other routes.
-4. **The clustered galaxy map** on `/hosting/listing`, replacing the ring
-   (`client-sector-map-model.ts`), with a client load test at 1,000.
+4. ~~**The clustered galaxy map**~~ (built above).
 5. **Deployment**: the hosting service on staging (owned by the hosted
    sectors launch session), then `VITE_HOSTED_SECTORS=1` in the staging
    client build and the end-to-end check across two real servers.
