@@ -1,7 +1,7 @@
-import { CanvasTexture, Sprite, SpriteMaterial, type Object3D } from "three";
+import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace, type Object3D } from "three";
 import { BADGE_CANVAS_HEIGHT, badgePopScale, drawBadgeCanvas } from "../client-map-fx-badge/client-map-fx-badge.js";
 
-/** World units per badge-canvas pixel: the pill reads at about one tile tall. */
+/** World units per badge-canvas pixel: the sprite is 1.15 tiles tall, the pill inside it about 0.8. */
 const BADGE_WORLD_PER_PX = 1.15 / BADGE_CANVAS_HEIGHT;
 
 const FLOAT_DURATION_MS = 5000;
@@ -37,6 +37,8 @@ export const createFloatingTextLayer = (scene: Object3D): FloatingTextLayer => {
   const spawn = (worldX: number, worldZ: number, surfaceY: number, text: string, color = "#ff2d2d"): void => {
     const canvas = drawBadgeCanvas(text, color);
     const texture = new CanvasTexture(canvas);
+    // Canvas pixels are sRGB: untagged, the renderer's sRGB output lifts the dark pill to a washed-out grey.
+    texture.colorSpace = SRGBColorSpace;
     texture.needsUpdate = true;
     const restX = canvas.width * BADGE_WORLD_PER_PX;
     const restY = canvas.height * BADGE_WORLD_PER_PX;

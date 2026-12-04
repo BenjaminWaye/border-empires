@@ -1,4 +1,4 @@
-import { Scene, Sprite, SpriteMaterial } from "three";
+import { Scene, Sprite, SpriteMaterial, SRGBColorSpace } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubBadgeCanvasDocument as stubCanvasDocument } from "../client-map-fx-badge/client-map-fx-badge.test-helpers.js";
 import { createFloatingTextLayer } from "./client-map-3d-floating-text.js";
@@ -31,16 +31,26 @@ describe("createFloatingTextLayer", () => {
     expect(scene.children).toHaveLength(0);
   });
 
-  // Regression: the sprite was a fixed 3.2 x 1.0, so a wide label squashed into it (or clipped off its canvas).
-  it("keeps the badge's proportions, so a long label is not squashed", () => {
+  // Regression: the label was a fixed 512px canvas on a fixed 3.2-wide sprite, so "+1,250 manpower" ran off
+  // its edges. The sprite must widen with the label and keep the canvas's proportions.
+  it("widens the sprite for a longer label instead of clipping it", () => {
     const { canvases } = stubCanvasDocument();
     vi.spyOn(performance, "now").mockReturnValue(0);
     const scene = new Scene();
     const layer = createFloatingTextLayer(scene);
+    layer.spawn(0, 0, 0, "+5 pop", "#7fe08a");
     layer.spawn(0, 0, 0, "+1,250 manpower", "#7fe08a");
     layer.update(2_000);
-    const sprite = scene.children[0] as Sprite;
-    const canvas = canvases[0]!;
-    expect(sprite.scale.x / sprite.scale.y).toBeCloseTo(canvas.width / canvas.height);
+    const [short, long] = scene.children as Sprite[];
+    expect(long!.scale.x).toBeGreaterThan(short!.scale.x * 1.5);
+    expect(long!.scale.x / long!.scale.y).toBeCloseTo(canvases[1]!.width / canvases[1]!.height);
+  });
+
+  // The dark pill only stays dark if the renderer reads the canvas as sRGB.
+  it("tags the badge texture as sRGB", () => {
+    stubCanvasDocument();
+    const scene = new Scene();
+    createFloatingTextLayer(scene).spawn(0, 0, 0, "+50 manpower", "#7fe08a");
+    expect((scene.children[0] as Sprite).material.map?.colorSpace).toBe(SRGBColorSpace);
   });
 });
