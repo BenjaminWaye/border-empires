@@ -9,7 +9,7 @@ import { CHECKOUT_CONSENT } from "./client-hosted-sector-order.js";
 vi.mock("./client-hosted-sectors.css", () => ({}));
 
 const sector = (overrides: Partial<HostedSectorSummary> = {}): HostedSectorSummary => ({
-  sectorId: "s-abc", state: "open", role: "member", options: { mapStyle: "continents", mapSize: "standard" }, members: 3, humanPlaces: 40, delayed: false, ...overrides
+  sectorId: "s-abc", state: "open", role: "member", options: { mapStyle: "continents", mapSize: "standard" }, members: 3, humanPlaces: 40, delayed: false, visibility: "private", ...overrides
 });
 
 const memoryStorage = () => {
@@ -23,9 +23,9 @@ const makeDeps = (overrides: Partial<HostedSectorsPanelDeps> = {}) => {
     listSectors: vi.fn(async (): Promise<HostingApiResult<{ sectors: HostedSectorSummary[] }>> => ({ ok: true, sectors: [sector()] })),
     issueTicket: vi.fn(async (_sectorId: string): Promise<HostingApiResult<HostedSectorTicket>> => ({ ok: true, ticket: "t-1", expiresAt: 99, wsUrl: "wss://s-abc.borderempires-sectors.com/ws" })),
     acceptInvite: vi.fn(async (_code: string): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> => ({ ok: true, sector: sector() })),
-    createOrder: vi.fn(async (_options: HostedSectorSummary["options"], _consent: unknown): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> => ({ ok: true, sector: sector({ state: "awaiting_payment", role: "host", checkoutUrl: "https://checkout.stripe.com/c/pay/abc" }) })),
+    createOrder: vi.fn(async (_options: HostedSectorSummary["options"], _consent: unknown, _visibility: string): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> => ({ ok: true, sector: sector({ state: "awaiting_payment", role: "host", checkoutUrl: "https://checkout.stripe.com/c/pay/abc" }) })),
     createInvite: vi.fn(async (_sectorId: string): Promise<HostingApiResult<{ code: string }>> => ({ ok: true, code: "invite1" })),
-    openFundingBar: vi.fn(async (_options: HostedSectorSummary["options"]): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> => ({ ok: true, sector: sector({ state: "funding", role: "host" }) })),
+    openFundingBar: vi.fn(async (_options: HostedSectorSummary["options"], _visibility: string): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> => ({ ok: true, sector: sector({ state: "funding", role: "host" }) })),
     contribute: vi.fn(async (_sectorId: string, _amountCents: number, _consent: unknown): Promise<HostingApiResult<{ checkoutUrl: string }>> => ({ ok: true, checkoutUrl: "https://checkout.stripe.com/c/pay/share1" })),
     quoteWithdrawal: vi.fn(async (_sectorId: string): Promise<HostingApiResult<{ quote: HostedWithdrawalQuote }>> => ({ ok: true, quote: { purchaseKey: "s-abc", paidCents: 2000, daysOpen: 3, deductionCents: 200, refundCents: 1800, deadline: 0 } })),
     withdraw: vi.fn(async (_sectorId: string, _purchaseKey: string): Promise<HostingApiResult<{ refundCents: number; requestedAt: number; refundPending: boolean }>> => ({ ok: true, refundCents: 1800, requestedAt: Date.UTC(2026, 10, 26, 12), refundPending: false }))
@@ -192,7 +192,8 @@ describe("my sectors panel", () => {
     tickBoth(form);
     form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await flush();
-    expect(h.api.createOrder).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }, CHECKOUT_CONSENT);
+    // Open is preselected (owner decision 2026-11-30).
+    expect(h.api.createOrder).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }, CHECKOUT_CONSENT, "open");
     expect(h.navigate).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/abc");
   });
 
@@ -374,6 +375,12 @@ describe("my sectors panel", () => {
     document.querySelector<HTMLElement>("[data-hosted-sectors-close]")?.click();
   });
 
+  it("says on each row whether the sector is open or private", () => {
+    // A running open sector must not read "Open · Open": the state label already uses "Open".
+    expect(hostedSectorRowHtml(sector({ visibility: "open" }), undefined)).toContain("Open · Anyone can land ·");
+    expect(hostedSectorRowHtml(sector(), undefined)).toContain("Open · Invite only ·");
+  });
+
   it("opens a funding bar when the host chooses to split, without going to payment", async () => {
     const h = makeDeps();
     const panel = createHostedSectorsPanel(h.deps);
@@ -382,9 +389,12 @@ describe("my sectors panel", () => {
     const form = document.querySelector<HTMLFormElement>("[data-hosted-sector-form]");
     if (!form) throw new Error("no form");
     form.querySelector<HTMLInputElement>('input[name="payMode"][value="split"]')!.checked = true;
+    // Open is preselected; the host may choose private instead.
+    expect(form.querySelector<HTMLInputElement>('input[name="visibility"][value="open"]')?.checked).toBe(true);
+    form.querySelector<HTMLInputElement>('input[name="visibility"][value="private"]')!.checked = true;
     // Opening a bar buys nothing, so no consent is asked for yet: each share asks when it is paid.
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await vi.waitFor(() => expect(h.api.openFundingBar).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }));
+    await vi.waitFor(() => expect(h.api.openFundingBar).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }, "private"));
     expect(h.api.createOrder).not.toHaveBeenCalled();
     expect(h.navigate).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(document.querySelector(".hosted-sector-notice")?.textContent).toMatch(/funding bar is open/));

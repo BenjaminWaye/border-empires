@@ -14,6 +14,7 @@ import { HUD_FOLLOWUPS_ENTRY } from "./client-changelog-hud-followups.js";
 import { VICTORY_NUMBER_GROUPING_ENTRY } from "./client-changelog-victory-number-grouping.js";
 import { AFC_SCREEN_TIDY_ENTRY } from "./client-changelog-afc-screen-tidy.js";
 import { OPEN_SECTOR_LANDING_ENTRY } from "./client-changelog-open-sector-landing.js";
+import { SECTOR_ORDER_VISIBILITY_ENTRY } from "./client-changelog-sector-order-visibility.js";
 
 export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   {
@@ -161,5 +162,6 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   { ...AFC_SCREEN_TIDY_ENTRY, createdAt: 1796334655404 },
+  { ...SECTOR_ORDER_VISIBILITY_ENTRY, createdAt: 1796364005972 },
   { ...OPEN_SECTOR_LANDING_ENTRY, createdAt: 1796364036708 },
 ];

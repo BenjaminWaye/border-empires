@@ -23,6 +23,19 @@ export type HostedSectorMapSize = keyof typeof HOSTED_SECTOR_MAP_SIZES;
 
 export type HostedSectorOptions = { mapStyle: HostedSectorMapStyle; mapSize: HostedSectorMapSize };
 
+/**
+ * Who may land (owner decisions 2026-11-30): "open" is listed on every
+ * player's Sector Map and anyone may land, guests on the web included, and its
+ * winner counts in the galaxy; "private" admits only members with a ticket and
+ * earns no Planet, Outpost or Stipend. The host picks on the order form, open
+ * preselected, and it is fixed once paid.
+ */
+export const HOSTED_SECTOR_VISIBILITIES = ["open", "private"] as const;
+export type HostedSectorVisibility = (typeof HOSTED_SECTOR_VISIBILITIES)[number];
+
+export const isHostedSectorVisibility = (value: unknown): value is HostedSectorVisibility =>
+  typeof value === "string" && (HOSTED_SECTOR_VISIBILITIES as readonly string[]).includes(value);
+
 export const isHostedSectorMapStyle = (value: unknown): value is HostedSectorMapStyle =>
   typeof value === "string" && (HOSTED_SECTOR_MAP_STYLES as readonly string[]).includes(value);
 

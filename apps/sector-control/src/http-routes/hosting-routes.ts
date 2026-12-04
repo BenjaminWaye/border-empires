@@ -1,7 +1,7 @@
 // HTTP surface of the hosting service, served under /hosting on the API host.
 // Every player route needs a Firebase ID token; the payment webhook is
 // authenticated by the provider's signature instead.
-import { isHostedSectorMapSize, isHostedSectorMapStyle } from "@border-empires/shared";
+import { isHostedSectorMapSize, isHostedSectorMapStyle, isHostedSectorVisibility, type HostedSectorVisibility } from "@border-empires/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import type { HostingAccount, HostingErrorCode, HostingPaymentEvent, HostingService } from "../hosting-service/hosting-service.js";
@@ -26,6 +26,14 @@ const STATUS_BY_CODE: Record<HostingErrorCode, number> = {
 };
 
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
+
+/**
+ * Open or private, as the order form sent it. A request that names neither (a
+ * client from before the choice existed) is private: a sector is never listed
+ * for everyone unless its buyer chose that. Anything else is refused.
+ */
+const visibilityOf = (value: unknown): HostedSectorVisibility | undefined =>
+  value === undefined ? "private" : isHostedSectorVisibility(value) ? value : undefined;
 
 export const registerHostingRoutes = (app: FastifyInstance, deps: HostingRoutesDeps): void => {
   const { service } = deps;
@@ -53,22 +61,24 @@ export const registerHostingRoutes = (app: FastifyInstance, deps: HostingRoutesD
   app.post("/hosting/orders", async (request, reply) => {
     const account = await authenticate(request, reply);
     if (!account) return reply;
-    const body = (request.body ?? {}) as { mapStyle?: unknown; mapSize?: unknown; consent?: unknown };
-    if (!isHostedSectorMapStyle(body.mapStyle) || !isHostedSectorMapSize(body.mapSize)) {
-      return reply.code(400).send({ ok: false, code: "BAD_OPTIONS", message: "Choose a map type and a map size." });
+    const body = (request.body ?? {}) as { mapStyle?: unknown; mapSize?: unknown; visibility?: unknown; consent?: unknown };
+    const visibility = visibilityOf(body.visibility);
+    if (!isHostedSectorMapStyle(body.mapStyle) || !isHostedSectorMapSize(body.mapSize) || !visibility) {
+      return reply.code(400).send({ ok: false, code: "BAD_OPTIONS", message: "Choose a map type, a map size, and open or private." });
     }
-    return send(reply, await service.createOrder(account, { mapStyle: body.mapStyle, mapSize: body.mapSize }, body.consent));
+    return send(reply, await service.createOrder(account, { mapStyle: body.mapStyle, mapSize: body.mapSize }, body.consent, visibility));
   });
 
   // Split funding (plan section 12): open a bar instead of paying in full.
   app.post("/hosting/funding-bars", async (request, reply) => {
     const account = await authenticate(request, reply);
     if (!account) return reply;
-    const body = (request.body ?? {}) as { mapStyle?: unknown; mapSize?: unknown };
-    if (!isHostedSectorMapStyle(body.mapStyle) || !isHostedSectorMapSize(body.mapSize)) {
-      return reply.code(400).send({ ok: false, code: "BAD_OPTIONS", message: "Choose a map type and a map size." });
+    const body = (request.body ?? {}) as { mapStyle?: unknown; mapSize?: unknown; visibility?: unknown };
+    const visibility = visibilityOf(body.visibility);
+    if (!isHostedSectorMapStyle(body.mapStyle) || !isHostedSectorMapSize(body.mapSize) || !visibility) {
+      return reply.code(400).send({ ok: false, code: "BAD_OPTIONS", message: "Choose a map type, a map size, and open or private." });
     }
-    return send(reply, service.openFundingBar(account, { mapStyle: body.mapStyle, mapSize: body.mapSize }));
+    return send(reply, service.openFundingBar(account, { mapStyle: body.mapStyle, mapSize: body.mapSize }, visibility));
   });
 
   // A member's share of a funding bar, in cents. The host pays the rest by pledging exactly what is left.

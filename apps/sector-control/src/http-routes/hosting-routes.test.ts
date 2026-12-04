@@ -71,6 +71,26 @@ describe("hosting HTTP routes", () => {
     expect((await call("DELETE", `/hosting/invites/${invite.invite.code}`, "host")).json()).toEqual({ ok: true, revoked: true });
   });
 
+  // Owner decisions 2026-11-30: the host picks open or private on the order form; open is preselected.
+  it("keeps the host's open or private choice, refuses anything else, and treats a request without one as private", async () => {
+    const { h, call } = await start();
+    const refused = await call("POST", "/hosting/orders", "host", { mapStyle: "continents", mapSize: "standard", visibility: "public", consent: CONSENT });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json()).toMatchObject({ code: "BAD_OPTIONS" });
+
+    const open = (await call("POST", "/hosting/orders", "host", { mapStyle: "continents", mapSize: "standard", visibility: "open", consent: CONSENT })).json() as { sector: { sectorId: string; visibility: string } };
+    expect(open.sector.visibility).toBe("open");
+    expect(h.store.getSector(open.sector.sectorId)?.visibility).toBe("open");
+
+    const unnamed = (await call("POST", "/hosting/orders", "friend", { mapStyle: "continents", mapSize: "standard", consent: CONSENT })).json() as { sector: { sectorId: string; visibility: string } };
+    expect(unnamed.sector.visibility).toBe("private");
+    expect(h.store.getSector(unnamed.sector.sectorId)?.visibility).toBeUndefined();
+
+    const bar = (await call("POST", "/hosting/funding-bars", "stranger", { mapStyle: "continents", mapSize: "standard", visibility: "open" })).json() as { sector: { sectorId: string } };
+    expect(h.store.getSector(bar.sector.sectorId)?.visibility).toBe("open");
+    expect((await call("POST", "/hosting/funding-bars", "stranger", { mapStyle: "continents", mapSize: "standard", visibility: 1 })).statusCode).toBe(400);
+  });
+
   it("quotes a withdrawal, and acts only on a confirmed one", async () => {
     const { h, call } = await start();
     const sectorId = await h.openSector();

@@ -1,7 +1,7 @@
 // Calls to the hosting service (apps/sector-control), which lists the hosted
 // sectors an account belongs to and hands out the ticket needed to enter one.
 // Always the main API origin, never a sector's own server.
-import { parseSectorBoard, type HostedSectorConsent, type HostedSectorMapSize, type HostedSectorMapStyle, type SectorBoard } from "@border-empires/shared";
+import { parseSectorBoard, type HostedSectorConsent, type HostedSectorMapSize, type HostedSectorMapStyle, type HostedSectorVisibility, type SectorBoard } from "@border-empires/shared";
 
 import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 
@@ -27,6 +27,8 @@ export type HostedSectorSummary = {
   members: number;
   humanPlaces: number;
   delayed: boolean;
+  /** Open (on the galaxy map, anyone may land) or private (invited players only); fixed once paid. */
+  visibility: HostedSectorVisibility;
   /** Only for the host, only while payment is outstanding. */
   checkoutUrl?: string;
   /** Only while the sector is being split-funded. */
@@ -87,6 +89,8 @@ const parseSector = (value: unknown): HostedSectorSummary | undefined => {
     members: record.members,
     humanPlaces: record.humanPlaces,
     delayed: record.delayed === true,
+    // A service from before the choice existed sends none: every such sector is private.
+    visibility: record.visibility === "open" ? "open" : "private",
     ...(typeof record.checkoutUrl === "string" ? { checkoutUrl: record.checkoutUrl } : {}),
     ...(parseFunding(record.funding) ? { funding: parseFunding(record.funding) as HostedSectorFunding } : {}),
     ...(record.canWithdraw === true ? { canWithdraw: true } : {}),
@@ -136,16 +140,16 @@ export const createHostingApi = (deps: HostingApiDeps) => {
     },
 
     /** Starts an order. The reply carries the address of the payment page. */
-    async createOrder(options: HostedSectorSummary["options"], consent: HostedSectorConsent): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> {
-      const reply = await call("POST", "/hosting/orders", { ...options, consent });
+    async createOrder(options: HostedSectorSummary["options"], consent: HostedSectorConsent, visibility: HostedSectorVisibility): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> {
+      const reply = await call("POST", "/hosting/orders", { ...options, visibility, consent });
       if ("ok" in reply) return reply;
       const sector = parseSector(okBody(reply)?.sector);
       return sector ? { ok: true, sector } : failure(reply.body, "The order could not be started. Nothing was charged.");
     },
 
     /** Opens a funding bar instead of paying in full: friends chip in, and the sector starts when it is full. */
-    async openFundingBar(options: HostedSectorSummary["options"]): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> {
-      const reply = await call("POST", "/hosting/funding-bars", options);
+    async openFundingBar(options: HostedSectorSummary["options"], visibility: HostedSectorVisibility): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> {
+      const reply = await call("POST", "/hosting/funding-bars", { ...options, visibility });
       if ("ok" in reply) return reply;
       const sector = parseSector(okBody(reply)?.sector);
       return sector ? { ok: true, sector } : failure(reply.body, "The funding bar could not be opened.");
