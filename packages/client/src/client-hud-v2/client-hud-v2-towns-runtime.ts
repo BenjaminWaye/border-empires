@@ -3,6 +3,7 @@
 
 import { deriveTownListRows, sortTownListRows, toggleTownListSort, townListSort, type TownListRow, type TownListSort, type TownListSortKey } from "../client-town-list/client-town-list.js";
 import { garrisonPlannedTileKeys } from "../client-town-growth/client-town-growth.js";
+import { openUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { forgetMyTowns, myTowns, openTownAt } from "./client-hud-v2-town-runtime.js";
 import { townsBannerHtml, townsBodyHtml } from "./client-hud-v2-towns.js";
@@ -138,6 +139,8 @@ export const townsClick = (deps: HudV2Deps, target: Element, closeList: () => vo
     return true;
   }
   closeList();
+  // An unread capture opens its capture card (once the list has closed); the card has its own Jump to Town.
+  if (openUnreadTownCapture(`${tile.x},${tile.y}`)) return true;
   openTownAt(deps, tile.x, tile.y);
   return true;
 };

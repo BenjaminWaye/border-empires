@@ -63,10 +63,17 @@ const UNGARRISONED_TAG = "Not garrisoned", UNGARRISONED_TAG_W = 106;
 const UNFED_TAG = "Unfed", UNFED_TAG_W = 46, FIX_CHAR_W = 7, FIX_PAD_W = 22;
 const unfedFix = (plate: TownNameplate): string | undefined => (plate.status === "unfed" ? foodFixLabel() : undefined);
 // A capture after the first leaves a tappable "!" instead of a full-screen card (client-town-capture-pending.ts).
-const CAPTURE_MARK_W = 26, CAPTURE_MARK_RANK = 40;
+// It rides on what the plate already shows, so one town never carries two signals: an ungarrisoned town's tag becomes
+// the button ("Not garrisoned ›"), a recently-captured town's fist badge becomes it, any other town gets a fist badge.
+const CAPTURE_MARK_W = 24, CAPTURE_TAG_ARROW_W = 12, CAPTURE_MARK_RANK = 40;
+const CAPTURE_TITLE = "Captured: see what it gives you";
+type CaptureMark = "tag" | "badge" | "mark";
+const captureMarkFor = (plate: TownNameplate, unreadCapture: boolean | undefined): CaptureMark | undefined =>
+  !unreadCapture ? undefined : plate.status === "ungarrisoned" ? "tag" : plate.status === "captured" ? "badge" : "mark";
 const plateWidth = (plate: TownNameplate, unreadCapture = false): number => {
   const fix = unfedFix(plate);
-  return (unreadCapture ? CAPTURE_MARK_W : 0) + 22 + Math.min(NAME_MAX_W, plate.name.length * NAME_CHAR_W) + (plate.status ? 22 : 0) + (plate.population === undefined ? 0 : 40) + (plate.growth ? 12 : 0) +
+  const mark = captureMarkFor(plate, unreadCapture);
+  return (mark === "mark" ? CAPTURE_MARK_W : mark === "tag" ? CAPTURE_TAG_ARROW_W : 0) + 22 + Math.min(NAME_MAX_W, plate.name.length * NAME_CHAR_W) + (plate.status ? 22 : 0) + (plate.population === undefined ? 0 : 40) + (plate.growth ? 12 : 0) +
     (plate.status === "ungarrisoned" ? UNGARRISONED_TAG_W : 0) + (plate.status === "unfed" ? UNFED_TAG_W : 0) + (fix ? FIX_PAD_W + (fix.length + 2) * FIX_CHAR_W : 0);
 };
 
@@ -94,8 +101,12 @@ export const placeNameplates = (candidates: readonly Placed[]): Placed[] => {
   return placed;
 };
 
+const captureAttrs = `tabindex="-1" data-town-plate-capture title="${CAPTURE_TITLE}" aria-label="${CAPTURE_TITLE}"`;
 const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
-  const badge = plate.status
+  const mark = captureMarkFor(plate, unreadCapture);
+  const badge = mark === "badge"
+    ? `<button type="button" class="town-plate-badge town-plate-capture-badge" data-status="captured" ${captureAttrs}><img src="${STATUS_ICON.captured}" alt="" draggable="false"></button>`
+    : plate.status
     ? `<span class="town-plate-badge" data-status="${plate.status}"><img src="${STATUS_ICON[plate.status]}" alt="" draggable="false">${plate.status === "ungarrisoned" || plate.status === "plots" || plate.status === "unfed" || plate.status === "unruly" ? STATUS_STRIKE : ""}</span>`
     : "";
   const growth = plate.growth ? GROWTH_MARK[plate.growth] : "";
@@ -103,11 +114,12 @@ const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
     ? ""
     : `<span class="town-plate-pop"${plate.growth ? ` data-growth="${plate.growth}"` : ""}>${formatPlatePopulation(plate.population)}${growth}</span>`;
   const fix = unfedFix(plate);
-  const tag = plate.status === "ungarrisoned" ? `<span class="town-plate-tag">${UNGARRISONED_TAG}</span>`
+  const tag = mark === "tag" ? `<button type="button" class="town-plate-tag town-plate-capture-tag" ${captureAttrs}>${UNGARRISONED_TAG} ›</button>`
+    : plate.status === "ungarrisoned" ? `<span class="town-plate-tag">${UNGARRISONED_TAG}</span>`
     : plate.status === "unfed" ? `<span class="town-plate-tag town-plate-tag-unfed">${UNFED_TAG}</span>${fix ? `<button type="button" class="town-plate-fix" tabindex="-1" data-town-plate-fix>${escapeHtml(fix)} ›</button>` : ""}`
     : "";
-  const captureMark = unreadCapture
-    ? '<button type="button" class="town-plate-capture" tabindex="-1" data-town-plate-capture aria-label="Town captured: see what it gives you">!</button>'
+  const captureMark = mark === "mark"
+    ? `<button type="button" class="town-plate-badge town-plate-capture-mark" data-status="captured" ${captureAttrs}><img src="${STATUS_ICON.captured}" alt="" draggable="false"></button>`
     : "";
   return `${badge}<span class="town-plate-body"><span class="town-plate-name"></span>${population}${tag}</span>${captureMark}`;
 };

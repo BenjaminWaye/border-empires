@@ -62,8 +62,9 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     why: "Every town you took opened a full-screen card in the middle of whatever you were doing.",
     changes: [
       "Only your first town capture opens the full card",
-      "After that, a captured town gets a pulsing ! on its map nameplate. Tap it to open the same card, with its stats and the Garrison now button",
-      "The ! goes once you open it or lose the town; the Not garrisoned tag stays until you garrison it"
+      "After that, a captured town's map nameplate offers the card instead: tap its Not garrisoned › tag, or the fist badge on a garrisoned town",
+      "The Towns list notes \"Captured: open for report\" on that town; its row opens the card too",
+      "The offer goes once you open it or lose the town; the Not garrisoned tag stays until you garrison it"
     ]
   }
 ];

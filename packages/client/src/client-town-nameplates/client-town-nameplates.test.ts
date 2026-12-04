@@ -273,7 +273,7 @@ describe("unread capture mark", () => {
   };
 
   for (const three of [false, true]) {
-    it(`shows a tappable "!" that opens the capture card (${three ? "3D" : "2D"})`, () => {
+    it(`shows a tappable fist badge that opens the capture card (${three ? "3D" : "2D"})`, () => {
       threeActive = three;
       showCaptureCard.mockClear();
       laterCapture(7);
@@ -282,7 +282,9 @@ describe("unread capture mark", () => {
       const project3d = (x: number, y: number) => ({ sx: 100 + x * 10, sy: 300 + y * 10 });
       plates.render([at(town, 100, 200)], { size: 40, project: three ? project3d : project });
       const mark = host.querySelector<HTMLButtonElement>("[data-town-plate-capture]");
-      expect(mark?.textContent).toBe("!");
+      expect(mark?.classList.contains("town-plate-capture-mark")).toBe(true);
+      expect(mark?.querySelector("img")?.getAttribute("src")).toBe("/icons/simple/town-captured-fist.svg");
+      expect(mark?.title).toBe("Captured: see what it gives you");
       mark!.click();
       expect(showCaptureCard).toHaveBeenCalledWith(expect.objectContaining({ townName: "Town7" }));
       expect(hasUnreadTownCapture("7,0")).toBe(false);
@@ -291,6 +293,31 @@ describe("unread capture mark", () => {
       threeActive = false;
     });
   }
+
+  // UI review: one town carries one signal, not an amber tag beside an amber mark.
+  it("makes an ungarrisoned town's Not garrisoned tag the button, with no second mark", () => {
+    laterCapture(9);
+    showCaptureCard.mockClear();
+    const { host, plates } = mount();
+    const ungarrisoned = { ...townTile(9, { goldPerMinute: 0 }), ownershipState: "FRONTIER" } as Tile;
+    plates.render([at(ungarrisoned, 100, 200)], { size: 40, project });
+    const marks = host.querySelectorAll<HTMLButtonElement>("[data-town-plate-capture]");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]!.classList.contains("town-plate-capture-tag")).toBe(true);
+    expect(marks[0]!.textContent).toBe("Not garrisoned ›");
+    marks[0]!.click();
+    expect(showCaptureCard).toHaveBeenCalledOnce();
+  });
+
+  it("makes a recently-captured town's fist badge the button, with no second fist", () => {
+    laterCapture(10);
+    const { host, plates } = mount();
+    plates.render([at(townTile(10, { captureShockUntil: Date.now() + 60_000 }), 100, 200)], { size: 40, project });
+    const marks = host.querySelectorAll<HTMLButtonElement>("[data-town-plate-capture]");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]!.classList.contains("town-plate-capture-badge")).toBe(true);
+    expect(host.querySelectorAll('img[src="/icons/simple/town-captured-fist.svg"]')).toHaveLength(1);
+  });
 
   it("drops the mark when the town is no longer yours", () => {
     laterCapture(8);

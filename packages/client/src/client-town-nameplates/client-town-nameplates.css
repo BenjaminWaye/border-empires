@@ -113,24 +113,34 @@
   border-color: #f0b04f;
   box-shadow: 0 0 0 2px rgba(240, 176, 79, 0.35), 0 4px 8px rgba(0, 0, 0, 0.55);
 }
-/* A captured town's unread "!": tap it for the capture card (client-town-capture-pending.ts). Takes taps like the fix button. */
-.town-plate-capture {
+/* A captured town's unread capture report: its badge, its Not garrisoned tag, or a fist badge after the plate.
+   Tap it for the capture card (client-town-capture-pending.ts). Takes taps like the fix button. */
+[data-town-plate-capture] {
   pointer-events: auto;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin-left: 4px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid #fff0c4;
-  background: #f0b04f;
-  color: #1c1206;
-  font: 800 14px/1 var(--sp-font-display, "Cinzel", Georgia, serif);
-  box-shadow: 0 0 0 0 rgba(240, 176, 79, 0.6), 0 4px 8px rgba(0, 0, 0, 0.55);
+  position: relative;
   cursor: pointer;
-  animation: town-plate-capture-pulse 1.8s ease-out infinite;
+  font: inherit;
+}
+/* Small to look at, 44px to hit: a near miss on a phone would otherwise select the tile under it. */
+[data-town-plate-capture]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+.town-plate-badge[data-town-plate-capture] {
+  padding: 0;
+  border-color: #f0b04f;
+  animation: town-plate-capture-pulse 1.8s ease-out 6;
+}
+/* After the plate, overlapping its edge like the status badge does on the left. */
+.town-plate-capture-mark { margin: 0 0 0 -6px; }
+.town-plate-capture-tag {
+  border: 0;
+  font: 700 9.5px/1 var(--sp-font-mono, "Space Mono", monospace);
 }
 @keyframes town-plate-capture-pulse {
   0% { box-shadow: 0 0 0 0 rgba(240, 176, 79, 0.6), 0 4px 8px rgba(0, 0, 0, 0.55); }
@@ -138,5 +148,5 @@
   100% { box-shadow: 0 0 0 0 rgba(240, 176, 79, 0), 0 4px 8px rgba(0, 0, 0, 0.55); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .town-plate-capture { animation: none; }
+  .town-plate-badge[data-town-plate-capture] { animation: none; }
 }
