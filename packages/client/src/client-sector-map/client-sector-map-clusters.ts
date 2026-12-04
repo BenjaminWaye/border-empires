@@ -153,16 +153,18 @@ const WHEEL_PX_PER_DOUBLING = 300;
 /** Wheel lines and pages in pixels (WheelEvent.deltaMode 1 and 2). */
 const WHEEL_LINE_PX = 16;
 const WHEEL_PAGE_PX = 400;
+/** The most one wheel event zooms (a momentum flick reports thousands of pixels at once): one + press's worth or less. */
+export const WHEEL_MAX_STEP = 1.5;
 
 /**
  * The zoom factor for one wheel event, in proportion to how far the wheel moved: a trackpad's many small
  * events add up to a smooth zoom instead of each stepping ×1.5. A horizontal or empty event zooms nothing (1).
- * One event never more than doubles or halves the zoom.
+ * One event zooms by at most WHEEL_MAX_STEP either way.
  */
 export const wheelZoomFactor = (deltaX: number, deltaY: number, deltaMode: number): number => {
   if (deltaY === 0 || Math.abs(deltaX) > Math.abs(deltaY)) return 1;
   const px = deltaY * (deltaMode === 1 ? WHEEL_LINE_PX : deltaMode === 2 ? WHEEL_PAGE_PX : 1);
-  return Math.min(2, Math.max(0.5, 2 ** (-px / WHEEL_PX_PER_DOUBLING)));
+  return Math.min(WHEEL_MAX_STEP, Math.max(1 / WHEEL_MAX_STEP, 2 ** (-px / WHEEL_PX_PER_DOUBLING)));
 };
 
 /** Pans by a drag of dx, dy percent of the box. */

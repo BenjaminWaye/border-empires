@@ -94,6 +94,12 @@ const bindPointerZoomAndPan = (map: HTMLElement, host: HTMLElement, setView: (vi
   });
   map.addEventListener("pointermove", (event) => {
     if (!press || event.pointerId !== press.id) return;
+    // No button held: the press ended where the map could not hear it (released off the map before a drag
+    // captured the pointer, or a lost pointerup). A hover must never pan.
+    if (event.buttons === 0) {
+      press = undefined;
+      return;
+    }
     const rect = map.getBoundingClientRect();
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
@@ -110,6 +116,13 @@ const bindPointerZoomAndPan = (map: HTMLElement, host: HTMLElement, setView: (vi
   };
   map.addEventListener("pointerup", release);
   map.addEventListener("pointercancel", release);
+  map.addEventListener("lostpointercapture", release);
+  // Switching windows mid-press ends it. One listener per render: it removes itself once this map is gone.
+  const onBlur = (): void => {
+    if (!map.isConnected) window.removeEventListener("blur", onBlur);
+    else if (press) release(new PointerEvent("pointercancel", { pointerId: press.id }));
+  };
+  window.addEventListener("blur", onBlur);
 };
 
 /**
@@ -158,6 +171,12 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
   if (!map || !layer) return;
   // Only a map with open sectors on it zooms (it alone draws the zoom bar); the rest still moves by arrow keys.
   const zoomable = screen.querySelector("[data-sector-map-zoom]") !== null;
+  // A map that lost its zoom bar (the listing came back empty, or every open sector closed) has no Fit:
+  // it goes back to the whole galaxy rather than staying zoomed with no way out.
+  if (!zoomable && views.has(host)) {
+    views.delete(host);
+    redraw();
+  }
   map.addEventListener("keydown", (event) => {
     if (event.key in DIRECTIONS) {
       const current = event.target instanceof HTMLElement && event.target.matches("[data-sector-map-mark]") ? event.target : undefined;
@@ -171,7 +190,14 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
     if (event.key === "+" || event.key === "=") setView(zoomView(sectorMapViewFor(host), 2));
     else if (event.key === "-" || event.key === "_") setView(zoomView(sectorMapViewFor(host), 0.5));
   });
-  if (zoomable) bindPointerZoomAndPan(map, host, setView, (moved) => { suppressClick = moved; });
+  if (zoomable) {
+    bindPointerZoomAndPan(map, host, setView, (moved) => {
+      suppressClick = moved;
+      // The click a drag's pointerup causes comes in the same task; a touch pan causes none. Either way the
+      // flag goes after it, so a later click (a tap, or Enter on a focused marker) is never swallowed.
+      if (moved) setTimeout(() => { suppressClick = false; }, 0);
+    });
+  }
   measure();
   if (typeof ResizeObserver === "undefined") return;
   const observer = new ResizeObserver(() => {

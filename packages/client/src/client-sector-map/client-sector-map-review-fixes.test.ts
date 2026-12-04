@@ -39,7 +39,18 @@ const mountMap = (rows: readonly SectorListRow[]) => {
 };
 
 const pointer = (type: string, x: number, init: PointerEventInit = {}): PointerEvent =>
-  new PointerEvent(type, { bubbles: true, clientX: x, clientY: 100, button: 0, isPrimary: true, pointerId: 1, ...init });
+  new PointerEvent(type, { bubbles: true, clientX: x, clientY: 100, button: 0, buttons: type === "pointerup" ? 0 : 1, isPrimary: true, pointerId: 1, ...init });
+
+/** Zooms in, then drags the map 60px: a real pan (moved past the threshold). */
+const dragMap = (host: HTMLElement, map: HTMLElement): void => {
+  host.querySelector<HTMLButtonElement>('[data-sector-map-zoom="in"]')?.click();
+  map.dispatchEvent(pointer("pointerdown", 100));
+  map.dispatchEvent(pointer("pointermove", 160));
+  map.dispatchEvent(pointer("pointerup", 160));
+  expect(sectorMapViewFor(host)).not.toEqual({ zoom: 2, x: 0, y: 0 });
+};
+
+const nextTask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 afterEach(() => {
   resetPageLandIntent();
@@ -49,20 +60,49 @@ afterEach(() => {
 });
 
 describe("dragging the map", () => {
-  it("still selects on the first tap after a touch pan, which no click follows", () => {
+  it("lets Enter select a focused marker after a touch pan, which no click follows", async () => {
     const { host, onSelect, map } = mountMap(galaxyRows(3));
-    host.querySelector<HTMLButtonElement>('[data-sector-map-zoom="in"]')?.click();
-    map.dispatchEvent(pointer("pointerdown", 100));
-    map.dispatchEvent(pointer("pointermove", 160));
-    map.dispatchEvent(pointer("pointerup", 160));
-    // No click: a touch pan ends without one. The next tap must select.
+    dragMap(host, map);
+    // A touch pan ends with no click. Later, Enter on a focused marker clicks it with no pointer events.
+    await nextTask();
     const marker = host.querySelector<HTMLButtonElement>("[data-sector-map-select]")!;
-    marker.dispatchEvent(pointer("pointerdown", 0));
-    marker.dispatchEvent(pointer("pointerup", 0));
     marker.click();
     expect(onSelect).toHaveBeenCalledWith(marker.dataset.sectorMapSelect);
-    // The pan did move the map: this is the tap after a real drag.
-    expect(sectorMapViewFor(host)).not.toEqual({ zoom: 2, x: 0, y: 0 });
+  });
+
+  it("swallows the click a mouse drag ends in, and captures the pointer once the drag starts", () => {
+    const { host, onSelect, map } = mountMap(galaxyRows(3));
+    const capture = vi.fn();
+    map.setPointerCapture = capture;
+    map.hasPointerCapture = () => false;
+    host.querySelector<HTMLButtonElement>('[data-sector-map-zoom="in"]')?.click();
+    map.dispatchEvent(pointer("pointerdown", 100));
+    // Not on press: that would send a plain tap's click to the map instead of its marker.
+    expect(capture).not.toHaveBeenCalled();
+    map.dispatchEvent(pointer("pointermove", 160));
+    expect(capture).toHaveBeenCalledWith(1);
+    map.dispatchEvent(pointer("pointerup", 160));
+    host.querySelector<HTMLButtonElement>("[data-sector-map-select]")!.click();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("never pans on a hover after a press that ended off the map", () => {
+    const { host, map } = mountMap(galaxyRows(3));
+    host.querySelector<HTMLButtonElement>('[data-sector-map-zoom="in"]')?.click();
+    const before = sectorMapViewFor(host);
+    // Pressed on the map, released outside before any drag: the map never heard the pointerup.
+    map.dispatchEvent(pointer("pointerdown", 100));
+    map.dispatchEvent(pointer("pointermove", 180, { buttons: 0 }));
+    expect(sectorMapViewFor(host)).toEqual(before);
+    // A press interrupted by switching windows, or by losing the capture, ends there too.
+    map.dispatchEvent(pointer("pointerdown", 100));
+    window.dispatchEvent(new Event("blur"));
+    map.dispatchEvent(pointer("pointermove", 180));
+    expect(sectorMapViewFor(host)).toEqual(before);
+    map.dispatchEvent(pointer("pointerdown", 100));
+    map.dispatchEvent(pointer("lostpointercapture", 100));
+    map.dispatchEvent(pointer("pointermove", 180));
+    expect(sectorMapViewFor(host)).toEqual(before);
   });
 
   it("pans with the primary button only", () => {
@@ -91,8 +131,9 @@ describe("wheel zoom", () => {
     expect(wheelZoomFactor(0, 4, 0)).toBeLessThan(1);
     // Lines and pages count as pixels; one event never more than doubles or halves.
     expect(wheelZoomFactor(0, -3, 1)).toBeCloseTo(wheelZoomFactor(0, -48, 0));
-    expect(wheelZoomFactor(0, -5000, 0)).toBe(2);
-    expect(wheelZoomFactor(0, 5, 2)).toBe(0.5);
+    // A momentum flick reports thousands of pixels in one event: one + press at most.
+    expect(wheelZoomFactor(0, -3000, 0)).toBe(1.5);
+    expect(wheelZoomFactor(0, 5, 2)).toBeCloseTo(1 / 1.5);
   });
 
   it("does not reach the deepest zoom from one trackpad flick", () => {
@@ -113,6 +154,32 @@ describe("wheel zoom", () => {
     expect(after.left).toBeCloseTo(30, 1);
     expect(after.top).toBeCloseTo(70, 1);
     expect(zoomViewAt(view, 0.25, 30, 70)).toEqual(FIT_VIEW);
+  });
+
+  it("zooms one step at most for a momentum flick's single huge event", () => {
+    const { host, map } = mountMap(galaxyRows(3));
+    map.dispatchEvent(new WheelEvent("wheel", { deltaY: -3000, bubbles: true, cancelable: true }));
+    expect(sectorMapViewFor(host).zoom).toBe(1.5);
+  });
+
+  it("goes back to the whole galaxy, and lets the page scroll, when the zoom bar goes away", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const draw = (rows: readonly SectorListRow[]): void => {
+      const layer = { rows, selectedKey: "public", canFund: false, fundProminent: false };
+      host.innerHTML = sectorMapHtml({ ...layer, cardHtml: "", view: sectorMapViewFor(host) });
+      bindSectorMap(host, { layer, onSelect: vi.fn(), storage: window.sessionStorage });
+    };
+    draw(galaxyRows(30));
+    host.querySelector<HTMLButtonElement>('[data-sector-map-zoom="in"]')?.click();
+    expect(sectorMapViewFor(host).zoom).toBe(2);
+    expect(host.querySelector(".sector-map")?.classList.contains("is-static")).toBe(false);
+    // The listing refresh failed: only the player's own sector is left, and no zoom bar.
+    draw(buildSectorListRows({ publicBoard: board() }).concat(buildSectorListRows({ hostedSectors: [{ sectorId: "s1", state: "open", title: "Mine" }] })));
+    expect(host.querySelector("[data-sector-map-zoom]")).toBeNull();
+    expect(sectorMapViewFor(host)).toEqual(FIT_VIEW);
+    expect(host.querySelector(".sector-map")?.classList.contains("is-static")).toBe(true);
+    expect(host.querySelector(".sector-map-hint")?.textContent).not.toContain("Plus");
   });
 
   it("leaves a map without open sectors (no zoom bar) unzoomable", () => {

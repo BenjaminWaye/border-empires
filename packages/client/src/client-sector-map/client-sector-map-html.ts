@@ -33,19 +33,23 @@ const zoomBarHtml = (rows: SectorMapHtmlInput["rows"]): string => {
 };
 
 // The map stays square (the stage is a size container), so the galaxy is a circle at every width.
-export const sectorMapHtml = (input: SectorMapHtmlInput): string => `
+// With no open sectors there is no zoom bar, so the map is drawn whole and lets a phone scroll the page.
+export const sectorMapHtml = (input: SectorMapHtmlInput): string => {
+  const zoomable = hasOpenSectors(input.rows);
+  return `
     <div class="sector-map-screen" data-sector-map>
       <div class="sector-map-pane">
         ${zoomBarHtml(input.rows)}
         <div class="sector-map-stage">
-          <div class="sector-map" role="group" aria-label="Sector Map" aria-describedby="sector-map-hint">
-            <span id="sector-map-hint" class="sector-map-hint">Arrow keys move between sectors. Plus and minus zoom.</span>
-            <div class="sector-map-layer" data-sector-map-layer>${sectorMapLayerHtml({ ...input, view: input.view ?? FIT_VIEW, boxPx: input.boxPx ?? 0 })}</div>
+          <div class="sector-map${zoomable ? "" : " is-static"}" role="group" aria-label="Sector Map" aria-describedby="sector-map-hint">
+            <span id="sector-map-hint" class="sector-map-hint">Arrow keys move between sectors.${zoomable ? " Plus and minus zoom." : ""}</span>
+            <div class="sector-map-layer" data-sector-map-layer>${sectorMapLayerHtml({ ...input, view: zoomable ? input.view ?? FIT_VIEW : FIT_VIEW, boxPx: input.boxPx ?? 0 })}</div>
           </div>
         </div>
       </div>
       <div class="sector-map-card-slot">${input.cardHtml}</div>
     </div>`;
+};
 
 export type SectorMapBindDeps = {
   /** A marker was tapped: show that sector's card. */

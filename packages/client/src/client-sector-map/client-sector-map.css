@@ -202,6 +202,12 @@
   cursor: grab;
 }
 
+/* Nothing to zoom or pan (client-sector-map-html.ts): a touch on the map scrolls the page. */
+.sector-map.is-static {
+  touch-action: auto;
+  cursor: default;
+}
+
 .sector-map-layer {
   position: absolute;
   inset: 0;
