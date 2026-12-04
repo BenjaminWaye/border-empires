@@ -154,24 +154,31 @@ describe("zooming and panning", () => {
 describe("load: 1,000 open sectors", () => {
   const rows = galaxyRows(1_000);
 
-  it("draws the whole galaxy quickly, with markers bounded by the box rather than by the sector count", () => {
-    const started = performance.now();
+  // Bounds, not stopwatch times: a wall-clock limit under happy-dom flakes on a loaded CI runner. Drawing
+  // cost follows the number of markers, so bounding the markers bounds the work.
+  it("draws the whole galaxy with under 60 markers, bounded by the box rather than by the sector count", () => {
     const { host } = mountMap(rows);
-    const elapsed = performance.now() - started;
     const markers = host.querySelectorAll(".sector-map-marker, .sector-map-cluster").length;
     // At most one marker per grid cell in the box, plus the pinned ones.
     const cells = Math.ceil(100 / CLUSTER_CELL_PERCENT + 2) ** 2;
     expect(markers).toBeLessThanOrEqual(cells + 3);
-    expect(markers).toBeLessThan(200);
-    expect(elapsed).toBeLessThan(500);
+    expect(markers).toBeLessThan(60);
   });
 
-  it("redraws on every zoom step in a few milliseconds", () => {
+  it("redraws only the markers on every zoom step, never more than the box holds", () => {
     const { host } = mountMap(rows);
-    const started = performance.now();
-    for (let step = 0; step < 7; step += 1) host.querySelector<HTMLButtonElement>('[data-sector-map-zoom="in"]')?.click();
-    for (let step = 0; step < 7; step += 1) host.querySelector<HTMLButtonElement>('[data-sector-map-zoom="out"]')?.click();
-    expect((performance.now() - started) / 14).toBeLessThan(50);
+    const card = host.querySelector(".sector-map-card-slot")?.firstElementChild;
+    const counts: number[] = [];
+    const press = (zoom: string): void => {
+      host.querySelector<HTMLButtonElement>(`[data-sector-map-zoom="${zoom}"]`)?.click();
+      counts.push(host.querySelectorAll(".sector-map-marker, .sector-map-cluster").length);
+    };
+    for (let step = 0; step < 7; step += 1) press("in");
+    for (let step = 0; step < 7; step += 1) press("out");
+    expect(counts).toHaveLength(14);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(Math.ceil(100 / CLUSTER_CELL_PERCENT + 2) ** 2 + 3);
+    // The card beside the map is the same element: a zoom step leaves it (and its bound buttons) alone.
+    expect(host.querySelector(".sector-map-card-slot")?.firstElementChild).toBe(card);
   });
 
   it("reaches every one of the 1,000 sectors by tapping clusters from the fitted view", () => {
