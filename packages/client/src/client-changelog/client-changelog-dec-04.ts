@@ -44,5 +44,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The link shows only while you can afford a plot, and goes away once plots you have queued or are building will cover the shortfall",
       "Build lists show the same link under any building greyed for a FOOD slot"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796377421837,
+    title: "Clearer manpower gains",
+    why: "The \"+50 manpower\" label over a captured muster flag was cut off at the edges, and the manpower orb didn't react.",
+    changes: [
+      "Muster capture labels like +50 manpower are now a badge sized to fit the whole label, on the 3D and 2D maps; the 3D −657 pop capture label uses the same badge",
+      "Capturing a muster flag makes the manpower orb pulse green with a +50 MP chip; losing one shakes it red"
+    ]
   }
 ];
