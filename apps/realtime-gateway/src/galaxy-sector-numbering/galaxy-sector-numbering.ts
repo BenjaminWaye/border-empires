@@ -1,3 +1,4 @@
+import { isHostedGalaxySeasonId } from "@border-empires/shared";
 import type { SeasonWinnerSnapshot } from "@border-empires/sim-protocol";
 
 // The only fields buildSectorLabelIndex needs -- narrower than
@@ -33,6 +34,14 @@ export type SectorLabel = {
   campaign: SectorCampaign;
 };
 
+// An open hosted sector's crowning carries the sequence of the last public
+// contest that had ended when it was credited (hosted-galaxy-credit/): it
+// ranks after that contest and before the next, hosted ones among themselves
+// by crowning time. Numbers already given therefore never move.
+const contestOrderKey = (archive: SectorIndexArchive): number => archive.seasonSequence + (isHostedGalaxySeasonId(archive.seasonId) ? 0.5 : 0);
+const byContestOrder = (a: SectorIndexArchive, b: SectorIndexArchive): number =>
+  contestOrderKey(a) - contestOrderKey(b) || (a.winner?.crownedAt ?? 0) - (b.winner?.crownedAt ?? 0);
+
 const isFrontierWin = (archive: SectorIndexArchive): boolean => Boolean(archive.winner) && !archive.defenseCampaignTargetSeasonId;
 
 // One O(n log n) pass over every archive, keyed by each archive's own
@@ -46,7 +55,7 @@ const isFrontierWin = (archive: SectorIndexArchive): boolean => Boolean(archive.
 export const buildSectorLabelIndex = (archives: readonly SectorIndexArchive[]): Map<string, SectorLabel> => {
   const index = new Map<string, SectorLabel>();
 
-  const frontierWins = archives.filter(isFrontierWin).slice().sort((a, b) => a.seasonSequence - b.seasonSequence);
+  const frontierWins = archives.filter(isFrontierWin).slice().sort(byContestOrder);
   const sectorNumberBySeasonId = new Map<string, number>();
   frontierWins.forEach((archive, i) => {
     const sectorNumber = i + 1;

@@ -132,6 +132,15 @@ export const createHetznerServerProvider = (api: HetznerApi, config: HetznerServ
       return { ended: summary.status === "ended", ...(lastHumanVisitAt !== undefined ? { lastHumanVisitAt } : {}) };
     },
 
+    async getCrowning(hostname) {
+      const sectorId = sectorIdOf(hostname);
+      const response = await fetchImpl(`https://${hostname}/admin/hosted/crowning`, { headers: { authorization: `Bearer ${sectorAdminToken(config.sectorAdminSecret, sectorId)}` } });
+      // Not crowned yet: nothing to credit, and not a failure.
+      if (response.status === 404) return undefined;
+      if (response.status !== 200) throw new Error(`crowning of ${hostname} answered ${response.status}`);
+      return ((await response.json()) as Record<string, unknown>).crowning;
+    },
+
     async getContestSummary(hostname) {
       sectorIdOf(hostname);
       return sectorJson(`https://${hostname}/hq/summary`);

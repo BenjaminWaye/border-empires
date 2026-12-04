@@ -114,6 +114,15 @@ export class FakeServerProvider implements ServerProvider {
     return { ended: this.ended.has(hostname), ...(lastHumanVisitAt !== undefined ? { lastHumanVisitAt } : {}) };
   }
 
+  /** What getCrowning answers per hostname; undefined (not crowned) when unset. */
+  readonly crownings = new Map<string, unknown>();
+  failCrownings = false;
+
+  async getCrowning(hostname: string): Promise<unknown> {
+    if (this.failCrownings) throw new Error("fake crowning unavailable");
+    return this.crownings.get(hostname);
+  }
+
   async getContestSummary(hostname: string): Promise<unknown> {
     if (this.failSummaries) throw new Error("fake summary unavailable");
     return this.summaries.get(hostname) ?? fakeContestSummary(this.ended.has(hostname));

@@ -23,6 +23,21 @@ describe("buildSectorLabelIndex", () => {
     expect(index.get("season-1")).toEqual({ sectorNumber: 1, campaign: { kind: "FRONTIER" } });
   });
 
+  // Open hosted sectors (docs/sector-map-plan.md §8): credited with the last ended public contest's sequence.
+  it("ranks a hosted Sector after the public contest it followed, so no number given earlier moves", () => {
+    const before = buildSectorLabelIndex([archive({ seasonId: "season-1", seasonSequence: 1, winner }), archive({ seasonId: "hosted-s-a", seasonSequence: 1, winner: { ...winner, crownedAt: 5 } })]);
+    expect(before.get("season-1")?.sectorNumber).toBe(1);
+    expect(before.get("hosted-s-a")?.sectorNumber).toBe(2);
+    // Public contest 2 is crowned later: it takes the next number, and the hosted one keeps its own.
+    const after = buildSectorLabelIndex([
+      archive({ seasonId: "season-1", seasonSequence: 1, winner }),
+      archive({ seasonId: "season-2", seasonSequence: 2, winner: { ...winner, crownedAt: 9 } }),
+      archive({ seasonId: "hosted-s-b", seasonSequence: 1, winner: { ...winner, crownedAt: 7 } }),
+      archive({ seasonId: "hosted-s-a", seasonSequence: 1, winner: { ...winner, crownedAt: 5 } })
+    ]);
+    expect([after.get("season-1"), after.get("hosted-s-a"), after.get("hosted-s-b"), after.get("season-2")].map((label) => label?.sectorNumber)).toEqual([1, 2, 3, 4]);
+  });
+
   it("labels a Defense Campaign as the 1st Contestation of its target's Sector", () => {
     const archives = [
       archive({ seasonId: "season-1", seasonSequence: 1, winner }),

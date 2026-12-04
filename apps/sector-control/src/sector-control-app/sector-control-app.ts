@@ -7,6 +7,8 @@ import Fastify, { type FastifyInstance } from "fastify";
 
 import { addCorsHeaders } from "../../../realtime-gateway/src/http-routes/cors-headers.js";
 import type { HostingConfig } from "../hosting-service/hosting-config.js";
+import { createGalaxyCreditor, createGalaxyCreditSigner, type GalaxyCreditPost } from "../galaxy-credit/galaxy-credit.js";
+import type { GalaxyCreditLog } from "../galaxy-credit/galaxy-credit-log.js";
 import type { HostedResultsStore } from "../hosting-results/hosted-results.js";
 import type { HostingEmailOutbox } from "../hosting-email/hosting-email-outbox.js";
 import { createHostingMailer, type HostingTermsAttachment } from "../hosting-email/hosting-mailer.js";
@@ -39,6 +41,8 @@ export type SectorControlAppOptions = {
   results?: HostedResultsStore;
   /** Player emails (plan step 8c). Without an outbox none are written; without a transport they wait in it. */
   email?: { outbox: HostingEmailOutbox; transport?: HostingEmailTransport; terms?: HostingTermsAttachment; appUrl: string };
+  /** Credits open sectors' crownings to the main galaxy after each reconciler pass (galaxy-credit/). */
+  galaxyCredit?: { url: string; log: GalaxyCreditLog; post?: GalaxyCreditPost };
   now?: () => number;
   logger?: boolean;
 };
@@ -117,6 +121,12 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
       app.log.error({ err: error }, "sector board pass failed");
     }
   };
+  const galaxyCreditor = options.galaxyCredit
+    ? createGalaxyCreditor({
+      store: options.store, servers: options.servers, log: options.galaxyCredit.log, url: options.galaxyCredit.url, alert, now,
+      sign: createGalaxyCreditSigner(options.ticketPrivateKeyPem, now), ...(options.galaxyCredit.post ? { post: options.galaxyCredit.post } : {})
+    })
+    : undefined;
   let timer: NodeJS.Timeout | undefined;
   let running = false;
   const runReconcilerOnce = async (): Promise<void> => {
@@ -125,6 +135,7 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
     running = true;
     try {
       await reconciler.runOnce();
+      await galaxyCreditor?.runOnce();
     } catch (error) {
       app.log.error({ err: error }, "hosting reconciler pass failed");
     } finally {

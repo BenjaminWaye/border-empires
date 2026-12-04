@@ -56,6 +56,8 @@ export interface ServerProvider {
   getContestStatus(hostname: string): Promise<{ ended: boolean; lastHumanVisitAt?: number }>;
   /** The sector server's public contest summary (GET /hq/summary), read before the server is deleted. */
   getContestSummary(hostname: string): Promise<unknown>;
+  /** The crowning with each House's account (GET /admin/hosted/crowning), for galaxy credit; undefined before there is one. */
+  getCrowning(hostname: string): Promise<unknown>;
   /** Deletes the server and its DNS record. Must be safe to repeat. */
   deleteServer(serverRef: string): Promise<void>;
 }
@@ -80,7 +82,8 @@ export type HostingAlertKind =
   /** Results could not be read for RESULTS_EXPORT_GRACE_MS; the server was deleted without them. */
   | "results_export_abandoned"
   | "withdrawal"
-  | "payment_for_unknown_sector";
+  | "payment_for_unknown_sector"
+  | "galaxy_credit_failed";
 
 /** Tells the owner. Must never throw. */
 export type HostingAlert = (kind: HostingAlertKind, details: Record<string, string | number>) => void;

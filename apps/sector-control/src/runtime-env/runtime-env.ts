@@ -20,6 +20,8 @@ export type SectorControlRuntimeEnv = {
   reconcileIntervalMs: number;
   config: HostingConfig;
   email: HostingEmailEnv;
+  /** The main gateway's POST /galaxy/hosted-crownings. Unset: open sectors' crownings are not credited to the galaxy. */
+  galaxyCreditUrl?: string;
 };
 
 /**
@@ -28,6 +30,21 @@ export type SectorControlRuntimeEnv = {
  * and the web client's address are then required, since every email invites
  * a reply and links to My sectors.
  */
+/** HTTPS only, except to this machine for local runs: the request carries Planets. */
+const galaxyCreditUrl = (raw: string | undefined): string | undefined => {
+  const value = (raw ?? "").trim();
+  if (!value) return undefined;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("HOSTING_GALAXY_CREDIT_URL is not a URL");
+  }
+  const local = url.hostname === "127.0.0.1" || url.hostname === "localhost";
+  if (url.protocol !== "https:" && !(local && url.protocol === "http:")) throw new Error("HOSTING_GALAXY_CREDIT_URL must be https");
+  return value;
+};
+
 export type HostingEmailEnv = { resendApiKey?: string; from: string; replyTo?: string; appUrl: string; termsHtmlPath?: string };
 
 const DEFAULT_EMAIL_FROM = "Border Empires <hosting@borderempires.com>";
@@ -104,6 +121,7 @@ export const parseSectorControlRuntimeEnv = (env: NodeJS.ProcessEnv): SectorCont
     reconcileIntervalMs: positiveInt("HOSTING_RECONCILE_INTERVAL_MS", env.HOSTING_RECONCILE_INTERVAL_MS, 60_000),
     // Sales stay off unless switched on explicitly (the kill switch, plan section 11).
     config: { ...DEFAULT_HOSTING_CONFIG, salesEnabled: env.HOSTING_SALES_ENABLED === "1" },
-    email: parseEmailEnv(env)
+    email: parseEmailEnv(env),
+    ...(galaxyCreditUrl(env.HOSTING_GALAXY_CREDIT_URL) ? { galaxyCreditUrl: galaxyCreditUrl(env.HOSTING_GALAXY_CREDIT_URL) as string } : {})
   };
 };

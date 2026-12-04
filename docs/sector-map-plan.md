@@ -358,6 +358,28 @@ Not built yet, in order:
 2. **The order-form choice** (Open preselected) and the server accepting it.
 3. **Galaxy credit**: an open sector's crowning sent to the main gateway's
    galaxy stores.
+   **Built 2026-12-04** (`apps/sector-control/src/galaxy-credit/`,
+   `apps/realtime-gateway/src/hosted-galaxy-credit/`, `hosted-crowning/`):
+   - The sector server answers `GET /admin/hosted/crowning` (sector admin
+     token): the winner and every Outpost and Stipend, each with its account
+     uid, once the contest has ended with a winner.
+   - After each reconciler pass the hosting service reads it for every open
+     sector that has ended, signs it with the ticket key (audience
+     `galaxy-credit`, 10 minutes) and posts it to
+     `HOSTING_GALAXY_CREDIT_URL` until the main gateway has it; the owner is
+     told once when a credit starts failing (`galaxy_credit_failed`). A
+     private sector is never sent.
+   - The main gateway, given `HOSTED_GALAXY_CREDIT_PUBLIC_KEY` (the public
+     half of the ticket key), accepts `POST /galaxy/hosted-crownings`, keeps
+     one row per sector (`hosted_galaxy_crownings`; a repeat is ignored) and
+     adds each as a season `hosted-<sectorId>` to the archives every galaxy
+     reader uses (holdings, Cycle tick, Senate, Dukes, routes). Accounts are
+     mapped to this server's player ids on each read, so one that has never
+     signed in here holds nothing until it does.
+   - Sector numbers: a hosted Sector ranks after the last public contest that
+     had ended when it was credited, so no number already given moves.
+   - Deployment (the hosted-sectors launch session): set both settings, and
+     route `/galaxy/hosted-crownings` on the main API like the other routes.
 4. **The clustered galaxy map** on `/hosting/listing`, replacing the ring
    (`client-sector-map-model.ts`), with a client load test at 1,000.
 5. **Deployment**: the hosting service on staging (owned by the hosted
