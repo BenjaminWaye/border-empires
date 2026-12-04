@@ -11,6 +11,8 @@ export type SectorCloudInitInput = {
   sectorId: string;
   hostname: string;
   options: HostedSectorOptions;
+  /** Open: anyone may land, guests on the web included (owner decision 2026-11-30). Absent: private. */
+  visibility?: "open";
   /** Git sha of the release production runs; the image and the deploy scripts are taken at it. */
   releaseSha: string;
   adminToken: string;
@@ -35,8 +37,10 @@ export const sectorEnvFile = (input: SectorCloudInitInput): string => {
     WORLD_HEIGHT: String(size.worldHeight),
     SIMULATION_AI_PLAYER_COUNT: String(size.aiHouses),
     SIMULATION_MAX_SEASON_PLAYERS: String(size.humanPlaces),
-    // Members only: no guest seats (owner decision Q8).
-    SIMULATION_MAX_SEASON_GUESTS: "0"
+    // Private: members only, no guest seats (owner decision Q8). Open: guests may
+    // take any House place, as on the public sector, where the two caps are equal.
+    SIMULATION_MAX_SEASON_GUESTS: input.visibility === "open" ? String(size.humanPlaces) : "0",
+    ...(input.visibility === "open" ? { HOSTED_SECTOR_VISIBILITY: "open" } : {})
   };
   for (const [key, value] of Object.entries(values)) {
     // Nothing here comes from a player, but a value that could break the file is refused anyway.

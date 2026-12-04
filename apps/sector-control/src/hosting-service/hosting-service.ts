@@ -1,7 +1,7 @@
 // What players can ask the hosting service to do: order a sector, invite
 // friends, join, and enter. Everything that happens without a player (creating
 // the server, retries, refunds, teardown) is in hosting-reconciler.ts.
-import { HOSTED_SECTOR_MAP_SIZES, HOSTED_SECTOR_PRICE_USD_CENTS, type HostedSectorOptions, type SectorBoard } from "@border-empires/shared";
+import { HOSTED_SECTOR_MAP_SIZES, HOSTED_SECTOR_PRICE_USD_CENTS, type HostedSectorOptions, type HostedSectorVisibility, type SectorBoard } from "@border-empires/shared";
 
 import type { HostingStore, SectorInvite, SectorRecord, SectorState } from "../hosting-store/hosting-store.js";
 import type { HostingAlert, PaymentProvider } from "../providers/providers.js";
@@ -11,6 +11,7 @@ import { consentRecord } from "./hosting-consent.js";
 import { PURCHASES_PAUSED_MESSAGE } from "./hosting-disputes.js";
 import { createWithdrawalService } from "./hosting-withdrawal.js";
 import { createFundingService, type ContributionEvent, type FundingErrorCode, type FundingView } from "./hosting-funding.js";
+import { sectorBoardUrl, sectorWsUrl } from "../sector-address/sector-address.js";
 
 /** The signed-in caller, as verified from their Firebase ID token. */
 /** `email` is the token's address; it is kept only when verified, for the emails about a purchase (hosting-email). */
@@ -37,6 +38,8 @@ export type SectorView = {
   checkoutUrl?: string;
   /** True when creation has failed at least once since payment: "taking longer than expected". */
   delayed: boolean;
+  /** Chosen on the order form and fixed once paid. */
+  visibility: HostedSectorVisibility;
   /** Only while the sector is being split-funded. */
   funding?: FundingView;
   /** True while this account can withdraw from what it paid for here: shows the "Withdraw from contract" button. */
@@ -107,9 +110,10 @@ export const createHostingService = (deps: HostingServiceDeps) => {
       ...(sector.endedAt !== undefined ? { endedAt: sector.endedAt } : {}),
       ...(role === "host" && sector.state === "awaiting_payment" && sector.checkoutUrl ? { checkoutUrl: sector.checkoutUrl } : {}),
       delayed: sector.state === "creating" && sector.createAttempts > 0,
+      visibility: sector.visibility ?? "private",
       ...(fundingView ? { funding: fundingView } : {}),
       canWithdraw: withdrawal.canWithdraw(accountUid, sector.sectorId),
-      ...((sector.state === "open" || sector.state === "ended") && sector.hostname ? { boardUrl: `https://${sector.hostname}/sector/board` } : {}),
+      ...((sector.state === "open" || sector.state === "ended") && sector.hostname ? { boardUrl: sectorBoardUrl(sector.hostname) } : {}),
       ...boardOf(sector)
     };
   };
@@ -136,8 +140,8 @@ export const createHostingService = (deps: HostingServiceDeps) => {
   };
 
   return {
-    /** `consent` is what the order form sent; nothing is sold without both boxes ticked. */
-    async createOrder(account: HostingAccount, options: HostedSectorOptions, consent: unknown): Promise<HostingResult<{ sector: SectorView }>> {
+    /** `consent` is what the order form sent; nothing is sold without both boxes ticked. `visibility` is fixed from here on. */
+    async createOrder(account: HostingAccount, options: HostedSectorOptions, consent: unknown, visibility: HostedSectorVisibility = "private"): Promise<HostingResult<{ sector: SectorView }>> {
       if (!config.salesEnabled) return fail("SALES_CLOSED", "Hosting is not on sale right now.");
       if (account.isGuest) return fail("ACCOUNT_REQUIRED", "Sign in with an account to host a sector.");
       if (!account.emailVerified) return fail("EMAIL_NOT_VERIFIED", "Verify your email address to host a sector.");
@@ -153,7 +157,8 @@ export const createHostingService = (deps: HostingServiceDeps) => {
       const sectorId = `s-${deps.newId(10)}`;
       store.insertSector({
         sectorId, hostUid: account.uid, options, state: "awaiting_payment",
-        amountCents: HOSTED_SECTOR_PRICE_USD_CENTS, currency: "usd", createdAt: now, updatedAt: now, createAttempts: 0, consent: agreed.record
+        amountCents: HOSTED_SECTOR_PRICE_USD_CENTS, currency: "usd", createdAt: now, updatedAt: now, createAttempts: 0, consent: agreed.record,
+        ...(visibility === "open" ? { visibility: "open" as const } : {})
       });
       // The host is a member from the start, so the invite link can go out while they pay.
       store.addMember({ sectorId, accountUid: account.uid, role: "host", joinedAt: now });
@@ -171,8 +176,8 @@ export const createHostingService = (deps: HostingServiceDeps) => {
     },
 
     /** Split funding: open a bar instead of paying in full (plan section 12). */
-    openFundingBar(account: HostingAccount, options: HostedSectorOptions): HostingResult<{ sector: SectorView }> {
-      const opened = funding.openFundingBar(account, options);
+    openFundingBar(account: HostingAccount, options: HostedSectorOptions, visibility: HostedSectorVisibility = "private"): HostingResult<{ sector: SectorView }> {
+      const opened = funding.openFundingBar(account, options, visibility);
       if (!opened.ok) return opened;
       deps.rememberAddress?.(account);
       return { ok: true, sector: view(opened.sector, "host", account.uid) };
@@ -293,7 +298,7 @@ export const createHostingService = (deps: HostingServiceDeps) => {
       // An ended sector stays enterable while it is up, to look at the final map.
       if ((sector.state !== "open" && sector.state !== "ended") || !sector.hostname) return fail("SECTOR_NOT_READY", "This sector is not open.");
       const signed = await deps.signTicket({ sectorId, accountUid: account.uid });
-      return { ok: true, ticket: signed.ticket, expiresAt: signed.expiresAt, wsUrl: `wss://${sector.hostname}/ws` };
+      return { ok: true, ticket: signed.ticket, expiresAt: signed.expiresAt, wsUrl: sectorWsUrl(sector.hostname) };
     }
   };
 };

@@ -17,6 +17,13 @@ describe("sector cloud-init", () => {
     ].join("\n"));
   });
 
+  it("lets anyone land on an open sector, guests in every House place, as on the public sector", () => {
+    const env = sectorEnvFile({ ...INPUT, visibility: "open" });
+    expect(env).toContain("HOSTED_SECTOR_VISIBILITY=open\n");
+    expect(env).toContain("SIMULATION_MAX_SEASON_GUESTS=12\n");
+    expect(sectorEnvFile(INPUT)).not.toContain("HOSTED_SECTOR_VISIBILITY");
+  });
+
   it("bootstraps as a hosted sector and deploys the release production runs", () => {
     const userData = sectorCloudInit(INPUT);
     expect(userData.startsWith("#cloud-config\n")).toBe(true);
