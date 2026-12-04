@@ -8,6 +8,8 @@ import type { AllianceFealty } from "@border-empires/shared";
 import { hostedStatusFromFunnel } from "../http-routes/register-hosted-status-route.js";
 import { readHostedCrowning } from "../hosted-crowning/hosted-crowning.js";
 import type { FastifyInstance } from "fastify";
+import type { SeasonArchiveRow } from "@border-empires/sim-protocol";
+import type { HostedGalaxyCreditWiring } from "../hosted-galaxy-credit/wire-hosted-galaxy-credit.js";
 import type { GatewayAttackDebug, GatewayAttackTrace, GatewayDebugEvent, RegisterGatewayHttpRoutesDeps } from "../http-routes/http-routes.js";
 import { DEFAULT_ADMIN_GITHUB_REPO, type AdminGithubAuthConfig } from "../admin-auth/admin-auth.js";
 import { fetchSimTileVisibility, type TileVisibilityQuery } from "../http-routes/register-admin-tile-visibility-route.js";
@@ -97,12 +99,12 @@ export type BuildGatewayHttpRoutesDepsContext = {
   invalidateProfileCache?: (playerId: string) => void;
   disconnectDeletedPlayer?: (playerId: string) => void;
   sovereignSiegeEngineStrikeStore: SovereignSiegeEngineStrikeStore;
+  /** Adds open hosted sectors' crownings to the galaxy's archives, and the route that receives them (hosted-galaxy-credit/). */
+  hostedGalaxy?: HostedGalaxyCreditWiring;
   // Static admin token (ADMIN_API_TOKEN) and the one admin identity
   // (ADMIN_EMAIL). The email enables Google sign-in on the read-only admin
-  // endpoints (admin-firebase-auth.ts).
-  /** `hostedSectorId`: set on a hosted sector's server, which runs a single contest. */
-  /** Galaxy archives with open hosted sectors' crownings, and the route that receives them (hosted-galaxy-credit/). */
-  hostedGalaxy?: import("../hosted-galaxy-credit/wire-hosted-galaxy-credit.js").HostedGalaxyCreditWiring;
+  // endpoints (admin-firebase-auth.ts). `hostedSectorId` is set on a hosted
+  // sector's server, which runs a single contest.
   admin?: { apiToken?: string | undefined; email?: string | undefined; singleContest?: boolean; hostedSectorId?: string | undefined };
   adminGithubAuth?: AdminGithubAuthConfig;
   alertPlayerBugReport?: (report: BugReportInput) => void;
@@ -142,6 +144,10 @@ const hostedCrowningReader = (ctx: BuildGatewayHttpRoutesDepsContext): { readCro
 };
 
 export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatewayHttpRoutesDepsContext): RegisterGatewayHttpRoutesDeps => {
+  // House names live in this gateway's profile store; the simulation's archives carry the names played under.
+  const withDisplayNames = (list: () => Promise<SeasonArchiveRow[]>) => async (): Promise<SeasonArchiveRow[]> =>
+    hydrateSeasonArchiveDisplayNames(await list(), ctx.profileStore);
+  const simulationArchives = () => ctx.simulationClient.listSeasonArchives();
   if (ctx.alertPlayerBugReport && ctx.alertPlayerSuggestion) {
     const { alertPlayerBugReport, alertPlayerSuggestion } = ctx;
     const github = ctx.playerReportGithubIssues;
@@ -197,9 +203,9 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     getCurrentSeasonSummary: async () =>
       hydrateCurrentSeasonSummaryDisplayNames(await ctx.simulationClient.getCurrentSeasonSummary(), ctx.profileStore),
     getCurrentSeasonStatus: () => ctx.simulationClient.getCurrentSeasonSummary().then((s) => s.status),
-    listSeasonArchives: async () =>
-      hydrateSeasonArchiveDisplayNames(await ctx.simulationClient.listSeasonArchives(), ctx.profileStore),
-    ...(ctx.hostedGalaxy ? { listGalaxyArchives: ctx.hostedGalaxy.listGalaxyArchives } : {}),
+    listSeasonArchives: withDisplayNames(simulationArchives),
+    // The galaxy routes read the same archives plus credited hosted sectors, all with current House names.
+    ...(ctx.hostedGalaxy ? { listGalaxyArchives: withDisplayNames(ctx.hostedGalaxy.withHostedCrownings(simulationArchives)) } : {}),
     ...(ctx.hostedGalaxy?.route ? { hostedGalaxyCredit: { ...ctx.hostedGalaxy.route, onEvent: (event: string, details: Record<string, unknown>) => app.log.warn({ hostedGalaxyCredit: event, ...details }, event) } } : {}),
     getSeasonParticipationForPlayer: (playerId: string) => ctx.simulationClient.getSeasonParticipationForPlayer(playerId),
     getSocialSnapshotForPlayer: (playerId: string) => toPublicSocialView(ctx.snapshotForPlayer(playerId)),

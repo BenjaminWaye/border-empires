@@ -11,6 +11,13 @@
 /** The audience of a signed crowning; a membership ticket names a sector instead, so neither passes for the other. */
 export const HOSTED_GALAXY_CREDIT_AUDIENCE = "galaxy-credit";
 
+/**
+ * The `error` a hosted sector's GET /admin/hosted/crowning answers (404) before
+ * its contest is crowned. Only this body means "not crowned yet": a bare 404
+ * comes from a server without the route, which is a failure.
+ */
+export const HOSTED_CROWNING_NOT_CROWNED = "not_crowned";
+
 /** The galaxy's season id for a hosted sector's contest: one contest per sector, and never a public season's id. */
 export const hostedGalaxySeasonId = (sectorId: string): string => `hosted-${sectorId}`;
 export const isHostedGalaxySeasonId = (seasonId: string): boolean => seasonId.startsWith("hosted-");

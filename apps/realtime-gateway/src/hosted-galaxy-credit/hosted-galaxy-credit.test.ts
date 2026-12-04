@@ -5,10 +5,10 @@ import { exportSPKI, generateKeyPair, SignJWT } from "jose";
 import { describe, expect, it } from "vitest";
 
 import { resolveGalaxyHoldingsByOwner } from "../galaxy-holdings/galaxy-holdings.js";
-import { createGalaxyArchiveSource } from "./hosted-galaxy-archives.js";
+import { createGalaxyArchiveSource, createHostedArchiveRows, HOSTED_ARCHIVE_ROWS_TTL_MS } from "./hosted-galaxy-archives.js";
 import { createHostedGalaxyCreditVerifier, registerHostedGalaxyCreditRoute } from "./hosted-galaxy-credit-route.js";
 import { InMemoryHostedGalaxyCrowningStore } from "./hosted-galaxy-crowning-store.js";
-import { lastEndedSeasonSequence } from "./wire-hosted-galaxy-credit.js";
+import { lastEndedSeasonSequence, wireHostedGalaxyCredit } from "./wire-hosted-galaxy-credit.js";
 
 const CROWNING: HostedGalaxyCrowning = {
   sectorId: "s-open",
@@ -87,8 +87,8 @@ describe("galaxy credit for open hosted sectors", () => {
     const store = new InMemoryHostedGalaxyCrowningStore();
     await store.record({ crowning: CROWNING, afterSeasonSequence: 1, receivedAt: 9_000 });
     const listSeasonArchives = createGalaxyArchiveSource({
-      listSeasonArchives: async () => [publicArchive("season-1", 1)], store,
-      playerIdFor: async (uid) => BINDINGS.get(uid)
+      listSeasonArchives: async () => [publicArchive("season-1", 1)],
+      hostedRows: createHostedArchiveRows({ store, playerIdFor: async (uid) => BINDINGS.get(uid) })
     });
     const archives = await listSeasonArchives();
     expect(archives.map((archive) => archive.seasonId)).toEqual(["season-1", "hosted-s-open"]);
@@ -105,5 +105,39 @@ describe("galaxy credit for open hosted sectors", () => {
   it("files a credit after the last public contest that has ended", () => {
     expect(lastEndedSeasonSequence({ status: "active", seasonSequence: 4 })).toBe(3);
     expect(lastEndedSeasonSequence({ status: "ended", seasonSequence: 4 })).toBe(4);
+  });
+
+  // Regression (PR #3149 review): without HOSTED_GALAXY_CREDIT_PUBLIC_KEY the
+  // credited rows vanished from the galaxy, so unsetting or rotating the key
+  // took Planets away. Only the receiving route needs the key.
+  it("keeps counting credits already recorded when the key is not set, and takes no new ones", async () => {
+    const store = new InMemoryHostedGalaxyCrowningStore();
+    await store.record({ crowning: CROWNING, afterSeasonSequence: 1, receivedAt: 9_000 });
+    const wiring = await wireHostedGalaxyCredit({
+      publicKey: undefined, storeOptions: {}, existingStore: store,
+      getCurrentSeasonSummary: async () => { throw new Error("not needed"); },
+      authBindingStore: { getByUid: async (uid) => (BINDINGS.has(uid) ? { uid, playerId: BINDINGS.get(uid) as string } : undefined) } as Parameters<typeof wireHostedGalaxyCredit>[0]["authBindingStore"]
+    });
+    expect(wiring.route).toBeUndefined();
+    const archives = await wiring.withHostedCrownings(async () => [publicArchive("season-1", 1)])();
+    expect(archives.map((archive) => archive.seasonId)).toEqual(["season-1", "hosted-s-open"]);
+  });
+
+  it("looks up hosted Houses' accounts once per window, and at once for a new credit", async () => {
+    const store = new InMemoryHostedGalaxyCrowningStore();
+    await store.record({ crowning: CROWNING, afterSeasonSequence: 1, receivedAt: 9_000 });
+    let lookups = 0;
+    let clock = 0;
+    const rows = createHostedArchiveRows({ store, now: () => clock, playerIdFor: async (uid) => { lookups += 1; return BINDINGS.get(uid); } });
+    await rows();
+    await rows();
+    expect(lookups).toBe(3);
+    await store.record({ crowning: { ...CROWNING, sectorId: "s-two" }, afterSeasonSequence: 1, receivedAt: 9_500 });
+    expect((await rows()).map((row) => row.seasonId)).toEqual(["hosted-s-open", "hosted-s-two"]);
+    expect(lookups).toBe(9);
+    // An account that signs in here later is matched once the window passes.
+    clock = HOSTED_ARCHIVE_ROWS_TTL_MS;
+    await rows();
+    expect(lookups).toBe(15);
   });
 });

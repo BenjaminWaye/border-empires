@@ -4,12 +4,14 @@
 // earns none. After each reconciler pass this reads the crowning of every
 // open sector that has ended from its server, signs it with the ticket key,
 // and posts it to the main gateway, until the gateway has it. The server is
-// kept for days after the contest ends (the look-around), so a gateway outage
-// only delays the credit; the owner is told when one starts failing.
+// kept for days after the contest ends (the look-around), and past it while
+// the credit is outstanding (GALAXY_CREDIT_GRACE_MS, hosting-reconciler.ts),
+// so a gateway outage only delays the credit; the owner is told when one
+// starts failing, and again if it is given up.
 import { HOSTED_GALAXY_CREDIT_AUDIENCE, HOSTED_SECTOR_TICKET_ALGORITHM, HOSTED_SECTOR_TICKET_ISSUER, parseHostedGalaxyCrowning, type HostedGalaxyCrowning } from "@border-empires/shared";
 import { importPKCS8, SignJWT } from "jose";
 
-import type { HostingStore } from "../hosting-store/hosting-store.js";
+import type { HostingStore, SectorRecord } from "../hosting-store/hosting-store.js";
 import type { HostingAlert, ServerProvider } from "../providers/providers.js";
 import type { GalaxyCreditLog } from "./galaxy-credit-log.js";
 
@@ -82,3 +84,7 @@ export const createGalaxyCreditor = (deps: {
 };
 
 export type GalaxyCreditor = ReturnType<typeof createGalaxyCreditor>;
+
+/** For the reconciler: an open sector whose crowning the galaxy does not have yet keeps its server (hosting-reconciler.ts). */
+export const galaxyCreditOutstanding = (log: Pick<GalaxyCreditLog, "isCredited">) =>
+  (sector: Pick<SectorRecord, "sectorId" | "visibility">): boolean => sector.visibility === "open" && !log.isCredited(sector.sectorId);

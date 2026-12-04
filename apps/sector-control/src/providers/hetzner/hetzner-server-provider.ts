@@ -4,7 +4,7 @@
 // record <sector id>.<zone> pointing at it. Every step can be repeated: an
 // existing server is found by its label before a new one is asked for, and
 // the record is set rather than added.
-import type { HostedSectorOptions } from "@border-empires/shared";
+import { HOSTED_CROWNING_NOT_CROWNED, type HostedSectorOptions } from "@border-empires/shared";
 
 import type { ServerProvider } from "../providers.js";
 import { isConflict, isNotFound, type HetznerApi } from "./hetzner-api.js";
@@ -135,10 +135,13 @@ export const createHetznerServerProvider = (api: HetznerApi, config: HetznerServ
     async getCrowning(hostname) {
       const sectorId = sectorIdOf(hostname);
       const response = await fetchImpl(`https://${hostname}/admin/hosted/crowning`, { headers: { authorization: `Bearer ${sectorAdminToken(config.sectorAdminSecret, sectorId)}` } });
-      // Not crowned yet: nothing to credit, and not a failure.
-      if (response.status === 404) return undefined;
-      if (response.status !== 200) throw new Error(`crowning of ${hostname} answered ${response.status}`);
-      return ((await response.json()) as Record<string, unknown>).crowning;
+      const body = (await response.json().catch(() => undefined)) as Record<string, unknown> | undefined;
+      // Not crowned yet: nothing to credit, and not a failure. Only the route's
+      // own answer says so; a bare 404 is a server without the route, which
+      // would otherwise wait for ever without anyone hearing of it.
+      if (response.status === 404 && body?.error === HOSTED_CROWNING_NOT_CROWNED) return undefined;
+      if (response.status !== 200) throw new Error(`crowning of ${hostname} answered ${response.status}${response.status === 404 ? " (no crowning route)" : ""}`);
+      return body?.crowning;
     },
 
     async getContestSummary(hostname) {

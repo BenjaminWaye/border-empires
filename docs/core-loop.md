@@ -406,7 +406,9 @@ hidden standings.
 Territory and progression reset each season. These carry over: account,
 cosmetics, history, and the **galactic layer** ([game-mechanics.md, Galactic layer](game-mechanics.md#galactic-layer)).
 A season winner gets a durable, nameable Planet and a "Duke" title, plus
-one-time starting bonuses in the next season (`GALACTIC_WONDER_*`). Planet
+one-time starting bonuses in the next season (`GALACTIC_WONDER_*`). The
+winner of an open hosted sector's contest gets a Planet too, and its other
+Houses their Outposts and Stipends; a private hosted sector earns none. Planet
 holders get Space View: an Influence bank, a daily Production build rate, the Duke panel and the Senate.
 New seasons need a player vote to start.
 

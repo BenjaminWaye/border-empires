@@ -83,7 +83,10 @@ export type HostingAlertKind =
   | "results_export_abandoned"
   | "withdrawal"
   | "payment_for_unknown_sector"
-  | "galaxy_credit_failed";
+  /** An open sector's crowning could not be credited to the galaxy; the creditor keeps trying. */
+  | "galaxy_credit_failed"
+  /** The credit was still failing GALAXY_CREDIT_GRACE_MS after the look-around; the server was deleted without it. */
+  | "galaxy_credit_abandoned";
 
 /** Tells the owner. Must never throw. */
 export type HostingAlert = (kind: HostingAlertKind, details: Record<string, string | number>) => void;

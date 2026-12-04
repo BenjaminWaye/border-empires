@@ -5,8 +5,9 @@
 //
 // The galaxy finds an owner through the player id bound to an account on
 // this server. A hosted sector names accounts by sign-in uid instead, so each
-// is mapped on every read: an account that has never signed in here has no
-// player id yet, and its holding shows as unclaimed until it does.
+// is mapped when the rows are built (reused briefly, HOSTED_ARCHIVE_ROWS_TTL_MS):
+// an account that has never signed in here has no player id yet, and its
+// holding shows as unclaimed until it does.
 import type { SeasonArchiveRow, SeasonGalaxyTierSnapshot } from "@border-empires/sim-protocol";
 import { hostedGalaxySeasonId, isSeasonalAiPlayerId } from "@border-empires/shared";
 
@@ -54,14 +55,40 @@ export const hostedCrowningArchiveRow = async (entry: StoredHostedCrowning, play
   };
 };
 
+/**
+ * How long resolved hosted rows are reused. Every login's Duke check and
+ * every galaxy tick reads the galaxy archives; without this each read would
+ * look up every hosted House's account. A new credit is shown at once (the
+ * store only grows, so a longer list is a new credit); an account that signs
+ * in here for the first time is matched to its holding within this window.
+ */
+export const HOSTED_ARCHIVE_ROWS_TTL_MS = 30_000;
+
+/** Credited hosted sectors as archive rows, reused for HOSTED_ARCHIVE_ROWS_TTL_MS. One entry: the latest list. */
+export const createHostedArchiveRows = (deps: {
+  store: HostedGalaxyCrowningStore;
+  playerIdFor: PlayerIdForAccount;
+  now?: () => number;
+}): (() => Promise<SeasonArchiveRow[]>) => {
+  const now = deps.now ?? Date.now;
+  let memo: { count: number; at: number; rows: SeasonArchiveRow[] } | undefined;
+  return async () => {
+    const credited = await deps.store.list();
+    if (credited.length === 0) return [];
+    const at = now();
+    if (memo && memo.count === credited.length && at - memo.at < HOSTED_ARCHIVE_ROWS_TTL_MS) return memo.rows;
+    const rows = await Promise.all(credited.map((entry) => hostedCrowningArchiveRow(entry, deps.playerIdFor)));
+    memo = { count: credited.length, at, rows };
+    return rows;
+  };
+};
+
 /** The public contests' archives, then every credited hosted sector's. */
 export const createGalaxyArchiveSource = (deps: {
   listSeasonArchives: () => Promise<SeasonArchiveRow[]>;
-  store: HostedGalaxyCrowningStore;
-  playerIdFor: PlayerIdForAccount;
+  hostedRows: () => Promise<SeasonArchiveRow[]>;
 }): (() => Promise<SeasonArchiveRow[]>) =>
   async () => {
-    const [archives, credited] = await Promise.all([deps.listSeasonArchives(), deps.store.list()]);
-    if (credited.length === 0) return archives;
-    return [...archives, ...(await Promise.all(credited.map((entry) => hostedCrowningArchiveRow(entry, deps.playerIdFor))))];
+    const [archives, hosted] = await Promise.all([deps.listSeasonArchives(), deps.hostedRows()]);
+    return hosted.length === 0 ? archives : [...archives, ...hosted];
   };

@@ -26,12 +26,21 @@ export type HostingReconcilerDeps = {
   mailer?: HostingMailer;
   /** Where a sector's results are saved before its server is deleted (plan step 8d). */
   results?: HostedResultsStore;
+  /**
+   * True while an open sector's crowning has not reached the galaxy yet
+   * (galaxy-credit/). Its server, the only place the crowning is read from,
+   * is then kept past the look-around for up to GALAXY_CREDIT_GRACE_MS.
+   */
+  galaxyCreditOutstanding?: (sector: SectorRecord) => boolean;
   /** After each pass: how many emails were sent and how many wait, or why the pass failed. For the log. */
   onEmailPass?: (result: { sent: number; pending: number; addresses: number } | { error: string }) => void;
 };
 
 /** How long a server is kept while its results cannot be read, before it is deleted without them. */
 export const RESULTS_EXPORT_GRACE_MS = 3 * 24 * 60 * 60_000;
+
+/** How long past the look-around a server is kept while its galaxy credit has not landed, before it is deleted without it. */
+export const GALAXY_CREDIT_GRACE_MS = 3 * 24 * 60 * 60_000;
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error)).slice(0, 500);
 
@@ -150,6 +159,21 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
     }
   };
 
+  /**
+   * After the look-around an ended sector's server goes, unless its galaxy
+   * credit is still outstanding: then it is kept (the creditor retries every
+   * pass and has told the owner) for GALAXY_CREDIT_GRACE_MS, and after that
+   * deleted anyway and the owner told the credit is lost.
+   */
+  const endLookAround = async (sector: SectorRecord, now: number): Promise<void> => {
+    if (sector.endedAt === undefined || now - sector.endedAt < config.lookAroundMs) return;
+    const creditOutstanding = deps.galaxyCreditOutstanding?.(sector) ?? false;
+    if (creditOutstanding && now - sector.endedAt < config.lookAroundMs + GALAXY_CREDIT_GRACE_MS) return;
+    if ((await deleteServer(sector, now, { state: "deleted" })) && creditOutstanding) {
+      deps.alert("galaxy_credit_abandoned", { sectorId: sector.sectorId, endedAt: sector.endedAt });
+    }
+  };
+
   /** At crowning, the summary is the final one: saved then, not at teardown days later. A failure is tried again at teardown. */
   const saveCrownedResults = async (sector: SectorRecord, now: number): Promise<void> => {
     if (!deps.results || !sector.hostname) return;
@@ -222,9 +246,8 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
           else if (sector.state === "funding") await funding.step(sector, now);
           else if (sector.state === "creating") await create(sector, now);
           else if (sector.state === "open") await watchOpenSector(sector, now);
-          else if (sector.state === "ended") {
-            if (sector.endedAt !== undefined && now - sector.endedAt >= config.lookAroundMs) await deleteServer(sector, now, { state: "deleted" });
-          } else if (sector.serverRef) await deleteServer(sector, now);
+          else if (sector.state === "ended") await endLookAround(sector, now);
+          else if (sector.serverRef) await deleteServer(sector, now);
         } catch (error) {
           store.transitionSector(sector.sectorId, [sector.state], { lastError: errorText(error) }, now);
         }

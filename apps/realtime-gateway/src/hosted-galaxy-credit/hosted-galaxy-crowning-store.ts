@@ -17,9 +17,17 @@ export type StoredHostedCrowning = {
   receivedAt: number;
 };
 
+/**
+ * The order credits were recorded in. Sector numbers among hosted sectors
+ * that follow the same public contest come from this order, so a credit that
+ * arrives later never takes a number already shown.
+ */
+export const byCreditOrder = (a: StoredHostedCrowning, b: StoredHostedCrowning): number => a.receivedAt - b.receivedAt;
+
 export type HostedGalaxyCrowningStore = {
   /** False when the sector was already credited: the first credit stands. */
   record: (entry: StoredHostedCrowning) => Promise<boolean>;
+  /** In credit order (byCreditOrder). */
   list: () => Promise<StoredHostedCrowning[]>;
 };
 
@@ -33,6 +41,7 @@ export class InMemoryHostedGalaxyCrowningStore implements HostedGalaxyCrowningSt
   }
 
   async list(): Promise<StoredHostedCrowning[]> {
-    return [...this.bySector.values()].sort((a, b) => a.receivedAt - b.receivedAt);
+    // A stable sort over insertion order: a receivedAt tie stays in the order written.
+    return [...this.bySector.values()].sort(byCreditOrder);
   }
 }

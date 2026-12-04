@@ -24,12 +24,6 @@ export type SectorControlRuntimeEnv = {
   galaxyCreditUrl?: string;
 };
 
-/**
- * Player emails (plan step 8c). Without a Resend key the emails are written
- * to the outbox and wait there; with one they are sent, so a reply address
- * and the web client's address are then required, since every email invites
- * a reply and links to My sectors.
- */
 /** HTTPS only, except to this machine for local runs: the request carries Planets. */
 const galaxyCreditUrl = (raw: string | undefined): string | undefined => {
   const value = (raw ?? "").trim();
@@ -45,6 +39,12 @@ const galaxyCreditUrl = (raw: string | undefined): string | undefined => {
   return value;
 };
 
+/**
+ * Player emails (plan step 8c). Without a Resend key the emails are written
+ * to the outbox and wait there; with one they are sent, so a reply address
+ * and the web client's address are then required, since every email invites
+ * a reply and links to My sectors.
+ */
 export type HostingEmailEnv = { resendApiKey?: string; from: string; replyTo?: string; appUrl: string; termsHtmlPath?: string };
 
 const DEFAULT_EMAIL_FROM = "Border Empires <hosting@borderempires.com>";
@@ -110,6 +110,7 @@ export const parseSectorControlRuntimeEnv = (env: NodeJS.ProcessEnv): SectorCont
   const ticketKey = (env.HOSTING_TICKET_PRIVATE_KEY ?? "").trim();
   if (!ticketKey) throw new Error("HOSTING_TICKET_PRIVATE_KEY is required");
   const firebaseProjectId = (env.HOSTING_FIREBASE_PROJECT_ID ?? env.FIREBASE_PROJECT_ID ?? "").trim();
+  const creditUrl = galaxyCreditUrl(env.HOSTING_GALAXY_CREDIT_URL);
   return {
     host: env.HOSTING_HOST ?? "127.0.0.1",
     port: positiveInt("HOSTING_PORT", env.HOSTING_PORT, 3201),
@@ -122,6 +123,6 @@ export const parseSectorControlRuntimeEnv = (env: NodeJS.ProcessEnv): SectorCont
     // Sales stay off unless switched on explicitly (the kill switch, plan section 11).
     config: { ...DEFAULT_HOSTING_CONFIG, salesEnabled: env.HOSTING_SALES_ENABLED === "1" },
     email: parseEmailEnv(env),
-    ...(galaxyCreditUrl(env.HOSTING_GALAXY_CREDIT_URL) ? { galaxyCreditUrl: galaxyCreditUrl(env.HOSTING_GALAXY_CREDIT_URL) as string } : {})
+    ...(creditUrl ? { galaxyCreditUrl: creditUrl } : {})
   };
 };

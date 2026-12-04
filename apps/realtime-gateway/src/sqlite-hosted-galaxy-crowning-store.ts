@@ -2,12 +2,38 @@ import type { DatabaseSync } from "node:sqlite";
 
 import { parseHostedGalaxyCrowning } from "@border-empires/shared";
 
-import type { HostedGalaxyCrowningStore, StoredHostedCrowning } from "./hosted-galaxy-credit/hosted-galaxy-crowning-store.js";
+import { byCreditOrder, type HostedGalaxyCrowningStore, type StoredHostedCrowning } from "./hosted-galaxy-credit/hosted-galaxy-crowning-store.js";
 
-type Row = { crowning_json: string; after_season_sequence: number; received_at: number };
+type Row = { sector_id: string; crowning_json: string; after_season_sequence: number; received_at: number };
 
+/** A row that is not valid JSON, or no longer a crowning: it is skipped, never half-credited. */
+export type HostedCrowningRowSkipped = (sectorId: string) => void;
+
+const parseRow = (row: Row): StoredHostedCrowning | undefined => {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(row.crowning_json);
+  } catch {
+    return undefined;
+  }
+  const crowning = parseHostedGalaxyCrowning(raw);
+  return crowning ? { crowning, afterSeasonSequence: row.after_season_sequence, receivedAt: row.received_at } : undefined;
+};
+
+/**
+ * Every galaxy read (each login's Duke check, every galaxy tick) lists these
+ * rows, so they are read and validated once and then served from memory.
+ * This store is the table's only writer and drops the copy on every insert.
+ * The copy holds one entry per credited sector: it grows with sectors sold,
+ * never with play, and is bounded by the table itself.
+ */
 export class SqliteHostedGalaxyCrowningStore implements HostedGalaxyCrowningStore {
-  constructor(private readonly db: DatabaseSync) {}
+  private cached: StoredHostedCrowning[] | undefined;
+
+  constructor(
+    private readonly db: DatabaseSync,
+    private readonly onRowSkipped: HostedCrowningRowSkipped = () => {}
+  ) {}
 
   async applySchema(): Promise<void> {
     this.db.exec(`
@@ -24,17 +50,22 @@ export class SqliteHostedGalaxyCrowningStore implements HostedGalaxyCrowningStor
     const result = this.db
       .prepare(`INSERT INTO hosted_galaxy_crownings (sector_id, crowning_json, after_season_sequence, received_at) VALUES (?, ?, ?, ?) ON CONFLICT(sector_id) DO NOTHING`)
       .run(entry.crowning.sectorId, JSON.stringify(entry.crowning), entry.afterSeasonSequence, entry.receivedAt);
-    return Number(result.changes) === 1;
+    const inserted = Number(result.changes) === 1;
+    if (inserted) this.cached = undefined;
+    return inserted;
   }
 
   async list(): Promise<StoredHostedCrowning[]> {
-    const rows = this.db.prepare(`SELECT crowning_json, after_season_sequence, received_at FROM hosted_galaxy_crownings ORDER BY received_at`).all() as Row[];
+    if (this.cached) return this.cached;
+    // rowid breaks a receivedAt tie in the order the credits were written.
+    const rows = this.db.prepare(`SELECT sector_id, crowning_json, after_season_sequence, received_at FROM hosted_galaxy_crownings ORDER BY received_at, rowid`).all() as Row[];
     const entries: StoredHostedCrowning[] = [];
     for (const row of rows) {
-      // Only parsed rows were ever written; a row that no longer parses is skipped, never half-credited.
-      const crowning = parseHostedGalaxyCrowning(JSON.parse(row.crowning_json));
-      if (crowning) entries.push({ crowning, afterSeasonSequence: row.after_season_sequence, receivedAt: row.received_at });
+      const entry = parseRow(row);
+      if (entry) entries.push(entry);
+      else this.onRowSkipped(row.sector_id);
     }
-    return entries;
+    this.cached = entries.sort(byCreditOrder);
+    return this.cached;
   }
 }

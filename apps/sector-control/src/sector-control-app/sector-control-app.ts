@@ -7,7 +7,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 
 import { addCorsHeaders } from "../../../realtime-gateway/src/http-routes/cors-headers.js";
 import type { HostingConfig } from "../hosting-service/hosting-config.js";
-import { createGalaxyCreditor, createGalaxyCreditSigner, type GalaxyCreditPost } from "../galaxy-credit/galaxy-credit.js";
+import { createGalaxyCreditor, createGalaxyCreditSigner, galaxyCreditOutstanding, type GalaxyCreditPost } from "../galaxy-credit/galaxy-credit.js";
 import type { GalaxyCreditLog } from "../galaxy-credit/galaxy-credit-log.js";
 import type { HostedResultsStore } from "../hosting-results/hosted-results.js";
 import type { HostingEmailOutbox } from "../hosting-email/hosting-email-outbox.js";
@@ -82,6 +82,7 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
   const reconciler = createHostingReconciler({
     store: options.store, payment: options.payment, servers: options.servers, alert, config: options.config, now,
     ...(options.results ? { results: options.results } : {}),
+    ...(options.galaxyCredit ? { galaxyCreditOutstanding: galaxyCreditOutstanding(options.galaxyCredit.log) } : {}),
     ...(mailer
       ? {
           mailer,

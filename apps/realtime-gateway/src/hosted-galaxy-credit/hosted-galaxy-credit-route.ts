@@ -3,8 +3,10 @@
 //
 // The body is a crowning signed with the hosting service's ticket key, which
 // this server knows only by its public half: nobody else can credit a Planet.
-// A signature lasts an hour, and a sector is credited once, so a replayed
-// request changes nothing.
+// The hosting service signs each try anew, valid for ten minutes; this route
+// also refuses any token issued more than an hour ago, whatever its expiry
+// says (MAX_AGE_SECONDS). A sector is credited once, so a replayed request
+// changes nothing.
 import { HOSTED_GALAXY_CREDIT_AUDIENCE, HOSTED_SECTOR_TICKET_ALGORITHM, HOSTED_SECTOR_TICKET_ISSUER, parseHostedGalaxyCrowning, type HostedGalaxyCrowning } from "@border-empires/shared";
 import type { FastifyInstance } from "fastify";
 import { importSPKI, jwtVerify } from "jose";
