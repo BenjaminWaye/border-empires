@@ -356,6 +356,12 @@ Not built yet, in order:
 1. **Open landing** on a sector server: no membership-ticket check for an
    open sector, and a guest path (hosted sectors refuse guests today).
 2. **The order-form choice** (Open preselected) and the server accepting it.
+   **Built 2026-12-04:** the form's "Who can land" (Open preselected, "Fixed
+   once paid"); `POST /hosting/orders` and `/hosting/funding-bars` take
+   `visibility: "open" | "private"`, refuse anything else, and treat a request
+   without one (a client from before the choice) as private, so a sector is
+   never listed unless its buyer chose that. "My sectors" rows say Open or
+   Private.
 3. **Galaxy credit**: an open sector's crowning sent to the main gateway's
    galaxy stores.
 4. **The clustered galaxy map** on `/hosting/listing`, replacing the ring

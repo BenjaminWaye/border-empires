@@ -75,7 +75,7 @@ export const hostedSectorRowHtml = (sector: HostedSectorSummary, activeSectorId:
     <li class="hosted-sector-row">
       <div>
         <strong>${escapeHtml(title)}</strong>
-        <span class="hosted-sector-meta">${escapeHtml(status)} · ${sector.members} of ${sector.humanPlaces} places taken${sector.role === "host" ? " · You host this sector" : ""}</span>
+        <span class="hosted-sector-meta">${escapeHtml(status)} · ${sector.visibility === "open" ? "Open" : "Private"} · ${sector.members} of ${sector.humanPlaces} places taken${sector.role === "host" ? " · You host this sector" : ""}</span>
         ${fundingRowHtml(sector, Date.now())}
       </div>
       <div class="hosted-sector-actions">${hostActions}${action}</div>
@@ -224,7 +224,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       return;
     }
     if (options.split) {
-      const opened = await deps.api.openFundingBar({ mapStyle: options.mapStyle, mapSize: options.mapSize });
+      const opened = await deps.api.openFundingBar({ mapStyle: options.mapStyle, mapSize: options.mapSize }, options.visibility);
       if (!opened.ok) {
         fail(opened.message);
         return;
@@ -232,7 +232,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       await showList("Your funding bar is open for 72 hours. Press Invite to get the link for your friends; everyone chips in here.");
       return;
     }
-    const ordered = await deps.api.createOrder({ mapStyle: options.mapStyle, mapSize: options.mapSize }, CHECKOUT_CONSENT);
+    const ordered = await deps.api.createOrder({ mapStyle: options.mapStyle, mapSize: options.mapSize }, CHECKOUT_CONSENT, options.visibility);
     if (!ordered.ok) {
       fail(ordered.message);
       return;

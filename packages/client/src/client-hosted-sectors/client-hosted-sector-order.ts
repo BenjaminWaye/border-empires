@@ -13,7 +13,8 @@ import {
   WORLD_WIDTH,
   type HostedSectorConsent,
   type HostedSectorMapSize,
-  type HostedSectorMapStyle
+  type HostedSectorMapStyle,
+  type HostedSectorVisibility
 } from "@border-empires/shared";
 
 /** Sent with an order or a share only when both boxes were ticked; the hosting service keeps it as proof. */
@@ -71,7 +72,7 @@ export const hostSectorFormHtml = (): string => {
   const firstSize = sizes.find(mapSizeIsSellable);
   return `
     <form class="hosted-sector-form" data-hosted-sector-form>
-      <p>Your own private Sector Contest, starting as soon as you have paid. Invite the players you want; AI Houses fill the other places. Buying it gives no advantage in play.</p>
+      <p>Your own Sector Contest, starting as soon as you have paid. AI Houses fill the places players do not take. Buying it gives no advantage in play.</p>
       <fieldset>
         <legend>Map type</legend>
         ${option("mapStyle", "continents", "Continents", "Large landmasses with seas between them.", true, true)}
@@ -83,6 +84,12 @@ export const hostSectorFormHtml = (): string => {
           const spec = HOSTED_SECTOR_MAP_SIZES[size];
           return option("mapSize", size, size === "standard" ? "Standard" : "Small", `${spec.humanPlaces} human places and ${spec.aiHouses} AI Houses.`, mapSizeIsSellable(size), size === firstSize);
         }).join("")}
+      </fieldset>
+      <fieldset>
+        <legend>Who can land</legend>
+        ${option("visibility", "open", "Open", "On the galaxy map. Anyone can land, guests too. The winner's world counts in the galaxy.", true, true)}
+        ${option("visibility", "private", "Private", "Only players you invite. Not on the map, and the winner earns no Planet, Outpost or Stipend.", true, false)}
+        <p class="hosted-sector-note">Fixed once paid.</p>
       </fieldset>
       <fieldset>
         <legend>How to pay</legend>
@@ -106,13 +113,15 @@ export const hostSectorFormHtml = (): string => {
  * with either consent box unticked. Opening a funding bar buys nothing: each
  * share asks for both consents when it is paid.
  */
-export const readHostSectorForm = (form: HTMLFormElement): { mapStyle: HostedSectorMapStyle; mapSize: HostedSectorMapSize; split: boolean } | undefined => {
+export const readHostSectorForm = (form: HTMLFormElement): { mapStyle: HostedSectorMapStyle; mapSize: HostedSectorMapSize; visibility: HostedSectorVisibility; split: boolean } | undefined => {
   const data = new FormData(form);
   const mapStyle = data.get("mapStyle");
   const mapSize = data.get("mapSize");
+  const visibility = data.get("visibility");
+  if (visibility !== "open" && visibility !== "private") return undefined;
   const split = data.get("payMode") === "split";
   if (!split && (data.get("consentTerms") === null || data.get("consentEarlyStart") === null)) return undefined;
   if (typeof mapStyle !== "string" || !(sellableMapStyles as readonly string[]).includes(mapStyle)) return undefined;
   if ((mapSize !== "standard" && mapSize !== "small") || !mapSizeIsSellable(mapSize)) return undefined;
-  return { mapStyle: mapStyle as HostedSectorMapStyle, mapSize, split };
+  return { mapStyle: mapStyle as HostedSectorMapStyle, mapSize, visibility, split };
 };
