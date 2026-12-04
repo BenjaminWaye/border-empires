@@ -8,12 +8,16 @@ export interface AfcHijackView { targetX: number; targetY: number; casterX: numb
 export interface AfcHijackOutcomeView { targetX: number; targetY: number; casterX?: number; casterY?: number; attackerId: string; victimId: string; status: "succeeded" | "failed"; at: number }
 /** Breakthrough Protocol surrender, kept briefly for the map effect. */
 export interface AfcBreakthroughView { attackerId: string; fromX: number; fromY: number; tiles: Array<{ x: number; y: number }>; at: number }
+/** Why a landless House fell: `topCaptorOf` (most land taken in the last 24h), or its own withdrawal. */
+export interface LandlessCause { fellToPlayerId?: string; withdrawn?: boolean }
 export interface AfcClientState {
   afcRecovery?: AfcRecoveryState | undefined;
   afcRecoveryPopupOpen?: boolean;
   afcRecoveryDismissedKey?: string;
   /** PLAYER_UPDATE `landless` (live on the server): the House holds no land and waits for Redeploy. Unknown until the first update. */
   houseLandless?: boolean | undefined;
+  /** PLAYER_UPDATE `landlessCause`: who took the land in this knock-out (its pending notice, not the last landed one). Cleared when the House lands. */
+  houseLandlessCause?: LandlessCause | undefined;
   afcUpgradeRuleset: "afc-v1" | undefined;
   afcUpgradeInstallAllowed: boolean | undefined;
   afcInstallationOutcome: string;
@@ -27,8 +31,17 @@ export interface AfcClientState {
 }
 export const createInitialAfcState = (): AfcClientState => ({ afcRecovery: undefined, afcRecoveryPopupOpen: false, afcRecoveryDismissedKey: "", afcUpgradeRuleset: undefined, afcUpgradeInstallAllowed: undefined, afcInstallationOutcome: "", afcInstallationPreviews: {}, forcedTruceCooldownUntil: 0, hijackReadyAt: 0, freeFortsUsed: 0, afcHijacks: [], afcHijackOutcomes: [], afcBreakthroughs: [] });
 const object = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
+/** A landless update without a cause (older server, or nobody known) replaces any earlier one with an empty cause. */
+const parseLandlessCause = (value: unknown): LandlessCause => {
+  if (!object(value)) return {};
+  if (value.withdrawn === true) return { withdrawn: true };
+  return typeof value.fellToPlayerId === "string" && value.fellToPlayerId ? { fellToPlayerId: value.fellToPlayerId.slice(0, 200) } : {};
+};
 export function applyAfcStateMessage(state: Partial<AfcClientState>, payload: Record<string, unknown>): void {
-  if (typeof payload.landless === "boolean") state.houseLandless = payload.landless;
+  if (typeof payload.landless === "boolean") {
+    state.houseLandless = payload.landless;
+    state.houseLandlessCause = payload.landless ? parseLandlessCause(payload.landlessCause) : undefined;
+  }
   if (object(payload.afcRecovery)) {
     const raw = payload.afcRecovery;
     if (typeof raw.globalLosses === "number" && Number.isSafeInteger(raw.globalLosses) && raw.globalLosses >= 0) {
