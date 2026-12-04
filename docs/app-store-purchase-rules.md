@@ -258,6 +258,8 @@ decisions, then confirmed by the owner in a Claude Code session the same day, ag
   Not settled by this decision, see `gdd.md` §11: in some EU countries the age of digital
   consent is 16 (GDPR Art. 8), which affects analytics consent for 13–15-year-olds; and
   neither age limit is enforced anywhere yet.
+  *Changed 2026-12-03 (owner):* there is no 18-or-older rule for buying; the game asks each
+  player's age at sign-up instead. Playing stays 13 or older. See `gdd.md` §8 and §11.
 - **7. Who rechecks:** the owner, before each store submission and after the Supreme Court rules
   in Apple v. Epic (No. 25-1311). Agents flag it whenever they touch store or purchase code.
 

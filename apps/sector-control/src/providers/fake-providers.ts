@@ -94,12 +94,16 @@ export class FakeServerProvider implements ServerProvider {
   /** Runs inside createServer, after the server exists: lets a test change the world mid-request. */
   duringCreate: (() => Promise<void>) | undefined;
 
-  async createServer(input: { sectorId: string }): Promise<{ serverRef: string; hostname: string }> {
+  /** sectorId -> the visibility it was created with ("private" when none was asked for). */
+  readonly createdVisibility = new Map<string, "open" | "private">();
+
+  async createServer(input: { sectorId: string; visibility?: "open" }): Promise<{ serverRef: string; hostname: string }> {
     this.createCalls += 1;
     if (this.failCreates) throw new Error("fake capacity error");
     const serverRef = `fake-server-${input.sectorId}`;
     const hostname = `${input.sectorId}.sectors.invalid`;
     this.servers.set(serverRef, hostname);
+    this.createdVisibility.set(input.sectorId, input.visibility ?? "private");
     await this.duringCreate?.();
     return { serverRef, hostname };
   }

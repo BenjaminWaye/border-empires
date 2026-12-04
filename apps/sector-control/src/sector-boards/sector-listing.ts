@@ -7,6 +7,7 @@
 import { HOSTED_SECTOR_MAP_SIZES, isHostedSectorMapSize, isHostedSectorMapStyle, sectorBoardOpenPlaces, type HostedSectorMapSize, type HostedSectorMapStyle, type SectorBoard, type SectorBoardStanding } from "@border-empires/shared";
 
 import type { SectorRecord } from "../hosting-store/hosting-store.js";
+import { sectorWsUrl } from "../sector-address/sector-address.js";
 import type { SectorBoardCache } from "./sector-board-cache.js";
 
 export const SECTOR_LISTING_SORTS = ["open", "day", "newest"] as const;
@@ -40,6 +41,8 @@ export type SectorListingItem = {
   leaderTiles?: number;
   /** When the board was read (Unix ms), so the client can tell how fresh "3 places left" is. */
   readAt: number;
+  /** The sector's game socket. An open sector needs no ticket, so this is all a player needs to land. */
+  wsUrl?: string;
 };
 
 /** `nextOffset`: where the next page starts, when there is one. */
@@ -64,7 +67,8 @@ const item = (sector: SectorRecord, board: SectorBoard, readAt: number): SectorL
   openPlaces: sectorBoardOpenPlaces(board),
   ...(board.startedAt !== undefined ? { startedAt: board.startedAt } : {}),
   ...(board.leaderTiles !== undefined ? { leaderTiles: board.leaderTiles } : {}),
-  readAt
+  readAt,
+  ...(sector.hostname ? { wsUrl: sectorWsUrl(sector.hostname) } : {})
 });
 
 const byNewest = (a: SectorListingItem, b: SectorListingItem): number => (b.openedAt ?? 0) - (a.openedAt ?? 0) || a.sectorId.localeCompare(b.sectorId);

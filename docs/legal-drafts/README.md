@@ -401,6 +401,9 @@ section.
 - 1: the telephone number +46 827 84 88 is filled in.
 - 4: minimum age for buying is 18. Whether a parent's or guardian's
   permission can replace it is left to the lawyer.
+  *Changed 2026-12-03 (owner):* no minimum age for buying; sign-up asks
+  each player's age. `purchase-terms.html` still says 18 and must be
+  revised; see `gdd.md` §11.
 - 6: build the analytics consent prompt (plan step 8f) before the privacy page
   is published.
 - 11: accepted as recommended (30 days' notice; a daily-basis refund for any

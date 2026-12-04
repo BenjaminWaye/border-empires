@@ -44,7 +44,8 @@ export interface ServerProvider {
    * Requests a server for the sector. Must be safe to repeat: a second call
    * for the same sector id returns the existing server instead of a new one.
    */
-  createServer(input: { sectorId: string; options: HostedSectorOptions }): Promise<{ serverRef: string; hostname: string }>;
+  /** `visibility: "open"` makes a server anyone may land on, guests included; absent is private (tickets only). */
+  createServer(input: { sectorId: string; options: HostedSectorOptions; visibility?: "open" }): Promise<{ serverRef: string; hostname: string }>;
   /** True once the sector's game server answers as healthy. */
   isHealthy(hostname: string): Promise<boolean>;
   /**
