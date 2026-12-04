@@ -97,13 +97,18 @@ describe("closing the effort sheet", () => {
 });
 
 describe("naming each side of the battle", () => {
-  const state = { me: "me", playerNames: new Map([["me", "Ada"], ["ai-2", "House Vell"]]) };
+  const state = { me: "me", meName: "Ada", leaderboard: { overall: [], byTiles: [], byIncome: [], byTechs: [] }, playerNames: new Map([["me", "Ada"], ["ai-2", "House Vell"]]) } as unknown as Parameters<typeof battleSideName>[0];
   it("names the Insurgents, who have no player name", () => {
     expect(battleSideName(state, "barbarian-1")).toBe("Insurgents");
+  });
+  it("names the Insurgents even when an older world stored another name for them", () => {
+    const old = { ...state, playerNames: new Map([...state.playerNames, ["barbarian-1", "Barbarians"]]) };
+    expect(battleSideName(old, "barbarian-1", "Defender")).toBe("Insurgents");
   });
   it("uses player names, else a generic Empire", () => {
     expect(battleSideName(state, "me")).toBe("Ada");
     expect(battleSideName(state, "ai-2")).toBe("House Vell");
     expect(battleSideName(state, "ai-9")).toBe("Empire");
+    expect(battleSideName(state, "ai-9", "Defender")).toBe("Defender");
   });
 });

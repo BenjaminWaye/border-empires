@@ -181,6 +181,7 @@ describe("Launch Attack on a lone Insurgent camp", () => {
     launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);
     expect(isEffortConfirmSheetOpen()).toBe(true);
     expect(queueSpecificTargets).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-effort-info]")?.textContent).toContain("Calculating win chance");
   });
 
   it("queues a certain win on Insurgent frontier at once", () => {

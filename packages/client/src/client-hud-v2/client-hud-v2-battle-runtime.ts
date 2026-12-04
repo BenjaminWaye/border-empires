@@ -7,10 +7,11 @@
 // sat on "Confirm attack" after launch and the win only reached the Chronicle.
 // The tracker's battle row reopens the live view of a fight under way, which
 // then shows whether the tile fell. Frontier attacks never get here: the sheet
-// only opens for garrisoned targets.
+// only opens for garrisoned targets and fights that can be lost, such as an
+// Insurgent camp (plain confirm, no effort choice).
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
-import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
+import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
 import { latestOwnFight, ownFightAt } from "../client-detached-attacks/client-detached-attacks.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot, Tile, TileActionDef, TileCombatBreakdown, TileMenuView } from "../client-types.js";
@@ -126,9 +127,14 @@ export const battleOnMenuView = (view: TileMenuView, tileKey: string): void => {
   if (battle?.tileKey === tileKey && view.combatBreakdown) battle.breakdown = view.combatBreakdown;
 };
 
-/** The Insurgents are a system owner with no player name; any other unnamed defender is a generic Empire. */
-export const battleSideName = (state: Pick<ClientState, "me" | "playerNames">, id: string): string =>
-  state.playerNames.get(id) ?? (id === state.me ? "You" : isPlanetaryDefenseOwnerId(id) ? "Insurgents" : "Empire");
+type NameState = Pick<ClientState, "me" | "meName" | "playerNames" | "leaderboard">;
+
+/**
+ * A side's display name: the Insurgents by that name whatever their stored profile says (older worlds kept
+ * "Barbarians"), a House by its live name; `fallback` when it has none.
+ */
+export const battleSideName = (state: NameState, id: string, fallback = "Empire"): string =>
+  id === state.me ? state.playerNames.get(id) ?? "You" : playerDisplayNameForOwnerFromState(state, id) ?? fallback;
 
 const sideFor = (deps: HudV2Deps, id: string, role: string, sub: string): BattleSide => ({
   id,
@@ -142,7 +148,7 @@ const sideFor = (deps: HudV2Deps, id: string, role: string, sub: string): Battle
 const sides = (deps: HudV2Deps, b: Battle): { you: BattleSide; them: BattleSide } => {
   const tile = deps.state.tiles.get(b.tileKey);
   const origin = deps.state.capture?.origin;
-  const them = sideFor(deps, b.defenderId, `${(deps.state.playerNames.get(b.defenderId) ?? (isPlanetaryDefenseOwnerId(b.defenderId) ? "Insurgents" : "Defender")).toUpperCase()} · DEFENDING`, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground");
+  const them = sideFor(deps, b.defenderId, `${battleSideName(deps.state, b.defenderId, "Defender").toUpperCase()} · DEFENDING`, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground");
   return { you: sideFor(deps, deps.state.me, "YOU · ATTACKING", origin ? `From (${origin.x}, ${origin.y})` : ""), them };
 };
 

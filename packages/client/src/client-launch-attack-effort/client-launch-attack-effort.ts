@@ -7,9 +7,10 @@
 // non-barbarian -- see isAttackEffortEligibleTarget); any other frontier or
 // barbarian attack gains nothing
 // from extra manpower, so it still fires on the first click -- unless the
-// attack would raise a brand new muster flag: then the same sheet first asks
-// where to raise it (docs/launch-attack-flag-placement-plan.md), with no
-// effort controls when no target benefits from extra manpower.
+// attack would raise a brand new muster flag, or the fight can be lost (an
+// Insurgent camp): then the same sheet first asks, with where to raise the flag
+// (docs/launch-attack-flag-placement-plan.md) and the win chance, and no effort
+// controls when no target benefits from extra manpower.
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import { attackPreviewBreakdownForTarget, previewBaseWinChanceForTarget, winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
 import { besiegedOddsSuffix, targetShowsBesieged } from "../client-town-siege/client-town-siege.js";
@@ -352,5 +353,6 @@ const promptPlainAttackConfirm = (
   return handle !== undefined;
 };
 
-/** "Win 63%" for a lone target ("" before its odds arrive), which the battle screen reads as its odds. */
-const singleOddsText = (odds: WeakestOdds): string => (odds.weakest ? `Win ${percent(odds.weakest.winChance)}` : "");
+/** "Win 63%" for a lone target, which the battle screen reads as its odds; a loading line until they arrive. */
+const singleOddsText = (odds: WeakestOdds): string =>
+  odds.weakest ? `Win ${percent(odds.weakest.winChance)}` : odds.pending > 0 ? "Calculating win chance..." : "";

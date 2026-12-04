@@ -61,8 +61,9 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Battle preview for Insurgent camps",
     why: "Launch Attack on an Insurgent camp fired straight away, with no battle preview and no win chance, though the camp can beat you back.",
     changes: [
-      "Launch Attack on a single tile you might lose, such as an Insurgent camp, opens the battle preview with your win chance before you confirm",
-      "The battle preview names the Insurgents as the defender"
+      "Launch Attack on an Insurgent camp now asks before attacking, with your win chance; from the action bar it opens the battle preview",
+      "The battle preview names the Insurgents as the defender",
+      "The guide's camp attack step points at the confirm button once it opens"
     ]
   }
 ];
