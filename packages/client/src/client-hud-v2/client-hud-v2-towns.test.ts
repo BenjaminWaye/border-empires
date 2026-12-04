@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { TownListRow } from "../client-town-list/client-town-list.js";
 import { navHtml } from "./client-hud-v2-nav.js";
 import { townsBannerHtml, townsBodyHtml } from "./client-hud-v2-towns.js";
+import { announceTownCapture, resetUnreadTownCapturesForTests } from "../client-town-capture/client-town-capture-pending.js";
+import type { TownCaptureInfo } from "../client-town-capture/client-town-capture.js";
 
 const row = (x: number, name: string, goldPerMinute: number, isFed = true, garrisoned = true): TownListRow => ({
   x,
@@ -85,5 +87,15 @@ describe("HUD v2 towns screen manpower column", () => {
     host.innerHTML = townsBodyHtml([row(1, "A", 1), { ...row(2, "B", 1), garrisoned: false }], { key: "gold", descending: true });
     const mp = Array.from(host.querySelectorAll(".v2l-row")).map((r) => r.querySelectorAll(".v2l-num")[1]?.textContent);
     expect(mp).toEqual(["60/refill", "—"]);
+  });
+
+  // UI review: the map's capture mark can't be reached by keyboard or screen reader, so the Towns row says so too.
+  it("notes an unread capture on its town's row", () => {
+    resetUnreadTownCapturesForTests();
+    announceTownCapture({ x: 4, y: 2, destroyed: false } as TownCaptureInfo, { show: () => {}, storage: { getItem: () => "1", setItem: () => {} } });
+    const html = townsBodyHtml([row(1, "Brimvale", 0.5), row(4, "Ashford", 2)], { key: "gold", descending: false });
+    expect(html).toContain("Captured: open for report");
+    expect(html.match(/Captured: open for report/g)).toHaveLength(1);
+    resetUnreadTownCapturesForTests();
   });
 });

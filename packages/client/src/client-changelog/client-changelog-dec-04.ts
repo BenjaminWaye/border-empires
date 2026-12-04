@@ -65,5 +65,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The battle preview names the Insurgents as the defender",
       "The guide's camp attack step points at the confirm button once it opens"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796416857488,
+    title: "Town captures no longer take over the screen",
+    why: "Every town you took opened a full-screen card in the middle of whatever you were doing.",
+    changes: [
+      "Only your first town capture opens the full card",
+      "After that, a captured town's map nameplate offers the card instead: tap its Not garrisoned › tag, or the fist badge on a garrisoned town",
+      "The Towns list notes \"Captured: open for report\" on that town; its row opens the card too",
+      "The offer goes once you open it or lose the town; the Not garrisoned tag stays until you garrison it"
+    ]
   }
 ];
