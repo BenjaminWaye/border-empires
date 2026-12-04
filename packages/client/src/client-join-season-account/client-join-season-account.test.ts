@@ -40,8 +40,15 @@ describe("join card account switch", () => {
     expect(overlayEl.querySelector("[data-join-logout]")).toBeNull();
   });
 
-  it("names a guest and escapes the email", () => {
-    expect(joinAccountFooterHtml({ authEmail: "", authIsGuest: true })).toContain("Playing as a guest");
-    expect(joinAccountFooterHtml({ authEmail: "<b>@x", authIsGuest: false })).toContain("&#60;b&#62;@x");
+  it("names a guest, whose button reads Log out to match the guest warning", () => {
+    const html = joinAccountFooterHtml({ authEmail: "", authIsGuest: true });
+    expect(html).toContain("Playing as a guest");
+    expect(html).toContain(">Log out</button>");
+  });
+
+  it("escapes the email and keeps the full address in the tooltip", () => {
+    const html = joinAccountFooterHtml({ authEmail: "<b>@x", authIsGuest: false });
+    expect(html).toContain('title="&#60;b&#62;@x">&#60;b&#62;@x</strong>');
+    expect(html).toContain(">Switch account</button>");
   });
 });

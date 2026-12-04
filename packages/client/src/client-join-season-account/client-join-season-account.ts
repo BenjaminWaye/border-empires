@@ -13,11 +13,15 @@ const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) =
 const whoHtml = ({ authEmail, authIsGuest }: JoinAccountInput): string => {
   if (authIsGuest) return "Playing as a guest";
   const email = authEmail.trim();
-  return email ? `Signed in as <strong>${escapeHtml(email)}</strong>` : "Signed in";
+  // One line, cut off with an ellipsis when long; the full address is in the tooltip.
+  return email ? `Signed in as <strong class="join-season-account-email" title="${escapeHtml(email)}">${escapeHtml(email)}</strong>` : "Signed in";
 };
 
+// A guest has no account to switch back to, and the confirm that follows says "Log out?".
+const buttonLabel = ({ authIsGuest }: JoinAccountInput): string => (authIsGuest ? "Log out" : "Switch account");
+
 export const joinAccountFooterHtml = (input: JoinAccountInput): string =>
-  `<p class="join-season-account" data-join-account>${whoHtml(input)} <button class="join-season-account-switch" type="button" data-join-logout>Switch account</button></p>`;
+  `<p class="join-season-account" data-join-account>${whoHtml(input)} <button class="join-season-account-switch" type="button" data-join-logout>${buttonLabel(input)}</button></p>`;
 
 /** Adds the footer to the card just painted (any branch, map mode included) and wires its button. */
 export const appendJoinAccountFooter = (overlayEl: HTMLElement, input: JoinAccountInput, logOut: (() => void) | undefined): void => {

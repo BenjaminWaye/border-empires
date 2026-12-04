@@ -11,7 +11,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     why: "The Sector Contest landing card covers the whole screen, so Settings > Log Out was out of reach until you landed.",
     changes: [
       "The landing card and the waiting view show who is signed in, with a Switch account button",
-      "Switch account logs out the same way as Settings, including the warning for an unsaved guest empire"
+      "Switch account logs out the same way as Settings; a guest sees Log out, with the usual warning for an unsaved empire"
     ]
   }
 ];
