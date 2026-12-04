@@ -148,6 +148,71 @@
   letter-spacing: 0.06em;
 }
 
+/* The galaxy (client-sector-map-layer.ts): open sectors, clusters, zoom. */
+.sector-map {
+  touch-action: none;
+  cursor: grab;
+}
+
+.sector-map-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.sector-map-marker.is-open .sector-map-world {
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(circle at 35% 35%, #b9e4c9 0, #4f9a6e 60%, #23462f 100%);
+  box-shadow: 0 0 8px rgba(120, 210, 150, 0.4);
+}
+
+/* The player's own sectors and Fund stay above the open ones. */
+.sector-map-marker:not(.is-open) {
+  z-index: 1;
+}
+
+.sector-map-cluster {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(120, 210, 150, 0.7);
+  border-radius: 22px;
+  background: radial-gradient(circle, rgba(79, 154, 110, 0.55) 0, rgba(35, 70, 47, 0.85) 100%);
+  color: var(--sl-text, #ece2cc);
+  font-family: var(--sl-mono, monospace);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: zoom-in;
+}
+
+.sector-map-cluster.is-full {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.sector-map-cluster.is-selected {
+  outline: 2px solid var(--sl-gold, #d9b25c);
+  outline-offset: 2px;
+}
+
+.sector-map-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+}
+
+.sector-map-zoom .panel-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .sector-map-card-slot {
   min-height: 0;
   overflow: auto;

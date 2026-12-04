@@ -8,11 +8,18 @@ import "./client-sector-list.css";
 import type { ClientState } from "../client-state/client-state.js";
 import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 import { activeHostedSectorId, activeHostedSectorWsUrl } from "../client-hosted-sectors/client-hosted-sector-session.js";
-import { buildSectorListRows, httpOriginOfWsUrl, parseSectorBoard, type HostedSectorListItem, type SectorBoard } from "./client-sector-list.js";
+import { buildSectorListRows, httpOriginOfWsUrl, parseSectorBoard, type HostedSectorListItem, type OpenSectorListItem, type SectorBoard } from "./client-sector-list.js";
 
 type HostedSectorListSource = () => Promise<HostedSectorListItem[]>;
-// One slot, set once by mountHostedSectorsPanel.
+type OpenSectorListSource = () => Promise<OpenSectorListItem[]>;
+// One slot each, set once at page load: the player's own sectors by mountHostedSectorsPanel, the public
+// listing of open sectors by mountBootstrapSidePanels (web with hosted sectors on, guests included).
 let hostedSource: HostedSectorListSource | undefined;
+let openSource: OpenSectorListSource | undefined;
+
+export const registerOpenSectorListSource = (source: OpenSectorListSource | undefined): void => {
+  openSource = source;
+};
 
 export const registerHostedSectorListSource = (source: HostedSectorListSource | undefined): void => {
   hostedSource = source;
@@ -57,12 +64,15 @@ export const loadSectorList = async (deps: Omit<SectorListLoaderDeps, "state" | 
   const fetchImpl = deps.fetchImpl ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
   const hostedId = activeHostedSectorId();
   const hostedWsUrl = activeHostedSectorWsUrl();
-  const [publicBoard, hereBoard, hostedSectors] = await Promise.all([
+  const [publicBoard, hereBoard, hostedSectors, openSectors] = await Promise.all([
     fetchBoard(rallyApiOrigin(deps.wsUrl), fetchImpl),
     hostedId && hostedWsUrl ? fetchBoard(httpOriginOfWsUrl(hostedWsUrl), fetchImpl) : Promise.resolve(undefined),
-    hostedSource ? hostedSource().catch(() => [] as HostedSectorListItem[]) : Promise.resolve([] as HostedSectorListItem[])
+    hostedSource ? hostedSource().catch(() => [] as HostedSectorListItem[]) : Promise.resolve([] as HostedSectorListItem[]),
+    openSource ? openSource().catch(() => [] as OpenSectorListItem[]) : Promise.resolve([] as OpenSectorListItem[])
   ]);
-  const hostedTitle = hostedSectors.find((sector) => sector.sectorId === hostedId)?.title ?? "Your hosted sector";
+  // An open sector entered from the map is not one of the player's own, so its name comes from the listing.
+  const hostedTitle = hostedSectors.find((sector) => sector.sectorId === hostedId)?.title ??
+    openSectors.find((sector) => sector.sectorId === hostedId)?.title ?? "Your hosted sector";
   // The player's other open hosted sectors: their boards (Sector Map card, docs/sector-map-plan.md §4.1). The hosting
   // service sends each board it has read with the list; only one it has not read yet is fetched from the sector itself.
   const others = hostedSectors.filter((sector) => sector.state === "open" && sector.sectorId !== hostedId && (sector.board || sector.boardUrl));
@@ -73,7 +83,8 @@ export const loadSectorList = async (deps: Omit<SectorListLoaderDeps, "state" | 
     publicBoard,
     ...(hostedId ? { hosted: { sectorId: hostedId, title: hostedTitle, board: hereBoard } } : {}),
     hostedSectors,
-    hostedBoards
+    hostedBoards,
+    openSectors
   });
 };
 

@@ -1,0 +1,115 @@
+// The galaxy map's view and clusters (docs/sector-map-plan.md §8, owner
+// decision 2026-11-30: up to 1,000 open sectors on one zoomable map whose
+// clusters split as the player zooms in).
+//
+// Every sector keeps the spot the strategic map hashes from its key
+// (strategicPosition: the unit disc around the Core), so a sector never moves
+// when others open or close. The view is a zoom and a centre in those units;
+// at zoom 1 the whole disc fits the box.
+//
+// Open sectors from the listing are grouped on a grid fixed to the galaxy,
+// not to the screen, so panning never regroups them: every sector in one
+// cell draws as one cluster with its count, at the cell's centre of mass.
+// Tapping a cluster zooms until its members are about four cells apart, so
+// each tap splits it. At the deepest zoom nothing is grouped.
+//
+// The player's own sectors (this page's, the public contest, the ones they
+// belong to) and "Fund a new sector" are pinned: never grouped, always drawn.
+import { strategicPosition, type MapPoint } from "../client-space-view/client-strategic-map/client-strategic-map-layout.js";
+
+export type SectorMapView = { zoom: number; x: number; y: number };
+export const FIT_VIEW: SectorMapView = { zoom: 1, x: 0, y: 0 };
+export const SECTOR_MAP_MAX_ZOOM = 128;
+
+/** Percent of the box from its centre to the disc's rim at zoom 1, leaving room for labels at the edge. */
+export const SECTOR_MAP_RIM_PERCENT = 42;
+/** One grid cell, in percent of the box: about the size of a marker with room around it. */
+export const CLUSTER_CELL_PERCENT = 11;
+/** Markers this far outside the box are not drawn (percent), so a label at the edge is not cut off mid-marker. */
+const DRAW_MARGIN_PERCENT = 6;
+
+export type SectorMapPoint = { key: string; x: number; y: number };
+
+export type SectorMapMark =
+  | { kind: "single"; key: string; left: number; top: number }
+  | { kind: "cluster"; key: string; keys: string[]; left: number; top: number; target: SectorMapView };
+
+const round = (value: number): number => Math.round(value * 10) / 10;
+
+export const sectorMapPoint = (key: string): SectorMapPoint => {
+  const point: MapPoint = strategicPosition(key);
+  return { key, x: point.x, y: point.y };
+};
+
+export const clampView = (view: SectorMapView): SectorMapView => {
+  const zoom = Math.min(SECTOR_MAP_MAX_ZOOM, Math.max(1, Number.isFinite(view.zoom) ? view.zoom : 1));
+  // The centre stays inside the disc, so the galaxy can never be panned out of sight.
+  const clamp = (value: number): number => Math.min(1, Math.max(-1, Number.isFinite(value) ? value : 0));
+  return zoom === 1 ? FIT_VIEW : { zoom, x: clamp(view.x), y: clamp(view.y) };
+};
+
+/** Where a galaxy point falls in the box, in percent (50, 50 is the box's centre). */
+export const projectToBox = (view: SectorMapView, x: number, y: number): { left: number; top: number } => ({
+  left: round(50 + (x - view.x) * view.zoom * SECTOR_MAP_RIM_PERCENT),
+  top: round(50 + (y - view.y) * view.zoom * SECTOR_MAP_RIM_PERCENT)
+});
+
+const inBox = (place: { left: number; top: number }): boolean =>
+  place.left >= -DRAW_MARGIN_PERCENT && place.left <= 100 + DRAW_MARGIN_PERCENT && place.top >= -DRAW_MARGIN_PERCENT && place.top <= 100 + DRAW_MARGIN_PERCENT;
+
+/** The view a cluster's tap opens: centred on it, zoomed until its members are about four cells apart. */
+const zoomIntoCluster = (view: SectorMapView, members: readonly SectorMapPoint[], cx: number, cy: number): SectorMapView => {
+  let spread = 0;
+  for (const point of members) spread = Math.max(spread, Math.abs(point.x - cx), Math.abs(point.y - cy));
+  const needed = spread > 0 ? (2 * CLUSTER_CELL_PERCENT) / (spread * SECTOR_MAP_RIM_PERCENT) : SECTOR_MAP_MAX_ZOOM;
+  return clampView({ zoom: Math.max(view.zoom * 2, needed), x: cx, y: cy });
+};
+
+/**
+ * The markers to draw in this view: each pinned point alone, the rest grouped by grid cell. Only what falls
+ * in the box is returned, so the number of markers is bounded by the box, not by the number of sectors.
+ */
+export const sectorMapMarks = (points: readonly SectorMapPoint[], pinned: ReadonlySet<string>, view: SectorMapView): SectorMapMark[] => {
+  const marks: SectorMapMark[] = [];
+  const cells = new Map<string, SectorMapPoint[]>();
+  const grouping = view.zoom < SECTOR_MAP_MAX_ZOOM;
+  const cellUnits = CLUSTER_CELL_PERCENT / (view.zoom * SECTOR_MAP_RIM_PERCENT);
+  for (const point of points) {
+    if (pinned.has(point.key) || !grouping) {
+      const place = projectToBox(view, point.x, point.y);
+      if (inBox(place)) marks.push({ kind: "single", key: point.key, ...place });
+      continue;
+    }
+    const cell = `${Math.floor(point.x / cellUnits)}:${Math.floor(point.y / cellUnits)}`;
+    const members = cells.get(cell);
+    if (members) members.push(point);
+    else cells.set(cell, [point]);
+  }
+  for (const members of cells.values()) {
+    let sx = 0;
+    let sy = 0;
+    for (const point of members) {
+      sx += point.x;
+      sy += point.y;
+    }
+    const cx = sx / members.length;
+    const cy = sy / members.length;
+    const place = projectToBox(view, cx, cy);
+    if (!inBox(place)) continue;
+    const first = members[0] as SectorMapPoint;
+    if (members.length === 1) {
+      marks.push({ kind: "single", key: first.key, ...projectToBox(view, first.x, first.y) });
+      continue;
+    }
+    const keys = members.map((point) => point.key).sort();
+    marks.push({ kind: "cluster", key: `cluster:${keys[0]}:${keys.length}`, keys, ...place, target: zoomIntoCluster(view, members, cx, cy) });
+  }
+  return marks;
+};
+
+/** Zooms by a factor about the view's centre (the + and − buttons, the mouse wheel). */
+export const zoomView = (view: SectorMapView, factor: number): SectorMapView => clampView({ ...view, zoom: view.zoom * factor });
+
+/** Pans by a drag of dx, dy percent of the box. */
+export const panView = (view: SectorMapView, dxPercent: number, dyPercent: number): SectorMapView =>
+  view.zoom === 1 ? view : clampView({ ...view, x: view.x - dxPercent / (view.zoom * SECTOR_MAP_RIM_PERCENT), y: view.y - dyPercent / (view.zoom * SECTOR_MAP_RIM_PERCENT) });

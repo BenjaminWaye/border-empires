@@ -19,7 +19,8 @@ export { parseSectorBoard, type SectorBoard, type SectorBoardStanding };
  * `board`: that board as the hosting service last read it, so the client need not fetch it (sector-control's board cache). */
 export type HostedSectorListItem = { sectorId: string; state: string; title: string; boardUrl?: string; board?: SectorBoard };
 
-export type SectorListAction = "land" | "public" | "enter-hosted" | "none";
+/** "enter-open": an open sector from the public listing, entered with its address alone (no ticket). */
+export type SectorListAction = "land" | "public" | "enter-hosted" | "enter-open" | "none";
 export type SectorListRow = {
   key: string;
   title: string;
@@ -32,6 +33,8 @@ export type SectorListRow = {
   fullReason: string;
   action: SectorListAction;
   sectorId?: string;
+  /** An open sector's game socket, from the listing (checked against its own host when parsed). */
+  wsUrl?: string;
   /** The sector's board, when it was read: the Sector Map's card shows its day and standings. */
   board?: SectorBoard;
 };
@@ -81,9 +84,14 @@ export type SectorListInput = {
   hostedSectors?: readonly HostedSectorListItem[];
   /** Boards read for the player's other hosted sectors, by sector id. */
   hostedBoards?: ReadonlyMap<string, SectorBoard>;
+  /** Open sectors from the hosting service's public listing; one already listed above is skipped. */
+  openSectors?: readonly OpenSectorListItem[];
 };
 
-export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], hostedBoards }: SectorListInput): SectorListRow[] => {
+/** One open sector as the public listing gives it (client-open-sector-listing.ts parses it). */
+export type OpenSectorListItem = { sectorId: string; title: string; wsUrl: string; board: SectorBoard };
+
+export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], hostedBoards, openSectors = [] }: SectorListInput): SectorListRow[] => {
   const rows: SectorListRow[] = [];
   if (hosted?.board) rows.push(boardRow(`hosted:${hosted.sectorId}`, hosted.title, hosted.board, true, "land", hosted.sectorId));
   if (publicBoard && publicBoard.status === "active") rows.push(boardRow("public", "Public Sector Contest", publicBoard, !hosted, hosted ? "public" : "land"));
@@ -96,15 +104,27 @@ export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], h
     }
     rows.push({ key: `hosted:${sector.sectorId}`, title: sector.title, detail: "Your hosted sector", here: false, full: false, noLandingSite: false, fullReason: "", action: "enter-hosted", sectorId: sector.sectorId });
   }
+  const listed = new Set(rows.map((row) => row.key));
+  for (const sector of openSectors) {
+    const key = `hosted:${sector.sectorId}`;
+    if (listed.has(key)) continue;
+    listed.add(key);
+    rows.push({ ...boardRow(key, sector.title, sector.board, false, "enter-open", sector.sectorId), wsUrl: sector.wsUrl });
+  }
   return rows;
 };
 
 export const anySectorOpen = (rows: readonly SectorListRow[]): boolean => rows.some((row) => !row.full);
 
+/** The attributes client-open-sector-entry.ts acts on: an open sector is entered with its address alone. */
+export const openEntryAttrs = (row: SectorListRow): string =>
+  `data-sector-enter-open="${escapeHtml(row.sectorId ?? "")}" data-sector-ws="${escapeHtml(row.wsUrl ?? "")}"`;
+
 const rowButtonHtml = (row: SectorListRow): string => {
   if (row.full) return `<button type="button" class="panel-btn" disabled>Full</button>`;
   if (row.action === "public") return `<button type="button" class="panel-btn" data-hosted-sectors-leave>Go there</button>`;
   if (row.action === "enter-hosted" && row.sectorId) return `<button type="button" class="panel-btn" data-hosted-sectors-enter="${escapeHtml(row.sectorId)}">Enter</button>`;
+  if (row.action === "enter-open") return `<button type="button" class="panel-btn" ${openEntryAttrs(row)}>Enter</button>`;
   return "";
 };
 

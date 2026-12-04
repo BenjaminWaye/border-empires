@@ -361,14 +361,32 @@ Each listing item carries the sector's `wsUrl`, and the client's
 `enterOpenSector` stores only that address (no ticket, no call to the hosting
 service) and loads `/?sector=<id>`. Nothing shows it to players yet.
 
+**Built (2026-12-04): the clustered galaxy map** (`client-sector-map-clusters.ts`,
+`-layer.ts`, `client-sector-list/client-open-sector-listing.ts`). The Sector
+Map reads `/hosting/listing?limit=1000` (no sign-in, so guests see it) and
+draws every open sector at the spot hashed from its key. Open sectors group
+on a grid fixed to the galaxy (so panning never regroups them) into clusters
+with their count; a tap on a cluster zooms until it splits; at the deepest
+zoom nothing is grouped. The player's own sectors and Fund keep the ring and
+are never grouped. Zoom with +, −, the wheel or a cluster tap; drag to pan;
+Fit returns to the whole galaxy; the zoom survives the card's redraws.
+An open sector's card offers **Land here** (listing items now carry
+`seasonId`), which stores its address and reloads onto it (open landing,
+above). Client load test at 1,000 open sectors
+(`client-sector-map-galaxy.test.ts`): one draw puts under 60 markers in the
+page and takes a few milliseconds; every zoom step redraws in well under
+50 ms; every one of the 1,000 is reachable by tapping clusters within 12 taps.
+Not yet: an open sector's card shows no Current Standings (they are on
+`/hosting/listing/:sectorId`, not fetched yet), and the map has no filters
+(the listing's `hasRoom`, `mapStyle` are unused).
+
 Not built yet, in order:
 
 1. ~~Open landing~~ (built above).
 2. **The order-form choice** (Open preselected) and the server accepting it.
 3. **Galaxy credit**: an open sector's crowning sent to the main gateway's
    galaxy stores.
-4. **The clustered galaxy map** on `/hosting/listing`, replacing the ring
-   (`client-sector-map-model.ts`), with a client load test at 1,000.
+4. ~~**The clustered galaxy map**~~ (built above).
 5. **Deployment**: the hosting service on staging (owned by the hosted
    sectors launch session), then `VITE_HOSTED_SECTORS=1` in the staging
    client build and the end-to-end check across two real servers.
