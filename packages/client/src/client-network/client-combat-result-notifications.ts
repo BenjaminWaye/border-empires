@@ -1,6 +1,6 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { combatResultLostOrigin, focusFromAlert } from "../client-alerts/client-alerts.js";
+import { combatResultLostOrigin, focusFromAlert, recordOffCardAlert } from "../client-alerts/client-alerts.js";
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
@@ -15,10 +15,48 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   return msg.attackerWon ? "Victory" : "Beaten back";
 };
 
+/**
+ * A lost fight that gets a "Beaten back" marker on its tile reports there, not on the alert card that covered
+ * the map on top of it (owner, 2026-12-04): a lost launch tile gets its own marker, and the result is recorded
+ * off-card for the battle screen. Shared by the server result, the predicted reveal and its finalize.
+ * Returns false (and does nothing) for anything else, which keeps its card.
+ */
+export const reportCombatLossOnMap = (
+  state: Partial<Pick<ClientState, "offCardAlert">>,
+  msg: Record<string, unknown>,
+  defenderOwnerId: string | undefined,
+  alert: { title: string; detail: string; tone: "success" | "warn"; manpowerLoss?: number }
+): boolean => {
+  const target = msg.target as { x: number; y: number } | undefined;
+  if (alert.tone !== "warn" || !target || !combatResultMarkerLabel(msg, defenderOwnerId)) return false;
+  recordOffCardAlert(state, alert.title, alert.detail, "warn", alert.manpowerLoss, target);
+  showActionMarker(target.x, target.y, "Beaten back");
+  const origin = msg.origin as { x: number; y: number } | undefined;
+  if (origin && combatResultLostOrigin(msg)) showActionMarker(origin.x, origin.y, "Launch tile lost");
+  return true;
+};
+
+/** A predicted fight's result as it is finalized (client-action-flow.ts): the feed, then its marker or card. */
+export const announcePredictedCombatOutcome = (
+  state: Pick<ClientState, "capture"> & Partial<Pick<ClientState, "offCardAlert">>,
+  msg: Record<string, unknown>,
+  targetOwnerBefore: string | undefined,
+  alert: CombatReportAlert,
+  deps: {
+    pushFeed: (msg: string, type: "combat", severity: "success" | "info" | "warn") => void;
+    showCaptureAlert: (title: string, detail: string, tone: "success" | "warn", manpowerLoss?: number) => void;
+  }
+): void => {
+  const fromMuster = Boolean(state.capture?.fromMusterAdvance);
+  deps.pushFeed(alert.detail, "combat", alert.tone === "success" ? "success" : fromMuster ? "info" : "warn");
+  const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : targetOwnerBefore;
+  if (!reportCombatLossOnMap(state, msg, defenderOwnerId, alert) && !fromMuster) deps.showCaptureAlert(alert.title, alert.detail, alert.tone, alert.manpowerLoss);
+};
+
 type CombatFeedEntry = {
   title: string; text: string; type: "combat"; severity: "success" | "warn"; at: number;
   focusX?: number; focusY?: number; actionLabel?: string;
-  /** Flag-driven fights report via muster combat reports, never the alert card. */
+  /** Never mirrored onto the alert card: flag fights (muster combat reports) and losses their map marker reports. */
   feedOnly?: true;
 };
 interface CombatNotificationDeps {
@@ -62,21 +100,24 @@ export const notifyCombatResult = (
   );
   const silentExpandSuccess = Boolean(state.capture?.silent && msg.attackType === "EXPAND" && resultAlert.tone === "success");
   if (flagKey) recordMusterCombatReport(state, msg, flagKey, resultAlert);
-  // A flag fight that cost the tile it launched from interrupts like a manual one: otherwise the only sign was the
-  // "Under attack · 1 tile lost" banner, with no reason (2026-11-28 playtest).
-  // Only the flag's own auto-fire stays in the feed: a manual attack the flag paid for still gets its card.
+  // A flag fight that cost the tile it launched from reports like a manual one: otherwise the only sign was the
+  // "Under attack · 1 tile lost" banner, with no reason (2026-11-28 playtest); since 2026-12-04 that report is the
+  // "Launch tile lost" marker (reportCombatLossOnMap). Only the flag's own auto-fire stays in the feed.
   const quiet = Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId) && !combatResultLostOrigin(msg);
+  const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : context.targetTileBefore?.ownerId;
+  const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId);
+  const markerOnlyLoss = Boolean(target && markerLabel && resultAlert.tone === "warn");
   if (!predictedAlreadyShown && !silentExpandSuccess && firstShowingOfCombatResult(state, msg.commandId)) {
     deps.appendFeedEntry({
       title: resultAlert.title, text: resultAlert.detail, type: "combat",
-      severity: resultAlert.tone === "success" ? "success" : "warn", at: Date.now(), ...(quiet ? { feedOnly: true } : {}),
+      severity: resultAlert.tone === "success" ? "success" : "warn", at: Date.now(), ...(quiet || markerOnlyLoss ? { feedOnly: true } : {}),
       ...(typeof resultAlert.focusX === "number" && typeof resultAlert.focusY === "number"
         ? { focusX: resultAlert.focusX, focusY: resultAlert.focusY, actionLabel: resultAlert.actionLabel ?? "Center" } : {})
     });
-    if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
-    const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : context.targetTileBefore?.ownerId;
-    const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId);
-    if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
+    if (!reportCombatLossOnMap(state, msg, defenderOwnerId, resultAlert)) {
+      if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
+      if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
+    }
   }
   return { resultAlert, resultTargetKey };
 };

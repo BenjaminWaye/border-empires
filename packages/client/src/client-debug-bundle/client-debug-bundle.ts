@@ -23,7 +23,7 @@ type DebugBundleState = Pick<
   | "hover"
   | "capture"
   | "captureAlert"
-  | "goodNewsAlert"
+  | "offCardAlert"
   | "actionInFlight"
   | "actionCurrent"
   | "actionTargetKey"
@@ -139,7 +139,7 @@ const stateSnapshot = (state: DebugBundleState): Record<string, unknown> => ({
   hover: state.hover,
   capture: state.capture,
   captureAlert: state.captureAlert,
-  goodNewsAlert: state.goodNewsAlert,
+  offCardAlert: state.offCardAlert,
   actionInFlight: state.actionInFlight,
   actionCurrent: state.actionCurrent,
   actionTargetKey: state.actionTargetKey,

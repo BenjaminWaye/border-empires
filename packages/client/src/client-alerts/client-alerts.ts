@@ -136,10 +136,30 @@ export const focusFromAlert = (alert: { focusX?: number; focusY?: number; action
 // popup can offer the same "jump to tile" action the feed already has,
 // instead of only ever showing the tile's name/coordinates as plain text.
 // Good news never takes the card (owner call 2026-11-27): it shows where it happened (the tile, the battle
-// screen, the tracker, the Diplomacy list). It goes to goodNewsAlert instead, which only the battle screen reads,
-// so it can neither hide a warning that is showing nor be overwritten before a fight settles.
+// screen, the tracker, the Diplomacy list). It goes to offCardAlert instead, which only the battle screen reads,
+// so it can neither hide a warning that is showing nor be overwritten before a fight settles. A lost fight that
+// gets its own "Beaten back" map marker is recorded there too (recordOffCardAlert, owner call 2026-12-04).
+/** A result the battle screen reads but no card draws: good news, and a lost fight its map marker already reports. */
+export const recordOffCardAlert = (
+  state: Partial<Pick<ClientState, "offCardAlert">>,
+  title: string,
+  detail: string,
+  tone: "success" | "warn",
+  manpowerLoss?: number,
+  focus?: { x: number; y: number }
+): void => {
+  state.offCardAlert = {
+    title,
+    detail,
+    until: Date.now() + CAPTURE_ALERT_MS,
+    tone,
+    ...(typeof manpowerLoss === "number" ? { manpowerLoss } : {}),
+    ...(focus ? { focusX: focus.x, focusY: focus.y } : {})
+  };
+};
+
 export const showCaptureAlert = (
-  state: Pick<ClientState, "captureAlert"> & Partial<Pick<ClientState, "goodNewsAlert">>,
+  state: Pick<ClientState, "captureAlert"> & Partial<Pick<ClientState, "offCardAlert">>,
   title: string,
   detail: string,
   tone: "success" | "error" | "warn" = "error",
@@ -147,14 +167,7 @@ export const showCaptureAlert = (
   focus?: { x: number; y: number; actionLabel?: string }
 ): void => {
   if (tone === "success") {
-    state.goodNewsAlert = {
-      title,
-      detail,
-      until: Date.now() + CAPTURE_ALERT_MS,
-      tone,
-      ...(typeof manpowerLoss === "number" ? { manpowerLoss } : {}),
-      ...(focus ? { focusX: focus.x, focusY: focus.y } : {})
-    };
+    recordOffCardAlert(state, title, detail, tone, manpowerLoss, focus);
     return;
   }
   state.captureAlert = {
