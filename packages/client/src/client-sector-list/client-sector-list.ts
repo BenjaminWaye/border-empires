@@ -105,6 +105,8 @@ export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], h
     rows.push({ key: `hosted:${sector.sectorId}`, title: sector.title, detail: "Your hosted sector", here: false, full: false, noLandingSite: false, fullReason: "", action: "enter-hosted", sectorId: sector.sectorId });
   }
   const listed = new Set(rows.map((row) => row.key));
+  // This page's own sector, even when its board could not be read: it is never offered as another sector to enter.
+  if (hosted) listed.add(`hosted:${hosted.sectorId}`);
   for (const sector of openSectors) {
     const key = `hosted:${sector.sectorId}`;
     if (listed.has(key)) continue;
@@ -128,17 +130,30 @@ const rowButtonHtml = (row: SectorListRow): string => {
   return "";
 };
 
+/** Open sectors the list shows by name when the Sector Map is not drawn; the listing can hold 1,000. */
+export const OPEN_LIST_MAX = 8;
+
+/** The player's own rows, then the first open sectors with room (full ones only if room is short), and a count of the rest. */
+const listedRows = (rows: readonly SectorListRow[]): { shown: SectorListRow[]; moreOpen: number } => {
+  const isOpen = (row: SectorListRow): boolean => row.wsUrl !== undefined && !row.here;
+  const open = rows.filter(isOpen);
+  const picked = new Set([...open.filter((row) => !row.full), ...open.filter((row) => row.full)].slice(0, OPEN_LIST_MAX));
+  return { shown: rows.filter((row) => !isOpen(row) || picked.has(row)), moreOpen: open.length - picked.size };
+};
+
 /** The list, plus "Fund a new sector" when funding is offered here and either no listed sector has
  * room or the player chose to wait for the next contest (alwaysOfferFunding, the waiting view). */
 export const sectorListHtml = (rows: readonly SectorListRow[], canFund: boolean, alwaysOfferFunding = false): string => {
   if (rows.length === 0 && !(canFund && alwaysOfferFunding)) return "";
   const allFull = rows.length > 0 && !anySectorOpen(rows);
-  const items = rows.map((row) => `
+  const { shown, moreOpen } = listedRows(rows);
+  const more = moreOpen > 0 ? `<li class="sector-list-row sector-list-more"><span class="sector-list-meta">${moreOpen} more open ${moreOpen === 1 ? "sector" : "sectors"}</span></li>` : "";
+  const items = shown.map((row) => `
       <li class="sector-list-row${row.full ? " is-full" : ""}${row.here ? " is-here" : ""}" data-sector-row="${escapeHtml(row.key)}"${row.full ? ' aria-disabled="true"' : ""}>
         <div><strong>${escapeHtml(row.title)}</strong>${row.here ? ' <span class="sector-list-here">You are here</span>' : ""}
           <span class="sector-list-meta">${escapeHtml(row.full ? `${row.detail} · ${row.fullReason}` : row.detail)}</span></div>
         <div class="sector-list-action">${row.here ? "" : rowButtonHtml(row)}</div>
-      </li>`).join("");
+      </li>`).join("") + more;
   const fund = canFund && (allFull || alwaysOfferFunding)
     ? `${allFull ? '<p class="respawn-summary">Every Sector Contest is full right now.</p>' : ""}<button type="button" class="panel-btn" data-hosted-sectors-open="host">Fund a new sector</button>`
     : "";

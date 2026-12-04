@@ -53,7 +53,9 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     created.addEventListener("click", (event) => {
       if (!(event.target instanceof Element)) return;
       // Leaving for another sector, funding or "My sectors": the map steps aside for what follows.
-      if (event.target.closest("[data-sector-map-close], [data-hosted-sectors-open], [data-sector-land], [data-hosted-sectors-enter], [data-hosted-sectors-leave], [data-sector-enter-open]")) close();
+      // An open sector's button stays: entering reloads the page, and a failed entry shows its error on this card.
+      const action = event.target.closest("[data-sector-map-close], [data-hosted-sectors-open], [data-sector-land], [data-hosted-sectors-enter], [data-hosted-sectors-leave]");
+      if (action && !action.matches("[data-sector-enter-open]")) close();
     });
     document.body.appendChild(created);
     el = created;

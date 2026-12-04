@@ -327,3 +327,10 @@
     overflow: visible;
   }
 }
+
+/* An open sector could not be entered (client-open-sector-entry.ts). */
+.sector-entry-error {
+  margin: 8px 0 0;
+  color: #f0a08a;
+  font-size: 14px;
+}

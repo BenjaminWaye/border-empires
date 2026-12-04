@@ -5,6 +5,22 @@
 // (enterOpenSector). A Land here button writes its note first, in its own
 // click handler (client-sector-map-html.ts), before this listener runs.
 import { enterOpenSector, type StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
+import { clearLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
+
+export const OPEN_SECTOR_ENTRY_ERROR = "Couldn't enter that sector. Try again.";
+
+// Entry fails before any reload (a bad address, or this browser would not keep the session): the player stays
+// where they are and is told, and the Land here note goes, so a later page does not land on it.
+const showEntryError = (button: HTMLElement): void => {
+  const next = button.nextElementSibling;
+  if (next instanceof HTMLElement && next.matches("[data-sector-entry-error]")) return;
+  const error = document.createElement("p");
+  error.className = "sector-entry-error";
+  error.setAttribute("role", "alert");
+  error.dataset.sectorEntryError = "";
+  error.textContent = OPEN_SECTOR_ENTRY_ERROR;
+  button.insertAdjacentElement("afterend", error);
+};
 
 export type OpenSectorEntryDeps = {
   storage: StorageLike | undefined;
@@ -12,14 +28,17 @@ export type OpenSectorEntryDeps = {
   navigate: (path: string) => void;
 };
 
-/** Handles one click; true when it entered (or tried to enter) an open sector. */
+/** Handles one click; true when it entered an open sector. A refused entry says so beside the button. */
 export const handleOpenSectorEntryClick = (target: EventTarget | null, deps: OpenSectorEntryDeps): boolean => {
   if (!(target instanceof Element)) return false;
   const button = target.closest<HTMLElement>("[data-sector-enter-open]");
   if (!button) return false;
   const sectorId = button.dataset.sectorEnterOpen ?? "";
   const wsUrl = button.dataset.sectorWs ?? "";
-  return enterOpenSector({ sectorId, wsUrl }, deps);
+  if (enterOpenSector({ sectorId, wsUrl }, deps)) return true;
+  clearLandIntent(deps.storage);
+  showEntryError(button);
+  return false;
 };
 
 export const mountOpenSectorEntry = (deps: OpenSectorEntryDeps): void => {
