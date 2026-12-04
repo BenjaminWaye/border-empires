@@ -23,3 +23,17 @@ export const empireFellMessage = (notice: PlayerRespawnNotice, nameOf: (playerId
   const captor = notice.fellToPlayerId ? captorLabel(notice.fellToPlayerId, nameOf) : undefined;
   return captor ? `Your empire fell to ${captor}. ${newStart}` : `Your empire fell. ${newStart}`;
 };
+
+/**
+ * Cause line for the "Your empire fell" + Redeploy card while the House waits, landless. `fellToPlayerId` is who took
+ * the most of the empire's land in the last 24h, not who took the last tile, hence "fell to". Nothing for a withdrawal
+ * or a captor the client cannot name.
+ */
+export const landlessCauseText = (
+  cause: { fellToPlayerId?: string; withdrawn?: boolean } | undefined,
+  nameOf: (playerId: string) => string | undefined
+): string | undefined => {
+  if (!cause?.fellToPlayerId || cause.withdrawn) return undefined;
+  const captor = captorLabel(cause.fellToPlayerId, nameOf);
+  return captor ? `Your empire fell to ${captor}.` : undefined;
+};

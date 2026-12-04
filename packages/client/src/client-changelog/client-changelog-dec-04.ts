@@ -14,5 +14,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Switch account logs out the same way as Settings; a guest sees Log out, with the usual warning for an unsaved empire",
       "Signing in with Google on the web now always lets you choose which Google account"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796375995883,
+    title: "Your empire fell, and to whom",
+    why: "The \"Your empire fell\" card said nothing about who brought your House down while you waited to Redeploy.",
+    changes: [
+      "The card names the House that took the most of your land in the last day, or the Insurgents",
+      "After a second fall it names that fall's House, not the one before; a withdrawal names no one"
+    ]
   }
 ];
