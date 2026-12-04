@@ -61,3 +61,20 @@ it("points the muster step at Stage Muster, then at the first-flag confirm sheet
   syncGuideAnchorOutline("muster");
   expect(document.getElementById("tutorial-guide-anchor-outline")?.style.zIndex).toBe("10000");
 });
+
+it("points the camp attack step at the confirm once Launch Attack asks first", () => {
+  // Regression (PR #3158 review): a camp attack now opens a confirm and closes the tile menu.
+  const sheet = document.createElement("div");
+  sheet.className = "effort-confirm-overlay";
+  const go = document.createElement("button");
+  go.dataset.effortGo = "";
+  sheet.appendChild(go);
+  document.body.appendChild(sheet);
+  rect(go, 300, 40);
+  expect(findGuideAnchorElement("attack")).toBe(go);
+  const battleGo = document.createElement("button");
+  battleGo.dataset.v2BattleGo = "";
+  document.body.appendChild(battleGo);
+  rect(battleGo, 360, 40);
+  expect(findGuideAnchorElement("attack")).toBe(battleGo);
+});

@@ -366,10 +366,9 @@ Deploy order: a new sector server runs production's release, not
 sector-control's, so production must carry this gateway change before
 sector-control lists any open sector. Otherwise the server ignores
 `HOSTED_SECTOR_VISIBILITY`, still asks for a ticket, and every landing from
-the map is refused. Open owner question: guest seats equal the House places,
-and a hosted sector never rolls over, so throwaway guest accounts could fill
-an open sector for its whole life; the public sector has the same caps but
-resets each season.
+the map is refused. Guest seats equal the House places; the owner decided on
+2026-12-04 not to limit them, since a hosted sector ends when a House wins
+(`gdd.md` §6).
 
 **Built (2026-12-04): the clustered galaxy map** (`client-sector-map-clusters.ts`,
 `-layer.ts`, `client-sector-list/client-open-sector-listing.ts`). The Sector

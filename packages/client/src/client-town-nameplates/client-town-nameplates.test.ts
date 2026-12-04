@@ -4,9 +4,13 @@ import type { Tile } from "../client-types.js";
 
 let threeActive = false;
 vi.mock("../client-renderer-mode.js", () => ({ isTrue3DRendererActive: () => threeActive }));
+const showCaptureCard = vi.hoisted(() => vi.fn());
+vi.mock("../client-town-capture/client-town-capture.js", () => ({ showTownCaptureOverlay: showCaptureCard }));
 const { createTownNameplates, placeNameplates } = await import("./client-town-nameplates.js");
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import { setFoodFixLabel, setFoodFixRunner } from "../client-food-fix/client-food-fix-store.js";
+import { announceTownCapture, hasUnreadTownCapture, resetUnreadTownCapturesForTests } from "../client-town-capture/client-town-capture-pending.js";
+import type { TownCaptureInfo } from "../client-town-capture/client-town-capture.js";
 
 const townTile = (x: number, overrides: Partial<NonNullable<Tile["town"]>> = {}): Tile => ({
   x, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED",
@@ -257,5 +261,71 @@ describe("placeNameplates", () => {
     expect(placeNameplates([near, above]).map((p) => p.key)).toEqual(["a"]);
     const clear = { key: "c", plate: plate(1), x: 100, y: 245, scale: 1 };
     expect(placeNameplates([near, clear]).map((p) => p.key)).toEqual(["a", "c"]);
+  });
+});
+
+// Owner, 2026-12-04: a capture after the first leaves a "!" on the town's plate, in both renderers, instead of a card.
+describe("unread capture mark", () => {
+  const laterCapture = (x: number): void => {
+    resetUnreadTownCapturesForTests();
+    const storage = { getItem: () => "1", setItem: () => {} };
+    announceTownCapture({ x, y: 0, townName: `Town${x}`, onJumpToTown: () => {} } as unknown as TownCaptureInfo, { show: vi.fn(), storage });
+  };
+
+  for (const three of [false, true]) {
+    it(`shows a tappable fist badge that opens the capture card (${three ? "3D" : "2D"})`, () => {
+      threeActive = three;
+      showCaptureCard.mockClear();
+      laterCapture(7);
+      const { host, plates } = mount();
+      const town = townTile(7);
+      const project3d = (x: number, y: number) => ({ sx: 100 + x * 10, sy: 300 + y * 10 });
+      plates.render([at(town, 100, 200)], { size: 40, project: three ? project3d : project });
+      const mark = host.querySelector<HTMLButtonElement>("[data-town-plate-capture]");
+      expect(mark?.classList.contains("town-plate-capture-mark")).toBe(true);
+      expect(mark?.querySelector("img")?.getAttribute("src")).toBe("/icons/simple/town-captured-fist.svg");
+      expect(mark?.title).toBe("Captured: see what it gives you");
+      mark!.click();
+      expect(showCaptureCard).toHaveBeenCalledWith(expect.objectContaining({ townName: "Town7" }));
+      expect(hasUnreadTownCapture("7,0")).toBe(false);
+      plates.render([at(town, 100, 200)], { size: 40, project: three ? project3d : project });
+      expect(host.querySelector("[data-town-plate-capture]")).toBeNull();
+      threeActive = false;
+    });
+  }
+
+  // UI review: one town carries one signal, not an amber tag beside an amber mark.
+  it("makes an ungarrisoned town's Not garrisoned tag the button, with no second mark", () => {
+    laterCapture(9);
+    showCaptureCard.mockClear();
+    const { host, plates } = mount();
+    const ungarrisoned = { ...townTile(9, { goldPerMinute: 0 }), ownershipState: "FRONTIER" } as Tile;
+    plates.render([at(ungarrisoned, 100, 200)], { size: 40, project });
+    const marks = host.querySelectorAll<HTMLButtonElement>("[data-town-plate-capture]");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]!.classList.contains("town-plate-capture-tag")).toBe(true);
+    expect(marks[0]!.textContent).toBe("Not garrisoned ›");
+    marks[0]!.click();
+    expect(showCaptureCard).toHaveBeenCalledOnce();
+  });
+
+  it("makes a recently-captured town's fist badge the button, with no second fist", () => {
+    laterCapture(10);
+    const { host, plates } = mount();
+    plates.render([at(townTile(10, { captureShockUntil: Date.now() + 60_000 }), 100, 200)], { size: 40, project });
+    const marks = host.querySelectorAll<HTMLButtonElement>("[data-town-plate-capture]");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]!.classList.contains("town-plate-capture-badge")).toBe(true);
+    expect(host.querySelectorAll('img[src="/icons/simple/town-captured-fist.svg"]')).toHaveLength(1);
+  });
+
+  it("drops the mark when the town is no longer yours", () => {
+    laterCapture(8);
+    const { host, plates } = mount();
+    plates.render([at(townTile(8), 100, 200)], { size: 40, project });
+    expect(host.querySelector("[data-town-plate-capture]")).not.toBeNull();
+    plates.render([at({ ...townTile(8), ownerId: "rival" } as Tile, 100, 200)], { size: 40, project });
+    expect(host.querySelector("[data-town-plate-capture]")).toBeNull();
+    expect(hasUnreadTownCapture("8,0")).toBe(false);
   });
 });

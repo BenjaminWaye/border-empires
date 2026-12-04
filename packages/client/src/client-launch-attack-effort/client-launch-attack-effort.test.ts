@@ -156,3 +156,38 @@ describe("Launch Attack on a supply-trade partner", () => {
     expect(queueSpecificTargets).toHaveBeenCalledWith(["1,0"]);
   });
 });
+
+// 2026-12-04 report: Launch Attack on an Insurgent camp fired at once, so the
+// battle preview (which opens with this sheet) never showed for a fight the
+// camp can win.
+describe("Launch Attack on a lone Insurgent camp", () => {
+  afterEach(() => hideEffortConfirmSheet());
+
+  it("asks first, showing the win chance, and queues only on confirm", () => {
+    const { state, deps, queueSpecificTargets } = setup([{ x: 1, y: 0, ownershipState: "SETTLED", ownerId: "barbarian-1" }]);
+    (state as { attackPreview?: unknown }).attackPreview = { fromKey: "0,0", toKey: "1,0", valid: true, winChance: 0.4, receivedAt: Date.now() };
+    launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);
+    expect(isEffortConfirmSheetOpen()).toBe(true);
+    expect(queueSpecificTargets).not.toHaveBeenCalled();
+    // Plain confirm: extra effort buys nothing against Insurgents.
+    expect(document.querySelector("[data-effort-preset]")).toBeNull();
+    expect(document.querySelector("[data-effort-info]")?.textContent).toContain("Win 40%");
+    click("[data-effort-go]");
+    expect(queueSpecificTargets).toHaveBeenCalledWith(["1,0"]);
+  });
+
+  it("still asks while the camp's odds are loading", () => {
+    const { state, deps, queueSpecificTargets } = setup([{ x: 1, y: 0, ownershipState: "SETTLED", ownerId: "barbarian-1" }]);
+    launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);
+    expect(isEffortConfirmSheetOpen()).toBe(true);
+    expect(queueSpecificTargets).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-effort-info]")?.textContent).toContain("Calculating win chance");
+  });
+
+  it("queues a certain win on Insurgent frontier at once", () => {
+    const { state, deps, queueSpecificTargets } = setup([{ x: 1, y: 0, ownershipState: "FRONTIER", ownerId: "barbarian-1" }]);
+    launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);
+    expect(isEffortConfirmSheetOpen()).toBe(false);
+    expect(queueSpecificTargets).toHaveBeenCalledWith(["1,0"]);
+  });
+});

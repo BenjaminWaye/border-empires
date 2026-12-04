@@ -5,6 +5,7 @@
 import { escapeHtml as esc } from "../client-duke-panel/client-duke-escape.js";
 import { formatOpenSlots, formatTownCoinPerDay, townRowWarning, type TownListRow, type TownListSort, type TownListSortKey } from "../client-town-list/client-town-list.js";
 import { townsFocusBarHtml, townsFocusCellHtml, type TownsFocusView } from "./client-hud-v2-towns-focus.js";
+import { hasUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
 
 const COLUMNS: Array<{ key: TownListSortKey; label: string; title: string }> = [
   { key: "gold", label: "Coin/day", title: "Coin per day" },
@@ -36,7 +37,9 @@ export const townsBodyHtml = (rows: readonly TownListRow[], sort: TownListSort, 
   }).join("");
   const body = rows.map((row) => {
     const warning = townRowWarning(row);
-    const note = warning ?? row.plotsNote;
+    // An unread capture opens its capture card from here: the map's mark can't be reached by keyboard or screen reader.
+    const captured = hasUnreadTownCapture(`${row.x},${row.y}`) ? "Captured: open for report" : undefined;
+    const note = [warning ?? row.plotsNote, captured].filter(Boolean).join(" · ");
     const previewing = focus?.byKey.get(`${row.x},${row.y}`)?.selected !== undefined;
     const rowHtml = `<button type="button" class="v2l-row${warning ? " v2l-unfed" : ""}${previewing ? " v2l-previewing" : ""}" data-v2-towns-open="${row.x},${row.y}">
       <span class="v2l-name"><span class="v2l-label">${esc(row.name)}</span><small>${esc(row.tierLabel)}${note ? ` · ${esc(note)}` : ""}</small></span>

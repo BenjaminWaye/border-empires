@@ -54,5 +54,28 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Muster capture labels like +50 manpower are now a badge sized to fit the whole label, on the 3D and 2D maps; the 3D −657 pop capture label uses the same badge",
       "Capturing a muster flag makes the manpower orb pulse green with a +50 MP chip; losing one shakes it red"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796379648373,
+    title: "Battle preview for Insurgent camps",
+    why: "Launch Attack on an Insurgent camp fired straight away, with no battle preview and no win chance, though the camp can beat you back.",
+    changes: [
+      "Launch Attack on an Insurgent camp now asks before attacking, with your win chance; from the action bar it opens the battle preview",
+      "The battle preview names the Insurgents as the defender",
+      "The guide's camp attack step points at the confirm button once it opens"
+    ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796416857488,
+    title: "Town captures no longer take over the screen",
+    why: "Every town you took opened a full-screen card in the middle of whatever you were doing.",
+    changes: [
+      "Only your first town capture opens the full card",
+      "After that, a captured town's map nameplate offers the card instead: tap its Not garrisoned › tag, or the fist badge on a garrisoned town",
+      "The Towns list notes \"Captured: open for report\" on that town; its row opens the card too",
+      "The offer goes once you open it or lose the town; the Not garrisoned tag stays until you garrison it"
+    ]
   }
 ];
