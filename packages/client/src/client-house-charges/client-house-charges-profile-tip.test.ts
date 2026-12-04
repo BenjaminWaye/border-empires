@@ -145,7 +145,7 @@ describe("House Charges card shape", () => {
     expect(motion).toMatch(/charges-panel-active \.hcd-card\.hc-card \{[^}]*min-height: 0/);
     expect(motion).toMatch(/charges-panel-active \.hcd-card \.hc-text \{[^}]*overflow-y: auto/);
     // Review of #2922: a fixed shape alone pushed card bottoms below the fold on a short laptop screen.
-    expect(motion).toMatch(/charges-panel-active \.hcd-card\.hc-card \{[^}]*max-height: max\(320px, calc\(100dvh - 270px\)\)/);
+    expect(motion).toMatch(/charges-panel-active \.hcd-card\.hc-card \{[^}]*max-height: max\(320px, calc\(100dvh - 150px\)\)/);
   });
 });
 

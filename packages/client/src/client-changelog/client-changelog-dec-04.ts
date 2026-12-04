@@ -86,5 +86,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "Signing in with no land left goes straight to the \"Your empire fell\" card, already naming who took your land"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796422578845,
+    title: "House Charges use the whole screen",
+    why: "On a short laptop screen the charge cards squeezed under the top buttons and lost their art and quotes.",
+    changes: [
+      "On desktop the charge cards cover the top buttons too and sit centred on screen",
+      "Cards keep their art and quotes on shorter screens"
+    ]
   }
 ];
