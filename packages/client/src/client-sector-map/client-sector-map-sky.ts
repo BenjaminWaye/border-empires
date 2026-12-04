@@ -98,10 +98,16 @@ export const createSectorMapSky2d = (canvas: HTMLCanvasElement): SectorMapSky | 
         const p = at(galaxyStarPoint(star));
         dot(p.x, p.y, radius * 0.8);
       }
+      // Unclaimed: a grey ring round a dot, as the 3D sky draws them.
       ctx.fillStyle = FREE_COLOUR;
+      ctx.strokeStyle = FREE_COLOUR;
+      ctx.lineWidth = 1.2;
       for (const star of free) {
         const p = at(galaxyStarPoint(star));
-        dot(p.x, p.y, radius);
+        dot(p.x, p.y, radius * 0.6);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius + 3, 0, Math.PI * 2);
+        ctx.stroke();
       }
     },
     dispose: () => undefined

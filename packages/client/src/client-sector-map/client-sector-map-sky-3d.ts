@@ -26,6 +26,9 @@ import { skyDustPoints, skyPixelsPerUnit, type SectorMapSky, type SkyFrame } fro
 /** World units per galaxy unit: the disc is 200 across, well inside the starfield's 225–900 shell. */
 const DISC_RADIUS = 100;
 const FOV_DEGREES = 55;
+/** An unclaimed star's ring, in pixels: small with the whole galaxy in view, a fingertip's target zoomed in. */
+const FREE_RING_MIN_PX = 7;
+const FREE_RING_MAX_PX = 14;
 
 /** A soft round dot, so stars are not drawn as squares. */
 const roundDot = (): Texture | undefined => {
@@ -39,6 +42,24 @@ const roundDot = (): Texture | undefined => {
   gradient.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 32, 32);
+  return new CanvasTexture(canvas);
+};
+
+/** An unclaimed star: a grey ring round a dot, so it reads as a place to take, not as background sky. */
+const openRing = (): Texture | undefined => {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return undefined;
+  ctx.strokeStyle = "rgba(255,255,255,0.95)";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(32, 32, 26, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,1)";
+  ctx.beginPath();
+  ctx.arc(32, 32, 9, 0, Math.PI * 2);
+  ctx.fill();
   return new CanvasTexture(canvas);
 };
 
@@ -84,6 +105,7 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
   const starfield = createStarfield();
   scene.add(starfield.group);
   const dot = roundDot();
+  const ring = openRing();
   const dust = cloud(skyDustPoints(), 0x8fa6e6, 2, dot, true);
   scene.add(dust);
   const camera = new PerspectiveCamera(FOV_DEGREES, 1, 0.05, 3000);
@@ -102,7 +124,7 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
     disposeCloud(free);
     disposeCloud(held);
     held = cloud(next.held.map(galaxyStarPoint), 0xf6e2b4, 4, dot, false);
-    free = cloud(next.free.map(galaxyStarPoint), 0xc4c8d6, 5, dot, false);
+    free = cloud(next.free.map(galaxyStarPoint), 0xb8bdcc, FREE_RING_MAX_PX, ring, false);
     scene.add(held, free);
     drawnStars = { free: next.free, held: next.held };
   };
@@ -121,6 +143,8 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
     const lift = ((height / 2) * DISC_RADIUS) / (perUnit * Math.tan((FOV_DEGREES / 2) * (Math.PI / 180)));
     const cx = frame.view.x * DISC_RADIUS;
     const cy = -frame.view.y * DISC_RADIUS;
+    // Rings shrink as the map zooms out, so the whole disc does not turn into a carpet of them.
+    if (free) (free.material as PointsMaterial).size = Math.min(FREE_RING_MAX_PX, FREE_RING_MIN_PX + frame.view.zoom * 1.75);
     camera.position.set(cx, cy, lift);
     camera.lookAt(cx, cy, 0);
     camera.updateProjectionMatrix();
@@ -140,6 +164,7 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
       disposeCloud(held);
       disposeCloud(dust);
       dot?.dispose();
+      ring?.dispose();
       starfield.dispose();
       renderer.dispose();
     }

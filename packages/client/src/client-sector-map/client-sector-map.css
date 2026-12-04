@@ -282,6 +282,7 @@
 #join-season-overlay .sector-map-card-slot .respawn-modal {
   box-sizing: border-box;
   width: 100%;
+  max-width: none;
   max-height: none;
 }
 
