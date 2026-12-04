@@ -57,7 +57,6 @@ function createContext(
     extendFortPatrolGrace: () => {},
     clearFortPatrolGrace: () => {},
     onCaptureRevealBuilt: undefined,
-    planetaryDefenseCampCount: () => 0,
     applyEncirclement: () => {},
     applyEncirclementForExpand: () => {},
     relocateSettlementForPlayer: () => false,

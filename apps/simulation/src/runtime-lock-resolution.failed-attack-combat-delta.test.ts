@@ -52,7 +52,6 @@ describe("resolveLock failed-attack combat-only delta", () => {
       extendFortPatrolGrace: () => {},
       clearFortPatrolGrace: () => {},
       onCaptureRevealBuilt: undefined,
-      planetaryDefenseCampCount: () => 0,
       applyEncirclement: () => {},
       applyEncirclementForExpand: () => {},
       relocateSettlementForPlayer: () => false,

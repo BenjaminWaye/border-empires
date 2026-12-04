@@ -20,15 +20,12 @@ export function applyWinningTileCapture(context: RuntimeLockResolutionContext, l
     // Planetary Defense has no reach: its captures are never reach-gated.
     const capturedByPlanetaryDefense = isPlanetaryDefenseOwner(lock.playerId);
     const targetBeyondReach = !capturedByPlanetaryDefense && context.isTileBeyondReach(lock.playerId, lock.targetX, lock.targetY);
-    // A Planetary Defense win joins the camp it came from; a town or dock founds a new camp (camp-rules.ts).
+    // A Planetary Defense win joins the camp it came from, town or dock alike (camp-rules.ts).
     const campFields = capturedByPlanetaryDefense
       ? planetaryDefenseCaptureFields({
-          targetKey: lock.targetKey,
-          previousTarget,
           // Never a Planetary Defense tile without a camp: with no live source the
           // tile joins the origin's key as a dead camp and collapses on the next drain.
-          sourceCampId: lock.campId ?? context.tiles.get(lock.originKey)?.campId ?? lock.originKey,
-          campCount: context.planetaryDefenseCampCount()
+          sourceCampId: lock.campId ?? context.tiles.get(lock.originKey)?.campId ?? lock.originKey
         })
       : undefined;
     // Towns/docks (reach anchors) and forts/observatories/economic structures

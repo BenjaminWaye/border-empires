@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { MAX_PLANETARY_DEFENSE_CAMPS } from "@border-empires/shared";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { buildPlayer } from "../runtime/runtime.test-helpers.js";
 
 // Planetary Defense captures through the real lock pipeline
 // (docs/planetary-defense-camps-plan.md): no walking, frontier with a campId,
-// towns and docks found camps, a fallen camp loses its land.
+// towns and docks included, camps never move, a fallen camp loses its land.
 type Seed = Partial<DomainTileState> & { x: number; y: number };
 
 const camp = (x: number, y: number, extra: Partial<DomainTileState> = {}): Seed => ({ x, y, ownerId: "barbarian-1", ownershipState: "SETTLED", campId: `${x},${y}`, ...extra });
@@ -60,16 +59,18 @@ describe("Planetary Defense captures", () => {
     expect(tile(10, 11)).toMatchObject({ ownerId: "barbarian-1", ownershipState: "FRONTIER", campId: "10,10" });
   });
 
-  it("taking a House's town founds a new camp there", async () => {
+  // Regression (owner report 2026-12-04, "the camp is moving"): taking a town
+  // founded a second camp there, so a camp seemed to jump to a new tile.
+  it("taking a House's town keeps the camp where it is and adds the town as its frontier", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const { runtime, resolve, tile } = buildRuntime(
       [camp(10, 10), { x: 10, y: 11, ownerId: "player-1", ownershipState: "SETTLED", town }, { x: 30, y: 30, ownerId: "player-1", ownershipState: "SETTLED" }],
       { attackerId: "barbarian-1", actionType: "ATTACK", origin: [10, 10], target: [10, 11] }
     );
     await resolve();
-    expect(tile(10, 11)).toMatchObject({ ownerId: "barbarian-1", ownershipState: "SETTLED", campId: "10,11" });
-    expect(tile(10, 10)).toMatchObject({ ownerId: "barbarian-1", campId: "10,10" });
-    expect(runtime.barbarianStateSizes().camps).toBe(2);
+    expect(tile(10, 11)).toMatchObject({ ownerId: "barbarian-1", ownershipState: "FRONTIER", campId: "10,10" });
+    expect(tile(10, 10)).toMatchObject({ ownerId: "barbarian-1", ownershipState: "SETTLED", campId: "10,10" });
+    expect(runtime.barbarianStateSizes().camps).toBe(1);
   });
 
   // Review regression: the House-wide encirclement pass used to run over camp land
@@ -148,18 +149,12 @@ describe("Planetary Defense captures", () => {
     expect(runtime.barbarianStateSizes()).toMatchObject({ camps: 0, tiles: 0 });
   });
 
-  // Review regressions: the per-fight change report said SETTLED for a town taken
-  // at the camp cap, while the capture itself lands as FRONTIER; and the report
-  // is built when the lock starts, so it is re-derived at resolution (a camp can
-  // be founded or lost while the fight runs).
-  it("at the camp cap a taken town is frontier, and the fight's report says so", async () => {
+  it("a fight that started on a pre-2026-12-04 lock still reports the capture as frontier", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
-    const otherCamps = Array.from({ length: MAX_PLANETARY_DEFENSE_CAMPS - 1 }, (_, i) => camp(100 + (i % 20) * 5, 100 + Math.floor(i / 20) * 5));
     const { runtime, resolve, tile } = buildRuntime(
-      [camp(10, 10), { x: 10, y: 11, ownerId: "player-1", ownershipState: "SETTLED", town }, { x: 30, y: 30, ownerId: "player-1", ownershipState: "SETTLED" }, ...otherCamps],
+      [camp(10, 10), { x: 10, y: 11, ownerId: "player-1", ownershipState: "SETTLED", dockId: "d1" }, { x: 30, y: 30, ownerId: "player-1", ownershipState: "SETTLED" }],
       { attackerId: "barbarian-1", actionType: "ATTACK", origin: [10, 10], target: [10, 11] }
     );
-    expect(runtime.barbarianStateSizes().camps).toBe(MAX_PLANETARY_DEFENSE_CAMPS);
     const reported: string[] = [];
     runtime.onEvent((event) => {
       if (event.eventType === "COMBAT_RESOLVED") for (const change of event.combatResult?.changes ?? []) reported.push(`${change.x},${change.y}:${change.ownershipState}`);
@@ -167,26 +162,18 @@ describe("Planetary Defense captures", () => {
     await resolve();
     expect(tile(10, 11)).toMatchObject({ ownerId: "barbarian-1", ownershipState: "FRONTIER", campId: "10,10" });
     expect(reported).toEqual(["10,11:FRONTIER"]);
+    expect(runtime.barbarianStateSizes().camps).toBe(1);
   });
 
-  it("a fight that started below the cap but resolves at it is reported as frontier", async () => {
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    const otherCamps = Array.from({ length: MAX_PLANETARY_DEFENSE_CAMPS - 2 }, (_, i) => camp(100 + (i % 20) * 5, 100 + Math.floor(i / 20) * 5));
+  it("a failed House attack from its own town hands the town to the camp as frontier", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.999999);
     const { runtime, resolve, tile } = buildRuntime(
-      [camp(10, 10), { x: 10, y: 11, ownerId: "player-1", ownershipState: "SETTLED", town }, { x: 30, y: 30, ownerId: "player-1", ownershipState: "SETTLED" }, { x: 60, y: 60, terrain: "LAND", dockId: "d-late" }, ...otherCamps],
-      { attackerId: "barbarian-1", actionType: "ATTACK", origin: [10, 10], target: [10, 11] }
+      [{ x: 9, y: 10, ownerId: "player-1", ownershipState: "SETTLED", town }, { x: 8, y: 10, ownerId: "player-1", ownershipState: "SETTLED" }, camp(10, 10)],
+      { attackerId: "player-1", actionType: "ATTACK", origin: [9, 10], target: [10, 10] }
     );
-    expect(runtime.barbarianStateSizes().camps).toBe(MAX_PLANETARY_DEFENSE_CAMPS - 1);
-    // Another camp is founded while this fight runs, reaching the cap.
-    (runtime as unknown as { replaceTileState: (key: string, tile: DomainTileState, commandId?: string) => void })
-      .replaceTileState("60,60", { x: 60, y: 60, terrain: "LAND", dockId: "d-late", ownerId: "barbarian-1", ownershipState: "SETTLED", campId: "60,60" }, "test-found");
-    const reported: string[] = [];
-    runtime.onEvent((event) => {
-      if (event.eventType === "COMBAT_RESOLVED") for (const change of event.combatResult?.changes ?? []) reported.push(`${change.x},${change.y}:${change.ownershipState}`);
-    });
     await resolve();
-    expect(tile(10, 11)).toMatchObject({ ownershipState: "FRONTIER" });
-    expect(reported).toEqual(["10,11:FRONTIER"]);
+    expect(tile(9, 10)).toMatchObject({ ownerId: "barbarian-1", ownershipState: "FRONTIER", campId: "10,10" });
+    expect(runtime.barbarianStateSizes().camps).toBe(1);
   });
 
   it("a failed attack on a camp hands the attacker's tile to that camp without the camp moving", async () => {

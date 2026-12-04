@@ -46,7 +46,6 @@ const resolveWithGear = (gear: Pick<LockedCombatResolution, "attackerGear" | "de
     extendFortPatrolGrace: () => {},
     clearFortPatrolGrace: () => {},
     onCaptureRevealBuilt: undefined,
-    planetaryDefenseCampCount: () => 0,
     applyEncirclement: () => {},
     applyEncirclementForExpand: () => {},
     relocateSettlementForPlayer: () => false,

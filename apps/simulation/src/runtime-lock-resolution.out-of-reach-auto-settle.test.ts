@@ -55,7 +55,6 @@ function createContext(tiles: Map<string, DomainTileState>, options: ContextOpti
     extendFortPatrolGrace: () => {},
     clearFortPatrolGrace: () => {},
     onCaptureRevealBuilt: undefined,
-    planetaryDefenseCampCount: () => 0,
     applyEncirclement: () => {},
     applyEncirclementForExpand: () => {},
     relocateSettlementForPlayer: () => false,

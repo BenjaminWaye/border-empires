@@ -36,7 +36,6 @@ const createContext = (tiles: Map<string, DomainTileState>, flips: TerritoryFlip
   extendFortPatrolGrace: () => {},
   clearFortPatrolGrace: () => {},
   onCaptureRevealBuilt: undefined,
-  planetaryDefenseCampCount: () => 0,
   applyEncirclement: () => {},
   applyEncirclementForExpand: () => {},
   relocateSettlementForPlayer: () => false,

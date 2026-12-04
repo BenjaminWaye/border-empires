@@ -1268,7 +1268,6 @@ export class SimulationRuntime {
   private combatSupportContext(): RuntimeCombatSupportContext {
     return {
       ownedTownKeys: id => this.summaryForPlayer(id).ownedTownTierByTile.keys(),
-      planetaryDefenseCampCount: () => this.planetaryDefenseCamps.campCount(),
       hasPendingClaim: key => this.pendingSettlementsByTile.has(key),
       isTileShieldedByAegisLock: (id, x, y) => this.isTileShieldedByAegisLock(id, x, y),
       now: this.now,
@@ -1384,7 +1383,6 @@ export class SimulationRuntime {
       extendFortPatrolGrace: (tileKey, graceUntil) => this.extendFortPatrolGrace(tileKey, graceUntil),
       clearFortPatrolGrace: (tileKey) => this.fortPatrolGraceUntilByTile.delete(tileKey),
       onCaptureRevealBuilt: this.onCaptureRevealBuilt,
-      planetaryDefenseCampCount: () => this.planetaryDefenseCamps.campCount(),
       applyEncirclement: (changedKeys, playerId, commandId, options) => this.applyEncirclement(changedKeys, playerId, commandId, options),
       applyEncirclementForExpand: (targetKey, playerId, commandId, options) => this.applyEncirclementForExpand(targetKey, playerId, commandId, options),
       relocateSettlementForPlayer: (playerId, commandId, population) => this.relocateSettlementForPlayer(playerId, commandId, population),

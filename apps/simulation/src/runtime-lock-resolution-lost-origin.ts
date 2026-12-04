@@ -13,18 +13,13 @@ import type { RuntimeLockResolutionContext } from "./runtime-lock-resolution.js"
 // cap) -- an attacker who lost their ATTACK also loses the origin tile they
 // launched from, and this hands it to the defender. A Planetary Defense
 // defender stays where it is and takes the origin into the defending tile's
-// camp (a town or dock founds a new camp, camp-rules.ts). Only called from
+// camp as frontier, town or dock alike (camp-rules.ts). Only called from
 // resolveLock's `originLost` branch.
 export function resolveLostOrigin(context: RuntimeLockResolutionContext, lock: LockRecord, previousOwnerId: string): void {
   const previousOrigin = context.tiles.get(lock.originKey);
   if (!previousOrigin) return;
   const campFields = isPlanetaryDefenseOwner(previousOwnerId)
-    ? planetaryDefenseCaptureFields({
-        targetKey: lock.originKey,
-        previousTarget: previousOrigin,
-        sourceCampId: context.tiles.get(lock.targetKey)?.campId ?? lock.targetKey,
-        campCount: context.planetaryDefenseCampCount()
-      })
+    ? planetaryDefenseCaptureFields({ sourceCampId: context.tiles.get(lock.targetKey)?.campId ?? lock.targetKey })
     : undefined;
   const originOwnershipState = campFields?.ownershipState ?? "FRONTIER";
   const { muster: _discardMuster, ...strippedOrigin } = previousOrigin;

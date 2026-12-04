@@ -38,7 +38,7 @@ const setup = (tiles: Tile[], options: { awake?: string[]; now?: () => number; d
   return { planner, choose, tilesByKey, advance: (ms: number) => { now += ms; }, now: () => now };
 };
 
-const setupWithCap = (maxCampTiles: number, tiles: Tile[], maxCamps?: number) => {
+const setupWithCap = (maxCampTiles: number, tiles: Tile[]) => {
   const tilesByKey = new Map(tiles.map((tile) => [key(tile.x, tile.y), tile]));
   const planner = createBarbarianPlanner({
     tilesByKey,
@@ -47,8 +47,7 @@ const setupWithCap = (maxCampTiles: number, tiles: Tile[], maxCamps?: number) =>
     getDockLinksByDockTileKey: () => new Map(),
     getAwakeCampIds: () => new Set(["10,10"]),
     now: () => 1_000,
-    maxCampTiles,
-    ...(maxCamps !== undefined ? { maxCamps } : {})
+    maxCampTiles
   });
   const choose = () => {
     const command = planner.choose(1, 1_000);
@@ -130,13 +129,13 @@ describe("Planetary Defense planner", () => {
     expect(choose()).toMatchObject({ type: "ATTACK", to: "12,11" });
   });
 
-  // Review regression: at the camp cap a captured town or dock becomes more of the capturing camp
-  // (camp-rules.ts), so letting a full camp take one grew it past the size cap without limit.
-  it("a full-size camp takes a neutral town or dock only while it would found a new camp", () => {
+  // A captured town or dock is more of the capturing camp (camp-rules.ts), so a full camp leaves
+  // neutral ones alone like any other ground rather than growing past the size cap.
+  it("a full-size camp leaves neutral towns and docks alone", () => {
     const land = [campTile(10, 10), campLand(11, 10, "10,10"), campLand(12, 10, "10,10")];
     const tiles = [...land, neutral(13, 10, { town: {} }), neutral(10, 11, { dockId: "dock-a" })];
-    expect(["13,10", "10,11"]).toContain(setupWithCap(3, tiles, 2).choose()?.to);
-    expect(setupWithCap(3, tiles, 1).choose()).toBeUndefined();
+    expect(setupWithCap(3, tiles).choose()).toBeUndefined();
+    expect(["13,10", "10,11"]).toContain(setupWithCap(4, tiles).choose()?.to);
   });
 
   it("the camp that has waited longest goes first", () => {
