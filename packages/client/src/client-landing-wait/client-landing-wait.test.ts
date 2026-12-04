@@ -31,6 +31,17 @@ describe("Your empire fell + Redeploy", () => {
     expect(panel()?.querySelector(".landing-wait-effect")?.textContent).toBe("Calls down a new AFC on free land, if any is left.");
   });
 
+  // Regression (playtest run 6, pt-predator): the card never said who took the land.
+  it("names the House that took the land, once the notice says so", () => {
+    syncLandingWaitNotice(landless, noSend, 0);
+    syncLandingWaitNotice(landless, noSend, LANDING_WAIT_DELAY_MS);
+    const cause = () => panel()?.querySelector<HTMLElement>(".landing-wait-cause");
+    expect(cause()?.hidden).toBe(true);
+    syncLandingWaitNotice({ ...landless, fellToName: "House Cinderfell" }, noSend, LANDING_WAIT_DELAY_MS + 1);
+    expect(cause()?.textContent).toBe("Your land fell to House Cinderfell.");
+    expect(cause()?.hidden).toBe(false);
+  });
+
   it("appears once the player has had no land for the delay, and goes when the House lands", () => {
     syncLandingWaitNotice(landless, noSend, 1_000);
     expect(panel()).toBeNull();

@@ -109,6 +109,8 @@ const PLAYER_MERGE_RULES = {
   afcInstallationPreviews: p => p.afcInstallationPreviews && typeof p.afcInstallationPreviews === "object" ? { afcInstallationPreviews: p.afcInstallationPreviews as Record<string, string> } : undefined,
   domainIds: (p) => (Array.isArray(p.domainIds) ? { domainIds: p.domainIds as string[] } : undefined),
   manifestGoldDiscount: (p) => (typeof p.manifestGoldDiscount === "number" && Number.isFinite(p.manifestGoldDiscount) ? { manifestGoldDiscount: p.manifestGoldDiscount } : undefined),
+  // PLAYER_UPDATE carries it live; kept on the cached snapshot so a reconnect's INIT is current.
+  landless: (p) => (typeof p.landless === "boolean" ? { landless: p.landless } : undefined),
   chosenTrickleResource: (p) => (isChosenTrickleResource(p.chosenTrickleResource) ? { chosenTrickleResource: p.chosenTrickleResource } : undefined),
   mods: (p) => (isRecord(p.mods) ? { mods: p.mods as NonNullable<PlayerStateSnapshot["mods"]> } : undefined),
   modBreakdown: (p) => (isRecord(p.modBreakdown) ? { modBreakdown: p.modBreakdown as NonNullable<PlayerStateSnapshot["modBreakdown"]> } : undefined),

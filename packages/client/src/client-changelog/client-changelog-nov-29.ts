@@ -163,6 +163,16 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
       "The card says what Redeploy does"
     ]
   },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796380119408,
+    title: "Your empire fell, on sign-in too",
+    why: "A House knocked out while its player was offline still signed in to \"Map sync stalled\" under the \"Your empire fell\" card, with no word on who took the land.",
+    changes: [
+      "Signing in with no land left goes straight to the \"Your empire fell\" card",
+      "The card names the House that took your land"
+    ]
+  },
   { ...AFC_SCREEN_TIDY_ENTRY, createdAt: 1796334655404 },
   { ...SECTOR_ORDER_VISIBILITY_ENTRY, createdAt: 1796364005972 },
   { ...OPEN_SECTOR_LANDING_ENTRY, createdAt: 1796364036708 },

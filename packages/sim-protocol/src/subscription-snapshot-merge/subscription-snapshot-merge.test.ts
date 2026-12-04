@@ -51,6 +51,14 @@ describe("applyPlayerMessageToSnapshot", () => {
   // from this cached PlayerSubscriptionSnapshot on reconnect -- a merge gap
   // here would serve stale slot data and reintroduce the exact bug the
   // resourceSlots wire field exists to fix.
+  // Regression (playtest run 6): a reconnect's INIT is built from this cached snapshot, so a House knocked out
+  // mid-session must not reconnect still marked as holding land.
+  it("merges landless from a PLAYER_UPDATE into the cached snapshot", () => {
+    const fell = applyPlayerMessageToSnapshot(snapshot(), { type: "PLAYER_UPDATE", landless: true });
+    expect(fell.player?.landless).toBe(true);
+    expect(applyPlayerMessageToSnapshot(fell, { type: "PLAYER_UPDATE", landless: false }).player?.landless).toBe(false);
+  });
+
   it("merges resourceSlots from a PLAYER_UPDATE into the cached snapshot", () => {
     const updated = applyPlayerMessageToSnapshot(snapshot(), {
       type: "PLAYER_UPDATE",

@@ -288,6 +288,8 @@ export const buildPlayerSubscriptionSnapshot = (
             autoSettle: autoSettlePrefsForOutput(livePlayer.autoSettle),
             wonderLastFreeRushBuyAt: livePlayer.wonderLastFreeRushBuyAt ?? 0,
             manifestGoldDiscount: livePlayer.wonderTechGoldDiscount ?? 0,
+            // Same rule as PLAYER_UPDATE (runtime-player-state-update.ts); sourceTiles is the whole world.
+            landless: ownedTileKeys(playerId).length === 0,
             relicMapHints: livePlayer.relicMapHints ?? [],
             eventLog: livePlayer.eventLog ?? [],
             strategicResources: {

@@ -30,7 +30,13 @@ export type LandingWaitState = {
   /** PLAYER_UPDATE `landless`; undefined until the first update. */
   houseLandless?: boolean | undefined;
   seasonWinner?: unknown;
+  /** Who took most of the land: the elimination notice's fellToPlayerId, resolved to a name. */
+  fellToName?: string | undefined;
 };
+
+/** The cause line: a knock-out with no cause read as a sync bug (playtest run 6, pt-predator). */
+export const redeployCauseText = (fellToName: string | undefined): string =>
+  fellToName ? `Your land fell to ${fellToName}.` : "";
 
 const inContest = (state: LandingWaitState): boolean =>
   Boolean(state.me) && state.authSessionReady && !state.needsSeasonJoin && !state.seasonPending && !state.seasonWinner;
@@ -64,6 +70,8 @@ const buildPanel = (doc: Document, redeploy: () => boolean): HTMLElement => {
   title.id = "landing-wait-title";
   title.className = "landing-wait-title";
   title.textContent = REDEPLOY_TITLE;
+  const cause = doc.createElement("p");
+  cause.className = "landing-wait-cause";
   const button = doc.createElement("button");
   button.type = "button";
   button.className = "landing-wait-redeploy";
@@ -78,7 +86,7 @@ const buildPanel = (doc: Document, redeploy: () => boolean): HTMLElement => {
   const effect = doc.createElement("p");
   effect.className = "landing-wait-effect";
   effect.textContent = REDEPLOY_EFFECT_TEXT;
-  panel.append(title, button, effect);
+  panel.append(title, cause, button, effect);
   return panel;
 };
 
@@ -94,6 +102,12 @@ export const syncLandingWaitNotice = (
     existing?.remove();
     return;
   }
-  if (existing) return;
-  (doc.getElementById("hud") ?? doc.body).append(buildPanel(doc, redeploy));
+  const panel = existing ?? buildPanel(doc, redeploy);
+  if (!existing) (doc.getElementById("hud") ?? doc.body).append(panel);
+  // The notice can arrive after the card is up, so the line is refreshed on every sync.
+  const cause = panel.querySelector<HTMLElement>(".landing-wait-cause");
+  if (cause) {
+    cause.textContent = redeployCauseText(state.fellToName);
+    cause.hidden = cause.textContent === "";
+  }
 };
