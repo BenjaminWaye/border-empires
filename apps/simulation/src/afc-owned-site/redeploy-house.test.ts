@@ -52,6 +52,10 @@ const setTopCaptor = (runtime: SimulationRuntime, captorId: string): void => {
   (runtime as unknown as { activityLogs: { topCaptorOf: (playerId: string) => string | undefined } }).activityLogs.topCaptorOf = () => captorId;
 };
 
+/** Emits a PLAYER_UPDATE now, as the income tick or a sign-in would. */
+const emitUpdate = (runtime: SimulationRuntime, playerId: string): void =>
+  (runtime as unknown as { emitPlayerStateUpdate(command: { commandId: string; playerId: string }): void }).emitPlayerStateUpdate({ commandId: `update:${playerId}`, playerId });
+
 const rejection = (seen: SimulationEvent[], commandId: string): { code?: string; message?: string } | undefined => {
   const event = seen.find((candidate) => candidate.eventType === "COMMAND_REJECTED" && candidate.commandId === commandId);
   return event as { code?: string; message?: string } | undefined;
@@ -118,6 +122,28 @@ describe("REDEPLOY_HOUSE", () => {
     expect(owns(runtime, "player-1")).toBe(false);
     expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "player-2" });
     expect(runtime.peekRespawnNoticeForPlayer("player-1")?.fellToPlayerId).toBe("ai-4");
+  });
+
+  // Review of #3152: the pending notice is in memory only, so a deploy wiped the captor line for the rest of the wait.
+  it("names the captor from the persisted flip log after a restart, when no notice is pending", () => {
+    const runtime = buildRuntime(openGround());
+    const seen = collectEvents(runtime);
+    runtime.restoreActivityLogs({ flips: [{ tileId: "30,30", x: 30, y: 30, fromOwner: "player-1", toOwner: "player-2", at: 900 }], combat: [], personalImpacts: [] });
+
+    emitUpdate(runtime, "player-1");
+
+    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "player-2" });
+  });
+
+  it("does not let a pending sign-in recovery notice hide who took the land", () => {
+    const runtime = buildRuntime(openGround());
+    const seen = collectEvents(runtime);
+    runtime.restoreActivityLogs({ flips: [{ tileId: "30,30", x: 30, y: 30, fromOwner: "player-1", toOwner: "ai-4", at: 900 }], combat: [], personalImpacts: [] });
+    (runtime as unknown as { pendingRespawnNoticeByPlayerId: Map<string, unknown> }).pendingRespawnNoticeByPlayerId.set("player-1", { reasonCode: "auth_recovery", at: 900 });
+
+    emitUpdate(runtime, "player-1");
+
+    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "ai-4" });
   });
 
   it("sends an empty cause when nobody is known to have taken the land", () => {
