@@ -5,7 +5,7 @@ import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom,
 
 /**
  * Server-side memory of what stood on a tile when it left a player's vision:
- * towns, structures (farms, waystations, forts, ...), docks and the owner then.
+ * resources (farmland, fish, ...), towns, structures (waystations, forts, ...), docks and the owner then.
  *
  * Before this existed that memory lived only in the open browser tab (the FOG
  * delta freezes the client's copy of the tile). A reload -- every server
@@ -23,11 +23,11 @@ import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom,
  * capture evicted first (counted in `evictedTotal`); `retainOnly` drops ids
  * that are no longer players at every snapshot export.
  */
-export const REMEMBERED_TILES_PER_PLAYER_MAX = 1_000;
+export const REMEMBERED_TILES_PER_PLAYER_MAX = 2_000;
 
 /** Persisted shape: the tile fields the fog draws, substructures as objects (like mapTile). */
 export type RememberedTileRecord = Pick<DomainTileState, "x" | "y" | "terrain"> &
-  Partial<Pick<DomainTileState, "ownerId" | "ownershipState" | "dockId" | "town">> &
+  Partial<Pick<DomainTileState, "resource" | "prospectSignature" | "ownerId" | "ownershipState" | "dockId" | "town">> &
   TileOverlays;
 
 export type RememberedTilesSnapshotEntry = { playerId: string; tiles: RememberedTileRecord[] };
@@ -39,7 +39,7 @@ const TRANSIENT_OVERLAYS: ReadonlySet<string> = new Set(["muster", "sabotage"]);
 
 /** True when the fog would draw something on this tile beyond bare ground. */
 export const hasRememberableContent = (tile: Partial<DomainTileState>): boolean => {
-  if (tile.town || tile.dockId) return true;
+  if (tile.resource || tile.town || tile.dockId) return true;
   for (const key of TILE_OVERLAY_KEYS) if (!TRANSIENT_OVERLAYS.has(key) && tile[key]) return true;
   return false;
 };
@@ -48,6 +48,8 @@ const recordFrom = (tile: DomainTileState): RememberedTileRecord => ({
   x: tile.x,
   y: tile.y,
   terrain: tile.terrain,
+  ...(tile.resource ? { resource: tile.resource } : {}),
+  ...(tile.prospectSignature ? { prospectSignature: tile.prospectSignature } : {}),
   ...(tile.ownerId ? { ownerId: tile.ownerId } : {}),
   ...(tile.ownershipState ? { ownershipState: tile.ownershipState } : {}),
   ...(tile.dockId ? { dockId: tile.dockId } : {}),
@@ -55,18 +57,29 @@ const recordFrom = (tile: DomainTileState): RememberedTileRecord => ({
   ...overlaySubstructuresFrom(tile)
 });
 
+/**
+ * Gates a remembered resource by the viewer's tech *now* (revealedResourceValueForPlayer), the same rule as the
+ * login export, so memory never names a resource the viewer cannot identify yet.
+ */
+export type RevealResource = (resource: DomainTileState["resource"]) => string | undefined;
+
 /** Wire projection sent on subscribe; same overlay/town encoding as the login export (runtime-visible-state.ts). */
-export const rememberedTileWire = (record: RememberedTileRecord, viewerId: string): RememberedTileWire => ({
-  x: record.x,
-  y: record.y,
-  terrain: record.terrain,
-  ...(record.ownerId ? { ownerId: record.ownerId } : {}),
-  ...(record.ownershipState ? { ownershipState: record.ownershipState } : {}),
-  ...(record.dockId ? { dockId: record.dockId } : {}),
-  ...townWireFields(record.town),
-  ...overlayJsonFieldsFromTile(record, viewerId),
-  visibilityState: "FOG"
-});
+export const rememberedTileWire = (record: RememberedTileRecord, viewerId: string, revealResource: RevealResource): RememberedTileWire => {
+  const resource = record.resource ? revealResource(record.resource) : undefined;
+  return {
+    x: record.x,
+    y: record.y,
+    terrain: record.terrain,
+    ...(resource ? { resource } : {}),
+    ...(record.prospectSignature ? { prospectSignature: record.prospectSignature } : {}),
+    ...(record.ownerId ? { ownerId: record.ownerId } : {}),
+    ...(record.ownershipState ? { ownershipState: record.ownershipState } : {}),
+    ...(record.dockId ? { dockId: record.dockId } : {}),
+    ...townWireFields(record.town),
+    ...overlayJsonFieldsFromTile(record, viewerId),
+    visibilityState: "FOG"
+  };
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object";
 
@@ -94,9 +107,9 @@ export class RememberedTilesStore {
   }
 
   /** Wire tiles for one player's subscribe reply, oldest capture first. */
-  wireFor(playerId: string): RememberedTileWire[] {
+  wireFor(playerId: string, revealResource: RevealResource): RememberedTileWire[] {
     const tiles = this.byPlayer.get(playerId);
-    return tiles ? [...tiles.values()].map((record) => rememberedTileWire(record, playerId)) : [];
+    return tiles ? [...tiles.values()].map((record) => rememberedTileWire(record, playerId, revealResource)) : [];
   }
 
   /** Unions a persisted snapshot into memory. Malformed entries are skipped, never thrown. */

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SimulationRuntime } from "./runtime.js";
 import { buildPlayer } from "./runtime.test-helpers.js";
 
-// Regression (playtest 2026-12-05): after a server restart, farms and a
+// Regression (playtest 2026-12-05): after a server restart, farmland and a
 // waystation the player had seen disappeared from the fog until they looked
 // again. What stood on fogged tiles lived only in the browser tab; the
 // simulation saved which tiles were explored but not what was on them. It now
@@ -27,7 +27,10 @@ const buildRuntime = (initialState?: Partial<InitialState>) =>
 
 const lastSeenFarm = {
   playerId: "explorer-1",
-  tiles: [{ x: 10, y: 10, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED", economicStructure: { type: "FARM", status: "active" } }]
+  tiles: [
+    { x: 10, y: 10, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED", economicStructure: { type: "FARM", status: "active" } },
+    { x: 12, y: 10, terrain: "LAND", resource: "FARM" }
+  ]
 };
 
 describe("simulation runtime — remembered fog tiles survive restart", () => {
@@ -37,9 +40,10 @@ describe("simulation runtime — remembered fog tiles survive restart", () => {
     expect(snapshot.rememberedTiles?.map((entry) => entry.playerId)).toEqual(["explorer-1"]);
 
     const restarted = buildRuntime(snapshot);
-    const [tile] = restarted.fogMemoryFor("explorer-1").rememberedTiles;
-    expect(tile).toMatchObject({ x: 10, y: 10, ownerId: "rival", visibilityState: "FOG" });
-    expect(JSON.parse(tile!.economicStructureJson!)).toMatchObject({ type: "FARM" });
+    const [structure, farmland] = restarted.fogMemoryFor("explorer-1").rememberedTiles;
+    expect(structure).toMatchObject({ x: 10, y: 10, ownerId: "rival", visibilityState: "FOG" });
+    expect(JSON.parse(structure!.economicStructureJson!)).toMatchObject({ type: "FARM" });
+    expect(farmland).toMatchObject({ x: 12, y: 10, resource: "FARM", visibilityState: "FOG" });
   });
 
   it("never reveals a fogged tile's contents the player did not see", () => {

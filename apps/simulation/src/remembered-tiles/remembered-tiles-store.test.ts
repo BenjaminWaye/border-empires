@@ -12,25 +12,36 @@ const farm = (x: number, y: number, ownerId = "rival"): DomainTileState =>
 const waystation = (x: number, y: number): DomainTileState =>
   ({ x, y, terrain: "LAND", waystation: { activated: false } }) as unknown as DomainTileState;
 const bare = (x: number, y: number): DomainTileState => ({ x, y, terrain: "LAND" });
+const farmland = (x: number, y: number): DomainTileState => ({ x, y, terrain: "LAND", resource: "FARM" } as DomainTileState);
+const reveal = (resource: string | undefined) => resource;
 
 describe("RememberedTilesStore", () => {
   it("keeps what stood on a tile as it left vision, and serves it as a fogged wire tile", () => {
     const store = new RememberedTilesStore();
     store.onCoverageEdge("p1", "5,6", false, farm(5, 6));
-    const [tile] = store.wireFor("p1");
+    const [tile] = store.wireFor("p1", reveal);
     expect(tile).toMatchObject({ x: 5, y: 6, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED", visibilityState: "FOG" });
     expect(JSON.parse(tile!.economicStructureJson!)).toEqual({ type: "FARM", status: "active" });
+  });
+
+  it("keeps farmland and other resources, gated by the viewer's tech when sent", () => {
+    const store = new RememberedTilesStore();
+    store.onCoverageEdge("p1", "3,3", false, farmland(3, 3));
+    store.onCoverageEdge("p1", "4,4", false, { ...bare(4, 4), resource: "GEMS" } as DomainTileState);
+    expect(store.wireFor("p1", reveal).map((t) => t.resource)).toEqual(["FARM", "GEMS"]);
+    const hidesGems = (resource: string | undefined) => (resource === "GEMS" ? undefined : resource);
+    expect(store.wireFor("p1", hidesGems).map((t) => [t.x, t.resource])).toEqual([[3, "FARM"], [4, undefined]]);
   });
 
   it("forgets a tile when it comes back into vision, and when it was last seen bare", () => {
     const store = new RememberedTilesStore();
     store.onCoverageEdge("p1", "5,6", false, farm(5, 6));
     store.onCoverageEdge("p1", "5,6", true, farm(5, 6));
-    expect(store.wireFor("p1")).toEqual([]);
+    expect(store.wireFor("p1", reveal)).toEqual([]);
 
     store.onCoverageEdge("p1", "7,7", false, waystation(7, 7));
     store.onCoverageEdge("p1", "7,7", false, bare(7, 7)); // razed before it left sight again
-    expect(store.wireFor("p1")).toEqual([]);
+    expect(store.wireFor("p1", reveal)).toEqual([]);
   });
 
   it("does not remember bare land or transient markers", () => {
@@ -46,7 +57,7 @@ describe("RememberedTilesStore", () => {
     store.onCoverageEdge("p1", "2,2", false, farm(2, 2));
     store.onCoverageEdge("p1", "1,1", false, farm(1, 1)); // recaptured: now the newest
     store.onCoverageEdge("p1", "3,3", false, farm(3, 3));
-    expect(store.wireFor("p1").map((t) => `${t.x},${t.y}`)).toEqual(["1,1", "3,3"]);
+    expect(store.wireFor("p1", reveal).map((t) => `${t.x},${t.y}`)).toEqual(["1,1", "3,3"]);
     expect(store.stats()).toEqual({ players: 1, tiles: 2, evictedTotal: 1 });
     expect(rememberedTilesStats(store.exportSnapshot(), 2)).toEqual({ players: 1, tiles: 2, playersAtCap: 1 });
   });
@@ -58,8 +69,8 @@ describe("RememberedTilesStore", () => {
     const restored = new RememberedTilesStore();
     restored.onCoverageEdge("p1", "5,6", false, farm(5, 6, "new-owner"));
     restored.restore([...source.exportSnapshot(), { playerId: "", tiles: [] }, { playerId: "p2", tiles: [{ x: "bad" }] }] as never);
-    expect(restored.wireFor("p1").map((t) => [t.x, t.y, t.ownerId])).toEqual([[5, 6, "new-owner"], [7, 7, undefined]]);
-    expect(restored.wireFor("p2")).toEqual([]);
+    expect(restored.wireFor("p1", reveal).map((t) => [t.x, t.y, t.ownerId])).toEqual([[5, 6, "new-owner"], [7, 7, undefined]]);
+    expect(restored.wireFor("p2", reveal)).toEqual([]);
     expect(() => restored.restore("garbage" as never)).not.toThrow();
   });
 
@@ -83,11 +94,11 @@ describe("remembered tiles on real coverage edges", () => {
   it("records a farm a human stops seeing, and drops it when they see it again", () => {
     const { store, cache } = setup();
     cache.addCells("human", ["10,10"]);
-    expect(store.wireFor("human")).toEqual([]);
+    expect(store.wireFor("human", reveal)).toEqual([]);
     cache.removeCells("human", ["10,10"]);
-    expect(store.wireFor("human").map((t) => `${t.x},${t.y}`)).toEqual(["10,10"]);
+    expect(store.wireFor("human", reveal).map((t) => `${t.x},${t.y}`)).toEqual(["10,10"]);
     cache.addCells("human", ["10,10"]);
-    expect(store.wireFor("human")).toEqual([]);
+    expect(store.wireFor("human", reveal)).toEqual([]);
   });
 
   it("never records for AI viewers, who have no fog to draw", () => {

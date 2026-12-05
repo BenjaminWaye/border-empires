@@ -6,14 +6,16 @@ import type { ManpowerBreakdown, SimulationSeasonState, WorldStatusSnapshot } fr
 import type { TileOverlayJsonFields } from "./tile-overlay-fields/tile-overlay-fields.js";
 
 /**
- * One tile as the player last saw it before it left their vision: towns,
- * structures, docks and the owner then. Always visibilityState "FOG"; the
+ * One tile as the player last saw it before it left their vision: resources,
+ * towns, structures, docks and the owner then. Always visibilityState "FOG"; the
  * client paints it as remembered land (client-remembered-tiles.ts).
  */
 export type RememberedTileWire = {
   x: number;
   y: number;
   terrain?: string;
+  resource?: string;
+  prospectSignature?: "BLACKWOOD_CANOPY" | "FERROUS_DUST" | "REFRACTIVE_GROUND";
   ownerId?: string;
   ownershipState?: string;
   dockId?: string;
