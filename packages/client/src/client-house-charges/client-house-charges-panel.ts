@@ -155,7 +155,9 @@ export const houseChargesPanelHtml = (state: PanelState, nowMs: number): string 
         houseChargeUnscoutedHint(charge, (x, y) => tiles.has(`${x},${y}`), WORLD_WIDTH, WORLD_HEIGHT)
       : undefined;
   // While choosing, the cards stay in dealt order so a card does not jump when it is kept or set aside.
-  const ordered = choosing ? payload.charges : [...payload.charges].sort((a, b) => Number(b.kept) - Number(a.kept));
+  // Once the choice closes, a charge that was not kept is discarded from the deck (owner 2026-12-05).
+  const keptCharges = payload.charges.filter((charge) => charge.kept);
+  const ordered = choosing ? payload.charges : keptCharges.length > 0 ? keptCharges : payload.charges;
   const cards = ordered.map((charge) =>
     houseChargeDeckCardHtml(charge, { choosing, ticked: draft.includes(charge.id), focused: state.houseChargeFocusId === charge.id, scoutHint: scoutHintFor(charge), formatWhen })
   );

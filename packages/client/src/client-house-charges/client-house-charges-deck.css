@@ -92,3 +92,26 @@
 .hcd-card.is-unkept .hc-bar,
 .hcd-card.is-unkept .hc-art,
 .hcd-card.is-unkept .hc-text { opacity: 0.6; }
+
+/* A held charge is stamped across its art and its frame turns green, so the charges being held read at a glance
+   (owner 2026-12-05: "not very clear which charges have been won"). A lost one is stamped in red. */
+.hcd-card .hc-art { position: relative; }
+.hcd-stamp {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 5px 12px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  background: rgba(242, 232, 211, 0.92);
+  font-family: var(--v2-display, "Cinzel", Georgia, serif);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.hcd-stamp.is-held { color: #2f6b2a; }
+.hcd-stamp.is-lost { color: #9c3a22; }
+.hcd-card.is-kept.is-held { box-shadow: 0 0 0 2px #5fa553, 0 12px 26px -12px rgba(95, 165, 83, 0.7); }

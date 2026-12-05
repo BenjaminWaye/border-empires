@@ -160,5 +160,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Hill tops in fogged land blend into the mist around them",
       "No more pale and dark outlines round hills in remembered land"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796504570778,
+    title: "Held charges stand out",
+    why: "It was hard to tell which charges you were holding, and the charge you did not keep stayed in the deck after the choice closed.",
+    changes: [
+      "A held charge is stamped Held and its card glows green; a lost one is stamped Lost",
+      "The charge you did not keep leaves the deck once the choice closes"
+    ]
   }
 ];

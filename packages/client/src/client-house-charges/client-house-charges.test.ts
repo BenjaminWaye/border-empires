@@ -73,7 +73,19 @@ describe("House Charges panel", () => {
     expect(changed).not.toMatch(/data-house-charges-save disabled/);
     const closed = houseChargesPanelHtml(panelState(charges), 20_000);
     expect(closed).not.toContain("data-house-charge-pick");
-    expect(closed).toContain("Not kept");
+    // Owner 2026-12-05: once the choice closes, the charge that was not kept is discarded from the deck.
+    expect(closed).not.toContain("The Ashen Reach");
+    expect(closed.match(/<article/g)).toHaveLength(2);
+  });
+
+  // Owner 2026-12-05: "not very clear which charges have been won". A held charge is stamped; a lost one too.
+  it("stamps a held charge across its art and a lost one in red", () => {
+    const html = houseChargesPanelHtml(panelState([charge({ held: true, completeSince: 2_000 }), { ...relic, kept: true, lostAt: 3_000 }], 0), 5_000);
+    expect(html).toContain('<span class="hcd-stamp is-held">✓ Held</span>');
+    expect(html).toContain('<span class="hcd-stamp is-lost">Lost</span>');
+    expect(html).toMatch(/is-kept is-held"/);
+    const notHeld = houseChargesPanelHtml(panelState([charge({}), { ...relic, kept: true }], 0), 5_000);
+    expect(notHeld).not.toContain("hcd-stamp");
   });
 
   it("follows the draft while choosing: a newly kept charge is undimmed and marked, and the hint explains the button", () => {
@@ -129,9 +141,7 @@ describe("House Charges panel", () => {
   it("shows the Domain score only on kept cards", () => {
     const closed = houseChargesPanelHtml(panelState([charge({}), desert], 0), 5_000);
     expect(closed).toContain("✦ Common · +2 Domain");
-    const desertCard = closed.slice(closed.lastIndexOf("<article", closed.indexOf("The Ashen Reach")));
-    expect(desertCard).toContain("Not kept");
-    expect(desertCard).not.toContain("Domain");
+    expect(closed).not.toContain("The Ashen Reach");
     const choosing = houseChargesPanelHtml(panelState([charge({}), { ...relic, kept: true }, desert], 10_000, [charge({}).id, desert.id]), 5_000);
     const relicCard = choosing.slice(choosing.lastIndexOf("<article", choosing.indexOf("A Concordance installation")), choosing.indexOf("The Ashen Reach"));
     expect(relicCard).toContain("✦ Mythic</span>");
