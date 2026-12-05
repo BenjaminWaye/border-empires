@@ -114,7 +114,8 @@ export const RECONNECT_PASSTHROUGH_FIELDS = {
   autoSettle: presentField("autoSettle"),
   // Server-held fog memory (explored-tiles-runs.ts); the client unions it into discoveredTiles on INIT.
   exploredTiles: presentField("exploredTiles"),
-  lostTiles: presentField("lostTiles")
+  lostTiles: presentField("lostTiles"),
+  rememberedTiles: presentField("rememberedTiles")
 } as const satisfies Record<keyof PlayerStateSnapshot, PassthroughEntry>;
 
 export type ReconnectPassthroughFields = Partial<PlayerStateSnapshot>;

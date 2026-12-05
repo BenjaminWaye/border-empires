@@ -205,5 +205,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "A touch tap on the minimap still opens the world map"
     ]
   },
-  { ...SPACE_SECTOR_MAP_ENTRY, createdAt: 1796421501457 }
+  { ...SPACE_SECTOR_MAP_ENTRY, createdAt: 1796421501457 },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796504494745,
+    title: "The fog remembers after a restart",
+    why: "After a server update, farmland, structures and waystations you had already seen disappeared from the fog until you looked at them again.",
+    changes: [
+      "Resources, towns, structures and docks you have seen stay in your fog after a server update, a reload or on another device",
+      "They show as you last saw them, not as they are now"
+    ]
+  }
 ];
