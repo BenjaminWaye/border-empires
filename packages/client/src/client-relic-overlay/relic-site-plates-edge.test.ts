@@ -52,17 +52,23 @@ describe("relic edge tabs", () => {
       onScreen = ""; plates.render(projection, true);
       expect(tabs()).toHaveLength(1);
       expect(tabs()[0]).toContain("100, 260");
+      // A relic that comes much closer (the camera moved, or a new wake started) takes the tab.
+      state.camX = 290; plates.render(projection, true);
+      expect(tabs()).toHaveLength(1);
+      expect(tabs()[0]).toContain("300, 100");
       plates.dispose();
     });
   }
 });
 
 describe("pickEdgeTab", () => {
-  it("keeps the current tab while it still waits, else takes the nearest", () => {
-    const c = [{ key: "a", distance: 50 }, { key: "b", distance: 10 }];
-    expect(pickEdgeTab(c, undefined)).toBe("b");
-    expect(pickEdgeTab(c, "a")).toBe("a");
-    expect(pickEdgeTab(c, "gone")).toBe("b");
+  it("takes the closest", () => {
+    expect(pickEdgeTab([{ key: "a", distance: 50 }, { key: "b", distance: 10 }], undefined)).toBe("b");
     expect(pickEdgeTab([], "a")).toBeUndefined();
+  });
+  it("keeps the current tab unless another is clearly closer, so it does not flicker", () => {
+    expect(pickEdgeTab([{ key: "a", distance: 50 }, { key: "b", distance: 45 }], "a")).toBe("a");
+    expect(pickEdgeTab([{ key: "a", distance: 50 }, { key: "b", distance: 20 }], "a")).toBe("b");
+    expect(pickEdgeTab([{ key: "b", distance: 30 }], "gone")).toBe("b");
   });
 });

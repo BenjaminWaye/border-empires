@@ -93,7 +93,7 @@
   filter: drop-shadow(0 1px 2px #000);
 }
 .relic-plate.is-edge .relic-plate-badge { margin: 0; }
-.relic-plate.is-open .relic-plate-badge,
+.relic-plate.is-edge.is-open .relic-plate-badge,
 .relic-plate.is-edge:focus-visible .relic-plate-badge { border-color: #d9ad52; }
 .relic-plate.is-edge .relic-plate-arrow svg { width: 12px; height: 12px; }
 .relic-plate.is-open .relic-plate-body,

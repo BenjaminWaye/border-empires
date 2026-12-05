@@ -232,8 +232,8 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     why: "Every rival relic off screen got its own pointer at the edge of the map, and on phones they stacked up over the land.",
     changes: [
       "Only the closest relic you have not looked at yet gets a pointer",
-      "The pointer is just the relic's icon; tap it for the name, House and distance",
-      "The next one appears once you have brought that relic into view",
+      "The pointer is just the relic's icon; tap it for the name, House and how far it is",
+      "Once you have brought a relic into view, its pointer is gone for good",
       "The minimap still marks every relic"
     ]
   }

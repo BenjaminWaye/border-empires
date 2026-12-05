@@ -97,7 +97,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
     actions.requestViewRefresh();
   };
 
-  const renderCard = (plate: RelicSitePlate, anchor: HTMLElement, bounds: DOMRect): void => {
+  const renderCard = (plate: RelicSitePlate, anchor: HTMLElement, bounds: DOMRect, edge: boolean): void => {
     const canScout = !state.scoutDronePicking.active && scoutPlanTapStarts(state, plate.x, plate.y);
     const signature = `${plate.key}|${plate.detail}|${canScout}`;
     if (cardFor !== signature) {
@@ -130,8 +130,8 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
         actions.renderHud();
       };
     }
-    const away = tilesFromCamera(state.camX, state.camY, plate.x, plate.y);
-    setText(card, ".relic-card-where", `(${plate.x}, ${plate.y})${away > 0 ? ` · ${away} tiles away` : ""}`);
+    // The edge tab has no text, so its card says how far off screen the site is (from the view's centre).
+    setText(card, ".relic-card-where", `(${plate.x}, ${plate.y})${edge ? ` · ${tilesFromCamera(state.camX, state.camY, plate.x, plate.y)} tiles from view` : ""}`);
     card.style.setProperty("--relic-owner", plate.ownerId ? ownerColor(plate.ownerId) : RELIC_WAKE_FALLBACK_COLOR);
     // Centred above the plate (below it near the top), kept on screen.
     const at = anchor.getBoundingClientRect();
@@ -154,7 +154,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
       // Picking a map point: plates let taps through to the map and no card is open.
       const picking = mapPointPickArmed(state);
       if (picking) openKey = undefined;
-      const placed: { plate: RelicSitePlate; left: number; top: number; onScreen: boolean }[] = [];
+      const placed: { plate: RelicSitePlate; left: number; top: number; edge: ReturnType<typeof edgeTabPoint> }[] = [];
       const waiting: { key: string; distance: number }[] = [];
       for (const hint of live ? state.relicMapHints.values() : []) {
         const plate = relicSitePlateFor(hint, state.tiles.get(`${hint.x},${hint.y}`), state.me, nameOf);
@@ -163,25 +163,24 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
         const lift = three ? 8 : projection.size * 0.3;
         const left = at.sx * scaleX, top = (at.sy - lift) * scaleY;
         const onScreen = Number.isFinite(left) && Number.isFinite(top) && left >= 0 && top >= 0 && left <= bounds.width && top <= bounds.height;
-        if (onScreen && plate.kind === "WAKE" && plate.ownerId) markRelicSiteReached(plate.ownerId, plate.key);
-        // Only a rival's running relic not yet reached is worth a tab.
-        else if (!onScreen && (plate.kind !== "WAKE" || !plate.ownerId || relicSiteReached(plate.ownerId, plate.key))) continue;
-        if (!onScreen) waiting.push({ key: plate.key, distance: tilesFromCamera(state.camX, state.camY, plate.x, plate.y) });
-        placed.push({ plate, left, top, onScreen });
-      }
-      edgeKey = pickEdgeTab(waiting, edgeKey);
-      for (const { plate, onScreen, ...at } of placed) {
-        let { left, top } = at;
-        let edge: ReturnType<typeof edgeTabPoint>;
-        if (!onScreen) {
-          // One tab at a time; the direction comes from the world, which both renderers keep north-up.
-          if (plate.key !== edgeKey) continue;
-          const dx = wrappedDelta(state.camX, plate.x, WORLD_WIDTH), dy = wrappedDelta(state.camY, plate.y, WORLD_HEIGHT);
-          const len = Math.max(1e-6, Math.hypot(dx, dy));
-          edge = edgeTabPoint(bounds.width / 2 + (dx / len) * 1e5, bounds.height / 2 + (dy / len) * 1e5, bounds.width, bounds.height, EDGE_INSETS);
-          if (!edge) continue;
-          left = edge.x; top = edge.y;
+        if (onScreen) {
+          if (plate.kind === "WAKE" && plate.ownerId) markRelicSiteReached(plate.ownerId, plate.key);
+          placed.push({ plate, left, top, edge: undefined });
+          continue;
         }
+        // Only a rival's running relic not yet reached is worth a tab; the direction comes from the world, which both renderers keep north-up.
+        if (plate.kind !== "WAKE" || !plate.ownerId || relicSiteReached(plate.ownerId, plate.key)) continue;
+        const dx = wrappedDelta(state.camX, plate.x, WORLD_WIDTH), dy = wrappedDelta(state.camY, plate.y, WORLD_HEIGHT);
+        const len = Math.max(1e-6, Math.hypot(dx, dy));
+        const edge = edgeTabPoint(bounds.width / 2 + (dx / len) * 1e5, bounds.height / 2 + (dy / len) * 1e5, bounds.width, bounds.height, EDGE_INSETS);
+        if (!edge) continue;
+        waiting.push({ key: plate.key, distance: Math.hypot(dx, dy) });
+        placed.push({ plate, left: edge.x, top: edge.y, edge });
+      }
+      // One tab at a time, for the closest; kept while the layer is not live so it does not jump after photo mode.
+      if (live) edgeKey = pickEdgeTab(waiting, edgeKey);
+      for (const { plate, left, top, edge } of placed) {
+        if (edge && plate.key !== edgeKey) continue;
         shown.add(plate.key);
         let entry = buttons.get(plate.key);
         if (!entry) {
@@ -202,13 +201,13 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
         const passive = relicPlatePassesTaps(Boolean(edge), picking);
         const className = `relic-plate is-${plate.kind === "WAKE" ? "wake" : "signal"}${edge ? ` is-edge${edge.x >= bounds.width / 2 ? " is-edge-right" : ""}` : ""}${openKey === plate.key ? " is-open" : ""}${passive ? " is-passive" : ""}`;
         if (el.className !== className) el.className = className;
-        const label = `${plate.title}, ${plate.detail}, at ${plate.x}, ${plate.y}${edge ? `, ${tilesFromCamera(state.camX, state.camY, plate.x, plate.y)} tiles away` : ""}`;
+        const label = `${plate.title}, ${plate.detail}, at ${plate.x}, ${plate.y}`;
         if (el.getAttribute("aria-label") !== label) el.setAttribute("aria-label", label);
         el.style.setProperty("--relic-owner", plate.ownerId ? ownerColor(plate.ownerId) : "#d3e7be");
         if (edge) el.style.setProperty("--relic-arrow-angle", `${edge.angle}rad`);
         const transform = edge ? `translate3d(${left}px, ${top}px, 0) translate(${edge.x < bounds.width / 2 ? "0" : "-100%"}, -50%)` : `translate3d(${left}px, ${top}px, 0) translate(-50%, -100%)`;
         if (el.style.transform !== transform) el.style.transform = transform;
-        if (openKey === plate.key) { renderCard(plate, el, bounds); cardShown = true; }
+        if (openKey === plate.key) { renderCard(plate, el, bounds, Boolean(edge)); cardShown = true; }
       }
       for (const [key, entry] of buttons) if (!shown.has(key)) { entry.el.remove(); buttons.delete(key); }
       if (!cardShown) { card.hidden = true; if (openKey && !shown.has(openKey)) openKey = undefined; }
