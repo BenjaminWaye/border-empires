@@ -289,7 +289,17 @@ fell", and pressing Redeploy is rejected as an unknown command until PR #3114
 reaches production. The Claude in Chrome file-upload tool caps files at about
 10 MB, so the 43 MB AAB has to be dropped into Play Console by hand; an expired Xcode account fails the upload with
 "Failed to Use Accounts" (re-sign in under Xcode → Settings → Accounts).
-The next uploads need iOS build 4 and Android versionCode 3 (already set).
+On 2026-12-05 `develop` `b71f12e73` was released to production through PR #3175
+(`main` `2dd49fa4e`, which production serves). Android versionCode 3 /
+versionName 1.0 was built from that `main` commit with production build
+metadata, signed with the upload key (keystore
+`~/Documents/border-empires-signing/upload.jks`, alias `upload`) and published
+to the internal testing track as "1.0 (3) internal - main 2dd49fa4e" (only
+warning: no deobfuscation file). It is the first Android build cut from `main`,
+so client and server match. No new testers; nothing submitted for review. iOS
+was not rebuilt.
+
+The next uploads need iOS build 4 and Android versionCode 4 (already set).
 
 ## Required before store submission
 
