@@ -77,3 +77,20 @@ export const sectorCardHtml = (row: SectorListRow, nowMs: number, backToKey = ""
       </div>
     </div>`;
 };
+
+/**
+ * The card for an unclaimed star (owner direction 2026-12-04): funding a new sector puts it on this star.
+ * The button is the hosted panel's own "Fund a new sector" opener, carrying the star.
+ */
+export const unclaimedStarCardHtml = (star: number, backToKey = ""): string => {
+  const back = backToKey ? `<button type="button" class="panel-btn" data-sector-map-select="${escapeHtml(backToKey)}">Back</button>` : "";
+  return `
+    <div class="respawn-modal card sector-card is-star" role="dialog" aria-labelledby="sector-card-title" data-sector-card="star:${star}">
+      <div class="respawn-modal-scroll">
+        <div class="respawn-kicker">Unclaimed star</div>
+        <h2 id="sector-card-title" class="respawn-title">Star ${star + 1}</h2>
+        <p class="respawn-summary sector-card-meta">No sector here yet. Fund one and its contest is fought on this star.</p>
+        <section class="respawn-section respawn-actions"><button type="button" class="panel-btn season-lobby-lets-go-btn" data-hosted-sectors-open="host" data-sector-star="${star}">Fund a new sector here</button>${back}</section>
+      </div>
+    </div>`;
+};

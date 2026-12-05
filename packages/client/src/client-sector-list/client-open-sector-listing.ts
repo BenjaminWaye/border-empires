@@ -4,7 +4,7 @@
 // another server and is checked here: a sector's address must be its own host
 // (isAllowedHostedSectorWsUrl), and a sector of a map size this build cannot
 // draw is left out, as in "My sectors".
-import { HOSTED_SECTOR_MAP_SIZES, isHostedSectorMapSize, isHostedSectorMapStyle, WORLD_HEIGHT, WORLD_WIDTH, type SectorBoard } from "@border-empires/shared";
+import { HOSTED_SECTOR_MAP_SIZES, isGalaxyStarIndex, isHostedSectorMapSize, isHostedSectorMapStyle, WORLD_HEIGHT, WORLD_WIDTH, type SectorBoard } from "@border-empires/shared";
 
 import { isAllowedHostedSectorWsUrl } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import type { OpenSectorListItem } from "./client-sector-list.js";
@@ -51,7 +51,7 @@ const parseItem = (value: unknown, pageIsLocal: boolean): OpenSectorListItem | u
     ...(startedAt !== undefined ? { startedAt } : {}),
     ...(leaderTiles !== undefined ? { leaderTiles } : {})
   };
-  return { sectorId, title: openSectorTitle(mapStyle, mapSize), wsUrl, board };
+  return { sectorId, title: openSectorTitle(mapStyle, mapSize), wsUrl, board, ...(isGalaxyStarIndex(item.starIndex) ? { starIndex: item.starIndex } : {}) };
 };
 
 /** The listing's open sectors this page can enter; anything malformed is dropped, never the whole list. */

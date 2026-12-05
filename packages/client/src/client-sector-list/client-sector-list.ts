@@ -37,6 +37,8 @@ export type SectorListRow = {
   wsUrl?: string;
   /** The sector's board, when it was read: the Sector Map's card shows its day and standings. */
   board?: SectorBoard;
+  /** The galaxy star an open sector sits on (galaxyStarPoint): the Sector Map draws it there. */
+  starIndex?: number;
 };
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -89,7 +91,7 @@ export type SectorListInput = {
 };
 
 /** One open sector as the public listing gives it (client-open-sector-listing.ts parses it). */
-export type OpenSectorListItem = { sectorId: string; title: string; wsUrl: string; board: SectorBoard };
+export type OpenSectorListItem = { sectorId: string; title: string; wsUrl: string; board: SectorBoard; starIndex?: number };
 
 export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], hostedBoards, openSectors = [] }: SectorListInput): SectorListRow[] => {
   const rows: SectorListRow[] = [];
@@ -111,7 +113,7 @@ export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], h
     const key = `hosted:${sector.sectorId}`;
     if (listed.has(key)) continue;
     listed.add(key);
-    rows.push({ ...boardRow(key, sector.title, sector.board, false, "enter-open", sector.sectorId), wsUrl: sector.wsUrl });
+    rows.push({ ...boardRow(key, sector.title, sector.board, false, "enter-open", sector.sectorId), wsUrl: sector.wsUrl, ...(sector.starIndex !== undefined ? { starIndex: sector.starIndex } : {}) });
   }
   return rows;
 };
