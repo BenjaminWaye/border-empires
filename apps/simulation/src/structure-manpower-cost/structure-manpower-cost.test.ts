@@ -60,6 +60,18 @@ describe("AFC manpower discounts", () => {
     expect(paidBefore - manpower(paid)).toBe(FORT_TIER_LADDER.FORT.manpower / 2);
   });
 
+  // Regression: the waiver covered research only, so a Patterns House whose AFC lacked the module got
+  // "Requires an active AFC with Titanium Forge Module installed". The card promises Forts without the module.
+  it("Fortification Patterns builds a Fort with the Titanium Forge Module neither researched nor installed", async () => {
+    const runtime = runtimeWith(["afc-bastion-2"], [], undefined, ["masonry"]);
+    const rejections: string[] = [];
+    runtime.onEvent((event) => { if (event.eventType === "COMMAND_REJECTED") rejections.push(event.message); });
+    submit(runtime, "fort-w", "BUILD_STRUCTURE", 1, { x: 10, y: 10, structureType: "FORT" });
+    await Promise.resolve();
+    expect(rejections).toEqual([]);
+    expect(JSON.parse(runtime.exportState().tiles.find((t) => t.x === 10 && t.y === 10)?.fortJson ?? "{}")).toMatchObject({ variant: "FORT", freeFort: true });
+  });
+
   // An installed Titanium Forge Module now unlocks Forts without research, so the AFC must lack it too.
   it("rejects a Fort without the tech, the module or Fortification Patterns", async () => {
     const runtime = runtimeWith([], [], undefined, ["masonry"]);
