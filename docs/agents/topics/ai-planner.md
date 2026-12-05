@@ -399,15 +399,20 @@ consolidation, planning cadence), not deletion.
   Tinmarch had 737 manpower after a refill, every Insurgent attack
   `attackUnfunded`, MUSTER vetoed `no_weak_enemy_border`, WAIT forever. MUSTER
   now also fires on `insurgentMusterNeeded` (the selected Insurgent attack has
-  no own flag in range) and plants ADVANCE on that attack's launch tile. Once
-  the flag is in range the attack is funded, ATTACK runs it and MUSTER stops
-  scoring, so there is no plant loop; `aiFlagHasTargetInReach` keeps the flag
-  while Insurgents remain. Regression coverage:
+  no own flag in range) and plants a HOLD flag on that attack's launch tile
+  (HOLD, so it never auto-fires on a rival House the planner did not choose to
+  fight). It never takes the last free flag slot, it is tried when the rival
+  front already has its flag, and a stalemated rival target does not veto it.
+  Once the flag is in range the attack is funded, ATTACK runs it and MUSTER
+  stops scoring; `aiFlagHasTargetInReach` keeps the flag while Insurgents
+  remain. `utilityGates.insurgentMusterNeeded` shows the gate. Regression coverage:
   `utility/utility-dispatch-insurgent-muster.test.ts`.
 
 - **EXPAND is judged at the runtime's price.** `expandManpowerPriceForPlayer`
   (`apps/simulation/src/expand-manpower-price/`) is the one price function for
-  the runtime charge, the client's shown price and both AI planners' `canExpand`:
+  the runtime charge, the client's shown price and the AI planners' `canExpand`
+  (automation, direct-frontier and system-runtime; town auto-claims and
+  barbarians stay at the flat base price):
   the frontier-scaled price (`expand-manpower-cost.ts`, about 82 manpower at
   1,650 frontier tiles) after the Dominion IV `expandFrontierCountMult`
   discount. The planner used to price the raw frontier count, so a discounted

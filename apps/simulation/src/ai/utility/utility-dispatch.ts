@@ -31,6 +31,7 @@ import { primaryWaitReason, vetoReasonsFor, type WaitContext } from "./wait-reas
 import type { DecisionCooldownMap } from "../ai-rejection-cooldown.js";
 import { victoryFocusWeightOf, type VictoryFocusTargets } from "../ai-victory-focus.js";
 import { ownFlagInMusterRange } from "../ai-attack-muster-funding.js";
+import { MUSTER_MAX_TILES } from "@border-empires/shared";
 
 // ── State type ───────────────────────────────────────────────────────────────
 
@@ -91,12 +92,15 @@ const attackActionable = <TTile extends AutomationPlannerTile>(
  * rival House, so a House bordering only Insurgents never had a flag and never
  * fought back (staging ai-12 House Tinmarch, 2026-12-05: 737 manpower, every
  * Insurgent attack `attackUnfunded`, MUSTER vetoed `no_weak_enemy_border`).
+ * It never takes the last free flag slot, so a rival House that turns up
+ * later can still be met with a flag of its own.
  */
 const unfundedInsurgentAttack = <TTile extends AutomationPlannerTile>(
   state: UtilityDispatchState<TTile>
 ): FrontierAnalysis["attack"] | undefined => {
   const sel = state.context.frontierAnalysis.barbarianAttack;
   if (sel === undefined || targetStalemated(sel, state) || state.attackMusterFunded?.(sel) !== false) return undefined;
+  if ((state.strategic.musterTileKeys?.size ?? 0) >= MUSTER_MAX_TILES - 1) return undefined;
   return ownFlagInMusterRange(sel.from, state.strategic.musterTileKeys) ? undefined : sel;
 };
 
@@ -225,10 +229,14 @@ const executeClass = <TTile extends AutomationPlannerTile>(
     }
 
     case "MUSTER": {
-      // A rival House's border first; otherwise the flag that funds an
-      // Insurgent attack (its ADVANCE auto-fire attacks Insurgent tiles too).
+      // A rival House's border first (ADVANCE: the flag fights it itself);
+      // otherwise a HOLD flag that funds the Insurgent attack ATTACK then
+      // makes. HOLD, so the flag never auto-fires on a rival House the
+      // planner did not choose to fight.
       const enemyFront = fa.enemyAttack && fa.frontierEnemyPlayerTargetCount > 0 && notStalemated(fa.enemyAttack) ? fa.enemyAttack : undefined;
-      const target = enemyFront ?? unfundedInsurgentAttack(state);
+      const enemyFrontFlagged = enemyFront !== undefined && strategic.musterTileKeys?.has(tileKeyOf(enemyFront.from.x, enemyFront.from.y));
+      const insurgent = enemyFront === undefined || enemyFrontFlagged ? unfundedInsurgentAttack(state) : undefined;
+      const target = insurgent ?? enemyFront;
       if (target && strategic.musterReady) {
         // Skip re-issuing at a tile that already has this player's active
         // flag — handleSetMusterCommand treats a same-tile re-issue as a
@@ -244,7 +252,7 @@ const executeClass = <TTile extends AutomationPlannerTile>(
         return buildPlannerCommand(context, "SET_MUSTER", {
           x: target.from.x,
           y: target.from.y,
-          mode: "ADVANCE"
+          mode: target === insurgent ? "HOLD" : "ADVANCE"
         });
       }
       return undefined;
@@ -373,6 +381,7 @@ export const runUtilityPolicy = <TTile extends AutomationPlannerTile>(
       hasAnyAttackCandidate: inputs.hasAnyAttackCandidate,
       hasBarbarianAttackSelection: state.context.frontierAnalysis.barbarianAttack !== undefined,
       attackOnCooldown: Boolean(inputs.cooldown.ATTACK),
+      insurgentMusterNeeded: inputs.insurgentMusterNeeded,
       attackUnfunded: [state.preferredEnemyAttack, state.context.frontierAnalysis.barbarianAttack]
         .some(sel => sel !== undefined && !targetStalemated(sel, state) && state.attackMusterFunded?.(sel) === false)
     },

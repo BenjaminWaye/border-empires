@@ -101,7 +101,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     introducedIn: "2026.12.05",
     createdAt: 1796458034918,
     title: "AI Houses fight the Insurgents",
-    why: "An AI House bordered only by Insurgents never raised a muster flag, so it could not attack them and lost ground for good.",
+    why: "An AI House bordered only by Insurgents never raised a muster flag, so it never attacked them.",
     changes: [
       "AI Houses now raise a muster flag on an Insurgent border and attack from it",
       "AI Houses with Expansion Doctrine now expand at its discounted price"

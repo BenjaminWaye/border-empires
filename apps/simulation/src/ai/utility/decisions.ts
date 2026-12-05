@@ -247,7 +247,9 @@ const scoreMuster = (inp: DecisionInputs): number => {
   const base = scoreConsiderations([
     boolVeto(inp.musterReady),
     boolVeto(inp.hasWeakEnemyBorder || inp.insurgentMusterNeeded),
-    boolVeto(!inp.stalemated),
+    // `stalemated` is about the rival target; an Insurgent flag is judged on
+    // its own target (unfundedInsurgentAttack skips stalemated ones).
+    boolVeto(!inp.stalemated || inp.insurgentMusterNeeded),
     logistic(inp.pressureAttackScore, 120, 0.015)
   ]);
   return base === 0 ? 0 : Math.min(1, base + inp.victoryFocusWeight * VICTORY_FOCUS_COMBAT_BOOST);

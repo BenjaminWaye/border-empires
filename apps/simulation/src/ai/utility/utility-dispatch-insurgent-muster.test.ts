@@ -41,9 +41,14 @@ const strategic = (overrides: Partial<AutomationStrategicSnapshot> = {}): Automa
   ...overrides
 });
 
+const rivalFrom = tile(300, 300, "ai-12");
+const rivalTarget = tile(300, 301, "ai-4");
+
 const insurgentOnlyFront = (options: {
   funded: boolean;
   strategic?: Partial<AutomationStrategicSnapshot>;
+  /** Adds a rival House border (ai-4) whose attack no flag funds. */
+  rival?: { stalemated: boolean };
 }): UtilityDispatchState<AutomationPlannerTile> => {
   const context: AutomationPlannerDecisionContext<AutomationPlannerTile> = {
     playerId: "ai-12",
@@ -53,7 +58,7 @@ const insurgentOnlyFront = (options: {
     diagnostic: createAutomationNoopDiagnostic("ai-12", "ai-runtime", "wait_and_recover"),
     frontierAnalysis: {
       frontierEnemyTargetCount: 8,
-      frontierEnemyPlayerTargetCount: 0,
+      frontierEnemyPlayerTargetCount: options.rival ? 3 : 0,
       frontierBarbarianTargetCount: 8,
       frontierNeutralTargetCount: 0,
       frontierOpportunityEconomic: 0,
@@ -64,7 +69,8 @@ const insurgentOnlyFront = (options: {
       narrowAnalyzeCapped: false,
       neighborCandidateTotal: 144,
       missingNeighborTileCount: 0,
-      barbarianAttack: { from: tile(480, 150, "ai-12"), target: tile(480, 149, "barbarian-1"), score: 300 }
+      barbarianAttack: { from: tile(480, 150, "ai-12"), target: tile(480, 149, "barbarian-1"), score: 300 },
+      ...(options.rival ? { enemyAttack: { from: rivalFrom, target: rivalTarget, score: 400 } } : {})
     },
     tilesByKey: new Map(),
     needsFood: false,
@@ -76,7 +82,7 @@ const insurgentOnlyFront = (options: {
     canAttack: true,
     canExpand: true,
     devSlotAvailable: true,
-    preferredEnemyAttack: undefined,
+    preferredEnemyAttack: options.rival ? { from: rivalFrom, target: rivalTarget, score: 400 } : undefined,
     economicBuild: undefined,
     fortBuild: undefined,
     siegeBatteryBuild: undefined,
@@ -84,8 +90,8 @@ const insurgentOnlyFront = (options: {
     foodSlotReliefTarget: undefined,
     foodSlotsExhausted: false,
     foodSlotReenableTarget: undefined,
-    attackStalemateTargetTileKeys: undefined,
-    attackMusterFunded: () => options.funded,
+    attackStalemateTargetTileKeys: options.rival?.stalemated ? new Set(["300,301"]) : undefined,
+    attackMusterFunded: (sel) => (sel.target.ownerId === "barbarian-1" ? options.funded : false),
     expansionObjective: undefined,
     points: 113,
     manpower: 737,
@@ -95,13 +101,14 @@ const insurgentOnlyFront = (options: {
 };
 
 describe("MUSTER on an Insurgent-only front", () => {
-  it("plants an ADVANCE flag at the attack's origin when no flag can fund the Insurgent attack", () => {
+  it("plants a HOLD flag at the attack's origin when no flag can fund the Insurgent attack", () => {
     const result = runUtilityPolicy(insurgentOnlyFront({ funded: false }));
     expect(result.command).toMatchObject({
       type: "SET_MUSTER",
-      payloadJson: JSON.stringify({ x: 480, y: 150, mode: "ADVANCE" })
+      payloadJson: JSON.stringify({ x: 480, y: 150, mode: "HOLD" })
     });
     expect(result.diagnostic.utilityGates?.attackUnfunded).toBe(true);
+    expect(result.diagnostic.utilityGates?.insurgentMusterNeeded).toBe(true);
   });
 
   it("attacks the Insurgent tile directly once a flag in range funds it", () => {
@@ -118,6 +125,8 @@ describe("MUSTER on an Insurgent-only front", () => {
   });
 
   it("waits for a flag already in range to fill instead of planting a second one beside it", () => {
+    // With MUSTER_MAX_TILES 2 the reserved-slot rule also blocks this;
+    // ownFlagInMusterRange keeps it so if the cap grows.
     const result = runUtilityPolicy(
       insurgentOnlyFront({ funded: false, strategic: { musterTileKeys: new Set(["474,150"]) } })
     );
@@ -129,5 +138,29 @@ describe("MUSTER on an Insurgent-only front", () => {
     const result = runUtilityPolicy(insurgentOnlyFront({ funded: false, strategic: { musterReady: false } }));
     expect(result.command?.type).not.toBe("SET_MUSTER");
     expect(result.diagnostic.utilityVetoReasons?.MUSTER).toBe("not_ready");
+  });
+
+  it("plants for the Insurgents when the only rival target is stalemated", () => {
+    const result = runUtilityPolicy(insurgentOnlyFront({ funded: false, rival: { stalemated: true } }));
+    expect(result.command).toMatchObject({
+      type: "SET_MUSTER",
+      payloadJson: JSON.stringify({ x: 480, y: 150, mode: "HOLD" })
+    });
+  });
+
+  it("plants ADVANCE against a live rival border before any Insurgent flag", () => {
+    const result = runUtilityPolicy(insurgentOnlyFront({ funded: false, rival: { stalemated: false } }));
+    expect(result.command).toMatchObject({
+      type: "SET_MUSTER",
+      payloadJson: JSON.stringify({ x: 300, y: 300, mode: "ADVANCE" })
+    });
+  });
+
+  it("never spends the last free flag slot on the Insurgents", () => {
+    const result = runUtilityPolicy(
+      insurgentOnlyFront({ funded: false, strategic: { musterTileKeys: new Set(["100,100"]) } })
+    );
+    expect(result.command?.type).not.toBe("SET_MUSTER");
+    expect(result.diagnostic.utilityGates?.insurgentMusterNeeded).toBe(false);
   });
 });
