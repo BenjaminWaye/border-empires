@@ -101,7 +101,8 @@
 .v2tf-lock { flex: none; color: var(--v2-muted); white-space: nowrap; }
 body.hud-v2-compact .v2tf-phone-hint .v2tf-confirm { width: 100%; min-height: var(--v2c-touch, 44px); }
 
-/* Phones: right under the growth bar so it is on screen without scrolling the town panel. */
+/* Phones: right under the growth bar (and its one-row Upgrade, when a town can grow) so it is on screen without
+   scrolling the town panel. */
 body.hud-v2-compact .v2t-name-row { order: -3; }
 body.hud-v2-compact .v2t-growth { order: -2; }
 body.hud-v2-compact .v2tf { order: -1; margin: 2px 12px 6px; }

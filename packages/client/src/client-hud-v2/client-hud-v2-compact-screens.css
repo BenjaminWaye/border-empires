@@ -137,9 +137,19 @@ body.hud-v2-compact .v2t-stat-v { font-size: 14px; }
 body.hud-v2-compact .v2t-h { padding: 8px 12px 4px; }
 body.hud-v2-compact .v2t-built-list { flex: none; overflow: visible; }
 body.hud-v2-compact .v2t-built { padding: 4px 12px; }
-/* Not pinned on phones: the panel is only 34dvh, and the foot is where a previewed focus pins its Confirm. */
-body.hud-v2-compact .v2t-grow-wrap { position: static; padding: 8px 12px 10px; }
-body.hud-v2-compact .v2t-grow { height: 46px; }
+/* Phones: one row right under the growth bar (order -2, after .v2t-growth in the markup), not pinned: the panel is
+   only 34dvh. At its foot it sat below the stats, focus card and bonuses, so "City ready" showed with no Upgrade in
+   sight (playtests 2026-12-04/05); a full-width block still got cut in half at 375x420. The button replaces the
+   "City ready" line and its side text says the cost, or why it can't be tapped. */
+body.hud-v2-compact .v2t-grow-wrap {
+  order: -2; position: static; margin-top: 0; border-top: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px 6px;
+}
+body.hud-v2-compact .v2t-grow-wrap:empty { display: none; }
+body.hud-v2-compact .v2t-grow { flex: none; height: var(--v2c-touch, 44px); padding: 0 14px; font-size: 14px; }
+body.hud-v2-compact .v2t-grow-cost, body.hud-v2-compact .v2t-grow-why { min-width: 0; text-align: right; font-size: 12px; }
+body.hud-v2-compact .v2t-grow-wrap:has(.v2t-grow-why) .v2t-grow-cost { display: none; }
+body.hud-v2-compact .v2t-growth:has(+ .v2t-grow-wrap:not(:empty)) .v2t-growth-rate { display: none; }
 body.hud-v2-compact .v2t-right {
   left: 0; right: 0; top: calc(var(--v2c-top) + 34dvh + 4px); bottom: var(--v2c-town-bar-h, calc(var(--v2c-safe-bottom) + 118px)); width: auto; border-width: 1px 0;
 }
