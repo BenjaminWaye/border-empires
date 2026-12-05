@@ -5,6 +5,7 @@ import type { SettlementCandidateEvaluation } from "./ai-settlement-priority.js"
 import { evaluateSettlementCandidate } from "./ai-settlement-priority.js";
 import { forEachFrontierNeighbor } from "../frontier-topology.js";
 import { isFrontierAdjacent } from "../frontier-adjacency/frontier-adjacency.js";
+import { pricedExpandCandidate, type AiExpandPricing } from "./ai-expand-pricing.js";
 import { VICTORY_FOCUS_TARGET_BONUS, victoryFocusWeightOf, type VictoryFocusTargets } from "./ai-victory-focus.js";
 import {
   candidateKeysForOrigin,
@@ -47,6 +48,8 @@ type FrontierAffordability = {
   nowMs?: number;
   canAttack?: boolean;
   canExpand?: boolean;
+  /** Prices each EXPAND candidate (ai-expand-pricing.ts); omitted, every candidate costs the base price. */
+  expandPricing?: AiExpandPricing;
   needsFood?: boolean;
   dockLinksByDockTileKey?: ReadonlyMap<string, readonly string[]>;
   onEvaluateNeutralTarget?: (targetKey: string) => void;
@@ -114,6 +117,8 @@ export type FrontierAnalysis = {
   frontierOpportunityScout: number;
   frontierOpportunityScaffold: number;
   frontierOpportunityWaste: number;
+  /** Neutral claims skipped because their distance price exceeds spendable manpower (ai-expand-pricing.ts). */
+  frontierExpandUnaffordable?: number;
   /** True when the candidate cap (NARROW_ANALYZE_MAX_CANDIDATES) was hit. */
   narrowAnalyzeCapped: boolean;
   /**
@@ -208,6 +213,7 @@ export const analyzeOwnedFrontierTargetsFromLookup = (
   let frontierOpportunityScout = 0;
   let frontierOpportunityScaffold = 0;
   let frontierOpportunityWaste = 0;
+  let frontierExpandUnaffordable = 0;
 
   for (const from of ownedTileList) {
     for (const candidateKey of cachedCandidateKeysForOrigin(from)) {
@@ -227,6 +233,11 @@ export const analyzeOwnedFrontierTargetsFromLookup = (
   const evaluateNeutralCandidate = (from: PlannerTile, target: PlannerTile, targetKey: string, candidateStartedAt: number): boolean => {
     neutralTargets.add(targetKey);
     if (!canExpand) return false;
+    const priced = pricedExpandCandidate(affordability.expandPricing, from, target);
+    if (!priced) {
+      frontierExpandUnaffordable += 1;
+      return false;
+    }
     const cachedSettlementEvaluation = neutralEvaluationByTargetKey.get(targetKey);
     const settlementEvaluation =
       cachedSettlementEvaluation ??
@@ -260,11 +271,11 @@ export const analyzeOwnedFrontierTargetsFromLookup = (
     })();
     const frontierClass = classifyNeutralOpportunity(target, settlementEvaluation, scoutScore);
     const scoreStartedAt = performance.now();
-    const score = selectionScoreForClass(frontierClass, target, settlementEvaluation, scoutScore, needsFood);
+    const score = selectionScoreForClass(frontierClass, target, settlementEvaluation, scoutScore, needsFood) - priced.scorePenalty;
     const scoreMs = performance.now() - scoreStartedAt;
     scoreCalcTotalMs += scoreMs;
     emitTiming?.("analyze_score_calc", scoreMs);
-    const candidate = { from, target, score, frontierClass };
+    const candidate = { from, target, score, frontierClass, expandManpowerCost: priced.price };
     if (settlementEvaluation.townSupportNeed > 0) {
       frontierOpportunityTownSupport += 1;
       const townSupportCandidate = {
@@ -280,8 +291,8 @@ export const analyzeOwnedFrontierTargetsFromLookup = (
       const directionBonus = (fromDist - targetDist) * DIRECTION_BIAS_WEIGHT;
       if (directionBonus > 0 && frontierClass !== "economic") {
         // Non-economic tile that steps toward the objective — candidates for directedExpand.
-        const directedScore = directionBonus + score * 0.1;
-        const directedCandidate = { from, target, score: directedScore, frontierClass };
+        const directedScore = directionBonus + score * 0.1 - priced.scorePenalty;
+        const directedCandidate = { from, target, score: directedScore, frontierClass, expandManpowerCost: priced.price };
         if (isBetterSelection(directedCandidate, bestDirectedExpand)) bestDirectedExpand = directedCandidate;
       }
     }
@@ -436,6 +447,7 @@ export const analyzeOwnedFrontierTargetsFromLookup = (
     frontierOpportunityScout,
     frontierOpportunityScaffold,
     frontierOpportunityWaste,
+    frontierExpandUnaffordable,
     narrowAnalyzeCapped: capped,
     neighborCandidateTotal,
     missingNeighborTileCount

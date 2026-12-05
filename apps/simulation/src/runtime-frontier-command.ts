@@ -24,7 +24,8 @@ import type { ActiveAetherBridgeView, LockRecord, LockedCombatResolution, Runtim
 import { isAetherBridgeCrossingTarget, isDockCrossingTarget, type DockCrossingOrigin } from "./runtime/runtime-crossing.js";
 import type { LockedCombatInput } from "./runtime-combat-support.js";
 import { additiveEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
-import { expandManpowerPriceForPlayer } from "./expand-manpower-price/expand-manpower-price.js";
+import { expandManpowerPriceAt } from "./expand-manpower-price/expand-manpower-price.js";
+import type { ExpandPriceAnchor } from "@border-empires/shared";
 import { CombatLockIndex } from "./combat-lock-index/combat-lock-index.js";
 
 // Floor so a stacked attackResolveSpeedReduceMs effect (e.g. Steam Vanguard)
@@ -95,7 +96,8 @@ export type RuntimeFrontierCommandContext = {
   // narrow EXPAND carve-out onto ground already inside a rival's reach.
   reachBorderOwnerAt: (x: number, y: number) => string | undefined;
   /** How many FRONTIER tiles the player owns right now; EXPAND's manpower price scales with it. */
-  frontierTileCountForPlayer: (playerId: string) => number;
+  /** This player's settled towns, AFCs and docks, for EXPAND's distance price (expand-manpower-price.ts). */
+  expandPriceAnchorsForPlayer: (playerId: string) => ExpandPriceAnchor[];
   /** Releases the origin's frontier component if it is cut off from supply; true means the origin is gone. */
   releaseIfStrandedOrigin: (originKey: string, ownerId: string, commandId: string) => boolean;
   /** Ends all resource supply agreements between attacker and defender; returns how many ended. */
@@ -191,9 +193,11 @@ export const handleFrontierCommandImpl = (
     !isAlliedOrTruced(actor, targetReachOwnerId) &&
     ctx.isInReach(actor.id, from.x, from.y);
   const expandClaimDurationMs = actionType === "EXPAND" ? frontierClaimDurationMsForCoords(to.x, to.y) : undefined;
-  // Barbarians keep the flat base price so their walk/multiply pacing is unchanged.
+  // Barbarians keep the flat base price so their walk/multiply pacing is
+  // unchanged. A dock or aether-bridge crossing is priced from where it
+  // lands (owner decision 2026-12-05), so the hop itself costs the base price.
   const expandManpowerCost = actionType === "EXPAND" && actor.id !== "barbarian-1"
-    ? expandManpowerPriceForPlayer(actor, ctx.frontierTileCountForPlayer(actor.id))
+    ? expandManpowerPriceAt(actor, isDockCrossing || isBridgeCrossing ? [to] : ctx.expandPriceAnchorsForPlayer(actor.id), to.x, to.y)
     : undefined;
   const requiredMuster = actionType === "ATTACK"
     ? ctx.requiredMusterForTarget(to, actor.id)

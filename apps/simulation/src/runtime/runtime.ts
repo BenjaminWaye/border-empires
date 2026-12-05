@@ -78,8 +78,10 @@ import {
   type BuildableStructureType,
   type EconomicStructureType,
   type MonumentalStructureType,
-  type ReachAnchor
+  type ReachAnchor,
+  type ExpandPriceAnchor
 } from "@border-empires/shared";
+import { expandPriceAnchorsForPlayer as expandPriceAnchorsForPlayerImpl } from "../expand-manpower-price/expand-manpower-price.js";
 import {
   DEFAULT_MAX_PLAYER_SEQ_REPLAY_ENTRIES,
   DEFAULT_MAX_TERMINAL_COMMAND_REPLAY_HISTORY
@@ -1330,7 +1332,7 @@ export class SimulationRuntime {
       buildLockedCombatResolution: (lock) => this.buildLockedCombatResolution(lock),
       isInReach: (playerId, x, y) => this.isPlayerTileInReach(playerId, x, y), reachBorderOwnerAt: (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y),
       releaseIfStrandedOrigin: (originKey, ownerId, commandId) => this.strandedFrontier.releaseIfStrandedOrigin(originKey, ownerId, commandId),
-      frontierTileCountForPlayer: (playerId) => this.ownerIndexes.frontierTilesByOwner.get(playerId)?.size ?? 0,
+      expandPriceAnchorsForPlayer: (playerId) => this.expandPriceAnchorsForPlayer(playerId),
       endSupplyTradesOnAttack: (attackerId, defenderId) => this.resourceSupply?.cancelBetween(attackerId, defenderId) ?? 0,
       onCampMarch: campMarchBroadcaster({
         players: this.state.players,
@@ -1826,7 +1828,7 @@ export class SimulationRuntime {
     return planDirectFrontierCommand({ tiles: this.state.tiles,
       ownedTiles: this.tileKeySetToTiles(this.summaryForPlayer(playerId).territoryTileKeys),
       locks: this.state.locksByTile.values(), dockLinks: this.state.dockLinksByDockTileKey,
-      playerId, points: player?.points ?? 0, manpower: player?.manpower ?? 0, frontierTileCount: this.summaryForPlayer(playerId).frontierTileKeys.size,
+      playerId, points: player?.points ?? 0, manpower: player?.manpower ?? 0, expandPriceAnchors: this.expandPriceAnchorsForPlayer(playerId),
       pricing: { techIds: player?.techIds, domainIds: player?.domainIds }, clientSeq, issuedAt, sessionPrefix });
   }
 
@@ -2104,6 +2106,11 @@ export class SimulationRuntime {
   // not build order; `activatedAt` only orders the boot replay (earliest
   // first), and only towns' stamps survive a restart (others fall back to
   // `now`), so it is a tiebreak for unclaimed slots, not history.
+  private expandPriceAnchorsForPlayer(playerId: string): ExpandPriceAnchor[] {
+    const summary = this.summaryForPlayer(playerId);
+    return expandPriceAnchorsForPlayerImpl(playerId, { townTileKeys: summary.ownedTownTierByTile.keys(), afcTileKeys: summary.ownedAfcTileKeys, docks: this.state.docks, tiles: this.state.tiles });
+  }
+
   private gatherReachAnchors(): ReachAnchor[] {
     return gatherReachAnchorsImpl({
       players: this.state.players,
@@ -2462,6 +2469,7 @@ export class SimulationRuntime {
       hasActiveOwnedAfc: id => [...this.summaryForPlayer(id).ownedAfcTileKeys].some(key => this.state.tiles.get(key)?.afc?.status === "active"),
       applyManpowerRegen: (player) => this.applyManpowerRegen(player),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
+      expandPriceAnchorsForPlayer: (playerId) => this.expandPriceAnchorsForPlayer(playerId),
       cachedDefensibilityMetrics: (playerId, summary) => this.cachedDefensibilityMetrics(playerId, summary),
       cachedEconomySnapshot: (player) => this.cachedEconomySnapshot(player),
       resourceSlotSupplyForPlayer: (playerId) => this.resourceSlotSupplyForPlayer(playerId),

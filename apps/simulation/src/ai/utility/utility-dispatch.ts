@@ -31,7 +31,7 @@ import { primaryWaitReason, vetoReasonsFor, type WaitContext } from "./wait-reas
 import type { DecisionCooldownMap } from "../ai-rejection-cooldown.js";
 import { victoryFocusWeightOf, type VictoryFocusTargets } from "../ai-victory-focus.js";
 import { ownFlagInMusterRange } from "../ai-attack-muster-funding.js";
-import { MUSTER_MAX_TILES } from "@border-empires/shared";
+import { EXPAND_MANPOWER_COST, MUSTER_MAX_TILES } from "@border-empires/shared";
 
 // ── State type ───────────────────────────────────────────────────────────────
 
@@ -104,6 +104,16 @@ const unfundedInsurgentAttack = <TTile extends AutomationPlannerTile>(
   return ownFlagInMusterRange(sel.from, state.strategic.musterTileKeys) ? undefined : sel;
 };
 
+/** The EXPAND executeClass sends, in the waterfall's priority order (shared with expandSurcharge so the score prices that exact claim). */
+const chosenExpandSelection = (
+  fa: FrontierAnalysis,
+  strategic: AutomationStrategicSnapshot,
+  canExpand: boolean
+): FrontierAnalysis["expand"] | undefined =>
+  canExpand
+    ? fa.economicExpand ?? fa.directedExpand ?? (strategic.townSupportExpandAvailable ? fa.townSupportExpand : undefined) ?? fa.expand ?? fa.scaffoldExpand ?? fa.scoutExpand
+    : undefined;
+
 // ── Input builder ─────────────────────────────────────────────────────────────
 
 export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
@@ -152,6 +162,7 @@ export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
       fa.expand !== undefined ||
       fa.scaffoldExpand !== undefined ||
       fa.scoutExpand !== undefined,
+    expandSurcharge: Math.max(0, (chosenExpandSelection(fa, strategic, canExpand)?.expandManpowerCost ?? EXPAND_MANPOWER_COST) - EXPAND_MANPOWER_COST),
     hasAnyAttackCandidate:
       attackActionable(state.preferredEnemyAttack, state) || attackActionable(fa.barbarianAttack, state),
     devSlotAvailable: state.devSlotAvailable,
@@ -195,17 +206,10 @@ const executeClass = <TTile extends AutomationPlannerTile>(
     !targetStalemated(sel, state);
 
   switch (cls) {
-    case "EXPAND":
-      // Priority order mirrors the existing waterfall
-      if (fa.economicExpand && canExpand) return buildPlannerFrontierCommand(context, fa.economicExpand, "EXPAND");
-      if (fa.directedExpand && canExpand) return buildPlannerFrontierCommand(context, fa.directedExpand, "EXPAND");
-      if (fa.townSupportExpand && canExpand && strategic.townSupportExpandAvailable) {
-        return buildPlannerFrontierCommand(context, fa.townSupportExpand, "EXPAND");
-      }
-      if (fa.expand && canExpand) return buildPlannerFrontierCommand(context, fa.expand, "EXPAND");
-      if (fa.scaffoldExpand && canExpand) return buildPlannerFrontierCommand(context, fa.scaffoldExpand, "EXPAND");
-      if (fa.scoutExpand && canExpand) return buildPlannerFrontierCommand(context, fa.scoutExpand, "EXPAND");
-      return undefined;
+    case "EXPAND": {
+      const selection = chosenExpandSelection(fa, strategic, canExpand);
+      return selection ? buildPlannerFrontierCommand(context, selection, "EXPAND") : undefined;
+    }
 
     case "ATTACK": {
       // Defer to MUSTER only when it can actually engage an enemy-*player*
@@ -382,6 +386,7 @@ export const runUtilityPolicy = <TTile extends AutomationPlannerTile>(
       hasBarbarianAttackSelection: state.context.frontierAnalysis.barbarianAttack !== undefined,
       attackOnCooldown: Boolean(inputs.cooldown.ATTACK),
       insurgentMusterNeeded: inputs.insurgentMusterNeeded,
+      expandSurcharge: inputs.expandSurcharge ?? 0,
       attackUnfunded: [state.preferredEnemyAttack, state.context.frontierAnalysis.barbarianAttack]
         .some(sel => sel !== undefined && !targetStalemated(sel, state) && state.attackMusterFunded?.(sel) === false)
     },

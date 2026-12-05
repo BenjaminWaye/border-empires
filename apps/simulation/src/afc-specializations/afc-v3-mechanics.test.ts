@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { SEASON_VICTORY_ECONOMY_LEAD_MULT } from "@border-empires/game-domain";
-import { INCUBATION_ENGINE_INSTANT_POPULATION_BURST, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, SETTLE_MANPOWER_COST, afcExpandPricingFrontierCount, expandManpowerCostForFrontierCount } from "@border-empires/shared";
+import { INCUBATION_ENGINE_INSTANT_POPULATION_BURST, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, SETTLE_MANPOWER_COST, expandManpowerCostForDistance } from "@border-empires/shared";
 import { createHumanRuntimePlayer } from "../runtime-player-factory.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { afcPlanetaryDefenseBounty } from "../afc-capture-plunder/afc-capture-plunder.js";
@@ -33,9 +33,9 @@ describe("AFC v3 rules", () => {
     expect(breakthroughTileCount(player("q", ["afc-vanguard-3"]), flag(5), 1000)).toBe(0);
   });
 
-  it("Expansion Doctrine prices EXPAND on half the frontier and halves the garrison manpower", () => {
-    expect(expandManpowerCostForFrontierCount(afcExpandPricingFrontierCount(200, 0.5))).toBe(expandManpowerCostForFrontierCount(100));
-    expect(afcExpandPricingFrontierCount(201, 1)).toBe(201);
+  it("Expansion Doctrine halves EXPAND's distance surcharge and the garrison manpower", () => {
+    expect(expandManpowerCostForDistance(10, 0.5)).toBe(27);
+    expect(expandManpowerCostForDistance(10, 1)).toBe(45);
     expect(settleManpowerCostFor(player("p", ["afc-dominion-4"]))).toBe(Math.ceil(SETTLE_MANPOWER_COST / 2));
     expect(settleManpowerCostFor(player("q"))).toBe(SETTLE_MANPOWER_COST);
     expect(settleManpowerCostFor({ points: 0, manpower: 0 })).toBe(SETTLE_MANPOWER_COST);
