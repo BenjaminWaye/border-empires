@@ -115,5 +115,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "The 3D fog and storm take about half the graphics work they did, with the same look"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796497833309,
+    title: "3D runs cooler",
+    why: "The 3D map redrew at the screen's full refresh rate, up to 240 times a second, even with nothing moving, so laptops ran hot.",
+    changes: [
+      "The 3D map draws at most 60 frames a second while you pan, zoom or point",
+      "It drops to 30 when the view is still"
+    ]
   }
 ];

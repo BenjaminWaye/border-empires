@@ -1,29 +1,35 @@
-import { describe, expect, it } from "vitest";
-import { drawLoopMinFrameGapMs } from "./client-runtime-loop-frame-gap.js";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { drawLoopFrameDue, drawLoopMinFrameGapMs } from "./client-runtime-loop-frame-gap.js";
 
-// Regression for resource/town/dock icons visibly lagging/jittering behind
-// the WebGL terrain during a pan: the 2D icon-overlay draw() loop used to
-// throttle to 24ms/40ms regardless of renderer mode, which was fine when
-// panning snapped a whole tile at a time but became visible once
-// client-map-input.ts's sub-tile pan started moving the WebGL camera every
-// single animation frame. In 3D mode this loop only draws a thin badge/
-// marker layer (most of its work is gated off), so it should ride the full
-// rAF rate on desktop instead of falling behind the terrain's own cadence.
-describe("drawLoopMinFrameGapMs", () => {
-  it("gives desktop 3D mode a light ~120fps cap, not zero, so icons stay in lockstep with the WebGL camera without an unbounded loop", () => {
-    expect(drawLoopMinFrameGapMs(true, false)).toBe(8);
+describe("draw loop frame pacing", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the full 2D-canvas renderer's own throttle (desktop 24ms, mobile 40ms)", () => {
+    expect(drawLoopMinFrameGapMs(false)).toBe(24);
+    expect(drawLoopMinFrameGapMs(true)).toBe(40);
+    expect(drawLoopFrameDue(23, false, false)).toBe(false);
+    expect(drawLoopFrameDue(24, false, false)).toBe(true);
+    expect(drawLoopFrameDue(39, false, true)).toBe(false);
   });
 
-  it("keeps a lighter (higher-ms) cap for mobile in 3D mode than desktop", () => {
-    expect(drawLoopMinFrameGapMs(true, true)).toBe(16);
-    expect(drawLoopMinFrameGapMs(true, true)).toBeGreaterThan(drawLoopMinFrameGapMs(true, false));
+  it("in 3D ignores its own gap and follows the shared true-3D frame gate", () => {
+    // Regression: the HUD used to run its own 8ms (~120fps) throttle over an
+    // uncapped WebGL loop. Asked twice in one frame, the gate answers the same,
+    // so the HUD draws on exactly the frames the terrain draws. Browsers give
+    // every rAF callback of a frame the same document.timeline time.
+    vi.stubGlobal("document", { timeline: { currentTime: 123_456 } });
+    const first = drawLoopFrameDue(0, true, false);
+    expect(drawLoopFrameDue(0, true, false)).toBe(first);
   });
 
-  it("preserves the original heavier throttle for the full 2D-canvas renderer (desktop)", () => {
-    expect(drawLoopMinFrameGapMs(false, false)).toBe(24);
-  });
-
-  it("preserves the original heavier throttle for the full 2D-canvas renderer (mobile)", () => {
-    expect(drawLoopMinFrameGapMs(false, true)).toBe(40);
+  it("measures the slow-3D FPS prompt on display frames, before the gate skips any", () => {
+    // The 30fps still-view cap must not read as a slow device: the FPS monitor
+    // behind "3D is running slow" has to count every animation frame.
+    const loop = readFileSync(new URL("./client-runtime-loop.ts", import.meta.url), "utf8");
+    const recordAt = loop.indexOf("recordFpsFrame(nowMs);");
+    const gateAt = loop.indexOf("drawLoopFrameDue(");
+    expect(recordAt).toBeGreaterThan(-1);
+    expect(gateAt).toBeGreaterThan(recordAt);
   });
 });
