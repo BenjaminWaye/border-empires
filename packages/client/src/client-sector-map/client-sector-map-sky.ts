@@ -44,6 +44,9 @@ export const skyScreenPoint = (view: SectorMapView, boxPx: number, width: number
 };
 
 const FREE_COLOUR = "rgba(196, 200, 214, 0.9)";
+const FREE_COLOUR_NARROW = "rgba(196, 200, 214, 0.5)";
+/** Below this canvas width (a phone) the rings step back so the open sectors lead (UI review 2026-12-05). */
+const NARROW_PX = 600;
 const HELD_COLOUR = "rgba(246, 226, 180, 0.75)";
 const DUST_COLOUR = "rgba(150, 170, 230, 0.35)";
 const BACKGROUND_STARS = 500;
@@ -98,15 +101,16 @@ export const createSectorMapSky2d = (canvas: HTMLCanvasElement): SectorMapSky | 
         const p = at(galaxyStarPoint(star));
         dot(p.x, p.y, radius * 0.8);
       }
-      // Unclaimed: a grey ring round a dot, as the 3D sky draws them.
-      ctx.fillStyle = FREE_COLOUR;
-      ctx.strokeStyle = FREE_COLOUR;
+      // Unclaimed: a grey ring round a dot, as the 3D sky draws them; smaller and fainter on a phone.
+      const narrow = width < NARROW_PX;
+      ctx.fillStyle = narrow ? FREE_COLOUR_NARROW : FREE_COLOUR;
+      ctx.strokeStyle = narrow ? FREE_COLOUR_NARROW : FREE_COLOUR;
       ctx.lineWidth = 1.2;
       for (const star of free) {
         const p = at(galaxyStarPoint(star));
         dot(p.x, p.y, radius * 0.6);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, radius + 3, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, radius + (narrow ? 2 : 3), 0, Math.PI * 2);
         ctx.stroke();
       }
     },

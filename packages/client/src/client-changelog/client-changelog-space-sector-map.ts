@@ -9,6 +9,10 @@ export const SPACE_SECTOR_MAP_ENTRY: Omit<ClientChangelogEntry, "createdAt"> = {
     "It opens zoomed in among the stars around your sectors and your nearest open neighbour; zoom out and the stars form the galaxy's disc",
     "Grey stars are unclaimed: tap one to fund a new sector on that star",
     "Every sector sits on its own star, and the galaxy adds stars as the unclaimed ones run low",
-    "The selected sector's card floats over the map, or slides up from the bottom on a phone"
+    "The selected sector's card floats over the map, or slides up from the bottom on a phone",
+    "On a phone the map centres above the card, and the card folds down to its title and button",
+    "A key under the zoom buttons says what the shapes mean",
+    "The selected sector keeps its name on the map, however many are in view",
+    "Zoomed in, the arrow keys reach the nearest unclaimed stars"
   ]
 };

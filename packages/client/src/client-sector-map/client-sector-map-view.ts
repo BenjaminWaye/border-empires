@@ -17,6 +17,7 @@ import { clampView, DRAW_MARGIN_PERCENT, FIT_VIEW, panView, wheelZoomFactor, zoo
 import { sectorMapLayerHtml, sectorMapStartView, type SectorMapLayerInput } from "./client-sector-map-layer.js";
 import { createSectorMapSky2d, type SectorMapSky } from "./client-sector-map-sky.js";
 import { createSectorMapSky3d } from "./client-sector-map-sky-3d.js";
+import { bindSectorMapSheet, resetSectorMapSheet } from "./client-sector-map-sheet.js";
 import { galaxyStarsNow, galaxyStarStates, nearestFreeStar, onGalaxyStars, refreshGalaxyStars, starKey } from "./client-sector-map-stars.js";
 
 const views = new WeakMap<HTMLElement, SectorMapView>();
@@ -42,6 +43,7 @@ export const sectorMapMarginFor = (host: HTMLElement): number | undefined => mar
 /** Forgets the host's zoom and lets go of its sky (WebGL), when its map closes. */
 export const resetSectorMapView = (host: HTMLElement): void => {
   views.delete(host);
+  resetSectorMapSheet(host);
   const kept = skies.get(host);
   kept?.unsubscribe();
   kept?.sky?.dispose();
@@ -186,7 +188,8 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
   kept.unsubscribe();
   kept.unsubscribe = onGalaxyStars(() => {
     starStates = stars();
-    drawSky();
+    // The layer too: the stars the arrow keys reach come from the same read.
+    redraw();
   });
   refreshGalaxyStars();
   const setView = (view: SectorMapView): void => {
@@ -248,6 +251,7 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
     if (event.key === "+" || event.key === "=") setView(zoomView(sectorMapViewFor(host), 2));
     else if (event.key === "-" || event.key === "_") setView(zoomView(sectorMapViewFor(host), 0.5));
   });
+  bindSectorMapSheet(host, screen, drawSky);
   bindPointerZoomAndPan(map, layer, host, setView, (moved) => {
     suppressClick = moved;
     // The click a drag's pointerup causes comes in the same task; a touch pan causes none. Either way the

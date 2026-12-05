@@ -12,7 +12,7 @@ import { galaxyStarPoint } from "@border-empires/shared";
 import type { SectorListRow } from "../client-sector-list/client-sector-list.js";
 import { clampView, clusterCellPercent, FIT_VIEW, projectToBox, SECTOR_MAP_RIM_PERCENT, sectorMapMarks, sectorMapPoint, type SectorMapPoint, type SectorMapView } from "./client-sector-map-clusters.js";
 import { FUND_MARKER_KEY, isPinnedSectorRow, placeSectorMarkers } from "./client-sector-map-model.js";
-import { starOfKey, starPlace } from "./client-sector-map-stars.js";
+import { galaxyStarsNow, galaxyStarStates, starKey, starOfKey, starPlace } from "./client-sector-map-stars.js";
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
@@ -85,6 +85,41 @@ const starMarkerHtml = (key: string, place: Place): string =>
         <span class="sector-map-world" aria-hidden="true"></span><span class="sector-map-label">Unclaimed star</span>
       </button>`;
 
+/** Unclaimed stars the arrow keys reach: drawn only zoomed in this far, and at most this many, nearest the centre. */
+export const STAR_PICK_MIN_ZOOM = 2;
+export const STAR_PICK_COUNT = 6;
+/**
+ * A star inside this box (pixels) round another marker is left to the pointer: its button would cover that
+ * marker or the label hanging below it (seen on a phone 2026-12-05, a star on "You are here").
+ */
+const STAR_PICK_CLEAR = { side: 96, above: 44, below: 84 };
+
+/**
+ * An unclaimed star as a button (UI review 2026-12-05): stars are dots on the sky canvas, so without these a
+ * keyboard or screen-reader player could not pick one. The sky draws the ring; the button adds focus.
+ */
+const starPickHtml = (star: number, place: Place): string =>
+  `<button type="button" class="sector-map-marker is-star is-pick ${edgeClass(place)}" ${markAttrs(place, false)} data-sector-map-select="${starKey(star)}" aria-pressed="false" aria-label="Unclaimed star ${star + 1}">
+        <span class="sector-map-world" aria-hidden="true"></span>
+      </button>`;
+
+/** The unclaimed stars nearest the centre of the view that are clear of every other marker. */
+export const starPicks = (free: readonly number[], view: SectorMapView, boxPx: number, taken: readonly Place[], selectedStar: number | undefined): Array<{ star: number; place: Place }> => {
+  if (view.zoom < STAR_PICK_MIN_ZOOM || boxPx <= 0) return [];
+  const px = (place: Place, other: Place): { dx: number; dy: number } => ({ dx: ((place.left - other.left) * boxPx) / 100, dy: ((place.top - other.top) * boxPx) / 100 });
+  const covers = (other: Place, place: Place): boolean => {
+    const { dx, dy } = px(place, other);
+    return Math.abs(dx) < STAR_PICK_CLEAR.side && dy > -STAR_PICK_CLEAR.above && dy < STAR_PICK_CLEAR.below;
+  };
+  return free
+    .filter((star) => star !== selectedStar)
+    .map((star) => ({ star, place: starPlace(view, star) }))
+    .filter(({ place }) => place.left >= 0 && place.left <= 100 && place.top >= 0 && place.top <= 100)
+    .filter(({ place }) => !taken.some((other) => covers(other, place)))
+    .sort((a, b) => Math.hypot(a.place.left - 50, a.place.top - 50) - Math.hypot(b.place.left - 50, b.place.top - 50))
+    .slice(0, STAR_PICK_COUNT);
+};
+
 /** The player's own sectors and Fund keep the ring they always had, scaled into galaxy units so they zoom with the rest. */
 const pinnedPoints = (keys: readonly string[]): SectorMapPoint[] =>
   placeSectorMarkers(keys).map((place) => ({ key: place.key, x: (place.left - 50) / SECTOR_MAP_RIM_PERCENT, y: (place.top - 50) / SECTOR_MAP_RIM_PERCENT }));
@@ -155,10 +190,12 @@ export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, 
     if (mark.key === FUND_MARKER_KEY) return fundHtml(mark, fundProminent, focusable);
     const row = rowsByKey.get(mark.key);
     if (!row) return "";
-    return markerHtml(row, mark, row.key === selectedKey, isPinnedSectorRow(row) || openAlone <= OPEN_LABELS_MAX, focusable);
+    return markerHtml(row, mark, row.key === selectedKey, isPinnedSectorRow(row) || openAlone <= OPEN_LABELS_MAX || row.key === selectedKey, focusable);
   });
   const core = projectToBox(view, 0, 0);
   const star = starOfKey(selectedKey);
   const starHtml = star === undefined ? "" : starMarkerHtml(selectedKey, starPlace(view, star));
-  return `<div class="sector-map-core" style="${at(core)}" aria-hidden="true"><span>The Core</span></div>${html.join("")}${starHtml}`;
+  const taken = [...marks, ...(star === undefined ? [] : [starPlace(view, star)])];
+  const picks = canFund ? starPicks(galaxyStarStates(galaxyStarsNow(), rows).free, view, boxPx, taken, star) : [];
+  return `<div class="sector-map-core" style="${at(core)}" aria-hidden="true"><span>The Core</span></div>${html.join("")}${starHtml}${picks.map((pick) => starPickHtml(pick.star, pick.place)).join("")}`;
 };

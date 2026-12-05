@@ -8,6 +8,7 @@ import type { StorageLike } from "../client-hosted-sectors/client-hosted-sector-
 import { writeLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
 import { FIT_VIEW, type SectorMapView } from "./client-sector-map-clusters.js";
 import { sectorMapLayerHtml, type SectorMapLayerInput } from "./client-sector-map-layer.js";
+import { SHEET_TOGGLE_HTML } from "./client-sector-map-sheet.js";
 import { bindSectorMapView } from "./client-sector-map-view.js";
 
 export { resetSectorMapView, sectorMapBoxPxFor, sectorMapMarginFor, sectorMapViewFor } from "./client-sector-map-view.js";
@@ -31,6 +32,13 @@ const ZOOM_BAR_HTML = `<div class="sector-map-bar">
           <button type="button" class="panel-btn" data-sector-map-zoom="fit" aria-label="Whole galaxy">Galaxy</button>
         </div>`;
 
+/** What the shapes mean (UI review 2026-12-05): a new player is never left to guess that grey rings fund. */
+export const sectorMapKeyHtml = (canFund: boolean): string => `<ul class="sector-map-key" aria-label="Map key">
+          <li><span class="sector-map-key-mark is-open" aria-hidden="true"></span>Open sector</li>
+          <li><span class="sector-map-key-mark is-full" aria-hidden="true"></span>Full</li>
+          <li><span class="sector-map-key-mark is-star" aria-hidden="true"></span>${canFund ? "Unclaimed star · tap to fund" : "Unclaimed star"}</li>
+        </ul>`;
+
 /**
  * The whole screen is space (owner direction 2026-12-04): the sky canvas fills it (client-sector-map-view.ts
  * puts it in [data-sector-map-sky]), and the markers sit in a centred square box above it, so the galaxy is a
@@ -47,7 +55,8 @@ export const sectorMapHtml = (input: SectorMapHtmlInput): string => {
         <div class="sector-map-layer" data-sector-map-layer>${sectorMapLayerHtml(layer)}</div>
       </div>
       ${ZOOM_BAR_HTML}
-      <div class="sector-map-card-slot">${input.cardHtml}</div>
+      ${sectorMapKeyHtml(rest.canFund)}
+      <div class="sector-map-card-slot">${input.cardHtml ? `${SHEET_TOGGLE_HTML}${input.cardHtml}` : ""}</div>
     </div>`;
 };
 

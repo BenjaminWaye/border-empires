@@ -139,9 +139,15 @@ scene throughout.
   the nearest unclaimed star within about a fingertip (18px). Its card offers
   "Fund a new sector here", which opens the existing hosting form with the
   star attached; the "Fund a new sector" marker still funds on a star picked
-  for the host.
+  for the host. Zoomed in (×2 or more), the six unclaimed stars nearest the
+  centre that are clear of other markers and their labels are also buttons,
+  so the arrow keys and screen readers can pick a star too.
 - **Layout.** The card floats over the map on desktop and is a sheet along
-  the bottom on a phone (≤900px).
+  the bottom on a phone (≤900px). Under the sheet the map is lifted by half
+  the sheet's height, so it centres in the space left above it, and the sheet
+  folds down to its title and buttons ("Show less"). A key under the zoom
+  buttons names the shapes; the selected sector is always labelled; on a
+  narrow screen (<600px) the unclaimed stars' rings are smaller and fainter.
 - **Not a game-map overlay**, so the AGENTS.md 2D/true-3D rule does not apply;
   the 2D canvas fallback covers devices without WebGL.
 

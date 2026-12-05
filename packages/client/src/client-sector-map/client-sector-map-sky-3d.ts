@@ -29,6 +29,10 @@ const FOV_DEGREES = 55;
 /** An unclaimed star's ring, in pixels: small with the whole galaxy in view, a fingertip's target zoomed in. */
 const FREE_RING_MIN_PX = 7;
 const FREE_RING_MAX_PX = 14;
+/** On a phone the rings step back so the open sectors lead (UI review 2026-12-05). */
+const NARROW_PX = 600;
+const NARROW_RING_SCALE = 0.7;
+const NARROW_RING_OPACITY = 0.55;
 
 /** A soft round dot, so stars are not drawn as squares. */
 const roundDot = (): Texture | undefined => {
@@ -144,7 +148,12 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
     const cx = frame.view.x * DISC_RADIUS;
     const cy = -frame.view.y * DISC_RADIUS;
     // Rings shrink as the map zooms out, so the whole disc does not turn into a carpet of them.
-    if (free) (free.material as PointsMaterial).size = Math.min(FREE_RING_MAX_PX, FREE_RING_MIN_PX + frame.view.zoom * 1.75);
+    if (free) {
+      const material = free.material as PointsMaterial;
+      const narrow = width < NARROW_PX;
+      material.size = Math.min(FREE_RING_MAX_PX, FREE_RING_MIN_PX + frame.view.zoom * 1.75) * (narrow ? NARROW_RING_SCALE : 1);
+      material.opacity = narrow ? NARROW_RING_OPACITY : 1;
+    }
     camera.position.set(cx, cy, lift);
     camera.lookAt(cx, cy, 0);
     camera.updateProjectionMatrix();

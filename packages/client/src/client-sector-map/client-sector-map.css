@@ -44,6 +44,13 @@
   height: 100%;
 }
 
+/* Lifted with the markers to centre above the phone's sheet (client-sector-map-sheet.ts); the strip it leaves
+   at the bottom is behind the sheet. */
+.sector-map-sky-slot {
+  transform: translateY(calc(-1 * var(--sector-map-lift, 0px)));
+  transition: transform 0.2s ease-out;
+}
+
 .sector-map-core {
   position: absolute;
   box-shadow: 0 0 60px 30px rgba(217, 178, 92, 0.12);
@@ -194,7 +201,8 @@
   top: 50%;
   width: min(100cqw, 100cqh);
   height: min(100cqw, 100cqh);
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(-50% - var(--sector-map-lift, 0px)));
+  transition: transform 0.2s ease-out;
 }
 
 /* The unclaimed star the card is about: a grey ring around the sky's dot. */
@@ -340,6 +348,101 @@
     width: auto;
     max-height: 46vh;
   }
+}
+
+/* The fold button: only where the card is a sheet. Folded, the sheet keeps its title and main button. */
+.sector-map-sheet-toggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sector-map-sheet-toggle {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-top: 1px solid var(--sl-edge-strong, #8a6f35);
+    background: var(--sl-ink, rgba(15, 13, 10, 0.94));
+    color: var(--sl-muted, #a8997c);
+    font-family: var(--sl-mono, monospace);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .sector-map-sheet-toggle::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 6px;
+    border-radius: 2px;
+    background: var(--sl-edge-strong, #8a6f35);
+  }
+
+  .sector-map-card-slot.is-folded .respawn-modal-scroll > :not(.respawn-kicker, .respawn-title, .respawn-actions),
+  .sector-map-card-slot.is-folded .respawn-actions > :not(button, a) {
+    display: none;
+  }
+}
+
+/* What the map's shapes mean (UI review 2026-12-05), under the zoom bar. */
+.sector-map-key {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  border-radius: 4px;
+  background: rgba(3, 7, 18, 0.72);
+  font-family: var(--sl-mono, monospace);
+  font-size: 11px;
+  color: var(--sl-text, #ece2cc);
+  pointer-events: none;
+}
+
+.sector-map-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sector-map-key-mark {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.sector-map-key-mark.is-open {
+  background: radial-gradient(circle at 35% 35%, #b9e4c9 0, #4f9a6e 60%, #23462f 100%);
+}
+
+.sector-map-key-mark.is-full {
+  background: #6b665e;
+}
+
+.sector-map-key-mark.is-star {
+  box-sizing: border-box;
+  border: 2px solid #c4c8d6;
+  background: radial-gradient(circle, #c4c8d6 0 2px, transparent 2px);
+}
+
+/* An unclaimed star the arrow keys reach (client-sector-map-layer.ts): the sky draws its ring, the button
+   only shows focus. */
+.sector-map-marker.is-star.is-pick .sector-map-world {
+  border-color: transparent;
+  box-shadow: none;
 }
 
 /* An open sector could not be entered (client-open-sector-entry.ts). */
