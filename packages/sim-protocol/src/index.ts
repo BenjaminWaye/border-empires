@@ -247,7 +247,7 @@ export type { SimulationEvent, CombatBroadcastPayload, BattleWarGear } from "./s
 export type { GalaxySpecialization } from "./galaxy-specialization.js";
 export { GALAXY_SPECIALIZATION_NAME, specializationForVictoryPath } from "./galaxy-specialization.js";
 
-export type { PlayerSubscriptionDock, PlayerSubscriptionSnapshot } from "./player-subscription-snapshot-types.js";
+export type { PlayerSubscriptionDock, PlayerSubscriptionSnapshot, RememberedTileWire } from "./player-subscription-snapshot-types.js";
 
 export type StartNextSeasonResponse = {
   ok: boolean;
