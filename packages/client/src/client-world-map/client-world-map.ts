@@ -1,6 +1,7 @@
-// The world map: tapping the corner minimap (or World on the phone map overview) opens the whole world full
-// screen. Land the player knows is drawn against the world's outline, unexplored ground stays fog, the player's
-// own land is in their colour and their current view is outlined. Tapping a place moves the camera there and
+// The world map: a touch tap on the corner minimap (or World on the phone map overview) opens the whole world
+// full screen; with a mouse, a minimap click pans instead and the zoom-out nudge opens it
+// (client-world-map-hint.ts). Land the player knows is drawn against the world's outline, unexplored ground stays
+// fog, the player's own land is in their colour and their current view is outlined. Tapping a place moves the camera there and
 // closes the map; ✕, Esc and a tap off the world close it too.
 //
 // It is a DOM overlay above the map canvas, so it is the same for the 2D and true-3D renderers: both follow
