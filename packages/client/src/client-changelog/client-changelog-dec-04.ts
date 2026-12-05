@@ -203,5 +203,14 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Zoom all the way out for the whole-world map",
       "A touch tap on the minimap still opens the world map"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796507427621,
+    title: "Upgrade button sits under City ready",
+    why: "On phones a town that read City ready showed no way to upgrade: the button was at the very bottom of the town panel, out of sight.",
+    changes: [
+      "On phones the Upgrade button and its cost sit right under the growth bar"
+    ]
   }
 ];
