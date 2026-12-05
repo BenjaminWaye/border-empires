@@ -34,6 +34,8 @@ import { createFrontierClaimVisuals } from "../client-map-3d-expand-crew/client-
 
 import { applyPerspectiveCamera, createPerspectiveCamera } from "../client-map-3d-perspective-camera/client-map-3d-perspective-camera.js";
 import { createAtmosphere } from "../client-map-3d-atmosphere.js";
+import { createCameraInputsChangeCheck } from "../client-map-3d-camera-inputs/client-map-3d-camera-inputs.js";
+import { createMapActivityProbe, true3DFrameGate } from "../client-map-3d-frame-gate/client-map-3d-frame-gate.js";
 import { addFoggedOverlayTile, foggedOverlayTileAt } from "../client-map-3d-fogged-mist/client-map-3d-fogged-tile-overlay.js";
 import { addRememberedBuildingsForTile, rememberedForestKeepSlot } from "./client-map-3d-remembered-buildings.js";
 import { createFogOverlays } from "../client-map-3d-fogged-mist/client-map-3d-fog-overlays.js";
@@ -322,7 +324,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   // maybeRebuild below. The camera transform itself uses the live camX/camY
   // delta from this origin (applyCamera) so panning still reads live.
   const sceneOrigin = { camX: deps.state.camX, camY: deps.state.camY };
-  let rafId: number | undefined;
+  let rafId: number | undefined; let releaseFrameGateProbe: (() => void) | undefined;
   const emitOwnershipDebug = createOwnershipDebugEmitter();
 
   const terrainForWorldTile = (wx: number, wy: number): Tile["terrain"] => {
@@ -514,39 +516,13 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   const syncAetherBridgePylons = createAetherBridgePylonSync(aetherBridgePylonOverlay, { tileCenterOffset: TILE_CENTER_OFFSET, markerRise: MARKER_RISE_ABOVE_HEIGHTFIELD, tileSurfaceY: aetherBridgeTileSurfaceY, sceneOrigin });
   const syncAetherWallPylons = createAetherWallPylonSync(aetherWallPylonOverlay, aetherWallArcOverlay, heightfield.cornerYAt, deps.wrapX, deps.wrapY, sceneOrigin);
 
-  // Dirty-check inputs for applyCamera(): worldToScreen/worldTileRawFromPointer
-  // (below) call applyCamera() before every use to stay correct regardless of
-  // which requestAnimationFrame loop calls them first (see freshWorldToScreen's
-  // comment) -- but client-runtime-loop.ts's 2D HUD calls worldToScreen once per
-  // visible tile, every frame, and applyPerspectiveCamera does a real
-  // camera.lookAt + updateProjectionMatrix + updateMatrixWorld(true). Skipping
-  // the recompute when nothing it depends on has changed since the last call
-  // turns that from O(visible tiles) back into O(1) per frame.
-  const lastCameraInputs = { zoom: Number.NaN, width: -1, height: -1, camX: Number.NaN, camY: Number.NaN, camSubX: Number.NaN, camSubY: Number.NaN, sceneOriginCamX: Number.NaN, sceneOriginCamY: Number.NaN };
+  // Dirty check for applyCamera(): it runs before every worldToScreen, once per visible tile from the 2D HUD (client-map-3d-camera-inputs.ts).
+  const cameraInputsChanged = createCameraInputsChangeCheck();
   const applyCamera = (): void => {
     const width = deps.canvas.width;
     const height = deps.canvas.height;
+    if (!cameraInputsChanged(deps.state, width, height, sceneOrigin)) return;
     const { zoom, camX, camY, camSubX, camSubY } = deps.state;
-    const unchanged =
-      lastCameraInputs.zoom === zoom &&
-      lastCameraInputs.width === width &&
-      lastCameraInputs.height === height &&
-      lastCameraInputs.camX === camX &&
-      lastCameraInputs.camY === camY &&
-      lastCameraInputs.camSubX === camSubX &&
-      lastCameraInputs.camSubY === camSubY &&
-      lastCameraInputs.sceneOriginCamX === sceneOrigin.camX &&
-      lastCameraInputs.sceneOriginCamY === sceneOrigin.camY;
-    if (unchanged) return;
-    lastCameraInputs.zoom = zoom;
-    lastCameraInputs.width = width;
-    lastCameraInputs.height = height;
-    lastCameraInputs.camX = camX;
-    lastCameraInputs.camY = camY;
-    lastCameraInputs.camSubX = camSubX;
-    lastCameraInputs.camSubY = camSubY;
-    lastCameraInputs.sceneOriginCamX = sceneOrigin.camX;
-    lastCameraInputs.sceneOriginCamY = sceneOrigin.camY;
     // camSubX/camSubY (client-map-input.ts) are the in-progress drag's sub-tile
     // fraction in [0, 1) -- camX/camY themselves stay whole tiles for every other
     // consumer. Added directly (not toroidal: always small, never needs wrapping)
@@ -1093,6 +1069,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   const renderLoop = (): void => {
     // GL calls on a lost context are no-ops that still cost a frame of scene syncing.
     if (contextGuard.isContextLost()) return;
+    if (!true3DFrameGate.due()) { rafId = requestAnimationFrame(renderLoop); return; } // 60fps moving, 30 still; shared with the HUD loop (client-map-3d-frame-gate.ts)
     const nowMs = performance.now();
     maybeRebuild(nowMs); (selectedMarker.material as LineBasicMaterial).color.set(deps.state.selected && !resolveMyReachCached(deps.state).has(deps.keyFor(deps.state.selected.x, deps.state.selected.y)) ? "#ff8a3d" : "#ffd166"); // fixed-border reach: warning-orange outside reach
     syncHighlightMarker(selectedMarker, singleTileSelectionForMap(deps.state), MARKER_RISE_ABOVE_HEIGHTFIELD);
@@ -1164,6 +1141,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
 
   const stop = (): void => {
     if (rafId !== undefined) cancelAnimationFrame(rafId);
+    releaseFrameGateProbe?.();
     contextGuard.dispose();
     renderer.dispose();
     ownershipOverlay.dispose(); prospectClues.dispose();
@@ -1253,6 +1231,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   await deps.onStage?.("shaders");
   await compileSceneShaders(renderer, scene, camera);
   await deps.onStage?.("firstFrame");
+  releaseFrameGateProbe = true3DFrameGate.setActivityProbe(createMapActivityProbe(deps.state, deps.canvas, sceneOrigin)); // installed only once the loop starts, so a failed start leaves none behind
   rafId = requestAnimationFrame(renderLoop);
   await firstFrame.rendered; // keep "Drawing your map" up through the first (heaviest) frame
 
