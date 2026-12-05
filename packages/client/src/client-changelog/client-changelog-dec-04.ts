@@ -192,5 +192,14 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Your profile and the card say Broken, not Lost, for a charge you can still retake",
       "The charge you did not keep leaves the deck once the choice closes"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796507427621,
+    title: "Upgrade button sits under City ready",
+    why: "On phones a town that read City ready showed no way to upgrade: the button was at the very bottom of the town panel, out of sight.",
+    changes: [
+      "On phones the Upgrade button and its cost sit right under the growth bar"
+    ]
   }
 ];
