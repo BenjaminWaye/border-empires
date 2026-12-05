@@ -5,8 +5,6 @@ import {
   SCOUT_DRONE_VISION_RADIUS,
   SCOUT_FINDS_MESSAGE_TYPE,
   SCOUT_REPORT_ACTIVITY_MIN_INTERVAL_MS,
-  SCOUT_SIGHTED_ALERT_COOLDOWN_MS,
-  SCOUT_SIGHTED_MESSAGE_TYPE,
   planScoutDroneRoute,
   planScoutDroneWaypointFlight,
   scoutDroneRouteDeadEnd,
@@ -20,8 +18,7 @@ import {
   type ScoutDronePayload,
   type ScoutReportFindings,
   type ScoutFind,
-  type ScoutFindsPayload,
-  type ScoutSightedPayload
+  type ScoutFindsPayload
 } from "@border-empires/shared";
 import type { PersonalImpactEvent } from "../personal-impact-log/personal-impact-log.js";
 import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from "../visibility-coverage-cache.js";
@@ -34,6 +31,7 @@ import { createScoutFindings, scoutFindingsReport, type ScoutExploredLookup, typ
 import { createScoutDroneBorders, type ScoutBorderFlight, type ScoutDroneBorderGauge, type ScoutSighting } from "./scout-drone-borders.js";
 import { createScoutDroneWorlds } from "./scout-drone-worlds.js";
 import { createScoutCampLeadFlights, type ScoutCampLeadFlightsGauge } from "./scout-drone-camp-lead.js";
+import { SCOUT_SIGHTED_MAX_COOLDOWN_ENTRIES, createScoutRivalAlerts, type ScoutRivalAlertsGauge } from "./scout-drone-rival-alerts.js";
 
 export { isPlanetaryDefenseId } from "./scout-drone-worlds.js";
 
@@ -56,7 +54,7 @@ export { isPlanetaryDefenseId } from "./scout-drone-worlds.js";
 
 /** Hard bounds (docs/agents/state-and-persistence-discipline.md); each eviction or refusal counts in gauge(). */
 export const SCOUT_DRONE_MAX_ACTIVE_FLIGHTS = 10_000;
-export const SCOUT_SIGHTED_MAX_COOLDOWN_ENTRIES = 20_000;
+export { SCOUT_SIGHTED_MAX_COOLDOWN_ENTRIES };
 
 /** A flight in the air. `flight` is replaced when a border turns it back or sends it round (scout-drone-borders.ts); `lastStepIndex` is the last step applied to vision and findings (-1 before launch); `revealAt` the tile holding its reveal. */
 type ActiveFlight = ScoutBorderFlight & {
@@ -96,9 +94,8 @@ export type ScoutDroneRuntimeDeps = {
   readonly isLanding?: (playerId: string) => boolean;
 };
 
-export type ScoutDroneGauge = ScoutDroneBorderGauge & ScoutCampLeadFlightsGauge & {
+export type ScoutDroneGauge = ScoutDroneBorderGauge & ScoutCampLeadFlightsGauge & ScoutRivalAlertsGauge & {
   activeFlights: number;
-  alertCooldownEntries: number;
   capRefusals: number;
   cooldownEvictions: number;
   /** EXPLOREs refused with SCOUT_NO_CHARGES. */
@@ -157,9 +154,8 @@ const keyOf = (x: number, y: number): string => `${x},${y}`;
 
 export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDroneRuntime => {
   const flights = new Map<string, ActiveFlight>();
-  const lastAlertAt = new Map<string, number>();
   // When each player's last scout report went into the shared Activity log, so free
-  // back-to-back flights can't crowd out everyone's other cards. Same bound as lastAlertAt.
+  // back-to-back flights can't crowd out everyone's other cards. Same bound as the alert cooldowns.
   const lastReportActivityAt = new Map<string, number>();
   const charges = createScoutChargeLedger(deps.players);
   const townRefill = createScoutTownRefill({ ...deps, charges });
@@ -224,23 +220,12 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `scout-drone-vision:${active.commandId}`, playerId: active.playerId, tileDeltas: [] });
   };
 
+  const rivalAlerts = createScoutRivalAlerts({ ...deps, onEviction: () => { cooldownEvictions += 1; } });
+  /** A rival crossed (`sighting`), or the one a border turn-back names (scout-drone-borders.ts, no longer reached since 2026-12-05). */
   const alertRival = (active: ActiveFlight, nowMs: number, sighting?: ScoutSighting): void => {
-    const { blockedByPlayerId: rivalId, blockedAtX, blockedAtY } = sighting ? { blockedByPlayerId: sighting.rivalId, blockedAtX: sighting.x, blockedAtY: sighting.y } : active.flight;
-    if (!rivalId || active.alertedRivals.has(rivalId) || blockedAtX === undefined || blockedAtY === undefined) return;
-    active.alertedRivals.add(rivalId);
-    const cooldownKey = `${rivalId}|${active.playerId}`;
-    const last = lastAlertAt.get(cooldownKey);
-    if (last !== undefined && nowMs - last < SCOUT_SIGHTED_ALERT_COOLDOWN_MS) return;
-    if (!lastAlertAt.has(cooldownKey) && lastAlertAt.size >= SCOUT_SIGHTED_MAX_COOLDOWN_ENTRIES) {
-      const oldest = lastAlertAt.keys().next().value;
-      if (oldest !== undefined) lastAlertAt.delete(oldest);
-      cooldownEvictions += 1;
-    }
-    lastAlertAt.delete(cooldownKey);
-    lastAlertAt.set(cooldownKey, nowMs);
-    const payload: ScoutSightedPayload = { type: SCOUT_SIGHTED_MESSAGE_TYPE, scoutPlayerId: active.playerId, x: blockedAtX, y: blockedAtY };
-    deps.emitPlayerMessage({ commandId: `scout-sighted:${active.commandId}`, playerId: rivalId }, payload);
-    deps.recordPersonalImpact({ kind: "SCOUT_SIGHTED", id: `scout-sighted:${active.commandId}`, playerId: rivalId, occurredAt: nowMs, x: blockedAtX, y: blockedAtY, scoutPlayerId: active.playerId });
+    const { blockedByPlayerId: rivalId, blockedAtX: x, blockedAtY: y } = active.flight;
+    const rival = sighting ?? (rivalId && x !== undefined && y !== undefined ? { rivalId, x, y } : undefined);
+    if (rival) rivalAlerts.alert(active, rival, nowMs);
   };
 
   const sendTo = (playerId: string): void => {
@@ -351,7 +336,6 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
         if (active.campLead && i <= flight.turnIndex && campLeads.arriveIfOver(active.playerId, active.campLead, step, active.commandId)) active.campLead = undefined;
       }
       sendFound();
-      if (index >= flight.turnIndex && flight.endReason === "BLOCKED") alertRival(active, nowMs);
       active.lastStepIndex = index;
     }
     if (nowMs >= flight.landsAt) {
@@ -471,7 +455,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       townRefill.arm(); // booted: coverage rebuilt and explored memory restored
       for (const active of [...flights.values()]) advance(active, nowMs);
       campLeads.tick();
-      for (const [key, at] of lastAlertAt) if (nowMs - at >= SCOUT_SIGHTED_ALERT_COOLDOWN_MS) lastAlertAt.delete(key);
+      rivalAlerts.prune(nowMs);
       for (const [key, at] of lastReportActivityAt) if (nowMs - at >= SCOUT_REPORT_ACTIVITY_MIN_INTERVAL_MS) lastReportActivityAt.delete(key);
     },
     sendTo,
@@ -479,7 +463,6 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     flightFor: (playerId) => flights.get(playerId)?.flight,
     gauge: () => ({
       activeFlights: flights.size,
-      alertCooldownEntries: lastAlertAt.size,
       capRefusals,
       cooldownEvictions,
       routeFullRefusals,
@@ -489,7 +472,8 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       heldReportsSeen,
       heldReportsExpired,
       ...borders.gauge(),
-      ...campLeads.gauge()
+      ...campLeads.gauge(),
+      ...rivalAlerts.gauge()
     })
   };
 };

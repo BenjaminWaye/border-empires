@@ -2,6 +2,7 @@ import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain"
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { SCOUT_CHARGE_GRANTED_MESSAGE_TYPE, SCOUT_DRONE_MAX_CHARGES, type ScoutChargeGrantedPayload } from "@border-empires/shared";
 import { isAiControlledActor } from "../runtime-player-factory.js";
+import { isPlanetaryDefenseId } from "./scout-drone-worlds.js";
 import type { ScoutChargeLedger } from "./scout-drone-charge-ledger.js";
 
 // Finding a town gives back one scout drone charge (owner decision 2026-11-30, after the first-15-minute
@@ -19,11 +20,14 @@ import type { ScoutChargeLedger } from "./scout-drone-charge-ledger.js";
 // - while the player is landing (a first landing, a redeploy or a recovery landing all hold a pending
 //   respawn notice until the AFC is down), so towns in sight at spawn never pay;
 // - to AI Houses and barbarians: they never fly scout drones (no EXPLORE planner);
+// - for a town another House holds: since the drone flies over rival land (2026-12-05), one flight
+//   over a big House would pass many towns and land with more charges than it left with. Unclaimed
+//   and Insurgent towns still pay;
 // - above SCOUT_DRONE_MAX_CHARGES: the charge is lost, not banked.
 // The grant gives back the most recent spend (ScoutChargeLedger.refund), so the next-refill clock
 // the player is watching does not move.
 
-export const SCOUT_TOWN_REFILL_OUTCOMES = ["granted", "capped", "already_paid", "landing"] as const;
+export const SCOUT_TOWN_REFILL_OUTCOMES = ["granted", "capped", "already_paid", "landing", "house_town"] as const;
 export type ScoutTownRefillOutcome = (typeof SCOUT_TOWN_REFILL_OUTCOMES)[number];
 
 /** Every outcome on a town tile is counted (sim_scout_town_refill_total), the skips included. */
@@ -77,6 +81,7 @@ export const createScoutTownRefill = (deps: ScoutTownRefillDeps): ScoutTownRefil
       const tile = deps.tiles().get(tileKey);
       if (!tile?.town) return;
       if (!firstSighting) return counters.increment("already_paid");
+      if (tile.ownerId && !isPlanetaryDefenseId(tile.ownerId)) return counters.increment("house_town");
       if (deps.isLanding?.(playerId)) return counters.increment("landing");
       const now = deps.now();
       if (deps.charges.available(playerId, now) >= SCOUT_DRONE_MAX_CHARGES) return counters.increment("capped");

@@ -341,6 +341,9 @@ row in §3, and the border rows in §13.
 | Rival land | Open ground: flown at 3s a tile and revealed like any other ground. Own and allied land stays home ground (1s) |
 | Alert | The first time a flight crosses a House's land, that House gets *"Foreign scouts sighted"* at that tile; once per flight per House, and the hourly cooldown per scouting House (§5) still applies |
 | Planning | Client preview and server plan class rival land as open, so a plan never stops at a border and nothing about fogged land leaks |
+| Alert scope | Only the tile under the drone counts: its radius-3 vision can show the edge of a House's land from outside it without an alert |
+| Town refill | A town another House holds no longer gives back a charge (`house_town` outcome); unclaimed and Insurgent towns still do. Otherwise one flight over a big House would land with more charges than it left with |
+| Counters | `alertsSent`, `alertsCooldownSuppressed` in the drone gauge; `sim_scout_town_refill_total{outcome="house_town"}` |
 
 Reveal Empire is unaffected: it reveals a whole House's land for as long as it is held,
 while a drone shows a radius-3 strip for the few seconds it is overhead.

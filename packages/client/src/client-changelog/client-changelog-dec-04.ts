@@ -137,7 +137,8 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     why: "A rival's border turned the drone back, so the land you most wanted to see was the one place it could not go.",
     changes: [
       "Your scout drone now flies over any House's land and shows what is there",
-      "Each House it crosses is told foreign scouts were sighted over its land"
+      "Each House it crosses is told foreign scouts were sighted over its land",
+      "Only unclaimed and Insurgent towns give back a drone charge when found, not towns another House holds"
     ]
   }
 ];

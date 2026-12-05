@@ -53,4 +53,29 @@ describe("scout drone over rival land", () => {
     blind.exploreRoute(stops, "me", "go");
     expect(lastPayload(h).flight).toEqual(lastPayload(blind).flight);
   });
+
+  it("never alerts Insurgent land, and counts each alert sent and each one the hourly cooldown keeps quiet", () => {
+    const camp = [6, 7, 8, 9, 10, 11, 12, 13, 14].map((y) => land(6, y, { ownerId: "barbarian-1" }));
+    const h = harness([...homeRow(), ...camp, ...wallAt(8, "rival")]);
+    h.exploreRoute([{ x: 12, y: 10 }]);
+    flyToLanding(h);
+    expect(h.messages.some((m) => m.playerId === "barbarian-1")).toBe(false);
+    expect(h.runtime.gauge()).toMatchObject({ alertsSent: 1, alertsCooldownSuppressed: 0 });
+    h.exploreRoute([{ x: 12, y: 10 }]);
+    flyToLanding(h);
+    expect(sightings(h, "rival")).toHaveLength(1);
+    expect(h.runtime.gauge()).toMatchObject({ alertsSent: 1, alertsCooldownSuppressed: 1 });
+  });
+
+  it("alerts a new House the drone crosses after stops are added in flight, but not one already told", () => {
+    const h = harness([...homeRow(), ...wallAt(8, "rival"), ...wallAt(10, "other")], [player("me"), player("rival"), player("other")]);
+    h.exploreRoute([{ x: 9, y: 10 }]);
+    const flight = h.runtime.flightFor("me")!;
+    h.advanceTo(flight.steps[flight.turnIndex]!.at);
+    expect(sightings(h, "rival")).toHaveLength(1);
+    h.exploreRoute([{ x: 12, y: 10 }]);
+    flyToLanding(h);
+    expect(sightings(h, "rival")).toHaveLength(1);
+    expect(sightings(h, "other")).toEqual([{ type: "SCOUT_SIGHTED", scoutPlayerId: "me", x: 10, y: 10 }]);
+  });
 });
