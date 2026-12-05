@@ -49,12 +49,13 @@ describe("the guide's free camp flight", () => {
     expect(isCampLeadRoute([camp], undefined, launch)).toBe(false);
   });
 
-  it("a known rival border that cuts the route short of the camp is not called free (regression: Go said free, the server charged)", () => {
+  // Rival land is open ground for the drone (owner 2026-12-05): it no longer cuts the free camp flight short.
+  it("a known rival's land between home and the camp keeps the camp flight free", () => {
     const state = spentState();
     state.scoutDroneCharges = undefined as unknown as typeof state.scoutDroneCharges;
     for (let y = 0; y <= 20; y += 1) state.tiles.set(`32,${y}`, { x: 32, y, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED" } as Tile);
     expect(handleScoutPlanTap(state, 40, 10, 0)).toBe(true);
     expect(state.scoutDronePicking.stops.at(-1)).toEqual({ x: 40, y: 10 });
-    expect(scoutPlanIsFreeCampFlight(state, 0)).toBe(false);
+    expect(scoutPlanIsFreeCampFlight(state, 0)).toBe(true);
   });
 });

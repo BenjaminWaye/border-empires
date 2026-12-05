@@ -46,7 +46,8 @@ export const clientScoutWorld = (state: ScoutPlanState): ScoutDroneWorld => {
       const key = keyOf(wrap(x, WORLD_WIDTH), wrap(y, WORLD_HEIGHT));
       const ownerId = state.tiles.get(key)?.ownerId;
       if (ownerId && isPlanetaryDefense(ownerId)) return { kind: "OPEN" };
-      if (ownerId) return ownerId === state.me || state.allies.includes(ownerId) ? { kind: "HOME" } : { kind: "BLOCKED", ownerId };
+      // A rival's land is open ground: the drone flies over it (owner 2026-12-05).
+      if (ownerId) return ownerId === state.me || state.allies.includes(ownerId) ? { kind: "HOME" } : { kind: "OPEN" };
       return reach.has(key) ? { kind: "HOME" } : { kind: "OPEN" };
     }
   };

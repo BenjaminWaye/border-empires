@@ -474,8 +474,10 @@ dropped from orbit.
 
 A **scout drone** (Sentinel pattern) docks in the AFC crown: an armoured sensor
 sphere with one large eye on four rotors. Running lights on over House ground,
-dark past the border. A rival's relay signal (§10) jams its link and turns it
-back; the Insurgents relay no signal.
+dark past the border. It flies on over a rival's land, but that House's relay
+signal (§10) picks it up and warns them a foreign scout is overhead; the
+Insurgents relay no signal. (Changed 2026-12-05: the relay used to jam the link
+and turn the drone back.)
 
 ### Replacement supply and withdrawal
 
