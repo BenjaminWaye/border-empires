@@ -2,7 +2,7 @@ import { attackFloorForPlayer } from "../client-attack-commit/client-attack-floo
 import {
   COMBAT_LOCK_MS,
   DEV_QUEUE_SERVER_CAP,
-  EXPAND_MANPOWER_COST,
+  expandManpowerCostForClaim,
   FRONTIER_CLAIM_COST,
   FRONTIER_CLAIM_MS,
   WAYPOINT_MAX_WIRE_STEPS,
@@ -74,7 +74,7 @@ const removeSessionStorage = (key: string): void => {
  */
 const planFromServerSteps = (
   entry: ServerWaypointQueueWireEntry,
-  deps: { state: Pick<ClientState, "tiles"> & Partial<Pick<ClientState, "domainIds" | "expandManpowerCost">>; keyFor: (x: number, y: number) => string }
+  deps: { state: Pick<ClientState, "tiles"> & Partial<Pick<ClientState, "domainIds" | "expandPriceAnchors" | "expandDistanceCostMult">>; keyFor: (x: number, y: number) => string }
 ): WaypointPlan | undefined => {
   const allSteps = entry.steps;
   if (!allSteps || allSteps.length === 0) return undefined;
@@ -88,7 +88,7 @@ const planFromServerSteps = (
   let attackCount = 0;
   const steps: WaypointStep[] = remaining.map((wireStep) => {
     const targetTile = deps.state.tiles.get(deps.keyFor(wireStep.target.x, wireStep.target.y));
-    const manpowerCost = wireStep.action === "ATTACK" ? attackFloorForPlayer(deps.state, targetTile) : deps.state.expandManpowerCost ?? EXPAND_MANPOWER_COST;
+    const manpowerCost = wireStep.action === "ATTACK" ? attackFloorForPlayer(deps.state, targetTile) : expandManpowerCostForClaim(wireStep.target, deps.state.expandPriceAnchors ?? [], deps.state.expandDistanceCostMult ?? 1, wireStep.origin);
     const durationMs = wireStep.action === "ATTACK" ? COMBAT_LOCK_MS : FRONTIER_CLAIM_MS;
     totalGold += FRONTIER_CLAIM_COST;
     totalManpower += manpowerCost;

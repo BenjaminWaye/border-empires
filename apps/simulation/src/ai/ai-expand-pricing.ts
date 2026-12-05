@@ -8,8 +8,8 @@
  * candidate's surcharge grows (decisions.ts), so a long reach loses to a
  * Relay Beacon, a garrison or saving up.
  */
-import { EXPAND_MANPOWER_COST, type ExpandPriceAnchor } from "@border-empires/shared";
-import { expandManpowerPriceAt, type ExpandPricingPlayer } from "../expand-manpower-price/expand-manpower-price.js";
+import { EXPAND_MANPOWER_COST, expandManpowerCostForClaim, type ExpandPriceAnchor } from "@border-empires/shared";
+import { expandDistanceCostMultForPlayer, type ExpandPricingPlayer } from "../expand-manpower-price/expand-manpower-price.js";
 
 /** Selection score lost per manpower above the base price: one tile further (+5) costs 20, about a fifth of a scout tile's score. */
 export const EXPAND_PRICE_SCORE_PER_MANPOWER = 4;
@@ -20,17 +20,14 @@ export type AiExpandPricing = {
   spendableManpower: number;
 };
 
-const isAdjacent = (a: { x: number; y: number }, b: { x: number; y: number }): boolean =>
-  Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
-
 export const createAiExpandPricing = (
   player: ExpandPricingPlayer,
   anchors: readonly ExpandPriceAnchor[],
   spendableManpower: number
-): AiExpandPricing => ({
-  priceAt: (from, target) => expandManpowerPriceAt(player, isAdjacent(from, target) ? anchors : [target], target.x, target.y),
-  spendableManpower
-});
+): AiExpandPricing => {
+  const mult = expandDistanceCostMultForPlayer(player);
+  return { priceAt: (from, target) => expandManpowerCostForClaim(target, anchors, mult, from), spendableManpower };
+};
 
 /** The candidate's price and score penalty, or undefined when the House can't pay it. */
 export const pricedExpandCandidate = (

@@ -1,4 +1,4 @@
-import { EXPAND_MANPOWER_COST, MANPOWER_BASE_CAP, MANPOWER_BASE_REGEN_PER_MINUTE, SETTLE_MANPOWER_COST } from "@border-empires/shared";
+import { EXPAND_MANPOWER_COST, MANPOWER_BASE_CAP, MANPOWER_BASE_REGEN_PER_MINUTE, SETTLE_MANPOWER_COST, type ExpandPriceAnchor } from "@border-empires/shared";
 
 type ManpowerModifier = { label: string; amount: number; note?: string };
 
@@ -7,7 +7,12 @@ export type ManpowerState = {
   manpowerCap: number;
   manpowerRegenPerMinute: number;
   logisticsThroughputPerMinute: number;
+  /** EXPAND's base price (the cheapest claim); price a specific tile with expandManpowerCostForTarget. */
   expandManpowerCost: number;
+  /** Settled towns, AFCs and docks EXPAND is priced from (distance from the nearest). */
+  expandPriceAnchors: ExpandPriceAnchor[];
+  /** Scales EXPAND's distance surcharge (Expansion Doctrine halves it). */
+  expandDistanceCostMult: number;
   settleManpowerCost: number;
   /** Lifetime instant (0 ms) garrisons the player has left; real value arrives via PLAYER_UPDATE. */
   instantGarrisonsRemaining: number;
@@ -24,7 +29,9 @@ export const createInitialManpowerState = (): ManpowerState => ({
   manpowerCap: MANPOWER_BASE_CAP,
   manpowerRegenPerMinute: MANPOWER_BASE_REGEN_PER_MINUTE,
   logisticsThroughputPerMinute: MANPOWER_BASE_REGEN_PER_MINUTE,
-  expandManpowerCost: EXPAND_MANPOWER_COST, // frontier-scaled EXPAND price; real value arrives via PLAYER_UPDATE
+  expandManpowerCost: EXPAND_MANPOWER_COST, // base EXPAND price; real value arrives via PLAYER_UPDATE
+  expandPriceAnchors: [], // no anchors = base price everywhere until PLAYER_UPDATE sends them
+  expandDistanceCostMult: 1,
   settleManpowerCost: SETTLE_MANPOWER_COST, // garrison price after Expansion Doctrine; real value arrives via PLAYER_UPDATE
   instantGarrisonsRemaining: 0, // assume timed until the server says otherwise, so the client never under-predicts
   manpowerBreakdown: {

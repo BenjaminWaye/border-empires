@@ -106,5 +106,19 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "AI Houses now raise a muster flag on an Insurgent border and attack from it",
       "AI Houses with Expansion Doctrine now expand at its discounted price"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796475207564,
+    title: "Expand To costs more far from home",
+    why: "Expand To's price grew with how much frontier you held, not with how far you reached.",
+    changes: [
+      "Expand To costs 10 manpower within 3 tiles of your nearest town, AFC or dock, then 5 more per tile",
+      "Holding a lot of frontier no longer makes Expand To dearer",
+      "A dock or Aether bridge hop costs 10, priced from where it lands",
+      "Expansion Doctrine now halves the extra cost per tile",
+      "Menus, marches and waypoint plans show each tile's own price",
+      "AI Houses weigh the price and prefer claims close to home"
+    ]
   }
 ];

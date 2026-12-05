@@ -53,3 +53,20 @@ export const expandManpowerCostAt = (
   const distance = expandDistanceToNearestAnchor(x, y, anchors);
   return Number.isFinite(distance) ? expandManpowerCostForDistance(distance, perTileMult) : EXPAND_MANPOWER_COST;
 };
+
+/**
+ * EXPAND's price for one claim from `from` onto `to`. A claim whose origin is
+ * not adjacent to its target is a dock or aether-bridge crossing, priced from
+ * where it lands, so it costs the base price (the sim prices it with the
+ * landing tile as its only anchor). Without an origin, `to` is priced by its
+ * distance from home.
+ */
+export const expandManpowerCostForClaim = (
+  to: { readonly x: number; readonly y: number },
+  anchors: Iterable<ExpandPriceAnchor>,
+  perTileMult = 1,
+  from?: { readonly x: number; readonly y: number }
+): number => {
+  if (from && wrappedChebyshev(from.x, from.y, to.x, to.y) > 1) return EXPAND_MANPOWER_COST;
+  return expandManpowerCostAt(to.x, to.y, anchors, perTileMult);
+};

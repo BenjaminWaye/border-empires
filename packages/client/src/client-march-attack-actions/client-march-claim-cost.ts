@@ -1,6 +1,7 @@
 // What a march costs beyond its commitment, for the Commit march sheet (first-15 r4, pt-predator: manpower fell
 // by about 850 after a 438 commit). Two things draw more:
-// - every unowned tile the march claims on its way costs the claim price from the manpower pool, and
+// - every unowned tile the march claims on its way costs that tile's claim price (distance from home) from the
+//   manpower pool, and
 // - the flag fills to its capacity (a step of the manpower cap, musterFlagCap), not just to the commitment;
 //   what it holds above the commitment stays in the flag for the fights on the way.
 // The tile count is an estimate along the straight line, as the march walks it (runtime-muster-march.ts);
@@ -18,25 +19,37 @@ const delta = (from: number, to: number, size: number): number => {
 };
 
 /** Unowned land tiles strictly between the flag and the target on the straight line. */
-export const marchClaimTilesOnLine = (state: Pick<ClientState, "tiles">, origin: Point, target: Point, keyFor: (x: number, y: number) => string): number => {
+export const marchClaimTilesOnLine = (state: Pick<ClientState, "tiles">, origin: Point, target: Point, keyFor: (x: number, y: number) => string): Point[] => {
   const dx = delta(origin.x, target.x, WORLD_WIDTH);
   const dy = delta(origin.y, target.y, WORLD_HEIGHT);
   const steps = Math.max(Math.abs(dx), Math.abs(dy));
-  let count = 0;
+  const claims: Point[] = [];
   for (let i = 1; i < steps; i += 1) {
-    const tile = state.tiles.get(keyFor(wrap(origin.x + Math.round((dx * i) / steps), WORLD_WIDTH), wrap(origin.y + Math.round((dy * i) / steps), WORLD_HEIGHT)));
+    const x = wrap(origin.x + Math.round((dx * i) / steps), WORLD_WIDTH);
+    const y = wrap(origin.y + Math.round((dy * i) / steps), WORLD_HEIGHT);
+    const tile = state.tiles.get(keyFor(x, y));
     if (tile && (tile.ownerId || tile.terrain !== "LAND")) continue;
-    count += 1;
+    claims.push({ x, y });
   }
-  return count;
+  return claims;
 };
 
-/** " · about 9 tiles to claim on the way: ~99 more manpower", or the per-tile price when no tile is in the way. */
-export const marchClaimCostNote = (expandManpowerCost: number | undefined, tilesOnWay: number): string => {
-  if (!expandManpowerCost || expandManpowerCost <= 0) return "";
-  const each = Math.ceil(expandManpowerCost);
-  if (tilesOnWay <= 0) return ` · each tile claimed on the way costs ${each} more manpower`;
-  return ` · about ${tilesOnWay} ${tilesOnWay === 1 ? "tile" : "tiles"} to claim on the way: ~${tilesOnWay * each} more manpower (${each} each)`;
+/**
+ * " · about 9 tiles to claim on the way: ~140 more manpower (10–25 each)". `claimPrices` is each claim tile's own
+ * price (distance from home, client-expand-price.ts); with no tile in the way, `noClaimPrice` (if any) is quoted
+ * as the price of a claim the march still makes.
+ */
+export const marchClaimCostNote = (claimPrices: readonly number[], noClaimPrice?: number): string => {
+  if (claimPrices.length === 0) {
+    return noClaimPrice && noClaimPrice > 0 ? ` · each tile claimed on the way costs ${Math.ceil(noClaimPrice)} more manpower` : "";
+  }
+  const prices = claimPrices.map((price) => Math.ceil(price));
+  const total = prices.reduce((sum, price) => sum + price, 0);
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  const each = low === high ? `${low} each` : `${low}–${high} each`;
+  const count = prices.length;
+  return ` · about ${count} ${count === 1 ? "tile" : "tiles"} to claim on the way: ~${total} more manpower (${each})`;
 };
 
 /** How much the flag fills to for this commitment: its capacity, which can exceed the commitment. */

@@ -209,10 +209,13 @@ export const notifyInsufficientGoldForFrontierAction = (
 // queue actually gets drained. Easy to miss, and looked like the click did
 // nothing. This gives manpower the same immediate, visible rejection gold
 // already had.
+// `claimCost` is the price of the specific tile being claimed
+// (expandManpowerCostForTarget, client-expand-price.ts).
 export const notifyInsufficientManpowerForFrontierClaim = (
-  state: Pick<ClientState, "manpower" | "expandManpowerCost" | "captureAlert"> & FeedMutableState
+  state: Pick<ClientState, "manpower" | "captureAlert"> & FeedMutableState,
+  claimCost: number
 ): void => {
-  const detail = `Frontier claim costs ${state.expandManpowerCost} manpower. You have ${Math.floor(state.manpower)}.`;
+  const detail = `Frontier claim costs ${claimCost} manpower. You have ${Math.floor(state.manpower)}.`;
   showCaptureAlert(state, "Insufficient manpower", detail, "error");
 };
 

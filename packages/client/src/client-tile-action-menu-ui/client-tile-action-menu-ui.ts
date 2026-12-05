@@ -22,6 +22,7 @@ import { afcModulePickerStateForTitle, bindAfcModulePicker, fitAfcModulePicker }
 import { openTechDetailFromTileMenu } from "../client-tile-action-support/client-tech-locked-tile-action.js";
 import { dockTileActionMenuForHudV2 } from "../client-hud-v2/client-hud-v2-tile-dock.js";
 import { cancelGarrisonFollowUpBuild } from "../client-queue-logic/client-cancel-queued-auto-settle.js";
+import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 
 type ClientDom = ReturnType<typeof initClientDom>;
 
@@ -401,11 +402,15 @@ export const openBulkTileActionMenu = (
 ): void => {
   if (targetKeys.length === 0) return;
   let neutralCount = 0;
+  let neutralManpower = 0; // each claim priced at its own tile (distance from home)
   let enemyCount = 0;
   for (const k of targetKeys) {
     const t = state.tiles.get(k);
     if (!t || t.terrain !== "LAND" || t.fogged) continue;
-    if (!t.ownerId) neutralCount += 1;
+    if (!t.ownerId) {
+      neutralCount += 1;
+      neutralManpower += expandManpowerCostForTarget(state, t);
+    }
     else if (t.ownerId !== state.me && !deps.isTileOwnedByAlly(t)) enemyCount += 1;
   }
   const actions: TileActionDef[] = [];
@@ -413,7 +418,7 @@ export const openBulkTileActionMenu = (
     actions.push({
       id: "settle_land",
       label: `Garrison (${neutralCount})`,
-      cost: `${FRONTIER_CLAIM_COST} coin, ${state.expandManpowerCost} manpower each`
+      cost: `${FRONTIER_CLAIM_COST} coin each, ${neutralManpower} manpower total`
     });
   }
   if (enemyCount > 0) {

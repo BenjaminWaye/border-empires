@@ -2123,20 +2123,8 @@ export class SimulationRuntime {
     });
   }
 
-  // Detects any reach anchor that just became active on this tile as a
-  // result of `previous` -> `tile` (town gained/changed owner, an
-  // outpost-family structure went active, or a dock tile gained an owner —
-  // AND, for TOWN/OUTPOST, the tile just became SETTLED: re-settling a tile
-  // that was downgraded by the unsettle transition while it still carried a
-  // live structure must re-fire the grant, since gatherReachAnchors now
-  // excludes non-SETTLED tiles entirely — without this, a re-settled anchor
-  // would silently stop extending the border even though it once did).
-  // A single tile can in principle activate more than one anchor kind at
-  // once (e.g. a town tile that also carries a dock), so this returns a
-  // list. Deactivations (structure destroyed/captured away, town lost, or a
-  // downgrade to FRONTIER) are NOT reported here — the border is sticky and
-  // only changes on a new activation contesting it (see
-  // grantAnchorToBorder's doc comment).
+  // Activation rules (and why the border stays sticky) are documented on
+  // newlyActivatedReachAnchors in runtime-reach-anchors.ts.
   private newlyActivatedReachAnchors(previous: DomainTileState | undefined, tile: DomainTileState): ReachAnchor[] {
     return withAfcReachRadii(newlyActivatedReachAnchorsImpl(previous, tile, this.now()), this.state.players);
   }

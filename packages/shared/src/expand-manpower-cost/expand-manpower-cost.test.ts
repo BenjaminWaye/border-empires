@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXPAND_MANPOWER_COST, WORLD_WIDTH } from "../config.js";
-import { expandDistanceToNearestAnchor, expandManpowerCostAt, expandManpowerCostForDistance } from "./expand-manpower-cost.js";
+import { expandDistanceToNearestAnchor, expandManpowerCostAt, expandManpowerCostForClaim, expandManpowerCostForDistance } from "./expand-manpower-cost.js";
 
 describe("expandManpowerCostForDistance", () => {
   it("is the base price up to 3 tiles from home", () => {
@@ -34,5 +34,18 @@ describe("expandManpowerCostAt", () => {
 
   it("charges the base price when the House has no anchor", () => {
     expect(expandManpowerCostAt(5, 5, [])).toBe(EXPAND_MANPOWER_COST);
+  });
+});
+
+describe("expandManpowerCostForClaim", () => {
+  const anchors = [{ x: 10, y: 10 }];
+
+  it("prices an adjacent claim by its target's distance from home", () => {
+    expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors, 1, { x: 19, y: 10 })).toBe(45);
+    expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors)).toBe(45);
+  });
+
+  it("prices a non-adjacent (crossing) claim at the base price", () => {
+    expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors, 1, { x: 14, y: 10 })).toBe(EXPAND_MANPOWER_COST);
   });
 });

@@ -5,6 +5,7 @@ import { AFC_VANGUARD } from "../afc-specializations/afc-vanguard.js";
 import { frontierClaimDurationMsAt } from "../frontier-claim-duration/frontier-claim-duration.js";
 import { defendingFortVariant, requiredMusterForFort } from "../structure-costs/structure-costs.js";
 import type { FortVariant } from "../types.js";
+import type { ExpandPriceAnchor } from "../expand-manpower-cost/expand-manpower-cost.js";
 
 export type WaypointAction = "EXPAND" | "ATTACK";
 
@@ -82,8 +83,11 @@ export type WaypointPlannerState = {
   dockPairs: ReadonlyArray<{ ax: number; ay: number; bx: number; by: number }>;
   allies: ReadonlyArray<string>;
   activeTruces: ReadonlyArray<{ otherPlayerId?: string | undefined; endsAt?: number | undefined }>;
-  // Player's current frontier-scaled EXPAND price; defaults to EXPAND_MANPOWER_COST.
-  expandManpowerCost?: number;
+  // Home anchors (settled towns, AFCs, docks) EXPAND is priced from, per
+  // step tile (expand-manpower-cost.ts). Omitted = no anchors = base price.
+  expandPriceAnchors?: ReadonlyArray<ExpandPriceAnchor>;
+  // Scales EXPAND's distance surcharge (Expansion Doctrine); defaults to 1.
+  expandDistanceCostMult?: number;
 };
 
 export type WaypointPlannerDeps = {

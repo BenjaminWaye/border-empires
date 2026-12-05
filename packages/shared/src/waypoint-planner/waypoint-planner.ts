@@ -32,6 +32,7 @@ import {
 } from "../config.js";
 import { wrapX, wrapY } from "../math/math.js";
 import { dockLandingGroundCoords } from "../dock-landing/dock-landing.js";
+import { expandManpowerCostForClaim } from "../expand-manpower-cost/expand-manpower-cost.js";
 import {
   NEIGHBOR_OFFSETS,
   NO_DIR,
@@ -416,8 +417,14 @@ export const planWaypoint = (
     }
     const action: WaypointAction = classified.kind === "ENEMY" ? "ATTACK" : "EXPAND";
     const goldCost = FRONTIER_CLAIM_COST;
-    const manpowerCost = action === "ATTACK" ? requiredMusterForTarget(nextTile, state.domainIds) : state.expandManpowerCost ?? EXPAND_MANPOWER_COST;
-    const manpowerMin = action === "ATTACK" ? requiredMusterForTarget(nextTile, state.domainIds) : state.expandManpowerCost ?? EXPAND_MANPOWER_COST;
+    const isViaDock = viaDock.has(pathStates[i]!);
+    // EXPAND is priced at its own tile by distance from home; a dock hop is
+    // priced from where it lands (base), same as the sim.
+    const expandCost = isViaDock
+      ? EXPAND_MANPOWER_COST
+      : expandManpowerCostForClaim(next, state.expandPriceAnchors ?? [], state.expandDistanceCostMult ?? 1, prev);
+    const manpowerCost = action === "ATTACK" ? requiredMusterForTarget(nextTile, state.domainIds) : expandCost;
+    const manpowerMin = manpowerCost;
     const throughFog = Boolean(nextTile?.fogged);
     const step: WaypointStep = {
       origin: prev,
@@ -428,7 +435,7 @@ export const planWaypoint = (
       manpowerCost,
       manpowerMin,
       throughFog,
-      viaDock: viaDock.has(pathStates[i]!)
+      viaDock: isViaDock
     };
     steps.push(step);
     totalGold += goldCost;
