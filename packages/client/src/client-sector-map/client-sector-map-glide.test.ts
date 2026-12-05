@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { projectToBox, type SectorMapView } from "./client-sector-map-clusters.js";
+import { CLUSTER_CELL_PERCENT, projectToBox, SECTOR_MAP_RIM_PERCENT, sectorMapMarks, type SectorMapView } from "./client-sector-map-clusters.js";
 import { createGlide, glideTransform, viewBetween } from "./client-sector-map-glide.js";
 
 const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "client-sector-map.css"), "utf8");
@@ -28,6 +28,33 @@ describe("markers centred on their stars", () => {
     expect(marker).toContain("height: 44px");
     expect(rule(".sector-map-ring")).toContain("top: 50%");
     expect(rule(".sector-map-marker.is-star .sector-map-world")).not.toContain("margin-top");
+  });
+
+  it("counts the here ring's border inside its 40px, so it is round the world and not 1.5px off", () => {
+    const ring = rule(".sector-map-ring");
+    expect(ring).toContain("box-sizing: border-box");
+    expect(ring).toContain("width: 40px");
+    expect(ring).toContain("margin: -20px 0 0 -20px");
+  });
+
+  it("draws a lone sector on its own star, even near the edge of its grouping cell", () => {
+    // Zoomed out (grouping on), a sector just inside a cell's edge was nudged inward, off its star.
+    const view: SectorMapView = { zoom: 1, x: 0, y: 0 };
+    const cellUnits = CLUSTER_CELL_PERCENT / (view.zoom * SECTOR_MAP_RIM_PERCENT);
+    const point = { key: "open-a", x: cellUnits * 3 + cellUnits * 0.02, y: cellUnits * 2 + cellUnits * 0.5 };
+    const [mark] = sectorMapMarks([point], new Set(), view, CLUSTER_CELL_PERCENT, 800);
+    expect(mark).toMatchObject({ kind: "single", key: "open-a", ...projectToBox(view, point.x, point.y) });
+  });
+
+  it("joins two lone sectors in neighbouring cells into a cluster when their stars are too close to part", () => {
+    const view: SectorMapView = { zoom: 1, x: 0, y: 0 };
+    const cellUnits = CLUSTER_CELL_PERCENT / (view.zoom * SECTOR_MAP_RIM_PERCENT);
+    // Either side of a cell edge, a few pixels apart on an 800px box: on their stars they would overlap.
+    const a = { key: "open-a", x: cellUnits * 3 - cellUnits * 0.02, y: cellUnits * 0.5 };
+    const b = { key: "open-b", x: cellUnits * 3 + cellUnits * 0.02, y: cellUnits * 0.5 };
+    const marks = sectorMapMarks([a, b], new Set(), view, CLUSTER_CELL_PERCENT, 800);
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toMatchObject({ kind: "cluster", keys: ["open-a", "open-b"] });
   });
 });
 

@@ -94,6 +94,8 @@ export const sectorMapMarks = (
 ): SectorMapMark[] => {
   const margin = Math.max(DRAW_MARGIN_PERCENT, marginPercent);
   const marks: SectorMapMark[] = [];
+  const lone: LoneMark[] = [];
+  const clusterMembers = new Map<SectorMapMark, SectorMapPoint[]>();
   const cells = new Map<string, { ix: number; iy: number; members: SectorMapPoint[] }>();
   const grouping = view.zoom < SECTOR_MAP_MAX_ZOOM;
   const cellUnits = cellPercent / (view.zoom * SECTOR_MAP_RIM_PERCENT);
@@ -126,11 +128,65 @@ export const sectorMapMarks = (
     if (!inBox(place, margin)) continue;
     const first = members[0] as SectorMapPoint;
     if (members.length === 1) {
-      marks.push({ kind: "single", key: first.key, ...place });
+      const mark: SectorMapMark = { kind: "single", key: first.key, ...place };
+      marks.push(mark);
+      lone.push({ mark, point: first, own: projectToBox(view, first.x, first.y) });
       continue;
     }
     const keys = members.map((point) => point.key).sort();
-    marks.push({ kind: "cluster", key: `cluster:${keys[0]}:${keys.length}`, keys, ...place, target: zoomIntoCluster(view, members, cx, cy, cellPercent) });
+    const mark: SectorMapMark = { kind: "cluster", key: `cluster:${keys[0]}:${keys.length}`, keys, ...place, target: zoomIntoCluster(view, members, cx, cy, cellPercent) };
+    marks.push(mark);
+    clusterMembers.set(mark, members);
+  }
+  const clearPercent = boxPx > 0 ? (SECTOR_MAP_MARKER_PX / boxPx) * 100 : cellPercent * 0.7;
+  return placeLoneOnStars(marks, lone, clusterMembers, { view, clearPercent, cellPercent }).filter((mark) => inBox(mark, margin));
+};
+
+type LoneMark = { mark: SectorMapMark; point: SectorMapPoint; own: { left: number; top: number } };
+
+/**
+ * Every lone sector is drawn on its own star, which the sky draws under it (owner, 2026-12-05: a green
+ * marker beside its gold star; it had been nudged to keep neighbouring cells' markers apart). One whose star
+ * is within a marker's width of another open sector's marker joins it in a cluster instead (a cluster
+ * stands for several stars, so it has no one star to sit on); zooming in parts them.
+ */
+const placeLoneOnStars = (
+  marks: SectorMapMark[],
+  lone: readonly LoneMark[],
+  clusterMembers: Map<SectorMapMark, SectorMapPoint[]>,
+  { view, clearPercent, cellPercent }: { view: SectorMapView; clearPercent: number; cellPercent: number }
+): SectorMapMark[] => {
+  const loneByMark = new Map(lone.map((entry) => [entry.mark, entry]));
+  const distance = (a: { left: number; top: number }, b: { left: number; top: number }): number => Math.hypot(a.left - b.left, a.top - b.top);
+  const asCluster = (members: SectorMapPoint[]): SectorMapMark => {
+    const cx = members.reduce((sum, point) => sum + point.x, 0) / members.length;
+    const cy = members.reduce((sum, point) => sum + point.y, 0) / members.length;
+    const keys = members.map((point) => point.key).sort();
+    const mark: SectorMapMark = { kind: "cluster", key: `cluster:${keys[0]}:${keys.length}`, keys, ...projectToBox(view, cx, cy), target: zoomIntoCluster(view, members, cx, cy, cellPercent) };
+    clusterMembers.set(mark, members);
+    return mark;
+  };
+  const replace = (gone: readonly SectorMapMark[], added: SectorMapMark): void => {
+    for (const mark of gone) {
+      const at = marks.indexOf(mark);
+      if (at >= 0) marks.splice(at, 1);
+    }
+    marks.push(added);
+  };
+  for (const entry of lone) {
+    if (!marks.includes(entry.mark)) continue;
+    const others = marks.filter((other) => other !== entry.mark && distance(other, entry.own) < clearPercent);
+    // Only open sectors and clusters are joined; the player's own markers are never folded away.
+    const join = others
+      .filter((other) => other.kind === "cluster" || loneByMark.has(other))
+      .sort((a, b) => distance(a, entry.own) - distance(b, entry.own))[0];
+    if (!join) {
+      entry.mark.left = entry.own.left;
+      entry.mark.top = entry.own.top;
+      continue;
+    }
+    const joined = join.kind === "cluster" ? [...(clusterMembers.get(join) ?? []), entry.point] : [(loneByMark.get(join) as LoneMark).point, entry.point];
+    replace([entry.mark, join], asCluster(joined));
   }
   return marks;
 };

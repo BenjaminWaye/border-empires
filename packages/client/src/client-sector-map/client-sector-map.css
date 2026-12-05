@@ -154,6 +154,8 @@
   position: absolute;
   top: 50%;
   left: 50%;
+  /* Its border inside the 40px, or the ring sits 1.5px right of and below the world (owner, 2026-12-05). */
+  box-sizing: border-box;
   width: 40px;
   height: 40px;
   margin: -20px 0 0 -20px;

@@ -152,7 +152,9 @@ scene throughout.
   warm glow at the core, faint haze along the arms (fading as the map zooms
   in), a soft halo round each taken star and round background stars, pushed
   out so none sits near the camera. Every marker is anchored by its middle,
-  so rings are centred on their stars. Zooming by button, key or cluster
+  so rings are centred on their stars, and a lone sector is always drawn
+  exactly on its own star; where two would sit closer than a marker's width
+  they join one cluster instead of being nudged apart. Zooming by button, key or cluster
   glides for about a third of a second (`client-sector-map-glide.ts`): the
   markers are drawn for the end and carried there by one transform, with the
   sky drawn at each step, so they stay on their stars; none for players who
