@@ -139,5 +139,14 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The 3D map draws about 60 evenly spaced frames a second while you pan, zoom or point",
       "It drops to about 30 when the view is still"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796500742737,
+    title: "Garrison + build no longer gets stuck after a server update",
+    why: "A garrison + build placed while the server was updating could lose its garrison. The tile then stayed on \"Build already queued\" for good: the build never started, it could not be cancelled, and no other build was allowed there.",
+    changes: [
+      "A garrison + build whose garrison is gone is cleared, so the tile takes builds again"
+    ]
   }
 ];
