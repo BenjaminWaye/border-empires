@@ -25,19 +25,16 @@ const buildRuntime = (initialState?: Partial<InitialState>) =>
     }
   });
 
-const lastSeenFarm = {
-  playerId: "explorer-1",
-  tiles: [
-    { x: 10, y: 10, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED", economicStructure: { type: "FARM", status: "active" } },
-    { x: 12, y: 10, terrain: "LAND", resource: "FARM" }
-  ]
-};
+const lastSeen = [
+  { playerId: "explorer-1", x: 10, y: 10, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED", economicStructure: { type: "FARM", status: "active" } },
+  { playerId: "explorer-1", x: 12, y: 10, terrain: "LAND", resource: "FARM" }
+];
 
 describe("simulation runtime — remembered fog tiles survive restart", () => {
   it("serves what the player last saw on a fogged tile after a restart", () => {
-    const first = buildRuntime({ rememberedTiles: [lastSeenFarm] } as Partial<InitialState>);
+    const first = buildRuntime({ rememberedTiles: lastSeen } as Partial<InitialState>);
     const snapshot = first.exportSnapshotSections().initialState;
-    expect(snapshot.rememberedTiles?.map((entry) => entry.playerId)).toEqual(["explorer-1"]);
+    expect(snapshot.rememberedTiles?.map((entry) => entry.playerId)).toEqual(["explorer-1", "explorer-1"]);
 
     const restarted = buildRuntime(snapshot);
     const [structure, farmland] = restarted.fogMemoryFor("explorer-1").rememberedTiles;
@@ -52,7 +49,7 @@ describe("simulation runtime — remembered fog tiles survive restart", () => {
   });
 
   it("starts empty on a snapshot written before remembered tiles were saved", () => {
-    const first = buildRuntime({ rememberedTiles: [lastSeenFarm] } as Partial<InitialState>);
+    const first = buildRuntime({ rememberedTiles: lastSeen } as Partial<InitialState>);
     const { rememberedTiles: _dropped, ...legacy } = first.exportSnapshotSections().initialState;
     expect(buildRuntime(legacy).fogMemoryFor("explorer-1").rememberedTiles).toEqual([]);
   });

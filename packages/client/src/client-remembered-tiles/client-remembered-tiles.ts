@@ -11,7 +11,7 @@ import { applyGatewayTileUpdate, type GatewayTileSyncDeps, type GatewayTileUpdat
 import { applyLostTileMemory } from "../client-lost-tile-memory/client-lost-tile-memory.js";
 import { recordTileRevisionChange } from "../client-tile-merge/client-tile-merge.js";
 
-// The server caps each player's memory at 2000 (REMEMBERED_TILES_PER_PLAYER_MAX); never apply more than that.
+// The server keeps at most 1000 structure and 1000 resource tiles per player (remembered-tiles-store.ts).
 const REMEMBERED_TILES_MAX = 2_000;
 
 const REMEMBERED_FIELDS = ["resource", "town", "dockId", "fort", "observatory", "siegeBattery", "economicStructure", "watchtower", "waystation", "afc", "naturalWonder"] as const satisfies readonly (keyof Tile)[];
@@ -21,21 +21,23 @@ const holdsRememberedContent = (tile: Tile): boolean => REMEMBERED_FIELDS.some((
 const isRememberedTile = (value: unknown): value is GatewayTileUpdate =>
   Boolean(value) && typeof value === "object" && Number.isInteger((value as GatewayTileUpdate).x) && Number.isInteger((value as GatewayTileUpdate).y);
 
-/** Paints each remembered tile the client has no better data for as a fogged tile. Returns how many. */
-export const applyRememberedTiles = (deps: GatewayTileSyncDeps, raw: unknown): number => {
-  if (!Array.isArray(raw)) return 0;
-  let painted = 0;
+/** Paints each remembered tile the client has no better data for as a fogged tile. Returns the keys it painted. */
+export const applyRememberedTiles = (deps: GatewayTileSyncDeps, raw: unknown): Set<string> => {
+  const painted = new Set<string>();
+  if (!Array.isArray(raw)) return painted;
   let invalidatedTerrainCache = false;
   for (const entry of raw.slice(0, REMEMBERED_TILES_MAX)) {
     if (!isRememberedTile(entry)) continue;
-    const existing = deps.state.tiles.get(deps.keyFor(entry.x, entry.y));
-    // Live data wins, and so does content this tab already froze (same moment, or later than a server restart).
+    const key = deps.keyFor(entry.x, entry.y);
+    const existing = deps.state.tiles.get(key);
+    // Live data wins. So does content this tab froze itself: it froze at the same leave edge the server captured,
+    // and an in-place reconnect after a server restart may find the server's copy older (checkpoint lag).
     if (existing && (!existing.fogged || holdsRememberedContent(existing))) continue;
     invalidatedTerrainCache = applyGatewayTileUpdate(deps, { ...entry, visibilityState: "FOG" }, true) || invalidatedTerrainCache;
     recordTileRevisionChange(deps.state, entry.x, entry.y);
-    painted += 1;
+    painted.add(key);
   }
-  if (painted > 0) deps.state.tilesRevision += 1;
+  if (painted.size > 0) deps.state.tilesRevision += 1;
   if (invalidatedTerrainCache) {
     deps.clearRenderCaches?.();
     deps.buildMiniMapBase?.();
@@ -43,8 +45,17 @@ export const applyRememberedTiles = (deps: GatewayTileSyncDeps, raw: unknown): n
   return painted;
 };
 
-/** INIT's server-held fog memory beyond explored tiles: remembered structures first, then who took land lost out of sight. */
+const lostTileKey = (entry: unknown): string | undefined =>
+  entry && typeof entry === "object" ? `${(entry as { x?: unknown }).x},${(entry as { y?: unknown }).y}` : undefined;
+
+/**
+ * INIT's server-held fog memory beyond explored tiles: remembered tiles first, then who took land lost out of
+ * sight -- except where a remembered tile was just painted, which is newer (captured when it last left vision).
+ */
 export const applyServerFogTileMemory = (deps: GatewayTileSyncDeps, player: { rememberedTiles?: unknown; lostTiles?: unknown }): void => {
-  applyRememberedTiles(deps, player.rememberedTiles);
-  applyLostTileMemory(deps.state, player.lostTiles);
+  const remembered = applyRememberedTiles(deps, player.rememberedTiles);
+  const lost = Array.isArray(player.lostTiles) && remembered.size > 0
+    ? player.lostTiles.filter((entry) => !remembered.has(lostTileKey(entry) ?? ""))
+    : player.lostTiles;
+  applyLostTileMemory(deps.state, lost);
 };

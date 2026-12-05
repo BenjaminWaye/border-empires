@@ -5,7 +5,7 @@ import { applySimulationEventsToRecoveredState, type RecoveredSimulationState } 
 import { rememberingCoverageEdge } from "../runtime/runtime-snapshot-sidecars.js";
 import { buildWorldgenBaselineIndex, compactSnapshotForStorage, expandSnapshotFromStorage } from "../snapshot-compaction/snapshot-compaction.js";
 import { VisibilityCoverageCache } from "../visibility-coverage-raster.js";
-import { RememberedTilesStore, hasRememberableContent, rememberedTilesStats } from "./remembered-tiles-store.js";
+import { RememberedTilesStore, hasRememberableContent, rememberedTilesEvictedTotal, rememberedTilesStats } from "./remembered-tiles-store.js";
 
 const farm = (x: number, y: number, ownerId = "rival"): DomainTileState =>
   ({ x, y, terrain: "LAND", ownerId, ownershipState: "SETTLED", economicStructure: { type: "FARM", status: "active" } }) as unknown as DomainTileState;
@@ -52,24 +52,54 @@ describe("RememberedTilesStore", () => {
   });
 
   it("caps each player's memory, evicting the oldest capture first", () => {
-    const store = new RememberedTilesStore(2);
+    const store = new RememberedTilesStore({ structuresPerPlayer: 2 });
+    const evictedBefore = rememberedTilesEvictedTotal();
     store.onCoverageEdge("p1", "1,1", false, farm(1, 1));
     store.onCoverageEdge("p1", "2,2", false, farm(2, 2));
+    store.flush();
     store.onCoverageEdge("p1", "1,1", false, farm(1, 1)); // recaptured: now the newest
+    store.flush();
     store.onCoverageEdge("p1", "3,3", false, farm(3, 3));
     expect(store.wireFor("p1", reveal).map((t) => `${t.x},${t.y}`)).toEqual(["1,1", "3,3"]);
-    expect(store.stats()).toEqual({ players: 1, tiles: 2, evictedTotal: 1 });
-    expect(rememberedTilesStats(store.exportSnapshot(), 2)).toEqual({ players: 1, tiles: 2, playersAtCap: 1 });
+    expect(store.stats()).toMatchObject({ players: 1, tiles: 2 });
+    expect(rememberedTilesEvictedTotal() - evictedBefore).toBe(1);
+    expect(rememberedTilesStats(store.exportSnapshot())).toMatchObject({ players: 1, tiles: 2 });
   });
 
-  it("restores a snapshot, skips malformed entries, and keeps a newer live capture", () => {
+  it("caps resources apart from structures, so a sweep over farmland never pushes out a town", () => {
+    const store = new RememberedTilesStore({ structuresPerPlayer: 5, resourcesPerPlayer: 2 });
+    store.onCoverageEdge("p1", "9,9", false, waystation(9, 9));
+    for (let x = 0; x < 6; x += 1) store.onCoverageEdge("p1", `${x},0`, false, farmland(x, 0));
+    expect(store.wireFor("p1", reveal).map((t) => `${t.x},${t.y}`)).toEqual(["9,9", "4,0", "5,0"]);
+  });
+
+  it("caps the total across players, trimming the largest memory first", () => {
+    const store = new RememberedTilesStore({ total: 3 });
+    store.onCoverageEdge("small", "1,1", false, farm(1, 1));
+    for (let x = 0; x < 3; x += 1) store.onCoverageEdge("big", `${x},5`, false, farmland(x, 5));
+    expect(store.stats()).toMatchObject({ tiles: 3 });
+    expect(store.wireFor("small", reveal)).toHaveLength(1);
+    expect(store.wireFor("big", reveal).map((t) => t.x)).toEqual([1, 2]);
+  });
+
+  it("never keeps muster or sabotage markers on a remembered tile", () => {
+    const store = new RememberedTilesStore();
+    store.onCoverageEdge("p1", "5,6", false, { ...farm(5, 6), muster: { playerId: "rival" }, sabotage: { until: 1 } } as unknown as DomainTileState);
+    const [tile] = store.wireFor("p1", reveal);
+    expect(tile).not.toHaveProperty("musterJson");
+    expect(tile).not.toHaveProperty("sabotageJson");
+    expect(tile).toHaveProperty("economicStructureJson");
+  });
+
+  it("restores a snapshot and skips malformed entries", () => {
     const source = new RememberedTilesStore();
     source.onCoverageEdge("p1", "5,6", false, farm(5, 6, "old-owner"));
     source.onCoverageEdge("p1", "7,7", false, waystation(7, 7));
     const restored = new RememberedTilesStore();
     restored.onCoverageEdge("p1", "5,6", false, farm(5, 6, "new-owner"));
-    restored.restore([...source.exportSnapshot(), { playerId: "", tiles: [] }, { playerId: "p2", tiles: [{ x: "bad" }] }] as never);
-    expect(restored.wireFor("p1", reveal).map((t) => [t.x, t.y, t.ownerId])).toEqual([[5, 6, "new-owner"], [7, 7, undefined]]);
+    restored.restore([...source.exportSnapshot(), { playerId: "", x: 1, y: 1, terrain: "LAND" }, { playerId: "p2", x: "bad" }] as never);
+    // Restore runs before any live capture can matter at boot; it unions, newest put wins the slot.
+    expect(restored.wireFor("p1", reveal).map((t) => [t.x, t.y]).sort()).toEqual([[5, 6], [7, 7]]);
     expect(restored.wireFor("p2", reveal)).toEqual([]);
     expect(() => restored.restore("garbage" as never)).not.toThrow();
   });
@@ -99,6 +129,23 @@ describe("remembered tiles on real coverage edges", () => {
     expect(store.wireFor("human", reveal).map((t) => `${t.x},${t.y}`)).toEqual(["10,10"]);
     cache.addCells("human", ["10,10"]);
     expect(store.wireFor("human", reveal)).toEqual([]);
+  });
+
+  it("ignores coverage removed and re-added in one operation (drone step, vision resync), even at the cap", async () => {
+    const store = new RememberedTilesStore({ structuresPerPlayer: 1 });
+    const tiles = new Map<string, DomainTileState>([["10,10", farm(10, 10)], ["30,30", waystation(30, 30)]]);
+    const players = new Map([["human", { isAi: false }]]);
+    const cache = new VisibilityCoverageCache(64, 64, undefined, undefined, rememberingCoverageEdge({ rememberedTiles: store, tiles: () => tiles, players: () => players, next: () => {} }));
+    cache.addCells("human", ["30,30"]);
+    cache.removeCells("human", ["30,30"]); // a real leave: the waystation is remembered
+    await Promise.resolve();
+    cache.addCells("human", ["10,10"]);
+    const evictedBefore = rememberedTilesEvictedTotal();
+    cache.removeCells("human", ["10,10"]);
+    cache.addCells("human", ["10,10"]); // same operation: back in sight
+    await Promise.resolve();
+    expect(store.wireFor("human", reveal).map((t) => `${t.x},${t.y}`)).toEqual(["30,30"]);
+    expect(rememberedTilesEvictedTotal()).toBe(evictedBefore);
   });
 
   it("never records for AI viewers, who have no fog to draw", () => {
