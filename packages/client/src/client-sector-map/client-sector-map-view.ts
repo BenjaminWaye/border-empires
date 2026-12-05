@@ -16,6 +16,7 @@
 import { clampView, DRAW_MARGIN_PERCENT, FIT_VIEW, panView, wheelZoomFactor, zoomView, zoomViewAt, type SectorMapView } from "./client-sector-map-clusters.js";
 import { sectorMapLayerHtml, sectorMapStartView, type SectorMapLayerInput } from "./client-sector-map-layer.js";
 import { createSectorMapSky2d, type SectorMapSky } from "./client-sector-map-sky.js";
+import { prefers2DRendererMode } from "../client-renderer-mode.js";
 import { createSectorMapSky3d } from "./client-sector-map-sky-3d.js";
 import { bindSectorMapSheet, resetSectorMapSheet } from "./client-sector-map-sheet.js";
 import { createGlide } from "./client-sector-map-glide.js";
@@ -55,7 +56,8 @@ const createSky = (): SectorMapSky | undefined => {
   const canvas = document.createElement("canvas");
   canvas.className = "sector-map-sky";
   canvas.setAttribute("aria-hidden", "true");
-  return createSectorMapSky3d(canvas) ?? createSectorMapSky2d(canvas);
+  // A player who chose the 2D renderer (?renderer=2d, often because WebGL crashes their device) gets no WebGL here.
+  return (prefers2DRendererMode ? undefined : createSectorMapSky3d(canvas)) ?? createSectorMapSky2d(canvas);
 };
 
 export type SectorMapViewDeps = {

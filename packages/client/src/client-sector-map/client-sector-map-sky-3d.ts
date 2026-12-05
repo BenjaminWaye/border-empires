@@ -126,11 +126,24 @@ const disposeCloud = (points: Points | undefined): void => {
   (points.material as PointsMaterial).dispose();
 };
 
+let webglStarts: boolean | undefined;
+/**
+ * Whether WebGL starts here, asked once per page on a spare canvas (three logs an error of its own when it
+ * cannot get a context). The probe's context is given back at once: browsers keep only about 16 alive, and
+ * the oldest lost would be the game's own 3D map.
+ */
+const webglAvailable = (): boolean => {
+  if (webglStarts !== undefined) return webglStarts;
+  const probe = document.createElement("canvas");
+  const context = probe.getContext("webgl2") ?? probe.getContext("webgl");
+  context?.getExtension("WEBGL_lose_context")?.loseContext();
+  webglStarts = Boolean(context);
+  return webglStarts;
+};
+
 /** Undefined where WebGL does not start; the caller falls back to the 2D sky. */
 export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | undefined => {
-  // Asked on a spare canvas first: three logs an error of its own when it cannot get a context.
-  const probe = document.createElement("canvas");
-  if (!probe.getContext("webgl2") && !probe.getContext("webgl")) return undefined;
+  if (!webglAvailable()) return undefined;
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ canvas, antialias: true });
@@ -235,6 +248,8 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
       glow?.dispose();
       starfield.dispose();
       renderer.dispose();
+      // dispose() keeps the WebGL context alive until garbage collection; each open of the map would add one.
+      renderer.forceContextLoss();
     }
   };
 };

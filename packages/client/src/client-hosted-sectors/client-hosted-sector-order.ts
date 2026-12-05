@@ -112,6 +112,17 @@ export const hostSectorFormHtml = (starIndex?: number): string => {
 };
 
 /**
+ * After a STAR_TAKEN reply: the star picked on the Sector Map went to someone else first. The form lets go
+ * of it, so pressing Continue again funds the sector on a free star picked for the host instead of failing
+ * on the same star every time. Returns the message to show, or undefined for any other failure.
+ */
+export const releaseTakenStar = (form: HTMLFormElement, code: string): string | undefined => {
+  if (code !== "STAR_TAKEN") return undefined;
+  form.querySelector<HTMLInputElement>('input[name="starIndex"]')?.remove();
+  return "Someone took that star first. Continue to fund your sector on another free star.";
+};
+
+/**
  * Reads the form. Undefined when a choice is missing, or when paying it all
  * with either consent box unticked. Opening a funding bar buys nothing: each
  * share asks for both consents when it is paid.

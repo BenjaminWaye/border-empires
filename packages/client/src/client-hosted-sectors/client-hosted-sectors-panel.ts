@@ -18,7 +18,7 @@ import {
 } from "./client-hosted-sector-session.js";
 import { fundingRowHtml, readChipInCents } from "./client-hosted-sector-funding.js";
 import { withdrawalConfirmHtml, withdrawalReceivedNotice, withdrawButtonHtml } from "./client-hosted-sector-withdrawal.js";
-import { CHECKOUT_CONSENT, hostSectorFormHtml, isAllowedCheckoutUrl, readHostSectorForm } from "./client-hosted-sector-order.js";
+import { CHECKOUT_CONSENT, hostSectorFormHtml, isAllowedCheckoutUrl, readHostSectorForm, releaseTakenStar } from "./client-hosted-sector-order.js";
 import type { HostedSectorSummary, HostingApi } from "./client-hosted-sectors-api.js";
 import { registerHostedSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
 import { clearLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
@@ -226,7 +226,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
     if (options.split) {
       const opened = await deps.api.openFundingBar({ mapStyle: options.mapStyle, mapSize: options.mapSize }, options.visibility, options.starIndex);
       if (!opened.ok) {
-        fail(opened.message);
+        fail(releaseTakenStar(form, opened.code) ?? opened.message);
         return;
       }
       await showList("Your funding bar is open for 72 hours. Press Invite to get the link for your friends; everyone chips in here.");
@@ -234,7 +234,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
     }
     const ordered = await deps.api.createOrder({ mapStyle: options.mapStyle, mapSize: options.mapSize }, CHECKOUT_CONSENT, options.visibility, options.starIndex);
     if (!ordered.ok) {
-      fail(ordered.message);
+      fail(releaseTakenStar(form, ordered.code) ?? ordered.message);
       return;
     }
     if (!ordered.sector.checkoutUrl || !isAllowedCheckoutUrl(ordered.sector.checkoutUrl, deps.pageIsLocal)) {

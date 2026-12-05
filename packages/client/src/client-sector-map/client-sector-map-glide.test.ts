@@ -105,6 +105,23 @@ describe("the zoom glide", () => {
     expect(frame.style.transform).toBe("");
   });
 
+  it("stops without drawing the sky once its map has been redrawn", () => {
+    // Review 2026-12-05: a queued step drew its stale view into the shared sky after a re-render, which left
+    // the sky behind the new markers.
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
+    vi.spyOn(performance, "now").mockReturnValue(1000);
+    const frame = document.createElement("div");
+    document.body.appendChild(frame);
+    const sky = vi.fn();
+    createGlide(frame).start(from, to, boxPx, sky);
+    sky.mockClear();
+    frame.remove();
+    frames.shift()!(1100);
+    expect(sky).not.toHaveBeenCalled();
+    expect(frames).toHaveLength(0);
+  });
+
   it("does not glide for a player who turned motion off", () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
     const frame = document.createElement("div");

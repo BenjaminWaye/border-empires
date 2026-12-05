@@ -208,6 +208,21 @@ describe("my sectors panel", () => {
     expect(h.api.createOrder).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }, CHECKOUT_CONSENT, "open", 412);
   });
 
+  // Review 2026-12-05: after STAR_TAKEN the form kept the star, so every retry failed the same way.
+  it("lets go of a star someone took first, so Continue funds on another free star", async () => {
+    const h = makeDeps();
+    h.api.createOrder.mockResolvedValueOnce({ ok: false, code: "STAR_TAKEN", message: "That star was just claimed. Pick another one." });
+    createHostedSectorsPanel(h.deps).openHostForm(412);
+    const form = document.querySelector<HTMLFormElement>("[data-hosted-sector-form]");
+    tickBoth(form);
+    form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    expect(document.querySelector("[data-hosted-sector-form-error]")?.textContent).toContain("another free star");
+    form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    expect(h.api.createOrder).toHaveBeenLastCalledWith({ mapStyle: "continents", mapSize: "standard" }, CHECKOUT_CONSENT, "open", undefined);
+  });
+
   it("does not send the player to a payment page that is not Stripe's", async () => {
     const h = makeDeps();
     h.api.listSectors.mockResolvedValueOnce({ ok: true, sectors: [] });

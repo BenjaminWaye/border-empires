@@ -161,7 +161,11 @@ scene throughout.
   ask for reduced motion. With the phone's sheet open the map box shrinks to
   the space above it, so "Galaxy" still shows the whole disc.
 - **Not a game-map overlay**, so the AGENTS.md 2D/true-3D rule does not apply;
-  the 2D canvas fallback covers devices without WebGL.
+  the 2D canvas fallback covers devices without WebGL and players who chose
+  the 2D renderer (`?renderer=2d`). WebGL support is probed once per page and
+  the probe's context given back; closing the map releases its context
+  (`forceContextLoss`), so opening it again and again never costs the game's
+  own 3D map its context.
 
 ## 4. Selecting a sector, and landing
 

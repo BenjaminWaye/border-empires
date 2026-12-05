@@ -51,12 +51,17 @@ export const createGlide = (frame: HTMLElement): Glide => {
       if (prefersReducedMotion() || typeof requestAnimationFrame !== "function" || boxPx <= 0 || from.zoom <= 0) return;
       const began = performance.now();
       const step = (now: number): void => {
+        // The map was redrawn mid-glide: its new render owns the shared sky, so draw nothing more.
+        if (!frame.isConnected) {
+          pending = 0;
+          return;
+        }
         // A frame's time can be a little before the glide began: never step backwards.
         const t = Math.min(1, Math.max(0, (now - began) / GLIDE_MS));
         const shown = viewBetween(from, to, easeOutCubic(t));
         frame.style.transform = t < 1 ? glideTransform(to, shown, boxPx) : "";
         drawSky(shown);
-        pending = t < 1 && frame.isConnected ? requestAnimationFrame(step) : 0;
+        pending = t < 1 ? requestAnimationFrame(step) : 0;
       };
       step(began);
     }
