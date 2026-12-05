@@ -10,10 +10,10 @@ export const freeFortAvailable = (state: Pick<ClientState, "domainIds" | "freeFo
 /** The Titanium Forge Module: the AFC module that gates every Fort tier. */
 export const FORT_MODULE_TECH_ID = "masonry";
 
-/**
- * Fortification Patterns lets a House build Forts without researching the
- * Titanium Forge Module -- but a copy must still be installed on an active
- * AFC (the server's build gate), which the picker checks separately.
- */
+/** Fortification Patterns (AFC Bastion II) waives the Titanium Forge Module outright: no research and no installed copy. */
+export const fortModuleWaived = (state: Pick<ClientState, "domainIds">): boolean =>
+  afcAdditiveEffect(state.domainIds, "fortTechWaiver") > 0;
+
+/** The Fort module is researched, or waived by Fortification Patterns. An unwaived module must also be installed on an active AFC. */
 export const hasFortTech = (state: Pick<ClientState, "techIds" | "domainIds">): boolean =>
-  state.techIds.includes(FORT_MODULE_TECH_ID) || afcAdditiveEffect(state.domainIds, "fortTechWaiver") > 0;
+  state.techIds.includes(FORT_MODULE_TECH_ID) || fortModuleWaived(state);

@@ -39,6 +39,16 @@ describe("structure command planner — fort", () => {
     }, [candidate], tilesByKey, [candidate])).toBe(candidate);
   });
 
+  // Regression: Fortification Patterns waives the Titanium Forge Module, but the planner demanded it
+  // installed, so an AI House with the card and no module never proposed a Fort.
+  it("proposes a fort under Fortification Patterns with the module neither researched nor installed", () => {
+    const candidate = tile(0, 0, { ownerId: "ai-1", ownershipState: "SETTLED", town: { populationTier: "TOWN" } });
+    const tilesByKey = new Map([["0,0", candidate], ["1,0", tile(1, 0, { ownerId: "enemy-1" })]]);
+    const player = { id: "ai-1", points: 1_000, manpower: 1_000, techIds: [], installedModuleTechIds: [] };
+    expect(chooseBestFortBuild({ ...player, domainIds: ["afc-bastion-2"] }, [candidate], tilesByKey, [candidate])).toBe(candidate);
+    expect(chooseBestFortBuild(player, [candidate], tilesByKey, [candidate])).toBeUndefined();
+  });
+
   // Regression: production staging (ai-5) had 74/74 BUILD_FORT commands
   // rejected with "insufficient TITANIUM for fort", forever, burning its
   // action budget every tick. Root cause had two layers:

@@ -353,13 +353,15 @@ describe("Fortify row: Palisade always sits beside the Fort tiers", () => {
     }
   });
 
-  it("under Fortification Patterns still needs the module installed (the waiver covers the tech, not the install)", () => {
+  // Regression: the picker demanded an installed module even under Fortification Patterns, whose card promises Forts without it.
+  it("under Fortification Patterns offers the Fort with the module neither researched nor installed", () => {
     const row = fortifyRow(undefined, (state) => {
       state.techIds = [];
       state.domainIds = ["afc-bastion-2"]; // Fortification Patterns
     });
     expect(tierOption(row, "Palisade")?.disabled).toBe(false);
-    expect(tierOption(row, "Fort")?.disabledReason).toMatch(/^Install .* on an active AFC$/);
+    expect(tierOption(row, "Fort")?.disabled).toBe(false);
+    expect(tierOption(row, "Titanium Bastion")?.disabled).toBe(true);
   });
 
   it("reports a missing TITANIUM slot on the Fort tier only", () => {
