@@ -143,9 +143,9 @@ describe("zooming and panning", () => {
     expect(onSelect).toHaveBeenCalledWith("hosted:open-1");
   });
 
-  it("shows no zoom buttons when there are no open sectors", () => {
+  it("shows the zoom buttons even with no open sectors: the galaxy itself is there to explore", () => {
     const { host } = mountMap(galaxyRows(0));
-    expect(host.querySelector("[data-sector-map-zoom]")).toBeNull();
+    expect(host.querySelector("[data-sector-map-zoom]")).not.toBeNull();
   });
 });
 

@@ -1,5 +1,6 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { NOV_29_CHANGELOG } from "./client-changelog-nov-29.js";
+import { SPACE_SECTOR_MAP_ENTRY } from "./client-changelog-space-sector-map.js";
 
 // Entries from 29 November on; client-changelog-data.ts is at its line limit, so new days append here.
 export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -212,5 +213,6 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "On phones the Upgrade button and its cost sit right under the growth bar"
     ]
-  }
+  },
+  { ...SPACE_SECTOR_MAP_ENTRY, createdAt: 1796421501457 }
 ];

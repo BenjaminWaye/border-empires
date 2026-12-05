@@ -18,7 +18,7 @@ import {
 } from "./client-hosted-sector-session.js";
 import { fundingRowHtml, readChipInCents } from "./client-hosted-sector-funding.js";
 import { withdrawalConfirmHtml, withdrawalReceivedNotice, withdrawButtonHtml } from "./client-hosted-sector-withdrawal.js";
-import { CHECKOUT_CONSENT, hostSectorFormHtml, isAllowedCheckoutUrl, readHostSectorForm } from "./client-hosted-sector-order.js";
+import { CHECKOUT_CONSENT, hostSectorFormHtml, isAllowedCheckoutUrl, readHostSectorForm, releaseTakenStar } from "./client-hosted-sector-order.js";
 import type { HostedSectorSummary, HostingApi } from "./client-hosted-sectors-api.js";
 import { registerHostedSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
 import { clearLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
@@ -224,17 +224,17 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       return;
     }
     if (options.split) {
-      const opened = await deps.api.openFundingBar({ mapStyle: options.mapStyle, mapSize: options.mapSize }, options.visibility);
+      const opened = await deps.api.openFundingBar({ mapStyle: options.mapStyle, mapSize: options.mapSize }, options.visibility, options.starIndex);
       if (!opened.ok) {
-        fail(opened.message);
+        fail(releaseTakenStar(form, opened.code) ?? opened.message);
         return;
       }
       await showList("Your funding bar is open for 72 hours. Press Invite to get the link for your friends; everyone chips in here.");
       return;
     }
-    const ordered = await deps.api.createOrder({ mapStyle: options.mapStyle, mapSize: options.mapSize }, CHECKOUT_CONSENT, options.visibility);
+    const ordered = await deps.api.createOrder({ mapStyle: options.mapStyle, mapSize: options.mapSize }, CHECKOUT_CONSENT, options.visibility, options.starIndex);
     if (!ordered.ok) {
-      fail(ordered.message);
+      fail(releaseTakenStar(form, ordered.code) ?? ordered.message);
       return;
     }
     if (!ordered.sector.checkoutUrl || !isAllowedCheckoutUrl(ordered.sector.checkoutUrl, deps.pageIsLocal)) {
@@ -374,12 +374,12 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       await showList(notice);
     },
 
-    /** "Fund a new sector" on the join card's sector list: straight to the hosting form. */
-    openHostForm(): void {
+    /** "Fund a new sector", or an unclaimed star on the Sector Map (its `starIndex`): straight to the hosting form. */
+    openHostForm(starIndex?: number): void {
       open();
       stopRefresh();
       listRequest += 1;
-      setBody(deps.isSignedIn() ? hostSectorFormHtml() : `<p>Sign in to fund a new Sector Contest.</p>`);
+      setBody(deps.isSignedIn() ? hostSectorFormHtml(starIndex) : `<p>Sign in to fund a new Sector Contest.</p>`);
     },
 
     /** "Enter" on the join card's sector list (client-sector-list/). */
@@ -433,7 +433,7 @@ export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAut
     if (!(event.target instanceof Element)) return;
     const opener = event.target.closest<HTMLElement>("[data-hosted-sectors-open]");
     if (opener) {
-      if (opener.dataset.hostedSectorsOpen === "host") panel.openHostForm();
+      if (opener.dataset.hostedSectorsOpen === "host") panel.openHostForm(opener.dataset.sectorStar ? Number(opener.dataset.sectorStar) : undefined);
       else void panel.openList();
     }
     const enterId = event.target.closest<HTMLElement>("[data-hosted-sectors-enter]")?.dataset.hostedSectorsEnter;

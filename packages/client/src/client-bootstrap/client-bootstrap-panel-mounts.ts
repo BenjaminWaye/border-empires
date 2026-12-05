@@ -11,6 +11,7 @@ import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-
 import { mountSectorMapOverlay } from "../client-sector-map/client-sector-map-overlay.js";
 import { canFundSectors, loadSectorList, registerOpenSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
 import { fetchOpenSectorListing } from "../client-sector-list/client-open-sector-listing.js";
+import { fetchGalaxyStars, registerGalaxyStarsSource } from "../client-sector-map/client-sector-map-stars.js";
 import { mountOpenSectorEntry } from "../client-sector-list/client-open-sector-entry.js";
 import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 import { takePageLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
@@ -34,6 +35,8 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
     const apiOrigin = rallyApiOrigin(wsUrl);
     // Open sectors on the galaxy map: the public listing, no sign-in needed, so guests see them too (docs/sector-map-plan.md §8).
     if (apiOrigin) registerOpenSectorListSource(() => fetchOpenSectorListing({ apiOrigin, pageIsLocal }));
+    // The galaxy's stars, and which are taken: the grey ones on the map are where a new sector can be funded.
+    if (apiOrigin) registerGalaxyStarsSource(() => fetchGalaxyStars({ apiOrigin }));
     mountOpenSectorEntry({ storage: safeSessionStorage(), pageIsLocal, navigate: (path) => window.location.assign(path) });
     const hostedPanel = mountHostedSectorsPanel({
       api: createHostingApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() }),

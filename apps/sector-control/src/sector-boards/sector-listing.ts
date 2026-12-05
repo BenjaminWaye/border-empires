@@ -45,6 +45,8 @@ export type SectorListingItem = {
   readAt: number;
   /** The sector's game socket. An open sector needs no ticket, so this is all a player needs to land. */
   wsUrl?: string;
+  /** The galaxy star its world sits on (galaxyStarPoint), where the Sector Map draws it. */
+  starIndex?: number;
 };
 
 /** `nextOffset`: where the next page starts, when there is one. */
@@ -71,7 +73,8 @@ const item = (sector: SectorRecord, board: SectorBoard, readAt: number): SectorL
   ...(board.startedAt !== undefined ? { startedAt: board.startedAt } : {}),
   ...(board.leaderTiles !== undefined ? { leaderTiles: board.leaderTiles } : {}),
   readAt,
-  ...(sector.hostname ? { wsUrl: sectorWsUrl(sector.hostname) } : {})
+  ...(sector.hostname ? { wsUrl: sectorWsUrl(sector.hostname) } : {}),
+  ...(sector.starIndex !== undefined ? { starIndex: sector.starIndex } : {})
 });
 
 const byNewest = (a: SectorListingItem, b: SectorListingItem): number => (b.openedAt ?? 0) - (a.openedAt ?? 0) || a.sectorId.localeCompare(b.sectorId);

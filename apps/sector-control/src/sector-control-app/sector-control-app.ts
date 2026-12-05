@@ -18,6 +18,7 @@ import { createHostingService, type HostingAccount } from "../hosting-service/ho
 import type { HostingStore } from "../hosting-store/hosting-store.js";
 import { registerHostingRoutes, type HostingRoutesDeps } from "../http-routes/hosting-routes.js";
 import { registerSectorListingRoutes } from "../http-routes/sector-listing-routes.js";
+import { backfillGalaxyStars, galaxyStarsView } from "../galaxy-stars/galaxy-star-claim.js";
 import type { SectorBoardCacheOptions } from "../sector-boards/sector-board-cache.js";
 import { createSectorListingService } from "../sector-boards/sector-listing-service.js";
 import type { HostingAlert, PaymentProvider, ServerProvider } from "../providers/providers.js";
@@ -61,6 +62,9 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
     ? createHostingMailer({ store: options.store, outbox: options.email.outbox, alert, appUrl: options.email.appUrl, now,
       ...(options.email.transport ? { transport: options.email.transport } : {}), ...(options.email.terms ? { terms: options.email.terms } : {}) })
     : undefined;
+  // Sectors from before galaxy stars get one each, once, so every listed sector has a place on the map.
+  const starsPlaced = backfillGalaxyStars(options.store);
+  if (starsPlaced > 0) app.log.info({ starsPlaced }, "galaxy stars given to sectors from before stars");
   const listing = createSectorListingService({ store: options.store, ...(options.boardCache ? { board: options.boardCache } : {}) });
   const service = createHostingService({
     store: options.store, payment: options.payment, alert, config: options.config, now, newId: randomId,
@@ -109,7 +113,7 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
     parsePaymentWebhook: options.parsePaymentWebhook,
     onWebhookRejected: () => { app.log.warn("hosting payment webhook rejected: signature did not verify"); }
   });
-  registerSectorListingRoutes(app, listing);
+  registerSectorListingRoutes(app, listing, () => galaxyStarsView(options.store));
   app.get("/hosting/health", async () => ({ ok: true, salesEnabled: options.config.salesEnabled, sectors: options.store.countSectorsByState(), boards: listing.stats() }));
 
   let boardTimer: NodeJS.Timeout | undefined;
