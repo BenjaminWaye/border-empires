@@ -6,6 +6,14 @@ import type { Tile, TileMenuView } from "../client-types.js";
 import { screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
 import { closeScreen, openScreen, screenClick } from "./client-hud-v2-screens.js";
 import { closeTownScreen, forgetMyTowns, townOnMenuView } from "./client-hud-v2-town-runtime.js";
+import { announceTownCapture, hasUnreadTownCapture, resetUnreadTownCapturesForTests } from "../client-town-capture/client-town-capture-pending.js";
+import type { TownCaptureInfo } from "../client-town-capture/client-town-capture.js";
+
+const showCaptureCard = vi.hoisted(() => vi.fn());
+vi.mock("../client-town-capture/client-town-capture.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../client-town-capture/client-town-capture.js")>()),
+  showTownCaptureOverlay: showCaptureCard
+}));
 
 const view: TileMenuView = { title: "Town", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [], crystal: [] };
 const town = (x: number, name: string, goldPerMinute: number, extra: Partial<Tile> = {}): Tile => ({
@@ -55,6 +63,18 @@ describe("HUD v2 Towns screen", () => {
     screenClick(deps, row("20,5"));
     expect(screen.id).toBe("town");
     expect(state.camX).toBe(20);
+  });
+
+  // UI review: the Towns row is the keyboard and screen-reader way to an unread capture report.
+  it("opens an unread capture's card from its row instead of the town screen", () => {
+    resetUnreadTownCapturesForTests();
+    announceTownCapture({ x: 5, y: 5, townName: "Alder", destroyed: false } as TownCaptureInfo, { show: vi.fn(), storage: { getItem: () => "1", setItem: () => {} } });
+    showCaptureCard.mockClear();
+    const { deps, row } = setup();
+    screenClick(deps, row("5,5"));
+    expect(showCaptureCard).toHaveBeenCalledWith(expect.objectContaining({ townName: "Alder" }));
+    expect(screen.id).not.toBe("town");
+    expect(hasUnreadTownCapture("5,5")).toBe(false);
   });
 
   it("still needs the second tap when the flagged town is pressed on the map", () => {

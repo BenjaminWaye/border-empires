@@ -65,5 +65,36 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The battle preview names the Insurgents as the defender",
       "The guide's camp attack step points at the confirm button once it opens"
     ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796416857488,
+    title: "Town captures no longer take over the screen",
+    why: "Every town you took opened a full-screen card in the middle of whatever you were doing.",
+    changes: [
+      "Only your first town capture opens the full card",
+      "After that, a captured town's map nameplate offers the card instead: tap its Not garrisoned › tag, or the fist badge on a garrisoned town",
+      "The Towns list notes \"Captured: open for report\" on that town; its row opens the card too",
+      "The offer goes once you open it or lose the town; the Not garrisoned tag stays until you garrison it"
+    ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796380119408,
+    title: "Your empire fell, on sign-in too",
+    why: "A House knocked out while its player was offline still signed in to \"Map sync stalled\" under the \"Your empire fell\" card.",
+    changes: [
+      "Signing in with no land left goes straight to the \"Your empire fell\" card, already naming who took your land"
+    ]
+  },
+  {
+    introducedIn: "2026.12.04",
+    createdAt: 1796422578845,
+    title: "House Charges use the whole screen",
+    why: "On a short laptop screen the charge cards squeezed under the top buttons and lost their art and quotes.",
+    changes: [
+      "On desktop the charge cards cover the top buttons too and sit centred on screen",
+      "Cards keep their art and quotes on shorter screens"
+    ]
   }
 ];

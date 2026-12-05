@@ -177,8 +177,9 @@ self-contained and fair.
   win probably earns no galaxy holdings (direction 2026-11-28). **Open is
   the default** (decided 2026-11-30, owner): a funded campaign is listed on
   every player's Sector Map and anyone may land, unless its backers choose
-  private, which is expected to be rare. Open campaigns are not built yet;
-  every hosted sector is private until they are.
+  private, which is expected to be rare. Open campaigns were built on
+  2026-12-04 (`sector-map-plan.md` §8) and stay behind the hosted-sectors
+  flag until hosted sectors launch.
 - **Open campaign details** (decided 2026-11-30, owner, asked by the Sector
   Map session): the host picks on the order form with **Open** preselected,
   fixed once paid. Anyone may land in an open sector without an invite,
@@ -187,6 +188,12 @@ self-contained and fair.
   the hosting service serves the listing in one response, and the map is a
   **zoomable galaxy that groups sectors into clusters**, splitting as the
   player zooms in ([`sector-map-plan.md`](sector-map-plan.md) §8).
+  *Decided 2026-12-04 (owner):* guests may take every place in an open
+  sector, with no smaller guest share: a hosted sector ends when a House
+  wins, so seats taken by idle guests do not hold it open. A sector refunded
+  after its contest ended (in practice only through a payment dispute: the
+  right to withdraw ends when the contest ends) still credits its winner in
+  the galaxy.
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
   whether to pay for a second free sector.
@@ -455,18 +462,19 @@ baseline.
     who is under the EU digital-consent age below. The USD 20 hosted-sector
     price is confirmed. iOS in-app purchase is reconfirmed, not changed.
   - Still open from these decisions:
-    - Age at sign-up is not built, and the terms state no minimum playing
-      age. Guests play without signing up, so it is not decided whether, or
-      when, a guest is asked their age. The privacy page must list the age
-      as collected data once it is.
-    - With no 18-or-older rule, 13–17-year-olds may buy. Not decided: whether
-      a minor needs a parent's or guardian's permission, and whether the
-      Terms of Sale keep the guardian refund (a Swedish minor can generally
-      bind themselves only with money they control). The legal drafts still
-      say 18 or older (`legal-drafts/purchase-terms.html`, the 2026-11-27
-      owner answer in `legal-drafts/README.md`, item 6 of the
-      `legal-drafts/ai-review-2026-11-28.md` to-build list) and need changing
-      before they are published.
+    - Age at sign-up is not built. Guests play without signing up, so it is
+      not decided whether, or when, a guest is asked their age.
+    - *Done 2026-12-04 (owner: "fix it"):* the legal drafts no longer say 18
+      or older. Draft Terms of Sale §3 says 13 or older to play and buy, that
+      under-18s ask a parent or guardian before buying, and keeps the
+      guardian refund (a Swedish minor can generally bind themselves only
+      with money they control). The owner reviews that wording before
+      publishing. The privacy page is live (the published copy must equal
+      `legal-drafts/privacy.html`), so it changes only when the thing it
+      describes ships: with age at sign-up, list the age given; with hosted
+      sectors, say that an Open sector sends its result (account id and House
+      name of the winner and each Outpost and Stipend holder) to the main
+      game's galaxy.
     - Some EU countries set the age of digital consent at 16, so analytics
       consent from 13–15-year-olds there is not valid consent. The age asked
       at sign-up is how the game will tell; what it does for under-16s in

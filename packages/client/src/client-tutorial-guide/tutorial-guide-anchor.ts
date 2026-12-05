@@ -32,6 +32,8 @@ export const GUIDE_ANCHOR_SELECTORS: Record<GuideAnchorId, string> = {
 /** A fixed outline must stay inside the viewport and every clipping panel. */
 const anchorFullyVisible = (element: Element): boolean => {
   const rect = element.getBoundingClientRect();
+  // A hidden button keeps its box (the House Charges hand hides the top bar this way), so check visibility too.
+  if (getComputedStyle(element).visibility === "hidden") return false;
   if (rect.width <= 0 || rect.height <= 0 || rect.left < 0 || rect.top < 0 || rect.right > window.innerWidth || rect.bottom > window.innerHeight) return false;
   // Root overflow clips the viewport, already checked above; a fixed HUD can
   // sit outside the body's layout bounds, so only inspect inner containers.

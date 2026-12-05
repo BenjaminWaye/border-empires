@@ -78,3 +78,17 @@ it("points the camp attack step at the confirm once Launch Attack asks first", (
   rect(battleGo, 360, 40);
   expect(findGuideAnchorElement("attack")).toBe(battleGo);
 });
+
+it("does not outline a nav button whose bar is hidden under the House Charges hand", () => {
+  // Regression (PR #3163 review): the desktop charges hand hides the top bar with visibility: hidden, which keeps
+  // the buttons' boxes, so the guide ringed a Manifest button nobody could see or press.
+  const bar = document.createElement("div");
+  const manifest = document.createElement("button");
+  manifest.dataset.hudV2Open = "manifest";
+  bar.appendChild(manifest);
+  document.body.appendChild(bar);
+  rect(manifest, 20, 40);
+  expect(findGuideAnchorElement("manifest")).toBe(manifest);
+  bar.style.visibility = "hidden";
+  expect(findGuideAnchorElement("manifest")).toBeUndefined();
+});
