@@ -78,15 +78,20 @@ ${FOGGED_MIST_SHADE_GLSL}`;
 // round every hill's crossing (an emboss-like outline, pale one side, dark
 // the other). Each overlay triangle is its ground triangle raised by
 // `groundLift` (same tessellation: client-map-3d-ownership-overlay.ts), so
-// following the view ray from the fragment down to that parallel plane
-// lands on the covered ground exactly. Derivatives first: they're undefined
-// inside the gate.
+// following the view ray down to that triangle's parallel plane lands on the
+// covered ground -- to within the dome's curvature over the short hop.
+// A fragment seen from below its plane (a double-sided drape's back face just
+// past a hill's silhouette) covers no ground of its own: the pixel shows far
+// ground, which the sheet already hazes, so it gates as under the sheet. So
+// does a near edge-on fragment, whose hop is unbounded. Derivatives first:
+// they're undefined inside the gate.
 const groundYAtPixel = (groundLift: number): string => `
 vec3 fogMistNormal = cross(dFdx(vFogMistScene), dFdy(vFogMistScene));
+fogMistNormal *= sign(fogMistNormal.y);
 vec3 fogMistRay = vFogMistScene - cameraPosition;
 float fogMistRayDotN = dot(fogMistRay, fogMistNormal);
-float fogMistGroundY = vFogMistScene.y - ${groundLift.toFixed(4)};
-if (abs(fogMistRayDotN) > 1e-12) fogMistGroundY = vFogMistScene.y - ${groundLift.toFixed(4)} * fogMistNormal.y / fogMistRayDotN * fogMistRay.y;
+float fogMistGroundY = -1e6;
+if (fogMistRayDotN < -1e-3 * length(fogMistRay) * length(fogMistNormal)) fogMistGroundY = vFogMistScene.y - ${groundLift.toFixed(4)} * fogMistNormal.y / fogMistRayDotN * fogMistRay.y;
 `;
 
 // `otherwise`: what a fragment the haze doesn't reach does (default: nothing).
@@ -118,7 +123,8 @@ export const FOGGED_MIST_HAZE_FRAGMENT_MULTIPLY = hazeBlend(BLEND_MULTIPLY);
 // M * a * A * (1 - T) makes that D * S * (1 - a) + M * a = mix(D * S, M, a)
 // -- exactly what the sheet draws over the tinted ground below it, so a
 // remembered hill rising through the sheet doesn't show as a patch with a
-// hard outline. Below the sheet it adds nothing: the sheet hazes the tint there.
+// hard outline. Below the sheet it adds nothing (a zero, not a discard, which
+// costs tile-based mobile GPUs their early depth): the sheet hazes the tint there.
 const BLEND_MULTIPLY_MIST = "gl_FragColor = vec4(linearToOutputTexel(vec4(fogMist.rgb, 1.0)).rgb * fogMist.a * gl_FragColor.a * (vec3(1.0) - gl_FragColor.rgb), 1.0);";
 
 /**
@@ -138,7 +144,7 @@ const injectAfter = (source: string, include: string, code: string): string => {
 /** The fragment code applyFoggedMistHaze splices in for `mode` at `groundLift`. */
 export const foggedMistHazeFragment = (mode: FoggedMistHazeMode, groundLift = 0): string =>
   mode === "multiplyMist"
-    ? hazeBlend(BLEND_MULTIPLY_MIST, groundLift, "discard;")
+    ? hazeBlend(BLEND_MULTIPLY_MIST, groundLift, "gl_FragColor = vec4(0.0);")
     : hazeBlend(mode === "multiply" ? BLEND_MULTIPLY : BLEND_NORMAL, groundLift);
 
 /**

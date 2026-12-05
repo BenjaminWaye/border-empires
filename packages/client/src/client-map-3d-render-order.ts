@@ -69,3 +69,14 @@ export const FOG_OVERLAY_RENDER_ORDERS: OverlayRenderOrders = {
   settled: RENDER_ORDER.fogDarkenSettled,
   frontier: RENDER_ORDER.fogDarkenFrontier
 };
+
+/**
+ * The last-known owner tint (multiply blend): just after the slate wash in its
+ * slot, never tied with it. Tied, three's depth sort picked their order per
+ * frame, and the tint's exact mist pass over hills
+ * (client-map-3d-fog-overlays.ts) only matches the sheet with the wash drawn first.
+ */
+export const FOG_TINT_RENDER_ORDERS: OverlayRenderOrders = {
+  settled: RENDER_ORDER.fogDarkenSettled + 0.005,
+  frontier: RENDER_ORDER.fogDarkenFrontier + 0.005
+};

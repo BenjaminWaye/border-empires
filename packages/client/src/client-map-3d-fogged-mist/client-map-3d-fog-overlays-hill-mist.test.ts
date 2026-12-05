@@ -34,20 +34,31 @@ describe("remembered owner tint over hills under the fogged mist (3D)", () => {
       const material = pass!.material as Material;
       expect(material.blending).toBe(AdditiveBlending);
       expect(material.depthWrite).toBe(false);
+      expect(material.premultipliedAlpha).toBe(false); // SRC_ALPHA, ONE: the pass's alpha of 1 adds its colour as is
       expect(material.opacity).toBe(tintMaterial.opacity); // read back as A in M * a * A * (1 - T)
       expect(pass!.renderOrder).toBe(tint.renderOrder + FOG_HILL_MIST_PASS_ORDER_STEP); // multiply, then add
       const fragment = compileFragment(material);
       expect(fragment).toContain(foggedMistHazeFragment("multiplyMist", FOG_HILL_OVERLAY_LIFT).trim());
       expect(fragment).toContain("fogMist.a * gl_FragColor.a * (vec3(1.0) - gl_FragColor.rgb), 1.0);");
-      expect(fragment).toMatch(/\} else \{\n\s*discard;\n\}/); // adds nothing below the sheet: the sheet hazes the tint there
+      expect(fragment).toMatch(/\} else \{\n\s*gl_FragColor = vec4\(0\.0\);\n\}/); // adds nothing below the sheet: the sheet hazes the tint there
+      expect(fragment).not.toContain("discard;");
       expect(fragment).toContain("outgoingLight = mix(vec3(1.0), outgoingLight,"); // edge-clipped like the tint
       expect(fragment.indexOf("outgoingLight = mix(vec3(1.0)")).toBeLessThan(fragment.indexOf("foggedMistShade(uFogMistMask"));
       const shader = { vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader, uniforms: {} as Record<string, unknown> };
       material.onBeforeCompile(shader as never, undefined as never);
       expect(shader.uniforms.uFogMistMask).toBe(mist.hazeUniforms.uFogMistMask);
     }
-    // Draws before anything in the next render-order slot.
-    expect(overlays.fogOwnershipOverlay.frontierHillMesh.renderOrder + FOG_HILL_MIST_PASS_ORDER_STEP).toBeLessThan(RENDER_ORDER.houseChargeAreaTint);
+    // Wash, then tint, then its pass -- never tied, so three's per-frame depth sort can't reorder them -- all before
+    // the next slot's wash and anything after the fog layers.
+    for (const [wash, tint, next] of [
+      [overlays.fogDarkenOverlay.settledHillMesh, overlays.fogOwnershipOverlay.settledHillMesh, overlays.fogDarkenOverlay.frontierHillMesh.renderOrder],
+      [overlays.fogDarkenOverlay.frontierHillMesh, overlays.fogOwnershipOverlay.frontierHillMesh, RENDER_ORDER.houseChargeAreaTint]
+    ] as const) {
+      expect(wash.renderOrder).toBeLessThan(tint.renderOrder);
+      expect(tint.renderOrder + FOG_HILL_MIST_PASS_ORDER_STEP).toBeLessThan(next);
+    }
+    // Flat buckets keep the same wash-then-tint order, so the ground under the sheet composes the same way.
+    expect(overlays.fogDarkenOverlay.settledMesh.renderOrder).toBeLessThan(overlays.fogOwnershipOverlay.settledMesh.renderOrder);
   });
 
   it("gives the slate wash no extra pass: a normal-blend wash is hazed exactly in place", () => {
@@ -74,8 +85,11 @@ describe("fog overlay haze gate (3D)", () => {
     const fragment = foggedMistHazeFragment("normal", FOG_HILL_OVERLAY_LIFT);
     const lift = FOG_HILL_OVERLAY_LIFT.toFixed(4);
     expect(fragment).toContain("vec3 fogMistNormal = cross(dFdx(vFogMistScene), dFdy(vFogMistScene));");
+    expect(fragment).toContain("fogMistNormal *= sign(fogMistNormal.y);"); // up-facing, whatever the triangle's winding
     expect(fragment).toContain("vec3 fogMistRay = vFogMistScene - cameraPosition;");
-    expect(fragment).toContain(`fogMistGroundY = vFogMistScene.y - ${lift} * fogMistNormal.y / fogMistRayDotN * fogMistRay.y;`);
+    // Seen from below its plane (a drape's back face past a hill's silhouette) or edge-on: gates as under the sheet.
+    expect(fragment).toContain("float fogMistGroundY = -1e6;");
+    expect(fragment).toContain(`if (fogMistRayDotN < -1e-3 * length(fogMistRay) * length(fogMistNormal)) fogMistGroundY = vFogMistScene.y - ${lift} * fogMistNormal.y / fogMistRayDotN * fogMistRay.y;`);
     // Derivatives come before the gate: they're undefined in non-uniform control flow.
     expect(fragment.indexOf("dFdx(")).toBeLessThan(fragment.indexOf("if (uFogMistOn > 0.5"));
     expect(fragment).toContain("if (uFogMistOn > 0.5 && fogMistGroundY > uFogMistPlaneY");

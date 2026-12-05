@@ -14,7 +14,7 @@
 import { AdditiveBlending, DoubleSide, type Material, Mesh, MeshBasicMaterial, type Scene } from "three";
 import { createOwnershipOverlay, HILL_DRAPE_CLEARANCE, type OwnershipOverlay } from "../client-map-3d-ownership-overlay.js";
 import { OWNERSHIP_RISE_ABOVE_HEIGHTFIELD } from "../client-map-3d-ownership-shore.js";
-import { FOG_OVERLAY_RENDER_ORDERS } from "../client-map-3d-render-order.js";
+import { FOG_OVERLAY_RENDER_ORDERS, FOG_TINT_RENDER_ORDERS } from "../client-map-3d-render-order.js";
 import { FOGGED_WASH_OPACITY } from "../client-unexplored-storm/client-unexplored-storm-palette.js";
 import type { ShoreFringe } from "../client-map-3d-shore/client-map-3d-shore-sand.js";
 import { applyFoggedEdgeClip, applyFoggedEdgeClipToOverlay, type FoggedEdgeUniforms } from "./client-map-3d-fogged-edge-clip.js";
@@ -56,7 +56,7 @@ const addMultiplyHillMistPasses = (scene: Scene, overlay: OwnershipOverlay, edge
     applyFoggedMistHaze(material, hazeUniforms, "multiplyMist", FOG_HILL_OVERLAY_LIFT);
     const mist = new Mesh(tint.geometry, material);
     mist.frustumCulled = false;
-    // Multiply first, then add: D' * S + M * a * (1 - S).
+    // Wash, then tint, then add: D' * S + M * a * (1 - S) (FOG_TINT_RENDER_ORDERS).
     mist.renderOrder = tint.renderOrder + FOG_HILL_MIST_PASS_ORDER_STEP;
     scene.add(mist);
     // Goes with the tint: the overlay owns (and disposes) the shared geometry.
@@ -68,11 +68,11 @@ const addMultiplyHillMistPasses = (scene: Scene, overlay: OwnershipOverlay, edge
 };
 
 /** How far after its tint bucket each additive hill mist pass draws (under the next render-order slot). */
-export const FOG_HILL_MIST_PASS_ORDER_STEP = 0.01;
+export const FOG_HILL_MIST_PASS_ORDER_STEP = 0.0025;
 
 export const createFogOverlays = (scene: Scene, maxTiles: number, edgeUniforms: FoggedEdgeUniforms, hazeUniforms: FoggedMistHazeUniforms): FogOverlays => {
   const fogDarkenOverlay = createOwnershipOverlay(scene, maxTiles, { settled: FOGGED_WASH_OPACITY, frontier: FOGGED_WASH_OPACITY }, undefined, { settled: "normal", frontier: "normal" }, FOG_OVERLAY_RENDER_ORDERS);
-  const fogOwnershipOverlay = createOwnershipOverlay(scene, maxTiles, { settled: 0.4, frontier: 0.12 }, undefined, { settled: "multiply", frontier: "multiply" }, FOG_OVERLAY_RENDER_ORDERS);
+  const fogOwnershipOverlay = createOwnershipOverlay(scene, maxTiles, { settled: 0.4, frontier: 0.12 }, undefined, { settled: "multiply", frontier: "multiply" }, FOG_TINT_RENDER_ORDERS);
   // Both end on the fogged mist's organic edge just past the tiles in sight, not on a square tile edge.
   applyFoggedEdgeClipToOverlay(fogDarkenOverlay, edgeUniforms, "alpha");
   applyFoggedEdgeClipToOverlay(fogOwnershipOverlay, edgeUniforms, "multiply");

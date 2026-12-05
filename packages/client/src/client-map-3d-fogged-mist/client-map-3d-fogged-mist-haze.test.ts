@@ -127,7 +127,7 @@ describe("fogged mist haze on features rising out of the mist (3D)", () => {
     for (const [mesh, lift] of [[fogDarkenOverlay.settledHillMesh, FOG_HILL_OVERLAY_LIFT], [fogOwnershipOverlay.settledMesh, OWNERSHIP_RISE_ABOVE_HEIGHTFIELD], [fogDarkenOverlay.settledMesh, OWNERSHIP_RISE_ABOVE_HEIGHTFIELD]] as const) {
       const shader = { vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader, uniforms: {} as Record<string, unknown> };
       (mesh.material as Material).onBeforeCompile(shader as never, undefined as never);
-      expect(shader.fragmentShader).toContain(`float fogMistGroundY = vFogMistScene.y - ${lift.toFixed(4)};`);
+      expect(shader.fragmentShader).toContain(`fogMistGroundY = vFogMistScene.y - ${lift.toFixed(4)} * fogMistNormal.y`);
       expect(shader.fragmentShader).toContain("fogMistGroundY > uFogMistPlaneY");
     }
     // The hill drape rides its clearance over the dome on top of the overlay's rise.
