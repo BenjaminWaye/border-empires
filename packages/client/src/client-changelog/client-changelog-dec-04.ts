@@ -144,9 +144,10 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     introducedIn: "2026.12.05",
     createdAt: 1796500742737,
     title: "Garrison + build no longer gets stuck after a server update",
-    why: "A garrison + build placed while the server was updating could lose its garrison. The tile then stayed on \"Build already queued\" for good: the build never started, it could not be cancelled, and no other build was allowed there.",
+    why: "A garrison + build could lose its garrison, for example in a server update. The tile then stayed on \"Build already queued\" until a reload: the build never started, it could not be cancelled, and no other build was allowed there.",
     changes: [
-      "A garrison + build whose garrison is gone is cleared, so the tile takes builds again"
+      "A garrison + build whose garrison has not started after 30 seconds is cleared, with a note in the feed",
+      "The tile then takes builds again"
     ]
   }
 ];
