@@ -10,7 +10,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import { houseChargeFitView, type HouseChargeFitView } from "./client-house-charges-fit.js";
 import { houseChargeUnscoutedHint } from "./client-house-charges-map.js";
 import { HOUSE_CHARGES_DRAW_MS, houseChargeDeckCardHtml, houseChargesDeckHtml } from "./client-house-charges-deck.js";
-import { formatHouseChargeWhen } from "./client-house-charges-status.js";
+import { formatHouseChargeWhen, houseChargeInDeck } from "./client-house-charges-status.js";
 import { foldHouseChargeCards } from "./client-house-charges-fold.js";
 import { houseChargePickAfterTap, houseChargesDealing } from "./client-house-charges-pick.js";
 import { houseChargeGuideCentre } from "./client-house-charges-search-guide.js";
@@ -156,8 +156,7 @@ export const houseChargesPanelHtml = (state: PanelState, nowMs: number): string 
       : undefined;
   // While choosing, the cards stay in dealt order so a card does not jump when it is kept or set aside.
   // Once the choice closes, a charge that was not kept is discarded from the deck (owner 2026-12-05).
-  const keptCharges = payload.charges.filter((charge) => charge.kept);
-  const ordered = choosing ? payload.charges : keptCharges.length > 0 ? keptCharges : payload.charges;
+  const ordered = choosing ? payload.charges : payload.charges.filter((charge) => houseChargeInDeck(payload, charge, nowMs));
   const cards = ordered.map((charge) =>
     houseChargeDeckCardHtml(charge, { choosing, ticked: draft.includes(charge.id), focused: state.houseChargeFocusId === charge.id, scoutHint: scoutHintFor(charge), formatWhen })
   );

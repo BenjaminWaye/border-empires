@@ -81,11 +81,15 @@ describe("House Charges panel", () => {
   // Owner 2026-12-05: "not very clear which charges have been won". A held charge is stamped; a broken one (complete, then lost) is stamped Broken.
   it("stamps a held charge across its art and a broken one in red", () => {
     const html = houseChargesPanelHtml(panelState([charge({ held: true, completeSince: 2_000 }), { ...relic, kept: true, lostAt: 3_000 }], 0), 5_000);
-    expect(html).toContain('<span class="hcd-stamp is-held">✓ Held</span>');
-    expect(html).toContain('<span class="hcd-stamp is-broken">Broken</span>');
+    expect(html).toContain('<span class="hcd-stamp is-held" aria-hidden="true">✓ Held</span>');
+    expect(html).toContain('<span class="hcd-stamp is-broken" aria-hidden="true">Broken</span>');
     expect(html).toMatch(/is-kept is-held"/);
     const notHeld = houseChargesPanelHtml(panelState([charge({}), { ...relic, kept: true }], 0), 5_000);
     expect(notHeld).not.toContain("hcd-stamp");
+    // While choosing, a held charge being set aside loses its stamp with its glow.
+    const swapping = houseChargesPanelHtml(panelState([charge({ held: true, completeSince: 2_000 }), { ...relic, kept: true }, desert], 10_000, [relic.id, desert.id]), 5_000);
+    expect(swapping).not.toContain("hcd-stamp");
+    expect(html).toContain('aria-hidden="true">✓ Held');
   });
 
   it("follows the draft while choosing: a newly kept charge is undimmed and marked, and the hint explains the button", () => {
