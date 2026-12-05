@@ -19,6 +19,7 @@
 // already confirmed also counts as seen. Taps on the bubble never reach the map or controls under it.
 import { hudExplainAttr, interceptHudExplainTap } from "../client-hud-explain/client-hud-explain.js";
 import { HOUSE_CHARGES_KEPT, type HouseChargeView, type HouseChargesPayload } from "@border-empires/shared";
+import { houseChargeInDeck } from "./client-house-charges-status.js";
 // Shared pieces first, so the bubble's own rules come after them.
 import { houseChargeCardBackHtml } from "./client-house-charge-cards.js";
 import { houseChargeEmblemSvg } from "./client-house-charge-emblems.js";
@@ -129,9 +130,9 @@ const focusNoteHtml = (title: string): string => `<div class="hcb-speech hcb-foc
         <button type="button" class="hcb-speech-close" data-hcb-action="clear-focus" aria-label="Stop showing this charge">&times;</button>
       </div>`;
 
-/** Whether the docked cards show the Show on map note (the focused charge is in this deal). */
+/** Whether the docked cards show the Show on map note (the focused charge is in this deal and still in the deck). */
 const focusShown = (payload: HouseChargesPayload, focusId: string | undefined): boolean =>
-  focusId !== undefined && payload.charges.some((charge) => charge.id === focusId);
+  focusId !== undefined && payload.charges.some((charge) => charge.id === focusId && houseChargeInDeck(payload, charge));
 
 /**
  * The cards at rest once the charges have been opened: the way back to them, with how many kept charges are held.
