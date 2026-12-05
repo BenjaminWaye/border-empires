@@ -224,5 +224,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "On phones Upgrade sits right under the growth bar, with its cost or what is missing beside it"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796510802393,
+    title: "One relic pointer at a time",
+    why: "Every rival relic off screen got its own pointer at the edge of the map, and on phones they stacked up over the land.",
+    changes: [
+      "Only the closest relic you have not looked at yet gets a pointer",
+      "The next one appears once you have brought that relic into view",
+      "The minimap still marks every relic"
+    ]
   }
 ];

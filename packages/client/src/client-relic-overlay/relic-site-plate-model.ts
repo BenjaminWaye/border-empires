@@ -91,3 +91,18 @@ export const mapPointPickArmed = (state: {
  * an edge tab is the only way to the off-screen site, so it does unless a map point is being picked.
  */
 export const relicPlatePassesTaps = (edgeTab: boolean, mapPointPicking: boolean): boolean => !edgeTab || mapPointPicking;
+
+export type EdgeTabCandidate = { readonly key: string; readonly distance: number };
+
+/**
+ * Which off-screen relic gets the one edge tab (player report 2026-12-05: three
+ * stacked tabs covered the map; the minimap already shows every site). The current tab stays while it is still waiting,
+ * so it does not jump as the camera moves; otherwise the nearest one takes it.
+ * The next appears once the player has brought this one on screen.
+ */
+export const pickEdgeTab = (candidates: readonly EdgeTabCandidate[], current: string | undefined): string | undefined => {
+  if (current && candidates.some((c) => c.key === current)) return current;
+  let best: EdgeTabCandidate | undefined;
+  for (const c of candidates) if (!best || c.distance < best.distance || (c.distance === best.distance && c.key < best.key)) best = c;
+  return best?.key;
+};

@@ -1,0 +1,63 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { RelicMapHint } from "@border-empires/shared";
+import type { ClientState } from "../client-state/client-state.js";
+import { setTrue3DRendererActive } from "../client-renderer-mode.js";
+import { pickEdgeTab } from "./relic-site-plate-model.js";
+import { createRelicSitePlates } from "./relic-site-plates.js";
+import { resetRelicSitesReachedForTest } from "./relic-site-reached.js";
+
+const wakes: RelicMapHint[] = [
+  { x: 300, y: 100, kind: "WAKE", ownerId: "far" },
+  { x: 140, y: 100, kind: "WAKE", ownerId: "near" },
+  { x: 100, y: 260, kind: "WAKE", ownerId: "mid" }
+];
+
+const stateWith = (hints: RelicMapHint[]): ClientState => ({
+  me: "me", meName: "Me", playerNames: new Map(), leaderboard: { overall: [], byTiles: [], byIncome: [], bySettledTiles: [], byTechs: [] }, playerColors: new Map(),
+  relicMapHints: new Map(hints.map((h) => [`${h.x},${h.y}`, h])), tiles: new Map(),
+  camX: 100, camY: 100, camSubX: 0, camSubY: 0,
+  authSessionReady: true, profileSetupRequired: false,
+  scoutDronePicking: { active: false }, marchOriginPicking: { active: false }, musterMarchTargeting: { active: false }
+}) as unknown as ClientState;
+
+beforeEach(() => { localStorage.clear(); resetRelicSitesReachedForTest(); });
+afterEach(() => { document.body.replaceChildren(); setTrue3DRendererActive(false); });
+
+// Regression (player report 2026-12-05): every unreached rival relic got its own edge tab and
+// the stacked tabs covered the map. One tab shows, for the closest; the minimap shows the rest.
+describe("relic edge tabs", () => {
+  for (const three of [false, true]) {
+    it(`show only the closest off-screen relic, then the next once it is reached (${three ? "true-3D" : "2D canvas"})`, () => {
+      setTrue3DRendererActive(three);
+      const host = document.createElement("div");
+      const canvas = document.createElement("canvas");
+      canvas.width = 400; canvas.height = 800;
+      canvas.getBoundingClientRect = () => ({ left: 0, top: 0, right: 400, bottom: 800, width: 400, height: 800, x: 0, y: 0, toJSON: () => ({}) });
+      host.append(canvas); document.body.append(host);
+      const state = stateWith(wakes);
+      const plates = createRelicSitePlates(canvas, state, { renderHud: () => {}, requestViewRefresh: () => {}, wrapX: (x) => x, wrapY: (y) => y });
+      let onScreen = "";
+      const projection = { size: 32, project: (x: number, y: number) => (`${x},${y}` === onScreen ? { sx: 200, sy: 400 } : { sx: -1e4, sy: -1e4 }) };
+      const tabs = (): string[] => [...host.querySelectorAll(".relic-plate.is-edge")].map((el) => el.getAttribute("aria-label") ?? "");
+      plates.render(projection, true);
+      expect(tabs()).toHaveLength(1);
+      expect(tabs()[0]).toContain("140, 100");
+      onScreen = "140,100"; plates.render(projection, true);
+      onScreen = ""; plates.render(projection, true);
+      expect(tabs()).toHaveLength(1);
+      expect(tabs()[0]).toContain("100, 260");
+      plates.dispose();
+    });
+  }
+});
+
+describe("pickEdgeTab", () => {
+  it("keeps the current tab while it still waits, else takes the nearest", () => {
+    const c = [{ key: "a", distance: 50 }, { key: "b", distance: 10 }];
+    expect(pickEdgeTab(c, undefined)).toBe("b");
+    expect(pickEdgeTab(c, "a")).toBe("a");
+    expect(pickEdgeTab(c, "gone")).toBe("b");
+    expect(pickEdgeTab([], "a")).toBeUndefined();
+  });
+});

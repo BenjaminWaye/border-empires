@@ -2,7 +2,8 @@
 // in signal range get a named plate on the map, in the town-plate style, in
 // place of the old light column and hollow square. A wake off screen keeps a
 // tab on the screen edge pointing at it until the player first brings the site
-// on screen (relic-site-reached.ts). The plates are DOM buttons over the
+// on screen (relic-site-reached.ts). Only one such tab shows at a time
+// (pickEdgeTab); the next waits until this one has been reached. The plates are DOM buttons over the
 // canvas placed through the frame's projection, so one layer serves the 2D
 // canvas and the true-3D renderer (isTrue3DRendererActive picks the anchor).
 // A plate on screen is a label only: taps pass through it to the tiles under
@@ -17,7 +18,7 @@ import { fallbackOwnerColor, resolveOwnerColor } from "../client-owner-colors/cl
 import { createSeparatedOwnerColor } from "../client-owner-colors/client-owner-color-separation.js";
 import { handleScoutPlanTap, scoutPlanTapStarts } from "../client-scout-drone/client-scout-drone-plan.js";
 import { RELIC_WAKE_FALLBACK_COLOR } from "./relic-map-hints.js";
-import { RELIC_EXPLAINER, edgeTabPoint, mapPointPickArmed, relicPlatePassesTaps, relicSitePlateFor, tilesFromCamera, wrappedDelta, type RelicSitePlate, type ScreenInsets } from "./relic-site-plate-model.js";
+import { RELIC_EXPLAINER, edgeTabPoint, pickEdgeTab, mapPointPickArmed, relicPlatePassesTaps, relicSitePlateFor, tilesFromCamera, wrappedDelta, type RelicSitePlate, type ScreenInsets } from "./relic-site-plate-model.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { markRelicSiteReached, relicSiteReached } from "./relic-site-reached.js";
 import "./relic-site-plates.css";
@@ -78,6 +79,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
   const closeOnMapPress = (): void => { openKey = undefined; };
   canvas.addEventListener("pointerdown", closeOnMapPress);
   let cardFor = "";
+  let edgeKey: string | undefined; // the one off-screen relic with an edge tab
   let explainerFor: string | undefined; // the site whose card has its "?" explanation open
   const ownerColor = createSeparatedOwnerColor((ownerId) => resolveOwnerColor(ownerId, state.playerColors, fallbackOwnerColor), () => state.me);
   const nameOf = (ownerId: string): string | undefined => playerDisplayNameForOwnerFromState(state, ownerId);
@@ -144,23 +146,34 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
       // Picking a map point: plates let taps through to the map and no card is open.
       const picking = mapPointPickArmed(state);
       if (picking) openKey = undefined;
+      const placed: { plate: RelicSitePlate; left: number; top: number; onScreen: boolean }[] = [];
+      const waiting: { key: string; distance: number }[] = [];
       for (const hint of live ? state.relicMapHints.values() : []) {
         const plate = relicSitePlateFor(hint, state.tiles.get(`${hint.x},${hint.y}`), state.me, nameOf);
         if (!plate) continue;
         const at = projection.project(plate.x, plate.y);
         const lift = three ? 8 : projection.size * 0.3;
-        let left = at.sx * scaleX, top = (at.sy - lift) * scaleY;
+        const left = at.sx * scaleX, top = (at.sy - lift) * scaleY;
         const onScreen = Number.isFinite(left) && Number.isFinite(top) && left >= 0 && top >= 0 && left <= bounds.width && top <= bounds.height;
+        if (onScreen && plate.kind === "WAKE" && plate.ownerId) markRelicSiteReached(plate.ownerId, plate.key);
+        // Only a rival's running relic not yet reached is worth a tab.
+        else if (!onScreen && (plate.kind !== "WAKE" || !plate.ownerId || relicSiteReached(plate.ownerId, plate.key))) continue;
+        if (!onScreen) waiting.push({ key: plate.key, distance: tilesFromCamera(state.camX, state.camY, plate.x, plate.y) });
+        placed.push({ plate, left, top, onScreen });
+      }
+      edgeKey = pickEdgeTab(waiting, edgeKey);
+      for (const { plate, onScreen, ...at } of placed) {
+        let { left, top } = at;
         let edge: ReturnType<typeof edgeTabPoint>;
         if (!onScreen) {
-          // Only a rival's running relic is worth a tab; the direction comes from the world, which both renderers keep north-up.
-          if (plate.kind !== "WAKE" || !plate.ownerId || relicSiteReached(plate.ownerId, plate.key)) continue;
+          // One tab at a time; the direction comes from the world, which both renderers keep north-up.
+          if (plate.key !== edgeKey) continue;
           const dx = wrappedDelta(state.camX, plate.x, WORLD_WIDTH), dy = wrappedDelta(state.camY, plate.y, WORLD_HEIGHT);
           const len = Math.max(1e-6, Math.hypot(dx, dy));
           edge = edgeTabPoint(bounds.width / 2 + (dx / len) * 1e5, bounds.height / 2 + (dy / len) * 1e5, bounds.width, bounds.height, EDGE_INSETS);
           if (!edge) continue;
           left = edge.x; top = edge.y;
-        } else if (plate.kind === "WAKE" && plate.ownerId) markRelicSiteReached(plate.ownerId, plate.key);
+        }
         shown.add(plate.key);
         let entry = buttons.get(plate.key);
         if (!entry) {
