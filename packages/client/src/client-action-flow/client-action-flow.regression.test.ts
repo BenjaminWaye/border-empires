@@ -202,7 +202,7 @@ describe("client action flow regressions", () => {
     // the server's claim-continuation tail reads too: it's the single source
     // of truth for which side dispatches a queued build, so the two can't
     // drift back into both firing (or neither).
-    expect(source).toContain("processAutoBuilds(state, triggerBuildForStructureType)");
+    expect(source).toContain("processAutoBuilds(state, triggerBuildForStructureType, { pushFeed })");
     const state = createInitialState();
     state.me = "me";
     for (const [x, type] of [[1, "HYDROGARDEN"], [2, "HYDROWORKS"], [3, "MANUFACTORY"]] as const) {
