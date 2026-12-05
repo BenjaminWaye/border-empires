@@ -153,6 +153,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.05",
+    createdAt: 1796502444872,
+    title: "Hills sit smoothly in the fog",
+    why: "Remembered hills under the 3D fog showed as flat patches with hard outlines wherever they rose through the mist.",
+    changes: [
+      "Hill tops in fogged land blend into the mist around them",
+      "No more pale and dark outlines round hills in remembered land"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
     createdAt: 1796501184704,
     title: "Click around the minimap",
     why: "A click on the minimap opened the world map instead of moving the view.",
