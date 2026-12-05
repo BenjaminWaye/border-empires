@@ -161,5 +161,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Titanium and Thunder Bastions still need their own tech, researched or installed",
       "AI Houses with Fortification Patterns now build Forts too"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796502444872,
+    title: "Hills sit smoothly in the fog",
+    why: "Remembered hills under the 3D fog showed as flat patches with hard outlines wherever they rose through the mist.",
+    changes: [
+      "Hill tops in fogged land blend into the mist around them",
+      "No more pale and dark outlines round hills in remembered land"
+    ]
   }
 ];
