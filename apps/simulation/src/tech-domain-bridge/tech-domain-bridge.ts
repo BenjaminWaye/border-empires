@@ -205,7 +205,7 @@ export {
 } from "./tech-resource-reveal.js";
 
 export const multiplicativeEffectForPlayer = (
-  player: Pick<DomainPlayer, "techIds" | "domainIds">,
+  player: { techIds: Iterable<string>; domainIds?: Iterable<string> | undefined },
   effectKey: string
 ): number => {
   let multiplier = 1;

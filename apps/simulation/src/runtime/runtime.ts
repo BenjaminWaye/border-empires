@@ -1827,7 +1827,7 @@ export class SimulationRuntime {
       ownedTiles: this.tileKeySetToTiles(this.summaryForPlayer(playerId).territoryTileKeys),
       locks: this.state.locksByTile.values(), dockLinks: this.state.dockLinksByDockTileKey,
       playerId, points: player?.points ?? 0, manpower: player?.manpower ?? 0, frontierTileCount: this.summaryForPlayer(playerId).frontierTileKeys.size,
-      clientSeq, issuedAt, sessionPrefix });
+      pricing: { techIds: player?.techIds, domainIds: player?.domainIds }, clientSeq, issuedAt, sessionPrefix });
   }
 
   explainNextAutomationCommand(
