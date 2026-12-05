@@ -16,8 +16,10 @@ import { ADVANCE_MAX_RANGE_TILES } from "./muster-auto-fire-shared.js";
  *
  * Barbarians keep a flag up because ADVANCE does attack them (see
  * scanAdvanceCandidates), so the flag is still spending its manpower. The AI
- * never plants a flag against barbarians, so this doesn't cause a
- * disband/re-plant cycle: the flag just stays until they are cleared.
+ * plants a flag against barbarians only while an Insurgent attack has no flag
+ * in range to fund it (utility-dispatch.ts, unfundedInsurgentAttack), and this
+ * keeps that flag up while barbarians remain, so there is no disband/re-plant
+ * cycle: the flag stays until they are cleared.
  *
  * Walks the same ground as scanAdvanceCandidates (the flag owner's connected
  * land, dock and aether-bridge links as one hop, capped at

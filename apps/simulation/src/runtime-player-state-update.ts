@@ -1,9 +1,10 @@
 import { nextManpowerBatchAmount } from "./runtime-manpower.js";
 import { developmentProcessLimitForPlayer } from "./development-process-limit.js";
-import { afcExpandPricingFrontierCount, empireIntegrity, expandManpowerCostForFrontierCount, instantGarrisonsRemaining, autoSettlePrefsForOutput, type ResourceSlotSources } from "@border-empires/shared";
+import { empireIntegrity, instantGarrisonsRemaining, autoSettlePrefsForOutput, type ResourceSlotSources } from "@border-empires/shared";
 import type { ManpowerBreakdown } from "@border-empires/sim-protocol";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
-import { buildModBreakdownForPlayer, multiplicativeEffectForPlayer, recomputeMods } from "./tech-domain-bridge/tech-domain-bridge.js";
+import { buildModBreakdownForPlayer, recomputeMods } from "./tech-domain-bridge/tech-domain-bridge.js";
+import { expandManpowerPriceForPlayer } from "./expand-manpower-price/expand-manpower-price.js";
 import { settleManpowerCostFor } from "./runtime-settlement-rules.js";
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { computeEmpireStorageCap, type EmpireStorageCap } from "./runtime-empire-storage.js";
@@ -118,7 +119,7 @@ export function emitPlayerStateUpdate(
       manpowerRegenPerMinute: context.playerManpowerRegenPerMinute(player),
       nextManpowerBatchAmount: nextManpowerBatchAmount(player, context.playerManpowerCap(player), context.playerManpowerRegenPerMinute(player)),
       // EXPAND's current price, so the client's menus and pre-checks match what the sim will charge.
-      expandManpowerCost: expandManpowerCostForFrontierCount(afcExpandPricingFrontierCount(summary.frontierTileKeys.size, multiplicativeEffectForPlayer(player, "expandFrontierCountMult"))),
+      expandManpowerCost: expandManpowerPriceForPlayer(player, summary.frontierTileKeys.size),
       settleManpowerCost: settleManpowerCostFor(player),
       // Free (0 ms) garrisons left of the first INSTANT_GARRISON_COUNT, so the client predicts the right time.
       instantGarrisonsRemaining: instantGarrisonsRemaining(player.lifetimeGarrisons),

@@ -48,7 +48,7 @@ const attackVeto = (inp: DecisionInputs, ctx: WaitContext): string | undefined =
 
 const musterVeto = (inp: DecisionInputs, ctx: WaitContext): string | undefined => {
   if (!inp.musterReady) return "not_ready";
-  if (!inp.hasWeakEnemyBorder) return atPeace(inp, ctx) ? "neighbors_at_peace" : "no_weak_enemy_border";
+  if (!inp.hasWeakEnemyBorder && !inp.insurgentMusterNeeded) return atPeace(inp, ctx) ? "neighbors_at_peace" : "no_weak_enemy_border";
   if (inp.stalemated) return "stalemated";
   return undefined;
 };

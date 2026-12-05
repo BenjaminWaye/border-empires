@@ -58,6 +58,10 @@ export type DecisionInputs = {
   hasOnlyScoutExpand: boolean;
   hasWeakEnemyBorder: boolean;
   hasBarbTarget: boolean;
+  // An Insurgent tile is selected for attack but no own muster flag in range
+  // can pay for it. Insurgent attacks are muster-funded like any other, so
+  // MUSTER plants the flag that unblocks them (see insurgentMusterNeeded).
+  insurgentMusterNeeded: boolean;
   // Authoritative "can this class actually produce a command" gates — derived
   // directly from the same concrete candidate fields executeClass() checks
   // (see utility-dispatch.ts's buildDecisionInputs). Without these, EXPAND/
@@ -224,11 +228,10 @@ const scoreAttack = (inp: DecisionInputs): number => {
     // scoring ATTACK high with nothing to actually execute.
     boolVeto(inp.hasAnyAttackCandidate),
     // Defer to the MUSTER class ONLY when muster can actually engage — i.e. it
-    // has a weak enemy-*player* border to advance on. MUSTER never handles
-    // barbarian fronts, so a barbarian-only front with muster ready must stay
-    // with ATTACK; otherwise both classes veto and the AI deadlocks into
-    // wait_and_recover (ATTACK says "muster handles it", MUSTER says "not my
-    // target").
+    // has a weak enemy-*player* border to advance on. A barbarian-only front
+    // stays with ATTACK (otherwise both classes veto and the AI deadlocks into
+    // wait_and_recover); MUSTER only plants a flag there while the barbarian
+    // attack is unfunded, which already vetoes ATTACK via hasAnyAttackCandidate.
     boolVeto(!(inp.musterReady && inp.hasWeakEnemyBorder)),
     // Barbarian attacks don't require BREAK posture — WAR and plain
     // barbarian targets both bypass it.
@@ -243,7 +246,7 @@ const scoreAttack = (inp: DecisionInputs): number => {
 const scoreMuster = (inp: DecisionInputs): number => {
   const base = scoreConsiderations([
     boolVeto(inp.musterReady),
-    boolVeto(inp.hasWeakEnemyBorder),
+    boolVeto(inp.hasWeakEnemyBorder || inp.insurgentMusterNeeded),
     boolVeto(!inp.stalemated),
     logistic(inp.pressureAttackScore, 120, 0.015)
   ]);
