@@ -132,6 +132,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.05",
+    createdAt: 1796496964810,
+    title: "Scout drones fly over rival land",
+    why: "A rival's border turned the drone back, so the land you most wanted to see was the one place it could not go.",
+    changes: [
+      "Your scout drone now flies over any House's land and shows what is there",
+      "Each House it crosses is told foreign scouts were sighted over its land",
+      "Only unclaimed and Insurgent towns give back a drone charge when found, not towns another House holds"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
     createdAt: 1796497833309,
     title: "3D runs cooler",
     why: "The 3D map redrew at the screen's full refresh rate, 144 or more times a second on fast screens, even with nothing moving, so laptops ran hot.",

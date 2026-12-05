@@ -163,13 +163,15 @@ describe("scout drone runtime", () => {
     expect(flight.blockedByPlayerId).toBeUndefined();
   });
 
-  it("is turned back at a rival border, alerting the rival once per cooldown", () => {
+  it("flies over a rival's land, alerting the rival once per cooldown", () => {
     const rivalWall = [8, 9, 10, 11].map((y) => land(8, y, { ownerId: "rival" }));
     const h = harness([...homeRow(), ...rivalWall]);
     h.explore(15, 10, "me", "c1");
     const flight = h.runtime.flightFor("me")!;
-    expect(flight).toMatchObject({ endReason: "BLOCKED", blockedByPlayerId: "rival", blockedAtX: 8 });
-    h.advanceTo(flight.steps[flight.turnIndex]!.at);
+    expect(flight).toMatchObject({ endReason: "TARGET", targetX: 15 });
+    expect(flight).not.toHaveProperty("blockedByPlayerId");
+    expect(h.messages.some((m) => m.playerId === "rival")).toBe(false);
+    h.advanceTo(flight.steps.find((step) => step.x === 8)!.at);
     expect(lastPayload(h, "rival")).toMatchObject({ type: "SCOUT_SIGHTED", scoutPlayerId: "me", x: 8, y: 10 });
     expect(h.impacts.at(-1)).toMatchObject({ kind: "SCOUT_SIGHTED", playerId: "rival", scoutPlayerId: "me" });
     h.advanceTo(flight.landsAt);
@@ -218,16 +220,15 @@ describe("scout drone runtime", () => {
 
   // Playtest Run 5: own land touching a rival's, fog past it. The drone flew to the border over home
   // ground only and came back with nothing, or Go was refused with "explore past your own land".
-  it("refuses a route a seen rival border blocks before any open tile, spending no charge", () => {
+  it("launches over rival land right past home instead of refusing the route", () => {
     const h = harness([...homeRow(), land(5, 10, { ownerId: "rival" })]);
-    h.explore(9, 10, "me", "blocked");
-    expect(h.events.at(-1)).toMatchObject({ eventType: "COMMAND_REJECTED", code: "SCOUT_BORDER_BLOCKED", message: "a rival border blocks the way" });
-    expect(h.runtime.flightFor("me")).toBeUndefined();
-    h.runtime.sendTo("me");
-    expect(lastPayload(h).charges?.usedAt).toEqual([]);
+    h.explore(9, 10, "me", "past-rival");
+    expect(h.events.at(-1)).toMatchObject({ eventType: "COMMAND_RESOLVED", commandId: "past-rival" });
+    expect(h.runtime.flightFor("me")).toMatchObject({ endReason: "TARGET", targetX: 9 });
+    expect(lastPayload(h).charges?.usedAt).toHaveLength(1);
   });
 
-  it("turns back early when a rival claims a tile on its path mid-flight, alerting that rival", () => {
+  it("flies on over a tile a rival claims mid-flight, alerting that rival", () => {
     const h = harness(homeRow());
     h.explore(12, 10, "me", "c1");
     const planned = h.runtime.flightFor("me")!;
@@ -235,15 +236,11 @@ describe("scout drone runtime", () => {
     // The rival claims (8, 10) while the drone is still over its own land.
     h.tiles.set("8,10", land(8, 10, { ownerId: "rival" }));
     h.advanceTo(planned.steps.find((step) => step.x === 8)!.at);
-    const turned = h.runtime.flightFor("me")!;
-    expect(turned).toMatchObject({ endReason: "BLOCKED", blockedByPlayerId: "rival", blockedAtX: 8 });
-    expect(turned.steps[turned.turnIndex]!.x).toBe(7);
-    expect(turned.landsAt).toBeLessThan(planned.landsAt);
-    expect(lastPayload(h).flight?.endReason).toBe("BLOCKED");
-    expect(lastPayload(h, "rival")).toMatchObject({ type: "SCOUT_SIGHTED", scoutPlayerId: "me", x: 8 });
-    h.advanceTo(turned.landsAt);
+    expect(h.runtime.flightFor("me")).toBe(planned);
+    expect(lastPayload(h, "rival")).toMatchObject({ type: "SCOUT_SIGHTED", scoutPlayerId: "me", x: 8, y: 10 });
+    h.advanceTo(planned.landsAt);
     expect(h.runtime.flightFor("me")).toBeUndefined();
-    expect(lastPayload(h).report).toMatchObject({ blockedByPlayerId: "rival" });
+    expect(lastPayload(h).report).not.toHaveProperty("blockedByPlayerId");
   });
 
   it("logs empty or back-to-back reports to the shared Activity log at most once per interval", () => {
@@ -362,14 +359,14 @@ describe("scout drone runtime", () => {
       expect(lastPayload(h)).toMatchObject({ flight: null, charges: { max: SCOUT_DRONE_MAX_CHARGES, usedAt: [1_000, 1_000, 1_000] } });
     });
 
-    it("charges only for the stops a route cut short at a rival border reaches", () => {
+    it("charges every stop of a route that crosses a rival's land, since it reaches them all", () => {
       const rivalWall = [8, 9, 10, 11].map((y) => land(8, y, { ownerId: "rival" }));
       const h = harness([...homeRow(), ...rivalWall]);
       h.exploreRoute([{ x: 7, y: 10 }, { x: 12, y: 10 }, { x: 12, y: 16 }]);
       const flight = h.runtime.flightFor("me")!;
-      expect(flight.endReason).toBe("BLOCKED");
-      expect(flight.waypoints).toHaveLength(2);
-      expect(chargesOf(h)).toHaveLength(2);
+      expect(flight.endReason).toBe("TARGET");
+      expect(flight.waypoints).toHaveLength(3);
+      expect(chargesOf(h)).toHaveLength(3);
     });
 
     it("refuses more stops than charges left, then flies again once they refill", () => {
@@ -455,7 +452,7 @@ describe("scout drone runtime", () => {
       expect(lastPayload(h).report).toMatchObject({ towns: 1, targetX: 10, targetY: 20 });
     });
 
-    it("goes round a rival claim on its way home, without alerting the rival", () => {
+    it("flies home over a rival claim, alerting the rival", () => {
       const h = harness(homeRow());
       h.exploreRoute([{ x: 10, y: 10 }, { x: 10, y: 20 }]);
       const flight = h.runtime.flightFor("me")!;
@@ -463,13 +460,11 @@ describe("scout drone runtime", () => {
       const ahead = flight.steps[flight.turnIndex + 3]!;
       h.tiles.set(`${ahead.x},${ahead.y}`, land(ahead.x, ahead.y, { ownerId: "rival" }));
       h.advanceTo(ahead.at);
-      const rerouted = h.runtime.flightFor("me")!;
-      expect(rerouted).not.toBe(flight);
-      expect(rerouted.steps.some((step) => step.x === ahead.x && step.y === ahead.y)).toBe(false);
-      expect(rerouted.steps.at(-1)).toMatchObject({ x: 2, y: 10 });
-      h.advanceTo(rerouted.landsAt);
+      expect(h.runtime.flightFor("me")).toBe(flight);
+      expect(lastPayload(h, "rival")).toMatchObject({ type: "SCOUT_SIGHTED", scoutPlayerId: "me", x: ahead.x, y: ahead.y });
+      h.advanceTo(flight.landsAt);
       expect(h.runtime.flightFor("me")).toBeUndefined();
-      expect(h.messages.some((m) => m.playerId === "rival")).toBe(false);
+      expect(h.runtime.gauge().homeReroutes).toBe(0);
     });
   });
 });

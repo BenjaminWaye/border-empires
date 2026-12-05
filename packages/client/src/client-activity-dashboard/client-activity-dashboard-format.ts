@@ -114,7 +114,7 @@ export const activityCardText = (card: PersonalActivityCard, playerId: string, p
   if (card.kind === "MUSTER_CAPTURED" || card.kind === "MUSTER_LOST") return musterCardText(card, playerNames);
   if (card.kind === "BUILDING_COMPLETED") return buildingCardText(card);
   if (card.kind === "SCOUT_REPORT") return scoutReportCardText(card, playerNames);
-  if (card.kind === "SCOUT_SIGHTED") return `Foreign scouts sighted at your border: ${nameOf(card.scoutPlayerId, playerNames)}`;
+  if (card.kind === "SCOUT_SIGHTED") return `Foreign scouts sighted over your land: ${nameOf(card.scoutPlayerId, playerNames)}`;
   if (card.kind === "DIPLOMACY") return diplomacyCardText(card, playerId, playerNames, nowMs);
   if (card.kind === "SUPPLY_ENDED") return supplyEndedCardText(card, playerId, playerNames);
   if (card.kind === "TRUNCATION_NOTE") return `${card.hiddenCount} smaller event${card.hiddenCount === 1 ? "" : "s"} not shown`;
