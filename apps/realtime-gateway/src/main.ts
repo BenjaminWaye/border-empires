@@ -1,4 +1,5 @@
 import { createRealtimeGatewayApp } from "./gateway-app/gateway-app.js";
+import { assertHostedGalaxyCreditKey } from "./hosted-galaxy-credit/hosted-galaxy-credit-route.js";
 import { assertHostedSectorTicketKey } from "./hosted-sector/hosted-sector-ticket.js";
 import { parseRealtimeGatewayRuntimeEnv } from "./runtime-env/runtime-env.js";
 import { startDailyActivityDigestPoll } from "./daily-activity-digest/daily-activity-digest-poll.js";
@@ -8,6 +9,7 @@ import { warmGatewaySeedWorld } from "./seed-world-warmup/seed-world-warmup.js";
 const runtimeEnv = parseRealtimeGatewayRuntimeEnv(process.env);
 warmGatewaySeedWorld(runtimeEnv.simulationSeedProfile); // never on the first login (seed-world-warmup.ts)
 await assertHostedSectorTicketKey(runtimeEnv.hostedSector);
+await assertHostedGalaxyCreditKey(runtimeEnv.hostedGalaxyCreditPublicKey);
 const gateway = await createRealtimeGatewayApp({
   host: runtimeEnv.host,
   port: runtimeEnv.port,
@@ -23,6 +25,7 @@ const gateway = await createRealtimeGatewayApp({
   ...(runtimeEnv.adminEmail ? { adminEmail: runtimeEnv.adminEmail } : {}),
   ...(runtimeEnv.aiPlayerCount ? { aiPlayerCount: runtimeEnv.aiPlayerCount } : {}),
   ...(runtimeEnv.hostedSector ? { hostedSector: runtimeEnv.hostedSector } : {}),
+  ...(runtimeEnv.hostedGalaxyCreditPublicKey ? { hostedGalaxyCreditPublicKey: runtimeEnv.hostedGalaxyCreditPublicKey } : {}),
   emailAlerts: runtimeEnv.emailAlerts
 });
 

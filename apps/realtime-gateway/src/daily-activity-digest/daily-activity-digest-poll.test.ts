@@ -85,4 +85,43 @@ describe("startDailyActivityDigestPoll", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     poll.stop();
   });
+  it("runs the sinks with the day's activity even when there is no Slack webhook", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(activityResponse), { status: 200 }));
+    const sink = vi.fn(async () => undefined);
+    let firedFn: (() => void) | undefined;
+    const poll = startDailyActivityDigestPoll({
+      getBaseUrl: () => "http://127.0.0.1:1",
+      sinks: [sink],
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      scheduleTimeout: (fn) => {
+        firedFn = fn;
+        return 0 as unknown as ReturnType<typeof setTimeout>;
+      }
+    });
+    firedFn!();
+    await vi.waitFor(() => expect(sink).toHaveBeenCalledWith(expect.objectContaining({ generatedAt: activityResponse.generatedAt })));
+    poll.stop();
+  });
+
+  it("still runs the sinks when the Slack post throws", async () => {
+    const fetchImpl = vi.fn(async (url: string) => {
+      if (url === "http://127.0.0.1:1/api/activity") return new Response(JSON.stringify(activityResponse), { status: 200 });
+      throw new Error("slack down");
+    });
+    const sink = vi.fn(async () => undefined);
+    let firedFn: (() => void) | undefined;
+    const poll = startDailyActivityDigestPoll({
+      getBaseUrl: () => "http://127.0.0.1:1",
+      webhookUrl: "https://hooks.example/webhook",
+      sinks: [sink],
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      scheduleTimeout: (fn) => {
+        firedFn = fn;
+        return 0 as unknown as ReturnType<typeof setTimeout>;
+      }
+    });
+    firedFn!();
+    await vi.waitFor(() => expect(sink).toHaveBeenCalledTimes(1));
+    poll.stop();
+  });
 });

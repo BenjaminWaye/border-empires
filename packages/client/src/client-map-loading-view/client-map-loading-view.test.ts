@@ -271,6 +271,15 @@ describe("buildMapLoadingView", () => {
 });
 
 describe("isMapLoadingOverlayActive", () => {
+  // Regression (playtest run 6, 2026-12-02, pt-optimiser): a knocked-out House gets no chunks, so the overlay
+  // sat at "chunks 0" and timed out to "Map sync stalled" over the "Your empire fell" card.
+  it("steps aside for a House the server says has no land", () => {
+    const base = { connection: "initialized" as const, firstChunkAt: 0, hasEverInitialized: true, disconnectedSince: 0, seasonPending: false, needsSeasonJoin: false, joinSeasonOverlayOpen: false };
+    expect(isMapLoadingOverlayActive({ ...base, houseLandless: true }, 60_000)).toBe(false);
+    expect(isMapLoadingOverlayActive({ ...base, houseLandless: false }, 60_000)).toBe(true);
+    expect(isMapLoadingOverlayActive({ ...base, connection: "connecting", houseLandless: true }, 60_000)).toBe(true);
+  });
+
   it("shows immediately on the very first boot, even with no disconnect recorded", () => {
     const active = isMapLoadingOverlayActive(
       { connection: "connecting", firstChunkAt: 0, hasEverInitialized: false, disconnectedSince: 0, seasonPending: false, needsSeasonJoin: false, joinSeasonOverlayOpen: false },

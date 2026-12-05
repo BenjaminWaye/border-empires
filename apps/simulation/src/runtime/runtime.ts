@@ -144,7 +144,7 @@ import { refreshResourceSlotCachesForPlayer as refreshResourceSlotCachesForPlaye
 import { foodDormantEconomicStructureKeysFromDormancy } from "../snapshot-economy-helpers.js";
 import { flushRadiusYieldRefresh } from "../radius-yield-refresh/radius-yield-refresh.js";
 import { createRuntimeVisibilityCoverage } from "./runtime-visibility-coverage-factory.js";
-import { type FogMemory, createRuntimeExploredTilesStore, restoreRuntimeSnapshotSidecars, runtimeSnapshotSidecarExports } from "./runtime-snapshot-sidecars.js";
+import { type FogMemory, fogMemoryForPlayer, createRuntimeExploredTilesStore, restoreRuntimeSnapshotSidecars, runtimeSnapshotSidecarExports } from "./runtime-snapshot-sidecars.js";
 import { createVisionFootprintTableForRuntime } from "../vision-footprint-table.js";
 import { VisionTransitionAccumulator } from "../runtime-vision-transition.js";
 import type { PlannerPlayerView, PlannerTileView, PlannerWorldView } from "../ai/planner-world-view.js";
@@ -461,8 +461,7 @@ import {
 } from "../runtime-lock-resolution.js";
 import {
   consumeOriginMuster as consumeOriginMusterImpl,
-  requiredMusterForTarget as requiredMusterForTargetImpl,
-  type RuntimeCombatResolutionContext
+  requiredMusterForTarget as requiredMusterForTargetImpl
 } from "../runtime-combat-resolution.js";
 import { handleFrontierCommandImpl, type FrontierCommandResult, type RuntimeFrontierCommandContext } from "../runtime-frontier-command.js";
 import { campMarchBroadcaster } from "../planetary-defense-camps/camp-march.js";
@@ -658,7 +657,7 @@ export class SimulationRuntime {
   // Explore scout drones (scout-drone/scout-drone-runtime.ts): in memory only, a restart docks any drone in the air.
   private readonly scoutDrones = createScoutDroneRuntime({ now: () => this.now(), worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, tiles: () => this.state.tiles, players: () => this.state.players,
     afcTileKeys: (playerId) => this.summaryForPlayer(playerId).ownedAfcTileKeys, reachOwnerAt: (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y), isVisible: (playerId, x, y) => this.state.visibilityCoverage.isVisible(playerId, `${x},${y}`), visibilityCoverage: () => this.state.visibilityCoverage, visionTransitionCallbacks: () => this.visionTransitions.callbacks,
-    emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event), isPlayerSubscribed: (id) => this.isPlayerSubscribed?.(id) ?? true, isExplored: (pid, x, y) => this.exploredTiles.isExplored(pid, x, y), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command), liveCampKeys: () => this.planetaryDefenseCamps.liveCampIds() });
+    emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event), isPlayerSubscribed: (id) => this.isPlayerSubscribed?.(id) ?? true, isExplored: (pid, x, y) => this.exploredTiles.isExplored(pid, x, y), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command), liveCampKeys: () => this.planetaryDefenseCamps.liveCampIds(), isLanding: (pid) => this.pendingRespawnNoticeByPlayerId.has(pid) });
   // Change-driven REACH_UPDATE push bookkeeping — see runtime-reach-update.ts.
   private readonly reachUpdateState: ReachUpdateState = createReachUpdateState(Date.now()); private readonly reachContestedDirtyState: ReachChangedTilesDirtyState = createReachChangedTilesDirtyState(); // changed-reach-tile TILE_DELTA_BATCH dirty set, see runtime-reach-contested-tiles.ts
   private frontierAutoHealQueue: FrontierAutoHealQueue = createFrontierAutoHealQueue(); // deadline-ordered; derived state, rebuilt at hydration, never snapshotted -- see runtime-frontier-auto-heal.ts
@@ -788,7 +787,7 @@ export class SimulationRuntime {
       dockLinksByDockTileKey: initDockLinksByDockTileKey,
       dockNetworkComponentByTileKey: buildDockNetworkComponentByTileKey(initDockLinksByDockTileKey),
       locksByTile: createLocksFromInitialState(options.initialState),
-      visibilityCoverage: createRuntimeVisibilityCoverage({ players: () => this.state.players, summaryForPlayer: (id) => this.summaryForPlayer(id), footprintTable: this.visionFootprintTable, onFirstSeen: (viewerId, key) => this.exploredTiles.markKey(viewerId, key), onCoverageEdge: this.planetaryDefenseCamps.onCoverageEdge })
+      visibilityCoverage: createRuntimeVisibilityCoverage({ players: () => this.state.players, summaryForPlayer: (id) => this.summaryForPlayer(id), footprintTable: this.visionFootprintTable, onFirstSeen: (viewerId, key) => this.scoutDrones.onTileSighted(viewerId, key, this.exploredTiles.markKey(viewerId, key)), onCoverageEdge: this.planetaryDefenseCamps.onCoverageEdge })
     });
     if (this.afcUpgradeRuleset) for (const player of this.state.players.values()) player.afcUpgradeRuleset = this.afcUpgradeRuleset;
     this.siphonModeLifecycle = new SiphonModeLifecycle({ tiles: this.state.tiles, now: () => this.now(), replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile), emitEvent: (event) => this.emitEvent(event), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
@@ -1828,7 +1827,7 @@ export class SimulationRuntime {
       ownedTiles: this.tileKeySetToTiles(this.summaryForPlayer(playerId).territoryTileKeys),
       locks: this.state.locksByTile.values(), dockLinks: this.state.dockLinksByDockTileKey,
       playerId, points: player?.points ?? 0, manpower: player?.manpower ?? 0, frontierTileCount: this.summaryForPlayer(playerId).frontierTileKeys.size,
-      clientSeq, issuedAt, sessionPrefix });
+      pricing: { techIds: player?.techIds, domainIds: player?.domainIds }, clientSeq, issuedAt, sessionPrefix });
   }
 
   explainNextAutomationCommand(
@@ -1926,7 +1925,7 @@ export class SimulationRuntime {
     };
   }
 
-  fogMemoryFor(playerId: string): FogMemory { return { exploredTiles: this.exploredTiles.encodedFor(playerId), lostTiles: this.activityLogs.lostTilesOf(playerId) }; } // sent on subscribe (simulation-service.ts, subscribe-player-reply.ts)
+  fogMemoryFor(playerId: string): FogMemory { return fogMemoryForPlayer({ exploredTiles: this.exploredTiles, activityLogs: this.activityLogs, playerSummaries: this.playerSummaries, causes: this.playerStateUpdateContext() }, playerId); } // per subscribe reply (simulation-service.ts)
   exportSnapshotSections(): SimulationSnapshotSections {
     return snapshotSectionsForRuntime(this.exportContext());
   }
@@ -2458,6 +2457,8 @@ export class SimulationRuntime {
       players: this.state.players,
       mapHintsForPlayer: id => playerMapHints({ player: this.state.players.get(id), tiles: this.state.tiles, summaryForPlayer: pid => this.summaryForPlayer(pid), relicIndex: this.relicMapHintIndex, neutralTileKeys: this.neutralBeaconTileKeys, isExplored: (pid, x, y) => this.exploredTiles.isExplored(pid, x, y), campLeadFor: (pid) => this.scoutDrones.campLeadFor(pid) }), exploredCountForPlayer: (pid) => this.exploredTiles.exploredCount(pid), now: () => this.now(),
       lastEmittedStorageCapByPlayer: this.lastEmittedStorageCapByPlayer,
+      pendingRespawnNoticeFor: (id) => this.pendingRespawnNoticeByPlayerId.get(id),
+      topCaptorOf: (id) => this.activityLogs.topCaptorOf(id),
       hasActiveOwnedAfc: id => [...this.summaryForPlayer(id).ownedAfcTileKeys].some(key => this.state.tiles.get(key)?.afc?.status === "active"),
       applyManpowerRegen: (player) => this.applyManpowerRegen(player),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
@@ -3094,11 +3095,7 @@ export class SimulationRuntime {
    * muster during accumulation).
    */
   private consumeOriginMuster(originKey: string, playerId: string, amount: number): void {
-    consumeOriginMusterImpl(this.combatResolutionContext(), originKey, playerId, amount);
-  }
-
-  private combatResolutionContext(): RuntimeCombatResolutionContext {
-    return this.watchtowerRevealContext();
+    consumeOriginMusterImpl(this.watchtowerRevealContext(), originKey, playerId, amount);
   }
 
   private respawnIfEliminated(playerId: string, commandId: string): void { respawnIfEliminatedImpl(this.respawnContext(), playerId, commandId); }

@@ -249,3 +249,14 @@ export const captureTimersRunningDrains =
     }
     captured.push({ delayMs, task });
   };
+
+/**
+ * Records `playerIds` as met on the sender's profile for the INIT's season, as the
+ * client does on sight: offers to a House not met are refused (diplomacy-contact-gate.ts).
+ */
+export const meetHouses = async (socket: BufferedSocket, init: Record<string, unknown>, playerIds: string[]): Promise<void> => {
+  const seasonId = (init as { config?: { season?: { seasonId?: string } } }).config?.season?.seasonId;
+  if (init.type !== "INIT" || !seasonId) throw new Error(`expected an INIT with a season id, got ${String(init.type)}`);
+  socket.socket.send(JSON.stringify({ type: "SET_HINT_STATE", metPlayerIds: playerIds, metPlayersSeasonId: seasonId }));
+  await nextTypedMessage(socket, "met houses saved", "HINT_STATE_SET");
+};

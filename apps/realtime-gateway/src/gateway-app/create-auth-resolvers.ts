@@ -28,7 +28,7 @@ const TOKEN_REJECTED: LoginRejection = { type: "ERROR", code: "AUTH_FAIL", messa
 const TICKET_REJECTED: LoginRejection = { type: "ERROR", code: "SECTOR_TICKET_REJECTED", message: "This sector is private. Open it from My sectors to enter." };
 
 export const createAuthResolvers = (deps: AuthResolverDeps): {
-  /** WebSocket login. On a hosted sector the account must also hold a valid membership ticket. */
+  /** WebSocket login. On a private hosted sector the account must also hold a valid membership ticket. */
   resolveLogin: (token: string, sectorTicket?: string) => Promise<{ identity: GatewayResolvedIdentity } | { error: LoginRejection }>;
   resolveHttpBearerIdentity: (header: string | undefined) => Promise<ResolvedGatewayAuthBinding | undefined>;
 } => {
@@ -49,7 +49,8 @@ export const createAuthResolvers = (deps: AuthResolverDeps): {
       return identity;
     }
   });
-  const verifyTicket = deps.options.hostedSector
+  // An open hosted sector asks for no ticket: anyone may land there, guests included.
+  const verifyTicket = deps.options.hostedSector && !deps.options.hostedSector.open
     ? createHostedSectorTicketVerifier(deps.options.hostedSector, deps.options.now ? { now: deps.options.now } : {})
     : undefined;
   const resolveLogin = async (token: string, sectorTicket?: string): Promise<{ identity: GatewayResolvedIdentity } | { error: LoginRejection }> => {

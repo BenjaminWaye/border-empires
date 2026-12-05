@@ -44,7 +44,8 @@ export interface ServerProvider {
    * Requests a server for the sector. Must be safe to repeat: a second call
    * for the same sector id returns the existing server instead of a new one.
    */
-  createServer(input: { sectorId: string; options: HostedSectorOptions }): Promise<{ serverRef: string; hostname: string }>;
+  /** `visibility: "open"` makes a server anyone may land on, guests included; absent is private (tickets only). */
+  createServer(input: { sectorId: string; options: HostedSectorOptions; visibility?: "open" }): Promise<{ serverRef: string; hostname: string }>;
   /** True once the sector's game server answers as healthy. */
   isHealthy(hostname: string): Promise<boolean>;
   /**
@@ -56,6 +57,12 @@ export interface ServerProvider {
   getContestStatus(hostname: string): Promise<{ ended: boolean; lastHumanVisitAt?: number }>;
   /** The sector server's public contest summary (GET /hq/summary), read before the server is deleted. */
   getContestSummary(hostname: string): Promise<unknown>;
+  /**
+   * The crowning with each House's account (GET /admin/hosted/crowning), for
+   * galaxy credit; undefined before there is one. Throws
+   * CrowningRouteMissingError when the server has no such route at all.
+   */
+  getCrowning(hostname: string): Promise<unknown>;
   /** Deletes the server and its DNS record. Must be safe to repeat. */
   deleteServer(serverRef: string): Promise<void>;
 }
@@ -80,7 +87,19 @@ export type HostingAlertKind =
   /** Results could not be read for RESULTS_EXPORT_GRACE_MS; the server was deleted without them. */
   | "results_export_abandoned"
   | "withdrawal"
-  | "payment_for_unknown_sector";
+  | "payment_for_unknown_sector"
+  /** An open sector's crowning could not be credited to the galaxy; the creditor keeps trying. */
+  | "galaxy_credit_failed"
+  /** The credit was still failing GALAXY_CREDIT_GRACE_MS after the look-around; the server was deleted without it. */
+  | "galaxy_credit_abandoned";
 
 /** Tells the owner. Must never throw. */
 export type HostingAlert = (kind: HostingAlertKind, details: Record<string, string | number>) => void;
+
+/** The sector server has no crowning route (a build from before it): it will never answer, so waiting is pointless. */
+export class CrowningRouteMissingError extends Error {
+  constructor(hostname: string) {
+    super(`crowning of ${hostname} answered 404 (no crowning route)`);
+    this.name = "CrowningRouteMissingError";
+  }
+}

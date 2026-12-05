@@ -9,8 +9,6 @@ import {
   FRONTIER_CLAIM_COST,
   MUSTER_ATTACK_COST,
   anonymizedEmpireNameForId,
-  afcExpandPricingFrontierCount,
-  expandManpowerCostForFrontierCount,
   frontierClaimDurationMsAt,
   isOpaquePlayerId
 } from "@border-empires/shared";
@@ -25,7 +23,8 @@ import { lockSourceFromSessionId } from "./runtime-types.js";
 import type { ActiveAetherBridgeView, LockRecord, LockedCombatResolution, RuntimePlayer } from "./runtime-types.js";
 import { isAetherBridgeCrossingTarget, isDockCrossingTarget, type DockCrossingOrigin } from "./runtime/runtime-crossing.js";
 import type { LockedCombatInput } from "./runtime-combat-support.js";
-import { additiveEffectForPlayer, multiplicativeEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
+import { additiveEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
+import { expandManpowerPriceForPlayer } from "./expand-manpower-price/expand-manpower-price.js";
 import { CombatLockIndex } from "./combat-lock-index/combat-lock-index.js";
 
 // Floor so a stacked attackResolveSpeedReduceMs effect (e.g. Steam Vanguard)
@@ -194,7 +193,7 @@ export const handleFrontierCommandImpl = (
   const expandClaimDurationMs = actionType === "EXPAND" ? frontierClaimDurationMsForCoords(to.x, to.y) : undefined;
   // Barbarians keep the flat base price so their walk/multiply pacing is unchanged.
   const expandManpowerCost = actionType === "EXPAND" && actor.id !== "barbarian-1"
-    ? expandManpowerCostForFrontierCount(afcExpandPricingFrontierCount(ctx.frontierTileCountForPlayer(actor.id), multiplicativeEffectForPlayer(actor, "expandFrontierCountMult")))
+    ? expandManpowerPriceForPlayer(actor, ctx.frontierTileCountForPlayer(actor.id))
     : undefined;
   const requiredMuster = actionType === "ATTACK"
     ? ctx.requiredMusterForTarget(to, actor.id)

@@ -1,5 +1,8 @@
-// A hosted sector is a private Sector Contest: only accounts the hosting
-// service has admitted may connect (docs/hosted-sectors-plan.md, section 7).
+// A hosted sector is a Sector Contest on its own server. A private one admits
+// only accounts the hosting service has admitted (docs/hosted-sectors-plan.md,
+// section 7). An open one, the default the host picks on the order form
+// (owner decision 2026-11-30), lets anyone land, guests on the web included,
+// so it checks no ticket (docs/sector-map-plan.md §8).
 //
 // The hosting service signs a short-lived ticket naming the sector and the
 // account. This server holds only the public key, keeps no member list and
@@ -12,6 +15,8 @@ export type HostedSectorConfig = {
   sectorId: string;
   /** Ed25519 public key: base64 of the SPKI DER (a PEM body on one line). */
   ticketPublicKey: string;
+  /** Anyone may connect, guests included: no ticket is asked for. Absent means private. */
+  open?: true;
 };
 
 export type HostedSectorTicketRejectReason = "missing_ticket" | "missing_account" | "invalid_ticket";
@@ -80,7 +85,9 @@ export const createHostedSectorTicketVerifier = (
 /**
  * Reads the hosted-sector settings. Unset HOSTED_SECTOR_ID means an ordinary
  * (public) server. A sector id without a key is a boot error: failing open
- * would turn a paid private sector into a public one.
+ * would turn a paid private sector into a public one. For the same reason
+ * HOSTED_SECTOR_VISIBILITY must be exactly "open" or "private" (unset is
+ * private); anything else stops the boot rather than guessing.
  */
 export const parseHostedSectorConfig = (env: NodeJS.ProcessEnv): HostedSectorConfig | undefined => {
   const sectorId = (env.HOSTED_SECTOR_ID ?? "").trim();
@@ -88,5 +95,7 @@ export const parseHostedSectorConfig = (env: NodeJS.ProcessEnv): HostedSectorCon
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(sectorId)) throw new Error("HOSTED_SECTOR_ID must be lowercase letters, digits and hyphens");
   const ticketPublicKey = (env.HOSTED_SECTOR_TICKET_PUBLIC_KEY ?? "").trim();
   if (!ticketPublicKey) throw new Error("HOSTED_SECTOR_ID is set but HOSTED_SECTOR_TICKET_PUBLIC_KEY is missing");
-  return { sectorId, ticketPublicKey };
+  const visibility = (env.HOSTED_SECTOR_VISIBILITY ?? "").trim();
+  if (visibility !== "" && visibility !== "open" && visibility !== "private") throw new Error('HOSTED_SECTOR_VISIBILITY must be "open" or "private"');
+  return { sectorId, ticketPublicKey, ...(visibility === "open" ? { open: true as const } : {}) };
 };

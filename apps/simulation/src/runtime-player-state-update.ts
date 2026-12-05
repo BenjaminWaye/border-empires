@@ -1,9 +1,10 @@
 import { nextManpowerBatchAmount } from "./runtime-manpower.js";
 import { developmentProcessLimitForPlayer } from "./development-process-limit.js";
-import { afcExpandPricingFrontierCount, empireIntegrity, expandManpowerCostForFrontierCount, instantGarrisonsRemaining, autoSettlePrefsForOutput, type ResourceSlotSources } from "@border-empires/shared";
+import { empireIntegrity, instantGarrisonsRemaining, autoSettlePrefsForOutput, type ResourceSlotSources } from "@border-empires/shared";
 import type { ManpowerBreakdown } from "@border-empires/sim-protocol";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
-import { buildModBreakdownForPlayer, multiplicativeEffectForPlayer, recomputeMods } from "./tech-domain-bridge/tech-domain-bridge.js";
+import { buildModBreakdownForPlayer, recomputeMods } from "./tech-domain-bridge/tech-domain-bridge.js";
+import { expandManpowerPriceForPlayer } from "./expand-manpower-price/expand-manpower-price.js";
 import { settleManpowerCostFor } from "./runtime-settlement-rules.js";
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { computeEmpireStorageCap, type EmpireStorageCap } from "./runtime-empire-storage.js";
@@ -12,6 +13,7 @@ import { waypointQueueWireEntries } from "./player-runtime-summary.js";
 import type { PlayerDefensibilityMetrics } from "./player-defensibility-metrics.js";
 import type { PlayerUpdateEconomySnapshot } from "./player-update-economy/player-update-economy.js";
 import type { RuntimePlayer } from "./runtime-types.js";
+import type { PendingRespawnNoticeContext } from "./player-respawn-notice.js";
 import type { WeaponsFactoryBreakdownCounts } from "./tech-domain-bridge/weapons-factory-mod-breakdown.js";
 import { achievementStatsFor, updateAchievements } from "./achievements/achievement-view.js";
 import type { DormantStructureDetail, ResourceSlotTotals } from "./resource-slot-view/resource-slot-view.js";
@@ -23,6 +25,10 @@ export type RuntimePlayerStateUpdateContext = {
   /** Map pointers for this player: relic hints, the guide's town lead while they hold no town (guide-town-lead.ts) and its camp lead. */
   mapHintsForPlayer?: (id: string) => import("./guide-town-lead/player-map-hints.js").PlayerMapHints;
   hasActiveOwnedAfc?: (playerId: string) => boolean;
+  /** The knock-out notice still waiting for this House's Redeploy (runtime-respawn-helpers.ts), for the landless card's cause line. */
+  pendingRespawnNoticeFor: (playerId: string) => Pick<PendingRespawnNoticeContext, "reasonCode" | "fellToPlayerId" | "withdrawn"> | undefined;
+  /** Who took the most of this player's land in the last 24h (elimination-captor.ts; the flip log survives a restart). */
+  topCaptorOf: (playerId: string) => string | undefined;
   lastEmittedStorageCapByPlayer: Map<string, EmpireStorageCap>;
   applyManpowerRegen: (player: RuntimePlayer) => void;
   summaryForPlayer: (playerId: string) => PlayerRuntimeSummary;
@@ -51,6 +57,20 @@ export type RuntimePlayerStateUpdateContext = {
 const mapHintFields = (context: RuntimePlayerStateUpdateContext, playerId: string): Record<string, unknown> => {
   const hints = context.mapHintsForPlayer?.(playerId);
   return hints ? { relicMapHints: hints.relicMapHints, guideTownLead: hints.guideTownLead ?? null, guideCampLead: hints.guideCampLead ?? null } : {};
+};
+
+/**
+ * Who took a landless House's land, from its pending knock-out notice: `lastRespawnNoticeByPlayerId` only fills once
+ * a Redeploy lands, so it would name the previous knock-out's captor. The notice is in memory only, and a House can
+ * hold an `auth_recovery` one instead, so without an `eliminated` notice the persisted 24h flip log answers.
+ * Sent on every landless update (empty when unknown) so the client never keeps an older one.
+ */
+export const landlessCause = (context: Pick<RuntimePlayerStateUpdateContext, "pendingRespawnNoticeFor" | "topCaptorOf">, playerId: string): { fellToPlayerId?: string; withdrawn?: true } => {
+  const pending = context.pendingRespawnNoticeFor(playerId);
+  const knockOut = pending?.reasonCode === "eliminated" ? pending : undefined;
+  if (knockOut?.withdrawn) return { withdrawn: true };
+  const fellToPlayerId = knockOut?.fellToPlayerId ?? context.topCaptorOf(playerId);
+  return fellToPlayerId ? { fellToPlayerId } : {};
 };
 
 /**
@@ -99,7 +119,7 @@ export function emitPlayerStateUpdate(
       manpowerRegenPerMinute: context.playerManpowerRegenPerMinute(player),
       nextManpowerBatchAmount: nextManpowerBatchAmount(player, context.playerManpowerCap(player), context.playerManpowerRegenPerMinute(player)),
       // EXPAND's current price, so the client's menus and pre-checks match what the sim will charge.
-      expandManpowerCost: expandManpowerCostForFrontierCount(afcExpandPricingFrontierCount(summary.frontierTileKeys.size, multiplicativeEffectForPlayer(player, "expandFrontierCountMult"))),
+      expandManpowerCost: expandManpowerPriceForPlayer(player, summary.frontierTileKeys.size),
       settleManpowerCost: settleManpowerCostFor(player),
       // Free (0 ms) garrisons left of the first INSTANT_GARRISON_COUNT, so the client predicts the right time.
       instantGarrisonsRemaining: instantGarrisonsRemaining(player.lifetimeGarrisons),
@@ -136,6 +156,7 @@ export function emitPlayerStateUpdate(
       T: metrics.T,
       // Live (not the cached metrics): true opens the client's "Your empire fell" + Redeploy (client-landing-wait.ts).
       landless: summary.territoryTileKeys.size === 0,
+      ...(summary.territoryTileKeys.size === 0 ? { landlessCause: landlessCause(context, playerId) } : {}),
       E: metrics.E,
       Ts: metrics.Ts,
       Es: metrics.Es,

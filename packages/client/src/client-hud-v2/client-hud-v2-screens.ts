@@ -22,8 +22,9 @@ import {
   type HudV2ScreenId
 } from "./client-hud-v2-context.js";
 import { dealPactClick, dealPactHtml } from "./client-hud-v2-diplomacy-pact.js";
-import { dealFactsText, dealSkeletonHtml, diplomacyListHtml, diplomacyResponseMessage, empireStance } from "./client-hud-v2-diplomacy.js";
+import { dealContactIds, dealFactsText, dealSkeletonHtml, diplomacyListHtml, diplomacyResponseMessage, empireStance, unmetDealHtml } from "./client-hud-v2-diplomacy.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
+import { manufactoryPointer } from "./client-hud-v2-manufactory-pointer.js";
 import { SCREEN_HINTS } from "./client-hud-v2-hints.js";
 import { MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml } from "./client-hud-v2-manifest.js";
 import { manifestClick } from "./client-hud-v2-manifest-click.js";
@@ -155,13 +156,14 @@ const renderManifest = (deps: HudV2Deps): void => {
   const nextCost = deps.state.techCatalog.find((t) => !deps.state.techIds.includes(t.id))?.requirements.gold ?? 0;
   const pendingId = pendingTechCommissionId(deps.state, Date.now());
   const netPerMinute = empireCoinIncome(deps.state).netPerMinute;
-  const key = [coinShortText(deps.state.gold, nextCost, netPerMinute), pendingId, deps.state.techIds.join(","), deps.state.techChoices.join(","), deps.state.techCatalog.filter((t) => t.requirements.canResearch).length, deps.state.techCatalog.length, screen.manifestSelectedId, [...screen.manifestClosedLanes].join(","), deps.state.gold >= nextCost, nextCost, bodyMode].join("|");
+  const manufactory = manufactoryPointer();
+  const key = [coinShortText(deps.state.gold, nextCost, netPerMinute), manufactory ? `${manufactory.x},${manufactory.y}` : "", pendingId, deps.state.techIds.join(","), deps.state.techChoices.join(","), deps.state.techCatalog.filter((t) => t.requirements.canResearch).length, deps.state.techCatalog.length, screen.manifestSelectedId, [...screen.manifestClosedLanes].join(","), deps.state.gold >= nextCost, nextCost, bodyMode].join("|");
   if (key === manifestKey) return;
   manifestKey = key;
   const owned = ownedTechs(deps);
   const techs = deps.state.techCatalog;
   const afcTier = Math.max(0, ...techs.filter((t) => owned.has(t.id)).map((t) => t.tier));
-  const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute };
+  const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute, manufactory };
   writeHtml("v2s-head-right", manifestHeadRightHtml(input));
   if (bodyMode !== "manifest") {
     writeHtml("v2s-body", `<div class="v2m-scroll" id="v2m-scroll" data-v2-scroll="manifest"></div>${MANIFEST_LEGEND_HTML}<div class="v2m-detail" id="v2m-detail"></div>`);
@@ -223,6 +225,13 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
     if (list) list.scrollTop = diplomacyListScrollTop;
     return;
   }
+  // Deals need contact: every way in (list, Rivals, profile, tile menu) lands here, so an unmet House offers nothing.
+  if (!hasDealContact(state, target)) {
+    if (bodyMode !== `unmet:${target}`) document.querySelector(".diplomacy-trade-overlay")?.remove();
+    bodyMode = `unmet:${target}`;
+    writeHtml("v2s-body", unmetDealHtml(nameOf(deps, target) || "Empire", dealFacts(deps, target, "Not met"), target));
+    return;
+  }
   if (bodyMode !== `deal:${target}`) {
     writeHtml("v2s-body", dealSkeletonHtml(nameOf(deps, target) || "Empire", dealFacts(deps, target), target));
     bodyMode = `deal:${target}`;
@@ -240,14 +249,18 @@ const rememberDiplomacyListScroll = (): void => {
   if (list) diplomacyListScrollTop = list.scrollTop;
 };
 
+/** Whether a deal can be offered to this empire (client-hud-v2-diplomacy.ts dealContactIds). */
+const hasDealContact = (state: HudV2Deps["state"], id: string): boolean =>
+  dealContactIds({ me: state.me, metPlayerIds: refreshMetPlayerIds(state), allies: state.allies, activeTruces: state.activeTruces, warPlayerIds: warOpponentIds(state, Date.now()), resourceOffers: state.resourceTradeOffers, resourceAgreements: state.resourceTradeAgreements }).has(id);
+
 /** The relation and both tile counts, for the deal's top line (the trade view shows goods, not standing). */
-const dealFacts = (deps: HudV2Deps, target: string): string => {
+const dealFacts = (deps: HudV2Deps, target: string, relation?: string): string => {
   const { state } = deps;
   const tilesOf = (id: string): number | undefined =>
     (state.leaderboard.overall.find((e) => e.id === id) ?? (id === state.me ? state.leaderboard.selfOverall : undefined))?.tiles;
   const stance = empireStance(target, { allies: state.allies, activeTruces: state.activeTruces, nowMs: Date.now(), warPlayerIds: warOpponentIds(state, Date.now()), fealtyWith: recordedFealtyLookupFor(state) });
   const theirs = tilesOf(target), mine = tilesOf(state.me);
-  return dealFactsText(stance.kind === "met" ? "" : stance.label, theirs, mine);
+  return dealFactsText(relation ?? (stance.kind === "met" ? "" : stance.label), theirs, mine);
 };
 
 /** Opens the existing trade view and moves it into the deal's middle column; closing it returns to the list. */
@@ -306,6 +319,7 @@ const renderProfile = (deps: HudV2Deps): void => {
     color: deps.ownerColor(id),
     ...profileCrestFields(state, id, self),
     relation: profileRelation(state, id),
+    ...(self || hasDealContact(state, id) ? {} : { notMet: true }),
     entry: state.leaderboard.overall.find((e) => e.id === id),
     career: state.careerStatsByPlayerId.get(id),
     chargeCards: state.houseChargeCardsByPlayerId.get(id),
@@ -393,7 +407,10 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     return true;
   }
   if (target.closest("[data-v2-dip-back]")) {
-    document.querySelector(".diplomacy-trade-overlay")?.remove();
+    const overlay = document.querySelector(".diplomacy-trade-overlay");
+    // The trade view's removal returns to the list (hostTradeView); an unmet House's read-only deal has none.
+    if (overlay) overlay.remove();
+    else { screen.diplomacyTargetId = undefined; renderScreen(deps); }
     return true;
   }
   const accept = target.closest<HTMLElement>("[data-v2-dip-accept]");

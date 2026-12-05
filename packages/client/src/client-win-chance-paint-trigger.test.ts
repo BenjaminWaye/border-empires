@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeMarchWinChance, tilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
+import { describeMarchWinChance, tilesAlongLine, triggerWinChancePaintOnMarchArm, winChanceEntriesAlongLine } from "./client-win-chance-paint-trigger.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { Tile } from "./client-types.js";
 
@@ -131,6 +131,24 @@ describe("describeMarchWinChance", () => {
   it("says extra manpower does nothing against plain frontier ground", () => {
     const state = stateWith([["2,0", { x: 2, y: 0, ownerId: "enemy-1", terrain: "LAND", ownershipState: "FRONTIER" } as Tile]]);
     expect(describeMarchWinChance(state, { x: 2, y: 0 }, keyFor, { committedManpower: 120, baseMusterCost: 60 })).toContain("extra manpower doesn't change the odds here");
+  });
+
+  // Regression (playtest run 6, 2026-12-02): the sheet scaled a camp tile's odds by the commitment, showing
+  // 81% where the tile's own Launch Attack, and the simulation's roll, said 37%.
+  it("shows the rolled odds, not commitment-scaled ones, where commitment doesn't apply", () => {
+    const camp = { x: 2, y: 0, ownerId: "barbarian-1", terrain: "LAND", ownershipState: "BARBARIAN" } as Tile;
+    const state = stateWith([["2,0", camp]]);
+    const at = (committedManpower: number) =>
+      percentIn(describeMarchWinChance(state, { x: 2, y: 0 }, keyFor, { committedManpower, baseMusterCost: 150 }, { winChance: 0.37 }));
+    expect(at(1_050)).toBe(37);
+    expect(at(150)).toBe(37);
+  });
+
+  it("labels the arrow with the rolled odds too, not commitment-scaled ones, on a camp tile", () => {
+    const camp = { x: 2, y: 0, ownerId: "barbarian-1", terrain: "LAND", ownershipState: "BARBARIAN" } as Tile;
+    const label = (committedManpower: number) =>
+      winChanceEntriesAlongLine(stateWith([["2,0", camp]]), 0, 0, 2, 0, keyFor, { committedManpower, baseMusterCost: 150 }, 0.37)[0]?.winChance;
+    expect(label(1_050)).toBeCloseTo(0.37);
   });
 
   it("points at the arrow's labels when the target itself isn't enemy-held", () => {

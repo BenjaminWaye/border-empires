@@ -2,8 +2,9 @@ import { describeDiplomacyTermsForProposer, describeDiplomacyTermsForRecipient, 
 import { emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 // Diplomacy for the new HUD. Step 1 lists every empire you've met as crests,
 // with requests waiting on you pinned at the top and the offers you sent
-// (withdrawable) under them, then ranked empires you haven't met: deals need
-// no contact. Step 2 is the deal: the trade view re-hosted full width (your
+// (withdrawable) under them, then ranked empires you haven't met, shown for
+// their size only: deals need contact (owner decision 2026-11-30), so an unmet
+// House's deal reads "Meet them first" and offers nothing. Step 2 is the deal: the trade view re-hosted full width (your
 // goods and treaties on the left, the deal in the middle, theirs on the
 // right). Picking an empire hides the list.
 
@@ -76,15 +77,33 @@ export const garrisonedTilesLabel = (tiles: number): string => `${tiles.toLocale
 
 const STANCE_ORDER: Record<EmpireStance["kind"], number> = { war: 0, truce: 1, ally: 2, met: 3 };
 
-/** Every met empire, wars then truces then allies then the rest, each group by tiles. */
-export const diplomacyEmpires = (input: DiplomacyListInput): Array<{ id: string; name: string; stance: EmpireStance; tiles: number | undefined }> => {
-  const tilesOf = new Map(input.leaderboard.map((e) => [e.id, e.tiles]));
+export type DealContactInput = Pick<DiplomacyListInput, "me" | "metPlayerIds" | "allies" | "activeTruces" | "warPlayerIds" | "resourceOffers" | "resourceAgreements">;
+
+/**
+ * Every empire you have contact with: met (seen their land, or a pact or offer either way), at war, or in a
+ * resource deal. Only these can be offered a deal; the gateway refuses the rest (diplomacy-contact-gate.ts).
+ */
+export const dealContactIds = (input: DealContactInput): Set<string> => {
   // A rival you are fighting is met even before its land was scanned (the Rivals strip already lists it as WAR).
   const ids = new Set([...input.metPlayerIds, ...input.allies, ...input.activeTruces.map((t) => t.otherPlayerId), ...[...(input.warPlayerIds ?? [])].filter((id) => !id.startsWith("barbarian"))]);
   for (const row of input.resourceOffers ?? []) { ids.add(row.fromPlayerId); ids.add(row.toPlayerId); }
   for (const row of input.resourceAgreements ?? []) { ids.add(row.proposerId); ids.add(row.targetId); }
   ids.delete(input.me);
-  return [...ids]
+  return ids;
+};
+
+/** Shown in place of any deal action toward an empire you haven't met. */
+export const MEET_THEM_FIRST_LABEL = "Meet them first";
+/**
+ * How to meet one, under every "Meet them first": a House counts as met once any of its land has been seen
+ * (client-met-players.ts). Nothing said so, and the label read as a dead button (playtest run 6, pt-diplomat).
+ */
+export const MEET_THEM_HOW = "Find their land to meet them";
+
+/** Every met empire, wars then truces then allies then the rest, each group by tiles. */
+export const diplomacyEmpires = (input: DiplomacyListInput): Array<{ id: string; name: string; stance: EmpireStance; tiles: number | undefined }> => {
+  const tilesOf = new Map(input.leaderboard.map((e) => [e.id, e.tiles]));
+  return [...dealContactIds(input)]
     .map((id) => ({ id, name: input.nameOf(id) || "Empire", stance: empireStance(id, input), tiles: tilesOf.get(id) }))
     .sort((a, b) => STANCE_ORDER[a.stance.kind] - STANCE_ORDER[b.stance.kind] || (b.tiles ?? -1) - (a.tiles ?? -1) || a.name.localeCompare(b.name));
 };
@@ -140,7 +159,7 @@ const endingRow = (truce: ActiveTruceView, input: DiplomacyListInput): string =>
   </div>`;
 };
 
-/** Ranked empires you haven't met yet: an offer needs no contact, so they open the deal like any met empire. */
+/** Ranked empires you haven't met yet: listed so you know rivals exist and their size; their deal is read-only. */
 export const unmetRankedEmpires = (input: DiplomacyListInput, listed: ReadonlySet<string>): Array<{ id: string; name: string; tiles: number }> =>
   input.leaderboard.filter((e) => e.id !== input.me && !e.id.startsWith("barbarian") && !listed.has(e.id)).map((e) => ({ id: e.id, name: input.nameOf(e.id) || e.name || "Empire", tiles: e.tiles }));
 
@@ -163,7 +182,7 @@ export const diplomacyListHtml = (input: DiplomacyListInput): string => {
   const empires = diplomacyEmpires(input);
   const unmet = unmetRankedEmpires(input, new Set(empires.map((e) => e.id)));
   const unmetHtml = unmet.length > 0
-    ? `<section class="v2d-grid-wrap"><h2 class="v2s-h2">Not met yet · ${unmet.length}</h2><div class="v2d-grid">${unmet.map((e) => `<button type="button" class="v2d-emp v2d-emp-met" data-v2-dip-open="${esc(e.id)}">
+    ? `<section class="v2d-grid-wrap"><h2 class="v2s-h2">Not met yet · ${unmet.length}</h2><p class="v2d-not-met-how" data-v2-dip-not-met-how>${MEET_THEM_HOW}</p><div class="v2d-grid">${unmet.map((e) => `<button type="button" class="v2d-emp v2d-emp-met" data-v2-dip-open="${esc(e.id)}">
         ${crest(e.name, e.id, input, " v2d-crest-lg")}${empireCardNameHtml(e.name)}
         <span class="v2d-emp-stance">Not met</span><span class="v2d-emp-tiles">${garrisonedTilesLabel(e.tiles)}</span>${cardMarks(e.id, input)}
       </button>`).join("")}</div></section>`
@@ -174,7 +193,7 @@ export const diplomacyListHtml = (input: DiplomacyListInput): string => {
         ${crest(e.name, e.id, input, " v2d-crest-lg")}${empireCardNameHtml(e.name)}
         <span class="v2d-emp-stance">${esc(e.stance.label)}</span><span class="v2d-emp-tiles">${e.tiles !== undefined ? garrisonedTilesLabel(e.tiles) : ""}</span>${cardMarks(e.id, input)}
       </button>`).join("")}</div>`
-    : `<div class="v2s-empty">No empires met yet${unmet.length > 0 ? ". You can still offer a deal to any empire below." : ""}</div>`;
+    : `<div class="v2s-empty">No empires met yet</div>`;
   // One scrolling column (data-v2-scroll keeps its place across repaints). Playtest 2026-11-13: each
   // section scrolled on its own, so a Sent list squeezed the met and unmet grids into overlapping slivers.
   return `<div class="v2d-list" data-v2-scroll="diplomacy">${endingHtml}${reqHtml}${sentHtml}<section class="v2d-grid-wrap"><h2 class="v2s-h2">Empires you've met · ${empires.length}</h2>${grid}</section>${unmetHtml}</div>`;
@@ -204,6 +223,12 @@ export const dealSkeletonHtml = (targetName: string, facts = "", targetId?: stri
    </div>
    <section class="v2h-thread" id="v2h-thread" aria-label="Messages"></section>`;
 };
+
+/** The deal with an empire you haven't met: who and how big, with its profile, but no offer to make. */
+export const unmetDealHtml = (targetName: string, facts: string, targetId: string): string =>
+  `<div class="v2d-deal-nav"><button type="button" class="v2s-link" data-v2-dip-back>◁ All empires</button><button type="button" class="v2d-deal-with v2d-deal-profile" data-hud-v2-profile="${esc(targetId)}" title="View ${esc(targetName)}'s profile">${esc(targetName)}</button>${facts ? `<span class="v2d-deal-facts">${esc(facts)}</span>` : ""}<button type="button" class="v2s-btn v2s-btn-sm v2s-btn-ghost v2d-deal-profile-link" data-hud-v2-profile="${esc(targetId)}">Profile ▸</button></div>
+   <div class="v2s-empty v2d-not-met" data-v2-dip-not-met>${MEET_THEM_FIRST_LABEL}</div>
+   <div class="v2d-not-met-how" data-v2-dip-not-met-how>${MEET_THEM_HOW}</div>`;
 
 /** Answer to an offer in the list: accept or decline one sent to you, or withdraw (CANCEL) one you sent. */
 export const diplomacyResponseMessage = (kind: "alliance" | "truce", verb: "ACCEPT" | "REJECT" | "CANCEL", requestId: string): Record<string, unknown> => ({

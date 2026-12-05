@@ -195,3 +195,20 @@ describe("your own standing below the top ten", () => {
     expect(html).not.toContain("v2r-stand-gap");
   });
 });
+
+// UI review 2026-12-03: Ranks showed "Need 55979 realm-controlled land tiles" and "1/55979 …" with no separators.
+describe("ranks large numbers", () => {
+  it("groups the digits in the threshold, leader and your-progress lines", () => {
+    const html = render(objective({
+      thresholdLabel: "Need 55979 realm-controlled land tiles",
+      progressLabel: "4832/57254 land",
+      selfProgress: 0.01,
+      selfProgressLabel: "1200/57254 land"
+    }));
+    expect(html).toContain("Need 55,979 realm-controlled land tiles");
+    expect(html).toContain("4,832/57,254 land");
+    expect(html).toContain("1,200/57,254 land");
+    expect(html).not.toMatch(/\b55979\b|\b57254\b/);
+  });
+});
+

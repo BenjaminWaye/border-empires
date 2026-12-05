@@ -241,8 +241,8 @@ To upload a future signed archive using the Xcode account, use a local copy of
 bundle, production environment and build number first. Increment the build number
 for the next upload. Android `versionCode 1` was published to Play internal
 testing on 2026-11-09 (see below). The native social sign-in branch set the
-projects to iOS build 3 and Android `versionCode 2`, the next numbers each store
-accepts. Keep local credentials and private keys outside Git.
+projects to iOS build 3 and Android `versionCode 2`; both were used on
+2026-12-01 (see below), so check the latest entry for the next numbers. Keep local credentials and private keys outside Git.
 Rebuild/sync from the intended release commit before uploading; archive/upload
 success is not a gameplay/device QA result.
 
@@ -250,8 +250,8 @@ On 2026-11-09 version 1.0 build 2 was archived from commit `05489519f` (latest
 `develop` UI plus the build bump), exported with production build metadata
 (`wss://api.borderempires.com/ws`), and uploaded to App Store Connect with the
 upload-mode export options; Apple reported the package accepted and processing.
-No testers were invited and nothing was submitted for review. The next upload
-needs build 3.
+No testers were invited and nothing was submitted for review. Build 3 was
+uploaded next, on 2026-12-01.
 
 Also on 2026-11-09, Play account verification had cleared. The Play app
 **Border Empires** (`com.borderempires.game`, app ID `4973304443304774969`,
@@ -271,7 +271,25 @@ https://play.google.com/apps/internaltest/4701725230794045520. Internal testers
 see the temporary name `com.borderempires.game (unreviewed)` until the store
 listing is reviewed. Play warned only that no deobfuscation file was supplied
 (R8 is not enabled). Note that `develop` was 60 commits ahead of `main` (the
-production server) when built. The next Play upload needs versionCode 2.
+production server) when built. versionCode 2 followed on 2026-12-01.
+
+On 2026-12-01 both apps were rebuilt from `develop` `5fdfa359f` (native social
+sign-in plus the manual Redeploy panel from PR #3114) with production build
+metadata. Android versionCode 2 / versionName 1.0 was published to the internal
+testing track as "1.0 (2) internal - develop 5fdfa359f" (only warning: no
+deobfuscation file). iOS 1.0 build 3 was uploaded to App Store Connect and
+began processing; Apple warned that uploads from April 2027 need the iOS 27 SDK
+(Xcode 27). The Play build reached the existing "Owner" internal-tester list;
+no new testers were added and nothing was submitted for review.
+`develop` was 315 commits ahead of `main` (the production server) when built,
+and production had neither the `PLAYER_UPDATE` `landless` flag nor the
+`REDEPLOY_HOUSE` command. Against that server the client falls back to its
+cached-tile check, so a House holding no tile for 15 s still sees "Your empire
+fell", and pressing Redeploy is rejected as an unknown command until PR #3114
+reaches production. The Claude in Chrome file-upload tool caps files at about
+10 MB, so the 43 MB AAB has to be dropped into Play Console by hand; an expired Xcode account fails the upload with
+"Failed to Use Accounts" (re-sign in under Xcode → Settings → Accounts).
+The next uploads need iOS build 4 and Android versionCode 3 (already set).
 
 ## Required before store submission
 

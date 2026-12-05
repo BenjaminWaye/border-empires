@@ -229,7 +229,8 @@ describe("emitTownCaptureIfCaptured", () => {
     expect(showOverlay).not.toHaveBeenCalled();
   });
 
-  it("only announces the first captured town in a multi-tile batch", () => {
+  // QA review: once the first card has shown, later towns in a batch need their own mark, not nothing.
+  it("announces every captured town in a multi-tile batch", () => {
     const showOverlay = vi.fn<(info: TownCaptureInfo) => void>();
     const tiles = new Map<string, Tile>([
       ["10,20", townTile()],
@@ -253,8 +254,8 @@ describe("emitTownCaptureIfCaptured", () => {
       },
       { showOverlay }
     );
-    expect(showOverlay).toHaveBeenCalledTimes(1);
-    expect(showOverlay.mock.calls[0]![0].townName).toBe("Ironwick");
+    expect(showOverlay).toHaveBeenCalledTimes(2);
+    expect(showOverlay.mock.calls.map(([info]) => info.townName)).toEqual(["Ironwick", "Brassumstead"]);
   });
 
   it("still shows a destroyed-settlement overlay when combat wipes a SETTLEMENT-tier town on capture", () => {

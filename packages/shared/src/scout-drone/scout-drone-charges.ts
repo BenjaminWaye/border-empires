@@ -23,3 +23,18 @@ export const nextScoutChargeAt = (charges: Pick<ScoutDroneCharges, "usedAt"> & {
   const live = liveScoutChargeSpends(charges.usedAt, nowMs, refillMs);
   return live.length > 0 ? live[0]! + refillMs : undefined;
 };
+
+/**
+ * PLAYER_MESSAGE: a town the player saw for the first time this season gave back one charge (owner decision
+ * 2026-11-30, apps/simulation/src/scout-drone/scout-drone-town-refill.ts). Carries the charges after it.
+ */
+export const SCOUT_CHARGE_GRANTED_MESSAGE_TYPE = "SCOUT_CHARGE_GRANTED";
+
+export type ScoutChargeGrantedPayload = {
+  type: typeof SCOUT_CHARGE_GRANTED_MESSAGE_TYPE;
+  reason: "TOWN_FOUND";
+  /** The town's tile. */
+  x: number;
+  y: number;
+  charges: ScoutDroneCharges;
+};

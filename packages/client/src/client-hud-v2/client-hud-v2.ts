@@ -25,6 +25,7 @@ import { currentHudV2Layout, type HudV2Layout } from "./client-hud-v2-layout.js"
 import { navHtml } from "./client-hud-v2-nav.js";
 import { fallbackOwnerColor, resolveOwnerColor } from "../client-owner-colors/client-owner-colors.js";
 import { orbHtml, orbInputForState } from "./client-hud-v2-orb.js";
+import { createOrbGainPulse, ORB_GAIN_CHIP_ID, ORB_WRAP_ID } from "./client-hud-v2-orb-gain.js";
 import { activeLens, installLens, lensMenu, mapOverview, overlaysHtml, setMapOverview } from "./client-hud-v2-overlays.js";
 import { resourceBarHtml } from "./client-hud-v2-resource-bar.js";
 import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
@@ -53,10 +54,13 @@ import { takeHouseChargeMapShowRequest } from "../client-house-charges/client-ho
 import { closeScreenKeepingView } from "./client-hud-v2-camera.js";
 import { applyHudV2MapReveal } from "./client-hud-v2-map-reveal.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
+import { manufactoryPointerSourceForState, setManufactoryPointerSource } from "./client-hud-v2-manufactory-pointer.js";
+import { hudPointerClick } from "./client-hud-v2-pointer-clicks.js";
 import { captureIsBattle, createSlotPulse, handleSlotsToggle, tickSlots, trackerHtml, type TrackerInput } from "./client-hud-v2-tracker.js";
 import { closeTreasury, compactLayerClick, compactTrackerHtml, syncBackEntry, syncTreasury, treasuryOpen } from "./client-hud-v2-compact.js";
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { takeRequestedDiplomacyTarget } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
+import { INTEGRITY_TIP_SLOT_ID, integrityDropTipClick, syncIntegrityDropTip } from "./client-hud-v2-integrity-tip.js";
 import "./client-hud-v2.css";
 import "./client-hud-v2-screens.css";
 import "./client-hud-v2-town-battle.css";
@@ -77,19 +81,20 @@ const FAST_TICK_MS = 250;
 const TRACKER_EVERY_TICKS = 4;
 
 const shellHtml = `
-  <div class="hud-v2-top"><div id="hud-v2-bar" class="hud-v2-bar"></div><div id="hud-v2-nav" class="hud-v2-nav"></div></div>
+  <div class="hud-v2-top"><div id="hud-v2-bar" class="hud-v2-bar"></div><div id="${INTEGRITY_TIP_SLOT_ID}" class="hud-v2-integrity-tip-slot" role="status" hidden></div><div id="hud-v2-nav" class="hud-v2-nav"></div></div>
   <div class="hud-v2-right"><button type="button" id="hud-v2-season" class="hud-v2-season" data-hud-v2-open="ranks" data-hud-explain="victory" title="Ranks" aria-label="Victory race: open Ranks"></button><div id="hud-v2-rivals" class="hud-v2-rivals"></div></div>
   <aside id="hud-v2-tracker" class="hud-v2-tracker" aria-label="Tracker"></aside>
   <section id="hud-v2-tile" class="hud-v2-tile" hidden aria-label="Selected tile"></section>
   <section id="hud-v2-build" class="v2t-right hud-v2-build-side" hidden aria-label="Build"></section>
   <div id="${SCREEN_HOST_ID}" class="hud-v2-screen"></div>
   <div id="hud-v2-overlays" class="hud-v2-overlays"></div>
-  <div id="hud-v2-orb-slot" class="hud-v2-orb-slot"></div>
+  <div id="${ORB_WRAP_ID}" class="hud-v2-orb-slot"><div id="hud-v2-orb-slot"></div><span id="${ORB_GAIN_CHIP_ID}" class="hud-v2-orb-gain" aria-hidden="true"></span></div>
   <div class="hud-v2-dim" data-hud-v2-dim aria-hidden="true"></div>`;
 
 type Region = "bar" | "nav" | "season" | "rivals" | "tracker" | "orb-slot" | "overlays";
 
 const written = new Map<Region, string>();
+const pulseOrbGain = createOrbGainPulse();
 
 const writeRegion = (region: Region, html: string): void => {
   if (written.get(region) === html) return;
@@ -153,7 +158,10 @@ const foodFold = { open: false };
 
 const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
   const target = event.target instanceof Element ? event.target : null;
+  // "Manufactory +10 each" (short of coin) and "Farm Plot in <town> ›" (short of FOOD) go to the town that fixes it.
+  if (target && hudPointerClick(deps, target)) return;
   if (!target || (target.closest("#hud-v2-tile") && !target.closest("[data-hud-v2-open]"))) return;
+  if (integrityDropTipClick(target, deps)) return; // the Integrity drop tip under the bar (client-hud-v2-integrity-tip.ts)
   // A HUD word's first tap explains it in one line (client-hud-explain.ts); later taps act.
   if (interceptHudExplainTap(target)) return;
   // Settings opens centred over a dimmed map; clicking the dim closes it.
@@ -309,6 +317,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     pending: isAwaitingFreshPlayer(state, nowMs)
   }));
   syncTreasury(written.get("bar") ?? "");
+  syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel });
   writeRegion("nav", navHtml({
     name: state.playerNames.get(state.me) ?? "You",
     color: ownerColor(state.me),
@@ -332,6 +341,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
   }));
   renderLens(state);
   writeRegion("orb-slot", orbHtml(orbInputForState(state, nowMs, resolveOwnerColor(state.me, state.playerColors, fallbackOwnerColor), trackerScan?.flags))); // Base colour: the Diplomacy view recolours ownerColor.
+  pulseOrbGain(state.musterCaptureLabels, nowMs); // nowMs and label startedAt are both wall-clock.
 };
 
 const renderLens = (state: ClientState): void => writeRegion("overlays", overlaysHtml(activeLens(state.showDiplomacyOverlay, state.showResourceOverlay), lensMenu.open, mapOverview.open));
@@ -360,6 +370,7 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
       queue: development.queue,
       nextStep: nextStepScanForState(state)
     };
+    setManufactoryPointerSource(manufactoryPointerSourceForState(state, trackerScan.nextStep.sources));
   }
   const elapsed = nowMs - trackerScan.at;
   // The slot's capture, or a running attack that already left the slot.

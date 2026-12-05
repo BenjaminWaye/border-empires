@@ -30,6 +30,8 @@ import { evaluateUtilityPolicy } from "./utility-policy.js";
 import { primaryWaitReason, vetoReasonsFor, type WaitContext } from "./wait-reasons.js";
 import type { DecisionCooldownMap } from "../ai-rejection-cooldown.js";
 import { victoryFocusWeightOf, type VictoryFocusTargets } from "../ai-victory-focus.js";
+import { ownFlagInMusterRange } from "../ai-attack-muster-funding.js";
+import { MUSTER_MAX_TILES } from "@border-empires/shared";
 
 // ── State type ───────────────────────────────────────────────────────────────
 
@@ -82,6 +84,26 @@ const attackActionable = <TTile extends AutomationPlannerTile>(
 ): sel is NonNullable<FrontierAnalysis["attack"]> =>
   sel !== undefined && !targetStalemated(sel, state) && (state.attackMusterFunded?.(sel) ?? true);
 
+/**
+ * The Insurgent attack the planner picked, when no own muster flag in range can
+ * pay for it and none is in range at all (one that is still filling will fund
+ * it, so a second flag beside it would only split the manpower). Insurgent attacks are muster-funded like any other
+ * (runtime-frontier-command.ts), but MUSTER used to plant flags only against a
+ * rival House, so a House bordering only Insurgents never had a flag and never
+ * fought back (staging ai-12 House Tinmarch, 2026-12-05: 737 manpower, every
+ * Insurgent attack `attackUnfunded`, MUSTER vetoed `no_weak_enemy_border`).
+ * It never takes the last free flag slot, so a rival House that turns up
+ * later can still be met with a flag of its own.
+ */
+const unfundedInsurgentAttack = <TTile extends AutomationPlannerTile>(
+  state: UtilityDispatchState<TTile>
+): FrontierAnalysis["attack"] | undefined => {
+  const sel = state.context.frontierAnalysis.barbarianAttack;
+  if (sel === undefined || targetStalemated(sel, state) || state.attackMusterFunded?.(sel) !== false) return undefined;
+  if ((state.strategic.musterTileKeys?.size ?? 0) >= MUSTER_MAX_TILES - 1) return undefined;
+  return ownFlagInMusterRange(sel.from, state.strategic.musterTileKeys) ? undefined : sel;
+};
+
 // ── Input builder ─────────────────────────────────────────────────────────────
 
 export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
@@ -112,6 +134,7 @@ export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
       fa.frontierEnemyPlayerTargetCount > 0 && !targetStalemated(fa.enemyAttack, state),
     hasBarbTarget:
       fa.frontierBarbarianTargetCount > 0 && !targetStalemated(fa.barbarianAttack, state),
+    insurgentMusterNeeded: unfundedInsurgentAttack(state) !== undefined,
     hasActionableNonWasteExpand:
       fa.frontierOpportunityEconomic > 0 ||
       fa.frontierOpportunityTownSupport > 0 ||
@@ -186,10 +209,11 @@ const executeClass = <TTile extends AutomationPlannerTile>(
 
     case "ATTACK": {
       // Defer to MUSTER only when it can actually engage an enemy-*player*
-      // border (mirrors scoreAttack). Muster is a player-vs-player mechanic, so
-      // a barbarian-only front must NOT defer — otherwise ATTACK scores highest
-      // but produces no command and the planner falls through to WAIT
-      // (the ATTACK↔MUSTER execution-path deadlock).
+      // border (mirrors scoreAttack). A barbarian-only front must NOT defer —
+      // otherwise ATTACK scores highest but produces no command and the planner
+      // falls through to WAIT (the ATTACK↔MUSTER execution-path deadlock).
+      // MUSTER's barbarian role is only to plant the flag an unfunded attack
+      // needs; once that flag is in range the attack is funded and runs here.
       const musterWillHandle =
         strategic.musterReady &&
         fa.frontierEnemyPlayerTargetCount > 0 &&
@@ -205,8 +229,15 @@ const executeClass = <TTile extends AutomationPlannerTile>(
     }
 
     case "MUSTER": {
-      const target = fa.enemyAttack;
-      if (target && strategic.musterReady && notStalemated(target) && fa.frontierEnemyPlayerTargetCount > 0) {
+      // A rival House's border first (ADVANCE: the flag fights it itself);
+      // otherwise a HOLD flag that funds the Insurgent attack ATTACK then
+      // makes. HOLD, so the flag never auto-fires on a rival House the
+      // planner did not choose to fight.
+      const enemyFront = fa.enemyAttack && fa.frontierEnemyPlayerTargetCount > 0 && notStalemated(fa.enemyAttack) ? fa.enemyAttack : undefined;
+      const enemyFrontFlagged = enemyFront !== undefined && strategic.musterTileKeys?.has(tileKeyOf(enemyFront.from.x, enemyFront.from.y));
+      const insurgent = enemyFront === undefined || enemyFrontFlagged ? unfundedInsurgentAttack(state) : undefined;
+      const target = insurgent ?? enemyFront;
+      if (target && strategic.musterReady) {
         // Skip re-issuing at a tile that already has this player's active
         // flag — handleSetMusterCommand treats a same-tile re-issue as a
         // harmless no-op re-affirmation (not a new flag, doesn't free/consume
@@ -221,7 +252,7 @@ const executeClass = <TTile extends AutomationPlannerTile>(
         return buildPlannerCommand(context, "SET_MUSTER", {
           x: target.from.x,
           y: target.from.y,
-          mode: "ADVANCE"
+          mode: target === insurgent ? "HOLD" : "ADVANCE"
         });
       }
       return undefined;
@@ -350,6 +381,7 @@ export const runUtilityPolicy = <TTile extends AutomationPlannerTile>(
       hasAnyAttackCandidate: inputs.hasAnyAttackCandidate,
       hasBarbarianAttackSelection: state.context.frontierAnalysis.barbarianAttack !== undefined,
       attackOnCooldown: Boolean(inputs.cooldown.ATTACK),
+      insurgentMusterNeeded: inputs.insurgentMusterNeeded,
       attackUnfunded: [state.preferredEnemyAttack, state.context.frontierAnalysis.barbarianAttack]
         .some(sel => sel !== undefined && !targetStalemated(sel, state) && state.attackMusterFunded?.(sel) === false)
     },

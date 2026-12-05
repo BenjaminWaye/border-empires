@@ -1,3 +1,4 @@
+import { readableVictoryLabel } from "../client-victory-labels/client-victory-labels.js";
 import { formatHoldCountdown } from "../client-victory-alert/client-victory-alert.js";
 import { lastContestRecapButtonHtml } from "../client-last-contest-recap/client-last-contest-recap.js";
 import { foundingEngineerNameHtml } from "../client-founding-engineer/client-founding-engineer.js";
@@ -240,9 +241,9 @@ export const leaderboardHtml = (
               <span class="pressure-status ${objective.conditionMet ? "is-hot" : ""}">${objective.statusLabel}</span>
             </div>
             <div class="pressure-meta">${objective.description}</div>
-            <div class="pressure-meta">Leader: ${objectiveLeaderHtml(objective)} · ${objective.progressLabel}</div>
-            ${shouldShowSelfProgress(objective) ? `<div class="pressure-meta">You: ${objective.selfProgressLabel}</div>` : ""}
-            <div class="pressure-meta">${objective.thresholdLabel}</div>
+            <div class="pressure-meta">Leader: ${objectiveLeaderHtml(objective)} · ${readableVictoryLabel(objective.progressLabel)}</div>
+            ${shouldShowSelfProgress(objective) ? `<div class="pressure-meta">You: ${readableVictoryLabel(objective.selfProgressLabel)}</div>` : ""}
+            <div class="pressure-meta">${readableVictoryLabel(objective.thresholdLabel)}</div>
             ${
               typeof objective.holdRemainingSeconds === "number"
                 ? `<div class="pressure-meta pressure-meta-countdown">Winning in ${formatHoldCountdown(objective.holdRemainingSeconds)} unless stopped</div>`

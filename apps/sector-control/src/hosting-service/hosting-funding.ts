@@ -6,7 +6,7 @@
 // and nobody pays (owner decision Q10). The reconciler does the capturing and
 // releasing (funding-reconciler.ts); this module handles what players ask for
 // and what the payment provider reports.
-import { HOSTED_SECTOR_PRICE_USD_CENTS, type HostedSectorOptions } from "@border-empires/shared";
+import { HOSTED_SECTOR_PRICE_USD_CENTS, type HostedSectorOptions, type HostedSectorVisibility } from "@border-empires/shared";
 
 import type { ContributionRecord, HostingStore, SectorRecord } from "../hosting-store/hosting-store.js";
 import type { HostingAlert, PaymentProvider } from "../providers/providers.js";
@@ -77,7 +77,7 @@ export const createFundingService = (deps: {
     view,
 
     /** Opens a bar instead of paying in full. The opener is the host and a member at once, so the invite link can go out. */
-    openFundingBar(account: { uid: string; isGuest: boolean; emailVerified: boolean }, options: HostedSectorOptions): { ok: true; sector: SectorRecord } | Fail {
+    openFundingBar(account: { uid: string; isGuest: boolean; emailVerified: boolean }, options: HostedSectorOptions, visibility: HostedSectorVisibility = "private"): { ok: true; sector: SectorRecord } | Fail {
       if (!config.salesEnabled) return fail("SALES_CLOSED", "Hosting is not on sale right now.");
       if (account.isGuest) return fail("ACCOUNT_REQUIRED", "Sign in with an account to host a sector.");
       if (!account.emailVerified) return fail("EMAIL_NOT_VERIFIED", "Verify your email address to host a sector.");
@@ -88,7 +88,8 @@ export const createFundingService = (deps: {
       const sectorId = `s-${deps.newId(10)}`;
       store.insertSector({
         sectorId, hostUid: account.uid, options, state: "funding", fundingDeadline: now + config.fundingDeadlineMs,
-        amountCents: HOSTED_SECTOR_PRICE_USD_CENTS, currency: "usd", createdAt: now, updatedAt: now, createAttempts: 0
+        amountCents: HOSTED_SECTOR_PRICE_USD_CENTS, currency: "usd", createdAt: now, updatedAt: now, createAttempts: 0,
+        ...(visibility === "open" ? { visibility: "open" as const } : {})
       });
       store.addMember({ sectorId, accountUid: account.uid, role: "host", joinedAt: now });
       const sector = store.getSector(sectorId);

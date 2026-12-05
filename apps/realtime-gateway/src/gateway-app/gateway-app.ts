@@ -45,9 +45,7 @@ import { reserveRallyLinkForAuth } from "../rally-link-auth.js";
 import { rallyAnchorFromTiles } from "../rally-link-anchor.js";
 import { createGatewayJoinStores } from "../gateway-join-stores/gateway-join-stores.js";
 import type { RallyAnchor } from "../rally-link-store/rally-link-store.js";
-import { createGalaxyPlanetStore } from "../galaxy-planet-store-factory/galaxy-planet-store-factory.js";
-import { wireGalaxyEconomy } from "../galaxy-economy-wiring/galaxy-economy-wiring.js"; import { wireGalaxySenate } from "../galaxy-senate-wiring/galaxy-senate-wiring.js"; import { createGalaxySenateStore } from "../galaxy-senate-store-factory/galaxy-senate-store-factory.js";
-import { createGalaxyDefenseCampaignStore } from "../galaxy-defense-campaign-store-factory/galaxy-defense-campaign-store-factory.js"; import { wireGalaxyFleets } from "../galaxy-fleet-wiring/galaxy-fleet-wiring.js"; import { createGalaxyBattleLogStore } from "../galaxy-battle-log-store-factory/galaxy-battle-log-store-factory.js"; import { createGalaxyExplorationStore } from "../galaxy-exploration-store-factory/galaxy-exploration-store-factory.js"; import { wireGalaxyDuke } from "../galaxy-duke-wiring/galaxy-duke-wiring.js";
+import { wireGatewayGalaxy } from "./wire-gateway-galaxy.js";
 import { createSovereignSiegeEngineStrikeGatewayIntegration } from "../sovereign-siege-engine-strike-broadcast/sovereign-siege-engine-strike-broadcast.js";
 import { startNextContestTimer } from "../next-contest/next-contest.js"; import { createGatewayNextContest } from "../next-contest/gateway-next-contest.js"; import { handleStartNewSeasonMessage } from "../season-start-vote/handle-start-new-season-message.js"; import { createSeasonLobbyGatewayIntegration } from "../season-lobby-roster/season-lobby-gateway-integration.js"; import type { SeasonLobbyUpdatePayload } from "../season-lobby-broadcast/season-lobby-broadcast.js"; import { handlePrepareResultSeasonPending } from "./handle-prepare-result-season-pending.js";
 import { notifySeasonStarted as notifySeasonStartedImpl } from "../season-start-notify/season-start-notify.js";
@@ -76,7 +74,7 @@ import {
   shouldMarkUnavailableOnSubmitError
 } from "./sim-submit-health.js";
 import { retryStartup } from "../startup-retry.js";
-import { resolveInitialState } from "../initial-state/initial-state.js";
+import { resolveInitialState, withLiveSubscribeRefresh } from "../initial-state/initial-state.js";
 import { createFullVisibilityReplacementPayloadCache } from "../full-visibility-replacement-payload-cache/full-visibility-replacement-payload-cache.js";
 import { createRevealMapChunkCache, type RevealMapPayloadSet } from "../reveal-map-chunk-cache/reveal-map-chunk-cache.js";
 import { buildInitMessage, INIT_RECOVERY_TIMEOUT_MS } from "../reconnect-recovery/reconnect-recovery.js"; import { handleJoinSeasonMessage } from "./handle-join-season-message.js"; import { joinSeasonReservationDeps } from "../season-full-rejection/reserve-next-contest-place.js"; import { handleSetTileColorMessage } from "./handle-set-tile-color-message.js"; import { handleSetHintStateMessage } from "./handle-set-hint-state-message.js"; import { applyInitProfileFields } from "./init-profile-fields.js"; import { handleSetProfileMessage } from "./handle-set-profile-message.js"; import { handleSetEmailNotificationPrefsMessage } from "./handle-set-email-notification-prefs-message.js"; import { handleRequestPersonalActivityMessage, handleAcknowledgeActivitySeenMessage } from "./handle-activity-timeline-messages.js"; import { handleRequestWorldPulseMessage } from "./handle-world-pulse-message.js"; import { createWorldPulseActivitySource } from "../activity-api/world-pulse-activity-source.js";
@@ -547,10 +545,9 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     options.authBindingStore ??
     (await createGatewayAuthBindingStore(commandStoreFactoryOptions));
   const { rallyLinkStore, sectorWaitlistStore, publicProfileLinkStore } = await createGatewayJoinStores(commandStoreFactoryOptions);
-  const galaxyPlanetStore =
-    options.galaxyPlanetStore ??
-    (await createGalaxyPlanetStore(commandStoreFactoryOptions));
-  const galaxySenateStore = options.galaxySenateStore ?? (await createGalaxySenateStore(commandStoreFactoryOptions)), galaxyDefenseCampaignStore = options.galaxyDefenseCampaignStore ?? (await createGalaxyDefenseCampaignStore(commandStoreFactoryOptions)), { galaxyEconomyStore, stop: stopGalaxyCycleScheduler } = await wireGalaxyEconomy({ ...(options.galaxyEconomyStore ? { existingStore: options.galaxyEconomyStore } : {}), storeOptions: commandStoreFactoryOptions, authBindingStore, galaxySenateStore, listSeasonArchives: () => simulationClient.listSeasonArchives(), getCurrentSeasonSummary: () => simulationClient.getCurrentSeasonSummary(), onError: (error) => app.log.error({ err: error }, "galaxy cycle tick failed") }), { stop: stopGalaxySenateScheduler } = await wireGalaxySenate({ existingStore: galaxySenateStore, storeOptions: commandStoreFactoryOptions, authBindingStore, galaxyEconomyStore, galaxyDefenseCampaignStore, listSeasonArchives: () => simulationClient.listSeasonArchives(), getCurrentSeasonSummary: () => simulationClient.getCurrentSeasonSummary(), onError: (error) => app.log.error({ err: error }, "galaxy senate tick failed") }), galaxyBattleLogStore = options.galaxyBattleLogStore ?? (await createGalaxyBattleLogStore(commandStoreFactoryOptions)), galaxyExplorationStore = options.galaxyExplorationStore ?? (await createGalaxyExplorationStore(commandStoreFactoryOptions)), { galaxyFleetStore, stop: stopGalaxyFleetScheduler } = await wireGalaxyFleets({ ...(options.galaxyFleetStore ? { existingStore: options.galaxyFleetStore } : {}), storeOptions: commandStoreFactoryOptions, galaxyEconomyStore, galaxyBattleLogStore, galaxyDefenseCampaignStore, galaxyExplorationStore, onError: (error) => app.log.error({ err: error }, "galaxy fleet tick failed") }), { galaxyDukeService, stop: stopGalaxyDukeScheduler } = await wireGalaxyDuke({ storeOptions: commandStoreFactoryOptions, authBindingStore, galaxyEconomyStore, galaxyBattleLogStore, galaxyDefenseCampaignStore, galaxyExplorationStore, galaxyPlanetStore, listSeasonArchives: () => simulationClient.listSeasonArchives(), getCurrentSeasonSummary: () => simulationClient.getCurrentSeasonSummary(), onCounter: (counter) => app.log.warn({ counter }, "galaxy duke guard fired"), onError: (error) => app.log.error({ err: error }, "galaxy duke tick failed") });
+  const galaxy = await wireGatewayGalaxy({ options, storeOptions: commandStoreFactoryOptions, simulationClient, authBindingStore, log: app.log });
+  const { galaxyPlanetStore, hostedGalaxy, listGalaxyArchives, galaxySenateStore, galaxyDefenseCampaignStore, galaxyEconomyStore } = galaxy;
+  const { galaxyBattleLogStore, galaxyExplorationStore, galaxyFleetStore, galaxyDukeService, stopGalaxySchedulers } = galaxy;
   const sovereignSiegeEngineStrike = await createSovereignSiegeEngineStrikeGatewayIntegration(commandStoreFactoryOptions);
   const emailAlerts = createEmailAlertService({
     authBindingStore,
@@ -914,7 +911,8 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       disconnectDeletedPlayer: (playerId) => {
         for (const socket of playerSubscriptions.socketsForPlayer(playerId)) socket.close(4003, "account_deleted");
       },
-      admin: { apiToken: options.adminApiToken, email: options.adminEmail, singleContest: options.hostedSector !== undefined },
+      hostedGalaxy,
+      admin: { apiToken: options.adminApiToken, email: options.adminEmail, singleContest: options.hostedSector !== undefined, hostedSectorId: options.hostedSector?.sectorId },
       alertPlayerBugReport: (report: BugReportInput) => emailAlerts.sendBugReportAlert(report), alertPlayerSuggestion: (report: BugReportInput) => emailAlerts.sendSuggestionAlert(report),
       ...(slackAlerter ? { alertSeasonStarted: (seasonId: string, force: boolean) => { slackAlerter!.alertSeasonStarted(seasonId, force); nextContest.reset(); } } : {}),
       onSeasonStarted: () => { socialStore.clearSeasonData(); socialState.resetAfcCampaign(); diplomacySocket.resetAiDiplomacyMemory(); nextContest.reset(); seasonLobby.roster.reset(); }, getSocialSnapshot: () => socialStore.loadSnapshot(),
@@ -964,7 +962,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     cachedSnapshotForPlayer: (playerId) => playerSubscriptions.snapshotForPlayer(playerId),
     hasLiveSocket: (playerId) => playerSubscriptions.socketsForPlayer(playerId).size > 0,
     sendAllianceRequestAlert: emailAlerts.sendAllianceRequestAlert, sendAllianceBreakAlert: emailAlerts.sendAllianceBreakAlert, sendTruceRequestAlert: emailAlerts.sendTruceRequestAlert, sendTruceEndingAlert: emailAlerts.sendTruceEndingAlert,
-    onDiplomacyInteraction: (playerId, targetPlayerId, kind) => playerFunnel.onDiplomacyInteraction(playerId, targetPlayerId, kind), guideProgressOf: (playerId) => cachedProfileGet(playerId), aiEnvoyProfiles: profileStore, aiEnvoyTitleOf: (playerId) => accountCosmetics.titleOf(playerId),
+    onDiplomacyInteraction: (playerId, targetPlayerId, kind) => playerFunnel.onDiplomacyInteraction(playerId, targetPlayerId, kind), guideProgressOf: (playerId) => cachedProfileGet(playerId), contactProfileOf: (playerId) => cachedProfileGet(playerId), aiEnvoyProfiles: profileStore, aiEnvoyTitleOf: (playerId) => accountCosmetics.titleOf(playerId),
     submitSimulationCommand: (command) => withTimeout(simulationClient.submitCommand(command), simulationSubmitTimeoutMs, "gateway diplomacy settlement"),
     isSimulationConnected: () => simulationHealth.connected,
     simulationReads: simulationClient, houseThreads: { store: socialStore.houseThreads, lastSeen: () => playerFunnelStore.listPlayers(), isGuestHouse: async (id) => (await cachedProfileGet(id))?.profileComplete === false } // house-thread-service.ts
@@ -1608,7 +1606,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   app.addHook("onClose", async () => {
     if (simulationHealthTimer) clearInterval(simulationHealthTimer);
     aiDiplomacyTimer.stop(); diplomacySocket.stopProactive(); diplomacySocket.flushAiDiplomacyMemory();
-    allianceBreakFinalize.stop(); truceExpirySync.stop(); pendingSeasonNotifyTimer.stop(); nextContestTimer.stop(); stopGalaxyCycleScheduler(); stopGalaxySenateScheduler(); stopGalaxyFleetScheduler(); stopGalaxyDukeScheduler();
+    allianceBreakFinalize.stop(); truceExpirySync.stop(); pendingSeasonNotifyTimer.stop(); nextContestTimer.stop(); stopGalaxySchedulers();
     if (gatewayMetricsTimer) clearInterval(gatewayMetricsTimer);
     if (gatewayEventLoopTimer) clearInterval(gatewayEventLoopTimer);
     simBacklogStatusPoller?.stop(); slackAlertLatencyPoll.stop();
@@ -2025,15 +2023,12 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
               authTrace.startStep("hydrate_leaderboard_profiles");
               await hydrateVisibleLeaderboardProfileOverrides(initialState, profileStore, profileOverrides);
               authTrace.endStep("hydrate_leaderboard_profiles");
-              // Refresh only tiles (the field that goes stale during a slow bootstrap_subscribe,
-              // causing EXPAND_TARGET_OWNED) from the live subscribe cache -- it never sets
-              // includeWorldStatus, so swapping the whole object would blank worldStatus/leaderboard.
-              const liveTilesSnapshot = playerSubscriptions.snapshotForPlayer(playerIdentity.playerId);
-              if (liveTilesSnapshot) initialState = { ...initialState, tiles: liveTilesSnapshot.tiles };
+              // Tiles and landless go stale during a slow bootstrap_subscribe: refresh just those (initial-state.ts).
+              initialState = withLiveSubscribeRefresh(initialState, playerSubscriptions.snapshotForPlayer(playerIdentity.playerId));
               finalizeStage.setStage("Assembling your session data.");
               authTrace.startStep("build_init");
               const buildInitMessageStartedAt = Date.now();
-              const dukeAuthUids = await resolveDukeAuthUidsBestEffort({ listSeasonArchives: () => simulationClient.listSeasonArchives(), getCurrentSeasonSummary: () => simulationClient.getCurrentSeasonSummary(), authBindingStore }, INIT_RECOVERY_TIMEOUT_MS, withTimeout);
+              const dukeAuthUids = await resolveDukeAuthUidsBestEffort({ listSeasonArchives: listGalaxyArchives, getCurrentSeasonSummary: () => simulationClient.getCurrentSeasonSummary(), authBindingStore }, INIT_RECOVERY_TIMEOUT_MS, withTimeout);
               const initMessage = await buildInitMessage(
                 playerIdentity,
                 commandStore,

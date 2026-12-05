@@ -366,3 +366,44 @@ body.season-lobby-active .hosted-sectors-panel {
     align-items: stretch;
   }
 }
+
+/* Who is signed in, with Switch account (client-join-season-account/): the card hides Settings. */
+#join-season-overlay .join-season-account {
+  /* The scroll column gap (18px) already spaces it from the card above. */
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--sl-edge);
+  font-family: var(--sl-body);
+  font-size: 14px;
+  color: var(--sl-text);
+  opacity: 0.85;
+}
+
+/* A long address stays on one line, cut off; the full one is in its title. */
+#join-season-overlay .join-season-account-email {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+#join-season-overlay .join-season-account-switch {
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  min-height: 44px;
+  color: var(--sl-gold-hi);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Drawn inside the button: the scroll area has no side padding, so an outline would be clipped. */
+#join-season-overlay .join-season-account-switch:focus-visible {
+  outline: none;
+  background: rgba(240, 207, 130, 0.18);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}

@@ -9,7 +9,8 @@
 
 import type { GuideAnchorId } from "./tutorial-guide-steps.js";
 
-const OUTLINE_ID = "tutorial-guide-anchor-outline";
+export const GUIDE_ANCHOR_OUTLINE_ID = "tutorial-guide-anchor-outline";
+const OUTLINE_ID = GUIDE_ANCHOR_OUTLINE_ID;
 const OUTLINE_PADDING_PX = 4;
 
 export const GUIDE_ANCHOR_SELECTORS: Record<GuideAnchorId, string> = {
@@ -19,8 +20,8 @@ export const GUIDE_ANCHOR_SELECTORS: Record<GuideAnchorId, string> = {
   afc: '[data-hud-v2-open="afc"]',
   // The confirm sheet first: while it is open the tile's Stage Muster button is still on screen behind it.
   muster: '[data-sheet="stage-muster"] [data-pact-go], [data-hud-v2-action="muster_hold"], [data-action="muster_hold"]',
-  // The tile's attack button once an enemy tile is picked.
-  attack: '[data-hud-v2-action="launch_attack"], [data-action="launch_attack"]',
+  // The confirm first (battle screen, then the sheet: a camp asks before attacking), else the tile's attack button.
+  attack: '[data-v2-battle-go], .effort-confirm-overlay [data-effort-go], [data-hud-v2-action="launch_attack"], [data-action="launch_attack"]',
   activity: '[data-hud-v2-open="chronicle"]',
   diplomacy: '.hud-v2-bubble[data-hud-v2-open="diplomacy"]',
   // On the deal screen: the 12h truce until it is picked, then Send; otherwise the Diplomacy button.
@@ -31,6 +32,8 @@ export const GUIDE_ANCHOR_SELECTORS: Record<GuideAnchorId, string> = {
 /** A fixed outline must stay inside the viewport and every clipping panel. */
 const anchorFullyVisible = (element: Element): boolean => {
   const rect = element.getBoundingClientRect();
+  // A hidden button keeps its box (the House Charges hand hides the top bar this way), so check visibility too.
+  if (getComputedStyle(element).visibility === "hidden") return false;
   if (rect.width <= 0 || rect.height <= 0 || rect.left < 0 || rect.top < 0 || rect.right > window.innerWidth || rect.bottom > window.innerHeight) return false;
   // Root overflow clips the viewport, already checked above; a fixed HUD can
   // sit outside the body's layout bounds, so only inspect inner containers.

@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 
 import { createFirebaseTokenVerifier } from "../../realtime-gateway/src/auth-identity/firebase-token-verifier.js";
+import { SqliteGalaxyCreditLog } from "./galaxy-credit/galaxy-credit-log.js";
 import { SqliteHostingEmailOutbox } from "./hosting-email/hosting-email-outbox.js";
 import { termsAttachment, type HostingTermsAttachment } from "./hosting-email/hosting-mailer.js";
 import { createResendEmailTransport } from "./hosting-email/resend-email-transport.js";
@@ -30,6 +31,8 @@ const outbox = new SqliteHostingEmailOutbox(db);
 outbox.applySchema();
 const results = new SqliteHostedResultsStore(db);
 results.applySchema();
+const galaxyCreditLog = new SqliteGalaxyCreditLog(db);
+galaxyCreditLog.applySchema();
 
 /** `relative` in `from` or the nearest folder above it that has it, whether the service runs from src or dist. */
 const findUpwards = (relative: string, from: string): string | undefined => {
@@ -85,6 +88,7 @@ const control = createSectorControlApp({
   },
   parsePaymentWebhook: payment.parseWebhook,
   results,
+  ...(env.galaxyCreditUrl ? { galaxyCredit: { url: env.galaxyCreditUrl, log: galaxyCreditLog } } : {}),
   email: {
     outbox,
     appUrl: env.email.appUrl,

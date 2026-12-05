@@ -7,7 +7,7 @@
 import { safeSessionStorage, type StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import type { SectorListRow } from "../client-sector-list/client-sector-list.js";
 import { sectorCardHtml } from "./client-sector-map-card.js";
-import { bindSectorMap, sectorMapHtml } from "./client-sector-map-html.js";
+import { bindSectorMap, resetSectorMapView, sectorMapHtml, sectorMapBoxPxFor, sectorMapViewFor } from "./client-sector-map-html.js";
 import { sectorMapShown, selectedSectorRow } from "./client-sector-map-model.js";
 
 export type SectorMapOverlayDeps = {
@@ -53,7 +53,9 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     created.addEventListener("click", (event) => {
       if (!(event.target instanceof Element)) return;
       // Leaving for another sector, funding or "My sectors": the map steps aside for what follows.
-      if (event.target.closest("[data-sector-map-close], [data-hosted-sectors-open], [data-sector-land], [data-hosted-sectors-enter], [data-hosted-sectors-leave]")) close();
+      // An open sector's button stays: entering reloads the page, and a failed entry shows its error on this card.
+      const action = event.target.closest("[data-sector-map-close], [data-hosted-sectors-open], [data-sector-land], [data-hosted-sectors-enter], [data-hosted-sectors-leave]");
+      if (action && !action.matches("[data-sector-enter-open]")) close();
     });
     document.body.appendChild(created);
     el = created;
@@ -63,14 +65,9 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
   const render = (): void => {
     if (!el) return;
     const selected = selectedSectorRow(rows, selectedKey);
-    el.innerHTML = `${headerHtml()}${sectorMapHtml({
-      rows,
-      selectedKey: selected?.key ?? "",
-      cardHtml: selected ? sectorCardHtml(selected, now()) : "",
-      canFund: deps.canFund(),
-      fundProminent: false
-    })}`;
-    bindSectorMap(el, { onSelect: (key) => { selectedKey = key; render(); }, storage: deps.storage ?? safeSessionStorage(), now });
+    const layer = { rows, selectedKey: selected?.key ?? "", canFund: deps.canFund(), fundProminent: false };
+    el.innerHTML = `${headerHtml()}${sectorMapHtml({ ...layer, cardHtml: selected ? sectorCardHtml(selected, now()) : "", view: sectorMapViewFor(el), boxPx: sectorMapBoxPxFor(el) })}`;
+    bindSectorMap(el, { layer, onSelect: (key) => { selectedKey = key; render(); }, storage: deps.storage ?? safeSessionStorage(), now });
   };
 
   const open = async (): Promise<void> => {
@@ -85,6 +82,7 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     }
     rows = loaded;
     selectedKey = "";
+    if (el) resetSectorMapView(el);
     render();
   };
 

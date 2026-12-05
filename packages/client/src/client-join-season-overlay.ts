@@ -5,6 +5,8 @@ import { joinClosedHtml, lateJoinFacts, lateJoinWarningHtml, leaderTilesFrom, wa
 import { sectorListHtml } from "./client-sector-list/client-sector-list.js";
 import { syncJoinSeasonReopenButton } from "./client-join-season-reopen/client-join-season-reopen.js";
 import { syncLandingWaitNotice } from "./client-landing-wait/client-landing-wait.js";
+import { landlessCauseText } from "./client-respawn-notice/client-empire-fell-message.js";
+import { playerDisplayNameForOwnerFromState } from "./client-owner-name/client-owner-name.js";
 import { canFundSectors, refreshSectorListIfNeeded } from "./client-sector-list/client-sector-list-loader.js";
 import { joinNowHtml } from "./client-join-now-html/client-join-now-html.js";
 import { joinWaitingHtml, waitingEmailHtml, waitingEmailStatus } from "./client-join-season-waiting/client-join-season-waiting.js";
@@ -15,6 +17,8 @@ import { activeHostedSectorId, safeSessionStorage } from "./client-hosted-sector
 import { landFromIntent, sectorTargetOf } from "./client-sector-land-intent/client-sector-land-intent.js";
 import { sectorMapShown } from "./client-sector-map/client-sector-map-model.js";
 import { renderSectorMapJoin } from "./client-sector-map/client-sector-map-join.js";
+import { resetSectorMapView } from "./client-sector-map/client-sector-map-html.js";
+import { appendJoinAccountFooter } from "./client-join-season-account/client-join-season-account.js";
 
 type JoinSeasonOverlayDeps = {
   state: Pick<
@@ -26,6 +30,7 @@ type JoinSeasonOverlayDeps = {
     | "joinSeasonWaiting"
     | "authIsGuest"
     | "authEmail"
+    | "authUserLabel"
     | "leaderboard"
     | "playerColors"
     | "me"
@@ -47,6 +52,9 @@ type JoinSeasonOverlayDeps = {
     | "authSessionReady"
     | "hasOwnedTileInCache"
     | "houseLandless"
+    | "houseLandlessCause"
+    | "playerNames"
+    | "meName"
   >;
   overlayEl: HTMLDivElement;
   renderHud: () => void;
@@ -56,6 +64,8 @@ type JoinSeasonOverlayDeps = {
   /** The main gateway's WebSocket URL; with it the card lists the running Sector Contests (client-sector-list/). */
   wsUrl?: string;
   pushFeed?: ((message: string, type: FeedType, severity?: FeedSeverity) => void) | undefined;
+  /** Settings' log out; the card hides the HUD, so it offers Switch account itself (client-join-season-account/). */
+  logOut?: (() => void) | undefined;
 };
 
 const formatCountdown = (remainingMs: number): string => {
@@ -184,8 +194,10 @@ const computeRenderKey = (state: JoinSeasonOverlayDeps["state"], visible: boolea
         state.seasonPending ? null : [state.seasonStartedAt, state.singleContest, state.joinSeasonClosedMessage, state.joinSeasonPending ? null : state.sectorListRows, state.sectorMapSelectedKey],
         // The waiting view (client-join-season-waiting/) and its email line.
         state.joinSeasonWaiting
-          ? [state.authIsGuest, state.authEmail, getEmailNotificationPrefs().seasonStart, waitingStandingsKey(state)]
-          : null
+          ? [getEmailNotificationPrefs().seasonStart, waitingStandingsKey(state)]
+          : null,
+        // Who is signed in: the waiting view's email line and every branch's account footer.
+        [state.authIsGuest, state.authEmail, state.authUserLabel]
       ]);
 
 // The waiting view's standings change with every leaderboard push; only what it draws counts.
@@ -251,6 +263,7 @@ const setSeasonLobbyFullscreen = (active: boolean): void => {
 // player automatically and only shows a short "joining" card.
 export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   const { state, overlayEl, renderHud, joinSeason, redeployHouse = () => false } = deps;
+  const addAccountFooter = (): void => appendJoinAccountFooter(overlayEl, state, deps.logOut);
   // Profile setup (name/color) must complete before the join-season overlay
   // ever takes over the screen -- a brand-new player needs both a name and a
   // tile color before joining a season and appearing in its roster. Without
@@ -265,7 +278,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   const visible = state.needsSeasonJoin && state.joinSeasonOverlayOpen && !state.profileSetupRequired && !state.seasonWinner;
   overlayEl.style.display = visible ? "grid" : "none";
   // A House in the contest with no land was knocked out: "Your empire fell" + Redeploy (client-landing-wait.ts).
-  syncLandingWaitNotice({ me: state.me ?? "", authSessionReady: state.authSessionReady === true, needsSeasonJoin: state.needsSeasonJoin, seasonPending: state.seasonPending, hasOwnedTileInCache: state.hasOwnedTileInCache === true, houseLandless: state.houseLandless, seasonWinner: state.seasonWinner }, redeployHouse);
+  syncLandingWaitNotice({ me: state.me ?? "", authSessionReady: state.authSessionReady === true, needsSeasonJoin: state.needsSeasonJoin, seasonPending: state.seasonPending, hasOwnedTileInCache: state.hasOwnedTileInCache === true, houseLandless: state.houseLandless, causeText: landlessCauseText(state.houseLandlessCause, (id) => playerDisplayNameForOwnerFromState(state, id)), seasonWinner: state.seasonWinner }, redeployHouse);
   syncJoinSeasonReopenButton({ ...state, profileSetupRequired: state.profileSetupRequired === true }, () => {
     state.joinSeasonWaiting = false; // the reopen button reads "Join this Sector Contest": back to the join card
     state.joinSeasonOverlayOpen = true;
@@ -279,6 +292,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     delete overlayEl.dataset[RENDER_KEY_ATTR];
     // The map opens on this page's sector each time the card comes back (docs/sector-map-plan.md §5).
     state.sectorMapSelectedKey = "";
+    resetSectorMapView(overlayEl);
     return;
   }
 
@@ -325,6 +339,8 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     `;
 
     bindSeasonLobbyPanel({ overlayEl });
+    // Not while the countdown auto-retry join is in flight, as on the running-contest card.
+    if (!state.joinSeasonPending) addAccountFooter();
     clearCountdownTimer();
     const tick = (): void => {
       const countdownEl = overlayEl.querySelector("#join-season-countdown") as HTMLElement | null;
@@ -366,6 +382,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   if (state.joinSeasonClosedMessage) {
     paint(joinClosedHtml(state.joinSeasonClosedMessage, listHtml));
     bindDismiss(overlayEl, "#join-season-close", state, renderHud);
+    addAccountFooter();
     return;
   }
   const landDisabled = sectorRows.some((row) => row.here && row.noLandingSite);
@@ -385,6 +402,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     }));
     bindJoinWaiting(overlayEl, { renderHud });
     bindConfirm(overlayEl, state, joinSeason, renderHud);
+    addAccountFooter();
     return;
   }
   if (state.joinSeasonPending) armJoinPendingWatchdog(deps);
@@ -409,4 +427,5 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   }
 
   bindConfirm(overlayEl, state, joinSeason, renderHud);
+  if (!joining) addAccountFooter();
 };

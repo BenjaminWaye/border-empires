@@ -177,8 +177,9 @@ self-contained and fair.
   win probably earns no galaxy holdings (direction 2026-11-28). **Open is
   the default** (decided 2026-11-30, owner): a funded campaign is listed on
   every player's Sector Map and anyone may land, unless its backers choose
-  private, which is expected to be rare. Open campaigns are not built yet;
-  every hosted sector is private until they are.
+  private, which is expected to be rare. Open campaigns were built on
+  2026-12-04 (`sector-map-plan.md` §8) and stay behind the hosted-sectors
+  flag until hosted sectors launch.
 - **Open campaign details** (decided 2026-11-30, owner, asked by the Sector
   Map session): the host picks on the order form with **Open** preselected,
   fixed once paid. Anyone may land in an open sector without an invite,
@@ -187,6 +188,12 @@ self-contained and fair.
   the hosting service serves the listing in one response, and the map is a
   **zoomable galaxy that groups sectors into clusters**, splitting as the
   player zooms in ([`sector-map-plan.md`](sector-map-plan.md) §8).
+  *Decided 2026-12-04 (owner):* guests may take every place in an open
+  sector, with no smaller guest share: a hosted sector ends when a House
+  wins, so seats taken by idle guests do not hold it open. A sector refunded
+  after its contest ended (in practice only through a payment dispute: the
+  right to withdraw ends when the contest ends) still credits its winner in
+  the galaxy.
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
   whether to pay for a second free sector.
@@ -239,7 +246,8 @@ product, including paid Houses.
   single-player product at launch.
 - **Hosting options at launch:** map size and map type. Contest length, clock
   speed, AI difficulty and custom rules come later.
-- **Price at launch: USD 20 for a standard sector** (decided 2026-11-23). Each
+- **Price at launch: USD 20 for a standard sector** (decided 2026-11-23;
+  confirmed by the owner 2026-12-03). Each
   sector needs its own server for now. Smaller maps should cost less, but a
   cheaper tier is added only after it has been measured.
 - **A funded sector starts by itself.** Once payment completes, the server is
@@ -278,6 +286,10 @@ product, including paid Houses.
   *Decided 2026-11-28 (owner):* iOS prices equal the web prices; enrol in
   Apple's Small Business Program and Google's reduced service fee (the owner
   enrols); buying requires 18 or older and playing 13 or older.
+  *Changed 2026-12-03 (owner):* no 18-or-older requirement for buying; the
+  game asks each player's age at sign-up instead (playing stays 13 or older).
+  Unchanged and reconfirmed: iOS sells through in-app purchase, built after
+  the web and Android launch as decided 2026-11-26.
 - **Dropped:** a recurring patron or supporter pass. A mark plus goodwill is
   too weak to buy twice.
 
@@ -287,7 +299,9 @@ product, including paid Houses.
 humans, on a server that stays stable with the map fully revealed, with
 hosting on sale.
 
-**Scope.** No new game systems before launch.
+**Scope.** No new game systems before launch, with one exception: the galaxy
+map and open sectors (owner, 2026-12-04; until then planned as "Later" in
+[`sector-map-plan.md`](sector-map-plan.md) §7).
 
 1. Stable server (gate number one).
 2. The visit-as-a-turn flow ([`visit-as-a-turn.md`](visit-as-a-turn.md),
@@ -296,6 +310,11 @@ hosting on sale.
 4. Hosted sectors with payment.
 5. Cosmetics.
 6. Public web profile with rating and awards.
+7. The galaxy map and open sectors (added 2026-12-04, owner): an open funded
+   sector takes anyone without an invite, guests on the web included, its
+   crowning counts in the galaxy, and players pick a sector to join, or fund
+   a new one, from a clustered galaxy map
+   ([`sector-map-plan.md`](sector-map-plan.md) §8).
 
 **If time gets tight,** cut in this order: cosmetics, then the rating
 (keeping the profile). Items 1–3 are never cut. Split funding was first in
@@ -374,6 +393,11 @@ baseline.
     the new limit; a full-map run is still wanted to confirm that growth
     stops when the land is full
     ([`load-results/sim-heap-growth-2026-11-28.md`](load-results/sim-heap-growth-2026-11-28.md) §6).
+    Measured 2026-12-01 at the new limits, 72 hours on a real CX23
+    ([`load-results/cx23-soak-2026-12-01.md`](load-results/cx23-soak-2026-12-01.md)):
+    process memory peaked at 1,246 MiB and the heap at 641 MiB, and no
+    checkpoint was put off. Growth had not stopped by hour 72, so the
+    full-map run is still wanted.
   - Decided 2026-11-23, revised 2026-11-25 (owner): raise the checkpoint
     process-memory watermark from 700 MB to 1,500 MB, and the simulation-heap
     watermark from 480 MB to 680 MB, so that checkpoints stop being put off at
@@ -433,12 +457,28 @@ baseline.
     buying requires 18 or older; playing requires 13 or older; the owner
     rechecks the store rules before each submission and after the Supreme
     Court ruling in Apple v. Epic.
+  - *Changed 2026-12-03 (owner):* the 18-or-older purchase rule is dropped.
+    Sign-up asks for the player's age instead; that is how the game will tell
+    who is under the EU digital-consent age below. The USD 20 hosted-sector
+    price is confirmed. iOS in-app purchase is reconfirmed, not changed.
   - Still open from these decisions:
-    - Neither age limit is enforced: the checkout's "18 or older" confirmation
-      is not built, the terms state no minimum playing age, and on iOS a
-      child's account with Ask to Buy can complete an in-app purchase.
+    - Age at sign-up is not built. Guests play without signing up, so it is
+      not decided whether, or when, a guest is asked their age.
+    - *Done 2026-12-04 (owner: "fix it"):* the legal drafts no longer say 18
+      or older. Draft Terms of Sale §3 says 13 or older to play and buy, that
+      under-18s ask a parent or guardian before buying, and keeps the
+      guardian refund (a Swedish minor can generally bind themselves only
+      with money they control). The owner reviews that wording before
+      publishing. The privacy page is live (the published copy must equal
+      `legal-drafts/privacy.html`), so it changes only when the thing it
+      describes ships: with age at sign-up, list the age given; with hosted
+      sectors, say that an Open sector sends its result (account id and House
+      name of the winner and each Outpost and Stipend holder) to the main
+      game's galaxy.
     - Some EU countries set the age of digital consent at 16, so analytics
-      consent from 13–15-year-olds there is not valid consent.
+      consent from 13–15-year-olds there is not valid consent. The age asked
+      at sign-up is how the game will tell; what it does for under-16s in
+      those countries (no analytics, or a parent's consent) is not decided.
     - 13+ means minors may play, which §2 (adults with jobs) does not cover.
       The owner decides whether §2 changes.
     - For the iOS in-app purchase build: how split funding (variable

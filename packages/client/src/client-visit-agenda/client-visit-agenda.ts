@@ -80,10 +80,11 @@ const townItem = (kind: AgendaKind, towns: readonly AgendaTown[], one: (town: Ag
 const manpowerItem = (manpower: AgendaInput["manpower"]): AgendaItem | undefined => {
   const { current, cap, nextBatchInMs, nextBatchAmount, fullBatch } = manpower;
   const when = nextBatchInMs === undefined ? "" : ` in ${duration(nextBatchInMs)}`;
-  // Above capacity is the landing reserve or a Waystation grant (the orb's "+N reserve"), not a full pool:
-  // "Manpower is full" beside 2,976 / 1,170 read as a bug (first-15 playtest round 2).
+  // Above capacity is the landing bonus or a Waystation grant (the orb's "+N bonus"), not a full pool:
+  // "Manpower is full" beside 2,976 / 1,170 read as a bug (first-15 playtest round 2). Same words as the
+  // Manpower panel: "Bonus", "refill resumes below" (owner 2026-11-30).
   if (current > cap) {
-    return { kind: "manpower_full", title: `+${count(current - cap)} manpower reserve`, sub: `No batch until you spend below ${count(cap)}`, open: "manpower" };
+    return { kind: "manpower_full", title: `+${count(current - cap)} manpower bonus`, sub: `Refill resumes below ${count(cap)}`, open: "manpower" };
   }
   if (current >= cap) {
     return { kind: "manpower_full", title: "Manpower is full", sub: `The next batch${when} adds nothing until you spend some`, open: "manpower" };

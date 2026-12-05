@@ -39,6 +39,7 @@ import { applyGatewayInitialState, applyGatewayTileDeltaBatch, hasGatewayOverlay
 import { applyCommonTileFields, combatResultIncomingTile, recordTileRevisionChange, tileRevisionRelevantChange } from "../client-tile-merge/client-tile-merge.js";
 import { applyRespawnNoticeToState, normalizeRespawnNotice } from "../client-respawn-notice/client-respawn-notice.js";
 import { applyTechUpdateToState, updateTechAffordabilityPulses } from "../client-tech-update-state/client-tech-update-state.js";
+import { logUnmatchedCombatResult, unmatchedCombatResultShown } from "./client-unmatched-combat-result.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, fogRevealLog, recordClientDebugEvent, tileMatchesDebugKey, tileSyncDebugEnabled, verboseTileDebugEnabled } from "../client-debug/client-debug.js";
 import { createDebugTileStateLogger } from "./client-network-debug-tile-log.js";
 import { clearSettlementProgressByKey as clearSettlementProgressByKeyFromModule, queueDevelopmentAction as queueDevelopmentActionFromModule, resetAttackPreviewState } from "../client-queue-logic/client-queue-logic.js";
@@ -575,7 +576,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     syncAuthOverlay();
   };
 
-  const applyCombatOutcomeMessage = (msg: Record<string, unknown>, opts?: { predicted?: boolean; detached?: boolean; commandId?: unknown }): void => {
+  const applyCombatOutcomeMessage = (msg: Record<string, unknown>, opts?: { predicted?: boolean; detached?: boolean; unmatched?: boolean; commandId?: unknown }): void => {
     const target = msg.target as { x: number; y: number } | undefined;
     const targetBefore = (() => (target ? state.tiles.get(keyFor(target.x, target.y)) : undefined))();
     const originBefore = (() => {
@@ -613,7 +614,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     const { resultAlert, resultTargetKey } = notifyCombatResult(state, msg, {
       targetTileBefore: targetBefore, originTileBefore: originBefore
     }, reportFlagKey, { keyFor, combatResolutionAlert, wasPredictedCombatAlreadyShown, appendFeedEntry, showCaptureAlert });
-    if (opts?.detached || !isMusterAdvanceCommandId(msg.commandId)) {
+    if (!opts?.unmatched && (opts?.detached || !isMusterAdvanceCommandId(msg.commandId))) {
       settleCombatResultSlot(state, {
         attackType: msg.attackType, commandId: opts?.commandId ?? msg.commandId, target, resultTargetKey, resultAlert, resolvedCaptureTargetKey,
         predicted: Boolean(opts?.predicted), detached: Boolean(opts?.detached)
@@ -1057,7 +1058,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       state.stamina = msg.stamina as number;
       if (typeof (msg.Ts as number | undefined) === "number") state.settledT = msg.Ts as number;
       if (typeof (msg.Es as number | undefined) === "number") state.settledE = msg.Es as number;
-      applyPlayerUpdateIntegrityWithNotices(state, msg, prevDefensibility, { keyFor, terrainAt, pushFeedEntry: appendFeedEntry, renderHud }); applyPlayerUpdateAchievementsAndCelebrate(state, msg);
+      applyPlayerUpdateIntegrityWithNotices(state, msg, prevDefensibility, { keyFor, terrainAt, renderHud }); applyPlayerUpdateAchievementsAndCelebrate(state, msg);
       state.availableTechPicks = (msg.availableTechPicks as number) ?? state.availableTechPicks;
       state.developmentProcessLimit = (msg.developmentProcessLimit as number | undefined) ?? state.developmentProcessLimit;
       if (typeof msg.activeDevelopmentProcessCount === "number") clearQueuedDevelopmentDispatchPending();
@@ -1239,17 +1240,9 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     }
     if (msg.type === "COMBAT_RESULT") {
       if (!isMusterAdvanceCommandId(msg.commandId) && !isDetachedAttackCommandId(state, msg.commandId) && !matchesCurrentFrontierCommand(state, msg.commandId)) {
-        attackSyncLog("combat-result-ignored-command-mismatch", {
-          attackType: msg.attackType,
-          commandId: msg.commandId,
-          clientSeq: msg.clientSeq,
-          currentCommandId: state.actionCurrent?.commandId,
-          currentClientSeq: state.actionCurrent?.clientSeq,
-          currentAction: state.actionCurrent,
-          actionTargetKey: state.actionTargetKey,
-          target: msg.target,
-          origin: msg.origin
-        });
+        logUnmatchedCombatResult(state, msg as Record<string, unknown>);
+        // Still this player's fight (client-unmatched-combat-result.ts): show it, leave the slot alone.
+        if (unmatchedCombatResultShown(msg as Record<string, unknown>)) applyCombatOutcomeMessage(msg as Record<string, unknown>, { unmatched: true });
         return;
       }
       clearFrontierStatusAlert(state);

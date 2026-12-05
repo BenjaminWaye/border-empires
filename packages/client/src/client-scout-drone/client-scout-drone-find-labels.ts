@@ -12,11 +12,14 @@ export const SCOUT_FIND_LABEL: Record<ScoutFindKind, string> = {
   watchtower: "Tower",
   resource: "Resources",
   empire: "Empire",
-  defense: "Defense"
+  defense: "Insurgents"
 };
 
+/** Labels that already name a group and never take an "s": "+3 Insurgentss" (PR #3136 review). */
+const ALREADY_PLURAL: ReadonlySet<string> = new Set([SCOUT_FIND_LABEL.defense, SCOUT_FIND_LABEL.resource, SCOUT_FIND_LABEL.explored]);
+
 /** "Town" -> "Towns" past one ("2 Waystation" read as a typo, review 2026-11-21). */
-export const pluralLabel = (label: string, count: number): string => (count === 1 ? label : `${label}s`);
+export const pluralLabel = (label: string, count: number): string => (count === 1 || ALREADY_PLURAL.has(label) ? label : `${label}s`);
 
 /** "FISH" -> "Fish", "Luxury Biota" stays. */
 export const titleCase = (text: string): string => text.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());

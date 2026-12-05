@@ -16,12 +16,12 @@
 
 import {
   ATTACK_MANPOWER_MIN,
-  EXPAND_MANPOWER_COST,
   FRONTIER_CLAIM_COST,
   SETTLE_COST,
   type Terrain
 } from "@border-empires/shared";
 import { buildDockLinksByDockTileKey, type DockRouteDefinition } from "../dock-network/dock-network.js";
+import { expandManpowerPriceForPlayer } from "../expand-manpower-price/expand-manpower-price.js";
 import { chooseNextOwnedFrontierCommandFromLookup } from "./frontier-command-planner.js";
 import type { PlannerPlayerView, PlannerWorldView, PlannerTileView } from "./planner-world-view.js";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
@@ -125,7 +125,7 @@ export const createSystemJobWorkerCore = (post: (msg: Record<string, unknown>) =
     const ownedTiles = resolveOwnedTiles(player);
 
     const canAttack = player.points >= FRONTIER_CLAIM_COST && player.manpower >= ATTACK_MANPOWER_MIN;
-    const canExpand = player.points >= SETTLE_COST && player.manpower >= EXPAND_MANPOWER_COST;
+    const canExpand = player.points >= SETTLE_COST && player.manpower >= expandManpowerPriceForPlayer(player, player.frontierTileKeys.length);
 
     if (!canAttack && !canExpand) return null;
 

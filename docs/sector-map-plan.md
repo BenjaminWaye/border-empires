@@ -1,6 +1,6 @@
 # Choosing and switching Sector Contests from a galaxy map — design for approval
 
-Status: accepted 2026-11-28; phases 0–2 built 2026-11-29 (behind `VITE_HOSTED_SECTORS`), phases 3–4 to come
+Status: accepted 2026-11-28; phases 0–2 built 2026-11-29 (behind `VITE_HOSTED_SECTORS`), phases 3–4 to come; open sectors and the galaxy map are launch scope (owner, 2026-12-04)
 Owner: Benjamin Waye (every question in [§10](#10-questions-for-the-owner) is his to answer)
 Last verified: 2026-11-28, against `develop` at `5cd2616e6` and PR 3055 (branch `agent/wait-contest-map-stall`)
 Replaces: none. Builds on [`hosted-sectors-plan.md`](hosted-sectors-plan.md) and the join card and waiting screen in [`gdd.md`](gdd.md) §6.
@@ -25,8 +25,9 @@ What this plan does not reopen (all in [`gdd.md`](gdd.md) §6 and §8):
   difficulty is high, and is always shown, never skipped (decided 2026-11-27).
 - A full sector (every House place taken, or no viable landing site) is greyed
   out; if none has room, or the player chose to wait, they can fund a new one.
-- Waiting does not reserve a place. Hosted sectors are web only, private
-  (unlisted, members only) and closed to guests.
+- Waiting does not reserve a place. Hosted sectors are web only. A private
+  one is unlisted, members only and closed to guests; an open one (the default
+  since 2026-12-04, §8) is listed and anyone may land, guests included.
 - Money never buys power.
 
 ## 2. What exists today
@@ -89,9 +90,9 @@ site left" / "Full: every House place is taken"), matching the list today.
 
 | Player | What they get |
 |---|---|
-| Any player, only one sector available (public only: guests, the apps, flag off, or no hosted sectors) | **No map.** The join card and waiting screen stay exactly as PR 3055 ships them. A map with one world adds a tap and nothing to choose. |
+| Any player, only one sector available (public only: the apps, flag off, or no hosted sectors) | **No map.** The join card and waiting screen stay exactly as PR 3055 ships them. A map with one world adds a tap and nothing to choose. |
 | Signed-in web player with two or more sectors available | The Sector Map in place of the sector list (§5). |
-| Guest | Public sector only (guests cannot join hosted sectors, Q8), so no map. |
+| Guest | The public sector and open hosted sectors (§8); private hosted sectors stay closed to guests (Q8). |
 | The apps | Public sector only until native hosted support (Q15), so no map. When that ships, the map comes with it; funding stays off in the apps. |
 | Duke (holds a Planet) | As above, plus, in phase 4, running contests drawn in Space View. |
 
@@ -233,7 +234,8 @@ between two sectors.
 | 2 | Land intent across servers (§4.2), including Small-map builds. In-game **Sectors** entry replaces "My sectors". | Same |
 | 3 | Ships when hosted sectors launch, with that flag. | Web players with a hosted sector |
 | 4 | Running contests drawn in Space View (2D strategic map and true-3D), so a Duke sees them beside their worlds. | Dukes |
-| Later | Open funded campaigns (§8), Leave this sector (Q4), a second free sector (Q6), native apps. | Needs owner decisions |
+| Launch | Open funded campaigns and the clustered galaxy map (§8), moved from Later by the owner on 2026-12-04 (`gdd.md` §9). | Everyone on the web with the flag |
+| Later | Leave this sector (Q4), a second free sector (Q6), native apps. | Needs owner decisions |
 
 Each phase is a separate PR to `develop` with a changelog entry when it is
 visible, and regression tests for the board fields and the land intent's
@@ -351,15 +353,101 @@ boards answered after 20–200 ms over real HTTP.
 | Whole map (900 listed) | 254 KB raw, 17 KB gzipped (Caddy already gzips), 3.5 ms to parse |
 | A page of 100 | 28 KB raw, 2.3 KB gzipped |
 
+**Built (2026-12-04): open landing.** A sector server started with
+`HOSTED_SECTOR_VISIBILITY=open` (the hosting service writes it, with guest
+seats equal to the House places, for a sector whose record is open) checks no
+ticket: any signed-in account or guest may connect, and its signed-in HTTP
+routes are open too. Any other value than `open` or `private` stops the boot.
+Each listing item carries the sector's `wsUrl`, and the client's
+`enterOpenSector` stores only that address (no ticket, no call to the hosting
+service) and loads `/?sector=<id>`. Nothing shows it to players yet.
+
+Deploy order: a new sector server runs production's release, not
+sector-control's, so production must carry this gateway change before
+sector-control lists any open sector. Otherwise the server ignores
+`HOSTED_SECTOR_VISIBILITY`, still asks for a ticket, and every landing from
+the map is refused. Guest seats equal the House places; the owner decided on
+2026-12-04 not to limit them, since a hosted sector ends when a House wins
+(`gdd.md` §6).
+
+**Built (2026-12-04): the clustered galaxy map** (`client-sector-map-clusters.ts`,
+`-layer.ts`, `client-sector-list/client-open-sector-listing.ts`). The Sector
+Map reads `/hosting/listing?limit=1000` (no sign-in, so guests see it) and
+draws every open sector at the spot hashed from its key. Open sectors group
+on a grid fixed to the galaxy (so panning never regroups them) into clusters
+with their count; a tap on a cluster zooms until it splits; at the deepest
+zoom nothing is grouped. The player's own sectors and Fund keep the ring and
+are never grouped. Zoom with +, −, the wheel or a cluster tap; drag to pan;
+Fit returns to the whole galaxy; the zoom survives the card's redraws.
+An open sector's card offers **Land here** (listing items now carry
+`seasonId`), which stores its address and reloads onto it (open landing,
+above). Client load test at 1,000 open sectors
+(`client-sector-map-galaxy.test.ts`): one draw puts under 60 markers in the
+page (57 measured; 27 on a phone); every zoom step redraws only the markers,
+never more than the box's cells; every one of the 1,000 is reachable by
+tapping clusters within 12 taps. Bounds, not stopwatch times, so the test
+cannot flake on a loaded CI runner. UI review (2026-12-04): clusters group in
+real pixels (a cell is at least 64px) and never overlap on a phone; the map
+stays square (card below it up to 900px wide); the zoom bar sits above the
+map; the map is one tab stop with arrow keys between markers; clusters say
+how many sectors have room. The wheel zooms about the cursor in proportion to
+its travel. Without the map, the list names at most 8 open sectors and
+counts the rest.
+Not yet: an open sector's card shows no Current Standings (they are on
+`/hosting/listing/:sectorId`, not fetched yet), and the map has no filters
+(the listing's `hasRoom`, `mapStyle` are unused).
+
 Not built yet, in order:
 
-1. **Open landing** on a sector server: no membership-ticket check for an
-   open sector, and a guest path (hosted sectors refuse guests today).
+1. ~~Open landing~~ (built above).
 2. **The order-form choice** (Open preselected) and the server accepting it.
+   **Built 2026-12-04:** the form's "Who can land" (Open preselected, "Fixed
+   once paid"); `POST /hosting/orders` and `/hosting/funding-bars` take
+   `visibility: "open" | "private"`, refuse anything else, and treat a request
+   without one (a client from before the choice) as private, so a sector is
+   never listed unless its buyer chose that. "My sectors" rows say Open or
+   Private.
 3. **Galaxy credit**: an open sector's crowning sent to the main gateway's
    galaxy stores.
-4. **The clustered galaxy map** on `/hosting/listing`, replacing the ring
-   (`client-sector-map-model.ts`), with a client load test at 1,000.
+   **Built 2026-12-04** (`apps/sector-control/src/galaxy-credit/`,
+   `apps/realtime-gateway/src/hosted-galaxy-credit/`, `hosted-crowning/`):
+   - The sector server answers `GET /admin/hosted/crowning` (sector admin
+     token): the winner and every Outpost and Stipend, each with its account
+     uid, once the contest has ended with a winner.
+   - After each reconciler pass the hosting service reads it for every open
+     sector that has ended, signs it with the ticket key (audience
+     `galaxy-credit`, 10 minutes) and posts it to
+     `HOSTING_GALAXY_CREDIT_URL` until the main gateway has it; the owner is
+     told once when a credit starts failing (`galaxy_credit_failed`). A
+     private sector is never sent. Before the crowning the route answers 404
+     with `error: "not_crowned"`; a bare 404 (a server without the route)
+     counts as a failure. A 200 without `ok: true` and a crowning is a
+     failure too.
+   - While an open sector's credit is outstanding its server is kept past the
+     look-around, for up to `GALAXY_CREDIT_GRACE_MS` (3 days), also when the
+     sector was refunded after it ended; after that it is deleted anyway and
+     the owner told (`galaxy_credit_abandoned`). A server without the
+     crowning route is given up at once with the same alert.
+   - The main gateway, given `HOSTED_GALAXY_CREDIT_PUBLIC_KEY` (the public
+     half of the ticket key), accepts `POST /galaxy/hosted-crownings`, keeps
+     one row per sector (`hosted_galaxy_crownings`; a repeat is ignored) and
+     adds each as a season `hosted-<sectorId>` to the archives every galaxy
+     reader uses (holdings, Cycle tick, Senate, Dukes, routes). Credits
+     already recorded count without the key; only the receiving route needs
+     it. Accounts are mapped to this server's player ids on every read (a
+     found account is reused for 30 seconds), so one that has never signed
+     in here holds nothing until it does, and holds it on the login that
+     binds it. A repeat credit whose stored row no longer parses is refused
+     (500), so the hosting service keeps trying and alerts; skipped rows are
+     counted on `/metrics` (`gateway_hosted_galaxy_credit_guard_total`). The galaxy routes show current House names
+     on these rows as on public ones.
+   - Sector numbers: a hosted Sector ranks after the last public contest that
+     had ended when it was credited, and among hosted Sectors after the same
+     contest in the order their credits arrived, so no number already given
+     moves.
+   - Deployment (the hosted-sectors launch session): set both settings, and
+     route `/galaxy/hosted-crownings` on the main API like the other routes.
+4. ~~**The clustered galaxy map**~~ (built above).
 5. **Deployment**: the hosting service on staging (owned by the hosted
    sectors launch session), then `VITE_HOSTED_SECTORS=1` in the staging
    client build and the end-to-end check across two real servers.

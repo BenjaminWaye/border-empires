@@ -121,9 +121,9 @@ export const formatReserveShort = (amount: number): string => {
 };
 
 /**
- * `state`: full / reserve, the one line phones keep inside the orb (no countdown to show there). Above capacity reads
- * "+870 reserve", not "over cap": the landing reserve and Waystation grants are paid above it on purpose, and
- * "over cap" read like a penalty (first-15 playtest 2026-11-28).
+ * `state`: full / bonus, the one line phones keep inside the orb (no countdown to show there). Above capacity reads
+ * "+870 bonus", not "over cap": the landing bonus and Waystation grants are paid above it on purpose, and
+ * "over cap" read like a penalty (first-15 playtest 2026-11-28); "reserve" read wrong too (owner 2026-11-30).
  */
 const orbRefillLine = (input: OrbInput): { text: string; label: string; state?: boolean } => {
   const { nextRefillAt } = input;
@@ -132,9 +132,9 @@ const orbRefillLine = (input: OrbInput): { text: string; label: string; state?: 
   if (input.manpower > input.manpowerCap) {
     const amount = Math.floor(input.manpower - input.manpowerCap);
     const reserve = amount.toLocaleString("en-US");
-    // Short form in the orb ("+2.6k reserve"): the full "+2,637 reserve" ran past the 84px phone orb's rim.
+    // Short form in the orb ("+2.6k bonus"): the full "+2,637" ran past the 84px phone orb's rim.
     // The screen-reader label keeps the exact amount.
-    return { text: `+${formatReserveShort(amount)} reserve`, label: `, ${reserve} reserve above capacity: no batch until you spend below it`, state: true };
+    return { text: `+${formatReserveShort(amount)} bonus`, label: `, ${reserve} bonus above capacity: refill resumes below ${Math.floor(input.manpowerCap).toLocaleString("en-US")}`, state: true };
   }
   if (input.manpower >= input.manpowerCap && input.manpowerCap > 0) return { text: "full", label: ", full: no batch until you spend", state: true };
   if (nextRefillAt === undefined) return { text: "", label: "" };
@@ -166,7 +166,11 @@ export const orbHtml = (input: OrbInput): string => {
   const refill = line.text ? `<span class="hud-v2-orb-refill${line.state ? " hud-v2-orb-refill-state" : ""}">${line.text}</span>` : "";
   const overCapacity = input.manpower > input.manpowerCap;
   const overflow = orbOverflowHtml(input);
-  const capPrefix = overCapacity ? "Capacity " : "/ ";
+  // Phones show "Cap": "Capacity 10,000" ran ~90px wide in the 84px orb (UI review 2026-12-03). The button's
+  // aria-label carries the full figure, so the visible words are display-only.
+  const capPrefix = overCapacity
+    ? `<span class="hud-v2-orb-cap-long">Capacity </span><span class="hud-v2-orb-cap-short">Cap </span>`
+    : "/ ";
   const drain = flagDrainLabel(input.flagDrainPerMin ?? 0);
   const drainHtml = drain ? `<span class="hud-v2-orb-drain">${drain}</span>` : "";
   const staged = Math.floor(input.flagStaged ?? 0);

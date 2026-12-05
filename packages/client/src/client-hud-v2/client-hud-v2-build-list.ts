@@ -14,6 +14,8 @@ import {
   type BuildingCategory
 } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import type { TileActionDef } from "../client-types.js";
+import { buildCoinShortPointerText, manufactoryPointer, manufactoryPointerAttrs } from "./client-hud-v2-manufactory-pointer.js";
+import { FARM_PLOT_POINTER_ACTION, farmPlotPointerAttrs, farmPlotPointerFor, farmPlotPointerTitle } from "./client-hud-v2-farm-plot-pointer.js";
 
 export type BuildListInput = {
   buildings: readonly TileActionDef[];
@@ -69,6 +71,13 @@ const buildRowHtml = (b: TileActionDef, on: boolean): string => {
       <span class="v2t-build-ico">${buildActionIconHtml(b.id) ?? ""}</span>
       <span class="v2t-build-text"><span class="v2t-build-name">${esc(b.label)}${b.recommended ? RECOMMENDED_BADGE : ""}</span>${b.detail ? `<span class="v2t-build-detail">${esc(b.detail)}</span>` : ""}${note}</span>
     </button>`;
+  // Greyed for coin, with a Manufactory buildable: "Short 30 · Manufactory +10 each", tapping to that town (owner 2026-11-30).
+  const short = !locked && b.disabled ? buildCoinShortPointerText(b.disabledReason) : undefined;
+  const town = short ? manufactoryPointer() : undefined;
+  if (short && town) return `<div class="v2t-build-item">${row}<button type="button" class="v2t-build-tech v2t-build-manufactory"${manufactoryPointerAttrs(town)}>${esc(short)} →</button></div>`;
+  // Greyed for a FOOD slot, with a town that can take a Farm Plot: tapping opens it with Farm Plot picked.
+  const farm = !locked && b.disabled && b.id !== FARM_PLOT_POINTER_ACTION ? farmPlotPointerFor(b.disabledReason) : undefined;
+  if (farm) return `<div class="v2t-build-item">${row}<button type="button" class="v2t-build-tech v2t-build-farm"${farmPlotPointerAttrs(farm)}>${esc(farmPlotPointerTitle(farm))} →</button></div>`;
   if (!locked) return row;
   const why = b.disabledReason ?? "Requires research";
   return `<div class="v2t-build-item v2t-build-item-locked">${row}<button type="button" class="v2t-build-tech" data-view-tech="${esc(b.techLinkId!)}" title="Open in the Manifest">${esc(why)} →</button></div>`;

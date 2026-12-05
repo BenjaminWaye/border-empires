@@ -7,9 +7,11 @@
 // sat on "Confirm attack" after launch and the win only reached the Chronicle.
 // The tracker's battle row reopens the live view of a fight under way, which
 // then shows whether the tile fell. Frontier attacks never get here: the sheet
-// only opens for garrisoned targets.
+// only opens for garrisoned targets and fights that can be lost, such as an
+// Insurgent camp (plain confirm, no effort choice).
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
+import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
 import { latestOwnFight, ownFightAt } from "../client-detached-attacks/client-detached-attacks.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot, Tile, TileActionDef, TileCombatBreakdown, TileMenuView } from "../client-types.js";
@@ -37,10 +39,10 @@ type Battle = {
   fromSnapshot?: boolean;
   /** The capture alert (bad news) and the good-news record when the fight went live; only a newer one is this fight's result. */
   alertBefore?: ClientState["captureAlert"];
-  goodNewsBefore?: ClientState["goodNewsAlert"];
+  offCardBefore?: ClientState["offCardAlert"];
 };
 
-/** A loss shows on the alert card (captureAlert); a win is recorded off-card in goodNewsAlert (showCaptureAlert). */
+/** A result is on the alert card (captureAlert) or recorded off-card in offCardAlert: every win, and a loss its map marker reports. */
 type OutcomeAlert = { title: string; detail: string; until: number; tone: "success" | "warn" | "error"; manpowerLoss?: number; fromFeed?: boolean; focusX?: number; focusY?: number } | undefined;
 
 /**
@@ -62,16 +64,16 @@ export const battleOutcomeFromAlert = (
  * this fight's result; when both are still new, the later one.
  */
 export const battleOutcomeFromState = (
-  state: Pick<ClientState, "captureAlert" | "goodNewsAlert">,
-  before: { alert: ClientState["captureAlert"]; goodNews: ClientState["goodNewsAlert"] },
+  state: Pick<ClientState, "captureAlert" | "offCardAlert">,
+  before: { alert: ClientState["captureAlert"]; offCard: ClientState["offCardAlert"] },
   at: { x: number; y: number },
   nowMs: number
 ): ReturnType<typeof battleOutcomeFromAlert> => {
   const elsewhere = (a: OutcomeAlert): boolean => typeof a?.focusX === "number" && (a.focusX !== at.x || a.focusY !== at.y);
-  const loss = elsewhere(state.captureAlert) ? undefined : battleOutcomeFromAlert(state.captureAlert, before.alert, nowMs);
-  const win = elsewhere(state.goodNewsAlert) ? undefined : battleOutcomeFromAlert(state.goodNewsAlert, before.goodNews, nowMs);
-  if (!loss || !win) return loss ?? win;
-  return (state.goodNewsAlert?.until ?? 0) >= (state.captureAlert?.until ?? 0) ? win : loss;
+  const onCard = elsewhere(state.captureAlert) ? undefined : battleOutcomeFromAlert(state.captureAlert, before.alert, nowMs);
+  const offCard = elsewhere(state.offCardAlert) ? undefined : battleOutcomeFromAlert(state.offCardAlert, before.offCard, nowMs);
+  if (!onCard || !offCard) return onCard ?? offCard;
+  return (state.offCardAlert?.until ?? 0) >= (state.captureAlert?.until ?? 0) ? offCard : onCard;
 };
 
 const flatSide = (effective: number): TileCombatBreakdown["attacker"] =>
@@ -125,19 +127,34 @@ export const battleOnMenuView = (view: TileMenuView, tileKey: string): void => {
   if (battle?.tileKey === tileKey && view.combatBreakdown) battle.breakdown = view.combatBreakdown;
 };
 
-const sideFor = (deps: HudV2Deps, id: string, role: string, sub: string): BattleSide => ({
+type NameState = Pick<ClientState, "me" | "meName" | "playerNames" | "leaderboard">;
+
+/**
+ * A side's display name: the Insurgents by that name whatever their stored profile says (older worlds kept
+ * "Barbarians"), a House by its live name; `fallback` when it has none.
+ */
+export const battleSideName = (state: NameState, id: string, fallback = "Empire"): string =>
+  id === state.me ? state.playerNames.get(id) ?? "You" : playerDisplayNameForOwnerFromState(state, id) ?? fallback;
+
+/** The name already shows on the line below; repeating it here wrapped the role onto two lines on phones. */
+export const DEFENDER_ROLE = "DEFENDING";
+
+type SidesDeps = { state: HudV2Deps["state"]; ownerColor: HudV2Deps["ownerColor"] };
+
+const sideFor = (deps: SidesDeps, id: string, role: string, sub: string, fallback?: string): BattleSide => ({
   id,
-  name: id === deps.state.me ? deps.state.playerNames.get(id) ?? "You" : deps.state.playerNames.get(id) ?? "Empire",
+  name: battleSideName(deps.state, id, fallback),
   color: deps.ownerColor(id),
   crest: crestFor(deps.state, id),
   role,
   sub
 });
 
-const sides = (deps: HudV2Deps, b: Battle): { you: BattleSide; them: BattleSide } => {
+/** Both cards of a battle; exported for tests. */
+export const battleSides = (deps: SidesDeps, b: Pick<Battle, "tileKey" | "defenderId">): { you: BattleSide; them: BattleSide } => {
   const tile = deps.state.tiles.get(b.tileKey);
   const origin = deps.state.capture?.origin;
-  const them = sideFor(deps, b.defenderId, `${(deps.state.playerNames.get(b.defenderId) ?? "Defender").toUpperCase()} · DEFENDING`, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground");
+  const them = sideFor(deps, b.defenderId, DEFENDER_ROLE, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground", "Defender");
   return { you: sideFor(deps, deps.state.me, "YOU · ATTACKING", origin ? `From (${origin.x}, ${origin.y})` : ""), them };
 };
 
@@ -207,7 +224,7 @@ const fightFor = (deps: HudV2Deps, b: Battle): NonNullable<ClientState["capture"
 const captureMatches = (deps: HudV2Deps, b: Battle): boolean => Boolean(fightFor(deps, b));
 
 const settle = (deps: HudV2Deps, b: Battle): void => {
-  const outcome = battleOutcomeFromState(deps.state, { alert: b.alertBefore, goodNews: b.goodNewsBefore }, b.coords, Date.now());
+  const outcome = battleOutcomeFromState(deps.state, { alert: b.alertBefore, offCard: b.offCardBefore }, b.coords, Date.now());
   if (!outcome) return;
   Object.assign(b, outcome, { mode: "result" as const, since: Date.now() });
 };
@@ -227,7 +244,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
       return;
     }
   }
-  const { you, them } = sides(deps, b);
+  const { you, them } = battleSides(deps, b);
   const base = { title: b.title, coords: b.coords, you, them, breakdown: b.breakdown };
   if (b.mode === "preview") {
     const info = document.querySelector(`${SHEET} [data-effort-info]`)?.textContent;
@@ -283,7 +300,7 @@ export const reopenLiveBattle = (deps: HudV2Deps): boolean => {
   battle = {
     mode: "live",
     alertBefore: deps.state.captureAlert,
-    goodNewsBefore: deps.state.goodNewsAlert,
+    offCardBefore: deps.state.offCardAlert,
     tileKey: `${x},${y}`,
     coords: { x, y },
     title: tile ? stripCoords(deps.actionFlow.tileMenuViewForTile(tile).title) : "Battle",

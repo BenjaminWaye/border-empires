@@ -5,6 +5,9 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { scoutClock } from "./client-scout-drone-dock.js";
 import { enqueueFullscreenCard, resetFullscreenCardQueueForTests } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
+import { FIST_SILHOUETTE_PATH } from "../client-insurgent-insignia.js";
+import { SCOUT_FIND_ICONS } from "./client-scout-drone-icons.js";
+import { scoutFindPopText } from "./client-scout-drone-finds.js";
 import { resetExploreOfferWindowForTests } from "./client-scout-explore-offer-window.js";
 import { SCOUT_REPORT_CARD_MS, renderScoutDroneHud, scoutDroneReadyToOffer, scoutReportCardVisible, scoutReportChips } from "./client-scout-drone-hud.js";
 /** Same selector as the compact tip lift rule; client-scout-drone-dock-layout.test.ts pins the CSS side. */
@@ -27,6 +30,17 @@ const flight: ScoutDroneFlight = { endReason: "TARGET", launchedAt: 0, landsAt: 
 describe("scout drone HUD (player review 2026-11-21)", () => {
   it("turns a report into icon chips, most valuable first", () => {
     expect(scoutReportChips(report).map((chip) => `${chip.kind}:${chip.count}`)).toEqual(["town:1", "dock:3", "waystation:2", "empire:1"]);
+  });
+
+  // Player report 2026-12-02: the chip read "Defense" under a shield; Insurgents carry the map's raised-fist mark.
+  it("names Insurgent land Insurgents, with the fist the map stamps on it", () => {
+    const insurgents = { ...report, empiresSighted: [], towns: 0, docks: 0, waystations: 0, planetaryDefenseTiles: 1 };
+    const [chip] = scoutReportChips(insurgents);
+    expect(chip?.label).toBe("Insurgents");
+    expect(SCOUT_FIND_ICONS.defense).toContain(FIST_SILHOUETTE_PATH);
+    expect(scoutFindPopText("defense", 3)).toBe("+3 Insurgents");
+    expect(scoutFindPopText("town", 2)).toBe("+2 Towns");
+    expect(scoutFindPopText("watchtower", 2)).toBe("+2 Towers");
   });
 
   it("gives resources without an icon a shared gem chip, never a bare dot", () => {

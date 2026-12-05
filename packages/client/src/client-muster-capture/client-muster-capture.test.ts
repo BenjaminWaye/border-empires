@@ -18,7 +18,7 @@ describe("handleMusterCaptureMessage", () => {
     const pushFeed = vi.fn();
     const renderHud = vi.fn();
     expect(handleMusterCaptureMessage({ type: "MUSTER_CAPTURED", x: 4, y: 7, amount: 240, gained: 90, fromPlayerId: "kara" }, state, pushFeed, renderHud, 1_000)).toBe(true);
-    expect(state.musterCaptureLabels).toEqual([{ id: 1, x: 4, y: 7, text: "+90 manpower", color: MUSTER_CAPTURE_GAIN_COLOR, startedAt: 1_000 }]);
+    expect(state.musterCaptureLabels).toEqual([{ id: 1, x: 4, y: 7, text: "+90 manpower", color: MUSTER_CAPTURE_GAIN_COLOR, delta: 90, startedAt: 1_000 }]);
     expect(pushFeed).toHaveBeenCalledWith(expect.objectContaining({ text: "From Kara at (4, 7): +90 manpower (240 on flag, at cap).", focusX: 4, focusY: 7, severity: "success" }));
     expect(renderHud).toHaveBeenCalled();
   });
@@ -27,7 +27,7 @@ describe("handleMusterCaptureMessage", () => {
     const state = stateWith();
     const pushFeed = vi.fn();
     handleMusterCaptureMessage({ type: "MUSTER_LOST", x: 4, y: 7, amount: 240, byPlayerId: "kara" }, state, pushFeed, () => {}, 1_000);
-    expect(state.musterCaptureLabels[0]).toMatchObject({ text: "−240 manpower", color: MUSTER_CAPTURE_LOSS_COLOR });
+    expect(state.musterCaptureLabels[0]).toMatchObject({ text: "−240 manpower", color: MUSTER_CAPTURE_LOSS_COLOR, delta: -240 });
     expect(pushFeed).toHaveBeenCalledWith(expect.objectContaining({ text: "Taken by Kara at (4, 7): −240 manpower.", severity: "warn" }));
   });
 
@@ -44,7 +44,7 @@ describe("handleMusterCaptureMessage", () => {
 describe("muster capture labels", () => {
   it("expire after the label duration and stay bounded", () => {
     const state = stateWith();
-    for (let i = 0; i < MUSTER_CAPTURE_LABEL_MAX + 5; i += 1) pushMusterCaptureLabel(state, { x: i, y: 0, text: "+1 manpower", color: "#fff", startedAt: i });
+    for (let i = 0; i < MUSTER_CAPTURE_LABEL_MAX + 5; i += 1) pushMusterCaptureLabel(state, { x: i, y: 0, text: "+1 manpower", color: "#fff", delta: 1, startedAt: i });
     expect(state.musterCaptureLabels).toHaveLength(MUSTER_CAPTURE_LABEL_MAX);
     expect(state.musterCaptureLabels[0]!.x).toBe(5);
     expect(liveMusterCaptureLabels(state, MUSTER_CAPTURE_LABEL_MS + 10)).toHaveLength(MUSTER_CAPTURE_LABEL_MAX - 6);

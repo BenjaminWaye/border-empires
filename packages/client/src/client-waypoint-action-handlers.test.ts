@@ -18,17 +18,17 @@ const keyFor = (x: number, y: number): string => `${x},${y}`;
 const noop = (): void => {};
 
 /**
- * Regression coverage for the OUT_OF_REACH_EXPAND discovery tip firing at the
- * moment a player queues a waypoint outside their reach -- see
+ * Expand To ending outside reach asks before the order is sent -- see
  * client-waypoint-action-handlers.ts::setWaypointForSelected. EXPAND is not
- * reach-gated server-side (an out-of-reach claim still lands but depends
- * on its supply route), so this is the client's
- * only chance to warn the player before the round trip to the server.
+ * reach-gated server-side (an out-of-reach claim still lands but can't be
+ * garrisoned and depends on its supply route), so this is the client's only
+ * chance to warn. It used to be the OUT_OF_REACH_EXPAND tip, shown only after
+ * the order was already sent.
  */
-describe("queuing a waypoint outside reach announces the OUT_OF_REACH_EXPAND tip", () => {
-  afterEach(() => vi.unstubAllGlobals());
+describe("Expand To outside reach asks before sending", () => {
+  afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = ""; });
 
-  it("enqueues the discovery tip when the queued target is outside the player's reach", () => {
+  const outOfReachState = () => {
     stubWindowStorage();
     const state = createInitialState();
     state.me = "me";
@@ -39,22 +39,34 @@ describe("queuing a waypoint outside reach announces the OUT_OF_REACH_EXPAND tip
     // matter what the local tile-based approximation would compute.
     state.serverReach = new Set<string>(["0,0"]);
     state.serverReachRevision = 1;
+    return state;
+  };
+  const expandTo99 = (state: ReturnType<typeof createInitialState>, sendGameMessage = vi.fn()) =>
+    handleWaypointAction({ state, selected: { x: 9, y: 9 }, actionId: "expand_here", keyFor, pushFeed: noop, renderHud: noop,
+      hideTileActionMenu: noop, showCaptureAlert: noop, processActionQueue: () => false, sendGameMessage });
 
-    const handled = handleWaypointAction({
-      state,
-      selected: { x: 9, y: 9 },
-      actionId: "expand_here",
-      keyFor,
-      pushFeed: noop,
-      renderHud: noop,
-      hideTileActionMenu: noop,
-      showCaptureAlert: noop,
-      processActionQueue: () => false
-    });
-
-    expect(handled).toBe(true);
+  // Regression: the order was sent straight away and the warning only came after.
+  it("sends nothing until the player confirms, then sends the order", () => {
+    const state = outOfReachState();
+    const sendGameMessage = vi.fn();
+    expect(expandTo99(state, sendGameMessage)).toBe(true);
+    expect(state.waypoint).toHaveLength(0);
+    expect(sendGameMessage).not.toHaveBeenCalled();
+    expect(document.querySelector(".break-pact-card")?.textContent).toContain("Ends outside your reach");
+    document.querySelector<HTMLButtonElement>("[data-pact-go]")!.click();
     expect(state.waypoint).toHaveLength(1);
-    expect(state.discoveryTipQueue).toContain("OUT_OF_REACH_EXPAND");
+    expect(sendGameMessage).toHaveBeenCalledOnce();
+    // The player just read the warning: no "Beyond Your Reach" tip on top of it.
+    expect(state.discoveryTipQueue).not.toContain("OUT_OF_REACH_EXPAND");
+  });
+
+  it("sends nothing when the player cancels", () => {
+    const state = outOfReachState();
+    const sendGameMessage = vi.fn();
+    expandTo99(state, sendGameMessage);
+    document.querySelector<HTMLButtonElement>("[data-pact-cancel]")!.click();
+    expect(state.waypoint).toHaveLength(0);
+    expect(sendGameMessage).not.toHaveBeenCalled();
   });
 
   it.each(["town", "dockId", "fort", "economicStructure"])("does not warn for a %s that can be garrisoned outside reach", (field) => {
@@ -70,10 +82,10 @@ describe("queuing a waypoint outside reach announces the OUT_OF_REACH_EXPAND tip
     handleWaypointAction({ state, selected: { x: 9, y: 9 }, actionId: "expand_here", keyFor,
       pushFeed: noop, renderHud: noop, hideTileActionMenu: noop, showCaptureAlert: noop, processActionQueue: () => false });
     expect(state.waypoint).toHaveLength(1);
-    expect(state.discoveryTipQueue).not.toContain("OUT_OF_REACH_EXPAND");
+    expect(document.querySelector(".break-pact-card")).toBeNull();
   });
 
-  it("does not enqueue the discovery tip when the queued target is inside the player's reach", () => {
+  it("does not ask when the queued target is inside the player's reach", () => {
     stubWindowStorage();
     const state = createInitialState();
     state.me = "me";
@@ -97,6 +109,7 @@ describe("queuing a waypoint outside reach announces the OUT_OF_REACH_EXPAND tip
 
     expect(handled).toBe(true);
     expect(state.waypoint).toHaveLength(1);
+    expect(document.querySelector(".break-pact-card")).toBeNull();
     expect(state.discoveryTipQueue).not.toContain("OUT_OF_REACH_EXPAND");
   });
 });

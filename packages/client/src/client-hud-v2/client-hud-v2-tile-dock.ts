@@ -8,6 +8,7 @@
 // expands on the click, with no bar.
 
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
+import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
 import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upgrade-ready.js";
 import { isSeaTerrain } from "@border-empires/shared";
@@ -312,6 +313,8 @@ const watchMenuVisibility = (menuEl: HTMLElement): void => {
 
 /** Called at the end of every floating-menu render. */
 export const dockTileActionMenuForHudV2 = (state: ClientState, view: TileMenuView, deps: TileDockDeps, rerender: () => void): void => {
+  // FOOD-slot rows in this menu, its Build sidebar and the town screen read the pointer's state as they draw.
+  setFarmPlotPointerState(state);
   const menuEl = deps.tileActionMenuEl;
   const bar = barEl();
   if (!bar) return;

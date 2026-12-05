@@ -392,6 +392,35 @@ consolidation, planning cadence), not deletion.
   Each beacon past the first five costs a FOOD slot, so FOOD supply is the
   real ceiling on AI expansion.
 
+- **MUSTER funds Insurgent attacks too (2026-12-05).** Attacks on Insurgent
+  (`barbarian-1`) tiles are muster-funded since 2026-10-21, but MUSTER only
+  planted flags against a rival House (`hasWeakEnemyBorder`), so a House
+  bordering only Insurgents could never attack them: staging ai-12 House
+  Tinmarch had 737 manpower after a refill, every Insurgent attack
+  `attackUnfunded`, MUSTER vetoed `no_weak_enemy_border`, WAIT forever. MUSTER
+  now also fires on `insurgentMusterNeeded` (the selected Insurgent attack has
+  no own flag in range) and plants a HOLD flag on that attack's launch tile
+  (HOLD, so it never auto-fires on a rival House the planner did not choose to
+  fight). It never takes the last free flag slot, it is tried when the rival
+  front already has its flag, and a stalemated rival target does not veto it.
+  Once the flag is in range the attack is funded, ATTACK runs it and MUSTER
+  stops scoring; `aiFlagHasTargetInReach` keeps the flag while Insurgents
+  remain. `utilityGates.insurgentMusterNeeded` shows the gate. Regression coverage:
+  `utility/utility-dispatch-insurgent-muster.test.ts`.
+
+- **EXPAND is judged at the runtime's price.** `expandManpowerPriceForPlayer`
+  (`apps/simulation/src/expand-manpower-price/`) is the one price function for
+  the runtime charge, the client's shown price and the AI planners' `canExpand`
+  (automation, direct-frontier and system-runtime; town auto-claims and
+  barbarians stay at the flat base price):
+  the frontier-scaled price (`expand-manpower-cost.ts`, about 82 manpower at
+  1,650 frontier tiles) after the Dominion IV `expandFrontierCountMult`
+  discount. The planner used to price the raw frontier count, so a discounted
+  House vetoed EXPAND it could afford and weighed it against BUILD_BEACON and
+  WAIT at up to twice its real price. Note the utility policy still only uses
+  the price as a veto (`canExpand`): EXPAND's score does not fall as its price
+  rises. Regression coverage: `automation-command-planner-expand-afc-price.test.ts`.
+
 - **House Charges are a fallback objective, not a decision class.** An AI
   House with no ordinary `expansionObjective` (`selectExpansionObjective`)
   steers toward its first unfinished kept charge's target through that same

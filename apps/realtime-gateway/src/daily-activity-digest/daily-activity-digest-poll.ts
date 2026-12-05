@@ -10,6 +10,12 @@ export type StartDailyActivityDigestPollDeps = {
   /** The gateway's own listen address, e.g. "http://127.0.0.1:8080". */
   getBaseUrl: () => string;
   webhookUrl?: string;
+  /**
+   * More consumers of the same day's activity, run after the Slack post. A
+   * sink that throws is logged and does not stop the next one. The Discord
+   * sector summary is one.
+   */
+  sinks?: ReadonlyArray<(data: ActivityApiResponse) => Promise<unknown>>;
   fetchImpl?: typeof fetch;
   log?: { info?: (payload: unknown, message?: string) => void; error?: (payload: unknown, message?: string) => void };
   /** Override Date.now for tests. */
@@ -77,8 +83,26 @@ export const startDailyActivityDigestPoll = (deps: StartDailyActivityDigestPollD
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const sinks = deps.sinks ?? [];
+
+  const postToSlack = async (data: ActivityApiResponse, webhookUrl: string): Promise<void> => {
+    const text = buildDailyActivityDigestSlackText(data);
+    const slackRes = await fetchImpl(webhookUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(10_000)
+    });
+    if (!slackRes.ok) {
+      const body = await slackRes.text().catch(() => "");
+      deps.log?.error?.({ status: slackRes.status, body: body.slice(0, 200) }, "daily activity digest: Slack webhook returned an error");
+      return;
+    }
+    deps.log?.info?.({}, "daily activity digest posted to Slack");
+  };
+
   const fireDigest = async (): Promise<void> => {
-    if (!deps.webhookUrl) return;
+    if (!deps.webhookUrl && sinks.length === 0) return;
     try {
       const activityRes = await fetchActivityWithRetry(`${deps.getBaseUrl()}/api/activity`, fetchImpl, sleep);
       if (!activityRes.ok) {
@@ -86,19 +110,13 @@ export const startDailyActivityDigestPoll = (deps: StartDailyActivityDigestPollD
         return;
       }
       const data = (await activityRes.json()) as ActivityApiResponse;
-      const text = buildDailyActivityDigestSlackText(data);
-      const slackRes = await fetchImpl(deps.webhookUrl, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text }),
-        signal: AbortSignal.timeout(10_000)
-      });
-      if (!slackRes.ok) {
-        const body = await slackRes.text().catch(() => "");
-        deps.log?.error?.({ status: slackRes.status, body: body.slice(0, 200) }, "daily activity digest: Slack webhook returned an error");
-        return;
+      if (deps.webhookUrl) {
+        // A Slack failure must not cost the other sinks their post.
+        await postToSlack(data, deps.webhookUrl).catch((error: unknown) => deps.log?.error?.({ err: error }, "daily activity digest: Slack post failed"));
       }
-      deps.log?.info?.({}, "daily activity digest posted to Slack");
+      for (const sink of sinks) {
+        await sink(data).catch((error: unknown) => deps.log?.error?.({ err: error }, "daily activity digest: a sink failed"));
+      }
     } catch (error) {
       deps.log?.error?.({ err: error }, "daily activity digest failed");
     }

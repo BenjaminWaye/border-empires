@@ -19,6 +19,8 @@ export type RealtimeGatewayRuntimeEnv = {
   adminEmail?: string;
   aiPlayerCount?: number;
   hostedSector?: HostedSectorConfig;
+  /** Base64 SPKI of the hosting service's ticket key; with it, open hosted sectors' crownings are credited to this galaxy. */
+  hostedGalaxyCreditPublicKey?: string;
   // Files player bug reports/suggestions as GitHub issues when both
   // GATEWAY_GITHUB_ISSUES_TOKEN and GATEWAY_GITHUB_ISSUES_REPO are set.
   playerReportGithubIssues?: { token: string; repo: string };
@@ -151,6 +153,8 @@ export const parseRealtimeGatewayRuntimeEnv = (
       return count !== undefined ? { aiPlayerCount: count } : {};
     })(),
     ...(hostedSector ? { hostedSector } : {}),
+    // A hosted sector has no galaxy of its own: only the main gateway takes credits.
+    ...(env.HOSTED_GALAXY_CREDIT_PUBLIC_KEY?.trim() && !hostedSector ? { hostedGalaxyCreditPublicKey: env.HOSTED_GALAXY_CREDIT_PUBLIC_KEY.trim() } : {}),
     emailAlerts: {
       ...(env.GATEWAY_EMAIL_ALERTS_RESEND_API_KEY ? { resendApiKey: env.GATEWAY_EMAIL_ALERTS_RESEND_API_KEY } : {}),
       ...(env.GATEWAY_EMAIL_UNSUBSCRIBE_SECRET ? { unsubscribeSecret: env.GATEWAY_EMAIL_UNSUBSCRIBE_SECRET } : {}),
