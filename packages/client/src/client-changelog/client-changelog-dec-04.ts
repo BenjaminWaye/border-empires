@@ -168,6 +168,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     why: "It was hard to tell which charges you were holding, and the charge you did not keep stayed in the deck after the choice closed.",
     changes: [
       "A held charge is stamped Held and its card glows green; a broken one is stamped Broken until you retake it",
+      "Your profile and the card say Broken, not Lost, for a charge you can still retake",
       "The charge you did not keep leaves the deck once the choice closes"
     ]
   }

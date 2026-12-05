@@ -272,9 +272,9 @@ describe("House Charges in the profile", () => {
     expect(html).not.toContain("Not held");
   });
 
-  it("says when a kept charge was lost, as its card does", () => {
+  it("says when a kept charge was broken, as its card does", () => {
     const html = profile({ houseCharges: message([charge({ lostAt: 9_500 })], 0) as HouseChargesPayload });
-    expect(html).toContain(`<dd>Lost ${formatHouseChargeWhen(9_500)}</dd>`);
+    expect(html).toContain(`<dd>Broken ${formatHouseChargeWhen(9_500)}</dd>`);
   });
 
   it("explains the wait on your own profile before charges are dealt", () => {
