@@ -1,42 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { EXPAND_MANPOWER_COST } from "../config.js";
-import { EXPAND_MANPOWER_COST_ANCHORS, expandManpowerCostForFrontierCount } from "./expand-manpower-cost.js";
+import { EXPAND_MANPOWER_COST, WORLD_WIDTH } from "../config.js";
+import { expandDistanceToNearestAnchor, expandManpowerCostAt, expandManpowerCostForClaim, expandManpowerCostForDistance } from "./expand-manpower-cost.js";
 
-describe("expandManpowerCostForFrontierCount", () => {
-  it("charges the flat base cost below 100 frontier tiles", () => {
-    expect(expandManpowerCostForFrontierCount(0)).toBe(EXPAND_MANPOWER_COST);
-    expect(expandManpowerCostForFrontierCount(99)).toBe(EXPAND_MANPOWER_COST);
+describe("expandManpowerCostForDistance", () => {
+  it("is the base price up to 3 tiles from home", () => {
+    for (const distance of [0, 1, 2, 3]) expect(expandManpowerCostForDistance(distance)).toBe(EXPAND_MANPOWER_COST);
   });
 
-  it("hits every anchor exactly", () => {
-    for (const [frontierTiles, manpower] of EXPAND_MANPOWER_COST_ANCHORS) {
-      expect(expandManpowerCostForFrontierCount(frontierTiles)).toBe(manpower);
-    }
+  it("adds 5 per tile beyond that", () => {
+    expect(expandManpowerCostForDistance(4)).toBe(15);
+    expect(expandManpowerCostForDistance(6)).toBe(25);
+    expect(expandManpowerCostForDistance(10)).toBe(45);
+    expect(expandManpowerCostForDistance(20)).toBe(95);
   });
 
-  it("matches the agreed tiers", () => {
-    expect(expandManpowerCostForFrontierCount(149)).toBe(11);
-    expect(expandManpowerCostForFrontierCount(174)).toBe(12);
-    expect(expandManpowerCostForFrontierCount(200)).toBe(15);
-    expect(expandManpowerCostForFrontierCount(1_000)).toBe(50);
-    expect(expandManpowerCostForFrontierCount(2_000)).toBe(100);
+  it("scales only the surcharge by the per-tile multiplier, floored", () => {
+    expect(expandManpowerCostForDistance(10, 0.5)).toBe(27);
+    expect(expandManpowerCostForDistance(3, 0.5)).toBe(EXPAND_MANPOWER_COST);
+  });
+});
+
+describe("expandManpowerCostAt", () => {
+  const anchors = [{ x: 10, y: 10 }, { x: 40, y: 10 }];
+
+  it("measures from the nearest anchor", () => {
+    expect(expandDistanceToNearestAnchor(20, 10, anchors)).toBe(10);
+    expect(expandManpowerCostAt(36, 12, anchors)).toBe(15);
   });
 
-  it("keeps climbing past the last anchor at the last slope", () => {
-    expect(expandManpowerCostForFrontierCount(2_758)).toBe(137);
+  it("wraps around the world edge", () => {
+    expect(expandDistanceToNearestAnchor(WORLD_WIDTH - 2, 10, [{ x: 1, y: 10 }])).toBe(3);
   });
 
-  it("never decreases as frontier grows", () => {
-    let previous = expandManpowerCostForFrontierCount(0);
-    for (let count = 1; count <= 3_000; count += 1) {
-      const cost = expandManpowerCostForFrontierCount(count);
-      expect(cost).toBeGreaterThanOrEqual(previous);
-      previous = cost;
-    }
+  it("charges the base price when the House has no anchor", () => {
+    expect(expandManpowerCostAt(5, 5, [])).toBe(EXPAND_MANPOWER_COST);
+  });
+});
+
+describe("expandManpowerCostForClaim", () => {
+  const anchors = [{ x: 10, y: 10 }];
+
+  it("prices an adjacent claim by its target's distance from home", () => {
+    expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors, 1, { x: 19, y: 10 })).toBe(45);
+    expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors)).toBe(45);
   });
 
-  it("treats invalid counts as no frontier", () => {
-    expect(expandManpowerCostForFrontierCount(Number.NaN)).toBe(EXPAND_MANPOWER_COST);
-    expect(expandManpowerCostForFrontierCount(-5)).toBe(EXPAND_MANPOWER_COST);
+  it("prices a non-adjacent (crossing) claim at the base price", () => {
+    expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors, 1, { x: 14, y: 10 })).toBe(EXPAND_MANPOWER_COST);
   });
 });

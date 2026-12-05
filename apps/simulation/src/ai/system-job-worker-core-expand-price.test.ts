@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { expandManpowerCostForFrontierCount } from "@border-empires/shared";
 import { createSystemJobWorkerCore } from "./system-job-worker-core.js";
 import type { PlannerPlayerView } from "./planner-world-view.js";
 
-// The system-runtime planner gated EXPAND on the flat base price (10) while
-// the runtime charges the frontier-scaled price: a House holding 1,000
-// frontier tiles (50 per claim) with 30 manpower kept proposing EXPANDs the
-// runtime rejected.
-const FRONTIER_TILES = 1_000;
+// The system-runtime planner must price each EXPAND as the runtime will:
+// by distance from the House's nearest settled town, AFC or dock. Here the
+// only claim is 11 tiles from home: 10 + 8 × 5 = 50 manpower.
+const PRICE = 50;
 
 const planWith = (manpower: number): Record<string, unknown> | undefined => {
   const posted: Record<string, unknown>[] = [];
   const core = createSystemJobWorkerCore((msg) => posted.push(msg));
-  const frontierTileKeys = Array.from({ length: FRONTIER_TILES }, (_, i) => `${i},500`);
   const player = {
     id: "ai-3",
     points: 1_000,
@@ -22,13 +19,14 @@ const planWith = (manpower: number): Record<string, unknown> | undefined => {
     tileCollectionVersion: 1,
     topologyVersion: 1,
     territoryTileKeys: ["10,10"],
-    frontierTileKeys
+    frontierTileKeys: ["10,10"],
+    expandPriceAnchors: [{ x: 0, y: 10 }]
   } as unknown as PlannerPlayerView;
   core.handleMessage({
     type: "init",
     worldView: {
       tiles: [
-        { x: 10, y: 10, terrain: "LAND", ownerId: "ai-3", ownershipState: "SETTLED" },
+        { x: 10, y: 10, terrain: "LAND", ownerId: "ai-3", ownershipState: "FRONTIER" },
         { x: 11, y: 10, terrain: "LAND" }
       ],
       players: [player],
@@ -40,14 +38,11 @@ const planWith = (manpower: number): Record<string, unknown> | undefined => {
 };
 
 describe("system-runtime planner EXPAND price", () => {
-  const price = expandManpowerCostForFrontierCount(FRONTIER_TILES);
-
-  it("proposes nothing when manpower is below the frontier-scaled price", () => {
-    expect(price).toBe(50);
-    expect(planWith(price - 1)?.command).toBeNull();
+  it("proposes nothing when manpower is below the claim's distance price", () => {
+    expect(planWith(PRICE - 1)?.command).toBeNull();
   });
 
-  it("proposes EXPAND once manpower covers the frontier-scaled price", () => {
-    expect(planWith(price)?.command).toMatchObject({ type: "EXPAND" });
+  it("proposes EXPAND once manpower covers the distance price", () => {
+    expect(planWith(PRICE)?.command).toMatchObject({ type: "EXPAND" });
   });
 });

@@ -1,4 +1,5 @@
 import { wireStepsForPlan, type WaypointBlockReason } from "@border-empires/shared";
+import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
 import {
   showCaptureAlert,
@@ -65,8 +66,9 @@ export const enqueueAdjacentExpandWaypoint = (
   // (rather than via the blockReason return + caller's generic "Frontier
   // claim blocked" warning) so the player gets the same prominent,
   // immediate "Insufficient manpower" alert the gold check already gives.
-  if (state.manpower < state.expandManpowerCost) {
-    notifyInsufficientManpowerForFrontierClaim(state);
+  const claimCost = expandManpowerCostForTarget(state, { x, y });
+  if (state.manpower < claimCost) {
+    notifyInsufficientManpowerForFrontierClaim(state, claimCost);
     return undefined;
   }
   // Mirror setWaypointForSelected's cap check (client-waypoint-action-handlers.ts):

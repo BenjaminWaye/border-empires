@@ -1,4 +1,5 @@
 import { nextManpowerBatchAmount } from "./runtime-manpower.js";
+import { expandPriceAnchorsForPlayer } from "./expand-manpower-price/expand-manpower-price.js";
 import type { CoinIncomeAdjustments } from "./coin-income-adjustments/coin-income-adjustments.js";
 import { houseChargeExpansionObjective } from "./house-charges/house-charge-ai-objective.js";
 import { afcPlayerExportFields } from "./afc-specializations/afc-player-export.js";
@@ -385,6 +386,8 @@ export function buildRuntimePlannerPlayerViews(input: PlannerExportInput): Plann
         // territory-sized key sets above, which is why this bypasses the
         // incremental planner-tile-keys-cache machinery entirely.
         townTileKeys: [...summary.ownedTownTierByTile.keys()],
+        // Settled towns, AFCs and docks (tens): what EXPAND's distance price is measured from.
+        expandPriceAnchors: expandPriceAnchorsForPlayer(playerId, { townTileKeys: summary.ownedTownTierByTile.keys(), afcTileKeys: summary.ownedAfcTileKeys, docks: input.docks, tiles: input.tiles }),
         activeDevelopmentProcessCount: activeDevelopmentProcessCountForSummary(summary),
         ownedStructureCounts: structureCounts,
         ...(expansionObjective ? { expansionObjective } : {}),

@@ -14,9 +14,10 @@ type PushFeed = (message: string, type?: "combat" | "mission" | "error" | "info"
  * after a few ticks with a misleading "halted"/impassable-sounding message,
  * instead of just waiting for manpower to regenerate.
  *
- * `expandManpowerCost` is the live frontier-scaled EXPAND price: a step's
- * `manpowerMin` was fixed when the route was planned, and the price can step
- * up as the route's own claims grow the frontier, so the gate uses whichever
+ * `expandManpowerCost` is the live price of this step's own tile
+ * (expandManpowerCostForTarget, client-expand-price.ts): a step's
+ * `manpowerMin` was fixed when the route was planned, and the price moves as
+ * home anchors (settled towns, AFCs, docks) change, so the gate uses whichever
  * is higher (the same live price processActionQueue checks).
  *
  * Mutates `waypoint.pausedForManpower` and pushes a feed message only on the

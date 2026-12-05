@@ -4,7 +4,8 @@ import { empireIntegrity, instantGarrisonsRemaining, autoSettlePrefsForOutput, t
 import type { ManpowerBreakdown } from "@border-empires/sim-protocol";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { buildModBreakdownForPlayer, recomputeMods } from "./tech-domain-bridge/tech-domain-bridge.js";
-import { expandManpowerPriceForPlayer } from "./expand-manpower-price/expand-manpower-price.js";
+import { expandDistanceCostMultForPlayer } from "./expand-manpower-price/expand-manpower-price.js";
+import { EXPAND_MANPOWER_COST, type ExpandPriceAnchor } from "@border-empires/shared";
 import { settleManpowerCostFor } from "./runtime-settlement-rules.js";
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { computeEmpireStorageCap, type EmpireStorageCap } from "./runtime-empire-storage.js";
@@ -32,6 +33,8 @@ export type RuntimePlayerStateUpdateContext = {
   lastEmittedStorageCapByPlayer: Map<string, EmpireStorageCap>;
   applyManpowerRegen: (player: RuntimePlayer) => void;
   summaryForPlayer: (playerId: string) => PlayerRuntimeSummary;
+  /** Settled towns, AFCs and docks EXPAND is priced from (expand-manpower-price.ts). */
+  expandPriceAnchorsForPlayer: (playerId: string) => ExpandPriceAnchor[];
   cachedDefensibilityMetrics: (playerId: string, summary: PlayerRuntimeSummary) => PlayerDefensibilityMetrics;
   cachedEconomySnapshot: (player: RuntimePlayer) => PlayerUpdateEconomySnapshot;
   resourceSlotSupplyForPlayer: (playerId: string) => ResourceSlotTotals;
@@ -118,8 +121,12 @@ export function emitPlayerStateUpdate(
       manpowerCap: context.playerManpowerCap(player),
       manpowerRegenPerMinute: context.playerManpowerRegenPerMinute(player),
       nextManpowerBatchAmount: nextManpowerBatchAmount(player, context.playerManpowerCap(player), context.playerManpowerRegenPerMinute(player)),
-      // EXPAND's current price, so the client's menus and pre-checks match what the sim will charge.
-      expandManpowerCost: expandManpowerPriceForPlayer(player, summary.frontierTileKeys.size),
+      // EXPAND is priced per tile by distance from these anchors
+      // (expand-manpower-price.ts); the client prices each target with the
+      // same rule. expandManpowerCost is the base price, the cheapest claim.
+      expandManpowerCost: EXPAND_MANPOWER_COST,
+      expandPriceAnchors: context.expandPriceAnchorsForPlayer(playerId),
+      expandDistanceCostMult: expandDistanceCostMultForPlayer(player),
       settleManpowerCost: settleManpowerCostFor(player),
       // Free (0 ms) garrisons left of the first INSTANT_GARRISON_COUNT, so the client predicts the right time.
       instantGarrisonsRemaining: instantGarrisonsRemaining(player.lifetimeGarrisons),

@@ -118,6 +118,8 @@ export type PlannerPlayerView = {
   pendingSettlementTileKeys: string[];
   /** SETTLED tileKeys with a town — small (tens), safe to spread fresh per sync. */
   townTileKeys: string[];
+  /** Settled towns, AFCs and docks EXPAND's distance price is measured from (expand-manpower-price.ts). */
+  expandPriceAnchors?: Array<{ x: number; y: number }>;
   activeDevelopmentProcessCount: number;
   ownedStructureCounts?: PlannerOwnedStructureCounts;
   /**

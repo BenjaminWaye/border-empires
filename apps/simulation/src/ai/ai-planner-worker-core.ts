@@ -244,6 +244,7 @@ export const createAiPlannerWorkerCore = (post: (msg: Record<string, unknown>) =
       ...(typeof options?.reservedDevelopmentSlots === "number" ? { reservedDevelopmentSlots: options.reservedDevelopmentSlots } : {}),
       ...(player.ownedStructureCounts ? { ownedStructureCounts: player.ownedStructureCounts } : {}),
       frontierTiles,
+      ...(player.expandPriceAnchors ? { expandPriceAnchors: player.expandPriceAnchors } : {}),
       hotFrontierTiles,
       strategicFrontierTiles,
       buildCandidateTiles,

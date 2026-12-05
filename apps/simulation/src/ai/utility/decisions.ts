@@ -76,6 +76,8 @@ export type DecisionInputs = {
   // still reporting a phantom nonzero EXPAND/ATTACK score. See
   // docs/agents/topics/ai-planner.md.
   hasAnyExpandCandidate: boolean;
+  /** Manpower above the base price that the EXPAND executeClass would send costs (ai-expand-pricing.ts); 0 when absent. */
+  expandSurcharge?: number;
   hasAnyAttackCandidate: boolean;
   devSlotAvailable: boolean;
   // Strategic snapshot outputs
@@ -147,6 +149,13 @@ const momentumBonus = (cls: DecisionClass, inp: DecisionInputs): number =>
 
 // ── Per-decision consideration sets ─────────────────────────────────────────
 
+// EXPAND's price grows with distance from home (owner decision 2026-12-05):
+// the further the chosen claim, the less EXPAND is worth next to a Relay
+// Beacon, a garrison or saving up. Applied after compensation so a
+// base-price claim scores exactly as before. 1 at the base price, 0.87 at
+// +15 manpower (6 tiles out), 0.69 at +35 (10), 0.24 at +85 (20).
+const expandPriceFactor = (inp: DecisionInputs): number => 1 - 0.9 * linear(inp.expandSurcharge ?? 0, 0, 100);
+
 const scoreExpand = (inp: DecisionInputs): number =>
   scoreConsiderations([
     boolVeto(inp.canExpand),
@@ -191,7 +200,7 @@ const scoreExpand = (inp: DecisionInputs): number =>
     inp.pressureThreatensCore && inp.expansionOpportunityCount <= 2
       ? 1 - logistic(inp.pressureAttackScore, 100, 0.03) * 0.8
       : 1,
-  ]);
+  ]) * expandPriceFactor(inp);
 
 // Flat boost while WAR posture is latched (docs/ai-war-peace-balance-plan.md,
 // Phase 3) — added after the consideration product, same placement as
