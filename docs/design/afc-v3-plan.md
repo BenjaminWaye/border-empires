@@ -29,7 +29,7 @@ reference for shipped behaviour; this file tracks the rollout.
 | 1 | Pacification Routines: ×2 vs Planetary Defense, +25 Coin per PD tile captured | Citadel Reserves: town growth ignores nearby war; +25% defense on garrisoned towns with an active Palisade/Fort | Relay Fabrication Line: Relays ⅓ MP, instant, first 10 need no FOOD slot | Founding Concession | Starter Resonance Cell | Envoy Accreditation: +10% Coin per active truce/alliance (max +50%) |
 | 2 | Assault Command Lattice: +1 muster flag, fights 15s → 10s | Fortification Patterns: Forts without Titanium Forge Module; first 3 Forts free (0 MP, no TITANIUM slot); later Forts −50% MP | Colonial Charter: free Incubation Engine in every garrisoned town | Scarcity Consignment | Resonance Governor (6 shots) | Diplomatic Corps: AI opinion +15, truce prices −50% |
 | 3 | Battlefield Momentum: +10% per stack, 5 stacks | Armour Production Mandate | Provincial Survey Array (reach 3 → 4) | Clearing Privilege | Long-Range Resonator | Allied Levies: +15% MP cap and regen per ally (max 3) |
-| 4 | Sapper Coordination | Defensive Depth | Expansion Doctrine: expand price counts half your frontier; garrison −50% MP | Orbital Recruitment (uncapped) | Counterphase Emitter | Court Armistice Mandate |
+| 4 | Sapper Coordination | Defensive Depth | Expansion Doctrine: expand distance surcharge −50%; garrison −50% MP | Orbital Recruitment (uncapped) | Counterphase Emitter | Court Armistice Mandate |
 | 5 | Breakthrough Protocol: 1 extra tile, 2 at max Momentum; animated | Ablative Ward Network | Universal Fabrication Line: −50% MP and instant builds | Metropolitan Concession: +100% core Coin; Economic Hegemony lead 20% | Resonance Hijack | Suzerainty Recognition |
 
 ### Resonance Hijack

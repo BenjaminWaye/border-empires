@@ -10,6 +10,7 @@
 import { FRONTIER_CLAIM_COST, SETTLE_COST, frontierBuildBlockedByReach, tileKey } from "@border-empires/shared";
 import { canAffordCost } from "../client-constants.js";
 import { enqueueRelayBeaconFrontierWaypoint, relayBeaconFrontierBlockMessage } from "../client-adjacent-expand-claim/client-adjacent-expand-claim.js";
+import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { resolveMyReachCached } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { missingRelayBeaconSlotReason } from "../client-relay-beacon-food-slot/client-relay-beacon-food-slot.js";
 import { relayBeaconManpowerCostForState } from "../client-relay-beacon-build-time/client-relay-beacon-build-time.js";
@@ -56,7 +57,8 @@ export const relayBeaconPlacementCost = (state: ClientState, tile: Tile): { manp
   const build = relayBeaconManpowerCostForState(state);
   if (step === "build") return { manpower: build, gold: 0, manpowerNow: build };
   if (step === "garrison") return { manpower: state.settleManpowerCost + build, gold: SETTLE_COST, manpowerNow: state.settleManpowerCost };
-  return { manpower: state.expandManpowerCost + state.settleManpowerCost + build, gold: FRONTIER_CLAIM_COST + SETTLE_COST, manpowerNow: state.expandManpowerCost };
+  const expand = expandManpowerCostForTarget(state, tile);
+  return { manpower: expand + state.settleManpowerCost + build, gold: FRONTIER_CLAIM_COST + SETTLE_COST, manpowerNow: expand };
 };
 
 /**

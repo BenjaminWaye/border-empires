@@ -5,7 +5,7 @@ import { handleMusterMarchTargetClick } from "./client-muster-march-targeting.js
 
 const targetingState = (originX: number, originY: number) => ({ musterMarchTargeting: { active: true, originX, originY } });
 
-const confirmState = () => ({ tiles: new Map(), manpowerCap: 100, pendingArrowGestureConfirm: undefined, arrowGesture: undefined, me: "me", winChancePaint: undefined }) as never;
+const confirmState = () => ({ tiles: new Map(), manpowerCap: 100, pendingArrowGestureConfirm: undefined, arrowGesture: undefined, me: "me", winChancePaint: undefined, expandPriceAnchors: [], expandDistanceCostMult: 1 }) as never;
 
 describe("march cap advice", () => {
   it("measures the shorter way around the wrapping world", () => {

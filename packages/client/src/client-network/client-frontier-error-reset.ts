@@ -21,7 +21,8 @@ export const resetFrontierActionStateAfterError = (
   // one (runtime-frontier-command.ts), and a refusal brings no player update. Without this the gauge read short
   // until the next one: first-15 playtest round 3 saw Expand To "take" 10 manpower and then be refused.
   // Only this client's own unaccepted send (it carries a commandId), never an order resumed from a reconnect.
-  if (failedAction?.actionType === "EXPAND" && failedAction.commandId !== undefined && !state.actionAcceptedAck) state.manpower += state.expandManpowerCost;
+  // The refund is exactly what that send took: its target tile's distance price (expandManpowerCharged).
+  if (failedAction?.actionType === "EXPAND" && failedAction.commandId !== undefined && !state.actionAcceptedAck) state.manpower += failedAction.expandManpowerCharged ?? 0;
   state.capture = undefined;
   if (state.pendingCombatReveal?.targetKey === failedCurrentKey) state.pendingCombatReveal = undefined;
   state.actionInFlight = false;

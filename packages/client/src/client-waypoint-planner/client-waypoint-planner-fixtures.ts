@@ -25,6 +25,7 @@ export type StateShape = {
   dockPairs: DockPair[];
   allies: string[];
   activeTruces: ActiveTruceView[];
+  expandPriceAnchors?: Array<{ x: number; y: number }>;
 };
 
 export const stateWith = (tiles: Tile[], me = "me", overrides: Partial<StateShape> = {}): StateShape => ({

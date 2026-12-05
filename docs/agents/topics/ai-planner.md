@@ -408,18 +408,22 @@ consolidation, planning cadence), not deletion.
   remain. `utilityGates.insurgentMusterNeeded` shows the gate. Regression coverage:
   `utility/utility-dispatch-insurgent-muster.test.ts`.
 
-- **EXPAND is judged at the runtime's price.** `expandManpowerPriceForPlayer`
-  (`apps/simulation/src/expand-manpower-price/`) is the one price function for
-  the runtime charge, the client's shown price and the AI planners' `canExpand`
-  (automation, direct-frontier and system-runtime; town auto-claims and
-  barbarians stay at the flat base price):
-  the frontier-scaled price (`expand-manpower-cost.ts`, about 82 manpower at
-  1,650 frontier tiles) after the Dominion IV `expandFrontierCountMult`
-  discount. The planner used to price the raw frontier count, so a discounted
-  House vetoed EXPAND it could afford and weighed it against BUILD_BEACON and
-  WAIT at up to twice its real price. Note the utility policy still only uses
-  the price as a veto (`canExpand`): EXPAND's score does not fall as its price
-  rises. Regression coverage: `automation-command-planner-expand-afc-price.test.ts`.
+- **EXPAND is priced and weighed by distance (2026-12-05).** EXPAND costs
+  10 within 3 tiles of the House's nearest settled town, AFC or dock, +5 a
+  tile beyond (`expandManpowerPriceAt`, `apps/simulation/src/expand-manpower-price/`),
+  so the runtime charge, the client and every AI planner price the same tile
+  the same way. The AI gets the anchors as `expandPriceAnchors` (planner world
+  view, advisor input, direct/system planners). `canExpand` gates on the base
+  price only; the frontier scan prices each candidate (`ai-expand-pricing.ts`),
+  skips ones over spendable manpower (`frontierExpandUnaffordable` in the
+  diagnostic) and subtracts 4 selection score per manpower above base, so a
+  near claim beats an equally good far one. The utility score for EXPAND is
+  then multiplied by `1 - 0.9 × linear(surcharge, 0, 100)` after
+  compensation (`expandPriceFactor` in `decisions.ts`;
+  `utilityGates.expandSurcharge`), so a long reach loses to a Relay Beacon, a
+  garrison or saving up while a base-price claim scores as before. Regression
+  coverage: `automation-command-planner-expand-distance-price.test.ts`,
+  `system-job-worker-core-expand-price.test.ts`.
 
 - **House Charges are a fallback objective, not a decision class.** An AI
   House with no ordinary `expansionObjective` (`selectExpansionObjective`)

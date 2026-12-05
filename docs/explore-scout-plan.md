@@ -24,7 +24,7 @@ a time.
   watchtowers, waystations, beacons, observatories and Survey Sweep, which
   spends an Aether Tower shot. The player never chooses to look somewhere.
 - **Expand To is used as a paid peek.** Expand To into unexplored land costs
-  manpower (10 MP and up, `expandManpowerCostForFrontierCount`) and 7.5s per
+  manpower (10 MP and up, more the further from home, `expandManpowerCostAt`) and 7.5s per
   tile (`FRONTIER_CLAIM_MS`). Unless the path ends on a town or dock, those
   tiles stay unsettleable FRONTIER outside reach (`docs/core-loop.md` §2).
   Part of that spending is really a scouting tax.
