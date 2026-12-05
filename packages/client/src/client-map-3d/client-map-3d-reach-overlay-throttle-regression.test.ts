@@ -43,7 +43,9 @@ describe("client-map-3d reach-overlay placement throttle", () => {
   it("keeps reachOverlay3D.update(nowMs) called every renderLoop frame, unthrottled, so already-placed pylons keep animating between placement recomputes", () => {
     const renderLoopAt = source.indexOf("const renderLoop = (): void =>");
     expect(renderLoopAt).toBeGreaterThan(-1);
-    const block = source.slice(renderLoopAt, source.indexOf("rafId = requestAnimationFrame(renderLoop);", renderLoopAt));
+    // To the end of a drawn frame: the frame gate's early reschedule (skipped
+    // frames, client-map-3d-frame-gate.ts) also calls requestAnimationFrame.
+    const block = source.slice(renderLoopAt, source.indexOf("firstFrame.markRendered();", renderLoopAt));
     expect(block).toContain("reachOverlay3D.update(nowMs)");
     // Placement recompute call must still be present (now internally throttled).
     expect(block).toContain("renderReachOverlay3DPylons(nowMs)");

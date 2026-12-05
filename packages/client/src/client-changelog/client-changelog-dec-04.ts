@@ -129,5 +129,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Menus, marches and waypoint plans show each tile's own price",
       "AI Houses weigh the price and prefer claims close to home"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796497833309,
+    title: "3D runs cooler",
+    why: "The 3D map redrew at the screen's full refresh rate, 144 or more times a second on fast screens, even with nothing moving, so laptops ran hot.",
+    changes: [
+      "The 3D map draws about 60 evenly spaced frames a second while you pan, zoom or point",
+      "It drops to about 30 when the view is still"
+    ]
   }
 ];
