@@ -271,7 +271,8 @@ export const analyzeOwnedFrontierTargetsFromLookup = (
     })();
     const frontierClass = classifyNeutralOpportunity(target, settlementEvaluation, scoutScore);
     const scoreStartedAt = performance.now();
-    const score = selectionScoreForClass(frontierClass, target, settlementEvaluation, scoutScore, needsFood) - priced.scorePenalty;
+    const unpricedScore = selectionScoreForClass(frontierClass, target, settlementEvaluation, scoutScore, needsFood);
+    const score = unpricedScore - priced.scorePenalty;
     const scoreMs = performance.now() - scoreStartedAt;
     scoreCalcTotalMs += scoreMs;
     emitTiming?.("analyze_score_calc", scoreMs);
@@ -291,7 +292,8 @@ export const analyzeOwnedFrontierTargetsFromLookup = (
       const directionBonus = (fromDist - targetDist) * DIRECTION_BIAS_WEIGHT;
       if (directionBonus > 0 && frontierClass !== "economic") {
         // Non-economic tile that steps toward the objective — candidates for directedExpand.
-        const directedScore = directionBonus + score * 0.1 - priced.scorePenalty;
+        // The price penalty applies once, not again through `score`.
+        const directedScore = directionBonus + unpricedScore * 0.1 - priced.scorePenalty;
         const directedCandidate = { from, target, score: directedScore, frontierClass, expandManpowerCost: priced.price };
         if (isBetterSelection(directedCandidate, bestDirectedExpand)) bestDirectedExpand = directedCandidate;
       }
