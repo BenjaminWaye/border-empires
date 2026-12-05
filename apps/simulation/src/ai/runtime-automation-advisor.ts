@@ -1,4 +1,5 @@
 import type { DomainTileState } from "@border-empires/game-domain";
+import { expandPriceAnchorsForPlayer } from "../expand-manpower-price/expand-manpower-price.js";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 
 import { activeDevelopmentProcessCountForSummary, type PlayerRuntimeSummary } from "../player-runtime-summary.js";
@@ -44,7 +45,7 @@ export type AutomationCommandExplanation = { command?: CommandEnvelope; diagnost
 
 /** What the advisor reads from the simulation runtime. Everything is a live view; nothing is copied. */
 export interface RuntimeAutomationAdvisorDeps {
-  readonly state: Pick<RuntimeState, "players" | "tiles" | "locksByTile" | "dockLinksByDockTileKey">;
+  readonly state: Pick<RuntimeState, "players" | "tiles" | "locksByTile" | "dockLinksByDockTileKey" | "docks">;
   now(): number;
   summaryForPlayer(playerId: string): PlayerRuntimeSummary;
   respawnIfEliminated(playerId: string, commandId: string): void;
@@ -158,6 +159,7 @@ export class RuntimeAutomationAdvisor {
         : undefined,
       ownedStructureCounts: deps.ownedStructureCountsForPlayer(playerId),
       frontierTiles: deps.tileKeySetToTiles(summary.frontierTileKeys),
+      expandPriceAnchors: expandPriceAnchorsForPlayer(playerId, { townTileKeys: summary.ownedTownTierByTile.keys(), afcTileKeys: summary.ownedAfcTileKeys, docks: state.docks, tiles: state.tiles }),
       hotFrontierTiles: deps.tileKeySetToTiles(summary.hotFrontierTileKeys),
       strategicFrontierTiles: deps.tileKeySetToTiles(summary.strategicFrontierTileKeys),
       buildCandidateTiles: deps.tileKeySetToTiles(summary.buildCandidateTileKeys),

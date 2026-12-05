@@ -58,7 +58,7 @@ describe("resetFrontierActionStateAfterError: a refused Expand To", () => {
       actionAcceptTimeoutHandledAt: 0,
       actionStartedAt: 1,
       actionTargetKey: "4,5",
-      actionCurrent: { x: 4, y: 5, retries: 0, actionType: "EXPAND", commandId: "c-9", clientSeq: 3 },
+      actionCurrent: { x: 4, y: 5, retries: 0, actionType: "EXPAND", commandId: "c-9", clientSeq: 3, expandManpowerCharged: 35 },
       musterTransitByCommand: new Map(),
       deferredAttackByCommand: new Map(),
       frontierSyncWaitUntilByTarget: new Map(),
@@ -68,10 +68,10 @@ describe("resetFrontierActionStateAfterError: a refused Expand To", () => {
   const reject = (state: ClientState): void =>
     resetFrontierActionStateAfterError(state, { errorCode: "NOT_ADJACENT", cooldownRemainingMs: undefined, failedCurrentKey: "4,5", failedTargetKey: "4,5", clearLateFrontierAck: () => {} });
 
-  it("gives back the manpower taken at send", () => {
+  it("gives back exactly the manpower taken at send (that tile's distance price, not the base price)", () => {
     const state = stateWithSentExpand(false);
     reject(state);
-    expect(state.manpower).toBe(3_234);
+    expect(state.manpower).toBe(3_259);
   });
 
   it("gives nothing back for an order the server had already accepted (and charged)", () => {

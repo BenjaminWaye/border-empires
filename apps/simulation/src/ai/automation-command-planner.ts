@@ -4,8 +4,8 @@ import { planRelayBeaconWithFoodWait } from "./relay-beacon-food-wait.js";
 import { chooseAiAetherCommand } from "./ai-aether-planner.js";
 import { planEconomyInterrupt } from "./economy-interrupt-planner.js";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { ATTACK_MANPOWER_MIN, DEVELOPMENT_PROCESS_LIMIT, FRONTIER_CLAIM_COST, SETTLE_COST } from "@border-empires/shared";
-import { expandManpowerPriceForPlayer } from "../expand-manpower-price/expand-manpower-price.js";
+import { ATTACK_MANPOWER_MIN, DEVELOPMENT_PROCESS_LIMIT, EXPAND_MANPOWER_COST, FRONTIER_CLAIM_COST, SETTLE_COST } from "@border-empires/shared";
+import { automationFrontierScanOptions } from "./automation-frontier-scan-options.js";
 import { spendableManpowerForPlanner } from "./automation-command-planner-war-reserve.js";
 
 import { buildScoringNeedVectorFromPlannerInput, needVectorFromPlannerInput } from "./build/build-need-vector.js";
@@ -125,8 +125,9 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
   // spendableManpower below — see automation-command-planner-war-reserve.ts.
   const canAttack = input.points >= FRONTIER_CLAIM_COST && input.manpower >= ATTACK_MANPOWER_MIN;
   const spendableManpower = spendableManpowerForPlanner(input);
-  // SETTLE_COST reserves gold for the SETTLE step (#1055); manpower is gated on the exact price the runtime charges (AFC discount included).
-  const canExpand = input.points >= SETTLE_COST && spendableManpower >= expandManpowerPriceForPlayer(input, input.frontierTiles.length);
+  // SETTLE_COST reserves gold for the SETTLE step (#1055). EXPAND's price is per tile (distance from home); this gates on the
+  // cheapest claim and the frontier scan drops each candidate the House can't pay for (automation-frontier-scan-options.ts).
+  const canExpand = input.points >= SETTLE_COST && spendableManpower >= EXPAND_MANPOWER_COST;
   // strategicFrontierTiles (isStrategicFrontierTile: good SETTLE candidates — e.g. interior gaps that improve territory shape) used to sit ahead of
   // frontierTiles here, but there is no SETTLE decision class in the AI's utility policy — the AI never acts on "good to settle" directly. Worse,
   // when hotFrontierTiles is empty this tier fired first and starved the EXPAND/ATTACK scan: analyzeOwnedFrontierTargetsFromLookup only looks for
@@ -193,24 +194,11 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
   const needsEconomy = economyWeak(input.manpower, settledTileCount);
   const frontierStartedAt = Date.now();
   const linkValueTowns = input.townEconomy ? linkValueTownKeys(input.townEconomy) : undefined;
+  const frontierScanOptions = automationFrontierScanOptions(input, { canAttack, canExpand, needsFood, spendableManpower, linkValueTownKeys: linkValueTowns });
   let frontierOrigins = narrowFrontierOrigins;
   let frontierAnalysis =
     canAttack || canExpand
-      ? analyzeOwnedFrontierTargetsFromLookup(input.tilesByKey, frontierOrigins, input.playerId, {
-          canAttack,
-          canExpand,
-          needsFood,
-          preferFogEfficientExpansion: true,
-          ...(input.dockLinksByDockTileKey ? { dockLinksByDockTileKey: input.dockLinksByDockTileKey } : {}),
-          ...(input.expansionObjective ? { expansionObjective: input.expansionObjective } : {}),
-          ...(input.reachLookup ? { reachLookup: input.reachLookup } : {}),
-          ...(input.nonHostilePlayerIds ? { nonHostilePlayerIds: input.nonHostilePlayerIds } : {}),
-          ...(input.victoryFocusTargets ? { victoryFocusTargets: input.victoryFocusTargets, ...(input.attackStalemateTargetTileKeys ? { attackStalemateTargetTileKeys: input.attackStalemateTargetTileKeys } : {}) } : {}),
-          ...(linkValueTowns ? { linkValueTownKeys: linkValueTowns } : {}),
-          onAnalyzeTiming: (phase, durationMs) => {
-            input.onPhaseTiming?.({ phase: phase as AutomationPlannerPhase, durationMs });
-          }
-        })
+      ? analyzeOwnedFrontierTargetsFromLookup(input.tilesByKey, frontierOrigins, input.playerId, frontierScanOptions)
       : emptyFrontierAnalysis();
   let frontierAnalysisActionable = hasActionableFrontierAnalysis(frontierAnalysis);
   // True when the narrow/hot scan alone was already actionable, so the
@@ -235,21 +223,7 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
         frontierScanUsedFocusFallback = true;
       });
       if (broadFrontierOrigins.length > frontierOrigins.length) {
-        const broadFrontierAnalysis = analyzeOwnedFrontierTargetsFromLookup(input.tilesByKey, broadFrontierOrigins, input.playerId, {
-          canAttack,
-          canExpand,
-          needsFood,
-          preferFogEfficientExpansion: true,
-          ...(input.dockLinksByDockTileKey ? { dockLinksByDockTileKey: input.dockLinksByDockTileKey } : {}),
-          ...(input.expansionObjective ? { expansionObjective: input.expansionObjective } : {}),
-          ...(input.reachLookup ? { reachLookup: input.reachLookup } : {}),
-          ...(input.nonHostilePlayerIds ? { nonHostilePlayerIds: input.nonHostilePlayerIds } : {}),
-          ...(input.victoryFocusTargets ? { victoryFocusTargets: input.victoryFocusTargets, ...(input.attackStalemateTargetTileKeys ? { attackStalemateTargetTileKeys: input.attackStalemateTargetTileKeys } : {}) } : {}),
-          ...(linkValueTowns ? { linkValueTownKeys: linkValueTowns } : {}),
-          onAnalyzeTiming: (phase, durationMs) => {
-            input.onPhaseTiming?.({ phase: phase as AutomationPlannerPhase, durationMs });
-          }
-        });
+        const broadFrontierAnalysis = analyzeOwnedFrontierTargetsFromLookup(input.tilesByKey, broadFrontierOrigins, input.playerId, frontierScanOptions);
         if (hasActionableFrontierAnalysis(broadFrontierAnalysis)) {
           frontierOrigins = broadFrontierOrigins;
           frontierAnalysis = broadFrontierAnalysis;
@@ -343,6 +317,7 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     frontierOpportunityScout: frontierAnalysis.frontierOpportunityScout,
     frontierOpportunityScaffold: frontierAnalysis.frontierOpportunityScaffold,
     frontierOpportunityWaste: frontierAnalysis.frontierOpportunityWaste,
+    frontierExpandUnaffordable: frontierAnalysis.frontierExpandUnaffordable ?? 0,
     neighborCandidateTotal: frontierAnalysis.neighborCandidateTotal,
     missingNeighborTileCount: frontierAnalysis.missingNeighborTileCount,
     canAttack,

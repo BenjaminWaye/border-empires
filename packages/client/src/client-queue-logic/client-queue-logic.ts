@@ -7,6 +7,7 @@ import { dispatchMusterFundedAttack } from "./client-queue-muster-dispatch.js";
 import { requiredMusterWithCommit, noteWaypointStepEnqueued } from "../client-attack-commit/client-attack-commit.js";
 import { enqueueTarget } from "./client-queue-enqueue-target.js"; export { enqueueTarget };
 import { pauseWaypointForManpowerIfNeeded } from "./client-waypoint-manpower-pause.js";
+import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import { parkUnreachableWaypoint } from "./client-waypoint-blocked.js";
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
@@ -316,7 +317,7 @@ export const topUpFromWaypoint = (
   delete waypoint.blockedReason;
   const firstStep = plan.steps[0];
   if (!firstStep) return false;
-  if (pauseWaypointForManpowerIfNeeded(waypoint, firstStep, state.manpower, pushFeed, state.expandManpowerCost)) return false;
+  if (pauseWaypointForManpowerIfNeeded(waypoint, firstStep, state.manpower, pushFeed, expandManpowerCostForTarget(state, firstStep.target, firstStep.origin))) return false;
   const stepKey = keyFor(firstStep.target.x, firstStep.target.y);
   // If the planner re-emits the exact step we just enqueued, ownership has not advanced yet. Two common causes: (a) FRONTIER_RESULT arrives
   // before the TILE_DELTA that flips ownerId, so the next top-up sees a
@@ -842,30 +843,20 @@ export const processActionQueue = (
       authSessionReady: deps.authSessionReady,
       optimisticMs
     });
-    if (!to.ownerId) {
-      logFrontierQueue("frontier-queue-started", {
-        before: to,
-        after: to,
-        extra: {
-          optimisticMs,
-          from: { x: from.x, y: from.y }
-        }
-      });
-    } else {
-      logFrontierQueue("frontier-queue-started", {
-        before: to,
-        after: to,
-        extra: {
-          optimisticMs,
-          from: { x: from.x, y: from.y }
-        }
-      });
-    }
+    logFrontierQueue("frontier-queue-started", {
+      before: to,
+      after: to,
+      extra: {
+        optimisticMs,
+        from: { x: from.x, y: from.y }
+      }
+    });
     resetAttackPreviewState(state);
     if (!to.ownerId) {
       // Frontier expand is free (FRONTIER_CLAIM_COST is 0 gold) — only manpower gates it.
-      if (state.manpower < state.expandManpowerCost) {
-        deps.pushFeed(`Need ${state.expandManpowerCost} manpower to claim this tile.`, "combat", "error");
+      const claimCost = expandManpowerCostForTarget(state, to, from); // this tile's distance price, as the sim charges it
+      if (state.manpower < claimCost) {
+        deps.pushFeed(`Need ${claimCost} manpower to claim this tile.`, "combat", "error");
         state.capture = undefined;
         state.actionInFlight = false;
         state.actionCurrent = undefined;
@@ -877,7 +868,8 @@ export const processActionQueue = (
         deps.renderHud();
         continue;
       }
-      deps.ws.send(JSON.stringify({ type: "EXPAND", fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, commandId, clientSeq })); state.manpower = Math.max(0, state.manpower - state.expandManpowerCost);
+      deps.ws.send(JSON.stringify({ type: "EXPAND", fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, commandId, clientSeq })); state.manpower = Math.max(0, state.manpower - claimCost);
+      state.actionCurrent.expandManpowerCharged = claimCost; // refunded exactly on refusal (client-frontier-error-reset.ts)
       attackSyncLog("send", {
         actionType: "EXPAND",
         target: { x: to.x, y: to.y },

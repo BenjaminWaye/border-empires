@@ -10,6 +10,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
+import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchClaimCostNote, marchClaimTilesOnLine, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
 
 // F-revision (docs/replenishment-update-plan.md, "the hold-drag gesture is
@@ -44,12 +45,12 @@ const floorForTarget = (state: Pick<ClientState, "tiles"> & Partial<Pick<ClientS
 
 /**
  * A march claims neutral land on its way, and each claim is charged to the
- * pool (not the flag) at the current expand cost, which rises with frontier
- * size (runtime-frontier-command.ts) -- on top of what the flag stages. The
- * sheet only spoke of the commitment, so a long march looked like it drained
- * the pool for nothing (2026-11-12 playtest: 943 -> 97 on a 295 commit).
+ * pool (not the flag) at that tile's expand price, which rises with its
+ * distance from home (runtime-frontier-command.ts) -- on top of what the flag
+ * stages. The sheet only spoke of the commitment, so a long march looked like
+ * it drained the pool for nothing (2026-11-12 playtest: 943 -> 97 on a 295 commit).
  */
-export const claimCostNote = (expandManpowerCost: number | undefined, tilesOnWay = 0): string => marchClaimCostNote(expandManpowerCost, tilesOnWay);
+export const claimCostNote = (claimPrices: readonly number[], noClaimPrice?: number): string => marchClaimCostNote(claimPrices, noClaimPrice);
 
 let activeHandle: EffortConfirmSheetHandle | undefined;
 
@@ -86,7 +87,7 @@ export const marchSheetNote = (
  */
 export const showArrowGestureConfirmSheet = (
   state: Pick<ClientState, "tiles" | "manpowerCap" | "pendingArrowGestureConfirm" | "arrowGesture" | "me" | "winChancePaint" | "attackPreviewCacheByKey" | "captureAlert"> &
-    Partial<Pick<ClientState, "expandManpowerCost" | "manpower">> &
+    Pick<ClientState, "expandPriceAnchors" | "expandDistanceCostMult"> & Partial<Pick<ClientState, "manpower">> &
     SupplyWarningState & Partial<Pick<ClientState, "domainIds">>,
   origin: ArrowGesturePoint,
   target: ArrowGesturePoint,
@@ -94,7 +95,9 @@ export const showArrowGestureConfirmSheet = (
   deps: ArrowGestureConfirmSheetDeps
 ): void => {
   const floor = floorForTarget(state, target, keyFor);
-  const tilesOnWay = marchClaimTilesOnLine(state, origin, target, keyFor);
+  // Each claim on the way priced at its own tile; with none in the way, a claim near the target is quoted.
+  const claimPrices = marchClaimTilesOnLine(state, origin, target, keyFor).map((tile) => expandManpowerCostForTarget(state, tile));
+  const noClaimPrice = expandManpowerCostForTarget(state, target);
   // The march ends in an ATTACK on the target's owner, which ends supply trades with them.
   const marchSupplyWarning = supplyTradeAttackWarningText(state, state.tiles.get(keyFor(target.x, target.y))?.ownerId);
   // Opening this sheet closes any previous one, whose onCancel runs after
@@ -126,7 +129,7 @@ export const showArrowGestureConfirmSheet = (
       // repaint the arrow labels once they land, not only on slider moves.
       preview.poll();
       paint(commitManpower);
-      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${claimCostNote(state.expandManpowerCost, tilesOnWay)}`;
+      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${claimCostNote(claimPrices, noClaimPrice)}`;
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.

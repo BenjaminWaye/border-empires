@@ -14,6 +14,7 @@ import {
 import type { FoggedEdgeUniforms } from "./client-map-3d-fogged-edge-clip.js";
 import { applyFoggedMistHazeToScene, type FoggedMistHazeUniforms } from "./client-map-3d-fogged-mist-haze.js";
 import { FOGGED_MIST_FRAGMENT_SHADER, FOGGED_MIST_VERTEX_SHADER } from "./client-map-3d-fogged-mist-shader.js";
+import { stormNoiseUniform } from "../client-map-3d-storm-noise-texture/client-map-3d-storm-noise-texture.js";
 
 // Remembered ("fogged") tiles in the true-3D map lie under a sheet of
 // drifting mist, level with the land just like the unexplored storm
@@ -125,7 +126,8 @@ export const createFoggedMistLayer = (scene: Scene, nowMs: () => number = () => 
       uMaxOpacity: { value: FOGGED_MIST_MAX_OPACITY },
       uMask: { value: mask },
       uMaskMin: { value: new Vector2(-1e6, -1e6) },
-      uMaskSize: { value: new Vector2(2e6, 2e6) }
+      uMaskSize: { value: new Vector2(2e6, 2e6) },
+      uStormNoise: stormNoiseUniform()
     },
     vertexShader: FOGGED_MIST_VERTEX_SHADER,
     fragmentShader: FOGGED_MIST_FRAGMENT_SHADER

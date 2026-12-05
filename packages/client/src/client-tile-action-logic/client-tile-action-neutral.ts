@@ -11,6 +11,7 @@ import { canAffordCost, frontierClaimCostLabelForTile } from "../client-constant
 import { settleDurationMsForState } from "../client-queue-logic/client-queue-logic.js";
 import { hasFreeResourceSlotsForRelayBeacon, missingRelayBeaconSlotReason } from "../client-relay-beacon-food-slot/client-relay-beacon-food-slot.js";
 import { buildTimeLabel, relayBeaconBuildDurationMsForState, relayBeaconManpowerCostForState } from "../client-relay-beacon-build-time/client-relay-beacon-build-time.js";
+import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { relayBeaconTowardAction } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
@@ -68,17 +69,18 @@ export const expandToAction = (
   // adjacent and multi-hop-chain cases alike, just via a different id.
   const hasLocalData = state.tiles.has(deps.keyFor(tile.x, tile.y));
   const id = hasLocalData ? "settle_land" : "expand_here";
-  const reachable = Boolean(deps.pickOriginForTarget(tile.x, tile.y, false));
+  const origin = deps.pickOriginForTarget(tile.x, tile.y, false);
   const isInReach = authoritativeIsInReach(state, deps.keyFor);
   const targetInReach = isInReach(tile.x, tile.y);
-  if (reachable && targetInReach) {
+  if (origin && targetInReach) {
+    const expandCost = expandManpowerCostForTarget(state, tile, origin);
     return {
       id,
       label: "Expand To",
       ...tileActionAvailability(
-        state.gold >= FRONTIER_CLAIM_COST && state.manpower >= state.expandManpowerCost,
-        state.manpower < state.expandManpowerCost ? `Need ${state.expandManpowerCost} manpower` : `Need ${FRONTIER_CLAIM_COST} coin`,
-        frontierClaimCostLabelForTile(tile.x, tile.y, state.expandManpowerCost)
+        state.gold >= FRONTIER_CLAIM_COST && state.manpower >= expandCost,
+        state.manpower < expandCost ? `Need ${expandCost} manpower` : `Need ${FRONTIER_CLAIM_COST} coin`,
+        frontierClaimCostLabelForTile(tile.x, tile.y, expandCost)
       )
     };
   }
@@ -140,7 +142,9 @@ export const neutralTileActions = (
   // same policy as everything below.
   if (targetInReach) {
     const totalExploreGold = FRONTIER_CLAIM_COST + SETTLE_COST; // build cost is 0
-    const totalExploreManpower = state.expandManpowerCost + state.settleManpowerCost + relayBeaconManpowerCostForState(state);
+    // The beacon's EXPAND is priced at this tile, like any other claim.
+    const expandCost = expandManpowerCostForTarget(state, tile);
+    const totalExploreManpower = expandCost + state.settleManpowerCost + relayBeaconManpowerCostForState(state);
     const totalExploreMs = settleDurationMsForState(state, tile) + relayBeaconBuildDurationMsForState(state);
     const exploreEnabled =
       canAffordCost(state.gold, totalExploreGold) &&
@@ -153,11 +157,11 @@ export const neutralTileActions = (
       ...tileActionAvailability(
         exploreEnabled,
         state.manpower < totalExploreManpower
-          ? `Need ${totalExploreManpower} manpower (${state.expandManpowerCost} expand + ${state.settleManpowerCost} garrison + ${relayBeaconManpowerCostForState(state)} build)`
+          ? `Need ${totalExploreManpower} manpower (${expandCost} expand + ${state.settleManpowerCost} garrison + ${relayBeaconManpowerCostForState(state)} build)`
           : !canAffordCost(state.gold, totalExploreGold)
             ? `Need ${totalExploreGold} coin`
             : (missingRelayBeaconSlotReason(state) ?? "Unavailable"),
-        `${totalExploreGold > 0 ? `${totalExploreGold} coin, ` : ""}${totalExploreManpower} m.p. (${state.expandManpowerCost} expand + ${state.settleManpowerCost} garrison + ${relayBeaconManpowerCostForState(state)} build) • ${buildTimeLabel(totalExploreMs)} total`
+        `${totalExploreGold > 0 ? `${totalExploreGold} coin, ` : ""}${totalExploreManpower} m.p. (${expandCost} expand + ${state.settleManpowerCost} garrison + ${relayBeaconManpowerCostForState(state)} build) • ${buildTimeLabel(totalExploreMs)} total`
       )
     });
   } else {
