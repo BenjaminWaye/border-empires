@@ -1,6 +1,7 @@
 import type { IUniform, Material, WebGLProgramParametersWithUniforms, WebGLRenderer } from "three";
 import type { OwnershipOverlay } from "../client-map-3d-ownership-overlay.js";
 import { STORM_FIELD_GLSL } from "../client-map-3d-unexplored-storm/client-map-3d-unexplored-storm-field-glsl.js";
+import { stormNoiseUniform } from "../client-map-3d-storm-noise-texture/client-map-3d-storm-noise-texture.js";
 
 // Fits the remembered tiles' per-tile fog overlays in client-map-3d.ts (the
 // slate wash and the last-known-owner tint) to the fogged mist's edge
@@ -62,6 +63,7 @@ export const applyFoggedEdgeClip = (material: Material, uniforms: FoggedEdgeUnif
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previousOnBeforeCompile.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
+    shader.uniforms.uStormNoise = stormNoiseUniform();
     shader.vertexShader = injectAfter(shader.vertexShader, "#include <common>", "varying vec2 vFogEdgeSceneXZ;");
     shader.vertexShader = injectAfter(shader.vertexShader, "#include <project_vertex>", "vFogEdgeSceneXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
     shader.fragmentShader = injectAfter(shader.fragmentShader, "#include <common>", `

@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BEACH_NOISE_GLSL } from "../client-map-3d-beach-shading-glsl.js";
 import { BRICK_FRAGMENT, DIRT_FRAGMENT } from "../client-map-3d-road-overlay/client-map-3d-road-fragments.js";
-import { STORM_FIELD_GLSL } from "../client-map-3d-unexplored-storm/client-map-3d-unexplored-storm-field-glsl.js";
 import { LATTICE_HASH_GLSL } from "./client-map-3d-lattice-hash-glsl.js";
 
 // Hashes that amplify float rounding: some mobile GPU compilers round a
@@ -32,8 +31,10 @@ describe("exact integer lattice hash (3D shaders)", () => {
     expect(LATTICE_HASH_GLSL).toContain("#ifndef BE_LATTICE_HASH");
   });
 
-  it("is what the storm, road and beach value noise hash their corners with", () => {
-    for (const glsl of [STORM_FIELD_GLSL, BRICK_FRAGMENT, DIRT_FRAGMENT, BEACH_NOISE_GLSL]) {
+  it("is what the road and beach value noise hash their corners with", () => {
+    // The storm/mist lattice is the same hash, baked into a texture
+    // (client-map-3d-storm-noise-texture.test.ts checks it matches).
+    for (const glsl of [BRICK_FRAGMENT, DIRT_FRAGMENT, BEACH_NOISE_GLSL]) {
       expect(glsl).toContain(LATTICE_HASH_GLSL);
       expect(glsl).toMatch(/[hH]ash\(vec2 p\) \{ return latticeHash2\(p\); \}/);
       expect(glsl).not.toMatch(ROUNDING_AMPLIFYING_HASH);
@@ -65,7 +66,9 @@ describe("exact integer lattice hash (3D shaders)", () => {
         offenders.push(path.slice(srcRoot.length));
       }
     }
-    expect(latticeShaders).toBeGreaterThanOrEqual(10);
+    // 9: the storm/mist noise reads its lattice from a baked texture now
+    // (client-map-3d-storm-noise-texture.ts), so it has no corner hash here.
+    expect(latticeShaders).toBeGreaterThanOrEqual(9);
     expect(offenders).toEqual([]);
   });
 });

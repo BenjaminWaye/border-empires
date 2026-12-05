@@ -3,19 +3,26 @@
 // (client-map-3d-unexplored-storm-clip.ts), so both cut the fog's contour at
 // the same place: value noise, the contour level, and the blurred deep-fog
 // field read from the mask's G channel.
+//
+// Every shader that carries this needs the `uStormNoise` uniform
+// (stormNoiseUniform() in client-map-3d-storm-noise-texture.ts).
 
-import { LATTICE_HASH_GLSL } from "../client-map-3d-lattice-hash/client-map-3d-lattice-hash-glsl.js";
+import { STORM_NOISE_SIZE } from "../client-map-3d-storm-noise-texture/client-map-3d-storm-noise-texture.js";
+
+const NOISE_SIZE = STORM_NOISE_SIZE.toFixed(1);
 
 export const STORM_FIELD_GLSL = `
-${LATTICE_HASH_GLSL}
-// Exact integer lattice hash (see LATTICE_HASH_GLSL): a sine hash broke the
-// fog into offset cell-sized rectangles on some phones.
-float stormHash(vec2 p) { return latticeHash2(p); }
+uniform sampler2D uStormNoise;
+// Value noise over the baked integer lattice hash (see
+// client-map-3d-storm-noise-texture.ts): one bilinear read at the
+// smoothstep-eased position instead of four per-pixel hashes. Continuous
+// across cell edges by construction, so the fog never breaks into offset
+// cell-sized rectangles (what the integer hash first fixed on some phones).
 float stormNoise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(stormHash(i), stormHash(i + vec2(1.0, 0.0)), u.x), mix(stormHash(i + vec2(0.0, 1.0)), stormHash(i + vec2(1.0, 1.0)), u.x), u.y);
+  return texture2D(uStormNoise, (mod(i, ${NOISE_SIZE}) + u + 0.5) / ${NOISE_SIZE}).r;
 }
 float stormFbm(vec2 p) {
   float v = 0.0;
