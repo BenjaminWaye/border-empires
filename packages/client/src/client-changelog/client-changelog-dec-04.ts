@@ -153,6 +153,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.05",
+    createdAt: 1796500519652,
+    title: "Fortification Patterns builds Forts without the Titanium Forge Module",
+    why: "The Bastion II card promised Forts without the Titanium Forge Module, but Forts still needed the module installed on an AFC.",
+    changes: [
+      "With Fortification Patterns, the Fort tier opens with no Titanium Forge Module researched or installed",
+      "Titanium and Thunder Bastions still need their own tech, researched or installed",
+      "AI Houses with Fortification Patterns now build Forts too"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
     createdAt: 1796500742737,
     title: "Garrison + build no longer gets stuck after a server update",
     why: "A garrison + build could lose its garrison, for example in a server update. The tile then stayed on \"Build already queued\" until a reload: the build never started, it could not be cancelled, and no other build was allowed there.",

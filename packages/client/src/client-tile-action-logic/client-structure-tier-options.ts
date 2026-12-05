@@ -28,7 +28,7 @@ import { structureManpowerCostForState } from "../client-structure-manpower-cost
 import { upkeepSuffixFor } from "../client-structure-upkeep-text/client-structure-upkeep-text.js";
 import { afcModuleInstalled, hasBuildTech } from "../client-afc-module-access/client-afc-module-access.js";
 import type { StructureTierOption, Tile } from "../client-types.js";
-import { FORT_MODULE_TECH_ID, freeFortAvailable, hasFortTech } from "./client-tile-action-fort-siege-variants.js";
+import { FORT_MODULE_TECH_ID, fortModuleWaived, freeFortAvailable, hasFortTech } from "./client-tile-action-fort-siege-variants.js";
 import { missingResourceSlotReason } from "./client-resource-slot-gate.js";
 
 const SIEGE_MODULE_TECH_ID = "leatherworking";
@@ -95,7 +95,7 @@ export const fortTierOptionsForTile = (state: OptionState, tile: Tile): Structur
       ? requiresTech(state, FORT_MODULE_TECH_ID)
       : tierTech && !fortTierForChoice(variant, current, has).ok
         ? requiresTech(state, tierTech)
-        : !afcModuleInstalled(state, FORT_MODULE_TECH_ID)
+        : !fortModuleWaived(state) && !afcModuleInstalled(state, FORT_MODULE_TECH_ID)
           ? { disabledReason: `Install ${techName(state, FORT_MODULE_TECH_ID)} on an active AFC` }
           : { disabledReason: missingResourceSlotReason(state, variant, current, tile) ?? affordReason(state, manpower, tier.gold, settlesFirst) };
     options.push(option(
