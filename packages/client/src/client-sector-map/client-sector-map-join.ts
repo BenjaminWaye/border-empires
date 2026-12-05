@@ -6,9 +6,10 @@
 // after this paints. Any other sector gets its own card from its board.
 import type { StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import { anySectorOpen, type SectorListRow } from "../client-sector-list/client-sector-list.js";
-import { sectorCardHtml } from "./client-sector-map-card.js";
-import { bindSectorMap, sectorMapHtml, sectorMapBoxPxFor, sectorMapViewFor } from "./client-sector-map-html.js";
+import { sectorCardHtml, unclaimedStarCardHtml } from "./client-sector-map-card.js";
+import { bindSectorMap, sectorMapHtml, sectorMapBoxPxFor, sectorMapMarginFor, sectorMapViewFor } from "./client-sector-map-html.js";
 import { selectedSectorRow } from "./client-sector-map-model.js";
+import { starOfKey } from "./client-sector-map-stars.js";
 
 export type SectorMapJoinInput = {
   overlayEl: HTMLElement;
@@ -29,16 +30,19 @@ const withoutBackdrop = (html: string): string => html.replace(/<div class="resp
 export const renderSectorMapJoin = (input: SectorMapJoinInput): void => {
   const { overlayEl, rows, state, renderHud } = input;
   const now = input.now ?? Date.now;
+  // An unclaimed star stays selected only where funding is offered (the star card's one button funds).
+  const star = input.canFund ? starOfKey(state.sectorMapSelectedKey) : undefined;
   const selected = selectedSectorRow(rows, state.sectorMapSelectedKey);
   const hereKey = rows.find((row) => row.here)?.key ?? "";
-  const cardHtml = !selected || selected.here ? withoutBackdrop(input.hereCardHtml) : sectorCardHtml(selected, now(), hereKey);
+  const cardHtml = star !== undefined ? unclaimedStarCardHtml(star, hereKey)
+    : !selected || selected.here ? withoutBackdrop(input.hereCardHtml) : sectorCardHtml(selected, now(), hereKey);
   const layer = {
     rows,
-    selectedKey: selected?.key ?? "",
+    selectedKey: star !== undefined ? state.sectorMapSelectedKey : selected?.key ?? "",
     canFund: input.canFund,
     fundProminent: !anySectorOpen(rows) || state.joinSeasonWaiting
   };
-  overlayEl.innerHTML = `${BACKDROP_HTML}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(overlayEl), boxPx: sectorMapBoxPxFor(overlayEl) })}`;
+  overlayEl.innerHTML = `${BACKDROP_HTML}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(overlayEl, rows), boxPx: sectorMapBoxPxFor(overlayEl), marginPercent: sectorMapMarginFor(overlayEl) })}`;
   bindSectorMap(overlayEl, {
     layer,
     onSelect: (key) => {

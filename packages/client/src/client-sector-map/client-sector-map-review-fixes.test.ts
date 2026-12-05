@@ -10,6 +10,7 @@ import { renderJoinSeasonOverlay } from "../client-join-season-overlay.js";
 import { readLandIntent, resetPageLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
 import { FIT_VIEW, projectToBox, SECTOR_MAP_MAX_ZOOM, wheelZoomFactor, zoomViewAt } from "./client-sector-map-clusters.js";
 import { bindSectorMap, sectorMapHtml, sectorMapViewFor } from "./client-sector-map-html.js";
+import { sectorMapStartView } from "./client-sector-map-layer.js";
 import { createSectorMapOverlay } from "./client-sector-map-overlay.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,7 +34,9 @@ const mountMap = (rows: readonly SectorListRow[]) => {
   host.innerHTML = sectorMapHtml({ ...layer, cardHtml: "", view: sectorMapViewFor(host) });
   const map = host.querySelector<HTMLElement>(".sector-map")!;
   // happy-dom lays nothing out: give the map a 400px box so drags and the wheel have a size to work in.
-  map.getBoundingClientRect = () => ({ left: 0, top: 0, right: 400, bottom: 400, width: 400, height: 400, x: 0, y: 0, toJSON: () => ({}) });
+  const box = () => ({ left: 0, top: 0, right: 400, bottom: 400, width: 400, height: 400, x: 0, y: 0, toJSON: () => ({}) });
+  map.getBoundingClientRect = box;
+  host.querySelector<HTMLElement>("[data-sector-map-layer]")!.getBoundingClientRect = box;
   bindSectorMap(host, { layer, onSelect, storage: window.sessionStorage });
   return { host, onSelect, map };
 };
@@ -162,38 +165,19 @@ describe("wheel zoom", () => {
     expect(sectorMapViewFor(host).zoom).toBe(1.5);
   });
 
-  it("goes back to the whole galaxy, and lets the page scroll, when the zoom bar goes away", () => {
-    const host = document.createElement("div");
-    document.body.appendChild(host);
-    const draw = (rows: readonly SectorListRow[]): void => {
-      const layer = { rows, selectedKey: "public", canFund: false, fundProminent: false };
-      host.innerHTML = sectorMapHtml({ ...layer, cardHtml: "", view: sectorMapViewFor(host) });
-      bindSectorMap(host, { layer, onSelect: vi.fn(), storage: window.sessionStorage });
-    };
-    draw(galaxyRows(30));
-    host.querySelector<HTMLButtonElement>('[data-sector-map-zoom="in"]')?.click();
-    expect(sectorMapViewFor(host).zoom).toBe(2);
-    expect(host.querySelector(".sector-map")?.classList.contains("is-static")).toBe(false);
-    // The listing refresh failed: only the player's own sector is left, and no zoom bar.
-    draw(buildSectorListRows({ publicBoard: board() }).concat(buildSectorListRows({ hostedSectors: [{ sectorId: "s1", state: "open", title: "Mine" }] })));
-    expect(host.querySelector("[data-sector-map-zoom]")).toBeNull();
-    expect(sectorMapViewFor(host)).toEqual(FIT_VIEW);
-    expect(host.querySelector(".sector-map")?.classList.contains("is-static")).toBe(true);
-    expect(host.querySelector(".sector-map-hint")?.textContent).not.toContain("Plus");
-  });
-
-  it("leaves a map without open sectors (no zoom bar) unzoomable", () => {
+  it("zooms a map of only the player's own sectors too: the galaxy is always there to see", () => {
+    // The space map (owner direction 2026-12-04) replaced the static map that had no zoom bar without open sectors.
     const rows = buildSectorListRows({ publicBoard: board(), hostedSectors: [{ sectorId: "s1", state: "open", title: "Mine" }] });
     const { host, map } = mountMap(rows);
-    expect(host.querySelector("[data-sector-map-zoom]")).toBeNull();
-    map.dispatchEvent(new WheelEvent("wheel", { deltaY: -400, bubbles: true, cancelable: true }));
+    expect(host.querySelector("[data-sector-map-zoom]")).not.toBeNull();
+    expect(host.querySelector(".sector-map")?.classList.contains("is-static")).toBe(false);
     map.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }));
-    expect(sectorMapViewFor(host)).toEqual(FIT_VIEW);
+    expect(sectorMapViewFor(host).zoom).toBe(2);
   });
 });
 
 describe("the join map between visits", () => {
-  it("opens on the whole galaxy again after the card was closed", () => {
+  it("opens on this page's own sectors again after the card was closed", () => {
     const state = {
       needsSeasonJoin: true, joinSeasonOverlayOpen: true, joinSeasonId: "season-9", joinSeasonPending: false, joinSeasonWaiting: false,
       seasonPending: false, seasonPendingScheduledStartAt: 0, seasonLobbyWaitingCount: 0, seasonLobbyMaxPlayers: 0, seasonLobbyRoster: [],
@@ -205,13 +189,15 @@ describe("the join map between visits", () => {
     document.body.appendChild(overlayEl);
     const renderHud = vi.fn(() => renderJoinSeasonOverlay({ state: state as never, overlayEl, renderHud, joinSeason: () => true }));
     renderHud();
-    overlayEl.querySelector<HTMLButtonElement>('[data-sector-map-zoom="in"]')?.click();
-    expect(sectorMapViewFor(overlayEl).zoom).toBe(2);
+    const start = sectorMapStartView(state.sectorListRows);
+    expect(sectorMapViewFor(overlayEl)).toEqual(start);
+    overlayEl.querySelector<HTMLButtonElement>('[data-sector-map-zoom="out"]')?.click();
+    expect(sectorMapViewFor(overlayEl)).not.toEqual(start);
     state.joinSeasonOverlayOpen = false;
     renderHud();
     state.joinSeasonOverlayOpen = true;
     renderHud();
-    expect(sectorMapViewFor(overlayEl)).toEqual(FIT_VIEW);
+    expect(sectorMapViewFor(overlayEl)).toEqual(start);
   });
 });
 

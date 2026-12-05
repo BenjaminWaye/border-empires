@@ -1,5 +1,6 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { NOV_29_CHANGELOG } from "./client-changelog-nov-29.js";
+import { SPACE_SECTOR_MAP_ENTRY } from "./client-changelog-space-sector-map.js";
 
 // Entries from 29 November on; client-changelog-data.ts is at its line limit, so new days append here.
 export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -193,6 +194,18 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The charge you did not keep leaves the deck once the choice closes"
     ]
   },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796501184704,
+    title: "Click around the minimap",
+    why: "A click on the minimap opened the world map instead of moving the view.",
+    changes: [
+      "Click the minimap to move the view there; drag to sweep across",
+      "Zoom all the way out for the whole-world map",
+      "A touch tap on the minimap still opens the world map"
+    ]
+  },
+  { ...SPACE_SECTOR_MAP_ENTRY, createdAt: 1796421501457 },
   {
     introducedIn: "2026.12.05",
     createdAt: 1796504494745,

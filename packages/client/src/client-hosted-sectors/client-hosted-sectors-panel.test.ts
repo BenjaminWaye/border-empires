@@ -193,8 +193,34 @@ describe("my sectors panel", () => {
     form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await flush();
     // Open is preselected (owner decision 2026-11-30).
-    expect(h.api.createOrder).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }, CHECKOUT_CONSENT, "open");
+    expect(h.api.createOrder).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }, CHECKOUT_CONSENT, "open", undefined);
     expect(h.navigate).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/abc");
+  });
+
+  // Owner direction 2026-12-04: a grey star on the Sector Map opens the form, and the sector is put on that star.
+  it("orders the sector onto the star picked on the Sector Map", async () => {
+    const h = makeDeps();
+    createHostedSectorsPanel(h.deps).openHostForm(412);
+    const form = document.querySelector<HTMLFormElement>("[data-hosted-sector-form]");
+    tickBoth(form);
+    form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    expect(h.api.createOrder).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }, CHECKOUT_CONSENT, "open", 412);
+  });
+
+  // Review 2026-12-05: after STAR_TAKEN the form kept the star, so every retry failed the same way.
+  it("lets go of a star someone took first, so Continue funds on another free star", async () => {
+    const h = makeDeps();
+    h.api.createOrder.mockResolvedValueOnce({ ok: false, code: "STAR_TAKEN", message: "That star was just claimed. Pick another one." });
+    createHostedSectorsPanel(h.deps).openHostForm(412);
+    const form = document.querySelector<HTMLFormElement>("[data-hosted-sector-form]");
+    tickBoth(form);
+    form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    expect(document.querySelector("[data-hosted-sector-form-error]")?.textContent).toContain("another free star");
+    form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    expect(h.api.createOrder).toHaveBeenLastCalledWith({ mapStyle: "continents", mapSize: "standard" }, CHECKOUT_CONSENT, "open", undefined);
   });
 
   it("does not send the player to a payment page that is not Stripe's", async () => {
@@ -394,7 +420,7 @@ describe("my sectors panel", () => {
     form.querySelector<HTMLInputElement>('input[name="visibility"][value="private"]')!.checked = true;
     // Opening a bar buys nothing, so no consent is asked for yet: each share asks when it is paid.
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await vi.waitFor(() => expect(h.api.openFundingBar).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }, "private"));
+    await vi.waitFor(() => expect(h.api.openFundingBar).toHaveBeenCalledWith({ mapStyle: "continents", mapSize: "standard" }, "private", undefined));
     expect(h.api.createOrder).not.toHaveBeenCalled();
     expect(h.navigate).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(document.querySelector(".hosted-sector-notice")?.textContent).toMatch(/funding bar is open/));
