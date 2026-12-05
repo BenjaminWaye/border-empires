@@ -106,5 +106,14 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "AI Houses now raise a muster flag on an Insurgent border and attack from it",
       "AI Houses with Expansion Doctrine now expand at its discounted price"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796474568975,
+    title: "Lighter fog in 3D",
+    why: "The fog over unexplored and remembered land used most of the graphics card's time, so 3D ran hot on laptops.",
+    changes: [
+      "The 3D fog and storm take about half the graphics work they did, with the same look"
+    ]
   }
 ];
