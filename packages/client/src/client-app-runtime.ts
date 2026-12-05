@@ -133,7 +133,7 @@ const {
   ws,
   fullMapChunkRadius: FULL_MAP_CHUNK_RADIUS
 });
-// Tapping the minimap opens the whole world (client-world-map.ts); a place picked there moves the camera.
+// A touch tap on the minimap opens the whole world (client-world-map.ts); a place picked there moves the camera.
 installWorldMap({ state, mapCanvas: dom.canvas, ownerColor: effectiveOverlayColor, wrapX, wrapY, requestViewRefresh, maybeRefreshForCamera });
 
 const { structureGoldCost, structureCostText, structureInfoForKey, structureInfoButtonHtml, terrainLabel } =

@@ -4,7 +4,7 @@ import { DOUBLE_TAP_ZOOM_STEP, MAX_ZOOM, MIN_ZOOM } from "../client-constants.js
 import { noteZoomOutAttempt } from "../client-world-map/client-world-map-hint.js";
 import { deltaYInPixels, zoomStepFor } from "../client-map-zoom-step/client-map-zoom-step.js";
 import type { initClientDom } from "../client-dom.js";
-import { bindMinimapDrag, minimapPressPansAtOnce } from "../client-minimap/client-minimap-drag.js";
+import { bindMinimapDrag } from "../client-minimap/client-minimap-drag.js";
 import { openWorldMap } from "../client-world-map/client-world-map.js";
 import { mapOverview } from "../client-hud-v2/client-hud-v2-overlays.js";
 import { persistentAlertLocatorAt } from "../client-persistent-alerts/client-persistent-alerts.js";
@@ -145,7 +145,7 @@ export const bindClientMapInput = (state: ClientState, deps: BindClientMapInputD
     requestViewRefresh: deps.requestViewRefresh,
     maybeRefreshForCamera: deps.maybeRefreshForCamera,
     onTap: () => openWorldMap(),
-    panOnPress: () => minimapPressPansAtOnce(mapOverview.open)
+    panOnPress: () => mapOverview.open
   });
 
   deps.canvas.addEventListener("click", (ev) => {

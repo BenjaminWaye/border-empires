@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { bindMinimapDrag, minimapPressPansAtOnce } from "./client-minimap-drag.js";
+import { bindMinimapDrag } from "./client-minimap-drag.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 const setup = (overrides: { onTap?: () => void; panOnPress?: () => boolean } = {}) => {
@@ -24,14 +24,24 @@ const setup = (overrides: { onTap?: () => void; panOnPress?: () => boolean } = {
 };
 
 describe("minimap press", () => {
-  it("opens the world map on a tap and leaves the camera where it was", () => {
+  it("opens the world map on a touch tap with a little jitter and leaves the camera where it was", () => {
     const onTap = vi.fn();
-    const { state, mouse } = setup({ onTap });
-    mouse("mousedown", 100, 100);
-    mouse("mousemove", 102, 101, window);
-    mouse("mouseup", 102, 101, window);
+    const { el, state } = setup({ onTap });
+    el.dispatchEvent(Object.assign(new Event("touchstart"), { touches: [{ clientX: 100, clientY: 100 } as Touch] }));
+    el.dispatchEvent(Object.assign(new Event("touchmove"), { touches: [{ clientX: 102, clientY: 101 } as Touch] }));
+    el.dispatchEvent(Object.assign(new Event("touchend"), { touches: [] }));
     expect(onTap).toHaveBeenCalledTimes(1);
     expect(state.camX).toBe(-1);
+  });
+
+  // Regression: a desktop click opened the world map, so the player could not click around on the minimap.
+  it("pans at once on a mouse click and does not open the world map", () => {
+    const onTap = vi.fn();
+    const { state, mouse } = setup({ onTap, panOnPress: () => false });
+    mouse("mousedown", 100, 100);
+    expect(state.camX).not.toBe(-1);
+    mouse("mouseup", 100, 100, window);
+    expect(onTap).not.toHaveBeenCalled();
   });
 
   it("pans on a drag and does not open the world map", () => {
@@ -81,32 +91,12 @@ describe("minimap press", () => {
     expect(onTap).not.toHaveBeenCalled();
   });
 
-  it("pans at once in the phone map overview, where a tap goes to the place", () => {
+  it("pans at once on a touch in the phone map overview, where a tap goes to the place", () => {
     const onTap = vi.fn();
-    const { state, mouse } = setup({ onTap, panOnPress: () => true });
-    mouse("mousedown", 100, 100);
-    mouse("mouseup", 100, 100, window);
+    const { el, state } = setup({ onTap, panOnPress: () => true });
+    el.dispatchEvent(Object.assign(new Event("touchstart"), { touches: [{ clientX: 100, clientY: 100 } as Touch] }));
+    el.dispatchEvent(Object.assign(new Event("touchend"), { touches: [] }));
     expect(state.camX).not.toBe(-1);
     expect(onTap).not.toHaveBeenCalled();
-  });
-
-  it("pans on a desktop click instead of opening the world map", () => {
-    document.body.classList.remove("hud-v2-compact");
-    const onTap = vi.fn();
-    const { state, mouse } = setup({ onTap, panOnPress: () => minimapPressPansAtOnce(false) });
-    mouse("mousedown", 100, 100);
-    mouse("mouseup", 100, 100, window);
-    expect(state.camX).not.toBe(-1);
-    expect(onTap).not.toHaveBeenCalled();
-  });
-});
-
-describe("minimapPressPansAtOnce", () => {
-  it("pans at once on desktop and in the phone overview, but waits for a tap on the phone's corner minimap", () => {
-    const body = document.createElement("body");
-    expect(minimapPressPansAtOnce(false, body)).toBe(true);
-    body.classList.add("hud-v2-compact");
-    expect(minimapPressPansAtOnce(false, body)).toBe(false);
-    expect(minimapPressPansAtOnce(true, body)).toBe(true);
   });
 });
