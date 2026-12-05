@@ -33,7 +33,6 @@ const statusHtml = (charge: HouseChargeView, options: HouseChargeDeckCardOptions
   const { choosing, ticked, formatWhen } = options;
   // While choosing, the status follows the draft so a swap reads at a glance before it is saved.
   if (choosing && ticked !== charge.kept) return `<p class="hcd-status is-pending">${ticked ? "Will be kept" : "Will be dropped"}</p>`;
-  if (!charge.kept && !choosing) return '<p class="hcd-status is-dropped">Not kept</p>';
   const status = houseChargeHeldStatus(charge, formatWhen);
   if (status.kind === "held") return `<p class="hcd-status is-held">${esc(status.text)}</p>`;
   if (!charge.kept) return "";
@@ -49,13 +48,19 @@ export const houseChargeDeckCardHtml = (charge: HouseChargeView, options: HouseC
   const kept = choosing ? ticked : charge.kept;
   const progress = houseChargeProgress(charge);
   const garrisonTip = houseChargeGarrisonTip(charge);
+  // Owner 2026-12-05: a held charge read only as small green text; it now carries a stamp across its art.
+  // While choosing it follows the draft, so a held charge being set aside loses its stamp with its glow.
+  const held = kept && charge.kept && charge.held;
+  const broken = kept && charge.kept && !charge.held && charge.lostAt !== undefined;
+  // aria-hidden: the status line below says the same thing in words ("Held since …", "Broken …").
+  const stamp = held ? '<span class="hcd-stamp is-held" aria-hidden="true">✓ Held</span>' : broken ? '<span class="hcd-stamp is-broken" aria-hidden="true">Broken</span>' : "";
   const keep = choosing
     ? `<button type="button" class="hcd-keep${ticked ? " is-kept" : ""}" data-house-charge-pick="${esc(charge.id)}" aria-pressed="${ticked}" aria-label="${esc(charge.title)}: ${ticked ? "kept. Tap to set it aside" : "set aside. Tap to keep it"}">${ticked ? "✦ Kept" : "Tap to keep"}</button>`
     : "";
-  return `<article class="hc-card hcd-card kind-${charge.kind.toLowerCase()} rarity-${charge.rarity.toLowerCase()}${kept ? " is-kept" : " is-unkept"}">
+  return `<article class="hc-card hcd-card kind-${charge.kind.toLowerCase()} rarity-${charge.rarity.toLowerCase()}${kept ? " is-kept" : " is-unkept"}${held ? " is-held" : ""}">
     <div class="hc-frame">
       <div class="hc-bar"><span class="hc-name">${esc(charge.title)}</span><span class="hc-pips" title="Difficulty ${difficulty} of 4" aria-label="Difficulty ${difficulty} of 4">${"◆".repeat(difficulty)}</span></div>
-      <div class="hc-art">${houseChargeCardArtSvg({ kind: charge.kind })}</div>
+      <div class="hc-art">${houseChargeCardArtSvg({ kind: charge.kind })}${stamp}</div>
       <div class="hc-bar hc-type"><span>${HOUSE_CHARGE_KIND_LABEL[charge.kind]}</span><span class="hcd-reward"${kept ? firstSightAttr("domain") : ""}>✦ ${HOUSE_CHARGE_RARITY_LABEL[charge.rarity]}${kept ? ` · +${domain} Domain` : ""}</span></div>
       <div class="hc-text">
         <p class="hcd-objective">${esc(houseChargeObjective(charge))}</p>

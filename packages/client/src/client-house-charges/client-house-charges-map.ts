@@ -7,6 +7,7 @@
 import type { HouseChargeView } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { correctionAfcsInView } from "./client-house-charges-correction-afcs.js";
+import { houseChargeInDeck } from "./client-house-charges-status.js";
 import { metropolisHighlight } from "./client-house-charges-landmass.js";
 import { regionChargeTileKeys } from "./client-house-charges-garrison-many.js";
 
@@ -38,8 +39,13 @@ const MAX_TOWN_MARKERS = 24;
 
 const wrap = (value: number, size: number): number => ((value % size) + size) % size;
 
-export const focusedHouseCharge = (state: Pick<ClientState, "houseCharges" | "houseChargeFocusId">): HouseChargeView | undefined =>
-  state.houseChargeFocusId ? state.houseCharges?.charges.find((charge) => charge.id === state.houseChargeFocusId) : undefined;
+/** The charge "Show on map" highlights, while it is still in the deck (a charge discarded at the choice's close is not). */
+export const focusedHouseCharge = (state: Pick<ClientState, "houseCharges" | "houseChargeFocusId">, nowMs: number = Date.now()): HouseChargeView | undefined => {
+  const payload = state.houseCharges;
+  if (!state.houseChargeFocusId || !payload) return undefined;
+  const charge = payload.charges.find((entry) => entry.id === state.houseChargeFocusId);
+  return charge && houseChargeInDeck(payload, charge, nowMs) ? charge : undefined;
+};
 
 const explored = (state: ChargeMapState, x: number, y: number): boolean => state.tiles.has(`${x},${y}`);
 
