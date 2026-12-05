@@ -92,19 +92,22 @@ describe("unexplored storm layer (3D)", () => {
     expect(STORM_FRAGMENT_SHADER).toContain("smoothstep(0.97, 0.995, soft)");
   });
 
-  it("hashes the cloud noise lattice with exact integer maths, not fract(sin())", () => {
+  it("reads the cloud noise from the baked integer lattice, not a per-pixel or sine hash", () => {
     // Regression: fract(sin(dot(p, k)) * 43758.5) amplifies rounding ~40000x,
     // and some mobile GPU compilers round a shared lattice corner differently
     // in the two cells that use it, so the fog broke into offset cell-sized
-    // rectangles. An integer hash gives every corner one exact value.
-    const start = STORM_FIELD_GLSL.indexOf("float stormHash(");
-    const end = STORM_FIELD_GLSL.indexOf("float stormNoise(");
+    // rectangles. The lattice is now the integer hash baked into a texture
+    // (client-map-3d-storm-noise-texture.ts), read once at the eased position,
+    // which is continuous across cell edges. Hashing per pixel again was ~70%
+    // of the 3D frame's GPU time.
+    const start = STORM_FIELD_GLSL.indexOf("float stormNoise(");
+    const end = STORM_FIELD_GLSL.indexOf("float stormFbm(");
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
-    const hash = STORM_FIELD_GLSL.slice(start, end);
-    expect(hash).toContain("return latticeHash2(p);");
-    expect(STORM_FIELD_GLSL).toContain("highp uvec2 q = uvec2(ivec2(p));");
-    expect(hash).not.toMatch(/sin\(/);
+    const noise = STORM_FIELD_GLSL.slice(start, end);
+    expect(noise).toContain("texture2D(uStormNoise, (mod(i, 256.0) + u + 0.5) / 256.0).r");
+    expect(noise).not.toMatch(/latticeHash|sin\(/);
+    expect(STORM_FIELD_GLSL).toContain("uniform sampler2D uStormNoise;");
     expect(STORM_FIELD_GLSL).not.toContain("43758");
   });
 
