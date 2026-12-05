@@ -177,10 +177,12 @@ body.hud-v2-compact .v2b-side {
 }
 body.hud-v2-compact .v2b-side-you { left: 6px; }
 body.hud-v2-compact .v2b-side-them { right: 6px; }
-body.hud-v2-compact .v2b-side-head { gap: 8px; padding: 8px 8px; }
-body.hud-v2-compact .v2b-crest { width: 32px; height: 32px; font-size: 16px; border-radius: 7px; }
-body.hud-v2-compact .v2b-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28vw; font-size: 14px; }
-body.hud-v2-compact .v2b-role { font-size: 9px; }
+body.hud-v2-compact .v2b-side-head { gap: 6px; padding: 8px 6px 8px 8px; }
+body.hud-v2-compact .v2b-crest { width: 28px; height: 28px; font-size: 15px; border-radius: 6px; }
+/* Names use the card's full width (a fixed 28vw cut "House Saltmarsh" to "House Salt…"); roles stay on one line so both cards line up. */
+body.hud-v2-compact .v2b-side-head > span:last-child { min-width: 0; }
+body.hud-v2-compact .v2b-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; letter-spacing: 0.02em; }
+body.hud-v2-compact .v2b-role { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.hud-v2-compact .v2b-sub { font-size: 11px; }
 body.hud-v2-compact .v2b-row { gap: 6px; padding: 3px 8px; font-size: 12px; }
 body.hud-v2-compact .v2b-h { padding: 8px 8px 2px; }
@@ -196,7 +198,8 @@ body.hud-v2-compact .v2b-result-title { font-size: 17px; }
 body.hud-v2-compact .v2b-effort { min-height: var(--v2c-touch); }
 body.hud-v2-compact .v2b-facts { flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
 body.hud-v2-compact .v2b-panel-actions { padding: 8px 12px calc(var(--v2c-safe-bottom) + 10px); }
-body.hud-v2-compact .v2b-panel-actions .v2s-btn { height: 50px; }
+/* Less padding so "Cancel attack" fits on one line at phone width; narrower panels (landscape) wrap inside the button. */
+body.hud-v2-compact .v2b-panel-actions .v2s-btn { height: 50px; padding: 0 10px; line-height: 1.15; text-align: center; }
 body.hud-v2-compact .v2b-panel-actions .v2s-btn:last-child { width: auto; flex: 0 0 38%; }
 
 /* ---- Landscape phone: the bottom panels dock to the right edge so the map keeps its height ---- */

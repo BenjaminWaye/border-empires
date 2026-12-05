@@ -136,19 +136,25 @@ type NameState = Pick<ClientState, "me" | "meName" | "playerNames" | "leaderboar
 export const battleSideName = (state: NameState, id: string, fallback = "Empire"): string =>
   id === state.me ? state.playerNames.get(id) ?? "You" : playerDisplayNameForOwnerFromState(state, id) ?? fallback;
 
-const sideFor = (deps: HudV2Deps, id: string, role: string, sub: string): BattleSide => ({
+/** The name already shows on the line below; repeating it here wrapped the role onto two lines on phones. */
+export const DEFENDER_ROLE = "DEFENDING";
+
+type SidesDeps = { state: HudV2Deps["state"]; ownerColor: HudV2Deps["ownerColor"] };
+
+const sideFor = (deps: SidesDeps, id: string, role: string, sub: string, fallback?: string): BattleSide => ({
   id,
-  name: battleSideName(deps.state, id),
+  name: battleSideName(deps.state, id, fallback),
   color: deps.ownerColor(id),
   crest: crestFor(deps.state, id),
   role,
   sub
 });
 
-const sides = (deps: HudV2Deps, b: Battle): { you: BattleSide; them: BattleSide } => {
+/** Both cards of a battle; exported for tests. */
+export const battleSides = (deps: SidesDeps, b: Pick<Battle, "tileKey" | "defenderId">): { you: BattleSide; them: BattleSide } => {
   const tile = deps.state.tiles.get(b.tileKey);
   const origin = deps.state.capture?.origin;
-  const them = sideFor(deps, b.defenderId, `${battleSideName(deps.state, b.defenderId, "Defender").toUpperCase()} · DEFENDING`, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground");
+  const them = sideFor(deps, b.defenderId, DEFENDER_ROLE, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground", "Defender");
   return { you: sideFor(deps, deps.state.me, "YOU · ATTACKING", origin ? `From (${origin.x}, ${origin.y})` : ""), them };
 };
 
@@ -238,7 +244,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
       return;
     }
   }
-  const { you, them } = sides(deps, b);
+  const { you, them } = battleSides(deps, b);
   const base = { title: b.title, coords: b.coords, you, them, breakdown: b.breakdown };
   if (b.mode === "preview") {
     const info = document.querySelector(`${SHEET} [data-effort-info]`)?.textContent;
