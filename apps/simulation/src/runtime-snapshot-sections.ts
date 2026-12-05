@@ -10,6 +10,7 @@ import { overlaySubstructuresFrom } from "./tile-overlay-fields/tile-overlay-fie
 import { townSettledAtForSnapshot } from "./recovered-town-state/recovered-town-state.js";
 import { encodeReachBorder } from "./reach-border-snapshot/reach-border-snapshot.js";
 import type { ExploredTilesSnapshotEntry } from "./explored-tiles/explored-tiles-store.js";
+import type { RememberedTilesSnapshotEntry } from "./remembered-tiles/remembered-tiles-store.js";
 import type { PlanetaryDefensePlannerSnapshot } from "./ai/system-job-barbarian-planner.js";
 
 export type SnapshotTile = SimulationSnapshotSections["initialState"]["tiles"][number];
@@ -31,6 +32,8 @@ export type SnapshotExportInput = {
   reachBorder: () => ReadonlyMap<string, string>;
   // Per-player explored-tile memory (explored-tiles-store.ts); optional so tests can omit it.
   exploredTiles?: () => ExploredTilesSnapshotEntry[];
+  // Per-player last-seen tile contents under fog (remembered-tiles-store.ts); optional so tests can omit it.
+  rememberedTiles?: () => RememberedTilesSnapshotEntry[];
   // The persisted worldgen starting-site roster (spawn-placement-index.ts); undefined for seasons that never had one.
   fairSpawnSites?: () => readonly FairSpawnSite[] | undefined;
   // Planetary Defense camp rest and raid counts (system-job-barbarian-planner.ts); undefined before the planner ran.
@@ -173,6 +176,7 @@ function buildSnapshotBody(input: SnapshotExportInput, tiles: SnapshotTile[]): S
         .sort((a, b) => a.playerId.localeCompare(b.playerId)),
       reachBorder: encodeReachBorder(input.reachBorder()),
       ...(input.exploredTiles ? { exploredTiles: input.exploredTiles() } : {}),
+      ...(input.rememberedTiles ? { rememberedTiles: input.rememberedTiles() } : {}),
       ...fairSpawnSitesSection(input.fairSpawnSites?.()),
       ...plannerSection(input.planetaryDefensePlanner?.()),
       ...(input.docks.length

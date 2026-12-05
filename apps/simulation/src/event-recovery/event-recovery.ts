@@ -18,6 +18,7 @@ import type { DockRouteDefinition } from "../dock-network/dock-network.js";
 import type { PendingSettlementRecord } from "../player-runtime-summary.js";
 import { applyReachBorderChanges, decodeReachBorder, encodeReachBorder, type ReachBorderSnapshot } from "../reach-border-snapshot/reach-border-snapshot.js";
 import type { ExploredTilesSnapshotEntry } from "../explored-tiles/explored-tiles-store.js";
+import type { RememberedTilesSnapshotEntry } from "../remembered-tiles/remembered-tiles-store.js";
 
 type RecoveredTileState = {
   x: number;
@@ -79,6 +80,8 @@ export type RecoveredSimulationState = {
   reachBorder?: ReachBorderSnapshot;
   /** Per-player explored-tile memory (explored-tiles-store.ts); carried through recovery unchanged. Absent on older snapshots. */
   exploredTiles?: ExploredTilesSnapshotEntry[];
+  /** Per-player last-seen tile contents under fog (remembered-tiles-store.ts); carried unchanged. Absent on older snapshots. */
+  rememberedTiles?: RememberedTilesSnapshotEntry[];
   /** The season's worldgen roster of starting sites (spawn-placement-index.ts); carried unchanged. Absent on seasons generated before it was saved. */
   fairSpawnSites?: FairSpawnSite[];
   /** Planetary Defense camp rest and raid counts (system-job-barbarian-planner.ts); carried unchanged. */
@@ -104,6 +107,7 @@ type RecoveredSimulationAccumulator = {
    */
   reachBorder?: Map<string, string>;
   exploredTiles?: ExploredTilesSnapshotEntry[];
+  rememberedTiles?: RememberedTilesSnapshotEntry[];
   fairSpawnSites?: FairSpawnSite[];
   planetaryDefensePlanner?: PlanetaryDefensePlannerSnapshot;
 };
@@ -160,6 +164,7 @@ export const createRecoveredSimulationAccumulator = (
     ),
     ...(baseState.reachBorder ? { reachBorder: decodeReachBorder(baseState.reachBorder) } : {}),
     ...(baseState.exploredTiles ? { exploredTiles: baseState.exploredTiles } : {}),
+    ...(baseState.rememberedTiles ? { rememberedTiles: baseState.rememberedTiles } : {}),
     ...(baseState.fairSpawnSites ? { fairSpawnSites: baseState.fairSpawnSites } : {}),
     ...(baseState.planetaryDefensePlanner ? { planetaryDefensePlanner: baseState.planetaryDefensePlanner } : {})
   };
@@ -452,6 +457,7 @@ export const finalizeRecoveredSimulationAccumulator = (
     .sort((left, right) => left.playerId.localeCompare(right.playerId)),
   ...(accumulator.reachBorder ? { reachBorder: encodeReachBorder(accumulator.reachBorder) } : {}),
   ...(accumulator.exploredTiles ? { exploredTiles: accumulator.exploredTiles } : {}),
+  ...(accumulator.rememberedTiles ? { rememberedTiles: accumulator.rememberedTiles } : {}),
   ...(accumulator.fairSpawnSites ? { fairSpawnSites: accumulator.fairSpawnSites } : {}),
   ...(accumulator.planetaryDefensePlanner ? { planetaryDefensePlanner: accumulator.planetaryDefensePlanner } : {})
 });

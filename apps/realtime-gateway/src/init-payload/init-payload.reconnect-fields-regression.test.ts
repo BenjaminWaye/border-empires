@@ -91,4 +91,12 @@ describe("buildGatewayInitPayload reconnect fields", () => {
 
     expect(init.player.exploredTiles).toEqual(exploredTiles);
   });
+
+  it("carries the server-held remembered fog tiles through to the INIT payload's player object", () => {
+    const rememberedTiles = [{ x: 10, y: 10, terrain: "LAND", economicStructureJson: "{\"type\":\"FARM\"}", visibilityState: "FOG" as const }];
+
+    const init = buildGatewayInitPayload({ playerId: "player-1", playerName: "Nauticus" }, baseInitialState({ rememberedTiles }), "default");
+
+    expect(init.player.rememberedTiles).toEqual(rememberedTiles);
+  });
 });

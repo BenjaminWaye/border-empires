@@ -5,7 +5,7 @@ type SubscribePlayer = NonNullable<PlayerSubscriptionSnapshot["player"]>;
 
 /**
  * Adds the player's server-held fog memory to a SubscribePlayer reply: explored tiles
- * (explored-tiles-store.ts), the land they lost with who took it, and whether they hold any land at all. Applied to the reply only, after any
+ * (explored-tiles-store.ts), what stood on them when last seen (remembered-tiles-store.ts), the land they lost with who took it, and whether they hold any land at all. Applied to the reply only, after any
  * snapshot-cache lookup, so a cached snapshot can never serve stale fog memory and the cache itself never
  * carries it.
  */
@@ -13,6 +13,7 @@ export const withFogMemory = (player: SubscribePlayer, memory: FogMemory): Subsc
   ...player,
   ...(memory.exploredTiles ? { exploredTiles: memory.exploredTiles } : {}),
   ...(memory.lostTiles.length > 0 ? { lostTiles: memory.lostTiles } : {}),
+  ...(memory.rememberedTiles.length > 0 ? { rememberedTiles: memory.rememberedTiles } : {}),
   landless: memory.landless,
   landlessCause: memory.landlessCause
 });

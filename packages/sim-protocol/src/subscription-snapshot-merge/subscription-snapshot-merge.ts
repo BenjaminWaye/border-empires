@@ -126,6 +126,7 @@ const PLAYER_MERGE_RULES = {
   // Stamped fresh on every SubscribePlayer reply; never live-patched onto a cached snapshot.
   exploredTiles: () => undefined,
   lostTiles: () => undefined,
+  rememberedTiles: () => undefined,
   wonderLastFreeRushBuyAt: () => undefined,
   relicMapHints: p => "relicMapHints" in p ? { relicMapHints: parseRelicMapHints(p.relicMapHints) } : undefined,
   guideTownLead: p => "guideTownLead" in p ? { guideTownLead: parseGuideTownLead(p.guideTownLead) } : undefined,

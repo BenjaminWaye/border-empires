@@ -125,7 +125,7 @@ export type GatewayTileUpdate = {
   ownershipClearOnly?: boolean; combatJson?: string;
 } & { [F in GatewayOverlayJsonField]?: string };
 
-type GatewayTileSyncDeps = {
+export type GatewayTileSyncDeps = {
   state: Pick<ClientState, "tiles" | "tilesRevision" | "tilesRevisionChangedKeys" | "tilesRevisionOverflowed" | "incomingAttacksByTile" | "discoveredTiles"> & {
     me?: string | undefined;
     allies?: readonly string[];
@@ -211,7 +211,7 @@ export const refreshGatewayDerivedTownSummariesAroundTile = (
   _y: number
 ): void => {};
 
-const applyGatewayTileUpdate = (deps: GatewayTileSyncDeps, update: GatewayTileUpdate, skipRevision = false): boolean => {
+export const applyGatewayTileUpdate = (deps: GatewayTileSyncDeps, update: GatewayTileUpdate, skipRevision = false): boolean => {
   const tileKey = deps.keyFor(update.x, update.y);
   const existing = deps.state.tiles.get(tileKey);
   clearResolvedIncomingAttack(deps.state, tileKey, update, existing);
