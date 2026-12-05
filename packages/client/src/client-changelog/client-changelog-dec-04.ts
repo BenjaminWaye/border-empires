@@ -150,5 +150,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The 3D map draws about 60 evenly spaced frames a second while you pan, zoom or point",
       "It drops to about 30 when the view is still"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796502444872,
+    title: "Hills sit smoothly in the fog",
+    why: "Remembered hills under the 3D fog showed as flat patches with hard outlines wherever they rose through the mist.",
+    changes: [
+      "Hill tops in fogged land blend into the mist around them",
+      "No more pale and dark outlines round hills in remembered land"
+    ]
   }
 ];
