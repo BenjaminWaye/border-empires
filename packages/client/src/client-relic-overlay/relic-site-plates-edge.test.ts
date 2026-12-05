@@ -39,10 +39,15 @@ describe("relic edge tabs", () => {
       const plates = createRelicSitePlates(canvas, state, { renderHud: () => {}, requestViewRefresh: () => {}, wrapX: (x) => x, wrapY: (y) => y });
       let onScreen = "";
       const projection = { size: 32, project: (x: number, y: number) => (`${x},${y}` === onScreen ? { sx: 200, sy: 400 } : { sx: -1e4, sy: -1e4 }) };
-      const tabs = (): string[] => [...host.querySelectorAll(".relic-plate.is-edge")].map((el) => el.getAttribute("aria-label") ?? "");
+      const tabs = (): string[] => Array.from(host.querySelectorAll(".relic-plate.is-edge")).map((el) => el.getAttribute("aria-label") ?? "");
       plates.render(projection, true);
       expect(tabs()).toHaveLength(1);
       expect(tabs()[0]).toContain("140, 100");
+      // Only the icon: the name and House are in its card (player report 2026-12-05).
+      const tab = host.querySelector<HTMLElement>(".relic-plate.is-edge")!;
+      expect(tab.querySelector(".relic-plate-badge")).not.toBeNull();
+      expect(tab.querySelector(".relic-plate-title")).toBeNull();
+      expect(tab.textContent?.trim()).toBe("");
       onScreen = "140,100"; plates.render(projection, true);
       onScreen = ""; plates.render(projection, true);
       expect(tabs()).toHaveLength(1);

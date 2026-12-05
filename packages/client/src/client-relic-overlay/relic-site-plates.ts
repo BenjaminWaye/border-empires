@@ -55,10 +55,16 @@ export const openRelicSiteCardAt = (
 
 export const closeRelicSiteCard = (): void => { openKey = undefined; };
 
-const plateHtml = (plate: RelicSitePlate, edge: boolean, distance: number): string =>
-  `${edge ? `<span class="relic-plate-arrow">${ARROW}</span>` : ""}<span class="relic-plate-badge">${DIAMOND}</span>` +
-  `<span class="relic-plate-body"><span class="relic-plate-title"></span><span class="relic-plate-detail"></span>` +
-  `${edge ? `<span class="relic-plate-distance">${distance} tiles</span>` : ""}</span>`;
+// An edge tab is only the arrow and the badge (player report 2026-12-05: the named tab covered the map); its card names the site.
+const plateHtml = (plate: RelicSitePlate, edge: boolean): string =>
+  edge
+    ? `<span class="relic-plate-arrow">${ARROW}</span><span class="relic-plate-badge">${DIAMOND}</span>`
+    : `<span class="relic-plate-badge">${DIAMOND}</span><span class="relic-plate-body"><span class="relic-plate-title"></span><span class="relic-plate-detail"></span></span>`;
+
+const setText = (el: HTMLElement, selector: string, text: string): void => {
+  const target = el.querySelector<HTMLElement>(selector);
+  if (target && target.textContent !== text) target.textContent = text;
+};
 
 /** The plate layer and its card over the map canvas; `render` runs every frame with the frame's projection. */
 export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientState, actions: RelicSiteActions): {
@@ -124,6 +130,8 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
         actions.renderHud();
       };
     }
+    const away = tilesFromCamera(state.camX, state.camY, plate.x, plate.y);
+    setText(card, ".relic-card-where", `(${plate.x}, ${plate.y})${away > 0 ? ` · ${away} tiles away` : ""}`);
     card.style.setProperty("--relic-owner", plate.ownerId ? ownerColor(plate.ownerId) : RELIC_WAKE_FALLBACK_COLOR);
     // Centred above the plate (below it near the top), kept on screen.
     const at = anchor.getBoundingClientRect();
@@ -187,19 +195,14 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
         }
         const { el } = entry;
         el.onclick = (event) => { event.stopPropagation(); if (mapPointPickArmed(state)) return; openKey = openKey === plate.key ? undefined : plate.key; };
-        const html = plateHtml(plate, Boolean(edge), edge ? tilesFromCamera(state.camX, state.camY, plate.x, plate.y) : 0);
-        if (entry.html !== html) {
-          el.innerHTML = html; entry.html = html;
-          (el.querySelector(".relic-plate-title") as HTMLElement).textContent = plate.title;
-          (el.querySelector(".relic-plate-detail") as HTMLElement).textContent = plate.detail;
-        } else {
-          const detail = el.querySelector(".relic-plate-detail") as HTMLElement;
-          if (detail.textContent !== plate.detail) detail.textContent = plate.detail;
-        }
+        const html = plateHtml(plate, Boolean(edge));
+        if (entry.html !== html) { el.innerHTML = html; entry.html = html; }
+        setText(el, ".relic-plate-title", plate.title);
+        setText(el, ".relic-plate-detail", plate.detail);
         const passive = relicPlatePassesTaps(Boolean(edge), picking);
         const className = `relic-plate is-${plate.kind === "WAKE" ? "wake" : "signal"}${edge ? ` is-edge${edge.x >= bounds.width / 2 ? " is-edge-right" : ""}` : ""}${openKey === plate.key ? " is-open" : ""}${passive ? " is-passive" : ""}`;
         if (el.className !== className) el.className = className;
-        const label = `${plate.title}, ${plate.detail}, at ${plate.x}, ${plate.y}`;
+        const label = `${plate.title}, ${plate.detail}, at ${plate.x}, ${plate.y}${edge ? `, ${tilesFromCamera(state.camX, state.camY, plate.x, plate.y)} tiles away` : ""}`;
         if (el.getAttribute("aria-label") !== label) el.setAttribute("aria-label", label);
         el.style.setProperty("--relic-owner", plate.ownerId ? ownerColor(plate.ownerId) : "#d3e7be");
         if (edge) el.style.setProperty("--relic-arrow-angle", `${edge.angle}rad`);

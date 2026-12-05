@@ -59,15 +59,13 @@
   letter-spacing: 0.06em;
   color: #ece2cc;
 }
-.relic-plate-detail,
-.relic-plate-distance {
+.relic-plate-detail {
   font: 400 10px/1.1 var(--sp-font-mono, "Space Mono", monospace);
   color: #a8997c;
   max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.relic-plate-distance { color: #8f846d; }
 /* A small tail points down at the site. */
 .relic-plate:not(.is-edge)::after {
   content: "";
@@ -94,6 +92,9 @@
   rotate: var(--relic-arrow-angle, 0rad);
   filter: drop-shadow(0 1px 2px #000);
 }
+.relic-plate.is-edge .relic-plate-badge { margin: 0; }
+.relic-plate.is-open .relic-plate-badge,
+.relic-plate.is-edge:focus-visible .relic-plate-badge { border-color: #d9ad52; }
 .relic-plate.is-edge .relic-plate-arrow svg { width: 12px; height: 12px; }
 .relic-plate.is-open .relic-plate-body,
 .relic-plate:focus-visible .relic-plate-body { border-color: #d9ad52; }
