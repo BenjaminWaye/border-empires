@@ -194,6 +194,12 @@ self-contained and fair.
   after its contest ended (in practice only through a payment dispute: the
   right to withdraw ends when the contest ends) still credits its winner in
   the galaxy.
+  *Decided 2026-12-05 (owner):* an open funding bar holds its star unpaid
+  until the bar fills or its 72-hour deadline passes, so the funder has time
+  to gather backers. One open bar or live sector per account limits how many
+  stars one account can hold. If accounts let bars lapse and reopen them to
+  keep stars, the fix is a cooldown before the same account takes the same
+  star again, not paid-only holds.
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
   whether to pay for a second free sector.
