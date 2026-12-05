@@ -73,7 +73,23 @@ describe("House Charges panel", () => {
     expect(changed).not.toMatch(/data-house-charges-save disabled/);
     const closed = houseChargesPanelHtml(panelState(charges), 20_000);
     expect(closed).not.toContain("data-house-charge-pick");
-    expect(closed).toContain("Not kept");
+    // Owner 2026-12-05: once the choice closes, the charge that was not kept is discarded from the deck.
+    expect(closed).not.toContain("The Ashen Reach");
+    expect(closed.match(/<article/g)).toHaveLength(2);
+  });
+
+  // Owner 2026-12-05: "not very clear which charges have been won". A held charge is stamped; a broken one (complete, then lost) is stamped Broken.
+  it("stamps a held charge across its art and a broken one in red", () => {
+    const html = houseChargesPanelHtml(panelState([charge({ held: true, completeSince: 2_000 }), { ...relic, kept: true, lostAt: 3_000 }], 0), 5_000);
+    expect(html).toContain('<span class="hcd-stamp is-held" aria-hidden="true">✓ Held</span>');
+    expect(html).toContain('<span class="hcd-stamp is-broken" aria-hidden="true">Broken</span>');
+    expect(html).toMatch(/is-kept is-held"/);
+    const notHeld = houseChargesPanelHtml(panelState([charge({}), { ...relic, kept: true }], 0), 5_000);
+    expect(notHeld).not.toContain("hcd-stamp");
+    // While choosing, a held charge being set aside loses its stamp with its glow.
+    const swapping = houseChargesPanelHtml(panelState([charge({ held: true, completeSince: 2_000 }), { ...relic, kept: true }, desert], 10_000, [relic.id, desert.id]), 5_000);
+    expect(swapping).not.toContain("hcd-stamp");
+    expect(html).toContain('aria-hidden="true">✓ Held');
   });
 
   it("follows the draft while choosing: a newly kept charge is undimmed and marked, and the hint explains the button", () => {
@@ -129,9 +145,7 @@ describe("House Charges panel", () => {
   it("shows the Domain score only on kept cards", () => {
     const closed = houseChargesPanelHtml(panelState([charge({}), desert], 0), 5_000);
     expect(closed).toContain("✦ Common · +2 Domain");
-    const desertCard = closed.slice(closed.lastIndexOf("<article", closed.indexOf("The Ashen Reach")));
-    expect(desertCard).toContain("Not kept");
-    expect(desertCard).not.toContain("Domain");
+    expect(closed).not.toContain("The Ashen Reach");
     const choosing = houseChargesPanelHtml(panelState([charge({}), { ...relic, kept: true }, desert], 10_000, [charge({}).id, desert.id]), 5_000);
     const relicCard = choosing.slice(choosing.lastIndexOf("<article", choosing.indexOf("A Concordance installation")), choosing.indexOf("The Ashen Reach"));
     expect(relicCard).toContain("✦ Mythic</span>");
@@ -262,9 +276,9 @@ describe("House Charges in the profile", () => {
     expect(html).not.toContain("Not held");
   });
 
-  it("says when a kept charge was lost, as its card does", () => {
+  it("says when a kept charge was broken, as its card does", () => {
     const html = profile({ houseCharges: message([charge({ lostAt: 9_500 })], 0) as HouseChargesPayload });
-    expect(html).toContain(`<dd>Lost ${formatHouseChargeWhen(9_500)}</dd>`);
+    expect(html).toContain(`<dd>Broken ${formatHouseChargeWhen(9_500)}</dd>`);
   });
 
   it("explains the wait on your own profile before charges are dealt", () => {

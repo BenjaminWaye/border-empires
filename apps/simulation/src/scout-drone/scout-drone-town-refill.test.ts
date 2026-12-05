@@ -8,12 +8,13 @@ import { createScoutTownRefill, createScoutTownRefillCounters, renderScoutTownRe
 const NOW = 10_000;
 const town = { type: "SETTLEMENT", populationTier: "SETTLEMENT" } as unknown as DomainTileState["town"];
 
-const setup = (options: { spends?: number[]; isAi?: boolean; landing?: boolean; subscribed?: boolean } = {}) => {
+const setup = (options: { spends?: number[]; isAi?: boolean; landing?: boolean; subscribed?: boolean; extraTiles?: DomainTileState[] } = {}) => {
   const player = { id: "p1", isAi: options.isAi ?? false, ...(options.spends ? { scoutChargeSpends: [...options.spends] } : {}) } as unknown as DomainPlayer;
   const players = new Map([["p1", player]]);
   const tiles = new Map<string, DomainTileState>([
     ["5,5", { x: 5, y: 5, terrain: "LAND", town }],
-    ["6,5", { x: 6, y: 5, terrain: "LAND" }]
+    ["6,5", { x: 6, y: 5, terrain: "LAND" }],
+    ...(options.extraTiles ?? []).map((tile): [string, DomainTileState] => [`${tile.x},${tile.y}`, tile])
   ]);
   const charges = createScoutChargeLedger(() => players);
   const counters = createScoutTownRefillCounters();
@@ -77,6 +78,23 @@ describe("scout drone charge refill on a found town", () => {
     expect(charges.available("p1", NOW)).toBe(SCOUT_DRONE_MAX_CHARGES - 1);
   });
 
+  // Review of PR #3168: the drone now flies over rival land, so a town another House holds must not pay,
+  // or one flight over a big House would land with more charges than it left with.
+  it("pays nothing for a town another House holds, but still pays for an Insurgent town", () => {
+    const extraTiles: DomainTileState[] = [
+      { x: 7, y: 5, terrain: "LAND", town, ownerId: "rival" } as DomainTileState,
+      { x: 8, y: 5, terrain: "LAND", town, ownerId: "barbarian-1" } as DomainTileState
+    ];
+    const { refill, charges, counters } = setup({ spends: [1_000, 2_000, 3_000], extraTiles });
+    const before = charges.available("p1", NOW);
+    refill.onTileSighted("p1", "7,5", true);
+    expect(charges.available("p1", NOW)).toBe(before);
+    expect(counters.snapshot()).toMatchObject({ house_town: 1, granted: 0 });
+    refill.onTileSighted("p1", "8,5", true);
+    expect(charges.available("p1", NOW)).toBe(before + 1);
+    expect(counters.snapshot().granted).toBe(1);
+  });
+
   it("excludes AI Houses (they never fly scout drones) and ignores tiles with no town", () => {
     const ai = setup({ spends: [1_000], isAi: true });
     ai.refill.onTileSighted("p1", "5,5", true);
@@ -84,7 +102,7 @@ describe("scout drone charge refill on a found town", () => {
     const human = setup({ spends: [1_000] });
     human.refill.onTileSighted("p1", "6,5", true);
     expect(human.charges.available("p1", NOW)).toBe(SCOUT_DRONE_MAX_CHARGES - 1);
-    expect({ ...ai.counters.snapshot(), ...human.counters.snapshot() }).toEqual({ granted: 0, capped: 0, already_paid: 0, landing: 0 });
+    expect({ ...ai.counters.snapshot(), ...human.counters.snapshot() }).toEqual({ granted: 0, capped: 0, already_paid: 0, landing: 0, house_town: 0 });
   });
 
   it("still grants to an offline player, without a message (the charges ride on the next SCOUT_DRONE)", () => {
@@ -102,7 +120,8 @@ describe("scout drone charge refill on a found town", () => {
       'sim_scout_town_refill_total{outcome="granted"} 1',
       'sim_scout_town_refill_total{outcome="capped"} 0',
       'sim_scout_town_refill_total{outcome="already_paid"} 0',
-      'sim_scout_town_refill_total{outcome="landing"} 0'
+      'sim_scout_town_refill_total{outcome="landing"} 0',
+      'sim_scout_town_refill_total{outcome="house_town"} 0'
     ]);
   });
 });

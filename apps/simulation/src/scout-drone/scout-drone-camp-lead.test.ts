@@ -168,31 +168,16 @@ describe("scout drone camp lead", () => {
   // its stale route is refused without a charge, and the next camp the drone can reach becomes the lead.
   const rivalRow = (y: number): DomainTileState[] => [0, 1, 2, 3, 4].map((x) => land(x, y, { ownerId: "rival", ownershipState: "SETTLED" }));
 
-  it("never names a camp behind a known rival border, and refuses its stale route without a charge", () => {
-    const h = harness([...homeRow(), camp(2, 30), ...rivalRow(25)], undefined, (_p, _x, y) => y === 25, { trackExplored: true, liveCampKeys: () => ["2,30"] });
-    expect(h.runtime.campLeadFor("me")).toBeUndefined();
-    h.exploreRoute(GUIDED, "me", "cut");
-    expect(h.events.at(-1)).toMatchObject({ eventType: "COMMAND_REJECTED", code: "SCOUT_LEAD_BLOCKED" });
-    expect(h.playerMap.get("me")!.scoutChargeSpends ?? []).toHaveLength(0);
-    expect(h.runtime.gauge()).toMatchObject({ campLeadFlightsRefusedBlocked: 1, campLeadFreeFlights: 0 });
-  });
-
-  it("picks the next camp the drone can reach when the nearest is cut off", () => {
-    // The nearer camp (2, 30) sits past the rival row; (30, 10) is farther but open.
+  // Rival land is open ground for the drone (owner 2026-12-05): a rival row no longer cuts a camp off.
+  it("leads to the nearest camp past a rival's land, and the free flight crosses it uncharged, alerting the rival", () => {
     const h = harness([...homeRow(), camp(2, 30), camp(30, 10), ...rivalRow(25)], undefined, (_p, _x, y) => y === 25, { trackExplored: true, liveCampKeys: () => ["2,30", "30,10"] });
-    expect(h.runtime.campLeadFor("me")).toEqual({ x: 30, y: 10 });
-    expect(h.runtime.gauge().campLeadsSkippedBlocked).toBeGreaterThan(0);
-  });
-
-  it("keeps the guided flight free when a border it could not see turns it back: nothing charged, nothing refunded", () => {
-    // The rival row is in fog at launch, so the camp is still the lead; the drone meets the border in flight.
-    const h = harness([...homeRow(), camp(2, 30), ...rivalRow(25)], undefined, (_p, _x, y) => y !== 25, { trackExplored: true, liveCampKeys: () => ["2,30"] });
+    expect(h.runtime.campLeadFor("me")).toEqual({ x: 2, y: 30 });
     h.exploreRoute(GUIDED, "me", "free");
     expect(h.events.at(-1)).toMatchObject({ eventType: "COMMAND_RESOLVED", commandId: "free" });
-    const planned = h.runtime.flightFor("me")!;
-    h.advanceTo(planned.landsAt + 60_000);
+    h.advanceTo(h.runtime.flightFor("me")!.landsAt + 60_000);
     expect(h.playerMap.get("me")!.scoutChargeSpends ?? []).toHaveLength(0);
-    expect(h.runtime.gauge()).toMatchObject({ borderTurnBacks: 1, chargesRefunded: 0 });
+    expect(h.runtime.gauge()).toMatchObject({ borderTurnBacks: 0, chargesRefunded: 0, campLeadsSkippedBlocked: 0 });
+    expect(lastPayload(h, "rival")).toMatchObject({ type: "SCOUT_SIGHTED", scoutPlayerId: "me", y: 25 });
   });
 
   // Regression (round 2, pt-oldphone): the guide's camp was one the drone could fly to but no flag could march to,

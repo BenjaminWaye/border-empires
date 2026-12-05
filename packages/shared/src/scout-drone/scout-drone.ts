@@ -33,8 +33,8 @@ export const SCOUT_FINDS_MESSAGE_TYPE = "SCOUT_FINDS";
 /** How the drone treats a tile on its line. */
 export type ScoutDroneTileClass =
   | "HOME" // the player's own or allied land, or unclaimed own or allied reach: crossed quickly
-  | "OPEN" // neutral land, sea or Planetary Defense land: flown at Expand To pace
-  | "BLOCKED"; // a non-allied player's land: the drone turns back before it
+  | "OPEN" // neutral land, sea, Planetary Defense land or a rival's land: flown at Expand To pace
+  | "BLOCKED"; // a wall the drone turns back before; nothing is classed this way since rival land opened (2026-12-05)
 
 export type ScoutDroneStep = { x: number; y: number; at: number };
 

@@ -27,6 +27,7 @@ import { applyUnexploredStormClipToScene, type StormClipUniforms } from "./clien
 import { sampleUnexploredStormGrid } from "./client-unexplored-storm-mask.js";
 import { createUnexploredStormReveal } from "./client-map-3d-unexplored-storm-reveal.js";
 import { createGroundSheetGeometry } from "./client-map-3d-ground-sheet.js";
+import { stormNoiseUniform } from "../client-map-3d-storm-noise-texture/client-map-3d-storm-noise-texture.js";
 
 export { UNEXPLORED_REVEAL_MS } from "./client-map-3d-unexplored-storm-reveal.js";
 
@@ -105,7 +106,8 @@ export const createUnexploredStormLayer = (scene: Scene, nowMs: () => number = (
       uLantern: { value: new Color(UNEXPLORED_LANTERN) },
       uMask: { value: mask },
       uMaskMin: { value: new Vector2(-1e6, -1e6) },
-      uMaskSize: { value: new Vector2(2e6, 2e6) }
+      uMaskSize: { value: new Vector2(2e6, 2e6) },
+      uStormNoise: stormNoiseUniform()
     },
     vertexShader: STORM_VERTEX_SHADER,
     fragmentShader: STORM_FRAGMENT_SHADER

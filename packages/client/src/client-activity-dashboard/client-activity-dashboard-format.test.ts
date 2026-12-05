@@ -136,9 +136,9 @@ describe("activityCardText / activityCardCoordinates", () => {
     expect(activityCardText(empty, "me", noNames)).toBe("Scout drone found nothing new");
   });
 
-  it("names the empire whose scout drone was turned back at the viewer's border", () => {
+  it("names the empire whose scout drone crossed the viewer's land", () => {
     const sighted: PersonalActivityCard = { kind: "SCOUT_SIGHTED", id: "seen-1", occurredAt: 0, x: 8, y: 10, scoutPlayerId: "kara" };
-    expect(activityCardText(sighted, "me", namesFrom({ kara: "Kara" }))).toBe("Foreign scouts sighted at your border: Kara");
+    expect(activityCardText(sighted, "me", namesFrom({ kara: "Kara" }))).toBe("Foreign scouts sighted over your land: Kara");
     expect(activityCardCoordinatesLabel(sighted)).toBe("(8, 10)");
   });
 });

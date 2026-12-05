@@ -3,6 +3,10 @@ import type { ScoutDroneTileClass, ScoutDroneWorld } from "@border-empires/share
 
 // The two maps a scout drone is planned and flown on (docs/explore-scout-plan.md §13).
 //
+// Since 2026-12-05 (owner) no tile is a wall: a rival's land is open ground the drone flies over,
+// and the rival is alerted when it crosses (scout-drone-runtime.ts). The border handling below
+// and in scout-drone-borders.ts no longer triggers.
+//
 // `truth` is the live map: the drone meets a rival border only when it actually reaches it.
 // `known` is what the player knows now: rival land is a wall only where they can see it, or where
 // this flight's drone has already met it (`seen`, filled by noteBordersAround). Anything else is
@@ -34,6 +38,8 @@ export type ScoutDroneWorlds = {
   readonly known: (actorId: string, seen?: ReadonlySet<string>) => ScoutDroneWorld;
   /** Adds the rival tiles the player can see within `radius` of (x, y) to `into`. */
   readonly noteBordersAround: (actorId: string, x: number, y: number, radius: number, into: Set<string>) => void;
+  /** The rival (not own, allied or Planetary Defense) holding (x, y) on the live map, if any. */
+  readonly rivalAt: (actorId: string, x: number, y: number) => string | undefined;
 };
 
 export const createScoutDroneWorlds = (deps: ScoutDroneWorldDeps): ScoutDroneWorlds => {
@@ -45,7 +51,8 @@ export const createScoutDroneWorlds = (deps: ScoutDroneWorldDeps): ScoutDroneWor
     // Planetary Defense land stays open even inside reach: the drone still scouts it.
     if (ownerId && isPlanetaryDefenseId(ownerId)) return { kind: "OPEN" };
     if (ownerId && deps.isOwnOrAllied(actorId, ownerId)) return { kind: "HOME" };
-    if (ownerId) return seen === "all" || seen.has(keyOf(wx, wy)) || deps.isVisible(actorId, wx, wy) ? { kind: "BLOCKED", ownerId } : { kind: "OPEN" };
+    // A rival's land is open ground: the drone flies over it, and the rival sees it cross (owner 2026-12-05).
+    if (ownerId) return { kind: "OPEN" };
     // Unclaimed ground inside the player's (or an ally's) reach is already in sight: fly it at home pace.
     const reachOwnerId = deps.reachOwnerAt(wx, wy);
     return reachOwnerId && deps.isOwnOrAllied(actorId, reachOwnerId) ? { kind: "HOME" } : { kind: "OPEN" };
@@ -59,6 +66,10 @@ export const createScoutDroneWorlds = (deps: ScoutDroneWorldDeps): ScoutDroneWor
   return {
     truth: (actorId) => world(actorId, "all"),
     known: (actorId, seen = none) => world(actorId, seen),
+    rivalAt: (actorId, x, y) => {
+      const ownerId = deps.tiles().get(keyOf(wrap(x, deps.worldWidth), wrap(y, deps.worldHeight)))?.ownerId;
+      return ownerId && !isPlanetaryDefenseId(ownerId) && !deps.isOwnOrAllied(actorId, ownerId) ? ownerId : undefined;
+    },
     noteBordersAround: (actorId, x, y, radius, into) => {
       for (let dy = -radius; dy <= radius; dy += 1) {
         for (let dx = -radius; dx <= radius; dx += 1) {

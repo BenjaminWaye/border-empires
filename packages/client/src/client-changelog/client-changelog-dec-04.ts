@@ -106,5 +106,80 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "AI Houses now raise a muster flag on an Insurgent border and attack from it",
       "AI Houses with Expansion Doctrine now expand at its discounted price"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796474568975,
+    title: "Lighter fog in 3D",
+    why: "The fog over unexplored and remembered land used most of the graphics card's time, so 3D ran hot on laptops.",
+    changes: [
+      "The 3D fog and storm take about half the graphics work they did, with the same look"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796475207564,
+    title: "Expand To costs more far from home",
+    why: "Expand To's price grew with how much frontier you held, not with how far you reached.",
+    changes: [
+      "Expand To costs 10 manpower within 3 tiles of your nearest town, AFC or dock, then 5 more per tile",
+      "Holding a lot of frontier no longer makes Expand To dearer",
+      "A dock or Aether bridge hop costs 10, priced from where it lands",
+      "Expansion Doctrine now halves the extra cost per tile",
+      "Menus, marches and waypoint plans show each tile's own price",
+      "AI Houses weigh the price and prefer claims close to home"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796496964810,
+    title: "Scout drones fly over rival land",
+    why: "A rival's border turned the drone back, so the land you most wanted to see was the one place it could not go.",
+    changes: [
+      "Your scout drone now flies over any House's land and shows what is there",
+      "Each House it crosses is told foreign scouts were sighted over its land",
+      "Only unclaimed and Insurgent towns give back a drone charge when found, not towns another House holds"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796497833309,
+    title: "3D runs cooler",
+    why: "The 3D map redrew at the screen's full refresh rate, 144 or more times a second on fast screens, even with nothing moving, so laptops ran hot.",
+    changes: [
+      "The 3D map draws about 60 evenly spaced frames a second while you pan, zoom or point",
+      "It drops to about 30 when the view is still"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796500742737,
+    title: "Garrison + build no longer gets stuck after a server update",
+    why: "A garrison + build could lose its garrison, for example in a server update. The tile then stayed on \"Build already queued\" until a reload: the build never started, it could not be cancelled, and no other build was allowed there.",
+    changes: [
+      "A garrison + build whose garrison has not started after 30 seconds is cleared, with a note in the feed",
+      "The tile then takes builds again"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796502444872,
+    title: "Hills sit smoothly in the fog",
+    why: "Remembered hills under the 3D fog showed as flat patches with hard outlines wherever they rose through the mist.",
+    changes: [
+      "Hill tops in fogged land blend into the mist around them",
+      "No more pale and dark outlines round hills in remembered land"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796504570778,
+    title: "Held charges stand out",
+    why: "It was hard to tell which charges you were holding, and the charge you did not keep stayed in the deck after the choice closed.",
+    changes: [
+      "A held charge is stamped Held and its card glows green; a broken one is stamped Broken until you retake it",
+      "Your profile and the card say Broken, not Lost, for a charge you can still retake",
+      "The charge you did not keep leaves the deck once the choice closes"
+    ]
   }
 ];

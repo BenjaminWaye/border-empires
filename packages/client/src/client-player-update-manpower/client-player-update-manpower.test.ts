@@ -9,17 +9,32 @@ const baseState = (): PlayerUpdateManpowerState => ({
   manpowerRegenPerMinute: 0.2,
   logisticsThroughputPerMinute: 0.2,
   expandManpowerCost: 10,
+  expandPriceAnchors: [],
+  expandDistanceCostMult: 1,
   settleManpowerCost: 20,
   instantGarrisonsRemaining: 0,
   devQueueManpowerReservedTileKeys: new Set<string>()
 });
 
 describe("applyPlayerUpdateManpowerFields", () => {
-  it("takes the frontier-scaled EXPAND price from PLAYER_UPDATE", () => {
+  it("takes the base EXPAND price from PLAYER_UPDATE", () => {
     const state = baseState();
     applyPlayerUpdateManpowerFields(state, { type: "PLAYER_UPDATE", manpower: 80, expandManpowerCost: 50 });
     expect(state.expandManpowerCost).toBe(50);
     expect(state.manpower).toBe(80);
+  });
+
+  it("takes the EXPAND price anchors and distance multiplier, dropping malformed anchors", () => {
+    const state = baseState();
+    applyPlayerUpdateManpowerFields(state, {
+      expandPriceAnchors: [{ x: 3, y: 4 }, { x: "5", y: 6 }, null, { x: 7 }],
+      expandDistanceCostMult: 0.5
+    });
+    expect(state.expandPriceAnchors).toEqual([{ x: 3, y: 4 }]);
+    expect(state.expandDistanceCostMult).toBe(0.5);
+    applyPlayerUpdateManpowerFields(state, { expandPriceAnchors: "nope", expandDistanceCostMult: "x" });
+    expect(state.expandPriceAnchors).toEqual([{ x: 3, y: 4 }]);
+    expect(state.expandDistanceCostMult).toBe(0.5);
   });
 
   it("keeps the last value for fields the message omits", () => {

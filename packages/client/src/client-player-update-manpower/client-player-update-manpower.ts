@@ -1,3 +1,4 @@
+import type { ExpandPriceAnchor } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 
 export type PlayerUpdateManpowerState = Pick<
@@ -7,6 +8,8 @@ export type PlayerUpdateManpowerState = Pick<
   | "manpowerRegenPerMinute"
   | "logisticsThroughputPerMinute"
   | "expandManpowerCost"
+  | "expandPriceAnchors"
+  | "expandDistanceCostMult"
   | "settleManpowerCost"
   | "instantGarrisonsRemaining"
   | "nextManpowerBatchAmount"
@@ -31,8 +34,23 @@ export const devQueueManpowerReservedTileKeys = (devQueue: unknown): Set<string>
   return keys;
 };
 
+/**
+ * PLAYER_UPDATE's `expandPriceAnchors`, or undefined when the field is not a
+ * list (keep the last known anchors). Entries without finite x/y are dropped.
+ */
+export const expandPriceAnchorsFromMessage = (value: unknown): ExpandPriceAnchor[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const anchors: ExpandPriceAnchor[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const { x, y } = entry as Partial<Record<"x" | "y", unknown>>;
+    if (typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y)) anchors.push({ x, y });
+  }
+  return anchors;
+};
+
 // PLAYER_UPDATE's manpower numbers (pool, cap, regen, logistics and the
-// frontier-scaled EXPAND price). A field the message omits keeps its last value.
+// EXPAND pricing inputs). A field the message omits keeps its last value.
 export const applyPlayerUpdateManpowerFields = (state: PlayerUpdateManpowerState, msg: Record<string, unknown>, nowMs: number = Date.now()): void => {
   const numberOr = (value: unknown, fallback: number): number => (typeof value === "number" ? value : fallback);
   if (typeof msg.nextManpowerBatchAmount === "number") {
@@ -44,6 +62,8 @@ export const applyPlayerUpdateManpowerFields = (state: PlayerUpdateManpowerState
   state.manpowerRegenPerMinute = numberOr(msg.manpowerRegenPerMinute, state.manpowerRegenPerMinute);
   state.logisticsThroughputPerMinute = numberOr(msg.logisticsThroughputPerMinute, state.logisticsThroughputPerMinute);
   state.expandManpowerCost = numberOr(msg.expandManpowerCost, state.expandManpowerCost);
+  state.expandPriceAnchors = expandPriceAnchorsFromMessage(msg.expandPriceAnchors) ?? state.expandPriceAnchors;
+  if (typeof msg.expandDistanceCostMult === "number" && Number.isFinite(msg.expandDistanceCostMult)) state.expandDistanceCostMult = msg.expandDistanceCostMult;
   state.settleManpowerCost = numberOr(msg.settleManpowerCost, state.settleManpowerCost);
   state.instantGarrisonsRemaining = numberOr(msg.instantGarrisonsRemaining, state.instantGarrisonsRemaining);
   state.devQueueManpowerReservedTileKeys = devQueueManpowerReservedTileKeys(msg.devQueue) ?? state.devQueueManpowerReservedTileKeys;

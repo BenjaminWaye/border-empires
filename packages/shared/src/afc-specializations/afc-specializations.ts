@@ -41,9 +41,6 @@ export * from "./afc-structure-waiver.js";
 export * from "./afc-synergies.js";
 /** Battlefield Momentum's attack bonus per stack, read from the catalogue so previews never drift. */
 export const AFC_MOMENTUM_ATTACK_PER_STACK: number = AFC_SPECIALIZATIONS.find(upgrade => upgrade.id === "afc-vanguard-3")?.effects.flagMomentumAttackPerStack ?? 0;
-/** Expansion Doctrine (AFC Dominion IV): EXPAND is priced as if the House held `mult` × its frontier tiles. */
-export const afcExpandPricingFrontierCount = (frontierTileCount: number, mult: number): number =>
-  Math.floor(Math.max(0, frontierTileCount) * Math.min(1, Math.max(0, mult)));
 /** Sum of one AFC effect across the installed picks (services that only see domain ids, e.g. the gateway). */
 export const afcAdditiveEffect = (domainIds: Iterable<string> | undefined, key: keyof AfcSpecializationEffects): number => {
   const installed = new Set(domainIds ?? []);

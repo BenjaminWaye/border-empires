@@ -10,7 +10,7 @@ import type { AiTacticalView } from "./ai-tactical-view.js";
 
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { DomainStrategicResourceKey, DomainTileState } from "@border-empires/game-domain";
-import { type EconomicStructureType, type RefineryFieldAssignment, type SlotResource, type Terrain } from "@border-empires/shared";
+import { type EconomicStructureType, type ExpandPriceAnchor, type RefineryFieldAssignment, type SlotResource, type Terrain } from "@border-empires/shared";
 import type { DecisionClass } from "./utility/decisions.js";
 import type { FrontierOriginExplanation } from "./planner-candidate-index.js";
 import type { NeedVector } from "./build/build-need-vector.js";
@@ -122,6 +122,8 @@ export type AutomationPlannerInput<TTile extends AutomationPlannerTile> = {
   activeDevelopmentProcessCount: number;
   reservedDevelopmentSlots?: number;
   frontierTiles: readonly TTile[];
+  /** Settled towns, AFCs and docks EXPAND's distance price is measured from (expand-manpower-price.ts). */
+  expandPriceAnchors?: readonly ExpandPriceAnchor[];
   hotFrontierTiles?: readonly TTile[];
   strategicFrontierTiles?: readonly TTile[];
   buildCandidateTiles?: readonly TTile[];
@@ -223,6 +225,8 @@ export type AutomationPlannerDiagnostic = {
   frontierOpportunityScout?: number;
   frontierOpportunityScaffold?: number;
   frontierOpportunityWaste?: number;
+  /** Neutral claims the frontier scan skipped as too far from home to afford (ai-expand-pricing.ts). */
+  frontierExpandUnaffordable?: number;
   /** Diagnostic: neighbor candidate tiles the frontier scan visited vs how many were absent from the worker's tile map (sync-scope gap indicator). */
   neighborCandidateTotal?: number;
   missingNeighborTileCount?: number;
@@ -345,6 +349,8 @@ export type AutomationPlannerDiagnostic = {
     attackUnfunded?: boolean;
     /** MUSTER wants a HOLD flag to fund the selected Insurgent attack (utility-dispatch.ts, unfundedInsurgentAttack). */
     insurgentMusterNeeded?: boolean;
+    /** Manpower above the base price that the EXPAND the policy would send costs (distance from home). */
+    expandSurcharge?: number;
   };
   /** Phase 1 of docs/ai-structure-building-rewrite-plan.md (§4/§9/§10.1):
    *  measured need deficits, reported for diagnostics only — nothing in the

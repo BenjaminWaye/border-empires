@@ -33,6 +33,8 @@ export type FrontierSelection = {
   frontierClass?: FrontierClass;
   /** Part of score that is only a "stop the leader" target preference (ai-victory-focus.ts). */
   victoryFocusBonus?: number;
+  /** EXPAND candidates only: the manpower the runtime will charge (ai-expand-pricing.ts). */
+  expandManpowerCost?: number;
 };
 
 /** A selection's score as a measure of real pressure: without the victory-focus preference. */

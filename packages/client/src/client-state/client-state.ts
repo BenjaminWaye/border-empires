@@ -64,6 +64,7 @@ type QueuedBuildPayload = { type: "BUILD_STRUCTURE"; x: number; y: number; struc
 export { storageGet, storageRemove, storageSet } from "./client-storage.js";
 import { storageGet } from "./client-storage.js";
 import type { ScoutFindingHighlight } from "../client-scout-drone/client-scout-finding-highlight.js";
+import type { ClientActionCurrent } from "./client-action-current.js";
 
 export const createInitialState = () => ({
   me: "",
@@ -382,16 +383,7 @@ export const createInitialState = () => ({
   actionAcceptTimeoutHandledAt: 0,
   actionStartedAt: 0,
   actionTargetKey: "",
-  actionCurrent: undefined as
-    | {
-        x: number;
-        y: number;
-        retries: number;
-        commandId?: string;
-        clientSeq?: number;
-        actionType?: "EXPAND" | "ATTACK";
-      }
-    | undefined,
+  actionCurrent: undefined as ClientActionCurrent | undefined,
   attackPreview: undefined as
     | {
         fromKey: string;
@@ -467,6 +459,7 @@ export const createInitialState = () => ({
   autoSettleTargets: new Set<string>(),
   townRingGarrisons: new Map<string, import("../client-town-ring-garrison/client-town-ring-garrison.js").TownRingGarrison>(), // bounded there
   autoBuildTargets: new Map<string, BuildableStructureType>(),
+  autoBuildOrphanedSince: new Map<string, number>(), // keys ⊆ autoBuildTargets, pruned each tick (client-process-auto-builds.ts)
   frontierSyncWaitUntilByTarget: new Map<string, number>(),
   // How many times processActionQueue has deferred a target while waiting for
   // its confirmed (non-optimistic) origin to resolve. Separate from the
