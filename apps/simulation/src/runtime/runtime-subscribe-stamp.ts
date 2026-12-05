@@ -1,10 +1,12 @@
 import type { ExploredTilesStore } from "../explored-tiles/explored-tiles-store.js";
 import type { LostTile } from "../lost-tile-memory/lost-tile-memory.js";
+import type { RememberedTilesStore } from "../remembered-tiles/remembered-tiles-store.js";
 import { landlessCause, type RuntimePlayerStateUpdateContext } from "../runtime-player-state-update.js";
 import type { FogMemory } from "./runtime-snapshot-sidecars.js";
 
 export type FogMemoryContext = {
   exploredTiles: Pick<ExploredTilesStore, "encodedFor">;
+  rememberedTiles: Pick<RememberedTilesStore, "wireFor">;
   activityLogs: { lostTilesOf: (playerId: string) => LostTile[] };
   playerSummaries: ReadonlyMap<string, { territoryTileKeys: ReadonlySet<string> }>;
   causes: Pick<RuntimePlayerStateUpdateContext, "pendingRespawnNoticeFor" | "topCaptorOf">;
@@ -21,6 +23,7 @@ export const fogMemoryForPlayer = (ctx: FogMemoryContext, playerId: string): Fog
   return {
     exploredTiles: ctx.exploredTiles.encodedFor(playerId),
     lostTiles: ctx.activityLogs.lostTilesOf(playerId),
+    rememberedTiles: ctx.rememberedTiles.wireFor(playerId),
     landless,
     landlessCause: landless ? landlessCause(ctx.causes, playerId) : {}
   };

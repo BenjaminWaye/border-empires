@@ -5,6 +5,25 @@ import type { AutoSettlePrefs, ChosenStructureTier, ExploredTilesRuns, ChosenTri
 import type { ManpowerBreakdown, SimulationSeasonState, WorldStatusSnapshot } from "./index.js";
 import type { TileOverlayJsonFields } from "./tile-overlay-fields/tile-overlay-fields.js";
 
+/**
+ * One tile as the player last saw it before it left their vision: towns,
+ * structures, docks and the owner then. Always visibilityState "FOG"; the
+ * client paints it as remembered land (client-remembered-tiles.ts).
+ */
+export type RememberedTileWire = {
+  x: number;
+  y: number;
+  terrain?: string;
+  ownerId?: string;
+  ownershipState?: string;
+  dockId?: string;
+  townJson?: string;
+  townType?: "MARKET" | "FARMING";
+  townName?: string;
+  townPopulationTier?: "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
+  visibilityState: "FOG";
+} & TileOverlayJsonFields;
+
 export type PlayerSubscriptionDock = {
   dockId: string;
   tileKey: string;
@@ -133,6 +152,8 @@ export type PlayerSubscriptionSnapshot = {
     exploredTiles?: ExploredTilesRuns;
     /** Land the player lost in the last 24h and who took it, stamped fresh on each reply (apps/simulation lost-tile-memory.ts). */
     lostTiles?: Array<{ x: number; y: number; ownerId: string }>;
+    /** What stood on explored tiles out of sight now, as last seen; stamped fresh on each reply (apps/simulation remembered-tiles-store.ts). */
+    rememberedTiles?: RememberedTileWire[];
     // Quickforge wonder: ms timestamp of this player's last discounted
     // rush-buy (0/absent = never used this UTC day). Sent purely so the
     // client's rush-buy price preview can replicate the server's exact

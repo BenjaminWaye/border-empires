@@ -109,6 +109,7 @@ export type V1SnapshotPayload = {
   playerYieldCollectionEpochByPlayer?: RecoveredSimulationState["playerYieldCollectionEpochByPlayer"];
   reachBorder?: RecoveredSimulationState["reachBorder"];
   exploredTiles?: RecoveredSimulationState["exploredTiles"];
+  rememberedTiles?: RecoveredSimulationState["rememberedTiles"];
   fairSpawnSites?: RecoveredSimulationState["fairSpawnSites"];
   planetaryDefensePlanner?: RecoveredSimulationState["planetaryDefensePlanner"];
   commandEvents: StoredSnapshotCommandEvents[];
@@ -315,6 +316,7 @@ export const compactSnapshotForStorage = async (
       : {}),
     ...(initialState.reachBorder ? { reachBorder: initialState.reachBorder } : {}),
     ...(initialState.exploredTiles ? { exploredTiles: initialState.exploredTiles } : {}),
+    ...(initialState.rememberedTiles ? { rememberedTiles: initialState.rememberedTiles } : {}),
     ...(initialState.fairSpawnSites ? { fairSpawnSites: initialState.fairSpawnSites } : {}),
     ...(initialState.planetaryDefensePlanner ? { planetaryDefensePlanner: initialState.planetaryDefensePlanner } : {}),
     commandEvents
@@ -384,6 +386,7 @@ export const expandSnapshotFromStorage = (
       ...(v1.playerYieldCollectionEpochByPlayer ? { playerYieldCollectionEpochByPlayer: v1.playerYieldCollectionEpochByPlayer } : {}),
       ...(v1.reachBorder ? { reachBorder: v1.reachBorder } : {}),
       ...(v1.exploredTiles ? { exploredTiles: v1.exploredTiles } : {}),
+      ...(v1.rememberedTiles ? { rememberedTiles: v1.rememberedTiles } : {}),
       ...(v1.fairSpawnSites ? { fairSpawnSites: v1.fairSpawnSites } : {}),
       ...(v1.planetaryDefensePlanner ? { planetaryDefensePlanner: v1.planetaryDefensePlanner } : {})
     },
