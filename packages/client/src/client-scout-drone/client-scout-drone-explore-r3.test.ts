@@ -26,24 +26,24 @@ const planningState = (stops: Array<{ x: number; y: number }>) => {
 afterEach(() => resetCaptureCardGhostTapForTests());
 
 describe("Blocked and moved stops say why", () => {
-  it("names the rival border that blocks the plan before any fog", () => {
+  it("does not block a plan at a rival's border: the drone flies over it (owner 2026-12-05)", () => {
     const state = planningState([{ x: 50, y: 56 }]);
     state.tiles.set("50,51", { x: 50, y: 51, terrain: "LAND", ownerId: "rival" } as Tile);
     state.playerNames.set("rival", "Rosa's Garden II");
     const deps = { send: vi.fn(() => true), rerender: vi.fn(), now: () => 0 };
     renderScoutDroneDock(state, deps);
-    expect(document.querySelector("#scout-drone-dock .sd-go")!.textContent).toBe("Blocked");
-    expect(document.querySelector("#scout-drone-dock .sd-note")!.textContent).toBe("Blocked · Rosa's Garden II border");
+    expect(document.querySelector("#scout-drone-dock .sd-go")!.textContent).not.toBe("Blocked");
+    expect(document.querySelector("#scout-drone-dock .sd-note")?.textContent ?? "").not.toContain("Rosa's Garden II");
     cancelScoutPlan(state);
     renderScoutDroneDock(state, deps);
   });
 
-  it("says a stop past the range was moved to the limit, and a stop short of a border why", () => {
+  it("says a stop past the range was moved to the limit, and keeps a stop past a rival's land", () => {
     const far = planningState([{ x: 50, y: 50 + SCOUT_DRONE_MAX_LEG_TILES + 8 }]);
     expect(scoutPlanNote(scoutPlanPreview(far, far.scoutDronePicking.stops, 0), far.scoutDronePicking.stops, () => undefined)).toBe("Stop moved · range limit");
     const walled = planningState([{ x: 50, y: 60 }]);
     walled.tiles.set("50,55", { x: 50, y: 55, terrain: "LAND", ownerId: "rival" } as Tile);
-    expect(scoutPlanNote(scoutPlanPreview(walled, walled.scoutDronePicking.stops, 0), walled.scoutDronePicking.stops, () => undefined)).toBe("Stop moved · rival border");
+    expect(scoutPlanNote(scoutPlanPreview(walled, walled.scoutDronePicking.stops, 0), walled.scoutDronePicking.stops, () => undefined)).toBeUndefined();
     const fine = planningState([{ x: 50, y: 55 }]);
     expect(scoutPlanNote(scoutPlanPreview(fine, fine.scoutDronePicking.stops, 0), fine.scoutDronePicking.stops, () => undefined)).toBeUndefined();
   });
@@ -57,14 +57,14 @@ describe("the range limit is drawn while planning", () => {
     for (const tile of edge) expect(Math.max(Math.abs(tile.x - 50), Math.abs(tile.y - 50))).toBe(SCOUT_DRONE_MAX_LEG_TILES);
   });
 
-  it("starts the ring at the AFC before the first stop, at the last stop after, and draws none once no stop can be added", () => {
+  it("starts the ring at the AFC before the first stop, at the last stop after, keeps it past rival land, and draws none once planning ends", () => {
     const state = planningState([]);
     expect(scoutRangeOrigins(state, 0)).toEqual([{ x: 50, y: 50 }]);
     state.scoutDronePicking.stops = [{ x: 50, y: 55 }];
     expect(scoutRangeOrigins(state, 0)).toEqual([{ x: 50, y: 55 }]);
     state.tiles.set("50,52", { x: 50, y: 52, terrain: "LAND", ownerId: "rival" } as Tile);
     state.tilesRevision += 1;
-    expect(scoutRangeOrigins(state, 0)).toEqual([]);
+    expect(scoutRangeOrigins(state, 0)).toEqual([{ x: 50, y: 55 }]);
     state.scoutDronePicking.active = false;
     expect(scoutPlanRangeEdge(state, 0)).toEqual([]);
   });

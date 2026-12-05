@@ -32,18 +32,18 @@ describe("scout drone dock", () => {
 
   // Playtest Run 5: own land touching a rival's, fog past it. The plan's only stop was pulled back onto
   // the player's own land, Go sent it and the server said "Explore past your own land".
-  it("shows Blocked and sends nothing when a seen rival border blocks the plan before any open tile", () => {
+  // Rival land is open ground for the drone (owner 2026-12-05): it no longer blocks a plan.
+  it("lets a plan fly over a seen rival's land right past home", () => {
     const state = planningState();
     state.tiles.set("1,2", { x: 1, y: 2, terrain: "LAND", ownerId: "me" } as Tile);
     state.tiles.set("1,3", { x: 1, y: 3, terrain: "LAND", ownerId: "rival" } as Tile);
     const deps = { send: vi.fn(() => true), rerender: vi.fn(), now: () => 0 };
     renderScoutDroneDock(state, deps);
     const go = document.querySelector("#scout-drone-dock .sd-go") as HTMLButtonElement;
-    expect(go.disabled).toBe(true);
-    expect(go.textContent).toBe("Blocked");
+    expect(go.disabled).toBe(false);
+    expect(go.textContent).not.toBe("Blocked");
     go.click();
-    expect(deps.send).not.toHaveBeenCalled();
-    expect(state.scoutDronePicking.stops).toEqual([{ x: 1, y: 6 }]);
+    expect(deps.send).toHaveBeenCalledTimes(1);
   });
 
   // Owner 2026-11-21: eight charge pips overflowed a 375px phone; one counter replaces them.
