@@ -35,6 +35,18 @@ const mapState = (tiles: Array<[string, Tile]>, charge: HouseChargeView | undefi
 });
 
 describe("what Show on map highlights", () => {
+  // Review of the 2026-12-05 discard: a charge left on the map when it was set aside must not stay highlighted once
+  // the choice closes and its card leaves the deck (no Hide on map button would be left to clear it).
+  it("stops highlighting a charge discarded when the keep choice closed, on both renderers' shared lookups", () => {
+    const dropped = { ...seat, kept: false };
+    const state = { ...mapState([["8,15", { x: 8, y: 15, terrain: "LAND" } as Tile]], dropped), houseCharges: { type: "HOUSE_CHARGES" as const, dealtAt: 0, choiceClosesAt: 0, charges: [desert, dropped] } };
+    expect(houseChargeMarkerTiles(state)).toEqual([]);
+    expect(houseChargeSearchGuide(state, WORLD_WIDTH, WORLD_HEIGHT)).toEqual({ circles: [], ringDots: [], linkDots: [] });
+    // While the choice is open the set-aside card is still in the deck, so it still shows.
+    const open = { ...state, houseCharges: { ...state.houseCharges, choiceClosesAt: Number.MAX_SAFE_INTEGER } };
+    expect(houseChargeMarkerTiles(open)).toEqual([{ x: 8, y: 15 }]);
+  });
+
   it("marks no target and no ring of markers until a target has been explored", () => {
     expect(houseChargeMarkerTiles(mapState([]))).toEqual([]);
     expect(houseChargeTintTiles(mapState([]))).toEqual([]);

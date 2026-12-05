@@ -173,6 +173,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.05",
+    createdAt: 1796504570778,
+    title: "Held charges stand out",
+    why: "It was hard to tell which charges you were holding, and the charge you did not keep stayed in the deck after the choice closed.",
+    changes: [
+      "A held charge is stamped Held and its card glows green; a broken one is stamped Broken until you retake it",
+      "Your profile and the card say Broken, not Lost, for a charge you can still retake",
+      "The charge you did not keep leaves the deck once the choice closes"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
     createdAt: 1796501184704,
     title: "Click around the minimap",
     why: "A click on the minimap opened the world map instead of moving the view.",
