@@ -211,7 +211,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Upgrade button sits under City ready",
     why: "On phones a town that read City ready showed no way to upgrade: the button was at the very bottom of the town panel, out of sight.",
     changes: [
-      "On phones the Upgrade button and its cost sit right under the growth bar"
+      "On phones Upgrade sits right under the growth bar, with its cost or what is missing beside it"
     ]
   },
   { ...SPACE_SECTOR_MAP_ENTRY, createdAt: 1796421501457 }

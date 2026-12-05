@@ -155,6 +155,8 @@ const leftPanelHtml = (input: TownScreenInput): string => {
     { k: "FOOD UPKEEP", v: `${foodDemand} slots`, n: foodDemand < foodBase ? `${foodBase} base · ${foodBase - foodDemand} waived by upgrades` : "", tone: "" }
   ];
   const built = (town.townModifierTotals ?? []).map((g) => `<div class="v2t-built"><span class="v2t-built-ico" aria-hidden="true"></span><span><span class="v2t-built-name">${esc(g.heading)}</span><span class="v2t-built-mods">${g.modifiers.map((m) => `<span class="v2t-mod-${m.tone}">${esc(m.statLabel)} ${esc(m.valueText)}</span>`).join(" · ")}</span></span></div>`).join("");
+  // Straight after the growth block, so reading and tab order meet Upgrade right after "City ready"; desktop CSS
+  // still pins it at the panel's foot (order), phones show it as one row under the growth bar.
   const grow = [...input.townView.actions, ...input.townView.buildings].find((a) => GROW_IDS.has(a.id));
   const growHtml = grow
     ? `<button type="button" class="v2s-btn v2s-btn-primary v2t-grow" data-hud-v2-action="${esc(grow.id)}"${targetAttrs(grow, keyOf(input.town))}${grow.disabled ? " disabled" : ""} title="${esc(grow.disabled ? grow.disabledReason ?? "" : grow.detail ?? "")}">${esc(grow.label)}</button>${grow.cost ? `<span class="v2t-grow-cost">${esc(grow.cost)}</span>` : ""}${grow.disabled && grow.disabledReason ? `<span class="v2t-grow-why">${esc(grow.disabledReason)}</span>` : ""}`
@@ -165,11 +167,11 @@ const leftPanelHtml = (input: TownScreenInput): string => {
       <button type="button" class="v2t-step" data-v2-town-step="1" aria-label="Next town"${input.townCount > 1 ? "" : " disabled"}>▷</button>
     </div>
     <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
+    <div class="v2t-grow-wrap">${growHtml}</div>
     <div class="v2t-stats">${stats.map((s) => `<div class="v2t-stat"><span class="v2t-stat-k">${s.k}</span><span class="v2t-stat-v${s.tone}">${s.v}</span>${s.n ? `<span class="v2t-stat-n">${s.n}</span>` : ""}</div>`).join("")}${input.plotsHtml ?? ""}</div>
     ${focusCard}
     <div class="v2t-h">Town bonuses</div>${biota.rowHtml}${modifiers}
-    ${built ? `<div class="v2t-h">In this town</div><div class="v2t-built-list">${built}</div>` : ""}
-    <div class="v2t-grow-wrap">${growHtml}</div>`;
+    ${built ? `<div class="v2t-h">In this town</div><div class="v2t-built-list">${built}</div>` : ""}`;
 };
 
 /** What stands on the selected support tile: name, state, what it gives and its upkeep. */
