@@ -78,11 +78,11 @@ describe("House Charges panel", () => {
     expect(closed.match(/<article/g)).toHaveLength(2);
   });
 
-  // Owner 2026-12-05: "not very clear which charges have been won". A held charge is stamped; a lost one too.
-  it("stamps a held charge across its art and a lost one in red", () => {
+  // Owner 2026-12-05: "not very clear which charges have been won". A held charge is stamped; a broken one (complete, then lost) is stamped Broken.
+  it("stamps a held charge across its art and a broken one in red", () => {
     const html = houseChargesPanelHtml(panelState([charge({ held: true, completeSince: 2_000 }), { ...relic, kept: true, lostAt: 3_000 }], 0), 5_000);
     expect(html).toContain('<span class="hcd-stamp is-held">✓ Held</span>');
-    expect(html).toContain('<span class="hcd-stamp is-lost">Lost</span>');
+    expect(html).toContain('<span class="hcd-stamp is-broken">Broken</span>');
     expect(html).toMatch(/is-kept is-held"/);
     const notHeld = houseChargesPanelHtml(panelState([charge({}), { ...relic, kept: true }], 0), 5_000);
     expect(notHeld).not.toContain("hcd-stamp");

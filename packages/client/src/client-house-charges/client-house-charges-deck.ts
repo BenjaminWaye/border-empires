@@ -51,7 +51,7 @@ export const houseChargeDeckCardHtml = (charge: HouseChargeView, options: HouseC
   // Owner 2026-12-05: a held charge read only as small green text; it now carries a stamp across its art.
   const held = charge.kept && charge.held;
   const lost = charge.kept && !charge.held && charge.lostAt !== undefined;
-  const stamp = held ? '<span class="hcd-stamp is-held">✓ Held</span>' : lost ? '<span class="hcd-stamp is-lost">Lost</span>' : "";
+  const stamp = held ? '<span class="hcd-stamp is-held">✓ Held</span>' : lost ? '<span class="hcd-stamp is-broken">Broken</span>' : "";
   const keep = choosing
     ? `<button type="button" class="hcd-keep${ticked ? " is-kept" : ""}" data-house-charge-pick="${esc(charge.id)}" aria-pressed="${ticked}" aria-label="${esc(charge.title)}: ${ticked ? "kept. Tap to set it aside" : "set aside. Tap to keep it"}">${ticked ? "✦ Kept" : "Tap to keep"}</button>`
     : "";
