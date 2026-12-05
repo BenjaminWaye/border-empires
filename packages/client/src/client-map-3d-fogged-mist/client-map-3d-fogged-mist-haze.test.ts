@@ -109,11 +109,12 @@ describe("fogged mist haze on features rising out of the mist (3D)", () => {
       // Mixes the colour only: the wash keeps its alpha, so (wash over hazed dome) hazed == mist over (wash over dome).
       expect(FOGGED_MIST_HAZE_FRAGMENT_BLEND).not.toContain("gl_FragColor.a");
     }
-    for (const mesh of [fogOwnershipOverlay.settledHillMesh, fogOwnershipOverlay.frontierHillMesh]) {
+    for (const mesh of [fogOwnershipOverlay.settledMesh, fogOwnershipOverlay.frontierMesh]) {
       const fragment = compile(mesh.material as Material);
-      expect(fragment).toContain(foggedMistHazeFragment("multiply", FOG_HILL_OVERLAY_LIFT).trim()); // multiply tint fades to white, not to mist colour
+      expect(fragment).toContain(foggedMistHazeFragment("multiply", OWNERSHIP_RISE_ABOVE_HEIGHTFIELD).trim()); // flat multiply tint fades to white, not to mist colour
       expect(fragment).not.toContain("linearToOutputTexel(vec4(fogMist.rgb");
     }
+    // The tint's hill drapes take the mist from an additive pass instead (client-map-3d-fog-overlays-hill-mist.test.ts).
   });
 
   it("gates the fog overlays' haze on the ground under them, so no ring round a remembered hill is hazed twice", () => {
@@ -123,10 +124,11 @@ describe("fogged mist haze on features rising out of the mist (3D)", () => {
     const scene = new Scene();
     const mist = createFoggedMistLayer(scene, () => 0);
     const { fogDarkenOverlay, fogOwnershipOverlay } = createFogOverlays(scene, 4, mist.edgeUniforms, mist.hazeUniforms);
-    for (const [mesh, lift] of [[fogDarkenOverlay.settledHillMesh, FOG_HILL_OVERLAY_LIFT], [fogOwnershipOverlay.settledHillMesh, FOG_HILL_OVERLAY_LIFT], [fogDarkenOverlay.settledMesh, OWNERSHIP_RISE_ABOVE_HEIGHTFIELD]] as const) {
+    for (const [mesh, lift] of [[fogDarkenOverlay.settledHillMesh, FOG_HILL_OVERLAY_LIFT], [fogOwnershipOverlay.settledMesh, OWNERSHIP_RISE_ABOVE_HEIGHTFIELD], [fogDarkenOverlay.settledMesh, OWNERSHIP_RISE_ABOVE_HEIGHTFIELD]] as const) {
       const shader = { vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader, uniforms: {} as Record<string, unknown> };
       (mesh.material as Material).onBeforeCompile(shader as never, undefined as never);
-      expect(shader.fragmentShader).toContain(`vFogMistScene.y - ${lift.toFixed(4)} > uFogMistPlaneY`);
+      expect(shader.fragmentShader).toContain(`float fogMistGroundY = vFogMistScene.y - ${lift.toFixed(4)};`);
+      expect(shader.fragmentShader).toContain("fogMistGroundY > uFogMistPlaneY");
     }
     // The hill drape rides its clearance over the dome on top of the overlay's rise.
     expect(FOG_HILL_OVERLAY_LIFT).toBeGreaterThan(OWNERSHIP_RISE_ABOVE_HEIGHTFIELD);
