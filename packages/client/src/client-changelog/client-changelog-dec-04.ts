@@ -109,6 +109,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.05",
+    createdAt: 1796474568975,
+    title: "Lighter fog in 3D",
+    why: "The fog over unexplored and remembered land used most of the graphics card's time, so 3D ran hot on laptops.",
+    changes: [
+      "The 3D fog and storm take about half the graphics work they did, with the same look"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
     createdAt: 1796475207564,
     title: "Expand To costs more far from home",
     why: "Expand To's price grew with how much frontier you held, not with how far you reached.",

@@ -1,6 +1,7 @@
 import type { IUniform, Material, Object3D, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from "three";
 import { unexploredStormClipKindOf } from "../client-map-3d-unexplored-storm/client-map-3d-unexplored-storm-clip.js";
 import { FOGGED_MIST_SHADE_GLSL } from "./client-map-3d-fogged-mist-shader.js";
+import { stormNoiseUniform } from "../client-map-3d-storm-noise-texture/client-map-3d-storm-noise-texture.js";
 
 // The fogged mist (client-map-3d-fogged-mist.ts) is a flat sheet level with
 // the land, so on its own it only hazes what lies under it: trees, palms,
@@ -113,6 +114,7 @@ export const applyFoggedMistHaze = (material: Material, uniforms: FoggedMistHaze
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previousOnBeforeCompile.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
+    shader.uniforms.uStormNoise = stormNoiseUniform();
     shader.vertexShader = injectAfter(shader.vertexShader, "#include <common>", VERTEX_DECL);
     shader.vertexShader = injectAfter(shader.vertexShader, "#include <project_vertex>", VERTEX_POSITION);
     shader.fragmentShader = injectAfter(shader.fragmentShader, "#include <common>", FRAGMENT_DECL);

@@ -1,5 +1,6 @@
 import { MeshDepthMaterial, RGBADepthPacking, type IUniform, type Material, type Object3D, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from "three";
 import { STORM_FIELD_GLSL } from "./client-map-3d-unexplored-storm-field-glsl.js";
+import { stormNoiseUniform } from "../client-map-3d-storm-noise-texture/client-map-3d-storm-noise-texture.js";
 
 // The storm is a flat sheet just above flat ground (UNEXPLORED_STORM_Y), so
 // anything taller on the fog's first ring -- trees, palms, mountain
@@ -142,6 +143,7 @@ export const applyUnexploredStormClip = (material: Material, uniforms: StormClip
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previousOnBeforeCompile.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
+    shader.uniforms.uStormNoise = stormNoiseUniform();
     shader.vertexShader = injectAfter(shader.vertexShader, "#include <common>", CLIP_DECL);
     if (kind === "feature") {
       shader.vertexShader = injectAfter(shader.vertexShader, "#include <project_vertex>", FEATURE_VERTEX);
