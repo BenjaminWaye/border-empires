@@ -6,6 +6,7 @@ import {
   CONTRIBUTION_STATES,
   LIVE_SECTOR_STATES,
   SECTOR_STATES,
+  STAR_HOLDING_SECTOR_STATES,
   type ConsentRecord,
   type ContributionPatch,
   type ContributionRecord,
@@ -30,7 +31,8 @@ const ADDED_COLUMNS: ReadonlyArray<readonly [table: string, column: string, type
   ["hosted_contributions", "consent_at", "INTEGER"],
   ["hosted_contributions", "consent_terms_version", "TEXT"],
   ["hosted_contributions", "consent_text", "TEXT"],
-  ["hosted_sectors", "visibility", "TEXT"]
+  ["hosted_sectors", "visibility", "TEXT"],
+  ["hosted_sectors", "star_index", "INTEGER"]
 ];
 
 const toConsent = (row: ConsentColumns): { consent?: ConsentRecord } =>
@@ -47,6 +49,7 @@ type SectorRow = {
   server_ref: string | null; hostname: string | null; created_at: number; updated_at: number;
   funding_deadline: number | null; paid_at: number | null; opened_at: number | null; ended_at: number | null;
   create_attempts: number; next_attempt_at: number | null; last_error: string | null; visibility: string | null;
+  star_index: number | null;
 } & ConsentColumns;
 type ContributionRow = {
   contribution_id: string; sector_id: string; account_uid: string; amount_cents: number; state: string;
@@ -58,7 +61,7 @@ type InviteRow = { code: string; sector_id: string; created_by: string; created_
 const SECTOR_COLUMNS =
   "sector_id, host_uid, map_style, map_size, state, amount_cents, currency, payment_ref, checkout_url, server_ref, hostname, " +
   "created_at, updated_at, funding_deadline, paid_at, opened_at, ended_at, create_attempts, next_attempt_at, last_error, " +
-  "consent_at, consent_terms_version, consent_text, visibility";
+  "consent_at, consent_terms_version, consent_text, visibility, star_index";
 const CONTRIBUTION_COLUMNS =
   "contribution_id, sector_id, account_uid, amount_cents, state, payment_ref, checkout_url, created_at, updated_at, consent_at, consent_terms_version, consent_text";
 
@@ -94,7 +97,8 @@ const toSector = (row: SectorRow): SectorRecord => {
     ...(row.next_attempt_at !== null ? { nextAttemptAt: row.next_attempt_at } : {}),
     ...(row.last_error !== null ? { lastError: row.last_error } : {}),
     ...toConsent(row),
-    ...(row.visibility === "open" ? { visibility: "open" as const } : {})
+    ...(row.visibility === "open" ? { visibility: "open" as const } : {}),
+    ...(row.star_index !== null ? { starIndex: row.star_index } : {})
   };
 };
 
@@ -228,17 +232,22 @@ export class SqliteHostingStore implements HostingStore {
       CREATE INDEX IF NOT EXISTS hosted_sectors_paid_idx ON hosted_sectors (paid_at) WHERE paid_at IS NOT NULL;
       CREATE INDEX IF NOT EXISTS hosted_contributions_updated_idx ON hosted_contributions (updated_at);
     `);
+    // One sector per galaxy star while it holds it: the service checks first; this makes a race impossible.
+    this.db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS hosted_sectors_star_idx ON hosted_sectors (star_index)
+        WHERE star_index IS NOT NULL AND state IN (${quoted(STAR_HOLDING_SECTOR_STATES)});
+    `);
   }
 
   insertSector(sector: SectorRecord): void {
     this.db
-      .prepare(`INSERT INTO hosted_sectors (${SECTOR_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .prepare(`INSERT INTO hosted_sectors (${SECTOR_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(
         sector.sectorId, sector.hostUid, sector.options.mapStyle, sector.options.mapSize, sector.state, sector.amountCents, sector.currency,
         sector.paymentRef ?? null, sector.checkoutUrl ?? null, sector.serverRef ?? null, sector.hostname ?? null,
         sector.createdAt, sector.updatedAt, sector.fundingDeadline ?? null, sector.paidAt ?? null, sector.openedAt ?? null, sector.endedAt ?? null,
         sector.createAttempts, sector.nextAttemptAt ?? null, sector.lastError ?? null, ...consentValues(sector.consent),
-        sector.visibility ?? null
+        sector.visibility ?? null, sector.starIndex ?? null
       );
   }
 
@@ -290,6 +299,24 @@ export class SqliteHostingStore implements HostingStore {
       .prepare(`SELECT ${SECTOR_COLUMNS} FROM hosted_sectors WHERE state = 'open' AND hostname IS NOT NULL ORDER BY opened_at, sector_id`)
       .all() as SectorRow[];
     return rows.map(toSector);
+  }
+
+  heldGalaxyStars(): number[] {
+    const rows = this.db
+      .prepare(`SELECT star_index FROM hosted_sectors WHERE star_index IS NOT NULL AND state IN (${quoted(STAR_HOLDING_SECTOR_STATES)})`)
+      .all() as Array<{ star_index: number }>;
+    return rows.map((row) => row.star_index);
+  }
+
+  listSectorsWithoutStar(): SectorRecord[] {
+    const rows = this.db
+      .prepare(`SELECT ${SECTOR_COLUMNS} FROM hosted_sectors WHERE star_index IS NULL AND state IN (${quoted(STAR_HOLDING_SECTOR_STATES)}) ORDER BY created_at, sector_id`)
+      .all() as SectorRow[];
+    return rows.map(toSector);
+  }
+
+  setSectorStar(sectorId: string, starIndex: number): boolean {
+    return this.db.prepare("UPDATE hosted_sectors SET star_index = ? WHERE sector_id = ?").run(starIndex, sectorId).changes > 0;
   }
 
   countSectorsByState(): Record<SectorState, number> {

@@ -13,6 +13,7 @@ import type { HostingAlert, PaymentProvider } from "../providers/providers.js";
 import type { HostingConfig } from "./hosting-config.js";
 import { consentRecord } from "./hosting-consent.js";
 import { PURCHASES_PAUSED_MESSAGE } from "./hosting-disputes.js";
+import { claimGalaxyStar, STAR_TAKEN_MESSAGE } from "../galaxy-stars/galaxy-star-claim.js";
 
 export type ContributionEvent =
   | { eventId: string; kind: "held" | "expired"; contributionId: string }
@@ -35,7 +36,7 @@ export type FundingView = {
 
 type Fail = { ok: false; code: FundingErrorCode; message: string };
 export type FundingErrorCode = "SALES_CLOSED" | "ACCOUNT_REQUIRED" | "EMAIL_NOT_VERIFIED" | "ALREADY_HOSTING" | "PAYMENT_UNAVAILABLE"
-  | "NOT_FOUND" | "FUNDING_CLOSED" | "BAD_AMOUNT" | "CONSENT_REQUIRED" | "TERMS_OUTDATED" | "PURCHASES_PAUSED";
+  | "NOT_FOUND" | "FUNDING_CLOSED" | "BAD_AMOUNT" | "CONSENT_REQUIRED" | "TERMS_OUTDATED" | "PURCHASES_PAUSED" | "STAR_TAKEN";
 
 const fail = (code: FundingErrorCode, message: string): Fail => ({ ok: false, code, message });
 
@@ -77,7 +78,7 @@ export const createFundingService = (deps: {
     view,
 
     /** Opens a bar instead of paying in full. The opener is the host and a member at once, so the invite link can go out. */
-    openFundingBar(account: { uid: string; isGuest: boolean; emailVerified: boolean }, options: HostedSectorOptions, visibility: HostedSectorVisibility = "private"): { ok: true; sector: SectorRecord } | Fail {
+    openFundingBar(account: { uid: string; isGuest: boolean; emailVerified: boolean }, options: HostedSectorOptions, visibility: HostedSectorVisibility = "private", starIndex?: number): { ok: true; sector: SectorRecord } | Fail {
       if (!config.salesEnabled) return fail("SALES_CLOSED", "Hosting is not on sale right now.");
       if (account.isGuest) return fail("ACCOUNT_REQUIRED", "Sign in with an account to host a sector.");
       if (!account.emailVerified) return fail("EMAIL_NOT_VERIFIED", "Verify your email address to host a sector.");
@@ -86,10 +87,13 @@ export const createFundingService = (deps: {
       if (store.liveSectorForHost(account.uid)) return fail("ALREADY_HOSTING", "You already have a hosted sector running or being funded.");
       const now = deps.now();
       const sectorId = `s-${deps.newId(10)}`;
+      const star = claimGalaxyStar(store, starIndex, sectorId);
+      if (star === undefined) return fail("STAR_TAKEN", STAR_TAKEN_MESSAGE);
       store.insertSector({
         sectorId, hostUid: account.uid, options, state: "funding", fundingDeadline: now + config.fundingDeadlineMs,
         amountCents: HOSTED_SECTOR_PRICE_USD_CENTS, currency: "usd", createdAt: now, updatedAt: now, createAttempts: 0,
-        ...(visibility === "open" ? { visibility: "open" as const } : {})
+        ...(visibility === "open" ? { visibility: "open" as const } : {}),
+        starIndex: star
       });
       store.addMember({ sectorId, accountUid: account.uid, role: "host", joinedAt: now });
       const sector = store.getSector(sectorId);

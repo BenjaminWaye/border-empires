@@ -6,9 +6,10 @@
 // (invites, funding, entering) as it always has; the map links there too.
 import { safeSessionStorage, type StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import type { SectorListRow } from "../client-sector-list/client-sector-list.js";
-import { sectorCardHtml } from "./client-sector-map-card.js";
-import { bindSectorMap, resetSectorMapView, sectorMapHtml, sectorMapBoxPxFor, sectorMapViewFor } from "./client-sector-map-html.js";
+import { sectorCardHtml, unclaimedStarCardHtml } from "./client-sector-map-card.js";
+import { bindSectorMap, resetSectorMapView, sectorMapHtml, sectorMapBoxPxFor, sectorMapMarginFor, sectorMapViewFor } from "./client-sector-map-html.js";
 import { sectorMapShown, selectedSectorRow } from "./client-sector-map-model.js";
+import { starOfKey } from "./client-sector-map-stars.js";
 
 export type SectorMapOverlayDeps = {
   /** Reads the running sectors (client-sector-list-loader.ts loadSectorList). */
@@ -38,6 +39,7 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
 
   const close = (): void => {
     openSeq += 1;
+    if (el) resetSectorMapView(el);
     el?.remove();
     el = undefined;
   };
@@ -64,9 +66,13 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
 
   const render = (): void => {
     if (!el) return;
+    const canFund = deps.canFund();
+    const star = canFund ? starOfKey(selectedKey) : undefined;
     const selected = selectedSectorRow(rows, selectedKey);
-    const layer = { rows, selectedKey: selected?.key ?? "", canFund: deps.canFund(), fundProminent: false };
-    el.innerHTML = `${headerHtml()}${sectorMapHtml({ ...layer, cardHtml: selected ? sectorCardHtml(selected, now()) : "", view: sectorMapViewFor(el), boxPx: sectorMapBoxPxFor(el) })}`;
+    const layer = { rows, selectedKey: star !== undefined ? selectedKey : selected?.key ?? "", canFund, fundProminent: false };
+    const hereKey = rows.find((row) => row.here)?.key ?? "";
+    const cardHtml = star !== undefined ? unclaimedStarCardHtml(star, hereKey) : selected ? sectorCardHtml(selected, now()) : "";
+    el.innerHTML = `${headerHtml()}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(el, rows), boxPx: sectorMapBoxPxFor(el), marginPercent: sectorMapMarginFor(el) })}`;
     bindSectorMap(el, { layer, onSelect: (key) => { selectedKey = key; render(); }, storage: deps.storage ?? safeSessionStorage(), now });
   };
 

@@ -140,16 +140,16 @@ export const createHostingApi = (deps: HostingApiDeps) => {
     },
 
     /** Starts an order. The reply carries the address of the payment page. */
-    async createOrder(options: HostedSectorSummary["options"], consent: HostedSectorConsent, visibility: HostedSectorVisibility): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> {
-      const reply = await call("POST", "/hosting/orders", { ...options, visibility, consent });
+    async createOrder(options: HostedSectorSummary["options"], consent: HostedSectorConsent, visibility: HostedSectorVisibility, starIndex?: number): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> {
+      const reply = await call("POST", "/hosting/orders", { ...options, visibility, consent, ...(starIndex !== undefined ? { starIndex } : {}) });
       if ("ok" in reply) return reply;
       const sector = parseSector(okBody(reply)?.sector);
       return sector ? { ok: true, sector } : failure(reply.body, "The order could not be started. Nothing was charged.");
     },
 
     /** Opens a funding bar instead of paying in full: friends chip in, and the sector starts when it is full. */
-    async openFundingBar(options: HostedSectorSummary["options"], visibility: HostedSectorVisibility): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> {
-      const reply = await call("POST", "/hosting/funding-bars", { ...options, visibility });
+    async openFundingBar(options: HostedSectorSummary["options"], visibility: HostedSectorVisibility, starIndex?: number): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> {
+      const reply = await call("POST", "/hosting/funding-bars", { ...options, visibility, ...(starIndex !== undefined ? { starIndex } : {}) });
       if ("ok" in reply) return reply;
       const sector = parseSector(okBody(reply)?.sector);
       return sector ? { ok: true, sector } : failure(reply.body, "The funding bar could not be opened.");

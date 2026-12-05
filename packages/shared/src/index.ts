@@ -144,5 +144,6 @@ export * from "./guide-town-lead/guide-town-lead.js";
 export * from "./hosted-sector/hosted-sector-contract.js";
 export * from "./hosted-sector/hosted-galaxy-credit.js";
 export * from "./hosted-sector/sector-board.js";
+export * from "./hosted-sector/galaxy-stars.js";
 export * from "./empire-color-distance/empire-color-distance.js";
 export * from "./empire-color-choice/empire-color-choice.js";

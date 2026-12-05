@@ -9,6 +9,7 @@ import {
   HOSTED_SECTOR_PRICE_FACTS,
   HOSTED_SECTOR_PRICE_USD_CENTS,
   HOSTED_SECTOR_TERMS_VERSION,
+  isGalaxyStarIndex,
   WORLD_HEIGHT,
   WORLD_WIDTH,
   type HostedSectorConsent,
@@ -67,11 +68,13 @@ const option = (name: string, value: string, label: string, note: string, enable
     <span><strong>${label}</strong><span class="hosted-sector-meta">${enabled ? note : `${note} Not available yet.`}</span></span>
   </label>`;
 
-export const hostSectorFormHtml = (): string => {
+/** `starIndex`: the unclaimed star picked on the Sector Map, where the new sector will sit; absent, one is picked for the host. */
+export const hostSectorFormHtml = (starIndex?: number): string => {
   const sizes = Object.keys(HOSTED_SECTOR_MAP_SIZES) as HostedSectorMapSize[];
   const firstSize = sizes.find(mapSizeIsSellable);
   return `
     <form class="hosted-sector-form" data-hosted-sector-form>
+      ${starIndex !== undefined && isGalaxyStarIndex(starIndex) ? `<input type="hidden" name="starIndex" value="${starIndex}" />` : ""}
       <p>Your own Sector Contest, starting as soon as you have paid. AI Houses fill the places players do not take. Buying it gives no advantage in play.</p>
       <fieldset>
         <legend>Map type</legend>
@@ -109,11 +112,24 @@ export const hostSectorFormHtml = (): string => {
 };
 
 /**
+ * After a STAR_TAKEN reply: the star picked on the Sector Map went to someone else first. The form lets go
+ * of it, so pressing Continue again funds the sector on a free star picked for the host instead of failing
+ * on the same star every time. Returns the message to show, or undefined for any other failure.
+ */
+export const releaseTakenStar = (form: HTMLFormElement, code: string): string | undefined => {
+  if (code !== "STAR_TAKEN") return undefined;
+  form.querySelector<HTMLInputElement>('input[name="starIndex"]')?.remove();
+  return "Someone took that star first. Continue to fund your sector on another free star.";
+};
+
+/**
  * Reads the form. Undefined when a choice is missing, or when paying it all
  * with either consent box unticked. Opening a funding bar buys nothing: each
  * share asks for both consents when it is paid.
  */
-export const readHostSectorForm = (form: HTMLFormElement): { mapStyle: HostedSectorMapStyle; mapSize: HostedSectorMapSize; visibility: HostedSectorVisibility; split: boolean } | undefined => {
+export type HostSectorFormChoice = { mapStyle: HostedSectorMapStyle; mapSize: HostedSectorMapSize; visibility: HostedSectorVisibility; split: boolean; starIndex?: number };
+
+export const readHostSectorForm = (form: HTMLFormElement): HostSectorFormChoice | undefined => {
   const data = new FormData(form);
   const mapStyle = data.get("mapStyle");
   const mapSize = data.get("mapSize");
@@ -123,5 +139,6 @@ export const readHostSectorForm = (form: HTMLFormElement): { mapStyle: HostedSec
   if (!split && (data.get("consentTerms") === null || data.get("consentEarlyStart") === null)) return undefined;
   if (typeof mapStyle !== "string" || !(sellableMapStyles as readonly string[]).includes(mapStyle)) return undefined;
   if ((mapSize !== "standard" && mapSize !== "small") || !mapSizeIsSellable(mapSize)) return undefined;
-  return { mapStyle: mapStyle as HostedSectorMapStyle, mapSize, visibility, split };
+  const star = Number(data.get("starIndex") ?? Number.NaN);
+  return { mapStyle: mapStyle as HostedSectorMapStyle, mapSize, visibility, split, ...(isGalaxyStarIndex(star) ? { starIndex: star } : {}) };
 };
