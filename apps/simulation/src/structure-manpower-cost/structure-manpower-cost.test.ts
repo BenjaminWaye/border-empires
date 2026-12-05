@@ -72,6 +72,16 @@ describe("AFC manpower discounts", () => {
     expect(JSON.parse(runtime.exportState().tiles.find((t) => t.x === 10 && t.y === 10)?.fortJson ?? "{}")).toMatchObject({ variant: "FORT", freeFort: true });
   });
 
+  it("Fortification Patterns waives only the Fort module: a Titanium Bastion still needs its own tech", async () => {
+    for (const [techIds, builds] of [[["fortified-walls"], true], [[], false]] as const) {
+      const runtime = runtimeWith(["afc-bastion-2"], [...techIds], undefined, ["masonry", "fortified-walls"]);
+      submit(runtime, "bastion", "BUILD_STRUCTURE", 1, { x: 10, y: 10, structureType: "FORT", tier: "TITANIUM_BASTION" });
+      await Promise.resolve();
+      const fort = runtime.exportState().tiles.find((t) => t.x === 10 && t.y === 10)?.fortJson;
+      expect(fort ? JSON.parse(fort).variant : undefined).toBe(builds ? "TITANIUM_BASTION" : undefined);
+    }
+  });
+
   // An installed Titanium Forge Module now unlocks Forts without research, so the AFC must lack it too.
   it("rejects a Fort without the tech, the module or Fortification Patterns", async () => {
     const runtime = runtimeWith([], [], undefined, ["masonry"]);

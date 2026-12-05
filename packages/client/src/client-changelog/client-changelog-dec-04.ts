@@ -147,7 +147,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     why: "The Bastion II card promised Forts without the Titanium Forge Module, but Forts still needed the module installed on an AFC.",
     changes: [
       "With Fortification Patterns, the Fort tier opens with no Titanium Forge Module researched or installed",
-      "Titanium and Thunder Bastions still need their own research",
+      "Titanium and Thunder Bastions still need their own tech, researched or installed",
       "AI Houses with Fortification Patterns now build Forts too"
     ]
   }

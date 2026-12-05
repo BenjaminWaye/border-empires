@@ -361,6 +361,7 @@ describe("Fortify row: Palisade always sits beside the Fort tiers", () => {
     });
     expect(tierOption(row, "Palisade")?.disabled).toBe(false);
     expect(tierOption(row, "Fort")?.disabled).toBe(false);
+    expect(tierOption(row, "Titanium Bastion")?.disabled).toBe(true);
   });
 
   it("reports a missing TITANIUM slot on the Fort tier only", () => {
