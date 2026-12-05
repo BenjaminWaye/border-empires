@@ -134,10 +134,10 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     introducedIn: "2026.12.05",
     createdAt: 1796497833309,
     title: "3D runs cooler",
-    why: "The 3D map redrew at the screen's full refresh rate, up to 240 times a second, even with nothing moving, so laptops ran hot.",
+    why: "The 3D map redrew at the screen's full refresh rate, 144 or more times a second on fast screens, even with nothing moving, so laptops ran hot.",
     changes: [
-      "The 3D map draws at most 60 frames a second while you pan, zoom or point",
-      "It drops to 30 when the view is still"
+      "The 3D map draws about 60 evenly spaced frames a second while you pan, zoom or point",
+      "It drops to about 30 when the view is still"
     ]
   }
 ];

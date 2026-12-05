@@ -1,5 +1,5 @@
-// Frame pacing for the true-3D map: 60 frames a second while the view moves,
-// 30 once it has been still for a moment.
+// Frame pacing for the true-3D map: about 60 frames a second while the view
+// moves, about 30 once it has been still for a moment.
 //
 // Why: the WebGL renderLoop (client-map-3d.ts) used to draw on every
 // requestAnimationFrame tick -- 144 or 240 full frames a second on a
@@ -8,6 +8,12 @@
 // GPU flat out for nothing. Nothing in the 3D scene needs more than 60 to look
 // smooth, and a parked view only has ambient motion (water, fog drift,
 // pulses), which reads fine at 30.
+//
+// Even pacing: the gate draws every Nth display refresh, never on a fixed
+// millisecond schedule. A 16.7ms schedule rounded to a 144Hz display's 6.9ms
+// refreshes alternates 21ms and 14ms gaps, and a pan judders. N is the largest
+// whole number of refreshes that still reaches the target rate: 144Hz draws
+// every 2nd refresh (72fps), 240Hz every 4th (60), 90Hz every one (90).
 //
 // One gate for both loops: the HUD draws its icons over the WebGL canvas from
 // the camera, so it must draw on exactly the frames the terrain draws or the
@@ -23,17 +29,25 @@ export const MOVING_FPS = 60;
 export const STILL_FPS = 30;
 /** How long the view must be unchanged before dropping to STILL_FPS. */
 export const STILL_AFTER_MS = 600;
-// rAF frame times jitter by a fraction of a millisecond around vsync; without
-// slack a 60Hz display would miss every other due time and halve the rate.
-const DUE_SLACK_MS = 2;
+// Refresh intervals measured from frame times jitter slightly; this much
+// slack keeps a 120Hz display measured at 118Hz on "every 2nd refresh".
+const REFRESH_RATIO_SLACK = 0.1;
+// The refresh interval is the shortest gap among the last few frames: a
+// dropped frame (a long gap) never makes the display look slower than it is,
+// and a move to a slower monitor shows up within this many frames.
+const REFRESH_WINDOW = 30;
 
-export type FrameClock = () => number;
+/** The current frame's shared time, or undefined where the browser has no frame clock. */
+export type FrameClock = () => number | undefined;
 
-/** The current frame's time: shared by every rAF callback in one frame. */
 export const animationFrameClock: FrameClock = () => {
   const timelineTime = typeof document === "undefined" ? null : document.timeline?.currentTime;
-  return typeof timelineTime === "number" ? timelineTime : performance.now();
+  return typeof timelineTime === "number" ? timelineTime : undefined;
 };
+
+/** How many display refreshes apart draws go to reach at least targetFps, evenly spaced. */
+export const refreshesPerDraw = (refreshIntervalMs: number, targetFps: number): number =>
+  Math.max(1, Math.floor(1000 / refreshIntervalMs / targetFps + REFRESH_RATIO_SLACK));
 
 export type FrameGate = {
   /** Whether this frame should draw. Asking twice in one frame gives the same answer. */
@@ -52,30 +66,34 @@ export const createFrameGate = (clock: FrameClock = animationFrameClock): FrameG
   let decision = true;
   let lastActivityAt = Number.NEGATIVE_INFINITY;
   let lastDrawAt = Number.NEGATIVE_INFINITY;
-  let nextDueAt = Number.NEGATIVE_INFINITY;
+  const gaps: number[] = [];
+
+  const refreshIntervalMs = (): number | undefined => (gaps.length === 0 ? undefined : Math.min(...gaps));
 
   const decide = (now: number): boolean => {
-    const wasStill = now - lastActivityAt > STILL_AFTER_MS;
     if (!probe || probe()) lastActivityAt = now;
     const moving = now - lastActivityAt <= STILL_AFTER_MS;
-    const interval = 1000 / (moving ? MOVING_FPS : STILL_FPS);
-    // Waking from still: answer the first movement at the moving rate rather
-    // than waiting out the rest of a 30fps interval.
-    if (moving && wasStill) nextDueAt = Math.min(nextDueAt, lastDrawAt + interval);
-    if (now < nextDueAt - DUE_SLACK_MS) return false;
-    // Keep a steady cadence from the due time; after a long gap (a stalled or
-    // hidden tab) restart from now instead of drawing a burst to catch up.
-    nextDueAt = nextDueAt + interval < now ? now + interval : nextDueAt + interval;
-    lastDrawAt = now;
-    return true;
+    const refresh = refreshIntervalMs();
+    // Until a refresh interval has been seen, draw every frame.
+    if (refresh === undefined) return true;
+    const refreshesSinceDraw = Math.round((now - lastDrawAt) / refresh);
+    return refreshesSinceDraw >= refreshesPerDraw(refresh, moving ? MOVING_FPS : STILL_FPS);
   };
 
   return {
     due: () => {
       const now = clock();
+      // No shared frame clock: the two loops could not agree on a frame, so
+      // pacing one would starve the other. Draw every frame, as before.
+      if (now === undefined) return true;
       if (now === decidedAt) return decision;
+      if (Number.isFinite(decidedAt) && now > decidedAt) {
+        gaps.push(now - decidedAt);
+        if (gaps.length > REFRESH_WINDOW) gaps.shift();
+      }
       decidedAt = now;
       decision = decide(now);
+      if (decision) lastDrawAt = now;
       return decision;
     },
     setActivityProbe: (next) => {

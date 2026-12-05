@@ -324,7 +324,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   // maybeRebuild below. The camera transform itself uses the live camX/camY
   // delta from this origin (applyCamera) so panning still reads live.
   const sceneOrigin = { camX: deps.state.camX, camY: deps.state.camY };
-  let rafId: number | undefined;
+  let rafId: number | undefined; let releaseFrameGateProbe: (() => void) | undefined;
   const emitOwnershipDebug = createOwnershipDebugEmitter();
 
   const terrainForWorldTile = (wx: number, wy: number): Tile["terrain"] => {
@@ -1141,7 +1141,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
 
   const stop = (): void => {
     if (rafId !== undefined) cancelAnimationFrame(rafId);
-    releaseFrameGateProbe();
+    releaseFrameGateProbe?.();
     contextGuard.dispose();
     renderer.dispose();
     ownershipOverlay.dispose(); prospectClues.dispose();
@@ -1228,10 +1228,10 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   };
 
   resize();
-  const releaseFrameGateProbe = true3DFrameGate.setActivityProbe(createMapActivityProbe(deps.state, deps.canvas, sceneOrigin));
   await deps.onStage?.("shaders");
   await compileSceneShaders(renderer, scene, camera);
   await deps.onStage?.("firstFrame");
+  releaseFrameGateProbe = true3DFrameGate.setActivityProbe(createMapActivityProbe(deps.state, deps.canvas, sceneOrigin)); // installed only once the loop starts, so a failed start leaves none behind
   rafId = requestAnimationFrame(renderLoop);
   await firstFrame.rendered; // keep "Drawing your map" up through the first (heaviest) frame
 
