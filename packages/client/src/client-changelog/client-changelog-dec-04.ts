@@ -106,5 +106,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "AI Houses now raise a muster flag on an Insurgent border and attack from it",
       "AI Houses with Expansion Doctrine now expand at its discounted price"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796496964810,
+    title: "Scout drones fly over rival land",
+    why: "A rival's border turned the drone back, so the land you most wanted to see was the one place it could not go.",
+    changes: [
+      "Your scout drone now flies over any House's land and shows what is there",
+      "Each House it crosses is told foreign scouts were sighted over its land"
+    ]
   }
 ];

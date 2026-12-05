@@ -61,7 +61,8 @@ export const SCOUT_SIGHTED_MAX_COOLDOWN_ENTRIES = 20_000;
 /** A flight in the air. `flight` is replaced when a border turns it back or sends it round (scout-drone-borders.ts); `lastStepIndex` is the last step applied to vision and findings (-1 before launch); `revealAt` the tile holding its reveal. */
 type ActiveFlight = ScoutBorderFlight & {
   readonly findings: ScoutFindings;
-  alerted: boolean;
+  /** Rivals already told about this flight: each is alerted once, when the drone first crosses its land. */
+  readonly alertedRivals: Set<string>;
   /** The guide's free flight: its camp, until the drone is over it (scout-drone-camp-lead.ts). */
   campLead?: { x: number; y: number } | undefined;
 };
@@ -225,8 +226,8 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
 
   const alertRival = (active: ActiveFlight, nowMs: number, sighting?: ScoutSighting): void => {
     const { blockedByPlayerId: rivalId, blockedAtX, blockedAtY } = sighting ? { blockedByPlayerId: sighting.rivalId, blockedAtX: sighting.x, blockedAtY: sighting.y } : active.flight;
-    if (active.alerted || !rivalId || blockedAtX === undefined || blockedAtY === undefined) return;
-    active.alerted = true;
+    if (!rivalId || active.alertedRivals.has(rivalId) || blockedAtX === undefined || blockedAtY === undefined) return;
+    active.alertedRivals.add(rivalId);
     const cooldownKey = `${rivalId}|${active.playerId}`;
     const last = lastAlertAt.get(cooldownKey);
     if (last !== undefined && nowMs - last < SCOUT_SIGHTED_ALERT_COOLDOWN_MS) return;
@@ -343,6 +344,8 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
           return;
         }
         const step = flight.steps[i]!;
+        const rivalId = worlds.rivalAt(active.playerId, step.x, step.y);
+        if (rivalId) alertRival(active, nowMs, { rivalId, x: step.x, y: step.y });
         if (owner) found.push(...active.findings.observe(step.x, step.y, owner));
         // The guided flight shows its camp once the drone is over it on the way out, never at launch.
         if (active.campLead && i <= flight.turnIndex && campLeads.arriveIfOver(active.playerId, active.campLead, step, active.commandId)) active.campLead = undefined;
@@ -378,7 +381,6 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     if (!extended) return reject(command, "SCOUT_NO_PATH", "no clear way to those tiles");
     charges.spend(active.playerId, extended.newStopsReached, now);
     active.flight = extended.flight;
-    active.alerted = false;
     active.homeRouteKept = false;
     send(active.playerId, command.commandId, { type: SCOUT_DRONE_MESSAGE_TYPE, flight: active.flight });
     deps.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
@@ -423,7 +425,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       if (!campLead && stops.length > charges.available(actor.id, now)) return refuseNoCharges(command);
       // One charge per stop it will actually reach: a route cut short at a rival border costs less.
       if (!campLead) charges.spend(actor.id, flight.waypoints?.length ?? 1, now);
-      const active: ActiveFlight = { playerId: actor.id, commandId: command.commandId, flight, lastStepIndex: -1, revealAt: undefined, findings: createScoutFindings(deps.tiles, deps.worldWidth, deps.worldHeight, deps.isExplored), alerted: false, bordersSeen: new Set(), homeReroutes: 0, homeRouteKept: false, campLead };
+      const active: ActiveFlight = { playerId: actor.id, commandId: command.commandId, flight, lastStepIndex: -1, revealAt: undefined, findings: createScoutFindings(deps.tiles, deps.worldWidth, deps.worldHeight, deps.isExplored), alertedRivals: new Set(), bordersSeen: new Set(), homeReroutes: 0, homeRouteKept: false, campLead };
       flights.set(actor.id, active);
       advance(active, now);
       send(actor.id, command.commandId, { type: SCOUT_DRONE_MESSAGE_TYPE, flight });

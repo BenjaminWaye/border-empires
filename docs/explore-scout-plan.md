@@ -79,6 +79,8 @@ back, plus the time to cross the player's own land.
 
 ### 3.2 Blocking at rival borders
 
+*Superseded 2026-12-05 (§14): the drone flies over rival land.*
+
 The drone stops when its next tile belongs to a player who is not an ally.
 With radius-3 vision it still shows the first three rows of that land. That
 player gets the **foreign scouts sighted** alert (§5).
@@ -326,3 +328,23 @@ steps the camera through those finds. No "tap here" marker on the map (owner rem
 and no label over the 3D drone. The 2D map shows the bottom slot only (owner: 3D
 is the focus). Three first-time player profiles reviewed each round
 (2026-11-21); their scores drove these changes.
+
+## 14. Rival land is open ground (2026-12-05)
+
+Owner decision after playtest run 6: the explorer persona accepted a truce, sent the
+drone west and was turned back at that House's border, so the land they most wanted to
+see was the one place the drone could not go. Supersedes §3.2, the "Turned back by"
+row in §3, and the border rows in §13.
+
+| Rule | Value |
+|---|---|
+| Rival land | Open ground: flown at 3s a tile and revealed like any other ground. Own and allied land stays home ground (1s) |
+| Alert | The first time a flight crosses a House's land, that House gets *"Foreign scouts sighted"* at that tile; once per flight per House, and the hourly cooldown per scouting House (§5) still applies |
+| Planning | Client preview and server plan class rival land as open, so a plan never stops at a border and nothing about fogged land leaks |
+
+Reveal Empire is unaffected: it reveals a whole House's land for as long as it is held,
+while a drone shows a radius-3 strip for the few seconds it is overhead.
+
+The border turn-back, stop refund and way-round code (`scout-drone-borders.ts`,
+`scoutDroneHomePath`) no longer triggers, since no tile is classed `BLOCKED`; it can be
+removed in a follow-up.
