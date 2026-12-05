@@ -30,6 +30,7 @@ import { evaluateUtilityPolicy } from "./utility-policy.js";
 import { primaryWaitReason, vetoReasonsFor, type WaitContext } from "./wait-reasons.js";
 import type { DecisionCooldownMap } from "../ai-rejection-cooldown.js";
 import { victoryFocusWeightOf, type VictoryFocusTargets } from "../ai-victory-focus.js";
+import { ownFlagInMusterRange } from "../ai-attack-muster-funding.js";
 
 // ── State type ───────────────────────────────────────────────────────────────
 
@@ -84,7 +85,8 @@ const attackActionable = <TTile extends AutomationPlannerTile>(
 
 /**
  * The Insurgent attack the planner picked, when no own muster flag in range can
- * pay for it. Insurgent attacks are muster-funded like any other
+ * pay for it and none is in range at all (one that is still filling will fund
+ * it, so a second flag beside it would only split the manpower). Insurgent attacks are muster-funded like any other
  * (runtime-frontier-command.ts), but MUSTER used to plant flags only against a
  * rival House, so a House bordering only Insurgents never had a flag and never
  * fought back (staging ai-12 House Tinmarch, 2026-12-05: 737 manpower, every
@@ -94,7 +96,8 @@ const unfundedInsurgentAttack = <TTile extends AutomationPlannerTile>(
   state: UtilityDispatchState<TTile>
 ): FrontierAnalysis["attack"] | undefined => {
   const sel = state.context.frontierAnalysis.barbarianAttack;
-  return sel !== undefined && !targetStalemated(sel, state) && state.attackMusterFunded?.(sel) === false ? sel : undefined;
+  if (sel === undefined || targetStalemated(sel, state) || state.attackMusterFunded?.(sel) !== false) return undefined;
+  return ownFlagInMusterRange(sel.from, state.strategic.musterTileKeys) ? undefined : sel;
 };
 
 // ── Input builder ─────────────────────────────────────────────────────────────

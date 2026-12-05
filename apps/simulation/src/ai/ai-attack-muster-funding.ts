@@ -44,6 +44,16 @@ const wrappedChebyshev = (a: { x: number; y: number }, b: { x: number; y: number
 const flagHolds = (tile: MusterTile | undefined, playerId: string, required: number): boolean =>
   Boolean(tile?.muster && tile.muster.ownerId === playerId && (tile.muster.amount ?? 0) >= required);
 
+/** True when one of `musterTileKeys` (own flags, "x,y") lies within resolveMusterSource's reach of `from`, full or not. */
+export const ownFlagInMusterRange = (from: { x: number; y: number }, musterTileKeys: ReadonlySet<string> | undefined): boolean => {
+  for (const key of musterTileKeys ?? []) {
+    const [x, y] = key.split(",").map(Number);
+    if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (wrappedChebyshev({ x, y }, from) <= MUSTER_SOURCE_MAX_DISTANCE) return true;
+  }
+  return false;
+};
+
 export type AttackMusterFundingInput = {
   playerId: string;
   /** Attack origin; its muster is read from tilesByKey (the selection's copy may omit it). */

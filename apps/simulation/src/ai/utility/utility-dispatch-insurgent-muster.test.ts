@@ -117,6 +117,14 @@ describe("MUSTER on an Insurgent-only front", () => {
     expect(result.command?.type).not.toBe("SET_MUSTER");
   });
 
+  it("waits for a flag already in range to fill instead of planting a second one beside it", () => {
+    const result = runUtilityPolicy(
+      insurgentOnlyFront({ funded: false, strategic: { musterTileKeys: new Set(["474,150"]) } })
+    );
+    expect(result.command?.type).not.toBe("SET_MUSTER");
+    expect(result.diagnostic.utilityVetoReasons?.MUSTER).toBe("no_weak_enemy_border");
+  });
+
   it("plants nothing while muster is not ready (no manpower, or both flag slots used)", () => {
     const result = runUtilityPolicy(insurgentOnlyFront({ funded: false, strategic: { musterReady: false } }));
     expect(result.command?.type).not.toBe("SET_MUSTER");
