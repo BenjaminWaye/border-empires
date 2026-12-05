@@ -1,6 +1,6 @@
 // A nudge to the world map when the player tries to zoom out past the limit. First-15 r4 (pt-explorer): he
 // zoomed out as far as it goes looking for the whole world, saw "a thin island of colour in a sea of fog", and
-// never found the world map (a tap on the corner minimap, or World inside the phone's map overview). The hint
+// never found the world map (a touch tap on the corner minimap, or World inside the phone's map overview). The hint
 // appears only at that moment, so it costs the HUD nothing the rest of the time: a short line with a button,
 // gone after a few seconds, and not again for a while. It is a DOM element over the map, so the 2D and true-3D
 // renderers get the same hint.
