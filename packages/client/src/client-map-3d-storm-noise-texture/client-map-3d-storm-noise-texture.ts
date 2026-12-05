@@ -7,7 +7,8 @@
 // every material clipped or hazed by the fog. Measured on an M1 Max that was
 // ~70% of the whole 3D frame's GPU time; on integrated laptop graphics it is
 // what pinned the GPU. One bilinear texture read per octave replaces four
-// hashes and cuts the two sheets' cost by about two thirds.
+// hashes; on the same machine the two sheets' GPU time fell by roughly half
+// to two thirds (A/B timer queries, same frame).
 //
 // The texel at (x, y) holds latticeHash2(x, y) (client-map-3d-lattice-hash-
 // glsl.ts), so the lattice is the same integer hash the shaders used, only
