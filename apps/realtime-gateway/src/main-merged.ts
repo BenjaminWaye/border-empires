@@ -25,6 +25,8 @@ import { assertHostedGalaxyCreditKey } from "./hosted-galaxy-credit/hosted-galax
 import { assertHostedSectorTicketKey } from "./hosted-sector/hosted-sector-ticket.js";
 import { gatewaySeedProfileFromEnv, parseRealtimeGatewayRuntimeEnv } from "./runtime-env/runtime-env.js";
 import { startDailyActivityDigestPoll } from "./daily-activity-digest/daily-activity-digest-poll.js";
+import { parseDiscordSectorSummaryConfig } from "./discord-sector-summary/discord-sector-summary-config.js";
+import { createDiscordSectorSummarySink } from "./discord-sector-summary/discord-sector-summary.js";
 import { setRuntimeSqliteBusyTimeout } from "./sqlite-db.js";
 import { warmGatewaySeedWorld } from "./seed-world-warmup/seed-world-warmup.js";
 
@@ -181,6 +183,9 @@ process.env.GATEWAY_SIMULATION_WAKE_ADDRESS = `${simHost}:${simPort}`;
 const gatewayEnv = parseRealtimeGatewayRuntimeEnv(process.env);
 
 await assertHostedSectorTicketKey(gatewayEnv.hostedSector);
+// A wrong Discord setting turns the summary off with an error; it never stops the game.
+const discordSectorSummaryResult = parseDiscordSectorSummaryConfig(process.env, gatewayEnv.hostedSector);
+const discordSectorSummary = discordSectorSummaryResult.enabled ? discordSectorSummaryResult.config : undefined;
 await assertHostedGalaxyCreditKey(gatewayEnv.hostedGalaxyCreditPublicKey);
 const gateway = await createRealtimeGatewayApp({
   host: gatewayEnv.host,
@@ -209,6 +214,14 @@ const started = await gateway.start();
 console.log(`[merged] gateway listening on ${gatewayEnv.host}:${gatewayEnv.port}`);
 watchdog?.arm();
 
+if (discordSectorSummaryResult.enabled) {
+  gateway.app.log.info({ channel: discordSectorSummaryResult.config.channelName }, "discord sector summary on");
+} else if (discordSectorSummaryResult.misconfigured) {
+  gateway.app.log.error({ reason: discordSectorSummaryResult.reason }, "discord sector summary off: misconfigured");
+} else {
+  gateway.app.log.info({ reason: discordSectorSummaryResult.reason }, "discord sector summary off");
+}
+
 startDailyActivityDigestPoll({
   // `started.address` echoes back the configured HOST, which prod sets to
   // 0.0.0.0 (so fly-proxy can reach it) -- fetch()ing 0.0.0.0 as a
@@ -216,6 +229,9 @@ startDailyActivityDigestPoll({
   // loopback explicitly instead.
   getBaseUrl: () => `http://127.0.0.1:${started.port}`,
   ...(process.env.DAILY_ACTIVITY_DIGEST_SLACK_WEBHOOK ? { webhookUrl: process.env.DAILY_ACTIVITY_DIGEST_SLACK_WEBHOOK } : {}),
+  ...(discordSectorSummary
+    ? { sinks: [createDiscordSectorSummarySink({ config: discordSectorSummary, getBaseUrl: () => `http://127.0.0.1:${started.port}`, log: gateway.app.log })] }
+    : {}),
   log: gateway.app.log
 });
 
