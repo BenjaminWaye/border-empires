@@ -13,6 +13,7 @@ import { REACH_WARNING_EXPAND_ENTRY } from "./client-changelog-reach-warning-exp
 import { HUD_FOLLOWUPS_ENTRY } from "./client-changelog-hud-followups.js";
 import { VICTORY_NUMBER_GROUPING_ENTRY } from "./client-changelog-victory-number-grouping.js";
 import { AFC_SCREEN_TIDY_ENTRY } from "./client-changelog-afc-screen-tidy.js";
+import { BATTLE_PHONE_CARDS_ENTRY } from "./client-changelog-battle-phone-cards.js";
 import { OPEN_SECTOR_LANDING_ENTRY } from "./client-changelog-open-sector-landing.js";
 import { SECTOR_ORDER_VISIBILITY_ENTRY } from "./client-changelog-sector-order-visibility.js";
 import { OPEN_SECTOR_GALAXY_CREDIT_ENTRY } from "./client-changelog-open-sector-galaxy-credit.js";
@@ -168,4 +169,5 @@ export const NOV_29_CHANGELOG: ClientChangelogEntry[] = [
   { ...OPEN_SECTOR_LANDING_ENTRY, createdAt: 1796364036708 },
   { ...OPEN_SECTOR_GALAXY_CREDIT_ENTRY, createdAt: 1796364541961 },
   { ...GALAXY_SECTOR_MAP_ENTRY, createdAt: 1796365155658 },
+  { ...BATTLE_PHONE_CARDS_ENTRY, createdAt: 1796420409852 },
 ];
