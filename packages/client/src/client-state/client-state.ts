@@ -459,6 +459,7 @@ export const createInitialState = () => ({
   autoSettleTargets: new Set<string>(),
   townRingGarrisons: new Map<string, import("../client-town-ring-garrison/client-town-ring-garrison.js").TownRingGarrison>(), // bounded there
   autoBuildTargets: new Map<string, BuildableStructureType>(),
+  autoBuildOrphanedSince: new Map<string, number>(), // keys ⊆ autoBuildTargets, pruned each tick (client-process-auto-builds.ts)
   frontierSyncWaitUntilByTarget: new Map<string, number>(),
   // How many times processActionQueue has deferred a target while waiting for
   // its confirmed (non-optimistic) origin to resolve. Separate from the
