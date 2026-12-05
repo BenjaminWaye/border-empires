@@ -24,8 +24,10 @@ export type SectorSummaryInput = {
 export const contestDay = (startedAt: number, nowMs: number): number => Math.max(1, Math.floor((nowMs - startedAt) / DAY_MS) + 1);
 
 // House names are player-chosen, and the story text quotes them. Escape
-// Discord markdown so a name can't bold, hide (spoiler) or link anything.
-export const escapeDiscordMarkdown = (text: string): string => text.replace(/([\\*_~`|>[\]()#-])/g, "\\$1");
+// Discord markdown so a name can't bold, hide (spoiler) or link anything:
+// "<" stops <#channel>/<@&role>/<t:...> widgets, "@" mentions, and ":" breaks
+// bare-URL autolinks ("https\://...") and custom emoji.
+export const escapeDiscordMarkdown = (text: string): string => text.replace(/([\\*_~`|<>[\]()#@:-])/g, "\\$1");
 
 const clip = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 

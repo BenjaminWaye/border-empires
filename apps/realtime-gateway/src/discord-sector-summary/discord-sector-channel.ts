@@ -4,6 +4,8 @@ import type { DiscordSectorSummaryConfig } from "./discord-sector-summary-config
 
 const DISCORD_API = "https://discord.com/api/v10";
 const GUILD_TEXT_CHANNEL = 0;
+// A moderator may turn the channel into an Announcement channel; it still takes posts.
+const POSTABLE_CHANNEL_TYPES = new Set([GUILD_TEXT_CHANNEL, 5]);
 
 export type DiscordMessagePayload = {
   embeds: Record<string, unknown>[];
@@ -50,7 +52,7 @@ export const ensureSectorChannel = async (deps: DiscordSectorChannelDeps): Promi
   const { guildId, channelName, categoryId } = deps.config;
   const channels = (await call(deps, "GET", `/guilds/${guildId}/channels`)) as DiscordChannel[];
   const existing = channels.find((channel) =>
-    channel.type === GUILD_TEXT_CHANNEL && channel.name === channelName && (!categoryId || channel.parent_id === categoryId)
+    POSTABLE_CHANNEL_TYPES.has(channel.type) && channel.name === channelName && (!categoryId || channel.parent_id === categoryId)
   );
   if (existing) return existing.id;
   const created = (await call(deps, "POST", `/guilds/${guildId}/channels`, {

@@ -183,8 +183,9 @@ process.env.GATEWAY_SIMULATION_WAKE_ADDRESS = `${simHost}:${simPort}`;
 const gatewayEnv = parseRealtimeGatewayRuntimeEnv(process.env);
 
 await assertHostedSectorTicketKey(gatewayEnv.hostedSector);
-// Parsed at boot so a malformed Discord id stops the server, not the 07:00 post.
-const discordSectorSummary = parseDiscordSectorSummaryConfig(process.env, gatewayEnv.hostedSector);
+// A wrong Discord setting turns the summary off with an error; it never stops the game.
+const discordSectorSummaryResult = parseDiscordSectorSummaryConfig(process.env, gatewayEnv.hostedSector);
+const discordSectorSummary = discordSectorSummaryResult.enabled ? discordSectorSummaryResult.config : undefined;
 await assertHostedGalaxyCreditKey(gatewayEnv.hostedGalaxyCreditPublicKey);
 const gateway = await createRealtimeGatewayApp({
   host: gatewayEnv.host,
@@ -212,6 +213,14 @@ setRuntimeSqliteBusyTimeout();
 const started = await gateway.start();
 console.log(`[merged] gateway listening on ${gatewayEnv.host}:${gatewayEnv.port}`);
 watchdog?.arm();
+
+if (discordSectorSummaryResult.enabled) {
+  gateway.app.log.info({ channel: discordSectorSummaryResult.config.channelName }, "discord sector summary on");
+} else if (discordSectorSummaryResult.misconfigured) {
+  gateway.app.log.error({ reason: discordSectorSummaryResult.reason }, "discord sector summary off: misconfigured");
+} else {
+  gateway.app.log.info({ reason: discordSectorSummaryResult.reason }, "discord sector summary off");
+}
 
 startDailyActivityDigestPoll({
   // `started.address` echoes back the configured HOST, which prod sets to

@@ -11,8 +11,9 @@ export type StartDailyActivityDigestPollDeps = {
   getBaseUrl: () => string;
   webhookUrl?: string;
   /**
-   * More consumers of the same day's activity, run after the Slack post (each
-   * catches its own errors). The Discord sector summary is one.
+   * More consumers of the same day's activity, run after the Slack post. A
+   * sink that throws is logged and does not stop the next one. The Discord
+   * sector summary is one.
    */
   sinks?: ReadonlyArray<(data: ActivityApiResponse) => Promise<unknown>>;
   fetchImpl?: typeof fetch;
@@ -113,7 +114,9 @@ export const startDailyActivityDigestPoll = (deps: StartDailyActivityDigestPollD
         // A Slack failure must not cost the other sinks their post.
         await postToSlack(data, deps.webhookUrl).catch((error: unknown) => deps.log?.error?.({ err: error }, "daily activity digest: Slack post failed"));
       }
-      for (const sink of sinks) await sink(data);
+      for (const sink of sinks) {
+        await sink(data).catch((error: unknown) => deps.log?.error?.({ err: error }, "daily activity digest: a sink failed"));
+      }
     } catch (error) {
       deps.log?.error?.({ err: error }, "daily activity digest failed");
     }

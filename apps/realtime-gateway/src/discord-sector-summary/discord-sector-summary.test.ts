@@ -36,26 +36,39 @@ const json = (value: unknown, status = 200) => () => new Response(JSON.stringify
 const GUILD_CHANNELS = "https://discord.com/api/v10/guilds/111111111111/channels";
 
 describe("parseDiscordSectorSummaryConfig", () => {
-  it("is off without a bot token and guild", () => {
-    expect(parseDiscordSectorSummaryConfig({}, undefined)).toBeUndefined();
-    expect(parseDiscordSectorSummaryConfig({ DISCORD_BOT_TOKEN: "t" }, undefined)).toBeUndefined();
+  it("is off without a bot token and guild, and flags only one of the two as a mistake", () => {
+    expect(parseDiscordSectorSummaryConfig({}, undefined)).toMatchObject({ enabled: false, misconfigured: false });
+    expect(parseDiscordSectorSummaryConfig({ DISCORD_BOT_TOKEN: "t" }, undefined)).toMatchObject({ enabled: false, misconfigured: true });
   });
 
   it("names the free public sector's channel and each open hosted sector's after its id", () => {
     const env = { DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111" };
-    expect(parseDiscordSectorSummaryConfig(env, undefined)?.channelName).toBe(FREE_SECTOR_CHANNEL_NAME);
-    expect(parseDiscordSectorSummaryConfig(env, hosted(true))?.channelName).toBe("sector-acme-42");
-    expect(parseDiscordSectorSummaryConfig({ ...env, DISCORD_SECTOR_CHANNEL_NAME: "the-reach" }, hosted(true))?.channelName).toBe("the-reach");
+    const name = (result: ReturnType<typeof parseDiscordSectorSummaryConfig>) => (result.enabled ? result.config.channelName : undefined);
+    expect(name(parseDiscordSectorSummaryConfig(env, undefined))).toBe(FREE_SECTOR_CHANNEL_NAME);
+    expect(name(parseDiscordSectorSummaryConfig(env, hosted(true)))).toBe("sector-acme-42");
+    expect(name(parseDiscordSectorSummaryConfig({ ...env, DISCORD_SECTOR_CHANNEL_NAME: "the-reach" }, hosted(true)))).toBe("the-reach");
   });
 
   it("never posts a private hosted sector into the community guild", () => {
-    expect(parseDiscordSectorSummaryConfig({ DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111" }, hosted(false))).toBeUndefined();
+    expect(parseDiscordSectorSummaryConfig({ DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111" }, hosted(false))).toMatchObject({ enabled: false, misconfigured: false });
   });
 
-  it("stops the boot on malformed ids or channel names", () => {
-    expect(() => parseDiscordSectorSummaryConfig({ DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "guild" }, undefined)).toThrow();
-    expect(() => parseDiscordSectorSummaryConfig({ DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111", DISCORD_SECTOR_CATEGORY_ID: "x" }, undefined)).toThrow();
-    expect(() => parseDiscordSectorSummaryConfig({ DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111", DISCORD_SECTOR_CHANNEL_NAME: "Free Sector" }, undefined)).toThrow();
+  // Regression: these used to throw at boot, crash-looping the game server over a Discord typo.
+  it("turns itself off on malformed ids or channel names instead of throwing", () => {
+    const base = { DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111" };
+    for (const env of [
+      { ...base, DISCORD_GUILD_ID: "guild" },
+      { ...base, DISCORD_SECTOR_CATEGORY_ID: "<#123456789>" },
+      { ...base, DISCORD_SECTOR_CHANNEL_NAME: "Free Sector" }
+    ]) {
+      expect(parseDiscordSectorSummaryConfig(env, undefined)).toMatchObject({ enabled: false, misconfigured: true });
+    }
+  });
+
+  it("never lets staging fall back to the public sector's channel", () => {
+    const env = { DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111", NODE_ENV: "staging" };
+    expect(parseDiscordSectorSummaryConfig(env, undefined)).toMatchObject({ enabled: false, misconfigured: true });
+    expect(parseDiscordSectorSummaryConfig({ ...env, DISCORD_SECTOR_CHANNEL_NAME: "staging-sector" }, undefined)).toMatchObject({ enabled: true, config: { channelName: "staging-sector" } });
   });
 });
 
@@ -80,6 +93,14 @@ describe("ensureSectorChannel", () => {
     await expect(ensureSectorChannel({ config, fetchImpl })).resolves.toBe("3");
     expect(calls[1]!.body).toMatchObject({ name: "free-sector", type: 0, parent_id: "222222222222" });
   });
+
+  it("keeps posting to the channel after a moderator makes it an Announcement channel", async () => {
+    const { calls, fetchImpl } = fakeFetch({
+      [`GET ${GUILD_CHANNELS}`]: json([{ id: "4", name: "free-sector", type: 5, parent_id: "222222222222" }])
+    });
+    await expect(ensureSectorChannel({ config, fetchImpl })).resolves.toBe("4");
+    expect(calls).toHaveLength(1);
+  });
 });
 
 describe("buildSectorSummaryMessage", () => {
@@ -91,6 +112,8 @@ describe("buildSectorSummaryMessage", () => {
 
   it("escapes House names and never pings", () => {
     expect(escapeDiscordMarkdown("*Alpha* [x](y)")).toBe("\\*Alpha\\* \\[x\\]\\(y\\)");
+    // No channel/role widgets, mentions or bare-URL autolinks from a House name.
+    expect(escapeDiscordMarkdown("<#123> @here https://x.example")).toBe("\\<\\#123\\> \\@here https\\://x.example");
     const startedAt = Date.parse(activity.generatedAt) - 2.5 * DAY_MS;
     const payload = buildSectorSummaryMessage({ activity, startedAt, standings: [{ rank: 2, name: "Beta", score: 80.4 }, { rank: 1, name: "_Alpha_", score: 1234.6 }] });
     expect(payload.allowed_mentions).toEqual({ parse: [] });
@@ -131,6 +154,29 @@ describe("createDiscordSectorSummarySink", () => {
     }
   });
 
+  // Regression: a 503 board (sim mid-restart) was logged as a quiet "no active contest" skip.
+  it("retries an unavailable board and reports a failure, not a skip", async () => {
+    const { calls, fetchImpl } = fakeFetch({ "GET http://127.0.0.1:1/sector/board": json({ ok: false, error: "season unavailable" }, 503) });
+    const error = vi.fn();
+    const info = vi.fn();
+    const sink = createDiscordSectorSummarySink({ config, getBaseUrl: () => "http://127.0.0.1:1", fetchImpl, log: { error, info }, sleep: async () => undefined });
+    await expect(sink(activity)).resolves.toBe("failed");
+    expect(calls).toHaveLength(3);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(info).not.toHaveBeenCalled();
+  });
+
+  it("posts once the board recovers on a retry", async () => {
+    let boardCalls = 0;
+    const { fetchImpl } = fakeFetch({
+      "GET http://127.0.0.1:1/sector/board": () => (++boardCalls === 1 ? json({ ok: false, error: "season unavailable" }, 503)() : board("active")()),
+      [`GET ${GUILD_CHANNELS}`]: json([{ id: "2", name: "free-sector", type: 0, parent_id: "222222222222" }]),
+      "POST https://discord.com/api/v10/channels/2/messages": json({ id: "m1" })
+    });
+    const sink = createDiscordSectorSummarySink({ config, getBaseUrl: () => "http://127.0.0.1:1", fetchImpl, sleep: async () => undefined });
+    await expect(sink(activity)).resolves.toBe("posted");
+  });
+
   it("logs a Discord error without throwing, and never logs the token", async () => {
     const { fetchImpl } = fakeFetch({
       "GET http://127.0.0.1:1/sector/board": board("active"),
@@ -140,6 +186,7 @@ describe("createDiscordSectorSummarySink", () => {
     const sink = createDiscordSectorSummarySink({ config, getBaseUrl: () => "http://127.0.0.1:1", fetchImpl, log: { error } });
     await expect(sink(activity)).resolves.toBe("failed");
     expect(error).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(String((error.mock.calls[0]![0] as { err: unknown }).err))).not.toContain("bot-token");
+    const logged = error.mock.calls[0]![0] as { err: Error };
+    expect(`${JSON.stringify(logged)} ${logged.err.message} ${logged.err.stack ?? ""}`).not.toContain("bot-token");
   });
 });
