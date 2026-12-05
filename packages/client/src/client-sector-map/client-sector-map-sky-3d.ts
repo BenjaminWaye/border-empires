@@ -10,7 +10,10 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  Mesh,
+  MeshBasicMaterial,
   PerspectiveCamera,
+  PlaneGeometry,
   Points,
   PointsMaterial,
   Scene,
@@ -23,12 +26,16 @@ import { galaxyStarPoint } from "@border-empires/shared";
 import { createStarfield } from "../client-space-view/client-space-map-3d/client-space-starfield.js";
 import { skyDustPoints, skyPixelsPerUnit, type SectorMapSky, type SkyFrame } from "./client-sector-map-sky.js";
 
-/** World units per galaxy unit: the disc is 200 across, well inside the starfield's 225–900 shell. */
+/** World units per galaxy unit: the disc is 200 across, well inside the starfield (scaled out by STARFIELD_SCALE). */
 const DISC_RADIUS = 100;
 const FOV_DEGREES = 55;
 /** An unclaimed star's ring, in pixels: small with the whole galaxy in view, a fingertip's target zoomed in. */
 const FREE_RING_MIN_PX = 7;
 const FREE_RING_MAX_PX = 14;
+/** The arms' haze: soft blobs this big in world units (the disc is 200 across), drawn faintly. */
+const HAZE_SIZE = 18;
+const HAZE_OPACITY = 0.1;
+const STARFIELD_SCALE = 3;
 /** On a phone the rings step back so the open sectors lead (UI review 2026-12-05). */
 const NARROW_PX = 600;
 const NARROW_RING_SCALE = 0.7;
@@ -49,25 +56,50 @@ const roundDot = (): Texture | undefined => {
   return new CanvasTexture(canvas);
 };
 
-/** An unclaimed star: a grey ring round a dot, so it reads as a place to take, not as background sky. */
+/** An unclaimed star: a fine ring round a glowing dot, so it reads as a place to take, not as background sky. */
 const openRing = (): Texture | undefined => {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 64;
+  canvas.width = canvas.height = 128;
   const ctx = canvas.getContext("2d");
   if (!ctx) return undefined;
-  ctx.strokeStyle = "rgba(255,255,255,0.95)";
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = "rgba(255,255,255,0.9)";
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.arc(32, 32, 26, 0, Math.PI * 2);
+  ctx.arc(64, 64, 54, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = "rgba(255,255,255,1)";
+  const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 30);
+  glow.addColorStop(0, "rgba(255,255,255,1)");
+  glow.addColorStop(0.45, "rgba(255,255,255,0.85)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(32, 32, 9, 0, Math.PI * 2);
+  ctx.arc(64, 64, 30, 0, Math.PI * 2);
   ctx.fill();
   return new CanvasTexture(canvas);
 };
 
-const cloud = (points: ReadonlyArray<{ x: number; y: number }>, colour: number, size: number, dot: Texture | undefined, additive: boolean): Points => {
+/** A warm glow, for the galaxy's core: brightest in the middle, gone at the edge. */
+const coreGlow = (): Texture | undefined => {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return undefined;
+  const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gradient.addColorStop(0, "rgba(255,240,205,0.95)");
+  gradient.addColorStop(0.12, "rgba(246,210,140,0.55)");
+  gradient.addColorStop(0.4, "rgba(170,120,190,0.16)");
+  gradient.addColorStop(1, "rgba(60,40,110,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 256, 256);
+  return new CanvasTexture(canvas);
+};
+
+/** The core's glow covers this much of the disc's width. */
+const CORE_GLOW_SIZE = 1.1;
+
+type CloudLook = { additive?: boolean; opacity?: number; inWorldUnits?: boolean };
+
+const cloud = (points: ReadonlyArray<{ x: number; y: number }>, colour: number, size: number, dot: Texture | undefined, look: CloudLook = {}): Points => {
   const positions = new Float32Array(points.length * 3);
   points.forEach((point, i) => {
     positions[i * 3] = point.x * DISC_RADIUS;
@@ -77,11 +109,13 @@ const cloud = (points: ReadonlyArray<{ x: number; y: number }>, colour: number, 
   });
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(positions, 3));
-  // Sized in pixels whatever the zoom, so a far star is still a dot and a near one is not a ball.
+  // Stars are sized in pixels whatever the zoom, so a far star is still a dot and a near one is not a ball;
+  // haze is sized in galaxy units, so it zooms with the disc.
   const material = new PointsMaterial({
-    color: new Color(colour), size, sizeAttenuation: false, transparent: true, depthWrite: false,
-    ...(dot ? { map: dot, alphaTest: 0.01 } : {}),
-    ...(additive ? { blending: AdditiveBlending } : {})
+    color: new Color(colour), size, sizeAttenuation: look.inWorldUnits ?? false, transparent: true, depthWrite: false,
+    opacity: look.opacity ?? 1,
+    ...(dot ? { map: dot, alphaTest: 0.003 } : {}),
+    ...(look.additive ? { blending: AdditiveBlending } : {})
   });
   return new Points(geometry, material);
 };
@@ -106,17 +140,28 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const scene = new Scene();
   scene.background = new Color(0x030712);
-  const starfield = createStarfield();
-  scene.add(starfield.group);
   const dot = roundDot();
   const ring = openRing();
-  const dust = cloud(skyDustPoints(), 0x8fa6e6, 2, dot, true);
-  scene.add(dust);
-  const camera = new PerspectiveCamera(FOV_DEGREES, 1, 0.05, 3000);
+  const glow = coreGlow();
+  const starfield = createStarfield(dot ? { dot } : {});
+  // Space View's starfield is a shell 225–900 across; the camera here can rise to about 300, among its nearest
+  // stars, which then drew as big blobs. Pushed out, every one of them is far away.
+  starfield.group.scale.setScalar(STARFIELD_SCALE);
+  scene.add(starfield.group);
+  const dustPoints = skyDustPoints();
+  // Haze along the arms first, then the dust's own fine points over it.
+  const haze = cloud(dustPoints, 0x6c5ad6, HAZE_SIZE, dot, { additive: true, opacity: HAZE_OPACITY, inWorldUnits: true });
+  const dust = cloud(dustPoints, 0x9fb2ee, 2, dot, { additive: true });
+  const coreGeometry = new PlaneGeometry(DISC_RADIUS * 2 * CORE_GLOW_SIZE, DISC_RADIUS * 2 * CORE_GLOW_SIZE);
+  const coreMaterial = new MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, blending: AdditiveBlending, ...(glow ? { map: glow } : { opacity: 0 }) });
+  const core = new Mesh(coreGeometry, coreMaterial);
+  scene.add(haze, core, dust);
+  const camera = new PerspectiveCamera(FOV_DEGREES, 1, 0.05, 950 * STARFIELD_SCALE + 1000);
   camera.up.set(0, 1, 0);
 
   let free: Points | undefined;
   let held: Points | undefined;
+  let heldGlow: Points | undefined;
   let drawnStars: { free: readonly number[]; held: readonly number[] } | undefined;
   let frame: SkyFrame | undefined;
   let pending = 0;
@@ -124,12 +169,16 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
 
   const setStars = (next: SkyFrame): void => {
     if (drawnStars && drawnStars.free === next.free && drawnStars.held === next.held) return;
-    for (const old of [free, held]) if (old) scene.remove(old);
+    for (const old of [free, held, heldGlow]) if (old) scene.remove(old);
     disposeCloud(free);
     disposeCloud(held);
-    held = cloud(next.held.map(galaxyStarPoint), 0xf6e2b4, 4, dot, false);
-    free = cloud(next.free.map(galaxyStarPoint), 0xb8bdcc, FREE_RING_MAX_PX, ring, false);
-    scene.add(held, free);
+    disposeCloud(heldGlow);
+    const heldPoints = next.held.map(galaxyStarPoint);
+    // A taken star burns warm: a bright point inside a soft halo.
+    heldGlow = cloud(heldPoints, 0xf2b860, 12, dot, { additive: true, opacity: 0.16 });
+    held = cloud(heldPoints, 0xfff1d0, 5, dot);
+    free = cloud(next.free.map(galaxyStarPoint), 0xc4cadb, FREE_RING_MAX_PX, ring);
+    scene.add(heldGlow, held, free);
     drawnStars = { free: next.free, held: next.held };
   };
 
@@ -148,6 +197,8 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
     const cx = frame.view.x * DISC_RADIUS;
     const cy = -frame.view.y * DISC_RADIUS;
     // Rings shrink as the map zooms out, so the whole disc does not turn into a carpet of them.
+    // Haze is in galaxy units, so it grows as the map zooms in: fade it, or it floods the close view.
+    (haze.material as PointsMaterial).opacity = HAZE_OPACITY / frame.view.zoom ** 0.75;
     if (free) {
       const material = free.material as PointsMaterial;
       const narrow = width < NARROW_PX;
@@ -162,18 +213,26 @@ export const createSectorMapSky3d = (canvas: HTMLCanvasElement): SectorMapSky | 
 
   return {
     canvas,
-    draw: (next) => {
+    draw: (next, now) => {
       frame = next;
       setStars(next);
-      if (!pending) pending = requestAnimationFrame(render);
+      if (now) {
+        if (pending) cancelAnimationFrame(pending);
+        render();
+      } else if (!pending) pending = requestAnimationFrame(render);
     },
     dispose: () => {
       if (pending) cancelAnimationFrame(pending);
       disposeCloud(free);
       disposeCloud(held);
+      disposeCloud(heldGlow);
       disposeCloud(dust);
+      disposeCloud(haze);
+      coreGeometry.dispose();
+      coreMaterial.dispose();
       dot?.dispose();
       ring?.dispose();
+      glow?.dispose();
       starfield.dispose();
       renderer.dispose();
     }

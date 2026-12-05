@@ -24,7 +24,8 @@ export type SkyFrame = {
 
 export type SectorMapSky = {
   canvas: HTMLCanvasElement;
-  draw: (frame: SkyFrame) => void;
+  /** `now`: render in this call rather than on the next frame (a glide's step, already in a frame). */
+  draw: (frame: SkyFrame, now?: boolean) => void;
   dispose: () => void;
 };
 

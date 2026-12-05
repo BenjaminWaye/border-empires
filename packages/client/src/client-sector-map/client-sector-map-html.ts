@@ -4,6 +4,7 @@
 // new sector can be funded on, and the selected sector's card over the map. Used by the join card (client-sector-map-join.ts) and by the
 // in-game Sectors entry (client-sector-map-overlay.ts).
 import "./client-sector-map.css";
+import "./client-sector-map-controls.css";
 import type { StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import { writeLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
 import { FIT_VIEW, type SectorMapView } from "./client-sector-map-clusters.js";
@@ -52,7 +53,7 @@ export const sectorMapHtml = (input: SectorMapHtmlInput): string => {
       <div class="sector-map" role="group" aria-label="Sector Map" aria-describedby="sector-map-hint">
         <div class="sector-map-sky-slot" data-sector-map-sky aria-hidden="true"></div>
         <span id="sector-map-hint" class="sector-map-hint">Arrow keys move between sectors. Plus and minus zoom. Tap an unclaimed star to fund a sector there.</span>
-        <div class="sector-map-layer" data-sector-map-layer>${sectorMapLayerHtml(layer)}</div>
+        <div class="sector-map-layer" data-sector-map-layer><div class="sector-map-glide" data-sector-map-glide>${sectorMapLayerHtml(layer)}</div></div>
       </div>
       ${ZOOM_BAR_HTML}
       ${sectorMapKeyHtml(rest.canFund)}

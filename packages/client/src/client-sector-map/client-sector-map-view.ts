@@ -18,6 +18,7 @@ import { sectorMapLayerHtml, sectorMapStartView, type SectorMapLayerInput } from
 import { createSectorMapSky2d, type SectorMapSky } from "./client-sector-map-sky.js";
 import { createSectorMapSky3d } from "./client-sector-map-sky-3d.js";
 import { bindSectorMapSheet, resetSectorMapSheet } from "./client-sector-map-sheet.js";
+import { createGlide } from "./client-sector-map-glide.js";
 import { galaxyStarsNow, galaxyStarStates, nearestFreeStar, onGalaxyStars, refreshGalaxyStars, starKey } from "./client-sector-map-stars.js";
 
 const views = new WeakMap<HTMLElement, SectorMapView>();
@@ -167,6 +168,9 @@ const bindPointerZoomAndPan = (map: HTMLElement, box: HTMLElement, host: HTMLEle
  */
 export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: SectorMapViewDeps): void => {
   const layer = screen.querySelector<HTMLElement>("[data-sector-map-layer]");
+  // The markers' own frame inside the layer, which a zoom glides (client-sector-map-glide.ts).
+  const frame = layer?.querySelector<HTMLElement>("[data-sector-map-glide]") ?? layer;
+  const glide = frame ? createGlide(frame) : undefined;
   const map = screen.querySelector<HTMLElement>(".sector-map");
   const marks = (): HTMLElement[] => (layer ? Array.from(layer.querySelectorAll<HTMLElement>("[data-sector-map-mark]")) : []);
   const kept = skies.get(host) ?? { sky: createSky(), unsubscribe: () => undefined };
@@ -180,7 +184,7 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
     if (!layer) return;
     const hadFocus = layer.contains(document.activeElement);
     const marginPercent = sectorMapMarginFor(host);
-    layer.innerHTML = sectorMapLayerHtml({ ...deps.layer, view: sectorMapViewFor(host), boxPx: sectorMapBoxPxFor(host), ...(marginPercent === undefined ? {} : { marginPercent }) });
+    (frame ?? layer).innerHTML = sectorMapLayerHtml({ ...deps.layer, view: sectorMapViewFor(host), boxPx: sectorMapBoxPxFor(host), ...(marginPercent === undefined ? {} : { marginPercent }) });
     // A keyboard player who opened a cluster keeps their place: focus goes to the map's one tab stop.
     if (hadFocus) layer.querySelector<HTMLElement>('[data-sector-map-mark][tabindex="0"]')?.focus();
   };
@@ -193,8 +197,16 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
   });
   refreshGalaxyStars();
   const setView = (view: SectorMapView): void => {
+    glide?.stop();
     views.set(host, clampView(view));
     redraw();
+  };
+  /** A zoom by button, key or cluster: drawn where it ends, then glided there. */
+  const glideTo = (view: SectorMapView): void => {
+    const from = sectorMapViewFor(host);
+    setView(view);
+    glide?.start(from, sectorMapViewFor(host), sectorMapBoxPxFor(host), (shown) =>
+      kept.sky?.draw({ view: shown, boxPx: sectorMapBoxPxFor(host), ...starStates }, true));
   };
   const measure = (): void => {
     const px = layer?.clientWidth ?? 0;
@@ -228,12 +240,12 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
     const selectKey = event.target.closest<HTMLElement>("[data-sector-map-select]")?.dataset.sectorMapSelect;
     if (selectKey !== undefined) return deps.onSelect(selectKey);
     const target = readTarget(event.target.closest<HTMLElement>("[data-sector-map-view]")?.dataset.sectorMapView);
-    if (target) return setView(target);
+    if (target) return glideTo(target);
     const zoom = event.target.closest<HTMLElement>("[data-sector-map-zoom]")?.dataset.sectorMapZoom;
     const view = sectorMapViewFor(host);
-    if (zoom === "in") return setView(zoomView(view, 2));
-    if (zoom === "out") return setView(zoomView(view, 0.5));
-    if (zoom === "fit") return setView(FIT_VIEW);
+    if (zoom === "in") return glideTo(zoomView(view, 2));
+    if (zoom === "out") return glideTo(zoomView(view, 0.5));
+    if (zoom === "fit") return glideTo(FIT_VIEW);
     if (!map?.contains(event.target) || event.target.closest("button")) return;
     const star = starAt(event);
     if (star !== undefined) deps.onSelect(starKey(star));
@@ -248,8 +260,8 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
       if (next) moveFocus(current, next);
       return;
     }
-    if (event.key === "+" || event.key === "=") setView(zoomView(sectorMapViewFor(host), 2));
-    else if (event.key === "-" || event.key === "_") setView(zoomView(sectorMapViewFor(host), 0.5));
+    if (event.key === "+" || event.key === "=") glideTo(zoomView(sectorMapViewFor(host), 2));
+    else if (event.key === "-" || event.key === "_") glideTo(zoomView(sectorMapViewFor(host), 0.5));
   });
   bindSectorMapSheet(host, screen, drawSky);
   bindPointerZoomAndPan(map, layer, host, setView, (moved) => {
@@ -266,4 +278,6 @@ export const bindSectorMapView = (host: HTMLElement, screen: HTMLElement, deps: 
     else measure();
   });
   observer.observe(map);
+  // The box also shrinks when the phone's sheet grows (client-sector-map.css).
+  observer.observe(layer);
 };

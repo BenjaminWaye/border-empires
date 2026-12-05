@@ -148,6 +148,16 @@ scene throughout.
   folds down to its title and buttons ("Show less"). A key under the zoom
   buttons names the shapes; the selected sector is always labelled; on a
   narrow screen (<600px) the unclaimed stars' rings are smaller and fainter.
+- **Look and motion** (owner, 2026-12-05: "make this AAA"). The sky has a
+  warm glow at the core, faint haze along the arms (fading as the map zooms
+  in), a soft halo round each taken star and round background stars, pushed
+  out so none sits near the camera. Every marker is anchored by its middle,
+  so rings are centred on their stars. Zooming by button, key or cluster
+  glides for about a third of a second (`client-sector-map-glide.ts`): the
+  markers are drawn for the end and carried there by one transform, with the
+  sky drawn at each step, so they stay on their stars; none for players who
+  ask for reduced motion. With the phone's sheet open the map box shrinks to
+  the space above it, so "Galaxy" still shows the whole disc.
 - **Not a game-map overlay**, so the AGENTS.md 2D/true-3D rule does not apply;
   the 2D canvas fallback covers devices without WebGL.
 
