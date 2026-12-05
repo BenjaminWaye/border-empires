@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { bindMinimapDrag } from "./client-minimap-drag.js";
+import { bindMinimapDrag, minimapPressPansAtOnce } from "./client-minimap-drag.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 const setup = (overrides: { onTap?: () => void; panOnPress?: () => boolean } = {}) => {
@@ -88,5 +88,25 @@ describe("minimap press", () => {
     mouse("mouseup", 100, 100, window);
     expect(state.camX).not.toBe(-1);
     expect(onTap).not.toHaveBeenCalled();
+  });
+
+  it("pans on a desktop click instead of opening the world map", () => {
+    document.body.classList.remove("hud-v2-compact");
+    const onTap = vi.fn();
+    const { state, mouse } = setup({ onTap, panOnPress: () => minimapPressPansAtOnce(false) });
+    mouse("mousedown", 100, 100);
+    mouse("mouseup", 100, 100, window);
+    expect(state.camX).not.toBe(-1);
+    expect(onTap).not.toHaveBeenCalled();
+  });
+});
+
+describe("minimapPressPansAtOnce", () => {
+  it("pans at once on desktop and in the phone overview, but waits for a tap on the phone's corner minimap", () => {
+    const body = document.createElement("body");
+    expect(minimapPressPansAtOnce(false, body)).toBe(true);
+    body.classList.add("hud-v2-compact");
+    expect(minimapPressPansAtOnce(false, body)).toBe(false);
+    expect(minimapPressPansAtOnce(true, body)).toBe(true);
   });
 });

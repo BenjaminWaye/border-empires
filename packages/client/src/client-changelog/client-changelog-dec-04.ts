@@ -150,5 +150,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The 3D map draws about 60 evenly spaced frames a second while you pan, zoom or point",
       "It drops to about 30 when the view is still"
     ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796501184704,
+    title: "Click around the minimap",
+    why: "On desktop a click on the minimap opened the world map, so you could not just click a spot to look there.",
+    changes: [
+      "On desktop a click on the minimap moves the view there; drag to sweep across",
+      "On a phone a tap still opens the world map"
+    ]
   }
 ];

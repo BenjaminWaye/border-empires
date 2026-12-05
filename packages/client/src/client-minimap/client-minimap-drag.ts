@@ -11,9 +11,10 @@ import type { ClientState } from "../client-state/client-state.js";
 // a self-contained chunk that could move without touching call sites'
 // behavior.
 //
-// A tap on the corner minimap opens the world map (`onTap`, client-world-map.ts); dragging on it pans the view.
-// A press on a relic's box still jumps to the relic at once. In the phone map overview (`panOnPress`), where the
-// minimap fills the screen, a press pans straight away as before and the overview then closes.
+// On desktop a click on the minimap pans the view there at once, so the player can click around on it. On a phone
+// a tap on the corner minimap opens the world map (`onTap`, client-world-map.ts) and dragging on it pans; in the
+// phone map overview, where the minimap fills the screen, a press pans straight away and the overview then closes
+// (`panOnPress`, see minimapPressPansAtOnce). A press on a relic's box jumps to the relic either way.
 
 export type MinimapDragDeps = {
   miniMapEl: HTMLElement;
@@ -26,6 +27,15 @@ export type MinimapDragDeps = {
   /** True while a press must pan at once instead of waiting to see a tap or a drag (the phone map overview). */
   panOnPress?: () => boolean;
 };
+
+/**
+ * Whether a press on the minimap pans at once instead of waiting to see a tap (world map) or a drag: always on
+ * desktop, and in the phone map overview. Only the phone's corner minimap keeps tap-to-open-the-world-map.
+ */
+export const minimapPressPansAtOnce = (
+  overviewOpen: boolean,
+  body: HTMLElement | undefined = typeof document === "undefined" ? undefined : document.body
+): boolean => overviewOpen || !body?.classList.contains("hud-v2-compact");
 
 /** Pointer travel in px under which a press and release count as a tap, not a drag. */
 export const MINIMAP_TAP_SLOP_PX = 6;
