@@ -153,6 +153,48 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.05",
+    createdAt: 1796500519652,
+    title: "Fortification Patterns builds Forts without the Titanium Forge Module",
+    why: "The Bastion II card promised Forts without the Titanium Forge Module, but Forts still needed the module installed on an AFC.",
+    changes: [
+      "With Fortification Patterns, the Fort tier opens with no Titanium Forge Module researched or installed",
+      "Titanium and Thunder Bastions still need their own tech, researched or installed",
+      "AI Houses with Fortification Patterns now build Forts too"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796500742737,
+    title: "Garrison + build no longer gets stuck after a server update",
+    why: "A garrison + build could lose its garrison, for example in a server update. The tile then stayed on \"Build already queued\" until a reload: the build never started, it could not be cancelled, and no other build was allowed there.",
+    changes: [
+      "A garrison + build whose garrison has not started after 30 seconds is cleared, with a note in the feed",
+      "The tile then takes builds again"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796502444872,
+    title: "Hills sit smoothly in the fog",
+    why: "Remembered hills under the 3D fog showed as flat patches with hard outlines wherever they rose through the mist.",
+    changes: [
+      "Hill tops in fogged land blend into the mist around them",
+      "No more pale and dark outlines round hills in remembered land"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796504570778,
+    title: "Held charges stand out",
+    why: "It was hard to tell which charges you were holding, and the charge you did not keep stayed in the deck after the choice closed.",
+    changes: [
+      "A held charge is stamped Held and its card glows green; a broken one is stamped Broken until you retake it",
+      "Your profile and the card say Broken, not Lost, for a charge you can still retake",
+      "The charge you did not keep leaves the deck once the choice closes"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
     createdAt: 1796504494745,
     title: "The fog remembers after a restart",
     why: "After a server update, farmland, structures and waystations you had already seen disappeared from the fog until you looked at them again.",

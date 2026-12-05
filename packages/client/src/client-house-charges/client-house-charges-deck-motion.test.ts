@@ -111,10 +111,10 @@ describe("Show on map fold", () => {
 
     foldHouseChargeCards(panel, "a");
     const copies = document.querySelectorAll<HTMLElement>(".hcd-fold-layer .hcd-card.is-folding");
-    expect(copies).toHaveLength(3);
+    expect(copies).toHaveLength(2);
     expect(copies[copies.length - 1]!.querySelector(".hc-name")?.textContent).toBe("Charge a");
     expect(document.querySelector(".hcd-fold-layer [data-house-charge-jump], .hcd-fold-layer [data-house-charge-pick]")).toBeNull();
-    expect(panel.querySelectorAll(".hcd-card")).toHaveLength(3);
+    expect(panel.querySelectorAll(".hcd-card")).toHaveLength(2);
     finishers.forEach((finish) => finish());
     expect(document.querySelector(".hcd-fold-layer")).toBeNull();
     delete (Element.prototype as unknown as { animate?: unknown }).animate;
