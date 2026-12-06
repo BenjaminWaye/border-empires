@@ -367,6 +367,7 @@ export const buildPlayerSubscriptionSnapshot = (
               const tile = tileByKey.get(key);
               return tile ? { afc: Boolean(tile.afcJson), naturalWonder: Boolean(tile.naturalWonderJson) } : undefined;
             } }) } : {}),
+            ...(livePlayer.afcCampaign ? { afcCampaign: structuredClone(livePlayer.afcCampaign) } : {}),
             weaponsFactoryCounts,
             mods: liveProgressionPlayer ? recomputeMods(liveProgressionPlayer) : { attack: 1, defense: 1, income: 1, vision: 1 },
             modBreakdown: liveProgressionPlayer

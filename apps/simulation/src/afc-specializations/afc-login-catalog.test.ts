@@ -46,3 +46,22 @@ for (const mode of ["sync", "async"] as const) {
     });
   });
 }
+
+describe("login AFC campaign state", () => {
+  it("carries spent once-per-campaign grants to a reconnecting client, and keeps them current", async () => {
+    const { applyPlayerMessageToSnapshot } = await import("@border-empires/sim-protocol");
+    const runtime = new SimulationRuntime({
+      now: () => 1000,
+      initialPlayers: new Map([[playerId, buildPlayer(playerId, {
+        afcUpgradeRuleset: "afc-v1", domainIds: new Set(["afc-dominion-3"]), afcCampaign: { callDownsUsed: 1, freeFortsUsed: 1 }
+      })]]),
+      initialState: { tiles: [{ x: 5, y: 5, terrain: "LAND", ownerId: playerId, ownershipState: "SETTLED", afc: { ownerId: playerId, status: "active", modules: [] } }], activeLocks: [] }
+    });
+    const subscription = buildPlayerSubscriptionSnapshot(playerId, runtime.exportVisibleStateForPlayer(playerId), { tilesAlreadyVisible: true });
+    const init = buildGatewayInitPayload({ playerId, playerName: "Player" }, subscription, "default");
+    // Without it a reload re-offered the spent Orbital Drop call-down, which the simulation then refused.
+    expect(init.player.afcCampaign).toMatchObject({ callDownsUsed: 1, freeFortsUsed: 1 });
+    const merged = applyPlayerMessageToSnapshot(subscription, { type: "DOMAIN_UPDATE", afcCampaign: { callDownsUsed: 2 } });
+    expect(buildGatewayInitPayload({ playerId, playerName: "Player" }, merged, "default").player.afcCampaign).toEqual({ callDownsUsed: 2 });
+  });
+});

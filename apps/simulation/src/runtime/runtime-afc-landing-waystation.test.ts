@@ -44,9 +44,9 @@ describe("AFC landing next to waystations", () => {
     expect(tiles.some((tile) => tile.ownerId === undefined && tile.waystationJson !== undefined)).toBe(true);
   });
 
-  it("covers a Dominion III landing's radius-4 reach", () => {
+  it("gives a Dominion III landing no extra reach (Orbital Drop Clearance replaced it)", () => {
     const { tiles, afc, owned } = land(buildPlayer("newcomer", { domainIds: new Set<string>(["afc-dominion-3"]) }));
-    expect(owned.some((tile) => Math.max(Math.abs(tile.x - afc.x), Math.abs(tile.y - afc.y)) === 4)).toBe(true);
+    expect(owned.some((tile) => Math.max(Math.abs(tile.x - afc.x), Math.abs(tile.y - afc.y)) === 4)).toBe(false);
     expect(tiles.filter((tile) => isActivated(tile.waystationJson))).toEqual([]);
   });
 

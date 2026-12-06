@@ -52,6 +52,7 @@ export const laneForCommand = (command: Pick<CommandEnvelope, "type" | "sessionI
     case "REMOVE_MOUNTAIN":
     case "RETORT_RECAST":
     case "BUILD_AFC":
+    case "CALL_DOWN_AFC":
     case "REDEPLOY_AFC_MODULE":
     case "SKY_DOCK_BOMBARD":
     case "IMPERIAL_EXCHANGE_LEVY":

@@ -8,7 +8,6 @@ import { slotWaiversForPlayer } from "../tech-domain-bridge/slot-waivers.js";
 import { resourceSlotDemandForPlayer } from "../resource-slot-view/resource-slot-view.js";
 import { firstThreeTownKeysForPlayer } from "../economy-network/economy-network-first-three-towns.js";
 import { townGoldPerMinuteForPlayer } from "../player-update-economy/player-update-economy.js";
-import { withAfcReachRadii } from "../runtime/runtime-reach-anchors.js";
 import { structureManpowerCostForPlayer } from "../structure-manpower-cost/structure-manpower-cost.js";
 
 const player = (id: string, domains: string[] = []) => ({ ...createHumanRuntimePlayer(id), afcUpgradeRuleset: "afc-v1" as const, domainIds: new Set(domains) });
@@ -70,13 +69,6 @@ describe("AFC passive effects change authoritative numbers", () => {
     expect(manufactoryGoldProductionMultiplier(1, true, 2)).toBeCloseTo(1.6);
     expect(manufactoryGoldProductionMultiplier(2, true, 2)).toBeCloseTo(2.2);
     expect(manufactoryGoldProductionMultiplier(1, false, 2)).toBeCloseTo(1.1);
-  });
-  it("extends existing town anchors without changing dock or outpost radius", () => {
-    const actor = player("p", ["afc-dominion-2", "afc-dominion-3"]);
-    const anchors = withAfcReachRadii((["TOWN", "DOCK", "OUTPOST"] as const).map(kind => ({ kind, x: 1, y: 1, ownerId: "p", activatedAt: 0 })), new Map([["p", actor]]));
-    expect(anchors[0]?.radiusOverride).toBe(4);
-    expect(anchors[1]?.radiusOverride).toBeUndefined();
-    expect(anchors[2]?.radiusOverride).toBeUndefined();
   });
   it("waives only the earliest qualifying tower's CRYSTAL demand", () => {
     const actor = player("p", ["afc-oracle-1"]);

@@ -25,11 +25,13 @@ export interface AfcClientState {
   forcedTruceCooldownUntil: number;
   hijackReadyAt: number;
   freeFortsUsed: number;
+  /** Orbital Drop Clearance: free AFCs already called down (afcCampaign.callDownsUsed). */
+  callDownsUsed: number;
   afcHijacks: AfcHijackView[];
   afcHijackOutcomes: AfcHijackOutcomeView[];
   afcBreakthroughs: AfcBreakthroughView[];
 }
-export const createInitialAfcState = (): AfcClientState => ({ afcRecovery: undefined, afcRecoveryPopupOpen: false, afcRecoveryDismissedKey: "", afcUpgradeRuleset: undefined, afcUpgradeInstallAllowed: undefined, afcInstallationOutcome: "", afcInstallationPreviews: {}, forcedTruceCooldownUntil: 0, hijackReadyAt: 0, freeFortsUsed: 0, afcHijacks: [], afcHijackOutcomes: [], afcBreakthroughs: [] });
+export const createInitialAfcState = (): AfcClientState => ({ afcRecovery: undefined, afcRecoveryPopupOpen: false, afcRecoveryDismissedKey: "", afcUpgradeRuleset: undefined, afcUpgradeInstallAllowed: undefined, afcInstallationOutcome: "", afcInstallationPreviews: {}, forcedTruceCooldownUntil: 0, hijackReadyAt: 0, freeFortsUsed: 0, callDownsUsed: 0, afcHijacks: [], afcHijackOutcomes: [], afcBreakthroughs: [] });
 const object = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
 /** A landless update without a cause (older server, or nobody known) replaces any earlier one with an empty cause. */
 const parseLandlessCause = (value: unknown): LandlessCause => {
@@ -61,6 +63,7 @@ export function applyAfcStateMessage(state: Partial<AfcClientState>, payload: Re
   if (object(payload.afcCampaign)) {
     if (typeof payload.afcCampaign.hijackReadyAt === "number") state.hijackReadyAt = payload.afcCampaign.hijackReadyAt;
     if (typeof payload.afcCampaign.freeFortsUsed === "number") state.freeFortsUsed = payload.afcCampaign.freeFortsUsed;
+    if (typeof payload.afcCampaign.callDownsUsed === "number") state.callDownsUsed = payload.afcCampaign.callDownsUsed;
   }
   applyAfcHijackMessage(state, payload);
   if (object(payload.afcInstallationPreviews)) state.afcInstallationPreviews = Object.fromEntries(Object.entries(payload.afcInstallationPreviews).filter((entry): entry is [string, string] => typeof entry[1] === "string").slice(0, 2));

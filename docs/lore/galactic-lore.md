@@ -497,6 +497,12 @@ hold the landing site until delivery. The replacement comes at one fixed
 price, however many AFCs the world has already lost (changed 2026-11-23; it
 used to rise with every loss). A cancelled landing is refunded.
 
+A Dominion House may hold an **orbital drop clearance** (added 2026-12-06): the
+Court licenses one more AFC delivery for the campaign, free, landed at once on
+any ground the expedition has surveyed, even if it is no longer watching it. The
+landing still needs open, unclaimed ground; a clearance never lets an AFC seize
+another House's land.
+
 A House may instead **withdraw and redeploy**: give up its territory, reserves
 and treasury here and land fresh elsewhere on the same world, keeping its
 knowledge.

@@ -33,13 +33,13 @@ export const AFC_DOMINION = [
     "id": "afc-dominion-3",
     "tier": 3,
     "branch": "dominion",
-    "name": "Provincial Survey Array",
-    "description": "Existing and new towns administer land up to 4 tiles away instead of 3. Survey and dispatch equipment extend each town’s reach.",
-    "mechanicalSummary": "Town reach: 3 → 4 tiles.",
-    "category": "ongoing",
+    "name": "Orbital Drop Clearance",
+    "description": "Call down one free AFC on any land you have explored, visible or fogged, never unexplored. It needs empty land with a clear 3×3 footprint and no rival land under it, and lands at once. The Court clears one more orbital delivery for the expedition.",
+    "mechanicalSummary": "One free AFC, dropped on any explored land.",
+    "category": "active",
     "requiresTechId": "",
     "effects": {
-      "townReachRadiusBonus": 1
+      "afcCallDownCharges": 1
     }
   },
   {

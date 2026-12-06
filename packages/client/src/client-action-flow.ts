@@ -1206,7 +1206,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
       hideTileActionMenu();
       return;
     }
-    if (handleAfcTileAction({ actionId, selected, sendGameMessage, hideMenu: hideTileActionMenu, armAfcLanding: () => { state.buildingPlacement = { active: true, structureType: "AFC", x: selected.x, y: selected.y }; renderPlacementOverlay(); renderHud(); } })) return;
+    if (handleAfcTileAction({ actionId, selected, sendGameMessage, hideMenu: hideTileActionMenu, armAfcLanding: (structureType) => { state.buildingPlacement = { active: true, structureType, x: selected.x, y: selected.y }; renderPlacementOverlay(); renderHud(); } })) return;
     if (handleTownPlotAction(actionId, selected, { state, sendGameMessage, requestSettlement, now: Date.now() })) return hideTileActionMenu(); // growth + "Garrison N plots"
     if (handleGenericBuildAction({ actionId, selected, handleBuildAction, pushFeed, hideMenu: hideTileActionMenu, state, viewForTile: tileMenuViewForTile, queueDevelopmentAction, renderPlacementOverlay: () => { renderPlacementOverlay(); renderHud(); } })) return;
     if (actionId === "upgrade_umbrite_works" || actionId === "upgrade_titanium_works" || actionId === "upgrade_aether_condenser" || actionId === "enable_converter_structure" || actionId === "disable_converter_structure" || actionId === "set_converter_structure_mode" || actionId === "enable_observatory" || actionId === "disable_observatory" || actionId === "cancel_siphon") {
