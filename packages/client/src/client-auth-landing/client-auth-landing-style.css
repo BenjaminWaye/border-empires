@@ -206,6 +206,8 @@ html[data-native-app="true"] .auth-panel[data-mode="login"][data-step="title"] .
     margin-top: 0;
   }
 
+  .auth-landing-pitch { max-width: 46ch; }
+
   .auth-landing-points {
     max-width: none;
     grid-template-columns: repeat(3, 1fr);

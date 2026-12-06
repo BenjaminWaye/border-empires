@@ -16,7 +16,8 @@ opens straight on the provider list. The "sent" (magic link) and "setup"
 
 - Code: `packages/client/src/client-auth-landing/` (markup, step switching,
   map model and canvas painter, styles).
-- Copy follows `gdd.md` §1–2 and §8. Change it there first.
+- The pitch line is the owner's wording (2026-12-06). The three points and
+  "Free to play" follow `gdd.md` §1–2 and §8.
 - The backdrop runs only while the overlay shows the login panel and the
   tab is visible. With reduced motion it draws one finished map.
 - Short phones (≤ 640px tall) drop the three points so both buttons fit.
