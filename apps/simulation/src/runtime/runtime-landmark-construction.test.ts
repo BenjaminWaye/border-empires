@@ -8,7 +8,7 @@ const land = (x: number, y: number) => ({
 });
 
 describe("landmark construction footprints", () => {
-  it("rejects forts on AFCs and relics and on their diagonal neighbors, but allows one just outside", async () => {
+  it("rejects forts on relics and their diagonal neighbors, puts one aimed at an AFC site on the AFC, and allows one just outside", async () => {
     vi.useFakeTimers();
     try {
       const runtime = new SimulationRuntime({
@@ -23,7 +23,8 @@ describe("landmark construction footprints", () => {
             land(12, 11),
             { ...land(16, 16), naturalWonder: createRelicState("WARPRESS") },
             land(15, 15),
-            { ...land(20, 20), resource: "TITANIUM" }
+            { ...land(20, 20), resource: "TITANIUM" },
+            { ...land(22, 20), resource: "TITANIUM" }
           ],
           activeLocks: []
         }
@@ -32,13 +33,13 @@ describe("landmark construction footprints", () => {
       runtime.submitCommand({
         commandId: "queued-fort", sessionId: "session-1", playerId: "player-1", clientSeq: 1,
         issuedAt: 1_000, type: "DEV_QUEUE_ENQUEUE",
-        payloadJson: JSON.stringify({ x: 11, y: 11, tileKey: "11,11", kind: "BUILD", structureType: "FORT" })
+        payloadJson: JSON.stringify({ x: 15, y: 15, tileKey: "15,15", kind: "BUILD", structureType: "FORT" })
       });
       await Promise.resolve();
       expect(events).toContainEqual(expect.objectContaining({
         eventType: "COMMAND_REJECTED", commandId: "queued-fort", code: "BUILD_INVALID"
       }));
-      const cases = [[10, 10, "AFC"], [11, 11, "AFC"], [16, 16, "relic"], [15, 15, "relic"], [12, 11, undefined]] as const;
+      const cases = [[11, 11, undefined], [16, 16, "relic"], [15, 15, "relic"], [12, 11, undefined]] as const;
       for (const [i, [x, y, landmark]] of cases.entries()) {
         const commandId = `fort-${i}`;
         runtime.submitCommand({
@@ -50,7 +51,8 @@ describe("landmark construction footprints", () => {
         if (landmark) expect(rejection).toMatchObject({ code: "BUILD_INVALID", message: expect.stringContaining(`${landmark} footprint`) });
         else expect(rejection).toBeUndefined();
       }
-      expect(runtime.exportState().tiles.filter(tile => tile.fortJson).map(tile => [tile.x, tile.y])).toEqual([[12, 11]]);
+      const forts = runtime.exportState().tiles.filter(tile => tile.fortJson).map(tile => `${tile.x},${tile.y}`);
+      expect(forts.sort()).toEqual(["10,10", "12,11"]);
     } finally {
       vi.useRealTimers();
     }
