@@ -221,6 +221,19 @@ per-tile distance surcharge and halves garrison manpower (`settleManpowerCost` o
 PLAYER_UPDATE). Relay Fabrication Line makes Relays instant with ten FOOD-free;
 Universal Fabrication Line makes every non-monument build instant. Colonial Charter
 delivers one free active Incubation Engine per garrisoned town (15s sweep).
+Orbital Drop Clearance (Dominion III, owner 2026-12-06) gives one free AFC per campaign,
+called down from the tile menu (`call_down_afc` → `CALL_DOWN_AFC`) on land the House
+has explored (`ExploredTilesStore`; fogged counts, unexplored never): empty LAND,
+neutral or its own, a clear 3×3 footprint with no other House's plain land, not locked,
+mid-settle or in a capture hold. The shared rule is `afcCallDownSiteProblem`
+(`packages/shared/src/afc-landing-site/afc-call-down-site.ts`); the simulation re-checks it on
+the real world, so a stale fogged guess is refused with the reason. It lands at once
+the way a spawn does (`apps/simulation/src/afc-call-down/`) and spends
+`afcCampaign.callDownsUsed`; a replacement already on order is refunded by the delivery
+ticker. A landless House must redeploy first. Placement previews the 3×3 footprint in
+both renderers, on fogged ground too. Counters `callDownsLanded`/`callDownsRejected`
+ride `simAfcState`. AI Houses do not use it yet. It replaced Provincial Survey Array
+(town reach 3 → 4), so no AFC upgrade changes reach radius any more.
 Metropolitan Concession lowers its holder's Economic Hegemony lead to 20%.
 
 Suppression lasts 5 minutes and spends one of the casting tower's shots. Resonance
