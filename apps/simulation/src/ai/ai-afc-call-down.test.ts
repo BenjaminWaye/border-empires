@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { afcCampaignGuardCounters } from "../afc-specializations/afc-diagnostics.js";
 import { CombatLockIndex } from "../combat-lock-index/combat-lock-index.js";
 import { ExploredTilesStore } from "../explored-tiles/explored-tiles-store.js";
 import { createEmptyPlayerRuntimeSummary } from "../player-runtime-summary.js";
@@ -103,8 +104,14 @@ const plannerFixture = (options: { width: number; height: number; owned: (x: num
     const site = command ? JSON.parse(command.payloadJson) as { x: number; y: number } : undefined;
     return { command, site, readsPerPass };
   };
-  return { tiles, summary, plan };
+  const pass = () => planAiAfcCallDown(context, player);
+  return { tiles, summary, plan, pass };
 };
+
+/** Strip y 10..12. West of x=30 the sea closes in (sites score 20); east, rival posts dot rows 5 and 17 (sites score 22-23).
+ * Sea past both ends, so no site scores a perfect 25 and every choice needs a full rotation. */
+const stripFixture = () => plannerFixture({ width: 60, height: 30, owned: (x, y) => x >= 10 && x <= 50 && y >= 10 && y <= 12,
+  terrain: (x, y) => x < 8 || x > 52 || (x < 30 && (y <= 5 || y >= 17)) ? "SEA" : "LAND", rival: (x, y) => x >= 30 && x % 2 === 0 && (y === 5 || y === 17) });
 
 describe("planAiAfcCallDown scan", () => {
   it("stays inside its per-pass read budget when no site ends the scan early", () => {
@@ -130,12 +137,39 @@ describe("planAiAfcCallDown scan", () => {
   });
 
   it("keeps the best site across passes instead of spending the charge on the first window", () => {
-    // Strip y 10..12. West of x=30 the sea closes in (sites score 20, nothing past x<8); east, rival posts dot rows 5 and 17 (sites score 22-23).
-    const f = plannerFixture({ width: 60, height: 30, owned: (x, y) => x >= 10 && x <= 50 && y >= 10 && y <= 12,
-      terrain: (x, y) => x < 8 || (x < 30 && (y <= 5 || y >= 17)) ? "SEA" : "LAND", rival: (x, y) => x >= 30 && x % 2 === 0 && (y === 5 || y === 17) });
+    const f = stripFixture();
     const { site, readsPerPass } = f.plan();
     expect(readsPerPass.length).toBeGreaterThan(1);
     expect(site!.x).toBeGreaterThanOrEqual(30);
+  });
+
+  it("re-checks the kept site before spending the charge and starts over when the AI has since taken it", () => {
+    const f = stripFixture();
+    expect(f.pass()).toBeUndefined();
+    const kept = f.summary.afcCallDownSiteScan!.best!;
+    kept.score = 25; // nothing later in the rotation beats it, so it is the site the re-check sees
+    // Ordinary expansion settles the kept site before the rotation finishes.
+    f.tiles.set(`${kept.x},${kept.y}`, { x: kept.x, y: kept.y, terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED" });
+    const staleBefore = afcCampaignGuardCounters.aiCallDownSitesWentStale;
+    const issuedBefore = afcCampaignGuardCounters.aiCallDownsIssued;
+    const { site } = f.plan();
+    expect(afcCampaignGuardCounters.aiCallDownSitesWentStale).toBe(staleBefore + 1);
+    expect(afcCampaignGuardCounters.aiCallDownsIssued).toBe(issuedBefore + 1);
+    expect(site).toBeDefined();
+    expect(site).not.toEqual({ x: kept.x, y: kept.y });
+    expect(f.tiles.get(`${site!.x},${site!.y}`)?.ownerId).toBeUndefined();
+  });
+
+  it("finishes a rotation even while the territory keeps growing at the iterator's tail", () => {
+    const f = stripFixture();
+    let command;
+    let added = 0;
+    for (let pass = 0; pass < 10 && !command; pass++) {
+      command = f.pass();
+      // Faster than the scan can visit: 1,000 new keys a pass (ids only, as fresh claims would be).
+      for (let i = 0; i < 1_000; i++) f.summary.territoryTileKeys.add(`grown-${added++}`);
+    }
+    expect(command).toMatchObject({ type: "CALL_DOWN_AFC" });
   });
 
   it("only lands on explored land, even when better ground lies unexplored", () => {

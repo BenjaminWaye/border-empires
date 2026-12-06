@@ -73,15 +73,18 @@ export function planAiAfcCallDown(context: AiAfcCallDownContext, player: DomainP
   if (!player.isAi || player.id.startsWith("barbarian-") || !aiHasAfcCallDownCharge(player)) return undefined;
   const summary = context.summaryForPlayer(player.id);
   if (summary.territoryTileKeys.size === 0) return undefined;
-  const scan = summary.afcCallDownSiteScan ??= { cursor: summary.territoryTileKeys.values() };
+  // A rotation covers the territory as it stood when the scan began: keys added mid-scan land at the
+  // iterator's tail, and a fast-growing House would otherwise never finish a rotation.
+  const scan = summary.afcCallDownSiteScan ??= { cursor: summary.territoryTileKeys.values(), remaining: summary.territoryTileKeys.size };
   const seen = new Set<string>();
   let rotationDone = false;
   let borderProbed = 0;
   scan: for (let visited = 0; visited < AFC_CALL_DOWN_ORIGIN_VISIT_LIMIT && borderProbed < AFC_CALL_DOWN_BORDER_PROBE_LIMIT; visited++) {
-    const next = scan.cursor.next();
-    if (next.done) { rotationDone = true; break; }
+    const next = scan.remaining > 0 ? scan.cursor.next() : undefined;
+    if (!next || next.done) { rotationDone = true; break; }
+    scan.remaining--;
     const origin = context.tiles.get(next.value);
-    if (!origin || !isBorderTile(context, player.id, origin.x, origin.y)) continue;
+    if (origin?.ownerId !== player.id || !isBorderTile(context, player.id, origin.x, origin.y)) continue;
     borderProbed++;
     for (const [dx, dy] of AFC_CALL_DOWN_PROBE_OFFSETS) {
       const x = wrapX(origin.x + dx, WORLD_WIDTH), y = wrapY(origin.y + dy, WORLD_HEIGHT);
@@ -98,7 +101,8 @@ export function planAiAfcCallDown(context: AiAfcCallDownContext, player: DomainP
   const best = scan.best;
   delete summary.afcCallDownSiteScan;
   // The best site may be from an earlier pass: re-check it against today's world before spending the charge.
-  if (!best || siteProblem(context, player.id, best.x, best.y)) { afcCampaignGuardCounters.aiCallDownScansWithoutSite += 1; return undefined; }
+  if (!best) { afcCampaignGuardCounters.aiCallDownScansWithoutSite += 1; return undefined; }
+  if (tileAt(context, best.x, best.y)?.ownerId || siteProblem(context, player.id, best.x, best.y)) { afcCampaignGuardCounters.aiCallDownSitesWentStale += 1; return undefined; }
   afcCampaignGuardCounters.aiCallDownsIssued += 1;
   const now = context.now();
   return { commandId: `ai-runtime:afc-call-down:${player.id}:${now}`, playerId: player.id, type: "CALL_DOWN_AFC", payloadJson: JSON.stringify({ x: best.x, y: best.y }), clientSeq: 0, sessionId: "ai-runtime:afc-call-down", issuedAt: now };

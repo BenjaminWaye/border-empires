@@ -20,6 +20,10 @@ export function createAfcRecoveryTicker(contextFor: () => RuntimeStructureComman
         callDownContext ??= callDownContextFor();
         const callDown = planAiAfcCallDown(callDownContext, player);
         if (callDown) handleCallDownAfcCommand(callDownContext, callDown);
+      } else if (player.isAi) {
+        // The charge is spent or gone: drop any half-finished site scan.
+        const summary = context.summaryForPlayer?.(player.id);
+        if (summary?.afcCallDownSiteScan) delete summary.afcCallDownSiteScan;
       }
       const command = planAiAfcReplacement(context, player);
       if (command) handleBuildStructureCommand(context, command);
