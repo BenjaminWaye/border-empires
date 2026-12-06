@@ -125,12 +125,12 @@ describe("computeToughestTarget24h", () => {
       loss({ defenderId: "p2", manpowerLoss: 15, attackerWon: false }),
       loss({ defenderId: "p4", manpowerLoss: 5 })
     ];
-    expect(computeToughestTarget24h(log)).toEqual({ defenderId: "p2", manpowerSpentAgainst: 25, garrisonAssaultsRepelled: 0, garrisonTilesLost: 0 });
+    expect(computeToughestTarget24h(log)).toEqual({ defenderId: "p2", manpowerSpentAgainst: 25, garrisonAssaultsRepelled: 0, garrisonAssaultsBreached: 0 });
   });
 
   it("does not count attacks on unclaimed land toward any defender", () => {
     const log = [loss({ defenderId: undefined, manpowerLoss: 500 }), loss({ defenderId: "p2", manpowerLoss: 5 })];
-    expect(computeToughestTarget24h(log)).toEqual({ defenderId: "p2", manpowerSpentAgainst: 5, garrisonAssaultsRepelled: 0, garrisonTilesLost: 0 });
+    expect(computeToughestTarget24h(log)).toEqual({ defenderId: "p2", manpowerSpentAgainst: 5, garrisonAssaultsRepelled: 0, garrisonAssaultsBreached: 0 });
   });
 
   it("returns null when every attack in the log was on unclaimed land", () => {
@@ -146,7 +146,7 @@ describe("computeToughestTarget24h", () => {
       loss({ attackerId: "barbarian-1", defenderId: "p1", manpowerLoss: 900 }),
       loss({ attackerId: "p1", defenderId: "p2", manpowerLoss: 5 })
     ];
-    expect(computeToughestTarget24h(log, "barbarian-1")).toEqual({ defenderId: "p2", manpowerSpentAgainst: 5, garrisonAssaultsRepelled: 0, garrisonTilesLost: 0 });
+    expect(computeToughestTarget24h(log, "barbarian-1")).toEqual({ defenderId: "p2", manpowerSpentAgainst: 5, garrisonAssaultsRepelled: 0, garrisonAssaultsBreached: 0 });
   });
 
   it("returns null when every attack in the log involves the excluded barbarian id", () => {
@@ -170,7 +170,7 @@ describe("computeToughestTarget24h", () => {
       defenderId: "p2",
       manpowerSpentAgainst: 60,
       garrisonAssaultsRepelled: 2,
-      garrisonTilesLost: 1
+      garrisonAssaultsBreached: 1
     });
   });
 });

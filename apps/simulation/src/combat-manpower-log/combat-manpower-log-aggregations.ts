@@ -80,8 +80,10 @@ export const computeToughestTarget24h = (
     if (loss.defenderId === excludeBarbarianId || loss.attackerId === excludeBarbarianId) continue;
     const entry = byDefender.get(loss.defenderId) ?? { spent: 0, repelled: 0, lost: 0 };
     entry.spent += loss.manpowerLoss;
-    // A defence is judged by its garrisons (owner, 2026-12-06): frontier has
-    // no defence to speak of, so only assaults on SETTLED tiles count here.
+    // A defence is judged by its garrisons (owner, 2026-12-06), so only
+    // assaults on SETTLED tiles count here. These are assaults, not tiles: a
+    // won assault can also take neighbours (Breakthrough) that never reach
+    // this log.
     if (loss.targetWasSettled) {
       if (loss.attackerWon) entry.lost += 1;
       else entry.repelled += 1;
@@ -97,7 +99,7 @@ export const computeToughestTarget24h = (
         defenderId: best.defenderId,
         manpowerSpentAgainst: Math.round(best.spent),
         garrisonAssaultsRepelled: best.repelled,
-        garrisonTilesLost: best.lost
+        garrisonAssaultsBreached: best.lost
       }
     : null;
 };

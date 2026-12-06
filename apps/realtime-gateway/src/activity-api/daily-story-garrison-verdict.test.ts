@@ -12,7 +12,7 @@ const whitlock = (repelled: number, lost: number) => ({
   defenderName: "House Whitlock",
   manpowerSpentAgainst: 5060,
   garrisonAssaultsRepelled: repelled,
-  garrisonTilesLost: lost
+  garrisonAssaultsBreached: lost
 });
 
 // Lost 187 tiles gross, a fifth of the realm: the old rule said Under Siege.
@@ -21,26 +21,37 @@ const heavyFrontierLoss = [
 ];
 
 describe("buildToughestTarget garrison verdict", () => {
-  it("holds the line when only frontier fell, however many tiles that was", () => {
+  it("holds the line when no garrison was breached, however much frontier fell", () => {
     const event = buildToughestTarget(whitlock(0, 0), heavyFrontierLoss, "whitlock");
     expect(event?.headline).toBe("Held the Line");
-    expect(event?.text).toBe("Rivals hurled 5,060 manpower at House Whitlock today, yet not a single garrisoned tile fell.");
+    expect(event?.text).toBe("Rivals hurled 5,060 manpower at House Whitlock today, yet never breached a single garrison.");
   });
 
   it("holds the line when at least two in three garrison assaults were thrown back", () => {
     const event = buildToughestTarget(whitlock(41, 6), heavyFrontierLoss, undefined);
     expect(event?.headline).toBe("Held the Line");
     expect(event?.text).toBe(
-      "Rivals hurled 5,060 manpower at House Whitlock today, yet 41 assaults broke on their garrisons and only 6 garrisoned tiles fell."
+      "Rivals hurled 5,060 manpower at House Whitlock today, yet 41 assaults broke on their garrisons and only 6 got through."
     );
     expect(buildToughestTarget(whitlock(2, 1), [], undefined)?.headline).toBe("Held the Line");
   });
 
+  it("says every assault was thrown back when none got through", () => {
+    expect(buildToughestTarget(whitlock(1, 0), [], undefined)?.text).toBe(
+      "Rivals hurled 5,060 manpower at House Whitlock today, yet the one assault on their garrisons was thrown back."
+    );
+    expect(buildToughestTarget(whitlock(9, 0), [], undefined)?.text).toBe(
+      "Rivals hurled 5,060 manpower at House Whitlock today, yet all 9 assaults on their garrisons were thrown back."
+    );
+  });
+
+  // Assaults, not tiles: a breached assault can take neighbours too
+  // (Breakthrough), so the copy never claims a garrisoned tile count.
   it("is under siege when the garrisons broke, even if the realm barely shrank", () => {
     const event = buildToughestTarget(whitlock(1, 2), [], undefined);
     expect(event?.headline).toBe("Under Siege");
     expect(event?.text).toBe(
-      "House Whitlock was the most attacked empire today — rivals hurled 5,060 manpower at them and took 2 garrisoned tiles, with only 1 assault thrown back."
+      "House Whitlock was the most attacked empire today — rivals hurled 5,060 manpower at them and 2 assaults broke through their garrisons; only 1 was thrown back."
     );
   });
 
@@ -48,7 +59,7 @@ describe("buildToughestTarget garrison verdict", () => {
     const event = buildToughestTarget(whitlock(0, 12), heavyFrontierLoss, undefined);
     expect(event?.headline).toBe("Under Siege");
     expect(event?.text).toBe(
-      "House Whitlock was the most attacked empire today — rivals hurled 5,060 manpower at them and took 12 garrisoned tiles, with not one assault thrown back, leaving their realm 20% smaller."
+      "House Whitlock was the most attacked empire today — rivals hurled 5,060 manpower at them and 12 assaults broke through their garrisons; not one was thrown back, leaving their realm 20% smaller."
     );
   });
 

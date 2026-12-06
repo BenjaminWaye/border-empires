@@ -244,7 +244,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     why: "The Chronicle judged a defence by total tiles lost, so shedding frontier could read as a siege and a broken core could read as holding.",
     changes: [
       "Held the Line now means at least two in three attacks on garrisoned land were thrown back",
-      "The line says how many assaults broke on the garrisons and how many garrisoned tiles fell"
+      "The line says how many attacks on the garrisons were thrown back and how many got through"
     ]
   }
 ];

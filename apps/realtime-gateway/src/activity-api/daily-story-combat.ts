@@ -92,32 +92,43 @@ export const buildFiercestAttacker = (
 
 // Who got attacked hardest, and how the defence went.
 //
-// A defence is judged by its garrisons (owner, 2026-12-06): FRONTIER has no
-// defence -- an attack on it always captures -- and frontier cut off from the
-// core decays for free, so total tiles lost mixes shed frontier with a broken
-// core. Whitlock "lost only 187 tiles" against 5,060 manpower on 2026-12-06,
-// and the copy couldn't say whether a single garrison fell. Now the line is
-// "held" when at least two in three assaults on garrisoned land were thrown
-// back (none at all counts: the rivals only took frontier).
+// A defence is judged by its garrisons (owner, 2026-12-06): most FRONTIER has
+// no defence -- an attack on it captures without a roll, short of a fresh
+// capture hold -- and frontier cut off from the core decays for free, so
+// total tiles lost mixes shed frontier with a broken core. Whitlock "lost
+// only 187 tiles" against 5,060 manpower on 2026-12-06, and the copy couldn't
+// say whether a single garrison fell. Now the line is "held" when at least
+// two in three assaults on garrisoned land were thrown back, or none was ever
+// breached. The copy counts ASSAULTS, never tiles: a breached assault can take
+// neighbouring tiles too (Breakthrough), which the combat log doesn't see.
 const HELD_REPELLED_SHARE = 2 / 3;
+
+const heldText = (spent: string, name: string, repelled: number, breached: number): string => {
+  const opening = `Rivals hurled ${spent} at ${name} today, yet`;
+  if (repelled + breached === 0) return `${opening} never breached a single garrison.`;
+  if (breached === 0) {
+    return repelled === 1
+      ? `${opening} the one assault on their garrisons was thrown back.`
+      : `${opening} all ${pluralize(repelled, "assault")} on their garrisons were thrown back.`;
+  }
+  return `${opening} ${pluralize(repelled, "assault")} broke on their garrisons and only ${formatCount(breached)} got through.`;
+};
 
 const buildGarrisonVerdict = (
   target: NonNullable<CombatInput["toughestTarget24h"]>,
   repelled: number,
-  lost: number,
+  breached: number,
   share: number | undefined
 ): DailyStoryEvent => {
-  const assaults = repelled + lost;
+  const assaults = repelled + breached;
   const held = assaults === 0 || repelled / assaults >= HELD_REPELLED_SHARE;
   const spent = manpower(target.manpowerSpentAgainst);
   const name = target.defenderName;
-  const fell = lost === 0 ? "not a single garrisoned tile fell" : `only ${pluralize(lost, "garrisoned tile")} fell`;
+  const thrownBack = repelled === 0 ? "not one was thrown back" : `only ${formatCount(repelled)} ${repelled === 1 ? "was" : "were"} thrown back`;
   const text = held
-    ? assaults === 0
-      ? `Rivals hurled ${spent} at ${name} today, yet ${fell}.`
-      : `Rivals hurled ${spent} at ${name} today, yet ${pluralize(repelled, "assault")} broke on their garrisons and ${fell}.`
-    : `${name} was the most attacked empire today — rivals hurled ${spent} at them and took ${pluralize(lost, "garrisoned tile")}, ` +
-      `${repelled === 0 ? "with not one assault thrown back" : `with only ${pluralize(repelled, "assault")} thrown back`}${lossShareClause(share)}.`;
+    ? heldText(spent, name, repelled, breached)
+    : `${name} was the most attacked empire today — rivals hurled ${spent} at them and ` +
+      `${pluralize(breached, "assault")} broke through their garrisons; ${thrownBack}${lossShareClause(share)}.`;
   return story({
     type: "TOUGHEST_TARGET",
     headline: held ? "Held the Line" : "Under Siege",
@@ -130,7 +141,10 @@ const buildGarrisonVerdict = (
 // Fallback for a sim older than the garrison counts: judge by how much the
 // realm shrank. "Held" when it ended the day no smaller, or only a sliver
 // smaller; without a known realm size, a small absolute count of tiles lost
-// stands in for "a sliver". The day's heaviest loser never "held".
+// stands in for "a sliver". The day's heaviest loser never "held". Tiles
+// lost count every cause, so this copy says the defender LOST them rather
+// than that these attackers took them. (The garrison path ignores
+// heaviestLoserId: shed frontier doesn't break a defence.)
 const HELD_ABSOLUTE_TILE_LIMIT = 10;
 
 export const buildToughestTarget = (
@@ -140,8 +154,8 @@ export const buildToughestTarget = (
 ): DailyStoryEvent | undefined => {
   if (!target || target.manpowerSpentAgainst <= 0) return undefined;
   const share = territoryShrinkShare(target.defenderId, territoryMomentum);
-  if (target.garrisonAssaultsRepelled !== undefined && target.garrisonTilesLost !== undefined) {
-    return buildGarrisonVerdict(target, target.garrisonAssaultsRepelled, target.garrisonTilesLost, share);
+  if (target.garrisonAssaultsRepelled !== undefined && target.garrisonAssaultsBreached !== undefined) {
+    return buildGarrisonVerdict(target, target.garrisonAssaultsRepelled, target.garrisonAssaultsBreached, share);
   }
   const tilesLost = territoryMomentum.find((entry) => entry.playerId === target.defenderId)?.tilesLost24h ?? 0;
   const isHeaviestLoser = tilesLost > 0 && target.defenderId === heaviestLoserId;
