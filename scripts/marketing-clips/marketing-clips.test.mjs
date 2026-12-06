@@ -1,8 +1,9 @@
+import { isAbsolute } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import { battleCard, spanLabel } from "./caption-cards.mjs";
-import { locatedEvents, postCaption, pushInZooms, rankShots, sampleFrames, timelapseTiming, unfilmedShots } from "./clip-plan.mjs";
+import { filmedState, locatedEvents, parseJsonLines, postCaption, pushInZooms, rankShots, sampleFrames, timelapseTiming, unfilmedShots, wideCentreFor } from "./clip-plan.mjs";
 import { concatList, listSeconds, pushInArgs, pushInSeconds, pushInStepSeconds, segmentArgs } from "./ffmpeg-plan.mjs";
 import { defaultActivityUrl, parseArgs } from "./record.mjs";
 
@@ -119,4 +120,29 @@ test("pushInArgs fades each still in as the previous one reaches its framing", (
   // The caption is the input after the stills.
   assert.ok(filter.includes("[x2][3:v]overlay=0:0:format=auto:shortest=1"));
   assert.throws(() => pushInArgs({ files: ["a.png"], zooms: [16], stepSeconds: 0.4, holdSeconds: 2, fadeSeconds: 0.1, out: "o.mp4" }));
+});
+
+test("at UTC midnight, battles filmed yesterday are not filmed again but don't use today's budget", () => {
+  const yesterday = [{ event: { key: "BLOODIEST_BATTLE:42,302", x: 42, y: 302 } }];
+  const filmed = filmedState([], yesterday);
+  assert.equal(filmed.count, 0);
+  // The trailing-24h feed still lists yesterday's battle; only the unfilmed ones remain.
+  assert.deepEqual(unfilmedShots(locatedEvents(activity), filmed).map((shot) => shot.kind), ["OPEN_WAR", "HOTSPOT"]);
+});
+
+test("wideCentreFor centres on the top battle, not the average of distant ones", () => {
+  // The average of 42,302 / 200,90 / 300,10 would be empty map at about 181,134.
+  assert.deepEqual(wideCentreFor(locatedEvents(activity)), { x: 42, y: 302 });
+  assert.equal(wideCentreFor([]), undefined);
+});
+
+test("parseJsonLines skips a half-written last line instead of throwing", () => {
+  assert.deepEqual(parseJsonLines('{"a":1}\n{"a":2}\n{"a":'), [{ a: 1 }, { a: 2 }]);
+});
+
+test("record parseArgs resolves --out and rejects options that would fail every tick", () => {
+  assert.ok(isAbsolute(parseArgs(["--player", "ai-1"]).out));
+  for (const bad of [["--push-steps", "2.5"], ["--push-steps", "1"], ["--interval-min", "0"], ["--reload-hours", "0"], ["--max-shots-per-day", "-1"], ["--push-to", "300"], ["--push-from", "96", "--push-to", "16"]]) {
+    assert.throws(() => parseArgs(bad), Error, bad.join(" "));
+  }
 });

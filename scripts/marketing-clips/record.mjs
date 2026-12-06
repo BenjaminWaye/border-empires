@@ -13,9 +13,10 @@
 //         shots/<id>/<NN>.png + shot.json. Restart-safe: what was filmed is
 //         read back from shot.json files, so a restart never films a battle twice.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
-import { dayKey, locatedEvents, pushInZooms, rankShots, shotId, unfilmedShots } from "./clip-plan.mjs";
+import { dayKey, filmedState, locatedEvents, pushInZooms, shotId, unfilmedShots, wideCentreFor } from "./clip-plan.mjs";
 import { interactiveLogin, startCamera } from "./game-camera.mjs";
 
 const DEFAULTS = {
@@ -82,6 +83,24 @@ export const defaultActivityUrl = (clientUrl) => {
   return `https://${apiHost}/api/activity`;
 };
 
+/** The client clamps zoom to this range (MIN_ZOOM/MAX_ZOOM, packages/client/src/client-constants.ts). */
+const CLIENT_ZOOM = { min: 10, max: 192 };
+
+const checkOptions = (options) => {
+  const fail = (message) => {
+    throw new Error(message);
+  };
+  if (!(options.intervalMin >= 1)) fail("--interval-min must be at least 1");
+  if (!(options.reloadHours >= 1)) fail("--reload-hours must be at least 1");
+  if (!Number.isInteger(options.maxShotsPerDay) || options.maxShotsPerDay < 0) fail("--max-shots-per-day must be a whole number, 0 or more");
+  if (!Number.isInteger(options.pushSteps) || options.pushSteps < 2) fail("--push-steps must be a whole number, 2 or more");
+  for (const [flag, zoom] of [["--wide-zoom", options.wideZoom], ["--push-from", options.pushFrom], ["--push-to", options.pushTo]]) {
+    // Outside it the client clamps, and the builder's digital zoom (from these numbers) would no longer match the stills.
+    if (!(zoom >= CLIENT_ZOOM.min && zoom <= CLIENT_ZOOM.max)) fail(`${flag} must be between ${CLIENT_ZOOM.min} and ${CLIENT_ZOOM.max}`);
+  }
+  if (!(options.pushTo > options.pushFrom)) fail("--push-to must be greater than --push-from");
+};
+
 export const parseArgs = (argv) => {
   const options = { ...DEFAULTS };
   for (let index = 0; index < argv.length; index += 1) {
@@ -107,8 +126,11 @@ export const parseArgs = (argv) => {
   if (options.player && !["localhost", "127.0.0.1", "0.0.0.0"].includes(new URL(options.url).hostname)) {
     throw new Error("--player only works against localhost; use --profile-dir for staging/prod");
   }
+  checkOptions(options);
   options.viewport = parseViewport(options.viewport);
   options.activityUrl ??= defaultActivityUrl(options.url);
+  // build-clip.mjs hands these paths to ffmpeg's concat lists, which resolve relative paths against the list's folder.
+  options.out = resolve(options.out);
   return options;
 };
 
@@ -121,37 +143,38 @@ const readActivity = async (options) => {
   return response.json();
 };
 
-/** What was already filmed today, read back from disk so restarts don't repeat a battle. */
-const filmedToday = (dayDir) => {
+/** A JSON file, or undefined if it is missing or a crash left it half-written. */
+const readJson = (file) => {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return undefined;
+  }
+};
+
+/** The shot records in one day folder. */
+const shotsIn = (dayDir) => {
   const shotsDir = join(dayDir, "shots");
-  const shots = existsSync(shotsDir)
-    ? readdirSync(shotsDir)
-        .map((id) => join(shotsDir, id, "shot.json"))
-        .filter((file) => existsSync(file))
-        .map((file) => JSON.parse(readFileSync(file, "utf8")))
-    : [];
-  return { seenKeys: new Set(shots.map((shot) => shot.event.key)), seenPlaces: shots.map((shot) => shot.event), count: shots.length };
+  if (!existsSync(shotsDir)) return [];
+  return readdirSync(shotsDir)
+    .map((id) => readJson(join(shotsDir, id, "shot.json")))
+    .filter((shot) => shot?.event);
 };
 
 /**
  * The wide frame's centre is chosen once per day and kept, so the timelapse
- * doesn't jump: --wide-x/--wide-y, else the day's top battles, else where the
- * camera is before any battle shot moves it (the account's home).
+ * doesn't jump: --wide-x/--wide-y, else the top battle in the feed when the
+ * day's first frame is taken (just after UTC midnight that is still the
+ * previous day's fighting), else the camera's last saved position.
  */
 const wideCentre = async (dayDir, options, events, camera) => {
   const file = join(dayDir, "centre.json");
-  if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8"));
-  let centre;
-  if (Number.isFinite(options.wideX) && Number.isFinite(options.wideY)) centre = { x: options.wideX, y: options.wideY };
-  else {
-    const top = rankShots(events).slice(0, 3);
-    centre = top.length > 0
-      ? {
-          x: Math.round(top.reduce((sum, event) => sum + event.x, 0) / top.length),
-          y: Math.round(top.reduce((sum, event) => sum + event.y, 0) / top.length)
-        }
-      : await camera.centre();
-  }
+  const saved = readJson(file);
+  if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) return saved;
+  const centre =
+    Number.isFinite(options.wideX) && Number.isFinite(options.wideY)
+      ? { x: options.wideX, y: options.wideY }
+      : (wideCentreFor(events) ?? (await camera.centre()));
   if (!centre) throw new Error("no centre for the wide frame: pass --wide-x and --wide-y");
   writeFileSync(file, JSON.stringify(centre));
   return centre;
@@ -176,7 +199,7 @@ const tick = async (camera, options) => {
   appendFileSync(join(dayDir, "wide.jsonl"), `${JSON.stringify({ file: wideFile, at: now, reveal: camera.reveal })}\n`);
   log(`wide frame ${wideFile}`);
 
-  const filmed = filmedToday(dayDir);
+  const filmed = filmedState(shotsIn(dayDir), shotsIn(join(options.out, dayKey(now - 86_400_000))));
   const budget = Math.min(options.maxShotsPerTick, options.maxShotsPerDay - filmed.count);
   const shots = budget > 0 ? unfilmedShots(events, filmed).slice(0, budget) : [];
   const zooms = pushInZooms({ from: options.pushFrom, to: options.pushTo, steps: options.pushSteps });
@@ -197,6 +220,9 @@ const tick = async (camera, options) => {
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Restart the client at most this often: each restart is a sign-in plus a full-world reveal on the server. */
+const MIN_RESTART_GAP_MS = 60 * 60_000;
 
 /** A server restart or deploy can keep the game down for minutes; keep trying rather than exit mid-day. */
 const restartCamera = async (options) => {
@@ -221,6 +247,7 @@ const main = async () => {
   let camera = await startCamera(options, log);
   if (camera.reveal !== "on") log("map reveal is not on: frames show only what this account can see (only the fog-admin account can reveal)");
   let loadedAt = Date.now();
+  let restartedAt = 0;
   let failures = 0;
   const stop = async () => {
     await camera.close().catch(() => undefined);
@@ -240,10 +267,12 @@ const main = async () => {
     } catch (error) {
       failures += 1;
       log(`capture failed (${failures} in a row): ${error.message}`);
-      if (failures >= 2 && !options.once) {
+      // A fault the client can't fix (a full disk, a bad file) must not turn into a reveal every tick.
+      if (failures >= 2 && !options.once && Date.now() - restartedAt >= MIN_RESTART_GAP_MS) {
         await camera.close().catch(() => undefined);
         camera = await restartCamera(options);
-        loadedAt = Date.now();
+        loadedAt = restartedAt = Date.now();
+        failures = 0;
       }
     }
     if (options.once) {
@@ -255,7 +284,7 @@ const main = async () => {
   await camera.close();
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

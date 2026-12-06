@@ -15,10 +15,11 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 import { battleCard, CARD, outroCard, spanLabel, timelapseCard } from "./caption-cards.mjs";
-import { postCaption, sampleFrames, timelapseTiming } from "./clip-plan.mjs";
+import { parseJsonLines, postCaption, sampleFrames, timelapseTiming } from "./clip-plan.mjs";
 import { concatList, joinArgs, listSeconds, pushInArgs, segmentArgs, segmentList } from "./ffmpeg-plan.mjs";
 
 const DEFAULTS = {
@@ -64,25 +65,35 @@ const parseArgs = (argv) => {
   return options;
 };
 
+// Paths are resolved here as well as by the recorder: ffmpeg's concat lists
+// read relative paths against the list's own folder, and a recording made
+// with a relative --out before the recorder resolved it would break.
 const readWideFrames = (dayDir) => {
   const file = join(dayDir, "wide.jsonl");
   if (!existsSync(file)) return [];
-  return readFileSync(file, "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line))
+  return parseJsonLines(readFileSync(file, "utf8"))
+    .filter((frame) => typeof frame?.file === "string" && Number.isFinite(frame.at))
+    .map((frame) => ({ ...frame, file: resolve(frame.file) }))
     .filter((frame) => existsSync(frame.file))
     .sort((a, b) => a.at - b.at);
+};
+
+/** A shot record, or undefined when a crash left it half-written (that battle is dropped, not the day). */
+const readShot = (file) => {
+  try {
+    const shot = JSON.parse(readFileSync(file, "utf8"));
+    return shot?.event && Array.isArray(shot.files) ? { ...shot, files: shot.files.map((frame) => resolve(frame)) } : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 const readShots = (dayDir) => {
   const shotsDir = join(dayDir, "shots");
   if (!existsSync(shotsDir)) return [];
   return readdirSync(shotsDir)
-    .map((id) => join(shotsDir, id, "shot.json"))
-    .filter((file) => existsSync(file))
-    .map((file) => JSON.parse(readFileSync(file, "utf8")))
-    .filter((shot) => shot.files.length > 0 && shot.files.every((frame) => existsSync(frame)))
+    .map((id) => readShot(join(shotsDir, id, "shot.json")))
+    .filter((shot) => shot && shot.files.length >= 2 && shot.files.every((frame) => existsSync(frame)))
     .sort((a, b) => b.event.significance - a.event.significance);
 };
 
@@ -158,7 +169,7 @@ const main = async () => {
   console.log(`${wide.length} wide frames, ${shots.length} battle shots${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

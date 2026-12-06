@@ -78,18 +78,30 @@ const waitForGame = async (page, mapReady, timeoutMs, log) => {
 /**
  * Turns on the full-map reveal if this account is the fog admin. The client
  * clears the reveal on every sign-in, so this runs after every page load.
- * Returns "on", "off" (button present, click did not take) or "unavailable"
- * (not the fog admin; shots show only what this account can see).
+ * Returns "on", "off" (the server refused or never confirmed it) or
+ * "unavailable" (no reveal control: not the fog admin, so shots show only
+ * what this account can see).
+ *
+ * Success is read from the card's status line, which follows the server's
+ * FOG_UPDATE (effectiveFogDisabled in client-hud-settings-panel.ts). The
+ * button label is no use: the click flips it before the server answers, and a
+ * throttled, busy or failed reveal never flips it back.
  */
-const ensureReveal = async (page) =>
-  page.evaluate(async () => {
+const ensureReveal = async (page, confirmMs = 20_000) =>
+  page.evaluate(async (waitMs) => {
     const button = () => document.querySelector("[data-map-reveal]");
+    const revealed = () => document.querySelector(".auth-map-reveal p")?.textContent?.includes("Map reveal is on") === true;
     if (!button()) return "unavailable";
-    if (button().textContent?.includes("Restore Fog")) return "on";
-    button().click();
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
-    return button()?.textContent?.includes("Restore Fog") ? "on" : "off";
-  });
+    if (revealed()) return "on";
+    if (!button().textContent?.includes("Reveal Full Map")) button().click(); // stale "Restore Fog": reset first
+    button()?.click();
+    const deadline = Date.now() + waitMs;
+    while (Date.now() < deadline) {
+      if (revealed()) return "on";
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    return "off";
+  }, confirmMs);
 
 /**
  * Starts a camera session. Returns { shoot, centre, reload, close, reveal }:
@@ -132,7 +144,8 @@ export const startCamera = async (options, log = console.log) => {
     await close().catch(() => undefined);
     throw error;
   }
-  // The client saves its camera position to localStorage (CAMERA_LOCATION_STORAGE_KEY in client-constants.ts).
+  // The camera's last saved position (CAMERA_LOCATION_STORAGE_KEY in client-constants.ts): where this
+  // account last looked, which on a fresh profile is its home. Only a fallback when the feed has no battle.
   const centre = () =>
     page.evaluate(() => {
       try {

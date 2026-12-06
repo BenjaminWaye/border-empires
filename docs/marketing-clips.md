@@ -22,8 +22,9 @@ sound in the app when posting):
    tiles come from `GET /api/activity` (the daily story, the biggest battle
    and the frontline hotspots; see
    `apps/realtime-gateway/src/activity-api/daily-story.ts`). Two events
-   within 12 tiles of each other get one shot, and a place is filmed once a
-   day. The push-in is filmed when the battle first shows up in the feed, so
+   within 12 tiles of each other get one shot, and a place is filmed once
+   (the feed covers the trailing 24 hours, so places filmed the previous UTC
+   day are skipped too). The push-in is filmed when the battle first shows up in the feed, so
    it shows the front shortly after the fighting. The recorder takes six
    stills at increasing camera zoom; the builder plays them as one continuous
    zoom (each still zoomed digitally to the next one's framing, then
@@ -56,8 +57,9 @@ Output per UTC day: `wide/` frames and `wide.jsonl`, `shots/<event>/` push-in
 frames and `shot.json`, then `clip.mp4` and `caption.txt` after the build.
 
 Useful options: `--interval-min` (frame spacing), `--wide-x/--wide-y/--wide-zoom`
-(timelapse framing; by default it centres on the day's first battles and stays
-there all day), `--max-shots-per-day`, `--once` (one frame and one battle
+(timelapse framing; by default it centres on the top battle in the feed when
+the day's first frame is taken, just after UTC midnight, and stays there all
+day), `--max-shots-per-day`, `--once` (one frame and one battle
 check, for testing). `--help` lists the rest.
 
 Locally, against `pnpm dev` with the `season-20ai` seed (README "Login
@@ -69,12 +71,21 @@ response to test the push-ins.
 
 Only the fog-admin account can reveal the whole map, and the client clears
 the reveal on every sign-in, so the recorder clicks Settings' "Reveal Full
-Map" after each page load. With any other account the frames show only what
+Map" after each page load and waits up to 20 seconds for the server to
+confirm (the card's "Map reveal is on" line). A throttled or refused reveal
+logs `map reveal: off`. With any other account the frames show only what
 that account can see; the recorder logs this and `build-clip.mjs` says so.
+
+**The profile holds a signed-in admin account.** Whoever has the profile
+folder or the machine has the fog-admin account, with all its admin powers,
+not only the reveal. Keep the profile on a machine only the owner uses, or
+the recorder on an ordinary account with fogged frames. A reveal-only
+spectator role would remove this; it does not exist yet.
 
 A reveal makes the server send the whole world once. The page then stays
 open and receives only changes, and is reloaded every 12 hours
-(`--reload-hours`) or after two failed captures in a row. Whether one server
+(`--reload-hours`) or after two failed captures in a row, at most once an
+hour, so a lasting fault cannot turn into a reveal every 10 minutes. Whether one server
 holds a fully revealed map at launch size is still an open GDD item
 (`docs/gdd.md` §11), so keep the recorder to one instance.
 

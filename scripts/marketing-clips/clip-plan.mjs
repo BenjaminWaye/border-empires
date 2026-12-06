@@ -143,3 +143,37 @@ export const postCaption = (shots, { day, playUrl, hashtags = DEFAULT_HASHTAGS }
   lines.push(hashtags.join(" "));
   return lines.join("\n");
 };
+
+/**
+ * What the recorder must not film again, from the shot records of today and
+ * of yesterday. The activity feed covers the trailing 24 hours, so at UTC
+ * midnight it still lists battles filmed into yesterday's folder; only
+ * today's shots count against today's budget.
+ */
+export const filmedState = (todayShots, yesterdayShots = []) => {
+  const all = [...todayShots, ...yesterdayShots];
+  return { seenKeys: new Set(all.map((shot) => shot.event.key)), seenPlaces: all.map((shot) => shot.event), count: todayShots.length };
+};
+
+/**
+ * Where the day's wide frame looks: the top-ranked battle. (An average of
+ * several battles can land on empty map between them, and the wide frame
+ * covers only ~45x80 tiles.) Undefined when the feed has no located event.
+ */
+export const wideCentreFor = (events) => {
+  const [top] = rankShots(events);
+  return top ? { x: top.x, y: top.y } : undefined;
+};
+
+/** JSON lines, skipping a line a crash left half-written instead of losing the whole file. */
+export const parseJsonLines = (text) =>
+  text
+    .split("\n")
+    .filter(Boolean)
+    .flatMap((line) => {
+      try {
+        return [JSON.parse(line)];
+      } catch {
+        return [];
+      }
+    });
