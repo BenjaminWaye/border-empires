@@ -6,7 +6,7 @@ Status: implemented 2026-12-06 (web and native share it).
 
 The sign-in overlay (`#auth-overlay`) opens on a **title step**: the game's
 name, a one-line pitch, three points (Develop, Defend, Negotiate) and **Play
-now** over an animated backdrop of Houses growing their borders. Under Play
+now** over a photo-mode view of a real Sector map. Under Play
 now, **Sign in or create an account** switches to the **sign-in step**: the
 provider list with a Back button and a single heading, and Play now as the
 last, outlined button. Choosing sign-in is remembered in `localStorage`
@@ -14,15 +14,14 @@ last, outlined button. Choosing sign-in is remembered in `localStorage`
 opens straight on the provider list. The "sent" (magic link) and "setup"
 (name and colour) modes are unchanged.
 
-- Code: `packages/client/src/client-auth-landing/` (markup, step switching,
-  map model and canvas painter, styles).
+- Code: `packages/client/src/client-auth-landing/` (markup, step switching
+  and styles).
 - The pitch line is the owner's wording (2026-12-06). The three points and
   "Free to play" follow `gdd.md` §1–2 and §8.
-- The backdrop runs only while the overlay shows the login panel (not the
-  loading card, the name/colour setup or the magic-link screen) and pauses in
-  a hidden tab. Hidden, it frees its canvas. It caps itself at 2,400 tiles,
-  redraws only when the width changes, and with reduced motion draws one
-  finished map.
+- The backdrop is a photo-mode screenshot of a Sector map,
+  `packages/client/public/landing/title-map.webp` (2000×868, ~125 KB, the
+  photo-mode button cropped off). It drifts slowly unless reduced motion is
+  on. Replace the file to change the art; keep it a cropped photo-mode shot.
 - Short phones (≤ 640px tall) drop the three points so both buttons fit.
 - While the title step shows, `<html data-auth-title>` is set. The web
   analytics prompt uses it to sit compactly at the top on phones (bottom on
@@ -52,7 +51,7 @@ direction, and measure: the acquisition funnel
 
 ## Not done yet
 
-- No real gameplay art: the backdrop is drawn, not a screenshot. A marketing
-  screenshot or short clip would sell the game better on the web.
+- One still image. A short gameplay clip could sell the game better on the
+  web.
 - No separate marketing page for search (features, FAQ, store badges). The
   title screen serves both borderempires.com and the apps.

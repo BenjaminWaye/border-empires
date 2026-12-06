@@ -66,7 +66,7 @@ export const hudMarkup = `
   </div>
 
   <div id="auth-overlay">
-    <canvas id="auth-landing-map" aria-hidden="true"></canvas>
+    <div id="auth-landing-art" aria-hidden="true"></div>
     <div id="auth-card">
       <section class="auth-panel" data-mode="login" data-step="title">
         <button id="auth-landing-back" class="auth-landing-back" type="button">Back</button>

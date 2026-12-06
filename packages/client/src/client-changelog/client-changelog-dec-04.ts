@@ -253,7 +253,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "A new title screen",
     why: "The first screen was a sign-in form, so new players saw a list of accounts before they knew what the game was.",
     changes: [
-      "Opening the game shows what Border Empires is, over a map of Houses growing their borders",
+      "Opening the game shows what Border Empires is, over a view of a real Sector map",
       "Play now is the big button right on that screen",
       "Sign in or create an account opens the usual sign-in options, and the game remembers that choice next time"
     ]

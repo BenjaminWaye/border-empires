@@ -7,7 +7,7 @@ const mount = (): HTMLElement => {
   document.body.innerHTML = `<div id="hud">${hudMarkup}</div>`;
   const overlayEl = document.querySelector<HTMLElement>("#auth-overlay")!;
   const panelEl = document.querySelector<HTMLElement>(".auth-panel")!;
-  mountAuthLanding({ overlayEl, panelEl, animateBackdrop: false });
+  mountAuthLanding({ overlayEl, panelEl });
   return panelEl;
 };
 

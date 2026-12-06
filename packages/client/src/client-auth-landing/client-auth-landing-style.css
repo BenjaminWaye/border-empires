@@ -2,15 +2,41 @@
    data-step is "title" (pitch + Play now) or "signin" (provider list). Only
    login mode uses steps; "sent" and "setup" keep their own layouts. */
 
-#auth-landing-map {
+/* Backdrop: a photo-mode view of a real Sector map (public/landing/title-map.webp),
+   darkened so the copy stays readable, drifting slowly unless motion is reduced. */
+#auth-landing-art {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
   pointer-events: none;
-  object-fit: cover;
-  opacity: 0.6;
   z-index: 0;
+  overflow: hidden;
+}
+
+#auth-landing-art::before {
+  content: "";
+  position: absolute;
+  inset: -4%;
+  background: url("/landing/title-map.webp") 55% 45% / cover no-repeat;
+  opacity: 0.55;
+  filter: saturate(0.85);
+}
+
+#auth-landing-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 6, 4, 0.35), rgba(8, 6, 4, 0.15) 40%, rgba(8, 6, 4, 0.8));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #auth-landing-art::before {
+    animation: auth-landing-drift 70s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes auth-landing-drift {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.08) translate3d(-2%, -1%, 0); }
 }
 
 /* Hero and Back are login-mode only. */
