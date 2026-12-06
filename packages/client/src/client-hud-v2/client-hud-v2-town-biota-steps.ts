@@ -14,8 +14,14 @@ export type BiotaStep =
   | { kind: "build" | "owned" | "garrison" | "inactive" | "building" | "capture"; x: number; y: number }
   /** search: no biota deposit seen yet. more: only your developed sites, which aren't enough. */
   | { kind: "search" | "more" }
-  /** The local alternative: a Vivarium on one of the town's support tiles covers one slot. */
-  | { kind: "vivarium"; researched: boolean };
+  /**
+   * A Vivarium on one of the town's support tiles covers one slot. `lead`: no biota of your own to develop, so it is
+   * the fix (owner 2026-12-06), not the alternative. `plots`: whether one can go up now ("open"), only once a plot
+   * is garrisoned ("garrison"), or not until a building makes room ("full"); absent when unknown.
+   */
+  | { kind: "vivarium"; researched: boolean; lead?: true; plots?: VivariumPlots };
+
+export type VivariumPlots = "open" | "garrison" | "full";
 
 export type BiotaStepInput = {
   me: string;
@@ -27,7 +33,12 @@ export type BiotaStepInput = {
   otherTownsSlots: number;
   /** The town, to pick the nearest site (wrapped distance). */
   from: { x: number; y: number };
+  /** The town's build plots (client-hud-v2-town-plots.ts); absent when unknown. */
+  plots?: { open: number; locked: number } | undefined;
 };
+
+const vivariumPlots = (plots: BiotaStepInput["plots"]): VivariumPlots | undefined =>
+  !plots ? undefined : plots.open > 0 ? "open" : plots.locked > 0 ? "garrison" : "full";
 
 const { building: ESTATE, tech: CHARTER } = RESOURCE_NETWORKS.LUXURY_BIOTA;
 const VIVARIUM_TECH = TECH_REQUIREMENTS_BY_STRUCTURE.VIVARIUM!;
@@ -60,6 +71,11 @@ export const biotaSteps = (input: BiotaStepInput): BiotaStep[] => {
   else if (building) steps.push({ kind: "building", x: building.x, y: building.y });
   else if (seen) steps.push({ kind: "capture", x: seen.x, y: seen.y });
   else steps.push({ kind: ownsAny ? "more" : "search" });
-  steps.push({ kind: "vivarium", researched: input.techIds.includes(VIVARIUM_TECH) });
-  return steps;
+  const plots = vivariumPlots(input.plots);
+  const vivarium: BiotaStep = { kind: "vivarium", researched: input.techIds.includes(VIVARIUM_TECH), ...(plots ? { plots } : {}) };
+  // No biota of your own to develop (none seen, only someone else's, or yours already all used): the Vivarium is the
+  // fix, so it leads, after the "towns held longer" note; the charter and deposits follow as the other way.
+  if (idle || inactive || building) return [...steps, vivarium];
+  const taken = steps.filter((step) => step.kind === "taken");
+  return [...taken, { ...vivarium, lead: true }, ...steps.filter((step) => step.kind !== "taken")];
 };

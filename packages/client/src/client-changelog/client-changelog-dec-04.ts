@@ -236,5 +236,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Once you have brought a relic into view, its pointer is gone for good",
       "The minimap still marks every relic"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553396141,
+    title: "Short of biota? Build a Vivarium",
+    why: "A City short of luxury biota with none on your land pointed at faraway deposits, and suggested a Vivarium even when every build plot was taken.",
+    changes: [
+      "With no biota of your own to develop, the town screen leads with Build a Vivarium",
+      "It says when a plot must be garrisoned first, or a building removed to make room",
+      "Census Office opens straight from that line"
+    ]
   }
 ];
