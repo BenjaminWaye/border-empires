@@ -273,7 +273,7 @@ describe("unread capture mark", () => {
   };
 
   for (const three of [false, true]) {
-    it(`shows a tappable fist badge that opens the capture card (${three ? "3D" : "2D"})`, () => {
+    it(`shows a tappable report mark, not the fist, that opens the capture card (${three ? "3D" : "2D"})`, () => {
       threeActive = three;
       showCaptureCard.mockClear();
       laterCapture(7);
@@ -283,8 +283,9 @@ describe("unread capture mark", () => {
       plates.render([at(town, 100, 200)], { size: 40, project: three ? project3d : project });
       const mark = host.querySelector<HTMLButtonElement>("[data-town-plate-capture]");
       expect(mark?.classList.contains("town-plate-capture-mark")).toBe(true);
-      expect(mark?.querySelector("img")?.getAttribute("src")).toBe("/icons/simple/town-captured-fist.svg");
-      expect(mark?.title).toBe("Captured: see what it gives you");
+      expect(mark?.querySelector("img")?.getAttribute("src")).toBe("/icons/simple/town-capture-report.svg");
+      expect(host.querySelector('img[src="/icons/simple/town-captured-fist.svg"]')).toBeNull();
+      expect(mark?.title).toBe("Capture report");
       mark!.click();
       expect(showCaptureCard).toHaveBeenCalledWith(expect.objectContaining({ townName: "Town7" }));
       expect(hasUnreadTownCapture("7,0")).toBe(false);
@@ -309,14 +310,18 @@ describe("unread capture mark", () => {
     expect(showCaptureCard).toHaveBeenCalledOnce();
   });
 
-  it("makes a recently-captured town's fist badge the button, with no second fist", () => {
+  // Owner, 2026-12-06: the fist means "recently captured: growth paused", never "see what the capture gave you".
+  it("keeps a recently-captured town's fist as its status badge and adds the report mark beside it", () => {
     laterCapture(10);
     const { host, plates } = mount();
     plates.render([at(townTile(10, { captureShockUntil: Date.now() + 60_000 }), 100, 200)], { size: 40, project });
     const marks = host.querySelectorAll<HTMLButtonElement>("[data-town-plate-capture]");
     expect(marks).toHaveLength(1);
-    expect(marks[0]!.classList.contains("town-plate-capture-badge")).toBe(true);
-    expect(host.querySelectorAll('img[src="/icons/simple/town-captured-fist.svg"]')).toHaveLength(1);
+    expect(marks[0]!.classList.contains("town-plate-capture-mark")).toBe(true);
+    expect(marks[0]!.querySelector("img")?.getAttribute("src")).toBe("/icons/simple/town-capture-report.svg");
+    const fist = host.querySelector('span.town-plate-badge[data-status="captured"]');
+    expect(fist?.querySelector("img")?.getAttribute("src")).toBe("/icons/simple/town-captured-fist.svg");
+    expect(fist?.closest("[data-town-plate-capture]")).toBeNull();
   });
 
   it("drops the mark when the town is no longer yours", () => {
