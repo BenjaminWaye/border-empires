@@ -239,6 +239,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.06",
+    createdAt: 1796553301381,
+    title: "Held the Line means the garrisons held",
+    why: "The Chronicle judged a defence by total tiles lost, so shedding frontier could read as a siege and a broken core could read as holding.",
+    changes: [
+      "Held the Line now means at least two in three attacks on garrisoned land were thrown back",
+      "The line says how many attacks on the garrisons were thrown back and how many got through"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
     createdAt: 1796556550380,
     title: "A new title screen",
     why: "The first screen was a sign-in form, so new players saw a list of accounts before they knew what the game was.",
