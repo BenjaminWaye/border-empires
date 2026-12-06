@@ -310,7 +310,16 @@ warning: no deobfuscation file). It is the first Android build cut from `main`,
 so client and server match. No new testers; nothing submitted for review. iOS
 was not rebuilt.
 
-The next uploads need iOS build 4 and Android versionCode 4 (already set).
+On 2026-12-06 the Play store listing, content rating, Data safety, target
+audience and trader declarations were completed and versionCode 3 was promoted
+to the closed testing track ("Alpha", 178 countries, "Owner" tester list) and
+sent for review. Android versionCode 4 was then built from `main` `f4e6e9495`
+with only the new launcher icons (from `fb2591773`) layered on, signed with the
+upload key, and uploaded to closed testing. The content rating declares no
+player blocking, reporting or chat moderation for House messages; update it if
+those land.
+
+The next uploads need iOS build 4 and Android versionCode 5 (already set).
 
 ## Required before store submission
 
