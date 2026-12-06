@@ -34,6 +34,7 @@ describe("crystal ability tech previews", () => {
     expect(html).not.toContain(">Cost<");
     expect(html).toContain("8m");
     expect(html).toContain("Target coastal land");
+    expect(html).toContain("across up to 10 sea tiles");
   });
 
   it("maps Signal Fires to the Aether Purge preview", () => {

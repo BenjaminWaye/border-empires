@@ -44,20 +44,23 @@ const castAcross = async (seaTiles: number) => {
     payloadJson: JSON.stringify({ x: 0, y: seaTiles + 1 })
   });
   await Promise.resolve();
-  return events;
+  const tiles = (runtime as unknown as { state: { tiles: Map<string, { ownerId?: string; ownershipState?: string }> } }).state.tiles;
+  return { events, landing: tiles.get(`0,${seaTiles + 1}`) };
 };
 
 describe("aether bridge maximum crossing", () => {
   it("allows a crossing of 10 sea tiles", async () => {
     expect(AETHER_BRIDGE_MAX_SEA_TILES).toBe(10);
-    const events = await castAcross(10);
+    const { events, landing } = await castAcross(10);
     expect(events.some((e) => e.eventType === "COMMAND_REJECTED")).toBe(false);
     expect(events.some((e) => e.eventType === "COMMAND_RESOLVED" && e.commandId === "bridge-1")).toBe(true);
+    expect(landing).toMatchObject({ ownerId: "player-1", ownershipState: "FRONTIER" });
   });
 
   it("refuses a crossing one sea tile past the limit", async () => {
-    const events = await castAcross(AETHER_BRIDGE_MAX_SEA_TILES + 1);
+    const { events, landing } = await castAcross(AETHER_BRIDGE_MAX_SEA_TILES + 1);
     const rejection = events.find((e) => e.eventType === "COMMAND_REJECTED" && e.commandId === "bridge-1");
     expect(rejection).toMatchObject({ code: "AETHER_BRIDGE_INVALID", message: "no garrisoned coastal tile can reach this target" });
+    expect(landing?.ownerId).toBeUndefined();
   });
 });
