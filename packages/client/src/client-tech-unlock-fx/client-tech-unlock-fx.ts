@@ -13,6 +13,7 @@
 const CONFETTI_COLORS = ["#ff9f9f", "#ffd166", "#84f2b8", "#9fb8ff", "#ffffff"];
 const CONFETTI_PIECE_COUNT = 24;
 const CONFETTI_LIFETIME_MS = 1400;
+const CONFETTI_MIN_FALL_MS = 900;
 
 let styleInjected = false;
 
@@ -63,7 +64,14 @@ const injectStyleOnce = (): void => {
  * (see client-network.ts's TECH_UPDATE handler) -- once per newly-researched
  * tech, not per tech catalog refresh.
  */
-export const triggerTechUnlockFx = (): void => {
+export type ConfettiBurst = {
+  /** How many pieces fall (default 24). */
+  pieces?: number;
+  /** How long each piece falls at least, in ms (default 900; each adds up to 500 more). */
+  fallMs?: number;
+};
+
+export const triggerTechUnlockFx = (burst: ConfettiBurst = {}): void => {
   if (typeof document === "undefined") return;
   injectStyleOnce();
   const overlay = document.createElement("div");
@@ -71,15 +79,17 @@ export const triggerTechUnlockFx = (): void => {
   const flash = document.createElement("div");
   flash.className = "tech-unlock-fx-flash";
   overlay.appendChild(flash);
-  for (let i = 0; i < CONFETTI_PIECE_COUNT; i += 1) {
+  const pieces = burst.pieces ?? CONFETTI_PIECE_COUNT;
+  const fallMs = burst.fallMs ?? CONFETTI_MIN_FALL_MS;
+  for (let i = 0; i < pieces; i += 1) {
     const piece = document.createElement("div");
     piece.className = "tech-unlock-fx-piece";
     piece.style.left = `${Math.random() * 100}%`;
     piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length]!;
-    piece.style.animationDuration = `${900 + Math.random() * 500}ms`;
+    piece.style.animationDuration = `${fallMs + Math.random() * 500}ms`;
     piece.style.animationDelay = `${Math.random() * 150}ms`;
     overlay.appendChild(piece);
   }
   document.body.appendChild(overlay);
-  setTimeout(() => overlay.remove(), CONFETTI_LIFETIME_MS);
+  setTimeout(() => overlay.remove(), CONFETTI_LIFETIME_MS + (fallMs - CONFETTI_MIN_FALL_MS));
 };

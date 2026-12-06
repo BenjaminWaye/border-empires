@@ -236,5 +236,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Once you have brought a relic into view, its pointer is gone for good",
       "The minimap still marks every relic"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553922058,
+    title: "Cities arrive with a fanfare",
+    why: "Growing a town into a City changed a lot, but the moment passed with only a feed line.",
+    changes: [
+      "A town becoming a City, Great City or Metropolis throws a burst of confetti and plays a fanfare",
+      "Silent while the game's sound is off"
+    ]
   }
 ];
