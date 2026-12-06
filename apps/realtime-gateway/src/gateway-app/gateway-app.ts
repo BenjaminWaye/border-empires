@@ -1079,7 +1079,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
               trigger: "gateway_reveal_map"
             })
           ),
-          simulationSubscribeTimeoutMs,
+          options.revealMapSnapshotTimeoutMs ?? Number(process.env.GATEWAY_REVEAL_MAP_SNAPSHOT_TIMEOUT_MS ?? 60_000), // a whole-world export (~11s on prod), not a login-sized view
           "gateway reveal map snapshot"
         );
         const payloadSet = revealMapChunkCache.getOrCreate(snapshot);
