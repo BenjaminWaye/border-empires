@@ -2,7 +2,8 @@
 // the file-line cap): Planets, the Senate, Defense Campaigns, the economy
 // Cycle, fleets, battle logs, exploration, AI Dukes, and the galaxy credit of
 // open hosted sectors. Every galaxy reader here sees the public contests'
-// archives plus the credited hosted sectors (hosted-galaxy-credit/).
+// archives plus the credited hosted sectors (hosted-galaxy-credit/), with the
+// Sector numbers the main gateway stored (sector-numbering/).
 import type { SeasonArchiveRow } from "@border-empires/sim-protocol";
 
 import type { GatewayAuthBindingStore } from "../auth-binding-store/auth-binding-store.js";
@@ -16,6 +17,7 @@ import { createGalaxyPlanetStore } from "../galaxy-planet-store-factory/galaxy-p
 import { createGalaxySenateStore } from "../galaxy-senate-store-factory/galaxy-senate-store-factory.js";
 import { wireGalaxySenate } from "../galaxy-senate-wiring/galaxy-senate-wiring.js";
 import { wireHostedGalaxyCredit } from "../hosted-galaxy-credit/wire-hosted-galaxy-credit.js";
+import { wireSectorNumbering } from "../sector-numbering/wire-sector-numbering.js";
 import type { RealtimeGatewayAppOptions } from "./realtime-gateway-app-options.js";
 
 type StoreOptions = NonNullable<Parameters<typeof wireGalaxyDuke>[0]["storeOptions"]> &
@@ -34,7 +36,10 @@ export type GatewayGalaxyDeps = {
     | "galaxyFleetStore"
     | "hostedGalaxyCreditPublicKey"
     | "hostedGalaxyCrowningStore"
+    | "sectorNumberStore"
   >;
+  /** False on a hosted sector's server: only the main gateway numbers Sectors. */
+  numberSectors: boolean;
   storeOptions: StoreOptions;
   simulationClient: Pick<NonNullable<RealtimeGatewayAppOptions["simulationClient"]>, "listSeasonArchives" | "getCurrentSeasonSummary">;
   authBindingStore: GatewayAuthBindingStore;
@@ -46,18 +51,29 @@ export type GatewayGalaxyDeps = {
 
 export const wireGatewayGalaxy = async (deps: GatewayGalaxyDeps) => {
   const { options, storeOptions, simulationClient, authBindingStore, log } = deps;
-  const getCurrentSeasonSummary = () => simulationClient.getCurrentSeasonSummary();
+  const rawCurrentSeasonSummary = () => simulationClient.getCurrentSeasonSummary();
   const galaxyPlanetStore = options.galaxyPlanetStore ?? (await createGalaxyPlanetStore(storeOptions));
   const hostedGalaxy = await wireHostedGalaxyCredit({
     publicKey: options.hostedGalaxyCreditPublicKey,
     ...(options.hostedGalaxyCrowningStore ? { existingStore: options.hostedGalaxyCrowningStore } : {}),
     storeOptions,
-    getCurrentSeasonSummary,
+    getCurrentSeasonSummary: rawCurrentSeasonSummary,
     authBindingStore,
     onCounter: (counter, details) => log.warn({ counter, ...details }, "hosted galaxy credit guard fired")
   });
   // The simulation's archives as they are (no display-name hydration, as before), plus credited hosted sectors.
-  const listGalaxyArchives: () => Promise<SeasonArchiveRow[]> = hostedGalaxy.withHostedCrownings(() => simulationClient.listSeasonArchives());
+  const rawGalaxyArchives: () => Promise<SeasonArchiveRow[]> = hostedGalaxy.withHostedCrownings(() => simulationClient.listSeasonArchives());
+  const sectorNumbering = deps.numberSectors
+    ? await wireSectorNumbering({
+        ...(options.sectorNumberStore ? { existingStore: options.sectorNumberStore } : {}),
+        storeOptions,
+        listArchives: rawGalaxyArchives,
+        getCurrentSeasonSummary: rawCurrentSeasonSummary,
+        onSummaryNumberFailed: (error) => log.warn({ err: error, counter: "sector_number_unavailable" }, "current season served without its Sector number")
+      })
+    : undefined;
+  const listGalaxyArchives = sectorNumbering ? sectorNumbering.withArchiveNumbers(rawGalaxyArchives) : rawGalaxyArchives;
+  const getCurrentSeasonSummary = sectorNumbering ? sectorNumbering.withSummaryNumber(rawCurrentSeasonSummary) : rawCurrentSeasonSummary;
   const galaxySenateStore = options.galaxySenateStore ?? (await createGalaxySenateStore(storeOptions));
   const galaxyDefenseCampaignStore = options.galaxyDefenseCampaignStore ?? (await createGalaxyDefenseCampaignStore(storeOptions));
   const { galaxyEconomyStore, stop: stopGalaxyCycleScheduler } = await wireGalaxyEconomy({
@@ -107,6 +123,7 @@ export const wireGatewayGalaxy = async (deps: GatewayGalaxyDeps) => {
     galaxyPlanetStore,
     hostedGalaxy,
     listGalaxyArchives,
+    sectorNumbering,
     galaxySenateStore,
     galaxyDefenseCampaignStore,
     galaxyEconomyStore,

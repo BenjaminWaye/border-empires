@@ -81,6 +81,16 @@ of the Imperium (decided 2026-11-30). Backers choose when they pay, and an
 open campaign is proclaimed to every House, which may land without the
 backers' leave.
 
+The Sector the Court opens itself, always one at a time and open to every
+House, is the **Imperial Sector**. A Sector its backers pay for sails under
+their charter and is called a **Chartered Sector**. Neither costs a House
+anything to land on; the charter pays for the expedition, not the landing.
+Every Sector is entered in the Imperial register when it is proclaimed, and
+the register's number is its name for good: **Sector #043** is the same world
+while it is fought over and after its Duke holds it. A campaign that ends
+undecided keeps its entry, and its number is not given again (decided
+2026-12-06).
+
 A Sector takes only as many Houses as it can hold. Houses turned away wait
 for the next one. Once a campaign is decided, the next Sector is proclaimed,
 and its expedition sails when enough Houses have committed.

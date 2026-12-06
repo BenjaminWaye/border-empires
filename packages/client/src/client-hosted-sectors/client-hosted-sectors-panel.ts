@@ -109,8 +109,8 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
   };
 
   const publicSectorRowHtml = (): string => activeHostedSectorId()
-    ? `<li class="hosted-sector-row"><div><strong>The public sector</strong><span class="hosted-sector-meta">Free, always running</span></div><button type="button" class="panel-btn" data-hosted-sector-leave>Go there</button></li>`
-    : `<li class="hosted-sector-row"><div><strong>The public sector</strong><span class="hosted-sector-meta">Free, always running</span></div><span class="hosted-sector-here">You are here</span></li>`;
+    ? `<li class="hosted-sector-row"><div><strong>The Imperial Sector</strong><span class="hosted-sector-meta">Open to every House, always running</span></div><button type="button" class="panel-btn" data-hosted-sector-leave>Go there</button></li>`
+    : `<li class="hosted-sector-row"><div><strong>The Imperial Sector</strong><span class="hosted-sector-meta">Open to every House, always running</span></div><span class="hosted-sector-here">You are here</span></li>`;
 
   const scheduleRefresh = (): void => {
     const refreshMs = deps.refreshMs ?? 5_000;

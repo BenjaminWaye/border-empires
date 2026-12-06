@@ -63,7 +63,7 @@ export const createDiscordSectorSummarySink = (deps: DiscordSectorSummaryDeps) =
         return "skipped_not_active";
       }
       const channelId = await ensureSectorChannel(channelDeps);
-      await postDiscordMessage(channelDeps, channelId, buildSectorSummaryMessage({ activity, startedAt: board.startedAt, standings: board.standings }));
+      await postDiscordMessage(channelDeps, channelId, buildSectorSummaryMessage({ activity, startedAt: board.startedAt, standings: board.standings, sectorName: deps.config.sectorName, sectorNumber: board.sectorNumber }));
       deps.log?.info?.({ channel: deps.config.channelName }, "discord sector summary posted");
       return "posted";
     } catch (error) {

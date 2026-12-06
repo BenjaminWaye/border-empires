@@ -6,12 +6,12 @@ import type {
   SeasonWinnerSnapshot
 } from "@border-empires/sim-protocol";
 import { specializationForVictoryPath } from "@border-empires/sim-protocol";
-import { aiNameFromStored, isHostedGalaxySeasonId, isSeasonalAiPlayerId } from "@border-empires/shared";
+import { aiNameFromStored, isSeasonalAiPlayerId } from "@border-empires/shared";
 
 import type { GatewayAuthBindingStore } from "../auth-binding-store/auth-binding-store.js";
 import type { GalaxyDefenseCampaignStore } from "../galaxy-defense-campaign-store/galaxy-defense-campaign-store.js";
-import type { SectorIndexArchive, SectorLabel } from "../galaxy-sector-numbering/galaxy-sector-numbering.js";
-import { buildSectorLabelIndex } from "../galaxy-sector-numbering/galaxy-sector-numbering.js";
+import type { SectorLabel } from "../galaxy-sector-numbering/galaxy-sector-numbering.js";
+import { buildSectorLabelIndex, sectorIndexArchives } from "../galaxy-sector-numbering/galaxy-sector-numbering.js";
 
 export type WonSeason = {
   seasonId: string;
@@ -62,28 +62,9 @@ export const resolveEndedSeasons = async (
 ): Promise<{ won: WonSeason[]; tiered: TieredSeason[] }> => {
   const archives = await deps.listSeasonArchives();
 
-  // The in-progress-but-ended current season (if any) has to be folded into
-  // the sector-numbering index too, not just into won/tiered below --
-  // otherwise its own sector number would be computed as if it didn't exist
-  // yet, undercounting it relative to any Frontier win that comes after it.
-  const indexInput: SectorIndexArchive[] = archives.map((a) => ({
-    seasonId: a.seasonId,
-    seasonSequence: a.seasonSequence,
-    winner: a.winner,
-    defenseCampaignTargetSeasonId: a.defenseCampaignTargetSeasonId,
-    ...(isHostedGalaxySeasonId(a.seasonId) ? { creditedAt: a.updatedAt } : {})
-  }));
-
   const current = deps.getCurrentSeasonSummary ? await deps.getCurrentSeasonSummary() : undefined;
   const currentEnded = current?.status === "ended" ? current : undefined;
-  if (currentEnded && !indexInput.some((a) => a.seasonId === currentEnded.seasonId)) {
-    indexInput.push({
-      seasonId: currentEnded.seasonId,
-      seasonSequence: currentEnded.seasonSequence,
-      winner: currentEnded.seasonWinner,
-      defenseCampaignTargetSeasonId: currentEnded.defenseCampaignTargetSeasonId
-    });
-  }
+  const indexInput = sectorIndexArchives(archives, current);
   const sectorLabels = buildSectorLabelIndex(indexInput);
 
   const won: WonSeason[] = [];

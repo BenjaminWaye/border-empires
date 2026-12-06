@@ -8,6 +8,8 @@
 // can't create one. The bot needs View Channels, Send Messages and Embed Links,
 // and Manage Channels on the sector category only. It is driven over plain
 // REST, so there is no bot process or Discord gateway connection to host.
+import { CHARTERED_SECTOR_NAME, IMPERIAL_SECTOR_NAME } from "@border-empires/shared";
+
 import type { HostedSectorConfig } from "../hosted-sector/hosted-sector-ticket.js";
 
 export type DiscordSectorSummaryConfig = {
@@ -16,6 +18,10 @@ export type DiscordSectorSummaryConfig = {
   /** New channels go under this category; absent = top level of the guild. */
   categoryId?: string;
   channelName: string;
+  /** The channel's earlier name: found under it, the channel is renamed to channelName (posts kept). */
+  legacyChannelName?: string;
+  /** How the posts name the sector: "Imperial Sector" or "Chartered Sector" (sector-identity.ts). */
+  sectorName: string;
 };
 
 /**
@@ -27,8 +33,10 @@ export type DiscordSectorSummaryConfigResult =
   | { enabled: true; config: DiscordSectorSummaryConfig }
   | { enabled: false; reason: string; misconfigured: boolean };
 
-/** The free public sector, which has no HOSTED_SECTOR_ID. */
-export const FREE_SECTOR_CHANNEL_NAME = "free-sector";
+/** The Imperial Sector (the always-running one, with no HOSTED_SECTOR_ID). */
+export const IMPERIAL_SECTOR_CHANNEL_NAME = "imperial-sector";
+/** Its channel's name before 2026-12-06: "free" read as if other sectors cost something to join. */
+export const LEGACY_FREE_SECTOR_CHANNEL_NAME = "free-sector";
 
 const SNOWFLAKE = /^\d{5,25}$/;
 // Discord text-channel names are lowercase, no spaces, at most 100 characters.
@@ -56,7 +64,9 @@ export const parseDiscordSectorSummaryConfig = (
   if (categoryId && !SNOWFLAKE.test(categoryId)) return off("DISCORD_SECTOR_CATEGORY_ID must be a Discord id (digits only)", true);
   const explicitName = (env.DISCORD_SECTOR_CHANNEL_NAME ?? "").trim();
   if (!explicitName && env.NODE_ENV === "staging") return off("staging needs an explicit DISCORD_SECTOR_CHANNEL_NAME", true);
-  const channelName = explicitName || (hostedSector ? `sector-${hostedSector.sectorId}` : FREE_SECTOR_CHANNEL_NAME);
+  const channelName = explicitName || (hostedSector ? `sector-${hostedSector.sectorId}` : IMPERIAL_SECTOR_CHANNEL_NAME);
   if (!CHANNEL_NAME.test(channelName)) return off("DISCORD_SECTOR_CHANNEL_NAME must be lowercase letters, digits, - or _", true);
-  return { enabled: true, config: { botToken, guildId, channelName, ...(categoryId ? { categoryId } : {}) } };
+  const legacyChannelName = channelName === IMPERIAL_SECTOR_CHANNEL_NAME ? LEGACY_FREE_SECTOR_CHANNEL_NAME : undefined;
+  const sectorName = hostedSector ? CHARTERED_SECTOR_NAME : IMPERIAL_SECTOR_NAME;
+  return { enabled: true, config: { botToken, guildId, channelName, sectorName, ...(legacyChannelName ? { legacyChannelName } : {}), ...(categoryId ? { categoryId } : {}) } };
 };

@@ -288,5 +288,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Play now is the big button right on that screen",
       "Sign in or create an account opens the usual sign-in options, and the game remembers that choice next time"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796577224333,
+    title: "Every Sector has a number",
+    why: "Running contests had no number and the always-running sector was called the free sector, so on Discord nobody could say which Sector they meant.",
+    changes: [
+      "The always-running sector is now the Imperial Sector, and each contest carries its Sector number from the day it starts, e.g. Sector #043 · Imperial Sector",
+      "A won Sector keeps that number in Space View, so the map, Discord and your Holdings name the same place",
+      "Sector numbers are now written Sector #001 everywhere; the numbers of Sectors already won do not change",
+      "The Imperial Sector's daily Discord report is titled with its Sector number, in the channel #imperial-sector"
+    ]
   }
 ];
