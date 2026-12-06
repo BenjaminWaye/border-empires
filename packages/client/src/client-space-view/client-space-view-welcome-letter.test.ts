@@ -5,7 +5,7 @@ import { spaceViewWelcomeLetterStepHtml } from "./client-space-view-welcome-lett
 describe("spaceViewWelcomeLetterStepHtml", () => {
   it("names the real Sector number when the gateway has sent one", () => {
     const html = spaceViewWelcomeLetterStepHtml("Argenta", 7);
-    expect(html).toContain("Sector 007");
+    expect(html).toContain("Sector #007");
   });
 
   it("falls back to unnumbered copy when sectorNumber is absent (gateway not yet redeployed)", () => {

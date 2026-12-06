@@ -385,7 +385,7 @@ describe("mountSpaceView gating", () => {
     expect(document.querySelector("[data-space-view-welcome-name-form]")).toBeNull();
     const letter = document.querySelector<HTMLElement>("[data-space-view-welcome]")!;
     expect(letter.textContent).toContain("Duke of Planet Argenta");
-    expect(letter.textContent).toContain("Sector 001");
+    expect(letter.textContent).toContain("Sector #001");
 
     letter.querySelector<HTMLButtonElement>("[data-space-view-welcome-dismiss]")!.click();
     expect(document.querySelector("[data-space-view-welcome]")).toBeNull();

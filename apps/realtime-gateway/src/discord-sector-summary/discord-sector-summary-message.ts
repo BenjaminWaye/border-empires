@@ -1,8 +1,9 @@
 // The daily Discord post for one Sector Contest: the same "daily story" the
 // Slack digest and World Pulse use (activity-api/daily-story.ts), plus the
-// contest day and the top 5 Houses. Player-facing: "Sector Contest", never
-// "season"; AI Houses appear like any other House.
+// Sector's number and name, the contest day and the top 5 Houses.
+// Player-facing: "Sector", never "season"; AI Houses appear like any other House.
 import type { ActivityApiResponse } from "@border-empires/game-domain";
+import { sectorTitle } from "@border-empires/shared";
 
 import type { DiscordMessagePayload } from "./discord-sector-channel.js";
 
@@ -18,6 +19,10 @@ export type SectorSummaryInput = {
   activity: Pick<ActivityApiResponse, "generatedAt" | "dailyStory">;
   startedAt: number;
   standings: readonly SectorSummaryStanding[];
+  /** "Imperial Sector" or "Chartered Sector". */
+  sectorName: string;
+  /** The contest's Sector number, when the board gives one. */
+  sectorNumber?: number | undefined;
 };
 
 /** Day 1 is the first 24 hours after the contest starts. */
@@ -40,7 +45,8 @@ export const buildSectorSummaryMessage = (input: SectorSummaryInput): DiscordMes
     .slice(0, 5)
     .map((entry) => `${entry.rank}. ${escapeDiscordMarkdown(entry.name)} — ${Math.round(entry.score).toLocaleString("en-US")}`);
   const embed: Record<string, unknown> = {
-    title: `Sector Contest · Day ${day}`,
+    // "Sector #043 · Imperial Sector · Day 3": the name players see on the Sector Map.
+    title: `${sectorTitle(input.sectorName, input.sectorNumber)} · Day ${day}`,
     description: clip(story.length > 0 ? story.join("\n\n") : "A quiet day.", DESCRIPTION_MAX),
     color: EMBED_COLOR,
     ...(Number.isFinite(generatedAtMs) ? { timestamp: new Date(generatedAtMs).toISOString() } : {}),

@@ -3,6 +3,7 @@
 // One parser for both: the client reads the public sector's board directly,
 // and the hosting service reads every open hosted sector's board and serves
 // them together, so the client does not fetch thousands of boards itself.
+import { isSectorNumber } from "./sector-identity.js";
 
 export type SectorBoardStanding = { rank: number; name: string; score: number };
 
@@ -20,6 +21,8 @@ export type SectorBoard = {
   /** Tiles the largest House holds (running contests), for the card's difficulty line. */
   leaderTiles?: number;
   standings?: SectorBoardStanding[];
+  /** The contest's Sector number (sector-identity.ts), when the server knows it. */
+  sectorNumber?: number;
 };
 
 export const SECTOR_BOARD_STANDINGS = 5;
@@ -43,7 +46,7 @@ const parseStandings = (value: unknown): SectorBoardStanding[] | undefined => {
 
 export const parseSectorBoard = (body: unknown): SectorBoard | undefined => {
   if (!body || typeof body !== "object") return undefined;
-  const { ok, status, houses, maxHouses, full, noLandingSite, aiHouses, seasonId, startedAt, leaderTiles, standings } = body as Record<string, unknown>;
+  const { ok, status, houses, maxHouses, full, noLandingSite, aiHouses, seasonId, startedAt, leaderTiles, standings, sectorNumber } = body as Record<string, unknown>;
   const houseCount = finiteCount(houses);
   const houseCap = finiteCount(maxHouses);
   if (ok !== true || typeof status !== "string" || houseCount === undefined || houseCap === undefined || typeof full !== "boolean") return undefined;
@@ -60,7 +63,8 @@ export const parseSectorBoard = (body: unknown): SectorBoard | undefined => {
     ...(typeof seasonId === "string" && seasonId ? { seasonId: seasonId.slice(0, MAX_SEASON_ID_LENGTH) } : {}),
     ...(typeof startedAt === "number" && Number.isFinite(startedAt) && startedAt > 0 ? { startedAt } : {}),
     ...(tiles !== undefined ? { leaderTiles: tiles } : {}),
-    ...(parsedStandings ? { standings: parsedStandings } : {})
+    ...(parsedStandings ? { standings: parsedStandings } : {}),
+    ...(isSectorNumber(sectorNumber) ? { sectorNumber } : {})
   };
 };
 

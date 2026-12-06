@@ -545,8 +545,8 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     options.authBindingStore ??
     (await createGatewayAuthBindingStore(commandStoreFactoryOptions));
   const { rallyLinkStore, sectorWaitlistStore, publicProfileLinkStore } = await createGatewayJoinStores(commandStoreFactoryOptions);
-  const galaxy = await wireGatewayGalaxy({ options, storeOptions: commandStoreFactoryOptions, simulationClient, authBindingStore, log: app.log });
-  const { galaxyPlanetStore, hostedGalaxy, listGalaxyArchives, galaxySenateStore, galaxyDefenseCampaignStore, galaxyEconomyStore } = galaxy;
+  const galaxy = await wireGatewayGalaxy({ options, storeOptions: commandStoreFactoryOptions, simulationClient, authBindingStore, log: app.log, numberSectors: options.hostedSector === undefined });
+  const { galaxyPlanetStore, hostedGalaxy, sectorNumbering, listGalaxyArchives, galaxySenateStore, galaxyDefenseCampaignStore, galaxyEconomyStore } = galaxy;
   const { galaxyBattleLogStore, galaxyExplorationStore, galaxyFleetStore, galaxyDukeService, stopGalaxySchedulers } = galaxy;
   const sovereignSiegeEngineStrike = await createSovereignSiegeEngineStrikeGatewayIntegration(commandStoreFactoryOptions);
   const emailAlerts = createEmailAlertService({
@@ -911,7 +911,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       disconnectDeletedPlayer: (playerId) => {
         for (const socket of playerSubscriptions.socketsForPlayer(playerId)) socket.close(4003, "account_deleted");
       },
-      hostedGalaxy,
+      hostedGalaxy, sectorNumbering,
       admin: { apiToken: options.adminApiToken, email: options.adminEmail, singleContest: options.hostedSector !== undefined, hostedSectorId: options.hostedSector?.sectorId },
       alertPlayerBugReport: (report: BugReportInput) => emailAlerts.sendBugReportAlert(report), alertPlayerSuggestion: (report: BugReportInput) => emailAlerts.sendSuggestionAlert(report),
       ...(slackAlerter ? { alertSeasonStarted: (seasonId: string, force: boolean) => { slackAlerter!.alertSeasonStarted(seasonId, force); nextContest.reset(); } } : {}),
