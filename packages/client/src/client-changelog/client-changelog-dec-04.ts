@@ -246,5 +246,95 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Held the Line now means at least two in three attacks on garrisoned land were thrown back",
       "The line says how many attacks on the garrisons were thrown back and how many got through"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553922058,
+    title: "Cities arrive with a fanfare",
+    why: "Growing a town into a City changed a lot, but the moment passed with only a feed line.",
+    changes: [
+      "A town becoming a City, Great City or Metropolis plays its own fanfare over the music as it rebuilds, and throws a burst of confetti the moment the new city stands",
+      "No confetti if your device asks for reduced motion",
+      "Silent while the game's sound is off"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553396141,
+    title: "Short of biota? Build a Vivarium",
+    why: "A City short of luxury biota with none on your land pointed at faraway deposits, and suggested a Vivarium even when every build plot was taken.",
+    changes: [
+      "With no biota of your own to develop, the town screen leads with Build a Vivarium",
+      "It says when a plot must be claimed and garrisoned first, or, once every plot is built, a building removed to make room",
+      "Census Office opens straight from that line"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553599304,
+    title: "See your AFC Module land",
+    why: "After unlocking an AFC Module in the Manifest, the module landed on your AFC behind the still-open Manifest, so you rarely saw it arrive.",
+    changes: [
+      "Unlocking an AFC Module closes the Manifest and shows the module landing on your AFC (on the flat 2D map, the AFC icon pulses instead)"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796556550380,
+    title: "A new title screen",
+    why: "The first screen was a sign-in form, so new players saw a list of accounts before they knew what the game was.",
+    changes: [
+      "Opening the game shows what Border Empires is, over a view of a real Sector map",
+      "Play now is the big button right on that screen",
+      "Sign in or create an account opens the usual sign-in options, and the game remembers that choice next time"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796569483143,
+    title: "No old popups after an update",
+    why: "After a server update, open games reconnected and replayed old Waystation Activated cards, and truce offers you had hidden came back over the map.",
+    changes: [
+      "A waystation card only pops for an activation from the last 15 minutes; older ones stay in your Chronicle",
+      "Truce and fealty offers you hide stay hidden on this device through reconnects and reloads (answer them in Diplomacy)"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796577224333,
+    title: "Every Sector has a number",
+    why: "Running contests had no number and the always-running sector was called the free sector, so on Discord nobody could say which Sector they meant.",
+    changes: [
+      "The always-running sector is now the Imperial Sector, and each contest carries its Sector number from the day it starts, e.g. Sector #043 · Imperial Sector",
+      "A won Sector keeps that number in Space View, so the map, Discord and your Holdings name the same place",
+      "Sector numbers are now written Sector #001 everywhere; the numbers of Sectors already won do not change",
+      "Each Imperial Sector contest gets its own Discord channel named after its number, e.g. #sector-043-imperial, so one contest's daily reports never mix with the next one's"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796577420701,
+    title: "Orbital Drop Clearance: a free AFC anywhere you've explored",
+    why: "Dominion's tier III upgrade only widened town reach by one tile, which rarely changed what you did next.",
+    changes: [
+      "Orbital Drop Clearance replaces Provincial Survey Array as Dominion's tier III upgrade; if you picked Provincial Survey Array, you now have the free AFC instead",
+      "Call down one free AFC on any land you've explored, including fogged land. Tap the tile, then Call down free AFC",
+      "It lands at once on empty land with a clear 3×3 footprint and no other House's land under it, and claims the open ground around it like any new AFC",
+      "Towns reach 3 tiles again; land you already hold stays yours"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796581776422,
+    title: "The Sector Contest card's close button works again",
+    why: "The × on the Sector Open card did nothing: the card's text area sat on top of it and caught the click.",
+    changes: ["The × on the Sector Contest card responds again, taking you to the waiting screen as Wait for the next contest does"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796587756372,
+    title: "AI Houses use Orbital Drop Clearance",
+    why: "AI Houses that picked Orbital Drop Clearance never called down their free AFC, so the upgrade did nothing for them.",
+    changes: ["An AI House with the upgrade now calls down its free AFC on open, explored land just past its border"]
   }
 ];

@@ -8,6 +8,8 @@
 // can't create one. The bot needs View Channels, Send Messages and Embed Links,
 // and Manage Channels on the sector category only. It is driven over plain
 // REST, so there is no bot process or Discord gateway connection to host.
+import { CHARTERED_SECTOR_NAME, IMPERIAL_SECTOR_NAME } from "@border-empires/shared";
+
 import type { HostedSectorConfig } from "../hosted-sector/hosted-sector-ticket.js";
 
 export type DiscordSectorSummaryConfig = {
@@ -15,7 +17,15 @@ export type DiscordSectorSummaryConfig = {
   guildId: string;
   /** New channels go under this category; absent = top level of the guild. */
   categoryId?: string;
-  channelName: string;
+  /**
+   * Where the posts go: a fixed channel (DISCORD_SECTOR_CHANNEL_NAME, or an
+   * open hosted sector's `sector-<id>`), or for the Imperial Sector one channel
+   * per contest named from its Sector number, `sector-043-imperial`, so one
+   * Imperial contest's reports never mix with the next one's.
+   */
+  channel: { kind: "fixed"; name: string } | { kind: "numbered"; suffix: string };
+  /** How the posts name the sector: "Imperial Sector" or "Chartered Sector" (sector-identity.ts). */
+  sectorName: string;
 };
 
 /**
@@ -27,8 +37,20 @@ export type DiscordSectorSummaryConfigResult =
   | { enabled: true; config: DiscordSectorSummaryConfig }
   | { enabled: false; reason: string; misconfigured: boolean };
 
-/** The free public sector, which has no HOSTED_SECTOR_ID. */
-export const FREE_SECTOR_CHANNEL_NAME = "free-sector";
+/** The Imperial Sector's channels (the always-running sector, with no HOSTED_SECTOR_ID): `sector-043-imperial`. */
+export const IMPERIAL_SECTOR_CHANNEL_SUFFIX = "imperial";
+
+/** The channel for this contest, or undefined when it is per contest and the Sector number is not known. */
+export const sectorChannelName = (channel: DiscordSectorSummaryConfig["channel"], sectorNumber: number | undefined): string | undefined =>
+  channel.kind === "fixed"
+    ? channel.name
+    : sectorNumber === undefined
+      ? undefined
+      : `sector-${String(sectorNumber).padStart(3, "0")}-${channel.suffix}`;
+
+/** For logs: the fixed name, or the pattern a per-contest name follows. */
+export const sectorChannelLabel = (channel: DiscordSectorSummaryConfig["channel"]): string =>
+  channel.kind === "fixed" ? channel.name : `sector-<number>-${channel.suffix}`;
 
 const SNOWFLAKE = /^\d{5,25}$/;
 // Discord text-channel names are lowercase, no spaces, at most 100 characters.
@@ -40,7 +62,7 @@ const off = (reason: string, misconfigured = false): DiscordSectorSummaryConfigR
  * Off unless DISCORD_BOT_TOKEN and DISCORD_GUILD_ID are both set. A private
  * hosted sector never posts: the community guild is public, and a private
  * contest must not leak into it. Staging posts only to a channel named
- * explicitly, so it can never share the public sector's default channel.
+ * explicitly, so it can never share the Imperial Sector's channels.
  */
 export const parseDiscordSectorSummaryConfig = (
   env: NodeJS.ProcessEnv,
@@ -56,7 +78,9 @@ export const parseDiscordSectorSummaryConfig = (
   if (categoryId && !SNOWFLAKE.test(categoryId)) return off("DISCORD_SECTOR_CATEGORY_ID must be a Discord id (digits only)", true);
   const explicitName = (env.DISCORD_SECTOR_CHANNEL_NAME ?? "").trim();
   if (!explicitName && env.NODE_ENV === "staging") return off("staging needs an explicit DISCORD_SECTOR_CHANNEL_NAME", true);
-  const channelName = explicitName || (hostedSector ? `sector-${hostedSector.sectorId}` : FREE_SECTOR_CHANNEL_NAME);
-  if (!CHANNEL_NAME.test(channelName)) return off("DISCORD_SECTOR_CHANNEL_NAME must be lowercase letters, digits, - or _", true);
-  return { enabled: true, config: { botToken, guildId, channelName, ...(categoryId ? { categoryId } : {}) } };
+  const fixedName = explicitName || (hostedSector ? `sector-${hostedSector.sectorId}` : "");
+  if (fixedName && !CHANNEL_NAME.test(fixedName)) return off("DISCORD_SECTOR_CHANNEL_NAME must be lowercase letters, digits, - or _", true);
+  const channel: DiscordSectorSummaryConfig["channel"] = fixedName ? { kind: "fixed", name: fixedName } : { kind: "numbered", suffix: IMPERIAL_SECTOR_CHANNEL_SUFFIX };
+  const sectorName = hostedSector ? CHARTERED_SECTOR_NAME : IMPERIAL_SECTOR_NAME;
+  return { enabled: true, config: { botToken, guildId, channel, sectorName, ...(categoryId ? { categoryId } : {}) } };
 };

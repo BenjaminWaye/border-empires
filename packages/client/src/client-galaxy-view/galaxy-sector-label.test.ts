@@ -4,19 +4,19 @@ import { campaignLabel, sectorNumberLabel } from "./galaxy-sector-label.js";
 
 describe("sectorNumberLabel", () => {
   it("zero-pads to 3 digits", () => {
-    expect(sectorNumberLabel(1)).toBe("Sector 001");
-    expect(sectorNumberLabel(42)).toBe("Sector 042");
-    expect(sectorNumberLabel(123)).toBe("Sector 123");
+    expect(sectorNumberLabel(1)).toBe("Sector #001");
+    expect(sectorNumberLabel(42)).toBe("Sector #042");
+    expect(sectorNumberLabel(123)).toBe("Sector #123");
   });
 
   it("does not truncate a 4+ digit sector number", () => {
-    expect(sectorNumberLabel(1234)).toBe("Sector 1234");
+    expect(sectorNumberLabel(1234)).toBe("Sector #1234");
   });
 });
 
 describe("campaignLabel", () => {
   it("labels a Frontier win", () => {
-    expect(campaignLabel(1, { kind: "FRONTIER" })).toBe("Frontier Expansion of Sector 001");
+    expect(campaignLabel(1, { kind: "FRONTIER" })).toBe("Frontier Expansion of Sector #001");
   });
 
   it.each([
@@ -33,6 +33,6 @@ describe("campaignLabel", () => {
     [101, "101st"],
     [111, "111th"]
   ])("labels contestation ordinal %i as %s", (ordinal, suffix) => {
-    expect(campaignLabel(7, { kind: "CONTESTATION", ordinal })).toBe(`${suffix} Contestation of Sector 007`);
+    expect(campaignLabel(7, { kind: "CONTESTATION", ordinal })).toBe(`${suffix} Contestation of Sector #007`);
   });
 });

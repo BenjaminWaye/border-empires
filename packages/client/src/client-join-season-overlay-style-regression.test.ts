@@ -39,4 +39,18 @@ describe("join-season overlay style regression", () => {
     expect(phone).toMatch(/#join-season-overlay \{\s*padding: 12px;/);
     expect(phone).toMatch(/#join-season-overlay \.respawn-modal \{\s*padding-right: 18px;/);
   });
+
+  // 2026-12-06: × on the Sector Open card did nothing. .respawn-modal-scroll is position: relative;
+  // z-index: 1 and comes after the button in the DOM, so at the button's equal z-index it covered
+  // the × and took the click (elementFromPoint on staging returned the scroll div).
+  it("stacks the close button above the scrolling card body so it can be clicked", () => {
+    const lobby = readFileSync(new URL("./client-season-lobby-style.css", import.meta.url), "utf8");
+    const zIndexOf = (selector: string): number => {
+      const block = lobby.match(new RegExp(`\\n${selector.replace(/\./g, "\\.")} \\{[\\s\\S]*?\\}`))?.[0] ?? "";
+      return Number(block.match(/z-index:\s*(\d+)/)?.[1] ?? 0);
+    };
+    const scroll = zIndexOf("#join-season-overlay .respawn-modal-scroll");
+    expect(scroll).toBeGreaterThan(0);
+    expect(zIndexOf("#join-season-overlay .guide-close-btn")).toBeGreaterThan(scroll);
+  });
 });

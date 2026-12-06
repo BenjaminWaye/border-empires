@@ -72,7 +72,7 @@ describe("my sectors panel", () => {
     await createHostedSectorsPanel(h.deps).openList();
     const rows = Array.from(document.querySelectorAll(".hosted-sector-row")).map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toContain("The public sector");
+    expect(rows[0]).toContain("The Imperial Sector");
     expect(rows[0]).toContain("You are here");
     expect(rows[1]).toContain("3 of 40 places taken");
   });

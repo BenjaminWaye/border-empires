@@ -43,13 +43,13 @@ const call = async (deps: DiscordSectorChannelDeps, method: "GET" | "POST", path
 };
 
 /**
- * The sector's channel id: the text channel with the configured name (under
+ * The sector's channel id: the text channel with this name (under
  * the category, when one is set), created if there is none. Found by name each
  * time it's needed rather than stored, so a channel renamed or deleted by a
  * moderator is simply made again, and a restart needs no saved state.
  */
-export const ensureSectorChannel = async (deps: DiscordSectorChannelDeps): Promise<string> => {
-  const { guildId, channelName, categoryId } = deps.config;
+export const ensureSectorChannel = async (deps: DiscordSectorChannelDeps, channelName: string): Promise<string> => {
+  const { guildId, categoryId } = deps.config;
   const channels = (await call(deps, "GET", `/guilds/${guildId}/channels`)) as DiscordChannel[];
   const existing = channels.find((channel) =>
     POSTABLE_CHANNEL_TYPES.has(channel.type) && channel.name === channelName && (!categoryId || channel.parent_id === categoryId)

@@ -37,6 +37,7 @@ export function applyRecoveredAfcState(player: RecoveredPlayerState, payload: Re
     if (typeof data.forcedTruceCooldownUntil === "number" && Number.isFinite(data.forcedTruceCooldownUntil)) state.forcedTruceCooldownUntil = data.forcedTruceCooldownUntil;
     if (typeof data.freeFortsUsed === "number" && Number.isInteger(data.freeFortsUsed) && data.freeFortsUsed >= 0) state.freeFortsUsed = data.freeFortsUsed;
     if (typeof data.hijackReadyAt === "number" && Number.isFinite(data.hijackReadyAt)) state.hijackReadyAt = data.hijackReadyAt;
+    if (typeof data.callDownsUsed === "number" && Number.isInteger(data.callDownsUsed) && data.callDownsUsed >= 0) state.callDownsUsed = data.callDownsUsed;
     player.afcCampaign = state;
   }
   if (typeof payload.gold === "number" && Number.isFinite(payload.gold)) player.points = payload.gold;

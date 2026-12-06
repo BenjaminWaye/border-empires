@@ -78,10 +78,10 @@ describe("clearWaystationsAroundAfcLanding", () => {
 });
 
 describe("clearWaystationsAroundAfcLanding review regressions", () => {
-  it("covers the landing player's bonus town reach, as the auto-claim does", () => {
+  it("keeps to the plain town reach: AFC Dominion III no longer widens it", () => {
     const tiles = buildWorld({ "14,10": dormant });
     const dominion = buildPlayer("p1", { domainIds: new Set<string>(["afc-dominion-3"]) });
-    expect(run(tiles, { players: new Map([["p1", dominion]]) }).removed.map((tile) => simulationTileKey(tile.x, tile.y))).toEqual(["14,10"]);
+    expect(run(tiles, { players: new Map([["p1", dominion]]) }).removed).toEqual([]);
   });
 
   it("leaves waystations in a rival's reach or under a fight for their own claim", () => {

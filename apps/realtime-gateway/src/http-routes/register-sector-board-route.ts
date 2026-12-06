@@ -24,6 +24,8 @@ export type SectorOccupancy = {
   leaderTiles?: number;
   /** The overall leaderboard, best first or not; the route keeps the top SECTOR_BOARD_STANDINGS. */
   standings?: readonly SectorBoardStanding[];
+  /** The contest's Sector number (main gateway only, sector-numbering/). */
+  sectorNumber?: number;
 };
 
 /** How many Current Standings rows the board carries (docs/sector-map-plan.md §4.1). */
@@ -50,6 +52,7 @@ export type SectorBoardReply =
       startedAt?: number;
       leaderTiles?: number;
       standings: SectorBoardStanding[];
+      sectorNumber?: number;
     }
   | { ok: false; error: string };
 
@@ -103,7 +106,8 @@ export const registerSectorBoardRoute = (app: FastifyInstance, deps: SectorBoard
       waitingCount,
       ...(occupancy.status === "active" && typeof occupancy.startedAt === "number" && occupancy.startedAt > 0 ? { startedAt: occupancy.startedAt } : {}),
       ...(occupancy.status === "active" && typeof occupancy.leaderTiles === "number" && Number.isFinite(occupancy.leaderTiles) ? { leaderTiles: occupancy.leaderTiles } : {}),
-      standings: topStandings(occupancy.standings)
+      standings: topStandings(occupancy.standings),
+      ...(occupancy.sectorNumber !== undefined ? { sectorNumber: occupancy.sectorNumber } : {})
     };
   });
 };

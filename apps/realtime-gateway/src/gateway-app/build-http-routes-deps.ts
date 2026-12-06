@@ -8,7 +8,8 @@ import type { AllianceFealty } from "@border-empires/shared";
 import { hostedStatusFromFunnel } from "../http-routes/register-hosted-status-route.js";
 import { readHostedCrowning } from "../hosted-crowning/hosted-crowning.js";
 import type { FastifyInstance } from "fastify";
-import type { SeasonArchiveRow } from "@border-empires/sim-protocol";
+import type { CurrentSeasonSummary, SeasonArchiveRow } from "@border-empires/sim-protocol";
+import type { SectorNumbering } from "../sector-numbering/sector-numbering.js";
 import type { HostedGalaxyCreditWiring } from "../hosted-galaxy-credit/wire-hosted-galaxy-credit.js";
 import type { GatewayAttackDebug, GatewayAttackTrace, GatewayDebugEvent, RegisterGatewayHttpRoutesDeps } from "../http-routes/http-routes.js";
 import { DEFAULT_ADMIN_GITHUB_REPO, type AdminGithubAuthConfig } from "../admin-auth/admin-auth.js";
@@ -101,6 +102,8 @@ export type BuildGatewayHttpRoutesDepsContext = {
   sovereignSiegeEngineStrikeStore: SovereignSiegeEngineStrikeStore;
   /** Adds open hosted sectors' crownings to the galaxy's archives, and the route that receives them (hosted-galaxy-credit/). */
   hostedGalaxy?: HostedGalaxyCreditWiring;
+  /** Sector numbers (main gateway only, sector-numbering/): on the galaxy's seasons and the Sector board. */
+  sectorNumbering?: SectorNumbering | undefined;
   // Static admin token (ADMIN_API_TOKEN) and the one admin identity
   // (ADMIN_EMAIL). The email enables Google sign-in on the read-only admin
   // endpoints (admin-firebase-auth.ts). `hostedSectorId` is set on a hosted
@@ -115,6 +118,14 @@ export type BuildGatewayHttpRoutesDepsContext = {
   snapshotForPlayer: (playerId: string) => { allies: string[]; activeTruces: PublicSocialActiveTruce[]; truceBreaksThisSeason: PublicSocialTruceBreak[]; allianceFealty?: Record<string, AllianceFealty> };
   playerFunnel?: { store: PlayerFunnelStore; tracker: PlayerFunnelTracker };
 };
+
+const withSummaryNumber = (ctx: BuildGatewayHttpRoutesDepsContext, get: () => Promise<CurrentSeasonSummary>) =>
+  ctx.sectorNumbering ? ctx.sectorNumbering.withSummaryNumber(get) : get;
+const withArchiveNumbers = (ctx: BuildGatewayHttpRoutesDepsContext, list: () => Promise<SeasonArchiveRow[]>) =>
+  ctx.sectorNumbering ? ctx.sectorNumbering.withArchiveNumbers(list) : list;
+// The board still answers when the number can't be read (withSummaryNumber logs why): it is shown without one.
+const boardSectorNumber = async (ctx: BuildGatewayHttpRoutesDepsContext, summary: CurrentSeasonSummary): Promise<number | undefined> =>
+  ctx.sectorNumbering ? (await ctx.sectorNumbering.withSummaryNumber(async () => summary)()).sectorNumber : undefined;
 
 // Only mounts /email/unsubscribe when a signing secret is available -- with
 // no secret the email service sends no unsubscribe links either.
@@ -200,12 +211,12 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
           getSimTileVisibility: (query: TileVisibilityQuery) => fetchSimTileVisibility(ctx.simMetricsUrl!, query)
         }
       : {}),
-    getCurrentSeasonSummary: async () =>
-      hydrateCurrentSeasonSummaryDisplayNames(await ctx.simulationClient.getCurrentSeasonSummary(), ctx.profileStore),
+    getCurrentSeasonSummary: withSummaryNumber(ctx, async () =>
+      hydrateCurrentSeasonSummaryDisplayNames(await ctx.simulationClient.getCurrentSeasonSummary(), ctx.profileStore)),
     getCurrentSeasonStatus: () => ctx.simulationClient.getCurrentSeasonSummary().then((s) => s.status),
     listSeasonArchives: withDisplayNames(simulationArchives),
     // The galaxy routes read the same archives plus credited hosted sectors, all with current House names.
-    ...(ctx.hostedGalaxy ? { listGalaxyArchives: withDisplayNames(ctx.hostedGalaxy.withHostedCrownings(simulationArchives)) } : {}),
+    ...(ctx.hostedGalaxy ? { listGalaxyArchives: withArchiveNumbers(ctx, withDisplayNames(ctx.hostedGalaxy.withHostedCrownings(simulationArchives))) } : {}),
     ...(ctx.hostedGalaxy?.route ? { hostedGalaxyCredit: { ...ctx.hostedGalaxy.route, onEvent: (event: string, details: Record<string, unknown>) => app.log.warn({ hostedGalaxyCredit: event, ...details }, event) } } : {}),
     getSeasonParticipationForPlayer: (playerId: string) => ctx.simulationClient.getSeasonParticipationForPlayer(playerId),
     getSocialSnapshotForPlayer: (playerId: string) => toPublicSocialView(ctx.snapshotForPlayer(playerId)),
@@ -256,8 +267,10 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
             getOccupancy: () =>
               ctx.simulationClient
                 .getCurrentSeasonSummary()
-                .then(({ seasonId, status, overall, landingSiteAvailable, startedAt }) => ({
+                .then(async (summary) => ({ summary, sectorNumber: await boardSectorNumber(ctx, summary) }))
+                .then(({ summary: { seasonId, status, overall, landingSiteAvailable, startedAt }, sectorNumber }) => ({
                   seasonId,
+                  ...(sectorNumber !== undefined ? { sectorNumber } : {}),
                   status,
                   playerIds: overall.map((entry) => entry.id),
                   startedAt,

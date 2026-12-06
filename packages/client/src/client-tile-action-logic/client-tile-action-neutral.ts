@@ -2,6 +2,7 @@
 // menuActionsForSingleTile (client-tile-action-logic.ts) purely to keep that
 // file's line count from growing past the repo's 500-line new-growth cap
 // (AGENTS.md) -- no logic changes here, just a code move.
+import { callDownAfcActionForTile } from "../client-afc-call-down/client-afc-call-down.js";
 import {
   FRONTIER_CLAIM_COST,
   RELAY_BEACON_VISION_BONUS,
@@ -113,7 +114,8 @@ export const foggedTileActions = (state: ClientState, tile: Tile, deps: TileActi
   const action = expandToAction(state, tile, deps);
   // Only beside Expand To: a fogged tile with no path from your land offers nothing.
   const toward = action ? relayBeaconTowardAction(state, tile) : undefined;
-  return [...(action ? [action] : []), ...(toward ? [toward] : [])];
+  const callDown = callDownAfcActionForTile(state, tile);
+  return [...(action ? [action] : []), ...(toward ? [toward] : []), ...(callDown ? [callDown] : [])];
 };
 
 export const neutralTileActions = (
@@ -168,6 +170,8 @@ export const neutralTileActions = (
     const toward = relayBeaconTowardAction(state, tile);
     if (toward) out.push(toward);
   }
+  const callDown = callDownAfcActionForTile(state, tile);
+  if (callDown) out.push(callDown);
   out.push(...helpers.retortRecastActions());
   out.push(...helpers.crystalCoreActions());
   out.push(helpers.createMountainAction());

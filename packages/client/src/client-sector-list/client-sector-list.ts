@@ -11,7 +11,7 @@
 // Hosted sectors are web-only; the apps list the public sector alone and
 // never offer funding (docs/app-store-purchase-rules.md).
 
-import { parseSectorBoard, type SectorBoard, type SectorBoardStanding } from "@border-empires/shared";
+import { IMPERIAL_SECTOR_NAME, parseSectorBoard, sectorTitle, type SectorBoard, type SectorBoardStanding } from "@border-empires/shared";
 
 export { parseSectorBoard, type SectorBoard, type SectorBoardStanding };
 
@@ -65,9 +65,10 @@ const housesDetail = (board: SectorBoard): string => {
   return board.aiHouses ? `${players} + ${board.aiHouses} AI` : players;
 };
 
+// A row is titled with its Sector number when the board gives one: "Sector #043 · Imperial Sector".
 const boardRow = (key: string, title: string, board: SectorBoard, here: boolean, action: SectorListAction, sectorId?: string): SectorListRow => ({
   key,
-  title,
+  title: sectorTitle(title, board.sectorNumber),
   detail: housesDetail(board),
   here,
   full: board.full,
@@ -96,7 +97,7 @@ export type OpenSectorListItem = { sectorId: string; title: string; wsUrl: strin
 export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], hostedBoards, openSectors = [] }: SectorListInput): SectorListRow[] => {
   const rows: SectorListRow[] = [];
   if (hosted?.board) rows.push(boardRow(`hosted:${hosted.sectorId}`, hosted.title, hosted.board, true, "land", hosted.sectorId));
-  if (publicBoard && publicBoard.status === "active") rows.push(boardRow("public", "Public Sector Contest", publicBoard, !hosted, hosted ? "public" : "land"));
+  if (publicBoard && publicBoard.status === "active") rows.push(boardRow("public", IMPERIAL_SECTOR_NAME, publicBoard, !hosted, hosted ? "public" : "land"));
   for (const sector of hostedSectors) {
     if (sector.state !== "open" || sector.sectorId === hosted?.sectorId) continue;
     const sectorBoard = hostedBoards?.get(sector.sectorId);

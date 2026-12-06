@@ -32,7 +32,8 @@ import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-
 import { applyResourceChip } from "./client-hud-v2-resource-panel.js";
 import { hasRevealedResourceCategory } from "../client-tech-html/client-tech-html.js";
 import { rivalsHtml, seasonClockHtml } from "./client-hud-v2-rivals.js";
-import { closeProfileFromCrest, closeScreen, openRequestedTechDetail, openScreen, renderScreen, screenClick, screenEscape } from "./client-hud-v2-screens.js";
+import { closeProfileFromCrest, closeScreen, openScreen, renderScreen, screenClick, screenEscape } from "./client-hud-v2-screens.js";
+import { syncTechRequests } from "./client-hud-v2-tech-requests.js";
 import { backToChronicle } from "./client-hud-v2-chronicle-show.js";
 import { profileScreenStep } from "./client-hud-v2-profile.js";
 import { chronicleBadgeCount, takeOverLegacyDashboard } from "./client-hud-v2-chronicle-runtime.js";
@@ -472,7 +473,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     // Taken before the off-screen return so a request made while the game is hidden is dropped, not kept.
     const diplomacyTarget = takeRequestedDiplomacyTarget(deps.state, onScreen && Boolean(deps.state.me));
     if (!onScreen || !deps.state.me) return;
-    openRequestedTechDetail(deps);
+    syncTechRequests(deps);
     renderFast(deps.state, deps.ownerColor, nowMs);
     syncHouseThreads(deps.state, deps.sendGameMessage, nowMs); // unread badge + "active recently" (client-house-threads/)
     if (tick % TRACKER_EVERY_TICKS === 0) renderTracker(deps.state, nowMs);

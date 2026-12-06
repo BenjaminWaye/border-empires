@@ -5,15 +5,16 @@ import {
   markWaystationActivationSeen,
   markWaystationActivationsSeenFromEventLog,
   notifyWaystationActivationEventLogEntry,
-  notifyWaystationActivationsFromEventLog
+  notifyWaystationActivationsFromEventLog,
+  WAYSTATION_CATCHUP_POPUP_MAX_AGE_MS
 } from "./client-waystation-activation-catchup.js";
 import { seedFeedFromEventLog, type ClientEventLogEntry } from "../client-event-log-html.js";
 
-const activationEntry = (id: string, x: number, y: number): ClientEventLogEntry => ({
+const activationEntry = (id: string, x: number, y: number, occurredAt: number = Date.now()): ClientEventLogEntry => ({
   id,
   type: "WAYSTATION_ACTIVATED",
   text: "A waystation you own bolstered your resource stockpiles.",
-  occurredAt: 1_000,
+  occurredAt,
   x,
   y,
   grantedEffect: "RESOURCE_SLOT",
@@ -146,5 +147,41 @@ describe("login backfill stays quiet", () => {
     const state = { me: "player-quiet-3", feed: [] } as never;
     seedFeedFromEventLog(state, [activationEntry("evt-1", 7, 8)], 1_000);
     expect(hasWaystationActivationBeenShown({ me: "player-quiet-3" }, 7, 8)).toBe(true);
+  });
+});
+
+// A deploy restarts the server and every open tab reconnects in place. A
+// device that never showed an activation (it happened on another device, or
+// days earlier) popped "Waystation Activated" for it then -- an old reward.
+describe("in-place reconnect after a deploy", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("does not pop a card for an activation older than the catch-up window, and marks it seen", () => {
+    const state = { me: "player-deploy-1" };
+    const serverNow = 10 * 24 * 60 * 60_000;
+    const showOverlay = vi.fn();
+    const old = activationEntry("evt-old", 533, 135, serverNow - WAYSTATION_CATCHUP_POPUP_MAX_AGE_MS - 1);
+    notifyWaystationActivationsFromEventLog([old], state, { techCatalog: [], onJumpToLocation: vi.fn(), showOverlay, serverNow: () => serverNow });
+    expect(showOverlay).not.toHaveBeenCalled();
+    expect(hasWaystationActivationBeenShown(state, 533, 135)).toBe(true);
+  });
+
+  it("drops a queued Waystation Discovered tip when it skips an old activation's card", () => {
+    const state = { me: "player-deploy-3", discoveryTipQueue: ["TOWN", "WAYSTATION"] as never[], authEmail: "" };
+    const serverNow = 10 * 24 * 60 * 60_000;
+    const old = activationEntry("evt-old", 5, 6, serverNow - WAYSTATION_CATCHUP_POPUP_MAX_AGE_MS - 1);
+    notifyWaystationActivationsFromEventLog([old], state, { techCatalog: [], onJumpToLocation: vi.fn(), showOverlay: vi.fn(), serverNow: () => serverNow });
+    expect(state.discoveryTipQueue).toEqual(["TOWN"]);
+  });
+
+  it("still pops a card for an activation that landed during a short disconnect", () => {
+    const state = { me: "player-deploy-2" };
+    const serverNow = 10 * 24 * 60 * 60_000;
+    const showOverlay = vi.fn();
+    const recent = activationEntry("evt-new", 3, 4, serverNow - 60_000);
+    notifyWaystationActivationsFromEventLog([recent], state, { techCatalog: [], onJumpToLocation: vi.fn(), showOverlay, serverNow: () => serverNow });
+    expect(showOverlay).toHaveBeenCalledTimes(1);
   });
 });

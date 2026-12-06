@@ -110,7 +110,10 @@ body.season-lobby-active .hosted-sectors-panel {
 }
 
 /* Close: square well button, like .hud-v2-gear. */
+/* Above .respawn-modal-scroll (z-index 1, later in the DOM): at an equal z-index
+   the scroll area painted over the × and swallowed every click on it. */
 #join-season-overlay .guide-close-btn {
+  z-index: 2;
   top: 14px;
   right: 14px;
   width: 34px;

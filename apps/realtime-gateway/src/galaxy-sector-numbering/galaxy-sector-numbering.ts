@@ -1,5 +1,5 @@
 import { isHostedGalaxySeasonId } from "@border-empires/shared";
-import type { SeasonWinnerSnapshot } from "@border-empires/sim-protocol";
+import type { CurrentSeasonSummary, SeasonArchiveRow, SeasonWinnerSnapshot } from "@border-empires/sim-protocol";
 
 // The only fields buildSectorLabelIndex needs -- narrower than
 // SeasonArchiveRow so a caller folding in an in-progress
@@ -17,22 +17,26 @@ export type SectorIndexArchive = {
   // Open hosted sectors only: when the main gateway recorded the credit
   // (hosted-galaxy-credit/; SeasonArchiveRow.updatedAt of a hosted row).
   creditedAt?: number | undefined;
+  // The number the main gateway stored for this contest (sector-numbering/).
+  // Since 2026-12-06 every contest gets one when it starts and keeps it when
+  // won; the numbers shown before then were stored as they were derived here.
+  sectorNumber?: number | undefined;
 };
 
 // Player-facing "Sector" numbering (docs/galactic-campaign-design.md): a
-// territory's permanent identity is already its original claiming season's
-// seasonId (see galaxy-defense-campaign-store.ts's originalSeasonId), so no
-// new persisted id is introduced here. Both numbers below are pure derived
-// ranks over the archive list every caller already has -- there is no
-// stored counter, so there is nothing to migrate/backfill and no way for
-// two servers to disagree about a rank.
+// territory's permanent identity is its original claiming season's seasonId
+// (see galaxy-defense-campaign-store.ts's originalSeasonId). A Sector number
+// is stored per contest by sector-numbering/ and read from
+// SectorIndexArchive.sectorNumber. The derived rank below is how the numbers
+// shown before storage were made: sector-numbering/ seeds its store from it
+// once, and it remains the fallback for a win read without a stored number.
 export type SectorCampaign = { kind: "FRONTIER" } | { kind: "CONTESTATION"; ordinal: number };
 
 export type SectorLabel = {
-  // 1-based, gapless rank among Frontier wins only, ordered by
-  // seasonSequence -- a clean count of distinct territories ever claimed,
+  // The stored number when there is one. Otherwise a 1-based rank among
+  // Frontier wins in contest order, after the highest stored number --
   // deliberately NOT the raw seasonSequence (which also counts Defense
-  // Campaign seasons and would leave gaps).
+  // Campaign seasons).
   sectorNumber: number;
   campaign: SectorCampaign;
 };
@@ -44,7 +48,7 @@ export type SectorLabel = {
 // crowning time, which a late credit would slot in before a Sector already
 // shown). Numbers already given therefore never move.
 const contestOrderKey = (archive: SectorIndexArchive): number => archive.seasonSequence + (isHostedGalaxySeasonId(archive.seasonId) ? 0.5 : 0);
-const byContestOrder = (a: SectorIndexArchive, b: SectorIndexArchive): number =>
+export const byContestOrder = (a: SectorIndexArchive, b: SectorIndexArchive): number =>
   contestOrderKey(a) - contestOrderKey(b) || (a.creditedAt ?? 0) - (b.creditedAt ?? 0) || (a.seasonId < b.seasonId ? -1 : a.seasonId > b.seasonId ? 1 : 0);
 
 const isFrontierWin = (archive: SectorIndexArchive): boolean => Boolean(archive.winner) && !archive.defenseCampaignTargetSeasonId;
@@ -62,11 +66,14 @@ export const buildSectorLabelIndex = (archives: readonly SectorIndexArchive[]): 
 
   const frontierWins = archives.filter(isFrontierWin).slice().sort(byContestOrder);
   const sectorNumberBySeasonId = new Map<string, number>();
-  frontierWins.forEach((archive, i) => {
-    const sectorNumber = i + 1;
+  // Unstored wins rank after every stored number the reader can see, won or not (a contest that ended
+  // unwon keeps its number unused), so the fallback does not take a number already given to one of them.
+  let next = archives.reduce((highest, archive) => Math.max(highest, archive.sectorNumber ?? 0), 0) + 1;
+  for (const archive of frontierWins) {
+    const sectorNumber = archive.sectorNumber ?? next++;
     sectorNumberBySeasonId.set(archive.seasonId, sectorNumber);
     index.set(archive.seasonId, { sectorNumber, campaign: { kind: "FRONTIER" } });
-  });
+  }
 
   const contestationsByTarget = new Map<string, SectorIndexArchive[]>();
   for (const archive of archives) {
@@ -91,4 +98,32 @@ export const buildSectorLabelIndex = (archives: readonly SectorIndexArchive[]): 
   }
 
   return index;
+};
+
+// The index input every reader builds the same way: the archives, plus the
+// current season once it has ended but not yet rolled over -- otherwise its
+// own number would be computed as if it didn't exist yet, undercounting it
+// relative to any Frontier win that comes after it.
+export const sectorIndexArchives = (
+  archives: readonly SeasonArchiveRow[],
+  current: CurrentSeasonSummary | undefined
+): SectorIndexArchive[] => {
+  const input: SectorIndexArchive[] = archives.map((a) => ({
+    seasonId: a.seasonId,
+    seasonSequence: a.seasonSequence,
+    winner: a.winner,
+    defenseCampaignTargetSeasonId: a.defenseCampaignTargetSeasonId,
+    ...(isHostedGalaxySeasonId(a.seasonId) ? { creditedAt: a.updatedAt } : {}),
+    ...(a.sectorNumber !== undefined ? { sectorNumber: a.sectorNumber } : {})
+  }));
+  if (current?.status === "ended" && !input.some((a) => a.seasonId === current.seasonId)) {
+    input.push({
+      seasonId: current.seasonId,
+      seasonSequence: current.seasonSequence,
+      winner: current.seasonWinner,
+      defenseCampaignTargetSeasonId: current.defenseCampaignTargetSeasonId,
+      ...(current.sectorNumber !== undefined ? { sectorNumber: current.sectorNumber } : {})
+    });
+  }
+  return input;
 };

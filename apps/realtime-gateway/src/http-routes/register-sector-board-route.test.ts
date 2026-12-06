@@ -71,6 +71,16 @@ describe("GET /sector/board", () => {
     expect((await app.inject({ method: "GET", url: "/sector/board" })).json()).not.toHaveProperty("startedAt");
   });
 
+  it("names the contest's Sector number when the gateway gives one", async () => {
+    const app = Fastify();
+    registerSectorBoardRoute(app, {
+      store: new InMemorySectorWaitlistStore(),
+      getOccupancy: async () => ({ seasonId: "season-9", status: "pending", playerIds: [], sectorNumber: 43 }),
+      maxHouses: () => 100
+    });
+    expect((await app.inject({ method: "GET", url: "/sector/board" })).json()).toMatchObject({ sectorNumber: 43 });
+  });
+
   it("marks the Sector full at the cap", async () => {
     const { app } = setup(["alice", "bob"], 2);
     expect((await app.inject({ method: "GET", url: "/sector/board" })).json()).toMatchObject({ houses: 2, full: true });

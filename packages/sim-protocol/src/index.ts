@@ -184,6 +184,11 @@ export type CurrentSeasonSummary = {
   // lives on seasonWinner.scoreHistory; never sent in GLOBAL_STATUS_UPDATE.
   scoreHistory?: ScoreHistorySeries[];
   defenseCampaignTargetSeasonId?: string;
+  /**
+   * Gateway-side only: the contest's Sector number, as the main gateway stored
+   * it (apps/realtime-gateway/src/sector-numbering/). The simulation never sets it.
+   */
+  sectorNumber?: number;
 };
 
 export type SeasonArchiveRow = {
@@ -208,6 +213,11 @@ export type SeasonArchiveRow = {
   // for the newest archive from season participation rows on read.
   finalStandings?: SeasonArchiveStanding[];
   seasonVictory?: SeasonVictoryObjectiveSnapshot[];
+  /**
+   * Gateway-side only: the contest's Sector number, as the main gateway stored
+   * it (apps/realtime-gateway/src/sector-numbering/). The simulation never sets it.
+   */
+  sectorNumber?: number;
 };
 
 // GET /seasons/last-recap (gateway): the newest archive without its replay

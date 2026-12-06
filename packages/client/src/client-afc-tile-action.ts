@@ -10,7 +10,8 @@ export const handleAfcTileAction = (input: {
   selected: Tile;
   sendGameMessage: (command: AfcClientCommand) => boolean;
   hideMenu: () => void;
-  armAfcLanding: () => void;
+  /** Starts placement at the selected tile: a paid AFC ("AFC") or Orbital Drop Clearance's free one ("AFC_CALL_DOWN"). */
+  armAfcLanding: (structureType: "AFC" | "AFC_CALL_DOWN") => void;
 }): boolean => {
   if (input.actionId.startsWith("redeploy_afc_module:")) {
     const techId = input.actionId.slice("redeploy_afc_module:".length);
@@ -18,8 +19,8 @@ export const handleAfcTileAction = (input: {
     input.hideMenu();
     return true;
   }
-  if (input.actionId !== "build_afc") return false;
-  input.armAfcLanding();
+  if (input.actionId !== "build_afc" && input.actionId !== "call_down_afc") return false;
+  input.armAfcLanding(input.actionId === "call_down_afc" ? "AFC_CALL_DOWN" : "AFC");
   input.hideMenu();
   return true;
 };

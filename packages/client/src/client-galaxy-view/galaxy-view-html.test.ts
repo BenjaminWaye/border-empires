@@ -62,7 +62,7 @@ describe("renderGalaxyViewHtml", () => {
   it("labels an unnamed planet in the switcher with its Sector number, not the raw seasonSequence", () => {
     const withSector: GalaxyViewPlanet = { ...unnamed, sectorNumber: 7, campaign: { kind: "FRONTIER" } };
     const html = renderGalaxyViewHtml({ planets: [named, withSector], focusedSeasonId: "season-2" });
-    expect(html).toContain("Sector 007");
+    expect(html).toContain("Sector #007");
     expect(html).not.toContain("Season 1");
   });
 
@@ -145,9 +145,9 @@ describe("renderGalaxyViewHtml — Outpost/Stipend tiers (§3)", () => {
       outposts: [{ seasonId: "season-2", seasonSequence: 2, sectorNumber: 1, campaign: { kind: "FRONTIER" }, specialization: "EXTRACTION", awardedAt: 1_000 }],
       stipends: [{ seasonId: "season-dc", seasonSequence: 5, sectorNumber: 1, campaign: { kind: "CONTESTATION", ordinal: 1 }, influence: 9, awardedAt: 1_000 }]
     });
-    expect(html).toContain("Sector 001 Outpost");
+    expect(html).toContain("Sector #001 Outpost");
     expect(html).not.toContain("Season 2 Outpost");
-    expect(html).toContain("Sector 001: a stipend of");
+    expect(html).toContain("Sector #001: a stipend of");
     expect(html).not.toContain("Season 5:");
   });
 

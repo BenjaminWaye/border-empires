@@ -41,10 +41,19 @@ Generated web bundles, Gradle/Xcode output, signing keys and provisioning profil
 are ignored. Commit the native projects and Gradle wrapper, not machine paths.
 Keep Android/iOS Capacitor versions aligned with the client core package.
 
-Launcher/splash artwork derives from `apps/mobile/assets/logo.svg` (the existing
-game favicon). Regenerate it with `pnpm --filter @border-empires/mobile assets`.
+App icons come from `apps/mobile/assets/icon-only.png`,
+`icon-foreground.png` and `icon-background.png` (the golden B on a bordered
+planet, chosen by the owner on 2026-12-06; full-bleed 1024 px, no transparency,
+since Android and iOS apply their own masks). Splash screens still derive from
+`apps/mobile/assets/logo.svg` (the game favicon). Regenerate both with
+`pnpm --filter @border-empires/mobile assets`. The 512 px Play Store icon is
+`apps/mobile/store/google-play-icon-512.png`.
 
 ## Authentication and platform behavior
+
+The app opens on the same title screen as the web
+([`../first-launch-title-screen.md`](../first-launch-title-screen.md)):
+Play now first, sign-in one tap away.
 
 Native builds offer guest play and Firebase email/password sign-in/registration.
 Firebase uses IndexedDB persistence with local-storage fallback and omits the
@@ -291,7 +300,26 @@ fell", and pressing Redeploy is rejected as an unknown command until PR #3114
 reaches production. The Claude in Chrome file-upload tool caps files at about
 10 MB, so the 43 MB AAB has to be dropped into Play Console by hand; an expired Xcode account fails the upload with
 "Failed to Use Accounts" (re-sign in under Xcode → Settings → Accounts).
-The next uploads need iOS build 4 and Android versionCode 3 (already set).
+On 2026-12-05 `develop` `b71f12e73` was released to production through PR #3175
+(`main` `2dd49fa4e`, which production serves). Android versionCode 3 /
+versionName 1.0 was built from that `main` commit with production build
+metadata, signed with the upload key (keystore
+`~/Documents/border-empires-signing/upload.jks`, alias `upload`) and published
+to the internal testing track as "1.0 (3) internal - main 2dd49fa4e" (only
+warning: no deobfuscation file). It is the first Android build cut from `main`,
+so client and server match. No new testers; nothing submitted for review. iOS
+was not rebuilt.
+
+On 2026-12-06 the Play store listing, content rating, Data safety, target
+audience and trader declarations were completed and versionCode 3 was promoted
+to the closed testing track ("Alpha", 178 countries, "Owner" tester list) and
+sent for review. Android versionCode 4 was then built from `main` `f4e6e9495`
+with only the new launcher icons (from `fb2591773`) layered on, signed with the
+upload key, and uploaded to closed testing. The content rating declares no
+player blocking, reporting or chat moderation for House messages; update it if
+those land.
+
+The next uploads need iOS build 4 and Android versionCode 5 (already set).
 
 ## Required before store submission
 

@@ -14,7 +14,8 @@ import { superTileSettlementStart } from "../landmark-super-tile/landmark-super-
 import { settleResourceNetworkOwnersBeforeTileChange } from "./runtime-manpower-economy.js";
 import { coinIncomeAdjustmentsInSnapshot } from "../coin-income-adjustments/coin-income-adjustments.js";
 import { settleBootstrapManpower } from "./runtime-bootstrap-manpower.js";
-import { afcCampaignGuardCounters, afcCampaignStateGauges, afcRecoverySearchCount } from "../afc-specializations/afc-diagnostics.js";
+import { afcCallDownSearchCount, afcCampaignGuardCounters, afcCampaignStateGauges, afcRecoverySearchCount } from "../afc-specializations/afc-diagnostics.js";
+import { handleCallDownAfcCommand } from "../afc-call-down/afc-call-down-command.js";
 import { buildPlayerCombatSummary } from "../afc-specializations/afc-player-combat-facts.js";
 import { playerTradeHoldingsForRuntime, type PlayerTradeHoldings } from "../player-trade-holdings/player-trade-holdings.js";
 import type { PlayerCombatSummary } from "@border-empires/sim-protocol";
@@ -55,7 +56,6 @@ import { yieldViewEconomyContext as yieldViewEconomyContextImpl } from "./runtim
 import { clearLegacyOutOfReachDecayStamps, isTileBeyondReach as isTileBeyondReachImpl } from "../runtime-reach-update/runtime-reach-out-of-reach.js"; import { applyReachAnchorActivationEffects, applyReachAnchorDeactivationEffects, syncReachVision, type ReachAnchorLifecycleDeps } from "../runtime-reach-update/runtime-reach-anchor-lifecycle.js"; import { autoSettleCapturedAnchor as autoSettleCapturedAnchorImpl, canAutoSettleCapturedAnchor as canAutoSettleCapturedAnchorImpl, type AutoSettleCapturedAnchorDeps } from "../runtime-out-of-reach-auto-settle/runtime-out-of-reach-auto-settle.js";
 import { createFrontierAutoHealQueue, enqueueFrontierAutoHeal, rebuildFrontierAutoHealQueue, tickFrontierAutoHeal as tickFrontierAutoHealImpl, type FrontierAutoHealQueue } from "../runtime-frontier-auto-heal/runtime-frontier-auto-heal.js";
 import {
-  withAfcReachRadii,
   gatherReachAnchors as gatherReachAnchorsImpl,
   newlyActivatedReachAnchors as newlyActivatedReachAnchorsImpl,
   newlyDeactivatedReachAnchors as newlyDeactivatedReachAnchorsImpl,
@@ -1118,7 +1118,7 @@ export class SimulationRuntime {
   }
 
   /** Throttled inside; see aether-shield/aether-shield-tick.ts. */
-  private readonly tickAfcRecovery = createAfcRecoveryTicker(() => this.structureCommandContext());
+  private readonly tickAfcRecovery = createAfcRecoveryTicker(() => this.structureCommandContext(), () => ({ ...this.respawnContext(), isExplored: (pid, x, y) => this.fog.exploredTiles.isExplored(pid, x, y) }));
   tickAetherShields(nowMs: number = this.now()): void {
     this.tickAfcRecovery(nowMs);
     this.aetherShieldTicker.tick(nowMs);
@@ -1755,13 +1755,13 @@ export class SimulationRuntime {
     // (see newlyActivatedReachAnchors' doc comment) — the SETTLED -> FRONTIER
     // unsettle transition only fires here, on the *overtaking* side of a
     // border contest.
-    for (const anchor of this.newlyActivatedReachAnchors(previous, tile)) {
+    for (const anchor of newlyActivatedReachAnchorsImpl(previous, tile, this.now())) {
       this.applyReachAnchorActivation(anchor, commandId, anchor.kind === "OUTPOST" && isRelayBeaconBuildCompletion(previous, tile) ? { claimNeutralAlreadyInReach: true } : undefined); // a freshly built Relay Beacon claims its whole disk, even ground already in reach
     }
     // Deactivation side: normally a no-op (sticky), but closes the gap where
     // a rival's reach already covers ground this anchor stops defending —
     // see applyReachAnchorDeactivation's doc comment.
-    for (const anchor of this.newlyDeactivatedReachAnchors(previous, tile)) {
+    for (const anchor of newlyDeactivatedReachAnchorsImpl(previous, tile, this.now())) {
       this.applyReachAnchorDeactivation(anchor, commandId);
     }
     this.resourceSupply?.sourceChangesPublished(previous, tile, fulfilledSupplyBefore);
@@ -2000,7 +2000,7 @@ export class SimulationRuntime {
   }
 
   /** Sizes of growable barbarian state, for gauges (docs/agents/state-and-persistence-discipline.md). */
-  afcStateStats() { return { ...afcCampaignStateGauges(this.state.players.values()), ...afcCampaignGuardCounters, activeHijacks: this.activeHijackCount, globalLosses: this.state.afcGlobalLosses, aiRecoverySearches: afcRecoverySearchCount(this.playerSummaries.values()) }; }
+  afcStateStats() { return { ...afcCampaignStateGauges(this.state.players.values()), ...afcCampaignGuardCounters, activeHijacks: this.activeHijackCount, globalLosses: this.state.afcGlobalLosses, aiRecoverySearches: afcRecoverySearchCount(this.playerSummaries.values()), aiCallDownSearches: afcCallDownSearchCount(this.playerSummaries.values()) }; }
 
   barbarianStateSizes(): ReturnType<PlanetaryDefenseCamps["sizes"]> { return this.planetaryDefenseCamps.sizes(); }
 
@@ -2121,25 +2121,6 @@ export class SimulationRuntime {
       tileSettledAtByKey: this.tileSettledAtByKey,
       now: this.now()
     });
-  }
-
-  // Activation rules (and why the border stays sticky) are documented on
-  // newlyActivatedReachAnchors in runtime-reach-anchors.ts.
-  private newlyActivatedReachAnchors(previous: DomainTileState | undefined, tile: DomainTileState): ReachAnchor[] {
-    return withAfcReachRadii(newlyActivatedReachAnchorsImpl(previous, tile, this.now()), this.state.players);
-  }
-
-  // Mirror of newlyActivatedReachAnchors, inverted: detects any reach anchor
-  // that just went INACTIVE on this tile as a result of `previous` -> `tile`
-  // (town lost/downgraded, an outpost-family structure destroyed/captured
-  // away, a dock tile losing its owner, or a SETTLED -> FRONTIER downgrade
-  // taking a TOWN/OUTPOST anchor down with it). Feeds
-  // applyReachAnchorDeactivation, which re-checks only the tiles this
-  // specific anchor used to help defend against rival coverage that already
-  // exists right now — see reassessBorderOnAnchorDeactivation's doc comment
-  // for why this is needed even though the border is otherwise sticky.
-  private newlyDeactivatedReachAnchors(previous: DomainTileState | undefined, tile: DomainTileState): ReachAnchor[] {
-    return withAfcReachRadii(newlyDeactivatedReachAnchorsImpl(previous, tile, this.now()), this.state.players);
   }
 
   // Runtime-side adapter for runtime-reach-border-apply.ts: world lookups, plus the unsettle
@@ -3098,6 +3079,7 @@ export class SimulationRuntime {
 
   private commandDispatchHandlers(): RuntimeCommandDispatchHandlers {
     return {
+      handleCallDownAfcCommand: (command) => handleCallDownAfcCommand({ ...this.respawnContext(), isExplored: (pid, x, y) => this.fog.exploredTiles.isExplored(pid, x, y) }, command),
       handleAfcSpecializationCommand: (command) => handleAfcActiveCommand({ abilities: this.abilityCommandContext(), maxShotsFor: (ownerId) => this.observatoryShots.maxShotsFor(ownerId), hijackDeps: () => this.hijackDeps(), playerManpowerCap: (player) => this.playerManpowerCap(player), settleEconomy: player => this.applyEconomyAccrual(player, this.now()), refreshManpower: (player) => this.refreshManpowerOnly(player), emitPlayerStateUpdate: (cmd) => this.emitPlayerStateUpdate(cmd) }, command),
       emitUnsupported: (command) => {
         this.rejectCommand(command, "UNSUPPORTED", `${command.type} not yet migrated to the new simulation service`);
