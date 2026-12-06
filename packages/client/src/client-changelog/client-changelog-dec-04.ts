@@ -277,7 +277,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "Unlocking an AFC Module closes the Manifest and shows the module landing on your AFC (on the flat 2D map, the AFC icon pulses instead)"
     ]
-  }},
+  },
   {
     introducedIn: "2026.12.06",
     createdAt: 1796569483143,
