@@ -134,7 +134,10 @@ self-contained and fair.
 
 - **One free public sector runs at all times.** Every new player starts there.
   A new player never waits for a sector to fill and never sees a payment
-  screen first.
+  screen first. *Named 2026-12-06 (owner):* players see it as the **Imperial
+  Sector**, and a paid-for sector as a **Chartered Sector**; joining either is
+  free. Every contest carries a Sector number ("Sector #043") from the day it
+  starts and keeps it when won, so players can name it on Discord.
 - **Humans plus AI.** A sector is designed for roughly 30–50 humans, with AI
   Houses filling the map.
 - **Join at any time, with an honest warning.** A player can join a running

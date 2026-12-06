@@ -21,6 +21,13 @@ describe("sector list rows", () => {
     expect(parseSectorBoard({ ok: false })).toBeUndefined();
   });
 
+  it("names the always-running sector the Imperial Sector, with its Sector number once the board gives one", () => {
+    expect(parseSectorBoard({ ok: true, status: "active", houses: 2, maxHouses: 40, full: false, sectorNumber: 43 })).toMatchObject({ sectorNumber: 43 });
+    expect(parseSectorBoard({ ok: true, status: "active", houses: 2, maxHouses: 40, full: false, sectorNumber: -1 })).not.toHaveProperty("sectorNumber");
+    expect(buildSectorListRows({ publicBoard: board({ sectorNumber: 43 }) })[0]).toMatchObject({ title: "Sector #043 · Imperial Sector" });
+    expect(buildSectorListRows({ publicBoard: board() })[0]).toMatchObject({ title: "Imperial Sector" });
+  });
+
   it("greys out a sector with no landing site, says why, and offers funding when none has room", () => {
     const rows = buildSectorListRows({ publicBoard: board({ full: true, noLandingSite: true }) });
     expect(rows).toHaveLength(1);

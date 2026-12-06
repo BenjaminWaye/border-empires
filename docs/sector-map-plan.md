@@ -46,7 +46,7 @@ Checked in the code. "PR 3055" means the waiting-screen branch, not yet on
 | Feature flag | Hosted sectors appear only with `VITE_HOSTED_SECTORS=1`, never in the apps. | `hostedSectorsEnabled` |
 | Map size | Compiled into the client. A Small hosted sector needs its own client build under its own path ([`hosted-sectors-plan.md`](hosted-sectors-plan.md) §8), so moving between sizes is a full navigation, not just a new socket. | `WORLD_WIDTH`, `WORLD_HEIGHT` |
 | Galaxy maps | **Space View** (only for accounts holding a Planet): a 2D strategic map with the Core at the centre and won Sectors placed at stable positions hashed from their `seasonId`, plus a true-3D solar-system view. The **galaxy overlay** (`client-galaxy-view/`) is a list of the account's Planets, Outposts and Stipends, not a map. Neither shows running contests. | `client-space-view/client-strategic-map/`, `client-space-view/client-space-map-3d/` |
-| Sector numbers | "Sector 003" names a *won* Sector, derived on every read. Running contests are deliberately unnumbered so the two never clash. | `galaxy-sector-numbering/`, [`game-mechanics.md`](game-mechanics.md) "Season capacity" |
+| Sector numbers | *Changed 2026-12-06 (owner):* every contest carries its "Sector #043" from the day it starts and keeps it when won, so running and won Sectors share one number. Stored by the main gateway; the numbers shown before were kept. Hosted sector servers do not receive theirs yet. | `sector-numbering/`, [`game-mechanics.md`](game-mechanics.md) "Sector numbers" |
 | Leaving a contest | No way exists. A House stays on its map until the contest ends; `WITHDRAW_AND_REDEPLOY` moves it within the same contest only. Each server is separate, so one account can already hold a House in the public sector and in a hosted one at once. | — |
 
 ## 3. The Sector Map
@@ -77,7 +77,7 @@ own no Planet and must still use it.
 
 | Marker | Shown when | Notes |
 |---|---|---|
-| Public Sector Contest | Always, while active or in its countdown | Gold. Labelled "Public Sector Contest", never with a Sector number. |
+| Imperial Sector | Always, while active or in its countdown | Gold. Labelled "Sector #043 · Imperial Sector" (renamed from "Public Sector Contest" 2026-12-06). |
 | Each hosted sector the player belongs to | Web with the flag on, while open, and for the 3 days an ended one stays up (greyed, "Ended") | Title as the host named it. Private sectors the player is not a member of are never shown ([`hosted-sectors-plan.md`](hosted-sectors-plan.md) Q9). |
 | **Fund a new sector** | Web with the flag on; prominent when every listed sector is full or the player is waiting, smaller otherwise (same rule as PR 3055) | An unclaimed frontier world with a dashed outline. Opens the existing hosting form. |
 | "You are here" | On the sector this page is connected to | A ring on that world. |

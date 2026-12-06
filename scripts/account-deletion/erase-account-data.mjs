@@ -43,7 +43,8 @@ export const SHARED_TABLES = new Set([
 const OWN_ROWS_DELETED = new Map([["social_house_thread_entries", "from_player_id"]]);
 // Never hold player identities: metric histograms, seed-derived terrain (large, so
 // not scanned) and a numeric singleton. Skipped rather than rewritten by accident.
-export const IDENTITY_FREE_TABLES = new Set(["gateway_activity_calibration", "worldgen_baselines", "galaxy_court_writs"]);
+// sector_numbers/sector_numbering_meta: a Sector number per contest id (sector-numbering/), no account in them.
+export const IDENTITY_FREE_TABLES = new Set(["gateway_activity_calibration", "worldgen_baselines", "galaxy_court_writs", "sector_numbers", "sector_numbering_meta"]);
 const quote = (identifier) => `"${identifier.replaceAll('"', '""')}"`;
 const isIdentityKey = (key) => /^(?:id|uid|playerId|authUid|ownerId|ownerAuthUid|player_id|auth_uid|owner_auth_uid)$/i.test(key);
 const isPersonalName = (key) => /^(?:name|displayName|playerName|player_name|display_name|empireName|countryFlag|country_flag)$/i.test(key);
