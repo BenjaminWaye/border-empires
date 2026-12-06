@@ -339,6 +339,13 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.06",
+    createdAt: 1796596337668,
+    title: "Town plates: capture report gets its own icon",
+    why: "The tap-to-see capture report used the raised fist, which already means a recently captured town whose growth is paused.",
+    changes: ["An unread capture report on a town's plate is now a sealed scroll", "On a town's plate, the raised fist only marks a recently captured town whose growth is paused"]
+  },
+  {
+    introducedIn: "2026.12.06",
     createdAt: 1796596170966,
     title: "Forts guard two tiles out",
     why: "A Fort's perimeter only reached its 8 neighbours, so it protected far less border than a Titanium Bastion.",
