@@ -31,8 +31,8 @@ const MAX_GUIDE_DOTS = 1_024;
 const TINT_SIZE = 0.94;
 const CORNER_TILES: ReadonlyArray<readonly [number, number]> = [[-1, -1], [0, -1], [-1, 0], [0, 0]];
 const wrap = (value: number, size: number): number => ((value % size) + size) % size;
-/** Width of the area outline band, in tiles. */
-const OUTLINE_WIDTH = 0.07;
+/** Width of the area outline band, in tiles: the 2D outline's share (size * 0.12), so it still shows when zoomed out to fit an area. */
+const OUTLINE_WIDTH = 0.12;
 
 const createTintMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, name: string, renderOrder: number = RENDER_ORDER.houseChargeAreaTint, capacity = MAX_TINT_TILES): InstancedMesh => {
   const mesh = new InstancedMesh(geometry, material, capacity);
@@ -78,7 +78,12 @@ export type MapGuideScenePoint = OnboardingChecklistHighlightTile;
 export type MapGuideState = Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">>;
 
 export type MapGuideOverlay = {
-  readonly sync: (state: MapGuideState, toScene: (x: number, y: number) => MapGuideScenePoint, nowMs: number) => void;
+  /**
+   * `cornerSurfaceY` gives the terrain height at tile corner (x, y) (corner (i, j) is the top-left of tile (i, j); any
+   * integer, wrapped by the caller), so the outline lies on the real tile edges. Without it, the mean of the four tiles'
+   * `surfaceY` around the corner is used.
+   */
+  readonly sync: (state: MapGuideState, toScene: (x: number, y: number) => MapGuideScenePoint, nowMs: number, cornerSurfaceY?: (x: number, y: number) => number) => void;
   readonly dispose: () => void;
 };
 
@@ -117,8 +122,9 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
   const rotation = new Matrix4();
   const slope = new Matrix4();
   const stretch = new Matrix4();
-  /** A tile corner's height: the mean of the four tiles that share it, so the bands meeting there agree. */
-  const cornerHeight = (cornerX: number, cornerY: number, toScene: (x: number, y: number) => MapGuideScenePoint): number => {
+  /** A tile corner's height, shared by the bands that meet there. */
+  const cornerHeight = (cornerX: number, cornerY: number, toScene: (x: number, y: number) => MapGuideScenePoint, cornerSurfaceY?: (x: number, y: number) => number): number => {
+    if (cornerSurfaceY) return cornerSurfaceY(cornerX, cornerY);
     let sum = 0;
     for (const [dx, dy] of CORNER_TILES) sum += toScene(wrap(cornerX + dx, WORLD_WIDTH), wrap(cornerY + dy, WORLD_HEIGHT)).surfaceY;
     return sum / CORNER_TILES.length;
@@ -139,7 +145,7 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
   };
 
   return {
-    sync: (state, toScene, nowMs) => {
+    sync: (state, toScene, nowMs, cornerSurfaceY) => {
       const guide = houseChargeSearchGuide(state, WORLD_WIDTH, WORLD_HEIGHT);
       placeDots(ringDots, guide.ringDots, toScene);
       placeDots(linkDots, guide.linkDots, toScene);
@@ -157,8 +163,8 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
         const cx = edge.side === "E" ? edge.x + 1 : edge.x;
         const cy = edge.side === "S" ? edge.y + 1 : edge.y;
         const [startX, startY, endX, endY] = vertical ? [cx, cy + 1, cx, cy] : [cx, cy, cx + 1, cy];
-        const start = cornerHeight(startX, startY, toScene);
-        const end = cornerHeight(endX, endY, toScene);
+        const start = cornerHeight(startX, startY, toScene, cornerSurfaceY);
+        const end = cornerHeight(endX, endY, toScene, cornerSurfaceY);
         const point = toScene(edge.x, edge.y);
         const offset = edge.side === "N" || edge.side === "W" ? -0.5 : 0.5;
         // Tilt the band's local +x end (east, or north once turned) up by the rise, stretched to keep its length.
@@ -198,6 +204,8 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
       scene.remove(shadow, garrisoned, open, unowned, plain, outlineMesh, ringDots, linkDots);
       disposeDotMesh(ringDots);
       disposeDotMesh(linkDots);
+      // InstancedMesh.dispose frees each mesh's instance buffers; the outline alone holds 16k matrices.
+      for (const mesh of [shadow, garrisoned, open, unowned, plain, outlineMesh]) mesh.dispose();
       for (const disposable of [geometry, shadowGeometry, garrisonedGeometry, openGeometry, unownedGeometry, outlineGeometry]) disposable.dispose();
       for (const material of [outlineMaterial, shadowMaterial, garrisonedMaterial, openMaterial, unownedMaterial, plainMaterial]) material.dispose();
     }

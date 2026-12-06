@@ -78,7 +78,8 @@ const render = (args: Args): HTMLElement => {
   };
   let rafId = 0;
   const animate = (): void => {
-    overlay.sync(state, toScene, performance.now());
+    // Corner (i, j) is the top-left of tile (i, j); the story's ground has no wrap, so it is sampled directly.
+    overlay.sync(state, toScene, performance.now(), (x, y) => height(x - COLS / 2, y - ROWS / 2, args.hilliness));
     rafId = requestAnimationFrame(animate);
   };
   animate();
