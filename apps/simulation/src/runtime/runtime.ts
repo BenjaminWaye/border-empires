@@ -1118,7 +1118,7 @@ export class SimulationRuntime {
   }
 
   /** Throttled inside; see aether-shield/aether-shield-tick.ts. */
-  private readonly tickAfcRecovery = createAfcRecoveryTicker(() => this.structureCommandContext());
+  private readonly tickAfcRecovery = createAfcRecoveryTicker(() => this.structureCommandContext(), () => ({ ...this.respawnContext(), isExplored: (pid, x, y) => this.fog.exploredTiles.isExplored(pid, x, y) }));
   tickAetherShields(nowMs: number = this.now()): void {
     this.tickAfcRecovery(nowMs);
     this.aetherShieldTicker.tick(nowMs);

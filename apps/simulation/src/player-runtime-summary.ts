@@ -144,6 +144,8 @@ export type PlayerRuntimeSummary = {
   controlledAfcCount: number;
   /** Bounded AI recovery scan cursor; derived planning cache, never snapshotted. */
   afcRecoverySiteCursor?: Iterator<string, undefined>;
+  /** Bounded AI Orbital Drop Clearance scan cursor (ai-afc-call-down.ts); derived planning cache, never snapshotted. */
+  afcCallDownSiteCursor?: Iterator<string, undefined>;
   ownedAfcTileKeys: Set<string>;
   goldIncomePerMinute: number;
   strategicProductionPerMinute: Record<StrategicResourceKey, number>;

@@ -52,7 +52,9 @@ wall-clock inflation** on the oversubscribed vCPU, not planner code cost.
 
 Emitters: `EXPAND`, `ATTACK`, `SET_MUSTER`/`ADVANCE`, `CHOOSE_TECH`,
 `CHOOSE_DOMAIN`, `BUILD_FORT`, `BUILD_ECONOMIC_STRUCTURE`,
-`BUILD_SIEGE_BATTERY`, `SETTLE`, `ASSIGN_REFINERY_FIELD`; barbarian planner:
+`BUILD_SIEGE_BATTERY`, `SETTLE`, `ASSIGN_REFINERY_FIELD`; the main-thread AFC recovery
+ticker (15s) emits `BUILD_AFC` (`ai-afc-recovery.ts`) and `CALL_DOWN_AFC`
+(`ai-afc-call-down.ts`, Orbital Drop Clearance, bounded cursor scan); barbarian planner:
 `EXPAND`, `ATTACK`, `UNCAPTURE_TILE`.
 
 The bounded tactical interrupt (`ai-aether-planner.ts`) also emits
