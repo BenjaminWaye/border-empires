@@ -41,8 +41,13 @@ Generated web bundles, Gradle/Xcode output, signing keys and provisioning profil
 are ignored. Commit the native projects and Gradle wrapper, not machine paths.
 Keep Android/iOS Capacitor versions aligned with the client core package.
 
-Launcher/splash artwork derives from `apps/mobile/assets/logo.svg` (the existing
-game favicon). Regenerate it with `pnpm --filter @border-empires/mobile assets`.
+App icons come from `apps/mobile/assets/icon-only.png`,
+`icon-foreground.png` and `icon-background.png` (the golden B on a bordered
+planet, chosen by the owner on 2026-12-06; full-bleed 1024 px, no transparency,
+since Android and iOS apply their own masks). Splash screens still derive from
+`apps/mobile/assets/logo.svg` (the game favicon). Regenerate both with
+`pnpm --filter @border-empires/mobile assets`. The 512 px Play Store icon is
+`apps/mobile/store/google-play-icon-512.png`.
 
 ## Authentication and platform behavior
 
