@@ -246,5 +246,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Held the Line now means at least two in three attacks on garrisoned land were thrown back",
       "The line says how many attacks on the garrisons were thrown back and how many got through"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553922058,
+    title: "Cities arrive with a fanfare",
+    why: "Growing a town into a City changed a lot, but the moment passed with only a feed line.",
+    changes: [
+      "A town becoming a City, Great City or Metropolis plays its own fanfare over the music as it rebuilds, and throws a burst of confetti the moment the new city stands",
+      "No confetti if your device asks for reduced motion",
+      "Silent while the game's sound is off"
+    ]
   }
 ];
