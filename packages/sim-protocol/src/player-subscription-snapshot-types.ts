@@ -122,6 +122,8 @@ export type PlayerSubscriptionSnapshot = {
     afcUpgradeRuleset?: "afc-v1";
     afcUpgradeInstallAllowed?: boolean;
     afcInstallationPreviews?: Record<string, string>;
+    // Spent once-per-campaign AFC grants (free forts, the Orbital Drop call-down): without it a reconnect re-offered them.
+    afcCampaign?: import("@border-empires/shared").AfcCampaignState;
     // Fraction off every Manifest's Coin price (the Calculating Engine: 0.1);
     // prices the gateway's init catalog with the simulation's own discount.
     manifestGoldDiscount?: number;
