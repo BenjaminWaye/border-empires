@@ -93,6 +93,36 @@ describe("applyTechUpdateToState", () => {
     );
 
     expect(state).toMatchObject({ camX: 40, camY: 22, camSubX: 0, camSubY: 0, selected: { x: 40, y: 22 }, activePanel: null });
+    // Owner report 2026-12-06: the new HUD's full-screen Manifest stayed open over the landing; this asks it to close.
+    expect(state.afcModuleLandingFocus).toBe(true);
+  });
+
+  // Review of #3185: TECH_UPDATE arrives as "completed" on refreshes too; one that brings no new tech must leave the Manifest open.
+  it("does not ask the Manifest to close on a refresh that brings no new module", () => {
+    const afcTile = { x: 40, y: 22, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { ownerId: "me", status: "active", modules: ["masonry"], houseModules: ["masonry"] } };
+    const state = {
+      me: "me",
+      tiles: new Map([["40,22", afcTile]]),
+      camX: 0, camY: 0, camSubX: 0, camSubY: 0,
+      pendingTechUnlockId: "",
+      techUiSelectedId: "",
+      techDetailOpen: false,
+      activePanel: null,
+      techChoices: [],
+      techIds: ["masonry"],
+      techCatalog: [],
+      afcModuleLandingFocus: false,
+      techAffordableByTechId: new Map(),
+      techAffordablePulseUntilByTechId: new Map()
+    } as any;
+
+    applyTechUpdateToState(
+      state,
+      { status: "completed", techIds: ["masonry"], nextChoices: [], techCatalog: [{ ...tech("masonry", 0), manifestCategory: "AFC_MODULE" }] },
+      vi.fn()
+    );
+
+    expect(state.afcModuleLandingFocus).toBe(false);
   });
 
   it("clamps incoming tech catalog tiers to the 7-tier tree", () => {

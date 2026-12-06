@@ -658,3 +658,11 @@ Deliberately not built, and why:
   flagging it here since it's easy to conflate with this plan, but it's
   really a Phase 2/3 rework of the Aether module family's own rendering,
   independent of whether deliveries animate.
+
+## Update 2026-12-06: the new HUD's Manifest closes for the landing
+
+The camera already moved to the AFC on a module unlock (`focusAfcForResearchedModule`), but the new HUD's
+Manifest is a full-screen view that stayed open, so the landing played behind it and the owner rarely saw it.
+`applyTechUpdateToState` now sets `afcModuleLandingFocus`, and the HUD closes the Manifest to the map on its next
+render (`client-hud-v2-tech-requests.ts`). The 2D renderer still shows only the AFC icon pulse.
+
