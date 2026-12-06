@@ -46,6 +46,10 @@ game favicon). Regenerate it with `pnpm --filter @border-empires/mobile assets`.
 
 ## Authentication and platform behavior
 
+The app opens on the same title screen as the web
+([`../first-launch-title-screen.md`](../first-launch-title-screen.md)):
+Play now first, sign-in one tap away.
+
 Native builds offer guest play and Firebase email/password sign-in/registration.
 Firebase uses IndexedDB persistence with local-storage fallback and omits the
 browser popup/redirect resolver, whose eager OAuth iframe breaks iOS startup.

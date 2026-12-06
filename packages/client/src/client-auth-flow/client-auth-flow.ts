@@ -18,6 +18,7 @@ import {
   syncAuthOverlay as syncAuthOverlayFromModule,
   syncAuthPanelState as syncAuthPanelStateFromModule
 } from "../client-auth-ui/client-auth-ui.js";
+import { mountAuthLanding } from "../client-auth-landing/client-auth-landing.js";
 import { MOBILE_LOGIN_ZOOM } from "../client-constants.js";
 import { setDebugAuthEmail, setGuestIdentityUid } from "../client-debug/client-debug.js";
 import { openReportDialog } from "../client-bug-report/client-bug-report-hud.js";
@@ -260,6 +261,7 @@ export const createClientAuthFlow = (deps: AuthFlowDeps): ClientAuthFlow => {
   };
 
   const bindAuthUi = (): void => {
+    mountAuthLanding({ overlayEl: dom.authOverlayEl, panelEl: dom.authPanelEl });
     bindGuestPlay({ state, firebaseAuth, analytics, userAgent: () => navigator.userAgent, setAuthBusy, setAuthStatus, syncAuthOverlay, playNowBtn: dom.authPlayNowBtn });
     dom.authLoginBtn.onclick = () => {
       void authEmailAndPassword("login");

@@ -1,0 +1,51 @@
+# First launch: title screen
+
+Status: implemented 2026-12-06 (web and native share it).
+
+## What players see
+
+The sign-in overlay (`#auth-overlay`) opens on a **title step**: the game's
+name, a one-line pitch, three points (Develop, Defend, Negotiate) and **Play
+now** over an animated backdrop of Houses growing their borders. Under Play
+now, **I already have an account** switches to the **sign-in step**, which is
+the provider list as it was before (Play now still on top, with a Back
+button). Choosing sign-in is remembered in `localStorage`
+(`border-empires:auth-landing-step`), so a returning player who signs in
+opens straight on the provider list. The "sent" (magic link) and "setup"
+(name and colour) modes are unchanged.
+
+- Code: `packages/client/src/client-auth-landing/` (markup, step switching,
+  map model and canvas painter, styles).
+- Copy follows `gdd.md` §1–2 and §8. Change it there first.
+- The backdrop runs only while the overlay shows the login panel and the
+  tab is visible. With reduced motion it draws one finished map.
+- Short phones (≤ 640px tall) drop the three points so both buttons fit.
+
+## Why this shape (research, 2026-12-06)
+
+- **Guest first, account later.** Mobile games such as Clash of Clans and
+  Brawl Stars start without a login and offer an account (Supercell ID) later
+  for recovery and other devices; Unity and Hive recommend the same
+  anonymous-then-link flow, asking after the tutorial or at a moment of
+  value. One cited benchmark puts drop-off at a login screen around 20%.
+  `guest-play-plan.md` already made Play now the primary button.
+- **No gating carousel.** Swipe-through intro slides are mostly skipped and
+  long first flows lose users at every screen (Adapty, State of Onboarding
+  2026). The pitch sits on the title screen itself, one tap from play.
+  Teaching belongs in play (the first-15 work), as Apple's onboarding
+  guidance for games also recommends.
+- **Sign-in one tap away for returning players**, and remembered, so the
+  title step does not add a step for them.
+
+Most sources are vendor blogs and not controlled studies. Treat them as
+direction, and measure: the acquisition funnel
+(`client-acquisition-funnel`) already records guest starts and sign-ups.
+
+## Not done yet
+
+- The analytics consent banner covers the lower half of the title step on
+  phones until it is answered.
+- No real gameplay art: the backdrop is drawn, not a screenshot. A marketing
+  screenshot or short clip would sell the game better on the web.
+- No separate marketing page for search (features, FAQ, store badges). The
+  title screen serves both borderempires.com and the apps.

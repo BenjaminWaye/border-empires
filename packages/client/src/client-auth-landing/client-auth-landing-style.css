@@ -1,0 +1,269 @@
+/* Title screen for the sign-in overlay (client-auth-landing.ts). The panel's
+   data-step is "title" (pitch + Play now) or "signin" (provider list). Only
+   login mode uses steps; "sent" and "setup" keep their own layouts. */
+
+#auth-landing-map {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.6;
+  z-index: 0;
+}
+
+/* Hero and Back are login-mode only. */
+.auth-landing-hero,
+.auth-landing-back,
+.auth-landing-title-actions {
+  display: none;
+}
+
+/* ---- Title step ---- */
+
+#auth-overlay .auth-panel[data-mode="login"][data-step="title"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: calc(100dvh - 48px);
+  padding: 28px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(closest-side at 50% 45%, rgba(8, 6, 4, 0.82), rgba(8, 6, 4, 0.5) 60%, rgba(8, 6, 4, 0));
+}
+
+#auth-overlay .auth-panel[data-mode="login"][data-step="title"]::before,
+#auth-overlay .auth-panel[data-mode="login"][data-step="title"]::after,
+.auth-panel[data-mode="login"][data-step="title"] .auth-minimal-head,
+.auth-panel[data-mode="login"][data-step="title"] .auth-panel-emblem,
+.auth-panel[data-mode="login"][data-step="title"] .auth-panel-head,
+.auth-panel[data-mode="login"][data-step="title"] .auth-hint,
+.auth-panel[data-mode="login"][data-step="title"] #auth-debug-route,
+.auth-panel[data-mode="login"][data-step="title"] .auth-login-state > :not(#auth-play-now):not(.auth-landing-title-actions),
+html[data-native-app="true"] .auth-panel[data-mode="login"][data-step="title"] .auth-legacy-controls {
+  display: none;
+}
+
+.auth-panel[data-mode="login"][data-step="title"] .auth-landing-hero {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  text-align: center;
+  margin-top: auto;
+}
+
+.auth-panel[data-mode="login"][data-step="title"] .auth-login-state {
+  gap: 14px;
+  margin-top: auto;
+}
+
+.auth-panel[data-mode="login"][data-step="title"] .auth-landing-title-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.auth-landing-eyebrow {
+  font-family: var(--sp-font-display, serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--sp-brass-300, #d9ad52);
+}
+
+#auth-overlay .auth-landing-title {
+  margin: 0;
+  font-family: var(--sp-font-display, serif);
+  font-size: clamp(40px, 11vw, 76px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--sp-brass-100, #f4dfa6);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55), 0 0 32px rgba(217, 173, 82, 0.25);
+}
+
+.auth-landing-pitch {
+  margin: 0;
+  max-width: 36ch;
+  font-size: clamp(18px, 4.6vw, 22px);
+  line-height: 1.35;
+  color: var(--sp-parchment-100, #f2e8d3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.auth-landing-points {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.auth-landing-points li {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 14px;
+  border: 1px solid rgba(217, 173, 82, 0.22);
+  border-radius: 6px;
+  background: rgba(14, 11, 7, 0.72);
+}
+
+.auth-landing-points strong {
+  font-family: var(--sp-font-display, serif);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sp-brass-300, #d9ad52);
+}
+
+.auth-landing-points span {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--sp-parchment-300, #e6d6ae);
+}
+
+.auth-landing-guest-note {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--sp-parchment-muted, #bda880);
+}
+
+#auth-overlay .auth-landing-signin-link {
+  min-height: 52px;
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid rgba(217, 173, 82, 0.45);
+  background: rgba(14, 11, 7, 0.78);
+  color: var(--sp-brass-100, #f4dfa6);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#auth-overlay .auth-landing-signin-link:hover {
+  border-color: var(--sp-brass-300, #d9ad52);
+}
+
+#auth-overlay .auth-landing-signin-link:focus-visible,
+#auth-overlay .auth-landing-back:focus-visible {
+  outline: 2px solid var(--sp-brass-300, #d9ad52);
+  outline-offset: 2px;
+}
+
+.auth-panel[data-mode="login"][data-step="title"] .panel-btn.auth-play-now-cta {
+  min-height: 60px;
+  font-size: 20px;
+}
+
+/* ---- Sign-in step: the provider list, with a way back ---- */
+
+.auth-panel[data-mode="login"][data-step="signin"] .auth-landing-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 12px 0 6px;
+  border: none;
+  background: none;
+  color: var(--sp-parchment-muted, #bda880);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.auth-panel[data-mode="login"][data-step="signin"] .auth-landing-back::before {
+  content: "\2039";
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* ---- Desktop: centred title, the three points side by side ---- */
+
+@media (min-width: 900px) {
+  #auth-card:has(.auth-panel[data-step="title"][data-mode="login"]) {
+    width: min(1040px, 100%);
+  }
+
+  #auth-overlay .auth-panel[data-mode="login"][data-step="title"] {
+    max-width: 1040px;
+    justify-content: center;
+    padding: 48px 40px;
+  }
+
+  .auth-panel[data-mode="login"][data-step="title"] .auth-landing-hero,
+  .auth-panel[data-mode="login"][data-step="title"] .auth-login-state {
+    margin-top: 0;
+  }
+
+  .auth-landing-points {
+    max-width: none;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 18px;
+  }
+
+  .auth-landing-points li {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 16px 18px;
+  }
+
+  .auth-panel[data-mode="login"][data-step="title"] .auth-login-state {
+    width: 100%;
+    max-width: 420px;
+    align-self: center;
+  }
+}
+
+/* ---- Phones: keep Play now above the fold ---- */
+
+@media (max-width: 599px) {
+  #auth-overlay .auth-panel[data-mode="login"][data-step="title"] {
+    gap: 20px;
+    padding-top: 16px;
+  }
+
+  .auth-panel[data-mode="login"][data-step="title"] .auth-landing-hero { gap: 10px; }
+
+  #auth-overlay .auth-landing-title { font-size: clamp(34px, 10vw, 48px); }
+
+  .auth-landing-pitch { font-size: 17px; }
+
+  .auth-landing-points { gap: 6px; margin-top: 4px; }
+
+  .auth-landing-points li {
+    grid-template-columns: 96px 1fr;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .auth-landing-points strong { font-size: 12px; }
+
+  .auth-landing-points span { font-size: 14px; }
+}
+
+/* Short phones (iPhone SE): drop the three points so both buttons fit. */
+@media (max-width: 599px) and (max-height: 640px) {
+  .auth-landing-points { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-panel[data-mode="login"][data-step="title"] .auth-landing-hero {
+    animation: auth-landing-rise 0.6s ease-out both;
+  }
+}
+
+@keyframes auth-landing-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
