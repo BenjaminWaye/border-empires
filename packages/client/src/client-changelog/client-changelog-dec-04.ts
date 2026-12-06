@@ -295,8 +295,8 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "No old popups after an update",
     why: "After a server update, open games reconnected and replayed old Waystation Activated cards, and truce offers you had hidden came back over the map.",
     changes: [
-      "A waystation card only pops for an activation from the last few minutes; older ones stay in your Chronicle",
-      "Truce and fealty offers you hide stay hidden through reconnects and reloads (answer them in Diplomacy)"
+      "A waystation card only pops for an activation from the last 15 minutes; older ones stay in your Chronicle",
+      "Truce and fealty offers you hide stay hidden on this device through reconnects and reloads (answer them in Diplomacy)"
     ]
   }
 ];

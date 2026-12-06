@@ -168,6 +168,14 @@ describe("in-place reconnect after a deploy", () => {
     expect(hasWaystationActivationBeenShown(state, 533, 135)).toBe(true);
   });
 
+  it("drops a queued Waystation Discovered tip when it skips an old activation's card", () => {
+    const state = { me: "player-deploy-3", discoveryTipQueue: ["TOWN", "WAYSTATION"] as never[], authEmail: "" };
+    const serverNow = 10 * 24 * 60 * 60_000;
+    const old = activationEntry("evt-old", 5, 6, serverNow - WAYSTATION_CATCHUP_POPUP_MAX_AGE_MS - 1);
+    notifyWaystationActivationsFromEventLog([old], state, { techCatalog: [], onJumpToLocation: vi.fn(), showOverlay: vi.fn(), serverNow: () => serverNow });
+    expect(state.discoveryTipQueue).toEqual(["TOWN"]);
+  });
+
   it("still pops a card for an activation that landed during a short disconnect", () => {
     const state = { me: "player-deploy-2" };
     const serverNow = 10 * 24 * 60 * 60_000;
