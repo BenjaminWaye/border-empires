@@ -6,7 +6,7 @@ import type { ActivityApiResponse } from "@border-empires/game-domain";
 
 import type { SectorBoardReply } from "../http-routes/register-sector-board-route.js";
 import { ensureSectorChannel, postDiscordMessage } from "./discord-sector-channel.js";
-import type { DiscordSectorSummaryConfig } from "./discord-sector-summary-config.js";
+import { sectorChannelLabel, sectorChannelName, type DiscordSectorSummaryConfig } from "./discord-sector-summary-config.js";
 import { buildSectorSummaryMessage } from "./discord-sector-summary-message.js";
 
 export type DiscordSectorSummaryLog = {
@@ -62,12 +62,16 @@ export const createDiscordSectorSummarySink = (deps: DiscordSectorSummaryDeps) =
         deps.log?.info?.({ status: board.status }, "discord sector summary: no active contest, skipped");
         return "skipped_not_active";
       }
-      const channelId = await ensureSectorChannel(channelDeps);
+      // A per-contest channel needs the Sector number: without it, nothing is posted rather than
+      // posting into another contest's channel. Logged as a failure, so it is seen and retried tomorrow.
+      const channelName = sectorChannelName(deps.config.channel, board.sectorNumber);
+      if (channelName === undefined) throw new Error("the board gave no Sector number for this contest's channel");
+      const channelId = await ensureSectorChannel(channelDeps, channelName);
       await postDiscordMessage(channelDeps, channelId, buildSectorSummaryMessage({ activity, startedAt: board.startedAt, standings: board.standings, sectorName: deps.config.sectorName, sectorNumber: board.sectorNumber }));
-      deps.log?.info?.({ channel: deps.config.channelName }, "discord sector summary posted");
+      deps.log?.info?.({ channel: channelName }, "discord sector summary posted");
       return "posted";
     } catch (error) {
-      deps.log?.error?.({ err: error, channel: deps.config.channelName }, "discord sector summary failed");
+      deps.log?.error?.({ err: error, channel: sectorChannelLabel(deps.config.channel) }, "discord sector summary failed");
       return "failed";
     }
   };

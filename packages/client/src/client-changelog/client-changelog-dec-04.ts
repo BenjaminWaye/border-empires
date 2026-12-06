@@ -308,7 +308,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The always-running sector is now the Imperial Sector, and each contest carries its Sector number from the day it starts, e.g. Sector #043 · Imperial Sector",
       "A won Sector keeps that number in Space View, so the map, Discord and your Holdings name the same place",
       "Sector numbers are now written Sector #001 everywhere; the numbers of Sectors already won do not change",
-      "The Imperial Sector's daily Discord report is titled with its Sector number, in the channel #imperial-sector"
+      "Each Imperial Sector contest gets its own Discord channel named after its number, e.g. #sector-043-imperial, so one contest's daily reports never mix with the next one's"
     ]
   },
   {

@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { ActivityApiResponse } from "@border-empires/game-domain";
 
 import { ensureSectorChannel } from "./discord-sector-channel.js";
-import { IMPERIAL_SECTOR_CHANNEL_NAME, parseDiscordSectorSummaryConfig } from "./discord-sector-summary-config.js";
+import { parseDiscordSectorSummaryConfig, sectorChannelName } from "./discord-sector-summary-config.js";
 import { buildSectorSummaryMessage, contestDay, escapeDiscordMarkdown } from "./discord-sector-summary-message.js";
 import { createDiscordSectorSummarySink } from "./discord-sector-summary.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const config = { botToken: "bot-token", guildId: "111111111111", categoryId: "222222222222", channelName: "imperial-sector", legacyChannelName: "free-sector", sectorName: "Imperial Sector" };
+const config = { botToken: "bot-token", guildId: "111111111111", categoryId: "222222222222", channel: { kind: "numbered" as const, suffix: "imperial" }, sectorName: "Imperial Sector" };
 const hosted = (open: boolean) => ({ sectorId: "acme-42", ticketPublicKey: "key", ...(open ? { open: true as const } : {}) });
 
 const activity = {
@@ -41,21 +41,15 @@ describe("parseDiscordSectorSummaryConfig", () => {
     expect(parseDiscordSectorSummaryConfig({ DISCORD_BOT_TOKEN: "t" }, undefined)).toMatchObject({ enabled: false, misconfigured: true });
   });
 
-  it("names the free public sector's channel and each open hosted sector's after its id", () => {
+  it("gives each Imperial contest its own channel by Sector number, and each open hosted sector one after its id", () => {
     const env = { DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111" };
-    const name = (result: ReturnType<typeof parseDiscordSectorSummaryConfig>) => (result.enabled ? result.config.channelName : undefined);
-    expect(name(parseDiscordSectorSummaryConfig(env, undefined))).toBe(IMPERIAL_SECTOR_CHANNEL_NAME);
-    expect(name(parseDiscordSectorSummaryConfig(env, hosted(true)))).toBe("sector-acme-42");
+    const name = (result: ReturnType<typeof parseDiscordSectorSummaryConfig>, sectorNumber?: number) =>
+      result.enabled ? sectorChannelName(result.config.channel, sectorNumber) : "off";
+    expect(name(parseDiscordSectorSummaryConfig(env, undefined), 43)).toBe("sector-043-imperial");
+    expect(name(parseDiscordSectorSummaryConfig(env, undefined), 47)).toBe("sector-047-imperial");
+    expect(name(parseDiscordSectorSummaryConfig(env, undefined))).toBeUndefined();
+    expect(name(parseDiscordSectorSummaryConfig(env, hosted(true)), 43)).toBe("sector-acme-42");
     expect(name(parseDiscordSectorSummaryConfig({ ...env, DISCORD_SECTOR_CHANNEL_NAME: "the-reach" }, hosted(true)))).toBe("the-reach");
-  });
-
-  // Review of #3193: staging naming its channel imperial-sector must never rename production's free-sector.
-  it("renames the old free-sector channel only for the default Imperial Sector channel", () => {
-    const env = { DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111" };
-    const legacy = (result: ReturnType<typeof parseDiscordSectorSummaryConfig>) => (result.enabled ? result.config.legacyChannelName : "off");
-    expect(legacy(parseDiscordSectorSummaryConfig(env, undefined))).toBe("free-sector");
-    expect(legacy(parseDiscordSectorSummaryConfig({ ...env, NODE_ENV: "staging", DISCORD_SECTOR_CHANNEL_NAME: "imperial-sector" }, undefined))).toBeUndefined();
-    expect(legacy(parseDiscordSectorSummaryConfig(env, hosted(true)))).toBeUndefined();
   });
 
   it("never posts a private hosted sector into the community guild", () => {
@@ -77,7 +71,7 @@ describe("parseDiscordSectorSummaryConfig", () => {
   it("never lets staging fall back to the public sector's channel", () => {
     const env = { DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111", NODE_ENV: "staging" };
     expect(parseDiscordSectorSummaryConfig(env, undefined)).toMatchObject({ enabled: false, misconfigured: true });
-    expect(parseDiscordSectorSummaryConfig({ ...env, DISCORD_SECTOR_CHANNEL_NAME: "staging-sector" }, undefined)).toMatchObject({ enabled: true, config: { channelName: "staging-sector" } });
+    expect(parseDiscordSectorSummaryConfig({ ...env, DISCORD_SECTOR_CHANNEL_NAME: "staging-sector" }, undefined)).toMatchObject({ enabled: true, config: { channel: { kind: "fixed", name: "staging-sector" } } });
   });
 });
 
@@ -85,11 +79,11 @@ describe("ensureSectorChannel", () => {
   it("reuses the channel with the sector's name under the category", async () => {
     const { calls, fetchImpl } = fakeFetch({
       [`GET ${GUILD_CHANNELS}`]: json([
-        { id: "1", name: "imperial-sector", type: 0, parent_id: "999999999999" },
-        { id: "2", name: "imperial-sector", type: 0, parent_id: "222222222222" }
+        { id: "1", name: "sector-043-imperial", type: 0, parent_id: "999999999999" },
+        { id: "2", name: "sector-043-imperial", type: 0, parent_id: "222222222222" }
       ])
     });
-    await expect(ensureSectorChannel({ config, fetchImpl })).resolves.toBe("2");
+    await expect(ensureSectorChannel({ config, fetchImpl }, "sector-043-imperial")).resolves.toBe("2");
     expect(calls).toHaveLength(1);
     expect(calls[0]!.auth).toBe("Bot bot-token");
   });
@@ -97,36 +91,18 @@ describe("ensureSectorChannel", () => {
   it("creates the channel under the category when the sector has none yet", async () => {
     const { calls, fetchImpl } = fakeFetch({
       [`GET ${GUILD_CHANNELS}`]: json([{ id: "1", name: "general", type: 0 }]),
-      [`POST ${GUILD_CHANNELS}`]: json({ id: "3", name: "imperial-sector", type: 0, parent_id: "222222222222" }, 201)
+      [`POST ${GUILD_CHANNELS}`]: json({ id: "3", name: "sector-043-imperial", type: 0, parent_id: "222222222222" }, 201)
     });
-    await expect(ensureSectorChannel({ config, fetchImpl })).resolves.toBe("3");
-    expect(calls[1]!.body).toMatchObject({ name: "imperial-sector", type: 0, parent_id: "222222222222" });
+    await expect(ensureSectorChannel({ config, fetchImpl }, "sector-043-imperial")).resolves.toBe("3");
+    expect(calls[1]!.body).toMatchObject({ name: "sector-043-imperial", type: 0, parent_id: "222222222222" });
   });
 
   it("keeps posting to the channel after a moderator makes it an Announcement channel", async () => {
     const { calls, fetchImpl } = fakeFetch({
-      [`GET ${GUILD_CHANNELS}`]: json([{ id: "4", name: "imperial-sector", type: 5, parent_id: "222222222222" }])
+      [`GET ${GUILD_CHANNELS}`]: json([{ id: "4", name: "sector-043-imperial", type: 5, parent_id: "222222222222" }])
     });
-    await expect(ensureSectorChannel({ config, fetchImpl })).resolves.toBe("4");
+    await expect(ensureSectorChannel({ config, fetchImpl }, "sector-043-imperial")).resolves.toBe("4");
     expect(calls).toHaveLength(1);
-  });
-
-  it("renames the old free-sector channel to imperial-sector, keeping its posts", async () => {
-    const { calls, fetchImpl } = fakeFetch({
-      [`GET ${GUILD_CHANNELS}`]: json([{ id: "5", name: "free-sector", type: 0, parent_id: "222222222222" }]),
-      "PATCH https://discord.com/api/v10/channels/5": json({ id: "5", name: "imperial-sector", type: 0 })
-    });
-    await expect(ensureSectorChannel({ config, fetchImpl })).resolves.toBe("5");
-    expect(calls[1]).toMatchObject({ method: "PATCH", body: { name: "imperial-sector" } });
-    expect(calls.some((call) => call.method === "POST")).toBe(false);
-  });
-
-  it("still posts to the old channel when the rename is refused", async () => {
-    const { fetchImpl } = fakeFetch({
-      [`GET ${GUILD_CHANNELS}`]: json([{ id: "6", name: "free-sector", type: 0, parent_id: "222222222222" }]),
-      "PATCH https://discord.com/api/v10/channels/6": json({ message: "Missing Permissions" }, 403)
-    });
-    await expect(ensureSectorChannel({ config, fetchImpl })).resolves.toBe("6");
   });
 });
 
@@ -164,13 +140,37 @@ describe("createDiscordSectorSummarySink", () => {
   it("posts the day's summary to the sector's channel", async () => {
     const { calls, fetchImpl } = fakeFetch({
       "GET http://127.0.0.1:1/sector/board": board("active"),
-      [`GET ${GUILD_CHANNELS}`]: json([{ id: "2", name: "imperial-sector", type: 0, parent_id: "222222222222" }]),
+      [`GET ${GUILD_CHANNELS}`]: json([{ id: "2", name: "sector-007-imperial", type: 0, parent_id: "222222222222" }]),
       "POST https://discord.com/api/v10/channels/2/messages": json({ id: "m1" })
     });
     const sink = createDiscordSectorSummarySink({ config, getBaseUrl: () => "http://127.0.0.1:1", fetchImpl });
     await expect(sink(activity)).resolves.toBe("posted");
     const post = calls.at(-1)!.body as { embeds: { title: string }[] };
     expect(post.embeds[0]!.title).toBe("Sector #007 · Imperial Sector · Day 2");
+  });
+
+  // One Imperial contest's reports must never land in the previous contest's channel.
+  it("posts each Imperial contest into its own channel, creating it for a new contest", async () => {
+    const { calls, fetchImpl } = fakeFetch({
+      "GET http://127.0.0.1:1/sector/board": board("active"),
+      [`GET ${GUILD_CHANNELS}`]: json([{ id: "1", name: "sector-003-imperial", type: 0, parent_id: "222222222222" }]),
+      [`POST ${GUILD_CHANNELS}`]: json({ id: "8", name: "sector-007-imperial", type: 0, parent_id: "222222222222" }, 201),
+      "POST https://discord.com/api/v10/channels/8/messages": json({ id: "m1" })
+    });
+    const sink = createDiscordSectorSummarySink({ config, getBaseUrl: () => "http://127.0.0.1:1", fetchImpl });
+    await expect(sink(activity)).resolves.toBe("posted");
+    expect(calls[2]).toMatchObject({ method: "POST", body: { name: "sector-007-imperial" } });
+  });
+
+  it("posts nothing, and logs it, when the board gives no Sector number for the channel", async () => {
+    const { calls, fetchImpl } = fakeFetch({
+      "GET http://127.0.0.1:1/sector/board": json({ ok: true, seasonId: "s1", status: "active", startedAt: 1, standings: [] })
+    });
+    const error = vi.fn();
+    const sink = createDiscordSectorSummarySink({ config, getBaseUrl: () => "http://127.0.0.1:1", fetchImpl, log: { error } });
+    await expect(sink(activity)).resolves.toBe("failed");
+    expect(calls).toHaveLength(1);
+    expect(error).toHaveBeenCalledTimes(1);
   });
 
   it("stays silent when the contest is pending or ended", async () => {
@@ -198,7 +198,7 @@ describe("createDiscordSectorSummarySink", () => {
     let boardCalls = 0;
     const { fetchImpl } = fakeFetch({
       "GET http://127.0.0.1:1/sector/board": () => (++boardCalls === 1 ? json({ ok: false, error: "season unavailable" }, 503)() : board("active")()),
-      [`GET ${GUILD_CHANNELS}`]: json([{ id: "2", name: "imperial-sector", type: 0, parent_id: "222222222222" }]),
+      [`GET ${GUILD_CHANNELS}`]: json([{ id: "2", name: "sector-007-imperial", type: 0, parent_id: "222222222222" }]),
       "POST https://discord.com/api/v10/channels/2/messages": json({ id: "m1" })
     });
     const sink = createDiscordSectorSummarySink({ config, getBaseUrl: () => "http://127.0.0.1:1", fetchImpl, sleep: async () => undefined });
