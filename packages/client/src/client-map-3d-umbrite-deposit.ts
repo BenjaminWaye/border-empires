@@ -3,8 +3,7 @@
 //   0 · A Root-Bearing Elder: a whole tree mineralized, bare violet crown.
 //   1 · B Umbrite Rootbed: a network of split roots with violet heartwood.
 //   2 · C Fallen Umberwood: a split stump and its fallen, mineralized log.
-// The models are shared with the Storybook study (Sandbox / Umbrite Forest)
-// via client-map-3d-umbrite-grove/umbrite-grove-parts.ts. The deposit draws
+// The models live in client-map-3d-umbrite-grove/umbrite-grove-parts.ts. The deposit draws
 // only the mineralized wood: on a forest tile the ordinary forest still
 // stands (with its river-bank, war and AFC-hold rules), minus the trees in
 // the find's clearing -- see umbriteDepositForestKeepSlot.

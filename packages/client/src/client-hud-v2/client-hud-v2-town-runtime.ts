@@ -12,6 +12,7 @@ import { refineryStatusFor } from "../client-refineries/refinery-client-status.j
 import type { Terrain } from "@border-empires/shared";
 import { supportPlotAnchorTown } from "../client-town-support-plot-lookup.js";
 import { townPlotsCardHtml } from "./client-hud-v2-town-plots-card.js";
+import { townBuildPlots, townPlotCounts } from "./client-hud-v2-town-plots.js";
 import { BUILD_PLACED_FLASH_MS, buildPlacedPresses, nextPlaceFlash, placeButtonState, type PlaceFlash } from "../client-queue-logic/client-build-placed-feedback.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { buildingActionCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
@@ -85,7 +86,9 @@ const townBiotaSteps = (state: HudV2Deps["state"], town: Tile, townKey: string):
   const techId = RESOURCE_NETWORKS.LUXURY_BIOTA.tech;
   const otherTownsSlots = (state.manpowerBreakdown.biotaTowns ?? [])
     .reduce((sum, entry) => sum + (entry.tileKey === townKey ? 0 : entry.received), 0);
-  const key = `${state.tilesRevision}|${state.tiles.size}|${state.techIds.join(",")}|${townKey}|${otherTownsSlots}`;
+  const plotList = townBuildPlots(state.tiles, town, state.me, new Set([...state.developmentQueue.map((entry) => entry.tileKey), ...state.settleProgressByTile.keys(), ...state.autoSettleTargets]));
+  const plots = plotList ? townPlotCounts(plotList) : undefined;
+  const key = `${state.tilesRevision}|${state.tiles.size}|${state.techIds.join(",")}|${townKey}|${otherTownsSlots}|${plots ? `${plots.open}/${plots.locked}/${plots.building}/${plots.built}` : "-"}`;
   if (biotaStepsCache?.key === key) return biotaStepsCache.steps;
   const steps = biotaSteps({
     me: state.me,
@@ -93,7 +96,8 @@ const townBiotaSteps = (state: HudV2Deps["state"], town: Tile, townKey: string):
     techIds: state.techIds,
     techName: state.techCatalog.find((tech) => tech.id === techId)?.name,
     otherTownsSlots,
-    from: town
+    from: town,
+    plots
   });
   biotaStepsCache = { key, steps };
   return steps;

@@ -1,0 +1,68 @@
+import { hasReturningAccount } from "../client-guest-play/client-guest-play.js";
+import { safeLocalStorageGet, safeLocalStorageSet } from "../client-safe-storage/client-safe-storage.js";
+
+// Title screen for the sign-in overlay. In login mode the panel has two steps:
+// "title" (pitch, Play now, "Sign in or create an account") and "signin" (the
+// existing provider list, with Play now as the last, quieter button). Guest
+// play stays one tap from launch on both. Someone who chose to sign in before,
+// or whose real account signed in on this browser, opens straight on "signin".
+
+export type AuthLandingStep = "title" | "signin";
+
+export const AUTH_LANDING_STEP_KEY = "border-empires:auth-landing-step";
+
+/** An explicit earlier choice wins; otherwise a browser that has seen a real account opens on sign-in. */
+export const initialAuthLandingStep = (stored: string | null, returningAccount = false): AuthLandingStep => {
+  if (stored === "signin" || stored === "title") return stored;
+  return returningAccount ? "signin" : "title";
+};
+
+/** Set on <html> while the title step is on screen, so page-level UI (the consent prompt) can make room for it. */
+export const AUTH_TITLE_SHOWING_ATTR = "data-auth-title";
+
+const titleStepShowing = (overlayEl: HTMLElement, panelEl: HTMLElement): boolean =>
+  getComputedStyle(overlayEl).display !== "none" &&
+  overlayEl.dataset.busy !== "true" &&
+  panelEl.dataset.mode === "login" &&
+  panelEl.dataset.step === "title";
+
+export const mountAuthLanding = (deps: {
+  overlayEl: HTMLElement;
+  panelEl: HTMLElement;
+}): void => {
+  // Auth-flow tests drive bindAuthUi with plain-object stand-ins for the DOM.
+  if (typeof deps.panelEl?.querySelector !== "function") return;
+  const setStep = (step: AuthLandingStep, focus: boolean): void => {
+    deps.panelEl.dataset.step = step;
+    if (!focus) return;
+    const target = step === "signin" ? deps.panelEl.querySelector<HTMLElement>("#auth-landing-back") : deps.panelEl.querySelector<HTMLElement>("#auth-play-now");
+    target?.focus();
+  };
+
+  setStep(initialAuthLandingStep(safeLocalStorageGet(AUTH_LANDING_STEP_KEY), hasReturningAccount()), false);
+
+  const syncTitleShowing = (): void => {
+    document.documentElement.toggleAttribute(AUTH_TITLE_SHOWING_ATTR, titleStepShowing(deps.overlayEl, deps.panelEl));
+  };
+  syncTitleShowing();
+  if (typeof MutationObserver === "function") {
+    const observer = new MutationObserver(syncTitleShowing);
+    observer.observe(deps.overlayEl, { attributes: true, attributeFilter: ["style", "data-busy"] });
+    observer.observe(deps.panelEl, { attributes: true, attributeFilter: ["data-mode", "data-step"] });
+  }
+
+  const showSignIn = deps.panelEl.querySelector<HTMLButtonElement>("#auth-show-signin");
+  if (showSignIn) {
+    showSignIn.onclick = () => {
+      safeLocalStorageSet(AUTH_LANDING_STEP_KEY, "signin");
+      setStep("signin", true);
+    };
+  }
+  const back = deps.panelEl.querySelector<HTMLButtonElement>("#auth-landing-back");
+  if (back) {
+    back.onclick = () => {
+      safeLocalStorageSet(AUTH_LANDING_STEP_KEY, "title");
+      setStep("title", true);
+    };
+  }
+};

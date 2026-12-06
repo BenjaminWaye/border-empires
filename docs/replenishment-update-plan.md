@@ -704,7 +704,9 @@ From `docs/visit-as-a-turn.md`:
    - Not included: ability cooldowns, and the client forecast is not shared
      with the notifier.
 4. **Notifications:** push notifications and further email categories beyond
-   "Manpower full" (Phase 1). Also attacks and good-news events.
+   "Manpower full" (Phase 1). Also attacks and good-news events. Push is
+   planned in [`push-notifications-plan.md`](push-notifications-plan.md)
+   (decided 2026-12-06).
 
 ### H. AI
 

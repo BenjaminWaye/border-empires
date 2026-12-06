@@ -236,5 +236,57 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Once you have brought a relic into view, its pointer is gone for good",
       "The minimap still marks every relic"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553301381,
+    title: "Held the Line means the garrisons held",
+    why: "The Chronicle judged a defence by total tiles lost, so shedding frontier could read as a siege and a broken core could read as holding.",
+    changes: [
+      "Held the Line now means at least two in three attacks on garrisoned land were thrown back",
+      "The line says how many attacks on the garrisons were thrown back and how many got through"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553922058,
+    title: "Cities arrive with a fanfare",
+    why: "Growing a town into a City changed a lot, but the moment passed with only a feed line.",
+    changes: [
+      "A town becoming a City, Great City or Metropolis plays its own fanfare over the music as it rebuilds, and throws a burst of confetti the moment the new city stands",
+      "No confetti if your device asks for reduced motion",
+      "Silent while the game's sound is off"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553396141,
+    title: "Short of biota? Build a Vivarium",
+    why: "A City short of luxury biota with none on your land pointed at faraway deposits, and suggested a Vivarium even when every build plot was taken.",
+    changes: [
+      "With no biota of your own to develop, the town screen leads with Build a Vivarium",
+      "It says when a plot must be claimed and garrisoned first, or, once every plot is built, a building removed to make room",
+      "Census Office opens straight from that line"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553599304,
+    title: "See your AFC Module land",
+    why: "After unlocking an AFC Module in the Manifest, the module landed on your AFC behind the still-open Manifest, so you rarely saw it arrive.",
+    changes: [
+      "Unlocking an AFC Module closes the Manifest and shows the module landing on your AFC (on the flat 2D map, the AFC icon pulses instead)"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796556550380,
+    title: "A new title screen",
+    why: "The first screen was a sign-in form, so new players saw a list of accounts before they knew what the game was.",
+    changes: [
+      "Opening the game shows what Border Empires is, over a view of a real Sector map",
+      "Play now is the big button right on that screen",
+      "Sign in or create an account opens the usual sign-in options, and the game remembers that choice next time"
+    ]
   }
 ];

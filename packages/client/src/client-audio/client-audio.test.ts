@@ -423,3 +423,14 @@ describe("client-audio", () => {
     expect(dropEl.volume).toBeCloseTo(0.8 * fresh.AFC_DROP_GAIN, 6);
   });
 });
+
+describe("city fanfare clip", () => {
+  it("ships the file it plays, and lets the ring-out finish before the safety stop", async () => {
+    const { existsSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const { CITY_FANFARE_MAX_MS, CITY_FANFARE_TRACK } = await import("./client-audio.js");
+    expect(existsSync(fileURLToPath(new URL(`../../public${CITY_FANFARE_TRACK}`, import.meta.url)))).toBe(true);
+    // city-fanfare.m4a is 8.75 s; the stop must not clip it.
+    expect(CITY_FANFARE_MAX_MS).toBeGreaterThan(8_750);
+  });
+});

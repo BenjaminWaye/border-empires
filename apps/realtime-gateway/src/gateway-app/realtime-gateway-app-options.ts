@@ -28,7 +28,7 @@ export type RealtimeGatewayAppOptions = {
   defaultHumanPlayerId?: string; firebaseProjectId?: string; firebaseTokenVerifier?: FirebaseTokenVerifier;
   simulationSeedProfile?: SimulationSeedProfile; allowNonAuthoritativeInitialState?: boolean;
   aiPlayerCount?: number; snapshotDir?: string; createCommandId?: () => string; now?: () => number;
-  simulationPrepareTimeoutMs?: number; simulationSubscribeTimeoutMs?: number; simulationSubmitTimeoutMs?: number;
+  simulationPrepareTimeoutMs?: number; simulationSubscribeTimeoutMs?: number; simulationSubmitTimeoutMs?: number; revealMapSnapshotTimeoutMs?: number;
   simulationRpcRetryAttempts?: number; adminApiToken?: string; adminEmail?: string; emailAlerts?: EmailAlertConfig;
   playerReportGithubIssues?: PlayerReportGithubIssueConfig;
   // Set on a hosted sector: members-only entry and a single Sector Contest.
