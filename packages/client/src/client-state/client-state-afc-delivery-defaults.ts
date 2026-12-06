@@ -18,6 +18,9 @@ import { createAfcJoinDropState, type AfcJoinDropFxEntry } from "../client-afc-j
 export const createInitialAfcDeliveryState = () => ({
   afcModuleDeliveryFxQueue: [] as Array<{ x: number; y: number; techId: string; queuedAt: number }>,
   afcModuleDeliveryLandedAt: new Map<string, number>(),
+  // Set when a researched AFC Module docks and the camera moved to its AFC (client-tech-update-state.ts); the new HUD
+  // takes it to close its full-screen Manifest so the landing plays in view (client-hud-v2-tech-requests.ts).
+  afcModuleLandingFocus: false,
   // Join-time whole-AFC drop (client-afc-join-drop/). The FX queue holds at
   // most the one drop start, drained by the 3D renderer; the 2D renderer
   // reads afcJoinDrop directly, so both stay in step with one timeline.

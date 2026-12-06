@@ -268,5 +268,14 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "It says when a plot must be claimed and garrisoned first, or, once every plot is built, a building removed to make room",
       "Census Office opens straight from that line"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553599304,
+    title: "See your AFC Module land",
+    why: "After unlocking an AFC Module in the Manifest, the module landed on your AFC behind the still-open Manifest, so you rarely saw it arrive.",
+    changes: [
+      "Unlocking an AFC Module closes the Manifest and shows the module landing on your AFC (on the flat 2D map, the AFC icon pulses instead)"
+    ]
   }
 ];
