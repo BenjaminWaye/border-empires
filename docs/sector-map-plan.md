@@ -121,7 +121,9 @@ scene throughout.
   one keeps its star while it stays on the map). An order or funding bar may
   name a star; a taken or not-yet-existing one is refused with `STAR_TAKEN`
   (409). One that names none gets a free star picked for it, and sectors from
-  before stars get one at boot. `GET /hosting/galaxy` gives the star count
+  before stars get one at boot. A funding bar holds its star unpaid until it
+  fills or its 72-hour deadline passes (owner decision 2026-12-05,
+  [`gdd.md`](gdd.md) §6). `GET /hosting/galaxy` gives the star count
   and the taken stars, nothing about who holds them. The listing's items carry
   `starIndex`.
 - **The screen** (`packages/client/src/client-sector-map/`). Space View's
