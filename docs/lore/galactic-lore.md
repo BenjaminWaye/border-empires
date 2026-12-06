@@ -66,10 +66,12 @@ together to fight for it. Doctrine calls this the **Writ of Sectors**:
 to hold nothing is to owe everything; unclaimed ground is a debt the galaxy
 owes itself.
 
-The Core watches each campaign as the **Sector Contest**, and that is half the
-point. While the nobility fights for worlds and the people watch them do it,
-nobody is looking at the dictatorship at home. Each campaign also shows the
-Court which Houses can actually command.
+The Court stages these campaigns as the **Planetary Games**, a spectacle for
+the people of the Core; each campaign is one **Sector Contest** in the Games.
+Entertaining the masses is the whole point of the Games (owner decision,
+2026-12-06). While the nobility fights for worlds and the people watch them
+do it, nobody is looking at the dictatorship at home. Each campaign also
+shows the Court which Houses can actually command.
 
 The Court opens few Sectors on its own. Houses force its hand by paying for
 the expedition themselves, and most campaigns are opened that way; the Court
