@@ -40,7 +40,20 @@ describe("HUD v2 town screen luxury biota", () => {
     expect(short).toContain('data-v2-info-structure="VIVARIUM"');
     expect(short).toContain("Or build a");
     expect(short).toContain("+1 slot each");
-    expect(left(unruly, [{ kind: "vivarium", researched: false }])).toContain("Or research Census Office for a");
+    expect(left(unruly, [{ kind: "vivarium", researched: false }])).toContain('Or research <button type="button" class="inline-info-link" data-view-tech="census-records">Census Office</button> for a');
+  });
+
+  // Playtest 2026-12-06: "Short of biota 0/1" with all plots full and no biota anywhere read as a dead end.
+  it("tells you to build a Vivarium when it is the fix, and what makes room when every plot is taken", () => {
+    const lead = left(unruly, [{ kind: "vivarium", researched: true, lead: true, plots: "full" }]);
+    expect(lead).toContain("Build a");
+    expect(lead).not.toContain("Or build");
+    expect(lead).toContain("every plot is taken: remove a building to make room");
+    expect(left(unruly, [{ kind: "vivarium", researched: true, lead: true, plots: "garrison" }])).toContain("claim and garrison a plot first");
+    const open = left(unruly, [{ kind: "vivarium", researched: true, lead: true, plots: "open" }]);
+    expect(open).not.toContain("plot first");
+    expect(open).not.toContain("make room");
+    expect(left(unruly, [{ kind: "vivarium", researched: false, lead: true }])).toContain("Research <button");
   });
 
   it("shows an unruly town's biota shortfall and the manpower it actually gives", () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
-import { createFreshPlotTracker, townBuildPlots, townPlotsStatHtml } from "./client-hud-v2-town-plots.js";
+import { createFreshPlotTracker, townBuildPlots, townPlotCounts, townPlotsStatHtml } from "./client-hud-v2-town-plots.js";
+import { biotaSteps } from "./client-hud-v2-town-biota-steps.js";
 import { openBuildSlotsForTown } from "../client-town-list/client-town-list-slots.js";
 
 const town: Tile = {
@@ -25,6 +26,20 @@ const states = (tiles: Map<string, Tile>, queued: string[] = []) =>
   Object.fromEntries((townBuildPlots(tiles, town, "me", new Set(queued)) ?? []).map((p) => [p.key, p.state]));
 
 describe("town build plots", () => {
+  // Review of #3184: the Vivarium hint read "every plot is taken" while a plot was still going up.
+  it("feeds the Vivarium hint: full only when every plot is built", () => {
+    const vivariumPlots = (tiles: Map<string, Tile>) => {
+      const plots = townPlotCounts(townBuildPlots(tiles, town, "me", new Set()) ?? []);
+      const step = biotaSteps({ me: "me", tiles: [], techIds: [], otherTownsSlots: 0, from: town, plots }).find((s) => s.kind === "vivarium");
+      return step && "plots" in step ? step.plots : undefined;
+    };
+    const all = (status: string) => Object.fromEntries([...ring().keys()].filter((k) => k !== "10,10").map((k) => [k, { economicStructure: structure(status) }]));
+    expect(vivariumPlots(ring(all("active")))).toBe("full");
+    expect(vivariumPlots(ring({ ...all("active"), "11,11": { economicStructure: structure("under_construction") } }))).toBeUndefined();
+    expect(vivariumPlots(ring({ ...all("active"), "11,11": { ownershipState: "FRONTIER" } }))).toBe("garrison");
+    expect(vivariumPlots(ring())).toBe("open");
+  });
+
   it("classifies each support plot", () => {
     const tiles = ring({
       "9,9": { economicStructure: structure("active") },

@@ -257,5 +257,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "No confetti if your device asks for reduced motion",
       "Silent while the game's sound is off"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553396141,
+    title: "Short of biota? Build a Vivarium",
+    why: "A City short of luxury biota with none on your land pointed at faraway deposits, and suggested a Vivarium even when every build plot was taken.",
+    changes: [
+      "With no biota of your own to develop, the town screen leads with Build a Vivarium",
+      "It says when a plot must be claimed and garrisoned first, or, once every plot is built, a building removed to make room",
+      "Census Office opens straight from that line"
+    ]
   }
 ];
