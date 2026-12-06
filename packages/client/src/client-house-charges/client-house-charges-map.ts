@@ -21,7 +21,7 @@ export type ChargeTintTile = ChargeMapPoint & { garrisoned: boolean; plain?: tru
 /**
  * How both renderers shade a charge-area tile. Own ungarrisoned frontier and land the player doesn't hold need
  * different looks: a playtester couldn't tell "mine but not garrisoned" from "not mine" until tapping.
- * `ownOpen`: solid diagonal hatching. `unowned`: a fainter wash with sparse dots.
+ * `ownOpen`: a hollow gold diamond. `garrisoned`: a filled green diamond. `unowned`: a faint dot (CHARGE_MARKER_*).
  */
 export type ChargeTintStyle = "plain" | "garrisoned" | "ownOpen" | "unowned";
 export const chargeTintStyle = (tile: ChargeTintTile): ChargeTintStyle =>

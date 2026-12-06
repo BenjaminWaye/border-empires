@@ -343,5 +343,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Town plates: capture report gets its own icon",
     why: "The tap-to-see capture report used the raised fist, which already means a recently captured town whose growth is paused.",
     changes: ["An unread capture report on a town's plate is now a sealed scroll", "On a town's plate, the raised fist only marks a recently captured town whose growth is paused"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796593927710,
+    title: "Cleaner House Charge area on the map",
+    why: "Show on map covered a charge's area in hatched and dotted squares that broke into patches and sank into hills.",
+    changes: [
+      "Each tile in the area now gets one small marker: a gold diamond where you still need to garrison, a green diamond where you have, a faint dot on land you don't hold",
+      "The gold outline around the area stays visible over hills"
+    ]
   }
 ];

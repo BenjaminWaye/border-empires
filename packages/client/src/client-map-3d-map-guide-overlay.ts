@@ -1,14 +1,17 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, DynamicDrawUsage, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, MeshBasicMaterial, PlaneGeometry, Scene } from "three";
+import { BufferAttribute, BufferGeometry, CircleGeometry, DynamicDrawUsage, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, MeshBasicMaterial, PlaneGeometry, RingGeometry, Scene } from "three";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { MAX_TINT_TILES, chargeTintStyle, houseChargeAreaEdges, houseChargeTintTiles, type ChargeMapPoint, type ChargeTintStyle } from "./client-house-charges/client-house-charges-map.js";
 import { houseChargeSearchGuide } from "./client-house-charges/client-house-charges-search-guide.js";
 import {
   CHARGE_LINK_DOT_RADIUS,
-  CHARGE_RING_DOT_RADIUS,
-  CHARGE_TINT_UNOWNED,
-  CHARGE_UNOWNED_DOT,
-  CHARGE_UNOWNED_DOT_RADIUS,
-  CHARGE_UNOWNED_DOTS_PER_SIDE
+  CHARGE_MARKER_GARRISONED,
+  CHARGE_MARKER_GARRISONED_RADIUS,
+  CHARGE_MARKER_OPEN,
+  CHARGE_MARKER_OPEN_INNER_RADIUS,
+  CHARGE_MARKER_OPEN_OUTER_RADIUS,
+  CHARGE_MARKER_SHADOW_RADIUS,
+  CHARGE_MARKER_UNOWNED_RADIUS,
+  CHARGE_RING_DOT_RADIUS
 } from "./client-house-charges/client-map-guide-overlays-2d.js";
 import { createOnboardingChecklistHighlightOverlay, type OnboardingChecklistHighlightTile } from "./client-map-3d-onboarding-checklist-highlight.js";
 import { RENDER_ORDER } from "./client-map-3d-render-order.js";
@@ -19,71 +22,34 @@ import type { ClientState } from "./client-state/client-state.js";
 // the onboarding guide's ring markers plus a focused House Charge's and a clicked scout find's markers
 // (one ring overlay, client-map-3d-onboarding-checklist-highlight.ts), the
 // charge's dotted rough circles and link (client-house-charges-search-guide.ts)
-// and its shaded area, drawn as flat tiles on the ground at each tile's real
-// scene position (client-house-charges/client-house-charges-map.ts decides what).
+// and its area: a gold outline plus one small marker per tile (a Three Metropolises
+// landmass keeps a flat gold wash), at each tile's real scene position
+// (client-house-charges/client-house-charges-map.ts decides what).
 
 /** Dots per guide mesh: a few rough circles of ~75 dots, or one wide landmass circle, plus slack. */
 const MAX_GUIDE_DOTS = 1_024;
 const TINT_SIZE = 0.94;
 
-/**
- * Pale diagonal stripes on a dark wash for the player's own ungarrisoned tiles, matching the
- * 2D hatch (client-map-guide-overlays-2d.ts) so they read by pattern on sand,
- * grass or snow. Without a 2D canvas context (tests) the plain wash is used.
- */
-const createHatchTexture = (): CanvasTexture | undefined => {
-  if (typeof document === "undefined") return undefined;
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return undefined;
-  ctx.fillStyle = "rgba(18, 14, 8, 0.45)";
-  ctx.fillRect(0, 0, 64, 64);
-  ctx.strokeStyle = "rgba(255, 232, 170, 0.95)";
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  for (let offset = -64; offset < 64; offset += 22) {
-    ctx.moveTo(offset, 64);
-    ctx.lineTo(offset + 64, 0);
-  }
-  ctx.stroke();
-  return new CanvasTexture(canvas);
-};
-
-/** Land the player doesn't hold: the 2D fainter wash with sparse dim dots (drawUnownedDots), not the hatching. */
-const createUnownedTexture = (): CanvasTexture | undefined => {
-  if (typeof document === "undefined") return undefined;
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return undefined;
-  ctx.fillStyle = CHARGE_TINT_UNOWNED;
-  ctx.fillRect(0, 0, 64, 64);
-  ctx.fillStyle = CHARGE_UNOWNED_DOT;
-  ctx.beginPath();
-  const r = 64 * CHARGE_UNOWNED_DOT_RADIUS;
-  for (let row = 0; row < CHARGE_UNOWNED_DOTS_PER_SIDE; row += 1) {
-    for (let col = 0; col < CHARGE_UNOWNED_DOTS_PER_SIDE; col += 1) {
-      const cx = ((col + 0.5) / CHARGE_UNOWNED_DOTS_PER_SIDE) * 64;
-      const cy = ((row + 0.5) / CHARGE_UNOWNED_DOTS_PER_SIDE) * 64;
-      ctx.moveTo(cx + r, cy);
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    }
-  }
-  ctx.fill();
-  return new CanvasTexture(canvas);
-};
-
-const createTintMesh = (geometry: PlaneGeometry, material: MeshBasicMaterial, name: string): InstancedMesh => {
+const createTintMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, name: string, renderOrder: number = RENDER_ORDER.houseChargeAreaTint): InstancedMesh => {
   const mesh = new InstancedMesh(geometry, material, MAX_TINT_TILES);
   mesh.name = name;
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.count = 0;
   mesh.frustumCulled = false;
-  mesh.renderOrder = RENDER_ORDER.houseChargeAreaTint;
+  mesh.renderOrder = renderOrder;
   return mesh;
+};
+
+/**
+ * A tile-centre marker (CHARGE_MARKER_* in the 2D overlay). Like the guide dots they skip the depth test:
+ * a flat square per tile sank into hills and broke up into patches (owner 2026-12-06).
+ */
+const markerMaterial = (color: string, opacity: number): MeshBasicMaterial =>
+  new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity, depthWrite: false, depthTest: false });
+
+const flat = <T extends BufferGeometry>(geometry: T): T => {
+  geometry.rotateX(-Math.PI * 0.5);
+  return geometry;
 };
 
 /** Dots sit at fractional positions with the nearest tile's height, so they skip the depth test rather than sink into hills between tiles. */
@@ -116,14 +82,19 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
   const rings = createOnboardingChecklistHighlightOverlay(scene);
   const geometry = new PlaneGeometry(TINT_SIZE, TINT_SIZE);
   geometry.rotateX(-Math.PI * 0.5);
-  const hatch = createHatchTexture();
-  const garrisonedMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#5fd36a", transparent: true, opacity: 0.5, depthWrite: false });
-  const openMaterial = new MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, ...(hatch ? { map: hatch } : { color: "#120e08", opacity: 0.3 }) });
-  const garrisoned = createTintMesh(geometry, garrisonedMaterial, "house-charge-area-garrisoned");
-  const open = createTintMesh(geometry, openMaterial, "house-charge-area-open");
-  const unownedTexture = createUnownedTexture();
-  const unownedMaterial = new MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, ...(unownedTexture ? { map: unownedTexture } : { color: "#120e08", opacity: 0.18 }) });
-  const unowned = createTintMesh(geometry, unownedMaterial, "house-charge-area-unowned");
+  // Four-segment circles and rings are diamonds, matching the 2D markers.
+  const shadowGeometry = flat(new CircleGeometry(CHARGE_MARKER_SHADOW_RADIUS, 4));
+  const garrisonedGeometry = flat(new CircleGeometry(CHARGE_MARKER_GARRISONED_RADIUS, 4));
+  const openGeometry = flat(new RingGeometry(CHARGE_MARKER_OPEN_INNER_RADIUS, CHARGE_MARKER_OPEN_OUTER_RADIUS, 4));
+  const unownedGeometry = flat(new CircleGeometry(CHARGE_MARKER_UNOWNED_RADIUS, 10));
+  const shadowMaterial = markerMaterial("#120e08", 0.55);
+  const garrisonedMaterial = markerMaterial(CHARGE_MARKER_GARRISONED, 1);
+  const openMaterial = markerMaterial(CHARGE_MARKER_OPEN, 1);
+  const unownedMaterial = markerMaterial("#ffe8aa", 0.6);
+  const shadow = createTintMesh(shadowGeometry, shadowMaterial, "house-charge-area-marker-shadow", RENDER_ORDER.houseChargeAreaMarker);
+  const garrisoned = createTintMesh(garrisonedGeometry, garrisonedMaterial, "house-charge-area-garrisoned", RENDER_ORDER.houseChargeAreaMarker + 0.01);
+  const open = createTintMesh(openGeometry, openMaterial, "house-charge-area-open", RENDER_ORDER.houseChargeAreaMarker + 0.01);
+  const unowned = createTintMesh(unownedGeometry, unownedMaterial, "house-charge-area-unowned", RENDER_ORDER.houseChargeAreaMarker + 0.01);
   // A Three Metropolises landmass: the 2D CHARGE_TINT_PLAIN gold wash, no hatching.
   const plainMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#f0cf82", transparent: true, opacity: 0.28, depthWrite: false });
   const plain = createTintMesh(geometry, plainMaterial, "house-charge-area-plain");
@@ -135,14 +106,15 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
   const outlineGeometry = new BufferGeometry();
   outlineGeometry.setAttribute("position", outlinePositions);
   outlineGeometry.setDrawRange(0, 0);
-  const outlineMaterial = new LineBasicMaterial({ color: "#f0cf82", transparent: true, opacity: 0.95, depthWrite: false });
+  // Drawn over the terrain like the markers, so the area's edge never breaks up over hills.
+  const outlineMaterial = new LineBasicMaterial({ color: "#f0cf82", transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
   const outline = new LineSegments(outlineGeometry, outlineMaterial);
   outline.name = "house-charge-area-outline";
   outline.frustumCulled = false;
   outline.renderOrder = RENDER_ORDER.houseChargeAreaOutline;
   const ringDots = createDotMesh(CHARGE_RING_DOT_RADIUS, "#f0cf82", "house-charge-search-ring");
   const linkDots = createDotMesh(CHARGE_LINK_DOT_RADIUS, "#fff4d6", "house-charge-search-link");
-  scene.add(garrisoned, open, unowned, plain, outline, ringDots, linkDots);
+  scene.add(shadow, garrisoned, open, unowned, plain, outline, ringDots, linkDots);
   const meshByStyle: Record<ChargeTintStyle, InstancedMesh> = { plain, garrisoned, ownOpen: open, unowned };
   const matrix = new Matrix4();
   /** Places dots at fractional tile positions: height from the nearest tile, x/z offset within it. */
@@ -168,6 +140,7 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
       const ringTiles = mapGuideRingTiles(state, Date.now());
       rings.sync(ringTiles.map((tile) => toScene(tile.x, tile.y)), nowMs);
       const counts: Record<ChargeTintStyle, number> = { garrisoned: 0, ownOpen: 0, unowned: 0, plain: 0 };
+      let shadows = 0;
       const tintTiles = houseChargeTintTiles(state);
       const positions = outlinePositions.array as Float32Array;
       let written = 0;
@@ -192,10 +165,16 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
         const mesh = meshByStyle[key];
         if (counts[key] >= MAX_TINT_TILES) continue;
         const point = toScene(tile.x, tile.y);
-        matrix.makeTranslation(point.sceneX, point.surfaceY, point.sceneZ);
+        matrix.makeTranslation(point.sceneX, point.surfaceY + (key === "plain" ? 0 : 0.02), point.sceneZ);
         mesh.setMatrixAt(counts[key], matrix);
         counts[key] += 1;
+        if (key === "garrisoned" || key === "ownOpen") {
+          shadow.setMatrixAt(shadows, matrix);
+          shadows += 1;
+        }
       }
+      shadow.count = shadows;
+      if (shadows > 0) shadow.instanceMatrix.needsUpdate = true;
       for (const key of Object.keys(meshByStyle) as ChargeTintStyle[]) {
         const mesh = meshByStyle[key];
         const count = counts[key];
@@ -205,18 +184,11 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
     },
     dispose: () => {
       rings.dispose();
-      scene.remove(garrisoned, open, unowned, plain, outline, ringDots, linkDots);
+      scene.remove(shadow, garrisoned, open, unowned, plain, outline, ringDots, linkDots);
       disposeDotMesh(ringDots);
       disposeDotMesh(linkDots);
-      geometry.dispose();
-      outlineGeometry.dispose();
-      outlineMaterial.dispose();
-      garrisonedMaterial.dispose();
-      openMaterial.dispose();
-      unownedMaterial.dispose();
-      unownedTexture?.dispose();
-      plainMaterial.dispose();
-      hatch?.dispose();
+      for (const disposable of [geometry, shadowGeometry, garrisonedGeometry, openGeometry, unownedGeometry, outlineGeometry]) disposable.dispose();
+      for (const material of [outlineMaterial, shadowMaterial, garrisonedMaterial, openMaterial, unownedMaterial, plainMaterial]) material.dispose();
     }
   };
 };

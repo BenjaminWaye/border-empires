@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { InstancedMesh, Matrix4, Scene } from "three";
+import { InstancedMesh, Matrix4, MeshBasicMaterial, Scene } from "three";
 import { WORLD_HEIGHT, WORLD_WIDTH, type HouseChargeView } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import { createMapGuideOverlay } from "../client-map-3d-map-guide-overlay.js";
 import { RENDER_ORDER } from "../client-map-3d-render-order.js";
 import { chargeTintStyle, houseChargeMarkerTiles, houseChargeTintTiles } from "./client-house-charges-map.js";
 import { houseChargeSearchGuide } from "./client-house-charges-search-guide.js";
-import { CHARGE_TINT_GARRISONED, CHARGE_TINT_OPEN, CHARGE_TINT_UNOWNED, drawMapGuideOverlays } from "./client-map-guide-overlays-2d.js";
+import { CHARGE_MARKER_GARRISONED, CHARGE_MARKER_OPEN, CHARGE_MARKER_SHADOW, CHARGE_MARKER_UNOWNED, CHARGE_OUTLINE, drawMapGuideOverlays } from "./client-map-guide-overlays-2d.js";
 
 const desert: HouseChargeView = {
   id: "DESERT:region:25,2",
@@ -88,6 +88,23 @@ describe("what Show on map highlights", () => {
   });
 });
 
+const recordingContext = () => {
+  // Each fill/stroke with its style and the first point of its path, so tile markers can be told apart by place.
+  const draws: Array<{ op: "fill" | "stroke" | "fillRect"; style: string; at: [number, number] | undefined }> = [];
+  let at: [number, number] | undefined;
+  const context = {
+    save: vi.fn(), restore: vi.fn(), closePath: vi.fn(), lineTo: vi.fn(), rect: vi.fn(), clip: vi.fn(),
+    globalAlpha: 1, strokeStyle: "", fillStyle: "", lineWidth: 1,
+    beginPath: vi.fn(() => { at = undefined; }),
+    moveTo: vi.fn((x: number, y: number) => { at ??= [x, y]; }),
+    arc: vi.fn((x: number, y: number) => { at ??= [x, y]; }),
+    fill() { draws.push({ op: "fill", style: this.fillStyle, at }); },
+    stroke() { draws.push({ op: "stroke", style: this.strokeStyle, at }); },
+    fillRect(x: number, y: number) { draws.push({ op: "fillRect", style: this.fillStyle, at: [x, y] }); }
+  };
+  return { context, draws };
+};
+
 describe("renderer parity", () => {
   it("draws the same focused-charge shading and markers in 2D and true-3D", () => {
     const state = mapState([
@@ -95,22 +112,20 @@ describe("renderer parity", () => {
       ["26,2", { x: 26, y: 2, terrain: "LAND", ownerId: "p1", ownershipState: "FRONTIER" }],
       ["27,2", { x: 27, y: 2, terrain: "LAND" }]
     ]);
-    const fills: Array<{ style: string; args: number[] }> = [];
-    const context = {
-      save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), arc: vi.fn(), stroke: vi.fn(), fill: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(),
-      globalAlpha: 1, strokeStyle: "", fillStyle: "", lineWidth: 1, rect: vi.fn(), clip: vi.fn(),
-      fillRect(...args: number[]) { fills.push({ style: this.fillStyle, args }); }
-    };
+    const { context, draws } = recordingContext();
     drawMapGuideOverlays(state, { ctx: context as unknown as CanvasRenderingContext2D, worldToScreen: (x, y) => ({ sx: x * 10, sy: y * 10 }), size: 10, halfW: 0, halfH: 0, nowMs: 0 });
-    expect(fills).toEqual([
-      { style: CHARGE_TINT_GARRISONED, args: [245, 15, 10, 10] },
-      { style: CHARGE_TINT_OPEN, args: [255, 15, 10, 10] },
-      { style: CHARGE_TINT_UNOWNED, args: [265, 15, 10, 10] }
+    // Regression (owner 2026-12-06): every area tile got its own hatched or dotted square, which looked broken and,
+    // in true-3D, sank into hills. Now no tile square at all: one centre marker per tile, kinds still told apart.
+    expect(draws.filter((draw) => draw.op === "fillRect")).toEqual([]);
+    expect(context.rect).not.toHaveBeenCalled();
+    const markers = draws.filter((draw) => draw.style !== CHARGE_OUTLINE).map(({ op, style, at }) => ({ op, style, x: at?.[0] }));
+    expect(markers).toEqual([
+      { op: "fill", style: CHARGE_MARKER_SHADOW, x: 250 },
+      { op: "fill", style: CHARGE_MARKER_GARRISONED, x: 250 },
+      { op: "fill", style: CHARGE_MARKER_SHADOW, x: 260 },
+      { op: "stroke", style: CHARGE_MARKER_OPEN, x: 260 },
+      { op: "fill", style: CHARGE_MARKER_UNOWNED, x: 270 }
     ]);
-    // Only the own ungarrisoned tile is hatched (clipped to its own square); the unowned one gets 2x2 dots instead.
-    expect(context.rect).toHaveBeenCalledTimes(1);
-    expect(context.rect).toHaveBeenCalledWith(255, 15, 10, 10);
-    expect(context.arc).toHaveBeenCalledTimes(4);
 
     const scene = new Scene();
     const overlay = createMapGuideOverlay(scene);
@@ -119,7 +134,10 @@ describe("renderer parity", () => {
     const garrisoned = meshNamed("house-charge-area-garrisoned");
     const open = meshNamed("house-charge-area-open");
     const unowned = meshNamed("house-charge-area-unowned");
-    expect([garrisoned.count, open.count, unowned.count]).toEqual([1, 1, 1]);
+    const shadow = meshNamed("house-charge-area-marker-shadow");
+    expect([garrisoned.count, open.count, unowned.count, shadow.count]).toEqual([1, 1, 1, 2]);
+    // Markers and outline skip the depth test so hills can't swallow them.
+    for (const mesh of [garrisoned, open, unowned, shadow]) expect((mesh.material as MeshBasicMaterial).depthTest).toBe(false);
     const matrix = new Matrix4();
     open.getMatrixAt(0, matrix);
     expect([matrix.elements[12], matrix.elements[14]]).toEqual([26, 2]);

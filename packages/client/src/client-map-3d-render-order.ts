@@ -29,6 +29,8 @@ export const RENDER_ORDER = {
   // names, the drifting mist and the storm.
   houseChargeAreaTint: 10.2,
   houseChargeAreaOutline: 10.3,
+  /** Charge-area tile markers (shadow, then diamond/dot at +0.01), over the outline. */
+  houseChargeAreaMarker: 10.35,
   groundNames: 10.5,
   // client-map-3d-water-surface.ts: the ocean plane.
   oceanSurface: 12,
