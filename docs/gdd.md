@@ -312,6 +312,10 @@ map and open sectors (owner, 2026-12-04; until then planned as "Later" in
 1. Stable server (gate number one).
 2. The visit-as-a-turn flow ([`visit-as-a-turn.md`](visit-as-a-turn.md),
    [`replenishment-update-plan.md`](replenishment-update-plan.md)).
+   *Decided 2026-12-06 (owner):* the native apps get push notifications as
+   a second channel next to email, Android first and iOS with the iOS app
+   ([`push-notifications-plan.md`](push-notifications-plan.md)). Push reuses
+   the email alerts' triggers and limits; it is not a new game system.
 3. Fixed onboarding ([`core-loop.md` §12](core-loop.md#12-known-tensions-and-open-questions), tension 4).
 4. Hosted sectors with payment.
 5. Cosmetics.
