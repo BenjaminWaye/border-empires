@@ -336,5 +336,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "AI Houses use Orbital Drop Clearance",
     why: "AI Houses that picked Orbital Drop Clearance never called down their free AFC, so the upgrade did nothing for them.",
     changes: ["An AI House with the upgrade now calls down its free AFC on open, explored land just past its border"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596358153,
+    title: "Aether Bridge reaches 10 sea tiles",
+    why: "Bridges could cross only 4 tiles of sea, too short for most straits between islands.",
+    changes: ["Aether Bridge now crosses up to 10 sea tiles (was 4)"]
   }
 ];
