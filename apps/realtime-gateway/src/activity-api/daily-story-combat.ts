@@ -90,29 +90,60 @@ export const buildFiercestAttacker = (
   }, [attacker.attackerId]);
 };
 
-// A defence "held" when the realm ended the day no smaller, or only a sliver
-// smaller. Without a known realm size (an older sim that doesn't send
-// tilesOwned), a small absolute count of tiles lost stands in for "a sliver".
+// Who got attacked hardest, and how the defence went.
+//
+// A defence is judged by its garrisons (owner, 2026-12-06): FRONTIER has no
+// defence -- an attack on it always captures -- and frontier cut off from the
+// core decays for free, so total tiles lost mixes shed frontier with a broken
+// core. Whitlock "lost only 187 tiles" against 5,060 manpower on 2026-12-06,
+// and the copy couldn't say whether a single garrison fell. Now the line is
+// "held" when at least two in three assaults on garrisoned land were thrown
+// back (none at all counts: the rivals only took frontier).
+const HELD_REPELLED_SHARE = 2 / 3;
+
+const buildGarrisonVerdict = (
+  target: NonNullable<CombatInput["toughestTarget24h"]>,
+  repelled: number,
+  lost: number,
+  share: number | undefined
+): DailyStoryEvent => {
+  const assaults = repelled + lost;
+  const held = assaults === 0 || repelled / assaults >= HELD_REPELLED_SHARE;
+  const spent = manpower(target.manpowerSpentAgainst);
+  const name = target.defenderName;
+  const fell = lost === 0 ? "not a single garrisoned tile fell" : `only ${pluralize(lost, "garrisoned tile")} fell`;
+  const text = held
+    ? assaults === 0
+      ? `Rivals hurled ${spent} at ${name} today, yet ${fell}.`
+      : `Rivals hurled ${spent} at ${name} today, yet ${pluralize(repelled, "assault")} broke on their garrisons and ${fell}.`
+    : `${name} was the most attacked empire today — rivals hurled ${spent} at them and took ${pluralize(lost, "garrisoned tile")}, ` +
+      `${repelled === 0 ? "with not one assault thrown back" : `with only ${pluralize(repelled, "assault")} thrown back`}${lossShareClause(share)}.`;
+  return story({
+    type: "TOUGHEST_TARGET",
+    headline: held ? "Held the Line" : "Under Siege",
+    text,
+    significance: normalizeSignificance(target.manpowerSpentAgainst, SIGNIFICANCE_SCALE.aggregateManpower),
+    players: [name]
+  }, [target.defenderId]);
+};
+
+// Fallback for a sim older than the garrison counts: judge by how much the
+// realm shrank. "Held" when it ended the day no smaller, or only a sliver
+// smaller; without a known realm size, a small absolute count of tiles lost
+// stands in for "a sliver". The day's heaviest loser never "held".
 const HELD_ABSOLUTE_TILE_LIMIT = 10;
 
-// Who got attacked hardest, and what it cost them. The old copy always
-// framed this as a heroic defence ("just 405 tiles lost") even when the
-// target lost almost as much ground as the day's heaviest defeat -- caught
-// on staging, 2026-11-16 (Sigrid: 18,730 manpower spent against, 405 tiles
-// lost). Now it only says "held the line" when the defence actually held,
-// and otherwise reports the siege for what it was. The day's heaviest loser
-// never "held", whatever its size: a 5,000-tile realm losing 450 tiles is
-// under 10% but still the worst losses of the day. Tiles lost are counted
-// from every cause, so the copy says the defender LOST them rather than
-// that these attackers took them.
 export const buildToughestTarget = (
   target: CombatInput["toughestTarget24h"],
   territoryMomentum: CombatInput["territoryMomentum"],
   heaviestLoserId: string | undefined
 ): DailyStoryEvent | undefined => {
   if (!target || target.manpowerSpentAgainst <= 0) return undefined;
-  const tilesLost = territoryMomentum.find((entry) => entry.playerId === target.defenderId)?.tilesLost24h ?? 0;
   const share = territoryShrinkShare(target.defenderId, territoryMomentum);
+  if (target.garrisonAssaultsRepelled !== undefined && target.garrisonTilesLost !== undefined) {
+    return buildGarrisonVerdict(target, target.garrisonAssaultsRepelled, target.garrisonTilesLost, share);
+  }
+  const tilesLost = territoryMomentum.find((entry) => entry.playerId === target.defenderId)?.tilesLost24h ?? 0;
   const isHeaviestLoser = tilesLost > 0 && target.defenderId === heaviestLoserId;
   const sizeKnown = territoryMomentum.some((entry) => entry.playerId === target.defenderId && entry.tilesOwned !== undefined);
   const smallLoss = sizeKnown ? (share ?? 0) < MEANINGFUL_LOSS_SHARE : tilesLost <= HELD_ABSOLUTE_TILE_LIMIT;

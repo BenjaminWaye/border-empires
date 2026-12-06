@@ -49,7 +49,7 @@ describe("buildActivityDashboardSnapshot", () => {
       at: 100
     });
     expect(snapshot.fiercestAttacker24h).toEqual({ attackerId: "p3", manpowerSpent: 50 });
-    expect(snapshot.toughestTarget24h).toEqual({ defenderId: "p4", manpowerSpentAgainst: 50 });
+    expect(snapshot.toughestTarget24h).toEqual({ defenderId: "p4", manpowerSpentAgainst: 50, garrisonAssaultsRepelled: 0, garrisonTilesLost: 0 });
   });
 
   // Regression for the daily Slack digest narrating routine frontier

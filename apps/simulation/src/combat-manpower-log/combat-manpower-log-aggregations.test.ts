@@ -125,12 +125,12 @@ describe("computeToughestTarget24h", () => {
       loss({ defenderId: "p2", manpowerLoss: 15, attackerWon: false }),
       loss({ defenderId: "p4", manpowerLoss: 5 })
     ];
-    expect(computeToughestTarget24h(log)).toEqual({ defenderId: "p2", manpowerSpentAgainst: 25 });
+    expect(computeToughestTarget24h(log)).toEqual({ defenderId: "p2", manpowerSpentAgainst: 25, garrisonAssaultsRepelled: 0, garrisonTilesLost: 0 });
   });
 
   it("does not count attacks on unclaimed land toward any defender", () => {
     const log = [loss({ defenderId: undefined, manpowerLoss: 500 }), loss({ defenderId: "p2", manpowerLoss: 5 })];
-    expect(computeToughestTarget24h(log)).toEqual({ defenderId: "p2", manpowerSpentAgainst: 5 });
+    expect(computeToughestTarget24h(log)).toEqual({ defenderId: "p2", manpowerSpentAgainst: 5, garrisonAssaultsRepelled: 0, garrisonTilesLost: 0 });
   });
 
   it("returns null when every attack in the log was on unclaimed land", () => {
@@ -146,11 +146,31 @@ describe("computeToughestTarget24h", () => {
       loss({ attackerId: "barbarian-1", defenderId: "p1", manpowerLoss: 900 }),
       loss({ attackerId: "p1", defenderId: "p2", manpowerLoss: 5 })
     ];
-    expect(computeToughestTarget24h(log, "barbarian-1")).toEqual({ defenderId: "p2", manpowerSpentAgainst: 5 });
+    expect(computeToughestTarget24h(log, "barbarian-1")).toEqual({ defenderId: "p2", manpowerSpentAgainst: 5, garrisonAssaultsRepelled: 0, garrisonTilesLost: 0 });
   });
 
   it("returns null when every attack in the log involves the excluded barbarian id", () => {
     const log = [loss({ attackerId: "p1", defenderId: "barbarian-1", manpowerLoss: 1000 })];
     expect(computeToughestTarget24h(log, "barbarian-1")).toBeNull();
+  });
+
+  // A defence is judged by its garrisons (owner, 2026-12-06): frontier
+  // captures are free wins, so they must not count as garrisons broken.
+  it("counts only assaults on garrisoned tiles, split into repelled and lost", () => {
+    const log = [
+      loss({ defenderId: "p2", targetWasSettled: false, attackerWon: true }),
+      loss({ defenderId: "p2", targetWasSettled: false, attackerWon: true }),
+      loss({ defenderId: "p2", targetWasSettled: false, attackerWon: false }),
+      loss({ defenderId: "p2", targetWasSettled: true, attackerWon: false }),
+      loss({ defenderId: "p2", targetWasSettled: true, attackerWon: false }),
+      loss({ defenderId: "p2", targetWasSettled: true, attackerWon: true }),
+      loss({ defenderId: "p4", targetWasSettled: true, attackerWon: true, manpowerLoss: 1 })
+    ];
+    expect(computeToughestTarget24h(log)).toEqual({
+      defenderId: "p2",
+      manpowerSpentAgainst: 60,
+      garrisonAssaultsRepelled: 2,
+      garrisonTilesLost: 1
+    });
   });
 });

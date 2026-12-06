@@ -86,9 +86,16 @@ export type FiercestAttacker24h = {
 // deliberately NOT restricted to successful attacks, since a target that
 // costs attackers dearly while losing no ground (see territoryMomentum's
 // tilesLost24h for that player) is the more interesting story.
+//
+// The garrison counts are how a defence is judged (owner, 2026-12-06):
+// attacks on SETTLED tiles thrown back vs. won. Frontier has no defence and
+// cut-off frontier decays for free, so total tiles lost can't tell a broken
+// core from shed frontier. Optional: a sim older than these fields omits them.
 export type ToughestTarget24h = {
   defenderId: string;
   manpowerSpentAgainst: number;
+  garrisonAssaultsRepelled?: number;
+  garrisonTilesLost?: number;
 } | null;
 
 /** Sim-computed half of the response — produced by GetActivityDashboard RPC (simulation.proto). */
