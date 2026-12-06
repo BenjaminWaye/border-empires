@@ -122,8 +122,8 @@ Every charge must be findable and readable on the map.
 |---|---|---|
 | Charter | Both towns marked, dotted line between them, own route tiles lit, gaps in a warning colour | "Road 14/22 tiles: break near (312, 88)" |
 | Seat | Town ringed with current and target tier | "Vell: Town → City (pop 410/800)" |
-| Survey | Landmass outlined, held tiles filled, the rest hatched | "Harrowmere: 61% held" |
-| Desert / Tundra | Region boundary, garrisoned tiles filled, the rest hatched | "Ashen Reach: 48/75% garrisoned" |
+| Survey | Landmass outlined; green diamond on garrisoned tiles, hollow gold diamond on your ungarrisoned land, faint dot on land you don't hold | "Harrowmere: 61% held" |
+| Desert / Tundra | Region boundary; green diamond on garrisoned tiles, hollow gold diamond on your ungarrisoned land, faint dot on land you don't hold | "Ashen Reach: 48/75% garrisoned" |
 | Reawakening | Relic marker and garrison status | "Installation: not garrisoned" |
 
 - **Progressive reveal.** A charge starts as a **search circle** plus a

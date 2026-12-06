@@ -346,6 +346,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.06",
+    createdAt: 1796593927710,
+    title: "Cleaner House Charge area on the map",
+    why: "Show on map covered a charge's area in hatched and dotted squares that broke into patches and sank into hills.",
+    changes: [
+      "Each tile in the area now gets one small marker: a gold diamond where you still need to garrison, a green diamond where you have, a faint dot on land you don't hold",
+      "The gold outline around the area stays visible over hills"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
     createdAt: 1796596170966,
     title: "Forts guard two tiles out",
     why: "A Fort's perimeter only reached its 8 neighbours, so it protected far less border than a Titanium Bastion.",
