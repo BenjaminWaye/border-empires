@@ -260,6 +260,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.06",
+    createdAt: 1796553396141,
+    title: "Short of biota? Build a Vivarium",
+    why: "A City short of luxury biota with none on your land pointed at faraway deposits, and suggested a Vivarium even when every build plot was taken.",
+    changes: [
+      "With no biota of your own to develop, the town screen leads with Build a Vivarium",
+      "It says when a plot must be claimed and garrisoned first, or, once every plot is built, a building removed to make room",
+      "Census Office opens straight from that line"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
     createdAt: 1796553599304,
     title: "See your AFC Module land",
     why: "After unlocking an AFC Module in the Manifest, the module landed on your AFC behind the still-open Manifest, so you rarely saw it arrive.",

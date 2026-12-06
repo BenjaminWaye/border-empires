@@ -53,6 +53,13 @@ export const townBuildPlots = (
   return plots;
 };
 
+/** How many plots are in each state. */
+export const townPlotCounts = (plots: readonly TownPlot[]): Record<TownPlotState, number> => {
+  const counts: Record<TownPlotState, number> = { built: 0, building: 0, open: 0, locked: 0 };
+  for (const plot of plots) counts[plot.state] += 1;
+  return counts;
+};
+
 const PLOT_TITLES: Record<TownPlotState, string> = {
   built: "Built",
   building: "In progress: building, queued or garrisoning",
