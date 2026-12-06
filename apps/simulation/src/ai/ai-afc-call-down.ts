@@ -4,12 +4,15 @@ import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { CombatLockTileReader } from "../combat-lock-index/combat-lock-index.js";
 import type { PlayerRuntimeSummary } from "../player-runtime-summary.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
+import { afcCampaignGuardCounters } from "../afc-specializations/afc-diagnostics.js";
 import { additiveEffectForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 
-/** Owned tiles probed per planning pass; the cursor resumes where the last pass stopped. */
-export const AFC_CALL_DOWN_ORIGIN_SCAN_LIMIT = 32;
-/** Candidate sites sit 3 or 5 tiles out from an owned tile, in the 8 compass directions: just past the border. */
-const PROBE_OFFSETS: ReadonlyArray<readonly [number, number]> = [3, 5].flatMap((d) =>
+/** Owned tiles visited per planning pass; interior ones cost 4 neighbour reads and are passed over. */
+export const AFC_CALL_DOWN_ORIGIN_VISIT_LIMIT = 512;
+/** Border tiles probed per planning pass; the cursor resumes where the last pass stopped. */
+export const AFC_CALL_DOWN_BORDER_PROBE_LIMIT = 32;
+/** Candidate sites sit 3 or 5 tiles from a border tile, in the 8 compass directions. */
+export const AFC_CALL_DOWN_PROBE_OFFSETS: ReadonlyArray<readonly [number, number]> = [3, 5].flatMap((d) =>
   [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [d, -d], [-d, d], [-d, -d]] as Array<[number, number]>);
 const SCORE_RADIUS = 2;
 const MAX_SCORE = (SCORE_RADIUS * 2 + 1) ** 2;
@@ -50,41 +53,53 @@ const newGroundScore = (context: AiAfcCallDownContext, playerId: string, x: numb
   return score;
 };
 
+const isBorderTile = (context: AiAfcCallDownContext, playerId: string, x: number, y: number): boolean =>
+  tileAt(context, x + 1, y)?.ownerId !== playerId || tileAt(context, x - 1, y)?.ownerId !== playerId ||
+  tileAt(context, x, y + 1)?.ownerId !== playerId || tileAt(context, x, y - 1)?.ownerId !== playerId;
+
+const siteProblem = (context: AiAfcCallDownContext, playerId: string, x: number, y: number): boolean =>
+  Boolean(afcCallDownSiteProblem((tx, ty) => tileAt(context, tx, ty), (tx, ty) => context.isExplored(playerId, tx, ty), playerId, x, y)) || footprintBusy(context, x, y);
+
 /**
- * Orbital Drop Clearance for AI Houses: once the House holds an unspent charge, pick an explored,
- * neutral site just past its border that passes `afcCallDownSiteProblem`, preferring the most new
- * land around it, and return a CALL_DOWN_AFC for the normal handler. Runs on the AFC recovery
- * ticker (15s throttle); each pass probes at most AFC_CALL_DOWN_ORIGIN_SCAN_LIMIT owned tiles.
- * Houses without a charge return at the effect check, so a spent charge is never retried.
+ * Orbital Drop Clearance for AI Houses: once the House holds an unspent charge, find an explored,
+ * neutral site just past its border that passes `afcCallDownSiteProblem`, preferring the most open
+ * land around it, and return a CALL_DOWN_AFC for the normal handler. The charge is one-shot, so the
+ * best site is kept across passes and the command waits for a full rotation of the territory (or a
+ * site that can't be beaten). Runs on the AFC recovery ticker (15s throttle); each pass visits at
+ * most AFC_CALL_DOWN_ORIGIN_VISIT_LIMIT owned tiles and probes at most AFC_CALL_DOWN_BORDER_PROBE_LIMIT
+ * border tiles. Houses without a charge return at the effect check, so a spent charge is never retried.
  */
 export function planAiAfcCallDown(context: AiAfcCallDownContext, player: DomainPlayer): CommandEnvelope | undefined {
   if (!player.isAi || player.id.startsWith("barbarian-") || !aiHasAfcCallDownCharge(player)) return undefined;
   const summary = context.summaryForPlayer(player.id);
   if (summary.territoryTileKeys.size === 0) return undefined;
-  const isExplored = (x: number, y: number): boolean => context.isExplored(player.id, x, y);
-  const getTile = (x: number, y: number): DomainTileState | undefined => tileAt(context, x, y);
+  const scan = summary.afcCallDownSiteScan ??= { cursor: summary.territoryTileKeys.values() };
   const seen = new Set<string>();
-  let best: { x: number; y: number; score: number } | undefined;
-  const cursor = summary.afcCallDownSiteCursor ??= summary.territoryTileKeys.values();
-  scan: for (let visited = 0; visited < AFC_CALL_DOWN_ORIGIN_SCAN_LIMIT; visited++) {
-    const next = cursor.next();
-    if (next.done) { delete summary.afcCallDownSiteCursor; break; }
+  let rotationDone = false;
+  let borderProbed = 0;
+  scan: for (let visited = 0; visited < AFC_CALL_DOWN_ORIGIN_VISIT_LIMIT && borderProbed < AFC_CALL_DOWN_BORDER_PROBE_LIMIT; visited++) {
+    const next = scan.cursor.next();
+    if (next.done) { rotationDone = true; break; }
     const origin = context.tiles.get(next.value);
-    if (!origin) continue;
-    for (const [dx, dy] of PROBE_OFFSETS) {
+    if (!origin || !isBorderTile(context, player.id, origin.x, origin.y)) continue;
+    borderProbed++;
+    for (const [dx, dy] of AFC_CALL_DOWN_PROBE_OFFSETS) {
       const x = wrapX(origin.x + dx, WORLD_WIDTH), y = wrapY(origin.y + dy, WORLD_HEIGHT);
       const key = simulationTileKey(x, y);
       if (seen.has(key)) continue;
       seen.add(key);
-      if (!isExplored(x, y) || context.tiles.get(key)?.ownerId) continue;
-      if (afcCallDownSiteProblem(getTile, isExplored, player.id, x, y) || footprintBusy(context, x, y)) continue;
+      if (!context.isExplored(player.id, x, y) || context.tiles.get(key)?.ownerId || siteProblem(context, player.id, x, y)) continue;
       const score = newGroundScore(context, player.id, x, y);
-      if (!best || score > best.score) best = { x, y, score };
-      if (score === MAX_SCORE) break scan;
+      if (!scan.best || score > scan.best.score) scan.best = { x, y, score };
+      if (score === MAX_SCORE) { rotationDone = true; break scan; }
     }
   }
-  if (!best) return undefined;
-  delete summary.afcCallDownSiteCursor;
+  if (!rotationDone) return undefined;
+  const best = scan.best;
+  delete summary.afcCallDownSiteScan;
+  // The best site may be from an earlier pass: re-check it against today's world before spending the charge.
+  if (!best || siteProblem(context, player.id, best.x, best.y)) { afcCampaignGuardCounters.aiCallDownScansWithoutSite += 1; return undefined; }
+  afcCampaignGuardCounters.aiCallDownsIssued += 1;
   const now = context.now();
   return { commandId: `ai-runtime:afc-call-down:${player.id}:${now}`, playerId: player.id, type: "CALL_DOWN_AFC", payloadJson: JSON.stringify({ x: best.x, y: best.y }), clientSeq: 0, sessionId: "ai-runtime:afc-call-down", issuedAt: now };
 }

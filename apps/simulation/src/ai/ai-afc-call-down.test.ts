@@ -6,7 +6,7 @@ import { ExploredTilesStore } from "../explored-tiles/explored-tiles-store.js";
 import { createEmptyPlayerRuntimeSummary } from "../player-runtime-summary.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { buildPlayer, collectEvents } from "../runtime/runtime.test-helpers.js";
-import { AFC_CALL_DOWN_ORIGIN_SCAN_LIMIT, planAiAfcCallDown } from "./ai-afc-call-down.js";
+import { AFC_CALL_DOWN_BORDER_PROBE_LIMIT, AFC_CALL_DOWN_ORIGIN_VISIT_LIMIT, AFC_CALL_DOWN_PROBE_OFFSETS, planAiAfcCallDown } from "./ai-afc-call-down.js";
 
 /** AI House "ai-1" holds 8..12 with its AFC at (10,10); open land from 5..40 (or sea past a 1-tile beach on an island); it has explored `explore`. */
 const fixture = (options: { explore: (x: number, y: number) => boolean; domains?: string[]; island?: boolean }) => {
@@ -66,38 +66,89 @@ describe("AI Orbital Drop Clearance", () => {
   });
 });
 
-describe("planAiAfcCallDown scan budget", () => {
-  it("bounds each pass and resumes past interior territory to find the border", () => {
-    let reads = 0;
-    class CountedTiles extends Map<string, DomainTileState> {
-      override get(key: string): DomainTileState | undefined { reads++; return super.get(key); }
-    }
-    const tiles = new CountedTiles();
-    const summary = createEmptyPlayerRuntimeSummary();
-    // A 40x40 solid block: only its outer ring has open land 3-5 tiles away.
-    for (let x = 0; x < 60; x++) for (let y = 0; y < 60; y++) {
-      const owned = x >= 10 && x < 50 && y >= 10 && y < 50;
-      tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ...(owned ? { ownerId: "ai-1", ownershipState: "SETTLED" as const } : {}) });
-    }
-    // Interior first, so the first passes find nothing.
-    for (let x = 20; x < 40; x++) for (let y = 20; y < 40; y++) summary.territoryTileKeys.add(`${x},${y}`);
-    for (let x = 10; x < 50; x++) for (let y = 10; y < 50; y++) summary.territoryTileKeys.add(`${x},${y}`);
-    const player = buildPlayer("ai-1", { isAi: true });
-    player.afcUpgradeRuleset = "afc-v1";
-    player.domainIds.add("afc-dominion-3");
-    const context = { tiles, locksByTile: new CombatLockIndex(), pendingSettlementsByTile: new Map(), summaryForPlayer: () => summary, isExplored: () => true, now: () => 1000 };
+/** Tile reads one probe can cost: owner check, site rule (centre + 5x5 clear + 3x3 members), busy footprint, 5x5 score. */
+const READS_PER_PROBE = 1 + (1 + 25 + 9) + 9 + 25;
+const READS_PER_ORIGIN = 1 + 4;
+
+const plannerFixture = (options: { width: number; height: number; owned: (x: number, y: number) => boolean; order?: (keys: string[]) => string[];
+  terrain?: (x: number, y: number) => "LAND" | "SEA"; rival?: (x: number, y: number) => boolean; explored?: (x: number, y: number) => boolean }) => {
+  let reads = 0;
+  class CountedTiles extends Map<string, DomainTileState> {
+    override get(key: string): DomainTileState | undefined { reads++; return super.get(key); }
+  }
+  const tiles = new CountedTiles();
+  const summary = createEmptyPlayerRuntimeSummary();
+  const ownedKeys: string[] = [];
+  for (let x = 0; x < options.width; x++) for (let y = 0; y < options.height; y++) {
+    const owner = options.owned(x, y) ? "ai-1" : options.rival?.(x, y) ? "rival" : undefined;
+    tiles.set(`${x},${y}`, { x, y, terrain: options.terrain?.(x, y) ?? "LAND", ...(owner ? { ownerId: owner, ownershipState: "SETTLED" as const } : {}) });
+    if (owner === "ai-1") ownedKeys.push(`${x},${y}`);
+  }
+  for (const key of options.order?.(ownedKeys) ?? ownedKeys) summary.territoryTileKeys.add(key);
+  const player = buildPlayer("ai-1", { isAi: true });
+  player.afcUpgradeRuleset = "afc-v1";
+  player.domainIds.add("afc-dominion-3");
+  const explored = options.explored ?? (() => true);
+  const context = { tiles, locksByTile: new CombatLockIndex(), pendingSettlementsByTile: new Map(), summaryForPlayer: () => summary,
+    isExplored: (_id: string, x: number, y: number) => explored(x, y), now: () => 1000 };
+  /** Runs passes until a command comes back (or `maxPasses`), returning it with per-pass read counts. */
+  const plan = (maxPasses = 50) => {
+    const readsPerPass: number[] = [];
     let command;
-    let passes = 0;
-    while (!command && passes < 200) {
+    while (!command && readsPerPass.length < maxPasses) {
       reads = 0;
       command = planAiAfcCallDown(context, player);
-      passes++;
-      expect(reads).toBeLessThanOrEqual(AFC_CALL_DOWN_ORIGIN_SCAN_LIMIT * (1 + 16 * 60));
+      readsPerPass.push(reads);
     }
-    expect(passes).toBeGreaterThan(1);
+    const site = command ? JSON.parse(command.payloadJson) as { x: number; y: number } : undefined;
+    return { command, site, readsPerPass };
+  };
+  return { tiles, summary, plan };
+};
+
+describe("planAiAfcCallDown scan", () => {
+  it("stays inside its per-pass read budget when no site ends the scan early", () => {
+    // A 40x40 block in explored-checkerboard land: every probed site is valid but scores below 25, so nothing breaks early.
+    const f = plannerFixture({ width: 70, height: 70, owned: (x, y) => x >= 15 && x < 55 && y >= 15 && y < 55, explored: (x, y) => (x + y) % 2 === 0 });
+    const { command, site, readsPerPass } = f.plan();
+    const budget = AFC_CALL_DOWN_ORIGIN_VISIT_LIMIT * READS_PER_ORIGIN + AFC_CALL_DOWN_BORDER_PROBE_LIMIT * AFC_CALL_DOWN_PROBE_OFFSETS.length * READS_PER_PROBE;
+    for (const reads of readsPerPass) expect(reads).toBeLessThanOrEqual(budget);
+    // The worst case is really exercised: passes do far more than one full probe per border origin.
+    expect(Math.max(...readsPerPass)).toBeGreaterThan(AFC_CALL_DOWN_BORDER_PROBE_LIMIT * READS_PER_PROBE * 2);
     expect(command).toMatchObject({ type: "CALL_DOWN_AFC", playerId: "ai-1" });
-    const { x, y } = JSON.parse(command!.payloadJson) as { x: number; y: number };
-    expect(tiles.get(`${x},${y}`)?.ownerId).toBeUndefined();
-    expect(summary.afcCallDownSiteCursor).toBeUndefined();
+    expect(f.tiles.get(`${site!.x},${site!.y}`)?.ownerId).toBeUndefined();
+    expect(f.summary.afcCallDownSiteScan).toBeUndefined();
+  });
+
+  it("passes over interior territory quickly, even when it was claimed first", () => {
+    const f = plannerFixture({ width: 120, height: 120, owned: (x, y) => x >= 10 && x < 110 && y >= 10 && y < 110,
+      order: (keys) => [...keys].sort((a, b) => ring(b) - ring(a)) });
+    const { command, readsPerPass } = f.plan();
+    expect(command).toBeDefined();
+    // 10,000 tiles, interior first: the border is reached within 10,000 / 512 passes, not 10,000 / 32.
+    expect(readsPerPass.length).toBeLessThanOrEqual(Math.ceil(10_000 / AFC_CALL_DOWN_ORIGIN_VISIT_LIMIT) + 1);
+  });
+
+  it("keeps the best site across passes instead of spending the charge on the first window", () => {
+    // Strip y 10..12. West of x=30 the sea closes in (sites score 20, nothing past x<8); east, rival posts dot rows 5 and 17 (sites score 22-23).
+    const f = plannerFixture({ width: 60, height: 30, owned: (x, y) => x >= 10 && x <= 50 && y >= 10 && y <= 12,
+      terrain: (x, y) => x < 8 || (x < 30 && (y <= 5 || y >= 17)) ? "SEA" : "LAND", rival: (x, y) => x >= 30 && x % 2 === 0 && (y === 5 || y === 17) });
+    const { site, readsPerPass } = f.plan();
+    expect(readsPerPass.length).toBeGreaterThan(1);
+    expect(site!.x).toBeGreaterThanOrEqual(30);
+  });
+
+  it("only lands on explored land, even when better ground lies unexplored", () => {
+    const f = plannerFixture({ width: 40, height: 40, owned: (x, y) => x >= 10 && x <= 14 && y >= 10 && y <= 14, explored: (x) => x <= 16 });
+    const { site } = f.plan();
+    expect(site!.x).toBeLessThanOrEqual(16);
+    const none = plannerFixture({ width: 40, height: 40, owned: (x, y) => x >= 10 && x <= 14 && y >= 10 && y <= 14, explored: (x, y) => x >= 10 && x <= 14 && y >= 10 && y <= 14 });
+    expect(none.plan(5).command).toBeUndefined();
   });
 });
+
+/** Distance from the 120x120 block's edge, for interior-first ordering. */
+const ring = (key: string): number => {
+  const [x, y] = key.split(",").map(Number) as [number, number];
+  return Math.min(x - 10, 109 - x, y - 10, 109 - y);
+};

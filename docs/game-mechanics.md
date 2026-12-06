@@ -235,8 +235,11 @@ alone and there is no landing guarantee against rival reach. It spends
 ticker. A landless House must redeploy first. Placement previews the 3×3 footprint in
 both renderers, on fogged ground too. Counters `callDownsLanded`/`callDownsRejected`
 ride `simAfcState`. AI Houses spend their charge on the AFC recovery ticker (15s):
-`apps/simulation/src/ai/ai-afc-call-down.ts` picks explored neutral land 3 or 5 tiles past
-their border with the most open ground around it, at most 32 owned tiles probed a pass. It replaced Provincial Survey Array
+`apps/simulation/src/ai/ai-afc-call-down.ts` probes explored neutral sites 3 or 5 tiles
+(compass and diagonal) from their border tiles, keeps the one with the most open explored
+land in its 5×5 across a full pass of the territory, and re-checks it before calling it
+down. Each 15s pass visits at most 512 owned tiles and probes at most 32 border tiles
+(`aiCallDownSearches`, `aiCallDownsIssued`, `aiCallDownScansWithoutSite`). It replaced Provincial Survey Array
 (town reach 3 → 4), so no AFC upgrade changes reach radius any more.
 Metropolitan Concession lowers its holder's Economic Hegemony lead to 20%.
 

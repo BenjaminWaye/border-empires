@@ -14,7 +14,7 @@ import { superTileSettlementStart } from "../landmark-super-tile/landmark-super-
 import { settleResourceNetworkOwnersBeforeTileChange } from "./runtime-manpower-economy.js";
 import { coinIncomeAdjustmentsInSnapshot } from "../coin-income-adjustments/coin-income-adjustments.js";
 import { settleBootstrapManpower } from "./runtime-bootstrap-manpower.js";
-import { afcCampaignGuardCounters, afcCampaignStateGauges, afcRecoverySearchCount } from "../afc-specializations/afc-diagnostics.js";
+import { afcCallDownSearchCount, afcCampaignGuardCounters, afcCampaignStateGauges, afcRecoverySearchCount } from "../afc-specializations/afc-diagnostics.js";
 import { handleCallDownAfcCommand } from "../afc-call-down/afc-call-down-command.js";
 import { buildPlayerCombatSummary } from "../afc-specializations/afc-player-combat-facts.js";
 import { playerTradeHoldingsForRuntime, type PlayerTradeHoldings } from "../player-trade-holdings/player-trade-holdings.js";
@@ -2000,7 +2000,7 @@ export class SimulationRuntime {
   }
 
   /** Sizes of growable barbarian state, for gauges (docs/agents/state-and-persistence-discipline.md). */
-  afcStateStats() { return { ...afcCampaignStateGauges(this.state.players.values()), ...afcCampaignGuardCounters, activeHijacks: this.activeHijackCount, globalLosses: this.state.afcGlobalLosses, aiRecoverySearches: afcRecoverySearchCount(this.playerSummaries.values()) }; }
+  afcStateStats() { return { ...afcCampaignStateGauges(this.state.players.values()), ...afcCampaignGuardCounters, activeHijacks: this.activeHijackCount, globalLosses: this.state.afcGlobalLosses, aiRecoverySearches: afcRecoverySearchCount(this.playerSummaries.values()), aiCallDownSearches: afcCallDownSearchCount(this.playerSummaries.values()) }; }
 
   barbarianStateSizes(): ReturnType<PlanetaryDefenseCamps["sizes"]> { return this.planetaryDefenseCamps.sizes(); }
 
