@@ -19,13 +19,15 @@ import { chromium } from "playwright-core";
 
 import { battleCard, CARD, outroCard, spanLabel, timelapseCard } from "./caption-cards.mjs";
 import { postCaption, sampleFrames, timelapseTiming } from "./clip-plan.mjs";
-import { concatList, joinArgs, listSeconds, segmentArgs, segmentList } from "./ffmpeg-plan.mjs";
+import { concatList, joinArgs, listSeconds, pushInArgs, segmentArgs, segmentList } from "./ffmpeg-plan.mjs";
 
 const DEFAULTS = {
   maxBattles: 3,
   timelapseSeconds: 12,
-  stepSeconds: 0.3,
-  holdSeconds: 2.2,
+  // Push-in: one continuous zoom, stepSeconds per zoom step, crossfading between stills over fadeSeconds.
+  stepSeconds: 0.35,
+  fadeSeconds: 0.12,
+  holdSeconds: 2,
   outroSeconds: 2.5,
   playUrl: "https://play.borderempires.com",
   title: "Border Empires"
@@ -110,11 +112,11 @@ const main = async () => {
   };
 
   const segments = [];
-  const encode = (name, entries, overlayFile) => {
+  const encode = (name, entries, overlayFile, { blend = false } = {}) => {
     const listFile = join(buildDir, `${name}.txt`);
     writeFileSync(listFile, concatList(entries));
     const out = join(buildDir, `${name}.mp4`);
-    ffmpeg(segmentArgs({ listFile, overlayFile, seconds: listSeconds(entries), out }));
+    ffmpeg(segmentArgs({ listFile, overlayFile, seconds: listSeconds(entries), blend, out }));
     segments.push(out);
   };
 
@@ -126,13 +128,14 @@ const main = async () => {
         timelapseCard({ label: dateLabel(day), headline: spanLabel(wide[0].at, wide.at(-1).at) }),
         "card-timelapse"
       );
-      encode("01-timelapse", frames.map((frame) => ({ file: frame.file, seconds: frameSeconds })), card);
+      encode("01-timelapse", frames.map((frame) => ({ file: frame.file, seconds: frameSeconds })), card, { blend: true });
     }
 
     for (const [index, shot] of shots.entries()) {
       const card = await renderCard(battleCard({ label: `${dateLabel(day)} · ${shot.event.x}, ${shot.event.y}`, headline: shot.event.headline, text: shot.event.text }), `card-battle-${index}`);
-      const entries = shot.files.map((file, step) => ({ file, seconds: step === shot.files.length - 1 ? options.holdSeconds : options.stepSeconds }));
-      encode(`02-battle-${index}`, entries, card);
+      const out = join(buildDir, `02-battle-${index}.mp4`);
+      ffmpeg(pushInArgs({ files: shot.files, zooms: shot.zooms, stepSeconds: options.stepSeconds, holdSeconds: options.holdSeconds, fadeSeconds: options.fadeSeconds, overlayFile: card, out }));
+      segments.push(out);
     }
 
     const closing = wide.at(-1)?.file ?? shots.at(-1).files.at(-1);

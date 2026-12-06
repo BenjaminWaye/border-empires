@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { battleCard, spanLabel } from "./caption-cards.mjs";
 import { locatedEvents, postCaption, pushInZooms, rankShots, sampleFrames, timelapseTiming, unfilmedShots } from "./clip-plan.mjs";
-import { concatList, listSeconds, segmentArgs } from "./ffmpeg-plan.mjs";
+import { concatList, listSeconds, pushInArgs, pushInSeconds, pushInStepSeconds, segmentArgs } from "./ffmpeg-plan.mjs";
 import { defaultActivityUrl, parseArgs } from "./record.mjs";
 
 const activity = {
@@ -93,4 +93,30 @@ test("record parseArgs refuses the dev bypass away from localhost and derives th
   assert.equal(defaultActivityUrl("https://play.borderempires.com/"), "https://api.borderempires.com/api/activity");
   assert.equal(defaultActivityUrl("https://staging.borderempires.com/"), "https://api-staging.borderempires.com/api/activity");
   assert.deepEqual(parseArgs(["--viewport", "1080x1920"]).viewport, { width: 1080, height: 1920, scale: 1 });
+});
+
+test("segmentArgs blends stills into each other only when asked", () => {
+  const filterOf = (args) => args[args.indexOf("-filter_complex") + 1];
+  assert.ok(filterOf(segmentArgs({ listFile: "l.txt", seconds: 2, blend: true, out: "o.mp4" })).includes("framerate=fps=30:interp_start=0:interp_end=255:scene=100"));
+  assert.ok(!filterOf(segmentArgs({ listFile: "l.txt", seconds: 2, out: "o.mp4" })).includes("framerate="));
+});
+
+test("pushIn timing: steady steps, a doubled easing last step, then the hold", () => {
+  assert.deepEqual(pushInStepSeconds(3, 0.35), [0.35, 0.35, 0.7]);
+  assert.equal(pushInSeconds({ stills: 4, stepSeconds: 0.35, holdSeconds: 2 }), 3.4);
+});
+
+test("pushInArgs fades each still in as the previous one reaches its framing", () => {
+  const args = pushInArgs({ files: ["a.png", "b.png", "c.png"], zooms: [16, 32, 64], stepSeconds: 0.4, holdSeconds: 2, fadeSeconds: 0.1, overlayFile: "cap.png", out: "o.mp4" });
+  const filter = args[args.indexOf("-filter_complex") + 1];
+  // Fades start where each zoom step ends: 0.4s, then 0.4 + 0.8 (the eased last step).
+  assert.ok(filter.includes("xfade=transition=fade:duration=0.100:offset=0.400[x1]"));
+  assert.ok(filter.includes("xfade=transition=fade:duration=0.100:offset=1.200[x2]"));
+  // A step's still stays on through the next fade; the first step keeps zooming past 2x, the last step eases out.
+  assert.deepEqual(args.filter((arg, index) => args[index - 1] === "-t"), ["0.500", "0.900", "2.000", "3.200"]);
+  assert.ok(filter.includes("z='pow(2.00000,(on/12))'"));
+  assert.ok(filter.includes("z='pow(2.00000,1-pow(1-min((on/24),1),2))'"));
+  // The caption is the input after the stills.
+  assert.ok(filter.includes("[x2][3:v]overlay=0:0:format=auto:shortest=1"));
+  assert.throws(() => pushInArgs({ files: ["a.png"], zooms: [16], stepSeconds: 0.4, holdSeconds: 2, fadeSeconds: 0.1, out: "o.mp4" }));
 });

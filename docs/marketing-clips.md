@@ -15,7 +15,8 @@ sound in the app when posting):
 
 1. **Timelapse.** A wide frame of the map every 10 minutes, played back in
    about 12 seconds, titled "24 hours of war" (the real span when the
-   recording was shorter).
+   recording was shorter). Each frame blends into the next, so borders grow
+   rather than snap.
 2. **Battles.** Up to three zoomed-in push-ins on the day's top events, each
    captioned with the activity feed's own headline. The events and their
    tiles come from `GET /api/activity` (the daily story, the biggest battle
@@ -23,7 +24,11 @@ sound in the app when posting):
    `apps/realtime-gateway/src/activity-api/daily-story.ts`). Two events
    within 12 tiles of each other get one shot, and a place is filmed once a
    day. The push-in is filmed when the battle first shows up in the feed, so
-   it shows the front shortly after the fighting.
+   it shows the front shortly after the fighting. The recorder takes six
+   stills at increasing camera zoom; the builder plays them as one continuous
+   zoom (each still zoomed digitally to the next one's framing, then
+   crossfaded), easing to a stop on the battle. The game's camera scales by
+   the zoom ratio to within about 2%, so the stills line up.
 3. **Closing card.** The game's name and `play.borderempires.com`.
 
 `build-clip.mjs` also writes `caption.txt`: the lead story, the other
