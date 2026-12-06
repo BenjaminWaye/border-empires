@@ -32,12 +32,14 @@ const AFC_DROP_TRACK = "/audio/afc-drop-rocket.mp3";
 /** The rocket clip is mastered ~10 dB hotter than the soundtrack (-6.3 vs -16 LUFS), so it plays 10 dB under the player's music volume to sit level with it. */
 export const AFC_DROP_GAIN = 0.32;
 /**
- * The City celebration fanfare (client-town-tier-celebration.ts). A stand-in until a dedicated clip exists: the
- * natural wonder theme, cut after CITY_FANFARE_MAX_MS. Swap the file here when the fanfare arrives.
+ * The City celebration fanfare (client-town-tier-celebration.ts), scored to the map's growth transition: a lead-in
+ * as the old town sinks, a rising run as the new buildings spring up, the big hit around the 3 s mark when the city
+ * stands and the confetti bursts, then a bell tail. 8.75 s, normalised to -16 LUFS. CITY_FANFARE_MAX_MS is a safety
+ * stop past the clip's own end, so the ring-out is never cut.
  */
-export const CITY_FANFARE_TRACK = "/audio/wonder.m4a";
+export const CITY_FANFARE_TRACK = "/audio/city-fanfare.m4a";
 export const CITY_FANFARE_GAIN = 0.6;
-export const CITY_FANFARE_MAX_MS = 6_000;
+export const CITY_FANFARE_MAX_MS = 9_500;
 
 let musicElement: HTMLAudioElement | undefined;
 let sfxElement: HTMLAudioElement | undefined;
