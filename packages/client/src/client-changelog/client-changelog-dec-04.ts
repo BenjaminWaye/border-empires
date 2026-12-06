@@ -291,6 +291,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.06",
+    createdAt: 1796569483143,
+    title: "No old popups after an update",
+    why: "After a server update, open games reconnected and replayed old Waystation Activated cards, and truce offers you had hidden came back over the map.",
+    changes: [
+      "A waystation card only pops for an activation from the last 15 minutes; older ones stay in your Chronicle",
+      "Truce and fealty offers you hide stay hidden on this device through reconnects and reloads (answer them in Diplomacy)"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
     createdAt: 1796577224333,
     title: "Every Sector has a number",
     why: "Running contests had no number and the always-running sector was called the free sector, so on Discord nobody could say which Sector they meant.",

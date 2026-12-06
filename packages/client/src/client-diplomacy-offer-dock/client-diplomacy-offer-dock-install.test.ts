@@ -28,6 +28,7 @@ describe("installed offer dock", () => {
   afterEach(() => {
     vi.useRealTimers();
     document.body.innerHTML = "";
+    window.localStorage.clear();
   });
 
   it("accepts a free offer in one tap, then holds the buttons until the server answers", () => {
@@ -88,6 +89,25 @@ describe("installed offer dock", () => {
     button("hide", "t1").click();
     expect(sendGameMessage).not.toHaveBeenCalled();
     expect(dock.style.display).toBe("none");
+  });
+
+  // After a deploy every hidden truce offer came back over the map: the hidden set lived in memory and
+  // was pruned whenever the offer left the list (reconnect), and a reload lost it outright.
+  it("keeps a hidden offer hidden across a reconnect gap and a reload", () => {
+    const { state, dock, button } = mount([truce("t1")]);
+    button("hide", "t1").click();
+    state.incomingTruceRequests = [];
+    vi.advanceTimersByTime(1_000);
+    state.incomingTruceRequests = [truce("t1")];
+    vi.advanceTimersByTime(1_000);
+    expect(dock.style.display).toBe("none");
+    document.body.innerHTML = "";
+    const reloaded = mount([truce("t1")]);
+    expect(reloaded.dock.style.display).toBe("none");
+    reloaded.state.incomingTruceRequests = [truce("t1"), truce("t2")];
+    vi.advanceTimersByTime(1_000);
+    expect(reloaded.dock.style.display).toBe("grid");
+    expect(reloaded.dock.querySelector('[data-offer-id="t1"]')).toBeNull();
   });
 
   it("updates only the countdown between offer changes, so a focused button survives", () => {

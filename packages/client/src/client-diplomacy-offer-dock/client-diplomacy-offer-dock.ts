@@ -1,6 +1,7 @@
 import type { PersonalActivityTimeline } from "@border-empires/game-domain";
 import { cleanOfferNote, describeDiplomacyTermsForRecipient, hasResourceSupplyOffer, type DiplomacyGoods, type ResourceSupplyAgreementStatus, type ResourceSupplyOffer } from "@border-empires/shared";
 
+import { createHiddenOfferStore } from "./client-offer-dock-hidden.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { AllianceRequest, TruceRequest } from "../client-types.js";
@@ -278,8 +279,8 @@ export const installDiplomacyOfferDock = (deps: {
   const firstSeenAtById = new Map<string, number>();
   // Offers answered from the dock -> when, until the server's update removes them.
   const pendingSince = new Map<string, number>();
-  // Offers the player hid to answer later in Alliances. Both are pruned to live offers every tick.
-  const hiddenIds = new Set<string>();
+  // Offers the player hid to answer later in Alliances: persisted, so a reconnect or reload keeps them hidden.
+  const hidden = createHiddenOfferStore();
   let confirming: { id: string; until: number } | undefined;
   let renderedKey = "";
 
@@ -287,9 +288,8 @@ export const installDiplomacyOfferDock = (deps: {
     const nowMs = Date.now();
     const liveIds = new Set([...deps.state.incomingTruceRequests, ...deps.state.incomingAllianceRequests].map((request) => request.id));
     for (const [id, at] of pendingSince) if (!liveIds.has(id) || nowMs - at > OFFER_DOCK_PENDING_MS) pendingSince.delete(id);
-    for (const id of hiddenIds) if (!liveIds.has(id)) hiddenIds.delete(id);
     if (confirming && (!liveIds.has(confirming.id) || nowMs > confirming.until)) confirming = undefined;
-    const entries = offerDockEntries(deps.state, firstSeenAtById, new Set(pendingSince.keys()), nowMs).filter((entry) => !hiddenIds.has(entry.id));
+    const entries = offerDockEntries(deps.state, firstSeenAtById, new Set(pendingSince.keys()), nowMs).filter((entry) => !hidden.has(deps.state.me, entry.id, nowMs));
     const key = deps.state.me && !deps.isHeld?.() ? `${confirming?.id ?? ""}#${entries.map((entry) => `${entry.id}:${entry.pending ? 1 : 0}:${entry.attackerNote ?? ""}:${entry.blockedReason ? 1 : 0}`).join("|")}` : "";
     if (key !== renderedKey) {
       renderedKey = key;
@@ -319,7 +319,7 @@ export const installDiplomacyOfferDock = (deps: {
     if (!button || button.disabled) return;
     const id = button.dataset.offerId;
     if (button.dataset.offerAction === "hide" && id) {
-      hiddenIds.add(id);
+      hidden.hide(deps.state.me, id, Date.now());
       render();
       return;
     }
