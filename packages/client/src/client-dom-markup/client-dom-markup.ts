@@ -1,3 +1,4 @@
+import { authLandingHeroHtml, authLandingTitleActionsHtml } from "../client-auth-landing/client-auth-landing-markup.js";
 import { profileNameCountHtml } from "../client-profile-name-field/client-profile-name-field.js";
 
 export const hudMarkup = `
@@ -65,8 +66,11 @@ export const hudMarkup = `
   </div>
 
   <div id="auth-overlay">
+    <div id="auth-landing-art" aria-hidden="true"></div>
     <div id="auth-card">
-      <section class="auth-panel" data-mode="login">
+      <section class="auth-panel" data-mode="login" data-step="title">
+        <button id="auth-landing-back" class="auth-landing-back" type="button">Back</button>
+        ${authLandingHeroHtml}
         <div class="auth-minimal-head">
           <div class="auth-brand">
             <span class="auth-brand-glyph" aria-hidden="true">
@@ -96,6 +100,7 @@ export const hudMarkup = `
         </div>
         <div class="auth-login-state">
           <button id="auth-play-now" class="panel-btn auth-primary-sso auth-play-now-cta" data-emphasis="primary">Play now</button>
+          ${authLandingTitleActionsHtml}
           <div class="auth-divider"><span>Or sign in</span></div>
           <button id="auth-google" class="panel-btn auth-google-btn auth-primary-sso">
             <span class="auth-google-icon" aria-hidden="true">
