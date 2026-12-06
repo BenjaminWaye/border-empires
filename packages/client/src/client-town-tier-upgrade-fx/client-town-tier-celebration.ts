@@ -35,7 +35,7 @@ const DEFAULT_EFFECTS: TownTierCelebrationEffects = {
   reducedMotion: prefersReducedMotion,
   nowMs: () => Date.now(),
   later: (run, delayMs) => {
-    window.setTimeout(run, delayMs);
+    globalThis.setTimeout(run, delayMs);
   }
 };
 
