@@ -25,7 +25,7 @@ import { assertHostedGalaxyCreditKey } from "./hosted-galaxy-credit/hosted-galax
 import { assertHostedSectorTicketKey } from "./hosted-sector/hosted-sector-ticket.js";
 import { gatewaySeedProfileFromEnv, parseRealtimeGatewayRuntimeEnv } from "./runtime-env/runtime-env.js";
 import { startDailyActivityDigestPoll } from "./daily-activity-digest/daily-activity-digest-poll.js";
-import { parseDiscordSectorSummaryConfig } from "./discord-sector-summary/discord-sector-summary-config.js";
+import { parseDiscordSectorSummaryConfig, sectorChannelLabel } from "./discord-sector-summary/discord-sector-summary-config.js";
 import { createDiscordSectorSummarySink } from "./discord-sector-summary/discord-sector-summary.js";
 import { setRuntimeSqliteBusyTimeout } from "./sqlite-db.js";
 import { warmGatewaySeedWorld } from "./seed-world-warmup/seed-world-warmup.js";
@@ -215,7 +215,7 @@ console.log(`[merged] gateway listening on ${gatewayEnv.host}:${gatewayEnv.port}
 watchdog?.arm();
 
 if (discordSectorSummaryResult.enabled) {
-  gateway.app.log.info({ channel: discordSectorSummaryResult.config.channelName }, "discord sector summary on");
+  gateway.app.log.info({ channel: sectorChannelLabel(discordSectorSummaryResult.config.channel) }, "discord sector summary on");
 } else if (discordSectorSummaryResult.misconfigured) {
   gateway.app.log.error({ reason: discordSectorSummaryResult.reason }, "discord sector summary off: misconfigured");
 } else {

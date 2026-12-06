@@ -1,5 +1,5 @@
-// The Discord REST calls the sector summary needs: list the guild's channels,
-// create or rename one, post a message. Plain fetch with a bot token.
+// The three Discord REST calls the sector summary needs: list the guild's
+// channels, create one, post a message. Plain fetch with a bot token.
 import type { DiscordSectorSummaryConfig } from "./discord-sector-summary-config.js";
 
 const DISCORD_API = "https://discord.com/api/v10";
@@ -27,7 +27,7 @@ export type DiscordSectorChannelDeps = {
   fetchImpl: typeof fetch;
 };
 
-const call = async (deps: DiscordSectorChannelDeps, method: "GET" | "POST" | "PATCH", path: string, body?: unknown): Promise<unknown> => {
+const call = async (deps: DiscordSectorChannelDeps, method: "GET" | "POST", path: string, body?: unknown): Promise<unknown> => {
   const response = await deps.fetchImpl(`${DISCORD_API}${path}`, {
     method,
     headers: {
@@ -43,25 +43,18 @@ const call = async (deps: DiscordSectorChannelDeps, method: "GET" | "POST" | "PA
 };
 
 /**
- * The sector's channel id: the text channel with the configured name (under
+ * The sector's channel id: the text channel with this name (under
  * the category, when one is set), created if there is none. Found by name each
  * time it's needed rather than stored, so a channel renamed or deleted by a
  * moderator is simply made again, and a restart needs no saved state.
  */
-export const ensureSectorChannel = async (deps: DiscordSectorChannelDeps): Promise<string> => {
-  const { guildId, channelName, categoryId } = deps.config;
+export const ensureSectorChannel = async (deps: DiscordSectorChannelDeps, channelName: string): Promise<string> => {
+  const { guildId, categoryId } = deps.config;
   const channels = (await call(deps, "GET", `/guilds/${guildId}/channels`)) as DiscordChannel[];
-  const named = (name: string): DiscordChannel | undefined =>
-    channels.find((channel) => POSTABLE_CHANNEL_TYPES.has(channel.type) && channel.name === name && (!categoryId || channel.parent_id === categoryId));
-  const existing = named(channelName);
+  const existing = channels.find((channel) =>
+    POSTABLE_CHANNEL_TYPES.has(channel.type) && channel.name === channelName && (!categoryId || channel.parent_id === categoryId)
+  );
   if (existing) return existing.id;
-  // The channel under its earlier name keeps its history: renamed, not replaced.
-  // If the rename is refused it is still posted to, under the old name.
-  const legacy = deps.config.legacyChannelName ? named(deps.config.legacyChannelName) : undefined;
-  if (legacy) {
-    await call(deps, "PATCH", `/channels/${legacy.id}`, { name: channelName }).catch(() => undefined);
-    return legacy.id;
-  }
   const created = (await call(deps, "POST", `/guilds/${guildId}/channels`, {
     name: channelName,
     type: GUILD_TEXT_CHANNEL,
