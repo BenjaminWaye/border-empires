@@ -329,5 +329,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "The Sector Contest card's close button works again",
     why: "The × on the Sector Open card did nothing: the card's text area sat on top of it and caught the click.",
     changes: ["The × on the Sector Contest card responds again, taking you to the waiting screen as Wait for the next contest does"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796587756372,
+    title: "AI Houses use Orbital Drop Clearance",
+    why: "AI Houses that picked Orbital Drop Clearance never called down their free AFC, so the upgrade did nothing for them.",
+    changes: ["An AI House with the upgrade now calls down its free AFC on open, explored land just past its border"]
   }
 ];
