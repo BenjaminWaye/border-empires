@@ -85,6 +85,7 @@ describe("Aether Bridge coastal check uses real synced tile terrain", () => {
     const bridge = findAction(actions, "aether_bridge");
     expect(bridge).toBeDefined();
     expect(bridge?.disabled).not.toBe(true);
+    expect(JSON.stringify(bridge)).toContain("crosses up to 10 sea tiles");
 
     const { validTargets } = computeCrystalTargets(state, "aether_bridge", { ...baseDeps, selectedTile: () => undefined });
     expect(validTargets.has(keyFor(5, 5))).toBe(true);

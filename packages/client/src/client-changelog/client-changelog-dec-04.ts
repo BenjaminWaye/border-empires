@@ -353,5 +353,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Each tile in the area now gets one small marker: a gold diamond where you still need to garrison, a green diamond where you have, a faint dot on land you don't hold",
       "The gold outline around the area stays visible over hills"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596358153,
+    title: "Aether Bridge reaches 10 sea tiles",
+    why: "Bridges could cross only 4 tiles of sea, too short for most straits between islands.",
+    changes: ["Aether Bridge now crosses up to 10 sea tiles (was 4)"]
   }
 ];

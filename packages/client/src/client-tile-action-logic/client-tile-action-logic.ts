@@ -18,7 +18,7 @@ import {
   type ResourceType,
   type RetortTargetResource,
 } from "@border-empires/shared";
-import { manufactoryGoldProductionMultiplier, playerHasAbilityTech } from "@border-empires/game-domain";
+import { AETHER_BRIDGE_MAX_SEA_TILES, manufactoryGoldProductionMultiplier, playerHasAbilityTech } from "@border-empires/game-domain";
 import { townGrowthAndPlotActions } from "./client-tile-action-town-growth.js";
 import { diplomacyActionForOwner } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
 import { allyLaunchAttackAction, breakTruceAction, gateAttackRowsOnTruce } from "../client-pact-attack-gate/client-pact-attack-gate.js";
@@ -398,7 +398,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       out.push({
         id: "aether_bridge",
         label: "Aether Bridge",
-        ...tileActionAvailability(reason === "", reason, "Free • crosses up to 4 sea tiles • 1 tower shot")
+        ...tileActionAvailability(reason === "", reason, `Free • crosses up to ${AETHER_BRIDGE_MAX_SEA_TILES} sea tiles • 1 tower shot`)
       });
     }
 

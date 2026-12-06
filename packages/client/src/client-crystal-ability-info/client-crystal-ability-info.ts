@@ -1,4 +1,5 @@
 import { AETHER_TOWER_BASE_SHOTS } from "@border-empires/shared";
+import { AETHER_BRIDGE_MAX_SEA_TILES } from "@border-empires/game-domain";
 import { abilityIconHtml } from "../client-ability-icons/client-ability-icons.js";
 import type { TechInfo } from "../client-types.js";
 
@@ -124,7 +125,7 @@ export const crystalAbilityInfoForKey = (
   if (key === "aether_bridge") {
     return {
       title: "Aether Bridge",
-      detail: "Opens a temporary assault route from one of your garrisoned coastal tiles to a coastal land target across up to 4 sea tiles.",
+      detail: `Opens a temporary assault route from one of your garrisoned coastal tiles to a coastal land target across up to ${AETHER_BRIDGE_MAX_SEA_TILES} sea tiles.`,
       target: "Target coastal land reachable from one of your garrisoned coastal tiles.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL,
