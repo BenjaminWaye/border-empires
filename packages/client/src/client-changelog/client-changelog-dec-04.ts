@@ -277,5 +277,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "Unlocking an AFC Module closes the Manifest and shows the module landing on your AFC (on the flat 2D map, the AFC icon pulses instead)"
     ]
+  }},
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796569483143,
+    title: "No old popups after an update",
+    why: "After a server update, open games reconnected and replayed old Waystation Activated cards, and truce offers you had hidden came back over the map.",
+    changes: [
+      "A waystation card only pops for an activation from the last few minutes; older ones stay in your Chronicle",
+      "Truce and fealty offers you hide stay hidden through reconnects and reloads (answer them in Diplomacy)"
+    ]
   }
 ];
