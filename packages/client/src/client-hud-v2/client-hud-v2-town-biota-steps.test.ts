@@ -68,11 +68,15 @@ describe("biota next steps", () => {
   });
 
   it("says whether a Vivarium can go up now, once a plot is garrisoned, or only once a building makes room", () => {
-    const plotsOf = (plots: { open: number; locked: number } | undefined) =>
-      biotaSteps({ me: "me", tiles: [], techIds: ["census-records"], otherTownsSlots: 0, from: { x: 0, y: 0 }, plots }).find((s) => s.kind === "vivarium");
+    const plotsOf = (plots: { open: number; locked: number; building?: number; built?: number } | undefined) =>
+      biotaSteps({ me: "me", tiles: [], techIds: ["census-records"], otherTownsSlots: 0, from: { x: 0, y: 0 }, plots: plots && { building: 0, built: 0, ...plots } }).find((s) => s.kind === "vivarium");
     expect(plotsOf({ open: 1, locked: 2 })).toMatchObject({ plots: "open" });
     expect(plotsOf({ open: 0, locked: 2 })).toMatchObject({ plots: "garrison" });
-    expect(plotsOf({ open: 0, locked: 0 })).toMatchObject({ plots: "full" });
+    expect(plotsOf({ open: 0, locked: 0, built: 4 })).toMatchObject({ plots: "full" });
+    // Review of #3184: a plot still being built, queued or garrisoned isn't "every plot is taken"...
+    expect(plotsOf({ open: 0, locked: 0, building: 1, built: 3 })).not.toHaveProperty("plots");
+    // ...and a town with no plots listed is unknown, not full.
+    expect(plotsOf({ open: 0, locked: 0 })).not.toHaveProperty("plots");
     expect(plotsOf(undefined)).not.toHaveProperty("plots");
   });
 });

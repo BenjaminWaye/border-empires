@@ -32,7 +32,7 @@ const censusLink = `<button type="button" class="inline-info-link" data-view-tec
 /** All plots full read as a dead end (playtest 2026-12-06): say what makes room. */
 const VIVARIUM_PLOT_NOTE: Record<VivariumPlots, string> = {
   open: "",
-  garrison: " · garrison a plot first",
+  garrison: " · claim and garrison a plot first",
   full: " · every plot is taken: remove a building to make room"
 };
 

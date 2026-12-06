@@ -49,7 +49,7 @@ describe("HUD v2 town screen luxury biota", () => {
     expect(lead).toContain("Build a");
     expect(lead).not.toContain("Or build");
     expect(lead).toContain("every plot is taken: remove a building to make room");
-    expect(left(unruly, [{ kind: "vivarium", researched: true, lead: true, plots: "garrison" }])).toContain("garrison a plot first");
+    expect(left(unruly, [{ kind: "vivarium", researched: true, lead: true, plots: "garrison" }])).toContain("claim and garrison a plot first");
     const open = left(unruly, [{ kind: "vivarium", researched: true, lead: true, plots: "open" }]);
     expect(open).not.toContain("plot first");
     expect(open).not.toContain("make room");
