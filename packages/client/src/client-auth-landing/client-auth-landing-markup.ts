@@ -7,7 +7,7 @@ export const authLandingHeroHtml = `
         <header class="auth-landing-hero">
           <div class="auth-landing-eyebrow">A month-long Sector Contest</div>
           <h1 class="auth-landing-title">Border Empires</h1>
-          <p class="auth-landing-pitch">Land your AFC on a frontier planet and grow your House from a single AFC to a multiplanetary dukedom that leads the rebellion against the Court.</p>
+          <p class="auth-landing-pitch">Land your AFC on a frontier planet and grow your House from a single AFC to a multiplanetary dukedom and lead the rebellion against the Court.</p>
           <ul class="auth-landing-points">
             <li><strong>Develop</strong><span>Build an economy that keeps working while you're away.</span></li>
             <li><strong>Defend</strong><span>Hold your borders against a hundred rival Houses.</span></li>
