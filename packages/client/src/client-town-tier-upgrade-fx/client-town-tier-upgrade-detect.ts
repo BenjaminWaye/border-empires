@@ -6,6 +6,7 @@ import {
   TOWN_GROWTH_DUST_MS,
   townTierUpgradeFeedMessage,
   townTierUpgradeStep,
+  type TownPopulationTier,
   type TownTierUpgradeFxState
 } from "./client-town-tier-upgrade-fx.js";
 
@@ -24,10 +25,10 @@ export const emitTownTierUpgrades = (input: {
   nowMs: number;
   pushFeed: (msg: string, type?: string, severity?: string) => void;
   /** Celebrates the batch's tier steps once (client-town-tier-celebration.ts); absent in tests that only need the fx. */
-  celebrate?: (tiers: readonly NonNullable<NonNullable<Tile["town"]>["populationTier"]>[]) => void;
+  celebrate?: (tiers: readonly TownPopulationTier[]) => void;
 }): void => {
   const { state, keyFor } = input;
-  const tiers: NonNullable<NonNullable<Tile["town"]>["populationTier"]>[] = [];
+  const tiers: TownPopulationTier[] = [];
   for (const update of input.tileUpdates) {
     const key = keyFor(update.x, update.y);
     const resolved = state.tiles.get(key);

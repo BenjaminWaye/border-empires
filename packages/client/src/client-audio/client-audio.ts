@@ -31,11 +31,21 @@ const LOCATION_TRACKS: Record<LocationTheme, string> = {
 const AFC_DROP_TRACK = "/audio/afc-drop-rocket.mp3";
 /** The rocket clip is mastered ~10 dB hotter than the soundtrack (-6.3 vs -16 LUFS), so it plays 10 dB under the player's music volume to sit level with it. */
 export const AFC_DROP_GAIN = 0.32;
+/**
+ * The City celebration fanfare (client-town-tier-celebration.ts). A stand-in until a dedicated clip exists: the
+ * natural wonder theme, cut after CITY_FANFARE_MAX_MS. Swap the file here when the fanfare arrives.
+ */
+export const CITY_FANFARE_TRACK = "/audio/wonder.m4a";
+export const CITY_FANFARE_GAIN = 0.6;
+export const CITY_FANFARE_MAX_MS = 6_000;
 
 let musicElement: HTMLAudioElement | undefined;
 let sfxElement: HTMLAudioElement | undefined;
 /** The AFC join-drop rocket one-shot. Its own element so it layers over the music bed and any location theme without cutting either off. */
 let afcDropElement: HTMLAudioElement | undefined;
+let cityFanfareElement: HTMLAudioElement | undefined;
+let cityFanfareStopTimeout: ReturnType<typeof setTimeout> | undefined;
+let cityFanfareGen = 0;
 let musicMode: MusicMode = "calm";
 let calmIndex = 0;
 let started = false;
@@ -78,6 +88,7 @@ const applyGain = (): void => {
   if (musicElement) musicElement.volume = targetVolume();
   if (sfxElement) sfxElement.volume = targetVolume();
   if (afcDropElement) afcDropElement.volume = targetVolume() * AFC_DROP_GAIN;
+  if (cityFanfareElement) cityFanfareElement.volume = targetVolume() * CITY_FANFARE_GAIN;
 };
 
 // `isCurrent` lets a fade check, on every frame, whether a newer fade of the
@@ -213,6 +224,7 @@ export const initClientAudio = (): void => {
       musicElement?.pause();
       sfxElement?.pause();
       afcDropElement?.pause();
+      cityFanfareElement?.pause();
       return;
     }
     if (muted) return;
@@ -344,3 +356,28 @@ export const playAfcDropSound = (): void => {
   afcDropElement.volume = targetVolume() * AFC_DROP_GAIN;
   afcDropElement.play().catch(() => {});
 };
+
+/**
+ * Plays the City fanfare once, layered over the music on its own element: it neither ducks the music bed nor
+ * shares the location-theme element, so a tile click can't cut it off and it can't cut off a town or dock theme.
+ * Silent until the first interaction has started audio, and while muted. A new call restarts it.
+ */
+export const playCityFanfare = (): void => {
+  if (!started || muted || typeof Audio === "undefined") return;
+  if (!cityFanfareElement) {
+    cityFanfareElement = new Audio();
+    cityFanfareElement.preload = "auto";
+    cityFanfareElement.src = CITY_FANFARE_TRACK;
+  }
+  const element = cityFanfareElement;
+  if (cityFanfareStopTimeout) clearTimeout(cityFanfareStopTimeout);
+  const gen = ++cityFanfareGen;
+  element.currentTime = 0;
+  element.volume = targetVolume() * CITY_FANFARE_GAIN;
+  element.play().catch(() => {});
+  cityFanfareStopTimeout = setTimeout(() => {
+    cityFanfareStopTimeout = undefined;
+    fadeVolume(element, 0, FADE_MS, () => gen === cityFanfareGen, () => element.pause());
+  }, CITY_FANFARE_MAX_MS - FADE_MS);
+};
+

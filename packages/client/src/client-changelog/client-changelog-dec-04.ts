@@ -243,7 +243,8 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Cities arrive with a fanfare",
     why: "Growing a town into a City changed a lot, but the moment passed with only a feed line.",
     changes: [
-      "A town becoming a City, Great City or Metropolis throws a burst of confetti and plays a fanfare",
+      "A town becoming a City, Great City or Metropolis plays a short fanfare over the music as it rebuilds, and throws a burst of confetti the moment the new city stands",
+      "No confetti if your device asks for reduced motion",
       "Silent while the game's sound is off"
     ]
   }

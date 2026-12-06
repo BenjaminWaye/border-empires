@@ -11,9 +11,14 @@
 // any of the map-rendering modules.
 
 const CONFETTI_COLORS = ["#ff9f9f", "#ffd166", "#84f2b8", "#9fb8ff", "#ffffff"];
-const CONFETTI_PIECE_COUNT = 24;
-const CONFETTI_LIFETIME_MS = 1400;
+export const CONFETTI_PIECE_COUNT = 24;
 const CONFETTI_MIN_FALL_MS = 900;
+const CONFETTI_FALL_JITTER_MS = 500;
+const CONFETTI_MAX_DELAY_MS = 150;
+const CONFETTI_MAX_PIECES = 120;
+
+/** The overlay outlives the slowest piece (longest fall plus the latest start), so none vanish mid-fall. */
+export const confettiLifetimeMs = (fallMs: number): number => fallMs + CONFETTI_FALL_JITTER_MS + CONFETTI_MAX_DELAY_MS + 50;
 
 let styleInjected = false;
 
@@ -58,12 +63,6 @@ const injectStyleOnce = (): void => {
   document.head.appendChild(style);
 };
 
-/**
- * Fires a brief confetti + flash burst near the top of the viewport. Call
- * this whenever a CHOOSE_TECH command resolves into a newly-owned tech id
- * (see client-network.ts's TECH_UPDATE handler) -- once per newly-researched
- * tech, not per tech catalog refresh.
- */
 export type ConfettiBurst = {
   /** How many pieces fall (default 24). */
   pieces?: number;
@@ -71,6 +70,12 @@ export type ConfettiBurst = {
   fallMs?: number;
 };
 
+/**
+ * Fires a brief confetti + flash burst near the top of the viewport. Call
+ * this whenever a CHOOSE_TECH command resolves into a newly-owned tech id
+ * (see client-network.ts's TECH_UPDATE handler) -- once per newly-researched
+ * tech, not per tech catalog refresh.
+ */
 export const triggerTechUnlockFx = (burst: ConfettiBurst = {}): void => {
   if (typeof document === "undefined") return;
   injectStyleOnce();
@@ -79,17 +84,17 @@ export const triggerTechUnlockFx = (burst: ConfettiBurst = {}): void => {
   const flash = document.createElement("div");
   flash.className = "tech-unlock-fx-flash";
   overlay.appendChild(flash);
-  const pieces = burst.pieces ?? CONFETTI_PIECE_COUNT;
-  const fallMs = burst.fallMs ?? CONFETTI_MIN_FALL_MS;
+  const pieces = Math.min(CONFETTI_MAX_PIECES, Math.max(0, Math.round(burst.pieces ?? CONFETTI_PIECE_COUNT)));
+  const fallMs = Math.max(CONFETTI_MIN_FALL_MS, burst.fallMs ?? CONFETTI_MIN_FALL_MS);
   for (let i = 0; i < pieces; i += 1) {
     const piece = document.createElement("div");
     piece.className = "tech-unlock-fx-piece";
     piece.style.left = `${Math.random() * 100}%`;
     piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length]!;
-    piece.style.animationDuration = `${fallMs + Math.random() * 500}ms`;
-    piece.style.animationDelay = `${Math.random() * 150}ms`;
+    piece.style.animationDuration = `${fallMs + Math.random() * CONFETTI_FALL_JITTER_MS}ms`;
+    piece.style.animationDelay = `${Math.random() * CONFETTI_MAX_DELAY_MS}ms`;
     overlay.appendChild(piece);
   }
   document.body.appendChild(overlay);
-  setTimeout(() => overlay.remove(), CONFETTI_LIFETIME_MS + (fallMs - CONFETTI_MIN_FALL_MS));
+  setTimeout(() => overlay.remove(), confettiLifetimeMs(fallMs));
 };
