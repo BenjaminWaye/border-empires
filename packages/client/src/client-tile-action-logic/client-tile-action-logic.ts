@@ -60,6 +60,7 @@ import { resolveMyReachCached } from "../client-reach-authoritative/client-reach
 import { neutralTileActions, foggedTileActions } from "./client-tile-action-neutral.js";
 import { settleActionsForFrontierTile } from "./client-tile-action-settle-visibility.js";
 import { afcModuleActionsForTile, buildAfcActionForTile } from "../client-afc-actions.js";
+import { callDownAfcActionForTile } from "../client-afc-call-down/client-afc-call-down.js";
 import {
   hasAetherBridgeCapability,
   hasAetherWallCapability,
@@ -416,8 +417,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
     ): [boolean, string, string] => chainedBuildAvailabilityFromModule(deps, state, tile, structureType, eligible, ineligible, cost, goldCostOverride);
     const out: TileActionDef[] = [];
     const hasBlockingStructure = Boolean(tile.siegeBattery || tile.observatory || tile.economicStructure);
-    const buildAfcAction = buildAfcActionForTile(state, tile, tileActionAvailability);
-    if (buildAfcAction) out.push(buildAfcAction);
+    out.push(...[buildAfcActionForTile(state, tile, tileActionAvailability), callDownAfcActionForTile(state, tile)].filter((action) => action !== undefined));
     const supportedTowns = deps.supportedOwnedTownsForTile(tile);
     const supportedTown = supportedTowns[0];
     const supportedDocks = deps.supportedOwnedDocksForTile(tile);
