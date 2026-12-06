@@ -54,6 +54,7 @@ export const applyTechUpdateToState = (
   const status = msg.status;
   const pendingTechId = state.pendingTechUnlockId;
   const previousSelectedTechId = state.techUiSelectedId;
+  const previousTechIds = state.techIds;
   state.techRootId = msg.techRootId;
   state.currentResearch = msg.currentResearch ?? undefined;
   state.pendingTechUnlockId = "";
@@ -95,7 +96,9 @@ export const applyTechUpdateToState = (
   // so its delivery animation is seen, instead of switching to the tech panel.
   const focusedAfc = completedTech?.manifestCategory === "AFC_MODULE" && !moduleWaiting && completedTechId && focusAfcForResearchedModule(state, completedTechId);
   state.activePanel = focusedAfc ? null : "tech";
-  if (focusedAfc) state.afcModuleLandingFocus = true;
+  // Only a module that just docked closes the Manifest: the simulation also sends "completed" on plain refreshes
+  // (prices, gold) that bring no new tech, and those must not shut the screen you are reading.
+  if (focusedAfc && !previousTechIds.includes(completedTechId)) state.afcModuleLandingFocus = true;
 
   const preferredSelection =
     (previousSelectedTechId && state.techChoices.includes(previousSelectedTechId) && previousSelectedTechId) ||
