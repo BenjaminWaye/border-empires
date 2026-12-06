@@ -111,8 +111,9 @@ everywhere.
 - Players who were offline get it on login as a summary: which camps woke near
   them, and what they took (frontier tiles and garrisoned tiles), via the event
   log / Activity Feed.
-- In-game only. The codebase has no phone push notifications today; adding
-  them would be a separate project.
+- In-game only. The codebase has no phone push notifications today; they are
+  planned separately in [`push-notifications-plan.md`](push-notifications-plan.md)
+  and camps are not in its first categories.
 
 ### What players see and do
 
