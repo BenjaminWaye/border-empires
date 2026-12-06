@@ -48,6 +48,7 @@ const fixture = (options: { domains?: string[] } = {}) => {
 describe("Orbital Drop Clearance (CALL_DOWN_AFC)", () => {
   it("lands one free AFC on explored neutral land, claims its footprint, and spends the only charge", async () => {
     const f = fixture();
+    const manpowerBefore = f.exported().manpower;
     const id = await f.callDown(20, 15);
     expect(f.rejection(id)).toBeUndefined();
     expect(f.events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_RESOLVED", commandId: id }));
@@ -55,6 +56,7 @@ describe("Orbital Drop Clearance (CALL_DOWN_AFC)", () => {
     expect(f.tileAt(20, 15)?.afcJson).toContain('"status":"active"');
     expect(f.tileAt(21, 16)?.ownerId).toBe("p");
     expect(f.exported().points).toBe(500);
+    expect(f.exported().manpower).toBe(manpowerBefore);
     expect(f.exported().afcCampaign?.callDownsUsed).toBe(1);
     const second = await f.callDown(20, 25);
     expect(f.rejection(second)).toMatchObject({ message: "Your free AFC has already been called down" });
