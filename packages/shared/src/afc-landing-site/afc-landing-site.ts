@@ -3,7 +3,7 @@ import { WORLD_WIDTH, WORLD_HEIGHT } from "../config.js";
 import type { LandmarkTile } from "./landmark-footprint.js";
 
 /** Structural boundary shared by domain tiles and client tiles. */
-interface AfcFootprintTile extends LandmarkTile {
+export interface AfcFootprintTile extends LandmarkTile {
   terrain: string;
   town?: object | undefined;
   dockId?: string | undefined;

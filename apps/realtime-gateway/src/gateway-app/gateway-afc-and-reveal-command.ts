@@ -36,7 +36,7 @@ export const dispatchAfcOrRevealCommand = async (message: GatewayCommandMessage,
     await dispatch(message.type, { x: message.x, y: message.y }, true);
     return true;
   }
-  if (message.type !== "BUILD_AFC") return false;
-  await dispatch("BUILD_AFC", { x: message.x, y: message.y }, true);
+  if (message.type !== "BUILD_AFC" && message.type !== "CALL_DOWN_AFC") return false;
+  await dispatch(message.type, { x: message.x, y: message.y }, true);
   return true;
 };

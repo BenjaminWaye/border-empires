@@ -44,6 +44,7 @@ export const DurableCommandTypeSchema = z.enum([
   "RETORT_RECAST",
   "REDEPLOY_AFC_MODULE",
   "BUILD_AFC",
+  "CALL_DOWN_AFC",
   "WITHDRAW_AND_REDEPLOY",
   "REDEPLOY_HOUSE",
   "SKY_DOCK_BOMBARD",
