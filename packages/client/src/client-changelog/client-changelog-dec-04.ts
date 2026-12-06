@@ -322,5 +322,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "It lands at once on empty land with a clear 3×3 footprint and no other House's land under it, and claims the open ground around it like any new AFC",
       "Towns reach 3 tiles again; land you already hold stays yours"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796581776422,
+    title: "The Sector Contest card's close button works again",
+    why: "The × on the Sector Open card did nothing: the card's text area sat on top of it and caught the click.",
+    changes: ["The × on the Sector Contest card responds again, taking you to the waiting screen as Wait for the next contest does"]
   }
 ];
