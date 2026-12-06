@@ -145,10 +145,11 @@ describe("renderer parity", () => {
     expect([matrix.elements[12], matrix.elements[14]]).toEqual([27, 2]);
     garrisoned.getMatrixAt(0, matrix);
     expect([matrix.elements[12], matrix.elements[14]]).toEqual([25, 2]);
-    // Outline: the two shaded tiles side by side have 6 outer sides (2 vertices each).
-    const outlineMesh = scene.children.find((child) => child.name === "house-charge-area-outline") as unknown as { geometry: { drawRange: { count: number } }; visible: boolean };
+    // Outline: three tiles in a row have 8 outer sides, one band each.
+    const outlineMesh = meshNamed("house-charge-area-outline");
     expect(outlineMesh.visible).toBe(true);
-    expect(outlineMesh.geometry.drawRange.count).toBe(16);
+    expect(outlineMesh.count).toBe(8);
+    expect((outlineMesh.material as MeshBasicMaterial).depthTest).toBe(false);
 
     // Unexplored: both renderers draw the same dotted search circle instead, and no ring markers.
     const unexplored = mapState([]);
