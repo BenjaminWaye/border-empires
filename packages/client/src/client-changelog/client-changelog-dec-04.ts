@@ -340,8 +340,8 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   {
     introducedIn: "2026.12.06",
     createdAt: 1796596337668,
-    title: "The raised fist means one thing again",
+    title: "Town plates: capture report gets its own icon",
     why: "The tap-to-see capture report used the raised fist, which already means a recently captured town whose growth is paused.",
-    changes: ["An unread capture report on a town's plate is now a sealed scroll", "The raised fist only marks a recently captured town whose growth is paused"]
+    changes: ["An unread capture report on a town's plate is now a sealed scroll", "On a town's plate, the raised fist only marks a recently captured town whose growth is paused"]
   }
 ];
