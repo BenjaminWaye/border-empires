@@ -336,5 +336,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "AI Houses use Orbital Drop Clearance",
     why: "AI Houses that picked Orbital Drop Clearance never called down their free AFC, so the upgrade did nothing for them.",
     changes: ["An AI House with the upgrade now calls down its free AFC on open, explored land just past its border"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596170966,
+    title: "Forts guard two tiles out",
+    why: "A Fort's perimeter only reached its 8 neighbours, so it protected far less border than a Titanium Bastion.",
+    changes: ["A Fort's perimeter now reaches two tiles out, like a Titanium Bastion, still at 1.5x; Palisades still cover their neighbours"]
   }
 ];
