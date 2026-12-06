@@ -34,7 +34,7 @@ describe("gateway revealed-map live updates", () => {
 
   // One admin account on two connections: `revealed` reveals the map,
   // `fogged` (another device) does not.
-  const startAdmin = async (options: { failRestore?: boolean; failReveal?: boolean } = {}) => {
+  const startAdmin = async (options: { failRestore?: boolean; failReveal?: boolean; subscribeTimeoutMs?: number } = {}) => {
     let emit: ((event: SimulationClientEvent) => void) | undefined;
     const fullVisibilityCalls: Array<ReturnType<typeof deferred<Snapshot>>> = [];
     const spectateCalls: boolean[] = [];
@@ -43,6 +43,7 @@ describe("gateway revealed-map live updates", () => {
       port: 0,
       defaultHumanPlayerId: "player-1",
       adminEmail: ADMIN_EMAIL,
+      ...(options.subscribeTimeoutMs === undefined ? {} : { simulationSubscribeTimeoutMs: options.subscribeTimeoutMs }),
       firebaseTokenVerifier: testFirebaseTokenVerifier,
       commandStore: new InMemoryGatewayCommandStore(),
       simulationClient: {
@@ -178,6 +179,20 @@ describe("gateway revealed-map live updates", () => {
     await settle();
     expect(deltasFor(revealed, "after-failed-restore:spectator")).toHaveLength(1);
     expect(deltasFor(revealed, "after-failed-restore")).toEqual([]);
+  });
+
+  // Prod 2026-12-06: the whole-world export takes ~11s on a 204,800-tile world
+  // and shared the 10s login subscribe timeout, so most reveals failed with
+  // REVEAL_MAP_UNAVAILABLE. The reveal export now has its own, longer timeout.
+  it("waits for a whole-world export that outlasts the login subscribe timeout", async () => {
+    const { revealed, fullVisibilityCalls, poll, waitFor } = await startAdmin({ subscribeTimeoutMs: 1_000 });
+    revealed.socket.send(JSON.stringify({ type: "REQUEST_REVEAL_MAP" }));
+    await poll("reveal export", () => fullVisibilityCalls.length >= 1);
+    await new Promise((r) => setTimeout(r, 1_300));
+    fullVisibilityCalls[0]!.resolve({ playerId: revealed.playerId, tiles: revealedTiles });
+
+    await waitFor(revealed, "reveal end", (message) => message.type === "REVEAL_MAP_END");
+    expect(revealed.received.some((message) => message.type === "ERROR" && message.code === "REVEAL_MAP_UNAVAILABLE")).toBe(false);
   });
 
   // Review of #2932: a failed reveal left the socket flagged revealed, so it
