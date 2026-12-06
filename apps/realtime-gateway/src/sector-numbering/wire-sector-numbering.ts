@@ -11,14 +11,14 @@ export const wireSectorNumbering = async (deps: {
   storeOptions: { sqlitePath?: string; applySchema?: boolean };
   listArchives: () => Promise<SeasonArchiveRow[]>;
   getCurrentSeasonSummary: () => Promise<CurrentSeasonSummary>;
-  onSummaryNumberFailed?: (error: unknown) => void;
+  onNumberFailed?: (error: unknown) => void;
 }): Promise<SectorNumbering> => {
   const store = deps.existingStore ?? (await createSectorNumberStore(deps.storeOptions));
   return createSectorNumbering({
     store,
     listArchives: deps.listArchives,
     getCurrentSeasonSummary: deps.getCurrentSeasonSummary,
-    ...(deps.onSummaryNumberFailed ? { onSummaryNumberFailed: deps.onSummaryNumberFailed } : {})
+    ...(deps.onNumberFailed ? { onNumberFailed: deps.onNumberFailed } : {})
   });
 };
 

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
+import { withGatewaySqliteRetry } from "../sqlite-busy-retry.js";
 import type { SectorNumberStore } from "./sector-number-store.js";
 
 type Row = { contest_id: string; sector_number: number };
@@ -14,6 +15,8 @@ const SEEDED_KEY = "seeded";
  */
 export class SqliteSectorNumberStore implements SectorNumberStore {
   private cached: Map<string, number> | undefined;
+  // Seeding happens once and is never undone, so once seen it is not read again.
+  private seeded = false;
 
   constructor(private readonly db: DatabaseSync) {}
 
@@ -36,10 +39,16 @@ export class SqliteSectorNumberStore implements SectorNumberStore {
   }
 
   async isSeeded(): Promise<boolean> {
-    return this.db.prepare(`SELECT 1 FROM sector_numbering_meta WHERE key = ?`).get(SEEDED_KEY) !== undefined;
+    if (!this.seeded) this.seeded = this.db.prepare(`SELECT 1 FROM sector_numbering_meta WHERE key = ?`).get(SEEDED_KEY) !== undefined;
+    return this.seeded;
   }
 
+  // Writes retry lock contention (the simulation shares the file) instead of failing a galaxy read.
   async seed(entries: ReadonlyArray<{ contestId: string; sectorNumber: number }>, at: number): Promise<void> {
+    await withGatewaySqliteRetry(() => this.seedNow(entries, at));
+  }
+
+  private seedNow(entries: ReadonlyArray<{ contestId: string; sectorNumber: number }>, at: number): void {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       if (this.db.prepare(`SELECT 1 FROM sector_numbering_meta WHERE key = ?`).get(SEEDED_KEY) === undefined) {
@@ -60,13 +69,13 @@ export class SqliteSectorNumberStore implements SectorNumberStore {
     const existing = this.all().get(contestId);
     if (existing !== undefined) return existing;
     // One statement: the next number is read and written together, so it can never be given twice.
-    this.db
+    await withGatewaySqliteRetry(() => this.db
       .prepare(
         `INSERT INTO sector_numbers (contest_id, sector_number, assigned_at)
          SELECT ?, COALESCE(MAX(sector_number), 0) + 1, ? FROM sector_numbers WHERE true
          ON CONFLICT(contest_id) DO NOTHING`
       )
-      .run(contestId, at);
+      .run(contestId, at));
     this.cached = undefined;
     const stored = this.all().get(contestId);
     if (stored === undefined) throw new Error(`sector number for ${contestId} was not stored`);

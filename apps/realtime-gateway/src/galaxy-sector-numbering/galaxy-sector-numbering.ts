@@ -66,8 +66,9 @@ export const buildSectorLabelIndex = (archives: readonly SectorIndexArchive[]): 
 
   const frontierWins = archives.filter(isFrontierWin).slice().sort(byContestOrder);
   const sectorNumberBySeasonId = new Map<string, number>();
-  // Unstored wins rank after every stored number, so the fallback never takes a number already given.
-  let next = frontierWins.reduce((highest, archive) => Math.max(highest, archive.sectorNumber ?? 0), 0) + 1;
+  // Unstored wins rank after every stored number the reader can see, won or not (a contest that ended
+  // unwon keeps its number unused), so the fallback does not take a number already given to one of them.
+  let next = archives.reduce((highest, archive) => Math.max(highest, archive.sectorNumber ?? 0), 0) + 1;
   for (const archive of frontierWins) {
     const sectorNumber = archive.sectorNumber ?? next++;
     sectorNumberBySeasonId.set(archive.seasonId, sectorNumber);

@@ -69,7 +69,7 @@ export const wireGatewayGalaxy = async (deps: GatewayGalaxyDeps) => {
         storeOptions,
         listArchives: rawGalaxyArchives,
         getCurrentSeasonSummary: rawCurrentSeasonSummary,
-        onSummaryNumberFailed: (error) => log.warn({ err: error, counter: "sector_number_unavailable" }, "current season served without its Sector number")
+        onNumberFailed: (error) => log.warn({ err: error, counter: "sector_number_unavailable" }, "served without new Sector numbers")
       })
     : undefined;
   const listGalaxyArchives = sectorNumbering ? sectorNumbering.withArchiveNumbers(rawGalaxyArchives) : rawGalaxyArchives;

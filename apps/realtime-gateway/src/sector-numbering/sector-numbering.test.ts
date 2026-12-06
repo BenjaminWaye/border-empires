@@ -98,11 +98,37 @@ describe("createSectorNumbering", () => {
         throw new Error("simulation unavailable");
       },
       getCurrentSeasonSummary: async () => summary({}),
-      onSummaryNumberFailed: (error) => failures.push(error)
+      onNumberFailed: (error) => failures.push(error)
     });
     const current = await numbering.withSummaryNumber(async () => summary({}))();
     expect(current.sectorNumber).toBeUndefined();
     expect(failures).toHaveLength(1);
+  });
+});
+
+describe("numbering failures and fallbacks", () => {
+  // Review of #3193: a failed assignment used to fail every galaxy read (Holdings, the Cycle tick).
+  it("still serves the galaxy's archives, with the numbers already stored, when a new number can't be written", async () => {
+    const store = new InMemorySectorNumberStore();
+    await store.seed([{ contestId: "season-1", sectorNumber: 1 }], 1);
+    store.assignNext = async () => {
+      throw new Error("database is locked");
+    };
+    const failures: unknown[] = [];
+    const numbering = createSectorNumbering({ store, listArchives: async () => [], getCurrentSeasonSummary: async () => summary({}), onNumberFailed: (error) => failures.push(error) });
+    const rows = await numbering.withArchiveNumbers(async () => [...twoWonPublicContests()])();
+    expect(rows.find((row) => row.seasonId === "season-1")?.sectorNumber).toBe(1);
+    expect(rows.find((row) => row.seasonId === "hosted-s-a")?.sectorNumber).toBeUndefined();
+    expect(failures).toHaveLength(1);
+  });
+
+  it("never falls back to a number a contest that ended unwon still holds", () => {
+    const labels = buildSectorLabelIndex([
+      { seasonId: "season-1", seasonSequence: 1, winner, sectorNumber: 1 },
+      { seasonId: "season-2", seasonSequence: 2, sectorNumber: 2 },
+      { seasonId: "season-3", seasonSequence: 3, winner }
+    ]);
+    expect(labels.get("season-3")?.sectorNumber).toBe(3);
   });
 });
 

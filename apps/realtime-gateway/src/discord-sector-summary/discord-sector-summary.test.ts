@@ -49,6 +49,15 @@ describe("parseDiscordSectorSummaryConfig", () => {
     expect(name(parseDiscordSectorSummaryConfig({ ...env, DISCORD_SECTOR_CHANNEL_NAME: "the-reach" }, hosted(true)))).toBe("the-reach");
   });
 
+  // Review of #3193: staging naming its channel imperial-sector must never rename production's free-sector.
+  it("renames the old free-sector channel only for the default Imperial Sector channel", () => {
+    const env = { DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111" };
+    const legacy = (result: ReturnType<typeof parseDiscordSectorSummaryConfig>) => (result.enabled ? result.config.legacyChannelName : "off");
+    expect(legacy(parseDiscordSectorSummaryConfig(env, undefined))).toBe("free-sector");
+    expect(legacy(parseDiscordSectorSummaryConfig({ ...env, NODE_ENV: "staging", DISCORD_SECTOR_CHANNEL_NAME: "imperial-sector" }, undefined))).toBeUndefined();
+    expect(legacy(parseDiscordSectorSummaryConfig(env, hosted(true)))).toBeUndefined();
+  });
+
   it("never posts a private hosted sector into the community guild", () => {
     expect(parseDiscordSectorSummaryConfig({ DISCORD_BOT_TOKEN: "t", DISCORD_GUILD_ID: "111111111111" }, hosted(false))).toMatchObject({ enabled: false, misconfigured: false });
   });

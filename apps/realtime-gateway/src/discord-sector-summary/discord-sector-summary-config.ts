@@ -66,7 +66,8 @@ export const parseDiscordSectorSummaryConfig = (
   if (!explicitName && env.NODE_ENV === "staging") return off("staging needs an explicit DISCORD_SECTOR_CHANNEL_NAME", true);
   const channelName = explicitName || (hostedSector ? `sector-${hostedSector.sectorId}` : IMPERIAL_SECTOR_CHANNEL_NAME);
   if (!CHANNEL_NAME.test(channelName)) return off("DISCORD_SECTOR_CHANNEL_NAME must be lowercase letters, digits, - or _", true);
-  const legacyChannelName = channelName === IMPERIAL_SECTOR_CHANNEL_NAME ? LEGACY_FREE_SECTOR_CHANNEL_NAME : undefined;
+  // Only the default channel is renamed: a channel named by DISCORD_SECTOR_CHANNEL_NAME (staging) never touches another's.
+  const legacyChannelName = !explicitName && !hostedSector ? LEGACY_FREE_SECTOR_CHANNEL_NAME : undefined;
   const sectorName = hostedSector ? CHARTERED_SECTOR_NAME : IMPERIAL_SECTOR_NAME;
   return { enabled: true, config: { botToken, guildId, channelName, sectorName, ...(legacyChannelName ? { legacyChannelName } : {}), ...(categoryId ? { categoryId } : {}) } };
 };

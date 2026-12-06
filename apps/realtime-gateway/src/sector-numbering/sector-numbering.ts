@@ -22,8 +22,8 @@ export type SectorNumberingDeps = {
   listArchives: () => Promise<SeasonArchiveRow[]>;
   getCurrentSeasonSummary: () => Promise<CurrentSeasonSummary>;
   now?: () => number;
-  /** A current season served without its number because numbering failed. */
-  onSummaryNumberFailed?: (error: unknown) => void;
+  /** A read served without new numbers because numbering failed (the read itself still answers). */
+  onNumberFailed?: (error: unknown) => void;
 };
 
 export type SectorNumbering = {
@@ -32,7 +32,7 @@ export type SectorNumbering = {
   /**
    * The current season with its `sectorNumber`: given when a contest starts, or when it is won without one.
    * Every summary reader goes through this, so a numbering failure serves the summary without a number
-   * (onSummaryNumberFailed) rather than failing the read.
+   * (onNumberFailed) rather than failing the read.
    */
   withSummaryNumber: (getSummary: () => Promise<CurrentSeasonSummary>) => () => Promise<CurrentSeasonSummary>;
   /** The current season's number, numbering it if it has none yet (see withSummaryNumber). */
@@ -83,8 +83,15 @@ export const createSectorNumbering = (deps: SectorNumberingDeps): SectorNumberin
   return {
     withArchiveNumbers: (listArchives) => async () => {
       const archives = await listArchives();
-      // Contest order, so wins numbered together get their numbers in the order they were fought.
-      const numbers = await numbersFor(sectorIndexArchives(archives, undefined).sort(byContestOrder), isFrontierWin);
+      let numbers: ReadonlyMap<string, number>;
+      try {
+        // Contest order, so wins numbered together get their numbers in the order they were fought.
+        numbers = await numbersFor(sectorIndexArchives(archives, undefined).sort(byContestOrder), isFrontierWin);
+      } catch (error) {
+        // Never fail a galaxy read (Holdings, the Cycle tick) over numbering: serve the numbers already stored.
+        deps.onNumberFailed?.(error);
+        numbers = await deps.store.list().catch(() => new Map<string, number>());
+      }
       return archives.map((archive) => {
         const sectorNumber = numbers.get(archive.seasonId);
         return sectorNumber === undefined ? archive : { ...archive, sectorNumber };
@@ -96,7 +103,7 @@ export const createSectorNumbering = (deps: SectorNumberingDeps): SectorNumberin
       try {
         sectorNumber = await numberForSummary(summary);
       } catch (error) {
-        deps.onSummaryNumberFailed?.(error);
+        deps.onNumberFailed?.(error);
       }
       return sectorNumber === undefined ? summary : { ...summary, sectorNumber };
     },
