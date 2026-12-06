@@ -1,5 +1,6 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { AfcClientState } from "./client-afc-state.js";
+import { afcCallDownChargesForState } from "../client-afc-call-down/client-afc-call-down.js";
 
 export type AfcActionState = Pick<ClientState, "me" | "gold" | "domainIds"> & Partial<AfcClientState & Pick<ClientState, "selected" | "tiles" | "playerNames" | "activeTruces">>;
 export interface AfcActionDependencies { send: (payload: unknown, message?: string) => boolean }
@@ -8,6 +9,7 @@ export function renderAfcActions(state: AfcActionState): string {
   const parts: string[] = [];
   if (state.afcInstallationOutcome) parts.push(`<p role="status" class="afc-installation-outcome">${escape(state.afcInstallationOutcome)}</p>`);
   if (state.domainIds.includes("afc-exchequer-4")) parts.push(`<form data-afc-recruit><h3>Orbital recruitment</h3><p>1 Coin buys 5 manpower. Paid recruits can exceed your normal pool cap.</p><label>Coin to spend <input name="coin" type="number" min="1" max="${Math.floor(state.gold)}" step="1" value="1" required></label><button class="panel-btn" type="submit" ${state.gold < 1 ? "disabled" : ""}>Recruit ancillaries</button></form>`);
+  if (state.domainIds.includes("afc-dominion-3")) parts.push(`<section data-afc-call-down><h3>Orbital drop</h3><p>${afcCallDownChargesForState(state) > 0 ? "Free AFC ready · tap explored land, then Call down free AFC" : "Free AFC landed"}</p></section>`);
   if (state.domainIds.includes("afc-chancery-4")) {
     const remaining = Math.max(0, (state.forcedTruceCooldownUntil ?? 0) - Date.now());
     const targets = [...(state.playerNames ?? [])].filter(([id]) => id !== state.me && !id.startsWith("barbarian-") && !state.activeTruces?.some(truce => truce.otherPlayerId === id && truce.endsAt > Date.now()));

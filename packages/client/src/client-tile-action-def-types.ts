@@ -74,6 +74,7 @@ export type TileActionDef = {
     | "build_titanium_weapons_factory"
     | "build_umbrite_weapons_factory"
     | "build_afc"
+    | "call_down_afc"
     | "grow_settlement_to_town"
     | "grow_town_to_city"
     | "grow_city_to_great_city"

@@ -310,5 +310,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Sector numbers are now written Sector #001 everywhere; the numbers of Sectors already won do not change",
       "The Imperial Sector's daily Discord report is titled with its Sector number, in the channel #imperial-sector"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796577420701,
+    title: "Orbital Drop Clearance: a free AFC anywhere you've explored",
+    why: "Dominion's tier III upgrade only widened town reach by one tile, which rarely changed what you did next.",
+    changes: [
+      "Orbital Drop Clearance replaces Provincial Survey Array as Dominion's tier III upgrade; if you picked Provincial Survey Array, you now have the free AFC instead",
+      "Call down one free AFC on any land you've explored, including fogged land. Tap the tile, then Call down free AFC",
+      "It lands at once on empty land with a clear 3×3 footprint and no other House's land under it, and claims the open ground around it like any new AFC",
+      "Towns reach 3 tiles again; land you already hold stays yours"
+    ]
   }
 ];

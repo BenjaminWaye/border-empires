@@ -1,4 +1,5 @@
 import type { ClientState } from "../client-state/client-state.js";
+import { afcPlacementMarkerValid } from "../client-afc-call-down/client-afc-call-down.js";
 import type { Tile, TileVisibilityState } from "../client-types.js";
 import {
   placementPreviewForStructure,
@@ -142,12 +143,14 @@ export const renderBuildingPlacementPreview2D = (
     renderOutpostReachGhostPreview(state, deps, size, halfW, halfH, nowMs);
     return;
   }
-  if (st === "AFC") {
+  if (st === "AFC" || st === "AFC_CALL_DOWN") {
     const { x, y } = placement;
     const placementTile = state.tiles.get(deps.keyFor(x, y));
-    if (deps.tileVisibilityStateAt(x, y, placementTile) !== "visible") return;
+    // A called-down AFC may land on fogged ground (Orbital Drop Clearance), never unexplored.
+    const seen = deps.tileVisibilityStateAt(x, y, placementTile);
+    if (seen === "unexplored" || (seen === "fogged" && st !== "AFC_CALL_DOWN")) return;
     const center = deps.worldToScreen(x, y, size, halfW, halfH);
-    const valid = Boolean(pending) || deps.isPlacementValidForTile(placementTile);
+    const valid = afcPlacementMarkerValid(state.buildingPlacement.active, Boolean(pending), deps.isPlacementValidForTile(placementTile));
     deps.ctx.save();
     deps.ctx.strokeStyle = valid ? "rgba(102, 220, 255, 0.95)" : "rgba(220, 80, 80, 0.9)";
     deps.ctx.lineWidth = 3;

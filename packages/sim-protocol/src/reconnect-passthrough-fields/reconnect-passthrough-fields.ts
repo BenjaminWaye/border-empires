@@ -70,6 +70,7 @@ export const RECONNECT_PASSTHROUGH_FIELDS = {
   afcUpgradeRuleset: presentField("afcUpgradeRuleset"),
   afcUpgradeInstallAllowed: presentField("afcUpgradeInstallAllowed"),
   afcInstallationPreviews: presentField("afcInstallationPreviews"),
+  afcCampaign: presentField("afcCampaign"),
   chosenTrickleResource: { kind: "handledInline" },
   mods: { kind: "handledInline" },
   modBreakdown: { kind: "handledInline" },

@@ -4,6 +4,7 @@ export type AfcSpecializationRuleset = typeof AFC_SPECIALIZATION_RULESET;
 export type AfcSpecializationBranch = "vanguard" | "bastion" | "dominion" | "exchequer" | "oracle" | "chancery";
 export type AfcSpecializationTier = 1 | 2 | 3 | 4 | 5;
 export interface AfcSpecializationEffects {
+  readonly afcCallDownCharges?: number;
   readonly aiOpinionBonus?: number;
   readonly alliedLevyShare?: number;
   readonly attackResolveSpeedReduceMs?: number;
@@ -47,7 +48,6 @@ export interface AfcSpecializationEffects {
   readonly structureBuildManpowerCostMult?: number;
   readonly towerSuppressionDurationMs?: number;
   readonly townGrowthIgnoresNearbyWar?: number;
-  readonly townReachRadiusBonus?: number;
   readonly truceCostMult?: number;
   readonly truceIncomeShare?: number;
 }

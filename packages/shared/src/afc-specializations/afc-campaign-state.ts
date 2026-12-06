@@ -7,6 +7,8 @@ export interface AfcCampaignState {
   freeFortsUsed?: number;
   /** Resonance Hijack: earliest time this House may start another takeover. */
   hijackReadyAt?: number;
+  /** Orbital Drop Clearance: free AFCs this House has already called down. */
+  callDownsUsed?: number;
 }
 export const AFC_CAMPAIGN_RECORD_LIMIT = 4096;
 export function cloneAfcCampaignState(state: AfcCampaignState): AfcCampaignState {

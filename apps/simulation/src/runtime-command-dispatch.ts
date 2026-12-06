@@ -4,6 +4,7 @@ import type { FrontierCommandType } from "@border-empires/game-domain";
 export type RuntimeCommandDispatchHandlers = {
   handleWithdrawAndRedeployCommand?: (command: CommandEnvelope) => void;
   handleAfcSpecializationCommand?: (command: CommandEnvelope) => void;
+  handleCallDownAfcCommand?: (command: CommandEnvelope) => void;
   emitUnsupported: (command: CommandEnvelope) => void;
   handleCheckStrandedRegionCommand: (command: CommandEnvelope) => void;
   handleWatchMusterCommand: (command: CommandEnvelope) => void;
@@ -114,6 +115,7 @@ export const dispatchRuntimeCommand = (command: CommandEnvelope, handlers: Runti
   if (command.type === "SURVEY_SWEEP") return handlers.handleSurveySweepCommand(command);
   if (command.type === "AETHER_LANCE") return handlers.handleAetherLanceCommand(command);
   if (command.type === "FORCED_ANCILLARIFICATION" || command.type === "SUPPRESS_AETHER_TOWER" || command.type === "HIJACK_AETHER_TOWER" || command.type === "RECRUIT_ANCILLARIES" || command.type === "SHIP_SALVAGE_TO_COURT") return handlers.handleAfcSpecializationCommand?.(command);
+  if (command.type === "CALL_DOWN_AFC") return handlers.handleCallDownAfcCommand?.(command);
   if (command.type === "AETHER_EMP") return handlers.handleAetherEmpCommand(command);
   if (command.type === "CAST_AETHER_BRIDGE") return handlers.handleCastAetherBridgeCommand(command);
   if (command.type === "CAST_AETHER_WALL") return handlers.handleCastAetherWallCommand(command);
@@ -212,6 +214,7 @@ const isSupportedRuntimeCommand = (command: CommandEnvelope): boolean =>
   command.type === "WITHDRAW_AND_REDEPLOY" ||
   command.type === "REDEPLOY_HOUSE" ||
   command.type === "BUILD_AFC" ||
+  command.type === "CALL_DOWN_AFC" ||
   command.type === "SKY_DOCK_BOMBARD" ||
   command.type === "IMPERIAL_EXCHANGE_LEVY" ||
   command.type === "SOVEREIGN_SIEGE_ENGINE_STRIKE" ||
