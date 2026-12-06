@@ -239,12 +239,22 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.06",
+    createdAt: 1796553301381,
+    title: "Held the Line means the garrisons held",
+    why: "The Chronicle judged a defence by total tiles lost, so shedding frontier could read as a siege and a broken core could read as holding.",
+    changes: [
+      "Held the Line now means at least two in three attacks on garrisoned land were thrown back",
+      "The line says how many attacks on the garrisons were thrown back and how many got through"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
     createdAt: 1796553396141,
     title: "Short of biota? Build a Vivarium",
     why: "A City short of luxury biota with none on your land pointed at faraway deposits, and suggested a Vivarium even when every build plot was taken.",
     changes: [
       "With no biota of your own to develop, the town screen leads with Build a Vivarium",
-      "It says when a plot must be garrisoned first, or a building removed to make room",
+      "It says when a plot must be claimed and garrisoned first, or, once every plot is built, a building removed to make room",
       "Census Office opens straight from that line"
     ]
   }
