@@ -1,9 +1,9 @@
 import { hasReturningAccount } from "../client-guest-play/client-guest-play.js";
 import { safeLocalStorageGet, safeLocalStorageSet } from "../client-safe-storage/client-safe-storage.js";
-import { startLandingMapCanvas } from "./client-auth-landing-map-canvas.js";
+import { startLandingMapCanvas, type LandingMapCanvas } from "./client-auth-landing-map-canvas.js";
 
 // Title screen for the sign-in overlay. In login mode the panel has two steps:
-// "title" (pitch, Play now, "I already have an account") and "signin" (the
+// "title" (pitch, Play now, "Sign in or create an account") and "signin" (the
 // existing provider list, with Play now as the last, quieter button). Guest
 // play stays one tap from launch on both. Someone who chose to sign in before,
 // or whose real account signed in on this browser, opens straight on "signin".
@@ -21,8 +21,20 @@ export const initialAuthLandingStep = (stored: string | null, returningAccount =
 /** Set on <html> while the title step is on screen, so page-level UI (the consent prompt) can make room for it. */
 export const AUTH_TITLE_SHOWING_ATTR = "data-auth-title";
 
+/** The login panel itself is on screen: not hidden, not under the loading card, not the setup or magic-link screen. */
+const loginPanelShowing = (overlayEl: HTMLElement, panelEl: HTMLElement): boolean =>
+  getComputedStyle(overlayEl).display !== "none" && overlayEl.dataset.busy !== "true" && panelEl.dataset.mode === "login";
+
 const titleStepShowing = (overlayEl: HTMLElement, panelEl: HTMLElement): boolean =>
-  overlayEl.style.display !== "none" && panelEl.dataset.mode === "login" && panelEl.dataset.step === "title";
+  loginPanelShowing(overlayEl, panelEl) && panelEl.dataset.step === "title";
+
+const createBackdrop = (overlayEl: HTMLElement, reducedMotionOverride: boolean | undefined): LandingMapCanvas | null => {
+  const canvas = overlayEl.querySelector<HTMLCanvasElement>("#auth-landing-map");
+  if (!canvas) return null;
+  const reducedMotion =
+    reducedMotionOverride ?? (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  return startLandingMapCanvas({ canvas, reducedMotion });
+};
 
 export const mountAuthLanding = (deps: {
   overlayEl: HTMLElement;
@@ -43,13 +55,15 @@ export const mountAuthLanding = (deps: {
 
   setStep(initialAuthLandingStep(safeLocalStorageGet(AUTH_LANDING_STEP_KEY), hasReturningAccount()), false);
 
+  const backdrop = deps.animateBackdrop === false ? null : createBackdrop(deps.overlayEl, deps.reducedMotion);
   const syncTitleShowing = (): void => {
     document.documentElement.toggleAttribute(AUTH_TITLE_SHOWING_ATTR, titleStepShowing(deps.overlayEl, deps.panelEl));
+    backdrop?.setActive(loginPanelShowing(deps.overlayEl, deps.panelEl));
   };
   syncTitleShowing();
   if (typeof MutationObserver === "function") {
     const observer = new MutationObserver(syncTitleShowing);
-    observer.observe(deps.overlayEl, { attributes: true, attributeFilter: ["style"] });
+    observer.observe(deps.overlayEl, { attributes: true, attributeFilter: ["style", "data-busy"] });
     observer.observe(deps.panelEl, { attributes: true, attributeFilter: ["data-mode", "data-step"] });
   }
 
@@ -67,15 +81,4 @@ export const mountAuthLanding = (deps: {
       setStep("title", true);
     };
   }
-
-  if (deps.animateBackdrop === false) return;
-  const canvas = deps.overlayEl.querySelector<HTMLCanvasElement>("#auth-landing-map");
-  if (!canvas) return;
-  const reducedMotion = deps.reducedMotion ?? (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  startLandingMapCanvas({
-    canvas,
-    reducedMotion,
-    // Only animate while the overlay is up and showing the login panel (not the busy/loading card).
-    isShown: () => deps.overlayEl.style.display !== "none" && deps.overlayEl.dataset.busy !== "true"
-  });
 };

@@ -7,9 +7,9 @@ Status: implemented 2026-12-06 (web and native share it).
 The sign-in overlay (`#auth-overlay`) opens on a **title step**: the game's
 name, a one-line pitch, three points (Develop, Defend, Negotiate) and **Play
 now** over an animated backdrop of Houses growing their borders. Under Play
-now, **I already have an account** switches to the **sign-in step**, which is
-the provider list as it was before (Play now still on top, with a Back
-button). Choosing sign-in is remembered in `localStorage`
+now, **Sign in or create an account** switches to the **sign-in step**: the
+provider list with a Back button and a single heading, and Play now as the
+last, outlined button. Choosing sign-in is remembered in `localStorage`
 (`border-empires:auth-landing-step`), so a returning player who signs in
 opens straight on the provider list. The "sent" (magic link) and "setup"
 (name and colour) modes are unchanged.
@@ -18,8 +18,11 @@ opens straight on the provider list. The "sent" (magic link) and "setup"
   map model and canvas painter, styles).
 - The pitch line is the owner's wording (2026-12-06). The three points and
   "Free to play" follow `gdd.md` §1–2 and §8.
-- The backdrop runs only while the overlay shows the login panel and the
-  tab is visible. With reduced motion it draws one finished map.
+- The backdrop runs only while the overlay shows the login panel (not the
+  loading card, the name/colour setup or the magic-link screen) and pauses in
+  a hidden tab. Hidden, it frees its canvas. It caps itself at 2,400 tiles,
+  redraws only when the width changes, and with reduced motion draws one
+  finished map.
 - Short phones (≤ 640px tall) drop the three points so both buttons fit.
 - While the title step shows, `<html data-auth-title>` is set. The web
   analytics prompt uses it to sit compactly at the top on phones (bottom on

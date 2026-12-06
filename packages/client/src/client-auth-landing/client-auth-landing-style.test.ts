@@ -33,8 +33,10 @@ describe("title screen styles", () => {
 
   it("keeps the legal line off the low-contrast grey", () => {
     setStep("title");
-    expect(style(".auth-legal").color).not.toBe("rgb(107, 114, 128)");
-    expect(style(".auth-legal").color).not.toBe("#6b7280");
+    const color = style(".auth-legal").color;
+    expect(color).not.toBe("");
+    expect(color).not.toBe("rgb(107, 114, 128)");
+    expect(color).toContain("bda880");
   });
 
   it("puts a Play now error between the buttons and the legal line", () => {

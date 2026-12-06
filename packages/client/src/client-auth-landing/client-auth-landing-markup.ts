@@ -17,5 +17,5 @@ export const authLandingHeroHtml = `
 
 export const authLandingTitleActionsHtml = `<div class="auth-landing-title-actions">
             <p class="auth-landing-guest-note">Free to play. No sign-up needed.</p>
-            <button id="auth-show-signin" class="auth-landing-signin-link" type="button">I already have an account</button>
+            <button id="auth-show-signin" class="auth-landing-signin-link" type="button">Sign in or create an account</button>
           </div>`;
