@@ -11,6 +11,9 @@ import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { tileActionAvailability } from "../client-tile-action-logic/client-tile-action-availability.js";
 
+/** Same words the simulation rejects a second call-down with. */
+export const AFC_CALL_DOWN_SPENT_TEXT = "Your free AFC has already been called down";
+
 type CallDownState = Pick<ClientState, "domainIds"> & { callDownsUsed?: number | undefined };
 type CallDownSiteState = Pick<ClientState, "tiles" | "discoveredTiles" | "me">;
 
@@ -44,9 +47,15 @@ export const callDownAfcActionForTile = (state: CallDownState & CallDownSiteStat
 
 /** Label and confirm-prompt copy for the AFC_CALL_DOWN placement session at (x, y). */
 export const afcCallDownPlacementCopy = (state: CallDownState & CallDownSiteState, x: number, y: number): { label: string; prompt: { label: string; cost?: string; disabled?: boolean } } => {
-  const problem = afcCallDownChargesForState(state) <= 0 ? undefined : afcCallDownProblemForTile(state, x, y);
-  return {
-    label: "Placing free AFC — tap explored land, then confirm",
-    prompt: problem ? { label: AFC_CALL_DOWN_PROBLEM_TEXT[problem], disabled: true } : { label: "Call down AFC", cost: "Free" }
-  };
+  const label = "Placing free AFC — tap explored land, then confirm";
+  if (afcCallDownChargesForState(state) <= 0) return { label, prompt: { label: AFC_CALL_DOWN_SPENT_TEXT, disabled: true } };
+  const problem = afcCallDownProblemForTile(state, x, y);
+  return { label, prompt: problem ? { label: AFC_CALL_DOWN_PROBLEM_TEXT[problem], disabled: true } : { label: "Call down AFC", cost: "Free" } };
 };
+
+/**
+ * Colour rule for the AFC 3×3 marker, shared by the 2D and 3D renderers: the pending replacement's own
+ * marker always reads valid, but a placement being armed (a call-down or a build) is judged on its tile.
+ */
+export const afcPlacementMarkerValid = (placementArmed: boolean, replacementPending: boolean, tileValid: boolean): boolean =>
+  (!placementArmed && replacementPending) || tileValid;

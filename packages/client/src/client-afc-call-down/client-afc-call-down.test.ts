@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
-import { afcCallDownChargesForState, afcCallDownPlacementCopy, callDownAfcActionForTile } from "./client-afc-call-down.js";
+import { afcCallDownChargesForState, afcCallDownPlacementCopy, afcPlacementMarkerValid, callDownAfcActionForTile } from "./client-afc-call-down.js";
 
 /** Land 0..20 square; explored x <= 12; "me" holds (2,2), "rival" holds (11,5). */
 const state = (options: { domains?: string[]; used?: number; fogged?: boolean } = {}) => {
@@ -43,5 +43,13 @@ describe("Orbital Drop Clearance client", () => {
   it("names the problem on the placement prompt", () => {
     expect(afcCallDownPlacementCopy(state(), 6, 6).prompt).toEqual({ label: "Call down AFC", cost: "Free" });
     expect(afcCallDownPlacementCopy(state(), 16, 6).prompt).toEqual({ label: "Explore this land first", disabled: true });
+    // Spent from another tab while placement was armed: say so rather than offer a Confirm that can't land.
+    expect(afcCallDownPlacementCopy(state({ used: 1 }), 6, 6).prompt).toEqual({ label: "Your free AFC has already been called down", disabled: true });
+  });
+
+  it("colours an armed call-down by its tile even while a replacement AFC is on order (both renderers)", () => {
+    expect(afcPlacementMarkerValid(true, true, false)).toBe(false);
+    expect(afcPlacementMarkerValid(false, true, false)).toBe(true);
+    expect(afcPlacementMarkerValid(true, false, true)).toBe(true);
   });
 });

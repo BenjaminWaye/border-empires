@@ -224,11 +224,13 @@ delivers one free active Incubation Engine per garrisoned town (15s sweep).
 Orbital Drop Clearance (Dominion III, owner 2026-12-06) gives one free AFC per campaign,
 called down from the tile menu (`call_down_afc` → `CALL_DOWN_AFC`) on land the House
 has explored (`ExploredTilesStore`; fogged counts, unexplored never): empty LAND,
-neutral or its own, a clear 3×3 footprint with no other House's plain land, not locked,
-mid-settle or in a capture hold. The shared rule is `afcCallDownSiteProblem`
+neutral or its own, a clear 3×3 footprint with no other House's plain land, and no footprint tile
+locked, mid-settle or in a capture hold. The shared rule is `afcCallDownSiteProblem`
 (`packages/shared/src/afc-landing-site/afc-call-down-site.ts`); the simulation re-checks it on
 the real world, so a stale fogged guess is refused with the reason. It lands at once
-the way a spawn does (`apps/simulation/src/afc-call-down/`) and spends
+like a commissioned AFC, not a spawn (`apps/simulation/src/afc-call-down/`): the footprint is
+flattened and its reach claimed, but barbarian land and unfired waystations in reach are left
+alone and there is no landing guarantee against rival reach. It spends
 `afcCampaign.callDownsUsed`; a replacement already on order is refunded by the delivery
 ticker. A landless House must redeploy first. Placement previews the 3×3 footprint in
 both renderers, on fogged ground too. Counters `callDownsLanded`/`callDownsRejected`

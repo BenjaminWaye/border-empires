@@ -11,7 +11,7 @@ import { afcPlayerStatePayload } from "../afc-specializations/afc-player-state.j
 const flush = async (): Promise<void> => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 
 /** Home AFC at (10,10) on p's land (8..12); open land east to x=40; p has explored x <= 30; e holds (33,20). */
-const fixture = (options: { domains?: string[] } = {}) => {
+const fixture = (options: { domains?: string[]; edit?: (tiles: DomainTileState[]) => void; activeLocks?: Array<Record<string, unknown>> } = {}) => {
   const tiles: DomainTileState[] = [];
   for (let x = 5; x <= 40; x++) for (let y = 5; y <= 30; y++) {
     const home = x >= 8 && x <= 12 && y >= 8 && y <= 12;
@@ -22,6 +22,7 @@ const fixture = (options: { domains?: string[] } = {}) => {
   tiles.find(t => t.x === 26 && t.y === 15)!.resource = "FARM";
   const rival = tiles.find(t => t.x === 28 && t.y === 26)!;
   rival.ownerId = "e"; rival.ownershipState = "FRONTIER";
+  options.edit?.(tiles);
   const explored = new ExploredTilesStore(WORLD_WIDTH, WORLD_HEIGHT);
   for (let x = 5; x <= 30; x++) for (let y = 5; y <= 30; y++) explored.mark("p", x, y);
   const player = buildPlayer("p", { points: 500, manpower: 1000, landingReserveGranted: true });
@@ -29,7 +30,7 @@ const fixture = (options: { domains?: string[] } = {}) => {
   for (const id of options.domains ?? ["afc-dominion-3"]) player.domainIds.add(id);
   const runtime = new SimulationRuntime({ now: () => 5000, scheduleAfter: (delay, callback) => { if (delay === 0) callback(); },
     initialPlayers: new Map([["p", player], ["e", buildPlayer("e", { points: 500 })]]),
-    seedTiles: new Map(), initialState: { tiles, activeLocks: [], exploredTiles: explored.exportSnapshot() } });
+    seedTiles: new Map(), initialState: { tiles, activeLocks: (options.activeLocks ?? []) as never[], exploredTiles: explored.exportSnapshot() } });
   const events = collectEvents(runtime);
   let sequence = 0;
   const callDown = async (x: number, y: number): Promise<string> => {
@@ -84,5 +85,25 @@ describe("Orbital Drop Clearance (CALL_DOWN_AFC)", () => {
     const recovered = { afcCampaign: undefined } as Parameters<typeof applyRecoveredAfcState>[0];
     applyRecoveredAfcState(recovered, afcPlayerStatePayload({ ...buildPlayer("p"), afcUpgradeRuleset: "afc-v1", afcCampaign: { callDownsUsed: 1 } }));
     expect(recovered.afcCampaign?.callDownsUsed).toBe(1);
+  });
+
+  it("lands like a commissioned AFC: no guaranteed footprint, camps and waystations in reach left alone", async () => {
+    const at = (tiles: DomainTileState[], x: number, y: number) => tiles.find(t => t.x === x && t.y === y)!;
+    const f = fixture({ edit: (tiles) => {
+      Object.assign(at(tiles, 20, 18), { ownerId: "barbarian-1", ownershipState: "BARBARIAN" });
+      Object.assign(at(tiles, 23, 15), { waystation: { activated: false } });
+    } });
+    expect(f.rejection(await f.callDown(20, 15))).toBeUndefined();
+    expect(f.tileAt(20, 15)?.afcJson).not.toContain("landedAt");
+    expect(f.tileAt(20, 18)?.ownerId).toBe("barbarian-1");
+    expect(f.tileAt(23, 15)?.waystationJson).toBeDefined();
+  });
+
+  it("refuses while any footprint tile is under a lock, without spending the charge", async () => {
+    const lock = { commandId: "lock-1", playerId: "e", actionType: "ATTACK", originX: 22, originY: 17, targetX: 21, targetY: 16,
+      originKey: "22,17", targetKey: "21,16", resolvesAt: 99_999, manpowerCost: 10 };
+    const f = fixture({ activeLocks: [lock] });
+    expect(f.rejection(await f.callDown(20, 15))).toMatchObject({ message: "This land is being fought over or settled" });
+    expect(f.exported().afcCampaign?.callDownsUsed ?? 0).toBe(0);
   });
 });

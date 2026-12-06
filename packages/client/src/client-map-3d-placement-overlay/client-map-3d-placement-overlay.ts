@@ -27,6 +27,7 @@ import {
   tileIsPlacementBeneficiary
 } from "../client-structure-effects/client-structure-effects.js";
 import type { ClientState } from "../client-state/client-state.js";
+import { afcPlacementMarkerValid } from "../client-afc-call-down/client-afc-call-down.js";
 import { createBeaconPlacementOverlay, tileCornerMeanY } from "../client-map-3d-beacon-placement-overlay/client-map-3d-beacon-placement-overlay.js";
 import { REACH_RADIUS_BY_KIND } from "../client-reach-overlay/client-reach-overlay-anchor-disk.js";
 import type { Tile, TileVisibilityState } from "../client-types.js";
@@ -156,7 +157,7 @@ export const createPlacementRangeOverlay = (scene: Scene): PlacementRangeOverlay
     // A called-down AFC may land on fogged ground (Orbital Drop Clearance), never unexplored.
     const seen = deps.tileVisibilityStateAt(x, y, tile);
     if (seen === "unexplored" || (seen === "fogged" && structureType !== "AFC_CALL_DOWN")) return;
-    const valid = Boolean(pending) || deps.isPlacementValidForTile(tile);
+    const valid = afcPlacementMarkerValid(deps.state.buildingPlacement.active, Boolean(pending), deps.isPlacementValidForTile(tile));
     // A valid Relay Beacon spot shows its reach growing instead of a range square (client-map-3d-beacon-placement-overlay.ts).
     if (valid && structureType === "RELAY_BEACON") return;
     const radius =

@@ -1,4 +1,5 @@
 import type { ClientState } from "../client-state/client-state.js";
+import { afcPlacementMarkerValid } from "../client-afc-call-down/client-afc-call-down.js";
 import type { Tile, TileVisibilityState } from "../client-types.js";
 import {
   placementPreviewForStructure,
@@ -149,7 +150,7 @@ export const renderBuildingPlacementPreview2D = (
     const seen = deps.tileVisibilityStateAt(x, y, placementTile);
     if (seen === "unexplored" || (seen === "fogged" && st !== "AFC_CALL_DOWN")) return;
     const center = deps.worldToScreen(x, y, size, halfW, halfH);
-    const valid = Boolean(pending) || deps.isPlacementValidForTile(placementTile);
+    const valid = afcPlacementMarkerValid(state.buildingPlacement.active, Boolean(pending), deps.isPlacementValidForTile(placementTile));
     deps.ctx.save();
     deps.ctx.strokeStyle = valid ? "rgba(102, 220, 255, 0.95)" : "rgba(220, 80, 80, 0.9)";
     deps.ctx.lineWidth = 3;

@@ -319,7 +319,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "Orbital Drop Clearance replaces Provincial Survey Array as Dominion's tier III upgrade; if you picked Provincial Survey Array, you now have the free AFC instead",
       "Call down one free AFC on any land you've explored, including fogged land. Tap the tile, then Call down free AFC",
-      "It lands at once on empty land with a clear 3×3 footprint and no other House's land under it, and claims the ground around it like your first AFC",
+      "It lands at once on empty land with a clear 3×3 footprint and no other House's land under it, and claims the open ground around it like any new AFC",
       "Towns reach 3 tiles again; land you already hold stays yours"
     ]
   }
