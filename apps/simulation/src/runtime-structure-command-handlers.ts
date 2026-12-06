@@ -6,6 +6,7 @@ import {
   resolveFortBuildTier,
   resolveSiegeBuildTier,
   STRUCTURE_REGISTRY,
+  afcFortSiteAt,
   landmarkConstructionBlocker,
   defendingFortVariant,
   relayBeaconBuildDurationMs,
@@ -264,13 +265,14 @@ export function handleBuildStructureCommand(context: RuntimeStructureCommandCont
     if (!supportTarget) return;
     target = supportTarget;
   }
+  if (spec.kind === "FORT") target = afcFortSiteAt(context.tiles, target.x, target.y) ?? target;
 
   if (target.terrain !== "LAND") {
     rejectCommand(context, command, "BUILD_INVALID", "structure requires land tile");
     return;
   }
   if (target.ownerId !== actor.id) return rejectCommand(context, command, "BUILD_INVALID", "tile must be owned");
-  const blocker = landmarkConstructionBlocker(context.tiles, target.x, target.y);
+  const blocker = spec.kind === "FORT" && target.afc ? undefined : landmarkConstructionBlocker(context.tiles, target.x, target.y);
   if (blocker) return rejectCommand(context, command, "BUILD_INVALID", blocker === "AFC" ? "Cannot build inside an AFC footprint" : "Cannot build inside a relic footprint");
   const targetKey = simulationTileKey(target.x, target.y);
   if (!structureShowsOnTile(structureType, {
@@ -291,7 +293,7 @@ export function handleBuildStructureCommand(context: RuntimeStructureCommandCont
   // Development on a tile is frozen while an attack on it is unresolved (attack-development-hold.ts).
   // After the ownership gate on purpose: before it, BUILD on any coordinate would reveal whether
   // someone is attacking a tile the caller neither owns nor can see.
-  if (context.locksByTile.targetLockAt(simulationTileKey(payload.x, payload.y))?.actionType === "ATTACK") {
+  if (context.locksByTile.targetLockAt(simulationTileKey(payload.x, payload.y))?.actionType === "ATTACK" || context.locksByTile.targetLockAt(targetKey)?.actionType === "ATTACK") {
     rejectCommand(context, command, "BUILD_INVALID", "tile is under attack");
     return;
   }

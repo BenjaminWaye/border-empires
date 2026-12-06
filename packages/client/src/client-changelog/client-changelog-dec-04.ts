@@ -336,5 +336,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "AI Houses use Orbital Drop Clearance",
     why: "AI Houses that picked Orbital Drop Clearance never called down their free AFC, so the upgrade did nothing for them.",
     changes: ["An AI House with the upgrade now calls down its free AFC on open, explored land just past its border"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596769199,
+    title: "Fortify your AFC",
+    why: "Every build was refused on an AFC's nine tiles, so an AFC could never be fortified.",
+    changes: ["Fortify works on an AFC: a Palisade or Fort goes up on the AFC itself, from any of its nine tiles", "Other buildings still can't go on an AFC's tiles"]
   }
 ];

@@ -150,3 +150,38 @@ it("blocks a fort at a town inside a relic's nine tiles while allowing a build t
   expect(actions[0]?.disabledReason).toBe("This tile is reserved by a relic");
   expect(actions[1]?.disabled).toBeUndefined();
 });
+
+describe("fortifying an AFC site", () => {
+  const afcSite = () => {
+    const { state } = fixture();
+    state.tiles.set("11,11", { x: 11, y: 11, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { ownerId: "me" } } as never);
+    state.tiles.set("12,11", { x: 12, y: 11, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
+    return state;
+  };
+  const menu = (): Parameters<typeof gateTileConstructionActions>[0] => [
+    { id: "build_fortification", label: "Fortify" },
+    { id: "build_siege_camp", label: "Siege" }
+  ];
+
+  it("keeps Fortify open on the AFC itself while other builds stay reserved", () => {
+    const state = afcSite();
+    const actions = gateTileConstructionActions(menu(), state, state.tiles.get("11,11")!);
+    expect(actions.find(action => action.id === "build_fortification")?.disabled).toBeUndefined();
+    expect(actions.find(action => action.id === "build_siege_camp")?.disabledReason).toBe("This tile is reserved by an AFC");
+  });
+
+  it("offers the AFC centre's fort tiers on a footprint tile", () => {
+    const state = afcSite();
+    const centreFort = { id: "build_fortification" as const, label: "Upgrade fortification" };
+    const actionsForTile = vi.fn((tile: { x: number }) => tile.x === 11 ? [centreFort] : menu());
+    const actions = gateTileConstructionActions(menu(), state, state.tiles.get("12,11")!, actionsForTile as never);
+    expect(actions.find(action => action.id === "build_fortification")).toEqual(centreFort);
+  });
+
+  it("keeps relic sites closed to forts", () => {
+    const state = afcSite();
+    state.tiles.set("11,11", { x: 11, y: 11, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", naturalWonder: { type: "WARPRESS" } } as never);
+    const actions = gateTileConstructionActions(menu(), state, state.tiles.get("11,11")!);
+    expect(actions[0]?.disabledReason).toBe("This tile is reserved by a relic");
+  });
+});

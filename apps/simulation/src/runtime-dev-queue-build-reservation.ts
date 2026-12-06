@@ -15,6 +15,7 @@ import {
   STRUCTURE_REGISTRY,
   bestFortTierForTech,
   bestSiegeTierForTech,
+  afcFortSiteAt,
   landmarkConstructionBlocker,
   STACKING_SAME_TILE_SUPPORT_STRUCTURE_TYPES,
   structurePlacementMetadata,
@@ -119,14 +120,16 @@ function estimateDevQueueBuildReservation(
 ): DevQueueBuildReservation {
   const actor = context.players.get(playerId);
   const spec = STRUCTURE_REGISTRY[structureType as BuildableStructureType];
-  const target = context.tiles.get(simulationTileKey(x, y));
+  const clicked = context.tiles.get(simulationTileKey(x, y));
+  // Mirrors the build handler: a fort aimed at an AFC site goes on the AFC centre.
+  const target = clicked && spec?.kind === "FORT" ? afcFortSiteAt(context.tiles, x, y) ?? clicked : clicked;
   if (!actor || !spec || !target) {
     return { ok: false, code: "UNKNOWN_STRUCTURE", message: `unknown structure type: ${structureType}` };
   }
   const redirectsFromTown = target.town && spec.kind === "ECONOMIC" &&
     (structurePlacementMetadata(structureType as BuildableStructureType).placementMode === "town_support" ||
       STACKING_SAME_TILE_SUPPORT_STRUCTURE_TYPES.has(structureType as BuildableStructureType));
-  if (target.ownerId === playerId && !redirectsFromTown && landmarkConstructionBlocker(context.tiles, target.x, target.y)) {
+  if (target.ownerId === playerId && !redirectsFromTown && !(spec.kind === "FORT" && target.afc) && landmarkConstructionBlocker(context.tiles, target.x, target.y)) {
     return { ok: false, code: "BUILD_INVALID", message: "This tile is reserved by an AFC or relic" };
   }
   // Same tier rule as the build handler: research or an installed (possibly captured) module copy.
