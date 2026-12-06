@@ -1,5 +1,6 @@
 import { storageGet, storageSet } from "../client-state/client-state.js";
 import { buildWaystationActivationInfo } from "./client-waystation-activation-detect.js";
+import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { showWaystationActivationOverlay, type WaystationActivationInfo } from "./client-waystation-activation.js";
 import { showWaystationActivationOverlayWhenClear, type WaystationPopupGateState } from "./client-waystation-activation-gate.js";
 import type { ClientEventLogEntry } from "../client-event-log-html.js";
@@ -14,9 +15,10 @@ import { retireWaystationDiscoveryTip, type DiscoveryTipId } from "../client-dis
 // player's durable eventLog (packages/game-domain/src/index/player-event-log.ts),
 // delivered on every INIT/reconnect regardless of device -- this module
 // watches for those entries and shows the same popup once per activation
-// that lands during a session (in-place reconnects included). A login's
-// backfill is quiet instead (markWaystationActivationsSeenFromEventLog): the
-// Chronicle entry tells the player, without a stack of cards on login.
+// that lands during a session (in-place reconnects included), if it is under
+// WAYSTATION_CATCHUP_POPUP_MAX_AGE_MS old. A login's backfill, and anything
+// older, is quiet instead (markWaystationActivationsSeenFromEventLog): the
+// Chronicle entry tells the player, without a stack of cards.
 //
 // The Activity Feed entry for a WAYSTATION_ACTIVATED eventLog item always
 // renders regardless (see feedEntryForEventLogEntry), so the player is never
@@ -37,6 +39,19 @@ const MAX_STORED = 500;
 const MAX_PLAYERS_TRACKED = 20;
 
 type CatchupState = { me: string };
+type DiscoveryTipState = { discoveryTipQueue?: DiscoveryTipId[]; authEmail?: string | null };
+
+/**
+ * How old (server clock) an activation may be and still pop its card from an
+ * in-session eventLog sync. A deploy restarts the server and every open tab
+ * reconnects in place; a device that never showed an activation (it happened
+ * on another device, days ago) used to pop it then. Older activations are
+ * marked seen quietly: the Chronicle line already tells the player.
+ */
+export const WAYSTATION_CATCHUP_POPUP_MAX_AGE_MS = 15 * 60_000;
+
+const isRecentActivation = (occurredAt: number, serverNow: number): boolean =>
+  Number.isFinite(occurredAt) && serverNow - occurredAt <= WAYSTATION_CATCHUP_POPUP_MAX_AGE_MS;
 
 // Keyed by playerId rather than stored on ClientState -- this is purely a
 // localStorage-backed "have we shown this popup before" cache, so a
@@ -103,12 +118,14 @@ export const markWaystationActivationSeen = (state: CatchupState, x: number, y: 
  */
 export const notifyWaystationActivationEventLogEntry = (
   entry: ClientEventLogEntry,
-  state: CatchupState,
+  state: CatchupState & DiscoveryTipState,
   deps: {
     techCatalog: ReadonlyArray<{ id: string; name: string }>;
     onJumpToLocation: (x: number, y: number) => void;
     onViewTech?: (techId: string) => void;
     showOverlay?: (info: WaystationActivationInfo) => void;
+    /** Current server time (ms); defaults to the local clock corrected by the server clock offset. */
+    serverNow?: () => number;
   }
 ): void => {
   if (entry.type !== "WAYSTATION_ACTIVATED" || !state.me) return;
@@ -117,6 +134,14 @@ export const notifyWaystationActivationEventLogEntry = (
   const key = `${x},${y}`;
   const ids = shownIdsFor(state.me);
   if (ids.has(key)) return;
+  const serverNow = deps.serverNow?.() ?? Date.now() + serverClock.offsetMs();
+  if (!isRecentActivation(entry.occurredAt, serverNow)) {
+    ids.add(key);
+    persist(state.me, ids);
+    // Answers the Discovered tip, as the card and the login backfill do.
+    retireWaystationDiscoveryTip(state.discoveryTipQueue, state.authEmail);
+    return;
+  }
   const info = buildWaystationActivationInfo(
     { activated: true, activatedByPlayerId: state.me, ...entry },
     x,
@@ -136,12 +161,13 @@ export const notifyWaystationActivationEventLogEntry = (
 /** Runs notifyWaystationActivationEventLogEntry over a whole eventLog batch -- the shape the INIT (in-place reconnect) and PLAYER_UPDATE eventLog handlers need for entries that arrive during a session. */
 export const notifyWaystationActivationsFromEventLog = (
   entries: ReadonlyArray<ClientEventLogEntry>,
-  state: CatchupState,
+  state: CatchupState & DiscoveryTipState,
   deps: {
     techCatalog: ReadonlyArray<{ id: string; name: string }>;
     onJumpToLocation: (x: number, y: number) => void;
     onViewTech?: (techId: string) => void;
     showOverlay?: (info: WaystationActivationInfo) => void;
+    serverNow?: () => number;
   }
 ): void => {
   for (const entry of entries) notifyWaystationActivationEventLogEntry(entry, state, deps);
@@ -156,7 +182,7 @@ export const notifyWaystationActivationsFromEventLog = (
  */
 export const markWaystationActivationsSeenFromEventLog = (
   entries: ReadonlyArray<ClientEventLogEntry>,
-  state: CatchupState & { discoveryTipQueue?: DiscoveryTipId[]; authEmail?: string | null }
+  state: CatchupState & DiscoveryTipState
 ): void => {
   if (!state.me) return;
   const activations = entries.filter((entry) => entry.type === "WAYSTATION_ACTIVATED");
