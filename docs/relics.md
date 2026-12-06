@@ -56,9 +56,12 @@ cannot (`relic-capture-garrison.ts`).
 **Aether wake.** While an installation is garrisoned (SETTLED) and not
 depleted, it gives off an aether wake every other House sees, through fog and
 unexplored ground: a named plate on the site on both map renderers
-("Concordance relic", the operating House, in that House's colour; a tab on
-the screen edge with the distance while the site is off screen, until the
-player first brings it on screen, remembered per House and site) and the
+("Concordance relic", the operating House, in that House's colour). While
+sites are off screen, one icon-only tab on the screen edge (arrow and badge)
+points at the closest one the player has not yet brought on screen; its card
+gives the distance from the view. A site brought on screen loses its tab for
+good (remembered per House and site) and the next closest gets it; the tab
+moves to another site only when that one is clearly closer (`pickEdgeTab`) and the
 plate's badge on the minimap (with a brass point toward the site when it is pinned to the minimap edge).
 A transponder in signal range shows a "Relic signal" plate instead. Tapping a
 plate, or the site's tile, opens the site's card (Show, Send scout, and a "?" that explains what a

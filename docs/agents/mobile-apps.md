@@ -46,6 +46,10 @@ game favicon). Regenerate it with `pnpm --filter @border-empires/mobile assets`.
 
 ## Authentication and platform behavior
 
+The app opens on the same title screen as the web
+([`../first-launch-title-screen.md`](../first-launch-title-screen.md)):
+Play now first, sign-in one tap away.
+
 Native builds offer guest play and Firebase email/password sign-in/registration.
 Firebase uses IndexedDB persistence with local-storage fallback and omits the
 browser popup/redirect resolver, whose eager OAuth iframe breaks iOS startup.
@@ -96,6 +100,8 @@ pages open in the system browser sheet. App foreground events reach the existing
 reconnect scheduler. The contained viewport and native inset handling protect
 fixed controls without shifting either renderer's input coordinates. Deep links,
 push notifications, billing, and background simulation are not implemented.
+Push notifications are planned (Firebase Cloud Messaging, Android first):
+[`../push-notifications-plan.md`](../push-notifications-plan.md).
 Rally invites use the selected remote gateway and public production/staging
 share URLs; following an invite opens the web game until native deep links exist.
 

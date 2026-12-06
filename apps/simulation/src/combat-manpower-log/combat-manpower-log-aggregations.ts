@@ -74,15 +74,32 @@ export const computeToughestTarget24h = (
   log: readonly CombatManpowerLoss[],
   excludeBarbarianId?: string
 ): ToughestTarget24h => {
-  const spentAgainstDefender = new Map<string, number>();
+  const byDefender = new Map<string, { spent: number; repelled: number; lost: number }>();
   for (const loss of log) {
     if (!loss.defenderId) continue;
     if (loss.defenderId === excludeBarbarianId || loss.attackerId === excludeBarbarianId) continue;
-    spentAgainstDefender.set(loss.defenderId, (spentAgainstDefender.get(loss.defenderId) ?? 0) + loss.manpowerLoss);
+    const entry = byDefender.get(loss.defenderId) ?? { spent: 0, repelled: 0, lost: 0 };
+    entry.spent += loss.manpowerLoss;
+    // A defence is judged by its garrisons (owner, 2026-12-06), so only
+    // assaults on SETTLED tiles count here. These are assaults, not tiles: a
+    // won assault can also take neighbours (Breakthrough) that never reach
+    // this log.
+    if (loss.targetWasSettled) {
+      if (loss.attackerWon) entry.lost += 1;
+      else entry.repelled += 1;
+    }
+    byDefender.set(loss.defenderId, entry);
   }
-  let best: { defenderId: string; manpowerSpentAgainst: number } | undefined;
-  for (const [defenderId, manpowerSpentAgainst] of spentAgainstDefender) {
-    if (!best || manpowerSpentAgainst > best.manpowerSpentAgainst) best = { defenderId, manpowerSpentAgainst };
+  let best: { defenderId: string; spent: number; repelled: number; lost: number } | undefined;
+  for (const [defenderId, entry] of byDefender) {
+    if (!best || entry.spent > best.spent) best = { defenderId, ...entry };
   }
-  return best ? { defenderId: best.defenderId, manpowerSpentAgainst: Math.round(best.manpowerSpentAgainst) } : null;
+  return best
+    ? {
+        defenderId: best.defenderId,
+        manpowerSpentAgainst: Math.round(best.spent),
+        garrisonAssaultsRepelled: best.repelled,
+        garrisonAssaultsBreached: best.lost
+      }
+    : null;
 };

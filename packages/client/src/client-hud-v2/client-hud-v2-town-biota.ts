@@ -4,10 +4,10 @@
 // (ManpowerBreakdown.biotaTowns, biota-town-output.ts). The screen shows how
 // many slots it gets; the manpower card uses the blended figures.
 
-import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, STRUCTURE_DISPLAY_NAMES, VIVARIUM_BIOTA_SLOTS, biotaShareMet, type PopulationTier } from "@border-empires/shared";
+import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, STRUCTURE_DISPLAY_NAMES, TECH_REQUIREMENTS_BY_STRUCTURE, VIVARIUM_BIOTA_SLOTS, biotaShareMet, type PopulationTier } from "@border-empires/shared";
 import { displayTownPopulationTierLabel } from "../client-town-growth/client-town-growth.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
-import type { BiotaStep } from "./client-hud-v2-town-biota-steps.js";
+import type { BiotaStep, VivariumPlots } from "./client-hud-v2-town-biota-steps.js";
 
 export type TownBiota = {
   /** Set while the town is short: the manpower card's note. */
@@ -27,6 +27,15 @@ const estateLink = `<button type="button" class="inline-info-link" data-v2-info-
 const vivariumLink = `<button type="button" class="inline-info-link" data-v2-info-structure="VIVARIUM" title="About ${esc(STRUCTURE_DISPLAY_NAMES.VIVARIUM)}">${esc(STRUCTURE_DISPLAY_NAMES.VIVARIUM)}</button>`;
 const gotoLink = (x: number, y: number): string => `<button type="button" class="inline-info-link" data-v2-town-goto="${x},${y}" title="Show on map">(${x}, ${y})</button>`;
 
+const VIVARIUM_TECH = TECH_REQUIREMENTS_BY_STRUCTURE.VIVARIUM!;
+const censusLink = `<button type="button" class="inline-info-link" data-view-tech="${esc(VIVARIUM_TECH)}">Census Office</button>`;
+/** All plots full read as a dead end (playtest 2026-12-06): say what makes room. */
+const VIVARIUM_PLOT_NOTE: Record<VivariumPlots, string> = {
+  open: "",
+  garrison: " · claim and garrison a plot first",
+  full: " · every plot is taken: remove a building to make room"
+};
+
 // Matches networkBiomePriority (resource-network-biomes.ts): grass-family biomes, jungle and marsh preferred.
 const HABITAT = "grows in grassland, plains, jungle and marsh";
 
@@ -43,9 +52,12 @@ const stepHtml = (step: BiotaStep): string => {
     case "capture": return `Nearest biota ${gotoLink(step.x, step.y)}`;
     case "search": return `No biota seen yet · ${HABITAT}`;
     case "more": return `Capture more biota · ${HABITAT}`;
-    case "vivarium": return step.researched
-      ? `Or build a ${vivariumLink} on this town's support tiles (+${VIVARIUM_BIOTA_SLOTS} slot each)`
-      : `Or research Census Office for a ${vivariumLink} (+${VIVARIUM_BIOTA_SLOTS} slot each)`;
+    case "vivarium": {
+      const or = step.lead ? "" : "Or ";
+      const gives = `(+${VIVARIUM_BIOTA_SLOTS} slot each)`;
+      if (!step.researched) return `${or ? "Or research" : "Research"} ${censusLink} for a ${vivariumLink} ${gives}`;
+      return `${or ? "Or build" : "Build"} a ${vivariumLink} on this town's support tiles ${gives}${step.plots ? VIVARIUM_PLOT_NOTE[step.plots] : ""}`;
+    }
   }
 };
 

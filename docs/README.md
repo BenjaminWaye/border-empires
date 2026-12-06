@@ -19,6 +19,7 @@ remain authoritative for runtime behavior.
 | Local setup, package layout, CI, and release notes | [`../README.md`](../README.md) |
 | Deploying or using Hetzner/Vercel | [`agents/deploys.md`](agents/deploys.md) |
 | Android/iOS wrappers, signing and store readiness | [`agents/mobile-apps.md`](agents/mobile-apps.md) |
+| First-launch title screen (web and native) | [`first-launch-title-screen.md`](first-launch-title-screen.md) |
 | Apple/Google rules on web purchases used in the apps | [`app-store-purchase-rules.md`](app-store-purchase-rules.md) |
 | Account deletion, data erasure and backup restoration | [`agents/account-deletion.md`](agents/account-deletion.md) |
 | Account cosmetics: rules, catalogue, ownership, granting, wire cost | [`cosmetics.md`](cosmetics.md) |
@@ -48,6 +49,7 @@ remain authoritative for runtime behavior.
 | Farm Plot: manpower-built food on town support tiles, so tall players can start without exploring (proposal) | [`farm-plot-plan.md`](farm-plot-plan.md) |
 | Stacking-building adjacency / industrial districts (proposed) | [`stacking-adjacency-plan.md`](stacking-adjacency-plan.md) |
 | Planetary Defense camps: Civ-style camps replace barbarian walk/multiply (proposal) | [`planetary-defense-camps-plan.md`](planetary-defense-camps-plan.md) |
+| Push notifications on Android and iOS: a second channel next to email (planned) | [`push-notifications-plan.md`](push-notifications-plan.md) |
 | House Charges: secret map objectives held to game end, cards and galaxy rewards (proposed) | [`house-charges-plan.md`](house-charges-plan.md) |
 | Hosted sectors with payment: Stripe purchase, automatic Hetzner servers, teardown, owner decisions (proposal, awaiting approval) | [`hosted-sectors-plan.md`](hosted-sectors-plan.md) |
 | Choosing and switching Sector Contests from a galaxy map: Sector Map, sector card, landing across servers, owner questions (accepted 2026-11-28, being built) | [`sector-map-plan.md`](sector-map-plan.md) |

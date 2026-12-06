@@ -18,6 +18,7 @@ import {
   syncAuthOverlay as syncAuthOverlayFromModule,
   syncAuthPanelState as syncAuthPanelStateFromModule
 } from "../client-auth-ui/client-auth-ui.js";
+import { mountAuthLanding } from "../client-auth-landing/client-auth-landing.js";
 import { MOBILE_LOGIN_ZOOM } from "../client-constants.js";
 import { setDebugAuthEmail, setGuestIdentityUid } from "../client-debug/client-debug.js";
 import { openReportDialog } from "../client-bug-report/client-bug-report-hud.js";
@@ -260,6 +261,8 @@ export const createClientAuthFlow = (deps: AuthFlowDeps): ClientAuthFlow => {
   };
 
   const bindAuthUi = (): void => {
+    // Decorative title screen: a failure there must never leave the sign-in buttons unbound.
+    try { mountAuthLanding({ overlayEl: dom.authOverlayEl, panelEl: dom.authPanelEl }); } catch (error) { console.warn("[auth-landing] title screen failed to mount", error); }
     bindGuestPlay({ state, firebaseAuth, analytics, userAgent: () => navigator.userAgent, setAuthBusy, setAuthStatus, syncAuthOverlay, playNowBtn: dom.authPlayNowBtn });
     dom.authLoginBtn.onclick = () => {
       void authEmailAndPassword("login");
