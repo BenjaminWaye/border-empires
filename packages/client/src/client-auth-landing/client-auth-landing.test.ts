@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from "vitest";
 import { hudMarkup } from "../client-dom-markup/client-dom-markup.js";
-import { AUTH_LANDING_STEP_KEY, initialAuthLandingStep, mountAuthLanding } from "./client-auth-landing.js";
+import { AUTH_LANDING_STEP_KEY, AUTH_TITLE_SHOWING_ATTR, initialAuthLandingStep, mountAuthLanding } from "./client-auth-landing.js";
 
 const mount = (): HTMLElement => {
   document.body.innerHTML = `<div id="hud">${hudMarkup}</div>`;
@@ -43,6 +43,29 @@ describe("auth landing", () => {
     expect(initialAuthLandingStep(null)).toBe("title");
     expect(initialAuthLandingStep("bogus")).toBe("title");
     expect(initialAuthLandingStep("signin")).toBe("signin");
+  });
+
+  it("opens on sign-in where a real account signed in before, unless the player went back to the title", () => {
+    expect(initialAuthLandingStep(null, true)).toBe("signin");
+    expect(initialAuthLandingStep("title", true)).toBe("title");
+    localStorage.setItem("be_returning_account", "1");
+    expect(mount().dataset.step).toBe("signin");
+  });
+
+  it("marks <html> only while the title step is on screen", async () => {
+    const panel = mount();
+    const overlay = document.querySelector<HTMLElement>("#auth-overlay")!;
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    overlay.style.display = "grid";
+    await flush();
+    expect(document.documentElement.hasAttribute(AUTH_TITLE_SHOWING_ATTR)).toBe(true);
+    panel.querySelector<HTMLButtonElement>("#auth-show-signin")!.click();
+    await flush();
+    expect(document.documentElement.hasAttribute(AUTH_TITLE_SHOWING_ATTR)).toBe(false);
+    panel.querySelector<HTMLButtonElement>("#auth-landing-back")!.click();
+    overlay.style.display = "none";
+    await flush();
+    expect(document.documentElement.hasAttribute(AUTH_TITLE_SHOWING_ATTR)).toBe(false);
   });
 
   it("keeps the provider buttons in the markup", () => {

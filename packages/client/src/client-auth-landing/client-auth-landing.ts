@@ -1,18 +1,28 @@
+import { hasReturningAccount } from "../client-guest-play/client-guest-play.js";
 import { safeLocalStorageGet, safeLocalStorageSet } from "../client-safe-storage/client-safe-storage.js";
 import { startLandingMapCanvas } from "./client-auth-landing-map-canvas.js";
 
 // Title screen for the sign-in overlay. In login mode the panel has two steps:
 // "title" (pitch, Play now, "I already have an account") and "signin" (the
-// existing provider list, with Play now still on top). Guest play stays one
-// tap from launch on both. Someone who chose to sign in before opens straight
-// on "signin" next time.
+// existing provider list, with Play now as the last, quieter button). Guest
+// play stays one tap from launch on both. Someone who chose to sign in before,
+// or whose real account signed in on this browser, opens straight on "signin".
 
 export type AuthLandingStep = "title" | "signin";
 
 export const AUTH_LANDING_STEP_KEY = "border-empires:auth-landing-step";
 
-export const initialAuthLandingStep = (stored: string | null): AuthLandingStep =>
-  stored === "signin" ? "signin" : "title";
+/** An explicit earlier choice wins; otherwise a browser that has seen a real account opens on sign-in. */
+export const initialAuthLandingStep = (stored: string | null, returningAccount = false): AuthLandingStep => {
+  if (stored === "signin" || stored === "title") return stored;
+  return returningAccount ? "signin" : "title";
+};
+
+/** Set on <html> while the title step is on screen, so page-level UI (the consent prompt) can make room for it. */
+export const AUTH_TITLE_SHOWING_ATTR = "data-auth-title";
+
+const titleStepShowing = (overlayEl: HTMLElement, panelEl: HTMLElement): boolean =>
+  overlayEl.style.display !== "none" && panelEl.dataset.mode === "login" && panelEl.dataset.step === "title";
 
 export const mountAuthLanding = (deps: {
   overlayEl: HTMLElement;
@@ -31,7 +41,17 @@ export const mountAuthLanding = (deps: {
     target?.focus();
   };
 
-  setStep(initialAuthLandingStep(safeLocalStorageGet(AUTH_LANDING_STEP_KEY)), false);
+  setStep(initialAuthLandingStep(safeLocalStorageGet(AUTH_LANDING_STEP_KEY), hasReturningAccount()), false);
+
+  const syncTitleShowing = (): void => {
+    document.documentElement.toggleAttribute(AUTH_TITLE_SHOWING_ATTR, titleStepShowing(deps.overlayEl, deps.panelEl));
+  };
+  syncTitleShowing();
+  if (typeof MutationObserver === "function") {
+    const observer = new MutationObserver(syncTitleShowing);
+    observer.observe(deps.overlayEl, { attributes: true, attributeFilter: ["style"] });
+    observer.observe(deps.panelEl, { attributes: true, attributeFilter: ["data-mode", "data-step"] });
+  }
 
   const showSignIn = deps.panelEl.querySelector<HTMLButtonElement>("#auth-show-signin");
   if (showSignIn) {

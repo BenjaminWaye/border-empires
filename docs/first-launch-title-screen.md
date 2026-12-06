@@ -21,6 +21,11 @@ opens straight on the provider list. The "sent" (magic link) and "setup"
 - The backdrop runs only while the overlay shows the login panel and the
   tab is visible. With reduced motion it draws one finished map.
 - Short phones (≤ 640px tall) drop the three points so both buttons fit.
+- While the title step shows, `<html data-auth-title>` is set. The web
+  analytics prompt uses it to sit compactly at the top on phones (bottom on
+  wider screens), so it never covers Play now.
+- A browser where a real account signed in before (`be_returning_account`)
+  opens on the sign-in step, where Play now is the last, outlined button.
 
 ## Why this shape (research, 2026-12-06)
 
@@ -44,8 +49,6 @@ direction, and measure: the acquisition funnel
 
 ## Not done yet
 
-- The analytics consent banner covers the lower half of the title step on
-  phones until it is answered.
 - No real gameplay art: the backdrop is drawn, not a screenshot. A marketing
   screenshot or short clip would sell the game better on the web.
 - No separate marketing page for search (features, FAQ, store badges). The

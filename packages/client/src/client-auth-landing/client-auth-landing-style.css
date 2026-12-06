@@ -188,9 +188,85 @@ html[data-native-app="true"] .auth-panel[data-mode="login"][data-step="title"] .
   line-height: 1;
 }
 
-/* ---- Desktop: centred title, the three points side by side ---- */
+/* Login mode on every step: the grid never grows past the card (the email
+   input's intrinsic width pushed the sign-in buttons 19px off a 320px phone). */
+.auth-panel[data-mode="login"],
+.auth-panel[data-mode="login"] .auth-login-state {
+  grid-template-columns: minmax(0, 1fr);
+}
 
-@media (min-width: 900px) {
+.auth-panel[data-mode="login"] .auth-email-entry input {
+  min-width: 0;
+  width: 100%;
+}
+
+/* One heading on the sign-in step: the brand row and emblem repeat it. Play now
+   moves to the end as the quieter option, after the sign-in choices. */
+.auth-panel[data-mode="login"][data-step="signin"] .auth-minimal-head,
+.auth-panel[data-mode="login"][data-step="signin"] .auth-panel-emblem,
+.auth-panel[data-mode="login"][data-step="signin"] .auth-landing-title-actions + .auth-divider {
+  display: none;
+}
+
+.auth-panel[data-mode="login"][data-step="signin"] #auth-play-now {
+  order: 1;
+}
+
+#hud .auth-panel[data-mode="login"][data-step="signin"] .auth-play-now-cta.panel-btn {
+  background: transparent !important;
+  color: rgba(226, 216, 196, 0.92) !important;
+  border-color: rgba(226, 216, 196, 0.4) !important;
+  box-shadow: none;
+}
+
+/* Legal line: readable contrast (the old grey was ~4:1 at 13px) and the
+   theme's brass instead of a stray bright yellow. */
+#auth-overlay .auth-panel[data-mode="login"] .auth-legal {
+  color: var(--sp-parchment-muted, #bda880);
+}
+
+#auth-overlay .auth-panel[data-mode="login"] .auth-legal a {
+  color: var(--sp-brass-300, #d9ad52);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* A Play now failure shows right under the buttons, not below the legal line. */
+.auth-panel[data-mode="login"][data-step="title"] #auth-status { order: 1; }
+.auth-panel[data-mode="login"][data-step="title"] .auth-legal { order: 2; }
+.auth-panel[data-mode="login"][data-step="title"] #auth-status:empty { display: none; }
+
+/* The consent prompt (web only) shows over the title screen until answered:
+   keep it compact and clear of Play now, and leave room to scroll past it. */
+html[data-auth-title] body .analytics-consent.analytics-consent {
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+html[data-auth-title] .analytics-consent-text { margin-bottom: 8px; }
+
+html[data-auth-title]:has(.analytics-consent) #auth-overlay .auth-panel[data-mode="login"][data-step="title"] {
+  padding-bottom: 220px;
+}
+
+/* On phones the bottom is where Play now sits, so the prompt goes to the top
+   (over the title, not the buttons) and the panel needs no extra room. */
+@media (max-width: 599px) {
+  html[data-auth-title] body .analytics-consent.analytics-consent {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+
+  html[data-auth-title]:has(.analytics-consent) #auth-overlay .auth-panel[data-mode="login"][data-step="title"] {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ---- Tablet and desktop: centred title, the three points side by side ---- */
+
+@media (min-width: 600px) {
   #auth-card:has(.auth-panel[data-step="title"][data-mode="login"]) {
     width: min(1040px, 100%);
   }
@@ -228,6 +304,10 @@ html[data-native-app="true"] .auth-panel[data-mode="login"][data-step="title"] .
 }
 
 /* ---- Phones: keep Play now above the fold ---- */
+
+@media (max-width: 400px) {
+  .auth-landing-eyebrow { letter-spacing: 0.12em; }
+}
 
 @media (max-width: 599px) {
   #auth-overlay .auth-panel[data-mode="login"][data-step="title"] {
