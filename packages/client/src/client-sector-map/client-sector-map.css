@@ -14,53 +14,46 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  overflow: auto;
-  background: rgba(9, 8, 6, 0.92);
+  background: #030712;
   color: var(--sl-text, #ece2cc);
 }
 
+/* The whole screen is space (owner direction 2026-12-04): the sky canvas fills it, the markers sit in a
+   centred square box over it (so the galaxy is a circle at every width), and the zoom bar and the card
+   float above both. */
 .sector-map-screen {
-  position: relative;
+  position: fixed;
+  inset: 0;
   z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 440px);
-  gap: 16px;
-  width: min(1100px, 100%);
-  height: min(680px, calc(100vh - 32px));
-}
-
-/* The map column: the zoom bar, then the map, kept square in whatever room is left (UI review 2026-12-04:
-   a narrow column squashed the galaxy into an oval and piled the clusters up). */
-.sector-map-pane {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-}
-
-.sector-map-stage {
-  flex: 1;
-  min-height: 0;
-  container-type: size;
 }
 
 .sector-map {
-  position: relative;
-  width: min(100cqw, 100cqh);
-  aspect-ratio: 1;
-  margin: 0 auto;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  border: 1px solid var(--sl-edge, #5a4828);
-  /* No glow of its own at the centre: the Core marker carries it and moves when the map is zoomed or panned. */
-  background: radial-gradient(circle at 50% 50%, #141019 0, #08070a 70%);
+  container-type: size;
+  background: #030712;
+}
+
+.sector-map-sky-slot,
+.sector-map-sky {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Lifted with the markers to centre above the phone's sheet (client-sector-map-sheet.ts); the strip it leaves
+   at the bottom is behind the sheet. */
+.sector-map-sky-slot {
+  transform: translateY(calc(-1 * var(--sector-map-lift, 0px)));
+  transition: transform 0.2s ease-out;
 }
 
 .sector-map-core {
   position: absolute;
-  box-shadow: 0 0 60px 30px rgba(217, 178, 92, 0.12);
+  box-shadow: 0 0 24px 6px rgba(255, 222, 150, 0.35), 0 0 90px 40px rgba(217, 178, 92, 0.14);
   left: 50%;
   top: 50%;
   width: 56px;
@@ -75,11 +68,13 @@
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  font-family: var(--sl-mono, monospace);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  margin-top: 6px;
+  font-family: var(--sl-display, "Cinzel", Georgia, serif);
+  font-size: 11px;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--sl-muted, #a8997c);
+  color: #e9cf8f;
+  text-shadow: 0 0 8px rgba(217, 178, 92, 0.6), 0 1px 2px #000;
   white-space: nowrap;
 }
 
@@ -89,27 +84,37 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 4px;
-  transform: translate(-50%, -22px);
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  /* The box's centre is the star: the sky's dot sits in the middle of every ring (owner 2026-12-05). */
+  transform: translate(-50%, -50%);
   border: 0;
   background: none;
   color: var(--sl-text, #ece2cc);
   cursor: pointer;
+  transition: filter 0.15s ease-out;
+}
+
+.sector-map-marker:hover {
+  filter: brightness(1.25);
 }
 
 .sector-map-world {
+  position: relative;
+  flex: none;
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #9fc6e8 0, #3b6b93 60%, #1d3550 100%);
-  box-shadow: 0 0 10px rgba(120, 170, 220, 0.45);
+  background: radial-gradient(circle at 35% 35%, #cfe6fa 0, #5d8fbb 38%, #23476b 72%, #0e1f33 100%);
+  /* Lit from the upper left, with an atmosphere's rim. */
+  box-shadow: inset -4px -5px 8px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(160, 200, 240, 0.25), 0 0 14px rgba(120, 170, 220, 0.45);
 }
 
 .sector-map-marker.is-public .sector-map-world {
-  background: radial-gradient(circle at 35% 35%, #f6dc9a 0, #d9b25c 55%, #7a5d22 100%);
-  box-shadow: 0 0 12px rgba(240, 207, 130, 0.55);
+  background: radial-gradient(circle at 35% 35%, #fff1c8 0, #e6c06a 38%, #a07a2c 72%, #3d2c0c 100%);
+  box-shadow: inset -4px -5px 8px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(246, 220, 154, 0.35), 0 0 16px rgba(240, 207, 130, 0.55);
 }
 
 .sector-map-marker.is-full .sector-map-world {
@@ -131,36 +136,98 @@
 }
 
 .sector-map-marker.is-selected .sector-map-world {
-  outline: 2px solid var(--sl-gold, #d9b25c);
-  outline-offset: 3px;
+  outline: 1.5px solid var(--sl-gold, #d9b25c);
+  outline-offset: 5px;
 }
 
+.sector-map-marker.is-selected .sector-map-world::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  box-shadow: 0 0 14px 2px rgba(217, 178, 92, 0.45);
+  pointer-events: none;
+}
+
+/* "You are here": a gold ring centred on the world, with a slow ripple going out from it. */
 .sector-map-ring {
   position: absolute;
-  top: 0;
+  top: 50%;
   left: 50%;
+  /* Its border inside the 40px, or the ring sits 1.5px right of and below the world (owner, 2026-12-05). */
+  box-sizing: border-box;
   width: 40px;
   height: 40px;
-  margin: -4px 0 0 -20px;
-  border: 1px solid var(--sl-gold, #d9b25c);
+  margin: -20px 0 0 -20px;
+  border: 1.5px solid var(--sl-gold, #d9b25c);
   border-radius: 50%;
+  box-shadow: 0 0 10px rgba(217, 178, 92, 0.45), inset 0 0 8px rgba(217, 178, 92, 0.25);
   pointer-events: none;
+}
+
+.sector-map-ring::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border: 1px solid rgba(217, 178, 92, 0.7);
+  border-radius: 50%;
+  animation: sector-map-ripple 2.8s ease-out infinite;
+}
+
+@keyframes sector-map-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
 }
 
 /* Below the marker, outside its tap target; near an edge it grows inward rather than past the edge. */
 .sector-map-label {
   position: absolute;
-  top: 40px;
+  top: 44px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2px 6px;
-  background: rgba(9, 8, 6, 0.75);
-  font-family: var(--sl-mono, monospace);
+  gap: 1px;
+  padding: 4px 10px 5px;
+  border: 1px solid rgba(217, 178, 92, 0.32);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(18, 14, 28, 0.86), rgba(8, 6, 14, 0.78));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  color: #f3e6c4;
+  font-family: var(--sl-display, "Cinzel", Georgia, serif);
   font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 2px #000;
   white-space: nowrap;
+}
+
+/* A hairline from the marker down to its label. */
+.sector-map-label::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 1px;
+  height: 8px;
+  background: linear-gradient(180deg, rgba(217, 178, 92, 0), rgba(217, 178, 92, 0.6));
+}
+
+.sector-map-marker.label-start .sector-map-label::before {
+  left: 22px;
+}
+
+.sector-map-marker.label-end .sector-map-label::before {
+  left: auto;
+  right: 22px;
 }
 
 .sector-map-marker.label-start .sector-map-label {
@@ -190,10 +257,12 @@
 }
 
 .sector-map-sub {
-  font-size: 10px;
-  color: var(--sl-muted, #a8997c);
+  font-family: var(--sl-mono, monospace);
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--sl-gold, #d9b25c);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.14em;
 }
 
 /* The galaxy (client-sector-map-layer.ts): open sectors, clusters, zoom. */
@@ -202,22 +271,55 @@
   cursor: grab;
 }
 
-/* Nothing to zoom or pan (client-sector-map-html.ts): a touch on the map scrolls the page. */
-.sector-map.is-static {
-  touch-action: auto;
-  cursor: default;
-}
-
 .sector-map-layer {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 50%;
+  /* Square, and no taller than the space above the phone's sheet, so "Galaxy" shows the whole disc. */
+  width: min(100cqw, calc(100cqh - 2 * var(--sector-map-lift, 0px)));
+  height: min(100cqw, calc(100cqh - 2 * var(--sector-map-lift, 0px)));
+  transform: translate(-50%, calc(-50% - var(--sector-map-lift, 0px)));
+  transition: transform 0.2s ease-out;
+}
+
+/* The unclaimed star the card is about: a grey ring around the sky's dot. */
+.sector-map-marker.is-star .sector-map-world {
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  background: none;
+  border: 1.5px solid var(--sl-gold, #d9b25c);
+  box-shadow: 0 0 12px rgba(217, 178, 92, 0.55), inset 0 0 8px rgba(217, 178, 92, 0.3);
+}
+
+.sector-map-marker.is-star.is-selected .sector-map-world {
+  outline: none;
 }
 
 .sector-map-marker.is-open .sector-map-world {
-  width: 14px;
-  height: 14px;
-  background: radial-gradient(circle at 35% 35%, #b9e4c9 0, #4f9a6e 60%, #23462f 100%);
-  box-shadow: 0 0 8px rgba(120, 210, 150, 0.4);
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle, #f4fff8 0, #bff0d0 22%, #5fc488 52%, #23663f 82%, rgba(35, 102, 63, 0) 100%);
+  box-shadow: 0 0 6px 1px rgba(150, 235, 180, 0.8), 0 0 18px 5px rgba(90, 200, 130, 0.3);
+}
+
+/* A thin cross of light, as a bright star shows through a lens. */
+.sector-map-marker.is-open .sector-map-world::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  background:
+    linear-gradient(90deg, rgba(190, 255, 215, 0) 0, rgba(190, 255, 215, 0.7) 50%, rgba(190, 255, 215, 0) 100%) center / 100% 1px no-repeat,
+    linear-gradient(180deg, rgba(190, 255, 215, 0) 0, rgba(190, 255, 215, 0.7) 50%, rgba(190, 255, 215, 0) 100%) center / 1px 100% no-repeat;
+  pointer-events: none;
+}
+
+.sector-map-marker.is-open.is-full .sector-map-world::before {
+  display: none;
 }
 
 /* The player's own sectors and Fund stay above the open ones. */
@@ -233,41 +335,64 @@
   min-height: 44px;
   padding: 0 6px;
   transform: translate(-50%, -50%);
-  border: 1px solid rgba(120, 210, 150, 0.7);
-  border-radius: 22px;
-  background: radial-gradient(circle, rgba(79, 154, 110, 0.55) 0, rgba(35, 70, 47, 0.85) 100%);
-  color: var(--sl-text, #ece2cc);
-  font-family: var(--sl-mono, monospace);
+  border: 0;
+  background: none;
+  color: #effff4;
+  font-family: var(--sl-display, "Cinzel", Georgia, serif);
   font-size: 13px;
+  font-weight: 700;
+  isolation: isolate;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
   cursor: zoom-in;
+}
+
+/* The cluster is drawn smaller than its 44px target, so the galaxy shows between them. */
+.sector-map-cluster::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(150, 235, 180, 0.65);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, rgba(130, 225, 165, 0.45) 0, rgba(22, 52, 36, 0.88) 72%);
+  box-shadow: 0 0 0 3px rgba(120, 220, 160, 0.07), 0 0 14px rgba(90, 200, 130, 0.35), inset 0 0 8px rgba(170, 255, 205, 0.22);
+  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+
+.sector-map-cluster:hover::before {
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow: 0 0 0 4px rgba(120, 220, 160, 0.12), 0 0 22px rgba(90, 200, 130, 0.5), inset 0 0 10px rgba(170, 255, 205, 0.3);
 }
 
 /* Full: grey and dashed, the count kept at full strength so it stays readable (it was about 3:1). */
 .sector-map-cluster.is-full {
+  color: var(--sl-text, #ece2cc);
+}
+
+.sector-map-cluster.is-full::before {
   border-style: dashed;
   border-color: var(--sl-muted, #a8997c);
   background: rgba(46, 43, 38, 0.92);
+  box-shadow: none;
 }
 
-.sector-map-cluster.is-selected {
-  outline: 2px solid var(--sl-gold, #d9b25c);
-  outline-offset: 2px;
-}
-
-.sector-map-bar {
-  display: flex;
-  justify-content: flex-end;
-  gap: 4px;
-}
-
-.sector-map-bar .panel-btn {
-  min-width: 44px;
-  min-height: 44px;
+.sector-map-cluster.is-selected::before {
+  outline: 1.5px solid var(--sl-gold, #d9b25c);
+  outline-offset: 3px;
 }
 
 .sector-map-card-slot {
-  min-height: 0;
+  position: absolute;
+  top: 68px;
+  right: 16px;
+  z-index: 3;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100% - 84px);
   overflow: auto;
 }
 
@@ -280,6 +405,7 @@
 #join-season-overlay .sector-map-card-slot .respawn-modal {
   box-sizing: border-box;
   width: 100%;
+  max-width: none;
   max-height: none;
 }
 
@@ -309,28 +435,33 @@
   white-space: nowrap;
 }
 
-.sector-map-overlay {
-  align-content: center;
-  gap: 8px;
-}
-
+/* In game, My sectors and Close sit top right, above the card; the zoom bar keeps the top left. */
 .sector-map-overlay-bar {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 4;
   display: flex;
-  justify-content: space-between;
   gap: 8px;
-  width: min(1100px, 100%);
 }
 
-/* Phones and tablets: the map on top, the card below it, the page scrolls. */
-@media (max-width: 900px) {
-  .sector-map-screen {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(300px, 54vh) auto;
-    height: auto;
-  }
+.sector-map-overlay .sector-map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
 
+/* Phones and tablets: the card is a sheet along the bottom, the map stays full screen behind it. */
+@media (max-width: 900px) {
   .sector-map-card-slot {
-    overflow: visible;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 46vh;
   }
 }
 

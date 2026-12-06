@@ -211,15 +211,17 @@ export function handleBuildStructureCommand(context: RuntimeStructureCommandCont
   const installedModules = (): ReadonlySet<string> =>
     (installedCache ??= installedAfcModuleTechIds(actor.id, context.tiles, context.summaryForPlayer?.(actor.id).ownedAfcTileKeys));
   for (const techId of spec.techIds) {
+    // Fortification Patterns waives the Fort module outright: no research and no installed copy.
+    if (spec.kind === "FORT" && fortTechWaived(actor, techId)) continue;
     if (isAfcModuleTech(techId)) {
       if (installedModules().has(techId)) continue;
-      const reason = actor.techIds.has(techId) || (spec.kind === "FORT" && fortTechWaived(actor, techId))
+      const reason = actor.techIds.has(techId)
         ? `Requires an active AFC with ${techEntryById.get(techId)?.name ?? techId} installed`
         : `unlock ${structureLabel(structureType)} first`;
       rejectCommand(context, command, "BUILD_INVALID", reason);
       return;
     }
-    if (!actor.techIds.has(techId) && !(spec.kind === "FORT" && fortTechWaived(actor, techId))) {
+    if (!actor.techIds.has(techId)) {
       rejectCommand(context, command, "BUILD_INVALID", `unlock ${structureLabel(structureType)} first`);
       return;
     }

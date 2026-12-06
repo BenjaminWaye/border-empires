@@ -11,9 +11,10 @@ import type { ClientState } from "../client-state/client-state.js";
 // a self-contained chunk that could move without touching call sites'
 // behavior.
 //
-// A tap on the corner minimap opens the world map (`onTap`, client-world-map.ts); dragging on it pans the view.
-// A press on a relic's box still jumps to the relic at once. In the phone map overview (`panOnPress`), where the
-// minimap fills the screen, a press pans straight away as before and the overview then closes.
+// A mouse press on the minimap pans the view there at once, so a desktop player can click around on it. A touch
+// tap on the corner minimap opens the world map (`onTap`, client-world-map.ts) and a touch drag pans; in the phone
+// map overview (`panOnPress`), where the minimap fills the screen, a touch pans straight away and the overview then
+// closes. A press on a relic's box jumps to the relic either way.
 
 export type MinimapDragDeps = {
   miniMapEl: HTMLElement;
@@ -21,9 +22,9 @@ export type MinimapDragDeps = {
   wrapY: (y: number) => number;
   requestViewRefresh: (radius?: number, force?: boolean) => void;
   maybeRefreshForCamera: (force?: boolean) => void;
-  /** A tap that neither dragged nor hit a relic box. Without it, a press pans at once. */
+  /** A touch tap that neither dragged nor hit a relic box. Without it, a press pans at once. Mouse clicks always pan. */
   onTap?: () => void;
-  /** True while a press must pan at once instead of waiting to see a tap or a drag (the phone map overview). */
+  /** True while a touch must pan at once instead of waiting to see a tap or a drag (the phone map overview). */
   panOnPress?: () => boolean;
 };
 
@@ -53,12 +54,11 @@ export const bindMinimapDrag = (state: ClientState, deps: MinimapDragDeps): void
     return relic !== undefined;
   };
 
-  const panOnPress = (): boolean => !deps.onTap || (deps.panOnPress?.() ?? false);
+  const touchPansOnPress = (): boolean => !deps.onTap || (deps.panOnPress?.() ?? false);
 
   // The press in progress: where it started, whether it has become a drag, and whether it jumped to a relic.
   let press: { x: number; y: number; dragging: boolean; relic: boolean } | undefined;
-  const startPress = (x: number, y: number): void => {
-    const immediate = panOnPress();
+  const startPress = (x: number, y: number, immediate: boolean): void => {
     const relic = setCameraFromMinimapPointer(x, y, true, !immediate);
     press = { x, y, dragging: immediate, relic };
   };
@@ -82,8 +82,8 @@ export const bindMinimapDrag = (state: ClientState, deps: MinimapDragDeps): void
   };
 
   deps.miniMapEl.addEventListener("mousedown", (ev) => {
-    // Only the main button: a right-click is for the context menu, not the world map.
-    if (ev.button === 0) startPress(ev.clientX, ev.clientY);
+    // Only the main button: a right-click is for the context menu. A click pans at once (desktop click-around).
+    if (ev.button === 0) startPress(ev.clientX, ev.clientY, true);
   });
   window.addEventListener("mousemove", (ev) => movePress(ev.clientX, ev.clientY));
   window.addEventListener("mouseup", () => endPress());
@@ -92,7 +92,7 @@ export const bindMinimapDrag = (state: ClientState, deps: MinimapDragDeps): void
     (ev) => {
       const t = ev.touches[0];
       if (!t) return;
-      startPress(t.clientX, t.clientY);
+      startPress(t.clientX, t.clientY, touchPansOnPress());
     },
     { passive: true }
   );

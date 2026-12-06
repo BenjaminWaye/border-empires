@@ -61,7 +61,16 @@ export type SectorRecord = {
    * the host's choice on the order form (open is preselected); fixed once paid.
    */
   visibility?: "open";
+  /**
+   * The galaxy star this sector's world sits on (galaxyStarPoint, docs/sector-map-plan.md §8): the
+   * unclaimed star the host picked on the Sector Map, or one picked for them. Held while the sector is
+   * live or ended (a won world keeps its star); released when it is cancelled, refunded or deleted.
+   */
+  starIndex?: number;
 };
+
+/** States in which a sector holds its galaxy star. */
+export const STAR_HOLDING_SECTOR_STATES: readonly SectorState[] = [...LIVE_SECTOR_STATES, "ended"];
 
 /**
  * One person's share of a split-funded sector.
@@ -147,6 +156,11 @@ export interface HostingStore {
   listSectorsForAccount(accountUid: string): SectorRecord[];
   /** Open sectors with a server address: the ones whose public board is read (board cache) and that may be listed. */
   listSectorsWithBoards(): SectorRecord[];
+  /** Every star a sector holds (STAR_HOLDING_SECTOR_STATES). */
+  heldGalaxyStars(): number[];
+  /** Holding sectors with no star yet (from before stars), oldest first, for the boot backfill. */
+  listSectorsWithoutStar(): SectorRecord[];
+  setSectorStar(sectorId: string, starIndex: number): boolean;
   countSectorsByState(): Record<SectorState, number>;
 
   /** Returns false when the account was already a member. */

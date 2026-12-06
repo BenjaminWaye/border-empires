@@ -27,7 +27,7 @@ import {
   openTownSupportNeighborTiles,
   townSupportStructureShowsOnTile
 } from "../town-support-lookup.js";
-import { structureManpowerCostForPlayer } from "../structure-manpower-cost/structure-manpower-cost.js";
+import { fortTechWaived, structureManpowerCostForPlayer } from "../structure-manpower-cost/structure-manpower-cost.js";
 import { ECONOMIC_STRUCTURE_CATALOG, economicCatalogScore } from "./build/economic-structure-catalog.js";
 import { averageManufactoriesPerTown, pendingAmplifierTypes } from "./build/economic-synergy-scoring.js";
 import { townSupportCandidates } from "./build/town-support-candidates.js";
@@ -390,7 +390,9 @@ export const chooseBestFortBuild = (
   // used before the TITANIUM cost moved to slots.
   freeTitaniumSlots?: number
 ): StructurePlannerTile | undefined => {
-  if (!hasAiBuildTech(playerTechSet(player), player.installedModuleTechIds, "masonry")) return undefined;
+  // Fortification Patterns waives the Fort module (research and install), matching the build handler.
+  const fortModuleWaived = fortTechWaived({ techIds: new Set(player.techIds ?? []), domainIds: new Set(player.domainIds ?? []) }, "masonry");
+  if (!fortModuleWaived && !hasAiBuildTech(playerTechSet(player), player.installedModuleTechIds, "masonry")) return undefined;
   // Gold requirement must match the tier the runtime will actually build
   // (runtime-structure-command-handlers.ts always resolves a fresh fort via
   // bestFortTierForTech, never the flat base-FORT cost) — using the flat

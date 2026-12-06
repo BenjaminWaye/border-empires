@@ -211,8 +211,10 @@ The hook becomes: **"see what my turn produced, and set up the next one"**.
 
 1. Should "End visit" be an explicit button, or just a summary that appears
    when the player backgrounds the app or goes idle?
-2. Push notifications (mobile/PWA) as well as email? Manpower-full is
-   time-sensitive in a way email isn't.
+2. ~~Push notifications (mobile/PWA) as well as email? Manpower-full is
+   time-sensitive in a way email isn't.~~ *Decided 2026-12-06 (owner):* yes,
+   on the native apps (Android first, iOS with the iOS app), not web/PWA for
+   now. See [`push-notifications-plan.md`](push-notifications-plan.md).
 3. How long should border-change history be kept for map playback, given the
    limits in `docs/agents/state-and-persistence-discipline.md`?
 4. Should the agenda include suggestions from the AI planner's strategic

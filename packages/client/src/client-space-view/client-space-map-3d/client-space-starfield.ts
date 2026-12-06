@@ -14,7 +14,8 @@ import {
   MeshBasicMaterial,
   Points,
   PointsMaterial,
-  SphereGeometry
+  SphereGeometry,
+  type Texture
 } from "three";
 
 export type Starfield = {
@@ -38,7 +39,8 @@ const mulberry32 = (seed: number) => {
   };
 };
 
-export const createStarfield = (): Starfield => {
+/** `dot`: a round sprite for the stars (the Sector Map passes one); without it they are drawn as GL squares. */
+export const createStarfield = (options: { dot?: Texture } = {}): Starfield => {
   const group = new Group();
   const rand = mulberry32(0x5eed);
 
@@ -72,7 +74,8 @@ export const createStarfield = (): Starfield => {
     opacity: 0.9,
     depthWrite: false,
     blending: AdditiveBlending,
-    sizeAttenuation: true
+    sizeAttenuation: true,
+    ...(options.dot ? { map: options.dot, alphaTest: 0.01, size: 3.2 } : {})
   });
 
   const points = new Points(geometry, material);

@@ -1,0 +1,143 @@
+/* The Sector Map's controls over the map (client-sector-map-html.ts, client-sector-map-sheet.ts): the zoom
+   bar, the key, the phone sheet's fold, the star buttons the arrow keys reach, and reduced motion. Split from
+   client-sector-map.css, whose --sl-* fallbacks it shares. */
+
+.sector-map-bar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(217, 178, 92, 0.22);
+  border-radius: 4px;
+  background: rgba(8, 6, 14, 0.62);
+  backdrop-filter: blur(8px);
+}
+
+.sector-map-bar .panel-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* The fold button: only where the card is a sheet. Folded, the sheet keeps its title and main button. */
+.sector-map-sheet-toggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sector-map-sheet-toggle {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-top: 1px solid var(--sl-edge-strong, #8a6f35);
+    background: var(--sl-ink, rgba(15, 13, 10, 0.94));
+    color: var(--sl-muted, #a8997c);
+    font-family: var(--sl-mono, monospace);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .sector-map-sheet-toggle::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 6px;
+    border-radius: 2px;
+    background: var(--sl-edge-strong, #8a6f35);
+  }
+
+  .sector-map-card-slot.is-folded .respawn-modal-scroll > :not(.respawn-kicker, .respawn-title, .respawn-actions),
+  .sector-map-card-slot.is-folded .respawn-actions > :not(button, a) {
+    display: none;
+  }
+}
+
+/* What the map's shapes mean (UI review 2026-12-05), under the zoom bar. */
+.sector-map-key {
+  position: absolute;
+  top: 74px;
+  left: 12px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  border: 1px solid rgba(217, 178, 92, 0.16);
+  border-radius: 4px;
+  background: rgba(8, 6, 14, 0.62);
+  backdrop-filter: blur(8px);
+  font-family: var(--sl-mono, monospace);
+  font-size: 11px;
+  color: var(--sl-text, #ece2cc);
+  pointer-events: none;
+}
+
+.sector-map-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sector-map-key-mark {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.sector-map-key-mark.is-open {
+  background: radial-gradient(circle, #f4fff8 0, #bff0d0 22%, #5fc488 52%, #23663f 100%);
+  box-shadow: 0 0 6px rgba(150, 235, 180, 0.7);
+}
+
+.sector-map-key-mark.is-full {
+  background: #6b665e;
+}
+
+.sector-map-key-mark.is-star {
+  box-sizing: border-box;
+  border: 2px solid #c4c8d6;
+  background: radial-gradient(circle, #c4c8d6 0 2px, transparent 2px);
+}
+
+/* The markers' frame, which a zoom glides about the box's centre (client-sector-map-glide.ts). */
+.sector-map-glide {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* An unclaimed star the arrow keys reach (client-sector-map-layer.ts): the sky draws its ring, the button
+   only shows focus. */
+.sector-map-marker.is-star.is-pick .sector-map-world {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Zoom glides (client-sector-map-glide.ts) and the ripple are motion; some players turn motion off. */
+@media (prefers-reduced-motion: reduce) {
+  .sector-map-ring::after {
+    animation: none;
+  }
+
+  .sector-map-marker,
+  .sector-map-cluster,
+  .sector-map-cluster::before,
+  .sector-map-layer,
+  .sector-map-sky-slot {
+    transition: none;
+  }
+}

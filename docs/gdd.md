@@ -194,6 +194,12 @@ self-contained and fair.
   after its contest ended (in practice only through a payment dispute: the
   right to withdraw ends when the contest ends) still credits its winner in
   the galaxy.
+  *Decided 2026-12-05 (owner):* an open funding bar holds its star unpaid
+  until the bar fills or its 72-hour deadline passes, so the funder has time
+  to gather backers. One open bar or live sector per account limits how many
+  stars one account can hold. If accounts let bars lapse and reopen them to
+  keep stars, the fix is a cooldown before the same account takes the same
+  star again, not paid-only holds.
 - **When the free sector is full:** a waiting list for the next free contest,
   plus an offer to fund a new sector (§8). The owner decides case by case
   whether to pay for a second free sector.
@@ -306,6 +312,11 @@ map and open sectors (owner, 2026-12-04; until then planned as "Later" in
 1. Stable server (gate number one).
 2. The visit-as-a-turn flow ([`visit-as-a-turn.md`](visit-as-a-turn.md),
    [`replenishment-update-plan.md`](replenishment-update-plan.md)).
+   *Decided 2026-12-06 (owner):* the native apps get push notifications as
+   a second channel next to email, Android first and iOS with the iOS app
+   ([`push-notifications-plan.md`](push-notifications-plan.md)). Push is not
+   a launch item: whether it ships before launch is still the owner's call
+   under the scope rule above.
 3. Fixed onboarding ([`core-loop.md` §12](core-loop.md#12-known-tensions-and-open-questions), tension 4).
 4. Hosted sectors with payment.
 5. Cosmetics.

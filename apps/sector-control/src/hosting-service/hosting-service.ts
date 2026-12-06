@@ -12,6 +12,7 @@ import { PURCHASES_PAUSED_MESSAGE } from "./hosting-disputes.js";
 import { createWithdrawalService } from "./hosting-withdrawal.js";
 import { createFundingService, type ContributionEvent, type FundingErrorCode, type FundingView } from "./hosting-funding.js";
 import { sectorBoardUrl, sectorWsUrl } from "../sector-address/sector-address.js";
+import { claimGalaxyStar, STAR_TAKEN_MESSAGE } from "../galaxy-stars/galaxy-star-claim.js";
 
 /** The signed-in caller, as verified from their Firebase ID token. */
 /** `email` is the token's address; it is kept only when verified, for the emails about a purchase (hosting-email). */
@@ -20,7 +21,7 @@ export type HostingAccount = { uid: string; isGuest: boolean; emailVerified: boo
 export type HostingErrorCode =
   | "SALES_CLOSED" | "ACCOUNT_REQUIRED" | "EMAIL_NOT_VERIFIED" | "ALREADY_HOSTING" | "PAYMENT_UNAVAILABLE"
   | "NOT_FOUND" | "NOT_HOST" | "NOT_MEMBER" | "SECTOR_CLOSED" | "SECTOR_NOT_READY" | "SECTOR_FULL"
-  | "INVITE_INVALID" | "TOO_MANY_INVITES" | "WITHDRAWAL_NOT_AVAILABLE" | FundingErrorCode;
+  | "INVITE_INVALID" | "TOO_MANY_INVITES" | "WITHDRAWAL_NOT_AVAILABLE" | FundingErrorCode | "STAR_TAKEN";
 export type HostingResult<T> = ({ ok: true } & T) | { ok: false; code: HostingErrorCode; message: string };
 
 /** What a member is shown. Never includes payment or server references. */
@@ -141,7 +142,7 @@ export const createHostingService = (deps: HostingServiceDeps) => {
 
   return {
     /** `consent` is what the order form sent; nothing is sold without both boxes ticked. `visibility` is fixed from here on. */
-    async createOrder(account: HostingAccount, options: HostedSectorOptions, consent: unknown, visibility: HostedSectorVisibility = "private"): Promise<HostingResult<{ sector: SectorView }>> {
+    async createOrder(account: HostingAccount, options: HostedSectorOptions, consent: unknown, visibility: HostedSectorVisibility = "private", starIndex?: number): Promise<HostingResult<{ sector: SectorView }>> {
       if (!config.salesEnabled) return fail("SALES_CLOSED", "Hosting is not on sale right now.");
       if (account.isGuest) return fail("ACCOUNT_REQUIRED", "Sign in with an account to host a sector.");
       if (!account.emailVerified) return fail("EMAIL_NOT_VERIFIED", "Verify your email address to host a sector.");
@@ -155,10 +156,13 @@ export const createHostingService = (deps: HostingServiceDeps) => {
 
       const now = deps.now();
       const sectorId = `s-${deps.newId(10)}`;
+      const star = claimGalaxyStar(store, starIndex, sectorId);
+      if (star === undefined) return fail("STAR_TAKEN", STAR_TAKEN_MESSAGE);
       store.insertSector({
         sectorId, hostUid: account.uid, options, state: "awaiting_payment",
         amountCents: HOSTED_SECTOR_PRICE_USD_CENTS, currency: "usd", createdAt: now, updatedAt: now, createAttempts: 0, consent: agreed.record,
-        ...(visibility === "open" ? { visibility: "open" as const } : {})
+        ...(visibility === "open" ? { visibility: "open" as const } : {}),
+        starIndex: star
       });
       // The host is a member from the start, so the invite link can go out while they pay.
       store.addMember({ sectorId, accountUid: account.uid, role: "host", joinedAt: now });
@@ -176,8 +180,8 @@ export const createHostingService = (deps: HostingServiceDeps) => {
     },
 
     /** Split funding: open a bar instead of paying in full (plan section 12). */
-    openFundingBar(account: HostingAccount, options: HostedSectorOptions, visibility: HostedSectorVisibility = "private"): HostingResult<{ sector: SectorView }> {
-      const opened = funding.openFundingBar(account, options, visibility);
+    openFundingBar(account: HostingAccount, options: HostedSectorOptions, visibility: HostedSectorVisibility = "private", starIndex?: number): HostingResult<{ sector: SectorView }> {
+      const opened = funding.openFundingBar(account, options, visibility, starIndex);
       if (!opened.ok) return opened;
       deps.rememberAddress?.(account);
       return { ok: true, sector: view(opened.sector, "host", account.uid) };

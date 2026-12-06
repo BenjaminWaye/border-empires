@@ -1,0 +1,262 @@
+import type { DomainTileState } from "@border-empires/game-domain";
+import type { RememberedTileWire } from "@border-empires/sim-protocol";
+
+import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom, townWireFields, type TileOverlays } from "../tile-overlay-fields/tile-overlay-fields.js";
+
+/**
+ * Server-side memory of what stood on a tile when it left a player's vision:
+ * resources (farmland, fish, ...), towns, structures (waystations, forts, ...),
+ * docks and the owner then.
+ *
+ * Before this existed that memory lived only in the open browser tab (the FOG
+ * delta freezes the client's copy of the tile). A reload -- every server
+ * update brings one -- emptied it, and INIT only carries tiles in sight, so
+ * farmland or a waystation seen earlier vanished from the fog until the player
+ * looked at it again. ExploredTilesStore keeps *which* tiles were explored;
+ * this keeps *what was on them*.
+ *
+ * Captured on VisibilityCoverageCache's 1→0 edge (the tile's state right then
+ * is what the player last saw, so nothing built later leaks through the fog)
+ * and dropped on the 0→1 edge, when live data takes over. A leave is staged
+ * until the current synchronous operation ends: drone steps and vision-radius
+ * resyncs remove coverage and add it straight back, and those cells' leave
+ * and re-enter cancel out instead of churning (or evicting) real memories.
+ *
+ * Bounds: per player, at most REMEMBERED_STRUCTURES_PER_PLAYER_MAX tiles with
+ * a town/structure/dock and REMEMBERED_RESOURCES_PER_PLAYER_MAX resource-only
+ * tiles, each oldest capture first, so a sweep over farmland cannot push out
+ * towns. Across all players at most REMEMBERED_TILES_TOTAL_MAX, evicting from
+ * the largest memory. Every eviction counts in rememberedTilesEvictedTotal().
+ * `retainOnly` drops ids that are no longer players at every snapshot export.
+ */
+export const REMEMBERED_STRUCTURES_PER_PLAYER_MAX = 1_000;
+export const REMEMBERED_RESOURCES_PER_PLAYER_MAX = 1_000;
+export const REMEMBERED_TILES_TOTAL_MAX = 40_000;
+
+/** Persisted shape: the tile fields the fog draws, substructures as objects (like mapTile). */
+export type RememberedTileRecord = Pick<DomainTileState, "x" | "y" | "terrain"> &
+  Partial<Pick<DomainTileState, "resource" | "prospectSignature" | "ownerId" | "ownershipState" | "dockId" | "town">> &
+  TileOverlays;
+
+/**
+ * One remembered tile in a snapshot. Flat (one entry per tile, not per player) so the
+ * snapshot stringifier's size router sees its real length (snapshot-stringifier.ts largestArrayLength).
+ */
+export type RememberedTilesSnapshotEntry = RememberedTileRecord & { playerId: string };
+
+export type RememberedTilesStats = { players: number; tiles: number; evictedTotal: number };
+
+type Kind = "structures" | "resources";
+type PlayerMemory = Record<Kind, Map<string, RememberedTileRecord>>;
+type PendingLeave = { playerId: string; tileKey: string; record: RememberedTileRecord };
+
+// Transient markers are not "something standing there": never kept, and a tile with only these is not remembered.
+const TRANSIENT_OVERLAYS: ReadonlySet<string> = new Set(["muster", "sabotage"]);
+
+let evictedTotal = 0;
+/** Process-wide count of remembered tiles dropped by a cap (logged at every checkpoint). */
+export const rememberedTilesEvictedTotal = (): number => evictedTotal;
+
+const hasStructure = (tile: Partial<DomainTileState>): boolean => {
+  if (tile.town || tile.dockId) return true;
+  for (const key of TILE_OVERLAY_KEYS) if (!TRANSIENT_OVERLAYS.has(key) && tile[key]) return true;
+  return false;
+};
+
+/** True when the fog would draw something on this tile beyond bare ground. */
+export const hasRememberableContent = (tile: Partial<DomainTileState>): boolean => Boolean(tile.resource) || hasStructure(tile);
+
+const kindOf = (record: RememberedTileRecord): Kind => (hasStructure(record) ? "structures" : "resources");
+
+const recordFrom = (tile: DomainTileState): RememberedTileRecord => {
+  const overlays = overlaySubstructuresFrom(tile);
+  delete overlays.muster;
+  delete overlays.sabotage;
+  return {
+    x: tile.x,
+    y: tile.y,
+    terrain: tile.terrain,
+    ...(tile.resource ? { resource: tile.resource } : {}),
+    ...(tile.prospectSignature ? { prospectSignature: tile.prospectSignature } : {}),
+    ...(tile.ownerId ? { ownerId: tile.ownerId } : {}),
+    ...(tile.ownershipState ? { ownershipState: tile.ownershipState } : {}),
+    ...(tile.dockId ? { dockId: tile.dockId } : {}),
+    ...(tile.town ? { town: tile.town } : {}),
+    ...overlays
+  };
+};
+
+/**
+ * Gates a remembered resource by the viewer's tech *now* (revealedResourceValueForPlayer), the same rule as the
+ * login export, so memory never names a resource the viewer cannot identify yet.
+ */
+export type RevealResource = (resource: DomainTileState["resource"]) => string | undefined;
+
+/** Wire projection sent on subscribe; same overlay/town encoding as the login export (runtime-visible-state.ts). */
+export const rememberedTileWire = (record: RememberedTileRecord, viewerId: string, revealResource: RevealResource): RememberedTileWire => {
+  const resource = record.resource ? revealResource(record.resource) : undefined;
+  return {
+    x: record.x,
+    y: record.y,
+    terrain: record.terrain,
+    ...(resource ? { resource } : {}),
+    ...(record.prospectSignature ? { prospectSignature: record.prospectSignature } : {}),
+    ...(record.ownerId ? { ownerId: record.ownerId } : {}),
+    ...(record.ownershipState ? { ownershipState: record.ownershipState } : {}),
+    ...(record.dockId ? { dockId: record.dockId } : {}),
+    ...townWireFields(record.town),
+    ...overlayJsonFieldsFromTile(record, viewerId),
+    visibilityState: "FOG"
+  };
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object";
+
+export type RememberedTilesLimits = { structuresPerPlayer: number; resourcesPerPlayer: number; total: number };
+
+export class RememberedTilesStore {
+  private readonly byPlayer = new Map<string, PlayerMemory>();
+  private readonly pending = new Map<string, PendingLeave>();
+  private flushScheduled = false;
+  private total = 0;
+  private readonly limits: RememberedTilesLimits;
+
+  constructor(limits: Partial<RememberedTilesLimits> = {}) {
+    this.limits = {
+      structuresPerPlayer: limits.structuresPerPlayer ?? REMEMBERED_STRUCTURES_PER_PLAYER_MAX,
+      resourcesPerPlayer: limits.resourcesPerPlayer ?? REMEMBERED_RESOURCES_PER_PLAYER_MAX,
+      total: limits.total ?? REMEMBERED_TILES_TOTAL_MAX
+    };
+  }
+
+  /**
+   * Coverage edge for one viewer. `tile` is the tile's current state; it is
+   * read only on a leave edge. Callers pass only human viewers.
+   */
+  onCoverageEdge(viewerId: string, tileKey: string, entered: boolean, tile: DomainTileState | undefined): void {
+    const pendingKey = `${viewerId}|${tileKey}`;
+    if (entered) {
+      // A leave staged earlier in this same operation: coverage bounced, nothing changed for the player.
+      if (this.pending.delete(pendingKey)) return;
+      this.forget(viewerId, tileKey);
+      return;
+    }
+    if (!tile || !hasRememberableContent(tile)) {
+      // Seen bare: whatever was remembered there before is out of date.
+      this.pending.delete(pendingKey);
+      this.forget(viewerId, tileKey);
+      return;
+    }
+    this.pending.set(pendingKey, { playerId: viewerId, tileKey, record: recordFrom(tile) });
+    if (!this.flushScheduled) {
+      this.flushScheduled = true;
+      queueMicrotask(() => this.flush());
+    }
+  }
+
+  /** Commits staged leaves. Runs at the end of the operation that staged them, and before every read. */
+  flush(): void {
+    this.flushScheduled = false;
+    if (this.pending.size === 0) return;
+    const staged = [...this.pending.values()];
+    this.pending.clear();
+    for (const leave of staged) this.put(leave.playerId, leave.tileKey, leave.record);
+  }
+
+  /** Wire tiles for one player's subscribe reply, oldest capture first within each kind. */
+  wireFor(playerId: string, revealResource: RevealResource): RememberedTileWire[] {
+    this.flush();
+    const memory = this.byPlayer.get(playerId);
+    if (!memory) return [];
+    return [...memory.structures.values(), ...memory.resources.values()].map((record) => rememberedTileWire(record, playerId, revealResource));
+  }
+
+  /** Unions a persisted snapshot into memory. Malformed entries are skipped, never thrown. */
+  restore(entries: readonly RememberedTilesSnapshotEntry[] | undefined): void {
+    if (!Array.isArray(entries)) return;
+    for (const entry of entries as readonly unknown[]) {
+      if (!isRecord(entry) || typeof entry.playerId !== "string" || entry.playerId.length === 0) continue;
+      if (!Number.isInteger(entry.x) || !Number.isInteger(entry.y) || typeof entry.terrain !== "string") continue;
+      const { playerId, ...record } = entry as RememberedTilesSnapshotEntry;
+      this.put(playerId, `${record.x},${record.y}`, record);
+    }
+  }
+
+  /** Drops memory for ids that are no longer players (deleted accounts, removed AI). */
+  retainOnly(isPlayer: (playerId: string) => boolean): void {
+    this.flush();
+    for (const [playerId, memory] of [...this.byPlayer]) {
+      if (isPlayer(playerId)) continue;
+      this.total -= memory.structures.size + memory.resources.size;
+      this.byPlayer.delete(playerId);
+    }
+  }
+
+  exportSnapshot(): RememberedTilesSnapshotEntry[] {
+    this.flush();
+    const entries: RememberedTilesSnapshotEntry[] = [];
+    for (const playerId of [...this.byPlayer.keys()].sort()) {
+      const memory = this.byPlayer.get(playerId)!;
+      for (const record of memory.structures.values()) entries.push({ playerId, ...record });
+      for (const record of memory.resources.values()) entries.push({ playerId, ...record });
+    }
+    return entries;
+  }
+
+  stats(): RememberedTilesStats {
+    this.flush();
+    return { players: this.byPlayer.size, tiles: this.total, evictedTotal };
+  }
+
+  private put(playerId: string, tileKey: string, record: RememberedTileRecord): void {
+    this.forget(playerId, tileKey); // a tile lives in one kind at a time; re-insert keeps Map order oldest-capture-first
+    let memory = this.byPlayer.get(playerId);
+    if (!memory) {
+      memory = { structures: new Map(), resources: new Map() };
+      this.byPlayer.set(playerId, memory);
+    }
+    const kind = kindOf(record);
+    memory[kind].set(tileKey, record);
+    this.total += 1;
+    const cap = kind === "structures" ? this.limits.structuresPerPlayer : this.limits.resourcesPerPlayer;
+    while (memory[kind].size > cap) this.evictOldest(memory, kind);
+    while (this.total > this.limits.total) this.evictFromLargest();
+  }
+
+  private evictOldest(memory: PlayerMemory, kind: Kind): void {
+    const oldest = memory[kind].keys().next().value;
+    if (oldest === undefined) return;
+    memory[kind].delete(oldest);
+    this.total -= 1;
+    evictedTotal += 1;
+  }
+
+  // Rare (only past the global cap): an O(players) scan for the largest memory, resources before structures.
+  private evictFromLargest(): void {
+    let largest: PlayerMemory | undefined;
+    let largestSize = 0;
+    for (const memory of this.byPlayer.values()) {
+      const size = memory.structures.size + memory.resources.size;
+      if (size > largestSize) {
+        largest = memory;
+        largestSize = size;
+      }
+    }
+    if (!largest) return;
+    this.evictOldest(largest, largest.resources.size > 0 ? "resources" : "structures");
+  }
+
+  private forget(playerId: string, tileKey: string): void {
+    const memory = this.byPlayer.get(playerId);
+    if (!memory) return;
+    if (memory.structures.delete(tileKey) || memory.resources.delete(tileKey)) this.total -= 1;
+    if (memory.structures.size === 0 && memory.resources.size === 0) this.byPlayer.delete(playerId);
+  }
+}
+
+/** Size gauge for checkpoint logging: players held, tiles held, and cap evictions since boot. */
+export const rememberedTilesStats = (entries: readonly RememberedTilesSnapshotEntry[] | undefined): RememberedTilesStats => ({
+  players: new Set((entries ?? []).map((entry) => entry.playerId)).size,
+  tiles: entries?.length ?? 0,
+  evictedTotal
+});

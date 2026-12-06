@@ -1,5 +1,6 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { NOV_29_CHANGELOG } from "./client-changelog-nov-29.js";
+import { SPACE_SECTOR_MAP_ENTRY } from "./client-changelog-space-sector-map.js";
 
 // Entries from 29 November on; client-changelog-data.ts is at its line limit, so new days append here.
 export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -153,6 +154,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.05",
+    createdAt: 1796500519652,
+    title: "Fortification Patterns builds Forts without the Titanium Forge Module",
+    why: "The Bastion II card promised Forts without the Titanium Forge Module, but Forts still needed the module installed on an AFC.",
+    changes: [
+      "With Fortification Patterns, the Fort tier opens with no Titanium Forge Module researched or installed",
+      "Titanium and Thunder Bastions still need their own tech, researched or installed",
+      "AI Houses with Fortification Patterns now build Forts too"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
     createdAt: 1796500742737,
     title: "Garrison + build no longer gets stuck after a server update",
     why: "A garrison + build could lose its garrison, for example in a server update. The tile then stayed on \"Build already queued\" until a reload: the build never started, it could not be cancelled, and no other build was allowed there.",
@@ -180,6 +192,59 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "A held charge is stamped Held and its card glows green; a broken one is stamped Broken until you retake it",
       "Your profile and the card say Broken, not Lost, for a charge you can still retake",
       "The charge you did not keep leaves the deck once the choice closes"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796501184704,
+    title: "Click around the minimap",
+    why: "A click on the minimap opened the world map instead of moving the view.",
+    changes: [
+      "Click the minimap to move the view there; drag to sweep across",
+      "Zoom all the way out for the whole-world map",
+      "A touch tap on the minimap still opens the world map"
+    ]
+  },
+  { ...SPACE_SECTOR_MAP_ENTRY, createdAt: 1796421501457 },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796504494745,
+    title: "The fog remembers after a restart",
+    why: "After a server update, farmland, structures and waystations you had already seen disappeared from the fog until you looked at them again.",
+    changes: [
+      "Resources, towns, structures and docks you have seen stay in your fog after a server update, a reload or on another device",
+      "They show as you last saw them, not as they are now"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796507427621,
+    title: "Upgrade button sits under City ready",
+    why: "On phones a town that read City ready showed no way to upgrade: the button was at the very bottom of the town panel, out of sight.",
+    changes: [
+      "On phones Upgrade sits right under the growth bar, with its cost or what is missing beside it"
+    ]
+  },
+  {
+    introducedIn: "2026.12.05",
+    createdAt: 1796510802393,
+    title: "One relic pointer at a time",
+    why: "Every rival relic off screen got its own pointer at the edge of the map, and on phones they stacked up over the land.",
+    changes: [
+      "Only the closest relic you have not looked at yet gets a pointer",
+      "The pointer is just the relic's icon; tap it for the name, House and how far it is",
+      "Once you have brought a relic into view, its pointer is gone for good",
+      "The minimap still marks every relic"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796553301381,
+    title: "Held the Line means the garrisons held",
+    why: "The Chronicle judged a defence by total tiles lost, so shedding frontier could read as a siege and a broken core could read as holding.",
+    changes: [
+      "Held the Line now means at least two in three attacks on garrisoned land were thrown back",
+      "The line says how many attacks on the garrisons were thrown back and how many got through"
     ]
   }
 ];

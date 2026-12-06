@@ -102,7 +102,7 @@ const mapOverviewHtml = (active: MapLens): string => {
  */
 const PHOTO_BUTTON = `<button type="button" class="hud-v2-photo-btn" data-hud-v2-photo>Photo mode</button>`;
 
-/** The phone's way to the whole world (client-world-map.ts); on a desktop a tap on the corner minimap opens it. */
+/** The phone's way to the whole world (client-world-map.ts); a touch tap on the corner minimap opens it too. */
 const WORLD_BUTTON = `<button type="button" class="hud-v2-photo-btn v2c-map-world-btn" data-v2c-world-map aria-label="Whole world map">World</button>`;
 
 /** `lens` is the active lens, or (older callers) whether the Diplomacy lens is on. */
