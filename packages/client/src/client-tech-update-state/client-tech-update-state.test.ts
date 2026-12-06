@@ -93,6 +93,8 @@ describe("applyTechUpdateToState", () => {
     );
 
     expect(state).toMatchObject({ camX: 40, camY: 22, camSubX: 0, camSubY: 0, selected: { x: 40, y: 22 }, activePanel: null });
+    // Owner report 2026-12-06: the new HUD's full-screen Manifest stayed open over the landing; this asks it to close.
+    expect(state.afcModuleLandingFocus).toBe(true);
   });
 
   it("clamps incoming tech catalog tiers to the 7-tier tree", () => {
