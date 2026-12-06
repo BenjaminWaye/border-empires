@@ -2,10 +2,10 @@ import { CylinderGeometry, Euler, IcosahedronGeometry, Matrix4, Quaternion, Vect
 import { createSplitTimberGeometry, type SplitTimberOptions } from "./umbrite-split-timber.js";
 
 // The three Umbrite discoveries in a forest -- the map's three deposit
-// variants (client-map-3d-umbrite-deposit.ts) and the Storybook study
-// (Sandbox / Umbrite Forest). Only the mineralized wood lives here. The study
-// stands its own trees (UMBRITE_GROVE_TREES); the live map keeps the tile's
-// ordinary forest and clears UMBRITE_GROVE_CLEARINGS for the find. Coordinates are tile-local: one tile spans
+// variants (client-map-3d-umbrite-deposit.ts). Only the mineralized wood
+// lives here. UMBRITE_GROVE_TREES records the tree layout the shapes were
+// designed around; the live map keeps the tile's ordinary forest and clears
+// UMBRITE_GROVE_CLEARINGS for the find. Coordinates are tile-local: one tile spans
 // about -0.5..0.5 on x/z, y is up from the ground.
 export type UmbriteGroveConcept = "roots" | "rootbed" | "fallen";
 export const UMBRITE_GROVE_CONCEPTS: readonly UmbriteGroveConcept[] = ["roots", "rootbed", "fallen"];
