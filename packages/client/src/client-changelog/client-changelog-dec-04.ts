@@ -356,6 +356,13 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.06",
+    createdAt: 1796596358153,
+    title: "Aether Bridge reaches 10 sea tiles",
+    why: "Bridges could cross only 4 tiles of sea, too short for most straits between islands.",
+    changes: ["Aether Bridge now crosses up to 10 sea tiles (was 4)"]
+  },
+  {
+    introducedIn: "2026.12.06",
     createdAt: 1796596170966,
     title: "Forts guard two tiles out",
     why: "A Fort's perimeter only reached its 8 neighbours, so it protected far less border than a Titanium Bastion.",
