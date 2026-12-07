@@ -33,6 +33,13 @@ if [ "$HOSTING_ENABLED" = 1 ] && [ "$BE_ENV" = production ]; then
   echo "[deploy] HOSTING_ENABLED=1 is not allowed in production yet" >&2
   exit 1
 fi
+# docker compose reads the hosting secrets as this user (deploy/compose.yml env_file):
+# an unreadable file fails every compose call, and the deploy and its rollback with it.
+HOSTING_SECRETS_FILE="${HOSTING_SECRETS_FILE:-/etc/border-empires/hosting-secrets.env}"
+if [ "$HOSTING_ENABLED" = 1 ] && [ -e "$HOSTING_SECRETS_FILE" ] && [ ! -r "$HOSTING_SECRETS_FILE" ]; then
+  echo "[deploy] $HOSTING_SECRETS_FILE is not readable by $(id -un); as root: chown deploy:deploy $HOSTING_SECRETS_FILE && chmod 600 $HOSTING_SECRETS_FILE" >&2
+  exit 1
+fi
 APP_DIR="${APP_DIR:-/opt/border-empires}"
 STATE_DIR="${STATE_DIR:-/srv/border-empires}"
 CONFIG_BASE_URL="${CONFIG_BASE_URL:-https://raw.githubusercontent.com/${GITHUB_REPO}}"

@@ -66,6 +66,17 @@ class DeployHostingTest(unittest.TestCase):
     def fetched(self):
         return self.curl_log.read_text() if self.curl_log.exists() else ""
 
+    @unittest.skipIf(os.geteuid() == 0, "root reads any file")
+    def test_unreadable_hosting_secrets_stop_the_deploy_before_it_starts(self):
+        secrets = self.root / "hosting-secrets.env"
+        secrets.write_text("STRIPE_SECRET_KEY=sk_test_x\n")
+        secrets.chmod(0)
+        self.env["HOSTING_SECRETS_FILE"] = str(secrets)
+        result = self.deploy("BE_ENV=staging\nHOSTING_ENABLED=1\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("is not readable", result.stderr)
+        self.assertEqual(self.fetched(), "")
+
     def test_off_by_default(self):
         result = self.deploy("BE_ENV=staging\n")
         self.assertEqual(result.returncode, 0, result.stderr)
