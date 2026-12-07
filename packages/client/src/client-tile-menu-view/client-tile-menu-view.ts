@@ -415,7 +415,7 @@ export const tileMenuViewForTile = (
   }
 ): TileMenuView => {
   const actionSourceTile: Tile = deps.pendingOwnershipTile ? { ...tile, ownerId: deps.state.me, ownershipState: "FRONTIER" } : tile;
-  const actions = gateTileConstructionActions(deps.menuActionsForSingleTile(actionSourceTile), deps.state, actionSourceTile, deps.menuActionsForSingleTile);
+  const actions = gateTileConstructionActions(deps.menuActionsForSingleTile(actionSourceTile), deps.state, actionSourceTile);
   const actionTabs = deps.splitTileActionsIntoTabs(actions);
   const combatBreakdown = actionTabs.actions.some((action) => action.id === "launch_attack")
     ? deps.combatBreakdownForTile?.(tile)

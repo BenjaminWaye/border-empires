@@ -94,17 +94,3 @@ export function landmarkSuperTileAt<T extends SuperTileMember>(
   const members = landmarkSuperTileMembers(tiles, centre);
   return members.some(member => member.x === wrapX(x, WORLD_WIDTH) && member.y === wrapY(y, WORLD_HEIGHT)) ? { centre, members } : undefined;
 }
-
-/**
- * Forts are the one build an AFC site takes. Aimed at any member of an AFC
- * super tile, the fort goes on the AFC centre, which every attack on the site
- * resolves against. Relic sites and non-member footprint tiles stay closed.
- */
-export function afcFortSiteAt<T extends SuperTileMember>(
-  tiles: { get(key: string): T | undefined },
-  x: number,
-  y: number
-): T | undefined {
-  const site = landmarkSuperTileAt(tiles, x, y);
-  return site?.centre.afc ? site.centre : undefined;
-}

@@ -423,6 +423,10 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     createdAt: 1796596769199,
     title: "Fortify your AFC",
     why: "Every build was refused on an AFC's nine tiles, so an AFC could never be fortified.",
-    changes: ["Fortify works on an AFC: a Palisade or Fort goes up on the AFC itself, from any of its nine tiles", "Other buildings still can't go on an AFC's tiles"]
+    changes: [
+      "Fortify works on your AFC: a Palisade or Fort on the AFC defends all nine of its tiles",
+      "Attack odds and muster costs on any of an AFC's tiles now count a fort on the AFC",
+      "Other buildings still can't go on an AFC's tiles"
+    ]
   }
 ];

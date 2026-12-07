@@ -8,7 +8,7 @@ const land = (x: number, y: number) => ({
 });
 
 describe("landmark construction footprints", () => {
-  it("rejects forts on relics and their diagonal neighbors, puts one aimed at an AFC site on the AFC, and allows one just outside", async () => {
+  it("allows a fort on an AFC itself but rejects one on its footprint, on relics and their diagonal neighbors, and allows one just outside", async () => {
     vi.useFakeTimers();
     try {
       const runtime = new SimulationRuntime({
@@ -39,7 +39,7 @@ describe("landmark construction footprints", () => {
       expect(events).toContainEqual(expect.objectContaining({
         eventType: "COMMAND_REJECTED", commandId: "queued-fort", code: "BUILD_INVALID"
       }));
-      const cases = [[11, 11, undefined], [16, 16, "relic"], [15, 15, "relic"], [12, 11, undefined]] as const;
+      const cases = [[10, 10, undefined], [11, 11, "AFC"], [16, 16, "relic"], [15, 15, "relic"], [12, 11, undefined]] as const;
       for (const [i, [x, y, landmark]] of cases.entries()) {
         const commandId = `fort-${i}`;
         runtime.submitCommand({

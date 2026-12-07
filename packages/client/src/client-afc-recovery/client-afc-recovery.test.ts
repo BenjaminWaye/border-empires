@@ -170,12 +170,10 @@ describe("fortifying an AFC site", () => {
     expect(actions.find(action => action.id === "build_siege_camp")?.disabledReason).toBe("This tile is reserved by an AFC");
   });
 
-  it("offers the AFC centre's fort tiers on a footprint tile", () => {
+  it("keeps Fortify reserved on the AFC's footprint tiles", () => {
     const state = afcSite();
-    const centreFort = { id: "build_fortification" as const, label: "Upgrade fortification" };
-    const actionsForTile = vi.fn((tile: { x: number }) => tile.x === 11 ? [centreFort] : menu());
-    const actions = gateTileConstructionActions(menu(), state, state.tiles.get("12,11")!, actionsForTile as never);
-    expect(actions.find(action => action.id === "build_fortification")).toEqual(centreFort);
+    const actions = gateTileConstructionActions(menu(), state, state.tiles.get("12,11")!);
+    expect(actions.find(action => action.id === "build_fortification")?.disabledReason).toBe("This tile is reserved by an AFC");
   });
 
   it("keeps relic sites closed to forts", () => {

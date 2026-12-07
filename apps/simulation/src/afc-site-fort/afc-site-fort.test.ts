@@ -4,9 +4,9 @@ import { structureBuildDurationMs } from "@border-empires/shared";
 import { SimulationRuntime } from "../runtime/runtime.js";
 
 // Regression: every build, forts included, was refused inside an AFC's 3×3
-// footprint, so an AFC could never be fortified. A fort aimed at any tile of
-// the AFC site now goes up on the AFC centre, which every attack on the site
-// resolves against. Other builds and relic sites stay closed.
+// footprint, so an AFC could never be fortified. A fort may now go on the AFC
+// tile itself, which every attack on the site fights over. Footprint tiles,
+// other builds and relic sites stay closed.
 
 const player = {
   id: "player-1",
@@ -68,19 +68,19 @@ describe("fortifying an AFC site", () => {
     try {
       const result = await build({ afc }, "PALISADE", 10, 10);
       expect(result.rejections).toEqual([]);
-      expect(result.fortAt(10, 10)).toMatchObject({ ownerId: "player-1", variant: "PALISADE" });
+      expect(result.fortAt(10, 10)).toMatchObject({ ownerId: "player-1", variant: "PALISADE", status: "active" });
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("puts a fort aimed at a footprint tile on the AFC centre", async () => {
+  it("keeps a fort off the AFC's footprint tiles", async () => {
     vi.useFakeTimers();
     try {
       const result = await build({ afc }, "PALISADE", 11, 9);
-      expect(result.rejections).toEqual([]);
-      expect(result.fortAt(10, 10)).toMatchObject({ variant: "PALISADE" });
+      expect(result.rejections).toEqual(["Cannot build inside an AFC footprint"]);
       expect(result.fortAt(11, 9)).toBeUndefined();
+      expect(result.fortAt(10, 10)).toBeUndefined();
     } finally {
       vi.useRealTimers();
     }

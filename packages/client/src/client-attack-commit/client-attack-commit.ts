@@ -44,7 +44,7 @@ export const isAttackEffortEligibleTarget = (tile: Tile | undefined, nowMs = Dat
   Boolean(tile && tile.ownerId && tile.ownerId !== "barbarian-1" && isCommitOddsEligibleTarget(tile, nowMs));
 
 /** The commit floor for a target: its fort-ladder attack cost (same rule the muster commit tab uses). */
-export const attackEffortFloorForTarget = (tile: Tile, state: { domainIds?: readonly string[] } = {}): number => attackFloorForPlayer(state, tile);
+export const attackEffortFloorForTarget = (tile: Tile, state: Parameters<typeof attackFloorForPlayer>[0] = {}): number => attackFloorForPlayer(state, tile);
 
 export const setAttackCommit = (state: AttackCommitState, x: number, y: number, commitManpower: number, now = Date.now()): void => {
   const key = targetKey(x, y);
