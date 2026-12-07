@@ -1,4 +1,4 @@
-import { AnimationMixer, MeshStandardMaterial, Object3D, Quaternion, Scene, SkinnedMesh, Vector3, type AnimationAction } from "three";
+import { AnimationMixer, MeshStandardMaterial, Object3D, Quaternion, Scene, SkinnedMesh, Vector3, type AnimationAction, type Texture } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import {
   firstSkinnedMesh,
@@ -7,11 +7,14 @@ import {
   type PopupMarineTemplate
 } from "./client-map-3d-popup-marine/popup-marine-asset.js";
 import { MARINE_MODEL_SCALE } from "./client-map-3d-popup-marine/popup-marine-timeline.js";
+import { marineModelFallbacks, marineModelFor, marineModelSurfaceMasked, type MarineModelKey } from "./client-map-3d-popup-marine/popup-marine-gear.js";
+import { createMarineMaterial } from "./client-map-3d-popup-marine/popup-marine-material.js";
 import { patrolPoseAt, SOLDIERS_PER_TILE } from "./client-map-3d-planetary-defense-patrol.js";
-import { PLANETARY_DEFENSE_ARMOR_COLOR } from "./client-planetary-defense-style.js";
+import { PLANETARY_DEFENSE_ARMOR_COLOR, PLANETARY_DEFENSE_SQUAD_GEAR } from "./client-planetary-defense-style.js";
 import { createUnitMotionGate, type UnitMotionGate } from "./client-map-3d-unit-motion-gate/client-map-3d-unit-motion-gate.js";
 import { createInsurgentInsigniaOverlay } from "./client-map-3d-insurgent-insignia-overlay.js";
-import { isPlanetaryDefenseCampTile } from "./client-planetary-defense-style.js";
+import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "./client-planetary-defense-style.js";
+import { createPlanetaryDefenseCampOverlay } from "./client-map-3d-planetary-defense-camp/planetary-defense-camp-overlay.js";
 
 // Insurgent camp marker: a pair of dark-grey-armored soldiers patrolling
 // each camp tile ("barbarian" / "Planetary Defense" are still the internal
@@ -19,17 +22,25 @@ import { isPlanetaryDefenseCampTile } from "./client-planetary-defense-style.js"
 // force that survived the Court's purge). The camp's frontier instead gets
 // the faint raised-fist mark (client-map-3d-insurgent-insignia-overlay.ts),
 // which this overlay owns so both share one clear/commit/dispose lifecycle.
+// So is the camp's own structure (client-map-3d-planetary-defense-camp/):
+// the outpost on open land, or only the war banner over a captured town or
+// dock.
 // Replaces the earlier Voidcrystal Colossus monster.
 //
-// The soldiers are the same skinned marine model the battle overlay uses
-// (popup-marine-overlay-fx.ts), tinted PLANETARY_DEFENSE_ARMOR_COLOR. That
-// is deliberate: syncBattleOverlayFx tints any Planetary Defense side of a
-// real fight with the same armor color, so when combat happens the squad
-// that marches out and fights IS these soldiers. While a tile is engaged in
-// a battle (as its origin or target — see client-map-3d-planetary-defense-
-// engagement.ts),
-// its patrol is hidden so the battle squad stands in for it instead of the
-// same soldiers appearing twice.
+// The soldiers are the Planetary Defense sentry model the battle overlay
+// (popup-marine-overlay-fx.ts) and the march (client-map-3d-muster-transit-
+// overlay.ts) give any Planetary Defense squad (PLANETARY_DEFENSE_SQUAD_GEAR
+// -> marineModelFor), in the same material, tinted
+// PLANETARY_DEFENSE_ARMOR_COLOR. That is deliberate: syncBattleOverlayFx
+// tints any Planetary Defense side of a real fight with the same armor color,
+// so when combat happens the squad that marches out and fights IS these
+// soldiers. If the sentry fails to load they fall back to the standard
+// marine, as the battle squad does (marineModelFallbacks).
+//
+// While a tile is engaged in a battle (as its origin or target — see
+// client-map-3d-planetary-defense-engagement.ts), its patrol is hidden so
+// the battle squad stands in for it instead of the same soldiers appearing
+// twice.
 //
 // There is no discrete "barbarian unit" server-side — territory changes
 // tile by tile. As before, a capture is synthesized by diffing which tile
@@ -96,7 +107,12 @@ export type PlanetaryDefenseOverlay = {
   readonly dispose: () => void;
 };
 
-export type InsurgentTileState = { readonly ownerId?: string | null; readonly ownershipState?: string | null };
+export type InsurgentTileState = {
+  readonly ownerId?: string | null;
+  readonly ownershipState?: string | null;
+  readonly town?: unknown;
+  readonly dockId?: string | undefined;
+};
 export type InsurgentTilePlacement = {
   readonly worldX: number; readonly worldZ: number; readonly surfaceY: number; readonly flatOverlayY: number; readonly wx: number; readonly wy: number;
 };
@@ -106,24 +122,48 @@ const isAdjacent = (aWx: number, aWy: number, bWx: number, bWy: number): boolean
 
 const easeInOutSine = (t: number): number => -(Math.cos(Math.PI * t) - 1) / 2;
 
-// Same paint-times-tint material the battle overlay uses (see
-// popup-marine-overlay-fx.ts's buildMaterial), fixed to the armor color.
-const buildMaterial = (): MeshStandardMaterial =>
-  new MeshStandardMaterial({ color: PLANETARY_DEFENSE_ARMOR_COLOR, vertexColors: true, roughness: 0.55, metalness: 0.5 });
+// The model every Planetary Defense squad wears, best first.
+const PATROL_MODELS: readonly MarineModelKey[] = marineModelFallbacks(marineModelFor(PLANETARY_DEFENSE_SQUAD_GEAR));
+
+// The battle marine's material (createMarineMaterial, surface mask included
+// for a masked model), fixed to the armor color.
+const buildMaterial = (model: MarineModelKey, envMap: Texture | undefined): MeshStandardMaterial => {
+  const material = createMarineMaterial(marineModelSurfaceMasked(model), envMap);
+  material.color.set(PLANETARY_DEFENSE_ARMOR_COLOR);
+  return material;
+};
+
+// The first of `models` that loads, with its key; rejects only if none do.
+const loadFirstTemplate = async (models: readonly MarineModelKey[]): Promise<{ model: MarineModelKey; template: PopupMarineTemplate }> => {
+  let lastError: unknown = new Error("no marine model to load");
+  for (const model of models) {
+    try {
+      return { model, template: await loadPopupMarineTemplate(model) };
+    } catch (err) {
+      lastError = err;
+      console.error(`popup-marine ${model} model failed to load; Insurgent patrols fall back to the next model`, err);
+    }
+  }
+  throw lastError;
+};
 
 export const createPlanetaryDefenseOverlay = (
   scene: Scene,
   motionGate: UnitMotionGate = createUnitMotionGate(),
-  maxInsigniaTiles = 4096
+  maxInsigniaTiles = 4096,
+  // What the sentry's bare-metal highlights reflect (the shared building
+  // environment map, as the battle overlay gets it).
+  envMap?: Texture
 ): PlanetaryDefenseOverlay => {
   const insignia = createInsurgentInsigniaOverlay(scene, maxInsigniaTiles);
+  const camps = createPlanetaryDefenseCampOverlay(scene, maxInsigniaTiles);
   let disposed = false;
   let pool: Slot[] = [];
   const byTileKey = new Map<TileKey, Slot>();
 
-  const makeSoldier = (template: PopupMarineTemplate, index: number): Soldier => {
+  const makeSoldier = (template: PopupMarineTemplate, model: MarineModelKey, index: number): Soldier => {
     const root = cloneSkinned(template.root) as Object3D;
-    const material = buildMaterial();
+    const material = buildMaterial(model, envMap);
     const mesh = firstSkinnedMesh(root);
     mesh.material = material;
     mesh.frustumCulled = false;
@@ -149,8 +189,8 @@ export const createPlanetaryDefenseOverlay = (
     return { root, material, mixer, actions, phase: index * CLIP_PHASE_STEP };
   };
 
-  const makeSlot = (template: PopupMarineTemplate, slotIndex: number): Slot => ({
-    soldiers: Array.from({ length: SOLDIERS_PER_TILE }, (_, i) => makeSoldier(template, slotIndex * SOLDIERS_PER_TILE + i)),
+  const makeSlot = (template: PopupMarineTemplate, model: MarineModelKey, slotIndex: number): Slot => ({
+    soldiers: Array.from({ length: SOLDIERS_PER_TILE }, (_, i) => makeSoldier(template, model, slotIndex * SOLDIERS_PER_TILE + i)),
     inUse: false,
     tileKey: "",
     worldX: 0,
@@ -163,10 +203,10 @@ export const createPlanetaryDefenseOverlay = (
     stillPosed: false
   });
 
-  loadPopupMarineTemplate()
-    .then((template) => {
+  loadFirstTemplate(PATROL_MODELS)
+    .then(({ model, template }) => {
       if (disposed) return;
-      pool = Array.from({ length: MAX_RENDERED_TILES }, (_, i) => makeSlot(template, i));
+      pool = Array.from({ length: MAX_RENDERED_TILES }, (_, i) => makeSlot(template, model, i));
     })
     .catch((err: unknown) => {
       // Nothing renders rather than crashing the 3D map.
@@ -179,6 +219,7 @@ export const createPlanetaryDefenseOverlay = (
   const clear = (): void => {
     pendingTiles = [];
     insignia.clear();
+    camps.clear();
   };
 
   const addInstance = (tileKey: TileKey, worldX: number, worldZ: number, surfaceY: number, wx: number, wy: number): void => {
@@ -208,6 +249,7 @@ export const createPlanetaryDefenseOverlay = (
 
   const commit = (): void => {
     insignia.commit();
+    camps.commit();
     if (pool.length === 0) {
       pendingTiles = [];
       return;
@@ -358,6 +400,7 @@ export const createPlanetaryDefenseOverlay = (
   const dispose = (): void => {
     disposed = true;
     insignia.dispose();
+    camps.dispose();
     for (const slot of pool) {
       for (const soldier of slot.soldiers) {
         soldier.mixer.stopAllAction();
@@ -376,6 +419,7 @@ export const createPlanetaryDefenseOverlay = (
   const addTile = (tile: InsurgentTileState, tileKey: TileKey, at: InsurgentTilePlacement): "camp" | "mark" | undefined => {
     if (isPlanetaryDefenseCampTile(tile)) {
       addInstance(tileKey, at.worldX, at.worldZ, at.surfaceY, at.wx, at.wy);
+      camps.addCamp(planetaryDefenseCampKind(tile), at.worldX, at.worldZ, at.surfaceY);
       return "camp";
     }
     if (!tile.ownershipState) return undefined;

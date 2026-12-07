@@ -396,5 +396,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Buying asks for two separate ticks, then pays on Stripe's page; the item is added once the confirmation email is sent",
       "The shop appears only in builds made with the shop switched on, and sells nothing until sales open"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796641007456,
+    title: "Insurgent camps you can see",
+    why: "An Insurgent camp looked like any other tile with two soldiers on it.",
+    changes: [
+      "A camp on open land is a concrete pillbox with a sandbag barricade and a gun post",
+      "A captured town or dock keeps its look and flies the Insurgent war banner"
+    ]
   }
 ];

@@ -4,7 +4,8 @@ import type { Heightfield } from "./client-map-3d-heightfield/client-map-3d-heig
 import type { MusterTransit, MusterTransitOverlay } from "./client-map-3d-muster-transit-overlay.js";
 import type { ClientState } from "./client-state/client-state.js";
 import { clearInsurgentMarches, recordInsurgentMarch } from "./client-insurgent-march/client-insurgent-march.js";
-import { PLANETARY_DEFENSE_ARMOR_COLOR } from "./client-planetary-defense-style.js";
+import { PLANETARY_DEFENSE_ARMOR_COLOR, PLANETARY_DEFENSE_SQUAD_GEAR } from "./client-planetary-defense-style.js";
+import { marineModelFor } from "./client-map-3d-popup-marine/popup-marine-gear.js";
 
 // True-3D side of the insurgent march (client-insurgent-march.ts): the
 // company walks from its camp to the launch tile in Planetary Defense armor,
@@ -59,8 +60,10 @@ describe("syncMusterTransitOverlay -- insurgent march", () => {
     expect(transit.startAt).toBe(10_000);
     expect(transit.arriveAt).toBe(16_000);
     expect(transit.path.length).toBeGreaterThanOrEqual(2);
-    // Their own plain kit, never the viewer's factory gear.
-    expect(transit.gear).toBeUndefined();
+    // Their own sentry kit -- the model their camp patrols wear -- never the
+    // viewer's factory gear.
+    expect(transit.gear).toEqual(PLANETARY_DEFENSE_SQUAD_GEAR);
+    expect(marineModelFor(transit.gear)).toBe("planetaryDefense");
 
     // Arrived: the fight or claim takes over, the road is empty.
     vi.setSystemTime(16_000);

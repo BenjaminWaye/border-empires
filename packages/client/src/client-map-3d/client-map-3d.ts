@@ -214,7 +214,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   const sovereignSiegeEngineShakeFx = createCameraShakeFx(camera);
   const borderDustFx = createBorderDustFxLayer(scene);
   const dockOverlay = createDockOverlay(scene, MAX_VISIBLE_TILES, atmosphere.buildingEnvironmentTexture); const dockRouteOverlay = createDockRouteOverlay(scene); const syncDockRoutes = createDockRouteSync(dockRouteOverlay);
-  const barbarianOverlay = createPlanetaryDefenseOverlay(scene, undefined, MAX_VISIBLE_TILES); // Insurgent patrols on camps + insignia on their frontier
+  const barbarianOverlay = createPlanetaryDefenseOverlay(scene, undefined, MAX_VISIBLE_TILES, atmosphere.buildingEnvironmentTexture); // Insurgent patrols on camps + insignia on their frontier
   const relicHintOverlay = createRelicHintOverlay(scene);
   const watchtowerOverlay = createWatchtowerOverlay(scene, MAX_VISIBLE_TILES, atmosphere.buildingEnvironmentTexture); const waystationOverlay = createWaystationOverlay(scene, MAX_VISIBLE_TILES, atmosphere.buildingEnvironmentTexture); const naturalWonderOverlays = createNaturalWonderOverlays(scene, heightfield.cornerYAt); const afcOverlayGroup = createAfcOverlayGroup(scene, AFC_MAX_INSTANCES, atmosphere.buildingEnvironmentTexture);
   const fortOverlay = createFortOverlay(scene, MAX_VISIBLE_TILES, atmosphere.buildingEnvironmentTexture);

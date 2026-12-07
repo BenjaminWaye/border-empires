@@ -22,7 +22,13 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const MODEL_DIR = resolve(__dirname, "../../public/models");
 // Every soldier model the overlay loads (popup-marine-asset.ts's
 // MODEL_URL_BY_KEY): each must pass the same rig checks.
-const MODELS = ["popup-marine-titan-24bone.glb", "popup-marine-heavy-24bone.glb", "popup-marine-lancet-24bone.glb", "popup-marine-lancet-titan-24bone.glb"] as const;
+const MODELS = [
+  "popup-marine-titan-24bone.glb",
+  "popup-marine-heavy-24bone.glb",
+  "popup-marine-lancet-24bone.glb",
+  "popup-marine-lancet-titan-24bone.glb",
+  "popup-marine-planetary-defense-24bone.glb"
+] as const;
 
 // The height the bake script normalises the rig to (TARGET_HEIGHT there).
 const EXPECTED_HEIGHT = 0.052;
@@ -131,7 +137,7 @@ const skinnedMeshOf = (gltf: GLTF): SkinnedMesh => {
 // The heavy armour (bake-popup-marine-heavy-model.py): its titanium edging
 // renders as bare metal through the surface mask, and Meshy's A-pose sculpt
 // came with empty hands, so the bake grafts the standard marine's rifle on.
-describe("popup-marine-heavy-24bone.glb surface and rifle", () => {
+describe("popup-marine-heavy-24bone.glb surface", () => {
   it("carries a surface mask with titanium edging, mostly team-colour plates", async () => {
     const geometry = skinnedMeshOf(await parseModel("popup-marine-heavy-24bone.glb")).geometry;
     const mask = geometry.getAttribute(MARINE_SURFACE_MASK_ATTRIBUTE);
@@ -143,9 +149,27 @@ describe("popup-marine-heavy-24bone.glb surface and rifle", () => {
     expect(share).toBeGreaterThan(0.05);
     expect(share).toBeLessThan(0.4);
   });
+});
 
+// The Planetary Defense sentry (bake-popup-marine-planetary-defense-model.py):
+// a colour-classified Meshy sculpt -- weathered steel, no metallic map -- so
+// only a few scuffed highlights are bare metal.
+describe("popup-marine-planetary-defense-24bone.glb surface", () => {
+  it("carries a surface mask that leaves the steel and cloth paintable", async () => {
+    const geometry = skinnedMeshOf(await parseModel("popup-marine-planetary-defense-24bone.glb")).geometry;
+    const mask = geometry.getAttribute(MARINE_SURFACE_MASK_ATTRIBUTE);
+    expect(mask).toBeDefined();
+    let metal = 0;
+    for (let i = 0; i < mask.count; i++) if (mask.getX(i) > 0.5) metal++;
+    expect(metal / mask.count).toBeLessThan(0.1);
+  });
+});
+
+// Both sculpts came out of Meshy's A-pose with empty hands, so both bakes
+// graft the standard marine's rifle on and retarget its clips.
+describe.each(["popup-marine-heavy-24bone.glb", "popup-marine-planetary-defense-24bone.glb"])("%s rifle and clips", (file) => {
   it("holds a rifle in its right hand, reaching well past the gauntlet", async () => {
-    const skinned = skinnedMeshOf(await parseModel("popup-marine-heavy-24bone.glb"));
+    const skinned = skinnedMeshOf(await parseModel(file));
     const geometry = skinned.geometry;
     const hand = skinned.skeleton.bones.findIndex((b) => b.name === "RightHand");
     const position = geometry.getAttribute("position");
@@ -170,8 +194,8 @@ describe("popup-marine-heavy-24bone.glb surface and rifle", () => {
   // Regression: the bake copied the standard marine's absolute bone
   // orientations onto the differently posed heavy rig, so every clip hunched
   // the armour over (PistolIdle's head sat ~14% lower than the standard
-  // marine's). retarget-popup-marine-heavy-clips.py fixes it; a re-bake that
-  // skips that step must fail here.
+  // marine's). retarget-popup-marine-heavy-clips.py fixes it; a re-bake (of
+  // either model) that skips that step must fail here.
   it("stands as tall as the standard marine in every clip it shares", async () => {
     const headHeight = async (file: string, clipName: string, t: number): Promise<number> => {
       const gltf = await parseModel(file);
@@ -187,7 +211,7 @@ describe("popup-marine-heavy-24bone.glb surface and rifle", () => {
     // too close to the ground for a ratio to mean anything.
     const samples: [string, number][] = [["PistolIdle", 0], ["PistolIdle", 0.6], ["PistolKneelingIdle", 1], ["PistolRun", 0.3], ["PistolWalk", 0.4], ["Dead", 0.5]];
     for (const [clipName, t] of samples) {
-      const ratio = (await headHeight("popup-marine-heavy-24bone.glb", clipName, t)) / (await headHeight("popup-marine-titan-24bone.glb", clipName, t));
+      const ratio = (await headHeight(file, clipName, t)) / (await headHeight("popup-marine-titan-24bone.glb", clipName, t));
       expect(ratio, `${clipName} @ ${t}s`).toBeGreaterThan(0.94);
       expect(ratio, `${clipName} @ ${t}s`).toBeLessThan(1.08);
     }
