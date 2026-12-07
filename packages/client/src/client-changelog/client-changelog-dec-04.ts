@@ -440,5 +440,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The Sectors button in Settings is gone",
       "The landing and waiting screens offer to fund a new sector only once the public sector is full"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796676722401,
+    title: "Explore bar stays off your menus",
+    why: "While planning a scout flight, the Explore bar sat on top of Settings and other menus and covered their buttons.",
+    changes: ["The Explore bar steps aside while a menu or panel is open and comes back, plan intact, when you close it"]
   }
 ];
