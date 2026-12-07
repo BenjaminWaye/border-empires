@@ -46,6 +46,10 @@ export type LandmarkPeekDeps = {
 
 export type LandmarkPeekStats = { landmarks: number; activePeeks: number; addedTotal: number; removedTotal: number };
 
+// Process-wide gauges (one runtime per process in production), logged at every checkpoint.
+const processTotals = { activePeeks: 0, addedTotal: 0, removedTotal: 0 };
+export const landmarkPeekProcessTotals = (): Readonly<typeof processTotals> => ({ ...processTotals });
+
 export class LandmarkPeekTracker implements SecondRefcountWatch {
   /** Landmarks that border another landmark (SecondRefcountWatch). */
   readonly keys = new Set<string>();
@@ -140,6 +144,8 @@ export class LandmarkPeekTracker implements SecondRefcountWatch {
     peeked.add(landmark);
     this.activePeeks += 1;
     this.addedTotal += 1;
+    processTotals.activePeeks += 1;
+    processTotals.addedTotal += 1;
     this.applying = true;
     try {
       this.coverage.addCells(viewerId, [landmark], this.deps.transitionCallbacks()?.onEnter, LANDMARK_PEEK_REASON);
@@ -161,6 +167,8 @@ export class LandmarkPeekTracker implements SecondRefcountWatch {
     if (peeked?.size === 0) this.peekedByViewer.delete(viewerId);
     this.activePeeks -= 1;
     this.removedTotal += 1;
+    processTotals.activePeeks -= 1;
+    processTotals.removedTotal += 1;
   }
 
   private buildIndex(): void {

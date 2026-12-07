@@ -428,5 +428,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Attack odds and muster costs on any of an AFC's tiles now count a fort on the AFC",
       "Other buildings still can't go on an AFC's tiles"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796678801825,
+    title: "Spot towns, docks and AFCs from next door",
+    why: "A town or dock one tile past your sight stayed hidden until you pushed onto it.",
+    changes: [
+      "Towns, docks and AFCs show while you can see any tile next to them",
+      "They return to remembered fog once you can't"
+    ]
   }
 ];
