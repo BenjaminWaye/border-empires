@@ -462,11 +462,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   {
     introducedIn: "2026.12.07",
     createdAt: 1796674378648,
-    title: "The Insurgent banner flies the raised fist",
+    title: "The Insurgent banner flies the raised fist, and camp sandbags match",
     why: "The war banner over a captured town showed a planet and cog, a House-style crest, and stood among the towers where it was hard to see.",
     changes: [
       "The banner now carries the raised fist, the same mark the Insurgents paint on their land",
-      "It stands at the front corner of the town, in front of the towers"
+      "It stands at the front corner of the town, in front of the towers",
+      "The sandbag barricade in front of an Insurgent pillbox is the same weathered grey as the pillbox, not orange"
     ]
   }
 ];
