@@ -57,6 +57,6 @@
 }
 .v2h-switch-item:hover { color: var(--v2-text); }
 .v2h-switch-item.is-active { background: linear-gradient(180deg, #3a2e18, #2a2216); border-color: var(--v2-gold); color: var(--v2-gold-hi); }
-body.hud-v2-compact .v2h-switch-item { min-height: 38px; }
+body.hud-v2-compact .v2h-switch-item { min-height: var(--v2c-touch); }
 /* "Blocked" leads the safety row, beside Unblock. */
 .v2h-safety-state { margin-right: auto; font-size: 13px; color: var(--v2-soft); }
