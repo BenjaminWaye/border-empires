@@ -9,6 +9,7 @@ import { settingsCreditsPageHtml } from "../client-credits/client-credits-page.j
 // client-audio-settings-ui.ts and client-hud-debug.ts.
 import type { Auth } from "firebase/auth";
 import { cosmeticsCardHtml } from "../client-cosmetics/client-cosmetics-card.js";
+import { cosmeticsShopCardHtml } from "../client-cosmetics-shop/client-cosmetics-shop.js";
 import { audioSettingsFieldHtml } from "../client-audio/client-audio-settings-ui.js";
 import { hintsSettingsFieldHtml } from "../client-discovery-tips/client-hints-settings-ui.js";
 import { emailNotificationsSettingsPageHtml } from "../client-email-notifications/client-email-notifications-settings-ui.js";
@@ -145,6 +146,7 @@ export const settingsAccountPageHtml = (
       ${analyticsConsentSettingHtml()}
     </div>
     ${cosmeticsCardHtml(state)}
+    ${cosmeticsShopCardHtml(state)}
     <div class="card auth-settings-card settings-danger-zone">
       <button type="button" class="panel-btn settings-danger-btn" data-account-delete ${state.authSessionReady ? "" : "disabled"}>Delete account</button>
       <p>Permanent. This can't be undone.</p>

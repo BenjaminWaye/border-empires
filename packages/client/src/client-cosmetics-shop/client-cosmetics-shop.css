@@ -1,0 +1,23 @@
+.cosmetics-shop-card .shop-product {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.cosmetics-shop-card .shop-product > span,
+.cosmetics-shop-card .shop-notice,
+.cosmetics-shop-card .shop-owned {
+  color: rgba(233, 242, 255, 0.85);
+}
+
+.cosmetics-shop-card .shop-consent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  line-height: 1.35;
+}
+
+.cosmetics-shop-card .shop-message {
+  color: #ffb4a8;
+  margin: 0;
+}

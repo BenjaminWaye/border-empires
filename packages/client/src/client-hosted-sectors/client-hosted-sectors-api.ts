@@ -1,7 +1,7 @@
 // Calls to the hosting service (apps/sector-control), which lists the hosted
 // sectors an account belongs to and hands out the ticket needed to enter one.
 // Always the main API origin, never a sector's own server.
-import type { HostedSectorConsent, HostedSectorMapSize, HostedSectorMapStyle } from "@border-empires/shared";
+import type { CosmeticPurchaseConsent, HostedSectorConsent, HostedSectorMapSize, HostedSectorMapStyle } from "@border-empires/shared";
 
 import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 import { parseHostedSectorResults, type HostedSectorResults } from "./client-hosted-sector-results.js";
@@ -177,6 +177,25 @@ export const createHostingApi = (deps: HostingApiDeps) => {
       return withdrawal && typeof withdrawal.refundCents === "number" && typeof withdrawal.requestedAt === "number"
         ? { ok: true, refundCents: withdrawal.refundCents, requestedAt: withdrawal.requestedAt, refundPending: body?.refundPending === true }
         : failure(reply.body, "Your withdrawal could not be sent. Nothing was changed; please try again.");
+    },
+
+    /** The cosmetics shop (plan 8e): starts a checkout for a product. The reply carries the payment page. */
+    async createCosmeticOrder(productId: string, consent: CosmeticPurchaseConsent): Promise<HostingApiResult<{ checkoutUrl: string }>> {
+      const reply = await call("POST", "/hosting/cosmetics/orders", { productId, consent });
+      if ("ok" in reply) return reply;
+      const order = okBody(reply)?.order as { checkoutUrl?: unknown } | undefined;
+      return typeof order?.checkoutUrl === "string" ? { ok: true, checkoutUrl: order.checkoutUrl } : failure(reply.body, "The purchase could not be started. Nothing was charged.");
+    },
+
+    /** Whether anything is on sale. Public: asked without signing in, so the shop stays hidden while sales are off. */
+    async salesOpen(): Promise<boolean> {
+      try {
+        const response = await fetchImpl(`${rallyApiOrigin(deps.wsUrl)}/hosting/health`, { method: "GET" });
+        const body = (await response.json().catch(() => undefined)) as { salesEnabled?: unknown } | undefined;
+        return response.status === 200 && body?.salesEnabled === true;
+      } catch {
+        return false;
+      }
     },
 
     async createInvite(sectorId: string): Promise<HostingApiResult<{ code: string }>> {

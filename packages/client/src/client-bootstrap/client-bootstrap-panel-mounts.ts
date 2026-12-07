@@ -8,6 +8,8 @@ import type { Auth } from "firebase/auth";
 import { createHostingApi } from "../client-hosted-sectors/client-hosted-sectors-api.js";
 import { hostedSectorsEnabled, safeSessionStorage } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-panel.js";
+import { isAllowedCheckoutUrl } from "../client-hosted-sectors/client-hosted-sector-order.js";
+import { installCosmeticsShop } from "../client-cosmetics-shop/client-cosmetics-shop.js";
 import { mountRallyInvitePanel, mountRallyNewPanel } from "../client-rally-links/client-rally-links.js";
 import { mountGalaxyView } from "../client-galaxy-view/client-galaxy-view.js";
 import { mountSpaceView } from "../client-space-view/client-space-view.js";
@@ -22,14 +24,25 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
   mountSpaceView({ state, firebaseAuth, wsUrl });
   if (hostedSectorsEnabled(Capacitor.isNativePlatform())) {
     const hostname = window.location.hostname.toLowerCase();
+    const api = createHostingApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() });
+    const pageIsLocal = hostname === "localhost" || hostname === "127.0.0.1";
+    // The shop (Settings → Account) appears only while sales are open; web only, like hosted sectors.
+    void api.salesOpen().then((open) => {
+      if (!open) return;
+      installCosmeticsShop(document, {
+        createOrder: (productId, consent) => api.createCosmeticOrder(productId, consent),
+        isAllowedCheckoutUrl: (url) => isAllowedCheckoutUrl(url, pageIsLocal),
+        navigate: (url) => window.location.assign(url)
+      }, window.location.search);
+    });
     mountHostedSectorsPanel({
-      api: createHostingApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() }),
+      api,
       isSignedIn: () => Boolean(firebaseAuth?.currentUser),
       navigate: (path) => window.location.assign(path),
       storage: safeSessionStorage(),
       whenAuthReady: async () => { await firebaseAuth?.authStateReady(); },
       shareOrigin: window.location.origin,
-      pageIsLocal: hostname === "localhost" || hostname === "127.0.0.1"
+      pageIsLocal
     });
   }
 };
