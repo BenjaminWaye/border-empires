@@ -10,6 +10,7 @@ COPY packages/client-protocol/package.json packages/client-protocol/package.json
 COPY packages/sim-protocol/package.json packages/sim-protocol/package.json
 COPY apps/realtime-gateway/package.json apps/realtime-gateway/package.json
 COPY apps/simulation/package.json apps/simulation/package.json
+COPY apps/sector-control/package.json apps/sector-control/package.json
 
 RUN pnpm install --frozen-lockfile
 
@@ -29,6 +30,7 @@ COPY packages/client-protocol packages/client-protocol
 COPY packages/sim-protocol packages/sim-protocol
 COPY apps/realtime-gateway apps/realtime-gateway
 COPY apps/simulation apps/simulation
+COPY apps/sector-control apps/sector-control
 
 RUN rm -rf \
     packages/shared/dist \
@@ -37,12 +39,14 @@ RUN rm -rf \
     packages/sim-protocol/dist \
     apps/realtime-gateway/dist \
     apps/simulation/dist \
+    apps/sector-control/dist \
   && pnpm --filter @border-empires/shared build \
   && pnpm --filter @border-empires/game-domain build \
   && pnpm --filter @border-empires/client-protocol build \
   && pnpm --filter @border-empires/sim-protocol build \
   && pnpm --filter @border-empires/realtime-gateway build \
   && pnpm --filter @border-empires/simulation build \
+  && pnpm --filter @border-empires/sector-control build \
   && pnpm prune --prod
 
 FROM node:22-alpine AS runtime
@@ -75,6 +79,13 @@ COPY --from=build /app/apps/realtime-gateway/node_modules ./apps/realtime-gatewa
 COPY --from=build /app/apps/simulation/package.json ./apps/simulation/package.json
 COPY --from=build /app/apps/simulation/dist ./apps/simulation/dist
 COPY --from=build /app/apps/simulation/node_modules ./apps/simulation/node_modules
+# The hosting service (apps/sector-control). It runs only where the server opts in
+# (HOSTING_ENABLED=1 in host.conf; deploy/compose.yml profile "hosting"), staging only for now.
+COPY --from=build /app/apps/sector-control/package.json ./apps/sector-control/package.json
+COPY --from=build /app/apps/sector-control/dist ./apps/sector-control/dist
+COPY --from=build /app/apps/sector-control/node_modules ./apps/sector-control/node_modules
+# Attached to order confirmations; found by walking up from the service (sector-control main.ts).
+COPY docs/legal-drafts/purchase-terms.html ./docs/legal-drafts/purchase-terms.html
 COPY scripts/account-deletion/erase-account-data.mjs scripts/account-deletion/deletion-ledger.mjs scripts/account-deletion/process-account-deletion.mjs scripts/account-deletion/restore-deletion-ledger.mjs ./scripts/account-deletion/
 
 RUN chmod -R a+rX \
