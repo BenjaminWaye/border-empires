@@ -1,4 +1,4 @@
-import { combatSideIsBesieged, findKnownShieldAmount, fortPerimeterSourceVariant, isCaptureHoldActive, hillsDefenseModifiersAt, isCommitOddsEligibleTarget, winChanceForTile, type FrontierCombatPreviewTile } from "@border-empires/shared";
+import { combatSideIsBesieged, landmarkSuperTileAt, findKnownShieldAmount, fortPerimeterSourceVariant, isCaptureHoldActive, hillsDefenseModifiersAt, isCommitOddsEligibleTarget, winChanceForTile, type FrontierCombatPreviewTile } from "@border-empires/shared";
 import { collectKnownShieldFlags } from "./client-known-shield-flags.js";
 import { besiegedOddsSuffix, townBesiegedFromKnownTiles } from "./client-town-siege/client-town-siege.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -24,7 +24,11 @@ import type { Tile } from "./client-types.js";
 const WIN_CHANCE_PAINT_DURATION_MS = 6000;
 const MAX_WIN_CHANCE_LABELS = 20;
 
-const previewTileFor = (tile: Tile | undefined, state?: Pick<ClientState, "tiles" | "me">): FrontierCombatPreviewTile => ({
+// Like the sim, an attack on any tile of an AFC/relic site fights the centre (and any fort on it).
+const previewTileFor = (aimed: Tile | undefined, state?: Pick<ClientState, "tiles" | "me">): FrontierCombatPreviewTile =>
+  previewTileForSite(aimed && state ? landmarkSuperTileAt(state.tiles, aimed.x, aimed.y)?.centre ?? aimed : aimed, state);
+
+const previewTileForSite = (tile: Tile | undefined, state?: Pick<ClientState, "tiles" | "me">): FrontierCombatPreviewTile => ({
   terrain: tile?.terrain,
   ownershipState: tile?.ownershipState ?? undefined,
   dockId: tile?.dockId,

@@ -270,7 +270,8 @@ export function handleBuildStructureCommand(context: RuntimeStructureCommandCont
     return;
   }
   if (target.ownerId !== actor.id) return rejectCommand(context, command, "BUILD_INVALID", "tile must be owned");
-  const blocker = landmarkConstructionBlocker(context.tiles, target.x, target.y);
+  // Forts are the one build an AFC takes, and only on the AFC tile itself: every attack on the site fights there.
+  const blocker = spec.kind === "FORT" && target.afc ? undefined : landmarkConstructionBlocker(context.tiles, target.x, target.y);
   if (blocker) return rejectCommand(context, command, "BUILD_INVALID", blocker === "AFC" ? "Cannot build inside an AFC footprint" : "Cannot build inside a relic footprint");
   const targetKey = simulationTileKey(target.x, target.y);
   if (!structureShowsOnTile(structureType, {

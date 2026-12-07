@@ -419,6 +419,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596769199,
+    title: "Fortify your AFC",
+    why: "Every build was refused on an AFC's nine tiles, so an AFC could never be fortified.",
+    changes: [
+      "Fortify works on your AFC: a Palisade or Fort on the AFC defends all nine of its tiles",
+      "Attack odds and muster costs on any of an AFC's tiles now count a fort on the AFC",
+      "Other buildings still can't go on an AFC's tiles"
+    ]
+  },
+  {
     introducedIn: "2026.12.07",
     createdAt: 1796674084148,
     title: "Zoom out of Space View to reach the Sector Map",
