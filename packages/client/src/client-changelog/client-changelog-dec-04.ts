@@ -396,5 +396,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Buying asks for two separate ticks, then pays on Stripe's page; the item is added once the confirmation email is sent",
       "The shop appears only in builds made with the shop switched on, and sells nothing until sales open"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796637685906,
+    title: "Charge cards tidy themselves away, and truer odds along a march",
+    why: "On a phone the House Charge cards stayed on the map and could not be put away, and a march's percentages on tiles along the way left out your House's bonuses, so they read lower than your real odds.",
+    changes: [
+      "Once you have opened your House Charges, the cards leave the map by themselves, and a note over your crest says you can find your charges again there",
+      "The enemy tiles nearest the start of a march arrow are now scored by the server with your tech, weapons factories and other bonuses, not only the target"
+    ]
   }
 ];
