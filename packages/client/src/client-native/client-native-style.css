@@ -10,10 +10,66 @@ html[data-native-app="true"] .auth-hint {
 html[data-native-app="true"] .auth-legacy-controls {
   display: grid;
   gap: 10px;
-  margin-top: 12px;
+  /* Sit 10px under the email field instead of the login state's 24px section gap. */
+  margin-top: -14px;
 }
 
-html[data-native-app="true"] .auth-legacy-controls input,
+/* One field style for email, password and display name, matching the 4px gold-edged SSO buttons.
+   Scoped through #hud #auth-card to outrank the web auth field rules. */
+html[data-native-app="true"] #hud #auth-card .auth-email-entry,
+html[data-native-app="true"] #hud #auth-card .auth-legacy-controls input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid rgba(138, 97, 31, 0.7);
+  border-radius: 4px;
+  background: rgba(14, 10, 6, 0.72);
+  box-shadow: none;
+}
+
+html[data-native-app="true"] #hud #auth-card .auth-email-entry {
+  gap: 10px;
+  padding: 0 12px;
+}
+
+html[data-native-app="true"] #hud #auth-card .auth-email-entry:focus-within,
+html[data-native-app="true"] #hud #auth-card .auth-legacy-controls input:focus {
+  border-color: rgb(201, 150, 64);
+  box-shadow: 0 0 0 2px rgba(201, 150, 64, 0.22);
+  outline: none;
+}
+
+html[data-native-app="true"] #hud #auth-card .auth-email-icon {
+  width: 18px;
+  height: 18px;
+  color: #bda880;
+}
+
+/* 16px keeps iOS from zooming the page when a field takes focus. */
+html[data-native-app="true"] #hud #auth-card .auth-legacy-controls input,
+html[data-native-app="true"] #hud #auth-card .auth-email-entry input {
+  padding: 0 12px;
+  color: #e6d6ae;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+html[data-native-app="true"] #hud #auth-card .auth-email-entry input {
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+html[data-native-app="true"] #hud #auth-card .auth-email-entry input:focus { box-shadow: none; }
+
+html[data-native-app="true"] #hud #auth-card .auth-email-entry input::placeholder,
+html[data-native-app="true"] #hud #auth-card .auth-legacy-controls input::placeholder {
+  color: rgba(189, 168, 128, 0.72);
+  font-weight: 400;
+}
+
 html[data-native-app="true"] .native-guest-save input {
   box-sizing: border-box;
   width: 100%;
@@ -27,12 +83,45 @@ html[data-native-app="true"] .native-guest-save input {
   font-size: 16px;
 }
 
+html[data-native-app="true"] #hud #auth-card .auth-legacy-controls .auth-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+html[data-native-app="true"] #hud #auth-card .auth-legacy-controls .auth-actions button {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  font-size: 16px;
+}
+
+html[data-native-app="true"] #hud #auth-card .native-auth-forgot {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #bda880;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+html[data-native-app="true"] .auth-legacy-controls [role="status"] {
+  margin: 0;
+  color: #f5d499;
+  font-size: 14px;
+  text-align: center;
+}
+html[data-native-app="true"] .auth-legacy-controls [role="status"]:empty { display: none; }
+
 .native-guest-save,
 .native-guest-save-options { display: grid; gap: 10px; }
 .native-guest-save-options .guest-save-apple { background: #000; border-color: #000; color: #fff; }
 .native-guest-save [role="status"] { color: #f5d499; }
-
-html[data-native-app="true"] .auth-legacy-controls button { min-height: 44px; }
 
 /* Sign in with Apple: iOS app only (Apple requires it there alongside other social logins). */
 html[data-native-platform="ios"] #auth-apple.auth-apple-btn[hidden] { display: inline-flex; }

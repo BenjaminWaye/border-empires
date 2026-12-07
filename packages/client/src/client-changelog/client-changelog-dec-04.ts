@@ -6,6 +6,17 @@ import { SPACE_SECTOR_MAP_ENTRY } from "./client-changelog-space-sector-map.js";
 export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   ...NOV_29_CHANGELOG,
   {
+    introducedIn: "2026.12.07",
+    createdAt: 1796676566376,
+    title: "Tidier sign-in on iPhone",
+    why: "The app's email and password fields each had a different style, and the account buttons were cramped.",
+    changes: [
+      "Email, password and display name fields share one style",
+      "Password sits under email; display name is marked for new accounts",
+      "Log In and Create Account span the width; Forgot password? is a link"
+    ]
+  },
+  {
     introducedIn: "2026.12.04",
     createdAt: 1796368832463,
     title: "Switch account before you land",

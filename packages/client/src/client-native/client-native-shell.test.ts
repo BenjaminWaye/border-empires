@@ -33,6 +33,17 @@ describe("native shell", () => {
     configureNativeLogin();
     expect(document.querySelectorAll("button")).toHaveLength(1);
   });
+  it("puts password under email, marks display name as new-account only and makes reset a link", () => {
+    document.body.innerHTML = '<div class="auth-login-state"><input id="auth-email"></div>'
+      + '<div class="auth-legacy-controls" hidden><input id="auth-display-name" placeholder="Display name"><input id="auth-password"></div>';
+    configureNativeLogin();
+    const inputs = Array.from(document.querySelectorAll(".auth-legacy-controls input"), (input) => input.id);
+    expect(inputs).toEqual(["auth-password", "auth-display-name"]);
+    expect(document.querySelector("#auth-display-name")?.getAttribute("placeholder")).toBe("Display name (new accounts)");
+    const reset = document.querySelector(".auth-legacy-controls button");
+    expect(reset?.className).toBe("native-auth-forgot");
+    expect(reset?.textContent).toBe("Forgot password?");
+  });
   it("intercepts legal links and forwards native resume to existing reconnect handling", async () => {
     document.body.innerHTML = '<div class="auth-login-state"></div><div class="auth-legacy-controls"></div><a href="https://discord.gg/example">Discord</a>';
     installNativeShell();
