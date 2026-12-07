@@ -31,10 +31,10 @@ const skies = new WeakMap<HTMLElement, { sky: SectorMapSky | undefined; unsubscr
  * The host's view. The first time a host shows the map with `rows`, it opens zoomed in among the stars
  * around this page's sector (sectorMapStartView); without rows, an unseen host shows the whole galaxy.
  */
-export const sectorMapViewFor = (host: HTMLElement, rows?: SectorMapLayerInput["rows"]): SectorMapView => {
+export const sectorMapViewFor = (host: HTMLElement, rows?: SectorMapLayerInput["rows"], canFund = false): SectorMapView => {
   const known = views.get(host);
   if (known || !rows) return known ?? FIT_VIEW;
-  const start = sectorMapStartView(rows);
+  const start = sectorMapStartView(rows, canFund);
   views.set(host, start);
   return start;
 };
