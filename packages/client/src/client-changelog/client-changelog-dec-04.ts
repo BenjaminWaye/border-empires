@@ -367,5 +367,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Forts guard two tiles out",
     why: "A Fort's perimeter only reached its 8 neighbours, while a Titanium Bastion's reached two tiles out.",
     changes: ["A Fort's perimeter now reaches two tiles out, like a Titanium Bastion, with the same strength as before; Palisades still cover only their neighbours"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796631231214,
+    title: "Block and report in House messages",
+    why: "A ruler who got abusive messages had no way to stop them or tell us.",
+    changes: [
+      "Block a House from its Messages tab: its messages are hidden from you and neither of you can message the other; Unblock undoes it",
+      "Report a House, or one of its messages with the ⚑ flag, as abusive, spam or other; reports go to us for review",
+      "Each thread shows the no-abuse rule with a link to the Terms"
+    ]
   }
 ];
