@@ -32,7 +32,7 @@ describe("house thread safety controls", () => {
 
   it("flags only the other House's messages and shows the conduct line with the Terms link", () => {
     setup();
-    const flags = [...document.querySelectorAll<HTMLElement>("[data-v2-thread-report-entry]")];
+    const flags = Array.from(document.querySelectorAll<HTMLElement>("[data-v2-thread-report-entry]"));
     expect(flags.map((flag) => flag.dataset.v2ThreadReportEntry)).toEqual(["3"]);
     const composer = document.getElementById("v2h-composer")!;
     expect(composer.textContent).toContain(HOUSE_MESSAGE_CONDUCT_NOTE);
