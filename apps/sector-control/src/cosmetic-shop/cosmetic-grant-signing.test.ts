@@ -1,5 +1,5 @@
 // The hosting service's signed grants, read by the main gateway's own
-// verifier: the two halves of POST /hosting/cosmetic-grants must agree.
+// verifier: the two halves of POST /cosmetic-grants must agree.
 import { describe, expect, it } from "vitest";
 
 import { createHostedCosmeticGrantVerifier } from "../../../realtime-gateway/src/account-cosmetics/hosted-cosmetic-grant-route.js";
@@ -21,7 +21,7 @@ describe("signed cosmetic grants to the gateway", () => {
     });
     await grants.grantProduct("uid-buyer", "title-count", "c-order1");
     await grants.revokeProduct("uid-buyer", "title-count", "c-order1");
-    expect(posted.map((p) => p.url)).toEqual(["https://api.example.test/hosting/cosmetic-grants", "https://api.example.test/hosting/cosmetic-grants"]);
+    expect(posted.map((p) => p.url)).toEqual(["https://api.example.test/cosmetic-grants", "https://api.example.test/cosmetic-grants"]);
     // No admin token travels with it.
     expect(posted[0]?.headers.authorization).toBeUndefined();
     const instructions = await Promise.all(posted.map((p) => verify((JSON.parse(p.body) as { instruction: string }).instruction)));
