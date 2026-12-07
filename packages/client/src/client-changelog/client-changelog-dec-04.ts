@@ -428,5 +428,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Attack odds and muster costs on any of an AFC's tiles now count a fort on the AFC",
       "Other buildings still can't go on an AFC's tiles"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796676722401,
+    title: "Explore bar stays off your menus",
+    why: "While planning a scout flight, the Explore bar sat on top of Settings and other menus and covered their buttons.",
+    changes: ["The Explore bar steps aside while a menu or panel is open and comes back, plan intact, when you close it"]
   }
 ];

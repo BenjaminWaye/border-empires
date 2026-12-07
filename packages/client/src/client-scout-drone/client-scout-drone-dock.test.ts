@@ -77,4 +77,29 @@ describe("scout drone dock", () => {
       resetFullscreenCardQueueForTests();
     }
   });
+
+  // Owner 2026-12-07: the dock sat over the Settings panel's Log Out button on a phone. Panels and menu
+  // screens sit inside #hud's stacking context, so the dock steps aside for them instead.
+  it("steps aside while a panel or menu screen is open, keeping the plan", () => {
+    const state = planningState();
+    const deps = { send: vi.fn(() => true), rerender: vi.fn(), now: () => 0 };
+    const dock = (): HTMLElement => document.getElementById("scout-drone-dock") as HTMLElement;
+    const panel = document.body.appendChild(document.createElement("div"));
+    panel.id = "side-panel";
+    try {
+      panel.style.display = "flex";
+      renderScoutDroneDock(state, deps);
+      expect(dock().style.display).toBe("none");
+      expect(state.scoutDronePicking.stops).toHaveLength(1);
+      panel.style.display = "none";
+      renderScoutDroneDock(state, deps);
+      expect(dock().style.display).toBe("flex");
+      document.body.classList.add("hud-v2-screen-open");
+      renderScoutDroneDock(state, deps);
+      expect(dock().style.display).toBe("none");
+    } finally {
+      document.body.classList.remove("hud-v2-screen-open");
+      panel.remove();
+    }
+  });
 });
