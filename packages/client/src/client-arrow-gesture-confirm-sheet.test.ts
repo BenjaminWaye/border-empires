@@ -92,3 +92,24 @@ describe("March To sheet claim cost", () => {
     expect(claimCostNote([], 15)).toBe(" · each tile claimed on the way costs 15 more manpower");
   });
 });
+
+// Review of #3213: the fix lives in the sheet's wiring (way-tile previews out, their cached odds into the labels).
+describe("showArrowGestureConfirmSheet win-chance labels", () => {
+  it("previews the enemy tiles on the arrow and labels them with their server odds once cached", () => {
+    sheets.length = 0;
+    const state = createInitialState();
+    state.me = "me";
+    state.manpowerCap = 1_000;
+    state.tiles.set("1,1", { x: 1, y: 1, terrain: "LAND", ownerId: "me" });
+    state.tiles.set("3,1", { x: 3, y: 1, terrain: "LAND", ownerId: "enemy", ownershipState: "SETTLED" });
+    state.tiles.set("4,1", { x: 4, y: 1, terrain: "LAND", ownerId: "enemy", ownershipState: "SETTLED" });
+    const sendGameMessage = vi.fn(() => true);
+    showArrowGestureConfirmSheet(state, { x: 1, y: 1 }, { x: 4, y: 1 }, keyFor, { sendGameMessage, pushFeed: vi.fn(), renderHud: vi.fn() });
+    const sheet = sheets[0]!;
+    sheet.describe!(sheet.floor, undefined);
+    expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "ATTACK_PREVIEW", fromX: 1, fromY: 1, toX: 3, toY: 1, march: true }));
+    state.attackPreviewCacheByKey.set("1,1->3,1", { fromKey: "1,1", toKey: "3,1", valid: true, winChance: 0.88, receivedAt: Date.now() });
+    sheet.describe!(sheet.floor, undefined);
+    expect(state.winChancePaint?.entries.find((entry) => entry.x === 3)?.winChance).toBeCloseTo(0.88, 6);
+  });
+});

@@ -141,6 +141,25 @@ describe("sealed charges bubble", () => {
     expect(crestPointer()?.style.top).toBe("70px");
   });
 
+  // Review of #3213: the note could be spent with no crest to point at, or hover over the guide's card, which docks
+  // above the tab bar on a phone.
+  it("the crest note waits for a crest on screen and for the guide's card to close", () => {
+    const open = vi.fn();
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: "charges" }, 2_000, false, open);
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 3_000, false, open);
+    expect(crestPointer()).toBeNull();
+    const guide = document.createElement("div");
+    guide.id = "tutorial-guide-root";
+    guide.innerHTML = `<section class="tg-card"></section>`;
+    document.body.appendChild(guide);
+    addCrest();
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 30_000, false, open);
+    expect(crestPointer()).toBeNull();
+    guide.querySelector(".tg-card")?.setAttribute("hidden", "");
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 60_000, false, open);
+    expect(crestPointer()).not.toBeNull();
+  });
+
   it("the crest note waits until the charges have been opened, even with nothing to choose", () => {
     addCrest();
     const open = vi.fn();

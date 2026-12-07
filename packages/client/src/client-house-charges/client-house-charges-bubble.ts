@@ -26,7 +26,7 @@ import { houseChargeCardBackHtml } from "./client-house-charge-cards.js";
 import { houseChargeEmblemSvg } from "./client-house-charge-emblems.js";
 import "../client-callout/client-callout.css";
 import { houseChargesWithLiveNames } from "./client-house-charges-live-names.js";
-import { hideHouseChargesCrestPointer, showHouseChargesCrestPointer } from "./client-house-charges-crest-pointer.js";
+import { hideHouseChargesCrestPointer, houseChargesCrestOnScreen, showHouseChargesCrestPointer } from "./client-house-charges-crest-pointer.js";
 import "./client-house-charge-cards.css";
 import "./client-house-charges-bubble.css";
 
@@ -245,7 +245,9 @@ export const syncHouseChargesBubble = (
   // Opened charges put their cards away (owner 2026-12-07) unless Show on map needs the way back to them.
   if (!unhandled && flagsFor(me, payload).handled && !focusShown(payload, state.houseChargeFocusId)) {
     hidden();
-    if (pointerShowing(me, payload, nowMs)) showHouseChargesCrestPointer();
+    // The note waits for a crest to point at, and while the guide's card is open (the card docks above the tab
+    // bar on a phone, right where the note would hover), so its one showing is not spent unseen or over the guide.
+    if (houseChargesCrestOnScreen() && !guideCardOpen(document) && pointerShowing(me, payload, nowMs)) showHouseChargesCrestPointer();
     else hideHouseChargesCrestPointer();
     return;
   }
