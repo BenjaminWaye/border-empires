@@ -25,6 +25,7 @@ import { simulationTileKey } from "./seed-state/seed-state.js";
 import { SourceBonusRadiusTracker } from "./visibility-source-bonus-tracker.js";
 import { parseVisibilityTileKey as parseTileKey } from "./visibility-tile-key.js";
 import type { VisionFootprintTable } from "./vision-footprint-table.js";
+import { LandmarkPeekTracker, type LandmarkPeekDeps, type LandmarkPeekStats, type LandmarkTile } from "./landmark-peek/landmark-peek.js";
 
 export { VisibilityCoverageCache };
 
@@ -70,6 +71,8 @@ export interface VisibilityCoverageTrackerDeps {
   readonly onFirstSeen?: (viewerId: string, tileKey: string) => void;
   /** See VisibilityCoverageCache.onCoverageEdge (Planetary Defense camp awake counts). */
   readonly onCoverageEdge?: (viewerId: string, tileKey: string, entered: boolean) => void;
+  /** Enables landmark peek (landmark-peek/landmark-peek.ts): towns, docks and AFCs visible while a neighbour is. */
+  readonly landmarkPeek?: Pick<LandmarkPeekDeps, "tiles" | "viewerIds" | "transitionCallbacks">;
 }
 
 /**
@@ -100,9 +103,19 @@ export class VisibilityCoverageTracker {
   // owner. Constructed below, after `cache` is assigned.
   private readonly outpostBonusTracker: SourceBonusRadiusTracker;
   private readonly observatoryBonusTracker: SourceBonusRadiusTracker;
+  private readonly landmarkPeek: LandmarkPeekTracker | undefined;
 
   constructor(worldWidth: number, worldHeight: number, deps: VisibilityCoverageTrackerDeps, footprintTable?: VisionFootprintTable) {
-    this.cache = new VisibilityCoverageCache(worldWidth, worldHeight, footprintTable, deps.onFirstSeen, deps.onCoverageEdge);
+    const peek = deps.landmarkPeek ? new LandmarkPeekTracker({ ...deps.landmarkPeek, worldWidth, worldHeight, isPeekViewer: (id) => !this.isBarbarian(id) }) : undefined;
+    const onCoverageEdge = peek
+      ? (viewerId: string, tileKey: string, entered: boolean) => {
+          deps.onCoverageEdge?.(viewerId, tileKey, entered);
+          peek.onCoverageEdge(viewerId, tileKey, entered);
+        }
+      : deps.onCoverageEdge;
+    this.cache = new VisibilityCoverageCache(worldWidth, worldHeight, footprintTable, deps.onFirstSeen, onCoverageEdge, peek);
+    peek?.attach(this.cache);
+    this.landmarkPeek = peek;
     this.deps = deps;
     const isBarbarian = (id: string) => this.isBarbarian(id);
     const viewersForSource = (id: string) => this.viewersForSource(id);
@@ -117,6 +130,15 @@ export class VisibilityCoverageTracker {
   /** Allocation-free pass-through — see VisibilityCoverageCache.forEachVisibleKey. */
   forEachVisibleKey(viewerId: string, cb: (key: string) => void): void {
     this.cache.forEachVisibleKey(viewerId, cb);
+  }
+
+  /** A tile write: a town, dock or AFC appearing or disappearing re-checks its peeks. */
+  landmarkTileChanged(previous: Partial<LandmarkTile> | undefined, next: LandmarkTile): void {
+    this.landmarkPeek?.landmarkTileChanged(previous, next);
+  }
+
+  landmarkPeekStats(): LandmarkPeekStats | undefined {
+    return this.landmarkPeek?.stats();
   }
 
   /** Pass-through — see VisibilityCoverageCache.reasonsForTile. */

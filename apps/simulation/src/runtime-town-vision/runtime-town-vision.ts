@@ -48,6 +48,8 @@ export type TownVisionCoverageDeps = {
   coverage: {
     setTownVisionBonus: (sourceId: string, x: number, y: number, bonusRadius: number, callbacks?: VisibilityTransitionCallbacks) => void;
     removeTownVisionBonus: (sourceId: string, x: number, y: number, callbacks?: VisibilityTransitionCallbacks) => void;
+    /** Landmark peek (landmark-peek/landmark-peek.ts); optional so ring-only test doubles can omit it. */
+    landmarkTileChanged?: (previous: DomainTileState | undefined, next: DomainTileState) => void;
   };
   callbacks?: VisibilityTransitionCallbacks;
 };
@@ -58,12 +60,17 @@ export const seedTownVisionBonus = (deps: TownVisionCoverageDeps, tile: DomainTi
   deps.coverage.setTownVisionBonus(tile.ownerId, tile.x, tile.y, townVisionBonusRadiusFor(deps.players, tile.ownerId, isSettledAfcTile(tile)), deps.callbacks);
 };
 
-/** Reconcile the ring when a tile's town/AFC status or owner changes. */
+/**
+ * Reconcile the ring when a tile's town/AFC status or owner changes, and the
+ * landmark peek when a town, dock or AFC appears or disappears. Both main tile
+ * write paths (runtime.ts replaceTileState, the progression context) call this.
+ */
 export const reconcileTownVisionBonus = (
   deps: TownVisionCoverageDeps,
   previous: DomainTileState | undefined,
   next: DomainTileState
 ): void => {
+  deps.coverage.landmarkTileChanged?.(previous, next);
   const prevOwner = previous?.ownerId;
   const nextOwner = next.ownerId;
   const prevProjects = projectsTownRing(previous);

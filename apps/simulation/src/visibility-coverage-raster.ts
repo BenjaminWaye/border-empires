@@ -11,6 +11,17 @@ import { parseVisibilityTileKey as parseTileKey } from "./visibility-tile-key.js
 
 const EMPTY_REASONS: ReadonlySet<string> = new Set();
 
+/**
+ * Watches a small set of cells for their refcount crossing 1↔2 (the edge
+ * that matters once a cell holds one landmark-peek refcount, see
+ * landmark-peek/landmark-peek.ts). Only consulted when the new count is 2
+ * (or 1 after a decrement), so the hot path costs one integer compare.
+ */
+export interface SecondRefcountWatch {
+  readonly keys: ReadonlySet<string>;
+  onSecondRefcountEdge(viewerId: string, tileKey: string, entered: boolean): void;
+}
+
 export class VisibilityCoverageCache {
   private readonly coverage = new Map<string, Map<string, number>>();
   // viewerId -> tileKey -> reason -> refcount. Populated in lockstep with
@@ -32,19 +43,27 @@ export class VisibilityCoverageCache {
   // only two places a cell's coverage crosses zero. Feeds the Planetary
   // Defense camp awake counts (planetary-defense-camps/camp-awake-tracker.ts).
   private readonly onCoverageEdge: ((viewerId: string, tileKey: string, entered: boolean) => void) | undefined;
+  private readonly secondRefcountWatch: SecondRefcountWatch | undefined;
 
   constructor(
     worldWidth: number,
     worldHeight: number,
     footprintTable?: VisionFootprintTable,
     onFirstSeen?: (viewerId: string, tileKey: string) => void,
-    onCoverageEdge?: (viewerId: string, tileKey: string, entered: boolean) => void
+    onCoverageEdge?: (viewerId: string, tileKey: string, entered: boolean) => void,
+    secondRefcountWatch?: SecondRefcountWatch
   ) {
     this.worldWidth = worldWidth;
     this.worldHeight = worldHeight;
     this.footprintTable = footprintTable;
     this.onFirstSeen = onFirstSeen;
     this.onCoverageEdge = onCoverageEdge;
+    this.secondRefcountWatch = secondRefcountWatch;
+  }
+
+  /** The cell's coverage refcount for `viewerId` (0 when not covered). */
+  coverageCount(viewerId: string, tileKey: string): number {
+    return this.coverage.get(viewerId)?.get(tileKey) ?? 0;
   }
 
   isVisible(viewerId: string, tileKey: string): boolean {
@@ -148,6 +167,7 @@ export class VisibilityCoverageCache {
     const next = (map.get(key) ?? 0) + 1;
     map.set(key, next);
     if (reason) this.reasons.add(viewerId, key, reason);
+    if (next === 2 && this.secondRefcountWatch?.keys.has(key)) this.secondRefcountWatch.onSecondRefcountEdge(viewerId, key, true);
     if (next !== 1) return;
     this.onFirstSeen?.(viewerId, key);
     this.onCoverageEdge?.(viewerId, key, true);
@@ -163,6 +183,7 @@ export class VisibilityCoverageCache {
       if (onLeave) onLeave(viewerId, key);
     } else {
       map.set(key, next);
+      if (next === 1 && this.secondRefcountWatch?.keys.has(key)) this.secondRefcountWatch.onSecondRefcountEdge(viewerId, key, false);
     }
   }
 
