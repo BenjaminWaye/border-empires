@@ -21,6 +21,13 @@ describe("targetFortPerimeterVariantFor", () => {
     expect(targetFortPerimeterVariantFor(ctxFor([fortTile(10, 10), target]), target, "p1")).toBe("FORT");
   });
 
+  it("reaches two tiles out for a Fort, not three", () => {
+    const near = tile(12, 8);
+    const far = tile(13, 10);
+    expect(targetFortPerimeterVariantFor(ctxFor([fortTile(10, 10), near, far]), near, "p1")).toBe("FORT");
+    expect(targetFortPerimeterVariantFor(ctxFor([fortTile(10, 10), near, far]), far, "p1")).toBeUndefined();
+  });
+
   it("ignores dormant forts and forts held under capture", () => {
     const target = tile(11, 10);
     expect(targetFortPerimeterVariantFor(ctxFor([fortTile(10, 10), target], ["10,10"]), target, "p1")).toBeUndefined();

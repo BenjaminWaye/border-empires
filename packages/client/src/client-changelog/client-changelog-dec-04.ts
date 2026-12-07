@@ -362,6 +362,13 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: ["Aether Bridge now crosses up to 10 sea tiles (was 4)"]
   },
   {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596170966,
+    title: "Forts guard two tiles out",
+    why: "A Fort's perimeter only reached its 8 neighbours, while a Titanium Bastion's reached two tiles out.",
+    changes: ["A Fort's perimeter now reaches two tiles out, like a Titanium Bastion, with the same strength as before; Palisades still cover only their neighbours"]
+  },
+  {
     introducedIn: "2026.12.07",
     createdAt: 1796629786963,
     title: "Groundwork for the shop",
