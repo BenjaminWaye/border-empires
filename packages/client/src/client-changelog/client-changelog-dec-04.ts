@@ -360,5 +360,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Aether Bridge reaches 10 sea tiles",
     why: "Bridges could cross only 4 tiles of sea, too short for most straits between islands.",
     changes: ["Aether Bridge now crosses up to 10 sea tiles (was 4)"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796629786963,
+    title: "Groundwork for the shop",
+    why: "Claim the title of Count will be sold in a small web shop. Nothing is on sale yet.",
+    changes: [
+      "A Shop button under Settings, Account lists Claim the title of Count with its price and what it contains, on the web only",
+      "Buying asks for two separate ticks, then pays on Stripe's page; the item is added once the confirmation email is sent",
+      "The shop is off in every build until sales open"
+    ]
   }
 ];

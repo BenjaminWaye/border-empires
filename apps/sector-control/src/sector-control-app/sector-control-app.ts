@@ -13,6 +13,7 @@ import type { HostedResultsStore } from "../hosting-results/hosted-results.js";
 import type { HostingEmailOutbox } from "../hosting-email/hosting-email-outbox.js";
 import { createHostingMailer, type HostingTermsAttachment } from "../hosting-email/hosting-mailer.js";
 import type { HostingEmailTransport } from "../hosting-email/resend-email-transport.js";
+import { wireCosmeticShop, type CosmeticShopOptions } from "../cosmetic-shop/wire-cosmetic-shop.js";
 import { createHostingReconciler } from "../hosting-service/hosting-reconciler.js";
 import { createHostingService, type HostingAccount } from "../hosting-service/hosting-service.js";
 import type { HostingStore } from "../hosting-store/hosting-store.js";
@@ -44,6 +45,8 @@ export type SectorControlAppOptions = {
   email?: { outbox: HostingEmailOutbox; transport?: HostingEmailTransport; terms?: HostingTermsAttachment; appUrl: string };
   /** Credits open sectors' crownings to the main galaxy after each reconciler pass (galaxy-credit/). */
   galaxyCredit?: { url: string; log: GalaxyCreditLog; post?: GalaxyCreditPost };
+  /** The web shop for cosmetics (plan step 8e). Needs `email`: a cosmetic is handed over only after its confirmation is sent. */
+  cosmeticShop?: CosmeticShopOptions;
   now?: () => number;
   logger?: boolean;
 };
@@ -105,12 +108,20 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
       : {})
   });
 
+  const cosmetics = options.cosmeticShop && options.email
+    ? wireCosmeticShop(app, {
+      options: options.cosmeticShop, hosting: options.store, outbox: options.email.outbox, appUrl: options.email.appUrl,
+      salesEnabled: options.config.salesEnabled, alert, now, newId: randomId, verifyIdToken: options.verifyIdToken,
+      ...(mailer ? { rememberAddress: (account: HostingAccount) => { mailer.rememberAddress(account); } } : {})
+    })
+    : undefined;
   // The client is served from the play origin and calls this API on the API origin with a bearer token (no cookies).
   addCorsHeaders(app);
   registerHostingRoutes(app, {
     service,
     verifyIdToken: options.verifyIdToken,
     parsePaymentWebhook: options.parsePaymentWebhook,
+    ...(cosmetics ? { handleCosmeticPaymentEvent: (event) => cosmetics.shop.handlePaymentEvent(event) } : {}),
     onWebhookRejected: () => { app.log.warn("hosting payment webhook rejected: signature did not verify"); }
   });
   registerSectorListingRoutes(app, listing, () => galaxyStarsView(options.store));
@@ -141,6 +152,9 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
     try {
       await reconciler.runOnce();
       await galaxyCreditor?.runOnce();
+      // After the hosting pass, which sends the outbox: a cosmetic whose confirmation just went out is handed over now.
+      const shopPass = await cosmetics?.runOnce();
+      if (shopPass && (shopPass.delivered + shopPass.refunded + shopPass.revoked + shopPass.settled + shopPass.failures) > 0) app.log.info({ cosmeticShop: shopPass }, "cosmetic shop pass");
     } catch (error) {
       app.log.error({ err: error }, "hosting reconciler pass failed");
     } finally {

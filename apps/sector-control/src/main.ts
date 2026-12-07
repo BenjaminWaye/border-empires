@@ -10,6 +10,10 @@ import { termsAttachment, type HostingTermsAttachment } from "./hosting-email/ho
 import { createResendEmailTransport } from "./hosting-email/resend-email-transport.js";
 import { SqliteHostedResultsStore } from "./hosting-results/hosted-results.js";
 import { SqliteHostingStore } from "./hosting-store/sqlite-hosting-store.js";
+import { SqliteCosmeticOrderStore } from "./cosmetic-shop/cosmetic-order-store.js";
+import { createGatewayCosmeticGrants } from "./cosmetic-shop/cosmetic-shop-providers.js";
+import { FakeCosmeticPaymentProvider } from "./cosmetic-shop/fake-cosmetic-payment.js";
+import { createStripeCosmeticCheckout } from "./providers/stripe/stripe-cosmetic-checkout.js";
 import { assertSectorTicketKey } from "./sector-ticket/sector-ticket-signer.js";
 import { FakePaymentProvider } from "./providers/fake-providers.js";
 import { serverProviderFromEnv } from "./providers/server-provider-from-env.js";
@@ -31,6 +35,8 @@ const outbox = new SqliteHostingEmailOutbox(db);
 outbox.applySchema();
 const results = new SqliteHostedResultsStore(db);
 results.applySchema();
+const cosmeticOrders = new SqliteCosmeticOrderStore(db);
+cosmeticOrders.applySchema();
 const galaxyCreditLog = new SqliteGalaxyCreditLog(db);
 galaxyCreditLog.applySchema();
 
@@ -66,10 +72,18 @@ if (stripe) await assertStripeTestMode(stripe);
 const payment = stripe && env.payment.kind === "stripe-test"
   ? {
       provider: createStripePaymentProvider(stripe, { returnOrigin: env.payment.returnOrigin, taxCode: env.payment.taxCode }),
-      parseWebhook: createStripeWebhookParser({ api: stripe, webhookSecret: env.payment.webhookSecret })
+      parseWebhook: createStripeWebhookParser({ api: stripe, webhookSecret: env.payment.webhookSecret }),
+      cosmetics: createStripeCosmeticCheckout(stripe, { returnOrigin: env.payment.returnOrigin, taxCode: env.payment.taxCode })
     }
   // The fake has no signature that could verify: every webhook is refused.
-  : { provider: new FakePaymentProvider(), parseWebhook: async () => undefined };
+  : { provider: new FakePaymentProvider(), parseWebhook: async () => undefined, cosmetics: new FakeCosmeticPaymentProvider() };
+
+/** Local runs only (HOSTING_EMAIL_LOG=1): the email is logged and counts as sent. */
+const logOnlyTransport = {
+  send: async (message: { to: string; subject: string; text: string }): Promise<void> => {
+    console.log(JSON.stringify({ hostingEmailLogged: { to: message.to, subject: message.subject, text: message.text } }));
+  }
+};
 
 const control = createSectorControlApp({
   store,
@@ -88,6 +102,11 @@ const control = createSectorControlApp({
   },
   parsePaymentWebhook: payment.parseWebhook,
   results,
+  cosmeticShop: {
+    orders: cosmeticOrders,
+    payment: payment.cosmetics,
+    ...(env.shopGateway ? { gateway: createGatewayCosmeticGrants({ gatewayUrl: env.shopGateway.url, adminToken: env.shopGateway.adminToken }) } : {})
+  },
   ...(env.galaxyCreditUrl ? { galaxyCredit: { url: env.galaxyCreditUrl, log: galaxyCreditLog } } : {}),
   email: {
     outbox,
@@ -95,7 +114,7 @@ const control = createSectorControlApp({
     ...(terms ? { terms } : {}),
     ...(env.email.resendApiKey
       ? { transport: createResendEmailTransport({ apiKey: env.email.resendApiKey, from: env.email.from, ...(env.email.replyTo ? { replyTo: env.email.replyTo } : {}) }) }
-      : {})
+      : env.emailLogOnly ? { transport: logOnlyTransport } : {})
   }
 });
 
