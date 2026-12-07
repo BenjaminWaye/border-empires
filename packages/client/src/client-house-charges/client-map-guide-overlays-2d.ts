@@ -1,6 +1,6 @@
 // 2D canvas map guidance, drawn once per frame on the 2D renderer only (the
-// true-3D counterpart is client-map-3d-map-guide-overlay.ts): the shaded
-// area of a focused House Charge, its dotted rough circles and link
+// true-3D counterpart is client-map-3d-map-guide-overlay.ts): the outlined
+// and marked area of a focused House Charge, its dotted rough circles and link
 // (client-house-charges-search-guide.ts), then the guide ring markers for both
 // the onboarding guide, the focused charge (client-house-charges-map.ts) and a
 // clicked scout find (client-scout-finding-highlight.ts).
@@ -11,25 +11,25 @@ import { chargeTintStyle, houseChargeAreaEdges, houseChargeTintTiles, type Charg
 import { houseChargeSearchGuide } from "./client-house-charges-search-guide.js";
 import { mapGuideRingTiles } from "./client-map-guide-ring-tiles.js";
 
-export const CHARGE_TINT_GARRISONED = "rgba(95, 211, 106, 0.5)";
-/** Own frontier still to garrison: a dark wash plus pale diagonal hatching, so they read by pattern on sand, grass or snow alike. */
-export const CHARGE_TINT_OPEN = "rgba(18, 14, 8, 0.3)";
-/** Land the player doesn't hold yet: a fainter wash with a few dim dots instead of hatching. */
-export const CHARGE_TINT_UNOWNED = "rgba(18, 14, 8, 0.18)";
-export const CHARGE_UNOWNED_DOT = "rgba(255, 232, 170, 0.55)";
-/** Dots per side of an unowned tile, and their radius as a share of one tile. */
-export const CHARGE_UNOWNED_DOTS_PER_SIDE = 2;
-export const CHARGE_UNOWNED_DOT_RADIUS = 0.08;
+/**
+ * Charge-area tiles other than a Three Metropolises landmass get one small marker at the tile's centre instead of a
+ * shaded square (owner 2026-12-06: per-tile hatched and dotted squares looked broken, and in true-3D they sank into
+ * hills). Shared by both renderers; radii are half-diagonals as a share of one tile.
+ * Garrisoned: a filled green diamond. Own ungarrisoned frontier (the tiles to act on): a hollow gold diamond.
+ * Both sit on a dark diamond so they read on sand, grass or snow. Land the player doesn't hold: a faint dot.
+ */
+export const CHARGE_MARKER_SHADOW = "rgba(18, 14, 8, 0.55)";
+export const CHARGE_MARKER_SHADOW_RADIUS = 0.24;
+export const CHARGE_MARKER_GARRISONED = "#5fd36a";
+export const CHARGE_MARKER_GARRISONED_RADIUS = 0.15;
+export const CHARGE_MARKER_OPEN = "#f0cf82";
+export const CHARGE_MARKER_OPEN_OUTER_RADIUS = 0.2;
+export const CHARGE_MARKER_OPEN_INNER_RADIUS = 0.11;
+export const CHARGE_MARKER_UNOWNED = "rgba(255, 232, 170, 0.6)";
+export const CHARGE_MARKER_UNOWNED_RADIUS = 0.07;
 
 /** A Three Metropolises landmass: a light gold wash, only to show where it is. */
 export const CHARGE_TINT_PLAIN = "rgba(240, 207, 130, 0.28)";
-export const CHARGE_HATCH = "rgba(255, 232, 170, 0.9)";
-const CHARGE_TINT_BY_STYLE: Record<ChargeTintStyle, string> = {
-  plain: CHARGE_TINT_PLAIN,
-  garrisoned: CHARGE_TINT_GARRISONED,
-  ownOpen: CHARGE_TINT_OPEN,
-  unowned: CHARGE_TINT_UNOWNED
-};
 export const CHARGE_OUTLINE = "rgba(240, 207, 130, 0.95)";
 /** Rough search circles: gold dots, the area outline's colour. The link between two towns: smaller pale dots. */
 export const CHARGE_RING_DOT = CHARGE_OUTLINE;
@@ -38,35 +38,40 @@ export const CHARGE_LINK_DOT = "rgba(255, 244, 214, 0.9)";
 export const CHARGE_RING_DOT_RADIUS = 0.16;
 export const CHARGE_LINK_DOT_RADIUS = 0.12;
 
-const drawHatch = (ctx: CanvasRenderingContext2D, left: number, top: number, size: number): void => {
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(left, top, size, size);
-  ctx.clip();
-  ctx.strokeStyle = CHARGE_HATCH;
-  ctx.lineWidth = Math.max(1, size * 0.08);
-  ctx.beginPath();
-  for (let offset = -size; offset < size; offset += size / 3) {
-    ctx.moveTo(left + offset, top + size);
-    ctx.lineTo(left + offset + size, top);
-  }
-  ctx.stroke();
-  ctx.restore();
+const traceDiamond = (ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number): void => {
+  ctx.moveTo(sx, sy - r);
+  ctx.lineTo(sx + r, sy);
+  ctx.lineTo(sx, sy + r);
+  ctx.lineTo(sx - r, sy);
+  ctx.closePath();
 };
 
-const drawUnownedDots = (ctx: CanvasRenderingContext2D, left: number, top: number, size: number): void => {
-  ctx.fillStyle = CHARGE_UNOWNED_DOT;
-  ctx.beginPath();
-  const r = Math.max(1, size * CHARGE_UNOWNED_DOT_RADIUS);
-  for (let row = 0; row < CHARGE_UNOWNED_DOTS_PER_SIDE; row += 1) {
-    for (let col = 0; col < CHARGE_UNOWNED_DOTS_PER_SIDE; col += 1) {
-      const cx = left + ((col + 0.5) / CHARGE_UNOWNED_DOTS_PER_SIDE) * size;
-      const cy = top + ((row + 0.5) / CHARGE_UNOWNED_DOTS_PER_SIDE) * size;
-      ctx.moveTo(cx + r, cy);
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    }
+/** One centre marker per charge-area tile (see CHARGE_MARKER_SHADOW). */
+const drawAreaMarker = (ctx: CanvasRenderingContext2D, style: Exclude<ChargeTintStyle, "plain">, sx: number, sy: number, size: number): void => {
+  if (style === "unowned") {
+    const r = Math.max(1, size * CHARGE_MARKER_UNOWNED_RADIUS);
+    ctx.fillStyle = CHARGE_MARKER_UNOWNED;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+    return;
   }
+  ctx.fillStyle = CHARGE_MARKER_SHADOW;
+  ctx.beginPath();
+  traceDiamond(ctx, sx, sy, Math.max(2, size * CHARGE_MARKER_SHADOW_RADIUS));
   ctx.fill();
+  if (style === "garrisoned") {
+    ctx.fillStyle = CHARGE_MARKER_GARRISONED;
+    ctx.beginPath();
+    traceDiamond(ctx, sx, sy, Math.max(1.5, size * CHARGE_MARKER_GARRISONED_RADIUS));
+    ctx.fill();
+    return;
+  }
+  ctx.strokeStyle = CHARGE_MARKER_OPEN;
+  ctx.lineWidth = Math.max(1, size * (CHARGE_MARKER_OPEN_OUTER_RADIUS - CHARGE_MARKER_OPEN_INNER_RADIUS));
+  ctx.beginPath();
+  traceDiamond(ctx, sx, sy, Math.max(1.5, size * (CHARGE_MARKER_OPEN_OUTER_RADIUS + CHARGE_MARKER_OPEN_INNER_RADIUS) / 2));
+  ctx.stroke();
 };
 
 const drawDots = (deps: MapGuideOverlays2dDeps, dots: readonly ChargeMapPoint[], color: string, radius: number): void => {
@@ -103,12 +108,11 @@ export const drawMapGuideOverlays = (
     for (const tile of tint) {
       const { sx, sy } = deps.worldToScreen(tile.x, tile.y, size, deps.halfW, deps.halfH);
       const style = chargeTintStyle(tile);
-      ctx.fillStyle = CHARGE_TINT_BY_STYLE[style];
+      if (style !== "plain") continue;
+      ctx.fillStyle = CHARGE_TINT_PLAIN;
       ctx.fillRect(sx - size / 2, sy - size / 2, size, size);
-      if (style === "ownOpen") drawHatch(ctx, sx - size / 2, sy - size / 2, size);
-      else if (style === "unowned") drawUnownedDots(ctx, sx - size / 2, sy - size / 2, size);
     }
-    // Gold outline around the whole area, so its extent reads even where garrisoned green meets grass.
+    // Gold outline around the whole area: with only centre markers inside, it is what shows the area's extent.
     ctx.strokeStyle = CHARGE_OUTLINE;
     ctx.lineWidth = Math.max(2, size * 0.12);
     ctx.beginPath();
@@ -120,6 +124,12 @@ export const drawMapGuideOverlays = (
       ctx.lineTo(sx + x2, sy + y2);
     }
     ctx.stroke();
+    for (const tile of tint) {
+      const style = chargeTintStyle(tile);
+      if (style === "plain") continue;
+      const { sx, sy } = deps.worldToScreen(tile.x, tile.y, size, deps.halfW, deps.halfH);
+      drawAreaMarker(ctx, style, sx, sy, size);
+    }
     ctx.restore();
   }
   const guide = houseChargeSearchGuide(state, WORLD_WIDTH, WORLD_HEIGHT);

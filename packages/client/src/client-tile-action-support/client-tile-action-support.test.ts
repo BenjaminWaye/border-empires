@@ -57,7 +57,7 @@ describe("splitTileActionsIntoTabs", () => {
       {
         id: "aether_bridge",
         label: "Aether Bridge",
-        cost: "30 CRYSTAL • crosses up to 4 sea tiles",
+        cost: "30 CRYSTAL • crosses up to 10 sea tiles",
         disabled: false
       }
     ];

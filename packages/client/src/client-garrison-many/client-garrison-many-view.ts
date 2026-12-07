@@ -9,7 +9,7 @@ const escape = (value: string): string => value.replace(/[&<>"']/g, (char) => ({
 export const garrisonManyHtml = (selected: number, plan: GarrisonManyPlan, note: string, inCharge?: number): string => {
   const message = plan.blocked && selected > 0 ? plan.blocked : note || plan.blocked;
   const costs = `${plan.manpower} manpower${plan.coin ? ` · ${plan.coin} coin` : ""}`;
-  const charge = inCharge === undefined ? "" : `<p class="garrison-many-charge">Shaded tiles count for your charge · ${inCharge} selected</p>`;
+  const charge = inCharge === undefined ? "" : `<p class="garrison-many-charge">Marked tiles count for your charge · ${inCharge} selected</p>`;
   return `<header><strong>Garrison Many</strong><span>${selected} selected · ${costs}</span></header>
     <div class="garrison-many-content">
       <p>Tap tiles to select or deselect.</p>${charge}

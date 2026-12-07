@@ -1,14 +1,17 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, DynamicDrawUsage, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, MeshBasicMaterial, PlaneGeometry, Scene } from "three";
+import { BufferGeometry, CircleGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, RingGeometry, Scene } from "three";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { MAX_TINT_TILES, chargeTintStyle, houseChargeAreaEdges, houseChargeTintTiles, type ChargeMapPoint, type ChargeTintStyle } from "./client-house-charges/client-house-charges-map.js";
 import { houseChargeSearchGuide } from "./client-house-charges/client-house-charges-search-guide.js";
 import {
   CHARGE_LINK_DOT_RADIUS,
-  CHARGE_RING_DOT_RADIUS,
-  CHARGE_TINT_UNOWNED,
-  CHARGE_UNOWNED_DOT,
-  CHARGE_UNOWNED_DOT_RADIUS,
-  CHARGE_UNOWNED_DOTS_PER_SIDE
+  CHARGE_MARKER_GARRISONED,
+  CHARGE_MARKER_GARRISONED_RADIUS,
+  CHARGE_MARKER_OPEN,
+  CHARGE_MARKER_OPEN_INNER_RADIUS,
+  CHARGE_MARKER_OPEN_OUTER_RADIUS,
+  CHARGE_MARKER_SHADOW_RADIUS,
+  CHARGE_MARKER_UNOWNED_RADIUS,
+  CHARGE_RING_DOT_RADIUS
 } from "./client-house-charges/client-map-guide-overlays-2d.js";
 import { createOnboardingChecklistHighlightOverlay, type OnboardingChecklistHighlightTile } from "./client-map-3d-onboarding-checklist-highlight.js";
 import { RENDER_ORDER } from "./client-map-3d-render-order.js";
@@ -19,71 +22,38 @@ import type { ClientState } from "./client-state/client-state.js";
 // the onboarding guide's ring markers plus a focused House Charge's and a clicked scout find's markers
 // (one ring overlay, client-map-3d-onboarding-checklist-highlight.ts), the
 // charge's dotted rough circles and link (client-house-charges-search-guide.ts)
-// and its shaded area, drawn as flat tiles on the ground at each tile's real
-// scene position (client-house-charges/client-house-charges-map.ts decides what).
+// and its area: a gold outline plus one small marker per tile (a Three Metropolises
+// landmass keeps a flat gold wash), at each tile's real scene position
+// (client-house-charges/client-house-charges-map.ts decides what).
 
 /** Dots per guide mesh: a few rough circles of ~75 dots, or one wide landmass circle, plus slack. */
 const MAX_GUIDE_DOTS = 1_024;
 const TINT_SIZE = 0.94;
+const CORNER_TILES: ReadonlyArray<readonly [number, number]> = [[-1, -1], [0, -1], [-1, 0], [0, 0]];
+const wrap = (value: number, size: number): number => ((value % size) + size) % size;
+/** Width of the area outline band, in tiles: the 2D outline's share (size * 0.12), so it still shows when zoomed out to fit an area. */
+const OUTLINE_WIDTH = 0.12;
 
-/**
- * Pale diagonal stripes on a dark wash for the player's own ungarrisoned tiles, matching the
- * 2D hatch (client-map-guide-overlays-2d.ts) so they read by pattern on sand,
- * grass or snow. Without a 2D canvas context (tests) the plain wash is used.
- */
-const createHatchTexture = (): CanvasTexture | undefined => {
-  if (typeof document === "undefined") return undefined;
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return undefined;
-  ctx.fillStyle = "rgba(18, 14, 8, 0.45)";
-  ctx.fillRect(0, 0, 64, 64);
-  ctx.strokeStyle = "rgba(255, 232, 170, 0.95)";
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  for (let offset = -64; offset < 64; offset += 22) {
-    ctx.moveTo(offset, 64);
-    ctx.lineTo(offset + 64, 0);
-  }
-  ctx.stroke();
-  return new CanvasTexture(canvas);
-};
-
-/** Land the player doesn't hold: the 2D fainter wash with sparse dim dots (drawUnownedDots), not the hatching. */
-const createUnownedTexture = (): CanvasTexture | undefined => {
-  if (typeof document === "undefined") return undefined;
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return undefined;
-  ctx.fillStyle = CHARGE_TINT_UNOWNED;
-  ctx.fillRect(0, 0, 64, 64);
-  ctx.fillStyle = CHARGE_UNOWNED_DOT;
-  ctx.beginPath();
-  const r = 64 * CHARGE_UNOWNED_DOT_RADIUS;
-  for (let row = 0; row < CHARGE_UNOWNED_DOTS_PER_SIDE; row += 1) {
-    for (let col = 0; col < CHARGE_UNOWNED_DOTS_PER_SIDE; col += 1) {
-      const cx = ((col + 0.5) / CHARGE_UNOWNED_DOTS_PER_SIDE) * 64;
-      const cy = ((row + 0.5) / CHARGE_UNOWNED_DOTS_PER_SIDE) * 64;
-      ctx.moveTo(cx + r, cy);
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    }
-  }
-  ctx.fill();
-  return new CanvasTexture(canvas);
-};
-
-const createTintMesh = (geometry: PlaneGeometry, material: MeshBasicMaterial, name: string): InstancedMesh => {
-  const mesh = new InstancedMesh(geometry, material, MAX_TINT_TILES);
+const createTintMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, name: string, renderOrder: number = RENDER_ORDER.houseChargeAreaTint, capacity = MAX_TINT_TILES): InstancedMesh => {
+  const mesh = new InstancedMesh(geometry, material, capacity);
   mesh.name = name;
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.count = 0;
   mesh.frustumCulled = false;
-  mesh.renderOrder = RENDER_ORDER.houseChargeAreaTint;
+  mesh.renderOrder = renderOrder;
   return mesh;
+};
+
+/**
+ * A tile-centre marker (CHARGE_MARKER_* in the 2D overlay). Like the guide dots they skip the depth test:
+ * a flat square per tile sank into hills and broke up into patches (owner 2026-12-06).
+ */
+const markerMaterial = (color: string, opacity: number): MeshBasicMaterial =>
+  new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity, depthWrite: false, depthTest: false });
+
+const flat = <T extends BufferGeometry>(geometry: T): T => {
+  geometry.rotateX(-Math.PI * 0.5);
+  return geometry;
 };
 
 /** Dots sit at fractional positions with the nearest tile's height, so they skip the depth test rather than sink into hills between tiles. */
@@ -108,7 +78,12 @@ export type MapGuideScenePoint = OnboardingChecklistHighlightTile;
 export type MapGuideState = Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">>;
 
 export type MapGuideOverlay = {
-  readonly sync: (state: MapGuideState, toScene: (x: number, y: number) => MapGuideScenePoint, nowMs: number) => void;
+  /**
+   * `cornerSurfaceY` gives the terrain height at tile corner (x, y) (corner (i, j) is the top-left of tile (i, j); any
+   * integer, wrapped by the caller), so the outline lies on the real tile edges. Without it, the mean of the four tiles'
+   * `surfaceY` around the corner is used.
+   */
+  readonly sync: (state: MapGuideState, toScene: (x: number, y: number) => MapGuideScenePoint, nowMs: number, cornerSurfaceY?: (x: number, y: number) => number) => void;
   readonly dispose: () => void;
 };
 
@@ -116,35 +91,44 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
   const rings = createOnboardingChecklistHighlightOverlay(scene);
   const geometry = new PlaneGeometry(TINT_SIZE, TINT_SIZE);
   geometry.rotateX(-Math.PI * 0.5);
-  const hatch = createHatchTexture();
-  const garrisonedMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#5fd36a", transparent: true, opacity: 0.5, depthWrite: false });
-  const openMaterial = new MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, ...(hatch ? { map: hatch } : { color: "#120e08", opacity: 0.3 }) });
-  const garrisoned = createTintMesh(geometry, garrisonedMaterial, "house-charge-area-garrisoned");
-  const open = createTintMesh(geometry, openMaterial, "house-charge-area-open");
-  const unownedTexture = createUnownedTexture();
-  const unownedMaterial = new MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, ...(unownedTexture ? { map: unownedTexture } : { color: "#120e08", opacity: 0.18 }) });
-  const unowned = createTintMesh(geometry, unownedMaterial, "house-charge-area-unowned");
+  // Four-segment circles and rings are diamonds, matching the 2D markers.
+  const shadowGeometry = flat(new CircleGeometry(CHARGE_MARKER_SHADOW_RADIUS, 4));
+  const garrisonedGeometry = flat(new CircleGeometry(CHARGE_MARKER_GARRISONED_RADIUS, 4));
+  const openGeometry = flat(new RingGeometry(CHARGE_MARKER_OPEN_INNER_RADIUS, CHARGE_MARKER_OPEN_OUTER_RADIUS, 4));
+  const unownedGeometry = flat(new CircleGeometry(CHARGE_MARKER_UNOWNED_RADIUS, 10));
+  const shadowMaterial = markerMaterial("#120e08", 0.55);
+  const garrisonedMaterial = markerMaterial(CHARGE_MARKER_GARRISONED, 1);
+  const openMaterial = markerMaterial(CHARGE_MARKER_OPEN, 1);
+  const unownedMaterial = markerMaterial("#ffe8aa", 0.6);
+  const shadow = createTintMesh(shadowGeometry, shadowMaterial, "house-charge-area-marker-shadow", RENDER_ORDER.houseChargeAreaMarker);
+  const garrisoned = createTintMesh(garrisonedGeometry, garrisonedMaterial, "house-charge-area-garrisoned", RENDER_ORDER.houseChargeAreaMarker + 0.01);
+  const open = createTintMesh(openGeometry, openMaterial, "house-charge-area-open", RENDER_ORDER.houseChargeAreaMarker + 0.01);
+  const unowned = createTintMesh(unownedGeometry, unownedMaterial, "house-charge-area-unowned", RENDER_ORDER.houseChargeAreaMarker + 0.01);
   // A Three Metropolises landmass: the 2D CHARGE_TINT_PLAIN gold wash, no hatching.
   const plainMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#f0cf82", transparent: true, opacity: 0.28, depthWrite: false });
   const plain = createTintMesh(geometry, plainMaterial, "house-charge-area-plain");
-  // Gold outline around the shaded area, the 2D overlay's CHARGE_OUTLINE.
-  // One preallocated buffer (every shaded tile's four sides at most), refilled in place each frame:
-  // replacing the attribute per frame would leave a GPU buffer behind every time.
-  const outlinePositions = new BufferAttribute(new Float32Array(MAX_TINT_TILES * 4 * 6), 3);
-  outlinePositions.setUsage(DynamicDrawUsage);
-  const outlineGeometry = new BufferGeometry();
-  outlineGeometry.setAttribute("position", outlinePositions);
-  outlineGeometry.setDrawRange(0, 0);
-  const outlineMaterial = new LineBasicMaterial({ color: "#f0cf82", transparent: true, opacity: 0.95, depthWrite: false });
-  const outline = new LineSegments(outlineGeometry, outlineMaterial);
-  outline.name = "house-charge-area-outline";
-  outline.frustumCulled = false;
-  outline.renderOrder = RENDER_ORDER.houseChargeAreaOutline;
+  // Gold outline around the area, the 2D overlay's CHARGE_OUTLINE: one flat band per outer tile side (WebGL lines are
+  // always 1px, too thin to show the area's edge once the tiles inside carry only markers). Skips the depth test like
+  // the markers; each band runs a band-width past the side so corners close.
+  const outlineGeometry = flat(new PlaneGeometry(1 + OUTLINE_WIDTH, OUTLINE_WIDTH));
+  const outlineMaterial = markerMaterial(CHARGE_MARKER_OPEN, 0.9);
+  const outlineCapacity = MAX_TINT_TILES * 4;
+  const outlineMesh = createTintMesh(outlineGeometry, outlineMaterial, "house-charge-area-outline", RENDER_ORDER.houseChargeAreaOutline, outlineCapacity);
   const ringDots = createDotMesh(CHARGE_RING_DOT_RADIUS, "#f0cf82", "house-charge-search-ring");
   const linkDots = createDotMesh(CHARGE_LINK_DOT_RADIUS, "#fff4d6", "house-charge-search-link");
-  scene.add(garrisoned, open, unowned, plain, outline, ringDots, linkDots);
+  scene.add(shadow, garrisoned, open, unowned, plain, outlineMesh, ringDots, linkDots);
   const meshByStyle: Record<ChargeTintStyle, InstancedMesh> = { plain, garrisoned, ownOpen: open, unowned };
   const matrix = new Matrix4();
+  const rotation = new Matrix4();
+  const slope = new Matrix4();
+  const stretch = new Matrix4();
+  /** A tile corner's height, shared by the bands that meet there. */
+  const cornerHeight = (cornerX: number, cornerY: number, toScene: (x: number, y: number) => MapGuideScenePoint, cornerSurfaceY?: (x: number, y: number) => number): number => {
+    if (cornerSurfaceY) return cornerSurfaceY(cornerX, cornerY);
+    let sum = 0;
+    for (const [dx, dy] of CORNER_TILES) sum += toScene(wrap(cornerX + dx, WORLD_WIDTH), wrap(cornerY + dy, WORLD_HEIGHT)).surfaceY;
+    return sum / CORNER_TILES.length;
+  };
   /** Places dots at fractional tile positions: height from the nearest tile, x/z offset within it. */
   const placeDots = (mesh: InstancedMesh, dots: readonly ChargeMapPoint[], toScene: (x: number, y: number) => MapGuideScenePoint): void => {
     const count = Math.min(dots.length, MAX_GUIDE_DOTS);
@@ -161,41 +145,53 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
   };
 
   return {
-    sync: (state, toScene, nowMs) => {
+    sync: (state, toScene, nowMs, cornerSurfaceY) => {
       const guide = houseChargeSearchGuide(state, WORLD_WIDTH, WORLD_HEIGHT);
       placeDots(ringDots, guide.ringDots, toScene);
       placeDots(linkDots, guide.linkDots, toScene);
       const ringTiles = mapGuideRingTiles(state, Date.now());
       rings.sync(ringTiles.map((tile) => toScene(tile.x, tile.y)), nowMs);
       const counts: Record<ChargeTintStyle, number> = { garrisoned: 0, ownOpen: 0, unowned: 0, plain: 0 };
+      let shadows = 0;
       const tintTiles = houseChargeTintTiles(state);
-      const positions = outlinePositions.array as Float32Array;
-      let written = 0;
+      let edges = 0;
       for (const edge of houseChargeAreaEdges(tintTiles, WORLD_WIDTH, WORLD_HEIGHT)) {
-        if (written + 6 > positions.length) break;
+        if (edges >= outlineCapacity) break;
+        // Each band runs between two tile corners at the corners' shared height, so neighbouring bands meet on slopes.
+        // Corner (i, j) is the top-left of tile (i, j). After the quarter turn, an E/W band's local -x end lies south.
+        const vertical = edge.side === "E" || edge.side === "W";
+        const cx = edge.side === "E" ? edge.x + 1 : edge.x;
+        const cy = edge.side === "S" ? edge.y + 1 : edge.y;
+        const [startX, startY, endX, endY] = vertical ? [cx, cy + 1, cx, cy] : [cx, cy, cx + 1, cy];
+        const start = cornerHeight(startX, startY, toScene, cornerSurfaceY);
+        const end = cornerHeight(endX, endY, toScene, cornerSurfaceY);
         const point = toScene(edge.x, edge.y);
-        const lift = point.surfaceY + 0.01;
-        const [x1, z1, x2, z2] = edge.side === "N" ? [-0.5, -0.5, 0.5, -0.5] : edge.side === "S" ? [-0.5, 0.5, 0.5, 0.5] : edge.side === "E" ? [0.5, -0.5, 0.5, 0.5] : [-0.5, -0.5, -0.5, 0.5];
-        positions[written] = point.sceneX + x1;
-        positions[written + 1] = lift;
-        positions[written + 2] = point.sceneZ + z1;
-        positions[written + 3] = point.sceneX + x2;
-        positions[written + 4] = lift;
-        positions[written + 5] = point.sceneZ + z2;
-        written += 6;
+        const offset = edge.side === "N" || edge.side === "W" ? -0.5 : 0.5;
+        // Tilt the band's local +x end (east, or north once turned) up by the rise, stretched to keep its length.
+        const rise = end - start;
+        rotation.makeRotationY(vertical ? Math.PI * 0.5 : 0).multiply(slope.makeRotationZ(Math.atan2(rise, 1))).multiply(stretch.makeScale(Math.hypot(1, rise), 1, 1));
+        matrix.makeTranslation(point.sceneX + (vertical ? offset : 0), (start + end) / 2 + 0.02, point.sceneZ + (vertical ? 0 : offset)).multiply(rotation);
+        outlineMesh.setMatrixAt(edges, matrix);
+        edges += 1;
       }
-      outlineGeometry.setDrawRange(0, written / 3);
-      if (written > 0) outlinePositions.needsUpdate = true;
-      outline.visible = written > 0;
+      outlineMesh.count = edges;
+      if (edges > 0) outlineMesh.instanceMatrix.needsUpdate = true;
+      outlineMesh.visible = edges > 0;
       for (const tile of tintTiles) {
         const key = chargeTintStyle(tile);
         const mesh = meshByStyle[key];
         if (counts[key] >= MAX_TINT_TILES) continue;
         const point = toScene(tile.x, tile.y);
-        matrix.makeTranslation(point.sceneX, point.surfaceY, point.sceneZ);
+        matrix.makeTranslation(point.sceneX, point.surfaceY + (key === "plain" ? 0 : 0.02), point.sceneZ);
         mesh.setMatrixAt(counts[key], matrix);
         counts[key] += 1;
+        if (key === "garrisoned" || key === "ownOpen") {
+          shadow.setMatrixAt(shadows, matrix);
+          shadows += 1;
+        }
       }
+      shadow.count = shadows;
+      if (shadows > 0) shadow.instanceMatrix.needsUpdate = true;
       for (const key of Object.keys(meshByStyle) as ChargeTintStyle[]) {
         const mesh = meshByStyle[key];
         const count = counts[key];
@@ -205,18 +201,13 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
     },
     dispose: () => {
       rings.dispose();
-      scene.remove(garrisoned, open, unowned, plain, outline, ringDots, linkDots);
+      scene.remove(shadow, garrisoned, open, unowned, plain, outlineMesh, ringDots, linkDots);
       disposeDotMesh(ringDots);
       disposeDotMesh(linkDots);
-      geometry.dispose();
-      outlineGeometry.dispose();
-      outlineMaterial.dispose();
-      garrisonedMaterial.dispose();
-      openMaterial.dispose();
-      unownedMaterial.dispose();
-      unownedTexture?.dispose();
-      plainMaterial.dispose();
-      hatch?.dispose();
+      // InstancedMesh.dispose frees each mesh's instance buffers; the outline alone holds 16k matrices.
+      for (const mesh of [shadow, garrisoned, open, unowned, plain, outlineMesh]) mesh.dispose();
+      for (const disposable of [geometry, shadowGeometry, garrisonedGeometry, openGeometry, unownedGeometry, outlineGeometry]) disposable.dispose();
+      for (const material of [outlineMaterial, shadowMaterial, garrisonedMaterial, openMaterial, unownedMaterial, plainMaterial]) material.dispose();
     }
   };
 };

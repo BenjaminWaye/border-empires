@@ -122,7 +122,9 @@ own House messages and offers and the read markers on its threads, and private
 per-account rows. In a House message thread (`social_house_thread_entries`, a
 shared table whose rows the account authored are deleted, `OWN_ROWS_DELETED`)
 the other House keeps its own side against the replacement identifier, and its
-thread shows "a departed House". Shared world checkpoints, event logs, season summaries,
+thread shows "a departed House". House blocks and reports that name the account
+(`social_house_blocks`, `social_house_reports`, personal tables) are deleted whichever
+side it was on. Shared world checkpoints, event logs, season summaries,
 social relationships, diplomacy Chronicle history and galaxy history retain
 consistent **random replacement identifiers**, with account names and the
 account's offer notes removed. This preserves other players' world state without

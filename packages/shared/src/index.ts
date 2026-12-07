@@ -9,6 +9,7 @@ export * from "./diplomacy-terms/diplomacy-terms.js";
 export * from "./diplomacy-offer-notes/diplomacy-offer-notes.js";
 export * from "./house-threads/house-threads.js";
 export * from "./house-threads/house-thread-messages.js";
+export * from "./house-threads/house-safety.js";
 export * from "./diplomacy-terms/diplomacy-town-return.js";
 export * from "./truce-extension/truce-extension.js";
 export * from "./diplomacy-gift/diplomacy-gift.js";

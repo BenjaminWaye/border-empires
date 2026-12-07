@@ -336,5 +336,54 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "AI Houses use Orbital Drop Clearance",
     why: "AI Houses that picked Orbital Drop Clearance never called down their free AFC, so the upgrade did nothing for them.",
     changes: ["An AI House with the upgrade now calls down its free AFC on open, explored land just past its border"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596337668,
+    title: "Town plates: capture report gets its own icon",
+    why: "The tap-to-see capture report used the raised fist, which already means a recently captured town whose growth is paused.",
+    changes: ["An unread capture report on a town's plate is now a sealed scroll", "On a town's plate, the raised fist only marks a recently captured town whose growth is paused"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796593927710,
+    title: "Cleaner House Charge area on the map",
+    why: "Show on map covered a charge's area in hatched and dotted squares that broke into patches and sank into hills.",
+    changes: [
+      "Each tile in the area now gets one small marker: a gold diamond where you still need to garrison, a green diamond where you have, a faint dot on land you don't hold",
+      "The gold outline around the area stays visible over hills"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596358153,
+    title: "Aether Bridge reaches 10 sea tiles",
+    why: "Bridges could cross only 4 tiles of sea, too short for most straits between islands.",
+    changes: ["Aether Bridge now crosses up to 10 sea tiles (was 4)"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596170966,
+    title: "Forts guard two tiles out",
+    why: "A Fort's perimeter only reached its 8 neighbours, while a Titanium Bastion's reached two tiles out.",
+    changes: ["A Fort's perimeter now reaches two tiles out, like a Titanium Bastion, with the same strength as before; Palisades still cover only their neighbours"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796630879196,
+    title: "Fort descriptions show their perimeter",
+    why: "Fort and Bastion descriptions gave only the fort tile's own defense, not how far or how strongly they guard the tiles around them.",
+    changes: ["The Fortify tier picker and each fort's description show its perimeter strength and reach, e.g. Fort ×1.50, 2 tiles out"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796631231214,
+    title: "Block and report in House messages",
+    why: "A ruler who got abusive messages had no way to stop them or tell us.",
+    changes: [
+      "Block a House from its Messages tab: its messages are hidden from you and neither of you can message the other; Unblock undoes it",
+      "Report a House, or one of its messages with the ⚑ flag, as abusive, spam or other; reports go to us for review",
+      "Each thread shows the no-abuse rule with a link to the Terms"
+    ]
   }
 ];

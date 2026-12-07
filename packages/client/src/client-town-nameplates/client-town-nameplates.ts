@@ -63,13 +63,14 @@ const UNGARRISONED_TAG = "Not garrisoned", UNGARRISONED_TAG_W = 106;
 const UNFED_TAG = "Unfed", UNFED_TAG_W = 46, FIX_CHAR_W = 7, FIX_PAD_W = 22;
 const unfedFix = (plate: TownNameplate): string | undefined => (plate.status === "unfed" ? foodFixLabel() : undefined);
 // A capture after the first leaves a tappable mark instead of a full-screen card (client-town-capture-pending.ts).
-// It rides on what the plate already shows, so one town never carries two signals: an ungarrisoned town's tag becomes
-// the button ("Not garrisoned ›"), a recently-captured town's fist badge becomes it, any other town gets a fist badge.
+// An ungarrisoned town's tag becomes the button ("Not garrisoned ›"); any other town gets a sealed-report mark.
+// Not the fist: that badge means "recently captured: growth paused" (owner, 2026-12-06), and stays on its own.
 const CAPTURE_MARK_W = 24, CAPTURE_TAG_ARROW_W = 12, CAPTURE_MARK_RANK = 40;
-const CAPTURE_TITLE = "Captured: see what it gives you";
-type CaptureMark = "tag" | "badge" | "mark";
+const CAPTURE_TITLE = "Capture report";
+const CAPTURE_REPORT_ICON = "/icons/simple/town-capture-report.svg";
+type CaptureMark = "tag" | "mark";
 const captureMarkFor = (plate: TownNameplate, unreadCapture: boolean | undefined): CaptureMark | undefined =>
-  !unreadCapture ? undefined : plate.status === "ungarrisoned" ? "tag" : plate.status === "captured" ? "badge" : "mark";
+  !unreadCapture ? undefined : plate.status === "ungarrisoned" ? "tag" : "mark";
 const plateWidth = (plate: TownNameplate, unreadCapture = false): number => {
   const fix = unfedFix(plate);
   const mark = captureMarkFor(plate, unreadCapture);
@@ -104,9 +105,7 @@ export const placeNameplates = (candidates: readonly Placed[]): Placed[] => {
 const captureAttrs = `tabindex="-1" data-town-plate-capture title="${CAPTURE_TITLE}" aria-label="${CAPTURE_TITLE}"`;
 const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
   const mark = captureMarkFor(plate, unreadCapture);
-  const badge = mark === "badge"
-    ? `<button type="button" class="town-plate-badge town-plate-capture-badge" data-status="captured" ${captureAttrs}><img src="${STATUS_ICON.captured}" alt="" draggable="false"></button>`
-    : plate.status
+  const badge = plate.status
     ? `<span class="town-plate-badge" data-status="${plate.status}"><img src="${STATUS_ICON[plate.status]}" alt="" draggable="false">${plate.status === "ungarrisoned" || plate.status === "plots" || plate.status === "unfed" || plate.status === "unruly" ? STATUS_STRIKE : ""}</span>`
     : "";
   const growth = plate.growth ? GROWTH_MARK[plate.growth] : "";
@@ -119,7 +118,7 @@ const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
     : plate.status === "unfed" ? `<span class="town-plate-tag town-plate-tag-unfed">${UNFED_TAG}</span>${fix ? `<button type="button" class="town-plate-fix" tabindex="-1" data-town-plate-fix>${escapeHtml(fix)} ›</button>` : ""}`
     : "";
   const captureMark = mark === "mark"
-    ? `<button type="button" class="town-plate-badge town-plate-capture-mark" data-status="captured" ${captureAttrs}><img src="${STATUS_ICON.captured}" alt="" draggable="false"></button>`
+    ? `<button type="button" class="town-plate-badge town-plate-capture-mark" ${captureAttrs}><img src="${CAPTURE_REPORT_ICON}" alt="" draggable="false"></button>`
     : "";
   return `${badge}<span class="town-plate-body"><span class="town-plate-name"></span>${population}${tag}</span>${captureMark}`;
 };

@@ -26,10 +26,17 @@ describe("fortPerimeterDefenseMult", () => {
 });
 
 describe("fortPerimeterSourceVariant", () => {
-  it("covers radius 1 for a Fort but not radius 2", () => {
+  it("covers radius 1 for a Palisade but not radius 2", () => {
+    const lookup = lookupFrom({ "10,10": fortAt("PALISADE") });
+    expect(fortPerimeterSourceVariant("p1", 11, 11, lookup, NOW)).toBe("PALISADE");
+    expect(fortPerimeterSourceVariant("p1", 12, 10, lookup, NOW)).toBeUndefined();
+  });
+
+  it("covers radius 2 for a Fort, like a Titanium Bastion", () => {
     const lookup = lookupFrom({ "10,10": fortAt("FORT") });
     expect(fortPerimeterSourceVariant("p1", 11, 11, lookup, NOW)).toBe("FORT");
-    expect(fortPerimeterSourceVariant("p1", 12, 10, lookup, NOW)).toBeUndefined();
+    expect(fortPerimeterSourceVariant("p1", 12, 8, lookup, NOW)).toBe("FORT");
+    expect(fortPerimeterSourceVariant("p1", 13, 10, lookup, NOW)).toBeUndefined();
   });
 
   it("covers radius 2 for a Titanium Bastion", () => {
@@ -55,8 +62,8 @@ describe("fortPerimeterSourceVariant", () => {
   });
 
   it("keeps the old tier's perimeter while an upgrade is under construction", () => {
-    const lookup = lookupFrom({ "10,10": fortAt("TITANIUM_BASTION", "p1", { status: "under_construction", upgradingFrom: "FORT" }) });
-    expect(fortPerimeterSourceVariant("p1", 11, 10, lookup, NOW)).toBe("FORT");
+    const lookup = lookupFrom({ "10,10": fortAt("FORT", "p1", { status: "under_construction", upgradingFrom: "PALISADE" }) });
+    expect(fortPerimeterSourceVariant("p1", 11, 10, lookup, NOW)).toBe("PALISADE");
     expect(fortPerimeterSourceVariant("p1", 12, 10, lookup, NOW)).toBeUndefined();
   });
 

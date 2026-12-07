@@ -16,6 +16,13 @@ describe("current structure names and descriptions", () => {
     expect(info.detail).toContain(`${FORT_TIER_LADDER.THUNDER_BASTION.defenseMult}x`);
     expect(info.detail).not.toContain("8x");
   });
+  it("states each fort tier's perimeter reach and ring strength", () => {
+    expect(structureInfoForKey("PALISADE", deps).detail).toContain("up to 1 tile out 1.12x defense");
+    expect(structureInfoForKey("FORT", deps).detail).toContain("up to 2 tiles out 1.50x defense");
+    expect(structureInfoForKey("TITANIUM_BASTION", deps).detail).toContain("up to 2 tiles out 1.75x defense");
+    expect(structureInfoForKey("THUNDER_BASTION", deps).detail).toContain("up to 2 tiles out 2.10x defense");
+  });
+
   it("describes Depot network amplification without the retired flat bonus", () => {
     const info = structureInfoForKey("ANCILLARY_DEPOT", deps);
     expect(info.detail).toContain("Reserve Lattice");
