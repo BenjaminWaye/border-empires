@@ -40,6 +40,11 @@
 		file_server
 	}
 
+	# The hosting service (deploy/compose.yml "hosting"); the app where it does not run.
+	handle /hosting/* {
+		reverse_proxy {$BE_HOSTING_UPSTREAM}
+	}
+
 	# Keep all backend routes, including /admin/* JSON, health and WebSockets.
 	reverse_proxy app:8080 {
 		# The gateway streams WebSocket/event traffic; don't buffer.
