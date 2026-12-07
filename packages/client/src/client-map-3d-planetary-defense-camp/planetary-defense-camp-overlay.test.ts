@@ -12,7 +12,7 @@ vi.mock("./planetary-defense-camp-assets.js", async (importOriginal) => {
   };
 });
 
-import { createPlanetaryDefenseCampOverlay, PLANETARY_DEFENSE_BANNER_HEIGHT } from "./planetary-defense-camp-overlay.js";
+import { createPlanetaryDefenseCampOverlay, PLANETARY_DEFENSE_BANNER_HEIGHT, PLANETARY_DEFENSE_BANNER_OFFSET } from "./planetary-defense-camp-overlay.js";
 import { planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
 import { tileHasTownIdentity } from "../client-town-identity.js";
 import type { Tile } from "../client-types.js";
@@ -43,7 +43,7 @@ describe("createPlanetaryDefenseCampOverlay", () => {
   let scene: Scene;
   afterEach(() => { scene.clear(); });
 
-  it("instances one copy of every model part per camp, banner scaled to clear the towers", async () => {
+  it("instances one copy of every model part per camp, the banner at the town's front corner", async () => {
     scene = new Scene();
     const overlay = createPlanetaryDefenseCampOverlay(scene, 8);
     await flush();
@@ -63,8 +63,11 @@ describe("createPlanetaryDefenseCampOverlay", () => {
     banners[0]!.getMatrixAt(0, m);
     const pos = new Vector3(), scl = new Vector3();
     m.decompose(pos, new Quaternion(), scl);
-    expect(pos.x).toBe(-4);
-    expect(pos.z).toBe(6);
+    // Front-right corner of the town tile, not its middle, where the towers stand.
+    expect(pos.x).toBeCloseTo(-4 + PLANETARY_DEFENSE_BANNER_OFFSET.x);
+    expect(pos.z).toBeCloseTo(6 + PLANETARY_DEFENSE_BANNER_OFFSET.z);
+    expect(PLANETARY_DEFENSE_BANNER_OFFSET.x).toBeGreaterThan(0.2);
+    expect(PLANETARY_DEFENSE_BANNER_OFFSET.z).toBeGreaterThan(0.2);
     expect(pos.y).toBeGreaterThan(0.18);
     expect(scl.y).toBeCloseTo(PLANETARY_DEFENSE_BANNER_HEIGHT);
     overlay.dispose();

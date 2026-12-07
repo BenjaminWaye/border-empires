@@ -9,6 +9,7 @@ import { Box3, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 }
 import { BoxGeometry } from "three";
 import { describe, expect, it } from "vitest";
 import { OUTPOST_PATROL_YARD } from "../client-planetary-defense-style.js";
+import { PLANETARY_DEFENSE_BANNER_HEIGHT, PLANETARY_DEFENSE_BANNER_OFFSET } from "./planetary-defense-camp-overlay.js";
 import { campModelParts, PLANETARY_DEFENSE_BANNER_MODEL_URL, PLANETARY_DEFENSE_CAMP_MODEL_URL } from "./planetary-defense-camp-assets.js";
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), "../../public");
@@ -69,6 +70,14 @@ describe("checked-in Planetary Defense camp models", () => {
     expect(bounds.min.y).toBeCloseTo(0, 2);
     expect(bounds.max.y).toBeCloseTo(1, 2);
     expect(bounds.max.x - bounds.min.x).toBeLessThan(0.6);
+  });
+
+  it("the banner, planted at its corner offset, stays inside its own tile", () => {
+    const { bounds } = summarise(readGlb(PLANETARY_DEFENSE_BANNER_MODEL_URL).json);
+    for (const axis of ["x", "z"] as const) {
+      expect(PLANETARY_DEFENSE_BANNER_OFFSET[axis] + bounds.max[axis] * PLANETARY_DEFENSE_BANNER_HEIGHT).toBeLessThanOrEqual(0.5);
+      expect(PLANETARY_DEFENSE_BANNER_OFFSET[axis] + bounds.min[axis] * PLANETARY_DEFENSE_BANNER_HEIGHT).toBeGreaterThanOrEqual(-0.5);
+    }
   });
 
   it.each([PLANETARY_DEFENSE_CAMP_MODEL_URL, PLANETARY_DEFENSE_BANNER_MODEL_URL])("%s keeps a small JPEG base-colour texture on every material", (url) => {

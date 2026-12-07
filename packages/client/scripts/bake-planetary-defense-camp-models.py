@@ -6,9 +6,11 @@
 #                                 front edge and a machine-gun checkpoint at
 #                                 the front-right corner.
 #   planetary-defense-banner.glb  a camp in a captured town or dock: only the
-#                                 force's planet-and-cog war banner, planted in
-#                                 the town square so the town still reads as a
-#                                 town (owner decision 2026-12-07).
+#                                 force's war banner, its emblem repainted as
+#                                 the Insurgents' raised fist
+#                                 (planetary_defense_banner_fist.py), so the
+#                                 town still reads as a town (owner decisions
+#                                 2026-12-07).
 #
 # Unlike the soldiers (bake_marine_surface.py), these keep Meshy's painted
 # base-colour texture: the owner chose the gritty, weathered look as a
@@ -43,6 +45,9 @@ import sys
 import bmesh  # noqa: F401 -- registers bmesh for the edit ops below
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from planetary_defense_banner_fist import repaint_emblems  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 PILLBOX, BARRICADE, CHECKPOINT, BANNER, OUT_DIR = argv[:5]
@@ -184,6 +189,8 @@ export(os.path.join(OUT_DIR, "planetary-defense-camp.glb"))
 reset()
 banner = import_meshes(BANNER)
 banner.name = "banner"
+for img in bpy.data.images:
+    repaint_emblems(img)
 cut_below(banner, BANNER_CUT)
 place(banner, None, 1.0, 0.0, 0.0, 0.0)
 export(os.path.join(OUT_DIR, "planetary-defense-banner.glb"))

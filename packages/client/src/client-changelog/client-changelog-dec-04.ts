@@ -458,5 +458,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Password sits under email; display name is marked for new accounts",
       "Log In and Create Account span the width; Forgot password? is a link"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796674378648,
+    title: "The Insurgent banner flies the raised fist",
+    why: "The war banner over a captured town showed a planet and cog, a House-style crest, and stood among the towers where it was hard to see.",
+    changes: [
+      "The banner now carries the raised fist, the same mark the Insurgents paint on their land",
+      "It stands at the front corner of the town, in front of the towers"
+    ]
   }
 ];

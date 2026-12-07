@@ -5,9 +5,9 @@
 //     barricade and checkpoint, filling the tile.
 //   - New camps form when the force captures a town or a dock
 //     (docs/planetary-defense-camps-plan.md). That tile keeps its town or
-//     harbour model, so it gets only the war banner, planted in the middle and
-//     tall enough to clear the towers -- the town must still read as a town a
-//     House can win back.
+//     harbour model, so it gets only the war banner, planted at the tile's
+//     front-right corner (PLANETARY_DEFENSE_BANNER_OFFSET) where the towers do
+//     not hide it -- the town must still read as a town a House can win back.
 //
 // The patrolling soldiers on both are client-map-3d-planetary-defense-overlay's;
 // it forwards each camp tile here. The 2D canvas twin is
@@ -25,6 +25,10 @@ import type { PlanetaryDefenseCampKind } from "../client-planetary-defense-style
 /** Banner height in tiles: above the tallest town towers (TOWN_GRID maxH
  * 0.34), so the emblem is not hidden behind a skyline. */
 export const PLANETARY_DEFENSE_BANNER_HEIGHT = 0.55;
+/** Where the banner stands, in tiles from the centre: the front-right corner
+ * (+z faces the camera), in front of the skyline rather than inside it, and on
+ * the same side as the 2D map's flag. */
+export const PLANETARY_DEFENSE_BANNER_OFFSET = Object.freeze({ x: 0.3, z: 0.3 });
 /** Matches OVERLAY_RISE_ABOVE_HEIGHTFIELD: models sit just on the surface. */
 const SEAT_RISE = 0.003;
 
@@ -38,14 +42,21 @@ export type PlanetaryDefenseCampOverlay = {
 type Pool = {
   readonly url: string;
   readonly scale: number;
+  readonly offset: { readonly x: number; readonly z: number };
   readonly positions: Vector3[];
   readonly meshes: InstancedMesh[];
 };
 
 export const createPlanetaryDefenseCampOverlay = (scene: Scene, maxTiles: number): PlanetaryDefenseCampOverlay => {
   const pools: Record<PlanetaryDefenseCampKind, Pool> = {
-    outpost: { url: PLANETARY_DEFENSE_CAMP_MODEL_URL, scale: 1, positions: [], meshes: [] },
-    banner: { url: PLANETARY_DEFENSE_BANNER_MODEL_URL, scale: PLANETARY_DEFENSE_BANNER_HEIGHT, positions: [], meshes: [] }
+    outpost: { url: PLANETARY_DEFENSE_CAMP_MODEL_URL, scale: 1, offset: { x: 0, z: 0 }, positions: [], meshes: [] },
+    banner: {
+      url: PLANETARY_DEFENSE_BANNER_MODEL_URL,
+      scale: PLANETARY_DEFENSE_BANNER_HEIGHT,
+      offset: PLANETARY_DEFENSE_BANNER_OFFSET,
+      positions: [],
+      meshes: []
+    }
   };
   let disposed = false;
   const matrix = new Matrix4();
@@ -92,7 +103,7 @@ export const createPlanetaryDefenseCampOverlay = (scene: Scene, maxTiles: number
     addCamp: (kind, sceneX, sceneZ, surfaceY) => {
       const pool = pools[kind];
       if (pool.positions.length >= maxTiles) return;
-      pool.positions.push(new Vector3(sceneX, surfaceY + SEAT_RISE, sceneZ));
+      pool.positions.push(new Vector3(sceneX + pool.offset.x, surfaceY + SEAT_RISE, sceneZ + pool.offset.z));
     },
     commit: () => { for (const pool of Object.values(pools)) apply(pool); },
     dispose: () => {
