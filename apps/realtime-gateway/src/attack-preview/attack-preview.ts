@@ -1,4 +1,5 @@
 import { AFC_MOMENTUM_ATTACK_PER_STACK, afcMomentumStacks, fortPerimeterSourceVariant, isCaptureHoldActive, isTownBesieged, requiredMusterForFort, salvageArmsMultiplier } from "@border-empires/shared";
+import { previewSuperTileCentre } from "./attack-preview-super-tile.js";
 import type { AfcCombatFacts, RelicCombatFacts } from "@border-empires/sim-protocol";
 import {
   buildFrontierCombatPreview,
@@ -35,6 +36,8 @@ type PreviewTile = {
   siegeBatteryJson?: string | undefined;
   fortJson?: string | undefined;
   musterJson?: string | undefined;
+  afcJson?: string | undefined;
+  naturalWonderJson?: string | undefined;
   breachShockUntil?: number | undefined;
   captureHoldUntil?: number | undefined;
 };
@@ -107,13 +110,15 @@ export const attackPreviewResult = async (
   }
   const tileMap = buildPreviewTileMap(tiles);
   const origin = tileMap.get(previewTileKey(from.x, from.y));
-  const target = tileMap.get(previewTileKey(to.x, to.y));
+  const clickedTarget = tileMap.get(previewTileKey(to.x, to.y));
   if (!origin || origin.ownerId !== playerId) {
     return { ...responseBase, valid: false, reason: "origin not owned" };
   }
-  if (!target) {
+  if (!clickedTarget) {
     return { ...responseBase, valid: false, reason: "target not visible" };
   }
+  // Like the sim, an attack on any tile of an AFC/relic site fights the centre; adjacency stays with the tile aimed at.
+  const target = previewSuperTileCentre(tileMap, clickedTarget);
   if (!target.ownerId || target.ownerId === playerId) {
     return { ...responseBase, valid: false, reason: "target not hostile" };
   }
@@ -194,7 +199,7 @@ export const attackPreviewResult = async (
       fortVariant: targetHasActiveFort ? defendingFortVariant(target.fort) : undefined,
       // Mirrors the sim's targetFortPerimeterVariantFor (held forts project nothing).
       fortPerimeterVariant: target.ownershipState === "SETTLED"
-        ? fortPerimeterSourceVariant(target.ownerId, to.x, to.y, (x, y) => tileMap.get(previewTileKey(x, y)), Date.now(), (x, y) => {
+        ? fortPerimeterSourceVariant(target.ownerId, target.x, target.y, (x, y) => tileMap.get(previewTileKey(x, y)), Date.now(), (x, y) => {
             const fortTile = tileMap.get(previewTileKey(x, y));
             return Boolean(fortTile) && !isCaptureHoldActive(fortTile!, Date.now());
           })

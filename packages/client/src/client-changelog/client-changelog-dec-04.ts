@@ -417,5 +417,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "A captured town or dock keeps its look and flies the Insurgent war banner",
       "Insurgent soldiers wear their own sentry armour on patrol, in battle and on the march"
     ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596769199,
+    title: "Fortify your AFC",
+    why: "Every build was refused on an AFC's nine tiles, so an AFC could never be fortified.",
+    changes: [
+      "Fortify works on your AFC: a Palisade or Fort on the AFC defends all nine of its tiles",
+      "Attack odds and muster costs on any of an AFC's tiles now count a fort on the AFC",
+      "Other buildings still can't go on an AFC's tiles"
+    ]
   }
 ];
