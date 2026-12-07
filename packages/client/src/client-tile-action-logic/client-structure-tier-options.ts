@@ -21,6 +21,7 @@ import {
   type SiegeBatteryVariant
 } from "@border-empires/shared";
 import { fortBuildMsForState, siegeBuildMsForState } from "../client-build-speed/client-build-speed.js";
+import { fortPerimeterSummary } from "../client-fort-perimeter/client-fort-perimeter.js";
 import { buildTimeLabel } from "../client-relay-beacon-build-time/client-relay-beacon-build-time.js";
 import { settleDurationMsForState } from "../client-queue-logic/client-queue-logic.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -34,6 +35,11 @@ import { missingResourceSlotReason } from "./client-resource-slot-gate.js";
 const SIEGE_MODULE_TECH_ID = "leatherworking";
 
 type OptionState = ClientState;
+
+const fortTierStat = (variant: FortVariant): string => {
+  const ring = fortPerimeterSummary(variant);
+  return `Defense ×${FORT_TIER_LADDER[variant].defenseMult.toFixed(2)} · perimeter ×${ring.mult}, ${ring.reach}`;
+};
 
 const techName = (state: OptionState, techId: string): string => state.techCatalog.find((tech) => tech.id === techId)?.name ?? techId;
 
@@ -77,7 +83,7 @@ export const fortTierOptionsForTile = (state: OptionState, tile: Tile): Structur
         structureType: "PALISADE",
         variant: "PALISADE",
         label: FORT_VARIANT_LABELS.PALISADE,
-        stat: `Defense ×${palisade.defenseMult.toFixed(2)}`,
+        stat: fortTierStat("PALISADE"),
         cost: costLine([`${manpower} manpower`, buildTimeLabel(fortBuildMsForState(state, "PALISADE")), garrison], upkeepSuffixFor("PALISADE"))
       },
       { disabledReason: missingResourceSlotReason(state, "PALISADE") ?? affordReason(state, manpower, palisade.gold, settlesFirst) }
@@ -104,7 +110,7 @@ export const fortTierOptionsForTile = (state: OptionState, tile: Tile): Structur
         tier: variant as Exclude<FortVariant, "PALISADE">,
         variant,
         label: FORT_VARIANT_LABELS[variant],
-        stat: `Defense ×${tier.defenseMult.toFixed(2)}`,
+        stat: fortTierStat(variant),
         cost: costLine([free ? "free (Fortification Patterns)" : `${manpower} manpower`, buildTimeLabel(fortBuildMsForState(state, variant)), garrison], upkeepSuffixFor(variant))
       },
       blocked

@@ -1,4 +1,4 @@
-import { FORT_PERIMETER_BY_VARIANT, FORT_TIER_LADDER, WORLD_HEIGHT, WORLD_WIDTH, defendingFortVariant, type FortVariant } from "@border-empires/shared";
+import { FORT_PERIMETER_BY_VARIANT, FORT_TIER_LADDER, WORLD_HEIGHT, WORLD_WIDTH, defendingFortVariant, fortPerimeterDefenseMult, type FortVariant } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -161,4 +161,10 @@ export const drawFortPerimeterWall2D = (
   if (edges.west) strip(px, py, width, size);
   if (edges.east) strip(px + size - width, py, width, size);
   ctx.restore();
+};
+
+/** Base (no fort tech) ring strength and reach of a tier's perimeter, for UI copy: "×1.50, 2 tiles out". */
+export const fortPerimeterSummary = (variant: FortVariant): { mult: string; reach: string } => {
+  const radius = FORT_PERIMETER_BY_VARIANT[variant].radius;
+  return { mult: fortPerimeterDefenseMult(variant).toFixed(2), reach: `${radius} tile${radius === 1 ? "" : "s"} out` };
 };

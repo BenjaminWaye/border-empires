@@ -367,5 +367,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Forts guard two tiles out",
     why: "A Fort's perimeter only reached its 8 neighbours, while a Titanium Bastion's reached two tiles out.",
     changes: ["A Fort's perimeter now reaches two tiles out, like a Titanium Bastion, with the same strength as before; Palisades still cover only their neighbours"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796630879196,
+    title: "Fort descriptions show their perimeter",
+    why: "Fort and Bastion descriptions gave only the fort tile's own defense, not how far or how strongly they guard the tiles around them.",
+    changes: ["The Fortify tier picker and each fort's description show its perimeter strength and reach, e.g. Fort ×1.50, 2 tiles out"]
   }
 ];
