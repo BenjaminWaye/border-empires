@@ -44,6 +44,7 @@ the game server**.
 
 ```bash
 # Once: sign in to a browser profile with the fog-admin account (ADMIN_EMAIL).
+# Opens plain Chrome; sign in, wait for the map, then quit that Chrome (Cmd+Q).
 pnpm clips:record --url https://play.borderempires.com/ --profile-dir ~/.be-clip-profile --login
 
 # All day (leave running; restart-safe):
@@ -52,6 +53,15 @@ pnpm clips:record --url https://play.borderempires.com/ --profile-dir ~/.be-clip
 # Each morning, build yesterday's clip:
 pnpm clips:build --day ~/be-clips/2026-12-06
 ```
+
+`--login` starts Google Chrome directly rather than through Playwright,
+because Google refuses to sign in to a browser under automation ("This
+browser or app may not be secure"). The game keeps its session in the page's
+own storage, so the recorder's automated Chrome on the same profile is signed
+in. Chrome lets one process own a profile folder, so `--login` and the
+recorder both refuse to start while another Chrome has it open (a recorder
+still running in another terminal, or a sign-in window not yet quit). Set
+`CHROME_PATH` if Chrome is not in its standard place.
 
 Output per UTC day: `wide/` frames and `wide.jsonl`, `shots/<event>/` push-in
 frames and `shot.json`, then `clip.mp4` and `caption.txt` after the build.

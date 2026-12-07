@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { battleCard, spanLabel } from "./caption-cards.mjs";
 import { filmedState, locatedEvents, parseJsonLines, postCaption, pushInZooms, rankShots, sampleFrames, timelapseTiming, unfilmedShots, wideCentreFor } from "./clip-plan.mjs";
 import { concatList, listSeconds, pushInArgs, pushInSeconds, pushInStepSeconds, segmentArgs } from "./ffmpeg-plan.mjs";
+import { assertProfileFree, chromeExecutable, loginArgs, profileOwner } from "./profile-login.mjs";
 import { defaultActivityUrl, parseArgs } from "./record.mjs";
 
 const activity = {
@@ -145,4 +146,22 @@ test("record parseArgs resolves --out and rejects options that would fail every 
   for (const bad of [["--push-steps", "2.5"], ["--push-steps", "1"], ["--interval-min", "0"], ["--reload-hours", "0"], ["--max-shots-per-day", "-1"], ["--push-to", "300"], ["--push-from", "96", "--push-to", "16"]]) {
     assert.throws(() => parseArgs(bad), Error, bad.join(" "));
   }
+});
+
+test("--login opens plain Chrome, never a Playwright one (Google refuses sign-in under automation)", () => {
+  const args = loginArgs("/p", "https://staging.example/");
+  assert.deepEqual(args, ["--user-data-dir=/p", "--no-first-run", "--no-default-browser-check", "--new-window", "https://staging.example/"]);
+  assert.ok(!args.some((arg) => arg.includes("automation") || arg.includes("remote-debugging")));
+  assert.equal(chromeExecutable({ platform: "darwin", env: { CHROME_PATH: "/x/chrome" }, exists: () => false }), "/x/chrome");
+  assert.equal(chromeExecutable({ platform: "darwin", env: {}, exists: () => true }), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+  assert.throws(() => chromeExecutable({ platform: "darwin", env: {}, exists: () => false }), /CHROME_PATH/);
+});
+
+test("profileOwner: only a live Chrome on this host holds the profile", () => {
+  const lock = (target) => ({ readLink: () => target, host: "mac.lan", alive: (pid) => pid === 42 });
+  assert.equal(profileOwner("/p", lock("mac.lan-42")), 42);
+  assert.equal(profileOwner("/p", lock("mac.lan-7")), undefined); // crashed Chrome: stale lock
+  assert.equal(profileOwner("/p", lock("other-host-42")), undefined);
+  assert.equal(profileOwner("/p", { readLink: () => { throw new Error("ENOENT"); } }), undefined);
+  assert.throws(() => assertProfileFree("/p", lock("mac.lan-42")), /open in another Chrome \(pid 42\)/);
 });
