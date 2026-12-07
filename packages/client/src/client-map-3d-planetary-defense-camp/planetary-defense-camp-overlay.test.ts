@@ -73,6 +73,23 @@ describe("createPlanetaryDefenseCampOverlay", () => {
     overlay.dispose();
   });
 
+  // Review: the pier turns toward the water, so a fixed corner could plant the
+  // banner through it; a dock's banner stays in the middle.
+  it("keeps a dock's banner in the middle of its tile", async () => {
+    scene = new Scene();
+    const overlay = createPlanetaryDefenseCampOverlay(scene, 4);
+    await flush();
+    overlay.addCamp("banner", 2, 3, 0, true);
+    overlay.commit();
+    const m = new Matrix4();
+    instanced(scene, "banner")[0]!.getMatrixAt(0, m);
+    const pos = new Vector3();
+    m.decompose(pos, new Quaternion(), new Vector3());
+    expect(pos.x).toBe(2);
+    expect(pos.z).toBe(3);
+    overlay.dispose();
+  });
+
   it("caps each kind at maxTiles and empties on clear", async () => {
     scene = new Scene();
     const overlay = createPlanetaryDefenseCampOverlay(scene, 2);

@@ -117,6 +117,9 @@ def repaint_emblems(image):
         cream = disc & (plum > CREAM_LUMINANCE)
         edge = _grow(cream, max(1, round(ERASE_GROW * k))) & disc & ~cream
         cloth = disc & ~cream & ~edge
+        if not cream.any() or not cloth.any():
+            # A re-UV'd or regenerated source: fail the bake, don't paint NaNs.
+            raise RuntimeError(f"banner emblem at ({cx}, {cy}) not found; re-measure EMBLEMS")
         cream_rgb = patch[cream][:, :3].mean(axis=0)
         cloth_rgb = patch[cloth][:, :3].mean(axis=0)
         cream_lum, cloth_lum = cream_rgb.mean(), cloth_rgb.mean()
