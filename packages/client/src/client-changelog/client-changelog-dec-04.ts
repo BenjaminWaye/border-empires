@@ -400,10 +400,10 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   {
     introducedIn: "2026.12.07",
     createdAt: 1796637685906,
-    title: "Hide the charge cards, and truer odds along a march",
-    why: "On a phone the House Charge cards could not be put away, and a march's percentages on tiles along the way left out your House's bonuses, so they read lower than your real odds.",
+    title: "Charge cards tidy themselves away, and truer odds along a march",
+    why: "On a phone the House Charge cards stayed on the map and could not be put away, and a march's percentages on tiles along the way left out your House's bonuses, so they read lower than your real odds.",
     changes: [
-      "Settings > Gameplay > Show charge cards on the map hides the cards at the edge of the map; your charges stay in your profile, and new charges are still announced",
+      "Once you have opened your House Charges, the cards leave the map by themselves, and a note over your crest says you can find your charges again there",
       "Each enemy tile a march arrow crosses is now scored by the server with your tech, weapons factories and other bonuses, not only the target"
     ]
   }

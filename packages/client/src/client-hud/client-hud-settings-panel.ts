@@ -12,7 +12,6 @@ import { cosmeticsCardHtml } from "../client-cosmetics/client-cosmetics-card.js"
 import { webShopEnabled } from "../client-cosmetic-shop/client-cosmetic-shop-panel.js";
 import { audioSettingsFieldHtml } from "../client-audio/client-audio-settings-ui.js";
 import { hintsSettingsFieldHtml } from "../client-discovery-tips/client-hints-settings-ui.js";
-import { houseChargesDockSettingHtml } from "../client-house-charges/client-house-charges-dock-setting.js";
 import { emailNotificationsSettingsPageHtml } from "../client-email-notifications/client-email-notifications-settings-ui.js";
 import { DISCORD_INVITE_URL } from "../client-season-lobby-panel.js";
 import { autoSettleSettingsFieldHtml } from "../client-auto-settle-prompt/client-auto-settle-settings-ui.js";
@@ -72,7 +71,7 @@ export const photoModeCardHtml = (state: Pick<ClientState, "photoModeActive">): 
 
 const SETTINGS_NAV_ITEMS: Array<{ id: SettingsSubPage; title: string; desc: string }> = [
   { id: "account", title: "Account", desc: "Name, empire colour and privacy" },
-  { id: "gameplay", title: "Gameplay", desc: "Sound, hints, map clutter, photo mode, auto-garrison, map renderer" },
+  { id: "gameplay", title: "Gameplay", desc: "Sound, hints, photo mode, auto-garrison, map renderer" },
   { id: "notifications", title: "Email Notifications", desc: "Choose which gameplay emails you receive" },
   { id: "diagnostics", title: "Diagnostics & Support", desc: "Connection status, downloads, report a bug" },
   { id: "credits", title: "Credits", desc: "Who makes Border Empires" },
@@ -176,7 +175,6 @@ export const settingsGameplayPageHtml = (state: Pick<ClientState, "authEmail" | 
     <div class="card auth-settings-card">
       ${audioSettingsFieldHtml()}
       ${hintsSettingsFieldHtml(state.authEmail)}
-      ${houseChargesDockSettingHtml()}
     </div>
     <div class="card auth-settings-card">${photoModeCardHtml(state)}</div>
     <div class="card auth-settings-card">${autoSettleSettingsFieldHtml(state.autoSettle)}</div>

@@ -23,6 +23,14 @@ const dealAt = (dealtAt: number): HouseChargesPayload => ({
   charges: [charge("a", true), charge("b", true), charge("c", false)]
 });
 const root = () => document.getElementById("house-charges-bubble");
+const crestPointer = () => document.getElementById("house-charges-crest-pointer");
+/** The HUD's crest, low on a phone screen; happy-dom lays nothing out, so its box is given. */
+const addCrest = () => {
+  const crest = document.createElement("button");
+  crest.className = "hud-v2-crest";
+  crest.getBoundingClientRect = () => ({ top: 700, bottom: 750, left: 10, right: 60, width: 50, height: 50, x: 10, y: 700, toJSON: () => ({}) }) as DOMRect;
+  document.body.appendChild(crest);
+};
 const sealedNoteShown = () => root()?.textContent?.includes("sealed charges") === true;
 /** A page reload: in-memory flags go, storage stays. */
 const reload = () => {
@@ -52,14 +60,15 @@ describe("sealed charges bubble: once seen, gone for that deal", () => {
     syncHouseChargesBubble({ me: "p2", houseCharges: dealAt(1_500), activePanel: "charges" }, 3_000, false, () => {});
     reload();
     syncHouseChargesBubble({ me: "p1", houseCharges: deal1, activePanel: null }, 4_000, false, () => {});
-    expect(root()?.classList.contains("is-docked")).toBe(true);
+    // Opened charges put their cards away (owner 2026-12-07).
+    expect(root()).toBeNull();
     expect(sealedNoteShown()).toBe(false);
   });
 
   it("a keep the server already confirmed counts as seen, also with fresh storage", () => {
     const chosen = { ...dealAt(1_000), charges: [charge("a", true), charge("b", false), charge("c", true)] };
     syncHouseChargesBubble({ me: "p1", houseCharges: chosen, activePanel: null }, 2_000, false, () => {});
-    expect(root()?.classList.contains("is-docked")).toBe(true);
+    expect(root()).toBeNull();
     expect(sealedNoteShown()).toBe(false);
   });
 
@@ -74,29 +83,31 @@ describe("sealed charges bubble: once seen, gone for that deal", () => {
     expect(sealedNoteShown()).toBe(true);
   });
 
-  it("closing the note counts as seen: the cards dock and point once to where charges live", () => {
+  it("closing the note counts as seen: the cards go and a note over the crest says where, once per deal", () => {
+    addCrest();
     const deal1 = dealAt(1_000);
     const state = { me: "p1", houseCharges: deal1, activePanel: null };
     syncHouseChargesBubble(state, 2_000, false, () => {});
     root()!.querySelector<HTMLButtonElement>("[data-hcb-action='dismiss-speech']")!.click();
     syncHouseChargesBubble(state, 2_250, false, () => {});
     expect(sealedNoteShown()).toBe(false);
-    expect(root()?.classList.contains("is-docked")).toBe(true);
-    expect(root()?.querySelector(".hcb-pointer")?.textContent?.trim()).toBe("Charges live here");
-    expect(root()?.querySelector(".hcb-orb.is-pointing")).not.toBeNull();
+    expect(root()).toBeNull();
+    expect(crestPointer()?.textContent).toBe("You can find your charges again here");
     syncHouseChargesBubble(state, 2_250 + HOUSE_CHARGES_POINTER_MS, false, () => {});
-    expect(root()?.querySelector(".hcb-pointer")).toBeNull();
-    expect(root()?.querySelector(".is-pointing")).toBeNull();
-    // Once per account: not again after a reload, nor for the next deal.
+    expect(crestPointer()).toBeNull();
+    // Not again for this deal after a reload...
     reload();
+    addCrest();
     syncHouseChargesBubble(state, 9_000, false, () => {});
-    expect(root()?.querySelector(".hcb-pointer")).toBeNull();
+    expect(crestPointer()).toBeNull();
+    // ...but a new hand says where it went too.
     reload();
+    addCrest();
     const deal2 = dealAt(50_000);
     syncHouseChargesBubble({ me: "p1", houseCharges: deal2, activePanel: "charges" }, 51_000, false, () => {});
     syncHouseChargesBubble({ me: "p1", houseCharges: deal2, activePanel: null }, 52_000, false, () => {});
-    expect(root()?.classList.contains("is-docked")).toBe(true);
-    expect(root()?.querySelector(".hcb-pointer")).toBeNull();
+    expect(root()).toBeNull();
+    expect(crestPointer()).not.toBeNull();
   });
 
   // Playtest 2026-11-26: one persona's tap to close the note went through to another screen.
