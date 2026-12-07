@@ -2,6 +2,7 @@ import type { CommandDiagnosticSnapshot } from "../player-sync-diagnostics/comma
 import { aiEnvoyCounters } from "../ai-envoy/ai-envoy-service.js";
 import { diplomacyContactCounters } from "../diplomacy-contact-gate/diplomacy-contact-gate.js";
 import { registerAccountCosmeticsAdminRoutes } from "../account-cosmetics/account-cosmetics-admin-routes.js";
+import { registerHostedCosmeticGrantRoute } from "../account-cosmetics/hosted-cosmetic-grant-route.js";
 import type { AccountCosmeticsService } from "../account-cosmetics/account-cosmetics-service.js";
 import type { FastifyInstance } from "fastify";
 import type { AdminPlayerRow, CurrentSeasonSummary, GetRecentCommandsResponse, SeasonArchiveRow, SeasonLifecycleStatus, SeasonParticipationRow } from "@border-empires/sim-protocol";
@@ -116,7 +117,8 @@ export type RegisterGatewayHttpRoutesDeps = {
   getAiDecisionDiagnostics?: (playerId?: string) => Promise<unknown[]>;
   startNextSeason: (force?: boolean) => Promise<{ seasonId: string }>;
   seedBarbarians?: (count?: number) => Promise<{ requested: number; placed: number; detail: Record<string, unknown> }>;
-  accountCosmetics?: Pick<AccountCosmeticsService, "grant" | "grantProduct" | "revoke" | "renderMetrics" | "titleOf">;
+  accountCosmetics?: Pick<AccountCosmeticsService, "grant" | "grantProduct" | "revoke" | "revokeProduct" | "renderMetrics" | "titleOf">;
+  hostedCosmeticGrant?: import("../account-cosmetics/hosted-cosmetic-grant-route.js").HostedCosmeticGrantRouteDeps;
   adminApiToken?: string;
   adminGithubAuth?: AdminGithubAuthConfig;
   // Google sign-in for the read-only admin endpoints (admin-firebase-auth.ts).
@@ -441,6 +443,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
   });
 
   if (deps.accountCosmetics) registerAccountCosmeticsAdminRoutes(app, { adminAuthorized, cosmetics: deps.accountCosmetics });
+  if (deps.hostedCosmeticGrant) registerHostedCosmeticGrantRoute(app, deps.hostedCosmeticGrant);
   registerGalaxyHttpRoutes(app, deps);
   registerCareerRoutes(app, { ...(deps.getSeasonParticipationForPlayer ? { getSeasonParticipationForPlayer: deps.getSeasonParticipationForPlayer } : {}) });
   registerHouseChargeRoutes(app, { getCurrentSeasonSummary: deps.getCurrentSeasonSummary, listSeasonArchives: deps.listSeasonArchives });

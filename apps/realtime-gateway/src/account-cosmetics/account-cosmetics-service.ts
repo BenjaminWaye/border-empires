@@ -83,7 +83,10 @@ export type AccountCosmeticsService = {
    * what the payment webhook calls after a purchase. Idempotent, like grant;
    * `newlyGranted` is true when any of them was new. */
   grantProduct: (playerId: string, productId: string, grantRef: string) => Promise<CosmeticGrantOutcome>;
-  revoke: (playerId: string, cosmeticId: string) => Promise<CosmeticGrantOutcome>;
+  /** With `grantRef`, takes it back only if it was granted under that reference. */
+  revoke: (playerId: string, cosmeticId: string, grantRef?: string) => Promise<CosmeticGrantOutcome>;
+  /** Takes back what a product granted under `grantRef` (a refunded web-shop order), and nothing the account owned otherwise. */
+  revokeProduct: (playerId: string, productId: string, grantRef: string) => Promise<CosmeticGrantOutcome>;
   /**
    * Gives a House that shows no crest this one, as if picked, without spending
    * its once-per-contest crest change: AI Houses at boot and guests at first
@@ -208,6 +211,16 @@ export const createAccountCosmeticsService = (deps: AccountCosmeticsServiceDeps)
       return last.ok ? { ...last, newlyGranted: anyNew } : last;
     },
 
+    async revokeProduct(playerId, productId, grantRef) {
+      const product = cosmeticProduct(productId);
+      if (!product) return { ok: false, error: "unknown_product" };
+      for (const cosmeticId of product.grants) {
+        const outcome = await service.revoke(playerId, cosmeticId, grantRef);
+        if (!outcome.ok) return outcome;
+      }
+      return { ok: true, newlyGranted: false, owned: await store.listOwned(playerId) };
+    },
+
     async assignDefaultCrest(playerId, crest) {
       try {
         if (shownLookOf(playerId)?.crest) return false;
@@ -226,13 +239,13 @@ export const createAccountCosmeticsService = (deps: AccountCosmeticsServiceDeps)
       return accountTitleFor(await store.listOwned(playerId));
     },
 
-    async revoke(playerId, cosmeticId) {
+    async revoke(playerId, cosmeticId, grantRef) {
       if (typeof playerId !== "string" || playerId.length === 0) return { ok: false, error: "invalid_player" };
       if (!isCosmeticId(cosmeticId)) return { ok: false, error: "unknown_cosmetic" };
       // A free cosmetic (a House crest) cannot be taken back, so its selection stays.
       if (isFreeCosmetic(cosmeticId)) return { ok: true, newlyGranted: false, owned: await store.listOwned(playerId) };
       const before = shownLookOf(playerId);
-      const { revoked } = await store.revoke(playerId, cosmeticId);
+      const { revoked } = await store.revoke(playerId, cosmeticId, grantRef?.slice(0, 200));
       const state = await stateFor(playerId);
       if (before && JSON.stringify(before) !== JSON.stringify(state.selected)) publish(playerId, state.selected);
       if (revoked) deps.sendToPlayer(playerId, state);

@@ -71,14 +71,19 @@ export class SqliteAccountCosmeticsStore implements AccountCosmeticsStore {
     return { newlyGranted: Number(result.changes) > 0 };
   }
 
-  async revoke(playerId: string, cosmeticId: CosmeticId): Promise<{ revoked: boolean }> {
+  async revoke(playerId: string, cosmeticId: CosmeticId, grantRef?: string): Promise<{ revoked: boolean }> {
     // A free cosmetic is owned by everyone and never stored; its selection stays.
     if (isFreeCosmetic(cosmeticId)) return { revoked: false };
     return withGatewaySqliteRetry(() => {
       this.db.exec("BEGIN IMMEDIATE;");
       try {
-        const result = this.db.prepare("DELETE FROM account_cosmetics_owned WHERE player_id = ? AND cosmetic_id = ?").run(playerId, cosmeticId);
-        this.db.prepare("DELETE FROM account_cosmetics_selected WHERE player_id = ? AND cosmetic_id = ?").run(playerId, cosmeticId);
+        const result = grantRef === undefined
+          ? this.db.prepare("DELETE FROM account_cosmetics_owned WHERE player_id = ? AND cosmetic_id = ?").run(playerId, cosmeticId)
+          : this.db.prepare("DELETE FROM account_cosmetics_owned WHERE player_id = ? AND cosmetic_id = ? AND grant_ref = ?").run(playerId, cosmeticId, grantRef);
+        // Still owned under another grant: it stays selected.
+        if (grantRef === undefined || Number(result.changes) > 0) {
+          this.db.prepare("DELETE FROM account_cosmetics_selected WHERE player_id = ? AND cosmetic_id = ?").run(playerId, cosmeticId);
+        }
         this.db.exec("COMMIT;");
         return { revoked: Number(result.changes) > 0 };
       } catch (error) {
