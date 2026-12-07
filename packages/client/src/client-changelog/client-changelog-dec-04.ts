@@ -447,5 +447,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Explore bar stays off your menus",
     why: "While planning a scout flight, the Explore bar sat on top of Settings and other menus and covered their buttons.",
     changes: ["The Explore bar steps aside while a menu or panel is open and comes back, plan intact, when you close it"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796676566376,
+    title: "Tidier sign-in in the phone app",
+    why: "The app's email and password fields each had a different style, and the account buttons were cramped.",
+    changes: [
+      "Email, password and display name fields share one style",
+      "Password sits under email; display name is marked for new accounts",
+      "Log In and Create Account span the width; Forgot password? is a link"
+    ]
   }
 ];
