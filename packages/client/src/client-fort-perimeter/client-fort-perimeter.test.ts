@@ -12,13 +12,14 @@ const tilesOf = (...tiles: Tile[]): Map<string, Tile> => new Map(tiles.map((t) =
 describe("computeFortPerimeterCoverage", () => {
   it("covers the fort and its owner's garrisoned tiles within radius, not frontier or rival land", () => {
     const coverage = computeFortPerimeterCoverage(
-      tilesOf(fortTile(10, 10), tile(11, 10), tile(9, 9, { ownershipState: "FRONTIER" }), tile(10, 11, { ownerId: "rival" }), tile(12, 10)),
+      tilesOf(fortTile(10, 10), tile(11, 10), tile(9, 9, { ownershipState: "FRONTIER" }), tile(10, 11, { ownerId: "rival" }), tile(12, 10), tile(13, 10)),
       NOW
     );
-    expect([...coverage.keys()].sort()).toEqual(["10,10", "11,10"]);
+    expect([...coverage.keys()].sort()).toEqual(["10,10", "11,10", "12,10"]);
   });
 
-  it("reaches radius 2 for a Bastion", () => {
+  it("reaches radius 2 for a Fort and a Bastion", () => {
+    expect(computeFortPerimeterCoverage(tilesOf(fortTile(10, 10), tile(12, 12)), NOW).has("12,12")).toBe(true);
     expect(computeFortPerimeterCoverage(tilesOf(fortTile(10, 10, "TITANIUM_BASTION"), tile(12, 12)), NOW).has("12,12")).toBe(true);
   });
 

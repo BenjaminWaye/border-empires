@@ -6,7 +6,7 @@ import type { Tile } from "../client-types.js";
 // (client-map-3d-fort-perimeter-wall.ts on true-3D, drawFortPerimeterWall2D
 // on the 2D fallback). The rule is packages/shared/src/fort-perimeter: a
 // standing fort lends part of its defense to its owner's garrisoned tiles
-// within its radius (1 for Palisade/Fort, 2 for the Bastions). The covered
+// within its radius (1 for a Palisade, 2 for a Fort and the Bastions). The covered
 // area -- the fort's own tile plus those garrisoned tiles -- gets a low stone
 // wall along its outer edge only, so it reads as a walled-in district and
 // never sits on top of whatever is built inside a tile.
