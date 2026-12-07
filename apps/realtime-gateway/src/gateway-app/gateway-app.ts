@@ -911,7 +911,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       disconnectDeletedPlayer: (playerId) => {
         for (const socket of playerSubscriptions.socketsForPlayer(playerId)) socket.close(4003, "account_deleted");
       },
-      hostedGalaxy, sectorNumbering,
+      hostedGalaxy, sectorNumbering, houseSafety: socialStore.houseSafety,
       admin: { apiToken: options.adminApiToken, email: options.adminEmail, singleContest: options.hostedSector !== undefined, hostedSectorId: options.hostedSector?.sectorId },
       alertPlayerBugReport: (report: BugReportInput) => emailAlerts.sendBugReportAlert(report), alertPlayerSuggestion: (report: BugReportInput) => emailAlerts.sendSuggestionAlert(report),
       ...(slackAlerter ? { alertSeasonStarted: (seasonId: string, force: boolean) => { slackAlerter!.alertSeasonStarted(seasonId, force); nextContest.reset(); } } : {}),
@@ -965,7 +965,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     onDiplomacyInteraction: (playerId, targetPlayerId, kind) => playerFunnel.onDiplomacyInteraction(playerId, targetPlayerId, kind), guideProgressOf: (playerId) => cachedProfileGet(playerId), contactProfileOf: (playerId) => cachedProfileGet(playerId), aiEnvoyProfiles: profileStore, aiEnvoyTitleOf: (playerId) => accountCosmetics.titleOf(playerId),
     submitSimulationCommand: (command) => withTimeout(simulationClient.submitCommand(command), simulationSubmitTimeoutMs, "gateway diplomacy settlement"),
     isSimulationConnected: () => simulationHealth.connected,
-    simulationReads: simulationClient, houseThreads: { store: socialStore.houseThreads, lastSeen: () => playerFunnelStore.listPlayers(), isGuestHouse: async (id) => (await cachedProfileGet(id))?.profileComplete === false } // house-thread-service.ts
+    simulationReads: simulationClient, houseThreads: { store: socialStore.houseThreads, safety: socialStore.houseSafety, lastSeen: () => playerFunnelStore.listPlayers(), isGuestHouse: async (id) => (await cachedProfileGet(id))?.profileComplete === false } // house-thread-service.ts
   });
   const refreshPlayerFogSnapshot = async (
     playerId: string,

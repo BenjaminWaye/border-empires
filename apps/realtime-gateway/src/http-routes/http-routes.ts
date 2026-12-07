@@ -39,6 +39,8 @@ import type { GatewayAuthBindingStore } from "../auth-binding-store/auth-binding
 import type { SovereignSiegeEngineStrikeStore } from "../sovereign-siege-engine-strike-store/sovereign-siege-engine-strike-store.js";
 import { registerSectorWaitlistRoutes, type SectorWaitlistRouteDeps } from "./register-sector-waitlist-routes.js";
 import { registerSectorBoardRoute, type SectorBoardRouteDeps } from "./register-sector-board-route.js";
+import { registerAdminHouseReportsRoute } from "./register-admin-house-reports-route.js";
+import type { HouseSafetyStore } from "../house-safety/house-safety-store.js";
 
 export type GatewayDebugEvent = {
   at: number;
@@ -102,6 +104,8 @@ export type RegisterGatewayHttpRoutesDeps = {
   listSeasonArchives: () => Promise<SeasonArchiveRow[]>;
   /** The archives the galaxy reads: listSeasonArchives plus open hosted sectors' crownings. Defaults to listSeasonArchives. */
   listGalaxyArchives?: () => Promise<SeasonArchiveRow[]>;
+  /** House-thread blocks and reports (house-safety-store.ts): GET /admin/house-reports lists the reports. */
+  houseSafety?: HouseSafetyStore | undefined;
   hostedGalaxyCredit?: import("../hosted-galaxy-credit/hosted-galaxy-credit-route.js").HostedGalaxyCreditRouteDeps;
   getSeasonParticipationForPlayer?: (playerId: string) => Promise<SeasonParticipationRow[]>;
   getSocialSnapshotForPlayer?: (playerId: string) => PublicSocialView;
@@ -249,6 +253,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
     getCurrentSeasonSummary: deps.getCurrentSeasonSummary,
     getAdminPlayers: deps.getAdminPlayers
   });
+  if (deps.houseSafety) registerAdminHouseReportsRoute(app, { adminRequestAuthorized, houseSafety: deps.houseSafety });
 
   app.get("/admin/players", async (request, reply) => {
     if (!(await adminRequestAuthorized(request))) {

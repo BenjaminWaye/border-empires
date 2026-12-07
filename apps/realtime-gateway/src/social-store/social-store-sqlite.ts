@@ -1,5 +1,6 @@
 import { SqliteResourceTradeOfferStore } from "../resource-trade/resource-trade-store.js";
 import { SqliteHouseThreadStore } from "../house-threads/house-thread-store-sqlite.js";
+import { SqliteHouseSafetyStore } from "../house-safety/house-safety-store-sqlite.js";
 import { applyForcedTruceSchema, loadForcedTruceCooldowns } from "./social-store-forced-truces.js";
 import { applyDiplomacyHistorySchema, loadDiplomacyHistory, saveDiplomacyHistory } from "./social-store-diplomacy-history.js";
 import { applyAiDiplomacyMemorySchema, loadAiDiplomacyMemory, writeAiDiplomacyMemory } from "./social-store-ai-diplomacy-memory.js";
@@ -46,9 +47,12 @@ import {
 export class SqliteGatewaySocialStore implements GatewaySocialStore {
   readonly resourceTrades: SqliteResourceTradeOfferStore;
   readonly houseThreads: SqliteHouseThreadStore;
+  /** Blocks and reports outlive a contest: clearSeasonData leaves them. */
+  readonly houseSafety: SqliteHouseSafetyStore;
   constructor(private readonly db: DatabaseSync, private readonly now: () => number = () => Date.now()) {
     this.resourceTrades = new SqliteResourceTradeOfferStore(db);
     this.houseThreads = new SqliteHouseThreadStore(db);
+    this.houseSafety = new SqliteHouseSafetyStore(db);
   }
 
   applySchema(): void {
