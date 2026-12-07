@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { enqueueFullscreenCard, resetFullscreenCardQueueForTests } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
+import { screen as hudV2Screen } from "../client-hud-v2/client-hud-v2-context.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { renderScoutDroneDock, scoutDockChargesLeft } from "./client-scout-drone-dock.js";
@@ -78,28 +79,29 @@ describe("scout drone dock", () => {
     }
   });
 
-  // Owner 2026-12-07: the dock sat over the Settings panel's Log Out button on a phone. Panels and menu
-  // screens sit inside #hud's stacking context, so the dock steps aside for them instead.
-  it("steps aside while a panel or menu screen is open, keeping the plan", () => {
+  // Owner 2026-12-07: the dock sat over the Settings panel's Log Out button on a phone. Panels, menu screens and
+  // sheets sit inside #hud's stacking context, so the dock steps aside for them, by the pill's rule. It reads state,
+  // not the DOM: the HUD draws the dock before it shows or hides #side-panel.
+  it("steps aside while a panel, menu screen or sheet is open, keeping the plan", () => {
     const state = planningState();
     const deps = { send: vi.fn(() => true), rerender: vi.fn(), now: () => 0 };
     const dock = (): HTMLElement => document.getElementById("scout-drone-dock") as HTMLElement;
-    const panel = document.body.appendChild(document.createElement("div"));
-    panel.id = "side-panel";
     try {
-      panel.style.display = "flex";
+      state.activePanel = "settings";
       renderScoutDroneDock(state, deps);
       expect(dock().style.display).toBe("none");
       expect(state.scoutDronePicking.stops).toHaveLength(1);
-      panel.style.display = "none";
+      state.activePanel = null;
       renderScoutDroneDock(state, deps);
       expect(dock().style.display).toBe("flex");
-      document.body.classList.add("hud-v2-screen-open");
+      hudV2Screen.id = "diplomacy";
       renderScoutDroneDock(state, deps);
       expect(dock().style.display).toBe("none");
+      hudV2Screen.id = null;
+      renderScoutDroneDock(state, deps);
+      expect(dock().style.display).toBe("flex");
     } finally {
-      document.body.classList.remove("hud-v2-screen-open");
-      panel.remove();
+      hudV2Screen.id = null;
     }
   });
 });

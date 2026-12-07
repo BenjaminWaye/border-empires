@@ -15,8 +15,7 @@ import { depositIconKey, resourceIconHtml } from "../client-resource-icons/clien
 import type { ClientState } from "../client-state/client-state.js";
 import { isMapUnobstructed } from "../client-map-unobstructed/client-map-unobstructed.js";
 import { activeFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
-import { screen as hudV2Screen } from "../client-hud-v2/client-hud-v2-context.js";
-import { openSheetCount } from "../client-hud-v2/client-hud-v2-sheet.js";
+import { hudPanelOpen } from "./client-scout-drone-panel-open.js";
 import { renderScoutDroneDock, scoutClock, type ScoutDockDeps } from "./client-scout-drone-dock.js";
 import { canPlanScoutFlight, scoutChargesReady } from "./client-scout-drone-plan.js";
 import { scoutChargeCount, scoutChargeRefillIn } from "./client-scout-drone-charge-status.js";
@@ -301,9 +300,7 @@ const hookVisibility = (): void => {
   });
 };
 
-/** A HUD screen, side panel or sheet is open: the drone's pill and report card stay off it. */
-export const hudPanelOpen = (state: Pick<ClientState, "activePanel">): boolean =>
-  hudV2Screen.id !== null || state.activePanel !== null || openSheetCount() > 0;
+export { hudPanelOpen };
 
 /** Draws the dock, the flight pill or the report card. Call on every HUD render. */
 export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): void => {

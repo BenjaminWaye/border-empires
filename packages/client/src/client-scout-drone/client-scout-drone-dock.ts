@@ -11,7 +11,7 @@ import { SCOUT_DRONE_ICON } from "./client-scout-drone-icons.js";
 import { scoutPlanNote } from "./client-scout-drone-plan-note.js";
 import "./client-scout-drone-dock.css";
 import { activeFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
-import { noticeModalOpen } from "../client-notice-gate/client-notice-gate.js";
+import { hudPanelOpen } from "./client-scout-drone-panel-open.js";
 
 export type ScoutDockDeps = {
   readonly send: (payload: unknown) => boolean;
@@ -133,9 +133,8 @@ export const renderScoutDroneDock = (state: ClientState, deps: ScoutDockDeps): v
   }, 1000);
   // Under a full-screen card (Town captured...) the dock steps aside like the flight pill, keeping the plan; its
   // ticker brings it back once the card closes (review of PR #2931: it covered the card's buttons).
-  // Panels and menu screens (Settings, Diplomacy, ...) too: they live inside #hud's stacking context, so no
-  // z-index of theirs can rise over this body-level dock (owner 2026-12-07: it sat over Settings' Log Out).
-  if (activeFullscreenCard() !== undefined || noticeModalOpen(document)) {
+  // Panels, menu screens and sheets too, by the pill's rule (owner 2026-12-07: it sat over Settings' Log Out).
+  if (activeFullscreenCard() !== undefined || hudPanelOpen(state)) {
     el.style.display = "none";
     return;
   }
