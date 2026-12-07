@@ -122,15 +122,15 @@ describe("drawPlanetaryDefenseOverlay camp structure (2D)", () => {
   };
 
   it("builds an outpost (sandbags) on an open-land camp and only a banner on a captured town", () => {
-    expect(rectFills(camp)).toContain("#9c8a62");
+    expect(rectFills(camp)).toContain("#7f7a6c");
     const town = rectFills({ ...camp, town: {} } as unknown as Tile);
-    expect(town).not.toContain("#9c8a62");
+    expect(town).not.toContain("#7f7a6c");
     expect(town).toContain("#b23a2e");
   });
 
   it("draws no camp structure on the camp's frontier", () => {
     const fills = rectFills(campLand);
-    expect(fills).not.toContain("#9c8a62");
+    expect(fills).not.toContain("#7f7a6c");
     expect(fills).not.toContain("#b23a2e");
   });
 });
