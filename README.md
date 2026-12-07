@@ -429,9 +429,11 @@ Saves one screenshot per phone viewport (390×844, 360×780, 932×430 landscape)
 ```bash
 pnpm clips:record --url https://play.borderempires.com/ --profile-dir ~/.be-clip-profile --out ~/be-clips
 pnpm clips:build --day ~/be-clips/2026-12-06
+pnpm clips:auth meta     # once; also: pnpm clips:auth tiktok
+pnpm clips:daily --out ~/be-clips --at 09:00
 ```
 
-Records a wide map frame every 10 minutes and a zoomed-in push-in at each new battle in `/api/activity`, then builds `clip.mp4` and `caption.txt`. Needs Google Chrome and ffmpeg; run it off the game server. See `docs/marketing-clips.md`.
+Records a wide map frame every 10 minutes and a zoomed-in push-in at each new battle in `/api/activity`, then builds `clip.mp4` and `caption.txt`. `clips:daily` posts each day's clip as a Reel to the Facebook Page and Instagram and sends it to TikTok drafts. Needs Google Chrome and ffmpeg; run it off the game server. See `docs/marketing-clips.md`.
 
 ## Contributing
 
