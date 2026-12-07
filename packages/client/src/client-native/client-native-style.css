@@ -64,6 +64,13 @@ html[data-native-app="true"] #hud #auth-card .auth-email-entry input {
 
 html[data-native-app="true"] #hud #auth-card .auth-email-entry input:focus { box-shadow: none; }
 
+/* Keychain autofill keeps the shared colours instead of WebKit's own fill. */
+html[data-native-app="true"] #hud #auth-card .auth-email-entry input:-webkit-autofill,
+html[data-native-app="true"] #hud #auth-card .auth-legacy-controls input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px rgb(14, 10, 6) inset !important;
+  -webkit-text-fill-color: #e6d6ae !important;
+}
+
 html[data-native-app="true"] #hud #auth-card .auth-email-entry input::placeholder,
 html[data-native-app="true"] #hud #auth-card .auth-legacy-controls input::placeholder {
   color: rgba(189, 168, 128, 0.72);
@@ -85,7 +92,7 @@ html[data-native-app="true"] .native-guest-save input {
 
 html[data-native-app="true"] #hud #auth-card .auth-legacy-controls .auth-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -93,7 +100,9 @@ html[data-native-app="true"] #hud #auth-card .auth-legacy-controls .auth-actions
   width: 100%;
   min-height: 44px;
   margin: 0;
+  padding: 0 6px;
   font-size: 16px;
+  white-space: nowrap;
 }
 
 html[data-native-app="true"] #hud #auth-card .native-auth-forgot {
@@ -110,13 +119,17 @@ html[data-native-app="true"] #hud #auth-card .native-auth-forgot {
   cursor: pointer;
 }
 
+html[data-native-app="true"] #hud #auth-card .native-auth-forgot:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 html[data-native-app="true"] .auth-legacy-controls [role="status"] {
   margin: 0;
   color: #f5d499;
   font-size: 14px;
   text-align: center;
 }
-html[data-native-app="true"] .auth-legacy-controls [role="status"]:empty { display: none; }
 
 .native-guest-save,
 .native-guest-save-options { display: grid; gap: 10px; }

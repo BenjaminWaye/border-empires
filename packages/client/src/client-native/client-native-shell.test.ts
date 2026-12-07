@@ -35,14 +35,16 @@ describe("native shell", () => {
   });
   it("puts password under email, marks display name as new-account only and makes reset a link", () => {
     document.body.innerHTML = '<div class="auth-login-state"><input id="auth-email"></div>'
-      + '<div class="auth-legacy-controls" hidden><input id="auth-display-name" placeholder="Display name"><input id="auth-password"></div>';
+      + '<div class="auth-legacy-controls" hidden><input id="auth-display-name" placeholder="Display name"><input id="auth-password">'
+      + '<div class="auth-actions"><button id="auth-login"></button></div></div>';
     configureNativeLogin();
+    expect(document.querySelector(".auth-login-state > .auth-legacy-controls")).not.toBeNull();
+    const order = Array.from(document.querySelectorAll(".auth-legacy-controls > *"), (node) => node.id || node.className || node.tagName);
+    expect(order).toEqual(["auth-password", "auth-display-name", "auth-actions", "native-auth-forgot", "P"]);
     const inputs = Array.from(document.querySelectorAll(".auth-legacy-controls input"), (input) => input.id);
     expect(inputs).toEqual(["auth-password", "auth-display-name"]);
     expect(document.querySelector("#auth-display-name")?.getAttribute("placeholder")).toBe("Display name (new accounts)");
-    const reset = document.querySelector(".auth-legacy-controls button");
-    expect(reset?.className).toBe("native-auth-forgot");
-    expect(reset?.textContent).toBe("Forgot password?");
+    expect(document.querySelector(".native-auth-forgot")?.textContent).toBe("Forgot password?");
   });
   it("intercepts legal links and forwards native resume to existing reconnect handling", async () => {
     document.body.innerHTML = '<div class="auth-login-state"></div><div class="auth-legacy-controls"></div><a href="https://discord.gg/example">Discord</a>';
