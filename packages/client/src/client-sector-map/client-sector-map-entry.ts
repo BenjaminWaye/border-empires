@@ -4,15 +4,16 @@
 // card, where funding is offered once the public sector is full, or through an
 // invite link. client-sector-map-overlay.ts registers the opener on web builds
 // with hosted sectors on; elsewhere opening does nothing.
-let opener: (() => void) | undefined;
+type SectorMapOpener = (onClose?: () => void) => void;
+let opener: SectorMapOpener | undefined;
 
-export const registerSectorMapOpener = (open: (() => void) | undefined): void => {
+export const registerSectorMapOpener = (open: SectorMapOpener | undefined): void => {
   opener = open;
 };
 
-/** Opens the Sector Map if this build has one; false when it does not. */
-export const openSectorMap = (): boolean => {
+/** Opens the Sector Map if this build has one (false when it does not); `onClose` runs when it closes. */
+export const openSectorMap = (onClose?: () => void): boolean => {
   if (!opener) return false;
-  opener();
+  opener(onClose);
   return true;
 };

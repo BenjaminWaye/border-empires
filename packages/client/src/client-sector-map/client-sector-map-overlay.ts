@@ -40,11 +40,16 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
   let openSeq = 0;
   const now = deps.now ?? Date.now;
 
+  // Told when the map closes, whichever way (Space View re-arms its zoom out on it).
+  let onClosed: (() => void) | undefined;
   const close = (): void => {
     openSeq += 1;
     if (el) resetSectorMapView(el);
     el?.remove();
     el = undefined;
+    const closed = onClosed;
+    onClosed = undefined;
+    closed?.();
   };
 
   const mountEl = (): HTMLDivElement => {
@@ -96,16 +101,28 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     render();
   };
 
-  return { open, close, isOpen: (): boolean => el !== undefined };
+  return {
+    open: (onClose?: () => void): Promise<void> => {
+      onClosed = onClose;
+      return open();
+    },
+    close,
+    isOpen: (): boolean => el !== undefined
+  };
 };
 
 /** Makes the Sector Map openable from Space View (client-sector-map-entry.ts). Web with hosted sectors only. */
 export const mountSectorMapOverlay = (deps: SectorMapOverlayDeps): void => {
   const overlay = createSectorMapOverlay(deps);
-  registerSectorMapOpener(() => {
-    if (!overlay.isOpen()) void overlay.open();
+  registerSectorMapOpener((onClose) => {
+    // Not over "My sectors" either: the map falls back to it, and a scroll over it must not loop back here.
+    if (overlay.isOpen() || document.querySelector(".hosted-sectors-panel")) return;
+    void overlay.open(onClose);
   });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && overlay.isOpen()) overlay.close();
-  });
+  // Captured first, so Escape closes only the map, not a Space View panel under it.
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !overlay.isOpen()) return;
+    event.stopImmediatePropagation();
+    overlay.close();
+  }, true);
 };

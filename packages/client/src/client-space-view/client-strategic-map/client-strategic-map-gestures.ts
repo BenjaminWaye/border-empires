@@ -25,6 +25,13 @@ export const zoomAbout = (view: MapView, factor: number, cx: number, cy: number,
 // A press that moves less than this is a click, not a drag.
 export const DRAG_THRESHOLD_PX = 6;
 
-// A zoom out (factor < 1) when the map is already at its widest: the gesture
-// that carries a Duke on out to the Sector Map (owner, 2026-12-07).
-export const zoomsPastWidest = (view: MapView, factor: number): boolean => factor < 1 && view.zoom <= MIN_MAP_ZOOM;
+// Zooming out past the widest leaves for the Sector Map (owner, 2026-12-07), so it takes a deliberate gesture:
+// a wheel gesture that starts after a pause (not the zoom that revealed the map, nor trackpad momentum) and pushes
+// on past the widest by LEAVE_WHEEL_PX, or a pinch that closes to LEAVE_PINCH_RATIO of its span at the widest.
+export const LEAVE_QUIET_MS = 300;
+export const LEAVE_WHEEL_PX = 240;
+export const LEAVE_PINCH_RATIO = 0.75;
+export const atWidest = (view: MapView): boolean => view.zoom <= MIN_MAP_ZOOM;
+/** A wheel event's vertical travel in pixels, whatever unit the device reports it in. */
+export const wheelPixels = (event: Pick<WheelEvent, "deltaY" | "deltaMode">): number =>
+  event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1);

@@ -122,8 +122,13 @@ export const buildSectorListRows = ({ publicBoard, hosted, hostedSectors = [], h
 export const anySectorOpen = (rows: readonly SectorListRow[]): boolean => rows.some((row) => !row.full);
 
 /** The join card offers funding only once the free public sector is full (owner, 2026-12-07): until then a new
- * sector is for Dukes, from Space View, or for players a backer sends an invite link. */
-export const publicSectorFull = (rows: readonly SectorListRow[]): boolean => rows.some((row) => row.key === "public" && row.full);
+ * sector is for Dukes, from Space View, or for players a backer sends an invite link. No landing site left counts
+ * as full; with no public row (its board did not load) the old rule stands: every listed sector full. */
+export const publicSectorFull = (rows: readonly SectorListRow[]): boolean => {
+  const publicRow = rows.find((row) => row.key === "public");
+  if (publicRow) return publicRow.full || publicRow.noLandingSite;
+  return rows.length > 0 && !anySectorOpen(rows);
+};
 
 /** The attributes client-open-sector-entry.ts acts on: an open sector is entered with its address alone. */
 export const openEntryAttrs = (row: SectorListRow): string =>

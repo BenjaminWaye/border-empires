@@ -59,7 +59,7 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
       shareOrigin: window.location.origin,
       pageIsLocal
     });
-    // The settings hub's Sectors button: the Sector Map when there is a choice, else "My sectors" (docs/sector-map-plan.md §6).
+    // The Sector Map, opened by zooming out of Space View (Dukes only), with "My sectors" behind it (docs/sector-map-plan.md §6.1).
     mountSectorMapOverlay({ loadRows: () => loadSectorList({ wsUrl }), openHostedList: hostedPanel.openList, canFund: canFundSectors });
   }
 };

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildSectorListRows, type SectorBoard } from "../client-sector-list/client-sector-list.js";
+import { registerHostedSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
 import { placeSectorMarkers, sectorMapShown, selectedSectorRow } from "./client-sector-map-model.js";
 import { sectorCardHtml } from "./client-sector-map-card.js";
 import { renderJoinSeasonOverlay } from "../client-join-season-overlay.js";
@@ -192,6 +193,25 @@ describe("join card on the Sector Map", () => {
     const { overlayEl } = mount(makeState(), joinSeason);
     expect(joinSeason).not.toHaveBeenCalled();
     expect(overlayEl.querySelector("#join-season-confirm")?.textContent?.trim()).toBe("Land now");
+  });
+});
+
+describe("Funding on the join card's map", () => {
+  // Owner, 2026-12-07: a player without a Planet is offered funding only once the public sector is full.
+  const rows = (publicFull: boolean) => buildSectorListRows({
+    publicBoard: board({ seasonId: "season-9", full: publicFull }),
+    hostedSectors: [{ sectorId: "s1", state: "open", title: "Islands" }],
+    hostedBoards: new Map([["s1", board({ seasonId: "hosted-1" })]])
+  });
+  afterEach(() => registerHostedSectorListSource(undefined));
+
+  it("hides Fund while the public sector has room, and shows it once it is full", () => {
+    registerHostedSectorListSource(async () => []);
+    const open = mount(makeState({ sectorListRows: rows(false) }));
+    expect(open.overlayEl.querySelector(".sector-map-marker.is-fund")).toBeNull();
+    document.body.innerHTML = "";
+    const full = mount(makeState({ sectorListRows: rows(true) }));
+    expect(full.overlayEl.querySelector(".sector-map-marker.is-fund")).not.toBeNull();
   });
 });
 

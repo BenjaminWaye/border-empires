@@ -15,7 +15,7 @@ import {
   pickNodeAt,
   type MapView
 } from "./client-strategic-map-layout.js";
-import { DRAG_THRESHOLD_PX, clampView, zoomAbout, zoomsPastWidest } from "./client-strategic-map-gestures.js";
+import { DRAG_THRESHOLD_PX, LEAVE_PINCH_RATIO, LEAVE_QUIET_MS, LEAVE_WHEEL_PX, atWidest, clampView, wheelPixels, zoomAbout } from "./client-strategic-map-gestures.js";
 
 export type StrategicMapControllerDeps = {
   screen: HTMLElement;
@@ -28,14 +28,11 @@ export type StrategicMapControllerDeps = {
   onClose: () => void;
   // Fires whenever the map appears or disappears, so the chrome button can relabel.
   onVisibleChange?: (visible: boolean) => void;
-  // Zooming out further once the map is at its widest: the way on out to the Sector Map.
-  onZoomedOutPastWidest?: () => void;
+  // Zooming out further once the map is at its widest: the way on out to the Sector Map. It is handed a callback
+  // for when that closes, after which a new gesture must again start after a pause.
+  onZoomedOutPastWidest?: (onReturn: () => void) => void;
   now?: () => number;
 };
-
-// Zooming out of the 3D view is what reveals this map, so a wheel or pinch still
-// running on from it must not carry straight on out: the map holds this long first.
-export const PAST_WIDEST_GRACE_MS = 700;
 
 export type StrategicMapController = {
   setPlanets: (models: ReadonlyArray<SpacePlanetViewModel>) => void;
@@ -90,7 +87,21 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
   let height = 1;
   let view: MapView = DEFAULT_MAP_VIEW;
   const now = deps.now ?? Date.now;
-  let shownAt = 0;
+  // Leaving past the widest (client-strategic-map-gestures.ts): the wheel gesture under way, and the pinch's.
+  let lastWheelAt = 0;
+  let wheelArmed = false;
+  let wheelOutward = 0;
+  let pinchOutward = 1;
+  let pinchSpent = false;
+  const disarm = (): void => {
+    lastWheelAt = now();
+    wheelArmed = false;
+    wheelOutward = 0;
+  };
+  const leave = (): void => {
+    disarm();
+    deps.onZoomedOutPastWidest?.(disarm);
+  };
 
   const resize = (): void => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -123,7 +134,8 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
     if (visible) return;
     visible = true;
     view = DEFAULT_MAP_VIEW;
-    shownAt = now();
+    // The zoom that revealed the map may still be running: it must pause before it can carry on out.
+    disarm();
     canvas.hidden = false;
     exitButton.hidden = false;
     resize();
@@ -133,11 +145,19 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
 
   const fitScale = (): number => fitTransform(width, height).scale;
   const zoomBy = (factor: number, cx: number, cy: number): void => {
-    if (zoomsPastWidest(view, factor) && now() - shownAt >= PAST_WIDEST_GRACE_MS) {
-      deps.onZoomedOutPastWidest?.();
+    view = zoomAbout(view, factor, cx, cy, width, height, fitScale());
+  };
+  const pinchBy = (factor: number, cx: number, cy: number): void => {
+    if (factor >= 1 || !atWidest(view)) {
+      pinchOutward = 1;
+      zoomBy(factor, cx, cy);
       return;
     }
-    view = zoomAbout(view, factor, cx, cy, width, height, fitScale());
+    pinchOutward *= factor;
+    if (!pinchSpent && pinchOutward <= LEAVE_PINCH_RATIO) {
+      pinchSpent = true;
+      leave();
+    }
   };
 
   const pick = (x: number, y: number) => pickNodeAt(model.nodes, fitTransform(width, height, 28, view).toScreen, x, y);
@@ -158,6 +178,8 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
     pointers.set(event.pointerId, local(event));
     dragged = 0;
     pinchDistance = 0;
+    pinchOutward = 1;
+    pinchSpent = false;
     canvas.setPointerCapture?.(event.pointerId);
   };
   const onPointerMove = (event: PointerEvent): void => {
@@ -168,7 +190,7 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const distance = Math.hypot(a!.x - b!.x, a!.y - b!.y);
-      if (pinchDistance > 0) zoomBy(distance / pinchDistance, (a!.x + b!.x) / 2, (a!.y + b!.y) / 2);
+      if (pinchDistance > 0) pinchBy(distance / pinchDistance, (a!.x + b!.x) / 2, (a!.y + b!.y) / 2);
       pinchDistance = distance;
       dragged = DRAG_THRESHOLD_PX + 1;
       return;
@@ -194,7 +216,21 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
   };
   const onWheel = (event: WheelEvent): void => {
     event.preventDefault();
+    // A sideways scroll (deltaY 0) is not a zoom.
+    if (event.deltaY === 0) return;
     const at = local(event);
+    const time = now();
+    if (time - lastWheelAt >= LEAVE_QUIET_MS) {
+      wheelArmed = true;
+      wheelOutward = 0;
+    }
+    lastWheelAt = time;
+    if (event.deltaY > 0 && atWidest(view)) {
+      wheelOutward += wheelPixels(event);
+      if (wheelArmed && wheelOutward >= LEAVE_WHEEL_PX) leave();
+      return;
+    }
+    wheelOutward = 0;
     zoomBy(event.deltaY < 0 ? 1.15 : 1 / 1.15, at.x, at.y);
   };
   const onExit = (): void => {

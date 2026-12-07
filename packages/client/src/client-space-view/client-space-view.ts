@@ -216,7 +216,7 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
       // One button toggles the map: it offers the way back out to the 3D galaxy while the map is up.
       onVisibleChange: () => relabelMapButton(),
       // Further out still is the Sector Map: the only way to it in game, so Dukes only (owner, 2026-12-07).
-      onZoomedOutPastWidest: () => openSectorMap()
+      onZoomedOutPastWidest: (onReturn) => openSectorMap(onReturn)
     });
     scene.onFocusChange((focused) => {
       systemFocused = focused;
