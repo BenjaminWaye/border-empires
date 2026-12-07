@@ -128,9 +128,19 @@ folders) and posts it:
 
 Each result goes in the day's `posted.json`. A rerun skips platforms that
 succeeded and retries the rest; with `--at`, a failed platform is retried
-hourly, up to 4 runs a day. A Facebook Reel or TikTok draft that is still
-processing when the script stops waiting is logged as `pending`, not retried,
-so it is never posted twice.
+hourly, up to 4 runs a day. Nothing is posted twice:
+
+- A Facebook Reel or TikTok draft that is still processing (or whose status
+  checks fail) when the script stops waiting is logged as `pending`.
+- If the final publish request gets no answer at all, the post may have gone
+  out, so the platform is logged as `uncertain` and not retried. Check the
+  account; delete that platform's entry in `posted.json` to retry it.
+- A `posting.lock` in the day folder stops a second run (for example a manual
+  `--day` run beside the `--at` loop) from posting the same day.
+
+The day is the UTC day, like the recorder's folders, and `--at` is local
+time: pick an `--at` after UTC midnight has passed where you are (any time
+from 01:00 in Europe; from about 09:00 on the US west coast).
 
 Run it beside the recorder, on the same machine (the Mac must stay awake):
 
@@ -172,7 +182,8 @@ with a permission error, submit the permissions below for review.
    address the browser lands on.
 3. Run `pnpm clips:auth tiktok`, open the address it prints, sign in with the
    Border Empires account, allow access, and paste back the address the
-   browser ends on. The sign-in lasts 180 days and renews on every daily run.
+   browser ends on. The sign-in lasts 180 days; each run stores the refreshed
+   token and warns when fewer than 30 days are left.
    If the app is still in sandbox, add the account as a target user first;
    whether sandbox allows uploads is not confirmed.
 

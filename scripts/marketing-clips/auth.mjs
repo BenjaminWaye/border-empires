@@ -81,7 +81,8 @@ const tiktokAuth = async (options, ask, fetchFn) => {
   const code = codeFromRedirect(await ask("Paste the full address the browser ended on (the page itself may not load): "), state);
   const tokens = await exchangeTikTokCode(fetchFn, { clientKey, clientSecret, code, redirectUri });
   if (!String(tokens.scope ?? "").includes("video.upload")) throw new Error(`TikTok granted "${tokens.scope}", without video.upload: allow uploads when signing in`);
-  return { clientKey, clientSecret, refreshToken: tokens.refresh_token, openId: tokens.open_id, refreshedAt: new Date().toISOString() };
+  const refreshExpiresAt = tokens.refresh_expires_in ? new Date(Date.now() + tokens.refresh_expires_in * 1000).toISOString() : undefined;
+  return { clientKey, clientSecret, refreshToken: tokens.refresh_token, openId: tokens.open_id, refreshedAt: new Date().toISOString(), ...(refreshExpiresAt ? { refreshExpiresAt } : {}) };
 };
 
 const main = async () => {
@@ -96,7 +97,7 @@ const main = async () => {
       console.log(secrets.meta.igUserId ? `Instagram account: ${secrets.meta.igUserId}` : "No Instagram professional account is linked to this Page: Instagram posting is off.");
     } else {
       secrets.tiktok = await tiktokAuth(options, ask, fetch);
-      console.log("TikTok connected. The sign-in lasts 180 days and renews on every daily post.");
+      console.log(`TikTok connected${secrets.tiktok.refreshExpiresAt ? `; sign-in valid until ${secrets.tiktok.refreshExpiresAt.slice(0, 10)}` : ""}. Each daily run warns when fewer than 30 days are left.`);
     }
     writeSecrets(options.secrets, secrets);
     console.log(`saved to ${options.secrets}`);

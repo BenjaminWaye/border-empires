@@ -29,6 +29,19 @@ export const graphJson = async (response, what) => {
   return body;
 };
 
+/**
+ * Runs the request that makes a post public. If it gets no answer at all
+ * (connection reset, timeout), the post may or may not have gone out, so the
+ * error is marked `maybePosted` and the daily run does not retry it.
+ */
+export const irreversible = async (request, what) => {
+  try {
+    return await request();
+  } catch (error) {
+    throw Object.assign(new Error(`${what}: no answer (${error.message}); it may have been posted`), { maybePosted: true });
+  }
+};
+
 const form = (params) => new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined));
 
 /** Polls `check` until it returns a value other than undefined, or throws after `attempts`. */
@@ -80,20 +93,26 @@ export const postFacebookReel = async ({ fetch: fetchFn, sleep, pageId, pageToke
   const videoId = start.video_id;
   if (!videoId) throw new Error("Facebook Reel start returned no video_id");
   await uploadBinary(fetchFn, `${RUPLOAD}/video-upload/${version}/${videoId}`, pageToken, bytes, "Facebook Reel upload");
-  await graphJson(
-    await fetchFn(`${GRAPH}/${version}/${pageId}/video_reels`, {
-      method: "POST",
-      body: form({ access_token: pageToken, video_id: videoId, upload_phase: "finish", video_state: "PUBLISHED", description })
-    }),
-    "Facebook Reel finish"
+  const finish = await irreversible(
+    () =>
+      fetchFn(`${GRAPH}/${version}/${pageId}/video_reels`, {
+        method: "POST",
+        body: form({ access_token: pageToken, video_id: videoId, upload_phase: "finish", video_state: "PUBLISHED", description })
+      }),
+    `Facebook Reel ${videoId} finish`
   );
+  await graphJson(finish, "Facebook Reel finish");
   // Once `finish` has succeeded the Reel is on its way out: a slow status is
   // reported as pending rather than thrown, or a retry would post it twice.
   let state;
   for (let attempt = 1; attempt <= pollAttempts && state === undefined; attempt += 1) {
     if (attempt > 1) await sleep(pollMs);
-    const body = await graphJson(await fetchFn(`${GRAPH}/${version}/${videoId}?${form({ fields: "status", access_token: pageToken })}`), "Facebook Reel status");
-    state = facebookReelState(body.status);
+    try {
+      const body = await graphJson(await fetchFn(`${GRAPH}/${version}/${videoId}?${form({ fields: "status", access_token: pageToken })}`), "Facebook Reel status");
+      state = facebookReelState(body.status);
+    } catch {
+      // A failed status check says nothing about the Reel; keep waiting.
+    }
   }
   if (state !== undefined && state !== "done") throw new Error(`Facebook Reel ${videoId} ${state}`);
   return { id: videoId, pending: state === undefined };
@@ -121,7 +140,10 @@ export const postInstagramReel = async ({ fetch: fetchFn, sleep, igUserId, token
     { sleep, intervalMs: pollMs, attempts: pollAttempts, what: `Instagram container ${container.id}` }
   );
   const published = await graphJson(
-    await fetchFn(`${GRAPH}/${version}/${igUserId}/media_publish`, { method: "POST", body: form({ creation_id: container.id, access_token: token }) }),
+    await irreversible(
+      () => fetchFn(`${GRAPH}/${version}/${igUserId}/media_publish`, { method: "POST", body: form({ creation_id: container.id, access_token: token }) }),
+      `Instagram container ${container.id} publish`
+    ),
     "Instagram publish"
   );
   return { id: published.id };

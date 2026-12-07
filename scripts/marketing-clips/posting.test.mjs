@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { choosePage, codeFromRedirect, parseArgs as parseAuthArgs } from "./auth.mjs";
 import { parseArgs, postDay, todayAt } from "./daily.mjs";
 import { facebookReelState, postFacebookReel, postInstagramReel } from "./meta-publish.mjs";
-import { configuredPlatforms, platformsToPost, previousDay, readPostLog, readSecrets, writeSecrets } from "./post-store.mjs";
+import { configuredPlatforms, lockDay, platformsToPost, previousDay, readPostLog, readSecrets, tiktokDaysLeft, writePostLog, writeSecrets } from "./post-store.mjs";
 import { refreshTikTok, sendToTikTokInbox, tiktokAuthorizeUrl, uploadChunks } from "./tiktok-publish.mjs";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -223,4 +223,97 @@ test("postDay refuses platforms that are not set up", async () => {
   const secretsFile = join(out, "s.json");
   writeSecrets(secretsFile, {});
   await assert.rejects(postDay({ out, day: "2026-12-06", secretsFile, platforms: ["tiktok"] }, { fetch: () => assert.fail() }), /tiktok not set up/);
+});
+
+// Review findings on PR #3216: each of these failed (or could not be expressed) before the fix.
+
+test("Facebook Reel: a failing status check after finish is pending, not a failure to retry", async () => {
+  const { fn } = fakeFetch([
+    { match: (url, init) => url.endsWith("/video_reels") && init.headers?.["Content-Type"] === "application/json", reply: json({ video_id: "v" }) },
+    { match: (url) => url.startsWith("https://rupload"), reply: json({ success: true }) },
+    { match: (url) => url.endsWith("/video_reels"), reply: json({ success: true }) },
+    { match: (url) => url.includes("fields=status"), times: 2, reply: () => json({ error: { message: "temporarily unavailable" } }, 500) }
+  ]);
+  assert.deepEqual(await postFacebookReel({ fetch: fn, sleep: noSleep, pageId: "p", pageToken: "t", bytes, pollAttempts: 2 }), { id: "v", pending: true });
+});
+
+test("Instagram: no answer to media_publish is marked maybePosted", async () => {
+  const { fn } = fakeFetch([
+    { match: (url) => url.endsWith("/media"), reply: json({ id: "c" }) },
+    { match: (url) => url.startsWith("https://rupload"), reply: json({ success: true }) },
+    { match: (url) => url.includes("status_code"), reply: json({ status_code: "FINISHED" }) },
+    { match: (url) => url.endsWith("/media_publish"), reply: () => Promise.reject(new TypeError("fetch failed")) }
+  ]);
+  await assert.rejects(postInstagramReel({ fetch: fn, sleep: noSleep, igUserId: "i", token: "t", bytes }), (error) => error.maybePosted === true);
+});
+
+test("TikTok: a failing status check after the upload is pending, not a second draft", async () => {
+  const { fn } = fakeFetch([
+    { match: (url) => url.endsWith("/init/"), reply: json({ data: { publish_id: "p", upload_url: "https://up/x" }, error: { code: "ok" } }) },
+    { match: (url) => url === "https://up/x", reply: new Response(null, { status: 201 }) },
+    { match: (url) => url.endsWith("/status/fetch/"), times: 2, reply: () => Promise.reject(new TypeError("fetch failed")) }
+  ]);
+  assert.deepEqual(await sendToTikTokInbox({ fetch: fn, sleep: noSleep, accessToken: "A", bytes, pollAttempts: 2 }), { id: "p", status: "PENDING", pending: true });
+});
+
+const dayWithClip = () => {
+  const out = mkdtempSync(join(tmpdir(), "be-daily-"));
+  const dayDir = join(out, "2026-12-06");
+  mkdirSync(dayDir);
+  writeFileSync(join(dayDir, "clip.mp4"), bytes);
+  writeFileSync(join(dayDir, "caption.txt"), "cap\n");
+  const secretsFile = join(out, "s.json");
+  writeSecrets(secretsFile, { meta: { pageId: "p", pageToken: "PT", igUserId: "ig" } });
+  return { out, dayDir, secretsFile, options: { out, day: "2026-12-06", secretsFile, platforms: ["instagram"] } };
+};
+
+test("postDay: an uncertain publish is logged and never retried", async () => {
+  const { dayDir, options } = dayWithClip();
+  const { fn } = fakeFetch([
+    { match: (url) => url.endsWith("/media"), reply: json({ id: "c" }) },
+    { match: (url) => url.startsWith("https://rupload"), reply: json({ success: true }) },
+    { match: (url) => url.includes("status_code"), reply: json({ status_code: "FINISHED" }) },
+    { match: (url) => url.endsWith("/media_publish"), reply: () => Promise.reject(new TypeError("socket hang up")) }
+  ]);
+  assert.deepEqual(await postDay(options, { fetch: fn, log: () => {} }), []);
+  assert.equal(readPostLog(dayDir).instagram.uncertain, true);
+  const lines = [];
+  assert.deepEqual(await postDay(options, { fetch: () => assert.fail("no request on rerun"), log: (line) => lines.push(line) }), []);
+  assert.ok(lines.some((line) => line.includes("may already be posted")));
+});
+
+test("postDay: a second run on the same day is refused while the first holds the lock", async () => {
+  const { dayDir, options } = dayWithClip();
+  const release = lockDay(dayDir);
+  await assert.rejects(postDay(options, { fetch: () => assert.fail(), log: () => {} }), /being posted by another run/);
+  release();
+  // A lock left by a dead process is taken over.
+  writeFileSync(join(dayDir, "posting.lock"), "999999");
+  assert.equal(typeof lockDay(dayDir, { alive: () => false }), "function");
+});
+
+test("postDay: a clip without its caption is rebuilt, not left stuck", async () => {
+  const { dayDir, options } = dayWithClip();
+  rmSync(join(dayDir, "caption.txt"));
+  let built = 0;
+  await postDay({ ...options, dryRun: true }, { log: () => {}, build: () => { built += 1; writeFileSync(join(dayDir, "caption.txt"), "rebuilt\n"); } });
+  assert.equal(built, 1);
+});
+
+test("postDay: no platform set up is an error, not a silent success", async () => {
+  const { out, secretsFile } = dayWithClip();
+  writeSecrets(secretsFile, {});
+  await assert.rejects(postDay({ out, day: "2026-12-06", secretsFile }, { log: () => {} }), /no platform is set up/);
+});
+
+test("post-store: stale temp files are replaced, expiry is counted in days", () => {
+  const dir = mkdtempSync(join(tmpdir(), "be-secrets-"));
+  const file = join(dir, "s.json");
+  writeFileSync(`${file}.tmp-${process.pid}`, "old", { mode: 0o644 });
+  writeSecrets(file, { a: 1 });
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+  assert.equal(tiktokDaysLeft({ refreshExpiresAt: "2026-12-20T00:00:00Z" }, Date.parse("2026-12-07T00:00:00Z")), 13);
+  assert.equal(tiktokDaysLeft({}, 0), undefined);
+  writePostLog(dir, { facebook: { id: "1" } });
+  assert.deepEqual(readPostLog(dir), { facebook: { id: "1" } });
 });

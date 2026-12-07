@@ -9,6 +9,8 @@
 // hours; refresh tokens last 180 days and are replaced on every refresh, so
 // the caller must store the returned refresh token.
 
+import { irreversible } from "./meta-publish.mjs";
+
 const API = "https://open.tiktokapis.com";
 const TOKEN_URL = `${API}/v2/oauth/token/`;
 export const TIKTOK_SCOPES = "user.info.basic,video.upload";
@@ -82,21 +84,29 @@ export const sendToTikTokInbox = async ({ fetch: fetchFn, sleep, accessToken, by
   const { publish_id: publishId, upload_url: uploadUrl } = init.data ?? {};
   if (!publishId || !uploadUrl) throw new Error("TikTok upload init returned no publish_id/upload_url");
 
-  for (const [first, last] of ranges) {
-    const response = await fetchFn(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": "video/mp4", "Content-Length": String(last - first + 1), "Content-Range": `bytes ${first}-${last}/${bytes.byteLength}` },
-      body: bytes.subarray(first, last + 1)
-    });
+  for (const [index, [first, last]] of ranges.entries()) {
+    const put = () =>
+      fetchFn(uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "video/mp4", "Content-Length": String(last - first + 1), "Content-Range": `bytes ${first}-${last}/${bytes.byteLength}` },
+        body: bytes.subarray(first, last + 1)
+      });
+    // The last chunk completes the upload and sends the draft.
+    const response = index === ranges.length - 1 ? await irreversible(put, `TikTok upload ${publishId}`) : await put();
     if (response.status !== 201 && response.status !== 206) throw new Error(`TikTok chunk ${first}-${last} failed (HTTP ${response.status}): ${await response.text()}`);
   }
 
   for (let attempt = 1; attempt <= pollAttempts; attempt += 1) {
-    const status = await tiktokJson(
-      await fetchFn(`${API}/v2/post/publish/status/fetch/`, { method: "POST", headers: auth, body: JSON.stringify({ publish_id: publishId }) }),
-      "TikTok status"
-    );
-    const state = status.data?.status;
+    let status;
+    try {
+      status = await tiktokJson(
+        await fetchFn(`${API}/v2/post/publish/status/fetch/`, { method: "POST", headers: auth, body: JSON.stringify({ publish_id: publishId }) }),
+        "TikTok status"
+      );
+    } catch {
+      // A failed status check says nothing about the upload; keep waiting.
+    }
+    const state = status?.data?.status;
     if (state === "SEND_TO_USER_INBOX" || state === "PUBLISH_COMPLETE") return { id: publishId, status: state };
     if (state === "FAILED") throw new Error(`TikTok upload ${publishId} failed: ${status.data?.fail_reason ?? "no reason given"}`);
     if (attempt < pollAttempts) await sleep(pollMs);

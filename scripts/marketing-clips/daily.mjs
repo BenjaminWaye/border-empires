@@ -13,7 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { postFacebookReel, postInstagramReel } from "./meta-publish.mjs";
-import { DEFAULT_SECRETS, PLATFORMS, configuredPlatforms, platformsToPost, previousDay, readPostLog, readSecrets, writePostLog, writeSecrets } from "./post-store.mjs";
+import { DEFAULT_SECRETS, PLATFORMS, configuredPlatforms, lockDay, platformsToPost, previousDay, readPostLog, readSecrets, tiktokDaysLeft, writePostLog, writeSecrets } from "./post-store.mjs";
 import { refreshTikTok, sendToTikTokInbox } from "./tiktok-publish.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -83,19 +83,34 @@ export const postDay = async ({ out, day, platforms, secretsFile, playUrl, dryRu
   const secrets = readSecrets(secretsFile);
   const configured = configuredPlatforms(secrets);
   const requested = platforms ?? PLATFORMS.filter((name) => configured[name]);
+  if (requested.length === 0) throw new Error(`no platform is set up in ${secretsFile}; run pnpm clips:auth (docs/marketing-clips.md)`);
   const missing = requested.filter((name) => !configured[name]);
   if (missing.length > 0) throw new Error(`${missing.join(", ")} not set up in ${secretsFile}; run pnpm clips:auth (docs/marketing-clips.md)`);
 
+  const release = lockDay(dayDir);
+  try {
+    return await postLocked({ dayDir, day, requested, secrets, secretsFile, playUrl, dryRun }, { fetchFn, log, build });
+  } finally {
+    release();
+  }
+};
+
+const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, playUrl, dryRun }, { fetchFn, log, build }) => {
   const postLog = readPostLog(dayDir);
+  for (const platform of requested) {
+    if (postLog[platform]?.uncertain) log(`${day}: ${platform} may already be posted (${postLog[platform].error}); check it, then delete its entry in posted.json to retry`);
+  }
   const todo = platformsToPost(requested, postLog);
   if (todo.length === 0) {
-    log(`${day}: already posted to ${requested.join(", ") || "nothing"}`);
+    log(`${day}: nothing left to post`);
     return [];
   }
   const clip = join(dayDir, "clip.mp4");
-  if (!existsSync(clip)) build(dayDir, playUrl);
+  const captionFile = join(dayDir, "caption.txt");
+  // build-clip writes caption.txt first and clip.mp4 last, atomically.
+  if (!existsSync(clip) || !existsSync(captionFile)) build(dayDir, playUrl);
   const bytes = readFileSync(clip);
-  const caption = readFileSync(join(dayDir, "caption.txt"), "utf8").trim();
+  const caption = readFileSync(captionFile, "utf8").trim();
   if (dryRun) {
     log(`${day}: would post ${clip} (${(bytes.byteLength / 1e6).toFixed(1)} MB) to ${todo.join(", ")}\n${caption}`);
     return [];
@@ -106,9 +121,14 @@ export const postDay = async ({ out, day, platforms, secretsFile, playUrl, dryRu
     instagram: () => postInstagramReel({ fetch: fetchFn, sleep, igUserId: secrets.meta.igUserId, token: secrets.meta.pageToken, bytes, caption }),
     tiktok: async () => {
       const tokens = await refreshTikTok(fetchFn, secrets.tiktok);
-      // TikTok replaces the refresh token on every refresh; store it before anything else can fail.
-      secrets.tiktok = { ...secrets.tiktok, refreshToken: tokens.refresh_token, refreshedAt: new Date().toISOString() };
-      writeSecrets(secretsFile, secrets);
+      // TikTok replaces the refresh token on every refresh; store it at once.
+      // Re-read the file first so a clips:auth run since this run started is kept.
+      const latest = readSecrets(secretsFile);
+      const refreshExpiresAt = tokens.refresh_expires_in ? new Date(Date.now() + tokens.refresh_expires_in * 1000).toISOString() : latest.tiktok?.refreshExpiresAt;
+      latest.tiktok = { ...secrets.tiktok, ...latest.tiktok, refreshToken: tokens.refresh_token, refreshedAt: new Date().toISOString(), ...(refreshExpiresAt ? { refreshExpiresAt } : {}) };
+      writeSecrets(secretsFile, latest);
+      const daysLeft = tiktokDaysLeft(latest.tiktok, Date.now());
+      if (daysLeft !== undefined && daysLeft < 30) log(`TikTok sign-in expires in ${daysLeft} days: run pnpm clips:auth tiktok`);
       const result = await sendToTikTokInbox({ fetch: fetchFn, sleep, accessToken: tokens.access_token, bytes });
       log(`TikTok: open the TikTok app, tap the upload notification and post it. Caption to paste:\n${caption}`);
       return result;
@@ -123,10 +143,14 @@ export const postDay = async ({ out, day, platforms, secretsFile, playUrl, dryRu
       writePostLog(dayDir, postLog);
       log(`${day}: ${platform} ${result.pending ? "sent, still processing" : "done"} (${result.id})`);
     } catch (error) {
-      failed.push(platform);
-      postLog[platform] = { error: error.message, at: new Date().toISOString() };
+      postLog[platform] = { error: error.message, at: new Date().toISOString(), ...(error.maybePosted ? { uncertain: true } : {}) };
       writePostLog(dayDir, postLog);
-      log(`${day}: ${platform} FAILED: ${error.message}`);
+      if (error.maybePosted) {
+        log(`${day}: ${platform} UNCERTAIN, not retrying: ${error.message}. Check the account; delete its entry in posted.json to retry.`);
+      } else {
+        failed.push(platform);
+        log(`${day}: ${platform} FAILED: ${error.message}`);
+      }
     }
   }
   return failed;
