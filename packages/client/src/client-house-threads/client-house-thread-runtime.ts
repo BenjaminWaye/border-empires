@@ -1,4 +1,4 @@
-import { DEPARTED_HOUSE_NAME, houseMessageRefusal, isDepartedHouseId } from "@border-empires/shared";
+import { DEPARTED_HOUSE_NAME, HOUSE_REPORT_REASONS, houseMessageRefusal, isDepartedHouseId, type HouseReportReason } from "@border-empires/shared";
 import "./client-house-threads.css";
 
 import { forgetWritten, writeHtml, type HudV2Deps } from "../client-hud-v2/client-hud-v2-context.js";
@@ -9,6 +9,7 @@ import {
   houseThreadStatusHtml,
   houseThreadTabHtml
 } from "./client-house-thread-html.js";
+import { houseThreadSafetyHtml } from "./client-house-thread-safety-html.js";
 import type { HouseThreadState } from "./client-house-thread-state.js";
 
 // The Messages tab of a House's deal in Diplomacy (client-hud-v2-screens.ts hosts it). Opening the tab asks the
@@ -73,7 +74,7 @@ export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
   if (found.host.dataset.mountedFor !== target) {
     found.host.dataset.mountedFor = target;
     found.host.innerHTML = HOUSE_THREAD_SKELETON;
-    forgetWritten("v2h-list", "v2h-status", "v2h-composer", "v2d-thread-tab");
+    forgetWritten("v2h-safety", "v2h-list", "v2h-status", "v2h-composer", "v2d-thread-tab");
     setOpen(deps, target, takeMessagesRequest(target) || (threads.unread.get(target) ?? 0) > 0);
   } else if (takeMessagesRequest(target) && !isOpen()) setOpen(deps, target, true);
   const open = isOpen();
@@ -82,7 +83,9 @@ export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
   const view = threads.threads.get(target);
   const list = document.getElementById("v2h-list");
   const lastId = String(view?.entries.at(-1)?.id ?? "");
-  writeHtml("v2h-list", houseThreadListHtml(view, { me: state.me, otherName: houseNameFor(state.playerNames, target) || "this House", nameOf: (id) => houseNameFor(state.playerNames, id), nowMs: Date.now() }));
+  const safety = safetyControlsFor(deps, target);
+  writeHtml("v2h-safety", safety ? houseThreadSafetyHtml(view) : "");
+  writeHtml("v2h-list", houseThreadListHtml(view, { me: state.me, otherName: houseNameFor(state.playerNames, target) || "this House", nameOf: (id) => houseNameFor(state.playerNames, id), nowMs: Date.now(), canReport: safety }));
   // A new entry scrolls the thread to its end.
   if (list && list.dataset.lastId !== lastId) {
     list.dataset.lastId = lastId;
@@ -131,6 +134,49 @@ const sendHouseMessage = (deps: HudV2Deps, target: string): void => {
   writeHtml("v2h-status", "");
 };
 
+/** Report and Block show when the gateway takes them, for any House but a departed one. */
+const safetyControlsFor = (deps: HudV2Deps, target: string): boolean =>
+  !isDepartedHouseId(target) && deps.state.serverSupportedMessageTypes.has("HOUSE_BLOCK") && deps.state.serverSupportedMessageTypes.has("HOUSE_REPORT");
+
+const REASONS: ReadonlySet<string> = new Set(HOUSE_REPORT_REASONS);
+
+/** Report (a message's flag or the House), its reason picker, and Block / Unblock; true when handled. */
+const houseSafetyClick = (deps: HudV2Deps, target: Element, dealTarget: string): boolean => {
+  const view = deps.state.houseThreads.threads.get(dealTarget);
+  if (!view) return false;
+  const repaint = (): void => renderHouseThread(deps, dealTarget);
+  const flag = target.closest<HTMLElement>("[data-v2-thread-report-entry]");
+  if (flag || target.closest("[data-v2-thread-report]")) {
+    const entryId = flag ? Number(flag.dataset.v2ThreadReportEntry) : undefined;
+    view.reportFor = { entryId: Number.isInteger(entryId) ? entryId : undefined };
+    view.notice = undefined;
+    repaint();
+    return true;
+  }
+  if (target.closest("[data-v2-thread-report-cancel]")) {
+    view.reportFor = undefined;
+    repaint();
+    return true;
+  }
+  const reason = target.closest<HTMLElement>("[data-v2-thread-report-reason]")?.dataset.v2ThreadReportReason;
+  if (reason && REASONS.has(reason) && view.reportFor) {
+    const { entryId } = view.reportFor;
+    const sent = deps.sendGameMessage({ type: "HOUSE_REPORT", targetPlayerId: dealTarget, reason: reason as HouseReportReason, ...(entryId === undefined ? {} : { entryId }) }, "Finish sign-in before reporting.");
+    if (sent) view.reportFor = undefined;
+    repaint();
+    return true;
+  }
+  const block = target.closest<HTMLElement>("[data-v2-thread-block]");
+  if (block) {
+    const blocked = block.dataset.v2ThreadBlock === "on";
+    if (deps.sendGameMessage({ type: "HOUSE_BLOCK", targetPlayerId: dealTarget, blocked }, "Finish sign-in before blocking.") && blocked) {
+      deps.state.houseThreads.unread.delete(dealTarget);
+    }
+    return true;
+  }
+  return false;
+};
+
 /** Clicks on the Messages tab and the Send button; true when handled. */
 export const houseThreadClick = (deps: HudV2Deps, target: Element, dealTarget: string | undefined): boolean => {
   if (!dealTarget) return false;
@@ -143,5 +189,5 @@ export const houseThreadClick = (deps: HudV2Deps, target: Element, dealTarget: s
     sendHouseMessage(deps, dealTarget);
     return true;
   }
-  return false;
+  return houseSafetyClick(deps, target, dealTarget);
 };

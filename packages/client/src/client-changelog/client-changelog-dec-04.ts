@@ -370,6 +370,17 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.07",
+    createdAt: 1796631231214,
+    title: "Block and report in House messages",
+    why: "A ruler who got abusive messages had no way to stop them or tell us.",
+    changes: [
+      "Block a House from its Messages tab: its messages are hidden from you and neither of you can message the other; Unblock undoes it",
+      "Report a House, or one of its messages with the ⚑ flag, as abusive, spam or other; reports go to us for review",
+      "Each thread shows the no-abuse rule with a link to the Terms"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
     createdAt: 1796629786963,
     title: "Groundwork for the shop",
     why: "Claim the title of Count will be sold in a small web shop. Nothing is on sale yet.",
