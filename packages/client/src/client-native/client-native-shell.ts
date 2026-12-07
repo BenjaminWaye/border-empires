@@ -21,6 +21,11 @@ export const configureNativeLogin = (): boolean => {
   controls.dataset.nativeReady = "true";
   controls.hidden = false;
   document.querySelector(".auth-login-state")?.append(controls);
+  // Password belongs with the email above it; the display name only matters for new accounts.
+  const password = controls.querySelector<HTMLInputElement>("#auth-password");
+  const displayName = controls.querySelector<HTMLInputElement>("#auth-display-name");
+  if (password && displayName) displayName.before(password);
+  displayName?.setAttribute("placeholder", "Display name (new accounts)");
   document.querySelector("#auth-email")?.setAttribute("aria-label", "Email address");
   document.querySelector("#auth-password")?.setAttribute("aria-label", "Password");
   document.querySelector("#auth-display-name")?.setAttribute("aria-label", "Display name for new accounts");
@@ -28,8 +33,8 @@ export const configureNativeLogin = (): boolean => {
   status.setAttribute("role", "status");
   const reset = document.createElement("button");
   reset.type = "button";
-  reset.className = "panel-btn";
-  reset.textContent = "Reset password";
+  reset.className = "native-auth-forgot";
+  reset.textContent = "Forgot password?";
   reset.onclick = async () => {
     const email = document.querySelector<HTMLInputElement>("#auth-email")?.value.trim();
     if (!email) { status.textContent = "Enter your email first."; return; }

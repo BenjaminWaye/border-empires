@@ -450,6 +450,28 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.07",
+    createdAt: 1796676566376,
+    title: "Tidier sign-in in the phone app",
+    why: "The app's email and password fields each had a different style, and the account buttons were cramped.",
+    changes: [
+      "Email, password and display name fields share one style",
+      "Password sits under email; display name is marked for new accounts",
+      "Log In and Create Account span the width; Forgot password? is a link"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796674378648,
+    title: "The Insurgent banner flies the raised fist, and camp sandbags match",
+    why: "The war banner over a captured town showed a planet and cog, a House-style crest, and stood among the towers where it was hard to see.",
+    changes: [
+      "On the 3D map the banner carries the raised fist, the same mark the Insurgents paint on their land",
+      "It stands at the front edge of a captured town, in front of the towers; on a dock it stays in the middle",
+      "The sandbag barricade in front of an Insurgent pillbox is the same weathered grey as the pillbox, not orange"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
     createdAt: 1796681194167,
     title: "Raise muster flags on your ally's land",
     why: "You could only stage troops on your own tiles, even where an ally's land was the front.",

@@ -34,16 +34,17 @@ describe("drawPlanetaryDefenseCamp2D", () => {
       expect(inside({ x: r.x, y: r.y }, 100, 200, 64)).toBe(true);
       expect(inside({ x: r.x + r.w, y: r.y + r.h }, 100, 200, 64)).toBe(true);
     }
-    expect(rects.filter((r) => r.fill === "#9c8a62")).toHaveLength(4);
+    expect(rects.filter((r) => r.fill === "#7f7a6c")).toHaveLength(4);
   });
 
-  it("plants the banner in the top-right corner, clear of the town icon in the middle", () => {
+  it("plants the banner in the bottom-right corner (the 3D banner's corner), clear of the town icon in the middle", () => {
     const { ctx, points } = recordingCtx();
     drawPlanetaryDefenseCamp2D(ctx, "banner", 0, 0, 64);
     expect(points.length).toBeGreaterThan(0);
     for (const p of points) {
       expect(p.x).toBeGreaterThan(64 * 0.5);
-      expect(p.y).toBeLessThanOrEqual(64 * 0.5);
+      expect(p.y).toBeGreaterThanOrEqual(64 * 0.5);
+      expect(p.y).toBeLessThanOrEqual(64);
     }
   });
 });

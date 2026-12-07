@@ -429,7 +429,7 @@ export const createPlanetaryDefenseOverlay = (
     if (isPlanetaryDefenseCampTile(tile)) {
       const kind = planetaryDefenseCampKind(tile);
       addInstance(tileKey, at.worldX, at.worldZ, at.surfaceY, at.wx, at.wy, patrolAreaForCamp(kind));
-      camps.addCamp(kind, at.worldX, at.worldZ, at.surfaceY);
+      camps.addCamp(kind, at.worldX, at.worldZ, at.surfaceY, typeof tile.dockId === "string" && tile.dockId.length > 0);
       return "camp";
     }
     if (!tile.ownershipState) return undefined;
