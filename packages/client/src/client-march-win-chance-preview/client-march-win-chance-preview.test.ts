@@ -20,6 +20,14 @@ describe("march win-chance preview", () => {
     expect((send.mock.calls as unknown[][])[0]?.[0]).not.toHaveProperty("riverCrossing");
   });
 
+  it("also requests a preview for each enemy tile on the way, not repeating the target", () => {
+    const send = vi.fn(() => true);
+    const poller = createMarchWinChancePreviewPoller({ x: 0, y: 0 }, { x: 4, y: 0 }, send, () => 0, () => [{ x: 2, y: 0 }, { x: 4, y: 0 }]);
+    poller.poll();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: "ATTACK_PREVIEW", fromX: 0, fromY: 0, toX: 2, toY: 0, march: true }));
+  });
+
   it("reads the cached server odds for the origin->target pair, ignoring invalid previews", () => {
     const state = createInitialState();
     expect(marchPreviewBaseWinChance(state, { x: 0, y: 0 }, { x: 4, y: 0 }, keyFor)).toBeUndefined();

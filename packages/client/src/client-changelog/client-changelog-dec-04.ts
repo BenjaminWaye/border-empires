@@ -385,5 +385,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Report a House, or one of its messages with the ⚑ flag, as abusive, spam or other; reports go to us for review",
       "Each thread shows the no-abuse rule with a link to the Terms"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796637685906,
+    title: "Hide the charge cards, and truer odds along a march",
+    why: "On a phone the House Charge cards could not be put away, and a march's percentages on tiles along the way left out your House's bonuses, so they read lower than your real odds.",
+    changes: [
+      "Settings > Gameplay > Show charge cards on the map hides the cards at the edge of the map; your charges stay in your profile, and new charges are still announced",
+      "Each enemy tile a march arrow crosses is now scored by the server with your tech, weapons factories and other bonuses, not only the target"
+    ]
   }
 ];

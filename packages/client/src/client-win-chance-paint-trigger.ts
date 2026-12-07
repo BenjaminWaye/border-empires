@@ -96,14 +96,44 @@ export const estimateTileWinChance = (
     ...(serverBaseWinChance != null ? { baseWinChance: serverBaseWinChance } : {})
   }).winChance;
 
+/**
+ * The enemy-owned tiles the origin->target line crosses, the ones the arrow labels: never the player's own
+ * origin tile, at most MAX_WIN_CHANCE_LABELS of them.
+ */
+export const enemyTilesAlongLine = (
+  state: Pick<ClientState, "tiles" | "me">,
+  originX: number,
+  originY: number,
+  targetX: number,
+  targetY: number,
+  keyFor: (x: number, y: number) => string
+): { x: number; y: number; tile: Tile }[] => {
+  const found: { x: number; y: number; tile: Tile }[] = [];
+  for (const { x, y } of tilesAlongLine(originX, originY, targetX, targetY)) {
+    if (x === originX && y === originY) continue; // never label the player's own flag tile
+    if (found.length >= MAX_WIN_CHANCE_LABELS) break;
+    const tile = state.tiles.get(keyFor(x, y));
+    if (!tile?.ownerId || tile.ownerId === state.me) continue; // only enemy-owned tiles the arrow crosses
+    found.push({ x, y, tile });
+  }
+  return found;
+};
+
 type WinChanceEntry = { x: number; y: number; winChance: number; color: string };
+
+/** The cached server base win chance (before commit/shield scaling) for attacking tile (x, y), if one has arrived. */
+export type ServerWinChanceAt = (x: number, y: number) => number | undefined;
 
 /**
  * The "XX%" label data for every enemy-owned tile the origin->target line
  * crosses (never the player's own origin tile), scored against `commit` when
- * passed -- see triggerWinChancePaintOnMarchArm. `targetServerWinChance`
- * (the march's server ATTACK_PREVIEW odds, client-march-win-chance-preview.ts)
- * scores the target tile itself; the tiles on the way stay client estimates.
+ * passed -- see triggerWinChancePaintOnMarchArm. `serverWinChanceAt` gives
+ * the cached server ATTACK_PREVIEW odds for a tile on the line
+ * (client-march-win-chance-preview.ts), which carry both sides' tech,
+ * weapons factories and war industry; a tile without one falls back to the
+ * modifier-less client estimate. Only the target used to get server odds, so a
+ * tile on the way read e.g. 37% while the player's real odds were far higher
+ * (Android playtest 2026-12-07).
  * Pure: shared by the map paint and the March To sheet's live win-chance line.
  */
 export const winChanceEntriesAlongLine = (
@@ -114,24 +144,21 @@ export const winChanceEntriesAlongLine = (
   targetY: number,
   keyFor: (x: number, y: number) => string,
   commit?: { committedManpower: number; baseMusterCost: number },
-  targetServerWinChance?: number
+  serverWinChanceAt?: ServerWinChanceAt
 ): WinChanceEntry[] => {
   const entries: WinChanceEntry[] = [];
   // F3: the same client-known shield flags the shield-area overlay uses
   // (client-known-shield-flags.ts) -- never a hidden/predicted defender
   // shield, only whatever's currently in state.tiles.
   const knownShieldFlags = collectKnownShieldFlags(state.tiles.values());
-  for (const { x, y } of tilesAlongLine(originX, originY, targetX, targetY)) {
-    if (x === originX && y === originY) continue; // never label the player's own flag tile
-    if (entries.length >= MAX_WIN_CHANCE_LABELS) break;
-    const tile = state.tiles.get(keyFor(x, y));
-    if (!tile?.ownerId || tile.ownerId === state.me) continue; // only enemy-owned tiles the arrow crosses
+  for (const { x, y, tile } of enemyTilesAlongLine(state, originX, originY, targetX, targetY, keyFor)) {
     const knownShieldAmount = findKnownShieldAmount(x, y, tile.ownerId, knownShieldFlags);
+    const serverBase = serverWinChanceAt?.(x, y);
     const { winChance, color } = winChanceForTile(previewTileFor(tile, state), {
       knownShieldAmount,
       modifiers: { nowMs: Date.now(), ...hillsDefenseModifiersAt(x, y) },
       ...(commit ? effectiveCommit(tile, commit) : {}),
-      ...(targetServerWinChance != null && x === targetX && y === targetY ? { baseWinChance: targetServerWinChance } : {})
+      ...(serverBase != null ? { baseWinChance: serverBase } : {})
     });
     entries.push({ x, y, winChance, color });
   }
@@ -159,10 +186,10 @@ export const triggerWinChancePaintOnMarchArm = (
   keyFor: (x: number, y: number) => string,
   nowMs: number,
   commit?: { committedManpower: number; baseMusterCost: number },
-  targetServerWinChance?: number
+  serverWinChanceAt?: ServerWinChanceAt
 ): void => {
   if (vis === "unexplored" || (targetX === originX && targetY === originY)) return;
-  const entries = winChanceEntriesAlongLine(state, originX, originY, targetX, targetY, keyFor, commit, targetServerWinChance);
+  const entries = winChanceEntriesAlongLine(state, originX, originY, targetX, targetY, keyFor, commit, serverWinChanceAt);
   state.winChancePaint = { targetX, targetY, expiresAt: nowMs + WIN_CHANCE_PAINT_DURATION_MS, entries };
 };
 

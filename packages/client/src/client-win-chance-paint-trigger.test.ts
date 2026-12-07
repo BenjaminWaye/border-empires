@@ -85,13 +85,25 @@ describe("triggerWinChancePaintOnMarchArm", () => {
   // Regression: a garrisoned march target was labeled 31% on the map while
   // the tile menu (server ATTACK_PREVIEW, with both sides' tech/factory/war-
   // industry modifiers) showed 71% -- the label used the modifier-less estimate.
-  it("scores the target from the server's preview odds when one is passed, and only the target", () => {
+  it("scores the target from the server's preview odds when one is passed", () => {
     const settled = { ownerId: "enemy-1", terrain: "LAND", ownershipState: "SETTLED" } as Tile;
     const state = stateWith(new Map([[keyFor(1, 0), settled], [keyFor(2, 0), settled]]));
-    triggerWinChancePaintOnMarchArm(state, 0, 0, 2, 0, "visible", keyFor, 1000, { committedManpower: 60, baseMusterCost: 60 }, 0.71);
+    triggerWinChancePaintOnMarchArm(state, 0, 0, 2, 0, "visible", keyFor, 1000, { committedManpower: 60, baseMusterCost: 60 }, (x) => (x === 2 ? 0.71 : undefined));
     const byX = new Map(state.winChancePaint?.entries.map((e) => [e.x, e.winChance]));
     expect(byX.get(2)).toBeCloseTo(0.71, 6);
-    expect(byX.get(1)).toBeLessThan(0.5); // on-the-way tile keeps the client estimate
+    expect(byX.get(1)).toBeLessThan(0.5); // no server odds for it yet: the client estimate
+  });
+
+  // Regression (Android playtest 2026-12-07): a tile on the way read 37% while the player's real odds were far
+  // higher -- only the target used the server's odds; every tile on the way kept the modifier-less estimate.
+  it("scores a tile on the way from its own server preview odds once they arrive", () => {
+    const settled = { ownerId: "enemy-1", terrain: "LAND", ownershipState: "SETTLED" } as Tile;
+    const state = stateWith(new Map([[keyFor(1, 0), settled], [keyFor(2, 0), settled]]));
+    const server = new Map([[1, 0.83], [2, 0.71]]);
+    triggerWinChancePaintOnMarchArm(state, 0, 0, 2, 0, "visible", keyFor, 1000, { committedManpower: 60, baseMusterCost: 60 }, (x) => server.get(x));
+    const byX = new Map(state.winChancePaint?.entries.map((e) => [e.x, e.winChance]));
+    expect(byX.get(1)).toBeCloseTo(0.83, 6);
+    expect(byX.get(2)).toBeCloseTo(0.71, 6);
   });
 
   it("sets an expiry in the future", () => {
@@ -147,7 +159,7 @@ describe("describeMarchWinChance", () => {
   it("labels the arrow with the rolled odds too, not commitment-scaled ones, on a camp tile", () => {
     const camp = { x: 2, y: 0, ownerId: "barbarian-1", terrain: "LAND", ownershipState: "BARBARIAN" } as Tile;
     const label = (committedManpower: number) =>
-      winChanceEntriesAlongLine(stateWith([["2,0", camp]]), 0, 0, 2, 0, keyFor, { committedManpower, baseMusterCost: 150 }, 0.37)[0]?.winChance;
+      winChanceEntriesAlongLine(stateWith([["2,0", camp]]), 0, 0, 2, 0, keyFor, { committedManpower, baseMusterCost: 150 }, () => 0.37)[0]?.winChance;
     expect(label(1_050)).toBeCloseTo(0.37);
   });
 

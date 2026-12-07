@@ -25,6 +25,7 @@ import { houseChargeCardBackHtml } from "./client-house-charge-cards.js";
 import { houseChargeEmblemSvg } from "./client-house-charge-emblems.js";
 import "../client-callout/client-callout.css";
 import { houseChargesWithLiveNames } from "./client-house-charges-live-names.js";
+import { houseChargesDockHidden } from "./client-house-charges-dock-setting.js";
 import "./client-house-charge-cards.css";
 import "./client-house-charges-bubble.css";
 
@@ -233,7 +234,9 @@ export const syncHouseChargesBubble = (
   if (payload && state.activePanel === "charges" && !flagsFor(me, payload).handled) markHandled(me, payload);
   let root = document.getElementById(ROOT_ID);
   const unhandled = houseChargesUnhandled(payload, nowMs, me);
-  if (!payload || (!unhandled && !docked(payload, nowMs, me)) || overUi || state.activePanel !== null) {
+  // The player can put the docked cards away (Settings > Gameplay); a deal still unopened is shown regardless.
+  const dockShown = !houseChargesDockHidden() && docked(payload, nowMs, me);
+  if (!payload || (!unhandled && !dockShown) || overUi || state.activePanel !== null) {
     root?.remove();
     lastHtml = "";
     current = undefined;
