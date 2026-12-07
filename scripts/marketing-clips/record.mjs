@@ -17,7 +17,8 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { dayKey, filmedState, locatedEvents, pushInZooms, shotId, unfilmedShots, wideCentreFor } from "./clip-plan.mjs";
-import { interactiveLogin, startCamera } from "./game-camera.mjs";
+import { startCamera } from "./game-camera.mjs";
+import { interactiveLogin } from "./profile-login.mjs";
 
 const DEFAULTS = {
   url: "http://localhost:5173/",
@@ -41,7 +42,7 @@ const usage = () => console.log(`Usage: node scripts/marketing-clips/record.mjs 
   --url <url>              Game client (default ${DEFAULTS.url})
   --player <id>            Localhost only: sign in as this player via the dev bypass
   --profile-dir <dir>      Persistent browser profile holding a real sign-in (staging/prod)
-  --login                  Open a visible window to sign in to --profile-dir, then exit
+  --login                  Open plain Google Chrome on --profile-dir to sign in by hand; quit it when done
   --activity-url <url>     Activity feed (default: derived from --url)
   --activity-file <file>   Read the activity feed from a JSON file instead (testing)
   --out <dir>              Output root (default ${DEFAULTS.out})
