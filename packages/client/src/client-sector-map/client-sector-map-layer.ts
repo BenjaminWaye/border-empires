@@ -151,12 +151,13 @@ const START_FIT_PERCENT = 36;
 /**
  * Where the map opens: centred on the player's own sectors and the nearest open sector with room, zoomed in as
  * far as SECTOR_MAP_START_ZOOM while all of them stay in view, so the choice the map offers is never off
- * screen. With none of their own, the whole galaxy.
+ * screen. With none of their own, the whole galaxy. Where funding is offered, the Fund marker is kept in view
+ * too: with only this page's sector it is the choice (review of PR 3217: it opened off screen).
  */
-export const sectorMapStartView = (rows: readonly SectorListRow[]): SectorMapView => {
-  const own = new Set(rows.filter(isPinnedSectorRow).map((row) => row.key));
+export const sectorMapStartView = (rows: readonly SectorListRow[], canFund = false): SectorMapView => {
+  const own = new Set([...rows.filter(isPinnedSectorRow).map((row) => row.key), ...(canFund ? [FUND_MARKER_KEY] : [])]);
   const withRoom = new Set(rows.filter((row) => !isPinnedSectorRow(row) && !row.full).map((row) => row.key));
-  const all = sectorPoints(rows, false);
+  const all = sectorPoints(rows, canFund);
   const points = all.filter((point) => own.has(point.key));
   if (points.length === 0) return FIT_VIEW;
   // And the nearest open sector with room, so a player with one sector of their own still sees a choice.

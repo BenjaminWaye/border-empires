@@ -224,20 +224,20 @@ describe("Sectors in game", () => {
     expect(openHostedList).not.toHaveBeenCalled();
   });
 
-  it("opens the map with only this sector when funding is offered, so a grey star can be funded", async () => {
-    // Regression (2026-12-07): with one sector the in-game Sectors button never showed the galaxy to fund on.
+  it("opens the map with only this sector, Fund in view, so a Duke can fund a grey star", async () => {
+    // Regression (2026-12-07): with one sector the map never opened, and when it did the Fund marker was off screen.
     const openHostedList = vi.fn();
     const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ publicBoard: board() }), openHostedList, canFund: () => true, storage: window.sessionStorage });
     await overlay.open();
     expect(openHostedList).not.toHaveBeenCalled();
     expect(overlay.isOpen()).toBe(true);
-    expect(document.querySelector("#sector-map-overlay .sector-map-loading")).toBeNull();
+    expect(document.querySelector('#sector-map-overlay .sector-map-marker.is-fund[data-hosted-sectors-open="host"]')).not.toBeNull();
     overlay.close();
   });
 
-  it("opens My sectors instead when there is nothing to choose", async () => {
+  it("opens My sectors instead when this page's sector did not load", async () => {
     const openHostedList = vi.fn();
-    const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ publicBoard: board() }), openHostedList, canFund: () => false });
+    const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ hostedSectors: [{ sectorId: "a", state: "open", title: "A" }] }), openHostedList, canFund: () => true });
     await overlay.open();
     expect(openHostedList).toHaveBeenCalledTimes(1);
     expect(overlay.isOpen()).toBe(false);

@@ -24,3 +24,7 @@ export const zoomAbout = (view: MapView, factor: number, cx: number, cy: number,
 
 // A press that moves less than this is a click, not a drag.
 export const DRAG_THRESHOLD_PX = 6;
+
+// A zoom out (factor < 1) when the map is already at its widest: the gesture
+// that carries a Duke on out to the Sector Map (owner, 2026-12-07).
+export const zoomsPastWidest = (view: MapView, factor: number): boolean => factor < 1 && view.zoom <= MIN_MAP_ZOOM;

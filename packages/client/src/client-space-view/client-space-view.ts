@@ -25,6 +25,7 @@ import { smokeReason, systemMarkersFromStatus } from "./client-space-view-marker
 import type { DukeStatus } from "../client-duke-panel/client-duke-types.js";
 import { mountPanelDismissal } from "./client-space-view-panels.js";
 import { createStrategicMapController, type StrategicMapController } from "./client-strategic-map/client-strategic-map-controller.js";
+import { openSectorMap } from "../client-sector-map/client-sector-map-entry.js";
 import { mountSenatePanel } from "../client-senate-panel/client-senate-panel.js";
 import { senateStyle, type SenateTargetOption } from "../client-senate-panel/client-senate-panel-html.js";
 import { mountDukeController, type DukeController } from "../client-duke-panel/client-duke-panel.js";
@@ -213,7 +214,9 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
       onSelectCourt: () => duke?.showTab("COURT"),
       onClose: () => scene?.resetView(),
       // One button toggles the map: it offers the way back out to the 3D galaxy while the map is up.
-      onVisibleChange: () => relabelMapButton()
+      onVisibleChange: () => relabelMapButton(),
+      // Further out still is the Sector Map: the only way to it in game, so Dukes only (owner, 2026-12-07).
+      onZoomedOutPastWidest: () => openSectorMap()
     });
     scene.onFocusChange((focused) => {
       systemFocused = focused;

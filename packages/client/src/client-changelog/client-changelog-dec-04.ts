@@ -421,11 +421,13 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   {
     introducedIn: "2026.12.07",
     createdAt: 1796674084148,
-    title: "Sectors opens the galaxy",
+    title: "Zoom out of Space View to reach the Sector Map",
     why: "Settings > Sectors seemed to do nothing: My sectors opened behind Settings, and with only one sector the galaxy to fund a new one never showed.",
     changes: [
-      "Sectors closes Settings before it opens, so the Sector Map or My sectors is in front",
-      "Where new sectors can be funded, Sectors opens the Sector Map even when there is only one sector, so you can pick a grey star"
+      "Dukes reach the Sector Map by zooming out of Space View past the strategic map; closing it takes you back",
+      "It opens even when only one sector is running, with Fund a new sector in view, so you can pick a grey star",
+      "The Sectors button in Settings is gone",
+      "The landing and waiting screens offer to fund a new sector only once the public sector is full"
     ]
   }
 ];

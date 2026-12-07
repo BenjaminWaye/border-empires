@@ -46,11 +46,6 @@ export const bindAccountSettingsControls = (
   root.querySelectorAll<HTMLButtonElement>("[data-settings-back]").forEach((button) => {
     button.onclick = () => { state.settingsSubPage = null; rerender(); };
   });
-  // Sectors opens the Sector Map or "My sectors" (client-sector-map-overlay.ts, a document-level listener
-  // that still sees this click). Settings closes first: "My sectors" sits below it and looked like nothing happened.
-  root.querySelectorAll<HTMLButtonElement>("[data-sector-map-open]").forEach((button) => {
-    button.onclick = () => { state.activePanel = null; state.settingsSubPage = null; rerender(); };
-  });
   root.querySelectorAll<HTMLButtonElement>("[data-account-delete]").forEach((button) => {
     button.onclick = () => { if (auth) openAccountDeletion(auth, wsUrl); };
   });

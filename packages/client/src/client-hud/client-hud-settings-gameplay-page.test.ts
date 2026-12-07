@@ -1,7 +1,7 @@
 import { NEW_PLAYER_AUTO_SETTLE_PREFS } from "@border-empires/shared";
 import { describe, expect, it } from "vitest";
 import { loadedAutoSettleState } from "../client-auto-settle-prompt/client-auto-settle-prefs.js";
-import { hostedSectorsButtonHtml, settingsGameplayPageHtml } from "./client-hud-settings-panel.js";
+import { settingsGameplayPageHtml, settingsHubHtml } from "./client-hud-settings-panel.js";
 
 const gameplayState = {
   authSessionReady: true,
@@ -23,12 +23,10 @@ describe("Settings > Gameplay", () => {
     expect(settingsGameplayPageHtml(gameplayState)).not.toContain("data-rally-link-open");
   });
 
-  it("shows no trace of hosted sectors until the build turns them on", () => {
-    expect(hostedSectorsButtonHtml({ authSessionReady: true }, false)).toBe("");
-    expect(hostedSectorsButtonHtml({ authSessionReady: false }, true)).toBe("");
-    // The hub's Sectors button opens the Sector Map (docs/sector-map-plan.md §6.1), which falls back to "My sectors".
-    expect(hostedSectorsButtonHtml({ authSessionReady: true }, true)).toContain("data-sector-map-open");
-    expect(hostedSectorsButtonHtml({ authSessionReady: true }, true)).toContain(">Sectors<");
+  it("has no Sectors button in the hub: the Sector Map is Space View zoomed out, Dukes only (owner, 2026-12-07)", () => {
+    const hub = settingsHubHtml({ meName: "Ada", authUserLabel: "", authReady: true, mapRevealEligible: false, authSessionReady: true, authIsGuest: false });
+    expect(hub).not.toContain("data-sector-map-open");
+    expect(hub).not.toContain(">Sectors<");
   });
 
   it("uses the custom toggle and slider for every checkbox and range", () => {

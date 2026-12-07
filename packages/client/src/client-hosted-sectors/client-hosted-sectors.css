@@ -2,6 +2,8 @@
   position: fixed;
   inset: 0;
   z-index: 29;
+  /* Space View hides #hud (visibility: hidden); "My sectors" opened from the Sector Map over it must still show. */
+  visibility: visible;
   display: grid;
   place-items: center;
   pointer-events: none;

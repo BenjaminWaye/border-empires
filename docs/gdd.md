@@ -168,12 +168,17 @@ self-contained and fair.
   place taken, or no viable landing site) is greyed out. If none has room,
   or the player chose to wait for the next contest (decided 2026-11-27), the
   player can start funding a new sector. The host of a hosted sector is
-  not notified.
+  not notified. *Changed 2026-12-07 (owner):* funding is offered on the join
+  and waiting screens only once the public sector is full; until then a
+  player without a Planet reaches another sector only through an invite link
+  from a backer, and Dukes fund from the Sector Map.
 - **The Sector Map** (decided 2026-11-28, [`sector-map-plan.md`](sector-map-plan.md)):
   when a player can choose between two or more Sector Contests, they pick
   from a map of the galaxy, where each sector's card is the join screen, and
   the same map switches sectors in game. A House left behind stays and plays
-  on. With only one contest running, there is no map and the player goes
+  on. *Changed 2026-12-07 (owner):* in game the map is Space View zoomed
+  out, so only Dukes (who hold a Planet) reach it there; the settings
+  button is gone. With only one contest running, there is no map and the player goes
   straight into it. In the fiction a funded sector is an ordinary Sector
   campaign: paying is how Houses make the Court open more of them. Its
   backers may keep it private: then it shows only to its members and its
