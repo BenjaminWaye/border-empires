@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -60,7 +62,34 @@ describe("house thread markup", () => {
     expect(houseCardMarksHtml("week", 3)).toContain(`aria-label="Active this week"`);
     expect(houseCardMarksHtml(undefined, 3)).toContain(">3<");
     expect(houseThreadTabHtml(false, 2)).toContain("Messages · 2");
-    expect(houseThreadTabHtml(true, 0)).toContain("Deal");
+  });
+
+  // Regression (UI review 2026-12-07): "◁ Deal" in the gold primary fill read as a back button and the main action.
+  it("switches Deal | Messages with the showing view lit, no back arrow and no primary fill", () => {
+    for (const open of [false, true]) {
+      const html = houseThreadTabHtml(open, 0);
+      expect(html).not.toContain("◁");
+      expect(html).not.toContain("v2s-btn-primary");
+      expect(html).toContain(`data-v2-thread-show="deal" aria-pressed="${!open}"`);
+      expect(html).toContain(`data-v2-thread-show="messages" aria-pressed="${open}"`);
+    }
+  });
+
+  // Regression (UI review 2026-12-07): a blocked House read "No messages yet" on top and "You blocked this House."
+  // ~600pt below, under an empty thread; the state now leads the safety row beside Unblock.
+  it("doesn't invite a message to a House you blocked, or repeat the block under the thread", () => {
+    const blocked = { canMessage: false, blockedReason: "You blocked this House.", blockedByMe: true, entries: [] };
+    expect(houseThreadListHtml(blocked, input)).toBe("");
+    expect(houseThreadComposerHtml(blocked, true)).not.toContain("You blocked this House.");
+    expect(houseThreadComposerHtml(blocked, true)).toContain("v2h-conduct");
+    // No safety row (a gateway without it): the reason stays under the thread.
+    expect(houseThreadComposerHtml(blocked, false)).toContain("You blocked this House.");
+  });
+
+  // Regression (UI review 2026-12-07): "◁ All empires" was its 13px text with no padding, ~18pt tall on phones.
+  it("gives the deal's back link a full touch target on phones", () => {
+    const css = readFileSync(new URL("../client-hud-v2/client-hud-v2-compact-screens.css", import.meta.url), "utf8");
+    expect(css).toMatch(/body\.hud-v2-compact \.v2d-deal-nav \[data-v2-dip-back\] \{[^}]*min-height: var\(--v2c-touch\)/);
   });
 
   it("labels times as the clock today and with the weekday before", () => {

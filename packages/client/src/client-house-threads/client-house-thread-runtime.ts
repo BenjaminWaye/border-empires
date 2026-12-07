@@ -91,7 +91,7 @@ export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
     list.dataset.lastId = lastId;
     list.scrollTop = list.scrollHeight;
   }
-  writeHtml("v2h-composer", houseThreadComposerHtml(view));
+  writeHtml("v2h-composer", houseThreadComposerHtml(view, safety));
   writeHtml("v2h-status", houseThreadStatusHtml(view));
   const input = document.getElementById("v2h-input") as HTMLTextAreaElement | null;
   if (input && view?.refusedText && !input.value) {
@@ -177,11 +177,14 @@ const houseSafetyClick = (deps: HudV2Deps, target: Element, dealTarget: string):
   return false;
 };
 
-/** Clicks on the Messages tab and the Send button; true when handled. */
+/** Clicks on the Deal | Messages switch and the Send button; true when handled. */
 export const houseThreadClick = (deps: HudV2Deps, target: Element, dealTarget: string | undefined): boolean => {
   if (!dealTarget) return false;
-  if (target.closest("[data-v2-thread-toggle]")) {
-    setOpen(deps, dealTarget, !isOpen());
+  const show = target.closest<HTMLElement>("[data-v2-thread-show]");
+  if (show) {
+    // The lit half is a no-op: re-opening Messages would re-send HOUSE_THREAD_OPEN.
+    const open = show.dataset.v2ThreadShow === "messages";
+    if (open !== isOpen()) setOpen(deps, dealTarget, open);
     renderHouseThread(deps, dealTarget);
     return true;
   }

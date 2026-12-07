@@ -22,9 +22,15 @@ export const houseCardMarksHtml = (activity: HouseActivity | undefined, unread: 
   return activity || count ? `<span class="v2h-card-marks">${houseActivityDotHtml(activity)}${count}</span>` : "";
 };
 
-/** The deal's Messages / Deal switch. */
-export const houseThreadTabHtml = (open: boolean, unread: number): string =>
-  `<button type="button" class="v2s-btn v2s-btn-sm${open ? " v2s-btn-primary" : ""} v2h-tab" data-v2-thread-toggle aria-pressed="${open}">${open ? "◁ Deal" : `Messages${unread > 0 ? ` · ${unread}` : ""}`}</button>`;
+/**
+ * The deal's Deal | Messages switch, lit on the view showing. Review 2026-12-07: a single "◁ Deal" button in the
+ * gold primary fill read as a back arrow and as the screen's main action.
+ */
+export const houseThreadTabHtml = (open: boolean, unread: number): string => {
+  const item = (view: "deal" | "messages", label: string, active: boolean): string =>
+    `<button type="button" class="v2h-switch-item${active ? " is-active" : ""}" data-v2-thread-show="${view}" aria-pressed="${active}">${label}</button>`;
+  return `<span class="v2h-switch" role="group" aria-label="Deal or messages">${item("deal", "Deal", !open)}${item("messages", `Messages${unread > 0 ? ` · ${unread}` : ""}`, open)}</span>`;
+};
 
 const OFFER_TEXT: Record<HouseThreadOfferKind, string> = { truce: "offered a truce", alliance: "offered an oath of fealty", trade: "offered a resource trade" };
 /** An answer to an offer (first-15 r4, pt-diplomat: the thread never said the truce was accepted). */
@@ -65,13 +71,18 @@ const entryHtml = (entry: HouseThreadEntry, input: EntryInput): string => {
 /** The thread, oldest first; a note when it is empty or still loading. */
 export const houseThreadListHtml = (view: HouseThreadView | undefined, input: EntryInput & { otherName: string }): string => {
   if (!view) return `<p class="v2h-empty">Loading…</p>`;
-  if (view.entries.length === 0) return `<p class="v2h-empty">No messages with ${esc(input.otherName)} yet.</p>`;
+  // Blocked with nothing said: the "Blocked" line above the thread says it all (review 2026-12-07).
+  if (view.entries.length === 0) return view.blockedByMe ? "" : `<p class="v2h-empty">No messages with ${esc(input.otherName)} yet.</p>`;
   return `<ol class="v2h-entries">${view.entries.map((entry) => entryHtml(entry, input)).join("")}</ol>`;
 };
 
-/** The input, or the one line saying why there is none (an AI House, a guest viewer, a block); then the conduct line. */
-export const houseThreadComposerHtml = (view: HouseThreadView | undefined): string => {
+/**
+ * The input, or the one line saying why there is none (an AI House, a guest viewer, a block); then the conduct line.
+ * `blockShownAbove`: the safety row already says "Blocked" beside Unblock, so a block by the viewer isn't repeated.
+ */
+export const houseThreadComposerHtml = (view: HouseThreadView | undefined, blockShownAbove = false): string => {
   if (!view) return "";
+  if (!view.canMessage && view.blockedByMe && blockShownAbove) return HOUSE_THREAD_CONDUCT_HTML;
   if (!view.canMessage) return `<p class="v2h-blocked">${esc(view.blockedReason ?? "You can't message this House.")}</p>${HOUSE_THREAD_CONDUCT_HTML}`;
   return `<form class="v2h-composer" data-v2-thread-form>
     <textarea id="v2h-input" class="v2h-input" rows="2" maxlength="${HOUSE_MESSAGE_MAX_LENGTH}" placeholder="Message" aria-label="Message"></textarea>

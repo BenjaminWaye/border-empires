@@ -428,5 +428,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Attack odds and muster costs on any of an AFC's tiles now count a fort on the AFC",
       "Other buildings still can't go on an AFC's tiles"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796678092269,
+    title: "Clearer House messages",
+    why: "\"◁ Deal\" looked like a back button, and a blocked House said so at the very bottom of an empty thread.",
+    changes: [
+      "A Deal | Messages switch above each House's deal, lit on the one you're viewing",
+      "A House you blocked shows \"Blocked\" next to Unblock at the top of the thread",
+      "\"◁ All empires\" is easier to tap on phones"
+    ]
   }
 ];

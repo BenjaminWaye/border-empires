@@ -36,12 +36,12 @@ describe("house thread in a House's deal", () => {
     expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(true);
     expect(sent).toEqual([{ type: "HOUSE_THREAD_OPEN", targetPlayerId: "p2" }]);
     // Asked while the deal was already drawn: the next repaint opens it.
-    click("[data-v2-thread-toggle]", deps);
+    click("[data-v2-thread-show='deal']", deps);
     requestHouseThreadOpen("p2");
     renderHouseThread(deps, "p2");
     expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(true);
     // Taken once: a later repaint after closing it stays closed.
-    click("[data-v2-thread-toggle]", deps);
+    click("[data-v2-thread-show='deal']", deps);
     renderHouseThread(deps, "p2");
     expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(false);
   });
@@ -50,8 +50,12 @@ describe("house thread in a House's deal", () => {
     const { deps, sent, state } = setup();
     renderHouseThread(deps, "p2");
     expect(sent).toEqual([]);
-    expect(click("[data-v2-thread-toggle]", deps)).toBe(true);
+    expect(click("[data-v2-thread-show='messages']", deps)).toBe(true);
     expect(sent).toEqual([{ type: "HOUSE_THREAD_OPEN", targetPlayerId: "p2" }]);
+    // The lit half does nothing: no second HOUSE_THREAD_OPEN, still on Messages.
+    click("[data-v2-thread-show='messages']", deps);
+    expect(sent).toEqual([{ type: "HOUSE_THREAD_OPEN", targetPlayerId: "p2" }]);
+    expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(true);
     applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "p2", canMessage: true, entries: [] });
     renderHouseThread(deps, "p2");
     const input = document.getElementById("v2h-input") as HTMLTextAreaElement;

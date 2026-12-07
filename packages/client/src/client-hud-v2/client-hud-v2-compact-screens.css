@@ -47,7 +47,9 @@ body.hud-v2-compact .v2r-stand { grid-template-columns: 22px 26px minmax(0, 1fr)
 body.hud-v2-compact .v2d-reqs, body.hud-v2-compact .v2d-grid-wrap { padding: 10px 12px; margin-bottom: 8px; }
 body.hud-v2-compact .v2d-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 body.hud-v2-compact .v2d-req { flex-wrap: wrap; }
-body.hud-v2-compact .v2d-deal-nav { flex-wrap: wrap; gap: 6px 12px; }
+body.hud-v2-compact .v2d-deal-nav { flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+/* "◁ All empires" is the way back to the list: a full 44pt tap target, not just its 13px text (review 2026-12-07). */
+body.hud-v2-compact .v2d-deal-nav [data-v2-dip-back] { display: inline-flex; align-items: center; min-height: var(--v2c-touch); }
 body.hud-v2-compact .v2d-terms { padding: 10px 12px; }
 
 /* Profile: the crest card over the details, one scrolling column. */
