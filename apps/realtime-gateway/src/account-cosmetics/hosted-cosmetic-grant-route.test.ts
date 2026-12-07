@@ -28,13 +28,13 @@ const setup = async () => {
     onEvent: (event) => { events.push(event); }
   });
   const post = async (instruction: unknown) =>
-    app.inject({ method: "POST", url: "/hosting/cosmetic-grants", payload: { instruction } });
+    app.inject({ method: "POST", url: "/cosmetic-grants", payload: { instruction } });
   return { privateKey: pair.privateKey, store, events, post };
 };
 
 const GRANT = { action: "grant", accountUid: "uid-buyer", productId: "title-count", grantRef: "c-order1" } as const;
 
-describe("POST /hosting/cosmetic-grants", () => {
+describe("POST /cosmetic-grants", () => {
   it("grants the product to the player the uid is bound to, not to the uid", async () => {
     const h = await setup();
     const reply = await h.post(await sign(h.privateKey, GRANT));
