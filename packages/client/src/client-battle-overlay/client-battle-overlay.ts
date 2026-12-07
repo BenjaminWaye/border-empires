@@ -6,6 +6,7 @@ import type { MarineCasualtyMasks } from "../client-dock-landing/client-battle-r
 import type { GarrisonFacing } from "../client-map-3d-popup-marine/popup-marine-garrison.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { withSquadSkin } from "../client-cosmetics/client-cosmetics.js";
+import { squadGearForOwner } from "../client-planetary-defense-style.js";
 import {
   ownedFactories,
   squadGearFromStructures,
@@ -101,10 +102,11 @@ type SquadGearState = Pick<ClientState, "squadGearByOwner" | "tiles" | "me" | "t
  * for this specific fight (skirmishes, capture-hold garrisons, marches). The
  * local player's own gear comes straight off their tiles, which are always
  * current -- their first fight already shows a factory they just built.
- * Carries the owner's ancillaries cosmetic too (withSquadSkin). */
+ * Carries the owner's ancillaries cosmetic too (withSquadSkin); Planetary
+ * Defense always gets its own sentry kit (squadGearForOwner). */
 export const knownSquadGearFor = (state: SquadGearState, ownerId: string | undefined): SquadGear => {
   if (ownerId !== undefined && ownerId === state.me) return withSquadSkin(state, ownerId, localPlayerSquadGear(state));
-  return withSquadSkin(state, ownerId, (ownerId ? state.squadGearByOwner.get(ownerId) : undefined) ?? {});
+  return squadGearForOwner(ownerId, withSquadSkin(state, ownerId, (ownerId ? state.squadGearByOwner.get(ownerId) : undefined) ?? {}));
 };
 
 // One entry: the last scan, valid until any render-relevant tile change
@@ -133,8 +135,8 @@ export const squadGearFields = (
   defenderOwnerId: string,
   resolved?: Pick<ActiveBattleOverlay, "attackerGear" | "defenderGear">
 ): SquadGearFields => ({
-  attackerGear: resolved?.attackerGear ? withSquadSkin(state, attackerOwnerId, resolved.attackerGear) : knownSquadGearFor(state, attackerOwnerId),
-  defenderGear: resolved?.defenderGear ? withSquadSkin(state, defenderOwnerId, resolved.defenderGear) : knownSquadGearFor(state, defenderOwnerId)
+  attackerGear: resolved?.attackerGear ? squadGearForOwner(attackerOwnerId, withSquadSkin(state, attackerOwnerId, resolved.attackerGear)) : knownSquadGearFor(state, attackerOwnerId),
+  defenderGear: resolved?.defenderGear ? squadGearForOwner(defenderOwnerId, withSquadSkin(state, defenderOwnerId, resolved.defenderGear)) : knownSquadGearFor(state, defenderOwnerId)
 });
 
 /** Parses a tile delta's raw `combatJson` field (if present) and, when valid,

@@ -406,5 +406,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Once you have opened your House Charges, the cards leave the map by themselves, and a note over your crest says you can find your charges again there",
       "The enemy tiles nearest the start of a march arrow are now scored by the server with your tech, weapons factories and other bonuses, not only the target"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796641007456,
+    title: "Insurgent camps you can see",
+    why: "An Insurgent camp looked like any other tile with two soldiers on it.",
+    changes: [
+      "A camp on open land is a concrete pillbox with a sandbag barricade and a gun post",
+      "A captured town or dock keeps its look and flies the Insurgent war banner",
+      "Insurgent soldiers wear their own sentry armour on patrol, in battle and on the march"
+    ]
   }
 ];

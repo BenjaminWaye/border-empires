@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { knownSquadGearFor, localPlayerSquadGear, registerActiveBattleFromTileDelta, squadGearFields } from "./client-battle-overlay.js";
+import { PLANETARY_DEFENSE_SQUAD_GEAR } from "../client-planetary-defense-style.js";
+import { marineModelFor } from "../client-map-3d-popup-marine/popup-marine-gear.js";
 import type { SquadGear } from "../client-map-3d-popup-marine/popup-marine-gear.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { APPROACH_MS } from "../client-map-3d-popup-marine/popup-marine-overlay-fx.js";
@@ -195,4 +197,22 @@ describe("registerActiveBattleFromTileDelta", () => {
       defenderGear: {}
     });
   });
+
+  // Planetary Defense soldiers wear their own sentry model in every battle,
+  // skirmish, garrison and march -- the model its camp patrols wear -- even
+  // when a broadcast or a stale per-owner memory says otherwise.
+  it("always dresses Planetary Defense in its sentry kit", () => {
+    const state = gearState();
+    state.squadGearByOwner.set("barbarian-1", { titanium: true });
+
+    expect(knownSquadGearFor(state, "barbarian-1")).toEqual(PLANETARY_DEFENSE_SQUAD_GEAR);
+    expect(squadGearFields(state, "barbarian-1", "victim", { attackerGear: { umbrite: true }, defenderGear: {} })).toEqual({
+      attackerGear: PLANETARY_DEFENSE_SQUAD_GEAR,
+      defenderGear: {}
+    });
+    const skirmish = squadGearFields(state, "victim", "barbarian-1");
+    expect(marineModelFor(skirmish.defenderGear)).toBe("planetaryDefense");
+    expect(marineModelFor(skirmish.attackerGear)).toBe("standard");
+  });
 });
+

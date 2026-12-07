@@ -11,6 +11,17 @@ describe("patrolPoseAt", () => {
     }
   });
 
+  it("keeps every pose inside a given patrol area, walking legs included", () => {
+    const area = { minX: -0.2, maxX: 0.1, minZ: 0.2, maxZ: 0.3 };
+    for (let t = 0; t < 60_000; t += 137) {
+      const pose = patrolPoseAt(17, 42, 1, t, area);
+      expect(pose.offsetX).toBeGreaterThanOrEqual(area.minX - 1e-9);
+      expect(pose.offsetX).toBeLessThanOrEqual(area.maxX + 1e-9);
+      expect(pose.offsetZ).toBeGreaterThanOrEqual(area.minZ - 1e-9);
+      expect(pose.offsetZ).toBeLessThanOrEqual(area.maxZ + 1e-9);
+    }
+  });
+
   it("is deterministic for the same tile, soldier and time (scrub/rejoin safe)", () => {
     expect(patrolPoseAt(3, 9, 1, 12_345)).toEqual(patrolPoseAt(3, 9, 1, 12_345));
   });
