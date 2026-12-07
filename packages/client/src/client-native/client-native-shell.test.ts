@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { configureNativeLogin, externalNativeUrl, installNativeShell } from "./client-native-shell.js";
+import { NATIVE_VIEWPORT_CONTENT, configureNativeLogin, externalNativeUrl, installNativeShell } from "./client-native-shell.js";
 import { Browser } from "@capacitor/browser";
 
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => "ios" } }));
@@ -46,5 +46,16 @@ describe("native shell", () => {
     if (typeof callback !== "function") throw new Error("Missing native state listener");
     callback({ isActive: true });
     expect(resume).toHaveBeenCalledOnce();
+  });
+  it("locks page zoom in the app so a double-tap on a HUD button cannot zoom the page", () => {
+    document.head.innerHTML = '<meta name="viewport" content="width=device-width, initial-scale=1.0">';
+    installNativeShell();
+    const content = document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
+    expect(content).toBe(NATIVE_VIEWPORT_CONTENT);
+    const parts = Object.fromEntries(content.split(",").map((part) => part.trim().split("=") as [string, string]));
+    expect(parts["user-scalable"]).toBe("no");
+    expect(parts["maximum-scale"]).toBe("1.0");
+    expect(parts["minimum-scale"]).toBe("1.0");
+    expect(parts["viewport-fit"]).toBe("contain");
   });
 });

@@ -428,5 +428,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Attack odds and muster costs on any of an AFC's tiles now count a fort on the AFC",
       "Other buildings still can't go on an AFC's tiles"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796679435886,
+    title: "No more stuck zoom in the phone app",
+    why: "In the iPhone app, two quick taps on a button could zoom the whole screen in, and it stayed zoomed until you restarted the app.",
+    changes: [
+      "The app screen no longer zooms on a double-tap or pinch; pinching the map still zooms the map",
+      "The browser game is unchanged and can still be zoomed for easier reading"
+    ]
   }
 ];
