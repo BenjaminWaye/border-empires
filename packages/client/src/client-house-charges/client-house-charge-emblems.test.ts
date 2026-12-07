@@ -26,11 +26,11 @@ describe("Show on map dock", () => {
   const deal: HouseChargesPayload = { type: "HOUSE_CHARGES", dealtAt: 1, choiceClosesAt: 0, charges: [charge("a", "CHARTER"), charge("b", "SEAT")] };
 
   it("shows the charge on the map face up on top of the docked cards", () => {
-    document.body.innerHTML = houseChargesDockHtml(deal, false, "b");
+    document.body.innerHTML = houseChargesDockHtml(deal, "b");
     const face = document.querySelector(".hcb-cards.has-face .hc-card.is-face");
     expect(face?.classList.contains("kind-seat")).toBe(true);
-    expect(houseChargesDockHtml(deal, false, "b")).toContain(houseChargeEmblemSvg("SEAT"));
-    document.body.innerHTML = houseChargesDockHtml(deal, false);
+    expect(houseChargesDockHtml(deal, "b")).toContain(houseChargeEmblemSvg("SEAT"));
+    document.body.innerHTML = houseChargesDockHtml(deal);
     expect(document.querySelector(".is-face")).toBeNull();
   });
 

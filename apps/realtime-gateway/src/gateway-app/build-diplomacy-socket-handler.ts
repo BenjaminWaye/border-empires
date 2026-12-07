@@ -47,10 +47,9 @@ import { handleTruceSocketMessage, type TruceSocketMessageDeps } from "../truce-
 import { createTruceEndingEmailNotifier, type TruceEndingEmailNotifierDeps } from "../truce-ending-email/truce-ending-email.js";
 import { everTrucedAnAi, onGuideTruceStep, type GuideProgressView } from "../ai-diplomacy-stance/ai-guide-truce-welcome.js";
 import type { SendGameplayEmailAlert } from "../gameplay-email-alert/gameplay-email-alert.js";
-import { createHouseThreadService } from "../house-threads/house-thread-service.js";
+import { createHouseThreadService, type HouseThreadWiring } from "../house-threads/house-thread-service.js";
 import { recordTradeOfferInThread } from "../house-threads/house-thread-offers.js";
-import { InMemoryHouseThreadStore, type HouseThreadStore } from "../house-threads/house-thread-store.js";
-import type { LastSeenRow } from "../house-threads/house-thread-activity.js";
+import { InMemoryHouseThreadStore } from "../house-threads/house-thread-store.js";
 
 /** Every 10 minutes the memory's size and eviction/prune totals are logged (state-and-persistence-discipline.md). */
 const AI_MEMORY_STATS_INTERVAL_MS = 10 * 60_000;
@@ -93,13 +92,8 @@ export type DiplomacySocketHandlerDeps = {
     /** A player's coin, spare supply and supply agreement count for the deal screen (no full subscribe). */
     getPlayerTradeHoldings: (playerId: string) => Promise<PlayerTradeHoldingsResult | undefined>;
   };
-  /** Per-House message threads: the social store's thread store, and the player funnel's lastSeenAt rows for "active recently". */
-  houseThreads?: {
-    store?: HouseThreadStore | undefined;
-    lastSeen?: () => Promise<ReadonlyArray<LastSeenRow>>;
-    /** A guest's House (its stored profile is still provisional) can't be messaged. */
-    isGuestHouse?: (playerId: string) => Promise<boolean>;
-  };
+  /** Per-House message threads: the social store's thread and safety stores, and the player funnel's lastSeenAt rows. */
+  houseThreads?: HouseThreadWiring;
 };
 
 export type DiplomacySocketHandler = {
@@ -142,7 +136,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
   const threadStore = deps.houseThreads?.store ?? new InMemoryHouseThreadStore();
   const houseThreads = createHouseThreadService({
     store: threadStore, resolvePlayerById: socialState.resolvePlayerById, isAiPlayer: isAi, hasLiveSocket: deps.hasLiveSocket,
-    lastSeen: deps.houseThreads?.lastSeen, isGuestHouse: deps.houseThreads?.isGuestHouse, sendJson: deps.sendJson, fanoutPlayerPayloads: deps.fanoutPlayerPayloads,
+    safety: deps.houseThreads?.safety, lastSeen: deps.houseThreads?.lastSeen, isGuestHouse: deps.houseThreads?.isGuestHouse, sendJson: deps.sendJson, fanoutPlayerPayloads: deps.fanoutPlayerPayloads,
     recordGatewayEvent: deps.recordGatewayEvent, now: () => Date.now()
   });
   const truceEndingEmails = createTruceEndingEmailNotifier({

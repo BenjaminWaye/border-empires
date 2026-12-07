@@ -53,11 +53,18 @@ export const LANCET_POPUP_MARINE_MODEL_URL = "/models/popup-marine-lancet-24bone
 // The Lancet guard in titanium plate, for a House showing it that also runs a
 // Titanium Weapons Factory (same bake script, --titan).
 export const LANCET_TITAN_POPUP_MARINE_MODEL_URL = "/models/popup-marine-lancet-titan-24bone.glb";
+// The Planetary Defense sentry every Planetary Defense soldier wears -- its
+// camp patrols (client-map-3d-planetary-defense-overlay.ts), its side of a
+// battle and its marches (marineModelFor): the standard marine's clips and
+// rifle on a Meshy sculpt of a riveted-steel garrison trooper, built by
+// packages/client/scripts/bake-popup-marine-planetary-defense-model.py.
+export const PLANETARY_DEFENSE_POPUP_MARINE_MODEL_URL = "/models/popup-marine-planetary-defense-24bone.glb";
 const MODEL_URL_BY_KEY: Record<MarineModelKey, string> = {
   standard: ACTIVE_POPUP_MARINE_MODEL_URL,
   heavy: HEAVY_POPUP_MARINE_MODEL_URL,
   lancet: LANCET_POPUP_MARINE_MODEL_URL,
-  lancetTitan: LANCET_TITAN_POPUP_MARINE_MODEL_URL
+  lancetTitan: LANCET_TITAN_POPUP_MARINE_MODEL_URL,
+  planetaryDefense: PLANETARY_DEFENSE_POPUP_MARINE_MODEL_URL
 };
 
 // Kept only as documented, easy revert targets: models this file used before

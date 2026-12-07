@@ -326,3 +326,19 @@ test("erases only the account's own House messages; the other House keeps theirs
     assert.deepEqual(db.prepare("SELECT player_id, other_player_id FROM social_house_thread_reads").all().map((row) => ({ ...row })), [{ player_id: "p10", other_player_id: "p11" }]);
   } finally { db.close(); }
 });
+
+test("erases every House block and report that names the account, as blocker, blocked, reporter or reported", () => {
+  const { db } = fixture();
+  try {
+    // Same columns as apps/realtime-gateway/src/house-safety/house-safety-store-sqlite.ts.
+    db.exec(`CREATE TABLE social_house_blocks(player_id TEXT NOT NULL, blocked_player_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(player_id, blocked_player_id));
+      INSERT INTO social_house_blocks VALUES('p1', 'p10', 1), ('p10', 'p1', 2), ('p10', 'p11', 3);
+      CREATE TABLE social_house_reports(id INTEGER PRIMARY KEY AUTOINCREMENT, reporter_id TEXT NOT NULL, reported_player_id TEXT NOT NULL, reason TEXT NOT NULL,
+        at INTEGER NOT NULL, entry_id INTEGER, entry_text TEXT, note TEXT, reporter_name TEXT, reported_name TEXT);
+      INSERT INTO social_house_reports(reporter_id, reported_player_id, reason, at, entry_text) VALUES
+        ('p1', 'p10', 'abuse', 1, 'rude'), ('p10', 'p1', 'spam', 2, 'buy now'), ('p10', 'p11', 'abuse', 3, 'mean');`);
+    assert.equal(eraseAccountData(db, "receipt", { apply: true, now: 50 }).completed, true);
+    assert.deepEqual(db.prepare("SELECT player_id, blocked_player_id FROM social_house_blocks").all().map((row) => ({ ...row })), [{ player_id: "p10", blocked_player_id: "p11" }]);
+    assert.deepEqual(db.prepare("SELECT reporter_id, reported_player_id FROM social_house_reports").all().map((row) => ({ ...row })), [{ reporter_id: "p10", reported_player_id: "p11" }]);
+  } finally { db.close(); }
+});

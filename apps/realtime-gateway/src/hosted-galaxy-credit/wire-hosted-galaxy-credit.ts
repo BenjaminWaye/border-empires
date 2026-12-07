@@ -6,6 +6,7 @@
 // is later unset or rotated away. Only the receiving route needs the key.
 import type { CurrentSeasonSummary, SeasonArchiveRow } from "@border-empires/sim-protocol";
 
+import { createHostedCosmeticGrantVerifier, type HostedCosmeticGrantVerifier } from "../account-cosmetics/hosted-cosmetic-grant-route.js";
 import type { GatewayAuthBindingStore } from "../auth-binding-store/auth-binding-store.js";
 import { createGalaxyArchiveSource, createHostedArchiveRows } from "./hosted-galaxy-archives.js";
 import { createHostedGalaxyCreditVerifier, type HostedGalaxyCreditRouteDeps } from "./hosted-galaxy-credit-route.js";
@@ -20,6 +21,8 @@ export type HostedGalaxyCreditWiring = {
   withHostedCrownings: (listSeasonArchives: () => Promise<SeasonArchiveRow[]>) => () => Promise<SeasonArchiveRow[]>;
   /** The receiving route's deps, absent when no key is configured. */
   route?: Omit<HostedGalaxyCreditRouteDeps, "onEvent">;
+  /** Checks the web shop's signed grant instructions with the same key (account-cosmetics/hosted-cosmetic-grant-route.ts). */
+  cosmeticGrantVerifier?: HostedCosmeticGrantVerifier;
 };
 
 export const lastEndedSeasonSequence = (summary: Pick<CurrentSeasonSummary, "status" | "seasonSequence">): number =>
@@ -52,7 +55,8 @@ export const wireHostedGalaxyCredit = async (deps: {
             verify: createHostedGalaxyCreditVerifier(deps.publicKey),
             store,
             lastEndedSeasonSequence: async () => lastEndedSeasonSequence(await deps.getCurrentSeasonSummary())
-          }
+          },
+          cosmeticGrantVerifier: createHostedCosmeticGrantVerifier(deps.publicKey)
         }
       : {})
   };

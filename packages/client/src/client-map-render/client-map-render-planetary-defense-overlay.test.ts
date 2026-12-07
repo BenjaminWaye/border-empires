@@ -104,3 +104,33 @@ describe("drawPlanetaryDefenseOverlay (2D fallback)", () => {
     }
   });
 });
+
+describe("drawPlanetaryDefenseOverlay camp structure (2D)", () => {
+  const rectFills = (tile: Tile): string[] => {
+    const fills: string[] = [];
+    let fill = "";
+    const noop = (): void => {};
+    const ctx = {
+      save: noop, restore: noop, beginPath: noop, moveTo: noop, lineTo: noop, closePath: noop, quadraticCurveTo: noop,
+      fill: noop, stroke: noop, arc: noop, drawImage: noop,
+      fillRect: () => { fills.push(fill); },
+      set fillStyle(value: string) { fill = value; },
+      strokeStyle: "", lineWidth: 1, lineCap: "butt", lineJoin: "miter"
+    } as unknown as CanvasRenderingContext2D;
+    drawPlanetaryDefenseOverlay(ctx, tile, 0, 0, 64, 3, 4, 1000);
+    return fills;
+  };
+
+  it("builds an outpost (sandbags) on an open-land camp and only a banner on a captured town", () => {
+    expect(rectFills(camp)).toContain("#9c8a62");
+    const town = rectFills({ ...camp, town: {} } as unknown as Tile);
+    expect(town).not.toContain("#9c8a62");
+    expect(town).toContain("#b23a2e");
+  });
+
+  it("draws no camp structure on the camp's frontier", () => {
+    const fills = rectFills(campLand);
+    expect(fills).not.toContain("#9c8a62");
+    expect(fills).not.toContain("#b23a2e");
+  });
+});

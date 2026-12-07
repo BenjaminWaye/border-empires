@@ -83,7 +83,7 @@ describe("house thread in a House's deal", () => {
     applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "p2", canMessage: false, blockedReason: "This House can't receive messages yet", entries: [] });
     renderHouseThread(deps, "p2");
     expect(document.getElementById("v2h-input")).toBeNull();
-    expect(document.getElementById("v2h-composer")?.textContent).toBe("This House can't receive messages yet");
+    expect(document.getElementById("v2h-composer")?.textContent).toContain("This House can't receive messages yet");
   });
 
   it("marks a message that arrives while the thread is open as read instead of unread", () => {
@@ -114,7 +114,7 @@ describe("departed Houses", () => {
     applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "deleted-9a", canMessage: false, blockedReason: "This House has departed.", entries: [{ id: 2, fromPlayerId: "p1", at: 2, kind: "message", text: "A reply" }] });
     renderHouseThread(deps, "deleted-9a");
     expect(document.getElementById("v2h-list")?.textContent).toContain("A reply");
-    expect(document.getElementById("v2h-composer")?.textContent).toBe("This House has departed.");
+    expect(document.getElementById("v2h-composer")?.textContent).toContain("This House has departed.");
     expect(document.getElementById("v2h-input")).toBeNull();
   });
 });

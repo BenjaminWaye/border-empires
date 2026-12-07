@@ -503,7 +503,7 @@ to expansion and war.
    (`frontier-combat.ts`). Siege buildings multiply attack (×1.6 / 1.8 / 2.0)
    and forts multiply defense (×1.35 / 2.5 / 4 / 8). A besieged town (its owner holds none of its 8 surrounding land plots, settled or frontier, and a non-allied rival holds one of them) defends ×0.75 (2026-11-27). A fort's perimeter
    lends its owner's garrisoned tiles around it a share of that bonus
-   (radius 1 at 1/3 for Palisade/Fort, radius 2 at 1/4 for Titanium and 1/5 for Thunder Bastion;
+   (radius 1 at 1/3 for Palisade, radius 2 at 1/3 for Fort, radius 2 at 1/4 for Titanium and 1/5 for Thunder Bastion;
    `fort-perimeter.ts`), and plain frontier tiles inside a perimeter
    auto-garrison at the normal cost.
 5. **Resolve:** the winner takes the tile, including any town, dock or

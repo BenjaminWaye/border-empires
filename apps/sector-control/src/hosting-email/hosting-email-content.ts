@@ -29,12 +29,12 @@ const describeSector = (sectorId: string, options: HostedSectorOptions): string 
   `a Border Empires hosted sector, ${options.mapStyle} map, ${options.mapSize} size (sector ${sectorId})`;
 
 /** The request made at checkout, word for word, one statement per line. */
-const consentLines = (consent: ConsentRecord): string[] => [
+export const consentLines = (consent: ConsentRecord): string[] => [
   `At checkout on ${formatTime(consent.at)} you agreed to the Terms of Sale (version ${consent.termsVersion}), attached to this email, and made this request, word for word:`,
   ...consent.text.split("\n").map((line) => `"${line}"`)
 ];
 
-const render = (appUrl: string, input: { subject: string; eyebrow: string; headline: string; body: string[]; highlight?: { label: string; value: string }; linkLabel?: string }): RenderedEmail => {
+export const render = (appUrl: string, input: { subject: string; eyebrow: string; headline: string; body: string[]; highlight?: { label: string; value: string }; linkLabel?: string }): RenderedEmail => {
   // Rendered without an address: it is looked up when the email is sent.
   const message = formatBrandedEmail(appUrl, { to: "", ...input });
   return { subject: message.subject, text: message.text, html: message.html };

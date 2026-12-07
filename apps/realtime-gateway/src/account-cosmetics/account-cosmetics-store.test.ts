@@ -20,6 +20,19 @@ const stores: Array<[string, () => AccountCosmeticsStore]> = [
 ];
 
 describe.each(stores)("%s account cosmetics store", (_name, create) => {
+  it("revokes by grant reference only what that grant gave, and keeps it shown otherwise", async () => {
+    const store = create();
+    await store.grant("p1", "flag-high-noble", "admin");
+    await store.setSelection("p1", "musterFlag", "flag-high-noble");
+    // A later purchase does not replace the earlier grant, so its refund takes nothing back.
+    await store.grant("p1", "flag-high-noble", "order-1");
+    await store.grant("p1", "ancillaries-lancet-guard", "order-1");
+    expect(await store.revoke("p1", "flag-high-noble", "order-1")).toEqual({ revoked: false });
+    expect(await store.revoke("p1", "ancillaries-lancet-guard", "order-1")).toEqual({ revoked: true });
+    expect(await store.listOwned("p1")).toEqual(["flag-high-noble"]);
+    expect((await store.getSelection("p1")).musterFlag).toBe("flag-high-noble");
+  });
+
   it("remembers the contest each slot last changed in, per account", async () => {
     const store = create();
     expect(await store.slotChangedSeasonId("p1", "crest")).toBeUndefined();

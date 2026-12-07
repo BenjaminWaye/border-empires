@@ -2,6 +2,7 @@ import type { CommandDiagnosticSnapshot } from "../player-sync-diagnostics/comma
 import { aiEnvoyCounters } from "../ai-envoy/ai-envoy-service.js";
 import { diplomacyContactCounters } from "../diplomacy-contact-gate/diplomacy-contact-gate.js";
 import { registerAccountCosmeticsAdminRoutes } from "../account-cosmetics/account-cosmetics-admin-routes.js";
+import { registerHostedCosmeticGrantRoute } from "../account-cosmetics/hosted-cosmetic-grant-route.js";
 import type { AccountCosmeticsService } from "../account-cosmetics/account-cosmetics-service.js";
 import type { FastifyInstance } from "fastify";
 import type { AdminPlayerRow, CurrentSeasonSummary, GetRecentCommandsResponse, SeasonArchiveRow, SeasonLifecycleStatus, SeasonParticipationRow } from "@border-empires/sim-protocol";
@@ -39,6 +40,8 @@ import type { GatewayAuthBindingStore } from "../auth-binding-store/auth-binding
 import type { SovereignSiegeEngineStrikeStore } from "../sovereign-siege-engine-strike-store/sovereign-siege-engine-strike-store.js";
 import { registerSectorWaitlistRoutes, type SectorWaitlistRouteDeps } from "./register-sector-waitlist-routes.js";
 import { registerSectorBoardRoute, type SectorBoardRouteDeps } from "./register-sector-board-route.js";
+import { registerAdminHouseReportsRoute } from "./register-admin-house-reports-route.js";
+import type { HouseSafetyStore } from "../house-safety/house-safety-store.js";
 
 export type GatewayDebugEvent = {
   at: number;
@@ -102,6 +105,8 @@ export type RegisterGatewayHttpRoutesDeps = {
   listSeasonArchives: () => Promise<SeasonArchiveRow[]>;
   /** The archives the galaxy reads: listSeasonArchives plus open hosted sectors' crownings. Defaults to listSeasonArchives. */
   listGalaxyArchives?: () => Promise<SeasonArchiveRow[]>;
+  /** House-thread blocks and reports (house-safety-store.ts): GET /admin/house-reports lists the reports. */
+  houseSafety?: HouseSafetyStore | undefined;
   hostedGalaxyCredit?: import("../hosted-galaxy-credit/hosted-galaxy-credit-route.js").HostedGalaxyCreditRouteDeps;
   getSeasonParticipationForPlayer?: (playerId: string) => Promise<SeasonParticipationRow[]>;
   getSocialSnapshotForPlayer?: (playerId: string) => PublicSocialView;
@@ -112,7 +117,8 @@ export type RegisterGatewayHttpRoutesDeps = {
   getAiDecisionDiagnostics?: (playerId?: string) => Promise<unknown[]>;
   startNextSeason: (force?: boolean) => Promise<{ seasonId: string }>;
   seedBarbarians?: (count?: number) => Promise<{ requested: number; placed: number; detail: Record<string, unknown> }>;
-  accountCosmetics?: Pick<AccountCosmeticsService, "grant" | "grantProduct" | "revoke" | "renderMetrics" | "titleOf">;
+  accountCosmetics?: Pick<AccountCosmeticsService, "grant" | "grantProduct" | "revoke" | "revokeProduct" | "renderMetrics" | "titleOf">;
+  hostedCosmeticGrant?: import("../account-cosmetics/hosted-cosmetic-grant-route.js").HostedCosmeticGrantRouteDeps;
   adminApiToken?: string;
   adminGithubAuth?: AdminGithubAuthConfig;
   // Google sign-in for the read-only admin endpoints (admin-firebase-auth.ts).
@@ -249,6 +255,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
     getCurrentSeasonSummary: deps.getCurrentSeasonSummary,
     getAdminPlayers: deps.getAdminPlayers
   });
+  if (deps.houseSafety) registerAdminHouseReportsRoute(app, { adminRequestAuthorized, houseSafety: deps.houseSafety });
 
   app.get("/admin/players", async (request, reply) => {
     if (!(await adminRequestAuthorized(request))) {
@@ -436,6 +443,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
   });
 
   if (deps.accountCosmetics) registerAccountCosmeticsAdminRoutes(app, { adminAuthorized, cosmetics: deps.accountCosmetics });
+  if (deps.hostedCosmeticGrant) registerHostedCosmeticGrantRoute(app, deps.hostedCosmeticGrant);
   registerGalaxyHttpRoutes(app, deps);
   registerCareerRoutes(app, { ...(deps.getSeasonParticipationForPlayer ? { getSeasonParticipationForPlayer: deps.getSeasonParticipationForPlayer } : {}) });
   registerHouseChargeRoutes(app, { getCurrentSeasonSummary: deps.getCurrentSeasonSummary, listSeasonArchives: deps.listSeasonArchives });

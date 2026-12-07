@@ -24,11 +24,13 @@ export const RENDER_ORDER = {
   // wash names out on remembered land; the 2D map already draws names over
   // fog); under the drifting mist, ocean, storm clouds and every overlay;
   // depth-tested so buildings and units stand in front.
-  // A focused House Charge's shaded area and its gold outline (client-map-3d-map-guide-overlay.ts): explored
+  // A focused House Charge's area: a Three Metropolises wash, the gold outline band and tile markers (client-map-3d-map-guide-overlay.ts): explored
   // tiles only, so over the ownership fill and both fog layers (as the 2D overlay draws it) but under the inked
   // names, the drifting mist and the storm.
   houseChargeAreaTint: 10.2,
   houseChargeAreaOutline: 10.3,
+  /** Charge-area tile markers (shadow, then diamond/dot at +0.01), over the outline. */
+  houseChargeAreaMarker: 10.35,
   groundNames: 10.5,
   // client-map-3d-water-surface.ts: the ocean plane.
   oceanSurface: 12,

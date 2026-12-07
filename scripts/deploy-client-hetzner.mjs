@@ -24,7 +24,9 @@ const env = {
   VITE_WS_URL: `wss://${hostname}/ws`,
   VITE_BACKEND_DEFAULT: "gateway",
   WORLD_WIDTH: process.env.WORLD_WIDTH ?? "640",
-  WORLD_HEIGHT: process.env.WORLD_HEIGHT ?? "320"
+  WORLD_HEIGHT: process.env.WORLD_HEIGHT ?? "320",
+  // Hosted sectors and the Sector Map: staging only, until the owner turns them on in production.
+  VITE_HOSTED_SECTORS: environment === "staging" ? "1" : ""
 };
 execFileSync("pnpm", ["--filter", "@border-empires/shared", "--filter", "@border-empires/client-protocol", "build"], { cwd: root, env, stdio: "inherit" });
 execFileSync("pnpm", ["--filter", "@border-empires/client", "build"], { cwd: root, env, stdio: "inherit" });

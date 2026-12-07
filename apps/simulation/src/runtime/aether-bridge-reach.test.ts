@@ -23,7 +23,7 @@ const tileAt = (runtime: SimulationRuntime, x: number, y: number): { ownerId?: s
 // (0,5) is Chebyshev distance 5 from home (0,0) -- outside player-1's own
 // TOWN_REACH_RADIUS (3), so the bridge grant is the only thing that could
 // ever put it in player-1's border. 4 sea tiles between them (y=1..4) is
-// exactly AETHER_BRIDGE_MAX_SEA_TILES.
+// within AETHER_BRIDGE_MAX_SEA_TILES.
 const buildNeutralLandingRuntime = (nowFn: () => number) =>
   new SimulationRuntime({
     now: nowFn,

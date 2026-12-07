@@ -3,6 +3,7 @@ import {
   HouseThreadEntryPayloadSchema,
   HouseThreadPayloadSchema,
   HouseThreadRefusedPayloadSchema,
+  HouseReportResultPayloadSchema,
   HouseThreadsSummaryPayloadSchema,
   isAiHouseId,
   type HouseActivity,
@@ -24,6 +25,12 @@ export type HouseThreadView = {
   refusal?: string | undefined;
   /** The refused text, put back into the composer. */
   refusedText?: string | undefined;
+  /** The viewer has blocked this House (the thread offers Unblock). */
+  blockedByMe?: boolean | undefined;
+  /** A report being made: the reason picker is open, for one message or (no entryId) the whole House. */
+  reportFor?: { entryId?: number | undefined } | undefined;
+  /** How the last report went. */
+  notice?: string | undefined;
 };
 
 export const createInitialHouseThreadState = () => ({
@@ -85,8 +92,9 @@ export const applyHouseThreadMessage = (state: State, msg: Record<string, unknow
   if (msg.type === "HOUSE_THREAD") {
     const parsed = HouseThreadPayloadSchema.safeParse(msg);
     if (!parsed.success) return true;
-    const { otherPlayerId, entries, canMessage, blockedReason } = parsed.data;
-    remember(threads.threads, otherPlayerId, { entries, canMessage, blockedReason });
+    const { otherPlayerId, entries, canMessage, blockedReason, blockedByMe } = parsed.data;
+    const notice = threads.threads.get(otherPlayerId)?.notice;
+    remember(threads.threads, otherPlayerId, { entries, canMessage, blockedReason, blockedByMe, notice });
     if (entries.some((entry) => entry.kind === "message")) threads.messaged.add(otherPlayerId);
     threads.unread.delete(otherPlayerId);
     return true;
@@ -110,6 +118,16 @@ export const applyHouseThreadMessage = (state: State, msg: Record<string, unknow
     if (entry.kind === "message" && entry.fromPlayerId !== state.me) {
       if (houseThreadOnScreen(otherPlayerId)) threads.readOwed = otherPlayerId;
       else threads.unread.set(otherPlayerId, (threads.unread.get(otherPlayerId) ?? 0) + 1);
+    }
+    return true;
+  }
+  if (msg.type === "HOUSE_REPORT_RESULT") {
+    const parsed = HouseReportResultPayloadSchema.safeParse(msg);
+    if (!parsed.success) return true;
+    const view = threads.threads.get(parsed.data.otherPlayerId);
+    if (view) {
+      view.reportFor = undefined;
+      view.notice = parsed.data.message;
     }
     return true;
   }
