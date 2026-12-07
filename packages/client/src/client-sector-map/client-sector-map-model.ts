@@ -1,7 +1,9 @@
 // The Sector Map (docs/sector-map-plan.md §3): the running Sector Contests a
-// player can play in, drawn as frontier worlds around the Core. Shown only
-// when there is a choice to make (two or more sectors, owner decision Q1,
+// player can play in, drawn as frontier worlds around the Core. Shown when
+// there is a choice to make (two or more sectors, owner decision Q1,
 // 2026-11-28); with one, the join card and waiting screen stay as they are.
+// Opened from Space View (Dukes only) it shows with one sector too, so the
+// grey stars can be funded (owner, 2026-12-07).
 //
 // Each world keeps the bearing the strategic map's hash gives its row key
 // (client-strategic-map-layout.ts), but the few markers are spread evenly on
@@ -18,11 +20,13 @@ export const SECTOR_MAP_MIN_SECTORS = 2;
 export const FUND_MARKER_KEY = "fund-new-sector";
 
 /**
- * The map is shown only when the player can choose between two or more sectors, one of them this page's own
+ * The map is shown when the player can choose between two or more sectors, one of them this page's own
  * (its board loaded): without it the join card would have no place on the map, so the plain list stays.
+ * `oneIsEnough` (the map opened from Space View) also shows it for this page's sector alone: the grey stars
+ * are the choice (owner, 2026-12-07). The join card does not pass it, so there one sector still shows the plain list.
  */
-export const sectorMapShown = (rows: readonly SectorListRow[]): boolean =>
-  rows.length >= SECTOR_MAP_MIN_SECTORS && rows.some((row) => row.here);
+export const sectorMapShown = (rows: readonly SectorListRow[], oneIsEnough = false): boolean =>
+  rows.some((row) => row.here) && (rows.length >= SECTOR_MAP_MIN_SECTORS || oneIsEnough);
 
 /** The selected row: the one asked for, else the sector this page is on, else the first. */
 export const selectedSectorRow = (rows: readonly SectorListRow[], selectedKey: string): SectorListRow | undefined =>

@@ -24,3 +24,17 @@ export const zoomAbout = (view: MapView, factor: number, cx: number, cy: number,
 
 // A press that moves less than this is a click, not a drag.
 export const DRAG_THRESHOLD_PX = 6;
+
+// Zooming out past the widest leaves for the Sector Map (owner, 2026-12-07), so it takes a deliberate gesture
+// that starts at the widest: wheel travel that starts after a pause with the map already at its widest (not the
+// zoom that revealed the map, nor trackpad momentum) and pushes on by LEAVE_WHEEL_PX, which single mouse-wheel
+// notches gather while less than LEAVE_GATHER_MS apart; or a pinch begun at the widest that closes to
+// LEAVE_PINCH_RATIO of its span.
+export const LEAVE_QUIET_MS = 300;
+export const LEAVE_GATHER_MS = 1200;
+export const LEAVE_WHEEL_PX = 240;
+export const LEAVE_PINCH_RATIO = 0.75;
+export const atWidest = (view: MapView): boolean => view.zoom <= MIN_MAP_ZOOM;
+/** A wheel event's vertical travel in pixels, whatever unit the device reports it in. */
+export const wheelPixels = (event: Pick<WheelEvent, "deltaY" | "deltaMode">): number =>
+  event.deltaY * (event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? 400 : 1);
