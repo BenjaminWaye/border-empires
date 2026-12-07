@@ -37,11 +37,11 @@ vi.mock("./client-insurgent-insignia.js", () => ({ insurgentMarkSprite: () => ma
 
 // The camp structures (outpost / banner) have their own tests; here only what
 // this overlay forwards to them is recorded.
-const campCalls: { added: Array<{ kind: string; x: number; z: number }>; commits: number; clears: number; disposed: number } = vi.hoisted(() => ({ added: [], commits: 0, clears: 0, disposed: 0 }));
+const campCalls: { added: Array<{ kind: string; x: number; z: number; atDock: boolean | undefined }>; commits: number; clears: number; disposed: number } = vi.hoisted(() => ({ added: [], commits: 0, clears: 0, disposed: 0 }));
 vi.mock("./client-map-3d-planetary-defense-camp/planetary-defense-camp-overlay.js", () => ({
   createPlanetaryDefenseCampOverlay: () => ({
     clear: () => { campCalls.clears += 1; },
-    addCamp: (kind: string, x: number, z: number) => { campCalls.added.push({ kind, x, z }); },
+    addCamp: (kind: string, x: number, z: number, _y: number, atDock?: boolean) => { campCalls.added.push({ kind, x, z, atDock }); },
     commit: () => { campCalls.commits += 1; },
     dispose: () => { campCalls.disposed += 1; }
   })
@@ -303,9 +303,9 @@ describe("Insurgent frontier insignia (3D)", () => {
     const commits = campCalls.commits;
     overlay.commit();
     expect(campCalls.added).toEqual([
-      { kind: "outpost", x: 1.5, z: 1.5 },
-      { kind: "banner", x: 2.5, z: 1.5 },
-      { kind: "banner", x: 3.5, z: 1.5 }
+      { kind: "outpost", x: 1.5, z: 1.5, atDock: false },
+      { kind: "banner", x: 2.5, z: 1.5, atDock: false },
+      { kind: "banner", x: 3.5, z: 1.5, atDock: true }
     ]);
     expect(campCalls.clears).toBe(clears + 1);
     expect(campCalls.commits).toBe(commits + 1);

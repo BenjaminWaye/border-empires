@@ -9,6 +9,8 @@ import { Box3, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 }
 import { BoxGeometry } from "three";
 import { describe, expect, it } from "vitest";
 import { OUTPOST_PATROL_YARD } from "../client-planetary-defense-style.js";
+import { FIST_CUTS_PATH, FIST_SILHOUETTE_PATH } from "../client-insurgent-insignia.js";
+import { PLANETARY_DEFENSE_BANNER_HEIGHT, PLANETARY_DEFENSE_BANNER_OFFSET } from "./planetary-defense-camp-overlay.js";
 import { campModelParts, PLANETARY_DEFENSE_BANNER_MODEL_URL, PLANETARY_DEFENSE_CAMP_MODEL_URL } from "./planetary-defense-camp-assets.js";
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), "../../public");
@@ -71,6 +73,26 @@ describe("checked-in Planetary Defense camp models", () => {
     expect(bounds.max.x - bounds.min.x).toBeLessThan(0.6);
   });
 
+  // The outermost town geometry: the Metropolis tower ring (town-tier-large.ts,
+  // radius 0.37, towers 0.066 wide) and the street grid's buildings (within
+  // +/-0.335 of the centre on each axis).
+  const TOWN_FOOTPRINT_RADIUS = 0.37 + 0.066 / 2;
+  // Review: at (0.3, 0.3) the cloth went through the Great City and
+  // Metropolis tower rings.
+  it("the banner's cloth stands clear of every town's towers", () => {
+    const { bounds } = summarise(readGlb(PLANETARY_DEFENSE_BANNER_MODEL_URL).json);
+    const nearestZ = PLANETARY_DEFENSE_BANNER_OFFSET.z + bounds.min.z * PLANETARY_DEFENSE_BANNER_HEIGHT;
+    expect(nearestZ).toBeGreaterThan(TOWN_FOOTPRINT_RADIUS);
+  });
+
+  it("the banner, planted at its offset, stays inside its own tile", () => {
+    const { bounds } = summarise(readGlb(PLANETARY_DEFENSE_BANNER_MODEL_URL).json);
+    for (const axis of ["x", "z"] as const) {
+      expect(PLANETARY_DEFENSE_BANNER_OFFSET[axis] + bounds.max[axis] * PLANETARY_DEFENSE_BANNER_HEIGHT).toBeLessThanOrEqual(0.5);
+      expect(PLANETARY_DEFENSE_BANNER_OFFSET[axis] + bounds.min[axis] * PLANETARY_DEFENSE_BANNER_HEIGHT).toBeGreaterThanOrEqual(-0.5);
+    }
+  });
+
   it.each([PLANETARY_DEFENSE_CAMP_MODEL_URL, PLANETARY_DEFENSE_BANNER_MODEL_URL])("%s keeps a small JPEG base-colour texture on every material", (url) => {
     const { json } = readGlb(url);
     expect(json.materials?.length).toBeGreaterThan(0);
@@ -92,6 +114,20 @@ describe("the outpost patrol yard", () => {
       const overlapZ = OUTPOST_PATROL_YARD.maxZ + SOLDIER_HALF_WIDTH > bounds.min.z && OUTPOST_PATROL_YARD.minZ - SOLDIER_HALF_WIDTH < bounds.max.z;
       expect(overlapX && overlapZ, `yard overlaps ${JSON.stringify(bounds)}`).toBe(false);
     }
+  });
+});
+
+describe("the banner's fist emblem", () => {
+  // planetary_defense_banner_fist.py paints the map's own mark; keep its copy
+  // of the path data in step with client-insurgent-insignia.ts.
+  it("uses the same fist path as the map's Insurgent mark", () => {
+    const script = readFileSync(resolve(PUBLIC, "../scripts/planetary_defense_banner_fist.py"), "utf8");
+    const literal = (name: string): string => {
+      const block = new RegExp(`${name} = \\(?([\\s\\S]*?)\\n(?:[A-Z_]+ =|\\n)`).exec(script)![1]!;
+      return [...block.matchAll(/"([^"]*)"/g)].map((m) => m[1]).join("");
+    };
+    expect(literal("FIST_SILHOUETTE_PATH")).toBe(FIST_SILHOUETTE_PATH);
+    expect(literal("FIST_CUTS_PATH")).toBe(FIST_CUTS_PATH);
   });
 });
 

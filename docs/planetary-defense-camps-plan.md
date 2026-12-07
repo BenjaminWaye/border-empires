@@ -274,7 +274,8 @@ Not built:
   land or while a camp expands); no tap highlight in either renderer. The camp
   marker exists since 2026-12-07 (owner-approved art): a camp on open land is
   an outpost (Meshy pillbox, sandbag barricade, gun post) and a camp in a
-  captured town or dock keeps that model and flies only the war banner
+  captured town or dock keeps that model and flies only the war banner, its
+  emblem the raised fist (3D), at a town's front edge or a dock's middle
   (`planetaryDefenseCampKind`). 3D: `client-map-3d-planetary-defense-camp/`
   (models `public/models/planetary-defense-{camp,banner}.glb`, baked by
   `packages/client/scripts/bake-planetary-defense-camp-models.py`); 2D:
