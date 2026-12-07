@@ -23,7 +23,7 @@ export const FUND_MARKER_KEY = "fund-new-sector";
  * The map is shown when the player can choose between two or more sectors, one of them this page's own
  * (its board loaded): without it the join card would have no place on the map, so the plain list stays.
  * `oneIsEnough` (the map opened from Space View) also shows it for this page's sector alone: the grey stars
- * are the choice (owner, 2026-12-07). The join card does not pass it, so a new player's first screen is unchanged.
+ * are the choice (owner, 2026-12-07). The join card does not pass it, so there one sector still shows the plain list.
  */
 export const sectorMapShown = (rows: readonly SectorListRow[], oneIsEnough = false): boolean =>
   rows.some((row) => row.here) && (rows.length >= SECTOR_MAP_MIN_SECTORS || oneIsEnough);

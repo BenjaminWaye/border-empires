@@ -15,7 +15,7 @@ import {
   pickNodeAt,
   type MapView
 } from "./client-strategic-map-layout.js";
-import { DRAG_THRESHOLD_PX, LEAVE_PINCH_RATIO, LEAVE_QUIET_MS, LEAVE_WHEEL_PX, atWidest, clampView, wheelPixels, zoomAbout } from "./client-strategic-map-gestures.js";
+import { DRAG_THRESHOLD_PX, LEAVE_GATHER_MS, LEAVE_PINCH_RATIO, LEAVE_QUIET_MS, LEAVE_WHEEL_PX, atWidest, clampView, wheelPixels, zoomAbout } from "./client-strategic-map-gestures.js";
 
 export type StrategicMapControllerDeps = {
   screen: HTMLElement;
@@ -147,17 +147,19 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
   const zoomBy = (factor: number, cx: number, cy: number): void => {
     view = zoomAbout(view, factor, cx, cy, width, height, fitScale());
   };
+  // At the widest a pinch in gathers towards leaving; spreading first gives back what it gathered, so a wobble
+  // in between does not start the count again, and only then zooms in.
   const pinchBy = (factor: number, cx: number, cy: number): void => {
-    if (factor >= 1 || !atWidest(view)) {
-      pinchOutward = 1;
-      zoomBy(factor, cx, cy);
+    if (atWidest(view) && (factor < 1 || pinchOutward < 1)) {
+      pinchOutward = Math.min(1, pinchOutward * factor);
+      if (!pinchSpent && pinchOutward <= LEAVE_PINCH_RATIO) {
+        pinchSpent = true;
+        leave();
+      }
       return;
     }
-    pinchOutward *= factor;
-    if (!pinchSpent && pinchOutward <= LEAVE_PINCH_RATIO) {
-      pinchSpent = true;
-      leave();
-    }
+    pinchOutward = 1;
+    zoomBy(factor, cx, cy);
   };
 
   const pick = (x: number, y: number) => pickNodeAt(model.nodes, fitTransform(width, height, 28, view).toScreen, x, y);
@@ -179,7 +181,8 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
     dragged = 0;
     pinchDistance = 0;
     pinchOutward = 1;
-    pinchSpent = false;
+    // A pinch that starts zoomed in stops at the widest; leaving takes a new one.
+    pinchSpent = !atWidest(view);
     canvas.setPointerCapture?.(event.pointerId);
   };
   const onPointerMove = (event: PointerEvent): void => {
@@ -220,11 +223,13 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
     if (event.deltaY === 0) return;
     const at = local(event);
     const time = now();
-    if (time - lastWheelAt >= LEAVE_QUIET_MS) {
-      wheelArmed = true;
-      wheelOutward = 0;
-    }
+    const gap = time - lastWheelAt;
     lastWheelAt = time;
+    if (gap >= LEAVE_QUIET_MS) {
+      // A new gesture: it may leave only if it starts at the widest, and keeps what earlier notches gathered.
+      if (!wheelArmed || gap >= LEAVE_GATHER_MS) wheelOutward = 0;
+      wheelArmed = atWidest(view);
+    }
     if (event.deltaY > 0 && atWidest(view)) {
       wheelOutward += wheelPixels(event);
       if (wheelArmed && wheelOutward >= LEAVE_WHEEL_PX) leave();
