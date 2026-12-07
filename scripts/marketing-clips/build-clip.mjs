@@ -13,7 +13,7 @@
 // purpose: add a trending sound in the TikTok/Instagram editor when posting.
 // Needs ffmpeg on PATH (any build: captions are PNGs, not drawtext).
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
@@ -158,10 +158,14 @@ const main = async () => {
 
   const listFile = join(buildDir, "segments.txt");
   writeFileSync(listFile, segmentList(segments));
+  // clip.mp4 appears only once it is whole, and after caption.txt: the daily
+  // poster takes an existing clip.mp4 as finished (daily.mjs).
   const clip = join(options.day, "clip.mp4");
-  ffmpeg(joinArgs({ listFile, out: clip }));
+  const partial = join(buildDir, "clip.partial.mp4");
+  ffmpeg(joinArgs({ listFile, out: partial }));
   const caption = postCaption(shots.map((shot) => shot.event), { day, playUrl: options.playUrl });
   writeFileSync(join(options.day, "caption.txt"), `${caption}\n`);
+  renameSync(partial, clip);
 
   const reveals = new Set(wide.map((frame) => frame.reveal));
   console.log(`clip: ${clip}`);
