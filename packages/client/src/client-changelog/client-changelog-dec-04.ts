@@ -360,5 +360,62 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Aether Bridge reaches 10 sea tiles",
     why: "Bridges could cross only 4 tiles of sea, too short for most straits between islands.",
     changes: ["Aether Bridge now crosses up to 10 sea tiles (was 4)"]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596170966,
+    title: "Forts guard two tiles out",
+    why: "A Fort's perimeter only reached its 8 neighbours, while a Titanium Bastion's reached two tiles out.",
+    changes: ["A Fort's perimeter now reaches two tiles out, like a Titanium Bastion, with the same strength as before; Palisades still cover only their neighbours"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796630879196,
+    title: "Fort descriptions show their perimeter",
+    why: "Fort and Bastion descriptions gave only the fort tile's own defense, not how far or how strongly they guard the tiles around them.",
+    changes: ["The Fortify tier picker and each fort's description show its perimeter strength and reach, e.g. Fort ×1.50, 2 tiles out"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796631231214,
+    title: "Block and report in House messages",
+    why: "A ruler who got abusive messages had no way to stop them or tell us.",
+    changes: [
+      "Block a House from its Messages tab: its messages are hidden from you and neither of you can message the other; Unblock undoes it",
+      "Report a House, or one of its messages with the ⚑ flag, as abusive, spam or other; reports go to us for review",
+      "Each thread shows the no-abuse rule with a link to the Terms"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796629786963,
+    title: "Groundwork for the shop",
+    why: "Claim the title of Count will be sold in a small web shop. Nothing is on sale yet.",
+    changes: [
+      "A Shop button under Settings, Account lists Claim the title of Count with its price and what it contains, on the web only",
+      "Buying asks for two separate ticks, then pays on Stripe's page; the item is added once the confirmation email is sent",
+      "The shop appears only in builds made with the shop switched on, and sells nothing until sales open"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796637685906,
+    title: "Charge cards tidy themselves away, and truer odds along a march",
+    why: "On a phone the House Charge cards stayed on the map and could not be put away, and a march's percentages on tiles along the way left out your House's bonuses, so they read lower than your real odds.",
+    changes: [
+      "Once you have opened your House Charges, the cards leave the map by themselves, and a note over your crest says you can find your charges again there",
+      "The enemy tiles nearest the start of a march arrow are now scored by the server with your tech, weapons factories and other bonuses, not only the target"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796641007456,
+    title: "Insurgent camps you can see",
+    why: "An Insurgent camp looked like any other tile with two soldiers on it.",
+    changes: [
+      "A camp on open land is a concrete pillbox with a sandbag barricade and a gun post",
+      "A captured town or dock keeps its look and flies the Insurgent war banner",
+      "Insurgent soldiers wear their own sentry armour on patrol, in battle and on the march"
+    ]
   }
 ];

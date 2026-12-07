@@ -4,6 +4,7 @@
 import { isGalaxyStarIndex, isHostedSectorMapSize, isHostedSectorMapStyle, isHostedSectorVisibility, type HostedSectorVisibility } from "@border-empires/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
+import type { CosmeticPaymentEvent } from "../cosmetic-shop/cosmetic-shop-service.js";
 import type { HostingAccount, HostingErrorCode, HostingPaymentEvent, HostingService } from "../hosting-service/hosting-service.js";
 
 export type HostingRoutesDeps = {
@@ -15,7 +16,9 @@ export type HostingRoutesDeps = {
    * Returns "ignored" for a genuine event the service does not act on, and
    * undefined when the signature does not verify.
    */
-  parsePaymentWebhook: (rawBody: string, headers: Record<string, string | string[] | undefined>) => Promise<HostingPaymentEvent | "ignored" | undefined>;
+  parsePaymentWebhook: (rawBody: string, headers: Record<string, string | string[] | undefined>) => Promise<HostingPaymentEvent | CosmeticPaymentEvent | "ignored" | undefined>;
+  /** Applies a cosmetic order's payment event (cosmetic-shop/); absent while the shop is not wired, when such events are acknowledged and dropped. */
+  handleCosmeticPaymentEvent?: (event: CosmeticPaymentEvent) => Promise<unknown>;
   onWebhookRejected?: () => void;
 };
 
@@ -165,7 +168,9 @@ export const registerHostingRoutes = (app: FastifyInstance, deps: HostingRoutesD
         deps.onWebhookRejected?.();
         return reply.code(400).send({ ok: false });
       }
-      if (event !== "ignored") await service.handlePaymentEvent(event);
+      if (event === "ignored") return { ok: true };
+      if ("cosmeticOrderId" in event) await deps.handleCosmeticPaymentEvent?.(event);
+      else await service.handlePaymentEvent(event);
       return { ok: true };
     });
   });

@@ -12,7 +12,8 @@
 // reproduce the 3D overlay's jog between tiles on a capture (that needs
 // cross-frame tile diffing this draw call has nowhere to keep), and the 2D
 // path has no marine battle squads, so combat itself isn't shown here.
-import { isPlanetaryDefenseCampTile, PLANETARY_DEFENSE_ARMOR_COLOR } from "../client-planetary-defense-style.js";
+import { isPlanetaryDefenseCampTile, PLANETARY_DEFENSE_ARMOR_COLOR, patrolAreaForCamp, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
+import { drawPlanetaryDefenseCamp2D } from "./client-map-render-planetary-defense-camp.js";
 import type { Tile } from "../client-types.js";
 import { drawInsurgentInsignia } from "../client-insurgent-insignia.js";
 import { patrolPoseAt, SOLDIERS_PER_TILE } from "../client-map-3d-planetary-defense-patrol.js";
@@ -91,7 +92,8 @@ const drawFrontierInsignia2D = (ctx: CanvasRenderingContext2D, tile: Tile, px: n
   drawInsurgentInsignia(ctx, px + size / 2, py + size / 2, size * 0.6);
 };
 
-// Soldiers stand only on a camp; the frontier it holds shows the insignia (same rule as the 3D map).
+// A camp shows its outpost or banner (client-map-render-planetary-defense-camp.ts)
+// with soldiers on it; the frontier it holds shows the insignia (same rule as the 3D map).
 export const drawPlanetaryDefenseOverlay = (
   ctx: CanvasRenderingContext2D,
   tile: Tile,
@@ -107,10 +109,13 @@ export const drawPlanetaryDefenseOverlay = (
     return;
   }
   if (size < 10) return;
+  const kind = planetaryDefenseCampKind(tile);
+  drawPlanetaryDefenseCamp2D(ctx, kind, px, py, size);
+  const area = patrolAreaForCamp(kind);
   const h = Math.max(5, size * 0.34);
   ctx.save();
   for (let i = 0; i < SOLDIERS_PER_TILE; i += 1) {
-    const pose = patrolPoseAt(wx, wy, i, nowMs);
+    const pose = patrolPoseAt(wx, wy, i, nowMs, area);
     // Feet sit at the patrol point; +z is screen-down in the 2D top-down view.
     const x = px + size / 2 + pose.offsetX * size;
     const y = py + size / 2 + pose.offsetZ * size + h * 0.45;

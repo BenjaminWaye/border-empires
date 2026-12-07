@@ -8,7 +8,7 @@ import { showEffortConfirmSheet, type EffortConfirmSheetHandle } from "./client-
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
-import { describeMarchWinChance, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
+import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchClaimCostNote, marchClaimTilesOnLine, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
@@ -104,14 +104,18 @@ export const showArrowGestureConfirmSheet = (
   // the caller already stored THIS gesture -- only clear state we own.
   const pending = state.pendingArrowGestureConfirm;
   const gesture = state.arrowGesture;
-  const preview = createMarchWinChancePreviewPoller(origin, target, deps.sendGameMessage);
+  // Every labelled tile on the arrow is scored by the server, not only the target.
+  const preview = createMarchWinChancePreviewPoller(origin, target, deps.sendGameMessage, undefined, () =>
+    enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor)
+  );
   const serverOdds = () => marchPreviewServerOdds(state, origin, target, keyFor);
   const serverWinChance = (): number | undefined => serverOdds()?.winChance;
+  const serverWinChanceAt = (x: number, y: number): number | undefined => marchPreviewServerOdds(state, origin, { x, y }, keyFor)?.winChance;
   const paint = (commitManpower: number): void =>
     triggerWinChancePaintOnMarchArm(state, origin.x, origin.y, target.x, target.y, "visible", keyFor, performance.now(), {
       committedManpower: commitManpower,
       baseMusterCost: floor
-    }, serverWinChance());
+    }, serverWinChanceAt);
   let handle: EffortConfirmSheetHandle | undefined;
   const clearPending = (): void => {
     if (activeHandle === handle) activeHandle = undefined;

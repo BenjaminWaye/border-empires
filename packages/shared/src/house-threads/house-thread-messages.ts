@@ -32,7 +32,9 @@ export const HouseThreadPayloadSchema = z.object({
   entries: z.array(HouseThreadEntrySchema).max(HOUSE_THREAD_MAX_ENTRIES),
   canMessage: z.boolean(),
   /** One line saying why the input is hidden (an AI House, a guest viewer). */
-  blockedReason: z.string().max(200).optional()
+  blockedReason: z.string().max(200).optional(),
+  /** The viewer has blocked this House (house-safety.ts): the thread offers Unblock instead of Block. */
+  blockedByMe: z.boolean().optional()
 });
 export type HouseThreadPayload = z.infer<typeof HouseThreadPayloadSchema>;
 

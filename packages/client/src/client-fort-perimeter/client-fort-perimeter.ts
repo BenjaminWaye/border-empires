@@ -1,4 +1,4 @@
-import { FORT_PERIMETER_BY_VARIANT, FORT_TIER_LADDER, WORLD_HEIGHT, WORLD_WIDTH, defendingFortVariant, type FortVariant } from "@border-empires/shared";
+import { FORT_PERIMETER_BY_VARIANT, FORT_TIER_LADDER, WORLD_HEIGHT, WORLD_WIDTH, defendingFortVariant, fortPerimeterDefenseMult, type FortVariant } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -6,7 +6,7 @@ import type { Tile } from "../client-types.js";
 // (client-map-3d-fort-perimeter-wall.ts on true-3D, drawFortPerimeterWall2D
 // on the 2D fallback). The rule is packages/shared/src/fort-perimeter: a
 // standing fort lends part of its defense to its owner's garrisoned tiles
-// within its radius (1 for Palisade/Fort, 2 for the Bastions). The covered
+// within its radius (1 for a Palisade, 2 for a Fort and the Bastions). The covered
 // area -- the fort's own tile plus those garrisoned tiles -- gets a low stone
 // wall along its outer edge only, so it reads as a walled-in district and
 // never sits on top of whatever is built inside a tile.
@@ -161,4 +161,10 @@ export const drawFortPerimeterWall2D = (
   if (edges.west) strip(px, py, width, size);
   if (edges.east) strip(px + size - width, py, width, size);
   ctx.restore();
+};
+
+/** Base (no fort tech) ring strength and reach of a tier's perimeter, for UI copy: "×1.50, 2 tiles out". */
+export const fortPerimeterSummary = (variant: FortVariant): { mult: string; reach: string } => {
+  const radius = FORT_PERIMETER_BY_VARIANT[variant].radius;
+  return { mult: fortPerimeterDefenseMult(variant).toFixed(2), reach: `${radius} tile${radius === 1 ? "" : "s"} out` };
 };

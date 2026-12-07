@@ -45,8 +45,16 @@ const hash32 = (a: number, b: number, c: number): number => {
 
 const unit = (h: number): number => (h % 10007) / 10007;
 
-const waypoint = (wx: number, wy: number, soldier: number, leg: number): { x: number; z: number } => {
+// A rectangle (tile units, from the tile center) to patrol instead of the
+// default disc: an outpost's yard, so soldiers never walk through its pillbox.
+// Convex, so a straight leg between two waypoints stays inside it.
+export type PatrolArea = { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number };
+
+const waypoint = (wx: number, wy: number, soldier: number, leg: number, area: PatrolArea | undefined): { x: number; z: number } => {
   const h = hash32(wx * 31 + soldier, wy, leg);
+  if (area) {
+    return { x: area.minX + unit(h) * (area.maxX - area.minX), z: area.minZ + unit(h >>> 7) * (area.maxZ - area.minZ) };
+  }
   const angle = unit(h) * Math.PI * 2;
   // sqrt keeps waypoints spread across the disc rather than bunched at the center.
   const radius = PATROL_RADIUS * Math.sqrt(0.25 + 0.75 * unit(h >>> 7));
@@ -55,13 +63,13 @@ const waypoint = (wx: number, wy: number, soldier: number, leg: number): { x: nu
 
 const easeInOutSine = (t: number): number => -(Math.cos(Math.PI * t) - 1) / 2;
 
-export const patrolPoseAt = (wx: number, wy: number, soldier: number, nowMs: number): PatrolPose => {
+export const patrolPoseAt = (wx: number, wy: number, soldier: number, nowMs: number, area?: PatrolArea): PatrolPose => {
   const phaseMs = hash32(wx, wy, soldier + 101) % PATROL_CYCLE_MS;
   const shifted = nowMs + phaseMs;
   const leg = Math.floor(shifted / PATROL_CYCLE_MS);
   const intoLeg = shifted - leg * PATROL_CYCLE_MS;
-  const from = waypoint(wx, wy, soldier, leg);
-  const to = waypoint(wx, wy, soldier, leg + 1);
+  const from = waypoint(wx, wy, soldier, leg, area);
+  const to = waypoint(wx, wy, soldier, leg + 1, area);
   const yaw = Math.atan2(to.x - from.x, to.z - from.z);
   if (intoLeg >= PATROL_WALK_MS) return { offsetX: to.x, offsetZ: to.z, yaw, walking: false };
   const t = easeInOutSine(intoLeg / PATROL_WALK_MS);

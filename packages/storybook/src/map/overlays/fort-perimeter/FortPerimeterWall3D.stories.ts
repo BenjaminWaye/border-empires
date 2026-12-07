@@ -16,7 +16,7 @@ type Args = { cameraDistance: number };
 
 const LABELS: Record<FortVariant, string> = {
   PALISADE: "Palisade\nradius 1 · ring 1.12x",
-  FORT: "Fort\nradius 1 · ring 1.5x",
+  FORT: "Fort\nradius 2 · ring 1.5x",
   TITANIUM_BASTION: "Titanium Bastion\nradius 2 · ring 1.75x",
   THUNDER_BASTION: "Thunder Bastion\nradius 2 · ring 2.1x"
 };
