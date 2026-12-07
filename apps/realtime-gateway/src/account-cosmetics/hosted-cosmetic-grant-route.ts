@@ -1,4 +1,4 @@
-// POST /hosting/cosmetic-grants: the hosting service hands over, or takes back,
+// POST /cosmetic-grants (HOSTED_COSMETIC_GRANT_PATH): the hosting service hands over, or takes back,
 // what a web-shop order bought (docs/hosted-sectors-plan.md, step 8e).
 //
 // The body is an instruction signed with the hosting service's ticket key,
@@ -10,6 +10,7 @@
 // id, and a revoke takes back only what that order granted.
 import {
   HOSTED_COSMETIC_GRANT_AUDIENCE,
+  HOSTED_COSMETIC_GRANT_PATH,
   HOSTED_SECTOR_TICKET_ALGORITHM,
   HOSTED_SECTOR_TICKET_ISSUER,
   parseCosmeticGrantInstruction,
@@ -58,7 +59,7 @@ export type HostedCosmeticGrantRouteDeps = {
 };
 
 export const registerHostedCosmeticGrantRoute = (app: FastifyInstance, deps: HostedCosmeticGrantRouteDeps): void => {
-  app.post("/hosting/cosmetic-grants", async (request, reply) => {
+  app.post(HOSTED_COSMETIC_GRANT_PATH, async (request, reply) => {
     const instruction = await deps.verify((request.body as { instruction?: unknown } | undefined)?.instruction);
     if (!instruction) {
       deps.onEvent("hosted_cosmetic_grant_rejected", { reason: "bad_signature" });

@@ -273,7 +273,7 @@ the only way an account comes to own a cosmetic. It is idempotent. `revoke`
 takes a cosmetic back and returns everyone's view to the standard look. No
 client message reaches either.
 
-- **Web shop (hosting service, plan step 8e):** `POST /hosting/cosmetic-grants`
+- **Web shop (hosting service, plan step 8e):** `POST /cosmetic-grants`
   on the main gateway, body `{"instruction"}`: a grant or revoke signed with the
   hosting service's ticket key and checked with `HOSTED_GALAXY_CREDIT_PUBLIC_KEY`
   (`account-cosmetics/hosted-cosmetic-grant-route.ts`). It names the buyer by
