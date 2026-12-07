@@ -26,6 +26,13 @@ elif [ "$BE_ENV" = hosted ]; then
 else
   BE_CLIENT_HOSTNAME="${BE_CLIENT_HOSTNAME:-staging.borderempires.com}"
 fi
+# The hosting service (deploy/compose.yml profile "hosting") runs only where
+# host.conf sets HOSTING_ENABLED=1. Not in production until the owner says so.
+HOSTING_ENABLED="${HOSTING_ENABLED:-0}"
+if [ "$HOSTING_ENABLED" = 1 ] && [ "$BE_ENV" = production ]; then
+  echo "[deploy] HOSTING_ENABLED=1 is not allowed in production yet" >&2
+  exit 1
+fi
 APP_DIR="${APP_DIR:-/opt/border-empires}"
 STATE_DIR="${STATE_DIR:-/srv/border-empires}"
 CONFIG_BASE_URL="${CONFIG_BASE_URL:-https://raw.githubusercontent.com/${GITHUB_REPO}}"
@@ -65,6 +72,9 @@ BE_ENV=${BE_ENV}
 BE_HOSTNAME=${BE_HOSTNAME}
 BE_CLIENT_HOSTNAME=${BE_CLIENT_HOSTNAME}
 ENVEOF
+  if [ "$HOSTING_ENABLED" = 1 ]; then
+    printf 'COMPOSE_PROFILES=hosting\nBE_HOSTING_UPSTREAM=hosting:3201\n' >> .env
+  fi
 }
 
 wait_healthy() {
@@ -178,6 +188,11 @@ fetch_config() { # sha
   install -m 644 "$tmp/env/${BE_ENV}.env" "env/${BE_ENV}.env"
   install -m 755 "$tmp/bin/backup" backup
   install -m 755 "$tmp/bin/publish-client" publish-client
+  if [ "$HOSTING_ENABLED" = 1 ]; then
+    curl -fsSL --retry 3 -o "$tmp/env/${BE_ENV}-hosting.env" "${CONFIG_BASE_URL}/${sha}/deploy/env/${BE_ENV}-hosting.env" \
+      || { log "could not fetch deploy/env/${BE_ENV}-hosting.env at ${sha}"; rm -rf "$tmp"; return 1; }
+    install -m 644 "$tmp/env/${BE_ENV}-hosting.env" "env/${BE_ENV}-hosting.env"
+  fi
   # Backup/restore helpers (deploy/bin/backup needs backup-snapshot.mjs). Optional
   # so that deploying a sha from before they existed still works; the previous
   # copies are then kept.
