@@ -399,6 +399,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.07",
+    createdAt: 1796637685906,
+    title: "Charge cards tidy themselves away, and truer odds along a march",
+    why: "On a phone the House Charge cards stayed on the map and could not be put away, and a march's percentages on tiles along the way left out your House's bonuses, so they read lower than your real odds.",
+    changes: [
+      "Once you have opened your House Charges, the cards leave the map by themselves, and a note over your crest says you can find your charges again there",
+      "The enemy tiles nearest the start of a march arrow are now scored by the server with your tech, weapons factories and other bonuses, not only the target"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
     createdAt: 1796641007456,
     title: "Insurgent camps you can see",
     why: "An Insurgent camp looked like any other tile with two soldiers on it.",

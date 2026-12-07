@@ -141,16 +141,31 @@ body.hud-v2-compact .hcb-root {
   color: var(--sp-brass-100, #f4dfa6);
   font-weight: 700;
 }
-/* Once per account, the first time the cards dock after being seen: a terse pointer to where charges live.
-   Never takes a tap (it must not cover guide targets); the cards under it pulse. */
-.hcb-pointer {
-  position: relative;
-  padding: 5px 9px;
+/* Once the cards put themselves away: a note hovering over the crest, where the charges are found again
+   (client-house-charges-crest-pointer.ts). Placed from the crest's box; never takes a tap. */
+.hcb-crest-pointer {
+  position: fixed;
+  z-index: 60;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 6px 10px;
   font-size: 12px;
-  white-space: nowrap;
   pointer-events: none;
+  animation: hcb-bob 2.4s ease-in-out infinite;
 }
-.hcb-root.is-docked .hcb-orb.is-pointing { animation: hcb-glow 1.2s ease-in-out 5; }
+/* The box starts at the crest's centre less 22px, so the pointer sits over the crest, not the box's middle. */
+.hcb-crest-pointer.sp-callout-tail-down::after { left: 18px; }
+.hcb-crest-pointer.is-below::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  background: var(--sp-leather-900, #241812);
+  border-left: 1px solid var(--sp-brass-300, #d9ad52);
+  border-top: 1px solid var(--sp-brass-300, #d9ad52);
+  transform: rotate(45deg);
+}
 @media (prefers-reduced-motion: reduce) {
-  .hcb-root.is-docked .hcb-orb.is-pointing { animation: none; outline: 2px solid var(--sp-brass-300, #d9ad52); outline-offset: 3px; }
+  .hcb-crest-pointer { animation: none; }
 }

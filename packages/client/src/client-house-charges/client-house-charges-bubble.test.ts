@@ -18,6 +18,14 @@ const charge = (id: string): HouseChargeView => ({
 });
 const deal: HouseChargesPayload = { type: "HOUSE_CHARGES", dealtAt: 1_000, choiceClosesAt: 90_000, charges: [charge("a"), charge("b"), charge("c")] };
 const root = () => document.getElementById("house-charges-bubble");
+const crestPointer = () => document.getElementById("house-charges-crest-pointer");
+/** The HUD's crest; happy-dom lays nothing out, so its box is given (`top` decides above or below). */
+const addCrest = (top = 700) => {
+  const crest = document.createElement("button");
+  crest.className = "hud-v2-crest";
+  crest.getBoundingClientRect = () => ({ top, bottom: top + 50, left: 10, right: 60, width: 50, height: 50, x: 10, y: top, toJSON: () => ({}) }) as DOMRect;
+  document.body.appendChild(crest);
+};
 
 // Owner 2026-11-18: the "House charges arrived" alert card should be a bobbing bubble of three sealed cards with
 // a dismissable "your House has handed you sealed charges" note, staying until the charges are handled.
@@ -52,16 +60,19 @@ describe("sealed charges bubble", () => {
     expect(root()?.querySelector(".hcb-speech")).not.toBeNull();
   });
 
-  it("closing the note hides only the text; the cards stay", () => {
+  // The note's x counts as seen (playtest 2026-11-26), so the cards put themselves away and the crest note says
+  // where the charges are (owner 2026-12-07).
+  it("closing the note puts the cards away and points at the crest", () => {
+    addCrest();
     const state = { houseCharges: deal, activePanel: null };
     syncHouseChargesBubble(state, 2_000, false, () => {});
     root()!.querySelector<HTMLButtonElement>("[data-hcb-action='dismiss-speech']")!.click();
     syncHouseChargesBubble(state, 3_000, false, () => {});
-    expect(root()?.querySelector(".hcb-speech")).toBeNull();
-    expect(root()?.querySelector(".hcb-orb")).not.toBeNull();
+    expect(root()).toBeNull();
+    expect(crestPointer()).not.toBeNull();
   });
 
-  it("tapping the cards opens the Charges panel and the bubble does not come back; the cards dock instead", () => {
+  it("tapping the cards opens the Charges panel and the bubble does not come back; the cards put themselves away", () => {
     const open = vi.fn();
     resetHudExplainForTests();
     syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 2_000, false, open);
@@ -74,8 +85,7 @@ describe("sealed charges bubble", () => {
     syncHouseChargesBubble({ houseCharges: deal, activePanel: "charges" }, 2_500, false, open);
     expect(root()).toBeNull();
     syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 3_000, false, open);
-    expect(root()?.classList.contains("is-docked")).toBe(true);
-    expect(root()?.textContent).not.toContain("sealed charges");
+    expect(root()).toBeNull();
   });
 
   // Owner 2026-11-19: a player tapped the note twice and it vanished both times, so he never saw his charges.
@@ -91,45 +101,76 @@ describe("sealed charges bubble", () => {
     expect(houseChargesUnhandled(deal, 3_000)).toBe(false);
   });
 
-  // Owner 2026-11-19: after the charges have been viewed it was too hard to find them again (crest, profile,
-  // Manage charges). The cards stay docked at the map edge as the way back, with a held count.
-  it("once opened, the cards stay docked with the held count, and tapping them opens the charges again", () => {
+  // A deal whose choice closed before it was ever opened keeps its cards on the map, with a held count, as the
+  // way to them: nothing else has told the House about them.
+  it("cards never opened stay docked with the held count, and tapping them opens the charges", () => {
     const open = vi.fn();
     const held = { ...deal, charges: [{ ...charge("a"), held: true }, charge("b"), charge("c")] };
-    syncHouseChargesBubble({ houseCharges: held, activePanel: "charges" }, 2_000, false, open);
-    syncHouseChargesBubble({ houseCharges: held, activePanel: null }, 3_000, false, open);
+    syncHouseChargesBubble({ houseCharges: held, activePanel: null }, 95_000, false, open);
     expect(root()?.querySelector(".hcb-badge")?.textContent).toBe("1/2 held");
     expect(root()?.querySelector(".hcb-orb")?.getAttribute("aria-label")).toBe("Your House charges: 1 of 2 held");
     root()!.querySelector<HTMLButtonElement>(".hcb-orb")!.click();
     expect(open).toHaveBeenCalledOnce();
   });
 
-  it("the first time the cards dock, a pointer says where charges live, then it goes for good", () => {
+  // Owner 2026-12-07 (Android): the docked cards crowded the map and could not be hidden. Once opened they put
+  // themselves away, and a note hovers over the crest, which leads to the charges again.
+  it("once opened, the cards go and a note over the crest says the charges are there, then it goes too", () => {
+    addCrest();
     const open = vi.fn();
     syncHouseChargesBubble({ houseCharges: deal, activePanel: "charges" }, 2_000, false, open);
     syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 3_000, false, open);
-    expect(root()?.querySelector(".hcb-pointer")?.textContent).toBe("Charges live here");
+    expect(root()).toBeNull();
+    expect(crestPointer()?.textContent).toBe("You can find your charges again here");
+    // Over the phone's bottom bar it sits above the crest, and never takes a tap.
+    expect(crestPointer()?.classList.contains("is-above")).toBe(true);
+    expect(crestPointer()?.style.bottom).toBe(`${window.innerHeight - 700 + 10}px`);
     syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 3_000 + HOUSE_CHARGES_POINTER_MS, false, open);
-    expect(root()?.querySelector(".hcb-pointer")).toBeNull();
-    resetHouseChargesBubbleForTests();
-    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 99_000, false, open);
-    expect(root()?.querySelector(".hcb-orb.is-docked")).not.toBeNull();
-    expect(root()?.querySelector(".hcb-pointer")).toBeNull();
+    expect(crestPointer()).toBeNull();
+    expect(root()).toBeNull();
   });
 
-  // Review of #2875: the note fired on the first docked frame, so a House whose choice closed unseen, or one dealt
-  // only two charges, was told its charges "stay here" before it had ever seen them.
-  it("the pointer waits until the charges have been opened, even with nothing to choose", () => {
+  it("the crest note goes below a crest at the top, and waits for a screen to close", () => {
+    addCrest(10);
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: "charges" }, 2_000, false, () => {});
+    expect(crestPointer()).toBeNull();
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 3_000, true, () => {});
+    expect(crestPointer()).toBeNull();
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 4_000, false, () => {});
+    expect(crestPointer()?.classList.contains("is-below")).toBe(true);
+    expect(crestPointer()?.style.top).toBe("70px");
+  });
+
+  // Review of #3213: the note could be spent with no crest to point at, or hover over the guide's card, which docks
+  // above the tab bar on a phone.
+  it("the crest note waits for a crest on screen and for the guide's card to close", () => {
+    const open = vi.fn();
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: "charges" }, 2_000, false, open);
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 3_000, false, open);
+    expect(crestPointer()).toBeNull();
+    const guide = document.createElement("div");
+    guide.id = "tutorial-guide-root";
+    guide.innerHTML = `<section class="tg-card"></section>`;
+    document.body.appendChild(guide);
+    addCrest();
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 30_000, false, open);
+    expect(crestPointer()).toBeNull();
+    guide.querySelector(".tg-card")?.setAttribute("hidden", "");
+    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 60_000, false, open);
+    expect(crestPointer()).not.toBeNull();
+  });
+
+  it("the crest note waits until the charges have been opened, even with nothing to choose", () => {
+    addCrest();
     const open = vi.fn();
     const pair = { ...deal, charges: [charge("a"), charge("b")] };
     syncHouseChargesBubble({ houseCharges: pair, activePanel: null }, 2_000, false, open);
     expect(root()?.classList.contains("is-docked")).toBe(true);
-    expect(root()?.querySelector(".hcb-pointer")).toBeNull();
-    syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 95_000, false, open);
-    expect(root()?.querySelector(".hcb-pointer")).toBeNull();
+    expect(crestPointer()).toBeNull();
     syncHouseChargesBubble({ houseCharges: pair, activePanel: "charges" }, 3_000, false, open);
     syncHouseChargesBubble({ houseCharges: pair, activePanel: null }, 4_000, false, open);
-    expect(root()?.textContent).toContain("Charges live here");
+    expect(root()).toBeNull();
+    expect(crestPointer()).not.toBeNull();
   });
 
   it("opening the Charges panel another way also handles the deal", () => {
@@ -167,10 +208,9 @@ describe("sealed charges bubble", () => {
     const state = { houseCharges: deal, activePanel: null };
     syncHouseChargesBubble(state, 2_000, false, () => {});
     root()!.querySelector<HTMLButtonElement>("[data-hcb-action='dismiss-speech']")!.click();
-    expect(root()?.querySelector(".hcb-speech")).toBeNull();
-    root()!.querySelector<HTMLButtonElement>(".hcb-orb")!.click();
+    expect(root()).toBeNull();
     syncHouseChargesBubble(state, 3_000, false, () => {});
-    expect(root()?.classList.contains("is-docked")).toBe(true);
+    expect(root()).toBeNull();
   });
 
   it("reads storage once per deal, not on every frame", () => {
@@ -193,16 +233,20 @@ describe("sealed charges bubble", () => {
     root()!.querySelector<HTMLButtonElement>("[data-hcb-action='clear-focus']")!.click();
     expect(state.houseChargeFocusId).toBeUndefined();
     expect(refresh).toHaveBeenCalledOnce();
-    expect(root()?.querySelector(".hcb-focus")).toBeNull();
+    // With nothing shown on the map, the opened cards put themselves away.
+    expect(root()).toBeNull();
   });
 
   // Review of #2876: the focus note hid the first-dock note while still marking it seen, so it never showed.
-  it("keeps the one-time pointer for later while a charge is shown on the map", () => {
+  it("keeps the crest note for later while a charge is shown on the map", () => {
+    addCrest();
     const open = vi.fn();
     syncHouseChargesBubble({ houseCharges: deal, activePanel: "charges" }, 2_000, false, open);
     syncHouseChargesBubble({ houseCharges: deal, activePanel: null, houseChargeFocusId: "a" }, 3_000, false, open);
     expect(root()?.querySelector(".hcb-focus")).not.toBeNull();
+    expect(crestPointer()).toBeNull();
     syncHouseChargesBubble({ houseCharges: deal, activePanel: null }, 4_000, false, open);
-    expect(root()?.textContent).toContain("Charges live here");
+    expect(root()).toBeNull();
+    expect(crestPointer()).not.toBeNull();
   });
 });

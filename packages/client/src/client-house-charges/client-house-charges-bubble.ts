@@ -3,16 +3,17 @@
 // cards bobs at the left edge of the map, with a small speech bubble that says
 // the House has sent sealed charges. Tapping the cards or the note's words opens
 // the Charges panel (which handles the deal and removes the bubble); the note's
-// x counts as seen too, so the cards dock (playtest 2026-11-26: the note kept
+// x counts as seen too, so the cards put themselves away (playtest 2026-11-26: the note kept
 // coming back over the map and over guide targets). The words are a button of their own: when only
 // the cards opened the panel, a tap on the words did nothing or was snapped onto
 // the x by the phone's tap adjustment, so the note vanished (owner, 2026-11-19).
-// Once the charges have been opened (or the choice has closed), the cards stay
-// docked in the same place, still and smaller, with a held count, as the way
-// back to the charges: the profile's Manage charges was too hard to find (owner,
-// 2026-11-19). The first time an account's cards dock, they pulse once with a
-// terse "Charges live here". While Show on
-// map highlights a charge, the docked cards carry a "Back to cards" note with
+// Once the charges have been opened, the cards put themselves away: a note
+// hovers over the crest for a few seconds, once per deal, saying the charges can
+// be found there again (client-house-charges-crest-pointer.ts; owner 2026-12-07:
+// the cards that used to stay docked here crowded a phone's map and could not be
+// hidden). A deal whose choice closed before it was ever opened keeps its cards
+// docked, still and smaller, with a held count, until they are opened. While Show on
+// map highlights a charge, the docked cards come back with a "Back to cards" note with
 // its title, and an x that clears the highlight (owner, 2026-11-19: pressing
 // Show on map left the panel open over the map). It replaced a one-time alert card that other alerts could
 // bury (owner, 2026-11-18). The flags are kept per account and deal in localStorage; a keep the server
@@ -25,6 +26,7 @@ import { houseChargeCardBackHtml } from "./client-house-charge-cards.js";
 import { houseChargeEmblemSvg } from "./client-house-charge-emblems.js";
 import "../client-callout/client-callout.css";
 import { houseChargesWithLiveNames } from "./client-house-charges-live-names.js";
+import { hideHouseChargesCrestPointer, houseChargesCrestOnScreen, showHouseChargesCrestPointer } from "./client-house-charges-crest-pointer.js";
 import "./client-house-charge-cards.css";
 import "./client-house-charges-bubble.css";
 
@@ -32,10 +34,10 @@ const ROOT_ID = "house-charges-bubble";
 // Per account (`:<player id>`): one device-wide key let a second House on the same device overwrite the first
 // House's deal, so its bubble came back (playtest 2026-11-26). The unscoped keys are read once for migration.
 const HANDLED_KEY = "be.houseCharges.bubbleHandled";
-const POINTER_KEY = "be.houseCharges.pointerSeen";
-const LEGACY_DOCK_NOTE_KEY = "be.houseCharges.dockNoteSeen";
-/** How long "Charges live here" shows, once per account, the first time the cards dock after being seen. */
-export const HOUSE_CHARGES_POINTER_MS = 6_000;
+// Holds the deal (dealtAt) whose crest pointer was shown; once per deal, so each new hand says where it went.
+const POINTER_KEY = "be.houseCharges.crestPointerSeen";
+/** How long the crest pointer shows, once per deal, after the charges were opened and the cards put away. */
+export const HOUSE_CHARGES_POINTER_MS = 8_000;
 
 const read = (key: string): string | null => {
   try {
@@ -76,7 +78,7 @@ const flagsFor = (me: string, payload: HouseChargesPayload): DealFlags => {
       keepChosen(payload) ||
       read(scoped(HANDLED_KEY, me)) === String(dealtAt) ||
       (me !== "" && read(HANDLED_KEY) === String(dealtAt));
-    flags = { me, dealtAt, handled, pointerSeen: flags?.me === me ? flags.pointerSeen : undefined, pointerUntil: 0 };
+    flags = { me, dealtAt, handled, pointerSeen: undefined, pointerUntil: 0 };
   }
   return flags;
 };
@@ -86,6 +88,7 @@ export const resetHouseChargesBubbleForTests = (): void => {
   flags = undefined;
   lastHtml = "";
   current = undefined;
+  if (typeof document !== "undefined") hideHouseChargesCrestPointer();
 };
 
 /** True while the House still has a keep choice to make that it has not looked at. */
@@ -97,14 +100,14 @@ const markHandled = (me: string, payload: HouseChargesPayload): void => {
   write(scoped(HANDLED_KEY, me), String(payload.dealtAt));
 };
 
-/** Whether "Charges live here" shows now; the first docked frame after the charges were seen starts it, once per account. */
+/** Whether the crest pointer shows now; the first frame on the map after the charges were put away starts it, once per deal. */
 const pointerShowing = (me: string, payload: HouseChargesPayload, nowMs: number): boolean => {
   const deal = flagsFor(me, payload);
-  if (deal.pointerSeen === undefined) deal.pointerSeen = read(scoped(POINTER_KEY, me)) !== null || read(LEGACY_DOCK_NOTE_KEY) !== null;
+  if (deal.pointerSeen === undefined) deal.pointerSeen = read(scoped(POINTER_KEY, me)) === String(payload.dealtAt);
   if (!deal.pointerSeen) {
     deal.pointerSeen = true;
     deal.pointerUntil = nowMs + HOUSE_CHARGES_POINTER_MS;
-    write(scoped(POINTER_KEY, me), "1");
+    write(scoped(POINTER_KEY, me), String(payload.dealtAt));
   }
   return nowMs < deal.pointerUntil;
 };
@@ -135,20 +138,16 @@ const focusShown = (payload: HouseChargesPayload, focusId: string | undefined): 
   focusId !== undefined && payload.charges.some((charge) => charge.id === focusId && houseChargeInDeck(payload, charge));
 
 /**
- * The cards at rest once the charges have been opened: the way back to them, with how many kept charges are held.
- * The badge says "held": a bare "0/2" beside two cards marked Kept read as none kept (first-15 playtest round 3).
+ * The cards at rest: while Show on map highlights a charge (the way back to the cards), or for a deal whose choice
+ * closed before it was opened. They carry how many kept charges are held. The badge says "held": a bare "0/2"
+ * beside two cards marked Kept read as none kept (first-15 playtest round 3).
  */
-export const houseChargesDockHtml = (payload: HouseChargesPayload, showPointer: boolean, focusId?: string): string => {
+export const houseChargesDockHtml = (payload: HouseChargesPayload, focusId?: string): string => {
   const kept = payload.charges.filter((charge) => charge.kept);
   const held = kept.filter((charge) => charge.held).length;
   const focused = focusShown(payload, focusId) ? payload.charges.find((charge) => charge.id === focusId) : undefined;
-  const note = focused
-    ? focusNoteHtml(focused.title)
-    : showPointer
-    ? `<div class="hcb-pointer sp-callout sp-callout-tail-left" role="status">Charges live here</div>`
-    : "";
-  const pointing = !focused && showPointer ? " is-pointing" : "";
-  return `<button type="button" class="hcb-orb is-docked${pointing}" data-hcb-action="open"${hudExplainAttr("charges")} aria-label="Your House charges: ${held} of ${kept.length} held">${focused ? cardsWithFaceHtml(focused) : CARDS_HTML}<span class="hcb-badge" aria-hidden="true">${held}/${kept.length} held</span></button>${note}`;
+  const note = focused ? focusNoteHtml(focused.title) : "";
+  return `<button type="button" class="hcb-orb is-docked" data-hcb-action="open"${hudExplainAttr("charges")} aria-label="Your House charges: ${held} of ${kept.length} held">${focused ? cardsWithFaceHtml(focused) : CARDS_HTML}<span class="hcb-badge" aria-hidden="true">${held}/${kept.length} held</span></button>${note}`;
 };
 
 /**
@@ -233,12 +232,26 @@ export const syncHouseChargesBubble = (
   if (payload && state.activePanel === "charges" && !flagsFor(me, payload).handled) markHandled(me, payload);
   let root = document.getElementById(ROOT_ID);
   const unhandled = houseChargesUnhandled(payload, nowMs, me);
-  if (!payload || (!unhandled && !docked(payload, nowMs, me)) || overUi || state.activePanel !== null) {
+  const hidden = (): void => {
     root?.remove();
     lastHtml = "";
     current = undefined;
+  };
+  if (!payload || (!unhandled && !docked(payload, nowMs, me)) || overUi || state.activePanel !== null) {
+    hidden();
+    hideHouseChargesCrestPointer();
     return;
   }
+  // Opened charges put their cards away (owner 2026-12-07) unless Show on map needs the way back to them.
+  if (!unhandled && flagsFor(me, payload).handled && !focusShown(payload, state.houseChargeFocusId)) {
+    hidden();
+    // The note waits for a crest to point at, and while the guide's card is open (the card docks above the tab
+    // bar on a phone, right where the note would hover), so its one showing is not spent unseen or over the guide.
+    if (houseChargesCrestOnScreen() && !guideCardOpen(document) && pointerShowing(me, payload, nowMs)) showHouseChargesCrestPointer();
+    else hideHouseChargesCrestPointer();
+    return;
+  }
+  hideHouseChargesCrestPointer();
   current = { state, payload, nowMs, overUi, openCharges, refreshMap };
   if (!root) {
     root = document.createElement("div");
@@ -252,10 +265,7 @@ export const syncHouseChargesBubble = (
   root.classList.toggle("is-docked", !unhandled);
   // A separate name: `unhandled` narrows `payload` itself to never in the docked branch.
   const deal: HouseChargesPayload = payload;
-  const html = unhandled
-    ? houseChargesBubbleHtml(deal, !guideCardOpen(document))
-    // The one-time pointer waits while the Show on map note takes its place, so it is not spent unseen.
-    : houseChargesDockHtml(deal, !focusShown(deal, state.houseChargeFocusId) && flagsFor(me, deal).handled && pointerShowing(me, deal, nowMs), state.houseChargeFocusId);
+  const html = unhandled ? houseChargesBubbleHtml(deal, !guideCardOpen(document)) : houseChargesDockHtml(deal, state.houseChargeFocusId);
   if (html !== lastHtml) {
     root.innerHTML = html;
     lastHtml = html;

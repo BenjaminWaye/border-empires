@@ -97,6 +97,6 @@ describe("tap-to-explain HUD words", () => {
     const zero = { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 };
     expect(resourceBarHtml({ gold: 1, netPerMinute: 0, slotSupply: zero, slotDemand: zero, integrityPct: 50 })).toContain('data-hud-explain="integrity"');
     expect(buildSlotsHtml({ busy: 0, limit: 3 }, false, false)).toContain('data-hud-explain="dev"');
-    expect(houseChargesDockHtml({ charges: [] } as never, false)).toContain('data-hud-explain="charges"');
+    expect(houseChargesDockHtml({ charges: [] } as never)).toContain('data-hud-explain="charges"');
   });
 });
