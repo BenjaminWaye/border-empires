@@ -7,6 +7,7 @@
 // accident. Stripe live mode is not available at all yet.
 import { DEFAULT_HOSTING_CONFIG, type HostingConfig } from "../hosting-service/hosting-config.js";
 import { parseServerProviderEnv, type ServerProviderEnv } from "./server-provider-env.js";
+import { parseEmailLogOnly, parseShopGatewayEnv, type ShopGatewayEnv } from "./shop-env.js";
 
 export type SectorControlRuntimeEnv = {
   host: string;
@@ -22,6 +23,10 @@ export type SectorControlRuntimeEnv = {
   email: HostingEmailEnv;
   /** The main gateway's POST /galaxy/hosted-crownings. Unset: open sectors' crownings are not credited to the galaxy. */
   galaxyCreditUrl?: string;
+  /** The game gateway that hands bought cosmetics over (shop-env.ts). Unset: the shop is shut. */
+  shopGateway?: ShopGatewayEnv;
+  /** Local runs only: emails go to the log and count as sent (shop-env.ts). */
+  emailLogOnly: boolean;
 };
 
 /** HTTPS only, except to this machine for local runs: the request carries Planets. */
@@ -111,6 +116,7 @@ export const parseSectorControlRuntimeEnv = (env: NodeJS.ProcessEnv): SectorCont
   if (!ticketKey) throw new Error("HOSTING_TICKET_PRIVATE_KEY is required");
   const firebaseProjectId = (env.HOSTING_FIREBASE_PROJECT_ID ?? env.FIREBASE_PROJECT_ID ?? "").trim();
   const creditUrl = galaxyCreditUrl(env.HOSTING_GALAXY_CREDIT_URL);
+  const shopGateway = parseShopGatewayEnv(env);
   return {
     host: env.HOSTING_HOST ?? "127.0.0.1",
     port: positiveInt("HOSTING_PORT", env.HOSTING_PORT, 3201),
@@ -123,6 +129,8 @@ export const parseSectorControlRuntimeEnv = (env: NodeJS.ProcessEnv): SectorCont
     // Sales stay off unless switched on explicitly (the kill switch, plan section 11).
     config: { ...DEFAULT_HOSTING_CONFIG, salesEnabled: env.HOSTING_SALES_ENABLED === "1" },
     email: parseEmailEnv(env),
-    ...(creditUrl ? { galaxyCreditUrl: creditUrl } : {})
+    ...(creditUrl ? { galaxyCreditUrl: creditUrl } : {}),
+    ...(shopGateway ? { shopGateway } : {}),
+    emailLogOnly: parseEmailLogOnly(env)
   };
 };

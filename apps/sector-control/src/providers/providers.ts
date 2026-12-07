@@ -91,7 +91,17 @@ export type HostingAlertKind =
   /** An open sector's crowning could not be credited to the galaxy; the creditor keeps trying. */
   | "galaxy_credit_failed"
   /** The credit was still failing GALAXY_CREDIT_GRACE_MS after the look-around; the server was deleted without it. */
-  | "galaxy_credit_abandoned";
+  | "galaxy_credit_abandoned"
+  /** A cosmetic payment named no order we know, or arrived for one already closed (and was refunded). */
+  | "cosmetic_payment_unknown"
+  /** A paid cosmetic could not be handed over by the gateway; the reconciler keeps trying until the 24-hour refund. */
+  | "cosmetic_delivery_failing"
+  /** A cosmetic was still not delivered 24 hours after payment and was refunded in full (Terms of Sale 7a). */
+  | "cosmetic_refunded_undelivered"
+  /** A refunded or lost-dispute cosmetic could not be taken back by the gateway; the reconciler keeps trying. */
+  | "cosmetic_revoke_failing"
+  /** The payment provider could not be asked about an unpaid cosmetic order past its checkout; the reconciler keeps asking, with backoff. */
+  | "cosmetic_status_failing";
 
 /** Tells the owner. Must never throw. */
 export type HostingAlert = (kind: HostingAlertKind, details: Record<string, string | number>) => void;

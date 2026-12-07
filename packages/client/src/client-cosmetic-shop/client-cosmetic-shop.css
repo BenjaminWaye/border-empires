@@ -1,0 +1,60 @@
+.cosmetic-shop-card .shop-product h3 {
+  margin: 0 0 10px;
+  color: var(--sp-brass-100);
+  font-family: var(--sp-font-display);
+  font-size: 17px;
+}
+
+.cosmetic-shop-card .shop-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.cosmetic-shop-card .shop-item {
+  margin: 0;
+}
+
+.cosmetic-shop-card .shop-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid var(--sp-brass-700);
+  border-radius: 6px;
+}
+
+.cosmetic-shop-card .shop-item figcaption {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.cosmetic-shop-card .shop-title-line,
+.cosmetic-shop-card .shop-price {
+  margin: 10px 0 4px;
+}
+
+.cosmetic-shop-card .shop-price strong {
+  color: var(--sp-brass-100);
+  font-size: 18px;
+}
+
+.cosmetic-shop-card .shop-buy {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cosmetic-shop-card .shop-status {
+  margin: 10px 0 0;
+  color: var(--sp-brass-100);
+}
+
+.cosmetic-shop-card .shop-notice {
+  margin: 0 0 12px;
+}
+
+.cosmetic-shop-card .shop-error {
+  margin: 0;
+  color: var(--sp-ember-400);
+}
