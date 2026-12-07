@@ -2,8 +2,10 @@
 // Sectors button opens the Sector Map over the game. The sector this page is
 // on is marked "You are here"; any other sector's card offers Land here, which
 // reloads onto that server (the House left behind stays, §6.2). With fewer than
-// two sectors there is nothing to choose, so the button opens "My sectors"
-// (invites, funding, entering) as it always has; the map links there too.
+// two sectors and no funding there is nothing to choose, so the button opens
+// "My sectors" (invites, funding, entering) as it always has; the map links
+// there too. Where funding is offered the map opens even with one sector: its
+// grey stars are where a new sector is funded (owner, 2026-12-07).
 import { safeSessionStorage, type StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import type { SectorListRow } from "../client-sector-list/client-sector-list.js";
 import { sectorCardHtml, unclaimedStarCardHtml } from "./client-sector-map-card.js";
@@ -81,7 +83,7 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     mountEl().innerHTML = `${headerHtml()}<p class="respawn-summary sector-map-loading" role="status">Loading sectors…</p>`;
     const loaded = await deps.loadRows().catch(() => [] as SectorListRow[]);
     if (seq !== openSeq) return;
-    if (!sectorMapShown(loaded)) {
+    if (!sectorMapShown(loaded, deps.canFund())) {
       close();
       deps.openHostedList();
       return;

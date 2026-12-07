@@ -99,7 +99,12 @@ site left" / "Full: every House place is taken"), matching the list today.
 
 Decided (Q1): show the map whenever the player can choose between two or
 more sectors, and never otherwise. With one, the player goes straight into
-that sector as today.
+that sector as today. **Changed 2026-12-07 (owner):** the in-game Sectors
+button also opens the map with one sector where funding is offered, since
+the grey stars are then the choice; before, it fell back to "My sectors" and
+the galaxy to fund on never showed. The join card and waiting screen still
+follow Q1 as first written. The button also closes Settings first: "My
+sectors" opened below it and the button looked dead.
 
 ### 3.4 Space and the galaxy's stars (owner direction, 2026-12-04)
 
@@ -550,7 +555,7 @@ All answered 2026-11-28: Q1–Q7 as recommended, Q8 as stated.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Show the map only when a player can choose between two or more sectors? | Yes. With one sector, keep the join card and waiting screen as PR 3055 ships them. |
+| Q1 | Show the map only when a player can choose between two or more sectors? | Yes. With one sector, keep the join card and waiting screen as PR 3055 ships them. Amended 2026-12-07 (owner): the in-game Sectors button shows the map with one sector where funding is offered (§3.3). |
 | Q2 | Does the sector card on the map count as "the join screen is always shown", so landing on another server needs no second click? | Yes: it carries the same day, landing manpower and difficulty warning. |
 | Q3 | May one account hold Houses in several sectors at once? | Yes, as the servers allow today. A one-House rule needs a new cross-server check and blocks friends playing a hosted sector alongside the public one. |
 | Q4 | Build **Leave this sector** (remove the House in its first 24 hours, no rating hit)? | Not for the first version. Revisit if players complain about a wrong pick or abandoned Houses fill the public cap. |

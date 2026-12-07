@@ -417,5 +417,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "A captured town or dock keeps its look and flies the Insurgent war banner",
       "Insurgent soldiers wear their own sentry armour on patrol, in battle and on the march"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796674084148,
+    title: "Sectors opens the galaxy",
+    why: "Settings > Sectors seemed to do nothing: My sectors opened behind Settings, and with only one sector the galaxy to fund a new one never showed.",
+    changes: [
+      "Sectors closes Settings before it opens, so the Sector Map or My sectors is in front",
+      "Where new sectors can be funded, Sectors opens the Sector Map even when there is only one sector, so you can pick a grey star"
+    ]
   }
 ];

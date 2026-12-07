@@ -49,6 +49,11 @@ describe("Sector Map model", () => {
     expect(sectorMapShown(buildSectorListRows({ hostedSectors: [{ sectorId: "a", state: "open", title: "A" }, { sectorId: "b", state: "open", title: "B" }] }))).toBe(false);
   });
 
+  it("is shown with this page's sector alone where funding is offered, never without that sector", () => {
+    expect(sectorMapShown(buildSectorListRows({ publicBoard: board() }), true)).toBe(true);
+    expect(sectorMapShown(buildSectorListRows({ hostedSectors: [{ sectorId: "a", state: "open", title: "A" }] }), true)).toBe(false);
+  });
+
   it("selects this page's sector unless another was picked", () => {
     const rows = twoSectors();
     expect(selectedSectorRow(rows, "")?.key).toBe("public");
@@ -219,9 +224,20 @@ describe("Sectors in game", () => {
     expect(openHostedList).not.toHaveBeenCalled();
   });
 
+  it("opens the map with only this sector when funding is offered, so a grey star can be funded", async () => {
+    // Regression (2026-12-07): with one sector the in-game Sectors button never showed the galaxy to fund on.
+    const openHostedList = vi.fn();
+    const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ publicBoard: board() }), openHostedList, canFund: () => true, storage: window.sessionStorage });
+    await overlay.open();
+    expect(openHostedList).not.toHaveBeenCalled();
+    expect(overlay.isOpen()).toBe(true);
+    expect(document.querySelector("#sector-map-overlay .sector-map-loading")).toBeNull();
+    overlay.close();
+  });
+
   it("opens My sectors instead when there is nothing to choose", async () => {
     const openHostedList = vi.fn();
-    const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ publicBoard: board() }), openHostedList, canFund: () => true });
+    const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ publicBoard: board() }), openHostedList, canFund: () => false });
     await overlay.open();
     expect(openHostedList).toHaveBeenCalledTimes(1);
     expect(overlay.isOpen()).toBe(false);

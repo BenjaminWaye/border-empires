@@ -66,3 +66,18 @@ describe("Settings hub Save your empire button", () => {
     expect(openGuestSavePanel).toHaveBeenCalledWith("badge");
   });
 });
+
+describe("Sectors button", () => {
+  it("closes Settings so the Sector Map or My sectors is not hidden behind it", () => {
+    // Regression (2026-12-07): "My sectors" opened below the Settings panel and the button looked dead.
+    const root = document.createElement("div");
+    root.innerHTML = `<button type="button" data-sector-map-open>Sectors</button>`;
+    const state = { activePanel: "settings", settingsSubPage: "account" };
+    const rerender = vi.fn();
+    bindAccountSettingsControls(root, null, state as never, "ws://x", rerender);
+    root.querySelector<HTMLButtonElement>("[data-sector-map-open]")!.click();
+    expect(state.activePanel).toBeNull();
+    expect(state.settingsSubPage).toBeNull();
+    expect(rerender).toHaveBeenCalledTimes(1);
+  });
+});
