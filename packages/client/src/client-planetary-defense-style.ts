@@ -5,6 +5,7 @@
 // armor tint -- and in 3D the one sentry model (PLANETARY_DEFENSE_SQUAD_GEAR) --
 // so the squad that fights reads as the same soldiers that patrol.
 import type { SquadGear } from "./client-map-3d-popup-marine/popup-marine-gear.js";
+import type { PatrolArea } from "./client-map-3d-planetary-defense-patrol.js";
 
 export const PLANETARY_DEFENSE_ARMOR_COLOR = "#5c636b";
 
@@ -26,8 +27,24 @@ export const isPlanetaryDefenseCampTile = (tile: { ownerId?: string | null; owne
 // client-map-3d-planetary-defense-camp/ and its 2D twin
 // client-map-render/client-map-render-planetary-defense-camp.ts.
 export type PlanetaryDefenseCampKind = "outpost" | "banner";
-export const planetaryDefenseCampKind = (tile: { readonly town?: unknown; readonly dockId?: string | undefined }): PlanetaryDefenseCampKind =>
-  tile.town !== undefined || (typeof tile.dockId === "string" && tile.dockId.length > 0) ? "banner" : "outpost";
+// "Has a town" is tileHasTownIdentity's rule (client-town-identity.ts): a town
+// summary, or the bare townType a partial payload carries, either of which
+// makes both renderers draw the town model.
+export type PlanetaryDefenseCampTileFields = {
+  readonly town?: unknown;
+  readonly townType?: string | undefined;
+  readonly dockId?: string | undefined;
+};
+export const planetaryDefenseCampKind = (tile: PlanetaryDefenseCampTileFields): PlanetaryDefenseCampKind =>
+  Boolean(tile.town) || Boolean(tile.townType) || (typeof tile.dockId === "string" && tile.dockId.length > 0) ? "banner" : "outpost";
+
+// Where a camp's soldiers patrol: an outpost's yard, between the pillbox's
+// front wall and the barricade (footprints in public/models/
+// planetary-defense-camp.glb: pillbox z <= 0.17, barricade z >= 0.32, gun post
+// x >= 0.21); a banner camp keeps the default disc. Used by both renderers.
+export const OUTPOST_PATROL_YARD: PatrolArea = Object.freeze({ minX: -0.22, maxX: 0.16, minZ: 0.21, maxZ: 0.28 });
+export const patrolAreaForCamp = (kind: PlanetaryDefenseCampKind): PatrolArea | undefined =>
+  kind === "outpost" ? OUTPOST_PATROL_YARD : undefined;
 
 // Battle-squad tint for an owner: Planetary Defense always fights in its
 // dark grey armor; everyone else in their own overlay color.

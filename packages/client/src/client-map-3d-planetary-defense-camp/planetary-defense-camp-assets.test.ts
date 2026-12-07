@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { Box3, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from "three";
 import { BoxGeometry } from "three";
 import { describe, expect, it } from "vitest";
+import { OUTPOST_PATROL_YARD } from "../client-planetary-defense-style.js";
 import { campModelParts, PLANETARY_DEFENSE_BANNER_MODEL_URL, PLANETARY_DEFENSE_CAMP_MODEL_URL } from "./planetary-defense-camp-assets.js";
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), "../../public");
@@ -75,6 +76,22 @@ describe("checked-in Planetary Defense camp models", () => {
     expect(json.materials?.length).toBeGreaterThan(0);
     for (const material of json.materials ?? []) expect(material.pbrMetallicRoughness?.baseColorTexture).toBeDefined();
     for (const image of json.images ?? []) expect(image.mimeType).toBe("image/jpeg");
+  });
+});
+
+describe("the outpost patrol yard", () => {
+  // Soldiers are about 0.08 of a tile across: keep their centres this far off any part.
+  const SOLDIER_HALF_WIDTH = 0.03;
+  it("is clear of every part of the checked-in outpost model, so soldiers never walk through it", () => {
+    const { json } = readGlb(PLANETARY_DEFENSE_CAMP_MODEL_URL);
+    for (const node of json.nodes) {
+      if (node.mesh === undefined) continue;
+      const single = { ...json, nodes: [node] };
+      const { bounds } = summarise(single);
+      const overlapX = OUTPOST_PATROL_YARD.maxX + SOLDIER_HALF_WIDTH > bounds.min.x && OUTPOST_PATROL_YARD.minX - SOLDIER_HALF_WIDTH < bounds.max.x;
+      const overlapZ = OUTPOST_PATROL_YARD.maxZ + SOLDIER_HALF_WIDTH > bounds.min.z && OUTPOST_PATROL_YARD.minZ - SOLDIER_HALF_WIDTH < bounds.max.z;
+      expect(overlapX && overlapZ, `yard overlaps ${JSON.stringify(bounds)}`).toBe(false);
+    }
   });
 });
 

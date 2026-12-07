@@ -9,11 +9,11 @@ import {
 import { MARINE_MODEL_SCALE } from "./client-map-3d-popup-marine/popup-marine-timeline.js";
 import { marineModelFallbacks, marineModelFor, marineModelSurfaceMasked, type MarineModelKey } from "./client-map-3d-popup-marine/popup-marine-gear.js";
 import { createMarineMaterial } from "./client-map-3d-popup-marine/popup-marine-material.js";
-import { patrolPoseAt, SOLDIERS_PER_TILE } from "./client-map-3d-planetary-defense-patrol.js";
+import { patrolPoseAt, SOLDIERS_PER_TILE, type PatrolArea } from "./client-map-3d-planetary-defense-patrol.js";
 import { PLANETARY_DEFENSE_ARMOR_COLOR, PLANETARY_DEFENSE_SQUAD_GEAR } from "./client-planetary-defense-style.js";
 import { createUnitMotionGate, type UnitMotionGate } from "./client-map-3d-unit-motion-gate/client-map-3d-unit-motion-gate.js";
 import { createInsurgentInsigniaOverlay } from "./client-map-3d-insurgent-insignia-overlay.js";
-import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "./client-planetary-defense-style.js";
+import { isPlanetaryDefenseCampTile, patrolAreaForCamp, planetaryDefenseCampKind } from "./client-planetary-defense-style.js";
 import { createPlanetaryDefenseCampOverlay } from "./client-map-3d-planetary-defense-camp/planetary-defense-camp-overlay.js";
 
 // Insurgent camp marker: a pair of dark-grey-armored soldiers patrolling
@@ -81,6 +81,8 @@ type Slot = {
   surfaceY: number;
   wx: number;
   wy: number;
+  // Where this camp's soldiers patrol (patrolAreaForCamp); undefined = disc.
+  area: PatrolArea | undefined;
   // Per-soldier world positions (current camera frame) the current move
   // started from; undefined when not moving between tiles. moveStartAt is
   // stamped lazily on tick()'s own clock.
@@ -93,7 +95,7 @@ type Slot = {
 
 export type PlanetaryDefenseOverlay = {
   readonly clear: () => void;
-  readonly addInstance: (tileKey: TileKey, worldX: number, worldZ: number, surfaceY: number, wx: number, wy: number) => void;
+  readonly addInstance: (tileKey: TileKey, worldX: number, worldZ: number, surfaceY: number, wx: number, wy: number, area?: PatrolArea) => void;
   /** An Insurgent FRONTIER tile: the flat insignia, no soldiers. */
   readonly addFrontierInsignia: (worldX: number, worldZ: number, flatOverlayY: number) => void;
   /**
@@ -111,6 +113,7 @@ export type InsurgentTileState = {
   readonly ownerId?: string | null;
   readonly ownershipState?: string | null;
   readonly town?: unknown;
+  readonly townType?: string | undefined;
   readonly dockId?: string | undefined;
 };
 export type InsurgentTilePlacement = {
@@ -119,6 +122,8 @@ export type InsurgentTilePlacement = {
 
 const isAdjacent = (aWx: number, aWy: number, bWx: number, bWy: number): boolean =>
   Math.abs(aWx - bWx) <= 1 && Math.abs(aWy - bWy) <= 1 && (aWx !== bWx || aWy !== bWy);
+
+const MAX_CAMP_MODELS = 256;
 
 const easeInOutSine = (t: number): number => -(Math.cos(Math.PI * t) - 1) / 2;
 
@@ -156,7 +161,8 @@ export const createPlanetaryDefenseOverlay = (
   envMap?: Texture
 ): PlanetaryDefenseOverlay => {
   const insignia = createInsurgentInsigniaOverlay(scene, maxInsigniaTiles);
-  const camps = createPlanetaryDefenseCampOverlay(scene, maxInsigniaTiles);
+  // Camps are a few dozen per map, not a tile budget: cap the instance buffers.
+  const camps = createPlanetaryDefenseCampOverlay(scene, Math.min(maxInsigniaTiles, MAX_CAMP_MODELS));
   let disposed = false;
   let pool: Slot[] = [];
   const byTileKey = new Map<TileKey, Slot>();
@@ -198,6 +204,7 @@ export const createPlanetaryDefenseOverlay = (
     surfaceY: 0,
     wx: 0,
     wy: 0,
+    area: undefined,
     moveFrom: undefined,
     moveStartAt: undefined,
     stillPosed: false
@@ -213,7 +220,7 @@ export const createPlanetaryDefenseOverlay = (
       console.error("popup-marine model failed to load; Insurgent camps will not render soldiers", err);
     });
 
-  type Pending = { tileKey: TileKey; worldX: number; worldZ: number; surfaceY: number; wx: number; wy: number };
+  type Pending = { tileKey: TileKey; worldX: number; worldZ: number; surfaceY: number; wx: number; wy: number; area?: PatrolArea | undefined };
   let pendingTiles: Pending[] = [];
 
   const clear = (): void => {
@@ -222,8 +229,8 @@ export const createPlanetaryDefenseOverlay = (
     camps.clear();
   };
 
-  const addInstance = (tileKey: TileKey, worldX: number, worldZ: number, surfaceY: number, wx: number, wy: number): void => {
-    pendingTiles.push({ tileKey, worldX, worldZ, surfaceY, wx, wy });
+  const addInstance = (tileKey: TileKey, worldX: number, worldZ: number, surfaceY: number, wx: number, wy: number, area?: PatrolArea): void => {
+    pendingTiles.push({ tileKey, worldX, worldZ, surfaceY, wx, wy, area });
   };
 
   const hideSlot = (slot: Slot): void => {
@@ -243,6 +250,7 @@ export const createPlanetaryDefenseOverlay = (
     slot.surfaceY = tile.surfaceY;
     slot.wx = tile.wx;
     slot.wy = tile.wy;
+    slot.area = tile.area;
     slot.stillPosed = false;
     byTileKey.set(tile.tileKey, slot);
   };
@@ -273,6 +281,7 @@ export const createPlanetaryDefenseOverlay = (
       existing.surfaceY = pending.surfaceY;
       existing.wx = pending.wx;
       existing.wy = pending.wy;
+      existing.area = pending.area;
       existing.stillPosed = false;
       for (const from of existing.moveFrom ?? []) {
         from.x += deltaX;
@@ -347,7 +356,7 @@ export const createPlanetaryDefenseOverlay = (
     resetMove(slot);
     if (slot.stillPosed) return;
     for (let i = 0; i < slot.soldiers.length; i += 1) {
-      const spot = patrolPoseAt(slot.wx, slot.wy, i, 0);
+      const spot = patrolPoseAt(slot.wx, slot.wy, i, 0, slot.area);
       placeSoldier(slot.soldiers[i]!, slot, slot.worldX + spot.offsetX, slot.worldZ + spot.offsetZ, spot.yaw, "stand", 0);
     }
     slot.stillPosed = true;
@@ -374,7 +383,7 @@ export const createPlanetaryDefenseOverlay = (
         slot.moveFrom && slot.moveStartAt !== undefined ? Math.min(1, Math.max(0, (nowMs - slot.moveStartAt) / MOVE_DURATION_MS)) : 1;
       for (let i = 0; i < slot.soldiers.length; i += 1) {
         const soldier = slot.soldiers[i]!;
-        const patrol = patrolPoseAt(slot.wx, slot.wy, i, nowMs);
+        const patrol = patrolPoseAt(slot.wx, slot.wy, i, nowMs, slot.area);
         let x = slot.worldX + patrol.offsetX;
         let z = slot.worldZ + patrol.offsetZ;
         let yaw = patrol.yaw;
@@ -418,8 +427,9 @@ export const createPlanetaryDefenseOverlay = (
 
   const addTile = (tile: InsurgentTileState, tileKey: TileKey, at: InsurgentTilePlacement): "camp" | "mark" | undefined => {
     if (isPlanetaryDefenseCampTile(tile)) {
-      addInstance(tileKey, at.worldX, at.worldZ, at.surfaceY, at.wx, at.wy);
-      camps.addCamp(planetaryDefenseCampKind(tile), at.worldX, at.worldZ, at.surfaceY);
+      const kind = planetaryDefenseCampKind(tile);
+      addInstance(tileKey, at.worldX, at.worldZ, at.surfaceY, at.wx, at.wy, patrolAreaForCamp(kind));
+      camps.addCamp(kind, at.worldX, at.worldZ, at.surfaceY);
       return "camp";
     }
     if (!tile.ownershipState) return undefined;

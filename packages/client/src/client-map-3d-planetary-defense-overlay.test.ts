@@ -5,7 +5,7 @@ import { AnimationClip, Bone, BufferGeometry, Group, InstancedMesh, Matrix4, Mes
 import { describe, expect, it, vi } from "vitest";
 import { createPlanetaryDefenseOverlay } from "./client-map-3d-planetary-defense-overlay.js";
 import { PATROL_RADIUS, SOLDIERS_PER_TILE } from "./client-map-3d-planetary-defense-patrol.js";
-import { PLANETARY_DEFENSE_ARMOR_COLOR } from "./client-planetary-defense-style.js";
+import { OUTPOST_PATROL_YARD, PLANETARY_DEFENSE_ARMOR_COLOR } from "./client-planetary-defense-style.js";
 import { RENDER_ORDER } from "./client-map-3d-render-order.js";
 import type { UnitMotionGate } from "./client-map-3d-unit-motion-gate/client-map-3d-unit-motion-gate.js";
 
@@ -312,6 +312,37 @@ describe("Insurgent frontier insignia (3D)", () => {
     const disposed = campCalls.disposed;
     overlay.dispose();
     expect(campCalls.disposed).toBe(disposed + 1);
+  });
+
+  // Review: the patrol disc (radius 0.26) sat inside the pillbox (about +/-0.25),
+  // so on every outpost the soldiers walked through the concrete.
+  it("keeps an outpost's soldiers in the yard in front of the pillbox, and a banner camp's on the default patrol", async () => {
+    const scene = new Scene();
+    const overlay = createPlanetaryDefenseOverlay(scene);
+    await flush();
+    const at = { worldX: 1.5, worldZ: 1.5, surfaceY: 0, flatOverlayY: 0, wx: 1, wy: 1 };
+    overlay.clear();
+    overlay.addTile({ ownerId: "barbarian-1", ownershipState: "SETTLED" }, "1,1", at);
+    overlay.commit();
+    for (let t = 0; t < 40_000; t += 731) {
+      overlay.tick(t);
+      for (const soldier of visibleSoldiers(scene)) {
+        expect(soldier.position.x - 1.5).toBeGreaterThanOrEqual(OUTPOST_PATROL_YARD.minX - 1e-6);
+        expect(soldier.position.x - 1.5).toBeLessThanOrEqual(OUTPOST_PATROL_YARD.maxX + 1e-6);
+        expect(soldier.position.z - 1.5).toBeGreaterThanOrEqual(OUTPOST_PATROL_YARD.minZ - 1e-6);
+        expect(soldier.position.z - 1.5).toBeLessThanOrEqual(OUTPOST_PATROL_YARD.maxZ + 1e-6);
+      }
+    }
+    overlay.clear();
+    overlay.addTile({ ownerId: "barbarian-1", ownershipState: "SETTLED", townType: "FARMING" }, "1,1", at);
+    overlay.commit();
+    const zs = new Set<number>();
+    for (let t = 0; t < 40_000; t += 731) {
+      overlay.tick(t);
+      for (const soldier of visibleSoldiers(scene)) zs.add(Math.sign(Math.round((soldier.position.z - 1.5) * 100)));
+    }
+    expect(zs.has(-1)).toBe(true);
+    overlay.dispose();
   });
 
   // Review: with no texture an unmapped plane renders as a solid white square on every frontier tile.

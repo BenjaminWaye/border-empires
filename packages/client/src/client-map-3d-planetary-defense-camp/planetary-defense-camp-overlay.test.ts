@@ -14,6 +14,8 @@ vi.mock("./planetary-defense-camp-assets.js", async (importOriginal) => {
 
 import { createPlanetaryDefenseCampOverlay, PLANETARY_DEFENSE_BANNER_HEIGHT } from "./planetary-defense-camp-overlay.js";
 import { planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
+import { tileHasTownIdentity } from "../client-town-identity.js";
+import type { Tile } from "../client-types.js";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 const instanced = (scene: Scene, kind: string): InstancedMesh[] =>
@@ -25,6 +27,15 @@ describe("planetaryDefenseCampKind", () => {
     expect(planetaryDefenseCampKind({ dockId: "dock-3" })).toBe("banner");
     expect(planetaryDefenseCampKind({})).toBe("outpost");
     expect(planetaryDefenseCampKind({ dockId: "" })).toBe("outpost");
+    expect(planetaryDefenseCampKind({ town: null })).toBe("outpost");
+  });
+
+  // Review: a partial payload names the town only by townType; both renderers
+  // still draw the town (tileHasTownIdentity), so the camp must not add a pillbox.
+  it("agrees with the town renderers: a townType with no town summary is still a town", () => {
+    const partial = { x: 0, y: 0, terrain: "LAND", townType: "FARMING", townPopulationTier: "TOWN" } as Tile;
+    expect(tileHasTownIdentity(partial)).toBe(true);
+    expect(planetaryDefenseCampKind(partial)).toBe("banner");
   });
 });
 

@@ -414,7 +414,8 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     why: "An Insurgent camp looked like any other tile with two soldiers on it.",
     changes: [
       "A camp on open land is a concrete pillbox with a sandbag barricade and a gun post",
-      "A captured town or dock keeps its look and flies the Insurgent war banner"
+      "A captured town or dock keeps its look and flies the Insurgent war banner",
+      "Insurgent soldiers wear their own sentry armour on patrol, in battle and on the march"
     ]
   }
 ];
