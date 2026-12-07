@@ -1,22 +1,24 @@
 // Settings for the web shop (cosmetic-shop/): the game gateway that hands
 // cosmetics over, and a local-only way to "send" emails without Resend.
 
-export type ShopGatewayEnv = { url: string; adminToken: string };
+export type ShopGatewayEnv = { url: string };
 
 /**
- * The game gateway's base URL and ADMIN_API_TOKEN. Both or neither: without
- * them the shop stays shut, since nothing paid for could be handed over.
- * HTTPS, except to this machine for local runs: the request carries the token.
+ * The main game gateway's base URL. Without it the shop stays shut, since
+ * nothing paid for could be handed over. Instructions to it are signed with
+ * the ticket key, which the gateway checks with HOSTED_GALAXY_CREDIT_PUBLIC_KEY;
+ * no admin token is given to this service. HTTPS, except to this machine for
+ * local runs.
  */
 export const parseShopGatewayEnv = (env: NodeJS.ProcessEnv): ShopGatewayEnv | undefined => {
   const url = (env.HOSTING_GATEWAY_URL ?? "").trim().replace(/\/+$/, "");
-  const adminToken = (env.HOSTING_GATEWAY_ADMIN_TOKEN ?? "").trim();
-  if (!url && !adminToken) return undefined;
-  if (!url || !adminToken) throw new Error("HOSTING_GATEWAY_URL and HOSTING_GATEWAY_ADMIN_TOKEN must be set together");
+  // An earlier draft of the shop took the gateway's root admin token; refuse it so it is not left lying here.
+  if ((env.HOSTING_GATEWAY_ADMIN_TOKEN ?? "").trim()) throw new Error("HOSTING_GATEWAY_ADMIN_TOKEN is no longer used: remove it (grants are signed with the ticket key)");
+  if (!url) return undefined;
   if (!/^https:\/\/[^/\s]+$/.test(url) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) {
     throw new Error("HOSTING_GATEWAY_URL must be an https origin, or http to 127.0.0.1 or localhost");
   }
-  return { url, adminToken };
+  return { url };
 };
 
 /**

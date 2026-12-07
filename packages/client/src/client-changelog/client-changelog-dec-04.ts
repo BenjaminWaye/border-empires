@@ -387,7 +387,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "A Shop button under Settings, Account lists Claim the title of Count with its price and what it contains, on the web only",
       "Buying asks for two separate ticks, then pays on Stripe's page; the item is added once the confirmation email is sent",
-      "The shop is off in every build until sales open"
+      "The shop appears only in builds made with the shop switched on, and sells nothing until sales open"
     ]
   }
 ];

@@ -241,6 +241,17 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     },
     seedBarbarians: (count?: number) => ctx.simulationClient.seedBarbarians(count),
     ...(ctx.accountCosmetics ? { accountCosmetics: ctx.accountCosmetics } : {}),
+    // The web shop's signed grants (main gateway only: a hosted sector's server has no credit key).
+    ...(ctx.accountCosmetics && ctx.hostedGalaxy?.cosmeticGrantVerifier
+      ? {
+          hostedCosmeticGrant: {
+            verify: ctx.hostedGalaxy.cosmeticGrantVerifier,
+            cosmetics: ctx.accountCosmetics,
+            playerIdFor: async (authUid: string) => (await ctx.authBindingStore.getByUid(authUid))?.playerId,
+            onEvent: (event: string, details: Record<string, unknown>) => app.log.warn({ hostedCosmeticGrant: event, ...details }, event)
+          }
+        }
+      : {}),
     ...(ctx.playOrigin ? { playOrigin: ctx.playOrigin } : {}),
     authenticateBearer: ctx.resolveHttpBearerIdentity,
     rallyLinkStore: ctx.rallyLinkStore,

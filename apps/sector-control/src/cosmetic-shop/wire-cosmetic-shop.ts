@@ -29,10 +29,12 @@ export const wireCosmeticShop = (app: FastifyInstance, deps: {
   newId: (length: number) => string;
   verifyIdToken: (token: string) => Promise<HostingAccount | undefined>;
   rememberAddress?: (account: HostingAccount) => void;
+  /** Whether a confirmation email can go out now, with the current Terms attached. */
+  canConfirm: () => boolean;
 }): { shop: CosmeticShopService; runOnce: () => Promise<CosmeticPassResult | undefined> } => {
   const { gateway } = deps.options;
-  // Without a gateway a paid cosmetic could never be handed over, so the shop stays shut.
-  const salesOpen = (): boolean => deps.salesEnabled && gateway !== undefined;
+  // Without a gateway, or a way to send the confirmation that must come first, a paid cosmetic could never be handed over: the shop stays shut.
+  const salesOpen = (): boolean => deps.salesEnabled && gateway !== undefined && deps.canConfirm();
   const shop = createCosmeticShopService({
     orders: deps.options.orders, hosting: deps.hosting, payment: deps.options.payment, outbox: deps.outbox, appUrl: deps.appUrl,
     alert: deps.alert, salesOpen, now: deps.now, newId: deps.newId, ...(deps.rememberAddress ? { rememberAddress: deps.rememberAddress } : {})

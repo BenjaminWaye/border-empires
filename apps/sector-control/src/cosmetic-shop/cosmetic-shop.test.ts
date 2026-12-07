@@ -120,7 +120,8 @@ describe("cosmetic shop: refunds, disputes and missed webhooks", () => {
     await h.shop.handlePaymentEvent({ eventId: "evt-full", kind: "refunded", cosmeticOrderId: orderId, fullRefund: true });
     await h.pass();
     expect(h.orders.get(orderId)).toMatchObject({ state: "refunded", revokedAt: h.clock.now });
-    expect([...(h.gateway.owned.get("buyer") ?? [])]).toEqual(expect.arrayContaining(["revoked:flag-high-noble", "revoked:ancillaries-lancet-guard"]));
+    expect(h.gateway.revokes).toEqual([{ accountUid: "buyer", productId: PRODUCT, grantRef: orderId }]);
+    expect(h.gateway.owned.get("buyer")?.has(`product:${PRODUCT}`)).toBe(false);
     // Refunded, the account may buy it again.
     expect((await h.shop.createOrder(account("buyer"), PRODUCT, COSMETIC_CONSENT)).ok).toBe(true);
   });
@@ -137,7 +138,8 @@ describe("cosmetic shop: refunds, disputes and missed webhooks", () => {
     await h.shop.handlePaymentEvent({ eventId: "evt-dispute-closed", kind: "dispute_closed", cosmeticOrderId: orderId, disputeId: "dp_1", lost: true });
     await h.pass();
     expect(h.orders.get(orderId)?.state).toBe("revoked");
-    expect(h.gateway.owned.get("buyer")?.has("revoked:flag-high-noble")).toBe(true);
+    expect(h.gateway.revokes).toEqual([{ accountUid: "buyer", productId: PRODUCT, grantRef: orderId }]);
+    expect(h.gateway.owned.get("buyer")?.has(`product:${PRODUCT}`)).toBe(false);
   });
 
   it("keeps the bundle when a dispute is won", async () => {
@@ -171,6 +173,33 @@ describe("cosmetic shop: refunds, disputes and missed webhooks", () => {
     expect(h.orders.get(orderId)?.state).toBe("paid");
     await h.pass();
     expect(h.orders.get(orderId)?.state).toBe("delivered");
+  });
+
+  it("asks about a still-open checkout with backoff, and alerts once when the provider cannot be asked", async () => {
+    const h = await createShopHarness();
+    const open = await h.order("open-buyer");
+    const failing = await h.order("failing-buyer");
+    h.payment.statuses.set(`fake-cosmetic-${open}`, "open");
+    h.payment.failStatusFor.add(`fake-cosmetic-${failing}`);
+    h.clock.now += 41 * MINUTE;
+    await h.pass();
+    await h.pass();
+    expect(h.payment.statusChecks).toBe(2);
+    expect(h.orders.get(open)).toMatchObject({ state: "awaiting_payment", attempts: 1 });
+    expect(h.alerts.filter((a) => a.kind === "cosmetic_status_failing")).toHaveLength(1);
+    // Paid later: delivery is not held back by the earlier backoff.
+    await h.shop.handlePaymentEvent({ eventId: "evt-late-paid", kind: "paid", cosmeticOrderId: open });
+    expect(h.orders.get(open)).toMatchObject({ state: "paid", attempts: 0 });
+    expect(h.orders.get(open)?.nextAttemptAt).toBeUndefined();
+  });
+
+  it("tells a second press made while the checkout is still being started to wait, not that the item is owned", async () => {
+    const h = await createShopHarness();
+    h.payment.holdCheckout = true;
+    const first = h.shop.createOrder(account("buyer"), PRODUCT, COSMETIC_CONSENT);
+    expect(await h.shop.createOrder(account("buyer"), PRODUCT, COSMETIC_CONSENT)).toMatchObject({ ok: false, code: "PAYMENT_UNAVAILABLE" });
+    h.payment.releaseCheckout();
+    expect((await first).ok).toBe(true);
   });
 
   it("alerts on a payment for an order it does not know", async () => {

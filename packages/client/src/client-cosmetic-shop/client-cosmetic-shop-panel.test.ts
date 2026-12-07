@@ -21,6 +21,9 @@ describe("web shop", () => {
     expect(productStatus(count, [{ orderId: "c-1", productId: count.id, state: "delivered" }], [], true)).toBe("owned");
     expect(productStatus(count, [{ orderId: "c-1", productId: count.id, state: "paid" }], [], true)).toBe("delivering");
     expect(productStatus(count, [{ orderId: "c-1", productId: count.id, state: "awaiting_payment", checkoutUrl: "https://checkout.stripe.com/x" }], [], true)).toBe("awaiting_payment");
+    // Back from a paid checkout before the webhook: received, not "Continue payment".
+    expect(productStatus(count, [{ orderId: "c-1", productId: count.id, state: "awaiting_payment", checkoutUrl: "https://checkout.stripe.com/x" }], [], true, true)).toBe("confirming");
+    expect(productCardHtml(count, "confirming")).not.toContain("data-shop-resume");
     // A refunded order does not count: it can be bought again.
     expect(productStatus(count, [{ orderId: "c-1", productId: count.id, state: "refunded" }], [], true)).toBe("buyable");
   });

@@ -39,6 +39,7 @@ export * from "./messages/messages.js";
 export { MET_PLAYERS_MAX_IDS, MET_PLAYER_ID_MAX_LENGTH } from "./messages/hint-state-message.js";
 export * from "./cosmetics/cosmetics.js";
 export * from "./cosmetics/cosmetic-shop-contract.js";
+export * from "./cosmetics/cosmetic-grant-instruction.js";
 export * from "./cosmetics/default-house-crest.js";
 export type { ClientMessage } from "./messages/messages.js";
 export * from "./aether-wall/aether-wall.js";

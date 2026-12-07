@@ -1,7 +1,7 @@
 // What happens to a cosmetic order without the buyer (plan step 8e), run after
 // each hosting reconciler pass, which is also when the email outbox is sent:
 //
-// - A paid order is handed over (the gateway's grant-product route) once its
+// - A paid order is handed over (the main gateway's signed cosmetic-grants route) once its
 //   confirmation email has been sent: delivery before the confirmation would
 //   leave the buyer a right to withdraw (Terms of Sale 7a).
 // - A paid order still not handed over 24 hours after payment is refunded in
@@ -78,16 +78,17 @@ export const createCosmeticShopReconciler = (deps: CosmeticShopReconcilerDeps) =
 
   const revoke = async (order: CosmeticOrderRecord, now: number, result: CosmeticPassResult): Promise<void> => {
     if (!due(order, now)) return;
-    const product = sellableCosmeticProduct(order.productId);
-    for (const cosmeticId of product?.grants ?? []) await deps.gateway.revoke(order.accountUid, cosmeticId);
+    await deps.gateway.revokeProduct(order.accountUid, order.productId, order.orderId);
     if (orders.transition(order.orderId, ["refunded", "revoked"], { revokedAt: deps.now(), nextAttemptAt: null, lastError: null }, deps.now())) result.revoked += 1;
   };
 
   const settleStale = async (order: CosmeticOrderRecord, now: number, result: CosmeticPassResult): Promise<void> => {
-    if (now - order.createdAt < STALE_CHECKOUT_MS) return;
+    if (now - order.createdAt < STALE_CHECKOUT_MS || !due(order, now)) return;
     const status = order.paymentRef ? await deps.payment.getCheckoutStatus(order.paymentRef) : "expired";
     if (status === "paid" && (await deps.shop.markPaid(order, order.paymentRef))) result.settled += 1;
     else if (status === "expired" && orders.transition(order.orderId, ["awaiting_payment"], { state: "cancelled" }, now)) result.settled += 1;
+    // Completed but not yet paid (a slower payment method): its webhook settles it; ask again later, not every pass.
+    else if (status === "open") failLater(order, "awaiting_payment", "checkout complete, payment not yet confirmed", now);
   };
 
   return {
@@ -115,9 +116,11 @@ export const createCosmeticShopReconciler = (deps: CosmeticShopReconcilerDeps) =
       for (const order of orders.listInStates(["awaiting_payment"])) {
         try {
           await settleStale(order, now, result);
-        } catch {
-          // The provider could not be asked: the next pass asks again.
+        } catch (error) {
+          // The provider could not be asked: ask again later, and tell the owner once.
           result.failures += 1;
+          if (order.attempts === 0) deps.alert("cosmetic_status_failing", { cosmeticOrderId: order.orderId, error: errorText(error) });
+          failLater(order, "awaiting_payment", error, now);
         }
       }
       return result;

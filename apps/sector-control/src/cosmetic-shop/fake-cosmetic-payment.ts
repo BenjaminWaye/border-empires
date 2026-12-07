@@ -7,8 +7,20 @@ export class FakeCosmeticPaymentProvider implements CosmeticPaymentProvider {
   readonly statuses = new Map<string, CheckoutStatus>();
   readonly refunded: string[] = [];
   failCheckout = false;
+  /** Payment refs whose status cannot be read. */
+  readonly failStatusFor = new Set<string>();
+  statusChecks = 0;
+  /** While true, a new checkout waits until releaseCheckout(). */
+  holdCheckout = false;
+  private held: Array<() => void> = [];
+
+  releaseCheckout(): void {
+    this.holdCheckout = false;
+    for (const release of this.held.splice(0)) release();
+  }
 
   async createCheckout(input: { orderId: string }): Promise<{ paymentRef: string; checkoutUrl: string }> {
+    if (this.holdCheckout) await new Promise<void>((resolve) => this.held.push(resolve));
     if (this.failCheckout) throw new Error("fake checkout failure");
     const paymentRef = `fake-cosmetic-${input.orderId}`;
     if (!this.statuses.has(paymentRef)) this.statuses.set(paymentRef, "open");
@@ -16,6 +28,8 @@ export class FakeCosmeticPaymentProvider implements CosmeticPaymentProvider {
   }
 
   async getCheckoutStatus(paymentRef: string): Promise<CheckoutStatus> {
+    this.statusChecks += 1;
+    if (this.failStatusFor.has(paymentRef)) throw new Error("fake status failure");
     return this.statuses.get(paymentRef) ?? "expired";
   }
 
@@ -28,6 +42,7 @@ export class FakeCosmeticGrantGateway implements CosmeticGrantGateway {
   /** account -> cosmetic ids. */
   readonly owned = new Map<string, Set<string>>();
   readonly grants: Array<{ accountUid: string; productId: string; grantRef: string }> = [];
+  readonly revokes: Array<{ accountUid: string; productId: string; grantRef: string }> = [];
   failNext = 0;
 
   private maybeFail(): void {
@@ -45,8 +60,9 @@ export class FakeCosmeticGrantGateway implements CosmeticGrantGateway {
     this.owned.set(accountUid, owned);
   }
 
-  async revoke(accountUid: string, cosmeticId: string): Promise<void> {
+  async revokeProduct(accountUid: string, productId: string, grantRef: string): Promise<void> {
     this.maybeFail();
-    this.owned.get(accountUid)?.add(`revoked:${cosmeticId}`);
+    this.revokes.push({ accountUid, productId, grantRef });
+    this.owned.get(accountUid)?.delete(`product:${productId}`);
   }
 }

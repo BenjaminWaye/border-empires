@@ -11,7 +11,7 @@ import { createResendEmailTransport } from "./hosting-email/resend-email-transpo
 import { SqliteHostedResultsStore } from "./hosting-results/hosted-results.js";
 import { SqliteHostingStore } from "./hosting-store/sqlite-hosting-store.js";
 import { SqliteCosmeticOrderStore } from "./cosmetic-shop/cosmetic-order-store.js";
-import { createGatewayCosmeticGrants } from "./cosmetic-shop/cosmetic-shop-providers.js";
+import { createCosmeticGrantSigner, createGatewayCosmeticGrants } from "./cosmetic-shop/cosmetic-shop-providers.js";
 import { FakeCosmeticPaymentProvider } from "./cosmetic-shop/fake-cosmetic-payment.js";
 import { createStripeCosmeticCheckout } from "./providers/stripe/stripe-cosmetic-checkout.js";
 import { assertSectorTicketKey } from "./sector-ticket/sector-ticket-signer.js";
@@ -105,7 +105,7 @@ const control = createSectorControlApp({
   cosmeticShop: {
     orders: cosmeticOrders,
     payment: payment.cosmetics,
-    ...(env.shopGateway ? { gateway: createGatewayCosmeticGrants({ gatewayUrl: env.shopGateway.url, adminToken: env.shopGateway.adminToken }) } : {})
+    ...(env.shopGateway ? { gateway: createGatewayCosmeticGrants({ gatewayUrl: env.shopGateway.url, sign: createCosmeticGrantSigner(env.ticketPrivateKeyPem, Date.now) }) } : {})
   },
   ...(env.galaxyCreditUrl ? { galaxyCredit: { url: env.galaxyCreditUrl, log: galaxyCreditLog } } : {}),
   email: {

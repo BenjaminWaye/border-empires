@@ -99,7 +99,9 @@ export type HostingAlertKind =
   /** A cosmetic was still not delivered 24 hours after payment and was refunded in full (Terms of Sale 7a). */
   | "cosmetic_refunded_undelivered"
   /** A refunded or lost-dispute cosmetic could not be taken back by the gateway; the reconciler keeps trying. */
-  | "cosmetic_revoke_failing";
+  | "cosmetic_revoke_failing"
+  /** The payment provider could not be asked about an unpaid cosmetic order past its checkout; the reconciler keeps asking, with backoff. */
+  | "cosmetic_status_failing";
 
 /** Tells the owner. Must never throw. */
 export type HostingAlert = (kind: HostingAlertKind, details: Record<string, string | number>) => void;

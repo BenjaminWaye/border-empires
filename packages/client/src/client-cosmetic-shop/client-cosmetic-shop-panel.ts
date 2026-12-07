@@ -36,13 +36,18 @@ export const priceLabel = (cents: number): string => `USD ${(cents / 100).toFixe
 
 const TERMS_LINK = `<a href="/purchase-terms.html" target="_blank" rel="noopener">Terms of Sale</a>`;
 
-export type ProductStatus = "owned" | "delivering" | "awaiting_payment" | "buyable" | "shut";
+export type ProductStatus = "owned" | "delivering" | "confirming" | "awaiting_payment" | "buyable" | "shut";
 
-/** Where this account stands with a product: owned (by the gateway's list or a delivered order), paid and on its way, or buyable. */
-export const productStatus = (product: CosmeticProduct, orders: readonly ShopOrder[], ownedCosmetics: readonly string[], salesOpen: boolean): ProductStatus => {
+/**
+ * Where this account stands with a product: owned (by the gateway's list or a
+ * delivered order), paid and on its way, or buyable. `justPaid`: back from a
+ * paid checkout, before the payment's webhook has reached the shop.
+ */
+export const productStatus = (product: CosmeticProduct, orders: readonly ShopOrder[], ownedCosmetics: readonly string[], salesOpen: boolean, justPaid = false): ProductStatus => {
   const live = orders.find((order) => order.productId === product.id && (order.state === "delivered" || order.state === "paid" || order.state === "awaiting_payment"));
   if (live?.state === "delivered" || product.grants.every((id) => ownedCosmetics.includes(id))) return "owned";
   if (live?.state === "paid") return "delivering";
+  if (live?.state === "awaiting_payment" && justPaid) return "confirming";
   if (live?.state === "awaiting_payment" && live.checkoutUrl) return "awaiting_payment";
   return salesOpen ? "buyable" : "shut";
 };
@@ -51,6 +56,7 @@ const actionHtml = (product: CosmeticProduct, status: ProductStatus): string => 
   const id = escapeHtml(product.id);
   if (status === "owned") return `<p class="shop-status is-owned">Owned · show it in Settings → Account</p>`;
   if (status === "delivering") return `<p class="shop-status">Paid · being added to your account</p>`;
+  if (status === "confirming") return `<p class="shop-status">Payment received · confirming</p>`;
   if (status === "awaiting_payment") return `<button type="button" class="panel-btn" data-shop-resume="${id}">Continue payment</button>`;
   if (status === "shut") return `<p class="shop-status">Not on sale yet</p>`;
   return `
@@ -103,6 +109,8 @@ export type ShopPanelDeps = {
 export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: string) => Promise<void> } => {
   let panel: HTMLElement | undefined;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Opened on the return from a paid checkout: until the payment is confirmed, show it as received. */
+  let justPaid = false;
   /** Payment pages by product, from the last load; never taken from the page's own markup. */
   const checkoutUrls = new Map<string, string>();
 
@@ -130,11 +138,11 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
     }
     checkoutUrls.clear();
     for (const order of loaded.orders) if (order.state === "awaiting_payment" && order.checkoutUrl) checkoutUrls.set(order.productId, order.checkoutUrl);
-    const statuses = COSMETIC_PRODUCTS.map((product) => productStatus(product, loaded.orders, deps.ownedCosmetics(), loaded.salesOpen));
+    const statuses = COSMETIC_PRODUCTS.map((product) => productStatus(product, loaded.orders, deps.ownedCosmetics(), loaded.salesOpen, justPaid));
     setBody(`${notice ? `<p class="shop-notice" role="status">${escapeHtml(notice)}</p>` : ""}${COSMETIC_PRODUCTS.map((product, i) => productCardHtml(product, statuses[i] ?? "shut")).join("")}`);
-    // A paid order is handed over within a minute or two of its email: look again until it is.
+    // A payment is confirmed, and a paid order handed over, within a minute or two: look again until it is.
     if (refreshTimer) clearTimeout(refreshTimer);
-    refreshTimer = statuses.includes("delivering") ? setTimeout(() => void render(), 10_000) : undefined;
+    refreshTimer = statuses.includes("delivering") || statuses.includes("confirming") ? setTimeout(() => void render(), 10_000) : undefined;
   };
 
   const buy = async (form: HTMLFormElement): Promise<void> => {
@@ -188,6 +196,7 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
   });
   // Back from Stripe Checkout.
   const notice = shopReturnNotice(window.location.search);
+  justPaid = new URLSearchParams(window.location.search).get("shop") === "paid";
   if (notice !== undefined) {
     window.history.replaceState(null, "", "/");
     void deps.whenAuthReady().catch(() => undefined).then(() => open(notice));

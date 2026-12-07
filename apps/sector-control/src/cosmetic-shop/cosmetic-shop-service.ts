@@ -82,7 +82,7 @@ export const createCosmeticShopService = (deps: CosmeticShopDeps) => {
   /** Marks an order paid and writes its confirmation; refunds money that arrived for an order already closed. */
   const markPaid = async (order: CosmeticOrderRecord, paymentRef: string | undefined): Promise<boolean> => {
     const now = deps.now();
-    if (orders.transition(order.orderId, ["awaiting_payment"], { state: "paid", paidAt: now }, now)) {
+    if (orders.transition(order.orderId, ["awaiting_payment"], { state: "paid", paidAt: now, attempts: 0, nextAttemptAt: null, lastError: null }, now)) {
       writeConfirmation(order, now);
       return true;
     }
@@ -110,6 +110,8 @@ export const createCosmeticShopService = (deps: CosmeticShopDeps) => {
       const existing = orders.liveOrderFor(account.uid, product.id);
       // A second press of Buy gets the same checkout back; a bought item cannot be bought again (Terms 7a).
       if (existing?.state === "awaiting_payment" && existing.checkoutUrl) return { ok: true, order: view(existing) };
+      // A press while the first one's checkout is still being made.
+      if (existing?.state === "awaiting_payment") return fail("PAYMENT_UNAVAILABLE", "Payment is being started. Try again in a moment.");
       if (existing) return fail("ALREADY_OWNED", "You already own this.");
 
       const now = deps.now();
