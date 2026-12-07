@@ -5,9 +5,11 @@
 //     barricade and checkpoint, filling the tile.
 //   - New camps form when the force captures a town or a dock
 //     (docs/planetary-defense-camps-plan.md). That tile keeps its town or
-//     harbour model, so it gets only the war banner, planted in the middle and
-//     tall enough to clear the towers -- the town must still read as a town a
-//     House can win back.
+//     harbour model, so it gets only the war banner -- the town must still
+//     read as a town a House can win back. On a town it stands at the front
+//     edge (PLANETARY_DEFENSE_BANNER_OFFSET), clear of every tower, where the
+//     skyline does not hide it; on a dock it stays in the middle, because the
+//     pier turns toward the water and could be at any edge.
 //
 // The patrolling soldiers on both are client-map-3d-planetary-defense-overlay's;
 // it forwards each camp tile here. The 2D canvas twin is
@@ -22,15 +24,22 @@ import {
 } from "./planetary-defense-camp-assets.js";
 import type { PlanetaryDefenseCampKind } from "../client-planetary-defense-style.js";
 
-/** Banner height in tiles: above the tallest town towers (TOWN_GRID maxH
- * 0.34), so the emblem is not hidden behind a skyline. */
+/** Banner height in tiles. */
 export const PLANETARY_DEFENSE_BANNER_HEIGHT = 0.55;
+/** Where a town's banner stands, in tiles from the centre: the front edge,
+ * right of centre (+z faces the camera, so this is the bottom-right of the
+ * tile on screen, where the 2D map plants its flag too). The cloth's back
+ * stays outside every town's footprint (TOWN_FOOTPRINT_RADIUS in the asset
+ * test), so it stands in front of the skyline, never inside it. */
+export const PLANETARY_DEFENSE_BANNER_OFFSET = Object.freeze({ x: 0.3, z: 0.45 });
+const NO_OFFSET = Object.freeze({ x: 0, z: 0 });
 /** Matches OVERLAY_RISE_ABOVE_HEIGHTFIELD: models sit just on the surface. */
 const SEAT_RISE = 0.003;
 
 export type PlanetaryDefenseCampOverlay = {
   readonly clear: () => void;
-  readonly addCamp: (kind: PlanetaryDefenseCampKind, sceneX: number, sceneZ: number, surfaceY: number) => void;
+  /** `atDock`: a banner on a dock stays centred (see the header). */
+  readonly addCamp: (kind: PlanetaryDefenseCampKind, sceneX: number, sceneZ: number, surfaceY: number, atDock?: boolean) => void;
   readonly commit: () => void;
   readonly dispose: () => void;
 };
@@ -89,10 +98,11 @@ export const createPlanetaryDefenseCampOverlay = (scene: Scene, maxTiles: number
 
   return {
     clear: () => { for (const pool of Object.values(pools)) pool.positions.length = 0; },
-    addCamp: (kind, sceneX, sceneZ, surfaceY) => {
+    addCamp: (kind, sceneX, sceneZ, surfaceY, atDock = false) => {
       const pool = pools[kind];
       if (pool.positions.length >= maxTiles) return;
-      pool.positions.push(new Vector3(sceneX, surfaceY + SEAT_RISE, sceneZ));
+      const offset = kind === "banner" && !atDock ? PLANETARY_DEFENSE_BANNER_OFFSET : NO_OFFSET;
+      pool.positions.push(new Vector3(sceneX + offset.x, surfaceY + SEAT_RISE, sceneZ + offset.z));
     },
     commit: () => { for (const pool of Object.values(pools)) apply(pool); },
     dispose: () => {
