@@ -370,6 +370,13 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.07",
+    createdAt: 1796630879196,
+    title: "Fort descriptions show their perimeter",
+    why: "Fort and Bastion descriptions gave only the fort tile's own defense, not how far or how strongly they guard the tiles around them.",
+    changes: ["The Fortify tier picker and each fort's description show its perimeter strength and reach, e.g. Fort ×1.50, 2 tiles out"]
+  },
+  {
+    introducedIn: "2026.12.07",
     createdAt: 1796631231214,
     title: "Block and report in House messages",
     why: "A ruler who got abusive messages had no way to stop them or tell us.",

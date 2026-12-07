@@ -1,6 +1,7 @@
 import { RESOURCE_NETWORKS, networkResourceForBuilding, type NetworkBuilding } from "@border-empires/shared";
 import { TITANIUM_LEVY_MANPOWER_CONVERSION_RATIO, TITANIUM_LEVY_REGEN_FREEZE_MS, AEGIS_LOCK_DURATION_MS, IMPERIAL_EXCHANGE_LEVY_COOLDOWN_MS, SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS } from "@border-empires/game-domain";
-import { FORT_TIER_LADDER } from "@border-empires/shared";
+import { FORT_TIER_LADDER, type FortVariant } from "@border-empires/shared";
+import { fortPerimeterSummary } from "../client-fort-perimeter/client-fort-perimeter.js";
 import { DISTRICT_MODEL_BRIEFS, type DistrictModelBrief } from "../client-town-district/district-model-briefs.js";
 import { isDistrictBuilding, type DistrictBuildingKind } from "../client-town-district/district-catalog.js";
 import type { StructureInfoKey } from "../client-map-display.js";
@@ -10,15 +11,19 @@ const NETWORK_LANDMARKS = {
   PRECURSOR_SALVAGE: "Broken machine ribs beneath a travelling crane, sorting beds and salvage workshop."
 } as const;
 const brief = (role: string, landmark: string): DistrictModelBrief => ({ role, landmark });
+const perimeter = (variant: FortVariant): string => {
+  const { mult, reach } = fortPerimeterSummary(variant);
+  return ` Its perimeter gives your garrisoned tiles up to ${reach} ${mult}x defense.`;
+};
 // The remaining live-map models outside the district kit. Names are never
 // duplicated here; the shared structure-name table supplies all visible labels.
 const OTHER: Readonly<Record<Exclude<StructureInfoKey, DistrictBuildingKind | NetworkBuilding>, DistrictModelBrief>> = {
   RELAY_BEACON: brief("Receives the Mothership AI's command stream from orbit through gravitational signals and relays it to the ancillaries around it. Extends settlement reach and frontier vision; supplied frontier can advance beyond reach.", "Nested octagonal sensing frames around a suspended precision instrument, above a tapered pedestal with three local field projectors."),
   OBSERVATORY: brief("Aether Tower: local vision, protection of owned nearby territory and access to Crystal abilities.", "Swept stone-and-metal containment piers, enclosed energy column, moving field rings and a transmission crown."),
-  PALISADE: brief(`Light perimeter fortification providing ${FORT_TIER_LADDER.PALISADE.defenseMult}x defense.`, "Timber perimeter walls and corner posts, with terrain visible inside."),
-  FORT: brief(`Stone perimeter fortification providing ${FORT_TIER_LADDER.FORT.defenseMult}x defense. An active fort prevents immediate counter-capture of its origin after a failed attack.`, "Four stone walls and corner towers; adjacent owned forts share openings."),
-  TITANIUM_BASTION: brief(`Titanium-armoured Fort upgrade providing ${FORT_TIER_LADDER.TITANIUM_BASTION.defenseMult}x defense.`, "Pale metal wall sections and reinforced corner towers."),
-  THUNDER_BASTION: brief(`Thunderplate-armoured Bastion upgrade providing ${FORT_TIER_LADDER.THUNDER_BASTION.defenseMult}x defense, with improved resistance to siege pressure.`, "Dark armoured perimeter and heavy corner towers."),
+  PALISADE: brief(`Light perimeter fortification providing ${FORT_TIER_LADDER.PALISADE.defenseMult}x defense.${perimeter("PALISADE")}`, "Timber perimeter walls and corner posts, with terrain visible inside."),
+  FORT: brief(`Stone perimeter fortification providing ${FORT_TIER_LADDER.FORT.defenseMult}x defense. An active fort prevents immediate counter-capture of its origin after a failed attack.${perimeter("FORT")}`, "Four stone walls and corner towers; adjacent owned forts share openings."),
+  TITANIUM_BASTION: brief(`Titanium-armoured Fort upgrade providing ${FORT_TIER_LADDER.TITANIUM_BASTION.defenseMult}x defense.${perimeter("TITANIUM_BASTION")}`, "Pale metal wall sections and reinforced corner towers."),
+  THUNDER_BASTION: brief(`Thunderplate-armoured Bastion upgrade providing ${FORT_TIER_LADDER.THUNDER_BASTION.defenseMult}x defense, with improved resistance to siege pressure.${perimeter("THUNDER_BASTION")}`, "Dark armoured perimeter and heavy corner towers."),
   SIEGE_BATTERY: brief("Offensive staging structure that strengthens attacks launched from its own tile.", "Low armoured siege machine with a forward cannon and a targeting head."),
   SIEGE_TOWER: brief("Upgraded Siege Battery for stronger attacks from its tile.", "Tall braced siege engine carrying a large aiming lens and lance assembly."),
   DREAD_TOWER: brief("Final siege-ladder upgrade for assaults against heavily fortified targets.", "Braced reactor pylon, a large violet core and four precessing brass rings."),

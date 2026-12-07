@@ -37,6 +37,16 @@ describe("fortTierOptionsForTile", () => {
     ]);
   });
 
+  it("shows each tier's perimeter next to its defense", () => {
+    const state = playerState(["masonry", "fortified-walls", "steelworking"]);
+    expect(fortTierOptionsForTile(state, tileAt()).map((entry) => entry.stat)).toEqual([
+      "Defense ×1.35 · perimeter ×1.12, 1 tile out",
+      "Defense ×2.50 · perimeter ×1.50, 2 tiles out",
+      "Defense ×4.00 · perimeter ×1.75, 2 tiles out",
+      "Defense ×6.50 · perimeter ×2.10, 2 tiles out"
+    ]);
+  });
+
   it("lets a player pick a cheaper tier than their best", () => {
     const state = playerState(["masonry", "fortified-walls", "steelworking"]);
     const fort = fortTierOptionsForTile(state, tileAt()).find((entry) => entry.label === "Fort");
