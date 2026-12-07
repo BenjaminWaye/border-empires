@@ -1,5 +1,6 @@
 import { HOUSE_MESSAGE_MAX_LENGTH, type HouseActivity, type HouseThreadEntry, type HouseThreadOfferKind } from "@border-empires/shared";
 
+import { HOUSE_THREAD_CONDUCT_HTML, houseMessageReportButtonHtml } from "./client-house-thread-safety-html.js";
 import type { HouseThreadView } from "./client-house-thread-state.js";
 
 // Markup for per-House threads: the activity dot and unread count on a House card, the Messages tab in that
@@ -43,7 +44,9 @@ export const houseThreadTimeLabel = (at: number, nowMs: number): string => {
   return when.toDateString() === now.toDateString() ? time : `${WEEKDAYS[when.getDay()]} ${time}`;
 };
 
-const entryHtml = (entry: HouseThreadEntry, input: { me: string; nameOf: (id: string) => string; nowMs: number }): string => {
+type EntryInput = { me: string; nameOf: (id: string) => string; nowMs: number; canReport?: boolean | undefined };
+
+const entryHtml = (entry: HouseThreadEntry, input: EntryInput): string => {
   const mine = entry.fromPlayerId === input.me;
   const who = mine ? "You" : input.nameOf(entry.fromPlayerId) || "Empire";
   const when = `<time class="v2h-time">${houseThreadTimeLabel(entry.at, input.nowMs)}</time>`;
@@ -55,29 +58,32 @@ const entryHtml = (entry: HouseThreadEntry, input: { me: string; nameOf: (id: st
     const note = entry.text ? `<q class="v2h-offer-note">${esc(entry.text)}</q>` : "";
     return `<li class="v2h-offer"><span><b>${esc(who)}</b> ${what}</span>${note}${when}</li>`;
   }
-  return `<li class="v2h-msg ${mine ? "v2h-mine" : "v2h-theirs"}"><span class="v2h-text">${esc(entry.text ?? "")}</span>${when}</li>`;
+  const flag = !mine && input.canReport ? houseMessageReportButtonHtml(entry.id) : "";
+  return `<li class="v2h-msg ${mine ? "v2h-mine" : "v2h-theirs"}"><span class="v2h-text">${esc(entry.text ?? "")}</span>${when}${flag}</li>`;
 };
 
 /** The thread, oldest first; a note when it is empty or still loading. */
-export const houseThreadListHtml = (view: HouseThreadView | undefined, input: { me: string; otherName: string; nameOf: (id: string) => string; nowMs: number }): string => {
+export const houseThreadListHtml = (view: HouseThreadView | undefined, input: EntryInput & { otherName: string }): string => {
   if (!view) return `<p class="v2h-empty">Loading…</p>`;
   if (view.entries.length === 0) return `<p class="v2h-empty">No messages with ${esc(input.otherName)} yet.</p>`;
   return `<ol class="v2h-entries">${view.entries.map((entry) => entryHtml(entry, input)).join("")}</ol>`;
 };
 
-/** The input, or the one line saying why there is none (an AI House, a guest viewer). */
+/** The input, or the one line saying why there is none (an AI House, a guest viewer, a block); then the conduct line. */
 export const houseThreadComposerHtml = (view: HouseThreadView | undefined): string => {
   if (!view) return "";
-  if (!view.canMessage) return `<p class="v2h-blocked">${esc(view.blockedReason ?? "You can't message this House.")}</p>`;
+  if (!view.canMessage) return `<p class="v2h-blocked">${esc(view.blockedReason ?? "You can't message this House.")}</p>${HOUSE_THREAD_CONDUCT_HTML}`;
   return `<form class="v2h-composer" data-v2-thread-form>
     <textarea id="v2h-input" class="v2h-input" rows="2" maxlength="${HOUSE_MESSAGE_MAX_LENGTH}" placeholder="Message" aria-label="Message"></textarea>
     <button type="submit" class="v2s-btn v2s-btn-primary v2s-btn-sm" data-v2-thread-send>Send</button>
-  </form>`;
+  </form>${HOUSE_THREAD_CONDUCT_HTML}`;
 };
 
-/** Why the last message didn't go, under the composer. */
-export const houseThreadStatusHtml = (view: HouseThreadView | undefined): string =>
-  view?.refusal ? `<p class="v2h-refusal" role="alert">${esc(view.refusal)}</p>` : "";
+/** Why the last message didn't go, or how the last report went, under the composer. */
+export const houseThreadStatusHtml = (view: HouseThreadView | undefined): string => {
+  if (view?.refusal) return `<p class="v2h-refusal" role="alert">${esc(view.refusal)}</p>`;
+  return view?.notice ? `<p class="v2h-notice" role="status">${esc(view.notice)}</p>` : "";
+};
 
 /** The thread's frame inside the deal view; its parts are filled by id. */
-export const HOUSE_THREAD_SKELETON = `<div class="v2h-list" id="v2h-list"></div><div id="v2h-status"></div><div id="v2h-composer"></div>`;
+export const HOUSE_THREAD_SKELETON = `<div id="v2h-safety"></div><div class="v2h-list" id="v2h-list"></div><div id="v2h-status"></div><div id="v2h-composer"></div>`;

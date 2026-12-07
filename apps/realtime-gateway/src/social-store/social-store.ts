@@ -1,5 +1,6 @@
 import { InMemoryResourceTradeOfferStore, type ResourceTradeOfferStore } from "../resource-trade/resource-trade-store.js";
 import { InMemoryHouseThreadStore, type HouseThreadStore } from "../house-threads/house-thread-store.js";
+import { InMemoryHouseSafetyStore, type HouseSafetyStore } from "../house-safety/house-safety-store.js";
 import {
   MAX_TRUCE_BREAKS_PER_PLAYER,
   type SocialActiveTruce,
@@ -46,6 +47,8 @@ export type GatewaySocialStore = {
   resourceTrades?: ResourceTradeOfferStore;
   /** Per-House message threads (house-thread-store.ts); season-scoped, cleared by clearSeasonData. */
   houseThreads?: HouseThreadStore;
+  /** House-thread blocks and reports (house-safety-store.ts); NOT season-scoped, so clearSeasonData leaves them. */
+  houseSafety?: HouseSafetyStore;
   loadSnapshot(): SocialStoreSnapshot;
   upsertPlayer(playerId: string, name: string): void;
   commitAcceptedAlliance?(requestId: string, playerAId: string, playerBId: string, createdAt: number, fealty?: AllianceFealty): void;
@@ -85,6 +88,7 @@ export const pairKey = (a: string, b: string): string => {
 export class InMemoryGatewaySocialStore implements GatewaySocialStore {
   readonly resourceTrades = new InMemoryResourceTradeOfferStore();
   readonly houseThreads = new InMemoryHouseThreadStore();
+  readonly houseSafety = new InMemoryHouseSafetyStore();
   private readonly players = new Map<string, { name: string; updatedAt: number }>();
   private readonly alliances = new Map<string, { aId: string; bId: string; createdAt: number; fealty?: AllianceFealty }>();
   private readonly allianceRequests = new Map<string, SocialAllianceRequest>();

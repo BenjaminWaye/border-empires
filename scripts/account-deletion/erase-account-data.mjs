@@ -20,7 +20,10 @@ export const PERSONAL_TABLES = new Set([
   // Account cosmetics: what the account owns and shows. Deleted with the account.
   "account_cosmetics_owned", "account_cosmetics_selected", "account_cosmetics_slot_changes",
   // Per-House thread read markers (house-thread-store-sqlite.ts): the account's and the markers others hold on its threads.
-  "social_house_thread_reads"
+  "social_house_thread_reads",
+  // House-thread blocks and reports (house-safety-store-sqlite.ts): a block the account made or received, and a
+  // report it filed or that names it, goes with the account.
+  "social_house_blocks", "social_house_reports"
 ]);
 export const SHARED_TABLES = new Set([
   "world_snapshots", "world_events", "world_status_current", "season_archive", "season_deadliest_tiles",

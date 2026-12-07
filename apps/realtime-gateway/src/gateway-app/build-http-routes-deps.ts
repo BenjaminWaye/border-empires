@@ -1,4 +1,5 @@
 import type { AllianceFealty } from "@border-empires/shared";
+import type { HouseSafetyStore } from "../house-safety/house-safety-store.js";
 // Builds the dependency object handed to `registerGatewayHttpRoutes`. Lifted
 // out of gateway-app.ts (which is already over the file-line gate's 500-line
 // budget and may not grow) so gateway-app.ts only needs to assemble a context
@@ -104,6 +105,8 @@ export type BuildGatewayHttpRoutesDepsContext = {
   hostedGalaxy?: HostedGalaxyCreditWiring;
   /** Sector numbers (main gateway only, sector-numbering/): on the galaxy's seasons and the Sector board. */
   sectorNumbering?: SectorNumbering | undefined;
+  /** House-thread blocks and reports, for GET /admin/house-reports. */
+  houseSafety?: HouseSafetyStore | undefined;
   // Static admin token (ADMIN_API_TOKEN) and the one admin identity
   // (ADMIN_EMAIL). The email enables Google sign-in on the read-only admin
   // endpoints (admin-firebase-auth.ts). `hostedSectorId` is set on a hosted
@@ -216,6 +219,7 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     getCurrentSeasonStatus: () => ctx.simulationClient.getCurrentSeasonSummary().then((s) => s.status),
     listSeasonArchives: withDisplayNames(simulationArchives),
     // The galaxy routes read the same archives plus credited hosted sectors, all with current House names.
+    ...(ctx.houseSafety ? { houseSafety: ctx.houseSafety } : {}),
     ...(ctx.hostedGalaxy ? { listGalaxyArchives: withArchiveNumbers(ctx, withDisplayNames(ctx.hostedGalaxy.withHostedCrownings(simulationArchives))) } : {}),
     ...(ctx.hostedGalaxy?.route ? { hostedGalaxyCredit: { ...ctx.hostedGalaxy.route, onEvent: (event: string, details: Record<string, unknown>) => app.log.warn({ hostedGalaxyCredit: event, ...details }, event) } } : {}),
     getSeasonParticipationForPlayer: (playerId: string) => ctx.simulationClient.getSeasonParticipationForPlayer(playerId),
