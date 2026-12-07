@@ -6,12 +6,15 @@
 // Sign-in, by target:
 //   - localhost: the dev bypass (?devPlayerId=), as hud-v2-mobile-screenshots.mjs.
 //   - staging/prod: a persistent Chromium profile (--profile-dir) that the
-//     owner signed in to once with `record.mjs --login`. Only the fog-admin
+//     owner signed in to once with `record.mjs --login` (plain Chrome; see
+//     profile-login.mjs). Only the fog-admin
 //     account (the gateway's ADMIN_EMAIL) can reveal the map; any other
 //     account films what it can see.
 // The page stays open between shots: the reveal costs the server one
 // full-world snapshot per sign-in, and after that it only streams changes.
 import { chromium } from "playwright-core";
+
+import { assertProfileFree } from "./profile-login.mjs";
 
 const SWIFTSHADER_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 
@@ -43,6 +46,8 @@ const contextOptions = (options) => ({
 /** Opens a browser context: persistent when a profile dir is given, so a manual sign-in survives restarts. */
 export const openContext = async (options) => {
   if (options.profileDir) {
+    // A second Chrome on a held profile hands off to the first and Playwright fails obscurely; say why instead.
+    assertProfileFree(options.profileDir);
     const context = await chromium.launchPersistentContext(options.profileDir, { ...launchOptions(options), ...contextOptions(options) });
     return { context, close: () => context.close() };
   }
@@ -166,13 +171,4 @@ export const startCamera = async (options, log = console.log) => {
     },
     takeErrors: () => errors.splice(0)
   };
-};
-
-/** Headed sign-in for a persistent profile: the owner logs in by hand, then closes the window. */
-export const interactiveLogin = async (options, log = console.log) => {
-  const { context } = await openContext({ ...options, headed: true });
-  const page = context.pages()[0] ?? (await context.newPage());
-  await page.goto(options.url);
-  log("Sign in with the fog-admin account in the window that opened, then close the window.");
-  await new Promise((resolve) => context.on("close", resolve));
 };
