@@ -43,7 +43,7 @@ const byDistance = (a: MarchAttackOrigin, b: MarchAttackOrigin): number => a.dis
  */
 export const marchAttackOptions = (state: MarchAttackState, target: { x: number; y: number }, nowMs = Date.now()): MarchAttackOptions => {
   let flagCount = 0;
-  for (const tile of state.tiles.values()) if (tile.ownerId === state.me && tile.muster?.ownerId === state.me) flagCount += 1;
+  for (const tile of state.tiles.values()) if (tile.muster?.ownerId === state.me) flagCount += 1;
   const canRaiseFlag = flagCount < state.musterFlagLimit;
   const flags: MarchAttackOrigin[] = [];
   let newFlag: MarchAttackOrigin | undefined;

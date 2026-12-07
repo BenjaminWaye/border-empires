@@ -21,6 +21,7 @@ import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-sh
 import { fittedCapLevelField } from "./runtime-muster-cap-upgrade-command.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
 import { rejectIfMusterBesieged } from "./muster-siege-guard/muster-siege-guard.js";
+import { isSimulationMusterGround } from "./muster-allied-ground/muster-allied-ground.js";
 
 function rejectCommand(
   context: RuntimeStructureCommandContext,
@@ -82,8 +83,13 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
   }
   const targetKey = simulationTileKey(payload.x, payload.y);
   const target = context.tiles.get(targetKey);
-  if (!target || target.ownerId !== command.playerId || target.terrain !== "LAND") {
-    rejectCommand(context, command, "MUSTER_INVALID", "owned LAND tile required to muster");
+  if (!target || !isSimulationMusterGround(context.tiles, actor, target)) {
+    rejectCommand(context, command, "MUSTER_INVALID", "your land, or an ally's land connected to yours, required to muster");
+    return;
+  }
+  // An ally's flag on this tile (or yours on an ally's) belongs to its raiser alone.
+  if (target.muster && target.muster.ownerId !== command.playerId) {
+    rejectCommand(context, command, "MUSTER_INVALID", "another House's muster flag already stands here");
     return;
   }
   if (payload.mode !== "HOLD" && target.muster && rejectIfMusterBesieged(context.locksByTile, command, targetKey, (c, code, message) => rejectCommand(context, c, code, message))) return;
@@ -179,8 +185,8 @@ export function handleClearMusterCommand(context: RuntimeStructureCommandContext
   }
   const targetKey = simulationTileKey(payload.x, payload.y);
   const target = context.tiles.get(targetKey);
-  if (!target || target.ownerId !== command.playerId || !target.muster) {
-    rejectCommand(context, command, "MUSTER_INVALID", "no muster on owned tile");
+  if (!target || target.muster?.ownerId !== command.playerId) {
+    rejectCommand(context, command, "MUSTER_INVALID", "no muster flag of yours on this tile");
     return;
   }
   if (rejectIfMusterBesieged(context.locksByTile, command, targetKey, (c, code, message) => rejectCommand(context, c, code, message))) return;

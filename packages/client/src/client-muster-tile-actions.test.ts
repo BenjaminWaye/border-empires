@@ -210,3 +210,48 @@ describe("dispatchMusterTileAction muster_advance", () => {
   });
 });
 
+
+describe("buildMusterActions on an ally's land", () => {
+  const state = (tiles: Tile[], allies: string[]) => ({
+    me: "me", allies, authEmail: "ally@example.com", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(),
+    pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], bridgeDebugSeasonId: "season-1",
+    tiles: new Map(tiles.map((tile) => [`${tile.x},${tile.y}`, tile]))
+  });
+  const unlock = async (): Promise<void> => {
+    stubWindowStorage();
+    const { markMusterUnlocked } = await import("./client-muster-unlock/client-muster-unlock-storage.js");
+    markMusterUnlocked("ally@example.com", "season-1");
+  };
+
+  it("offers Stage Muster on allied land connected to the player's own", async () => {
+    await unlock();
+    const mine = ownTile({ x: 3, y: 3 });
+    const bridge = ownTile({ x: 4, y: 3, ownerId: "ally" });
+    const target = ownTile({ x: 5, y: 4, ownerId: "ally" });
+    expect(buildMusterActions(target, state([mine, bridge, target], ["ally"])).map((a) => a.id)).toEqual(["muster_hold"]);
+  });
+
+  it("offers nothing on allied land cut off from the player's own", async () => {
+    await unlock();
+    const mine = ownTile({ x: 3, y: 3 });
+    const target = ownTile({ x: 6, y: 3, ownerId: "ally" });
+    expect(buildMusterActions(target, state([mine, { x: 4, y: 3, terrain: "SEA" }, target], ["ally"]))).toEqual([]);
+  });
+
+  it("offers nothing on a connected tile of a player who is not an ally", async () => {
+    await unlock();
+    const mine = ownTile({ x: 3, y: 3 });
+    const target = ownTile({ x: 4, y: 3, ownerId: "rival" });
+    expect(buildMusterActions(target, state([mine, target], []))).toEqual([]);
+  });
+
+  it("shows the player's own flag controls on allied land, but not the ally's flag on the player's land", async () => {
+    await unlock();
+    const flag = { ownerId: "me", amount: 10, mode: "HOLD" as const, updatedAt: 0 };
+    const mine = ownTile({ x: 3, y: 3, muster: { ...flag, ownerId: "ally" } });
+    const allied = ownTile({ x: 4, y: 3, ownerId: "ally", muster: flag });
+    const s = state([mine, allied], ["ally"]);
+    expect(buildMusterActions(allied, s).map((a) => a.id)).toContain("muster_clear");
+    expect(buildMusterActions(mine, s)).toEqual([]);
+  });
+});

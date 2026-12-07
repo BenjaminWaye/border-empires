@@ -3,7 +3,7 @@ import { chebyshevDistanceSimple, coordsInChebyshevRadius } from "../territory-a
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
-import { ADVANCE_MAX_RANGE_TILES, isNearerAdvanceCandidate, type AdvanceCandidate } from "./muster-auto-fire-shared.js";
+import { ADVANCE_MAX_RANGE_TILES, isNearerAdvanceCandidate, musterWalkFilter, type AdvanceCandidate } from "./muster-auto-fire-shared.js";
 
 /**
  * ADVANCE's candidate scan, split out of runtime-muster-tick.ts: a BFS through
@@ -32,6 +32,7 @@ export const scanAdvanceCandidates = (
   // Uses a head pointer instead of shift() to keep dequeue O(1).
   const bridgeLinksByKey = input.aetherBridgeNeighborKeysForPlayer(playerId);
   const actor = input.players.get(playerId);
+  const walkable = musterWalkFilter(musterTile, playerId, actor);
   const visited = new Set<string>([originKey]);
   const depthByKey = new Map<string, number>([[originKey, 0]]);
   const queue: DomainTileState[] = [musterTile];
@@ -75,7 +76,7 @@ export const scanAdvanceCandidates = (
       if (!neighbor || neighbor.terrain !== "LAND") continue;
       const nKey = simulationTileKey(x, y);
 
-      if (neighbor.ownerId === playerId) {
+      if (walkable(neighbor)) {
         // Bound the traversal, not just the result. ADVANCE_MAX_RANGE_TILES
         // was previously only a filter on candidates (below, and at the
         // `best.hops >` check after the loop), so the walk itself still
@@ -95,6 +96,8 @@ export const scanAdvanceCandidates = (
           queue.push(neighbor);
         }
       } else if (
+        // Allied ground (a flag on an ally's land) is walked, never launched from.
+        current.ownerId === playerId &&
         neighbor.ownerId &&
         (neighbor.ownershipState === "FRONTIER" || neighbor.ownershipState === "SETTLED" || neighbor.ownershipState === "BARBARIAN") &&
         // An ally's or truced player's tile is not a target: the attack would

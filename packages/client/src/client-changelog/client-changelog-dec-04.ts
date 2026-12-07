@@ -447,5 +447,16 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Explore bar stays off your menus",
     why: "While planning a scout flight, the Explore bar sat on top of Settings and other menus and covered their buttons.",
     changes: ["The Explore bar steps aside while a menu or panel is open and comes back, plan intact, when you close it"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796681194167,
+    title: "Raise muster flags on your ally's land",
+    why: "You could only stage troops on your own tiles, even where an ally's land was the front.",
+    changes: [
+      "Tap an ally's tile that connects to your land, directly or through more of your allies' land, to Stage Muster there",
+      "Attacks and claims from that flag still launch from your own tiles; Advance and March walk through allied land to reach them",
+      "Only you can change or clear your flag; if the alliance ends or the link to your land is cut, the flag clears and its troops return to your pool"
+    ]
   }
 ];

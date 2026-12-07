@@ -13,6 +13,7 @@ import { creditManpower } from "../runtime-manpower-ceiling.js";
 import { aiFlagHasTargetInReach } from "./muster-ai-disband.js";
 import { runtimeLogInfo } from "../runtime-log/runtime-log.js";
 import type { CombatLockTileReader } from "../combat-lock-index/combat-lock-index.js";
+import { isSimulationMusterGround } from "../muster-allied-ground/muster-allied-ground.js";
 
 export type { MusterAdvanceCooldowns } from "./muster-auto-fire-shared.js";
 export type { Position } from "./muster-depot-speed.js";
@@ -239,12 +240,16 @@ export const tickMuster = (input: MusterTickInput): void => {
       // see muster-ai-disband.ts), refunding the manpower to the pool.
       const stale = tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS;
       const warOver = !stale && player.isAi === true && !aiFlagHasTargetInReach(input, tile, playerId);
-      if (stale || warOver) {
+      // A flag on an ally's land stays only while that land is still an ally's
+      // and still connected to the flag owner's own (muster-allied-ground.ts).
+      const offAlliedGround = !stale && !warOver && tile.ownerId !== playerId && !isSimulationMusterGround(input.tiles, player, tile);
+      if (stale || warOver || offAlliedGround) {
         creditManpower(player, tile.muster.amount, input.playerManpowerCap(player));
         const clearedTile: DomainTileState = { ...tile, muster: undefined };
         input.replaceTileState(tileKey, clearedTile);
         batchDeltas.push({ ...input.tileDeltaFromState(clearedTile), musterJson: "" });
         clearedBroadcastDeltas.push({ x: clearedTile.x, y: clearedTile.y, ownerId: clearedTile.ownerId, ownershipState: clearedTile.ownershipState, musterJson: "" });
+        if (offAlliedGround) runtimeLogInfo({ playerId, tileKey, refunded: tile.muster.amount }, "[muster] cleared flag no longer on connected allied ground");
         if (warOver) runtimeLogInfo({ playerId, tileKey, refunded: tile.muster.amount }, "[muster] disbanded AI flag with nothing left to attack in reach");
         continue;
       }
