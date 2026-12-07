@@ -9,6 +9,13 @@
 /** The audience of a signed cosmetic instruction; a galaxy credit or membership ticket never passes for one. */
 export const HOSTED_COSMETIC_GRANT_AUDIENCE = "cosmetic-grant";
 
+/**
+ * The main gateway's route for signed instructions. Never under /hosting/: on a
+ * server that runs the hosting service, Caddy sends every /hosting/* request to
+ * it (deploy/Caddyfile), so the hosting service would post to itself.
+ */
+export const HOSTED_COSMETIC_GRANT_PATH = "/cosmetic-grants";
+
 export type CosmeticGrantInstruction = {
   action: "grant" | "revoke";
   accountUid: string;

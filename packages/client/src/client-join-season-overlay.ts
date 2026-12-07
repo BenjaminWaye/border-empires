@@ -2,7 +2,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { FeedType, FeedSeverity } from "./client-types.js";
 import { renderSeasonLobbyPanelHtml, bindSeasonLobbyPanel } from "./client-season-lobby-panel.js";
 import { joinClosedHtml, lateJoinFacts, lateJoinWarningHtml, leaderTilesFrom, waitButtonHtml } from "./client-join-season-late-join/client-join-season-late-join.js";
-import { sectorListHtml } from "./client-sector-list/client-sector-list.js";
+import { publicSectorFull, sectorListHtml } from "./client-sector-list/client-sector-list.js";
 import { syncJoinSeasonReopenButton } from "./client-join-season-reopen/client-join-season-reopen.js";
 import { syncLandingWaitNotice } from "./client-landing-wait/client-landing-wait.js";
 import { landlessCauseText } from "./client-respawn-notice/client-empire-fell-message.js";
@@ -371,13 +371,15 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
   const sectorRows = state.sectorListRows ?? [];
   // Two or more sectors to choose from: the Sector Map, with this card as this sector's (client-sector-map/).
   const mapMode = !state.joinSeasonPending && sectorMapShown(sectorRows);
-  const listHtml = mapMode ? "" : sectorListHtml(sectorRows, canFundSectors());
+  // Funding is offered here only once the public sector is full, waiting or not (owner, 2026-12-07).
+  const canFund = canFundSectors() && publicSectorFull(sectorRows);
+  const listHtml = mapMode ? "" : sectorListHtml(sectorRows, canFund, true);
   const paint = (html: string): void => {
     if (!mapMode) {
       overlayEl.innerHTML = html;
       return;
     }
-    renderSectorMapJoin({ overlayEl, rows: sectorRows, state, hereCardHtml: html, canFund: canFundSectors(), renderHud, storage: safeSessionStorage() });
+    renderSectorMapJoin({ overlayEl, rows: sectorRows, state, hereCardHtml: html, canFund, renderHud, storage: safeSessionStorage() });
   };
   if (state.joinSeasonClosedMessage) {
     paint(joinClosedHtml(state.joinSeasonClosedMessage, listHtml));
@@ -391,7 +393,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     const emailStatus = waitingEmailStatus({ authIsGuest: state.authIsGuest, authEmail: state.authEmail, seasonStartEmailOn: getEmailNotificationPrefs().seasonStart });
     paint(joinWaitingHtml({
       emailHtml: waitingEmailHtml(emailStatus, state.authEmail),
-      sectorListHtml: mapMode ? "" : sectorListHtml(sectorRows, canFundSectors(), true),
+      sectorListHtml: mapMode ? "" : sectorListHtml(sectorRows, canFund, true),
       sectorsTab: !mapMode,
       standingsHtml: state.leaderboard.overall.length > 0
         ? standingsLedger(state.leaderboard, state.playerColors, state.leaderboard.selfOverall?.id || state.me || undefined, undefined, "Current Standings")

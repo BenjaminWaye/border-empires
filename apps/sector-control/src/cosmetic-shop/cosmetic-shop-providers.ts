@@ -4,6 +4,7 @@
 // (apps/realtime-gateway/src/account-cosmetics).
 import {
   HOSTED_COSMETIC_GRANT_AUDIENCE,
+  HOSTED_COSMETIC_GRANT_PATH,
   HOSTED_SECTOR_TICKET_ALGORITHM,
   HOSTED_SECTOR_TICKET_ISSUER,
   type CosmeticGrantInstruction,
@@ -51,7 +52,7 @@ export const createCosmeticGrantSigner = (privateKeyPem: string, now: () => numb
 type GatewayFetch = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 
 /**
- * Posts signed instructions to the main gateway's POST /hosting/cosmetic-grants
+ * Posts signed instructions to the main gateway's POST /cosmetic-grants
  * (realtime-gateway account-cosmetics/hosted-cosmetic-grant-route.ts). The
  * buyer is named by uid; the gateway finds its own player id for it.
  */
@@ -60,7 +61,7 @@ export const createGatewayCosmeticGrants = (deps: {
   sign: (instruction: CosmeticGrantInstruction) => Promise<string>;
   fetchImpl?: GatewayFetch;
 }): CosmeticGrantGateway => {
-  const url = `${deps.gatewayUrl.replace(/\/+$/, "")}/hosting/cosmetic-grants`;
+  const url = `${deps.gatewayUrl.replace(/\/+$/, "")}${HOSTED_COSMETIC_GRANT_PATH}`;
   const fetchImpl: GatewayFetch = deps.fetchImpl ?? ((target, init) => fetch(target, { ...init, signal: AbortSignal.timeout(10_000), redirect: "error" }));
   const send = async (instruction: CosmeticGrantInstruction): Promise<void> => {
     const response = await fetchImpl(url, {

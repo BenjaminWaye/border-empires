@@ -44,7 +44,7 @@ export const SECTOR_LIST_REFRESH_MS = 60_000;
 const fetchBoard = async (origin: string | undefined, fetchImpl: typeof fetch): Promise<SectorBoard | undefined> =>
   origin ? fetchBoardAt(`${origin}/sector/board`, fetchImpl) : undefined;
 
-// A server that accepts the connection and never answers must not hold up the list (the in-game Sectors button waits on it).
+// A server that accepts the connection and never answers must not hold up the list (the Sector Map waits on it).
 export const SECTOR_BOARD_TIMEOUT_MS = 8_000;
 
 const timeoutSignal = (): AbortSignal | undefined =>
