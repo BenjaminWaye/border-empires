@@ -64,7 +64,7 @@ export const musterStatusText = (
   // hold (a high-tier fort) -- say so instead of silently attacking
   // elsewhere.
   return skipped
-    ? `${status} Skipping (${skipped.x}, ${skipped.y}): needs ${Math.ceil(skipped.required)} manpower, more than this flag can hold — use Expand Capacity.`
+    ? `${status} Skipping (${skipped.x}, ${skipped.y}): needs ${Math.ceil(skipped.required)} manpower, more than this flag can hold — use Grow Flag.`
     : status;
 };
 

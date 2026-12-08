@@ -151,6 +151,7 @@ const paintBar = (): void => {
   if (dock.panel === "status" && !(view.statusText && view.statusHelpText)) dock.panel = undefined;
   // A tile view whose tab the tile no longer has (the flag was cleared) closes too.
   if (isTileViewPanel(dock.panel) && !view.tabs.includes(dock.panel)) dock.panel = undefined;
+  if (dock.panel === "flag" && !view.actions.some((a) => a.flagMenu)) dock.panel = undefined;
   const tile = dock.state.tiles.get(dock.state.tileActionMenu.currentTileKey);
   const state = dock.state;
   // Your muster flag's size leads: it is why you tapped the flag.
