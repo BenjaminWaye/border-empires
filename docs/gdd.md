@@ -180,7 +180,10 @@ self-contained and fair.
   the same map switches sectors in game. A House left behind stays and plays
   on. *Changed 2026-12-07 (owner):* in game the map is Space View zoomed
   out, so only Dukes (who hold a Planet) reach it there; the settings
-  button is gone. With only one contest running, there is no map and the player goes
+  button is gone. *Changed 2026-12-08 (owner):* a player without a Planet
+  who is in a running hosted sector as well as the public one gets a galaxy
+  button that opens the map, to switch between them; and the strategic map
+  says that zooming out further leads to it. With only one contest running, there is no map and the player goes
   straight into it. In the fiction a funded sector is an ordinary Sector
   campaign: paying is how Houses make the Court open more of them. Its
   backers may keep it private: then it shows only to its members and its
