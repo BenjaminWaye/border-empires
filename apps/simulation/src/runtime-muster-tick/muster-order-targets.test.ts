@@ -94,16 +94,27 @@ describe("flag orders", () => {
     expect(east?.ownerId).toBe("player-2");
   });
 
-  it("Take towns with no enemy town in sight attacks nothing", async () => {
+  // Owner feedback 2026-12-08: towns are rarely in sight from the border, so a Take towns flag that
+  // only waited for one did nothing. With none in sight it digs into the House's land to find one:
+  // west (47,50) has player-2 land behind it, east (51,50) is a lone tile, so west goes first.
+  it("Take towns with no enemy town in sight digs into the House's land, deepest tile first", async () => {
     const { west, east, muster } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }));
-    expect(west?.ownerId).toBe("player-2");
+    expect(west?.ownerId).toBe("player-1");
     expect(east?.ownerId).toBe("player-2");
-    expect(muster.noTargetInRange).toBe(true);
+    expect(muster.noTargetInRange).toBeFalsy();
   });
 
-  it("Take towns ignores a town hidden in the fog", async () => {
-    const { west } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, { town: true, hiddenTown: true }));
-    expect(west?.ownerId).toBe("player-2");
+  it("Take towns digging for a town keeps to one House, so it never opens a second war", async () => {
+    // West is player-3's, east player-2's; enough manpower for both, but only one House is dug into.
+    const { west, east } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, { westOwner: "player-3", amount: 150 }));
+    expect([west?.ownerId === "player-1", east?.ownerId === "player-1"].filter(Boolean)).toHaveLength(1);
+  });
+
+  it("Take towns ignores a town hidden in the fog, and digs for it instead of heading for it", async () => {
+    // The hidden town is player-2's like the rest, so the dig still picks the deepest tile, (47,50).
+    const { west, east } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, { town: true, hiddenTown: true }));
+    expect(west?.ownerId).toBe("player-1");
+    expect(east?.ownerId).toBe("player-2");
   });
 
   it("Inflict losses attacks only the named House", async () => {
@@ -116,6 +127,30 @@ describe("flag orders", () => {
     const { west, east } = await run(scenario({ mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "player-3" }));
     expect(west?.ownerId).toBe("player-2");
     expect(east?.ownerId).toBe("player-2");
+  });
+
+  // Owner feedback 2026-12-08: an Inflict losses flag whose House didn't touch its border sat on "No
+  // target within range". It now expands across neutral land toward that House's land in sight.
+  it("Inflict losses closes the distance toward the named House across neutral land", async () => {
+    const tiles: SeedTileInput[] = [
+      { x: 50, y: 60, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", muster: { ownerId: "player-1", amount: 100, updatedAt: 1_000, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "player-3" } },
+      { x: 51, y: 60, terrain: "LAND" },
+      { x: 52, y: 60, terrain: "LAND", ownerId: "player-3", ownershipState: "FRONTIER" },
+      // A lookout beside player-3's tile so the player can see it.
+      { x: 53, y: 61, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
+      // player-2's land just as close, which the order must not head for.
+      { x: 49, y: 60, terrain: "LAND" },
+      { x: 48, y: 60, terrain: "LAND", ownerId: "player-2", ownershipState: "FRONTIER" }
+    ];
+    const runtime = new SimulationRuntime({
+      now: () => 1_000,
+      initialPlayers: new Map([["player-1", makePlayer("player-1")], ["player-2", makePlayer("player-2")], ["player-3", makePlayer("player-3")]]),
+      initialState: { tiles: [afcModuleFixtureTile("player-1"), ...tiles], activeLocks: [] }
+    });
+    await run(runtime);
+    const after = runtime.exportState().tiles;
+    expect(after.find((t) => t.x === 51 && t.y === 60)?.ownerId).toBe("player-1");
+    expect(after.find((t) => t.x === 49 && t.y === 60)?.ownerId).toBeUndefined();
   });
 
   it("Hold the border retakes enemy frontier within its reach, but never settled land", async () => {

@@ -160,7 +160,9 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       // nearest such tile -- the next search then attacks it. Skipped while a
       // reachable target is merely unaffordable (saving up): expanding costs manpower too,
       // and the status line should say that the flag needs more.
-      const hostile = !waiting && (order?.approach ?? true) ? nearestHostileWithinSteps(input, musterTile, playerId) : undefined;
+      // Standing orders close the distance only toward what they go after (OrderTargeting.approach).
+      const approachable = order ? order.approach : () => true;
+      const hostile = !waiting && approachable ? nearestHostileWithinSteps(input, musterTile, playerId, approachable) : undefined;
       if (hostile) {
         if (maybeMarchFire(input, musterTile, playerId, { target: { x: hostile.x, y: hostile.y }, expandOnly: true })) {
           markAdvanceClearing(input, originKey, playerId);

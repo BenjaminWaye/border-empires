@@ -87,14 +87,14 @@ export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeRea
   {
     id: "towns",
     name: "Take towns",
-    line: `Pushes toward the nearest enemy town you can see within ${MUSTER_ADVANCE_RANGE_STEPS} steps, then holds.`,
+    line: "Pushes toward the nearest enemy town in sight. With none in sight, digs into the nearest House's land to find one.",
     attacks: true,
     disabledReason: input.siegeReason
   },
   {
     id: "losses",
     name: "Inflict losses",
-    line: "Hits one House's muster flags, relay beacons and supply lines first, then its nearest land.",
+    line: "Hits one House's muster flags, relay beacons and supply lines first, digging into its land to find them.",
     attacks: true,
     disabledReason: input.siegeReason ?? ((input.houses?.length ?? 0) === 0 ? "No rival House's land in reach" : undefined)
   }
