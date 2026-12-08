@@ -2,6 +2,7 @@
 // decision, your muster flags, and everything on a timer. Rows carry tile coordinates; clicking one centres
 // the map there (wired by the controller).
 
+import { musterOrderName } from "../client-muster-orders/client-muster-order-name.js";
 import { musterFillGoal, musterFillText, musterHeldByOrders, musterStatusText, type ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
 import type { DevelopmentSlotOccupant } from "../client-development-panel/client-development-html.js";
 import { DEV_SLOTS_HINT } from "./client-hud-v2-hints.js";
@@ -51,7 +52,6 @@ export const captureIsBattle = (capture: { actionType?: "EXPAND" | "ATTACK"; com
 /** Caps each group so a busy empire never pushes the tracker off screen. */
 export const TRACKER_GROUP_CAP = 4;
 
-const MODE_LABEL: Record<ManpowerPanelMusterFlag["mode"], string> = { HOLD: "Hold", ADVANCE: "Advance", MARCH: "March" };
 
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -185,7 +185,7 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
       const cap = f.cap ?? input.flagCap;
       const goal = musterFillGoal({ cap, strike: f.strike }) ?? cap;
       const pct = goal > 0 ? Math.min(100, Math.round((f.amount / goal) * 100)) : 0;
-      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${MODE_LABEL[f.mode]}</b><span class="hud-v2-tracker-amt">${esc(musterFillText({ amount: f.amount, cap, strike: f.strike }))}</span></span><span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span><span class="hud-v2-tracker-sub">${esc(musterStatusText(f, input.nowMs))}</span></button>`;
+      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(musterFillText({ amount: f.amount, cap, strike: f.strike }))}</span></span><span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span><span class="hud-v2-tracker-sub">${esc(musterStatusText(f, input.nowMs))}</span></button>`;
     }));
   }
   if (input.waypoints.length > 0) parts.push(waypointsHtml(input.waypoints));

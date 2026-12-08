@@ -20,6 +20,12 @@ describe("musterStatusText unfundable target", () => {
     expect(musterStatusText({ ...flag, mode: "HOLD" })).toBe("Holding 30 manpower at (5, 6).");
   });
 
+  // UI review: a Take towns flag read "Advancing 30 manpower — scouting for a target".
+  it("says what a flag on Take towns or Inflict losses is after", () => {
+    expect(musterStatusText({ ...flag, focus: "TOWNS" })).toBe("Pushing toward enemy towns with 30 manpower.");
+    expect(musterStatusText({ ...flag, focus: "LOSSES" })).toBe("Hunting its target House with 30 manpower.");
+  });
+
   it("is unchanged when nothing is being skipped", () => {
     expect(musterStatusText({ ...flag, inFlight: true, fightX: 9, fightY: 9 })).toBe("Fighting at (9, 9).");
   });

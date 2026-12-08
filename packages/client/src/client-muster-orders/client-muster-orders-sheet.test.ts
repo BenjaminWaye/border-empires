@@ -21,8 +21,12 @@ describe("muster Orders sheet", () => {
     showMusterOrdersSheet({ x: 3, y: 4, mode: "MARCH", status: "", onConfirm });
     const go = document.querySelector<HTMLButtonElement>("[data-muster-order-go]")!;
     expect(go.disabled).toBe(true);
+    // UI review: the disabled button looked like Set orders; it now says what it waits for.
+    expect(go.textContent).toBe("Pick an order");
     go.click();
     expect(onConfirm).not.toHaveBeenCalled();
+    click('[data-muster-order="stay"]');
+    expect(go.textContent).toBe("Set orders");
   });
 
   it("leaves a besieged advancing flag's order unselected rather than switching it to Hold", () => {

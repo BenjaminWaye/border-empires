@@ -87,6 +87,18 @@ describe("tracker", () => {
     expect(trackerHtml({ ...base, flags })).not.toContain("Needs you");
   });
 
+  // UI review of the flag-orders PR: a Take towns flag's row read "Advance".
+  it("names each flag's order in its row", () => {
+    const html = trackerHtml({ ...base, flags: [
+      { x: 1, y: 1, amount: 30, mode: "ADVANCE" as const, focus: "TOWNS" as const },
+      { x: 2, y: 2, amount: 30, mode: "HOLD" as const, focus: "BORDER" as const },
+      { x: 3, y: 3, amount: 30, mode: "HOLD" as const }
+    ] });
+    expect(html).toContain("<b>Take towns</b>");
+    expect(html).toContain("<b>Hold border</b>");
+    expect(html).toContain("<b>Stay</b>");
+  });
+
   // Regression (round 2, pt-oldphone): a march with no land route fell back to Hold and nothing said so.
   it("lists a flag whose march stopped for want of a route", () => {
     const needs = trackerNeeds({ ...base, flags: [{ x: 407, y: 307, amount: 519, mode: "HOLD", marchStopped: { x: 410, y: 300, at: 0 } }] });

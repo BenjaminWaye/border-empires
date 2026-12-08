@@ -199,7 +199,11 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
     if (effort) effort.hidden = !attacks;
     const effortLine = preset ? describeAdvanceEffort(preset) : `Keeps its current ${options.commitManpower} MP per attack.`;
     if (info) info.textContent = attacks ? [effortLine, options.attackNote].filter(Boolean).join(" ") : "";
-    if (goButton) goButton.disabled = order === undefined || (order === "losses" && !houseId);
+    const waitingFor = order === undefined ? "Pick an order" : order === "losses" && !houseId ? "Pick a House" : undefined;
+    if (goButton) {
+      goButton.disabled = waitingFor !== undefined;
+      goButton.textContent = waitingFor ?? "Set orders";
+    }
   };
   const teardown = (): void => {
     document.removeEventListener("keydown", onKey);

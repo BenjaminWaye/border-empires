@@ -124,6 +124,9 @@ const musterBaseStatusText = (
   if (flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) {
     return `Marching toward (${flag.targetX}, ${flag.targetY}).`;
   }
+  // A flag on Take towns / Inflict losses says what it is after, not "scouting for a target".
+  if (flag.focus === "TOWNS") return `Pushing toward enemy towns with ${Math.floor(flag.amount)} manpower.`;
+  if (flag.focus === "LOSSES") return `Hunting its target House with ${Math.floor(flag.amount)} manpower.`;
   if (flag.clearing) return `Clearing the area — ${Math.floor(flag.amount)} manpower staged.`;
   return `Advancing ${Math.floor(flag.amount)} manpower — scouting for a target.`;
 };

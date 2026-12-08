@@ -11,6 +11,7 @@ import { announceDiscoveryTipForState } from "./client-onboarding-ui-gate/client
 import { musterFillCeiling, predictedMusterAmount } from "./client-muster-prediction/client-muster-prediction.js";
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
 import { showMusterOrdersSheet, type MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
+import { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
 import { sendMusterOrders } from "./client-muster-orders/client-muster-orders-send.js";
 import { housesInFlagReach } from "./client-muster-orders/client-muster-order-houses.js";
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
@@ -57,11 +58,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
   });
 };
 
-/** The order a flag is following, as the bar and the Orders sheet name it. */
-export const musterOrderName = (mode: NonNullable<Tile["muster"]>["mode"], focus?: NonNullable<Tile["muster"]>["focus"]): string =>
-  mode === "MARCH" ? "March"
-    : mode === "HOLD" ? (focus === "BORDER" ? "Hold border" : "Stay")
-    : focus === "TOWNS" ? "Take towns" : focus === "LOSSES" ? "Inflict losses" : "Advance";
+export { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
 
 /** An ally's flag raised on your land: you may send it home (its troops return to that ally). */
 const allyFlagSendHomeAction = (tile: Tile): TileActionDef => ({
