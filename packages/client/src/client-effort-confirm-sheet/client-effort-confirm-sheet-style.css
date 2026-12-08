@@ -237,3 +237,5 @@
 @media (max-width: 480px) {
   .muster-order-confirm { left: 12px; right: 12px; bottom: 12px; width: auto; transform: none; }
 }
+/* On the phone HUD the bar stands above the tab bar, which stays usable while the order is previewed. */
+body.hud-v2-compact .muster-order-confirm { bottom: calc(var(--v2c-bottom) + 8px); }

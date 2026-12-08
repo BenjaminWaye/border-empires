@@ -38,9 +38,9 @@ export const FLAG_ORDERS_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "Orders now has a confirm step: Preview on map rings what the order will go after, says what it is, and waits for Confirm orders",
       "Select your flag to see what its orders are going after",
-      "Take towns with no town in sight digs into one enemy House's land to find one, and keeps to that House",
+      "Take towns with no town in sight digs into one enemy House's land to find one, and keeps to that House once it has taken some of its land",
       "Inflict losses digs into its House's land to find its flags and beacons, and crosses open land to reach that House",
-      "Launch Attack that raises a new flag asks what the flag does next: Stay, Hold border, Clear nearby, Take towns or Inflict losses on that House"
+      "When the Launch Attack sheet raises a new flag, it also asks what the flag does next: Stay, Hold border, Clear nearby, Take towns or Inflict losses on that House"
     ]
   }
 ];

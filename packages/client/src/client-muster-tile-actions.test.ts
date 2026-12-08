@@ -266,6 +266,8 @@ describe("dispatchMusterTileAction muster_orders", () => {
     state.tiles.set("3,3", (({ muster: _gone, ...rest }) => rest)(flag));
     confirms[0]!.onConfirm();
     expect(sendGameMessage).not.toHaveBeenCalled();
+    // The dead flag's rings don't stay on the map.
+    expect(state.orderPreview?.tiles ?? []).toEqual([]);
   });
 
   // Owner feedback 2026-12-08: "I expected to see a preview of the orders effect on the map. It should
@@ -274,7 +276,8 @@ describe("dispatchMusterTileAction muster_orders", () => {
     const { state, orders, confirms, deps, flag, sendGameMessage } = setup();
     state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "FRONTIER" });
     dispatchMusterTileAction("muster_orders", flag, deps);
-    expect(orders[0]!.goLabel).toBe("Preview on map");
+    expect(orders[0]!.goLabel?.("towns")).toBe("Preview on map");
+    expect(orders[0]!.goLabel?.("stay")).toBe("Set orders");
     orders[0]!.onConfirm({ order: "advance", commitManpower: MUSTER_ATTACK_COST, houseId: undefined, spendCap: 0 });
     expect(sendGameMessage).not.toHaveBeenCalled();
     expect(confirms).toHaveLength(1);

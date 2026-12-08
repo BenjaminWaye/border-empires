@@ -238,7 +238,8 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
       onAttackOrderSent: announceFirstMuster,
       showSupplyTradeSheet: deps.showSupplyTradeSheet,
       showOrdersSheet: deps.showOrdersSheet,
-      showOrderConfirm: deps.showOrderConfirm
+      showOrderConfirm: deps.showOrderConfirm,
+      renderHud: deps.renderHud
     });
     return true;
   }

@@ -11,7 +11,8 @@ import { showMusterOrdersSheet, type MusterOrderChoiceMade, type MusterOrdersShe
 import { sendMusterOrders } from "./client-muster-orders-send.js";
 import { housesInFlagReach } from "./client-muster-order-houses.js";
 import { ORDER_PREVIEW_AFTER_SET_MS, orderPreview, orderPreviewTiles, setOrderPreview } from "./client-muster-order-preview.js";
-import { showMusterOrderConfirm, type MusterOrderConfirmOptions } from "./client-muster-order-confirm.js";
+import { hideMusterOrderConfirm, showMusterOrderConfirm, type MusterOrderConfirmOptions } from "./client-muster-order-confirm.js";
+import { requestHudV2MapReveal } from "../client-hud-v2/client-hud-v2-map-reveal.js";
 
 const ORDER_TITLES: Record<MusterOrderChoiceMade["order"], string> = { stay: "Stay", hold: "Hold the border", advance: "Clear nearby", towns: "Take towns", losses: "Inflict losses" };
 
@@ -35,12 +36,15 @@ export type MusterOrdersFlowDeps = {
   showSupplyTradeSheet?: SupplyTradeSheet | undefined;
   showOrdersSheet?: ((options: MusterOrdersSheetOptions) => boolean) | undefined;
   showOrderConfirm?: ((options: MusterOrderConfirmOptions) => boolean) | undefined;
+  renderHud?: (() => void) | undefined;
 };
 
 /** Opens the Orders sheet for the flag at (x, y); `picks` reopens it with an earlier choice (Back). */
 export const openMusterOrders = (tile: Tile, x: number, y: number, deps: MusterOrdersFlowDeps, picks?: MusterOrderChoiceMade): void => {
   const muster = tile.muster;
   if (!muster) return;
+  // A confirm bar left up for another flag would send that flag's orders under this flag's rings.
+  hideMusterOrderConfirm();
   const { state } = deps;
   const now = Date.now();
   const siege = ownTileSiegeAt(state, x, y, now);
@@ -54,19 +58,24 @@ export const openMusterOrders = (tile: Tile, x: number, y: number, deps: MusterO
   const flagStillOurs = (): boolean => {
     const current = state.tiles.get(`${x},${y}`)?.muster;
     if (current && current.ownerId === state.me) return true;
+    setOrderPreview(state, []);
     deps.pushFeed(`The flag at (${x}, ${y}) is gone`, "combat", "warn");
     return false;
   };
   const send = (choice: MusterOrderChoiceMade): void => {
     if (!flagStillOurs()) return;
-    // Keep the rings a few seconds after the orders go out, so the map shows what the flag will do.
-    setOrderPreview(state, orderPreviewTiles(state, x, y, choice.order, previewHouse(choice.order, choice.houseId)), Date.now() + ORDER_PREVIEW_AFTER_SET_MS);
+    // The confirm step's rings go; they come back for a few seconds once the orders are actually sent.
+    setOrderPreview(state, []);
     sendMusterOrders(choice, x, y, houses, {
       sendGameMessage: deps.sendGameMessage,
       pushFeed: deps.pushFeed,
       // Attacking orders end supply trades with anyone in the flag's reach: confirm that first.
       confirmAttack: (proceed) => confirmSupplyTradeEnd(advanceSupplyTradeWarning(state, x, y), "Advance", proceed, deps.showSupplyTradeSheet),
-      onAttackOrderSent: deps.onAttackOrderSent
+      onAttackOrderSent: () => {
+        // Keep the rings a few seconds after the orders go out, so the map shows what the flag will do.
+        setOrderPreview(state, orderPreviewTiles(state, x, y, choice.order, previewHouse(choice.order, choice.houseId)), Date.now() + ORDER_PREVIEW_AFTER_SET_MS);
+        deps.onAttackOrderSent();
+      }
     });
   };
   const confirmStep = (choice: MusterOrderChoiceMade): void => {
@@ -78,6 +87,9 @@ export const openMusterOrders = (tile: Tile, x: number, y: number, deps: MusterO
     state.camY = y;
     state.camSubX = 0;
     state.camSubY = 0;
+    // On a phone a HUD v2 screen or side panel may be over the map: close it so the rings show.
+    requestHudV2MapReveal();
+    deps.renderHud?.();
     const shown = (deps.showOrderConfirm ?? showMusterOrderConfirm)({
       title: `${ORDER_TITLES[choice.order]}${choice.order === "losses" && choice.houseId ? ` on ${houseNameOf(choice.houseId)}` : ""} · flag (${x}, ${y})`,
       line: preview.line,
@@ -104,7 +116,7 @@ export const openMusterOrders = (tile: Tile, x: number, y: number, deps: MusterO
     spendCap: muster.spendCap,
     commitManpower: muster.commitManpower,
     ...(picks ? asFlagFields(picks) : {}),
-    goLabel: "Preview on map",
+    goLabel: (order) => (order === "stay" ? "Set orders" : "Preview on map"),
     // Ring what the picked order goes after on the map, in both renderers (client-muster-order-preview.ts).
     onPreview: (order, houseId) => setOrderPreview(state, orderPreviewTiles(state, x, y, order, previewHouse(order, houseId))),
     // Stay has no effect to show: it goes straight out. Every other order gets the confirm step.

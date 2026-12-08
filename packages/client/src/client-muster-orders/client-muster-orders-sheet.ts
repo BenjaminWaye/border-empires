@@ -56,7 +56,7 @@ export type MusterOrdersSheetOptions = MusterOrdersSheetInput & OptionalSpendLim
   onConfirm: (choice: MusterOrderChoiceMade) => void;
   onCancel?: () => void;
   /** The confirm button's label once an order is picked (default "Set orders"). */
-  goLabel?: string;
+  goLabel?: ((order: MusterOrderChoiceMade["order"]) => string) | undefined;
   /** The picked order and House on every change, and (undefined, undefined) when the sheet closes: the map preview. */
   onPreview?: (order: MusterOrderId | undefined, houseId: string | undefined) => void;
 };
@@ -206,7 +206,7 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
     const waitingFor = order === undefined ? "Pick an order" : order === "losses" && !houseId ? "Pick a House" : undefined;
     if (goButton) {
       goButton.disabled = waitingFor !== undefined;
-      goButton.textContent = waitingFor ?? options.goLabel ?? "Set orders";
+      goButton.textContent = waitingFor ?? (order ? options.goLabel?.(order) : undefined) ?? "Set orders";
     }
     options.onPreview?.(order, order === "losses" ? houseId : undefined);
   };

@@ -54,7 +54,10 @@ export const showMusterOrderConfirm = (options: MusterOrderConfirmOptions): bool
     options.onConfirm();
   };
   const onKey = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") back();
+    if (event.key !== "Escape") return;
+    // Back only: the map's own Escape (client-map-input.ts) would also cancel captures and marches.
+    event.stopPropagation();
+    back();
   };
   card.querySelector("[data-muster-order-confirm-back]")?.addEventListener("click", back);
   card.querySelector("[data-muster-order-confirm-go]")?.addEventListener("click", confirm);

@@ -47,6 +47,7 @@ const createState = () =>
     detachedAttacksByCommandId: new Map(),
     musterFlagPlanByTargetKey: new Map(),
     deferredAttackByCommand: new Map(),
+    launchFlagOrders: new Map(),
     outgoingMusterAttacksByTile: new Map(),
     revealedPredictedCombatByKey: new Map(),
     activeTruces: [],
