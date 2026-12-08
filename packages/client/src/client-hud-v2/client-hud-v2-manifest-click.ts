@@ -4,6 +4,16 @@ import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
  * Clicks on the Manifest screen: lane folds, node picks, building/ability info chips, the Reveal
  * chip's jump to the Resources lens, and Commission. Split out of client-hud-v2-screens.ts.
  */
+/**
+ * On very short screens the whole body scrolls and the picked item's card sits below the tree, so picking an item
+ * would change nothing in view: bring the card up. Taller screens keep the tree and card side by side in view.
+ */
+export const revealPickedCard = (doc: Document = document): void => {
+  const body = doc.getElementById("v2s-body");
+  if (!body || body.scrollHeight <= body.clientHeight + 1 || getComputedStyle(body).overflowY !== "auto") return;
+  doc.getElementById("v2m-detail")?.scrollIntoView({ block: "start" });
+};
+
 export const manifestClick = (deps: HudV2Deps, target: Element, rerender: () => void, closeToMap: () => void): boolean => {
   const lane = target.closest<HTMLElement>("[data-v2-manifest-lane]");
   if (lane) {
@@ -17,6 +27,7 @@ export const manifestClick = (deps: HudV2Deps, target: Element, rerender: () => 
   if (pick) {
     screen.manifestSelectedId = pick.dataset.v2ManifestSelect ?? "";
     rerender();
+    revealPickedCard();
     return true;
   }
   // Building and ability chips open the same info card the old tech panel did (it draws above screens).

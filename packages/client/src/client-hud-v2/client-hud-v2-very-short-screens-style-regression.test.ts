@@ -28,15 +28,19 @@ describe("very short screens", () => {
     expect(rule(veryShortBlock(), "body.hud-v2-compact .v2s-body")).toMatch(/overflow-y:\s*auto/);
   });
 
-  it("keeps the Manifest tree a usable height tied to the body, never a sliver", () => {
+  it("leaves the body the only vertical scroller: the tree grows and hands swipes on, never trapping them", () => {
     const tree = rule(veryShortBlock(), "body.hud-v2-compact .v2m-scroll");
-    expect(tree).toMatch(/flex:\s*none/);
-    expect(tree).toMatch(/height:\s*max\(140px,\s*calc\(100% - 36px\)\)/);
+    expect(tree).toMatch(/height:\s*auto/);
+    expect(tree).toMatch(/overflow-y:\s*hidden/);
+    expect(tree).toMatch(/overscroll-behavior:\s*auto/);
   });
 
-  it("gives the selected item's card its own height, so Commission is reachable", () => {
-    const card = rule(veryShortBlock(), "body.hud-v2-compact .v2m-detail");
+  it("gives the selected item's card its own height with Commission pinned, in landscape too", () => {
+    const block = veryShortBlock();
+    const card = rule(block, "body.hud-v2-compact .v2m-detail");
     expect(card).toMatch(/flex:\s*none/);
     expect(card).toMatch(/max-height:\s*none/);
+    expect(rule(block, "body.hud-v2-compact .v2m-detail > .v2s-btn")).toMatch(/position:\s*sticky/);
+    expect(block).not.toMatch(/orientation/);
   });
 });

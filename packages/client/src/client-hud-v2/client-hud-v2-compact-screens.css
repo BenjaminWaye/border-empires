@@ -123,14 +123,17 @@ body.hud-v2-compact .v2u-row { min-height: var(--v2c-touch); }
 }
 
 /* Very short screens (a landscape phone, or 375x420 in playtests): the screen body is a fixed box between the header
-   and the tab bar, ~110-180px tall, and could not scroll, so the Manifest tree got ~96px and the selected item's
-   card 22px: a "blank strip" with Census Office out of reach for a week (playtest Run 6, oldphone; grandparent).
-   Here the body scrolls as a whole; the tree keeps a usable height and the card takes its own, Commission pinned. */
+   and the tab bar, ~76-200px tall, and could not scroll, so the Manifest tree got ~96px and the selected item's card
+   22px: a "blank strip" with Census Office out of reach for a week (playtest Run 6, oldphone; grandparent).
+   Here the body is the one vertical scroller: the tree grows to its full height and hands vertical swipes on to the
+   body (no inner vertical scroll to trap them), the card takes its own height below it, and Commission is pinned to
+   the body's foot while the card is in view. Picking an item scrolls its card into view (client-hud-v2-manifest-click.ts). */
 @media (max-height: 520px) {
-  body.hud-v2-compact .v2s-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  body.hud-v2-compact .v2m-scroll { flex: none; height: max(140px, calc(100% - 36px)); min-height: 0; }
+  body.hud-v2-compact .v2s-body { overflow-y: auto; overscroll-behavior: contain; }
+  body.hud-v2-compact .v2m-scroll { flex: none; height: auto; min-height: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior: auto; }
   body.hud-v2-compact .v2m-legend { flex: none; }
   body.hud-v2-compact .v2m-detail { flex: none; max-height: none; overflow: visible; }
+  body.hud-v2-compact .v2m-detail > .v2s-btn { position: sticky; bottom: 0; box-shadow: 0 10px 0 rgb(15, 13, 10), 0 -8px 0 rgb(15, 13, 10); }
 }
 
 /* ---- Town: full screen, stats over the build list, actions pinned at the foot ---- */
