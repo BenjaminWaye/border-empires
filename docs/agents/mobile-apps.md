@@ -166,27 +166,43 @@ both native project identifiers together if the owner's registered ID differs.
 ## Automatic Android builds
 
 Added 2026-12-08. The `android-internal` job in `.github/workflows/deploy-prod.yml`
-runs after every successful production deploy. It builds the production web
-bundle from the commit production now runs, checks `build-environment.json`
-names the production gateway, builds a signed AAB, and publishes it to the Play
-internal testing track as "1.0 (<versionCode>) internal - main <sha>". It is a
-separate job, so an Android failure never blocks the server deploy. Promotion to
-closed testing or production stays a manual Play Console step.
+runs after every successful production deploy (it is skipped when that deploy
+fails). It builds the production web bundle from the commit production now
+runs, checks the bundle is native and names the production gateway, builds a
+signed AAB, and publishes it to the Play internal testing track as
+"1.0 (<versionCode>) internal - main <sha>". It is a separate job with a
+read-only token, so an Android failure never blocks the server deploy. Only
+internal testers get the build: promotion to closed testing or production stays
+a manual Play Console step.
+
+`workflow_run` workflows run the workflow file from the default branch
+(`develop`) against the `main` commit. If that commit predates this job (no
+`apps/mobile/scripts/android-version-code.mjs`), the job skips with a warning;
+it starts publishing once a release containing it reaches `main`.
 
 The versionCode comes from `apps/mobile/scripts/android-version-code.mjs`: whole
-minutes from 2026-01-01 UTC to the commit time (about 490 000 in December 2026),
-passed to Gradle as `-PbeVersionCode`. It grows with every later commit and is
-far above the hand uploads 1–4. A hand build must use the same script
-(`node apps/mobile/scripts/android-version-code.mjs <sha>`), never the default 5.
+minutes from 2026-01-01 UTC to the build time (about 490 000 in December 2026),
+passed to Gradle as `-PbeVersionCode`. Re-runs and rollbacks to an older commit
+therefore still get a larger code, and it is far above the hand uploads 1–4.
+A hand build must pass `-PbeVersionCode="$(node apps/mobile/scripts/android-version-code.mjs)"`;
+Gradle's default of 5 is now always rejected by Play.
 
-The job skips with a warning until these repository secrets exist:
+The job skips with a warning until these repository secrets exist. Each reaches
+only the step that uses it:
 
-- `ANDROID_UPLOAD_KEYSTORE_BASE64`: `base64 -i ~/Documents/border-empires-signing/upload.jks`
-  (alias `upload`, SHA-256 under "Apple signing setup" below).
+- `ANDROID_UPLOAD_KEYSTORE_BASE64`: on the owner's Mac,
+  `base64 -i ~/Documents/border-empires-signing/upload.jks` (macOS `base64`
+  syntax; alias `upload`, SHA-256 under "Apple signing setup" below).
 - `ANDROID_UPLOAD_KEYSTORE_PASSWORD` and `ANDROID_UPLOAD_KEY_PASSWORD`: from the
-  Keychain item "Border Empires Android upload key".
+  Keychain item "Border Empires Android upload key". It holds one password; use
+  it for both unless the key was given its own.
 - `PLAY_SERVICE_ACCOUNT_JSON`: a Google Cloud service account JSON key, invited
   in Play Console (Users and permissions) with release access to Border Empires.
+
+If the Play upload fails with "Changes cannot be sent for review automatically",
+the app has changes waiting in the Play Console publishing overview (managed
+publishing, or a pending or rejected review). Resolve them in the console, then
+re-run the job.
 
 iOS is not built by Actions: it needs a macOS runner and App Store Connect
 signing. Rebuild iOS by hand after a production release (see below).
@@ -347,7 +363,7 @@ upload key, and uploaded to closed testing. The content rating declares no
 player blocking, reporting or chat moderation for House messages; update it if
 those land.
 
-The next iOS upload needs build 4. Android versionCodes now come from the commit time (see "Automatic Android builds").
+The next iOS upload needs build 4. Android versionCodes now come from the build time (see "Automatic Android builds").
 
 ## Required before store submission
 
