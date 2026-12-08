@@ -26,6 +26,7 @@ import { campHasKnownLandRoute } from "./scout-drone-camp-land-route.js";
 import { holdScoutReport, markScoutReportSeen, unseenScoutReport } from "./scout-drone-held-report.js";
 import { createScoutChargeLedger } from "./scout-drone-charge-ledger.js";
 import { createScoutTownRefill, type ScoutTownRefill } from "./scout-drone-town-refill.js";
+import { createScoutDockedRefundGate } from "./scout-drone-docked-refund.js";
 import { parseScoutDroneExploreStops } from "./scout-drone-explore-payload.js";
 import { createScoutFindings, scoutFindingsReport, type ScoutExploredLookup, type ScoutFindings } from "./scout-drone-findings.js";
 import { createScoutDroneBorders, type ScoutBorderFlight, type ScoutDroneBorderGauge, type ScoutSighting } from "./scout-drone-borders.js";
@@ -170,8 +171,6 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
   let heldReportsResent = 0;
   let heldReportsSeen = 0;
   let heldReportsExpired = 0;
-  let dockedFlightRefunds = 0;
-  let dockedChecked = false; // the first tick after boot gives back charges of flights a restart docked
 
   const reject = (command: CommandEnvelope, code: string, message: string): void =>
     deps.emitEvent({ eventType: "COMMAND_REJECTED", commandId: command.commandId, playerId: command.playerId, code, message });
@@ -232,7 +231,9 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     if (rival) rivalAlerts.alert(active, rival, nowMs);
   };
 
+  const dockedRefund = createScoutDockedRefundGate({ refundDockedFlights: charges.refundDockedFlights, flying: (id) => flights.has(id), now: deps.now, sendTo: (id) => sendTo(id) });
   const sendTo = (playerId: string): void => {
+    dockedRefund.ensure();
     // A docked drone is sent as `flight: null` too: flights live only in memory, so after a
     // restart the client (and the gateway's replay of the last message) would otherwise keep a
     // flight that no longer exists and block Explore until its old landing time, which on a
@@ -378,6 +379,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
   return {
     campLeadFor: campLeads.campLeadFor,
     handleExplore: (command) => {
+      dockedRefund.ensure();
       const actor = deps.players().get(command.playerId);
       const stops = parseScoutDroneExploreStops(command.payloadJson, deps.worldWidth, deps.worldHeight);
       if (!actor || !stops) return reject(command, "BAD_COMMAND", "invalid explore request");
@@ -458,7 +460,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     },
     tick: (nowMs) => {
       townRefill.arm(); // booted: coverage rebuilt and explored memory restored
-      if (!dockedChecked) { dockedChecked = true; dockedFlightRefunds += charges.refundDockedFlights((id) => flights.has(id), nowMs); }
+      dockedRefund.ensure();
       for (const active of [...flights.values()]) advance(active, nowMs);
       campLeads.tick();
       rivalAlerts.prune(nowMs);
@@ -477,7 +479,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       heldReportsResent,
       heldReportsSeen,
       heldReportsExpired,
-      dockedFlightRefunds,
+      dockedFlightRefunds: dockedRefund.refundedPlayers(),
       ...borders.gauge(),
       ...campLeads.gauge(),
       ...rivalAlerts.gauge()

@@ -145,8 +145,8 @@ export type DomainPlayer = {
   scoutChargeSpends?: number[];
   /** The last scout drone landing report, until the player has seen it on some device (SCOUT_REPORT_SEEN); scout-drone-held-report.ts. */
   scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
-  /** Charges spent by the scout drone in the air now; a restart docks it, so boot refunds these (scout-drone-charge-ledger.ts). */
-  scoutFlightCharges?: number;
+  /** Spend times (Unix ms) of the scout drone in the air now; a restart docks it, so boot refunds the ones still spent (scout-drone-charge-ledger.ts). */
+  scoutFlightSpends?: number[];
   /** A human's last command or subscribe (Unix ms): the 24h passive-income inactivity window counts from it, across restarts (runtime-passive-income.ts). */
   lastActiveAt?: number;
   // Pooled resource-slot supply bump granted by activated Waystations (see

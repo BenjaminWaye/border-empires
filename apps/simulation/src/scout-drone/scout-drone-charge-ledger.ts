@@ -16,9 +16,13 @@ import {
 
 // A flight lives only in memory, so a restart docks a drone in the air with no report; its charges
 // stayed spent (playtest Run 6, pt-worldbuilder: a server update mid-flight, no result, a charge gone).
-// The charges the flight in the air spent are kept on the player too (`scoutFlightCharges`, saved with
-// it), cleared when it lands, and given back on the first tick after boot (refundDockedFlights).
-type ChargePlayer = Pick<DomainPlayer, "scoutChargeSpends" | "scoutFlightCharges">;
+// The spend times of the flight in the air are kept on the player too (`scoutFlightSpends`, saved with
+// it), cleared when it lands, and given back once after boot (refundDockedFlights). Only the times still
+// in `scoutChargeSpends` come back: a town found mid-flight already gave one back (scout-drone-town-refill.ts).
+type ChargePlayer = Pick<DomainPlayer, "scoutChargeSpends" | "scoutFlightSpends">;
+
+/** A player whose drone a restart docked, and how many charges came back. */
+export type DockedFlightRefund = { readonly playerId: string; readonly charges: number };
 
 export type ScoutChargeLedger = {
   readonly available: (playerId: string, nowMs: number) => number;
@@ -31,8 +35,8 @@ export type ScoutChargeLedger = {
   readonly refundFlight: (playerId: string, count: number, nowMs: number) => void;
   /** The drone landed: its charges were used. */
   readonly flightLanded: (playerId: string) => void;
-  /** After a restart: gives back the charges of every flight that was in the air and isn't now. Returns how many players. */
-  readonly refundDockedFlights: (flying: (playerId: string) => boolean, nowMs: number) => number;
+  /** After a restart: gives back the charges of every flight that was in the air and isn't now. */
+  readonly refundDockedFlights: (flying: (playerId: string) => boolean, nowMs: number) => DockedFlightRefund[];
   /** The wire form for a SCOUT_DRONE message: spends still refilling, server clock. */
   readonly wire: (playerId: string, nowMs: number) => ScoutDroneCharges;
 };
@@ -64,9 +68,9 @@ export const createScoutChargeLedger = (players: () => ReadonlyMap<string, Charg
       if (kept.length === 0) delete player.scoutChargeSpends;
       else player.scoutChargeSpends = kept;
   };
-  const setFlightCharges = (player: ChargePlayer, count: number): void => {
-    if (count > 0) player.scoutFlightCharges = Math.min(count, SCOUT_DRONE_MAX_CHARGES);
-    else delete player.scoutFlightCharges;
+  const setFlightSpends = (player: ChargePlayer, spends: readonly number[]): void => {
+    if (spends.length > 0) player.scoutFlightSpends = spends.slice(-SCOUT_DRONE_MAX_CHARGES);
+    else delete player.scoutFlightSpends;
   };
   return {
     available: (playerId, nowMs) => scoutChargesAvailable(wire(playerId, nowMs), nowMs),
@@ -76,27 +80,40 @@ export const createScoutChargeLedger = (players: () => ReadonlyMap<string, Charg
       const player = players().get(playerId);
       if (!player || count <= 0) return;
       spend(playerId, count, nowMs);
-      setFlightCharges(player, (player.scoutFlightCharges ?? 0) + count);
+      const added = Array.from({ length: Math.min(count, SCOUT_DRONE_MAX_CHARGES) }, () => nowMs);
+      setFlightSpends(player, [...(player.scoutFlightSpends ?? []), ...added]);
     },
     refundFlight: (playerId, count, nowMs) => {
       const player = players().get(playerId);
       if (!player || count <= 0) return;
       refund(playerId, count, nowMs);
-      setFlightCharges(player, (player.scoutFlightCharges ?? 0) - count);
+      setFlightSpends(player, (player.scoutFlightSpends ?? []).slice(0, -count));
     },
     flightLanded: (playerId) => {
       const player = players().get(playerId);
-      if (player) delete player.scoutFlightCharges;
+      if (player) delete player.scoutFlightSpends;
     },
     refundDockedFlights: (flying, nowMs) => {
-      let docked = 0;
+      const refunds: DockedFlightRefund[] = [];
       for (const [playerId, player] of players()) {
-        if (!player.scoutFlightCharges || flying(playerId)) continue;
-        refund(playerId, player.scoutFlightCharges, nowMs);
-        delete player.scoutFlightCharges;
-        docked += 1;
+        const flightSpends = player.scoutFlightSpends;
+        if (!flightSpends?.length || flying(playerId)) continue;
+        delete player.scoutFlightSpends;
+        // Each of the flight's spend times comes back once, if it is still spent and not yet refilled.
+        const kept = [...live(player, nowMs)];
+        let charges = 0;
+        for (const at of flightSpends) {
+          const index = kept.lastIndexOf(at);
+          if (index < 0) continue;
+          kept.splice(index, 1);
+          charges += 1;
+        }
+        if (charges === 0) continue;
+        if (kept.length === 0) delete player.scoutChargeSpends;
+        else player.scoutChargeSpends = kept;
+        refunds.push({ playerId, charges });
       }
-      return docked;
+      return refunds;
     },
     wire
   };
