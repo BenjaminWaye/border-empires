@@ -35,11 +35,14 @@ if [ "$HOSTING_ENABLED" = 1 ] && [ "$BE_ENV" = production ]; then
 fi
 # docker compose reads the hosting secrets as this user (deploy/compose.yml env_file):
 # an unreadable file fails every compose call, and the deploy and its rollback with it.
+# Checked only by the verbs that start containers; client publishing never reads it.
 HOSTING_SECRETS_FILE="${HOSTING_SECRETS_FILE:-/etc/border-empires/hosting-secrets.env}"
-if [ "$HOSTING_ENABLED" = 1 ] && [ -e "$HOSTING_SECRETS_FILE" ] && [ ! -r "$HOSTING_SECRETS_FILE" ]; then
-  echo "[deploy] $HOSTING_SECRETS_FILE is not readable by $(id -un); as root: chown deploy:deploy $HOSTING_SECRETS_FILE && chmod 600 $HOSTING_SECRETS_FILE" >&2
-  exit 1
-fi
+require_readable_hosting_secrets() {
+  if [ "$HOSTING_ENABLED" = 1 ] && [ -e "$HOSTING_SECRETS_FILE" ] && [ ! -r "$HOSTING_SECRETS_FILE" ]; then
+    echo "[deploy] $HOSTING_SECRETS_FILE is not readable by $(id -un); as root: chown $(id -un): $HOSTING_SECRETS_FILE && chmod 600 $HOSTING_SECRETS_FILE" >&2
+    exit 1
+  fi
+}
 APP_DIR="${APP_DIR:-/opt/border-empires}"
 STATE_DIR="${STATE_DIR:-/srv/border-empires}"
 CONFIG_BASE_URL="${CONFIG_BASE_URL:-https://raw.githubusercontent.com/${GITHUB_REPO}}"
@@ -260,6 +263,7 @@ new DatabaseSync("/data/border-empires.db").exec("VACUUM INTO \x27/data/snapshot
     ;;
 
   rollback)
+    require_readable_hosting_secrets
     prev="$(cat "${STATE_DIR}/previous-image" 2>/dev/null || true)"
     [ -n "$prev" ] || { log "no previous image recorded"; exit 1; }
     cur="$(read_var IMAGE)"
@@ -271,6 +275,7 @@ new DatabaseSync("/data/border-empires.db").exec("VACUUM INTO \x27/data/snapshot
   *)
     sha="$VERB"
     [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { log "usage: <sha> | rollback | snapshot | logs [<since>] | client <sha> | client-rollback"; exit 2; }
+    require_readable_hosting_secrets
     image="${IMAGE_REPO}:${sha}"
     prev="$(read_var IMAGE)"
     log "deploying ${image} (was ${prev:-<none>})"

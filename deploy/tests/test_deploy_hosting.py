@@ -77,6 +77,19 @@ class DeployHostingTest(unittest.TestCase):
         self.assertIn("is not readable", result.stderr)
         self.assertEqual(self.fetched(), "")
 
+    @unittest.skipIf(os.geteuid() == 0, "root reads any file")
+    def test_unreadable_hosting_secrets_do_not_block_client_publishing(self):
+        secrets = self.root / "hosting-secrets.env"
+        secrets.write_text("STRIPE_SECRET_KEY=sk_test_x\n")
+        secrets.chmod(0)
+        self.env["HOSTING_SECRETS_FILE"] = str(secrets)
+        (self.app / "publish-client").write_text("import sys\nprint(sys.argv[1])\n")
+        conf = self.root / "host.conf"
+        conf.write_text("BE_ENV=staging\nHOSTING_ENABLED=1\nBE_HOSTNAME=localhost\nGITHUB_REPO=example/game\nIMAGE_REPO=example/image\n")
+        result = subprocess.run(["bash", str(SCRIPT), "client-rollback"], env={**self.env, "HOST_CONF": str(conf)}, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "rollback")
+
     def test_off_by_default(self):
         result = self.deploy("BE_ENV=staging\n")
         self.assertEqual(result.returncode, 0, result.stderr)

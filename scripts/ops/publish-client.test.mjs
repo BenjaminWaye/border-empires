@@ -19,6 +19,13 @@ test("backend deploys publish a restart countdown file and record restart durati
   });
 });
 
+test("backend deploys gate the hosting service on host.conf and stop early on unreadable hosting secrets", () => {
+  execFileSync("python3", ["-m", "unittest", "discover", "-s", "deploy/tests", "-p", "test_deploy_hosting.py"], {
+    cwd: new URL("../../", import.meta.url), stdio: "pipe",
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" }
+  });
+});
+
 test("ordinary and forced SSH keys use the same client command allowlist; logs keys cannot publish", () => {
   const directory = mkdtempSync(join(tmpdir(), "be-client-command-"));
   try {
