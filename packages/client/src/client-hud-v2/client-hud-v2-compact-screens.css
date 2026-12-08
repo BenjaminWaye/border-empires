@@ -122,6 +122,17 @@ body.hud-v2-compact .v2u-row { min-height: var(--v2c-touch); }
   body.hud-v2-compact .v2m-detail > .v2s-btn:disabled { opacity: 1; background: rgb(45, 39, 29); border-color: rgb(74, 63, 44); color: rgb(150, 138, 112); }
 }
 
+/* Very short screens (a landscape phone, or 375x420 in playtests): the screen body is a fixed box between the header
+   and the tab bar, ~110-180px tall, and could not scroll, so the Manifest tree got ~96px and the selected item's
+   card 22px: a "blank strip" with Census Office out of reach for a week (playtest Run 6, oldphone; grandparent).
+   Here the body scrolls as a whole; the tree keeps a usable height and the card takes its own, Commission pinned. */
+@media (max-height: 520px) {
+  body.hud-v2-compact .v2s-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  body.hud-v2-compact .v2m-scroll { flex: none; height: max(140px, calc(100% - 36px)); min-height: 0; }
+  body.hud-v2-compact .v2m-legend { flex: none; }
+  body.hud-v2-compact .v2m-detail { flex: none; max-height: none; overflow: visible; }
+}
+
 /* ---- Town: full screen, stats over the build list, actions pinned at the foot ---- */
 body.hud-v2-compact .v2t-left {
   left: 0; right: 0; top: var(--v2c-top); bottom: auto; width: auto; max-height: 34dvh; overflow-y: auto; border-width: 3px 0 1px;
