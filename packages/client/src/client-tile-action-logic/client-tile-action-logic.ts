@@ -1335,7 +1335,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
     if (tile.town?.populationTier !== "SETTLEMENT" && tile.afc?.ownerId !== tile.ownerId) out.push({ id: "abandon_territory", label: "Abandon Territory", detail: deps.buildDetailTextForAction("abandon_territory", tile) });
     return out;
   }
-  if (deps.isTileOwnedByAlly(tile)) return [...(tile.ownerId ? [diplomacyActionForOwner(state, tile.ownerId, deps), allyLaunchAttackAction(state, tile.ownerId, Boolean(deps.pickOriginForTarget(tile.x, tile.y, false)))] : []), ...crystalCoreActions(), createMountainAction()];
+  if (deps.isTileOwnedByAlly(tile)) return [...(tile.ownerId ? [diplomacyActionForOwner(state, tile.ownerId, deps), allyLaunchAttackAction(state, tile.ownerId, Boolean(deps.pickOriginForTarget(tile.x, tile.y, false)))] : []), ...buildMusterActions(tile, state), ...crystalCoreActions(), createMountainAction()];
   if (tile.ownerId === "barbarian") {
     const previewDetail = deps.attackPreviewDetailForTarget(tile);
     const previewPending = deps.attackPreviewPendingForTarget(tile);

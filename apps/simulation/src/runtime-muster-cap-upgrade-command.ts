@@ -50,8 +50,8 @@ export function handleUpgradeMusterCapCommand(context: RuntimeStructureCommandCo
   }
   const targetKey = simulationTileKey(payload.x, payload.y);
   const target = context.tiles.get(targetKey);
-  if (!target || target.ownerId !== command.playerId || !target.muster || target.muster.ownerId !== command.playerId) {
-    rejectCommand(context, command, "MUSTER_INVALID", "no muster flag on owned tile");
+  if (!target || !target.muster || target.muster.ownerId !== command.playerId) {
+    rejectCommand(context, command, "MUSTER_INVALID", "no muster flag of yours on this tile");
     return;
   }
   // fitManpower: expand just far enough to hold that much (a no-op when the

@@ -11,6 +11,7 @@ import { announceDiscoveryTipForState } from "./client-onboarding-ui-gate/client
 import { predictedMusterAmount } from "./client-muster-prediction/client-muster-prediction.js";
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
 import { promptMusterAdvanceEffort } from "./client-muster-advance-effort/client-muster-advance-effort.js";
+import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
 
@@ -25,13 +26,22 @@ export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged
   return { staged, cap };
 };
 
+/** An ally's flag raised on your land: you may send it home (its troops return to that ally). */
+const allyFlagSendHomeAction = (tile: Tile): TileActionDef => ({
+  id: "muster_clear",
+  label: "Send Flag Home",
+  detail: `Return this ally's ${Math.floor(tile.muster?.amount ?? 0)} staged manpower to them and remove their flag from your land.`,
+  disabled: false
+});
+
 // Inline to avoid circular dependency with client-tile-action-logic.ts
 // (which imports buildMusterActions from here).
 const avail = (): Pick<TileActionDef, "disabled" | "disabledReason" | "cost"> =>
   ({ disabled: false });
 
 /**
- * Muster tile-menu actions: shown on owned land tiles, gated on ownership,
+ * Muster tile-menu actions: shown on owned land tiles (and an ally's land
+ * connected to yours), gated on ownership,
  * the current muster state, and having met an enemy (rival empire or
  * barbarians) at least once THIS SEASON
  * (see client-muster-unlock-storage.ts) — an existing HOLD/ADVANCE flag
@@ -44,10 +54,13 @@ export const buildMusterActions = (
     ClientState,
     | "me" | "authEmail" | "manpowerCap" | "manpower" | "musterAmountRateByTile" | "bridgeDebugSeasonId" | "incomingAttacksByTile" | "tiles"
     | "pendingMusterAttacks" | "dockPairs" | "musterTransitByCommand" | "activeAetherBridges"
-  >,
+  > & Partial<Pick<ClientState, "allies">>,
   nowMs = Date.now()
 ): TileActionDef[] => {
-  if (tile.terrain !== "LAND" || tile.ownerId !== state.me) return [];
+  // Your land, or an ally's land connected to yours. Your own flag shows its
+  // controls wherever it stands; an ally's flag on your land can be sent home.
+  if (tile.muster && tile.muster.ownerId !== state.me) return tile.ownerId === state.me ? [allyFlagSendHomeAction(tile)] : [];
+  if (!tile.muster && !canRaiseMusterFlagOn(state, tile)) return [];
   if (!tile.muster && !isMusterUnlocked(state.authEmail, state.bridgeDebugSeasonId)) return [];
 
   const out: TileActionDef[] = [];
