@@ -157,6 +157,9 @@ export const appendMarchCancelAction = (
   candidates.forEach((origin, index) => {
     const id = MARCH_CANCEL_ACTION_IDS[index];
     if (!id || existingIds.has(id)) return;
+    // The tile's own march keeps its slot (so _2/_3 still name the same flags in cancelMarchAction) but no
+    // row: on your flag, Orders → Hold the border stops it (client-muster-orders/).
+    if (origin.originX === tile.x && origin.originY === tile.y) return;
     actions.push({
       id,
       label: candidates.length > 1 ? `Cancel March from (${origin.originX}, ${origin.originY})` : "Cancel March",

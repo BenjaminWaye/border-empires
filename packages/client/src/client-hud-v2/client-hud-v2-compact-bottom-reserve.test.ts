@@ -27,6 +27,7 @@ const VERDICTS: Record<string, Verdict> = {
   "client-break-pact-sheet/client-break-pact-sheet-style.css :: .break-pact-overlay": { kind: "above" },
   "client-discovery-tips/client-discovery-tip-overlay.ts :: #discovery-tip-overlay": { kind: "lifted", token: "#discovery-tip-overlay" },
   "client-effort-confirm-sheet/client-effort-confirm-sheet-style.css :: .effort-confirm-overlay": { kind: "above" },
+  "client-effort-confirm-sheet/client-effort-confirm-sheet-style.css :: .muster-orders-overlay": { kind: "above" },
   "client-garrison-many/client-garrison-many.css :: .garrison-many-sheet": { kind: "above" },
   "client-guest-save-style.css :: .guest-save-badge": { kind: "lifted", token: ".guest-save-badge" },
   "client-join-season-reopen/client-join-season-reopen.css :: .join-season-reopen": { kind: "lifted", token: ".join-season-reopen" },

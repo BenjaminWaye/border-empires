@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { MUSTER_FLAG_BASE_CAP_FLOOR, musterFlagCap } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, MUSTER_FLAG_BASE_CAP_FLOOR, musterFlagCap } from "@border-empires/shared";
 import { buildMusterActions, dispatchMusterTileAction } from "./client-muster-tile-actions.js";
 import { createInitialState } from "./client-state/client-state.js";
+import { musterCommitPresetAmount } from "./client-muster-commit-tab/client-muster-commit-tab.js";
+import type { MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
 import type { Tile } from "./client-types.js";
 
 const stubWindowStorage = (): Map<string, string> => {
@@ -55,91 +57,74 @@ describe("buildMusterActions", () => {
     expect(actions).toEqual([]);
   });
 
-  it("still shows Clear Muster for an existing flag even if never explicitly unlocked", () => {
+  const flagState = { me: "me", authEmail: "a@example.com", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" };
+
+  it("still shows the flag's controls for an existing flag even if never explicitly unlocked", () => {
     stubWindowStorage();
-    const actions = buildMusterActions(
-      ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0 } }),
-      { me: "me", authEmail: "a@example.com", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" }
-    );
-    expect(actions.map((a) => a.id)).toEqual(["muster_advance", "muster_march", "muster_expand_cap", "muster_clear"]);
+    const actions = buildMusterActions(ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0 } }), flagState);
+    expect(actions.map((a) => a.id)).toEqual(["muster_march", "muster_orders", "muster_clear"]);
   });
 
-  it("offers Set Hold and March To for an ADVANCE flag", () => {
+  it("gathers every control of your own flag behind the Flag menu", () => {
     stubWindowStorage();
-    const actions = buildMusterActions(
-      ownTile({ muster: { ownerId: "me", amount: 40, mode: "ADVANCE", updatedAt: 0 } }),
-      { me: "me", authEmail: "a@example.com", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" }
-    );
-    expect(actions.map((a) => a.id)).toEqual(["muster_hold", "muster_march", "muster_expand_cap", "muster_clear"]);
+    for (const mode of ["HOLD", "ADVANCE", "MARCH"] as const) {
+      const actions = buildMusterActions(ownTile({ muster: { ownerId: "me", amount: 40, mode, targetX: 5, targetY: 5, updatedAt: 0 } }), flagState);
+      expect(actions.every((a) => a.flagMenu)).toBe(true);
+    }
   });
 
-  it("offers Change Target and Cancel March instead of the mode toggle for a MARCH flag", () => {
+  it("offers Attack… and Orders on a holding or advancing flag, with no separate mode toggles", () => {
     stubWindowStorage();
-    const actions = buildMusterActions(
-      ownTile({ muster: { ownerId: "me", amount: 40, mode: "MARCH", targetX: 5, targetY: 5, updatedAt: 0 } }),
-      { me: "me", authEmail: "a@example.com", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" }
-    );
-    expect(actions.map((a) => a.id)).toEqual(["muster_march", "muster_march_cancel", "muster_expand_cap", "muster_clear"]);
+    for (const mode of ["HOLD", "ADVANCE"] as const) {
+      const actions = buildMusterActions(ownTile({ muster: { ownerId: "me", amount: 40, mode, updatedAt: 0 } }), flagState);
+      expect(actions.map((a) => a.label)).toEqual(["Attack…", "Orders", "Disband Flag"]);
+      expect(actions.map((a) => a.id)).not.toContain("muster_advance");
+    }
+  });
+
+  it("offers Change Target on a marching flag; stopping the march is a Hold order", () => {
+    stubWindowStorage();
+    const actions = buildMusterActions(ownTile({ muster: { ownerId: "me", amount: 40, mode: "MARCH", targetX: 5, targetY: 5, updatedAt: 0 } }), flagState);
+    expect(actions.map((a) => a.id)).toEqual(["muster_march", "muster_orders", "muster_clear"]);
     expect(actions[0]?.label).toBe("Change Target…");
+    expect(actions[1]?.cost).toBe("March");
   });
 
-  it("Expand Capacity is always enabled — it's free for now, no manpower or resource cost", () => {
+  it("names the flag's current order on Orders and its staged manpower in the status", () => {
     stubWindowStorage();
-    const actions = buildMusterActions(
-      ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0 } }),
-      { me: "me", authEmail: "a@example.com", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" }
-    );
-    const expand = actions.find((a) => a.id === "muster_expand_cap");
-    expect(expand?.disabled).toBeFalsy();
-    expect(expand?.cost).toBeUndefined();
-  });
-
-  it("shows staged manpower against the default cap (the 150 floor at this pool size), and Expand Capacity's next-cap preview", () => {
-    stubWindowStorage();
-    const actions = buildMusterActions(
-      ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0 } }),
-      { me: "me", authEmail: "a@example.com", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" }
-    );
-    const cap = musterFlagCap(MANPOWER_CAP, 0);
-    const nextCap = musterFlagCap(MANPOWER_CAP, 1);
-    expect(cap).toBe(MUSTER_FLAG_BASE_CAP_FLOOR); // 10% of 1000 is only 100, so the floor wins
-    expect(nextCap).toBe(250); // floor + another 10% share per upgrade
-    expect(actions.find((a) => a.id === "muster_advance")?.detail).toContain(`40/${cap}`);
-    expect(actions.find((a) => a.id === "muster_expand_cap")?.detail).toContain(`${cap} to ${nextCap}`);
+    const actions = buildMusterActions(ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0 } }), flagState);
+    const orders = actions.find((a) => a.id === "muster_orders");
+    expect(orders?.cost).toBe("Hold");
+    expect(orders?.detail).toContain(`40/${musterFlagCap(MANPOWER_CAP, 0)}`);
   });
 
   it("lets the default cap grow past MUSTER_FLAG_BASE_CAP_FLOOR once 10% of the manpower cap exceeds it", () => {
     stubWindowStorage();
-    const actions = buildMusterActions(
-      ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0 } }),
-      { me: "me", authEmail: "a@example.com", manpowerCap: 10_000, manpower: 10_000, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" }
-    );
-    expect(actions.find((a) => a.id === "muster_advance")?.detail).toContain("40/1000");
+    expect(musterFlagCap(MANPOWER_CAP, 0)).toBe(MUSTER_FLAG_BASE_CAP_FLOOR); // 10% of 1000 is only 100, so the floor wins
+    const actions = buildMusterActions(ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0 } }), { ...flagState, manpowerCap: 10_000, manpower: 10_000 });
+    expect(actions.find((a) => a.id === "muster_orders")?.detail).toContain("40/1000");
   });
 
-  it("disables Expand Capacity once the flag's cap already equals the player's manpower cap", () => {
+  it("offers Grow Flag only when the flag is skipping a target it can't hold, and while it can still grow", () => {
     stubWindowStorage();
-    // capLevel high enough that musterFlagCap(MANPOWER_CAP, capLevel) is
-    // already clamped to MANPOWER_CAP -- no more room to expand into.
-    const actions = buildMusterActions(
-      ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0, capLevel: 50 } }),
-      { me: "me", authEmail: "a@example.com", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" }
-    );
-    const expand = actions.find((a) => a.id === "muster_expand_cap");
-    expect(expand?.disabled).toBe(true);
-    expect(expand?.detail).toContain("Already at your manpower cap");
+    const skipping = { ownerId: "me", amount: 40, mode: "ADVANCE" as const, updatedAt: 0, unfundableTarget: { x: 6, y: 3, required: 300 } };
+    expect(buildMusterActions(ownTile({ muster: { ownerId: "me", amount: 40, mode: "ADVANCE", updatedAt: 0 } }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(false);
+    const grow = buildMusterActions(ownTile({ muster: skipping }), flagState).find((a) => a.id === "muster_expand_cap");
+    expect(grow?.label).toBe("Grow Flag");
+    expect(grow?.detail).toContain(`${musterFlagCap(MANPOWER_CAP, 0)} to ${musterFlagCap(MANPOWER_CAP, 1)}`);
+    // capLevel high enough that the flag already holds the whole manpower cap: nothing left to grow into.
+    expect(buildMusterActions(ownTile({ muster: { ...skipping, capLevel: 50 } }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(false);
   });
 
-  it("offers Cancel Queued Attack on a flag with a parked attack, since the badge has no button", () => {
+  it("offers cancelling a parked attack on its flag, since the badge has no button", () => {
     stubWindowStorage();
     const flag = ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0 } });
-    const base = { me: "me", authEmail: "a@example.com", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" };
-    expect(buildMusterActions(flag, { ...base, pendingMusterAttacks: [] }).some((a) => a.id === "muster_cancel_queued_attack")).toBe(false);
+    expect(buildMusterActions(flag, flagState).some((a) => a.id === "muster_cancel_queued_attack")).toBe(false);
 
     const parked = [{ targetX: 4, targetY: 3, fromX: 3, fromY: 3, musterTileKey: "3,3" }];
-    const cancel = buildMusterActions(flag, { ...base, pendingMusterAttacks: parked }).find((a) => a.id === "muster_cancel_queued_attack");
-    expect(cancel?.label).toBe("Cancel Queued Attack");
-    expect(cancel?.detail).toContain("(4, 3)");
+    const cancel = buildMusterActions(flag, { ...flagState, pendingMusterAttacks: parked }).find((a) => a.id === "muster_cancel_queued_attack");
+    expect(cancel?.label).toBe("Cancel Attack on (4, 3)");
+    expect(cancel?.flagMenu).toBe(true);
   });
 });
 
@@ -166,35 +151,62 @@ describe("dispatchMusterTileAction muster_cancel_queued_attack", () => {
   });
 });
 
-describe("dispatchMusterTileAction muster_advance", () => {
-  const setup = () => {
+describe("dispatchMusterTileAction muster_orders", () => {
+  const setup = (mode: "HOLD" | "ADVANCE" | "MARCH" = "HOLD") => {
     const state = createInitialState();
     state.me = "me";
-    state.tiles.set("3,3", ownTile());
+    const flag = ownTile({ muster: { ownerId: "me", amount: 40, mode, targetX: 5, targetY: 3, updatedAt: 0 } });
+    state.tiles.set("3,3", flag);
     state.tiles.set("5,3", { x: 5, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED" });
     state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND" });
     const sendGameMessage = vi.fn(() => true);
     const sheets: Array<{ onConfirm: () => void }> = [];
-    const deps = { state, sendGameMessage, pushFeed: vi.fn(), renderHud: vi.fn(), showSupplyTradeSheet: (options: { onConfirm: () => void }) => { sheets.push(options); return true; } };
-    return { state, sendGameMessage, sheets, deps };
+    const orders: MusterOrdersSheetOptions[] = [];
+    const deps = {
+      state, sendGameMessage, pushFeed: vi.fn(), renderHud: vi.fn(),
+      showSupplyTradeSheet: (options: { onConfirm: () => void }) => { sheets.push(options); return true; },
+      showOrdersSheet: (options: MusterOrdersSheetOptions) => { orders.push(options); return true; }
+    };
+    return { state, sendGameMessage, sheets, orders, deps, flag };
   };
 
+  it("opens the Orders sheet on the flag's current mode", () => {
+    const { orders, deps, flag, sendGameMessage } = setup("ADVANCE");
+    expect(dispatchMusterTileAction("muster_orders", flag, deps)).toBe(true);
+    expect(orders).toHaveLength(1);
+    expect(orders[0]).toMatchObject({ x: 3, y: 3, mode: "ADVANCE" });
+    expect(sendGameMessage).not.toHaveBeenCalled();
+  });
+
+  it("sends ADVANCE with the chosen effort when there's no trade partner in reach", () => {
+    const { orders, sheets, deps, flag, sendGameMessage } = setup();
+    dispatchMusterTileAction("muster_orders", flag, deps);
+    orders[0]!.onConfirm("advance", "double");
+    expect(sheets).toHaveLength(0);
+    expect(sendGameMessage).toHaveBeenCalledWith({ type: "SET_MUSTER", x: 3, y: 3, mode: "ADVANCE", commitManpower: musterCommitPresetAmount("double", MUSTER_ATTACK_COST) });
+  });
+
   it("confirms ending supply trades first when a trade partner is in the flag's reach", () => {
-    const { state, sendGameMessage, sheets, deps } = setup();
+    const { state, orders, sheets, deps, flag, sendGameMessage } = setup();
     state.resourceTradeAgreements = [{ id: "t", proposerId: "rival", targetId: "me", proposerGives: { FOOD: 1 }, targetGives: {}, startedAt: 1, fulfilled: true }];
-    dispatchMusterTileAction("muster_advance", ownTile(), deps);
+    dispatchMusterTileAction("muster_orders", flag, deps);
+    orders[0]!.onConfirm("advance", "normal");
     expect(sheets).toHaveLength(1);
     expect(sendGameMessage).not.toHaveBeenCalled();
     sheets[0]!.onConfirm();
-    // No DOM here, so the effort sheet falls back to sending at the floor.
     expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER", x: 3, y: 3, mode: "ADVANCE" }));
   });
 
-  it("goes straight to the effort step without a trade partner in reach", () => {
-    const { sendGameMessage, sheets, deps } = setup();
-    dispatchMusterTileAction("muster_advance", ownTile(), deps);
-    expect(sheets).toHaveLength(0);
-    expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER", mode: "ADVANCE" }));
+  it("Hold stops a march, and sends nothing for a flag already holding", () => {
+    const marching = setup("MARCH");
+    dispatchMusterTileAction("muster_orders", marching.flag, marching.deps);
+    marching.orders[0]!.onConfirm("hold", "normal");
+    expect(marching.sendGameMessage).toHaveBeenCalledWith({ type: "SET_MUSTER", x: 3, y: 3, mode: "HOLD" });
+
+    const holding = setup("HOLD");
+    dispatchMusterTileAction("muster_orders", holding.flag, holding.deps);
+    holding.orders[0]!.onConfirm("hold", "normal");
+    expect(holding.sendGameMessage).not.toHaveBeenCalled();
   });
 
   // 2026-11-26 playtest: "Hunt Planetary Defense" (a plain Advance on the server since the camps) attacked a human.
