@@ -1,4 +1,4 @@
-import { MUSTER_ATTACK_COST, MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
 import { advanceSupplyTradeNote } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
@@ -11,7 +11,6 @@ import { announceDiscoveryTipForState } from "./client-onboarding-ui-gate/client
 import { predictedMusterAmount } from "./client-muster-prediction/client-muster-prediction.js";
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
 import { showMusterOrdersSheet, type MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
-import { musterCommitPresetAmount } from "./client-muster-commit-tab/client-muster-commit-tab.js";
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
@@ -141,7 +140,8 @@ export const buildMusterActions = (
     });
     // An ADVANCE flag skips a target it can't hold (unfundableTarget): growing the flag is only worth
     // offering then. Free for now -- see MUSTER_FLAG_CAP_MANPOWER_FRACTION in shared/muster-config.ts.
-    if (muster.unfundableTarget && nextCap > cap) {
+    // A target over the manpower cap stays out of reach however far the flag grows ("stalled" in the tracker).
+    if (muster.unfundableTarget && nextCap > cap && muster.unfundableTarget.required <= state.manpowerCap) {
       out.push({
         id: "muster_expand_cap",
         label: "Grow Flag",
@@ -234,16 +234,24 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
       status: musterFlagStatus(tile, deps.state, staged),
       siegeReason: siege ? musterSiegeReason(siege, now) : undefined,
       attackNote: advanceSupplyTradeNote(deps.state),
-      onConfirm: (order, preset) => {
+      commitManpower: muster.commitManpower,
+      onConfirm: (order, commitManpower) => {
+        // The sheet may have sat open while the flag was disbanded or lost: SET_MUSTER on a bare tile would
+        // stage a new flag, so act only on the flag still there, and on its current mode.
+        const current = deps.state.tiles.get(`${x},${y}`)?.muster;
+        if (!current || current.ownerId !== deps.state.me) {
+          deps.pushFeed(`The flag at (${x}, ${y}) is gone`, "combat", "warn");
+          return;
+        }
         if (order === "hold") {
-          if (muster.mode === "HOLD") return;
+          if (current.mode === "HOLD") return;
           deps.sendGameMessage({ type: "SET_MUSTER", x, y, mode: "HOLD" });
           deps.pushFeed(`Flag (${x}, ${y}) now holds the border`, "combat", "info");
           return;
         }
         // Attacking orders end supply trades with anyone in the flag's reach: confirm that first.
         confirmSupplyTradeEnd(advanceSupplyTradeWarning(deps.state, x, y), "Advance", () => {
-          deps.sendGameMessage({ type: "SET_MUSTER", x, y, mode: "ADVANCE", commitManpower: musterCommitPresetAmount(preset, MUSTER_ATTACK_COST) });
+          deps.sendGameMessage({ type: "SET_MUSTER", x, y, mode: "ADVANCE", commitManpower });
           announceFirstMuster();
         }, deps.showSupplyTradeSheet);
       }

@@ -19,6 +19,16 @@ describe("HUD v2 bar on a deep enemy tile", () => {
     expect(html).not.toContain("March Attack from");
   });
 
+  // Review of #3231: with the nearest flag's row disabled, the gold Attack raised a new flag past a working one.
+  it("prefers another existing flag over a new one when the nearest can't go", () => {
+    const view = deepTile([
+      { id: "march_attack_flag", label: "March Attack from Flag (3, 4)", disabled: true, disabledReason: "Under siege" },
+      { id: "march_attack_flag_2", label: "March Attack from Flag (6, 6)" },
+      { id: "march_attack_new_flag", label: "March Attack from New Flag" }
+    ]);
+    expect(selectBarButtons(view)[0]).toMatchObject({ kind: "action", primary: true, action: { id: "march_attack_flag_2" } });
+  });
+
   it("makes raising a new flag the gold Attack when no flag is near", () => {
     const view = deepTile([{ id: "march_attack_new_flag", label: "March Attack from New Flag", originKey: "5,5" }]);
     expect(selectBarButtons(view)[0]).toMatchObject({ kind: "action", primary: true, action: { id: "march_attack_new_flag" } });

@@ -30,10 +30,13 @@ export type MusterOrdersSheetInput = {
   siegeReason?: string | undefined;
   /** Added to an attacking order's info line, e.g. that auto-attacks end supply trades. */
   attackNote?: string | undefined;
+  /** The flag's current commitment per attack (MusterState.commitManpower), kept unless another effort is picked. */
+  commitManpower?: number | undefined;
 };
 
 export type MusterOrdersSheetOptions = MusterOrdersSheetInput & {
-  onConfirm: (order: MusterOrderId, preset: MusterCommitPreset) => void;
+  /** commitManpower: the picked effort's amount, or the flag's current commitment when none was picked. */
+  onConfirm: (order: MusterOrderId, commitManpower: number) => void;
   onCancel?: () => void;
 };
 
@@ -43,7 +46,7 @@ const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
 export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason">): MusterOrderChoice[] => [
-  { id: "hold", name: "Hold the border", line: "Keeps its manpower here and shields the tiles around it.", attacks: false },
+  { id: "hold", name: "Hold the border", line: "Keeps its manpower here, staged for your next attack.", attacks: false },
   {
     id: "advance",
     name: "Clear nearby",
@@ -53,8 +56,19 @@ export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeRea
   }
 ];
 
-/** The order a flag is on now, as the sheet's preselected choice (a MARCH has none: it was a one-off attack). */
-export const currentMusterOrder = (mode: MusterOrdersSheetInput["mode"]): MusterOrderId => (mode === "ADVANCE" ? "advance" : "hold");
+/**
+ * The order a flag is on now, as the sheet's preselected choice. A MARCH has none (it is a one-off attack),
+ * so nothing is selected and Set orders waits for a pick: opening Orders to read the status and pressing
+ * the gold button must never call the march off.
+ */
+export const currentMusterOrder = (mode: MusterOrdersSheetInput["mode"]): MusterOrderId | undefined =>
+  mode === "ADVANCE" ? "advance" : mode === "HOLD" ? "hold" : undefined;
+
+const PRESETS = Object.keys(MUSTER_COMMIT_PRESET_MULTIPLIERS) as MusterCommitPreset[];
+
+/** The preset a commitment matches, or undefined for a custom amount (set on the commit slider). */
+export const presetForCommit = (commit: number | undefined): MusterCommitPreset | undefined =>
+  commit === undefined ? "normal" : PRESETS.find((key) => musterCommitPresetAmount(key, MUSTER_ATTACK_COST) === commit);
 
 export const musterOrdersSheetHtml = (input: MusterOrdersSheetInput): string => {
   const choices = musterOrderChoices(input)
@@ -87,9 +101,11 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
   if (typeof document === "undefined" || !document.body) return false;
   hideMusterOrdersSheet();
   const choices = musterOrderChoices(options);
-  let order: MusterOrderId = currentMusterOrder(options.mode);
-  if (choices.find((c) => c.id === order)?.disabledReason) order = "hold";
-  let preset: MusterCommitPreset = "normal";
+  // A disabled current order (Clear nearby under siege) is left unselected, not swapped for Hold.
+  let order: MusterOrderId | undefined = currentMusterOrder(options.mode);
+  if (order && choices.find((c) => c.id === order)?.disabledReason) order = undefined;
+  // An advancing flag keeps its effort (even a custom one) unless another is picked.
+  let preset: MusterCommitPreset | undefined = presetForCommit(options.mode === "ADVANCE" ? options.commitManpower : undefined);
 
   const overlay = document.createElement("div");
   overlay.className = "muster-orders-overlay";
@@ -99,6 +115,7 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-label", `Orders for flag (${options.x}, ${options.y})`);
   card.innerHTML = musterOrdersSheetHtml(options);
+  const goButton = card.querySelector<HTMLButtonElement>("[data-muster-order-go]");
   overlay.appendChild(card);
 
   const effort = card.querySelector<HTMLElement>("[data-muster-order-effort]");
@@ -116,7 +133,9 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
     }
     const attacks = choices.find((c) => c.id === order)?.attacks ?? false;
     if (effort) effort.hidden = !attacks;
-    if (info) info.textContent = attacks ? [describeAdvanceEffort(preset), options.attackNote].filter(Boolean).join(" ") : "";
+    const effortLine = preset ? describeAdvanceEffort(preset) : `Keeps its current ${options.commitManpower} MP per attack.`;
+    if (info) info.textContent = attacks ? [effortLine, options.attackNote].filter(Boolean).join(" ") : "";
+    if (goButton) goButton.disabled = order === undefined;
   };
   const teardown = (): void => {
     document.removeEventListener("keydown", onKey);
@@ -128,8 +147,9 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
     options.onCancel?.();
   };
   const confirm = (): void => {
+    if (!order) return;
     teardown();
-    options.onConfirm(order, preset);
+    options.onConfirm(order, preset ? musterCommitPresetAmount(preset, MUSTER_ATTACK_COST) : options.commitManpower ?? MUSTER_ATTACK_COST);
   };
   const onKey = (event: KeyboardEvent): void => {
     if (event.key === "Escape") cancel();

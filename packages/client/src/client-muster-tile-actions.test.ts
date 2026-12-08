@@ -114,6 +114,9 @@ describe("buildMusterActions", () => {
     expect(grow?.detail).toContain(`${musterFlagCap(MANPOWER_CAP, 0)} to ${musterFlagCap(MANPOWER_CAP, 1)}`);
     // capLevel high enough that the flag already holds the whole manpower cap: nothing left to grow into.
     expect(buildMusterActions(ownTile({ muster: { ...skipping, capLevel: 50 } }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(false);
+    // Review of #3231: a target over the manpower cap can never be held, however far the flag grows.
+    const overCap = { ...skipping, unfundableTarget: { x: 6, y: 3, required: MANPOWER_CAP + 1 } };
+    expect(buildMusterActions(ownTile({ muster: overCap }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(false);
   });
 
   it("offers cancelling a parked attack on its flag, since the badge has no button", () => {
@@ -181,7 +184,7 @@ describe("dispatchMusterTileAction muster_orders", () => {
   it("sends ADVANCE with the chosen effort when there's no trade partner in reach", () => {
     const { orders, sheets, deps, flag, sendGameMessage } = setup();
     dispatchMusterTileAction("muster_orders", flag, deps);
-    orders[0]!.onConfirm("advance", "double");
+    orders[0]!.onConfirm("advance", musterCommitPresetAmount("double", MUSTER_ATTACK_COST));
     expect(sheets).toHaveLength(0);
     expect(sendGameMessage).toHaveBeenCalledWith({ type: "SET_MUSTER", x: 3, y: 3, mode: "ADVANCE", commitManpower: musterCommitPresetAmount("double", MUSTER_ATTACK_COST) });
   });
@@ -190,7 +193,7 @@ describe("dispatchMusterTileAction muster_orders", () => {
     const { state, orders, sheets, deps, flag, sendGameMessage } = setup();
     state.resourceTradeAgreements = [{ id: "t", proposerId: "rival", targetId: "me", proposerGives: { FOOD: 1 }, targetGives: {}, startedAt: 1, fulfilled: true }];
     dispatchMusterTileAction("muster_orders", flag, deps);
-    orders[0]!.onConfirm("advance", "normal");
+    orders[0]!.onConfirm("advance", MUSTER_ATTACK_COST);
     expect(sheets).toHaveLength(1);
     expect(sendGameMessage).not.toHaveBeenCalled();
     sheets[0]!.onConfirm();
@@ -200,13 +203,23 @@ describe("dispatchMusterTileAction muster_orders", () => {
   it("Hold stops a march, and sends nothing for a flag already holding", () => {
     const marching = setup("MARCH");
     dispatchMusterTileAction("muster_orders", marching.flag, marching.deps);
-    marching.orders[0]!.onConfirm("hold", "normal");
+    marching.orders[0]!.onConfirm("hold", MUSTER_ATTACK_COST);
     expect(marching.sendGameMessage).toHaveBeenCalledWith({ type: "SET_MUSTER", x: 3, y: 3, mode: "HOLD" });
 
     const holding = setup("HOLD");
     dispatchMusterTileAction("muster_orders", holding.flag, holding.deps);
-    holding.orders[0]!.onConfirm("hold", "normal");
+    holding.orders[0]!.onConfirm("hold", MUSTER_ATTACK_COST);
     expect(holding.sendGameMessage).not.toHaveBeenCalled();
+  });
+
+  // Review of #3231: a sheet left open after the flag was disbanded sent SET_MUSTER and staged a new flag.
+  it("sends nothing when the flag is gone by the time Set orders is pressed", () => {
+    const { state, orders, deps, flag, sendGameMessage } = setup("MARCH");
+    dispatchMusterTileAction("muster_orders", flag, deps);
+    state.tiles.set("3,3", (({ muster: _gone, ...rest }) => rest)(flag));
+    orders[0]!.onConfirm("hold", MUSTER_ATTACK_COST);
+    orders[0]!.onConfirm("advance", MUSTER_ATTACK_COST);
+    expect(sendGameMessage).not.toHaveBeenCalled();
   });
 
   // 2026-11-26 playtest: "Hunt Planetary Defense" (a plain Advance on the server since the camps) attacked a human.

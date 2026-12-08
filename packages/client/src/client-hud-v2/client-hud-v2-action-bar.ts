@@ -30,6 +30,9 @@ type BarView = Pick<TileMenuView, "actions" | "buildings" | "crystal" | "tabs"> 
 const PRIMARY_ORDER: ReadonlyArray<TileActionDef["id"]> = [
   "launch_attack",
   "march_attack_flag",
+  // The nearest flag can't go (besieged, a stopped march): the next flag before a new one.
+  "march_attack_flag_2",
+  "march_attack_flag_3",
   // A deep tile with no flag near enough: the march raises one.
   "march_attack_new_flag",
   "expand_here",
