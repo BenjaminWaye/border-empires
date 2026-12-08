@@ -1,10 +1,11 @@
+import { besiegingLockAt } from "../muster-siege-guard/muster-siege-guard.js";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { MUSTER_MAX_CONCURRENT_ACTIONS, advanceFlagCommitForTarget, musterCapLevelToFit, musterFlagCap, musterStageLimit } from "@border-empires/shared";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { scanAdvanceCandidates } from "./muster-advance-scan.js";
-import { orderTargetingFor } from "./muster-order-targets.js";
+import { isHoldBorderFlag, orderTargetingFor } from "./muster-order-targets.js";
 import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
 import {
   completeAdvanceClearing,
@@ -60,6 +61,10 @@ import {
 export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): void => {
   const musterAmount = musterTile.muster?.amount ?? 0;
   const originKey = simulationTileKey(musterTile.x, musterTile.y);
+  // A besieged flag can fund no attack (muster-siege-guard.ts). HOLD stays legal under siege, so a
+  // Hold the border flag waits the fight out here, on every tick path, rather than letting
+  // resolveMusterSource pay its attacks from a neighbouring flag.
+  if (isHoldBorderFlag(musterTile.muster) && besiegingLockAt(input.locksByTile, originKey, playerId)) return;
 
   const inFlightLocks = locksSourcedFromMusterTile(input.locksByTile, originKey);
   if (inFlightLocks.length >= MUSTER_MAX_CONCURRENT_ACTIONS) {

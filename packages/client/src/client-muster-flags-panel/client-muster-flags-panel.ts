@@ -1,7 +1,7 @@
 import { musterFlagCap } from "@border-empires/shared";
 import { musterFightIsClaim, type ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
 import type { Tile } from "../client-types.js";
-import { predictedMusterAmount, type MusterRateCache } from "../client-muster-prediction/client-muster-prediction.js";
+import { musterFillCeiling, predictedMusterAmount, type MusterRateCache } from "../client-muster-prediction/client-muster-prediction.js";
 import { setManpowerInfoOpen } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { marchFlagCommitment } from "../client-muster-flag-badge/client-muster-flag-badge.js";
 import { forgetMusterDrawsExcept, musterDrawLog, musterDrawnRecently, observeMusterSample, type MusterDrawLog } from "../client-muster-draw-log/client-muster-draw-log.js";
@@ -34,7 +34,7 @@ export const buildManpowerPanelMusterFlags = (
     if (!tile.muster || tile.muster.ownerId !== me) continue;
     const key = `${tile.x},${tile.y}`;
     const cap = musterFlagCap(manpowerCap, tile.muster.capLevel);
-    const amount = predictedMusterAmount(musterAmountRateByTile, key, tile, me, cap, manpower, nowMs);
+    const amount = predictedMusterAmount(musterAmountRateByTile, key, tile, me, musterFillCeiling(tile.muster, cap), manpower, nowMs);
     seen.add(key);
     observeMusterSample(drawLog, key, tile.muster, nowMs);
     const ratePerMin = tile.muster.ratePerMin ?? 0;
@@ -61,6 +61,7 @@ export const buildManpowerPanelMusterFlags = (
       ...(tile.muster.insufficientManpower !== undefined ? { insufficientManpower: tile.muster.insufficientManpower } : {}),
       ...(tile.muster.unfundableTarget !== undefined ? { unfundableTarget: tile.muster.unfundableTarget } : {}),
       ...(tile.muster.focus !== undefined ? { focus: tile.muster.focus } : {}),
+      ...(tile.muster.spendCap !== undefined ? { spendCap: tile.muster.spendCap } : {}),
       ...(tile.muster.blockedByFight !== undefined ? { blockedByFight: tile.muster.blockedByFight } : {}),
       ...(tile.muster.routeBlockedBy !== undefined ? { routeBlockedBy: tile.muster.routeBlockedBy } : {}),
       ...(tile.muster.marchStopped !== undefined ? { marchStopped: tile.muster.marchStopped } : {}),

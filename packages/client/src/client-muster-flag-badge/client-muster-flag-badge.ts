@@ -1,6 +1,6 @@
 import { flagCommitForTarget, musterFlagCap } from "@border-empires/shared";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
-import { predictedMusterAmount } from "../client-muster-prediction/client-muster-prediction.js";
+import { musterFillCeiling, predictedMusterAmount } from "../client-muster-prediction/client-muster-prediction.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -74,9 +74,10 @@ export const musterBadgeForFlag = (
     return { ratio: Math.max(0, Math.min(1, staged / attackRequired)), kind: "attack", staged, required: attackRequired };
   }
   // Nothing to fire at yet: how full the flag is. Accrual really does stop at
-  // the cap, so reaching 100% here is honest.
-  const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, tileKey, tile, state.me, flagCap, state.manpower));
-  return { ratio: Math.max(0, Math.min(1, staged / flagCap)), kind: "capacity", staged, required: flagCap };
+  // the cap (or the spending limit set with its orders), so reaching 100% here is honest.
+  const fillsTo = musterFillCeiling(muster, flagCap);
+  const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, tileKey, tile, state.me, fillsTo, state.manpower));
+  return { ratio: Math.max(0, Math.min(1, staged / fillsTo)), kind: "capacity", staged, required: fillsTo };
 };
 
 /**

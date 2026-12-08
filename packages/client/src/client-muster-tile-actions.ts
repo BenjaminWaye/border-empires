@@ -1,4 +1,4 @@
-import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap, musterStageLimit } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
 import { advanceSupplyTradeNote } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
@@ -8,7 +8,7 @@ import { isMusterUnlocked } from "./client-muster-unlock/client-muster-unlock-st
 import { musterFightIsClaim, musterStatusText } from "./client-side-panel-html/client-side-panel-html.js";
 import { armMusterMarchTargeting, cancelMarchAction, MARCH_CANCEL_ACTION_IDS, type MarchCancelActionId } from "./client-muster-march-targeting.js";
 import { announceDiscoveryTipForState } from "./client-onboarding-ui-gate/client-onboarding-ui-overlays.js";
-import { predictedMusterAmount } from "./client-muster-prediction/client-muster-prediction.js";
+import { musterFillCeiling, predictedMusterAmount } from "./client-muster-prediction/client-muster-prediction.js";
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
 import { showMusterOrdersSheet, type MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
 import { sendMusterOrders } from "./client-muster-orders/client-muster-orders-send.js";
@@ -24,8 +24,7 @@ export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged
   const muster = tile.muster;
   if (!muster) return undefined;
   const cap = Math.floor(musterFlagCap(state.manpowerCap, muster.capLevel));
-  // The server stops a Hold/Advance flag's refill at its spending limit (a march ignores it), so predict toward that.
-  const fillsTo = muster.mode === "MARCH" ? cap : Math.floor(musterStageLimit(cap, muster.spendCap));
+  const fillsTo = musterFillCeiling(muster, cap);
   const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, `${tile.x},${tile.y}`, tile, state.me, fillsTo, state.manpower));
   return { staged, cap };
 };
@@ -53,6 +52,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     insufficientManpower: muster.insufficientManpower,
     unfundableTarget: muster.unfundableTarget,
     focus: muster.focus,
+    spendCap: muster.spendCap,
     clearing: muster.clearing
   });
 };
@@ -146,9 +146,10 @@ export const buildMusterActions = (
     });
     // Grow Flag (Expand Capacity) only while a flag without standing orders (plain Clear nearby, or a
     // march) is skipping a target it can't hold: a flag on orders grows itself to fit its target
-    // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts) up to its spending limit.
+    // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts) up to its spending limit, and a
+    // flag held back by its spending limit gains nothing from a bigger cap (raise the limit in Orders).
     const nextCap = Math.floor(musterFlagCap(state.manpowerCap, (muster.capLevel ?? 0) + 1));
-    if (!muster.focus && muster.unfundableTarget && nextCap > cap && muster.unfundableTarget.required <= state.manpowerCap) {
+    if (!muster.focus && !(muster.mode !== "MARCH" && muster.spendCap) && muster.unfundableTarget && nextCap > cap && muster.unfundableTarget.required <= state.manpowerCap) {
       out.push({
         id: "muster_expand_cap",
         label: "Grow Flag",

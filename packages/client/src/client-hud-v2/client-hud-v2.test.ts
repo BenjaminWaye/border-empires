@@ -102,9 +102,11 @@ describe("tracker", () => {
         { x: 2, y: 2, amount: 150, mode: "ADVANCE", insufficientManpower: true, unfundableTarget: { x: 3, y: 3, required: 300 } },
         { x: 4, y: 4, amount: 150, mode: "MARCH", insufficientManpower: true, unfundableTarget: { x: 5, y: 5, required: 900 } },
         { x: 6, y: 6, amount: 150, mode: "ADVANCE", focus: "TOWNS", insufficientManpower: true, unfundableTarget: { x: 7, y: 7, required: 300 } },
-        // Review of the flag-orders PR: a Hold the border flag fights, so it can stall too; a plain HOLD flag can't.
+        // Review of the flag-orders PR: a quiet Hold the border flag is on watch, not stalled; a plain HOLD never is.
         { x: 8, y: 8, amount: 10, mode: "HOLD", focus: "BORDER", noTargetInRange: true },
-        { x: 9, y: 9, amount: 10, mode: "HOLD", noTargetInRange: true }
+        { x: 9, y: 9, amount: 10, mode: "HOLD", noTargetInRange: true },
+        // Review of the flag-orders PR: a Clear nearby flag held back by its spending limit gains nothing from Grow Flag.
+        { x: 10, y: 10, amount: 100, mode: "ADVANCE", spendCap: 100, insufficientManpower: true, unfundableTarget: { x: 11, y: 11, required: 140 } }
       ]
     });
     expect(needs.map((n) => n.title)).toEqual([
@@ -112,14 +114,14 @@ describe("tracker", () => {
       "Flag (2, 2) needs higher capacity",
       "Flag (4, 4) stalled",
       "Flag (6, 6) over its spending limit",
-      "Flag (8, 8) stalled"
+      "Flag (10, 10) over its spending limit"
     ]);
     expect(needs.map((n) => n.sub)).toEqual([
       "No target in range",
       "Target needs 300 · Grow Flag",
       "Target needs 900, over manpower cap",
       "Target needs 300 · raise it in Orders",
-      "No target in range"
+      "Target needs 140 · raise it in Orders"
     ]);
   });
 

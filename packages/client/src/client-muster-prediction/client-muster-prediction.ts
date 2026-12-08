@@ -1,4 +1,16 @@
+import { musterStageLimit } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
+
+/**
+ * How full a flag fills: the server stops a Hold/Advance flag's refill at its spending limit
+ * (MusterState.spendCap; a march ignores it), but never takes back manpower already staged above
+ * a lowered limit, so the ceiling is never below what the flag holds. Every fill surface (bar,
+ * 2D badge, 3D fill, manpower panel) predicts toward this, not the bare flag cap.
+ */
+export const musterFillCeiling = (
+  muster: Pick<NonNullable<Tile["muster"]>, "mode" | "amount" | "spendCap">,
+  flagCap: number
+): number => (muster.mode === "MARCH" ? flagCap : Math.max(muster.amount, musterStageLimit(flagCap, muster.spendCap)));
 
 // Muster accumulation only advances server-side once per sparse tick (or
 // less often — see runtime-muster-tick.ts), and the client only learns the

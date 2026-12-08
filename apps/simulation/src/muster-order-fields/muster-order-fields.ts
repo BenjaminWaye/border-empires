@@ -18,17 +18,19 @@ export const musterOrderFields = (
   isTargetableHouse: (playerId: string) => boolean = () => true
 ): MusterOrderFieldsResult => {
   const keepPrevious = payload.focus === undefined && previous !== undefined && previous.mode === payload.mode;
+  const keptFocus = keepPrevious ? previous?.focus : undefined;
+  // A kept Inflict losses order whose House has since become an ally (or is gone) is dropped.
+  const keptStale = keptFocus === "LOSSES" && previous?.focusOwnerId !== undefined && !isTargetableHouse(previous.focusOwnerId);
   const focus: MusterFocus | undefined =
-    payload.focus === undefined ? (keepPrevious ? previous?.focus : undefined) : payload.focus === "NONE" ? undefined : payload.focus;
+    payload.focus === undefined ? (keptStale ? undefined : keptFocus) : payload.focus === "NONE" ? undefined : payload.focus;
   if (focus && !musterFocusFitsMode(payload.mode, focus)) return { ok: false, reason: `${focus.toLowerCase()} orders don't go with ${payload.mode}` };
   const focusOwnerId = focus === "LOSSES" ? (payload.focus === undefined ? previous?.focusOwnerId : payload.focusOwnerId) : undefined;
   if (focus === "LOSSES" && !focusOwnerId) return { ok: false, reason: "name the House to inflict losses on" };
   if (focusOwnerId === actorId) return { ok: false, reason: "a flag can't target your own House" };
   if (focusOwnerId && payload.focus === "LOSSES" && !isTargetableHouse(focusOwnerId)) return { ok: false, reason: "that House can't be targeted" };
-  // spendCap: 0 clears, absent keeps, a value sets. A MARCH drops it: a march saves up for its
-  // target and its commitment, which a limit set for standing orders must not starve.
-  const spendCap =
-    payload.mode === "MARCH" ? undefined : payload.spendCap === undefined ? previous?.spendCap : payload.spendCap > 0 ? payload.spendCap : undefined;
+  // spendCap: 0 clears, absent keeps (also through a MARCH, which ignores it while it marches so a
+  // march saving up for its target isn't starved; runtime-muster-tick.ts), a value sets.
+  const spendCap = payload.spendCap === undefined ? previous?.spendCap : payload.spendCap > 0 ? payload.spendCap : undefined;
   return {
     ok: true,
     fields: {

@@ -30,9 +30,15 @@ describe("SET_MUSTER standing-order fields", () => {
     expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", focus: "NONE", spendCap: 0 }, previous, "me")).toEqual({ ok: true, fields: {} });
   });
 
-  // Review of the flag-orders PR: a limit kept into a MARCH starved a march saving up for a Fort.
-  it("drops the spending limit when the flag marches", () => {
-    expect(musterOrderFields({ x: 0, y: 0, mode: "MARCH", targetX: 5, targetY: 5 }, flag({ mode: "HOLD", spendCap: 200 }), "me")).toEqual({ ok: true, fields: {} });
+  // Review of the flag-orders PR: a march dropped the player's limit for good; the tick ignores it while marching instead.
+  it("keeps the spending limit through a march", () => {
+    expect(musterOrderFields({ x: 0, y: 0, mode: "MARCH", targetX: 5, targetY: 5 }, flag({ mode: "HOLD", spendCap: 200 }), "me")).toEqual({ ok: true, fields: { spendCap: 200 } });
+  });
+
+  // Review of the flag-orders PR: a kept Inflict losses order went on naming a House that had become an ally.
+  it("drops a kept Inflict losses order whose House can no longer be targeted", () => {
+    const previous = flag({ focus: "LOSSES", focusOwnerId: "now-ally" });
+    expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", commitManpower: 90 }, previous, "me", () => false)).toEqual({ ok: true, fields: {} });
   });
 
   // Review of the flag-orders PR: any id was accepted, so an ally (or no House at all) could be named.

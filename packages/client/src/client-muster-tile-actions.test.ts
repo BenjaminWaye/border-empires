@@ -111,6 +111,8 @@ describe("buildMusterActions", () => {
     const skipping = { ownerId: "me", amount: 40, mode: "ADVANCE" as const, updatedAt: 0, unfundableTarget: { x: 6, y: 3, required: 300 } };
     expect(buildMusterActions(ownTile({ muster: skipping }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(true);
     expect(buildMusterActions(ownTile({ muster: { ...skipping, focus: "TOWNS" as const } }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(false);
+    // Held back by its spending limit, a bigger cap changes nothing.
+    expect(buildMusterActions(ownTile({ muster: { ...skipping, spendCap: 100 } }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(false);
   });
 
   // Review of the flag-orders PR: the fill prediction ran toward the flag's cap, past its spending limit.
@@ -124,6 +126,9 @@ describe("buildMusterActions", () => {
       musterStagedAndCap(limited, state);
       vi.setSystemTime(1_000_000 + 60_000);
       expect(musterStagedAndCap(limited, state)?.staged).toBe(20);
+      // A limit lowered below what the flag already holds doesn't hide that manpower.
+      const over = ownTile({ muster: { ownerId: "me", amount: 120, mode: "HOLD" as const, updatedAt: 2, spendCap: 20 } });
+      expect(musterStagedAndCap(over, { ...flagState, musterAmountRateByTile: new Map() })?.staged).toBe(120);
     } finally {
       vi.useRealTimers();
     }

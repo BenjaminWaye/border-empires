@@ -15,6 +15,8 @@ describe("musterStatusText unfundable target", () => {
   it("reports a Hold the border flag's fight, and its plain state", () => {
     expect(musterStatusText({ ...flag, mode: "HOLD", focus: "BORDER", inFlight: true, fightX: 9, fightY: 9 })).toBe("Fighting at (9, 9).");
     expect(musterStatusText({ ...flag, mode: "HOLD", focus: "BORDER" })).toBe("Holding the border with 30 manpower.");
+    // Its search's cooldown with nothing in reach is its normal state, not "No target within range — retrying".
+    expect(musterStatusText({ ...flag, mode: "HOLD", focus: "BORDER", noTargetInRange: true, nextActionAt: Date.now() + 5_000 })).toBe("Holding the border with 30 manpower.");
     expect(musterStatusText({ ...flag, mode: "HOLD" })).toBe("Holding 30 manpower at (5, 6).");
   });
 

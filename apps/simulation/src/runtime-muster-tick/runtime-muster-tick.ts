@@ -7,7 +7,6 @@ import type { RuntimePlayer, SimulationTileWireDelta } from "../runtime-types.js
 import type { MusterAdvanceCooldowns } from "./muster-auto-fire-shared.js";
 import { maybeAdvanceFire } from "./muster-advance-fire.js";
 import { isHoldBorderFlag } from "./muster-order-targets.js";
-import { besiegingLockAt } from "../muster-siege-guard/muster-siege-guard.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { musterSpeedMultiplier, outpostTileKeysForPlayer, type Position } from "./muster-depot-speed.js";
 import { musterPoolFloorFor } from "../ai-build-manpower-floor.js";
@@ -183,9 +182,7 @@ export const tickMusterAutoFire = (input: MusterTickInput): void => {
       if (!tile?.muster || tile.muster.ownerId !== playerId) continue;
       if (tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS) continue;
       // Hold the border (focus BORDER) runs the same search, limited to retaking nearby frontier.
-      // A besieged flag can fund no attack (muster-siege-guard.ts): HOLD stays legal under siege, so its
-      // Hold the border search waits for the fight to resolve rather than drawing on a neighbouring flag.
-      if (tile.muster.mode === "ADVANCE" || (isHoldBorderFlag(tile.muster) && !besiegingLockAt(input.locksByTile, tileKey, playerId))) maybeAdvanceFire(input, tile, playerId);
+      if (tile.muster.mode === "ADVANCE" || isHoldBorderFlag(tile.muster)) maybeAdvanceFire(input, tile, playerId);
       else if (tile.muster.mode === "MARCH") maybeMarchFire(input, tile, playerId);
     }
   }

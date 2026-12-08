@@ -1,5 +1,5 @@
 import { MUSTER_ATTACK_COST, musterFlagCap } from "@border-empires/shared";
-import { predictedMusterAmount, type MusterRateCache } from "./client-muster-prediction/client-muster-prediction.js";
+import { musterFillCeiling, predictedMusterAmount, type MusterRateCache } from "./client-muster-prediction/client-muster-prediction.js";
 import { musterFlagDesignFor } from "./client-cosmetics/client-cosmetics.js";
 import { crestFor } from "./client-house-crest/client-house-crest.js";
 import type { MusterOverlay } from "./client-map-3d-muster-overlay.js";
@@ -24,7 +24,7 @@ export const musterFillRatioForTile = (
   musterAmountRateByTile: MusterRateCache
 ): number => {
   const cap = musterFlagCap(manpowerCap, tile.muster?.capLevel);
-  const predictedAmount = predictedMusterAmount(musterAmountRateByTile, tileKey, tile, me, cap, manpower);
+  const predictedAmount = predictedMusterAmount(musterAmountRateByTile, tileKey, tile, me, tile.muster ? musterFillCeiling(tile.muster, cap) : cap, manpower);
   return Math.min(1, predictedAmount / MUSTER_ATTACK_COST);
 };
 

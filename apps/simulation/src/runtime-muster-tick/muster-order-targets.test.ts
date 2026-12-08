@@ -26,11 +26,12 @@ const makePlayer = (id: string) => ({
 // Flag at (50,50) with `amount` staged and the given orders, on a strip of own land (48..50, 50).
 // East, one hop: player-2's SETTLED (51,50). West, three hops: (47,50), owned by `westOwner`, with
 // player-2's town at (45,50) behind it when `town` is set.
-const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, options: { amount?: number; town?: boolean; hiddenTown?: boolean; westOwner?: string; westState?: "FRONTIER" | "SETTLED"; townOwner?: string; besieged?: boolean } = {}) => {
+const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, options: { amount?: number; town?: boolean; hiddenTown?: boolean; westOwner?: string; westState?: "FRONTIER" | "SETTLED"; townOwner?: string; besieged?: boolean; spareFlag?: boolean } = {}) => {
   const westOwner = options.westOwner ?? "player-2";
   const tiles: SeedTileInput[] = [
     { x: 50, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", muster: { ownerId: "player-1", amount: options.amount ?? 30, updatedAt: 1_000, ...orders } },
-    { x: 49, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
+    // A second, plain HOLD flag nearby that resolveMusterSource could pay a besieged flag's attacks from.
+    { x: 49, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", ...(options.spareFlag ? { muster: { ownerId: "player-1", amount: 150, mode: "HOLD" as const, updatedAt: 1_000 } } : {}) },
     { x: 48, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
     { x: 47, y: 50, terrain: "LAND", ownerId: westOwner, ownershipState: options.westState ?? "FRONTIER" },
     { x: 46, y: 50, terrain: "LAND", ownerId: westOwner, ownershipState: "SETTLED" },
@@ -133,8 +134,9 @@ describe("flag orders", () => {
   });
 
   // Review of the flag-orders PR: HOLD is legal under siege, so Hold the border fired from a pinned flag.
-  it("Hold the border attacks nothing while the flag is under siege", async () => {
-    const { west } = await run(scenario({ mode: "HOLD", focus: "BORDER" }, { amount: 100, besieged: true }));
+  // Every tick path (sweep, watched flag, after SET_MUSTER) goes through maybeAdvanceFire, and a spare flag nearby could pay.
+  it("Hold the border attacks nothing while the flag is under siege, even with another flag that could pay", async () => {
+    const { west } = await run(scenario({ mode: "HOLD", focus: "BORDER" }, { amount: 100, besieged: true, spareFlag: true }));
     expect(west?.ownerId).toBe("player-2");
   });
 
@@ -150,5 +152,13 @@ describe("flag orders", () => {
     const muster = JSON.parse(limited.exportState().tiles.find((t) => t.x === 50 && t.y === 50)?.musterJson ?? "{}") as MusterState;
     expect(muster.amount).toBeGreaterThan(0);
     expect(muster.amount).toBeLessThanOrEqual(20);
+  });
+
+  // Review of the flag-orders PR: the limit is kept through a march, so the refill must ignore it while marching.
+  it("refills a marching flag past its spending limit, toward its cap", () => {
+    const marching = scenario({ mode: "MARCH", targetX: 51, targetY: 50, spendCap: 20 }, { amount: 0 });
+    marching.tickMuster(10 * 60_000);
+    const muster = JSON.parse(marching.exportState().tiles.find((t) => t.x === 50 && t.y === 50)?.musterJson ?? "{}") as MusterState;
+    expect(muster.amount).toBeGreaterThan(20);
   });
 });
