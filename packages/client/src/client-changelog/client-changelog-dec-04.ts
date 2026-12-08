@@ -484,11 +484,12 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     introducedIn: "2026.12.07",
     createdAt: 1796678092269,
     title: "Clearer House messages",
-    why: "\"◁ Deal\" looked like a back button, and a blocked House said so at the very bottom of an empty thread.",
+    why: "On phones a blocked House said so at the very bottom of an empty thread, and \"◁ Deal\" looked like the main button.",
     changes: [
-      "A Deal | Messages switch above each House's deal, lit on the one you're viewing",
-      "A House you blocked shows \"Blocked\" next to Unblock at the top of the thread",
-      "\"◁ All empires\" is easier to tap on phones"
+      "\"◁ Deal\" in a thread is a plain back link, like \"◁ All empires\", and both are easier to tap",
+      "A House you blocked shows \"Blocked\" next to Unblock at the top of the thread, even while you report it",
+      "Both tile counts in a House's deal are in bold; on phones the header no longer wraps Profile onto its own line",
+      "Report, Unblock and the report flag on each message are easier to tap on phones"
     ]
   }
 ];
