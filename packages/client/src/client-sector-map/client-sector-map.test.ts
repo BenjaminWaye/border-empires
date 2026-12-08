@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildSectorListRows, type SectorBoard } from "../client-sector-list/client-sector-list.js";
+import { registerHostedSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
 import { placeSectorMarkers, sectorMapShown, selectedSectorRow } from "./client-sector-map-model.js";
 import { sectorCardHtml } from "./client-sector-map-card.js";
 import { renderJoinSeasonOverlay } from "../client-join-season-overlay.js";
@@ -47,6 +48,11 @@ describe("Sector Map model", () => {
     expect(sectorMapShown(buildSectorListRows({ publicBoard: board() }))).toBe(false);
     // The public board failed to load: no row for this page, so the plain list stays.
     expect(sectorMapShown(buildSectorListRows({ hostedSectors: [{ sectorId: "a", state: "open", title: "A" }, { sectorId: "b", state: "open", title: "B" }] }))).toBe(false);
+  });
+
+  it("is shown with this page's sector alone where funding is offered, never without that sector", () => {
+    expect(sectorMapShown(buildSectorListRows({ publicBoard: board() }), true)).toBe(true);
+    expect(sectorMapShown(buildSectorListRows({ hostedSectors: [{ sectorId: "a", state: "open", title: "A" }] }), true)).toBe(false);
   });
 
   it("selects this page's sector unless another was picked", () => {
@@ -190,6 +196,25 @@ describe("join card on the Sector Map", () => {
   });
 });
 
+describe("Funding on the join card's map", () => {
+  // Owner, 2026-12-07: a player without a Planet is offered funding only once the public sector is full.
+  const rows = (publicFull: boolean) => buildSectorListRows({
+    publicBoard: board({ seasonId: "season-9", full: publicFull }),
+    hostedSectors: [{ sectorId: "s1", state: "open", title: "Islands" }],
+    hostedBoards: new Map([["s1", board({ seasonId: "hosted-1" })]])
+  });
+  afterEach(() => registerHostedSectorListSource(undefined));
+
+  it("hides Fund while the public sector has room, and shows it once it is full", () => {
+    registerHostedSectorListSource(async () => []);
+    const open = mount(makeState({ sectorListRows: rows(false) }));
+    expect(open.overlayEl.querySelector(".sector-map-marker.is-fund")).toBeNull();
+    document.body.innerHTML = "";
+    const full = mount(makeState({ sectorListRows: rows(true) }));
+    expect(full.overlayEl.querySelector(".sector-map-marker.is-fund")).not.toBeNull();
+  });
+});
+
 describe("Sectors in game", () => {
   it("opens the map with this sector marked, and steps aside for Land here", async () => {
     const overlay = createSectorMapOverlay({ loadRows: async () => twoSectors(), openHostedList: vi.fn(), canFund: () => false, storage: window.sessionStorage });
@@ -219,9 +244,20 @@ describe("Sectors in game", () => {
     expect(openHostedList).not.toHaveBeenCalled();
   });
 
-  it("opens My sectors instead when there is nothing to choose", async () => {
+  it("opens the map with only this sector, Fund in view, so a Duke can fund a grey star", async () => {
+    // Regression (2026-12-07): with one sector the map never opened, and when it did the Fund marker was off screen.
     const openHostedList = vi.fn();
-    const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ publicBoard: board() }), openHostedList, canFund: () => true });
+    const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ publicBoard: board() }), openHostedList, canFund: () => true, storage: window.sessionStorage });
+    await overlay.open();
+    expect(openHostedList).not.toHaveBeenCalled();
+    expect(overlay.isOpen()).toBe(true);
+    expect(document.querySelector('#sector-map-overlay .sector-map-marker.is-fund[data-hosted-sectors-open="host"]')).not.toBeNull();
+    overlay.close();
+  });
+
+  it("opens My sectors instead when this page's sector did not load", async () => {
+    const openHostedList = vi.fn();
+    const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ hostedSectors: [{ sectorId: "a", state: "open", title: "A" }] }), openHostedList, canFund: () => true });
     await overlay.open();
     expect(openHostedList).toHaveBeenCalledTimes(1);
     expect(overlay.isOpen()).toBe(false);

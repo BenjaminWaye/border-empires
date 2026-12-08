@@ -21,6 +21,14 @@ describe("predictedMusterAmount", () => {
     expect(rateByTile.has("5,5")).toBe(false);
   });
 
+  // PR #3225 review: the player's own flag on an ally's land never interpolated, so its fill jumped.
+  it("predicts the player's own flag on an ally's land", () => {
+    const rateByTile: MusterRateCache = new Map();
+    const allied = { ownerId: "ally", muster: { ownerId: "me", amount: 0, mode: "HOLD" as const, updatedAt: 1_000, ratePerMin: 60 } };
+    predictedMusterAmount(rateByTile, "5,5", allied, "me", 1_000, 1_000, 1_000);
+    expect(predictedMusterAmount(rateByTile, "5,5", allied, "me", 1_000, 1_000, 11_000)).toBeGreaterThan(0);
+  });
+
   it("prefers the server-reported ratePerMin over a derived two-sample rate", () => {
     const rateByTile: MusterRateCache = new Map();
     // First sample anchors with no prior data (derived rate would be 0).

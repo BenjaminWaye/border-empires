@@ -5,9 +5,12 @@ import { AnimationClip, Bone, BufferGeometry, Group, InstancedMesh, Matrix4, Mes
 import { describe, expect, it, vi } from "vitest";
 import { createPlanetaryDefenseOverlay } from "./client-map-3d-planetary-defense-overlay.js";
 import { PATROL_RADIUS, SOLDIERS_PER_TILE } from "./client-map-3d-planetary-defense-patrol.js";
-import { PLANETARY_DEFENSE_ARMOR_COLOR } from "./client-planetary-defense-style.js";
+import { OUTPOST_PATROL_YARD, PLANETARY_DEFENSE_ARMOR_COLOR } from "./client-planetary-defense-style.js";
 import { RENDER_ORDER } from "./client-map-3d-render-order.js";
 import type { UnitMotionGate } from "./client-map-3d-unit-motion-gate/client-map-3d-unit-motion-gate.js";
+
+// Which models the overlay asked for, and which of them should fail to load.
+const modelLoads: { requested: string[]; failing: Set<string> } = vi.hoisted(() => ({ requested: [], failing: new Set() }));
 
 vi.mock("./client-map-3d-popup-marine/popup-marine-asset.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./client-map-3d-popup-marine/popup-marine-asset.js")>();
@@ -19,12 +22,30 @@ vi.mock("./client-map-3d-popup-marine/popup-marine-asset.js", async (importOrigi
   mesh.bind(new Skeleton([bone]));
   root.add(mesh);
   const clips = new Map(["PistolWalk", "PistolIdle", "PistolRun", "PistolKneelingIdle"].map((name) => [name, new AnimationClip(name, 1, [])]));
-  return { ...actual, loadPopupMarineTemplate: () => Promise.resolve({ root, clips }) };
+  return {
+    ...actual,
+    loadPopupMarineTemplate: (model = "standard") => {
+      modelLoads.requested.push(model);
+      return modelLoads.failing.has(model) ? Promise.reject(new Error(`${model} unavailable`)) : Promise.resolve({ root, clips });
+    }
+  };
 });
 
 // Node has no DOM canvas: hand the overlay a stand-in mark sprite (null = a blocked 2D context).
 const markSprite: { current: { width: number; height: number } | null } = vi.hoisted(() => ({ current: { width: 128, height: 128 } }));
 vi.mock("./client-insurgent-insignia.js", () => ({ insurgentMarkSprite: () => markSprite.current }));
+
+// The camp structures (outpost / banner) have their own tests; here only what
+// this overlay forwards to them is recorded.
+const campCalls: { added: Array<{ kind: string; x: number; z: number; atDock: boolean | undefined }>; commits: number; clears: number; disposed: number } = vi.hoisted(() => ({ added: [], commits: 0, clears: 0, disposed: 0 }));
+vi.mock("./client-map-3d-planetary-defense-camp/planetary-defense-camp-overlay.js", () => ({
+  createPlanetaryDefenseCampOverlay: () => ({
+    clear: () => { campCalls.clears += 1; },
+    addCamp: (kind: string, x: number, z: number, _y: number, atDock?: boolean) => { campCalls.added.push({ kind, x, z, atDock }); },
+    commit: () => { campCalls.commits += 1; },
+    dispose: () => { campCalls.disposed += 1; }
+  })
+}));
 
 const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 const visibleSoldiers = (scene: Scene): Object3D[] => scene.children.filter((c) => c.visible);
@@ -267,6 +288,63 @@ describe("Insurgent frontier insignia (3D)", () => {
     overlay.dispose();
   });
 
+  it("builds each camp's structure: an outpost on open land, only the banner over a captured town or dock", async () => {
+    const scene = new Scene();
+    const overlay = createPlanetaryDefenseOverlay(scene);
+    await flush();
+    const at = { worldX: 1.5, worldZ: 1.5, surfaceY: 0, flatOverlayY: 0, wx: 1, wy: 1 };
+    campCalls.added.length = 0;
+    const clears = campCalls.clears;
+    overlay.clear();
+    overlay.addTile({ ownerId: "barbarian-1", ownershipState: "SETTLED" }, "1,1", at);
+    overlay.addTile({ ownerId: "barbarian-1", ownershipState: "SETTLED", town: {} }, "2,1", { ...at, worldX: 2.5, wx: 2 });
+    overlay.addTile({ ownerId: "barbarian-1", ownershipState: "SETTLED", dockId: "d1" }, "3,1", { ...at, worldX: 3.5, wx: 3 });
+    overlay.addTile({ ownerId: "barbarian-1", ownershipState: "FRONTIER", town: {} }, "4,1", { ...at, worldX: 4.5, wx: 4 });
+    const commits = campCalls.commits;
+    overlay.commit();
+    expect(campCalls.added).toEqual([
+      { kind: "outpost", x: 1.5, z: 1.5, atDock: false },
+      { kind: "banner", x: 2.5, z: 1.5, atDock: false },
+      { kind: "banner", x: 3.5, z: 1.5, atDock: true }
+    ]);
+    expect(campCalls.clears).toBe(clears + 1);
+    expect(campCalls.commits).toBe(commits + 1);
+    const disposed = campCalls.disposed;
+    overlay.dispose();
+    expect(campCalls.disposed).toBe(disposed + 1);
+  });
+
+  // Review: the patrol disc (radius 0.26) sat inside the pillbox (about +/-0.25),
+  // so on every outpost the soldiers walked through the concrete.
+  it("keeps an outpost's soldiers in the yard in front of the pillbox, and a banner camp's on the default patrol", async () => {
+    const scene = new Scene();
+    const overlay = createPlanetaryDefenseOverlay(scene);
+    await flush();
+    const at = { worldX: 1.5, worldZ: 1.5, surfaceY: 0, flatOverlayY: 0, wx: 1, wy: 1 };
+    overlay.clear();
+    overlay.addTile({ ownerId: "barbarian-1", ownershipState: "SETTLED" }, "1,1", at);
+    overlay.commit();
+    for (let t = 0; t < 40_000; t += 731) {
+      overlay.tick(t);
+      for (const soldier of visibleSoldiers(scene)) {
+        expect(soldier.position.x - 1.5).toBeGreaterThanOrEqual(OUTPOST_PATROL_YARD.minX - 1e-6);
+        expect(soldier.position.x - 1.5).toBeLessThanOrEqual(OUTPOST_PATROL_YARD.maxX + 1e-6);
+        expect(soldier.position.z - 1.5).toBeGreaterThanOrEqual(OUTPOST_PATROL_YARD.minZ - 1e-6);
+        expect(soldier.position.z - 1.5).toBeLessThanOrEqual(OUTPOST_PATROL_YARD.maxZ + 1e-6);
+      }
+    }
+    overlay.clear();
+    overlay.addTile({ ownerId: "barbarian-1", ownershipState: "SETTLED", townType: "FARMING" }, "1,1", at);
+    overlay.commit();
+    const zs = new Set<number>();
+    for (let t = 0; t < 40_000; t += 731) {
+      overlay.tick(t);
+      for (const soldier of visibleSoldiers(scene)) zs.add(Math.sign(Math.round((soldier.position.z - 1.5) * 100)));
+    }
+    expect(zs.has(-1)).toBe(true);
+    overlay.dispose();
+  });
+
   // Review: with no texture an unmapped plane renders as a solid white square on every frontier tile.
   it("stays hidden when the mark sprite could not be painted", async () => {
     markSprite.current = null;
@@ -281,6 +359,45 @@ describe("Insurgent frontier insignia (3D)", () => {
       overlay.dispose();
     } finally {
       markSprite.current = { width: 128, height: 128 };
+    }
+  });
+
+  // The patrol must be the same soldiers as the Planetary Defense battle
+  // squad and march, which wear the sentry (marineModelFor of
+  // PLANETARY_DEFENSE_SQUAD_GEAR) in the surface-masked marine material.
+  it("wears the Planetary Defense sentry model in the battle squad's masked material", async () => {
+    modelLoads.requested.length = 0;
+    const scene = new Scene();
+    const overlay = createPlanetaryDefenseOverlay(scene);
+    await flush();
+    expect(modelLoads.requested).toEqual(["planetaryDefense"]);
+    overlay.addInstance("10,10", 10.5, 10.5, 0, 10, 10);
+    overlay.commit();
+    overlay.tick(1000);
+    const mesh = visibleSoldiers(scene)[0]!.children.find((c): c is SkinnedMesh => c instanceof SkinnedMesh)!;
+    const material = mesh.material as MeshStandardMaterial;
+    expect(material.customProgramCacheKey()).toBe("popup-marine-surface-mask");
+    expect(material.color.getHexString()).toBe(PLANETARY_DEFENSE_ARMOR_COLOR.slice(1));
+    overlay.dispose();
+  });
+
+  it("falls back to the standard marine when the sentry fails to load", async () => {
+    modelLoads.requested.length = 0;
+    modelLoads.failing.add("planetaryDefense");
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const scene = new Scene();
+      const overlay = createPlanetaryDefenseOverlay(scene);
+      await flush();
+      expect(modelLoads.requested).toEqual(["planetaryDefense", "standard"]);
+      overlay.addInstance("10,10", 10.5, 10.5, 0, 10, 10);
+      overlay.commit();
+      overlay.tick(1000);
+      expect(visibleSoldiers(scene)).toHaveLength(SOLDIERS_PER_TILE);
+      overlay.dispose();
+    } finally {
+      modelLoads.failing.clear();
+      error.mockRestore();
     }
   });
 });

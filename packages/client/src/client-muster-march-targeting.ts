@@ -70,7 +70,7 @@ export const listMarchTargets = (state: Pick<ClientState, "tiles" | "me">): Marc
   const out: MarchOrder[] = [];
   for (const tile of state.tiles.values()) {
     const muster = tile.muster;
-    if (!muster || muster.mode !== "MARCH" || tile.ownerId !== state.me) continue;
+    if (!muster || muster.mode !== "MARCH" || muster.ownerId !== state.me) continue;
     if (muster.targetX === undefined || muster.targetY === undefined) continue;
     out.push({ originX: tile.x, originY: tile.y, targetX: muster.targetX, targetY: muster.targetY });
   }

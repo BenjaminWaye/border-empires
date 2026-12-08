@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { syncBattleOverlayFx } from "./client-map-3d-capture-overlays.js";
-import { isPlanetaryDefenseCampTile, PLANETARY_DEFENSE_ARMOR_COLOR, squadColorForOwner } from "./client-planetary-defense-style.js";
+import { isPlanetaryDefenseCampTile, PLANETARY_DEFENSE_ARMOR_COLOR, PLANETARY_DEFENSE_SQUAD_GEAR, squadColorForOwner, squadGearForOwner } from "./client-planetary-defense-style.js";
+import { marineModelFor } from "./client-map-3d-popup-marine/popup-marine-gear.js";
 import type { BattleOverlayRenderEntry } from "./client-map-3d-popup-marine/popup-marine-overlay-fx.js";
 import type { ClientState } from "./client-state/client-state.js";
 
@@ -10,6 +11,16 @@ describe("squadColorForOwner", () => {
     expect(squadColorForOwner("barbarian-1", colorFor)).toBe(PLANETARY_DEFENSE_ARMOR_COLOR);
     expect(squadColorForOwner("barbarian", colorFor)).toBe(PLANETARY_DEFENSE_ARMOR_COLOR);
     expect(squadColorForOwner("player-1", colorFor)).toBe("#player-1");
+  });
+});
+
+describe("squadGearForOwner", () => {
+  it("gives Planetary Defense its sentry kit whatever else is known, and leaves everyone else's gear alone", () => {
+    const gear = { titanium: true };
+    expect(squadGearForOwner("barbarian-1", gear)).toBe(PLANETARY_DEFENSE_SQUAD_GEAR);
+    expect(marineModelFor(squadGearForOwner("barbarian-1", gear))).toBe("planetaryDefense");
+    expect(squadGearForOwner("player-1", gear)).toBe(gear);
+    expect(squadGearForOwner(undefined, gear)).toBe(gear);
   });
 });
 
@@ -57,5 +68,9 @@ describe("syncBattleOverlayFx with Planetary Defense", () => {
     expect(tick.mock.calls[0]?.[1]).toEqual([
       expect.objectContaining({ attackerColor: PLANETARY_DEFENSE_ARMOR_COLOR, defenderColor: "#player-1" })
     ]);
+    // ...and in the same sentry model the patrol wears.
+    const entry = tick.mock.calls[0]![1][0]!;
+    expect(marineModelFor(entry.attackerGear)).toBe("planetaryDefense");
+    expect(marineModelFor(entry.defenderGear)).toBe("standard");
   });
 });

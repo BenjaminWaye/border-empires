@@ -7,6 +7,7 @@ import type { ActiveAetherBridgeView, RuntimePlayer, SimulationTileWireDelta } f
 import type { MusterAdvanceCooldowns, MusterTickContext } from "./runtime-muster-tick.js";
 import type { RuntimeState } from "../runtime/runtime-state.js";
 import { isTileVisibleToPlayer } from "./muster-visibility.js";
+import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
 
 export type MusterTickContextDeps = {
   // Shared world state: players, tiles, combat locks, the dock network and
@@ -51,7 +52,10 @@ export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickC
   emitEvent: (event: SimulationEvent) => deps.emitEvent(event),
   emitPlayerStateUpdate: (input: { commandId: string; playerId: string }) => deps.emitPlayerStateUpdate(input),
   tileDeltaFromState: (tile: DomainTileState) => deps.tileDeltaFromState(tile),
-  requiredMusterForTarget: (target: DomainTileState, attackerId?: string) => deps.requiredMusterForTarget(target, attackerId),
+  // An attack on any tile of an AFC/relic site fights the centre (runtime-frontier-command.ts), so
+  // price it there too: a fort on an AFC must count for a flag aimed at one of its footprint tiles.
+  requiredMusterForTarget: (target: DomainTileState, attackerId?: string) =>
+    deps.requiredMusterForTarget(superTileActionTarget(deps.state.tiles, target), attackerId),
   nextTerritoryAutomationCommandId: (label: string, playerId: string, tileKey: string, at: number) =>
     deps.nextTerritoryAutomationCommandId(label, playerId, tileKey, at),
   handleFrontierCommand: (command: CommandEnvelope, actionType: FrontierCommandType) => deps.handleFrontierCommand(command, actionType),

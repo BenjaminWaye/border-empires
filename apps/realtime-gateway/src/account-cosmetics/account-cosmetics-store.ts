@@ -39,8 +39,12 @@ export interface AccountCosmeticsStore {
    * "admin" or a payment id) and is never shown to players. Idempotent.
    */
   grant(playerId: string, cosmeticId: CosmeticId, grantRef: string): Promise<CosmeticGrantResult>;
-  /** Takes a cosmetic back (a refund) and stops the account showing it. */
-  revoke(playerId: string, cosmeticId: CosmeticId): Promise<{ revoked: boolean }>;
+  /**
+   * Takes a cosmetic back (a refund) and stops the account showing it. With
+   * `grantRef`, only if it was granted under that reference: a cosmetic the
+   * account already owned before a purchase is not taken by that purchase's refund.
+   */
+  revoke(playerId: string, cosmeticId: CosmeticId, grantRef?: string): Promise<{ revoked: boolean }>;
   getSelection(playerId: string): Promise<PlayerCosmeticSelection>;
   /** `null` returns the slot to the default look. Does not check ownership. */
   setSelection(playerId: string, slot: CosmeticSlot, cosmeticId: CosmeticId | null): Promise<PlayerCosmeticSelection>;
@@ -53,25 +57,28 @@ export interface AccountCosmeticsStore {
 }
 
 export class InMemoryAccountCosmeticsStore implements AccountCosmeticsStore {
-  private readonly ownedByPlayerId = new Map<string, Set<CosmeticId>>();
+  /** player -> cosmetic -> grant reference. */
+  private readonly ownedByPlayerId = new Map<string, Map<CosmeticId, string>>();
   private readonly selectionByPlayerId = new Map<string, PlayerCosmeticSelection>();
   private readonly slotChangeSeason = new Map<string, string>();
 
   async listOwned(playerId: string): Promise<CosmeticId[]> {
-    return [...(this.ownedByPlayerId.get(playerId) ?? [])];
+    return [...(this.ownedByPlayerId.get(playerId)?.keys() ?? [])];
   }
 
-  async grant(playerId: string, cosmeticId: CosmeticId): Promise<CosmeticGrantResult> {
-    const owned = this.ownedByPlayerId.get(playerId) ?? new Set<CosmeticId>();
+  async grant(playerId: string, cosmeticId: CosmeticId, grantRef: string): Promise<CosmeticGrantResult> {
+    const owned = this.ownedByPlayerId.get(playerId) ?? new Map<CosmeticId, string>();
     this.ownedByPlayerId.set(playerId, owned);
     if (owned.has(cosmeticId)) return { newlyGranted: false };
-    owned.add(cosmeticId);
+    owned.set(cosmeticId, grantRef);
     return { newlyGranted: true };
   }
 
-  async revoke(playerId: string, cosmeticId: CosmeticId): Promise<{ revoked: boolean }> {
+  async revoke(playerId: string, cosmeticId: CosmeticId, grantRef?: string): Promise<{ revoked: boolean }> {
     if (isFreeCosmetic(cosmeticId)) return { revoked: false };
-    const revoked = this.ownedByPlayerId.get(playerId)?.delete(cosmeticId) ?? false;
+    const owned = this.ownedByPlayerId.get(playerId);
+    if (grantRef !== undefined && owned?.get(cosmeticId) !== grantRef) return { revoked: false };
+    const revoked = owned?.delete(cosmeticId) ?? false;
     const slot = cosmeticDefinition(cosmeticId)?.slot;
     if (slot && this.selectionByPlayerId.get(playerId)?.[slot] === cosmeticId) await this.setSelection(playerId, slot, null);
     return { revoked };

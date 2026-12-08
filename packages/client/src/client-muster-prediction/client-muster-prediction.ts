@@ -63,7 +63,7 @@ export const predictedMusterAmount = (
   manpowerPool: number,
   nowMs: number = Date.now()
 ): number => {
-  if (!tile?.muster || tile.ownerId !== me) {
+  if (!tile?.muster || tile.muster.ownerId !== me) {
     rateByTile.delete(musterTileKey);
     return tile?.muster?.amount ?? 0;
   }

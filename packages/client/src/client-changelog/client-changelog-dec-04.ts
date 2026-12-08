@@ -1,6 +1,7 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { NOV_29_CHANGELOG } from "./client-changelog-nov-29.js";
 import { SPACE_SECTOR_MAP_ENTRY } from "./client-changelog-space-sector-map.js";
+import { MUSTER_ALLIED_GROUND_ENTRY } from "./client-changelog-muster-allied-ground.js";
 
 // Entries from 29 November on; client-changelog-data.ts is at its line limit, so new days append here.
 export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -385,5 +386,110 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Report a House, or one of its messages with the ⚑ flag, as abusive, spam or other; reports go to us for review",
       "Each thread shows the no-abuse rule with a link to the Terms"
     ]
-  }
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796629786963,
+    title: "Groundwork for the shop",
+    why: "Claim the title of Count will be sold in a small web shop. Nothing is on sale yet.",
+    changes: [
+      "A Shop button under Settings, Account lists Claim the title of Count with its price and what it contains, on the web only",
+      "Buying asks for two separate ticks, then pays on Stripe's page; the item is added once the confirmation email is sent",
+      "The shop appears only in builds made with the shop switched on, and sells nothing until sales open"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796637685906,
+    title: "Charge cards tidy themselves away, and truer odds along a march",
+    why: "On a phone the House Charge cards stayed on the map and could not be put away, and a march's percentages on tiles along the way left out your House's bonuses, so they read lower than your real odds.",
+    changes: [
+      "Once you have opened your House Charges, the cards leave the map by themselves, and a note over your crest says you can find your charges again there",
+      "The enemy tiles nearest the start of a march arrow are now scored by the server with your tech, weapons factories and other bonuses, not only the target"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796641007456,
+    title: "Insurgent camps you can see",
+    why: "An Insurgent camp looked like any other tile with two soldiers on it.",
+    changes: [
+      "A camp on open land is a concrete pillbox with a sandbag barricade and a gun post",
+      "A captured town or dock keeps its look and flies the Insurgent war banner",
+      "Insurgent soldiers wear their own sentry armour on patrol, in battle and on the march"
+    ]
+  },
+  {
+    introducedIn: "2026.12.06",
+    createdAt: 1796596769199,
+    title: "Fortify your AFC",
+    why: "Every build was refused on an AFC's nine tiles, so an AFC could never be fortified.",
+    changes: [
+      "Fortify works on your AFC: a Palisade or Fort on the AFC defends all nine of its tiles",
+      "Attack odds and muster costs on any of an AFC's tiles now count a fort on the AFC",
+      "Other buildings still can't go on an AFC's tiles"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796674084148,
+    title: "Zoom out of Space View to reach the Sector Map",
+    why: "Settings > Sectors seemed to do nothing: My sectors opened behind Settings, and with only one sector the galaxy to fund a new one never showed.",
+    changes: [
+      "Dukes reach the Sector Map by zooming out of Space View past the strategic map; closing it takes you back",
+      "It opens even when only one sector is running, with Fund a new sector in view, so you can pick a grey star",
+      "The Sectors button in Settings is gone",
+      "The landing and waiting screens offer to fund a new sector only once the public sector is full"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796676722401,
+    title: "Explore bar stays off your menus",
+    why: "While planning a scout flight, the Explore bar sat on top of Settings and other menus and covered their buttons.",
+    changes: ["The Explore bar steps aside while a menu or panel is open and comes back, plan intact, when you close it"]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796676566376,
+    title: "Tidier sign-in in the phone app",
+    why: "The app's email and password fields each had a different style, and the account buttons were cramped.",
+    changes: [
+      "Email, password and display name fields share one style",
+      "Password sits under email; display name is marked for new accounts",
+      "Log In and Create Account span the width; Forgot password? is a link"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796674378648,
+    title: "The Insurgent banner flies the raised fist, and camp sandbags match",
+    why: "The war banner over a captured town showed a planet and cog, a House-style crest, and stood among the towers where it was hard to see.",
+    changes: [
+      "On the 3D map the banner carries the raised fist, the same mark the Insurgents paint on their land",
+      "It stands at the front edge of a captured town, in front of the towers; on a dock it stays in the middle",
+      "The sandbag barricade in front of an Insurgent pillbox is the same weathered grey as the pillbox, not orange"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796679435886,
+    title: "No more stuck zoom in the phone app",
+    why: "In the phone app, two quick taps on a button could zoom the whole screen in, and it stayed zoomed until you restarted the app.",
+    changes: [
+      "The app screen no longer zooms on a double-tap or pinch; pinching the map still zooms the map",
+      "The browser game is unchanged and can still be zoomed for easier reading"
+    ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796678801825,
+    title: "Spot towns, docks and AFCs from next door",
+    why: "A town or dock one tile past your sight stayed hidden until you pushed onto it.",
+    changes: [
+      "Towns, docks and AFCs show while you can see any tile next to them",
+      "They return to remembered fog once you can't"
+    ]
+  },
+  { ...MUSTER_ALLIED_GROUND_ENTRY, createdAt: 1796681194167 }
 ];

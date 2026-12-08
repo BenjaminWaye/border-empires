@@ -12,7 +12,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import { activeIncomingFrontierClaims } from "./client-incoming-frontier-claim/client-incoming-frontier-claim.js";
 import { TILE_CENTER_OFFSET } from "./client-map-3d-capture-overlays.js";
 import { activeInsurgentMarches } from "./client-insurgent-march/client-insurgent-march.js";
-import { PLANETARY_DEFENSE_ARMOR_COLOR } from "./client-planetary-defense-style.js";
+import { PLANETARY_DEFENSE_ARMOR_COLOR, PLANETARY_DEFENSE_SQUAD_GEAR, squadGearForOwner } from "./client-planetary-defense-style.js";
 import type { MusterTransitRoute } from "@border-empires/shared";
 import { activeTransitLeg, clientMusterTransitRoute, isStraightRoute, marchStartAt, sailPath } from "./client-muster-transit-route/client-muster-transit-route.js";
 
@@ -75,7 +75,7 @@ export function syncMusterTransitOverlay(
   // not additional travel — see MusterTransitEntry's marchToX comment).
   const addMarch = (
     musterX: number, musterY: number, marchToX: number, marchToY: number, startAt: number, arriveAt: number, standUntil?: number, color: string = ownerColor,
-    // "none": the plain default squad (Insurgents). Leaving it out (or
+    // "none": the plain default squad. Leaving it out (or
     // undefined) still means this player's own gear, as before.
     gear: SquadGear | "none" | undefined = myGear()
   ): void => {
@@ -196,7 +196,7 @@ export function syncMusterTransitOverlay(
   // server tells every player who can see the march, not only the House
   // under attack.
   for (const march of activeInsurgentMarches(nowEpochMs, (x, y) => state.tiles.get(keyFor(x, y))?.ownerId)) {
-    addRoutedMarch(march.campX, march.campY, march.fromX, march.fromY, march.startAt, march.transitEndsAt, undefined, { route: march.route, color: PLANETARY_DEFENSE_ARMOR_COLOR, gear: "none" });
+    addRoutedMarch(march.campX, march.campY, march.fromX, march.fromY, march.startAt, march.transitEndsAt, undefined, { route: march.route, color: PLANETARY_DEFENSE_ARMOR_COLOR, gear: PLANETARY_DEFENSE_SQUAD_GEAR });
   }
 
   // Reactive shield reveal (docs/replenishment-update-plan.md workstream E):
@@ -219,7 +219,7 @@ export function syncMusterTransitOverlay(
       battle.shieldX, battle.shieldY, battle.targetX, battle.targetY,
       battle.clashAt, battle.clashAt + SHIELD_REINFORCEMENT_MARCH_MS, battle.endAt,
       effectiveOverlayColor(battle.defenderOwnerId),
-      battle.defenderGear ? withSquadSkin(state, battle.defenderOwnerId, battle.defenderGear) : knownSquadGearFor(state, battle.defenderOwnerId)
+      battle.defenderGear ? squadGearForOwner(battle.defenderOwnerId, withSquadSkin(state, battle.defenderOwnerId, battle.defenderGear)) : knownSquadGearFor(state, battle.defenderOwnerId)
     );
   }
 

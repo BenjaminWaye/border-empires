@@ -22,6 +22,8 @@ export function gateTileConstructionActions(
   const disabledReason = blocker === "AFC" ? "This tile is reserved by an AFC" : "This tile is reserved by a relic";
   return gatedActions.map(action => {
     if (!action.id.startsWith("build_") || action.id === "build_afc") return action;
+    // Forts are the one build an AFC takes, on the AFC tile itself (taps on your own footprint open it).
+    if (tile.afc && action.id === "build_fortification") return action;
     if (tile.town) {
       const type = structureTypeForTileAction(action.id);
       if (type && (isTownSupportPlacementStructure(type) || STACKING_SAME_TILE_SUPPORT_STRUCTURE_TYPES.has(type))) return action;

@@ -273,9 +273,14 @@ the only way an account comes to own a cosmetic. It is idempotent. `revoke`
 takes a cosmetic back and returns everyone's view to the standard look. No
 client message reaches either.
 
-- **Payment work:** call `grantProduct(playerId, productId, grantRef)` from the
-  webhook handler after verifying the provider's signature, with the payment
-  id as `grantRef`. It grants every cosmetic in the product and is idempotent.
+- **Web shop (hosting service, plan step 8e):** `POST /cosmetic-grants`
+  on the main gateway, body `{"instruction"}`: a grant or revoke signed with the
+  hosting service's ticket key and checked with `HOSTED_GALAXY_CREDIT_PUBLIC_KEY`
+  (`account-cosmetics/hosted-cosmetic-grant-route.ts`). It names the buyer by
+  sign-in uid, which the gateway resolves to its own player id through the auth
+  bindings (409 `no_player` if the account has never played here), and the order
+  id as `grantRef`. A grant is idempotent; a revoke takes back only cosmetics
+  granted under that `grantRef`, never one the account owned before.
 - **Testing and support:** `POST /admin/cosmetics/grant` and
   `POST /admin/cosmetics/revoke`, body `{"playerId", "cosmeticId", "grantRef"?}`,
   and `POST /admin/cosmetics/grant-product`, body
