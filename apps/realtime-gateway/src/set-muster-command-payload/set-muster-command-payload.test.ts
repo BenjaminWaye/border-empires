@@ -13,6 +13,12 @@ describe("setMusterCommandPayload", () => {
     });
   });
 
+  it("forwards the flag's standing orders and spending limit", () => {
+    expect(setMusterCommandPayload({ x: 1, y: 2, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "house-7", spendCap: 0 })).toEqual({
+      x: 1, y: 2, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "house-7", spendCap: 0
+    });
+  });
+
   it("omits optional fields the client didn't send", () => {
     expect(setMusterCommandPayload({ x: 1, y: 2, mode: "HOLD" })).toEqual({ x: 1, y: 2, mode: "HOLD" });
   });

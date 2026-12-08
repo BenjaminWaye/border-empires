@@ -2,7 +2,8 @@
 // decision, your muster flags, and everything on a timer. Rows carry tile coordinates; clicking one centres
 // the map there (wired by the controller).
 
-import { musterFillGoal, musterFillText, musterStatusText, type ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
+import { musterOrderName } from "../client-muster-orders/client-muster-order-name.js";
+import { musterFillGoal, musterFillText, musterHeldByOrders, musterStatusText, type ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
 import type { DevelopmentSlotOccupant } from "../client-development-panel/client-development-html.js";
 import { DEV_SLOTS_HINT } from "./client-hud-v2-hints.js";
 import { nextStepsHtml, type NextStep } from "./client-hud-v2-next-step.js";
@@ -51,7 +52,6 @@ export const captureIsBattle = (capture: { actionType?: "EXPAND" | "ATTACK"; com
 /** Caps each group so a busy empire never pushes the tracker off screen. */
 export const TRACKER_GROUP_CAP = 4;
 
-const MODE_LABEL: Record<ManpowerPanelMusterFlag["mode"], string> = { HOLD: "Hold", ADVANCE: "Advance", MARCH: "March" };
 
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -74,13 +74,19 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) march stopped`, sub: `No land route to (${flag.marchStopped.x}, ${flag.marchStopped.y})`, ...at });
       continue;
     }
-    if (flag.mode === "HOLD" || flag.inFlight) continue;
+    // A Hold the border flag fights on its own, so it can stall like an advancing one, but with nothing
+    // to retake it is simply on watch (it never finishes), not stalled.
+    if ((flag.mode === "HOLD" && flag.focus !== "BORDER") || flag.inFlight) continue;
+    if (flag.focus === "BORDER" && flag.noTargetInRange && flag.unfundableTarget === undefined) continue;
     const required = flag.unfundableTarget?.required;
     if (required !== undefined) {
-      // Expand Capacity only helps up to the manpower cap.
-      needs.push(required <= input.manpowerCap
-        ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)}`, ...at }
-        : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: `Target needs ${Math.ceil(required)}, over manpower cap`, ...at });
+      // Below the manpower cap: a flag on standing orders grows itself (2026-12-08), so only the spending
+      // limit set in its Orders holds it back; any other flag needs Grow Flag.
+      needs.push(required > input.manpowerCap
+        ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: `Target needs ${Math.ceil(required)}, over manpower cap`, ...at }
+        : musterHeldByOrders(flag)
+        ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) over its spending limit`, sub: `Target needs ${Math.ceil(required)} · raise it in Orders`, ...at }
+        : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)} · Grow Flag`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
     } else if (flag.noTargetInRange) {
@@ -179,7 +185,7 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
       const cap = f.cap ?? input.flagCap;
       const goal = musterFillGoal({ cap, strike: f.strike }) ?? cap;
       const pct = goal > 0 ? Math.min(100, Math.round((f.amount / goal) * 100)) : 0;
-      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${MODE_LABEL[f.mode]}</b><span class="hud-v2-tracker-amt">${esc(musterFillText({ amount: f.amount, cap, strike: f.strike }))}</span></span><span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span><span class="hud-v2-tracker-sub">${esc(musterStatusText(f, input.nowMs))}</span></button>`;
+      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(musterFillText({ amount: f.amount, cap, strike: f.strike }))}</span></span><span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span><span class="hud-v2-tracker-sub">${esc(musterStatusText(f, input.nowMs))}</span></button>`;
     }));
   }
   if (input.waypoints.length > 0) parts.push(waypointsHtml(input.waypoints));

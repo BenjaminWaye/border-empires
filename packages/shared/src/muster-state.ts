@@ -86,6 +86,13 @@ export type MusterState = {
   // "area cleared" and returns to HOLD; one that never engaged keeps waiting
   // at a quiet front, as ADVANCE always has. See muster-advance-fire.ts.
   clearing?: boolean | undefined;
+  // The flag's standing orders (muster-orders/muster-orders.ts): BORDER on HOLD, TOWNS or LOSSES on
+  // ADVANCE; absent is the plain mode. Kept across a SET_MUSTER that sends none and keeps the mode.
+  focus?: import("./muster-orders/muster-orders.js").MusterFocus | undefined;
+  // LOSSES only: the House the flag goes after. It attacks no one else.
+  focusOwnerId?: string | undefined;
+  // The most manpower the flag stages for its orders (below its cap), so the rest of the pool stays free.
+  spendCap?: number | undefined;
   // Legacy: "Hunt Planetary Defense", removed with Planetary Defense camps
   // (docs/planetary-defense-camps-plan.md). The server never sets it any more
   // and ignores it; a flag saved mid-hunt advances as a plain ADVANCE and drops

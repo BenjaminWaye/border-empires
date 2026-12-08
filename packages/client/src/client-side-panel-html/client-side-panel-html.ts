@@ -39,7 +39,15 @@ export type ManpowerPanelMusterFlag = {
   /** HOLD after a march that could never arrive (MusterState.marchStopped). */
   marchStopped?: { x: number; y: number; at: number } | undefined;
   clearing?: boolean | undefined;
+  /** Standing orders (MusterState.focus): a Hold the border flag fights, and a flag on orders grows itself. */
+  focus?: "BORDER" | "TOWNS" | "LOSSES" | undefined;
+  /** The spending limit set with its orders (MusterState.spendCap); a march ignores it. */
+  spendCap?: number | undefined;
 };
+
+/** A Hold/Advance flag with a spending limit, or on orders (it grows itself): a bigger cap is no fix. */
+export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | "focus" | "spendCap">): boolean =>
+  Boolean(flag.focus) || (flag.mode !== "MARCH" && Boolean(flag.spendCap));
 
 /**
  * Turns a flag's mode + auto-fire status (inFlight/inFlightCount/nextActionAt/fightX/Y/
@@ -54,18 +62,19 @@ export type ManpowerPanelMusterFlag = {
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "focus" | "spendCap"
   >,
   nowMs: number = Date.now()
 ): string => {
   const status = musterBaseStatusText(flag, nowMs);
   const skipped = flag.unfundableTarget;
-  // ADVANCE skipped its nearest tile because it costs more than the flag can
-  // hold (a high-tier fort) -- say so instead of silently attacking
-  // elsewhere.
-  return skipped
-    ? `${status} Skipping (${skipped.x}, ${skipped.y}): needs ${Math.ceil(skipped.required)} manpower, more than this flag can hold — use Grow Flag.`
-    : status;
+  // The flag skipped its nearest tile because it costs more than the flag can
+  // hold -- say so instead of silently attacking elsewhere. A flag on standing
+  // orders grows itself to fit, so only its spending limit (or the manpower
+  // cap) holds it back; any other flag can be grown with Grow Flag.
+  if (!skipped) return status;
+  const why = musterHeldByOrders(flag) ? "more than this flag may hold for its orders" : "more than this flag can hold — use Grow Flag";
+  return `${status} Skipping (${skipped.x}, ${skipped.y}): needs ${Math.ceil(skipped.required)} manpower, ${why}.`;
 };
 
 /**
@@ -93,7 +102,8 @@ const musterBaseStatusText = (
   if (flag.mode === "HOLD" && flag.marchStopped) {
     return `Holding ${Math.floor(flag.amount)} manpower. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. Clear returns the manpower.`;
   }
-  if (flag.mode === "HOLD") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
+  // A Hold the border flag fights like an advancing one, so it reports the same way below.
+  if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
   if (flag.inFlight) {
     const countSuffix = (flag.inFlightCount ?? 1) > 1 ? ` (${flag.inFlightCount} actions active)` : "";
     if (flag.fightClaim && flag.fightX !== undefined && flag.fightY !== undefined) return `Claiming (${flag.fightX}, ${flag.fightY})${countSuffix}.`;
@@ -101,6 +111,8 @@ const musterBaseStatusText = (
       ? `Fighting at (${flag.fightX}, ${flag.fightY})${countSuffix}.`
       : `Fighting nearby${countSuffix}.`;
   }
+  // Hold the border with nothing to retake is its normal, quiet state, not a stalled search.
+  if (flag.focus === "BORDER" && !flag.insufficientManpower) return `Holding the border with ${Math.floor(flag.amount)} manpower.`;
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
     if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
@@ -112,6 +124,9 @@ const musterBaseStatusText = (
   if (flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) {
     return `Marching toward (${flag.targetX}, ${flag.targetY}).`;
   }
+  // A flag on Take towns / Inflict losses says what it is after, not "scouting for a target".
+  if (flag.focus === "TOWNS") return `Pushing toward enemy towns with ${Math.floor(flag.amount)} manpower.`;
+  if (flag.focus === "LOSSES") return `Hunting its target House with ${Math.floor(flag.amount)} manpower.`;
   if (flag.clearing) return `Clearing the area — ${Math.floor(flag.amount)} manpower staged.`;
   return `Advancing ${Math.floor(flag.amount)} manpower — scouting for a target.`;
 };

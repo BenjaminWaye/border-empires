@@ -261,6 +261,11 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     // docs/replenishment-update-plan.md D6: this flag's chosen commitment for
     // whatever attack its auto-fire launches (see MusterState.commitManpower).
     commitManpower: z.number().positive().optional(),
+    // Standing orders (MusterState.focus): NONE clears; absent keeps the flag's focus while its mode stays.
+    focus: z.enum(["NONE", "BORDER", "TOWNS", "LOSSES"]).optional(),
+    focusOwnerId: z.string().min(1).max(128).optional(),
+    // 0 clears the spending limit; absent keeps it.
+    spendCap: z.number().int().nonnegative().optional(),
     // Legacy: Hunt Planetary Defense, removed with Planetary Defense camps. Still
     // accepted so older clients aren't rejected; the gateway never forwards it.
     hunt: z.boolean().optional(),
