@@ -40,7 +40,7 @@ describe("Stage Muster first-time confirm", () => {
     expect(sendGameMessage).not.toHaveBeenCalled();
     expect(sheets).toHaveLength(1);
     expect(sheets[0]!.consequences[0]).toContain("150 manpower");
-    expect(sheets[0]!.consequences.join(" ")).toContain("Clear Muster returns it");
+    expect(sheets[0]!.consequences.join(" ")).toContain("Disband Flag returns it");
     sheets[0]!.onConfirm();
     expect(sendGameMessage).toHaveBeenCalledWith({ type: "SET_MUSTER", x: 3, y: 3, mode: "HOLD" });
   });

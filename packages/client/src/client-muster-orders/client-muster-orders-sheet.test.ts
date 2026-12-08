@@ -1,0 +1,85 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MUSTER_ATTACK_COST } from "@border-empires/shared";
+import { musterCommitPresetAmount } from "../client-muster-commit-tab/client-muster-commit-tab.js";
+import { currentMusterOrder, hideMusterOrdersSheet, musterOrderChoices, showMusterOrdersSheet } from "./client-muster-orders-sheet.js";
+
+afterEach(() => hideMusterOrdersSheet());
+
+const click = (selector: string): void => document.querySelector<HTMLButtonElement>(selector)!.click();
+
+describe("muster Orders sheet", () => {
+  it("preselects the flag's current order; a march has none", () => {
+    expect(currentMusterOrder("ADVANCE")).toBe("advance");
+    expect(currentMusterOrder("HOLD")).toBe("hold");
+    expect(currentMusterOrder("MARCH")).toBeUndefined();
+  });
+
+  // Review of #3231: Set orders with the defaults on a marching flag sent HOLD and called the march off.
+  it("on a marching flag, Set orders waits for a pick instead of sending Hold", () => {
+    const onConfirm = vi.fn();
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "MARCH", status: "", onConfirm });
+    const go = document.querySelector<HTMLButtonElement>("[data-muster-order-go]")!;
+    expect(go.disabled).toBe(true);
+    go.click();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("leaves a besieged advancing flag's order unselected rather than switching it to Hold", () => {
+    const onConfirm = vi.fn();
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "ADVANCE", status: "", siegeReason: "Under siege", onConfirm });
+    expect(document.querySelector<HTMLButtonElement>("[data-muster-order-go]")!.disabled).toBe(true);
+    expect(document.querySelector(".muster-order.is-active")).toBeNull();
+  });
+
+  // Review of #3231: confirming Orders reset an advancing flag's Double (or custom) effort to Normal.
+  it("keeps an advancing flag's effort, even a custom one, unless another is picked", () => {
+    const onConfirm = vi.fn();
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "ADVANCE", status: "", commitManpower: 137, onConfirm });
+    expect(document.querySelector("[data-muster-order-preset].is-active")).toBeNull();
+    expect(document.querySelector("[data-muster-order-info]")?.textContent).toContain("137 MP");
+    click("[data-muster-order-go]");
+    expect(onConfirm).toHaveBeenCalledWith("advance", 137);
+  });
+
+  it("greys out the attacking order while the flag is under siege, keeping Hold", () => {
+    const choices = musterOrderChoices({ siegeReason: "Under siege — free in 12s" });
+    expect(choices.find((c) => c.id === "advance")?.disabledReason).toBe("Under siege — free in 12s");
+    expect(choices.find((c) => c.id === "hold")?.disabledReason).toBeUndefined();
+  });
+
+  it("asks for effort only for an order that attacks, and confirms with the chosen order and effort", () => {
+    const onConfirm = vi.fn();
+    expect(showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "Holding.", onConfirm })).toBe(true);
+    const effort = document.querySelector<HTMLElement>("[data-muster-order-effort]")!;
+    expect(effort.hidden).toBe(true);
+    click('[data-muster-order="advance"]');
+    expect(effort.hidden).toBe(false);
+    click('[data-muster-order-preset="extra"]');
+    click("[data-muster-order-go]");
+    expect(onConfirm).toHaveBeenCalledWith("advance", musterCommitPresetAmount("extra", MUSTER_ATTACK_COST));
+    expect(document.querySelector(".muster-orders-overlay")).toBeNull();
+  });
+
+  it("adds the supply-trade note to an attacking order's line only", () => {
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "", attackNote: "Auto-attacks on a House you trade with end those supply trades.", onConfirm: vi.fn() });
+    const info = document.querySelector("[data-muster-order-info]")!;
+    expect(info.textContent).toBe("");
+    click('[data-muster-order="advance"]');
+    expect(info.textContent).toContain("end those supply trades");
+  });
+
+  it("is not the effort sheet the battle screen watches for", () => {
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "Holding.", onConfirm: vi.fn() });
+    expect(document.querySelector(".effort-confirm-overlay")).toBeNull();
+  });
+
+  it("cancels without confirming", () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "ADVANCE", status: "", onConfirm, onCancel });
+    click("[data-muster-order-cancel]");
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalled();
+  });
+});
