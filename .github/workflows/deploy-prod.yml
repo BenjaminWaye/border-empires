@@ -195,3 +195,124 @@ jobs:
       - name: Dump stack logs on failure
         if: failure()
         run: cat /tmp/prod-shape-stack.log || true
+
+  # Builds the Android app from the commit production now runs and publishes it
+  # to the Play internal testing track, so the app never lags the server.
+  # A separate job: an Android failure never blocks or undoes the server deploy.
+  # Skips (with a warning) until the four ANDROID_/PLAY_ secrets are set. See
+  # docs/agents/mobile-apps.md "Automatic Android builds".
+  android-internal:
+    name: Publish Android app to Play internal testing
+    needs: deploy-prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: android-internal
+      cancel-in-progress: false
+    env:
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+      ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+      ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+      ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+
+    steps:
+      - name: Check signing and Play secrets
+        id: secrets
+        run: |
+          missing=""
+          for name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON; do
+            [ -n "${!name}" ] || missing="${missing} ${name}"
+          done
+          if [ -n "${missing}" ]; then
+            echo "::warning title=Android app not published::missing secrets:${missing}. Production runs ${DEPLOY_SHA} but the Android app was not rebuilt."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout main at the deployed commit
+        if: steps.secrets.outputs.configured == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Node
+        if: steps.secrets.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        if: steps.secrets.outputs.configured == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Set up Java 21
+        if: steps.secrets.outputs.configured == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        if: steps.secrets.outputs.configured == 'true'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0"
+
+      - name: Install dependencies
+        if: steps.secrets.outputs.configured == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production web bundle and sync Android project
+        if: steps.secrets.outputs.configured == 'true'
+        run: |
+          pnpm --filter "@border-empires/client^..." build
+          pnpm --filter @border-empires/mobile build
+          pnpm --filter @border-empires/mobile exec cap sync android
+
+      - name: Verify production build metadata
+        if: steps.secrets.outputs.configured == 'true'
+        run: |
+          node -e '
+            const env = require("./apps/mobile/www/build-environment.json");
+            console.log(JSON.stringify(env));
+            if (env.environment !== "production" || env.gateway !== "wss://api.borderempires.com/ws") {
+              console.error("::error::Android bundle is not a production build");
+              process.exit(1);
+            }'
+
+      - name: Build signed release bundle
+        if: steps.secrets.outputs.configured == 'true'
+        id: bundle
+        run: |
+          VERSION_CODE="$(node apps/mobile/scripts/android-version-code.mjs HEAD)"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${DEPLOY_SHA:0:9}" >> "$GITHUB_OUTPUT"
+          KEYSTORE="${RUNNER_TEMP}/upload.jks"
+          printf '%s' "${ANDROID_UPLOAD_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE}"
+          cd apps/mobile/android
+          ./gradlew --no-daemon bundleRelease \
+            -PbeVersionCode="${VERSION_CODE}" \
+            -Pandroid.injected.signing.store.file="${KEYSTORE}" \
+            -Pandroid.injected.signing.store.password="${ANDROID_UPLOAD_KEYSTORE_PASSWORD}" \
+            -Pandroid.injected.signing.key.alias=upload \
+            -Pandroid.injected.signing.key.password="${ANDROID_UPLOAD_KEY_PASSWORD}"
+          rm -f "${KEYSTORE}"
+
+      - name: Upload to Play internal testing
+        if: steps.secrets.outputs.configured == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.borderempires.game
+          releaseFiles: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
+          releaseName: 1.0 (${{ steps.bundle.outputs.version_code }}) internal - main ${{ steps.bundle.outputs.short_sha }}
+          track: internal
+          status: completed
+
+      - name: Summarize Android release
+        if: steps.secrets.outputs.configured == 'true'
+        run: echo "Android versionCode ${{ steps.bundle.outputs.version_code }} from main ${DEPLOY_SHA} published to Play internal testing." >> "$GITHUB_STEP_SUMMARY"

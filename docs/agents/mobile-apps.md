@@ -163,6 +163,34 @@ both native project identifiers together if the owner's registered ID differs.
 - Each release must rebuild/sync from the intended commit, verify production
   build metadata, and include device smoke tests before store review.
 
+## Automatic Android builds
+
+Added 2026-12-08. The `android-internal` job in `.github/workflows/deploy-prod.yml`
+runs after every successful production deploy. It builds the production web
+bundle from the commit production now runs, checks `build-environment.json`
+names the production gateway, builds a signed AAB, and publishes it to the Play
+internal testing track as "1.0 (<versionCode>) internal - main <sha>". It is a
+separate job, so an Android failure never blocks the server deploy. Promotion to
+closed testing or production stays a manual Play Console step.
+
+The versionCode comes from `apps/mobile/scripts/android-version-code.mjs`: whole
+minutes from 2026-01-01 UTC to the commit time (about 490 000 in December 2026),
+passed to Gradle as `-PbeVersionCode`. It grows with every later commit and is
+far above the hand uploads 1–4. A hand build must use the same script
+(`node apps/mobile/scripts/android-version-code.mjs <sha>`), never the default 5.
+
+The job skips with a warning until these repository secrets exist:
+
+- `ANDROID_UPLOAD_KEYSTORE_BASE64`: `base64 -i ~/Documents/border-empires-signing/upload.jks`
+  (alias `upload`, SHA-256 under "Apple signing setup" below).
+- `ANDROID_UPLOAD_KEYSTORE_PASSWORD` and `ANDROID_UPLOAD_KEY_PASSWORD`: from the
+  Keychain item "Border Empires Android upload key".
+- `PLAY_SERVICE_ACCOUNT_JSON`: a Google Cloud service account JSON key, invited
+  in Play Console (Users and permissions) with release access to Border Empires.
+
+iOS is not built by Actions: it needs a macOS runner and App Store Connect
+signing. Rebuild iOS by hand after a production release (see below).
+
 ## Store listing drafts
 
 The App Store record uses English (U.K.); its text is prepared in
@@ -319,7 +347,7 @@ upload key, and uploaded to closed testing. The content rating declares no
 player blocking, reporting or chat moderation for House messages; update it if
 those land.
 
-The next uploads need iOS build 4 and Android versionCode 5 (already set).
+The next iOS upload needs build 4. Android versionCodes now come from the commit time (see "Automatic Android builds").
 
 ## Required before store submission
 
