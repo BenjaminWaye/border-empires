@@ -479,5 +479,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The app screen no longer zooms on a double-tap or pinch; pinching the map still zooms the map",
       "The browser game is unchanged and can still be zoomed for easier reading"
     ]
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796678801825,
+    title: "Spot towns, docks and AFCs from next door",
+    why: "A town or dock one tile past your sight stayed hidden until you pushed onto it.",
+    changes: [
+      "Towns, docks and AFCs show while you can see any tile next to them",
+      "They return to remembered fog once you can't"
+    ]
   }
 ];
