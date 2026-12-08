@@ -103,8 +103,8 @@ describe("tracker", () => {
         { x: 4, y: 4, amount: 150, mode: "MARCH", insufficientManpower: true, unfundableTarget: { x: 5, y: 5, required: 900 } }
       ]
     });
-    expect(needs.map((n) => n.title)).toEqual(["Flag (1, 1) stalled", "Flag (2, 2) needs higher capacity", "Flag (4, 4) stalled"]);
-    expect(needs.map((n) => n.sub)).toEqual(["No target in range", "Target needs 300", "Target needs 900, over manpower cap"]);
+    expect(needs.map((n) => n.title)).toEqual(["Flag (1, 1) stalled", "Flag (2, 2) over its spending limit", "Flag (4, 4) stalled"]);
+    expect(needs.map((n) => n.sub)).toEqual(["No target in range", "Target needs 300 · raise it in Orders", "Target needs 900, over manpower cap"]);
   });
 
   it("caps the waiting list and shows the overflow count", () => {

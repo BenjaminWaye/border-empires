@@ -1,0 +1,128 @@
+import { afcModuleFixtureTile } from "../runtime/runtime.test-helpers.js";
+import { describe, expect, it, vi } from "vitest";
+
+vi.hoisted(() => {
+  process.env.MUSTER_SYSTEM_ENABLED = "true";
+});
+
+import { SimulationRuntime } from "../runtime/runtime.js";
+import type { RecoveredSimulationState } from "../event-recovery/event-recovery.js";
+import { COMBAT_LOCK_MS, MUSTER_TRANSIT_MS_PER_TILE, type MusterState } from "@border-empires/shared";
+
+type SeedTileInput = RecoveredSimulationState["tiles"][number];
+
+const makePlayer = (id: string) => ({
+  id,
+  isAi: false,
+  points: 10_000,
+  manpower: 150,
+  techIds: new Set<string>(),
+  domainIds: new Set<string>(),
+  mods: { attack: 1, defense: 1, income: 1, vision: 1 },
+  techRootId: "rewrite-local",
+  allies: new Set<string>()
+});
+
+// Flag at (50,50) with `amount` staged and the given orders, on a strip of own land (48..50, 50).
+// East, one hop: player-2's SETTLED (51,50). West, three hops: (47,50), owned by `westOwner`, with
+// player-2's town at (45,50) behind it when `town` is set.
+const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, options: { amount?: number; town?: boolean; hiddenTown?: boolean; westOwner?: string; westState?: "FRONTIER" | "SETTLED" } = {}) => {
+  const westOwner = options.westOwner ?? "player-2";
+  const tiles: SeedTileInput[] = [
+    { x: 50, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", muster: { ownerId: "player-1", amount: options.amount ?? 30, updatedAt: 1_000, ...orders } },
+    { x: 49, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
+    { x: 48, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
+    { x: 47, y: 50, terrain: "LAND", ownerId: westOwner, ownershipState: options.westState ?? "FRONTIER" },
+    { x: 46, y: 50, terrain: "LAND", ownerId: westOwner, ownershipState: "SETTLED" },
+    { x: 51, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED" },
+    // A lookout of player-1's beside the town, off the flag's land: vision reaches one tile from owned land.
+    ...(options.town && !options.hiddenTown ? [{ x: 44, y: 51, terrain: "LAND" as const, ownerId: "player-1", ownershipState: "SETTLED" as const }] : []),
+    ...(options.town ? [{ x: 45, y: 50, terrain: "LAND" as const, ownerId: westOwner, ownershipState: "SETTLED" as const, town: { type: "MARKET" as const, populationTier: "TOWN" as const } }] : [])
+  ];
+  return new SimulationRuntime({
+    now: () => 1_000,
+    initialPlayers: new Map([
+      ["player-1", makePlayer("player-1")],
+      ["player-2", makePlayer("player-2")],
+      ["player-3", makePlayer("player-3")]
+    ]),
+    initialState: { tiles: [afcModuleFixtureTile("player-1"), ...(tiles as SeedTileInput[])], activeLocks: [] }
+  });
+};
+
+const run = async (runtime: SimulationRuntime) => {
+  vi.useFakeTimers();
+  const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+  try {
+    runtime.tickMuster(1_000);
+    await Promise.resolve();
+    vi.advanceTimersByTime(COMBAT_LOCK_MS + MUSTER_TRANSIT_MS_PER_TILE * 4 + 100);
+    const tiles = runtime.exportState().tiles;
+    const at = (x: number) => tiles.find((t) => t.x === x && t.y === 50);
+    return { west: at(47), east: at(51), muster: JSON.parse(at(50)?.musterJson ?? "{}") as MusterState };
+  } finally {
+    randomSpy.mockRestore();
+    vi.useRealTimers();
+  }
+};
+
+describe("flag orders", () => {
+  it("plain ADVANCE saves up for the nearest tile (the control)", async () => {
+    const { west, east } = await run(scenario({ mode: "ADVANCE" }, { town: true }));
+    expect(west?.ownerId).toBe("player-2");
+    expect(east?.ownerId).toBe("player-2");
+  });
+
+  it("Take towns pushes toward the enemy town it can see, past a nearer tile", async () => {
+    const { west, east } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, { town: true }));
+    expect(west?.ownerId).toBe("player-1");
+    expect(east?.ownerId).toBe("player-2");
+  });
+
+  it("Take towns with no enemy town in sight attacks nothing", async () => {
+    const { west, east, muster } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }));
+    expect(west?.ownerId).toBe("player-2");
+    expect(east?.ownerId).toBe("player-2");
+    expect(muster.noTargetInRange).toBe(true);
+  });
+
+  it("Take towns ignores a town hidden in the fog", async () => {
+    const { west } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, { town: true, hiddenTown: true }));
+    expect(west?.ownerId).toBe("player-2");
+  });
+
+  it("Inflict losses attacks only the named House", async () => {
+    const { west, east } = await run(scenario({ mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "player-3" }, { westOwner: "player-3" }));
+    expect(west?.ownerId).toBe("player-1");
+    expect(east?.ownerId).toBe("player-2");
+  });
+
+  it("Inflict losses on a House with nothing in reach attacks no one", async () => {
+    const { west, east } = await run(scenario({ mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "player-3" }));
+    expect(west?.ownerId).toBe("player-2");
+    expect(east?.ownerId).toBe("player-2");
+  });
+
+  it("Hold the border retakes enemy frontier within its reach, but never settled land", async () => {
+    const near = await run(scenario({ mode: "HOLD", focus: "BORDER" }, { amount: 100 }));
+    expect(near.west?.ownerId).toBe("player-1");
+    expect(near.east?.ownerId).toBe("player-2");
+    const settled = await run(scenario({ mode: "HOLD", focus: "BORDER" }, { amount: 100, westState: "SETTLED" }));
+    expect(settled.west?.ownerId).toBe("player-2");
+    expect(settled.east?.ownerId).toBe("player-2");
+  });
+
+  it("a plain HOLD flag still only stages", async () => {
+    const { west, east } = await run(scenario({ mode: "HOLD" }, { amount: 100 }));
+    expect(west?.ownerId).toBe("player-2");
+    expect(east?.ownerId).toBe("player-2");
+  });
+
+  it("stages no more than the spending limit set with its orders", () => {
+    const limited = scenario({ mode: "HOLD", spendCap: 20 }, { amount: 0 });
+    limited.tickMuster(10 * 60_000);
+    const muster = JSON.parse(limited.exportState().tiles.find((t) => t.x === 50 && t.y === 50)?.musterJson ?? "{}") as MusterState;
+    expect(muster.amount).toBeGreaterThan(0);
+    expect(muster.amount).toBeLessThanOrEqual(20);
+  });
+});

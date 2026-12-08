@@ -60,11 +60,11 @@ export const musterStatusText = (
 ): string => {
   const status = musterBaseStatusText(flag, nowMs);
   const skipped = flag.unfundableTarget;
-  // ADVANCE skipped its nearest tile because it costs more than the flag can
-  // hold (a high-tier fort) -- say so instead of silently attacking
-  // elsewhere.
+  // ADVANCE skipped its nearest tile because it costs more than the flag may
+  // hold (its spending limit, or the manpower cap; a flag otherwise grows to
+  // fit) -- say so instead of silently attacking elsewhere.
   return skipped
-    ? `${status} Skipping (${skipped.x}, ${skipped.y}): needs ${Math.ceil(skipped.required)} manpower, more than this flag can hold — use Grow Flag.`
+    ? `${status} Skipping (${skipped.x}, ${skipped.y}): needs ${Math.ceil(skipped.required)} manpower, more than this flag may hold for its orders.`
     : status;
 };
 

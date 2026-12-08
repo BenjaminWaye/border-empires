@@ -11,6 +11,8 @@ import { announceDiscoveryTipForState } from "./client-onboarding-ui-gate/client
 import { predictedMusterAmount } from "./client-muster-prediction/client-muster-prediction.js";
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
 import { showMusterOrdersSheet, type MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
+import { sendMusterOrders } from "./client-muster-orders/client-muster-orders-send.js";
+import { housesInFlagReach } from "./client-muster-orders/client-muster-order-houses.js";
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
@@ -53,8 +55,10 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
 };
 
 /** The order a flag is following, as the bar and the Orders sheet name it. */
-export const musterOrderName = (mode: NonNullable<Tile["muster"]>["mode"]): string =>
-  mode === "HOLD" ? "Hold" : mode === "MARCH" ? "March" : "Advance";
+export const musterOrderName = (mode: NonNullable<Tile["muster"]>["mode"], focus?: NonNullable<Tile["muster"]>["focus"]): string =>
+  mode === "MARCH" ? "March"
+    : mode === "HOLD" ? (focus === "BORDER" ? "Hold border" : "Hold")
+    : focus === "TOWNS" ? "Take towns" : focus === "LOSSES" ? "Inflict losses" : "Advance";
 
 /** An ally's flag raised on your land: you may send it home (its troops return to that ally). */
 const allyFlagSendHomeAction = (tile: Tile): TileActionDef => ({
@@ -106,7 +110,6 @@ export const buildMusterActions = (
     });
   } else {
     const { staged, cap } = musterStagedAndCap(tile, state) ?? { staged: 0, cap: 0 };
-    const nextCap = Math.floor(musterFlagCap(state.manpowerCap, (muster.capLevel ?? 0) + 1));
     // Live auto-fire status (traveling/fighting/cooldown), synced from the server.
     const status = musterFlagStatus(tile, state, staged);
     // An enemy attack on this flag's tile pins its troops until the fight
@@ -133,24 +136,14 @@ export const buildMusterActions = (
     out.push({
       id: "muster_orders",
       label: "Orders",
-      cost: musterOrderName(muster.mode),
+      cost: musterOrderName(muster.mode, muster.focus),
       detail: `${status} (${staged}/${cap} staged)`,
       flagMenu: true,
       ...avail()
     });
-    // An ADVANCE flag skips a target it can't hold (unfundableTarget): growing the flag is only worth
-    // offering then. Free for now -- see MUSTER_FLAG_CAP_MANPOWER_FRACTION in shared/muster-config.ts.
-    // A target over the manpower cap stays out of reach however far the flag grows ("stalled" in the tracker).
-    if (muster.unfundableTarget && nextCap > cap && muster.unfundableTarget.required <= state.manpowerCap) {
-      out.push({
-        id: "muster_expand_cap",
-        label: "Grow Flag",
-        cost: `Holds ${nextCap} MP`,
-        detail: `Raise this flag's cap from ${cap} to ${nextCap} manpower so it can afford the target it is skipping.`,
-        flagMenu: true,
-        ...avail()
-      });
-    }
+    // No Grow Flag (Expand Capacity) row: since 2026-12-08 a flag grows itself to fit its target
+    // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts), so it only skips one past its
+    // spending limit or the manpower cap, where growing can't help; its status says which tile.
     // A manual attack parked on this flag shows only as the badge over it
     // (client-muster-flag-badge.ts) -- no banner with a Cancel button any
     // more, and touch players have no Esc -- so cancelling lives here.
@@ -227,6 +220,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     const staged = musterStagedAndCap(tile, deps.state)?.staged ?? 0;
     const now = Date.now();
     const siege = ownTileSiegeAt(deps.state, x, y, now);
+    const houses = housesInFlagReach(deps.state, x, y, now);
     (deps.showOrdersSheet ?? showMusterOrdersSheet)({
       x,
       y,
@@ -234,26 +228,27 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
       status: musterFlagStatus(tile, deps.state, staged),
       siegeReason: siege ? musterSiegeReason(siege, now) : undefined,
       attackNote: advanceSupplyTradeNote(deps.state),
+      focus: muster.focus,
+      focusOwnerId: muster.focusOwnerId,
+      houses,
+      flagCap: musterStagedAndCap(tile, deps.state)?.cap,
+      spendCap: muster.spendCap,
       commitManpower: muster.commitManpower,
-      onConfirm: (order, commitManpower) => {
+      onConfirm: (choice) => {
         // The sheet may have sat open while the flag was disbanded or lost: SET_MUSTER on a bare tile would
-        // stage a new flag, so act only on the flag still there, and on its current mode.
+        // stage a new flag, so act only on a flag of ours still there.
         const current = deps.state.tiles.get(`${x},${y}`)?.muster;
         if (!current || current.ownerId !== deps.state.me) {
           deps.pushFeed(`The flag at (${x}, ${y}) is gone`, "combat", "warn");
           return;
         }
-        if (order === "hold") {
-          if (current.mode === "HOLD") return;
-          deps.sendGameMessage({ type: "SET_MUSTER", x, y, mode: "HOLD" });
-          deps.pushFeed(`Flag (${x}, ${y}) now holds the border`, "combat", "info");
-          return;
-        }
-        // Attacking orders end supply trades with anyone in the flag's reach: confirm that first.
-        confirmSupplyTradeEnd(advanceSupplyTradeWarning(deps.state, x, y), "Advance", () => {
-          deps.sendGameMessage({ type: "SET_MUSTER", x, y, mode: "ADVANCE", commitManpower });
-          announceFirstMuster();
-        }, deps.showSupplyTradeSheet);
+        sendMusterOrders(choice, x, y, houses, {
+          sendGameMessage: deps.sendGameMessage,
+          pushFeed: deps.pushFeed,
+          // Attacking orders end supply trades with anyone in the flag's reach: confirm that first.
+          confirmAttack: (proceed) => confirmSupplyTradeEnd(advanceSupplyTradeWarning(deps.state, x, y), "Advance", proceed, deps.showSupplyTradeSheet),
+          onAttackOrderSent: announceFirstMuster
+        });
       }
     });
     return true;

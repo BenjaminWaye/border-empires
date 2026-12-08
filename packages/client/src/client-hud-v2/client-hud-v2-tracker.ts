@@ -77,9 +77,10 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
     if (flag.mode === "HOLD" || flag.inFlight) continue;
     const required = flag.unfundableTarget?.required;
     if (required !== undefined) {
-      // Expand Capacity only helps up to the manpower cap.
+      // A flag grows to fit its target by itself (2026-12-08), so below the manpower cap it is held back
+      // only by the spending limit set in its Orders.
       needs.push(required <= input.manpowerCap
-        ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)}`, ...at }
+        ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) over its spending limit`, sub: `Target needs ${Math.ceil(required)} · raise it in Orders`, ...at }
         : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: `Target needs ${Math.ceil(required)}, over manpower cap`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
