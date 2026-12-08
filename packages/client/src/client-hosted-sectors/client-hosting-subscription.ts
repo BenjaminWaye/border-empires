@@ -48,10 +48,12 @@ export const isAllowedPortalUrl = (portalUrl: string, pageIsLocal: boolean): boo
   }
 };
 
-/** The notice for a return from subscribing (`?hosted=subscribed|subscription-cancelled`). */
+/** The notice for a return from subscribing or managing (`?hosted=subscribed|subscription-cancelled|subscription`). */
 export const subscriptionReturnNotice = (returned: string | null): string | undefined => {
   if (returned === "subscribed") return "Subscribed. Host a sector, or join one from an invite link.";
   if (returned === "subscription-cancelled") return "Subscribing was cancelled. Nothing was charged.";
+  // Back from Stripe's page to manage the subscription: the list shows where it stands now.
+  if (returned === "subscription") return "";
   return undefined;
 };
 

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { HostedSectorSummary, HostingApiResult, HostingSubscriptionStatus } from "./client-hosted-sectors-api.js";
 import { createHostedSectorsPanel, type HostedSectorsPanelDeps } from "./client-hosted-sectors-panel.js";
-import { rememberPendingInvite, subscriptionBlockHtml, takePendingInvite } from "./client-hosting-subscription.js";
+import { rememberPendingInvite, subscriptionBlockHtml, subscriptionReturnNotice, takePendingInvite } from "./client-hosting-subscription.js";
 
 vi.mock("./client-hosted-sectors.css", () => ({}));
 
@@ -140,5 +140,14 @@ describe("Landing in an open sector under subscriptions", () => {
   it("leaves landing to the sector's server while subscriptions are off", async () => {
     const h = makeDeps({ enabled: false, active: false, hostingFull: false });
     expect(await createHostedSectorsPanel(h.deps).enterOpenSector("open-1")).toBe(false);
+  });
+});
+
+describe("coming back from Stripe", () => {
+  it("opens My sectors after subscribing, cancelling or managing, and not for other pages", () => {
+    expect(subscriptionReturnNotice("subscribed")).toContain("Subscribed");
+    expect(subscriptionReturnNotice("subscription-cancelled")).toContain("Nothing was charged");
+    expect(subscriptionReturnNotice("subscription")).toBe("");
+    expect(subscriptionReturnNotice(null)).toBeUndefined();
   });
 });
