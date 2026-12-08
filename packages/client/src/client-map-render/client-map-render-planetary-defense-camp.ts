@@ -5,8 +5,8 @@
 //   outpost  a squat concrete pillbox with a dark firing slit, and a row of
 //            sandbags along the front edge of the tile.
 //   banner   a captured town or dock keeps its own icon; the camp only plants
-//            a war banner on a pole at the tile's top-right corner, where it
-//            does not cover the town.
+//            a war banner on a pole at the tile's bottom-right corner, where it
+//            does not cover the town (the 3D banner's corner too).
 //
 // Pure canvas paths (no images and no arcs), like the other 2D overlays.
 import type { PlanetaryDefenseCampKind } from "../client-planetary-defense-style.js";
@@ -14,7 +14,8 @@ import type { PlanetaryDefenseCampKind } from "../client-planetary-defense-style
 const CONCRETE = "#8a8a80";
 const CONCRETE_SHADE = "#64645c";
 const SLIT = "rgba(14, 15, 18, 0.95)";
-const SANDBAG = "#9c8a62";
+// Weathered grey-khaki, like the 3D barricade (match_tone in the bake).
+const SANDBAG = "#7f7a6c";
 const POLE = "#3b3a36";
 const CLOTH = "#4a5058";
 const CLOTH_STRIPE = "#b23a2e";
@@ -54,8 +55,8 @@ const drawOutpost = (ctx: CanvasRenderingContext2D, px: number, py: number, size
 
 const drawBanner = (ctx: CanvasRenderingContext2D, px: number, py: number, size: number): void => {
   const poleX = px + size * 0.78;
-  const poleTop = py + size * 0.08;
-  const poleBase = py + size * 0.5;
+  const poleTop = py + size * 0.5;
+  const poleBase = py + size * 0.92;
   ctx.strokeStyle = POLE;
   ctx.lineWidth = Math.max(1, size * 0.04);
   ctx.beginPath();
