@@ -25,7 +25,7 @@ const makePlayer = (id: string) => ({
 
 // Flag at (50,50) holding `amount`. A SETTLED enemy sits one hop away at
 // (51,50); a cheap FRONTIER enemy sits three hops away at (47,50).
-const scenario = (amount: number, settledFort?: "PALISADE" | "FORT" | "THUNDER_BASTION", commitManpower?: number) => {
+const scenario = (amount: number, settledFort?: "PALISADE" | "FORT" | "THUNDER_BASTION", commitManpower?: number, spendCap?: number, lossesOn?: string) => {
   const tiles: SeedTileInput[] = [
     {
       x: 50,
@@ -33,7 +33,7 @@ const scenario = (amount: number, settledFort?: "PALISADE" | "FORT" | "THUNDER_B
       terrain: "LAND",
       ownerId: "player-1",
       ownershipState: "SETTLED",
-      muster: { ownerId: "player-1", amount, mode: "ADVANCE", updatedAt: 1_000, ...(commitManpower ? { commitManpower } : {}) }
+      muster: { ownerId: "player-1", amount, mode: "ADVANCE", updatedAt: 1_000, ...(commitManpower ? { commitManpower } : {}), ...(spendCap ? { spendCap } : {}), ...(lossesOn ? { focus: "LOSSES" as const, focusOwnerId: lossesOn } : {}) }
     },
     { x: 49, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
     { x: 48, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
@@ -114,11 +114,42 @@ describe("ADVANCE saves up for its nearest target", () => {
     }
   });
 
+  // Review of the flag-orders PR: plain Clear nearby (no focus) must behave as before, not grow and save up.
   it("skips a Fort (300) above the flag cap, tells the player, and keeps attacking what it can afford", async () => {
     vi.useFakeTimers();
     const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
     try {
       const { frontier, flag } = await runOnce(scenario(30, "FORT"));
+      expect(frontier?.ownerId).toBe("player-1");
+      expect(JSON.parse(flag?.musterJson ?? "{}").unfundableTarget).toEqual({ x: 51, y: 50, required: 300 });
+    } finally {
+      randomSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  // Flag orders (2026-12-08): a human flag on standing orders grows to fit its target instead of skipping it.
+  it("on Inflict losses, grows to fit a Fort (300) above the flag cap and saves up for it, spending nothing elsewhere", async () => {
+    vi.useFakeTimers();
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+    try {
+      const { frontier, flag } = await runOnce(scenario(30, "FORT", undefined, undefined, "player-2"));
+      expect(frontier?.ownerId).toBe("player-2");
+      const muster = JSON.parse(flag?.musterJson ?? "{}");
+      expect(muster.unfundableTarget).toBeUndefined();
+      expect(muster.insufficientManpower).toBe(true);
+      expect(muster.capLevel).toBeGreaterThan(0);
+    } finally {
+      randomSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("skips a Fort above its spending limit, tells the player, and keeps attacking what it can afford", async () => {
+    vi.useFakeTimers();
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+    try {
+      const { frontier, flag } = await runOnce(scenario(30, "FORT", undefined, 150, "player-2"));
       expect(frontier?.ownerId).toBe("player-1");
       expect(JSON.parse(flag?.musterJson ?? "{}").unfundableTarget).toEqual({ x: 51, y: 50, required: 300 });
     } finally {

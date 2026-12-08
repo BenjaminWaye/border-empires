@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { predictedMusterAmount, type MusterRateCache } from "./client-muster-prediction.js";
+import { musterFillCeiling, predictedMusterAmount, type MusterRateCache } from "./client-muster-prediction.js";
 
 describe("predictedMusterAmount", () => {
   it("returns the raw amount (and doesn't anchor a cache entry) when the tile isn't owned by the given player", () => {
@@ -19,6 +19,14 @@ describe("predictedMusterAmount", () => {
     const result = predictedMusterAmount(rateByTile, "5,5", captured, "me", 1_000, 1_000, 50_000);
     expect(result).toBe(10);
     expect(rateByTile.has("5,5")).toBe(false);
+  });
+
+  // PR #3225 review: the player's own flag on an ally's land never interpolated, so its fill jumped.
+  it("predicts the player's own flag on an ally's land", () => {
+    const rateByTile: MusterRateCache = new Map();
+    const allied = { ownerId: "ally", muster: { ownerId: "me", amount: 0, mode: "HOLD" as const, updatedAt: 1_000, ratePerMin: 60 } };
+    predictedMusterAmount(rateByTile, "5,5", allied, "me", 1_000, 1_000, 1_000);
+    expect(predictedMusterAmount(rateByTile, "5,5", allied, "me", 1_000, 1_000, 11_000)).toBeGreaterThan(0);
   });
 
   it("prefers the server-reported ratePerMin over a derived two-sample rate", () => {
@@ -90,5 +98,15 @@ describe("predictedMusterAmount", () => {
     // interpolation must come from local receipt time only.
     const predicted = predictedMusterAmount(rateByTile, "5,5", first, "me", 1_000, 1_000, localReceiptTime + 2_000);
     expect(predicted).toBeCloseTo((60 / 60_000) * 2_000, 5);
+  });
+});
+
+// Review of the flag-orders PR: the 2D badge, 3D fill and manpower panel predicted toward the bare cap, past the spending limit.
+describe("musterFillCeiling", () => {
+  it("fills a Hold/Advance flag to its spending limit, never below what it holds, and a march to its cap", () => {
+    expect(musterFillCeiling({ mode: "HOLD", amount: 10, spendCap: 20 }, 150)).toBe(20);
+    expect(musterFillCeiling({ mode: "ADVANCE", amount: 120, spendCap: 20 }, 150)).toBe(120);
+    expect(musterFillCeiling({ mode: "MARCH", amount: 10, spendCap: 20 }, 150)).toBe(150);
+    expect(musterFillCeiling({ mode: "HOLD", amount: 10 }, 150)).toBe(150);
   });
 });

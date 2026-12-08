@@ -1,6 +1,9 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { NOV_29_CHANGELOG } from "./client-changelog-nov-29.js";
 import { SPACE_SECTOR_MAP_ENTRY } from "./client-changelog-space-sector-map.js";
+import { MUSTER_ALLIED_GROUND_ENTRY } from "./client-changelog-muster-allied-ground.js";
+import { FLAG_ORDERS_CHANGELOG } from "./client-changelog-flag-orders.js";
+import { DEC_08_ONWARD_CHANGELOG } from "./client-changelog-dec-08.js";
 
 // Entries from 29 November on; client-changelog-data.ts is at its line limit, so new days append here.
 export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -482,14 +485,15 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.07",
-    createdAt: 1796678092269,
-    title: "Clearer House messages",
-    why: "On phones a blocked House said so at the very bottom of an empty thread, and \"◁ Deal\" looked like the main button.",
+    createdAt: 1796678801825,
+    title: "Spot towns, docks and AFCs from next door",
+    why: "A town or dock one tile past your sight stayed hidden until you pushed onto it.",
     changes: [
-      "\"◁ Deal\" in a thread is a plain back link, like \"◁ All empires\", and both are easier to tap",
-      "A House you blocked shows \"Blocked\" next to Unblock at the top of the thread, even while you report it",
-      "Both tile counts in a House's deal are in bold; on phones the header no longer wraps Profile onto its own line",
-      "Report, Unblock and the report flag on each message are easier to tap on phones"
+      "Towns, docks and AFCs show while you can see any tile next to them",
+      "They return to remembered fog once you can't"
     ]
-  }
+  },
+  { ...MUSTER_ALLIED_GROUND_ENTRY, createdAt: 1796681194167 },
+  ...FLAG_ORDERS_CHANGELOG,
+  ...DEC_08_ONWARD_CHANGELOG
 ];

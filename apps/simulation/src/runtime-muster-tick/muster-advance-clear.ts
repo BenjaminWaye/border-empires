@@ -4,7 +4,7 @@ import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { BARBARIAN_PLAYER_ID } from "../ai/system-job-barbarian-planner.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
-import { ADVANCE_MAX_RANGE_TILES } from "./muster-auto-fire-shared.js";
+import { ADVANCE_MAX_RANGE_TILES, musterWalkFilter } from "./muster-auto-fire-shared.js";
 
 /**
  * "Clear this area and report back" behaviour for a human ADVANCE flag --
@@ -61,6 +61,7 @@ export const nearestHostileWithinSteps = (
 ): DomainTileState | undefined => {
   const actor = input.players.get(playerId);
   if (!actor) return undefined;
+  const walkable = musterWalkFilter(flag, playerId, actor);
   // Dock and aether-bridge crossings are one step, same as in the attack search
   // (muster-advance-fire.ts), so an enemy across one is not "out of range".
   const bridgeLinks = input.aetherBridgeNeighborKeysForPlayer(playerId);
@@ -75,8 +76,8 @@ export const nearestHostileWithinSteps = (
     visited.add(numericKey);
     const tile = input.tiles.get(simulationTileKey(x, y));
     if (!tile || tile.terrain !== "LAND") return;
-    if (!tile.ownerId || tile.ownerId === playerId) {
-      // Our land or neutral land: a road. Hostile tiles found from a node at
+    if (!tile.ownerId || walkable(tile)) {
+      // Our land or neutral land (and allied land for a flag raised on it): a road. Hostile tiles found from a node at
       // depth d are d + 1 steps away, so nodes at the cap stay leaves.
       if (depth + 1 < ADVANCE_MAX_RANGE_TILES) {
         queue.push(tile);
@@ -145,7 +146,7 @@ export const markAdvanceClearing = (input: MusterTickInput, originKey: string, p
  * gets an "Area cleared" Activity Feed entry (pushed immediately, and kept in
  * the durable event log for players who were offline).
  */
-export const completeAdvanceClearing = (input: MusterTickInput, originKey: string, playerId: string): void => {
+export const completeAdvanceClearing = (input: MusterTickInput, originKey: string, playerId: string, doneText?: string): void => {
   const tile = input.tiles.get(originKey);
   if (!tile?.muster) return;
   // A flag still carrying a pre-camp hunt order (MusterState.hunt) drops it and its clicked tile.
@@ -156,6 +157,9 @@ export const completeAdvanceClearing = (input: MusterTickInput, originKey: strin
       ...(tile.muster.hunt ? musterWithoutTarget : tile.muster),
       mode: "HOLD",
       clearing: undefined,
+      // Take towns / Inflict losses are ADVANCE orders: done, the flag holds with no focus.
+      focus: undefined,
+      focusOwnerId: undefined,
       hunt: undefined,
       inFlight: undefined,
       inFlightCount: undefined,
@@ -174,7 +178,7 @@ export const completeAdvanceClearing = (input: MusterTickInput, originKey: strin
   if (!player) return;
   appendPlayerEventLogEntry(player, {
     type: "AREA_CLEARED",
-    text: `Area cleared near (${tile.x}, ${tile.y}). The flag is holding again.`,
+    text: doneText ?? `Area cleared near (${tile.x}, ${tile.y}). The flag is holding again.`,
     occurredAt: input.nowMs,
     x: tile.x,
     y: tile.y

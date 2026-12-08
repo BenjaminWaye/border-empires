@@ -1,4 +1,4 @@
-import { isChosenStructureTier, type ChosenStructureTier, type ConverterMode, type RetortTargetResource } from "@border-empires/shared";
+import { isChosenStructureTier, type ChosenStructureTier, type ConverterMode, type MusterFocusCommand, type RetortTargetResource } from "@border-empires/shared";
 import type { AetherWallDirection } from "./runtime-types.js";
 
 export interface FrontierPayload {
@@ -32,7 +32,10 @@ export const parseFrontierPayload = (payloadJson: string): FrontierPayload | nul
       toY: parsed.toY,
       ...(typeof parsed.musterSourceX === "number" ? { musterSourceX: parsed.musterSourceX } : {}),
       ...(typeof parsed.musterSourceY === "number" ? { musterSourceY: parsed.musterSourceY } : {}),
-      ...(typeof parsed.commitManpower === "number" ? { commitManpower: parsed.commitManpower } : {})
+      ...(typeof parsed.commitManpower === "number" ? { commitManpower: parsed.commitManpower } : {}),
+      ...(MUSTER_FOCUS_COMMANDS.includes(parsed.focus as MusterFocusCommand) ? { focus: parsed.focus as MusterFocusCommand } : {}),
+      ...(typeof parsed.focusOwnerId === "string" && parsed.focusOwnerId.length > 0 ? { focusOwnerId: parsed.focusOwnerId } : {}),
+      ...(typeof parsed.spendCap === "number" && Number.isInteger(parsed.spendCap) && parsed.spendCap >= 0 ? { spendCap: parsed.spendCap } : {})
     };
   } catch {
     return null;
@@ -91,9 +94,23 @@ export const parseConverterModePayload = (payloadJson: string): { x: number; y: 
   }
 };
 
+export type SetMusterPayload = {
+  x: number;
+  y: number;
+  mode: "HOLD" | "ADVANCE" | "MARCH";
+  targetX?: number;
+  targetY?: number;
+  commitManpower?: number;
+  focus?: MusterFocusCommand;
+  focusOwnerId?: string;
+  spendCap?: number;
+};
+
+const MUSTER_FOCUS_COMMANDS: ReadonlyArray<MusterFocusCommand> = ["NONE", "BORDER", "TOWNS", "LOSSES"];
+
 export const parseSetMusterPayload = (
   payloadJson: string
-): { x: number; y: number; mode: "HOLD" | "ADVANCE" | "MARCH"; targetX?: number; targetY?: number; commitManpower?: number } | null => {
+): SetMusterPayload | null => {
   try {
     const parsed = JSON.parse(payloadJson) as Record<string, unknown>;
     if (typeof parsed.x !== "number" || typeof parsed.y !== "number") return null;
@@ -107,7 +124,10 @@ export const parseSetMusterPayload = (
       ...(typeof parsed.targetY === "number" ? { targetY: parsed.targetY } : {}),
       // A `hunt` field from an older client (Hunt Planetary Defense, removed with
       // Planetary Defense camps) is ignored: that order is now a plain ADVANCE.
-      ...(typeof parsed.commitManpower === "number" ? { commitManpower: parsed.commitManpower } : {})
+      ...(typeof parsed.commitManpower === "number" ? { commitManpower: parsed.commitManpower } : {}),
+      ...(MUSTER_FOCUS_COMMANDS.includes(parsed.focus as MusterFocusCommand) ? { focus: parsed.focus as MusterFocusCommand } : {}),
+      ...(typeof parsed.focusOwnerId === "string" && parsed.focusOwnerId.length > 0 ? { focusOwnerId: parsed.focusOwnerId } : {}),
+      ...(typeof parsed.spendCap === "number" && Number.isInteger(parsed.spendCap) && parsed.spendCap >= 0 ? { spendCap: parsed.spendCap } : {})
     };
   } catch {
     return null;

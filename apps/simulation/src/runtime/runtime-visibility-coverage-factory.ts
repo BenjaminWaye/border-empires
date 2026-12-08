@@ -1,5 +1,5 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
-import type { DomainPlayer } from "@border-empires/game-domain";
+import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 
 import { effectiveVisionRadiusForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 import { VisibilityCoverageTracker } from "../visibility-coverage-cache.js";
@@ -13,6 +13,8 @@ export type RuntimeVisibilityCoverageDeps = {
   readonly onFirstSeen: (viewerId: string, tileKey: string) => void;
   /** Every 0→1 / 1→0 coverage edge (Planetary Defense camp awake counts). */
   readonly onCoverageEdge?: (viewerId: string, tileKey: string, entered: boolean) => void;
+  /** Landmark peek (landmark-peek/landmark-peek.ts) reads the live tiles. */
+  readonly tiles?: () => ReadonlyMap<string, DomainTileState>;
 };
 
 /** The runtime's O(radius²)-per-change coverage for the TILE_DELTA_BATCH hot path (see visibility-coverage-cache.ts). */
@@ -29,5 +31,6 @@ export const createRuntimeVisibilityCoverage = (deps: RuntimeVisibilityCoverageD
     },
     frontierTileKeysForPlayer: (id) => deps.summaryForPlayer(id).frontierTileKeys,
     onFirstSeen: deps.onFirstSeen,
-    ...(deps.onCoverageEdge ? { onCoverageEdge: deps.onCoverageEdge } : {})
+    ...(deps.onCoverageEdge ? { onCoverageEdge: deps.onCoverageEdge } : {}),
+    ...(deps.tiles ? { landmarkPeek: { tiles: deps.tiles, viewerIds: () => deps.players().keys() } } : {})
   }, deps.footprintTable);

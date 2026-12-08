@@ -54,6 +54,14 @@ export const applyMusterFlagCapture = (context: MusterCaptureContext, input: Mus
   if (amount <= 0) return undefined;
   const flagOwnerId = muster.ownerId;
   const captor = captorId === "barbarian-1" ? undefined : context.players.get(captorId);
+  // A flag raised on an ally's land (muster-allied-ground) can fall to one of
+  // its owner's other allies: those troops go home, not to a friend's pool.
+  const flagOwnerPlayer = context.players.get(flagOwnerId);
+  if (captor?.allies.has(flagOwnerId) && flagOwnerPlayer) {
+    const before = Math.max(0, flagOwnerPlayer.manpower);
+    flagOwnerPlayer.manpower = before + Math.floor(Math.min(amount, Math.max(0, manpowerCeiling(flagOwnerPlayer, context.playerManpowerCap(flagOwnerPlayer)) - before)));
+    return undefined;
+  }
   let gained = 0;
   if (captor) {
     const before = Math.max(0, captor.manpower);

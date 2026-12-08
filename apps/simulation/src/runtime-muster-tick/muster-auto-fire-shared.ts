@@ -201,3 +201,18 @@ export const pickAdvanceTarget = (
   if (nearest.required <= flagCap) return { best: undefined, unfundable: undefined };
   return { best: nearestAffordable, unfundable: { x: nearest.enemy.x, y: nearest.enemy.y, required: nearest.required } };
 };
+
+/**
+ * Which tiles a flag's ADVANCE/MARCH walk may step through. Normally only the
+ * player's own land; a flag raised on an ally's land (muster-allied-ground.ts)
+ * also walks through allied land so it can reach the player's own tiles, but
+ * attacks and claims still launch only from the player's own tiles.
+ */
+export const musterWalkFilter = (
+  musterTile: DomainTileState,
+  playerId: string,
+  actor: Pick<DomainPlayer, "allies"> | undefined
+): ((tile: DomainTileState) => boolean) => {
+  const allies = musterTile.ownerId !== playerId ? actor?.allies : undefined;
+  return (tile) => tile.ownerId === playerId || (allies !== undefined && tile.ownerId !== undefined && allies.has(tile.ownerId));
+};

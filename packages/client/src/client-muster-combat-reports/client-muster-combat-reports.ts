@@ -105,7 +105,7 @@ const fundingFlagKey = (state: ReportState, origin: { x: number; y: number } | u
       const y = (((origin.y + dy) % WORLD_HEIGHT) + WORLD_HEIGHT) % WORLD_HEIGHT;
       const key = `${x},${y}`;
       const tile = state.tiles.get(key);
-      if (tile?.ownerId !== state.me || tile.muster?.ownerId !== state.me) continue;
+      if (tile?.muster?.ownerId !== state.me) continue;
       const dist = Math.max(Math.abs(dx), Math.abs(dy));
       if (!best || dist < best.dist) best = { key, dist };
     }

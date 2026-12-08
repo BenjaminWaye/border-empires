@@ -159,3 +159,16 @@
 .hosted-sector-chip-in input {
   width: 6em;
 }
+
+/* The hosting subscription's line (client-hosting-subscription.ts). */
+.hosted-subscription {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(214, 150, 68, 0.35);
+  border-radius: 8px;
+}
+.hosted-subscription p { margin: 0; flex-basis: 100%; }

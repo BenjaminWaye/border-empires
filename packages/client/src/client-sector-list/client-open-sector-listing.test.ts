@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readHostedSectorSession } from "../client-hosted-sectors/client-hosted-sector-session.js";
-import { handleOpenSectorEntryClick } from "./client-open-sector-entry.js";
+import { handleOpenSectorEntryClick, mountOpenSectorEntry } from "./client-open-sector-entry.js";
 import { fetchOpenSectorListing, OPEN_SECTOR_LISTING_LIMIT, parseOpenSectorListing } from "./client-open-sector-listing.js";
 
 const item = (overrides: Record<string, unknown> = {}) => ({
@@ -82,5 +82,20 @@ describe("entering an open sector from its button", () => {
     const navigate = vi.fn();
     expect(handleOpenSectorEntryClick(document.querySelector("button"), { storage: window.sessionStorage, pageIsLocal: false, navigate })).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("open sector entry with a ticket", () => {
+  it("goes through the ticket when the service asks for one, and straight to the server when it does not", async () => {
+    document.body.innerHTML = `<button data-sector-enter-open="open-1" data-sector-ws="ws://localhost:9999/ws">Go</button>`;
+    const navigate = vi.fn();
+    const enterWithTicket = vi.fn(async () => true);
+    mountOpenSectorEntry({ storage: window.sessionStorage, pageIsLocal: true, navigate, enterWithTicket });
+    document.querySelector("button")!.click();
+    await vi.waitFor(() => expect(enterWithTicket).toHaveBeenCalledWith("open-1"));
+    expect(navigate).not.toHaveBeenCalled();
+    enterWithTicket.mockResolvedValueOnce(false);
+    document.querySelector("button")!.click();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
   });
 });
