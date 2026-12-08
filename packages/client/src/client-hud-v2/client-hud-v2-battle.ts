@@ -11,6 +11,9 @@ export type BattleSide = { id: string; name: string; color: string | undefined; 
 
 export type BattleEffort = { key: string; label: string; amount: number; active: boolean };
 
+/** One spot of the effort sheet's Flag distance switch, mirrored so the battle screen doesn't hide it. */
+export type BattleFlagSpot = { index: string; label: string; detail: string; tone: string; hint: string; active: boolean };
+
 export type BattlePreviewInput = {
   title: string;
   coords: { x: number; y: number };
@@ -21,6 +24,8 @@ export type BattlePreviewInput = {
   winPct: number | undefined;
   efforts: BattleEffort[];
   commit: number | undefined;
+  /** Present when the attack raises a new muster flag: where to put it (docs/launch-attack-flag-placement-plan.md). */
+  flagSpots?: BattleFlagSpot[] | undefined;
 };
 
 export type BattleLiveInput = {
@@ -86,9 +91,17 @@ const headHtml = (phase: string, tone: string, title: string, coords: { x: numbe
 const ring = (pct: number, color: string, inner: string, label: string): string =>
   `<div class="v2b-ring" role="img" aria-label="${esc(label)}" style="background:conic-gradient(${color} ${pct}%, #3a3125 0)"><span class="v2b-ring-in">${inner}</span></div>`;
 
+const flagSpotsHtml = (spots: readonly BattleFlagSpot[] | undefined): string =>
+  spots && spots.length > 0
+    ? `<div class="v2b-flag"><span class="v2b-panel-title">Flag distance <small class="v2b-flag-warn" title="An enemy who takes the flag's tile takes the manpower staged on it">Can be captured</small></span>
+        <div class="v2b-efforts" role="radiogroup" aria-label="Where to raise the muster flag">${spots.map((s) => `<button type="button" role="radio" aria-checked="${s.active}" class="v2b-effort v2b-flag-spot${s.active ? " v2b-effort-on" : ""}" data-tone="${esc(s.tone)}" data-v2-battle-flag-spot="${esc(s.index)}" title="${esc(s.hint)}" aria-label="${esc(`${s.label}: ${s.hint}`)}"><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></button>`).join("")}</div></div>`
+    : "";
+
 export const battlePreviewHtml = (input: BattlePreviewInput): string => {
   const pct = input.winPct ?? (input.breakdown ? Math.round(input.breakdown.winChance * 100) : undefined);
   const efforts = input.efforts.map((e) => `<button type="button" role="radio" aria-checked="${e.active}" class="v2b-effort${e.active ? " v2b-effort-on" : ""}" data-v2-battle-effort="${esc(e.key)}"><b>${esc(e.label)}</b><span>${e.amount} MP</span></button>`).join("");
+  // Launch Attack's presets have no slider readout; the chosen preset's amount is the cost.
+  const commit = input.commit ?? input.efforts.find((e) => e.active)?.amount;
   return `${headHtml("ASSAULT", "gold", input.title, input.coords)}
     ${sideHtml(input.you, input.breakdown?.attacker, true)}
     ${sideHtml(input.them, input.breakdown?.defender, false)}
@@ -96,8 +109,9 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
       <div class="v2b-panel-top">
         ${ring(pct ?? 0, "#d9b25c", pct !== undefined ? `<b>${pct}</b><small>%</small>` : "<small>—</small>", pct !== undefined ? `${pct} percent win chance` : "Win chance unknown")}
         <div class="v2b-panel-main"><span class="v2b-panel-title">Win chance</span><div class="v2b-efforts" role="radiogroup" aria-label="Effort">${efforts}</div>
-        ${input.commit !== undefined ? `<span class="v2b-cost">Cost <b>${input.commit} MP</b></span>` : ""}</div>
+        ${commit !== undefined ? `<span class="v2b-cost">Cost <b>${commit} MP</b></span>` : ""}</div>
       </div>
+      ${flagSpotsHtml(input.flagSpots)}
       <div class="v2b-panel-actions"><button type="button" class="v2s-btn v2s-btn-primary v2b-go" data-v2-battle-go>Confirm attack</button><button type="button" class="v2s-btn" data-v2-battle-cancel>Back<span class="v2-key-hint"> · Esc</span></button></div>
     </div>`;
 };

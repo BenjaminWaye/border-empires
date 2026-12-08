@@ -1,0 +1,54 @@
+// @vitest-environment happy-dom
+// Regression: Launch Attack from the HUD v2 bar wraps the effort sheet in the battle screen and hides the
+// sheet itself (opacity 0), so the sheet's Flag distance switch -- where a new muster flag goes -- could
+// never be seen or changed, and preset efforts showed no cost.
+import { describe, expect, it } from "vitest";
+import { battlePreviewHtml, type BattlePreviewInput } from "./client-hud-v2-battle.js";
+import { sheetFlagSpots } from "./client-hud-v2-battle-runtime.js";
+
+const side = { id: "me", name: "Me", color: undefined, role: "YOU", sub: "" };
+const input = (extra: Partial<BattlePreviewInput>): BattlePreviewInput => ({
+  title: "Plains",
+  coords: { x: 7, y: 4 },
+  you: side,
+  them: { ...side, id: "them", name: "Them" },
+  breakdown: undefined,
+  winPct: 52,
+  efforts: [
+    { key: "normal", label: "Normal", amount: 150, active: false },
+    { key: "extra", label: "Extra", amount: 225, active: true }
+  ],
+  commit: undefined,
+  ...extra
+});
+
+describe("battle preview flag distance", () => {
+  it("shows the flag spots the sheet offers, with the selected one marked", () => {
+    const html = battlePreviewHtml(input({
+      flagSpots: [
+        { index: "0", label: "Safe", detail: "3+ tiles", tone: "safe", hint: "(3, 4)", active: true },
+        { index: "1", label: "Border", detail: "1 tile", tone: "border", hint: "(6, 4)", active: false }
+      ]
+    }));
+    expect(html).toContain("Flag distance");
+    expect(html).toContain('data-v2-battle-flag-spot="0"');
+    expect(html).toMatch(/aria-checked="true"[^>]*data-tone="safe"/);
+    expect(html).toContain('data-v2-battle-flag-spot="1"');
+  });
+
+  it("shows no flag section when an existing flag pays", () => {
+    expect(battlePreviewHtml(input({}))).not.toContain("Flag distance");
+  });
+
+  it("shows the chosen preset's cost when the sheet has no slider", () => {
+    expect(battlePreviewHtml(input({}))).toContain("Cost <b>225 MP</b>");
+  });
+
+  it("reads the spots from the open effort sheet", () => {
+    document.body.innerHTML = `<div class="effort-confirm-overlay"><button data-flag-spot="0" data-tone="safe" title="(3, 4) · 3+ tiles from the enemy" class="is-active"><span class="effort-seg-name"><i></i>Safe</span><small>3+ tiles</small></button><button data-flag-spot="1" data-tone="border" title="(6, 4)"><span class="effort-seg-name">Border</span><small>1 tile</small></button></div>`;
+    expect(sheetFlagSpots()).toEqual([
+      { index: "0", label: "Safe", detail: "3+ tiles", tone: "safe", hint: "(3, 4) · 3+ tiles from the enemy", active: true },
+      { index: "1", label: "Border", detail: "1 tile", tone: "border", hint: "(6, 4)", active: false }
+    ]);
+  });
+});
