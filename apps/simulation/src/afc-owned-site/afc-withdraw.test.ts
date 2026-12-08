@@ -43,3 +43,36 @@ describe("withdraw and redeploy with no viable landing site", () => {
     expect(runtime.exportState().tiles.filter((tile) => tile.ownerId === "p").length).toBe(ownedBefore);
   });
 });
+
+// PR #3225 review: withdrawing silently forfeited an ally's flag raised on the House's land.
+describe("withdraw with an ally's flag on the House's land", () => {
+  it("sends the ally's troops home and tells the ally the flag is gone", async () => {
+    const tiles: DomainTileState[] = [];
+    for (let x = 0; x <= 40; x += 1) for (let y = 0; y <= 30; y += 1) tiles.push({ x, y, terrain: "LAND" });
+    const own = (x: number, y: number, ownerId: string): DomainTileState => {
+      const tile = tiles.find((t) => t.x === x && t.y === y)!;
+      tile.ownerId = ownerId; tile.ownershipState = "SETTLED";
+      return tile;
+    };
+    own(5, 5, "p");
+    own(4, 5, "ally").town = { name: "Ally Town", type: "FARMING", populationTier: "TOWN" }; // a manpower cap to refund into
+    own(5, 5, "p").muster = { ownerId: "ally", amount: 40, mode: "HOLD", updatedAt: 1_000, setAt: 1_000 };
+    const ally = buildPlayer("ally", { manpower: 10, allies: new Set(["p"]) });
+    const runtime = new SimulationRuntime({
+      now: () => 1_000,
+      scheduleAfter: (_delay, callback) => callback(),
+      initialPlayers: new Map([["p", buildPlayer("p", { allies: new Set(["ally"]) })], ["ally", ally]]),
+      seedTiles: new Map(),
+      initialState: { tiles, activeLocks: [] }
+    });
+    const events = collectEvents(runtime);
+    ally.manpower = 100; // below the cap, so the refund shows
+    const before = runtime.exportPlayerDebugSnapshot().find((p) => p.id === "ally")!.manpower;
+    runtime.submitCommand({ type: "WITHDRAW_AND_REDEPLOY", commandId: "withdraw-ally", playerId: "p", sessionId: "test", clientSeq: 1, issuedAt: 1_000, payloadJson: "{}" });
+    await flush();
+    expect(events.some((event) => event.commandId === "withdraw-ally" && event.eventType === "COMMAND_RESOLVED")).toBe(true);
+    expect(runtime.exportPlayerDebugSnapshot().find((p) => p.id === "ally")!.manpower).toBe(before + 40);
+    const allyDeltas = events.filter((event) => event.eventType === "TILE_DELTA_BATCH" && event.playerId === "ally");
+    expect(allyDeltas.some((event) => event.eventType === "TILE_DELTA_BATCH" && event.tileDeltas.some((d) => d.x === 5 && d.y === 5 && d.musterJson === ""))).toBe(true);
+  });
+});

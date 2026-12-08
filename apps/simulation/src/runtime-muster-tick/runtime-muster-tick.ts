@@ -247,7 +247,7 @@ export const tickMuster = (input: MusterTickInput): void => {
         creditManpower(player, tile.muster.amount, input.playerManpowerCap(player));
         const clearedTile: DomainTileState = { ...tile, muster: undefined };
         input.replaceTileState(tileKey, clearedTile);
-        batchDeltas.push({ ...input.tileDeltaFromState(clearedTile), musterJson: "" });
+        batchDeltas.push({ ...input.tileDeltaFromState(clearedTile), musterJson: "", ...(offAlliedGround ? { forceVisibleForPlayerId: playerId } : {}) });
         clearedBroadcastDeltas.push({ x: clearedTile.x, y: clearedTile.y, ownerId: clearedTile.ownerId, ownershipState: clearedTile.ownershipState, musterJson: "" });
         if (offAlliedGround) runtimeLogInfo({ playerId, tileKey, refunded: tile.muster.amount }, "[muster] cleared flag no longer on connected allied ground");
         if (warOver) runtimeLogInfo({ playerId, tileKey, refunded: tile.muster.amount }, "[muster] disbanded AI flag with nothing left to attack in reach");

@@ -11,7 +11,7 @@ import { announceDiscoveryTipForState } from "./client-onboarding-ui-gate/client
 import { predictedMusterAmount } from "./client-muster-prediction/client-muster-prediction.js";
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
 import { promptMusterAdvanceEffort } from "./client-muster-advance-effort/client-muster-advance-effort.js";
-import { canRaiseMusterFlagOn, isOwnFlagOnFriendlyGround } from "./client-muster-allied-ground/client-muster-allied-ground.js";
+import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
 
@@ -25,6 +25,14 @@ export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged
   const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, `${tile.x},${tile.y}`, tile, state.me, cap, state.manpower));
   return { staged, cap };
 };
+
+/** An ally's flag raised on your land: you may send it home (its troops return to that ally). */
+const allyFlagSendHomeAction = (tile: Tile): TileActionDef => ({
+  id: "muster_clear",
+  label: "Send Flag Home",
+  detail: `Return this ally's ${Math.floor(tile.muster?.amount ?? 0)} staged manpower to them and remove their flag from your land.`,
+  disabled: false
+});
 
 // Inline to avoid circular dependency with client-tile-action-logic.ts
 // (which imports buildMusterActions from here).
@@ -49,8 +57,10 @@ export const buildMusterActions = (
   > & Partial<Pick<ClientState, "allies">>,
   nowMs = Date.now()
 ): TileActionDef[] => {
-  // Your land, or an ally's land connected to yours; a flag here must be your own.
-  if (tile.muster ? !isOwnFlagOnFriendlyGround(state, tile) : !canRaiseMusterFlagOn(state, tile)) return [];
+  // Your land, or an ally's land connected to yours. Your own flag shows its
+  // controls wherever it stands; an ally's flag on your land can be sent home.
+  if (tile.muster && tile.muster.ownerId !== state.me) return tile.ownerId === state.me ? [allyFlagSendHomeAction(tile)] : [];
+  if (!tile.muster && !canRaiseMusterFlagOn(state, tile)) return [];
   if (!tile.muster && !isMusterUnlocked(state.authEmail, state.bridgeDebugSeasonId)) return [];
 
   const out: TileActionDef[] = [];

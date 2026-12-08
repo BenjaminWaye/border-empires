@@ -245,13 +245,19 @@ describe("buildMusterActions on an ally's land", () => {
     expect(buildMusterActions(target, state([mine, target], []))).toEqual([]);
   });
 
-  it("shows the player's own flag controls on allied land, but not the ally's flag on the player's land", async () => {
+  it("shows the player's own flag controls on allied land, and only Send Flag Home for the ally's flag on the player's land", async () => {
     await unlock();
     const flag = { ownerId: "me", amount: 10, mode: "HOLD" as const, updatedAt: 0 };
     const mine = ownTile({ x: 3, y: 3, muster: { ...flag, ownerId: "ally" } });
     const allied = ownTile({ x: 4, y: 3, ownerId: "ally", muster: flag });
     const s = state([mine, allied], ["ally"]);
     expect(buildMusterActions(allied, s).map((a) => a.id)).toContain("muster_clear");
-    expect(buildMusterActions(mine, s)).toEqual([]);
+    expect(buildMusterActions(mine, s).map((a) => [a.id, a.label])).toEqual([["muster_clear", "Send Flag Home"]]);
+  });
+
+  it("keeps the player's own flag controls after the alliance ends, so they can clear it", async () => {
+    await unlock();
+    const allied = ownTile({ x: 4, y: 3, ownerId: "ex-ally", muster: { ownerId: "me", amount: 10, mode: "HOLD", updatedAt: 0 } });
+    expect(buildMusterActions(allied, state([ownTile({ x: 3, y: 3 }), allied], []))).toContainEqual(expect.objectContaining({ id: "muster_clear" }));
   });
 });

@@ -64,4 +64,15 @@ describe("applyMusterFlagCapture", () => {
     expect(captor.waystationManpowerOverflow).toBe(50);
     expect(result?.gained).toBe(0);
   });
+
+  // PR #3225 review: a flag on an ally's land fell to the owner's other ally, who pocketed its troops.
+  it("sends the troops home when the captor is the flag owner's ally", () => {
+    const owner = player("p1", 100);
+    const captor = { ...player("p3", 0), allies: new Set(["p1"]) };
+    const { context, messages } = harness([owner, captor]);
+    expect(applyMusterFlagCapture(context, { commandId: "c", captorId: "p3", x: 1, y: 2, muster: flag("p1", 40) })).toBeUndefined();
+    expect(owner.manpower).toBe(140);
+    expect(captor.manpower).toBe(0);
+    expect(messages).toEqual([]);
+  });
 });

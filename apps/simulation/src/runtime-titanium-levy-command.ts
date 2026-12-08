@@ -38,7 +38,7 @@ export function handleTitaniumLevyMusterCommand(context: RuntimeMapCommandContex
     return;
   }
   if (anchor.muster && anchor.muster.ownerId !== actor.id) {
-    rejectCommand(context, command, "TITANIUM_LEVY_MUSTER_INVALID", "an ally's muster flag stands on this Titanium Levy");
+    rejectCommand(context, command, "TITANIUM_LEVY_MUSTER_INVALID", "an ally's muster flag stands on this Titanium Levy; send it home first");
     return;
   }
   if (!context.isStructurePowered(actor.id, anchorKey, "TITANIUM_LEVY")) {

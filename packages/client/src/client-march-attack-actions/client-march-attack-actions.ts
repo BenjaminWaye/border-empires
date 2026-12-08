@@ -85,7 +85,7 @@ export const MUSTER_LOCKED_REASON = "Muster flags unlock once you meet an enemy"
 const marchUnavailableReason = (options: MarchAttackOptions, state: MarchAttackState): string | undefined => {
   if (options.flags.length === 0 && !isMusterUnlocked(state.authEmail, state.bridgeDebugSeasonId)) return MUSTER_LOCKED_REASON;
   if (options.flags.length > 0 || options.newFlag) return undefined;
-  const flagCount = [...state.tiles.values()].filter((t) => t.ownerId === state.me && t.muster?.ownerId === state.me).length;
+  const flagCount = [...state.tiles.values()].filter((t) => t.muster?.ownerId === state.me).length;
   return flagCount >= state.musterFlagLimit
     ? `Muster flags full (${flagCount}/${state.musterFlagLimit}) and none can march here`
     : `No muster flag or owned tile within march range (${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles)`;

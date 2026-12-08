@@ -478,7 +478,7 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "Tap an ally's tile that connects to your land, directly or through more of your allies' land, to Stage Muster there",
       "Attacks and claims from that flag still launch from your own tiles; Advance and March walk through allied land to reach them",
-      "Only you can change or clear your flag; if the alliance ends or the link to your land is cut, the flag clears and its troops return to your pool"
+      "Only you can change your flag; your ally can send it home from their land, and it also clears if the alliance ends or the link to your land is cut. Its troops return to your pool"
     ]
   }
 ];

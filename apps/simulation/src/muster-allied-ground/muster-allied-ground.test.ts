@@ -69,12 +69,32 @@ describe("muster flags on allied ground", () => {
     expect(rejection(await setMuster(runtime, "player-1", 1, 0))).toMatchObject({ code: "MUSTER_INVALID" });
   });
 
-  it("does not let the land's owner overwrite or clear the ally's flag", async () => {
+  it("does not let the land's owner overwrite the ally's flag, but lets them send it home", async () => {
     const flag = { ownerId: "player-1", amount: 50, mode: "HOLD", updatedAt: 1_000, setAt: 1_000 };
     const runtime = buildRuntime([land(0, 0, "player-1"), land(1, 0, "player-2", flag)]);
     expect(rejection(await setMuster(runtime, "player-2", 1, 0))).toMatchObject({ code: "MUSTER_INVALID" });
-    expect(rejection(await submit(runtime, "player-2", "CLEAR_MUSTER", { x: 1 + BASE, y: BASE }))).toMatchObject({ code: "MUSTER_INVALID" });
     expect(musterAt(runtime, 1, 0)).toMatchObject({ ownerId: "player-1", amount: 50 });
+    const manpower = (id: string) => runtime.exportPlayerDebugSnapshot().find((p) => p.id === id)?.manpower;
+    const [ownerBefore, hostBefore] = [manpower("player-1")!, manpower("player-2")!];
+    expect(rejection(await submit(runtime, "player-2", "CLEAR_MUSTER", { x: 1 + BASE, y: BASE }))).toBeUndefined();
+    expect(musterAt(runtime, 1, 0)).toBeUndefined();
+    expect(manpower("player-1")).toBeGreaterThanOrEqual(ownerBefore);
+    expect(manpower("player-2")).toBe(hostBefore); // the land's owner never pockets an ally's troops
+  });
+
+  it("does not let a third player clear the flag", async () => {
+    const flag = { ownerId: "player-1", amount: 50, mode: "HOLD", updatedAt: 1_000, setAt: 1_000 };
+    const runtime = buildRuntime([land(0, 0, "player-1"), land(1, 0, "player-2", flag)]);
+    expect(rejection(await submit(runtime, "player-3", "CLEAR_MUSTER", { x: 1 + BASE, y: BASE }))).toMatchObject({ code: "MUSTER_INVALID" });
+  });
+
+  it("clears the flag on the next sweep once the link to the player's land is cut", async () => {
+    const runtime = buildRuntime([land(0, 0, "player-1"), land(1, 0, "player-2"), land(2, 0, "player-2"), land(9, 9, "player-1")]);
+    await setMuster(runtime, "player-1", 2, 0);
+    expect(musterAt(runtime, 2, 0)).toBeDefined();
+    expect(rejection(await submit(runtime, "player-1", "UNCAPTURE_TILE", { x: BASE, y: BASE }))).toBeUndefined();
+    runtime.tickMuster(1_000);
+    expect(musterAt(runtime, 2, 0)).toBeUndefined();
   });
 
   it("lets the flag's raiser clear it from the ally's land", async () => {

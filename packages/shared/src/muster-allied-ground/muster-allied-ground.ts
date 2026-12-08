@@ -8,9 +8,9 @@ import { wrapX, wrapY } from "../math/math.js";
  * owns (owner decision 2026-12-07: "I should be able to muster flags in my
  * ally's territory as long as it is connected to mine").
  *
- * The walk is bounded by MUSTER_ALLIED_GROUND_MAX_TILES so a huge allied
- * empire can't turn one SET_MUSTER into a whole-map flood; ground deeper than
- * that inside allied land simply doesn't qualify.
+ * The walk is bounded by MUSTER_ALLIED_GROUND_MAX_TILES allied tiles so a huge
+ * allied empire can't turn one SET_MUSTER into a whole-map flood; ground that
+ * far inside allied land simply doesn't qualify.
  */
 export const MUSTER_ALLIED_GROUND_MAX_TILES = 6_000;
 
@@ -46,7 +46,7 @@ export const isConnectedAlliedMusterGround = (x: number, y: number, lookup: Must
         if (!nOwner) continue;
         if (nOwner === playerId) return true;
         if (!hasAlly(allies, nOwner)) continue;
-        if (visited.size > MUSTER_ALLIED_GROUND_MAX_TILES) return false;
+        if (queue.length / 2 >= MUSTER_ALLIED_GROUND_MAX_TILES) return false;
         queue.push(nx, ny);
       }
     }
