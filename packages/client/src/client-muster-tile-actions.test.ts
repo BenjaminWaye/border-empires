@@ -278,7 +278,8 @@ describe("buildMusterActions on an ally's land", () => {
 
   it("offers Stage Muster on allied land connected to the player's own", async () => {
     await unlock();
-    const mine = ownTile({ x: 3, y: 3 });
+    // Own land anchors the flag only as a supply terminal (settled land or a frontier dock).
+    const mine = ownTile({ x: 3, y: 3, ownershipState: "SETTLED" });
     const bridge = ownTile({ x: 4, y: 3, ownerId: "ally" });
     const target = ownTile({ x: 5, y: 4, ownerId: "ally" });
     expect(buildMusterActions(target, state([mine, bridge, target], ["ally"])).map((a) => a.id)).toEqual(["muster_hold"]);
