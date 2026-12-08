@@ -75,6 +75,33 @@ describe("muster flags on allied ground launch and supply", () => {
     expect(JSON.parse(tileOf(runtime, 1, 0)?.musterJson ?? "{}")).toMatchObject({ ownerId: "player-1" });
   });
 
+  it("uses a submitted flag origin as sent even when the player's own land also touches the target", async () => {
+    const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(1, 1)]);
+    const events = await submit(runtime, "player-1", "EXPAND", { fromX: at(1, 0).x, fromY: at(1, 0).y, toX: at(1, 1).x, toY: at(1, 1).y });
+    expect(accepted(events)).toMatchObject({ originX: at(1, 0).x, originY: at(1, 0).y });
+  });
+
+  it("hands the frontier the flag supplied to whoever captures the flag's tile", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const enemyFlag = { ...flag, ownerId: "player-3" };
+    // Own (0,0) | ally (1,0) with our flag | our frontier (2,0); the enemy at (1,1) takes the ally's tile.
+    const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(2, 0, "player-1", "FRONTIER"), tileAt(1, 1, "player-3", "SETTLED", enemyFlag), tileAt(9, 9, "player-2")]);
+    expect(rejection(await submit(runtime, "player-3", "ATTACK", { fromX: at(1, 1).x, fromY: at(1, 1).y, toX: at(1, 0).x, toY: at(1, 0).y }))).toBeUndefined();
+    vi.advanceTimersByTime(COMBAT_LOCK_MS * 2 + 100);
+    expect(tileOf(runtime, 1, 0)?.ownerId).toBe("player-3");
+    expect(tileOf(runtime, 2, 0)?.ownerId).toBe("player-3");
+  });
+
+  it("does not let frontier the flag supplies keep the flag connected once its link to settled land is cut", async () => {
+    // Own settled (0,0) | ally (1,0), (2,0) with our flag | our frontier (3,0), fed only by the flag.
+    const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2"), tileAt(2, 0, "player-2", "SETTLED", flag), tileAt(3, 0, "player-1", "FRONTIER"), tileAt(9, 9, "player-1")]);
+    expect(rejection(await submit(runtime, "player-1", "UNCAPTURE_TILE", at(0, 0)))).toBeUndefined();
+    runtime.tickMuster(1_000);
+    expect(tileOf(runtime, 2, 0)?.musterJson).toBeFalsy();
+    expect(tileOf(runtime, 3, 0)?.ownerId).toBeUndefined();
+  });
+
   it("launches an EXPAND onto neutral land from the flag's own tile", async () => {
     const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(2, 0)]);
     const events = await submit(runtime, "player-1", "EXPAND", { fromX: at(1, 0).x, fromY: at(1, 0).y, toX: at(2, 0).x, toY: at(2, 0).y });

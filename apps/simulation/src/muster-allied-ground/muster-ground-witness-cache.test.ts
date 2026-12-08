@@ -20,7 +20,7 @@ describe("allied-ground witness route cache", () => {
     expect(musterGroundWitnessCacheSize(tiles)).toBe(1);
     const reads = vi.spyOn(tiles, "get");
     expect(isSimulationMusterGround(tiles, actor, flag)).toBe(true);
-    expect(reads.mock.calls.length).toBe(6); // the route's six tiles, no flood
+    expect(reads.mock.calls.length).toBe(7); // the route's six tiles plus the anchor check on its end, no flood
   });
 
   it("walks again once the route breaks, and answers from the live map", () => {

@@ -20,6 +20,10 @@ export const canRaiseMusterFlagOn = (state: MusterGroundState, tile: Tile): bool
       const candidate = x === tile.x && y === tile.y ? tile : state.tiles.get(`${x},${y}`);
       if (!candidate || candidate.terrain !== "LAND") return null;
       return candidate.ownerId;
+    },
+    isAnchorAt: (x, y) => {
+      const candidate = state.tiles.get(`${x},${y}`);
+      return candidate?.ownershipState === "SETTLED" || (candidate?.ownershipState === "FRONTIER" && Boolean(candidate.dockId));
     }
   }));
 

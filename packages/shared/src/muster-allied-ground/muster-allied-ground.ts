@@ -19,6 +19,15 @@ export type MusterGroundLookup = {
   landOwnerAt: (x: number, y: number) => string | undefined | null;
   playerId: string;
   allies: ReadonlySet<string> | readonly string[];
+  /**
+   * When given, only the player's tiles this accepts (their supply terminals:
+   * settled land, frontier docks) end the walk; the rest of their land is
+   * walked through like allied land. Without it any tile the player owns
+   * ends it. The simulation passes it because a flag on allied ground
+   * supplies the frontier beside it, so that frontier must not in turn be
+   * what keeps the flag connected.
+   */
+  isAnchorAt?: (x: number, y: number) => boolean;
 };
 
 const hasAlly = (allies: ReadonlySet<string> | readonly string[], id: string): boolean =>
@@ -32,7 +41,7 @@ const hasAlly = (allies: ReadonlySet<string> | readonly string[], id: string): b
  * instead of walking again.
  */
 export const findAlliedMusterGroundPath = (x: number, y: number, lookup: MusterGroundLookup): number[] | undefined => {
-  const { landOwnerAt, playerId, allies } = lookup;
+  const { landOwnerAt, playerId, allies, isAnchorAt } = lookup;
   const owner = landOwnerAt(x, y);
   if (!owner || owner === playerId || !hasAlly(allies, owner)) return undefined;
   const startId = y * WORLD_WIDTH + x;
@@ -52,12 +61,12 @@ export const findAlliedMusterGroundPath = (x: number, y: number, lookup: MusterG
         parentById.set(id, currentId);
         const nOwner = landOwnerAt(nx, ny);
         if (!nOwner) continue;
-        if (nOwner === playerId) {
+        if (nOwner === playerId && (!isAnchorAt || isAnchorAt(nx, ny))) {
           const path = [id];
           for (let step = currentId; step !== -1; step = parentById.get(step)!) path.push(step);
           return path.reverse();
         }
-        if (!hasAlly(allies, nOwner)) continue;
+        if (nOwner !== playerId && !hasAlly(allies, nOwner)) continue;
         if (queue.length / 2 >= MUSTER_ALLIED_GROUND_MAX_TILES) return undefined;
         queue.push(nx, ny);
       }
@@ -69,17 +78,17 @@ export const findAlliedMusterGroundPath = (x: number, y: number, lookup: MusterG
 /**
  * True when a route from findAlliedMusterGroundPath still connects: it starts
  * on an ally's land, every step is still the player's or an ally's land, and
- * it still ends on the player's own land.
+ * it still ends on the player's own land (an anchor, when the lookup names them).
  */
 export const isAlliedMusterGroundPathIntact = (path: readonly number[], lookup: MusterGroundLookup): boolean => {
-  const { landOwnerAt, playerId, allies } = lookup;
+  const { landOwnerAt, playerId, allies, isAnchorAt } = lookup;
   if (path.length < 2) return false;
   for (let index = 0; index < path.length; index += 1) {
     const id = path[index]!;
     const owner = landOwnerAt(id % WORLD_WIDTH, Math.floor(id / WORLD_WIDTH));
     if (!owner) return false;
     if (index === 0 && owner === playerId) return false;
-    if (index === path.length - 1) return owner === playerId;
+    if (index === path.length - 1) return owner === playerId && (!isAnchorAt || isAnchorAt(id % WORLD_WIDTH, Math.floor(id / WORLD_WIDTH)));
     if (owner !== playerId && !hasAlly(allies, owner)) return false;
   }
   return false;

@@ -27,6 +27,11 @@ describe("frontier validation from a flag on allied ground", () => {
     expect(validateFrontierCommand(input(false))).toMatchObject({ ok: false, code: "NOT_OWNER" });
   });
 
+  it("never crosses a sea lane or bridge from the ally's tile", () => {
+    expect(validateFrontierCommand({ ...input(true), isAdjacent: false, isDockCrossing: true })).toMatchObject({ ok: false, code: "NOT_OWNER" });
+    expect(validateFrontierCommand({ ...input(true), isAdjacent: false, isBridgeCrossing: true })).toMatchObject({ ok: false, code: "NOT_OWNER" });
+  });
+
   it("still requires adjacency", () => {
     expect(validateFrontierCommand({ ...input(true), isAdjacent: false })).toMatchObject({ ok: false, code: "NOT_ADJACENT" });
   });

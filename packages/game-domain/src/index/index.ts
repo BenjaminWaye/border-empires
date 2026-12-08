@@ -307,8 +307,8 @@ export type ValidateFrontierCommandInput = {
    * True when `from` is an ally's land tile carrying the actor's own muster
    * flag (the caller has checked the alliance). Fighting from the edge of an
    * ally's territory is the point of raising a flag there (owner decision
-   * 2026-12-08). Like the dock carve-out it only widens the ownership check;
-   * adjacency still has to hold.
+   * 2026-12-08). It widens the ownership check for plain adjacency only:
+   * never for a dock or bridge crossing from the ally's tile.
    */
   originIsAlliedMusterFlag?: boolean;
   expandClaimDurationMs?: number | undefined;
@@ -418,7 +418,7 @@ export const validateFrontierCommand = (
       message: "target must be adjacent, valid dock crossing, or active aether bridge target"
     };
   }
-  if (input.from.ownerId !== input.actor.id && !input.originIsAlliedDockCrossing && !input.originIsAlliedMusterFlag) {
+  if (input.from.ownerId !== input.actor.id && !input.originIsAlliedDockCrossing && !(input.originIsAlliedMusterFlag && input.isAdjacent)) {
     return { ok: false, code: "NOT_OWNER", message: "origin not owned" };
   }
   if (input.to.terrain !== "LAND") {

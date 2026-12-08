@@ -515,7 +515,10 @@ export class SimulationRuntime {
   );
   private readonly siphonModeLifecycle: SiphonModeLifecycle; // Siphon siphon-mode end rules — siphon-mode/siphon-mode-lifecycle.ts
   private readonly unsettleEncirclement = createUnsettleEncirclementScope({ applyEncirclement: (keys, id, cid, options) => this.applyEncirclement(keys, id, cid, options) }); // encircles land a capture/settle unsettles
-  private readonly alliedFlagSupplySync = createAlliedFlagSupplySync({ applyEncirclement: (keys, playerId, commandId) => this.applyEncirclement(keys, playerId, commandId) }); // re-checks frontier supplied by a lost allied-ground flag — allied-flag-supply/
+  private readonly alliedFlagSupplySync = createAlliedFlagSupplySync({
+    applyEncirclement: (keys, playerId, commandId, claimantId) => this.applyEncirclement(keys, playerId, commandId, claimantId ? { claimantId } : undefined),
+    players: () => this.state.players
+  }); // re-checks frontier supplied by a lost allied-ground flag — allied-flag-supply/
   private readonly superTileSync = createLandmarkSuperTileSync({ tiles: { get: key => this.state.tiles.get(key) }, replaceTileState: (key, tile, commandId) => this.replaceTileState(key, tile, commandId), tileDeltaFromState: tile => this.tileDeltaFromState(tile), emitEvent: event => this.emitEvent(event) }); // AFC/relic super tile ownership — landmark-super-tile/
   private readonly aetherShieldTicker: AetherShieldTicker; // Siphon tower-comes-back-online sweep + AETHER_SHIELDS push — aether-shield/aether-shield-tick.ts
   // Non-snapshot rolling history for public and personal activity views.
@@ -2990,7 +2993,13 @@ export class SimulationRuntime {
 
   private relocateSettlementForPlayer(playerId: string, commandId: string, population: number): boolean {
     if (this.summaryForPlayer(playerId).territoryTileKeys.size === 0) return false; // respawnIfEliminated handles full eliminations.
-    const context = { tiles: this.state.tiles, territoryTileKeys: (id: string) => this.summaryForPlayer(id).territoryTileKeys, replaceTileState: (key: string, tile: DomainTileState, cid: string) => this.replaceTileState(key, tile, cid), tileDeltaFromState: (tile: DomainTileState) => this.tileDeltaFromState(tile), emitEvent: (event: SimulationEvent) => this.emitEvent(event) };
+    const context = {
+      tiles: this.state.tiles,
+      territoryTileKeys: (id: string) => this.summaryForPlayer(id).territoryTileKeys,
+      replaceTileState: (key: string, tile: DomainTileState, cid: string) => this.replaceTileState(key, tile, cid),
+      tileDeltaFromState: (tile: DomainTileState) => this.tileDeltaFromState(tile),
+      emitEvent: (event: SimulationEvent) => this.emitEvent(event)
+    };
     return placeSettlementOnOwnedLand(context, playerId, commandId, population, "Refuge");
   }
 

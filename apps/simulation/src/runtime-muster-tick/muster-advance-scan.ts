@@ -1,3 +1,4 @@
+import { isFrontierAdjacent } from "../frontier-adjacency/frontier-adjacency.js";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { chebyshevDistanceSimple, coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
@@ -109,8 +110,8 @@ export const scanAdvanceCandidates = (
           queue.push(neighbor);
         }
       } else if (
-        // Allied ground is walked; of it only the flag's own tile launches.
-        (current.ownerId === playerId || current === musterTile) &&
+        // Allied ground is walked; of it only the flag's own tile launches, to tiles it touches.
+        (current.ownerId === playerId || (current === musterTile && isFrontierAdjacent(current.x, current.y, x, y))) &&
         neighbor.ownerId &&
         (neighbor.ownershipState === "FRONTIER" || neighbor.ownershipState === "SETTLED" || neighbor.ownershipState === "BARBARIAN") &&
         // An ally's or truced player's tile is not a target: the attack would

@@ -55,7 +55,7 @@ describe("createAlliedFlagSupplySync", () => {
 
   it("re-checks the flag owner's supply once the outermost write ends", () => {
     const calls: Array<[string[], string]> = [];
-    const sync = createAlliedFlagSupplySync({ applyEncirclement: (keys, playerId) => calls.push([keys, playerId]) });
+    const sync = createAlliedFlagSupplySync({ applyEncirclement: (keys, playerId) => calls.push([keys, playerId]), players: () => new Map() });
     sync.write(() => {
       sync.write(() => sync.record(flagTile, { ...flagTile, muster: undefined }, "cmd"));
       expect(calls).toEqual([]);
@@ -65,7 +65,7 @@ describe("createAlliedFlagSupplySync", () => {
 
   it("ignores writes that keep the flag or never had an allied-ground one", () => {
     const calls: unknown[] = [];
-    const sync = createAlliedFlagSupplySync({ applyEncirclement: () => calls.push(1) });
+    const sync = createAlliedFlagSupplySync({ applyEncirclement: () => calls.push(1), players: () => new Map() });
     sync.write(() => sync.record(flagTile, { ...flagTile, muster: { ...flagTile.muster, amount: 0 } }, "cmd"));
     sync.write(() => sync.record({ ...flagTile, ownerId: "p1" }, { ...flagTile, ownerId: "p1", muster: undefined }, "cmd"));
     expect(calls).toEqual([]);
@@ -73,8 +73,11 @@ describe("createAlliedFlagSupplySync", () => {
 
   it("re-checks when the land changes hands under the flag", () => {
     const calls: string[] = [];
-    const sync = createAlliedFlagSupplySync({ applyEncirclement: (_keys, playerId) => calls.push(playerId) });
-    sync.write(() => sync.record(flagTile, { ...flagTile, ownerId: "p1" }, "cmd"));
-    expect(calls).toEqual(["p1"]);
+    const players = new Map([["p1", { allies: new Set(["p2", "p4"]) }], ["p3", { allies: new Set<string>() }], ["p4", { allies: new Set(["p1"]) }]]);
+    const sync = createAlliedFlagSupplySync({ applyEncirclement: (_keys, playerId, _cid, claimantId) => calls.push(`${playerId}<-${claimantId ?? "neutral"}`), players: () => players });
+    sync.write(() => sync.record(flagTile, { ...flagTile, ownerId: "p3", muster: undefined }, "cmd"));
+    sync.write(() => sync.record(flagTile, { ...flagTile, ownerId: "p4", muster: undefined }, "cmd"));
+    sync.write(() => sync.record(flagTile, { ...flagTile, ownerId: undefined, muster: undefined }, "cmd"));
+    expect(calls).toEqual(["p1<-p3", "p1<-neutral", "p1<-neutral"]); // an ally of the flag's owner never claims its frontier
   });
 });

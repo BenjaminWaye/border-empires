@@ -5,7 +5,8 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 /**
  * Simulation-side view of the shared muster-ground rule
  * (packages/shared/src/muster-allied-ground): a flag may stand on the
- * player's own land, or on an ally's land connected to the player's own.
+ * player's own land, or on an ally's land connected through allied land and
+ * the player's own to one of the player's settled tiles or frontier docks.
  */
 export const simulationMusterGroundLookup = (
   tiles: ReadonlyMap<string, DomainTileState>,
@@ -17,6 +18,12 @@ export const simulationMusterGroundLookup = (
     const tile = tiles.get(simulationTileKey(x, y));
     if (!tile || tile.terrain !== "LAND") return null;
     return tile.ownerId;
+  },
+  // Only the player's supply terminals anchor the flag (isSupplyTerminal in
+  // encirclement.ts): their frontier may itself be supplied by this flag.
+  isAnchorAt: (x, y) => {
+    const tile = tiles.get(simulationTileKey(x, y));
+    return tile?.ownershipState === "SETTLED" || (tile?.ownershipState === "FRONTIER" && Boolean(tile.dockId));
   }
 });
 
