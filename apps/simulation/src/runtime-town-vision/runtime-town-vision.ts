@@ -49,7 +49,7 @@ export type TownVisionCoverageDeps = {
     setTownVisionBonus: (sourceId: string, x: number, y: number, bonusRadius: number, callbacks?: VisibilityTransitionCallbacks) => void;
     removeTownVisionBonus: (sourceId: string, x: number, y: number, callbacks?: VisibilityTransitionCallbacks) => void;
     /** Landmark peek (landmark-peek/landmark-peek.ts); optional so ring-only test doubles can omit it. */
-    landmarkTileChanged?: (previous: DomainTileState | undefined, next: DomainTileState) => void;
+    landmarkTileChanged?: (previous: DomainTileState | undefined, next: DomainTileState, callbacks?: VisibilityTransitionCallbacks) => void;
   };
   callbacks?: VisibilityTransitionCallbacks;
 };
@@ -70,7 +70,7 @@ export const reconcileTownVisionBonus = (
   previous: DomainTileState | undefined,
   next: DomainTileState
 ): void => {
-  deps.coverage.landmarkTileChanged?.(previous, next);
+  deps.coverage.landmarkTileChanged?.(previous, next, deps.callbacks);
   const prevOwner = previous?.ownerId;
   const nextOwner = next.ownerId;
   const prevProjects = projectsTownRing(previous);

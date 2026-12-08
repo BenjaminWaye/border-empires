@@ -27,13 +27,13 @@ const setup = (landmarks: Tile[], allies: Record<string, string[]> = {}) => {
     onFirstSeen: (viewer, tileKey) => firstSeen.push(`${viewer}:${tileKey}`),
     landmarkPeek: {
       tiles: () => tiles,
-      viewerIds: () => players,
-      transitionCallbacks: () => ({ onEnter: (viewer, tileKey) => entered.push(`${viewer}:${tileKey}`), onLeave: (viewer, tileKey) => left.push(`${viewer}:${tileKey}`) })
+      viewerIds: () => players
     }
   });
-  const see = (viewer: string, x: number, y: number) => coverage.addTileVisionBonus(viewer, x, y, 0);
-  const unsee = (viewer: string, x: number, y: number) => coverage.removeTileVisionBonus(viewer, x, y, 0);
-  return { tiles, coverage, see, unsee, entered, left, firstSeen };
+  const callbacks = { onEnter: (viewer: string, tileKey: string) => entered.push(`${viewer}:${tileKey}`), onLeave: (viewer: string, tileKey: string) => left.push(`${viewer}:${tileKey}`) };
+  const see = (viewer: string, x: number, y: number) => coverage.addTileVisionBonus(viewer, x, y, 0, callbacks);
+  const unsee = (viewer: string, x: number, y: number) => coverage.removeTileVisionBonus(viewer, x, y, 0, callbacks);
+  return { tiles, coverage, see, unsee, entered, left, firstSeen, callbacks };
 };
 
 describe("landmark peek", () => {
@@ -111,17 +111,19 @@ describe("landmark peek", () => {
   });
 
   it("peeks an AFC called down beside your vision and drops it when the AFC goes", () => {
-    const { tiles, coverage, see } = setup([]);
+    const { tiles, coverage, see, entered, left, callbacks } = setup([]);
     see("p1", 15, 15);
     const landed: Tile = { x: 16, y: 15, afc };
     tiles.set(key(16, 15), landed);
-    coverage.landmarkTileChanged({ x: 16, y: 15 }, landed);
+    coverage.landmarkTileChanged({ x: 16, y: 15 }, landed, callbacks);
     expect(coverage.isVisible("p1", key(16, 15))).toBe(true);
+    expect(entered).toContain("p1:16,15");
     expect(coverage.isVisible("p2", key(16, 15))).toBe(false);
     const gone: Tile = { x: 16, y: 15 };
     tiles.set(key(16, 15), gone);
-    coverage.landmarkTileChanged(landed, gone);
+    coverage.landmarkTileChanged(landed, gone, callbacks);
     expect(coverage.isVisible("p1", key(16, 15))).toBe(false);
+    expect(left).toContain("p1:16,15");
     expect(coverage.landmarkPeekStats()).toMatchObject({ landmarks: 0, activePeeks: 0 });
   });
 
@@ -134,7 +136,7 @@ describe("landmark peek", () => {
       getPlayer: (id) => ({ id, allies: new Set() }),
       settledTileKeysForPlayer: () => settled,
       frontierTileKeysForPlayer: () => new Set(),
-      landmarkPeek: { tiles: () => tiles, viewerIds: () => ["p1"], transitionCallbacks: () => ({}) }
+      landmarkPeek: { tiles: () => tiles, viewerIds: () => ["p1"] }
     });
     coverage.tileOwnershipChanged(undefined, "p1", 10, 12);
     expect(coverage.isVisible("p1", key(10, 10))).toBe(false);
@@ -149,5 +151,15 @@ describe("landmark peek", () => {
     coverage.resyncVisionRadius("p1");
     expect(coverage.isVisible("p1", key(10, 10))).toBe(false);
     expect(coverage.landmarkPeekStats()?.activePeeks).toBe(0);
+  });
+
+  it("reports a peek only through the transition callbacks of the call that caused it (boot seeding stays silent)", () => {
+    const { coverage, entered, left } = setup([{ x: 10, y: 10, town }]);
+    coverage.addTileVisionBonus("p1", 10, 11, 0); // seeding-style call: no callbacks
+    expect(coverage.isVisible("p1", key(10, 10))).toBe(true);
+    expect(entered).toEqual([]);
+    coverage.removeTileVisionBonus("p1", 10, 11, 0);
+    expect(coverage.isVisible("p1", key(10, 10))).toBe(false);
+    expect(left).toEqual([]);
   });
 });

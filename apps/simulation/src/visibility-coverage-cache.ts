@@ -20,7 +20,7 @@
  */
 
 import { FRONTIER_STANDING_VISION_RADIUS } from "@border-empires/shared";
-import { VisibilityCoverageCache } from "./visibility-coverage-raster.js";
+import { VisibilityCoverageCache, type CoverageTransitionCallback } from "./visibility-coverage-raster.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
 import { SourceBonusRadiusTracker } from "./visibility-source-bonus-tracker.js";
 import { parseVisibilityTileKey as parseTileKey } from "./visibility-tile-key.js";
@@ -72,7 +72,7 @@ export interface VisibilityCoverageTrackerDeps {
   /** See VisibilityCoverageCache.onCoverageEdge (Planetary Defense camp awake counts). */
   readonly onCoverageEdge?: (viewerId: string, tileKey: string, entered: boolean) => void;
   /** Enables landmark peek (landmark-peek/landmark-peek.ts): towns, docks and AFCs visible while a neighbour is. */
-  readonly landmarkPeek?: Pick<LandmarkPeekDeps, "tiles" | "viewerIds" | "transitionCallbacks">;
+  readonly landmarkPeek?: Pick<LandmarkPeekDeps, "tiles" | "viewerIds">;
 }
 
 /**
@@ -108,9 +108,9 @@ export class VisibilityCoverageTracker {
   constructor(worldWidth: number, worldHeight: number, deps: VisibilityCoverageTrackerDeps, footprintTable?: VisionFootprintTable) {
     const peek = deps.landmarkPeek ? new LandmarkPeekTracker({ ...deps.landmarkPeek, worldWidth, worldHeight, isPeekViewer: (id) => !this.isBarbarian(id) }) : undefined;
     const onCoverageEdge = peek
-      ? (viewerId: string, tileKey: string, entered: boolean) => {
+      ? (viewerId: string, tileKey: string, entered: boolean, transition?: CoverageTransitionCallback) => {
           deps.onCoverageEdge?.(viewerId, tileKey, entered);
-          peek.onCoverageEdge(viewerId, tileKey, entered);
+          peek.onCoverageEdge(viewerId, tileKey, entered, transition);
         }
       : deps.onCoverageEdge;
     this.cache = new VisibilityCoverageCache(worldWidth, worldHeight, footprintTable, deps.onFirstSeen, onCoverageEdge, peek);
@@ -133,8 +133,8 @@ export class VisibilityCoverageTracker {
   }
 
   /** A tile write: a town, dock or AFC appearing or disappearing re-checks its peeks. */
-  landmarkTileChanged(previous: Partial<LandmarkTile> | undefined, next: LandmarkTile): void {
-    this.landmarkPeek?.landmarkTileChanged(previous, next);
+  landmarkTileChanged(previous: Partial<LandmarkTile> | undefined, next: LandmarkTile, callbacks?: VisibilityTransitionCallbacks): void {
+    this.landmarkPeek?.landmarkTileChanged(previous, next, callbacks);
   }
 
   landmarkPeekStats(): LandmarkPeekStats | undefined {

@@ -1,7 +1,7 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 
 import { simulationTileKey } from "../seed-state/seed-state.js";
-import type { SecondRefcountWatch, VisibilityCoverageCache } from "../visibility-coverage-raster.js";
+import type { CoverageTransitionCallback, SecondRefcountWatch, VisibilityCoverageCache } from "../visibility-coverage-raster.js";
 
 /**
  * Landmark peek: a town, dock or AFC tile is visible to a player for as long
@@ -19,6 +19,10 @@ import type { SecondRefcountWatch, VisibilityCoverageCache } from "../visibility
  * - the raster's 1↔2 edge (onSecondRefcountEdge) on a tile that is peeked.
  * The second is only watched on `keys`: landmarks that border another landmark,
  * the only tiles whose base vision can peek something.
+ *
+ * A peek reports VISIBLE/FOG transitions through the onEnter/onLeave of the
+ * coverage call that caused it, so boot seeding (no callbacks) stays silent
+ * and live changes reach the fog-delta accumulator like the base edge did.
  *
  * Cost: the common path (an edge on a tile that borders no landmark) is one
  * Map miss. Nothing is persisted; the index is built from tile state on the
@@ -40,14 +44,15 @@ export type LandmarkPeekDeps = {
   /** Player ids that can see: every candidate viewer when a landmark appears. */
   readonly viewerIds: () => Iterable<string>;
   readonly isPeekViewer: (viewerId: string) => boolean;
-  /** The caller's fog transition callbacks, so a peek produces VISIBLE/FOG deltas. */
-  readonly transitionCallbacks: () => { onEnter?: (viewerId: string, tileKey: string) => void; onLeave?: (viewerId: string, tileKey: string) => void } | undefined;
 };
+
+type TransitionCallbacks = { readonly onEnter?: CoverageTransitionCallback; readonly onLeave?: CoverageTransitionCallback };
 
 export type LandmarkPeekStats = { landmarks: number; activePeeks: number; addedTotal: number; removedTotal: number };
 
-// Process-wide gauges (one runtime per process in production), logged at every checkpoint.
-const processTotals = { activePeeks: 0, addedTotal: 0, removedTotal: 0 };
+// Process-wide monotonic counters, logged at every checkpoint. A process can build several
+// runtimes (bootstrap, season rollover), so a live gauge belongs to stats(), not here.
+const processTotals = { addedTotal: 0, removedTotal: 0 };
 export const landmarkPeekProcessTotals = (): Readonly<typeof processTotals> => ({ ...processTotals });
 
 export class LandmarkPeekTracker implements SecondRefcountWatch {
@@ -70,23 +75,23 @@ export class LandmarkPeekTracker implements SecondRefcountWatch {
   }
 
   /** The raster's 0↔1 edge, for every cell. */
-  onCoverageEdge(viewerId: string, tileKey: string, entered: boolean): void {
+  onCoverageEdge(viewerId: string, tileKey: string, entered: boolean, transition?: CoverageTransitionCallback): void {
     if (this.applying) return;
     if (!this.indexed) this.buildIndex();
     const adjacent = this.landmarksByNeighbour.get(tileKey);
     if (!adjacent || this.isPeeked(viewerId, tileKey)) return;
-    this.onBaseEdge(viewerId, adjacent, entered);
+    this.onBaseEdge(viewerId, adjacent, entered, transition);
   }
 
   /** The raster's 1↔2 edge, only for `keys`. */
-  onSecondRefcountEdge(viewerId: string, tileKey: string, entered: boolean): void {
+  onSecondRefcountEdge(viewerId: string, tileKey: string, entered: boolean, transition?: CoverageTransitionCallback): void {
     if (this.applying || !this.isPeeked(viewerId, tileKey)) return;
     const adjacent = this.landmarksByNeighbour.get(tileKey);
-    if (adjacent) this.onBaseEdge(viewerId, adjacent, entered);
+    if (adjacent) this.onBaseEdge(viewerId, adjacent, entered, transition);
   }
 
   /** Call on every tile write: a town, dock or AFC appearing or disappearing. */
-  landmarkTileChanged(previous: Partial<LandmarkTile> | undefined, next: LandmarkTile): void {
+  landmarkTileChanged(previous: Partial<LandmarkTile> | undefined, next: LandmarkTile, callbacks?: TransitionCallbacks): void {
     if (!this.indexed) return; // the first edge indexes the whole map, this write included
     const was = isLandmarkTile(previous);
     const is = isLandmarkTile(next);
@@ -95,11 +100,11 @@ export class LandmarkPeekTracker implements SecondRefcountWatch {
     if (is) {
       this.indexLandmark(key, next.x, next.y);
       for (const viewerId of this.deps.viewerIds()) {
-        if (this.isPeekViewer(viewerId) && this.anyNeighbourBaseVisible(viewerId, key)) this.addPeek(viewerId, key);
+        if (this.isPeekViewer(viewerId) && this.anyNeighbourBaseVisible(viewerId, key)) this.addPeek(viewerId, key, callbacks?.onEnter);
       }
       return;
     }
-    for (const [viewerId, peeked] of this.peekedByViewer) if (peeked.has(key)) this.removePeek(viewerId, key);
+    for (const [viewerId, peeked] of this.peekedByViewer) if (peeked.has(key)) this.removePeek(viewerId, key, callbacks?.onLeave);
     this.unindexLandmark(key);
   }
 
@@ -107,12 +112,12 @@ export class LandmarkPeekTracker implements SecondRefcountWatch {
     return { landmarks: this.neighboursByLandmark.size, activePeeks: this.activePeeks, addedTotal: this.addedTotal, removedTotal: this.removedTotal };
   }
 
-  private onBaseEdge(viewerId: string, landmarks: readonly string[], entered: boolean): void {
+  private onBaseEdge(viewerId: string, landmarks: readonly string[], entered: boolean, transition: CoverageTransitionCallback | undefined): void {
     if (!this.isPeekViewer(viewerId)) return;
     for (const landmark of landmarks) {
       const peeked = this.isPeeked(viewerId, landmark);
-      if (entered && !peeked) this.addPeek(viewerId, landmark);
-      else if (!entered && peeked && !this.anyNeighbourBaseVisible(viewerId, landmark)) this.removePeek(viewerId, landmark);
+      if (entered && !peeked) this.addPeek(viewerId, landmark, transition);
+      else if (!entered && peeked && !this.anyNeighbourBaseVisible(viewerId, landmark)) this.removePeek(viewerId, landmark, transition);
     }
   }
 
@@ -134,7 +139,7 @@ export class LandmarkPeekTracker implements SecondRefcountWatch {
     return false;
   }
 
-  private addPeek(viewerId: string, landmark: string): void {
+  private addPeek(viewerId: string, landmark: string, onEnter: CoverageTransitionCallback | undefined): void {
     if (!this.coverage) return;
     let peeked = this.peekedByViewer.get(viewerId);
     if (!peeked) {
@@ -144,21 +149,20 @@ export class LandmarkPeekTracker implements SecondRefcountWatch {
     peeked.add(landmark);
     this.activePeeks += 1;
     this.addedTotal += 1;
-    processTotals.activePeeks += 1;
     processTotals.addedTotal += 1;
     this.applying = true;
     try {
-      this.coverage.addCells(viewerId, [landmark], this.deps.transitionCallbacks()?.onEnter, LANDMARK_PEEK_REASON);
+      this.coverage.addCells(viewerId, [landmark], onEnter, LANDMARK_PEEK_REASON);
     } finally {
       this.applying = false;
     }
   }
 
-  private removePeek(viewerId: string, landmark: string): void {
+  private removePeek(viewerId: string, landmark: string, onLeave: CoverageTransitionCallback | undefined): void {
     if (!this.coverage) return;
     this.applying = true;
     try {
-      this.coverage.removeCells(viewerId, [landmark], this.deps.transitionCallbacks()?.onLeave, LANDMARK_PEEK_REASON);
+      this.coverage.removeCells(viewerId, [landmark], onLeave, LANDMARK_PEEK_REASON);
     } finally {
       this.applying = false;
     }
@@ -167,7 +171,6 @@ export class LandmarkPeekTracker implements SecondRefcountWatch {
     if (peeked?.size === 0) this.peekedByViewer.delete(viewerId);
     this.activePeeks -= 1;
     this.removedTotal += 1;
-    processTotals.activePeeks -= 1;
     processTotals.removedTotal += 1;
   }
 
