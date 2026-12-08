@@ -2,6 +2,7 @@ import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { NOV_29_CHANGELOG } from "./client-changelog-nov-29.js";
 import { SPACE_SECTOR_MAP_ENTRY } from "./client-changelog-space-sector-map.js";
 import { MUSTER_ALLIED_GROUND_ENTRY } from "./client-changelog-muster-allied-ground.js";
+import { FLAG_ORDERS_CHANGELOG } from "./client-changelog-flag-orders.js";
 import { HOSTING_SUBSCRIPTION_ENTRY } from "./client-changelog-hosting-subscription.js";
 
 // Entries from 29 November on; client-changelog-data.ts is at its line limit, so new days append here.
@@ -493,5 +494,6 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   { ...MUSTER_ALLIED_GROUND_ENTRY, createdAt: 1796681194167 },
+  ...FLAG_ORDERS_CHANGELOG,
   { ...HOSTING_SUBSCRIPTION_ENTRY, createdAt: 1796722533013 }
 ];
