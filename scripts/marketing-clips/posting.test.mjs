@@ -4,7 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { choosePage, codeFromRedirect, parseArgs as parseAuthArgs } from "./auth.mjs";
+import { choosePage, codeFromRedirect, parseArgs as parseAuthArgs, runAuth } from "./auth.mjs";
 import { parseArgs, postDay, todayAt } from "./daily.mjs";
 import { facebookReelState, postFacebookReel, postInstagramReel } from "./meta-publish.mjs";
 import { configuredPlatforms, lockDay, platformsToPost, previousDay, readPostLog, readSecrets, tiktokDaysLeft, writePostLog, writeSecrets } from "./post-store.mjs";
@@ -316,4 +316,29 @@ test("post-store: stale temp files are replaced, expiry is counted in days", () 
   assert.equal(tiktokDaysLeft({}, 0), undefined);
   writePostLog(dir, { facebook: { id: "1" } });
   assert.deepEqual(readPostLog(dir), { facebook: { id: "1" } });
+});
+
+test("clips:auth keeps an entry another sign-in saved while it was waiting", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "clips-auth-"));
+  const secrets = join(dir, "secrets.json");
+  writeSecrets(secrets, {});
+  const answers = { "Meta app ID: ": "app", "Meta app secret: ": "secret" };
+  const ask = async (question) => {
+    // While this run waits for the token, a TikTok sign-in finishes beside it.
+    if (question.startsWith("User access token")) {
+      writeSecrets(secrets, { ...readSecrets(secrets), tiktok: { clientKey: "k", clientSecret: "s", refreshToken: "r" } });
+      return "short-token";
+    }
+    return answers[question];
+  };
+  const { fn } = fakeFetch([
+    { match: (url) => url.includes("/oauth/access_token"), reply: json({ access_token: "long-token" }) },
+    { match: (url) => url.includes("/me/accounts"), reply: json({ data: [{ id: "61", name: "Border Empires", access_token: "page-token", instagram_business_account: { id: "17" } }] }) }
+  ]);
+  await runAuth({ platform: "meta", secrets }, { ask, fetch: fn, log: () => {} });
+  const saved = readSecrets(secrets);
+  assert.equal(saved.tiktok?.refreshToken, "r");
+  assert.equal(saved.meta.pageId, "61");
+  assert.equal(saved.meta.igUserId, "17");
+  rmSync(dir, { recursive: true, force: true });
 });
