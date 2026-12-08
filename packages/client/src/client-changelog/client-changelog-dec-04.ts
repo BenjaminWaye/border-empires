@@ -1,6 +1,7 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { NOV_29_CHANGELOG } from "./client-changelog-nov-29.js";
 import { SPACE_SECTOR_MAP_ENTRY } from "./client-changelog-space-sector-map.js";
+import { MUSTER_ALLIED_GROUND_ENTRY } from "./client-changelog-muster-allied-ground.js";
 
 // Entries from 29 November on; client-changelog-data.ts is at its line limit, so new days append here.
 export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -472,13 +473,23 @@ export const NOV_29_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   {
     introducedIn: "2026.12.07",
-    createdAt: 1796681194167,
-    title: "Raise muster flags on your ally's land",
-    why: "You could only stage troops on your own tiles, even where an ally's land was the front.",
+    createdAt: 1796679435886,
+    title: "No more stuck zoom in the phone app",
+    why: "In the phone app, two quick taps on a button could zoom the whole screen in, and it stayed zoomed until you restarted the app.",
     changes: [
-      "Tap an ally's tile that connects to your land, directly or through more of your allies' land, to Stage Muster there",
-      "Attacks and claims from that flag still launch from your own tiles; Advance and March walk through allied land to reach them",
-      "Only you can change your flag; your ally can send it home from their land, and it also clears if the alliance ends or the link to your land is cut. Its troops return to your pool"
+      "The app screen no longer zooms on a double-tap or pinch; pinching the map still zooms the map",
+      "The browser game is unchanged and can still be zoomed for easier reading"
     ]
-  }
+  },
+  {
+    introducedIn: "2026.12.07",
+    createdAt: 1796678801825,
+    title: "Spot towns, docks and AFCs from next door",
+    why: "A town or dock one tile past your sight stayed hidden until you pushed onto it.",
+    changes: [
+      "Towns, docks and AFCs show while you can see any tile next to them",
+      "They return to remembered fog once you can't"
+    ]
+  },
+  { ...MUSTER_ALLIED_GROUND_ENTRY, createdAt: 1796681194167 }
 ];
