@@ -24,7 +24,8 @@
   body:has(.gx-launcher:not([hidden])) .sector-map-launcher { bottom: 376px; }
   #hud.desktop-side-panel-open .sector-map-launcher { right: 464px; }
 }
-.sector-map-launcher[hidden],
+/* Separate rules: a browser without :has() drops the whole rule it is in, and [hidden] must still apply. */
+.sector-map-launcher[hidden] { display: none; }
 body:has([data-space-view-launcher]) .sector-map-launcher { display: none; }
 @media (max-width: 900px) {
   .sector-map-launcher {

@@ -1,10 +1,14 @@
 // @vitest-environment happy-dom
 // The galaxy button for players without a Planet who are in a hosted sector too, and Space View's hint that
 // zooming on out of the strategic map reaches the Sector Map (owner, 2026-12-08).
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStrategicMapController } from "../client-space-view/client-strategic-map/client-strategic-map-controller.js";
 import { LEAVE_QUIET_MS } from "../client-space-view/client-strategic-map/client-strategic-map-gestures.js";
 import { buildSectorListRows } from "../client-sector-list/client-sector-list.js";
+import type { HostedSectorState } from "../client-hosted-sectors/client-hosted-sectors-api.js";
 import { openSectorMap, registerSectorMapOpener } from "./client-sector-map-entry.js";
 import { SECTOR_MAP_START_ZOOM, sectorMapStartView, sectorPoints } from "./client-sector-map-layer.js";
 import { clampView } from "./client-sector-map-clusters.js";
@@ -34,6 +38,28 @@ describe("The galaxy button", () => {
     expect(button().hidden).toBe(false);
     button().click();
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps [hidden] in a rule of its own, so browsers without :has() still hide the button", () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "client-sector-map-launcher.css"), "utf8");
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split("}").map((rule) => rule.split("{")[0]!.trim());
+    const hiddenRule = rules.find((selectors) => selectors.includes(".sector-map-launcher[hidden]"));
+    expect(hiddenRule).toBe(".sector-map-launcher[hidden]");
+  });
+
+  it("keeps the answer of the latest refresh when an older one finishes after it", async () => {
+    const answers: Array<(states: HostedSectorState[]) => void> = [];
+    const launcher = mountSectorMapLauncher({
+      whenAuthReady: () => new Promise(() => undefined),
+      hostedSectorStates: () => new Promise((resolve) => { answers.push(resolve); })
+    });
+    const signedIn = launcher.refresh();
+    const signedOut = launcher.refresh();
+    answers[1]!([]);
+    await signedOut;
+    answers[0]!(["open"]);
+    await signedIn;
+    expect(button().hidden).toBe(true);
   });
 
   it("stays hidden for a Duke, whose Space View leads there", async () => {
