@@ -15,7 +15,7 @@ import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-
 import { latestOwnFight, ownFightAt } from "../client-detached-attacks/client-detached-attacks.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot, Tile, TileActionDef, TileCombatBreakdown, TileMenuView } from "../client-types.js";
-import { battleLiveHtml, battlePreviewHtml, battleResultHtml, parseWinPct, type BattleEffort, type BattleSide } from "./client-hud-v2-battle.js";
+import { battleLiveHtml, battlePreviewHtml, battleResultHtml, parseWinPct, type BattleEffort, type BattleFlagSpot, type BattleScope, type BattleSide } from "./client-hud-v2-battle.js";
 import { BATTLE_ZOOM, closeUpOn, endCloseUp } from "./client-hud-v2-camera.js";
 import { clearScreen, focusCamera, screen, setScreen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { captureIsBattle } from "./client-hud-v2-tracker.js";
@@ -158,7 +158,16 @@ export const battleSides = (deps: SidesDeps, b: Pick<Battle, "tileKey" | "defend
   return { you: sideFor(deps, deps.state.me, "YOU · ATTACKING", origin ? `From (${origin.x}, ${origin.y})` : ""), them };
 };
 
+// Set while the scope switch swaps one effort sheet for another (closed, then reopened at once).
+let sheetSwap = false;
+
 const onSheetOpened = (deps: HudV2Deps): void => {
+  if (sheetSwap && battle) {
+    sheetSwap = false;
+    renderBattle(deps);
+    return;
+  }
+  sheetSwap = false;
   if (!attack || Date.now() - attack.at > ATTACK_CONTEXT_TTL_MS) return;
   if (screen.id !== null && screen.id !== "battle") return;
   const tile: Tile | undefined = deps.state.tiles.get(attack.tileKey);
@@ -185,6 +194,7 @@ export const sheetClosedPlan = (mode: BattleMode | undefined, launched: boolean)
   mode !== "preview" ? "ignore" : launched ? "close-on-tile" : "close";
 
 const onSheetClosed = (): void => {
+  if (sheetSwap && battle) return;
   const plan = sheetClosedPlan(battle?.mode, confirmed);
   if (plan !== "ignore") closeBattle(plan === "close-on-tile");
 };
@@ -212,6 +222,26 @@ const sheetEfforts = (): BattleEffort[] =>
     key: btn.dataset.effortPreset ?? "",
     label: btn.querySelector("span")?.textContent ?? btn.dataset.effortPreset ?? "",
     amount: Number(btn.dataset.effortAmount ?? 0),
+    active: btn.classList.contains("is-active")
+  }));
+
+/** The sheet's This tile / All N connected switch (only there when the target has a connected region). */
+export const sheetScopes = (root: ParentNode = document): BattleScope[] =>
+  Array.from(root.querySelectorAll<HTMLButtonElement>(`${SHEET} [data-target-scope]`)).map((btn) => ({
+    index: btn.dataset.targetScope ?? "",
+    label: btn.querySelector(".effort-seg-name")?.textContent?.trim() ?? "",
+    detail: btn.querySelector("small")?.textContent ?? "",
+    active: btn.classList.contains("is-active")
+  }));
+
+/** The sheet's Flag distance switch (only there when the attack raises a new flag). */
+export const sheetFlagSpots = (root: ParentNode = document): BattleFlagSpot[] =>
+  Array.from(root.querySelectorAll<HTMLButtonElement>(`${SHEET} [data-flag-spot]`)).map((btn) => ({
+    index: btn.dataset.flagSpot ?? "",
+    label: btn.querySelector(".effort-seg-name")?.textContent?.trim() ?? "",
+    detail: btn.querySelector("small")?.textContent ?? "",
+    tone: btn.dataset.tone ?? "",
+    hint: btn.title,
     active: btn.classList.contains("is-active")
   }));
 
@@ -250,7 +280,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
     const info = document.querySelector(`${SHEET} [data-effort-info]`)?.textContent;
     b.winPct = parseWinPct(info) ?? b.winPct;
     const value = Number(document.querySelector(`${SHEET} [data-effort-value]`)?.textContent ?? NaN);
-    writeHtml("v2b-stage", battlePreviewHtml({ ...base, winPct: b.winPct, efforts: sheetEfforts(), commit: Number.isFinite(value) ? value : undefined }));
+    writeHtml("v2b-stage", battlePreviewHtml({ ...base, winPct: b.winPct, efforts: sheetEfforts(), commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), scopes: sheetScopes() }));
     return;
   }
   if (b.mode === "live" || b.mode === "settling") {
@@ -323,6 +353,22 @@ export const battleClick = (deps: HudV2Deps, target: Element): boolean => {
   const effort = target.closest<HTMLElement>("[data-v2-battle-effort]");
   if (effort) {
     clickSheet(`[data-effort-preset="${effort.dataset.v2BattleEffort ?? ""}"]`);
+    renderBattle(deps);
+    return true;
+  }
+  const scope = target.closest<HTMLElement>("[data-v2-battle-scope]");
+  if (scope && !scope.classList.contains("v2b-effort-on")) {
+    // The switch reopens the sheet for the other targets: the battle screen stays up across the swap. When
+    // no sheet comes back the other choice attacked at once (nothing to choose), so the screen closes as launched.
+    clickSheet(`[data-target-scope="${scope.dataset.v2BattleScope ?? ""}"]`);
+    sheetSwap = document.querySelector(SHEET) !== null;
+    if (!sheetSwap) confirmed = true;
+    return true;
+  }
+  if (scope) return true;
+  const spot = target.closest<HTMLElement>("[data-v2-battle-flag-spot]");
+  if (spot) {
+    clickSheet(`[data-flag-spot="${spot.dataset.v2BattleFlagSpot ?? ""}"]`);
     renderBattle(deps);
     return true;
   }

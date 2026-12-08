@@ -16,19 +16,25 @@ import { detailLinesBeyondFacts } from "./client-hud-v2-tile-details.js";
 import { TILE_VIEW_PANELS, TILE_VIEW_TITLE, type TileViewPanel } from "./client-hud-v2-tile-views.js";
 import { isAttackEnRouteRow } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 import { firstSightCostAttr, firstSightLabelAttr } from "../client-hud-explain/client-hud-explain-terms.js";
+import { barButtonText, minorButtonLabel } from "./client-hud-v2-deep-attack.js";
 
-export type BarPanel = "aether" | "build" | "details" | "progress" | "status" | TileViewPanel;
+export type BarPanel = "aether" | "build" | "details" | "flag" | "progress" | "status" | TileViewPanel;
 
 export type BarButton =
   | { kind: "action"; action: TileActionDef; primary: boolean }
   | { kind: "afc"; primary: boolean }
-  | { kind: "panel"; panel: BarPanel; label: string; primary?: boolean };
+  | { kind: "panel"; panel: BarPanel; label: string; primary?: boolean; note?: string | undefined };
 
 type BarView = Pick<TileMenuView, "actions" | "buildings" | "crystal" | "tabs"> & Partial<Pick<TileMenuView, "overviewLines" | "afcUpgradesReady" | "progress" | "modules">>;
 
 const PRIMARY_ORDER: ReadonlyArray<TileActionDef["id"]> = [
   "launch_attack",
   "march_attack_flag",
+  // The nearest flag can't go (besieged, a stopped march): the next flag before a new one.
+  "march_attack_flag_2",
+  "march_attack_flag_3",
+  // A deep tile with no flag near enough: the march raises one.
+  "march_attack_new_flag",
   "expand_here",
   "march_to_pick_origin",
   // An unexplored tile: launch the scout drone (client-scout-drone/), or call it back while it flies out.
@@ -48,8 +54,6 @@ const RELAY_BEACON_IDS: ReadonlyArray<TileActionDef["id"]> = ["build_relay_beaco
 /** Raise flag comes first among the others; Garrison is never here (it lives in ⋯ unless it is the main action). */
 const SECONDARY_ORDER: ReadonlyArray<TileActionDef["id"]> = [
   "muster_hold",
-  "muster_advance",
-  "muster_march",
   "diplomacy",
   "city_overclock",
   // Outside your reach: a beacon on your land toward this tile (client-relay-beacon-toward.ts).
@@ -122,8 +126,13 @@ const hasModuleToCallDown = (view: Pick<BarView, "modules">): boolean => view.mo
 /** The scout drone's AFC rows: the main action only when the AFC has nothing to upgrade or call down. */
 const SCOUT_AFC_IDS: ReadonlyArray<TileActionDef["id"]> = ["afc_scout_drone", "recall_scout"];
 
+/** Your own flag's controls (flagMenu): one Flag button opens them, instead of a button each on the bar. */
+export const flagMenuActions = (view: Pick<BarView, "actions">): TileActionDef[] => view.actions.filter((a) => a.flagMenu);
+
 export const selectBarButtons = (view: BarView): BarButton[] => {
   const buttons: BarButton[] = [];
+  const flagActions = flagMenuActions(view);
+  const flagOrder = flagActions.find((a) => a.id === "muster_orders")?.cost;
   const afcReady = (view.afcUpgradesReady ?? 0) > 0;
   const candidate = afcReady ? undefined : primaryAction(view);
   // A module to call down outranks only the scout drone; an urgent action (e.g. Launch Attack) keeps gold.
@@ -140,6 +149,8 @@ export const selectBarButtons = (view: BarView): BarButton[] => {
   const restingScout = !afcReady && !primary && !modulesReady ? view.actions.find((a) => a.id === "afc_scout_drone" && a.disabled) : undefined;
   if (restingScout) buttons.push({ kind: "action", action: restingScout, primary: false });
   if (primary) buttons.push({ kind: "action", action: primary, primary: true });
+  // The flag is usually why the tile was tapped: its button leads in gold unless something more urgent does.
+  if (flagActions.length > 0) buttons.push({ kind: "panel", panel: "flag", label: "Flag", primary: !primary && !afcReady && !modulesReady, note: flagOrder });
   if (isOwnAfc(view) && (primary || modulesReady)) buttons.push({ kind: "afc", primary: false });
   if (!modulesReady && modules) buttons.push(modules);
   let secondary = 0;
@@ -151,7 +162,7 @@ export const selectBarButtons = (view: BarView): BarButton[] => {
   }
   for (const id of SECONDARY_ORDER) {
     if (secondary >= MAX_SECONDARY) break;
-    const hit = view.actions.find((a) => a.id === id && a !== primary);
+    const hit = view.actions.find((a) => a.id === id && a !== primary && !a.flagMenu);
     if (!hit) continue;
     buttons.push({ kind: "action", action: hit, primary: false });
     secondary += 1;
@@ -173,7 +184,8 @@ export const barBuildings = (view: Pick<TileMenuView, "buildings">, primary: Til
 /** Every action the main row doesn't show (Garrison, Garrison many, Abandon, …): drawn as the minor row. */
 export const moreActions = (view: Pick<TileMenuView, "actions">, buttons: readonly BarButton[]): TileActionDef[] => {
   const shown = new Set(buttons.flatMap((b) => (b.kind === "action" ? [b.action] : [])));
-  return view.actions.filter((a) => !shown.has(a));
+  // A flag's controls live in the Flag menu, never loose in the minor row; a region the Attack sheet offers isn't repeated.
+  return view.actions.filter((a) => !shown.has(a) && !a.flagMenu && !a.inAttackSheet);
 };
 
 const esc = (text: string): string =>
@@ -185,21 +197,25 @@ const targets = (a: TileActionDef): string =>
 const actionButtonHtml = (b: Extract<BarButton, { kind: "action" }>): string => {
   const a = b.action;
   const cls = `hud-v2-act${b.primary ? " hud-v2-act-primary" : ""}${a.disabled ? " hud-v2-act-disabled" : ""}`;
-  const title = a.disabled ? a.disabledReason ?? a.label : a.detail ?? a.label;
   // Touch has no tooltips, so a disabled button says why where its cost would be.
-  const note = a.disabled ? a.disabledReason ?? a.cost : a.cost;
-  return `<button type="button" class="${cls}" data-hud-v2-action="${esc(a.id)}"${targets(a)}${a.disabled ? " disabled" : ""} title="${esc(title)}"><span class="hud-v2-act-label"${firstSightLabelAttr(a.label)}>${esc(a.label)}</span>${note ? `<span class="hud-v2-act-cost"${firstSightCostAttr(note)}>${esc(note)}</span>` : ""}</button>`;
+  const { label, note } = barButtonText(a);
+  const title = a.disabled ? a.disabledReason ?? label : a.detail ?? label;
+  return `<button type="button" class="${cls}" data-hud-v2-action="${esc(a.id)}"${targets(a)}${a.disabled ? " disabled" : ""} title="${esc(title)}"><span class="hud-v2-act-label"${firstSightLabelAttr(label)}>${esc(label)}</span>${note ? `<span class="hud-v2-act-cost"${firstSightCostAttr(note)}>${esc(note)}</span>` : ""}</button>`;
 };
 
 /** The minor row: small text buttons for everything else, plus links to the sidebar tile views (modules, commitment, reports). */
 const minorRowHtml = (view: TileMenuView, buttons: readonly BarButton[], panel?: BarPanel): string => {
-  const minor = moreActions(view, buttons).map((a) => minorActionButtonHtml(a, targets(a), [a.cost, a.detail].filter(Boolean).join(" · ")));
+  const minor = moreActions(view, buttons).map((a) => minorActionButtonHtml(a, targets(a), [a.cost, a.detail].filter(Boolean).join(" · "), minorButtonLabel(a)));
   if (view.afcUpgradesReady === 0 && !buttons.some((b) => b.kind === "afc")) minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-open="afc">AFC upgrades ▸</button>`);
   if (view.progress) minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-panel="progress" aria-expanded="${panel === "progress"}">Progress ${panel === "progress" ? "▾" : "▸"}</button>`);
   // One link per sidebar view, each named for what it opens: a muster flag carries both Attack commitment
   // and Combat reports, and a single link labelled "Reports" used to open the commitment tab (2026-11-16 playtest).
+  const hasFlagMenu = buttons.some((b) => b.kind === "panel" && b.panel === "flag");
   for (const tab of TILE_VIEW_PANELS) {
     if (!view.tabs.includes(tab) || buttons.some((b) => b.kind === "panel" && b.panel === tab)) continue;
+    // Your flag's reports are in its Flag menu; its effort is chosen on each attack and in Orders, so the
+    // Attack commitment view has no link of its own any more.
+    if (hasFlagMenu && (tab === "reports" || tab === "commit")) continue;
     minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-panel="${tab}" aria-expanded="${panel === tab}">${TILE_VIEW_TITLE[tab]} ▸</button>`);
   }
   return minor.length > 0 ? `<div class="hud-v2-minor-row">${minor.join("")}</div>` : "";
@@ -214,6 +230,18 @@ const detailLineHtml = (line: TileMenuView["overviewLines"][number]): string => 
     // the rest act only inside the legacy menu, so they drop to their label.
     (button: string, attributes: string, label: string) => /\bdata-(?:view-tech|structure-info|relic-state)=/.test(attributes) ? button : label);
   return `<div class="hud-v2-detail-line tile-overview-line${line.kind ? ` tile-overview-line-${line.kind}` : ""}${line.nested ? " tile-overview-line-nested" : ""}${kind}">${html}</div>`;
+};
+
+/** The Flag menu: what the flag is doing, then its controls as full-width rows, then its combat reports. */
+const flagMenuHtml = (view: TileMenuView): string => {
+  const actions = flagMenuActions(view);
+  const status = actions.find((a) => a.id === "muster_orders")?.detail;
+  const rows = actions.map((a) => {
+    const note = a.disabled ? a.disabledReason ?? a.cost : a.cost;
+    return `<button type="button" class="hud-v2-flag-row${a.id === "muster_clear" ? " hud-v2-flag-row-danger" : ""}${a.disabled ? " hud-v2-act-disabled" : ""}" data-hud-v2-action="${esc(a.id)}"${targets(a)}${a.disabled ? " disabled" : ""} title="${esc(a.detail ?? a.label)}"><span class="hud-v2-flag-row-label">${esc(a.label)}</span>${note ? `<span class="hud-v2-flag-row-note">${esc(note)}</span>` : ""}</button>`;
+  });
+  if (view.tabs.includes("reports")) rows.push(`<button type="button" class="hud-v2-flag-row" data-hud-v2-panel="reports"><span class="hud-v2-flag-row-label">${TILE_VIEW_TITLE.reports}</span><span class="hud-v2-flag-row-note">▸</span></button>`);
+  return `<div class="hud-v2-pop hud-v2-flag-menu" role="menu" aria-label="Flag">${status ? `<div class="hud-v2-flag-status">${esc(status)}</div>` : ""}${rows.join("")}</div>`;
 };
 
 const detailsHtml = (view: TileMenuView): string =>
@@ -250,10 +278,10 @@ export const actionBarHtml = (fullView: TileMenuView, panel?: BarPanel, facts: r
   const row = buttons.map((b) => (b.kind === "action"
     ? actionButtonHtml(b)
     : b.kind === "afc" ? `<button type="button" class="hud-v2-act${b.primary ? " hud-v2-act-primary" : ""}" data-hud-v2-open="afc">${(view.afcUpgradesReady ?? 0) > 0 ? `AFC upgrades · ${view.afcUpgradesReady} ready` : "AFC upgrades"}</button>`
-    : `<button type="button" class="hud-v2-act${b.primary ? " hud-v2-act-primary" : ""} hud-v2-act-${b.panel}${b.panel === panel ? " hud-v2-act-open" : ""}" data-hud-v2-panel="${b.panel}"${panelExtra(b).attr} aria-expanded="${b.panel === panel}">${panelExtra(b).star}${esc(b.label)}</button>`)).join("");
+    : `<button type="button" class="hud-v2-act${b.primary ? " hud-v2-act-primary" : ""} hud-v2-act-${b.panel}${b.panel === panel ? " hud-v2-act-open" : ""}" data-hud-v2-panel="${b.panel}"${panelExtra(b).attr} aria-expanded="${b.panel === panel}">${b.note === undefined ? `${panelExtra(b).star}${esc(b.label)}` : `<span class="hud-v2-act-label">${esc(b.label)} ${b.panel === panel ? "▾" : "▸"}</span><span class="hud-v2-act-cost">${esc(b.note)}</span>`}</button>`)).join("");
   const primary = buttons.find((b): b is Extract<BarButton, { kind: "action" }> => b.kind === "action" && b.primary);
   const autoSettle = primary?.action.autoSettleOption;
   // A Garrison checkbox belongs with whichever Garrison button is showing (main or minor row).
   const garrisonOption = autoSettle ?? moreActions(view, buttons).find((a) => a.autoSettleOption)?.autoSettleOption;
-  return `${head}${factsHtml(facts)}${panel === "details" ? detailsHtml(view) : panel === "status" && hasHelp ? statusHelpHtml(view) : panel === "progress" ? tileProgressHtml(view.progress) : ""}${row ? `<div class="hud-v2-act-row">${row}</div>` : ""}${minorRowHtml(view, buttons, panel)}${garrisonOption ? autoSettleOptionHtml(garrisonOption) : ""}`;
+  return `${head}${factsHtml(facts)}${panel === "details" ? detailsHtml(view) : panel === "status" && hasHelp ? statusHelpHtml(view) : panel === "progress" ? tileProgressHtml(view.progress) : panel === "flag" ? flagMenuHtml(view) : ""}${row ? `<div class="hud-v2-act-row">${row}</div>` : ""}${minorRowHtml(view, buttons, panel)}${garrisonOption ? autoSettleOptionHtml(garrisonOption) : ""}`;
 };

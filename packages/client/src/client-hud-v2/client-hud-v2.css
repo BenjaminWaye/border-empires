@@ -424,3 +424,12 @@ body.hud-v2 .mini-map-btn { border-radius: 4px; border-color: var(--v2-edge); ba
 /* Dev slots just took a build (createSlotPulse). A steady highlight, not an animation: the tracker repaints every second. */
 .hud-v2-slots-pulse { background: color-mix(in srgb, var(--v2-gold) 22%, transparent); box-shadow: inset 3px 0 0 var(--v2-gold-hi); }
 .hud-v2-slots-pulse .hud-v2-slots-count { color: var(--v2-gold-hi); font-weight: 700; }
+/* Your muster flag's menu (Flag ▸): status line, then each control as a full-width row a thumb can hit. */
+.hud-v2-flag-menu { gap: 0; padding: 0; }
+.hud-v2-flag-status { padding: 8px 12px; font-size: 13px; line-height: 1.35; color: var(--v2-text); border-bottom: 1px solid var(--v2-line); }
+.hud-v2-flag-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; background: none; border: none; border-bottom: 1px solid var(--v2-line); color: var(--v2-gold-hi); font-family: var(--v2-display); font-size: 14px; font-weight: 700; letter-spacing: 0.04em; text-align: left; cursor: pointer; }
+.hud-v2-flag-row:last-child { border-bottom: none; }
+.hud-v2-flag-row:hover:not(:disabled) { background: #2a2216; }
+.hud-v2-flag-row-note { font-family: var(--v2-mono); font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--v2-muted); }
+.hud-v2-flag-row-danger { color: var(--v2-red-hi); }
+.hud-v2-flag-row:disabled { color: var(--v2-muted); cursor: default; }

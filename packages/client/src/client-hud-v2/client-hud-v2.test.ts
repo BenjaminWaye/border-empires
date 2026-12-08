@@ -342,9 +342,9 @@ describe("action bar", () => {
     expect(selectBarButtons(view({ actions: [cancel], buildings: [beacon], tabs: ["actions", "buildings"] }))[0]).toMatchObject({ primary: true, action: { id: "cancel_waypoint" } });
   });
 
-  it("never puts the new-flag march on the main row and offers Build and Aether", () => {
+  it("makes the new-flag march the gold Attack on a tile with no other way in, and still offers Build and Aether", () => {
     const buttons = selectBarButtons(view({ actions: [act("march_attack_new_flag")], buildings: [act("build_hydrogarden")], crystal: [act("aether_lance")], tabs: ["actions", "buildings", "crystal"] }));
-    expect(buttons.some((b) => b.kind === "action" && b.action.id === "march_attack_new_flag")).toBe(false);
+    expect(buttons[0]).toMatchObject({ kind: "action", primary: true, action: { id: "march_attack_new_flag" } });
     expect(buttons.flatMap((b) => (b.kind === "panel" ? [b.panel] : []))).toEqual(["build", "aether"]);
   });
 
