@@ -50,9 +50,13 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
     if (apiOrigin) registerOpenSectorListSource(() => fetchOpenSectorListing({ apiOrigin, pageIsLocal }));
     // The galaxy's stars, and which are taken: the grey ones on the map are where a new sector can be funded.
     if (apiOrigin) registerGalaxyStarsSource(() => fetchGalaxyStars({ apiOrigin }));
-    mountOpenSectorEntry({ storage: safeSessionStorage(), pageIsLocal, navigate: (path) => window.location.assign(path) });
     const hostingApi = createHostingApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() });
     const whenAuthReady = async (): Promise<void> => { await firebaseAuth?.authStateReady(); };
+    let enterWithTicket: ((sectorId: string) => Promise<boolean>) | undefined;
+    mountOpenSectorEntry({
+      storage: safeSessionStorage(), pageIsLocal, navigate: (path) => window.location.assign(path),
+      enterWithTicket: async (sectorId) => (enterWithTicket ? enterWithTicket(sectorId) : false)
+    });
     const hostedPanel = mountHostedSectorsPanel({
       api: hostingApi,
       isSignedIn: () => Boolean(firebaseAuth?.currentUser),
@@ -62,6 +66,7 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
       shareOrigin: window.location.origin,
       pageIsLocal
     });
+    enterWithTicket = hostedPanel.enterOpenSector;
     // The Sector Map, opened by zooming out of Space View (Dukes only), with "My sectors" behind it (docs/sector-map-plan.md §6.1).
     mountSectorMapOverlay({ loadRows: () => loadSectorList({ wsUrl }), openHostedList: hostedPanel.openList, canFund: canFundSectors });
     // Without a Planet, the galaxy button opens it once the player is in a hosted sector too (owner, 2026-12-08).

@@ -1,6 +1,9 @@
 // In-memory stand-ins for Stripe and Hetzner, for tests and local development.
 // They take no money and create no servers.
-import { CrowningRouteMissingError, type CheckoutStatus, type ContributionStatus, type PaymentProvider, type ServerProvider } from "./providers.js";
+import type { SubscriptionStore } from "../subscriptions/subscription-store.js";
+import {
+  CrowningRouteMissingError, type CheckoutStatus, type ContributionStatus, type PaymentProvider, type ServerProvider, type SubscriptionProvider, type SubscriptionState
+} from "./providers.js";
 
 export class FakePaymentProvider implements PaymentProvider {
   readonly statuses = new Map<string, CheckoutStatus>();
@@ -66,6 +69,46 @@ export class FakePaymentProvider implements PaymentProvider {
     if (this.contributions.get(paymentRef) === "captured") throw new Error("fake release of captured money");
     if (!this.released.includes(paymentRef)) this.released.push(paymentRef);
     if (this.contributions.get(paymentRef) === "held") this.contributions.set(paymentRef, "released");
+  }
+}
+
+/**
+ * Subscriptions without money. Tests read what was asked. For local runs,
+ * `activateIn` makes a checkout subscribe the account at once for
+ * FAKE_SUBSCRIPTION_PERIOD_MS, since no webhook will ever arrive.
+ */
+export const FAKE_SUBSCRIPTION_PERIOD_MS = 30 * 24 * 60 * 60_000;
+
+export class FakeSubscriptionProvider implements SubscriptionProvider {
+  readonly checkouts: Array<{ accountUid: string; email?: string; customerId?: string }> = [];
+  readonly portals: string[] = [];
+  failCheckout = false;
+  /** What getSubscription answers, by subscription id. An unknown id throws, as an unreachable provider would. */
+  readonly states = new Map<string, SubscriptionState>();
+
+  constructor(private readonly activateIn?: SubscriptionStore) {}
+
+  async createSubscriptionCheckout(input: { accountUid: string; email?: string; customerId?: string; now: number }): Promise<{ checkoutUrl: string }> {
+    if (this.failCheckout) throw new Error("fake checkout failure");
+    this.checkouts.push({ accountUid: input.accountUid, ...(input.email ? { email: input.email } : {}), ...(input.customerId ? { customerId: input.customerId } : {}) });
+    if (this.activateIn) {
+      this.activateIn.applyChange({
+        accountUid: input.accountUid, customerId: `fake-cus-${input.accountUid}`, subscriptionId: `fake-sub-${input.accountUid}`, status: "active",
+        currentPeriodEnd: input.now + FAKE_SUBSCRIPTION_PERIOD_MS, cancelAtPeriodEnd: false, eventAt: input.now
+      }, input.now);
+    }
+    return { checkoutUrl: `https://checkout.invalid/subscribe-${input.accountUid}` };
+  }
+
+  async createPortalSession(input: { customerId: string }): Promise<{ portalUrl: string }> {
+    this.portals.push(input.customerId);
+    return { portalUrl: `https://billing.invalid/${input.customerId}` };
+  }
+
+  async getSubscription(subscriptionId: string): Promise<SubscriptionState> {
+    const state = this.states.get(subscriptionId);
+    if (!state) throw new Error(`fake subscription ${subscriptionId} unavailable`);
+    return state;
   }
 }
 
