@@ -72,7 +72,15 @@ describe("house thread safety controls", () => {
     applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "p2", canMessage: false, blockedReason: "You blocked this House.", blockedByMe: true, entries: [] });
     renderHouseThread(deps, "p2");
     expect(document.querySelector("[data-v2-thread-block]")?.textContent).toBe("Unblock");
-    expect(document.getElementById("v2h-composer")?.textContent).toContain("You blocked this House.");
+    expect(document.getElementById("v2h-safety")?.textContent).toContain("Blocked");
+    expect(document.getElementById("v2h-composer")?.textContent).not.toContain("You blocked this House.");
+    // Nothing said and blocked: the panel shrinks to fit (a class, not :has(), for iOS 15.0).
+    expect(document.getElementById("v2h-thread")?.classList.contains("v2h-thread-empty")).toBe(true);
+    // Regression (UI review 2026-12-07): the picker replaced the row and nothing said the House was blocked.
+    click("[data-v2-thread-report]");
+    expect(document.getElementById("v2h-safety")?.textContent).toContain("Blocked");
+    expect(document.getElementById("v2h-safety")?.textContent).toContain("Report House:");
+    click("[data-v2-thread-report-cancel]");
     click("[data-v2-thread-block]");
     expect(sent.at(-1)).toEqual({ type: "HOUSE_BLOCK", targetPlayerId: "p2", blocked: false });
   });
