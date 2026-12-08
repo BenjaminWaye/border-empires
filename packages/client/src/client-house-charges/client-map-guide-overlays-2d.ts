@@ -9,7 +9,7 @@ import { drawOnboardingChecklistHighlights } from "../client-onboarding-checklis
 import type { ClientState } from "../client-state/client-state.js";
 import { chargeTintStyle, houseChargeAreaEdges, houseChargeTintTiles, type ChargeMapPoint, type ChargeTintStyle } from "./client-house-charges-map.js";
 import { houseChargeSearchGuide } from "./client-house-charges-search-guide.js";
-import { mapGuideRingTiles } from "./client-map-guide-ring-tiles.js";
+import { mapGuideRingTiles, type OrderRingState } from "./client-map-guide-ring-tiles.js";
 
 /**
  * Charge-area tiles other than a Three Metropolises landmass get one small marker at the tile's centre instead of a
@@ -98,7 +98,7 @@ export type MapGuideOverlays2dDeps = {
 };
 
 export const drawMapGuideOverlays = (
-  state: Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">>,
+  state: Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">> & OrderRingState,
   deps: MapGuideOverlays2dDeps
 ): void => {
   const tint = houseChargeTintTiles(state);

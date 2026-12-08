@@ -137,6 +137,17 @@ describe("muster Orders sheet", () => {
     expect(document.querySelector(".effort-confirm-overlay")).toBeNull();
   });
 
+  // Owner feedback 2026-12-08: the map must preview what the picked order goes after.
+  it("reports the picked order and House for the map preview, and clears it on close", () => {
+    const onPreview = vi.fn();
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "ADVANCE", focus: "TOWNS", status: "", houses: [{ id: "a", name: "Ash" }], onConfirm: vi.fn(), onPreview });
+    expect(onPreview).toHaveBeenLastCalledWith("towns", undefined);
+    click('[data-muster-order="losses"]');
+    expect(onPreview).toHaveBeenLastCalledWith("losses", "a");
+    click("[data-muster-order-cancel]");
+    expect(onPreview).toHaveBeenLastCalledWith(undefined, undefined);
+  });
+
   it("cancels without confirming", () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();

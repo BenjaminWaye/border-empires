@@ -14,6 +14,7 @@ import { showMusterOrdersSheet, type MusterOrdersSheetOptions } from "./client-m
 import { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
 import { sendMusterOrders } from "./client-muster-orders/client-muster-orders-send.js";
 import { housesInFlagReach } from "./client-muster-orders/client-muster-order-houses.js";
+import { ORDER_PREVIEW_AFTER_SET_MS, orderPreviewTiles, setOrderPreview } from "./client-muster-orders/client-muster-order-preview.js";
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
@@ -246,6 +247,8 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
       flagCap: musterStagedAndCap(tile, deps.state)?.cap,
       spendCap: muster.spendCap,
       commitManpower: muster.commitManpower,
+      // Ring what the picked order goes after on the map, in both renderers (client-muster-order-preview.ts).
+      onPreview: (order, houseId) => setOrderPreview(deps.state, orderPreviewTiles(deps.state, x, y, order, houseId)),
       onConfirm: (choice) => {
         // The sheet may have sat open while the flag was disbanded or lost: SET_MUSTER on a bare tile would
         // stage a new flag, so act only on a flag of ours still there.
@@ -254,6 +257,8 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
           deps.pushFeed(`The flag at (${x}, ${y}) is gone`, "combat", "warn");
           return;
         }
+        // Keep the rings a few seconds after the sheet closes, so the map shows what the flag will do.
+        setOrderPreview(deps.state, orderPreviewTiles(deps.state, x, y, choice.order, choice.houseId), Date.now() + ORDER_PREVIEW_AFTER_SET_MS);
         sendMusterOrders(choice, x, y, houses, {
           sendGameMessage: deps.sendGameMessage,
           pushFeed: deps.pushFeed,

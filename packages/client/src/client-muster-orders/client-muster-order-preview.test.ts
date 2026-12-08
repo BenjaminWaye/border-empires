@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import type { Tile } from "../client-types.js";
+import { mapGuideRingTiles } from "../client-house-charges/client-map-guide-ring-tiles.js";
+import { ORDER_PREVIEW_MAX_TILES, orderPreviewRingTiles, orderPreviewTiles, setOrderPreview, type OrderPreview } from "./client-muster-order-preview.js";
+
+// Your land is the column x = 50 (y 48..52) with the flag at (50,50). East, at x = 51, House "rival"
+// holds a one-tile-wide strip, except (51,50), which is the tip of a block of rival land (51..53, 49..51),
+// so (51,50) is the deepest border tile. West, (49,50) is an Insurgent camp.
+const tile = (x: number, y: number, extra: Partial<Tile> = {}): Tile => ({ x, y, terrain: "LAND", ...extra }) as Tile;
+
+const makeState = (extra: Tile[] = []) => {
+  const tiles = new Map<string, Tile>();
+  const put = (t: Tile): void => void tiles.set(`${t.x},${t.y}`, t);
+  for (let y = 48; y <= 52; y += 1) put(tile(50, y, { ownerId: "me", ownershipState: "SETTLED" }));
+  for (const y of [48, 52]) put(tile(51, y, { ownerId: "rival", ownershipState: "FRONTIER" }));
+  for (let x = 51; x <= 53; x += 1) for (let y = 49; y <= 51; y += 1) put(tile(x, y, { ownerId: "rival", ownershipState: "SETTLED" }));
+  put(tile(49, 50, { ownerId: "barbarian-1", ownershipState: "BARBARIAN" }));
+  for (const t of extra) put(t);
+  return { me: "me", tiles, allies: [] as string[], activeTruces: [], selected: undefined as { x: number; y: number } | undefined, tilesRevision: 1, orderPreview: undefined as OrderPreview | undefined };
+};
+
+const keys = (tiles: ReadonlyArray<{ x: number; y: number }>): string[] => tiles.map((t) => `${t.x},${t.y}`);
+
+describe("orderPreviewTiles", () => {
+  it("Stay goes after nothing", () => {
+    expect(orderPreviewTiles(makeState(), 50, 50, "stay", undefined)).toEqual([]);
+  });
+
+  it("Hold the border rings only frontier and Insurgent tiles, never settled land", () => {
+    expect(keys(orderPreviewTiles(makeState(), 50, 50, "hold", undefined)).sort()).toEqual(["49,50", "51,48", "51,52"]);
+  });
+
+  it("Take towns rings the enemy town in sight", () => {
+    const state = makeState([tile(53, 50, { ownerId: "rival", ownershipState: "SETTLED", town: {} as Tile["town"] })]);
+    expect(keys(orderPreviewTiles(state, 50, 50, "towns", undefined))).toEqual(["53,50"]);
+  });
+
+  it("Take towns with no town in sight rings the deepest border tile of the House first", () => {
+    const tiles = orderPreviewTiles(makeState(), 50, 50, "towns", undefined);
+    expect(keys(tiles)[0]).toBe("51,50");
+    expect(keys(tiles)).not.toContain("49,50");
+  });
+
+  it("Inflict losses rings the House's flags first, and never another House", () => {
+    const state = makeState([tile(52, 50, { ownerId: "rival", ownershipState: "SETTLED", muster: { ownerId: "rival", amount: 10, mode: "HOLD", updatedAt: 0 } })]);
+    expect(keys(orderPreviewTiles(state, 50, 50, "losses", "rival"))).toEqual(["52,50"]);
+    expect(orderPreviewTiles(state, 50, 50, "losses", "someone-else")).toEqual([]);
+  });
+
+  it("skips tiles in the fog and allied land", () => {
+    const state = makeState([tile(49, 52, { ownerId: "barbarian-2", ownershipState: "BARBARIAN", fogged: true })]);
+    state.allies.push("rival");
+    expect(keys(orderPreviewTiles(state, 50, 50, "advance", undefined))).toEqual(["49,50"]);
+  });
+
+  it(`rings at most ${ORDER_PREVIEW_MAX_TILES} tiles`, () => {
+    const extra: Tile[] = [];
+    for (let y = 40; y <= 60; y += 1) {
+      if (y < 48 || y > 52) extra.push(tile(50, y, { ownerId: "me", ownershipState: "SETTLED" }), tile(51, y, { ownerId: "rival", ownershipState: "FRONTIER" }));
+    }
+    expect(orderPreviewTiles(makeState(extra), 50, 50, "advance", undefined)).toHaveLength(ORDER_PREVIEW_MAX_TILES);
+  });
+});
+
+describe("order preview rings", () => {
+  it("draws the sheet's preview through the map guide rings, until it runs out", () => {
+    const state = { ...makeState(), onboardingHighlightTiles: [], houseCharges: [], houseChargeFocusId: undefined } as unknown as Parameters<typeof mapGuideRingTiles>[0];
+    setOrderPreview(state as { orderPreview: OrderPreview | undefined }, [{ x: 51, y: 50 }], 2_000);
+    expect(keys(mapGuideRingTiles(state, 1_000))).toEqual(["51,50"]);
+    expect(mapGuideRingTiles(state, 3_000)).toEqual([]);
+  });
+
+  it("rings what a selected flag of yours is going after", () => {
+    const state = makeState();
+    state.tiles.set("50,50", tile(50, 50, { ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 50, mode: "HOLD", focus: "BORDER", updatedAt: 0 } }));
+    expect(orderPreviewRingTiles(state, 0)).toEqual([]);
+    state.selected = { x: 50, y: 50 };
+    expect(keys(orderPreviewRingTiles(state, 0)).sort()).toEqual(["49,50", "51,48", "51,52"]);
+  });
+});

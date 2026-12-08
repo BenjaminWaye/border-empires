@@ -64,6 +64,7 @@ type QueuedBuildPayload = { type: "BUILD_STRUCTURE"; x: number; y: number; struc
 export { storageGet, storageRemove, storageSet } from "./client-storage.js";
 import { storageGet } from "./client-storage.js";
 import type { ScoutFindingHighlight } from "../client-scout-drone/client-scout-finding-highlight.js";
+import type { OrderPreview } from "../client-muster-orders/client-muster-order-preview.js";
 import type { ClientActionCurrent } from "./client-action-current.js";
 
 export const createInitialState = () => ({
@@ -224,7 +225,7 @@ export const createInitialState = () => ({
   replayLastTickAt: 0,
   replayOwnershipByTile: new Map<string, { ownerId?: string; ownershipState?: "FRONTIER" | "SETTLED" | "BARBARIAN" }>(),
   feed: [] as FeedEntry[], onboardingHighlightTiles: [] as Array<{ x: number; y: number }>,
-  scoutFindingHighlight: undefined as ScoutFindingHighlight | undefined,
+  scoutFindingHighlight: undefined as ScoutFindingHighlight | undefined, orderPreview: undefined as OrderPreview | undefined,
   feedUnreadCount: 0,
   spawnFeedShownSeasonId: "" as string,
   feedAttentionUntil: 0,

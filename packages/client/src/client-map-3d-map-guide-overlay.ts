@@ -15,7 +15,7 @@ import {
 } from "./client-house-charges/client-map-guide-overlays-2d.js";
 import { createOnboardingChecklistHighlightOverlay, type OnboardingChecklistHighlightTile } from "./client-map-3d-onboarding-checklist-highlight.js";
 import { RENDER_ORDER } from "./client-map-3d-render-order.js";
-import { mapGuideRingTiles } from "./client-house-charges/client-map-guide-ring-tiles.js";
+import { mapGuideRingTiles, type OrderRingState } from "./client-house-charges/client-map-guide-ring-tiles.js";
 import type { ClientState } from "./client-state/client-state.js";
 
 // True-3D map guidance, the counterpart of the 2D client-map-guide-overlays-2d.ts:
@@ -75,7 +75,7 @@ const disposeDotMesh = (mesh: InstancedMesh): void => {
 };
 
 export type MapGuideScenePoint = OnboardingChecklistHighlightTile;
-export type MapGuideState = Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">>;
+export type MapGuideState = Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">> & OrderRingState;
 
 export type MapGuideOverlay = {
   /**

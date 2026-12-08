@@ -55,6 +55,8 @@ type OptionalSpendLimit = { flagCap?: number | undefined; spendCap?: number | un
 export type MusterOrdersSheetOptions = MusterOrdersSheetInput & OptionalSpendLimit & {
   onConfirm: (choice: MusterOrderChoiceMade) => void;
   onCancel?: () => void;
+  /** The picked order and House on every change, and (undefined, undefined) when the sheet closes: the map preview. */
+  onPreview?: (order: MusterOrderId | undefined, houseId: string | undefined) => void;
 };
 
 const PRESET_LABELS: Record<MusterCommitPreset, string> = { normal: "Normal", extra: "Extra", double: "Double" };
@@ -204,11 +206,13 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
       goButton.disabled = waitingFor !== undefined;
       goButton.textContent = waitingFor ?? "Set orders";
     }
+    options.onPreview?.(order, order === "losses" ? houseId : undefined);
   };
   const teardown = (): void => {
     document.removeEventListener("keydown", onKey);
     overlay.remove();
     if (activeTeardown === teardown) activeTeardown = undefined;
+    options.onPreview?.(undefined, undefined);
   };
   const cancel = (): void => {
     teardown();
