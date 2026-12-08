@@ -74,34 +74,97 @@ describe("Launch Attack: orders for the new flag", () => {
     expect(state.launchFlagOrders.size).toBe(0);
   });
 
-  it("sends the picked orders to the flag the attack raised, only once its attack has gone out", () => {
+  const flushDeps = () => ({ sendGameMessage: vi.fn(() => true), pushFeed: vi.fn() });
+  const RAISE = { raisingNew: true, joinsRaise: false };
+
+  // Review of this change: the orders went out when the attack was merely promoted to the action queue,
+  // ahead of the ATTACK itself, so the flag's own auto-attack could take the target first.
+  it("sends the picked orders to the flag the attack raised, only once the attack has left this client", () => {
     const { state, launch } = setup();
     launch();
     pickOrder("Inflict losses");
     go();
+    const deps = flushDeps();
     // The attack parks and raises its flag at the firing tile (parkOrReuseMusterFlagForAttack).
-    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", true);
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", RAISE, deps);
     state.pendingMusterAttacks.push({ targetX: 17, targetY: 10, fromX: 16, fromY: 10, musterTileKey: "16,10", queuedAt: Date.now() });
-    const sendGameMessage = vi.fn(() => true);
-    const flush = (): void => flushLaunchFlagOrders(state, { sendGameMessage, pushFeed: vi.fn() });
+    const flush = (): void => flushLaunchFlagOrders(state, deps);
     flush();
-    expect(sendGameMessage).not.toHaveBeenCalled(); // no flag yet
+    expect(deps.sendGameMessage).not.toHaveBeenCalled(); // no flag yet
     raiseFlag(state, "16,10");
     flush();
-    expect(sendGameMessage).not.toHaveBeenCalled(); // the launched attack is still waiting on it
+    expect(deps.sendGameMessage).not.toHaveBeenCalled(); // the attack is still parked on it
+    // Promoted to the action queue: not sent yet either.
     state.pendingMusterAttacks.length = 0;
+    state.actionQueue.push({ x: 17, y: 10 });
+    state.queuedTargetKeys.add("17,10");
     flush();
-    expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER", x: 16, y: 10, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "enemy" }));
+    expect(deps.sendGameMessage).not.toHaveBeenCalled();
+    // Marching to its firing tile (a deferred ATTACK): still not sent.
+    state.actionQueue.length = 0;
+    state.queuedTargetKeys.clear();
+    state.deferredAttackByCommand.set("c1", { fromX: 16, fromY: 10, toX: 17, toY: 10, commandId: "c1", clientSeq: 1 });
+    flush();
+    expect(deps.sendGameMessage).not.toHaveBeenCalled();
+    state.deferredAttackByCommand.clear();
+    flush();
+    expect(deps.sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER", x: 16, y: 10, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "enemy" }));
     expect(state.launchFlagOrders.size).toBe(0);
   });
 
-  it("drops the orders when the attack reuses a flag already near", () => {
+  it("waits for every target of a region launch parked on the same new flag", () => {
+    const { state } = setup();
+    state.launchFlagOrders.set("target:17,10", { order: "towns", setAt: Date.now() });
+    state.launchFlagOrders.set("target:17,11", { order: "towns", setAt: Date.now() });
+    const deps = flushDeps();
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", RAISE, deps);
+    bindLaunchFlagOrders(state, { x: 17, y: 11 }, "16,10", { raisingNew: false, joinsRaise: true }, deps);
+    raiseFlag(state, "16,10");
+    state.queuedTargetKeys.add("17,11");
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.sendGameMessage).not.toHaveBeenCalled();
+    state.queuedTargetKeys.clear();
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.sendGameMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the orders when the attack reuses a flag already near, or parks nothing", () => {
     const { state, launch } = setup();
     launch();
     pickOrder("Take towns");
     go();
     expect(state.launchFlagOrders.size).toBe(1);
-    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", false);
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", { raisingNew: false, joinsRaise: false }, flushDeps());
     expect(state.launchFlagOrders.size).toBe(0);
+    state.launchFlagOrders.set("target:17,10", { order: "towns", setAt: Date.now() });
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, undefined, { raisingNew: false, joinsRaise: false }, flushDeps());
+    expect(state.launchFlagOrders.size).toBe(0);
+  });
+
+  // Review of this change: a refused raise left the flag entry, which then gave orders to a plain flag staged there later.
+  it("drops the orders when the flag never came up and no attack waits on it any more", () => {
+    const { state } = setup();
+    state.launchFlagOrders.set("target:17,10", { order: "towns", setAt: Date.now() });
+    const deps = flushDeps();
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", RAISE, deps);
+    flushLaunchFlagOrders(state, deps);
+    expect(state.launchFlagOrders.size).toBe(0);
+    raiseFlag(state, "16,10");
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.sendGameMessage).not.toHaveBeenCalled();
+  });
+
+  it("holds the orders while the new flag is under siege", () => {
+    const { state } = setup();
+    state.launchFlagOrders.set("target:17,10", { order: "towns", setAt: Date.now() });
+    const deps = flushDeps();
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", RAISE, deps);
+    raiseFlag(state, "16,10");
+    state.incomingAttacksByTile.set("16,10", { attackerId: "enemy", resolvesAt: Date.now() + 60_000 } as never);
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.sendGameMessage).not.toHaveBeenCalled();
+    state.incomingAttacksByTile.clear();
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.sendGameMessage).toHaveBeenCalled();
   });
 });

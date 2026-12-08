@@ -36,9 +36,9 @@ export const FLAG_ORDERS_CHANGELOG: ClientChangelogEntry[] = [
     title: "Flag orders: see their targets, dig for towns, set them from Launch Attack",
     why: "You couldn't see what a flag's orders would go after, towns are rarely in sight from the border, and a flag raised by Launch Attack always just waited.",
     changes: [
-      "The Orders sheet rings what the chosen order goes after on the map, and the rings stay a few seconds after Set orders",
+      "Orders now has a confirm step: Preview on map rings what the order will go after, says what it is, and waits for Confirm orders",
       "Select your flag to see what its orders are going after",
-      "Take towns with no town in sight digs into the nearest House's land to find one, deepest tiles first",
+      "Take towns with no town in sight digs into one enemy House's land to find one, and keeps to that House",
       "Inflict losses digs into its House's land to find its flags and beacons, and crosses open land to reach that House",
       "Launch Attack that raises a new flag asks what the flag does next: Stay, Hold border, Clear nearby, Take towns or Inflict losses on that House"
     ]

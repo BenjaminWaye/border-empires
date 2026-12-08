@@ -5,8 +5,9 @@
 //
 // The choice travels like the flag spot (client-muster-flag-plan.ts): recorded per target on Attack,
 // bound to the flag's tile when parkOrReuseMusterFlagForAttack raises it, and sent as the flag's orders
-// (sendMusterOrders, the Orders sheet's SET_MUSTER) once that flag exists and has no attack of yours still
-// waiting on it, so the orders never race the attack the player launched. A launch that reuses a flag
+// (sendMusterOrders, the Orders sheet's SET_MUSTER) by a 1 s check that runs only while a flag waits,
+// once that flag exists and every attack the launch parked on it has left this client, so the orders
+// never race the attacks the player launched. A launch that reuses a flag
 // already near drops it: that flag's orders are the player's to change in its Orders sheet.
 import { MUSTER_ATTACK_COST } from "@border-empires/shared";
 import type { EffortSheetFlagOrders } from "../client-effort-confirm-sheet/client-effort-flag-order-section.js";
@@ -14,11 +15,13 @@ import { advanceSupplyTradeWarning, confirmSupplyTradeEnd } from "../client-flag
 import type { MusterOrderId } from "../client-muster-orders/client-muster-orders-sheet.js";
 import { sendMusterOrders } from "../client-muster-orders/client-muster-orders-send.js";
 import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
+import { ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
 export type LaunchFlagOrder = { order: MusterOrderId; houseId?: string | undefined; houseName?: string | undefined };
-export type LaunchFlagOrdersEntry = LaunchFlagOrder & { setAt: number };
+/** `targets`: on a flag entry, the launch's targets parked on that flag, whose attacks go out before the orders. */
+export type LaunchFlagOrdersEntry = LaunchFlagOrder & { setAt: number; targets?: string[] | undefined };
 type OrdersState = { launchFlagOrders: Map<string, LaunchFlagOrdersEntry> };
 
 // Same bounds as the flag-spot plan: outlives a queued attack reaching its park step and its flag filling.
@@ -28,7 +31,7 @@ export const LAUNCH_FLAG_ORDERS_MAX_ENTRIES = 64;
 const targetEntryKey = (x: number, y: number): string => `target:${x},${y}`;
 const flagEntryKey = (flagKey: string): string => `flag:${flagKey}`;
 
-const put = (state: OrdersState, key: string, order: LaunchFlagOrder, now: number): void => {
+const put = (state: OrdersState, key: string, order: Omit<LaunchFlagOrdersEntry, "setAt">, now: number): void => {
   state.launchFlagOrders.delete(key); // re-insert so Map order stays oldest-first for eviction
   state.launchFlagOrders.set(key, { ...order, setAt: now });
   for (const [entryKey, entry] of state.launchFlagOrders) {
@@ -72,28 +75,75 @@ export const launchFlagOrdersRow = (
   };
 };
 
+type FlushState = Pick<ClientState, "tiles" | "me" | "pendingMusterAttacks" | "launchFlagOrders" | "queuedTargetKeys" | "actionCurrent" | "deferredAttackByCommand" | "allies" | "activeTruces"> &
+  Parameters<typeof advanceSupplyTradeWarning>[0] & Parameters<typeof ownTileSiegeAt>[0];
+type FlushDeps = { sendGameMessage: (payload: unknown) => boolean; pushFeed: (message: string, type?: "combat", severity?: "info" | "warn") => void };
+
+/** How often a flag waiting for its launch orders is checked (only while one is waiting). */
+export const LAUNCH_FLAG_ORDERS_CHECK_MS = 1_000;
+let flushTimer: ReturnType<typeof setInterval> | undefined;
+
+const hasFlagEntries = (state: OrdersState): boolean => [...state.launchFlagOrders.keys()].some((key) => key.startsWith("flag:"));
+
+const ensureFlushTimer = (state: FlushState, deps: FlushDeps): void => {
+  if (flushTimer !== undefined || typeof setInterval === "undefined") return;
+  flushTimer = setInterval(() => {
+    flushLaunchFlagOrders(state, deps);
+    if (!hasFlagEntries(state) && flushTimer !== undefined) {
+      clearInterval(flushTimer);
+      flushTimer = undefined;
+    }
+  }, LAUNCH_FLAG_ORDERS_CHECK_MS);
+  // Never keeps a process alive on its own (tests, server-side rendering).
+  (flushTimer as { unref?: () => void }).unref?.();
+};
+
 /**
- * Called where a parked attack on `target` picks its flag: binds the launch's orders to a flag it is
- * raising at `flagKey`, or drops them when it reuses a flag (`raisingNew` false). Read once either way.
+ * Called where a parked attack on `target` picks its flag (parkOrReuseMusterFlagForAttack): binds the
+ * launch's orders to the flag it is raising at `flagKey`, or to the flag an earlier target of the same
+ * launch is raising there (a region launch: `joinsRaise`), and drops them when it reuses a standing flag
+ * or parks no attack at all (`flagKey` undefined). Read once either way.
  */
-export const bindLaunchFlagOrders = (state: OrdersState, target: { x: number; y: number }, flagKey: string, raisingNew: boolean, now = Date.now()): void => {
+export const bindLaunchFlagOrders = (
+  state: FlushState,
+  target: { x: number; y: number },
+  flagKey: string | undefined,
+  raising: { raisingNew: boolean; joinsRaise: boolean },
+  deps: FlushDeps | undefined,
+  now = Date.now()
+): void => {
   const entry = state.launchFlagOrders.get(targetEntryKey(target.x, target.y));
   if (!entry) return;
   state.launchFlagOrders.delete(targetEntryKey(target.x, target.y));
-  if (raisingNew && now - entry.setAt <= LAUNCH_FLAG_ORDERS_TTL_MS) put(state, flagEntryKey(flagKey), entry, now);
+  if (!flagKey || !deps || now - entry.setAt > LAUNCH_FLAG_ORDERS_TTL_MS) return;
+  const existing = state.launchFlagOrders.get(flagEntryKey(flagKey));
+  const targetKey = `${target.x},${target.y}`;
+  if (existing && raising.joinsRaise) {
+    existing.targets = [...(existing.targets ?? []), targetKey];
+    return;
+  }
+  if (!raising.raisingNew) return;
+  put(state, flagEntryKey(flagKey), { ...entry, targets: [targetKey] }, now);
+  ensureFlushTimer(state, deps);
 };
 
-type FlushState = Pick<ClientState, "tiles" | "me" | "pendingMusterAttacks" | "launchFlagOrders"> & Parameters<typeof advanceSupplyTradeWarning>[0];
+/** Whether the attack on `targetKey` is still on its way out of this client (parked, queued, marching or being sent). */
+const attackStillLeaving = (state: FlushState, targetKey: string): boolean => {
+  if (state.queuedTargetKeys.has(targetKey)) return true;
+  if (state.actionCurrent && `${state.actionCurrent.x},${state.actionCurrent.y}` === targetKey) return true;
+  if (state.pendingMusterAttacks.some((p) => `${p.targetX},${p.targetY}` === targetKey)) return true;
+  for (const deferred of state.deferredAttackByCommand.values()) if (`${deferred.toX},${deferred.toY}` === targetKey) return true;
+  return false;
+};
 
 /**
- * Sends each raised flag's launch orders once the flag is up and no attack of yours waits on it any more.
- * Run after the pending muster attacks are processed (processPendingMusterAttacksWithFlagOrders).
+ * Sends each raised flag's launch orders once the flag is up and every attack the launch parked on it has
+ * left this client, so the orders never reach the server ahead of those attacks. A flag under siege waits
+ * (its attack orders would be refused). Dropped: a flag that never came up and that no attack waits on any
+ * more (its raise was refused and the attack moved to another flag), an Inflict losses order on a House
+ * that became an ally or truce partner, and anything past its TTL.
  */
-export const flushLaunchFlagOrders = (
-  state: FlushState,
-  deps: { sendGameMessage: (payload: unknown) => boolean; pushFeed: (message: string, type?: "combat", severity?: "info" | "warn") => void },
-  now = Date.now()
-): void => {
+export const flushLaunchFlagOrders = (state: FlushState, deps: FlushDeps, now = Date.now()): void => {
   for (const [key, entry] of [...state.launchFlagOrders]) {
     if (!key.startsWith("flag:")) continue;
     if (now - entry.setAt > LAUNCH_FLAG_ORDERS_TTL_MS) {
@@ -102,9 +152,20 @@ export const flushLaunchFlagOrders = (
     }
     const flagKey = key.slice("flag:".length);
     const muster = state.tiles.get(flagKey)?.muster;
-    if (muster?.ownerId !== state.me || state.pendingMusterAttacks.some((p) => p.musterTileKey === flagKey)) continue;
-    state.launchFlagOrders.delete(key);
+    const waitedOn = state.pendingMusterAttacks.some((p) => p.musterTileKey === flagKey);
+    if (muster?.ownerId !== state.me) {
+      if (!waitedOn) state.launchFlagOrders.delete(key);
+      continue;
+    }
+    if (waitedOn || (entry.targets ?? []).some((t) => attackStillLeaving(state, t))) continue;
     const [x, y] = flagKey.split(",").map(Number) as [number, number];
+    if (entry.order !== "stay" && ownTileSiegeAt(state, x, y, now)) continue;
+    state.launchFlagOrders.delete(key);
+    const truced = state.activeTruces.some((t) => t.otherPlayerId === entry.houseId && t.endsAt > now);
+    if (entry.order === "losses" && entry.houseId && (state.allies.includes(entry.houseId) || truced)) {
+      deps.pushFeed(`Flag (${x}, ${y}) holds: ${entry.houseName ?? "that House"} is no longer an enemy`, "combat", "warn");
+      continue;
+    }
     const choice = { order: entry.order, commitManpower: muster.commitManpower ?? MUSTER_ATTACK_COST, houseId: entry.houseId, spendCap: 0 };
     const houses = entry.houseId ? [{ id: entry.houseId, name: entry.houseName ?? "that House" }] : [];
     sendMusterOrders(choice, x, y, houses, {

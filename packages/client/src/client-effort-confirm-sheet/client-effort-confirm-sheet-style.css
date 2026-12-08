@@ -229,3 +229,11 @@
 .effort-flag-orders .effort-seg-item {
   flex: 1 1 30%;
 }
+
+/* The Orders confirm step: a slim bar at the bottom so the map above shows the order's rings. Only the
+   bar takes taps; the rest of the screen stays the map. */
+.muster-order-confirm { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9999; width: min(440px, calc(100vw - 32px)); pointer-events: none; }
+.muster-order-confirm-card { pointer-events: auto; }
+@media (max-width: 480px) {
+  .muster-order-confirm { left: 12px; right: 12px; bottom: 12px; width: auto; transform: none; }
+}

@@ -1,4 +1,3 @@
-import { processPendingMusterAttacksWithFlagOrders as processPendingMusterAttacksFromModule } from "./client-launch-attack-effort/client-pending-muster-with-orders.js";
 import { processAutoBuilds } from "./client-structure-build-trigger/client-process-auto-builds.js"; import { blockOfflineGameCommand } from "./client-offline-command-guard/client-offline-command-guard.js";
 import { dispatchTileAetherAction } from "./client-afc-upgrades/client-afc-tower-action.js";
 import { createGarrisonManyFlow } from "./client-garrison-many/client-garrison-many.js";
@@ -59,6 +58,7 @@ import {
   processActionQueue as processActionQueueFromModule,
   processDevelopmentQueue as processDevelopmentQueueFromModule,
   queuedSettleAwaitsManpower,
+  processPendingMusterAttacks as processPendingMusterAttacksFromModule,
   queueDevelopmentAction as queueDevelopmentActionFromModule,
   queueSpecificTargets as queueSpecificTargetsFromModule,
   queuedDevelopmentEntryForTile as queuedDevelopmentEntryForTileFromModule,

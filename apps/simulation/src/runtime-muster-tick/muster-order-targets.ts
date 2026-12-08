@@ -4,9 +4,10 @@
 //
 //   BORDER  (HOLD)    only enemy FRONTIER/Insurgent tiles within HOLD_BORDER_RANGE_STEPS; never settled land.
 //   TOWNS   (ADVANCE) every candidate, ranked by how close it is to the nearest enemy town the player
-//                     can see within reach (the town tile itself first). No town in sight: the flag digs
-//                     into the hostile House with the most land it can see in reach (deepest tiles first,
-//                     digInRank), searching for one -- towns are rarely in sight from the border.
+//                     can see within reach and can attack (the town tile itself first). No such town: the
+//                     flag digs into one hostile House's land (digHouse: the one it already dug into, else
+//                     the one with the most land touching yours in reach), deepest tiles nearest the flag
+//                     first (digInRank), searching for one -- towns are rarely in sight from the border.
 //   LOSSES  (ADVANCE) only the named House's tiles. Its muster flags, active relay beacons and the
 //                     frontier its supply hangs on (isLocalSupplyCut) first, then tiles nearest those;
 //                     with none in sight, it digs into that House's land the same way.
@@ -38,6 +39,8 @@ export type OrderTargeting = {
   approach: ((tile: DomainTileState) => boolean) | undefined;
   /** The Activity line when the order has nothing left to do, or undefined when it never finishes. */
   doneText: string | undefined;
+  /** Take towns digging for a town: the House it digs into, pinned on the flag once an attack on it goes out. */
+  digOwnerId?: string | undefined;
 };
 
 /** A Hold the border flag: HOLD mode with focus BORDER, the only HOLD flag that fires on its own. */
@@ -74,18 +77,63 @@ export const digInRank = (tile: DomainTileState, tileAt: (x: number, y: number) 
   return 8 - same;
 };
 
-/** The hostile House (not Insurgents) with the most land the player can see in the flag's reach; ties go to the lower id. */
-const quarryHouse = (input: MusterTickInput, flag: DomainTileState, playerId: string, hostileOwner: (ownerId: string | undefined) => boolean): string | undefined => {
-  const counts = new Map<string, number>();
-  for (const tile of keyTilesInReach(input, flag, playerId, (t) => t.terrain === "LAND" && t.ownershipState !== "BARBARIAN" && hostileOwner(t.ownerId))) {
-    counts.set(tile.ownerId!, (counts.get(tile.ownerId!) ?? 0) + 1);
-  }
+/** Take towns' and Inflict losses' dig rank: how deep a tile is (DIG_DEPTH_WEIGHT steps per own-land neighbour it lacks) plus how far from the flag, so the flag tunnels in near itself instead of jumping along the front. */
+const DIG_DEPTH_WEIGHT = 3;
+const digScore = (enemy: DomainTileState, flag: DomainTileState, tileAt: (x: number, y: number) => DomainTileState | undefined): number =>
+  digInRank(enemy, tileAt) * DIG_DEPTH_WEIGHT + chebyshevDistanceToroidal(flag.x, flag.y, enemy.x, enemy.y);
+
+/** The id with the highest count; ties go to the lower id. */
+const mostCounted = (counts: ReadonlyMap<string, number>): string | undefined => {
   let best: string | undefined;
   for (const [id, count] of counts) {
     const bestCount = best ? counts.get(best)! : 0;
     if (count > bestCount || (count === bestCount && best !== undefined && id < best)) best = id;
   }
   return best;
+};
+
+/**
+ * The hostile Houses (not Insurgents) the player can see in the flag's reach: `front` counts each one's
+ * tiles touching the player's land (where the flag can attack it), `seen` all its visible tiles there.
+ */
+const housesInReach = (
+  input: MusterTickInput,
+  flag: DomainTileState,
+  playerId: string,
+  hostileOwner: (ownerId: string | undefined) => boolean,
+  tileAt: (x: number, y: number) => DomainTileState | undefined
+): { front: Map<string, number>; seen: Map<string, number> } => {
+  const front = new Map<string, number>();
+  const seen = new Map<string, number>();
+  for (const tile of keyTilesInReach(input, flag, playerId, (t) => t.terrain === "LAND" && t.ownershipState !== "BARBARIAN" && hostileOwner(t.ownerId))) {
+    const owner = tile.ownerId!;
+    seen.set(owner, (seen.get(owner) ?? 0) + 1);
+    if (coordsInChebyshevRadius(tile.x, tile.y, 1).some(({ x, y }) => tileAt(x, y)?.ownerId === playerId)) front.set(owner, (front.get(owner) ?? 0) + 1);
+  }
+  return { front, seen };
+};
+
+/**
+ * The House a Take towns flag digs into while no town is in sight. It keeps the House it already dug into
+ * (MusterState.focusOwnerId, pinned by pinOrderHouse) while that House is still hostile and in sight, so it
+ * never flips to a second House as tile counts shift. Otherwise the House with the most land touching yours
+ * in reach (one the flag can attack), else the one with the most land in sight (one it can approach).
+ */
+const digHouse = (pinned: string | undefined, houses: { front: Map<string, number>; seen: Map<string, number> }, hostileOwner: (ownerId: string | undefined) => boolean): string | undefined => {
+  if (pinned && hostileOwner(pinned) && houses.seen.has(pinned)) return pinned;
+  return mostCounted(houses.front) ?? mostCounted(houses.seen);
+};
+
+/**
+ * Records the House a Take towns flag dug into on its flag (focusOwnerId), once an attack on it was
+ * accepted, so the next searches keep to it (digHouse). A no-op when it is already recorded.
+ */
+export const pinOrderHouse = (input: MusterTickInput, originKey: string, ownerId: string): void => {
+  const tile = input.tiles.get(originKey);
+  if (!tile?.muster || tile.muster.focus !== "TOWNS" || tile.muster.focusOwnerId === ownerId) return;
+  const pinned: DomainTileState = { ...tile, muster: { ...tile.muster, focusOwnerId: ownerId } };
+  input.replaceTileState(originKey, pinned);
+  input.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `muster-dig:${ownerId}:${originKey}:${input.nowMs}`, playerId: tile.muster.ownerId, tileDeltas: [input.tileDeltaFromState(pinned)] });
 };
 
 const houseName = (input: MusterTickInput, playerId: string | undefined): string => {
@@ -110,19 +158,25 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
     };
   }
   if (muster.focus === "TOWNS") {
-    const towns = keyTilesInReach(input, flag, playerId, (tile) => Boolean(tile.town) && hostileOwner(tile.ownerId));
+    const houses = housesInReach(input, flag, playerId, hostileOwner, tileAt);
+    // Towns in sight whose House the flag can attack (its land touches yours in reach). A town across water
+    // or behind a third House doesn't stop the flag digging for one it can reach.
+    const towns = keyTilesInReach(input, flag, playerId, (tile) => Boolean(tile.town) && hostileOwner(tile.ownerId))
+      .filter((town) => town.ownershipState === "BARBARIAN" || houses.front.has(town.ownerId!));
     // Only the towns' owners, and Insurgents in the way: a flag on Take towns must not open a war with
-    // a House between it and the town.
-    // No town in sight: dig into one House's land to find one (still only that House, for the same reason).
-    const quarry = towns.length === 0 ? quarryHouse(input, flag, playerId, hostileOwner) : undefined;
-    const townOwners = new Set(towns.length > 0 ? towns.map((town) => town.ownerId) : quarry ? [quarry] : []);
+    // a House between it and the town. No town in sight: dig into one House's land to find one (still
+    // only that House, for the same reason), the tiles deepest in its land and nearest the flag first.
+    const dig = towns.length === 0 ? digHouse(muster.focusOwnerId, houses, hostileOwner) : undefined;
+    const townOwners = new Set(towns.length > 0 ? towns.map((town) => town.ownerId) : dig ? [dig] : []);
     const accepts = (enemy: DomainTileState): boolean => enemy.ownershipState === "BARBARIAN" || townOwners.has(enemy.ownerId);
     return {
       accepts,
-      rank: (enemy) => (towns.length > 0 ? distanceToNearest(enemy, towns) : digInRank(enemy, tileAt)),
+      rank: (enemy) =>
+        towns.length > 0 ? distanceToNearest(enemy, towns) : digScore(enemy, flag, tileAt),
       maxHops: ADVANCE_MAX_RANGE_TILES,
       approach: accepts,
-      doneText: `No enemy town or House land left in reach of the flag at (${flag.x}, ${flag.y}). The flag is holding again.`
+      doneText: `No enemy town or House land left in reach of the flag at (${flag.x}, ${flag.y}). The flag is holding again.`,
+      digOwnerId: dig
     };
   }
   const targetId = muster.focusOwnerId;
@@ -132,7 +186,9 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
   const keySet = new Set(keys);
   // Nothing key in sight: dig into the House's land, where its flags and beacons sit.
   const fallbackRank = (enemy: DomainTileState): number =>
-    keys.length > 0 ? Math.min(distanceToNearest(enemy, keys), ADVANCE_MAX_RANGE_TILES * 2) : digInRank(enemy, tileAt);
+    keys.length > 0
+      ? Math.min(distanceToNearest(enemy, keys), ADVANCE_MAX_RANGE_TILES * 2)
+      : digScore(enemy, flag, tileAt);
   return {
     accepts: targetsHouse,
     rank: (enemy) => (keySet.has(enemy) || isLocalSupplyCut(enemy, tileAt) ? 0 : 1 + fallbackRank(enemy)),

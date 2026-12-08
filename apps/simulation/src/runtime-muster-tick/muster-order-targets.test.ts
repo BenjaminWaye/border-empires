@@ -26,7 +26,7 @@ const makePlayer = (id: string) => ({
 // Flag at (50,50) with `amount` staged and the given orders, on a strip of own land (48..50, 50).
 // East, one hop: player-2's SETTLED (51,50). West, three hops: (47,50), owned by `westOwner`, with
 // player-2's town at (45,50) behind it when `town` is set.
-const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, options: { amount?: number; town?: boolean; hiddenTown?: boolean; westOwner?: string; westState?: "FRONTIER" | "SETTLED"; townOwner?: string; besieged?: boolean; spareFlag?: boolean } = {}) => {
+const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, options: { amount?: number; town?: boolean; hiddenTown?: boolean; westOwner?: string; westState?: "FRONTIER" | "SETTLED"; townOwner?: string; besieged?: boolean; spareFlag?: boolean; extraTiles?: SeedTileInput[] } = {}) => {
   const westOwner = options.westOwner ?? "player-2";
   const tiles: SeedTileInput[] = [
     { x: 50, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", muster: { ownerId: "player-1", amount: options.amount ?? 30, updatedAt: 1_000, ...orders } },
@@ -38,6 +38,7 @@ const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, 
     { x: 51, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED" },
     // A lookout of player-1's beside the town, off the flag's land: vision reaches one tile from owned land.
     ...(options.town && !options.hiddenTown ? [{ x: 44, y: 51, terrain: "LAND" as const, ownerId: "player-1", ownershipState: "SETTLED" as const }] : []),
+    ...(options.extraTiles ?? []),
     ...(options.town ? [{ x: 45, y: 50, terrain: "LAND" as const, ownerId: options.townOwner ?? westOwner, ownershipState: "SETTLED" as const, town: { type: "MARKET" as const, populationTier: "TOWN" as const } }] : [])
   ];
   return new SimulationRuntime({
@@ -104,10 +105,23 @@ describe("flag orders", () => {
     expect(muster.noTargetInRange).toBeFalsy();
   });
 
-  it("Take towns digging for a town keeps to one House, so it never opens a second war", async () => {
-    // West is player-3's, east player-2's; enough manpower for both, but only one House is dug into.
-    const { west, east } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, { westOwner: "player-3", amount: 150 }));
-    expect([west?.ownerId === "player-1", east?.ownerId === "player-1"].filter(Boolean)).toHaveLength(1);
+  // Review of this change: the dug House was re-chosen on every search, so the flag could flip to a
+  // second House (a second war) as tile counts shifted. It is now pinned on the flag.
+  it("Take towns records the House it digs into on the flag", async () => {
+    const { west, muster } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }));
+    expect(west?.ownerId).toBe("player-1");
+    expect(muster.focusOwnerId).toBe("player-2");
+  });
+
+  it("Take towns keeps digging into its pinned House, even when another has more land in sight", async () => {
+    // player-2 has three tiles touching your land east, player-3 one west; the flag is pinned on player-3.
+    const east = (y: number): SeedTileInput => ({ x: 51, y, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED" });
+    const options = { westOwner: "player-3", extraTiles: [east(49), east(51)] };
+    const unpinned = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, options));
+    expect(unpinned.west?.ownerId).toBe("player-3");
+    const pinned = await run(scenario({ mode: "ADVANCE", focus: "TOWNS", focusOwnerId: "player-3" }, options));
+    expect(pinned.west?.ownerId).toBe("player-1");
+    expect(pinned.east?.ownerId).toBe("player-2");
   });
 
   it("Take towns ignores a town hidden in the fog, and digs for it instead of heading for it", async () => {

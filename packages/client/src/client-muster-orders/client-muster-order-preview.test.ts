@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
 import { mapGuideRingTiles } from "../client-house-charges/client-map-guide-ring-tiles.js";
-import { ORDER_PREVIEW_MAX_TILES, orderPreviewRingTiles, orderPreviewTiles, setOrderPreview, type OrderPreview } from "./client-muster-order-preview.js";
+import { ORDER_PREVIEW_MAX_TILES, orderPreview, orderPreviewRingTiles, orderPreviewTiles, setOrderPreview, type OrderPreview } from "./client-muster-order-preview.js";
 
 // Your land is the column x = 50 (y 48..52) with the flag at (50,50). East, at x = 51, House "rival"
 // holds a one-tile-wide strip, except (51,50), which is the tip of a block of rival land (51..53, 49..51),
@@ -39,6 +39,29 @@ describe("orderPreviewTiles", () => {
     const tiles = orderPreviewTiles(makeState(), 50, 50, "towns", undefined);
     expect(keys(tiles)[0]).toBe("51,50");
     expect(keys(tiles)).not.toContain("49,50");
+  });
+
+  it("Take towns keeps digging into the House it already dug into (the flag's pinned House)", () => {
+    // A second House holds more land touching yours, but the flag is pinned on "rival".
+    const extra: Tile[] = [];
+    for (let y = 46; y <= 54; y += 1) extra.push(tile(49, y, { ownerId: "other", ownershipState: "FRONTIER" }));
+    extra.push(...[46, 47, 53, 54].map((y) => tile(50, y, { ownerId: "me", ownershipState: "SETTLED" })));
+    const state = makeState(extra);
+    expect(new Set(orderPreviewTiles(state, 50, 50, "towns", undefined).map((t) => state.tiles.get(`${t.x},${t.y}`)?.ownerId))).toEqual(new Set(["other"]));
+    expect(new Set(orderPreviewTiles(state, 50, 50, "towns", "rival").map((t) => state.tiles.get(`${t.x},${t.y}`)?.ownerId))).toEqual(new Set(["rival"]));
+  });
+
+  it("Take towns ignores a town whose House it cannot reach, and digs instead", () => {
+    // "far"'s town sits away from your land, and no "far" land touches yours.
+    const state = makeState([tile(56, 56, { ownerId: "far", ownershipState: "SETTLED", town: {} as NonNullable<Tile["town"]> })]);
+    expect(keys(orderPreviewTiles(state, 50, 50, "towns", undefined))[0]).toBe("51,50");
+  });
+
+  it("explains what is ringed, or why nothing is", () => {
+    const named = (id: string): string => `House ${id}`;
+    expect(orderPreview(makeState(), 50, 50, "towns", undefined, named).line).toBe("No town in sight. Ringed: where it digs into House rival's land to find one.");
+    expect(orderPreview(makeState(), 50, 50, "losses", "nobody", named).line).toMatch(/House nobody has no land in sight/);
+    expect(orderPreview(makeState(), 50, 50, "stay", undefined).tiles).toEqual([]);
   });
 
   it("Inflict losses rings the House's flags first, and never another House", () => {

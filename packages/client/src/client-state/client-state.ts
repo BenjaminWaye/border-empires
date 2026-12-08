@@ -225,7 +225,8 @@ export const createInitialState = () => ({
   replayLastTickAt: 0,
   replayOwnershipByTile: new Map<string, { ownerId?: string; ownershipState?: "FRONTIER" | "SETTLED" | "BARBARIAN" }>(),
   feed: [] as FeedEntry[], onboardingHighlightTiles: [] as Array<{ x: number; y: number }>,
-  scoutFindingHighlight: undefined as ScoutFindingHighlight | undefined, orderPreview: undefined as OrderPreview | undefined,
+  scoutFindingHighlight: undefined as ScoutFindingHighlight | undefined,
+  orderPreview: undefined as OrderPreview | undefined, // rings for a flag's orders (client-muster-order-preview.ts)
   feedUnreadCount: 0,
   spawnFeedShownSeasonId: "" as string,
   feedAttentionUntil: 0,

@@ -5,7 +5,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { scanAdvanceCandidates } from "./muster-advance-scan.js";
-import { isHoldBorderFlag, orderTargetingFor } from "./muster-order-targets.js";
+import { isHoldBorderFlag, orderTargetingFor, pinOrderHouse } from "./muster-order-targets.js";
 import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
 import {
   completeAdvanceClearing,
@@ -252,5 +252,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // A rejected attack must not be retried every second now that flags tick at
   // 1s -- back off like a far target.
   if (result.accepted) markAdvanceClearing(input, originKey, playerId);
-  else input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
+  // Take towns digging for a town keeps to the House it now attacks (muster-order-targets.ts digHouse).
+  if (result.accepted && order?.digOwnerId && nearestEnemy.ownerId === order.digOwnerId) pinOrderHouse(input, originKey, order.digOwnerId);
+  if (!result.accepted) input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
 };

@@ -1,8 +1,7 @@
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
-import { advanceSupplyTradeNote } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
-import { advanceSupplyTradeWarning, confirmSupplyTradeEnd, type SupplyTradeSheet } from "./client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
+import type { SupplyTradeSheet } from "./client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import type { Tile, TileActionDef } from "./client-types.js";
 import { isMusterUnlocked } from "./client-muster-unlock/client-muster-unlock-storage.js";
 import { musterFightIsClaim, musterStatusText } from "./client-side-panel-html/client-side-panel-html.js";
@@ -10,11 +9,10 @@ import { armMusterMarchTargeting, cancelMarchAction, MARCH_CANCEL_ACTION_IDS, ty
 import { announceDiscoveryTipForState } from "./client-onboarding-ui-gate/client-onboarding-ui-overlays.js";
 import { musterFillCeiling, predictedMusterAmount } from "./client-muster-prediction/client-muster-prediction.js";
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
-import { showMusterOrdersSheet, type MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
+import type { MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
+import { openMusterOrders } from "./client-muster-orders/client-muster-orders-flow.js";
+import type { MusterOrderConfirmOptions } from "./client-muster-orders/client-muster-order-confirm.js";
 import { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
-import { sendMusterOrders } from "./client-muster-orders/client-muster-orders-send.js";
-import { housesInFlagReach } from "./client-muster-orders/client-muster-order-houses.js";
-import { ORDER_PREVIEW_AFTER_SET_MS, orderPreviewTiles, setOrderPreview } from "./client-muster-orders/client-muster-order-preview.js";
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
@@ -195,6 +193,8 @@ export type MusterTileActionDeps = {
   showStageMusterSheet?: (options: BreakPactSheetOptions) => boolean;
   /** Test seam for the Orders sheet; defaults to client-muster-orders-sheet.ts. */
   showOrdersSheet?: (options: MusterOrdersSheetOptions) => boolean;
+  /** Test seam for the Orders confirm step; defaults to client-muster-order-confirm.ts. */
+  showOrderConfirm?: (options: MusterOrderConfirmOptions) => boolean;
 };
 
 /**
@@ -228,45 +228,17 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     return true;
   }
   if (actionId === "muster_orders") {
-    const muster = tile.muster;
-    if (!muster) return true;
-    const staged = musterStagedAndCap(tile, deps.state)?.staged ?? 0;
-    const now = Date.now();
-    const siege = ownTileSiegeAt(deps.state, x, y, now);
-    const houses = housesInFlagReach(deps.state, x, y, now);
-    (deps.showOrdersSheet ?? showMusterOrdersSheet)({
-      x,
-      y,
-      mode: muster.mode,
-      status: musterFlagStatus(tile, deps.state, staged),
-      siegeReason: siege ? musterSiegeReason(siege, now) : undefined,
-      attackNote: advanceSupplyTradeNote(deps.state),
-      focus: muster.focus,
-      focusOwnerId: muster.focusOwnerId,
-      houses,
+    // The Orders sheet, then the confirm step that shows the order's effect on the map (client-muster-orders-flow.ts).
+    openMusterOrders(tile, x, y, {
+      state: deps.state,
+      sendGameMessage: deps.sendGameMessage,
+      pushFeed: deps.pushFeed,
+      status: musterFlagStatus(tile, deps.state, musterStagedAndCap(tile, deps.state)?.staged ?? 0),
       flagCap: musterStagedAndCap(tile, deps.state)?.cap,
-      spendCap: muster.spendCap,
-      commitManpower: muster.commitManpower,
-      // Ring what the picked order goes after on the map, in both renderers (client-muster-order-preview.ts).
-      onPreview: (order, houseId) => setOrderPreview(deps.state, orderPreviewTiles(deps.state, x, y, order, houseId)),
-      onConfirm: (choice) => {
-        // The sheet may have sat open while the flag was disbanded or lost: SET_MUSTER on a bare tile would
-        // stage a new flag, so act only on a flag of ours still there.
-        const current = deps.state.tiles.get(`${x},${y}`)?.muster;
-        if (!current || current.ownerId !== deps.state.me) {
-          deps.pushFeed(`The flag at (${x}, ${y}) is gone`, "combat", "warn");
-          return;
-        }
-        // Keep the rings a few seconds after the sheet closes, so the map shows what the flag will do.
-        setOrderPreview(deps.state, orderPreviewTiles(deps.state, x, y, choice.order, choice.houseId), Date.now() + ORDER_PREVIEW_AFTER_SET_MS);
-        sendMusterOrders(choice, x, y, houses, {
-          sendGameMessage: deps.sendGameMessage,
-          pushFeed: deps.pushFeed,
-          // Attacking orders end supply trades with anyone in the flag's reach: confirm that first.
-          confirmAttack: (proceed) => confirmSupplyTradeEnd(advanceSupplyTradeWarning(deps.state, x, y), "Advance", proceed, deps.showSupplyTradeSheet),
-          onAttackOrderSent: announceFirstMuster
-        });
-      }
+      onAttackOrderSent: announceFirstMuster,
+      showSupplyTradeSheet: deps.showSupplyTradeSheet,
+      showOrdersSheet: deps.showOrdersSheet,
+      showOrderConfirm: deps.showOrderConfirm
     });
     return true;
   }

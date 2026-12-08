@@ -288,7 +288,8 @@ const launchWithEffort = (
     // A fight that can fail gets a confirm with the odds and the risk: on a phone the region row's detail is
     // never seen (first-15 round 2), and a lone Insurgent camp otherwise fired with no battle preview at all.
     const confirmRisk = attackMayFail(state, enemyTiles, deps);
-    if (!(placement || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps, targetScope)) launch();
+    // The orders row alone doesn't open the sheet: a plain attack with one flag spot still fires at once.
+    if (!(placement?.sheet || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps, targetScope)) launch();
     return;
   }
   if (enemyKeys.length === 1 && eligible.length === 1) {
