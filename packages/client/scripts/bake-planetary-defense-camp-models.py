@@ -6,9 +6,11 @@
 #                                 front edge and a machine-gun checkpoint at
 #                                 the front-right corner.
 #   planetary-defense-banner.glb  a camp in a captured town or dock: only the
-#                                 force's planet-and-cog war banner, planted in
-#                                 the town square so the town still reads as a
-#                                 town (owner decision 2026-12-07).
+#                                 force's war banner, its emblem repainted as
+#                                 the Insurgents' raised fist
+#                                 (planetary_defense_banner_fist.py), so the
+#                                 town still reads as a town (owner decisions
+#                                 2026-12-07).
 #
 # Unlike the soldiers (bake_marine_surface.py), these keep Meshy's painted
 # base-colour texture: the owner chose the gritty, weathered look as a
@@ -19,6 +21,8 @@
 #   - the pillbox's barbed-wire coils came out of Meshy as solid grey tubes
 #     (a back arc and a front-left arc); they are separate loose parts and are
 #     deleted by their bounds (WIRE_BOXES, in the source model's units);
+#   - the barricade's texture is pulled to the pillbox's saturation and tint
+#     (match_tone), so its sandbags read as the same grey kit, not orange;
 #   - the banner's sandbag-and-drum base is cut away below BANNER_CUT of its
 #     height, so it can stand on a town's central square; the result is
 #     re-grounded at its lowest remaining face.
@@ -42,7 +46,11 @@ import sys
 
 import bmesh  # noqa: F401 -- registers bmesh for the edit ops below
 import bpy
+import numpy as np
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from planetary_defense_banner_fist import repaint_emblems  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 PILLBOX, BARRICADE, CHECKPOINT, BANNER, OUT_DIR = argv[:5]
@@ -148,6 +156,38 @@ def place(obj, width, height, x, y, rot_deg):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
 
+def object_images(obj):
+    images = []
+    for slot in obj.material_slots:
+        if slot.material and slot.material.node_tree:
+            images += [n.image for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
+    return images
+
+
+def match_tone(obj, reference):
+    """Pulls obj's texture to the reference's saturation and hue: Meshy
+    painted the barricade's sandbags orange-tan beside the grey pillbox."""
+    def stats(img):
+        w, h = img.size
+        px = np.array(img.pixels[:], dtype=np.float32).reshape(h * w, 4)
+        rgb = px[px[:, 3] > 0.5][:, :3]
+        hi, lo = rgb.max(1), rgb.min(1)
+        sat = np.median(np.where(hi > 0, (hi - lo) / np.maximum(hi, 1e-6), 0))
+        return px, rgb.mean(0), sat
+
+    _, ref_mean, ref_sat = stats(object_images(reference)[0])
+    for img in object_images(obj):
+        px, mean, sat = stats(img)
+        lum = px[:, :3].mean(1, keepdims=True)
+        rgb = lum + (px[:, :3] - lum) * min(1.0, ref_sat / max(sat, 1e-6))
+        new_mean = mean.mean() + (mean - mean.mean()) * min(1.0, ref_sat / max(sat, 1e-6))
+        # Same brightness, the reference's tint.
+        rgb *= (ref_mean / ref_mean.mean()) / (new_mean / new_mean.mean())
+        px[:, :3] = np.clip(rgb, 0, 1)
+        img.pixels[:] = px.ravel()
+        img.update()
+
+
 def shrink_textures():
     for img in bpy.data.images:
         if img.size[0] > TEXTURE_PX:
@@ -172,18 +212,23 @@ def export(path):
 # --- Camp: pillbox (wire removed) + barricade + checkpoint. ---
 reset()
 sources = {"pillbox": PILLBOX, "barricade": BARRICADE, "checkpoint": CHECKPOINT}
+parts = {}
 for name, width, height, x, y, rot in CAMP_LAYOUT:
     obj = import_meshes(sources[name])
     if name == "pillbox":
         obj = remove_wire(obj)
     obj.name = name
     place(obj, width, height, x, y, rot)
+    parts[name] = obj
+match_tone(parts["barricade"], parts["pillbox"])
 export(os.path.join(OUT_DIR, "planetary-defense-camp.glb"))
 
 # --- Banner: base cut away, normalised to height 1 (the overlay scales it). ---
 reset()
 banner = import_meshes(BANNER)
 banner.name = "banner"
+for img in bpy.data.images:
+    repaint_emblems(img)
 cut_below(banner, BANNER_CUT)
 place(banner, None, 1.0, 0.0, 0.0, 0.0)
 export(os.path.join(OUT_DIR, "planetary-defense-banner.glb"))

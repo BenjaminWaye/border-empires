@@ -42,7 +42,7 @@ export const renderSectorMapJoin = (input: SectorMapJoinInput): void => {
     canFund: input.canFund,
     fundProminent: !anySectorOpen(rows) || state.joinSeasonWaiting
   };
-  overlayEl.innerHTML = `${BACKDROP_HTML}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(overlayEl, rows), boxPx: sectorMapBoxPxFor(overlayEl), marginPercent: sectorMapMarginFor(overlayEl) })}`;
+  overlayEl.innerHTML = `${BACKDROP_HTML}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(overlayEl, rows, input.canFund), boxPx: sectorMapBoxPxFor(overlayEl), marginPercent: sectorMapMarginFor(overlayEl) })}`;
   bindSectorMap(overlayEl, {
     layer,
     onSelect: (key) => {

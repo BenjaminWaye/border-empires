@@ -99,7 +99,12 @@ site left" / "Full: every House place is taken"), matching the list today.
 
 Decided (Q1): show the map whenever the player can choose between two or
 more sectors, and never otherwise. With one, the player goes straight into
-that sector as today.
+that sector as today. **Changed 2026-12-07 (owner):** in a running game only
+Dukes reach the map, by zooming out of Space View (§6.1), and there it opens
+with one sector too, since the grey stars are then the choice. The join card
+still follows Q1 as first written, and offers funding only once the public
+sector is full, waiting or not; before that, a player without a Planet reaches
+another sector only through an invite link from a backer.
 
 ### 3.4 Space and the galaxy's stars (owner direction, 2026-12-04)
 
@@ -253,11 +258,14 @@ copy of the warning text and of the land logic.
 
 ### 6.1 Entry point
 
-- One HUD entry, **Sectors**, in the settings hub where "My sectors" is now
-  (it replaces that list). Shown only when §3.3 shows the map.
+- **Space View zoomed out** (owner, 2026-12-07; replaces the settings hub's
+  **Sectors** button). Zooming out of Space View's 3D view reveals the
+  strategic map; zooming out again from its widest opens the Sector Map
+  (`client-sector-map-entry.ts`), and closing it returns to Space View. Space
+  View is for Dukes, so only they switch or fund in game. "My sectors"
+  (invites, funding bars, entering) is reached from the map's header.
 - On the map, the current sector is marked; tapping another opens its card
   with **Land here** or **Return**.
-- Dukes also reach it from Space View in phase 4.
 
 No other buttons are added to the game HUD: switching is rare, and HUD space
 is for the contest (GDD §3).
@@ -550,7 +558,7 @@ All answered 2026-11-28: Q1–Q7 as recommended, Q8 as stated.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Show the map only when a player can choose between two or more sectors? | Yes. With one sector, keep the join card and waiting screen as PR 3055 ships them. |
+| Q1 | Show the map only when a player can choose between two or more sectors? | Yes. With one sector, keep the join card and waiting screen as PR 3055 ships them. Amended 2026-12-07 (owner): in game only Dukes reach the map, from Space View zoomed out, where it shows with one sector too; the join card offers funding only once the public sector is full (§3.3, §6.1). |
 | Q2 | Does the sector card on the map count as "the join screen is always shown", so landing on another server needs no second click? | Yes: it carries the same day, landing manpower and difficulty warning. |
 | Q3 | May one account hold Houses in several sectors at once? | Yes, as the servers allow today. A one-House rule needs a new cross-server check and blocks friends playing a hosted sector alongside the public one. |
 | Q4 | Build **Leave this sector** (remove the House in its first 24 hours, no rating hit)? | Not for the first version. Revisit if players complain about a wrong pick or abandoned Houses fill the public cap. |
