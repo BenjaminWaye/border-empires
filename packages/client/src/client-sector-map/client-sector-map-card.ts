@@ -49,7 +49,8 @@ const goButtonHtml = (row: SectorListRow, intentAttrs: string, label: string): s
 };
 
 const actionButtonHtml = (row: SectorListRow, facts: LateJoinFacts | undefined): string => {
-  if (row.here) return "";
+  // In game (the join card has its own card for this page's sector): back into the contest.
+  if (row.here) return `<button type="button" class="panel-btn season-lobby-lets-go-btn" data-sector-map-close>Return</button>`;
   if (row.full) return `<button type="button" class="panel-btn" disabled>Full</button>`;
   if (!canLandOnArrival(row, facts)) return goButtonHtml(row, "", "Go there");
   const target = row.action === "public" ? "public" : `hosted:${row.sectorId ?? ""}`;
