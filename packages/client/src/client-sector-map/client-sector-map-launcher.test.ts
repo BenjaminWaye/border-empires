@@ -4,7 +4,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStrategicMapController } from "../client-space-view/client-strategic-map/client-strategic-map-controller.js";
 import { LEAVE_QUIET_MS } from "../client-space-view/client-strategic-map/client-strategic-map-gestures.js";
-import { registerSectorMapOpener } from "./client-sector-map-entry.js";
+import { buildSectorListRows } from "../client-sector-list/client-sector-list.js";
+import { openSectorMap, registerSectorMapOpener } from "./client-sector-map-entry.js";
+import { SECTOR_MAP_START_ZOOM, sectorMapStartView, sectorPoints } from "./client-sector-map-layer.js";
+import { clampView } from "./client-sector-map-clusters.js";
+import { mountSectorMapOverlay } from "./client-sector-map-overlay.js";
 import { mountSectorMapLauncher, sectorMapLauncherShown } from "./client-sector-map-launcher.js";
 
 afterEach(() => {
@@ -78,5 +82,32 @@ describe("Space View's zoom-out hint", () => {
     map.show();
     expect(hint().hidden).toBe(true);
     map.dispose();
+  });
+});
+
+describe("The Sector Map opened in game", () => {
+  const rows = () => buildSectorListRows({
+    publicBoard: { status: "active", houses: 3, maxHouses: 40, full: false, noLandingSite: false },
+    hostedSectors: [{ sectorId: "s-far", state: "open", title: "Far" }, { sectorId: "s-near", state: "open", title: "Near" }]
+  });
+
+  it("starts centred on this page's sector, with the others still in view", () => {
+    const points = sectorPoints(rows());
+    const here = points.find((point) => point.key === "public")!;
+    const view = sectorMapStartView(rows(), false, true);
+    expect(view).toEqual(clampView({ ...view, x: here.x, y: here.y }));
+    expect(view.zoom).toBeLessThanOrEqual(SECTOR_MAP_START_ZOOM);
+    // The join card's map is unchanged: framed around all of the player's sectors.
+    expect(sectorMapStartView(rows())).not.toEqual(view);
+  });
+
+  it("shows this page's sector with Return, which closes the map back into the game", async () => {
+    const onClose = vi.fn();
+    mountSectorMapOverlay({ loadRows: async () => rows(), openHostedList: vi.fn(), canFund: () => false, storage: window.sessionStorage });
+    openSectorMap(onClose);
+    await vi.waitFor(() => expect(document.querySelector('[data-sector-card="public"] [data-sector-map-close]')).not.toBeNull());
+    document.querySelector<HTMLElement>('[data-sector-card="public"] [data-sector-map-close]')!.click();
+    expect(document.getElementById("sector-map-overlay")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

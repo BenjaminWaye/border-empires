@@ -269,6 +269,10 @@ copy of the warning text and of the land logic.
   who is in a running hosted sector as well as the public one: it sits in
   Space View's launcher spot and opens the Sector Map, so they can switch
   between their sectors (`client-sector-map-launcher.ts`). Dukes never see it.
+- Opened in game, the map starts centred on the player's current sector,
+  zoomed out just enough to keep their other sectors and Fund in view, and
+  that sector's card offers **Return**, which closes the map back into the
+  game (owner, 2026-12-08).
 - On the map, the current sector is marked; tapping another opens its card
   with **Land here** or **Return**.
 

@@ -81,7 +81,7 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     const layer = { rows, selectedKey: star !== undefined ? selectedKey : selected?.key ?? "", canFund, fundProminent: !rows.some((row) => !row.here && !row.full) };
     const hereKey = rows.find((row) => row.here)?.key ?? "";
     const cardHtml = star !== undefined ? unclaimedStarCardHtml(star, hereKey) : selected ? sectorCardHtml(selected, now()) : "";
-    el.innerHTML = `${headerHtml()}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(el, rows, canFund), boxPx: sectorMapBoxPxFor(el), marginPercent: sectorMapMarginFor(el) })}`;
+    el.innerHTML = `${headerHtml()}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(el, rows, canFund, true), boxPx: sectorMapBoxPxFor(el), marginPercent: sectorMapMarginFor(el) })}`;
     bindSectorMap(el, { layer, onSelect: (key) => { selectedKey = key; render(); }, storage: deps.storage ?? safeSessionStorage(), now });
   };
 
