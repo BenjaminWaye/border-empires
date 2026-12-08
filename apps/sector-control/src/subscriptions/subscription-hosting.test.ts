@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { account, CONSENT, createHostingHarness, DAY } from "../hosting-test-support.js";
+import { createHostingService } from "../hosting-service/hosting-service.js";
 
 const STANDARD = { mapStyle: "continents", mapSize: "standard" } as const;
 
@@ -104,6 +105,20 @@ describe("hosting with subscriptions", () => {
     expect(await h.service.issueTicket(account("walker"), closed)).toMatchObject({ ok: false, code: "NOT_MEMBER" });
   });
 
+  it("makes nobody a member when their ticket cannot be signed", async () => {
+    const { h, host } = await harness();
+    h.subscribe("host");
+    const open = await host("host", "open");
+    h.subscribe("walker");
+    const failingSigner = createHostingService({
+      store: h.store, payment: h.payment, alert: () => undefined, config: h.config, now: () => h.clock.now, newId: (length) => "x".repeat(length),
+      subscriptions: h.subscriptions.gate, signTicket: async () => { throw new Error("signing key unavailable"); }
+    });
+    await expect(failingSigner.issueTicket(account("walker"), open)).rejects.toThrow("signing key unavailable");
+    expect(h.store.getMember(open, "walker")).toBeUndefined();
+    expect(h.store.countMembers(open)).toBe(1);
+  });
+
   it("makes an open sector's server ask for tickets, so everyone in it must subscribe", async () => {
     const { h, host } = await harness();
     h.subscribe("host");
@@ -177,6 +192,46 @@ describe("five players in three days", () => {
     off.clock.now += 4 * DAY;
     await off.reconciler.runOnce();
     expect(off.store.getSector(sectorId)?.state).toBe("open");
+  });
+
+  it("emails members only once the server is deleted, and only once", async () => {
+    const { h, host } = await harness();
+    h.subscribe("host");
+    const sectorId = await host("host", "open");
+    h.clock.now += 3 * DAY;
+    h.servers.failDeletes = true;
+    await h.reconciler.runOnce();
+    await h.reconciler.runOnce();
+    expect(h.store.getSector(sectorId)?.state).toBe("open");
+    const notices = () => h.mail.sent.filter((m) => m.subject.includes("not enough players"));
+    expect(notices()).toEqual([]);
+    expect(h.alerts.map((alert) => alert.kind)).not.toContain("sector_closed_underfilled");
+    h.servers.failDeletes = false;
+    await h.reconciler.runOnce();
+    await h.reconciler.runOnce();
+    expect(h.store.getSector(sectorId)?.state).toBe("deleted");
+    expect(notices().map((m) => m.to)).toEqual(["host@example.test"]);
+  });
+
+  it("does not close a sector whose contest has ended, but does close an unreachable one", async () => {
+    const { h, host } = await harness();
+    h.subscribe("a");
+    h.subscribe("b");
+    const ended = await host("a");
+    const quiet = await host("b");
+    h.clock.now += 3 * DAY;
+    h.servers.ended.add(`${ended}.sectors.invalid`);
+    await h.reconciler.runOnce();
+    expect(h.store.getSector(ended)?.state).toBe("ended");
+    expect(h.store.getSector(quiet)?.state).toBe("deleted");
+
+    const { h: down, host: hostDown } = await harness();
+    down.subscribe("c");
+    const sectorId = await hostDown("c");
+    down.clock.now += 3 * DAY;
+    down.servers.failStatus = true;
+    await down.reconciler.runOnce();
+    expect(down.store.getSector(sectorId)?.state).toBe("deleted");
   });
 
   it("uses the configured period and player count", async () => {

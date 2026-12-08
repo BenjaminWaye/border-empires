@@ -67,7 +67,17 @@ export type SectorRecord = {
    * live or ended (a won world keeps its star); released when it is cancelled, refunded or deleted.
    */
   starIndex?: number;
+  /**
+   * "subscription": hosted under a subscription (docs/hosting-subscriptions-plan.md), set when the
+   * sector is made and never changed. Only these sectors follow the subscription rules (five players
+   * in three days, entry for subscribers only, a ticket-only server, no refund). Absent: made before
+   * subscriptions were switched on, so it keeps the rules it was bought under.
+   */
+  billing?: "subscription";
 };
+
+/** True for a sector hosted under a subscription (SectorRecord.billing), whatever the current config says. */
+export const isSubscriptionSector = (sector: Pick<SectorRecord, "billing">): boolean => sector.billing === "subscription";
 
 /** States in which a sector holds its galaxy star. */
 export const STAR_HOLDING_SECTOR_STATES: readonly SectorState[] = [...LIVE_SECTOR_STATES, "ended"];

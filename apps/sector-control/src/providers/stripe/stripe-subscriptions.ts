@@ -7,7 +7,7 @@
 // subscription event names its account even if it arrives before the
 // completed checkout.
 import type { SubscriptionEvent } from "../../subscriptions/subscription-service.js";
-import type { SubscriptionProvider } from "../providers.js";
+import type { SubscriptionProvider, SubscriptionState } from "../providers.js";
 import type { StripeApi } from "./stripe-api.js";
 
 export type StripeSubscriptionConfig = {
@@ -20,9 +20,6 @@ export type StripeSubscriptionConfig = {
 /** Shown above the Subscribe button (plan §3.1 default: the service starts at once). */
 export const SUBSCRIPTION_CHECKOUT_TEXT =
   "USD 10 a month, renewed each month until you cancel. Hosting starts as soon as you subscribe: you asked us to start it during the 14-day withdrawal period. Cancel any time from My sectors; it stays active until the end of the month paid for. See the Terms of Sale.";
-
-/** Repeats within this window get the same Checkout Session back (a double press of Subscribe). */
-const CHECKOUT_IDEMPOTENCY_WINDOW_MS = 10 * 60_000;
 
 export const createStripeSubscriptionProvider = (api: StripeApi, config: StripeSubscriptionConfig): SubscriptionProvider => {
   const origin = config.returnOrigin.replace(/\/+$/, "");
@@ -41,11 +38,14 @@ export const createStripeSubscriptionProvider = (api: StripeApi, config: StripeS
         "custom_text[submit][message]": SUBSCRIPTION_CHECKOUT_TEXT,
         success_url: `${origin}/?hosted=subscribed`,
         cancel_url: `${origin}/?hosted=subscription-cancelled`,
+        // Stripe needs at least 30 minutes; the hosting service refuses another checkout until then (subscription-service.ts).
+        expires_at: String(Math.ceil(input.expiresAt / 1000)),
         // An earlier subscriber keeps their customer (and card); a new one is created from the email.
         ...(input.customerId ? { customer: input.customerId } : input.email ? { customer_email: input.email } : {})
       };
-      const bucket = Math.floor(input.now / CHECKOUT_IDEMPOTENCY_WINDOW_MS);
-      const session = await api.post("/checkout/sessions", params, `subscription-checkout-${input.accountUid}-${bucket}`);
+      // One key per checkout started: a retry of the same request (lost response) gets the same session back. A
+      // second press of Subscribe never gets here, since the service refuses another checkout while one may be open.
+      const session = await api.post("/checkout/sessions", params, `subscription-checkout-${input.accountUid}-${input.now}`);
       if (typeof session.url !== "string") throw new Error("Stripe returned a Checkout Session without a url");
       return { checkoutUrl: session.url };
     },
@@ -54,6 +54,12 @@ export const createStripeSubscriptionProvider = (api: StripeApi, config: StripeS
       const session = await api.post("/billing_portal/sessions", { customer: input.customerId, return_url: `${origin}/?hosted=subscription` });
       if (typeof session.url !== "string") throw new Error("Stripe returned a portal session without a url");
       return { portalUrl: session.url };
+    },
+
+    async getSubscription(subscriptionId) {
+      const state = subscriptionStateOf(await api.get(`/subscriptions/${encodeURIComponent(subscriptionId)}`));
+      if (!state) throw new Error(`Stripe returned subscription ${subscriptionId} without an id, customer or status`);
+      return state;
     }
   };
 };
@@ -72,6 +78,23 @@ const periodEnd = (subscription: Record<string, unknown>): number | undefined =>
   return ends.length > 0 ? Math.max(...ends) : undefined;
 };
 
+/** The subscription object Stripe sends in an event or answers to GET /v1/subscriptions/{id}. */
+const subscriptionStateOf = (object: Record<string, unknown>): SubscriptionState | undefined => {
+  const subscriptionId = text(object.id);
+  const customerId = idOf(object.customer);
+  const status = text(object.status);
+  if (!subscriptionId || !customerId || !status) return undefined;
+  const accountUid = text(((object.metadata ?? {}) as Record<string, unknown>).accountUid);
+  const currentPeriodEnd = periodEnd(object);
+  const cancelAt = seconds(object.cancel_at);
+  return {
+    subscriptionId, customerId, status, cancelAtPeriodEnd: object.cancel_at_period_end === true,
+    ...(accountUid ? { accountUid } : {}),
+    ...(currentPeriodEnd !== undefined ? { currentPeriodEnd } : {}),
+    ...(cancelAt !== undefined ? { cancelAt } : {})
+  };
+};
+
 /** True for the events this module reads; stripe-webhook.ts hands them over before anything else. */
 export const isStripeSubscriptionEvent = (type: unknown, object: Record<string, unknown>): boolean =>
   String(type).startsWith("customer.subscription.") || (String(type).startsWith("checkout.session.") && object.mode === "subscription");
@@ -86,22 +109,13 @@ export const parseStripeSubscriptionEvent = (eventId: string, type: unknown, obj
     return { eventId, kind: "subscription_checkout_completed", accountUid, customerId, ...(subscriptionId ? { subscriptionId } : {}) };
   }
   if (type === "customer.subscription.created" || type === "customer.subscription.updated" || type === "customer.subscription.deleted") {
-    const subscriptionId = text(object.id);
-    const customerId = idOf(object.customer);
-    const status = text(object.status);
+    const state = subscriptionStateOf(object);
     const eventAt = seconds(createdSeconds);
-    if (!subscriptionId || !customerId || !status || eventAt === undefined) return "ignored";
-    const accountUid = text(metadata.accountUid);
-    const currentPeriodEnd = periodEnd(object);
-    const cancelAt = seconds(object.cancel_at);
+    if (!state || eventAt === undefined) return "ignored";
     return {
-      eventId, kind: "subscription_changed", customerId, subscriptionId,
+      eventId, kind: "subscription_changed", ...state, eventAt,
       // A deleted subscription has ended, whatever status it last had.
-      status: type === "customer.subscription.deleted" ? "canceled" : status,
-      cancelAtPeriodEnd: object.cancel_at_period_end === true, eventAt,
-      ...(accountUid ? { accountUid } : {}),
-      ...(currentPeriodEnd !== undefined ? { currentPeriodEnd } : {}),
-      ...(cancelAt !== undefined ? { cancelAt } : {})
+      ...(type === "customer.subscription.deleted" ? { status: "canceled" } : {})
     };
   }
   // Other subscription-mode session events (expired, async payment): the subscription events say what matters.

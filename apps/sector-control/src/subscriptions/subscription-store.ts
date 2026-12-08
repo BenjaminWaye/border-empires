@@ -9,6 +9,14 @@ import type { ConsentRecord } from "../hosting-store/hosting-store.js";
 /** Provider statuses that count as paid up, while the paid period lasts. */
 export const ACTIVE_SUBSCRIPTION_STATUSES = ["active", "trialing"] as const;
 
+/**
+ * Statuses after which the account may start a new subscription: the provider's
+ * terminal ones, and "none" (a row that only holds consent). Any other status
+ * (active, trialing, past_due, unpaid, incomplete, paused) is a subscription
+ * that exists or is being set up, and a second checkout would make a second one.
+ */
+export const RESUBSCRIBABLE_STATUSES = ["none", "canceled", "incomplete_expired"] as const;
+
 export type SubscriptionRecord = {
   accountUid: string;
   /** The provider's customer, once checkout has completed (needed for the billing portal). */
@@ -26,6 +34,8 @@ export type SubscriptionRecord = {
   lastEventAt?: number;
   /** What the subscriber agreed to when they last started a checkout. */
   consent?: ConsentRecord;
+  /** When the last checkout was started, ms: another is refused while it may still be completed (subscription-service.ts). */
+  checkoutStartedAt?: number;
   updatedAt: number;
 };
 
@@ -38,7 +48,14 @@ export type SubscriptionChange = {
   currentPeriodEnd?: number;
   cancelAtPeriodEnd: boolean;
   cancelAt?: number;
+  /** When this state was true, ms: an event's creation time, or when the state was fetched from the provider. */
   eventAt: number;
+  /**
+   * True when the state was fetched from the provider (its current state), so it is applied unless an
+   * earlier-started fetch or a later event got there first. Event data alone needs a strictly later
+   * time: two events in the same second (created, then updated) cannot be ordered by time.
+   */
+  fetched?: boolean;
 };
 
 export interface SubscriptionStore {
@@ -48,9 +65,11 @@ export interface SubscriptionStore {
   recordConsent(accountUid: string, consent: ConsentRecord, now: number): void;
   /** Ties the provider's customer (and subscription, if known) to the account. Leaves the status alone. */
   linkCustomer(accountUid: string, customerId: string, subscriptionId: string | undefined, now: number): void;
+  /** Records when a checkout was started (undefined clears it, when starting failed). Creates the row if needed. */
+  setCheckoutStartedAt(accountUid: string, startedAt: number | undefined, now: number): void;
   /**
    * Applies a reported state. Returns false, changing nothing, when it is older
-   * than the last one applied, or when it is the end of another subscription
+   * than the last one applied (or as old, for event data: SubscriptionChange.fetched), or when it is the end of another subscription
    * than the one the account holds now.
    */
   applyChange(change: SubscriptionChange, now: number): boolean;
@@ -76,11 +95,12 @@ type Row = {
   consent_at: number | null;
   consent_terms_version: string | null;
   consent_text: string | null;
+  checkout_started_at: number | null;
   updated_at: number;
 };
 
 const COLUMNS =
-  "account_uid, customer_id, subscription_id, status, current_period_end, cancel_at_period_end, cancel_at, last_event_at, consent_at, consent_terms_version, consent_text, updated_at";
+  "account_uid, customer_id, subscription_id, status, current_period_end, cancel_at_period_end, cancel_at, last_event_at, consent_at, consent_terms_version, consent_text, checkout_started_at, updated_at";
 
 const ACTIVE_SQL = `status IN (${ACTIVE_SUBSCRIPTION_STATUSES.map((status) => `'${status}'`).join(", ")}) AND (current_period_end IS NULL OR current_period_end > ?)`;
 
@@ -96,6 +116,7 @@ const fromRow = (row: Row): SubscriptionRecord => ({
   ...(row.consent_at !== null && row.consent_terms_version !== null && row.consent_text !== null
     ? { consent: { at: row.consent_at, termsVersion: row.consent_terms_version, text: row.consent_text } }
     : {}),
+  ...(row.checkout_started_at !== null ? { checkoutStartedAt: row.checkout_started_at } : {}),
   updatedAt: row.updated_at
 });
 
@@ -116,10 +137,14 @@ export class SqliteSubscriptionStore implements SubscriptionStore {
         consent_at INTEGER,
         consent_terms_version TEXT,
         consent_text TEXT,
+        checkout_started_at INTEGER,
         updated_at INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS hosting_subscriptions_customer_idx ON hosting_subscriptions (customer_id);
     `);
+    // Added after the table was first made; added in place to an existing database.
+    const columns = (this.db.prepare("PRAGMA table_info(hosting_subscriptions)").all() as Array<{ name: string }>).map((info) => info.name);
+    if (!columns.includes("checkout_started_at")) this.db.exec("ALTER TABLE hosting_subscriptions ADD COLUMN checkout_started_at INTEGER");
   }
 
   get(accountUid: string): SubscriptionRecord | undefined {
@@ -150,9 +175,15 @@ export class SqliteSubscriptionStore implements SubscriptionStore {
       .run(customerId, subscriptionId ?? null, now, accountUid);
   }
 
+  setCheckoutStartedAt(accountUid: string, startedAt: number | undefined, now: number): void {
+    this.ensureRow(accountUid, now);
+    this.db.prepare(`UPDATE hosting_subscriptions SET checkout_started_at = ?, updated_at = ? WHERE account_uid = ?`).run(startedAt ?? null, now, accountUid);
+  }
+
   applyChange(change: SubscriptionChange, now: number): boolean {
     const existing = this.get(change.accountUid);
-    if (existing?.subscriptionId === change.subscriptionId && existing.lastEventAt !== undefined && change.eventAt < existing.lastEventAt) return false;
+    const last = existing?.subscriptionId === change.subscriptionId ? existing.lastEventAt : undefined;
+    if (last !== undefined && (change.fetched === true ? change.eventAt < last : change.eventAt <= last)) return false;
     // The end of an earlier subscription must not cancel the one the account holds now.
     if (existing?.subscriptionId !== undefined && existing.subscriptionId !== change.subscriptionId && isActiveSubscription(existing, now) && !isActiveSubscription(change, now)) {
       return false;

@@ -7,8 +7,8 @@ import type { HostingConfig } from "../hosting-service/hosting-config.js";
 import { consentRecord } from "../hosting-service/hosting-consent.js";
 import { PURCHASES_PAUSED_MESSAGE } from "../hosting-service/hosting-disputes.js";
 import type { HostingStore } from "../hosting-store/hosting-store.js";
-import type { HostingAlert, SubscriptionProvider } from "../providers/providers.js";
-import { isActiveSubscription, type SubscriptionRecord, type SubscriptionStore } from "./subscription-store.js";
+import type { HostingAlert, SubscriptionProvider, SubscriptionState } from "../providers/providers.js";
+import { isActiveSubscription, RESUBSCRIBABLE_STATUSES, type SubscriptionRecord, type SubscriptionStore } from "./subscription-store.js";
 
 /**
  * What the payment webhook reports about subscriptions. A completed checkout
@@ -44,6 +44,21 @@ export type SubscriptionServiceDeps = {
 
 export const SUBSCRIPTION_REQUIRED_MESSAGE = "Subscribe to host or play in hosted sectors.";
 export const HOSTING_FULL_MESSAGE = "Every hosting slot is in use. Try again later.";
+export const ALREADY_SUBSCRIBED_MESSAGE = "Your subscription is already set up or being set up. Manage it from My sectors.";
+
+/**
+ * How long a started checkout can be completed: the provider's checkout expires
+ * then (Stripe's shortest is 30 minutes, so a minute is added for the clock),
+ * and until then no second checkout is started, which would make a second
+ * subscription.
+ */
+export const SUBSCRIPTION_CHECKOUT_WINDOW_MS = 31 * 60_000;
+
+/** True while the account holds a subscription, or one is being set up, or a checkout may still be completed. */
+const subscriptionUnderway = (record: SubscriptionRecord | undefined, now: number): boolean =>
+  record !== undefined &&
+  (!(RESUBSCRIBABLE_STATUSES as readonly string[]).includes(record.status) ||
+    (record.checkoutStartedAt !== undefined && now - record.checkoutStartedAt < SUBSCRIPTION_CHECKOUT_WINDOW_MS));
 
 const fail = <C extends string>(code: C, message: string): { ok: false; code: C; message: string } => ({ ok: false, code, message });
 
@@ -63,6 +78,16 @@ export const createSubscriptionService = (deps: SubscriptionServiceDeps) => {
     return counts.creating + counts.open;
   };
   const hostingFull = (now: number): boolean => liveServers() >= subscriptions.countActive(now);
+
+  /** The provider's current state of a subscription, or undefined when it cannot be read (the event's own data is used then). */
+  const fetchSubscription = async (subscriptionId: string): Promise<SubscriptionState | undefined> => {
+    if (!deps.provider) return undefined;
+    try {
+      return await deps.provider.getSubscription(subscriptionId);
+    } catch {
+      return undefined;
+    }
+  };
 
   const gate: SubscriptionGate = {
     isActive: (accountUid) => subscriptions.isActive(accountUid, deps.now()),
@@ -88,18 +113,22 @@ export const createSubscriptionService = (deps: SubscriptionServiceDeps) => {
       const agreed = consentRecord(consent, now);
       if (!agreed.ok) return fail(agreed.code, agreed.message);
       const existing = subscriptions.get(account.uid);
-      if (isActiveSubscription(existing, now)) return fail("ALREADY_SUBSCRIBED", "You already have an active subscription. Manage it from My sectors.");
+      if (subscriptionUnderway(existing, now)) return fail("ALREADY_SUBSCRIBED", ALREADY_SUBSCRIBED_MESSAGE);
       if (!deps.provider) return fail("PAYMENT_UNAVAILABLE", "Subscribing is not available right now. Nothing was charged.");
       subscriptions.recordConsent(account.uid, agreed.record, now);
+      // Claimed before the provider is asked, so a second press arriving meanwhile is refused.
+      subscriptions.setCheckoutStartedAt(account.uid, now, now);
       try {
         const { checkoutUrl } = await deps.provider.createSubscriptionCheckout({
-          accountUid: account.uid, now,
+          accountUid: account.uid, now, expiresAt: now + SUBSCRIPTION_CHECKOUT_WINDOW_MS,
           ...(account.email ? { email: account.email } : {}),
           ...(existing?.customerId ? { customerId: existing.customerId } : {})
         });
         deps.rememberAddress?.(account);
         return { ok: true, checkoutUrl };
       } catch {
+        // No checkout exists, so nothing can be completed: the next press may start one.
+        subscriptions.setCheckoutStartedAt(account.uid, existing?.checkoutStartedAt, deps.now());
         return fail("PAYMENT_UNAVAILABLE", "Payment could not be started. Nothing was charged; please try again.");
       }
     },
@@ -117,27 +146,39 @@ export const createSubscriptionService = (deps: SubscriptionServiceDeps) => {
       }
     },
 
-    /** Applies a verified event. A repeat changes nothing; an older state never overwrites a newer one (subscription-store.ts). */
+    /**
+     * Applies a verified event. A repeat changes nothing. A change is not
+     * taken from the event: events arrive out of order, and created and
+     * updated often carry the same second, so the subscription's current
+     * state is fetched from the provider and stored. If that fails, the
+     * event's own state is stored only when strictly newer than the last
+     * (subscription-store.ts).
+     */
     async handleEvent(event: SubscriptionEvent): Promise<{ applied: boolean }> {
-      const now = deps.now();
       if (store.hasPaymentEvent(event.eventId)) return { applied: false };
       let applied = false;
       if (event.kind === "subscription_checkout_completed") {
-        subscriptions.linkCustomer(event.accountUid, event.customerId, event.subscriptionId, now);
+        subscriptions.linkCustomer(event.accountUid, event.customerId, event.subscriptionId, deps.now());
         applied = true;
       } else {
+        // Taken before the fetch, so a fetch started earlier never overwrites one started later.
+        const fetchedAt = deps.now();
+        const current = await fetchSubscription(event.subscriptionId);
+        const state: SubscriptionState = current ?? event;
         // Our checkout puts the account on the subscription; the customer is the fallback.
-        const accountUid = event.accountUid ?? subscriptions.findByCustomer(event.customerId)?.accountUid;
+        const accountUid = event.accountUid ?? state.accountUid ?? subscriptions.findByCustomer(state.customerId)?.accountUid;
         if (accountUid) {
           applied = subscriptions.applyChange({
-            accountUid, customerId: event.customerId, subscriptionId: event.subscriptionId, status: event.status, cancelAtPeriodEnd: event.cancelAtPeriodEnd, eventAt: event.eventAt,
-            ...(event.currentPeriodEnd !== undefined ? { currentPeriodEnd: event.currentPeriodEnd } : {}),
-            ...(event.cancelAt !== undefined ? { cancelAt: event.cancelAt } : {})
-          }, now);
+            accountUid, customerId: state.customerId, subscriptionId: state.subscriptionId, status: state.status, cancelAtPeriodEnd: state.cancelAtPeriodEnd,
+            ...(current ? { eventAt: Math.max(fetchedAt, event.eventAt), fetched: true } : { eventAt: event.eventAt }),
+            ...(state.currentPeriodEnd !== undefined ? { currentPeriodEnd: state.currentPeriodEnd } : {}),
+            ...(state.cancelAt !== undefined ? { cancelAt: state.cancelAt } : {})
+          }, deps.now());
         } else {
-          deps.alert("subscription_event_unmatched", { subscriptionId: event.subscriptionId, status: event.status });
+          deps.alert("subscription_event_unmatched", { subscriptionId: event.subscriptionId, status: state.status });
         }
       }
+      const now = deps.now();
       store.recordPaymentEvent(event.eventId, now);
       return { applied };
     }

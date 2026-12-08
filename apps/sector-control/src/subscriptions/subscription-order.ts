@@ -15,7 +15,9 @@ const fail = (code: HostingErrorCode, message: string): Fail => ({ ok: false, co
 /**
  * No awaits between the slot count and the insert, so two hosts cannot both
  * take the last slot. The sector carries no payment and no consent: there was
- * no purchase, so no order confirmation or withdrawal applies to it.
+ * no purchase, so no order confirmation or withdrawal applies to it. It is
+ * marked `billing: "subscription"`, which is what puts it under the
+ * subscription rules (SectorRecord.billing), not the config of the day.
  */
 export const createSubscriptionOrder = (
   deps: { store: HostingStore; gate: SubscriptionGate | undefined; now: () => number; newId: (length: number) => string },
@@ -35,7 +37,7 @@ export const createSubscriptionOrder = (
   if (star === undefined) return fail("STAR_TAKEN", STAR_TAKEN_MESSAGE);
   store.insertSector({
     sectorId, hostUid: accountUid, options, state: "creating", amountCents: 0, currency: "usd",
-    createdAt: now, updatedAt: now, paidAt: now, createAttempts: 0,
+    createdAt: now, updatedAt: now, paidAt: now, createAttempts: 0, billing: "subscription",
     ...(visibility === "open" ? { visibility: "open" as const } : {}),
     starIndex: star
   });

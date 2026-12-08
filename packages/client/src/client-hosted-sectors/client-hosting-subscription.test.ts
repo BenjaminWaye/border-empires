@@ -95,6 +95,18 @@ describe("My sectors with subscriptions", () => {
     expect(document.querySelector(".hosted-sector-notice")?.textContent).toContain("5 players");
   });
 
+  it("offers no hosting, and no old payment form, when the subscription cannot be read", async () => {
+    const h = makeDeps({ enabled: true, active: true, hostingFull: false });
+    h.api.getSubscription.mockImplementation(async () => ({ ok: false, code: "NETWORK", message: "offline" }));
+    const panel = createHostedSectorsPanel(h.deps);
+    await panel.openList();
+    expect(document.querySelector("[data-hosted-sector-host]")).toBeNull();
+    expect(document.body.textContent).toContain("Couldn't load your subscription");
+    await panel.openHostForm(412);
+    await flush();
+    expect(document.querySelector("[data-hosted-sector-form]")).toBeNull();
+  });
+
   it("does not offer hosting while every slot is in use", async () => {
     const h = makeDeps({ enabled: true, active: true, hostingFull: true });
     await createHostedSectorsPanel(h.deps).openList();
@@ -135,6 +147,13 @@ describe("Landing in an open sector under subscriptions", () => {
     expect(ticket).toHaveBeenCalledWith("open-1");
     // Refused: "My sectors" says why, with Subscribe.
     await vi.waitFor(() => expect(document.querySelector(".hosted-sector-notice")?.textContent).toContain("Subscribe to play"));
+  });
+
+  it("lands directly in an open sector hosted before subscriptions, whose server takes no ticket", async () => {
+    const h = makeDeps({ enabled: true, active: true, hostingFull: false });
+    h.deps.api.issueTicket = vi.fn(async (_sectorId: string) => ({ ok: false as const, code: "NOT_MEMBER", message: "You are not a member of this sector." }));
+    expect(await createHostedSectorsPanel(h.deps).enterOpenSector("legacy-1")).toBe(false);
+    expect(document.querySelector(".hosted-sector-notice")).toBeNull();
   });
 
   it("leaves landing to the sector's server while subscriptions are off", async () => {

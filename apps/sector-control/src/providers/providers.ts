@@ -42,14 +42,31 @@ export interface PaymentProvider {
 /**
  * Hosting subscriptions (docs/hosting-subscriptions-plan.md): a monthly
  * subscription bought in the provider's checkout and managed in its customer
- * portal. Their state arrives by webhook (SubscriptionEvent).
+ * portal. A webhook says that a subscription changed; its current state is
+ * then fetched (getSubscription), since events can arrive out of order.
  */
 export interface SubscriptionProvider {
-  /** A checkout for the monthly subscription. `customerId` reuses the account's customer from an earlier subscription. */
-  createSubscriptionCheckout(input: { accountUid: string; email?: string; customerId?: string; now: number }): Promise<{ checkoutUrl: string }>;
+  /**
+   * A checkout for the monthly subscription. `customerId` reuses the account's customer from an earlier
+   * subscription. The checkout can no longer be completed after `expiresAt` (ms).
+   */
+  createSubscriptionCheckout(input: { accountUid: string; email?: string; customerId?: string; now: number; expiresAt: number }): Promise<{ checkoutUrl: string }>;
   /** The provider's portal, where the subscriber cancels or changes their card. */
   createPortalSession(input: { customerId: string }): Promise<{ portalUrl: string }>;
+  /** A subscription's state now, as the provider holds it. Throws when it cannot be read. */
+  getSubscription(subscriptionId: string): Promise<SubscriptionState>;
 }
+
+/** A subscription as the provider reports it. Times in ms. `accountUid` is the one our checkout put on it, if any. */
+export type SubscriptionState = {
+  subscriptionId: string;
+  customerId: string;
+  status: string;
+  currentPeriodEnd?: number;
+  cancelAtPeriodEnd: boolean;
+  cancelAt?: number;
+  accountUid?: string;
+};
 
 export interface ServerProvider {
   /**

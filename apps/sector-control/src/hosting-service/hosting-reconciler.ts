@@ -5,7 +5,7 @@
 // its next step. Each step is safe to repeat and is recorded in the database
 // before the next one starts, so the service can be stopped at any moment
 // (every production deploy restarts it) and simply carries on.
-import type { HostingStore, SectorRecord } from "../hosting-store/hosting-store.js";
+import { isSubscriptionSector, type HostingStore, type SectorRecord } from "../hosting-store/hosting-store.js";
 import type { HostingAlert, PaymentProvider, ServerProvider } from "../providers/providers.js";
 import { createWithdrawalService } from "./hosting-withdrawal.js";
 import { createFundingReconciler } from "./funding-reconciler.js";
@@ -63,7 +63,7 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
 
   const refund = async (sector: SectorRecord, now: number): Promise<void> => {
     // A subscription sector has no payment to give back: it is given up, which frees its slot, star and server.
-    if (sector.amountCents === 0 && !sector.paymentRef) {
+    if (isSubscriptionSector(sector)) {
       if (store.transitionSector(sector.sectorId, ["creating"], { state: "cancelled" }, now)) {
         deps.alert("sector_creation_failing", { sectorId: sector.sectorId, gaveUp: 1, attempts: sector.createAttempts });
       }
@@ -92,9 +92,10 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
     try {
       let { serverRef, hostname } = sector;
       if (!serverRef || !hostname) {
-        // With subscriptions on, an open sector's server asks for a ticket like a private one: everyone in it
-        // must subscribe, and the ticket is where that is checked. "Open" then means listed and joinable without an invite.
-        const serverVisibility = sector.visibility && !config.subscriptionsEnabled ? { visibility: sector.visibility } : {};
+        // A subscription sector's server asks for a ticket even when the sector is open: everyone in it
+        // must subscribe, and the ticket is where that is checked. "Open" then means listed and joinable
+        // without an invite. A sector bought before subscriptions keeps the visibility it was bought with.
+        const serverVisibility = sector.visibility && !isSubscriptionSector(sector) ? { visibility: sector.visibility } : {};
         ({ serverRef, hostname } = await deps.servers.createServer({ sectorId: sector.sectorId, options: sector.options, ...serverVisibility }));
         // Recorded before anything else, so a restart never requests a second server.
         if (!store.transitionSector(sector.sectorId, ["creating"], { serverRef, hostname }, now)) {
@@ -197,23 +198,26 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
     }
   };
 
-  /** Five players in three days: members are told first (written once), then the server goes and the star is released. */
+  /**
+   * Five players in three days: the server goes and the star is released,
+   * then members are told (written once). A delete that fails is tried again
+   * next pass, and nobody hears of a closure that has not happened yet.
+   */
   const closeUnderfilled = async (sector: SectorRecord, members: number, now: number): Promise<void> => {
+    if (!(await deleteServer(sector, now, { state: "deleted", endedAt: now }))) return;
     const days = Math.round(config.underfillCloseAfterMs / 86_400_000);
     deps.mailer?.sectorClosedUnderfilled(sector, { members, minMembers: config.underfillMinMembers, days }, now);
-    if (await deleteServer(sector, now, { state: "deleted", endedAt: now })) {
-      deps.alert("sector_closed_underfilled", { sectorId: sector.sectorId, members, minMembers: config.underfillMinMembers });
-    }
+    deps.alert("sector_closed_underfilled", { sectorId: sector.sectorId, members, minMembers: config.underfillMinMembers });
   };
 
   const watchOpenSector = async (sector: SectorRecord, now: number): Promise<void> => {
-    // Needs nothing from the server, so it applies to an unreachable one too.
+    // Needs nothing from the server, so it applies to an unreachable one too;
+    // but a contest the server says has ended is not closed for want of players.
     const underfilled = underfilledMemberCount(store, config, sector, now);
-    if (underfilled !== undefined) {
-      await closeUnderfilled(sector, underfilled, now);
+    if (!sector.hostname) {
+      if (underfilled !== undefined) await closeUnderfilled(sector, underfilled, now);
       return;
     }
-    if (!sector.hostname) return;
     let status: Awaited<ReturnType<ServerProvider["getContestStatus"]>>;
     try {
       status = await deps.servers.getContestStatus(sector.hostname);
@@ -221,11 +225,16 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
       // Told once per outage: lastError is cleared when the server answers again.
       if (sector.lastError === undefined) deps.alert("sector_unreachable", { sectorId: sector.sectorId, error: errorText(error) });
       store.transitionSector(sector.sectorId, ["open"], { lastError: errorText(error) }, now);
+      if (underfilled !== undefined) await closeUnderfilled(sector, underfilled, now);
       return;
     }
     if (sector.lastError !== undefined) store.transitionSector(sector.sectorId, ["open"], { lastError: null }, now);
     if (status.ended) {
       if (store.transitionSector(sector.sectorId, ["open"], { state: "ended", endedAt: now }, now)) await saveCrownedResults(sector, now);
+      return;
+    }
+    if (underfilled !== undefined) {
+      await closeUnderfilled(sector, underfilled, now);
       return;
     }
     // There is no time limit on a contest. What stops a forgotten sector

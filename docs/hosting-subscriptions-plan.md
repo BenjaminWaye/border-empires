@@ -36,8 +36,22 @@ The hosting service stores one row per account: Stripe customer and
 subscription ids, status, and the end of the paid period. Stripe's
 `customer.subscription.created`, `.updated` and `.deleted` events keep it
 current; `checkout.session.completed` links the customer to the account.
+Events arrive out of order and often share a second (created and updated),
+so on each subscription event the service fetches the subscription's current
+state from Stripe (`GET /v1/subscriptions/{id}`) and stores that. If Stripe
+cannot be asked, the event's own state is stored only when it is strictly
+newer than the last one stored.
 **Active** means Stripe status `active` or `trialing` and the paid period
 not over. A cancelled subscription stays active until its period ends.
+
+Subscribe is refused (`ALREADY_SUBSCRIBED`: "Your subscription is already
+set up or being set up. Manage it from My sectors.") while the account's
+subscription has any status but `canceled` or `incomplete_expired` (so
+`past_due`, `unpaid`, `incomplete` and `paused` block too), and for 31
+minutes after a checkout was started. The Stripe Checkout session expires
+at the end of those same 31 minutes (Stripe's shortest is 30), so no
+second subscription can be made from two checkouts. A checkout that could
+not be started does not block a retry.
 
 ### Hosting
 
@@ -54,24 +68,38 @@ straight to `creating`, and the server is made as before. It is refused when:
 ### Playing
 
 Entering a hosted sector (a ticket, `issueTicket`) and joining one (invite
-or landing in an open sector) need an active subscription. With
-subscriptions on, an open sector's server is created like a private one:
+or landing in an open sector) need an active subscription. An open
+sector hosted under a subscription has a server created like a private one:
 it needs a ticket and has no guest seats. "Open" then means listed on the
 Sector Map and joinable without an invite: the hosting service gives any
-subscriber a ticket, which makes them a member. Guests cannot land.
-Open sectors made before subscriptions were switched on keep their
-ticketless servers. Side effect: the gateway's Discord summary is off for
+subscriber a ticket, which makes them a member once the ticket is signed.
+Guests cannot land. Side effect: the gateway's Discord summary is off for
 ticket-only servers, so these sectors do not post to Discord; a gateway flag
 would be needed to change that. A member whose
 subscription lapses keeps their House, as when a player leaves for another
 sector, but cannot enter until they subscribe again.
 
+### Sectors made before the switch
+
+A sector hosted under a subscription is marked so when it is made
+(`billing = 'subscription'` on its row). Only marked sectors follow the
+subscription rules: the subscription gate on joining and entering, the
+ticket-only server, five players in three days, and being given up without a
+refund when the server cannot be made. Sectors bought before subscriptions
+were switched on keep the rules they were bought under, whatever the config
+says now: their members enter without subscribing, an open one keeps (or,
+if still being made, gets) a ticketless server, they are never closed for
+want of players, and a failed creation is refunded.
+
 ### Five players in three days
 
-The reconciler checks each open sector. Once 3 days have passed since it
-opened, a sector with fewer than 5 human members (host included) is closed:
-members are emailed, the server is deleted, the star released, and the
-sector moves to `deleted`. Its host may host again at once.
+The reconciler checks each open subscription sector. Once 3 days have
+passed since it opened, a sector with fewer than 5 human members (host
+included) is closed: the server is deleted, the star released, the sector
+moves to `deleted`, and then members are emailed (once; while the delete
+keeps failing nobody is told). A sector whose server says its contest has
+ended is not closed this way; an unreachable one still is. Its host may
+host again at once.
 
 ### The cap when subscriptions fall
 

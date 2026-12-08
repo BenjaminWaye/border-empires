@@ -1,7 +1,9 @@
 // In-memory stand-ins for Stripe and Hetzner, for tests and local development.
 // They take no money and create no servers.
 import type { SubscriptionStore } from "../subscriptions/subscription-store.js";
-import { CrowningRouteMissingError, type CheckoutStatus, type ContributionStatus, type PaymentProvider, type ServerProvider, type SubscriptionProvider } from "./providers.js";
+import {
+  CrowningRouteMissingError, type CheckoutStatus, type ContributionStatus, type PaymentProvider, type ServerProvider, type SubscriptionProvider, type SubscriptionState
+} from "./providers.js";
 
 export class FakePaymentProvider implements PaymentProvider {
   readonly statuses = new Map<string, CheckoutStatus>();
@@ -81,6 +83,8 @@ export class FakeSubscriptionProvider implements SubscriptionProvider {
   readonly checkouts: Array<{ accountUid: string; email?: string; customerId?: string }> = [];
   readonly portals: string[] = [];
   failCheckout = false;
+  /** What getSubscription answers, by subscription id. An unknown id throws, as an unreachable provider would. */
+  readonly states = new Map<string, SubscriptionState>();
 
   constructor(private readonly activateIn?: SubscriptionStore) {}
 
@@ -99,6 +103,12 @@ export class FakeSubscriptionProvider implements SubscriptionProvider {
   async createPortalSession(input: { customerId: string }): Promise<{ portalUrl: string }> {
     this.portals.push(input.customerId);
     return { portalUrl: `https://billing.invalid/${input.customerId}` };
+  }
+
+  async getSubscription(subscriptionId: string): Promise<SubscriptionState> {
+    const state = this.states.get(subscriptionId);
+    if (!state) throw new Error(`fake subscription ${subscriptionId} unavailable`);
+    return state;
   }
 }
 

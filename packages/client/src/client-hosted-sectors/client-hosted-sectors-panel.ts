@@ -53,6 +53,8 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
   const checkoutUrls = new Map<string, string>();
   /** The subscription as last listed (docs/hosting-subscriptions-plan.md); undefined until then or when it could not be read. */
   let subscription: HostingSubscriptionStatus | undefined;
+  /** The last read of the subscription failed: hosting is not offered, since the service may need one. */
+  let subscriptionUnread = false;
   const stopRefresh = (): void => { if (refreshTimer) clearTimeout(refreshTimer); refreshTimer = undefined; };
 
   const setBody = (html: string): void => {
@@ -116,6 +118,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
     const [listed, subscribed] = await Promise.all([deps.api.listSectors(), deps.api.getSubscription()]);
     if (request !== listRequest || !panel) return;
     subscription = subscribed.ok ? subscribed.status : undefined;
+    subscriptionUnread = !subscribed.ok;
     if (!listed.ok) {
       if (options.quiet) {
         scheduleRefresh();
@@ -142,7 +145,8 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       ${listed.sectors.length === 0 ? `<p class="hosted-sector-note">You are not a member of any hosted sector. A host can send you an invite link.</p>` : ""}
       <div data-hosted-sector-invite-output hidden><input data-hosted-sector-invite-url readonly aria-label="Invite link" /></div>
       ${subscriptionBlockHtml(subscription)}
-      ${hostsLiveSector || !subscriptionAllowsHosting(subscription) || subscription?.hostingFull ? "" : `<button type="button" class="panel-btn" data-hosted-sector-host>Host a sector</button>`}
+      ${subscriptionUnread ? `<p class="hosted-sector-note" role="alert">Couldn't load your subscription, so hosting is not offered. Try again later.</p>` : ""}
+      ${hostsLiveSector || subscriptionUnread || !subscriptionAllowsHosting(subscription) || subscription?.hostingFull ? "" : `<button type="button" class="panel-btn" data-hosted-sector-host>Host a sector</button>`}
       <p class="hosted-sector-error" data-hosted-sectors-error role="alert" hidden></p>`);
     retickConsentBoxes(ticked);
   };
@@ -276,8 +280,9 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
     void showList(message);
   };
 
-  const enter = async (sectorId: string): Promise<void> => {
-    const issued = await deps.api.issueTicket(sectorId);
+  const enter = async (sectorId: string): Promise<void> => enterWith(sectorId, await deps.api.issueTicket(sectorId));
+
+  const enterWith = (sectorId: string, issued: Awaited<ReturnType<HostedSectorsPanelDeps["api"]["issueTicket"]>>): void => {
     if (!issued.ok) {
       enterFailed(issued.message);
       return;
@@ -357,8 +362,9 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       const subscribed = await deps.api.getSubscription();
       if (request !== listRequest || !panel) return;
       subscription = subscribed.ok ? subscribed.status : undefined;
-      // Without a subscription, the list shows how to get one.
-      if (!subscriptionAllowsHosting(subscription)) return showList();
+      subscriptionUnread = !subscribed.ok;
+      // Without a subscription, or when it could not be read, the list says how things stand.
+      if (subscriptionUnread || !subscriptionAllowsHosting(subscription)) return showList();
       setBody(hostSectorFormHtml(starIndex, subscription?.enabled === true));
     },
 
@@ -377,7 +383,10 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       if (!deps.isSignedIn()) return false;
       const subscribed = await deps.api.getSubscription();
       if (!subscribed.ok || !subscribed.status.enabled) return false;
-      await enter(sectorId);
+      const issued = await deps.api.issueTicket(sectorId);
+      // Hosted before subscriptions: its server takes no ticket, so the page lands on it directly.
+      if (!issued.ok && issued.code === "NOT_MEMBER") return false;
+      enterWith(sectorId, issued);
       return true;
     },
 

@@ -24,18 +24,20 @@ describe("Stripe subscription checkout and portal", () => {
   it("opens Checkout in subscription mode for the price, naming the account on the session and the subscription", async () => {
     const stripe = fakeStripeFetch(() => ({ body: { id: "cs_1", url: "https://checkout.stripe.test/cs_1" } }));
     const provider = createStripeSubscriptionProvider(createStripeApi({ secretKey: "sk_test_x", fetchImpl: stripe.fetchImpl }), { returnOrigin: "https://play.example.test/", priceId: "price_month" });
-    expect(await provider.createSubscriptionCheckout({ accountUid: "uid-1", email: "a@example.test", now: NOW })).toEqual({ checkoutUrl: "https://checkout.stripe.test/cs_1" });
+    expect(await provider.createSubscriptionCheckout({ accountUid: "uid-1", email: "a@example.test", now: NOW, expiresAt: NOW + 31 * 60_000 })).toEqual({ checkoutUrl: "https://checkout.stripe.test/cs_1" });
     const [call] = stripe.calls;
     expect(call?.path).toBe("/checkout/sessions");
     expect(call?.params).toMatchObject({
       mode: "subscription", client_reference_id: "uid-1", "metadata[accountUid]": "uid-1", "subscription_data[metadata][accountUid]": "uid-1",
       "line_items[0][price]": "price_month", "line_items[0][quantity]": "1", customer_email: "a@example.test",
-      success_url: "https://play.example.test/?hosted=subscribed"
+      success_url: "https://play.example.test/?hosted=subscribed",
+      // The session cannot be completed once the service's checkout window is over.
+      expires_at: String((NOW + 31 * 60_000) / 1000)
     });
-    // A double press within minutes gets the same session back.
-    expect(call?.headers["idempotency-key"]).toMatch(/^subscription-checkout-uid-1-\d+$/);
+    // A lost response, sent again, gets the same session back.
+    expect(call?.headers["idempotency-key"]).toBe(`subscription-checkout-uid-1-${NOW}`);
 
-    await provider.createSubscriptionCheckout({ accountUid: "uid-1", email: "a@example.test", customerId: "cus_1", now: NOW });
+    await provider.createSubscriptionCheckout({ accountUid: "uid-1", email: "a@example.test", customerId: "cus_1", now: NOW, expiresAt: NOW + 31 * 60_000 });
     expect(stripe.calls[1]?.params.customer).toBe("cus_1");
     expect(stripe.calls[1]?.params.customer_email).toBeUndefined();
   });
@@ -45,6 +47,20 @@ describe("Stripe subscription checkout and portal", () => {
     const provider = createStripeSubscriptionProvider(createStripeApi({ secretKey: "sk_test_x", fetchImpl: stripe.fetchImpl }), { returnOrigin: "https://play.example.test", priceId: "price_month" });
     expect(await provider.createPortalSession({ customerId: "cus_1" })).toEqual({ portalUrl: "https://billing.stripe.test/p" });
     expect(stripe.calls[0]).toMatchObject({ path: "/billing_portal/sessions", params: { customer: "cus_1", return_url: "https://play.example.test/?hosted=subscription" } });
+  });
+
+  it("reads a subscription's current state from Stripe", async () => {
+    const stripe = fakeStripeFetch((call) =>
+      call.path === "/subscriptions/sub_1"
+        ? { body: { id: "sub_1", customer: { id: "cus_1" }, status: "past_due", cancel_at_period_end: false, metadata: { accountUid: "uid-1" }, items: { data: [{ current_period_end: nowSeconds + 60 }] } } }
+        : { status: 404, body: { error: { message: "No such subscription" } } }
+    );
+    const provider = createStripeSubscriptionProvider(createStripeApi({ secretKey: "sk_test_x", fetchImpl: stripe.fetchImpl }), { returnOrigin: "https://play.example.test", priceId: "price_month" });
+    expect(await provider.getSubscription("sub_1")).toEqual({
+      subscriptionId: "sub_1", customerId: "cus_1", status: "past_due", cancelAtPeriodEnd: false, accountUid: "uid-1", currentPeriodEnd: NOW + 60_000
+    });
+    expect(stripe.calls[0]).toMatchObject({ method: "GET", path: "/subscriptions/sub_1" });
+    await expect(provider.getSubscription("sub_gone")).rejects.toThrow(/404/);
   });
 
   it("still refuses live keys", () => {

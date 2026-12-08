@@ -53,6 +53,25 @@ describe("subscription store", () => {
     expect(store.get("a")?.status).toBe("canceled");
   });
 
+  it("cannot order two events of the same second by time: the later-arriving one is not applied, but a fetched state is", () => {
+    const store = makeStore();
+    // updated (active) arrives first; created (incomplete) in the same second arrives after it.
+    store.applyChange(change({ status: "active", eventAt: NOW }), NOW);
+    expect(store.applyChange(change({ status: "incomplete", eventAt: NOW }), NOW)).toBe(false);
+    expect(store.get("a")?.status).toBe("active");
+    // The provider's current state, fetched at the same time, is applied.
+    expect(store.applyChange(change({ status: "past_due", eventAt: NOW, fetched: true }), NOW)).toBe(true);
+    expect(store.get("a")?.status).toBe("past_due");
+  });
+
+  it("records when a checkout started, and clears it, without touching the status", () => {
+    const store = makeStore();
+    store.setCheckoutStartedAt("a", NOW, NOW);
+    expect(store.get("a")).toMatchObject({ status: "none", checkoutStartedAt: NOW });
+    store.setCheckoutStartedAt("a", undefined, NOW + 1);
+    expect(store.get("a")?.checkoutStartedAt).toBeUndefined();
+  });
+
   it("ignores the end of an earlier subscription while a newer one is active", () => {
     const store = makeStore();
     store.applyChange(change({ subscriptionId: "sub_2", eventAt: NOW + 5 }), NOW);
