@@ -29,4 +29,16 @@ describe("SET_MUSTER standing-order fields", () => {
     expect(musterOrderFields({ x: 0, y: 0, mode: "HOLD" }, previous, "me")).toEqual({ ok: true, fields: { spendCap: 200 } });
     expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", focus: "NONE", spendCap: 0 }, previous, "me")).toEqual({ ok: true, fields: {} });
   });
+
+  // Review of the flag-orders PR: a limit kept into a MARCH starved a march saving up for a Fort.
+  it("drops the spending limit when the flag marches", () => {
+    expect(musterOrderFields({ x: 0, y: 0, mode: "MARCH", targetX: 5, targetY: 5 }, flag({ mode: "HOLD", spendCap: 200 }), "me")).toEqual({ ok: true, fields: {} });
+  });
+
+  // Review of the flag-orders PR: any id was accepted, so an ally (or no House at all) could be named.
+  it("refuses Inflict losses on a House that can't be targeted", () => {
+    const targetable = (id: string): boolean => id === "rival";
+    expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "ally" }, undefined, "me", targetable).ok).toBe(false);
+    expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "rival" }, undefined, "me", targetable).ok).toBe(true);
+  });
 });

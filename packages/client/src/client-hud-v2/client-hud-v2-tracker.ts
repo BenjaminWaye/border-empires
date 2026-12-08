@@ -74,14 +74,17 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) march stopped`, sub: `No land route to (${flag.marchStopped.x}, ${flag.marchStopped.y})`, ...at });
       continue;
     }
-    if (flag.mode === "HOLD" || flag.inFlight) continue;
+    // A Hold the border flag fights on its own, so it can stall like an advancing one.
+    if ((flag.mode === "HOLD" && flag.focus !== "BORDER") || flag.inFlight) continue;
     const required = flag.unfundableTarget?.required;
     if (required !== undefined) {
-      // A flag grows to fit its target by itself (2026-12-08), so below the manpower cap it is held back
-      // only by the spending limit set in its Orders.
-      needs.push(required <= input.manpowerCap
+      // Below the manpower cap: a flag on standing orders grows itself (2026-12-08), so only the spending
+      // limit set in its Orders holds it back; any other flag needs Grow Flag.
+      needs.push(required > input.manpowerCap
+        ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: `Target needs ${Math.ceil(required)}, over manpower cap`, ...at }
+        : flag.focus
         ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) over its spending limit`, sub: `Target needs ${Math.ceil(required)} · raise it in Orders`, ...at }
-        : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: `Target needs ${Math.ceil(required)}, over manpower cap`, ...at });
+        : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)} · Grow Flag`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
     } else if (flag.noTargetInRange) {

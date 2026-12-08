@@ -12,10 +12,11 @@ export type SendOrdersDeps = {
   onAttackOrderSent: () => void;
 };
 
-const FOCUS: Record<MusterOrderChoiceMade["order"], "BORDER" | "NONE" | "TOWNS" | "LOSSES"> = { hold: "BORDER", advance: "NONE", towns: "TOWNS", losses: "LOSSES" };
+const FOCUS: Record<MusterOrderChoiceMade["order"], "BORDER" | "NONE" | "TOWNS" | "LOSSES"> = { stay: "NONE", hold: "BORDER", advance: "NONE", towns: "TOWNS", losses: "LOSSES" };
 
 const feedLine = (choice: MusterOrderChoiceMade, x: number, y: number, houses: readonly OrderHouse[]): string => {
   const flag = `Flag (${x}, ${y})`;
+  if (choice.order === "stay") return `${flag} stays put`;
   if (choice.order === "hold") return `${flag} now holds the border`;
   if (choice.order === "towns") return `${flag} is taking towns`;
   if (choice.order === "losses") return `${flag} is hitting ${houses.find((h) => h.id === choice.houseId)?.name ?? "that House"}`;
@@ -28,15 +29,15 @@ export const sendMusterOrders = (choice: MusterOrderChoiceMade, x: number, y: nu
       type: "SET_MUSTER",
       x,
       y,
-      mode: choice.order === "hold" ? "HOLD" : "ADVANCE",
+      mode: choice.order === "hold" || choice.order === "stay" ? "HOLD" : "ADVANCE",
       focus: FOCUS[choice.order],
       ...(choice.order === "losses" && choice.houseId ? { focusOwnerId: choice.houseId } : {}),
-      ...(choice.order === "hold" ? {} : { commitManpower: choice.commitManpower }),
+      ...(choice.order === "stay" ? {} : { commitManpower: choice.commitManpower }),
       spendCap: choice.spendCap
     });
     deps.pushFeed(feedLine(choice, x, y, houses), "combat", "info");
   };
-  if (choice.order === "hold") return send();
+  if (choice.order === "stay") return send();
   deps.confirmAttack(() => {
     send();
     deps.onAttackOrderSent();

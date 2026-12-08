@@ -7,6 +7,7 @@ import type { RuntimePlayer, SimulationTileWireDelta } from "../runtime-types.js
 import type { MusterAdvanceCooldowns } from "./muster-auto-fire-shared.js";
 import { maybeAdvanceFire } from "./muster-advance-fire.js";
 import { isHoldBorderFlag } from "./muster-order-targets.js";
+import { besiegingLockAt } from "../muster-siege-guard/muster-siege-guard.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { musterSpeedMultiplier, outpostTileKeysForPlayer, type Position } from "./muster-depot-speed.js";
 import { musterPoolFloorFor } from "../ai-build-manpower-floor.js";
@@ -182,7 +183,9 @@ export const tickMusterAutoFire = (input: MusterTickInput): void => {
       if (!tile?.muster || tile.muster.ownerId !== playerId) continue;
       if (tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS) continue;
       // Hold the border (focus BORDER) runs the same search, limited to retaking nearby frontier.
-      if (tile.muster.mode === "ADVANCE" || isHoldBorderFlag(tile.muster)) maybeAdvanceFire(input, tile, playerId);
+      // A besieged flag can fund no attack (muster-siege-guard.ts): HOLD stays legal under siege, so its
+      // Hold the border search waits for the fight to resolve rather than drawing on a neighbouring flag.
+      if (tile.muster.mode === "ADVANCE" || (isHoldBorderFlag(tile.muster) && !besiegingLockAt(input.locksByTile, tileKey, playerId))) maybeAdvanceFire(input, tile, playerId);
       else if (tile.muster.mode === "MARCH") maybeMarchFire(input, tile, playerId);
     }
   }
@@ -266,7 +269,7 @@ export const tickMuster = (input: MusterTickInput): void => {
       // more than the pool could ever hold.
       const flagCap = musterFlagCap(input.playerManpowerCap(player), tile.muster.capLevel);
       // A spending limit on the flag's orders (MusterState.spendCap) stops the refill below its cap.
-      const headroom = Math.max(0, musterStageLimit(flagCap, tile.muster.spendCap) - tile.muster.amount);
+      const headroom = Math.max(0, (tile.muster.mode === "MARCH" ? flagCap : musterStageLimit(flagCap, tile.muster.spendCap)) - tile.muster.amount);
       const rawRatePerMin = (MUSTER_BASE_RATE_PER_MIN / activeMusterCount) * depotMult * wonderMusterRateMult;
       // AI flags may only draw pool manpower above the build floor (see
       // ai-build-manpower-floor.ts); ratePerMin above stays the nominal rate so

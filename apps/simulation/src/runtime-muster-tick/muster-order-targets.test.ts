@@ -26,7 +26,7 @@ const makePlayer = (id: string) => ({
 // Flag at (50,50) with `amount` staged and the given orders, on a strip of own land (48..50, 50).
 // East, one hop: player-2's SETTLED (51,50). West, three hops: (47,50), owned by `westOwner`, with
 // player-2's town at (45,50) behind it when `town` is set.
-const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, options: { amount?: number; town?: boolean; hiddenTown?: boolean; westOwner?: string; westState?: "FRONTIER" | "SETTLED" } = {}) => {
+const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, options: { amount?: number; town?: boolean; hiddenTown?: boolean; westOwner?: string; westState?: "FRONTIER" | "SETTLED"; townOwner?: string; besieged?: boolean } = {}) => {
   const westOwner = options.westOwner ?? "player-2";
   const tiles: SeedTileInput[] = [
     { x: 50, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", muster: { ownerId: "player-1", amount: options.amount ?? 30, updatedAt: 1_000, ...orders } },
@@ -37,7 +37,7 @@ const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, 
     { x: 51, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED" },
     // A lookout of player-1's beside the town, off the flag's land: vision reaches one tile from owned land.
     ...(options.town && !options.hiddenTown ? [{ x: 44, y: 51, terrain: "LAND" as const, ownerId: "player-1", ownershipState: "SETTLED" as const }] : []),
-    ...(options.town ? [{ x: 45, y: 50, terrain: "LAND" as const, ownerId: westOwner, ownershipState: "SETTLED" as const, town: { type: "MARKET" as const, populationTier: "TOWN" as const } }] : [])
+    ...(options.town ? [{ x: 45, y: 50, terrain: "LAND" as const, ownerId: options.townOwner ?? westOwner, ownershipState: "SETTLED" as const, town: { type: "MARKET" as const, populationTier: "TOWN" as const } }] : [])
   ];
   return new SimulationRuntime({
     now: () => 1_000,
@@ -46,8 +46,22 @@ const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, 
       ["player-2", makePlayer("player-2")],
       ["player-3", makePlayer("player-3")]
     ]),
-    initialState: { tiles: [afcModuleFixtureTile("player-1"), ...(tiles as SeedTileInput[])], activeLocks: [] }
+    initialState: { tiles: [afcModuleFixtureTile("player-1"), ...(tiles as SeedTileInput[])], activeLocks: options.besieged ? [siegeLock] : [] }
   });
+};
+
+// player-2 attacking the flag tile from (51,50), resolving long after the test's run.
+const siegeLock = {
+  commandId: "p2-siege",
+  playerId: "player-2",
+  actionType: "ATTACK" as const,
+  originX: 51,
+  originY: 50,
+  targetX: 50,
+  targetY: 50,
+  originKey: "51,50",
+  targetKey: "50,50",
+  resolvesAt: 1_000 + COMBAT_LOCK_MS * 20
 };
 
 const run = async (runtime: SimulationRuntime) => {
@@ -110,6 +124,18 @@ describe("flag orders", () => {
     const settled = await run(scenario({ mode: "HOLD", focus: "BORDER" }, { amount: 100, westState: "SETTLED" }));
     expect(settled.west?.ownerId).toBe("player-2");
     expect(settled.east?.ownerId).toBe("player-2");
+  });
+
+  // Review of the flag-orders PR: Take towns opened a war with whichever House stood between the flag and the town.
+  it("Take towns attacks only the town's owner, not another House in the way", async () => {
+    const { west } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, { town: true, westOwner: "player-3", townOwner: "player-2" }));
+    expect(west?.ownerId).toBe("player-3");
+  });
+
+  // Review of the flag-orders PR: HOLD is legal under siege, so Hold the border fired from a pinned flag.
+  it("Hold the border attacks nothing while the flag is under siege", async () => {
+    const { west } = await run(scenario({ mode: "HOLD", focus: "BORDER" }, { amount: 100, besieged: true }));
+    expect(west?.ownerId).toBe("player-2");
   });
 
   it("a plain HOLD flag still only stages", async () => {

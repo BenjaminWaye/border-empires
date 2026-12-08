@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { MUSTER_ATTACK_COST, MUSTER_FLAG_BASE_CAP_FLOOR, musterFlagCap } from "@border-empires/shared";
-import { buildMusterActions, dispatchMusterTileAction } from "./client-muster-tile-actions.js";
+import { buildMusterActions, musterStagedAndCap, dispatchMusterTileAction } from "./client-muster-tile-actions.js";
 import { createInitialState } from "./client-state/client-state.js";
 import { musterCommitPresetAmount } from "./client-muster-commit-tab/client-muster-commit-tab.js";
 import type { MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
@@ -94,7 +94,7 @@ describe("buildMusterActions", () => {
     stubWindowStorage();
     const actions = buildMusterActions(ownTile({ muster: { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0 } }), flagState);
     const orders = actions.find((a) => a.id === "muster_orders");
-    expect(orders?.cost).toBe("Hold");
+    expect(orders?.cost).toBe("Stay");
     expect(orders?.detail).toContain(`40/${musterFlagCap(MANPOWER_CAP, 0)}`);
   });
 
@@ -105,10 +105,28 @@ describe("buildMusterActions", () => {
     expect(actions.find((a) => a.id === "muster_orders")?.detail).toContain("40/1000");
   });
 
-  it("offers no Grow Flag: the flag grows itself, and only skips a target growing can't help", () => {
+  // Review of the flag-orders PR: plain Clear nearby and marches don't grow themselves, so they keep Grow Flag.
+  it("offers Grow Flag to a flag without orders that skips a target, but not to one on orders (it grows itself)", () => {
     stubWindowStorage();
     const skipping = { ownerId: "me", amount: 40, mode: "ADVANCE" as const, updatedAt: 0, unfundableTarget: { x: 6, y: 3, required: 300 } };
-    expect(buildMusterActions(ownTile({ muster: skipping }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(false);
+    expect(buildMusterActions(ownTile({ muster: skipping }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(true);
+    expect(buildMusterActions(ownTile({ muster: { ...skipping, focus: "TOWNS" as const } }), flagState).some((a) => a.id === "muster_expand_cap")).toBe(false);
+  });
+
+  // Review of the flag-orders PR: the fill prediction ran toward the flag's cap, past its spending limit.
+  it("predicts a limited flag filling only to its spending limit", () => {
+    stubWindowStorage();
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1_000_000);
+      const limited = ownTile({ muster: { ownerId: "me", amount: 10, mode: "HOLD" as const, updatedAt: 1, ratePerMin: 600, spendCap: 20 } });
+      const state = { ...flagState, musterAmountRateByTile: new Map() };
+      musterStagedAndCap(limited, state);
+      vi.setSystemTime(1_000_000 + 60_000);
+      expect(musterStagedAndCap(limited, state)?.staged).toBe(20);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("offers cancelling a parked attack on its flag, since the badge has no button", () => {
@@ -197,7 +215,15 @@ describe("dispatchMusterTileAction muster_orders", () => {
     dispatchMusterTileAction("muster_orders", marching.flag, marching.deps);
     marching.orders[0]!.onConfirm({ order: "hold", commitManpower: MUSTER_ATTACK_COST, houseId: undefined, spendCap: 300 });
     expect(marching.sheets).toHaveLength(0);
-    expect(marching.sendGameMessage).toHaveBeenCalledWith({ type: "SET_MUSTER", x: 3, y: 3, mode: "HOLD", focus: "BORDER", spendCap: 300 });
+    expect(marching.sendGameMessage).toHaveBeenCalledWith({ type: "SET_MUSTER", x: 3, y: 3, mode: "HOLD", focus: "BORDER", commitManpower: MUSTER_ATTACK_COST, spendCap: 300 });
+  });
+
+  // Review of the flag-orders PR: there was no passive Hold left, so Set orders on a staging flag made it attack.
+  it("Stay keeps a flag passive: plain HOLD with no order", () => {
+    const { orders, deps, flag, sendGameMessage } = setup();
+    dispatchMusterTileAction("muster_orders", flag, deps);
+    orders[0]!.onConfirm({ order: "stay", commitManpower: MUSTER_ATTACK_COST, houseId: undefined, spendCap: 0 });
+    expect(sendGameMessage).toHaveBeenCalledWith({ type: "SET_MUSTER", x: 3, y: 3, mode: "HOLD", focus: "NONE", spendCap: 0 });
   });
 
   it("Take towns and Inflict losses send ADVANCE with their order, and the House", () => {

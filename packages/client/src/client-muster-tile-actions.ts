@@ -1,4 +1,4 @@
-import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap, musterStageLimit } from "@border-empires/shared";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
 import { advanceSupplyTradeNote } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
@@ -24,7 +24,9 @@ export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged
   const muster = tile.muster;
   if (!muster) return undefined;
   const cap = Math.floor(musterFlagCap(state.manpowerCap, muster.capLevel));
-  const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, `${tile.x},${tile.y}`, tile, state.me, cap, state.manpower));
+  // The server stops a Hold/Advance flag's refill at its spending limit (a march ignores it), so predict toward that.
+  const fillsTo = muster.mode === "MARCH" ? cap : Math.floor(musterStageLimit(cap, muster.spendCap));
+  const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, `${tile.x},${tile.y}`, tile, state.me, fillsTo, state.manpower));
   return { staged, cap };
 };
 
@@ -50,6 +52,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     noTargetInRange: muster.noTargetInRange,
     insufficientManpower: muster.insufficientManpower,
     unfundableTarget: muster.unfundableTarget,
+    focus: muster.focus,
     clearing: muster.clearing
   });
 };
@@ -57,7 +60,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
 /** The order a flag is following, as the bar and the Orders sheet name it. */
 export const musterOrderName = (mode: NonNullable<Tile["muster"]>["mode"], focus?: NonNullable<Tile["muster"]>["focus"]): string =>
   mode === "MARCH" ? "March"
-    : mode === "HOLD" ? (focus === "BORDER" ? "Hold border" : "Hold")
+    : mode === "HOLD" ? (focus === "BORDER" ? "Hold border" : "Stay")
     : focus === "TOWNS" ? "Take towns" : focus === "LOSSES" ? "Inflict losses" : "Advance";
 
 /** An ally's flag raised on your land: you may send it home (its troops return to that ally). */
@@ -141,9 +144,20 @@ export const buildMusterActions = (
       flagMenu: true,
       ...avail()
     });
-    // No Grow Flag (Expand Capacity) row: since 2026-12-08 a flag grows itself to fit its target
-    // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts), so it only skips one past its
-    // spending limit or the manpower cap, where growing can't help; its status says which tile.
+    // Grow Flag (Expand Capacity) only while a flag without standing orders (plain Clear nearby, or a
+    // march) is skipping a target it can't hold: a flag on orders grows itself to fit its target
+    // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts) up to its spending limit.
+    const nextCap = Math.floor(musterFlagCap(state.manpowerCap, (muster.capLevel ?? 0) + 1));
+    if (!muster.focus && muster.unfundableTarget && nextCap > cap && muster.unfundableTarget.required <= state.manpowerCap) {
+      out.push({
+        id: "muster_expand_cap",
+        label: "Grow Flag",
+        cost: `Holds ${nextCap} MP`,
+        detail: `Raise this flag's cap from ${cap} to ${nextCap} manpower so it can afford the target it is skipping.`,
+        flagMenu: true,
+        ...avail()
+      });
+    }
     // A manual attack parked on this flag shows only as the badge over it
     // (client-muster-flag-badge.ts) -- no banner with a Cancel button any
     // more, and touch players have no Esc -- so cancelling lives here.

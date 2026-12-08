@@ -1,7 +1,8 @@
-// A human ADVANCE flag whose nearest target costs more than the flag can hold grows to fit it and
-// saves up, instead of skipping it and telling the player to press Expand Capacity (owner decision
-// 2026-12-08, flag orders: growing was free and only ever pressed for this). It never grows past the
-// player's manpower cap, nor past a spending limit set with its orders (MusterState.spendCap): such a
+// A human flag on standing orders (Take towns, Inflict losses, Hold the border) whose nearest target
+// costs more than the flag can hold grows to fit it and saves up, instead of skipping it (owner
+// decision 2026-12-08, flag orders: the player picked that kind of target). A plain Clear nearby flag
+// keeps skipping such a target for one it can afford, and the client offers Grow Flag, as before.
+// It never grows past the player's manpower cap, nor past a spending limit set with its orders (MusterState.spendCap): such a
 // target is still skipped and reported as unfundableTarget, as before. AI flags are unchanged.
 import { musterCapLevelToFit, type MusterState } from "@border-empires/shared";
 import type { AdvanceCandidate, UnfundableTarget } from "./muster-auto-fire-shared.js";
@@ -15,7 +16,7 @@ export const autoGrowForTarget = (
   muster: MusterState | undefined,
   manpowerCap: number
 ): { picked: Picked; capLevel: number } | undefined => {
-  if (!human || !nearest || !picked.unfundable) return undefined;
+  if (!human || !nearest || !picked.unfundable || !muster?.focus) return undefined;
   const limit = muster?.spendCap && muster.spendCap > 0 ? Math.min(muster.spendCap, manpowerCap) : manpowerCap;
   if (nearest.required > limit) return undefined;
   return { picked: { best: undefined, unfundable: undefined }, capLevel: musterCapLevelToFit(manpowerCap, muster?.capLevel, nearest.required) };

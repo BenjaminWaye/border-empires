@@ -19,13 +19,14 @@ export const FLAG_ORDERS_CHANGELOG: ClientChangelogEntry[] = [
     introducedIn: "2026.12.08",
     createdAt: 1796729885250, // Date.now() captured once for this entry.
     title: "Flag orders: hold the border, take towns, inflict losses",
-    why: "A flag could only sit still or attack whatever was nearest, and a target bigger than the flag meant pressing Expand Capacity by hand.",
+    why: "A flag could only sit still or attack whatever was nearest.",
     changes: [
+      "Stay keeps a flag still and staged for your next attack, as Hold did",
       "Hold the border: the flag stays put and retakes enemy frontier within 3 steps. It never attacks settled land",
-      "Take towns: the flag pushes toward the nearest enemy town you can see",
+      "Take towns: the flag pushes toward the nearest enemy town you can see, attacking only that town's House",
       "Inflict losses: pick a House, and the flag goes after its muster flags, relay beacons and supply lines first, then its nearest land",
       "Set how much manpower a flag may hold for its orders; the rest of your pool stays free",
-      "Flags grow to fit their target by themselves, so the Grow Flag button is gone",
+      "A flag on these orders grows to fit its target by itself; Grow Flag stays for other flags",
       "When an order has nothing left in reach, the flag holds again and tells you in the Activity feed"
     ]
   }

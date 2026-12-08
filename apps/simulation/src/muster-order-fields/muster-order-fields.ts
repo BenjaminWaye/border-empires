@@ -13,7 +13,9 @@ export type MusterOrderFieldsResult = { ok: true; fields: OrderFields } | { ok: 
 export const musterOrderFields = (
   payload: SetMusterPayload,
   previous: MusterState | undefined,
-  actorId: string
+  actorId: string,
+  /** A House an Inflict losses order may name: one that exists and is no ally of the actor. */
+  isTargetableHouse: (playerId: string) => boolean = () => true
 ): MusterOrderFieldsResult => {
   const keepPrevious = payload.focus === undefined && previous !== undefined && previous.mode === payload.mode;
   const focus: MusterFocus | undefined =
@@ -22,8 +24,11 @@ export const musterOrderFields = (
   const focusOwnerId = focus === "LOSSES" ? (payload.focus === undefined ? previous?.focusOwnerId : payload.focusOwnerId) : undefined;
   if (focus === "LOSSES" && !focusOwnerId) return { ok: false, reason: "name the House to inflict losses on" };
   if (focusOwnerId === actorId) return { ok: false, reason: "a flag can't target your own House" };
-  // spendCap: 0 clears, absent keeps (whatever the mode), a value sets.
-  const spendCap = payload.spendCap === undefined ? previous?.spendCap : payload.spendCap > 0 ? payload.spendCap : undefined;
+  if (focusOwnerId && payload.focus === "LOSSES" && !isTargetableHouse(focusOwnerId)) return { ok: false, reason: "that House can't be targeted" };
+  // spendCap: 0 clears, absent keeps, a value sets. A MARCH drops it: a march saves up for its
+  // target and its commitment, which a limit set for standing orders must not starve.
+  const spendCap =
+    payload.mode === "MARCH" ? undefined : payload.spendCap === undefined ? previous?.spendCap : payload.spendCap > 0 ? payload.spendCap : undefined;
   return {
     ok: true,
     fields: {

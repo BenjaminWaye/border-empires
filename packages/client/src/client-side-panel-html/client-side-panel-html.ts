@@ -39,6 +39,8 @@ export type ManpowerPanelMusterFlag = {
   /** HOLD after a march that could never arrive (MusterState.marchStopped). */
   marchStopped?: { x: number; y: number; at: number } | undefined;
   clearing?: boolean | undefined;
+  /** Standing orders (MusterState.focus): a Hold the border flag fights, and a flag on orders grows itself. */
+  focus?: "BORDER" | "TOWNS" | "LOSSES" | undefined;
 };
 
 /**
@@ -54,18 +56,19 @@ export type ManpowerPanelMusterFlag = {
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "focus"
   >,
   nowMs: number = Date.now()
 ): string => {
   const status = musterBaseStatusText(flag, nowMs);
   const skipped = flag.unfundableTarget;
-  // ADVANCE skipped its nearest tile because it costs more than the flag may
-  // hold (its spending limit, or the manpower cap; a flag otherwise grows to
-  // fit) -- say so instead of silently attacking elsewhere.
-  return skipped
-    ? `${status} Skipping (${skipped.x}, ${skipped.y}): needs ${Math.ceil(skipped.required)} manpower, more than this flag may hold for its orders.`
-    : status;
+  // The flag skipped its nearest tile because it costs more than the flag can
+  // hold -- say so instead of silently attacking elsewhere. A flag on standing
+  // orders grows itself to fit, so only its spending limit (or the manpower
+  // cap) holds it back; any other flag can be grown with Grow Flag.
+  if (!skipped) return status;
+  const why = flag.focus ? "more than this flag may hold for its orders" : "more than this flag can hold — use Grow Flag";
+  return `${status} Skipping (${skipped.x}, ${skipped.y}): needs ${Math.ceil(skipped.required)} manpower, ${why}.`;
 };
 
 /**
@@ -93,7 +96,8 @@ const musterBaseStatusText = (
   if (flag.mode === "HOLD" && flag.marchStopped) {
     return `Holding ${Math.floor(flag.amount)} manpower. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. Clear returns the manpower.`;
   }
-  if (flag.mode === "HOLD") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
+  // A Hold the border flag fights like an advancing one, so it reports the same way below.
+  if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
   if (flag.inFlight) {
     const countSuffix = (flag.inFlightCount ?? 1) > 1 ? ` (${flag.inFlightCount} actions active)` : "";
     if (flag.fightClaim && flag.fightX !== undefined && flag.fightY !== undefined) return `Claiming (${flag.fightX}, ${flag.fightY})${countSuffix}.`;
@@ -112,6 +116,7 @@ const musterBaseStatusText = (
   if (flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) {
     return `Marching toward (${flag.targetX}, ${flag.targetY}).`;
   }
+  if (flag.focus === "BORDER") return `Holding the border with ${Math.floor(flag.amount)} manpower.`;
   if (flag.clearing) return `Clearing the area — ${Math.floor(flag.amount)} manpower staged.`;
   return `Advancing ${Math.floor(flag.amount)} manpower — scouting for a target.`;
 };

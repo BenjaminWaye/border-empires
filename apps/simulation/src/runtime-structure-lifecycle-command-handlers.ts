@@ -20,6 +20,7 @@ import type { RuntimeStructureCommandContext } from "./runtime-structure-command
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { fittedCapLevelField } from "./runtime-muster-cap-upgrade-command.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
+import { isAlliedOrTruced } from "./runtime-player-factory.js";
 import { rejectIfMusterBesieged } from "./muster-siege-guard/muster-siege-guard.js";
 import { isSimulationMusterGround } from "./muster-allied-ground/muster-allied-ground.js";
 import type { SimulationTileWireDelta } from "./runtime-types.js";
@@ -115,7 +116,7 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
     }
   }
   const isNewMuster = target.muster?.ownerId !== command.playerId;
-  const orders = musterOrderFields(payload, isNewMuster ? undefined : target.muster, command.playerId);
+  const orders = musterOrderFields(payload, isNewMuster ? undefined : target.muster, command.playerId, (id) => context.players.has(id) && !isAlliedOrTruced(actor, id));
   if (!orders.ok) {
     rejectCommand(context, command, "MUSTER_INVALID", orders.reason);
     return;

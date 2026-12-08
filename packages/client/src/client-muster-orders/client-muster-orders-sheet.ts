@@ -13,7 +13,7 @@ import { describeAdvanceEffort } from "../client-muster-advance-effort/client-mu
 import type { OrderHouse } from "./client-muster-order-houses.js";
 import { spendLimitHtml, spendLimitLabel } from "./client-muster-order-spend.js";
 
-export type MusterOrderId = "hold" | "advance" | "towns" | "losses";
+export type MusterOrderId = "stay" | "hold" | "advance" | "towns" | "losses";
 
 /**
  * What Set orders sends: the order, the manpower per attack (the picked effort's amount, or the flag's
@@ -64,10 +64,18 @@ const escapeHtml = (value: string): string =>
 
 export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] => [
   {
+    id: "stay",
+    name: "Stay",
+    line: "Keeps its manpower here, staged for your next attack. Attacks nothing on its own.",
+    attacks: false
+  },
+  {
     id: "hold",
     name: "Hold the border",
     line: `Stays here and retakes enemy frontier within ${HOLD_BORDER_RANGE_STEPS} steps. Never attacks settled land.`,
-    attacks: false
+    // It fights, so it takes the flag's effort, and like any attack it waits out a siege.
+    attacks: true,
+    disabledReason: input.siegeReason
   },
   {
     id: "advance",
@@ -94,7 +102,7 @@ export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeRea
 
 /** The order a flag is on now, as the sheet's preselected choice (a MARCH has none: it was a one-off attack). */
 export const currentMusterOrder = (mode: MusterOrdersSheetInput["mode"], focus?: MusterOrdersSheetInput["focus"]): MusterOrderId | undefined =>
-  mode === "MARCH" ? undefined : mode === "HOLD" ? "hold" : focus === "TOWNS" ? "towns" : focus === "LOSSES" ? "losses" : "advance";
+  mode === "MARCH" ? undefined : mode === "HOLD" ? (focus === "BORDER" ? "hold" : "stay") : focus === "TOWNS" ? "towns" : focus === "LOSSES" ? "losses" : "advance";
 
 const PRESETS = Object.keys(MUSTER_COMMIT_PRESET_MULTIPLIERS) as MusterCommitPreset[];
 
@@ -147,8 +155,11 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
   let order: MusterOrderId | undefined = currentMusterOrder(options.mode, options.focus);
   if (order && choices.find((c) => c.id === order)?.disabledReason) order = undefined;
   // A custom commitment (set on the commit slider) matches no preset and is kept unless one is picked.
-  let preset: MusterCommitPreset | undefined = presetForCommit(options.mode === "ADVANCE" ? options.commitManpower : undefined);
-  let houseId: string | undefined = options.houses?.find((h) => h.id === options.focusOwnerId)?.id ?? options.houses?.[0]?.id;
+  let preset: MusterCommitPreset | undefined = presetForCommit(options.mode === "ADVANCE" || options.focus === "BORDER" ? options.commitManpower : undefined);
+  // The flag's current House, or none to pick when it is out of reach: never switch targets silently.
+  let houseId: string | undefined = options.focusOwnerId
+    ? options.houses?.find((h) => h.id === options.focusOwnerId)?.id
+    : options.houses?.[0]?.id;
   let spendCap = options.spendCap && options.flagCap && options.spendCap < options.flagCap ? options.spendCap : 0;
 
   const overlay = document.createElement("div");
@@ -188,7 +199,7 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
     if (effort) effort.hidden = !attacks;
     const effortLine = preset ? describeAdvanceEffort(preset) : `Keeps its current ${options.commitManpower} MP per attack.`;
     if (info) info.textContent = attacks ? [effortLine, options.attackNote].filter(Boolean).join(" ") : "";
-    if (goButton) goButton.disabled = order === undefined;
+    if (goButton) goButton.disabled = order === undefined || (order === "losses" && !houseId);
   };
   const teardown = (): void => {
     document.removeEventListener("keydown", onKey);
@@ -200,7 +211,7 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
     options.onCancel?.();
   };
   const confirm = (): void => {
-    if (!order) return;
+    if (!order || (order === "losses" && !houseId)) return;
     teardown();
     const commitManpower = preset ? musterCommitPresetAmount(preset, MUSTER_ATTACK_COST) : options.commitManpower ?? MUSTER_ATTACK_COST;
     options.onConfirm({ order, commitManpower, houseId: order === "losses" ? houseId : undefined, spendCap });

@@ -11,7 +11,7 @@ const click = (selector: string): void => document.querySelector<HTMLButtonEleme
 describe("muster Orders sheet", () => {
   it("preselects the flag's current order; a march has none", () => {
     expect(currentMusterOrder("ADVANCE")).toBe("advance");
-    expect(currentMusterOrder("HOLD")).toBe("hold");
+    expect(currentMusterOrder("HOLD")).toBe("stay");
     expect(currentMusterOrder("MARCH")).toBeUndefined();
   });
 
@@ -42,10 +42,37 @@ describe("muster Orders sheet", () => {
     expect(onConfirm).toHaveBeenCalledWith({ order: "advance", commitManpower: 137, houseId: undefined, spendCap: 0 });
   });
 
-  it("greys out the attacking order while the flag is under siege, keeping Hold", () => {
+  // Review of the flag-orders PR: Hold the border fights, so a siege greys it out too; Stay stays open.
+  it("greys out every order that fights while the flag is under siege, keeping Stay", () => {
     const choices = musterOrderChoices({ siegeReason: "Under siege — free in 12s" });
     expect(choices.find((c) => c.id === "advance")?.disabledReason).toBe("Under siege — free in 12s");
-    expect(choices.find((c) => c.id === "hold")?.disabledReason).toBeUndefined();
+    expect(choices.find((c) => c.id === "hold")?.disabledReason).toBe("Under siege — free in 12s");
+    expect(choices.find((c) => c.id === "stay")?.disabledReason).toBeUndefined();
+  });
+
+  // Review of the flag-orders PR: a House out of reach was silently swapped for the first one listed.
+  it("asks for a House again when the flag's target House is out of reach", () => {
+    const onConfirm = vi.fn();
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "gone", status: "", houses: [{ id: "a", name: "Ash" }], onConfirm });
+    const go = document.querySelector<HTMLButtonElement>("[data-muster-order-go]")!;
+    expect(go.disabled).toBe(true);
+    go.click();
+    expect(onConfirm).not.toHaveBeenCalled();
+    click('[data-muster-order-house="a"]');
+    click("[data-muster-order-go]");
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ order: "losses", houseId: "a" }));
+  });
+
+  // Review of the flag-orders PR: on a 155 MP flag the 10 MP slider stopped at 150, so "No limit" was unreachable.
+  it("can always reach No limit, whatever the flag's size", () => {
+    const onConfirm = vi.fn();
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "", flagCap: 155, spendCap: 100, onConfirm });
+    const slider = document.querySelector<HTMLInputElement>("[data-muster-order-spend]")!;
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event("input"));
+    expect(document.querySelector("[data-muster-order-spend-value]")?.textContent).toBe("No limit");
+    click("[data-muster-order-go]");
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ spendCap: 0 }));
   });
 
   it("asks for effort only for an order that attacks, and confirms with the chosen order and effort", () => {
@@ -96,7 +123,7 @@ describe("muster Orders sheet", () => {
     expect(document.querySelector("[data-muster-order-spend-value]")?.textContent).toBe("Up to 300 MP");
     slider.value = "600";
     slider.dispatchEvent(new Event("input"));
-    expect(document.querySelector("[data-muster-order-spend-value]")?.textContent).toBe("No limit · 600 MP");
+    expect(document.querySelector("[data-muster-order-spend-value]")?.textContent).toBe("No limit");
     click("[data-muster-order-go]");
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ spendCap: 0 }));
   });

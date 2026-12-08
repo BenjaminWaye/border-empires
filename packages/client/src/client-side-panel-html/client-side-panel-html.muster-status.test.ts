@@ -6,7 +6,16 @@ const flag = { mode: "ADVANCE" as const, amount: 30, x: 5, y: 6 };
 describe("musterStatusText unfundable target", () => {
   it("tells the player which tile is being skipped and why", () => {
     const text = musterStatusText({ ...flag, inFlight: true, fightX: 9, fightY: 9, unfundableTarget: { x: 7, y: 8, required: 960 } });
-    expect(text).toBe("Fighting at (9, 9). Skipping (7, 8): needs 960 manpower, more than this flag may hold for its orders.");
+    expect(text).toBe("Fighting at (9, 9). Skipping (7, 8): needs 960 manpower, more than this flag can hold — use Grow Flag.");
+    const onOrders = musterStatusText({ ...flag, focus: "TOWNS", inFlight: true, fightX: 9, fightY: 9, unfundableTarget: { x: 7, y: 8, required: 960 } });
+    expect(onOrders).toBe("Fighting at (9, 9). Skipping (7, 8): needs 960 manpower, more than this flag may hold for its orders.");
+  });
+
+  // Review of the flag-orders PR: a Hold the border flag always read "Holding N manpower", even mid-fight.
+  it("reports a Hold the border flag's fight, and its plain state", () => {
+    expect(musterStatusText({ ...flag, mode: "HOLD", focus: "BORDER", inFlight: true, fightX: 9, fightY: 9 })).toBe("Fighting at (9, 9).");
+    expect(musterStatusText({ ...flag, mode: "HOLD", focus: "BORDER" })).toBe("Holding the border with 30 manpower.");
+    expect(musterStatusText({ ...flag, mode: "HOLD" })).toBe("Holding 30 manpower at (5, 6).");
   });
 
   it("is unchanged when nothing is being skipped", () => {

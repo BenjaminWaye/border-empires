@@ -73,8 +73,10 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
   }
   if (muster.focus === "TOWNS") {
     const towns = keyTilesInReach(input, flag, playerId, (tile) => Boolean(tile.town) && hostileOwner(tile.ownerId));
+    // Only the towns' owners: a flag on Take towns must not open a war with a House between it and the town.
+    const townOwners = new Set(towns.map((town) => town.ownerId));
     return {
-      accepts: () => towns.length > 0,
+      accepts: (enemy) => townOwners.has(enemy.ownerId),
       rank: (enemy) => distanceToNearest(enemy, towns),
       maxHops: ADVANCE_MAX_RANGE_TILES,
       approach: false,
