@@ -29,6 +29,7 @@ import { handleScoutDronePickClick } from "./client-scout-drone/client-scout-dro
 import { handleCrystalTargetingClick } from "./client-tile-action-logic/client-crystal-targeting.js";
 import { dispatchMusterTileAction } from "./client-muster-tile-actions.js";
 import { dispatchSimpleTileCommand } from "./client-abandon-territory-confirm/client-abandon-territory-confirm.js";
+import { confirmRemoveStructure, removalTarget } from "./client-remove-structure-confirm/client-remove-structure-confirm.js";
 import { recordClientDebugEvent } from "./client-debug/client-debug.js";
 import { blockUnsupportedRewriteMessage } from "./client-send-message-guard/client-send-message-guard.js";
 import { showVisibleActionWarning } from "./client-visible-action-warning.js";
@@ -1218,31 +1219,16 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
       return;
     }
     if (actionId === "remove_structure") {
-      const optimisticKind =
-        selected.fort
-          ? "FORT"
-          : selected.observatory
-            ? "OBSERVATORY"
-            : selected.siegeBattery
-              ? "SIEGE_BATTERY"
-              : selected.economicStructure?.type;
-      const structureLabel =
-        selected.fort
-          ? "Fort"
-          : selected.observatory
-            ? "Aether Tower"
-            : selected.siegeBattery
-              ? "Siege Battery"
-              : selected.economicStructure
-                ? deps.economicStructureName(selected.economicStructure.type)
-                : undefined;
-      if (optimisticKind && structureLabel) {
-        sendDevelopmentBuild({ type: "REMOVE_STRUCTURE", x: selected.x, y: selected.y }, () => applyOptimisticStructureRemoval(selected.x, selected.y), {
-          x: selected.x,
-          y: selected.y,
-          label: `Remove ${structureLabel} at (${selected.x}, ${selected.y})`,
-          optimisticKind
-        });
+      const removal = removalTarget(selected);
+      if (removal) {
+        confirmRemoveStructure({ tile: selected, label: removal.label, durationMs: removal.durationMs, send: () => {
+          sendDevelopmentBuild({ type: "REMOVE_STRUCTURE", x: selected.x, y: selected.y }, () => applyOptimisticStructureRemoval(selected.x, selected.y), {
+            x: selected.x,
+            y: selected.y,
+            label: `Remove ${removal.label} at (${selected.x}, ${selected.y})`,
+            optimisticKind: removal.kind
+          });
+        } });
       }
     }
     dispatchMusterTileAction(actionId, selected, { state, sendGameMessage, pushFeed, renderHud });
