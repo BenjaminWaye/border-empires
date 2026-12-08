@@ -200,6 +200,8 @@ body.hud-v2-compact .v2b-eff { margin-top: 6px; padding: 8px; }
 body.hud-v2-compact .v2b-eff b { font-size: 20px; }
 body.hud-v2-compact .v2b-panel { left: 0; right: 0; bottom: 0; transform: none; width: auto; max-height: var(--v2c-battle-panel, 290px); overflow-y: auto; border-width: 1px 0 0; }
 body.hud-v2-compact .v2b-panel-top { gap: 12px; padding: 10px 12px 8px; }
+/* The Attack scope and Flag distance rows sit under the panel top: same side padding, not edge to edge. */
+body.hud-v2-compact .v2b-flag { padding: 10px 12px 0; }
 body.hud-v2-compact .v2b-ring, body.hud-v2-compact .v2b-result-ico { width: 78px; height: 78px; }
 body.hud-v2-compact .v2b-ring-in { inset: 7px; }
 body.hud-v2-compact .v2b-ring-in b { font-size: 22px; }

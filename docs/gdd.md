@@ -171,14 +171,19 @@ self-contained and fair.
   not notified. *Changed 2026-12-07 (owner):* funding is offered on the join
   and waiting screens only once the public sector is full; until then a
   player without a Planet reaches another sector only through an invite link
-  from a backer, and Dukes fund from the Sector Map.
+  from a backer, and Dukes fund from the Sector Map. *Changed 2026-12-08
+  (owner):* funding is replaced by the hosting subscription (§8): the offer
+  is to host, for subscribers.
 - **The Sector Map** (decided 2026-11-28, [`sector-map-plan.md`](sector-map-plan.md)):
   when a player can choose between two or more Sector Contests, they pick
   from a map of the galaxy, where each sector's card is the join screen, and
   the same map switches sectors in game. A House left behind stays and plays
   on. *Changed 2026-12-07 (owner):* in game the map is Space View zoomed
   out, so only Dukes (who hold a Planet) reach it there; the settings
-  button is gone. With only one contest running, there is no map and the player goes
+  button is gone. *Changed 2026-12-08 (owner):* a player without a Planet
+  who is in a running hosted sector as well as the public one gets a galaxy
+  button that opens the map, to switch between them; and the strategic map
+  says that zooming out further leads to it. With only one contest running, there is no map and the player goes
   straight into it. In the fiction a funded sector is an ordinary Sector
   campaign: paying is how Houses make the Court open more of them. Its
   backers may keep it private: then it shows only to its members and its
@@ -238,17 +243,24 @@ product, including paid Houses.
 | Product | What it is | Status |
 |---|---|---|
 | Free play | The full game in the one free public sector | Launch |
-| Hosted sector | A Sector Contest paid for by one host or split among a group, with AI Houses filling the rest; it opens when its funding bar is full. Open by default: listed for every player and anyone may land; its backers may make it private, for them and the people they invite (decided 2026-11-30; open campaigns are not built yet) | Launch |
+| Hosting subscription | *Changed 2026-12-08 (owner):* USD 10 a month. Hosting a sector and playing in one both need it; one live sector per subscriber; a sector closes if it lacks 5 human members within 3 days of opening; never more live hosted servers than active subscriptions. Replaces the one-time hosted sector and split funding below ([`hosting-subscriptions-plan.md`](hosting-subscriptions-plan.md)) | Launch |
+| Hosted sector (superseded 2026-12-08) | A Sector Contest paid for by one host or split among a group, with AI Houses filling the rest; it opens when its funding bar is full. Open by default: listed for every player and anyone may land; its backers may make it private, for them and the people they invite (decided 2026-11-30; open campaigns are not built yet) | Launch |
 | Cosmetics | One-time purchases kept permanently across contests. Sell what rivals see. Launch set, in build order (decided 2026-11-23): muster flag design, ancillary soldier skin, then colour scheme and beacon skin | Launch |
 | Paid playable Houses | Houses that play differently, balanced as sidegrades | Decide after the first public contest, on its data |
 
-- **Paid sectors cover themselves.** A hosted sector opens only when it is
+- **Paid sectors cover themselves.** *Changed 2026-12-08 (owner):* by the
+  server cap, live hosted servers never outnumber active subscriptions, and a
+  sector that does not reach 5 human members in 3 days is closed. Before:
+  a hosted sector opens only when it is
   funded, so it cannot run at a loss. The only uncovered cost is the one free
   sector. *Changed 2026-11-24:* hosted contests have no time limit; a hosted
   sector is closed after 7 days with no human visit. A sector played for more
   than about three months therefore costs more than its price; the owner
   accepted this.
-- **Hosted sector terms** (decided 2026-11-23 and 2026-11-24): Standard
+- **Hosted sector terms** (decided 2026-11-23 and 2026-11-24; *superseded
+  2026-12-08 by the subscription, which caps servers and has no per-sector
+  price; the withdrawal terms for a subscription are open,
+  `hosting-subscriptions-plan.md` §3*): Standard
   (640×320) and Small (320×160) maps, both USD 20 including tax; no cap on
   sectors running at once; the seller is TIDN AB. *Decided 2026-11-25:*
   EU, EEA and UK consumers may withdraw within 14 days, paying for the days
@@ -261,10 +273,12 @@ product, including paid Houses.
 - **Hosting options at launch:** map size and map type. Contest length, clock
   speed, AI difficulty and custom rules come later.
 - **Price at launch: USD 20 for a standard sector** (decided 2026-11-23;
-  confirmed by the owner 2026-12-03). Each
+  confirmed by the owner 2026-12-03; *changed 2026-12-08: USD 10 a month,
+  per player in hosted sectors*). Each
   sector needs its own server for now. Smaller maps should cost less, but a
   cheaper tier is added only after it has been measured.
-- **A funded sector starts by itself.** Once payment completes, the server is
+- **A funded sector starts by itself.** *Since 2026-12-08:* once a
+  subscriber presses Host. Before: once payment completes, the server is
   created and the contest opened automatically; the owner does not start
   servers by hand (decided 2026-11-23).
 - **The first cosmetic product: "Claim the title of Count", USD 4.99**
@@ -305,7 +319,8 @@ product, including paid Houses.
   Unchanged and reconfirmed: iOS sells through in-app purchase, built after
   the web and Android launch as decided 2026-11-26.
 - **Dropped:** a recurring patron or supporter pass. A mark plus goodwill is
-  too weak to buy twice.
+  too weak to buy twice. (The 2026-12-08 hosting subscription buys access to
+  hosted sectors, not a mark.)
 
 ## 9. Launch: Q1 2027
 

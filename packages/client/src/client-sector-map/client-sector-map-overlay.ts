@@ -81,7 +81,7 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     const layer = { rows, selectedKey: star !== undefined ? selectedKey : selected?.key ?? "", canFund, fundProminent: !rows.some((row) => !row.here && !row.full) };
     const hereKey = rows.find((row) => row.here)?.key ?? "";
     const cardHtml = star !== undefined ? unclaimedStarCardHtml(star, hereKey) : selected ? sectorCardHtml(selected, now()) : "";
-    el.innerHTML = `${headerHtml()}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(el, rows, canFund), boxPx: sectorMapBoxPxFor(el), marginPercent: sectorMapMarginFor(el) })}`;
+    el.innerHTML = `${headerHtml()}${sectorMapHtml({ ...layer, cardHtml, view: sectorMapViewFor(el, rows, canFund, true), boxPx: sectorMapBoxPxFor(el), marginPercent: sectorMapMarginFor(el) })}`;
     bindSectorMap(el, { layer, onSelect: (key) => { selectedKey = key; render(); }, storage: deps.storage ?? safeSessionStorage(), now });
   };
 
@@ -118,7 +118,7 @@ export const mountSectorMapOverlay = (deps: SectorMapOverlayDeps): void => {
     // Not over "My sectors" either: the map falls back to it, and a scroll over it must not loop back here.
     if (overlay.isOpen() || document.querySelector("[data-hosted-sectors-close]")) return;
     void overlay.open(onClose);
-  });
+  }, () => overlay.close());
   // Captured first, so Escape closes only the map, not a Space View panel under it.
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !overlay.isOpen()) return;

@@ -1,0 +1,249 @@
+// The Orders sheet for one of your muster flags: what the flag does on its own once you leave it.
+// It replaced the flag's Set Hold / Set Advance / Cancel March buttons (one choice spread over
+// several buttons) with one place to pick an order, for orders that attack how hard, and how much
+// of the pool the flag may hold for them. The orders (MusterState.focus,
+// packages/shared/src/muster-orders/) are Hold the border, Clear nearby, Take towns and Inflict
+// losses on a named House (client-muster-order-houses.ts lists the ones in reach). Looks
+// like the effort sheet (client-effort-confirm-sheet-style.css) but is its own overlay: the HUD v2
+// battle screen watches for .effort-confirm-overlay and must not mistake this sheet for an attack.
+
+import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, MUSTER_ATTACK_COST } from "@border-empires/shared";
+import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
+import { describeAdvanceEffort } from "../client-muster-advance-effort/client-muster-advance-effort.js";
+import type { OrderHouse } from "./client-muster-order-houses.js";
+import { spendLimitHtml, spendLimitLabel } from "./client-muster-order-spend.js";
+
+export type MusterOrderId = "stay" | "hold" | "advance" | "towns" | "losses";
+
+/**
+ * What Set orders sends: the order, the manpower per attack (the picked effort's amount, or the flag's
+ * current commitment when none was picked), the House for Inflict losses, and the spending limit (0: none).
+ */
+export type MusterOrderChoiceMade = { order: MusterOrderId; commitManpower: number; houseId: string | undefined; spendCap: number };
+
+export type MusterOrderChoice = {
+  id: MusterOrderId;
+  name: string;
+  line: string;
+  /** Orders that attack take an effort level. */
+  attacks: boolean;
+  /** Greyed with this reason (e.g. the flag is under siege). */
+  disabledReason?: string | undefined;
+};
+
+export type MusterOrdersSheetInput = {
+  x: number;
+  y: number;
+  mode: "HOLD" | "ADVANCE" | "MARCH";
+  /** The flag's current orders (MusterState.focus / focusOwnerId). */
+  focus?: "BORDER" | "TOWNS" | "LOSSES" | undefined;
+  focusOwnerId?: string | undefined;
+  /** Houses an Inflict losses order can name (none: the order is greyed out). */
+  houses?: readonly OrderHouse[] | undefined;
+  /** Shown under the title: what the flag is doing now. */
+  status: string;
+  /** Set while an enemy attack pins the flag: orders that move troops out are refused. */
+  siegeReason?: string | undefined;
+  /** Added to an attacking order's info line, e.g. that auto-attacks end supply trades. */
+  attackNote?: string | undefined;
+  /** The flag's current commitment per attack (MusterState.commitManpower), kept unless another effort is picked. */
+  commitManpower?: number | undefined;
+};
+
+type OptionalSpendLimit = { flagCap?: number | undefined; spendCap?: number | undefined };
+
+export type MusterOrdersSheetOptions = MusterOrdersSheetInput & OptionalSpendLimit & {
+  onConfirm: (choice: MusterOrderChoiceMade) => void;
+  onCancel?: () => void;
+};
+
+const PRESET_LABELS: Record<MusterCommitPreset, string> = { normal: "Normal", extra: "Extra", double: "Double" };
+
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
+
+export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] => [
+  {
+    id: "stay",
+    name: "Stay",
+    line: "Keeps its manpower here, staged for your next attack. Attacks nothing on its own.",
+    attacks: false
+  },
+  {
+    id: "hold",
+    name: "Hold the border",
+    line: `Stays here and retakes enemy frontier within ${HOLD_BORDER_RANGE_STEPS} steps. Never attacks settled land.`,
+    // It fights, so it takes the flag's effort, and like any attack it waits out a siege.
+    attacks: true,
+    disabledReason: input.siegeReason
+  },
+  {
+    id: "advance",
+    name: "Clear nearby",
+    line: `Attacks Insurgents and enemies within ${MUSTER_ADVANCE_RANGE_STEPS} steps, nearest first, then holds.`,
+    attacks: true,
+    disabledReason: input.siegeReason
+  },
+  {
+    id: "towns",
+    name: "Take towns",
+    line: `Pushes toward the nearest enemy town you can see within ${MUSTER_ADVANCE_RANGE_STEPS} steps, then holds.`,
+    attacks: true,
+    disabledReason: input.siegeReason
+  },
+  {
+    id: "losses",
+    name: "Inflict losses",
+    line: "Hits one House's muster flags, relay beacons and supply lines first, then its nearest land.",
+    attacks: true,
+    disabledReason: input.siegeReason ?? ((input.houses?.length ?? 0) === 0 ? "No rival House's land in reach" : undefined)
+  }
+];
+
+/** The order a flag is on now, as the sheet's preselected choice (a MARCH has none: it was a one-off attack). */
+export const currentMusterOrder = (mode: MusterOrdersSheetInput["mode"], focus?: MusterOrdersSheetInput["focus"]): MusterOrderId | undefined =>
+  mode === "MARCH" ? undefined : mode === "HOLD" ? (focus === "BORDER" ? "hold" : "stay") : focus === "TOWNS" ? "towns" : focus === "LOSSES" ? "losses" : "advance";
+
+const PRESETS = Object.keys(MUSTER_COMMIT_PRESET_MULTIPLIERS) as MusterCommitPreset[];
+
+/** The preset a commitment matches, or undefined for a custom amount (set on the commit slider). */
+export const presetForCommit = (commit: number | undefined): MusterCommitPreset | undefined =>
+  commit === undefined ? "normal" : PRESETS.find((key) => musterCommitPresetAmount(key, MUSTER_ATTACK_COST) === commit);
+
+const housesHtml = (houses: readonly OrderHouse[] | undefined): string =>
+  houses && houses.length > 0
+    ? `<div class="effort-section" data-muster-order-houses hidden>
+      <div class="effort-section-head"><span class="effort-section-label">Target House</span></div>
+      <div class="effort-seg" role="radiogroup" aria-label="Target House">${houses.map((h) => `<button type="button" class="effort-seg-item" role="radio" data-muster-order-house="${escapeHtml(h.id)}"><span class="effort-seg-name">${escapeHtml(h.name)}</span></button>`).join("")}</div>
+    </div>`
+    : "";
+
+export const musterOrdersSheetHtml = (input: MusterOrdersSheetInput & OptionalSpendLimit): string => {
+  const choices = musterOrderChoices(input)
+    .map((c) => `<button type="button" class="muster-order" role="radio" data-muster-order="${c.id}"${c.disabledReason ? ` disabled title="${escapeHtml(c.disabledReason)}"` : ""}><span class="muster-order-name">${escapeHtml(c.name)}</span><small>${escapeHtml(c.disabledReason ?? c.line)}</small></button>`)
+    .join("");
+  const presets = PRESETS
+    .map((key) => `<button type="button" class="effort-seg-item" data-muster-order-preset="${key}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${musterCommitPresetAmount(key, MUSTER_ATTACK_COST)} MP</small></button>`)
+    .join("");
+  return `
+    <h3 class="effort-confirm-title">Orders · flag (${input.x}, ${input.y})</h3>
+    <p class="effort-confirm-subtitle">${escapeHtml(input.status)}</p>
+    <div class="muster-orders" role="radiogroup" aria-label="Order">${choices}</div>
+    ${housesHtml(input.houses)}
+    <div class="effort-section" data-muster-order-effort>
+      <div class="effort-section-head"><span class="effort-section-label">Effort per attack</span></div>
+      <div class="effort-seg" role="group" aria-label="Effort">${presets}</div>
+      <p class="effort-confirm-info" data-muster-order-info></p>
+    </div>
+    ${input.flagCap ? spendLimitHtml({ flagCap: input.flagCap, spendCap: input.spendCap }) : ""}
+    <div class="effort-confirm-actions">
+      <button type="button" class="effort-confirm-cancel" data-muster-order-cancel>Cancel</button>
+      <button type="button" class="effort-confirm-go" data-muster-order-go>Set orders</button>
+    </div>`;
+};
+
+let activeTeardown: (() => void) | undefined;
+
+export const hideMusterOrdersSheet = (): void => activeTeardown?.();
+
+/** Opens the sheet; false when there is no DOM to show it in. */
+export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolean => {
+  if (typeof document === "undefined" || !document.body) return false;
+  hideMusterOrdersSheet();
+  const choices = musterOrderChoices(options);
+  // No order is forced: a marching flag, or one whose order a siege now refuses, waits for a pick.
+  let order: MusterOrderId | undefined = currentMusterOrder(options.mode, options.focus);
+  if (order && choices.find((c) => c.id === order)?.disabledReason) order = undefined;
+  // A custom commitment (set on the commit slider) matches no preset and is kept unless one is picked.
+  let preset: MusterCommitPreset | undefined = presetForCommit(options.mode === "ADVANCE" || options.focus === "BORDER" ? options.commitManpower : undefined);
+  // The flag's current House, or none to pick when it is out of reach: never switch targets silently.
+  let houseId: string | undefined = options.focusOwnerId
+    ? options.houses?.find((h) => h.id === options.focusOwnerId)?.id
+    : options.houses?.[0]?.id;
+  let spendCap = options.spendCap && options.flagCap && options.spendCap < options.flagCap ? options.spendCap : 0;
+
+  const overlay = document.createElement("div");
+  overlay.className = "muster-orders-overlay";
+  overlay.setAttribute("role", "presentation");
+  const card = document.createElement("div");
+  card.className = "effort-confirm-card muster-orders-card";
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-label", `Orders for flag (${options.x}, ${options.y})`);
+  card.innerHTML = musterOrdersSheetHtml(options);
+  overlay.appendChild(card);
+
+  const effort = card.querySelector<HTMLElement>("[data-muster-order-effort]");
+  const info = card.querySelector<HTMLElement>("[data-muster-order-info]");
+  const goButton = card.querySelector<HTMLButtonElement>("[data-muster-order-go]");
+  const paint = (): void => {
+    for (const btn of Array.from(card.querySelectorAll<HTMLButtonElement>("[data-muster-order]"))) {
+      const on = btn.dataset.musterOrder === order;
+      btn.setAttribute("aria-checked", String(on));
+      btn.classList.toggle("is-active", on);
+    }
+    for (const btn of Array.from(card.querySelectorAll<HTMLButtonElement>("[data-muster-order-preset]"))) {
+      const on = btn.dataset.musterOrderPreset === preset;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.classList.toggle("is-active", on);
+    }
+    for (const btn of Array.from(card.querySelectorAll<HTMLButtonElement>("[data-muster-order-house]"))) {
+      const on = btn.dataset.musterOrderHouse === houseId;
+      btn.setAttribute("aria-checked", String(on));
+      btn.classList.toggle("is-active", on);
+    }
+    const housesSection = card.querySelector<HTMLElement>("[data-muster-order-houses]");
+    if (housesSection) housesSection.hidden = order !== "losses";
+    const spendLabel = card.querySelector<HTMLElement>("[data-muster-order-spend-value]");
+    if (spendLabel && options.flagCap) spendLabel.textContent = spendLimitLabel(spendCap, options.flagCap);
+    const attacks = choices.find((c) => c.id === order)?.attacks ?? false;
+    if (effort) effort.hidden = !attacks;
+    const effortLine = preset ? describeAdvanceEffort(preset) : `Keeps its current ${options.commitManpower} MP per attack.`;
+    if (info) info.textContent = attacks ? [effortLine, options.attackNote].filter(Boolean).join(" ") : "";
+    const waitingFor = order === undefined ? "Pick an order" : order === "losses" && !houseId ? "Pick a House" : undefined;
+    if (goButton) {
+      goButton.disabled = waitingFor !== undefined;
+      goButton.textContent = waitingFor ?? "Set orders";
+    }
+  };
+  const teardown = (): void => {
+    document.removeEventListener("keydown", onKey);
+    overlay.remove();
+    if (activeTeardown === teardown) activeTeardown = undefined;
+  };
+  const cancel = (): void => {
+    teardown();
+    options.onCancel?.();
+  };
+  const confirm = (): void => {
+    if (!order || (order === "losses" && !houseId)) return;
+    teardown();
+    const commitManpower = preset ? musterCommitPresetAmount(preset, MUSTER_ATTACK_COST) : options.commitManpower ?? MUSTER_ATTACK_COST;
+    options.onConfirm({ order, commitManpower, houseId: order === "losses" ? houseId : undefined, spendCap });
+  };
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.key === "Escape") cancel();
+  };
+  const slider = card.querySelector<HTMLInputElement>("[data-muster-order-spend]");
+  slider?.addEventListener("input", () => {
+    const value = Number(slider.value);
+    spendCap = options.flagCap && value < options.flagCap ? value : 0;
+    paint();
+  });
+  card.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const pick = target?.closest<HTMLButtonElement>("[data-muster-order]");
+    if (pick && !pick.disabled) order = pick.dataset.musterOrder as MusterOrderId;
+    const effortPick = target?.closest<HTMLElement>("[data-muster-order-preset]");
+    if (effortPick) preset = effortPick.dataset.musterOrderPreset as MusterCommitPreset;
+    const housePick = target?.closest<HTMLElement>("[data-muster-order-house]");
+    if (housePick) houseId = housePick.dataset.musterOrderHouse;
+    if (target?.closest("[data-muster-order-cancel]")) return cancel();
+    if (target?.closest("[data-muster-order-go]")) return confirm();
+    paint();
+  });
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(overlay);
+  activeTeardown = teardown;
+  paint();
+  return true;
+};

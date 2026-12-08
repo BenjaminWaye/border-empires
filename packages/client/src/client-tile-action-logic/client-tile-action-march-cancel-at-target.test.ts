@@ -73,7 +73,7 @@ describe("March-To cancel at the destination tile", () => {
     expect(findAction(actions, "muster_march_cancel")).toBeDefined();
   });
 
-  it("does not add a duplicate when the selected tile is the origin flag itself", () => {
+  it("adds no Cancel March row on the origin flag itself (its Orders stop the march)", () => {
     const state = createInitialState();
     state.me = "me";
     const origin: Tile = {
@@ -86,7 +86,9 @@ describe("March-To cancel at the destination tile", () => {
     state.tiles.set(keyFor(0, 0), origin);
 
     const actions = menuActionsForSingleTile(state, origin, baseDeps as never);
-    expect(actions.filter((a) => a.id === "muster_march_cancel")).toHaveLength(1);
+    // A flag's own march is stopped from its Orders (Hold), not a loose Cancel March row.
+    expect(actions.filter((a) => a.id === "muster_march_cancel")).toHaveLength(0);
+    expect(actions.some((a) => a.id === "muster_orders")).toBe(true);
   });
 
   it("adds nothing when no own march is targeting the tile", () => {
@@ -133,7 +135,7 @@ describe("March-To cancel at the destination tile", () => {
   // e.g. (5,5)->(9,9) and (2,2)->(5,5). menuActionsForSingleTile must offer
   // a cancel action for *both*, not silently drop the incoming one because
   // its assigned slot collided with the outgoing march's own action.
-  it("offers cancel actions for both an outgoing march and an incoming one sharing the same tile", () => {
+  it("offers cancel for an incoming march on a tile that is also marching out, without a row for its own march", () => {
     const state = createInitialState();
     state.me = "me";
     state.tiles.set(keyFor(2, 2), {
@@ -153,15 +155,9 @@ describe("March-To cancel at the destination tile", () => {
     state.tiles.set(keyFor(5, 5), busyTile);
 
     const actions = menuActionsForSingleTile(state, busyTile, baseDeps as never);
-    // "muster_march_cancel" is (5,5)'s own outgoing march, added by
-    // buildMusterActions (client-muster-tile-actions.ts) with its own
-    // "Marching toward (target)" wording; "muster_march_cancel_2" is the
-    // incoming march from (2,2), added by appendMarchCancelAction.
-    // The displayed staged amount is now the interpolated/predicted value
-    // (client-muster-prediction.ts), which shows the staged amount
-    // against the flag's cap (musterFlagCap's 150 floor here), so the fixture's
-    // 20 displays as 20/150.
-    expect(actions.find((a) => a.id === "muster_march_cancel")?.detail).toBe("Marching toward (9, 9). (20/150 staged) · switch back to HOLD.");
+    // (5,5)'s own outgoing march keeps the first slot but no row (its Orders stop it);
+    // "muster_march_cancel_2" is the incoming march from (2,2), added by appendMarchCancelAction.
+    expect(actions.find((a) => a.id === "muster_march_cancel")).toBeUndefined();
     expect(actions.find((a) => a.id === "muster_march_cancel_2")?.detail).toBe(
       "Marching here from (2, 2) · switch that flag back to HOLD."
     );

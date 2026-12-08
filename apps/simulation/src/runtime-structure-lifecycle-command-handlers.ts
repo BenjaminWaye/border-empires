@@ -20,6 +20,7 @@ import type { RuntimeStructureCommandContext } from "./runtime-structure-command
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { fittedCapLevelField } from "./runtime-muster-cap-upgrade-command.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
+import { isAlliedOrTruced } from "./runtime-player-factory.js";
 import { rejectIfMusterBesieged } from "./muster-siege-guard/muster-siege-guard.js";
 import { isSimulationMusterGround } from "./muster-allied-ground/muster-allied-ground.js";
 import type { SimulationTileWireDelta } from "./runtime-types.js";
@@ -63,6 +64,7 @@ export {
 } from "./runtime-structure-cancel-refund.js";
 import { applyStructureCancelRefund, economicOrObservatoryCancelRefund, fortCancelRefund, returnFreeFortAllowance, siegeBatteryCancelRefund } from "./runtime-structure-cancel-refund.js";
 import { farmPlotAfterCancelledUpgrade } from "./farm-plot/farm-plot.js";
+import { musterOrderFields } from "./muster-order-fields/muster-order-fields.js";
 
 export function cancelActiveOutpostAttackLocks(context: RuntimeStructureCommandContext, playerId: string, originKey: string): string[] {
   const cancelled: string[] = [];
@@ -114,6 +116,11 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
     }
   }
   const isNewMuster = target.muster?.ownerId !== command.playerId;
+  const orders = musterOrderFields(payload, isNewMuster ? undefined : target.muster, command.playerId, (id) => context.players.has(id) && !isAlliedOrTruced(actor, id));
+  if (!orders.ok) {
+    rejectCommand(context, command, "MUSTER_INVALID", orders.reason);
+    return;
+  }
   if (isNewMuster) {
     const musterLimit = playerMusterFlagLimit(actor);
     const activeMusters = context.musterTilesByOwner.get(command.playerId)?.size ?? 0;
@@ -144,6 +151,7 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
       // Keep earlier Expand Capacity presses across a mode change, and expand
       // further so a newly chosen commitment fits on the flag at all.
       ...fittedCapLevelField(context.playerManpowerCap(actor), isNewMuster ? undefined : target.muster?.capLevel, payload.commitManpower),
+      ...orders.fields,
       setAt: isNewMuster ? now : (target.muster!.setAt ?? now),
       updatedAt: now
     }

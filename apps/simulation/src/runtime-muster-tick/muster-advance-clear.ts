@@ -146,7 +146,7 @@ export const markAdvanceClearing = (input: MusterTickInput, originKey: string, p
  * gets an "Area cleared" Activity Feed entry (pushed immediately, and kept in
  * the durable event log for players who were offline).
  */
-export const completeAdvanceClearing = (input: MusterTickInput, originKey: string, playerId: string): void => {
+export const completeAdvanceClearing = (input: MusterTickInput, originKey: string, playerId: string, doneText?: string): void => {
   const tile = input.tiles.get(originKey);
   if (!tile?.muster) return;
   // A flag still carrying a pre-camp hunt order (MusterState.hunt) drops it and its clicked tile.
@@ -157,6 +157,9 @@ export const completeAdvanceClearing = (input: MusterTickInput, originKey: strin
       ...(tile.muster.hunt ? musterWithoutTarget : tile.muster),
       mode: "HOLD",
       clearing: undefined,
+      // Take towns / Inflict losses are ADVANCE orders: done, the flag holds with no focus.
+      focus: undefined,
+      focusOwnerId: undefined,
       hunt: undefined,
       inFlight: undefined,
       inFlightCount: undefined,
@@ -175,7 +178,7 @@ export const completeAdvanceClearing = (input: MusterTickInput, originKey: strin
   if (!player) return;
   appendPlayerEventLogEntry(player, {
     type: "AREA_CLEARED",
-    text: `Area cleared near (${tile.x}, ${tile.y}). The flag is holding again.`,
+    text: doneText ?? `Area cleared near (${tile.x}, ${tile.y}). The flag is holding again.`,
     occurredAt: input.nowMs,
     x: tile.x,
     y: tile.y

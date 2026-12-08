@@ -64,6 +64,8 @@ const musterLabel = (tile: Tile, state: Pick<ClientState, "me" | "tiles">): stri
     noTargetInRange: muster.noTargetInRange,
     insufficientManpower: muster.insufficientManpower,
     unfundableTarget: muster.unfundableTarget,
+    focus: muster.focus,
+    spendCap: muster.spendCap,
     clearing: muster.clearing
   });
 };

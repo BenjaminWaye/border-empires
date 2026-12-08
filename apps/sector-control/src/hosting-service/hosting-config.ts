@@ -26,6 +26,16 @@ export type HostingConfig = {
   minContributionCents: number;
   /** Processed payment event ids are kept this long. */
   paymentEventRetentionMs: number;
+  /**
+   * Hosting subscriptions (docs/hosting-subscriptions-plan.md): on when a
+   * subscription price is configured. Hosting, joining and entering then need
+   * an active subscription, and an order needs no checkout.
+   */
+  subscriptionsEnabled: boolean;
+  /** Five players in three days (subscriptions only): how long an open sector has to fill... */
+  underfillCloseAfterMs: number;
+  /** ...and how many human members, its host included, it needs by then to stay open. */
+  underfillMinMembers: number;
 };
 
 const MINUTE = 60_000;
@@ -45,7 +55,10 @@ export const DEFAULT_HOSTING_CONFIG: HostingConfig = {
   runningCountAlertMarks: [10, 25, 50, 100, 150, 200],
   fundingDeadlineMs: 72 * HOUR,
   minContributionCents: 500,
-  paymentEventRetentionMs: 90 * DAY
+  paymentEventRetentionMs: 90 * DAY,
+  subscriptionsEnabled: false,
+  underfillCloseAfterMs: 3 * DAY,
+  underfillMinMembers: 5
 };
 
 /** Wait before the next creation attempt: 1, 2, 4, 8, 16, then 30 minutes. */

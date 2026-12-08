@@ -133,7 +133,7 @@ const starPoint = (row: SectorListRow): SectorMapPoint | undefined => {
 };
 
 /** Every row's and Fund's point in galaxy units: its star when it has one, else its old place. */
-const sectorPoints = (rows: readonly SectorListRow[], canFund: boolean): SectorMapPoint[] => {
+export const sectorPoints = (rows: readonly SectorListRow[], canFund = false): SectorMapPoint[] => {
   const pinnedRows = rows.filter(isPinnedSectorRow);
   const ringKeys = [...pinnedRows.filter((row) => row.starIndex === undefined).map((row) => row.key), ...(canFund ? [FUND_MARKER_KEY] : [])];
   return [
@@ -154,7 +154,8 @@ const START_FIT_PERCENT = 36;
  * screen. With none of their own, the whole galaxy. Where funding is offered, the Fund marker is kept in view
  * too: with only this page's sector it is the choice (review of PR 3217: it opened off screen).
  */
-export const sectorMapStartView = (rows: readonly SectorListRow[], canFund = false): SectorMapView => {
+/** `centreOnHere`: the map opened in game starts on this page's sector, to switch or jump back in (owner, 2026-12-08). */
+export const sectorMapStartView = (rows: readonly SectorListRow[], canFund = false, centreOnHere = false): SectorMapView => {
   const own = new Set([...rows.filter(isPinnedSectorRow).map((row) => row.key), ...(canFund ? [FUND_MARKER_KEY] : [])]);
   const withRoom = new Set(rows.filter((row) => !isPinnedSectorRow(row) && !row.full).map((row) => row.key));
   const all = sectorPoints(rows, canFund);
@@ -169,8 +170,10 @@ export const sectorMapStartView = (rows: readonly SectorListRow[], canFund = fal
   if (nearest) points.push(nearest);
   const xs = points.map((point) => point.x);
   const ys = points.map((point) => point.y);
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  // Centred on this page's sector when asked, still zoomed out far enough for the rest to stay in view.
+  const herePoint = centreOnHere ? points.find((point) => rows.some((row) => row.here && row.key === point.key)) : undefined;
+  const cx = herePoint?.x ?? (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = herePoint?.y ?? (Math.min(...ys) + Math.max(...ys)) / 2;
   const reach = Math.max(...points.map((point) => Math.max(Math.abs(point.x - cx), Math.abs(point.y - cy))));
   const zoom = reach > 0 ? Math.min(SECTOR_MAP_START_ZOOM, START_FIT_PERCENT / (reach * SECTOR_MAP_RIM_PERCENT)) : SECTOR_MAP_START_ZOOM;
   return clampView({ zoom, x: cx, y: cy });

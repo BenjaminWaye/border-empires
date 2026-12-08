@@ -1,0 +1,25 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const sheetCss = readFileSync(new URL("../client-effort-confirm-sheet/client-effort-confirm-sheet-style.css", import.meta.url), "utf8");
+const battleCss = readFileSync(new URL("../client-hud-v2/client-hud-v2-compact-screens.css", import.meta.url), "utf8");
+
+// UI review of the flag-orders PR, seen rendered at 375×740 and 1440×900.
+describe("Orders sheet and battle scope styles", () => {
+  it("hides any hidden section of the Orders sheet: .effort-section's grid beat [hidden], so the House picker showed under every order", () => {
+    expect(sheetCss).toMatch(/\.muster-orders-card \.effort-section\[hidden\] \{ display: none; \}/);
+  });
+
+  it("scrolls the Orders sheet inside the screen with Set orders kept in reach: its title was off the top of a phone", () => {
+    expect(sheetCss).toMatch(/\.muster-orders-card \{ max-height: calc\(100dvh - 32px\); overflow-y: auto;/);
+    expect(sheetCss).toMatch(/\.muster-orders-card \.effort-confirm-actions \{ position: sticky;/);
+  });
+
+  it("makes a disabled Set orders look disabled, not gold", () => {
+    expect(sheetCss).toMatch(/\.muster-orders-card \.effort-confirm-go:disabled[^{]*\{[^}]*background: var\(--v2-well/);
+  });
+
+  it("pads the battle screen's Attack scope and Flag distance rows on a phone", () => {
+    expect(battleCss).toMatch(/body\.hud-v2-compact \.v2b-flag \{ padding: 10px 12px 0; \}/);
+  });
+});
