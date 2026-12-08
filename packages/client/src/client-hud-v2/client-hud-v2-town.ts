@@ -222,8 +222,9 @@ const barHtml = (input: TownScreenInput): string => {
   // selected every town-tile action is marked "(town)", so "Remove Fort" can't read as the selected tile's.
   const supportFocus = keyOf(input.focus) !== keyOf(input.town);
   const isMuster = (a: TileActionDef): boolean => a.id.startsWith("muster_");
-  // The selected building's on/off switch (e.g. to free FOOD slots) acts on that tile, like muster actions.
-  const isFocusOwned = (a: TileActionDef): boolean => isMuster(a) || STRUCTURE_TOGGLE_ACTION_IDS.has(a.id);
+  // The selected building's on/off switch (e.g. to free FOOD slots) and its Remove (the only way to free a
+  // full town's plot for a new building) act on that tile, like muster actions.
+  const isFocusOwned = (a: TileActionDef): boolean => isMuster(a) || STRUCTURE_TOGGLE_ACTION_IDS.has(a.id) || a.id === "remove_structure";
   // An ungarrisoned town's Garrison leads the bar as the gold main button; a text link was easy to miss.
   // With a support tile selected (the screen only opens on one once its town is garrisoned), that tile's
   // Garrison takes the slot instead. Touch has no tooltips, so a disabled one says why on the button.
