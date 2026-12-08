@@ -13,6 +13,18 @@ export const externalNativeUrl = (href: string, baseUrl: string): string | undef
   return ["https:", "http:"].includes(url.protocol) && !local ? url.href : undefined;
 };
 
+/**
+ * A contained viewport keeps fixed game controls clear of notches and system bars
+ * for both renderers, without changing their coordinate spaces. The app is not
+ * page-zoomable: Capacitor only disables WKWebView's pinch recognizer once a zoom
+ * starts, so any page zoom had no way back. Likely triggers are a double-tap on a
+ * HUD button and iOS focus-zoom on inputs under 16px (e.g. the House message box).
+ * The map's own pinch zoom is handled by the game, not the page. The web build
+ * keeps the default scalable viewport (index.html) for accessibility.
+ */
+export const NATIVE_VIEWPORT_CONTENT =
+  "width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=contain";
+
 /** The normal client mounts asynchronously; stop observing once its login UI exists. */
 export const configureNativeLogin = (): boolean => {
   const controls = document.querySelector<HTMLElement>(".auth-legacy-controls");
@@ -54,11 +66,7 @@ export const installNativeShell = (): void => {
   if (!Capacitor.isNativePlatform()) return;
   document.documentElement.dataset.nativeApp = "true";
   document.documentElement.dataset.nativePlatform = Capacitor.getPlatform();
-  // A contained viewport keeps fixed game controls clear of notches and system bars
-  // for both renderers, without changing their coordinate spaces.
-  document.querySelector('meta[name="viewport"]')?.setAttribute(
-    "content", "width=device-width, initial-scale=1.0, viewport-fit=contain"
-  );
+  document.querySelector('meta[name="viewport"]')?.setAttribute("content", NATIVE_VIEWPORT_CONTENT);
   const observer = new MutationObserver(() => {
     if (configureNativeLogin()) observer.disconnect();
   });
