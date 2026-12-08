@@ -74,6 +74,11 @@ describe("house thread safety controls", () => {
     expect(document.querySelector("[data-v2-thread-block]")?.textContent).toBe("Unblock");
     expect(document.getElementById("v2h-safety")?.textContent).toContain("Blocked");
     expect(document.getElementById("v2h-composer")?.textContent).not.toContain("You blocked this House.");
+    // Regression (UI review 2026-12-07): the picker replaced the row and nothing said the House was blocked.
+    click("[data-v2-thread-report]");
+    expect(document.getElementById("v2h-safety")?.textContent).toContain("Blocked");
+    expect(document.getElementById("v2h-safety")?.textContent).toContain("Report House:");
+    click("[data-v2-thread-report-cancel]");
     click("[data-v2-thread-block]");
     expect(sent.at(-1)).toEqual({ type: "HOUSE_BLOCK", targetPlayerId: "p2", blocked: false });
   });

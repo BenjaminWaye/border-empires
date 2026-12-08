@@ -64,15 +64,14 @@ describe("house thread markup", () => {
     expect(houseThreadTabHtml(false, 2)).toContain("Messages · 2");
   });
 
-  // Regression (UI review 2026-12-07): "◁ Deal" in the gold primary fill read as a back button and the main action.
-  it("switches Deal | Messages with the showing view lit, no back arrow and no primary fill", () => {
-    for (const open of [false, true]) {
-      const html = houseThreadTabHtml(open, 0);
-      expect(html).not.toContain("◁");
-      expect(html).not.toContain("v2s-btn-primary");
-      expect(html).toContain(`data-v2-thread-show="deal" aria-pressed="${!open}"`);
-      expect(html).toContain(`data-v2-thread-show="messages" aria-pressed="${open}"`);
-    }
+  // Regression (UI review 2026-12-07): "◁ Deal" in the gold primary fill read as the screen's main action. It stays a
+  // back step up to the deal (Messages opens from it), drawn as a link like "◁ All empires".
+  it("goes back to the deal with a plain back link, and offers Messages from the deal", () => {
+    const back = houseThreadTabHtml(true, 0);
+    expect(back).toContain("◁ Deal");
+    expect(back).toContain(`class="v2s-link v2h-back"`);
+    expect(back).not.toContain("v2s-btn");
+    expect(houseThreadTabHtml(false, 2)).toMatch(/class="v2s-btn v2s-btn-sm v2h-tab"[^>]*>Messages · 2</);
   });
 
   // Regression (UI review 2026-12-07): a blocked House read "No messages yet" on top and "You blocked this House."
@@ -86,10 +85,18 @@ describe("house thread markup", () => {
     expect(houseThreadComposerHtml(blocked, false)).toContain("You blocked this House.");
   });
 
-  // Regression (UI review 2026-12-07): "◁ All empires" was its 13px text with no padding, ~18pt tall on phones.
-  it("gives the deal's back link a full touch target on phones", () => {
-    const css = readFileSync(new URL("../client-hud-v2/client-hud-v2-compact-screens.css", import.meta.url), "utf8");
-    expect(css).toMatch(/body\.hud-v2-compact \.v2d-deal-nav \[data-v2-dip-back\] \{[^}]*min-height: var\(--v2c-touch\)/);
+  // Regression (UI review 2026-12-07): "◁ All empires" was its 13px text with no padding, ~18pt tall on phones; the
+  // thread's buttons were 36pt and each message's ⚑ 28pt; Profile ▸ wrapped onto a line of its own; a blocked thread
+  // with nothing in it stood a screen tall and empty.
+  it("sizes the deal header and thread for phones", () => {
+    const compact = readFileSync(new URL("../client-hud-v2/client-hud-v2-compact-screens.css", import.meta.url), "utf8");
+    expect(compact).toMatch(/body\.hud-v2-compact \.v2d-deal-nav \[data-v2-dip-back\] \{[^}]*min-height: var\(--v2c-touch\)/);
+    expect(compact).toMatch(/body\.hud-v2-compact \.v2d-deal-profile-link \{ display: none; \}/);
+    const thread = readFileSync(new URL("./client-house-threads.css", import.meta.url), "utf8");
+    expect(thread).toMatch(/body\.hud-v2-compact \.v2h-back \{[^}]*min-height: var\(--v2c-touch\)/);
+    expect(thread).toMatch(/body\.hud-v2-compact \.v2h-thread \.v2s-btn-sm, body\.hud-v2-compact \.v2h-tab \{ height: var\(--v2c-touch\); \}/);
+    expect(thread).toMatch(/body\.hud-v2-compact \.v2h-flag \{ min-width: var\(--v2c-touch\); min-height: var\(--v2c-touch\);/);
+    expect(thread).toContain(".v2d-thread-open .v2h-thread:has(.v2h-list:empty) { flex: 0 0 auto; }");
   });
 
   it("labels times as the clock today and with the weekday before", () => {

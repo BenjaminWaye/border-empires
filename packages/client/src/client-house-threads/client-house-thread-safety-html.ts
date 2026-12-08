@@ -17,7 +17,9 @@ export const houseThreadSafetyHtml = (view: HouseThreadView | undefined): string
     const what = view.reportFor.entryId === undefined ? "House" : "message";
     const reasons = HOUSE_REPORT_REASONS.map((reason) =>
       `<button type="button" class="v2s-btn v2s-btn-sm" data-v2-thread-report-reason="${reason}">${HOUSE_REPORT_REASON_LABELS[reason]}</button>`).join("");
-    return `<div class="v2h-safety v2h-report-pick" role="group" aria-label="Report ${what}"><span class="v2h-safety-label">Report ${what}:</span>${reasons}<button type="button" class="v2s-btn v2s-btn-sm" data-v2-thread-report-cancel>Cancel</button></div>`;
+    // A blocked House stays marked while a report is being made (review 2026-12-07).
+    const blocked = view.blockedByMe ? `<span class="v2h-safety-state">Blocked</span>` : "";
+    return `<div class="v2h-safety v2h-report-pick" role="group" aria-label="Report ${what}">${blocked}<span class="v2h-safety-label">Report ${what}:</span>${reasons}<button type="button" class="v2s-btn v2s-btn-sm" data-v2-thread-report-cancel>Cancel</button></div>`;
   }
   // Blocked: the state leads the row, beside the Unblock that undoes it (review 2026-12-07: it sat under an empty thread).
   const state = view.blockedByMe ? `<span class="v2h-safety-state">Blocked</span>` : "";

@@ -23,14 +23,13 @@ export const houseCardMarksHtml = (activity: HouseActivity | undefined, unread: 
 };
 
 /**
- * The deal's Deal | Messages switch, lit on the view showing. Review 2026-12-07: a single "◁ Deal" button in the
- * gold primary fill read as a back arrow and as the screen's main action.
+ * On the deal, the Messages button; in the thread, "◁ Deal" back up to it. Review 2026-12-07: "◁ Deal" in the gold
+ * primary fill read as the screen's main action, so it is now a back link like "◁ All empires".
  */
-export const houseThreadTabHtml = (open: boolean, unread: number): string => {
-  const item = (view: "deal" | "messages", label: string, active: boolean): string =>
-    `<button type="button" class="v2h-switch-item${active ? " is-active" : ""}" data-v2-thread-show="${view}" aria-pressed="${active}">${label}</button>`;
-  return `<span class="v2h-switch" role="group" aria-label="Deal or messages">${item("deal", "Deal", !open)}${item("messages", `Messages${unread > 0 ? ` · ${unread}` : ""}`, open)}</span>`;
-};
+export const houseThreadTabHtml = (open: boolean, unread: number): string =>
+  open
+    ? `<button type="button" class="v2s-link v2h-back" data-v2-thread-toggle aria-pressed="true">◁ Deal</button>`
+    : `<button type="button" class="v2s-btn v2s-btn-sm v2h-tab" data-v2-thread-toggle aria-pressed="false">Messages${unread > 0 ? ` · ${unread}` : ""}</button>`;
 
 const OFFER_TEXT: Record<HouseThreadOfferKind, string> = { truce: "offered a truce", alliance: "offered an oath of fealty", trade: "offered a resource trade" };
 /** An answer to an offer (first-15 r4, pt-diplomat: the thread never said the truce was accepted). */

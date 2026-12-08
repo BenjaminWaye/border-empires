@@ -177,14 +177,11 @@ const houseSafetyClick = (deps: HudV2Deps, target: Element, dealTarget: string):
   return false;
 };
 
-/** Clicks on the Deal | Messages switch and the Send button; true when handled. */
+/** Clicks on Messages / ◁ Deal and the Send button; true when handled. */
 export const houseThreadClick = (deps: HudV2Deps, target: Element, dealTarget: string | undefined): boolean => {
   if (!dealTarget) return false;
-  const show = target.closest<HTMLElement>("[data-v2-thread-show]");
-  if (show) {
-    // The lit half is a no-op: re-opening Messages would re-send HOUSE_THREAD_OPEN.
-    const open = show.dataset.v2ThreadShow === "messages";
-    if (open !== isOpen()) setOpen(deps, dealTarget, open);
+  if (target.closest("[data-v2-thread-toggle]")) {
+    setOpen(deps, dealTarget, !isOpen());
     renderHouseThread(deps, dealTarget);
     return true;
   }
