@@ -33,6 +33,16 @@ describe("arrowGestureConfirmInvalidatedByTileDeltaBatch", () => {
     expect(arrowGestureConfirmInvalidatedByTileDeltaBatch(state as never, [{ x: 1, y: 1 }], keyFor)).toBe(false);
   });
 
+  // PR #3225 review: a march from your flag on an ally's land closed its own confirm sheet on every flag delta.
+  it("is false when the origin is the player's own flag on an ally's land", () => {
+    const state = {
+      me: "me",
+      tiles: new Map([["1,1", { x: 1, y: 1, muster: { mode: "HOLD", ownerId: "me" }, ownerId: "ally" }]]),
+      pendingArrowGestureConfirm: { origin: { x: 1, y: 1 }, target: { x: 5, y: 5 } }
+    };
+    expect(arrowGestureConfirmInvalidatedByTileDeltaBatch(state as never, [{ x: 1, y: 1 }], keyFor)).toBe(false);
+  });
+
   it("is true when the batch shows the origin tile captured by another player", () => {
     const state = {
       me: "me",

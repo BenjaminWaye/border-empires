@@ -38,7 +38,7 @@ export const checkMarchOrigin = (state: ClientState, origin: Point, target: Poin
   const newFlag = tile.muster?.ownerId !== state.me;
   if (newFlag) {
     let flagCount = 0;
-    for (const t of state.tiles.values()) if (t.ownerId === state.me && t.muster?.ownerId === state.me) flagCount += 1;
+    for (const t of state.tiles.values()) if (t.muster?.ownerId === state.me) flagCount += 1;
     if (flagCount >= state.musterFlagLimit) {
       return { ok: false, reason: `Muster flags full (${flagCount}/${state.musterFlagLimit}). Tap one of your flags to march from instead.` };
     }

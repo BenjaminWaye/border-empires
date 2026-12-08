@@ -29,7 +29,7 @@ export const startMusterMenuRepaintTicker = (
   setInterval(() => {
     if (!state.tileActionMenu.visible || state.tileActionMenu.mode !== "single" || !state.tileActionMenu.currentTileKey) return;
     const menuTile = state.tiles.get(state.tileActionMenu.currentTileKey);
-    if (!menuTile?.muster || menuTile.ownerId !== state.me) return;
+    if (!menuTile?.muster || menuTile.muster.ownerId !== state.me) return;
     renderTileActionMenu(tileMenuViewForTile(menuTile), state.tileActionMenu.x, state.tileActionMenu.y);
   }, MUSTER_MENU_REPAINT_INTERVAL_MS);
 };

@@ -33,6 +33,14 @@ describe("AFC/relic super tile", () => {
     expect(withSuperTileOwnership(land(9, 10, { ownerId: "barbarian-1", campId: "8,8" }), land(10, 10, { ownerId: "player-1", ownershipState: "FRONTIER" })).campId).toBeUndefined();
   });
 
+  // PR #3225 review: an ally's flag on a member tile was deleted, unrefunded, whenever the footprint re-synced.
+  it("keeps an ally's flag on a member tile while the owner stays, and drops it on a change of owner", () => {
+    const muster = { ownerId: "player-2", amount: 50, mode: "HOLD" as const, updatedAt: 0 };
+    const member = land(9, 10, { ownerId: "player-1", ownershipState: "FRONTIER", muster });
+    expect(withSuperTileOwnership(member, relicAt(10, 10, { ownerId: "player-1", ownershipState: "SETTLED" })).muster).toEqual(muster);
+    expect(withSuperTileOwnership(member, relicAt(10, 10, { ownerId: "player-3", ownershipState: "SETTLED" })).muster).toBeUndefined();
+  });
+
   it("targets the centre when any of the nine tiles is aimed at", () => {
     const tiles = footprintWorld(relicAt(10, 10));
     expect(superTileActionTarget(tiles, tiles.get("9,11")!)).toBe(tiles.get("10,10"));

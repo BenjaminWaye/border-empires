@@ -19,14 +19,15 @@ const sameOwner = (a: DomainTileState | undefined, b: DomainTileState): boolean 
 const isLandmark = (tile: DomainTileState | undefined): boolean => Boolean(tile?.afc || tile?.naturalWonder);
 const tileKeyOf = (tile: { x: number; y: number }): string => simulationTileKey(tile.x, tile.y);
 
-/** `member` carrying `source`'s ownership fields; absent source fields are removed, and a muster flag never outlives its owner. */
+/** `member` carrying `source`'s ownership fields; absent source fields are removed, and a muster flag never outlives a change of owner. */
 export const withSuperTileOwnership = (member: DomainTileState, source: DomainTileState): DomainTileState => {
   const next: DomainTileState = { ...member };
   for (const field of SHARED_FIELDS) {
     if (source[field] === undefined) delete next[field];
     else (next as Record<(typeof SHARED_FIELDS)[number], unknown>)[field] = source[field];
   }
-  if (next.muster && next.muster.ownerId !== next.ownerId) delete next.muster;
+  // An ally's flag on a member tile (muster-allied-ground) stays while the owner does.
+  if (next.muster && next.muster.ownerId !== next.ownerId && next.ownerId !== member.ownerId) delete next.muster;
   return next;
 };
 
