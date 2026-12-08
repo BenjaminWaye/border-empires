@@ -1,0 +1,37 @@
+/* The galaxy button (client-sector-map-launcher.ts): Space View's launcher spot, for players without a Planet. */
+.sector-map-launcher {
+  position: fixed;
+  right: 16px;
+  bottom: 320px;
+  z-index: 24;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(214, 150, 68, 0.55);
+  background: radial-gradient(circle at 35% 30%, rgba(60, 42, 24, 0.95), rgba(15, 10, 6, 0.95));
+  color: #ffd68f;
+  font-size: 24px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.sector-map-launcher:hover { color: #fff3dc; }
+@media (min-width: 901px) {
+  /* An Outpost or Stipend holder's galaxy launcher (client-galaxy-view.ts) has this spot: sit above it. */
+  body:has(.gx-launcher:not([hidden])) .sector-map-launcher { bottom: 376px; }
+  #hud.desktop-side-panel-open .sector-map-launcher { right: 464px; }
+}
+.sector-map-launcher[hidden],
+body:has([data-space-view-launcher]) .sector-map-launcher { display: none; }
+@media (max-width: 900px) {
+  .sector-map-launcher {
+    right: 8px;
+    bottom: calc(var(--mobile-nav-height, 68px) + var(--mobile-bottom-safe, max(8px, env(safe-area-inset-bottom))) + 164px);
+    width: 42px;
+    height: 42px;
+    font-size: 22px;
+  }
+}

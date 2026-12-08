@@ -4,13 +4,14 @@
 // gating (e.g. mountGalaxyView/mountSpaceView no-op for accounts with no
 // galaxy planets) — this just calls all of them.
 import { Capacitor } from "@capacitor/core";
-import type { Auth } from "firebase/auth";
+import { onAuthStateChanged, type Auth } from "firebase/auth";
 import { createHostingApi } from "../client-hosted-sectors/client-hosted-sectors-api.js";
 import { hostedSectorsEnabled, safeSessionStorage } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-panel.js";
 import { createShopApi } from "../client-cosmetic-shop/client-cosmetic-shop-api.js";
 import { mountCosmeticShopPanel, webShopEnabled } from "../client-cosmetic-shop/client-cosmetic-shop-panel.js";
 import { mountSectorMapOverlay } from "../client-sector-map/client-sector-map-overlay.js";
+import { mountSectorMapLauncher } from "../client-sector-map/client-sector-map-launcher.js";
 import { canFundSectors, loadSectorList, registerOpenSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
 import { fetchOpenSectorListing } from "../client-sector-list/client-open-sector-listing.js";
 import { fetchGalaxyStars, registerGalaxyStarsSource } from "../client-sector-map/client-sector-map-stars.js";
@@ -50,16 +51,28 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
     // The galaxy's stars, and which are taken: the grey ones on the map are where a new sector can be funded.
     if (apiOrigin) registerGalaxyStarsSource(() => fetchGalaxyStars({ apiOrigin }));
     mountOpenSectorEntry({ storage: safeSessionStorage(), pageIsLocal, navigate: (path) => window.location.assign(path) });
+    const hostingApi = createHostingApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() });
+    const whenAuthReady = async (): Promise<void> => { await firebaseAuth?.authStateReady(); };
     const hostedPanel = mountHostedSectorsPanel({
-      api: createHostingApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() }),
+      api: hostingApi,
       isSignedIn: () => Boolean(firebaseAuth?.currentUser),
       navigate: (path) => window.location.assign(path),
       storage: safeSessionStorage(),
-      whenAuthReady: async () => { await firebaseAuth?.authStateReady(); },
+      whenAuthReady,
       shareOrigin: window.location.origin,
       pageIsLocal
     });
     // The Sector Map, opened by zooming out of Space View (Dukes only), with "My sectors" behind it (docs/sector-map-plan.md §6.1).
     mountSectorMapOverlay({ loadRows: () => loadSectorList({ wsUrl }), openHostedList: hostedPanel.openList, canFund: canFundSectors });
+    // Without a Planet, the galaxy button opens it once the player is in a hosted sector too (owner, 2026-12-08).
+    const sectorMapLauncher = mountSectorMapLauncher({
+      whenAuthReady,
+      hostedSectorStates: async () => {
+        if (!firebaseAuth?.currentUser) return [];
+        const listed = await hostingApi.listSectors();
+        return listed.ok ? listed.sectors.map((sector) => sector.state) : [];
+      }
+    });
+    if (firebaseAuth) onAuthStateChanged(firebaseAuth, () => void sectorMapLauncher.refresh());
   }
 };

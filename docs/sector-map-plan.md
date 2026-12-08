@@ -262,13 +262,19 @@ copy of the warning text and of the land logic.
   **Sectors** button). Zooming out of Space View's 3D view reveals the
   strategic map; zooming out again from its widest opens the Sector Map
   (`client-sector-map-entry.ts`), and closing it returns to Space View. Space
-  View is for Dukes, so only they switch or fund in game. "My sectors"
-  (invites, funding bars, entering) is reached from the map's header.
+  View is for Dukes. At the strategic map's widest a hint says that zooming
+  out further opens the Sector Map (2026-12-08). "My sectors" (invites,
+  funding bars, entering) is reached from the map's header.
+- **The galaxy button** (owner, 2026-12-08), for a player without a Planet
+  who is in a running hosted sector as well as the public one: it sits in
+  Space View's launcher spot and opens the Sector Map, so they can switch
+  between their sectors (`client-sector-map-launcher.ts`). Dukes never see it.
 - On the map, the current sector is marked; tapping another opens its card
   with **Land here** or **Return**.
 
 No other buttons are added to the game HUD: switching is rare, and HUD space
-is for the contest (GDD §3).
+is for the contest (GDD §3). The galaxy button is the one exception, and only
+for players with a hosted sector to switch to.
 
 ### 6.2 What happens to the empire left behind
 
