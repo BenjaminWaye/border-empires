@@ -44,6 +44,7 @@ export type RecoveredPlayerState = {
   houseCharges?: import("@border-empires/shared").HouseChargesState;
   scoutChargeSpends?: number[];
   scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
+  scoutFlightCharges?: number;
   lastActiveAt?: number;
   autoSettle?: AutoSettlePrefs;
   // Waystation activation's pooled resource-slot bump -- see
@@ -100,5 +101,6 @@ export const cloneRecoveredPlayerState = (player: RecoveredPlayerState): Recover
   ...(player.houseCharges ? { houseCharges: structuredClone(player.houseCharges) } : {}),
   ...(player.scoutChargeSpends ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
   ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
+  ...(player.scoutFlightCharges ? { scoutFlightCharges: player.scoutFlightCharges } : {}),
   ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {})
 });

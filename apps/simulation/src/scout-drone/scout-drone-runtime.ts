@@ -110,6 +110,8 @@ export type ScoutDroneGauge = ScoutDroneBorderGauge & ScoutCampLeadFlightsGauge 
   heldReportsSeen: number;
   /** Unseen reports dropped after a day. */
   heldReportsExpired: number;
+  /** Players whose drone a restart docked mid-flight and whose charges boot gave back. */
+  dockedFlightRefunds: number;
 };
 
 /** Stops one flight may hold once extended mid-flight (EXPLORE while the drone is out). */
@@ -168,6 +170,8 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
   let heldReportsResent = 0;
   let heldReportsSeen = 0;
   let heldReportsExpired = 0;
+  let dockedFlightRefunds = 0;
+  let dockedChecked = false; // the first tick after boot gives back charges of flights a restart docked
 
   const reject = (command: CommandEnvelope, code: string, message: string): void =>
     deps.emitEvent({ eventType: "COMMAND_REJECTED", commandId: command.commandId, playerId: command.playerId, code, message });
@@ -244,6 +248,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     moveReveal(active, undefined);
     if (active.campLead) campLeads.landedShort();
     flights.delete(active.playerId);
+    charges.flightLanded(active.playerId);
     const report = scoutFindingsReport(active.findings);
     const { targetX, targetY, blockedByPlayerId } = active.flight;
     const foundSomething = report.towns + report.docks + report.waystations + report.watchtowers + report.resourceTiles + report.planetaryDefenseTiles + report.empiresSighted.length > 0;
@@ -363,7 +368,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     }
     const extended = extendScoutDroneFlight(active.flight, now, stops, worlds.known(active.playerId, active.bordersSeen));
     if (!extended) return reject(command, "SCOUT_NO_PATH", "no clear way to those tiles");
-    charges.spend(active.playerId, extended.newStopsReached, now);
+    charges.spendFlight(active.playerId, extended.newStopsReached, now);
     active.flight = extended.flight;
     active.homeRouteKept = false;
     send(active.playerId, command.commandId, { type: SCOUT_DRONE_MESSAGE_TYPE, flight: active.flight });
@@ -408,7 +413,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       const campLead = guided?.lead;
       if (!campLead && stops.length > charges.available(actor.id, now)) return refuseNoCharges(command);
       // One charge per stop it will actually reach: a route cut short at a rival border costs less.
-      if (!campLead) charges.spend(actor.id, flight.waypoints?.length ?? 1, now);
+      if (!campLead) charges.spendFlight(actor.id, flight.waypoints?.length ?? 1, now);
       const active: ActiveFlight = { playerId: actor.id, commandId: command.commandId, flight, lastStepIndex: -1, revealAt: undefined, findings: createScoutFindings(deps.tiles, deps.worldWidth, deps.worldHeight, deps.isExplored), alertedRivals: new Set(), bordersSeen: new Set(), homeReroutes: 0, homeRouteKept: false, campLead };
       flights.set(actor.id, active);
       advance(active, now);
@@ -453,6 +458,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     },
     tick: (nowMs) => {
       townRefill.arm(); // booted: coverage rebuilt and explored memory restored
+      if (!dockedChecked) { dockedChecked = true; dockedFlightRefunds += charges.refundDockedFlights((id) => flights.has(id), nowMs); }
       for (const active of [...flights.values()]) advance(active, nowMs);
       campLeads.tick();
       rivalAlerts.prune(nowMs);
@@ -471,6 +477,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       heldReportsResent,
       heldReportsSeen,
       heldReportsExpired,
+      dockedFlightRefunds,
       ...borders.gauge(),
       ...campLeads.gauge(),
       ...rivalAlerts.gauge()
