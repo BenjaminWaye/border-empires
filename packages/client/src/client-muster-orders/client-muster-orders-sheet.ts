@@ -28,6 +28,8 @@ export type MusterOrdersSheetInput = {
   status: string;
   /** Set while an enemy attack pins the flag: orders that move troops out are refused. */
   siegeReason?: string | undefined;
+  /** Added to an attacking order's info line, e.g. that auto-attacks end supply trades. */
+  attackNote?: string | undefined;
 };
 
 export type MusterOrdersSheetOptions = MusterOrdersSheetInput & {
@@ -114,7 +116,7 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
     }
     const attacks = choices.find((c) => c.id === order)?.attacks ?? false;
     if (effort) effort.hidden = !attacks;
-    if (info) info.textContent = attacks ? describeAdvanceEffort(preset) : "";
+    if (info) info.textContent = attacks ? [describeAdvanceEffort(preset), options.attackNote].filter(Boolean).join(" ") : "";
   };
   const teardown = (): void => {
     document.removeEventListener("keydown", onKey);

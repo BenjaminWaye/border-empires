@@ -32,6 +32,14 @@ describe("muster Orders sheet", () => {
     expect(document.querySelector(".muster-orders-overlay")).toBeNull();
   });
 
+  it("adds the supply-trade note to an attacking order's line only", () => {
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "", attackNote: "Auto-attacks on a House you trade with end those supply trades.", onConfirm: vi.fn() });
+    const info = document.querySelector("[data-muster-order-info]")!;
+    expect(info.textContent).toBe("");
+    click('[data-muster-order="advance"]');
+    expect(info.textContent).toContain("end those supply trades");
+  });
+
   it("is not the effort sheet the battle screen watches for", () => {
     showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "Holding.", onConfirm: vi.fn() });
     expect(document.querySelector(".effort-confirm-overlay")).toBeNull();

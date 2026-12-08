@@ -1,6 +1,7 @@
 import { MUSTER_ATTACK_COST, MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
+import { advanceSupplyTradeNote } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { advanceSupplyTradeWarning, confirmSupplyTradeEnd, type SupplyTradeSheet } from "./client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import type { Tile, TileActionDef } from "./client-types.js";
 import { isMusterUnlocked } from "./client-muster-unlock/client-muster-unlock-storage.js";
@@ -232,6 +233,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
       mode: muster.mode,
       status: musterFlagStatus(tile, deps.state, staged),
       siegeReason: siege ? musterSiegeReason(siege, now) : undefined,
+      attackNote: advanceSupplyTradeNote(deps.state),
       onConfirm: (order, preset) => {
         if (order === "hold") {
           if (muster.mode === "HOLD") return;
