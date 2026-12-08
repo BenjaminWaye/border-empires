@@ -27,6 +27,19 @@ export type SectorControlRuntimeEnv = {
   shopGateway?: ShopGatewayEnv;
   /** Local runs only: emails go to the log and count as sent (shop-env.ts). */
   emailLogOnly: boolean;
+  /**
+   * STRIPE_SUBSCRIPTION_PRICE_ID, the monthly hosting price. Set: hosting
+   * subscriptions are on (config.subscriptionsEnabled). With the fake payment
+   * provider any value switches them on, and a checkout subscribes at once.
+   */
+  subscriptionPriceId?: string;
+};
+
+const subscriptionPriceId = (raw: string | undefined): string | undefined => {
+  const value = (raw ?? "").trim();
+  if (!value) return undefined;
+  if (!/^[A-Za-z0-9_]+$/.test(value)) throw new Error("STRIPE_SUBSCRIPTION_PRICE_ID must be a Stripe price id such as price_123");
+  return value;
 };
 
 /** HTTPS only, except to this machine for local runs: the request carries Planets. */
@@ -117,6 +130,7 @@ export const parseSectorControlRuntimeEnv = (env: NodeJS.ProcessEnv): SectorCont
   const firebaseProjectId = (env.HOSTING_FIREBASE_PROJECT_ID ?? env.FIREBASE_PROJECT_ID ?? "").trim();
   const creditUrl = galaxyCreditUrl(env.HOSTING_GALAXY_CREDIT_URL);
   const shopGateway = parseShopGatewayEnv(env);
+  const priceId = subscriptionPriceId(env.STRIPE_SUBSCRIPTION_PRICE_ID);
   return {
     host: env.HOSTING_HOST ?? "127.0.0.1",
     port: positiveInt("HOSTING_PORT", env.HOSTING_PORT, 3201),
@@ -127,10 +141,11 @@ export const parseSectorControlRuntimeEnv = (env: NodeJS.ProcessEnv): SectorCont
     servers,
     reconcileIntervalMs: positiveInt("HOSTING_RECONCILE_INTERVAL_MS", env.HOSTING_RECONCILE_INTERVAL_MS, 60_000),
     // Sales stay off unless switched on explicitly (the kill switch, plan section 11).
-    config: { ...DEFAULT_HOSTING_CONFIG, salesEnabled: env.HOSTING_SALES_ENABLED === "1" },
+    config: { ...DEFAULT_HOSTING_CONFIG, salesEnabled: env.HOSTING_SALES_ENABLED === "1", subscriptionsEnabled: priceId !== undefined },
     email: parseEmailEnv(env),
     ...(creditUrl ? { galaxyCreditUrl: creditUrl } : {}),
     ...(shopGateway ? { shopGateway } : {}),
-    emailLogOnly: parseEmailLogOnly(env)
+    emailLogOnly: parseEmailLogOnly(env),
+    ...(priceId ? { subscriptionPriceId: priceId } : {})
   };
 };

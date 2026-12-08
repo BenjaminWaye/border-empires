@@ -154,3 +154,17 @@ export const withdrawalAckEmail = (appUrl: string, input: { sectorId: string; sh
     ],
     linkLabel: "Open My sectors"
   });
+
+/** Five players in three days (docs/hosting-subscriptions-plan.md §2): sent to every member of a sector closed for not filling. */
+export const underfilledCloseEmail = (appUrl: string, input: { sectorId: string; members: number; minMembers: number; days: number }): RenderedEmail =>
+  render(appUrl, {
+    subject: `Sector ${input.sectorId} has closed: not enough players joined`,
+    eyebrow: "Hosted sector",
+    headline: "Your sector has closed",
+    highlight: { label: "Players", value: `${input.members} of ${input.minMembers}` },
+    body: [
+      `A hosted sector needs ${input.minMembers} players, its host included, within ${input.days} days of opening. Sector ${input.sectorId} had ${input.members}, so it has closed and its server is being deleted. Its results are kept.`,
+      "Your subscription is not affected. The host can host a new sector from My sectors straight away."
+    ],
+    linkLabel: "Open My sectors"
+  });

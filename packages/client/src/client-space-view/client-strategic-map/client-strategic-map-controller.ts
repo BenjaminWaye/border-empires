@@ -31,6 +31,8 @@ export type StrategicMapControllerDeps = {
   // Zooming out further once the map is at its widest: the way on out to the Sector Map. It is handed a callback
   // for when that closes, after which a new gesture must again start after a pause.
   onZoomedOutPastWidest?: (onReturn: () => void) => void;
+  // Whether that way out exists in this build; while it does, a hint says so at the widest.
+  canZoomOutPastWidest?: () => boolean;
   now?: () => number;
 };
 
@@ -76,6 +78,17 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
   exitButton.textContent = "Galaxy View";
   exitButton.hidden = true;
   deps.screen.appendChild(exitButton);
+
+  // Zooming on out is otherwise invisible (review of PR 3217): a hint shows at the widest.
+  const zoomOutHint = document.createElement("div");
+  zoomOutHint.className = "sv-strategic-zoom-hint";
+  zoomOutHint.dataset.spaceViewZoomOutHint = "";
+  zoomOutHint.textContent = "Zoom out for the Sector Map";
+  zoomOutHint.hidden = true;
+  deps.screen.appendChild(zoomOutHint);
+  const updateZoomOutHint = (): void => {
+    zoomOutHint.hidden = !(visible && deps.onZoomedOutPastWidest && (deps.canZoomOutPastWidest?.() ?? true) && atWidest(view));
+  };
 
   let orbiting: ReadonlySet<string> = new Set();
   let raids: ReadonlyArray<MapRaid> = [];
@@ -126,6 +139,7 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
     visible = false;
     canvas.hidden = true;
     exitButton.hidden = true;
+    updateZoomOutHint();
     cancelAnimationFrame(frame);
     deps.onVisibleChange?.(false);
   };
@@ -138,6 +152,7 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
     disarm();
     canvas.hidden = false;
     exitButton.hidden = false;
+    updateZoomOutHint();
     resize();
     frame = requestAnimationFrame(render);
     deps.onVisibleChange?.(true);
@@ -146,6 +161,7 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
   const fitScale = (): number => fitTransform(width, height).scale;
   const zoomBy = (factor: number, cx: number, cy: number): void => {
     view = zoomAbout(view, factor, cx, cy, width, height, fitScale());
+    updateZoomOutHint();
   };
   // At the widest a pinch in gathers towards leaving; spreading first gives back what it gathered, so a wobble
   // in between does not start the count again, and only then zooms in.
@@ -269,6 +285,7 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
     hide,
     focusCore: () => {
       view = clampView({ zoom: 2.2, panX: 0, panY: 0 }, fitScale());
+      updateZoomOutHint();
     },
     isVisible: () => visible,
     resize: () => {
@@ -283,6 +300,7 @@ export const createStrategicMapController = (deps: StrategicMapControllerDeps): 
       canvas.removeEventListener("wheel", onWheel);
       exitButton.removeEventListener("click", onExit);
       exitButton.remove();
+      zoomOutHint.remove();
       canvas.remove();
     }
   };

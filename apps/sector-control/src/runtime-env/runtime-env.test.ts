@@ -17,6 +17,16 @@ describe("hosting service runtime env", () => {
     expect(parseSectorControlRuntimeEnv({ ...base, HOSTING_SALES_ENABLED: "true" }).config.salesEnabled).toBe(false);
   });
 
+  it("switches subscriptions on only with a subscription price", () => {
+    expect(parseSectorControlRuntimeEnv(base).config.subscriptionsEnabled).toBe(false);
+    expect(parseSectorControlRuntimeEnv(base).subscriptionPriceId).toBeUndefined();
+    const on = parseSectorControlRuntimeEnv({ ...base, STRIPE_SUBSCRIPTION_PRICE_ID: " price_123 " });
+    expect(on.config.subscriptionsEnabled).toBe(true);
+    expect(on.subscriptionPriceId).toBe("price_123");
+    expect(on.config).toMatchObject({ underfillCloseAfterMs: 3 * 86_400_000, underfillMinMembers: 5 });
+    expect(() => parseSectorControlRuntimeEnv({ ...base, STRIPE_SUBSCRIPTION_PRICE_ID: "price 1" })).toThrow(/STRIPE_SUBSCRIPTION_PRICE_ID/);
+  });
+
   it("refuses to run in production while only fake providers exist", () => {
     expect(() => parseSectorControlRuntimeEnv({ ...base, NODE_ENV: "production" })).toThrow(/cannot run in production/);
     expect(() => parseSectorControlRuntimeEnv({ ...base, HOSTING_SERVER_PROVIDER: "aws" })).toThrow(/not available/);
