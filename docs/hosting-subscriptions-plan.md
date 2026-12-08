@@ -54,7 +54,15 @@ straight to `creating`, and the server is made as before. It is refused when:
 ### Playing
 
 Entering a hosted sector (a ticket, `issueTicket`) and joining one (invite
-or landing in an open sector) need an active subscription. A member whose
+or landing in an open sector) need an active subscription. With
+subscriptions on, an open sector's server is created like a private one:
+it needs a ticket and has no guest seats. "Open" then means listed on the
+Sector Map and joinable without an invite: the hosting service gives any
+subscriber a ticket, which makes them a member. Guests cannot land.
+Open sectors made before subscriptions were switched on keep their
+ticketless servers. Side effect: the gateway's Discord summary is off for
+ticket-only servers, so these sectors do not post to Discord; a gateway flag
+would be needed to change that. A member whose
 subscription lapses keeps their House, as when a player leaves for another
 sector, but cannot enter until they subscribe again.
 
@@ -84,6 +92,14 @@ idle-closed (7 days with no visit) or fail the five-players rule.
    too (GDD §8 App stores); hosted sectors stay web-only until that is built.
 4. **The galaxy credit** a hosted win earns stays as it is.
 
+5. **Refunds and chargebacks on a subscription invoice** change nothing by
+   themselves; access ends when Stripe ends the subscription.
+6. **Tax.** Checkout asks Stripe to work out tax and needs a billing
+   address, as the one-time purchase does, so the USD 10 price must be set
+   tax-inclusive in Stripe (or automatic tax dropped).
+7. **A hosted sector whose server cannot be made** within 24 hours is
+   cancelled (nothing to refund) and its slot freed.
+
 ## 4. Order of work
 
 1. Hosting service: subscriptions table and Stripe subscription events,
@@ -98,7 +114,12 @@ idle-closed (7 days with no visit) or fail the five-players rule.
 
 ## 5. Staging setup
 
-Create a USD 10 monthly price in the Stripe test account and put its id in
-`/etc/border-empires/hosting-secrets.env` as `STRIPE_SUBSCRIPTION_PRICE_ID`
-(not a secret, kept with the others for one place). Add the three
-`customer.subscription.*` events to the webhook endpoint.
+Create a USD 10 monthly price in the Stripe test account (tax behaviour
+inclusive) and put its id in `/etc/border-empires/hosting-secrets.env` as
+`STRIPE_SUBSCRIPTION_PRICE_ID` (not a secret, kept with the others for one
+place); setting it turns subscriptions on. Add the three
+`customer.subscription.*` events (created, updated, deleted) to the webhook
+endpoint, which already receives `checkout.session.completed`. Turn on the
+Stripe customer portal in the test account. Checkout returns to
+`/?hosted=subscribed` or `/?hosted=subscription-cancelled`; the portal to
+`/?hosted=subscription`. `/hosting/health` shows `subscriptionsEnabled`.
