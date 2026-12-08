@@ -21,6 +21,7 @@ import type { HostingApi, HostingSubscriptionStatus } from "./client-hosted-sect
 import { handleSubscriptionClick, rememberPendingInvite, subscriptionAllowsHosting, subscriptionBlockHtml, subscriptionReturnNotice, takePendingInvite } from "./client-hosting-subscription.js";
 import { registerHostedSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
 import { clearLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
+import { closeSectorMap } from "../client-sector-map/client-sector-map-entry.js";
 
 export type HostedSectorsPanelDeps = {
   api: Pick<HostingApi, "listSectors" | "issueTicket" | "acceptInvite" | "createOrder" | "createInvite" | "openFundingBar" | "contribute" | "quoteWithdrawal" | "withdraw" | "getSubscription" | "startSubscription" | "openSubscriptionPortal">;
@@ -264,6 +265,8 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
   // map's land intent so a later visit to that sector is not joined without its join card.
   const enterFailed = (message: string): void => {
     clearLandIntent(deps.storage);
+    // From the Sector Map (an open sector under subscriptions): the list behind it has the reason, and Subscribe.
+    closeSectorMap();
     // The list's error line exists only once the list is drawn; otherwise draw it with the reason.
     if (panel?.querySelector("[data-hosted-sectors-error]")) {
       showError(message);
@@ -365,6 +368,19 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       return enter(sectorId);
     },
 
+    /**
+     * An open sector under subscriptions needs a ticket, which also makes the player a member
+     * (docs/hosting-subscriptions-plan.md). False when the service still lets anyone land, or the player is
+     * signed out: the caller goes straight to the sector's server then.
+     */
+    async enterOpenSector(sectorId: string): Promise<boolean> {
+      if (!deps.isSignedIn()) return false;
+      const subscribed = await deps.api.getSubscription();
+      if (!subscribed.ok || !subscribed.status.enabled) return false;
+      await enter(sectorId);
+      return true;
+    },
+
     /** The page an invite link opens: join, then show the list with the new sector in it. */
     async openInvite(code: string): Promise<void> {
       open();
@@ -397,7 +413,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
  * The sign-in is restored after page load, so an invite link waits for
  * `whenAuthReady` before deciding whether the player is signed in.
  */
-export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAuthReady: () => Promise<void> }): { openList: () => void } => {
+export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAuthReady: () => Promise<void> }): { openList: () => void; enterOpenSector: (sectorId: string) => Promise<boolean> } => {
   const panel = createHostedSectorsPanel(deps);
   // The join card's sector list (client-sector-list/) lists these sectors and uses the buttons below.
   registerHostedSectorListSource(async () => {
@@ -434,7 +450,7 @@ export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAut
   if (pendingInvite) {
     window.history.replaceState(null, "", "/");
     void deps.whenAuthReady().catch(() => undefined).then(() => panel.openInvite(pendingInvite));
-    return { openList: () => void panel.openList() };
+    return { openList: () => void panel.openList(), enterOpenSector: panel.enterOpenSector };
   }
   // Back from Stripe Checkout: show the list, where the new sector appears as it is prepared.
   const notice = checkoutReturnNotice(window.location.search) ?? subscriptionReturnNotice(returned);
@@ -442,7 +458,7 @@ export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAut
     window.history.replaceState(null, "", "/");
     void deps.whenAuthReady().catch(() => undefined).then(() => panel.openList(notice));
   }
-  return { openList: () => void panel.openList() };
+  return { openList: () => void panel.openList(), enterOpenSector: panel.enterOpenSector };
 };
 
 /** The notice for a return from Stripe Checkout (`?hosted=paid|cancelled`), or undefined for any other page. */

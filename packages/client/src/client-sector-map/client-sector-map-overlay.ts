@@ -118,7 +118,7 @@ export const mountSectorMapOverlay = (deps: SectorMapOverlayDeps): void => {
     // Not over "My sectors" either: the map falls back to it, and a scroll over it must not loop back here.
     if (overlay.isOpen() || document.querySelector("[data-hosted-sectors-close]")) return;
     void overlay.open(onClose);
-  });
+  }, () => overlay.close());
   // Captured first, so Escape closes only the map, not a Space View panel under it.
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !overlay.isOpen()) return;

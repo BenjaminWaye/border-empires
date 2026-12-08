@@ -125,3 +125,20 @@ describe("the pending invite", () => {
     expect(takePendingInvite(blocked)).toBeUndefined();
   });
 });
+
+describe("Landing in an open sector under subscriptions", () => {
+  it("asks for a ticket, which makes the player a member", async () => {
+    const h = makeDeps({ enabled: true, active: true, hostingFull: false });
+    const ticket = vi.fn(async (_sectorId: string) => ({ ok: false as const, code: "SUBSCRIPTION_REQUIRED", message: "Subscribe to play in hosted sectors." }));
+    h.deps.api.issueTicket = ticket;
+    expect(await createHostedSectorsPanel(h.deps).enterOpenSector("open-1")).toBe(true);
+    expect(ticket).toHaveBeenCalledWith("open-1");
+    // Refused: "My sectors" says why, with Subscribe.
+    await vi.waitFor(() => expect(document.querySelector(".hosted-sector-notice")?.textContent).toContain("Subscribe to play"));
+  });
+
+  it("leaves landing to the sector's server while subscriptions are off", async () => {
+    const h = makeDeps({ enabled: false, active: false, hostingFull: false });
+    expect(await createHostedSectorsPanel(h.deps).enterOpenSector("open-1")).toBe(false);
+  });
+});
