@@ -29,7 +29,7 @@ import { handleScoutDronePickClick } from "./client-scout-drone/client-scout-dro
 import { handleCrystalTargetingClick } from "./client-tile-action-logic/client-crystal-targeting.js";
 import { dispatchMusterTileAction } from "./client-muster-tile-actions.js";
 import { dispatchSimpleTileCommand } from "./client-abandon-territory-confirm/client-abandon-territory-confirm.js";
-import { confirmRemoveStructure, removalTarget } from "./client-remove-structure-confirm/client-remove-structure-confirm.js";
+import { confirmRemoveStructure } from "./client-remove-structure-confirm/client-remove-structure-confirm.js";
 import { recordClientDebugEvent } from "./client-debug/client-debug.js";
 import { blockUnsupportedRewriteMessage } from "./client-send-message-guard/client-send-message-guard.js";
 import { showVisibleActionWarning } from "./client-visible-action-warning.js";
@@ -1219,17 +1219,14 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
       return;
     }
     if (actionId === "remove_structure") {
-      const removal = removalTarget(selected);
-      if (removal) {
-        confirmRemoveStructure({ tile: selected, label: removal.label, durationMs: removal.durationMs, send: () => {
-          sendDevelopmentBuild({ type: "REMOVE_STRUCTURE", x: selected.x, y: selected.y }, () => applyOptimisticStructureRemoval(selected.x, selected.y), {
-            x: selected.x,
-            y: selected.y,
-            label: `Remove ${removal.label} at (${selected.x}, ${selected.y})`,
-            optimisticKind: removal.kind
-          });
-        } });
-      }
+      confirmRemoveStructure({ tile: selected, me: state.me, currentTile: () => state.tiles.get(keyFor(selected.x, selected.y)), send: (removal) => {
+        sendDevelopmentBuild({ type: "REMOVE_STRUCTURE", x: selected.x, y: selected.y }, () => applyOptimisticStructureRemoval(selected.x, selected.y), {
+          x: selected.x,
+          y: selected.y,
+          label: `Remove ${removal.label} at (${selected.x}, ${selected.y})`,
+          optimisticKind: removal.kind
+        });
+      } });
     }
     dispatchMusterTileAction(actionId, selected, { state, sendGameMessage, pushFeed, renderHud });
     dispatchSimpleTileCommand(actionId, selected, sendGameMessage);
