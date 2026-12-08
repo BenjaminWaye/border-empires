@@ -17,7 +17,8 @@ export const externalNativeUrl = (href: string, baseUrl: string): string | undef
  * A contained viewport keeps fixed game controls clear of notches and system bars
  * for both renderers, without changing their coordinate spaces. The app is not
  * page-zoomable: Capacitor only disables WKWebView's pinch recognizer once a zoom
- * starts, so a double-tap on a HUD button could zoom the page with no way back.
+ * starts, so any page zoom had no way back. Likely triggers are a double-tap on a
+ * HUD button and iOS focus-zoom on inputs under 16px (e.g. the House message box).
  * The map's own pinch zoom is handled by the game, not the page. The web build
  * keeps the default scalable viewport (index.html) for accessibility.
  */

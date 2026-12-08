@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NATIVE_VIEWPORT_CONTENT, configureNativeLogin, externalNativeUrl, installNativeShell } from "./client-native-shell.js";
 import { Browser } from "@capacitor/browser";
 
-vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => "ios" } }));
-const native = vi.hoisted(() => ({ stateListener: undefined as ((event: { isActive: boolean }) => void) | undefined }));
+const native = vi.hoisted(() => ({ isNative: true, stateListener: undefined as ((event: { isActive: boolean }) => void) | undefined }));
+vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native.isNative, getPlatform: () => "ios" } }));
 vi.mock("@capacitor/app", () => ({ App: {
   addListener: vi.fn(async (_name: string, callback: (event: { isActive: boolean }) => void) => {
     native.stateListener = callback;
@@ -15,7 +15,7 @@ vi.mock("@capacitor/browser", () => ({ Browser: { open: vi.fn(async () => undefi
 vi.mock("firebase/auth", () => ({ getAuth: vi.fn(), sendPasswordResetEmail: vi.fn(async () => undefined) }));
 
 describe("native shell", () => {
-  beforeEach(() => { document.body.innerHTML = ""; });
+  beforeEach(() => { document.body.innerHTML = ""; native.isNative = true; });
   it("opens bundled legal links at their public URLs on iOS and Android", () => {
     expect(externalNativeUrl("/privacy.html", "capacitor://localhost/index.html")).toBe("https://play.borderempires.com/privacy.html");
     expect(externalNativeUrl("/terms.html", "https://localhost/index.html")).toBe("https://play.borderempires.com/terms.html");
@@ -65,10 +65,17 @@ describe("native shell", () => {
     installNativeShell();
     const content = document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
     expect(content).toBe(NATIVE_VIEWPORT_CONTENT);
+    expect(content).toBe("width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=contain");
     const parts = Object.fromEntries(content.split(",").map((part) => part.trim().split("=") as [string, string]));
     expect(parts["user-scalable"]).toBe("no");
     expect(parts["maximum-scale"]).toBe("1.0");
     expect(parts["minimum-scale"]).toBe("1.0");
     expect(parts["viewport-fit"]).toBe("contain");
+  });
+  it("leaves the web build's scalable viewport alone", () => {
+    native.isNative = false;
+    document.head.innerHTML = '<meta name="viewport" content="width=device-width, initial-scale=1.0">';
+    installNativeShell();
+    expect(document.querySelector('meta[name="viewport"]')?.getAttribute("content")).toBe("width=device-width, initial-scale=1.0");
   });
 });
