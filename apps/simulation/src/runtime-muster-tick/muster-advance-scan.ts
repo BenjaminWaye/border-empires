@@ -109,8 +109,8 @@ export const scanAdvanceCandidates = (
           queue.push(neighbor);
         }
       } else if (
-        // Allied ground (a flag on an ally's land) is walked, never launched from.
-        current.ownerId === playerId &&
+        // Allied ground is walked; of it only the flag's own tile launches.
+        (current.ownerId === playerId || current === musterTile) &&
         neighbor.ownerId &&
         (neighbor.ownershipState === "FRONTIER" || neighbor.ownershipState === "SETTLED" || neighbor.ownershipState === "BARBARIAN") &&
         // An ally's or truced player's tile is not a target: the attack would

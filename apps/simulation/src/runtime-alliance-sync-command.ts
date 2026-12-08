@@ -9,6 +9,8 @@ export type RuntimeAllianceSyncCommandContext = {
   settleEconomyBeforeChange?: (player: DomainPlayer) => void;
   invalidateEconomyAfterChange?: (playerId: string) => void;
   emitPlayerStateUpdate?: (command: { commandId: string; playerId: string }) => void;
+  /** Sweeps each player's muster flags at once, so flags left on the ex-ally's land go home (and stop supplying frontier) now, not at the next muster sweep. */
+  sweepMusterFlags?: (playerId: string) => void;
   players: Map<string, DomainPlayer>;
   visibilityCoverage: VisibilityCoverageTracker;
   visionTransitionCallbacks: VisibilityTransitionCallbacks;
@@ -61,6 +63,7 @@ export function handleSyncAllianceCommand(context: RuntimeAllianceSyncCommandCon
     // transitions for every subscribed player on every TILE_DELTA_BATCH,
     // regardless of what (if anything) the batch's own tileDeltas contain.
     context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: command.commandId, playerId: actor.id, tileDeltas: [] });
+    if (!payload.allied) for (const player of [actor, target]) context.sweepMusterFlags?.(player.id);
   }
 
   context.emitPlayerMessage(

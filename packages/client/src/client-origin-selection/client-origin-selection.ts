@@ -6,6 +6,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { isFrontierOriginCutOff } from "../client-tile-menu-status/client-tile-menu-status.js";
 import { ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
+import { isOwnFlagOnAlliedLand } from "../client-muster-allied-ground/client-muster-allied-ground.js";
 import { isDockLandingTargetFrom } from "../client-dock-landing-ground/client-dock-landing-ground.js";
 
 type OriginSelectionDeps = {
@@ -277,6 +278,9 @@ export const createClientOriginSelection = (deps: OriginSelectionDeps) => {
     const adjacent =
       pickBestOrigin(usable.filter((t) => !ownTileSiegeAt(state, t.x, t.y, nowMs)), target) ?? pickBestOrigin(usable, target);
     if (adjacent) return adjacent;
+    // Next, the player's own flag on an ally's land (the server's rule, runtime-frontier-command.ts).
+    const alliedFlag = pickBestOrigin(candidates.filter((t) => isOwnFlagOnAlliedLand(state, t)), target);
+    if (alliedFlag) return alliedFlag;
     const dockOrigin = pickDockOriginForTarget(tx, ty, allowAdjacentToDock, allowOptimisticExpandOrigin);
     if (dockOrigin) return dockOrigin;
     return pickAetherBridgeOriginForTarget(tx, ty, allowOptimisticExpandOrigin);

@@ -1,3 +1,4 @@
+import { isAlliedFlagLaunchOrigin } from "./allied-flag-supply/allied-flag-supply.js";
 import { activeRelicTiles, consumeBattleRelics, type RelicMutationContext } from "./runtime-relics.js";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import { aiNameFromStored, PLANETARY_DEFENSE_DISPLAY_NAME, type DockLandingIndex } from "@border-empires/shared";
@@ -126,9 +127,10 @@ export const handleFrontierCommandImpl = (
   const to = clickedTo ? superTileActionTarget(ctx.tiles, clickedTo) : undefined;
   if (!submittedFrom || !clickedTo || !to) { ctx.rejectCommand(command, "UNKNOWN_TILE", "origin or target tile not found"); return { accepted: false, code: "UNKNOWN_TILE" }; }
 
-  const adjacentOwnedOrigin = submittedFrom.ownerId === actor.id
-    ? undefined
-    : ctx.adjacentTileStates(clickedTo.x, clickedTo.y).find((candidate) => candidate.ownerId === actor.id && candidate.terrain === "LAND");
+  // The actor's own flag on an ally's land launches too, after their own land.
+  const adjacentToTarget = submittedFrom.ownerId === actor.id ? [] : ctx.adjacentTileStates(clickedTo.x, clickedTo.y);
+  const adjacentOwnedOrigin = adjacentToTarget.find((candidate) => candidate.ownerId === actor.id && candidate.terrain === "LAND") ??
+    adjacentToTarget.find((candidate) => isAlliedFlagLaunchOrigin(candidate, actor));
   const dockOrigin = submittedFrom.ownerId === actor.id || adjacentOwnedOrigin
     ? undefined
     : ctx.findOwnedDockOriginForCrossing(actor.id, clickedTo.x, clickedTo.y);
@@ -140,6 +142,7 @@ export const handleFrontierCommandImpl = (
         ctx.findOwnedAetherBridgeOriginForCrossing(actor.id, clickedTo.x, clickedTo.y) ??
         submittedFrom;
   const originIsAlliedDockCrossing = dockOrigin?.isAlliedDockCrossing === true && from === dockOrigin.tile;
+  const originIsAlliedMusterFlag = from.ownerId !== actor.id && isAlliedFlagLaunchOrigin(from, actor);
 
   // Only a tile that is the TARGET of a fight is locked against new attacks
   // (and can't launch any). Being the origin of someone else's fight -- the
@@ -170,7 +173,7 @@ export const handleFrontierCommandImpl = (
   // unaffected and stay valid origins.
   if (
     (actionType === "ATTACK" || actionType === "EXPAND") &&
-    from.ownershipState === "FRONTIER" &&
+    from.ownershipState === "FRONTIER" && from.ownerId === actor.id &&
     ctx.releaseIfStrandedOrigin(simulationTileKey(from.x, from.y), actor.id, command.commandId)
   ) {
     ctx.rejectCommand(command, "ORIGIN_CUT_OFF", "origin tile is cut off from supply and cannot launch actions");
@@ -238,6 +241,7 @@ export const handleFrontierCommandImpl = (
     isDockCrossing,
     isBridgeCrossing,
     originIsAlliedDockCrossing,
+    originIsAlliedMusterFlag,
     crossingBlockedByAetherWall: isDockCrossing ? false : ctx.crossingBlockedByAetherWall(from.x, from.y, clickedTo.x, clickedTo.y),
     defenderIsAlliedOrTruced: Boolean(to.ownerId && isAlliedOrTruced(actor, to.ownerId)),
     expandClaimDurationMs,

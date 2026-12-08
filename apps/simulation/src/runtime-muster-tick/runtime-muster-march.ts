@@ -294,8 +294,8 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
           hopsFromFlag.set(nKey, nextHops);
           queue.push(neighbor);
         }
-      } else if (current.ownerId !== playerId) {
-        continue; // allied ground (a flag on an ally's land) is walked, never launched from
+      } else if (current.ownerId !== playerId && current !== musterTile) {
+        continue; // allied ground is walked; only the flag's own tile launches from it
       } else if (
         neighbor.ownerId &&
         !options.expandOnly &&

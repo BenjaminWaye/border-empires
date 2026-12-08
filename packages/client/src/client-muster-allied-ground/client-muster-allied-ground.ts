@@ -26,3 +26,11 @@ export const canRaiseMusterFlagOn = (state: MusterGroundState, tile: Tile): bool
 /** True when this tile carries the player's own flag on ground it can stand on (their land or an ally's). */
 export const isOwnFlagOnFriendlyGround = (state: Pick<ClientState, "me"> & Partial<Pick<ClientState, "allies">>, tile: Tile | undefined): boolean =>
   Boolean(state.me && tile?.muster?.ownerId === state.me && tile.ownerId && (tile.ownerId === state.me || Boolean(state.allies?.includes(tile.ownerId))));
+
+/**
+ * True when this tile is an ally's land carrying the player's own flag: it
+ * launches the player's attacks and claims, and supplies the frontier they
+ * take next to it (owner decision 2026-12-08).
+ */
+export const isOwnFlagOnAlliedLand = (state: Pick<ClientState, "me"> & Partial<Pick<ClientState, "allies">>, tile: Tile | undefined): boolean =>
+  Boolean(tile && tile.terrain === "LAND" && tile.ownerId !== state.me && isOwnFlagOnFriendlyGround(state, tile));
