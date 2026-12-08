@@ -16,6 +16,7 @@ import { detailLinesBeyondFacts } from "./client-hud-v2-tile-details.js";
 import { TILE_VIEW_PANELS, TILE_VIEW_TITLE, type TileViewPanel } from "./client-hud-v2-tile-views.js";
 import { isAttackEnRouteRow } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 import { firstSightCostAttr, firstSightLabelAttr } from "../client-hud-explain/client-hud-explain-terms.js";
+import { barButtonText, minorButtonLabel } from "./client-hud-v2-deep-attack.js";
 
 export type BarPanel = "aether" | "build" | "details" | "flag" | "progress" | "status" | TileViewPanel;
 
@@ -29,6 +30,8 @@ type BarView = Pick<TileMenuView, "actions" | "buildings" | "crystal" | "tabs"> 
 const PRIMARY_ORDER: ReadonlyArray<TileActionDef["id"]> = [
   "launch_attack",
   "march_attack_flag",
+  // A deep tile with no flag near enough: the march raises one.
+  "march_attack_new_flag",
   "expand_here",
   "march_to_pick_origin",
   // An unexplored tile: launch the scout drone (client-scout-drone/), or call it back while it flies out.
@@ -178,8 +181,8 @@ export const barBuildings = (view: Pick<TileMenuView, "buildings">, primary: Til
 /** Every action the main row doesn't show (Garrison, Garrison many, Abandon, …): drawn as the minor row. */
 export const moreActions = (view: Pick<TileMenuView, "actions">, buttons: readonly BarButton[]): TileActionDef[] => {
   const shown = new Set(buttons.flatMap((b) => (b.kind === "action" ? [b.action] : [])));
-  // A flag's controls live in the Flag menu, never loose in the minor row.
-  return view.actions.filter((a) => !shown.has(a) && !a.flagMenu);
+  // A flag's controls live in the Flag menu, never loose in the minor row; a region the Attack sheet offers isn't repeated.
+  return view.actions.filter((a) => !shown.has(a) && !a.flagMenu && !a.inAttackSheet);
 };
 
 const esc = (text: string): string =>
@@ -191,15 +194,15 @@ const targets = (a: TileActionDef): string =>
 const actionButtonHtml = (b: Extract<BarButton, { kind: "action" }>): string => {
   const a = b.action;
   const cls = `hud-v2-act${b.primary ? " hud-v2-act-primary" : ""}${a.disabled ? " hud-v2-act-disabled" : ""}`;
-  const title = a.disabled ? a.disabledReason ?? a.label : a.detail ?? a.label;
   // Touch has no tooltips, so a disabled button says why where its cost would be.
-  const note = a.disabled ? a.disabledReason ?? a.cost : a.cost;
-  return `<button type="button" class="${cls}" data-hud-v2-action="${esc(a.id)}"${targets(a)}${a.disabled ? " disabled" : ""} title="${esc(title)}"><span class="hud-v2-act-label"${firstSightLabelAttr(a.label)}>${esc(a.label)}</span>${note ? `<span class="hud-v2-act-cost"${firstSightCostAttr(note)}>${esc(note)}</span>` : ""}</button>`;
+  const { label, note } = barButtonText(a);
+  const title = a.disabled ? a.disabledReason ?? label : a.detail ?? label;
+  return `<button type="button" class="${cls}" data-hud-v2-action="${esc(a.id)}"${targets(a)}${a.disabled ? " disabled" : ""} title="${esc(title)}"><span class="hud-v2-act-label"${firstSightLabelAttr(label)}>${esc(label)}</span>${note ? `<span class="hud-v2-act-cost"${firstSightCostAttr(note)}>${esc(note)}</span>` : ""}</button>`;
 };
 
 /** The minor row: small text buttons for everything else, plus links to the sidebar tile views (modules, commitment, reports). */
 const minorRowHtml = (view: TileMenuView, buttons: readonly BarButton[], panel?: BarPanel): string => {
-  const minor = moreActions(view, buttons).map((a) => minorActionButtonHtml(a, targets(a), [a.cost, a.detail].filter(Boolean).join(" · ")));
+  const minor = moreActions(view, buttons).map((a) => minorActionButtonHtml(a, targets(a), [a.cost, a.detail].filter(Boolean).join(" · "), minorButtonLabel(a)));
   if (view.afcUpgradesReady === 0 && !buttons.some((b) => b.kind === "afc")) minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-open="afc">AFC upgrades ▸</button>`);
   if (view.progress) minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-panel="progress" aria-expanded="${panel === "progress"}">Progress ${panel === "progress" ? "▾" : "▸"}</button>`);
   // One link per sidebar view, each named for what it opens: a muster flag carries both Attack commitment

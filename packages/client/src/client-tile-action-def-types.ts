@@ -134,6 +134,8 @@ export type TileActionDef = {
   /** An attack on a House you have a truce with: pressing it asks to break the truce first (client-pact-attack-gate.ts). */
   breaksTruce?: true;
   /** Your own muster flag's controls: the HUD v2 bar gathers these behind one Flag button. */
+  /** Attack Connected Region on a tile whose Launch Attack sheet offers "All N connected": the HUD v2 bar leaves the row out. */
+  inAttackSheet?: true;
   flagMenu?: true;
   /** Floats to the top of the list and is highlighted (Settle Land on a tile that has something to gain). */
   recommended?: boolean;

@@ -12,6 +12,8 @@ export type BattleSide = { id: string; name: string; color: string | undefined; 
 export type BattleEffort = { key: string; label: string; amount: number; active: boolean };
 
 /** One spot of the effort sheet's Flag distance switch, mirrored so the battle screen doesn't hide it. */
+/** One choice of the sheet's This tile / All N connected switch. */
+export type BattleScope = { index: string; label: string; detail: string; active: boolean };
 export type BattleFlagSpot = { index: string; label: string; detail: string; tone: string; hint: string; active: boolean };
 
 export type BattlePreviewInput = {
@@ -26,6 +28,7 @@ export type BattlePreviewInput = {
   commit: number | undefined;
   /** Present when the attack raises a new muster flag: where to put it (docs/launch-attack-flag-placement-plan.md). */
   flagSpots?: BattleFlagSpot[] | undefined;
+  scopes?: BattleScope[] | undefined;
 };
 
 export type BattleLiveInput = {
@@ -97,6 +100,12 @@ const flagSpotsHtml = (spots: readonly BattleFlagSpot[] | undefined): string =>
         <div class="v2b-efforts" role="radiogroup" aria-label="Where to raise the muster flag">${spots.map((s) => `<button type="button" role="radio" aria-checked="${s.active}" class="v2b-effort v2b-flag-spot${s.active ? " v2b-effort-on" : ""}" data-tone="${esc(s.tone)}" data-v2-battle-flag-spot="${esc(s.index)}" title="${esc(s.hint)}" aria-label="${esc(`${s.label}: ${s.hint}`)}"><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></button>`).join("")}</div></div>`
     : "";
 
+const scopesHtml = (scopes: readonly BattleScope[] | undefined): string =>
+  scopes && scopes.length > 0
+    ? `<div class="v2b-flag"><span class="v2b-panel-title">Attack</span>
+        <div class="v2b-efforts" role="radiogroup" aria-label="Which tiles to attack">${scopes.map((s) => `<button type="button" role="radio" aria-checked="${s.active}" class="v2b-effort${s.active ? " v2b-effort-on" : ""}" data-v2-battle-scope="${esc(s.index)}"><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></button>`).join("")}</div></div>`
+    : "";
+
 export const battlePreviewHtml = (input: BattlePreviewInput): string => {
   const pct = input.winPct ?? (input.breakdown ? Math.round(input.breakdown.winChance * 100) : undefined);
   const efforts = input.efforts.map((e) => `<button type="button" role="radio" aria-checked="${e.active}" class="v2b-effort${e.active ? " v2b-effort-on" : ""}" data-v2-battle-effort="${esc(e.key)}"><b>${esc(e.label)}</b><span>${e.amount} MP</span></button>`).join("");
@@ -111,6 +120,7 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
         <div class="v2b-panel-main"><span class="v2b-panel-title">Win chance</span><div class="v2b-efforts" role="radiogroup" aria-label="Effort">${efforts}</div>
         ${commit !== undefined ? `<span class="v2b-cost">Cost <b>${commit} MP</b></span>` : ""}</div>
       </div>
+      ${scopesHtml(input.scopes)}
       ${flagSpotsHtml(input.flagSpots)}
       <div class="v2b-panel-actions"><button type="button" class="v2s-btn v2s-btn-primary v2b-go" data-v2-battle-go>Confirm attack</button><button type="button" class="v2s-btn" data-v2-battle-cancel>Back<span class="v2-key-hint"> · Esc</span></button></div>
     </div>`;
