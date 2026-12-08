@@ -16,7 +16,9 @@ import { createHostingReconciler } from "./hosting-service/hosting-reconciler.js
 import { createHostingService, type HostingAccount } from "./hosting-service/hosting-service.js";
 import { SqliteHostingStore } from "./hosting-store/sqlite-hosting-store.js";
 import type { SectorRecord } from "./hosting-store/hosting-store.js";
-import { FakePaymentProvider, FakeServerProvider } from "./providers/fake-providers.js";
+import { FakePaymentProvider, FakeServerProvider, FakeSubscriptionProvider } from "./providers/fake-providers.js";
+import { createSubscriptionService } from "./subscriptions/subscription-service.js";
+import { SqliteSubscriptionStore } from "./subscriptions/subscription-store.js";
 import type { HostingAlertKind } from "./providers/providers.js";
 import { createSectorTicketSigner } from "./sector-ticket/sector-ticket-signer.js";
 
@@ -45,6 +47,9 @@ export const createHostingHarness = async (configOverrides: Partial<HostingConfi
   outbox.applySchema();
   const results = new SqliteHostedResultsStore(db);
   results.applySchema();
+  const subscriptionStore = new SqliteSubscriptionStore(db);
+  subscriptionStore.applySchema();
+  const subscriptionProvider = new FakeSubscriptionProvider();
   /** What the fake email provider was asked to send. Set `failing` to make it refuse. */
   const mail = { sent: [] as HostingEmailMessage[], failing: false, passErrors: [] as string[] };
   const payment = new FakePaymentProvider();
@@ -61,8 +66,9 @@ export const createHostingHarness = async (configOverrides: Partial<HostingConfi
     store, outbox, alert, now, appUrl: "https://play.example.test", terms: termsAttachment(TERMS_HTML),
     transport: { send: async (message) => { if (mail.failing) throw new Error("provider down"); mail.sent.push(message); } }
   });
+  const subscriptions = createSubscriptionService({ store, subscriptions: subscriptionStore, provider: subscriptionProvider, config, alert, now, rememberAddress: mailer.rememberAddress });
   const service = createHostingService({
-    store, payment, alert, config, now,
+    store, payment, alert, config, now, subscriptions: subscriptions.gate,
     signTicket: createSectorTicketSigner({ privateKeyPem: ticketPrivateKeyPem, now }),
     newId: (length) => `id${String((nextId += 1)).padStart(length - 2, "0")}`,
     rememberAddress: mailer.rememberAddress
@@ -86,5 +92,10 @@ export const createHostingHarness = async (configOverrides: Partial<HostingConfi
     await reconciler.runOnce();
     return sectorId;
   };
-  return { db, clock, store, outbox, results, mail, mailer, payment, servers, alerts, opened, service, reconciler, config, ticketPublicKey, ticketPrivateKeyPem, order, openSector };
+  /** Gives the account an active subscription for 30 days from now (subscriptions/). */
+  const subscribe = (uid: string): void => {
+    subscriptionStore.applyChange({ accountUid: uid, customerId: `cus-${uid}`, subscriptionId: `sub-${uid}`, status: "active", currentPeriodEnd: clock.now + 30 * DAY, cancelAtPeriodEnd: false, eventAt: clock.now }, clock.now);
+    mailer.rememberAddress(account(uid));
+  };
+  return { subscriptionStore, subscriptionProvider, subscriptions, subscribe, db, clock, store, outbox, results, mail, mailer, payment, servers, alerts, opened, service, reconciler, config, ticketPublicKey, ticketPrivateKeyPem, order, openSector };
 };

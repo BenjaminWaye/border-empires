@@ -10,6 +10,7 @@ import type { HostingAlert, PaymentProvider, ServerProvider } from "../providers
 import { createWithdrawalService } from "./hosting-withdrawal.js";
 import { createFundingReconciler } from "./funding-reconciler.js";
 import { creationRetryDelayMs, type HostingConfig } from "./hosting-config.js";
+import { underfilledMemberCount } from "./underfill-close.js";
 import { parseContestResults, type HostedResultsStore } from "../hosting-results/hosted-results.js";
 import { IDLE_WARNING_LEAD_MS, IDLE_WARNING_MAX_WAIT_MS, type HostingMailer } from "../hosting-email/hosting-mailer.js";
 
@@ -61,6 +62,13 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
   };
 
   const refund = async (sector: SectorRecord, now: number): Promise<void> => {
+    // A subscription sector has no payment to give back: it is given up, which frees its slot, star and server.
+    if (sector.amountCents === 0 && !sector.paymentRef) {
+      if (store.transitionSector(sector.sectorId, ["creating"], { state: "cancelled" }, now)) {
+        deps.alert("sector_creation_failing", { sectorId: sector.sectorId, gaveUp: 1, attempts: sector.createAttempts });
+      }
+      return;
+    }
     try {
       // A split-funded sector has no single payment: every share is given back.
       if (sector.paymentRef) await deps.payment.refund(sector.paymentRef);
@@ -84,7 +92,10 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
     try {
       let { serverRef, hostname } = sector;
       if (!serverRef || !hostname) {
-        ({ serverRef, hostname } = await deps.servers.createServer({ sectorId: sector.sectorId, options: sector.options, ...(sector.visibility ? { visibility: sector.visibility } : {}) }));
+        // With subscriptions on, an open sector's server asks for a ticket like a private one: everyone in it
+        // must subscribe, and the ticket is where that is checked. "Open" then means listed and joinable without an invite.
+        const serverVisibility = sector.visibility && !config.subscriptionsEnabled ? { visibility: sector.visibility } : {};
+        ({ serverRef, hostname } = await deps.servers.createServer({ sectorId: sector.sectorId, options: sector.options, ...serverVisibility }));
         // Recorded before anything else, so a restart never requests a second server.
         if (!store.transitionSector(sector.sectorId, ["creating"], { serverRef, hostname }, now)) {
           // The order changed while the server was being made (a refund
@@ -186,7 +197,22 @@ export const createHostingReconciler = (deps: HostingReconcilerDeps) => {
     }
   };
 
+  /** Five players in three days: members are told first (written once), then the server goes and the star is released. */
+  const closeUnderfilled = async (sector: SectorRecord, members: number, now: number): Promise<void> => {
+    const days = Math.round(config.underfillCloseAfterMs / 86_400_000);
+    deps.mailer?.sectorClosedUnderfilled(sector, { members, minMembers: config.underfillMinMembers, days }, now);
+    if (await deleteServer(sector, now, { state: "deleted", endedAt: now })) {
+      deps.alert("sector_closed_underfilled", { sectorId: sector.sectorId, members, minMembers: config.underfillMinMembers });
+    }
+  };
+
   const watchOpenSector = async (sector: SectorRecord, now: number): Promise<void> => {
+    // Needs nothing from the server, so it applies to an unreachable one too.
+    const underfilled = underfilledMemberCount(store, config, sector, now);
+    if (underfilled !== undefined) {
+      await closeUnderfilled(sector, underfilled, now);
+      return;
+    }
     if (!sector.hostname) return;
     let status: Awaited<ReturnType<ServerProvider["getContestStatus"]>>;
     try {

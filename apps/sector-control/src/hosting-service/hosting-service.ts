@@ -13,6 +13,8 @@ import { createWithdrawalService } from "./hosting-withdrawal.js";
 import { createFundingService, type ContributionEvent, type FundingErrorCode, type FundingView } from "./hosting-funding.js";
 import { sectorBoardUrl, sectorWsUrl } from "../sector-address/sector-address.js";
 import { claimGalaxyStar, STAR_TAKEN_MESSAGE } from "../galaxy-stars/galaxy-star-claim.js";
+import { createSubscriptionOrder } from "../subscriptions/subscription-order.js";
+import { SUBSCRIPTION_REQUIRED_MESSAGE, type SubscriptionGate } from "../subscriptions/subscription-service.js";
 
 /** The signed-in caller, as verified from their Firebase ID token. */
 /** `email` is the token's address; it is kept only when verified, for the emails about a purchase (hosting-email). */
@@ -21,7 +23,9 @@ export type HostingAccount = { uid: string; isGuest: boolean; emailVerified: boo
 export type HostingErrorCode =
   | "SALES_CLOSED" | "ACCOUNT_REQUIRED" | "EMAIL_NOT_VERIFIED" | "ALREADY_HOSTING" | "PAYMENT_UNAVAILABLE"
   | "NOT_FOUND" | "NOT_HOST" | "NOT_MEMBER" | "SECTOR_CLOSED" | "SECTOR_NOT_READY" | "SECTOR_FULL"
-  | "INVITE_INVALID" | "TOO_MANY_INVITES" | "WITHDRAWAL_NOT_AVAILABLE" | FundingErrorCode | "STAR_TAKEN";
+  | "INVITE_INVALID" | "TOO_MANY_INVITES" | "WITHDRAWAL_NOT_AVAILABLE" | FundingErrorCode | "STAR_TAKEN"
+  // Hosting subscriptions (docs/hosting-subscriptions-plan.md).
+  | "SUBSCRIPTION_REQUIRED" | "HOSTING_FULL" | "NO_SUBSCRIPTION" | "ALREADY_SUBSCRIBED";
 export type HostingResult<T> = ({ ok: true } & T) | { ok: false; code: HostingErrorCode; message: string };
 
 /** What a member is shown. Never includes payment or server references. */
@@ -80,6 +84,8 @@ export type HostingServiceDeps = {
   rememberAddress?: (account: HostingAccount) => void;
   /** The latest board read from an open sector's server (sector-listing-service.ts). */
   boardFor?: (sectorId: string) => SectorBoard | undefined;
+  /** Who is subscribed, and whether a hosting slot is free (subscriptions/). Asked only while config.subscriptionsEnabled. */
+  subscriptions?: SubscriptionGate;
 };
 
 /** A sector people can still be invited to and join. */
@@ -89,6 +95,8 @@ const fail = (code: HostingErrorCode, message: string): { ok: false; code: Hosti
 
 export const createHostingService = (deps: HostingServiceDeps) => {
   const { store, config } = deps;
+  /** With subscriptions on, hosting, joining and entering need an active one. Without a gate nobody has one. */
+  const unsubscribed = (accountUid: string): boolean => config.subscriptionsEnabled && deps.subscriptions?.isActive(accountUid) !== true;
   const funding = createFundingService(deps);
   const withdrawal = createWithdrawalService(deps);
 
@@ -127,6 +135,17 @@ export const createHostingService = (deps: HostingServiceDeps) => {
     return { ok: true, sector };
   };
 
+  /** No awaits between the place count and the insert, as in acceptInvite. */
+  const joinOpenSector = (account: HostingAccount, sector: SectorRecord): { ok: true } | { ok: false; code: HostingErrorCode; message: string } => {
+    if (!config.subscriptionsEnabled || sector.visibility !== "open" || sector.state !== "open") return fail("NOT_MEMBER", "You are not a member of this sector.");
+    if (account.isGuest && !config.allowGuestMembers) return fail("ACCOUNT_REQUIRED", "Sign in with an account to join a hosted sector.");
+    if (unsubscribed(account.uid)) return fail("SUBSCRIPTION_REQUIRED", SUBSCRIPTION_REQUIRED_MESSAGE);
+    if (store.countMembers(sector.sectorId) >= HOSTED_SECTOR_MAP_SIZES[sector.options.mapSize].humanPlaces) return fail("SECTOR_FULL", "This sector has no places left.");
+    store.addMember({ sectorId: sector.sectorId, accountUid: account.uid, role: "member", joinedAt: deps.now() });
+    deps.rememberAddress?.(account);
+    return { ok: true };
+  };
+
   const refundClosedOrder = async (sector: SectorRecord, event: PaymentEvent): Promise<void> => {
     const paymentRef = ("paymentRef" in event ? event.paymentRef : undefined) ?? sector.paymentRef;
     try {
@@ -147,6 +166,13 @@ export const createHostingService = (deps: HostingServiceDeps) => {
       if (account.isGuest) return fail("ACCOUNT_REQUIRED", "Sign in with an account to host a sector.");
       if (!account.emailVerified) return fail("EMAIL_NOT_VERIFIED", "Verify your email address to host a sector.");
       if (store.hasOpenDispute(account.uid)) return fail("PURCHASES_PAUSED", PURCHASES_PAUSED_MESSAGE);
+      if (config.subscriptionsEnabled) {
+        // The subscription is the purchase: no checkout, and the order form's consent is not asked again.
+        const made = createSubscriptionOrder({ store, gate: deps.subscriptions, now: deps.now, newId: deps.newId }, account.uid, options, visibility, starIndex);
+        if (!made.ok) return made;
+        deps.rememberAddress?.(account);
+        return { ok: true, sector: view(made.sector, "host", account.uid) };
+      }
       const agreed = consentRecord(consent, deps.now());
       if (!agreed.ok) return fail(agreed.code, agreed.message);
       const existing = store.liveSectorForHost(account.uid);
@@ -181,6 +207,8 @@ export const createHostingService = (deps: HostingServiceDeps) => {
 
     /** Split funding: open a bar instead of paying in full (plan section 12). */
     openFundingBar(account: HostingAccount, options: HostedSectorOptions, visibility: HostedSectorVisibility = "private", starIndex?: number): HostingResult<{ sector: SectorView }> {
+      // Subscriptions replace split funding: a bar would be a way to host without one.
+      if (config.subscriptionsEnabled) return fail("SALES_CLOSED", "Split funding has been replaced by subscriptions.");
       const opened = funding.openFundingBar(account, options, visibility, starIndex);
       if (!opened.ok) return opened;
       deps.rememberAddress?.(account);
@@ -281,6 +309,7 @@ export const createHostingService = (deps: HostingServiceDeps) => {
       if (!invite || invite.revokedAt !== undefined || invite.expiresAt <= now) return fail("INVITE_INVALID", "This invite link is no longer valid.");
       const sector = store.getSector(invite.sectorId);
       if (!sector || !JOINABLE.includes(sector.state)) return fail("SECTOR_CLOSED", "This sector is no longer open to new members.");
+      if (unsubscribed(account.uid)) return fail("SUBSCRIPTION_REQUIRED", SUBSCRIPTION_REQUIRED_MESSAGE);
       if (!store.getMember(sector.sectorId, account.uid)) {
         if (store.countMembers(sector.sectorId) >= HOSTED_SECTOR_MAP_SIZES[sector.options.mapSize].humanPlaces) return fail("SECTOR_FULL", "This sector has no places left.");
         store.addMember({ sectorId: sector.sectorId, accountUid: account.uid, role: "member", joinedAt: now });
@@ -298,7 +327,13 @@ export const createHostingService = (deps: HostingServiceDeps) => {
 
     async issueTicket(account: HostingAccount, sectorId: string): Promise<HostingResult<{ ticket: string; expiresAt: number; wsUrl: string }>> {
       const sector = store.getSector(sectorId);
-      if (!sector || !store.getMember(sectorId, account.uid)) return fail("NOT_MEMBER", "You are not a member of this sector.");
+      if (!sector) return fail("NOT_MEMBER", "You are not a member of this sector.");
+      if (!store.getMember(sectorId, account.uid)) {
+        // With subscriptions on, a subscriber joins an open sector by entering it: no invite needed.
+        const joined = joinOpenSector(account, sector);
+        if (!joined.ok) return joined;
+      }
+      if (unsubscribed(account.uid)) return fail("SUBSCRIPTION_REQUIRED", SUBSCRIPTION_REQUIRED_MESSAGE);
       // An ended sector stays enterable while it is up, to look at the final map.
       if ((sector.state !== "open" && sector.state !== "ended") || !sector.hostname) return fail("SECTOR_NOT_READY", "This sector is not open.");
       const signed = await deps.signTicket({ sectorId, accountUid: account.uid });

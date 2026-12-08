@@ -12,7 +12,7 @@
 // another (pruneAddresses), and the reconciler logs both counts.
 import type { DatabaseSync } from "node:sqlite";
 
-export const HOSTING_EMAIL_KINDS = ["order_confirmation", "share_confirmation", "sector_ready", "idle_warning", "withdrawal_ack", "cosmetic_confirmation"] as const;
+export const HOSTING_EMAIL_KINDS = ["order_confirmation", "share_confirmation", "sector_ready", "idle_warning", "withdrawal_ack", "cosmetic_confirmation", "underfilled_close"] as const;
 export type HostingEmailKind = (typeof HOSTING_EMAIL_KINDS)[number];
 
 /** What is stored for one email. `groupKey` ties together the copies of one notice sent to several members. */

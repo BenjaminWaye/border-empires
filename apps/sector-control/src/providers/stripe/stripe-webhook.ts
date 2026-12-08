@@ -8,7 +8,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import type { CosmeticPaymentEvent } from "../../cosmetic-shop/cosmetic-shop-service.js";
 import type { HostingPaymentEvent } from "../../hosting-service/hosting-service.js";
+import type { SubscriptionEvent } from "../../subscriptions/subscription-service.js";
 import type { StripeApi } from "./stripe-api.js";
+import { isStripeSubscriptionEvent, parseStripeSubscriptionEvent, STRIPE_SUBSCRIPTION_WEBHOOK_EVENTS } from "./stripe-subscriptions.js";
 
 /** Stripe's own libraries allow five minutes; an older event is refused as a possible replay. */
 const TOLERANCE_SECONDS = 300;
@@ -91,14 +93,16 @@ export const createStripeWebhookParser = (deps: { api: StripeApi; webhookSecret:
     return "ignored";
   };
 
-  return async (rawBody: string, headers: Headers): Promise<HostingPaymentEvent | CosmeticPaymentEvent | "ignored" | undefined> => {
+  return async (rawBody: string, headers: Headers): Promise<HostingPaymentEvent | CosmeticPaymentEvent | SubscriptionEvent | "ignored" | undefined> => {
     const header = headers["stripe-signature"];
     if (!verifyStripeSignature(rawBody, Array.isArray(header) ? header[0] : header, deps.webhookSecret, Math.floor(now() / 1000))) return undefined;
-    const event = JSON.parse(rawBody) as { id?: unknown; type?: unknown; livemode?: unknown; data?: { object?: Record<string, unknown> } };
+    const event = JSON.parse(rawBody) as { id?: unknown; type?: unknown; livemode?: unknown; created?: unknown; data?: { object?: Record<string, unknown> } };
     const eventId = text(event.id);
     const object = event.data?.object ?? {};
     // A live event can only come from a live endpoint misconfigured to point here.
     if (!eventId || event.livemode !== false) return "ignored";
+    // Hosting subscriptions: a subscription-mode session names an account, not a sector, so it is read first.
+    if (isStripeSubscriptionEvent(event.type, object)) return parseStripeSubscriptionEvent(eventId, event.type, object, event.created);
 
     // A cosmetic order carries its id on the session, or on the payment.
     const sessionCosmetic = text((object.metadata as Record<string, unknown> | undefined)?.cosmeticOrderId);
@@ -145,5 +149,6 @@ export const STRIPE_WEBHOOK_EVENTS = [
   "checkout.session.expired",
   "charge.refunded",
   "charge.dispute.created",
-  "charge.dispute.closed"
+  "charge.dispute.closed",
+  ...STRIPE_SUBSCRIPTION_WEBHOOK_EVENTS
 ] as const;

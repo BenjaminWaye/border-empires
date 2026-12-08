@@ -39,6 +39,18 @@ export interface PaymentProvider {
   release(paymentRef: string): Promise<void>;
 }
 
+/**
+ * Hosting subscriptions (docs/hosting-subscriptions-plan.md): a monthly
+ * subscription bought in the provider's checkout and managed in its customer
+ * portal. Their state arrives by webhook (SubscriptionEvent).
+ */
+export interface SubscriptionProvider {
+  /** A checkout for the monthly subscription. `customerId` reuses the account's customer from an earlier subscription. */
+  createSubscriptionCheckout(input: { accountUid: string; email?: string; customerId?: string; now: number }): Promise<{ checkoutUrl: string }>;
+  /** The provider's portal, where the subscriber cancels or changes their card. */
+  createPortalSession(input: { customerId: string }): Promise<{ portalUrl: string }>;
+}
+
 export interface ServerProvider {
   /**
    * Requests a server for the sector. Must be safe to repeat: a second call
@@ -73,6 +85,10 @@ export type HostingAlertKind =
   | "sector_refund_failed"
   | "sector_running_count"
   | "sector_closed_idle"
+  /** Five players in three days (subscriptions): an open sector that did not fill in time was closed. */
+  | "sector_closed_underfilled"
+  /** A subscription event named no account we know (a subscription made outside our checkout). */
+  | "subscription_event_unmatched"
   | "sector_unreachable"
   | "contribution_refunded"
   | "contribution_capture_failed"
