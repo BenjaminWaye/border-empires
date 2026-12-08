@@ -122,6 +122,7 @@ export const cancelOngoingCapture = (
     ClientState,
     | "actionQueue"
     | "musterFlagPlanByTargetKey"
+    | "launchFlagOrders"
     | "queuedTargetKeys"
     | "dragPreviewKeys"
     | "musterTransitByCommand"
@@ -163,8 +164,9 @@ export const cancelOngoingCapture = (
   const serverMayHoldCapture = state.capture !== undefined || state.actionInFlight || state.actionCurrent !== undefined;
   state.actionQueue.length = 0;
   state.queuedTargetKeys.clear();
-  // Flag spots chosen for the cancelled attacks go with them.
+  // Flag spots and orders chosen for the cancelled attacks go with them.
   state.musterFlagPlanByTargetKey.clear();
+  state.launchFlagOrders.clear();
   state.dragPreviewKeys.clear();
   // Muster-fed attacks still marching (not yet sent to the server) are
   // purely local — cancel all of them immediately rather than just the

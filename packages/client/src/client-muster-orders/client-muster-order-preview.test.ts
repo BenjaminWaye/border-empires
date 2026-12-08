@@ -31,7 +31,7 @@ describe("orderPreviewTiles", () => {
   });
 
   it("Take towns rings the enemy town in sight", () => {
-    const state = makeState([tile(53, 50, { ownerId: "rival", ownershipState: "SETTLED", town: {} as Tile["town"] })]);
+    const state = makeState([tile(53, 50, { ownerId: "rival", ownershipState: "SETTLED", town: {} as NonNullable<Tile["town"]> })]);
     expect(keys(orderPreviewTiles(state, 50, 50, "towns", undefined))).toEqual(["53,50"]);
   });
 

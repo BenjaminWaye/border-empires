@@ -12,6 +12,7 @@ type RolloverState = Pick<
   ClientState,
   | "detachedAttacksByCommandId"
   | "musterFlagPlanByTargetKey"
+  | "launchFlagOrders"
   | "outgoingMusterAttacksByTile"
   | "musterTransitByCommand"
   | "deferredAttackByCommand"
@@ -82,6 +83,7 @@ export const resetClientForNewSeason = (state: RolloverState): void => {
   state.actionQueue = [];
   state.queuedTargetKeys.clear();
   state.musterFlagPlanByTargetKey.clear();
+  state.launchFlagOrders.clear();
   clearOwnAttackTracking(state);
   state.waypoint = [];
   state.selected = undefined;

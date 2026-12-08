@@ -221,3 +221,11 @@
   .muster-orders-overlay { left: 12px; right: 12px; bottom: 12px; max-width: none; }
   .muster-orders-card { max-height: calc(100dvh - 24px); }
 }
+
+/* "Then the flag" (Launch Attack raising a new flag): up to five orders wrap onto two rows on a phone. */
+.effort-flag-orders {
+  flex-wrap: wrap;
+}
+.effort-flag-orders .effort-seg-item {
+  flex: 1 1 30%;
+}

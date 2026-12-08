@@ -1,3 +1,4 @@
+import { bindLaunchFlagOrders } from "../client-launch-attack-effort/client-launch-flag-orders.js";
 import { WORLD_HEIGHT, WORLD_WIDTH, musterFlagCap } from "@border-empires/shared";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
 import { MUSTER_FLAG_REQUEST_TIMEOUT_MS } from "../client-constants.js";
@@ -274,6 +275,8 @@ export const parkOrReuseMusterFlagForAttack = (
     return;
   }
   if (needsNewFlag) deps.sendSetMuster(placeAt.x, placeAt.y, "HOLD");
+  // The launch sheet's "Then the flag" orders go to the flag this attack raises, once it is up and the attack sent.
+  bindLaunchFlagOrders(state, to, placeKey, needsNewFlag, now);
   const requestedAt = needsNewFlag ? now : nearbyOwned ? undefined : pendingAtPlace;
   state.pendingMusterAttacks.push({ targetX: to.x, targetY: to.y, fromX: from.x, fromY: from.y, musterTileKey, queuedAt: now, ...(requestedAt === undefined ? {} : { musterRequestedAt: requestedAt }) });
   // Watched flags tick every second while the pending attack is displayed.

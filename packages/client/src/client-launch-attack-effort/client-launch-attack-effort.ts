@@ -27,7 +27,7 @@ import {
   isAttackEffortEligibleTarget,
   setAttackCommit
 } from "../client-attack-commit/client-attack-commit.js";
-import { launchFlagPlacement, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
+import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
 import { attackFlagFillNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { joinSheetNotes, launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
@@ -129,7 +129,7 @@ export const promptAttackEffortForTarget = (
     // win chance on the line below say what each buys.
     mode: "presets",
     ...(options.targetScope ? { targetScope: options.targetScope } : {}),
-    ...(options.placement ? { flagSpots: options.placement.sheet } : {}),
+    ...placementSheetOptions(options.placement),
     confirmLabel: options.confirmLabel,
     describe: (commitManpower) => {
       const winChance = percent(winChanceAt(commitManpower));
@@ -229,7 +229,7 @@ const promptBulkEffort = (
     cap: Math.max(minFloor, state.manpowerCap),
     mode: "presets",
     ...(targetScope ? { targetScope } : {}),
-    ...(placement ? { flagSpots: placement.sheet } : {}),
+    ...placementSheetOptions(placement),
     confirmLabel: "Attack",
     describe: (_commit, preset) => `${lowestOdds(preset ?? "normal")}${totalFor(preset ?? "normal")} MP total`,
     note: (_commit, preset) => {
@@ -346,7 +346,7 @@ const promptPlainAttackConfirm = (
     cap: Math.max(1, state.manpowerCap),
     mode: "none",
     ...(targetScope ? { targetScope } : {}),
-    ...(placement ? { flagSpots: placement.sheet } : {}),
+    ...placementSheetOptions(placement),
     confirmLabel: "Attack",
     describe: () => (targets.length > 1 ? weakestOddsText(odds()) : singleOddsText(odds())),
     note: () => {
