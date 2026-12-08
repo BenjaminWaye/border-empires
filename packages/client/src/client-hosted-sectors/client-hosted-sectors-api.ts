@@ -45,6 +45,9 @@ export type HostedWithdrawalQuote = { purchaseKey: string; paidCents: number; da
 
 export type HostedSectorTicket = { ticket: string; expiresAt: number; wsUrl: string };
 
+/** The hosting subscription (docs/hosting-subscriptions-plan.md): `enabled` false while the service still sells one-time sectors. */
+export type HostingSubscriptionStatus = { enabled: boolean; active: boolean; renewsAt?: number; cancelsAt?: number; hostingFull: boolean };
+
 export type HostingApiFailure = { ok: false; code: string; message: string };
 export type HostingApiResult<T> = ({ ok: true } & T) | HostingApiFailure;
 
@@ -197,6 +200,38 @@ export const createHostingApi = (deps: HostingApiDeps) => {
       if ("ok" in reply) return reply;
       const sector = parseSector(okBody(reply)?.sector);
       return sector ? { ok: true, sector } : failure(reply.body, "This invite link is no longer valid.");
+    },
+
+    async getSubscription(): Promise<HostingApiResult<{ status: HostingSubscriptionStatus }>> {
+      const reply = await call("GET", "/hosting/subscription");
+      if ("ok" in reply) return reply;
+      const body = okBody(reply);
+      const subscription = body?.subscription as { active?: unknown; renewsAt?: unknown; cancelsAt?: unknown } | undefined;
+      if (!body || typeof body.enabled !== "boolean" || !subscription || typeof subscription.active !== "boolean") return failure(reply.body, "Couldn't load your subscription.");
+      return {
+        ok: true,
+        status: {
+          enabled: body.enabled, active: subscription.active, hostingFull: body.hostingFull === true,
+          ...(typeof subscription.renewsAt === "number" ? { renewsAt: subscription.renewsAt } : {}),
+          ...(typeof subscription.cancelsAt === "number" ? { cancelsAt: subscription.cancelsAt } : {})
+        }
+      };
+    },
+
+    /** Starts a subscription. The reply carries the address of the payment page. */
+    async startSubscription(consent: HostedSectorConsent): Promise<HostingApiResult<{ checkoutUrl: string }>> {
+      const reply = await call("POST", "/hosting/subscription/checkout", { consent });
+      if ("ok" in reply) return reply;
+      const checkoutUrl = okBody(reply)?.checkoutUrl;
+      return typeof checkoutUrl === "string" ? { ok: true, checkoutUrl } : failure(reply.body, "The subscription could not be started. Nothing was charged.");
+    },
+
+    /** The payment provider's page to cancel the subscription or change the card. */
+    async openSubscriptionPortal(): Promise<HostingApiResult<{ portalUrl: string }>> {
+      const reply = await call("POST", "/hosting/subscription/portal");
+      if ("ok" in reply) return reply;
+      const portalUrl = okBody(reply)?.portalUrl;
+      return typeof portalUrl === "string" ? { ok: true, portalUrl } : failure(reply.body, "Your subscription can't be managed right now.");
     }
   };
 };
