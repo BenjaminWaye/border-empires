@@ -57,6 +57,7 @@ available for historical rollback, and Hetzner workflows skip its deploy steps.
 
 - `develop` is the default branch and the base for all feature PRs. Every push to `develop` runs `.github/workflows/ci.yml` (lint, `check:file-lines`, build, test); on green, `.github/workflows/deploy-staging.yml` deploys automatically to staging.
 - `main` is production-ready code, only moved by PR from `develop` (or a hotfix branch). Every push to `main` runs CI, then `.github/workflows/deploy-prod.yml` runs the prod-shape gate unattended and, on a pass, deploys to production.
+- After a production deploy, the `android-internal` job in the same workflow rebuilds the Android app from the deployed commit and publishes it to the Play internal testing track (skipped with a warning until its secrets exist; see `docs/agents/mobile-apps.md` "Automatic Android builds"). iOS is not built by Actions.
 - Hetzner Actions publish both the backend and the client. The Vercel commands below describe historical rollback infrastructure only; use the current client-hosting procedure above.
 - A push to `develop`/`main` directly (not via PR) is blocked by branch protection; land changes through a PR.
 
