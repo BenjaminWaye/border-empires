@@ -85,7 +85,10 @@ export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
   const lastId = String(view?.entries.at(-1)?.id ?? "");
   const safety = safetyControlsFor(deps, target);
   writeHtml("v2h-safety", safety ? houseThreadSafetyHtml(view) : "");
-  writeHtml("v2h-list", houseThreadListHtml(view, { me: state.me, otherName: houseNameFor(state.playerNames, target) || "this House", nameOf: (id) => houseNameFor(state.playerNames, id), nowMs: Date.now(), canReport: safety }));
+  const listHtml = houseThreadListHtml(view, { me: state.me, otherName: houseNameFor(state.playerNames, target) || "this House", nameOf: (id) => houseNameFor(state.playerNames, id), nowMs: Date.now(), canReport: safety });
+  writeHtml("v2h-list", listHtml);
+  // Nothing in the list (a blocked House, nothing said): the panel shrinks to fit (client-house-threads.css).
+  found.host.classList.toggle("v2h-thread-empty", listHtml === "");
   // A new entry scrolls the thread to its end.
   if (list && list.dataset.lastId !== lastId) {
     list.dataset.lastId = lastId;

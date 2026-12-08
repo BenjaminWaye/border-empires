@@ -53,6 +53,7 @@ body.hud-v2-compact .v2d-deal-nav [data-v2-dip-back] { display: inline-flex; ali
 /* Rows: back link and name; the facts; Messages / ◁ Deal. The name is the profile link, so Profile ▸ isn't repeated
    on its own wrapped line (review 2026-12-07). */
 body.hud-v2-compact .v2d-deal-facts, body.hud-v2-compact #v2d-thread-tab { flex-basis: 100%; }
+body.hud-v2-compact #v2d-thread-tab:empty { display: none; }
 body.hud-v2-compact .v2d-deal-profile-link { display: none; }
 body.hud-v2-compact .v2d-terms { padding: 10px 12px; }
 

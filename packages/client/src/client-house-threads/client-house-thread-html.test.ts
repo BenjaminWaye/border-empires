@@ -71,6 +71,8 @@ describe("house thread markup", () => {
     expect(back).toContain("◁ Deal");
     expect(back).toContain(`class="v2s-link v2h-back"`);
     expect(back).not.toContain("v2s-btn");
+    // A way back, not a toggle: no aria-pressed for a screen reader to call "selected".
+    expect(back).not.toContain("aria-pressed");
     expect(houseThreadTabHtml(false, 2)).toMatch(/class="v2s-btn v2s-btn-sm v2h-tab"[^>]*>Messages · 2</);
   });
 
@@ -83,6 +85,9 @@ describe("house thread markup", () => {
     expect(houseThreadComposerHtml(blocked, true)).toContain("v2h-conduct");
     // No safety row (a gateway without it): the reason stays under the thread.
     expect(houseThreadComposerHtml(blocked, false)).toContain("You blocked this House.");
+    // Review of #3238: a guest who also blocked gets the guest reason, which "Blocked" above doesn't explain.
+    const guest = { ...blocked, blockedReason: "Save your empire to a real account to send messages." };
+    expect(houseThreadComposerHtml(guest, true)).toContain("Save your empire to a real account to send messages.");
   });
 
   // Regression (UI review 2026-12-07): "◁ All empires" was its 13px text with no padding, ~18pt tall on phones; the
@@ -96,7 +101,10 @@ describe("house thread markup", () => {
     expect(thread).toMatch(/body\.hud-v2-compact \.v2h-back \{[^}]*min-height: var\(--v2c-touch\)/);
     expect(thread).toMatch(/body\.hud-v2-compact \.v2h-thread \.v2s-btn-sm, body\.hud-v2-compact \.v2h-tab \{ height: var\(--v2c-touch\); \}/);
     expect(thread).toMatch(/body\.hud-v2-compact \.v2h-flag \{ min-width: var\(--v2c-touch\); min-height: var\(--v2c-touch\);/);
-    expect(thread).toContain(".v2d-thread-open .v2h-thread:has(.v2h-list:empty) { flex: 0 0 auto; }");
+    expect(thread).toContain(".v2d-thread-open .v2h-thread.v2h-thread-empty { flex: 0 0 auto; }");
+    // Review of #3238: :has() needs Safari 15.4; the iOS app supports 15.0.
+    expect(thread.replace(/\/\*[\s\S]*?\*\//g, "")).not.toContain(":has(");
+    expect(compact).toContain("body.hud-v2-compact #v2d-thread-tab:empty { display: none; }");
   });
 
   it("labels times as the clock today and with the weekday before", () => {

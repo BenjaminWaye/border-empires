@@ -207,9 +207,13 @@ export const dealFactsText = (stanceLabel: string, theirs: number | undefined, m
   return [stanceLabel, theirs === undefined ? "" : garrisonedTilesLabel(theirs), mine === undefined ? "" : `you have ${mine.toLocaleString("en-US")}`].filter(Boolean).join(" · ");
 };
 
-/** The facts line with both tile counts in bold, so which number is whose reads at a glance (review 2026-12-07). */
+/**
+ * The facts line with both tile counts in bold, so which number is whose reads at a glance (review 2026-12-07).
+ * No lookbehind: the iOS app supports iOS 15, and Safari before 16.4 throws on `(?<=...)` when the module loads.
+ */
 export const dealFactsHtml = (facts: string): string =>
-  esc(facts).replace(/\d[\d,]*(?= garrisoned)|(?<=you have )\d[\d,]*/g, "<b>$&</b>");
+  esc(facts).replace(/(\d[\d,]*)( garrisoned)|(you have )(\d[\d,]*)/g, (_m, theirs?: string, label?: string, lead?: string, mine?: string) =>
+    theirs ? `<b>${theirs}</b>${label ?? ""}` : `${lead ?? ""}<b>${mine ?? ""}</b>`);
 
 /**
  * `facts`: the relation and tile counts the trade view itself doesn't show (dealFactsText). With `targetId`, the

@@ -55,9 +55,9 @@ body.hud-v2-compact .v2h-back { display: inline-flex; align-items: center; min-h
 .v2h-safety-state { margin-right: auto; font-size: 13px; color: var(--v2-soft); }
 .v2h-report-pick .v2h-safety-state { flex-basis: 100%; }
 /* Nothing to show (a blocked House, nothing said): the panel hugs Blocked and the conduct line instead of standing
-   a screen tall and empty. */
-.v2h-list:empty { flex: 0 0 auto; min-height: 0; }
-.v2d-thread-open .v2h-thread:has(.v2h-list:empty) { flex: 0 0 auto; }
+   a screen tall and empty. A class from renderHouseThread, not :has() (the iOS app supports iOS 15.0). */
+.v2h-thread-empty .v2h-list { flex: 0 0 auto; min-height: 0; }
+.v2d-thread-open .v2h-thread.v2h-thread-empty { flex: 0 0 auto; }
 /* Phones: the thread's buttons and each message's ⚑ at a full touch target. */
 body.hud-v2-compact .v2h-thread .v2s-btn-sm, body.hud-v2-compact .v2h-tab { height: var(--v2c-touch); }
 body.hud-v2-compact .v2h-flag { min-width: var(--v2c-touch); min-height: var(--v2c-touch); margin: -10px -10px -10px 0; }

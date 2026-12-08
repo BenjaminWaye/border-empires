@@ -1,4 +1,4 @@
-import { HOUSE_MESSAGE_MAX_LENGTH, type HouseActivity, type HouseThreadEntry, type HouseThreadOfferKind } from "@border-empires/shared";
+import { HOUSE_MESSAGE_MAX_LENGTH, HOUSE_MESSAGE_YOU_BLOCKED_REASON, type HouseActivity, type HouseThreadEntry, type HouseThreadOfferKind } from "@border-empires/shared";
 
 import { HOUSE_THREAD_CONDUCT_HTML, houseMessageReportButtonHtml } from "./client-house-thread-safety-html.js";
 import type { HouseThreadView } from "./client-house-thread-state.js";
@@ -28,8 +28,8 @@ export const houseCardMarksHtml = (activity: HouseActivity | undefined, unread: 
  */
 export const houseThreadTabHtml = (open: boolean, unread: number): string =>
   open
-    ? `<button type="button" class="v2s-link v2h-back" data-v2-thread-toggle aria-pressed="true">◁ Deal</button>`
-    : `<button type="button" class="v2s-btn v2s-btn-sm v2h-tab" data-v2-thread-toggle aria-pressed="false">Messages${unread > 0 ? ` · ${unread}` : ""}</button>`;
+    ? `<button type="button" class="v2s-link v2h-back" data-v2-thread-toggle>◁ Deal</button>`
+    : `<button type="button" class="v2s-btn v2s-btn-sm v2h-tab" data-v2-thread-toggle>Messages${unread > 0 ? ` · ${unread}` : ""}</button>`;
 
 const OFFER_TEXT: Record<HouseThreadOfferKind, string> = { truce: "offered a truce", alliance: "offered an oath of fealty", trade: "offered a resource trade" };
 /** An answer to an offer (first-15 r4, pt-diplomat: the thread never said the truce was accepted). */
@@ -77,11 +77,12 @@ export const houseThreadListHtml = (view: HouseThreadView | undefined, input: En
 
 /**
  * The input, or the one line saying why there is none (an AI House, a guest viewer, a block); then the conduct line.
- * `blockShownAbove`: the safety row already says "Blocked" beside Unblock, so a block by the viewer isn't repeated.
+ * `blockShownAbove`: the safety row already says "Blocked" beside Unblock, so "You blocked this House." isn't repeated;
+ * any other reason (a guest viewer who also blocked) still shows.
  */
 export const houseThreadComposerHtml = (view: HouseThreadView | undefined, blockShownAbove = false): string => {
   if (!view) return "";
-  if (!view.canMessage && view.blockedByMe && blockShownAbove) return HOUSE_THREAD_CONDUCT_HTML;
+  if (!view.canMessage && view.blockedByMe && blockShownAbove && view.blockedReason === HOUSE_MESSAGE_YOU_BLOCKED_REASON) return HOUSE_THREAD_CONDUCT_HTML;
   if (!view.canMessage) return `<p class="v2h-blocked">${esc(view.blockedReason ?? "You can't message this House.")}</p>${HOUSE_THREAD_CONDUCT_HTML}`;
   return `<form class="v2h-composer" data-v2-thread-form>
     <textarea id="v2h-input" class="v2h-input" rows="2" maxlength="${HOUSE_MESSAGE_MAX_LENGTH}" placeholder="Message" aria-label="Message"></textarea>

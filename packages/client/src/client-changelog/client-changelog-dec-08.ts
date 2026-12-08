@@ -7,5 +7,5 @@ import { HOUSE_THREAD_TIDY_ENTRY } from "./client-changelog-house-thread-tidy.js
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...GALAXY_BUTTON_ENTRY, createdAt: 1796721579922 },
   { ...HOSTING_SUBSCRIPTION_ENTRY, createdAt: 1796722533013 },
-  { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796678092269 }
+  { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796772226082 }
 ];
