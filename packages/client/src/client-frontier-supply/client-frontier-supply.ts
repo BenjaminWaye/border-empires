@@ -6,7 +6,7 @@
  * (apps/simulation/src/encirclement/encirclement.ts): a FRONTIER tile stays
  * owned only while a path through its owner's own FRONTIER (8 neighbours,
  * plus active Aether bridge links and dock sea lanes) reaches one of their
- * SETTLED tiles or one of their FRONTIER dock tiles. Cut that path and everything past the cut is
+ * SETTLED tiles, one of their FRONTIER dock tiles, or their own muster flag on an ally's land. Cut that path and everything past the cut is
  * lost at once. Out-of-reach frontier can't be settled, so that path is the
  * only thing keeping it.
  *
@@ -35,6 +35,7 @@ export type FrontierSupplyTile = {
   ownerId?: string | undefined;
   ownershipState?: string | undefined;
   dockId?: string | undefined;
+  muster?: { ownerId: string } | undefined;
 };
 
 export type FrontierSupplyLink = {
@@ -88,8 +89,10 @@ export const computeFrontierSupplyModel = (input: FrontierSupplyInput): Frontier
   const isSource: boolean[] = [false];
   let anyBeyondReach = false;
   for (const tile of input.tiles) {
-    if (tile.ownerId !== input.me) continue;
-    const source = isSupplySource(tile);
+    // The viewer's own flag on an ally's land supplies the frontier beside it (the sim's isAlliedFlagSupply).
+    const alliedFlag = Boolean(tile.ownerId) && tile.ownerId !== input.me && tile.muster?.ownerId === input.me;
+    if (tile.ownerId !== input.me && !alliedFlag) continue;
+    const source = alliedFlag || isSupplySource(tile);
     if (!source && tile.ownershipState !== "FRONTIER") continue;
     const tileKey = key(tile.x, tile.y);
     indexByKey.set(tileKey, nodeTiles.length);
