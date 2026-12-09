@@ -159,7 +159,7 @@ const leftPanelHtml = (input: TownScreenInput): string => {
   // still pins it at the panel's foot (order), phones show it as one row under the growth bar.
   const grow = [...input.townView.actions, ...input.townView.buildings].find((a) => GROW_IDS.has(a.id));
   const growHtml = grow
-    ? `<button type="button" class="v2s-btn v2s-btn-primary v2t-grow" data-hud-v2-action="${esc(grow.id)}"${targetAttrs(grow, keyOf(input.town))}${grow.disabled ? " disabled" : ""} title="${esc(grow.disabled ? grow.disabledReason ?? "" : grow.detail ?? "")}">${esc(grow.label)}</button>${grow.cost ? `<span class="v2t-grow-cost">${esc(grow.cost)}</span>` : ""}${grow.disabled && grow.disabledReason ? `<span class="v2t-grow-why">${esc(grow.disabledReason)}</span>` : ""}`
+    ? `<button type="button" class="v2s-btn v2s-btn-primary v2t-grow" data-hud-v2-action="${esc(grow.id)}"${targetAttrs(grow, keyOf(input.town))}${grow.disabled ? " disabled" : ""} title="${esc(grow.disabled ? grow.disabledReason ?? "" : grow.detail ?? "")}">${esc(grow.label)}</button>${grow.cost ? `<span class="v2t-grow-cost">${esc(grow.cost)}</span>` : ""}${grow.disabled && grow.disabledReason ? `<span class="v2t-grow-why">${esc(grow.disabledReason)}</span>` : ""}${grow.warning ? `<span class="v2t-grow-warn">${esc(grow.warning)}</span>` : ""}`
     : "";
   return `<div class="v2t-name-row">
       <button type="button" class="v2t-step" data-v2-town-step="-1" aria-label="Previous town"${input.townCount > 1 ? "" : " disabled"}>◁</button>
