@@ -170,7 +170,8 @@ export const completeAdvanceClearing = (input: MusterTickInput, originKey: strin
       fightX: undefined,
       fightY: undefined,
       noTargetInRange: undefined,
-      insufficientManpower: undefined
+      insufficientManpower: undefined,
+      awaitingOrders: { at: input.nowMs }
     }
   };
   const commandId = `muster-area-cleared:${playerId}:${originKey}:${input.nowMs}`;
@@ -181,7 +182,7 @@ export const completeAdvanceClearing = (input: MusterTickInput, originKey: strin
   if (!player) return;
   appendPlayerEventLogEntry(player, {
     type: "AREA_CLEARED",
-    text: doneText ?? `Area cleared near (${tile.x}, ${tile.y}). The flag is holding again.`,
+    text: doneText ?? `Area cleared near (${tile.x}, ${tile.y}). The flag awaits orders.`,
     occurredAt: input.nowMs,
     x: tile.x,
     y: tile.y
