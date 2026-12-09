@@ -86,10 +86,14 @@ const tiktokAuth = async (options, ask, fetchFn) => {
 };
 
 /**
- * Signs in and saves the entry. The secrets file is read only at write time:
- * a meta and a tiktok sign-in running side by side must not erase each other.
+ * Signs in and saves the entry. The secrets file is read again at write time,
+ * so a meta and a tiktok sign-in running side by side (minutes of prompts
+ * each) keep each other's entry. There is no lock: the last few milliseconds
+ * of read-merge-write can still race. It is also read once at the start, so a
+ * corrupt file fails before the prompts rather than after a spent sign-in.
  */
 export const runAuth = async (options, { ask, fetch: fetchFn, log = console.log }) => {
+  readSecrets(options.secrets);
   if (options.platform === "meta") {
     const meta = await metaAuth(options, ask, fetchFn);
     writeSecrets(options.secrets, { ...readSecrets(options.secrets), meta });

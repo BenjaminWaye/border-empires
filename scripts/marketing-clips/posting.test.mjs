@@ -342,3 +342,17 @@ test("clips:auth keeps an entry another sign-in saved while it was waiting", asy
   assert.equal(saved.meta.igUserId, "17");
   rmSync(dir, { recursive: true, force: true });
 });
+
+test("clips:auth refuses a corrupt secrets file before asking anything", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "clips-auth-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const secrets = join(dir, "secrets.json");
+  writeFileSync(secrets, "{ \"meta\": {}, }");
+  let asked = 0;
+  const ask = async () => {
+    asked += 1;
+    return "x";
+  };
+  await assert.rejects(runAuth({ platform: "meta", secrets }, { ask, fetch: async () => json({}), log: () => {} }), SyntaxError);
+  assert.equal(asked, 0);
+});
