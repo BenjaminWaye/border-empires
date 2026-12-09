@@ -15,7 +15,7 @@ import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-
 import { latestOwnFight, ownFightAt } from "../client-detached-attacks/client-detached-attacks.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot, Tile, TileActionDef, TileCombatBreakdown, TileMenuView } from "../client-types.js";
-import { battleLiveHtml, battlePreviewHtml, battleResultHtml, parseWinPct, sheetNotes, type BattleEffort, type BattleFlagSpot, type BattleScope, type BattleSide } from "./client-hud-v2-battle.js";
+import { battleLiveHtml, battlePreviewHtml, battleResultHtml, parseWinPct, sheetNotes, type BattleEffort, type BattleFlagOrder, type BattleFlagSpot, type BattleScope, type BattleSide } from "./client-hud-v2-battle.js";
 import { BATTLE_ZOOM, closeUpOn, endCloseUp } from "./client-hud-v2-camera.js";
 import { clearScreen, focusCamera, screen, setScreen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { captureIsBattle } from "./client-hud-v2-tracker.js";
@@ -272,6 +272,15 @@ export const sheetFlagSpots = (root: ParentNode = document): BattleFlagSpot[] =>
     active: btn.classList.contains("is-active")
   }));
 
+/** The sheet's "Then the flag" row (only there when the attack raises a new flag). */
+export const sheetFlagOrders = (root: ParentNode = document): BattleFlagOrder[] =>
+  Array.from(root.querySelectorAll<HTMLButtonElement>(`${SHEET} [data-flag-order]`)).map((btn) => ({
+    index: btn.dataset.flagOrder ?? "",
+    label: btn.querySelector(".effort-seg-name")?.textContent?.trim() ?? "",
+    hint: btn.title,
+    active: btn.classList.contains("is-active")
+  }));
+
 // The fight on the battle screen's tile: the attack in the dispatch slot, or
 // one that already left it once the server locked it (several attacks can
 // resolve at once; see client-detached-attacks.ts).
@@ -312,7 +321,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
     // enemy's shield flag), then the chosen effort on top of them.
     const breakdown = breakdownMatchingOdds(breakdownMatchingOdds(b.breakdown), b.oddsChance, "Effort");
     const notes = sheetNotes(document.querySelector(`${SHEET} [data-effort-fill]`)?.textContent);
-    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), scopes: sheetScopes(), notes }));
+    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes }));
     return;
   }
   if (b.mode === "live" || b.mode === "settling") {
@@ -406,6 +415,12 @@ export const battleClick = (deps: HudV2Deps, target: Element): boolean => {
   const spot = target.closest<HTMLElement>("[data-v2-battle-flag-spot]");
   if (spot) {
     clickSheet(`[data-flag-spot="${spot.dataset.v2BattleFlagSpot ?? ""}"]`);
+    renderBattle(deps);
+    return true;
+  }
+  const flagOrder = target.closest<HTMLElement>("[data-v2-battle-flag-order]");
+  if (flagOrder) {
+    clickSheet(`[data-flag-order="${flagOrder.dataset.v2BattleFlagOrder ?? ""}"]`);
     renderBattle(deps);
     return true;
   }

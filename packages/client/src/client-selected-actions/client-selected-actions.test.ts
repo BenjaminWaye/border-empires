@@ -58,6 +58,16 @@ describe("selected action helpers", () => {
 });
 
 describe("cancelOngoingCapture", () => {
+  // Final review of #3241: Esc dropped the orders of a flag whose attack had already left (and can't be
+  // cancelled), so the flag never got the orders the player picked.
+  it("keeps a raised flag's Launch Attack orders, and drops only those still tied to a target", () => {
+    const state = createInitialState();
+    state.launchFlagOrders.set("flag:16,10", { order: "towns", setAt: Date.now(), targets: ["17,10"] });
+    state.launchFlagOrders.set("target:18,10", { order: "towns", setAt: Date.now() });
+    cancelOngoingCapture(state, vi.fn(() => true));
+    expect([...state.launchFlagOrders.keys()]).toEqual(["flag:16,10"]);
+  });
+
   // Regression (review): Esc runs this on every press, and the server's
   // CANCEL_CAPTURE drops every lock the player holds, so counting attacks that
   // already left the dispatch slot cancelled all of them on closing a menu.

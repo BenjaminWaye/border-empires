@@ -10,6 +10,16 @@ import type { ClientState } from "../client-state/client-state.js";
 import { chargeTintStyle, houseChargeAreaEdges, houseChargeTintTiles, type ChargeMapPoint, type ChargeTintStyle } from "./client-house-charges-map.js";
 import { houseChargeSearchGuide } from "./client-house-charges-search-guide.js";
 import { mapGuideRingTiles } from "./client-map-guide-ring-tiles.js";
+import {
+  ORDER_PATH_COLOR,
+  ORDER_PATH_DOT_RADIUS,
+  ORDER_TARGET_COLOR,
+  ORDER_TARGET_RADIUS,
+  ORDER_TARGET_SHADOW,
+  ORDER_TARGET_SHADOW_RADIUS,
+  orderMarks,
+  type OrderMarksState
+} from "../client-muster-orders/client-muster-order-marks.js";
 
 /**
  * Charge-area tiles other than a Three Metropolises landmass get one small marker at the tile's centre instead of a
@@ -98,7 +108,7 @@ export type MapGuideOverlays2dDeps = {
 };
 
 export const drawMapGuideOverlays = (
-  state: Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">>,
+  state: Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">> & OrderMarksState,
   deps: MapGuideOverlays2dDeps
 ): void => {
   const tint = houseChargeTintTiles(state);
@@ -139,5 +149,24 @@ export const drawMapGuideOverlays = (
     drawDots(deps, guide.ringDots, CHARGE_RING_DOT, CHARGE_RING_DOT_RADIUS);
     deps.ctx.restore();
   }
+  drawOrderMarks(deps, orderMarks(state, Date.now()));
   drawOnboardingChecklistHighlights(mapGuideRingTiles(state, Date.now()), deps);
+};
+
+/** A flag's order targets (client-muster-order-marks.ts): the path from the flag, then a red diamond per target. */
+const drawOrderMarks = (deps: MapGuideOverlays2dDeps, marks: ReturnType<typeof orderMarks>): void => {
+  if (marks.targets.length === 0) return;
+  const { ctx, size } = deps;
+  ctx.save();
+  drawDots(deps, marks.pathDots, ORDER_PATH_COLOR, ORDER_PATH_DOT_RADIUS);
+  for (const [color, radius] of [[ORDER_TARGET_SHADOW, ORDER_TARGET_SHADOW_RADIUS], [ORDER_TARGET_COLOR, ORDER_TARGET_RADIUS]] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const tile of marks.targets) {
+      const { sx, sy } = deps.worldToScreen(tile.x, tile.y, size, deps.halfW, deps.halfH);
+      traceDiamond(ctx, sx, sy, Math.max(2, size * radius));
+    }
+    ctx.fill();
+  }
+  ctx.restore();
 };

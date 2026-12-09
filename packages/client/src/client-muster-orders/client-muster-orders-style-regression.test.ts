@@ -15,6 +15,14 @@ describe("Orders sheet and battle scope styles", () => {
     expect(sheetCss).toMatch(/\.muster-orders-card \.effort-confirm-actions \{ position: sticky;/);
   });
 
+  // Owner 2026-12-09: the panel previews the order on the map as you pick, so on a phone it keeps to the
+  // bottom half and lets taps through to the map above.
+  it("keeps the Orders panel to the bottom half of a phone and lets the map above take taps", () => {
+    expect(sheetCss).toMatch(/\.muster-orders-overlay \{[^}]*pointer-events: none;/);
+    expect(sheetCss).toMatch(/\.muster-orders-overlay > \* \{ pointer-events: auto; \}/);
+    expect(sheetCss).toMatch(/\.muster-orders-card \{ max-height: 50dvh; \}/);
+  });
+
   it("makes a disabled Set orders look disabled, not gold", () => {
     expect(sheetCss).toMatch(/\.muster-orders-card \.effort-confirm-go:disabled[^{]*\{[^}]*background: var\(--v2-well/);
   });

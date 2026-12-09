@@ -15,6 +15,8 @@ export type BattleEffort = { key: string; label: string; amount: number; active:
 /** One choice of the sheet's This tile / All N connected switch. */
 export type BattleScope = { index: string; label: string; detail: string; active: boolean };
 export type BattleFlagSpot = { index: string; label: string; detail: string; tone: string; hint: string; active: boolean };
+/** One choice of the sheet's "Then the flag" row: what a new muster flag does after the attack. */
+export type BattleFlagOrder = { index: string; label: string; hint: string; active: boolean };
 
 export type BattlePreviewInput = {
   title: string;
@@ -28,6 +30,8 @@ export type BattlePreviewInput = {
   commit: number | undefined;
   /** Present when the attack raises a new muster flag: where to put it (docs/launch-attack-flag-placement-plan.md). */
   flagSpots?: BattleFlagSpot[] | undefined;
+  /** Present with a new flag: its orders after the attack (client-launch-flag-orders.ts). */
+  flagOrders?: BattleFlagOrder[] | undefined;
   scopes?: BattleScope[] | undefined;
   /** The sheet's notes, one per line: what the attack spends, nearby towns' growth, the launch tile at risk, the flag's fill. */
   notes?: readonly string[] | undefined;
@@ -109,6 +113,12 @@ const flagSpotsHtml = (spots: readonly BattleFlagSpot[] | undefined): string =>
         <div class="v2b-efforts" role="radiogroup" aria-label="Where to raise the muster flag">${spots.map((s) => `<button type="button" role="radio" aria-checked="${s.active}" class="v2b-effort v2b-flag-spot${s.active ? " v2b-effort-on" : ""}" data-tone="${esc(s.tone)}" data-v2-battle-flag-spot="${esc(s.index)}" title="${esc(s.hint)}" aria-label="${esc(`${s.label}: ${s.hint}`)}"><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></button>`).join("")}</div></div>`
     : "";
 
+const flagOrdersHtml = (orders: readonly BattleFlagOrder[] | undefined): string =>
+  orders && orders.length > 0
+    ? `<div class="v2b-flag v2b-flag-orders"><span class="v2b-panel-title">Then the flag</span>
+        <div class="v2b-efforts" role="radiogroup" aria-label="What the new flag does after the attack">${orders.map((o) => `<button type="button" role="radio" aria-checked="${o.active}" class="v2b-effort${o.active ? " v2b-effort-on" : ""}" data-v2-battle-flag-order="${esc(o.index)}" title="${esc(o.hint)}" aria-label="${esc(`${o.label}: ${o.hint}`)}"><b>${esc(o.label)}</b></button>`).join("")}</div></div>`
+    : "";
+
 const scopesHtml = (scopes: readonly BattleScope[] | undefined): string =>
   scopes && scopes.length > 0
     ? `<div class="v2b-flag"><span class="v2b-panel-title">Attack</span>
@@ -132,6 +142,7 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
       ${notesHtml(input.notes)}
       ${scopesHtml(input.scopes)}
       ${flagSpotsHtml(input.flagSpots)}
+      ${flagOrdersHtml(input.flagOrders)}
       <div class="v2b-panel-actions"><button type="button" class="v2s-btn v2s-btn-primary v2b-go" data-v2-battle-go>Confirm attack</button><button type="button" class="v2s-btn" data-v2-battle-cancel>Back<span class="v2-key-hint"> · Esc</span></button></div>
     </div>`;
 };

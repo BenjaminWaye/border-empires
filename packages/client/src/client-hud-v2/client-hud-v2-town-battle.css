@@ -224,3 +224,7 @@
 .v2b-flag-spot b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--v2-green); vertical-align: middle; }
 .v2b-flag-spot[data-tone="close"] b::before { background: var(--v2-amber); }
 .v2b-flag-spot[data-tone="border"] b::before { background: var(--v2-red); }
+
+/* "Then the flag" (a Launch Attack raising a new flag): up to five orders wrap onto two rows on a phone. */
+.v2b-flag-orders .v2b-efforts { flex-wrap: wrap; }
+.v2b-flag-orders .v2b-effort { flex: 1 1 30%; }

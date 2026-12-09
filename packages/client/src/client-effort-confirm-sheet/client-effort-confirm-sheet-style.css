@@ -201,14 +201,20 @@
   .effort-confirm-card { width: 100%; }
 }
 
-/* The Orders sheet (client-muster-orders/): same card, its own overlay so the battle screen ignores it. */
-.muster-orders-overlay { position: fixed; right: 16px; bottom: 16px; z-index: 9999; display: flex; align-items: flex-end; justify-content: flex-end; max-width: calc(100vw - 32px); }
-.muster-orders { display: grid; gap: 6px; }
-.muster-order { display: grid; gap: 2px; min-height: 44px; padding: 8px 10px; text-align: left; background: var(--v2-well, #16130e); border: 1px solid var(--v2-line, #3a3125); }
-.muster-order-name { font-family: var(--v2-display, "Cinzel", serif); font-size: 14px; font-weight: 700; letter-spacing: 0.04em; }
-.muster-order small { font-size: 12px; line-height: 1.3; color: var(--v2-soft, #bda880); }
+/* The Orders panel (client-muster-orders/): same card, its own overlay so the battle screen ignores it. A low
+   panel docked at the bottom: the map above shows the order's targets and still takes taps (pointer-events
+   pass through the overlay to it), so the player can look around while picking. */
+.muster-orders-overlay { position: fixed; right: 16px; bottom: 16px; z-index: 9999; display: flex; align-items: flex-end; justify-content: flex-end; max-width: calc(100vw - 32px); pointer-events: none; }
+.muster-orders-overlay > * { pointer-events: auto; }
+.muster-orders { display: flex; flex-wrap: wrap; gap: 6px; }
+.muster-order { flex: 1 1 30%; min-height: 40px; padding: 6px 8px; text-align: center; background: var(--v2-well, #16130e); border: 1px solid var(--v2-line, #3a3125); }
+.muster-order-name { font-family: var(--v2-display, "Cinzel", serif); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
 .muster-order.is-active { background: #2a2216; border-color: var(--v2-gold, #d9b25c); color: var(--v2-gold-hi, #f0cf82); }
 .muster-order:disabled { opacity: 0.55; cursor: default; }
+.muster-order-line { margin: 6px 0 0; font-size: 12px; line-height: 1.35; color: var(--v2-soft, #bda880); }
+/* What the map marks for the picked order (client-muster-order-marks.ts draws them in red). */
+.muster-order-preview { margin: 4px 0 0; padding-left: 8px; border-left: 2px solid #e8573f; font-size: 12px; line-height: 1.35; color: var(--v2-text, #f3e7cf); }
+.muster-order-preview[hidden] { display: none; }
 /* .effort-section's display: grid beats [hidden]: the House picker showed under every order (UI review). */
 .muster-orders-card .effort-section[hidden] { display: none; }
 /* Taller than a phone screen with five orders and their sections: scroll inside, keep Set orders in reach. */
@@ -219,5 +225,17 @@
 .muster-orders-card .effort-confirm-go:disabled:hover { background: var(--v2-well, #16130e); border-color: var(--v2-line, #3a3125); color: var(--v2-soft, #bda880); cursor: not-allowed; }
 @media (max-width: 480px) {
   .muster-orders-overlay { left: 12px; right: 12px; bottom: 12px; max-width: none; }
-  .muster-orders-card { max-height: calc(100dvh - 24px); }
+  /* At most half the screen: the top half is the map with the order's marks. */
+  .muster-orders-card { max-height: 50dvh; }
+}
+/* On the phone HUD the panel stands above the tab bar, which stays usable while orders are picked. */
+body.hud-v2-compact .muster-orders-overlay { bottom: calc(var(--v2c-bottom) + 8px); }
+body.hud-v2-compact .muster-orders-card { max-height: calc(50dvh - var(--v2c-bottom)); }
+
+/* "Then the flag" (Launch Attack raising a new flag): up to five orders wrap onto two rows on a phone. */
+.effort-flag-orders {
+  flex-wrap: wrap;
+}
+.effort-flag-orders .effort-seg-item {
+  flex: 1 1 30%;
 }
