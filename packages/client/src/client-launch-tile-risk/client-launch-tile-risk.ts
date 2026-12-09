@@ -34,6 +34,8 @@ export const launchTileRiskNote = (
   if (!target?.ownerId || target.ownerId === me) return "";
   if (winChance === undefined ? !targetCanHoldOut(target) : winChance >= CERTAIN_WIN_CHANCE) return "";
   if (launchTileHeldByFort(origin, nowMs)) return "";
+  // A launch from the player's flag on an ally's land puts no tile at risk (the land isn't theirs to lose).
+  if (origin?.ownerId && origin.ownerId !== me) return "";
   return origin ? `If beaten back, you lose (${origin.x}, ${origin.y}) · a fort there prevents it` : "If beaten back, you lose the launch tile · a fort there prevents it";
 };
 

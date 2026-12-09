@@ -23,6 +23,7 @@
  */
 
 import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY, type FrontierDecayKind } from "@border-empires/shared";
+import { isAlliedFlagSupply } from "../allied-flag-supply/allied-flag-supply.js";
 
 /** 8-neighbor coordinate offsets. */
 const NEIGHBOR_OFFSETS: ReadonlyArray<{ dx: number; dy: number }> = [
@@ -81,6 +82,7 @@ export interface EncirclementTileView {
   // reads/acts on "ENCIRCLEMENT".
   frontierDecayKind?: FrontierDecayKind | undefined;
   dockId?: string | undefined;
+  muster?: { ownerId: string } | undefined;
 }
 
 const isSupplyTerminal = (tile: EncirclementTileView): boolean =>
@@ -90,7 +92,8 @@ const isSupplyTerminal = (tile: EncirclementTileView): boolean =>
  * Check whether a single frontier tile owned by `playerId` is connected to
  * any settled tile owned by `playerId` or to any frontier tile that carries
  * a dock, walking only through that player's own frontier tiles. (Settled
- * tiles and frontier dock tiles of the same player are valid path terminators
+ * tiles and frontier dock tiles of the same player, and the player's own muster
+ * flag on an ally's land, are valid path terminators
  * but NOT traversed further; other players' settled tiles block.)
  *
  * Returns true if connected, false if cut off.
@@ -117,6 +120,7 @@ export const isFrontierConnected = (
       if (visited.has(nk)) continue;
 
       const neighbor = getTile(nk);
+      if (neighbor && isAlliedFlagSupply(neighbor, playerId)) return true;
       if (!neighbor || neighbor.ownerId !== playerId) continue;
 
       if (isSupplyTerminal(neighbor)) {
@@ -241,6 +245,7 @@ export const computeEncirclementDeltas = (
           continue;
         }
         const neighbor = getTile(nk);
+        if (neighbor && isAlliedFlagSupply(neighbor, affectedPlayerId)) supplied = true;
         if (neighbor?.ownerId !== affectedPlayerId) continue;
         if (neighbor.ownershipState === "FRONTIER") {
           componentOf.set(nk, index);

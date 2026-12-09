@@ -456,6 +456,8 @@ away. Any fertile ground or deposit under it is left to work.
 A **muster flag** marks bodies gathered to march. A House that takes the ground
 they stand on takes them too, pressed into its own manpower. The Insurgents
 keep no reserve, so a muster they overrun is simply lost.
+A House may gather its muster on an ally's ground, and fight from there: while
+the alliance holds, that camp feeds the ground the House wins beside it.
 
 A House's industry shows on its soldiers. A Titanium Weapons Factory puts them
 in heavy House-coloured plate riveted in titanium. An Umbrite Weapons Factory

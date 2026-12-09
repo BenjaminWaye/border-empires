@@ -485,7 +485,8 @@ import {
   type RallySpawnOutcome, type RuntimeRespawnContext
 } from "../runtime-respawn-helpers.js";
 import { SpawnPlacementIndex } from "../spawn-placement/spawn-placement-index.js";
-import { buildRelocatedSettlementTile, firstTownlessOwnedLandKey } from "../runtime-relocated-settlement-tile.js";
+import { placeSettlementOnOwnedLand } from "../runtime-relocated-settlement-tile.js";
+import { createAlliedFlagSupplySync } from "../allied-flag-supply/allied-flag-supply-sync.js";
 import { publishOwnershipChange } from "./runtime-ownership-change-sample.js";
 import { handleDuplicatePendingSettlement, handleSettleOnNonFrontierTile } from "../runtime-settle-duplicate.js";
 import { holdDevelopmentForAttack, releaseDevelopmentHold, type AttackDevelopmentHoldContext } from "../attack-development-hold/attack-development-hold.js";
@@ -514,6 +515,10 @@ export class SimulationRuntime {
   );
   private readonly siphonModeLifecycle: SiphonModeLifecycle; // Siphon siphon-mode end rules — siphon-mode/siphon-mode-lifecycle.ts
   private readonly unsettleEncirclement = createUnsettleEncirclementScope({ applyEncirclement: (keys, id, cid, options) => this.applyEncirclement(keys, id, cid, options) }); // encircles land a capture/settle unsettles
+  private readonly alliedFlagSupplySync = createAlliedFlagSupplySync({
+    applyEncirclement: (keys, playerId, commandId, claimantId) => this.applyEncirclement(keys, playerId, commandId, claimantId ? { claimantId } : undefined),
+    players: () => this.state.players
+  }); // re-checks frontier supplied by a lost allied-ground flag — allied-flag-supply/
   private readonly superTileSync = createLandmarkSuperTileSync({ tiles: { get: key => this.state.tiles.get(key) }, replaceTileState: (key, tile, commandId) => this.replaceTileState(key, tile, commandId), tileDeltaFromState: tile => this.tileDeltaFromState(tile), emitEvent: event => this.emitEvent(event) }); // AFC/relic super tile ownership — landmark-super-tile/
   private readonly aetherShieldTicker: AetherShieldTicker; // Siphon tower-comes-back-online sweep + AETHER_SHIELDS push — aether-shield/aether-shield-tick.ts
   // Non-snapshot rolling history for public and personal activity views.
@@ -1683,7 +1688,7 @@ export class SimulationRuntime {
     this.markPlannerPlayerTileCollectionDirty(tile.ownerId);
   }
 
-  private replaceTileState(tileKey: string, nextTile: DomainTileState, commandId = `tile-owner-change:${tileKey}`, strikeByPlayerId?: string): void { this.superTileSync.write(() => this.writeTileState(tileKey, nextTile, commandId, strikeByPlayerId)); }
+  private replaceTileState(tileKey: string, nextTile: DomainTileState, commandId = `tile-owner-change:${tileKey}`, strikeByPlayerId?: string): void { this.alliedFlagSupplySync.write(() => this.superTileSync.write(() => this.writeTileState(tileKey, nextTile, commandId, strikeByPlayerId))); }
   private writeTileState(tileKey: string, nextTile: DomainTileState, commandId: string, strikeByPlayerId?: string): void {
     this.tileDeltaStringifyCache.invalidate(tileKey);
     const previous = this.state.tiles.get(tileKey);
@@ -1766,6 +1771,7 @@ export class SimulationRuntime {
     }
     this.resourceSupply?.sourceChangesPublished(previous, tile, fulfilledSupplyBefore);
     this.siphonModeLifecycle.onTileReplaced(tileKey, previous, tile, commandId); // may write other tiles
+    this.alliedFlagSupplySync.record(previous, tile, commandId);
     this.superTileSync.record(previous, tile, commandId); // last: mirrored across an AFC/relic super tile once the outermost write ends
   }
 
@@ -2472,6 +2478,7 @@ export class SimulationRuntime {
           if (player) player.manpowerCapSnapshot = this.playerManpowerCap(player);
           this.emitPlayerStateUpdate(command);
         },
+        sweepMusterFlags: (playerId) => this.musterTicker.tickMusterForPlayer(playerId, this.now()),
         players: this.state.players,
         visibilityCoverage: this.state.visibilityCoverage,
         visionTransitionCallbacks: this.visionTransitions.callbacks, reachBorder: this.reachBorder,
@@ -2984,37 +2991,16 @@ export class SimulationRuntime {
     applyEncirclementImpl(this.encirclementApplicationContext(), changedKeys, playerId, commandId, options);
   }
 
-  private relocateSettlementForPlayer(
-    playerId: string,
-    commandId: string,
-    population: number
-  ): boolean {
-    const summary = this.summaryForPlayer(playerId);
-    if (summary.territoryTileKeys.size === 0) return false; // respawnIfEliminated handles full eliminations.
-    return this.placeSettlementOnOwnedLandForPlayer(playerId, commandId, population, {
-      namePrefix: "Refuge"
-    });
-  }
-
-  private placeSettlementOnOwnedLandForPlayer(
-    playerId: string,
-    commandId: string,
-    population: number,
-    options: { namePrefix: string }
-  ): boolean {
-    const targetKey = firstTownlessOwnedLandKey(this.state.tiles, this.summaryForPlayer(playerId).territoryTileKeys, playerId);
-    if (!targetKey) return false;
-    const target = this.state.tiles.get(targetKey);
-    if (!target) return false;
-    const relocated = buildRelocatedSettlementTile(target, options.namePrefix, population);
-    this.replaceTileState(targetKey, relocated, commandId);
-    this.emitEvent({
-      eventType: "TILE_DELTA_BATCH",
-      commandId,
-      playerId,
-      tileDeltas: [this.tileDeltaFromState(relocated)]
-    });
-    return true;
+  private relocateSettlementForPlayer(playerId: string, commandId: string, population: number): boolean {
+    if (this.summaryForPlayer(playerId).territoryTileKeys.size === 0) return false; // respawnIfEliminated handles full eliminations.
+    const context = {
+      tiles: this.state.tiles,
+      territoryTileKeys: (id: string) => this.summaryForPlayer(id).territoryTileKeys,
+      replaceTileState: (key: string, tile: DomainTileState, cid: string) => this.replaceTileState(key, tile, cid),
+      tileDeltaFromState: (tile: DomainTileState) => this.tileDeltaFromState(tile),
+      emitEvent: (event: SimulationEvent) => this.emitEvent(event)
+    };
+    return placeSettlementOnOwnedLand(context, playerId, commandId, population, "Refuge");
   }
 
   private respawnPlayerOnUnownedLand(playerId: string, commandId: string): boolean { return respawnPlayerOnUnownedLandImpl(this.respawnContext(), playerId, commandId); }

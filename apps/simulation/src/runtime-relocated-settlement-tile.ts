@@ -1,5 +1,7 @@
 import { clearForestOnTownOrDockTile } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
+import type { SimulationEvent } from "@border-empires/sim-protocol";
+import type { SimulationTileWireDelta } from "./runtime-types.js";
 
 // A relocated Refuge settlement becomes a town on a tile that had none, so its
 // forest (if any) is cleared the same way worldgen towns are (see
@@ -31,4 +33,29 @@ export const firstTownlessOwnedLandKey = (
     if (tile && tile.terrain === "LAND" && tile.ownerId === playerId && !tile.town) return tileKey;
   }
   return undefined;
+};
+
+export type PlaceSettlementOnOwnedLandContext = {
+  tiles: ReadonlyMap<string, DomainTileState>;
+  territoryTileKeys: (playerId: string) => Iterable<string>;
+  replaceTileState: (tileKey: string, tile: DomainTileState, commandId: string) => void;
+  tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
+  emitEvent: (event: SimulationEvent) => void;
+};
+
+/** Turns the player's first townless owned land tile into a settlement; false when there is none. */
+export const placeSettlementOnOwnedLand = (
+  context: PlaceSettlementOnOwnedLandContext,
+  playerId: string,
+  commandId: string,
+  population: number,
+  namePrefix: string
+): boolean => {
+  const targetKey = firstTownlessOwnedLandKey(context.tiles, context.territoryTileKeys(playerId), playerId);
+  const target = targetKey ? context.tiles.get(targetKey) : undefined;
+  if (!targetKey || !target) return false;
+  const relocated = buildRelocatedSettlementTile(target, namePrefix, population);
+  context.replaceTileState(targetKey, relocated, commandId);
+  context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId, tileDeltas: [context.tileDeltaFromState(relocated)] });
+  return true;
 };

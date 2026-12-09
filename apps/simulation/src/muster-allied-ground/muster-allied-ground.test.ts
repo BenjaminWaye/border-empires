@@ -114,14 +114,15 @@ describe("muster flags on allied ground", () => {
     expect(musterAt(runtime, 1, 0)).toBeUndefined();
   });
 
-  it("ADVANCE from allied ground launches its attack from the player's own tile", () => {
+  it("ADVANCE from allied ground launches its attack from the flag's tile when that touches the enemy", () => {
     // Flag on the ally's tile at (1,0); the enemy at (1,1) touches both it and our tile at (0,0).
+    // Since 2026-12-08 the flag's own tile launches (allied-flag-supply/), and a launch tile sent is kept.
     const flag = { ownerId: "player-1", amount: 500, mode: "ADVANCE", updatedAt: 1_000, setAt: 1_000 };
     const runtime = buildRuntime([land(0, 0, "player-1"), land(1, 0, "player-2", flag), land(1, 1, "player-3")]);
     const seen: SimulationEvent[] = [];
     runtime.onEvent((event) => seen.push(event));
     runtime.tickMuster(1_000);
     const accepted = seen.filter((event): event is Extract<SimulationEvent, { eventType: "COMMAND_ACCEPTED" }> => event.eventType === "COMMAND_ACCEPTED");
-    expect(accepted.map((event) => `${event.actionType}:${event.originX - BASE},${event.originY - BASE}->${event.targetX - BASE},${event.targetY - BASE}`)).toEqual(["ATTACK:0,0->1,1"]);
+    expect(accepted.map((event) => `${event.actionType}:${event.originX - BASE},${event.originY - BASE}->${event.targetX - BASE},${event.targetY - BASE}`)).toEqual(["ATTACK:1,0->1,1"]);
   });
 });
