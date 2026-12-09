@@ -194,4 +194,32 @@ describe("docked tile panel", () => {
     dockTileActionMenuForHudV2(state, flagView, deps, () => undefined); // selected again: opens again
     expect(bar().querySelector(".hud-v2-flag-menu")).not.toBeNull();
   });
+
+  it("doesn't open the Flag menu over a ready AFC upgrade, or when a flag is raised on the selected tile", async () => {
+    vi.resetModules();
+    vi.doMock("../client-afc-upgrade-ready/client-afc-upgrade-ready.js", () => ({ readyAfcUpgradeCount: () => 1 }));
+    const { dockTileActionMenuForHudV2 } = await import("./client-hud-v2-tile-dock.js");
+    document.body.innerHTML = `<div id="tile-action-menu"></div><section id="hud-v2-tile" hidden></section><aside id="hud-v2-build" hidden></aside>`;
+    const state = createInitialState();
+    state.me = "me";
+    state.tileActionMenu.mode = "single";
+    state.tileActionMenu.currentTileKey = "20,20";
+    state.tiles.set("20,20", { x: 20, y: 20, terrain: "LAND", ownerId: "me", afc: { ownerId: "me", status: "active", modules: [] } });
+    state.tiles.set("5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "me" });
+    const deps: TileDockDeps = {
+      tileActionMenuEl: document.getElementById("tile-action-menu") as HTMLElement,
+      handleTileAction: () => undefined,
+      hideTileActionMenu: () => undefined,
+      renderHud: () => undefined
+    };
+    const flagRows = [{ id: "muster_clear", label: "Disband Flag", flagMenu: true }];
+    const bar = (): HTMLElement => document.getElementById("hud-v2-tile")!;
+    dockTileActionMenuForHudV2(state, { ...view("AFC (20, 20)"), actions: flagRows } as unknown as TileMenuView, deps, () => undefined);
+    expect(bar().querySelector(".hud-v2-flag-menu")).toBeNull();
+    state.tileActionMenu.currentTileKey = "5,5";
+    dockTileActionMenuForHudV2(state, view("Plains (5, 5)"), deps, () => undefined);
+    dockTileActionMenuForHudV2(state, { ...view("Plains (5, 5)"), actions: flagRows } as unknown as TileMenuView, deps, () => undefined);
+    expect(bar().querySelector(".hud-v2-flag-menu")).toBeNull();
+    vi.doUnmock("../client-afc-upgrade-ready/client-afc-upgrade-ready.js");
+  });
 });

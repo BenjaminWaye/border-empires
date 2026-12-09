@@ -16,7 +16,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import type { TileActionDef, TileMenuView } from "../client-types.js";
 import type { BuildingCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import { openTechDetailFromTileMenu } from "../client-tile-action-support/client-tech-locked-tile-action.js";
-import { actionBarHtml, barBuildings, selectBarButtons, type BarPanel } from "./client-hud-v2-action-bar.js";
+import { actionBarHtml, barBuildings, mainBarAction, selectBarButtons, type BarPanel } from "./client-hud-v2-action-bar.js";
 import { ownerStanceTagHtml } from "./client-hud-v2-stance-tag.js";
 import { aetherListHtml } from "./client-hud-v2-aether-list.js";
 import { buildListHtml, buildPlaceHtml } from "./client-hud-v2-build-list.js";
@@ -62,8 +62,6 @@ type DockState = {
   buildCategory: BuildingCategory | undefined;
   /** `seq` of the last AFC arm tap honoured, so each new arm tap reopens Modules once. */
   lastArmSeq: number | undefined;
-  /** The selected tile whose Flag menu was opened for you, so it opens once per selection. */
-  flagOpenedKey?: string | undefined;
 };
 
 let dock: DockState | undefined;
@@ -205,8 +203,7 @@ const paintBar = (): void => {
 };
 
 const buildSideHtml = (view: TileMenuView, key: string, focusLabel: string): string => {
-  const primary = selectBarButtons(view).find((b) => b.kind === "action" && b.primary);
-  const buildings = barBuildings(view, primary?.kind === "action" ? primary.action : undefined);
+  const buildings = barBuildings(view, mainBarAction(selectBarButtons(view)));
   const place = { buildings, selection: dock?.buildSelection, targetKey: key, placeLabel: "Place", autoImprove: autoImproveOptionForTile(dock?.state.autoSettle, dock?.state.tiles.get(key)) };
   return buildListHtml({
     ...place,
@@ -346,13 +343,10 @@ export const dockTileActionMenuForHudV2 = (state: ClientState, view: TileMenuVie
     dock.panel = undefined;
     dock.buildSelection = undefined;
     dock.buildCategory = undefined;
-    dock.flagOpenedKey = undefined;
-  }
-  // Selecting your own flag opens its menu (Attack, Orders, Disband) straight away: it is why you tapped it.
-  // Once per selection, so closing it stays closed across repaints (playtest 2026-12-09).
-  if (key && dock.flagOpenedKey !== key && selectBarButtons(view).some((b) => b.kind === "panel" && b.panel === "flag" && b.primary)) {
-    dock.panel = "flag";
-    dock.flagOpenedKey = key;
+    // Selecting your own flag opens its menu (Attack, Orders, Disband) straight away: it is why you tapped it
+    // (playtest 2026-12-09). Decided on the selection only, against the view the bar paints (an own AFC's
+    // ready upgrades keep gold), so a repaint never swaps an open panel for it or reopens it once closed.
+    if (key && selectBarButtons(dock.lastView).some((b) => b.kind === "panel" && b.panel === "flag" && b.primary)) dock.panel = "flag";
   }
   // A tap on an own AFC's arm tile opens straight onto Modules, spotlighting that arm's module.
   const arm = state.tileActionMenu.afcArmFocus;
