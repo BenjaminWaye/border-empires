@@ -13,8 +13,10 @@ const esc = (text: string): string =>
 
 export const minorActionButtonHtml = (a: TileActionDef, targetAttrs: string, enabledTitle: string, label = a.label): string => {
   const why = a.disabled ? a.disabledReason ?? "" : "";
-  const title = a.disabled ? why || label : enabledTitle || label;
-  const whyHtml = why ? `<span class="hud-v2-minor-why">${esc(why)}</span>` : "";
+  const title = a.disabled ? [a.warning, why || label].filter(Boolean).join(" · ") : enabledTitle || label;
+  // A warning (an upgrade that will leave the town Unruly) shows on the button too, enabled or not.
+  const warnHtml = a.warning ? `<span class="hud-v2-minor-why hud-v2-minor-warn">⚠ ${esc(a.warning)}</span>` : "";
+  const whyHtml = `${why ? `<span class="hud-v2-minor-why">${esc(why)}</span>` : ""}${warnHtml}`;
   const button = `<button type="button" class="hud-v2-minor${a.disabled ? " hud-v2-minor-off" : ""}" data-hud-v2-action="${esc(a.id)}"${targetAttrs}${a.disabled ? " disabled" : ""} title="${esc(title)}"${firstSightLabelAttr(label)}>${esc(label)}${whyHtml}</button>`;
   const farm = a.disabled && a.id !== FARM_PLOT_POINTER_ACTION ? farmPlotPointerFor(why) : undefined;
   if (!farm) return button;
