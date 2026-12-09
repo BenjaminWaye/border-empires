@@ -38,6 +38,8 @@ export type ManpowerPanelMusterFlag = {
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
   /** HOLD after a march that could never arrive (MusterState.marchStopped). */
   marchStopped?: { x: number; y: number; at: number } | undefined;
+  /** HOLD after the flag finished its orders and is still staging manpower (MusterState.awaitingOrders). */
+  awaitingOrders?: { at: number; x?: number | undefined; y?: number | undefined } | undefined;
   clearing?: boolean | undefined;
   /** Standing orders (MusterState.focus): a Hold the border flag fights, and a flag on orders grows itself. */
   focus?: "BORDER" | "TOWNS" | "LOSSES" | undefined;
@@ -62,7 +64,7 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "focus" | "spendCap"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -101,6 +103,9 @@ const musterBaseStatusText = (
 ): string => {
   if (flag.mode === "HOLD" && flag.marchStopped) {
     return `Holding ${Math.floor(flag.amount)} manpower. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. Clear returns the manpower.`;
+  }
+  if (flag.mode === "HOLD" && flag.awaitingOrders) {
+    return `Awaiting orders. Holding ${Math.floor(flag.amount)} manpower; Clear returns it.`;
   }
   // A Hold the border flag fights like an advancing one, so it reports the same way below.
   if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;

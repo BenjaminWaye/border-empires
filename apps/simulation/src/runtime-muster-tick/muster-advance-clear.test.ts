@@ -235,7 +235,7 @@ describe("ADVANCE clearing enemies in range", () => {
     runtime.onEvent((event) => seen.push(event));
     runtime.tickMuster(1_000);
     const muster = musterAt(runtime, 10, 10);
-    expect(muster).toMatchObject({ mode: "HOLD", amount: 100 });
+    expect(muster).toMatchObject({ mode: "HOLD", amount: 100, awaitingOrders: { at: 1_000 } });
     expect(muster.clearing).toBeUndefined();
     const player = runtime.exportState().players.find((entry) => entry.id === "player-1");
     expect(player?.eventLog).toEqual([expect.objectContaining({ type: "AREA_CLEARED", x: 10 + BASE, y: 10 + BASE })]);

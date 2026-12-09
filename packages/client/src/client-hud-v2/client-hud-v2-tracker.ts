@@ -66,12 +66,20 @@ export const formatRemaining = (ms: number): string => {
 
 export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
   const needs: TrackerNeed[] = [];
+  const awaiting: TrackerNeed[] = [];
   if (input.afcReady > 0) needs.push({ kind: "afc", title: "AFC upgrade ready", sub: "" });
   for (const flag of input.flags) {
     // A flag saving up (insufficientManpower) keeps filling from the pool, and a fighting flag is busy: neither needs you.
     const at = { x: flag.x, y: flag.y };
     if (flag.mode === "HOLD" && flag.marchStopped) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) march stopped`, sub: `No land route to (${flag.marchStopped.x}, ${flag.marchStopped.y})`, ...at });
+      continue;
+    }
+    // Done with its orders but still drawing from the pool: it needs new orders or Clear.
+    // Listed after the other flag rows (below), so a stalled flag isn't pushed out of the capped group.
+    if (flag.mode === "HOLD" && flag.awaitingOrders) {
+      const reached = flag.awaitingOrders.x !== undefined && flag.awaitingOrders.y !== undefined ? `Reached (${flag.awaitingOrders.x}, ${flag.awaitingOrders.y}) · ` : "";
+      awaiting.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: `${reached}New orders or Clear`, ...at });
       continue;
     }
     // A Hold the border flag fights on its own, so it can stall like an advancing one, but with nothing
@@ -93,7 +101,7 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: "No target in range", ...at });
     }
   }
-  return needs;
+  return [...needs, ...awaiting];
 };
 
 const focusAttrs = (x?: number, y?: number): string =>
