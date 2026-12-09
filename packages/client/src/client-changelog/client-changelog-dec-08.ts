@@ -2,6 +2,7 @@ import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { GALAXY_BUTTON_ENTRY } from "./client-changelog-galaxy-button.js";
 import { HOSTING_SUBSCRIPTION_ENTRY } from "./client-changelog-hosting-subscription.js";
 import { SHORT_SCREENS_ENTRY } from "./client-changelog-short-screens.js";
+import { REMOVE_CONFIRM_ENTRY } from "./client-changelog-remove-confirm.js";
 import { PLOT_REMOVE_ENTRY } from "./client-changelog-plot-remove.js";
 import { HOUSE_THREAD_TIDY_ENTRY } from "./client-changelog-house-thread-tidy.js";
 
@@ -10,6 +11,7 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...GALAXY_BUTTON_ENTRY, createdAt: 1796721579922 },
   { ...HOSTING_SUBSCRIPTION_ENTRY, createdAt: 1796722533013 },
   { ...PLOT_REMOVE_ENTRY, createdAt: 1796768904544 },
+  { ...REMOVE_CONFIRM_ENTRY, createdAt: 1796769090438 },
   { ...SHORT_SCREENS_ENTRY, createdAt: 1796770279011 },
   { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796772226082 }
 ];
