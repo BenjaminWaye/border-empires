@@ -21,11 +21,17 @@
   color: var(--sp-ember-400);
 }
 
+/* Pinned to the bottom of the scrolling panel body, so Log Out stays on screen
+   however many buttons the hub grows (it was pushed below the fold twice). */
 .settings-hub-footer {
+  position: sticky;
+  bottom: -12px; /* #side-panel-body's bottom padding */
+  z-index: 1;
   display: grid;
   margin-top: 6px;
-  padding-top: 12px;
+  padding: 12px 0;
   border-top: 1px solid var(--sp-brass-700);
+  background: rgb(24, 18, 12);
 }
 
 .panel-btn.settings-logout-btn,

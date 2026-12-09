@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => false } }));
 
@@ -39,6 +41,15 @@ describe("Settings hub", () => {
       expect(footer).toBeGreaterThan(html.lastIndexOf(marker));
     }
     expect(html.indexOf("data-auth-logout")).toBeGreaterThan(footer);
+  });
+
+  // Regression: new hub buttons pushed Log Out below the fold of the fixed-height dialog.
+  it("pins the Log Out footer to the bottom of the scrolling panel", () => {
+    const css = readFileSync(fileURLToPath(new URL("./client-settings-hub-style.css", import.meta.url)), "utf8");
+    const rule = /\.settings-hub-footer\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/position:\s*sticky/);
+    expect(rule).toMatch(/bottom:\s*-?\d/);
+    expect(rule).toMatch(/background:/);
   });
 });
 

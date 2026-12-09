@@ -23,5 +23,12 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796772226082 },
   { ...REQUIREMENTS_BEFORE_PAY_ENTRY, createdAt: 1796803047273 },
   { ...ATTACK_COST_ENTRY, createdAt: 1796803202956 },
-  { ...ACCEPTED_ORDERS_ENTRY, createdAt: 1796803254596 }
+  { ...ACCEPTED_ORDERS_ENTRY, createdAt: 1796803254596 },
+  {
+    introducedIn: "2026.12.09",
+    createdAt: 1796849499622,
+    title: "Log Out always in view",
+    why: "New Settings buttons pushed Log Out off the bottom of the menu.",
+    changes: ["Log Out stays pinned to the bottom of Settings"]
+  }
 ];
