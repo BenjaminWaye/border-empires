@@ -10,6 +10,7 @@ import { HOUSE_THREAD_TIDY_ENTRY } from "./client-changelog-house-thread-tidy.js
 import { REQUIREMENTS_BEFORE_PAY_ENTRY } from "./client-changelog-requirements-before-pay.js";
 import { ATTACK_COST_ENTRY } from "./client-changelog-attack-cost.js";
 import { ACCEPTED_ORDERS_ENTRY } from "./client-changelog-accepted-orders.js";
+import { FLAG_AWAITING_ORDERS_ENTRY } from "./client-changelog-flag-awaiting-orders.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -23,5 +24,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796772226082 },
   { ...REQUIREMENTS_BEFORE_PAY_ENTRY, createdAt: 1796803047273 },
   { ...ATTACK_COST_ENTRY, createdAt: 1796803202956 },
-  { ...ACCEPTED_ORDERS_ENTRY, createdAt: 1796803254596 }
+  { ...ACCEPTED_ORDERS_ENTRY, createdAt: 1796803254596 },
+  { ...FLAG_AWAITING_ORDERS_ENTRY, createdAt: 1796845762151 }
 ];
