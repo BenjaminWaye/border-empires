@@ -255,6 +255,19 @@ describe("town screen", () => {
     expect(townScreenRegions({ town, focus: town, townView: view({}), focusView: view({}), townIndex: 0, townCount: 1, buildSelection: undefined, category: undefined }).build).not.toContain("Built here");
   });
 
+  // Regression (playtest Run 6, citybuilder days 4-7): a selected plot offered only Abandon and Disable, so a
+  // full town could never free a plot; the plot's own Remove was filtered out of the bar.
+  it("offers the selected plot's own Remove, aimed at that plot", () => {
+    const bar = townScreenRegions({
+      town, focus: support, townView: view({}),
+      focusView: view({ actions: [act("remove_structure", { label: "Remove Hydrogarden" })] }),
+      townIndex: 0, townCount: 1, buildSelection: undefined, category: undefined
+    }).bar;
+    expect(bar).toContain("Remove Hydrogarden");
+    expect(bar).not.toContain("Remove Hydrogarden (town)");
+    expect(bar).toContain(`data-hud-v2-action="remove_structure" data-target-key="${support.x},${support.y}"`);
+  });
+
   // Regression (review): with a support tile selected, the town tile's own
   // flag controls vanished from the town screen.
   it("keeps the town's own flag controls, and falls back to raising on the town", () => {

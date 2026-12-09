@@ -378,7 +378,7 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
     target: { x: lock.targetX, y: lock.targetY },
     changes: combat.attackerWon
       ? [{ x: lock.targetX, y: lock.targetY, ownerId: lock.playerId, ownershipState: capturedOwnershipState(ctx, lock.playerId, lock.targetKey, previousTarget) }]
-      : defenderOwnerId && !originHeldByFort
+      : defenderOwnerId && !originHeldByFort && ctx.tiles.get(lock.originKey)?.ownerId === lock.playerId // an origin on an ally's land (own flag there) is not the attacker's to lose
         ? [{ x: lock.originX, y: lock.originY, ownerId: defenderOwnerId, ownershipState: capturedOwnershipState(ctx, defenderOwnerId, lock.originKey, ctx.tiles.get(lock.originKey)) }]
         : [],
     pointsDelta: 0,

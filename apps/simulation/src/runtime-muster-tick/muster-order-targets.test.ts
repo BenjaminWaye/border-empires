@@ -5,6 +5,7 @@ vi.hoisted(() => {
   process.env.MUSTER_SYSTEM_ENABLED = "true";
 });
 
+import { digHouse } from "./muster-order-targets.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import type { RecoveredSimulationState } from "../event-recovery/event-recovery.js";
 import { COMBAT_LOCK_MS, MUSTER_TRANSIT_MS_PER_TILE, type MusterState } from "@border-empires/shared";
@@ -26,7 +27,7 @@ const makePlayer = (id: string) => ({
 // Flag at (50,50) with `amount` staged and the given orders, on a strip of own land (48..50, 50).
 // East, one hop: player-2's SETTLED (51,50). West, three hops: (47,50), owned by `westOwner`, with
 // player-2's town at (45,50) behind it when `town` is set.
-const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, options: { amount?: number; town?: boolean; hiddenTown?: boolean; westOwner?: string; westState?: "FRONTIER" | "SETTLED"; townOwner?: string; besieged?: boolean; spareFlag?: boolean } = {}) => {
+const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, options: { amount?: number; town?: boolean; hiddenTown?: boolean; westOwner?: string; westState?: "FRONTIER" | "SETTLED"; townOwner?: string; besieged?: boolean; spareFlag?: boolean; extraTiles?: SeedTileInput[] } = {}) => {
   const westOwner = options.westOwner ?? "player-2";
   const tiles: SeedTileInput[] = [
     { x: 50, y: 50, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", muster: { ownerId: "player-1", amount: options.amount ?? 30, updatedAt: 1_000, ...orders } },
@@ -38,6 +39,7 @@ const scenario = (orders: Partial<MusterState> & { mode: MusterState["mode"] }, 
     { x: 51, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED" },
     // A lookout of player-1's beside the town, off the flag's land: vision reaches one tile from owned land.
     ...(options.town && !options.hiddenTown ? [{ x: 44, y: 51, terrain: "LAND" as const, ownerId: "player-1", ownershipState: "SETTLED" as const }] : []),
+    ...(options.extraTiles ?? []),
     ...(options.town ? [{ x: 45, y: 50, terrain: "LAND" as const, ownerId: options.townOwner ?? westOwner, ownershipState: "SETTLED" as const, town: { type: "MARKET" as const, populationTier: "TOWN" as const } }] : [])
   ];
   return new SimulationRuntime({
@@ -94,16 +96,53 @@ describe("flag orders", () => {
     expect(east?.ownerId).toBe("player-2");
   });
 
-  it("Take towns with no enemy town in sight attacks nothing", async () => {
+  // Owner feedback 2026-12-08: towns are rarely in sight from the border, so a Take towns flag that
+  // only waited for one did nothing. With none in sight it digs into the House's land to find one:
+  // west (47,50) has player-2 land behind it, east (51,50) is a lone tile, so west goes first.
+  it("Take towns with no enemy town in sight digs into the House's land, deepest tile first", async () => {
     const { west, east, muster } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }));
-    expect(west?.ownerId).toBe("player-2");
+    expect(west?.ownerId).toBe("player-1");
     expect(east?.ownerId).toBe("player-2");
-    expect(muster.noTargetInRange).toBe(true);
+    expect(muster.noTargetInRange).toBeFalsy();
   });
 
-  it("Take towns ignores a town hidden in the fog", async () => {
-    const { west } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, { town: true, hiddenTown: true }));
-    expect(west?.ownerId).toBe("player-2");
+  // Review of this change: the dug House was re-chosen on every search, so the flag could flip to a
+  // second House (a second war) as tile counts shifted. It is now pinned on the flag.
+  it("Take towns records the House it digs into on the flag", async () => {
+    const { west, muster } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }));
+    expect(west?.ownerId).toBe("player-1");
+    expect(muster.focusOwnerId).toBe("player-2");
+  });
+
+  it("Take towns keeps digging into its pinned House, even when another has more land in sight", async () => {
+    // player-2 has three tiles touching your land east, player-3 one west; the flag is pinned on player-3.
+    const east = (y: number): SeedTileInput => ({ x: 51, y, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED" });
+    const options = { westOwner: "player-3", extraTiles: [east(49), east(51)] };
+    const unpinned = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, options));
+    expect(unpinned.west?.ownerId).toBe("player-3");
+    const pinned = await run(scenario({ mode: "ADVANCE", focus: "TOWNS", focusOwnerId: "player-3" }, options));
+    expect(pinned.west?.ownerId).toBe("player-1");
+    expect(pinned.east?.ownerId).toBe("player-2");
+  });
+
+  // Final review of #3241: a flag pinned on a House whose land no longer touched yours (its last land across
+  // water) found no route, gave up its order and said nothing was left, with another House at the border.
+  it("Take towns digs into a House at the border once its pinned House's land no longer touches yours", () => {
+    const hostile = (id: string | undefined): boolean => id === "player-2" || id === "player-3";
+    const front = new Map([["player-2", 3]]);
+    const seen = new Map([["player-2", 3], ["player-3", 2]]);
+    expect(digHouse("player-3", { front, seen }, hostile)).toBe("player-2");
+    // While no House touches your land, the flag keeps crossing open land to its pinned House.
+    expect(digHouse("player-3", { front: new Map(), seen }, hostile)).toBe("player-3");
+    // And it keeps the pinned House while that one touches your land, whoever has more.
+    expect(digHouse("player-3", { front: new Map([["player-2", 3], ["player-3", 1]]), seen }, hostile)).toBe("player-3");
+  });
+
+  it("Take towns ignores a town hidden in the fog, and digs for it instead of heading for it", async () => {
+    // The hidden town is player-2's like the rest, so the dig still picks the deepest tile, (47,50).
+    const { west, east } = await run(scenario({ mode: "ADVANCE", focus: "TOWNS" }, { town: true, hiddenTown: true }));
+    expect(west?.ownerId).toBe("player-1");
+    expect(east?.ownerId).toBe("player-2");
   });
 
   it("Inflict losses attacks only the named House", async () => {
@@ -116,6 +155,30 @@ describe("flag orders", () => {
     const { west, east } = await run(scenario({ mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "player-3" }));
     expect(west?.ownerId).toBe("player-2");
     expect(east?.ownerId).toBe("player-2");
+  });
+
+  // Owner feedback 2026-12-08: an Inflict losses flag whose House didn't touch its border sat on "No
+  // target within range". It now expands across neutral land toward that House's land in sight.
+  it("Inflict losses closes the distance toward the named House across neutral land", async () => {
+    const tiles: SeedTileInput[] = [
+      { x: 50, y: 60, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", muster: { ownerId: "player-1", amount: 100, updatedAt: 1_000, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "player-3" } },
+      { x: 51, y: 60, terrain: "LAND" },
+      { x: 52, y: 60, terrain: "LAND", ownerId: "player-3", ownershipState: "FRONTIER" },
+      // A lookout beside player-3's tile so the player can see it.
+      { x: 53, y: 61, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
+      // player-2's land just as close, which the order must not head for.
+      { x: 49, y: 60, terrain: "LAND" },
+      { x: 48, y: 60, terrain: "LAND", ownerId: "player-2", ownershipState: "FRONTIER" }
+    ];
+    const runtime = new SimulationRuntime({
+      now: () => 1_000,
+      initialPlayers: new Map([["player-1", makePlayer("player-1")], ["player-2", makePlayer("player-2")], ["player-3", makePlayer("player-3")]]),
+      initialState: { tiles: [afcModuleFixtureTile("player-1"), ...tiles], activeLocks: [] }
+    });
+    await run(runtime);
+    const after = runtime.exportState().tiles;
+    expect(after.find((t) => t.x === 51 && t.y === 60)?.ownerId).toBe("player-1");
+    expect(after.find((t) => t.x === 49 && t.y === 60)?.ownerId).toBeUndefined();
   });
 
   it("Hold the border retakes enemy frontier within its reach, but never settled land", async () => {

@@ -34,3 +34,18 @@ it("clears the previous campaign's AFC recovery prompt and delivery", () => {
   expect(state.afcRecoveryPopupOpen).toBe(false);
   expect(state.afcRecoveryDismissedKey).toBe("");
 });
+
+// Review of the flag Orders panel: an open panel's marks never expire, so they stayed on the new world at
+// last season's coordinates, and the panel and a Give orders prompt named last season's flag.
+it("closes a flag's Orders panel, its map marks and a Give orders prompt", async () => {
+  const { showMusterOrdersSheet } = await import("../client-muster-orders/client-muster-orders-sheet.js");
+  const { showFlagOrdersPrompt } = await import("../client-muster-orders/client-flag-orders-prompt.js");
+  const state = createInitialState();
+  state.orderPreview = { from: { x: 3, y: 3 }, tiles: [{ x: 4, y: 3 }] };
+  showMusterOrdersSheet({ x: 3, y: 3, mode: "HOLD", status: "", onConfirm: () => undefined });
+  showFlagOrdersPrompt(5, 5, () => undefined);
+  resetClientForNewSeason(state);
+  expect(state.orderPreview).toBeUndefined();
+  expect(document.querySelector(".muster-orders-overlay")).toBeNull();
+  expect(document.querySelector(".flag-orders-prompt")).toBeNull();
+});

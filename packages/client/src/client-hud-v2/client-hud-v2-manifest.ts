@@ -11,6 +11,7 @@ import { relatedStrategicResourcesForTech } from "../client-resource-discovery-i
 import { resourceIconHtml } from "../client-resource-icons/client-resource-icons.js";
 import { relatedStructureTypesForTech } from "../client-tech-detail-ui/client-tech-structure-unlocks.js";
 import type { TechInfo } from "../client-types.js";
+import type { ManifestSlotNeed } from "../client-manifest-detail/client-manifest-slot-needs.js";
 import { manifestGoldCost, NATURAL_WONDER_LABELS } from "@border-empires/shared";
 import { revealWhere, structureBuildWhere } from "./client-hud-v2-manifest-where.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
@@ -198,6 +199,8 @@ export type ManifestInput = {
   netPerMinute?: number;
   /** A town a Manufactory can go up on now (manufactoryPointer): short of coin, the detail points there. */
   manufactory?: { x: number; y: number } | undefined;
+  /** Slots its buildings need that you can't spare (clientManifestSlotNeeds); greys those chips and says why. */
+  slotNeedsFor?: (tech: TechInfo) => readonly ManifestSlotNeed[];
 };
 
 /** The current price: every Manifest costs the same at any moment. */
@@ -295,16 +298,19 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const lane = LANES.find(([b]) => b === tech.branch)?.[1] ?? "Other";
   const meta = `${tech.manifestCategory ? CATEGORY_NAME[tech.manifestCategory] : "Manifest"} · ${lane} · Tier ${romanTier(tech.tier)}`;
   const unlocks = manifestUnlocks(tech);
+  const slotNeeds = state === "owned" ? [] : input.slotNeedsFor?.(tech) ?? [];
   const chips = unlocks.map((u) => {
     const inner = `<span class="v2m-ico v2m-ico-${u.kind}">${u.icon}</span>${esc(u.label)}`;
     if (u.kind === "resource") return `<button type="button" class="v2m-chip v2m-chip-info" data-v2-manifest-lens="resources" title="Open the Resources lens">${inner}</button>`;
+    const need = u.kind === "structure" ? slotNeeds.find((n) => n.structure === u.infoKey) : undefined;
     return u.infoKey
-      ? `<button type="button" class="v2m-chip v2m-chip-info" data-v2-info-${u.kind}="${esc(u.infoKey)}" title="About ${esc(u.label)}">${inner}</button>`
+      ? `<button type="button" class="v2m-chip v2m-chip-info${need ? " v2m-chip-unmet" : ""}" data-v2-info-${u.kind}="${esc(u.infoKey)}" title="${esc(need ? need.text : `About ${u.label}`)}">${inner}</button>`
       : `<span class="v2m-chip">${inner}</span>`;
   }).join("");
   const where = unlocks.flatMap((u) => (u.kind === "structure" && u.infoKey ? [structureBuildWhere(u.infoKey)] : u.kind === "resource" && u.revealResource ? [revealWhere(u.revealResource)] : []))
     .filter((line): line is string => Boolean(line))
     .map((line) => `<span class="v2m-where">${esc(line)}</span>`).join("");
+  const needs = slotNeeds.map((n) => `<span class="v2m-req v2m-req-missing v2m-slot-need">${esc(n.text)}</span>`).join("");
   const byId = new Map(input.techs.map((t) => [t.id, t]));
   const prereqs = tech.prereqIds ?? [];
   const missing = prereqs.some((id) => !input.owned.has(id));
@@ -324,7 +330,7 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
         ? `<button type="button" class="v2s-btn v2s-btn-primary" data-v2-manifest-commission="${esc(tech.id)}"${affordable ? "" : " disabled"} title="${affordable ? "" : `Need ${cost.toLocaleString("en-US")} Coin`}">Commission · ${cost.toLocaleString("en-US")} Coin</button>`
         : `<button type="button" class="v2s-btn" disabled>Locked</button>`;
   return `<div class="v2m-detail-name"><span class="v2m-detail-title">${esc(tech.name)}</span><span class="v2m-detail-meta">${meta}</span></div>
-    <div class="v2m-detail-mid"><div class="v2m-chips">${chips}</div>${where}<span class="v2m-req${missing || tech.lockedReason ? " v2m-req-missing" : ""}">${req}</span>${state === "available" && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${state === "available" ? manifestCoinShortHtml(input, cost) : ""}${state === "available" ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.requirements.goldDiscountFraction ?? 0).toLocaleString("en-US")} Coin</span>` : ""}</div>
+    <div class="v2m-detail-mid"><div class="v2m-chips">${chips}</div>${needs}${where}<span class="v2m-req${missing || tech.lockedReason ? " v2m-req-missing" : ""}">${req}</span>${state === "available" && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${state === "available" ? manifestCoinShortHtml(input, cost) : ""}${state === "available" ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.requirements.goldDiscountFraction ?? 0).toLocaleString("en-US")} Coin</span>` : ""}</div>
     ${button}`;
 };
 

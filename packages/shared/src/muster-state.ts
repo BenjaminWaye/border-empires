@@ -89,7 +89,8 @@ export type MusterState = {
   // The flag's standing orders (muster-orders/muster-orders.ts): BORDER on HOLD, TOWNS or LOSSES on
   // ADVANCE; absent is the plain mode. Kept across a SET_MUSTER that sends none and keeps the mode.
   focus?: import("./muster-orders/muster-orders.js").MusterFocus | undefined;
-  // LOSSES only: the House the flag goes after. It attacks no one else.
+  // LOSSES: the House the flag goes after; it attacks no one else. TOWNS: the House it is digging
+  // into, pinned by the tick once it first takes that House's land (muster-order-targets.ts).
   focusOwnerId?: string | undefined;
   // The most manpower the flag stages for its orders (below its cap), so the rest of the pool stays free.
   spendCap?: number | undefined;
