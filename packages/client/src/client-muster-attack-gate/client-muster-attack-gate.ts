@@ -1,3 +1,5 @@
+import { bindLaunchFlagOrders } from "../client-launch-attack-effort/client-launch-flag-orders.js";
+import { promptFlagOrders } from "../client-muster-orders/client-flag-orders-prompt-open.js";
 import { WORLD_HEIGHT, WORLD_WIDTH, musterFlagCap } from "@border-empires/shared";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
 import { MUSTER_FLAG_REQUEST_TIMEOUT_MS } from "../client-constants.js";
@@ -8,6 +10,9 @@ import { isDockLandingTargetFrom } from "../client-dock-landing-ground/client-do
 import { musterAvailableAt } from "../client-muster-transit/client-muster-transit.js";
 import { ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 import { takeMusterFlagPlan } from "../client-muster-flag-plan/client-muster-flag-plan.js";
+
+/** Launch orders for an attack that raises no flag here (client-launch-flag-orders.ts). */
+const NO_RAISE = { raisingNew: false, joinsRaise: false };
 
 // Sea crossings between a player's dock and a dock-linked target have no
 // meaningful grid distance (the two docks can be anywhere on the map), so a
@@ -237,7 +242,12 @@ export const parkOrReuseMusterFlagForAttack = (
   }
 ): void => {
   const { from, to, closest } = target;
-  if (state.pendingMusterAttacks.some((entry) => entry.targetX === to.x && entry.targetY === to.y)) return;
+  // Launch orders for a target that parks no new attack here are dropped, never left for a later attack.
+  const sendGameMessage = deps.sendGameMessage;
+  const ordersDeps = sendGameMessage
+    ? { sendGameMessage, pushFeed: deps.pushFeed, promptOrders: (x: number, y: number) => promptFlagOrders(state, x, y, { sendGameMessage, pushFeed: deps.pushFeed, renderHud: deps.renderHud }) }
+    : undefined;
+  if (state.pendingMusterAttacks.some((entry) => entry.targetX === to.x && entry.targetY === to.y)) return bindLaunchFlagOrders(state, to, undefined, NO_RAISE, ordersDeps);
   const nearbyOwned = findClosestOwnedMusterTile(state, from.x, from.y, to.x, to.y);
   // A spot the player picked in the Launch Attack sheet
   // (docs/launch-attack-flag-placement-plan.md) replaces the firing tile as
@@ -270,10 +280,13 @@ export const parkOrReuseMusterFlagForAttack = (
       `Muster flags full (${slotsInUse}/${state.musterFlagLimit}${placing}) · no flag near (${to.x}, ${to.y}) to reuse. Attack on (${to.x}, ${to.y}) cancelled.`,
       "combat", "error"
     );
+    bindLaunchFlagOrders(state, to, undefined, NO_RAISE, ordersDeps);
     deps.renderHud();
     return;
   }
   if (needsNewFlag) deps.sendSetMuster(placeAt.x, placeAt.y, "HOLD");
+  // The launch sheet's "Then the flag" orders go to the flag this attack raises, once it is up and the attack sent.
+  bindLaunchFlagOrders(state, to, placeKey, { raisingNew: needsNewFlag, joinsRaise: !nearbyOwned && pendingAtPlace !== undefined }, ordersDeps, now);
   const requestedAt = needsNewFlag ? now : nearbyOwned ? undefined : pendingAtPlace;
   state.pendingMusterAttacks.push({ targetX: to.x, targetY: to.y, fromX: from.x, fromY: from.y, musterTileKey, queuedAt: now, ...(requestedAt === undefined ? {} : { musterRequestedAt: requestedAt }) });
   // Watched flags tick every second while the pending attack is displayed.

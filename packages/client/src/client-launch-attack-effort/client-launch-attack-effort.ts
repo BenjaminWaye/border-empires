@@ -27,7 +27,7 @@ import {
   isAttackEffortEligibleTarget,
   setAttackCommit
 } from "../client-attack-commit/client-attack-commit.js";
-import { launchFlagPlacement, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
+import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
 import { attackFlagFillNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { joinSheetNotes, launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
@@ -129,7 +129,7 @@ export const promptAttackEffortForTarget = (
     // win chance on the line below say what each buys.
     mode: "presets",
     ...(options.targetScope ? { targetScope: options.targetScope } : {}),
-    ...(options.placement ? { flagSpots: options.placement.sheet } : {}),
+    ...placementSheetOptions(options.placement),
     confirmLabel: options.confirmLabel,
     describe: (commitManpower) => {
       const winChance = percent(winChanceAt(commitManpower));
@@ -229,7 +229,7 @@ const promptBulkEffort = (
     cap: Math.max(minFloor, state.manpowerCap),
     mode: "presets",
     ...(targetScope ? { targetScope } : {}),
-    ...(placement ? { flagSpots: placement.sheet } : {}),
+    ...placementSheetOptions(placement),
     confirmLabel: "Attack",
     describe: (_commit, preset) => `${lowestOdds(preset ?? "normal")}${totalFor(preset ?? "normal")} MP total`,
     note: (_commit, preset) => {
@@ -288,7 +288,12 @@ const launchWithEffort = (
     // A fight that can fail gets a confirm with the odds and the risk: on a phone the region row's detail is
     // never seen (first-15 round 2), and a lone Insurgent camp otherwise fired with no battle preview at all.
     const confirmRisk = attackMayFail(state, enemyTiles, deps);
-    if (!(placement || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps, targetScope)) launch();
+    // The orders row alone doesn't open the sheet: a plain attack with one flag spot still fires at once.
+    if (!(placement?.sheet || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps, targetScope)) {
+      // No sheet, so no "Then the flag" row: the new flag offers Give orders once its attack has gone out.
+      placement?.promptForOrders();
+      launch();
+    }
     return;
   }
   if (enemyKeys.length === 1 && eligible.length === 1) {
@@ -346,7 +351,7 @@ const promptPlainAttackConfirm = (
     cap: Math.max(1, state.manpowerCap),
     mode: "none",
     ...(targetScope ? { targetScope } : {}),
-    ...(placement ? { flagSpots: placement.sheet } : {}),
+    ...placementSheetOptions(placement),
     confirmLabel: "Attack",
     describe: () => (targets.length > 1 ? weakestOddsText(odds()) : singleOddsText(odds())),
     note: () => {

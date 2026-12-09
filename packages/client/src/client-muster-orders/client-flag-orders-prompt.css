@@ -1,0 +1,38 @@
+/* "Give orders" for a flag a Launch Attack just raised (client-flag-orders-prompt.ts): a small pill above
+   the scout drone pill's spot, so the two never sit on each other. */
+.flag-orders-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--v2-gold, #d9b25c);
+  border-radius: 999px;
+  background: var(--v2-ink, rgba(15, 13, 10, 0.94));
+  color: var(--v2-text, #f3e7cf);
+  font-size: 13px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.flag-orders-prompt-open {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--v2-gold, #d9b25c);
+  border-radius: 999px;
+  background: #2a2216;
+  color: var(--v2-gold-hi, #f0cf82);
+  font-weight: 700;
+}
+.flag-orders-prompt-close {
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--v2-soft, #bda880);
+  font-size: 18px;
+}
+/* On the phone HUD it stands above the tab bar and the scout pill. */
+body.hud-v2-compact .flag-orders-prompt { bottom: calc(var(--v2c-bottom) + 64px); }

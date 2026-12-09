@@ -57,7 +57,8 @@ const winsTie = (a: DomainTileState, b: DomainTileState): boolean => {
 export const nearestHostileWithinSteps = (
   input: MusterTickInput,
   flag: DomainTileState,
-  playerId: string
+  playerId: string,
+  accepts: (tile: DomainTileState) => boolean = () => true
 ): DomainTileState | undefined => {
   const actor = input.players.get(playerId);
   if (!actor) return undefined;
@@ -89,6 +90,8 @@ export const nearestHostileWithinSteps = (
     // Only advance on what the player can see: a flag holds a front, it
     // doesn't scout, so a hostile out in the fog never pulls it off to expand.
     if (!input.isTileVisibleToPlayer(playerId, x, y)) return;
+    // A flag with standing orders only closes in on what its orders go after.
+    if (!accepts(tile)) return;
     if (!best || depth + 1 < best.steps || (depth + 1 === best.steps && winsTie(tile, best.tile))) {
       best = { tile, steps: depth + 1 };
     }
