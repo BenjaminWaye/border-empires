@@ -1,4 +1,5 @@
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
+import { expectMusterConfirmation } from "./client-action-feedback/client-muster-confirm.js";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { SupplyTradeSheet } from "./client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
@@ -215,7 +216,9 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
   };
   if (actionId === "muster_hold") {
     const stage = (): void => {
-      deps.sendGameMessage({ type: "SET_MUSTER", x, y, mode: "HOLD" });
+      const sent = deps.sendGameMessage({ type: "SET_MUSTER", x, y, mode: "HOLD" });
+      // A new flag says "Flag raised" once the server's tile shows it (client-muster-confirm.ts).
+      if (sent && !tile.muster) expectMusterConfirmation(`${x},${y}`, "raise", tile, deps.state.me);
       announceFirstMuster();
     };
     // "Set Hold" on an existing flag shares this id and stays instant; only
@@ -248,7 +251,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     return true;
   }
   if (actionId === "muster_clear") {
-    deps.sendGameMessage({ type: "CLEAR_MUSTER", x, y });
+    if (deps.sendGameMessage({ type: "CLEAR_MUSTER", x, y })) expectMusterConfirmation(`${x},${y}`, "clear", tile, deps.state.me);
     return true;
   }
   if (actionId === "muster_expand_cap") {

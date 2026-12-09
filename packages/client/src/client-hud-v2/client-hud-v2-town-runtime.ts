@@ -3,6 +3,7 @@ import { clearTownPlotPlacement } from "../client-town-plot-placement/client-tow
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
 import { RESOURCE_NETWORKS, structureRequiresTownOrSupportTile } from "@border-empires/shared";
+import { townDormantRows } from "./client-hud-v2-town-dormant.js";
 import { dormantResourcesForTile, structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
 // Runtime for the town screen: decides when a selected tile opens it (your
@@ -128,6 +129,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     garrison: townGarrisonState(deps.state, town),
     plotGarrison: townPlotGarrison(garrisonableTownPlotsFor(deps.state, town), deps.state),
     dormantResourcesFor: (tile, field) => dormantResourcesForTile(deps.state, tile, field),
+    dormantHere: townDormantRows(deps.state, town),
     refineryStatusOf: (tile) => refineryStatusFor(deps.state, tile),
     plotsHtml: townPlotsCardHtml(deps.state, town),
     foodFixLabel: foodFixLabel(),

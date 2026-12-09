@@ -1,6 +1,7 @@
 // The ALLIANCE_* / TRUCE_* / DIPLOMACY_STANCE / DIPLOMACY_GIFT_RESULT socket messages, extracted out
 // of client-network.ts (well over the repo's 500-line file-size gate and may
 // not grow further -- see AGENTS.md's file-and-type-discipline rule).
+import { ACCEPTED_ACTION_LABELS } from "../client-action-feedback/client-accepted-action-labels.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { AllianceRequest, TruceRequest } from "../client-types.js";
 import {
@@ -88,7 +89,7 @@ export const handleDiplomacySocketMessage = (state: DiplomacyMessageState, msg: 
     const targetName = (msg.targetName as string | undefined) ?? request?.toName ?? (request ? deps.playerNameForOwner(request.toPlayerId) : undefined);
     deps.pushFeed(`Truce offered${targetName ? ` to ${targetName}` : ""}.`, "alliance", "success");
     // The feed is admin-only: the map shows the offer went out (a human may not answer for hours).
-    showOfferSentMarker(state, state.me, request?.toPlayerId, "Truce offered", targetName);
+    showOfferSentMarker(state, state.me, request?.toPlayerId, ACCEPTED_ACTION_LABELS.TRUCE_OFFER, targetName);
     return true;
   }
   if (msg.type === "TRUCE_UPDATE") {
