@@ -64,7 +64,7 @@ export {
 } from "./runtime-structure-cancel-refund.js";
 import { applyStructureCancelRefund, economicOrObservatoryCancelRefund, fortCancelRefund, returnFreeFortAllowance, siegeBatteryCancelRefund } from "./runtime-structure-cancel-refund.js";
 import { farmPlotAfterCancelledUpgrade } from "./farm-plot/farm-plot.js";
-import { musterOrderFields } from "./muster-order-fields/muster-order-fields.js";
+import { keptAwaitingOrders, musterOrderFields } from "./muster-order-fields/muster-order-fields.js";
 
 export function cancelActiveOutpostAttackLocks(context: RuntimeStructureCommandContext, playerId: string, originKey: string): string[] {
   const cancelled: string[] = [];
@@ -152,6 +152,7 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
       // further so a newly chosen commitment fits on the flag at all.
       ...fittedCapLevelField(context.playerManpowerCap(actor), isNewMuster ? undefined : target.muster?.capLevel, payload.commitManpower),
       ...orders.fields,
+      ...(isNewMuster ? {} : keptAwaitingOrders(payload, target.muster)),
       setAt: isNewMuster ? now : (target.muster!.setAt ?? now),
       updatedAt: now
     }

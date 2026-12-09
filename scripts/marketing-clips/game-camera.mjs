@@ -14,6 +14,7 @@
 // full-world snapshot per sign-in, and after that it only streams changes.
 import { chromium } from "playwright-core";
 
+import { revealInPage } from "./map-reveal.mjs";
 import { assertProfileFree } from "./profile-login.mjs";
 
 const SWIFTSHADER_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
@@ -80,33 +81,10 @@ const waitForGame = async (page, mapReady, timeoutMs, log) => {
   throw new Error("game did not come up");
 };
 
-/**
- * Turns on the full-map reveal if this account is the fog admin. The client
- * clears the reveal on every sign-in, so this runs after every page load.
- * Returns "on", "off" (the server refused or never confirmed it) or
- * "unavailable" (no reveal control: not the fog admin, so shots show only
- * what this account can see).
- *
- * Success is read from the card's status line, which follows the server's
- * FOG_UPDATE (effectiveFogDisabled in client-hud-settings-panel.ts). The
- * button label is no use: the click flips it before the server answers, and a
- * throttled, busy or failed reveal never flips it back.
- */
-const ensureReveal = async (page, confirmMs = 20_000) =>
-  page.evaluate(async (waitMs) => {
-    const button = () => document.querySelector("[data-map-reveal]");
-    const revealed = () => document.querySelector(".auth-map-reveal p")?.textContent?.includes("Map reveal is on") === true;
-    if (!button()) return "unavailable";
-    if (revealed()) return "on";
-    if (!button().textContent?.includes("Reveal Full Map")) button().click(); // stale "Restore Fog": reset first
-    button()?.click();
-    const deadline = Date.now() + waitMs;
-    while (Date.now() < deadline) {
-      if (revealed()) return "on";
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    return "off";
-  }, confirmMs);
+// Turns on the full-map reveal if this account is the fog admin (see
+// map-reveal.mjs). The client clears the reveal on every sign-in, so this runs
+// after every page load.
+const ensureReveal = async (page, confirmMs = 20_000) => page.evaluate(revealInPage, confirmMs);
 
 /**
  * Starts a camera session. Returns { shoot, centre, reload, close, reveal }:

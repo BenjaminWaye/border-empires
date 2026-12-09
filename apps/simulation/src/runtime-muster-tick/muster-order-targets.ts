@@ -177,7 +177,7 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
         towns.length > 0 ? distanceToNearest(enemy, towns) : digScore(enemy, flag, tileAt),
       maxHops: ADVANCE_MAX_RANGE_TILES,
       approach: accepts,
-      doneText: `No enemy town or House land left in reach of the flag at (${flag.x}, ${flag.y}). The flag is holding again.`,
+      doneText: `No enemy town or House land left in reach of the flag at (${flag.x}, ${flag.y}). The flag awaits orders.`,
       digOwnerId: dig
     };
   }
@@ -196,6 +196,6 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
     rank: (enemy) => (keySet.has(enemy) || isLocalSupplyCut(enemy, tileAt) ? 0 : 1 + fallbackRank(enemy)),
     maxHops: ADVANCE_MAX_RANGE_TILES,
     approach: targetsHouse,
-    doneText: `${houseName(input, targetId)} has nothing left in reach of the flag at (${flag.x}, ${flag.y}). The flag is holding again.`
+    doneText: `${houseName(input, targetId)} has nothing left in reach of the flag at (${flag.x}, ${flag.y}). The flag awaits orders.`
   };
 };
