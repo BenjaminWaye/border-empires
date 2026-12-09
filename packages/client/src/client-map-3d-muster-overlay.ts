@@ -20,7 +20,7 @@ import type { MusterFlagDesign } from "./client-cosmetics/client-cosmetics.js";
 import type { CrestCosmeticId } from "@border-empires/shared";
 import { bannerCrestIndex } from "./client-map-3d-muster-banner/muster-banner-crest-atlas.js";
 import { BANNER_DESIGN_INDEX, createMusterBannerClothMaterials } from "./client-map-3d-muster-banner/muster-banner-cloth-material.js";
-import { getMusterBannerGeometry, MUSTER_PLINTH_LEDGES } from "./client-map-3d-muster-banner/muster-banner-geometry.js";
+import { getMusterBannerGeometry, MUSTER_PLINTH_LEDGES, MUSTER_PLINTH_RADIUS } from "./client-map-3d-muster-banner/muster-banner-geometry.js";
 import { createMusterBannerRegalia, type RegaliaFlag } from "./client-map-3d-muster-banner/muster-banner-regalia.js";
 import { applyMarbleFinish } from "./client-map-3d-muster-banner/muster-banner-marble-material.js";
 import { createMusterProgressBadgeLayer, type MusterProgressBadgeSlot } from "./client-map-3d-muster-progress-badge.js";
@@ -68,6 +68,8 @@ const MARCH_HOLD_MS = 3400;
 const MARCH_ADVANCE_MS = 2000;
 /** Soldiers halt at the plinth's rim rather than marching into it. */
 const MARCH_REACH = 0.4;
+/** Soldiers are depth-tested, so one standing inside the plinth would be buried in it. */
+const SOLDIER_RIM_RADIUS = MUSTER_PLINTH_RADIUS + SOLDIER_W;
 const SIEGE_GUARD_RADIUS = 0.3;
 const SIEGE_RING_INNER = 0.38;
 const SIEGE_RING_OUTER = 0.47;
@@ -86,7 +88,7 @@ const hash01 = (wx: number, wy: number, i: number, salt: number): number => {
 };
 
 // Returns tile-local {x, z} for a soldier marching from the tile edge toward the plinth.
-const soldierPos = (
+export const soldierPos = (
   nowMs: number, wx: number, wy: number, i: number, periodMs: number
 ): { x: number; z: number } => {
   const offset = hash01(wx, wy, i, 7) * periodMs;
@@ -101,7 +103,10 @@ const soldierPos = (
   else                 { sx = along; sz =  0.46; }
 
   const scale = 1 - t * MARCH_REACH;
-  return { x: sx * scale, z: sz * scale };
+  const x = sx * scale, z = sz * scale;
+  const r = Math.hypot(x, z);
+  if (r >= SOLDIER_RIM_RADIUS) return { x, z };
+  return { x: (x / r) * SOLDIER_RIM_RADIUS, z: (z / r) * SOLDIER_RIM_RADIUS };
 };
 
 // Besieged: soldiers stop marching in and stand evenly round the plinth rim,
@@ -199,7 +204,7 @@ export const createMusterOverlay = (
   const regaliaFlags: RegaliaFlag[] = [];
 
   const soldierGeom = new ConeGeometry(SOLDIER_W * 0.5, SOLDIER_H, 4); // tiny soldier silhouette
-  const soldierMat  = new MeshBasicMaterial({ toneMapped: false, color: "#0a0d18", depthTest: false, depthWrite: false, transparent: true });
+  const soldierMat  = new MeshBasicMaterial({ toneMapped: false, color: "#0a0d18", depthWrite: false, transparent: true });
   const soldierMesh = new InstancedMesh(soldierGeom, soldierMat, MAX * SOLDIERS_MAX);
   soldierMesh.frustumCulled = false;
   soldierMesh.count = 0;
