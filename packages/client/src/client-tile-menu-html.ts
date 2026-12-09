@@ -265,6 +265,7 @@ const tileActionButtonOnlyHtml = (action: TileActionDef): string => `<button cla
             <span class="tile-action-label"${firstSightLabelAttr(action.label)}>${action.label}${action.recommended ? '<span class="tile-action-recommended-badge">★ Recommended</span>' : ""}</span>
             ${action.detail ? `<span class="tile-action-detail${action.loading ? " is-loading" : ""}">${action.loading ? '<span class="tile-action-spinner" aria-hidden="true"></span>' : ""}${action.detail}</span>` : ""}
             ${action.disabled && action.disabledReason ? `<span class="tile-action-blocker">✗ ${action.disabledReason}</span>` : ""}
+            ${action.warning ? `<span class="tile-action-blocker tile-action-warning">⚠ ${action.warning}</span>` : ""}
           </span>
           ${action.cost ? `<span class="tile-action-cost"${firstSightCostAttr(action.cost)}>${action.cost}</span>` : ""}
         </button>`;

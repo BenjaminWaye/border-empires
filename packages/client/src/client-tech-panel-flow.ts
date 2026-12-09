@@ -11,6 +11,7 @@ import {
   selectedTechInfo as selectedTechInfoFromModule
 } from "./client-tech-detail-ui/client-tech-detail-ui.js";
 import { renderManifestDetailHtml } from "./client-manifest-detail/client-manifest-detail-html.js";
+import { clientManifestSlotNeeds } from "./client-manifest-detail/client-manifest-slot-needs.js";
 import { manifestFit, hasProspectClueNearTerritory, type ManifestFitInput } from "./client-manifest-detail/client-manifest-fit.js";
 import { occupationSurveyController } from "./client-occupation-survey.js";
 import { renderStructureInfoOverlay as renderStructureInfoOverlayFromModule } from "./client-structure-info-overlay/client-structure-info-overlay.js";
@@ -233,7 +234,8 @@ export const createClientTechPanelFlow = (deps: TechPanelDeps) => {
       structureInfoButtonHtml: deps.structureInfoButtonHtml,
       structureDetail: (type) => deps.structureInfoForKey(type).detail,
       coin: state.gold,
-      fit: manifestFitInput()
+      fit: manifestFitInput(),
+      slotNeeds: clientManifestSlotNeeds(state)(tech)
     });
   };
 

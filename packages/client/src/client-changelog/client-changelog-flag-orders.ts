@@ -29,5 +29,19 @@ export const FLAG_ORDERS_CHANGELOG: ClientChangelogEntry[] = [
       "A flag on these orders grows to fit its target by itself; Grow Flag stays for other flags",
       "When an order has nothing left in reach, the flag holds again and tells you in the Activity feed"
     ]
+  },
+  {
+    introducedIn: "2026.12.08",
+    createdAt: 1796769117963, // Date.now() captured once for this entry.
+    title: "Flag orders: see their targets, dig for towns, set them from Launch Attack",
+    why: "You couldn't see what a flag's orders would go after, towns are rarely in sight from the border, and a flag raised by Launch Attack always just waited.",
+    changes: [
+      "Orders is now a low panel with the map left in view: as you pick an order, the map marks its targets in red with a dotted path from the flag, and the panel says what is marked. Set orders sends it",
+      "Select your flag to see what its orders are going after, marked the same way",
+      "Take towns with no town in sight digs into one enemy House's land to find one, and keeps to that House once it has taken some of its land",
+      "Inflict losses digs into its House's land to find its flags and beacons, and crosses open land to reach that House",
+      "When the Launch Attack sheet raises a new flag, it also asks what the flag does next: Stay, Hold border, Clear nearby, Take towns or Inflict losses on that House",
+      "A flag raised by a quick Launch Attack (one that fires without its sheet) offers Give orders once its attack has gone out"
+    ]
   }
 ];

@@ -66,6 +66,18 @@ describe("Launch Attack effort sheet", () => {
     expect(attackCommitForTarget(state, 1, 0)).toBe(floorOf(tile) * 2);
   });
 
+  // Playtest Run 6 (pt-warlord, pt-predator): players attacked without knowing what it cost.
+  it("says what the attack spends, the nearby towns it may stall and the launch tile at risk, before Go", () => {
+    const { state, deps } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }]);
+    state.tiles.set("0,2", { x: 0, y: 2, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { type: "MARKET" } } as Tile);
+    const tile = state.tiles.get("1,0")!;
+    launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: tile }, deps);
+    const notes = (): string[] => (document.querySelector("[data-effort-fill]")?.textContent ?? "").split("\n");
+    expect(notes().slice(0, 3)).toEqual([`Spends ${floorOf(tile)} MP win or lose`, "May pause growth 1h in 1 of your towns", "If beaten back, you lose (0, 0) · a fort there prevents it"]);
+    click('[data-effort-preset="double"]');
+    expect(notes()[0]).toBe(`Spends ${floorOf(tile) * 2} MP win or lose`);
+  });
+
   it("records nothing extra when the player keeps Normal", () => {
     const { state, deps, queueSpecificTargets } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }]);
     launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);

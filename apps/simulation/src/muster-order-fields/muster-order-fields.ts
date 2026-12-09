@@ -24,7 +24,10 @@ export const musterOrderFields = (
   const focus: MusterFocus | undefined =
     payload.focus === undefined ? (keptStale ? undefined : keptFocus) : payload.focus === "NONE" ? undefined : payload.focus;
   if (focus && !musterFocusFitsMode(payload.mode, focus)) return { ok: false, reason: `${focus.toLowerCase()} orders don't go with ${payload.mode}` };
-  const focusOwnerId = focus === "LOSSES" ? (payload.focus === undefined ? previous?.focusOwnerId : payload.focusOwnerId) : undefined;
+  // Take towns keeps the House it is digging into (pinned by the tick, muster-order-targets.ts) while it
+  // stays on Take towns, whether kept or sent again, so an effort change doesn't open a second war.
+  const townsPin = focus === "TOWNS" && previous?.focus === "TOWNS" ? previous.focusOwnerId : undefined;
+  const focusOwnerId = focus === "LOSSES" ? (payload.focus === undefined ? previous?.focusOwnerId : payload.focusOwnerId) : townsPin;
   if (focus === "LOSSES" && !focusOwnerId) return { ok: false, reason: "name the House to inflict losses on" };
   if (focusOwnerId === actorId) return { ok: false, reason: "a flag can't target your own House" };
   if (focusOwnerId && payload.focus === "LOSSES" && !isTargetableHouse(focusOwnerId)) return { ok: false, reason: "that House can't be targeted" };
