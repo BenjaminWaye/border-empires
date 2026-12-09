@@ -11,7 +11,6 @@ import { musterFillCeiling, predictedMusterAmount } from "./client-muster-predic
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
 import type { MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
 import { openMusterOrders } from "./client-muster-orders/client-muster-orders-flow.js";
-import type { MusterOrderConfirmOptions } from "./client-muster-orders/client-muster-order-confirm.js";
 import { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
@@ -193,8 +192,6 @@ export type MusterTileActionDeps = {
   showStageMusterSheet?: (options: BreakPactSheetOptions) => boolean;
   /** Test seam for the Orders sheet; defaults to client-muster-orders-sheet.ts. */
   showOrdersSheet?: (options: MusterOrdersSheetOptions) => boolean;
-  /** Test seam for the Orders confirm step; defaults to client-muster-order-confirm.ts. */
-  showOrderConfirm?: (options: MusterOrderConfirmOptions) => boolean;
 };
 
 /**
@@ -228,7 +225,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     return true;
   }
   if (actionId === "muster_orders") {
-    // The Orders sheet, then the confirm step that shows the order's effect on the map (client-muster-orders-flow.ts).
+    // The Orders panel, which marks the picked order's targets on the map as you pick (client-muster-orders-flow.ts).
     openMusterOrders(tile, x, y, {
       state: deps.state,
       sendGameMessage: deps.sendGameMessage,
@@ -238,7 +235,6 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
       onAttackOrderSent: announceFirstMuster,
       showSupplyTradeSheet: deps.showSupplyTradeSheet,
       showOrdersSheet: deps.showOrdersSheet,
-      showOrderConfirm: deps.showOrderConfirm,
       renderHud: deps.renderHud
     });
     return true;

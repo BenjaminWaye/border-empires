@@ -148,6 +148,18 @@ describe("muster Orders sheet", () => {
     expect(onPreview).toHaveBeenLastCalledWith(undefined, undefined);
   });
 
+  // Owner 2026-12-09: one panel previews the order as you pick, saying what the map marks.
+  it("shows the picked order's line and what the map marks for it", () => {
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "", onConfirm: vi.fn(), onPreview: (order) => (order === "advance" ? "Marked: 2 tiles" : undefined) });
+    const preview = document.querySelector<HTMLElement>("[data-muster-order-preview]")!;
+    expect(preview.hidden).toBe(true);
+    click('[data-muster-order="advance"]');
+    expect(document.querySelector("[data-muster-order-line]")?.textContent).toMatch(/^Attacks Insurgents/);
+    expect(preview.hidden).toBe(false);
+    expect(preview.textContent).toBe("Marked: 2 tiles");
+    expect(document.querySelector("[data-muster-order-go]")?.textContent).toBe("Set orders");
+  });
+
   it("cancels without confirming", () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();

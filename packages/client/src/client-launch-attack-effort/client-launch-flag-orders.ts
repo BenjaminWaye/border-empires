@@ -9,6 +9,10 @@
 // once that flag exists and every attack the launch parked on it has left this client, so the orders
 // never race the attacks the player launched. A launch that reuses a flag
 // already near drops it: that flag's orders are the player's to change in its Orders sheet.
+//
+// A launch whose sheet never opened (no row: one flag spot, a low-risk fight) raises its flag with no
+// orders. That flag gets a "Give orders" prompt (client-flag-orders-prompt.ts) at the same moment the
+// orders would have gone out, instead (owner 2026-12-09). Picking Stay in the row asks nothing more.
 import { MUSTER_ATTACK_COST } from "@border-empires/shared";
 import type { EffortSheetFlagOrders } from "../client-effort-confirm-sheet/client-effort-flag-order-section.js";
 import { advanceSupplyTradeWarning, confirmSupplyTradeEnd } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
@@ -20,8 +24,11 @@ import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
 export type LaunchFlagOrder = { order: MusterOrderId; houseId?: string | undefined; houseName?: string | undefined };
-/** `targets`: on a flag entry, the launch's targets parked on that flag, whose attacks go out before the orders. */
-export type LaunchFlagOrdersEntry = LaunchFlagOrder & { setAt: number; targets?: string[] | undefined };
+/**
+ * `targets`: on a flag entry, the launch's targets parked on that flag, whose attacks go out before the orders.
+ * `prompt`: no orders were picked (the launch sheet never asked): offer the flag's Orders panel instead.
+ */
+export type LaunchFlagOrdersEntry = LaunchFlagOrder & { setAt: number; targets?: string[] | undefined; prompt?: true | undefined };
 type OrdersState = { launchFlagOrders: Map<string, LaunchFlagOrdersEntry> };
 
 // Same bounds as the flag-spot plan: outlives a queued attack reaching its park step and its flag filling.
@@ -44,8 +51,8 @@ const isInsurgent = (ownerId: string | undefined): boolean => !ownerId || ownerI
 
 /**
  * The sheet row for a launch that raises a new flag. `target` names the House for Inflict losses (none
- * for an Insurgent or neutral target). `apply` records the pick for `targets` on Attack; Stay records
- * nothing, so the flag stages only, as before this row existed.
+ * for an Insurgent or neutral target). `apply` records the pick for `targets` on Attack. Stay sends
+ * nothing (the flag stages only, as before this row existed) but is recorded, so the flag isn't prompted.
  */
 export const launchFlagOrdersRow = (
   state: Pick<ClientState, "me" | "meName" | "playerNames" | "leaderboard" | "launchFlagOrders">,
@@ -69,7 +76,7 @@ export const launchFlagOrdersRow = (
       const now = Date.now();
       for (const t of targets) {
         state.launchFlagOrders.delete(targetEntryKey(t.x, t.y));
-        if (order !== "stay") put(state, targetEntryKey(t.x, t.y), { order, ...(order === "losses" ? { houseId, houseName } : {}) }, now);
+        put(state, targetEntryKey(t.x, t.y), { order, ...(order === "losses" ? { houseId, houseName } : {}) }, now);
       }
     }
   };
@@ -77,7 +84,12 @@ export const launchFlagOrdersRow = (
 
 type FlushState = Pick<ClientState, "tiles" | "me" | "pendingMusterAttacks" | "launchFlagOrders" | "queuedTargetKeys" | "actionCurrent" | "deferredAttackByCommand" | "allies" | "activeTruces"> &
   Parameters<typeof advanceSupplyTradeWarning>[0] & Parameters<typeof ownTileSiegeAt>[0];
-type FlushDeps = { sendGameMessage: (payload: unknown) => boolean; pushFeed: (message: string, type?: "combat", severity?: "info" | "warn") => void };
+type FlushDeps = {
+  sendGameMessage: (payload: unknown) => boolean;
+  pushFeed: (message: string, type?: "combat", severity?: "info" | "warn") => void;
+  /** Offers the Orders panel for a raised flag that got no orders (client-flag-orders-prompt.ts). */
+  promptOrders?: ((x: number, y: number) => void) | undefined;
+};
 
 /** How often a flag waiting for its launch orders is checked (only while one is waiting). */
 export const LAUNCH_FLAG_ORDERS_CHECK_MS = 1_000;
@@ -112,10 +124,11 @@ export const bindLaunchFlagOrders = (
   deps: FlushDeps | undefined,
   now = Date.now()
 ): void => {
-  const entry = state.launchFlagOrders.get(targetEntryKey(target.x, target.y));
-  if (!entry) return;
+  const recorded = state.launchFlagOrders.get(targetEntryKey(target.x, target.y));
   state.launchFlagOrders.delete(targetEntryKey(target.x, target.y));
-  if (!flagKey || !deps || now - entry.setAt > LAUNCH_FLAG_ORDERS_TTL_MS) return;
+  // No row was shown: a new flag gets the "Give orders" prompt instead.
+  const entry: Omit<LaunchFlagOrdersEntry, "targets"> | undefined = recorded ?? (deps?.promptOrders ? { order: "stay", prompt: true, setAt: now } : undefined);
+  if (!entry || !flagKey || !deps || now - entry.setAt > LAUNCH_FLAG_ORDERS_TTL_MS) return;
   const existing = state.launchFlagOrders.get(flagEntryKey(flagKey));
   const targetKey = `${target.x},${target.y}`;
   if (existing && raising.joinsRaise) {
@@ -161,6 +174,10 @@ export const flushLaunchFlagOrders = (state: FlushState, deps: FlushDeps, now = 
     const [x, y] = flagKey.split(",").map(Number) as [number, number];
     if (entry.order !== "stay" && ownTileSiegeAt(state, x, y, now)) continue;
     state.launchFlagOrders.delete(key);
+    if (entry.order === "stay") {
+      if (entry.prompt) deps.promptOrders?.(x, y);
+      continue;
+    }
     const truced = state.activeTruces.some((t) => t.otherPlayerId === entry.houseId && t.endsAt > now);
     if (entry.order === "losses" && entry.houseId && (state.allies.includes(entry.houseId) || truced)) {
       deps.pushFeed(`Flag (${x}, ${y}) holds: ${entry.houseName ?? "that House"} is no longer an enemy`, "combat", "warn");

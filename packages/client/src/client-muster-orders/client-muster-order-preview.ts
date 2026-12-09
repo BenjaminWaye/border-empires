@@ -8,23 +8,22 @@
 //            the House with the most land in sight
 //   losses   the House's muster flags and active relay beacons in sight; none: its border tiles it digs into
 //
-// The rings come from the Orders sheet while it is open, from its confirm step (client-muster-order-confirm.ts,
-// the owner's ask: "a separate confirm order screen" showing the effect on the map) and for a few seconds
-// after the orders are sent, and from
-// a selected flag of yours that has orders (orderPreviewRingTiles). Both map renderers draw them through
-// the map guide rings (client-map-guide-ring-tiles.ts), so 2D and true 3D show the same tiles.
+// The marks come from the Orders panel while it is open (it previews as you pick, owner 2026-12-09), for
+// a few seconds after the orders are sent, and from a selected flag of yours that has orders
+// (orderPreviewMarks). Both map renderers draw them as order marks (client-muster-order-marks.ts).
 import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import type { MusterOrderId } from "./client-muster-orders-sheet.js";
 
-/** At most this many rings: the 3D ring overlay draws 32 markers in all, shared with the map guide. */
+/** At most this many target marks, nearest or most wanted first. */
 export const ORDER_PREVIEW_MAX_TILES = 12;
-/** How long the rings stay after Set orders. */
+/** How long the marks stay after Set orders. */
 export const ORDER_PREVIEW_AFTER_SET_MS = 8_000;
 
 export type OrderPreviewTile = { x: number; y: number };
-export type OrderPreview = { tiles: OrderPreviewTile[]; until?: number | undefined };
+/** `from` is the flag the marks belong to: the path runs from it to the first target. */
+export type OrderPreview = { from: OrderPreviewTile; tiles: OrderPreviewTile[]; until?: number | undefined };
 export type OrderPreviewState = Pick<ClientState, "me" | "tiles" | "allies" | "activeTruces">;
 
 const isInsurgent = (ownerId: string): boolean => ownerId.startsWith("barbarian");
@@ -47,7 +46,7 @@ const chebyshev = (a: OrderPreviewTile, b: OrderPreviewTile): number => {
 const digInRank = (state: OrderPreviewState, tile: Tile): number =>
   8 - neighbours(state, tile).filter((n) => n?.terrain === "LAND" && n.ownerId === tile.ownerId).length;
 
-/** What an order goes after, and one line saying so for the confirm bar (client-muster-order-confirm.ts). */
+/** What an order goes after, and one line saying so for the Orders panel. */
 export type OrderPreviewResult = { tiles: OrderPreviewTile[]; line: string };
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
@@ -86,13 +85,13 @@ export const orderPreview = (
   if (order === "hold") {
     const frontier = nearestFirst(border.filter((t) => t.ownershipState === "FRONTIER" || t.ownershipState === "BARBARIAN"));
     return result(frontier, frontier.length > 0
-      ? `Ringed: ${plural(frontier.length, "enemy frontier tile", "enemy frontier tiles")} it will retake. It never attacks settled land.`
+      ? `Marked: ${plural(frontier.length, "enemy frontier tile", "enemy frontier tiles")} it will retake. It never attacks settled land.`
       : `No enemy frontier next to your land now. The flag retakes any that creeps within ${HOLD_BORDER_RANGE_STEPS} steps.`);
   }
   if (order === "advance") {
     const near = nearestFirst(border);
     return result(near, near.length > 0
-      ? `Ringed: the nearest ${plural(Math.min(near.length, ORDER_PREVIEW_MAX_TILES), "hostile tile", "hostile tiles")} it attacks first.`
+      ? `Marked: the nearest ${plural(Math.min(near.length, ORDER_PREVIEW_MAX_TILES), "hostile tile", "hostile tiles")} it attacks first.`
       : "Nothing hostile touches your land in reach now. The flag crosses open land toward the nearest hostile it can see.");
   }
   if (order === "towns") {
@@ -102,7 +101,7 @@ export const orderPreview = (
     const houses = seen.filter((t) => !isInsurgent(t.ownerId!));
     const front = new Set(houses.filter(onBorder).map((t) => t.ownerId!));
     const towns = seen.filter((t) => t.town && (isInsurgent(t.ownerId!) || front.has(t.ownerId!)));
-    if (towns.length > 0) return result(nearestFirst(towns), `Ringed: ${plural(towns.length, "enemy town", "enemy towns")} in sight. It attacks only their Houses on the way.`);
+    if (towns.length > 0) return result(nearestFirst(towns), `Marked: ${plural(towns.length, "enemy town", "enemy towns")} in sight. It attacks only their Houses on the way.`);
     const most = (tiles: Tile[]): string | undefined => {
       const counts = new Map<string, number>();
       for (const t of tiles) counts.set(t.ownerId!, (counts.get(t.ownerId!) ?? 0) + 1);
@@ -112,18 +111,18 @@ export const orderPreview = (
     if (!dig) return result([], "No enemy town or House land in sight in reach. The flag holds until some comes into sight.");
     const digTiles = deepestFirst(border.filter((t) => t.ownerId === dig));
     return result(digTiles, digTiles.length > 0
-      ? `No town in sight. Ringed: where it digs into ${houseNameOf(dig)}'s land to find one.`
+      ? `No town in sight. Marked: where it digs into ${houseNameOf(dig)}'s land to find one.`
       : `No town in sight. The flag crosses open land toward ${houseNameOf(dig)}'s land, then digs in to find one.`);
   }
   if (!houseId) return result([], "Pick a House to inflict losses on.");
   const name = houseNameOf(houseId);
   const house = seen.filter((t) => t.ownerId === houseId);
   const keys = house.filter((t) => t.muster?.ownerId === houseId || (t.economicStructure?.type === "RELAY_BEACON" && t.economicStructure.status === "active"));
-  if (keys.length > 0) return result(nearestFirst(keys), `Ringed: ${keys.length} of ${name}'s flags and beacons in sight, hit first.`);
+  if (keys.length > 0) return result(nearestFirst(keys), `Marked: ${keys.length} of ${name}'s flags and beacons in sight, hit first.`);
   if (house.length === 0) return result([], `${name} has no land in sight in reach. The flag crosses open land toward it when it comes into sight.`);
   const digTiles = deepestFirst(house.filter(onBorder));
   return result(digTiles, digTiles.length > 0
-    ? `None of ${name}'s flags or beacons in sight. Ringed: where it digs into ${name}'s land to find them.`
+    ? `None of ${name}'s flags or beacons in sight. Marked: where it digs into ${name}'s land to find them.`
     : `${name}'s land doesn't touch yours here. The flag crosses open land toward it, then digs in.`);
 };
 
@@ -131,14 +130,18 @@ export const orderPreview = (
 export const orderPreviewTiles = (state: OrderPreviewState, x: number, y: number, order: MusterOrderId | undefined, houseId: string | undefined, nowMs = Date.now()): OrderPreviewTile[] =>
   orderPreview(state, x, y, order, houseId, undefined, nowMs).tiles;
 
-/** The sheet's preview: set while it is open, then kept ORDER_PREVIEW_AFTER_SET_MS after Set orders, cleared on Cancel. */
-export const setOrderPreview = (state: { orderPreview: OrderPreview | undefined }, tiles: OrderPreviewTile[], until?: number): void => {
-  state.orderPreview = tiles.length > 0 ? { tiles, until } : undefined;
+/** The panel's preview: set while it is open, then kept ORDER_PREVIEW_AFTER_SET_MS after Set orders, cleared on Cancel. */
+export const setOrderPreview = (state: { orderPreview: OrderPreview | undefined }, from: OrderPreviewTile, tiles: OrderPreviewTile[], until?: number): void => {
+  state.orderPreview = tiles.length > 0 ? { from, tiles, until } : undefined;
+};
+
+export const clearOrderPreview = (state: { orderPreview: OrderPreview | undefined }): void => {
+  state.orderPreview = undefined;
 };
 
 type SelectedFlagState = OrderPreviewState & Pick<ClientState, "selected" | "tilesRevision">;
 
-let selectedCache: { key: string; tiles: OrderPreviewTile[] } | undefined;
+let selectedCache: { key: string; marks: OrderPreview } | undefined;
 
 /** The order a flag is running, as the sheet names it; undefined for a flag that only stages or marches. */
 const runningOrder = (tile: Tile): MusterOrderId | undefined => {
@@ -149,21 +152,21 @@ const runningOrder = (tile: Tile): MusterOrderId | undefined => {
   return muster.focus === "TOWNS" ? "towns" : muster.focus === "LOSSES" ? "losses" : "advance";
 };
 
-/** Rings for a selected flag of yours that has orders, recomputed only when the selection, its orders or the tiles change. */
-const selectedFlagRings = (state: SelectedFlagState, nowMs: number): OrderPreviewTile[] => {
+/** Marks for a selected flag of yours that has orders, recomputed only when the selection, its orders or the tiles change. */
+const selectedFlagMarks = (state: SelectedFlagState, nowMs: number): OrderPreview | undefined => {
   const selected = state.selected;
   const tile = selected ? state.tiles.get(`${selected.x},${selected.y}`) : undefined;
   const order = tile && tile.muster?.ownerId === state.me ? runningOrder(tile) : undefined;
-  if (!tile || !order) return [];
+  if (!tile || !order) return undefined;
   const key = `${tile.x},${tile.y}|${order}|${tile.muster?.focusOwnerId ?? ""}|${state.tilesRevision}`;
-  if (selectedCache?.key !== key) selectedCache = { key, tiles: orderPreviewTiles(state, tile.x, tile.y, order, tile.muster?.focusOwnerId, nowMs) };
-  return selectedCache.tiles;
+  if (selectedCache?.key !== key) selectedCache = { key, marks: { from: { x: tile.x, y: tile.y }, tiles: orderPreviewTiles(state, tile.x, tile.y, order, tile.muster?.focusOwnerId, nowMs) } };
+  return selectedCache.marks;
 };
 
-/** The order rings to draw now: the sheet's preview while it lasts, else the selected flag's. */
-export const orderPreviewRingTiles = (state: Partial<SelectedFlagState> & { orderPreview?: OrderPreview | undefined }, wallNowMs: number): readonly OrderPreviewTile[] => {
+/** The order marks to draw now: the panel's preview while it lasts, else the selected flag's. */
+export const orderPreviewMarks = (state: Partial<SelectedFlagState> & { orderPreview?: OrderPreview | undefined }, wallNowMs: number): OrderPreview | undefined => {
   const preview = state.orderPreview;
-  if (preview && (preview.until === undefined || wallNowMs < preview.until)) return preview.tiles;
-  if (!state.tiles || !state.me || !state.allies || !state.activeTruces || state.tilesRevision === undefined) return [];
-  return selectedFlagRings(state as SelectedFlagState, wallNowMs);
+  if (preview && (preview.until === undefined || wallNowMs < preview.until)) return preview;
+  if (!state.tiles || !state.me || !state.allies || !state.activeTruces || state.tilesRevision === undefined) return undefined;
+  return selectedFlagMarks(state as SelectedFlagState, wallNowMs);
 };

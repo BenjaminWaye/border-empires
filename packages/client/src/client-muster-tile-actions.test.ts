@@ -4,7 +4,6 @@ import { buildMusterActions, musterStagedAndCap, dispatchMusterTileAction } from
 import { createInitialState } from "./client-state/client-state.js";
 import { musterCommitPresetAmount } from "./client-muster-commit-tab/client-muster-commit-tab.js";
 import type { MusterOrderChoiceMade, MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
-import type { MusterOrderConfirmOptions } from "./client-muster-orders/client-muster-order-confirm.js";
 import type { Tile } from "./client-types.js";
 
 const stubWindowStorage = (): Map<string, string> => {
@@ -181,20 +180,14 @@ describe("dispatchMusterTileAction muster_orders", () => {
     const sendGameMessage = vi.fn(() => true);
     const sheets: Array<{ onConfirm: () => void }> = [];
     const orders: MusterOrdersSheetOptions[] = [];
-    const confirms: MusterOrderConfirmOptions[] = [];
     const deps = {
       state, sendGameMessage, pushFeed: vi.fn(), renderHud: vi.fn(),
       showSupplyTradeSheet: (options: { onConfirm: () => void }) => { sheets.push(options); return true; },
-      showOrdersSheet: (options: MusterOrdersSheetOptions) => { orders.push(options); return true; },
-      showOrderConfirm: (options: MusterOrderConfirmOptions) => { confirms.push(options); return true; }
+      showOrdersSheet: (options: MusterOrdersSheetOptions) => { orders.push(options); return true; }
     };
-    // Picks an order on the sheet, then presses Confirm orders on the map step (Stay has no step).
-    const choose = (choice: MusterOrderChoiceMade): void => {
-      const before = confirms.length;
-      orders.at(-1)!.onConfirm(choice);
-      if (confirms.length > before) confirms.at(-1)!.onConfirm();
-    };
-    return { state, sendGameMessage, sheets, orders, confirms, choose, deps, flag };
+    // Picks an order on the panel and presses Set orders.
+    const choose = (choice: MusterOrderChoiceMade): void => orders.at(-1)!.onConfirm(choice);
+    return { state, sendGameMessage, sheets, orders, choose, deps, flag };
   };
 
   it("opens the Orders sheet on the flag's current mode", () => {
@@ -259,54 +252,51 @@ describe("dispatchMusterTileAction muster_orders", () => {
     expect(sendGameMessage).not.toHaveBeenCalled();
   });
 
-  it("sends nothing when the flag is lost while the confirm step is up", () => {
-    const { state, orders, confirms, deps, flag, sendGameMessage } = setup();
-    dispatchMusterTileAction("muster_orders", flag, deps);
-    orders[0]!.onConfirm({ order: "towns", commitManpower: MUSTER_ATTACK_COST, houseId: undefined, spendCap: 0 });
-    state.tiles.set("3,3", (({ muster: _gone, ...rest }) => rest)(flag));
-    confirms[0]!.onConfirm();
-    expect(sendGameMessage).not.toHaveBeenCalled();
-    // The dead flag's rings don't stay on the map.
-    expect(state.orderPreview?.tiles ?? []).toEqual([]);
-  });
-
-  // Owner feedback 2026-12-08: "I expected to see a preview of the orders effect on the map. It should
-  // probably be a separate confirm order screen."
-  it("shows the order's effect on the map in a confirm step before sending anything", () => {
-    const { state, orders, confirms, deps, flag, sendGameMessage } = setup();
+  it("clears the map marks when the flag is lost while the panel is open", () => {
+    const { state, orders, deps, flag, sendGameMessage } = setup();
     state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "FRONTIER" });
     dispatchMusterTileAction("muster_orders", flag, deps);
-    expect(orders[0]!.goLabel?.("towns")).toBe("Preview on map");
-    expect(orders[0]!.goLabel?.("stay")).toBe("Set orders");
+    orders[0]!.onPreview?.("advance", undefined);
+    state.tiles.set("3,3", (({ muster: _gone, ...rest }) => rest)(flag));
     orders[0]!.onConfirm({ order: "advance", commitManpower: MUSTER_ATTACK_COST, houseId: undefined, spendCap: 0 });
     expect(sendGameMessage).not.toHaveBeenCalled();
-    expect(confirms).toHaveLength(1);
-    expect(confirms[0]!.title).toBe("Clear nearby · flag (3, 3)");
-    expect(confirms[0]!.line).toMatch(/^Ringed: /);
-    expect(state.orderPreview?.tiles).toEqual([{ x: 4, y: 3 }]);
+    expect(state.orderPreview).toBeUndefined();
+  });
+
+  // Owner 2026-12-09, after "I expected to see a preview of the orders effect on the map": one panel that marks
+  // the order's targets on the map as you pick, instead of a separate confirm step.
+  it("brings the flag into view and marks the picked order's targets on the map as you pick", () => {
+    const { state, orders, deps, flag, sendGameMessage } = setup();
+    state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "FRONTIER" });
+    dispatchMusterTileAction("muster_orders", flag, deps);
     expect(state.camX).toBe(3);
-    confirms[0]!.onConfirm();
+    expect(state.camY).toBe(3);
+    expect(orders[0]!.onPreview?.("advance", undefined)).toMatch(/^Marked: /);
+    expect(state.orderPreview).toMatchObject({ from: { x: 3, y: 3 }, tiles: [{ x: 4, y: 3 }] });
+    expect(state.orderPreview?.until).toBeUndefined();
+    expect(sendGameMessage).not.toHaveBeenCalled();
+    orders[0]!.onPreview?.(undefined, undefined);
+    expect(state.orderPreview).toBeUndefined();
+  });
+
+  it("sends at once from Set orders, and keeps the marks a few seconds after", () => {
+    const { state, choose, deps, flag, sendGameMessage } = setup();
+    state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "FRONTIER" });
+    dispatchMusterTileAction("muster_orders", flag, deps);
+    choose({ order: "advance", commitManpower: MUSTER_ATTACK_COST, houseId: undefined, spendCap: 0 });
     expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER", mode: "ADVANCE" }));
     expect(state.orderPreview?.until).toBeGreaterThan(Date.now());
   });
 
-  it("Back reopens the sheet with the same picks, and sends nothing", () => {
-    const { state, orders, confirms, deps, flag, sendGameMessage } = setup();
+  it("marks nothing after Set orders when ending supply trades is declined", () => {
+    const { state, choose, sheets, deps, flag, sendGameMessage } = setup();
+    state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "FRONTIER" });
+    state.resourceTradeAgreements = [{ id: "t", proposerId: "rival", targetId: "me", proposerGives: { FOOD: 1 }, targetGives: {}, startedAt: 1, fulfilled: true }];
     dispatchMusterTileAction("muster_orders", flag, deps);
-    orders[0]!.onConfirm({ order: "losses", commitManpower: 120, houseId: "rival", spendCap: 50 });
-    confirms[0]!.onBack();
+    choose({ order: "advance", commitManpower: MUSTER_ATTACK_COST, houseId: undefined, spendCap: 0 });
+    expect(sheets).toHaveLength(1);
     expect(sendGameMessage).not.toHaveBeenCalled();
     expect(state.orderPreview).toBeUndefined();
-    expect(orders).toHaveLength(2);
-    expect(orders[1]).toMatchObject({ mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "rival", commitManpower: 120, spendCap: 50 });
-  });
-
-  it("sends Stay from the sheet: there is no effect to show", () => {
-    const { orders, confirms, deps, flag, sendGameMessage } = setup();
-    dispatchMusterTileAction("muster_orders", flag, deps);
-    orders[0]!.onConfirm({ order: "stay", commitManpower: MUSTER_ATTACK_COST, houseId: undefined, spendCap: 0 });
-    expect(confirms).toHaveLength(0);
-    expect(sendGameMessage).toHaveBeenCalled();
   });
 
   // 2026-11-26 playtest: "Hunt Planetary Defense" (a plain Advance on the server since the camps) attacked a human.

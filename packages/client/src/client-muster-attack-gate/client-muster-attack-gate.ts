@@ -1,4 +1,5 @@
 import { bindLaunchFlagOrders } from "../client-launch-attack-effort/client-launch-flag-orders.js";
+import { promptFlagOrders } from "../client-muster-orders/client-flag-orders-prompt-open.js";
 import { WORLD_HEIGHT, WORLD_WIDTH, musterFlagCap } from "@border-empires/shared";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
 import { MUSTER_FLAG_REQUEST_TIMEOUT_MS } from "../client-constants.js";
@@ -242,7 +243,10 @@ export const parkOrReuseMusterFlagForAttack = (
 ): void => {
   const { from, to, closest } = target;
   // Launch orders for a target that parks no new attack here are dropped, never left for a later attack.
-  const ordersDeps = deps.sendGameMessage ? { sendGameMessage: deps.sendGameMessage, pushFeed: deps.pushFeed } : undefined;
+  const sendGameMessage = deps.sendGameMessage;
+  const ordersDeps = sendGameMessage
+    ? { sendGameMessage, pushFeed: deps.pushFeed, promptOrders: (x: number, y: number) => promptFlagOrders(state, x, y, { sendGameMessage, pushFeed: deps.pushFeed, renderHud: deps.renderHud }) }
+    : undefined;
   if (state.pendingMusterAttacks.some((entry) => entry.targetX === to.x && entry.targetY === to.y)) return bindLaunchFlagOrders(state, to, undefined, NO_RAISE, ordersDeps);
   const nearbyOwned = findClosestOwnedMusterTile(state, from.x, from.y, to.x, to.y);
   // A spot the player picked in the Launch Attack sheet

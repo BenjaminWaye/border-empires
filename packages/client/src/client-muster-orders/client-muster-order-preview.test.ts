@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { WORLD_WIDTH } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import { mapGuideRingTiles } from "../client-house-charges/client-map-guide-ring-tiles.js";
-import { ORDER_PREVIEW_MAX_TILES, orderPreview, orderPreviewRingTiles, orderPreviewTiles, setOrderPreview, type OrderPreview } from "./client-muster-order-preview.js";
+import { ORDER_PREVIEW_MAX_TILES, orderPreview, orderPreviewMarks, orderPreviewTiles, setOrderPreview, type OrderPreview } from "./client-muster-order-preview.js";
+import { orderMarks, orderPathDots, type OrderMarksState } from "./client-muster-order-marks.js";
 
 // Your land is the column x = 50 (y 48..52) with the flag at (50,50). East, at x = 51, House "rival"
 // holds a one-tile-wide strip, except (51,50), which is the tip of a block of rival land (51..53, 49..51),
@@ -59,7 +61,7 @@ describe("orderPreviewTiles", () => {
 
   it("explains what is ringed, or why nothing is", () => {
     const named = (id: string): string => `House ${id}`;
-    expect(orderPreview(makeState(), 50, 50, "towns", undefined, named).line).toBe("No town in sight. Ringed: where it digs into House rival's land to find one.");
+    expect(orderPreview(makeState(), 50, 50, "towns", undefined, named).line).toBe("No town in sight. Marked: where it digs into House rival's land to find one.");
     expect(orderPreview(makeState(), 50, 50, "losses", "nobody", named).line).toMatch(/House nobody has no land in sight/);
     expect(orderPreview(makeState(), 50, 50, "stay", undefined).tiles).toEqual([]);
   });
@@ -85,19 +87,32 @@ describe("orderPreviewTiles", () => {
   });
 });
 
-describe("order preview rings", () => {
-  it("draws the sheet's preview through the map guide rings, until it runs out", () => {
-    const state = { ...makeState(), onboardingHighlightTiles: [], houseCharges: [], houseChargeFocusId: undefined } as unknown as Parameters<typeof mapGuideRingTiles>[0];
-    setOrderPreview(state as { orderPreview: OrderPreview | undefined }, [{ x: 51, y: 50 }], 2_000);
-    expect(keys(mapGuideRingTiles(state, 1_000))).toEqual(["51,50"]);
-    expect(mapGuideRingTiles(state, 3_000)).toEqual([]);
+describe("order marks", () => {
+  // Owner 2026-12-09: the targets read as the flag's own marks (red, with a path from the flag), not as the
+  // onboarding guide's gold rings, in both renderers (client-muster-order-marks.ts).
+  it("marks the panel's preview until it runs out, and keeps it out of the guide rings", () => {
+    const state = { ...makeState(), onboardingHighlightTiles: [], houseCharges: [], houseChargeFocusId: undefined } as unknown as Parameters<typeof mapGuideRingTiles>[0] & OrderMarksState;
+    setOrderPreview(state as { orderPreview: OrderPreview | undefined }, { x: 46, y: 50 }, [{ x: 51, y: 50 }], 2_000);
+    const marks = orderMarks(state, 1_000);
+    expect(keys(marks.targets)).toEqual(["51,50"]);
+    expect(marks.pathDots.length).toBeGreaterThan(3);
+    expect(marks.pathDots.every((dot) => dot.y === 50 && dot.x > 46 && dot.x < 51)).toBe(true);
+    expect(mapGuideRingTiles(state, 1_000)).toEqual([]);
+    expect(orderMarks(state, 3_000).targets).toEqual([]);
   });
 
-  it("rings what a selected flag of yours is going after", () => {
+  it("runs the path the short way round the world edge", () => {
+    const dots = orderPathDots({ x: WORLD_WIDTH - 2, y: 10 }, { x: 2, y: 10 });
+    expect(dots.length).toBeGreaterThan(0);
+    expect(dots.every((dot) => dot.x > WORLD_WIDTH - 2 || dot.x < 2)).toBe(true);
+  });
+
+  it("marks what a selected flag of yours is going after", () => {
     const state = makeState();
     state.tiles.set("50,50", tile(50, 50, { ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 50, mode: "HOLD", focus: "BORDER", updatedAt: 0 } }));
-    expect(orderPreviewRingTiles(state, 0)).toEqual([]);
+    expect(orderPreviewMarks(state, 0)).toBeUndefined();
     state.selected = { x: 50, y: 50 };
-    expect(keys(orderPreviewRingTiles(state, 0)).sort()).toEqual(["49,50", "51,48", "51,52"]);
+    expect(keys(orderPreviewMarks(state, 0)!.tiles).sort()).toEqual(["49,50", "51,48", "51,52"]);
+    expect(orderPreviewMarks(state, 0)!.from).toEqual({ x: 50, y: 50 });
   });
 });

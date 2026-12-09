@@ -66,12 +66,44 @@ describe("Launch Attack: orders for the new flag", () => {
     expect(orderLabels()).not.toContain("Inflict losses");
   });
 
-  it("records nothing for Stay, so the flag only stages, as before", () => {
+  it("sends nothing for Stay, so the flag only stages, as before, and doesn't prompt for orders", () => {
     const { state, launch, queueSpecificTargets } = setup();
     launch();
     go();
     expect(queueSpecificTargets).toHaveBeenCalled();
+    const deps = { ...flushDeps(), promptOrders: vi.fn() };
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", RAISE, deps);
+    raiseFlag(state, "16,10");
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.sendGameMessage).not.toHaveBeenCalled();
+    expect(deps.promptOrders).not.toHaveBeenCalled();
     expect(state.launchFlagOrders.size).toBe(0);
+  });
+
+  // Owner 2026-12-09: a plain launch (no sheet, so no "Then the flag" row) raised a flag with no way to give
+  // it orders there and then.
+  it("offers Give orders for a flag a launch raised without asking, once its attack has gone out", () => {
+    const { state } = setup();
+    const deps = { ...flushDeps(), promptOrders: vi.fn() };
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", RAISE, deps);
+    state.pendingMusterAttacks.push({ targetX: 17, targetY: 10, fromX: 16, fromY: 10, musterTileKey: "16,10", queuedAt: Date.now() });
+    raiseFlag(state, "16,10");
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.promptOrders).not.toHaveBeenCalled();
+    state.pendingMusterAttacks.length = 0;
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.promptOrders).toHaveBeenCalledWith(16, 10);
+    expect(deps.sendGameMessage).not.toHaveBeenCalled();
+    expect(state.launchFlagOrders.size).toBe(0);
+  });
+
+  it("doesn't prompt for a flag the launch only reused", () => {
+    const { state } = setup();
+    const deps = { ...flushDeps(), promptOrders: vi.fn() };
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", { raisingNew: false, joinsRaise: false }, deps);
+    raiseFlag(state, "16,10");
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.promptOrders).not.toHaveBeenCalled();
   });
 
   const flushDeps = () => ({ sendGameMessage: vi.fn(() => true), pushFeed: vi.fn() });

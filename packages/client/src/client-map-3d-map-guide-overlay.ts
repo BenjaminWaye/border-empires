@@ -15,10 +15,12 @@ import {
 } from "./client-house-charges/client-map-guide-overlays-2d.js";
 import { createOnboardingChecklistHighlightOverlay, type OnboardingChecklistHighlightTile } from "./client-map-3d-onboarding-checklist-highlight.js";
 import { RENDER_ORDER } from "./client-map-3d-render-order.js";
-import { mapGuideRingTiles, type OrderRingState } from "./client-house-charges/client-map-guide-ring-tiles.js";
+import { mapGuideRingTiles } from "./client-house-charges/client-map-guide-ring-tiles.js";
+import { ORDER_PATH_DOT_RADIUS, ORDER_TARGET_COLOR, ORDER_TARGET_RADIUS, ORDER_TARGET_SHADOW_RADIUS, orderMarks, type OrderMarksState } from "./client-muster-orders/client-muster-order-marks.js";
+import { ORDER_PREVIEW_MAX_TILES } from "./client-muster-orders/client-muster-order-preview.js";
 import type { ClientState } from "./client-state/client-state.js";
 
-// True-3D map guidance, the counterpart of the 2D client-map-guide-overlays-2d.ts:
+// True-3D map guidance, the counterpart of the 2D client-map-guide-overlays-2d.ts: a flag's order marks,
 // the onboarding guide's ring markers plus a focused House Charge's and a clicked scout find's markers
 // (one ring overlay, client-map-3d-onboarding-checklist-highlight.ts), the
 // charge's dotted rough circles and link (client-house-charges-search-guide.ts)
@@ -57,10 +59,10 @@ const flat = <T extends BufferGeometry>(geometry: T): T => {
 };
 
 /** Dots sit at fractional positions with the nearest tile's height, so they skip the depth test rather than sink into hills between tiles. */
-const createDotMesh = (radius: number, color: string, name: string): InstancedMesh => {
+const createDotMesh = (radius: number, color: string, name: string, opacity = 0.92): InstancedMesh => {
   const geometry = new CircleGeometry(radius, 10);
   geometry.rotateX(-Math.PI * 0.5);
-  const mesh = new InstancedMesh(geometry, new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity: 0.92, depthWrite: false, depthTest: false }), MAX_GUIDE_DOTS);
+  const mesh = new InstancedMesh(geometry, new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity, depthWrite: false, depthTest: false }), MAX_GUIDE_DOTS);
   mesh.name = name;
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.count = 0;
@@ -75,7 +77,7 @@ const disposeDotMesh = (mesh: InstancedMesh): void => {
 };
 
 export type MapGuideScenePoint = OnboardingChecklistHighlightTile;
-export type MapGuideState = Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">> & OrderRingState;
+export type MapGuideState = Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">> & OrderMarksState;
 
 export type MapGuideOverlay = {
   /**
@@ -116,7 +118,15 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
   const outlineMesh = createTintMesh(outlineGeometry, outlineMaterial, "house-charge-area-outline", RENDER_ORDER.houseChargeAreaOutline, outlineCapacity);
   const ringDots = createDotMesh(CHARGE_RING_DOT_RADIUS, "#f0cf82", "house-charge-search-ring");
   const linkDots = createDotMesh(CHARGE_LINK_DOT_RADIUS, "#fff4d6", "house-charge-search-link");
-  scene.add(shadow, garrisoned, open, unowned, plain, outlineMesh, ringDots, linkDots);
+  // A flag's order targets (client-muster-order-marks.ts): red diamonds on dark ones, and the path from the flag.
+  const orderShadowGeometry = flat(new CircleGeometry(ORDER_TARGET_SHADOW_RADIUS, 4));
+  const orderTargetGeometry = flat(new CircleGeometry(ORDER_TARGET_RADIUS, 4));
+  const orderShadowMaterial = markerMaterial("#120e08", 0.6);
+  const orderTargetMaterial = markerMaterial(ORDER_TARGET_COLOR, 1);
+  const orderShadow = createTintMesh(orderShadowGeometry, orderShadowMaterial, "order-target-shadow", RENDER_ORDER.houseChargeAreaMarker, ORDER_PREVIEW_MAX_TILES);
+  const orderTarget = createTintMesh(orderTargetGeometry, orderTargetMaterial, "order-target", RENDER_ORDER.houseChargeAreaMarker + 0.01, ORDER_PREVIEW_MAX_TILES);
+  const orderPath = createDotMesh(ORDER_PATH_DOT_RADIUS, "#ffbeaa", "order-path", 0.9);
+  scene.add(shadow, garrisoned, open, unowned, plain, outlineMesh, ringDots, linkDots, orderShadow, orderTarget, orderPath);
   const meshByStyle: Record<ChargeTintStyle, InstancedMesh> = { plain, garrisoned, ownOpen: open, unowned };
   const matrix = new Matrix4();
   const rotation = new Matrix4();
@@ -149,6 +159,21 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
       const guide = houseChargeSearchGuide(state, WORLD_WIDTH, WORLD_HEIGHT);
       placeDots(ringDots, guide.ringDots, toScene);
       placeDots(linkDots, guide.linkDots, toScene);
+      const marks = orderMarks(state, Date.now());
+      placeDots(orderPath, marks.pathDots, toScene);
+      const targets = Math.min(marks.targets.length, ORDER_PREVIEW_MAX_TILES);
+      for (let index = 0; index < targets; index += 1) {
+        const point = toScene(marks.targets[index]!.x, marks.targets[index]!.y);
+        matrix.makeTranslation(point.sceneX, point.surfaceY + 0.02, point.sceneZ);
+        orderShadow.setMatrixAt(index, matrix);
+        orderTarget.setMatrixAt(index, matrix);
+      }
+      orderShadow.count = targets;
+      orderTarget.count = targets;
+      if (targets > 0) {
+        orderShadow.instanceMatrix.needsUpdate = true;
+        orderTarget.instanceMatrix.needsUpdate = true;
+      }
       const ringTiles = mapGuideRingTiles(state, Date.now());
       rings.sync(ringTiles.map((tile) => toScene(tile.x, tile.y)), nowMs);
       const counts: Record<ChargeTintStyle, number> = { garrisoned: 0, ownOpen: 0, unowned: 0, plain: 0 };
@@ -201,13 +226,14 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
     },
     dispose: () => {
       rings.dispose();
-      scene.remove(shadow, garrisoned, open, unowned, plain, outlineMesh, ringDots, linkDots);
+      scene.remove(shadow, garrisoned, open, unowned, plain, outlineMesh, ringDots, linkDots, orderShadow, orderTarget, orderPath);
       disposeDotMesh(ringDots);
       disposeDotMesh(linkDots);
+      disposeDotMesh(orderPath);
       // InstancedMesh.dispose frees each mesh's instance buffers; the outline alone holds 16k matrices.
-      for (const mesh of [shadow, garrisoned, open, unowned, plain, outlineMesh]) mesh.dispose();
-      for (const disposable of [geometry, shadowGeometry, garrisonedGeometry, openGeometry, unownedGeometry, outlineGeometry]) disposable.dispose();
-      for (const material of [outlineMaterial, shadowMaterial, garrisonedMaterial, openMaterial, unownedMaterial, plainMaterial]) material.dispose();
+      for (const mesh of [shadow, garrisoned, open, unowned, plain, outlineMesh, orderShadow, orderTarget]) mesh.dispose();
+      for (const disposable of [geometry, shadowGeometry, garrisonedGeometry, openGeometry, unownedGeometry, outlineGeometry, orderShadowGeometry, orderTargetGeometry]) disposable.dispose();
+      for (const material of [outlineMaterial, shadowMaterial, garrisonedMaterial, openMaterial, unownedMaterial, plainMaterial, orderShadowMaterial, orderTargetMaterial]) material.dispose();
     }
   };
 };
