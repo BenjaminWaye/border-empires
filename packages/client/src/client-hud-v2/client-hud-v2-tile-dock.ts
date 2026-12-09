@@ -62,6 +62,8 @@ type DockState = {
   buildCategory: BuildingCategory | undefined;
   /** `seq` of the last AFC arm tap honoured, so each new arm tap reopens Modules once. */
   lastArmSeq: number | undefined;
+  /** The selected tile whose Flag menu was opened for you, so it opens once per selection. */
+  flagOpenedKey?: string | undefined;
 };
 
 let dock: DockState | undefined;
@@ -344,6 +346,13 @@ export const dockTileActionMenuForHudV2 = (state: ClientState, view: TileMenuVie
     dock.panel = undefined;
     dock.buildSelection = undefined;
     dock.buildCategory = undefined;
+    dock.flagOpenedKey = undefined;
+  }
+  // Selecting your own flag opens its menu (Attack, Orders, Disband) straight away: it is why you tapped it.
+  // Once per selection, so closing it stays closed across repaints (playtest 2026-12-09).
+  if (key && dock.flagOpenedKey !== key && selectBarButtons(view).some((b) => b.kind === "panel" && b.panel === "flag" && b.primary)) {
+    dock.panel = "flag";
+    dock.flagOpenedKey = key;
   }
   // A tap on an own AFC's arm tile opens straight onto Modules, spotlighting that arm's module.
   const arm = state.tileActionMenu.afcArmFocus;

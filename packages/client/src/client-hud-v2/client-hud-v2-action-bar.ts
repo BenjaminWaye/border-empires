@@ -126,6 +126,9 @@ const hasModuleToCallDown = (view: Pick<BarView, "modules">): boolean => view.mo
 /** The scout drone's AFC rows: the main action only when the AFC has nothing to upgrade or call down. */
 const SCOUT_AFC_IDS: ReadonlyArray<TileActionDef["id"]> = ["afc_scout_drone", "recall_scout"];
 
+/** Attack-type actions and a waypoint's Cancel: these keep gold even on your own flag's tile. */
+const isUrgentPrimary = (a: TileActionDef): boolean => PRIMARY_ORDER.includes(a.id) || a.id === "cancel_waypoint" || isAttackEnRouteRow(a);
+
 /** Your own flag's controls (flagMenu): one Flag button opens them, instead of a button each on the bar. */
 export const flagMenuActions = (view: Pick<BarView, "actions">): TileActionDef[] => view.actions.filter((a) => a.flagMenu);
 
@@ -137,7 +140,12 @@ export const selectBarButtons = (view: BarView): BarButton[] => {
   const candidate = afcReady ? undefined : primaryAction(view);
   // A module to call down outranks only the scout drone; an urgent action (e.g. Launch Attack) keeps gold.
   const modulesReady = !afcReady && isOwnAfc(view) && hasModuleToCallDown(view) && (!candidate || SCOUT_AFC_IDS.includes(candidate.id));
-  const primary = modulesReady ? undefined : candidate;
+  // On your own flag, the flag outranks the fallback suggestions (Relay Beacon, Garrison, a resource
+  // improvement): only an attack-type action or a waypoint's Cancel keeps gold over it. The suggestion
+  // stays on the bar, plain (playtest 2026-12-09: a gold Build Relay Beacon hid how to disband the flag).
+  const flagLeads = flagActions.length > 0 && !afcReady && !modulesReady && (!candidate || !isUrgentPrimary(candidate));
+  const displaced = flagLeads ? candidate : undefined;
+  const primary = modulesReady || flagLeads ? undefined : candidate;
   // On your own AFC, a ready AFC upgrade leads in gold, then a module to call down; with neither,
   // Send scout drone does (PRIMARY_ORDER), unless an urgent action (e.g. Launch Attack) applies.
   // AFC upgrades and Modules always stay on the bar instead of hiding in the minor row under Build ▸.
@@ -150,10 +158,12 @@ export const selectBarButtons = (view: BarView): BarButton[] => {
   if (restingScout) buttons.push({ kind: "action", action: restingScout, primary: false });
   if (primary) buttons.push({ kind: "action", action: primary, primary: true });
   // The flag is usually why the tile was tapped: its button leads in gold unless something more urgent does.
-  if (flagActions.length > 0) buttons.push({ kind: "panel", panel: "flag", label: "Flag", primary: !primary && !afcReady && !modulesReady, note: flagOrder });
+  if (flagActions.length > 0) buttons.push({ kind: "panel", panel: "flag", label: "Flag", primary: flagLeads, note: flagOrder });
+  if (displaced) buttons.push({ kind: "action", action: displaced, primary: false });
   if (isOwnAfc(view) && (primary || modulesReady)) buttons.push({ kind: "afc", primary: false });
   if (!modulesReady && modules) buttons.push(modules);
-  let secondary = 0;
+  // The displaced suggestion takes one of the two other slots, so the bar doesn't grow.
+  let secondary = displaced ? 1 : 0;
   // Launch Attack on a truced House stays on the bar, not gold, with "Breaks truce" on it; pressing it asks first.
   const truceAttack = view.actions.find((a) => a.breaksTruce && !a.disabled && a !== primary);
   if (truceAttack) {

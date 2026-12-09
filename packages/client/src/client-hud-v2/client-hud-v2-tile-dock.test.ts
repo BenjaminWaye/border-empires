@@ -156,4 +156,42 @@ describe("docked tile panel", () => {
     dockTileActionMenuForHudV2(state, afcView, deps, () => undefined);
     expect(side().hidden).toBe(false);
   });
+
+  // Regression (2026-12-09 playtest): tapping your flag showed only a Flag ▸ button, so Disband Flag
+  // was two steps deep and the player couldn't see how to clear it.
+  it("opens the Flag menu when your flag is selected, once per selection", async () => {
+    vi.resetModules();
+    const { dockTileActionMenuForHudV2 } = await import("./client-hud-v2-tile-dock.js");
+    document.body.innerHTML = `<div id="tile-action-menu"></div><section id="hud-v2-tile" hidden></section><aside id="hud-v2-build" hidden></aside>`;
+    const state = createInitialState();
+    state.me = "me";
+    state.tileActionMenu.mode = "single";
+    state.tileActionMenu.currentTileKey = "4,4";
+    const deps: TileDockDeps = {
+      tileActionMenuEl: document.getElementById("tile-action-menu") as HTMLElement,
+      handleTileAction: () => undefined,
+      hideTileActionMenu: () => undefined,
+      renderHud: () => undefined
+    };
+    const flagView = {
+      ...view("Sand Hills (4, 4)"),
+      actions: [
+        { id: "muster_orders", label: "Orders", cost: "Stay", flagMenu: true },
+        { id: "muster_clear", label: "Disband Flag", cost: "Returns 600 MP", flagMenu: true },
+        { id: "build_relay_beacon_frontier", label: "Build Relay Beacon" }
+      ]
+    } as unknown as TileMenuView;
+    const bar = (): HTMLElement => document.getElementById("hud-v2-tile")!;
+    dockTileActionMenuForHudV2(state, flagView, deps, () => undefined);
+    expect(bar().querySelector('.hud-v2-flag-menu [data-hud-v2-action="muster_clear"]')).not.toBeNull();
+    bar().querySelector<HTMLButtonElement>('.hud-v2-act-primary[data-hud-v2-panel="flag"]')!.click();
+    expect(bar().querySelector(".hud-v2-flag-menu")).toBeNull();
+    dockTileActionMenuForHudV2(state, flagView, deps, () => undefined); // a repaint keeps it closed
+    expect(bar().querySelector(".hud-v2-flag-menu")).toBeNull();
+    state.tileActionMenu.currentTileKey = "9,9";
+    dockTileActionMenuForHudV2(state, view("Plains (9, 9)"), deps, () => undefined);
+    state.tileActionMenu.currentTileKey = "4,4";
+    dockTileActionMenuForHudV2(state, flagView, deps, () => undefined); // selected again: opens again
+    expect(bar().querySelector(".hud-v2-flag-menu")).not.toBeNull();
+  });
 });

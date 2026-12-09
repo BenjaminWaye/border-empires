@@ -52,6 +52,15 @@ describe("action bar on your own muster flag", () => {
     expect(buttons[1]).toMatchObject({ kind: "panel", panel: "flag", primary: false });
   });
 
+  // Regression (2026-12-09 playtest): on a frontier flag, a gold Build Relay Beacon took the main slot,
+  // so the Flag button (and Disband Flag inside it) read as a side option and clearing the flag was hard to find.
+  it("keeps gold on Flag over a fallback suggestion, which stays on the bar", () => {
+    const beacon: TileActionDef = { id: "build_relay_beacon_frontier", label: "Build Relay Beacon" };
+    const buttons = selectBarButtons(flagTile({ actions: [...flagTile().actions, beacon] }));
+    expect(buttons[0]).toMatchObject({ kind: "panel", panel: "flag", primary: true });
+    expect(buttons[1]).toEqual({ kind: "action", action: beacon, primary: false });
+  });
+
   it("shows no Flag button on a tile without your flag", () => {
     const view = flagTile({ actions: [{ id: "muster_hold", label: "Stage Muster" }] });
     expect(selectBarButtons(view).some((b) => b.kind === "panel" && b.panel === "flag")).toBe(false);
