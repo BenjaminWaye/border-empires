@@ -5,6 +5,7 @@ import { townPopulationMultiplier } from "@border-empires/game-domain";
 import type { ClientState } from "../client-state/client-state.js";
 import { garrisonTownPlotsAction } from "../client-town-ring-garrison/client-town-plot-garrison.js";
 import type { Tile, TileActionDef } from "../client-types.js";
+import { nextTierBiotaShortfall, nextTierUnrulyWarning } from "../client-town-biota/client-town-biota-forecast.js";
 import { freeSlotsOf, resourceSlotReasonText } from "./client-resource-slot-reason.js";
 import { tileActionAvailability } from "./client-tile-action-logic.js";
 
@@ -23,7 +24,8 @@ const townGrowthUpgradeBonusDetail = (targetTier: "CITY" | "GREAT_CITY" | "METRO
 
 export const townGrowthActionForUpgrade = (
   state: ClientState,
-  upgrade: TownGrowthUpgradeView | undefined
+  upgrade: TownGrowthUpgradeView | undefined,
+  tileKey?: string
 ): TileActionDef | undefined => {
   if (!upgrade?.available) return undefined;
   // §5.4/user decision: gold + 1 free FOOD slot (the upgrade permanently
@@ -54,11 +56,16 @@ export const townGrowthActionForUpgrade = (
     upgrade.targetTier === "TOWN"
       ? "Unlocks town-tier growth and upkeep."
       : townGrowthUpgradeBonusDetail(upgrade.targetTier);
+  // Shown before paying, enabled or not: a City upgraded without the biota for its next tier turned Unruly (Playtest Run 6).
+  const warning = tileKey
+    ? nextTierUnrulyWarning(nextTierBiotaShortfall(tileKey, upgrade.targetTier, state.manpowerBreakdown.biotaTowns, state.resourceSlots.bonusSupply?.supply.LUXURY_BIOTA ?? 0))
+    : undefined;
   const missingReason = !hasGold ? `Need ${upgrade.goldCost} coin` : resourceSlotReasonText("FOOD", 1, freeFood);
   return {
     id,
     label,
     ...(enabled ? { detail } : {}),
+    ...(warning ? { warning } : {}),
     ...tileActionAvailability(enabled, missingReason, `${upgrade.goldCost} coin + 1 FOOD slot`)
   };
 };
@@ -66,7 +73,7 @@ export const townGrowthActionForUpgrade = (
 /** A town tile's growth upgrade (when available) and its "Garrison N plots" (when any plot is left to garrison). */
 export const townGrowthAndPlotActions = (state: ClientState, tile: Tile): TileActionDef[] => {
   const growth = tile.town?.populationTier && typeof tile.town.population === "number"
-    ? townGrowthActionForUpgrade(state, nextTownGrowthUpgrade(tile.town.populationTier, tile.town.population))
+    ? townGrowthActionForUpgrade(state, nextTownGrowthUpgrade(tile.town.populationTier, tile.town.population), `${tile.x},${tile.y}`)
     : undefined;
   const plots = garrisonTownPlotsAction(state, tile);
   return [...(plots ? [plots] : []), ...(growth ? [growth] : [])];

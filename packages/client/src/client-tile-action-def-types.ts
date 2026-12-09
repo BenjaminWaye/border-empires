@@ -127,6 +127,8 @@ export type TileActionDef = {
   loading?: boolean;
   disabled?: boolean;
   disabledReason?: string;
+  /** A consequence of pressing it the player should see first, shown whether or not it is enabled (e.g. a town upgrade that will leave it Unruly). */
+  warning?: string;
   /** A tech-locked row: the tech to open in the Manifest when the player taps "View Manifest". */
   techLinkId?: string;
   targetKey?: string;
