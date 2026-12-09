@@ -9,10 +9,13 @@ import type { Tile } from "../client-types.js";
 
 const SLOT_RESOURCE_NAME: Record<SlotResource, string> = { FOOD: "Food", TITANIUM: "Titanium", CRYSTAL: "Crystal", UMBRITE: "Umbrite" };
 
-/** "Food", "Titanium / Crystal": the upkeep the building is short of. */
-export const dormancyNeeds = (resources: readonly SlotResource[]): string => resources.map((r) => SLOT_RESOURCE_NAME[r]).join(" / ");
+/**
+ * "a Food slot", "a Titanium / Crystal slot": the free upkeep slot the building is short of. A slot, not the
+ * stockpile: "needs Food" read as a shortage of stored Food, when the fix is another Farm or Fish tile.
+ */
+export const dormancyNeeds = (resources: readonly SlotResource[]): string => `a ${resources.map((r) => SLOT_RESOURCE_NAME[r]).join(" / ")} slot`;
 
-/** "Needs Food", "Needs Titanium / Crystal". */
+/** "Needs a Food slot", "Needs a Titanium / Crystal slot". */
 export const dormancyReason = (resources: readonly SlotResource[]): string => `Needs ${dormancyNeeds(resources)}`;
 
 export type TownDormantRow = { key: string; name: string; reason: string };

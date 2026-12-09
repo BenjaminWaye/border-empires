@@ -7,6 +7,6 @@ export const ACCEPTED_ORDERS_ENTRY: Omit<ClientChangelogEntry, "createdAt"> = {
   changes: [
     "Once the server accepts it, the tile says \"Attack sent\", \"Expanding\", \"Flag raised\" or \"Flag disbanded\"",
     "A docked AFC Module, the Colonial Charter's free Incubation Engines and your first Umbrite get a marker on the map",
-    "A dormant building says what it needs (\"Needs Food\") on its tile and in a Dormant list on its town's screen"
+    "A dormant building says what it needs (\"Needs a Food slot\") on its tile and in a Dormant list on its town's screen"
   ]
 };

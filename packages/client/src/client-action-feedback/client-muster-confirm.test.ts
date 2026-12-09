@@ -49,6 +49,14 @@ describe("flag order confirmation", () => {
     expect(labels()).toEqual(["Flag sent home@4,5"]);
   });
 
+  it("never says \"Flag disbanded\" for a flag lost when the tile was captured", () => {
+    expectMusterConfirmation("4,5", "clear", tile({ muster: flag("p1") }), "p1", 0);
+    confirmMusterOrdersFromTiles(["4,5"], () => tile({ ownerId: "enemy" }), "p1", 10);
+    // Even if the tile comes back later without the flag, the stale order is gone.
+    confirmMusterOrdersFromTiles(["4,5"], () => tile(), "p1", 20);
+    expect(labels()).toEqual([]);
+  });
+
   it("says \"Flag raised\" when a new flag shows up, once", () => {
     expectMusterConfirmation("4,5", "raise", tile(), "p1", 0);
     confirmMusterOrdersFromTiles(["4,5"], () => tile(), "p1", 10);

@@ -18,7 +18,7 @@ describe("dormant structures in the HUD", () => {
   it("tile strip calls a slot-short Fort dormant with no defense bonus", () => {
     const fortTile = { x: 5, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", fort: { ownerId: "me", status: "active" } } as Tile;
     const facts = tileFactsFor(fortTile, { overviewLines: [] }, "me", Date.now(), titaniumShort);
-    expect(facts).toContainEqual({ label: "State", value: "Dormant · needs Titanium", tone: "warn" });
+    expect(facts).toContainEqual({ label: "State", value: "Dormant · needs a Titanium slot", tone: "warn" });
     expect(facts).toContainEqual({ label: "Gives", value: "No Defense bonus", tone: "warn" });
     expect(facts.some((f) => f.value === "Active")).toBe(false);
     // Not dormant: unchanged.
@@ -31,7 +31,7 @@ describe("dormant structures in the HUD", () => {
     const { build } = townScreenRegions({ town: fortTown, focus: fortTown, townView: view(), focusView: view(), townIndex: 0, townCount: 1, buildSelection: undefined, category: undefined, dormantResourcesFor: titaniumShort });
     expect(build).toContain("Built here");
     expect(build).toContain('<span class="v2t-structure-k">Building</span><span class="v2t-structure-v">Fort</span>');
-    expect(build).toContain("Dormant · needs Titanium");
+    expect(build).toContain("Dormant · needs a Titanium slot");
     expect(build).toContain("No Defense bonus");
   });
 
@@ -41,7 +41,7 @@ describe("dormant structures in the HUD", () => {
     const shared = { ...fortTown, economicStructure: { ownerId: "me", type: "RELAY_BEACON", status: "active" } } as Tile;
     const { build } = townScreenRegions({ town: shared, focus: shared, townView: view(), focusView: view(), townIndex: 0, townCount: 1, buildSelection: undefined, category: undefined, dormantResourcesFor: titaniumShort });
     expect(build).toContain('<span class="v2t-structure-v">Fort</span>');
-    expect(build).toContain("Dormant · needs Titanium");
+    expect(build).toContain("Dormant · needs a Titanium slot");
     // Not dormant: both structures are still described, the economic structure first.
     const healthy = townScreenRegions({ town: shared, focus: shared, townView: view(), focusView: view(), townIndex: 0, townCount: 1, buildSelection: undefined, category: undefined, dormantResourcesFor: () => undefined }).build;
     expect(healthy).toContain('<span class="v2t-structure-v">Fort</span>');

@@ -10,14 +10,14 @@ import { ACCEPTED_ACTION_LABELS } from "./client-accepted-action-labels.js";
 /** How long a sent flag order waits for the server's tile update before it is forgotten. */
 export const MUSTER_CONFIRM_WAIT_MS = 60_000;
 
-type PendingMuster = { kind: "raise" | "clear"; label: string; until: number };
+type PendingMuster = { kind: "raise" | "clear"; label: string; until: number; ownerId: string | undefined };
 const pending = new Map<string, PendingMuster>();
 
 /** Remembers a flag order the player just sent; `tile` is the tile as it was when sent. */
 export const expectMusterConfirmation = (tileKey: string, kind: "raise" | "clear", tile: Tile, me: string, nowMs = Date.now()): void => {
   const allyFlag = kind === "clear" && tile.muster !== undefined && tile.muster.ownerId !== me;
   const label = kind === "raise" ? ACCEPTED_ACTION_LABELS.SET_MUSTER : allyFlag ? ACCEPTED_ACTION_LABELS.CLEAR_ALLY_MUSTER : ACCEPTED_ACTION_LABELS.CLEAR_MUSTER;
-  pending.set(tileKey, { kind, label, until: nowMs + MUSTER_CONFIRM_WAIT_MS });
+  pending.set(tileKey, { kind, label, until: nowMs + MUSTER_CONFIRM_WAIT_MS, ownerId: tile.ownerId });
 };
 
 /** After a tile update: confirms each pending flag order whose tile now shows it done. */
@@ -28,6 +28,11 @@ export const confirmMusterOrdersFromTiles = (tileKeys: Iterable<string>, tileAt:
     if (!order) continue;
     const tile = tileAt(key);
     if (!tile) continue;
+    // The tile changed hands: a flag lost in a capture was not disbanded (the order may have been refused).
+    if (tile.ownerId !== order.ownerId) {
+      pending.delete(key);
+      continue;
+    }
     const done = order.kind === "raise" ? tile.muster?.ownerId === me : !tile.muster;
     if (!done || order.until < nowMs) continue;
     pending.delete(key);
