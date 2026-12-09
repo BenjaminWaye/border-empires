@@ -61,8 +61,9 @@ describe("silent waypoint capture flow", () => {
     // The rewrite at ACTION_ACCEPTED has to read the prior silent flag
     // before stomping state.capture, then hand it back to buildCaptureState
     // (which only emits `silent` when truthy — see client-siege-tracking.ts).
-    expect(source).toContain("const wasSilent = Boolean(state.capture?.silent && state.capture.target.x === target.x && state.capture.target.y === target.y);");
-    expect(source).toMatch(/silent: wasSilent \|\| isMusterAdvance/);
+    // acceptedFrontierSilence's own behaviour: client-accepted-action-labels.test.ts.
+    expect(source).toContain("const { silent, fromMusterAdvance } = acceptedFrontierSilence(state.capture, target, msg.commandId);");
+    expect(source).toMatch(/actionType: msg\.actionType, silent, fromMusterAdvance\n/);
   });
 
   it("COMBAT_START-late capture rewrite preserves the silent flag", () => {
