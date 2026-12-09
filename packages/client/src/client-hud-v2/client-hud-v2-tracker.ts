@@ -74,6 +74,12 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) march stopped`, sub: `No land route to (${flag.marchStopped.x}, ${flag.marchStopped.y})`, ...at });
       continue;
     }
+    // Done with its orders but still drawing from the pool: it needs new orders or Clear.
+    if (flag.mode === "HOLD" && flag.awaitingOrders) {
+      const took = flag.awaitingOrders.x !== undefined && flag.awaitingOrders.y !== undefined ? `Took (${flag.awaitingOrders.x}, ${flag.awaitingOrders.y}) · ` : "";
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: `${took}New orders or Clear`, ...at });
+      continue;
+    }
     // A Hold the border flag fights on its own, so it can stall like an advancing one, but with nothing
     // to retake it is simply on watch (it never finishes), not stalled.
     if ((flag.mode === "HOLD" && flag.focus !== "BORDER") || flag.inFlight) continue;
