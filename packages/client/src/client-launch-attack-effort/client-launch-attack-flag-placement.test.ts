@@ -144,10 +144,31 @@ describe("Launch Attack flag placement step", () => {
     }
   });
 
+  // The orders row for the new flag (owner feedback 2026-12-08) never opens the sheet by itself: a plain
+  // frontier attack with the border tile as the only spot still fires at once (review of that change).
   it("shows no flag step when the border tile is the only spot, so a frontier attack still fires at once", () => {
     const { state, queueSpecificTargets, launch } = setup();
     // Keep only the border column: nothing behind the firing tile to choose.
     for (let y = 5; y <= 15; y += 1) for (let x = 10; x <= 15; x += 1) state.tiles.delete(keyFor(x, y));
+    launch();
+    expect(isEffortConfirmSheetOpen()).toBe(false);
+    expect(queueSpecificTargets).toHaveBeenCalledWith(["17,10"]);
+    // No row was shown: the flag it raises will offer Give orders (client-launch-flag-orders.ts).
+    expect(state.launchFlagOrders.get("target:17,10")).toMatchObject({ order: "stay", prompt: true });
+  });
+
+  it("offers the new flag's orders on a settled target's effort sheet, even with one flag spot", () => {
+    const { state, launch } = setup({ ownershipState: "SETTLED" });
+    for (let y = 5; y <= 15; y += 1) for (let x = 10; x <= 15; x += 1) state.tiles.delete(keyFor(x, y));
+    launch();
+    expect(isEffortConfirmSheetOpen()).toBe(true);
+    expect(spotLabels()).toEqual([]);
+    expect(document.querySelectorAll("[data-flag-order]").length).toBeGreaterThan(0);
+  });
+
+  it("with a flag near, asks nothing and attacks at once", () => {
+    const { state, queueSpecificTargets, launch } = setup();
+    state.tiles.get("15,10")!.muster = { ownerId: "me", amount: 0, mode: "HOLD", updatedAt: Date.now() } as NonNullable<Tile["muster"]>;
     launch();
     expect(isEffortConfirmSheetOpen()).toBe(false);
     expect(queueSpecificTargets).toHaveBeenCalledWith(["17,10"]);

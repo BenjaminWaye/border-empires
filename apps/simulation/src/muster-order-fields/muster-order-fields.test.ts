@@ -24,6 +24,15 @@ describe("SET_MUSTER standing-order fields", () => {
       .toEqual({ ok: true, fields: { focus: "LOSSES", focusOwnerId: "them", spendCap: 200 } });
   });
 
+  // Review of the flag-orders PR: an effort change dropped the House a Take towns flag was digging into,
+  // so the next search could open a second war with another House.
+  it("keeps a Take towns flag's pinned House when kept or sent again", () => {
+    const previous = flag({ focus: "TOWNS", focusOwnerId: "them" });
+    expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", commitManpower: 90 }, previous, "me")).toEqual({ ok: true, fields: { focus: "TOWNS", focusOwnerId: "them" } });
+    expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", focus: "TOWNS" }, previous, "me")).toEqual({ ok: true, fields: { focus: "TOWNS", focusOwnerId: "them" } });
+    expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", focus: "TOWNS" }, flag({ focus: "LOSSES", focusOwnerId: "them" }), "me")).toEqual({ ok: true, fields: { focus: "TOWNS" } });
+  });
+
   it("drops the focus on a new mode, and clears it with NONE; spendCap 0 clears the limit", () => {
     const previous = flag({ focus: "TOWNS", spendCap: 200 });
     expect(musterOrderFields({ x: 0, y: 0, mode: "HOLD" }, previous, "me")).toEqual({ ok: true, fields: { spendCap: 200 } });

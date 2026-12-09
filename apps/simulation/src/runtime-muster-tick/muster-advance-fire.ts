@@ -5,7 +5,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { scanAdvanceCandidates } from "./muster-advance-scan.js";
-import { isHoldBorderFlag, orderTargetingFor } from "./muster-order-targets.js";
+import { isHoldBorderFlag, orderTargetingFor, pinOrderHouse } from "./muster-order-targets.js";
 import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
 import {
   completeAdvanceClearing,
@@ -160,7 +160,9 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       // nearest such tile -- the next search then attacks it. Skipped while a
       // reachable target is merely unaffordable (saving up): expanding costs manpower too,
       // and the status line should say that the flag needs more.
-      const hostile = !waiting && (order?.approach ?? true) ? nearestHostileWithinSteps(input, musterTile, playerId) : undefined;
+      // Standing orders close the distance only toward what they go after (OrderTargeting.approach).
+      const approachable = order ? order.approach : () => true;
+      const hostile = !waiting && approachable ? nearestHostileWithinSteps(input, musterTile, playerId, approachable) : undefined;
       if (hostile) {
         if (maybeMarchFire(input, musterTile, playerId, { target: { x: hostile.x, y: hostile.y }, expandOnly: true })) {
           markAdvanceClearing(input, originKey, playerId);
@@ -250,5 +252,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // A rejected attack must not be retried every second now that flags tick at
   // 1s -- back off like a far target.
   if (result.accepted) markAdvanceClearing(input, originKey, playerId);
-  else input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
+  // Take towns digging for a town keeps to the House it now attacks (muster-order-targets.ts digHouse).
+  if (result.accepted && order?.digOwnerId && nearestEnemy.ownerId === order.digOwnerId) pinOrderHouse(input, originKey, order.digOwnerId);
+  if (!result.accepted) input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
 };
