@@ -72,6 +72,7 @@ export type RuntimeExportState = {
     houseCharges?: import("@border-empires/shared").HouseChargesState;
     scoutChargeSpends?: number[];
     scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
+    scoutFlightSpends?: number[];
     lastActiveAt?: number;
     autoSettle?: AutoSettlePrefs;
     // Waystation activation's pooled resource-slot bump -- see
