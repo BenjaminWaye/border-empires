@@ -41,7 +41,7 @@ export type ScoutSighting = { readonly rivalId: string; readonly x: number; read
 
 export type ScoutDroneBorderDeps<F extends ScoutBorderFlight> = {
   readonly worlds: ScoutDroneWorlds;
-  readonly charges: Pick<ScoutChargeLedger, "refund">;
+  readonly charges: Pick<ScoutChargeLedger, "refundFlight">;
   readonly moveReveal: (active: F, to: { x: number; y: number }) => void;
   /** Alerts the rival the flight was blocked by, or `sighting`'s rival when given. */
   readonly alertRival: (active: F, nowMs: number, sighting?: ScoutSighting) => void;
@@ -88,7 +88,7 @@ export const createScoutDroneBorders = <F extends ScoutBorderFlight>(deps: Scout
     // player could see does; the stops past the border were never reached, so they come back.
     // The guide's free flight was never charged, so turning it back must not hand charges out (first-15 round 2).
     const unreached = active.campLead ? 0 : stopsBefore - (active.flight.waypoints?.length ?? 1) - 1;
-    if (unreached > 0) deps.charges.refund(active.playerId, unreached, nowMs);
+    if (unreached > 0) deps.charges.refundFlight(active.playerId, unreached, nowMs);
     gauge.chargesRefunded += Math.max(0, unreached);
     gauge.borderTurnBacks += 1;
     deps.alertRival(active, nowMs);

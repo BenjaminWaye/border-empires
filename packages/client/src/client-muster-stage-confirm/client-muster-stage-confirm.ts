@@ -32,8 +32,8 @@ const markMusterStageExplained = (authEmail: string | null | undefined): void =>
 /** What staging a flag does, one short line each. */
 export const stageMusterConsequences = (flagCap: number): string[] => [
   `Moves up to ${flagCap} manpower from your pool onto this tile over time.`,
-  "Clear Muster returns it to your pool.",
-  "Set Advance or March To from the flag to attack with it."
+  "Disband Flag returns it to your pool.",
+  "Tap the flag, then Attack… or Orders to fight with it."
 ];
 
 /**

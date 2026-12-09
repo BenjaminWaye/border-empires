@@ -1,5 +1,7 @@
 // Launch Attack (single tile, box-selected bulk, and Attack Connected Region)
-// opens the same Normal / Extra / Double effort sheet
+// opens the same Normal / Extra / Double effort sheet. A tapped tile in a
+// connected enemy region gets a This tile / All N connected switch on it, which
+// reopens the sheet for the other choice
 // March To uses (client-effort-confirm-sheet.ts) before queuing, so a manual
 // attack can commit more than the target's muster floor for better odds
 // (docs/replenishment-update-plan.md D6). The sheet only appears when at
@@ -11,10 +13,12 @@
 // Insurgent camp): then the same sheet first asks, with where to raise the flag
 // (docs/launch-attack-flag-placement-plan.md) and the win chance, and no effort
 // controls when no target benefits from extra manpower.
+import { isCommitOddsEligibleTarget } from "@border-empires/shared";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import { attackPreviewBreakdownForTarget, previewBaseWinChanceForTarget, winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
 import { besiegedOddsSuffix, targetShowsBesieged } from "../client-town-siege/client-town-siege.js";
-import { showEffortConfirmSheet } from "../client-effort-confirm-sheet/client-effort-confirm-sheet.js";
+import type { EffortSheetScope } from "../client-effort-confirm-sheet/client-effort-scope-section.js";
+import { hideEffortConfirmSheet, showEffortConfirmSheet } from "../client-effort-confirm-sheet/client-effort-confirm-sheet.js";
 import { attackWarWarning } from "../client-attack-war-warning/client-attack-war-warning.js";
 import { supplyTradeAttackWarningsForTargets } from "../client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { confirmSupplyTradeEnd, type SupplyTradeSheet } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
@@ -24,10 +28,11 @@ import {
   isAttackEffortEligibleTarget,
   setAttackCommit
 } from "../client-attack-commit/client-attack-commit.js";
-import { launchFlagPlacement, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
+import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
 import { attackFlagFillNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
-import { joinSheetNotes, launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
+import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
+import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
@@ -44,6 +49,8 @@ export type AttackLaunchDeps = {
   pushFeed: (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
   showCaptureAlert: (title: string, detail: string, tone?: "error" | "success" | "warn") => void;
   hideTileActionMenu: () => void;
+  /** The visible connected enemy region of a tapped tile (client-connected-region.ts); without it there is no scope switch. */
+  regionKeysFor?: (tile: Tile) => string[];
   /** Test seam for the supply-trade confirm; defaults to the break-pact sheet. */
   showSupplyTradeSheet?: SupplyTradeSheet;
 };
@@ -82,6 +89,25 @@ const trackSheetTarget = (shown: boolean, deps: PreviewDeps, tile: Tile | undefi
   sheetTargetKey = shown && tile ? deps.keyFor(tile.x, tile.y) : undefined;
 };
 
+/** A target where extra effort buys nothing: its loss depends on the outcome and both sides' strength (attackManpowerLoss). */
+const plainSpendTarget = (state: ClientState, tile: Tile, deps: PreviewDeps | undefined): AttackSpendTarget => {
+  const breakdown = deps ? attackPreviewBreakdownForTarget(state, tile, deps) : undefined;
+  return {
+    commit: attackEffortFloorForTarget(tile, state),
+    fixedLoss: isCommitOddsEligibleTarget(tile, Date.now()),
+    canFail: breakdown ? breakdown.winChance < CERTAIN_WIN_CHANCE : targetCanHoldOut(tile),
+    atkEff: breakdown?.attacker.effective,
+    defEff: breakdown?.defender.effective
+  };
+};
+
+/** The launch and target tiles of every fight in the attack, for the nearby-war growth line. */
+const fightPoints = (targets: readonly Tile[], deps: PreviewDeps): Array<{ x: number; y: number }> =>
+  targets.flatMap((t) => {
+    const origin = deps.pickOriginForTarget(t.x, t.y);
+    return origin ? [origin, t] : [t];
+  });
+
 /** The sheet's only subtitle: "Starts war with House X" when the attack would start a war (client-attack-war-warning.ts). */
 const warSubtitle = (state: ClientState, ownerIds: ReadonlyArray<string | undefined>): { subtitle?: string } => {
   const warning = attackWarWarning(state, ownerIds, Date.now());
@@ -102,7 +128,13 @@ const recordCommit = (state: EffortState, tile: Tile, commitManpower: number): v
 export const promptAttackEffortForTarget = (
   state: ClientState,
   tile: Tile | undefined,
-  options: { title: string; confirmLabel: string; onConfirm: (commitManpower: number | undefined) => void; placement?: LaunchFlagPlacement | undefined },
+  options: {
+    title: string;
+    confirmLabel: string;
+    onConfirm: (commitManpower: number | undefined) => void;
+    placement?: LaunchFlagPlacement | undefined;
+    targetScope?: EffortSheetScope | undefined;
+  },
   deps: PreviewDeps
 ): boolean => {
   if (!isAttackEffortEligibleTarget(tile)) return false;
@@ -117,15 +149,21 @@ export const promptAttackEffortForTarget = (
     // Presets only: Normal / Extra / Double read at a glance; the cost and
     // win chance on the line below say what each buys.
     mode: "presets",
-    ...(options.placement ? { flagSpots: options.placement.sheet } : {}),
+    ...(options.targetScope ? { targetScope: options.targetScope } : {}),
+    ...placementSheetOptions(options.placement),
     confirmLabel: options.confirmLabel,
     describe: (commitManpower) => {
       const winChance = percent(winChanceAt(commitManpower));
       const siege = winChance ? besiegedOddsSuffix(targetShowsBesieged(tile, state, attackPreviewBreakdownForTarget(state, tile, deps))) : "";
-      return `${winChance ? `Win ${winChance}${siege} · ` : ""}${commitManpower} MP`;
+      return winChance ? `Win ${winChance}${siege}` : "";
     },
     note: (commitManpower) =>
-      joinSheetNotes(attackFlagFillNote(state, origin, tile, commitManpower), launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower))),
+      sheetNoteLines(
+        attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]),
+        nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor),
+        launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
+        attackFlagFillNote(state, origin, tile, commitManpower)
+      ),
     onConfirm: (commitManpower) => {
       sheetTargetKey = undefined;
       options.placement?.apply();
@@ -185,7 +223,8 @@ const promptBulkEffort = (
   title: string,
   onConfirm: (preset: MusterCommitPreset) => void,
   focus?: { tile: Tile | undefined; deps: PreviewDeps; targets: Tile[] },
-  placement?: LaunchFlagPlacement
+  placement?: LaunchFlagPlacement,
+  targetScope?: EffortSheetScope
 ): boolean => {
   const focusTile = focus?.tile && eligible.includes(focus.tile) ? focus.tile : undefined;
   const targets = focus?.targets ?? eligible;
@@ -197,32 +236,33 @@ const promptBulkEffort = (
   const weakestAt = (preset: MusterCommitPreset): WeakestOdds => focus
     ? weakestAttackOdds(state, targets, (tile) => (eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : undefined), focus.deps, lastBase)
     : { pending: 0 };
-  const lowestOdds = (preset: MusterCommitPreset): string => {
-    const text = weakestOddsText(weakestAt(preset));
-    return text ? `${text} · ` : "";
-  };
+  const spendFor = (preset: MusterCommitPreset): string =>
+    attackSpendLine(targets.map((tile) =>
+      eligible.includes(tile)
+        ? { commit: musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)), fixedLoss: true, canFail: true }
+        : plainSpendTarget(state, tile, focus?.deps)));
+  const growthLine = focus ? nearbyWarGrowthLine(state, fightPoints(targets, focus.deps), focus.deps.keyFor) : "";
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
   // The fill line follows one flag: the tapped tile's when it is one of the targets, else the first.
   const fillTile = focusTile ?? eligible[0];
   const fillOrigin = fillTile && focus ? focus.deps.pickOriginForTarget(fillTile.x, fillTile.y) : undefined;
   const fillNote = (preset: MusterCommitPreset): string =>
     fillTile ? attackFlagFillNote(state, fillOrigin, fillTile, musterCommitPresetAmount(preset, attackEffortFloorForTarget(fillTile, state))) : "";
-  const totalFor = (preset: MusterCommitPreset): number =>
-    eligible.reduce((sum, tile) => sum + musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)), 0);
   const handle = showEffortConfirmSheet({
     title,
     ...warSubtitle(state, eligible.map((tile) => tile.ownerId)),
     floor: minFloor,
     cap: Math.max(minFloor, state.manpowerCap),
     mode: "presets",
-    ...(placement ? { flagSpots: placement.sheet } : {}),
+    ...(targetScope ? { targetScope } : {}),
+    ...placementSheetOptions(placement),
     confirmLabel: "Attack",
-    describe: (_commit, preset) => `${lowestOdds(preset ?? "normal")}${totalFor(preset ?? "normal")} MP total`,
+    describe: (_commit, preset) => weakestOddsText(weakestAt(preset ?? "normal")),
     note: (_commit, preset) => {
       const weakest = weakestAt(preset ?? "normal").weakest;
       const risky = weakest?.tile ?? fillTile;
       const riskOrigin = risky && focus ? focus.deps.pickOriginForTarget(risky.x, risky.y) : undefined;
-      return joinSheetNotes(fillNote(preset ?? "normal"), launchTileRiskNote(state.me, riskOrigin, risky, weakest?.winChance));
+      return sheetNoteLines(spendFor(preset ?? "normal"), growthLine, launchTileRiskNote(state.me, riskOrigin, risky, weakest?.winChance), fillNote(preset ?? "normal"));
     },
     onConfirm: (_commit, preset) => {
       sheetTargetKey = undefined;
@@ -266,6 +306,7 @@ const launchWithEffort = (
   const launch = (): void => queueAndReport(enemyKeys, request, deps);
   const focus = request.selected ? state.tiles.get(deps.keyFor(request.selected.x, request.selected.y)) : undefined;
   const placement = launchFlagPlacement(state, enemyTiles, focus, deps.pickOriginForTarget);
+  const targetScope = scopeSwitch(state, request, focus, deps);
   if (eligible.length === 0) {
     // attackCommitForTarget already ignores ineligible targets; clearing too
     // means a tile that later settles can't revive an old choice.
@@ -273,7 +314,12 @@ const launchWithEffort = (
     // A fight that can fail gets a confirm with the odds and the risk: on a phone the region row's detail is
     // never seen (first-15 round 2), and a lone Insurgent camp otherwise fired with no battle preview at all.
     const confirmRisk = attackMayFail(state, enemyTiles, deps);
-    if (!(placement || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps)) launch();
+    // The orders row alone doesn't open the sheet: a plain attack with one flag spot still fires at once.
+    if (!(placement?.sheet || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps, targetScope)) {
+      // No sheet, so no "Then the flag" row: the new flag offers Give orders once its attack has gone out.
+      placement?.promptForOrders();
+      launch();
+    }
     return;
   }
   if (enemyKeys.length === 1 && eligible.length === 1) {
@@ -285,6 +331,7 @@ const launchWithEffort = (
         title: `Attack (${tile.x}, ${tile.y})`,
         confirmLabel: "Attack",
         placement,
+        targetScope,
         onConfirm: (commitManpower) => {
           recordCommit(state, tile, commitManpower ?? attackEffortFloorForTarget(tile, state));
           launch();
@@ -300,7 +347,7 @@ const launchWithEffort = (
     const multiplier = MUSTER_COMMIT_PRESET_MULTIPLIERS[preset];
     for (const tile of eligible) recordCommit(state, tile, Math.ceil(attackEffortFloorForTarget(tile, state) * multiplier));
     launch();
-  }, { tile: focus, deps, targets: enemyTiles }, placement);
+  }, { tile: focus, deps, targets: enemyTiles }, placement, targetScope);
   if (!shown) launch();
 };
 
@@ -315,28 +362,33 @@ const promptPlainAttackConfirm = (
   request: { scope: AttackLaunchScope },
   placement: LaunchFlagPlacement | undefined,
   launch: () => void,
-  deps: PreviewDeps
+  deps: PreviewDeps,
+  targetScope?: EffortSheetScope
 ): boolean => {
   const only = targets.length === 1 ? targets[0] : undefined;
   const first = targets[0];
   const origin = first ? deps.pickOriginForTarget(first.x, first.y) : undefined;
   const lastBase = new Map<string, number>();
   const odds = (): WeakestOdds => weakestAttackOdds(state, targets, () => undefined, deps, lastBase);
+  const growthLine = nearbyWarGrowthLine(state, fightPoints(targets, deps), deps.keyFor);
   if (first && targets.length > 1) watchAttackOdds(deps.keyFor(first.x, first.y), targets.map((t) => deps.keyFor(t.x, t.y)));
   const handle = showEffortConfirmSheet({
     title: only ? `Attack (${only.x}, ${only.y})` : launchTitle(request.scope, targets.length),
     floor: 1,
     cap: Math.max(1, state.manpowerCap),
     mode: "none",
-    ...(placement ? { flagSpots: placement.sheet } : {}),
+    ...(targetScope ? { targetScope } : {}),
+    ...placementSheetOptions(placement),
     confirmLabel: "Attack",
     describe: () => (targets.length > 1 ? weakestOddsText(odds()) : singleOddsText(odds())),
     note: () => {
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
-      return joinSheetNotes(
-        first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
-        launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance)
+      return sheetNoteLines(
+        attackSpendLine(targets.map((tile) => plainSpendTarget(state, tile, deps))),
+        growthLine,
+        launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
+        first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : ""
       );
     },
     onConfirm: () => {
@@ -356,3 +408,34 @@ const promptPlainAttackConfirm = (
 /** "Win 63%" for a lone target, which the battle screen reads as its odds; a loading line until they arrive. */
 const singleOddsText = (odds: WeakestOdds): string =>
   odds.weakest ? `Win ${percent(odds.weakest.winChance)}` : odds.pending > 0 ? "Calculating win chance..." : "";
+
+/**
+ * This tile / All N connected, for a tapped tile (not a box selection) whose visible enemy region holds
+ * more than one tile you can still attack. Picking the other choice reopens the sheet for its targets.
+ */
+const scopeSwitch = (
+  state: ClientState,
+  request: { scope: AttackLaunchScope; selected: Tile | undefined },
+  focus: Tile | undefined,
+  deps: AttackLaunchDeps
+): EffortSheetScope | undefined => {
+  if (request.scope === "bulk" || !focus || !deps.regionKeysFor) return undefined;
+  const focusKey = deps.keyFor(focus.x, focus.y);
+  const regionKeys = enemyTargetKeys(state, deps.regionKeysFor(focus), deps);
+  if (regionKeys.length < 2 || !regionKeys.includes(focusKey)) return undefined;
+  const choices: Array<{ scope: AttackLaunchScope; keys: string[]; label: string; detail: string }> = [
+    { scope: "single", keys: [focusKey], label: "This tile", detail: `(${focus.x}, ${focus.y})` },
+    { scope: "region", keys: regionKeys, label: `All ${regionKeys.length} connected`, detail: `${regionKeys.length} tiles` }
+  ];
+  return {
+    choices,
+    selected: request.scope === "region" ? 1 : 0,
+    onSelect: (index) => {
+      const choice = choices[index];
+      if (!choice) return;
+      // The other choice may attack at once with no sheet (nothing to choose): this one must not stay open.
+      hideEffortConfirmSheet();
+      launchWithEffort(state, { targetKeys: choice.keys, scope: choice.scope, selected: focus }, choice.keys, deps);
+    }
+  };
+};

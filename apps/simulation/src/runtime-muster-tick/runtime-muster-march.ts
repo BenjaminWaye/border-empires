@@ -1,11 +1,12 @@
 import type { DomainTileState } from "@border-empires/game-domain";
+import { isFrontierAdjacent } from "../frontier-adjacency/frontier-adjacency.js";
 import { coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { deviationFromMarchLine } from "./muster-march-pathfinding.js";
 import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
-import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, syncMusterStatus } from "./muster-auto-fire-shared.js";
+import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget, musterFlagCap } from "@border-empires/shared";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { reportMarchWait } from "./muster-march-wait.js";
@@ -205,6 +206,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
   // every neutral (unowned) LAND tile bordering owned territory as an
   // EXPAND candidate.
   const actor = input.players.get(playerId);
+  const walkable = musterWalkFilter(musterTile, playerId, actor);
   // An enemy town/structure as the target: take tiles touching it until there
   // are MARCH_SIEGE_ATTACK_VECTORS fronts, then focus on the target itself.
   const siegeTarget = !options.target && isMarchSiegeTarget(targetTile, playerId, actor) ? targetTile : undefined;
@@ -265,7 +267,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
         }
       }
 
-      if (neighbor.ownerId === playerId) {
+      if (walkable(neighbor)) {
         // Bound the walk to the same local radius ADVANCE uses. MARCH had no
         // range limit at all -- not even a filter on the chosen candidate --
         // so every raised MARCH flag re-walked the player's entire connected
@@ -293,6 +295,8 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
           hopsFromFlag.set(nKey, nextHops);
           queue.push(neighbor);
         }
+      } else if (current.ownerId !== playerId && (current !== musterTile || !isFrontierAdjacent(current.x, current.y, x, y))) {
+        continue; // allied ground is walked; only the flag's own tile launches, to tiles it touches
       } else if (
         neighbor.ownerId &&
         !options.expandOnly &&

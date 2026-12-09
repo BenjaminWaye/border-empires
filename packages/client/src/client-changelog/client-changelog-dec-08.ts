@@ -1,0 +1,27 @@
+import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { GALAXY_BUTTON_ENTRY } from "./client-changelog-galaxy-button.js";
+import { ALLIED_FLAG_FIGHTING_ENTRY } from "./client-changelog-allied-flag-fighting.js";
+import { HOSTING_SUBSCRIPTION_ENTRY } from "./client-changelog-hosting-subscription.js";
+import { SHORT_SCREENS_ENTRY } from "./client-changelog-short-screens.js";
+import { DRONE_DOCKED_REFUND_ENTRY } from "./client-changelog-drone-docked-refund.js";
+import { REMOVE_CONFIRM_ENTRY } from "./client-changelog-remove-confirm.js";
+import { PLOT_REMOVE_ENTRY } from "./client-changelog-plot-remove.js";
+import { HOUSE_THREAD_TIDY_ENTRY } from "./client-changelog-house-thread-tidy.js";
+import { REQUIREMENTS_BEFORE_PAY_ENTRY } from "./client-changelog-requirements-before-pay.js";
+import { ATTACK_COST_ENTRY } from "./client-changelog-attack-cost.js";
+import { ACCEPTED_ORDERS_ENTRY } from "./client-changelog-accepted-orders.js";
+
+// Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
+export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
+  { ...GALAXY_BUTTON_ENTRY, createdAt: 1796721579922 },
+  { ...HOSTING_SUBSCRIPTION_ENTRY, createdAt: 1796722533013 },
+  { ...PLOT_REMOVE_ENTRY, createdAt: 1796768904544 },
+  { ...REMOVE_CONFIRM_ENTRY, createdAt: 1796769090438 },
+  { ...ALLIED_FLAG_FIGHTING_ENTRY, createdAt: 1796769184197 },
+  { ...DRONE_DOCKED_REFUND_ENTRY, createdAt: 1796769307167 },
+  { ...SHORT_SCREENS_ENTRY, createdAt: 1796770279011 },
+  { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796772226082 },
+  { ...REQUIREMENTS_BEFORE_PAY_ENTRY, createdAt: 1796803047273 },
+  { ...ATTACK_COST_ENTRY, createdAt: 1796803202956 },
+  { ...ACCEPTED_ORDERS_ENTRY, createdAt: 1796803254596 }
+];

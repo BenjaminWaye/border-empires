@@ -24,7 +24,9 @@ import { registerSectorListingRoutes } from "../http-routes/sector-listing-route
 import { backfillGalaxyStars, galaxyStarsView } from "../galaxy-stars/galaxy-star-claim.js";
 import type { SectorBoardCacheOptions } from "../sector-boards/sector-board-cache.js";
 import { createSectorListingService } from "../sector-boards/sector-listing-service.js";
-import type { HostingAlert, PaymentProvider, ServerProvider } from "../providers/providers.js";
+import type { HostingAlert, PaymentProvider, ServerProvider, SubscriptionProvider } from "../providers/providers.js";
+import { createSubscriptionService } from "../subscriptions/subscription-service.js";
+import type { SubscriptionStore } from "../subscriptions/subscription-store.js";
 import { createSectorTicketSigner } from "../sector-ticket/sector-ticket-signer.js";
 
 export type SectorControlAppOptions = {
@@ -49,6 +51,8 @@ export type SectorControlAppOptions = {
   galaxyCredit?: { url: string; log: GalaxyCreditLog; post?: GalaxyCreditPost };
   /** The web shop for cosmetics (plan step 8e). Needs `email`: a cosmetic is handed over only after its confirmation is sent. */
   cosmeticShop?: CosmeticShopOptions;
+  /** Hosting subscriptions. Required when config.subscriptionsEnabled. */
+  subscriptions?: { store: SubscriptionStore; provider: SubscriptionProvider };
   now?: () => number;
   logger?: boolean;
 };
@@ -70,23 +74,30 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
   // Sectors from before galaxy stars get one each, once, so every listed sector has a place on the map.
   const starsPlaced = backfillGalaxyStars(options.store);
   if (starsPlaced > 0) app.log.info({ starsPlaced }, "galaxy stars given to sectors from before stars");
+  if (options.config.subscriptionsEnabled && !options.subscriptions) throw new Error("subscriptions are enabled but no subscription store was given");
+  const rememberAddress = mailer
+    ? (account: HostingAccount): void => {
+        // Runs after the purchase or join is stored: a failure here must not turn that success into an error.
+        try {
+          mailer.rememberAddress(account);
+        } catch (error) {
+          app.log.error({ err: error }, "hosting email address could not be kept");
+        }
+      }
+    : undefined;
+  const subscriptions = options.subscriptions
+    ? createSubscriptionService({
+        store: options.store, subscriptions: options.subscriptions.store, provider: options.subscriptions.provider, config: options.config, alert, now,
+        ...(rememberAddress ? { rememberAddress } : {})
+      })
+    : undefined;
   const listing = createSectorListingService({ store: options.store, ...(options.boardCache ? { board: options.boardCache } : {}) });
   const service = createHostingService({
     store: options.store, payment: options.payment, alert, config: options.config, now, newId: randomId,
     boardFor: (sectorId) => listing.boardFor(sectorId),
     signTicket: createSectorTicketSigner({ privateKeyPem: options.ticketPrivateKeyPem, now }),
-    // Runs after the purchase or join is stored: a failure here must not turn that success into an error.
-    ...(mailer
-      ? {
-          rememberAddress: (account) => {
-            try {
-              mailer.rememberAddress(account);
-            } catch (error) {
-              app.log.error({ err: error }, "hosting email address could not be kept");
-            }
-          }
-        }
-      : {})
+    ...(rememberAddress ? { rememberAddress } : {}),
+    ...(subscriptions ? { subscriptions: subscriptions.gate } : {})
   });
   const reconciler = createHostingReconciler({
     store: options.store, payment: options.payment, servers: options.servers, alert, config: options.config, now,
@@ -135,11 +146,12 @@ export const createSectorControlApp = (options: SectorControlAppOptions): { app:
     service,
     verifyIdToken: options.verifyIdToken,
     parsePaymentWebhook: options.parsePaymentWebhook,
+    ...(subscriptions ? { subscriptions } : {}),
     ...(cosmetics ? { handleCosmeticPaymentEvent: (event) => cosmetics.shop.handlePaymentEvent(event) } : {}),
     onWebhookRejected: () => { app.log.warn("hosting payment webhook rejected: signature did not verify"); }
   });
   registerSectorListingRoutes(app, listing, () => galaxyStarsView(options.store));
-  app.get("/hosting/health", async () => ({ ok: true, salesEnabled: options.config.salesEnabled, sectors: options.store.countSectorsByState(), boards: listing.stats() }));
+  app.get("/hosting/health", async () => ({ ok: true, salesEnabled: options.config.salesEnabled, subscriptionsEnabled: options.config.subscriptionsEnabled, sectors: options.store.countSectorsByState(), boards: listing.stats() }));
 
   let boardTimer: NodeJS.Timeout | undefined;
   const refreshBoardsOnce = async (): Promise<void> => {

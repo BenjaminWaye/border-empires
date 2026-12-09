@@ -49,6 +49,7 @@ import { createAuthReconnectScheduler } from "../client-auth-reconnect/client-au
 import { bindClientSocketLifecycle } from "./client-network-socket-lifecycle.js";
 import { effectiveFogDisabled } from "../client-map-reveal/client-map-reveal.js";
 import { notificationCategoryForServerError, serverStartingBusyMessages } from "../client-persistent-alerts/client-persistent-alerts.js";
+import { acceptedFrontierSilence, announceFrontierAccepted } from "../client-action-feedback/client-accepted-action-labels.js";
 import { handleTileDeltaBatchMessage, refreshOnboardingChecklistHighlight } from "../client-tile-delta-batch-handler/client-tile-delta-batch-handler.js";
 import { emitTownCaptureIfCaptured } from "../client-town-capture/client-town-capture-detect.js";
 import { applySovereignSiegeEngineStrikeAnnouncement, backfillSovereignSiegeEngineStrikeHistory } from "../client-sovereign-siege-engine-strike-network/client-sovereign-siege-engine-strike-network.js";
@@ -1160,16 +1161,12 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       state.actionAcceptedAck = true;
       state.actionAcceptTimeoutHandledAt = 0;
       state.actionInFlight = true;
-      // Preserve the silent flag set at dispatch time so the
-      // waypoint-driven neutral EXPAND does not pop the big overlay
-      // when the server confirms acceptance.
-      const wasSilent = Boolean(state.capture?.silent && state.capture.target.x === target.x && state.capture.target.y === target.y);
-      const isMusterAdvance = isMusterAdvanceCommandId(msg.commandId);
+      const { silent, fromMusterAdvance } = acceptedFrontierSilence(state.capture, target, msg.commandId);
       state.capture = buildCaptureState({
         startAt: state.actionStartedAt || Date.now(), resolvesAt: msg.resolvesAt as number, target,
-        origin: msg.origin, actionType: msg.actionType,
-        silent: wasSilent || isMusterAdvance, fromMusterAdvance: isMusterAdvance
+        origin: msg.origin, actionType: msg.actionType, silent, fromMusterAdvance
       });
+      announceFrontierAccepted(target, msg.actionType, silent); // "Attack sent" / "Expanding" (client-accepted-action-labels.ts)
       state.actionTargetKey = targetKey;
       if (!state.actionCurrent) {
         state.actionCurrent = {

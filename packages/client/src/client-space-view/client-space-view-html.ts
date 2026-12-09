@@ -106,6 +106,8 @@ export const spaceViewStyle = `
   .sv-strategic-canvas[hidden]{display:none}
   .sv-strategic-exit{position:absolute;z-index:2;left:50%;bottom:18px;transform:translateX(-50%)}
   .sv-strategic-exit[hidden]{display:none}
+  .sv-strategic-zoom-hint{position:absolute;z-index:2;left:50%;bottom:64px;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:rgba(15,10,6,.8);color:#ffd68f;font-size:12px;pointer-events:none;white-space:nowrap}
+  .sv-strategic-zoom-hint[hidden]{display:none}
   /* Close button for whichever panel is open (client-space-view-panels.ts places it beside the panel). */
   .sv-panel-close{position:absolute;z-index:36;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid rgba(214,150,68,.6);background:rgba(20,14,8,.95);color:#ffd68f;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
   .sv-panel-close[hidden]{display:none}

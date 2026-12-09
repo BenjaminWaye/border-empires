@@ -2,6 +2,7 @@ import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-
 import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor.js";
 import { MUSTER_ATTACK_COST, MUSTER_BASE_RATE_PER_MIN } from "@border-empires/shared";
 import { CERTAIN_WIN_CHANCE, MARCH_LAUNCH_TILE_RISK, joinSheetNotes } from "./client-launch-tile-risk/client-launch-tile-risk.js";
+import { nearbyWarGrowthLine, sheetNoteLines } from "./client-attack-cost-lines/client-attack-cost-lines.js";
 import { musterFillNote } from "./client-muster-fill-eta/client-muster-fill-eta.js";
 import { buildArrowGestureSetMusterPayload } from "./client-arrow-gesture-confirm-payload.js";
 import { showEffortConfirmSheet, type EffortConfirmSheetHandle } from "./client-effort-confirm-sheet/client-effort-confirm-sheet.js";
@@ -63,12 +64,13 @@ export const hideArrowGestureConfirmSheet = (): void => {
 
 /** The fill time for the flag at `origin` to hold the commitment, then the launch-tile warning for a defended target. */
 export const marchSheetNote = (
-  state: Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "manpower" | "manpowerCap">>,
+  state: Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "manpower" | "manpowerCap" | "domainIds">>,
   origin: ArrowGesturePoint,
   target: ArrowGesturePoint,
   keyFor: (x: number, y: number) => string,
   commitManpower: number,
-  winChance: number | undefined
+  winChance: number | undefined,
+  fightTiles?: ReadonlyArray<{ x: number; y: number }>
 ): string => {
   const muster = state.tiles.get(keyFor(origin.x, origin.y))?.muster;
   const held = muster?.ownerId === state.me ? muster.amount : 0;
@@ -77,7 +79,9 @@ export const marchSheetNote = (
   const risky = Boolean(targetOwner && targetOwner !== state.me) && (winChance === undefined || winChance < CERTAIN_WIN_CHANCE);
   // The flag can fill past the commitment (first-15 r4, pt-predator): said with the fill time, while it still fills.
   const overfill = fill && marchFlagFillNote(state.manpowerCap ?? 0, muster?.ownerId === state.me ? muster.capLevel : undefined, commitManpower);
-  return joinSheetNotes(fill, overfill, risky ? MARCH_LAUNCH_TILE_RISK : "");
+  // Fights along the way pause nearby towns' growth the same as a Launch Attack (runtime-population-growth.ts).
+  const points = [origin, ...(fightTiles ?? []), target];
+  return sheetNoteLines(nearbyWarGrowthLine(state, points, keyFor), risky ? MARCH_LAUNCH_TILE_RISK : "", joinSheetNotes(fill, overfill));
 };
 
 /**
@@ -137,7 +141,8 @@ export const showArrowGestureConfirmSheet = (
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.
-    note: (commitManpower) => marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance()),
+    note: (commitManpower) =>
+      marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor)),
     onChange: paint,
     onConfirm: (commitManpower) => {
       const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(origin, target, commitManpower));

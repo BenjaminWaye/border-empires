@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { HostedSectorSummary, HostedSectorTicket, HostedWithdrawalQuote, HostingApiResult } from "./client-hosted-sectors-api.js";
+import type { HostedSectorSummary, HostedSectorTicket, HostedWithdrawalQuote, HostingApiResult, HostingSubscriptionStatus } from "./client-hosted-sectors-api.js";
 import { setActiveHostedSectorSession } from "./client-hosted-sector-session.js";
 import { checkoutReturnNotice, createHostedSectorsPanel, hostedSectorRowHtml, mountHostedSectorsPanel, type HostedSectorsPanelDeps } from "./client-hosted-sectors-panel.js";
 import { CHECKOUT_CONSENT } from "./client-hosted-sector-order.js";
@@ -28,7 +28,10 @@ const makeDeps = (overrides: Partial<HostedSectorsPanelDeps> = {}) => {
     openFundingBar: vi.fn(async (_options: HostedSectorSummary["options"], _visibility: string): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> => ({ ok: true, sector: sector({ state: "funding", role: "host" }) })),
     contribute: vi.fn(async (_sectorId: string, _amountCents: number, _consent: unknown): Promise<HostingApiResult<{ checkoutUrl: string }>> => ({ ok: true, checkoutUrl: "https://checkout.stripe.com/c/pay/share1" })),
     quoteWithdrawal: vi.fn(async (_sectorId: string): Promise<HostingApiResult<{ quote: HostedWithdrawalQuote }>> => ({ ok: true, quote: { purchaseKey: "s-abc", paidCents: 2000, daysOpen: 3, deductionCents: 200, refundCents: 1800, deadline: 0 } })),
-    withdraw: vi.fn(async (_sectorId: string, _purchaseKey: string): Promise<HostingApiResult<{ refundCents: number; requestedAt: number; refundPending: boolean }>> => ({ ok: true, refundCents: 1800, requestedAt: Date.UTC(2026, 10, 26, 12), refundPending: false }))
+    withdraw: vi.fn(async (_sectorId: string, _purchaseKey: string): Promise<HostingApiResult<{ refundCents: number; requestedAt: number; refundPending: boolean }>> => ({ ok: true, refundCents: 1800, requestedAt: Date.UTC(2026, 10, 26, 12), refundPending: false })),
+    getSubscription: vi.fn(async (): Promise<HostingApiResult<{ status: HostingSubscriptionStatus }>> => ({ ok: true, status: { enabled: false, active: false, hostingFull: false } })),
+    startSubscription: vi.fn(async (_consent: unknown): Promise<HostingApiResult<{ checkoutUrl: string }>> => ({ ok: true, checkoutUrl: "https://checkout.stripe.com/c/pay/sub1" })),
+    openSubscriptionPortal: vi.fn(async (): Promise<HostingApiResult<{ portalUrl: string }>> => ({ ok: true, portalUrl: "https://billing.stripe.com/p/session/abc" }))
   };
   const navigate = vi.fn();
   const deps: HostedSectorsPanelDeps = { api, isSignedIn: () => true, navigate, storage, pageIsLocal: false, shareOrigin: "https://play.borderempires.com", refreshMs: 0, ...overrides };
@@ -200,7 +203,7 @@ describe("my sectors panel", () => {
   // Owner direction 2026-12-04: a grey star on the Sector Map opens the form, and the sector is put on that star.
   it("orders the sector onto the star picked on the Sector Map", async () => {
     const h = makeDeps();
-    createHostedSectorsPanel(h.deps).openHostForm(412);
+    await createHostedSectorsPanel(h.deps).openHostForm(412);
     const form = document.querySelector<HTMLFormElement>("[data-hosted-sector-form]");
     tickBoth(form);
     form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
@@ -212,7 +215,7 @@ describe("my sectors panel", () => {
   it("lets go of a star someone took first, so Continue funds on another free star", async () => {
     const h = makeDeps();
     h.api.createOrder.mockResolvedValueOnce({ ok: false, code: "STAR_TAKEN", message: "That star was just claimed. Pick another one." });
-    createHostedSectorsPanel(h.deps).openHostForm(412);
+    await createHostedSectorsPanel(h.deps).openHostForm(412);
     const form = document.querySelector<HTMLFormElement>("[data-hosted-sector-form]");
     tickBoth(form);
     form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
@@ -298,7 +301,8 @@ describe("my sectors panel", () => {
     expect(h.api.withdraw).not.toHaveBeenCalled();
     // Backing out changes nothing.
     document.querySelector<HTMLElement>("[data-hosted-sector-withdraw-cancel]")?.click();
-    await vi.waitFor(() => expect(document.querySelector("[data-hosted-sector-withdrawal]")).toBeNull());
+    await vi.waitFor(() => expect(document.querySelector("[data-hosted-sector-withdraw]")).not.toBeNull());
+    expect(document.querySelector("[data-hosted-sector-withdrawal]")).toBeNull();
     expect(h.api.withdraw).not.toHaveBeenCalled();
 
     document.querySelector<HTMLButtonElement>("[data-hosted-sector-withdraw]")?.click();

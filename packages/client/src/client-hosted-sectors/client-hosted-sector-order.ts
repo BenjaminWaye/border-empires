@@ -68,14 +68,32 @@ const option = (name: string, value: string, label: string, note: string, enable
     <span><strong>${label}</strong><span class="hosted-sector-meta">${enabled ? note : `${note} Not available yet.`}</span></span>
   </label>`;
 
-/** `starIndex`: the unclaimed star picked on the Sector Map, where the new sector will sit; absent, one is picked for the host. */
-export const hostSectorFormHtml = (starIndex?: number): string => {
+/** What a subscriber's sector needs instead of a payment (docs/hosting-subscriptions-plan.md). */
+const subscriptionTermsHtml = `
+      <input type="hidden" name="subscription" value="1" />
+      <p class="hosted-sector-note">It closes if fewer than 5 players, you included, have joined within 3 days. Everyone who plays in it needs a subscription.</p>`;
+
+const paymentChoiceHtml = (): string => `
+      <fieldset>
+        <legend>How to pay</legend>
+        ${option("payMode", "single", `I pay it all · ${hostedSectorPriceLabel()}`, "The sector starts as soon as you have paid.", true, true)}
+        ${option("payMode", "split", "Split it with friends", "Open a funding bar and share the invite link. Each person chips in at least USD 5; cards are only held until the bar is full, then everyone is charged and the sector starts. If it is not full within 72 hours, nobody pays.", true, false)}
+      </fieldset>
+      <p class="hosted-sector-note">If you pay it all, tick both boxes. If you split it, everyone ticks them when they chip in.</p>
+      ${consentBoxesHtml()}
+      <p class="hosted-sector-note" data-hosted-sector-price-facts>Total ${hostedSectorPriceLabel()} if you pay it all. ${HOSTED_SECTOR_PRICE_FACTS}</p>`;
+
+/**
+ * `starIndex`: the unclaimed star picked on the Sector Map, where the new sector will sit; absent, one is picked
+ * for the host. `subscription`: hosting is a subscriber's (owner, 2026-12-08), so there is nothing to pay here.
+ */
+export const hostSectorFormHtml = (starIndex?: number, subscription = false): string => {
   const sizes = Object.keys(HOSTED_SECTOR_MAP_SIZES) as HostedSectorMapSize[];
   const firstSize = sizes.find(mapSizeIsSellable);
   return `
     <form class="hosted-sector-form" data-hosted-sector-form>
       ${starIndex !== undefined && isGalaxyStarIndex(starIndex) ? `<input type="hidden" name="starIndex" value="${starIndex}" />` : ""}
-      <p>Your own Sector Contest, starting as soon as you have paid. AI Houses fill the places players do not take. Buying it gives no advantage in play.</p>
+      <p>Your own Sector Contest, starting as soon as you ${subscription ? "press Host" : "have paid"}. AI Houses fill the places players do not take. ${subscription ? "Hosting" : "Buying it"} gives no advantage in play.</p>
       <fieldset>
         <legend>Map type</legend>
         ${option("mapStyle", "continents", "Continents", "Large landmasses with seas between them.", true, true)}
@@ -94,20 +112,13 @@ export const hostSectorFormHtml = (starIndex?: number): string => {
         ${option("visibility", "private", "Private", "Only players you invite. Not on the map, and the winner earns no Planet, Outpost or Stipend.", true, false)}
         <p class="hosted-sector-note">Can't be changed later.</p>
       </fieldset>
-      <fieldset>
-        <legend>How to pay</legend>
-        ${option("payMode", "single", `I pay it all · ${hostedSectorPriceLabel()}`, "The sector starts as soon as you have paid.", true, true)}
-        ${option("payMode", "split", "Split it with friends", "Open a funding bar and share the invite link. Each person chips in at least USD 5; cards are only held until the bar is full, then everyone is charged and the sector starts. If it is not full within 72 hours, nobody pays.", true, false)}
-      </fieldset>
-      <p class="hosted-sector-note">If you pay it all, tick both boxes. If you split it, everyone ticks them when they chip in.</p>
-      ${consentBoxesHtml()}
-      <p class="hosted-sector-note" data-hosted-sector-price-facts>Total ${hostedSectorPriceLabel()} if you pay it all. ${HOSTED_SECTOR_PRICE_FACTS}</p>
+      ${subscription ? subscriptionTermsHtml : paymentChoiceHtml()}
       <p class="hosted-sector-error" data-hosted-sector-form-error role="alert" hidden></p>
       <div class="hosted-sector-form-actions">
         <button type="button" class="panel-btn" data-hosted-sector-form-cancel>Back</button>
-        <button type="submit" class="panel-btn"${firstSize ? "" : " disabled"}>Continue</button>
+        <button type="submit" class="panel-btn"${firstSize ? "" : " disabled"}>${subscription ? "Host" : "Continue"}</button>
       </div>
-      <p class="hosted-sector-note">The price includes any tax. You pay on a secure page run by Stripe.</p>
+      ${subscription ? "" : `<p class="hosted-sector-note">The price includes any tax. You pay on a secure page run by Stripe.</p>`}
     </form>`;
 };
 
@@ -127,7 +138,7 @@ export const releaseTakenStar = (form: HTMLFormElement, code: string): string | 
  * with either consent box unticked. Opening a funding bar buys nothing: each
  * share asks for both consents when it is paid.
  */
-export type HostSectorFormChoice = { mapStyle: HostedSectorMapStyle; mapSize: HostedSectorMapSize; visibility: HostedSectorVisibility; split: boolean; starIndex?: number };
+export type HostSectorFormChoice = { mapStyle: HostedSectorMapStyle; mapSize: HostedSectorMapSize; visibility: HostedSectorVisibility; split: boolean; subscription: boolean; starIndex?: number };
 
 export const readHostSectorForm = (form: HTMLFormElement): HostSectorFormChoice | undefined => {
   const data = new FormData(form);
@@ -135,10 +146,11 @@ export const readHostSectorForm = (form: HTMLFormElement): HostSectorFormChoice 
   const mapSize = data.get("mapSize");
   const visibility = data.get("visibility");
   if (visibility !== "open" && visibility !== "private") return undefined;
-  const split = data.get("payMode") === "split";
-  if (!split && (data.get("consentTerms") === null || data.get("consentEarlyStart") === null)) return undefined;
+  const subscription = data.get("subscription") === "1";
+  const split = !subscription && data.get("payMode") === "split";
+  if (!subscription && !split && (data.get("consentTerms") === null || data.get("consentEarlyStart") === null)) return undefined;
   if (typeof mapStyle !== "string" || !(sellableMapStyles as readonly string[]).includes(mapStyle)) return undefined;
   if ((mapSize !== "standard" && mapSize !== "small") || !mapSizeIsSellable(mapSize)) return undefined;
   const star = Number(data.get("starIndex") ?? Number.NaN);
-  return { mapStyle: mapStyle as HostedSectorMapStyle, mapSize, visibility, split, ...(isGalaxyStarIndex(star) ? { starIndex: star } : {}) };
+  return { mapStyle: mapStyle as HostedSectorMapStyle, mapSize, visibility, split, subscription, ...(isGalaxyStarIndex(star) ? { starIndex: star } : {}) };
 };

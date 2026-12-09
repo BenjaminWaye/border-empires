@@ -1,11 +1,12 @@
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import type { DomainTileState, FrontierCommandType } from "@border-empires/game-domain";
 import type { FrontierCommandResult } from "../runtime-frontier-command.js";
-import { MUSTER_BASE_RATE_PER_MIN, MUSTER_STALE_MS, musterFlagCap } from "@border-empires/shared";
+import { MUSTER_BASE_RATE_PER_MIN, MUSTER_STALE_MS, musterFlagCap, musterStageLimit } from "@border-empires/shared";
 import { noteAwayFlagDraw } from "../welcome-back/welcome-back-ledger.js";
 import type { RuntimePlayer, SimulationTileWireDelta } from "../runtime-types.js";
 import type { MusterAdvanceCooldowns } from "./muster-auto-fire-shared.js";
 import { maybeAdvanceFire } from "./muster-advance-fire.js";
+import { isHoldBorderFlag } from "./muster-order-targets.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { musterSpeedMultiplier, outpostTileKeysForPlayer, type Position } from "./muster-depot-speed.js";
 import { musterPoolFloorFor } from "../ai-build-manpower-floor.js";
@@ -13,6 +14,7 @@ import { creditManpower } from "../runtime-manpower-ceiling.js";
 import { aiFlagHasTargetInReach } from "./muster-ai-disband.js";
 import { runtimeLogInfo } from "../runtime-log/runtime-log.js";
 import type { CombatLockTileReader } from "../combat-lock-index/combat-lock-index.js";
+import { isSimulationMusterGround } from "../muster-allied-ground/muster-allied-ground.js";
 
 export type { MusterAdvanceCooldowns } from "./muster-auto-fire-shared.js";
 export type { Position } from "./muster-depot-speed.js";
@@ -152,7 +154,7 @@ const humanAutoFireMusterTiles = (
     let hasAutoFireFlag = false;
     for (const tileKey of musterKeys) {
       const mode = context.tiles.get(tileKey)?.muster?.mode;
-      if (mode === "ADVANCE" || mode === "MARCH") { hasAutoFireFlag = true; break; }
+      if (mode === "ADVANCE" || mode === "MARCH" || isHoldBorderFlag(context.tiles.get(tileKey)?.muster)) { hasAutoFireFlag = true; break; }
     }
     if (!hasAutoFireFlag) continue;
     candidates ??= new Map<string, Set<string>>();
@@ -179,7 +181,8 @@ export const tickMusterAutoFire = (input: MusterTickInput): void => {
       const tile = input.tiles.get(tileKey);
       if (!tile?.muster || tile.muster.ownerId !== playerId) continue;
       if (tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS) continue;
-      if (tile.muster.mode === "ADVANCE") maybeAdvanceFire(input, tile, playerId);
+      // Hold the border (focus BORDER) runs the same search, limited to retaking nearby frontier.
+      if (tile.muster.mode === "ADVANCE" || isHoldBorderFlag(tile.muster)) maybeAdvanceFire(input, tile, playerId);
       else if (tile.muster.mode === "MARCH") maybeMarchFire(input, tile, playerId);
     }
   }
@@ -239,12 +242,16 @@ export const tickMuster = (input: MusterTickInput): void => {
       // see muster-ai-disband.ts), refunding the manpower to the pool.
       const stale = tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS;
       const warOver = !stale && player.isAi === true && !aiFlagHasTargetInReach(input, tile, playerId);
-      if (stale || warOver) {
+      // A flag on an ally's land stays only while that land is still an ally's
+      // and still connected to the flag owner's own (muster-allied-ground.ts).
+      const offAlliedGround = !stale && !warOver && tile.ownerId !== playerId && !isSimulationMusterGround(input.tiles, player, tile);
+      if (stale || warOver || offAlliedGround) {
         creditManpower(player, tile.muster.amount, input.playerManpowerCap(player));
         const clearedTile: DomainTileState = { ...tile, muster: undefined };
         input.replaceTileState(tileKey, clearedTile);
-        batchDeltas.push({ ...input.tileDeltaFromState(clearedTile), musterJson: "" });
+        batchDeltas.push({ ...input.tileDeltaFromState(clearedTile), musterJson: "", ...(offAlliedGround ? { forceVisibleForPlayerId: playerId } : {}) });
         clearedBroadcastDeltas.push({ x: clearedTile.x, y: clearedTile.y, ownerId: clearedTile.ownerId, ownershipState: clearedTile.ownershipState, musterJson: "" });
+        if (offAlliedGround) runtimeLogInfo({ playerId, tileKey, refunded: tile.muster.amount }, "[muster] cleared flag no longer on connected allied ground");
         if (warOver) runtimeLogInfo({ playerId, tileKey, refunded: tile.muster.amount }, "[muster] disbanded AI flag with nothing left to attack in reach");
         continue;
       }
@@ -258,7 +265,8 @@ export const tickMuster = (input: MusterTickInput): void => {
       // itself clamps to the manpower cap so an upgraded flag can't demand
       // more than the pool could ever hold.
       const flagCap = musterFlagCap(input.playerManpowerCap(player), tile.muster.capLevel);
-      const headroom = Math.max(0, flagCap - tile.muster.amount);
+      // A spending limit on the flag's orders (MusterState.spendCap) stops the refill below its cap.
+      const headroom = Math.max(0, (tile.muster.mode === "MARCH" ? flagCap : musterStageLimit(flagCap, tile.muster.spendCap)) - tile.muster.amount);
       const rawRatePerMin = (MUSTER_BASE_RATE_PER_MIN / activeMusterCount) * depotMult * wonderMusterRateMult;
       // AI flags may only draw pool manpower above the build floor (see
       // ai-build-manpower-floor.ts); ratePerMin above stays the nominal rate so
@@ -317,7 +325,7 @@ export const tickMuster = (input: MusterTickInput): void => {
       }
 
       // ADVANCE/MARCH auto-fire runs regardless of inflow so a full flag still strikes.
-      if (currentTile.muster?.mode === "ADVANCE") {
+      if (currentTile.muster?.mode === "ADVANCE" || isHoldBorderFlag(currentTile.muster)) {
         maybeAdvanceFire(input, currentTile, playerId);
       } else if (currentTile.muster?.mode === "MARCH") {
         maybeMarchFire(input, currentTile, playerId);

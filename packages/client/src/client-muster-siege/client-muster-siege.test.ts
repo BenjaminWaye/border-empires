@@ -73,15 +73,15 @@ describe("explainCombatLockRejection", () => {
 describe("muster flag menu under siege", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("greys out Advance, March and Clear with the siege reason, but keeps Expand Capacity", () => {
+  it("greys out Attack… and Disband with the siege reason, but keeps Orders open (Hold moves no troops)", () => {
     vi.stubGlobal("window", { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } });
     const { state, flag } = stateWithBesiegedFlag();
     const actions = buildMusterActions(flag, state, NOW);
     const byId = new Map(actions.map((action) => [action.id, action]));
-    for (const id of ["muster_advance", "muster_march", "muster_clear"] as const) {
+    for (const id of ["muster_march", "muster_clear"] as const) {
       expect(byId.get(id)).toMatchObject({ disabled: true, disabledReason: "Under siege by Ai-13 — free in 12s" });
     }
-    expect(byId.get("muster_expand_cap")?.disabledReason).not.toContain("siege");
+    expect(byId.get("muster_orders")?.disabled).toBeFalsy();
   });
 
   it("re-enables them once the attack has resolved", () => {

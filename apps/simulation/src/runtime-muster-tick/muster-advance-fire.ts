@@ -1,9 +1,12 @@
+import { besiegingLockAt } from "../muster-siege-guard/muster-siege-guard.js";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { MUSTER_MAX_CONCURRENT_ACTIONS, advanceFlagCommitForTarget, musterCapLevelToFit, musterFlagCap } from "@border-empires/shared";
+import { MUSTER_MAX_CONCURRENT_ACTIONS, advanceFlagCommitForTarget, musterCapLevelToFit, musterFlagCap, musterStageLimit } from "@border-empires/shared";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { scanAdvanceCandidates } from "./muster-advance-scan.js";
+import { isHoldBorderFlag, orderTargetingFor, pinOrderHouse } from "./muster-order-targets.js";
+import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
 import {
   completeAdvanceClearing,
   isHumanFlagOwner,
@@ -58,6 +61,10 @@ import {
 export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): void => {
   const musterAmount = musterTile.muster?.amount ?? 0;
   const originKey = simulationTileKey(musterTile.x, musterTile.y);
+  // A besieged flag can fund no attack (muster-siege-guard.ts). HOLD stays legal under siege, so a
+  // Hold the border flag waits the fight out here, on every tick path, rather than letting
+  // resolveMusterSource pay its attacks from a neighbouring flag.
+  if (isHoldBorderFlag(musterTile.muster) && besiegingLockAt(input.locksByTile, originKey, playerId)) return;
 
   const inFlightLocks = locksSourcedFromMusterTile(input.locksByTile, originKey);
   if (inFlightLocks.length >= MUSTER_MAX_CONCURRENT_ACTIONS) {
@@ -108,7 +115,9 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
     return;
   }
 
-  const scan = scanAdvanceCandidates(input, musterTile, playerId, availableMuster);
+  // Standing orders (MusterState.focus) narrow and rank the targets; none is plain ADVANCE.
+  const order = orderTargetingFor(input, musterTile, playerId);
+  const scan = scanAdvanceCandidates(input, musterTile, playerId, availableMuster, order);
   const { nearest, nearestAffordable, engagedResolvesAt } = scan;
 
   // The flag commits to its nearest target and saves up for it rather than
@@ -117,9 +126,15 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   const player = input.players.get(playerId);
   const manpowerCap = player ? input.playerManpowerCap(player) : Number.MAX_SAFE_INTEGER;
   const flagCap = musterFlagCap(manpowerCap, musterTile.muster?.capLevel);
-  const { best, unfundable } = nearest
-    ? pickAdvanceTarget(nearest, nearestAffordable, availableMuster, flagCap)
+  // The most the flag may stage: its cap, or the spending limit set with its orders.
+  const stageLimit = musterStageLimit(flagCap, musterTile.muster?.spendCap);
+  const picked = nearest
+    ? pickAdvanceTarget(nearest, nearestAffordable, availableMuster, stageLimit)
     : { best: undefined, unfundable: undefined };
+  // A human flag grows to fit a target it can't hold yet, and saves up for it, instead of skipping it.
+  const grow = autoGrowForTarget(isHumanFlagOwner(input, playerId), nearest, picked, musterTile.muster, manpowerCap);
+  const { best, unfundable } = grow?.picked ?? picked;
+  const grownCapLevel = grow ? { capLevel: grow.capLevel } : {};
 
   // Nothing attackable at all, or the nearest candidate is beyond the hard
   // range cap (every closer front locked/contested) — idle rather than
@@ -145,7 +160,9 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       // nearest such tile -- the next search then attacks it. Skipped while a
       // reachable target is merely unaffordable (saving up): expanding costs manpower too,
       // and the status line should say that the flag needs more.
-      const hostile = !waiting ? nearestHostileWithinSteps(input, musterTile, playerId) : undefined;
+      // Standing orders close the distance only toward what they go after (OrderTargeting.approach).
+      const approachable = order ? order.approach : () => true;
+      const hostile = !waiting && approachable ? nearestHostileWithinSteps(input, musterTile, playerId, approachable) : undefined;
       if (hostile) {
         if (maybeMarchFire(input, musterTile, playerId, { target: { x: hostile.x, y: hostile.y }, expandOnly: true })) {
           markAdvanceClearing(input, originKey, playerId);
@@ -155,8 +172,9 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       // Nothing hostile left in range and nothing still fighting: the order
       // is done -- but only if it ever had something to do (see
       // MusterState.clearing), so a flag parked at a quiet front keeps waiting.
-      if (musterTile.muster?.clearing && inFlightLocks.length === 0 && !waiting) {
-        completeAdvanceClearing(input, originKey, playerId);
+      // Hold the border never finishes (order.doneText undefined): it keeps watching its stretch.
+      if (musterTile.muster?.clearing && inFlightLocks.length === 0 && !waiting && (!order || order.doneText)) {
+        completeAdvanceClearing(input, originKey, playerId, order?.doneText);
         return;
       }
     }
@@ -168,7 +186,8 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       nextActionAt,
       insufficientManpower: waiting,
       noTargetInRange: !waiting,
-      unfundableTarget: unfundable
+      unfundableTarget: unfundable,
+      ...grownCapLevel
     });
     return;
   }
@@ -181,7 +200,11 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // grows to fit it (musterCapLevelToFit, as SET_MUSTER does for a March To
   // commitment) -- otherwise Double on a Palisade (300) would wait forever at
   // a default 150-manpower flag.
-  const commitManpower = advanceFlagCommitForTarget(nearestEnemy, musterTile.muster?.commitManpower, best.required, manpowerCap, input.nowMs);
+  const commitManpower = clampCommitToStageLimit(
+    advanceFlagCommitForTarget(nearestEnemy, musterTile.muster?.commitManpower, best.required, manpowerCap, input.nowMs),
+    best.required,
+    musterTile.muster?.spendCap
+  );
   if (commitManpower !== undefined && commitManpower > availableMuster) {
     const nextActionAt = input.nowMs + ADVANCE_EMPTY_COOLDOWN_MS;
     input.advanceCooldowns.set(originKey, nextActionAt);
@@ -229,5 +252,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // A rejected attack must not be retried every second now that flags tick at
   // 1s -- back off like a far target.
   if (result.accepted) markAdvanceClearing(input, originKey, playerId);
-  else input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
+  // Take towns digging for a town keeps to the House it now attacks (muster-order-targets.ts digHouse).
+  if (result.accepted && order?.digOwnerId && nearestEnemy.ownerId === order.digOwnerId) pinOrderHouse(input, originKey, order.digOwnerId);
+  if (!result.accepted) input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
 };

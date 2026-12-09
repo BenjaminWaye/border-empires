@@ -145,6 +145,8 @@ export type DomainPlayer = {
   scoutChargeSpends?: number[];
   /** The last scout drone landing report, until the player has seen it on some device (SCOUT_REPORT_SEEN); scout-drone-held-report.ts. */
   scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
+  /** Spend times (Unix ms) of the scout drone in the air now; a restart docks it, so boot refunds the ones still spent (scout-drone-charge-ledger.ts). */
+  scoutFlightSpends?: number[];
   /** A human's last command or subscribe (Unix ms): the 24h passive-income inactivity window counts from it, across restarts (runtime-passive-income.ts). */
   lastActiveAt?: number;
   // Pooled resource-slot supply bump granted by activated Waystations (see
@@ -303,6 +305,14 @@ export type ValidateFrontierCommandInput = {
    * or `isDockCrossing` still has to be independently true.
    */
   originIsAlliedDockCrossing?: boolean;
+  /**
+   * True when `from` is an ally's land tile carrying the actor's own muster
+   * flag (the caller has checked the alliance). Fighting from the edge of an
+   * ally's territory is the point of raising a flag there (owner decision
+   * 2026-12-08). It widens the ownership check for plain adjacency only:
+   * never for a dock or bridge crossing from the ally's tile.
+   */
+  originIsAlliedMusterFlag?: boolean;
   expandClaimDurationMs?: number | undefined;
   /** EXPAND's manpower price for this actor (scales with frontier held); defaults to EXPAND_MANPOWER_COST. */
   expandManpowerCost?: number | undefined;
@@ -410,7 +420,7 @@ export const validateFrontierCommand = (
       message: "target must be adjacent, valid dock crossing, or active aether bridge target"
     };
   }
-  if (input.from.ownerId !== input.actor.id && !input.originIsAlliedDockCrossing) {
+  if (input.from.ownerId !== input.actor.id && !input.originIsAlliedDockCrossing && !(input.originIsAlliedMusterFlag && input.isAdjacent)) {
     return { ok: false, code: "NOT_OWNER", message: "origin not owned" };
   }
   if (input.to.terrain !== "LAND") {

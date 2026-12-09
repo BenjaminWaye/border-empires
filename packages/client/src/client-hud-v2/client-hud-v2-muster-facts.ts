@@ -5,6 +5,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { musterStagedAndCap } from "../client-muster-tile-actions.js";
+import { isOwnFlagOnFriendlyGround } from "../client-muster-allied-ground/client-muster-allied-ground.js";
 import type { TileFact } from "./client-hud-v2-tile-facts.js";
 
 const musterOrder = (muster: NonNullable<Tile["muster"]>): string => {
@@ -16,10 +17,10 @@ const musterOrder = (muster: NonNullable<Tile["muster"]>): string => {
 /** Facts for your own muster flag on this tile; empty for anything else. */
 export const musterFactsFor = (
   tile: Tile | undefined,
-  state: Pick<ClientState, "me" | "manpowerCap" | "manpower" | "musterAmountRateByTile">
+  state: Pick<ClientState, "me" | "manpowerCap" | "manpower" | "musterAmountRateByTile"> & Partial<Pick<ClientState, "allies">>
 ): TileFact[] => {
-  // Your flag on your tile: a flag left on a tile a rival just took, or a stale flag owner, shows nothing.
-  if (!tile?.muster || !state.me || tile.ownerId !== state.me || tile.muster.ownerId !== state.me) return [];
+  // Your flag on your (or an ally's) tile: a flag left on a tile a rival just took, or a stale flag owner, shows nothing.
+  if (!tile?.muster || !isOwnFlagOnFriendlyGround(state, tile)) return [];
   const size = musterStagedAndCap(tile, state);
   if (!size) return [];
   return [

@@ -88,7 +88,7 @@ export type TileActionDef = {
     | "enable_converter_structure"
     | "disable_converter_structure" | "set_converter_structure_mode" | "enable_observatory" | "disable_observatory" | "cancel_siphon"
     | "muster_hold" | "muster_advance" | "muster_march" | "muster_march_cancel" | "muster_march_cancel_2" | "muster_march_cancel_3"
-    | "muster_clear" | "muster_expand_cap" | "muster_cancel_queued_attack"
+    | "muster_clear" | "muster_expand_cap" | "muster_cancel_queued_attack" | "muster_orders"
     | "diplomacy"
     | "break_truce"
     | "aether_lance"
@@ -127,12 +127,18 @@ export type TileActionDef = {
   loading?: boolean;
   disabled?: boolean;
   disabledReason?: string;
+  /** A consequence of pressing it the player should see first, shown whether or not it is enabled (e.g. a town upgrade that will leave it Unruly). */
+  warning?: string;
   /** A tech-locked row: the tech to open in the Manifest when the player taps "View Manifest". */
   techLinkId?: string;
   targetKey?: string;
   originKey?: string;
   /** An attack on a House you have a truce with: pressing it asks to break the truce first (client-pact-attack-gate.ts). */
   breaksTruce?: true;
+  /** Attack Connected Region on a tile whose Launch Attack sheet offers "All N connected": the HUD v2 bar leaves the row out. */
+  inAttackSheet?: true;
+  /** Your own muster flag's controls: the HUD v2 bar gathers these behind one Flag button. */
+  flagMenu?: true;
   /** Floats to the top of the list and is highlighted (Settle Land on a tile that has something to gain). */
   recommended?: boolean;
   /** Settle Land on a frontier tile: the "auto-settle these from now on" checkbox rendered under the button. */

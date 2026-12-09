@@ -38,7 +38,8 @@
 .v2t-grow-wrap:empty { display: none; }
 .v2t-grow { height: 50px; font-size: 15px; }
 .v2t-grow-cost, .v2t-grow-why { font-size: 13px; color: var(--v2-muted); text-align: center; }
-.v2t-grow-why { color: var(--v2-amber); }
+.v2t-grow-why, .v2t-grow-warn { color: var(--v2-amber); }
+.v2t-grow-warn { font-size: 13px; text-align: center; }
 .v2t-right { position: fixed; right: 16px; top: 74px; bottom: 212px; width: 420px; display: flex; flex-direction: column; }
 .v2t-build-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 18px 10px; }
 .v2t-build-head .v2t-focus { margin-left: auto; }
@@ -178,6 +179,8 @@
 .v2b-effort-on { background: #2a2216; border-color: var(--v2-gold); color: var(--v2-gold-hi); }
 .v2b-cost { font-size: 14px; }
 .v2b-cost b { font-family: var(--v2-mono); color: var(--v2-gold-hi); }
+/* What the attack costs, one short line each (client-attack-cost-lines.ts). */
+.v2b-notes { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; font-family: var(--v2-mono); font-size: 12px; color: var(--v2-amber); }
 .v2b-facts { display: flex; gap: 18px; font-family: var(--v2-mono); font-size: 13px; color: var(--v2-muted); }
 .v2b-facts b { color: var(--v2-gold-hi); }
 .v2b-panel-actions { display: flex; gap: 8px; padding: 12px 22px 18px; border-top: 1px solid var(--v2-line); }
@@ -216,3 +219,13 @@
 .v2t-plots.v2t-plots-changed { box-shadow: inset 3px 0 0 var(--v2-gold-hi); background: color-mix(in srgb, var(--v2-gold) 14%, var(--v2-well)); }
 /* Place button right after a press: "✓ Placed" / "✓ Queued" (buildPlacedPresses). Still pressable for the next build. */
 .v2s-btn.v2t-place-done { background: var(--v2-green); border-color: var(--v2-green-hi); color: #10170f; }
+/* Flag distance on the battle preview: mirrors the effort sheet's switch (a new muster flag can be captured). */
+.v2b-flag { display: grid; gap: 6px; padding: 10px 0 0; border-top: 1px solid var(--v2-line); }
+.v2b-flag-warn { margin-left: 8px; font-family: var(--v2-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--v2-amber); text-transform: uppercase; }
+.v2b-flag-spot b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--v2-green); vertical-align: middle; }
+.v2b-flag-spot[data-tone="close"] b::before { background: var(--v2-amber); }
+.v2b-flag-spot[data-tone="border"] b::before { background: var(--v2-red); }
+
+/* "Then the flag" (a Launch Attack raising a new flag): up to five orders wrap onto two rows on a phone. */
+.v2b-flag-orders .v2b-efforts { flex-wrap: wrap; }
+.v2b-flag-orders .v2b-effort { flex: 1 1 30%; }

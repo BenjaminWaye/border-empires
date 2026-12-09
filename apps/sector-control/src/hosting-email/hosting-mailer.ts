@@ -13,7 +13,7 @@ import type { HostingStore, SectorRecord } from "../hosting-store/hosting-store.
 import type { HostingAlert } from "../providers/providers.js";
 import type { HostingEmailOutbox, NewOutboxEmail, OutboxEmail } from "./hosting-email-outbox.js";
 import {
-  idleWarningEmail, orderConfirmationEmail, sectorReadyEmail, shareChargedEmail, shareConfirmationEmail, shareReleasedEmail, withdrawalAckEmail, type RenderedEmail
+  idleWarningEmail, orderConfirmationEmail, sectorReadyEmail, shareChargedEmail, shareConfirmationEmail, shareReleasedEmail, underfilledCloseEmail, withdrawalAckEmail, type RenderedEmail
 } from "./hosting-email-content.js";
 import { PermanentEmailError, type HostingEmailTransport } from "./resend-email-transport.js";
 
@@ -207,6 +207,16 @@ export const createHostingMailer = (deps: HostingMailerDeps) => {
       }
       const status = outbox.groupStatus(groupKey);
       return { writtenAt: status.writtenAt ?? now, pending: status.pending, ...(status.sentAt !== undefined ? { sentAt: status.sentAt } : {}) };
+    },
+
+    /** Five players in three days: tells every member the sector closed. Written once per sector, however often it is asked. */
+    sectorClosedUnderfilled(sector: SectorRecord, input: { members: number; minMembers: number; days: number }, now: number): void {
+      const groupKey = `underfilled:${sector.sectorId}`;
+      if (outbox.groupStatus(groupKey).writtenAt !== undefined) return;
+      const rendered = underfilledCloseEmail(appUrl, { sectorId: sector.sectorId, ...input });
+      for (const accountUid of store.listMemberUids(sector.sectorId)) {
+        outbox.enqueue({ emailKey: `${groupKey}:${accountUid}`, groupKey, kind: "underfilled_close", accountUid, ...rendered }, now);
+      }
     },
 
     /** True once emails can actually go out. */

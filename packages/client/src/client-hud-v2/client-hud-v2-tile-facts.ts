@@ -16,6 +16,7 @@ import { upkeepDescriptorFor } from "../client-structure-upkeep-text/client-stru
 import { refineryGivesFact, type RefineryStatusOf } from "./client-hud-v2-refinery-gives.js";
 import type { DormancyField } from "../client-tile-menu-view/client-tile-menu-dormancy-line.js";
 import type { SlotResource } from "@border-empires/shared";
+import { dormancyNeeds } from "./client-hud-v2-town-dormant.js";
 import type { Tile, TileMenuView } from "../client-types.js";
 import { TOWN_UNFED_FIX, townUnfedReason } from "../client-town-food-demand/client-town-unfed-reason.js";
 
@@ -24,8 +25,6 @@ export type TileFact = { label: string; value: string; tone?: "good" | "warn" };
 
 /** Which resources a structure on this tile is dormant for lacking (state.dormantStructures); undefined when it isn't. */
 export type DormantResourcesFor = (tile: Tile, field: DormancyField) => readonly SlotResource[] | undefined;
-
-const SLOT_RESOURCE_NAME: Record<SlotResource, string> = { FOOD: "Food", TITANIUM: "Titanium", CRYSTAL: "Crystal", UMBRITE: "Umbrite" };
 
 export const MAX_FACTS = 4;
 const MAX_GIVES = 2;
@@ -101,7 +100,7 @@ const structureFacts = (s: StructureSlot, mine: boolean, nowMs: number, dormant:
   // frees up. A more pressing state (Recovering, hijacked, suppressed) keeps the State line; Gives still says none.
   const isDormant = dormant.length > 0 && s.status === "active";
   const state = stateFact(s, nowMs);
-  facts.push(isDormant && state.value === "Active" ? { label: "State", value: `Dormant · no ${dormant.map((r) => SLOT_RESOURCE_NAME[r]).join(" / ")} slot`, tone: "warn" } : state);
+  facts.push(isDormant && state.value === "Active" ? { label: "State", value: `Dormant · needs ${dormancyNeeds(dormant)}`, tone: "warn" } : state);
   const modifiers = structureModifiersFor(s.key).slice(0, MAX_GIVES);
   const gives = isDormant
     ? modifiers.length > 0 ? [`No ${[...new Set(modifiers.map((m) => capitalized(m.statLabel)))].join(" / ")} bonus`] : []

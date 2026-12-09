@@ -28,6 +28,12 @@ Status: active proposal
 > See `docs/replenishment-update-plan.md` D6 and D20 for current behavior:
 > fixed loss = commitment (not the full deduction below), `odds = (commit /
 > base)² × base_odds`, and no flag cap (`musterFlagCap` is removed).
+>
+> **Corrected 2026-12-08:** the flag-cap removal was reversed on 2026-10-01 (D20):
+> `musterFlagCap`, `capLevel` and Expand Capacity are back. Since the 2026-12-08
+> flag orders, a human ADVANCE flag grows to fit its target itself and the
+> client no longer shows an Expand Capacity button. The §7.4 decision below is
+> historical. Current rules: `docs/game-mechanics.md` ("Flag orders").
 
 - Modes: `HOLD`, `ADVANCE` (nearest enemy tile within 10 BFS hops), `MARCH`
   (steers to a target, and can also EXPAND onto neutral tiles inside reach).
@@ -141,5 +147,6 @@ Tiles taken by a 600 MP attacker, by the size of the defender's flag:
 3. ~~Fort interaction.~~ Decided: base costs are the existing attack ladder, and
    the fort's defense multiplier stays as it is.
 4. ~~Flag caps.~~ Decided: no cap. `musterFlagCap` and "Expand Capacity" go
-   away. The upgrade is free today, so nothing is refunded.
+   away. The upgrade is free today, so nothing is refunded. *(Reversed
+   2026-10-01, D20: caps are back; flags auto-grow since 2026-12-08.)*
 5. AI: the planner's muster usage needs the commit rule and shield awareness.

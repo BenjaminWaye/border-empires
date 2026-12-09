@@ -87,6 +87,18 @@ describe("tracker", () => {
     expect(trackerHtml({ ...base, flags })).not.toContain("Needs you");
   });
 
+  // UI review of the flag-orders PR: a Take towns flag's row read "Advance".
+  it("names each flag's order in its row", () => {
+    const html = trackerHtml({ ...base, flags: [
+      { x: 1, y: 1, amount: 30, mode: "ADVANCE" as const, focus: "TOWNS" as const },
+      { x: 2, y: 2, amount: 30, mode: "HOLD" as const, focus: "BORDER" as const },
+      { x: 3, y: 3, amount: 30, mode: "HOLD" as const }
+    ] });
+    expect(html).toContain("<b>Take towns</b>");
+    expect(html).toContain("<b>Hold border</b>");
+    expect(html).toContain("<b>Stay</b>");
+  });
+
   // Regression (round 2, pt-oldphone): a march with no land route fell back to Hold and nothing said so.
   it("lists a flag whose march stopped for want of a route", () => {
     const needs = trackerNeeds({ ...base, flags: [{ x: 407, y: 307, amount: 519, mode: "HOLD", marchStopped: { x: 410, y: 300, at: 0 } }] });
@@ -100,11 +112,29 @@ describe("tracker", () => {
       flags: [
         { x: 1, y: 1, amount: 10, mode: "ADVANCE", noTargetInRange: true },
         { x: 2, y: 2, amount: 150, mode: "ADVANCE", insufficientManpower: true, unfundableTarget: { x: 3, y: 3, required: 300 } },
-        { x: 4, y: 4, amount: 150, mode: "MARCH", insufficientManpower: true, unfundableTarget: { x: 5, y: 5, required: 900 } }
+        { x: 4, y: 4, amount: 150, mode: "MARCH", insufficientManpower: true, unfundableTarget: { x: 5, y: 5, required: 900 } },
+        { x: 6, y: 6, amount: 150, mode: "ADVANCE", focus: "TOWNS", insufficientManpower: true, unfundableTarget: { x: 7, y: 7, required: 300 } },
+        // Review of the flag-orders PR: a quiet Hold the border flag is on watch, not stalled; a plain HOLD never is.
+        { x: 8, y: 8, amount: 10, mode: "HOLD", focus: "BORDER", noTargetInRange: true },
+        { x: 9, y: 9, amount: 10, mode: "HOLD", noTargetInRange: true },
+        // Review of the flag-orders PR: a Clear nearby flag held back by its spending limit gains nothing from Grow Flag.
+        { x: 10, y: 10, amount: 100, mode: "ADVANCE", spendCap: 100, insufficientManpower: true, unfundableTarget: { x: 11, y: 11, required: 140 } }
       ]
     });
-    expect(needs.map((n) => n.title)).toEqual(["Flag (1, 1) stalled", "Flag (2, 2) needs higher capacity", "Flag (4, 4) stalled"]);
-    expect(needs.map((n) => n.sub)).toEqual(["No target in range", "Target needs 300", "Target needs 900, over manpower cap"]);
+    expect(needs.map((n) => n.title)).toEqual([
+      "Flag (1, 1) stalled",
+      "Flag (2, 2) needs higher capacity",
+      "Flag (4, 4) stalled",
+      "Flag (6, 6) over its spending limit",
+      "Flag (10, 10) over its spending limit"
+    ]);
+    expect(needs.map((n) => n.sub)).toEqual([
+      "No target in range",
+      "Target needs 300 · Grow Flag",
+      "Target needs 900, over manpower cap",
+      "Target needs 300 · raise it in Orders",
+      "Target needs 140 · raise it in Orders"
+    ]);
   });
 
   it("caps the waiting list and shows the overflow count", () => {
@@ -342,9 +372,9 @@ describe("action bar", () => {
     expect(selectBarButtons(view({ actions: [cancel], buildings: [beacon], tabs: ["actions", "buildings"] }))[0]).toMatchObject({ primary: true, action: { id: "cancel_waypoint" } });
   });
 
-  it("never puts the new-flag march on the main row and offers Build and Aether", () => {
+  it("makes the new-flag march the gold Attack on a tile with no other way in, and still offers Build and Aether", () => {
     const buttons = selectBarButtons(view({ actions: [act("march_attack_new_flag")], buildings: [act("build_hydrogarden")], crystal: [act("aether_lance")], tabs: ["actions", "buildings", "crystal"] }));
-    expect(buttons.some((b) => b.kind === "action" && b.action.id === "march_attack_new_flag")).toBe(false);
+    expect(buttons[0]).toMatchObject({ kind: "action", primary: true, action: { id: "march_attack_new_flag" } });
     expect(buttons.flatMap((b) => (b.kind === "panel" ? [b.panel] : []))).toEqual(["build", "aether"]);
   });
 

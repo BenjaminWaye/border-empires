@@ -34,5 +34,7 @@ export const arrowGestureConfirmInvalidatedByTileDeltaBatch = (
   const originKey = keyFor(pending.origin.x, pending.origin.y);
   if (!updates.some((update) => keyFor(update.x, update.y) === originKey)) return false;
   const originTile: Tile | undefined = state.tiles.get(originKey);
+  // Your flag can stand on an ally's land (muster-allied-ground), so it holds there too.
+  if (originTile?.muster?.ownerId === state.me) return false;
   return originTile?.ownerId !== state.me || (!originTile.muster && !pending.newFlag);
 };

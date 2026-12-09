@@ -15,11 +15,13 @@ import { createCosmeticGrantSigner, createGatewayCosmeticGrants } from "./cosmet
 import { FakeCosmeticPaymentProvider } from "./cosmetic-shop/fake-cosmetic-payment.js";
 import { createStripeCosmeticCheckout } from "./providers/stripe/stripe-cosmetic-checkout.js";
 import { assertSectorTicketKey } from "./sector-ticket/sector-ticket-signer.js";
-import { FakePaymentProvider } from "./providers/fake-providers.js";
+import { FakePaymentProvider, FakeSubscriptionProvider } from "./providers/fake-providers.js";
 import { serverProviderFromEnv } from "./providers/server-provider-from-env.js";
 import { assertStripeTestMode, createStripeApi } from "./providers/stripe/stripe-api.js";
 import { createStripePaymentProvider } from "./providers/stripe/stripe-payment-provider.js";
+import { createStripeSubscriptionProvider } from "./providers/stripe/stripe-subscriptions.js";
 import { createStripeWebhookParser } from "./providers/stripe/stripe-webhook.js";
+import { SqliteSubscriptionStore } from "./subscriptions/subscription-store.js";
 import { parseSectorControlRuntimeEnv } from "./runtime-env/runtime-env.js";
 import { createSectorControlApp } from "./sector-control-app/sector-control-app.js";
 
@@ -39,6 +41,8 @@ const cosmeticOrders = new SqliteCosmeticOrderStore(db);
 cosmeticOrders.applySchema();
 const galaxyCreditLog = new SqliteGalaxyCreditLog(db);
 galaxyCreditLog.applySchema();
+const subscriptionStore = new SqliteSubscriptionStore(db);
+subscriptionStore.applySchema();
 
 /** `relative` in `from` or the nearest folder above it that has it, whether the service runs from src or dist. */
 const findUpwards = (relative: string, from: string): string | undefined => {
@@ -73,10 +77,13 @@ const payment = stripe && env.payment.kind === "stripe-test"
   ? {
       provider: createStripePaymentProvider(stripe, { returnOrigin: env.payment.returnOrigin, taxCode: env.payment.taxCode }),
       parseWebhook: createStripeWebhookParser({ api: stripe, webhookSecret: env.payment.webhookSecret }),
-      cosmetics: createStripeCosmeticCheckout(stripe, { returnOrigin: env.payment.returnOrigin, taxCode: env.payment.taxCode })
+      cosmetics: createStripeCosmeticCheckout(stripe, { returnOrigin: env.payment.returnOrigin, taxCode: env.payment.taxCode }),
+      // Without a price id subscriptions are off and nobody can subscribe; the portal still works for anyone who did.
+      subscriptions: createStripeSubscriptionProvider(stripe, { returnOrigin: env.payment.returnOrigin, priceId: env.subscriptionPriceId ?? "" })
     }
   // The fake has no signature that could verify: every webhook is refused.
-  : { provider: new FakePaymentProvider(), parseWebhook: async () => undefined, cosmetics: new FakeCosmeticPaymentProvider() };
+  // The fake subscription provider subscribes at checkout, since no webhook will ever arrive.
+  : { provider: new FakePaymentProvider(), parseWebhook: async () => undefined, cosmetics: new FakeCosmeticPaymentProvider(), subscriptions: new FakeSubscriptionProvider(subscriptionStore) };
 
 /** Local runs only (HOSTING_EMAIL_LOG=1): the email is logged and counts as sent. */
 const logOnlyTransport = {
@@ -102,6 +109,7 @@ const control = createSectorControlApp({
   },
   parsePaymentWebhook: payment.parseWebhook,
   results,
+  subscriptions: { store: subscriptionStore, provider: payment.subscriptions },
   cosmeticShop: {
     orders: cosmeticOrders,
     payment: payment.cosmetics,

@@ -20,7 +20,10 @@ import type { RuntimeStructureCommandContext } from "./runtime-structure-command
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { fittedCapLevelField } from "./runtime-muster-cap-upgrade-command.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
+import { isAlliedOrTruced } from "./runtime-player-factory.js";
 import { rejectIfMusterBesieged } from "./muster-siege-guard/muster-siege-guard.js";
+import { isSimulationMusterGround } from "./muster-allied-ground/muster-allied-ground.js";
+import type { SimulationTileWireDelta } from "./runtime-types.js";
 
 function rejectCommand(
   context: RuntimeStructureCommandContext,
@@ -61,6 +64,7 @@ export {
 } from "./runtime-structure-cancel-refund.js";
 import { applyStructureCancelRefund, economicOrObservatoryCancelRefund, fortCancelRefund, returnFreeFortAllowance, siegeBatteryCancelRefund } from "./runtime-structure-cancel-refund.js";
 import { farmPlotAfterCancelledUpgrade } from "./farm-plot/farm-plot.js";
+import { musterOrderFields } from "./muster-order-fields/muster-order-fields.js";
 
 export function cancelActiveOutpostAttackLocks(context: RuntimeStructureCommandContext, playerId: string, originKey: string): string[] {
   const cancelled: string[] = [];
@@ -82,8 +86,13 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
   }
   const targetKey = simulationTileKey(payload.x, payload.y);
   const target = context.tiles.get(targetKey);
-  if (!target || target.ownerId !== command.playerId || target.terrain !== "LAND") {
-    rejectCommand(context, command, "MUSTER_INVALID", "owned LAND tile required to muster");
+  if (!target || !isSimulationMusterGround(context.tiles, actor, target)) {
+    rejectCommand(context, command, "MUSTER_INVALID", "your land, or an ally's land connected to yours, required to muster");
+    return;
+  }
+  // An ally's flag on this tile (or yours on an ally's) belongs to its raiser alone.
+  if (target.muster && target.muster.ownerId !== command.playerId) {
+    rejectCommand(context, command, "MUSTER_INVALID", "another House's muster flag already stands here");
     return;
   }
   if (payload.mode !== "HOLD" && target.muster && rejectIfMusterBesieged(context.locksByTile, command, targetKey, (c, code, message) => rejectCommand(context, c, code, message))) return;
@@ -107,6 +116,11 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
     }
   }
   const isNewMuster = target.muster?.ownerId !== command.playerId;
+  const orders = musterOrderFields(payload, isNewMuster ? undefined : target.muster, command.playerId, (id) => context.players.has(id) && !isAlliedOrTruced(actor, id));
+  if (!orders.ok) {
+    rejectCommand(context, command, "MUSTER_INVALID", orders.reason);
+    return;
+  }
   if (isNewMuster) {
     const musterLimit = playerMusterFlagLimit(actor);
     const activeMusters = context.musterTilesByOwner.get(command.playerId)?.size ?? 0;
@@ -137,6 +151,7 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
       // Keep earlier Expand Capacity presses across a mode change, and expand
       // further so a newly chosen commitment fits on the flag at all.
       ...fittedCapLevelField(context.playerManpowerCap(actor), isNewMuster ? undefined : target.muster?.capLevel, payload.commitManpower),
+      ...orders.fields,
       setAt: isNewMuster ? now : (target.muster!.setAt ?? now),
       updatedAt: now
     }
@@ -179,20 +194,28 @@ export function handleClearMusterCommand(context: RuntimeStructureCommandContext
   }
   const targetKey = simulationTileKey(payload.x, payload.y);
   const target = context.tiles.get(targetKey);
-  if (!target || target.ownerId !== command.playerId || !target.muster) {
-    rejectCommand(context, command, "MUSTER_INVALID", "no muster on owned tile");
+  // The flag's raiser clears it; the land's owner may also send an ally's flag
+  // home (its troops go back to the raiser), so it can't block their own tile.
+  const flagOwner = target?.muster ? context.players.get(target.muster.ownerId) : undefined;
+  if (!target?.muster || !flagOwner || (flagOwner.id !== command.playerId && target.ownerId !== command.playerId)) {
+    rejectCommand(context, command, "MUSTER_INVALID", "no muster flag of yours, or on your land, on this tile");
     return;
   }
   if (rejectIfMusterBesieged(context.locksByTile, command, targetKey, (c, code, message) => rejectCommand(context, c, code, message))) return;
-  creditManpower(actor, target.muster.amount, context.playerManpowerCap(actor));
+  creditManpower(flagOwner, target.muster.amount, context.playerManpowerCap(flagOwner));
   const updatedTile: DomainTileState = { ...target, muster: undefined };
   context.replaceTileState(targetKey, updatedTile, command.commandId);
-  context.emitEvent({
-    eventType: "TILE_DELTA_BATCH",
-    commandId: command.commandId,
-    playerId: command.playerId,
-    tileDeltas: [{ ...context.tileDeltaFromState(updatedTile), musterJson: "" }]
-  });
+  for (const playerId of new Set([command.playerId, flagOwner.id])) {
+    // Forced: the flag's owner may not see the tile (an ally's land it lost sight of).
+    const cleared: SimulationTileWireDelta = { ...context.tileDeltaFromState(updatedTile), musterJson: "", forceVisibleForPlayerId: playerId };
+    context.emitEvent({
+      eventType: "TILE_DELTA_BATCH",
+      commandId: playerId === command.playerId ? command.commandId : `${command.commandId}:flag-owner`,
+      playerId,
+      tileDeltas: [cleared]
+    });
+  }
+  if (flagOwner.id !== command.playerId) context.emitPlayerStateUpdate(command, flagOwner.id);
   // Broadcast muster clear to all players so enemies see the flag removed.
   context.emitEvent({
     eventType: "TILE_DELTA_BATCH",

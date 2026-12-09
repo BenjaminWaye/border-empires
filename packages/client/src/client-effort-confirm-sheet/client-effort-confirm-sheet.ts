@@ -1,4 +1,6 @@
+import { renderScopeSection, wireScopeSection, type EffortSheetScope } from "./client-effort-scope-section.js";
 import { renderFlagSpotSection, wireFlagSpotSection, type EffortSheetFlagSpots } from "./client-effort-flag-spot-section.js";
+import { renderFlagOrderSection, wireFlagOrderSection, type EffortSheetFlagOrders } from "./client-effort-flag-order-section.js";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 
 // The effort-level (Normal / Extra / Double, per docs/replenishment-update-
@@ -28,6 +30,10 @@ export type EffortConfirmSheetOptions = {
   mode: "slider" | "presets" | "none";
   /** Where to raise a new muster flag, when the attack would raise one. */
   flagSpots?: EffortSheetFlagSpots;
+  /** What a new muster flag does after the attack (Launch Attack, client-launch-flag-orders.ts). */
+  flagOrders?: EffortSheetFlagOrders;
+  /** This tile or the whole connected region, when the target has one (Launch Attack). */
+  targetScope?: EffortSheetScope;
   confirmLabel?: string;
   /** Live info line under the controls (e.g. win chance); re-run on every change and on a short timer. */
   describe?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
@@ -90,7 +96,9 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
   card.innerHTML = `
     <h3 class="effort-confirm-title">${escapeHtml(options.title)}</h3>
     ${options.subtitle ? `<p class="effort-confirm-subtitle">${escapeHtml(options.subtitle)}</p>` : ""}
+    ${options.targetScope ? renderScopeSection(options.targetScope) : ""}
     ${options.flagSpots ? renderFlagSpotSection(options.flagSpots) : ""}
+    ${options.flagOrders ? renderFlagOrderSection(options.flagOrders) : ""}
     ${
       options.mode === "none"
         ? ""
@@ -196,6 +204,8 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     };
   }
   if (options.flagSpots) wireFlagSpotSection(card, options.flagSpots, refresh);
+  if (options.flagOrders) wireFlagOrderSection(card, options.flagOrders, refresh);
+  if (options.targetScope) wireScopeSection(card, options.targetScope);
   card.querySelector<HTMLButtonElement>("[data-effort-cancel]")?.addEventListener("click", cancel);
   const goBtn = card.querySelector<HTMLButtonElement>("[data-effort-go]");
   goBtn?.addEventListener("click", confirm);

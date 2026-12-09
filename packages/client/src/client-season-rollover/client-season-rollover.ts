@@ -7,11 +7,15 @@ import { resetMetPlayers } from "../client-alliance/client-met-players.js";
 import { clearStoredDiscoveredTiles } from "../client-state/client-discovered-tiles-storage.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { clearCameraLocation } from "../client-view-refresh.js";
+import { hideMusterOrdersSheet } from "../client-muster-orders/client-muster-orders-sheet.js";
+import { hideFlagOrdersPrompt } from "../client-muster-orders/client-flag-orders-prompt.js";
 
 type RolloverState = Pick<
   ClientState,
   | "detachedAttacksByCommandId"
   | "musterFlagPlanByTargetKey"
+  | "launchFlagOrders"
+  | "orderPreview"
   | "outgoingMusterAttacksByTile"
   | "musterTransitByCommand"
   | "deferredAttackByCommand"
@@ -82,6 +86,11 @@ export const resetClientForNewSeason = (state: RolloverState): void => {
   state.actionQueue = [];
   state.queuedTargetKeys.clear();
   state.musterFlagPlanByTargetKey.clear();
+  state.launchFlagOrders.clear();
+  // A flag's Orders panel, its map marks and a Give orders prompt all name last season's flag.
+  hideMusterOrdersSheet();
+  hideFlagOrdersPrompt();
+  state.orderPreview = undefined;
   clearOwnAttackTracking(state);
   state.waypoint = [];
   state.selected = undefined;
