@@ -28,6 +28,7 @@ import { TOWN_FOCUS_MULTIPLIERS } from "@border-empires/shared";
 import { townBiota } from "./client-hud-v2-town-biota.js";
 import type { BiotaStep } from "./client-hud-v2-town-biota-steps.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
+import { townDormantHtml, type TownDormantRow } from "./client-hud-v2-town-dormant.js";
 import { builtStructureFacts, townGrowth, type DormantResourcesFor, type TileFact } from "./client-hud-v2-tile-facts.js";
 import { displayTownPopulationTierLabel, townNextPopulationMilestone } from "../client-town-growth/client-town-growth.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
@@ -62,6 +63,8 @@ export type TownScreenInput = {
   foodFixLabel?: string | undefined;
   /** Dormancy lookup (state.dormantStructures), so a building without its upkeep slot reads Dormant, not Active. */
   dormantResourcesFor?: DormantResourcesFor;
+  /** This town's dormant buildings and why (client-hud-v2-town-dormant.ts); none when absent. */
+  dormantHere?: readonly TownDormantRow[];
   /** The live status of a refinery standing on the selected tile, for its Gives line. */
   refineryStatusOf?: RefineryStatusOf;
   /** The "Build plots" card (client-hud-v2-town-plots.ts); the card is left out when absent. */
@@ -170,6 +173,7 @@ const leftPanelHtml = (input: TownScreenInput): string => {
     <div class="v2t-grow-wrap">${growHtml}</div>
     <div class="v2t-stats">${stats.map((s) => `<div class="v2t-stat"><span class="v2t-stat-k">${s.k}</span><span class="v2t-stat-v${s.tone}">${s.v}</span>${s.n ? `<span class="v2t-stat-n">${s.n}</span>` : ""}</div>`).join("")}${input.plotsHtml ?? ""}</div>
     ${focusCard}
+    ${townDormantHtml(input.dormantHere ?? [])}
     <div class="v2t-h">Town bonuses</div>${biota.rowHtml}${modifiers}
     ${built ? `<div class="v2t-h">In this town</div><div class="v2t-built-list">${built}</div>` : ""}`;
 };
