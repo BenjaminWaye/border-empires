@@ -355,7 +355,8 @@ export const SEASON_VICTORY_HOLD_MS = 24 * 60 * 60_000;
 export const SEASON_VICTORY_TOWN_CONTROL_SHARE = 0.5;
 // 1000 gold per day converted to per-minute for internal comparison.
 export const SEASON_VICTORY_ECONOMY_MIN_INCOME = 1000 / 1440;
-export const SEASON_VICTORY_ECONOMY_LEAD_MULT = 1.33;
+// Economic Ascendancy: the leader must hold this share of all competitive players' gross coin income.
+export const SEASON_VICTORY_ECONOMY_INCOME_SHARE = 0.55;
 export const SEASON_VICTORY_RESOURCE_MONOPOLY_SHARE = 0.8;
 export const SEASON_VICTORY_MARITIME_DOCK_SHARE = 0.55;
 export const SEASON_VICTORY_MARITIME_MIN_DOCKS = 3;
@@ -388,7 +389,7 @@ export const VICTORY_PRESSURE_DEFS: VictoryPressureDefinition[] = [
   {
     id: "ECONOMIC_HEGEMONY",
     name: "Economic Ascendancy",
-    description: "Lead the world economy by 33% while producing at least 1000 coin per day.",
+    description: "Own 55% of all coin income in the world while producing at least 1000 coin per day.",
     holdDurationSeconds: SEASON_VICTORY_HOLD_MS / 1000
   },
   {

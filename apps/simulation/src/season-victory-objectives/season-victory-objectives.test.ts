@@ -37,7 +37,7 @@ describe("computeSeasonVictory", () => {
     expect(economicHegemony?.leaderPlayerId).toBe("player-1");
 
     const runnerUpLabels = selfProgressLabelsByPlayerId.get("player-2");
-    expect(runnerUpLabels?.get("ECONOMIC_HEGEMONY")).toBe("5760.0 gross coin/day");
+    expect(runnerUpLabels?.get("ECONOMIC_HEGEMONY")).toBe("29% of world income (5760.0 of 20160.0 gross coin/day)");
 
     // The objective's leader never gets their own comparison line — the client
     // already renders "Leader: You" for that case.
@@ -46,20 +46,18 @@ describe("computeSeasonVictory", () => {
 });
 
 describe("objective progress (Outpost/Stipend tiering, docs/game-mechanics.md Galactic layer)", () => {
-  it("computes ECONOMIC_HEGEMONY progress as the harder of the income and lead-over-runner-up constraints", () => {
-    // MIN_INCOME is 1000/1440 gold/min and LEAD_MULT is 1.33. The leader (top
-    // earner by income) clears MIN_INCOME comfortably (1200 >= 1000, fraction
-    // 1.2) but a close runner-up at 1000 leaves the lead requirement short
-    // (1200 < 1000*1.33 = 1330) -- the lead fraction (~0.90) is the binding,
-    // smaller constraint, so progress should track it, not the looser income
-    // fraction, and conditionMet should still be false.
+  it("computes ECONOMIC_HEGEMONY progress as the harder of the income floor and the 55% world-income share", () => {
+    // MIN_INCOME is 1000 coin/day and the required share is 55%. The leader clears the floor
+    // (1200 >= 1000, fraction 1.2) but holds only 1200/2200 = ~54.5% of world income, so the
+    // share fraction (~0.99) binds and the condition is not yet met.
     const leaderboardOverall: LeaderboardFixture = [
       { id: "player-1", name: "Leader", tiles: 1, incomePerMinute: 1200 / 1440, techs: 0, score: 0, rank: 1 },
       { id: "player-2", name: "Runner Up", tiles: 1, incomePerMinute: 1000 / 1440, techs: 0, score: 0, rank: 2 }
     ];
     const objective = buildEconomicHegemonyObjective(leaderboardOverall);
-    expect(objective.progress).toBeCloseTo(1200 / (1000 * 1.33), 5);
+    expect(objective.progress).toBeCloseTo(1200 / 2200 / 0.55, 5);
     expect(objective.conditionMet).toBe(false);
+    expect(objective.thresholdLabel).toBe("Need 55% of world gross coin income and at least 1000 gross coin/day");
   });
 
   it("reports ECONOMIC_HEGEMONY progress of 1 once the condition is met", () => {
@@ -225,13 +223,13 @@ describe("buildEconomicHegemonyObjective", () => {
     const fromFullScan = objectives.find((objective) => objective.id === "ECONOMIC_HEGEMONY");
 
     expect(live).toEqual(fromFullScan);
-    expect(live.progressLabel).toBe("381600.0 gross coin/day vs 144000.0");
+    expect(live.progressLabel).toBe("73% of world income (381600.0 of 525600.0 gross coin/day)");
     expect(live.leaderPlayerId).toBe("player-1");
   });
 
   it("self-progress label always matches the same format as the objective's progressLabel", () => {
-    expect(economicHegemonySelfProgressLabel(100)).toBe("144000.0 gross coin/day");
-    expect(economicHegemonySelfProgressLabel(0)).toBe("0.0 gross coin/day");
+    expect(economicHegemonySelfProgressLabel(100, 365)).toBe("27% of world income (144000.0 of 525600.0 gross coin/day)");
+    expect(economicHegemonySelfProgressLabel(0, 0)).toBe("0% of world income (0.0 of 0.0 gross coin/day)");
   });
 });
 
@@ -240,10 +238,10 @@ describe("seasonVictoryForBroadcast", () => {
     {
       id: "ECONOMIC_HEGEMONY" as const,
       name: "Economic Ascendancy",
-      description: "Lead the world economy.",
+      description: "Own 55% of world coin income.",
       leaderName: "Stale Leader",
       progressLabel: "200.0 gold/m vs 50.0",
-      thresholdLabel: "Need at least 200 gold/m and 33% lead",
+      thresholdLabel: "Need 55% of world gross coin income and at least 1000 gross coin/day",
       holdDurationSeconds: 21600,
       statusLabel: "Pressure building",
       conditionMet: false,
@@ -272,11 +270,11 @@ describe("seasonVictoryForBroadcast", () => {
     ];
     const liveEconomicHegemony = buildEconomicHegemonyObjective(leaderboardOverall);
 
-    const result = seasonVictoryForBroadcast(cachedObjectives, undefined, liveEconomicHegemony, "player-2", 100);
+    const result = seasonVictoryForBroadcast(cachedObjectives, undefined, liveEconomicHegemony, "player-2", { incomePerMinute: 100, worldIncomePerMinute: 365 });
 
     const economic = result.find((o) => o.id === "ECONOMIC_HEGEMONY");
-    expect(economic?.progressLabel).toBe("381600.0 gross coin/day vs 144000.0");
-    expect(economic?.selfProgressLabel).toBe("144000.0 gross coin/day");
+    expect(economic?.progressLabel).toBe("73% of world income (381600.0 of 525600.0 gross coin/day)");
+    expect(economic?.selfProgressLabel).toBe("27% of world income (144000.0 of 525600.0 gross coin/day)");
     expect(result.find((o) => o.id === "TOWN_CONTROL")).toEqual(cachedObjectives[1]);
   });
 
@@ -287,7 +285,7 @@ describe("seasonVictoryForBroadcast", () => {
     ];
     const liveEconomicHegemony = buildEconomicHegemonyObjective(leaderboardOverall);
 
-    const result = seasonVictoryForBroadcast(cachedObjectives, undefined, liveEconomicHegemony, "player-1", 265);
+    const result = seasonVictoryForBroadcast(cachedObjectives, undefined, liveEconomicHegemony, "player-1", { incomePerMinute: 265, worldIncomePerMinute: 365 });
 
     expect(result.find((o) => o.id === "ECONOMIC_HEGEMONY")?.selfProgressLabel).toBeUndefined();
   });
@@ -307,7 +305,7 @@ describe("seasonVictoryForBroadcast", () => {
           : objective
       );
     const economicFrom = (cached: typeof cachedObjectives, leaderboard: LeaderboardFixture) =>
-      seasonVictoryForBroadcast(cached, undefined, buildEconomicHegemonyObjective(leaderboard), "player-2", 100).find(
+      seasonVictoryForBroadcast(cached, undefined, buildEconomicHegemonyObjective(leaderboard), "player-2", { incomePerMinute: 100, worldIncomePerMinute: 365 }).find(
         (o) => o.id === "ECONOMIC_HEGEMONY"
       );
 
@@ -380,7 +378,7 @@ describe("seasonVictoryWithCurrentHolds", () => {
     ];
     const live = buildEconomicHegemonyObjective(leaderboard);
     expect(live.conditionMet).toBe(true);
-    const [economic] = seasonVictoryForBroadcast(decided, undefined, live, "player-2", 100);
+    const [economic] = seasonVictoryForBroadcast(decided, undefined, live, "player-2", { incomePerMinute: 100, worldIncomePerMinute: 365 });
     expect(economic?.holdRemainingSeconds).toBeUndefined();
   });
 
@@ -390,7 +388,7 @@ describe("seasonVictoryWithCurrentHolds", () => {
       { id: "player-2", name: "Runner Up", tiles: 1, incomePerMinute: 100, techs: 0, score: 100, rank: 2 }
     ];
     const current = seasonVictoryWithCurrentHolds([holding], 1_240_000, false);
-    const [economic] = seasonVictoryForBroadcast(current, undefined, buildEconomicHegemonyObjective(leaderboard), "player-2", 100);
+    const [economic] = seasonVictoryForBroadcast(current, undefined, buildEconomicHegemonyObjective(leaderboard), "player-2", { incomePerMinute: 100, worldIncomePerMinute: 365 });
     expect(economic?.holdRemainingSeconds).toBe(60);
   });
 });
@@ -452,10 +450,10 @@ describe("mergeSelfProgress", () => {
   const baseObjective = {
     id: "ECONOMIC_HEGEMONY" as const,
     name: "Economic Ascendancy",
-    description: "Lead the world economy.",
+    description: "Own 55% of world coin income.",
     leaderName: "Leader",
     progressLabel: "10.0 gold/m vs 4.0",
-    thresholdLabel: "Need at least 200 gold/m and 33% lead",
+    thresholdLabel: "Need 55% of world gross coin income and at least 1000 gross coin/day",
     holdDurationSeconds: 21600,
     statusLabel: "Pressure building",
     conditionMet: false

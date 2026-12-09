@@ -42,16 +42,18 @@ describe("season victory contenders", () => {
     expect(towns?.contenders?.[0]?.name).toBe("P2");
   });
 
-  it("ranks Economic Hegemony runners-up by income against the leader", () => {
+  it("ranks Economic Ascendancy runners-up by their own progress toward the 55% share", () => {
     const objective = buildEconomicHegemonyObjective([entry("p1", 2000 / 1440, 1), entry("p2", 1000 / 1440, 2), entry("p3", 500 / 1440, 3), entry("p4", 100 / 1440, 4)]);
     expect(objective.contenders?.map((c) => c.playerId)).toEqual(["p2", "p3"]);
-    expect(objective.contenders?.[0]?.progress).toBeCloseTo(0.5);
+    // p2 earns 1000 of 3600 coin/day: 27.8% share over the 55% needed.
+    expect(objective.contenders?.[0]?.progress).toBeCloseTo(1000 / 3600 / 0.55, 5);
   });
 
-  // Review: with the leader under the minimum income, runners-up were divided by the floor twice (drawn too far back).
-  it("measures Economic Hegemony runners-up against the leader's income, not the minimum", () => {
+  // The client draws contenders at this value as-is, so the income floor must bind here as it does for the leader.
+  it("caps Economic Ascendancy runners-up by the income floor, like the leader", () => {
     const objective = buildEconomicHegemonyObjective([entry("p1", 500 / 1440, 1), entry("p2", 400 / 1440, 2)]);
-    expect(objective.contenders?.[0]?.progress).toBeCloseTo(0.8);
+    expect(objective.progress).toBeCloseTo(0.5, 5);
+    expect(objective.contenders?.[0]?.progress).toBeCloseTo(0.4, 5);
   });
 
   it("has no runners-up on a path nobody leads", () => {

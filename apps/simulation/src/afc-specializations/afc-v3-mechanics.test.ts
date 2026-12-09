@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { SEASON_VICTORY_ECONOMY_LEAD_MULT } from "@border-empires/game-domain";
+import { SEASON_VICTORY_ECONOMY_INCOME_SHARE } from "@border-empires/game-domain";
 import { INCUBATION_ENGINE_INSTANT_POPULATION_BURST, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, SETTLE_MANPOWER_COST, expandManpowerCostForDistance } from "@border-empires/shared";
 import { createHumanRuntimePlayer } from "../runtime-player-factory.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
@@ -53,15 +53,17 @@ describe("AFC v3 rules", () => {
     expect(afcInstantBuild(player("u", ["afc-dominion-5"]), "TITANIUM_LEVY_PART_3")).toBe(false);
   });
 
-  it("Metropolitan Concession lowers the Economic Hegemony lead its holder needs", () => {
-    const board = [{ id: "lead", name: "Lead", tiles: 1, incomePerMinute: 1.25, techs: 0, manpowerCap: 0, score: 0, rank: 1 },
-      { id: "second", name: "Second", tiles: 1, incomePerMinute: 1, techs: 0, manpowerCap: 0, score: 0, rank: 2 }];
+  it("Metropolitan Concession lowers the Economic Ascendancy income share its holder needs", () => {
+    // Lead holds 50% of world income: short of 55%, enough at the Concession's 45%.
+    const board = [{ id: "lead", name: "Lead", tiles: 1, incomePerMinute: 2, techs: 0, manpowerCap: 0, score: 0, rank: 1 },
+      { id: "second", name: "Second", tiles: 1, incomePerMinute: 1, techs: 0, manpowerCap: 0, score: 0, rank: 2 },
+      { id: "third", name: "Third", tiles: 1, incomePerMinute: 1, techs: 0, manpowerCap: 0, score: 0, rank: 3 }];
     const big = board.map(entry => ({ ...entry, incomePerMinute: entry.incomePerMinute * 1000 }));
-    expect(SEASON_VICTORY_ECONOMY_LEAD_MULT).toBeGreaterThan(1.25);
+    expect(SEASON_VICTORY_ECONOMY_INCOME_SHARE).toBeGreaterThan(0.5);
     expect(buildEconomicHegemonyObjective(big).conditionMet).toBe(false);
     const metropolitan = buildEconomicHegemonyObjective(big, id => id === "lead" ? ["afc-exchequer-5"] : []);
     expect(metropolitan.conditionMet).toBe(true);
-    expect(metropolitan.thresholdLabel).toContain("20% lead");
+    expect(metropolitan.thresholdLabel).toContain("45% of world gross coin income");
   });
 
   it("Colonial Charter delivers one active Incubation Engine per town, once, with its population burst", () => {

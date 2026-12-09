@@ -1,8 +1,9 @@
 import { emptyResourceCounts } from "@border-empires/game-domain";
 import { type ResourceType, type SeasonVictoryPathId } from "@border-empires/shared";
 import {
-  SEASON_VICTORY_ECONOMY_MIN_INCOME,
   SEASON_VICTORY_RESOURCE_MONOPOLY_SHARE,
+  economicHegemonyProgress,
+  economicHegemonyShareLabel,
   VICTORY_RESOURCE_TYPES
 } from "@border-empires/game-domain";
 
@@ -24,12 +25,13 @@ export const objectiveSelfProgressLabel = (
   totalResourceCounts: Record<ResourceType, number>,
   ownedResourceCountsByPlayerId: Map<string, Record<ResourceType, number>>,
   playerAlliesById: ReadonlyMap<string, ReadonlySet<string>>,
-  competitivePlayerIds: ReadonlySet<string>
+  competitivePlayerIds: ReadonlySet<string>,
+  worldIncomePerMinute: number
 ): string | undefined => {
   const metric = metricsByPlayerId.get(playerId);
   if (!metric) return undefined;
   if (objectiveId === "TOWN_CONTROL") return `${metric.towns}/${townTarget} towns`;
-  if (objectiveId === "ECONOMIC_HEGEMONY") return `${(metric.incomePerMinute * 1440).toFixed(1)} gross coin/day`;
+  if (objectiveId === "ECONOMIC_HEGEMONY") return economicHegemonyShareLabel(metric.incomePerMinute, worldIncomePerMinute);
   if (objectiveId === "RESOURCE_MONOPOLY") {
     const owned = ownedResourceCountsByPlayerId.get(playerId) ?? emptyResourceCounts();
     let bestResource: ResourceType | undefined;
@@ -70,19 +72,14 @@ export const objectiveSelfProgress = (
   ownedResourceCountsByPlayerId: Map<string, Record<ResourceType, number>>,
   playerAlliesById: ReadonlyMap<string, ReadonlySet<string>>,
   competitivePlayerIds: ReadonlySet<string>,
-  economicHegemonyLeaderIncomePerMinute: number
+  economic: { worldIncomePerMinute: number; requiredShare: number }
 ): number => {
   const metric = metricsByPlayerId.get(playerId);
   if (!metric) return 0;
   if (objectiveId === "TOWN_CONTROL") return clamp01(metric.towns / townTarget);
+  // Same rule as the leader's objective progress (economicHegemonyStanding), so every player is on one scale.
   if (objectiveId === "ECONOMIC_HEGEMONY") {
-    // No single-constraint fraction makes sense for a non-leader (winning
-    // needs both a minimum income AND a lead over the runner-up) — using the
-    // fraction of the current leader's income as the denominator gives a
-    // reasonable "how close to the front" proxy without re-deriving the
-    // leader/runner-up pairing per candidate player.
-    const denominator = Math.max(economicHegemonyLeaderIncomePerMinute, SEASON_VICTORY_ECONOMY_MIN_INCOME);
-    return denominator > 0 ? clamp01(metric.incomePerMinute / denominator) : 0;
+    return economicHegemonyProgress(metric.incomePerMinute, economic.worldIncomePerMinute, economic.requiredShare);
   }
   if (objectiveId === "RESOURCE_MONOPOLY") {
     const owned = ownedResourceCountsByPlayerId.get(playerId) ?? emptyResourceCounts();

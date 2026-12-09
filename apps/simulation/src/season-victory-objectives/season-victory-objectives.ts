@@ -1,16 +1,20 @@
 import type { SimulationRuntime } from "../runtime/runtime.js";
 import { diplomaticDominanceWeight } from "../season-summary/season-summary-dominance-sizes.js";
-import { economicHegemonyLeadMultFor, type ResourceType, type SeasonVictoryPathId } from "@border-empires/shared";
+import { economicHegemonyIncomeShareFor, type ResourceType, type SeasonVictoryPathId } from "@border-empires/shared";
 import {
   SEASON_VICTORY_DIPLOMATIC_CONTROL_SHARE,
-  SEASON_VICTORY_ECONOMY_LEAD_MULT,
-  SEASON_VICTORY_ECONOMY_MIN_INCOME,
+  SEASON_VICTORY_ECONOMY_INCOME_SHARE,
   SEASON_VICTORY_MARITIME_DOCK_SHARE,
   SEASON_VICTORY_MARITIME_MIN_DOCKS,
   SEASON_VICTORY_RESOURCE_MONOPOLY_SHARE,
   SEASON_VICTORY_TOWN_CONTROL_SHARE,
   VICTORY_PRESSURE_DEFS,
   createVictoryResourceTally,
+  economicHegemonyProgress,
+  economicHegemonyShareLabel,
+  economicHegemonyStanding,
+  economicHegemonyThresholdLabel,
+  totalEconomicIncomePerMinute,
   diplomaticDominanceProgressLabel,
   diplomaticDominanceThresholdLabel,
   maritimeSupremacyProgressLabel,
@@ -71,67 +75,58 @@ export const clamp01 = (value: number): number => Math.max(0, Math.min(1, value)
 // of truth: both the full computeSeasonVictory() pass (5-min cadence) and the
 // per-tick global-status broadcast (see simulation-service.ts) call this same
 // function so the leaderboard's "Overall" income and the Economic Hegemony
-// pressure card never disagree for the same player.
+// pressure card never disagree for the same player. The leader wins by holding
+// SEASON_VICTORY_ECONOMY_INCOME_SHARE of every competitive player's gross income.
 export const buildEconomicHegemonyObjective = (
   leaderboardOverall: LeaderboardOverallEntry[],
   domainIdsFor: (playerId: string) => Iterable<string> | undefined = () => undefined
 ): SeasonVictoryObjectiveSnapshot => {
-  const ranked = leaderboardOverall.slice().sort((a, b) => (b.incomePerMinute - a.incomePerMinute) || a.id.localeCompare(b.id));
-  const leader = ranked[0];
-  const runnerUp = ranked[1];
-  const leaderPlayerId = leader?.id;
-  const leaderName = leader?.name ?? "No leader";
-  const leaderValue = leader?.incomePerMinute ?? 0;
-  const progressLabel = `${(leaderValue * 1440).toFixed(1)} gross coin/day vs ${((runnerUp?.incomePerMinute ?? 0) * 1440).toFixed(1)}`;
-  const leadMult = leaderPlayerId ? economicHegemonyLeadMultFor(domainIdsFor(leaderPlayerId), SEASON_VICTORY_ECONOMY_LEAD_MULT) : SEASON_VICTORY_ECONOMY_LEAD_MULT;
-  const thresholdLabel = `Need at least 1000 gross coin/day and ${Math.round((leadMult - 1) * 100)}% lead`;
-  const conditionMet = Boolean(
-    leaderPlayerId &&
-      runnerUp &&
-      leaderValue >= SEASON_VICTORY_ECONOMY_MIN_INCOME &&
-      runnerUp.incomePerMinute > 0 &&
-      leaderValue >= runnerUp.incomePerMinute * leadMult
+  const standing = economicHegemonyStanding(leaderboardOverall, (playerId) =>
+    economicHegemonyRequiredShareFor(playerId, domainIdsFor)
   );
-  // Two independent constraints (minimum income, and a lead over the runner-up)
-  // both have to clear before the objective is won, so progress is the harder
-  // (smaller) of the two fractions — clearing one constraint alone isn't real
-  // progress if the other is still far off.
-  const incomeFraction = SEASON_VICTORY_ECONOMY_MIN_INCOME > 0 ? leaderValue / SEASON_VICTORY_ECONOMY_MIN_INCOME : 1;
-  const leadFraction =
-    runnerUp && runnerUp.incomePerMinute > 0
-      ? leaderValue / (runnerUp.incomePerMinute * leadMult)
-      : 1;
-  const progress = clamp01(Math.min(incomeFraction, leadFraction));
+  const { leaderPlayerId, leaderIncomePerMinute: leaderValue, totalIncomePerMinute, conditionMet } = standing;
   const objective: SeasonVictoryObjectiveSnapshot = {
     id: "ECONOMIC_HEGEMONY",
     name: economicHegemonyDef.name,
     description: economicHegemonyDef.description,
-    leaderName,
-    progressLabel,
-    thresholdLabel,
+    leaderName: standing.leaderName,
+    progressLabel: economicHegemonyShareLabel(leaderValue, totalIncomePerMinute),
+    thresholdLabel: economicHegemonyThresholdLabel(standing.requiredShare),
     holdDurationSeconds: economicHegemonyDef.holdDurationSeconds,
     statusLabel: conditionMet ? "Threshold met" : leaderValue > 0 ? "Pressure building" : "No contender",
     conditionMet,
-    progress
+    progress: standing.progress
   };
   if (leaderPlayerId) objective.leaderPlayerId = leaderPlayerId;
-  // Runners-up carry their income as a share of the leader's; the client scales that onto the leader's
-  // position, so dividing by the minimum-income floor here as well would count it twice.
+  // Runners-up are on the leader's scale: their own share of world income over the share they need.
   const contenders = leaderPlayerId && leaderValue > 0
-    ? ranked
+    ? standing.ranked
       .slice(1, 1 + MAX_SEASON_VICTORY_CONTENDERS)
       .filter((entry) => entry.incomePerMinute > 0)
-      .map((entry) => ({ playerId: entry.id, name: entry.name, progress: clamp01(entry.incomePerMinute / leaderValue) }))
+      .map((entry) => ({
+        playerId: entry.id,
+        name: entry.name,
+        progress: economicHegemonyProgress(entry.incomePerMinute, totalIncomePerMinute, economicHegemonyRequiredShareFor(entry.id, domainIdsFor))
+      }))
     : [];
   if (contenders.length > 0) objective.contenders = contenders;
   return objective;
 };
 
+/** Share of world income `playerId` needs: Metropolitan Concession lowers it for its holder. */
+export const economicHegemonyRequiredShareFor = (
+  playerId: string | undefined,
+  domainIdsFor: (playerId: string) => Iterable<string> | undefined
+): number =>
+  playerId
+    ? economicHegemonyIncomeShareFor(domainIdsFor(playerId), SEASON_VICTORY_ECONOMY_INCOME_SHARE)
+    : SEASON_VICTORY_ECONOMY_INCOME_SHARE;
+
 // Formats a live self-progress label for Economic Hegemony from a player's own
-// incomePerMinute — same "N.N gross coin/day" format as buildEconomicHegemonyObjective's
+// incomePerMinute and the world total — same format as buildEconomicHegemonyObjective's
 // progressLabel, so the two always agree.
-export const economicHegemonySelfProgressLabel = (incomePerMinute: number): string =>
-  `${(incomePerMinute * 1440).toFixed(1)} gross coin/day`;
+export const economicHegemonySelfProgressLabel = (incomePerMinute: number, totalIncomePerMinute: number): string =>
+  economicHegemonyShareLabel(incomePerMinute, totalIncomePerMinute);
 
 // The cached summary is recomputed about every 5 minutes, and not at all once a winner is
 // crowned. Clients restart their countdown from each broadcast, so send the true remaining
@@ -175,15 +170,18 @@ export const seasonVictoryForBroadcast = (
   cachedSelfProgressLabels: Map<SeasonVictoryPathId, string> | undefined,
   liveEconomicHegemony: SeasonVictoryObjectiveSnapshot,
   playerId: string,
-  playerIncomePerMinute: number | undefined,
+  playerEconomy: { incomePerMinute: number; worldIncomePerMinute: number } | undefined,
   cachedSelfProgressValues?: Map<SeasonVictoryPathId, number>
 ): SeasonVictoryObjectiveSnapshot[] => {
   const objectives = cachedObjectives.map((objective) =>
     objective.id === "ECONOMIC_HEGEMONY" ? withTrackedHold(liveEconomicHegemony, objective) : objective
   );
   const selfProgressLabels =
-    liveEconomicHegemony.leaderPlayerId !== playerId && typeof playerIncomePerMinute === "number"
-      ? new Map(cachedSelfProgressLabels).set("ECONOMIC_HEGEMONY", economicHegemonySelfProgressLabel(playerIncomePerMinute))
+    liveEconomicHegemony.leaderPlayerId !== playerId && playerEconomy
+      ? new Map(cachedSelfProgressLabels).set(
+        "ECONOMIC_HEGEMONY",
+        economicHegemonySelfProgressLabel(playerEconomy.incomePerMinute, playerEconomy.worldIncomePerMinute)
+      )
       : cachedSelfProgressLabels;
   return mergeSelfProgress(objectives, selfProgressLabels, cachedSelfProgressValues);
 };
@@ -302,9 +300,12 @@ export const computeSeasonVictory = (
   players: RuntimeState["players"]
 ): SeasonVictoryComputation => {
   const ctx = buildSeasonVictoryContext(worldTiles, leaderboardOverall, players);
+  const worldIncomePerMinute = totalEconomicIncomePerMinute(leaderboardOverall);
+  const domainIdsByPlayerId = new Map(players.map((player) => [player.id, player.domainIds] as const));
+  const domainIdsFor = (playerId: string): Iterable<string> | undefined => domainIdsByPlayerId.get(playerId);
 
   const objectives = VICTORY_PRESSURE_DEFS.map((def) => {
-    if (def.id === "ECONOMIC_HEGEMONY") return buildEconomicHegemonyObjective(leaderboardOverall, id => players.find(player => player.id === id)?.domainIds);
+    if (def.id === "ECONOMIC_HEGEMONY") return buildEconomicHegemonyObjective(leaderboardOverall, domainIdsFor);
 
     let leaderPlayerId: string | undefined;
     let leaderName = "No leader";
@@ -375,12 +376,6 @@ export const computeSeasonVictory = (
     return objective;
   });
 
-  const economicHegemonyObjective = objectives.find((objective) => objective.id === "ECONOMIC_HEGEMONY");
-  const economicHegemonyLeaderIncomePerMinute =
-    (economicHegemonyObjective?.leaderPlayerId
-      ? ctx.metricsByPlayerId.get(economicHegemonyObjective.leaderPlayerId)?.incomePerMinute
-      : undefined) ?? 0;
-
   const selfProgressLabelsByPlayerId = new Map<string, Map<SeasonVictoryPathId, string>>();
   const selfProgressByPlayerId = new Map<string, Map<SeasonVictoryPathId, number>>();
   for (const pid of ctx.competitivePlayerIds) {
@@ -398,7 +393,8 @@ export const computeSeasonVictory = (
         ctx.totalResourceCounts,
         ctx.ownedResourceCountsByPlayerId,
         ctx.playerAlliesById,
-        ctx.competitivePlayerIds
+        ctx.competitivePlayerIds,
+        worldIncomePerMinute
       );
       if (label) labels.set(objective.id, label);
       progresses.set(
@@ -414,7 +410,7 @@ export const computeSeasonVictory = (
           ctx.ownedResourceCountsByPlayerId,
           ctx.playerAlliesById,
           ctx.competitivePlayerIds,
-          economicHegemonyLeaderIncomePerMinute
+          { worldIncomePerMinute, requiredShare: economicHegemonyRequiredShareFor(pid, domainIdsFor) }
         )
       );
     }
