@@ -43,3 +43,13 @@ export const musterOrderFields = (
     }
   };
 };
+
+/**
+ * A flag awaiting orders (MusterState.awaitingOrders) keeps the mark through a SET_MUSTER that gives it none: one
+ * that stays on HOLD and names no focus (the commit card's Save, re-staging). Orders sheet's Stay sends focus NONE,
+ * which counts as orders and drops it, as does any other mode or focus.
+ */
+export const keptAwaitingOrders = (payload: SetMusterPayload, previous: MusterState | undefined): Pick<MusterState, "awaitingOrders"> =>
+  previous?.awaitingOrders && previous.mode === "HOLD" && payload.mode === "HOLD" && payload.focus === undefined
+    ? { awaitingOrders: previous.awaitingOrders }
+    : {};

@@ -42,7 +42,8 @@ export const endMarch = (
   if (reason === "stopped-short") incrementMusterMarchCounter("stoppedShort");
   // A march that took its target holds where it is, still staging manpower: it awaits new orders or Clear
   // (owner 2026-12-09) instead of slipping back to a plain Hold with no word.
-  const awaiting = reason === "complete" ? { awaitingOrders: { at: input.nowMs, ...(targetX !== undefined && targetY !== undefined ? { x: targetX, y: targetY } : {}) } } : {};
+  // Human flags only, like the ADVANCE path: an AI planner gives its flags new orders on its own.
+  const awaiting = reason === "complete" && isHumanFlagOwner(input, playerId) ? { awaitingOrders: { at: input.nowMs, ...(targetX !== undefined && targetY !== undefined ? { x: targetX, y: targetY } : {}) } } : {};
   const clearedTile: DomainTileState = {
     ...musterTile,
     muster: { ...restMuster, mode: "HOLD", ...stopped, ...awaiting }
@@ -55,11 +56,11 @@ export const endMarch = (
     tileDeltas: [input.tileDeltaFromState(clearedTile)]
   });
   input.advanceCooldowns.delete(originKey);
-  const player = reason === "complete" && targetX !== undefined && targetY !== undefined && isHumanFlagOwner(input, playerId) ? input.players.get(playerId) : undefined;
+  const player = awaiting.awaitingOrders && targetX !== undefined && targetY !== undefined ? input.players.get(playerId) : undefined;
   if (!player) return;
   appendPlayerEventLogEntry(player, {
     type: "MARCH_COMPLETE",
-    text: `Took (${targetX}, ${targetY}). The flag at (${musterTile.x}, ${musterTile.y}) awaits orders.`,
+    text: `Reached (${targetX}, ${targetY}). The flag at (${musterTile.x}, ${musterTile.y}) awaits orders.`,
     occurredAt: input.nowMs,
     x: musterTile.x,
     y: musterTile.y
