@@ -10,15 +10,15 @@
 // page without showing anything; this goes to Admin, reveals, then returns
 // Settings to its hub page.
 //
-// Returns "on", "off" (the server refused or never confirmed it) or
-// "unavailable" (no Admin page: not the fog admin, so shots show only what
-// this account can see).
+// Returns "on", "off" (the server refused or never confirmed it, or the Admin
+// page never drew the button) or "unavailable" (no Admin entry within
+// navWaitMs: not the fog admin, so shots show only what this account can see).
 //
 // Success is read from the card's status line, which follows the server's
 // FOG_UPDATE (effectiveFogDisabled in client-hud-settings-panel.ts). The
 // button label is no use: the click flips it before the server answers, and a
 // throttled, busy or failed reveal never flips it back.
-export const revealInPage = async (waitMs) => {
+export const revealInPage = async (waitMs, navWaitMs = 15_000) => {
   const doc = globalThis.document;
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const button = () => doc.querySelector("[data-map-reveal]");
@@ -36,11 +36,15 @@ export const revealInPage = async (waitMs) => {
     if (!button()) {
       // On another sub-page: back to the hub, where the Admin entry is.
       doc.querySelector("[data-settings-back]")?.click();
-      const adminNav = doc.querySelector('[data-settings-nav="admin"]');
-      if (!adminNav) return "unavailable";
-      adminNav.click();
+      // The entry needs the server's canToggleFog and a ready auth session,
+      // which can land after the map is up: give it a while before deciding
+      // this is not the fog admin.
+      const adminNav = () => doc.querySelector('[data-settings-nav="admin"]');
+      if (!(await waitFor(() => Boolean(adminNav()), navWaitMs))) return "unavailable";
+      adminNav().click();
       openedAdmin = true;
-      if (!(await waitFor(() => Boolean(button()), 2_000))) return "unavailable";
+      // An admin whose Admin page never drew the button: a failed reveal, not a non-admin.
+      if (!(await waitFor(() => Boolean(button()), 5_000))) return "off";
     }
     if (revealed()) return "on";
     if (!button().textContent?.includes("Reveal Full Map")) button().click(); // stale "Restore Fog": reset first

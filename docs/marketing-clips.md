@@ -86,8 +86,8 @@ the reveal on every sign-in, so after each page load the recorder opens
 Settings > Admin (the button exists only while that page is open; the panel
 itself stays hidden), clicks "Reveal Full Map", waits up to 20 seconds for the
 server to confirm (the card's "Map reveal is on" line) and returns Settings to
-its hub page. No Admin page means the account is not the fog admin, logged as
-`map reveal: unavailable`. A throttled or refused reveal
+its hub page. No Admin entry within 15 seconds means the account is not the
+fog admin, logged as `map reveal: unavailable`. A throttled or refused reveal
 logs `map reveal: off`. With any other account the frames show only what
 that account can see; the recorder logs this and `build-clip.mjs` says so.
 
