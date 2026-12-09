@@ -1,5 +1,6 @@
 import type { ClientState } from "../client-state/client-state.js";
 import { applyResourceTradeState } from "./client-resource-trade-state.js";
+import { noteUmbriteStock } from "../client-action-feedback/client-unlock-notices.js";
 import { showDealMarker, type DealAnchorState } from "../client-action-markers/client-deal-marker.js";
 /** Apply the same resource state on updates as on initial connection. */
 export function applyPlayerResourceState(state: ClientState, payload: Record<string, unknown>): void {
@@ -7,6 +8,8 @@ export function applyPlayerResourceState(state: ClientState, payload: Record<str
   state.resourceSlots = (payload.resourceSlots as typeof state.resourceSlots | undefined) ?? state.resourceSlots;
   state.dormantStructures = (payload.dormantStructures as typeof state.dormantStructures | undefined) ?? state.dormantStructures;
   if (payload.storageCap && typeof payload.storageCap === "object") state.storageCap = payload.storageCap as typeof state.storageCap;
+  // PLAYER_UPDATE set the stockpile just before this: "First Umbrite" the first time it goes from none to some.
+  noteUmbriteStock(state.strategicResources.UMBRITE, state.tiles.values(), state.me);
 }
 
 /** "Tove accepted your trade" for the proposer, "Trade with Milo agreed" for the House that accepted. */
