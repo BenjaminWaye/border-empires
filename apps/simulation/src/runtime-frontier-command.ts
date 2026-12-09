@@ -1,4 +1,4 @@
-import { isAlliedFlagLaunchOrigin } from "./allied-flag-supply/allied-flag-supply.js";
+import { isAlliedFlagLaunchOrigin, isBlockedByHostTreaty } from "./allied-flag-supply/allied-flag-supply.js";
 import { activeRelicTiles, consumeBattleRelics, type RelicMutationContext } from "./runtime-relics.js";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import { aiNameFromStored, PLANETARY_DEFENSE_DISPLAY_NAME, type DockLandingIndex } from "@border-empires/shared";
@@ -147,6 +147,10 @@ export const handleFrontierCommandImpl = (
         submittedFrom;
   const originIsAlliedDockCrossing = dockOrigin?.isAlliedDockCrossing === true && from === dockOrigin.tile;
   const originIsAlliedMusterFlag = from.ownerId !== actor.id && isAlliedFlagLaunchOrigin(from, actor) && isFrontierAdjacent(from.x, from.y, clickedTo.x, clickedTo.y);
+  if (originIsAlliedMusterFlag && actionType === "ATTACK" && isBlockedByHostTreaty(from.ownerId ?? "", to.ownerId, ctx.players)) {
+    ctx.rejectCommand(command, "HOST_TREATY", "can't attack your host's allies or truce partners from their land");
+    return { accepted: false, code: "HOST_TREATY" };
+  }
 
   // Only a tile that is the TARGET of a fight is locked against new attacks
   // (and can't launch any). Being the origin of someone else's fight -- the

@@ -1,5 +1,6 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { GALAXY_BUTTON_ENTRY } from "./client-changelog-galaxy-button.js";
+import { ALLIED_FLAG_STAKES_ENTRY } from "./client-changelog-allied-flag-stakes.js";
 import { ALLIED_FLAG_FIGHTING_ENTRY } from "./client-changelog-allied-flag-fighting.js";
 import { HOSTING_SUBSCRIPTION_ENTRY } from "./client-changelog-hosting-subscription.js";
 import { SHORT_SCREENS_ENTRY } from "./client-changelog-short-screens.js";
@@ -17,5 +18,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...ALLIED_FLAG_FIGHTING_ENTRY, createdAt: 1796769184197 },
   { ...DRONE_DOCKED_REFUND_ENTRY, createdAt: 1796769307167 },
   { ...SHORT_SCREENS_ENTRY, createdAt: 1796770279011 },
-  { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796772226082 }
+  { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796772226082 },
+  { ...ALLIED_FLAG_STAKES_ENTRY, createdAt: 1796813049915 }
 ];
