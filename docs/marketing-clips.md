@@ -82,9 +82,12 @@ response to test the push-ins.
 ## Map reveal and server load
 
 Only the fog-admin account can reveal the whole map, and the client clears
-the reveal on every sign-in, so the recorder clicks Settings' "Reveal Full
-Map" after each page load and waits up to 20 seconds for the server to
-confirm (the card's "Map reveal is on" line). A throttled or refused reveal
+the reveal on every sign-in, so after each page load the recorder opens
+Settings > Admin (the button exists only while that page is open; the panel
+itself stays hidden), clicks "Reveal Full Map", waits up to 20 seconds for the
+server to confirm (the card's "Map reveal is on" line) and returns Settings to
+its hub page. No Admin page means the account is not the fog admin, logged as
+`map reveal: unavailable`. A throttled or refused reveal
 logs `map reveal: off`. With any other account the frames show only what
 that account can see; the recorder logs this and `build-clip.mjs` says so.
 
@@ -101,10 +104,8 @@ hour, so a lasting fault cannot turn into a reveal every 10 minutes. Whether one
 holds a fully revealed map at launch size is still an open GDD item
 (`docs/gdd.md` §11), so keep the recorder to one instance.
 
-**Not yet verified:** the reveal click has only been run with an account
-that is not the fog admin (locally the dev bypass carries no email). The
-first run against staging with the admin profile should check the log for
-`map reveal: on`.
+Verified against production with the admin profile on 2026-12-09: the log
+reads `map reveal: on` and the wide frame shows the unfogged map.
 
 ## Posting (stage 1: by hand)
 
