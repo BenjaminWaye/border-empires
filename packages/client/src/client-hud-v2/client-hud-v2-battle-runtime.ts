@@ -308,7 +308,9 @@ export const renderBattle = (deps: HudV2Deps): void => {
     const value = Number(document.querySelector(`${SHEET} [data-effort-value]`)?.textContent ?? NaN);
     const efforts = sheetEfforts();
     b.oddsChance = previewOddsAtEffort(deps.state, deps.state.tiles.get(b.tileKey), b.breakdown, efforts);
-    const breakdown = breakdownMatchingOdds(b.breakdown, b.oddsChance);
+    // Two rows, so a shield never hides inside the effort: the server's odds at the floor first (any gap is the
+    // enemy's shield flag), then the chosen effort on top of them.
+    const breakdown = breakdownMatchingOdds(breakdownMatchingOdds(b.breakdown), b.oddsChance, "Effort");
     const notes = sheetNotes(document.querySelector(`${SHEET} [data-effort-fill]`)?.textContent);
     writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), scopes: sheetScopes(), notes }));
     return;

@@ -14,11 +14,13 @@ const MATCH_EPSILON = 0.0005;
 /**
  * `breakdown` with the attacker's strength scaled so its Effective numbers give `winChance` (default: the
  * breakdown's own). Unchanged when they already agree, or when the odds can't come from a strength (0%, 100%,
- * an undefended target).
+ * an undefended target). `label` names the added row; without it the row is named from its direction, which
+ * can't tell a bigger effort from a shield it partly cancels: pass it when the cause is known.
  */
 export const breakdownMatchingOdds = (
   breakdown: TileCombatBreakdown | undefined,
-  winChance: number | undefined = breakdown?.winChance
+  winChance: number | undefined = breakdown?.winChance,
+  label?: string
 ): TileCombatBreakdown | undefined => {
   if (!breakdown || winChance === undefined) return breakdown;
   const atk = breakdown.attacker.effective;
@@ -28,13 +30,12 @@ export const breakdownMatchingOdds = (
   // combatWinChance = a^k / (a^k + d^k), so a = d * (p / (1 - p))^(1/k).
   const target = def * (winChance / (1 - winChance)) ** (1 / COMBAT_WIN_CHANCE_EXPONENT);
   const mult = target / atk;
-  const label = mult >= 1 ? "Effort" : "Enemy shield flag";
   return {
     ...breakdown,
     winChance,
     attacker: {
       ...breakdown.attacker,
-      battle: [...breakdown.attacker.battle, { label, mult }],
+      battle: [...breakdown.attacker.battle, { label: label ?? (mult >= 1 ? "Effort" : "Enemy shield flag"), mult }],
       battleMult: breakdown.attacker.battleMult * mult,
       effective: target
     }

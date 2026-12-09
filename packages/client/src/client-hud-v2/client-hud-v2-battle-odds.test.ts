@@ -59,4 +59,18 @@ describe("battle strengths agree with the odds shown", () => {
     expect(breakdownMatchingOdds(preview, 1)).toBe(preview);
     expect(breakdownMatchingOdds({ ...preview, defender: side(0), winChance: 1 })).toMatchObject({ attacker: { effective: 10 } });
   });
+
+  it("at Double into a shield flag, the shield keeps its own row instead of shrinking the effort's", () => {
+    // The server's preview odds sit below its strengths: the enemy's shield flag.
+    const shielded: TileCombatBreakdown = { ...preview, winChance: applyOddsScale(combatWinChance(10, 15), 0.5) };
+    const odds = previewOddsAtEffort({ manpowerCap: 10_000 }, settled, shielded, efforts("double"));
+    const shown = breakdownMatchingOdds(breakdownMatchingOdds(shielded), odds, "Effort");
+    const rows = shown?.attacker.battle ?? [];
+    expect(rows.map((r) => r.label)).toEqual(["Enemy shield flag", "Effort"]);
+    expect(rows[0]?.mult).toBeLessThan(1);
+    // The effort row alone is what Double is worth on an unshielded target.
+    const unshielded = breakdownMatchingOdds(preview, previewOddsAtEffort({ manpowerCap: 10_000 }, settled, preview, efforts("double")));
+    expect(rows[1]?.mult).toBeCloseTo(unshielded?.attacker.battle.at(-1)?.mult ?? 0, 6);
+    expect(implied(shown)).toBeCloseTo(odds ?? 0, 6);
+  });
 });
