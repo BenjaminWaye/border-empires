@@ -137,6 +137,41 @@ describe("muster Orders sheet", () => {
     expect(document.querySelector(".effort-confirm-overlay")).toBeNull();
   });
 
+  // Owner feedback 2026-12-08: the map must preview what the picked order goes after.
+  it("reports the picked order and House for the map preview, and clears it on close", () => {
+    const onPreview = vi.fn();
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "ADVANCE", focus: "TOWNS", status: "", houses: [{ id: "a", name: "Ash" }], onConfirm: vi.fn(), onPreview });
+    expect(onPreview).toHaveBeenLastCalledWith("towns", undefined);
+    click('[data-muster-order="losses"]');
+    expect(onPreview).toHaveBeenLastCalledWith("losses", "a");
+    click("[data-muster-order-cancel]");
+    expect(onPreview).toHaveBeenLastCalledWith(undefined, undefined);
+  });
+
+  // Owner 2026-12-09: one panel previews the order as you pick, saying what the map marks.
+  it("shows the picked order's line and what the map marks for it", () => {
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "", onConfirm: vi.fn(), onPreview: (order) => (order === "advance" ? "Marked: 2 tiles" : undefined) });
+    const preview = document.querySelector<HTMLElement>("[data-muster-order-preview]")!;
+    expect(preview.hidden).toBe(true);
+    click('[data-muster-order="advance"]');
+    expect(document.querySelector("[data-muster-order-line]")?.textContent).toMatch(/^Attacks Insurgents/);
+    expect(preview.hidden).toBe(false);
+    expect(preview.textContent).toBe("Marked: 2 tiles");
+    expect(document.querySelector("[data-muster-order-go]")?.textContent).toBe("Set orders");
+  });
+
+  // Review of the panel rework: one Escape closed the panel and also ran the map's Escape (cancelling captures).
+  it("closes on Escape without passing it on to the map", () => {
+    const onCancel = vi.fn();
+    const onWindow = vi.fn();
+    window.addEventListener("keydown", onWindow);
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "", onConfirm: vi.fn(), onCancel });
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    window.removeEventListener("keydown", onWindow);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onWindow).not.toHaveBeenCalled();
+  });
+
   it("cancels without confirming", () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();

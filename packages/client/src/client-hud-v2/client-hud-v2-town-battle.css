@@ -38,7 +38,8 @@
 .v2t-grow-wrap:empty { display: none; }
 .v2t-grow { height: 50px; font-size: 15px; }
 .v2t-grow-cost, .v2t-grow-why { font-size: 13px; color: var(--v2-muted); text-align: center; }
-.v2t-grow-why { color: var(--v2-amber); }
+.v2t-grow-why, .v2t-grow-warn { color: var(--v2-amber); }
+.v2t-grow-warn { font-size: 13px; text-align: center; }
 .v2t-right { position: fixed; right: 16px; top: 74px; bottom: 212px; width: 420px; display: flex; flex-direction: column; }
 .v2t-build-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 18px 10px; }
 .v2t-build-head .v2t-focus { margin-left: auto; }
@@ -222,3 +223,7 @@
 .v2b-flag-spot b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--v2-green); vertical-align: middle; }
 .v2b-flag-spot[data-tone="close"] b::before { background: var(--v2-amber); }
 .v2b-flag-spot[data-tone="border"] b::before { background: var(--v2-red); }
+
+/* "Then the flag" (a Launch Attack raising a new flag): up to five orders wrap onto two rows on a phone. */
+.v2b-flag-orders .v2b-efforts { flex-wrap: wrap; }
+.v2b-flag-orders .v2b-effort { flex: 1 1 30%; }

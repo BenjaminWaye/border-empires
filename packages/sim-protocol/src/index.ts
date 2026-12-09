@@ -61,7 +61,7 @@ export type ManpowerBreakdownLine = {
 export type ManpowerBreakdown = {
   cap: ManpowerBreakdownLine[];
   regen: ManpowerBreakdownLine[];
-  /** Towns above Town tier and the biota they receive (frontier-resource-effects.ts); omitted when none. */
+  /** Towns above Town tier and the biota they receive (frontier-resource-effects.ts), in allocation order (held longest first; client-town-biota-forecast.ts relies on it); omitted when none. */
   biotaTowns?: BiotaTownStatus[];
 };
 

@@ -199,13 +199,13 @@ const actionButtonHtml = (b: Extract<BarButton, { kind: "action" }>): string => 
   const cls = `hud-v2-act${b.primary ? " hud-v2-act-primary" : ""}${a.disabled ? " hud-v2-act-disabled" : ""}`;
   // Touch has no tooltips, so a disabled button says why where its cost would be.
   const { label, note } = barButtonText(a);
-  const title = a.disabled ? a.disabledReason ?? label : a.detail ?? label;
+  const title = [a.warning, a.disabled ? a.disabledReason ?? label : a.detail ?? label].filter(Boolean).join(" · ");
   return `<button type="button" class="${cls}" data-hud-v2-action="${esc(a.id)}"${targets(a)}${a.disabled ? " disabled" : ""} title="${esc(title)}"><span class="hud-v2-act-label"${firstSightLabelAttr(label)}>${esc(label)}</span>${note ? `<span class="hud-v2-act-cost"${firstSightCostAttr(note)}>${esc(note)}</span>` : ""}</button>`;
 };
 
 /** The minor row: small text buttons for everything else, plus links to the sidebar tile views (modules, commitment, reports). */
 const minorRowHtml = (view: TileMenuView, buttons: readonly BarButton[], panel?: BarPanel): string => {
-  const minor = moreActions(view, buttons).map((a) => minorActionButtonHtml(a, targets(a), [a.cost, a.detail].filter(Boolean).join(" · "), minorButtonLabel(a)));
+  const minor = moreActions(view, buttons).map((a) => minorActionButtonHtml(a, targets(a), [a.warning, a.cost, a.detail].filter(Boolean).join(" · "), minorButtonLabel(a)));
   if (view.afcUpgradesReady === 0 && !buttons.some((b) => b.kind === "afc")) minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-open="afc">AFC upgrades ▸</button>`);
   if (view.progress) minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-panel="progress" aria-expanded="${panel === "progress"}">Progress ${panel === "progress" ? "▾" : "▸"}</button>`);
   // One link per sidebar view, each named for what it opens: a muster flag carries both Attack commitment

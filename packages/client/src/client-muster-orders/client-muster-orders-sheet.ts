@@ -6,6 +6,8 @@
 // losses on a named House (client-muster-order-houses.ts lists the ones in reach). Looks
 // like the effort sheet (client-effort-confirm-sheet-style.css) but is its own overlay: the HUD v2
 // battle screen watches for .effort-confirm-overlay and must not mistake this sheet for an attack.
+// It is a low panel docked at the bottom (owner 2026-12-09): the map above stays in view and takes
+// taps, and the order's targets are marked on it as you pick (onPreview), so one Set orders sends.
 
 import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, MUSTER_ATTACK_COST } from "@border-empires/shared";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
@@ -55,6 +57,11 @@ type OptionalSpendLimit = { flagCap?: number | undefined; spendCap?: number | un
 export type MusterOrdersSheetOptions = MusterOrdersSheetInput & OptionalSpendLimit & {
   onConfirm: (choice: MusterOrderChoiceMade) => void;
   onCancel?: () => void;
+  /**
+   * The picked order and House on every change, and (undefined, undefined) when the sheet closes: the map
+   * preview. What it returns is shown as the panel's preview line (what the map marks, or why nothing).
+   */
+  onPreview?: (order: MusterOrderId | undefined, houseId: string | undefined) => string | void;
 };
 
 const PRESET_LABELS: Record<MusterCommitPreset, string> = { normal: "Normal", extra: "Extra", double: "Double" };
@@ -87,14 +94,14 @@ export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeRea
   {
     id: "towns",
     name: "Take towns",
-    line: `Pushes toward the nearest enemy town you can see within ${MUSTER_ADVANCE_RANGE_STEPS} steps, then holds.`,
+    line: "Pushes toward the nearest enemy town in sight. With none in sight, digs into one enemy House's land to find one.",
     attacks: true,
     disabledReason: input.siegeReason
   },
   {
     id: "losses",
     name: "Inflict losses",
-    line: "Hits one House's muster flags, relay beacons and supply lines first, then its nearest land.",
+    line: "Hits one House's muster flags, relay beacons and supply lines first, digging into its land to find them.",
     attacks: true,
     disabledReason: input.siegeReason ?? ((input.houses?.length ?? 0) === 0 ? "No rival House's land in reach" : undefined)
   }
@@ -120,7 +127,7 @@ const housesHtml = (houses: readonly OrderHouse[] | undefined): string =>
 
 export const musterOrdersSheetHtml = (input: MusterOrdersSheetInput & OptionalSpendLimit): string => {
   const choices = musterOrderChoices(input)
-    .map((c) => `<button type="button" class="muster-order" role="radio" data-muster-order="${c.id}"${c.disabledReason ? ` disabled title="${escapeHtml(c.disabledReason)}"` : ""}><span class="muster-order-name">${escapeHtml(c.name)}</span><small>${escapeHtml(c.disabledReason ?? c.line)}</small></button>`)
+    .map((c) => `<button type="button" class="muster-order" role="radio" data-muster-order="${c.id}" title="${escapeHtml(c.disabledReason ?? c.line)}"${c.disabledReason ? " disabled" : ""}><span class="muster-order-name">${escapeHtml(c.name)}</span></button>`)
     .join("");
   const presets = PRESETS
     .map((key) => `<button type="button" class="effort-seg-item" data-muster-order-preset="${key}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${musterCommitPresetAmount(key, MUSTER_ATTACK_COST)} MP</small></button>`)
@@ -129,6 +136,8 @@ export const musterOrdersSheetHtml = (input: MusterOrdersSheetInput & OptionalSp
     <h3 class="effort-confirm-title">Orders · flag (${input.x}, ${input.y})</h3>
     <p class="effort-confirm-subtitle">${escapeHtml(input.status)}</p>
     <div class="muster-orders" role="radiogroup" aria-label="Order">${choices}</div>
+    <p class="muster-order-line" data-muster-order-line></p>
+    <p class="muster-order-preview" data-muster-order-preview hidden></p>
     ${housesHtml(input.houses)}
     <div class="effort-section" data-muster-order-effort>
       <div class="effort-section-head"><span class="effort-section-label">Effort per attack</span></div>
@@ -145,6 +154,8 @@ export const musterOrdersSheetHtml = (input: MusterOrdersSheetInput & OptionalSp
 let activeTeardown: (() => void) | undefined;
 
 export const hideMusterOrdersSheet = (): void => activeTeardown?.();
+
+export const isMusterOrdersSheetOpen = (): boolean => activeTeardown !== undefined;
 
 /** Opens the sheet; false when there is no DOM to show it in. */
 export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolean => {
@@ -175,6 +186,8 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
   const effort = card.querySelector<HTMLElement>("[data-muster-order-effort]");
   const info = card.querySelector<HTMLElement>("[data-muster-order-info]");
   const goButton = card.querySelector<HTMLButtonElement>("[data-muster-order-go]");
+  const line = card.querySelector<HTMLElement>("[data-muster-order-line]");
+  const previewLine = card.querySelector<HTMLElement>("[data-muster-order-preview]");
   const paint = (): void => {
     for (const btn of Array.from(card.querySelectorAll<HTMLButtonElement>("[data-muster-order]"))) {
       const on = btn.dataset.musterOrder === order;
@@ -204,11 +217,19 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
       goButton.disabled = waitingFor !== undefined;
       goButton.textContent = waitingFor ?? "Set orders";
     }
+    const picked = choices.find((c) => c.id === order);
+    if (line) line.textContent = picked ? picked.line : options.siegeReason ?? "Pick what the flag does on its own.";
+    const shown = options.onPreview?.(order, order === "losses" ? houseId : undefined);
+    if (previewLine) {
+      previewLine.hidden = !shown;
+      previewLine.textContent = shown || "";
+    }
   };
   const teardown = (): void => {
     document.removeEventListener("keydown", onKey);
     overlay.remove();
     if (activeTeardown === teardown) activeTeardown = undefined;
+    options.onPreview?.(undefined, undefined);
   };
   const cancel = (): void => {
     teardown();
@@ -221,7 +242,10 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
     options.onConfirm({ order, commitManpower, houseId: order === "losses" ? houseId : undefined, spendCap });
   };
   const onKey = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") cancel();
+    if (event.key !== "Escape") return;
+    // Closes the panel only: the map's own Escape (client-map-input.ts) would also cancel captures and marches.
+    event.stopPropagation();
+    cancel();
   };
   const slider = card.querySelector<HTMLInputElement>("[data-muster-order-spend]");
   slider?.addEventListener("input", () => {

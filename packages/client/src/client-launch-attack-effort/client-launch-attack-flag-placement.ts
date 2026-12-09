@@ -3,6 +3,8 @@
 // would raise a new one; this builds the sheet's spot choices and, on Go,
 // records the chosen spot for every target it can fund. When a flag is
 // already near, there is nothing to place and the sheet shows effort only.
+// A new flag also gets the "Then the flag" orders row (client-launch-flag-orders.ts),
+// even when its border tile is the only spot.
 import { MUSTER_REMOTE_FUNDING_RADIUS_TILES } from "../client-muster-attack-gate/client-muster-attack-gate.js";
 import { clearMusterFlagPlan, setMusterFlagPlan } from "../client-muster-flag-plan/client-muster-flag-plan.js";
 import {
@@ -13,14 +15,25 @@ import {
 } from "../client-muster-flag-plan/client-muster-flag-spot.js";
 import { chebyshevDistanceClient } from "../client-tile-action-support/client-tile-action-support.js";
 import type { EffortSheetFlagSpots, FlagSpotTone } from "../client-effort-confirm-sheet/client-effort-flag-spot-section.js";
+import type { EffortSheetFlagOrders } from "../client-effort-confirm-sheet/client-effort-flag-order-section.js";
+import { launchFlagOrdersRow } from "./client-launch-flag-orders.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
 export type LaunchFlagPlacement = {
-  sheet: EffortSheetFlagSpots;
-  /** Records the selected spot for every target it can fund. Call on Go. */
+  /** Where to raise the flag; undefined when its border tile is the only spot. */
+  sheet: EffortSheetFlagSpots | undefined;
+  /** What the new flag does after the attack. */
+  orders: EffortSheetFlagOrders;
+  /** Records the selected spot for every target it can fund, and the flag's orders. Call on Go. */
   apply: () => void;
+  /** The launch fires without its sheet: the new flag gets the "Give orders" prompt instead (client-launch-flag-orders.ts). */
+  promptForOrders: () => void;
 };
+
+/** The effort sheet options for a placement: the spot switch when there is a choice, and the orders row. */
+export const placementSheetOptions = (placement: LaunchFlagPlacement | undefined): { flagSpots?: EffortSheetFlagSpots; flagOrders?: EffortSheetFlagOrders } =>
+  placement ? { ...(placement.sheet ? { flagSpots: placement.sheet } : {}), flagOrders: placement.orders } : {};
 
 /** March time to the front, for the tooltip: "12s", "2 min", "no march". */
 const marchText = (ms: number): string => {
@@ -51,9 +64,10 @@ export const flagSpotChoiceText = (spot: MusterFlagSpot): EffortSheetFlagSpots["
 });
 
 /**
- * The placement step for launching on `targets`, or undefined when there is
- * nothing to choose: none of them would raise a new flag (a flag is near, or
- * the player is at the flag cap), or the firing tile is the only spot. Spots
+ * The placement step for launching on `targets`, or undefined when none of
+ * them would raise a new flag (a flag is near, or the player is at the flag
+ * cap). With the firing tile as the only spot there is no spot switch, only
+ * the orders row. Spots
  * are ranked against the firing tile of `focus` when it is one of the targets
  * needing a flag, else the first such target. Any spot left over from an
  * earlier launch on these targets is cleared first, so an attack this launch
@@ -75,13 +89,16 @@ export const launchFlagPlacement = (
   if (needing.length === 0) return undefined;
   const primary = needing.find((n) => focus && n.target.x === focus.x && n.target.y === focus.y) ?? needing[0]!;
   const spots = musterFlagSpotChoices(state, primary.origin, nowMs, primary.target);
-  // Only the border tile: no choice to make, so no step (the attack raises
-  // its flag there, as before).
-  if (spots.length <= 1) return undefined;
+  const orders = launchFlagOrdersRow(state, needing.map((n) => n.target), primary.target);
   let selected = 0;
   return {
-    sheet: { choices: spots.map(flagSpotChoiceText), selected, onSelect: (index) => (selected = index) },
+    // Only the border tile: no spot to choose (the attack raises its flag there, as before).
+    sheet: spots.length > 1 ? { choices: spots.map(flagSpotChoiceText), selected, onSelect: (index) => (selected = index) } : undefined,
+    orders: orders.sheet,
+    promptForOrders: orders.promptForOrders,
     apply: () => {
+      orders.apply();
+      if (spots.length <= 1) return;
       const spot = spots[selected];
       // Stamped when the player presses Attack, not when the sheet opened, so
       // a sheet left open a while doesn't record an already-expired plan.
