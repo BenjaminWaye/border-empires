@@ -2,6 +2,7 @@
 // replacing a separate confirm step). Opening it brings the flag into view, and the map marks what the
 // picked order goes after as you pick (client-muster-order-marks.ts, both renderers), so Set orders sends
 // at once. The marks stay a few seconds after the orders go out.
+import { WORLD_HEIGHT, wrapY } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { advanceSupplyTradeNote } from "../client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
@@ -25,6 +26,19 @@ export type MusterOrdersFlowDeps = {
   showSupplyTradeSheet?: SupplyTradeSheet | undefined;
   showOrdersSheet?: ((options: MusterOrdersSheetOptions) => boolean) | undefined;
   renderHud?: (() => void) | undefined;
+};
+
+/** The panel's width breakpoint (client-effort-confirm-sheet-style.css): at or below it the panel is the bottom half. */
+const PHONE_PANEL_MAX_WIDTH = 480;
+
+/**
+ * How many tiles to centre the camera south of the flag so the flag sits in the middle of the free top half
+ * of a phone screen, not on the panel's top edge (the panel takes the bottom half). 0 on a wider screen, where
+ * the panel sits in the corner. `zoom` is pixels per tile.
+ */
+export const phonePanelShiftTiles = (zoom: number): number => {
+  if (typeof window === "undefined" || window.innerWidth > PHONE_PANEL_MAX_WIDTH || !(zoom > 0)) return 0;
+  return Math.round((window.innerHeight * 0.25) / zoom);
 };
 
 /** Opens the Orders panel for the flag at (x, y). */
@@ -67,7 +81,7 @@ export const openMusterOrders = (tile: Tile, x: number, y: number, deps: MusterO
   // Bring the flag into view: its marks sit around it. On a phone a HUD v2 screen or side panel may be
   // over the map; close it so the marks show.
   state.camX = x;
-  state.camY = y;
+  state.camY = wrapY(y + phonePanelShiftTiles(state.zoom), WORLD_HEIGHT);
   state.camSubX = 0;
   state.camSubY = 0;
   requestHudV2MapReveal();

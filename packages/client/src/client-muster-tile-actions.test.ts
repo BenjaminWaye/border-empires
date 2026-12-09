@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { MUSTER_ATTACK_COST, MUSTER_FLAG_BASE_CAP_FLOOR, musterFlagCap } from "@border-empires/shared";
 import { buildMusterActions, musterStagedAndCap, dispatchMusterTileAction } from "./client-muster-tile-actions.js";
+import { phonePanelShiftTiles } from "./client-muster-orders/client-muster-orders-flow.js";
 import { createInitialState } from "./client-state/client-state.js";
 import { musterCommitPresetAmount } from "./client-muster-commit-tab/client-muster-commit-tab.js";
 import type { MusterOrderChoiceMade, MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
@@ -270,7 +271,7 @@ describe("dispatchMusterTileAction muster_orders", () => {
     state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "FRONTIER" });
     dispatchMusterTileAction("muster_orders", flag, deps);
     expect(state.camX).toBe(3);
-    expect(state.camY).toBe(3);
+    expect(state.camY).toBe(3 + phonePanelShiftTiles(state.zoom));
     expect(orders[0]!.onPreview?.("advance", undefined)).toMatch(/^Marked: /);
     expect(state.orderPreview).toMatchObject({ from: { x: 3, y: 3 }, tiles: [{ x: 4, y: 3 }] });
     expect(state.orderPreview?.until).toBeUndefined();
