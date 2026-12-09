@@ -15,10 +15,14 @@ import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-
 import { latestOwnFight, ownFightAt } from "../client-detached-attacks/client-detached-attacks.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot, Tile, TileActionDef, TileCombatBreakdown, TileMenuView } from "../client-types.js";
-import { battleLiveHtml, battlePreviewHtml, battleResultHtml, parseWinPct, type BattleEffort, type BattleFlagOrder, type BattleFlagSpot, type BattleScope, type BattleSide } from "./client-hud-v2-battle.js";
+import { battleLiveHtml, battlePreviewHtml, battleResultHtml, parseWinPct, sheetNotes, type BattleEffort, type BattleFlagOrder, type BattleFlagSpot, type BattleScope, type BattleSide } from "./client-hud-v2-battle.js";
 import { BATTLE_ZOOM, closeUpOn, endCloseUp } from "./client-hud-v2-camera.js";
 import { clearScreen, focusCamera, screen, setScreen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { captureIsBattle } from "./client-hud-v2-tracker.js";
+import { breakdownMatchingOdds } from "./client-hud-v2-battle-odds.js";
+import { winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
+import { attackEffortFloorForTarget } from "../client-attack-commit/client-attack-commit.js";
+import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 
 type BattleMode = "preview" | "live" | "settling" | "result";
 
@@ -35,6 +39,8 @@ type Battle = {
   headline?: string;
   detail?: string;
   manpowerLoss?: number | undefined;
+  /** This fight's odds at the chosen effort, kept from the preview so the strengths shown after launch still explain them. */
+  oddsChance?: number | undefined;
   /** Reopened mid-fight: strength and odds follow the capture's snapshot, which the server's locked result can replace. */
   fromSnapshot?: boolean;
   /** The capture alert (bad news) and the good-news record when the fight went live; only a newer one is this fight's result. */
@@ -81,18 +87,39 @@ const flatSide = (effective: number): TileCombatBreakdown["attacker"] =>
 
 /**
  * Each side's strength for a fight already under way: the modifiers captured at launch with the snapshot's own
- * effective totals (the server's locked numbers once they land, which include the committed effort), else just
+ * effective totals (the server's locked numbers once they land; the effort shows as its own row), else just
  * those totals (an attack sent without a fresh preview). Undefined when the attacker's strength isn't known; an
  * undefended target is a real 0.
  */
 export const liveBattleBreakdown = (snapshot: CaptureCombatSnapshot | undefined): TileCombatBreakdown | undefined => {
   if (!snapshot || !(snapshot.attackerEffective > 0) || !(snapshot.defenderEffective >= 0)) return undefined;
   const { breakdown } = snapshot;
-  return {
+  // The locked strengths leave out the committed effort and any shield flag; the odds include both.
+  return breakdownMatchingOdds({
     winChance: snapshot.winChance,
     attacker: breakdown ? { ...breakdown.attacker, effective: snapshot.attackerEffective } : flatSide(snapshot.attackerEffective),
     defender: breakdown ? { ...breakdown.defender, effective: snapshot.defenderEffective } : flatSide(snapshot.defenderEffective)
-  };
+  });
+};
+
+const isPreset = (key: string): key is MusterCommitPreset => Object.prototype.hasOwnProperty.call(MUSTER_COMMIT_PRESET_MULTIPLIERS, key);
+
+/**
+ * The preview's odds for this tile at the effort picked on the sheet: the same commit scaling the sheet's own win
+ * chance uses (winChanceAtCommit). The server preview's breakdown is at the floor. Undefined without a breakdown.
+ */
+export const previewOddsAtEffort = (
+  state: Pick<ClientState, "manpowerCap"> & Partial<Pick<ClientState, "domainIds">>,
+  tile: Tile | undefined,
+  breakdown: TileCombatBreakdown | undefined,
+  efforts: readonly BattleEffort[]
+): number | undefined => {
+  if (!breakdown) return undefined;
+  const active = efforts.find((e) => e.active);
+  if (!tile || !active || !isPreset(active.key)) return breakdown.winChance;
+  const floor = attackEffortFloorForTarget(tile, state);
+  const commit = Math.min(Math.max(floor, state.manpowerCap), musterCommitPresetAmount(active.key, floor));
+  return winChanceAtCommit(state, tile, breakdown.winChance, commit);
 };
 
 /** What pressing the tracker's battle row does with the screen that is up: keep this fight's view, or clear the way. */
@@ -284,20 +311,30 @@ export const renderBattle = (deps: HudV2Deps): void => {
     }
   }
   const { you, them } = battleSides(deps, b);
-  const base = { title: b.title, coords: b.coords, you, them, breakdown: b.breakdown };
   if (b.mode === "preview") {
     const info = document.querySelector(`${SHEET} [data-effort-info]`)?.textContent;
     b.winPct = parseWinPct(info) ?? b.winPct;
     const value = Number(document.querySelector(`${SHEET} [data-effort-value]`)?.textContent ?? NaN);
-    writeHtml("v2b-stage", battlePreviewHtml({ ...base, winPct: b.winPct, efforts: sheetEfforts(), commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes() }));
+    const efforts = sheetEfforts();
+    b.oddsChance = previewOddsAtEffort(deps.state, deps.state.tiles.get(b.tileKey), b.breakdown, efforts);
+    // Two rows, so a shield never hides inside the effort: the server's odds at the floor first (any gap is the
+    // enemy's shield flag), then the chosen effort on top of them.
+    const breakdown = breakdownMatchingOdds(breakdownMatchingOdds(b.breakdown), b.oddsChance, "Effort");
+    const notes = sheetNotes(document.querySelector(`${SHEET} [data-effort-fill]`)?.textContent);
+    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes }));
     return;
   }
   if (b.mode === "live" || b.mode === "settling") {
     const c = fightFor(deps, b);
     if (b.fromSnapshot && c?.combatSnapshot) {
       b.breakdown = liveBattleBreakdown(c.combatSnapshot) ?? b.breakdown;
+      b.oddsChance = c.combatSnapshot.winChance;
       b.winPct = Math.round(c.combatSnapshot.winChance * 100);
     }
+  }
+  const base = { title: b.title, coords: b.coords, you, them, breakdown: breakdownMatchingOdds(b.breakdown, b.oddsChance) };
+  if (b.mode === "live" || b.mode === "settling") {
+    const c = fightFor(deps, b);
     const total = c ? Math.max(1, Math.round((c.resolvesAt - c.startAt) / 1000)) : 1;
     const left = c ? Math.max(0, Math.ceil((c.resolvesAt - now) / 1000)) : 0;
     writeHtml("v2b-stage", battleLiveHtml({ ...base, winPct: b.winPct, secondsLeft: left, totalSeconds: total }));

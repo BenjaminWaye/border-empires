@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
+import { combatWinChance } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { battleRowPlan, battleSideName, liveBattleBreakdown, liveBattleTarget, sheetClosedPlan } from "./client-hud-v2-battle-runtime.js";
@@ -41,23 +42,24 @@ describe("reopening the live battle from the tracker", () => {
 
 describe("each side's strength on a reopened battle", () => {
   const side = (effective: number) => ({ base: 10, infrastructure: [], infrastructureMult: 1, effectiveBase: 10, battle: [{ label: "Fort", mult: 1.5 }], battleMult: 1.5, effective });
-  const snapshot = { winChance: 0.62, attackerEffective: 30, defenderEffective: 18, defenderOwnerId: "elin" };
+  // Odds the strengths give through the win-chance formula, as the server's preview and locked result report them.
+  const odds = combatWinChance(30, 18);
+  const snapshot = { winChance: odds, attackerEffective: 30, defenderEffective: 18, defenderOwnerId: "elin" };
 
   // Regression: reopening a live battle from the tracker left both side cards on "Reading the odds…" for the whole fight.
   it("uses the modifiers captured at launch", () => {
-    const breakdown = { winChance: 0.62, attacker: side(30), defender: side(18) };
+    const breakdown = { winChance: odds, attacker: side(30), defender: side(18) };
     expect(liveBattleBreakdown({ ...snapshot, breakdown })).toEqual(breakdown);
   });
 
-  // The server's locked result includes the committed effort; the cards must agree with the odds shown beside them.
   it("shows the snapshot's locked strengths over the launch preview's", () => {
-    const breakdown = { winChance: 0.62, attacker: side(30), defender: side(18) };
-    const locked = { ...snapshot, winChance: 0.78, attackerEffective: 41, breakdown };
-    expect(liveBattleBreakdown(locked)).toMatchObject({ winChance: 0.78, attacker: { effective: 41, battle: [{ label: "Fort" }] }, defender: { effective: 18 } });
+    const breakdown = { winChance: odds, attacker: side(30), defender: side(18) };
+    const locked = { ...snapshot, winChance: combatWinChance(41, 18), attackerEffective: 41, breakdown };
+    expect(liveBattleBreakdown(locked)).toMatchObject({ winChance: combatWinChance(41, 18), attacker: { effective: 41, battle: [{ label: "Fort" }] }, defender: { effective: 18 } });
   });
 
   it("falls back to each side's effective strength", () => {
-    expect(liveBattleBreakdown(snapshot)).toMatchObject({ winChance: 0.62, attacker: { effective: 30, battle: [] }, defender: { effective: 18 } });
+    expect(liveBattleBreakdown(snapshot)).toMatchObject({ winChance: odds, attacker: { effective: 30, battle: [] }, defender: { effective: 18 } });
   });
 
   it("is unknown without the attacker's strength, but an undefended target is a real 0", () => {

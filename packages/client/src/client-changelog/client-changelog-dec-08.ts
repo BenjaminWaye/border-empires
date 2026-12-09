@@ -8,6 +8,7 @@ import { REMOVE_CONFIRM_ENTRY } from "./client-changelog-remove-confirm.js";
 import { PLOT_REMOVE_ENTRY } from "./client-changelog-plot-remove.js";
 import { HOUSE_THREAD_TIDY_ENTRY } from "./client-changelog-house-thread-tidy.js";
 import { REQUIREMENTS_BEFORE_PAY_ENTRY } from "./client-changelog-requirements-before-pay.js";
+import { ATTACK_COST_ENTRY } from "./client-changelog-attack-cost.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -19,5 +20,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...DRONE_DOCKED_REFUND_ENTRY, createdAt: 1796769307167 },
   { ...SHORT_SCREENS_ENTRY, createdAt: 1796770279011 },
   { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796772226082 },
-  { ...REQUIREMENTS_BEFORE_PAY_ENTRY, createdAt: 1796803047273 }
+  { ...REQUIREMENTS_BEFORE_PAY_ENTRY, createdAt: 1796803047273 },
+  { ...ATTACK_COST_ENTRY, createdAt: 1796803202956 }
 ];
