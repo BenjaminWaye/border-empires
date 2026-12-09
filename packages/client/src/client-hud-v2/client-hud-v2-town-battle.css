@@ -178,6 +178,8 @@
 .v2b-effort-on { background: #2a2216; border-color: var(--v2-gold); color: var(--v2-gold-hi); }
 .v2b-cost { font-size: 14px; }
 .v2b-cost b { font-family: var(--v2-mono); color: var(--v2-gold-hi); }
+/* What the attack costs, one short line each (client-attack-cost-lines.ts). */
+.v2b-notes { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; font-family: var(--v2-mono); font-size: 12px; color: var(--v2-amber); }
 .v2b-facts { display: flex; gap: 18px; font-family: var(--v2-mono); font-size: 13px; color: var(--v2-muted); }
 .v2b-facts b { color: var(--v2-gold-hi); }
 .v2b-panel-actions { display: flex; gap: 8px; padding: 12px 22px 18px; border-top: 1px solid var(--v2-line); }
