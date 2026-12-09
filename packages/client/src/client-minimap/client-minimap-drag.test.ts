@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { bindMinimapDrag } from "./client-minimap-drag.js";
 import type { ClientState } from "../client-state/client-state.js";
 
-const setup = (overrides: { onTap?: () => void; panOnPress?: () => boolean } = {}) => {
+const setup = (overrides: { onTap?: () => void; panOnPress?: () => boolean } = {}, relicMapHints = new Map(), tiles = new Map(), fogDisabled = true) => {
   const el = document.createElement("canvas");
   el.width = 200;
   el.height = 200;
   el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200, x: 0, y: 0, toJSON: () => ({}) });
   document.body.appendChild(el);
-  const state = { camX: -1, camY: -1, camSubX: 0, camSubY: 0, tiles: new Map(), relicMapHints: new Map(), fogDisabled: true } as unknown as ClientState;
+  const state = { camX: -1, camY: -1, camSubX: 0, camSubY: 0, tiles, relicMapHints, fogDisabled } as unknown as ClientState;
   bindMinimapDrag(state, {
     miniMapEl: el,
     wrapX: (x) => x,
@@ -98,5 +98,19 @@ describe("minimap press", () => {
     el.dispatchEvent(Object.assign(new Event("touchend"), { touches: [] }));
     expect(state.camX).not.toBe(-1);
     expect(onTap).not.toHaveBeenCalled();
+  });
+
+  // Regression (2026-12-09): a press near the minimap's edge landed on a rival relic's edge arrow and jumped the
+  // camera to the relic instead of where the player pressed.
+  it("pans to the pressed place, not to a relic, on a press at the minimap's edge", () => {
+    // Explored land around (100..110, 100..110) frames the minimap there; the rival's relic lies far east, out of frame.
+    const tiles = new Map<string, { x: number; y: number }>();
+    for (let x = 100; x <= 110; x += 1) for (let y = 100; y <= 110; y += 1) tiles.set(`${x},${y}`, { x, y });
+    const wake = { x: 300, y: 105, kind: "WAKE", ownerId: "rival" };
+    const { state, mouse } = setup({}, new Map([["300,105", wake]]), tiles, false);
+    mouse("mousedown", 190, 100);
+    mouse("mouseup", 190, 100, window);
+    expect(state.camX).not.toBe(-1);
+    expect(state.camX).toBeLessThan(200);
   });
 });

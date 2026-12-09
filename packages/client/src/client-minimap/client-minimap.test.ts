@@ -5,7 +5,6 @@ import type { DockPair, Tile } from "../client-types.js";
 import { makeFakeCtx } from "./client-minimap.test-helpers.js";
 
 let miniMapTownMarkerPalette: typeof import("./client-minimap.js").miniMapTownMarkerPalette;
-let miniMapEdgeArrowPoint: typeof import("./client-minimap.js").miniMapEdgeArrowPoint;
 let drawMiniMap: typeof import("./client-minimap.js").drawMiniMap;
 let hexWithAlpha: typeof import("../client-map-render/client-map-render.js").hexWithAlpha;
 
@@ -15,7 +14,7 @@ beforeAll(async () => {
     src = "";
   }
   Object.assign(globalThis, { Image: MockImage });
-  ({ miniMapTownMarkerPalette, miniMapEdgeArrowPoint, drawMiniMap } = await import("./client-minimap.js"));
+  ({ miniMapTownMarkerPalette, drawMiniMap } = await import("./client-minimap.js"));
   ({ hexWithAlpha } = await import("../client-map-render/client-map-render.js"));
 });
 
@@ -210,28 +209,6 @@ describe("miniMapTownMarkerPalette", () => {
     expect(unfed.outer).toBe("rgba(6, 10, 18, 0.86)");
   });
 });
-
-describe("miniMapEdgeArrowPoint", () => {
-  it("clamps a point outside the canvas onto its border, inset by the margin", () => {
-    // Straight east of a 100x100 canvas's center (50,50): clamped to the right edge.
-    const arrow = miniMapEdgeArrowPoint(500, 50, 100, 100, 8);
-    expect(arrow.x).toBeCloseTo(92, 5);
-    expect(arrow.y).toBeCloseTo(50, 5);
-    expect(arrow.angle).toBeCloseTo(0, 5);
-  });
-
-  it("picks the tighter of the two axis constraints for an off-diagonal target", () => {
-    // Far more east than south of center: clamped by the right edge, not the bottom edge.
-    const arrow = miniMapEdgeArrowPoint(1000, 60, 100, 100, 0);
-    expect(arrow.x).toBeCloseTo(100, 5);
-    expect(arrow.y).toBeLessThan(60);
-  });
-
-  it("returns the canvas center for a target exactly at the center", () => {
-    expect(miniMapEdgeArrowPoint(50, 50, 100, 100)).toEqual({ x: 50, y: 50, angle: 0 });
-  });
-});
-
 
 describe("dock destination minimap discovery", () => {
   it("keeps hidden links dark on selection and lights them after authoritative discovery", () => {

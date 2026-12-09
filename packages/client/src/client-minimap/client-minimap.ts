@@ -2,7 +2,6 @@ import { relicRemainingUses } from "@border-empires/shared";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { drawAetherBridgeLane, hexWithAlpha } from "../client-map-render/client-map-render.js";
 import { computeMiniMapViewBox, unwrapIntoBox } from "./client-minimap-view-box.js";
-import { miniMapEdgeArrowPoint } from "./client-minimap-relic-hit.js";
 import { townIdentityForTile, tileHasTownIdentity } from "../client-town-identity.js";
 import { effectiveFogDisabled } from "../client-map-reveal/client-map-reveal.js";
 import { drawMiniMapTileLayer, drawWrappedWorldImage, miniMapBoxPoint, miniMapTileRect } from "./client-minimap-tile-layer.js";
@@ -44,9 +43,6 @@ const wrapCoordNearBoxCenter = (coord: number, boxMin: number, boxSize: number, 
   const center = boxMin + boxSize / 2;
   return unwrapIntoBox(coord, center - worldSize / 2, worldSize);
 };
-
-// Kept exported here for existing callers; it lives beside the relic hit-test that must match it.
-export { miniMapEdgeArrowPoint, type MiniMapEdgeArrow } from "./client-minimap-relic-hit.js";
 
 export const drawMiniMap = (options: {
   nowMs: number;
@@ -292,24 +288,19 @@ export const drawMiniMap = (options: {
 
     cctx.save();
     const pingPhase = 0.5 + 0.5 * Math.sin(options.nowMs / 240);
+    // Only relics inside the frame get a badge; the main map's edge markers point the way to ones outside it.
     const drawRelicHint = (hint: import("@border-empires/shared").RelicMapHint): void => {
       const wrappedX = wrapCoordNearBoxCenter(hint.x, box.x0, box.w, WORLD_WIDTH);
       const wrappedY = wrapCoordNearBoxCenter(hint.y, box.y0, box.h, WORLD_HEIGHT);
-      if (!inBox(wrappedX, wrappedY) && hint.kind === "RESOURCE") return;
-      const edge = !inBox(wrappedX, wrappedY) ? miniMapEdgeArrowPoint(wxToPx(wrappedX), wyToPy(wrappedY), w, h) : undefined;
-      const x = edge?.x ?? wxToPx(wrappedX + 0.5), y = edge?.y ?? wyToPy(wrappedY + 0.5);
+      if (!inBox(wrappedX, wrappedY)) return;
+      const cx = wxToPx(wrappedX + 0.5), cy = wyToPy(wrappedY + 0.5);
       const known = options.state.tiles.get(`${hint.x},${hint.y}`)?.naturalWonder;
       const depleted = known && relicRemainingUses(known) === 0;
       // The badge of the map's relic plates (relic-site-plates.ts): an ink disc, brass ring and a diamond in the
-      // operating House's colour. Pinned to the frame edge, a brass point on the ring faces the site.
+      // operating House's colour.
       const r = 4.4 * markerScale, d = r * 0.48; // a little larger than a town dot
       const mark = hint.kind === "WAKE" && hint.ownerId ? options.effectiveOverlayColor(hint.ownerId) : depleted ? "#aba89c" : "#e7d69c";
-      const cx = edge ? x - Math.cos(edge.angle) * (r + 1) : x, cy = edge ? y - Math.sin(edge.angle) * (r + 1) : y;
       cctx.lineWidth = Math.max(1, 0.6 * markerScale);
-      if (edge) {
-        cctx.save(); cctx.translate(cx, cy); cctx.rotate(edge.angle); cctx.fillStyle = "#8a6f35";
-        cctx.beginPath(); cctx.moveTo(r * 1.75, 0); cctx.lineTo(r * 0.55, -r * 0.7); cctx.lineTo(r * 0.55, r * 0.7); cctx.closePath(); cctx.fill(); cctx.restore();
-      }
       cctx.fillStyle = "#16130e"; cctx.strokeStyle = "#8a6f35";
       cctx.beginPath(); cctx.arc(cx, cy, r, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
       cctx.fillStyle = mark; cctx.strokeStyle = mark;

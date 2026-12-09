@@ -82,9 +82,8 @@ connect, and seeding at boot sends nothing.
 The first time a client sees a given House operating a given site it posts
 one alert naming the House and the coordinates, with Show to centre the map
 (`relic-wake-notice.ts`; remembered in local storage so reloads do not repeat
-it). Pressing a relic's minimap badge, including one pinned to the edge, centres
-the camera on the relic rather than the pressed edge
-(`client-minimap-relic-hit.ts`).
+it). The minimap badges only relics inside its frame; it draws no edge arrows,
+and a press on it always pans to the pressed place.
 
 A maintenance transponder identifies a relic's location once a House has a
 garrison within 12 tiles. Its "Relic signal" plate can appear through unexplored
