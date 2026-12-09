@@ -160,6 +160,18 @@ describe("muster Orders sheet", () => {
     expect(document.querySelector("[data-muster-order-go]")?.textContent).toBe("Set orders");
   });
 
+  // Review of the panel rework: one Escape closed the panel and also ran the map's Escape (cancelling captures).
+  it("closes on Escape without passing it on to the map", () => {
+    const onCancel = vi.fn();
+    const onWindow = vi.fn();
+    window.addEventListener("keydown", onWindow);
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "HOLD", status: "", onConfirm: vi.fn(), onCancel });
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    window.removeEventListener("keydown", onWindow);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onWindow).not.toHaveBeenCalled();
+  });
+
   it("cancels without confirming", () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();

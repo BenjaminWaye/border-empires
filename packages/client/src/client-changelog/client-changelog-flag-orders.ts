@@ -41,7 +41,7 @@ export const FLAG_ORDERS_CHANGELOG: ClientChangelogEntry[] = [
       "Take towns with no town in sight digs into one enemy House's land to find one, and keeps to that House once it has taken some of its land",
       "Inflict losses digs into its House's land to find its flags and beacons, and crosses open land to reach that House",
       "When the Launch Attack sheet raises a new flag, it also asks what the flag does next: Stay, Hold border, Clear nearby, Take towns or Inflict losses on that House",
-      "A flag raised by a quick Launch Attack (no sheet) offers Give orders once its attack has gone out"
+      "A flag raised by a quick Launch Attack (one that fires without its sheet) offers Give orders once its attack has gone out"
     ]
   }
 ];

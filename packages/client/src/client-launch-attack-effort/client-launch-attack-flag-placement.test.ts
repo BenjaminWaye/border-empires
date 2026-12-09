@@ -153,6 +153,8 @@ describe("Launch Attack flag placement step", () => {
     launch();
     expect(isEffortConfirmSheetOpen()).toBe(false);
     expect(queueSpecificTargets).toHaveBeenCalledWith(["17,10"]);
+    // No row was shown: the flag it raises will offer Give orders (client-launch-flag-orders.ts).
+    expect(state.launchFlagOrders.get("target:17,10")).toMatchObject({ order: "stay", prompt: true });
   });
 
   it("offers the new flag's orders on a settled target's effort sheet, even with one flag spot", () => {

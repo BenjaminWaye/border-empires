@@ -228,6 +228,9 @@
   /* At most half the screen: the top half is the map with the order's marks. */
   .muster-orders-card { max-height: 50dvh; }
 }
+/* On the phone HUD the panel stands above the tab bar, which stays usable while orders are picked. */
+body.hud-v2-compact .muster-orders-overlay { bottom: calc(var(--v2c-bottom) + 8px); }
+body.hud-v2-compact .muster-orders-card { max-height: calc(50dvh - var(--v2c-bottom)); }
 
 /* "Then the flag" (Launch Attack raising a new flag): up to five orders wrap onto two rows on a phone. */
 .effort-flag-orders {

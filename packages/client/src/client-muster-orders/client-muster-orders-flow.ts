@@ -55,18 +55,20 @@ export const openMusterOrders = (tile: Tile, x: number, y: number, deps: MusterO
     order === "towns" ? (muster.focus === "TOWNS" ? muster.focusOwnerId : undefined) : houseId;
   const houseNameOf = (id: string): string => houses.find((h) => h.id === id)?.name ?? playerDisplayNameForOwnerFromState(state, id) ?? "that House";
   const send = (choice: MusterOrderChoiceMade): void => {
-    clearOrderPreview(state);
     // The panel may have sat open while the flag was disbanded or lost: SET_MUSTER on a bare tile would
     // stage a new flag, so act only on a flag of ours still there.
     const current = state.tiles.get(`${x},${y}`)?.muster;
     if (!current || current.ownerId !== state.me) {
       deps.pushFeed(`The flag at (${x}, ${y}) is gone`, "combat", "warn");
+      clearOrderPreview(state);
       return;
     }
     const markAfterSend = (): void => {
       const tiles = orderPreview(state, x, y, choice.order, previewHouse(choice.order, choice.houseId)).tiles;
       setOrderPreview(state, from, tiles, Date.now() + ORDER_PREVIEW_AFTER_SET_MS);
     };
+    // Keep the marks up while a supply-trade confirm asks; declined, they go after the usual few seconds.
+    markAfterSend();
     sendMusterOrders(choice, x, y, houses, {
       sendGameMessage: deps.sendGameMessage,
       pushFeed: deps.pushFeed,
@@ -102,9 +104,11 @@ export const openMusterOrders = (tile: Tile, x: number, y: number, deps: MusterO
     // Mark what the picked order goes after on the map, in both renderers, and say what is marked.
     onPreview: (order, houseId) => {
       if (!order) return clearOrderPreview(state);
-      const preview = orderPreview(state, x, y, order, previewHouse(order, houseId), houseNameOf);
-      setOrderPreview(state, from, preview.tiles);
-      return order === "stay" ? undefined : preview.line;
+      const house = previewHouse(order, houseId);
+      const preview = orderPreview(state, x, y, order, house, houseNameOf);
+      // Empty is shown as empty: the flag's current orders must not show for a pick that marks nothing.
+      setOrderPreview(state, from, preview.tiles, undefined, { order, houseId: house, revision: state.tilesRevision });
+      return preview.line;
     },
     onConfirm: send
   });

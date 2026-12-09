@@ -126,6 +126,8 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
   const orderShadow = createTintMesh(orderShadowGeometry, orderShadowMaterial, "order-target-shadow", RENDER_ORDER.houseChargeAreaMarker, ORDER_PREVIEW_MAX_TILES);
   const orderTarget = createTintMesh(orderTargetGeometry, orderTargetMaterial, "order-target", RENDER_ORDER.houseChargeAreaMarker + 0.01, ORDER_PREVIEW_MAX_TILES);
   const orderPath = createDotMesh(ORDER_PATH_DOT_RADIUS, "#ffbeaa", "order-path", 0.9);
+  // Under the target diamonds, as in 2D (the path's last dot meets the first target's shadow).
+  orderPath.renderOrder = RENDER_ORDER.houseChargeAreaMarker - 0.01;
   scene.add(shadow, garrisoned, open, unowned, plain, outlineMesh, ringDots, linkDots, orderShadow, orderTarget, orderPath);
   const meshByStyle: Record<ChargeTintStyle, InstancedMesh> = { plain, garrisoned, ownOpen: open, unowned };
   const matrix = new Matrix4();

@@ -289,7 +289,11 @@ const launchWithEffort = (
     // never seen (first-15 round 2), and a lone Insurgent camp otherwise fired with no battle preview at all.
     const confirmRisk = attackMayFail(state, enemyTiles, deps);
     // The orders row alone doesn't open the sheet: a plain attack with one flag spot still fires at once.
-    if (!(placement?.sheet || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps, targetScope)) launch();
+    if (!(placement?.sheet || confirmRisk) || !promptPlainAttackConfirm(state, enemyTiles, request, placement, launch, deps, targetScope)) {
+      // No sheet, so no "Then the flag" row: the new flag offers Give orders once its attack has gone out.
+      placement?.promptForOrders();
+      launch();
+    }
     return;
   }
   if (enemyKeys.length === 1 && eligible.length === 1) {

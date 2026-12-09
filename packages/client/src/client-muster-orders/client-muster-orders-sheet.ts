@@ -155,6 +155,8 @@ let activeTeardown: (() => void) | undefined;
 
 export const hideMusterOrdersSheet = (): void => activeTeardown?.();
 
+export const isMusterOrdersSheetOpen = (): boolean => activeTeardown !== undefined;
+
 /** Opens the sheet; false when there is no DOM to show it in. */
 export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolean => {
   if (typeof document === "undefined" || !document.body) return false;
@@ -240,7 +242,10 @@ export const showMusterOrdersSheet = (options: MusterOrdersSheetOptions): boolea
     options.onConfirm({ order, commitManpower, houseId: order === "losses" ? houseId : undefined, spendCap });
   };
   const onKey = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") cancel();
+    if (event.key !== "Escape") return;
+    // Closes the panel only: the map's own Escape (client-map-input.ts) would also cancel captures and marches.
+    event.stopPropagation();
+    cancel();
   };
   const slider = card.querySelector<HTMLInputElement>("[data-muster-order-spend]");
   slider?.addEventListener("input", () => {

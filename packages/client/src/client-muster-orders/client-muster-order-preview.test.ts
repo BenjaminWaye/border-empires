@@ -92,6 +92,7 @@ describe("order marks", () => {
   // onboarding guide's gold rings, in both renderers (client-muster-order-marks.ts).
   it("marks the panel's preview until it runs out, and keeps it out of the guide rings", () => {
     const state = { ...makeState(), onboardingHighlightTiles: [], houseCharges: [], houseChargeFocusId: undefined } as unknown as Parameters<typeof mapGuideRingTiles>[0] & OrderMarksState;
+    (state as unknown as ReturnType<typeof makeState>).tiles.set("46,50", tile(46, 50, { ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 50, mode: "HOLD", updatedAt: 0 } }));
     setOrderPreview(state as { orderPreview: OrderPreview | undefined }, { x: 46, y: 50 }, [{ x: 51, y: 50 }], 2_000);
     const marks = orderMarks(state, 1_000);
     expect(keys(marks.targets)).toEqual(["51,50"]);
@@ -99,6 +100,17 @@ describe("order marks", () => {
     expect(marks.pathDots.every((dot) => dot.y === 50 && dot.x > 46 && dot.x < 51)).toBe(true);
     expect(mapGuideRingTiles(state, 1_000)).toEqual([]);
     expect(orderMarks(state, 3_000).targets).toEqual([]);
+  });
+
+  // Review of the panel rework: a flag lost with the panel open kept its marks until the panel closed.
+  it("marks nothing once the flag is gone", () => {
+    const state = makeState();
+    state.tiles.set("50,50", tile(50, 50, { ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 50, mode: "HOLD", updatedAt: 0 } }));
+    const withPreview = state as typeof state & { orderPreview: OrderPreview | undefined };
+    setOrderPreview(withPreview, { x: 50, y: 50 }, [{ x: 51, y: 50 }]);
+    expect(orderMarks(withPreview, 0).targets).toHaveLength(1);
+    state.tiles.set("50,50", tile(50, 50, { ownerId: "rival", ownershipState: "FRONTIER" }));
+    expect(orderMarks(withPreview, 0).targets).toEqual([]);
   });
 
   it("runs the path the short way round the world edge", () => {

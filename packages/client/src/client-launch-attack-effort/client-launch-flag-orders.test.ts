@@ -84,6 +84,7 @@ describe("Launch Attack: orders for the new flag", () => {
   // it orders there and then.
   it("offers Give orders for a flag a launch raised without asking, once its attack has gone out", () => {
     const { state } = setup();
+    state.launchFlagOrders.set("target:17,10", { order: "stay", prompt: true, setAt: Date.now() });
     const deps = { ...flushDeps(), promptOrders: vi.fn() };
     bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", RAISE, deps);
     state.pendingMusterAttacks.push({ targetX: 17, targetY: 10, fromX: 16, fromY: 10, musterTileKey: "16,10", queuedAt: Date.now() });
@@ -97,8 +98,31 @@ describe("Launch Attack: orders for the new flag", () => {
     expect(state.launchFlagOrders.size).toBe(0);
   });
 
+  // Review of the panel rework: every manual attack that raised a flag (waypoint steps, tile-menu attacks)
+  // prompted, not only a Launch Attack that fired without its sheet.
+  it("doesn't prompt for a flag raised by an attack that wasn't a sheetless Launch Attack", () => {
+    const { state } = setup();
+    const deps = { ...flushDeps(), promptOrders: vi.fn() };
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", RAISE, deps);
+    raiseFlag(state, "16,10");
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.promptOrders).not.toHaveBeenCalled();
+  });
+
+  it("doesn't prompt for a flag given orders while its attack was parked", () => {
+    const { state } = setup();
+    state.launchFlagOrders.set("target:17,10", { order: "stay", prompt: true, setAt: Date.now() });
+    const deps = { ...flushDeps(), promptOrders: vi.fn() };
+    bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", RAISE, deps);
+    raiseFlag(state, "16,10");
+    state.tiles.get("16,10")!.muster!.mode = "ADVANCE";
+    flushLaunchFlagOrders(state, deps);
+    expect(deps.promptOrders).not.toHaveBeenCalled();
+  });
+
   it("doesn't prompt for a flag the launch only reused", () => {
     const { state } = setup();
+    state.launchFlagOrders.set("target:17,10", { order: "stay", prompt: true, setAt: Date.now() });
     const deps = { ...flushDeps(), promptOrders: vi.fn() };
     bindLaunchFlagOrders(state, { x: 17, y: 10 }, "16,10", { raisingNew: false, joinsRaise: false }, deps);
     raiseFlag(state, "16,10");

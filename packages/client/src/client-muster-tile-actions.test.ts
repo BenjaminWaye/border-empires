@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { MUSTER_ATTACK_COST, MUSTER_FLAG_BASE_CAP_FLOOR, musterFlagCap } from "@border-empires/shared";
 import { buildMusterActions, musterStagedAndCap, dispatchMusterTileAction } from "./client-muster-tile-actions.js";
+import { orderMarks } from "./client-muster-orders/client-muster-order-marks.js";
 import { phonePanelShiftTiles } from "./client-muster-orders/client-muster-orders-flow.js";
 import { createInitialState } from "./client-state/client-state.js";
 import { musterCommitPresetAmount } from "./client-muster-commit-tab/client-muster-commit-tab.js";
@@ -289,7 +290,7 @@ describe("dispatchMusterTileAction muster_orders", () => {
     expect(state.orderPreview?.until).toBeGreaterThan(Date.now());
   });
 
-  it("marks nothing after Set orders when ending supply trades is declined", () => {
+  it("keeps the marks only briefly when ending supply trades is declined", () => {
     const { state, choose, sheets, deps, flag, sendGameMessage } = setup();
     state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "FRONTIER" });
     state.resourceTradeAgreements = [{ id: "t", proposerId: "rival", targetId: "me", proposerGives: { FOOD: 1 }, targetGives: {}, startedAt: 1, fulfilled: true }];
@@ -297,7 +298,27 @@ describe("dispatchMusterTileAction muster_orders", () => {
     choose({ order: "advance", commitManpower: MUSTER_ATTACK_COST, houseId: undefined, spendCap: 0 });
     expect(sheets).toHaveLength(1);
     expect(sendGameMessage).not.toHaveBeenCalled();
-    expect(state.orderPreview).toBeUndefined();
+    expect(state.orderPreview?.until).toBeLessThanOrEqual(Date.now() + 8_000);
+  });
+
+  // Review of the panel rework: a pick that marks nothing showed the flag's current orders' marks instead.
+  it("marks nothing for a pick with no targets, not the flag's current orders", () => {
+    const { state, orders, deps, flag } = setup("ADVANCE");
+    state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "FRONTIER" });
+    state.selected = { x: 3, y: 3 };
+    dispatchMusterTileAction("muster_orders", flag, deps);
+    orders[0]!.onPreview?.("stay", undefined);
+    expect(orderMarks(state, Date.now()).targets).toEqual([]);
+  });
+
+  it("re-reads the marks when the tiles change while the panel is open", () => {
+    const { state, orders, deps, flag } = setup();
+    dispatchMusterTileAction("muster_orders", flag, deps);
+    orders[0]!.onPreview?.("advance", undefined);
+    expect(orderMarks(state, Date.now()).targets).toEqual([]);
+    state.tiles.set("4,3", { x: 4, y: 3, terrain: "LAND", ownerId: "rival", ownershipState: "FRONTIER" });
+    state.tilesRevision += 1;
+    expect(orderMarks(state, Date.now()).targets).toEqual([{ x: 4, y: 3 }]);
   });
 
   // 2026-11-26 playtest: "Hunt Planetary Defense" (a plain Advance on the server since the camps) attacked a human.

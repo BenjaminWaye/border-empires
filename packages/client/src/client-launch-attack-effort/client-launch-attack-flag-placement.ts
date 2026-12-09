@@ -27,6 +27,8 @@ export type LaunchFlagPlacement = {
   orders: EffortSheetFlagOrders;
   /** Records the selected spot for every target it can fund, and the flag's orders. Call on Go. */
   apply: () => void;
+  /** The launch fires without its sheet: the new flag gets the "Give orders" prompt instead (client-launch-flag-orders.ts). */
+  promptForOrders: () => void;
 };
 
 /** The effort sheet options for a placement: the spot switch when there is a choice, and the orders row. */
@@ -93,6 +95,7 @@ export const launchFlagPlacement = (
     // Only the border tile: no spot to choose (the attack raises its flag there, as before).
     sheet: spots.length > 1 ? { choices: spots.map(flagSpotChoiceText), selected, onSelect: (index) => (selected = index) } : undefined,
     orders: orders.sheet,
+    promptForOrders: orders.promptForOrders,
     apply: () => {
       orders.apply();
       if (spots.length <= 1) return;

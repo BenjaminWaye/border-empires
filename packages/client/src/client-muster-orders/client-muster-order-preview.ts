@@ -22,8 +22,17 @@ export const ORDER_PREVIEW_MAX_TILES = 12;
 export const ORDER_PREVIEW_AFTER_SET_MS = 8_000;
 
 export type OrderPreviewTile = { x: number; y: number };
-/** `from` is the flag the marks belong to: the path runs from it to the first target. */
-export type OrderPreview = { from: OrderPreviewTile; tiles: OrderPreviewTile[]; until?: number | undefined };
+/**
+ * `from` is the flag the marks belong to: the path runs from it to the first target. `live` (the open panel's
+ * pick) re-reads the targets when the tiles change, so chunks that load after the camera jumps, or a front
+ * that moves while the panel sits open, show. Empty `tiles` shows nothing (not the flag's current orders).
+ */
+export type OrderPreview = {
+  from: OrderPreviewTile;
+  tiles: OrderPreviewTile[];
+  until?: number | undefined;
+  live?: { order: MusterOrderId; houseId: string | undefined; revision: number } | undefined;
+};
 export type OrderPreviewState = Pick<ClientState, "me" | "tiles" | "allies" | "activeTruces">;
 
 const isInsurgent = (ownerId: string): boolean => ownerId.startsWith("barbarian");
@@ -131,8 +140,14 @@ export const orderPreviewTiles = (state: OrderPreviewState, x: number, y: number
   orderPreview(state, x, y, order, houseId, undefined, nowMs).tiles;
 
 /** The panel's preview: set while it is open, then kept ORDER_PREVIEW_AFTER_SET_MS after Set orders, cleared on Cancel. */
-export const setOrderPreview = (state: { orderPreview: OrderPreview | undefined }, from: OrderPreviewTile, tiles: OrderPreviewTile[], until?: number): void => {
-  state.orderPreview = tiles.length > 0 ? { from, tiles, until } : undefined;
+export const setOrderPreview = (
+  state: { orderPreview: OrderPreview | undefined },
+  from: OrderPreviewTile,
+  tiles: OrderPreviewTile[],
+  until?: number,
+  live?: OrderPreview["live"]
+): void => {
+  state.orderPreview = { from, tiles, until, live };
 };
 
 export const clearOrderPreview = (state: { orderPreview: OrderPreview | undefined }): void => {
@@ -166,7 +181,16 @@ const selectedFlagMarks = (state: SelectedFlagState, nowMs: number): OrderPrevie
 /** The order marks to draw now: the panel's preview while it lasts, else the selected flag's. */
 export const orderPreviewMarks = (state: Partial<SelectedFlagState> & { orderPreview?: OrderPreview | undefined }, wallNowMs: number): OrderPreview | undefined => {
   const preview = state.orderPreview;
-  if (preview && (preview.until === undefined || wallNowMs < preview.until)) return preview;
+  if (preview && (preview.until === undefined || wallNowMs < preview.until)) {
+    // A flag lost or disbanded with the panel open (or just after) marks nothing.
+    if (state.tiles && state.tiles.get(`${preview.from.x},${preview.from.y}`)?.muster?.ownerId !== state.me) return undefined;
+    const live = preview.live;
+    if (live && state.tilesRevision !== undefined && live.revision !== state.tilesRevision && state.tiles && state.me && state.allies && state.activeTruces) {
+      preview.tiles = orderPreviewTiles(state as OrderPreviewState, preview.from.x, preview.from.y, live.order, live.houseId, wallNowMs);
+      live.revision = state.tilesRevision;
+    }
+    return preview;
+  }
   if (!state.tiles || !state.me || !state.allies || !state.activeTruces || state.tilesRevision === undefined) return undefined;
   return selectedFlagMarks(state as SelectedFlagState, wallNowMs);
 };

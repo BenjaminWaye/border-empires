@@ -10,8 +10,8 @@
 // never race the attacks the player launched. A launch that reuses a flag
 // already near drops it: that flag's orders are the player's to change in its Orders sheet.
 //
-// A launch whose sheet never opened (no row: one flag spot, a low-risk fight) raises its flag with no
-// orders. That flag gets a "Give orders" prompt (client-flag-orders-prompt.ts) at the same moment the
+// A Launch Attack whose sheet never opened (no row: one flag spot, a low-risk fight) raises its flag with
+// no orders. That flag gets a "Give orders" prompt (client-flag-orders-prompt.ts) at the same moment the
 // orders would have gone out, instead (owner 2026-12-09). Picking Stay in the row asks nothing more.
 import { MUSTER_ATTACK_COST } from "@border-empires/shared";
 import type { EffortSheetFlagOrders } from "../client-effort-confirm-sheet/client-effort-flag-order-section.js";
@@ -58,7 +58,7 @@ export const launchFlagOrdersRow = (
   state: Pick<ClientState, "me" | "meName" | "playerNames" | "leaderboard" | "launchFlagOrders">,
   targets: readonly Tile[],
   target: Tile | undefined
-): { sheet: EffortSheetFlagOrders; apply: () => void } => {
+): { sheet: EffortSheetFlagOrders; apply: () => void; promptForOrders: () => void } => {
   const houseId = target && !isInsurgent(target.ownerId) && target.ownerId !== state.me ? target.ownerId : undefined;
   const houseName = houseId ? playerDisplayNameForOwnerFromState(state, houseId) ?? "that House" : undefined;
   const choices: EffortSheetFlagOrders["choices"] = [
@@ -78,6 +78,11 @@ export const launchFlagOrdersRow = (
         state.launchFlagOrders.delete(targetEntryKey(t.x, t.y));
         put(state, targetEntryKey(t.x, t.y), { order, ...(order === "losses" ? { houseId, houseName } : {}) }, now);
       }
+    },
+    // The launch fired without its sheet (one flag spot, a fight that can't fail): no row was shown.
+    promptForOrders: () => {
+      const now = Date.now();
+      for (const t of targets) put(state, targetEntryKey(t.x, t.y), { order: "stay", prompt: true }, now);
     }
   };
 };
@@ -124,11 +129,10 @@ export const bindLaunchFlagOrders = (
   deps: FlushDeps | undefined,
   now = Date.now()
 ): void => {
-  const recorded = state.launchFlagOrders.get(targetEntryKey(target.x, target.y));
+  const entry = state.launchFlagOrders.get(targetEntryKey(target.x, target.y));
+  if (!entry) return;
   state.launchFlagOrders.delete(targetEntryKey(target.x, target.y));
-  // No row was shown: a new flag gets the "Give orders" prompt instead.
-  const entry: Omit<LaunchFlagOrdersEntry, "targets"> | undefined = recorded ?? (deps?.promptOrders ? { order: "stay", prompt: true, setAt: now } : undefined);
-  if (!entry || !flagKey || !deps || now - entry.setAt > LAUNCH_FLAG_ORDERS_TTL_MS) return;
+  if (!flagKey || !deps || now - entry.setAt > LAUNCH_FLAG_ORDERS_TTL_MS) return;
   const existing = state.launchFlagOrders.get(flagEntryKey(flagKey));
   const targetKey = `${target.x},${target.y}`;
   if (existing && raising.joinsRaise) {
@@ -175,7 +179,8 @@ export const flushLaunchFlagOrders = (state: FlushState, deps: FlushDeps, now = 
     if (entry.order !== "stay" && ownTileSiegeAt(state, x, y, now)) continue;
     state.launchFlagOrders.delete(key);
     if (entry.order === "stay") {
-      if (entry.prompt) deps.promptOrders?.(x, y);
+      // Only a flag still without orders: the player may have set some while its attack was parked.
+      if (entry.prompt && muster.mode === "HOLD" && !muster.focus) deps.promptOrders?.(x, y);
       continue;
     }
     const truced = state.activeTruces.some((t) => t.otherPlayerId === entry.houseId && t.endsAt > now);

@@ -3,6 +3,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import { dispatchMusterTileAction } from "../client-muster-tile-actions.js";
 import { showFlagOrdersPrompt } from "./client-flag-orders-prompt.js";
+import { isMusterOrdersSheetOpen } from "./client-muster-orders-sheet.js";
 
 type FeedType = "combat" | "mission" | "error" | "info" | "alliance" | "tech";
 type FeedSeverity = "info" | "success" | "warn" | "error";
@@ -16,6 +17,8 @@ export type PromptFlagOrdersDeps = {
 };
 
 export const promptFlagOrders = (state: ClientState, x: number, y: number, deps: PromptFlagOrdersDeps): void => {
+  // Never over an Orders panel the player is using: tapping it would throw away their picks.
+  if (isMusterOrdersSheetOpen()) return;
   showFlagOrdersPrompt(x, y, () => {
     // The flag may have fallen or been disbanded while the prompt was up.
     const tile = state.tiles.get(`${x},${y}`);
