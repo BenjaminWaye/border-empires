@@ -116,9 +116,16 @@ export const orderPreview = (
       for (const t of tiles) counts.set(t.ownerId!, (counts.get(t.ownerId!) ?? 0) + 1);
       return [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
     };
-    const dig = houseId && houses.some((t) => t.ownerId === houseId) ? houseId : most(houses.filter(onBorder)) ?? most(houses);
-    if (!dig) return result([], "No enemy town or House land in sight in reach. The flag holds until some comes into sight.");
-    const digTiles = deepestFirst(border.filter((t) => t.ownerId === dig));
+    const pinnedHolds = houseId !== undefined && (front.has(houseId) || (front.size === 0 && houses.some((t) => t.ownerId === houseId)));
+    const dig = pinnedHolds ? houseId : most(houses.filter(onBorder)) ?? most(houses);
+    // The server also takes Insurgent land on the way, ranked the same (digScore), so it can come first.
+    const insurgents = border.filter((t) => isInsurgent(t.ownerId!));
+    if (!dig) {
+      return insurgents.length > 0
+        ? result(deepestFirst(insurgents), "No enemy town or House land in sight. Marked: the Insurgent land it clears while it looks.")
+        : result([], "No enemy town or House land in sight in reach. The flag holds until some comes into sight.");
+    }
+    const digTiles = deepestFirst(border.filter((t) => t.ownerId === dig || isInsurgent(t.ownerId!)));
     return result(digTiles, digTiles.length > 0
       ? `No town in sight. Marked: where it digs into ${houseNameOf(dig)}'s land to find one.`
       : `No town in sight. The flag crosses open land toward ${houseNameOf(dig)}'s land, then digs in to find one.`);

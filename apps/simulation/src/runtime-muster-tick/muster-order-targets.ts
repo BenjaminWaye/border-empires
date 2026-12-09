@@ -5,7 +5,7 @@
 //   BORDER  (HOLD)    only enemy FRONTIER/Insurgent tiles within HOLD_BORDER_RANGE_STEPS; never settled land.
 //   TOWNS   (ADVANCE) every candidate, ranked by how close it is to the nearest enemy town the player
 //                     can see within reach and can attack (the town tile itself first). No such town: the
-//                     flag digs into one hostile House's land (digHouse: the one it already dug into, else
+//                     flag digs into one hostile House's land (digHouse: the one it already dug into while it touches yours, else
 //                     the one with the most land touching yours in reach), deepest tiles nearest the flag
 //                     first (digInRank), searching for one -- towns are rarely in sight from the border.
 //   LOSSES  (ADVANCE) only the named House's tiles. Its muster flags, active relay beacons and the
@@ -119,8 +119,10 @@ const housesInReach = (
  * never flips to a second House as tile counts shift. Otherwise the House with the most land touching yours
  * in reach (one the flag can attack), else the one with the most land in sight (one it can approach).
  */
-const digHouse = (pinned: string | undefined, houses: { front: Map<string, number>; seen: Map<string, number> }, hostileOwner: (ownerId: string | undefined) => boolean): string | undefined => {
-  if (pinned && hostileOwner(pinned) && houses.seen.has(pinned)) return pinned;
+export const digHouse = (pinned: string | undefined, houses: { front: Map<string, number>; seen: Map<string, number> }, hostileOwner: (ownerId: string | undefined) => boolean): string | undefined => {
+  // The pinned House while its land touches yours, or while no House's does (the flag crosses open land to
+  // it). Once only other Houses touch your land, the flag digs into one of those rather than give up.
+  if (pinned && hostileOwner(pinned) && (houses.front.has(pinned) || (houses.front.size === 0 && houses.seen.has(pinned)))) return pinned;
   return mostCounted(houses.front) ?? mostCounted(houses.seen);
 };
 

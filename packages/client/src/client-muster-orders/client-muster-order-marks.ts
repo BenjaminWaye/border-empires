@@ -39,7 +39,8 @@ export const orderPathDots = (from: OrderMarkPoint, to: OrderMarkPoint): OrderMa
   const length = Math.hypot(dx, dy);
   const gap = length - 2 * ORDER_TARGET_SHADOW_RADIUS;
   if (gap <= ORDER_PATH_SPACING) return [];
-  const count = Math.min(ORDER_PATH_MAX_DOTS, Math.floor(gap / ORDER_PATH_SPACING));
+  // count + 1 dots, ends included: at most ORDER_PATH_MAX_DOTS.
+  const count = Math.min(ORDER_PATH_MAX_DOTS - 1, Math.floor(gap / ORDER_PATH_SPACING));
   const step = gap / count;
   return Array.from({ length: count + 1 }, (_, index) => {
     const along = (ORDER_TARGET_SHADOW_RADIUS + index * step) / length;

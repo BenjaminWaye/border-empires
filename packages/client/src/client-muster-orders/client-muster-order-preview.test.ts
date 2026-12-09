@@ -40,7 +40,9 @@ describe("orderPreviewTiles", () => {
   it("Take towns with no town in sight rings the deepest border tile of the House first", () => {
     const tiles = orderPreviewTiles(makeState(), 50, 50, "towns", undefined);
     expect(keys(tiles)[0]).toBe("51,50");
-    expect(keys(tiles)).not.toContain("49,50");
+    // Final review of #3241: the server takes Insurgent land on the way while digging (same rank), so the
+    // preview marks the Insurgent camp too, rather than show a path the first attack doesn't follow.
+    expect(keys(tiles)).toContain("49,50");
   });
 
   it("Take towns keeps digging into the House it already dug into (the flag's pinned House)", () => {
@@ -51,6 +53,12 @@ describe("orderPreviewTiles", () => {
     const state = makeState(extra);
     expect(new Set(orderPreviewTiles(state, 50, 50, "towns", undefined).map((t) => state.tiles.get(`${t.x},${t.y}`)?.ownerId))).toEqual(new Set(["other"]));
     expect(new Set(orderPreviewTiles(state, 50, 50, "towns", "rival").map((t) => state.tiles.get(`${t.x},${t.y}`)?.ownerId))).toEqual(new Set(["rival"]));
+  });
+
+  it("Take towns with no House in sight marks the Insurgent land it clears while it looks", () => {
+    const state = makeState();
+    for (const [key, t] of [...state.tiles]) if (t.ownerId === "rival") state.tiles.delete(key);
+    expect(keys(orderPreviewTiles(state, 50, 50, "towns", undefined))).toEqual(["49,50"]);
   });
 
   it("Take towns ignores a town whose House it cannot reach, and digs instead", () => {

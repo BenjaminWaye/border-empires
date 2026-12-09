@@ -5,6 +5,7 @@ vi.hoisted(() => {
   process.env.MUSTER_SYSTEM_ENABLED = "true";
 });
 
+import { digHouse } from "./muster-order-targets.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import type { RecoveredSimulationState } from "../event-recovery/event-recovery.js";
 import { COMBAT_LOCK_MS, MUSTER_TRANSIT_MS_PER_TILE, type MusterState } from "@border-empires/shared";
@@ -122,6 +123,19 @@ describe("flag orders", () => {
     const pinned = await run(scenario({ mode: "ADVANCE", focus: "TOWNS", focusOwnerId: "player-3" }, options));
     expect(pinned.west?.ownerId).toBe("player-1");
     expect(pinned.east?.ownerId).toBe("player-2");
+  });
+
+  // Final review of #3241: a flag pinned on a House whose land no longer touched yours (its last land across
+  // water) found no route, gave up its order and said nothing was left, with another House at the border.
+  it("Take towns digs into a House at the border once its pinned House's land no longer touches yours", () => {
+    const hostile = (id: string | undefined): boolean => id === "player-2" || id === "player-3";
+    const front = new Map([["player-2", 3]]);
+    const seen = new Map([["player-2", 3], ["player-3", 2]]);
+    expect(digHouse("player-3", { front, seen }, hostile)).toBe("player-2");
+    // While no House touches your land, the flag keeps crossing open land to its pinned House.
+    expect(digHouse("player-3", { front: new Map(), seen }, hostile)).toBe("player-3");
+    // And it keeps the pinned House while that one touches your land, whoever has more.
+    expect(digHouse("player-3", { front: new Map([["player-2", 3], ["player-3", 1]]), seen }, hostile)).toBe("player-3");
   });
 
   it("Take towns ignores a town hidden in the fog, and digs for it instead of heading for it", async () => {

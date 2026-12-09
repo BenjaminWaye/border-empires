@@ -166,7 +166,8 @@ export const cancelOngoingCapture = (
   state.queuedTargetKeys.clear();
   // Flag spots and orders chosen for the cancelled attacks go with them.
   state.musterFlagPlanByTargetKey.clear();
-  state.launchFlagOrders.clear();
+  // Orders still tied to a target go with its attack; a flag whose attack has already left keeps its orders.
+  for (const key of [...state.launchFlagOrders.keys()]) if (key.startsWith("target:")) state.launchFlagOrders.delete(key);
   state.dragPreviewKeys.clear();
   // Muster-fed attacks still marching (not yet sent to the server) are
   // purely local — cancel all of them immediately rather than just the
