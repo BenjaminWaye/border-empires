@@ -1,4 +1,5 @@
 import { createSocialOfferSettlementState } from "./social-offer-settlement-state.js";
+import { bondedTruceError, dropBondedTruces } from "./social-bonded-truce.js";
 import { InMemoryResourceTradeOfferStore, type ResourceTradeOfferStore } from "../resource-trade/resource-trade-store.js";
 import { createForcedTruces } from "./social-forced-truce.js";
 import crypto from "node:crypto";
@@ -121,6 +122,10 @@ export const createSocialState = (options: {
 
   const resolveByName = (playerName: string): SocialPlayerRecord | undefined => resolveSocialPlayerByName(playersById, playerName);
 
+  // Houses bound by fealty keep no truce or truce offer between them (social-bonded-truce.ts).
+  const dropBondedTrucesNow = (): number => dropBondedTruces({ playersById, truceRequests, trucesByPair, settlingRequestIds, sink, stalePlayerIds: staleOfferPlayerIds,
+    onTruceEnded: (truce) => diplomacyHistory.recordPair(truce.playerAId, truce.playerBId, "TRUCE_ENDED", now()) });
+
   const sweepExpired = (): void => {
     const current = now();
     let pruned = false;
@@ -154,6 +159,7 @@ export const createSocialState = (options: {
       }
     }
     if (offerCooldowns.sweep()) pruned = true;
+    if (dropBondedTrucesNow() > 0) pruned = true;
     if (pruned) sink?.pruneExpired(current);
   };
 
@@ -278,6 +284,7 @@ export const createSocialState = (options: {
       allianceRequests.delete(requestId);
       completedAllianceBreaks.delete(pairKey(actor.id, from.id));
       settlingRequestIds.delete(requestId);
+      dropBondedTrucesNow();
       const notifyPlayerIds = [actor.id, from.id];
       return { ok: true, notifyPlayerIds, payloadsByPlayerId: updatePayloadsFor(notifyPlayerIds, undefined, acceptedAllianceAnnouncements(from, actor, announcementByPlayerId, fealty)) };
     },
@@ -315,6 +322,8 @@ export const createSocialState = (options: {
       if (!target || target.id === fromPlayerId || target.id.startsWith("barbarian")) {
         return { ok: false, code: "TRUCE_TARGET", message: "target not found" };
       }
+      const bondedError = bondedTruceError(actor, target.id);
+      if (bondedError) return bondedError;
       if (playerIsTruceLockedOut(actor.id, truceLockoutUntilByPlayerId, now())) {
         return { ok: false, code: "TRUCE_LOCKED_OUT", message: "you broke a truce recently and cannot request a new truce yet" };
       }
