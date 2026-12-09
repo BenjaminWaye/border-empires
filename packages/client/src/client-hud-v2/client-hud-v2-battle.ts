@@ -33,6 +33,8 @@ export type BattlePreviewInput = {
   /** Present with a new flag: its orders after the attack (client-launch-flag-orders.ts). */
   flagOrders?: BattleFlagOrder[] | undefined;
   scopes?: BattleScope[] | undefined;
+  /** The sheet's notes, one per line: what the attack spends, nearby towns' growth, the launch tile at risk, the flag's fill. */
+  notes?: readonly string[] | undefined;
 };
 
 export type BattleLiveInput = {
@@ -66,6 +68,13 @@ export const parseWinPct = (text: string | null | undefined): number | undefined
   const match = /(\d+(?:\.\d+)?)\s*%/.exec(text ?? "");
   return match ? Math.round(Number(match[1])) : undefined;
 };
+
+/** The effort sheet's note text, one entry per line. */
+export const sheetNotes = (text: string | null | undefined): string[] =>
+  (text ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
+
+const notesHtml = (notes: readonly string[] | undefined): string =>
+  notes && notes.length > 0 ? `<div class="v2b-notes">${notes.map((n) => `<span class="v2b-note">${esc(n)}</span>`).join("")}</div>` : "";
 
 const pctOf = (mult: number): string => {
   const delta = Math.round((mult - 1) * 100);
@@ -128,8 +137,9 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
       <div class="v2b-panel-top">
         ${ring(pct ?? 0, "#d9b25c", pct !== undefined ? `<b>${pct}</b><small>%</small>` : "<small>—</small>", pct !== undefined ? `${pct} percent win chance` : "Win chance unknown")}
         <div class="v2b-panel-main"><span class="v2b-panel-title">Win chance</span><div class="v2b-efforts" role="radiogroup" aria-label="Effort">${efforts}</div>
-        ${commit !== undefined ? `<span class="v2b-cost">Cost <b>${commit} MP</b></span>` : ""}</div>
+        ${commit !== undefined && !input.notes?.length ? `<span class="v2b-cost">Cost <b>${commit} MP</b></span>` : ""}</div>
       </div>
+      ${notesHtml(input.notes)}
       ${scopesHtml(input.scopes)}
       ${flagSpotsHtml(input.flagSpots)}
       ${flagOrdersHtml(input.flagOrders)}
