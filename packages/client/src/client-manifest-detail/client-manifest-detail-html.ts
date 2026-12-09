@@ -11,11 +11,15 @@ import { techBlockedReasonSummary } from "../client-tech-requirements/client-tec
 import type { StructureInfoKey } from "../client-map-display.js";
 import type { TechInfo } from "../client-types.js";
 import { manifestFit, type ManifestFitInput } from "./client-manifest-fit.js";
+import type { ManifestSlotNeed } from "./client-manifest-slot-needs.js";
 import { GOOD_PICK_BAND_HTML, GOOD_PICK_CARD_CLASS } from "./client-manifest-good-pick.js";
 import { manifestGainRows, type ManifestGainRow } from "./client-manifest-gains.js";
 import { manifestFlavorLine, manifestKicker } from "./client-manifest-labels.js";
 import { manifestLeadsTo, type ManifestLeadsTo } from "./client-manifest-leads-to.js";
 
+
+const slotNeedsHtml = (needs: readonly ManifestSlotNeed[]): string =>
+  needs.map((need) => `<p class="manifest-fit manifest-fit--later manifest-slot-need">${escapeHtml(need.text)}</p>`).join("");
 
 export type ManifestDetailContext = {
   tech: TechInfo;
@@ -32,6 +36,8 @@ export type ManifestDetailContext = {
   // Omitted in contexts without live player state (tests, previews): no
   // Good pick band or "Not useful yet" note is shown then.
   fit?: ManifestFitInput;
+  /** Slots its buildings need that you can't spare (clientManifestSlotNeeds); omitted without live player state. */
+  slotNeeds?: readonly ManifestSlotNeed[];
 };
 
 const escapeHtml = (value: string): string =>
@@ -161,6 +167,7 @@ export const renderManifestDetailHtml = (context: ManifestDetailContext): string
     <div class="manifest-detail__body">
       <p class="manifest-detail__flavor">${escapeHtml(manifestFlavorLine(tech.description))}</p>
       ${fitHtml(fit.goodPickReasons, "notUsefulYet" in fit ? fit.notUsefulYet : undefined)}
+      ${status !== "owned" ? slotNeedsHtml(context.slotNeeds ?? []) : ""}
       ${gainsHtml(gains, status === "owned")}
       ${leadsToHtml(leadsTo)}
     </div>
