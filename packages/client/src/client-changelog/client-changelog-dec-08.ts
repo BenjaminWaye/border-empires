@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { MILITARY_BUILDUP_HEADLINE_ENTRY } from "./client-changelog-military-buildup-headline.js";
 import { GALAXY_BUTTON_ENTRY } from "./client-changelog-galaxy-button.js";
 import { ALLIED_FLAG_STAKES_ENTRY } from "./client-changelog-allied-flag-stakes.js";
 import { ALLIED_FLAG_FIGHTING_ENTRY } from "./client-changelog-allied-flag-fighting.js";
@@ -33,5 +34,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...FLAG_MENU_OPENS_ENTRY, createdAt: 1796847086456 },
   { ...MINIMAP_RELIC_PRESS_ENTRY, createdAt: 1796847551921 },
   { ...ECONOMIC_ASCENDANCY_SHARE_ENTRY, createdAt: 1796850249632 },
+  { ...MILITARY_BUILDUP_HEADLINE_ENTRY, createdAt: 1796901287232 },
   { ...ALLIED_FLAG_STAKES_ENTRY, createdAt: 1796901304748 }
 ];

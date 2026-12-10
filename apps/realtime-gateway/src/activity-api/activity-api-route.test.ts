@@ -16,7 +16,8 @@ const dashboard: ActivityDashboardSnapshot = {
   manpowerLost24h: 15,
   biggestBattle24h: { attackerId: "p2", defenderId: "p1", attackerWon: false, manpowerLoss: 15, x: 9, y: 9, at: 950_000 },
   fiercestAttacker24h: null,
-  toughestTarget24h: null
+  toughestTarget24h: null,
+  topMilitaryBuilder24h: { builderId: "p7", built: 4, fortifications: 3, siegeWorks: 1 }
 };
 
 const socialSnapshot: SocialStoreSnapshot = {
@@ -72,26 +73,24 @@ describe("GET /api/activity", () => {
     ]);
     expect(body.manpowerLost24h).toBe(15);
     expect(body.biggestBattle24h).toEqual({ ...dashboard.biggestBattle24h, attackerName: "p2", defenderName: "Alice" });
+    expect(body.topMilitaryBuilder24h).toEqual({ ...dashboard.topMilitaryBuilder24h, builderName: "p7" });
     // No baseline stored yet on a fresh growthBaselineStore -- growth is
     // empty on the first call (a baseline gets seeded for next time, but
     // there's nothing to diff against yet).
     expect(body.growth).toEqual([]);
     expect(body.powerScore).toEqual(powerScore);
     // Ranked by normalized significance (see daily-story-significance.ts): the
-    // alliance events (fixed 80/70) outrank the 15-manpower battle (5/300
-    // scale = ~5), which in this fixture ties the standing power leader
-    // (fixed 5) but sorts first (stable sort, appears earlier pre-sort).
-    // Everything else in this fixture revolves around p1 (Alice) or p2, both
-    // already named by the battle/alliance events above, so dedupeByPlayerSet
-    // collapses Standing, Fastest Expansion, Heaviest Defeat, and Open War --
-    // they'd only be re-narrating players the reader has already been told
-    // about. Fiercest Fighting survives despite naming the same pair as Open
-    // War: it carries a tile location (x/y), which is new information (WHERE
-    // they're fighting) even about an already-known rivalry.
+    // alliance events (fixed 80/70) outrank the 4-work Military Buildup
+    // (4/20 scale = 20) and Fiercest Fighting (3 flips). Everything else in
+    // this fixture revolves around p1 (Alice) or p2, already named by the
+    // alliance break, so dedupeByPlayerSet collapses Standing, Fastest
+    // Expansion, Heaviest Defeat, and Open War. Fiercest Fighting survives
+    // despite naming the same pair as Open War: it carries a tile location
+    // (x/y), which is new information (WHERE they're fighting).
     expect(body.dailyStory.map((e: { type: string }) => e.type)).toEqual([
       "ALLIANCE_BROKEN",
       "ALLIANCE_FORMED",
-      "BLOODIEST_BATTLE",
+      "MILITARY_BUILDUP",
       "FIERCEST_FIGHTING"
     ]);
     expect(body.dailyStory[0]).toEqual({

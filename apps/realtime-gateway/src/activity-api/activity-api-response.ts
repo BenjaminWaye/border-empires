@@ -61,6 +61,8 @@ export const buildActivityApiResponse = async (input: {
     input.dashboard.toughestTarget24h === null
       ? null
       : { ...input.dashboard.toughestTarget24h, defenderName: nameFor(input.dashboard.toughestTarget24h.defenderId) };
+  const topBuilder = input.dashboard.topMilitaryBuilder24h ?? null;
+  const topMilitaryBuilder24h = topBuilder === null ? null : { ...topBuilder, builderName: nameFor(topBuilder.builderId) };
   const growth = await computePlayerGrowth(input.growthBaselineStore, input.powerScore, nameFor, now);
 
   return {
@@ -77,6 +79,7 @@ export const buildActivityApiResponse = async (input: {
     biggestBattle24h,
     fiercestAttacker24h,
     toughestTarget24h,
+    topMilitaryBuilder24h,
     growth,
     powerScore: input.powerScore,
     dailyStory: buildDailyStory(
@@ -88,10 +91,11 @@ export const buildActivityApiResponse = async (input: {
         alliances,
         allianceBreaks,
         powerScore: input.powerScore,
-        biggestBattle24h,
         fiercestAttacker24h,
         toughestTarget24h,
-        growth
+        topMilitaryBuilder24h,
+        growth,
+        now
       },
       nameFor
     )
