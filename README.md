@@ -96,7 +96,7 @@ Five concurrent paths, all requiring a 24-hour hold:
 | Path | Condition |
 |---|---|
 | Town Control | Own ≥50% of all towns |
-| Economic Hegemony | Lead world income/min by ≥33% and clear an absolute income floor (scaled to the current coin economy, not a fixed number) |
+| Economic Ascendancy | Own ≥55% of all coin income on the map and produce at least 1,000 coin/day |
 | Resource Monopoly | Own ≥80% of tiles of one resource type |
 | Maritime Supremacy | Own ≥55% of world docks (min 3) |
 | Diplomatic Dominance | Your alliance bloc owns ≥66% of claimable land; you are its largest member |

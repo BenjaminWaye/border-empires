@@ -5,6 +5,7 @@
 // sampler (see score-history-sampler.ts) piggybacks on the existing
 // broadcast cadence rather than adding a new timer.
 import { applyPlayerMessageToSnapshot, type CurrentSeasonSummary } from "@border-empires/sim-protocol";
+import { totalEconomicIncomePerMinute } from "@border-empires/game-domain";
 import { toProtoEvent, type ProtoSimulationEvent } from "../simulation-service/proto-serialization.js";
 import { buildLeaderboardFromPlayers, type SelfProgressCache } from "../world-status-snapshot/world-status-snapshot.js";
 import { buildEconomicHegemonyObjective, seasonVictoryForBroadcast, seasonVictoryWithCurrentHolds } from "../season-victory-objectives/season-victory-objectives.js";
@@ -71,6 +72,7 @@ export const createGlobalStatusBroadcastPayload = (
     }
     const acceptLatencyP95Ms = deps.simulationMetrics.currentAcceptLatencyP95Ms();
     const liveEconomicHegemony = buildEconomicHegemonyObjective(globalLeaderboard.overall, id => leaderboardPlayers.find(player => player.id === id)?.domainIds); // once per tick — sorts the leaderboard; do not move into the loop below
+    const worldIncomePerMinute = totalEconomicIncomePerMinute(globalLeaderboard.overall);
     const selfProgress = deps.getSelfProgress();
     // Live town counts for Town Control (the objective's own counts are from the ~5-min world scan).
     const liveTownCounts = new Map(leaderboardPlayers.map((player) => [player.id, player.townCount] as const));
@@ -88,7 +90,7 @@ export const createGlobalStatusBroadcastPayload = (
         ...(selfByIncome ? { selfByIncome } : {}),
         ...(selfByTechs ? { selfByTechs } : {})
       };
-      const seasonVictory = withLiveTownControl(seasonVictoryForBroadcast(cachedObjectives, selfProgress.labels.get(subscribedPlayerId), liveEconomicHegemony, subscribedPlayerId, selfOverall?.incomePerMinute, selfProgress.values.get(subscribedPlayerId)), subscribedPlayerId, liveTownCountOf, selfProgress.townTarget);
+      const seasonVictory = withLiveTownControl(seasonVictoryForBroadcast(cachedObjectives, selfProgress.labels.get(subscribedPlayerId), liveEconomicHegemony, subscribedPlayerId, selfOverall ? { incomePerMinute: selfOverall.incomePerMinute, worldIncomePerMinute } : undefined, selfProgress.values.get(subscribedPlayerId)), subscribedPlayerId, liveTownCountOf, selfProgress.townTarget);
       const seasonWinner = currentSummary?.seasonWinner;
       const payload = {
         type: "GLOBAL_STATUS_UPDATE" as const,

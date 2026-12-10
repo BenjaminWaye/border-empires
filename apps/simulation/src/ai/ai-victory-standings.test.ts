@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SeasonVictoryObjectiveSnapshot } from "@border-empires/sim-protocol";
 import type { SeasonVictoryPathId } from "@border-empires/shared";
+import { SEASON_VICTORY_ECONOMY_INCOME_SHARE, economicHegemonyProgress } from "@border-empires/game-domain";
 
 import {
   createAiProducerRuntime,
@@ -41,18 +42,19 @@ describe("victoryProgressByPlayer", () => {
     });
     expect(progress.get("ai-1")).toEqual({ TOWN_CONTROL: 0.3, ECONOMIC_HEGEMONY: 0.4 });
     expect(progress.get("ai-2")?.TOWN_CONTROL).toBe(1);
-    expect(progress.get("ai-2")?.ECONOMIC_HEGEMONY).toBeCloseTo(0.25 / 1.33);
+    // Self-progress already uses the leader's formula, so it passes through unchanged.
+    expect(progress.get("ai-2")?.ECONOMIC_HEGEMONY).toBe(0.25);
   });
 
   it("never ranks an AI just behind the economic leader above the leader", () => {
-    // Leader 64.5/min vs runner-up 60/min: leader progress 64.5 / (60 * 1.33),
-    // runner-up self-progress 60 / 64.5 (computeSeasonVictory's proxy).
+    // Leader 64.5/min vs runner-up 60/min (both above the income floor): each one's progress is its
+    // share of world income over the required share, as computeSeasonVictory reports it.
+    const total = 64.5 + 60;
     const progress = victoryProgressByPlayer({
-      objectives: [objective({ id: "ECONOMIC_HEGEMONY", leaderPlayerId: "ai-1", progress: 64.5 / (60 * 1.33) })],
-      selfProgress: selfProgress({ "ai-2": { ECONOMIC_HEGEMONY: 60 / 64.5 } })
+      objectives: [objective({ id: "ECONOMIC_HEGEMONY", leaderPlayerId: "ai-1", progress: economicHegemonyProgress(64.5, total, SEASON_VICTORY_ECONOMY_INCOME_SHARE, 60) })],
+      selfProgress: selfProgress({ "ai-2": { ECONOMIC_HEGEMONY: economicHegemonyProgress(60, total, SEASON_VICTORY_ECONOMY_INCOME_SHARE, 64.5) } })
     });
     expect(progress.get("ai-2")!.ECONOMIC_HEGEMONY!).toBeLessThan(progress.get("ai-1")!.ECONOMIC_HEGEMONY!);
-    expect(progress.get("ai-2")!.ECONOMIC_HEGEMONY!).toBeLessThan(0.72);
   });
 });
 

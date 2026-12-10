@@ -60,14 +60,14 @@ export const AFC_EXCHEQUER = [
     "tier": 5,
     "branch": "exchequer",
     "name": "Metropolitan Concession",
-    "description": "The same three core towns gain 100% more Coin, combining with Founding Concession for +200% total. On installation, those below Metropolis gain 50% of their current population, up to their caps. Economic Hegemony needs a 20% income lead over the runner-up instead of 33%. Court export privileges and a resettlement consignment supply the benefit.",
-    "mechanicalSummary": "Core towns: +100% Coin | +50% population once | Hegemony at a 20% lead.",
+    "description": "The same three core towns gain 100% more Coin, combining with Founding Concession for +200% total. On installation, those below Metropolis gain 50% of their current population, up to their caps. Economic Ascendancy needs 45% of world coin income instead of 55%. Court export privileges and a resettlement consignment supply the benefit.",
+    "mechanicalSummary": "Core towns: +100% Coin | +50% population once | Ascendancy at 45% of world income.",
     "category": "installation",
     "requiresTechId": "",
     "effects": {
       "firstThreeTownsGoldOutputMult": 2,
       "corePopulationConsignmentMult": 1.5,
-      "economicHegemonyLeadMult": 1.2
+      "economicHegemonyIncomeShare": 0.45
     }
   }
 ] as const satisfies readonly AfcSpecialization[];

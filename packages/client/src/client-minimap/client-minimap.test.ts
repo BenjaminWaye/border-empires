@@ -1,11 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { WORLD_WIDTH } from "@border-empires/shared";
+import { WORLD_WIDTH, type RelicMapHint } from "@border-empires/shared";
 import { isDockRouteVisibleForPlayer } from "../client-dock-routes.js";
 import type { DockPair, Tile } from "../client-types.js";
 import { makeFakeCtx } from "./client-minimap.test-helpers.js";
 
 let miniMapTownMarkerPalette: typeof import("./client-minimap.js").miniMapTownMarkerPalette;
-let miniMapEdgeArrowPoint: typeof import("./client-minimap.js").miniMapEdgeArrowPoint;
 let drawMiniMap: typeof import("./client-minimap.js").drawMiniMap;
 let hexWithAlpha: typeof import("../client-map-render/client-map-render.js").hexWithAlpha;
 
@@ -15,7 +14,7 @@ beforeAll(async () => {
     src = "";
   }
   Object.assign(globalThis, { Image: MockImage });
-  ({ miniMapTownMarkerPalette, miniMapEdgeArrowPoint, drawMiniMap } = await import("./client-minimap.js"));
+  ({ miniMapTownMarkerPalette, drawMiniMap } = await import("./client-minimap.js"));
   ({ hexWithAlpha } = await import("../client-map-render/client-map-render.js"));
 });
 
@@ -113,7 +112,8 @@ const ownershipTile = (overrides: Partial<Tile>): Tile => ({
 const drawMiniMapWithTiles = (
   contentCtx: ReturnType<typeof makeFakeCtx>,
   tiles: Map<string, Tile>,
-  docks?: { pairs: DockPair[]; visible: (pair: DockPair) => boolean }
+  docks?: { pairs: DockPair[]; visible: (pair: DockPair) => boolean },
+  relicMapHints?: ReadonlyMap<string, RelicMapHint>
 ): void => {
   const w = 64;
   const h = 64;
@@ -135,7 +135,8 @@ const drawMiniMapWithTiles = (
       fogDisabled: false,
       tiles,
       dockPairs: docks?.pairs ?? [],
-      tilesRevision: 0
+      tilesRevision: 0,
+      ...(relicMapHints ? { relicMapHints } : {})
     },
     canvas,
     miniMapEl,
@@ -211,28 +212,6 @@ describe("miniMapTownMarkerPalette", () => {
   });
 });
 
-describe("miniMapEdgeArrowPoint", () => {
-  it("clamps a point outside the canvas onto its border, inset by the margin", () => {
-    // Straight east of a 100x100 canvas's center (50,50): clamped to the right edge.
-    const arrow = miniMapEdgeArrowPoint(500, 50, 100, 100, 8);
-    expect(arrow.x).toBeCloseTo(92, 5);
-    expect(arrow.y).toBeCloseTo(50, 5);
-    expect(arrow.angle).toBeCloseTo(0, 5);
-  });
-
-  it("picks the tighter of the two axis constraints for an off-diagonal target", () => {
-    // Far more east than south of center: clamped by the right edge, not the bottom edge.
-    const arrow = miniMapEdgeArrowPoint(1000, 60, 100, 100, 0);
-    expect(arrow.x).toBeCloseTo(100, 5);
-    expect(arrow.y).toBeLessThan(60);
-  });
-
-  it("returns the canvas center for a target exactly at the center", () => {
-    expect(miniMapEdgeArrowPoint(50, 50, 100, 100)).toEqual({ x: 50, y: 50, angle: 0 });
-  });
-});
-
-
 describe("dock destination minimap discovery", () => {
   it("keeps hidden links dark on selection and lights them after authoritative discovery", () => {
     const pair = { ax: 10, ay: 10, bx: 12, by: 10 };
@@ -252,5 +231,27 @@ describe("dock destination minimap discovery", () => {
     const after = makeFakeCtx();
     drawMiniMapWithTiles(after, tiles, docks);
     expect(after.fillRectCalls.filter((call) => call.style === "rgba(127, 238, 255, 0.9)")).toHaveLength(2);
+  });
+});
+
+// Regression (2026-12-09): a relic outside the frame was pinned to the minimap's edge, and presses near the edge
+// jumped to it. Only relics inside the frame are drawn now.
+describe("drawMiniMap relic badges", () => {
+  const exploredTiles = (): Map<string, Tile> => {
+    const tiles = new Map<string, Tile>();
+    for (let x = 10; x <= 20; x += 1) for (let y = 10; y <= 20; y += 1) tiles.set(`${x},${y}`, ownershipTile({ x, y }));
+    return tiles;
+  };
+  const badgeArcs = (hints: RelicMapHint[]): number => {
+    const contentCtx = makeFakeCtx();
+    drawMiniMapWithTiles(contentCtx, exploredTiles(), undefined, new Map(hints.map((hint) => [`${hint.x},${hint.y}`, hint])));
+    return contentCtx.arcCalls.length;
+  };
+
+  it("badges a relic inside the frame and draws nothing for one outside it", () => {
+    const base = badgeArcs([]);
+    expect(badgeArcs([{ x: 15, y: 15, kind: "WAKE", ownerId: "rival" }])).toBe(base + 1);
+    expect(badgeArcs([{ x: 300, y: 15, kind: "WAKE", ownerId: "rival" }])).toBe(base);
+    expect(badgeArcs([{ x: 300, y: 150, kind: "RELIC" }])).toBe(base);
   });
 });
