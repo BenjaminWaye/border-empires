@@ -67,12 +67,33 @@ const entryHtml = (entry: HouseThreadEntry, input: EntryInput): string => {
   return `<li class="v2h-msg ${mine ? "v2h-mine" : "v2h-theirs"}"><span class="v2h-text">${esc(entry.text ?? "")}</span>${when}${flag}</li>`;
 };
 
+/** Shown once your last letter has waited this long: a reply, from anyone, usually comes sooner. */
+export const HOUSE_THREAD_AWAITING_MS = 60 * 60_000;
+
+const ageLabel = (ms: number): string => {
+  const hours = Math.floor(ms / 3_600_000);
+  return hours >= 48 ? `${Math.floor(hours / 24)}d` : `${Math.max(1, hours)}h`;
+};
+
+/**
+ * "No reply yet" under your own unanswered letters (playtest day 6: eleven letters to a liege over six days and the
+ * thread said nothing). Worded the same for every House, so it never tells an AI House from a quiet human one.
+ */
+const awaitingReplyHtml = (entries: readonly HouseThreadEntry[], me: string, nowMs: number): string => {
+  let waiting = 0;
+  for (let i = entries.length - 1; i >= 0 && entries[i]!.fromPlayerId === me; i -= 1) if (entries[i]!.kind === "message") waiting += 1;
+  const last = entries[entries.length - 1];
+  if (waiting === 0 || !last || nowMs - last.at < HOUSE_THREAD_AWAITING_MS) return "";
+  const age = ageLabel(nowMs - last.at);
+  return `<p class="v2h-empty v2h-awaiting" data-v2-thread-awaiting>${waiting === 1 ? `No reply yet · sent ${age} ago` : `No reply to your last ${waiting} letters · ${age}`}</p>`;
+};
+
 /** The thread, oldest first; a note when it is empty or still loading. */
 export const houseThreadListHtml = (view: HouseThreadView | undefined, input: EntryInput & { otherName: string }): string => {
   if (!view) return `<p class="v2h-empty">Loading…</p>`;
   // Blocked with nothing said: the "Blocked" line above the thread says it all (review 2026-12-07).
   if (view.entries.length === 0) return view.blockedByMe ? "" : `<p class="v2h-empty">No messages with ${esc(input.otherName)} yet.</p>`;
-  return `<ol class="v2h-entries">${view.entries.map((entry) => entryHtml(entry, input)).join("")}</ol>`;
+  return `<ol class="v2h-entries">${view.entries.map((entry) => entryHtml(entry, input)).join("")}</ol>${awaitingReplyHtml(view.entries, input.me, input.nowMs)}`;
 };
 
 /**

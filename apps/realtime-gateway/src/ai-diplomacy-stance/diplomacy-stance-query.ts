@@ -16,6 +16,8 @@ export type DiplomacyStancePayload = {
   truceLockout?: { until: number; reason: string };
   /** The target is at its supply agreement limit: a deal adding resource supply would be refused. */
   supplyAgreementsFull?: true;
+  /** With supplyAgreementsFull, for an AI target: when its soonest supply agreement ends and a slot frees up. */
+  supplyAgreementFreesAt?: number;
   /** The requester's towns it took from this target lately and could hand back (the trade screen's "Return a town"). */
   returnableTowns?: ReturnableTown[];
   /** The target's towns it took from the requester lately and could hand back (the trade screen's "Ask for a town back"). */
@@ -67,6 +69,8 @@ export type DiplomacyStanceQueryDeps = {
   diplomacyContext: AiDiplomacyContextSource;
   /** The target's active supply agreements, when known without fetching an offline House's snapshot. */
   supplyAgreementCount?: (playerId: string) => Promise<number | undefined>;
+  /** When the target's soonest supply agreement ends; read only for a full AI target (never a human's, see humanTradeState). */
+  supplyAgreementFreesAt?: (playerId: string) => Promise<number | undefined>;
   /**
    * A human target's tradeable goods and active supply agreement count, from one
    * source whether they are online or not: nothing in the reply (amounts, the
@@ -139,7 +143,9 @@ export const answerDiplomacyStanceQuery = async (
     deps.requesterSnapshot(requesterId).catch(() => undefined),
     supplyCount
   ]);
-  const base = { ...ids, ...lockout, ...fullFlag(targetSupplyAgreements), ...(await townsField()) };
+  const full = fullFlag(targetSupplyAgreements);
+  const freesAt = full.supplyAgreementsFull ? await deps.supplyAgreementFreesAt?.(target.id).catch(() => undefined) : undefined;
+  const base = { ...ids, ...lockout, ...full, ...(freesAt !== undefined ? { supplyAgreementFreesAt: freesAt } : {}), ...(await townsField()) };
   const evaluation = evaluateAiDiplomacy({
     aiPlayerId: target.id,
     aiName: target.name,
