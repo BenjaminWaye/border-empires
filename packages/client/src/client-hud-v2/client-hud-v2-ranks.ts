@@ -43,17 +43,9 @@ export const selfShare = (o: SeasonVictoryObjectiveView, me: string): number | u
   return typeof o.selfProgress === "number" ? nonLeaderShare(o, o.selfProgress) : undefined;
 };
 
-/** A non-leader's track position from their raw progress (the viewer's selfProgress or a contender's). */
-export const nonLeaderShare = (o: SeasonVictoryObjectiveView, progress: number): number | undefined => {
-  // Economic Hegemony's non-leader value is income as a share of the leader's (season-victory-self-progress.ts),
-  // not distance to the win line like the leader's. Scale it onto the leader's position so the top earner is
-  // never drawn behind anyone.
-  if (o.id === "ECONOMIC_HEGEMONY") {
-    const lead = leaderShare(o);
-    return lead === undefined ? undefined : clamp01(progress * lead);
-  }
-  return clamp01(progress);
-};
+/** A non-leader's track position from their progress (the viewer's selfProgress or a contender's). Every path,
+ *  Economic Ascendancy included, reports it on the leader's scale: the fraction of the way to the win line. */
+export const nonLeaderShare = (_o: SeasonVictoryObjectiveView, progress: number): number | undefined => clamp01(progress);
 
 export const formatHold = (seconds: number | undefined): string => {
   if (seconds === undefined) return "";

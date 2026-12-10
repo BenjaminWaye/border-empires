@@ -395,8 +395,8 @@ the player arc:
 | **Contact / war** | Borders meet. Take towns, docks and resource tiles from rivals | Muster, siege batteries, forts, truces and oaths of fealty |
 | **Victory race** | Reach a threshold and hold it for 24h while everyone else turns on the leader | Defend the path you're on, or pivot to another |
 
-Victory thresholds (`SEASON_VICTORY_*`): towns ≥50%; income ≥1.33× the next
-player's and ≥1,000 gold/day; ≥80% of one resource type; ≥55% of docks (min
+Victory thresholds (`SEASON_VICTORY_*`): towns ≥50%; ≥55% of all coin income on the
+map, ahead of every rival and ≥1,000 coin/day; ≥80% of one resource type; ≥55% of docks (min
 3); a realm (Houses joined by fealty) ≥66% of land with you as its top liege, sworn to nobody in it. All are held
 for 24h, and the client streams leader and hold-time live, so there are no
 hidden standings.

@@ -68,9 +68,9 @@ describe("review fixes: Ranks, overlay and flag", () => {
     progressLabel: "", thresholdLabel: "", holdDurationSeconds: 86_400, statusLabel: "", conditionMet: false, ...over
   });
 
-  it("never draws you ahead of the top earner on Economic Hegemony", () => {
-    expect(selfShare(econ({ progress: 0.3, selfProgress: 0.9 }), "me")).toBeCloseTo(0.27);
-    expect(selfShare(econ({ selfProgress: 0.9 }), "me")).toBeUndefined();
+  it("draws you at your own Economic Ascendancy progress (the server keeps it below the top earner's)", () => {
+    expect(selfShare(econ({ progress: 0.3, selfProgress: 0.25 }), "me")).toBeCloseTo(0.25);
+    expect(selfShare(econ({ progress: 0.3 }), "me")).toBeUndefined();
   });
 
   it("treats every barbarian id as hostile", () => {
