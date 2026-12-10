@@ -24,7 +24,7 @@ describe("truces between Houses bound by fealty", () => {
     const offer = { id: "offer-1", fromPlayerId: "ai-7", toPlayerId: "player-1", createdAt: 9 * HOUR, expiresAt: 21 * HOUR, durationHours: 12 as const };
     const social = createSocialState({ now: () => 10 * HOUR, players, sink, initial: { ...sworn, truceRequests: [offer] } });
     expect(social.snapshotForPlayer("player-1").incomingTruceRequests).toEqual([]);
-    expect(social.acceptTruce("player-1", "offer-1").ok).toBe(false);
+    expect(social.acceptTruce("player-1", "offer-1")).toEqual(expect.objectContaining({ ok: false, code: "TRUCE_REQUEST_INVALID" }));
     expect(deleteTruceRequest).toHaveBeenCalledWith("offer-1");
     expect(social.activeTrucePairs()).toEqual([]);
   });
@@ -53,5 +53,30 @@ describe("truces between Houses bound by fealty", () => {
     expect(snapshot.activeTruces).toEqual([]);
     expect(snapshot.incomingTruceRequests).toEqual([]);
     expect(snapshot.outgoingTruceRequests).toEqual([]);
+  });
+
+  it("refuses a Court armistice on a sworn House without spending the mandate", () => {
+    const social = createSocialState({ now: () => 10 * HOUR, players, initial: sworn });
+    expect(social.forceTruce("player-1", "ai-7")).toEqual(expect.objectContaining({ ok: false, code: "TRUCE_BONDED" }));
+    expect(social.snapshotForPlayer("player-1").forcedTruceCooldownUntil ?? 0).toBe(0);
+    expect(social.activeTrucePairs()).toEqual([]);
+  });
+
+  it("refuses a truce offer paid for before fealty was sworn, so its payment is refunded", () => {
+    const social = createSocialState({ now: () => 10 * HOUR, players });
+    expect(social.requestTruce("ai-7", "Nauticus", 12).ok).toBe(true);
+    const truceId = social.snapshotForPlayer("player-1").incomingTruceRequests[0]!.id;
+    expect(social.beginSettlement("truce", "player-1", truceId).ok).toBe(true);
+    expect(social.requestAlliance("ai-7", "Nauticus", { fealtyStanding: "SWEAR" }).ok).toBe(true);
+    const oathId = social.snapshotForPlayer("player-1").incomingAllianceRequests[0]!.id;
+    expect(social.acceptAlliance("player-1", oathId).ok).toBe(true);
+    expect(social.acceptTruce("player-1", truceId)).toEqual(expect.objectContaining({ ok: false, code: "TRUCE_BONDED" }));
+    expect(social.activeTrucePairs()).toEqual([]);
+  });
+
+  it("treats a bond recorded on one side only as a bond", () => {
+    const oneSided = { ...sworn, players: [{ id: "player-1", name: "Nauticus", allies: [] }, { id: "ai-7", name: "House Tinmarch", allies: ["player-1"] }] };
+    const social = createSocialState({ now: () => 10 * HOUR, players, initial: oneSided });
+    expect(social.requestTruce("player-1", "House Tinmarch", 12)).toEqual(expect.objectContaining({ ok: false, code: "TRUCE_BONDED" }));
   });
 });

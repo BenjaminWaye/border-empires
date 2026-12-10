@@ -4,10 +4,14 @@ import { type SocialActionResult, type SocialActiveTruce, type SocialPlayerRecor
 // to sign, extend or run (player report 2026-12-09: a vassal sworn for a week
 // still sent a truce offer every day, and accepting it worked).
 
-export const TRUCE_BONDED: SocialActionResult = { ok: false, code: "TRUCE_BONDED", message: "you are bound by fealty; no truce is needed" };
+export const TRUCE_BONDED = { ok: false, code: "TRUCE_BONDED", message: "You are bound by fealty; no truce is needed." } as const satisfies SocialActionResult;
 
-export const bondedTruceError = (actor: SocialPlayerRecord, targetId: string): SocialActionResult | undefined =>
-  actor.allies.has(targetId) ? TRUCE_BONDED : undefined;
+/** Either side's record counts, so a one-sided saved bond still blocks the truce. */
+export const bondedPair = (playersById: ReadonlyMap<string, SocialPlayerRecord>, a: string, b: string): boolean =>
+  Boolean(playersById.get(a)?.allies.has(b) || playersById.get(b)?.allies.has(a));
+
+export const bondedTruceError = (playersById: ReadonlyMap<string, SocialPlayerRecord>, a: string, b: string): typeof TRUCE_BONDED | undefined =>
+  bondedPair(playersById, a, b) ? TRUCE_BONDED : undefined;
 
 type BondedTruceState = {
   playersById: ReadonlyMap<string, SocialPlayerRecord>;
@@ -20,9 +24,6 @@ type BondedTruceState = {
   onTruceEnded: (truce: SocialActiveTruce) => void;
 };
 
-const bonded = (playersById: ReadonlyMap<string, SocialPlayerRecord>, a: string, b: string): boolean =>
-  Boolean(playersById.get(a)?.allies.has(b));
-
 /**
  * Drops truce offers and running truces between Houses bound by fealty: ones
  * that predate the bond, and ones saved before truces were refused between
@@ -32,14 +33,14 @@ export const dropBondedTruces = (state: BondedTruceState): number => {
   let dropped = 0;
   for (const [requestId, request] of state.truceRequests) {
     if (request.settlementPhase || state.settlingRequestIds.has(requestId)) continue;
-    if (!bonded(state.playersById, request.fromPlayerId, request.toPlayerId)) continue;
+    if (!bondedPair(state.playersById, request.fromPlayerId, request.toPlayerId)) continue;
     state.truceRequests.delete(requestId);
     state.sink?.deleteTruceRequest(requestId);
     state.stalePlayerIds.add(request.fromPlayerId).add(request.toPlayerId);
     dropped += 1;
   }
   for (const [key, truce] of state.trucesByPair) {
-    if (!bonded(state.playersById, truce.playerAId, truce.playerBId)) continue;
+    if (!bondedPair(state.playersById, truce.playerAId, truce.playerBId)) continue;
     state.trucesByPair.delete(key);
     state.sink?.removeActiveTruce(truce.playerAId, truce.playerBId);
     state.stalePlayerIds.add(truce.playerAId).add(truce.playerBId);
@@ -48,3 +49,6 @@ export const dropBondedTruces = (state: BondedTruceState): number => {
   }
   return dropped;
 };
+
+/** Binds dropBondedTruces to one social state, for its sweep and its alliance accept. */
+export const createBondedTruceDropper = (state: BondedTruceState): (() => number) => () => dropBondedTruces(state);
