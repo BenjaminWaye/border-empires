@@ -35,8 +35,8 @@ describe("ranks race contenders", () => {
     expect(html).toContain("v2r-pin-you");
   });
 
-  it("places Economic Hegemony runners-up relative to the leader", () => {
-    expect(nonLeaderShare(objective({ id: "ECONOMIC_HEGEMONY", progress: 0.4 }), 0.5)).toBeCloseTo(0.2);
+  it("places Economic Ascendancy runners-up at their own progress, already on the leader's scale", () => {
+    expect(nonLeaderShare(objective({ id: "ECONOMIC_HEGEMONY", progress: 0.4 }), 0.3)).toBeCloseTo(0.3);
   });
 });
 

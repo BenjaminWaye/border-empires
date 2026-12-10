@@ -63,10 +63,16 @@ export const afcMultiplicativeEffect = (domainIds: Iterable<string> | undefined,
   }
   return product;
 };
-/** Economic Hegemony's required lead over the runner-up: Metropolitan Concession (AFC Exchequer V) lowers it for its holder. */
-export const economicHegemonyLeadMultFor = (domainIds: Iterable<string> | undefined, defaultLeadMult: number): number => {
-  const afcLead = afcMultiplicativeEffect(domainIds, "economicHegemonyLeadMult");
-  return afcLead === 1 ? defaultLeadMult : Math.min(defaultLeadMult, afcLead);
+/** Economic Ascendancy's required share of world coin income: Metropolitan Concession (AFC Exchequer V) lowers it for its holder. */
+export const economicHegemonyIncomeShareFor = (domainIds: Iterable<string> | undefined, defaultShare: number): number => {
+  const installed = new Set(domainIds ?? []);
+  let share = defaultShare;
+  for (const upgrade of AFC_SPECIALIZATIONS) {
+    const effects: AfcSpecializationEffects = upgrade.effects;
+    const value = effects.economicHegemonyIncomeShare;
+    if (installed.has(upgrade.id) && typeof value === "number" && value > 0) share = Math.min(share, value);
+  }
+  return share;
 };
 /** Great Projects are built and raced as `<BASE>_PART_<n>` stages; none of them may be built instantly. */
 export const isMonumentStructureOrPart = (structureType: string): boolean =>
