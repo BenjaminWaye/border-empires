@@ -51,8 +51,8 @@ describe("victoryProgressByPlayer", () => {
     // share of world income over the required share, as computeSeasonVictory reports it.
     const total = 64.5 + 60;
     const progress = victoryProgressByPlayer({
-      objectives: [objective({ id: "ECONOMIC_HEGEMONY", leaderPlayerId: "ai-1", progress: economicHegemonyProgress(64.5, total, SEASON_VICTORY_ECONOMY_INCOME_SHARE) })],
-      selfProgress: selfProgress({ "ai-2": { ECONOMIC_HEGEMONY: economicHegemonyProgress(60, total, SEASON_VICTORY_ECONOMY_INCOME_SHARE) } })
+      objectives: [objective({ id: "ECONOMIC_HEGEMONY", leaderPlayerId: "ai-1", progress: economicHegemonyProgress(64.5, total, SEASON_VICTORY_ECONOMY_INCOME_SHARE, 60) })],
+      selfProgress: selfProgress({ "ai-2": { ECONOMIC_HEGEMONY: economicHegemonyProgress(60, total, SEASON_VICTORY_ECONOMY_INCOME_SHARE, 64.5) } })
     });
     expect(progress.get("ai-2")!.ECONOMIC_HEGEMONY!).toBeLessThan(progress.get("ai-1")!.ECONOMIC_HEGEMONY!);
   });

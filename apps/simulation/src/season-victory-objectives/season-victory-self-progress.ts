@@ -72,14 +72,15 @@ export const objectiveSelfProgress = (
   ownedResourceCountsByPlayerId: Map<string, Record<ResourceType, number>>,
   playerAlliesById: ReadonlyMap<string, ReadonlySet<string>>,
   competitivePlayerIds: ReadonlySet<string>,
-  economic: { worldIncomePerMinute: number; requiredShare: number }
+  /** The economic leader is every non-leader's best rival (the leader itself is never scored here). */
+  economic: { worldIncomePerMinute: number; requiredShare: number; leaderIncomePerMinute: number }
 ): number => {
   const metric = metricsByPlayerId.get(playerId);
   if (!metric) return 0;
   if (objectiveId === "TOWN_CONTROL") return clamp01(metric.towns / townTarget);
   // Same rule as the leader's objective progress (economicHegemonyStanding), so every player is on one scale.
   if (objectiveId === "ECONOMIC_HEGEMONY") {
-    return economicHegemonyProgress(metric.incomePerMinute, economic.worldIncomePerMinute, economic.requiredShare);
+    return economicHegemonyProgress(metric.incomePerMinute, economic.worldIncomePerMinute, economic.requiredShare, economic.leaderIncomePerMinute);
   }
   if (objectiveId === "RESOURCE_MONOPOLY") {
     const owned = ownedResourceCountsByPlayerId.get(playerId) ?? emptyResourceCounts();

@@ -45,8 +45,9 @@ describe("season victory contenders", () => {
   it("ranks Economic Ascendancy runners-up by their own progress toward the 55% share", () => {
     const objective = buildEconomicHegemonyObjective([entry("p1", 2000 / 1440, 1), entry("p2", 1000 / 1440, 2), entry("p3", 500 / 1440, 3), entry("p4", 100 / 1440, 4)]);
     expect(objective.contenders?.map((c) => c.playerId)).toEqual(["p2", "p3"]);
-    // p2 earns 1000 of 3600 coin/day: 27.8% share over the 55% needed.
-    expect(objective.contenders?.[0]?.progress).toBeCloseTo(1000 / 3600 / 0.55, 5);
+    // p2 earns 1000 of 3600 coin/day (27.8% share, 0.505 of the 55% needed) but only half the leader's
+    // income: it has to overtake the leader too, so the lead fraction (0.5) binds.
+    expect(objective.contenders?.[0]?.progress).toBeCloseTo(0.5, 5);
   });
 
   // The client draws contenders at this value as-is, so the income floor must bind here as it does for the leader.

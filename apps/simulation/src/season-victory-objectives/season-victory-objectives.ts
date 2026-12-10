@@ -106,7 +106,7 @@ export const buildEconomicHegemonyObjective = (
       .map((entry) => ({
         playerId: entry.id,
         name: entry.name,
-        progress: economicHegemonyProgress(entry.incomePerMinute, totalIncomePerMinute, economicHegemonyRequiredShareFor(entry.id, domainIdsFor))
+        progress: economicHegemonyProgress(entry.incomePerMinute, totalIncomePerMinute, economicHegemonyRequiredShareFor(entry.id, domainIdsFor), leaderValue)
       }))
     : [];
   if (contenders.length > 0) objective.contenders = contenders;
@@ -304,6 +304,8 @@ export const computeSeasonVictory = (
   const domainIdsByPlayerId = new Map(players.map((player) => [player.id, player.domainIds] as const));
   const domainIdsFor = (playerId: string): Iterable<string> | undefined => domainIdsByPlayerId.get(playerId);
 
+  const economicLeaderIncomePerMinute = leaderboardOverall.reduce((best, entry) => Math.max(best, entry.incomePerMinute), 0);
+
   const objectives = VICTORY_PRESSURE_DEFS.map((def) => {
     if (def.id === "ECONOMIC_HEGEMONY") return buildEconomicHegemonyObjective(leaderboardOverall, domainIdsFor);
 
@@ -410,7 +412,7 @@ export const computeSeasonVictory = (
           ctx.ownedResourceCountsByPlayerId,
           ctx.playerAlliesById,
           ctx.competitivePlayerIds,
-          { worldIncomePerMinute, requiredShare: economicHegemonyRequiredShareFor(pid, domainIdsFor) }
+          { worldIncomePerMinute, requiredShare: economicHegemonyRequiredShareFor(pid, domainIdsFor), leaderIncomePerMinute: economicLeaderIncomePerMinute }
         )
       );
     }

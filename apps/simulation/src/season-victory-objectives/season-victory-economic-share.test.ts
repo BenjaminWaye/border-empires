@@ -61,4 +61,57 @@ describe("Economic Ascendancy world-income share", () => {
     expect(runnerUp?.progress).toBeCloseTo(60 / 124.5 / 0.55, 5);
     expect(runnerUp!.progress).toBeLessThan(objective.progress ?? 0);
   });
+
+  // Review of #3253: the share rule alone let a lone earner win with no rival at all.
+  it("never awards a lone earner, however much it makes", () => {
+    const objective = buildEconomicHegemonyObjective([
+      { id: "a", name: "A", tiles: 1, incomePerMinute: 50, techs: 0, score: 0, rank: 1 },
+      { id: "b", name: "B", tiles: 1, incomePerMinute: 0, techs: 0, score: 0, rank: 2 }
+    ]);
+    expect(objective.conditionMet).toBe(false);
+    expect(objective.progress).toBeLessThan(1);
+  });
+
+  // Review of #3253: at the Concession's 45%, a tie for top income in a two-House world met the share.
+  it("never awards a tie for top income, even below the Concession's share", () => {
+    const tied: LeaderboardFixture = [
+      { id: "a", name: "A", tiles: 1, incomePerMinute: 50, techs: 0, score: 0, rank: 1 },
+      { id: "b", name: "B", tiles: 1, incomePerMinute: 50, techs: 0, score: 0, rank: 2 }
+    ];
+    const objective = buildEconomicHegemonyObjective(tied, (id) => (id === "a" ? ["afc-exchequer-5"] : []));
+    expect(objective.conditionMet).toBe(false);
+    expect(objective.progress).toBeLessThan(1);
+  });
+
+  // Review of #3253: a runner-up whose Concession lowers its own share read 1.0, which the AI takes as a win.
+  it("keeps a Concession-holding runner-up below the win line and behind its lead", () => {
+    const worldTiles: WorldTileFixture[] = [] as WorldTileFixture[];
+    const leaderboardOverall: LeaderboardFixture = [
+      { id: "leader", name: "Leader", tiles: 1, incomePerMinute: 50, techs: 0, score: 0, rank: 1 },
+      { id: "second", name: "Second", tiles: 1, incomePerMinute: 45, techs: 0, score: 0, rank: 2 },
+      { id: "third", name: "Third", tiles: 1, incomePerMinute: 5, techs: 0, score: 0, rank: 3 }
+    ];
+    const players = [
+      { id: "leader", allies: [] },
+      { id: "second", allies: [], domainIds: ["afc-exchequer-5"] },
+      { id: "third", allies: [] }
+    ] as unknown as PlayersFixture;
+    const { objectives, selfProgressByPlayerId } = computeSeasonVictory(worldTiles, leaderboardOverall, players);
+    const economic = objectives.find((objective) => objective.id === "ECONOMIC_HEGEMONY");
+    const second = selfProgressByPlayerId.get("second")?.get("ECONOMIC_HEGEMONY") ?? 1;
+    // 45% share meets its own 45%, but it earns 45/50 of the leader's income.
+    expect(second).toBeCloseTo(0.9, 5);
+    expect(economic?.contenders?.[0]?.progress).toBeCloseTo(0.9, 5);
+    expect(second).toBeLessThan(1);
+  });
+
+  // Review of #3253: a rounded "55%" sat beside "Need 55%" while the leader held 54.6%.
+  it("rounds the share label down so it never reads as met while short", () => {
+    const objective = buildEconomicHegemonyObjective([
+      { id: "a", name: "A", tiles: 1, incomePerMinute: 546, techs: 0, score: 0, rank: 1 },
+      { id: "b", name: "B", tiles: 1, incomePerMinute: 454, techs: 0, score: 0, rank: 2 }
+    ]);
+    expect(objective.conditionMet).toBe(false);
+    expect(objective.progressLabel.startsWith("54% of world income")).toBe(true);
+  });
 });

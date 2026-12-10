@@ -35,24 +35,58 @@ export const totalEconomicIncomePerMinute = (entries: readonly EconomicIncomeEnt
 export const economicIncomeShare = (incomePerMinute: number, totalIncomePerMinute: number): number =>
   totalIncomePerMinute > 0 ? clamp01(positiveIncome(incomePerMinute) / totalIncomePerMinute) : 0;
 
+/** Progress stops short of 1 until the condition is actually met, so nothing reads a near-miss as a win. */
+export const ECONOMIC_HEGEMONY_UNMET_PROGRESS_CAP = 0.99;
+
 /**
- * 0..1 progress toward Economic Ascendancy for any player, leader or not: the smaller of
- * "income / minimum income" and "share / required share". Both must clear to win, so
- * clearing one alone is not real progress.
+ * Whether a player meets Economic Ascendancy: the income floor, the required share, and a strict
+ * lead over the best-earning rival, who must earn something (a lone earner or a tie never wins).
+ */
+export const economicHegemonyConditionMet = (
+  incomePerMinute: number,
+  totalIncomePerMinute: number,
+  requiredShare: number,
+  topRivalIncomePerMinute: number
+): boolean => {
+  const income = positiveIncome(incomePerMinute);
+  const rival = positiveIncome(topRivalIncomePerMinute);
+  return (
+    income >= SEASON_VICTORY_ECONOMY_MIN_INCOME &&
+    rival > 0 &&
+    income > rival &&
+    economicIncomeShare(income, totalIncomePerMinute) >= requiredShare
+  );
+};
+
+/**
+ * 0..1 progress toward Economic Ascendancy for any player, leader or not: the smallest of
+ * "income / minimum income", "share / required share" and "income / best rival's income".
+ * Every one must clear to win, so clearing one alone is not real progress. A runner-up is
+ * therefore never placed at the win line just because a perk lowered its own share, and
+ * progress only reaches 1 when the condition is met.
  */
 export const economicHegemonyProgress = (
   incomePerMinute: number,
   totalIncomePerMinute: number,
-  requiredShare: number
+  requiredShare: number,
+  topRivalIncomePerMinute: number
 ): number => {
   const income = positiveIncome(incomePerMinute);
+  const rival = positiveIncome(topRivalIncomePerMinute);
   const incomeFraction = SEASON_VICTORY_ECONOMY_MIN_INCOME > 0 ? income / SEASON_VICTORY_ECONOMY_MIN_INCOME : 1;
   const shareFraction = requiredShare > 0 ? economicIncomeShare(income, totalIncomePerMinute) / requiredShare : 1;
-  return clamp01(Math.min(incomeFraction, shareFraction));
+  const leadFraction = rival > 0 ? income / rival : 1;
+  const progress = clamp01(Math.min(incomeFraction, shareFraction, leadFraction));
+  return economicHegemonyConditionMet(income, totalIncomePerMinute, requiredShare, rival)
+    ? progress
+    : Math.min(progress, ECONOMIC_HEGEMONY_UNMET_PROGRESS_CAP);
 };
 
+/** Whole percent, rounded down so 54.6% never reads as the 55% it falls short of. */
+const flooredSharePercent = (share: number): string => `${Math.floor(share * 100 + 1e-9)}%`;
+
 export const economicHegemonyShareLabel = (incomePerMinute: number, totalIncomePerMinute: number): string =>
-  `${formatVictoryShare(economicIncomeShare(incomePerMinute, totalIncomePerMinute))} of world income (${(positiveIncome(incomePerMinute) * 1440).toFixed(1)} of ${(totalIncomePerMinute * 1440).toFixed(1)} gross coin/day)`;
+  `${flooredSharePercent(economicIncomeShare(incomePerMinute, totalIncomePerMinute))} of world income (${(positiveIncome(incomePerMinute) * 1440).toFixed(1)} of ${(totalIncomePerMinute * 1440).toFixed(1)} gross coin/day)`;
 
 export const economicHegemonyThresholdLabel = (requiredShare: number): string =>
   `Need ${formatVictoryShare(requiredShare)} of world gross coin income and at least ${Math.round(SEASON_VICTORY_ECONOMY_MIN_INCOME * 1440)} gross coin/day`;
@@ -61,8 +95,12 @@ export const economicHegemonyStanding = (
   entries: readonly EconomicIncomeEntry[],
   requiredShareFor: (playerId: string | undefined) => number
 ): EconomicHegemonyStanding => {
-  const ranked = entries.slice().sort((a, b) => (b.incomePerMinute - a.incomePerMinute) || a.id.localeCompare(b.id));
+  // Sort on sanitised income: a NaN in the comparator leaves the order undefined.
+  const ranked = entries
+    .slice()
+    .sort((a, b) => (positiveIncome(b.incomePerMinute) - positiveIncome(a.incomePerMinute)) || a.id.localeCompare(b.id));
   const leader = ranked[0];
+  const runnerUpIncomePerMinute = positiveIncome(ranked[1]?.incomePerMinute ?? 0);
   const totalIncomePerMinute = totalEconomicIncomePerMinute(ranked);
   const leaderIncomePerMinute = positiveIncome(leader?.incomePerMinute ?? 0);
   const requiredShare = requiredShareFor(leader?.id);
@@ -73,12 +111,8 @@ export const economicHegemonyStanding = (
     totalIncomePerMinute,
     leaderShare,
     requiredShare,
-    conditionMet: Boolean(
-      leader &&
-        leaderIncomePerMinute >= SEASON_VICTORY_ECONOMY_MIN_INCOME &&
-        leaderShare >= requiredShare
-    ),
-    progress: economicHegemonyProgress(leaderIncomePerMinute, totalIncomePerMinute, requiredShare),
+    conditionMet: Boolean(leader) && economicHegemonyConditionMet(leaderIncomePerMinute, totalIncomePerMinute, requiredShare, runnerUpIncomePerMinute),
+    progress: economicHegemonyProgress(leaderIncomePerMinute, totalIncomePerMinute, requiredShare, runnerUpIncomePerMinute),
     ranked
   };
   if (leader) standing.leaderPlayerId = leader.id;

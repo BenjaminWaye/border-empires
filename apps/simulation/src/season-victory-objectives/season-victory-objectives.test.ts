@@ -37,7 +37,7 @@ describe("computeSeasonVictory", () => {
     expect(economicHegemony?.leaderPlayerId).toBe("player-1");
 
     const runnerUpLabels = selfProgressLabelsByPlayerId.get("player-2");
-    expect(runnerUpLabels?.get("ECONOMIC_HEGEMONY")).toBe("29% of world income (5760.0 of 20160.0 gross coin/day)");
+    expect(runnerUpLabels?.get("ECONOMIC_HEGEMONY")).toBe("28% of world income (5760.0 of 20160.0 gross coin/day)");
 
     // The objective's leader never gets their own comparison line — the client
     // already renders "Leader: You" for that case.
@@ -55,7 +55,8 @@ describe("objective progress (Outpost/Stipend tiering, docs/game-mechanics.md Ga
       { id: "player-2", name: "Runner Up", tiles: 1, incomePerMinute: 1000 / 1440, techs: 0, score: 0, rank: 2 }
     ];
     const objective = buildEconomicHegemonyObjective(leaderboardOverall);
-    expect(objective.progress).toBeCloseTo(1200 / 2200 / 0.55, 5);
+    // 1200 / 2200 / 0.55 = 0.9917, held below the win line until the condition is met.
+    expect(objective.progress).toBe(0.99);
     expect(objective.conditionMet).toBe(false);
     expect(objective.thresholdLabel).toBe("Need 55% of world gross coin income and at least 1000 gross coin/day");
   });
@@ -223,7 +224,7 @@ describe("buildEconomicHegemonyObjective", () => {
     const fromFullScan = objectives.find((objective) => objective.id === "ECONOMIC_HEGEMONY");
 
     expect(live).toEqual(fromFullScan);
-    expect(live.progressLabel).toBe("73% of world income (381600.0 of 525600.0 gross coin/day)");
+    expect(live.progressLabel).toBe("72% of world income (381600.0 of 525600.0 gross coin/day)");
     expect(live.leaderPlayerId).toBe("player-1");
   });
 
@@ -273,7 +274,7 @@ describe("seasonVictoryForBroadcast", () => {
     const result = seasonVictoryForBroadcast(cachedObjectives, undefined, liveEconomicHegemony, "player-2", { incomePerMinute: 100, worldIncomePerMinute: 365 });
 
     const economic = result.find((o) => o.id === "ECONOMIC_HEGEMONY");
-    expect(economic?.progressLabel).toBe("73% of world income (381600.0 of 525600.0 gross coin/day)");
+    expect(economic?.progressLabel).toBe("72% of world income (381600.0 of 525600.0 gross coin/day)");
     expect(economic?.selfProgressLabel).toBe("27% of world income (144000.0 of 525600.0 gross coin/day)");
     expect(result.find((o) => o.id === "TOWN_CONTROL")).toEqual(cachedObjectives[1]);
   });

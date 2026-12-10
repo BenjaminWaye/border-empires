@@ -78,15 +78,15 @@ describe("buildSeasonVictoryObjectives (gateway login fallback)", () => {
       playerProfiles: new Map(), authIdentities: [], docks: [], clusters: [], seedTiles: new Map(), initialState: { tiles: [], activeLocks: [] }
     };
     const leaderboardOverall = [
-      { id: "player-1", name: "Leader", tiles: 1, incomePerMinute: 1, techs: 0, score: 1, rank: 1 },
+      { id: "player-1", name: "Leader", tiles: 1, incomePerMinute: 1.2, techs: 0, score: 1, rank: 1 },
       { id: "player-2", name: "Runner Up", tiles: 1, incomePerMinute: 1, techs: 0, score: 1, rank: 2 }
     ];
     const hegemony = buildSeasonVictoryObjectives("player-2", snapshotBootstrap, { playerId: "player-2", tiles: [] }, leaderboardOverall, revealCategoryForTech)
       .find((objective) => objective.id === "ECONOMIC_HEGEMONY");
-    // Leader holds 50% of world income above the 1000/day floor: short of 55%, enough at 45%.
+    // Leader holds 1.2 of 2.2 (54.5%) above the 1000/day floor: short of 55%, enough at 45%.
     expect(hegemony?.thresholdLabel).toContain("45% of world gross coin income");
-    expect(hegemony?.progressLabel).toBe("50% of world income (1440.0 of 2880.0 gross coin/day)");
-    expect(hegemony?.selfProgressLabel).toBe("50% of world income (1440.0 of 2880.0 gross coin/day)");
+    expect(hegemony?.progressLabel).toBe("54% of world income (1728.0 of 3168.0 gross coin/day)");
+    expect(hegemony?.selfProgressLabel).toBe("45% of world income (1440.0 of 3168.0 gross coin/day)");
     expect(hegemony?.conditionMet).toBe(true);
   });
 });
