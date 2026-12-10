@@ -23,7 +23,15 @@ sound in the app when posting):
    captioned with the activity feed's own headline. The events and their
    tiles come from `GET /api/activity` (the daily story, the biggest battle
    and the frontline hotspots; see
-   `apps/realtime-gateway/src/activity-api/daily-story.ts`). Two events
+   `apps/realtime-gateway/src/activity-api/daily-story.ts`). A story is
+   filmed only if it has `x`/`y`. Fiercest Fighting uses its own tile. Open
+   War uses the busiest hotspot both sides contest, or else the busiest one
+   either side contests. Heaviest Defeat, Fiercest Attacker and Toughest
+   Target use the busiest hotspot that empire contests. Oath Broken uses one
+   only when both former allies contest it. Fealty Sworn, Fastest Expansion,
+   Economy Boom, Manpower Surge, Military Buildup and Standing have no place
+   in the data the API assembles, so they are never filmed
+   (`daily-story-location.ts`). Two events
    within 12 tiles of each other get one shot, and a place is filmed once
    (the feed covers the trailing 24 hours, so places filmed the previous UTC
    day are skipped too). The push-in is filmed when the battle first shows up in the feed, so
