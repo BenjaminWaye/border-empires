@@ -42,7 +42,7 @@ export const buildWorldPulse = (input: BuildWorldPulseInput): WorldPulse => {
   const toughestTarget24h = input.activity.toughestTarget24h && !isBarbarianPlayerId(input.activity.toughestTarget24h.defenderId)
     ? input.activity.toughestTarget24h
     : null;
-  // `?? null`: a cached response from before the field existed lacks it.
+  // A cached response from before the field existed lacks it; treat as none.
   const topMilitaryBuilder24h = input.activity.topMilitaryBuilder24h && !isBarbarianPlayerId(input.activity.topMilitaryBuilder24h.builderId)
     ? input.activity.topMilitaryBuilder24h
     : null;

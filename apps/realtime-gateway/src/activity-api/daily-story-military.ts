@@ -16,6 +16,14 @@ import { formatCount, pluralize, story } from "./daily-story-text.js";
 // nothing to say about who is arming.
 export const MIN_MILITARY_WORKS_FOR_STORY = 3;
 
+// Ceiling on this headline's rank. Military works are cheap (a Palisade costs
+// no gold and builds in minutes, a Siege Battery in one), so an empire
+// spamming them -- or an AI planner fortifying a long border -- would score
+// past every real event on the unclamped scale and take a digest slot daily.
+// 60 keeps it below a sworn or broken oath (70/80) and any sizeable defeat or
+// war, while still outranking quiet-day filler.
+export const MILITARY_BUILDUP_MAX_SIGNIFICANCE = 60;
+
 const breakdown = (fortifications: number, siegeWorks: number): string => {
   if (siegeWorks === 0) return `${pluralize(fortifications, "fortification")} finished`;
   if (fortifications === 0) return `${pluralize(siegeWorks, "siege work")} finished`;
@@ -28,7 +36,7 @@ export const buildMilitaryBuildup = (builder: ActivityApiResponse["topMilitaryBu
     type: "MILITARY_BUILDUP",
     headline: "Military Buildup",
     text: `${builder.builderName} built more military works than any empire today — ${breakdown(builder.fortifications, builder.siegeWorks)}.`,
-    significance: normalizeSignificance(builder.built, SIGNIFICANCE_SCALE.militaryWorks),
+    significance: Math.min(normalizeSignificance(builder.built, SIGNIFICANCE_SCALE.militaryWorks), MILITARY_BUILDUP_MAX_SIGNIFICANCE),
     players: [builder.builderName]
   }, [builder.builderId]);
 };

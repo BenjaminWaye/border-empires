@@ -468,7 +468,7 @@ describe("buildDailyStory military buildup", () => {
         type: "MILITARY_BUILDUP",
         headline: "Military Buildup",
         text: "House Emberwick built more military works than any empire today — 14 finished: 9 fortifications and 5 siege works.",
-        significance: 70, // normalizeSignificance(14, SIGNIFICANCE_SCALE.militaryWorks=20)
+        significance: 60, // normalizeSignificance(14, militaryWorks=20) = 70, capped at MILITARY_BUILDUP_MAX_SIGNIFICANCE
         players: ["House Emberwick"]
       }
     ]);
@@ -479,6 +479,23 @@ describe("buildDailyStory military buildup", () => {
       buildDailyStory({ ...emptyInput, topMilitaryBuilder24h: builder(fortifications, siegeWorks) }, nameFor)[0]?.text;
     expect(text(4, 0)).toBe("House Emberwick built more military works than any empire today — 4 fortifications finished.");
     expect(text(0, 3)).toBe("House Emberwick built more military works than any empire today — 3 siege works finished.");
+  });
+
+  // Review finding: works are cheap (a Palisade costs no gold), so on the
+  // unclamped scale 40 palisades scored 200 and outranked a 226-tile defeat
+  // and a fresh oath of fealty, taking a top-5 digest slot every day.
+  it("never outranks real news however many cheap works were spammed", () => {
+    const events = buildDailyStory(
+      {
+        ...emptyInput,
+        topMilitaryBuilder24h: { ...builder(40, 0), builderId: "spammer", builderName: "Spammer" },
+        biggestSwing24h: { playerId: "p9", playerName: "Loser", tilesLost: 226, windowStart: 0, windowEnd: 1000 },
+        alliances: [{ playerA: "a1", playerB: "a2", since: 900, liege: "a2" }]
+      },
+      (id) => id
+    );
+    expect(events.map((e) => e.type)).toEqual(["BIGGEST_DEFEAT", "ALLIANCE_FORMED", "MILITARY_BUILDUP"]);
+    expect(events[2]!.significance).toBe(60);
   });
 
   it("says nothing for routine upkeep, or when the sim sent no builder", () => {

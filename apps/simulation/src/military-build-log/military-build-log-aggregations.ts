@@ -6,8 +6,9 @@ import type { MilitaryBuild } from "./military-build-log.js";
 
 /**
  * The player who finished the most military works in the trailing 24h, with
- * the fortification/siege split for the headline copy. Ties go to whoever
- * reached the count first, so the result doesn't depend on map order.
+ * the fortification/siege split for the headline copy. On a tie the player
+ * with the oldest build still in the window wins (first inserted into the
+ * map), which keeps the result deterministic for a given log.
  * `excludePlayerId` should be the barbarian system player id.
  */
 export const computeTopMilitaryBuilder24h = (log: readonly MilitaryBuild[], excludePlayerId: string): TopMilitaryBuilder24h => {
