@@ -288,7 +288,7 @@ export const drawMiniMap = (options: {
 
     cctx.save();
     const pingPhase = 0.5 + 0.5 * Math.sin(options.nowMs / 240);
-    // Only relics inside the frame get a badge; the main map's edge markers point the way to ones outside it.
+    // Only relics inside the frame get a badge: no arrows pinned to the edge, whose presses landed on the player's own land.
     const drawRelicHint = (hint: import("@border-empires/shared").RelicMapHint): void => {
       const wrappedX = wrapCoordNearBoxCenter(hint.x, box.x0, box.w, WORLD_WIDTH);
       const wrappedY = wrapCoordNearBoxCenter(hint.y, box.y0, box.h, WORLD_HEIGHT);

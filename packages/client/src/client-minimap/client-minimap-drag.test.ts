@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { bindMinimapDrag } from "./client-minimap-drag.js";
+import { computeMiniMapViewBox } from "./client-minimap-view-box.js";
+import type { Tile } from "../client-types.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 const setup = (overrides: { onTap?: () => void; panOnPress?: () => boolean } = {}, relicMapHints = new Map(), tiles = new Map(), fogDisabled = true) => {
@@ -104,13 +106,14 @@ describe("minimap press", () => {
   // camera to the relic instead of where the player pressed.
   it("pans to the pressed place, not to a relic, on a press at the minimap's edge", () => {
     // Explored land around (100..110, 100..110) frames the minimap there; the rival's relic lies far east, out of frame.
-    const tiles = new Map<string, { x: number; y: number }>();
-    for (let x = 100; x <= 110; x += 1) for (let y = 100; y <= 110; y += 1) tiles.set(`${x},${y}`, { x, y });
+    const tiles = new Map<string, Tile>();
+    for (let x = 100; x <= 110; x += 1) for (let y = 100; y <= 110; y += 1) tiles.set(`${x},${y}`, { x, y, terrain: "LAND" });
     const wake = { x: 300, y: 105, kind: "WAKE", ownerId: "rival" };
     const { state, mouse } = setup({}, new Map([["300,105", wake]]), tiles, false);
     mouse("mousedown", 190, 100);
     mouse("mouseup", 190, 100, window);
-    expect(state.camX).not.toBe(-1);
-    expect(state.camX).toBeLessThan(200);
+    const box = computeMiniMapViewBox({ tiles, fogDisabled: false, canvasW: 200, canvasH: 200 });
+    expect(state.camX).toBe(Math.floor(box.x0 + (190 / 200) * box.w));
+    expect(state.camY).toBe(Math.floor(box.y0 + (100 / 200) * box.h));
   });
 });
