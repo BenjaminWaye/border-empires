@@ -16,6 +16,7 @@ import { FLAG_AWAITING_ORDERS_ENTRY } from "./client-changelog-flag-awaiting-ord
 import { FLAG_MENU_OPENS_ENTRY } from "./client-changelog-flag-menu-opens.js";
 import { MINIMAP_RELIC_PRESS_ENTRY } from "./client-changelog-minimap-relic-press.js";
 import { DIPLOMACY_EXPLAINS_ENTRY } from "./client-changelog-diplomacy-explains.js";
+import { SWORN_NO_TRUCE_ENTRY } from "./client-changelog-sworn-no-truce.js";
 import { ECONOMIC_ASCENDANCY_SHARE_ENTRY } from "./client-changelog-economic-ascendancy-share.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
@@ -34,6 +35,7 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...FLAG_AWAITING_ORDERS_ENTRY, createdAt: 1796845762151 },
   { ...FLAG_MENU_OPENS_ENTRY, createdAt: 1796847086456 },
   { ...MINIMAP_RELIC_PRESS_ENTRY, createdAt: 1796847551921 },
+  { ...SWORN_NO_TRUCE_ENTRY, createdAt: 1796847748350 },
   { ...ECONOMIC_ASCENDANCY_SHARE_ENTRY, createdAt: 1796850249632 },
   { ...MILITARY_BUILDUP_HEADLINE_ENTRY, createdAt: 1796901287232 },
   { ...ALLIED_FLAG_STAKES_ENTRY, createdAt: 1796901304748 },

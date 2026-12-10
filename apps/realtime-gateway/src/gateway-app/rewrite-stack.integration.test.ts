@@ -505,70 +505,9 @@ describe("rewrite stack integration", () => {
 
     playerOne.socket.send(JSON.stringify({ type: "TRUCE_REQUEST", targetPlayerName: "player-2", durationHours: 12 }));
 
-    expect(
-      await nextMatchingMessage(
-        playerOne,
-        "truce update one",
-        (message) =>
-          message.type === "TRUCE_UPDATE" &&
-          Array.isArray(message.outgoingTruceRequests) &&
-          message.outgoingTruceRequests.length > 0
-      )
-    ).toEqual(
-      expect.objectContaining({
-        type: "TRUCE_UPDATE",
-        outgoingTruceRequests: [expect.objectContaining({ toPlayerId: "player-2", durationHours: 12 })]
-      })
-    );
-    expect(
-      await nextMatchingMessage(
-        playerTwo,
-        "truce update two",
-        (message) =>
-          message.type === "TRUCE_UPDATE" &&
-          Array.isArray(message.incomingTruceRequests) &&
-          message.incomingTruceRequests.length > 0
-      )
-    ).toEqual(
-      expect.objectContaining({
-        type: "TRUCE_UPDATE",
-        incomingTruceRequests: [expect.objectContaining({ fromPlayerId: "player-1", durationHours: 12 })]
-      })
-    );
-    const truceOutgoing = await nextTypedMessage(playerOne, "truce requested", "TRUCE_REQUESTED");
-    const truceIncoming = await nextTypedMessage(playerTwo, "truce incoming", "TRUCE_REQUEST_INCOMING");
-    expect(truceOutgoing).toEqual(expect.objectContaining({ type: "TRUCE_REQUESTED" }));
-    expect(truceIncoming).toEqual(expect.objectContaining({ type: "TRUCE_REQUEST_INCOMING" }));
-
-    const truceRequestId =
-      typeof truceIncoming.request === "object" && truceIncoming.request && "id" in truceIncoming.request
-        ? String((truceIncoming.request as { id: string }).id)
-        : "";
-    expect(truceRequestId).not.toBe("");
-
-    playerTwo.socket.send(JSON.stringify({ type: "TRUCE_ACCEPT", requestId: truceRequestId }));
-
-    const truceUpdateOne = await nextMatchingMessage(
-      playerOne,
-      "truce accept update one",
-      (message) => message.type === "TRUCE_UPDATE" && Array.isArray(message.activeTruces) && message.activeTruces.length > 0
-    );
-    const truceUpdateTwo = await nextMatchingMessage(
-      playerTwo,
-      "truce accept update two",
-      (message) => message.type === "TRUCE_UPDATE" && Array.isArray(message.activeTruces) && message.activeTruces.length > 0
-    );
-    expect(truceUpdateOne).toEqual(
-      expect.objectContaining({
-        type: "TRUCE_UPDATE",
-        activeTruces: [expect.objectContaining({ otherPlayerId: "player-2" })]
-      })
-    );
-    expect(truceUpdateTwo).toEqual(
-      expect.objectContaining({
-        type: "TRUCE_UPDATE",
-        activeTruces: [expect.objectContaining({ otherPlayerId: "player-1" })]
-      })
+    // Houses bound by fealty have no truce to sign (social-bonded-truce.ts).
+    expect(await nextTypedMessage(playerOne, "truce refused", "ERROR")).toEqual(
+      expect.objectContaining({ type: "ERROR", code: "TRUCE_BONDED" })
     );
   });
 

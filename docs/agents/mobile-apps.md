@@ -199,6 +199,51 @@ only the step that uses it:
 - `PLAY_SERVICE_ACCOUNT_JSON`: a Google Cloud service account JSON key, invited
   in Play Console (Users and permissions) with release access to Border Empires.
 
+Set them from the owner's Mac with these commands, which never print a value.
+Pipe each value straight in without a trailing newline: a pasted or `echo`ed
+password stores the newline too, and the build then fails at
+`:app:signReleaseBundle` with "keystore password was incorrect" (first release
+run, 2026-12-09).
+
+```bash
+R=BenjaminWaye/border-empires
+P="$(security find-generic-password -l 'Border Empires Android upload key' -w)"
+printf '%s' "$P" | gh secret set ANDROID_UPLOAD_KEYSTORE_PASSWORD -R "$R"
+printf '%s' "$P" | gh secret set ANDROID_UPLOAD_KEY_PASSWORD -R "$R"
+unset P
+base64 -i ~/Documents/border-empires-signing/upload.jks | tr -d '\n' \
+  | gh secret set ANDROID_UPLOAD_KEYSTORE_BASE64 -R "$R"
+```
+
+To check the Keychain password against the keystore before setting it:
+
+```bash
+KSP="$(security find-generic-password -l 'Border Empires Android upload key' -w)" \
+  keytool -list -keystore ~/Documents/border-empires-signing/upload.jks \
+  -storepass:env KSP -alias upload
+```
+
+The Play key belongs to the service account
+`github-play-upload@border-empires.iam.gserviceaccount.com` in the
+`border-empires` Google Cloud project (no Cloud IAM roles; Play Console grants
+it "View app information" and "Release apps to testing tracks" on Border
+Empires only). To replace the key, make a new one into a private temp file,
+load it and delete the file:
+
+```bash
+umask 077
+gcloud iam service-accounts keys create "$TMPDIR/play-upload.json" \
+  --iam-account github-play-upload@border-empires.iam.gserviceaccount.com
+gh secret set PLAY_SERVICE_ACCOUNT_JSON -R BenjaminWaye/border-empires < "$TMPDIR/play-upload.json"
+rm -P "$TMPDIR/play-upload.json"
+```
+
+Then delete the old key with `gcloud iam service-accounts keys list` and
+`gcloud iam service-accounts keys delete <key-id>` on the same account.
+
+After changing a signing secret, re-run only the Android job of the last
+`Deploy production` run: `gh run rerun <run-id> -R BenjaminWaye/border-empires --failed`.
+
 If the Play upload fails with "Changes cannot be sent for review automatically",
 the app has changes waiting in the Play Console publishing overview (managed
 publishing, or a pending or rejected review). Resolve them in the console, then
