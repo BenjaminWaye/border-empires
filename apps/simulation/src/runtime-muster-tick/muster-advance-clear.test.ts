@@ -403,3 +403,33 @@ describe("only an accepted command counts as engaging", () => {
     expect(rejected.cooldown).toBeGreaterThan(1_000);
   });
 });
+
+// PR #3246 review: from a flag on an ally's land, a House the ally is sworn or at truce with can't be attacked
+// (HOST_TREATY), so the range search must not count it either -- else the flag chases it forever instead of resting.
+describe("nearestHostileWithinSteps from a flag on an ally's land", () => {
+  const land = (x: number, y: number, extra: Record<string, unknown> = {}) => [`${x},${y}`, { x, y, terrain: "LAND", ...extra }] as const;
+  const input = (hostTruce: boolean) =>
+    ({
+      players: new Map([
+        ["player-1", { id: "player-1", allies: new Set(["host"]) }],
+        ["host", { id: "host", allies: new Set(["player-1"]), truces: new Set(hostTruce ? ["player-3"] : []) }],
+        ["player-3", { id: "player-3", allies: new Set<string>() }]
+      ]),
+      tiles: new Map([land(10, 10, { ownerId: "host", ownershipState: "SETTLED" }), land(11, 10, { ownerId: "player-3", ownershipState: "SETTLED" })]),
+      dockCrossingTargetsByDockTileKey: new Map(),
+      aetherBridgeNeighborKeysForPlayer: () => new Map(),
+      isTileVisibleToPlayer: () => true
+    }) as unknown as MusterTickInput;
+  const flag = { x: 10, y: 10, terrain: "LAND", ownerId: "host", ownershipState: "SETTLED", muster: { ownerId: "player-1" } } as never;
+
+  it("ignores the host's truce partner but still sees an ordinary enemy", () => {
+    expect(nearestHostileWithinSteps(input(true), flag, "player-1")).toBeUndefined();
+    expect(nearestHostileWithinSteps(input(false), flag, "player-1")).toMatchObject({ x: 11, y: 10 });
+  });
+
+  it("still sees the truce partner when the player's own land also reaches it", () => {
+    const withOwnLand = input(true);
+    withOwnLand.tiles.set("10,11", { x: 10, y: 11, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" } as never);
+    expect(nearestHostileWithinSteps(withOwnLand, flag, "player-1")).toMatchObject({ x: 11, y: 10 });
+  });
+});

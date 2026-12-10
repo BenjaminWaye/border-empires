@@ -348,7 +348,7 @@ export const attackPreviewBreakdownForTarget = (
       : { toKey, dockFallback: Boolean(to.dockId) }
   );
   if (!preview || !preview.valid || !preview.attacker || !preview.defender || typeof preview.winChance !== "number") return undefined;
-  const atRisk = from && launchTileRiskNote(state.me, from, to, preview.winChance) ? { launchTileAtRisk: { x: from.x, y: from.y } } : {};
+  const atRisk = from && launchTileRiskNote(state.me, from, to, preview.winChance) ? { launchTileAtRisk: { x: from.x, y: from.y, ...(from.ownerId !== state.me ? { allied: true } : {}) } } : {};
   return { winChance: preview.winChance, attacker: preview.attacker, defender: preview.defender, ...atRisk };
 };
 
