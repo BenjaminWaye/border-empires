@@ -25,7 +25,7 @@ export const showRecoveredFrontierAlert = (
   state: CaptureAlertState,
   showCaptureAlert: (title: string, detail: string, tone?: "info" | "success" | "error" | "warn") => void
 ): void => {
-  const detail = state.actionAcceptedAck ? "Combat should resume as the gateway resyncs the action." : "Waiting for server confirmation after reconnect.";
+  const detail = state.actionAcceptedAck ? "The fight resumes once you are back in sync." : "Reconnected. Confirming your last action.";
   showCaptureAlert(recoveryTitleForAction(state.actionCurrent?.actionType), detail, "warn");
 };
 

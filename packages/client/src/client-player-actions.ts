@@ -83,7 +83,7 @@ export const chooseTechFromUi = (techIdRaw: string | undefined, deps: PlayerActi
   }
   if (pendingTechCommissionId(deps.state, Date.now())) {
     // A double tap lands here while the first commission is on its way: it was sent, so don't say otherwise.
-    refuse("Your Manifest order is on its way. Waiting for the server to confirm...", "warn", "Already commissioning");
+    refuse("Your Manifest order is on its way...", "warn", "Already commissioning");
     return;
   }
   const tech = deps.state.techCatalog.find((item) => item.id === techId);

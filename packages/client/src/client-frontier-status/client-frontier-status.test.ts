@@ -51,7 +51,7 @@ describe("client frontier status alerts", () => {
 
     expect(showCaptureAlert).toHaveBeenCalledWith(
       "Recovering expansion",
-      "Waiting for server confirmation after reconnect.",
+      "Reconnected. Confirming your last action.",
       "warn"
     );
   });
