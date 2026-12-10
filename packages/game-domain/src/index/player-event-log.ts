@@ -21,6 +21,8 @@ export type PlayerEventLogEntryType =
   // An ADVANCE muster flag finished clearing its area:
   // no hostile tiles are left within range of the flag.
   | "AREA_CLEARED"
+  // A MARCH muster flag took its target and holds there, awaiting orders.
+  | "MARCH_COMPLETE"
   // The House earned an achievement badge (shared achievements.ts).
   | "ACHIEVEMENT_EARNED";
 

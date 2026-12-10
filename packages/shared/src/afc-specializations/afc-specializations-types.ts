@@ -16,7 +16,7 @@ export interface AfcSpecializationEffects {
   readonly colonialIncubationEngine?: number;
   readonly corePopulationConsignmentMult?: number;
   readonly diplomaticTerritoryWeightMult?: number;
-  readonly economicHegemonyLeadMult?: number;
+  readonly economicHegemonyIncomeShare?: number;
   readonly expandDistanceCostMult?: number;
   readonly factoryDefenseContributionMult?: number;
   readonly firstThreeTownsFoodSlotReduction?: number;
