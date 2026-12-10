@@ -1,6 +1,7 @@
 import { appendPlayerEventLogEntry, type DomainTileState } from "@border-empires/game-domain";
 import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
+import { isBlockedByHostTreaty } from "../allied-flag-supply/allied-flag-supply.js";
 import { BARBARIAN_PLAYER_ID } from "../ai/system-job-barbarian-planner.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
@@ -71,7 +72,7 @@ export const nearestHostileWithinSteps = (
   const queueDepth: number[] = [0];
   let best: HostileFind | undefined;
 
-  const consider = (x: number, y: number, depth: number): void => {
+  const consider = (x: number, y: number, depth: number, from: DomainTileState): void => {
     const numericKey = y * WORLD_WIDTH + x;
     if (visited.has(numericKey)) return;
     visited.add(numericKey);
@@ -87,6 +88,12 @@ export const nearestHostileWithinSteps = (
       return;
     }
     if (!isAttackableState(tile.ownershipState) || isAlliedOrTruced(actor, tile.ownerId)) return;
+    // Seen across a host's land: not a target from there if the host is sworn or at truce with it
+    // (HOST_TREATY). Left unvisited, so it still counts if reached from the player's own land.
+    if (from.ownerId && from.ownerId !== playerId && isBlockedByHostTreaty(from.ownerId, tile.ownerId, input.players)) {
+      visited.delete(numericKey);
+      return;
+    }
     // Only advance on what the player can see: a flag holds a front, it
     // doesn't scout, so a hostile out in the fog never pulls it off to expand.
     if (!input.isTileVisibleToPlayer(playerId, x, y)) return;
@@ -105,7 +112,7 @@ export const nearestHostileWithinSteps = (
     for (let dy = -1; dy <= 1; dy += 1) {
       for (let dx = -1; dx <= 1; dx += 1) {
         if (dx === 0 && dy === 0) continue;
-        consider(wrapX(node.x + dx, WORLD_WIDTH), wrapY(node.y + dy, WORLD_HEIGHT), depth);
+        consider(wrapX(node.x + dx, WORLD_WIDTH), wrapY(node.y + dy, WORLD_HEIGHT), depth, node);
       }
     }
     // Only docks and bridge endpoints have links; the key is built just for them.
@@ -114,7 +121,7 @@ export const nearestHostileWithinSteps = (
       for (const linkedKeys of [input.dockCrossingTargetsByDockTileKey.get(nodeKey), bridgeLinks.get(nodeKey)]) {
         for (const linkedKey of linkedKeys ?? []) {
           const [lx, ly] = linkedKey.split(",").map(Number);
-          if (lx !== undefined && ly !== undefined) consider(lx, ly, depth);
+          if (lx !== undefined && ly !== undefined) consider(lx, ly, depth, node);
         }
       }
     }

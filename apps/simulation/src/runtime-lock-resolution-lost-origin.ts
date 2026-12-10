@@ -11,7 +11,8 @@ import type { RuntimeLockResolutionContext } from "./runtime-lock-resolution.js"
 
 // Split out of runtime-lock-resolution.ts (kept that file under the 500-line
 // cap) -- an attacker who lost their ATTACK also loses the origin tile they
-// launched from, and this hands it to the defender. A Planetary Defense
+// launched from (their own, or the ally's hosting their flag), and this hands
+// it to the defender. A Planetary Defense
 // defender stays where it is and takes the origin into the defending tile's
 // camp (a town or dock founds a new camp, camp-rules.ts). Only called from
 // resolveLock's `originLost` branch.
@@ -55,8 +56,9 @@ export function resolveLostOrigin(context: RuntimeLockResolutionContext, lock: L
   else context.clearFortPatrolGrace(lock.originKey);
   // Force visible to the attacker even if losing this tile dropped their
   // fog coverage of it in the same instant. See forceVisibleForPlayerId's doc.
+  // An ally hosting the attacker's flag lost the tile, and must see it go too.
   const originDelta = context.tileDeltaFromState(resolvedOrigin);
-  originDelta.forceVisibleForPlayerId = lock.playerId;
+  originDelta.forceVisibleForPlayerId = previousOrigin.ownerId && previousOrigin.ownerId !== lock.playerId ? [lock.playerId, previousOrigin.ownerId] : lock.playerId;
   const tileDeltas = [originDelta];
 
   // The origin's muster flag (already stripped via `_discardMuster` above) is
