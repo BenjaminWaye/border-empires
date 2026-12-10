@@ -153,6 +153,8 @@ export type SimulationMetricsSnapshot = {
   simCombatManpowerLogEntries: number;
   simPersonalImpactLogEntries: number;
   simPersonalImpactLogCapHitsTotal: number;
+  simMilitaryBuildLogEntries: number;
+  simMilitaryBuildLogCapHitsTotal: number;
   simEventLoopDelayMs: QuantileSample;
   simTickDurationMs: Record<TickSource, QuantileSample>;
   simPreparePlayerLatencyMs: Record<PrepareMetricSource, QuantileSample>;
