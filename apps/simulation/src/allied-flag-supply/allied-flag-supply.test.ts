@@ -91,6 +91,24 @@ describe("muster flags on allied ground launch and supply", () => {
     expect(seen.some((event) => event.eventType === "COMMAND_REJECTED")).toBe(false);
   });
 
+  it("can't be sent home by either side while an attack launched from it is in flight", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0.999999);
+    const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(2, 0, "player-3"), tileAt(3, 0, "player-3"), tileAt(9, 9, "player-2")]);
+    expect(rejection(await submit(runtime, "player-1", "ATTACK", { fromX: at(1, 0).x, fromY: at(1, 0).y, toX: at(2, 0).x, toY: at(2, 0).y }))).toBeUndefined();
+    expect(rejection(await submit(runtime, "player-1", "CLEAR_MUSTER", at(1, 0)))).toMatchObject({ code: "MUSTER_IN_FIGHT" });
+    expect(rejection(await submit(runtime, "player-2", "CLEAR_MUSTER", at(1, 0)))).toMatchObject({ code: "MUSTER_IN_FIGHT" });
+    vi.advanceTimersByTime(COMBAT_LOCK_MS * 2 + 100);
+    expect(tileOf(runtime, 1, 0)?.ownerId).toBe("player-3");
+  });
+
+  it("falls back to the player's own land when the submitted flag tile may not attack the host's truce partner", async () => {
+    const runtime = buildRuntime([tileAt(0, 0, "player-2"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(2, 0, "player-3"), tileAt(2, 1, "player-1"), tileAt(3, 1, "player-1")], true);
+    const events = await submit(runtime, "player-1", "ATTACK", { fromX: at(1, 0).x, fromY: at(1, 0).y, toX: at(2, 0).x, toY: at(2, 0).y });
+    expect(rejection(events)).toBeUndefined();
+    expect(accepted(events)).toMatchObject({ originX: at(2, 1).x, originY: at(2, 1).y });
+  });
+
   it("uses a submitted flag origin as sent even when the player's own land also touches the target", async () => {
     const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(1, 1)]);
     const events = await submit(runtime, "player-1", "EXPAND", { fromX: at(1, 0).x, fromY: at(1, 0).y, toX: at(1, 1).x, toY: at(1, 1).y });
