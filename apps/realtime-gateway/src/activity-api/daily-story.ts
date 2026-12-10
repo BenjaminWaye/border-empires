@@ -14,9 +14,10 @@ import type {
   DailyStoryEvent
 } from "@border-empires/game-domain";
 
-import { buildBloodiestBattle, buildFiercestAttacker, buildFiercestFighting, buildToughestTarget } from "./daily-story-combat.js";
+import { buildFiercestAttacker, buildFiercestFighting, buildToughestTarget } from "./daily-story-combat.js";
 import { FIXED_SIGNIFICANCE, normalizeSignificance, SIGNIFICANCE_SCALE } from "./daily-story-significance.js";
 import { formatCount, lossShareClause, pluralize, story, territoryShrinkShare } from "./daily-story-text.js";
+import { buildMilitaryBuildup } from "./daily-story-military.js";
 import { buildEconomyBoom, buildManpowerSurge } from "./player-growth.js";
 
 type DailyStoryInput = Pick<
@@ -28,11 +29,15 @@ type DailyStoryInput = Pick<
   | "alliances"
   | "allianceBreaks"
   | "powerScore"
-  | "biggestBattle24h"
   | "fiercestAttacker24h"
   | "toughestTarget24h"
   | "growth"
->;
+> & {
+  /** Optional: absent when the sim predates the military build log. */
+  topMilitaryBuilder24h?: ActivityApiResponse["topMilitaryBuilder24h"];
+  /** The time "today" is measured back from, so a bond sworn last week isn't news. */
+  now: number;
+};
 
 // alliances/allianceBreaks carry raw player ids on the wire (see
 // social-activity-views.ts — that's a deliberate, separate decision from the
@@ -99,12 +104,20 @@ const mergeDefeatIntoWar = (
   return { events: [story({ ...war, text, significance: Math.max(war.significance, defeat.significance) }, war.participantIds)], folded: true };
 };
 
+// Only a bond sworn inside the last day is news. `alliances` is every bond
+// still standing, so picking its newest repeated the same oath in every
+// digest until someone else swore one (owner, 2026-12-10: "Fealty Sworn is
+// the same every day").
+const ALLIANCE_NEWS_WINDOW_MS = 24 * 60 * 60_000;
+
 const buildAllianceFormed = (
   alliances: DailyStoryInput["alliances"],
-  nameFor: PlayerNameResolver
+  nameFor: PlayerNameResolver,
+  now: number
 ): DailyStoryEvent | undefined => {
-  if (alliances.length === 0) return undefined;
-  const newest = [...alliances].sort((a, b) => b.since - a.since)[0];
+  const sworn = alliances.filter((alliance) => alliance.since > now - ALLIANCE_NEWS_WINDOW_MS);
+  if (sworn.length === 0) return undefined;
+  const newest = [...sworn].sort((a, b) => b.since - a.since)[0];
   if (!newest) return undefined;
   const playerA = nameFor(newest.playerA);
   const playerB = nameFor(newest.playerB);
@@ -180,7 +193,7 @@ const buildStrongestEmpire = (powerScore: DailyStoryInput["powerScore"]): DailyS
 // Deliberately a SUBSET check, not an overlap check: an event introducing
 // even one new name (e.g. a three-way situation) still earns its place.
 //
-// A located event (x/y set -- Fiercest Fighting, Bloodiest Battle) is never
+// A located event (x/y set -- Fiercest Fighting) is never
 // dropped by this even when its players are already fully covered: naming a
 // specific tile is itself new information about an already-known rivalry
 // (WHERE they're fighting, not just THAT they're fighting), not a repeat of
@@ -218,10 +231,10 @@ export const buildDailyStory = (input: DailyStoryInput, nameFor: PlayerNameResol
   const events = [
     ...warAndDefeat.events,
     buildFiercestFighting(input.frontlineHotspots),
-    buildBloodiestBattle(input.biggestBattle24h),
     buildFiercestAttacker(input.fiercestAttacker24h, input.territoryMomentum),
+    buildMilitaryBuildup(input.topMilitaryBuilder24h),
     siegeRepeatsDefeat ? undefined : toughestTarget,
-    buildAllianceFormed(input.alliances, nameFor),
+    buildAllianceFormed(input.alliances, nameFor, input.now),
     buildAllianceBroken(input.allianceBreaks, nameFor),
     buildFastestExpansion(input.territoryMomentum),
     buildEconomyBoom(input.growth),

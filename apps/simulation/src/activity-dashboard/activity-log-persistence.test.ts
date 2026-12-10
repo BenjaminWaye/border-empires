@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { exportActivityLogs, restoreActivityLogs } from "./activity-log-persistence.js";
 import { createRuntimeActivityLogs } from "./runtime-activity-logs.js";
 import { createCombatManpowerLog } from "../combat-manpower-log/combat-manpower-log.js";
+import { createMilitaryBuildLog } from "../military-build-log/military-build-log.js";
 import { computeManpowerLostTotal24h } from "../combat-manpower-log/combat-manpower-log-aggregations.js";
 import { createPersonalImpactLog } from "../personal-impact-log/personal-impact-log.js";
 import { createTerritoryFlipLog } from "../territory-flip-log/territory-flip-log.js";
@@ -39,6 +40,13 @@ const impact = (at: number, id = `impact:${at}`) => ({
   structureType: "INCUBATION_ENGINE"
 });
 
+const logSet = (
+  territory = createTerritoryFlipLog({ now: () => NOW }),
+  combat = createCombatManpowerLog({ now: () => NOW }),
+  personalImpacts = createPersonalImpactLog({ now: () => NOW }),
+  militaryBuilds = createMilitaryBuildLog({ now: () => NOW })
+) => ({ territory, combat, personalImpacts, militaryBuilds });
+
 describe("activity log persistence", () => {
   it("round-trips all rolling logs across a restart", () => {
     const flipLog = createTerritoryFlipLog({ now: () => NOW });
@@ -49,17 +57,21 @@ describe("activity log persistence", () => {
     combatLog.record(loss(NOW - 2 * HOUR_MS, 15));
     personalImpactLog.record(impact(NOW - HOUR_MS));
 
-    const persisted = exportActivityLogs(flipLog, combatLog, personalImpactLog);
+    const militaryBuildLog = createMilitaryBuildLog({ now: () => NOW });
+    militaryBuildLog.record({ playerId: "player-1", structureType: "FORT", kind: "FORTIFICATION", at: NOW - HOUR_MS });
+    const persisted = exportActivityLogs(logSet(flipLog, combatLog, personalImpactLog, militaryBuildLog));
 
     // A restart: brand-new runtime, so brand-new empty logs.
     const restoredFlips = createTerritoryFlipLog({ now: () => NOW });
     const restoredCombat = createCombatManpowerLog({ now: () => NOW });
     const restoredImpacts = createPersonalImpactLog({ now: () => NOW });
-    restoreActivityLogs(restoredFlips, restoredCombat, restoredImpacts, persisted, NOW);
+    const restoredMilitary = createMilitaryBuildLog({ now: () => NOW });
+    restoreActivityLogs(logSet(restoredFlips, restoredCombat, restoredImpacts, restoredMilitary), persisted, NOW);
 
     expect(restoredFlips.entries()).toHaveLength(1);
     expect(computeManpowerLostTotal24h(restoredCombat.entries())).toBe(55);
     expect(restoredImpacts.entries()).toEqual([impact(NOW - HOUR_MS)]);
+    expect(restoredMilitary.entries()).toEqual([{ playerId: "player-1", structureType: "FORT", kind: "FORTIFICATION", at: NOW - HOUR_MS }]);
   });
 
   it("drops entries already outside the 24h window on restore", () => {
@@ -70,9 +82,7 @@ describe("activity log persistence", () => {
     // Persisted while fresh, restored a long time later — e.g. the process was
     // down overnight. Stale entries must not come back as "today".
     restoreActivityLogs(
-      flipLog,
-      combatLog,
-      personalImpactLog,
+      logSet(flipLog, combatLog, personalImpactLog),
       { flips: [flip(NOW - 30 * HOUR_MS)], combat: [loss(NOW - 30 * HOUR_MS, 999)], personalImpacts: [impact(NOW - 30 * HOUR_MS)] },
       NOW
     );
@@ -85,7 +95,7 @@ describe("activity log persistence", () => {
     const combatLog = createCombatManpowerLog({ now: () => NOW });
     const personalImpactLog = createPersonalImpactLog({ now: () => NOW });
 
-    restoreActivityLogs(createTerritoryFlipLog({ now: () => NOW }), combatLog, personalImpactLog, {
+    restoreActivityLogs(logSet(undefined, combatLog, personalImpactLog), {
       flips: [],
       combat: [loss(NOW - 30 * HOUR_MS, 999), loss(NOW - HOUR_MS, 20)],
       personalImpacts: []
@@ -97,7 +107,7 @@ describe("activity log persistence", () => {
   it("keeps recording normally after a restore", () => {
     const combatLog = createCombatManpowerLog({ now: () => NOW });
     const personalImpactLog = createPersonalImpactLog({ now: () => NOW });
-    restoreActivityLogs(createTerritoryFlipLog({ now: () => NOW }), combatLog, personalImpactLog, {
+    restoreActivityLogs(logSet(undefined, combatLog, personalImpactLog), {
       flips: [],
       combat: [loss(NOW - HOUR_MS, 30)],
       personalImpacts: []
@@ -113,8 +123,8 @@ describe("activity log persistence", () => {
     const personalImpactLog = createPersonalImpactLog({ now: () => NOW });
     const logs = { flips: [], combat: [loss(NOW - HOUR_MS, 30)], personalImpacts: [] };
 
-    restoreActivityLogs(createTerritoryFlipLog({ now: () => NOW }), combatLog, personalImpactLog, logs, NOW);
-    restoreActivityLogs(createTerritoryFlipLog({ now: () => NOW }), combatLog, personalImpactLog, logs, NOW);
+    restoreActivityLogs(logSet(undefined, combatLog, personalImpactLog), logs, NOW);
+    restoreActivityLogs(logSet(undefined, combatLog, personalImpactLog), logs, NOW);
 
     expect(computeManpowerLostTotal24h(combatLog.entries())).toBe(30);
   });
@@ -145,8 +155,8 @@ describe("activity log persistence", () => {
     const combatLog = createCombatManpowerLog({ now: () => NOW });
     const personalImpactLog = createPersonalImpactLog({ now: () => NOW });
 
-    restoreActivityLogs(flipLog, combatLog, personalImpactLog, undefined, NOW);
-    restoreActivityLogs(flipLog, combatLog, personalImpactLog, {} as never, NOW);
+    restoreActivityLogs(logSet(flipLog, combatLog, personalImpactLog), undefined, NOW);
+    restoreActivityLogs(logSet(flipLog, combatLog, personalImpactLog), {} as never, NOW);
 
     expect(flipLog.entries()).toEqual([]);
     expect(combatLog.entries()).toEqual([]);

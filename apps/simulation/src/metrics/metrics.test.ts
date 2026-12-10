@@ -212,13 +212,15 @@ describe("simulation metrics", () => {
 
   it("exports bounded activity-log cardinality and personal-impact cap hits", () => {
     const metrics = createSimulationMetrics();
-    metrics.setSimActivityLogStats({ territoryFlipEntries: 12, combatManpowerEntries: 8, personalImpactEntries: 3, personalImpactCapHits: 2 });
+    metrics.setSimActivityLogStats({ territoryFlipEntries: 12, combatManpowerEntries: 8, personalImpactEntries: 3, personalImpactCapHits: 2, militaryBuildEntries: 5, militaryBuildCapHits: 1 });
     const sample = metrics.snapshot();
     expect(sample.simTerritoryFlipLogEntries).toBe(12);
     expect(sample.simCombatManpowerLogEntries).toBe(8);
     expect(sample.simPersonalImpactLogEntries).toBe(3);
     expect(sample.simPersonalImpactLogCapHitsTotal).toBe(2);
     expect(metrics.renderPrometheus()).toContain("sim_personal_impact_log_cap_hits_total 2");
+    expect(metrics.renderPrometheus()).toContain("sim_military_build_log_entries 5");
+    expect(metrics.renderPrometheus()).toContain("sim_military_build_log_cap_hits_total 1");
   });
 
   it("exposes replay-cache gauges and counters", () => {

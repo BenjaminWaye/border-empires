@@ -36,14 +36,15 @@ export const buildWorldPulse = (input: BuildWorldPulseInput): WorldPulse => {
     ? input.activity.biggestSwing24h
     : null;
   const frontlineHotspots = input.activity.frontlineHotspots.filter((entry) => !includesBarbarian(entry.contestedBy));
-  const biggestBattle24h = input.activity.biggestBattle24h && !includesBarbarian([input.activity.biggestBattle24h.attackerId, input.activity.biggestBattle24h.defenderId])
-    ? input.activity.biggestBattle24h
-    : null;
   const fiercestAttacker24h = input.activity.fiercestAttacker24h && !isBarbarianPlayerId(input.activity.fiercestAttacker24h.attackerId)
     ? input.activity.fiercestAttacker24h
     : null;
   const toughestTarget24h = input.activity.toughestTarget24h && !isBarbarianPlayerId(input.activity.toughestTarget24h.defenderId)
     ? input.activity.toughestTarget24h
+    : null;
+  // `?? null`: a cached response from before the field existed lacks it.
+  const topMilitaryBuilder24h = input.activity.topMilitaryBuilder24h && !isBarbarianPlayerId(input.activity.topMilitaryBuilder24h.builderId)
+    ? input.activity.topMilitaryBuilder24h
     : null;
   const alliances = input.activity.alliances.filter((entry) => !includesBarbarian([entry.playerA, entry.playerB]));
   const allianceBreaks = input.activity.allianceBreaks.filter((entry) => !includesBarbarian([entry.playerA, entry.playerB, entry.brokenBy]));
@@ -64,10 +65,11 @@ export const buildWorldPulse = (input: BuildWorldPulseInput): WorldPulse => {
       alliances,
       allianceBreaks,
       powerScore: powers,
-      biggestBattle24h,
       fiercestAttacker24h,
       toughestTarget24h,
-      growth
+      topMilitaryBuilder24h,
+      growth,
+      now: Date.parse(input.activity.generatedAt)
     },
     nameFor
   )
