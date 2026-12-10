@@ -155,7 +155,8 @@ pnpm clips:daily --out ~/be-clips --day 2026-12-06 --platforms facebook
 
 Tokens live in `~/.be-clips-secrets.json` (owner-readable only; `--secrets`
 to move it), never in the repo. `pnpm clips:auth` asks for anything not given
-as a flag, so secrets stay out of shell history.
+as a flag, so secrets stay out of shell history. Secrets and tokens you paste
+are not shown on screen.
 
 **Meta (Facebook and Instagram).** Request shapes were read from Meta's docs
 on 2026-12-07 (Graph API v27.0). Not confirmed: whether a development-mode app
