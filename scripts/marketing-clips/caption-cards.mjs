@@ -30,6 +30,10 @@ const page = (body) => `<!doctype html>
   .title { font-variant: small-caps; font-size: 58px; line-height: 1; color: #f0c867; margin: 0 0 18px; }
   .cta { font-size: 28px; margin: 0 0 8px; }
   .url { font-family: ui-monospace, Menlo, monospace; font-size: 22px; color: #d9b45a; margin: 0; }
+  .list { list-style: none; padding: 0; margin: 0 0 34px; font-size: 24px; line-height: 1.45; }
+  .list .rank { font-family: ui-monospace, Menlo, monospace; color: #d9b45a; margin-right: 10px; }
+  .item { margin: 0 0 18px; }
+  .item .headline { font-size: 32px; margin: 0 0 4px; }
 </style></head><body>${body}</body></html>`;
 
 /** Label over the timelapse, which opens the clip: the borders moving are the hook. */
@@ -47,9 +51,18 @@ export const battleCard = ({ label, headline, text }) =>
     <p class="text">${escapeHtml(text)}</p>
   </div>`);
 
-/** Closing card: the game's name and where to play. */
-export const outroCard = ({ title, cta, url }) =>
+/** The update's stories that have no place on the map to film, read over the map. */
+export const headlinesCard = ({ label, stories }) =>
+  page(`<div class="band mid">
+    <p class="label">${escapeHtml(label)}</p>
+    ${stories.map((story) => `<div class="item"><p class="headline">${escapeHtml(story.headline)}</p><p class="text">${escapeHtml(story.text)}</p></div>`).join("")}
+  </div>`);
+
+/** Closing card: the game's name, the Sector's top Houses when known, and where to play. */
+export const outroCard = ({ title, cta, url, standingsLabel, standings = [] }) =>
   page(`<div class="full">
+    ${standings.length > 0 ? `<p class="label">${escapeHtml(standingsLabel ?? "Standings")}</p>
+    <ol class="list">${standings.map((entry) => `<li><span class="rank">${escapeHtml(entry.rank)}.</span>${escapeHtml(entry.name)}</li>`).join("")}</ol>` : ""}
     <p class="title">${escapeHtml(title)}</p>
     <p class="cta">${escapeHtml(cta)}</p>
     <p class="url">${escapeHtml(url)}</p>

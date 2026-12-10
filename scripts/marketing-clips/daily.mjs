@@ -1,9 +1,10 @@
-// Daily posting: builds yesterday's clip (if record.mjs left one to build) and
+// Daily posting: builds the last closed story day's clip (07:00 to 07:00
+// Stockholm, the Sector daily update's window; story-plan.mjs) and
 // posts it as a Reel to the Facebook Page and Instagram, and to the TikTok
 // inbox for the owner to post. Each success is written to the day's
 // posted.json at once, so a rerun only retries what failed.
 //
-//   pnpm clips:daily --out ~/be-clips --at 09:00     # stays running, posts every day
+//   pnpm clips:daily --out ~/be-clips --at 07:30     # stays running, posts every day
 //   pnpm clips:daily --out ~/be-clips --day 2026-12-06 --platforms facebook
 //
 // Tokens come from the secrets file written by auth.mjs (docs/marketing-clips.md).
@@ -22,8 +23,8 @@ const MAX_RUNS_PER_DAY = 4;
 
 const usage = () => console.log(`Usage: node scripts/marketing-clips/daily.mjs --out <dir> [options]
   --out <dir>             The recorder's --out folder (required)
-  --day <YYYY-MM-DD>      Post this day instead of yesterday (UTC), then exit
-  --at <HH:MM>            Keep running and post yesterday's clip every day at this local time
+  --day <YYYY-MM-DD>      Post this story day instead of the last closed one, then exit
+  --at <HH:MM>            Keep running and post each story day's clip at this local time (after 07:00 Stockholm)
   --platforms <list>      Comma-separated subset of ${PLATFORMS.join(",")} (default: all configured)
   --secrets <file>        Token file from clips:auth (default ${DEFAULT_SECRETS})
   --play-url <url>        Passed to clips:build
@@ -158,7 +159,7 @@ const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, playUr
 
 const runDaily = async (options) => {
   const runs = new Map();
-  console.log(`posting yesterday's clip every day at ${options.at}; Ctrl+C to stop`);
+  console.log(`posting each story day's clip every day at ${options.at}; Ctrl+C to stop`);
   for (;;) {
     const now = Date.now();
     const day = previousDay(now);
@@ -166,12 +167,18 @@ const runDaily = async (options) => {
     if (!state.done && now >= todayAt(now, options.at) && state.count < MAX_RUNS_PER_DAY && now - state.lastMs >= RETRY_MS) {
       state.count += 1;
       state.lastMs = now;
-      try {
-        const failed = await postDay({ ...options, day, secretsFile: options.secrets });
-        state.done = failed.length === 0;
-        if (!state.done) console.log(`${day}: will retry ${failed.join(", ")} in an hour (attempt ${state.count}/${MAX_RUNS_PER_DAY})`);
-      } catch (error) {
-        console.error(`${day}: ${error.message}`);
+      // The recorder closes the day with the update at 07:00; build without it only on the last attempt.
+      const closed = existsSync(join(options.out, day, "story.json"));
+      if (!closed && state.count < MAX_RUNS_PER_DAY) {
+        console.log(`${day}: the recorder has not saved this day's update yet; trying again in an hour (attempt ${state.count}/${MAX_RUNS_PER_DAY})`);
+      } else {
+        try {
+          const failed = await postDay({ ...options, day, secretsFile: options.secrets });
+          state.done = failed.length === 0;
+          if (!state.done) console.log(`${day}: will retry ${failed.join(", ")} in an hour (attempt ${state.count}/${MAX_RUNS_PER_DAY})`);
+        } catch (error) {
+          console.error(`${day}: ${error.message}`);
+        }
       }
       runs.set(day, state);
     }

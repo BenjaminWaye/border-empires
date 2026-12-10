@@ -163,7 +163,10 @@ test("argument checks", () => {
 });
 
 test("post-store: day keys, secrets mode, what is left to post", () => {
-  assert.equal(previousDay(Date.parse("2026-12-07T00:30:00Z")), "2026-12-06");
+  // 07:30 in Stockholm: the story day that closed at 07:00 started the day before.
+  assert.equal(previousDay(Date.parse("2026-12-07T06:30:00Z")), "2026-12-06");
+  // 01:30 in Stockholm: the 2026-12-06 story day is still open, so the last closed one is the 5th.
+  assert.equal(previousDay(Date.parse("2026-12-07T00:30:00Z")), "2026-12-05");
   assert.equal(new Date(todayAt(Date.parse("2026-12-07T15:00:00"), "09:30")).getHours(), 9);
   assert.deepEqual(configuredPlatforms({ meta: { pageId: "p", pageToken: "t" } }), { facebook: true, instagram: false, tiktok: false });
   assert.deepEqual(platformsToPost(["tiktok", "facebook", "instagram"], { facebook: { id: "1" }, instagram: { error: "x" } }), ["instagram", "tiktok"]);
