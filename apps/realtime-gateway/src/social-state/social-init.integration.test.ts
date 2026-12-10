@@ -228,30 +228,7 @@ describe("rewrite social integration", () => {
     const seasonId = (firstInit.config as { season: { seasonId: string } }).season.seasonId;
     first.socket.send(JSON.stringify({ type: "SET_HINT_STATE", metPlayerIds: ["player-2"], metPlayersSeasonId: seasonId }));
     await nextTypedMessage(first, "met saved", "HINT_STATE_SET");
-    first.socket.send(JSON.stringify({ type: "ALLIANCE_REQUEST", targetPlayerName: "player-2" }));
-    expect(await nextTypedMessage(first, "alliance update first", "ALLIANCE_UPDATE")).toEqual(
-      expect.objectContaining({ type: "ALLIANCE_UPDATE", outgoingAllianceRequests: expect.any(Array) })
-    );
-    const incomingRequest = await nextTypedMessage(second, "alliance incoming", "ALLIANCE_REQUEST_INCOMING");
-    expect(incomingRequest).toEqual(expect.objectContaining({ type: "ALLIANCE_REQUEST_INCOMING" }));
-    const requestId = incomingRequest.request && typeof incomingRequest.request === "object" ? (incomingRequest.request as { id?: string }).id : undefined;
-    expect(requestId).toBeTruthy();
-    second.socket.send(JSON.stringify({ type: "ALLIANCE_ACCEPT", requestId }));
-    expect(await nextTypedMessage(first, "alliance accepted first", "ALLIANCE_UPDATE")).toEqual(
-      expect.objectContaining({ type: "ALLIANCE_UPDATE", allies: ["player-2"] })
-    );
-    expect(await nextTypedMessage(second, "alliance accepted second", "ALLIANCE_UPDATE")).toEqual(
-      expect.objectContaining({ type: "ALLIANCE_UPDATE", allies: ["player-1"] })
-    );
-    expect(submittedCommands).toContainEqual(
-      expect.objectContaining({
-        type: "SYNC_ALLIANCE",
-        playerId: "player-2",
-        // The bond's recorded liege goes with it: the simulation awards Diplomatic Dominance to a realm's top liege.
-        payloadJson: JSON.stringify({ targetPlayerId: "player-1", allied: true, liegePlayerId: "player-1" })
-      })
-    );
-
+    // Truce first: Houses bound by fealty can't sign one (social-bonded-truce.ts).
     first.socket.send(JSON.stringify({ type: "TRUCE_REQUEST", targetPlayerName: "player-2", durationHours: 12 }));
     expect(await nextTypedMessage(first, "truce update first", "TRUCE_UPDATE")).toEqual(
       expect.objectContaining({ type: "TRUCE_UPDATE", outgoingTruceRequests: expect.any(Array) })
@@ -297,6 +274,30 @@ describe("rewrite social integration", () => {
         type: "SYNC_TRUCE",
         playerId: "player-2",
         payloadJson: JSON.stringify({ targetPlayerId: "player-1", truced: false })
+      })
+    );
+
+    first.socket.send(JSON.stringify({ type: "ALLIANCE_REQUEST", targetPlayerName: "player-2" }));
+    expect(await nextTypedMessage(first, "alliance update first", "ALLIANCE_UPDATE")).toEqual(
+      expect.objectContaining({ type: "ALLIANCE_UPDATE", outgoingAllianceRequests: expect.any(Array) })
+    );
+    const incomingRequest = await nextTypedMessage(second, "alliance incoming", "ALLIANCE_REQUEST_INCOMING");
+    expect(incomingRequest).toEqual(expect.objectContaining({ type: "ALLIANCE_REQUEST_INCOMING" }));
+    const requestId = incomingRequest.request && typeof incomingRequest.request === "object" ? (incomingRequest.request as { id?: string }).id : undefined;
+    expect(requestId).toBeTruthy();
+    second.socket.send(JSON.stringify({ type: "ALLIANCE_ACCEPT", requestId }));
+    expect(await nextTypedMessage(first, "alliance accepted first", "ALLIANCE_UPDATE")).toEqual(
+      expect.objectContaining({ type: "ALLIANCE_UPDATE", allies: ["player-2"] })
+    );
+    expect(await nextTypedMessage(second, "alliance accepted second", "ALLIANCE_UPDATE")).toEqual(
+      expect.objectContaining({ type: "ALLIANCE_UPDATE", allies: ["player-1"] })
+    );
+    expect(submittedCommands).toContainEqual(
+      expect.objectContaining({
+        type: "SYNC_ALLIANCE",
+        playerId: "player-2",
+        // The bond's recorded liege goes with it: the simulation awards Diplomatic Dominance to a realm's top liege.
+        payloadJson: JSON.stringify({ targetPlayerId: "player-1", allied: true, liegePlayerId: "player-1" })
       })
     );
   });
