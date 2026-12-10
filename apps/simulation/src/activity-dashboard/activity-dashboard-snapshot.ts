@@ -17,6 +17,8 @@ import {
 } from "../territory-flip-log/territory-flip-log-aggregations.js";
 import type { TerritoryFlip } from "../territory-flip-log/territory-flip-log.js";
 import { computeFortificationRanking, type FortificationRankingTile } from "../fortification/fortification-ranking.js";
+import { computeTopMilitaryBuilder24h } from "../military-build-log/military-build-log-aggregations.js";
+import type { MilitaryBuild } from "../military-build-log/military-build-log.js";
 import { computeBiggestBattle24h, computeFiercestAttacker24h, computeManpowerLostTotal24h, computeToughestTarget24h } from "../combat-manpower-log/combat-manpower-log-aggregations.js";
 import type { CombatManpowerLoss } from "../combat-manpower-log/combat-manpower-log.js";
 import { BARBARIAN_PLAYER_ID } from "../ai/system-job-barbarian-planner.js";
@@ -39,6 +41,8 @@ export const buildActivityDashboardSnapshot = (input: {
   players: ReadonlyMap<string, DomainPlayer>;
   flipLogEntries: readonly TerritoryFlip[];
   combatManpowerLogEntries: readonly CombatManpowerLoss[];
+  /** Optional so callers that predate the military build log need not pass an empty list. */
+  militaryBuildEntries?: readonly MilitaryBuild[];
   now: number;
 }): ActivityDashboardSnapshot => {
   const fortificationTiles: FortificationRankingTile[] = [];
@@ -60,6 +64,7 @@ export const buildActivityDashboardSnapshot = (input: {
     manpowerLost24h: computeManpowerLostTotal24h(input.combatManpowerLogEntries),
     biggestBattle24h: computeBiggestBattle24h(input.combatManpowerLogEntries, BARBARIAN_PLAYER_ID),
     fiercestAttacker24h: computeFiercestAttacker24h(input.combatManpowerLogEntries, BARBARIAN_PLAYER_ID),
-    toughestTarget24h: computeToughestTarget24h(input.combatManpowerLogEntries, BARBARIAN_PLAYER_ID)
+    toughestTarget24h: computeToughestTarget24h(input.combatManpowerLogEntries, BARBARIAN_PLAYER_ID),
+    topMilitaryBuilder24h: computeTopMilitaryBuilder24h(input.militaryBuildEntries ?? [], BARBARIAN_PLAYER_ID)
   };
 };

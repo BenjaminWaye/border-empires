@@ -12,10 +12,10 @@ const emptyInput = {
   alliances: [],
   allianceBreaks: [],
   powerScore: [],
-  biggestBattle24h: null,
   fiercestAttacker24h: null,
   toughestTarget24h: null,
-  growth: []
+  growth: [],
+  now: 1_000
 };
 
 describe("buildDailyStory", () => {
@@ -57,39 +57,6 @@ describe("buildDailyStory", () => {
       significance: 27, // normalizeSignificance(40, SIGNIFICANCE_SCALE.tileCount=150)
       players: ["Milo Ash", "Barbarians"]
     });
-  });
-
-  it("narrates the bloodiest battle", () => {
-    const events = buildDailyStory(
-      {
-        ...emptyInput,
-        biggestBattle24h: { attackerId: "p1", defenderId: "p2", attackerName: "Milo Ash", defenderName: "Barbarians", attackerWon: true, manpowerLoss: 40, x: 128, y: 44, at: 0 }
-      },
-      nameFor
-    );
-    expect(events).toEqual([
-      {
-        type: "BLOODIEST_BATTLE",
-        headline: "Bloodiest Battle",
-        text: "Milo Ash lost 40 manpower in a single assault on Barbarians at (128, 44) — and broke through.",
-        significance: 13, // normalizeSignificance(40, SIGNIFICANCE_SCALE.singleBattleManpower=300)
-        players: ["Milo Ash", "Barbarians"],
-        x: 128,
-        y: 44
-      }
-    ]);
-  });
-
-  it("narrates an attack on unclaimed land without a defender", () => {
-    const events = buildDailyStory(
-      {
-        ...emptyInput,
-        biggestBattle24h: { attackerId: "p1", defenderId: undefined, attackerName: "Milo Ash", defenderName: undefined, attackerWon: true, manpowerLoss: 10, x: 5, y: 5, at: 0 }
-      },
-      nameFor
-    );
-    expect(events[0]!.text).toBe("Milo Ash lost 10 manpower in a single assault on unclaimed land at (5, 5) — and broke through.");
-    expect(events[0]!.players).toEqual(["Milo Ash"]);
   });
 
   it("narrates the fiercest attacker, spending manpower on attacks", () => {
@@ -415,7 +382,7 @@ describe("buildDailyStory", () => {
     // completely different magnitudes (226 tiles, 301 flips, 4,424
     // manpower, all wildly past their calibration caps) tied at the
     // ceiling, and which ones "won" the tie came down to array-construction
-    // order; (2) Bloodiest Battle and Fiercest Fighting -- both genuinely
+    // order; (2) located events such as Fiercest Fighting -- genuinely
     // new information (a specific tile) -- got dropped by dedup anyway
     // because they named the same two players Open War already had. Fixed
     // by removing the clamp (so 226/150 actually outranks 178/150 instead
@@ -429,7 +396,6 @@ describe("buildDailyStory", () => {
           frontlineHotspots: [
             { tileId: "1,1", x: 1, y: 1, flips24h: 21, contestedBy: ["p2", "p1"], contestedByNames: ["Wayepoint", "SirExodus"], manpowerLost24h: 320 }
           ],
-          biggestBattle24h: { attackerId: "p2", defenderId: "p1", attackerName: "Wayepoint", defenderName: "SirExodus", attackerWon: true, manpowerLoss: 60, x: 1, y: 1, at: 0 },
           fiercestAttacker24h: { attackerId: "p1", attackerName: "SirExodus", manpowerSpent: 4424 },
           toughestTarget24h: { defenderId: "p1", defenderName: "SirExodus", manpowerSpentAgainst: 4215 },
           territoryMomentum: [{ playerId: "p3", playerName: "Barbarians", tilesGained24h: 210, tilesLost24h: 32, net24h: 178 }],
@@ -437,8 +403,8 @@ describe("buildDailyStory", () => {
         },
         nameFor
       );
-      // Every genuinely distinct fact from the day survives: the two
-      // located events (place-specific) alongside the highest-signal
+      // Every genuinely distinct fact from the day survives: the located
+      // event (place-specific) alongside the highest-signal
       // unlocated ones. True redundancy still collapses -- Heaviest Defeat
       // folds into the Open War it happened in, and the SirExodus-only
       // manpower stories (Fiercest Attacker, Toughest Target) and Standing
@@ -446,8 +412,7 @@ describe("buildDailyStory", () => {
       expect(events.map((e) => e.type)).toEqual([
         "OPEN_WAR",
         "FASTEST_EXPANSION",
-        "FIERCEST_FIGHTING",
-        "BLOODIEST_BATTLE"
+        "FIERCEST_FIGHTING"
       ]);
     });
   });
