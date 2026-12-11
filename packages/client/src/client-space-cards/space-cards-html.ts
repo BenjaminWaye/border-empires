@@ -106,11 +106,15 @@ const turnHtml = (status: DukeStatus, stop: SpaceStop, now: number, confirmingCa
   return `<p class="sc-turn">${s.order.ready ? `<b>${escapeHtml(s.label)}: order ready</b>` : `${escapeHtml(s.label)}: next order in ${formatDuration((s.order.readyAt ?? now) - now)}`}${building}</p>`;
 };
 
+// Once the day's decree or order is spent every card is greyed out: the hand steps aside and only the
+// "next in" line stays, rather than a wall of dead cards over the galaxy (player report 2026-12-11).
+const handPlayable = (hand: ReadonlyArray<SpaceCard>): boolean => hand.some((c) => c.disabledReason === null);
+
 export const spaceCardsHtml = (status: DukeStatus, stop: SpaceStop, hand: ReadonlyArray<SpaceCard>, now: number, message: string, confirmingCancel = false): string =>
   `<div class="sc-top">${barHtml(status, stop)}${systemsHtml(status, stop)}</div>
    <section class="sc-hand-wrap" aria-label="${stop.mode === "galaxy" ? "Your decrees" : "This system's orders"}">
      ${turnHtml(status, stop, now, confirmingCancel)}
      ${stop.mode === "system" && smokeReason(status, stop.seasonId, now) ? `<p class="sc-hit" role="status">${escapeHtml(smokeReason(status, stop.seasonId, now)!)}</p>` : ""}
      ${message ? `<p class="sc-message" role="status">${escapeHtml(message)}</p>` : ""}
-     <div class="sc-hand">${hand.map(cardHtml).join("")}</div>
+     ${handPlayable(hand) ? `<div class="sc-hand">${hand.map(cardHtml).join("")}</div>` : ""}
    </section>`;

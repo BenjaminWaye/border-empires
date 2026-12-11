@@ -8,13 +8,16 @@ const DAY = 24 * HOUR;
 
 export const formatDuration = (ms: number): string => {
   if (ms <= 0) return "any moment now";
-  if (ms < HOUR) return `${Math.max(1, Math.round(ms / MINUTE))}m`;
-  if (ms < DAY) {
-    const minutes = Math.round((ms % HOUR) / MINUTE);
-    return minutes === 0 ? `${Math.floor(ms / HOUR)}h` : `${Math.floor(ms / HOUR)}h ${minutes}m`;
+  // Round to the shown unit first, so 23h 59m 40s reads "1d", never "23h 60m".
+  const totalMinutes = Math.max(1, Math.round(ms / MINUTE));
+  if (totalMinutes < 60) return `${totalMinutes}m`;
+  if (totalMinutes < 24 * 60) {
+    const minutes = totalMinutes % 60;
+    return minutes === 0 ? `${Math.floor(totalMinutes / 60)}h` : `${Math.floor(totalMinutes / 60)}h ${minutes}m`;
   }
-  const days = Math.floor(ms / DAY);
-  const hours = Math.round((ms % DAY) / HOUR);
+  const totalHours = Math.round(ms / HOUR);
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
   return hours === 0 ? `${days}d` : `${days}d ${hours}h`;
 };
 

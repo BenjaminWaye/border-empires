@@ -156,3 +156,28 @@ describe("review fixes", () => {
     expect(focusSystem).not.toHaveBeenCalled();
   });
 });
+
+describe("a spent hand steps aside (player report 2026-12-11)", () => {
+  const spent = dukeStatus({ decree: { ready: false, readyAt: NOW + 24 * H } });
+
+  it("hides the decree cards once the day's decree is used, keeping the next-decree line", () => {
+    const { screen } = setup(spent, spent);
+    expect(screen.querySelector(".sc-hand")).toBeNull();
+    expect(screen.querySelector("[data-sc-card]")).toBeNull();
+    expect(screen.querySelector(".sc-turn")?.textContent).toContain("Decree used · next in 1d");
+  });
+
+  it("keeps the hand while a free answer can still be played", () => {
+    const offer = { ...spent, court: { ...spent.court, offer: { ...spent.court.offer, status: "PENDING" as const } } };
+    const { screen } = setup(offer, offer);
+    expect(screen.querySelector("[data-sc-card='offer']")).not.toBeNull();
+  });
+
+  it("hides a system's orders once its order is spent", () => {
+    const used = dukeStatus({ systems: [dukeSystem({ order: { ready: false, readyAt: NOW + 3 * H } })] });
+    const { screen, cards } = setup(used, used);
+    cards.showSystem("s1");
+    expect(screen.querySelector(".sc-hand")).toBeNull();
+    expect(screen.querySelector(".sc-turn")?.textContent).toContain("next order in 3h");
+  });
+});

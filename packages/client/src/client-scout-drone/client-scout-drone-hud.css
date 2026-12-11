@@ -311,3 +311,12 @@ body:has(#hud-v2-tile:not([hidden])) #scout-report-card {
 @media (prefers-reduced-motion: reduce) {
   #scout-refill-notice { animation: none; }
 }
+
+/* Space View replaces the season map (client-space-view.ts sets body.space-view-on): the drone's pill, report,
+   dock and refill notice wait for the map, even before the next HUD render notices (hudPanelOpen). */
+body.space-view-on #scout-drone-pill,
+body.space-view-on #scout-report-card,
+body.space-view-on #scout-drone-dock,
+body.space-view-on #scout-refill-notice {
+  display: none !important;
+}
