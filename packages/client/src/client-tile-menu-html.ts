@@ -299,7 +299,7 @@ const tileMenuBodyHtml = (view: TileMenuView, activeTab: TileMenuTab): string =>
     const cardStateClass = queueState && queueState !== "active" ? ` is-${queueState}` : "";
     const stateBadge =
       queueState === "planned"
-        ? `<div class="tile-progress-state-badge is-planned">Planned &middot; local only</div>`
+        ? `<div class="tile-progress-state-badge is-planned">Planned &middot; this device</div>`
         : queueState === "queued"
           ? `<div class="tile-progress-state-badge is-queued">Queued &middot; saved</div>`
           : "";

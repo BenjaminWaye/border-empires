@@ -124,6 +124,7 @@ describe("queue cards use player wording", () => {
     const settle = queuedSettlementProgressForTile(tile, { ...deps, queuedDevelopmentEntryForTile: () => ({ kind: "SETTLE", tileKey: "2,2" }) });
     const build = queuedBuildProgressForTile(tile, { ...deps, queuedDevelopmentEntryForTile: () => ({ kind: "BUILD", tileKey: "2,2", label: "Farm" }) });
     for (const card of [settle, build]) {
+      expect(card).toBeDefined();
       expect(`${card?.detail} ${card?.note}`).not.toMatch(/server|durable|slot|locally/i);
     }
   });

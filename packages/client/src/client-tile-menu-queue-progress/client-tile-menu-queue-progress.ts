@@ -5,6 +5,7 @@
 //
 // Extracted out of client-tile-menu-view.ts (which is already over the
 // repo's 500-line file-growth cap) so this module can grow independently.
+import { DEV_QUEUE_SERVER_CAP } from "@border-empires/shared";
 import type { Tile, TileMenuProgressView } from "../client-types.js";
 
 type QueuedEntryLike = { kind: string; tileKey: string; label?: string; optimisticKind?: string };
@@ -49,7 +50,7 @@ export const queuedSettlementProgressForTile = (
     progress: 0,
     note: isPlanned
       ? "Kept on this device only, so closing the game before a queue spot frees up loses it. Jumping the queue moves the last queued tile back to Planned."
-      : "Up to 20 queued. Cancel any time before it starts.",
+      : `Up to ${DEV_QUEUE_SERVER_CAP} garrisons and builds queued. Cancel any time before it starts.`,
     cancelLabel: isPlanned ? "Remove from plan" : "Cancel queued garrison",
     cancelActionId: "cancel_queued_settlement",
     queueState,
@@ -92,7 +93,7 @@ export const queuedBuildProgressForTile = (
     progress: 0,
     note: isPlanned
       ? "Kept on this device only until a queue spot frees up. Jumping the queue moves the last queued tile back to Planned."
-      : "Up to 20 queued. Cancel any time before it starts.",
+      : `Up to ${DEV_QUEUE_SERVER_CAP} garrisons and builds queued. Cancel any time before it starts.`,
     cancelLabel: isPlanned ? "Remove from plan" : "Cancel queued build",
     cancelActionId: "cancel_queued_build",
     queueState,
