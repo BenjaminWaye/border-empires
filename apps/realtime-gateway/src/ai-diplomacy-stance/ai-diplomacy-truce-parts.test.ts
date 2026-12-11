@@ -19,6 +19,11 @@ describe("AI truce price parts", () => {
     expect(parts?.base).toBe(24 * 1.5 * 60);
   });
 
+  it("names a recent attack on a neighbour as the reason", () => {
+    const parts = price({ memory: memory({ lastPlayerAttackAt: NOW - 3 * HOUR }) }).pricing.truceParts;
+    expect(parts?.baseReason).toBe("attackedLately");
+  });
+
   it("sends no parts when the truce is refused", () => {
     const result = price({ memory: memory({ lastPlayerAttackAt: NOW - 5 * 60_000, lastCombatAt: NOW - 5 * 60_000 }) });
     expect(result.pricing.required.truce12).toBeNull();

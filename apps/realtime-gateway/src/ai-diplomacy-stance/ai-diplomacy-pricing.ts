@@ -217,6 +217,12 @@ export const aiDiplomacyPricing = (input: {
       const reparationHours = freshAttack ? memory.tilesTakenFromAi * REPARATION_HOURS_PER_TILE * temperament.tileGrudge * (input.requesterTruceCostMult ?? 1) : 0;
       truce12 = hoursToCoin(reparationHours, aiIncome);
       truce24 = hoursToCoin(reparationHours * LONG_TRUCE_MULTIPLIER, aiIncome);
+      if (truce12 > 0) {
+        parts = {
+          base: 0, baseReason: "atWar", attitude: opinion.attitude, attitudeMultiplier: 1, tilesTaken: memory.tilesTakenFromAi,
+          reparations: truce12, trucesBought: 0, repeat: 0, freshAttack: 0
+        };
+      }
     } else {
       // Meeting is how empires discover each other, so nearly every known empire
       // borders you: the neighbour price is for neighbours who attacked this AI in
@@ -244,7 +250,7 @@ export const aiDiplomacyPricing = (input: {
       const [base = 0, withReparations = 0, withRepeat = 0] = steps;
       parts = {
         base: base + (truce12 - (steps[3] ?? truce12)),
-        baseReason: war.atWar ? (war.aiWinning ? "aiWinning" : "atWar") : baseHours === TRUCE_HOURS.neighboursAtPeace ? "attackedLately" : "peace",
+        baseReason: war.atWar ? (war.aiWinning ? "aiWinning" : "atWar") : input.bordersTouch && attackedLately ? "attackedLately" : "peace",
         attitude: opinion.attitude,
         attitudeMultiplier,
         tilesTaken: memory.tilesTakenFromAi,
