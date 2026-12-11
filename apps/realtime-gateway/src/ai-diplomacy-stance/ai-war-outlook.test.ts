@@ -78,6 +78,9 @@ describe("an AI suing for peace", () => {
     expect(priced({ kind: "SUE_FOR_PEACE", projectedLoss: 7 }).pricing.required.truce12).toBe(-420);
     // Steady, the attacker pays reparations instead.
     expect(priced({ kind: "STEADY" }).pricing.required.truce12).toBeGreaterThan(0);
+    // Review of #3264: that price is all reparations, and the deal screen says so.
+    const steady = priced({ kind: "STEADY" }).pricing;
+    expect(steady.truceParts).toMatchObject({ base: 0, tilesTaken: 5, reparations: steady.required.truce12 });
   });
 
   it("pays at least the usual 6h and at most 12h of income", () => {
