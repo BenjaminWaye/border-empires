@@ -31,9 +31,18 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
    the recorder filmed that place as a front all day, the place's own
    timelapse ("24 hours of war here"). A later story within 6 tiles of one
    already filmed is not filmed again. Raw hotspots and the biggest battle are
-   filmed only on a quiet day when no story has a place.
+   filmed only on a quiet day when no story has a place. Which stories have a
+   place (`apps/realtime-gateway/src/activity-api/daily-story-location.ts`):
+   Fiercest Fighting uses its own tile. Open War and Oath Broken use the
+   busiest hotspot both sides contest, and have no place when there is none
+   (a front with a third House would caption the wrong war). Heaviest Defeat,
+   Fiercest Attacker and Under Siege use the busiest hotspot that empire
+   contests; Held the Line has no place, since a tile that changed hands would
+   contradict it. Fealty Sworn, Fastest Expansion, Economy Boom, Manpower
+   Surge, Military Buildup and Standing have no place in the data the API
+   assembles.
 3. **"Also today".** The update's stories with no place on the map (an
-   alliance, a war the server gives no tile), the first two, on one card.
+   alliance, a war with no shared front), the first two, on one card.
 4. **Closing card.** The Sector's top 5, the game's name and
    `play.borderempires.com`.
 
