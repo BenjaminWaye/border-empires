@@ -26,6 +26,8 @@ export interface RuntimeManpowerEconomyContext {
   seasonStartedAt?: () => number | undefined;
   settlePassiveIncome?: (player: RuntimePlayer, nowMs: number) => void;
   applyEconomyAccrual: (player: RuntimePlayer, nowMs: number) => void;
+  /** Coin/min each town short of biota is not earning (PlayerUpdateEconomySnapshot); the town screen shows it. */
+  biotaMissingGoldPerMinuteByTown?: (player: RuntimePlayer) => Readonly<Record<string, number>> | undefined;
 }
 
 function baseManpowerCap(ctx: RuntimeManpowerEconomyContext, player: RuntimePlayer): number {
@@ -80,7 +82,8 @@ export function playerManpowerBreakdown(ctx: RuntimeManpowerEconomyContext, play
     ancillaryFactoryCount,
     censusDirectorateManpowerBuildingCount,
     ancillaryFactoryCapacityBonusByTown,
-    biotaTownSupply
+    biotaTownSupply,
+    biotaMissingCapByTown
   } = ctx.cachedManpowerStructureBonusForPlayer(player);
   const breakdown = playerManpowerBreakdownFromSummary(
     ctx.summaryForPlayer(player.id),
@@ -93,9 +96,17 @@ export function playerManpowerBreakdown(ctx: RuntimeManpowerEconomyContext, play
     ancillaryFactoryCapacityBonusByTown,
     biotaTownSupply
   );
-  if (biotaTownSupply && biotaTownSupply.size > 0)
-    breakdown.biotaTowns = [...biotaTownSupply].map(([tileKey, supply]) => ({ tileKey, ...supply }));
   const levy = alliedLevyShare(ctx, player);
+  if (biotaTownSupply && biotaTownSupply.size > 0) {
+    // Only a short town has a figure, so the economy snapshot is read only then.
+    const missingGold = biotaMissingCapByTown && biotaMissingCapByTown.size > 0 ? ctx.biotaMissingGoldPerMinuteByTown?.(player) : undefined;
+    breakdown.biotaTowns = [...biotaTownSupply].map(([tileKey, supply]) => {
+      // What the town screen says a short town is missing (client-hud-v2-town-biota.ts): the empire cap it would add, Allied Levies included.
+      const cap = biotaMissingCapByTown?.get(tileKey);
+      const gold = missingGold?.[tileKey];
+      return { tileKey, ...supply, ...(cap ? { missingCap: Number((cap * (1 + levy)).toFixed(4)) } : {}), ...(gold ? { missingGoldPerMinute: gold } : {}) };
+    });
+  }
   if (levy > 0) {
     breakdown.cap.push({ label: AFC_LEVY_SOURCE_LABEL, amount: baseManpowerCap(ctx, player) * levy });
     breakdown.regen.push({ label: AFC_LEVY_SOURCE_LABEL, amount: ctx.getAbilityCooldownUntil(player.id, TITANIUM_LEVY_REGEN_FREEZE_KEY) > ctx.now() ? 0 : baseManpowerRegenPerMinute(ctx, player) * levy });

@@ -7,7 +7,7 @@ describe("industrial supply display", () => {
     const supply={...emptyNetworkSiteCounts(), LUXURY_BIOTA:2, PRECURSOR_SALVAGE:3};
     const used={...supply, LUXURY_BIOTA:1};
     const html=networkSupplyHtml({supply,used});
-    expect(html).toContain("Luxury biota ×2");
+    expect(html).toContain("Sedative biota ×2");
     expect(html).toContain("4 biota slots");
     expect(html).toContain("1 site spare");
     expect(html).toContain("+3% attack and defense");
