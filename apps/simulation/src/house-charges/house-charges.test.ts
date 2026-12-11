@@ -110,6 +110,7 @@ describe("held state", () => {
     expect(road).toMatchObject({ complete: true, size: 27 });
     expect(road.shape?.[0]).toEqual({ x: 8, y: 15 });
     expect(road.shape?.at(-1)).toEqual({ x: 30, y: 20 });
+    expect(road.shape).not.toContainEqual({ x: 30, y: 15 });
     tiles.set("20,15", { ...tiles.get("20,15")!, ownerId: "rival" });
     expect(houseChargeStanding(charge, context(tiles)).complete).toBe(false);
   });

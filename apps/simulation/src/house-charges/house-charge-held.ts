@@ -21,10 +21,10 @@ const SEAT_TIERS = new Set(["CITY", "GREAT_CITY", "METROPOLIS"]);
 const TIER_ORDER = ["SETTLEMENT", "TOWN", "CITY", "GREAT_CITY", "METROPOLIS"];
 
 /**
- * A Charter road steps to any of the 8 neighbours, diagonals included, so it
- * follows the same settled land the map's road and train network draws on
- * (client-road-network.ts) and the Longest Road record: a corridor whose tiles touch only at a corner still
- * carries trains, and it carries the charge too. Other charge kinds stay 4-connected.
+ * A Charter road steps to any of the 8 neighbours, diagonals included: the same
+ * connectivity as the Longest Road record and the map's road and train network
+ * (client-road-network.ts), so a corridor whose tiles touch only at a corner
+ * joins the road.
  */
 const ROAD_STEPS: ReadonlyArray<readonly [number, number]> = [
   [1, 0], [-1, 0], [0, 1], [0, -1],
