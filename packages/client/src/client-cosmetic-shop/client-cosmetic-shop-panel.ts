@@ -13,12 +13,12 @@ import {
 import { isAllowedCheckoutUrl } from "../client-hosted-sectors/client-hosted-sector-order.js";
 import "../client-hosted-sectors/client-hosted-sectors.css";
 import type { ShopApi, ShopOrder } from "./client-cosmetic-shop-api.js";
-import { productCardHtml, productConfirmHtml, type ProductStatus } from "./client-cosmetic-shop-html.js";
+import { productCardHtml, productConfirmHtml, type ProductStatus, type ShopLivePreview } from "./client-cosmetic-shop-html.js";
 import "./client-cosmetic-shop.css";
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
-export { priceLabel, productCardHtml, productConfirmHtml, type ProductStatus } from "./client-cosmetic-shop-html.js";
+export { priceLabel, productCardHtml, productConfirmHtml, type ProductStatus, type ShopLivePreview } from "./client-cosmetic-shop-html.js";
 
 /** Sent with an order only when both boxes were ticked; the hosting service keeps it as proof. */
 export const SHOP_CONSENT: CosmeticConsent = { termsVersion: HOSTED_SECTOR_TERMS_VERSION, wording: COSMETIC_CONSENT_WORDING, acceptedTerms: true, requestedDelivery: true };
@@ -61,8 +61,8 @@ export type ShopPanelDeps = {
   houseName: () => string;
   /** The player's House colour, for the live guard preview. */
   houseColor: () => string;
-  /** Draws the live guard preview into its slot; returns its disposer. */
-  mountGuardPreview?: (slot: HTMLElement, houseColor: string) => { dispose: () => void };
+  /** Draws a live 3D picture into its slot, in the House colour; returns its disposer. */
+  mountLivePreview?: (kind: ShopLivePreview, slot: HTMLElement, houseColor: string) => { dispose: () => void };
   /** Opens Settings → Account, where an owner chooses which looks to show. */
   openLooks: () => void;
   navigate: (url: string) => void;
@@ -80,19 +80,25 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
   /** Payment pages by product, from the last load; never taken from the page's own markup. */
   const checkoutUrls = new Map<string, string>();
 
-  let preview: { dispose: () => void } | undefined;
+  let previews: { dispose: () => void }[] = [];
+  const disposePreviews = (): void => {
+    for (const preview of previews) preview.dispose();
+    previews = [];
+  };
   const setBody = (html: string): void => {
     const body = panel?.querySelector<HTMLElement>("[data-shop-body]");
     if (!body) return;
-    preview?.dispose();
-    preview = undefined;
+    disposePreviews();
     body.innerHTML = html;
-    const slot = body.querySelector<HTMLElement>('[data-shop-live="guard"]');
-    if (slot && deps.mountGuardPreview) preview = deps.mountGuardPreview(slot, deps.houseColor());
+    const mount = deps.mountLivePreview;
+    if (!mount) return;
+    for (const slot of Array.from(body.querySelectorAll<HTMLElement>("[data-shop-live]"))) {
+      const kind = slot.dataset.shopLive;
+      if (kind === "guard" || kind === "flag") previews.push(mount(kind, slot, deps.houseColor()));
+    }
   };
   const close = (): void => {
-    preview?.dispose();
-    preview = undefined;
+    disposePreviews();
     if (refreshTimer) clearTimeout(refreshTimer);
     refreshTimer = undefined;
     panel?.remove();

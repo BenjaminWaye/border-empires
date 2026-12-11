@@ -21,7 +21,10 @@ export const priceLabel = (cents: number): string => `USD ${(cents / 100).toFixe
 
 const TERMS_LINK = `<a class="shop-terms-link" href="/purchase-terms.html" target="_blank" rel="noopener">Terms of Sale</a>`;
 
-type Feature = { heading: string; body: string; picture?: { src: string; before: string; after: string; live?: "guard" } };
+/** Which live 3D picture replaces a still once it draws. */
+export type ShopLivePreview = "guard" | "flag";
+
+type Feature = { heading: string; body: string; picture?: { src: string; before: string; after: string; live?: ShopLivePreview } };
 type Pitch = {
   headline: string;
   subhead: string;
@@ -45,11 +48,11 @@ const PITCHES: Readonly<Record<string, Pitch>> = {
       {
         heading: "A gilded standard",
         body: "Your muster flag becomes a gold aureole round a gem in your colours, with gilded wings and streamers. Every rival who sees your army coming sees it.",
-        picture: { src: "/shop/count-standard-compare.webp", before: "Plain banner", after: "Gilded standard" }
+        picture: { src: "/shop/count-standard-compare.webp", before: "Plain banner", after: "Gilded standard", live: "flag" }
       },
       {
         heading: "The Lancet guard",
-        body: "Your ancillaries march in the long coats and hooded helms of a Court guard, carrying lancet rifles. Build a Titanium Weapons Factory and they wear titanium plate.",
+        body: "Your ancillaries march in the long coats and hooded helms of a Court guard, carrying lancet carbines. Build a Titanium Weapons Factory and they wear titanium plate.",
         picture: { src: "/shop/count-guard-compare.webp", before: "Standard ancillary", after: "Lancet guard", live: "guard" }
       },
       {

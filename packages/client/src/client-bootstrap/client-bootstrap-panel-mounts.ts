@@ -38,12 +38,15 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
       ownedCosmetics: () => state.ownedCosmetics,
       houseName: () => state.meName,
       houseColor: () => state.playerColors.get(state.me) ?? "#4fb3ff",
-      // Loaded on first use, so the shop pulls in the soldier models only when opened.
-      mountGuardPreview: (slot, color) => {
+      // Loaded on first use, so the shop pulls in the 3D models only when opened.
+      mountLivePreview: (kind, slot, color) => {
         let live: { dispose: () => void } | undefined;
         let gone = false;
-        void import("../client-cosmetic-shop/client-cosmetic-shop-guard-preview.js").then(({ mountGuardPreview }) => {
-          if (!gone) live = mountGuardPreview(slot, color);
+        const load = kind === "guard"
+          ? import("../client-cosmetic-shop/client-cosmetic-shop-guard-preview.js").then((m) => m.mountGuardPreview)
+          : import("../client-cosmetic-shop/client-cosmetic-shop-flag-preview.js").then((m) => m.mountFlagPreview);
+        void load.then((mountPreview) => {
+          if (!gone) live = mountPreview(slot, color);
         });
         return { dispose: () => { gone = true; live?.dispose(); } };
       },

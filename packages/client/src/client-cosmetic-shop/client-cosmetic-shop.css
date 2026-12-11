@@ -120,7 +120,7 @@
   color: var(--shop-gold-hi);
 }
 
-/* The live guard preview takes the still picture's place once it draws. */
+/* A live 3D picture takes the still picture's place once it draws. */
 .cosmetic-shop-card .shop-compare[data-shop-live] {
   position: relative;
 }
@@ -134,7 +134,7 @@
   display: none;
 }
 
-.cosmetic-shop-card .shop-guard-live {
+.cosmetic-shop-card .shop-stage-live {
   display: block;
   width: 100%;
   height: 100%;
