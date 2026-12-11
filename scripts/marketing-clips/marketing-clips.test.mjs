@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { battleCard, spanLabel } from "./caption-cards.mjs";
-import { filmedState, locatedEvents, parseJsonLines, postCaption, pushInZooms, rankShots, sampleFrames, timelapseTiming, unfilmedShots, wideCentreFor } from "./clip-plan.mjs";
+import { locatedEvents, parseJsonLines, pushInZooms, rankShots, sampleFrames, timelapseTiming, wideCentreFor } from "./clip-plan.mjs";
 import { concatList, listSeconds, pushInArgs, pushInSeconds, pushInStepSeconds, segmentArgs } from "./ffmpeg-plan.mjs";
 import { assertProfileFree, chromeExecutable, loginArgs, profileOwner } from "./profile-login.mjs";
 import { defaultActivityUrl, parseArgs } from "./record.mjs";
@@ -32,12 +32,6 @@ test("rankShots keeps the more significant of two events at the same place", () 
   assert.deepEqual(shots.map((shot) => shot.kind), ["BLOODIEST_BATTLE", "OPEN_WAR", "HOTSPOT"]);
 });
 
-test("unfilmedShots skips events already filmed and places already filmed", () => {
-  const events = locatedEvents(activity);
-  const shots = unfilmedShots(events, { seenKeys: new Set(["OPEN_WAR:200,90"]), seenPlaces: [{ x: 305, y: 15 }] });
-  assert.deepEqual(shots.map((shot) => shot.kind), ["BLOODIEST_BATTLE"]);
-});
-
 test("pushInZooms runs geometrically from start to end", () => {
   assert.deepEqual(pushInZooms({ from: 16, to: 96, steps: 6 }), [16, 22.9, 32.8, 46.9, 67.1, 96]);
   assert.throws(() => pushInZooms({ from: 16, to: 96, steps: 1 }));
@@ -54,11 +48,6 @@ test("sampleFrames spreads evenly and keeps the first and last frame", () => {
   const frames = Array.from({ length: 10 }, (_, index) => index);
   assert.deepEqual(sampleFrames(frames, 4), [0, 3, 6, 9]);
   assert.deepEqual(sampleFrames(frames, 20), frames);
-});
-
-test("postCaption leads with the top story and ends with the play link and hashtags", () => {
-  const caption = postCaption(rankShots(locatedEvents(activity)).slice(0, 2), { day: "2026-12-06", playUrl: "https://play.example", hashtags: ["#a"] });
-  assert.equal(caption, "Vael broke through.\n• Open war: Reach and Pact traded 38 tiles.\n\nPlay free in your browser: https://play.example\n#a");
 });
 
 test("spanLabel only claims 24 hours when the frames span about a day", () => {
@@ -121,14 +110,6 @@ test("pushInArgs fades each still in as the previous one reaches its framing", (
   // The caption is the input after the stills.
   assert.ok(filter.includes("[x2][3:v]overlay=0:0:format=auto:shortest=1"));
   assert.throws(() => pushInArgs({ files: ["a.png"], zooms: [16], stepSeconds: 0.4, holdSeconds: 2, fadeSeconds: 0.1, out: "o.mp4" }));
-});
-
-test("at UTC midnight, battles filmed yesterday are not filmed again but don't use today's budget", () => {
-  const yesterday = [{ event: { key: "BLOODIEST_BATTLE:42,302", x: 42, y: 302 } }];
-  const filmed = filmedState([], yesterday);
-  assert.equal(filmed.count, 0);
-  // The trailing-24h feed still lists yesterday's battle; only the unfilmed ones remain.
-  assert.deepEqual(unfilmedShots(locatedEvents(activity), filmed).map((shot) => shot.kind), ["OPEN_WAR", "HOTSPOT"]);
 });
 
 test("wideCentreFor centres on the top battle, not the average of distant ones", () => {

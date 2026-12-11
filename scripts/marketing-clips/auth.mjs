@@ -8,11 +8,11 @@
 // Setup steps: docs/marketing-clips.md, "Stage 2".
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
-import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 
 import { GRAPH_VERSION, graphJson } from "./meta-publish.mjs";
 import { DEFAULT_SECRETS, readSecrets, writeSecrets } from "./post-store.mjs";
+import { createPrompter } from "./prompt.mjs";
 import { exchangeTikTokCode, tiktokAuthorizeUrl } from "./tiktok-publish.mjs";
 
 const FLAGS = { "--app-id": "appId", "--app-secret": "appSecret", "--user-token": "userToken", "--page": "page", "--client-key": "clientKey", "--client-secret": "clientSecret", "--redirect-uri": "redirectUri", "--secrets": "secrets" };
@@ -55,8 +55,8 @@ export const codeFromRedirect = (address, expectedState) => {
 
 const metaAuth = async (options, ask, fetchFn) => {
   const appId = options.appId ?? (await ask("Meta app ID: "));
-  const appSecret = options.appSecret ?? (await ask("Meta app secret: "));
-  const userToken = options.userToken ?? (await ask("User access token from Graph API Explorer: "));
+  const appSecret = options.appSecret ?? (await ask("Meta app secret: ", { secret: true }));
+  const userToken = options.userToken ?? (await ask("User access token from Graph API Explorer: ", { secret: true }));
   const graph = `https://graph.facebook.com/${GRAPH_VERSION}`;
   const longLived = await graphJson(
     await fetchFn(`${graph}/oauth/access_token?${new URLSearchParams({ grant_type: "fb_exchange_token", client_id: appId, client_secret: appSecret, fb_exchange_token: userToken })}`),
@@ -74,7 +74,7 @@ const metaAuth = async (options, ask, fetchFn) => {
 
 const tiktokAuth = async (options, ask, fetchFn) => {
   const clientKey = options.clientKey ?? (await ask("TikTok client key: "));
-  const clientSecret = options.clientSecret ?? (await ask("TikTok client secret: "));
+  const clientSecret = options.clientSecret ?? (await ask("TikTok client secret: ", { secret: true }));
   const redirectUri = options.redirectUri ?? (await ask("Redirect URI registered in the TikTok app (https://...): "));
   const state = randomBytes(12).toString("hex");
   console.log(`\nOpen this address, sign in to the Border Empires TikTok account and allow access:\n\n${tiktokAuthorizeUrl({ clientKey, redirectUri, state })}\n`);
@@ -109,10 +109,9 @@ export const runAuth = async (options, { ask, fetch: fetchFn, log = console.log 
 
 const main = async () => {
   const options = parseArgs(process.argv.slice(2));
-  const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  const ask = async (question) => (await prompt.question(question)).trim();
+  const prompt = createPrompter();
   try {
-    await runAuth(options, { ask, fetch });
+    await runAuth(options, { ask: prompt.ask, fetch });
   } finally {
     prompt.close();
   }
