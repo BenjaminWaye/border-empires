@@ -238,7 +238,7 @@ body.hud-v2-compact .v2t-biota-alert { margin: 6px 12px 4px; }
 .v2t-biota-alert-note { color: var(--v2-soft); font-size: 13px; line-height: 1.4; }
 .v2t-biota-fix, .v2t-biota-where { width: 100%; min-height: 44px; }
 .v2t-grow-wrap .v2t-biota-fix, .v2t-grow-wrap .v2t-biota-where, .v2t-grow-wrap .v2t-biota-alert-note { flex-basis: 100%; }
-/* Biota steps' links ("Vivarium", "(625, 171)"): each line is a 44px row, and the link's hit area fills it. */
-.v2t-built .v2t-built-mods:has(> .inline-info-link) { display: flow-root; padding: 14px 0; }
-.v2t-built .inline-info-link { position: relative; }
-.v2t-built .inline-info-link::after { content: ""; position: absolute; inset: -14px -4px; }
+/* Biota steps' links ("Vivarium", "(625, 171)"): each step line is a 44px row, and a link's hit area fills it (links never wrap). */
+.v2t-biota-step:has(> .inline-info-link) { display: flow-root; padding: 14px 0; }
+.v2t-biota-step .inline-info-link { position: relative; white-space: nowrap; }
+.v2t-biota-step .inline-info-link::after { content: ""; position: absolute; inset: -14px 0; }

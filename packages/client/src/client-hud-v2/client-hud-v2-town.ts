@@ -26,7 +26,7 @@ import { townFocusCardHtml, type TownFocusCardExtras } from "./client-hud-v2-tow
 import { shownTownFocus, townFocusCard, townGrowthEtaPrecise } from "../client-town-focus/client-town-focus.js";
 import { TOWN_FOCUS_MULTIPLIERS } from "@border-empires/shared";
 import { townBiota } from "./client-hud-v2-town-biota.js";
-import { biotaFix, upgradeBiotaFixHtml, upgradeBiotaWarning } from "./client-hud-v2-town-biota-fix.js";
+import { upgradeBiotaFixHtml, upgradeBiotaWarning } from "./client-hud-v2-town-biota-fix.js";
 import type { NextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
 import type { BiotaStep } from "./client-hud-v2-town-biota-steps.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
@@ -168,11 +168,12 @@ const leftPanelHtml = (input: TownScreenInput): string => {
   const grow = [...input.townView.actions, ...input.townView.buildings].find((a) => GROW_IDS.has(a.id));
   // An upgrade into Unruly says what it would really give, and the biota fix takes the primary slot.
   const upgradeWarning = input.upgradeBiota ? upgradeBiotaWarning(town.populationTier, input.upgradeBiota.target, input.biota, input.upgradeBiota.shortfall) : grow?.warning;
-  // The fix shows once: in the Unruly alert when the town is already short, else under the upgrade.
-  const fix = input.upgradeBiota || biota.alertHtml ? biotaFix(input.biotaSteps ?? []) : undefined;
+  // The fix shows once: in the Unruly alert when the town is already short, else under the upgrade. An upgrade
+  // into (or while) Unruly is never the gold button, whether or not there is a one-tap fix.
+  const unrulyUpgrade = Boolean(input.upgradeBiota || biota.alertHtml);
   const upgradeFix = input.upgradeBiota && !biota.alertHtml ? upgradeBiotaFixHtml(input.biotaSteps ?? []) : "";
   const growHtml = grow
-    ? `<button type="button" class="v2s-btn${fix ? "" : " v2s-btn-primary"} v2t-grow" data-hud-v2-action="${esc(grow.id)}"${targetAttrs(grow, keyOf(input.town))}${grow.disabled ? " disabled" : ""} title="${esc(grow.disabled ? grow.disabledReason ?? "" : grow.detail ?? "")}">${esc(grow.label)}</button>${grow.cost ? `<span class="v2t-grow-cost">${esc(grow.cost)}</span>` : ""}${grow.disabled && grow.disabledReason ? `<span class="v2t-grow-why">${esc(grow.disabledReason)}</span>` : ""}${upgradeWarning ? `<span class="v2t-grow-warn">${esc(upgradeWarning)}</span>` : ""}${upgradeFix}`
+    ? `<button type="button" class="v2s-btn${unrulyUpgrade ? "" : " v2s-btn-primary"} v2t-grow" data-hud-v2-action="${esc(grow.id)}"${targetAttrs(grow, keyOf(input.town))}${grow.disabled ? " disabled" : ""} title="${esc(grow.disabled ? grow.disabledReason ?? "" : grow.detail ?? "")}">${esc(grow.label)}</button>${grow.cost ? `<span class="v2t-grow-cost">${esc(grow.cost)}</span>` : ""}${grow.disabled && grow.disabledReason ? `<span class="v2t-grow-why">${esc(grow.disabledReason)}</span>` : ""}${upgradeWarning ? `<span class="v2t-grow-warn">${esc(upgradeWarning)}</span>` : ""}${upgradeFix}`
     : "";
   return `<div class="v2t-name-row">
       <button type="button" class="v2t-step" data-v2-town-step="-1" aria-label="Previous town"${input.townCount > 1 ? "" : " disabled"}>◁</button>

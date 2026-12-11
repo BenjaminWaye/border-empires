@@ -38,7 +38,14 @@ describe("HUD v2 town screen biota fix", () => {
     expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { received: 0, needed: 3 }))
       .toBe("Will be Unruly as a Great City (0 of 3 luxury biota): less manpower and Coin than now until supplied");
     expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 0, needed: 1 }, { received: 0, needed: 3 })).toContain("no more manpower or Coin than now");
-    expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { received: 2, needed: 3 })).toContain("only part of a Great City's gain");
+    expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { received: 2, needed: 3 })).toContain("only part of a Great City's extra manpower and Coin");
+  });
+
+  // Review of #3265: manpower and Coin don't follow the same tier curve; Great City to Metropolis at 3 of 6 gains
+  // manpower but loses Coin, and the warning said "only part of the gain" for both.
+  it("judges manpower and Coin each on its own curve", () => {
+    expect(upgradeBiotaWarning("GREAT_CITY", "METROPOLIS", { received: 3, needed: 3 }, { received: 3, needed: 6 }))
+      .toBe("Will be Unruly as a Monumental City (3 of 6 luxury biota): less Coin than now and only part of a Monumental City's extra manpower until supplied");
   });
 
   it("makes the biota fix the primary button over an upgrade that would turn the town Unruly", () => {
@@ -48,7 +55,7 @@ describe("HUD v2 town screen biota fix", () => {
     expect(html).toContain('data-v2-biota-build="build_vivarium">Build Vivarium</button>');
     // What biota is and where it is, before paying for the upgrade too.
     expect(html).toContain("Luxury biota (❋) is a map resource");
-    expect(html).toContain("Show biota on the map");
+    expect(html).toContain("Show resources on the map");
   });
 
   // Review of #3265: an already-Unruly town that could upgrade showed two gold buttons.
@@ -58,16 +65,23 @@ describe("HUD v2 town screen biota fix", () => {
     expect(html.match(/v2s-btn-primary/g)).toHaveLength(1);
   });
 
-  // Review of #3265: the fix pushed a Vivarium while an Estate was going up, or while no plot could take one.
-  it("offers no fix while an Estate is going up, and skips a Vivarium with no plot", () => {
-    expect(biotaFix([{ kind: "building", x: 5, y: 6 }, vivarium])).toBeUndefined();
+  // Second review of #3265: with no one-tap fix, the upgrade into Unruly turned gold again.
+  it("never makes an upgrade into Unruly the gold button, even with no one-tap fix", () => {
+    const html = left({ biotaSteps: [{ ...vivarium, plots: "full" }, { kind: "search" }], upgradeBiota });
+    expect(html).toContain('class="v2s-btn v2t-grow"');
+    expect(html).not.toContain("v2s-btn-primary");
+  });
+
+  // Review of #3265: the fix offered a Vivarium no plot could take; an Estate going up may not cover the whole need.
+  it("looks past an Estate going up, and skips a Vivarium with no plot", () => {
+    expect(biotaFix([{ kind: "building", x: 5, y: 6 }, vivarium])?.label).toBe("Build Vivarium");
     expect(biotaFix([{ ...vivarium, plots: "full" }, { kind: "capture", x: 30, y: 12 }])?.label).toBe("Capture biota at (30, 12)");
     expect(biotaFix([{ ...vivarium, plots: "garrison" }, { kind: "search" }])).toBeUndefined();
   });
 
   it("shows where biota is: the nearest site, or the Resources lens, never a second button to the fix's tile", () => {
-    expect(biotaWhereHtml([vivarium, { kind: "capture", x: 625, y: 171 }], biotaFix([vivarium]))).toContain('data-v2-biota-lens="625,171">Show nearest biota (625, 171)</button>');
-    expect(biotaWhereHtml([{ kind: "search" }], undefined)).toContain('data-v2-biota-lens="">Show biota on the map</button>');
+    expect(biotaWhereHtml([vivarium, { kind: "capture", x: 625, y: 171 }], biotaFix([vivarium]))).toContain('data-v2-biota-lens="625,171">Show biota at (625, 171)</button>');
+    expect(biotaWhereHtml([{ kind: "search" }], undefined)).toContain('data-v2-biota-lens="">Show resources on the map</button>');
     const capture: BiotaStep[] = [{ kind: "capture", x: 30, y: 12 }];
     expect(biotaWhereHtml(capture, biotaFix(capture))).toBe("");
   });

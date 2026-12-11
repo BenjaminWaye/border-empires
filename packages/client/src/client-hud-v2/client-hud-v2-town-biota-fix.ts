@@ -10,6 +10,7 @@
 
 import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, TECH_REQUIREMENTS_BY_STRUCTURE, VIVARIUM_BIOTA_SLOTS, terrainAdjustedTownManpower, type PopulationTier } from "@border-empires/shared";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
+import { townPopulationMultiplier } from "@border-empires/game-domain";
 import { displayTownPopulationTierLabel } from "../client-town-growth/client-town-growth.js";
 import type { BiotaStep } from "./client-hud-v2-town-biota-steps.js";
 
@@ -28,38 +29,41 @@ export const biotaMissingText = (status: Pick<BiotaTownStatus, "missingCap" | "m
 
 const { glyph, buildingName } = RESOURCE_NETWORKS.LUXURY_BIOTA;
 /** What luxury biota is and how it is supplied; habitat as networkBiomePriority (resource-network-biomes.ts). */
-export const BIOTA_EXPLAINER = `Luxury biota (${glyph}) is a map resource that grows in grassland, plains, jungle and marsh. A ${buildingName} on one you hold supplies ${BIOTA_SLOTS_PER_SITE} slots; a Vivarium on this town's support tiles covers ${VIVARIUM_BIOTA_SLOTS}.`;
+export const BIOTA_EXPLAINER = `Luxury biota (${glyph}) is a map resource that grows in grassland, plains, jungle and marsh. A ${buildingName} on one you have settled supplies ${BIOTA_SLOTS_PER_SITE} slots; a Vivarium on this town's support tiles covers ${VIVARIUM_BIOTA_SLOTS}.`;
 
 type Need = { received: number; needed: number };
 const shareOf = (s: Need | undefined): number => (!s || s.needed <= 0 ? 1 : Math.min(1, s.received / s.needed));
 
+type Effect = "less" | "same" | "part";
+/** Where a short town at `after` lands against `now`, on one of the tier curves (Town value plus the share met of the gap). */
+const effectOf = (now: number, after: number): Effect => (after < now - 1e-6 ? "less" : after <= now + 1e-6 ? "same" : "part");
+
 /**
  * The upgrade warning, without numbers the client can't know (buildings count, and only the simulation counts
- * them): whether the upgraded town would give less than now, the same, or only part of its new tier's gain.
- * Compared on the tier tables' base manpower, which both cap and Coin follow (biota-town-output.ts).
+ * them): whether the upgraded town would give less than now, the same, or only part of its new tier's gain, for
+ * manpower (the tier table's base cap) and Coin (the tier's coin multiplier) each, as biota-town-output.ts blends them.
  */
 export const upgradeBiotaWarning = (current: PopulationTier, target: PopulationTier, currentSupply: Need | undefined, shortfall: Need): string => {
-  const town = terrainAdjustedTownManpower("TOWN", undefined, false).cap;
-  const at = (tier: PopulationTier, share: number): number => town + (terrainAdjustedTownManpower(tier, undefined, false).cap - town) * share;
-  const now = at(current, shareOf(currentSupply));
-  const after = at(target, shareOf(shortfall));
+  const blend = (value: (tier: PopulationTier) => number, tier: PopulationTier, share: number): number => value("TOWN") + (value(tier) - value("TOWN")) * share;
+  const cap = (tier: PopulationTier): number => terrainAdjustedTownManpower(tier, undefined, false).cap;
+  const effect = (value: (tier: PopulationTier) => number): Effect =>
+    effectOf(blend(value, current, shareOf(currentSupply)), blend(value, target, shareOf(shortfall)));
   const label = displayTownPopulationTierLabel(target);
-  const effect = after < now - 0.5
-    ? "less manpower and Coin than now"
-    : after <= now + 0.5
-      ? "no more manpower or Coin than now"
-      : `only part of a ${label}'s gain`;
-  return `Will be Unruly as a ${label} (${shortfall.received} of ${shortfall.needed} luxury biota): ${effect} until supplied`;
+  const words = (e: Effect, what: string): string => (e === "less" ? `less ${what} than now` : e === "same" ? `no more ${what} than now` : `only part of a ${label}'s extra ${what}`);
+  const manpower = effect(cap);
+  const coin = effect(townPopulationMultiplier);
+  const text = manpower === coin ? words(manpower, "manpower and Coin").replace("no more manpower and Coin", "no more manpower or Coin") : `${words(coin, "Coin")} and ${words(manpower, "manpower")}`;
+  return `Will be Unruly as a ${label} (${shortfall.received} of ${shortfall.needed} luxury biota): ${text} until supplied`;
 };
 
 export type BiotaFix = { label: string; attrs: string };
 
 /**
- * The first step one tap can act on, in the steps' own priority order. None while your Estate is going up (the
- * fix is under way), and the Vivarium is passed over while it has no plot to go on.
+ * The first step one tap can act on, in the steps' own priority order. An Estate going up is not one (it may not
+ * cover the whole need, so the next fix still shows), and the Vivarium is passed over while it has no plot to go on:
+ * an ungarrisoned plot has the bar's own gold Garrison plots button.
  */
 export const biotaFix = (steps: readonly BiotaStep[]): BiotaFix | undefined => {
-  if (steps.some((step) => step.kind === "building")) return undefined;
   const goto = (label: string, x: number, y: number): BiotaFix => ({ label: `${label} (${x}, ${y})`, attrs: `data-v2-town-goto="${x},${y}"` });
   for (const step of steps) {
     switch (step.kind) {
@@ -82,13 +86,13 @@ export const biotaFix = (steps: readonly BiotaStep[]): BiotaFix | undefined => {
 export const biotaFixButtonHtml = (fix: BiotaFix | undefined): string =>
   fix ? `<button type="button" class="v2s-btn v2s-btn-primary v2t-biota-fix" ${fix.attrs}>${esc(fix.label)}</button>` : "";
 
-/** Where biota is: the nearest site the steps name (with the Resources lens on), else the lens alone. */
+/** Where biota is: the site the steps name (yours first, else the nearest seen; Resources lens on), else the lens alone. */
 export const biotaWhereHtml = (steps: readonly BiotaStep[], fix: BiotaFix | undefined): string => {
   const site = steps.find((step): step is Extract<BiotaStep, { x: number }> => "x" in step);
   const at = site ? `${site.x},${site.y}` : "";
   // The fix already goes to that tile: one button is enough.
   if (at && fix?.attrs.includes(`data-v2-town-goto="${at}"`)) return "";
-  const label = site ? `Show nearest biota (${site.x}, ${site.y})` : "Show biota on the map";
+  const label = site ? `Show biota at (${site.x}, ${site.y})` : "Show resources on the map";
   return `<button type="button" class="v2s-btn v2t-biota-where" data-v2-biota-lens="${at}">${esc(label)}</button>`;
 };
 
