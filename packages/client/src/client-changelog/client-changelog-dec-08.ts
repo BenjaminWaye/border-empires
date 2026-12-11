@@ -10,6 +10,7 @@ import { REMOVE_CONFIRM_ENTRY } from "./client-changelog-remove-confirm.js";
 import { PLOT_REMOVE_ENTRY } from "./client-changelog-plot-remove.js";
 import { HOUSE_THREAD_TIDY_ENTRY } from "./client-changelog-house-thread-tidy.js";
 import { REQUIREMENTS_BEFORE_PAY_ENTRY } from "./client-changelog-requirements-before-pay.js";
+import { HOSTING_WALKTHROUGH_ENTRY } from "./client-changelog-hosting-walkthrough.js";
 import { ATTACK_COST_ENTRY } from "./client-changelog-attack-cost.js";
 import { ACCEPTED_ORDERS_ENTRY } from "./client-changelog-accepted-orders.js";
 import { FLAG_AWAITING_ORDERS_ENTRY } from "./client-changelog-flag-awaiting-orders.js";
@@ -43,5 +44,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...ALLIED_FLAG_STAKES_ENTRY, createdAt: 1796901304748 },
   { ...PLAIN_QUEUE_WORDING_ENTRY, createdAt: 1796931863760 },
   { ...SURVEY_VIEW_PHONE_ENTRY, createdAt: 1796932389682 },
-  { ...DIPLOMACY_EXPLAINS_ENTRY, createdAt: 1796932751913 }
+  { ...DIPLOMACY_EXPLAINS_ENTRY, createdAt: 1796932751913 },
+  { ...HOSTING_WALKTHROUGH_ENTRY, createdAt: 1797027827690 }
 ];

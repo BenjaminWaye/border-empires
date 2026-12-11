@@ -285,6 +285,8 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     renderHud();
   });
   if (!visible) {
+    // In game the sector list is read once, for the sector's name in the Victory race box (client-hud-v2-rivals.ts).
+    if (!state.sectorListRows && !state.seasonPending && deps.wsUrl) refreshSectorListIfNeeded({ state, wsUrl: deps.wsUrl, renderHud });
     if (overlayEl.innerHTML) overlayEl.innerHTML = "";
     clearCountdownTimer();
     clearJoinPendingWatchdog();
