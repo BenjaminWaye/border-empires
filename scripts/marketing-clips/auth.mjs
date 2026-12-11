@@ -85,22 +85,34 @@ const tiktokAuth = async (options, ask, fetchFn) => {
   return { clientKey, clientSecret, refreshToken: tokens.refresh_token, openId: tokens.open_id, refreshedAt: new Date().toISOString(), ...(refreshExpiresAt ? { refreshExpiresAt } : {}) };
 };
 
+/**
+ * Signs in and saves the entry. The secrets file is read again at write time,
+ * so a meta and a tiktok sign-in running side by side (minutes of prompts
+ * each) keep each other's entry. There is no lock: the last few milliseconds
+ * of read-merge-write can still race. It is also read once at the start, so a
+ * corrupt file fails before the prompts rather than after a spent sign-in.
+ */
+export const runAuth = async (options, { ask, fetch: fetchFn, log = console.log }) => {
+  readSecrets(options.secrets);
+  if (options.platform === "meta") {
+    const meta = await metaAuth(options, ask, fetchFn);
+    writeSecrets(options.secrets, { ...readSecrets(options.secrets), meta });
+    log(`Facebook Page: ${meta.pageName} (${meta.pageId})`);
+    log(meta.igUserId ? `Instagram account: ${meta.igUserId}` : "No Instagram professional account is linked to this Page: Instagram posting is off.");
+  } else {
+    const tiktok = await tiktokAuth(options, ask, fetchFn);
+    writeSecrets(options.secrets, { ...readSecrets(options.secrets), tiktok });
+    log(`TikTok connected${tiktok.refreshExpiresAt ? `; sign-in valid until ${tiktok.refreshExpiresAt.slice(0, 10)}` : ""}. Each daily run warns when fewer than 30 days are left.`);
+  }
+  log(`saved to ${options.secrets}`);
+};
+
 const main = async () => {
   const options = parseArgs(process.argv.slice(2));
   const prompt = createInterface({ input: process.stdin, output: process.stdout });
   const ask = async (question) => (await prompt.question(question)).trim();
   try {
-    const secrets = readSecrets(options.secrets);
-    if (options.platform === "meta") {
-      secrets.meta = await metaAuth(options, ask, fetch);
-      console.log(`Facebook Page: ${secrets.meta.pageName} (${secrets.meta.pageId})`);
-      console.log(secrets.meta.igUserId ? `Instagram account: ${secrets.meta.igUserId}` : "No Instagram professional account is linked to this Page: Instagram posting is off.");
-    } else {
-      secrets.tiktok = await tiktokAuth(options, ask, fetch);
-      console.log(`TikTok connected${secrets.tiktok.refreshExpiresAt ? `; sign-in valid until ${secrets.tiktok.refreshExpiresAt.slice(0, 10)}` : ""}. Each daily run warns when fewer than 30 days are left.`);
-    }
-    writeSecrets(options.secrets, secrets);
-    console.log(`saved to ${options.secrets}`);
+    await runAuth(options, { ask, fetch });
   } finally {
     prompt.close();
   }

@@ -1412,9 +1412,7 @@ export class SimulationRuntime {
   exportActivityDashboardSnapshot() { return this.activityLogs.exportDashboardSnapshot(this.state.tiles, this.state.players); }
   exportActivityLogs() { return this.activityLogs.export(); }
   restoreActivityLogs(logs: PersistedActivityLogs | undefined) { this.activityLogs.restore(logs); }
-  territoryFlipLogGauge() { return this.activityLogs.territoryGauge(); }
-  combatManpowerLogGauge() { return this.activityLogs.combatGauge(); }
-  personalImpactLogGauge() { return this.activityLogs.personalImpactGauge(); }
+  activityLogGauges() { return this.activityLogs.gauges(); }
   onboardingMilestoneGauge() { return this.onboardingMilestones.gauge(); }
   getPersonalActivityTimeline(playerId: string, from: number, to: number) { return this.activityLogs.personalTimeline(playerId, from, to); }
   private emitAutoFillForSettlement(settledTile: DomainTileState, ownerId: string, tileKey: string): void {

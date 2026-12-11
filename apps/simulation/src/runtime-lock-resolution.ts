@@ -1,3 +1,4 @@
+import { launchTileStakeHolder } from "./allied-flag-supply/allied-flag-supply.js";
 import { applyWinningTileCapture } from "./runtime-winning-capture.js";
 import { countWonAttack } from "./achievements/achievement-counters.js";
 import { applyBreakthroughCapture } from "./afc-specializations/afc-breakthrough-capture.js";
@@ -166,12 +167,13 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
     attackerWon, attackerId: lock.playerId, previousTarget, defenderPoints: defender?.points,
     regularDefenderGoldLoss: targetWasSettled && combatResolution ? combatResolution.defenderGoldLoss : 0
   });
-  // The defender takes the origin tile on a loss -- unless it is no longer the
-  // attacker's to lose (the defender, or someone else, captured it mid-fight).
-  const originOwnerId = context.tiles.get(lock.originKey)?.ownerId;
+  // The defender takes the origin tile on a loss -- the attacker's own, or the
+  // ally's hosting the attacker's flag -- unless it is no longer at stake (the
+  // defender, or someone else, captured it mid-fight; launchTileStakeHolder).
+  const originHostId = launchTileStakeHolder(context.tiles.get(lock.originKey), lock.playerId, context.players);
   const originLost =
     Boolean(combatResult?.changes.some((change) => change.x === lock.originX && change.y === lock.originY)) &&
-    originOwnerId === lock.playerId;
+    originHostId !== undefined;
   const bounty = attacker ? afcPlanetaryDefenseBounty({ attackerWon, actionType: lock.actionType, previousTarget, bountyPerCamp: additiveEffectForPlayer(attacker, "barbarianCaptureCoinBonus") }) : 0;
   const reportedResult = withAfcCapturePlunder(
     combatResult && { ...combatResult, changes: withPlanetaryDefenseChangeStates(combatResult.changes, (x, y) => context.tiles.get(simulationTileKey(x, y)), context.planetaryDefenseCampCount()) },
@@ -293,7 +295,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
     }
   }
 
-  applyCombatEncirclement(context, lock, attackerWon, originLost, previousOwnerId);
+  applyCombatEncirclement(context, lock, attackerWon, originLost, previousOwnerId, originHostId);
   // Skip emitPlayerStateUpdate for AI-only resolutions — AI players have no
   // WS subscribers, so the PLAYER_UPDATE (defensibility rebuild + economy
   // snapshot + JSON.stringify + SQLite enqueue) is pure wasted work.
@@ -301,6 +303,10 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
   if (attacker && !attacker.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: attacker.id });
   if (originLost && defender && !defender.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: defender.id });
   if (originLost) context.respawnIfEliminated(lock.playerId, lock.commandId);
+  if (originLost && originHostId && originHostId !== lock.playerId) {
+    if (!context.players.get(originHostId)?.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: originHostId });
+    context.respawnIfEliminated(originHostId, lock.commandId);
+  }
   if (attackerWon && previousOwnerId && previousOwnerId !== lock.playerId) {
     if (settlementRelocationPopulation !== undefined) {
       const relocated = context.relocateSettlementForPlayer(previousOwnerId, lock.commandId, settlementRelocationPopulation);

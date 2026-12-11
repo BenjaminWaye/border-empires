@@ -1,5 +1,7 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { MILITARY_BUILDUP_HEADLINE_ENTRY } from "./client-changelog-military-buildup-headline.js";
 import { GALAXY_BUTTON_ENTRY } from "./client-changelog-galaxy-button.js";
+import { ALLIED_FLAG_STAKES_ENTRY } from "./client-changelog-allied-flag-stakes.js";
 import { ALLIED_FLAG_FIGHTING_ENTRY } from "./client-changelog-allied-flag-fighting.js";
 import { HOSTING_SUBSCRIPTION_ENTRY } from "./client-changelog-hosting-subscription.js";
 import { SHORT_SCREENS_ENTRY } from "./client-changelog-short-screens.js";
@@ -10,6 +12,11 @@ import { HOUSE_THREAD_TIDY_ENTRY } from "./client-changelog-house-thread-tidy.js
 import { REQUIREMENTS_BEFORE_PAY_ENTRY } from "./client-changelog-requirements-before-pay.js";
 import { ATTACK_COST_ENTRY } from "./client-changelog-attack-cost.js";
 import { ACCEPTED_ORDERS_ENTRY } from "./client-changelog-accepted-orders.js";
+import { FLAG_AWAITING_ORDERS_ENTRY } from "./client-changelog-flag-awaiting-orders.js";
+import { FLAG_MENU_OPENS_ENTRY } from "./client-changelog-flag-menu-opens.js";
+import { MINIMAP_RELIC_PRESS_ENTRY } from "./client-changelog-minimap-relic-press.js";
+import { SWORN_NO_TRUCE_ENTRY } from "./client-changelog-sworn-no-truce.js";
+import { ECONOMIC_ASCENDANCY_SHARE_ENTRY } from "./client-changelog-economic-ascendancy-share.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -23,5 +30,12 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...HOUSE_THREAD_TIDY_ENTRY, createdAt: 1796772226082 },
   { ...REQUIREMENTS_BEFORE_PAY_ENTRY, createdAt: 1796803047273 },
   { ...ATTACK_COST_ENTRY, createdAt: 1796803202956 },
-  { ...ACCEPTED_ORDERS_ENTRY, createdAt: 1796803254596 }
+  { ...ACCEPTED_ORDERS_ENTRY, createdAt: 1796803254596 },
+  { ...FLAG_AWAITING_ORDERS_ENTRY, createdAt: 1796845762151 },
+  { ...FLAG_MENU_OPENS_ENTRY, createdAt: 1796847086456 },
+  { ...MINIMAP_RELIC_PRESS_ENTRY, createdAt: 1796847551921 },
+  { ...SWORN_NO_TRUCE_ENTRY, createdAt: 1796847748350 },
+  { ...ECONOMIC_ASCENDANCY_SHARE_ENTRY, createdAt: 1796850249632 },
+  { ...MILITARY_BUILDUP_HEADLINE_ENTRY, createdAt: 1796901287232 },
+  { ...ALLIED_FLAG_STAKES_ENTRY, createdAt: 1796901304748 }
 ];

@@ -16,10 +16,10 @@ const emptyInput = {
   alliances: [],
   allianceBreaks: [],
   powerScore: [],
-  biggestBattle24h: null,
   fiercestAttacker24h: null,
   toughestTarget24h: null,
-  growth: []
+  growth: [],
+  now: 1_000
 };
 
 describe("buildDailyStory outcomes", () => {
@@ -56,18 +56,6 @@ describe("buildDailyStory outcomes", () => {
     const held = events.find((e) => e.type === "TOUGHEST_TARGET");
     expect(held?.headline).toBe("Held the Line");
     expect(held?.text).toBe("Rivals hurled 9,000 manpower at Wall today, yet Wall lost only 40 tiles.");
-  });
-
-  it("says whether the bloodiest assault broke through or was thrown back", () => {
-    const events = buildDailyStory(
-      {
-        ...emptyInput,
-        biggestBattle24h: { attackerId: "p1", defenderId: "p2", attackerName: "Edvin", defenderName: "Elin", attackerWon: false, manpowerLoss: 300, x: 3, y: 4, at: 0 }
-      },
-      nameFor
-    );
-    expect(events[0]!.text).toBe("Edvin lost 300 manpower in a single assault on Elin at (3, 4) — and was thrown back.");
-    expect(events[0]!.dashboardText).toBe("Edvin lost 300 manpower in a single assault on Elin — and was thrown back.");
   });
 
   it("says what the fiercest attacker's spending actually won", () => {

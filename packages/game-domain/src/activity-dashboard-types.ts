@@ -99,6 +99,17 @@ export type ToughestTarget24h = {
   garrisonAssaultsBreached?: number;
 } | null;
 
+// The player who finished the most military works -- fort family (Palisade
+// through Bastions) and siege ladder, tier upgrades included -- in the
+// trailing 24h, barbarians excluded (apps/simulation/src/military-build-log/).
+// Counts completions only: a capture or a demolition changes nothing here.
+export type TopMilitaryBuilder24h = {
+  builderId: string;
+  built: number;
+  fortifications: number;
+  siegeWorks: number;
+} | null;
+
 /** Sim-computed half of the response — produced by GetActivityDashboard RPC (simulation.proto). */
 export type ActivityDashboardSnapshot = {
   generatedAt: number;
@@ -111,6 +122,8 @@ export type ActivityDashboardSnapshot = {
   biggestBattle24h: BiggestBattle24h;
   fiercestAttacker24h: FiercestAttacker24h;
   toughestTarget24h: ToughestTarget24h;
+  /** Optional: a sim older than the military build log omits it. */
+  topMilitaryBuilder24h?: TopMilitaryBuilder24h;
 };
 
 /** `liege`: the House the other swore fealty to (every bond has one since 2026-11-29); absent on a legacy bond not yet given one. */
@@ -141,6 +154,7 @@ export type BiggestBattle24hView =
   | null;
 export type FiercestAttacker24hView = (FiercestAttacker24h & { attackerName: string }) | null;
 export type ToughestTarget24hView = (ToughestTarget24h & { defenderName: string }) | null;
+export type TopMilitaryBuilder24hView = (NonNullable<TopMilitaryBuilder24h> & { builderName: string }) | null;
 
 // Day-over-day growth for one player, diffed against a stored baseline (see
 // apps/realtime-gateway/src/player-growth-baseline-store/) taken roughly 24h
@@ -169,7 +183,6 @@ export type DailyStoryEventType =
   | "BIGGEST_DEFEAT"
   | "OPEN_WAR"
   | "FIERCEST_FIGHTING"
-  | "BLOODIEST_BATTLE"
   | "ALLIANCE_FORMED"
   | "ALLIANCE_BROKEN"
   | "FASTEST_EXPANSION"
@@ -177,7 +190,8 @@ export type DailyStoryEventType =
   | "MANPOWER_SURGE"
   | "STRONGEST_EMPIRE"
   | "FIERCEST_ATTACKER"
-  | "TOUGHEST_TARGET";
+  | "TOUGHEST_TARGET"
+  | "MILITARY_BUILDUP";
 
 export type DailyStoryEvent = {
   type: DailyStoryEventType;
@@ -212,6 +226,7 @@ export type ActivityApiResponse = {
   biggestBattle24h: BiggestBattle24hView;
   fiercestAttacker24h: FiercestAttacker24hView;
   toughestTarget24h: ToughestTarget24hView;
+  topMilitaryBuilder24h: TopMilitaryBuilder24hView;
   growth: PlayerGrowthDelta[];
   powerScore: LeaderboardOverallEntry[];
   dailyStory: DailyStoryEvent[];

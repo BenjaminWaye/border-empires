@@ -1,5 +1,5 @@
-// The manpower-driven daily-story headlines: Fiercest Fighting, Bloodiest
-// Battle, Fiercest Attacker and Toughest Target / Under Siege. Split from
+// The manpower-driven daily-story headlines: Fiercest Fighting, Fiercest
+// Attacker and Toughest Target / Under Siege. Split from
 // daily-story.ts so each event's wording and its outcome logic sit together.
 //
 // Every one of these used to quote only what was SPENT ("cost 18730
@@ -14,7 +14,7 @@ import { formatCount, lossShareClause, MEANINGFUL_LOSS_SHARE, pluralize, story, 
 
 type CombatInput = Pick<
   ActivityApiResponse,
-  "frontlineHotspots" | "biggestBattle24h" | "fiercestAttacker24h" | "toughestTarget24h" | "territoryMomentum"
+  "frontlineHotspots" | "fiercestAttacker24h" | "toughestTarget24h" | "territoryMomentum"
 >;
 
 // "manpower" is uncountable (like "gold") -- never pluralize it.
@@ -40,24 +40,6 @@ export const buildFiercestFighting = (hotspots: CombatInput["frontlineHotspots"]
     x: top.x,
     y: top.y
   }, top.contestedBy, `${front} ${changed} today${cost}.`);
-};
-
-export const buildBloodiestBattle = (battle: CombatInput["biggestBattle24h"]): DailyStoryEvent | undefined => {
-  if (!battle || battle.manpowerLoss <= 0) return undefined;
-  // The logged loss is the attacker's committed manpower, win or lose -- so
-  // the outcome is the half of the story the old copy left out.
-  const target = battle.defenderName ?? "unclaimed land";
-  const outcome = battle.attackerWon ? "and broke through" : "and was thrown back";
-  const lead = `${battle.attackerName} lost ${manpower(battle.manpowerLoss)} in a single assault on ${target}`;
-  return story({
-    type: "BLOODIEST_BATTLE",
-    headline: "Bloodiest Battle",
-    text: `${lead} at (${battle.x}, ${battle.y}) — ${outcome}.`,
-    significance: normalizeSignificance(battle.manpowerLoss, SIGNIFICANCE_SCALE.singleBattleManpower),
-    players: battle.defenderName ? [battle.attackerName, battle.defenderName] : [battle.attackerName],
-    x: battle.x,
-    y: battle.y
-  }, battle.defenderId ? [battle.attackerId, battle.defenderId] : [battle.attackerId], `${lead} — ${outcome}.`);
 };
 
 // Aggression, not damage taken: the player who spent the most manpower

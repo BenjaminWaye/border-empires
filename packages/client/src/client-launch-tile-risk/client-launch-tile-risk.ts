@@ -1,6 +1,7 @@
 // "If beaten back, you lose the launch tile": the warning every attack screen shows before the player commits.
 // The combat rule (apps/simulation/src/runtime-combat-support.ts, originTileHeldByActiveFort): an ATTACK that
 // fails hands the tile it launched from to the defender, unless an active fort of the attacker's stands on it.
+// Launched from the player's flag on an ally's land, that is the ally's tile (and the flag), unless the ally's fort holds it.
 // Nothing said so until the result arrived (2026-11-28 playtest: an attack rated 100% failed and took its
 // launch tile; a 731-manpower march ended in "1 tile lost"). A guaranteed capture (undefended frontier, 100%)
 // can't fail, so it carries no warning.
@@ -34,8 +35,8 @@ export const launchTileRiskNote = (
   if (!target?.ownerId || target.ownerId === me) return "";
   if (winChance === undefined ? !targetCanHoldOut(target) : winChance >= CERTAIN_WIN_CHANCE) return "";
   if (launchTileHeldByFort(origin, nowMs)) return "";
-  // A launch from the player's flag on an ally's land puts no tile at risk (the land isn't theirs to lose).
-  if (origin?.ownerId && origin.ownerId !== me) return "";
+  // From the player's flag on an ally's land, the ally's tile is the stake (owner decision 2026-12-09).
+  if (origin?.ownerId && origin.ownerId !== me) return `If beaten back, your ally loses (${origin.x}, ${origin.y}) and your flag there · their fort there prevents it`;
   return origin ? `If beaten back, you lose (${origin.x}, ${origin.y}) · a fort there prevents it` : "If beaten back, you lose the launch tile · a fort there prevents it";
 };
 

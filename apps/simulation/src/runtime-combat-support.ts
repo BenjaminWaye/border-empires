@@ -1,3 +1,4 @@
+import { launchTileStakeHolder } from "./allied-flag-supply/allied-flag-supply.js";
 import { recordSeasonTileLoss } from "./deadliest-tiles/season-tile-player-losses.js";
 import { activeRelicTiles, fieldGeneratorForTarget } from "./runtime-relics.js";
 import { targetFortPerimeterVariantFor, targetHasActiveFortFor, targetTownBesiegedFor } from "./runtime-combat-target-fort/runtime-combat-target-fort.js";
@@ -168,12 +169,14 @@ export const originTileHeldByActiveFort = (
   isStructureDormant: RuntimeCombatSupportContext["isStructureDormant"] = () => false
 ): boolean => {
   const origin = tiles.get(originKey);
-  if (!origin || origin.terrain !== "LAND" || origin.ownerId !== playerId) return false;
+  // The tile's holder's fort: the attacker's, or that of the ally hosting their flag.
+  const holderId = origin?.ownerId;
+  if (!origin || origin.terrain !== "LAND" || !holderId || (holderId !== playerId && origin.muster?.ownerId !== playerId)) return false;
   return (
-    origin.fort?.ownerId === playerId &&
+    origin.fort?.ownerId === holderId &&
     isFortDefending(origin.fort) &&
     (origin.fort.disabledUntil ?? 0) <= now() &&
-    !isStructureDormant(playerId, originKey, "fort")
+    !isStructureDormant(holderId, originKey, "fort")
   );
 };
 
@@ -378,7 +381,7 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
     target: { x: lock.targetX, y: lock.targetY },
     changes: combat.attackerWon
       ? [{ x: lock.targetX, y: lock.targetY, ownerId: lock.playerId, ownershipState: capturedOwnershipState(ctx, lock.playerId, lock.targetKey, previousTarget) }]
-      : defenderOwnerId && !originHeldByFort && ctx.tiles.get(lock.originKey)?.ownerId === lock.playerId // an origin on an ally's land (own flag there) is not the attacker's to lose
+      : defenderOwnerId && !originHeldByFort && launchTileStakeHolder(ctx.tiles.get(lock.originKey), lock.playerId, ctx.players) !== undefined
         ? [{ x: lock.originX, y: lock.originY, ownerId: defenderOwnerId, ownershipState: capturedOwnershipState(ctx, defenderOwnerId, lock.originKey, ctx.tiles.get(lock.originKey)) }]
         : [],
     pointsDelta: 0,
