@@ -24,6 +24,12 @@ describe("house thread: no reply yet", () => {
     expect(houseThreadListHtml({ canMessage: true, entries: [msg(1, "p1", 16), msg(2, "p2", 2)] }, input)).not.toContain("data-v2-thread-awaiting");
     expect(houseThreadListHtml({ canMessage: true, entries: [msg(1, "p1", 0.5)] }, input)).not.toContain("data-v2-thread-awaiting");
   });
+  // Review: blocking hides their replies, and a truce offer after the letter moved the clock.
+  it("says nothing after you block them, and times the wait from your newest letter", () => {
+    expect(houseThreadListHtml({ canMessage: false, blockedByMe: true, entries: [msg(1, "p1", 16)] }, input)).not.toContain("data-v2-thread-awaiting");
+    const offer = { id: 2, fromPlayerId: "p1", at: input.nowMs - 0.2 * H, kind: "offer" as const, offer: "truce" as const };
+    expect(houseThreadListHtml({ canMessage: true, entries: [msg(1, "p1", 20), offer] }, input)).toContain("No reply yet · sent 20h ago");
+  });
 });
 
 describe("house thread markup", () => {

@@ -144,7 +144,7 @@ export const answerDiplomacyStanceQuery = async (
     supplyCount
   ]);
   const full = fullFlag(targetSupplyAgreements);
-  const freesAt = full.supplyAgreementsFull ? await deps.supplyAgreementFreesAt?.(target.id).catch(() => undefined) : undefined;
+  const freesAt = full.supplyAgreementsFull ? await Promise.resolve().then(() => deps.supplyAgreementFreesAt?.(target.id)).catch(() => undefined) : undefined;
   const base = { ...ids, ...lockout, ...full, ...(freesAt !== undefined ? { supplyAgreementFreesAt: freesAt } : {}), ...(await townsField()) };
   const evaluation = evaluateAiDiplomacy({
     aiPlayerId: target.id,
