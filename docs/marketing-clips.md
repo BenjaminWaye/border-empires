@@ -29,7 +29,7 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
 2. **The update's places, in its order.** For each story with a tile, up to
    four: a push-in captioned with that story's headline and text, then, when
    the recorder filmed that place as a front all day, the place's own
-   timelapse ("24 hours of war here"). A later story within 12 tiles of one
+   timelapse ("24 hours of war here"). A later story within 6 tiles of one
    already filmed is not filmed again. Raw hotspots and the biggest battle are
    filmed only on a quiet day when no story has a place.
 3. **"Also today".** The update's stories with no place on the map (an
@@ -39,12 +39,16 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
 
 How the places are filmed:
 
-- **Fronts.** Every tick the recorder also takes one JPEG at zoom 32 of each
-  busy place in the feed (stories, hotspots, biggest battle), starting up to
-  three new ones a tick and eight a day. A place keeps its first centre, so
-  its timelapse doesn't jump. These frames (about 0.5 GB a day) are deleted
+- **Fronts.** Every tick the recorder also takes one JPEG at zoom 32 of the
+  eight busiest places in the feed (stories, hotspots, biggest battle),
+  starting at most three new ones a tick; a place that drops out of the top
+  eight stops being filmed, so the morning's fighting can't hold every slot.
+  A place within 6 tiles of a front is that front and keeps its first centre,
+  so its timelapse doesn't jump and the place stays in frame. These frames (about 0.5 GB a day) are deleted
   after 7 days (`--keep-front-days`); the clips and wide frames stay.
-- **Closing the day.** On its first tick after 07:00 the recorder reads the
+- **Closing the day.** On its first tick after 07:00 (after that tick's own
+  frames, so a close that keeps failing can't cost the new day its footage)
+  the recorder reads the
   feed (the update's own data) and the board, films a push-in at each place
   the update names into the day that just ended, then writes `story.json`
   there. The recorder takes six stills at increasing camera zoom; the builder
@@ -163,8 +167,10 @@ hourly, up to 4 runs a day. Nothing is posted twice:
 
 `--at` is local time: pick one after 07:00 Stockholm has passed where you
 are, with a little room for the recorder to film the update's places (07:30
-in Sweden). With `--at`, a day the recorder has not closed yet waits an hour
-at a time and is built without its story only on the last of the 4 runs.
+in Sweden). With `--at`, the poster checks every 5 minutes for the recorder to
+close the day, for up to 3 hours, and then builds without its story; the wait
+doesn't use up the 4 posting attempts. A clip built before the day closed (a
+`--dry-run` preview, say) is rebuilt once `story.json` exists.
 
 Run it beside the recorder, on the same machine (the Mac must stay awake):
 

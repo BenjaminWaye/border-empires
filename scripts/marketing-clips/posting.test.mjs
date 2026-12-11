@@ -1,11 +1,11 @@
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import { choosePage, codeFromRedirect, parseArgs as parseAuthArgs, runAuth } from "./auth.mjs";
-import { parseArgs, postDay, todayAt } from "./daily.mjs";
+import { clipIsStale, parseArgs, postDay, todayAt } from "./daily.mjs";
 import { facebookReelState, postFacebookReel, postInstagramReel } from "./meta-publish.mjs";
 import { configuredPlatforms, lockDay, platformsToPost, previousDay, readPostLog, readSecrets, tiktokDaysLeft, writePostLog, writeSecrets } from "./post-store.mjs";
 import { refreshTikTok, sendToTikTokInbox, tiktokAuthorizeUrl, uploadChunks } from "./tiktok-publish.mjs";
@@ -358,4 +358,19 @@ test("clips:auth refuses a corrupt secrets file before asking anything", async (
   };
   await assert.rejects(runAuth({ platform: "meta", secrets }, { ask, fetch: async () => json({}), log: () => {} }), SyntaxError);
   assert.equal(asked, 0);
+});
+
+// A --dry-run preview at 07:05 built the clip before the day closed; the 07:30 post must not reuse it.
+test("a clip built before the day's update was saved is rebuilt", () => {
+  const dir = mkdtempSync(join(tmpdir(), "clips-stale-"));
+  assert.equal(clipIsStale(dir), true);
+  writeFileSync(join(dir, "clip.mp4"), "v");
+  writeFileSync(join(dir, "caption.txt"), "c");
+  utimesSync(join(dir, "clip.mp4"), new Date(1_000_000), new Date(1_000_000));
+  assert.equal(clipIsStale(dir), false);
+  writeFileSync(join(dir, "story.json"), "{}");
+  assert.equal(clipIsStale(dir), true);
+  utimesSync(join(dir, "clip.mp4"), new Date(), new Date(Date.now() + 60_000));
+  assert.equal(clipIsStale(dir), false);
+  rmSync(dir, { recursive: true, force: true });
 });

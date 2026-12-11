@@ -8,7 +8,7 @@ import { chromium } from "playwright-core";
 import { CARD, headlinesCard } from "./caption-cards.mjs";
 
 import { readFronts, readStory, readStoryShots } from "./day-folder.mjs";
-import { contestDay, frontFor, planFronts, previousStoryDay, storyBeats, storyCaption, storyDayKey, storySegments, storyTitle } from "./story-plan.mjs";
+import { CAPTION_MAX, contestDay, frontFor, planFronts, previousStoryDay, storyBeats, storyCaption, storyDayKey, storySegments, storyTitle } from "./story-plan.mjs";
 import { boardUrlFor, closeStoryDay, pruneFronts, shootFronts } from "./story-recorder.mjs";
 
 // The live feed on 2026-12-10: the lead story (open war) and the alliance
@@ -47,7 +47,7 @@ test("a quiet day with no located story films the hotspots instead", () => {
   assert.deepEqual(beats.map((beat) => [beat.event.kind, beat.film, beat.fallback ?? false]), [["OPEN_WAR", false, false], ["HOTSPOT", true, true]]);
 });
 
-test("planFronts keeps existing fronts' centres and adds busy places up to the caps", () => {
+test("planFronts films the feed's busiest places, at existing fronts' centres", () => {
   const events = [
     { key: "a", x: 100, y: 100, significance: 5 },
     { key: "b", x: 104, y: 98, significance: 4 },
@@ -55,9 +55,33 @@ test("planFronts keeps existing fronts' centres and adds busy places up to the c
     { key: "d", x: 500, y: 20, significance: 2 }
   ];
   const planned = planFronts(events, [{ id: "102-101", x: 102, y: 101, frames: [] }], { perTick: 1, maxFronts: 8 });
-  // a and b are the existing front; only one new one (c) per tick.
+  // a and b are the existing front, filmed at its own centre; only one new one (c) per tick.
   assert.deepEqual(planned.map((front) => front.id), ["102-101", "300-300"]);
   assert.equal(planFronts(events, [], { perTick: 5, maxFronts: 2 }).length, 2);
+});
+
+// At 07:00 the feed is all of the day that just closed; those places must not keep every slot.
+test("a front that leaves the feed stops being filmed, so a new battle gets a slot", () => {
+  const morning = Array.from({ length: 8 }, (_, index) => ({ id: `${index * 50}-0`, x: index * 50, y: 0, frames: [] }));
+  const afternoon = [{ key: "new", x: 400, y: 400, significance: 9 }, { key: "old", x: 0, y: 0, significance: 1 }];
+  assert.deepEqual(planFronts(afternoon, morning, { perTick: 3, maxFronts: 8 }).map((front) => front.id), ["400-400", "0-0"]);
+});
+
+test("a place 10 tiles from a front is a new front: the front's frame would not show it", () => {
+  const planned = planFronts([{ key: "x", x: 110, y: 100, significance: 1 }], [{ id: "100-100", x: 100, y: 100, frames: [] }]);
+  assert.deepEqual(planned.map((front) => front.id), ["110-100"]);
+  assert.equal(frontFor({ x: 110, y: 100 }, [{ id: "100-100", x: 100, y: 100, frames: [] }]), undefined);
+});
+
+test("the caption drops stories from the end to fit Instagram's 2,200 characters", () => {
+  const stories = Array.from({ length: 30 }, (_, index) => ({ headline: `Story ${index}`, text: "x".repeat(120) }));
+  const caption = storyCaption({ title: "T", stories, day: "d", playUrl: "https://p", hashtags: ["#a"] });
+  assert.ok(caption.length <= CAPTION_MAX);
+  assert.match(caption, /• Story 0:/);
+  assert.doesNotMatch(caption, /Story 29/);
+  assert.match(caption, /Play free in your browser: https:\/\/p\n#a$/);
+  // A story without text is its headline alone, never "undefined".
+  assert.doesNotMatch(storyCaption({ stories: [{ headline: "H" }], day: "d", playUrl: "p", hashtags: [] }), /undefined/);
 });
 
 test("frontFor picks the nearby front with the most frames", () => {
@@ -161,6 +185,21 @@ test("pruneFronts deletes old per-place frames and keeps everything else", () =>
   rmSync(out, { recursive: true, force: true });
 });
 
-test("the board sits beside the activity feed", () => {
-  assert.equal(boardUrlFor("https://api.borderempires.com/api/activity"), "https://api.borderempires.com/sector/board");
+test("the board sits on the activity feed's host, whatever the feed URL's tail", () => {
+  for (const feed of ["https://api.borderempires.com/api/activity", "https://api.borderempires.com/api/activity/", "https://api.borderempires.com/api/activity?x=1"]) {
+    assert.equal(boardUrlFor(feed), "https://api.borderempires.com/sector/board");
+  }
+});
+
+test("a re-close after a crash drops the earlier attempt's push-ins", async () => {
+  const out = mkdtempSync(join(tmpdir(), "clips-reclose-"));
+  const dayDir = join(out, "2026-12-10");
+  const stale = join(dayDir, "story-shots", "00-old-place-1-1");
+  mkdirSync(stale, { recursive: true });
+  writeFileSync(join(stale, "shot.json"), JSON.stringify({ event: { key: "old" }, order: 0, zooms: [1, 2], files: [join(stale, "00.png"), join(stale, "01.png")] }));
+  writeFileSync(join(stale, "00.png"), "i");
+  writeFileSync(join(stale, "01.png"), "i");
+  await closeStoryDay(fakeCamera(), recorderOptions, dayDir, { dailyStory }, () => {});
+  assert.deepEqual(readStoryShots(dayDir).map((shot) => shot.event.kind), ["BLOODIEST_BATTLE", "FIERCEST_FIGHTING"]);
+  rmSync(out, { recursive: true, force: true });
 });

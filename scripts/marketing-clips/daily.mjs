@@ -9,7 +9,7 @@
 //
 // Tokens come from the secrets file written by auth.mjs (docs/marketing-clips.md).
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -20,6 +20,16 @@ import { refreshTikTok, sendToTikTokInbox } from "./tiktok-publish.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const RETRY_MS = 60 * 60 * 1000;
 const MAX_RUNS_PER_DAY = 4;
+/** How long after --at to wait for the recorder to close the day before building without its story. */
+const STORY_WAIT_MS = 3 * 60 * 60 * 1000;
+
+/** True when a clip must be (re)built: missing, or built before the day's update was saved (a preview, say). */
+export const clipIsStale = (dayDir) => {
+  const clip = join(dayDir, "clip.mp4");
+  if (!existsSync(clip) || !existsSync(join(dayDir, "caption.txt"))) return true;
+  const story = join(dayDir, "story.json");
+  return existsSync(story) && statSync(story).mtimeMs > statSync(clip).mtimeMs;
+};
 
 const usage = () => console.log(`Usage: node scripts/marketing-clips/daily.mjs --out <dir> [options]
   --out <dir>             The recorder's --out folder (required)
@@ -109,7 +119,7 @@ const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, playUr
   const clip = join(dayDir, "clip.mp4");
   const captionFile = join(dayDir, "caption.txt");
   // build-clip writes caption.txt first and clip.mp4 last, atomically.
-  if (!existsSync(clip) || !existsSync(captionFile)) build(dayDir, playUrl);
+  if (clipIsStale(dayDir)) build(dayDir, playUrl);
   const bytes = readFileSync(clip);
   const caption = readFileSync(captionFile, "utf8").trim();
   if (dryRun) {
@@ -163,25 +173,26 @@ const runDaily = async (options) => {
   for (;;) {
     const now = Date.now();
     const day = previousDay(now);
-    const state = runs.get(day) ?? { count: 0, lastMs: 0, done: false };
-    if (!state.done && now >= todayAt(now, options.at) && state.count < MAX_RUNS_PER_DAY && now - state.lastMs >= RETRY_MS) {
-      state.count += 1;
-      state.lastMs = now;
-      // The recorder closes the day with the update at 07:00; build without it only on the last attempt.
-      const closed = existsSync(join(options.out, day, "story.json"));
-      if (!closed && state.count < MAX_RUNS_PER_DAY) {
-        console.log(`${day}: the recorder has not saved this day's update yet; trying again in an hour (attempt ${state.count}/${MAX_RUNS_PER_DAY})`);
-      } else {
-        try {
-          const failed = await postDay({ ...options, day, secretsFile: options.secrets });
-          state.done = failed.length === 0;
-          if (!state.done) console.log(`${day}: will retry ${failed.join(", ")} in an hour (attempt ${state.count}/${MAX_RUNS_PER_DAY})`);
-        } catch (error) {
-          console.error(`${day}: ${error.message}`);
-        }
-      }
-      runs.set(day, state);
+    const state = runs.get(day) ?? { count: 0, lastMs: 0, done: false, waitLogged: false };
+    const due = now >= todayAt(now, options.at);
+    // The recorder closes the day with the update after 07:00: checked every 5 minutes, without using up the posting attempts.
+    const waiting = due && !existsSync(join(options.out, day, "story.json")) && now - todayAt(now, options.at) < STORY_WAIT_MS;
+    if (waiting && !state.waitLogged) {
+      state.waitLogged = true;
+      console.log(`${day}: waiting for the recorder to save this day's update (up to 3 hours, then it is built without)`);
     }
+    if (!state.done && due && !waiting && state.count < MAX_RUNS_PER_DAY && now - state.lastMs >= RETRY_MS) {
+      state.lastMs = now;
+      state.count += 1;
+      try {
+        const failed = await postDay({ ...options, day, secretsFile: options.secrets });
+        state.done = failed.length === 0;
+        if (!state.done) console.log(`${day}: will retry ${failed.join(", ")} in an hour (attempt ${state.count}/${MAX_RUNS_PER_DAY})`);
+      } catch (error) {
+        console.error(`${day}: ${error.message}`);
+      }
+    }
+    runs.set(day, state);
     await sleep(5 * 60 * 1000);
   }
 };

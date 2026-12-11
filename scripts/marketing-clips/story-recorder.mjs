@@ -47,15 +47,16 @@ export const pruneFronts = (out, today, keepDays) => {
   return pruned;
 };
 
-/** /sector/board beside /api/activity: the contest's number, start and standings. */
-export const boardUrlFor = (activityUrl) => activityUrl.replace(/\/api\/activity$/, "/sector/board");
+/** /sector/board on the activity feed's host: the contest's number, start and standings. */
+export const boardUrlFor = (activityUrl) => new URL("/sector/board", activityUrl).href;
 
 const readBoard = async (options, log) => {
   if (options.activityFile) return undefined;
   try {
     const response = await fetch(options.boardUrl, { signal: AbortSignal.timeout(20_000) });
     const board = await response.json();
-    return response.ok && board?.ok ? { sectorNumber: board.sectorNumber, startedAt: board.startedAt, status: board.status, standings: (board.standings ?? []).slice(0, 5) } : undefined;
+    // Like the Discord summary, only a running contest titles the day.
+    return response.ok && board?.ok && board.status === "active" ? { sectorNumber: board.sectorNumber, startedAt: board.startedAt, status: board.status, standings: (board.standings ?? []).slice(0, 5) } : undefined;
   } catch (error) {
     log(`sector board unavailable: ${error.message}`);
     return undefined;
@@ -72,6 +73,8 @@ const readBoard = async (options, log) => {
 export const closeStoryDay = async (camera, options, dayDir, activity, log) => {
   if (!existsSync(dayDir) || readStory(dayDir)) return false;
   const closedAt = Date.now();
+  // A close that crashed part-way left shots that a reordered feed would not overwrite.
+  rmSync(join(dayDir, "story-shots"), { recursive: true, force: true });
   const board = await readBoard(options, log);
   const fallback = locatedEvents({ ...activity, dailyStory: [] });
   const beats = storyBeats(activity?.dailyStory ?? [], fallback, { maxShots: options.maxStoryShots });

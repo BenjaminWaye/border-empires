@@ -7,7 +7,14 @@
 // The recorder files every capture under its story day, films the update's
 // places when the day closes at 07:00, and the clip follows the update's order.
 
-import { rankShots, SAME_PLACE_TILES } from "./clip-plan.mjs";
+import { rankShots } from "./clip-plan.mjs";
+
+/**
+ * Two places closer than this (tiles, either axis) are one place. A front
+ * frame at zoom 32 shows about ±8 tiles across the 540px viewport, so a story
+ * within 6 tiles of a front's centre is on screen in that front's frames.
+ */
+export const PLACE_RADIUS = 6;
 
 export const STORY_DAY = Object.freeze({ timeZone: "Europe/Stockholm", startHour: 7 });
 
@@ -51,7 +58,7 @@ const isTile = (event) => Number.isFinite(event?.x) && Number.isFinite(event?.y)
  * place. Raw hotspot/battle rows (`fallback`, ranked) are filmed only when
  * no story has a place: a quiet day still gets a shot.
  */
-export const storyBeats = (dailyStory, fallback = [], { maxShots = 4, radius = SAME_PLACE_TILES } = {}) => {
+export const storyBeats = (dailyStory, fallback = [], { maxShots = 4, radius = PLACE_RADIUS } = {}) => {
   const beats = [];
   const filmed = [];
   for (const [order, story] of (dailyStory ?? []).entries()) {
@@ -68,36 +75,56 @@ export const storyBeats = (dailyStory, fallback = [], { maxShots = 4, radius = S
 };
 
 /** The front (a place filmed all day) within `radius` tiles of an event, preferring the one with the most frames. */
-export const frontFor = (event, fronts, { radius = SAME_PLACE_TILES } = {}) =>
+export const frontFor = (event, fronts, { radius = PLACE_RADIUS } = {}) =>
   [...fronts]
     .filter((front) => Math.abs(front.x - event.x) <= radius && Math.abs(front.y - event.y) <= radius)
     .sort((a, b) => b.frames.length - a.frames.length || a.id.localeCompare(b.id))[0];
 
 /**
- * Where to film a front this tick: an existing front within `radius` keeps
- * its own centre (so its timelapse doesn't jump); a new place starts a front
- * while there is room under `maxFronts`.
+ * Where to film fronts this tick: the busiest places in the current feed, up
+ * to `maxFronts`. A place within `radius` of an existing front is filmed at
+ * that front's own centre (so its timelapse doesn't jump); at most `perTick`
+ * new fronts start per tick. A front that drops out of the feed's top places
+ * stops being filmed, so the day's early fighting can't hold every slot.
  */
-export const planFronts = (events, fronts, { perTick = 3, maxFronts = 8, radius = SAME_PLACE_TILES } = {}) => {
-  const planned = fronts.map((front) => ({ id: front.id, x: front.x, y: front.y }));
+export const planFronts = (events, fronts, { perTick = 3, maxFronts = 8, radius = PLACE_RADIUS } = {}) => {
+  const near = (a, b) => Math.abs(a.x - b.x) <= radius && Math.abs(a.y - b.y) <= radius;
+  const planned = [];
   let added = 0;
   for (const event of rankShots(events, { radius })) {
-    if (added >= perTick || planned.length >= maxFronts) break;
-    if (planned.some((front) => Math.abs(front.x - event.x) <= radius && Math.abs(front.y - event.y) <= radius)) continue;
-    planned.push({ id: `${event.x}-${event.y}`, x: event.x, y: event.y });
-    added += 1;
+    if (planned.length >= maxFronts) break;
+    if (planned.some((front) => near(front, event))) continue;
+    const existing = fronts.find((front) => near(front, event));
+    if (existing) planned.push({ id: existing.id, x: existing.x, y: existing.y });
+    else if (added < perTick) {
+      planned.push({ id: `${event.x}-${event.y}`, x: event.x, y: event.y });
+      added += 1;
+    }
   }
   return planned;
 };
 
 export const DEFAULT_HASHTAGS = ["#strategygame", "#indiegame", "#browsergame", "#mapgame", "#4x"];
 
-/** The text under the video: the update's title and stories in its order, a call to play, hashtags. */
+/** Instagram's caption limit; Facebook's is far higher. */
+export const CAPTION_MAX = 2_200;
+
+/**
+ * The text under the video: the update's title and stories in its order, a
+ * call to play, hashtags. Stories are dropped from the end until it fits.
+ */
 export const storyCaption = ({ title, stories, day, playUrl, hashtags = DEFAULT_HASHTAGS }) => {
-  const lines = [title ?? `24 hours of war, ${day}`];
-  for (const story of stories) lines.push(`• ${story.headline}: ${story.text}`);
-  lines.push("", `Play free in your browser: ${playUrl}`, hashtags.join(" "));
-  return lines.join("\n");
+  const build = (count) =>
+    [
+      title ?? `24 hours of war, ${day}`,
+      ...stories.slice(0, count).map((story) => (story.text ? `• ${story.headline}: ${story.text}` : `• ${story.headline}`)),
+      "",
+      `Play free in your browser: ${playUrl}`,
+      hashtags.join(" ")
+    ].join("\n");
+  let count = stories.length;
+  while (count > 0 && build(count).length > CAPTION_MAX) count -= 1;
+  return build(count);
 };
 
 /**

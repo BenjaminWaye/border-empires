@@ -61,7 +61,7 @@ const usage = () => console.log(`Usage: node scripts/marketing-clips/record.mjs 
   --push-from <n> --push-to <n> --push-steps <n>  Story push-in zooms (default ${DEFAULTS.pushFrom} → ${DEFAULTS.pushTo}, ${DEFAULTS.pushSteps} steps)
   --front-zoom <n>         Zoom of the per-place timelapse frames (default ${DEFAULTS.frontZoom})
   --fronts-per-tick <n>    New busy places to start filming per tick (default ${DEFAULTS.frontsPerTick})
-  --max-fronts <n>         Busy places filmed per day (default ${DEFAULTS.maxFronts})
+  --max-fronts <n>         Busiest places filmed each tick (default ${DEFAULTS.maxFronts})
   --max-story-shots <n>    Push-ins at the update's places (default ${DEFAULTS.maxStoryShots})
   --keep-front-days <n>    Delete per-place frames older than this many days (default ${DEFAULTS.keepFrontDays})
   --reload-hours <n>       Reload the client this often (default ${DEFAULTS.reloadHours})
@@ -197,11 +197,6 @@ const tick = async (camera, options) => {
   }
   const events = locatedEvents(activity);
 
-  // The day that ended at 07:00 is closed with the update told about it; without a feed it waits for the next tick.
-  // Past 19:00 the trailing-24h feed has drifted half a day from the update, so a day left unclosed stays unclosed.
-  const withinCloseWindow = storyDayKey(now - CLOSE_WINDOW_MS) !== storyDayKey(now);
-  if (activity && withinCloseWindow) await closeStoryDay(camera, options, join(options.out, previousStoryDay(now)), activity, log);
-
   const centre = await wideCentre(dayDir, options, events, camera);
   const wideFile = join(dayDir, "wide", `${timeStamp(now)}.png`);
   await camera.shoot({ ...centre, zoom: options.wideZoom, file: wideFile });
@@ -209,6 +204,18 @@ const tick = async (camera, options) => {
   log(`wide frame ${wideFile}`);
 
   await shootFronts(camera, options, dayDir, events, log);
+
+  // The day that ended at 07:00 is closed with the update told about it; without a feed it waits for the next tick.
+  // Past 19:00 the trailing-24h feed has drifted half a day from the update, so a day left unclosed stays unclosed.
+  // Last, and on its own: a close that keeps failing must not cost the new day its frames.
+  const withinCloseWindow = storyDayKey(now - CLOSE_WINDOW_MS) !== storyDayKey(now);
+  if (activity && withinCloseWindow) {
+    try {
+      await closeStoryDay(camera, options, join(options.out, previousStoryDay(now)), activity, log);
+    } catch (error) {
+      log(`closing ${previousStoryDay(now)} failed, retrying next tick: ${error.message}`);
+    }
+  }
   for (const pruned of pruneFronts(options.out, storyDayKey(now), options.keepFrontDays)) log(`deleted old front frames ${pruned}`);
   for (const message of camera.takeErrors()) log(`page error: ${message}`);
 };
