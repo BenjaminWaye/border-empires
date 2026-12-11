@@ -301,7 +301,10 @@ describe("answerDiplomacyStanceQuery", () => {
       war: { atWar: false, aiWinning: false, aiLosing: false, tilesTakenFromAi: 0, tilesTakenByAi: 0 },
       // Milo holds more than twice p1's land: it would take p1's fealty, but won't swear its own.
       aiSwornRefusal: "Milo is more than twice your size and won't swear fealty to you. You could swear fealty to it instead.",
-      pricing: { required: { truce12: 240, truce24: 360, alliance: 92, aiSworn: null }, aiHoldings: { gold: 40 }, aiSpareCoinPerHour: 120 },
+      pricing: {
+        required: { truce12: 240, truce24: 360, alliance: 92, aiSworn: null }, aiHoldings: { gold: 40 }, aiSpareCoinPerHour: 120,
+        truceParts: { base: 240, baseReason: "peace", attitude: "CAUTIOUS", attitudeMultiplier: 1, tilesTaken: 0, reparations: 0, trucesBought: 0, repeat: 0, freshAttack: 0 }
+      },
       gift: { coinPerPoint: 20, goodwillPoints: 0, maxPoints: 25 },
       temperament: { label: "Measured", traits: "No strong leanings" }
     });
