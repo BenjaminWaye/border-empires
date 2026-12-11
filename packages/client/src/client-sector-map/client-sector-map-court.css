@@ -78,3 +78,10 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* The core's glow washed the name out; a dark plate keeps it readable. */
+.sector-map-core.is-court span {
+  padding: 2px 8px 3px;
+  border-radius: 2px;
+  background: rgba(8, 6, 14, 0.72);
+}

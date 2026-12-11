@@ -2,7 +2,8 @@
 // View opens the Sector Map over the game (client-sector-map-entry.ts; Dukes
 // only, owner 2026-12-07). It is Space View's galaxy map too (owner,
 // 2026-12-11): opened from there it draws the Court and every Planet, and
-// pressing either closes it onto Space View's Court panel or that system. The sector this page is on is marked "You are here";
+// pressing either closes it onto Space View's Court panel or that system. The
+// sector this page is on is marked "You are here";
 // any other sector's card offers Land here, which reloads onto that server (the
 // House left behind stays, §6.2). It opens with this page's sector alone too:
 // the grey stars are the choice. Without this page's sector (its board did not
@@ -93,7 +94,6 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     const canFund = deps.canFund();
     const star = canFund ? starOfKey(selectedKey) : undefined;
     const selected = selectedSectorRow(rows, selectedKey);
-    // With nowhere else to land, funding is the choice the map offers, so its marker stands out.
     // From Space View it opens on the whole galaxy, as the Court map did; otherwise on this page's sector.
     // No "Fund a new sector" marker in game: the grey stars are the choice (owner, 2026-12-11).
     const layer = {
