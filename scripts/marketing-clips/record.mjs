@@ -1,24 +1,29 @@
 #!/usr/bin/env node
 // Marketing clip recorder: keeps one headless game client open and, every
 // --interval-min, saves a wide 9:16 frame of the map (the day's timelapse)
-// and a zoomed-in push-in at each new battle the public activity feed
-// reports (GET /api/activity; see clip-plan.mjs). build-clip.mjs turns one
-// day's folder into an MP4. Run it on a machine other than the game server.
+// and a zoomed-in frame at each busy place in the public activity feed
+// (GET /api/activity), so each has its own timelapse. Days run 07:00 to 07:00
+// Stockholm, the window of the Sector's daily update; when one closes, the
+// recorder saves that update and films a push-in at each place it names
+// (story-recorder.mjs). build-clip.mjs turns one day's folder into an MP4.
+// Run it on a machine other than the game server.
 //
 //   Local:   pnpm clips:record --player ai-1 --once
 //   Prod:    pnpm clips:record --url https://play.borderempires.com/ --profile-dir ~/.be-clip-profile --login   (once)
 //            pnpm clips:record --url https://play.borderempires.com/ --profile-dir ~/.be-clip-profile
 //
-// Output: <out>/<YYYY-MM-DD>/wide/<HHMMSS>.png, wide.jsonl, centre.json,
-//         shots/<id>/<NN>.png + shot.json. Restart-safe: what was filmed is
-//         read back from shot.json files, so a restart never films a battle twice.
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+// Output: <out>/<story day>/ as day-folder.mjs describes. Restart-safe: fronts
+//         and the closed day are read back from disk.
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { dayKey, filmedState, locatedEvents, pushInZooms, shotId, unfilmedShots, wideCentreFor } from "./clip-plan.mjs";
+import { locatedEvents, wideCentreFor } from "./clip-plan.mjs";
+import { readJson } from "./day-folder.mjs";
 import { startCamera } from "./game-camera.mjs";
 import { interactiveLogin } from "./profile-login.mjs";
+import { boardUrlFor, closeStoryDay, pruneFronts, shootFronts } from "./story-recorder.mjs";
+import { previousStoryDay, storyDayKey } from "./story-plan.mjs";
 
 const DEFAULTS = {
   url: "http://localhost:5173/",
@@ -28,8 +33,11 @@ const DEFAULTS = {
   pushFrom: 16,
   pushTo: 96,
   pushSteps: 6,
-  maxShotsPerDay: 6,
-  maxShotsPerTick: 2,
+  frontZoom: 32,
+  frontsPerTick: 3,
+  maxFronts: 8,
+  maxStoryShots: 4,
+  keepFrontDays: 7,
   reloadHours: 12,
   viewport: "540x960@2",
   settleMs: 4_000,
@@ -45,12 +53,17 @@ const usage = () => console.log(`Usage: node scripts/marketing-clips/record.mjs 
   --login                  Open plain Google Chrome on --profile-dir to sign in by hand; quit it when done
   --activity-url <url>     Activity feed (default: derived from --url)
   --activity-file <file>   Read the activity feed from a JSON file instead (testing)
+  --board-url <url>        Sector board for the update's title and standings (default: beside the feed)
   --out <dir>              Output root (default ${DEFAULTS.out})
   --interval-min <n>       Minutes between wide frames (default ${DEFAULTS.intervalMin})
   --wide-x <n> --wide-y <n>  Tile to centre the wide frame on (default: the day's battles, else home)
   --wide-zoom <n>          Wide frame zoom, client pixels per tile (default ${DEFAULTS.wideZoom})
-  --push-from <n> --push-to <n> --push-steps <n>  Battle push-in zooms (default ${DEFAULTS.pushFrom} → ${DEFAULTS.pushTo}, ${DEFAULTS.pushSteps} steps)
-  --max-shots-per-day <n>  Battle push-ins per day (default ${DEFAULTS.maxShotsPerDay})
+  --push-from <n> --push-to <n> --push-steps <n>  Story push-in zooms (default ${DEFAULTS.pushFrom} → ${DEFAULTS.pushTo}, ${DEFAULTS.pushSteps} steps)
+  --front-zoom <n>         Zoom of the per-place timelapse frames (default ${DEFAULTS.frontZoom})
+  --fronts-per-tick <n>    New busy places to start filming per tick (default ${DEFAULTS.frontsPerTick})
+  --max-fronts <n>         Busiest places filmed each tick (default ${DEFAULTS.maxFronts})
+  --max-story-shots <n>    Push-ins at the update's places (default ${DEFAULTS.maxStoryShots})
+  --keep-front-days <n>    Delete per-place frames older than this many days (default ${DEFAULTS.keepFrontDays})
   --reload-hours <n>       Reload the client this often (default ${DEFAULTS.reloadHours})
   --viewport <WxH@scale>   CSS size and pixel ratio (default ${DEFAULTS.viewport} = 1080x1920 output)
   --once                   One wide frame and one battle check, then exit
@@ -64,9 +77,10 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE overrides it.
 const NUMBER_FLAGS = {
   "--interval-min": "intervalMin", "--wide-x": "wideX", "--wide-y": "wideY", "--wide-zoom": "wideZoom",
   "--push-from": "pushFrom", "--push-to": "pushTo", "--push-steps": "pushSteps",
-  "--max-shots-per-day": "maxShotsPerDay", "--reload-hours": "reloadHours"
+  "--front-zoom": "frontZoom", "--fronts-per-tick": "frontsPerTick", "--max-fronts": "maxFronts",
+  "--max-story-shots": "maxStoryShots", "--keep-front-days": "keepFrontDays", "--reload-hours": "reloadHours"
 };
-const STRING_FLAGS = { "--url": "url", "--player": "player", "--profile-dir": "profileDir", "--activity-url": "activityUrl", "--activity-file": "activityFile", "--out": "out", "--viewport": "viewport" };
+const STRING_FLAGS = { "--url": "url", "--player": "player", "--profile-dir": "profileDir", "--activity-url": "activityUrl", "--activity-file": "activityFile", "--board-url": "boardUrl", "--out": "out", "--viewport": "viewport" };
 const BOOLEAN_FLAGS = { "--login": "login", "--once": "once", "--headed": "headed", "--software-gl": "softwareGl" };
 
 export const parseViewport = (raw) => {
@@ -93,13 +107,17 @@ const checkOptions = (options) => {
   };
   if (!(options.intervalMin >= 1)) fail("--interval-min must be at least 1");
   if (!(options.reloadHours >= 1)) fail("--reload-hours must be at least 1");
-  if (!Number.isInteger(options.maxShotsPerDay) || options.maxShotsPerDay < 0) fail("--max-shots-per-day must be a whole number, 0 or more");
+  for (const [flag, count] of [["--fronts-per-tick", options.frontsPerTick], ["--max-fronts", options.maxFronts], ["--max-story-shots", options.maxStoryShots]]) {
+    if (!Number.isInteger(count) || count < 0) fail(`${flag} must be a whole number, 0 or more`);
+  }
+  if (!(options.keepFrontDays >= 1)) fail("--keep-front-days must be at least 1");
   if (!Number.isInteger(options.pushSteps) || options.pushSteps < 2) fail("--push-steps must be a whole number, 2 or more");
-  for (const [flag, zoom] of [["--wide-zoom", options.wideZoom], ["--push-from", options.pushFrom], ["--push-to", options.pushTo]]) {
+  for (const [flag, zoom] of [["--wide-zoom", options.wideZoom], ["--push-from", options.pushFrom], ["--push-to", options.pushTo], ["--front-zoom", options.frontZoom]]) {
     // Outside it the client clamps, and the builder's digital zoom (from these numbers) would no longer match the stills.
     if (!(zoom >= CLIENT_ZOOM.min && zoom <= CLIENT_ZOOM.max)) fail(`${flag} must be between ${CLIENT_ZOOM.min} and ${CLIENT_ZOOM.max}`);
   }
   if (!(options.pushTo > options.pushFrom)) fail("--push-to must be greater than --push-from");
+  if (!(options.frontZoom > options.pushFrom)) fail("--front-zoom must be greater than --push-from (a push-in ends there)");
 };
 
 export const parseArgs = (argv) => {
@@ -130,6 +148,7 @@ export const parseArgs = (argv) => {
   checkOptions(options);
   options.viewport = parseViewport(options.viewport);
   options.activityUrl ??= defaultActivityUrl(options.url);
+  options.boardUrl ??= boardUrlFor(options.activityUrl);
   // build-clip.mjs hands these paths to ffmpeg's concat lists, which resolve relative paths against the list's folder.
   options.out = resolve(options.out);
   return options;
@@ -144,29 +163,10 @@ const readActivity = async (options) => {
   return response.json();
 };
 
-/** A JSON file, or undefined if it is missing or a crash left it half-written. */
-const readJson = (file) => {
-  try {
-    return JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    return undefined;
-  }
-};
-
-/** The shot records in one day folder. */
-const shotsIn = (dayDir) => {
-  const shotsDir = join(dayDir, "shots");
-  if (!existsSync(shotsDir)) return [];
-  return readdirSync(shotsDir)
-    .map((id) => readJson(join(shotsDir, id, "shot.json")))
-    .filter((shot) => shot?.event);
-};
-
 /**
  * The wide frame's centre is chosen once per day and kept, so the timelapse
  * doesn't jump: --wide-x/--wide-y, else the top battle in the feed when the
- * day's first frame is taken (just after UTC midnight that is still the
- * previous day's fighting), else the camera's last saved position.
+ * day's first frame is taken (at 07:00, the update's lead story), else the camera's last saved position.
  */
 const wideCentre = async (dayDir, options, events, camera) => {
   const file = join(dayDir, "centre.json");
@@ -181,18 +181,21 @@ const wideCentre = async (dayDir, options, events, camera) => {
   return centre;
 };
 
+const CLOSE_WINDOW_MS = 12 * 3_600_000;
+
 const timeStamp = (ms) => new Date(ms).toISOString().slice(11, 19).replaceAll(":", "");
 
 const tick = async (camera, options) => {
   const now = Date.now();
-  const dayDir = join(options.out, dayKey(now));
+  const dayDir = join(options.out, storyDayKey(now));
   mkdirSync(join(dayDir, "wide"), { recursive: true });
-  let events = [];
+  let activity;
   try {
-    events = locatedEvents(await readActivity(options));
+    activity = await readActivity(options);
   } catch (error) {
     log(`activity feed unavailable: ${error.message}`);
   }
+  const events = locatedEvents(activity);
 
   const centre = await wideCentre(dayDir, options, events, camera);
   const wideFile = join(dayDir, "wide", `${timeStamp(now)}.png`);
@@ -200,23 +203,20 @@ const tick = async (camera, options) => {
   appendFileSync(join(dayDir, "wide.jsonl"), `${JSON.stringify({ file: wideFile, at: now, reveal: camera.reveal })}\n`);
   log(`wide frame ${wideFile}`);
 
-  const filmed = filmedState(shotsIn(dayDir), shotsIn(join(options.out, dayKey(now - 86_400_000))));
-  const budget = Math.min(options.maxShotsPerTick, options.maxShotsPerDay - filmed.count);
-  const shots = budget > 0 ? unfilmedShots(events, filmed).slice(0, budget) : [];
-  const zooms = pushInZooms({ from: options.pushFrom, to: options.pushTo, steps: options.pushSteps });
-  for (const event of shots) {
-    const shotDir = join(dayDir, "shots", shotId(event));
-    mkdirSync(shotDir, { recursive: true });
-    const files = [];
-    for (const [index, zoom] of zooms.entries()) {
-      const file = join(shotDir, `${String(index).padStart(2, "0")}.png`);
-      // The first step moves the camera across the map and needs the full settle; later steps only zoom.
-      await camera.shoot({ x: event.x, y: event.y, zoom, file, ...(index > 0 ? { settleMs: Math.round(options.settleMs / 2) } : {}) });
-      files.push(file);
+  await shootFronts(camera, options, dayDir, events, log);
+
+  // The day that ended at 07:00 is closed with the update told about it; without a feed it waits for the next tick.
+  // Past 19:00 the trailing-24h feed has drifted half a day from the update, so a day left unclosed stays unclosed.
+  // Last, and on its own: a close that keeps failing must not cost the new day its frames.
+  const withinCloseWindow = storyDayKey(now - CLOSE_WINDOW_MS) !== storyDayKey(now);
+  if (activity && withinCloseWindow) {
+    try {
+      await closeStoryDay(camera, options, join(options.out, previousStoryDay(now)), activity, log);
+    } catch (error) {
+      log(`closing ${previousStoryDay(now)} failed, retrying next tick: ${error.message}`);
     }
-    writeFileSync(join(shotDir, "shot.json"), JSON.stringify({ event, zooms, files, at: Date.now(), reveal: camera.reveal }, null, 2));
-    log(`battle shot ${event.kind} at ${event.x},${event.y}: ${event.headline}`);
   }
+  for (const pruned of pruneFronts(options.out, storyDayKey(now), options.keepFrontDays)) log(`deleted old front frames ${pruned}`);
   for (const message of camera.takeErrors()) log(`page error: ${message}`);
 };
 
