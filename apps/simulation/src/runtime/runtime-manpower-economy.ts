@@ -98,7 +98,8 @@ export function playerManpowerBreakdown(ctx: RuntimeManpowerEconomyContext, play
   );
   const levy = alliedLevyShare(ctx, player);
   if (biotaTownSupply && biotaTownSupply.size > 0) {
-    const missingGold = ctx.biotaMissingGoldPerMinuteByTown?.(player);
+    // Only a short town has a figure, so the economy snapshot is read only then.
+    const missingGold = biotaMissingCapByTown && biotaMissingCapByTown.size > 0 ? ctx.biotaMissingGoldPerMinuteByTown?.(player) : undefined;
     breakdown.biotaTowns = [...biotaTownSupply].map(([tileKey, supply]) => {
       // What the town screen says a short town is missing (client-hud-v2-town-biota.ts): the empire cap it would add, Allied Levies included.
       const cap = biotaMissingCapByTown?.get(tileKey);

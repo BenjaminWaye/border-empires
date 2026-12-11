@@ -68,7 +68,7 @@ export type PlayerUpdateEconomySnapshot = {
   upkeepPerMinute: UpkeepPerMinute;
   upkeepLastTick: UpkeepLastTick;
   economyBreakdown: EconomyBreakdown;
-  /** Coin/min each town short of luxury biota is not earning, as income would count it (domain bonus and Integrity); omitted when none. */
+  /** Coin/min each town short of luxury biota is not earning, on its own Coin figure's basis (before domain share and Integrity); omitted when none. */
   biotaMissingGoldPerMinuteByTown?: Record<string, number>;
 };
 
@@ -353,11 +353,22 @@ export const buildPlayerUpdateEconomySnapshot = (
       const connectedClearingHouseKeys = townNetwork.get(tileKey)?.connectedClearingHouseKeys;
       const isSettlement = town.populationTier === "SETTLEMENT" || !town.populationTier;
       const biotaShare = biotaShareMet(biotaTownSupply?.get(tileKey));
-      const goldAt = (share: number): number => townGoldPerMinuteForPlayer(player, tile, town, tiles, fedTownKeys, firstThreeTownKeys,
-        connectedClearingHouseKeys, dormantEconomicStructureKeys, converterTownBonusByTileKey.get(tileKey) ?? 0, share);
+      const goldAt = (share: number): number => townGoldPerMinuteForPlayer(
+        player,
+        tile,
+        town,
+        tiles,
+        fedTownKeys,
+        firstThreeTownKeys,
+        connectedClearingHouseKeys,
+        dormantEconomicStructureKeys,
+        converterTownBonusByTileKey.get(tileKey) ?? 0,
+        share
+      );
       const rawGoldPerMinute = goldAt(biotaShare);
-      // The town screen's "missing … Coin/day" (client-hud-v2-town-biota.ts): the same formula at a full biota share.
-      const biotaMissing = biotaShare < 1 && !isSettlement ? (goldAt(1) - rawGoldPerMinute) * townGoldOutputMult * integrityEconMult : 0;
+      // The town screen's "missing … Coin/day" (client-hud-v2-town-biota.ts): the same per-town rate at a full biota
+      // share, on the basis of the town's own Coin figure (no domain share or Integrity, as "Towns" below).
+      const biotaMissing = biotaShare < 1 && !isSettlement ? goldAt(1) - rawGoldPerMinute : 0;
       if (biotaMissing > 0) biotaMissingGoldPerMinuteByTown[tileKey] = Number(biotaMissing.toFixed(6));
       // townGoldOutputMult excludes SETTLEMENT-tier towns, same exclusion
       // townGoldCapMult used before it — a fresh settlement's flat base rate

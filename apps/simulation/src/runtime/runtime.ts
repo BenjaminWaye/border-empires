@@ -1552,7 +1552,8 @@ export class SimulationRuntime {
       getAbilityCooldownUntil: (playerId, abilityKey) => this.getAbilityCooldownUntil(playerId, abilityKey),
       seasonStartedAt: () => this.seasonStartedAt?.(),
       settlePassiveIncome: (player, nowMs) => applyPassiveIncomeForPlayerImpl(this.passiveIncomeContext(), player, nowMs, PASSIVE_INCOME_INACTIVITY_CAP_MS, false),
-      applyEconomyAccrual: (player, nowMs) => this.applyEconomyAccrual(player, nowMs), biotaMissingGoldPerMinuteByTown: (player) => this.cachedEconomySnapshot(player).biotaMissingGoldPerMinuteByTown
+      applyEconomyAccrual: (player, nowMs) => this.applyEconomyAccrual(player, nowMs),
+      biotaMissingGoldPerMinuteByTown: (player) => this.cachedEconomySnapshot(player).biotaMissingGoldPerMinuteByTown
     };
   }
 
@@ -1593,14 +1594,7 @@ export class SimulationRuntime {
       dockLinksByDockTileKey: this.state.dockLinksByDockTileKey,
       players: this.state.players,
       ...frontierSupplyAccessors(id => this.resourceSupply?.network(id), this.state.players, p => this.cachedManpowerStructureBonusForPlayer(p)),
-      economySnapshotCacheByPlayer: this.economyCaches.economySnapshotCacheByPlayer,
-      economySnapshotDirtyPlayerIds: this.economyCaches.economySnapshotDirtyPlayerIds,
-      economySnapshotLastRebuiltAtMsByPlayer: this.economyCaches.economySnapshotLastRebuiltAtMsByPlayer,
-      defensibilityMetricsCacheByPlayer: this.economyCaches.defensibilityMetricsCacheByPlayer,
-      defensibilityMetricsDirtyPlayerIds: this.economyCaches.defensibilityMetricsDirtyPlayerIds,
-      defensibilityMetricsLastRebuiltAtMsByPlayer: this.economyCaches.defensibilityMetricsLastRebuiltAtMsByPlayer,
-      upkeepAccrualReadCountByPlayer: this.economyCaches.upkeepAccrualReadCountByPlayer,
-      upkeepAccrualCacheByPlayer: this.economyCaches.upkeepAccrualCacheByPlayer,
+      ...this.economyCaches.cacheContextFields(),
       settledTilesForPlayer: (playerId) => this.settledTilesForPlayer(playerId),
       cachedTownNetworkForPlayer: (player, settledTiles, maxConnectedTownNames) =>
         this.cachedTownNetworkForPlayer(player, settledTiles, maxConnectedTownNames),

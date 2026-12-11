@@ -41,6 +41,18 @@ export const townClick = (deps: HudV2Deps, target: Element, closeScreen: CloseSc
     document.querySelector(`[data-v2-build-pick="${biotaBuild}"]`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
     return true;
   }
+  // "Show nearest biota" / "Show biota on the map": to the map with the Resources lens on, centred on the site when there is one.
+  const lens = target.closest<HTMLElement>("[data-v2-biota-lens]");
+  if (lens) {
+    const at = lens.dataset.v2BiotaLens?.split(",").map(Number);
+    deps.state.showResourceOverlay = true;
+    deps.state.showDiplomacyOverlay = false;
+    closeScreen(deps, { toMap: true });
+    if (at?.length === 2 && at.every(Number.isFinite)) focusCamera(deps, at[0]!, at[1]!);
+    deps.requestViewRefresh();
+    deps.renderHud();
+    return true;
+  }
   // Biota next steps (client-hud-v2-town-biota.ts): a site's coordinates go to it on the map; the charter opens in the Manifest.
   const goto = target.closest<HTMLElement>("[data-v2-town-goto]")?.dataset.v2TownGoto?.split(",").map(Number);
   if (goto?.length === 2 && goto.every(Number.isFinite)) {

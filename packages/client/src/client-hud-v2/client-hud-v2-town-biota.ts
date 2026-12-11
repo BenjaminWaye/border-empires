@@ -4,8 +4,9 @@
 // (ManpowerBreakdown.biotaTowns, biota-town-output.ts). The screen shows how
 // many slots it gets; the manpower card uses the blended figures.
 
-import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, STRUCTURE_DISPLAY_NAMES, TECH_REQUIREMENTS_BY_STRUCTURE, VIVARIUM_BIOTA_SLOTS } from "@border-empires/shared";
-import { biotaAlertHtml, biotaLoss, biotaLossText, type BiotaTownContext } from "./client-hud-v2-town-biota-fix.js";
+import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, STRUCTURE_DISPLAY_NAMES, TECH_REQUIREMENTS_BY_STRUCTURE, VIVARIUM_BIOTA_SLOTS, type PopulationTier } from "@border-empires/shared";
+import { biotaAlertHtml, biotaMissingText } from "./client-hud-v2-town-biota-fix.js";
+import { displayTownPopulationTierLabel } from "../client-town-growth/client-town-growth.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import type { BiotaStep, VivariumPlots } from "./client-hud-v2-town-biota-steps.js";
 
@@ -63,20 +64,19 @@ const stepHtml = (step: BiotaStep): string => {
   }
 };
 
-/** `town`: the town's tier, terrain and Coin/day, to say how much manpower and Coin a shortfall costs. */
-export const townBiota = (town: Omit<BiotaTownContext, "supply">, status: BiotaTownStatus | undefined, steps: readonly BiotaStep[] = []): TownBiota => {
+export const townBiota = (tier: PopulationTier, status: BiotaTownStatus | undefined, steps: readonly BiotaStep[] = []): TownBiota => {
   if (!status || status.needed <= 0) return { rowHtml: "" };
   const short = status.received < status.needed;
   const local = status.local ? ` (${status.local} from Vivaria)` : "";
   const head = `${pips(status.received, status.needed)} ${status.received} of ${status.needed}${local}`;
-  // The simulation's own figures (buildings, focus, domain bonus and Integrity included); the tier estimate only covers an older server.
-  const estimate = short ? biotaLoss({ ...town, supply: status }) : undefined;
-  const fromServer = status.missingCap !== undefined || status.missingGoldPerMinute !== undefined;
-  const loss = estimate && (fromServer ? { manpowerCap: status.missingCap ?? 0, coinPerDay: (status.missingGoldPerMinute ?? 0) * 1440 } : estimate);
-  const missing = loss ? biotaLossText(loss) : "";
-  const detail = short ? `${head} · Missing ${missing}` : `${head} · Full manpower and Coin`;
+  // The simulation's own figures (buildings and focus included); an older server sends none, and the row says what it means instead.
+  const missing = short ? biotaMissingText(status) : undefined;
+  const effect = status.received === 0 ? "Gives a Town's manpower and Coin" : `Gives part of a ${displayTownPopulationTierLabel(tier)}'s extra manpower and Coin`;
+  // The Unruly alert above says what is missing; the row repeats only the count (and what it means, when no figures came).
+  const detail = short ? (missing ? head : `${head} · ${effect}`) : `${head} · Full manpower and Coin`;
   const stepLines = short ? steps.map((step) => `<span class="v2t-built-mods">${stepHtml(step)}</span>`).join("") : "";
   const rowHtml = `<div class="v2t-built"><span><span class="v2t-built-name">${short ? "Unruly · luxury biota" : "Luxury biota"}</span><span class="v2t-built-mods"><span class="v2t-mod-${short ? "negative" : "positive"}">${esc(detail)}</span></span>${stepLines}</span></div>`;
-  if (!loss) return { rowHtml };
-  return { unrulyNote: `Unruly · missing ${Math.round(loss.manpowerCap).toLocaleString("en-US")} cap`, alertHtml: biotaAlertHtml(missing, steps), rowHtml };
+  if (!short) return { rowHtml };
+  const cap = Math.round(status.missingCap ?? 0);
+  return { unrulyNote: cap > 0 ? `Unruly · missing ${cap.toLocaleString("en-US")} cap` : "Unruly · short of biota", alertHtml: biotaAlertHtml(status, steps), rowHtml };
 };
