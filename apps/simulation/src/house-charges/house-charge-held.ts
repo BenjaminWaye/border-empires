@@ -20,7 +20,16 @@ const ROAD_TOWN_TIERS = new Set(["TOWN", "CITY", "GREAT_CITY", "METROPOLIS"]);
 const SEAT_TIERS = new Set(["CITY", "GREAT_CITY", "METROPOLIS"]);
 const TIER_ORDER = ["SETTLEMENT", "TOWN", "CITY", "GREAT_CITY", "METROPOLIS"];
 
-const STEPS: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+/**
+ * A Charter road steps to any of the 8 neighbours, diagonals included, so it
+ * follows the same settled land the map's road and train network draws on
+ * (client-road-network.ts) and the Longest Road record: a corridor whose tiles touch only at a corner still
+ * carries trains, and it carries the charge too. Other charge kinds stay 4-connected.
+ */
+const ROAD_STEPS: ReadonlyArray<readonly [number, number]> = [
+  [1, 0], [-1, 0], [0, 1], [0, -1],
+  [1, 1], [1, -1], [-1, 1], [-1, -1]
+];
 
 const isGarrisonedBy = (tile: DomainTileState | undefined, playerId: string): tile is DomainTileState =>
   Boolean(tile && tile.terrain === "LAND" && tile.ownerId === playerId && tile.ownershipState === "SETTLED");
@@ -42,7 +51,7 @@ type RoadWorld = Pick<HouseChargesWorld, "width" | "height"> & Partial<Pick<Hous
 /**
  * The shortest road between two garrisoned towns, as its tiles from one town
  * to the other, or undefined. The road runs over the House's garrisoned land
- * (4-neighbour) and may cross the sea along dock routes: from a dock the
+ * (8-neighbour, as the Longest Road record and the map's trains) and may cross the sea along dock routes: from a dock the
  * House garrisons to a dock it links to (worldgen dock links), when the House
  * garrisons that dock too. Chains of such crossings count, as they would for
  * a House sailing between its own harbours.
@@ -78,7 +87,7 @@ export const charterRoad = (
       return path.reverse();
     }
     const tile = tiles.get(key)!;
-    for (const [dx, dy] of STEPS) {
+    for (const [dx, dy] of ROAD_STEPS) {
       const nx = (((tile.x + dx) % world.width) + world.width) % world.width;
       const ny = (((tile.y + dy) % world.height) + world.height) % world.height;
       visit(`${nx},${ny}`, key);
