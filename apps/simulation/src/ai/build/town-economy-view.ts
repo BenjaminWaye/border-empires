@@ -51,7 +51,7 @@ export type TownEconomyEntry = {
   /** Amplifier types (Clearing House, Trade Nexus, Neural Works, Reserve Lattice) under construction at this town. */
   amplifiersUnderConstruction: EconomicStructureType[];
   /**
-   * Luxury biota slots this town still lacks for its full manpower, after its
+   * Sedative biota slots this town still lacks for its full manpower, after its
    * active Vivaria, its biota-site share and any Vivarium already going up
    * (0 when it needs none). See frontier-resource-effects.ts.
    */

@@ -26,6 +26,8 @@ export type ManpowerStructureBonus = {
   ancillaryFactoryCount: number;
   censusDirectorateManpowerBuildingCount: number;
   ancillaryFactoryCapacityBonusByTown?: ReadonlyMap<string, number>;
+  /** Manpower cap each town short of biota is not giving, its Ancillary Depots' share included; omitted when none. */
+  biotaMissingCapByTown?: ReadonlyMap<string, number>;
 };
 
 /** Dependencies {@link cachedManpowerStructureBonusForPlayer} reads. */
@@ -170,19 +172,29 @@ export const cachedManpowerStructureBonusForPlayer = (
   };
   const biotaTownSupply = biotaSupplyForTowns(summary.ownedTownTierByTile, sites.LUXURY_BIOTA, ctx.townHeldSince, vivariaAt);
   const ancillaryFactoryCapacityBonusByTown = new Map<string, number>();
+  const biotaMissingCapByTown = new Map<string, number>();
   for (const townKey of summary.ownedTownTierByTile.keys()) {
     const townTile = ctx.tiles.get(townKey);
     if (!townTile?.town) continue;
+    const supply = biotaTownSupply?.get(townKey);
+    const short = supply !== undefined && supply.received < supply.needed;
     const factoryCount = countSupportedStructures(player.id, townTile, "ANCILLARY_DEPOT", ctx.tiles, dormantEconomicStructureKeys ?? new Set());
-    if (factoryCount <= 0) continue;
+    if (factoryCount <= 0 && !short) continue;
     // A town short of biota gives part of its tier's manpower (biota-town-output.ts), Depot capacity included.
-    const base = biotaAdjustedTownManpower(
-      townTile.town.populationTier,
-      resolvedTownTerrainProfileId(townTile.town.terrainProfile, townTile.landBiome),
-      resolvedTownCoastal(townTile.town.terrainProfile, townTile.landBiome, townTile.town.coastal),
-      biotaTownSupply?.get(townKey)
+    const capAt = (biota: BiotaTownSupply | undefined): number => biotaAdjustedTownManpower(
+      townTile.town!.populationTier,
+      resolvedTownTerrainProfileId(townTile.town!.terrainProfile, townTile.landBiome),
+      resolvedTownCoastal(townTile.town!.terrainProfile, townTile.landBiome, townTile.town!.coastal),
+      biota
     ).cap;
-    ancillaryFactoryCapacityBonusByTown.set(townKey, ancillaryFactoryCapacityBonus(base, factoryCount, reserveLatticeAlreadyInNetwork(player.id, townKey, ctx.tiles, localTownNetwork)));
+    const lattice = factoryCount > 0 && reserveLatticeAlreadyInNetwork(player.id, townKey, ctx.tiles, localTownNetwork);
+    const depots = (base: number): number => (factoryCount > 0 ? ancillaryFactoryCapacityBonus(base, factoryCount, lattice) : 0);
+    const base = capAt(supply);
+    if (factoryCount > 0) ancillaryFactoryCapacityBonusByTown.set(townKey, depots(base));
+    if (short) {
+      const full = capAt(undefined);
+      biotaMissingCapByTown.set(townKey, full + depots(full) - base - depots(base));
+    }
   }
   if (ctx.activeMonumentOwnerByType.get("CENSUS_DIRECTORATE")?.ownerId === player.id) {
     censusDirectorateManpowerBuildingCount =
@@ -201,7 +213,8 @@ export const cachedManpowerStructureBonusForPlayer = (
     censusDirectorateManpowerBuildingCount,
     ...(sites.PRECURSOR_SALVAGE > 0 ? { salvageArmsSites: sites.PRECURSOR_SALVAGE } : {}),
     ...(biotaTownSupply ? { biotaTownSupply } : {}),
-    ...(ancillaryFactoryCapacityBonusByTown.size > 0 ? { ancillaryFactoryCapacityBonusByTown } : {})
+    ...(ancillaryFactoryCapacityBonusByTown.size > 0 ? { ancillaryFactoryCapacityBonusByTown } : {}),
+    ...(biotaMissingCapByTown.size > 0 ? { biotaMissingCapByTown } : {})
   };
   ctx.manpowerStructureBonusCacheByPlayer.set(player.id, result);
   return result;

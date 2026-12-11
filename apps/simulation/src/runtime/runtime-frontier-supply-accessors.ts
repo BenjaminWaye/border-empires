@@ -1,5 +1,5 @@
 // Frontier-resource reads shared by the runtime's economy and town-network
-// contexts: developed site counts and the luxury biota allocation that both
+// contexts: developed site counts and the sedative biota allocation that both
 // manpower and town coin scale by (biota-town-output.ts). Extracted so both
 // context builders in runtime.ts share one definition.
 import type { BiotaTownSupply, NetworkSiteCounts } from "@border-empires/shared";
