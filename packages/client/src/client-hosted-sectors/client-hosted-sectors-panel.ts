@@ -410,7 +410,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
     async openInvite(code: string): Promise<void> {
       open();
       if (!deps.isSignedIn()) {
-        setBody(`<p>You have been invited to a private Sector Contest. Sign in, then open the link again to join.</p>`);
+        setBody(`<p>You have been invited to a hosted sector. Joining it needs an account and a subscription (${SUBSCRIPTION_PRICE_LABEL}). Sign in with an account, then open the link again.</p><p class="hosted-sector-note">The world behind this is the Imperial Sector, free for every House.</p>`);
         return;
       }
       setBody(`<p>Joining…</p>`);

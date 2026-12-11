@@ -388,6 +388,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     return;
   }
   const landDisabled = sectorRows.some((row) => row.here && row.noLandingSite);
+  const hereTitle = sectorRows.find((row) => row.here)?.title;
   const fullByCap = sectorRows.some((row) => row.here && row.full && !row.noLandingSite);
   if (state.joinSeasonWaiting && !state.joinSeasonPending && !state.singleContest) {
     const emailStatus = waitingEmailStatus({ authIsGuest: state.authIsGuest, authEmail: state.authEmail, seasonStartEmailOn: getEmailNotificationPrefs().seasonStart });
@@ -416,7 +417,8 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     waitButtonHtml: (primary) => waitButtonHtml(state.singleContest, primary),
     sectorListHtml: listHtml,
     landDisabled,
-    fullByCap
+    fullByCap,
+    ...(hereTitle ? { sectorTitle: hereTitle } : {})
   }));
   // On a hosted sector there is no next contest: "Not now" and × just close the card.
   // Otherwise both lead to the waiting view, since the unjoined map is all fog.

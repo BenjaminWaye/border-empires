@@ -8,6 +8,7 @@ import { mountHostedSectorsPanel } from "./client-hosted-sectors-mount.js";
 import { rememberPendingHost, takePendingHost } from "./client-hosting-subscription.js";
 import { hostSectorFormHtml } from "./client-hosted-sector-order.js";
 import { flush, makeDeps, memoryStorage, sector } from "./client-hosted-sectors-test-support.js";
+import { signedInWithAccount } from "./client-hosted-sector-session.js";
 
 vi.mock("./client-hosted-sectors.css", () => ({}));
 
@@ -103,5 +104,23 @@ describe("After hosting", () => {
     const output = document.querySelector<HTMLElement>("[data-hosted-sector-invite-output]")!;
     expect(output.hidden).toBe(false);
     expect(output.textContent).toContain("Each player needs their own subscription (USD 10 a month)");
+  });
+});
+
+describe("An invite link opened as a guest", () => {
+  it("counts a guest as signed out", () => {
+    // Regression: a guest counted as signed in, so the invite went to the service and came back a bare error.
+    expect(signedInWithAccount({ isAnonymous: true })).toBe(false);
+    expect(signedInWithAccount({ isAnonymous: false })).toBe(true);
+    expect(signedInWithAccount(null)).toBe(false);
+  });
+
+  it("says joining needs an account and a subscription, and which world is behind it", async () => {
+    const h = makeDeps({ isSignedIn: () => false });
+    await createHostedSectorsPanel(h.deps).openInvite("code-1");
+    expect(h.api.acceptInvite).not.toHaveBeenCalled();
+    const text = document.querySelector("[data-hosted-sectors-close]")?.closest("section")?.textContent ?? document.body.textContent;
+    expect(text).toMatch(/needs an account and a subscription \(USD 10 a month\)/);
+    expect(text).toContain("The world behind this is the Imperial Sector");
   });
 });
