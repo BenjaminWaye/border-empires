@@ -45,6 +45,8 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
   const now = deps.now ?? Date.now;
   // Given when Space View opened the map: its Court and Planets.
   let court: SectorMapCourt | undefined;
+  // What to show when the map cannot: "My sectors", unless the opener says otherwise.
+  let unavailable: (() => void) | undefined;
 
   // Told when the map closes, whichever way (Space View re-arms its zoom out on it).
   let onClosed: (() => void) | undefined;
@@ -116,7 +118,7 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     if (seq !== openSeq) return;
     if (!sectorMapShown(loaded, true) && !court) {
       close();
-      deps.openHostedList();
+      (unavailable ?? deps.openHostedList)();
       return;
     }
     rows = loaded;
@@ -126,9 +128,10 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
   };
 
   return {
-    open: (onClose?: () => void, fromSpaceView?: SectorMapCourt): Promise<void> => {
+    open: (onClose?: () => void, fromSpaceView?: SectorMapCourt, onUnavailable?: () => void): Promise<void> => {
       onClosed = onClose;
       court = fromSpaceView;
+      unavailable = onUnavailable;
       return open();
     },
     close,
@@ -139,10 +142,10 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
 /** Makes the Sector Map openable from Space View (client-sector-map-entry.ts). Web with hosted sectors only. */
 export const mountSectorMapOverlay = (deps: SectorMapOverlayDeps): void => {
   const overlay = createSectorMapOverlay(deps);
-  registerSectorMapOpener((onClose, court) => {
+  registerSectorMapOpener((onClose, court, onUnavailable) => {
     // Not over "My sectors" either: the map falls back to it, and a scroll over it must not loop back here.
     if (overlay.isOpen() || document.querySelector("[data-hosted-sectors-close]")) return;
-    void overlay.open(onClose, court);
+    void overlay.open(onClose, court, onUnavailable);
   }, () => overlay.close());
   // Captured first, so Escape closes only the map, not a Space View panel under it.
   window.addEventListener("keydown", (event) => {

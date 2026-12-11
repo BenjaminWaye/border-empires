@@ -7,7 +7,7 @@ import { Capacitor } from "@capacitor/core";
 import { onAuthStateChanged, type Auth } from "firebase/auth";
 import { createHostingApi } from "../client-hosted-sectors/client-hosted-sectors-api.js";
 import { hostedSectorsEnabled, safeSessionStorage } from "../client-hosted-sectors/client-hosted-sector-session.js";
-import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-panel.js";
+import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-mount.js";
 import { createShopApi } from "../client-cosmetic-shop/client-cosmetic-shop-api.js";
 import { mountCosmeticShopPanel, webShopEnabled } from "../client-cosmetic-shop/client-cosmetic-shop-panel.js";
 import { mountSectorMapOverlay } from "../client-sector-map/client-sector-map-overlay.js";

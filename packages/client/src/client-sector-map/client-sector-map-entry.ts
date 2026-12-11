@@ -10,7 +10,7 @@
 // sectors on; elsewhere opening does nothing.
 import type { SectorMapCourt } from "./client-sector-map-court.js";
 
-type SectorMapOpener = (onClose?: () => void, court?: SectorMapCourt) => void;
+type SectorMapOpener = (onClose?: () => void, court?: SectorMapCourt, onUnavailable?: () => void) => void;
 let opener: SectorMapOpener | undefined;
 let closer: (() => void) | undefined;
 
@@ -29,10 +29,11 @@ export const sectorMapAvailable = (): boolean => opener !== undefined;
 
 /**
  * Opens the Sector Map if this build has one (false when it does not); `onClose` runs when it closes. `court`
- * (Space View) draws the Court and the Planets on it.
+ * (Space View) draws the Court and the Planets on it. `onUnavailable` runs instead of opening "My sectors" when
+ * the map cannot show (this page's sector did not load).
  */
-export const openSectorMap = (onClose?: () => void, court?: SectorMapCourt): boolean => {
+export const openSectorMap = (onClose?: () => void, court?: SectorMapCourt, onUnavailable?: () => void): boolean => {
   if (!opener) return false;
-  opener(onClose, court);
+  opener(onClose, court, onUnavailable);
   return true;
 };

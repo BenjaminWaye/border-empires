@@ -2,14 +2,16 @@
 // month to host a sector and to play in hosted ones. Subscribing and managing happen on Stripe's pages; this
 // client never sees card details.
 import type { HostingApi, HostingSubscriptionStatus } from "./client-hosted-sectors-api.js";
-import { CHECKOUT_CONSENT, consentBoxesHtml, isAllowedCheckoutUrl } from "./client-hosted-sector-order.js";
+import { CHECKOUT_CONSENT, consentBoxesHtml, isAllowedCheckoutUrl, SUBSCRIPTION_PRICE_LABEL } from "./client-hosted-sector-order.js";
+
+export { SUBSCRIPTION_PRICE_LABEL };
 import type { StorageLike } from "./client-hosted-sector-session.js";
 
-export const SUBSCRIPTION_PRICE_LABEL = "USD 10 a month";
 /** The consent boxes' scope in the panel (consentBoxesHtml). */
 export const SUBSCRIPTION_CONSENT_SCOPE = "subscription";
 /** An invite link opened without a subscription, kept so it can be accepted on the way back from Stripe. */
 const PENDING_INVITE_KEY = "be-hosted-pending-invite";
+const PENDING_HOST_KEY = "be-hosted-pending-host";
 
 const dateLabel = (at: number): string => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
@@ -69,6 +71,28 @@ export const takePendingInvite = (storage: SessionStore): string | undefined => 
     const code = storage?.getItem(PENDING_INVITE_KEY) ?? undefined;
     storage?.removeItem(PENDING_INVITE_KEY);
     return code || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Hosting begun before subscribing (owner, 2026-12-11: after Stripe the player was left in the Imperial Sector
+ * with a list, and the star they picked was lost). Kept for the way back: `starIndex` is the star picked on the
+ * Sector Map, absent when the hosting service is to pick one.
+ */
+export const rememberPendingHost = (storage: SessionStore, starIndex?: number): void => {
+  try { storage?.setItem(PENDING_HOST_KEY, starIndex === undefined ? "any" : String(starIndex)); } catch { /* storage blocked: the player presses Host again */ }
+};
+
+/** The hosting to resume after subscribing, taken off storage so it is resumed once. */
+export const takePendingHost = (storage: SessionStore): { starIndex?: number } | undefined => {
+  try {
+    const value = storage?.getItem(PENDING_HOST_KEY) ?? undefined;
+    storage?.removeItem(PENDING_HOST_KEY);
+    if (!value) return undefined;
+    const star = Number(value);
+    return value !== "any" && Number.isInteger(star) && star >= 0 ? { starIndex: star } : {};
   } catch {
     return undefined;
   }
