@@ -18,7 +18,7 @@ describe("decree cards (galaxy view)", () => {
   it("always offers Hold Court, plus a wager and a grievance on the leader", () => {
     const cards = decreeCards(dukeStatus({ politics: politics() }), NOW);
     expect(cards.map((c) => c.id)).toEqual(["declare:kel", "wager", "hold"]);
-    expect(cards.find((c) => c.id === "hold")).toMatchObject({ gain: "1 Influence", cost: "Nothing", disabledReason: null });
+    expect(cards.find((c) => c.id === "hold")).toMatchObject({ gain: "1 Influence", cost: "No cost", disabledReason: null });
     expect(cards.find((c) => c.id === "wager")).toMatchObject({ cost: "10 Influence", gain: "2 Domain" });
   });
   it("says when the next decree comes once today's is used, on every decree card", () => {
@@ -41,7 +41,7 @@ describe("decree cards (galaxy view)", () => {
 describe("order cards (a system's view)", () => {
   it("puts Defend first when craft are coming and nothing guards the system", () => {
     const cards = orderCards(dukeStatus(), "s1", NOW);
-    expect(cards[0]).toMatchObject({ id: "fighter", title: "Defend Aurelia", urgent: true, badge: "2d", cost: "8h" });
+    expect(cards[0]).toMatchObject({ id: "fighter", title: "Defend Aurelia", urgent: true, badge: "8h", gain: "Stops the raid in 2d", cost: "No cost" });
   });
   it("offers Fortify (+15 now) when Stability is down, and raids on scouted rivals once a Fighter is home", () => {
     const status = dukeStatus({
@@ -93,6 +93,6 @@ describe("bases (§31)", () => {
     expect(ids).toContain("develop:0");
     expect(ids).toContain("base:2");
     expect(ids).not.toContain("develop:2");
-    expect(orderCards(status, "s1", NOW).find((c) => c.id === "base:2")).toMatchObject({ title: "Base on the belt", gain: "Unlocks Mining Station", cost: "8h", action: { kind: "BUILD", body: { kind: "BASE", bodyIndex: 2 } } });
+    expect(orderCards(status, "s1", NOW).find((c) => c.id === "base:2")).toMatchObject({ title: "Base on the belt", gain: "Unlocks Mining Station", cost: "No cost", badge: "8h", action: { kind: "BUILD", body: { kind: "BASE", bodyIndex: 2 } } });
   });
 });

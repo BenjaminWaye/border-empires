@@ -4,6 +4,7 @@ import type { DukeApi } from "../client-duke-panel/client-duke-api.js";
 import { H, NOW, dukeStatus, dukeSystem } from "../client-duke-panel/client-duke-fixtures.js";
 import type { DukeStatus } from "../client-duke-panel/client-duke-types.js";
 import { mountSpaceCards } from "./space-cards.js";
+import { spaceCardsStyle } from "./space-cards-style.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -181,3 +182,53 @@ describe("a spent hand steps aside (player report 2026-12-11)", () => {
     expect(screen.querySelector(".sc-turn")?.textContent).toContain("next order in 3h");
   });
 });
+
+describe("UI review fixes (2026-12-11)", () => {
+  const two = dukeStatus({ systems: [dukeSystem(), dukeSystem({ seasonId: "s2", label: "Vesk", incursionArrivesAt: null })] });
+
+  it("names Domain on the race bar", () => {
+    const { screen } = setup(two, two);
+    expect(screen.querySelector(".sc-race-text b")?.textContent).toMatch(/^Domain \d+ · rank #\d+$/);
+  });
+
+  it("draws no minus on a card that spends nothing, and keeps build time out of the cost line", () => {
+    const { screen, cards } = setup(two, two);
+    expect(screen.querySelector("[data-sc-card='hold'] .sc-cost")?.textContent).toBe("No cost");
+    cards.showSystem("s1");
+    for (const cost of Array.from(screen.querySelectorAll(".sc-cost"))) expect(cost.textContent).not.toMatch(/^−?\d+[hd]$/);
+    expect(screen.querySelector("[data-sc-card='fighter'] .sc-badge")?.textContent).toBe("8h");
+  });
+
+  it("labels each system's stability", () => {
+    const { screen, cards } = setup(two, two);
+    cards.showSystem("s1");
+    expect(screen.querySelector("[data-sc-system='s1'] .sc-num")?.getAttribute("aria-label")).toBe("Stability 80");
+    expect(screen.querySelector("[data-sc-system='s1'] .sc-num-label")?.textContent).toBe("Stab.");
+  });
+
+  it("with the decree spent, points at the next system with an order ready and goes there", () => {
+    const spent = { ...two, decree: { ready: false, readyAt: NOW + 24 * H } };
+    const { screen, press, focusSystem } = setup(spent, spent);
+    expect(screen.querySelector(".sc-next")?.textContent).toBe("2 systems have an order ready ›");
+    press(".sc-next");
+    expect(focusSystem).toHaveBeenCalledWith("s1");
+    expect(screen.querySelector("[data-sc-card='fighter']")).not.toBeNull();
+  });
+
+  it("says nothing more once every order is spent too", () => {
+    const allSpent = dukeStatus({ decree: { ready: false, readyAt: NOW + 24 * H }, systems: [dukeSystem({ order: { ready: false, readyAt: NOW + H } })] });
+    const { screen } = setup(allSpent, allSpent);
+    expect(screen.querySelector(".sc-next")).toBeNull();
+  });
+
+  it("dims a disabled card's contents, never the card itself, so the galaxy cannot glow through it", () => {
+    expect(spaceCardsStyle).not.toMatch(/\.sc-off\s*\{[^}]*opacity/);
+    expect(spaceCardsStyle).toMatch(/\.sc-off \.sc-title[^{]*\{[^}]*opacity/);
+  });
+
+  it("gives Decline a full 44px tap target and moves the home button off the hand on phones", () => {
+    expect(spaceCardsStyle).toMatch(/\.sc-alt \{ min-height: 44px;/);
+    expect(spaceCardsStyle).toMatch(/\.sv-cards-on:not\(\[hidden\]\)\) > \.sv-launcher \{ top:[^}]*bottom: auto;/);
+  });
+});
+

@@ -24,8 +24,9 @@ export type SpaceCard = {
   icon: CardIcon;
   title: string;
   gain: string;
+  // What playing it spends, or NO_COST. Only a real spend is drawn with a minus.
   cost: string;
-  // A short badge: how soon a threat lands, or how long the build takes.
+  // A short badge: how long the build takes, or "Instant".
   badge: string | null;
   urgent: boolean;
   // Free cards (answering an offer) do not spend the day's order or decree.
@@ -39,6 +40,9 @@ export type SpaceCard = {
 };
 
 const MAX_HAND = 5;
+// The cost line for a card that spends nothing but the day's decree or order. Time is never a cost:
+// "− 8h" read as losing eight hours (UI review 2026-12-11), so build time is always the badge.
+export const NO_COST = "No cost";
 const hours = (ms: number): string => `${Math.max(1, Math.round(ms / 3_600_000))}h`;
 
 const card = (c: Partial<SpaceCard> & Pick<SpaceCard, "id" | "icon" | "title" | "gain" | "cost" | "verb" | "action">): SpaceCard => ({
@@ -75,7 +79,7 @@ export const decreeCards = (status: DukeStatus, now: number): SpaceCard[] => {
   }
   const target = politics?.rivals.find((r) => r.revoked) ?? politics?.rivals[0];
   if (politics && target && !politics.grievance) {
-    const cost = target.grievanceCost === 0 ? "Free" : `${target.grievanceCost} Influence`;
+    const cost = target.grievanceCost === 0 ? NO_COST : `${target.grievanceCost} Influence`;
     cards.push(card({ id: `declare:${target.seasonId}`, icon: "flag", title: `Grievance: ${target.label}`, gain: `${target.revoked ? 6 : 3} Domain / hit`, cost, verb: "Declare", action: { kind: "DECLARE", targetSeasonId: target.seasonId }, disabledReason: notReady ?? (status.influence < target.grievanceCost ? "Not enough Influence" : null) }));
   }
   const wager = Math.min(10, Math.floor(status.influence / 5) * 5);
@@ -89,7 +93,7 @@ export const decreeCards = (status: DukeStatus, now: number): SpaceCard[] => {
     action: { kind: "WAGER", influence: Math.max(status.court.minWager, wager) },
     disabledReason: notReady ?? (!status.court.canMoveAgainstCourt ? "Locked by the Court" : status.influence < status.court.minWager ? `Needs ${status.court.minWager} Influence` : null)
   }));
-  cards.push(card({ id: "hold", icon: "court", title: "Hold Court", gain: "1 Influence", cost: "Nothing", verb: "Hold", action: { kind: "HOLD_COURT" }, disabledReason: notReady }));
+  cards.push(card({ id: "hold", icon: "court", title: "Hold Court", gain: "1 Influence", cost: NO_COST, verb: "Hold", action: { kind: "HOLD_COURT" }, disabledReason: notReady }));
   return withReactions(cards, reactionCards(status, now));
 };
 
@@ -111,7 +115,8 @@ const developCards = (s: DukeSystemView, notReady: string | null): SpaceCard[] =
           icon: "flag",
           title: `Base on the ${BODY_LABEL[b.kind]}`,
           gain: `Unlocks ${b.option!.label}`,
-          cost: hours(b.baseOption.durationMs),
+          cost: NO_COST,
+          badge: hours(b.baseOption.durationMs),
           verb: "Establish",
           action: { kind: "BUILD", seasonId: s.seasonId, body: { kind: "BASE", bodyIndex: b.index } },
           disabledReason: notReady ?? (b.baseOption.blockedBy ? blocked(b.baseOption.blockedBy) : null)
@@ -122,7 +127,7 @@ const developCards = (s: DukeSystemView, notReady: string | null): SpaceCard[] =
         icon: "planet",
         title: b.option!.label,
         gain: (b.option!.summary.split(":")[0] ?? b.option!.summary).replace(/^\+/, ""),
-        cost: s.freeDevelopmentUsed ? "1 Influence / Cycle" : "Free",
+        cost: s.freeDevelopmentUsed ? "1 Influence / Cycle" : NO_COST,
         badge: hours(b.option!.durationMs),
         verb: "Build",
         action: { kind: "BUILD", seasonId: s.seasonId, body: { kind: "DEVELOP", bodyIndex: b.index } },
@@ -142,10 +147,10 @@ export const orderCards = (status: DukeStatus, seasonId: string, now: number): S
   const threat = s.incursionArrivesAt !== null && !defended ? formatDuration(s.incursionArrivesAt - now) : null;
   const fighter = s.options.find((o) => o.kind === "FIGHTER")!;
   const cards: SpaceCard[] = [
-    card({ id: "fighter", icon: "shield", title: threat ? `Defend ${s.label}` : "Build Fighter", gain: "Blocks raids", cost: hours(fighter.durationMs), badge: threat, urgent: threat !== null, verb: "Build", action: { kind: "BUILD", seasonId, body: { kind: "FIGHTER" } }, disabledReason: notReady ?? (fighter.blockedBy ? blocked(fighter.blockedBy) : null) })
+    card({ id: "fighter", icon: "shield", title: threat ? `Defend ${s.label}` : "Build Fighter", gain: threat ? `Stops the raid in ${threat}` : "Blocks raids", cost: NO_COST, badge: hours(fighter.durationMs), urgent: threat !== null, verb: "Build", action: { kind: "BUILD", seasonId, body: { kind: "FIGHTER" } }, disabledReason: notReady ?? (fighter.blockedBy ? blocked(fighter.blockedBy) : null) })
   ];
   if (s.stability < 100) {
-    cards.push(card({ id: "fortify", icon: "wall", title: "Fortify", gain: `${s.fortify.stability} Stability`, cost: "Now", urgent: s.hitsRemaining <= 2, verb: "Fortify", action: { kind: "BUILD", seasonId, body: { kind: "FORTIFY" } }, disabledReason: notReady }));
+    cards.push(card({ id: "fortify", icon: "wall", title: "Fortify", gain: `${s.fortify.stability} Stability`, cost: NO_COST, badge: "Instant", urgent: s.hitsRemaining <= 2, verb: "Fortify", action: { kind: "BUILD", seasonId, body: { kind: "FORTIFY" } }, disabledReason: notReady }));
   }
   const intel = new Map(status.intel.map((i) => [i.seasonId, i]));
   const rivals = status.politics?.rivals ?? [];
@@ -161,10 +166,10 @@ export const orderCards = (status: DukeStatus, seasonId: string, now: number): S
     if (unseen) cards.push(card({ id: `probe:${unseen.seasonId}`, icon: "eye", title: `Scout ${unseen.label}`, gain: "See their defence", cost: "1 Probe", verb: "Launch", action: { kind: "LAUNCH", seasonId, order: "PROBE", targetSeasonId: unseen.seasonId }, disabledReason: notReady }));
   }
   const refit = s.options.find((o) => o.kind === "REFIT")!;
-  if (refit.blockedBy === null) cards.push(card({ id: "refit", icon: "wrench", title: "Refit", gain: "Fighters to 100%", cost: hours(refit.durationMs), verb: "Refit", action: { kind: "BUILD", seasonId, body: { kind: "REFIT" } }, disabledReason: notReady }));
+  if (refit.blockedBy === null) cards.push(card({ id: "refit", icon: "wrench", title: "Refit", gain: "Fighters to 100%", cost: NO_COST, badge: hours(refit.durationMs), verb: "Refit", action: { kind: "BUILD", seasonId, body: { kind: "REFIT" } }, disabledReason: notReady }));
   cards.push(...developCards(s, notReady));
   const probe = s.options.find((o) => o.kind === "PROBE")!;
-  cards.push(card({ id: "probe-build", icon: "probe", title: "Build Probe", gain: "Scout a rival", cost: hours(probe.durationMs), verb: "Build", action: { kind: "BUILD", seasonId, body: { kind: "PROBE" } }, disabledReason: notReady ?? (probe.blockedBy ? blocked(probe.blockedBy) : null) }));
+  cards.push(card({ id: "probe-build", icon: "probe", title: "Build Probe", gain: "Scout a rival", cost: NO_COST, badge: hours(probe.durationMs), verb: "Build", action: { kind: "BUILD", seasonId, body: { kind: "PROBE" } }, disabledReason: notReady ?? (probe.blockedBy ? blocked(probe.blockedBy) : null) }));
   const playable = [...cards].sort((a, b) => Number(b.urgent) - Number(a.urgent) || Number(a.disabledReason !== null) - Number(b.disabledReason !== null));
   // Only this system's orders here: the Court's offer and Writs are empire
   // matters and stay in the galaxy view's hand.

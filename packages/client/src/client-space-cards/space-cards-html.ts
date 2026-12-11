@@ -4,7 +4,7 @@
 import { escapeHtml } from "../client-duke-panel/client-duke-escape.js";
 import { formatDuration } from "../client-duke-panel/client-duke-format.js";
 import type { DukeStatus } from "../client-duke-panel/client-duke-types.js";
-import type { CardIcon, SpaceCard, SpaceStop } from "./space-cards-model.js";
+import { NO_COST, nextStop, type CardIcon, type SpaceCard, type SpaceStop } from "./space-cards-model.js";
 import { smokeReason } from "../client-space-view/client-space-view-markers.js";
 
 const ICON_PATHS: Record<CardIcon, string> = {
@@ -32,7 +32,7 @@ const cardHtml = (c: SpaceCard): string => {
     <h3 class="sc-title">${escapeHtml(c.title)}</h3>
     <div class="sc-chips">
       <span class="sc-gain"><b>+</b>${escapeHtml(c.gain)}</span>
-      <span class="sc-cost"><b>−</b>${escapeHtml(c.cost)}</span>
+      ${c.cost === NO_COST ? `<span class="sc-cost sc-cost-none">${NO_COST}</span>` : `<span class="sc-cost"><b>−</b>${escapeHtml(c.cost)}</span>`}
     </div>
     <button type="button" class="sc-play" data-sc-play="${escapeHtml(c.id)}"${off ? ` disabled title="${escapeHtml(c.disabledReason!)}"` : ""}>${escapeHtml(off ? c.disabledReason! : c.verb)}</button>
     ${c.alt ? `<button type="button" class="sc-alt" data-sc-alt="${escapeHtml(c.id)}">${escapeHtml(c.alt.verb)}</button>` : ""}
@@ -43,10 +43,11 @@ const raceHtml = (status: DukeStatus): string => {
   const rivals = status.politics?.rivals ?? [];
   const leader = Math.max(status.meters.domainWeight, ...rivals.map((r) => r.weight));
   const mine = leader > 0 ? Math.round((status.meters.domainWeight / leader) * 100) : 100;
+  // Named, so "+2 Domain" on a card has something to point at (UI review 2026-12-11).
   const leaderText = status.meters.rank === 1 ? "You lead" : `Leader ${Math.round(leader)}`;
   return `<div class="sc-race" title="Domain Weight: the strongest Duke when the Court falls becomes Emperor">
     <div class="sc-race-bar"><span style="width:${mine}%"></span></div>
-    <div class="sc-race-text"><b>You ${Math.round(status.meters.domainWeight)} · #${status.meters.rank}</b><span>${leaderText}</span></div>
+    <div class="sc-race-text"><b>Domain ${Math.round(status.meters.domainWeight)} · rank #${status.meters.rank}</b><span>${leaderText}</span></div>
   </div>`;
 };
 
@@ -68,7 +69,7 @@ const systemsHtml = (status: DukeStatus, stop: SpaceStop): string => {
       const tone = s.stability >= 80 ? "ok" : s.stability >= 40 ? "warn" : "bad";
       return `<button type="button" class="sc-sys${on ? " sc-sys-on" : ""}" data-sc-system="${escapeHtml(s.seasonId)}" aria-pressed="${on}">
         ${s.order.ready ? `<span class="sc-dot" title="Order ready"></span>` : ""}${escapeHtml(s.label)}
-        <span class="sc-stab sc-stab-${tone}"><span style="width:${s.stability}%"></span></span><span class="sc-num">${s.stability}</span>
+        <span class="sc-stab sc-stab-${tone}"><span style="width:${s.stability}%"></span></span><span class="sc-num" aria-label="Stability ${s.stability}"><span class="sc-num-label" aria-hidden="true">Stab.</span>${s.stability}</span>
       </button>`;
     })
     .join("");
@@ -91,6 +92,15 @@ const bodiesHtml = (status: DukeStatus, seasonId: string): string => {
     .join("");
   // Smoking only while the hit is recent (the server's public 24h window).
   return `<div class="sc-bodies" aria-label="Bodies in this system">${chips}</div>`;
+};
+
+// With nothing left to play here, point at the next system that still has an order ready.
+const nextReadyHtml = (status: DukeStatus, stop: SpaceStop): string => {
+  const next = nextStop(status, stop);
+  if (next.mode !== "system") return "";
+  const ready = status.systems.filter((s) => s.order.ready && !(stop.mode === "system" && s.seasonId === stop.seasonId)).length;
+  const label = ready === 1 ? `${status.systems.find((s) => s.seasonId === next.seasonId)?.label ?? "A system"} has an order ready` : `${ready} systems have an order ready`;
+  return `<button type="button" class="sc-next" data-sc-system="${escapeHtml(next.seasonId)}">${escapeHtml(label)} ›</button>`;
 };
 
 // The one line above the hand: whose turn it is, or when the next one comes.
@@ -116,5 +126,5 @@ export const spaceCardsHtml = (status: DukeStatus, stop: SpaceStop, hand: Readon
      ${turnHtml(status, stop, now, confirmingCancel)}
      ${stop.mode === "system" && smokeReason(status, stop.seasonId, now) ? `<p class="sc-hit" role="status">${escapeHtml(smokeReason(status, stop.seasonId, now)!)}</p>` : ""}
      ${message ? `<p class="sc-message" role="status">${escapeHtml(message)}</p>` : ""}
-     ${handPlayable(hand) ? `<div class="sc-hand">${hand.map(cardHtml).join("")}</div>` : ""}
+     ${handPlayable(hand) ? `<div class="sc-hand">${hand.map(cardHtml).join("")}</div>` : nextReadyHtml(status, stop)}
    </section>`;

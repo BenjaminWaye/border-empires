@@ -13,6 +13,7 @@
 import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 import { isDiscoveryTipSeen, markDiscoveryTipSeen } from "../client-discovery-tips/client-discovery-tips-storage.js";
 import { sectorNumberLabel } from "../client-galaxy-view/galaxy-sector-label.js";
+import { trackScrollMore } from "./client-space-scroll-hint.js";
 
 export const SPACE_VIEW_WELCOME_TIP_ID = "SPACE_WELCOME_LETTER";
 
@@ -112,6 +113,10 @@ export const spaceViewWelcomeStyle = `
   .sv-welcome-signature{margin:20px 0 22px;text-align:right;color:#2a1a0d;font-size:22px;font-style:italic;font-family:"Segoe Script","Snell Roundhand","Brush Script MT",cursive;transform:rotate(-3deg)}
   .sv-welcome-cta{width:100%;border:0;border-radius:6px;background:linear-gradient(180deg,#e4be74,#b6863a 55%,#8a611f);color:#1a120b;font-weight:700;letter-spacing:.04em;padding:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.3);cursor:pointer}
   .sv-welcome-cta:hover{background:linear-gradient(180deg,#f0cd8c,#c99a46 55%,#9c7226)}
+  /* More letter below the fold: fade the parchment's bottom edge (client-space-scroll-hint.ts). */
+  .sv-welcome-frame.sv-scroll-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent)}
+  /* On phones the home button sits in the top-right corner: start the letter below it. */
+  @media (max-width:900px){.sv-welcome-backdrop{padding-top:calc(68px + env(safe-area-inset-top))}.sv-welcome-frame{max-height:calc(100% - 8px)}}
 `;
 
 export type SpaceViewWelcomeLetterDeps = {
@@ -136,6 +141,11 @@ export const mountSpaceViewWelcomeLetter = (deps: SpaceViewWelcomeLetterDeps): v
 
   const wrapper = document.createElement("div");
   deps.screen.appendChild(wrapper);
+  // Fade the parchment's bottom edge while the letter runs below the fold.
+  const trackFrame = (): void => {
+    const frame = wrapper.querySelector<HTMLElement>(".sv-welcome-frame");
+    if (frame) trackScrollMore(frame, "y");
+  };
 
   const dismiss = (): void => {
     markDiscoveryTipSeen(SPACE_VIEW_WELCOME_TIP_ID, deps.authEmail);
@@ -145,10 +155,12 @@ export const mountSpaceViewWelcomeLetter = (deps: SpaceViewWelcomeLetterDeps): v
   const showLetter = (planetName: string): void => {
     wrapper.innerHTML = spaceViewWelcomeLetterStepHtml(planetName, deps.sectorNumber);
     wrapper.querySelector("[data-space-view-welcome-dismiss]")?.addEventListener("click", dismiss);
+    trackFrame();
   };
 
   const showNaming = (): void => {
     wrapper.innerHTML = spaceViewWelcomeNamingStepHtml();
+    trackFrame();
     const form = wrapper.querySelector<HTMLFormElement>("[data-space-view-welcome-name-form]");
     const input = wrapper.querySelector<HTMLInputElement>("[data-space-view-welcome-name-input]");
     const errorEl = wrapper.querySelector<HTMLElement>("[data-space-view-welcome-error]");
