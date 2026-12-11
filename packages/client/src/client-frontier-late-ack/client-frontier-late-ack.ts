@@ -26,7 +26,7 @@ export interface LateFrontierAckHandlers {
    * can be re-adopted by rebindLateFrontierAck. matchesCurrentFrontierCommand with
    * requireActionInFlight rejects everything while actionCurrent is undefined,
    * though, so the ack used to be dropped before the rebind ran and the tile sat
-   * on "Expansion sync delayed".
+   * on "Expansion delayed".
    */
   matchesCurrentOrLateFrontierAck: (message: { commandId?: unknown; target?: unknown }) => boolean;
 }

@@ -1,11 +1,15 @@
 #!/usr/bin/env node
-// Turns one day of record.mjs captures into a 9:16 MP4 for TikTok, Reels and
-// Shorts, plus the text to post under it:
+// Turns one story day of record.mjs captures into a 9:16 MP4 for TikTok,
+// Reels and Shorts, plus the text to post under it. It tells the Sector's
+// daily update for that day, in the update's order:
 //
-//   1. timelapse of the wide frames (the borders moving open the clip),
-//   2. a zoomed-in push-in at each of the day's top battles, captioned with
-//      the activity feed's own headline,
-//   3. a closing card with where to play.
+//   1. timelapse of the wide frames, titled like the update ("Sector #007 ·
+//      Imperial Sector · Day 4"),
+//   2. for each place the update names, a push-in captioned with its
+//      headline, then that place's own timelapse of the day when the recorder
+//      filmed it as a front,
+//   3. the update's stories with no place to film, on one card,
+//   4. a closing card with the Sector's top 5 and where to play.
 //
 //   pnpm clips:build --day .local-data/marketing-clips/2026-12-06
 //
@@ -13,18 +17,22 @@
 // purpose: add a trending sound in the TikTok/Instagram editor when posting.
 // Needs ffmpeg on PATH (any build: captions are PNGs, not drawtext).
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
-import { battleCard, CARD, outroCard, spanLabel, timelapseCard } from "./caption-cards.mjs";
-import { parseJsonLines, postCaption, sampleFrames, timelapseTiming } from "./clip-plan.mjs";
+import { battleCard, CARD, headlinesCard, outroCard, spanLabel, timelapseCard } from "./caption-cards.mjs";
+import { sampleFrames, timelapseTiming } from "./clip-plan.mjs";
+import { readFronts, readStory, readStoryShots, readWideFrames } from "./day-folder.mjs";
+import { storyCaption, storySegments } from "./story-plan.mjs";
 import { concatList, joinArgs, listSeconds, pushInArgs, segmentArgs, segmentList } from "./ffmpeg-plan.mjs";
 
 const DEFAULTS = {
-  maxBattles: 3,
+  maxBattles: 4,
   timelapseSeconds: 12,
+  frontSeconds: 4,
+  headlinesSeconds: 3.5,
   // Push-in: one continuous zoom, stepSeconds per zoom step, crossfading between stills over fadeSeconds.
   stepSeconds: 0.35,
   fadeSeconds: 0.12,
@@ -37,7 +45,7 @@ const DEFAULTS = {
 const usage = () => console.log(`Usage: node scripts/marketing-clips/build-clip.mjs --day <dir> [options]
 
   --day <dir>              A day folder written by record.mjs (required)
-  --max-battles <n>        Battle push-ins to include (default ${DEFAULTS.maxBattles})
+  --max-battles <n>        Story places to include (default ${DEFAULTS.maxBattles})
   --timelapse-seconds <n>  Target timelapse length (default ${DEFAULTS.timelapseSeconds})
   --play-url <url>         Shown on the closing card and in the caption (default ${DEFAULTS.playUrl})
 `);
@@ -65,38 +73,6 @@ const parseArgs = (argv) => {
   return options;
 };
 
-// Paths are resolved here as well as by the recorder: ffmpeg's concat lists
-// read relative paths against the list's own folder, and a recording made
-// with a relative --out before the recorder resolved it would break.
-const readWideFrames = (dayDir) => {
-  const file = join(dayDir, "wide.jsonl");
-  if (!existsSync(file)) return [];
-  return parseJsonLines(readFileSync(file, "utf8"))
-    .filter((frame) => typeof frame?.file === "string" && Number.isFinite(frame.at))
-    .map((frame) => ({ ...frame, file: resolve(frame.file) }))
-    .filter((frame) => existsSync(frame.file))
-    .sort((a, b) => a.at - b.at);
-};
-
-/** A shot record, or undefined when a crash left it half-written (that battle is dropped, not the day). */
-const readShot = (file) => {
-  try {
-    const shot = JSON.parse(readFileSync(file, "utf8"));
-    return shot?.event && Array.isArray(shot.files) ? { ...shot, files: shot.files.map((frame) => resolve(frame)) } : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-const readShots = (dayDir) => {
-  const shotsDir = join(dayDir, "shots");
-  if (!existsSync(shotsDir)) return [];
-  return readdirSync(shotsDir)
-    .map((id) => readShot(join(shotsDir, id, "shot.json")))
-    .filter((shot) => shot && shot.files.length >= 2 && shot.files.every((frame) => existsSync(frame)))
-    .sort((a, b) => b.event.significance - a.event.significance);
-};
-
 const dateLabel = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 const launchBrowser = () =>
@@ -104,14 +80,24 @@ const launchBrowser = () =>
 
 const ffmpeg = (args) => execFileSync("ffmpeg", args, { stdio: ["ignore", "inherit", "inherit"] });
 
+/** A timelapse of `frames` about `targetSeconds` long, as still-list entries. */
+const timelapseEntries = (frames, targetSeconds) => {
+  const { frameSeconds } = timelapseTiming(frames.length, { targetSeconds });
+  return sampleFrames(frames, Math.max(2, Math.round(targetSeconds / frameSeconds))).map((frame) => ({ file: frame.file, seconds: frameSeconds }));
+};
+
 const main = async () => {
   const options = parseArgs(process.argv.slice(2));
   const day = basename(options.day);
   const buildDir = join(options.day, "build");
   mkdirSync(buildDir, { recursive: true });
   const wide = readWideFrames(options.day);
-  const shots = readShots(options.day).slice(0, options.maxBattles);
-  if (wide.length < 2 && shots.length === 0) throw new Error(`${options.day}: nothing to build (need 2+ wide frames or a battle shot)`);
+  // Without story.json the recorder never closed the day: the clip is the timelapse alone.
+  const story = readStory(options.day);
+  const shots = story ? readStoryShots(options.day).slice(0, options.maxBattles) : [];
+  const plan = storySegments({ stories: story?.dailyStory ?? [], shots, fronts: readFronts(options.day) });
+  if (wide.length < 2 && shots.length === 0) throw new Error(`${options.day}: nothing to build (need 2+ wide frames or a story shot)`);
+  const title = story?.title ?? dateLabel(day);
 
   const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: CARD.width, height: CARD.height }, deviceScaleFactor: CARD.scale });
@@ -130,28 +116,37 @@ const main = async () => {
     ffmpeg(segmentArgs({ listFile, overlayFile, seconds: listSeconds(entries), blend, out }));
     segments.push(out);
   };
+  const backdrop = wide.at(-1)?.file ?? shots.at(-1)?.files.at(-1);
 
   try {
     if (wide.length >= 2) {
-      const { frameSeconds } = timelapseTiming(wide.length, { targetSeconds: options.timelapseSeconds });
-      const frames = sampleFrames(wide, Math.max(2, Math.round(options.timelapseSeconds / frameSeconds)));
-      const card = await renderCard(
-        timelapseCard({ label: dateLabel(day), headline: spanLabel(wide[0].at, wide.at(-1).at) }),
-        "card-timelapse"
-      );
-      encode("01-timelapse", frames.map((frame) => ({ file: frame.file, seconds: frameSeconds })), card, { blend: true });
+      const card = await renderCard(timelapseCard({ label: title, headline: spanLabel(wide[0].at, wide.at(-1).at) }), "card-timelapse");
+      encode("01-timelapse", timelapseEntries(wide, options.timelapseSeconds), card, { blend: true });
     }
 
-    for (const [index, shot] of shots.entries()) {
-      const card = await renderCard(battleCard({ label: `${dateLabel(day)} · ${shot.event.x}, ${shot.event.y}`, headline: shot.event.headline, text: shot.event.text }), `card-battle-${index}`);
-      const out = join(buildDir, `02-battle-${index}.mp4`);
-      ffmpeg(pushInArgs({ files: shot.files, zooms: shot.zooms, stepSeconds: options.stepSeconds, holdSeconds: options.holdSeconds, fadeSeconds: options.fadeSeconds, overlayFile: card, out }));
-      segments.push(out);
+    for (const [index, segment] of plan.entries()) {
+      const name = `02-story-${String(index).padStart(2, "0")}`;
+      if (segment.type === "push") {
+        const { event } = segment.shot;
+        const card = await renderCard(battleCard({ label: `${dateLabel(day)} · ${event.x}, ${event.y}`, headline: event.headline, text: event.text }), `card-${name}`);
+        const out = join(buildDir, `${name}.mp4`);
+        ffmpeg(pushInArgs({ files: segment.shot.files, zooms: segment.shot.zooms, stepSeconds: options.stepSeconds, holdSeconds: options.holdSeconds, fadeSeconds: options.fadeSeconds, overlayFile: card, out }));
+        segments.push(out);
+      } else if (segment.type === "front") {
+        const { frames } = segment.front;
+        const card = await renderCard(timelapseCard({ label: segment.shot.event.headline, headline: `${spanLabel(frames[0].at, frames.at(-1).at)} here` }), `card-${name}`);
+        encode(name, timelapseEntries(frames, options.frontSeconds), card, { blend: true });
+      } else if (backdrop) {
+        const card = await renderCard(headlinesCard({ label: "Also today", stories: segment.stories }), `card-${name}`);
+        encode(name, [{ file: backdrop, seconds: options.headlinesSeconds }], card);
+      }
     }
 
-    const closing = wide.at(-1)?.file ?? shots.at(-1).files.at(-1);
-    const outro = await renderCard(outroCard({ title: options.title, cta: "Play free in your browser", url: options.playUrl.replace(/^https?:\/\//, "") }), "card-outro");
-    encode("03-outro", [{ file: closing, seconds: options.outroSeconds }], outro);
+    const outro = await renderCard(
+      outroCard({ title: options.title, cta: "Play free in your browser", url: options.playUrl.replace(/^https?:\/\//, ""), standingsLabel: story?.title, standings: story?.board?.standings ?? [] }),
+      "card-outro"
+    );
+    encode("03-outro", [{ file: backdrop, seconds: options.outroSeconds }], outro);
   } finally {
     await browser.close();
   }
@@ -163,14 +158,14 @@ const main = async () => {
   const clip = join(options.day, "clip.mp4");
   const partial = join(buildDir, "clip.partial.mp4");
   ffmpeg(joinArgs({ listFile, out: partial }));
-  const caption = postCaption(shots.map((shot) => shot.event), { day, playUrl: options.playUrl });
+  const caption = storyCaption({ title: story?.title, stories: story?.dailyStory ?? [], day, playUrl: options.playUrl });
   writeFileSync(join(options.day, "caption.txt"), `${caption}\n`);
   renameSync(partial, clip);
 
   const reveals = new Set(wide.map((frame) => frame.reveal));
   console.log(`clip: ${clip}`);
   console.log(`caption: ${join(options.day, "caption.txt")}`);
-  console.log(`${wide.length} wide frames, ${shots.length} battle shots${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
+  console.log(`${wide.length} wide frames, ${shots.length} story shots, ${plan.filter((entry) => entry.type === "front").length} front timelapses${story ? "" : " (the day was never closed: no story)"}${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

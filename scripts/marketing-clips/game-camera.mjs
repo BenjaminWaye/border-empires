@@ -118,7 +118,8 @@ export const startCamera = async (options, log = console.log) => {
       ...(Number.isFinite(zoom) ? { zoom } : {})
     });
     await page.waitForTimeout(settleMs);
-    await page.screenshot({ path: file, timeout: options.shotTimeoutMs });
+    // Front frames are JPEG: dozens a day per front, a tenth of a PNG's size.
+    await page.screenshot({ path: file, timeout: options.shotTimeoutMs, ...(file.endsWith(".jpg") ? { quality: 85 } : {}) });
   };
 
   try {

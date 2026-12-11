@@ -11,10 +11,12 @@
 // must be true of the data (no "heroic" defence that lost 400 tiles).
 import type {
   ActivityApiResponse,
-  DailyStoryEvent
+  DailyStoryEvent,
+  DailyStoryEventType
 } from "@border-empires/game-domain";
 
 import { buildFiercestAttacker, buildFiercestFighting, buildToughestTarget } from "./daily-story-combat.js";
+import { locateStory } from "./daily-story-location.js";
 import { FIXED_SIGNIFICANCE, normalizeSignificance, SIGNIFICANCE_SCALE } from "./daily-story-significance.js";
 import { formatCount, lossShareClause, pluralize, story, territoryShrinkShare } from "./daily-story-text.js";
 import { buildMilitaryBuildup } from "./daily-story-military.js";
@@ -186,25 +188,29 @@ const buildStrongestEmpire = (powerScore: DailyStoryInput["powerScore"]): DailyS
 
 // Collapses events that are really the same story told twice: once a player
 // pair has anchored a higher-ranked event (say, Open War between A and B),
-// a later, lower-ranked event about a subset of the same players and with no
-// place attached (Heaviest Defeat for A alone, Standing for A) adds nothing
+// a later, lower-ranked event about a subset of the same players that doesn't
+// name a place (Heaviest Defeat for A alone, Standing for A) adds nothing
 // a reader hasn't already been told, so it's dropped rather than padding the
 // digest with the same border conflict narrated four different ways.
 // Deliberately a SUBSET check, not an overlap check: an event introducing
 // even one new name (e.g. a three-way situation) still earns its place.
 //
-// A located event (x/y set -- Fiercest Fighting) is never
-// dropped by this even when its players are already fully covered: naming a
-// specific tile is itself new information about an already-known rivalry
-// (WHERE they're fighting, not just THAT they're fighting), not a repeat of
-// it. It still contributes its players to `covered` so a later, unlocated
-// event about the same pair is still correctly dropped.
+// An event whose TEXT names a tile (Fiercest Fighting) is never dropped by
+// this even when its players are already fully covered: naming a specific
+// tile is itself new information about an already-known rivalry (WHERE
+// they're fighting, not just THAT they're fighting), not a repeat of it. It
+// still contributes its players to `covered` so a later event about the same
+// pair is still correctly dropped. Keyed on type, not on x/y: other stories
+// now carry coordinates for the clip recorder (daily-story-location.ts)
+// without saying where, and that metadata must not change which are told.
+const PLACE_NAMED_TYPES: ReadonlySet<DailyStoryEventType> = new Set<DailyStoryEventType>(["FIERCEST_FIGHTING"]);
+
 const dedupeByPlayerSet = (events: readonly DailyStoryEvent[]): DailyStoryEvent[] => {
   const covered = new Set<string>();
   const kept: DailyStoryEvent[] = [];
   for (const event of events) {
-    const isLocated = typeof event.x === "number";
-    const alreadyTold = !isLocated && event.participantIds.length > 0 && event.participantIds.every((playerId) => covered.has(playerId));
+    const namesPlace = PLACE_NAMED_TYPES.has(event.type);
+    const alreadyTold = !namesPlace && event.participantIds.length > 0 && event.participantIds.every((playerId) => covered.has(playerId));
     if (!alreadyTold) kept.push(event);
     for (const player of event.participantIds) covered.add(player);
   }
@@ -214,10 +220,12 @@ const dedupeByPlayerSet = (events: readonly DailyStoryEvent[]): DailyStoryEvent[
 /** Builds the day's narrated highlights, ranked most-significant first. */
 export const buildDailyStory = (input: DailyStoryInput, nameFor: PlayerNameResolver): DailyStoryEvent[] => {
   const heaviestLoserId = input.biggestSwing24h && input.biggestSwing24h.tilesLost > 0 ? input.biggestSwing24h.playerId : undefined;
-  const toughestTarget = buildToughestTarget(input.toughestTarget24h, input.territoryMomentum, heaviestLoserId);
+  const hotspots = input.frontlineHotspots;
+  const toughestTarget = locateStory(buildToughestTarget(input.toughestTarget24h, input.territoryMomentum, heaviestLoserId), hotspots);
+  // Located before the fold, so a defeat folded into the war keeps the war's place.
   const warAndDefeat = mergeDefeatIntoWar(
-    buildOpenWar(input.wars),
-    buildBiggestDefeat(input.biggestSwing24h, input.territoryMomentum),
+    locateStory(buildOpenWar(input.wars), hotspots),
+    locateStory(buildBiggestDefeat(input.biggestSwing24h, input.territoryMomentum), hotspots),
     input.biggestSwing24h,
     input.wars,
     input.territoryMomentum
@@ -231,11 +239,11 @@ export const buildDailyStory = (input: DailyStoryInput, nameFor: PlayerNameResol
   const events = [
     ...warAndDefeat.events,
     buildFiercestFighting(input.frontlineHotspots),
-    buildFiercestAttacker(input.fiercestAttacker24h, input.territoryMomentum),
+    locateStory(buildFiercestAttacker(input.fiercestAttacker24h, input.territoryMomentum), hotspots),
     buildMilitaryBuildup(input.topMilitaryBuilder24h),
     siegeRepeatsDefeat ? undefined : toughestTarget,
     buildAllianceFormed(input.alliances, nameFor, input.now),
-    buildAllianceBroken(input.allianceBreaks, nameFor),
+    locateStory(buildAllianceBroken(input.allianceBreaks, nameFor), hotspots),
     buildFastestExpansion(input.territoryMomentum),
     buildEconomyBoom(input.growth),
     buildManpowerSurge(input.growth),
