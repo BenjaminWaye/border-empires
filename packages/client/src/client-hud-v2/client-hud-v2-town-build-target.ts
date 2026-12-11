@@ -1,7 +1,22 @@
 import { supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
+import { gateTileConstructionActions } from "../client-afc-recovery/client-afc-recovery-actions.js";
 import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
+
+/**
+ * The buildings `tile` offers now: the tile menu's Buildings tab (client-tile-menu-view.ts) without the rest of
+ * the menu. The full view also builds overview text (which scans every known tile), progress cards and a tile
+ * detail request, so building it for each plot of a ring made the phone plot pick lag before it opened.
+ * Falls back to the full view where the action flow does not expose the parts.
+ */
+export const tileBuildings = (deps: Pick<HudV2Deps, "state" | "actionFlow">, tile: Tile): TileActionDef[] => {
+  const { actionFlow: flow, state } = deps;
+  if (!flow.menuActionsForSingleTile || !flow.splitTileActionsIntoTabs) return flow.tileMenuViewForTile(tile).buildings;
+  // As the view: a tile with a build queued on it offers nothing more until that runs.
+  if (state.developmentQueue.some((entry) => entry.kind === "BUILD" && entry.tileKey === `${tile.x},${tile.y}`)) return [];
+  return flow.splitTileActionsIntoTabs(gateTileConstructionActions(flow.menuActionsForSingleTile(tile), state, tile)).buildings;
+};
 
 /** Every open plot in the town's support ring that can take `action` now, in the ring's row order (no ranking). */
 export const townPlotCandidates = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, action: TileActionDef["id"]): Tile[] => {
@@ -13,7 +28,7 @@ export const townPlotCandidates = (deps: Pick<HudV2Deps, "state" | "actionFlow">
     if (state.developmentQueue.some((entry) => entry.tileKey === `${tile.x},${tile.y}`)) return false;
     const assigned = assignedTownForSupportTile(state.tiles, tile, state.me);
     if (!assigned || assigned.x !== town.x || assigned.y !== town.y) return false;
-    return deps.actionFlow.tileMenuViewForTile(tile).buildings.some((candidate) => candidate.id === action && !candidate.disabled);
+    return tileBuildings(deps, tile).some((candidate) => candidate.id === action && !candidate.disabled);
   });
 };
 

@@ -15,7 +15,7 @@ import { structureTypeForTileAction } from "../client-tile-action-support/client
 import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
-import { townPlotCandidates } from "./client-hud-v2-town-build-target.js";
+import { tileBuildings, townPlotCandidates } from "./client-hud-v2-town-build-target.js";
 import { renderTownScreen, runTileActionOn, townScreenKeys } from "./client-hud-v2-town-runtime.js";
 
 export const TOWN_PLOT_PICK_HOST_ID = "v2t-pick";
@@ -34,10 +34,10 @@ const openTown = (deps: Pick<HudV2Deps, "state">): Tile | undefined => {
 };
 
 /** The town's buildable action `actionId` when it goes on one of the town's plots, else undefined. */
-const plotAction = (deps: Pick<HudV2Deps, "actionFlow">, town: Tile, actionId: string): TileActionDef | undefined => {
+const plotAction = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, actionId: string): TileActionDef | undefined => {
   const type = structureTypeForTileAction(actionId as TileActionDef["id"]);
   if (!type || !structureRequiresTownOrSupportTile(type)) return undefined;
-  return deps.actionFlow.tileMenuViewForTile(town).buildings.find((b) => b.id === actionId && !b.disabled);
+  return tileBuildings(deps, town).find((b) => b.id === actionId && !b.disabled);
 };
 
 export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileActionDef, "id" | "label" | "cost">): string => {

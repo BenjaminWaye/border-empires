@@ -103,6 +103,24 @@ describe("phone town plot pick", () => {
     expect(townPlotPlacement()?.candidates).not.toContain("6,6");
   });
 
+  // Regression (2026-12-11 playtest): pressing a building lagged before the pick showed, because finding the
+  // open plots built the whole tile menu view (overview text scanning every tile, progress cards, a tile detail
+  // request) for every plot in the ring, just to read its Buildings tab.
+  it("finds the open plots without building a tile menu view for each", () => {
+    const { deps, click, manufactory } = setup(true);
+    const viewed: string[] = [];
+    const fullView = deps.actionFlow.tileMenuViewForTile;
+    deps.actionFlow.tileMenuViewForTile = (tile) => { viewed.push(`${tile.x},${tile.y}`); return fullView(tile); };
+    deps.actionFlow.menuActionsForSingleTile = () => [manufactory];
+    deps.actionFlow.splitTileActionsIntoTabs = (actions) => ({ actions: [], buildings: actions, crystal: [] });
+    click(ROW);
+    expect(townPlotPlacement()?.candidates).toHaveLength(3);
+    expect(viewed.filter((key) => key !== "5,5")).toEqual([]);
+    // Moving the choice re-checks only the town's building, still without a view per plot.
+    expect(handleTownPlotPlacementTap(6, 6)).toBe(true);
+    expect(viewed.filter((key) => key !== "5,5")).toEqual([]);
+  });
+
   it("cancels back to the town screen with nothing built, by Cancel or Esc", () => {
     const { deps, sent, click } = setup(true);
     click(ROW);
