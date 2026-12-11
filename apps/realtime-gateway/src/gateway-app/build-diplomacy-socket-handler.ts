@@ -8,7 +8,7 @@ import { createAiEnvoyService, type AiEnvoyServiceDeps } from "../ai-envoy/ai-en
 // query, deal settlement, and the seeded-AI diplomacy responder, extracted out of gateway-app.ts (well over the repo's
 // 500-line file-size gate and may not grow further -- see AGENTS.md's
 // file-and-type-discipline rule).
-import { activeSupplyAgreementCount, type ClientMessage } from "@border-empires/shared";
+import { activeSupplyAgreementCount, nextSupplyAgreementEnd, type ClientMessage } from "@border-empires/shared";
 import type { CommandEnvelope, CurrentSeasonSummary, PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 import type { PlayerTradeHoldingsResult } from "../sim-client/sim-client-trade-holdings.js";
 import type { WebSocket } from "ws";
@@ -305,10 +305,12 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
 
   // Live snapshots only (an AI's is memoized): an offline human's is unknown and never fetched, so a
   // refused request can't make the gateway pay for a full simulation snapshot. The simulation still enforces the limit.
+  const supplyPlayer = async (id: string) => (deps.cachedSnapshotForPlayer(id) ?? (isAi(id) ? await fetchAiSnapshot(id) : undefined))?.player;
   const supplyAgreementCount = async (id: string): Promise<number | undefined> => {
-    const player = (deps.cachedSnapshotForPlayer(id) ?? (isAi(id) ? await fetchAiSnapshot(id) : undefined))?.player;
+    const player = await supplyPlayer(id);
     return player ? activeSupplyAgreementCount(player.resourceTradeAgreements, id, Date.now()) : undefined;
   };
+  const supplyAgreementFreesAt = async (id: string) => nextSupplyAgreementEnd((await supplyPlayer(id))?.resourceTradeAgreements, id, Date.now());
   const resourceTrades = createResourceTradeService({ social:socialState,settlement,now:()=>Date.now(),
     isAutoRespondingAi:id=>isAi(id)&&!deps.hasLiveSocket(id),
     aiHoldings:async id=>{const player=(await deps.ensureSubscribed(id)).player;return player?tradeHoldingsOf(player):undefined;},
@@ -338,6 +340,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
         requesterSnapshot: liveRequesterSnapshot,
         diplomacyContext,
         supplyAgreementCount,
+        supplyAgreementFreesAt,
         humanTradeState,
         returnableTowns: returnableTownsOf
       },

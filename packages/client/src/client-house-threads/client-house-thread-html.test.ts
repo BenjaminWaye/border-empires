@@ -12,6 +12,26 @@ import {
 
 const input = { me: "p1", otherName: "Linnea", nameOf: (id: string) => (id === "p2" ? "Linnea" : ""), nowMs: new Date(2026, 10, 29, 18, 0).getTime() };
 
+describe("house thread: no reply yet", () => {
+  const H = 3_600_000;
+  const msg = (id: number, from: string, hoursAgo: number) => ({ id, fromPlayerId: from, at: input.nowMs - hoursAgo * H, kind: "message" as const, text: "hi" });
+  // Playtest day 6: eleven letters to a liege over six days and the thread said nothing.
+  it("says how long your unanswered letters have waited", () => {
+    expect(houseThreadListHtml({ canMessage: true, entries: [msg(1, "p2", 30), msg(2, "p1", 16)] }, input)).toContain("No reply yet · sent 16h ago");
+    expect(houseThreadListHtml({ canMessage: true, entries: [msg(1, "p1", 80), msg(2, "p1", 60), msg(3, "p1", 50)] }, input)).toContain("No reply to your last 3 letters · 2d");
+  });
+  it("says nothing once they answered, or within the first hour", () => {
+    expect(houseThreadListHtml({ canMessage: true, entries: [msg(1, "p1", 16), msg(2, "p2", 2)] }, input)).not.toContain("data-v2-thread-awaiting");
+    expect(houseThreadListHtml({ canMessage: true, entries: [msg(1, "p1", 0.5)] }, input)).not.toContain("data-v2-thread-awaiting");
+  });
+  // Review: blocking hides their replies, and a truce offer after the letter moved the clock.
+  it("says nothing after you block them, and times the wait from your newest letter", () => {
+    expect(houseThreadListHtml({ canMessage: false, blockedByMe: true, entries: [msg(1, "p1", 16)] }, input)).not.toContain("data-v2-thread-awaiting");
+    const offer = { id: 2, fromPlayerId: "p1", at: input.nowMs - 0.2 * H, kind: "offer" as const, offer: "truce" as const };
+    expect(houseThreadListHtml({ canMessage: true, entries: [msg(1, "p1", 20), offer] }, input)).toContain("No reply yet · sent 20h ago");
+  });
+});
+
 describe("house thread markup", () => {
   // Regression (first-15 r4, pt-diplomat): the thread said "You offered a truce" and never that it was accepted.
   it("shows the answer to an offer", () => {

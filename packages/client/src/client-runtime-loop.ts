@@ -931,10 +931,10 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         if (currentKey) deps.dropQueuedTargetKeyIfAbsent(currentKey);
         showCaptureTimeoutAlert(
           state,
-          "Expansion sync delayed",
-          "No server acceptance arrived within 2 seconds. Refreshing nearby tiles while waiting for frontier sync. Use Report bug below if this keeps happening."
+          "Expansion delayed",
+          "No reply within 2 seconds. Refreshing nearby tiles. Use Report bug below if this keeps happening."
         );
-        deps.pushFeed("No server acceptance arrived within 2s; waiting for frontier sync instead of retrying the same tile.", "combat", "warn");
+        deps.pushFeed("No reply within 2s; waiting instead of retrying the same tile.", "combat", "warn");
         deps.requestViewRefresh(1, true);
         attackSyncLog("action-accept-timeout-refresh", {
           strategy: "wait-for-frontier-sync",
@@ -946,11 +946,11 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         if (currentKey) state.frontierLateAckUntilByTarget.set(currentKey, Date.now() + 12_000);
         showCaptureTimeoutAlert(
           state,
-          "Attack sync delayed",
-          "No server acceptance arrived within 2 seconds. Keeping the current attack active while waiting for the server result."
+          "Attack delayed",
+          "No reply within 2 seconds. Your attack continues while the result comes in."
         );
         deps.requestViewRefresh(1, true);
-        deps.pushFeed("No server acceptance within 2s; holding the current attack and waiting for the authoritative result.", "combat", "warn");
+        deps.pushFeed("No reply within 2s; your attack continues while the result comes in.", "combat", "warn");
         attackSyncLog("action-accept-timeout-refresh", {
           strategy: "wait-for-authoritative-result",
           currentKey,
@@ -973,9 +973,9 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         // otherwise sit forever, permanently blocking a re-queue with
         // "Build already queued".
         if (currentKey) { state.autoSettleTargets.delete(currentKey); state.autoBuildTargets.delete(currentKey); }
-        showCaptureTimeoutAlert(state, "Attack sync delayed", "No server acceptance arrived within 2 seconds. Refreshing nearby tiles to resync.");
+        showCaptureTimeoutAlert(state, "Attack delayed", "No reply within 2 seconds. Refreshing nearby tiles.");
         deps.requestViewRefresh(1, true);
-        deps.pushFeed("No server acceptance within 2s; skipping queued action.", "combat", "warn");
+        deps.pushFeed("No reply within 2s; skipping queued action.", "combat", "warn");
         if (currentKey) deps.dropQueuedTargetKeyIfAbsent(currentKey);
         attackSyncLog("action-accept-timeout-refresh", {
           strategy: "resync-without-retry",
@@ -1012,8 +1012,8 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       if (timedOutCurrentKey && !keepOptimisticExpand) deps.clearOptimisticTileState(timedOutCurrentKey, true);
       deps.pushFeed(
         keepOptimisticExpand
-          ? "Frontier result delayed; keeping optimistic tile while continuing queue."
-          : "Combat result delayed locally; continuing queue.",
+          ? "Expansion result delayed; showing the tile while the queue continues."
+          : "Combat result delayed; continuing queue.",
         "combat",
         "info"
       );
@@ -1028,7 +1028,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         // reconciled by a later frontier sync, so drop any queued
         // settle+build for this tile rather than leaving it orphaned.
         if (timedOutCurrentKey) { state.autoSettleTargets.delete(timedOutCurrentKey); state.autoBuildTargets.delete(timedOutCurrentKey); }
-        showCaptureTimeoutAlert(state, "Combat result delayed", "Refreshing nearby tiles because the server result did not arrive in time.");
+        showCaptureTimeoutAlert(state, "Combat result delayed", "The result is late. Refreshing nearby tiles.");
         deps.requestViewRefresh(1, true);
       }
       deps.reconcileActionQueue();

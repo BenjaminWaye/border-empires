@@ -21,6 +21,7 @@ import {
 } from "@border-empires/shared";
 
 import { serverClock } from "../client-server-clock/client-server-clock.js";
+import { socialRemainingLabel } from "../client-panel-html/client-panel-html.js";
 import { giftVerdict, suggestedGift } from "./client-diplomacy-gift-view.js";
 import { ownSupplyLimitReason } from "./client-supply-agreement-limit.js";
 import { allianceActionLabel, allianceOfferPhrase, type FealtyStanding } from "../client-fealty/client-fealty.js";
@@ -32,6 +33,8 @@ export type DiplomacyStanceReply = {
   truceLockout?: { until: number; reason: string };
   /** The target is at its supply agreement limit (known only for live or AI targets). */
   supplyAgreementsFull?: true;
+  /** With supplyAgreementsFull (AI targets only): when their soonest supply agreement ends, on the server's clock. */
+  supplyAgreementFreesAt?: number;
   /** Your towns taken from this target lately that you could hand back (client-diplomacy-town-return.ts). */
   returnableTowns?: ReturnableTown[];
   /** Their towns taken from you lately that you could ask back. */
@@ -231,7 +234,9 @@ export const tradeVerdict = (input: {
   if (shortfall) return { tone: "bad", text: shortfall, canSend: false, sendLabel };
   // Advisory only: the flag is from when the screen opened, and one of theirs may end before you send.
   if (hasSupply && reply?.supplyAgreementsFull) {
-    return { tone: "bad", text: `${supplyAgreementLimitMessage(targetName)} The offer will be refused unless one of theirs ends first.`, canSend: true, sendLabel };
+    const freesAt = reply.supplyAgreementFreesAt === undefined ? undefined : serverClock.toLocal(reply.supplyAgreementFreesAt);
+    const when = freesAt !== undefined && freesAt > Date.now() ? ` Their next one ends in ${socialRemainingLabel(freesAt, Date.now())}.` : " The offer will be refused unless one of theirs ends first.";
+    return { tone: "bad", text: `${supplyAgreementLimitMessage(targetName)}${when}`, canSend: true, sendLabel };
   }
   if (hasRecurringCoin(selection.terms)) {
     // An AI pledges or takes Coin per day only for a truce: say so before pointing at a slot that wouldn't help.
