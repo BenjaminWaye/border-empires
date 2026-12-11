@@ -229,3 +229,9 @@
 /* "Then the flag" (a Launch Attack raising a new flag): up to five orders wrap onto two rows on a phone. */
 .v2b-flag-orders .v2b-efforts { flex-wrap: wrap; }
 .v2b-flag-orders .v2b-effort { flex: 1 1 30%; }
+
+/* An unruly town's biota headline and its one-tap fix (client-hud-v2-town-biota-fix.ts). */
+.v2t-biota-alert { display: grid; gap: 8px; margin: 10px 0 4px; padding: 10px 12px; border: 1px solid var(--v2-amber); border-radius: 4px; background: rgba(214, 140, 60, 0.08); }
+.v2t-biota-alert-text { color: var(--v2-amber); font-size: 14px; line-height: 1.35; }
+.v2t-biota-fix { width: 100%; }
+.v2t-grow-wrap .v2t-biota-fix { flex-basis: 100%; }

@@ -23,6 +23,8 @@ const left = (biota?: { received: number; needed: number; manpowerTier: "TOWN" |
     ...(biota ? { biota: { tileKey: "4,4", ...biota } } : {}), biotaSteps
   }).left;
 const unruly = { received: 0, needed: 1, manpowerTier: "TOWN" as const };
+const capOf = (tier: "TOWN" | "CITY") => terrainAdjustedTownManpower(tier, undefined, false).cap;
+const missingCap = Math.round(capOf("CITY") - capOf("TOWN")).toLocaleString("en-US");
 const cap = (tier: "TOWN" | "CITY") => `+${Math.round(terrainAdjustedTownManpower(tier, undefined, false).cap).toLocaleString("en-US")}`;
 
 // Playtest 2026-11-17: an unruly City's town screen never mentioned biota and
@@ -60,9 +62,21 @@ describe("HUD v2 town screen luxury biota", () => {
     const html = left(unruly);
     expect(html).toContain("Unruly · luxury biota");
     expect(html).toContain("○ 0 of 1");
-    expect(html).toContain("Unruly · 0% of a City's biota need met");
+    expect(html).not.toContain("of the way");
+    expect(html).toContain(`Unruly · missing ${missingCap} cap`);
     expect(html).toContain(cap("TOWN"));
     expect(cap("TOWN")).not.toBe(cap("CITY"));
+  });
+
+  // Playtest 2026-12-11: "manpower and Coin 0% of the way from a Town's to a City's" said nothing; the fix was buried in the list.
+  it("says how much manpower and Coin an unruly town is missing, and leads with the fix as a primary button", () => {
+    const html = left(unruly, [{ kind: "taken", slots: 7 }, { kind: "vivarium", researched: true, lead: true, plots: "open" }, { kind: "capture", x: 625, y: 171 }]);
+    expect(html).toContain(`Missing ${missingCap} manpower cap and `);
+    expect(html).toMatch(/Unruly: missing [\d,]+ manpower cap and [\d,]+ Coin\/day until it has luxury biota/);
+    expect(html).toContain('class="v2s-btn v2s-btn-primary v2t-biota-fix" data-v2-biota-build="build_vivarium">Build Vivarium</button>');
+    expect(left(unruly, [{ kind: "vivarium", researched: false, lead: true }])).toContain('data-view-tech="census-records">Research Census Office</button>');
+    expect(left(unruly, [{ kind: "taken", slots: 1 }, { kind: "capture", x: 30, y: 12 }])).toContain('data-v2-town-goto="30,12">Capture biota at (30, 12)</button>');
+    expect(left(unruly, [{ kind: "search" }])).not.toContain("v2t-biota-fix");
   });
 
   it("shows a supplied town as full manpower", () => {
@@ -71,6 +85,7 @@ describe("HUD v2 town screen luxury biota", () => {
     expect(html).toContain(cap("CITY"));
     expect(html).not.toContain("Unruly");
     expect(html).not.toContain("No biota seen");
+    expect(html).not.toContain("v2t-biota-alert");
   });
 
   it("lists the next steps: the charter, where biota is, and what to build", () => {
@@ -93,6 +108,15 @@ describe("HUD v2 town screen luxury biota", () => {
     expect(screenClick(deps, link as Element)).toBe(true);
     expect(state.structureInfoKey).toBe("CULTIVATION_ESTATE");
     expect(rendered).toBe(1);
+  });
+
+  it("picks the Vivarium in the build list from the Build Vivarium button", () => {
+    document.body.innerHTML = `<div id="hud-v2-screen">${left(unruly, [{ kind: "vivarium", researched: true, lead: true }])}</div>`;
+    const deps = { state: createInitialState(), renderHud: () => undefined } as unknown as HudV2Deps;
+    screen.id = "town";
+    expect(screenClick(deps, document.querySelector("[data-v2-biota-build]") as Element)).toBe(true);
+    expect(screen.townBuildSelection).toBe("build_vivarium");
+    expect(screen.townCategory).toBe("town_support");
   });
 
   it("leaves biota out for a town that needs none", () => {

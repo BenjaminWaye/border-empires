@@ -1,7 +1,7 @@
 // The town screen's click handling, split out of client-hud-v2-screens.ts (which passes its closeScreen in,
 // so this file does not import it back).
 import { openTechDetailFromTileMenu } from "../client-tile-action-support/client-tech-locked-tile-action.js";
-import type { BuildingCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
+import { buildingActionCategory, type BuildingCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import type { TileActionDef } from "../client-types.js";
 import { focusCamera, screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { townPlotPickClick } from "./client-hud-v2-town-plot-pick.js";
@@ -30,6 +30,15 @@ export const townClick = (deps: HudV2Deps, target: Element, closeScreen: CloseSc
   if (build) {
     screen.townBuildSelection = build.dataset.v2BuildPick;
     renderTownScreen(deps);
+    return true;
+  }
+  // The biota fix's "Build Vivarium" (client-hud-v2-town-biota-fix.ts): open its tab, pick it, and bring its row into view.
+  const biotaBuild = target.closest<HTMLElement>("[data-v2-biota-build]")?.dataset.v2BiotaBuild;
+  if (biotaBuild) {
+    screen.townCategory = buildingActionCategory({ id: biotaBuild as TileActionDef["id"], label: "" });
+    screen.townBuildSelection = biotaBuild;
+    renderTownScreen(deps);
+    document.querySelector(`[data-v2-build-pick="${biotaBuild}"]`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
     return true;
   }
   // Biota next steps (client-hud-v2-town-biota.ts): a site's coordinates go to it on the map; the charter opens in the Manifest.

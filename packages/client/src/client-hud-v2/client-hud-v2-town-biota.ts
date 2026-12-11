@@ -4,14 +4,16 @@
 // (ManpowerBreakdown.biotaTowns, biota-town-output.ts). The screen shows how
 // many slots it gets; the manpower card uses the blended figures.
 
-import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, STRUCTURE_DISPLAY_NAMES, TECH_REQUIREMENTS_BY_STRUCTURE, VIVARIUM_BIOTA_SLOTS, biotaShareMet, type PopulationTier } from "@border-empires/shared";
-import { displayTownPopulationTierLabel } from "../client-town-growth/client-town-growth.js";
+import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, STRUCTURE_DISPLAY_NAMES, TECH_REQUIREMENTS_BY_STRUCTURE, VIVARIUM_BIOTA_SLOTS } from "@border-empires/shared";
+import { biotaAlertHtml, biotaLoss, biotaLossText, type BiotaTownContext } from "./client-hud-v2-town-biota-fix.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import type { BiotaStep, VivariumPlots } from "./client-hud-v2-town-biota-steps.js";
 
 export type TownBiota = {
   /** Set while the town is short: the manpower card's note. */
   unrulyNote?: string;
+  /** Set while the town is short: what it is missing and the one-tap fix, shown under the growth bar. */
+  alertHtml?: string;
   /** "Town bonuses" row; empty for a town that needs no biota. */
   rowHtml: string;
 };
@@ -61,16 +63,17 @@ const stepHtml = (step: BiotaStep): string => {
   }
 };
 
-export const townBiota = (tier: PopulationTier, status: BiotaTownStatus | undefined, steps: readonly BiotaStep[] = []): TownBiota => {
+/** `town`: the town's tier, terrain and Coin/day, to say how much manpower and Coin a shortfall costs. */
+export const townBiota = (town: Omit<BiotaTownContext, "supply">, status: BiotaTownStatus | undefined, steps: readonly BiotaStep[] = []): TownBiota => {
   if (!status || status.needed <= 0) return { rowHtml: "" };
   const short = status.received < status.needed;
   const local = status.local ? ` (${status.local} from Vivaria)` : "";
   const head = `${pips(status.received, status.needed)} ${status.received} of ${status.needed}${local}`;
-  const percent = Math.round(biotaShareMet(status) * 100);
-  const tierLabel = displayTownPopulationTierLabel(tier);
-  const detail = short ? `${head} · manpower and Coin ${percent}% of the way from a Town's to a ${tierLabel}'s` : `${head} · Full manpower and Coin`;
+  const loss = short ? biotaLoss({ ...town, supply: status }) : undefined;
+  const missing = loss ? biotaLossText(loss) : "";
+  const detail = short ? `${head} · Missing ${missing}` : `${head} · Full manpower and Coin`;
   const stepLines = short ? steps.map((step) => `<span class="v2t-built-mods">${stepHtml(step)}</span>`).join("") : "";
   const rowHtml = `<div class="v2t-built"><span><span class="v2t-built-name">${short ? "Unruly · luxury biota" : "Luxury biota"}</span><span class="v2t-built-mods"><span class="v2t-mod-${short ? "negative" : "positive"}">${esc(detail)}</span></span>${stepLines}</span></div>`;
-  if (!short) return { rowHtml };
-  return { unrulyNote: `Unruly · ${percent}% of a ${tierLabel}'s biota need met`, rowHtml };
+  if (!loss) return { rowHtml };
+  return { unrulyNote: `Unruly · missing ${Math.round(loss.manpowerCap).toLocaleString("en-US")} cap`, alertHtml: biotaAlertHtml(missing, steps), rowHtml };
 };
