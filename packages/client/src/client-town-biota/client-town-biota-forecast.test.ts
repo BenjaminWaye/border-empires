@@ -1,4 +1,4 @@
-// Playtest Run 6 (day 6): a City upgraded to Great City turned Unruly because it lacked luxury biota, and nothing
+// Playtest Run 6 (day 6): a City upgraded to Great City turned Unruly because it lacked sedative biota, and nothing
 // said so before the coin was paid. The upgrade offer now warns when the next tier would be short.
 import { describe, expect, it } from "vitest";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
@@ -41,7 +41,7 @@ describe("nextTierBiotaShortfall", () => {
   });
 
   it("words the warning tersely", () => {
-    expect(nextTierUnrulyWarning({ received: 2, needed: 3 })).toBe("Will be Unruly: needs luxury biota (2 of 3)");
+    expect(nextTierUnrulyWarning({ received: 2, needed: 3 })).toBe("Will be Unruly: needs sedative biota (2 of 3)");
     expect(nextTierUnrulyWarning(undefined)).toBeUndefined();
   });
 });
@@ -80,7 +80,7 @@ const upgradeFor = (biotaSites: number) => {
   return menuActionsForSingleTile(state, cityTile, deps as never).find((entry) => entry.id === "grow_city_to_great_city");
 };
 
-const WARNING = "Will be Unruly: needs luxury biota (2 of 3)";
+const WARNING = "Will be Unruly: needs sedative biota (2 of 3)";
 
 describe("Great City upgrade offer", () => {
   it("warns on the tile menu button when the Great City would be short of biota", () => {

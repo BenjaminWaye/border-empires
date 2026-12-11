@@ -26,7 +26,7 @@ export const STATUS_LABEL: Record<TownNameplateStatus, string> = {
   ungarrisoned: "Not garrisoned: no coin or growth",
   plots: "Plots to garrison",
   unfed: "Unfed",
-  unruly: "Unruly: short of luxury biota, giving a smaller town's manpower",
+  unruly: "Unruly: short of sedative biota, giving a smaller town's manpower",
   upgrade: "Upgrade ready",
   war: "Nearby war: growth paused",
   captured: "Recently captured: growth paused"

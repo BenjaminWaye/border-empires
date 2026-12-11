@@ -1,6 +1,6 @@
 # Frontier resource networks
 
-Status: partly superseded. Neural resin, conductive minerals and catalyst were cut on 2026-11-12 (`docs/territory-development-plan.md`, Phase 1); luxury biota and precursor salvage remain as described here.
+Status: partly superseded. Neural resin, conductive minerals and catalyst were cut on 2026-11-12 (`docs/territory-development-plan.md`, Phase 1); sedative biota and precursor salvage remain as described here.
 Owner: Border Empires game design / this task
 Last reviewed: 2026-10-27
 
@@ -28,7 +28,7 @@ rules; this document records implementation scope, rollout and visual decisions.
 | Neural resin | Resin Extractor | 40 / 40 | None | +12 Ancillaries at one depot per 4-hour cycle |
 | Conductive minerals | Implant Foundry | 50 / 50 | None | +6 each at up to two factories per batch (+12 total) |
 | Catalytic deposit | Catalyst Refinery | 50 / 50 | None | +1.5 Coin/day at one active supported Trade Nexus |
-| Luxury biota | Cultivation Estate | 33 / 33 | None | +1.5 Coin/day at one active supported Trade Nexus |
+| Sedative biota | Cultivation Estate | 33 / 33 | None | +1.5 Coin/day at one active supported Trade Nexus |
 | Precursor salvage | Reclamation Works | 60 / 60 | None | +1.5 Coin/day at one active supported Manufactory |
 
 Build times above are base times; existing build-speed effects apply. Build
@@ -112,7 +112,7 @@ are roughly 500–650 deposits per resource, depending on coastlines and habitat
 | Neural resin | Forested grassland groves | Other grassland |
 | Conductive minerals | Tundra and rocky grassland near hills/mountains | Other grassland |
 | Catalytic deposits | Inland sand | Exposed tundra |
-| Luxury biota | Tropical or wet grassland | Temperate grassland |
+| Sedative biota | Tropical or wet grassland | Temperate grassland |
 | Precursor salvage | Hills and mountain foothills | Any land biome |
 
 Placement exhausts preferred habitat before secondary habitat. Geographic
@@ -144,7 +144,7 @@ its own silhouette and material colour, with matching SVG and instanced 3D art:
 | Neural resin / amber | Existing broadleaf tree model with amber bark seams | Tapped trees, trunk collars, pipes, collection vessel and pump |
 | Conductive minerals / oxidised teal and silver | Fractured dark ridge with embedded branching metal veins, exposed plates and scree | Precision assembly workshop, press gantry and ore hopper |
 | Catalysts / oxidised copper | Irregular fractured slate with thin catalyst strata | Banded distillation columns, transfer pipes, access ladder and ore bins |
-| Luxury biota / wine and sage | Folded, waxy rosettes and upright scent bracts | Glazed cultivation house over planted rows |
+| Sedative biota / wine and sage | Folded, waxy rosettes and upright scent bracts | Glazed cultivation house over planted rows |
 | Salvage / weathered blue-grey | Collapsed armoured power train, exposed turbine, severed ribs and cable looms | Reclamation yard with crane and recovered machinery |
 
 The live 3D resource dispatcher accepts all five deposit kinds; the existing
