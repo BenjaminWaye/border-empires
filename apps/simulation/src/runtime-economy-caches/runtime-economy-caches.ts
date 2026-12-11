@@ -103,6 +103,20 @@ export class RuntimeEconomyCaches {
 
   constructor(private readonly deps: RuntimeEconomyCachesDeps) {}
 
+  /** The caches RuntimeEconomyCacheContext reads (runtime-economy.ts): snapshot, defensibility and upkeep accrual, with their dirty and rebuild bookkeeping. */
+  cacheContextFields() {
+    return {
+      economySnapshotCacheByPlayer: this.economySnapshotCacheByPlayer,
+      economySnapshotDirtyPlayerIds: this.economySnapshotDirtyPlayerIds,
+      economySnapshotLastRebuiltAtMsByPlayer: this.economySnapshotLastRebuiltAtMsByPlayer,
+      defensibilityMetricsCacheByPlayer: this.defensibilityMetricsCacheByPlayer,
+      defensibilityMetricsDirtyPlayerIds: this.defensibilityMetricsDirtyPlayerIds,
+      defensibilityMetricsLastRebuiltAtMsByPlayer: this.defensibilityMetricsLastRebuiltAtMsByPlayer,
+      upkeepAccrualReadCountByPlayer: this.upkeepAccrualReadCountByPlayer,
+      upkeepAccrualCacheByPlayer: this.upkeepAccrualCacheByPlayer
+    };
+  }
+
   /** Drop or dirty every cache a tile write can affect; see refreshEconomyCachesForTileChange. */
   refreshForTileChange(tileKey: string, previous: DomainTileState | undefined, next: DomainTileState, players: ReadonlyMap<string, RuntimePlayer>): void {
     if ((previous?.dockId || next.dockId) && (previous?.ownerId !== next.ownerId || previous?.ownershipState !== next.ownershipState)) {

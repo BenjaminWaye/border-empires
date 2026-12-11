@@ -21,7 +21,7 @@ const ALREADY_PLURAL: ReadonlySet<string> = new Set([SCOUT_FIND_LABEL.defense, S
 /** "Town" -> "Towns" past one ("2 Waystation" read as a typo, review 2026-11-21). */
 export const pluralLabel = (label: string, count: number): string => (count === 1 || ALREADY_PLURAL.has(label) ? label : `${label}s`);
 
-/** "FISH" -> "Fish", "Luxury Biota" stays. */
+/** "FISH" -> "Fish", "Sedative Biota" stays. */
 export const titleCase = (text: string): string => text.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** A resource's name as the card and the pops show it. */

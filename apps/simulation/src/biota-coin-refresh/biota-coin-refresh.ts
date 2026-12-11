@@ -1,4 +1,4 @@
-// Town Coin depends on the share of the town's luxury biota need met
+// Town Coin depends on the share of the town's sedative biota need met
 // (biota-town-output.ts), and the client reads it from the town tile's stamped
 // goldPerMinute. The allocation can shift with no write to the town tile (a
 // Vivarium or Estate on another tile, a trade, an older town growing), so the
