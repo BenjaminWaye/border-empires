@@ -382,7 +382,7 @@ const RECONNECT_STUB_KEYS = new Set(["x", "y", "terrain", "visibilityState", "ow
  * merged as-is an omitted overlay read as "unchanged" and a structure razed
  * while the socket was down (a captured Relay Beacon) stayed drawn. Each
  * omitted overlay becomes an explicit clear, as does the town when the tile
- * carries no town identity at all. Only where the snapshot is authoritative:
+ * carries no town identity at all, and the reach owner when none is sent. Only where the snapshot is authoritative:
  * the viewer's own and allied tiles are never redacted, but another player's
  * tile that is only a lock target arrives as a stub, indistinguishable from a
  * bare tile, so a tile with nothing beyond the stub keys keeps its cache. Tile
@@ -398,6 +398,10 @@ export const withReconnectSnapshotClears = (tile: GatewayTileUpdate, viewerSideI
   for (const field of GATEWAY_OVERLAY_JSON_FIELDS) if (!(field in tile)) cleared[field] = "";
   const hasTownIdentity = "townJson" in tile || "townType" in tile || "townName" in tile || "townPopulationTier" in tile;
   if (!hasTownIdentity) cleared.townJson = "";
+  // The projection sends reachOwnerId whenever anyone's reach covers the tile,
+  // so its absence means nobody's does now (e.g. a restart's boot restore
+  // dropped a rival's dead reach without a live delta).
+  if (!("reachOwnerId" in tile)) cleared.reachOwnerId = null;
   return cleared;
 };
 
