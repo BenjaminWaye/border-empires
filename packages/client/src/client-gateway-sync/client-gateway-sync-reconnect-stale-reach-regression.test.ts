@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyGatewayInitialState } from "./client-gateway-sync.js";
+import { applyGatewayInitialState, withReconnectSnapshotClears } from "./client-gateway-sync.js";
 import { createClientOptimisticStateController } from "../client-optimistic-state/client-optimistic-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -33,7 +33,7 @@ const createDeps = () => {
   return { state, keyFor, mergeIncomingTileDetail, mergeServerTileWithOptimisticState: (tile: Tile) => tile };
 };
 
-const reconnectWith = (cached: Tile, snapshotTile: Parameters<typeof applyGatewayInitialState>[1] extends infer S ? NonNullable<NonNullable<S>["tiles"]>[number] : never) => {
+const reconnectWith = (cached: Tile, snapshotTile: Parameters<typeof withReconnectSnapshotClears>[0]) => {
   const deps = createDeps();
   const key = `${cached.x},${cached.y}`;
   deps.state.tiles.set(key, cached);
