@@ -19,6 +19,7 @@ import { PLAIN_QUEUE_WORDING_ENTRY } from "./client-changelog-plain-queue-wordin
 import { DIPLOMACY_EXPLAINS_ENTRY } from "./client-changelog-diplomacy-explains.js";
 import { SURVEY_VIEW_PHONE_ENTRY } from "./client-changelog-survey-view-phone.js";
 import { SWORN_NO_TRUCE_ENTRY } from "./client-changelog-sworn-no-truce.js";
+import { COURT_SHOP_ENTRY } from "./client-changelog-court-shop.js";
 import { ECONOMIC_ASCENDANCY_SHARE_ENTRY } from "./client-changelog-economic-ascendancy-share.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
@@ -43,5 +44,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...ALLIED_FLAG_STAKES_ENTRY, createdAt: 1796901304748 },
   { ...PLAIN_QUEUE_WORDING_ENTRY, createdAt: 1796931863760 },
   { ...SURVEY_VIEW_PHONE_ENTRY, createdAt: 1796932389682 },
-  { ...DIPLOMACY_EXPLAINS_ENTRY, createdAt: 1796932751913 }
+  { ...DIPLOMACY_EXPLAINS_ENTRY, createdAt: 1796932751913 },
+  { ...COURT_SHOP_ENTRY, createdAt: 1797027358797 }
 ];

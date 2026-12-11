@@ -55,6 +55,18 @@ Products live in `COSMETIC_PRODUCTS` beside the catalogue. Ownership is still
 stored per cosmetic, so a product is only a list of grants; taxes and other
 currencies are the payment provider's.
 
+**The shop page ("The Court", web only).** Each product is sold with a story
+(`PITCHES` in `packages/client/src/client-cosmetic-shop/client-cosmetic-shop-html.ts`):
+for `title-count`, "Rise to Count", a before-and-after picture for the standard
+and the Lancet guard (`packages/client/public/shop/*-compare.webp`, cropped from
+the pictures below), the title drawn on the player's own House name, and the
+line that it commands nothing and wins nothing. The consent boxes and the Pay
+button are on a second step, after "Become a Count". The way in is **Rise to
+Count** on your own empire's profile and **Claim a title** beside your own
+name on the contest roster (`client-cosmetic-shop-entry.ts`: signed in, not a
+guest, not a Count, web builds with `VITE_WEB_SHOP=1` only). A Count sees a
+Count badge on their own profile instead. Settings has no shop button.
+
 **The title.** An account that owns everything a titled product grants holds
 its title (`accountTitleFor`); revoking one of the cosmetics (a refund) takes
 it away. "Count" is shown in gold small caps before the House name:

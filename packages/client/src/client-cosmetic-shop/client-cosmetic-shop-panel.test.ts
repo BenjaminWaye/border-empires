@@ -2,7 +2,7 @@ import { COSMETIC_CONSENT_DELIVER_NOW, cosmeticProduct, type CosmeticProduct } f
 import { describe, expect, it } from "vitest";
 
 import { createShopApi } from "./client-cosmetic-shop-api.js";
-import { productCardHtml, productStatus, SHOP_CONSENT, shopReturnNotice, webShopEnabled } from "./client-cosmetic-shop-panel.js";
+import { productCardHtml, productConfirmHtml, productStatus, SHOP_CONSENT, shopReturnNotice, webShopEnabled } from "./client-cosmetic-shop-panel.js";
 
 const count = cosmeticProduct("title-count") as CosmeticProduct;
 
@@ -28,15 +28,38 @@ describe("web shop", () => {
     expect(productStatus(count, [{ orderId: "c-1", productId: count.id, state: "refunded" }], [], true)).toBe("buyable");
   });
 
-  it("shows both consent boxes unticked and the price before Buy, and no Buy once owned or while shut", () => {
-    const buyable = productCardHtml(count, "buyable");
-    expect(buyable).toContain(COSMETIC_CONSENT_DELIVER_NOW);
-    expect(buyable.match(/type="checkbox"/g)).toHaveLength(2);
-    expect(buyable).not.toContain("checked");
-    expect(buyable).toContain("Buy · USD 4.99");
-    expect(buyable).toContain("no advantage in play");
-    expect(productCardHtml(count, "owned")).not.toContain("data-shop-buy");
-    expect(productCardHtml(count, "shut")).not.toContain("data-shop-buy");
+  it("sells the title with its story and one button, keeping the consent boxes for the confirm step", () => {
+    const pitch = productCardHtml(count, "buyable", "House Brassmoor");
+    expect(pitch).toContain("Rise to Count");
+    expect(pitch).toContain("A gilded standard");
+    expect(pitch).toContain("The Lancet guard");
+    // The title is shown on the player's own name, as the roster will show it.
+    expect(pitch).toContain(`<span class="account-title">Count</span> House Brassmoor`);
+    expect(pitch).toContain("commands nothing and wins nothing");
+    expect(pitch).toContain(`data-shop-claim="title-count"`);
+    expect(pitch).toContain("Become a Count · USD 4.99");
+    expect(pitch).toContain("no advantage in play");
+    expect(pitch).not.toContain(`type="checkbox"`);
+    expect(pitch).not.toContain("data-shop-buy");
+  });
+
+  it("asks for both consents unticked on the confirm step, with the price on the Pay button", () => {
+    const confirm = productConfirmHtml(count);
+    expect(confirm).toContain(`data-shop-buy="title-count"`);
+    expect(confirm).toContain(COSMETIC_CONSENT_DELIVER_NOW);
+    expect(confirm.match(/type="checkbox"/g)).toHaveLength(2);
+    expect(confirm).not.toContain("checked");
+    expect(confirm).toContain("Pay USD 4.99");
+    expect(confirm).toContain("no advantage in play");
+    expect(confirm).toContain("data-shop-back");
+  });
+
+  it("offers no way to buy once owned, while paying or while shut", () => {
+    expect(productCardHtml(count, "owned")).toContain("You are a Count");
+    for (const status of ["owned", "delivering", "confirming", "shut"] as const) {
+      expect(productCardHtml(count, status)).not.toContain("data-shop-claim");
+      expect(productCardHtml(count, status)).not.toContain("data-shop-buy");
+    }
   });
 
   it("reads the return from Stripe Checkout", () => {

@@ -32,10 +32,11 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
   mountSpaceView({ state, firebaseAuth, wsUrl });
   const pageHost = window.location.hostname.toLowerCase();
   if (webShopEnabled(Capacitor.isNativePlatform())) {
-    // The Settings → Account page's Shop button, and the return from Stripe Checkout (client-cosmetic-shop-panel.ts).
+    // Opened from your empire's profile and the contest roster, and on the return from Stripe Checkout (client-cosmetic-shop-panel.ts).
     mountCosmeticShopPanel({
       api: createShopApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() }),
       ownedCosmetics: () => state.ownedCosmetics,
+      houseName: () => state.meName,
       navigate: (url) => window.location.assign(url),
       pageIsLocal: pageHost === "localhost" || pageHost === "127.0.0.1",
       whenAuthReady: async () => { await firebaseAuth?.authStateReady(); }
