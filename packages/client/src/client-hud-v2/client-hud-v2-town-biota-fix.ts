@@ -1,5 +1,5 @@
 // An Unruly town's headline on the town screen: what it needs, what that costs
-// it, what luxury biota is and where it is, and the one thing to do about it,
+// it, what sedative biota is and where it is, and the one thing to do about it,
 // as a primary button. "Manpower and Coin 0% of the way from a Town's to a
 // City's" told a playtester nothing, and nothing said what biota was or where
 // to find it (owner, 2026-12-11).
@@ -28,8 +28,8 @@ export const biotaMissingText = (status: Pick<BiotaTownStatus, "missingCap" | "m
 };
 
 const { glyph, buildingName } = RESOURCE_NETWORKS.LUXURY_BIOTA;
-/** What luxury biota is and how it is supplied; habitat as networkBiomePriority (resource-network-biomes.ts). */
-export const BIOTA_EXPLAINER = `Luxury biota (${glyph}) is a map resource that grows in grassland, plains, jungle and marsh. A ${buildingName} on one you have settled supplies ${BIOTA_SLOTS_PER_SITE} slots; a Vivarium on this town's support tiles covers ${VIVARIUM_BIOTA_SLOTS}.`;
+/** What sedative biota is and how it is supplied; habitat as networkBiomePriority (resource-network-biomes.ts). */
+export const BIOTA_EXPLAINER = `Sedative biota (${glyph}) is a map resource that grows in grassland, plains, jungle and marsh. A ${buildingName} on one you have settled supplies ${BIOTA_SLOTS_PER_SITE} slots; a Vivarium on this town's support tiles covers ${VIVARIUM_BIOTA_SLOTS}.`;
 
 type Need = { received: number; needed: number };
 const shareOf = (s: Need | undefined): number => (!s || s.needed <= 0 ? 1 : Math.min(1, s.received / s.needed));
@@ -53,7 +53,7 @@ export const upgradeBiotaWarning = (current: PopulationTier, target: PopulationT
   const manpower = effect(cap);
   const coin = effect(townPopulationMultiplier);
   const text = manpower === coin ? words(manpower, "manpower and Coin").replace("no more manpower and Coin", "no more manpower or Coin") : `${words(coin, "Coin")} and ${words(manpower, "manpower")}`;
-  return `Will be Unruly as a ${label} (${shortfall.received} of ${shortfall.needed} luxury biota): ${text} until supplied`;
+  return `Will be Unruly as a ${label} (${shortfall.received} of ${shortfall.needed} sedative biota): ${text} until supplied`;
 };
 
 export type BiotaFix = { label: string; attrs: string };
@@ -100,7 +100,7 @@ export const biotaWhereHtml = (steps: readonly BiotaStep[], fix: BiotaFix | unde
 export const biotaAlertHtml = (status: BiotaTownStatus, steps: readonly BiotaStep[]): string => {
   const missing = biotaMissingText(status);
   const fix = biotaFix(steps);
-  return `<div class="v2t-biota-alert"><span class="v2t-biota-alert-head">Unruly: needs ${status.needed - status.received} more luxury biota</span>${missing ? `<span class="v2t-biota-alert-text">Missing ${esc(missing)}</span>` : ""}<span class="v2t-biota-alert-note">${esc(BIOTA_EXPLAINER)}</span>${biotaFixButtonHtml(fix)}${biotaWhereHtml(steps, fix)}</div>`;
+  return `<div class="v2t-biota-alert"><span class="v2t-biota-alert-head">Unruly: needs ${status.needed - status.received} more sedative biota</span>${missing ? `<span class="v2t-biota-alert-text">Missing ${esc(missing)}</span>` : ""}<span class="v2t-biota-alert-note">${esc(BIOTA_EXPLAINER)}</span>${biotaFixButtonHtml(fix)}${biotaWhereHtml(steps, fix)}</div>`;
 };
 
 /** Under an upgrade into Unruly: what biota is, the fix as the primary button, and where biota is. */

@@ -11,7 +11,7 @@
 // town's base cap each, 35% with a Reserve Lattice in reach), Reserve Lattice,
 // Ancillary Factory (one per town; +0.05 manpower/min, +0.10 more inside a
 // Neural Works network) and Neural Works. Vivarium (stacks per town; each
-// covers one of the town's luxury biota slots) is proposed only where the
+// covers one of the town's sedative biota slots) is proposed only where the
 // town is short of biota, i.e. unruly and giving a smaller tier's manpower.
 //
 // Each candidate scores by what building it *now* would add, given what the

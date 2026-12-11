@@ -27,7 +27,7 @@ const cap = (tier: "TOWN" | "CITY") => `+${Math.round(terrainAdjustedTownManpowe
 
 // Playtest 2026-11-17: an unruly City's town screen never mentioned biota and
 // showed the City's full manpower cap while it was giving a Town's.
-describe("HUD v2 town screen luxury biota", () => {
+describe("HUD v2 town screen sedative biota", () => {
   afterEach(() => {
     screen.id = null;
     document.body.innerHTML = "";
@@ -58,7 +58,7 @@ describe("HUD v2 town screen luxury biota", () => {
 
   it("shows an unruly town's biota shortfall and the manpower it actually gives", () => {
     const html = left(unruly);
-    expect(html).toContain("Unruly · luxury biota");
+    expect(html).toContain("Unruly · sedative biota");
     expect(html).toContain("○ 0 of 1 · Gives a Town's manpower and Coin");
     expect(html).not.toContain("of the way");
     expect(html).toContain("Unruly · short of biota");
@@ -70,8 +70,8 @@ describe("HUD v2 town screen luxury biota", () => {
   // was or where it was, and the fix was buried in the list.
   it("leads an unruly town with what it needs, what biota is, where it is, and the fix as a primary button", () => {
     const html = left(unruly, [{ kind: "taken", slots: 7 }, { kind: "vivarium", researched: true, lead: true, plots: "open" }, { kind: "capture", x: 625, y: 171 }]);
-    expect(html).toContain("Unruly: needs 1 more luxury biota");
-    expect(html).toContain("Luxury biota (❋) is a map resource that grows in grassland, plains, jungle and marsh. A Cultivation Estate on one you have settled supplies 2 slots; a Vivarium on this town's support tiles covers 1.");
+    expect(html).toContain("Unruly: needs 1 more sedative biota");
+    expect(html).toContain("Sedative biota (❋) is a map resource that grows in grassland, plains, jungle and marsh. A Cultivation Estate on one you have settled supplies 2 slots; a Vivarium on this town's support tiles covers 1.");
     expect(html).toContain('class="v2s-btn v2s-btn-primary v2t-biota-fix" data-v2-biota-build="build_vivarium">Build Vivarium</button>');
     expect(html).toContain("Show biota at (625, 171)");
     expect(left(unruly, [{ kind: "vivarium", researched: false, lead: true }])).toContain('data-view-tech="census-records">Research Census Office</button>');

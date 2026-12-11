@@ -76,7 +76,7 @@ export type TownScreenInput = {
   placed?: BuildPlacedOutcome | undefined;
   /** The picked building was already placed from this screen: once the confirmation fades, Place reads "Place another". */
   placedBefore?: boolean;
-  /** This town's luxury biota supply (ManpowerBreakdown.biotaTowns); absent for a town that needs none. */
+  /** This town's sedative biota supply (ManpowerBreakdown.biotaTowns); absent for a town that needs none. */
   biota?: BiotaTownStatus | undefined;
   /** What to do about a biota shortfall, now or after the upgrade (client-hud-v2-town-biota-steps.ts). */
   biotaSteps?: readonly BiotaStep[];

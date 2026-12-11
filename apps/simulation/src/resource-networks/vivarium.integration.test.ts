@@ -6,7 +6,7 @@ import { SimulationRuntime } from "../runtime/runtime.js";
 import { afcModuleFixtureTile, buildPlayer, collectEvents } from "../runtime/runtime.test-helpers.js";
 
 // Vivarium: each active copy in a town's support ring covers one of that
-// town's luxury biota slots, so it draws one fewer from biota sites.
+// town's sedative biota slots, so it draws one fewer from biota sites.
 const boundary = lastManpowerRefillAtMs("p", 100 * MANPOWER_REFILL_WINDOW_MS);
 const BIOTA_TECH = RESOURCE_NETWORKS.LUXURY_BIOTA.tech;
 const land = (x: number, y: number): DomainTileState => ({ x, y, terrain: "LAND", ownerId: "p", ownershipState: "SETTLED" });

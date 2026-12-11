@@ -1,4 +1,4 @@
-// Luxury biota on the town screen: a City, Great City or Metropolis needs
+// Sedative biota on the town screen: a City, Great City or Metropolis needs
 // biota slots, and a town short of them is unruly and gives less of its tier's
 // manpower and Coin, in proportion to the share of its need met
 // (ManpowerBreakdown.biotaTowns, biota-town-output.ts). The screen shows how
@@ -75,7 +75,7 @@ export const townBiota = (tier: PopulationTier, status: BiotaTownStatus | undefi
   // The Unruly alert above says what is missing; the row repeats only the count (and what it means, when no figures came).
   const detail = short ? (missing ? head : `${head} · ${effect}`) : `${head} · Full manpower and Coin`;
   const stepLines = short ? steps.map((step) => `<span class="v2t-built-mods v2t-biota-step">${stepHtml(step)}</span>`).join("") : "";
-  const rowHtml = `<div class="v2t-built"><span><span class="v2t-built-name">${short ? "Unruly · luxury biota" : "Luxury biota"}</span><span class="v2t-built-mods"><span class="v2t-mod-${short ? "negative" : "positive"}">${esc(detail)}</span></span>${stepLines}</span></div>`;
+  const rowHtml = `<div class="v2t-built"><span><span class="v2t-built-name">${short ? "Unruly · sedative biota" : "Sedative biota"}</span><span class="v2t-built-mods"><span class="v2t-mod-${short ? "negative" : "positive"}">${esc(detail)}</span></span>${stepLines}</span></div>`;
   if (!short) return { rowHtml };
   const cap = Math.round(status.missingCap ?? 0);
   return { unrulyNote: cap > 0 ? `Unruly · missing ${cap.toLocaleString("en-US")} cap` : "Unruly · short of biota", alertHtml: biotaAlertHtml(status, steps), rowHtml };

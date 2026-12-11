@@ -68,7 +68,7 @@ export type PlayerUpdateEconomySnapshot = {
   upkeepPerMinute: UpkeepPerMinute;
   upkeepLastTick: UpkeepLastTick;
   economyBreakdown: EconomyBreakdown;
-  /** Coin/min each town short of luxury biota is not earning, on its own Coin figure's basis (before domain share and Integrity); omitted when none. */
+  /** Coin/min each town short of sedative biota is not earning, on its own Coin figure's basis (before domain share and Integrity); omitted when none. */
   biotaMissingGoldPerMinuteByTown?: Record<string, number>;
 };
 
@@ -185,7 +185,7 @@ export const townGoldPerMinuteForPlayer = (
   // Excluded for SETTLEMENT-tier towns via the early return below, same gate
   // MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN already uses.
   converterGoldPerMinute: number = 0,
-  // Share of the town's luxury biota need that is met (biota-town-output.ts): a
+  // Share of the town's sedative biota need that is met (biota-town-output.ts): a
   // short City+ earns between a Town's coin and its own tier's.
   biotaShare: number = 1
 ): number => {

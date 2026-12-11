@@ -8,7 +8,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { screenClick } from "./client-hud-v2-screens.js";
 
-const grow = { id: "grow_city_to_great_city", label: "Upgrade City to Great City", cost: "80 coin + 1 FOOD slot", warning: "Will be Unruly: needs luxury biota (0 of 3)" };
+const grow = { id: "grow_city_to_great_city", label: "Upgrade City to Great City", cost: "80 coin + 1 FOOD slot", warning: "Will be Unruly: needs sedative biota (0 of 3)" };
 const view = { title: "Vesperspire", actions: [grow], buildings: [] } as unknown as TileMenuView;
 const city = {
   x: 0, y: 300, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED",
@@ -20,7 +20,7 @@ const left = (extra: Partial<TownScreenInput>): string => townScreenRegions({
 const vivarium: BiotaStep = { kind: "vivarium", researched: true, lead: true, plots: "open" };
 const upgradeBiota = { target: "GREAT_CITY" as const, shortfall: { received: 0, needed: 3 } };
 
-// Playtest 2026-12-11: a City ready to upgrade only said "Will be Unruly: needs luxury biota (0 of 3)", with the
+// Playtest 2026-12-11: a City ready to upgrade only said "Will be Unruly: needs sedative biota (0 of 3)", with the
 // upgrade as the screen's one gold button, nothing saying what to do, what biota is or where it is.
 describe("HUD v2 town screen biota fix", () => {
   afterEach(() => {
@@ -36,7 +36,7 @@ describe("HUD v2 town screen biota fix", () => {
 
   it("says whether an upgrade into Unruly gives less than now, the same, or part of the gain", () => {
     expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { received: 0, needed: 3 }))
-      .toBe("Will be Unruly as a Great City (0 of 3 luxury biota): less manpower and Coin than now until supplied");
+      .toBe("Will be Unruly as a Great City (0 of 3 sedative biota): less manpower and Coin than now until supplied");
     expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 0, needed: 1 }, { received: 0, needed: 3 })).toContain("no more manpower or Coin than now");
     expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { received: 2, needed: 3 })).toContain("only part of a Great City's extra manpower and Coin");
   });
@@ -45,16 +45,16 @@ describe("HUD v2 town screen biota fix", () => {
   // manpower but loses Coin, and the warning said "only part of the gain" for both.
   it("judges manpower and Coin each on its own curve", () => {
     expect(upgradeBiotaWarning("GREAT_CITY", "METROPOLIS", { received: 3, needed: 3 }, { received: 3, needed: 6 }))
-      .toBe("Will be Unruly as a Monumental City (3 of 6 luxury biota): less Coin than now and only part of a Monumental City's extra manpower until supplied");
+      .toBe("Will be Unruly as a Monumental City (3 of 6 sedative biota): less Coin than now and only part of a Monumental City's extra manpower until supplied");
   });
 
   it("makes the biota fix the primary button over an upgrade that would turn the town Unruly", () => {
     const html = left({ biotaSteps: [vivarium], upgradeBiota });
     expect(html).toContain('class="v2s-btn v2t-grow"');
-    expect(html).toContain("Will be Unruly as a Great City (0 of 3 luxury biota)");
+    expect(html).toContain("Will be Unruly as a Great City (0 of 3 sedative biota)");
     expect(html).toContain('data-v2-biota-build="build_vivarium">Build Vivarium</button>');
     // What biota is and where it is, before paying for the upgrade too.
-    expect(html).toContain("Luxury biota (❋) is a map resource");
+    expect(html).toContain("Sedative biota (❋) is a map resource");
     expect(html).toContain("Show resources on the map");
   });
 

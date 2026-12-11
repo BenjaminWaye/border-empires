@@ -28,7 +28,7 @@ const fixture = () => {
   state.tileActionMenu.currentTileKey = "4,4";
   state.tileActionMenu.activeTab = "overview";
   const view: TileMenuView = {
-    title: "Luxury biota", subtitle: "Unclaimed", tabs: ["overview"], actions: [], buildings: [], crystal: [],
+    title: "Sedative biota", subtitle: "Unclaimed", tabs: ["overview"], actions: [], buildings: [], crystal: [],
     overviewLines: resourceTileOverviewLines(tile)
   };
   document.body.innerHTML = '<div id="tile-action-menu"></div><div id="hud-v2-screen"></div><section id="hud-v2-tile" hidden></section><aside id="hud-v2-build" hidden></aside>';

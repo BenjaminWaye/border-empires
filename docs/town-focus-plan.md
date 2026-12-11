@@ -251,7 +251,7 @@ The three focuses are three things a House does with a town's people. Two of
 them take people away, which is why both slow growth.
 
 - **Growth.** The House supplies and shelters the town, so its people stay
-  and multiply. The nearest existing line is about luxury biota: "where the
+  and multiply. The nearest existing line is about sedative biota: "where the
   House supplies what they depend on, they stay put". That line is about
   control through supply, so this reading extends it.
 - **Levy.** More of the town's people are remade into Ancillaries and kept

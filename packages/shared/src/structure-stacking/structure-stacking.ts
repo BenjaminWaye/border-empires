@@ -17,7 +17,7 @@ import type { BuildableStructureType } from "../structure-costs/structure-costs.
 export const STACKING_SAME_TILE_SUPPORT_STRUCTURE_TYPES: ReadonlySet<BuildableStructureType> = new Set<BuildableStructureType>([
   "MANUFACTORY",
   "ANCILLARY_DEPOT",
-  // Vivarium: each copy covers one luxury biota slot for its town.
+  // Vivarium: each copy covers one sedative biota slot for its town.
   "VIVARIUM",
   "TITANIUM_WEAPONS_FACTORY",
   "UMBRITE_WEAPONS_FACTORY",
