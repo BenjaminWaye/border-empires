@@ -3,6 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { chromium } from "playwright-core";
+
+import { CARD, headlinesCard } from "./caption-cards.mjs";
 
 import { readFronts, readStory, readStoryShots } from "./day-folder.mjs";
 import { contestDay, frontFor, planFronts, previousStoryDay, storyBeats, storyCaption, storyDayKey, storySegments, storyTitle } from "./story-plan.mjs";
@@ -81,6 +84,27 @@ test("storySegments: push-in, then the front's timelapse when it has enough fram
   const plan = storySegments({ stories, shots: [battle, fighting], fronts });
   assert.deepEqual(plan.map((segment) => segment.type), ["push", "front", "push", "headlines"]);
   assert.deepEqual(plan.at(-1).stories.map((story) => story.kind), ["OPEN_WAR", "ALLIANCE_FORMED"]);
+});
+
+// The live 2026-12-10 card ran three long stories off the bottom, under the Reels buttons.
+test("the 'Also today' card ends above the bottom fifth with the longest real stories", async (t) => {
+  let browser;
+  try {
+    browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } : { channel: "chrome" });
+  } catch {
+    t.skip("no Chrome to render the card");
+    return;
+  }
+  try {
+    const long = "House Kettleford was the most attacked empire today — rivals hurled 13,850 manpower at them and 75 assaults broke through their garrisons; only 68 were thrown back.";
+    const stories = storySegments({ stories: Array.from({ length: 4 }, (_, index) => ({ key: `s${index}`, headline: "Under Siege", text: long })) }).at(-1).stories;
+    const page = await browser.newPage({ viewport: { width: CARD.width, height: CARD.height } });
+    await page.setContent(headlinesCard({ label: "Also today", stories }));
+    const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll(".item")].map((item) => item.getBoundingClientRect().bottom)));
+    assert.ok(bottom <= CARD.height * 0.8, `card text ends at ${bottom}px of ${CARD.height}`);
+  } finally {
+    await browser.close();
+  }
 });
 
 // A camera that writes a small file per shot and remembers where it looked.

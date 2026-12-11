@@ -33,7 +33,7 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
    already filmed is not filmed again. Raw hotspots and the biggest battle are
    filmed only on a quiet day when no story has a place.
 3. **"Also today".** The update's stories with no place on the map (an
-   alliance, a war the server gives no tile), up to three, on one card.
+   alliance, a war the server gives no tile), the first two, on one card.
 4. **Closing card.** The Sector's top 5, the game's name and
    `play.borderempires.com`.
 

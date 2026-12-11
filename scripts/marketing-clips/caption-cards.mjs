@@ -32,8 +32,10 @@ const page = (body) => `<!doctype html>
   .url { font-family: ui-monospace, Menlo, monospace; font-size: 22px; color: #d9b45a; margin: 0; }
   .list { list-style: none; padding: 0; margin: 0 0 34px; font-size: 24px; line-height: 1.45; }
   .list .rank { font-family: ui-monospace, Menlo, monospace; color: #d9b45a; margin-right: 10px; }
+  .upper { top: 230px; background: linear-gradient(rgba(10,8,6,0), rgba(10,8,6,0.82) 12%, rgba(10,8,6,0.82) 88%, rgba(10,8,6,0)); padding-top: 34px; padding-bottom: 34px; }
   .item { margin: 0 0 18px; }
-  .item .headline { font-size: 32px; margin: 0 0 4px; }
+  .item .headline { font-size: 30px; margin: 0 0 4px; }
+  .item .text { font-size: 22px; }
 </style></head><body>${body}</body></html>`;
 
 /** Label over the timelapse, which opens the clip: the borders moving are the hook. */
@@ -52,8 +54,9 @@ export const battleCard = ({ label, headline, text }) =>
   </div>`);
 
 /** The update's stories that have no place on the map to film, read over the map. */
+// Starts higher than a battle caption: two stories of three or four lines each must end above the bottom fifth.
 export const headlinesCard = ({ label, stories }) =>
-  page(`<div class="band mid">
+  page(`<div class="band upper">
     <p class="label">${escapeHtml(label)}</p>
     ${stories.map((story) => `<div class="item"><p class="headline">${escapeHtml(story.headline)}</p><p class="text">${escapeHtml(story.text)}</p></div>`).join("")}
   </div>`);

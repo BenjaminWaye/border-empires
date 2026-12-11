@@ -106,7 +106,7 @@ export const storyCaption = ({ title, stories, day, playUrl, hashtags = DEFAULT_
  * `minFrontFrames`; the stories with nothing filmed are read out together on
  * one card after them (at most `maxUnfilmed`).
  */
-export const storySegments = ({ stories = [], shots = [], fronts = [] }, { minFrontFrames = 6, maxUnfilmed = 3 } = {}) => {
+export const storySegments = ({ stories = [], shots = [], fronts = [] }, { minFrontFrames = 6, maxUnfilmed = 2 } = {}) => {
   const segments = [];
   for (const shot of shots) {
     segments.push({ type: "push", shot });
