@@ -11,7 +11,7 @@ export const formatDuration = (ms: number): string => {
   // Round to the shown unit first, so 23h 59m 40s reads "1d", never "23h 60m".
   const totalMinutes = Math.max(1, Math.round(ms / MINUTE));
   if (totalMinutes < 60) return `${totalMinutes}m`;
-  if (totalMinutes < 24 * 60) {
+  if (totalMinutes < DAY / MINUTE) {
     const minutes = totalMinutes % 60;
     return minutes === 0 ? `${Math.floor(totalMinutes / 60)}h` : `${Math.floor(totalMinutes / 60)}h ${minutes}m`;
   }
