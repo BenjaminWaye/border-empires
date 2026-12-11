@@ -18,6 +18,7 @@ import { MINIMAP_RELIC_PRESS_ENTRY } from "./client-changelog-minimap-relic-pres
 import { PLAIN_QUEUE_WORDING_ENTRY } from "./client-changelog-plain-queue-wording.js";
 import { DIPLOMACY_EXPLAINS_ENTRY } from "./client-changelog-diplomacy-explains.js";
 import { SPACE_VIEW_CLUTTER_ENTRY } from "./client-changelog-space-view-clutter.js";
+import { TRUCE_PRICE_WHY_ENTRY } from "./client-changelog-truce-price-why.js";
 import { SURVEY_VIEW_PHONE_ENTRY } from "./client-changelog-survey-view-phone.js";
 import { SWORN_NO_TRUCE_ENTRY } from "./client-changelog-sworn-no-truce.js";
 import { ECONOMIC_ASCENDANCY_SHARE_ENTRY } from "./client-changelog-economic-ascendancy-share.js";
@@ -45,5 +46,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...PLAIN_QUEUE_WORDING_ENTRY, createdAt: 1796931863760 },
   { ...SURVEY_VIEW_PHONE_ENTRY, createdAt: 1796932389682 },
   { ...DIPLOMACY_EXPLAINS_ENTRY, createdAt: 1796932751913 },
+  { ...TRUCE_PRICE_WHY_ENTRY, createdAt: 1797024879918 },
   { ...SPACE_VIEW_CLUTTER_ENTRY, createdAt: 1797026850565 }
 ];

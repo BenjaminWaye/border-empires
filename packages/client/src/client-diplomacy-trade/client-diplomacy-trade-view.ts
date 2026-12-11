@@ -24,6 +24,7 @@ import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { socialRemainingLabel } from "../client-panel-html/client-panel-html.js";
 import { giftVerdict, suggestedGift } from "./client-diplomacy-gift-view.js";
 import { ownSupplyLimitReason } from "./client-supply-agreement-limit.js";
+import { trucePriceWhy } from "./client-diplomacy-truce-price-why.js";
 import { allianceActionLabel, allianceOfferPhrase, type FealtyStanding } from "../client-fealty/client-fealty.js";
 
 export type DiplomacyStanceKind = "DISTRUSTFUL" | "SEEKING_PEACE" | "OUTMATCHED" | "WINNING" | "INDIFFERENT" | "WARY";
@@ -281,11 +282,12 @@ export const tradeVerdict = (input: {
   const spareCoin = Math.max(0, own.gold - selection.terms.give.gold);
   const affordable = spareCoin >= verdict.shortfall;
   const offered = aiValueOfTerms(pricing, kind, selection.durationHours, selection.terms);
+  const why = kind === "truce" ? trucePriceWhy(pricing.truceParts, selection.durationHours, pricing.required[selection.durationHours === 24 ? "truce24" : "truce12"]) : "";
   return {
     tone: "bad",
     text: (affordable
       ? `${targetName} would refuse: wants about ${verdict.shortfall} more coin.`
-      : `${targetName} wants about ${Math.max(0, Math.ceil(required - offered))} coin for this, more than you can offer.`) + tribute,
+      : `${targetName} wants about ${Math.max(0, Math.ceil(required - offered))} coin for this, more than you can offer.`) + why + tribute,
     canSend: true,
     sendLabel
   };
