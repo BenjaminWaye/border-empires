@@ -48,7 +48,7 @@ describe("queuedSettlementProgressForTile: queue state", () => {
       devQueueStateForTile: () => "planned"
     });
     expect(planned?.secondaryLabel).toBe("Jump to front of queue");
-    expect(planned?.note).toContain("bump whichever tile is currently last in line back to Planned");
+    expect(planned?.note).toContain("moves the last queued tile back to Planned");
   });
 
   it("returns undefined for a non-SETTLE entry", () => {
@@ -109,6 +109,23 @@ it("keeps the planned (local-only) warning on a planned garrison that is also wa
     settleAwaitsManpower: () => true
   });
   expect(progress?.title).toBe("Garrison planned");
-  expect(progress?.detail).toBe("Waiting locally for coin/manpower and a free server queue slot before this is submitted.");
+  expect(progress?.detail).toBe("Waiting for coin, manpower and a free queue spot.");
   expect(progress?.remainingLabel).toBe("Needs manpower");
+});
+
+describe("queue cards use player wording", () => {
+  it.each(["planned", "queued"] as const)("%s settle and build cards never mention servers, slots or durability", (state) => {
+    const deps = {
+      keyFor: (x: number, y: number) => `${x},${y}`,
+      queuedSettlementIndexForTile: () => 0,
+      queuedEntryIndexForTile: () => 1,
+      devQueueStateForTile: () => state
+    };
+    const settle = queuedSettlementProgressForTile(tile, { ...deps, queuedDevelopmentEntryForTile: () => ({ kind: "SETTLE", tileKey: "2,2" }) });
+    const build = queuedBuildProgressForTile(tile, { ...deps, queuedDevelopmentEntryForTile: () => ({ kind: "BUILD", tileKey: "2,2", label: "Farm" }) });
+    for (const card of [settle, build]) {
+      expect(card).toBeDefined();
+      expect(`${card?.detail} ${card?.note}`).not.toMatch(/server|durable|slot|locally/i);
+    }
+  });
 });
