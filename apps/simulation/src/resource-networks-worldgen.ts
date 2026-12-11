@@ -11,7 +11,7 @@ import {
 const STANDARD_MAP_AREA = 640 * 320;
 
 /**
- * Tile budget for one resource. A resource with `sitesPerTown` (luxury biota,
+ * Tile budget for one resource. A resource with `sitesPerTown` (sedative biota,
  * whose demand comes from towns) scales with the map's town count; the others,
  * and any map with no towns yet, scale with area.
  */

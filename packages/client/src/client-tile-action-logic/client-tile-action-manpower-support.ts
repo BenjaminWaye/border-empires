@@ -27,7 +27,7 @@ const ROWS: readonly { type: ManpowerSupportType; id: "build_ancillary_depot" | 
   },
   {
     type: "VIVARIUM", id: "build_vivarium", label: "Build Vivarium", techId: "census-records", techName: "Census Office",
-    effect: `covers ${VIVARIUM_BIOTA_SLOTS} of this town's luxury biota ${VIVARIUM_BIOTA_SLOTS === 1 ? "slot" : "slots"}, so it needs one less from biota sites`
+    effect: `covers ${VIVARIUM_BIOTA_SLOTS} of this town's sedative biota ${VIVARIUM_BIOTA_SLOTS === 1 ? "slot" : "slots"}, so it needs one less from biota sites`
   }
 ];
 

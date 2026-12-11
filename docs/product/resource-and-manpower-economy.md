@@ -285,7 +285,7 @@ slot until removal completes.
 ## Frontier resource networks
 
 New seasons contain two frontier deposits in addition to the slot resources:
-luxury biota and precursor salvage. Neural resin, conductive minerals and
+sedative biota and precursor salvage. Neural resin, conductive minerals and
 catalyst were cut (`docs/territory-development-plan.md`, Phase 1); recovery
 drops their saved deposits and installations
 (`apps/simulation/src/resource-networks/retired-frontier-materials.ts`).
@@ -299,7 +299,7 @@ Every active developed tile counts as one site; there are no recipient
 buildings and no per-building slot caps. Formulas live in
 `packages/shared/src/resource-networks/frontier-resource-effects.ts`.
 
-**Luxury biota (large towns' manpower).** Each developed biota site supplies 2
+**Sedative biota (large towns' manpower).** Each developed biota site supplies 2
 biota slots. Each tier needs more than the one before (`BIOTA_SLOTS_BY_TIER`):
 a City needs 1 slot, a Great City 3, a Metropolis 6; Settlements and Towns need
 none. A town above Town tier gives a Town's manpower cap, manpower regen and
@@ -355,7 +355,7 @@ settle accrued income and manpower at the old rate before a relevant tile
 mutation. No frontier resource pays Coin.
 
 New standard 640×320 maps target 90 tiles of precursor salvage, scaled by map
-area. Luxury biota is
+area. Sedative biota is
 sized from the map's towns instead: 1.5 tiles per town (3 slots of demand per
 town at 2 slots per site), about 550–585 tiles on a continents map of 360–390
 towns and about 200 on an islands map; a map with no towns falls back to 540
@@ -377,7 +377,7 @@ Sources: `packages/shared/src/resource-networks/`,
 
 ## Diplomatic resource supply
 
-All four upkeep resources and luxury biota (not precursor salvage) can be negotiated in independent Resource trade offers or alongside a
+All four upkeep resources and sedative biota (not precursor salvage) can be negotiated in independent Resource trade offers or alongside a
 truce/alliance. These are exclusive renewable slots or developed sites, not a
 new inventory of mined stockpiles. Upfront Coin transfers at acceptance. Houses
 can also offer Coin per hour from future earnings when a deal includes slots, or
@@ -414,7 +414,7 @@ being resolved cannot be withdrawn: either party finishes/retries the same accep
 payment identity.
 
 Starting AI negotiation values per slot or site are FOOD 4 Coin, Titanium 4,
-Crystal 6, Umbrite 4, and luxury biota 10. These are
+Crystal 6, Umbrite 4, and sedative biota 10. These are
 one-day-equivalent negotiation weights for an open-ended promise, not recurring
 charges, guaranteed market prices or playtest-proven balance. Human offers can
 use other prices. Limits: 16 active supply agreements per House, 256 per world;

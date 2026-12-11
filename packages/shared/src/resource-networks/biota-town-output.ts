@@ -1,7 +1,7 @@
 import type { PopulationTier } from "../types.js";
 import { terrainAdjustedTownManpower, type TownTerrainProfileId } from "../town-terrain-profile.js";
 
-// Partial luxury biota: a City, Great City or Metropolis short of its biota
+// Partial sedative biota: a City, Great City or Metropolis short of its biota
 // need gives output between a Town's (nothing met) and its own tier's (all
 // met), in proportion to the share of its need that is met. Applies to its
 // manpower cap, manpower regen and Coin (frontier-resource-effects.ts).

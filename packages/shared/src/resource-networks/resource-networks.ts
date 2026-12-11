@@ -8,7 +8,7 @@ export type NetworkRole = "BIOTA" | "SALVAGE";
  */
 export const RESOURCE_NETWORKS = {
   LUXURY_BIOTA: {
-    name: "Luxury biota", building: "CULTIVATION_ESTATE", buildingName: "Cultivation Estate",
+    name: "Sedative biota", building: "CULTIVATION_ESTATE", buildingName: "Cultivation Estate",
     tech: "frontier-concessions", color: "#e88eae", glyph: "❋", manpowerCost: 33,
     // Sized from towns, not area: 3 biota slots per town ÷ 2 slots per site (fallback 540 on a town-less map).
     role: "BIOTA", sitesPerStandardMap: 540, sitesPerTown: 1.5,

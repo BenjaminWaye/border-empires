@@ -1,7 +1,7 @@
 import type { PopulationTier } from "../types.js";
 import type { NetworkResource } from "./resource-networks.js";
 
-// --- Luxury biota: big towns' manpower -----------------------------------------
+// --- Sedative biota: big towns' manpower -----------------------------------------
 
 export const BIOTA_SLOTS_PER_SITE = 2;
 const TIER_ORDER: readonly PopulationTier[] = ["SETTLEMENT", "TOWN", "CITY", "GREAT_CITY", "METROPOLIS"];
