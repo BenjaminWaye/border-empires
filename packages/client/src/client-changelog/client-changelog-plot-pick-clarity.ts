@@ -7,6 +7,7 @@ export const PLOT_PICK_CLARITY_ENTRY: Omit<ClientChangelogEntry, "createdAt"> = 
   changes: [
     "The plot picker opens straight away after you press a building",
     "In 3D the chosen plot has a bright pulsing frame, and every open plot has its own edge",
-    "Town nameplates step aside while you pick a plot"
+    "Town nameplates step aside while you pick a plot",
+    "The bar at the foot is shorter: it shows just the price and points you at the framed plot"
   ]
 };

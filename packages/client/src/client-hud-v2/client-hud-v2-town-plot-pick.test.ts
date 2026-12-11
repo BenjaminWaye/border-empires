@@ -8,6 +8,7 @@ import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { screen, SCREEN_HOST_ID, setScreen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { screenClick, screenEscape } from "./client-hud-v2-screens.js";
 import { closeTownScreen, townOnMenuHidden, townOnMenuView } from "./client-hud-v2-town-runtime.js";
+import { townPlotPickBarHtml } from "./client-hud-v2-town-plot-pick.js";
 
 const view: TileMenuView = { title: "Alder", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [], crystal: [] };
 const hub: Tile = {
@@ -83,7 +84,7 @@ describe("phone town plot pick", () => {
 
     expect(handleTownPlotPlacementTap(6, 6)).toBe(true);
     expect(townPlotPlacement()?.chosenKey).toBe("6,6");
-    expect(document.getElementById("v2t-pick")?.textContent).toContain("Plot (6, 6)");
+    expect(document.getElementById("v2t-pick")?.textContent).toContain("Builds on the framed plot");
     // A tap off the plots keeps the choice and says where to tap; it never selects the tile behind.
     expect(handleTownPlotPlacementTap(9, 9)).toBe(true);
     expect(townPlotPlacement()?.chosenKey).toBe("6,6");
@@ -119,6 +120,20 @@ describe("phone town plot pick", () => {
     // Moving the choice re-checks only the town's building, still without a view per plot.
     expect(handleTownPlotPlacementTap(6, 6)).toBe(true);
     expect(viewed.filter((key) => key !== "5,5")).toEqual([]);
+  });
+
+  // Regression (2026-12-11 review): the bar showed the building's whole cost line -- effect and upkeep
+  // included -- which wrapped to four lines and covered a third of a small phone, and named the chosen plot
+  // by world coordinates ("Plot (565, 298)") that match nothing on screen.
+  it("keeps the bar to the price and points at the framed plot, not coordinates", () => {
+    const pick = { townKey: "5,5", actionId: "build_vivarium", candidates: ["565,298", "6,5"], chosenKey: "565,298" };
+    const html = townPlotPickBarHtml(pick, { id: "build_vivarium", label: "Build Vivarium",
+      cost: "200 manpower • 1m • covers 1 of this town's luxury biota slot, so it needs one less from biota sites • Upkeep: 1 FOOD slot" });
+    document.body.innerHTML = html;
+    expect(document.querySelector(".v2t-pick-cost")?.textContent).toBe("200 manpower • 1m");
+    const hint = document.querySelector(".v2t-pick-hint")?.textContent ?? "";
+    expect(hint).not.toContain("565");
+    expect(hint).toContain("framed plot");
   });
 
   it("cancels back to the town screen with nothing built, by Cancel or Esc", () => {

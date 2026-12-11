@@ -18,7 +18,7 @@ body.hud-v2-town-plot-picking .v2t-pick:not(:empty) { display: block; position: 
 .v2t-pick-ico:empty { display: none; }
 .v2t-pick-text { display: flex; flex-direction: column; min-width: 0; }
 .v2t-pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--v2-display); font-size: 17px; font-weight: 700; color: var(--v2-gold-hi); }
-.v2t-pick-cost { font-size: 13px; color: var(--v2-muted); }
+.v2t-pick-cost { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--v2-muted); }
 .v2t-pick-hint { font-size: 13px; line-height: 1.35; color: var(--v2-muted); }
 .v2t-pick-hint.v2t-warn { color: var(--v2-amber); }
 .v2t-pick-acts { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }

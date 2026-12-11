@@ -40,14 +40,22 @@ const plotAction = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, a
   return tileBuildings(deps, town).find((b) => b.id === actionId && !b.disabled);
 };
 
+/**
+ * The price alone (what it costs, how long it takes): a building's cost line also carries its effect and upkeep
+ * ("200 manpower • 1m • covers 1 of this town's luxury biota slot, so it ... • Upkeep: 1 FOOD slot"), which
+ * wrapped to four lines and pushed the bar over a third of a small phone, over the plots being picked
+ * (2026-12-11 review). The town screen the player chose it on already showed the rest.
+ */
+export const pickBarCost = (cost: string): string => cost.split(" • ").slice(0, 2).join(" • ");
+
 export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileActionDef, "id" | "label" | "cost">): string => {
-  const [x, y] = pick.chosenKey.split(",");
   const others = pick.candidates.length - 1;
+  // Names the plot by what the player sees (its frame), not by world coordinates.
   const hint = pick.missed
     ? "Tap a glowing plot to build there"
-    : `Plot (${x}, ${y})${others > 0 ? ` · tap another glowing plot to move it (${others} more open)` : " · the only open plot"}`;
+    : others > 0 ? `Builds on the framed plot · tap another glowing plot to move it (${others} more open)` : "Builds on the framed plot, the only open one";
   return `<div class="v2t-pick-bar">
-    <div class="v2t-pick-head"><span class="v2t-pick-ico">${buildActionIconHtml(action.id) ?? ""}</span><span class="v2t-pick-text"><span class="v2t-pick-name">${esc(action.label)}</span>${action.cost ? `<span class="v2t-pick-cost">${esc(action.cost)}</span>` : ""}</span></div>
+    <div class="v2t-pick-head"><span class="v2t-pick-ico">${buildActionIconHtml(action.id) ?? ""}</span><span class="v2t-pick-text"><span class="v2t-pick-name">${esc(action.label)}</span>${action.cost ? `<span class="v2t-pick-cost">${esc(pickBarCost(action.cost))}</span>` : ""}</span></div>
     <div class="v2t-pick-hint${pick.missed ? " v2t-warn" : ""}" role="status">${esc(hint)}</div>
     <div class="v2t-pick-acts"><button type="button" class="v2s-btn" data-v2-plot-pick="cancel">Cancel</button><button type="button" class="v2s-btn v2s-btn-primary" data-v2-plot-pick="confirm" data-hud-v2-action="${esc(action.id)}">Build here</button></div>
   </div>`;
