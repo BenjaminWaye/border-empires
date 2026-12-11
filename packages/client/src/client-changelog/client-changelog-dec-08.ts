@@ -15,6 +15,7 @@ import { ACCEPTED_ORDERS_ENTRY } from "./client-changelog-accepted-orders.js";
 import { FLAG_AWAITING_ORDERS_ENTRY } from "./client-changelog-flag-awaiting-orders.js";
 import { FLAG_MENU_OPENS_ENTRY } from "./client-changelog-flag-menu-opens.js";
 import { MINIMAP_RELIC_PRESS_ENTRY } from "./client-changelog-minimap-relic-press.js";
+import { DIPLOMACY_EXPLAINS_ENTRY } from "./client-changelog-diplomacy-explains.js";
 import { SURVEY_VIEW_PHONE_ENTRY } from "./client-changelog-survey-view-phone.js";
 import { SWORN_NO_TRUCE_ENTRY } from "./client-changelog-sworn-no-truce.js";
 import { ECONOMIC_ASCENDANCY_SHARE_ENTRY } from "./client-changelog-economic-ascendancy-share.js";
@@ -39,5 +40,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...ECONOMIC_ASCENDANCY_SHARE_ENTRY, createdAt: 1796850249632 },
   { ...MILITARY_BUILDUP_HEADLINE_ENTRY, createdAt: 1796901287232 },
   { ...ALLIED_FLAG_STAKES_ENTRY, createdAt: 1796901304748 },
-  { ...SURVEY_VIEW_PHONE_ENTRY, createdAt: 1796932389682 }
+  { ...SURVEY_VIEW_PHONE_ENTRY, createdAt: 1796932389682 },
+  { ...DIPLOMACY_EXPLAINS_ENTRY, createdAt: 1796932751913 }
 ];
