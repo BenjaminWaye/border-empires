@@ -8,6 +8,7 @@ export const PLOT_PICK_CLARITY_ENTRY: Omit<ClientChangelogEntry, "createdAt"> = 
     "The plot picker opens straight away after you press a building",
     "In 3D the chosen plot has a bright pulsing frame, and every open plot has its own edge",
     "Town nameplates step aside while you pick a plot",
-    "The bar at the foot is shorter: it shows just the price and points you at the framed plot"
+    "The bar at the foot is shorter: it shows just the price and upkeep, and points you at the framed plot",
+    "The refinery picker's chosen ring tile gets the same frame in 3D"
   ]
 };

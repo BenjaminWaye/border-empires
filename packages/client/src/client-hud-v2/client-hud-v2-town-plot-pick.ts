@@ -41,12 +41,17 @@ const plotAction = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, a
 };
 
 /**
- * The price alone (what it costs, how long it takes): a building's cost line also carries its effect and upkeep
- * ("200 manpower • 1m • covers 1 of this town's luxury biota slot, so it ... • Upkeep: 1 FOOD slot"), which
+ * The price alone -- what it costs, how long it takes, and its upkeep: a building's cost line also carries its
+ * effect ("200 manpower • 1m • covers 1 of this town's luxury biota slot, so it ... • Upkeep: 1 FOOD slot"), which
  * wrapped to four lines and pushed the bar over a third of a small phone, over the plots being picked
- * (2026-12-11 review). The town screen the player chose it on already showed the rest.
+ * (2026-12-11 review). The town screen the player chose it on already showed the effect.
  */
-export const pickBarCost = (cost: string): string => cost.split(" • ").slice(0, 2).join(" • ");
+export const pickBarCost = (cost: string): string => {
+  const parts = cost.split("•").map((part) => part.trim()).filter(Boolean);
+  const upkeep = parts.find((part) => part.startsWith("Upkeep:"));
+  const price = parts.filter((part) => part !== upkeep).slice(0, 2);
+  return [...price, ...(upkeep ? [upkeep] : [])].join(" • ");
+};
 
 export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileActionDef, "id" | "label" | "cost">): string => {
   const others = pick.candidates.length - 1;

@@ -1,6 +1,6 @@
 import { supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
-import { gateTileConstructionActions } from "../client-afc-recovery/client-afc-recovery-actions.js";
 import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
+import { tileMenuGatedActions } from "../client-tile-menu-view/client-tile-menu-view.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
 
@@ -13,9 +13,10 @@ import type { HudV2Deps } from "./client-hud-v2-context.js";
 export const tileBuildings = (deps: Pick<HudV2Deps, "state" | "actionFlow">, tile: Tile): TileActionDef[] => {
   const { actionFlow: flow, state } = deps;
   if (!flow.menuActionsForSingleTile || !flow.splitTileActionsIntoTabs) return flow.tileMenuViewForTile(tile).buildings;
-  // As the view: a tile with a build queued on it offers nothing more until that runs.
-  if (state.developmentQueue.some((entry) => entry.kind === "BUILD" && entry.tileKey === `${tile.x},${tile.y}`)) return [];
-  return flow.splitTileActionsIntoTabs(gateTileConstructionActions(flow.menuActionsForSingleTile(tile), state, tile)).buildings;
+  // As the view (queuedBuildProgressForTile): when the tile's first queued order is a build, it offers nothing more until that runs.
+  const key = `${tile.x},${tile.y}`;
+  if (state.developmentQueue.find((entry) => entry.tileKey === key)?.kind === "BUILD") return [];
+  return flow.splitTileActionsIntoTabs(tileMenuGatedActions(tile, { menuActionsForSingleTile: flow.menuActionsForSingleTile, state })).buildings;
 };
 
 /** Every open plot in the town's support ring that can take `action` now, in the ring's row order (no ranking). */

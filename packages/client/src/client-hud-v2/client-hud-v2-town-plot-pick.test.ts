@@ -8,7 +8,7 @@ import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { screen, SCREEN_HOST_ID, setScreen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { screenClick, screenEscape } from "./client-hud-v2-screens.js";
 import { closeTownScreen, townOnMenuHidden, townOnMenuView } from "./client-hud-v2-town-runtime.js";
-import { townPlotPickBarHtml } from "./client-hud-v2-town-plot-pick.js";
+import { pickBarCost, townPlotPickBarHtml } from "./client-hud-v2-town-plot-pick.js";
 
 const view: TileMenuView = { title: "Alder", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [], crystal: [] };
 const hub: Tile = {
@@ -122,6 +122,20 @@ describe("phone town plot pick", () => {
     expect(viewed.filter((key) => key !== "5,5")).toEqual([]);
   });
 
+  // Review of #3266: the fast path refused the town when any queued order on it was a build, where its menu
+  // (queuedBuildProgressForTile) looks only at the first -- a settle queued ahead of a build kept the menu's
+  // Buildings tab but silently stopped the pick from starting.
+  it("gates a queued build on the town as its menu does: by the first queued order only", () => {
+    const { deps, state, click, manufactory } = setup(true);
+    deps.actionFlow.menuActionsForSingleTile = () => [manufactory];
+    deps.actionFlow.splitTileActionsIntoTabs = (actions) => ({ actions: [], buildings: actions, crystal: [] });
+    const payload = { type: "BUILD_STRUCTURE" as const, x: 5, y: 5, structureType: "MANUFACTORY" as const };
+    state.developmentQueue.push({ kind: "SETTLE", x: 5, y: 5, tileKey: "5,5", label: "Settle" },
+      { kind: "BUILD", x: 5, y: 5, tileKey: "5,5", label: "Manufactory", optimisticKind: "MANUFACTORY", payload });
+    click(ROW);
+    expect(townPlotPlacement()?.candidates).toHaveLength(3);
+  });
+
   // Regression (2026-12-11 review): the bar showed the building's whole cost line -- effect and upkeep
   // included -- which wrapped to four lines and covered a third of a small phone, and named the chosen plot
   // by world coordinates ("Plot (565, 298)") that match nothing on screen.
@@ -130,7 +144,9 @@ describe("phone town plot pick", () => {
     const html = townPlotPickBarHtml(pick, { id: "build_vivarium", label: "Build Vivarium",
       cost: "200 manpower • 1m • covers 1 of this town's luxury biota slot, so it needs one less from biota sites • Upkeep: 1 FOOD slot" });
     document.body.innerHTML = html;
-    expect(document.querySelector(".v2t-pick-cost")?.textContent).toBe("200 manpower • 1m");
+    expect(document.querySelector(".v2t-pick-cost")?.textContent).toBe("200 manpower • 1m • Upkeep: 1 FOOD slot");
+    // A free building (empty price) leaves no stray bullet.
+    expect(pickBarCost(" • 1m • Upkeep: 1 FOOD slot")).toBe("1m • Upkeep: 1 FOOD slot");
     const hint = document.querySelector(".v2t-pick-hint")?.textContent ?? "";
     expect(hint).not.toContain("565");
     expect(hint).toContain("framed plot");

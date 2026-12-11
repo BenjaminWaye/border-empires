@@ -2,7 +2,7 @@
 // refinery-canvas-2d.ts): the town's reach, its fields (eligible bright,
 // taken / unlinked grey), the focused field and the chosen ring tile, as
 // tinted ground plates, each edged with a frame like the 2D stroke. The
-// focused field / chosen site gets a thick, pulsing frame so it reads at a
+// chosen site gets a thick, pulsing frame so it reads at a
 // glance even over green land (2026-12-11 playtest: the town plot pick's
 // chosen plot was a faint blue tint among green ones). Synced every frame by
 // the placement overlay (client-map-3d-placement-overlay.ts) from the single
@@ -34,8 +34,11 @@ export const squareFrameGeometry = (outer: number, band: number): BufferGeometry
   return geometry;
 };
 
-/** The one tile being pointed at or chosen: thick pulsing frame. */
-const isPick = (tone: RefineryHighlightTone): boolean => tone === "focus" || tone === "site";
+/**
+ * The chosen tile -- the town plot pick's plot, "Refine at…"'s ring tile -- gets the thick pulsing frame. Only that
+ * one: the refinery's focused field keeps its gold plate and a thin edge, so the two never look alike.
+ */
+const isPick = (tone: RefineryHighlightTone): boolean => tone === "site";
 
 export type RefineryHighlight3DSyncDeps = {
   readonly state: { readonly tiles: ReadonlyMap<string, Tile> };

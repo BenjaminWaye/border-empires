@@ -187,6 +187,10 @@ describe("true-3D adapter", () => {
     const at = new Matrix4();
     picks.getMatrixAt(0, at);
     expect(new Vector3().setFromMatrixPosition(at).x).toBeCloseTo(2.5);
+    // "Refine at…": the focused field keeps a thin edge, so only the chosen ring tile pulses.
+    highlight.sync({ ...deps, highlight: buildRefineryHighlight([{ keys: ["101,100"], tone: "focus" }, { keys: ["102,100"], tone: "site" }]) });
+    expect(picks.count).toBe(1);
+    expect(edges.count).toBe(1);
     highlight.dispose();
   });
 });
