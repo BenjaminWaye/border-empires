@@ -1552,7 +1552,7 @@ export class SimulationRuntime {
       getAbilityCooldownUntil: (playerId, abilityKey) => this.getAbilityCooldownUntil(playerId, abilityKey),
       seasonStartedAt: () => this.seasonStartedAt?.(),
       settlePassiveIncome: (player, nowMs) => applyPassiveIncomeForPlayerImpl(this.passiveIncomeContext(), player, nowMs, PASSIVE_INCOME_INACTIVITY_CAP_MS, false),
-      applyEconomyAccrual: (player, nowMs) => this.applyEconomyAccrual(player, nowMs)
+      applyEconomyAccrual: (player, nowMs) => this.applyEconomyAccrual(player, nowMs), biotaMissingGoldPerMinuteByTown: (player) => this.cachedEconomySnapshot(player).biotaMissingGoldPerMinuteByTown
     };
   }
 

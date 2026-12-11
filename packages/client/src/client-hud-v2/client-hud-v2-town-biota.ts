@@ -69,7 +69,10 @@ export const townBiota = (town: Omit<BiotaTownContext, "supply">, status: BiotaT
   const short = status.received < status.needed;
   const local = status.local ? ` (${status.local} from Vivaria)` : "";
   const head = `${pips(status.received, status.needed)} ${status.received} of ${status.needed}${local}`;
-  const loss = short ? biotaLoss({ ...town, supply: status }) : undefined;
+  // The simulation's own figures (buildings, focus, domain bonus and Integrity included); the tier estimate only covers an older server.
+  const estimate = short ? biotaLoss({ ...town, supply: status }) : undefined;
+  const fromServer = status.missingCap !== undefined || status.missingGoldPerMinute !== undefined;
+  const loss = estimate && (fromServer ? { manpowerCap: status.missingCap ?? 0, coinPerDay: (status.missingGoldPerMinute ?? 0) * 1440 } : estimate);
   const missing = loss ? biotaLossText(loss) : "";
   const detail = short ? `${head} · Missing ${missing}` : `${head} · Full manpower and Coin`;
   const stepLines = short ? steps.map((step) => `<span class="v2t-built-mods">${stepHtml(step)}</span>`).join("") : "";

@@ -17,7 +17,7 @@ const city = {
     hasManufactory: false, manufactoryActive: false, hasIncubationEngine: false, incubationEngineActive: false
   }
 } as unknown as Tile;
-const left = (biota?: { received: number; needed: number; manpowerTier: "TOWN" | "CITY"; local?: number }, biotaSteps: BiotaStep[] = []) =>
+const left = (biota?: { received: number; needed: number; manpowerTier: "TOWN" | "CITY"; local?: number; missingCap?: number; missingGoldPerMinute?: number }, biotaSteps: BiotaStep[] = []) =>
   townScreenRegions({
     town: city, focus: city, townView: view, focusView: view, townIndex: 0, townCount: 1, buildSelection: undefined, category: undefined,
     ...(biota ? { biota: { tileKey: "4,4", ...biota } } : {}), biotaSteps
@@ -77,6 +77,15 @@ describe("HUD v2 town screen luxury biota", () => {
     expect(left(unruly, [{ kind: "vivarium", researched: false, lead: true }])).toContain('data-view-tech="census-records">Research Census Office</button>');
     expect(left(unruly, [{ kind: "taken", slots: 1 }, { kind: "capture", x: 30, y: 12 }])).toContain('data-v2-town-goto="30,12">Capture biota at (30, 12)</button>');
     expect(left(unruly, [{ kind: "search" }])).not.toContain("v2t-biota-fix");
+  });
+
+  // Owner 2026-12-11: the loss must come from the simulation, which counts the town's buildings.
+  it("shows the simulation's missing manpower cap and Coin when it sends them", () => {
+    const html = left({ ...unruly, missingCap: 420, missingGoldPerMinute: 0.5 }, [{ kind: "vivarium", researched: true, lead: true }]);
+    expect(html).toContain("Missing 420 manpower cap and 720 Coin/day");
+    expect(html).toContain("Unruly: missing 420 manpower cap and 720 Coin/day");
+    expect(html).toContain("Unruly · missing 420 cap");
+    expect(left({ ...unruly, missingCap: 420 })).toContain("Missing 420 manpower cap</span>");
   });
 
   it("shows a supplied town as full manpower", () => {
