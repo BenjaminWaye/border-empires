@@ -103,7 +103,8 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
       fundProminent: false,
       fundMarker: false,
       court: court !== undefined,
-      planets: court?.planets() ?? []
+      planets: court?.planets() ?? [],
+      ...(court?.status ? { courtStatus: court.status() } : {})
     };
     const hereKey = rows.find((row) => row.here)?.key ?? "";
     const cardHtml = star !== undefined ? unclaimedStarCardHtml(star, hereKey) : selected ? sectorCardHtml(selected, now()) : "";

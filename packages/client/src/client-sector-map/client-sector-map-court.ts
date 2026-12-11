@@ -7,19 +7,22 @@
 // Planet flies Space View's 3D camera to it.
 import type { SpacePlanetViewModel } from "../client-space-view/client-space-view-state.js";
 import { shouldLabelSystem, strategicPosition } from "../client-space-view/client-strategic-map/client-strategic-map-layout.js";
+import type { SectorMapCourtStatus } from "./client-sector-map-court-layer.js";
 import { DRAW_MARGIN_PERCENT, projectToBox, type SectorMapView } from "./client-sector-map-clusters.js";
 
 /** What the map needs of a Planet: Space View's own view model. */
-export type SectorMapPlanet = Pick<SpacePlanetViewModel, "seasonId" | "label" | "state" | "underThreat">;
+export type SectorMapPlanet = Pick<SpacePlanetViewModel, "seasonId" | "label" | "state" | "underThreat" | "ownerKey">;
 
 /** Given when the map is opened from Space View: the Court is pressable and the Planets are drawn. */
 export type SectorMapCourt = {
   planets: () => readonly SectorMapPlanet[];
   onSelectCourt: () => void;
   onSelectPlanet: (seasonId: string) => void;
+  /** Probes, raids and marks to draw (client-sector-map-court-layer.ts); none when left out. */
+  status?: () => SectorMapCourtStatus;
 };
 
-const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+export const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 const at = (place: { left: number; top: number }): string => `left:${place.left}%;top:${place.top}%`;
 

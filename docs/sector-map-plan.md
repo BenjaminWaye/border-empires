@@ -270,8 +270,10 @@ copy of the warning text and of the land logic.
   opens on the whole galaxy, as the Court map did, and still opens when the
   sector list could not be read. Closing it returns to Space View. The flat
   Court map is kept only for builds without the Sector Map (production until
-  hosted sectors launch). Not yet carried over from the Court map: starlanes,
-  territory patches, raids in flight and Probe/smoke markers. "My sectors"
+  hosted sectors launch). Everything else the Court map drew is drawn too
+  (`client-sector-map-court-layer.ts`): starlanes, territory patches (the
+  Court map's pixel size at every zoom), raids in flight, Probe orbits, smoke
+  and build arcs, read from Space View's status when the map opens. "My sectors"
   (invites, funding bars, entering) is reached from the map's header.
 - **No "Fund a new sector" marker in game** (owner, 2026-12-11): it read as a
   spot already picked. The grey stars are the choice; the map key says so. The

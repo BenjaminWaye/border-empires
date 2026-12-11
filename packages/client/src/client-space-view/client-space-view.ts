@@ -215,7 +215,9 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
         onSelectPlanet: (seasonId) => {
           scene?.focusSystem(seasonId);
           openSystemPanel(seasonId);
-        }
+        },
+        // Probes, raids in flight, smoke and builds, as the Court map drew them.
+        status: () => ({ orbiting: new Set(lastStatus?.orbiting.map((o) => o.seasonId) ?? []), raids: lastStatus?.raids ?? [], markers: systemMarkersFromStatus(lastStatus) })
       });
       if (!opened) strategicMap?.show();
     };

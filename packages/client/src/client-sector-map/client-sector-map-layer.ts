@@ -15,6 +15,7 @@ import { clampView, clusterCellPercent, FIT_VIEW, SECTOR_MAP_RIM_PERCENT, sector
 import { FUND_MARKER_KEY, isPinnedSectorRow, placeSectorMarkers } from "./client-sector-map-model.js";
 import { galaxyStarsNow, galaxyStarStates, starKey, starOfKey, starPlace } from "./client-sector-map-stars.js";
 import { sectorMapCoreHtml, sectorMapPlanetsHtml, type SectorMapPlanet } from "./client-sector-map-court.js";
+import { NO_COURT_STATUS, sectorMapCourtMarksHtml, sectorMapCourtSvg, type SectorMapCourtStatus } from "./client-sector-map-court-layer.js";
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
@@ -31,6 +32,8 @@ export type SectorMapLayerInput = {
   /** Opened from Space View: the Core is the Court, a button, and the Planets are drawn (client-sector-map-court.ts). */
   court?: boolean;
   planets?: readonly SectorMapPlanet[];
+  /** With the Planets: Space View's Probes, raids and marks, drawn as the Court map drew them. */
+  courtStatus?: SectorMapCourtStatus;
   view: SectorMapView;
   /** The map's width in pixels (it is square), once measured: sets the cluster cell (clusterCellPercent). */
   boxPx?: number;
@@ -189,7 +192,7 @@ export const sectorMapStartView = (rows: readonly SectorListRow[], canFund = fal
   return clampView({ zoom, x: cx, y: cy });
 };
 
-export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, fundMarker = canFund, court = false, planets = [], view, boxPx = 0, marginPercent }: SectorMapLayerInput): string => {
+export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, fundMarker = canFund, court = false, planets = [], courtStatus = NO_COURT_STATUS, view, boxPx = 0, marginPercent }: SectorMapLayerInput): string => {
   const fund = canFund && fundMarker;
   const rowsByKey = new Map(rows.map((row) => [row.key, row]));
   const pinned = new Set([...rows.filter(isPinnedSectorRow).map((row) => row.key), ...(fund ? [FUND_MARKER_KEY] : [])]);
@@ -212,5 +215,7 @@ export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, 
   const taken = [...marks, ...(star === undefined ? [] : [starPlace(view, star)])];
   const picks = canFund ? starPicks(galaxyStarStates(galaxyStarsNow(), rows).free, view, boxPx, taken, star) : [];
   // Planets first, so the running contests a player can land in sit above them.
-  return `${sectorMapCoreHtml(view, court)}${court ? sectorMapPlanetsHtml(planets, view, marginPercent) : ""}${html.join("")}${starHtml}${picks.map((pick) => starPickHtml(pick.star, pick.place)).join("")}`;
+  const under = court ? sectorMapCourtSvg(planets, courtStatus, view, boxPx) : "";
+  const over = court ? sectorMapCourtMarksHtml(planets, courtStatus, view, Date.now()) : "";
+  return `${under}${sectorMapCoreHtml(view, court)}${court ? sectorMapPlanetsHtml(planets, view, marginPercent) : ""}${over}${html.join("")}${starHtml}${picks.map((pick) => starPickHtml(pick.star, pick.place)).join("")}`;
 };
