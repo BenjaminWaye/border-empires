@@ -323,7 +323,9 @@ test("clips:auth keeps an entry another sign-in saved while it was waiting", asy
   const secrets = join(dir, "secrets.json");
   writeSecrets(secrets, {});
   const answers = { "Meta app ID: ": "app", "Meta app secret: ": "secret" };
-  const ask = async (question) => {
+  const hidden = [];
+  const ask = async (question, { secret = false } = {}) => {
+    if (secret) hidden.push(question);
     // While this run waits for the token, a TikTok sign-in finishes beside it.
     if (question.startsWith("User access token")) {
       writeSecrets(secrets, { ...readSecrets(secrets), tiktok: { clientKey: "k", clientSecret: "s", refreshToken: "r" } });
@@ -336,6 +338,8 @@ test("clips:auth keeps an entry another sign-in saved while it was waiting", asy
     { match: (url) => url.includes("/me/accounts"), reply: json({ data: [{ id: "61", name: "Border Empires", access_token: "page-token", instagram_business_account: { id: "17" } }] }) }
   ]);
   await runAuth({ platform: "meta", secrets }, { ask, fetch: fn, log: () => {} });
+  // The app secret and the user token are asked without echo; the app ID is not.
+  assert.deepEqual(hidden, ["Meta app secret: ", "User access token from Graph API Explorer: "]);
   const saved = readSecrets(secrets);
   assert.equal(saved.tiktok?.refreshToken, "r");
   assert.equal(saved.meta.pageId, "61");

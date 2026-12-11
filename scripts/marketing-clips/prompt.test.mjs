@@ -39,3 +39,18 @@ test("an ordinary answer is echoed, and echo comes back after a secret", async (
   assert.match(shown(), /12345/);
   assert.doesNotMatch(shown(), /hidden-one/);
 });
+
+// Readline redraws a terminal line by clearing it (ESC[0J) and writing its
+// prompt again; a label written outside readline vanished on the first redraw.
+test("an ordinary prompt keeps its label after readline redraws the line", async () => {
+  const { input, prompter, shown } = fakeTerminal();
+  const plain = prompter.ask("TikTok client key: ");
+  input.write("ab");
+  input.write("\x7f"); // Backspace forces a full redraw.
+  input.write("c\r");
+  assert.equal(await plain, "ac");
+  prompter.close();
+  const afterLastClear = shown().split("\x1b[0J").at(-1);
+  assert.match(afterLastClear, /TikTok client key: /);
+});
+
