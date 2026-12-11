@@ -40,7 +40,7 @@ export const consentBoxesHtml = (scope = ""): string => `
   </label>`;
 
 /** What one player's subscription costs (the Stripe Price named by STRIPE_SUBSCRIPTION_PRICE_ID). */
-export const SUBSCRIPTION_PRICE_LABEL = "USD 10 a month";
+export const SUBSCRIPTION_PRICE_LABEL = "USD 5 a month";
 
 /** Options sold today. Others are shown but cannot be chosen until they can be played. */
 export const sellableMapStyles: readonly HostedSectorMapStyle[] = ["continents"];

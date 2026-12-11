@@ -1,4 +1,4 @@
-// The hosting subscription in "My sectors" (docs/hosting-subscriptions-plan.md, owner 2026-12-08): USD 10 a
+// The hosting subscription in "My sectors" (docs/hosting-subscriptions-plan.md, owner 2026-12-08; USD 5 since 2026-12-11): USD 5 a
 // month to host a sector and to play in hosted ones. Subscribing and managing happen on Stripe's pages; this
 // client never sees card details.
 import type { HostingApi, HostingSubscriptionStatus } from "./client-hosted-sectors-api.js";

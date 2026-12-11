@@ -50,7 +50,7 @@ describe("Host a sector", () => {
     host.innerHTML = hostSectorFormHtml(7, true);
     expect(host.textContent).not.toContain("Map type");
     expect(host.querySelector<HTMLInputElement>('input[name="mapStyle"]')?.value).toBe("continents");
-    expect(host.textContent).toMatch(/Every player needs their own subscription \(USD 10 a month\)/);
+    expect(host.textContent).toMatch(/Every player needs their own subscription \(USD 5 a month\)/);
   });
 });
 
@@ -103,7 +103,7 @@ describe("After hosting", () => {
     await flush();
     const output = document.querySelector<HTMLElement>("[data-hosted-sector-invite-output]")!;
     expect(output.hidden).toBe(false);
-    expect(output.textContent).toContain("Each player needs their own subscription (USD 10 a month)");
+    expect(output.textContent).toContain("Each player needs their own subscription (USD 5 a month)");
   });
 });
 
@@ -120,7 +120,7 @@ describe("An invite link opened as a guest", () => {
     await createHostedSectorsPanel(h.deps).openInvite("code-1");
     expect(h.api.acceptInvite).not.toHaveBeenCalled();
     const text = document.querySelector("[data-hosted-sectors-close]")?.closest("section")?.textContent ?? document.body.textContent;
-    expect(text).toMatch(/needs an account and a subscription \(USD 10 a month\)/);
+    expect(text).toMatch(/needs an account and a subscription \(USD 5 a month\)/);
     expect(text).toContain("The world behind this is the Imperial Sector");
   });
 });

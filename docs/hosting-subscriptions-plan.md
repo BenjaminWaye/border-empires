@@ -5,9 +5,9 @@ purchase and split funding of [`hosted-sectors-plan.md`](hosted-sectors-plan.md)
 (§4 purchase flow, §12 funding bar, §13 terms). Staging only, like the rest
 of hosted sectors.
 
-## 1. Owner decisions (2026-12-08)
+## 1. Owner decisions (2026-12-08; price and cap changed 2026-12-11)
 
-- **USD 10 a month** replaces the USD 20 one-time hosted sector. The public
+- **USD 5 a month** (owner, 2026-12-11; USD 10 from 2026-12-08) replaces the USD 20 one-time hosted sector. The public
   sector stays free.
 - **Everyone in a hosted sector subscribes**: hosting one and playing in one
   both need an active subscription.
@@ -16,7 +16,11 @@ of hosted sectors.
 - **Five players in three days**: a hosted sector that does not have 5 human
   members, its host included, within 3 days of opening is closed and its
   server deleted. Nothing is refunded: there is no per-sector payment.
-- **Server cap**: never more live hosted servers than active subscriptions.
+- **Server cap**: one live hosted server per two active subscriptions,
+  rounded up (owner, 2026-12-11; one per subscription before). Two
+  subscriptions cover a server (about EUR 6 a month); rounding up lets a lone
+  subscriber open the first sector, which closes within 3 days unless 5
+  players join (`hostingSlots`, `subscription-service.ts`).
 - **Removed**: the one-time purchase, the funding bar (split funding), its
   per-sector withdrawal and refunds.
 - Players without a Planet who are in a hosted sector as well as the public
@@ -61,8 +65,8 @@ straight to `creating`, and the server is made as before. It is refused when:
 
 - the account has no active subscription (`SUBSCRIPTION_REQUIRED`);
 - the account already has a live sector (`ALREADY_HOSTING`);
-- live servers (sectors `creating` or `open`) already equal active
-  subscriptions (`HOSTING_FULL`: "Every hosting slot is in use. Try again
+- live servers (sectors `creating` or `open`) already equal half the active
+  subscriptions, rounded up (`HOSTING_FULL`: "Every hosting slot is in use. Try again
   later.").
 
 ### Playing
@@ -123,7 +127,7 @@ idle-closed (7 days with no visit) or fail the five-players rule.
 5. **Refunds and chargebacks on a subscription invoice** change nothing by
    themselves; access ends when Stripe ends the subscription.
 6. **Tax.** Checkout asks Stripe to work out tax and needs a billing
-   address, as the one-time purchase does, so the USD 10 price must be set
+   address, as the one-time purchase does, so the USD 5 price must be set
    tax-inclusive in Stripe (or automatic tax dropped).
 7. **A hosted sector whose server cannot be made** within 24 hours is
    cancelled (nothing to refund) and its slot freed.
@@ -142,7 +146,9 @@ idle-closed (7 days with no visit) or fail the five-players rule.
 
 ## 5. Staging setup
 
-Create a USD 10 monthly price in the Stripe test account (tax behaviour
+Create a USD 5 monthly price in the Stripe test account (USD 10 until
+2026-12-11; a Stripe price cannot be edited, so this is a new price and id;
+subscriptions already on the old price stay on it until moved) (tax behaviour
 inclusive) and put its id in `/etc/border-empires/hosting-secrets.env` as
 `STRIPE_SUBSCRIPTION_PRICE_ID` (not a secret, kept with the others for one
 place); setting it turns subscriptions on. Add the three

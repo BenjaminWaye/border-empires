@@ -61,9 +61,11 @@ describe("subscription HTTP routes", () => {
     const hosted = await call("POST", "/hosting/orders", "a", order);
     expect(hosted.json()).toMatchObject({ ok: true, sector: { state: "creating", visibility: "open" } });
     expect((await call("POST", "/hosting/orders", "a", order)).json()).toMatchObject({ code: "ALREADY_HOSTING" });
+    // Two subscriptions per server (rounded up): a third subscription makes c a slot.
+    h.subscribe("b");
     h.subscribe("c");
     expect((await call("POST", "/hosting/orders", "c", order)).statusCode).toBe(200);
-    // a's payment fails while a's sector runs: two live servers, and with d only two active subscriptions.
+    // a's payment fails while a's sector runs: two live servers, and with d three active subscriptions, two slots.
     h.subscriptionStore.applyChange({ accountUid: "a", customerId: "cus-a", subscriptionId: "sub-a", status: "past_due", cancelAtPeriodEnd: false, eventAt: h.clock.now + 1 }, h.clock.now);
     h.subscribe("d");
     const full = await call("POST", "/hosting/orders", "d", order);
