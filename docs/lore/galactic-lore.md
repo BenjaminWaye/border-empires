@@ -398,7 +398,7 @@ Depots and processed in Ancillary Factories.
 A working site gives continuing contracted output, not a stock spent to zero.
 A **Siphon** diverts a site's output to the caster.
 
-**Cultivation Estates** grow native luxury biota in warm, wet grassland and
+**Cultivation Estates** grow native sedative biota in warm, wet grassland and
 marsh. The Core buys its fragrances; on a Sector world its intoxicants are
 control. A large town's people are where future Ancillaries come from. Where
 the House supplies what they depend on, they stay put; where supply runs short

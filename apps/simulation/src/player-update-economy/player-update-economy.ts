@@ -68,6 +68,8 @@ export type PlayerUpdateEconomySnapshot = {
   upkeepPerMinute: UpkeepPerMinute;
   upkeepLastTick: UpkeepLastTick;
   economyBreakdown: EconomyBreakdown;
+  /** Coin/min each town short of sedative biota is not earning, on its own Coin figure's basis (before domain share and Integrity); omitted when none. */
+  biotaMissingGoldPerMinuteByTown?: Record<string, number>;
 };
 
 // Rounding precision here (and on every other .toFixed(...) in this file)
@@ -183,7 +185,7 @@ export const townGoldPerMinuteForPlayer = (
   // Excluded for SETTLEMENT-tier towns via the early return below, same gate
   // MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN already uses.
   converterGoldPerMinute: number = 0,
-  // Share of the town's luxury biota need that is met (biota-town-output.ts): a
+  // Share of the town's sedative biota need that is met (biota-town-output.ts): a
   // short City+ earns between a Town's coin and its own tier's.
   biotaShare: number = 1
 ): number => {
@@ -323,6 +325,7 @@ export const buildPlayerUpdateEconomySnapshot = (
   // boosted real dock income (dockBaseGoldPerMinuteForPlayer, below), so
   // docks needed no code change, just the domain-tree.json key swap.
   const townGoldOutputMult = multiplicativeEffectForPlayer(player, "townGoldOutputMult");
+  const biotaMissingGoldPerMinuteByTown: Record<string, number> = {};
 
   for (const tile of settledTiles) {
     const resourceKey = strategicResourceForTile(tile.resource);
@@ -349,7 +352,8 @@ export const buildPlayerUpdateEconomySnapshot = (
       const town = enrichTownWithConnectedNetwork(tile, townNetwork) ?? tile.town;
       const connectedClearingHouseKeys = townNetwork.get(tileKey)?.connectedClearingHouseKeys;
       const isSettlement = town.populationTier === "SETTLEMENT" || !town.populationTier;
-      const rawGoldPerMinute = townGoldPerMinuteForPlayer(
+      const biotaShare = biotaShareMet(biotaTownSupply?.get(tileKey));
+      const goldAt = (share: number): number => townGoldPerMinuteForPlayer(
         player,
         tile,
         town,
@@ -359,8 +363,13 @@ export const buildPlayerUpdateEconomySnapshot = (
         connectedClearingHouseKeys,
         dormantEconomicStructureKeys,
         converterTownBonusByTileKey.get(tileKey) ?? 0,
-        biotaShareMet(biotaTownSupply?.get(tileKey))
+        share
       );
+      const rawGoldPerMinute = goldAt(biotaShare);
+      // The town screen's "missing … Coin/day" (client-hud-v2-town-biota.ts): the same per-town rate at a full biota
+      // share, on the basis of the town's own Coin figure (no domain share or Integrity, as "Towns" below).
+      const biotaMissing = biotaShare < 1 && !isSettlement ? goldAt(1) - rawGoldPerMinute : 0;
+      if (biotaMissing > 0) biotaMissingGoldPerMinuteByTown[tileKey] = Number(biotaMissing.toFixed(6));
       // townGoldOutputMult excludes SETTLEMENT-tier towns, same exclusion
       // townGoldCapMult used before it — a fresh settlement's flat base rate
       // isn't meant to be boosted by administrative/treasury domains. The
@@ -438,6 +447,7 @@ export const buildPlayerUpdateEconomySnapshot = (
   return {
     incomePerMinute,
     integrityEconMult,
+    ...(Object.keys(biotaMissingGoldPerMinuteByTown).length > 0 ? { biotaMissingGoldPerMinuteByTown } : {}),
     networkSupply: networkSupplyStatus(sites, biotaDemandTowns(player.id, orderedTownTiles, tiles, dormantEconomicStructureKeys)),
     strategicProductionPerMinute: {
       FOOD: Number((strategicProductionPerMinute.FOOD * integrityEconMult).toFixed(6)),
