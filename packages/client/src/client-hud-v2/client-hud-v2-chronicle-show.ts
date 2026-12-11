@@ -30,12 +30,16 @@ export const chronicleRowLabel = (from: Element): string => {
   return [what, where].filter(Boolean).join(" ") || "On the map";
 };
 
-/** Centres and rings `tiles` (the first is the focus) and, on a phone, swaps the Chronicle for the bar. */
+/**
+ * Centres and rings `tiles` (the first is the focus) and, on a phone, swaps the Chronicle for the bar.
+ * `ring: false` is for a rough area (a survey clue), where ringing one tile would point at the wrong place.
+ */
 export const showChronicleOnMap = (
   deps: Pick<HudV2Deps, "state" | "wrapX" | "wrapY" | "requestViewRefresh">,
   tiles: readonly ScoutFindingTile[],
   label: string,
-  doc: Document = document
+  doc: Document = document,
+  ring = true
 ): void => {
   const first = tiles[0];
   if (!first) return;
@@ -47,7 +51,8 @@ export const showChronicleOnMap = (
   if (phone) doc.body.classList.add(CHRONICLE_SHOWING_CLASS);
   focusCamera(deps, first.x, first.y, phone ? { noTileSheet: true } : undefined);
   // Desktop has no bar to go back from: the usual short ring.
-  showScoutFindingHighlight(deps.state, tiles, Date.now(), phone ? CHRONICLE_SHOW_RING_MS : undefined);
+  if (ring) showScoutFindingHighlight(deps.state, tiles, Date.now(), phone ? CHRONICLE_SHOW_RING_MS : undefined);
+  else deps.state.scoutFindingHighlight = undefined;
   if (phone) doc.querySelector<HTMLElement>("#v2c-showing [data-v2-chronicle-back]")?.focus({ preventScroll: true });
 };
 

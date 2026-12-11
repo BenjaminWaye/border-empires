@@ -24,6 +24,13 @@ describe("stance reply: other House's supply agreement limit", () => {
     const failing = { ...deps({}), supplyAgreementCount: () => { throw new Error("snapshot unavailable"); } };
     expect(await answerDiplomacyStanceQuery(failing, "p1", "Astrid")).toMatchObject({ found: true, ai: false });
   });
+  it("tells when a full AI target's next agreement ends, but never a human's", async () => {
+    const freesAt = async () => 5_000;
+    const ai = { ...deps({ p2: 16 }), isAutoRespondingAi: () => true, diplomacyContext: () => ({}) as never, supplyAgreementFreesAt: freesAt };
+    await expect(answerDiplomacyStanceQuery(ai, "p1", "Astrid")).resolves.toMatchObject({ supplyAgreementsFull: true, supplyAgreementFreesAt: 5_000 });
+    expect(await answerDiplomacyStanceQuery({ ...deps({ p2: 16 }), supplyAgreementFreesAt: freesAt }, "p1", "Astrid")).not.toHaveProperty("supplyAgreementFreesAt");
+    expect(await answerDiplomacyStanceQuery({ ...ai, ...deps({ p2: 15 }), isAutoRespondingAi: () => true, diplomacyContext: () => ({}) as never, supplyAgreementFreesAt: freesAt }, "p1", "Astrid")).not.toHaveProperty("supplyAgreementFreesAt");
+  });
   it("flags a full AI target even when its evaluation can't be read", async () => {
     // No AI snapshot: the evaluation is skipped, but the reply still carries the flag.
     const ai = { ...deps({ p2: 16 }), isAutoRespondingAi: () => true, diplomacyContext: () => ({}) as never };

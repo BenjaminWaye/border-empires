@@ -431,7 +431,7 @@ export const renderExpandedTechChoiceTreeHtml = (args: TechTreeArgs): string => 
         researchingThis
           ? `Researching • ${args.formatCooldownShort(researchRemaining)}`
           : isPending
-            ? "Waiting for server confirmation..."
+            ? "Confirming..."
             : techCardStatusLine(tech, prereqs.length > 0 ? `Requires ${args.techNameList(prereqs)}` : "Entry Manifest", args.formatTechCost).text;
       const blockedStatus = techCardStatusLine(tech, prereqs.length > 0 ? `Requires ${args.techNameList(prereqs)}` : "Entry Manifest", args.formatTechCost);
       const missingResources = techMissingResourceSummary(tech);
