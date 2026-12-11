@@ -7,7 +7,7 @@ import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHtml } from "./client-hud-v2-chronicle.js";
 import { chronicleTabClick, renderChronicle, resetChronicleBadgeSeenForTests } from "./client-hud-v2-chronicle-runtime.js";
 import { chronicleSurveyClick, RESOURCE_SURVEYS_HEADING } from "./client-hud-v2-chronicle-surveys.js";
-import { CHRONICLE_SHOWING_BAR_HTML, CHRONICLE_SHOWING_CLASS } from "./client-hud-v2-chronicle-show.js";
+import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, CHRONICLE_SHOWING_CLASS } from "./client-hud-v2-chronicle-show.js";
 
 // Logging in no longer pops survey cards, and the 24h timeline has no survey
 // card, so a clue found while away had nowhere to be read (the popup pointed at
@@ -72,9 +72,11 @@ describe("survey View on a phone", () => {
     const deps = { state, wrapX: (x: number) => x, wrapY: (y: number) => y, requestViewRefresh: vi.fn(), renderHud: vi.fn() };
     expect(chronicleSurveyClick(deps, document.querySelector("[data-v2-chronicle-survey]")!)).toBe(true);
     expect(document.body.classList.contains(CHRONICLE_SHOWING_CLASS)).toBe(true);
-    expect(document.querySelector(".v2c-showing-what")?.textContent).toContain("Signs of Titanium nearby");
+    expect(document.querySelector(".v2c-showing-what")?.textContent).toBe("Signs of Titanium nearby");
     expect(state.scoutFindingHighlight).toBeUndefined();
     expect(state.camX).toBe(31);
+    expect(backToChronicle(state)).toBe(true);
+    expect(document.body.classList.contains(CHRONICLE_SHOWING_CLASS)).toBe(false);
   });
 });
 

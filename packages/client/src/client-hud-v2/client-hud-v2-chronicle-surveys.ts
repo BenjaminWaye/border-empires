@@ -8,7 +8,7 @@
 import { ACTIVITY_TONE_GLYPH } from "../client-activity-dashboard/client-activity-dashboard-tone.js";
 import { occupationSurveyResourceLabel, type OccupationSurveyReport } from "../client-occupation-survey.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
-import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
+import { showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 
 export const RESOURCE_SURVEYS_HEADING = "RESOURCE SURVEYS";
 
@@ -39,7 +39,9 @@ export const chronicleSurveyClick = (deps: Pick<HudV2Deps, "state" | "wrapX" | "
   const x = Number(view.dataset.x);
   const y = Number(view.dataset.y);
   if (Number.isFinite(x) && Number.isFinite(y)) {
-    showChronicleOnMap(deps, [{ x, y }], chronicleRowLabel(view), document, false);
+    // The bar names the clue only: the row's detail says where it is from the town, not from the camera.
+    const label = view.closest(".v2c-row")?.querySelector(".v2c-what")?.textContent?.trim() || "On the map";
+    showChronicleOnMap(deps, [{ x, y }], label, document, false);
     deps.state.selected = undefined;
   }
   screen.chronicleSelectedId = undefined;
