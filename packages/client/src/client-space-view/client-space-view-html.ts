@@ -21,7 +21,7 @@ export const spaceViewChromeHtml = (statsHtml: string): string => `
   <div class="sv-top-bar">
     <div class="sv-stats" data-space-view-stats>${statsHtml}</div>
     <div class="sv-actions">
-      <button type="button" class="sv-btn" data-space-view-strategic-map title="Flat strategic map of every system, with the Court at the centre">Strategic Map</button>
+      <button type="button" class="sv-btn" data-space-view-strategic-map title="The galaxy: every system and Sector Contest, with the Court at the centre">Galaxy Map</button>
       <button type="button" class="sv-btn" data-space-view-senate>Senate</button>
       <button type="button" class="sv-btn" data-space-view-court>Court</button>
       <button type="button" class="sv-btn" data-space-view-log>Log</button>

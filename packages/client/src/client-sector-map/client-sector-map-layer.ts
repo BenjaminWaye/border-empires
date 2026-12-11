@@ -1,6 +1,7 @@
 // The Sector Map's markers in one view (client-sector-map-clusters.ts): the
-// Core, the player's own sectors on their ring, open sectors alone or in
-// clusters, and "Fund a new sector". Redrawn on its own when the player zooms
+// Core (the Court, with every Planet, when Space View opened it), the player's
+// own sectors on their ring, open sectors alone or in clusters, and "Fund a new
+// sector" where the join card offers it. Redrawn on its own when the player zooms
 // or pans, so the card beside the map (and the join card's bound buttons)
 // stays as it is.
 //
@@ -10,9 +11,10 @@
 // sector, the ring for the player's own.
 import { galaxyStarPoint } from "@border-empires/shared";
 import type { SectorListRow } from "../client-sector-list/client-sector-list.js";
-import { clampView, clusterCellPercent, FIT_VIEW, projectToBox, SECTOR_MAP_RIM_PERCENT, sectorMapMarks, sectorMapPoint, type SectorMapPoint, type SectorMapView } from "./client-sector-map-clusters.js";
+import { clampView, clusterCellPercent, FIT_VIEW, SECTOR_MAP_RIM_PERCENT, sectorMapMarks, sectorMapPoint, type SectorMapPoint, type SectorMapView } from "./client-sector-map-clusters.js";
 import { FUND_MARKER_KEY, isPinnedSectorRow, placeSectorMarkers } from "./client-sector-map-model.js";
 import { galaxyStarsNow, galaxyStarStates, starKey, starOfKey, starPlace } from "./client-sector-map-stars.js";
+import { sectorMapCoreHtml, sectorMapPlanetsHtml, type SectorMapPlanet } from "./client-sector-map-court.js";
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
@@ -21,6 +23,14 @@ export type SectorMapLayerInput = {
   selectedKey: string;
   canFund: boolean;
   fundProminent: boolean;
+  /**
+   * Whether "Fund a new sector" is drawn as its own marker (default: when funding is offered). The map opened in
+   * game leaves it out (owner, 2026-12-11: it looked like a spot already picked); the grey stars are the choice.
+   */
+  fundMarker?: boolean;
+  /** Opened from Space View: the Core is the Court, a button, and the Planets are drawn (client-sector-map-court.ts). */
+  court?: boolean;
+  planets?: readonly SectorMapPlanet[];
   view: SectorMapView;
   /** The map's width in pixels (it is square), once measured: sets the cluster cell (clusterCellPercent). */
   boxPx?: number;
@@ -179,10 +189,11 @@ export const sectorMapStartView = (rows: readonly SectorListRow[], canFund = fal
   return clampView({ zoom, x: cx, y: cy });
 };
 
-export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, view, boxPx = 0, marginPercent }: SectorMapLayerInput): string => {
+export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, fundMarker = canFund, court = false, planets = [], view, boxPx = 0, marginPercent }: SectorMapLayerInput): string => {
+  const fund = canFund && fundMarker;
   const rowsByKey = new Map(rows.map((row) => [row.key, row]));
-  const pinned = new Set([...rows.filter(isPinnedSectorRow).map((row) => row.key), ...(canFund ? [FUND_MARKER_KEY] : [])]);
-  const marks = sectorMapMarks(sectorPoints(rows, canFund), pinned, view, clusterCellPercent(boxPx), boxPx, marginPercent);
+  const pinned = new Set([...rows.filter(isPinnedSectorRow).map((row) => row.key), ...(fund ? [FUND_MARKER_KEY] : [])]);
+  const marks = sectorMapMarks(sectorPoints(rows, fund), pinned, view, clusterCellPercent(boxPx), boxPx, marginPercent);
   const openAlone = marks.filter((mark) => mark.kind === "single" && !pinned.has(mark.key)).length;
   // The one tab stop: the selected sector (or the cluster holding it), else this page's own, else the first marker.
   const hereKey = rows.find((row) => row.here)?.key ?? "";
@@ -196,10 +207,10 @@ export const sectorMapLayerHtml = ({ rows, selectedKey, canFund, fundProminent, 
     if (!row) return "";
     return markerHtml(row, mark, row.key === selectedKey, isPinnedSectorRow(row) || openAlone <= OPEN_LABELS_MAX || row.key === selectedKey, focusable);
   });
-  const core = projectToBox(view, 0, 0);
   const star = starOfKey(selectedKey);
   const starHtml = star === undefined ? "" : starMarkerHtml(selectedKey, starPlace(view, star));
   const taken = [...marks, ...(star === undefined ? [] : [starPlace(view, star)])];
   const picks = canFund ? starPicks(galaxyStarStates(galaxyStarsNow(), rows).free, view, boxPx, taken, star) : [];
-  return `<div class="sector-map-core" style="${at(core)}" aria-hidden="true"><span>The Core</span></div>${html.join("")}${starHtml}${picks.map((pick) => starPickHtml(pick.star, pick.place)).join("")}`;
+  // Planets first, so the running contests a player can land in sit above them.
+  return `${sectorMapCoreHtml(view, court)}${court ? sectorMapPlanetsHtml(planets, view, marginPercent) : ""}${html.join("")}${starHtml}${picks.map((pick) => starPickHtml(pick.star, pick.place)).join("")}`;
 };
