@@ -54,6 +54,20 @@ describe("web shop", () => {
     expect(confirm).toContain("data-shop-back");
   });
 
+  it("tells a buyer who has paid, or owns it, before any pitch", () => {
+    for (const status of ["delivering", "confirming"] as const) {
+      const done = productCardHtml(count, status, "Brassmoor");
+      expect(done).toContain("Payment received");
+      expect(done).not.toContain("Rise to Count");
+    }
+    const owned = productCardHtml(count, "owned", "Brassmoor");
+    expect(owned).toContain("You are a Count");
+    expect(owned).toContain("data-shop-looks");
+    expect(owned).not.toContain("Rise to Count");
+    // The confirm step names the items as the story does.
+    expect(productConfirmHtml(count)).toContain("Gilded standard · Lancet guard · The title Count");
+  });
+
   it("offers no way to buy once owned, while paying or while shut", () => {
     expect(productCardHtml(count, "owned")).toContain("You are a Count");
     for (const status of ["owned", "delivering", "confirming", "shut"] as const) {

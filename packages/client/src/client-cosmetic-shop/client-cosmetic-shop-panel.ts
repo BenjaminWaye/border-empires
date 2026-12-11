@@ -43,6 +43,9 @@ export const productStatus = (product: CosmeticProduct, orders: readonly ShopOrd
   return salesOpen ? "buyable" : "shut";
 };
 
+/** Placeholder blocks in the page's shape while the shop loads. */
+const LOADING_HTML = `<div class="shop-skeleton" aria-busy="true" aria-label="Loading"><span class="is-head"></span><span></span><span class="is-picture"></span><span></span><span class="is-picture"></span></div>`;
+
 /** The notice for a return from Stripe Checkout (`?shop=paid|cancelled`), or undefined for any other page. */
 export const shopReturnNotice = (search: string): string | undefined => {
   const returned = new URLSearchParams(search).get("shop");
@@ -56,6 +59,12 @@ export type ShopPanelDeps = {
   ownedCosmetics: () => readonly string[];
   /** The player's House name, shown with the title on the pitch. */
   houseName: () => string;
+  /** The player's House colour, for the live guard preview. */
+  houseColor: () => string;
+  /** Draws the live guard preview into its slot; returns its disposer. */
+  mountGuardPreview?: (slot: HTMLElement, houseColor: string) => { dispose: () => void };
+  /** Opens Settings → Account, where an owner chooses which looks to show. */
+  openLooks: () => void;
   navigate: (url: string) => void;
   pageIsLocal: boolean;
   whenAuthReady: () => Promise<void>;
@@ -71,11 +80,19 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
   /** Payment pages by product, from the last load; never taken from the page's own markup. */
   const checkoutUrls = new Map<string, string>();
 
+  let preview: { dispose: () => void } | undefined;
   const setBody = (html: string): void => {
     const body = panel?.querySelector<HTMLElement>("[data-shop-body]");
-    if (body) body.innerHTML = html;
+    if (!body) return;
+    preview?.dispose();
+    preview = undefined;
+    body.innerHTML = html;
+    const slot = body.querySelector<HTMLElement>('[data-shop-live="guard"]');
+    if (slot && deps.mountGuardPreview) preview = deps.mountGuardPreview(slot, deps.houseColor());
   };
   const close = (): void => {
+    preview?.dispose();
+    preview = undefined;
     if (refreshTimer) clearTimeout(refreshTimer);
     refreshTimer = undefined;
     panel?.remove();
@@ -108,7 +125,7 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
     const loaded = await deps.api.load();
     if (!panel) return;
     if (!loaded.ok) {
-      setBody(`<p role="alert">${escapeHtml(loaded.message)}</p>`);
+      setBody(`<div class="shop-error-state"><p role="alert">${escapeHtml(loaded.message)}</p><button type="button" class="shop-cta" data-shop-retry>Try again</button></div>`);
       return;
     }
     checkoutUrls.clear();
@@ -147,7 +164,7 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
         <div class="hosted-sectors-card sp-panel cosmetic-shop-card" role="dialog" aria-label="The Court: shop">
           <button type="button" class="hosted-sectors-close" data-shop-close aria-label="Close">×</button>
           <h2 class="shop-title">The Court</h2>
-          <div data-shop-body><p class="hosted-sector-meta">Loading…</p></div>
+          <div data-shop-body>${LOADING_HTML}</div>
         </div>`;
       panel.addEventListener("click", (event) => {
         const target = event.target instanceof Element ? event.target : undefined;
@@ -158,6 +175,14 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
           draw();
           const card = panel?.querySelector<HTMLElement>(".cosmetic-shop-card");
           if (card) card.scrollTop = 0;
+        }
+        if (target?.closest("[data-shop-retry]")) {
+          setBody(LOADING_HTML);
+          void render();
+        }
+        if (target?.closest("[data-shop-looks]")) {
+          close();
+          deps.openLooks();
         }
         const resume = target?.closest<HTMLElement>("[data-shop-resume]")?.dataset.shopResume;
         if (resume) pay(checkoutUrls.get(resume));

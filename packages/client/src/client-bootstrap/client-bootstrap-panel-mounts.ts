@@ -23,8 +23,8 @@ import { mountGalaxyView } from "../client-galaxy-view/client-galaxy-view.js";
 import { mountSpaceView } from "../client-space-view/client-space-view.js";
 import type { ClientState } from "../client-state/client-state.js";
 
-export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAuth: Auth | undefined; wsUrl: string }): void => {
-  const { state, firebaseAuth, wsUrl } = deps;
+export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAuth: Auth | undefined; wsUrl: string; renderHud: () => void }): void => {
+  const { state, firebaseAuth, wsUrl, renderHud } = deps;
   [mountRallyNewPanel, mountRallyInvitePanel].forEach((mount) => mount(firebaseAuth ? { firebaseAuth, wsUrl } : { wsUrl }));
   // The galaxy overlay's own launcher hides itself for accounts that own a
   // Planet, and Space View no longer opens it, so for them christening is not reachable from the UI (see client-galaxy-view.ts).
@@ -37,6 +37,21 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
       api: createShopApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() }),
       ownedCosmetics: () => state.ownedCosmetics,
       houseName: () => state.meName,
+      houseColor: () => state.playerColors.get(state.me) ?? "#4fb3ff",
+      // Loaded on first use, so the shop pulls in the soldier models only when opened.
+      mountGuardPreview: (slot, color) => {
+        let live: { dispose: () => void } | undefined;
+        let gone = false;
+        void import("../client-cosmetic-shop/client-cosmetic-shop-guard-preview.js").then(({ mountGuardPreview }) => {
+          if (!gone) live = mountGuardPreview(slot, color);
+        });
+        return { dispose: () => { gone = true; live?.dispose(); } };
+      },
+      openLooks: () => {
+        state.activePanel = "settings";
+        state.settingsSubPage = "account";
+        renderHud();
+      },
       navigate: (url) => window.location.assign(url),
       pageIsLocal: pageHost === "localhost" || pageHost === "127.0.0.1",
       whenAuthReady: async () => { await firebaseAuth?.authStateReady(); }

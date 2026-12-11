@@ -1,11 +1,12 @@
+import type { CosmeticId } from "@border-empires/shared";
 import { describe, expect, it } from "vitest";
 
 import { profileCourtFields, profileCourtHtml } from "../client-hud-v2/client-hud-v2-profile-court.js";
 import { renderSeasonLobbyPanelHtml } from "../client-season-lobby-panel.js";
 import { isCount, titleClaimOpen } from "./client-cosmetic-shop-entry.js";
 
-const COUNT = ["flag-high-noble", "ancillaries-lancet-guard"];
-const player = { ownedCosmetics: [] as string[], authSessionReady: true, authIsGuest: false };
+const COUNT: CosmeticId[] = ["flag-high-noble", "ancillaries-lancet-guard"];
+const player = { ownedCosmetics: [] as CosmeticId[], authSessionReady: true, authIsGuest: false };
 
 describe("ways into the Court", () => {
   it("offers the title only to a signed-in, saved account on a web build with the shop, that is not a Count", () => {

@@ -89,18 +89,26 @@ SLIT_ROWS = 6
 # so it never z-fights with the faceplate.
 SLIT_LIFT = 0.002
 FACEPLATE_RGB = (0.03, 0.03, 0.04)
-# The rifle, in the RightHand bone's rest frame (units: the baked soldier's,
-# 0.052 tall): its stock end at RIFLE_STOCK_Y along the bone, its length
-# RIFLE_LENGTH (the standard marine's hand-and-rifle shell spans about
-# 0.0155), RIFLE_TRIS triangles. RIFLE_ROLL turns it about its own barrel so
-# the grip hangs below the barrel line in the clips' aiming poses.
+# The carbine, in the RightHand bone's rest frame (units: the baked soldier's,
+# 0.058 tall; +y runs from the wrist along the hand, +z is the thumb side).
+# The shared clips hold the hands as for a two-handed pistol grip: the left
+# palm cups under the right fist, never out along a barrel. So the guard's
+# weapon is a compact carbine whose pistol grip sits in the right fist: the
+# point GRIP_ALONG of the way from its back to its muzzle, on the barrel's
+# centre line, lands at (0, GRIP_Y, BARREL_Z) -- the barrel above the fist,
+# pointing along the hand, the grip's butt down in the left palm.
+# RIFLE_LENGTH is the whole carbine, back to muzzle.
 WEAPON_BONE = "RightHand"
-RIFLE_STOCK_Y = -0.0035
-RIFLE_LENGTH = 0.021
+RIFLE_LENGTH = 0.014
+GRIP_ALONG = 0.06
+GRIP_Y = 0.0018
+BARREL_Z = 0.0011
+# The hand bone points about 15 degrees up in the aiming stances; the carbine
+# turns down by this much about the grip (+y toward -z) so it aims level.
+RIFLE_PITCH_DEGREES = 16.0
 RIFLE_TRIS = 700
 # Voxels along the rifle's length: fine enough to keep the slim barrel whole.
 RIFLE_VOXEL_DIVISIONS = 400
-RIFLE_ROLL_DEGREES = 0.0
 RIFLE_METAL_GAIN = 1.4
 SLIT_RGB = (1.0, 0.97, 0.9)
 
@@ -320,8 +328,8 @@ def add_slit(game_mesh, source_mesh, face_box):
 
 
 def graft_rifle(game_mesh, rifle_path):
-    """Appends the guard's rifle to `game_mesh`, skinned fully to RightHand.
-    Returns (vertex count added, their sRGB colours). The source rifle lies
+    """Appends the guard's carbine to `game_mesh`, skinned fully to RightHand.
+    Returns (vertex count added, their sRGB colours). The source carbine lies
     along its own x axis, z up; its muzzle is the thinner end."""
     objects = import_glb(rifle_path)
     meshes = [o for o in objects if o.type == "MESH"]
@@ -347,16 +355,19 @@ def graft_rifle(game_mesh, rifle_path):
     span = hi - lo
     end_width = lambda sel: np.ptp(co[sel, 2]) if sel.any() else 0.0
     muzzle_at_high_x = end_width(co[:, 0] > hi - span * 0.1) < end_width(co[:, 0] < lo + span * 0.1)
-    # Along the bone: 0 at the stock, 1 at the muzzle.
+    # Along the carbine: 0 at its back, 1 at the muzzle.
     along = (co[:, 0] - lo) / span if muzzle_at_high_x else (hi - co[:, 0]) / span
     scale = RIFLE_LENGTH / span
     side = co[:, 1] * scale * (1 if muzzle_at_high_x else -1)
-    up = (co[:, 2] - (co[:, 2].min() + co[:, 2].max()) / 2) * scale
-    roll = np.radians(RIFLE_ROLL_DEGREES)
+    # Heights from the barrel's centre line, read at the muzzle end.
+    barrel_z = co[along > 0.95, 2].mean()
+    up = (co[:, 2] - barrel_z) * scale
+    forward = (along - GRIP_ALONG) * RIFLE_LENGTH
+    pitch = np.radians(RIFLE_PITCH_DEGREES)
     in_hand = np.stack([
-        side * np.cos(roll) - up * np.sin(roll),
-        RIFLE_STOCK_Y + along * RIFLE_LENGTH,
-        side * np.sin(roll) + up * np.cos(roll),
+        side,
+        GRIP_Y + forward * np.cos(pitch) + up * np.sin(pitch),
+        BARREL_Z - forward * np.sin(pitch) + up * np.cos(pitch),
     ], axis=1)
     hand_head, hand_rot = (armature.matrix_world @ armature.data.bones[WEAPON_BONE].matrix_local).decompose()[:2]
     to_mesh = game_mesh.matrix_world.inverted()

@@ -36,13 +36,6 @@
   text-align: center;
 }
 
-.cosmetic-shop-card .shop-kicker {
-  margin: 0;
-  color: var(--shop-gold);
-  font-size: 12px;
-  font-style: italic;
-}
-
 .cosmetic-shop-card .shop-headline {
   margin: 4px 0;
   color: var(--shop-gold-hi);
@@ -127,19 +120,115 @@
   color: var(--shop-gold-hi);
 }
 
-.cosmetic-shop-card .shop-title-preview {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.3em;
-  align-items: center;
-  justify-content: center;
-  min-height: 90px;
-  padding: 12px;
+/* The live guard preview takes the still picture's place once it draws. */
+.cosmetic-shop-card .shop-compare[data-shop-live] {
+  position: relative;
+}
+
+.cosmetic-shop-card .shop-compare.is-live {
+  height: 260px;
+  background: radial-gradient(ellipse at 50% 80%, rgba(212, 167, 58, 0.16), rgba(0, 0, 0, 0.35) 70%);
+}
+
+.cosmetic-shop-card .shop-compare.is-live img {
+  display: none;
+}
+
+.cosmetic-shop-card .shop-guard-live {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cosmetic-shop-card .shop-compare.is-live figcaption {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.cosmetic-shop-card .shop-roster {
+  margin: 0;
+  padding: 6px 12px;
   border: 1px solid rgba(212, 167, 58, 0.55);
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.35);
-  font-size: 20px;
+  list-style: none;
+  font-size: 15px;
+}
+
+.cosmetic-shop-card .shop-roster li {
+  padding: 7px 4px;
+  border-bottom: 1px solid rgba(242, 232, 211, 0.12);
+  color: var(--sp-parchment-muted);
+}
+
+.cosmetic-shop-card .shop-roster li:last-child {
+  border-bottom: 0;
+}
+
+.cosmetic-shop-card .shop-roster li.is-you {
+  color: var(--sp-parchment-100);
+  font-weight: 600;
+}
+
+/* The one action stays on screen while the story scrolls under it. */
+.cosmetic-shop-card .shop-footer {
+  position: sticky;
+  bottom: -18px;
+  margin: 0 -22px -18px;
+  padding: 12px 22px 14px;
+  border-top: 1px solid rgba(212, 167, 58, 0.35);
+  background: linear-gradient(180deg, rgba(26, 20, 13, 0.94), rgba(20, 16, 10, 0.99));
+}
+
+.cosmetic-shop-card .shop-done {
+  display: grid;
+  gap: 14px;
+}
+
+.cosmetic-shop-card .shop-error-state {
+  display: grid;
+  gap: 12px;
   text-align: center;
+}
+
+.cosmetic-shop-card .shop-skeleton {
+  display: grid;
+  gap: 12px;
+}
+
+.cosmetic-shop-card .shop-skeleton span {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(242, 232, 211, 0.06), rgba(242, 232, 211, 0.14), rgba(242, 232, 211, 0.06));
+  background-size: 200% 100%;
+  animation: shop-skeleton-sweep 1.4s linear infinite;
+}
+
+.cosmetic-shop-card .shop-skeleton .is-head {
+  width: 60%;
+  height: 30px;
+  margin: 0 auto;
+}
+
+.cosmetic-shop-card .shop-skeleton .is-picture {
+  height: 140px;
+}
+
+@keyframes shop-skeleton-sweep {
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmetic-shop-card .shop-skeleton span {
+    animation: none;
+  }
+}
+
+/* Keyboard focus: a parchment ring that shows on the gold button too. */
+.cosmetic-shop-card :is(button, a, input):focus-visible {
+  outline: 2px solid var(--sp-parchment-100);
+  outline-offset: 2px;
 }
 
 .cosmetic-shop-card .shop-promise {
@@ -193,7 +282,8 @@
 
 .cosmetic-shop-card .shop-back {
   justify-self: start;
-  padding: 4px 0;
+  min-height: 44px;
+  padding: 4px 8px 4px 0;
   border: 0;
   background: none;
   color: var(--shop-gold);
