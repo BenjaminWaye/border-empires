@@ -898,14 +898,14 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
         return {
           title: "Garrison moving in",
           detail: progress.awaitingServerConfirm
-            ? "Garrison timer finished locally. Waiting for server confirmation."
+            ? "Garrison finished. Confirming..."
             : "Troops are moving in. Once garrisoned, this tile can be defended and built on, and its town or resource starts producing. Nothing is built here.",
           remainingLabel: progress.awaitingServerConfirm ? "Syncing..." : formatCountdownClock(remainingMs),
           progress: progress.awaitingServerConfirm
             ? 1
             : Math.max(0, Math.min(1, (Date.now() - progress.startAt) / totalMs)),
           note: progress.awaitingServerConfirm
-            ? "Keeping the tile garrisoned client-side until the server responds."
+            ? "Shown as garrisoned while it confirms."
             : "Troops are moving in to garrison this tile.",
           // §6.3 rush-buy: hidden once the timer's already elapsed locally
           // (awaitingServerConfirm) — nothing left to pay to speed up.

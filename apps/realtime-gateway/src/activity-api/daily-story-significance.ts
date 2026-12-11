@@ -32,8 +32,12 @@ export const SIGNIFICANCE_SCALE = {
   tileCount: 150,
   /** FIERCEST_FIGHTING (flips24h). Observed range 5-95. */
   flipCount: 100,
-  /** BLOODIEST_BATTLE -- a single attack's manpowerLoss. Observed range 8-61. */
-  singleBattleManpower: 300,
+  /**
+   * MILITARY_BUILDUP -- fortifications and siege works one player finished in
+   * 24h. Not yet calibrated against prod (added 2026-12-10): 20 is a guess at
+   * "a whole front fortified in a day". Revisit once real digests show the range.
+   */
+  militaryWorks: 20,
   /**
    * FIERCEST_ATTACKER (manpowerSpent), TOUGHEST_TARGET (manpowerSpentAgainst)
    * -- summed across every attack against/by one player in 24h, so naturally

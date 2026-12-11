@@ -11,6 +11,16 @@ type AgreementRow = Pick<ResourceSupplyAgreement, "proposerId" | "targetId" | "e
 export const activeSupplyAgreementCount = (rows: readonly AgreementRow[] | undefined, playerId: string, now: number): number =>
   (rows ?? []).filter(row => (row.proposerId === playerId || row.targetId === playerId) && (row.expiresAt === undefined || row.expiresAt > now)).length;
 
+/** When the soonest of `playerId`'s active agreements with an end runs out, or undefined when none has one. */
+export const nextSupplyAgreementEnd = (rows: readonly AgreementRow[] | undefined, playerId: string, now: number): number | undefined => {
+  let soonest: number | undefined;
+  for (const row of rows ?? []) {
+    if ((row.proposerId !== playerId && row.targetId !== playerId) || row.expiresAt === undefined || row.expiresAt <= now) continue;
+    soonest = soonest === undefined ? row.expiresAt : Math.min(soonest, row.expiresAt);
+  }
+  return soonest;
+};
+
 export const supplyAgreementsFull = (count: number): boolean => count >= MAX_RESOURCE_SUPPLY_AGREEMENTS_PER_PLAYER;
 
 /** `who` undefined means the reader ("You"). */

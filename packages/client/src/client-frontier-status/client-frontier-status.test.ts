@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { clearFrontierStatusAlert, showRecoveredFrontierAlert } from "./client-frontier-status.js";
+import { clearFrontierStatusAlert, EXPANSION_DELAYED_TITLE, showRecoveredFrontierAlert } from "./client-frontier-status.js";
 
 describe("client frontier status alerts", () => {
   it("clears managed frontier warning titles including expansion sync stalls", () => {
+    expect(EXPANSION_DELAYED_TITLE).toBe("Expansion delayed");
     const state = {
       captureAlert: {
-        title: "Expansion sync delayed",
+        title: EXPANSION_DELAYED_TITLE,
         detail: "debug me",
         until: Date.now() + 12_000,
         tone: "warn" as const
@@ -51,7 +52,7 @@ describe("client frontier status alerts", () => {
 
     expect(showCaptureAlert).toHaveBeenCalledWith(
       "Recovering expansion",
-      "Waiting for server confirmation after reconnect.",
+      "Reconnected. Confirming your last action.",
       "warn"
     );
   });

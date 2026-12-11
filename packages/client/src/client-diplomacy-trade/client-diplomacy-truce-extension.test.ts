@@ -71,6 +71,14 @@ describe("extending a truce from the trade screen", () => {
     const { overlay } = openInTruce(30);
     expect(overlay.querySelector<HTMLButtonElement>("[data-trade-kind='truce:24']")!.disabled).toBe(true);
     expect(overlay.querySelector("[data-trade-kind='truce:12']")?.getAttribute("aria-pressed")).toBe("true");
+    // Playtest day 6: the reason was only a hover title, which a phone never shows.
+    expect(overlay.querySelector("[data-trade-cap-note]")?.textContent).toBe("Only 12h fits. A truce can last at most 48h in total, extensions included.");
+  });
+
+  it("says why both extensions are greyed, and says nothing while both fit", () => {
+    expect(openInTruce(10, 24, 38).overlay.querySelector("[data-trade-cap-note]")?.textContent).toMatch(/^Can't extend\. A truce can last at most 48h/);
+    closeDiplomacyTradeScreen();
+    expect(openInTruce(22).overlay.querySelector("[data-trade-cap-note]")).toBeNull();
   });
 
   // Regression: the cap was 48h ahead of now, so a truce could be extended again every day for weeks.
