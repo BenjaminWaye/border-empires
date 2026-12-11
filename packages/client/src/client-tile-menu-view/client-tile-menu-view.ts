@@ -383,6 +383,15 @@ export const menuOverviewForTile = (
   return lines;
 };
 
+/**
+ * A tile's actions with construction gated, before they are split into tabs: the one path both the menu below
+ * and the phone plot pick (client-hud-v2-town-build-target.ts tileBuildings) read, so the two cannot drift.
+ */
+export const tileMenuGatedActions = (
+  tile: Tile,
+  deps: { menuActionsForSingleTile: (tile: Tile) => TileActionDef[]; state: { afcRecovery?: import("@border-empires/shared").AfcRecoveryState | undefined; tiles?: ReadonlyMap<string, Tile> } }
+): TileActionDef[] => gateTileConstructionActions(deps.menuActionsForSingleTile(tile), deps.state, tile);
+
 export const tileMenuViewForTile = (
   tile: Tile,
   deps: {
@@ -415,7 +424,7 @@ export const tileMenuViewForTile = (
   }
 ): TileMenuView => {
   const actionSourceTile: Tile = deps.pendingOwnershipTile ? { ...tile, ownerId: deps.state.me, ownershipState: "FRONTIER" } : tile;
-  const actions = gateTileConstructionActions(deps.menuActionsForSingleTile(actionSourceTile), deps.state, actionSourceTile);
+  const actions = tileMenuGatedActions(actionSourceTile, deps);
   const actionTabs = deps.splitTileActionsIntoTabs(actions);
   const combatBreakdown = actionTabs.actions.some((action) => action.id === "launch_attack")
     ? deps.combatBreakdownForTile?.(tile)
