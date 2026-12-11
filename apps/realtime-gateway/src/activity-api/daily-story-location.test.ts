@@ -60,8 +60,11 @@ describe("buildDailyStory locations", () => {
     expect(event!.text).toBe("rivet and quill are locked in open war — 546 tiles changed hands today.");
   });
 
-  it("falls back to the busiest hotspot either side contests when none involves both", () => {
-    expect(openWar([hotspot(5, 5, 9, ["quill", "x"]), hotspot(7, 7, 14, ["rivet", "y"]), hotspot(1, 1, 99, ["x", "y"])])).toMatchObject({ x: 7, y: 7 });
+  // A front with a third House would caption the wrong war in a public clip.
+  it("leaves Open War unplaced when no hotspot involves both sides, even if each has its own front", () => {
+    const event = openWar([hotspot(5, 5, 9, ["quill", "x"]), hotspot(7, 7, 14, ["rivet", "y"]), hotspot(1, 1, 99, ["x", "y"])]);
+    expect(event).toBeDefined();
+    expect(event).not.toHaveProperty("x");
   });
 
   it("leaves Open War without coordinates when no hotspot involves either side", () => {
@@ -104,7 +107,7 @@ describe("buildDailyStory locations", () => {
     expect(events.find((e) => e.type === "BIGGEST_DEFEAT")).toMatchObject({ x: 4, y: 6, text: "milo lost 61 tiles today — more than any other empire." });
   });
 
-  it("places Fiercest Attacker and Toughest Target on their own fronts", () => {
+  it("places Fiercest Attacker on its own front", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
@@ -115,7 +118,23 @@ describe("buildDailyStory locations", () => {
       nameFor
     );
     expect(events.find((e) => e.type === "FIERCEST_ATTACKER")).toMatchObject({ x: 1, y: 1 });
-    expect(events.find((e) => e.type === "TOUGHEST_TARGET")).toMatchObject({ x: 2, y: 2 });
+  });
+
+  // A tile that changed hands would contradict "Held the Line"; it fits "Under Siege".
+  it("places Toughest Target only when its garrisons fell", () => {
+    const target = (repelled: number, breached: number) =>
+      buildDailyStory(
+        {
+          ...emptyInput,
+          toughestTarget24h: { defenderId: "sigrid", defenderName: "sigrid", manpowerSpentAgainst: 5_000, garrisonAssaultsRepelled: repelled, garrisonAssaultsBreached: breached },
+          frontlineHotspots: [hotspot(2, 2, 2, ["sigrid", "y"])]
+        },
+        nameFor
+      ).find((e) => e.type === "TOUGHEST_TARGET");
+    expect(target(2, 9)).toMatchObject({ headline: "Under Siege", x: 2, y: 2 });
+    const held = target(9, 1);
+    expect(held).toMatchObject({ headline: "Held the Line" });
+    expect(held).not.toHaveProperty("x");
   });
 
   it("places a broken oath only where the two former allies now contest the same ground", () => {

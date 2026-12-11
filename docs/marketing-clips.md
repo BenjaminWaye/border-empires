@@ -25,10 +25,11 @@ sound in the app when posting):
    and the frontline hotspots; see
    `apps/realtime-gateway/src/activity-api/daily-story.ts`). A story is
    filmed only if it has `x`/`y`. Fiercest Fighting uses its own tile. Open
-   War uses the busiest hotspot both sides contest, or else the busiest one
-   either side contests. Heaviest Defeat, Fiercest Attacker and Toughest
-   Target use the busiest hotspot that empire contests. Oath Broken uses one
-   only when both former allies contest it. Fealty Sworn, Fastest Expansion,
+   War and Oath Broken use the busiest hotspot both sides contest, and have
+   no place when there is none (a front with a third House would caption the
+   wrong war). Heaviest Defeat, Fiercest Attacker and Under Siege use the
+   busiest hotspot that empire contests; Held the Line has no place, since a
+   tile that changed hands would contradict it. Fealty Sworn, Fastest Expansion,
    Economy Boom, Manpower Surge, Military Buildup and Standing have no place
    in the data the API assembles, so they are never filmed
    (`daily-story-location.ts`). Two events
