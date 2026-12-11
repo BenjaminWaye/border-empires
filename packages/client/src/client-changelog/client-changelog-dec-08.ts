@@ -17,10 +17,12 @@ import { FLAG_MENU_OPENS_ENTRY } from "./client-changelog-flag-menu-opens.js";
 import { MINIMAP_RELIC_PRESS_ENTRY } from "./client-changelog-minimap-relic-press.js";
 import { PLAIN_QUEUE_WORDING_ENTRY } from "./client-changelog-plain-queue-wording.js";
 import { DIPLOMACY_EXPLAINS_ENTRY } from "./client-changelog-diplomacy-explains.js";
+import { TRUCE_PRICE_WHY_ENTRY } from "./client-changelog-truce-price-why.js";
 import { SURVEY_VIEW_PHONE_ENTRY } from "./client-changelog-survey-view-phone.js";
 import { SWORN_NO_TRUCE_ENTRY } from "./client-changelog-sworn-no-truce.js";
 import { COURT_SHOP_ENTRY } from "./client-changelog-court-shop.js";
 import { ECONOMIC_ASCENDANCY_SHARE_ENTRY } from "./client-changelog-economic-ascendancy-share.js";
+import { CHARTER_DIAGONAL_ROAD_ENTRY } from "./client-changelog-charter-diagonal-road.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -45,5 +47,7 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...PLAIN_QUEUE_WORDING_ENTRY, createdAt: 1796931863760 },
   { ...SURVEY_VIEW_PHONE_ENTRY, createdAt: 1796932389682 },
   { ...DIPLOMACY_EXPLAINS_ENTRY, createdAt: 1796932751913 },
+  { ...TRUCE_PRICE_WHY_ENTRY, createdAt: 1797024879918 },
+  { ...CHARTER_DIAGONAL_ROAD_ENTRY, createdAt: 1797026416756 },
   { ...COURT_SHOP_ENTRY, createdAt: 1797027358797 }
 ];
