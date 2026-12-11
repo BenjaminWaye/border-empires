@@ -8,6 +8,7 @@ import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { screen, SCREEN_HOST_ID, setScreen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { screenClick, screenEscape } from "./client-hud-v2-screens.js";
 import { closeTownScreen, townOnMenuHidden, townOnMenuView } from "./client-hud-v2-town-runtime.js";
+import { pickBarCost, townPlotPickBarHtml } from "./client-hud-v2-town-plot-pick.js";
 
 const view: TileMenuView = { title: "Alder", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [], crystal: [] };
 const hub: Tile = {
@@ -83,7 +84,7 @@ describe("phone town plot pick", () => {
 
     expect(handleTownPlotPlacementTap(6, 6)).toBe(true);
     expect(townPlotPlacement()?.chosenKey).toBe("6,6");
-    expect(document.getElementById("v2t-pick")?.textContent).toContain("Plot (6, 6)");
+    expect(document.getElementById("v2t-pick")?.textContent).toContain("Builds on the framed plot");
     // A tap off the plots keeps the choice and says where to tap; it never selects the tile behind.
     expect(handleTownPlotPlacementTap(9, 9)).toBe(true);
     expect(townPlotPlacement()?.chosenKey).toBe("6,6");
@@ -101,6 +102,54 @@ describe("phone town plot pick", () => {
     click('#v2t-build [data-hud-v2-action="build_manufactory"]');
     expect(sent).toEqual(["6,6"]);
     expect(townPlotPlacement()?.candidates).not.toContain("6,6");
+  });
+
+  // Regression (2026-12-11 playtest): pressing a building lagged before the pick showed, because finding the
+  // open plots built the whole tile menu view (overview text scanning every tile, progress cards, a tile detail
+  // request) for every plot in the ring, just to read its Buildings tab.
+  it("finds the open plots without building a tile menu view for each", () => {
+    const { deps, click, manufactory } = setup(true);
+    const viewed: string[] = [];
+    const fullView = deps.actionFlow.tileMenuViewForTile;
+    deps.actionFlow.tileMenuViewForTile = (tile) => { viewed.push(`${tile.x},${tile.y}`); return fullView(tile); };
+    deps.actionFlow.menuActionsForSingleTile = () => [manufactory];
+    deps.actionFlow.splitTileActionsIntoTabs = (actions) => ({ actions: [], buildings: actions, crystal: [] });
+    click(ROW);
+    expect(townPlotPlacement()?.candidates).toHaveLength(3);
+    expect(viewed.filter((key) => key !== "5,5")).toEqual([]);
+    // Moving the choice re-checks only the town's building, still without a view per plot.
+    expect(handleTownPlotPlacementTap(6, 6)).toBe(true);
+    expect(viewed.filter((key) => key !== "5,5")).toEqual([]);
+  });
+
+  // Review of #3266: the fast path refused the town when any queued order on it was a build, where its menu
+  // (queuedBuildProgressForTile) looks only at the first -- a settle queued ahead of a build kept the menu's
+  // Buildings tab but silently stopped the pick from starting.
+  it("gates a queued build on the town as its menu does: by the first queued order only", () => {
+    const { deps, state, click, manufactory } = setup(true);
+    deps.actionFlow.menuActionsForSingleTile = () => [manufactory];
+    deps.actionFlow.splitTileActionsIntoTabs = (actions) => ({ actions: [], buildings: actions, crystal: [] });
+    const payload = { type: "BUILD_STRUCTURE" as const, x: 5, y: 5, structureType: "MANUFACTORY" as const };
+    state.developmentQueue.push({ kind: "SETTLE", x: 5, y: 5, tileKey: "5,5", label: "Settle" },
+      { kind: "BUILD", x: 5, y: 5, tileKey: "5,5", label: "Manufactory", optimisticKind: "MANUFACTORY", payload });
+    click(ROW);
+    expect(townPlotPlacement()?.candidates).toHaveLength(3);
+  });
+
+  // Regression (2026-12-11 review): the bar showed the building's whole cost line -- effect and upkeep
+  // included -- which wrapped to four lines and covered a third of a small phone, and named the chosen plot
+  // by world coordinates ("Plot (565, 298)") that match nothing on screen.
+  it("keeps the bar to the price and points at the framed plot, not coordinates", () => {
+    const pick = { townKey: "5,5", actionId: "build_vivarium", candidates: ["565,298", "6,5"], chosenKey: "565,298" };
+    const html = townPlotPickBarHtml(pick, { id: "build_vivarium", label: "Build Vivarium",
+      cost: "200 manpower • 1m • covers 1 of this town's luxury biota slot, so it needs one less from biota sites • Upkeep: 1 FOOD slot" });
+    document.body.innerHTML = html;
+    expect(document.querySelector(".v2t-pick-cost")?.textContent).toBe("200 manpower • 1m • Upkeep: 1 FOOD slot");
+    // A free building (empty price) leaves no stray bullet.
+    expect(pickBarCost(" • 1m • Upkeep: 1 FOOD slot")).toBe("1m • Upkeep: 1 FOOD slot");
+    const hint = document.querySelector(".v2t-pick-hint")?.textContent ?? "";
+    expect(hint).not.toContain("565");
+    expect(hint).toContain("framed plot");
   });
 
   it("cancels back to the town screen with nothing built, by Cancel or Esc", () => {
