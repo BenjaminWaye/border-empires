@@ -26,8 +26,13 @@ export const standingsHtml = (status: DukeStatus): string => {
       </li>`
     )
     .join("");
-  const note = (status.politics?.rivals.length ?? 0) === 0 ? `<p class="sc-standings-note">No rival Dukes hold a world yet.</p>` : "";
-  return `<section class="sc-standings" data-sc-standings-panel aria-label="Standings">
+  // An older gateway sends no politics at all: say the list is missing, not that you stand alone.
+  const note = !status.politics
+    ? `<p class="sc-standings-note">Rival standings are not available right now.</p>`
+    : status.politics.rivals.length === 0
+      ? `<p class="sc-standings-note">No rival Dukes hold a world yet.</p>`
+      : "";
+  return `<section class="sc-standings" id="sc-standings" data-sc-standings-panel aria-label="Standings">
     <div class="sc-standings-head"><h2>Standings · Domain</h2><button type="button" class="sc-link" data-sc-standings-close aria-label="Close standings">Close</button></div>
     <ol class="sc-standings-list">${rows}</ol>${note}
     <p class="sc-standings-note">The strongest Duke when the Court falls becomes Emperor.</p>

@@ -47,9 +47,9 @@ const raceHtml = (status: DukeStatus, standingsOpen: boolean): string => {
   const mine = leader > 0 ? Math.round((status.meters.domainWeight / leader) * 100) : 100;
   // Named, so "+2 Domain" on a card has something to point at (UI review 2026-12-11).
   const leaderText = status.meters.rank === 1 ? "You lead" : `Leader ${Math.round(leader)}`;
-  return `<button type="button" class="sc-race" data-sc-standings aria-expanded="${standingsOpen}" title="Domain Weight: the strongest Duke when the Court falls becomes Emperor. Press for the standings.">
+  return `<button type="button" class="sc-race" data-sc-standings aria-expanded="${standingsOpen}" aria-controls="sc-standings" title="Domain Weight: the strongest Duke when the Court falls becomes Emperor. Press for the standings.">
     <span class="sc-race-bar"><span style="width:${mine}%"></span></span>
-    <span class="sc-race-text"><b>Domain ${Math.round(status.meters.domainWeight)} · rank #${status.meters.rank}</b><span>${leaderText} ›</span></span>
+    <span class="sc-race-text"><b>Domain ${Math.round(status.meters.domainWeight)} · rank #${status.meters.rank}</b><span>${leaderText} <span aria-hidden="true">›</span></span></span>
   </button>`;
 };
 

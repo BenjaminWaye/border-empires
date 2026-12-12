@@ -23,10 +23,13 @@ export const spaceCardsStyle = `
 .sc-back { height: 34px; padding: 0 12px; background: var(--v2-chip); border: 1px solid var(--v2-line); font-family: var(--v2-display); font-weight: 700; }
 .sc-back:hover { border-color: var(--v2-gold); }
 .sc-race { display: grid; gap: 3px; width: min(320px, 100%); padding: 2px 0; background: none; border: 0; text-align: left; }
-.sc-race-bar, .sc-race-text { display: block; }
+.sc-race-bar { display: block; }
+/* While the standings are open they take the screen's middle: the systems strip and the hand step aside
+   rather than draw over the list. */
+.sc-standings-on .sc-systems, .sc-standings-on .sc-bodies, .sc-standings-on .sc-hand-wrap { display: none; }
 .sc-race:hover .sc-race-text span, .sc-race[aria-expanded="true"] .sc-race-text span { color: var(--v2-gold-hi); }
 .sc-standings {
-  width: min(360px, 100%); max-height: 50vh; overflow-y: auto; padding: 8px 10px; box-sizing: border-box;
+  width: min(360px, 100%); max-height: calc(100dvh - 220px); overflow-y: auto; padding: 8px 10px; box-sizing: border-box;
   background: var(--v2-ink); border: 1px solid var(--v2-edge); box-shadow: 0 10px 28px rgba(0,0,0,.5);
 }
 .sc-standings-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
