@@ -1,3 +1,4 @@
+import type { ScorchMarkStore } from "../scorch-marks/scorch-mark-store.js";
 import type { AllianceFealty } from "@border-empires/shared";
 import type { HouseSafetyStore } from "../house-safety/house-safety-store.js";
 // Builds the dependency object handed to `registerGatewayHttpRoutes`. Lifted
@@ -101,6 +102,7 @@ export type BuildGatewayHttpRoutesDepsContext = {
   invalidateProfileCache?: (playerId: string) => void;
   disconnectDeletedPlayer?: (playerId: string) => void;
   sovereignSiegeEngineStrikeStore: SovereignSiegeEngineStrikeStore;
+  scorchMarkStore: ScorchMarkStore;
   /** Adds open hosted sectors' crownings to the galaxy's archives, and the route that receives them (hosted-galaxy-credit/). */
   hostedGalaxy?: HostedGalaxyCreditWiring;
   /** Sector numbers (main gateway only, sector-numbering/): on the galaxy's seasons and the Sector board. */
@@ -337,6 +339,7 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     authBindingStore: ctx.authBindingStore,
     ...emailUnsubscribeRouteDeps(ctx),
     sovereignSiegeEngineStrikeStore: ctx.sovereignSiegeEngineStrikeStore,
+    scorchMarkStore: ctx.scorchMarkStore,
     // On a hosted sector the hosting service asks when a human last came (idle closure).
     // ...and, for the galaxy credit of an open sector, who won (hosted-crowning/).
     ...(ctx.playerFunnel && ctx.admin?.singleContest

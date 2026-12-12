@@ -38,6 +38,7 @@ import { PHOTO_MODE_VALUABLES_ENTRY } from "./client-changelog-photo-mode-valuab
 import { GOLDEN_B_ICON_ENTRY } from "./client-changelog-golden-b-icon.js";
 import { REFINERY_SHEET_CLOSE_ENTRY } from "./client-changelog-refinery-sheet-close.js";
 import { GARRISON_OWN_REACH_ENTRY } from "./client-changelog-garrison-own-reach.js";
+import { ABILITY_PHYSICS_FX_ENTRY, BOMBARD_PHYSICS_ENTRY } from "./client-changelog-bombard-physics.js";
 import { MANPOWER_BATCH_NOTIFICATION_ENTRY, NOTIFICATIONS_SETTINGS_RENAME_ENTRY } from "./client-changelog-manpower-batch-notification.js";
 import { SPACE_STANDINGS_ENTRY } from "./client-changelog-space-standings.js";
 
@@ -84,5 +85,7 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 },
   { ...CHRONICLE_VIEWER_ENTRY, createdAt: 1797078098884 },
   { ...AI_SIEGE_SPACING_ENTRY, createdAt: 1797083031365 },
-  { ...SPACE_STANDINGS_ENTRY, createdAt: 1797089721858 }
+  { ...SPACE_STANDINGS_ENTRY, createdAt: 1797089721858 },
+  { ...BOMBARD_PHYSICS_ENTRY, createdAt: 1797090077493 },
+  { ...ABILITY_PHYSICS_FX_ENTRY, createdAt: 1797095417204 }
 ];
