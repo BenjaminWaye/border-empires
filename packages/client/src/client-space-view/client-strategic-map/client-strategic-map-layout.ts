@@ -7,7 +7,9 @@
 import { hashSeed, type SpacePlanetState, type SpacePlanetViewModel } from "../client-space-view-state.js";
 
 export type MapPoint = { x: number; y: number };
-export type StrategicNode = { index: number; model: SpacePlanetViewModel; point: MapPoint };
+// Generic so the Sector Map (client-sector-map-court-layer.ts) can lay out its slimmer planet model the same way.
+export type StrategicNode<M extends LaidOutSystem = SpacePlanetViewModel> = { index: number; model: M; point: MapPoint };
+export type LaidOutSystem = { seasonId: string; state: SpacePlanetState; ownerKey?: string };
 export type Starlane = readonly [number, number];
 export type TerritoryPatch = { ownerKey: string; state: SpacePlanetState; nodeIndices: number[] };
 
@@ -39,7 +41,7 @@ export const strategicPosition = (seasonId: string): MapPoint => {
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
 };
 
-export const buildStrategicNodes = (models: ReadonlyArray<SpacePlanetViewModel>): StrategicNode[] =>
+export const buildStrategicNodes = <M extends LaidOutSystem>(models: ReadonlyArray<M>): StrategicNode<M>[] =>
   [...models]
     .sort((a, b) => (a.seasonId < b.seasonId ? -1 : a.seasonId > b.seasonId ? 1 : 0))
     .map((model, index) => ({ index, model, point: strategicPosition(model.seasonId) }));
@@ -51,7 +53,7 @@ const edgeKey = (a: number, b: number): string => (a < b ? `${a}:${b}` : `${b}:$
 // Real neighbour adjacency: a minimum spanning tree (so the whole galaxy is
 // reachable) plus each system's two nearest neighbours (so it reads as a mesh
 // rather than a tree). Sparse by design -- roughly 2-3 links per system.
-export const buildStarlanes = (nodes: ReadonlyArray<StrategicNode>): Starlane[] => {
+export const buildStarlanes = (nodes: ReadonlyArray<Pick<StrategicNode<LaidOutSystem>, "index" | "point">>): Starlane[] => {
   const lanes = new Map<string, Starlane>();
   const add = (a: number, b: number): void => {
     if (a !== b) lanes.set(edgeKey(a, b), a < b ? [a, b] : [b, a]);
@@ -94,7 +96,7 @@ export const buildStarlanes = (nodes: ReadonlyArray<StrategicNode>): Starlane[] 
 // A territory patch is a connected component of same-owner systems over the
 // starlane graph. Two adjacent holdings become one bigger patch; a system with
 // no known owner never merges with anything.
-export const computeTerritoryPatches = (nodes: ReadonlyArray<StrategicNode>, lanes: ReadonlyArray<Starlane>): TerritoryPatch[] => {
+export const computeTerritoryPatches = (nodes: ReadonlyArray<StrategicNode<LaidOutSystem>>, lanes: ReadonlyArray<Starlane>): TerritoryPatch[] => {
   const parent = nodes.map((_, i) => i);
   const find = (i: number): number => {
     let root = i;

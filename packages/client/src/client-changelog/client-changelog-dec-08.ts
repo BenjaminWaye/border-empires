@@ -10,6 +10,7 @@ import { REMOVE_CONFIRM_ENTRY } from "./client-changelog-remove-confirm.js";
 import { PLOT_REMOVE_ENTRY } from "./client-changelog-plot-remove.js";
 import { HOUSE_THREAD_TIDY_ENTRY } from "./client-changelog-house-thread-tidy.js";
 import { REQUIREMENTS_BEFORE_PAY_ENTRY } from "./client-changelog-requirements-before-pay.js";
+import { HOSTING_WALKTHROUGH_ENTRY } from "./client-changelog-hosting-walkthrough.js";
 import { PLOT_PICK_CLARITY_ENTRY } from "./client-changelog-plot-pick-clarity.js";
 import { ATTACK_COST_ENTRY } from "./client-changelog-attack-cost.js";
 import { ACCEPTED_ORDERS_ENTRY } from "./client-changelog-accepted-orders.js";
@@ -57,6 +58,7 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...BIOTA_FIX_BUTTON_ENTRY, createdAt: 1797026228005 },
   { ...CHARTER_DIAGONAL_ROAD_ENTRY, createdAt: 1797026416756 },
   { ...SPACE_VIEW_CLUTTER_ENTRY, createdAt: 1797026850565 },
+  { ...HOSTING_WALKTHROUGH_ENTRY, createdAt: 1797027827690 },
   { ...RECONNECT_STALE_REACH_ENTRY, createdAt: 1797028169591 },
   { ...CHARTER_ROAD_PRICING_ENTRY, createdAt: 1797028889705 },
   { ...SECTOR_STANDINGS_NAMES_ENTRY, createdAt: 1797058033571 }

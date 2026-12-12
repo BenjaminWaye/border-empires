@@ -39,6 +39,9 @@ export const consentBoxesHtml = (scope = ""): string => `
     <span>${HOSTED_SECTOR_CONSENT_EARLY_START}</span>
   </label>`;
 
+/** What one player's subscription costs (the Stripe Price named by STRIPE_SUBSCRIPTION_PRICE_ID). */
+export const SUBSCRIPTION_PRICE_LABEL = "USD 5 a month";
+
 /** Options sold today. Others are shown but cannot be chosen until they can be played. */
 export const sellableMapStyles: readonly HostedSectorMapStyle[] = ["continents"];
 
@@ -71,7 +74,20 @@ const option = (name: string, value: string, label: string, note: string, enable
 /** What a subscriber's sector needs instead of a payment (docs/hosting-subscriptions-plan.md). */
 const subscriptionTermsHtml = `
       <input type="hidden" name="subscription" value="1" />
-      <p class="hosted-sector-note">It closes if fewer than 5 players, you included, have joined within 3 days. Everyone who plays in it needs a subscription.</p>`;
+      <p class="hosted-sector-note">Every player needs their own subscription (${SUBSCRIPTION_PRICE_LABEL}) to join. It closes if fewer than 5 players, you included, have joined within 3 days.</p>`;
+
+/**
+ * With one map type on sale there is nothing to choose (owner, 2026-12-11: a list of one, with others greyed
+ * out, read as a detour), so it is sent without asking.
+ */
+const mapStyleHtml = (): string =>
+  sellableMapStyles.length === 1
+    ? `<input type="hidden" name="mapStyle" value="${sellableMapStyles[0]}" />`
+    : `<fieldset>
+        <legend>Map type</legend>
+        ${option("mapStyle", "continents", "Continents", "Large landmasses with seas between them.", sellableMapStyles.includes("continents"), true)}
+        ${option("mapStyle", "islands", "Islands", "Many small islands.", sellableMapStyles.includes("islands"), false)}
+      </fieldset>`;
 
 const paymentChoiceHtml = (): string => `
       <fieldset>
@@ -94,11 +110,7 @@ export const hostSectorFormHtml = (starIndex?: number, subscription = false): st
     <form class="hosted-sector-form" data-hosted-sector-form>
       ${starIndex !== undefined && isGalaxyStarIndex(starIndex) ? `<input type="hidden" name="starIndex" value="${starIndex}" />` : ""}
       <p>Your own Sector Contest, starting as soon as you ${subscription ? "press Host" : "have paid"}. AI Houses fill the places players do not take. ${subscription ? "Hosting" : "Buying it"} gives no advantage in play.</p>
-      <fieldset>
-        <legend>Map type</legend>
-        ${option("mapStyle", "continents", "Continents", "Large landmasses with seas between them.", true, true)}
-        ${option("mapStyle", "islands", "Islands", "Many small islands.", false, false)}
-      </fieldset>
+      ${mapStyleHtml()}
       <fieldset>
         <legend>Map size</legend>
         ${sizes.map((size) => {
