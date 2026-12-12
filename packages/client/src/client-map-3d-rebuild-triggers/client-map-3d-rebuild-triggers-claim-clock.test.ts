@@ -12,6 +12,7 @@ const createState = (overrides: Partial<ClientState>): ClientState =>
     outgoingMusterAttacksByTile: new Map(),
     incomingAttacksByTile: new Map(),
     capture: undefined,
+    dormantStructures: [],
     tiles: new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "enemy", ownershipState: "FRONTIER" }]]),
     ...overrides
   }) as unknown as ClientState;
