@@ -140,8 +140,14 @@ export const startCamera = async (options, log = console.log) => {
       }
     });
 
+  // The towns, buildings and resources around a tile and their owners
+  // (client-photo-mode-valuables.ts); undefined on a client without the hook.
+  const valuables = ({ x, y, halfWidth, halfHeight }) =>
+    page.evaluate((query) => window.borderEmpiresPhoto?.valuables?.(query), { x, y, halfWidth, halfHeight }).catch(() => undefined);
+
   return {
     shoot,
+    valuables,
     centre,
     reload: load,
     close,

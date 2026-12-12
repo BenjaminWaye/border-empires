@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { chromium } from "playwright-core";
 
 import { CARD, headlinesCard } from "./caption-cards.mjs";
 
 import { readFronts, readStory, readStoryShots } from "./day-folder.mjs";
-import { CAPTION_MAX, contestDay, frontFor, planFronts, previousStoryDay, storyBeats, storyCaption, storyDayKey, storySegments, storyTitle } from "./story-plan.mjs";
+import { CAPTION_MAX, contestDay, frameChange, frontHadAction, frontFor, planFronts, previousStoryDay, storyBeats, storyCaption, storyDayKey, storySegments, storyTitle } from "./story-plan.mjs";
 import { boardUrlFor, closeStoryDay, pruneFronts, shootFronts } from "./story-recorder.mjs";
 
 // The live feed on 2026-12-10: the lead story (open war) and the alliance
@@ -106,8 +106,74 @@ test("storySegments: push-in, then the front's timelapse when it has enough fram
   const [battle, fighting] = beats.filter((beat) => beat.film).map((beat) => ({ event: beat.event, frontId: beat.event.kind === "BLOODIEST_BATTLE" ? "f1" : "f2" }));
   const fronts = [{ id: "f1", frames: Array.from({ length: 6 }, (_, at) => ({ at })) }, { id: "f2", frames: [{ at: 1 }] }];
   const plan = storySegments({ stories, shots: [battle, fighting], fronts });
-  assert.deepEqual(plan.map((segment) => segment.type), ["push", "front", "push", "headlines"]);
+  // The one place with a usable front opens the clip: its timelapse, then the push-in naming it.
+  assert.deepEqual(plan.map((segment) => [segment.type, segment.shot?.event.kind]), [
+    ["front", "BLOODIEST_BATTLE"],
+    ["push", "BLOODIEST_BATTLE"],
+    ["push", "FIERCEST_FIGHTING"],
+    ["headlines", undefined]
+  ]);
+  assert.equal(plan[0].opener, true);
   assert.deepEqual(plan.at(-1).stories.map((story) => story.kind), ["OPEN_WAR", "ALLIANCE_FORMED"]);
+});
+
+// 2026-12-11 opened on 12 seconds of a still map; the Open War front, 22 seconds in, was the strong shot.
+test("the clip opens on the front that changed most, and the rest follow by change", () => {
+  const frames = Array.from({ length: 6 }, (_, at) => ({ at }));
+  const shot = (key, frontId) => ({ event: { key, kind: key }, frontId });
+  const fronts = ["quiet", "war", "middling"].map((id) => ({ id, frames }));
+  const change = new Map([["quiet", 1], ["war", 9], ["middling", 4]]);
+  const plan = storySegments({ shots: [shot("A", "quiet"), shot("B", "war"), shot("C", "middling"), shot("D", undefined)], fronts, change });
+  assert.deepEqual(plan.map((segment) => `${segment.type} ${segment.shot.event.key}`), ["front B", "push B", "push C", "front C", "push A", "front A", "push D"]);
+  assert.deepEqual(plan.map((segment) => segment.opener === true), [true, false, false, false, false, false, false]);
+  // No front timelapse at all: nothing is an opener, so the builder opens on the wide frames.
+  assert.ok(storySegments({ shots: [shot("D", undefined)] }).every((segment) => segment.opener !== true));
+});
+
+test("a front had action when something valuable in frame got a new owner or went up", () => {
+  const frame = (valuables) => ({ at: 0, valuables });
+  const town = (ownerId) => ({ x: 1, y: 1, ownerId, kinds: ["town"] });
+  const farm = (ownerId, kinds = ["resource"]) => ({ x: 2, y: 2, ownerId, kinds });
+  // A capture.
+  assert.equal(frontHadAction([frame([town("a")]), frame([town("a")]), frame([town("b")])]), true);
+  assert.equal(frontHadAction([frame([farm("a")]), frame([farm("b")])]), true);
+  // Nothing happened.
+  assert.equal(frontHadAction([frame([town("a"), farm(null)]), frame([town("a"), farm(null)])]), false);
+  // A building went up: on new ground, or on a resource tile that had none.
+  assert.equal(frontHadAction([frame([]), frame([town("a")])]), true);
+  assert.equal(frontHadAction([frame([farm("a")]), frame([farm("a", ["resource", "economicStructure"])])]), true);
+  // A building torn down is not a building going up.
+  assert.equal(frontHadAction([frame([farm("a", ["resource", "fort"])]), frame([farm("a")])]), false);
+  // Frames from before the client had the hook say nothing.
+  assert.equal(frontHadAction([{ at: 0 }, frame([town("a")])]), undefined);
+});
+
+test("a front where something valuable was taken opens; a front where nothing was is quiet", () => {
+  const town = (ownerId) => ({ x: 1, y: 1, ownerId, kinds: ["town"] });
+  const frames = (owners) => owners.map((ownerId, at) => ({ at, valuables: ownerId ? [town(ownerId)] : [] }));
+  const fronts = [
+    { id: "busy", frames: frames(["a", "a", "a", "a", "a", "a"]) },
+    { id: "taken", frames: frames(["a", "a", "a", "b", "b", "b"]) },
+    { id: "unknown", frames: Array.from({ length: 6 }, (_, at) => ({ at })) }
+  ];
+  const shot = (key, frontId) => ({ event: { key, kind: key }, frontId });
+  // "busy" moved most on screen, but a town changed hands at "taken".
+  const change = new Map([["busy", 9], ["taken", 2], ["unknown", 1]]);
+  const plan = storySegments({ shots: [shot("A", "busy"), shot("B", "taken"), shot("C", "unknown")], fronts, change });
+  assert.deepEqual(plan.map((segment) => `${segment.type} ${segment.shot.event.key}${segment.quiet ? " quiet" : ""}`), [
+    "front B",
+    "push B",
+    "push A",
+    "front A quiet",
+    "push C",
+    "front C"
+  ]);
+});
+
+test("frameChange is the mean per-channel difference, 0 for unusable renders", () => {
+  assert.equal(frameChange(Buffer.from([0, 10, 20, 30]), Buffer.from([0, 20, 20, 0])), 10);
+  assert.equal(frameChange(Buffer.from([1, 2]), Buffer.from([1, 2, 3])), 0);
+  assert.equal(frameChange(Buffer.alloc(0), Buffer.alloc(0)), 0);
 });
 
 // The live 2026-12-10 card ran three long stories off the bottom, under the Reels buttons.
@@ -143,6 +209,19 @@ const fakeCamera = () => {
     }
   };
 };
+
+test("each front frame records the towns, buildings and resources in frame, when the client can say", async () => {
+  const dayDir = join(mkdtempSync(join(tmpdir(), "clips-valuables-")), "2026-12-12");
+  const asked = [];
+  const camera = { ...fakeCamera(), valuables: async (query) => (asked.push(query), [{ x: 1, y: 2, ownerId: "ai-1", kinds: ["town"] }]) };
+  await shootFronts(camera, recorderOptions, dayDir, [{ key: "h", x: 40, y: 50, significance: 1 }], () => {});
+  assert.deepEqual(asked, [{ x: 40, y: 50, halfWidth: 8, halfHeight: 15 }]);
+  assert.deepEqual(readFronts(dayDir)[0].frames[0].valuables, [{ x: 1, y: 2, ownerId: "ai-1", kinds: ["town"] }]);
+  // An older client without the hook: the frame is recorded without them.
+  await shootFronts({ ...fakeCamera(), valuables: async () => undefined }, recorderOptions, dayDir, [{ key: "h", x: 40, y: 50, significance: 1 }], () => {});
+  assert.equal(readFronts(dayDir)[0].frames.at(-1).valuables, undefined);
+  rmSync(dirname(dayDir), { recursive: true, force: true });
+});
 
 const recorderOptions = { frontsPerTick: 3, maxFronts: 8, frontZoom: 32, pushFrom: 16, pushTo: 96, pushSteps: 3, settleMs: 0, maxStoryShots: 4, activityFile: "unused" };
 
