@@ -19,6 +19,7 @@ import { sectorMapShown } from "./client-sector-map/client-sector-map-model.js";
 import { renderSectorMapJoin } from "./client-sector-map/client-sector-map-join.js";
 import { resetSectorMapView } from "./client-sector-map/client-sector-map-html.js";
 import { appendJoinAccountFooter } from "./client-join-season-account/client-join-season-account.js";
+import { titleClaimOpen } from "./client-cosmetic-shop/client-cosmetic-shop-entry.js";
 
 type JoinSeasonOverlayDeps = {
   state: Pick<
@@ -29,6 +30,8 @@ type JoinSeasonOverlayDeps = {
     | "joinSeasonPending"
     | "joinSeasonWaiting"
     | "authIsGuest"
+    | "authSessionReady"
+    | "ownedCosmetics"
     | "authEmail"
     | "authUserLabel"
     | "leaderboard"
@@ -189,7 +192,7 @@ const computeRenderKey = (state: JoinSeasonOverlayDeps["state"], visible: boolea
         state.joinSeasonPending,
         // The lobby count/roster is only shown in the pending countdown; in
         // the running-contest card an update must not rebuild the spinner.
-        state.seasonPending ? [state.seasonLobbyWaitingCount, state.seasonLobbyMaxPlayers, state.seasonLobbyRoster] : null,
+        state.seasonPending ? [state.seasonLobbyWaitingCount, state.seasonLobbyMaxPlayers, state.seasonLobbyRoster, titleClaimOpen(state)] : null,
         // The honest card's day/bonus lines and the closed card (client-join-season-late-join.ts).
         state.seasonPending ? null : [state.seasonStartedAt, state.singleContest, state.joinSeasonClosedMessage, state.joinSeasonPending ? null : state.sectorListRows, state.sectorMapSelectedKey],
         // The waiting view (client-join-season-waiting/) and its email line.
@@ -335,7 +338,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
               ${formatCountdown(scheduledStartAt - Date.now())}
             </div>
           </section>
-          ${renderSeasonLobbyPanelHtml(state)}
+          ${renderSeasonLobbyPanelHtml(state, true, true, titleClaimOpen(state) ? state.me : undefined)}
         </div>
       </div>
     `;

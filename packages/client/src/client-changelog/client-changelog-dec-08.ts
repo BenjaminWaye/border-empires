@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { APP_UPDATE_ALERT_ENTRY } from "./client-changelog-app-update-alert.js";
 import { MILITARY_BUILDUP_HEADLINE_ENTRY } from "./client-changelog-military-buildup-headline.js";
 import { GALAXY_BUTTON_ENTRY } from "./client-changelog-galaxy-button.js";
 import { ALLIED_FLAG_STAKES_ENTRY } from "./client-changelog-allied-flag-stakes.js";
@@ -23,6 +24,7 @@ import { SPACE_VIEW_CLUTTER_ENTRY } from "./client-changelog-space-view-clutter.
 import { TRUCE_PRICE_WHY_ENTRY } from "./client-changelog-truce-price-why.js";
 import { SURVEY_VIEW_PHONE_ENTRY } from "./client-changelog-survey-view-phone.js";
 import { SWORN_NO_TRUCE_ENTRY } from "./client-changelog-sworn-no-truce.js";
+import { COURT_SHOP_ENTRY } from "./client-changelog-court-shop.js";
 import { ECONOMIC_ASCENDANCY_SHARE_ENTRY } from "./client-changelog-economic-ascendancy-share.js";
 import { BIOTA_FIX_BUTTON_ENTRY } from "./client-changelog-biota-fix-button.js";
 import { CHARTER_DIAGONAL_ROAD_ENTRY } from "./client-changelog-charter-diagonal-road.js";
@@ -59,9 +61,11 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...BIOTA_FIX_BUTTON_ENTRY, createdAt: 1797026228005 },
   { ...CHARTER_DIAGONAL_ROAD_ENTRY, createdAt: 1797026416756 },
   { ...SPACE_VIEW_CLUTTER_ENTRY, createdAt: 1797026850565 },
+  { ...COURT_SHOP_ENTRY, createdAt: 1797027358797 },
   { ...HOSTING_WALKTHROUGH_ENTRY, createdAt: 1797027827690 },
   { ...RECONNECT_STALE_REACH_ENTRY, createdAt: 1797028169591 },
   { ...CHARTER_ROAD_PRICING_ENTRY, createdAt: 1797028889705 },
   { ...SECTOR_STANDINGS_NAMES_ENTRY, createdAt: 1797058033571 },
-  { ...GOLDEN_B_ICON_ENTRY, createdAt: 1797065372794 }
+  { ...GOLDEN_B_ICON_ENTRY, createdAt: 1797065372794 },
+  { ...APP_UPDATE_ALERT_ENTRY, createdAt: 1797067544663 }
 ];
