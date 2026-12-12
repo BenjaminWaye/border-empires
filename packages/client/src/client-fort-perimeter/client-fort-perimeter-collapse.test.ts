@@ -80,7 +80,8 @@ describe("lostFortPerimeterWalls", () => {
 
   it("drops the walls of every tile a lost fort covered", () => {
     const before = tilesOf(fortAt(10, 10), tile(11, 10), tile(12, 10));
-    const after = tilesOf(fortAt(10, 10, { ownerId: undefined, ownershipState: undefined }), tile(11, 10), tile(12, 10));
+    const { ownerId: _owner, ownershipState: _state, ...purged } = fortAt(10, 10);
+    const after = tilesOf(purged as Tile, tile(11, 10), tile(12, 10));
     expect(lost(before, after)).toEqual(["10,10", "11,10", "12,10"]);
   });
 });
