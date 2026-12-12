@@ -125,8 +125,8 @@ describe("settings panel regression guard", () => {
     const settingsPanelSource = sourceFor("./client-hud-settings-panel.ts");
     const hudSource = sourceFor("./client-hud.ts");
 
-    expect(settingsPanelSource).toContain('{ id: "notifications", title: "Email Notifications"');
-    expect(settingsPanelSource).toContain("notifications: \"Email Notifications\"");
+    expect(settingsPanelSource).toContain('{ id: "notifications", title: "Notifications"');
+    expect(settingsPanelSource).toContain("notifications: \"Notifications\"");
     expect(settingsPanelSource).toContain("settingsNotificationsPageHtml()");
     expect(hudSource).toContain("bindEmailNotificationsSettingsControls(dom.hud)");
   });
