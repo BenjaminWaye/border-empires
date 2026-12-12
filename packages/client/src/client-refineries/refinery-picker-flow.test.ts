@@ -112,4 +112,19 @@ describe("refinery choice sheet", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(isRefineryChoiceSheetOpen()).toBe(false);
   });
+
+  it("can always be dismissed: a close button pinned above the scrolling list closes it without picking", () => {
+    const onPick = vi.fn(), onClose = vi.fn();
+    showRefineryChoiceSheet({ title: "Refine at…", choices: Array.from({ length: 6 }, (_, i) => (
+      { label: `Town ${i}`, stat: "+4 slots", detail: "", disabled: false })), onPick, onClose });
+    const close = document.querySelector<HTMLButtonElement>("[data-refinery-close]");
+    const list = document.querySelector(".refinery-sheet-options");
+    expect(close).not.toBeNull();
+    expect(list?.contains(close)).toBe(false);
+    expect(list?.contains(document.querySelector("[data-refinery-cancel]"))).toBe(false);
+    close!.click();
+    expect(onPick).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(isRefineryChoiceSheetOpen()).toBe(false);
+  });
 });

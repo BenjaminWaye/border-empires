@@ -14,8 +14,12 @@ describe("waypointEndsOutsideReach", () => {
     expect(waypointEndsOutsideReach({ x: 9, y: 9 }, {}, reachOf("9,9"))).toBe(false);
   });
 
-  it.each(["town", "dockId", "fort", "observatory", "economicStructure", "afc"])("is false for a %s, garrisoned without reach", (field) => {
+  it.each(["town", "dockId", "afc"])("is false for a %s, garrisoned without reach", (field) => {
     expect(waypointEndsOutsideReach({ x: 9, y: 9 }, { [field]: {} }, reachOf("0,0"))).toBe(false);
+  });
+
+  it.each(["fort", "observatory"])("is true for a %s: it makes no reach, so it can't be garrisoned there", (field) => {
+    expect(waypointEndsOutsideReach({ x: 9, y: 9 }, { [field]: {} }, reachOf("0,0"))).toBe(true);
   });
 });
 

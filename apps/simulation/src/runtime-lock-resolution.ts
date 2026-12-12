@@ -79,6 +79,10 @@ export type RuntimeLockResolutionContext = {
   // runtime-reach-out-of-reach.ts). Only drives the captured town/dock
   // auto-settle below -- out-of-reach FRONTIER no longer decays.
   isTileBeyondReach: (playerId: string, x: number, y: number) => boolean;
+  // True when the tile is inside this player's own reach border. A contested zone
+  // is not "beyond reach" but is not the player's own reach either, and only the
+  // latter lets a captured building auto-settle (manual SETTLE's own rule).
+  isPlayerTileInOwnReach: (playerId: string, x: number, y: number) => boolean;
   // Out-of-reach auto-settle for a captured/claimed town or dock tile (see
   // runtime.ts's canAutoSettleCapturedAnchor / autoSettleCapturedAnchor).
   // Pure eligibility check first (can the player pay + do they have a free

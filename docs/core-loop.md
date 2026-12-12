@@ -190,7 +190,7 @@ flowchart LR
     A -->|muster: 10 to 960 MP by target| I[Attack enemy tile]
     MB -->|forts defend, siege adds attack| I
     I -->|capture| CF[Captured tile<br/>lands as FRONTIER]
-    CF -->|captured buildings and out-of-reach<br/>towns/docks auto-settle; others<br/>settle by hand, 20 MP| C
+    CF -->|in-reach captured buildings and<br/>out-of-reach towns/docks/AFCs auto-settle;<br/>others settle by hand, 20 MP| C
     CF -.->|outside reach and cut off<br/>from supply: lost at once| X
     K -.->|expand onto one| WS[Waystations<br/>1 random reward]
     WS -.->|+1 slot| E
@@ -509,7 +509,9 @@ to expansion and war.
 5. **Resolve:** the winner takes the tile, including any town, dock or
    resource record on it. **A captured tile lands as FRONTIER, not SETTLED**
    (`runtime-lock-resolution.ts`). Captured buildings (forts, observatories,
-   economic structures) auto-settle straight away. Captured towns and docks
+   economic structures, AFCs) auto-settle straight away when inside your reach;
+   outside it only an AFC does, since only tiles that make their own reach can be
+   garrisoned outside reach (owner rule 2026-12-12). Captured towns and docks
    auto-settle only if they are outside your reach and
    the player's towns auto-settle opt-in is on (`capturedTileWillAutoSettle`). Everything else has to be settled by hand
    (20 MP, in reach) or it stays zero-defense FRONTIER; outside reach it can't

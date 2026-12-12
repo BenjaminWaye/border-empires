@@ -69,7 +69,7 @@ describe("Expand To outside reach asks before sending", () => {
     expect(sendGameMessage).not.toHaveBeenCalled();
   });
 
-  it.each(["town", "dockId", "fort", "economicStructure"])("does not warn for a %s that can be garrisoned outside reach", (field) => {
+  it.each(["town", "dockId", "afc"])("does not warn for a %s that can be garrisoned outside reach", (field) => {
     stubWindowStorage();
     const state = createInitialState();
     state.me = "me";

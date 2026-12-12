@@ -3,7 +3,9 @@
 // Same card and row styling as the Fortify / Siege tier sheet, but docked at
 // the bottom without a dimmed backdrop, so the map's field and reach
 // highlights stay visible while the player chooses. Pointing at a row tells
-// the caller (to focus that field on the map).
+// the caller (to focus that field on the map). The header (with a close ✕)
+// and the Cancel row stay pinned while only the list scrolls, so the sheet
+// can always be dismissed however many choices it holds.
 import "../client-structure-tier-sheet/client-structure-tier-sheet.css";
 import "./refinery-choice-sheet.css";
 
@@ -53,9 +55,14 @@ export const showRefineryChoiceSheet = (sheet: RefineryChoiceSheetOptions): bool
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-label", sheet.title);
   card.innerHTML = `
-    <h3 class="effort-confirm-title">${escapeHtml(sheet.title)}</h3>
+    <div class="refinery-sheet-head">
+      <h3 class="effort-confirm-title">${escapeHtml(sheet.title)}</h3>
+      <button type="button" class="refinery-sheet-close" data-refinery-close aria-label="Close">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 2 L14 14 M14 2 L2 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></svg>
+      </button>
+    </div>
     ${sheet.subtitle ? `<p class="effort-confirm-subtitle">${escapeHtml(sheet.subtitle)}</p>` : ""}
-    <div class="tier-sheet-options">${sheet.choices.map(choiceHtml).join("")}</div>
+    <div class="tier-sheet-options refinery-sheet-options">${sheet.choices.map(choiceHtml).join("")}</div>
     <div class="effort-confirm-actions">
       <button type="button" class="effort-confirm-cancel" data-refinery-cancel>Cancel</button>
     </div>
@@ -81,7 +88,7 @@ export const showRefineryChoiceSheet = (sheet: RefineryChoiceSheetOptions): bool
     button.addEventListener("focus", () => sheet.onFocus?.(index));
   }
   card.addEventListener("pointerleave", () => sheet.onFocus?.(undefined));
-  card.querySelector<HTMLButtonElement>("[data-refinery-cancel]")?.addEventListener("click", teardown);
+  for (const dismiss of Array.from(card.querySelectorAll<HTMLButtonElement>("[data-refinery-cancel], [data-refinery-close]"))) dismiss.addEventListener("click", teardown);
   document.addEventListener("keydown", onKey);
   document.body.appendChild(overlay);
   activeSheet = { teardown };

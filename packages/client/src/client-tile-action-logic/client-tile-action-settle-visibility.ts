@@ -43,8 +43,8 @@ export const settleActionsForFrontierTile = (
   // Fixed-border reach: SETTLE is still reach-gated server-side even though EXPAND
   // itself is not -- see runtime-structure-command-handlers.ts. On a FRONTIER tile
   // outside reach, show these actions disabled with the reason instead of hiding them.
-  // Mirrors the server's exemption (settleIgnoresReach): towns, docks and captured
-  // buildings may be garrisoned out of reach, exactly as the sim does automatically.
+  // Mirrors the server's exemption (settleIgnoresReach): only towns, docks and AFCs (tiles
+  // that make their own reach) may be garrisoned out of reach.
   const frontierOutOfReach = garrisonBlockedByReach(tile, authoritativeIsInReach(state, deps.keyFor)(tile.x, tile.y));
   // Garrison refused here: offer the beacon that would bring this tile into reach (Playtest Run 5). With no
   // beacon row to point at, the reason itself names the way out.
