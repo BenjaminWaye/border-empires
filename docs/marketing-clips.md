@@ -35,9 +35,10 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
    to four: a push-in captioned with that story's headline and text, then,
    when the recorder filmed that place as a front all day, the place's own
    timelapse ("24 hours of war here"), at double speed when no town,
-   building or resource in its frame changed hands. Places with no front
-   timelapse follow, in the update's order. A front where one did change
-   hands ranks above every front where none did, so it can open the clip. A later story within 6 tiles of one
+   building or resource in its frame changed hands and nothing was built.
+   Places with no front timelapse follow, in the update's order. A front
+   where something did change hands or go up ranks above every front where
+   nothing did, so it can open the clip. A later story within 6 tiles of one
    already filmed is not filmed again. Raw hotspots and the biggest battle are
    filmed only on a quiet day when no story has a place. Which stories have a
    place (`apps/realtime-gateway/src/activity-api/daily-story-location.ts`):
@@ -61,8 +62,8 @@ How the places are filmed:
   `packages/client/src/client-photo-mode/client-photo-mode-valuables.ts`)
   for the towns, docks, resources and buildings in frame (about 17 by 30
   tiles) and their owners, and saves them in `frames.jsonl`. A front is
-  quiet when none of them changed owner between two frames; a building that
-  appears is not a capture. Frames from a client without the hook (before
+  quiet when none of them changed owner between two frames and no town or
+  building went up (a building torn down doesn't count). Frames from a client without the hook (before
   2026-12-12) save none, and their fronts play at normal speed.
 - **Fronts.** Every tick the recorder also takes one JPEG at zoom 32 of the
   eight busiest places in the feed (stories, hotspots, biggest battle),

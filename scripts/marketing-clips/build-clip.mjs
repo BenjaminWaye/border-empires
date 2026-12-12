@@ -9,7 +9,8 @@
 //      wide frames instead),
 //   2. for each other place the update names, most changed first, a push-in
 //      captioned with its headline, then that place's own timelapse, at
-//      double speed when no town, building or resource there changed hands,
+//      double speed when no town, building or resource there changed hands
+//      and nothing was built,
 //   3. the update's stories with no place to film, on one card,
 //   4. a closing card with the Sector's top 5 and where to play.
 //
@@ -148,7 +149,7 @@ const main = async () => {
         const { frames } = segment.front;
         const span = spanLabel(frames[0].at, frames.at(-1).at);
         const card = await renderCard(timelapseCard(segment.opener ? { label: title, headline: span } : { label: segment.shot.event.headline, headline: `${span} here` }), `card-${name}`);
-        // Nothing valuable changed hands there: the same day in half the time.
+        // Nothing valuable changed hands or went up there: the same day in half the time.
         encode(name, timelapseEntries(frames, segment.quiet ? options.frontSeconds / 2 : options.frontSeconds), card, { blend: true });
       } else if (backdrop) {
         const card = await renderCard(headlinesCard({ label: "Also today", stories: segment.stories }), `card-${name}`);

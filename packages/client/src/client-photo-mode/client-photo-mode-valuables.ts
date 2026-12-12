@@ -1,6 +1,6 @@
 // The towns, buildings and resources around a point, for the marketing-clip
 // recorder (scripts/marketing-clips): it films a front every 10 minutes and
-// plays a front at double speed when none of these changed hands that day.
+// plays a front at double speed when none of these changed hands or went up that day.
 // Read-only, like the rest of photo mode: it reads the client's own tiles.
 import type { Tile } from "../client-types.js";
 

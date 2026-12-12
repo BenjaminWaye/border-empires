@@ -8,7 +8,7 @@ import { chromium } from "playwright-core";
 import { CARD, headlinesCard } from "./caption-cards.mjs";
 
 import { readFronts, readStory, readStoryShots } from "./day-folder.mjs";
-import { CAPTION_MAX, contestDay, frameChange, valuablesChangedHands, frontFor, planFronts, previousStoryDay, storyBeats, storyCaption, storyDayKey, storySegments, storyTitle } from "./story-plan.mjs";
+import { CAPTION_MAX, contestDay, frameChange, frontHadAction, frontFor, planFronts, previousStoryDay, storyBeats, storyCaption, storyDayKey, storySegments, storyTitle } from "./story-plan.mjs";
 import { boardUrlFor, closeStoryDay, pruneFronts, shootFronts } from "./story-recorder.mjs";
 
 // The live feed on 2026-12-10: the lead story (open war) and the alliance
@@ -130,15 +130,22 @@ test("the clip opens on the front that changed most, and the rest follow by chan
   assert.ok(storySegments({ shots: [shot("D", undefined)] }).every((segment) => segment.opener !== true));
 });
 
-test("a front changed hands only when a town, building or resource in frame got a new owner", () => {
+test("a front had action when something valuable in frame got a new owner or went up", () => {
   const frame = (valuables) => ({ at: 0, valuables });
   const town = (ownerId) => ({ x: 1, y: 1, ownerId, kinds: ["town"] });
-  assert.equal(valuablesChangedHands([frame([town("a")]), frame([town("a")]), frame([town("b")])]), true);
-  assert.equal(valuablesChangedHands([frame([town("a")]), frame([town("a")])]), false);
-  // A building that appears (built that day) is not a capture.
-  assert.equal(valuablesChangedHands([frame([]), frame([town("a")])]), false);
+  const farm = (ownerId, kinds = ["resource"]) => ({ x: 2, y: 2, ownerId, kinds });
+  // A capture.
+  assert.equal(frontHadAction([frame([town("a")]), frame([town("a")]), frame([town("b")])]), true);
+  assert.equal(frontHadAction([frame([farm("a")]), frame([farm("b")])]), true);
+  // Nothing happened.
+  assert.equal(frontHadAction([frame([town("a"), farm(null)]), frame([town("a"), farm(null)])]), false);
+  // A building went up: on new ground, or on a resource tile that had none.
+  assert.equal(frontHadAction([frame([]), frame([town("a")])]), true);
+  assert.equal(frontHadAction([frame([farm("a")]), frame([farm("a", ["resource", "economicStructure"])])]), true);
+  // A building torn down is not a building going up.
+  assert.equal(frontHadAction([frame([farm("a", ["resource", "fort"])]), frame([farm("a")])]), false);
   // Frames from before the client had the hook say nothing.
-  assert.equal(valuablesChangedHands([{ at: 0 }, frame([town("a")])]), undefined);
+  assert.equal(frontHadAction([{ at: 0 }, frame([town("a")])]), undefined);
 });
 
 test("a front where something valuable was taken opens; a front where nothing was is quiet", () => {

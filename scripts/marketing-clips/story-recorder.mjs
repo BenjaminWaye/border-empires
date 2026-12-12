@@ -30,7 +30,7 @@ export const shootFronts = async (camera, options, dayDir, events, log) => {
     }
     const file = join(dir, `${timeStamp(now)}.jpg`);
     await camera.shoot({ x: front.x, y: front.y, zoom: options.frontZoom, file });
-    // Which towns, buildings and resources are in frame, and whose: the builder plays a front where none changed hands at double speed.
+    // Which towns, buildings and resources are in frame, and whose: the builder plays a front where none changed hands or went up at double speed.
     const valuables = await camera.valuables?.({ x: front.x, y: front.y, ...FRONT_FRAME_TILES });
     appendFileSync(join(dir, "frames.jsonl"), `${JSON.stringify({ file, at: now, reveal: camera.reveal, ...(Array.isArray(valuables) ? { valuables } : {}) })}\n`);
   }
