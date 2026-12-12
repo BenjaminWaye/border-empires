@@ -42,11 +42,12 @@ are ignored. Commit the native projects and Gradle wrapper, not machine paths.
 Keep Android/iOS Capacitor versions aligned with the client core package.
 
 App icons come from `apps/mobile/assets/icon-only.png`,
-`icon-foreground.png` and `icon-background.png` (the golden B on a bordered
-planet, chosen by the owner on 2026-12-06; full-bleed 1024 px, no transparency,
-since Android and iOS apply their own masks). Splash screens derive from
-`apps/mobile/assets/logo.png`, the same planet cut to a circle with
-transparent corners (since 2026-12-12; the gold fort `logo.svg` before).
+`icon-foreground.png` and `icon-background.png` (the golden B on a map of
+glowing empire borders, chosen by the owner on 2026-12-12; the bordered planet
+before; full-bleed 1024 px cropped inside the art's gold frame, no
+transparency, since Android and iOS apply their own masks). Splash screens
+derive from `apps/mobile/assets/logo.png`, the same art with its gold frame
+and transparent rounded corners.
 Regenerate both with `pnpm --filter @border-empires/mobile assets`. The web
 client's `favicon.ico` (16/32/48), `favicon-192.png` and
 `apple-touch-icon.png` (180 px, full square) in `packages/client/public/` are
@@ -473,7 +474,7 @@ These are existing product gaps, not tasks that signing the wrapper completes:
    audience settings. Supply review access/instructions for the persistent online game.
 4. Supply verified store screenshots, descriptions, support contact, content rights,
    and final artwork review. The wrapper's icons and the web favicon are the golden
-   B on a bordered planet; store screenshots must come from the built native app.
+   B on a map of empire borders; store screenshots must come from the built native app.
 5. Complete signing and internal device testing in the owner's Apple/Google accounts.
    Store acceptance is subject to each review process. The first iOS build has
    been uploaded and the first Android bundle is on the Play internal testing

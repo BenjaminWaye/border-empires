@@ -36,6 +36,7 @@ import { RECONNECT_STALE_REACH_ENTRY } from "./client-changelog-reconnect-stale-
 import { SECTOR_STANDINGS_NAMES_ENTRY } from "./client-changelog-sector-standings-names.js";
 import { PHOTO_MODE_VALUABLES_ENTRY } from "./client-changelog-photo-mode-valuables.js";
 import { GOLDEN_B_ICON_ENTRY } from "./client-changelog-golden-b-icon.js";
+import { BORDER_MAP_ICON_ENTRY } from "./client-changelog-border-map-icon.js";
 import { REFINERY_SHEET_CLOSE_ENTRY } from "./client-changelog-refinery-sheet-close.js";
 import { GARRISON_OWN_REACH_ENTRY } from "./client-changelog-garrison-own-reach.js";
 import { ABILITY_PHYSICS_FX_ENTRY, BOMBARD_PHYSICS_ENTRY } from "./client-changelog-bombard-physics.js";
@@ -87,5 +88,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...AI_SIEGE_SPACING_ENTRY, createdAt: 1797083031365 },
   { ...SPACE_STANDINGS_ENTRY, createdAt: 1797089721858 },
   { ...BOMBARD_PHYSICS_ENTRY, createdAt: 1797090077493 },
-  { ...ABILITY_PHYSICS_FX_ENTRY, createdAt: 1797095417204 }
+  { ...ABILITY_PHYSICS_FX_ENTRY, createdAt: 1797095417204 },
+  { ...BORDER_MAP_ICON_ENTRY, createdAt: 1797116244879 }
 ];
