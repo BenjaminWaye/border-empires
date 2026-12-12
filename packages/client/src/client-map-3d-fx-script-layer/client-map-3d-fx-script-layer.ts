@@ -15,7 +15,13 @@ const PARTICLE_CAPACITY_PER_ENTRY = 1500;
 /** Safety margin after a script's computed end before the entry is dropped. */
 const END_PADDING_MS = 100;
 
-type MarkMesh = { readonly mark: FxGroundMark; readonly mesh: Mesh; readonly material: MeshBasicMaterial };
+type MarkMesh = {
+  readonly mark: FxGroundMark;
+  readonly mesh: Mesh;
+  readonly material: MeshBasicMaterial;
+  /** Set when the mark needs its own ring geometry (a custom band width); disposed with the entry. */
+  readonly ownGeometry: RingGeometry | undefined;
+};
 
 type Entry = {
   readonly group: Group;
@@ -60,7 +66,10 @@ export const createFxScriptLayer = (scene: Object3D, name: string, options: FxSc
   const disposeEntry = (entry: Entry): void => {
     group.remove(entry.group);
     entry.meshes.dispose();
-    for (const mark of entry.marks) mark.material.dispose();
+    for (const mark of entry.marks) {
+      mark.material.dispose();
+      mark.ownGeometry?.dispose();
+    }
   };
 
   const spawn = (sceneX: number, sceneZ: number, surfaceY: number, script: FxScript): void => {
@@ -73,13 +82,17 @@ export const createFxScriptLayer = (scene: Object3D, name: string, options: FxSc
     const marks: MarkMesh[] = output.marks.map((mark, index) => {
       color.setRGB(mark.color[0], mark.color[1], mark.color[2], SRGBColorSpace);
       const material = new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
-      const mesh = new Mesh(mark.kind === "ring" ? ringGeometry : discGeometry, material);
+      // A ring with its own band width gets its own geometry (finer, for wide rings).
+      const ownGeometry = mark.kind === "ring" && mark.width !== undefined && mark.radius > 0
+        ? new RingGeometry(Math.max(0, 1 - mark.width / mark.radius), 1, 128)
+        : undefined;
+      const mesh = new Mesh(ownGeometry ?? (mark.kind === "ring" ? ringGeometry : discGeometry), material);
       mesh.rotation.x = -Math.PI / 2;
       // Stagger heights a hair so overlapping marks don't z-fight.
       mesh.position.set(mark.x, 0.004 + index * 0.0005, mark.z);
       mesh.visible = false;
       entryGroup.add(mesh);
-      return { mark, mesh, material };
+      return { mark, mesh, material, ownGeometry };
     });
 
     const meshes = createFxParticleMeshes3D(particles, capacityFor(sim));
@@ -108,8 +121,7 @@ export const createFxScriptLayer = (scene: Object3D, name: string, options: FxSc
         const frame = fxMarkFrame(mark, ageSec);
         mesh.visible = Boolean(frame);
         if (!frame) continue;
-        const radius = mark.kind === "ring" ? mark.radius * (0.15 + 0.85 * frame.grow) : mark.radius * frame.grow;
-        mesh.scale.setScalar(Math.max(1e-3, radius));
+        mesh.scale.setScalar(Math.max(1e-3, frame.radius));
         material.opacity = frame.opacity;
       }
     }

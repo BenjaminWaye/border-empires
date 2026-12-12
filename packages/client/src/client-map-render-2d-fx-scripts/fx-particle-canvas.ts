@@ -54,16 +54,17 @@ export const drawFxGroundMark2D = (ctx: CanvasRenderingContext2D, mark: FxGround
   const [r, g, b] = mark.color;
   if (mark.kind === "ring") {
     ctx.strokeStyle = fxRgba(r, g, b, frame.opacity);
-    ctx.lineWidth = Math.max(1, size * 0.07);
+    const scale = mark.radius > 0 ? frame.radius / mark.radius : 1;
+    ctx.lineWidth = Math.max(1, mark.width === undefined ? size * 0.07 : mark.width * size * scale);
     ctx.beginPath();
-    ctx.arc(x, y, Math.max(1, mark.radius * size * (0.15 + 0.85 * frame.grow)), 0, Math.PI * 2);
+    ctx.arc(x, y, Math.max(1, frame.radius * size), 0, Math.PI * 2);
     ctx.stroke();
     return;
   }
   ctx.globalCompositeOperation = "lighter";
   ctx.fillStyle = fxRgba(r, g, b, frame.opacity);
   ctx.beginPath();
-  ctx.arc(x, y, Math.max(1, mark.radius * size * frame.grow), 0, Math.PI * 2);
+  ctx.arc(x, y, Math.max(1, frame.radius * size), 0, Math.PI * 2);
   ctx.fill();
   ctx.globalCompositeOperation = "source-over";
 };

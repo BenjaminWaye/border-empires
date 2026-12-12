@@ -32,6 +32,17 @@ export type FxGroundMark = {
   readonly color: Rgb;
   /** Peak opacity, 0..1. Defaults to 0.85. */
   readonly alpha?: number;
+  /** Ring only: radius in tiles the ring expands from. Defaults to 15% of `radius`. */
+  readonly fromRadius?: number;
+  /**
+   * Ring only: band width in tiles at full size, scaling with the ring as it
+   * grows. Defaults to a band 14% of the radius in 3D and a fixed hairline in
+   * 2D; set it for wide rings (a 30-tile field) that would otherwise be a
+   * four-tile-thick smear.
+   */
+  readonly width?: number;
+  /** Fraction (0..1) of the duration a mark holds its peak opacity before fading; defaults to 0. */
+  readonly sustain?: number;
 };
 
 export type FxScriptOutput = {
@@ -62,14 +73,24 @@ export const fxHex = (hex: string): Rgb => {
   return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 };
 
-/** Ring/flash progress at `sinceSec` after the mark appeared: scale 0..1 (eased) and opacity, or undefined when not showing. */
-export const fxMarkFrame = (mark: FxGroundMark, ageSec: number): { readonly grow: number; readonly opacity: number } | undefined => {
+/** Ring/flash progress `ageSec` after the effect spawned: scale 0..1 (eased), current radius in tiles and opacity, or undefined when not showing. */
+export const fxMarkFrame = (
+  mark: FxGroundMark,
+  ageSec: number
+): { readonly grow: number; readonly radius: number; readonly opacity: number } | undefined => {
   const since = ageSec - mark.atSec;
   if (since < 0 || since >= mark.durationSec) return undefined;
   const t = since / mark.durationSec;
   const peak = mark.alpha ?? 0.85;
-  if (mark.kind === "ring") return { grow: 1 - (1 - t) * (1 - t), opacity: peak * (1 - t) * (1 - t) };
-  return { grow: 0.5 + 0.5 * Math.min(1, t * 3), opacity: peak * (1 - t) };
+  const sustain = Math.max(0, Math.min(0.95, mark.sustain ?? 0));
+  const fade = t <= sustain ? 1 : (1 - t) / (1 - sustain);
+  if (mark.kind === "ring") {
+    const grow = 1 - (1 - t) * (1 - t);
+    const from = mark.fromRadius ?? mark.radius * 0.15;
+    return { grow, radius: from + (mark.radius - from) * grow, opacity: peak * fade * fade };
+  }
+  const grow = 0.5 + 0.5 * Math.min(1, t * 3);
+  return { grow, radius: mark.radius * grow, opacity: peak * fade };
 };
 
 const reducedMotionQuery = (): boolean => {
