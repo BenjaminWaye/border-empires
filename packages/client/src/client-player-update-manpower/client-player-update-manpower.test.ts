@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { applyPlayerUpdateManpowerFields, type PlayerUpdateManpowerState } from "./client-player-update-manpower.js";
+import { applyInitManpowerFields, applyPlayerUpdateManpowerFields, type PlayerUpdateManpowerState } from "./client-player-update-manpower.js";
 
 const baseState = (): PlayerUpdateManpowerState => ({
   manpower: 100,
   nextManpowerBatchAmount: undefined,
   nextManpowerBatchAmountAt: undefined,
+  manpowerSyncedAt: undefined,
   manpowerCap: 150,
   manpowerRegenPerMinute: 0.2,
   logisticsThroughputPerMinute: 0.2,
@@ -68,4 +69,16 @@ it("tracks which queued tiles the server holds manpower for", () => {
   // A message without devQueue keeps the last known set.
   applyPlayerUpdateManpowerFields(state, { manpower: 5 });
   expect([...state.devQueueManpowerReservedTileKeys]).toEqual(["1,1"]);
+});
+
+describe("manpowerSyncedAt", () => {
+  it("records when PLAYER_UPDATE or INIT last carried the pool", () => {
+    const state = baseState();
+    applyPlayerUpdateManpowerFields(state, { manpowerCap: 200 }, 1_000);
+    expect(state.manpowerSyncedAt).toBeUndefined();
+    applyPlayerUpdateManpowerFields(state, { manpower: 120 }, 2_000);
+    expect(state.manpowerSyncedAt).toBe(2_000);
+    applyInitManpowerFields(state, { manpower: 50, manpowerCap: 300, manpowerRegenPerMinute: 1 }, 3_000);
+    expect(state).toMatchObject({ manpower: 50, manpowerCap: 300, manpowerRegenPerMinute: 1, nextManpowerBatchAmount: undefined, manpowerSyncedAt: 3_000 });
+  });
 });
