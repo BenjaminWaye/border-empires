@@ -69,7 +69,7 @@ export const photoModeCardHtml = (state: Pick<ClientState, "photoModeActive">): 
 const SETTINGS_NAV_ITEMS: Array<{ id: SettingsSubPage; title: string; desc: string }> = [
   { id: "account", title: "Account", desc: "Name, empire colour and privacy" },
   { id: "gameplay", title: "Gameplay", desc: "Sound, hints, photo mode, auto-garrison, map renderer" },
-  { id: "notifications", title: "Notifications", desc: "Choose which alerts and emails you receive" },
+  { id: "notifications", title: "Notifications", desc: "Choose which notifications you receive" },
   { id: "diagnostics", title: "Diagnostics & Support", desc: "Connection status, downloads, report a bug" },
   { id: "credits", title: "Credits", desc: "Who makes Border Empires" },
   { id: "admin", title: "Admin", desc: "Map reveal, alerts feed, lighting tuner" }
