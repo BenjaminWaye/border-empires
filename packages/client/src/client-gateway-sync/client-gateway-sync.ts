@@ -14,6 +14,7 @@ import {
   gatewayTownSummary,
   parseGatewayStructureJson
 } from "./client-gateway-sync-town-summary.js";
+import { resetFortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js";
 
 // Logs every real ownerId/ownershipState change, gated only by the account-level debugTileLoggingEnabled flag (not a specific watched tile).
 const logOwnershipChangeIfAny = (x: number, y: number, before: Tile | undefined, after: Tile | undefined, scope: string): void => {
@@ -429,6 +430,7 @@ export const applyGatewayInitialState = (
     deps.state.discoveredTiles.clear();
   }
   deps.state.tilesRevision += 1; // single bump for the whole batch
+  resetFortPerimeterCoverage(); // a replaced snapshot is not forts falling
   // A full snapshot replace touches everything -- no point enumerating tile
   // keys individually, just tell the 3D renderer's window-relevance check to
   // treat this as window-relevant unconditionally (see recordTileRevisionChange).

@@ -1,6 +1,8 @@
 import { FORT_PERIMETER_BY_VARIANT, FORT_TIER_LADDER, WORLD_HEIGHT, WORLD_WIDTH, defendingFortVariant, fortPerimeterDefenseMult, type FortVariant } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { prefersReducedMotion } from "../client-beacon-reach-expansion/client-beacon-reach-expansion.js";
+import { fortPerimeterCollapseProgress, fortPerimeterCollapses, lostFortPerimeterWalls, type FortPerimeterCollapse } from "./client-fort-perimeter-collapse.js";
 
 // Fort perimeter wall, shared by both map renderers
 // (client-map-3d-fort-perimeter-wall.ts on true-3D, drawFortPerimeterWall2D
@@ -12,7 +14,12 @@ import type { Tile } from "../client-types.js";
 // never sits on top of whatever is built inside a tile.
 
 /** Who covers a tile, and the strongest fort tier whose perimeter (or own fort) covers it -- that tier styles its wall. */
-export type FortPerimeterCover = { readonly ownerId: string; readonly variant: FortVariant };
+export type FortPerimeterCover = {
+  readonly ownerId: string;
+  readonly variant: FortVariant;
+  /** The covering fort stands on this tile (a cover source, not just a covered tile). */
+  readonly fortHere?: boolean;
+};
 
 /** Covered tile key -> cover. */
 export type FortPerimeterCoverage = ReadonlyMap<string, FortPerimeterCover>;
@@ -32,6 +39,7 @@ export const computeFortPerimeterCoverage = (tiles: ReadonlyMap<string, Tile>, n
     const existing = coverage.get(key);
     if (!existing || tierRank(variant) > tierRank(existing.variant)) coverage.set(key, { ownerId, variant });
   };
+  const fortKeys: string[] = [];
   for (const tile of tiles.values()) {
     const fort = tile.fort;
     const ownerId = tile.ownerId;
@@ -40,6 +48,7 @@ export const computeFortPerimeterCoverage = (tiles: ReadonlyMap<string, Tile>, n
     const variant = defendingFortVariant(fort);
     if (!variant) continue;
     cover(wrapKey(tile.x, tile.y), ownerId, variant);
+    fortKeys.push(wrapKey(tile.x, tile.y));
     const radius = FORT_PERIMETER_BY_VARIANT[variant].radius;
     for (let dy = -radius; dy <= radius; dy += 1) {
       for (let dx = -radius; dx <= radius; dx += 1) {
@@ -49,6 +58,7 @@ export const computeFortPerimeterCoverage = (tiles: ReadonlyMap<string, Tile>, n
       }
     }
   }
+  for (const key of fortKeys) coverage.set(key, { ...coverage.get(key)!, fortHere: true });
   return coverage;
 };
 
@@ -69,9 +79,25 @@ export const fortPerimeterCoverage = (state: FortPerimeterCoverageState): FortPe
     return memo.coverage;
   }
   const dormantKeys = new Set(state.dormantStructures.map((entry) => entry.key));
-  const coverage = computeFortPerimeterCoverage(state.tiles, Date.now(), dormantKeys);
+  const nowMs = Date.now();
+  const coverage = computeFortPerimeterCoverage(state.tiles, nowMs, dormantKeys);
+  // Walls of a fort lost since the last scan fall over (client-fort-perimeter-collapse.ts).
+  // A world reset (season, regeneration, snapshot replace) calls resetFortPerimeterCoverage first.
+  if (memo && memo.tiles === state.tiles && !prefersReducedMotion()) {
+    fortPerimeterCollapses.record(lostFortPerimeterWalls(memo.coverage, coverage, state.tiles, fortPerimeterWallEdges), nowMs, (key) => coverage.has(key));
+  }
   coverageMemo = { tiles: state.tiles, revision: state.tilesRevision, chunkCount: state.chunkFullCount, dormant: state.dormantStructures, coverage };
   return coverage;
+};
+
+/**
+ * The tile map was emptied and refilled with another world or a fresh
+ * snapshot: forget the last coverage so the next scan doesn't read the
+ * difference as forts falling, and stop any falls in progress.
+ */
+export const resetFortPerimeterCoverage = (): void => {
+  coverageMemo = undefined;
+  fortPerimeterCollapses.clear();
 };
 
 export type FortPerimeterWallEdges = {
@@ -132,12 +158,39 @@ export const drawFortPerimeterWall2D = (
 ): void => {
   if (!tile || !coverage) return;
   const edges = fortPerimeterWallEdges(tile, coverage);
-  if (!edges) return;
+  if (edges) drawWallStrips2D(ctx, edges, px, py, size, 1, 0.95);
+};
+
+/** 2D collapse: the old wall thins toward the territory edge and fades out. */
+export const drawFortPerimeterCollapse2D = (
+  ctx: CanvasRenderingContext2D,
+  collapse: FortPerimeterCollapse | undefined,
+  nowMs: number,
+  px: number,
+  py: number,
+  size: number
+): void => {
+  if (!collapse) return;
+  const progress = fortPerimeterCollapseProgress(collapse, nowMs);
+  if (progress >= 1) return;
+  const eased = progress * progress;
+  drawWallStrips2D(ctx, collapse.edges, px, py, size, 1 - eased, 0.95 * (1 - progress));
+};
+
+const drawWallStrips2D = (
+  ctx: CanvasRenderingContext2D,
+  edges: FortPerimeterWallEdges,
+  px: number,
+  py: number,
+  size: number,
+  widthScale: number,
+  alpha: number
+): void => {
   const style = FORT_PERIMETER_WALL_STYLES[edges.variant];
-  const width = Math.max(2, Math.round(size * style.thickness * 1.3));
+  const width = Math.max(1, Math.round(Math.max(2, Math.round(size * style.thickness * 1.3)) * widthScale));
   const shade = Math.max(1, Math.round(width / 3));
   ctx.save();
-  ctx.globalAlpha = 0.95;
+  ctx.globalAlpha = alpha;
   const strip = (x: number, y: number, w: number, h: number): void => {
     ctx.fillStyle = style.shade;
     ctx.fillRect(x, y, w, h);
