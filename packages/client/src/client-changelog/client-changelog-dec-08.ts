@@ -26,6 +26,7 @@ import { BIOTA_FIX_BUTTON_ENTRY } from "./client-changelog-biota-fix-button.js";
 import { CHARTER_DIAGONAL_ROAD_ENTRY } from "./client-changelog-charter-diagonal-road.js";
 import { CHARTER_ROAD_PRICING_ENTRY } from "./client-changelog-charter-road-pricing.js";
 import { RECONNECT_STALE_REACH_ENTRY } from "./client-changelog-reconnect-stale-reach.js";
+import { SECTOR_STANDINGS_NAMES_ENTRY } from "./client-changelog-sector-standings-names.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -55,5 +56,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...BIOTA_FIX_BUTTON_ENTRY, createdAt: 1797026228005 },
   { ...CHARTER_DIAGONAL_ROAD_ENTRY, createdAt: 1797026416756 },
   { ...RECONNECT_STALE_REACH_ENTRY, createdAt: 1797028169591 },
-  { ...CHARTER_ROAD_PRICING_ENTRY, createdAt: 1797028889705 }
+  { ...CHARTER_ROAD_PRICING_ENTRY, createdAt: 1797028889705 },
+  { ...SECTOR_STANDINGS_NAMES_ENTRY, createdAt: 1797058033571 }
 ];
