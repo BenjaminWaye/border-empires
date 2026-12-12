@@ -39,7 +39,8 @@ export type PlannerTileView = AiTacticalTileFields & {
   } | null;
   fort?: { ownerId?: string; status?: string } | null;
   observatory?: { ownerId?: string; status?: string } | null;
-  siegeBattery?: { ownerId?: string; status?: string } | null;
+  /** variant: the siege tier, read by build/siege-aura-coverage.ts. */
+  siegeBattery?: { ownerId?: string; status?: string; variant?: string | undefined } | null;
   /** refineryField: a town refinery's stored field anchor (shared/refineries), read by build/refinery-*.ts. */
   economicStructure?: { ownerId?: string; type?: EconomicStructureType; status?: string; inactiveReason?: string; refineryField?: RefineryFieldAssignment } | null;
 };
