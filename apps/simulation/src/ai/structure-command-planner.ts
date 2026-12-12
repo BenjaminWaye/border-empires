@@ -32,6 +32,7 @@ import { ECONOMIC_STRUCTURE_CATALOG, economicCatalogScore } from "./build/econom
 import { averageManufactoriesPerTown, pendingAmplifierTypes } from "./build/economic-synergy-scoring.js";
 import { townSupportCandidates } from "./build/town-support-candidates.js";
 import { chooseRefineryBuild } from "./build/refinery-build-planner.js";
+import { ownSiegeAuraPositions, siegeAuraCovers } from "./build/siege-aura-coverage.js";
 import type { NeedVector } from "./build/build-need-vector.js";
 import type { TownEconomyEntry } from "./build/town-economy-view.js";
 import type { PlannerOwnedStructureCounts } from "./planner-owned-structure-counts.js";
@@ -469,6 +470,8 @@ export const chooseBestSiegeBatteryBuild = (
   if (!canAffordGold(player, siegeTier.gold)) return undefined;
   if (!canAffordManpower(player, siegeTier.variant, siegeTier.manpower)) return undefined;
 
+  // Auras don't stack (max wins): only score hostile ground no own battery covers yet.
+  const auras = ownSiegeAuraPositions(player.id, ownedTiles);
   let best: { tile: StructurePlannerTile; score: number } | undefined;
   for (const tile of candidateTiles) {
     if (tile.ownerId !== player.id || tile.terrain !== "LAND") continue;
@@ -480,6 +483,7 @@ export const chooseBestSiegeBatteryBuild = (
     forEachFrontierNeighbor(tile.x, tile.y, (nx, ny) => {
       const neighbor = tilesByKey.get(`${nx},${ny}`);
       if (!neighbor || neighbor.terrain !== "LAND" || !neighbor.ownerId || neighbor.ownerId === player.id) return;
+      if (siegeAuraCovers(auras, nx, ny)) return;
       hostileAdjacency += 1;
       if (neighbor.town) townPressure += 1;
       if (neighbor.dockId || neighbor.resource || neighbor.economicStructure) economicPressure += 1;
