@@ -7,6 +7,7 @@ export const GARRISON_OWN_REACH_ENTRY: Omit<ClientChangelogEntry, "createdAt"> =
   changes: [
     "Outside your reach, only towns, docks, AFCs and Relay Beacons can be garrisoned: they make their own reach",
     "A captured fort, observatory or Hydrogarden outside your reach stays frontier until your reach covers it",
-    "Inside your reach, captured buildings still garrison themselves as before"
+    "Inside your reach, captured buildings still garrison themselves as before",
+    "The food warning's Garrison button now picks only grain or fish you can garrison"
   ]
 };

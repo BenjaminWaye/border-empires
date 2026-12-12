@@ -43,6 +43,7 @@ export function applyWinningTileCapture(context: RuntimeLockResolutionContext, l
       hasCapturedBuilding,
       capturedBuildingMakesReach: Boolean(capturedFields.afc),
       targetBeyondReach,
+      targetInOwnReach: !capturedByPlanetaryDefense && context.isPlayerTileInOwnReach(lock.playerId, lock.targetX, lock.targetY),
       canAutoSettleCapturedAnchor: context.canAutoSettleCapturedAnchor,
       ...(context.isTownAutoSettleAllowed ? { isAnchorAutoSettleAllowed: context.isTownAutoSettleAllowed } : {})
     });

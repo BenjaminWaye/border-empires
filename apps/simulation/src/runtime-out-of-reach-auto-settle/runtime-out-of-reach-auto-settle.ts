@@ -49,6 +49,11 @@ export type CapturedAutoSettleEligibilityInput = {
   playerId: string;
   isAnchorStructureTile: boolean;
   hasCapturedBuilding: boolean;
+  /**
+   * The captured tile sits inside the capturer's own reach border, the test a manual SETTLE uses. Not the
+   * same as !targetBeyondReach: a contested zone is not "beyond reach" yet is no one's own reach for this.
+   */
+  targetInOwnReach: boolean;
   /** The captured building produces its own reach once garrisoned (an AFC), so it may garrison beyond reach. */
   capturedBuildingMakesReach?: boolean;
   /** The captured tile sits beyond the capturer's reach (see isTileBeyondReach). */
@@ -74,7 +79,7 @@ export const capturedTileWillAutoSettle = (input: CapturedAutoSettleEligibilityI
   if (input.playerId === "barbarian-1") return false;
   const anchorEligible =
     input.targetBeyondReach && input.isAnchorStructureTile && (input.isAnchorAutoSettleAllowed?.(input.playerId) ?? true);
-  const buildingEligible = input.hasCapturedBuilding && (!input.targetBeyondReach || Boolean(input.capturedBuildingMakesReach));
+  const buildingEligible = input.hasCapturedBuilding && (input.targetInOwnReach || Boolean(input.capturedBuildingMakesReach));
   const eligible = anchorEligible || buildingEligible;
   return eligible && input.canAutoSettleCapturedAnchor(input.playerId);
 };
