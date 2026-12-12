@@ -279,9 +279,19 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
           },
           sectorBoard: {
             store: ctx.sectorWaitlistStore,
+            // Hydrated with the profile store's chosen names (hydrateCurrentSeasonSummaryDisplayNames):
+            // the sim's leaderboard carries only the anonymized "Empire XXXXXX" name for humans, and
+            // these standings reach the Sector Map card and the daily Discord sector summary.
+            // Names are cosmetic, so a failed lookup keeps the sim's names instead of failing the board.
             getOccupancy: () =>
               ctx.simulationClient
                 .getCurrentSeasonSummary()
+                .then((summary) =>
+                  hydrateCurrentSeasonSummaryDisplayNames(summary, ctx.profileStore).catch((err: unknown) => {
+                    app.log.warn({ err }, "sector board: display-name lookup failed, using simulation names");
+                    return summary;
+                  })
+                )
                 .then(async (summary) => ({ summary, sectorNumber: await boardSectorNumber(ctx, summary) }))
                 .then(({ summary: { seasonId, status, overall, landingSiteAvailable, startedAt }, sectorNumber }) => ({
                   seasonId,
