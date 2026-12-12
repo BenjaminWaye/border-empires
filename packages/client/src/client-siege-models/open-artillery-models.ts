@@ -43,6 +43,13 @@ export const buildArtilleryFrame = (t: TownBuilders, kind: ArtilleryKind): void 
     // The bridge is directly supported by both pier capitals. No central column.
     armourBlock(t, 0, 0.655, -0.02, 0.62, 0.075, 0.23, "iron");
     t.body.box(0, 0.672, 0.099, 0.57, 0.009, 0.008, "brass");
+    // Rear catwalk joins both capitals; open frontage keeps the accelerator clear.
+    for (const x of [-0.25, 0.25]) {
+      t.body.pipe(x, 0.728, -0.12, x, 0.793, -0.12, 0.0035, "iron", 6);
+      t.body.pipe(x, 0.728, -0.03, x, 0.793, -0.03, 0.0035, "iron", 6);
+      t.body.pipe(x, 0.793, -0.12, x, 0.793, -0.03, 0.003, "brassDark", 6);
+    }
+    t.body.pipe(-0.25, 0.793, -0.12, 0.25, 0.793, -0.12, 0.003, "brassDark", 6);
     // Rear service ladder stays on the back of a pier, leaving the central void clear.
     for (const x of [0.18, 0.23]) t.body.pipe(x, 0.04, -0.16, x, 0.66, -0.12, 0.0035, "iron");
     for (let i = 0; i < 12; i++) {
@@ -57,6 +64,10 @@ export const buildArtilleryFrame = (t: TownBuilders, kind: ArtilleryKind): void 
   armourBlock(t, 0.10, 0.01, -0.245, 0.21, tower ? 0.27 : 0.24, 0.12, "graphite");
   armourBlock(t, 0.10, tower ? 0.28 : 0.25, -0.245, 0.22, 0.018, 0.13, "iron");
   t.body.box(0.10, tower ? 0.292 : 0.262, -0.178, 0.21, 0.005, 0.005, "brassDark");
+  // Enclosed annex door, roof seams and captive service fasteners.
+  t.body.box(0.10, 0.055, -0.308, 0.065, 0.10, 0.012, "brassDark");
+  t.body.box(0.10, 0.064, -0.316, 0.048, 0.082, 0.006, "ironDark");
+  for (const x of [0.035, 0.165]) t.body.pipe(x, tower ? 0.301 : 0.271, -0.29, x, tower ? 0.301 : 0.271, -0.20, 0.0025, "brassDark", 5);
   for (let i = 0; i < 4; i++) {
     t.body.box(0.03 + i * 0.043, 0.055, -0.182, 0.017, 0.08, 0.009, "ironDark");
     t.glow.box(0.03 + i * 0.043, 0.075, -0.175, 0.006, 0.04, 0.004, "lampWarm");

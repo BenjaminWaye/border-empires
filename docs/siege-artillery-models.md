@@ -20,8 +20,7 @@ more impressive Siege Tower rather than the battery's gun on taller supports.
   stays clear. Its parked weapon points forward rather than down through the bridge.
 - **Umbrite Rig:** the disconnected inspection tray and its three samples have
   been removed, leaving open paving in front of the drill. Its gantry, continuous
-  auger, receiver vessels and plumbing remain. This is still a retained model,
-  not a restored buildable structure.
+  auger, receiver vessels and plumbing remain. The rig is live artwork for Umbrite fields processed by town refineries; it is not a separately buildable structure.
 - **Dread Tower:** retains the preceding reactor-and-containment-ring model.
 
 These are architectural expressions of existing offensive roles, not new

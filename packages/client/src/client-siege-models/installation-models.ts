@@ -50,6 +50,16 @@ export const buildUmbriteRig = (t: TownBuilders): void => {
   armourBlock(t, -0.13, 0.015, -0.20, 0.19, 0.12, 0.10, "stoneDark");
   t.body.box(-0.13, 0.135, -0.20, 0.20, 0.014, 0.11, "brassDark");
   hatch(t, -0.13, 0.024, -0.142);
+  // Captive drive covers, flush fasteners and vessel seam plates catch the light
+  // without cluttering the open foreground or adding material draws.
+  for (const x of [-0.185, 0.075]) for (const y of [0.06, 0.29]) {
+    t.body.pipe(x - 0.019, y, 0.078, x - 0.019, y, 0.084, 0.0035, "brassDark", 6);
+    t.body.pipe(x + 0.019, y, 0.078, x + 0.019, y, 0.084, 0.0035, "brassDark", 6);
+  }
+  for (const z of [-0.12, 0.14]) {
+    for (const y of [0.09, 0.17]) t.body.box(0.272, y, z, 0.012, 0.016, 0.034, "iron");
+    t.body.pipe(0.263, 0.07, z - 0.027, 0.263, 0.19, z - 0.027, 0.003, "brassDark", 5);
+  }
 
 };
 
@@ -80,6 +90,11 @@ export const buildSiegeHousing = (t: TownBuilders, dread: boolean): void => {
   }
   t.body.cylinder(0, 0.436, 0, 0.16, 0.19, 0.045, "iron", 16);
   t.body.ring(0, 0.483, 0, 0.16, "brass", 0.055);
+  // Shielded feed lines and flush maintenance fittings articulate the rear.
+  for (const side of [-1, 1]) {
+    t.body.pipe(side * 0.075, 0.12, -0.185, side * 0.075, 0.44, -0.14, 0.006, "brassDark", 6);
+    armourBlock(t, side * 0.075, 0.20, -0.183, 0.038, 0.065, 0.015, "iron");
+  }
   if (dread) {
     // Higher tier: four armoured capacitor pylons support the containment crown.
     for (const x of [-0.115, 0.115]) for (const z of [-0.115, 0.115]) {

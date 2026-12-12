@@ -70,7 +70,7 @@ describe("build menu building art", () => {
   it("gives structure-type callers the same cropped thumbnail", () => {
     expect(structureArtIconHtml("MANUFACTORY", "manifest-gain__art")).toBe(buildActionIconHtml("build_manufactory")?.replace("tile-action-art", "manifest-gain__art"));
     expect(structureArtIconHtml("THUNDER_BASTION", "x")).toContain('src="/overlays/fort-ring-overlay-closed.svg"');
-    expect(structureArtIconHtml("DREAD_TOWER", "x")).toContain('src="/overlays/dread-tower-overlay.svg?v=20261212-open-artillery"');
+    expect(structureArtIconHtml("DREAD_TOWER", "x")).toContain('src="/overlays/dread-tower-overlay.svg?v=20261212-open-artillery-final"');
     expect(structureArtIconHtml("NOT_A_STRUCTURE", "x")).toBeUndefined();
   });
 

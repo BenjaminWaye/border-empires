@@ -1,6 +1,6 @@
 import { INSTALLATION_ICON_CROPS } from "./installation-icon-crops.js";
 
-export const SIEGE_INSTALLATION_ART_VERSION = "20261212-open-artillery";
+export const SIEGE_INSTALLATION_ART_VERSION = "20261212-open-artillery-final";
 const filenames: Readonly<Record<string, string>> = {
   SIEGE_BATTERY: "siege-battery-overlay.svg",
   SIEGE_TOWER: "siege-tower-overlay.svg",

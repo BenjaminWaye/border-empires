@@ -4,8 +4,8 @@ The current battery and Siege Tower use the accepted [open artillery design](sie
 The rig foreground tray is removed. Earlier siege studies below describe the preceding revisions.
 
 > Mine and Umbrite Rig were removed from play with town refineries
-> (territory-development-plan.md Phase 2). Their models and art remain in the
-> client for the refined-deposit overlay follow-up; they are no longer built.
+> (territory-development-plan.md Phase 2). Their models and art now mark fields processed by town refineries in both
+> renderers; they are no longer built separately.
 
 Status: implementation reference
 

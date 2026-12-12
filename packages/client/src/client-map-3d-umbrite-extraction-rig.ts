@@ -8,8 +8,8 @@ export type UmbriteExtractionRigOverlay = {
   readonly dispose: () => void;
 };
 
-// Retained catalogue model: use the same merged architecture and marble finish
-// as the current refineries. The rig is no longer a buildable gameplay type.
+// Live refined-Umbrite-field artwork, also used in the catalogue. It shares
+// refinery architecture and marble materials; the rig is not built separately.
 export const createUmbriteExtractionRigOverlay = (scene: Scene, maxTiles: number, buildingEnvironmentTexture?: Texture): UmbriteExtractionRigOverlay => {
   const model = createDistrictOverlay(scene, maxTiles, buildingEnvironmentTexture);
   return {
