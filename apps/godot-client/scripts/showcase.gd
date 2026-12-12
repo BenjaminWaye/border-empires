@@ -36,7 +36,8 @@ func run(main: Node3D, directory: String) -> void:
 		main.rig.jump_to(shot[1], shot[2], shot[3])
 		if shot[0] == "02-close":
 			main._select_tile(Vector2i(town % world.width, town / world.width))
-		main.grass.fill(shot[1], shot[2])
+		if main._args.has("grass"):
+			main.grass.fill(shot[1], shot[2])
 		await _settle(12)
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [directory, shot[0]])
 		print("saved %s" % shot[0])

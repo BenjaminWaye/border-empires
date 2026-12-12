@@ -1,12 +1,12 @@
 class_name Grass
 extends Node3D
 ## Wind-blown grass around the camera at close zoom. Blades are instanced in
-## small cells that are created as the camera approaches and freed behind it,
+## sparse tufts, in small cells that are created as the camera approaches and freed behind it,
 ## so the cost is bounded by the view, not by the size of the world.
 
 const CELL_TILES := 4
 const RADIUS_CELLS := 2
-const CLUMPS_PER_TILE := 240
+const CLUMPS_PER_TILE := 30
 const MAX_CAMERA_DISTANCE := 22.0
 const CELLS_BUILT_PER_FRAME := 2
 const GRASSY_BIOMES := [0, 4, 5, 6, 8, 9]
@@ -35,7 +35,7 @@ func _clump_mesh() -> ArrayMesh:
 	for blade in 4:
 		var angle := blade * 2.399
 		var lean := Vector3(cos(angle), 0, sin(angle))
-		var side := Vector3(-lean.z, 0, lean.x) * 0.011
+		var side := Vector3(-lean.z, 0, lean.x) * 0.02
 		var root := lean * (0.012 + 0.006 * (blade % 3))
 		var height := 0.075 + 0.02 * (blade % 4)
 		var mid := root + lean * 0.012 + Vector3(0, height * 0.55, 0)
@@ -104,7 +104,7 @@ func _build_cell(cell: Vector2i) -> MultiMeshInstance3D:
 				if ground < 0.09:
 					continue
 				# Sized against the town models: blades reach about a fifth of a house.
-				var size := 0.22 + rng.randf() * 0.2
+				var size := 0.36 + rng.randf() * 0.26
 				var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size * (0.6 + rng.randf() * 0.5), size))
 				transforms.append(Transform3D(basis, Vector3(px, ground, pz)))
 	if transforms.is_empty():

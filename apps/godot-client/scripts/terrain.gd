@@ -9,12 +9,12 @@ const CHUNK_TILES := 32
 const LODS := [[4, 75.0], [2, 190.0], [1, 0.0]]
 
 const BIOME_COLORS := {
-	0: Color(0.36, 0.54, 0.22), 1: Color(0.86, 0.76, 0.5), 2: Color(0.9, 0.83, 0.6),
-	3: Color(0.6, 0.66, 0.62), 4: Color(0.6, 0.62, 0.3), 5: Color(0.16, 0.44, 0.2),
-	6: Color(0.36, 0.45, 0.3), 7: Color(0.93, 0.95, 0.98), 8: Color(0.52, 0.68, 0.28),
-	9: Color(0.45, 0.66, 0.24),
+	0: Color(0.38, 0.58, 0.22), 1: Color(0.82, 0.7, 0.44), 2: Color(0.85, 0.77, 0.55),
+	3: Color(0.58, 0.66, 0.6), 4: Color(0.62, 0.62, 0.3), 5: Color(0.17, 0.47, 0.2),
+	6: Color(0.36, 0.48, 0.3), 7: Color(0.9, 0.93, 0.96), 8: Color(0.5, 0.66, 0.27),
+	9: Color(0.43, 0.64, 0.24),
 }
-const FOREST_FLOOR := Color(0.2, 0.36, 0.17)
+const FOREST_FLOOR := Color(0.24, 0.43, 0.18)
 const FARM_COLOR := Color(0.83, 0.7, 0.28)
 const ROCK_COLOR := Color(0.47, 0.45, 0.44)
 const SEABED_COLOR := Color(0.72, 0.68, 0.5)

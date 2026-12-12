@@ -97,7 +97,12 @@ func _test_territory(world: WorldData) -> void:
 	if previous_owner != 0:
 		_check(territory.tile_counts[previous_owner] == previous_count - 1, "claim removes the tile from its previous owner")
 	var pixel := territory.image.get_pixel(target % world.width, target / world.width)
-	_check(roundi(pixel.a * 255.0) == Territory.PLAYER, "owner texture encodes the empire id in alpha")
+	var key := roundi(pixel.a * 255.0)
+	_check(key % Territory.GARRISON_FLAG == Territory.PLAYER, "owner texture encodes the empire id in alpha")
+	_check((key >= Territory.GARRISON_FLAG) == territory.is_garrisoned(target, Territory.PLAYER), "owner texture flags garrisoned tiles")
+	var seat := territory.capitals[Territory.PLAYER]
+	_check(territory.is_garrisoned(seat, Territory.PLAYER), "the capital tile is garrisoned")
+	_check(not territory.is_garrisoned(seat + Territory.GARRISON_RADIUS + 1, Territory.PLAYER), "tiles beyond the garrison radius are not garrisoned")
 
 
 func _test_demo_sim(world: WorldData) -> void:

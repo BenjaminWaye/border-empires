@@ -1,7 +1,8 @@
 shader_type spatial;
-// Terrain surface: noise relief over the tile height field, layered ground
-// materials (grass, sand, rock, snow, wet shore), territory fill and borders,
-// tile grid and selection. Everything per-tile comes from textures, so a tile
+// Terrain surface in a stylised, faceted look that matches the low-poly
+// models: relief over the tile height field, flat painted ground colours,
+// clean rock and snow, a bright beach, territory borders, tile grid and
+// selection. Everything per-tile comes from textures, so a tile
 // changing owner is one texture update, not a mesh rebuild.
 
 #include "res://shaders/terrain_height.gdshaderinc"
@@ -36,85 +37,94 @@ void vertex() {
 	NORMAL = world_normal;
 }
 
+// Owner alpha is the empire id (1..127), plus 128 on garrisoned tiles.
+float owner_key(float alpha) {
+	return mod(floor(alpha * 255.0 + 0.5), 128.0);
+}
+
 float owner_id(vec2 tile) {
-	return texture(owner_tex, (tile + 0.5) / world_size).a;
+	return owner_key(texture(owner_tex, (tile + 0.5) / world_size).a);
 }
 
 void fragment() {
 	vec2 xz = world_pos.xz;
 	float h = world_pos.y;
-	vec3 n = normalize(world_normal);
-	float slope = 1.0 - n.y;
-	float detail = texture(detail_tex, xz * 0.11).r;
-	float fine = texture(detail_tex, xz * 0.9).r;
-	float grain = texture(detail_tex, xz * 3.7).r;
-	float cells = texture(cell_tex, xz * 0.55).r;
+	vec3 smooth_n = normalize(world_normal);
+	// Faceted normal from the drawn triangles, so terrain shares the flat
+	// low-poly shading of the models standing on it.
+	vec3 facet = normalize(cross(dFdy(world_pos), dFdx(world_pos)));
+	facet *= sign(facet.y + 0.0001);
 	vec3 masks = texture(mask_tex, xz / world_size).rgb;
+	float mountain = smoothstep(0.3, 0.7, masks.r);
+	vec3 n = normalize(mix(smooth_n, facet, mix(0.55, 1.0, mountain)));
+	float slope = 1.0 - n.y;
 
-	// Biome colour: wobble the lookup with noise and sharpen the blend, so
-	// biome edges read as organic boundaries instead of a bilinear blur.
-	float wobble = texture(detail_tex, xz * 0.37 + vec2(0.31, 0.77)).r;
-	vec2 p = xz + (vec2(fine, wobble) - 0.5) * 0.9 - 0.5;
-	vec2 blend = smoothstep(vec2(0.3), vec2(0.7), fract(p));
-	vec3 ground = texture(color_tex, (floor(p) + 0.5 + blend) / world_size).rgb;
+	// Biome colour with a soft organic edge between tiles.
+	float wobble = texture(detail_tex, xz * 0.23 + vec2(0.31, 0.77)).r;
+	float wobble2 = texture(detail_tex, xz * 0.29 + vec2(0.63, 0.12)).r;
+	vec2 p = xz + (vec2(wobble, wobble2) - 0.5) * 0.7 - 0.5;
+	vec2 blend = smoothstep(vec2(0.4), vec2(0.6), fract(p));
+	vec3 albedo = texture(color_tex, (floor(p) + 0.5 + blend) / world_size).rgb;
+	// Painted variation: broad light and dark patches, no fine grain.
+	float patch_tone = texture(detail_tex, xz * 0.045).r;
+	albedo *= 0.9 + smoothstep(0.3, 0.7, patch_tone) * 0.2;
+	// Sand: soft dune bands.
+	float dune = sin((xz.x * 0.6 + xz.y * 0.9) * 2.4 + wobble * 5.0) * 0.5 + 0.5;
+	albedo = mix(albedo, albedo * (0.94 + dune * 0.1), masks.b);
 
-	// Grass: sunlit crowns, darker hollows, fine blade grain.
-	float crown = texture(detail_tex, xz * 0.031).r;
-	vec3 albedo = ground * (0.74 + crown * 0.3 + (detail - 0.5) * 0.28);
-	albedo *= 0.86 + grain * 0.3;
-	albedo = mix(albedo, albedo * vec3(1.12, 1.06, 0.72), smoothstep(0.55, 0.8, wobble) * 0.35 * (1.0 - masks.b));
-	// Sand: wind ripples running across the dunes.
-	float ripple = sin((xz.x * 0.8 + xz.y * 0.55 + detail * 2.4) * 22.0) * 0.5 + 0.5;
-	albedo = mix(albedo, albedo * (0.9 + ripple * 0.14), masks.b);
-
-	// Rock: banded strata on steep ground and on every mountain, cracked by
-	// cellular noise and darkened in gullies.
-	float strata = sin(h * 19.0 + detail * 7.0 + fine * 2.0) * 0.5 + 0.5;
-	vec3 rock = mix(vec3(0.27, 0.27, 0.28), vec3(0.5, 0.49, 0.47), strata * 0.35 + grain * 0.65);
-	rock = mix(rock, rock * vec3(1.04, 0.98, 0.9), smoothstep(0.4, 0.7, crown));
-	rock *= 0.72 + smoothstep(0.05, 0.4, cells) * 0.36;
-	rock *= 0.7 + shape.x * 0.42;
-	float rocky = max(smoothstep(0.16, 0.38, slope + (fine - 0.5) * 0.12) * step(0.3, h), smoothstep(0.35, 0.65, masks.r));
+	// Rock: clean two-tone stone on steep ground and mountains.
+	vec3 rock = mix(vec3(0.4, 0.37, 0.35), vec3(0.62, 0.59, 0.54), smoothstep(0.1, 0.7, n.y));
+	rock = mix(rock, rock * vec3(1.06, 0.98, 0.9), smoothstep(0.4, 0.65, patch_tone));
+	float rocky = max(smoothstep(0.2, 0.36, slope) * step(0.3, h), mountain);
 	albedo = mix(albedo, rock, rocky);
 
-	// Snow: above the snow line on gentler slopes, lower on snow biomes.
-	float snow_line = mix(2.25, 0.9, masks.g);
-	float snow = smoothstep(snow_line, snow_line + 0.5, h + (detail - 0.5) * 0.7) * smoothstep(0.62, 0.3, slope);
-	snow = max(snow, masks.g * smoothstep(0.5, 0.2, slope) * 0.85 * (1.0 - masks.r));
-	albedo = mix(albedo, vec3(0.93, 0.96, 1.0) * (0.9 + grain * 0.12), snow);
+	// Snow: a crisp cap above the snow line, lower on snow biomes.
+	float snow_line = mix(2.1, 0.9, masks.g) + (wobble - 0.5) * 0.35;
+	float snow = smoothstep(snow_line, snow_line + 0.08, h) * smoothstep(0.75, 0.5, slope);
+	snow = max(snow, masks.g * smoothstep(0.45, 0.25, slope) * (1.0 - mountain));
+	albedo = mix(albedo, vec3(0.96, 0.98, 1.0), snow);
 
-	// Shore: dry sand to wet sand to seabed.
-	float beach = smoothstep(0.2, 0.05, h) * (1.0 - masks.r);
-	albedo = mix(albedo, vec3(0.86, 0.78, 0.58) * (0.88 + grain * 0.2), beach * 0.85);
-	float wet = smoothstep(0.07, 0.0, h);
-	albedo = mix(albedo, albedo * vec3(0.55, 0.52, 0.5), wet);
-	albedo = mix(albedo, vec3(0.3, 0.42, 0.4) * (0.7 + detail * 0.5), smoothstep(-0.02, -0.45, h));
+	// Shore: a bright beach, a darker wet rim, then pale seabed.
+	float base = shape.z;
+	float beach = smoothstep(0.13, 0.04, base) * (1.0 - mountain);
+	albedo = mix(albedo, vec3(0.86, 0.77, 0.55), beach);
+	albedo = mix(albedo, vec3(0.74, 0.66, 0.47), smoothstep(0.03, -0.03, base));
+	albedo = mix(albedo, vec3(0.62, 0.72, 0.62), smoothstep(-0.05, -0.5, h));
 
-	// Territory: tint the owner's land and draw a brighter band along edges
-	// shared with a different owner.
+	// Territory: diagonal dashes over the owner's land inside a solid outline;
+	// garrisoned tiles are filled solid.
 	vec2 tile = floor(xz);
 	vec2 f = fract(xz);
 	vec4 owner = texture(owner_tex, (tile + 0.5) / world_size);
-	float land_mask = smoothstep(0.02, 0.08, h) * (1.0 - smoothstep(0.2, 0.6, masks.r));
+	float land_mask = smoothstep(0.02, 0.08, h) * (1.0 - smoothstep(0.03, 0.25, masks.r));
 	vec3 emission = vec3(0.0);
 	if (owner.a > 0.0) {
-		float band = 0.0;
-		float w = mix(0.2, 0.7, overview);
-		if (owner_id(tile + vec2(-1.0, 0.0)) != owner.a) band = max(band, 1.0 - f.x / w);
-		if (owner_id(tile + vec2(1.0, 0.0)) != owner.a) band = max(band, 1.0 - (1.0 - f.x) / w);
-		if (owner_id(tile + vec2(0.0, -1.0)) != owner.a) band = max(band, 1.0 - f.y / w);
-		if (owner_id(tile + vec2(0.0, 1.0)) != owner.a) band = max(band, 1.0 - (1.0 - f.y) / w);
-		band = clamp(band, 0.0, 1.0);
-		albedo = mix(albedo, owner.rgb, (mix(0.1, 0.4, overview) + 0.28 * band * band) * land_mask);
-		float edge_line = smoothstep(0.74, 0.86, band);
-		albedo = mix(albedo, mix(owner.rgb, vec3(1.0), 0.35), edge_line * land_mask);
-		emission = owner.rgb * edge_line * 0.2 * land_mask;
+		float me = owner_key(owner.a);
+		float garrisoned = step(0.5, owner.a);
+		float d = 1.0;
+		if (owner_id(tile + vec2(-1.0, 0.0)) != me) d = min(d, f.x);
+		if (owner_id(tile + vec2(1.0, 0.0)) != me) d = min(d, 1.0 - f.x);
+		if (owner_id(tile + vec2(0.0, -1.0)) != me) d = min(d, f.y);
+		if (owner_id(tile + vec2(0.0, 1.0)) != me) d = min(d, 1.0 - f.y);
+		vec3 tint = mix(owner.rgb, vec3(1.0), 0.2);
+		float line_width = mix(0.07, 0.3, overview);
+		float line = 1.0 - smoothstep(line_width, line_width + 0.03, d);
+		// Ownership reads as diagonal dashes, as in the live game; from far
+		// out they merge into a light fill.
+		float stripe = abs(fract((xz.x + xz.y) * 4.0) - 0.5);
+		float dashes = 1.0 - smoothstep(0.07, 0.1, stripe);
+		float hatch = mix(dashes * 0.7, 0.3, overview) * (1.0 - mountain);
+		// Garrisoned land is a solid, saturated fill instead of dashes.
+		float cover = mix(hatch, 0.62, garrisoned);
+		albedo = mix(albedo, mix(tint, owner.rgb, garrisoned), cover * land_mask);
+		albedo = mix(albedo, mix(tint, vec3(1.0), 0.45), line * land_mask);
+		emission = tint * line * 0.2 * land_mask;
 	}
 
 	// Tile grid, faded in by the camera as it zooms close.
 	vec2 edge = min(f, 1.0 - f);
-	float grid = 1.0 - smoothstep(0.0, 0.025, min(edge.x, edge.y));
-	albedo = mix(albedo, albedo * 0.62, grid * grid_strength * land_mask * (1.0 - rocky));
+	float grid = 1.0 - smoothstep(0.0, 0.02, min(edge.x, edge.y));
+	albedo = mix(albedo, albedo * 0.8, grid * grid_strength * land_mask * (1.0 - rocky));
 
 	if (tile == selected_tile) {
 		float ring = 1.0 - smoothstep(0.04, 0.12, min(edge.x, edge.y));
@@ -125,19 +135,12 @@ void fragment() {
 
 	// Drifting cloud shadows keep a still map alive.
 	float cloud = texture(detail_tex, xz * 0.012 + vec2(TIME * 0.004, TIME * 0.0025)).r;
-	albedo *= mix(1.0, 0.74, smoothstep(0.52, 0.72, cloud));
+	albedo *= mix(1.0, 0.86, smoothstep(0.52, 0.72, cloud));
 
-	// Fine surface normal: the relief normal plus a detail normal map, weaker
-	// on snow and stronger on rock.
-	vec3 bump = texture(detail_normal_tex, xz * 0.7).rgb * 2.0 - 1.0;
-	vec3 bump_fine = texture(detail_normal_tex, xz * 3.1).rgb * 2.0 - 1.0;
-	float bump_strength = mix(0.22, 0.6, rocky) * (1.0 - snow * 0.7);
-	n = normalize(n + vec3(bump.x + bump_fine.x * 0.6, 0.0, bump.y + bump_fine.y * 0.6) * bump_strength);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-
 	ALBEDO = albedo;
 	EMISSION = emission;
-	ROUGHNESS = mix(mix(0.92, 0.8, rocky), 0.45, max(snow * 0.6, wet * 0.8));
-	SPECULAR = mix(0.25, 0.5, wet);
-	AO = mix(1.0, 0.62 + shape.x * 0.38, shape.y);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.08;
+	AO = mix(1.0, 0.7 + shape.x * 0.3, shape.y);
 }

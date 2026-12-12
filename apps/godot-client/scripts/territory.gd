@@ -20,6 +20,9 @@ const PLAYER := 1
 
 signal tiles_changed(count: int)
 
+const GARRISON_FLAG := 128
+const GARRISON_RADIUS := 3
+
 var world: WorldData
 var owners := PackedByteArray()
 var colors: Array[Color] = [Color.TRANSPARENT]
@@ -87,6 +90,15 @@ func _pick_spread_sites(count: int) -> PackedInt32Array:
 	return picked
 
 
+## Demo rule: tiles within GARRISON_RADIUS of the capital count as garrisoned.
+## The real game decides this from its own state.
+func is_garrisoned(index: int, empire: int) -> bool:
+	var capital := capitals[empire]
+	var dx := absi(index % world.width - capital % world.width)
+	var dy := absi(index / world.width - capital / world.width)
+	return maxi(dx, dy) <= GARRISON_RADIUS
+
+
 func set_owner(index: int, empire: int) -> void:
 	var previous := owners[index]
 	if previous == empire:
@@ -98,7 +110,9 @@ func set_owner(index: int, empire: int) -> void:
 		tile_counts[empire] += 1
 		_frontiers[empire].append(index)
 	var color := colors[empire]
-	image.set_pixel(index % world.width, index / world.width, Color(color.r, color.g, color.b, empire / 255.0))
+	# Alpha carries the empire id, plus 128 when the tile is garrisoned.
+	var key := empire + (GARRISON_FLAG if empire != 0 and is_garrisoned(index, empire) else 0)
+	image.set_pixel(index % world.width, index / world.width, Color(color.r, color.g, color.b, key / 255.0))
 	_dirty = true
 
 

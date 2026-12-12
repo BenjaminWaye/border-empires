@@ -11,7 +11,9 @@ a spike: it is not wired to the gateway and is not part of any deploy.
 | World: terrain, biomes, hills, forests, resources, towns, docks, rivers and natural wonders from the shared worldgen (`tools/export-world.mts`) | Territory: empires grow from real fair-spawn sites by a toy loop in `scripts/territory.gd`, not the game's rules |
 | Models: towns (all five tiers), forests, mountains, docks, deposits, AFC and every structure, exported from the three.js client's own factories (`tools/export-models.mts`) | Town tiers and the structures around each capital are picked by hash, not from game state |
 | Camera, tile picking, HUD, minimap, tap-to-select and "Expand here" | Natural wonders keep their exact geometry but their animated shaders are replaced by flat materials |
-| | Terrain, water, rivers and grass are new Godot shaders, not ports of the three.js ones; the map does not wrap |
+| | Terrain, water and rivers are new Godot shaders, not ports of the three.js ones, in a stylised faceted look that matches the low-poly models; the map does not wrap |
+| | Ownership is drawn as diagonal dashes inside a solid outline; garrisoned tiles get a solid fill. Which tiles are garrisoned is a demo rule (within 3 tiles of the capital) |
+| | Grass tufts are off by default; pass `--grass` to draw them |
 | | Mountains are sculpted terrain relief (ridged noise, rock strata, snow line). The game's low-poly mountain models are still exported; pass `--mountain-models` to draw them instead |
 | | HUD mirrors the live game's layout and style (resource chips, crest and destination tiles, dev slots, victory race, minimap, tile panel, manpower orb; tab bar on phones). Only tiles, towns, rivals and coordinates are live; the other figures are placeholders and the destination tiles do nothing |
 | | No fog of war: the whole world is visible |
@@ -74,8 +76,8 @@ Output goes to `build/`, which is not committed.
 
 - A few stray white quads appear beside some mountain-side props (seen in
   `docs/desktop-mountains.jpg`); the source model has not been tracked down.
-- Wide views are plainer than close views: biome colours are flat per tile and
-  there is no fog of war to frame the scene.
+- Biome boundaries follow the square tiles with a soft edge, which shows as
+  blocky patches in wide views; there is no fog of war to frame the scene.
 - No frame-rate figure exists yet. This spike was rendered in a container
   without a GPU (software Vulkan, about 1 fps), so performance on phones and
   desktops is unmeasured.

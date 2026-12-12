@@ -90,7 +90,7 @@ func _apply_ui_scale() -> void:
 func _build_environment() -> void:
 	var desktop := RenderingServer.get_current_rendering_method() != "mobile"
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.16, 0.36, 0.7)
+	sky_material.sky_top_color = Color(0.35, 0.55, 0.85)
 	sky_material.sky_horizon_color = Color(0.78, 0.82, 0.86)
 	sky_material.ground_bottom_color = Color(0.05, 0.12, 0.22)
 	sky_material.ground_horizon_color = Color(0.6, 0.72, 0.82)
@@ -101,36 +101,36 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.75
+	environment.ambient_light_energy = 0.65
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
-	environment.tonemap_exposure = 1.15
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 0.78
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.45
+	environment.glow_intensity = 0.12
 	environment.glow_bloom = 0.06
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.72, 0.8, 0.9)
-	environment.fog_density = 0.0004
+	environment.fog_density = 0.00015
 	environment.fog_sun_scatter = 0.25
-	environment.fog_aerial_perspective = 0.35
+	environment.fog_aerial_perspective = 0.15
 	environment.adjustment_enabled = true
 	environment.adjustment_contrast = 1.07
-	environment.adjustment_saturation = 1.12
+	environment.adjustment_saturation = 1.1
 	# Screen-space effects the mobile renderer does not have.
 	if desktop:
 		environment.ssao_enabled = true
 		environment.ssao_radius = 0.9
-		environment.ssao_intensity = 2.2
+		environment.ssao_intensity = 1.6
 		environment.ssil_enabled = true
 		environment.ssil_radius = 3.0
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
-	# A low, warm sun so relief throws long shadows across the map.
+	# A warm afternoon sun: clear shadows without darkening the map.
 	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-34, -52, 0)
-	sun.light_color = Color(1.0, 0.93, 0.8)
-	sun.light_energy = 1.55
+	sun.rotation_degrees = Vector3(-46, -52, 0)
+	sun.light_color = Color(1.0, 0.96, 0.88)
+	sun.light_energy = 1.1
 	sun.light_angular_distance = 1.2
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if desktop else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -192,7 +192,8 @@ func _process(delta: float) -> void:
 			_sim_clock = 0.0
 			territory.demo_step(3, _args.has("autoplay"))
 	terrain.set_grid_strength(clampf(inverse_lerp(45.0, 14.0, rig.distance), 0.0, 1.0) * 0.5)
-	grass.update(rig.focus, rig.distance)
+	if _args.has("grass"):
+		grass.update(rig.focus, rig.distance)
 	terrain.set_overview(smoothstep(40.0, 200.0, rig.distance))
 	sun.directional_shadow_max_distance = clampf(rig.distance * 2.6, 40.0, 420.0)
 	_hud_clock += delta
