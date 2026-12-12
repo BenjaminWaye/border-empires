@@ -24,6 +24,7 @@ export const ABILITY_PHYSICS_FX_ENTRY: Omit<ClientChangelogEntry, "createdAt"> =
     "The Sovereign Siege Engine strike, Imperial Exchange levy, Astral Dock launch and Unsettle are much bigger too",
     "Siege Batteries, Siege Towers and Dread Towers now visibly fire. A Battery lobs a shell from its cannon. A Siege Tower charges its split-rail accelerator and fires a beam. A Dread Tower spins up its reactor and sweeps a much bigger beam across the target, then the ground erupts",
     "Sky Dock bombardment hits and Siege Engine strikes now leave scorch marks every player can see for 24 hours; fresh burns glow with embers, and they fade out over the last few hours",
+    "Glows and shockwave rings keep their colour on grass and snow instead of washing out to white, and Retort Recast to Farm now throws golden fragments that show up on green ground",
     "All of these now show on the 2D map as well as the 3D map"
   ]
 };
