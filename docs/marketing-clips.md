@@ -14,8 +14,7 @@ public Sector board.
 
 ## What a clip is
 
-One clip per **story day**, about 20–40 seconds, 1080×1920, silent (add a
-trending sound in the app when posting). It is the video of the Sector's
+One clip per **story day**, about 20–40 seconds, 1080×1920, with music. It is the video of the Sector's
 daily update: the Discord Sector summary posted at 07:00 Europe/Stockholm
 (`apps/realtime-gateway/src/discord-sector-summary/`) tells the daily story
 of `GET /api/activity` for the 24 hours before it, so a story day runs 07:00
@@ -52,8 +51,8 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
    assembles.
 3. **"Also today".** The update's stories with no place on the map (an
    alliance, a war with no shared front), the first two, on one card.
-4. **Closing card.** The Sector's top 5, the game's name and
-   `play.borderempires.com`.
+4. **Closing card.** The Sector's top 5, the game's name and "Free on
+   iPhone and Android · App Store · Google Play".
 
 How the places are filmed:
 
@@ -84,9 +83,22 @@ How the places are filmed:
   camera scales by the zoom ratio to within about 2%, so the stills line up.
 
 `build-clip.mjs` also writes `caption.txt`: the update's title, its stories
-in its order, the play link and hashtags. A day the recorder never closed (it
+in its order, the App Store and Google Play links and hashtags (the clips
+point to the apps, not the browser game). A day the recorder never closed (it
 was off from 07:00 until 19:00, when the feed has drifted too far from the
 update) gets the timelapse alone.
+
+### Music
+
+Each day's clip plays the next track in turn (`music.mjs`): the game's two
+battle themes and two calm themes, then any audio file in a `music/` folder
+beside the day folders (`~/be-clips/music/`). Drop a track there to add it
+to the rotation; `--music <dir>` names another folder and `--no-music` makes
+a silent clip. `clip.json` in each day folder records the track, so the
+tracks' views can be compared once each has had a few days. Only add tracks
+we may use commercially (our own, or royalty-free with a commercial licence):
+Facebook and Instagram mute or block clips with unlicensed music, and their
+trending sounds can only be added in their apps, not through the API.
 
 ## Running it
 

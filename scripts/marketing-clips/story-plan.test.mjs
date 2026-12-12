@@ -75,13 +75,13 @@ test("a place 10 tiles from a front is a new front: the front's frame would not 
 
 test("the caption drops stories from the end to fit Instagram's 2,200 characters", () => {
   const stories = Array.from({ length: 30 }, (_, index) => ({ headline: `Story ${index}`, text: "x".repeat(120) }));
-  const caption = storyCaption({ title: "T", stories, day: "d", playUrl: "https://p", hashtags: ["#a"] });
+  const caption = storyCaption({ title: "T", stories, day: "d", links: [{ label: "Store", url: "https://s" }], hashtags: ["#a"] });
   assert.ok(caption.length <= CAPTION_MAX);
   assert.match(caption, /• Story 0:/);
   assert.doesNotMatch(caption, /Story 29/);
-  assert.match(caption, /Play free in your browser: https:\/\/p\n#a$/);
+  assert.match(caption, /Free on iPhone and Android:\nStore: https:\/\/s\n#a$/);
   // A story without text is its headline alone, never "undefined".
-  assert.doesNotMatch(storyCaption({ stories: [{ headline: "H" }], day: "d", playUrl: "p", hashtags: [] }), /undefined/);
+  assert.doesNotMatch(storyCaption({ stories: [{ headline: "H" }], day: "d", hashtags: [] }), /undefined/);
 });
 
 test("frontFor picks the nearby front with the most frames", () => {
@@ -95,9 +95,9 @@ test("the title, day number and caption follow the update", () => {
   assert.equal(contestDay(board.startedAt, Date.parse("2026-12-10T07:00:00Z")), 3);
   assert.equal(storyTitle({ board, closedAt: Date.parse("2026-12-11T06:00:00Z") }), "Sector #007 · Imperial Sector · Day 4");
   assert.equal(storyTitle({ board: undefined, closedAt: 1 }), undefined);
-  const caption = storyCaption({ title: "Sector #007 · Imperial Sector · Day 4", stories: dailyStory.slice(0, 2), day: "2026-12-10", playUrl: "https://play.example", hashtags: ["#a"] });
-  assert.equal(caption, "Sector #007 · Imperial Sector · Day 4\n• Open War: Rivetstone and Quillhaven are locked in open war.\n• Bloodiest Battle: Wayepoint lost 300 manpower.\n\nPlay free in your browser: https://play.example\n#a");
-  assert.match(storyCaption({ stories: [], day: "2026-12-10", playUrl: "p", hashtags: [] }), /^24 hours of war, 2026-12-10/);
+  const caption = storyCaption({ title: "Sector #007 · Imperial Sector · Day 4", stories: dailyStory.slice(0, 2), day: "2026-12-10", hashtags: ["#a"] });
+  assert.equal(caption, "Sector #007 · Imperial Sector · Day 4\n• Open War: Rivetstone and Quillhaven are locked in open war.\n• Bloodiest Battle: Wayepoint lost 300 manpower.\n\nFree on iPhone and Android:\nApp Store: https://apps.apple.com/us/app/border-empires/id6825524099\nGoogle Play: https://play.google.com/store/apps/details?id=com.borderempires.game\n#a");
+  assert.match(storyCaption({ stories: [], day: "2026-12-10", hashtags: [] }), /^24 hours of war, 2026-12-10/);
 });
 
 test("storySegments: push-in, then the front's timelapse when it has enough frames, then the unfilmed stories", () => {

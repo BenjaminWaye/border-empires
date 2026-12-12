@@ -104,7 +104,13 @@ export const planFronts = (events, fronts, { perTick = 3, maxFronts = 8, radius 
   return planned;
 };
 
-export const DEFAULT_HASHTAGS = ["#strategygame", "#indiegame", "#browsergame", "#mapgame", "#4x"];
+export const DEFAULT_HASHTAGS = ["#strategygame", "#indiegame", "#mobilegame", "#mapgame", "#4x"];
+
+/** Where the clip sends people: the stores, not the browser game. */
+export const STORE_LINKS = Object.freeze([
+  { label: "App Store", url: "https://apps.apple.com/us/app/border-empires/id6825524099" },
+  { label: "Google Play", url: "https://play.google.com/store/apps/details?id=com.borderempires.game" }
+]);
 
 /** Instagram's caption limit; Facebook's is far higher. */
 export const CAPTION_MAX = 2_200;
@@ -113,13 +119,14 @@ export const CAPTION_MAX = 2_200;
  * The text under the video: the update's title and stories in its order, a
  * call to play, hashtags. Stories are dropped from the end until it fits.
  */
-export const storyCaption = ({ title, stories, day, playUrl, hashtags = DEFAULT_HASHTAGS }) => {
+export const storyCaption = ({ title, stories, day, links = STORE_LINKS, hashtags = DEFAULT_HASHTAGS }) => {
   const build = (count) =>
     [
       title ?? `24 hours of war, ${day}`,
       ...stories.slice(0, count).map((story) => (story.text ? `• ${story.headline}: ${story.text}` : `• ${story.headline}`)),
       "",
-      `Play free in your browser: ${playUrl}`,
+      "Free on iPhone and Android:",
+      ...links.map((link) => `${link.label}: ${link.url}`),
       hashtags.join(" ")
     ].join("\n");
   let count = stories.length;

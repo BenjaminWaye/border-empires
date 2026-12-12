@@ -37,7 +37,6 @@ const usage = () => console.log(`Usage: node scripts/marketing-clips/daily.mjs -
   --at <HH:MM>            Keep running and post each story day's clip at this local time (after 07:00 Stockholm)
   --platforms <list>      Comma-separated subset of ${PLATFORMS.join(",")} (default: all configured)
   --secrets <file>        Token file from clips:auth (default ${DEFAULT_SECRETS})
-  --play-url <url>        Passed to clips:build
   --dry-run               Build and print what would be posted; post nothing`);
 
 export const parseArgs = (argv) => {
@@ -60,7 +59,6 @@ export const parseArgs = (argv) => {
     else if (arg === "--at") options.at = value;
     else if (arg === "--platforms") options.platforms = value.split(",").map((name) => name.trim()).filter(Boolean);
     else if (arg === "--secrets") options.secrets = resolve(value);
-    else if (arg === "--play-url") options.playUrl = value;
     else throw new Error(`unknown option ${arg}`);
   }
   if (!options.out) throw new Error("--out is required");
@@ -80,15 +78,15 @@ export const todayAt = (nowMs, hhmm) => {
   return at.getTime();
 };
 
-const buildClip = (dayDir, playUrl) => {
-  const args = [join(here, "build-clip.mjs"), "--day", dayDir, ...(playUrl ? ["--play-url", playUrl] : [])];
+const buildClip = (dayDir) => {
+  const args = [join(here, "build-clip.mjs"), "--day", dayDir];
   execFileSync(process.execPath, args, { stdio: "inherit" });
 };
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Posts one day; returns the platforms that failed. */
-export const postDay = async ({ out, day, platforms, secretsFile, playUrl, dryRun }, { fetch: fetchFn = fetch, log = console.log, build = buildClip } = {}) => {
+export const postDay = async ({ out, day, platforms, secretsFile, dryRun }, { fetch: fetchFn = fetch, log = console.log, build = buildClip } = {}) => {
   const dayDir = join(out, day);
   if (!existsSync(dayDir)) throw new Error(`${dayDir} does not exist: was the recorder running that day?`);
   const secrets = readSecrets(secretsFile);
@@ -100,13 +98,13 @@ export const postDay = async ({ out, day, platforms, secretsFile, playUrl, dryRu
 
   const release = lockDay(dayDir);
   try {
-    return await postLocked({ dayDir, day, requested, secrets, secretsFile, playUrl, dryRun }, { fetchFn, log, build });
+    return await postLocked({ dayDir, day, requested, secrets, secretsFile, dryRun }, { fetchFn, log, build });
   } finally {
     release();
   }
 };
 
-const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, playUrl, dryRun }, { fetchFn, log, build }) => {
+const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, dryRun }, { fetchFn, log, build }) => {
   const postLog = readPostLog(dayDir);
   for (const platform of requested) {
     if (postLog[platform]?.uncertain) log(`${day}: ${platform} may already be posted (${postLog[platform].error}); check it, then delete its entry in posted.json to retry`);
@@ -119,7 +117,7 @@ const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, playUr
   const clip = join(dayDir, "clip.mp4");
   const captionFile = join(dayDir, "caption.txt");
   // build-clip writes caption.txt first and clip.mp4 last, atomically.
-  if (clipIsStale(dayDir)) build(dayDir, playUrl);
+  if (clipIsStale(dayDir)) build(dayDir);
   const bytes = readFileSync(clip);
   const caption = readFileSync(captionFile, "utf8").trim();
   if (dryRun) {

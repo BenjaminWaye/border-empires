@@ -12,23 +12,24 @@
 //      double speed when no town, building or resource there changed hands
 //      and nothing was built,
 //   3. the update's stories with no place to film, on one card,
-//   4. a closing card with the Sector's top 5 and where to play.
+//   4. a closing card with the Sector's top 5 and the app stores.
 //
 //   pnpm clips:build --day .local-data/marketing-clips/2026-12-06
 //
-// Writes <day>/clip.mp4 and <day>/caption.txt. The video is silent on
-// purpose: add a trending sound in the TikTok/Instagram editor when posting.
-// Needs ffmpeg on PATH (any build: captions are PNGs, not drawtext).
+// Writes <day>/clip.mp4, <day>/caption.txt and <day>/clip.json (the track
+// it plays). Music takes turns day by day (music.mjs).
+// Needs ffmpeg and ffprobe on PATH (any build: captions are PNGs, not drawtext).
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 import { battleCard, CARD, headlinesCard, outroCard, spanLabel, timelapseCard } from "./caption-cards.mjs";
 import { sampleFrames, timelapseTiming } from "./clip-plan.mjs";
 import { readFronts, readStory, readStoryShots, readWideFrames } from "./day-folder.mjs";
-import { frameChange, storyCaption, storySegments } from "./story-plan.mjs";
+import { frameChange, STORE_LINKS, storyCaption, storySegments } from "./story-plan.mjs";
+import { listTracks, musicArgs, pickTrack, trackName } from "./music.mjs";
 import { concatList, joinArgs, listSeconds, pushInArgs, segmentArgs, segmentList } from "./ffmpeg-plan.mjs";
 
 const DEFAULTS = {
@@ -41,7 +42,6 @@ const DEFAULTS = {
   fadeSeconds: 0.12,
   holdSeconds: 2,
   outroSeconds: 2.5,
-  playUrl: "https://play.borderempires.com",
   title: "Border Empires"
 };
 
@@ -50,7 +50,8 @@ const usage = () => console.log(`Usage: node scripts/marketing-clips/build-clip.
   --day <dir>              A day folder written by record.mjs (required)
   --max-battles <n>        Story places to include (default ${DEFAULTS.maxBattles})
   --timelapse-seconds <n>  Target timelapse length (default ${DEFAULTS.timelapseSeconds})
-  --play-url <url>         Shown on the closing card and in the caption (default ${DEFAULTS.playUrl})
+  --music <dir>            Extra tracks to take turns with the game's own (default: music/ beside the day folders)
+  --no-music               A silent clip
 `);
 
 const parseArgs = (argv) => {
@@ -61,11 +62,15 @@ const parseArgs = (argv) => {
       usage();
       process.exit(0);
     }
+    if (arg === "--no-music") {
+      options.music = false;
+      continue;
+    }
     const value = argv[index + 1];
     if (value === undefined || value.startsWith("--")) throw new Error(`${arg} needs a value`);
     index += 1;
     if (arg === "--day") options.day = resolve(value);
-    else if (arg === "--play-url") options.playUrl = value;
+    else if (arg === "--music") options.music = resolve(value);
     else if (arg === "--max-battles" || arg === "--timelapse-seconds") {
       const number = Number(value);
       if (!(number >= 0)) throw new Error(`${arg} needs a non-negative number, got ${value}`);
@@ -95,6 +100,9 @@ const thumbnail = (file) => execFileSync("ffmpeg", ["-v", "error", "-i", file, "
 /** front id -> how much its frame changed from first to last (frameChange). */
 const frontChanges = (fronts) =>
   new Map(fronts.filter((front) => front.frames.length >= 2).map((front) => [front.id, frameChange(thumbnail(front.frames[0].file), thumbnail(front.frames.at(-1).file))]));
+
+const videoSeconds = (file) =>
+  Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }).trim());
 
 const main = async () => {
   const options = parseArgs(process.argv.slice(2));
@@ -158,7 +166,7 @@ const main = async () => {
     }
 
     const outro = await renderCard(
-      outroCard({ title: options.title, cta: "Play free in your browser", url: options.playUrl.replace(/^https?:\/\//, ""), standingsLabel: story?.title, standings: story?.board?.standings ?? [] }),
+      outroCard({ title: options.title, cta: "Free on iPhone and Android", url: STORE_LINKS.map((link) => link.label).join(" · "), standingsLabel: story?.title, standings: story?.board?.standings ?? [] }),
       "card-outro"
     );
     encode("03-outro", [{ file: backdrop, seconds: options.outroSeconds }], outro);
@@ -172,14 +180,21 @@ const main = async () => {
   // poster takes an existing clip.mp4 as finished (daily.mjs).
   const clip = join(options.day, "clip.mp4");
   const partial = join(buildDir, "clip.partial.mp4");
-  ffmpeg(joinArgs({ listFile, out: partial }));
-  const caption = storyCaption({ title: story?.title, stories: story?.dailyStory ?? [], day, playUrl: options.playUrl });
+  const silent = join(buildDir, "clip.silent.mp4");
+  ffmpeg(joinArgs({ listFile, out: silent }));
+  const track = options.music === false ? undefined : pickTrack(listTracks(options.music ?? join(dirname(options.day), "music")), day);
+  if (track) ffmpeg(musicArgs({ video: silent, track, seconds: videoSeconds(silent), out: partial }));
+  else renameSync(silent, partial);
+  const caption = storyCaption({ title: story?.title, stories: story?.dailyStory ?? [], day });
   writeFileSync(join(options.day, "caption.txt"), `${caption}\n`);
+  // Which track a day's clip played, to compare the tracks' views later.
+  writeFileSync(join(options.day, "clip.json"), `${JSON.stringify({ music: track ? trackName(track) : null })}\n`);
   renameSync(partial, clip);
 
   const reveals = new Set(wide.map((frame) => frame.reveal));
   console.log(`clip: ${clip}`);
   console.log(`caption: ${join(options.day, "caption.txt")}`);
+  console.log(`music: ${track ?? "none"}`);
   console.log(`${wide.length} wide frames, ${shots.length} story shots, ${plan.filter((entry) => entry.type === "front").length} front timelapses (${plan.filter((entry) => entry.quiet).length} at double speed)${plan[0]?.opener ? `, opening on ${plan[0].front.id} (change ${change.get(plan[0].front.id).toFixed(1)})` : ""}${story ? "" : " (the day was never closed: no story)"}${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
 };
 
