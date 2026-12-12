@@ -272,6 +272,17 @@ describe("Court wager slider", () => {
     expect(api.moveAgainstCourt).toHaveBeenCalledWith(10);
     expect(panel.querySelector("[data-duke-court-wager]")).toBeNull();
   });
+  it("keeps Wager disabled through a refresh while the wager is in flight", async () => {
+    let settle: (outcome: { ok: true }) => void = () => undefined;
+    const { panel, controller } = await setup(dukeStatus(), { moveAgainstCourt: () => new Promise((resolve) => (settle = resolve)) });
+    controller.showTab("COURT");
+    click(panel, "[data-duke-court-open]");
+    moveButton(panel).click();
+    await controller.refresh();
+    expect(moveButton(panel).disabled).toBe(true);
+    settle({ ok: true });
+    await flush();
+  });
   it("keeps the slider and your amount open when the wager is refused", async () => {
     const { panel, controller } = await setup(dukeStatus(), { moveAgainstCourt: async () => ({ ok: false, code: "INSUFFICIENT_INFLUENCE" }) });
     controller.showTab("COURT");

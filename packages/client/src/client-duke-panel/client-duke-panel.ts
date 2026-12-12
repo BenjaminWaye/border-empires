@@ -77,6 +77,7 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
     // Don't rebuild the panel under the player's cursor while they type or drag.
     if (!force && panel.contains(document.activeElement) && document.activeElement !== panel) return;
     panel.innerHTML = dukePanelHtml(status, { now: now(), tab, seasonId: currentSeasonId(), targets: deps.getTargetOptions(), selectedShip, target, courtWager });
+    if (courtWagerSending) panel.querySelector<HTMLButtonElement>("[data-duke-court-move]")?.setAttribute("disabled", "");
     showMessage(pendingMessage);
   };
 
