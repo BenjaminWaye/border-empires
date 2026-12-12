@@ -1,3 +1,4 @@
+import { createSiegeTowerOverlay } from "../client-map-3d-siege-tower-overlay.js";
 import { createSiegeMachineOverlay } from "../client-map-3d-siege-machine-overlay.js";
 import { SHAPES } from "../client-map-3d-siege-tower-pieces.js";
 import { describe, expect, it } from "vitest";
@@ -57,4 +58,16 @@ describe("installation mechanical assembly", () => {
     expect(ray.intersectObjects(meshes).length).toBeGreaterThan(0);
     Object.values(model.layers).forEach(geometry => geometry.dispose()); material.dispose();
   });
+});
+
+it("releases native siege instance buffers when replacing models on the same renderer", () => {
+  const scene = new Scene(), model = createSiegeTowerOverlay(scene, 2, () => "lens");
+  model.addInstance(0, 0, 0, 0, 0, "DREAD_TOWER"); model.commit();
+  const nativeSlots = scene.children.filter((object): object is InstancedMesh => object instanceof InstancedMesh && object.name.startsWith("DREAD_TOWER:"));
+  expect(nativeSlots.length).toBeGreaterThan(0);
+  let released = 0;
+  for (const mesh of nativeSlots) mesh.addEventListener("dispose", () => { released++; });
+  model.dispose();
+  expect(released).toBe(nativeSlots.length);
+  expect(scene.children).toHaveLength(0);
 });

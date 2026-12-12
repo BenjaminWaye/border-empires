@@ -435,7 +435,10 @@ export const createSiegeTowerOverlay = (
   const dispose = (): void => {
     housing.dispose();
     artillery.dispose();
-    for (const slot of slots.values()) scene.remove(slot.mesh);
+    for (const slot of slots.values()) {
+      scene.remove(slot.mesh);
+      slot.mesh.dispose();
+    }
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();
   };
