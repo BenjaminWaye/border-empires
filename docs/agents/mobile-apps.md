@@ -110,12 +110,17 @@ Store update alert (added 2026-12-12): at each launch
 `packages/client/src/client-native-update` asks the store, through
 `@capawesome/capacitor-app-update`, whether a newer version exists. If one does, a
 dialog offers Update or Later. Android uses Google Play's in-app update (immediate
-flow) when Play allows it, otherwise it opens the Play listing; iOS compares
-against the public App Store version and opens the listing by Apple ID
-`6825524099`. Play only reports updates to installs that came from Play (the
-internal testing track counts), so sideloaded or debug builds never see the
-alert; iOS sees it only once a version is live on the App Store (TestFlight
-builds are not compared). Offline and failed checks stay silent.
+flow) when Play allows it; if Play reports a failure, or does not allow it, the
+Play listing opens. Play only reports updates to installs that came from Play
+(the internal testing track counts, so internal testers see the alert after each
+production deploy); sideloaded and debug builds never see it. iOS looks the app
+up in the storefront of the device's locale region (then the default US
+storefront), compares only the marketing version (`CFBundleShortVersionString`)
+with the live App Store version and opens the listing by Apple ID `6825524099`.
+Bump the marketing version for every App Store release, or iOS players are not
+alerted; a TestFlight install older than the live version is alerted too.
+Offline and failed checks stay silent.
+
 Push notifications are planned (Firebase Cloud Messaging, Android first):
 [`../push-notifications-plan.md`](../push-notifications-plan.md).
 Rally invites use the selected remote gateway and public production/staging
