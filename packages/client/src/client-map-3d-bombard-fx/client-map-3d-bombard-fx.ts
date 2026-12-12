@@ -1,6 +1,8 @@
 import { CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, type Object3D } from "three";
 import { createFxParticleSim, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
 import { BOMBARD_SCRIPT_MAX_SEC, DEFAULT_BOMBARD_PALETTE, hexToRgb, scriptBombardTile, type BombardPalette, type FxRandom } from "../client-fx-physics/fx-bombard-recipes.js";
+import { fxDensityFor } from "../client-fx-physics/fx-script.js";
+import { freshParticleCount, fxQualityGovernor, type FxQualityGovernor } from "../client-fx-physics/fx-quality.js";
 import { capacityFor, createFxParticleMeshes3D, createFxParticleShared3D, type FxParticleMeshes3D } from "../client-map-3d-fx-particles/fx-particle-meshes-3d.js";
 import { createFxGlowMark3D, type FxGlowMark3D } from "../client-map-3d-fx-particles/fx-glow-mark-3d.js";
 
@@ -17,8 +19,6 @@ export const BOMBARD_FX_DURATION_MS = Math.ceil(BOMBARD_SCRIPT_MAX_SEC * 1000) +
 const FLASH_MS = 180;
 const RING_MS = 600;
 const SCORCH_HOLD_MS = 1200;
-/** Live strikes beyond this thin out so a burst of siege battles stays cheap. */
-const BUSY_ENTRY_COUNT = 4;
 const MAX_ENTRIES = 12;
 const PARTICLE_CAPACITY_PER_ENTRY = 1200;
 
@@ -56,6 +56,8 @@ export type BombardFxOptions = {
   readonly random?: FxRandom;
   /** Players who ask for reduced motion get a much lighter burst. */
   readonly reducedMotion?: () => boolean;
+  /** Adaptive quality and the global particle cap (client-fx-physics/fx-quality.ts); defaults to the shared one. */
+  readonly governor?: FxQualityGovernor;
 };
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -90,6 +92,8 @@ export const createBombardFxLayer = (scene: Object3D, hitColors: BombardFxHitCol
   const particles = createFxParticleShared3D();
 
   const entries: BombardEntry[] = [];
+  const governor = options.governor ?? fxQualityGovernor();
+  const untrackParticles = governor.trackParticles((nowMs) => freshParticleCount(entries, nowMs));
 
   const makeScorchMaterial = (): MeshBasicMaterial =>
     new MeshBasicMaterial({ toneMapped: false, color: "#1a1410", transparent: true, opacity: 0, blending: NormalBlending, depthWrite: false });
@@ -111,15 +115,17 @@ export const createBombardFxLayer = (scene: Object3D, hitColors: BombardFxHitCol
     const entryGroup = new Group();
     entryGroup.position.set(sceneX, surfaceY + 0.02, sceneZ);
 
-    const scale = (reducedMotion() ? 0.35 : 1) * (entries.length >= BUSY_ENTRY_COUNT ? 0.55 : 1);
     const sim = createFxParticleSim(PARTICLE_CAPACITY_PER_ENTRY);
+    // Live strikes beyond a few, low fx quality, or a spent particle budget thin new strikes (fx-quality.ts).
+    const scripts = governor.fitToBudget(sim, performance.now(), fxDensityFor(entries.length, reducedMotion, governor.quality).scale, (scale) =>
+      tiles.map((target) => ({ target, script: scriptBombardTile(sim, random, target.dx, target.dy, target.outcome, palette, { scale }) }))
+    );
     const impacts: ImpactMarks[] = [];
 
-    for (const target of tiles) {
+    for (const { target, script } of scripts) {
       const tileGroup = new Group();
       tileGroup.position.set(target.dx, 0, target.dy);
       entryGroup.add(tileGroup);
-      const script = scriptBombardTile(sim, random, target.dx, target.dy, target.outcome, palette, { scale });
       if (target.outcome !== "hit") continue;
 
       const scorch = new Mesh(scorchGeometry, makeScorchMaterial());
@@ -188,6 +194,7 @@ export const createBombardFxLayer = (scene: Object3D, hitColors: BombardFxHitCol
 
   const dispose = (): void => {
     clear();
+    untrackParticles();
     scene.remove(group);
     ringGeometry.dispose();
     flashGeometry.dispose();

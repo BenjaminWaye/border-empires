@@ -1,4 +1,5 @@
 import type { FxParticleSim, Rgb } from "./fx-particle-sim.js";
+import { fxQualityGovernor } from "./fx-quality.js";
 
 // A one-shot map effect, described once and played by either renderer.
 //
@@ -101,9 +102,16 @@ const reducedMotionQuery = (): boolean => {
   }
 };
 
-/** Density for a new effect given how many are already playing. */
-export const fxDensityFor = (liveEffects: number, reducedMotion: () => boolean = reducedMotionQuery): FxDensity => ({
-  scale: (reducedMotion() ? 0.35 : 1) * (liveEffects >= 4 ? 0.55 : 1)
+/**
+ * Density for a new effect given how many are already playing, the player's
+ * reduced-motion setting and the adaptive fx quality (fx-quality.ts).
+ */
+export const fxDensityFor = (
+  liveEffects: number,
+  reducedMotion: () => boolean = reducedMotionQuery,
+  quality: () => number = () => fxQualityGovernor().quality()
+): FxDensity => ({
+  scale: (reducedMotion() ? 0.35 : 1) * (liveEffects >= 4 ? 0.55 : 1) * quality()
 });
 
 export const prefersReducedFxMotion = reducedMotionQuery;

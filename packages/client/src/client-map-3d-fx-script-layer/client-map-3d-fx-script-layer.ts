@@ -1,6 +1,7 @@
 import { CircleGeometry, Group, RingGeometry, type Object3D } from "three";
 import { createFxParticleSim, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
 import { fxDensityFor, fxMarkFrame, fxScriptDurationSec, prefersReducedFxMotion, type FxGroundMark, type FxRandom, type FxScript } from "../client-fx-physics/fx-script.js";
+import { freshParticleCount, fxQualityGovernor, type FxQualityGovernor } from "../client-fx-physics/fx-quality.js";
 import { capacityFor, createFxParticleMeshes3D, createFxParticleShared3D, type FxParticleMeshes3D } from "../client-map-3d-fx-particles/fx-particle-meshes-3d.js";
 import { createFxGlowMark3D, type FxGlowMark3D } from "../client-map-3d-fx-particles/fx-glow-mark-3d.js";
 
@@ -46,6 +47,8 @@ export type FxScriptLayerOptions = {
   readonly random?: FxRandom;
   readonly reducedMotion?: () => boolean;
   readonly now?: () => number;
+  /** Adaptive quality and the global particle cap (client-fx-physics/fx-quality.ts); defaults to the shared one. */
+  readonly governor?: FxQualityGovernor;
 };
 
 export const createFxScriptLayer = (scene: Object3D, name: string, options: FxScriptLayerOptions = {}): FxScriptLayer => {
@@ -61,6 +64,8 @@ export const createFxScriptLayer = (scene: Object3D, name: string, options: FxSc
   const discGeometry = new CircleGeometry(1, 32);
   const particles = createFxParticleShared3D();
   const entries: Entry[] = [];
+  const governor = options.governor ?? fxQualityGovernor();
+  const untrackParticles = governor.trackParticles((nowMs) => freshParticleCount(entries, nowMs));
 
   const disposeEntry = (entry: Entry): void => {
     group.remove(entry.group);
@@ -76,7 +81,7 @@ export const createFxScriptLayer = (scene: Object3D, name: string, options: FxSc
     const entryGroup = new Group();
     entryGroup.position.set(sceneX, surfaceY + 0.02, sceneZ);
     const sim = createFxParticleSim(PARTICLE_CAPACITY_PER_ENTRY);
-    const output = script(sim, random, fxDensityFor(entries.length, reducedMotion));
+    const output = governor.fitToBudget(sim, now(), fxDensityFor(entries.length, reducedMotion, governor.quality).scale, (scale) => script(sim, random, { scale }));
 
     const marks: MarkMesh[] = output.marks.map((mark, index) => {
       // A ring with its own band width gets its own geometry (finer, for wide rings).
@@ -132,6 +137,7 @@ export const createFxScriptLayer = (scene: Object3D, name: string, options: FxSc
 
   const dispose = (): void => {
     clear();
+    untrackParticles();
     scene.remove(group);
     ringGeometry.dispose();
     discGeometry.dispose();

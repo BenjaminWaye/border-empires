@@ -1,5 +1,6 @@
 import { createFxParticleSim, isVisible, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
 import { fxDensityFor, fxScriptDurationSec, prefersReducedFxMotion, type FxRandom, type FxScript, type FxScriptOutput } from "../client-fx-physics/fx-script.js";
+import { freshParticleCount, fxQualityGovernor, type FxQualityGovernor } from "../client-fx-physics/fx-quality.js";
 import { drawFxGroundMark2D, drawFxParticle2D } from "./fx-particle-canvas.js";
 
 // 2D canvas player for fx scripts (client-fx-physics/fx-script.ts), the twin
@@ -37,17 +38,22 @@ export type FxScripts2D = {
 export type FxScripts2DOptions = {
   readonly random?: FxRandom;
   readonly reducedMotion?: () => boolean;
+  /** Adaptive quality and the global particle cap (client-fx-physics/fx-quality.ts); defaults to the shared one. */
+  readonly governor?: FxQualityGovernor;
 };
 
 export const createFxScripts2D = (options: FxScripts2DOptions = {}): FxScripts2D => {
   const random = options.random ?? Math.random;
   const reducedMotion = options.reducedMotion ?? prefersReducedFxMotion;
   const entries: Entry2D[] = [];
+  const governor = options.governor ?? fxQualityGovernor();
+  // Lives as long as the 2D field fx pass that owns it (the whole session).
+  governor.trackParticles((nowMs) => freshParticleCount(entries, nowMs));
 
   const play = (wx: number, wy: number, script: FxScript, nowMs: number): void => {
     while (entries.length >= MAX_ENTRIES) entries.shift();
     const sim = createFxParticleSim(PARTICLE_CAPACITY_PER_ENTRY);
-    const output = script(sim, random, fxDensityFor(entries.length, reducedMotion));
+    const output = governor.fitToBudget(sim, nowMs, fxDensityFor(entries.length, reducedMotion, governor.quality).scale, (scale) => script(sim, random, { scale }));
     entries.push({ wx, wy, sim, output, startedAt: nowMs, endsAt: nowMs + fxScriptDurationSec(sim, output) * 1000 + 100, lastStepAt: nowMs });
   };
 

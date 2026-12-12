@@ -1,14 +1,15 @@
 import type { ScorchMark } from "@border-empires/shared";
 import { scorchMarkHash, scorchMarkStrength } from "../client-scorch-marks/client-scorch-marks.js";
+import { fillScorchBlotch, type ScorchSpriteCache } from "./scorch-blotch-sprites.js";
 
 // 2D canvas counterpart of client-map-3d-scorch-marks.ts: each live burn on an
 // explored, on-screen tile is a ragged charcoal blotch with a brown rim, its
 // own shape and turn from a hash of its tile, ember flecks while fresh, and
 // fading out over its last hours. Called from the field fx pass under the
-// one-shot effects.
+// one-shot effects. The blotch comes from a sprite cache when one is given
+// (scorch-blotch-sprites.ts); only the embers are drawn live.
 
 const SCORCH_EMBER_MS = 4 * 60_000;
-const OUTLINE_POINTS = 14;
 
 export type ScorchMarks2DFrame = {
   readonly ctx: CanvasRenderingContext2D;
@@ -19,20 +20,8 @@ export type ScorchMarks2DFrame = {
   readonly nowMs: number;
   /** Only burns on tiles this player has explored are drawn. */
   readonly explored: (x: number, y: number) => boolean;
-};
-
-const traceBlotch = (ctx: CanvasRenderingContext2D, mark: ScorchMark, sx: number, sy: number, radius: number): void => {
-  const turn = scorchMarkHash(mark.x, mark.y, 2) * Math.PI * 2;
-  ctx.beginPath();
-  for (let i = 0; i <= OUTLINE_POINTS; i += 1) {
-    const angle = turn + (i / OUTLINE_POINTS) * Math.PI * 2;
-    const wobble = 0.72 + 0.4 * scorchMarkHash(mark.x, mark.y, 10 + (i % OUTLINE_POINTS));
-    const px = sx + Math.cos(angle) * radius * wobble;
-    const py = sy + Math.sin(angle) * radius * wobble;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
+  /** Pre-rendered blotches; without one every blotch is drawn from scratch. */
+  readonly sprites?: ScorchSpriteCache;
 };
 
 /** Returns how many burns were drawn. */
@@ -48,13 +37,7 @@ export const drawScorchMarks2D = (marks: Iterable<ScorchMark>, frame: ScorchMark
     if (!frame.explored(mark.x, mark.y)) continue;
     ctx.save();
     ctx.globalAlpha = 0.8 * strength;
-    const gradient = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius * 1.15);
-    gradient.addColorStop(0, "rgba(14, 11, 9, 1)");
-    gradient.addColorStop(0.55, "rgba(30, 22, 16, 0.92)");
-    gradient.addColorStop(1, "rgba(70, 46, 28, 0)");
-    ctx.fillStyle = gradient;
-    traceBlotch(ctx, mark, sx, sy, radius);
-    ctx.fill();
+    if (!frame.sprites?.draw(ctx, mark, sx, sy, radius)) fillScorchBlotch(ctx, mark, sx, sy, radius);
     const heat = Math.max(0, 1 - (nowMs - mark.occurredAt) / SCORCH_EMBER_MS);
     if (heat > 0 && size >= 10) {
       ctx.globalCompositeOperation = "lighter";

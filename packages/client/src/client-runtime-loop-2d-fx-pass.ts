@@ -6,7 +6,10 @@ import { drawLandingGroundAndSupply2D } from "./client-dock-landing-ground/clien
 import { createBombardFx2D } from "./client-map-render-2d-bombard-fx/client-map-render-2d-bombard-fx.js";
 import { createFxScripts2D } from "./client-map-render-2d-fx-scripts/client-map-render-2d-fx-scripts.js";
 import { drawScorchMarks2D } from "./client-map-render-2d-scorch-marks/client-map-render-2d-scorch-marks.js";
+import { createScorchSpriteCache } from "./client-map-render-2d-scorch-marks/scorch-blotch-sprites.js";
 import { liveScorchMarks } from "./client-scorch-marks/client-scorch-marks.js";
+import { drawLoopMinFrameGapMs, isPhoneViewport } from "./client-runtime-loop-frame-gap.js";
+import { fxPacedGapMs, fxQualityGovernor } from "./client-fx-physics/fx-quality.js";
 import { drainAbilityFxQueues2D, drainSiegeFireFxQueue2D } from "./client-map-render-2d-fx-scripts/fx-2d-queue-drains.js";
 
 // The 2D map's field and impact effects pass, drawn after routes and before
@@ -39,6 +42,7 @@ export type FieldFxPass2DFrame = {
 export const createFieldFxPass2D = (state: ClientState, deps: FieldFxPass2DDeps): ((frame: FieldFxPass2DFrame) => void) => {
   const bombardFx = createBombardFx2D();
   const abilityFx = createFxScripts2D();
+  const scorchSprites = createScorchSpriteCache();
 
   return ({ size, halfW, halfH, nowMs, drawAetherWallEdge }) => {
     // 24 h burnt ground (client-scorch-marks.ts), under every other field effect.
@@ -49,7 +53,8 @@ export const createFieldFxPass2D = (state: ClientState, deps: FieldFxPass2DDeps)
       viewWidth: halfW * 2,
       viewHeight: halfH * 2,
       nowMs: Date.now(),
-      explored: (x, y) => state.tiles.has(deps.keyFor(x, y))
+      explored: (x, y) => state.tiles.has(deps.keyFor(x, y)),
+      sprites: scorchSprites
     });
     const visibleAetherWalls = state.activeAetherWalls.filter((wall) => wall.endsAt > nowMs);
     for (const wall of visibleAetherWalls) {
@@ -81,6 +86,7 @@ export const createFieldFxPass2D = (state: ClientState, deps: FieldFxPass2DDeps)
 
     // Bombard impacts, 2D twin of client-map-3d-bombard-fx.ts. Uses wall-clock ms like the 3D layer's performance clock.
     const fxNow = performance.now();
+    fxQualityGovernor().recordFrame(fxNow, fxPacedGapMs(drawLoopMinFrameGapMs(isPhoneViewport()))); // adaptive fx quality (fx-quality.ts)
     bombardFx.drain(state, fxNow);
     const tileCenter = (x: number, y: number): { sx: number; sy: number } => deps.worldToScreen(x, y, size, halfW, halfH);
     bombardFx.draw({ ctx: deps.ctx, tileCenter, size, nowMs: fxNow });

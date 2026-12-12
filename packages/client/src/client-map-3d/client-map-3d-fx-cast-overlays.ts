@@ -20,6 +20,7 @@ import type { createFxScriptLayer } from "../client-map-3d-fx-script-layer/clien
 import { abilityFxScript } from "../client-fx-physics/ability-recipes/ability-fx-scripts.js";
 import { createScorchMarkLayer3D, type ScorchMarkPlacement } from "../client-map-3d-scorch-marks/client-map-3d-scorch-marks.js";
 import { liveScorchMarks } from "../client-scorch-marks/client-scorch-marks.js";
+import { fxQualityGovernor } from "../client-fx-physics/fx-quality.js";
 import { siegeFireFxScript, siegeFireSourceFor } from "../client-fx-physics/siege-fire-recipes/fx-siege-fire.js";
 import { createAegisLockFxLayer } from "../client-map-3d-aegis-lock-fx/client-map-3d-aegis-lock-fx.js";
 import { createRevealEmpireStatsFxLayer } from "../client-map-3d-reveal-empire-stats-fx/client-map-3d-reveal-empire-stats-fx.js";
@@ -374,6 +375,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
   };
 
   const syncQueuesBeforeAnchorFollow = (nowMs: number): void => {
+    fxQualityGovernor().recordFrame(nowMs); // adaptive fx quality: paced against the 3D gate's 30fps still cadence (fx-quality.ts)
     scorchMarks.sync(liveScorchMarks(state, Date.now()), Date.now(), placeScorchMark);
     syncAetherLanceFxQueue();
     syncSurveySweepFxQueue();

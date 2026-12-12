@@ -1,5 +1,7 @@
 import { createFxParticleSim, isVisible, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
 import { drawFxGlowDisc2D, drawFxGlowRing2D, drawFxParticle2D } from "../client-map-render-2d-fx-scripts/fx-particle-canvas.js";
+import { fxDensityFor } from "../client-fx-physics/fx-script.js";
+import { freshParticleCount, fxQualityGovernor, type FxQualityGovernor } from "../client-fx-physics/fx-quality.js";
 import { BOMBARD_SCRIPT_MAX_SEC, DEFAULT_BOMBARD_PALETTE, scriptBombardTile, type BombardPalette, type FxRandom } from "../client-fx-physics/fx-bombard-recipes.js";
 
 // 2D canvas twin of client-map-3d-bombard-fx.ts. The same particle physics and
@@ -11,7 +13,6 @@ import { BOMBARD_SCRIPT_MAX_SEC, DEFAULT_BOMBARD_PALETTE, scriptBombardTile, typ
 
 export const BOMBARD_FX_2D_DURATION_MS = Math.ceil(BOMBARD_SCRIPT_MAX_SEC * 1000) + 200;
 const MAX_ENTRIES = 12;
-const BUSY_ENTRY_COUNT = 4;
 const PARTICLE_CAPACITY_PER_ENTRY = 1200;
 const RING_MS = 600;
 const FLASH_MS = 180;
@@ -54,6 +55,8 @@ export type BombardFx2D = {
 export type BombardFx2DOptions = {
   readonly random?: FxRandom;
   readonly reducedMotion?: () => boolean;
+  /** Adaptive quality and the global particle cap (client-fx-physics/fx-quality.ts); defaults to the shared one. */
+  readonly governor?: FxQualityGovernor;
 };
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -89,16 +92,21 @@ export const createBombardFx2D = (options: BombardFx2DOptions = {}): BombardFx2D
   const random = options.random ?? Math.random;
   const reducedMotion = options.reducedMotion ?? prefersReducedMotion;
   const entries: Entry2D[] = [];
+  const governor = options.governor ?? fxQualityGovernor();
+  // Lives as long as the 2D field fx pass that owns it (the whole session).
+  governor.trackParticles((nowMs) => freshParticleCount(entries, nowMs));
 
   const addStrike = (wx: number, wy: number, tiles: readonly BombardTileOutcome2D[], palette: BombardPalette, nowMs: number): void => {
     while (entries.length >= MAX_ENTRIES) entries.shift();
-    const scale = (reducedMotion() ? 0.35 : 1) * (entries.length >= BUSY_ENTRY_COUNT ? 0.55 : 1);
     const sim = createFxParticleSim(PARTICLE_CAPACITY_PER_ENTRY);
-    const impacts: Impact2D[] = [];
-    for (const tile of tiles) {
-      const script = scriptBombardTile(sim, random, tile.dx, tile.dy, tile.outcome, palette, { scale });
-      if (tile.outcome === "hit") impacts.push({ x: tile.dx, z: tile.dy, impactMs: script.impactDelaySec * 1000, palette });
-    }
+    const impacts = governor.fitToBudget(sim, nowMs, fxDensityFor(entries.length, reducedMotion, governor.quality).scale, (scale) => {
+      const marks: Impact2D[] = [];
+      for (const tile of tiles) {
+        const script = scriptBombardTile(sim, random, tile.dx, tile.dy, tile.outcome, palette, { scale });
+        if (tile.outcome === "hit") marks.push({ x: tile.dx, z: tile.dy, impactMs: script.impactDelaySec * 1000, palette });
+      }
+      return marks;
+    });
     entries.push({ wx, wy, sim, impacts, startedAt: nowMs, lastStepAt: nowMs });
   };
 
