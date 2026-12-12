@@ -20,3 +20,48 @@
   max-height: 48vh;
   pointer-events: auto;
 }
+
+/* Only the list scrolls: the title, its close button and Cancel stay on screen. */
+.refinery-sheet-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.refinery-sheet-options {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+}
+
+.refinery-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.refinery-sheet-head .effort-confirm-title {
+  margin: 0;
+}
+
+.refinery-sheet-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: -8px -8px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--v2-soft, #bda880);
+  cursor: pointer;
+}
+
+.refinery-sheet-close:hover,
+.refinery-sheet-close:focus-visible {
+  color: var(--v2-gold-hi, #f0cf82);
+}
