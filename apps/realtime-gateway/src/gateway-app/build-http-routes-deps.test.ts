@@ -13,6 +13,7 @@ import Fastify from "fastify";
 
 import { buildGatewayHttpRoutesDeps, type BuildGatewayHttpRoutesDepsContext } from "./build-http-routes-deps.js";
 import { InMemoryGatewayPlayerProfileStore } from "../player-profile-store/player-profile-store.js";
+import { InMemorySectorWaitlistStore } from "../sector-waitlist-store/sector-waitlist-store.js";
 import { InMemoryPlayerGrowthBaselineStore } from "../player-growth-baseline-store/player-growth-baseline-store.js";
 import type { createSimulationClient } from "../sim-client/sim-client.js";
 import { InMemoryHostedGalaxyCrowningStore } from "../hosted-galaxy-credit/hosted-galaxy-crowning-store.js";
@@ -113,6 +114,40 @@ describe("buildGatewayHttpRoutesDeps activityApi.getPowerScore", () => {
     expect(withEmail.adminFirebaseAuth?.adminEmail).toBe("admin@example.com");
     const withoutEmail = buildGatewayHttpRoutesDeps(Fastify(), buildMinimalCtx({ simulationClient, admin: { apiToken: "t" } }));
     expect(withoutEmail.adminFirebaseAuth).toBeUndefined();
+  });
+});
+
+describe("buildGatewayHttpRoutesDeps sectorBoard.getOccupancy", () => {
+  const boardCtx = (profileStore: InMemoryGatewayPlayerProfileStore) =>
+    buildMinimalCtx({
+      profileStore,
+      sectorWaitlistStore: new InMemorySectorWaitlistStore(),
+      simulationClient: { getCurrentSeasonSummary: async () => buildSummary() } as unknown as ReturnType<typeof createSimulationClient>
+    });
+
+  // Regression: /sector/board's standings (Sector Map card, daily Discord
+  // sector summary) read the sim's leaderboard unhydrated, so a named human
+  // showed as "Empire XXXXXX" in the Discord Standings list.
+  it("gives the sector board standings the player's real profile name", async () => {
+    const profileStore = new InMemoryGatewayPlayerProfileStore();
+    await profileStore.setProfile(opaquePlayerId, "Real Chosen Name", "#ffffff");
+
+    const occupancy = await buildGatewayHttpRoutesDeps(Fastify(), boardCtx(profileStore)).sectorBoard!.getOccupancy();
+
+    expect(occupancy.standings?.map((entry) => entry.name)).toEqual(["Real Chosen Name"]);
+    expect(occupancy.playerIds).toEqual([opaquePlayerId]);
+  });
+
+  it("still answers with the simulation's names when the profile lookup fails", async () => {
+    const profileStore = new InMemoryGatewayPlayerProfileStore();
+    profileStore.getMany = async () => {
+      throw new Error("profile store down");
+    };
+
+    const occupancy = await buildGatewayHttpRoutesDeps(Fastify({ logger: false }), boardCtx(profileStore)).sectorBoard!.getOccupancy();
+
+    expect(occupancy.standings?.map((entry) => entry.name)).toEqual([anonymizedEmpireNameForId(opaquePlayerId)]);
+    expect(occupancy.seasonId).toBe("season-1");
   });
 });
 
