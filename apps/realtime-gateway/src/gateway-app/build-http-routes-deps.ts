@@ -224,7 +224,8 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     ...(ctx.hostedGalaxy?.route ? { hostedGalaxyCredit: { ...ctx.hostedGalaxy.route, onEvent: (event: string, details: Record<string, unknown>) => app.log.warn({ hostedGalaxyCredit: event, ...details }, event) } } : {}),
     getSeasonParticipationForPlayer: (playerId: string) => ctx.simulationClient.getSeasonParticipationForPlayer(playerId),
     getSocialSnapshotForPlayer: (playerId: string) => toPublicSocialView(ctx.snapshotForPlayer(playerId)),
-    getAdminPlayers: async () => hydrateAdminPlayerRowDisplayNames(await ctx.simulationClient.getAdminPlayers(), ctx.profileStore),
+    getAdminPlayers: async () => hydrateAdminPlayerRowDisplayNames(await ctx.simulationClient.getAdminPlayers(), ctx.profileStore,
+      (err) => app.log.warn({ err }, "admin players name lookup failed; showing sim names")),
     ...(ctx.simulationClient.fetchTileDetail ? { fetchTileDetail: ctx.simulationClient.fetchTileDetail.bind(ctx.simulationClient) } : {}),
     getRecentCommands: (limit?: number) => ctx.simulationClient.getRecentCommands(limit),
     getAiDecisionDiagnostics: async (playerId?: string) => {
