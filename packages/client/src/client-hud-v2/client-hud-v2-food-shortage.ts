@@ -14,6 +14,7 @@ import {
   BASE_SLOTS_BY_TILE_RESOURCE,
   FARM_PLOT_FOOD_SLOT_SUPPLY,
   FARM_PLOT_UPGRADE_TECH_ID,
+  garrisonBlockedByReach,
   structureCostDefinition
 } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
@@ -35,7 +36,7 @@ type Site = { x: number; y: number };
 type FoodSite = Site & { resource: "FARM" | "FISH" };
 
 export type FoodScan = {
-  /** Nearest grain or fish you own but haven't garrisoned, and how many such tiles there are. */
+  /** Nearest grain or fish you own but haven't garrisoned and can garrison (in reach), and how many such tiles there are. */
   garrison?: FoodSite & { count: number };
   /** Nearest unowned grain or fish within FOOD_NEARBY_TILES of home and inside your reach. */
   expand?: FoodSite & { distance: number };
@@ -109,9 +110,13 @@ export const scanFoodSources = (state: ClientState): FoodScan => {
   for (const tile of state.tiles.values()) {
     if (tile.fogged) continue;
     if (isFood(tile.resource)) {
-      if (tile.ownerId === me && tile.ownershipState === "FRONTIER" && !busy.has(`${tile.x},${tile.y}`) && tile.optimisticPending !== "settle") {
-        garrisonCount += 1;
-        garrison = nearer(garrison, tile);
+      if (tile.ownerId === me && tile.ownershipState === "FRONTIER") {
+        // Garrison is reach-gated (owner rule 2026-12-12): a captured Hydrogarden outside reach is no fix.
+        const ready = !busy.has(`${tile.x},${tile.y}`) && tile.optimisticPending !== "settle";
+        if (ready && !garrisonBlockedByReach(tile, reach.has(`${tile.x},${tile.y}`))) {
+          garrisonCount += 1;
+          garrison = nearer(garrison, tile);
+        }
       } else if (!tile.ownerId && distance(tile) <= FOOD_NEARBY_TILES) {
         if (reach.has(`${tile.x},${tile.y}`)) expand = nearer(expand, tile);
         else outside = nearer(outside, tile);

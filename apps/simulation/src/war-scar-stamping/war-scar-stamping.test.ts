@@ -69,6 +69,7 @@ function createContext(
     maybeActivateWaystation,
     maybeDrainClaimContinuation: () => {},
     isTileBeyondReach: () => false,
+    isPlayerTileInOwnReach: () => true,
     canAutoSettleCapturedAnchor: () => false,
     autoSettleCapturedAnchor: () => {},
     tryDrainWaypointQueue: () => {}

@@ -186,7 +186,7 @@ export const buildPlayerSubscriptionSnapshot = (
           // This queue dispatches a normal client-side SETTLE command
           // (client-development-queue.ts), which handleSettleCommand rejects
           // with OUT_OF_REACH for any tile outside the player's reach border
-          // except reach anchors and captured buildings (settleIgnoresReach in
+          // except tiles that make their own reach (settleIgnoresReach in
           // shared reach-settle-exemption.ts). Skip the rest, or the client
           // would retry a doomed SETTLE forever. Towns/docks stay eligible:
           // settling one is exactly what gives it reach. Both the per-player
