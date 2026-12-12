@@ -34,7 +34,7 @@ export type HouseChargeDifficultyInput = {
   readonly kind: HouseChargeKind;
   /** SURVEY/DESERT/TUNDRA: LAND tiles in the target. */
   readonly areaTiles?: number;
-  /** CHARTER: distance between the two towns (the road). */
+  /** CHARTER: straight-line road steps between the two towns, diagonals included. */
   readonly roadTiles?: number;
   /** Distance from the landing site to the nearest part of the target. */
   readonly reach: number;

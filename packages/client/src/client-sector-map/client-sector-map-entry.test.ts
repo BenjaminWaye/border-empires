@@ -6,10 +6,13 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildSectorListRows, publicSectorFull, sectorListHtml, type SectorBoard } from "../client-sector-list/client-sector-list.js";
-import { createStrategicMapController } from "../client-space-view/client-strategic-map/client-strategic-map-controller.js";
-import { LEAVE_QUIET_MS } from "../client-space-view/client-strategic-map/client-strategic-map-gestures.js";
-import { openSectorMap, registerSectorMapOpener } from "./client-sector-map-entry.js";
+import { openSectorMap, refreshSectorMap, registerSectorMapOpener } from "./client-sector-map-entry.js";
 import { mountSectorMapOverlay } from "./client-sector-map-overlay.js";
+import { strategicPosition } from "../client-space-view/client-strategic-map/client-strategic-map-layout.js";
+import { projectToBox, FIT_VIEW } from "./client-sector-map-clusters.js";
+import { sectorMapLayerHtml } from "./client-sector-map-layer.js";
+import type { SectorMapCourt, SectorMapPlanet } from "./client-sector-map-court.js";
+import { NO_COURT_STATUS, type SectorMapCourtStatus } from "./client-sector-map-court-layer.js";
 
 const board = (overrides: Partial<SectorBoard> = {}): SectorBoard => ({ status: "active", houses: 3, maxHouses: 40, full: false, noLandingSite: false, ...overrides });
 
@@ -53,7 +56,8 @@ describe("Sector Map entry guard", () => {
     list.innerHTML = '<button type="button" data-hosted-sectors-close>x</button>';
     document.body.appendChild(list);
     mount();
-    openSectorMap();
+    // Regression (review of PR 3270): it said it had opened, so Space View's zoom out waited on a map that never came.
+    expect(openSectorMap()).toBe(false);
     expect(document.getElementById("sector-map-overlay")).toBeNull();
   });
 
@@ -64,111 +68,88 @@ describe("Sector Map entry guard", () => {
   });
 });
 
-describe("Space View's strategic map", () => {
-  const mount = () => {
-    let clock = 10_000;
-    let onReturn: () => void = () => undefined;
-    const onZoomedOutPastWidest = vi.fn((back: () => void) => { onReturn = back; });
-    const screen = document.createElement("div");
-    document.body.appendChild(screen);
-    const map = createStrategicMapController({ screen, onSelectSystem: vi.fn(), onClose: vi.fn(), onZoomedOutPastWidest, now: () => clock });
-    const canvas = screen.querySelector("canvas")!;
-    const wheel = (deltaY: number, gapMs = 16): void => {
-      clock += gapMs;
-      canvas.dispatchEvent(new WheelEvent("wheel", { deltaY, cancelable: true }));
-    };
-    const pointer = (type: string, pointerId: number, clientX: number): void => {
-      canvas.dispatchEvent(new PointerEvent(type, { pointerId, clientX, clientY: 100 }));
-    };
-    return { map, wheel, pointer, onZoomedOutPastWidest, returnFromMap: () => onReturn() };
+describe("One galaxy map: the Court map merged into the Sector Map (owner, 2026-12-11)", () => {
+  const planets: SectorMapPlanet[] = [
+    { seasonId: "season-41", label: "season-41", state: "owned" },
+    { seasonId: "platinus", label: "Platinus", state: "other" }
+  ];
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 5; i += 1) await Promise.resolve();
+  };
+  const openWithCourt = async (loadRows = vi.fn(async () => buildSectorListRows({ publicBoard: board() }))) => {
+    const openHostedList = vi.fn();
+    mountSectorMapOverlay({ loadRows, openHostedList, canFund: () => true, storage: window.sessionStorage });
+    const court: SectorMapCourt = { planets: () => planets, onSelectCourt: vi.fn(), onSelectPlanet: vi.fn() };
+    const onClose = vi.fn();
+    openSectorMap(onClose, court);
+    await flush();
+    return { court, onClose, openHostedList, overlay: () => document.getElementById("sector-map-overlay") };
   };
 
-  it("carries on out to the Sector Map on a deliberate zoom out past its widest", () => {
-    const { map, wheel, onZoomedOutPastWidest } = mount();
-    map.show();
-    wheel(100, LEAVE_QUIET_MS);
-    wheel(100);
-    expect(onZoomedOutPastWidest).not.toHaveBeenCalled();
-    wheel(100);
-    expect(onZoomedOutPastWidest).toHaveBeenCalledTimes(1);
-    map.dispose();
+  it("draws the Court and every Planet when Space View opens it, and no Fund marker", async () => {
+    const { overlay } = await openWithCourt();
+    const el = overlay()!;
+    expect(el.querySelector("[data-sector-map-court]")?.textContent).toBe("The Court");
+    expect(el.querySelector('[data-sector-map-planet="season-41"]')).not.toBeNull();
+    expect(el.querySelector('[data-sector-map-planet="platinus"]')).not.toBeNull();
+    // Regression: "Fund a new sector" was drawn as if a spot had been picked for the player.
+    expect(el.querySelector(".sector-map-marker.is-fund")).toBeNull();
   });
 
-  it("does not let the zoom that revealed it, or trackpad momentum, run straight on out", () => {
-    const { map, wheel, onZoomedOutPastWidest } = mount();
-    map.show();
-    for (let i = 0; i < 60; i += 1) wheel(40);
-    expect(onZoomedOutPastWidest).not.toHaveBeenCalled();
-    map.dispose();
+  it("closes onto the system when a Planet is pressed, and onto the Court panel when the Court is", async () => {
+    const first = await openWithCourt();
+    first.overlay()!.querySelector<HTMLElement>('[data-sector-map-planet="season-41"]')!.click();
+    expect(first.overlay()).toBeNull();
+    expect(first.onClose).toHaveBeenCalledTimes(1);
+    expect(first.court.onSelectPlanet).toHaveBeenCalledWith("season-41");
+
+    registerSectorMapOpener(undefined);
+    document.body.innerHTML = "";
+    const second = await openWithCourt();
+    second.overlay()!.querySelector<HTMLElement>("[data-sector-map-court]")!.click();
+    expect(second.overlay()).toBeNull();
+    expect(second.court.onSelectCourt).toHaveBeenCalledTimes(1);
   });
 
-  it("ignores a sideways scroll", () => {
-    // Regression (review of PR 3217): deltaY 0 counted as a zoom out and opened the Sector Map.
-    const { map, wheel, onZoomedOutPastWidest } = mount();
-    map.show();
-    wheel(0, LEAVE_QUIET_MS);
-    for (let i = 0; i < 20; i += 1) wheel(0);
-    expect(onZoomedOutPastWidest).not.toHaveBeenCalled();
-    map.dispose();
+  it("still opens with the Court and Planets when the sectors cannot be read", async () => {
+    const { overlay, openHostedList } = await openWithCourt(vi.fn(async () => { throw new Error("offline"); }));
+    expect(openHostedList).not.toHaveBeenCalled();
+    expect(overlay()!.querySelector('[data-sector-map-planet="platinus"]')).not.toBeNull();
   });
 
-  it("does not reopen on momentum still running after the Sector Map closes", () => {
-    const { map, wheel, onZoomedOutPastWidest, returnFromMap } = mount();
-    map.show();
-    wheel(300, LEAVE_QUIET_MS);
-    expect(onZoomedOutPastWidest).toHaveBeenCalledTimes(1);
-    returnFromMap();
-    for (let i = 0; i < 30; i += 1) wheel(60);
-    expect(onZoomedOutPastWidest).toHaveBeenCalledTimes(1);
-    wheel(300, LEAVE_QUIET_MS);
-    expect(onZoomedOutPastWidest).toHaveBeenCalledTimes(2);
-    map.dispose();
+  it("keeps the Core a landmark, with no Planets, when opened from anywhere else", async () => {
+    mountSectorMapOverlay({ loadRows: vi.fn(async () => buildSectorListRows({ publicBoard: board() })), openHostedList: vi.fn(), canFund: () => true, storage: window.sessionStorage });
+    openSectorMap();
+    await flush();
+    const el = document.getElementById("sector-map-overlay")!;
+    expect(el.querySelector("[data-sector-map-court]")).toBeNull();
+    expect(el.querySelector(".sector-map-core")?.textContent).toBe("The Core");
+    expect(el.querySelector("[data-sector-map-planet]")).toBeNull();
   });
 
-  it("stops at the widest on a zoom out that started zoomed in", () => {
-    // Regression (review of PR 3217): one long flick out from zoomed in carried on into the Sector Map.
-    const { map, wheel, onZoomedOutPastWidest } = mount();
-    map.show();
-    for (let i = 0; i < 4; i += 1) wheel(-100, LEAVE_QUIET_MS);
-    wheel(100, LEAVE_QUIET_MS);
-    for (let i = 0; i < 40; i += 1) wheel(100);
-    expect(onZoomedOutPastWidest).not.toHaveBeenCalled();
-    map.dispose();
+  it("redraws raids from Space View's latest status while open, but not under a drag", async () => {
+    // Regression (review of PR 3270): status was read once at open, so a raid launched later never appeared.
+    let status: SectorMapCourtStatus = NO_COURT_STATUS;
+    mountSectorMapOverlay({ loadRows: vi.fn(async () => buildSectorListRows({ publicBoard: board() })), openHostedList: vi.fn(), canFund: () => true, storage: window.sessionStorage });
+    openSectorMap(undefined, { planets: () => planets, onSelectCourt: vi.fn(), onSelectPlanet: vi.fn(), status: () => status });
+    await flush();
+    const raider = () => document.querySelector('[data-sector-map-raider="season-41>platinus"]');
+    expect(raider()).toBeNull();
+    status = { ...NO_COURT_STATUS, raids: [{ fromSeasonId: "season-41", seasonId: "platinus", launchedAt: Date.now(), arrivesAt: Date.now() + 60_000 }] };
+    document.getElementById("sector-map-overlay")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    refreshSectorMap();
+    expect(raider()).toBeNull();
+    window.dispatchEvent(new PointerEvent("pointerup"));
+    expect(raider()).not.toBeNull();
   });
 
-  it("adds up single mouse-wheel notches a moment apart", () => {
-    // Regression (review of PR 3217): notches 300 ms or more apart each started over and never left.
-    const { map, wheel, onZoomedOutPastWidest } = mount();
-    map.show();
-    wheel(100, 400);
-    wheel(100, 400);
-    expect(onZoomedOutPastWidest).not.toHaveBeenCalled();
-    wheel(100, 400);
-    expect(onZoomedOutPastWidest).toHaveBeenCalledTimes(1);
-    map.dispose();
-  });
-
-  it("stops at the widest on a pinch that started zoomed in", () => {
-    const { map, wheel, pointer, onZoomedOutPastWidest } = mount();
-    map.show();
-    wheel(-100, LEAVE_QUIET_MS);
-    pointer("pointerdown", 1, 100);
-    pointer("pointerdown", 2, 300);
-    for (let x = 295; x >= 110; x -= 5) pointer("pointermove", 2, x);
-    expect(onZoomedOutPastWidest).not.toHaveBeenCalled();
-    map.dispose();
-  });
-
-  it("leaves on a real pinch in, once, but not on two fingers wobbling", () => {
-    const { map, pointer, onZoomedOutPastWidest } = mount();
-    map.show();
-    pointer("pointerdown", 1, 100);
-    pointer("pointerdown", 2, 300);
-    for (const x of [299, 300, 298, 300, 299]) pointer("pointermove", 2, x);
-    expect(onZoomedOutPastWidest).not.toHaveBeenCalled();
-    for (const x of [280, 282, 250, 252, 230, 200, 180]) pointer("pointermove", 2, x);
-    expect(onZoomedOutPastWidest).toHaveBeenCalledTimes(1);
-    map.dispose();
+  it("puts each Planet where the Court map put it", () => {
+    const host = document.createElement("div");
+    host.innerHTML = sectorMapLayerHtml({ rows: [], selectedKey: "", canFund: false, fundProminent: false, court: true, planets, view: FIT_VIEW });
+    const point = strategicPosition("platinus");
+    const place = projectToBox(FIT_VIEW, point.x, point.y);
+    const style = host.querySelector<HTMLElement>('[data-sector-map-planet="platinus"]')!.getAttribute("style");
+    expect(style).toBe(`left:${place.left}%;top:${place.top}%`);
   });
 });
 
