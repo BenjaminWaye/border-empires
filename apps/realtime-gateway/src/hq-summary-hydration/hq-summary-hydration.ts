@@ -181,3 +181,24 @@ export const hydrateSeasonArchiveDisplayNames = async (
     };
   });
 };
+
+// /admin/players (and the admin AI/world/tile views built on it): the sim only
+// knows a human's account id, so without this every human row in the admin
+// Players tab showed its raw account id as its name. Only human rows are looked
+// up (AI rows already carry their house name), and names are cosmetic: a failed
+// lookup keeps the sim's rows rather than failing the admin endpoints.
+export const hydrateAdminPlayerRowDisplayNames = async <T extends { id: string; name: string; isAi: boolean }>(
+  rows: T[],
+  profileStore: GatewayPlayerProfileStore,
+  onLookupError: (error: unknown) => void = () => {}
+): Promise<T[]> => {
+  const humanIds = rows.filter((row) => !row.isAi).map((row) => row.id);
+  if (humanIds.length === 0) return rows;
+  try {
+    const lookup = await buildNameLookup(humanIds, profileStore);
+    return lookup.size === 0 ? rows : rows.map((row) => (row.isAi ? row : overrideEntryName(row, lookup)));
+  } catch (error) {
+    onLookupError(error);
+    return rows;
+  }
+};
