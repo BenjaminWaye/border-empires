@@ -24,7 +24,7 @@ import { fortPerimeterCollapses } from "../client-fort-perimeter/client-fort-per
 // Which structure record a fortification overlay kind is built from; undefined for
 // kinds that have no construction rendering yet (siege camps).
 const constructionFieldFor = (kind: FortificationOverlayKind): "fort" | "economicStructure" | undefined =>
-  kind === "RELAY_BEACON" ? "economicStructure" : kind === "SIEGE_BATTERY" ? undefined : "fort";
+  kind === "RELAY_BEACON" ? "economicStructure" : ["SIEGE_BATTERY", "SIEGE_TOWER", "DREAD_TOWER"].includes(kind) ? undefined : "fort";
 
 // Split out of client-runtime-loop.ts (already over the repo's 500-line
 // file-growth cap): the 2D-canvas draw for a fortification overlay tile.

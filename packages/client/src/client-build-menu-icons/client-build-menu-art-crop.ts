@@ -1,3 +1,4 @@
+import { siegeMenuCrops } from "../client-siege-models/installation-menu-art.js";
 import { infrastructureMenuCrops } from "../client-infrastructure/infrastructure-art.js";
 import { NETWORK_ICON_CROPS } from "../client-resource-networks/network-icon-crops.js";
 import { monumentMenuCrops } from "../client-monuments/monument-art.js";
@@ -16,6 +17,7 @@ export const BUILD_MENU_ART_CROP: Readonly<Record<string, ArtCropBox>> = {
   ...NETWORK_ICON_CROPS,
   ...monumentMenuCrops(),
   ...infrastructureMenuCrops(),
+  ...siegeMenuCrops(),
   "/icons/simple/afc.svg": [0.094, 0.015, 0.813, 0.923],
   "/overlays/high-yield-aether-condenser-overlay.svg": [0.078, 0.289, 0.789, 0.5],
   "/overlays/high-yield-titanium-works-overlay.svg": [0.078, 0.23, 0.789, 0.594],
@@ -48,7 +50,6 @@ export const BUILD_MENU_ART_CROP: Readonly<Record<string, ArtCropBox>> = {
   "/overlays/resonance-grid-overlay.svg": [0.125, 0.223, 0.637, 0.582],
   "/overlays/reserve-lattice-overlay.svg": [0.109, 0.484, 0.758, 0.367],
   "/overlays/registry-vault-overlay.svg": [0.141, 0.484, 0.609, 0.375],
-  "/overlays/siege-battery-overlay.svg": [0.184, 0.359, 0.633, 0.625],
   "/overlays/sky-marking-array-overlay.svg": [0.156, 0.102, 0.699, 0.742],
   "/overlays/sovereign-seal-overlay.svg": [0.172, 0.359, 0.547, 0.469],
   "/overlays/titanium-weapons-factory-overlay.svg": [0.141, 0.434, 0.641, 0.316],
