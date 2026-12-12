@@ -1,14 +1,16 @@
-import { AdditiveBlending, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, type Object3D } from "three";
+import { CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, type Object3D } from "three";
 import { createFxParticleSim, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
 import { BOMBARD_SCRIPT_MAX_SEC, DEFAULT_BOMBARD_PALETTE, hexToRgb, scriptBombardTile, type BombardPalette, type FxRandom } from "../client-fx-physics/fx-bombard-recipes.js";
 import { capacityFor, createFxParticleMeshes3D, createFxParticleShared3D, type FxParticleMeshes3D } from "../client-map-3d-fx-particles/fx-particle-meshes-3d.js";
+import { createFxGlowMark3D, type FxGlowMark3D } from "../client-map-3d-fx-particles/fx-glow-mark-3d.js";
 
 // True-3D bombard impacts. Each strike is scripted into a small particle
 // simulation (client-fx-physics/fx-bombard-recipes.ts): shells streak in,
 // hits detonate into a fireball, sparks and tumbling rock debris that
 // bounces on the ground, then a smoke column; misses throw up dirt and dust.
 // On top of the particles each hit tile keeps a shockwave ring and flash at
-// the moment its shell lands, and leaves a scorch mark that fades out.
+// the moment its shell lands, and leaves a scorch mark that fades out. Ring
+// and flash glow over a darker underlay so their hue reads on bright ground.
 
 /** Hard cap on how long a strike can stay on screen, in ms. */
 export const BOMBARD_FX_DURATION_MS = Math.ceil(BOMBARD_SCRIPT_MAX_SEC * 1000) + 200;
@@ -24,8 +26,8 @@ export type BombardTileOutcome = { dx: number; dy: number; outcome: "hit" | "mis
 
 type ImpactMarks = {
   readonly impactMs: number;
-  readonly ring: Mesh;
-  readonly flash: Mesh;
+  readonly ring: FxGlowMark3D;
+  readonly flash: FxGlowMark3D;
   readonly scorch: Mesh;
 };
 
@@ -89,14 +91,18 @@ export const createBombardFxLayer = (scene: Object3D, hitColors: BombardFxHitCol
 
   const entries: BombardEntry[] = [];
 
-  const makeMaterial = (color: string, additive: boolean): MeshBasicMaterial =>
-    new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity: 0, blending: additive ? AdditiveBlending : NormalBlending, depthWrite: false });
+  const makeScorchMaterial = (): MeshBasicMaterial =>
+    new MeshBasicMaterial({ toneMapped: false, color: "#1a1410", transparent: true, opacity: 0, blending: NormalBlending, depthWrite: false });
+  const ringRgb = hexToRgb(hitColors.ring);
+  const flashRgb = hexToRgb(hitColors.flash);
 
   const disposeEntry = (entry: BombardEntry): void => {
     group.remove(entry.group);
     entry.meshes.dispose();
     for (const impact of entry.impacts) {
-      for (const mesh of [impact.ring, impact.flash, impact.scorch]) (mesh.material as MeshBasicMaterial).dispose();
+      (impact.scorch.material as MeshBasicMaterial).dispose();
+      impact.ring.dispose();
+      impact.flash.dispose();
     }
   };
 
@@ -116,15 +122,15 @@ export const createBombardFxLayer = (scene: Object3D, hitColors: BombardFxHitCol
       const script = scriptBombardTile(sim, random, target.dx, target.dy, target.outcome, palette, { scale });
       if (target.outcome !== "hit") continue;
 
-      const scorch = new Mesh(scorchGeometry, makeMaterial("#1a1410", false));
+      const scorch = new Mesh(scorchGeometry, makeScorchMaterial());
       scorch.rotation.x = -Math.PI / 2;
       scorch.position.y = 0.003;
-      const ring = new Mesh(ringGeometry, makeMaterial(hitColors.ring, true));
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.006;
-      const flash = new Mesh(flashGeometry, makeMaterial(hitColors.flash, true));
-      flash.position.y = 0.02;
-      tileGroup.add(scorch, ring, flash);
+      const ring = createFxGlowMark3D(ringGeometry, ringRgb);
+      ring.mesh.rotation.x = -Math.PI / 2;
+      ring.mesh.position.y = 0.006;
+      const flash = createFxGlowMark3D(flashGeometry, flashRgb, "y");
+      flash.mesh.position.y = 0.02;
+      tileGroup.add(scorch, ring.mesh, flash.mesh);
       impacts.push({ impactMs: script.impactDelaySec * 1000, ring, flash, scorch });
     }
 
@@ -138,19 +144,19 @@ export const createBombardFxLayer = (scene: Object3D, hitColors: BombardFxHitCol
   const updateImpact = (impact: ImpactMarks, age: number): void => {
     const sinceImpact = age - impact.impactMs;
     if (sinceImpact < 0) {
-      setOpacity(impact.ring, 0);
-      setOpacity(impact.flash, 0);
+      impact.ring.setOpacity(0);
+      impact.flash.setOpacity(0);
       setOpacity(impact.scorch, 0);
       return;
     }
     const flashT = clamp01(sinceImpact / FLASH_MS);
-    setOpacity(impact.flash, 0.95 * (1 - flashT));
-    impact.flash.scale.setScalar(0.8 + flashT * 0.9);
+    impact.flash.setOpacity(0.95 * (1 - flashT));
+    impact.flash.mesh.scale.setScalar(0.8 + flashT * 0.9);
 
     const ringT = clamp01(sinceImpact / RING_MS);
     const ringScale = 1 + easeOut(ringT) * 2.4;
-    impact.ring.scale.setScalar(ringScale);
-    setOpacity(impact.ring, 0.85 * (1 - ringT) * (1 - ringT));
+    impact.ring.mesh.scale.setScalar(ringScale);
+    impact.ring.setOpacity(0.85 * (1 - ringT) * (1 - ringT));
 
     const scorchIn = clamp01(sinceImpact / 120);
     const scorchOut = clamp01((sinceImpact - SCORCH_HOLD_MS) / (BOMBARD_FX_DURATION_MS - impact.impactMs - SCORCH_HOLD_MS));

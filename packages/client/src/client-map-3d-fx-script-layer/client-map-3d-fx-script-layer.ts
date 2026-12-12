@@ -1,11 +1,12 @@
-import { AdditiveBlending, CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, RingGeometry, SRGBColorSpace, type Object3D } from "three";
+import { CircleGeometry, Group, RingGeometry, type Object3D } from "three";
 import { createFxParticleSim, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
 import { fxDensityFor, fxMarkFrame, fxScriptDurationSec, prefersReducedFxMotion, type FxGroundMark, type FxRandom, type FxScript } from "../client-fx-physics/fx-script.js";
 import { capacityFor, createFxParticleMeshes3D, createFxParticleShared3D, type FxParticleMeshes3D } from "../client-map-3d-fx-particles/fx-particle-meshes-3d.js";
+import { createFxGlowMark3D, type FxGlowMark3D } from "../client-map-3d-fx-particles/fx-glow-mark-3d.js";
 
 // Plays fx scripts (client-fx-physics/fx-script.ts) on the true-3D map: the
 // particle sim as instanced meshes, ground marks as flat additive rings and
-// flash discs. One layer can play any script, so crystal and monument
+// flash discs over a darker underlay that keeps their hue on bright ground. One layer can play any script, so crystal and monument
 // effects share it instead of each owning bespoke meshes. Created under the
 // anchored fx root (client-map-3d-anchored-fx-layers.ts) like every one-shot
 // effect: each spawn is one direct child placed once at its tile.
@@ -17,8 +18,7 @@ const END_PADDING_MS = 100;
 
 type MarkMesh = {
   readonly mark: FxGroundMark;
-  readonly mesh: Mesh;
-  readonly material: MeshBasicMaterial;
+  readonly glow: FxGlowMark3D;
   /** Set when the mark needs its own ring geometry (a custom band width); disposed with the entry. */
   readonly ownGeometry: RingGeometry | undefined;
 };
@@ -61,13 +61,12 @@ export const createFxScriptLayer = (scene: Object3D, name: string, options: FxSc
   const discGeometry = new CircleGeometry(1, 32);
   const particles = createFxParticleShared3D();
   const entries: Entry[] = [];
-  const color = new Color();
 
   const disposeEntry = (entry: Entry): void => {
     group.remove(entry.group);
     entry.meshes.dispose();
     for (const mark of entry.marks) {
-      mark.material.dispose();
+      mark.glow.dispose();
       mark.ownGeometry?.dispose();
     }
   };
@@ -80,19 +79,18 @@ export const createFxScriptLayer = (scene: Object3D, name: string, options: FxSc
     const output = script(sim, random, fxDensityFor(entries.length, reducedMotion));
 
     const marks: MarkMesh[] = output.marks.map((mark, index) => {
-      color.setRGB(mark.color[0], mark.color[1], mark.color[2], SRGBColorSpace);
-      const material = new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
       // A ring with its own band width gets its own geometry (finer, for wide rings).
       const ownGeometry = mark.kind === "ring" && mark.width !== undefined && mark.radius > 0
         ? new RingGeometry(Math.max(0, 1 - mark.width / mark.radius), 1, 128)
         : undefined;
-      const mesh = new Mesh(ownGeometry ?? (mark.kind === "ring" ? ringGeometry : discGeometry), material);
+      const glow = createFxGlowMark3D(ownGeometry ?? (mark.kind === "ring" ? ringGeometry : discGeometry), mark.color);
+      const mesh = glow.mesh;
       mesh.rotation.x = -Math.PI / 2;
       // Stagger heights a hair so overlapping marks don't z-fight.
       mesh.position.set(mark.x, 0.004 + index * 0.0005, mark.z);
       mesh.visible = false;
       entryGroup.add(mesh);
-      return { mark, mesh, material, ownGeometry };
+      return { mark, glow, ownGeometry };
     });
 
     const meshes = createFxParticleMeshes3D(particles, capacityFor(sim));
@@ -117,12 +115,13 @@ export const createFxScriptLayer = (scene: Object3D, name: string, options: FxSc
       }
       entry.meshes.sync(entry.sim);
       const ageSec = (nowMs - entry.startedAt) / 1000;
-      for (const { mark, mesh, material } of entry.marks) {
+      for (const { mark, glow } of entry.marks) {
+        const mesh = glow.mesh;
         const frame = fxMarkFrame(mark, ageSec);
         mesh.visible = Boolean(frame);
         if (!frame) continue;
         mesh.scale.setScalar(Math.max(1e-3, frame.radius));
-        material.opacity = frame.opacity;
+        glow.setOpacity(frame.opacity);
       }
     }
   };

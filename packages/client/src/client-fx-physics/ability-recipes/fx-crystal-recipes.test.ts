@@ -24,7 +24,7 @@ describe("crystal ability recipes", () => {
       return sim.particles().filter((p) => p.kind === "debris" && p.collides && p.size0 >= 0.08).map((p) => p.color.join(","));
     };
     expect(colours("GEMS")).toContain(fxHex("#71e9ff").join(","));
-    expect(colours("FARM")).toContain(fxHex("#74f28a").join(","));
+    expect(colours("FARM")).toContain(fxHex("#e2f04e").join(","));
     expect(colours("FARM")).not.toContain(fxHex("#71e9ff").join(","));
   });
 

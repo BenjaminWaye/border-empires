@@ -13,14 +13,25 @@ import { emitAlongPath } from "./fx-siphon.js";
 //   3. recast: fragments in the new resource's colours rain down, bounce and
 //      settle, with glittering sparks and a low mist of the new matter.
 //
-// Colours follow the bespoke layer in client-map-3d-retort-recast-fx.
+// Colours follow the bespoke layer in client-map-3d-retort-recast-fx. FARM
+// is a golden yellow-green rather than leaf green, with more dark olive
+// pieces among the fragments, so the new matter reads against grass.
 
 export type RetortTargetResource = "FARM" | "UMBRITE" | "TITANIUM" | "GEMS";
 
-type RetortPalette = { readonly primary: Rgb; readonly secondary: Rgb; readonly dark: Rgb };
+type RetortPalette = {
+  readonly primary: Rgb;
+  readonly secondary: Rgb;
+  readonly dark: Rgb;
+  /** Share of recast fragments in the primary colour, and in the dark contrast shade (the rest are secondary). */
+  readonly primaryShare?: number;
+  readonly darkShare?: number;
+  /** Colour the settling mist fades to; defaults to `dark`. */
+  readonly mistEnd?: Rgb;
+};
 
 const PALETTE: Readonly<Record<RetortTargetResource, RetortPalette>> = {
-  FARM: { primary: fxHex("#74f28a"), secondary: fxHex("#f5d76a"), dark: fxHex("#2f6a3a") },
+  FARM: { primary: fxHex("#e2f04e"), secondary: fxHex("#ffc53a"), dark: fxHex("#4a3f12"), primaryShare: 0.45, darkShare: 0.25, mistEnd: fxHex("#a88a24") },
   UMBRITE: { primary: fxHex("#d2a45f"), secondary: fxHex("#78e0a0"), dark: fxHex("#4a3520") },
   TITANIUM: { primary: fxHex("#c7d2dc"), secondary: fxHex("#6f89a2"), dark: fxHex("#3a4552") },
   GEMS: { primary: fxHex("#71e9ff"), secondary: fxHex("#cc8cff"), dark: fxHex("#2a4a6a") }
@@ -165,6 +176,8 @@ const emitRecast = (sim: FxParticleSim, rand: FxRandom, palette: RetortPalette, 
     const theta = fxBetween(rand, 0, Math.PI * 2);
     const radius = fxBetween(rand, 0.5, 1.6);
     const pick = rand();
+    const primaryCut = palette.primaryShare ?? 0.55;
+    const secondaryCut = 1 - (palette.darkShare ?? 0.1);
     sim.emit({
       kind: "debris",
       x: Math.cos(theta) * radius * 0.4,
@@ -181,7 +194,7 @@ const emitRecast = (sim: FxParticleSim, rand: FxRandom, palette: RetortPalette, 
       restitution: fxBetween(rand, 0.3, 0.5),
       friction: 0.35,
       spin: fxBetween(rand, -14, 14),
-      color: pick < 0.55 ? palette.primary : pick < 0.9 ? palette.secondary : fxMix(palette.dark, palette.primary, 0.35),
+      color: pick < primaryCut ? palette.primary : pick < secondaryCut ? palette.secondary : fxMix(palette.dark, palette.primary, 0.35),
       collides: true
     });
   }
@@ -222,7 +235,7 @@ const emitRecast = (sim: FxParticleSim, rand: FxRandom, palette: RetortPalette, 
       grow: 2.6,
       drag: 1.4,
       color: fxMix(palette.primary, WHITE, 0.25),
-      colorEnd: palette.dark,
+      colorEnd: palette.mistEnd ?? palette.dark,
       alpha: 0.45
     });
   }

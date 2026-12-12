@@ -1,5 +1,5 @@
 import { createFxParticleSim, isVisible, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
-import { drawFxParticle2D, fxRgba as rgba } from "../client-map-render-2d-fx-scripts/fx-particle-canvas.js";
+import { drawFxGlowDisc2D, drawFxGlowRing2D, drawFxParticle2D } from "../client-map-render-2d-fx-scripts/fx-particle-canvas.js";
 import { BOMBARD_SCRIPT_MAX_SEC, DEFAULT_BOMBARD_PALETTE, scriptBombardTile, type BombardPalette, type FxRandom } from "../client-fx-physics/fx-bombard-recipes.js";
 
 // 2D canvas twin of client-map-3d-bombard-fx.ts. The same particle physics and
@@ -76,25 +76,13 @@ const drawImpact = (ctx: CanvasRenderingContext2D, impact: Impact2D, age: number
   ctx.beginPath();
   ctx.arc(x, y, size * 0.42, 0, Math.PI * 2);
   ctx.fill();
-  const [hr, hg, hb] = impact.palette.hot;
-  const [fr, fg, fb] = impact.palette.flash;
   const ringT = clamp01(since / RING_MS);
   if (ringT < 1) {
-    ctx.strokeStyle = rgba(hr, hg, hb, 0.85 * (1 - ringT) * (1 - ringT));
-    ctx.lineWidth = Math.max(1, size * 0.08);
-    ctx.beginPath();
-    ctx.arc(x, y, size * 0.34 * (1 + (1 - (1 - ringT) * (1 - ringT)) * 2.4), 0, Math.PI * 2);
-    ctx.stroke();
+    const ringRadius = size * 0.34 * (1 + (1 - (1 - ringT) * (1 - ringT)) * 2.4);
+    drawFxGlowRing2D(ctx, x, y, ringRadius, Math.max(1, size * 0.08), impact.palette.hot, 0.85 * (1 - ringT) * (1 - ringT));
   }
   const flashT = clamp01(since / FLASH_MS);
-  if (flashT < 1) {
-    ctx.globalCompositeOperation = "lighter";
-    ctx.fillStyle = rgba(fr, fg, fb, 0.9 * (1 - flashT));
-    ctx.beginPath();
-    ctx.arc(x, y, size * 0.42 * (0.8 + flashT * 0.9), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalCompositeOperation = "source-over";
-  }
+  if (flashT < 1) drawFxGlowDisc2D(ctx, x, y, size * 0.42 * (0.8 + flashT * 0.9), impact.palette.flash, 0.9 * (1 - flashT));
 };
 
 export const createBombardFx2D = (options: BombardFx2DOptions = {}): BombardFx2D => {

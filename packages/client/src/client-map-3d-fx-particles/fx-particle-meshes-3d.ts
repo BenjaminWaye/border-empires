@@ -19,7 +19,10 @@ import { createFxBillboardMaterial } from "./fx-billboard-material.js";
 // Draws one effect instance's particle sim (client-fx-physics/) in the
 // true-3D map: lit, tumbling rock chunks for debris, additive glowing
 // billboards for fire and sparks, and alpha-blended billboards for smoke.
-// One InstancedMesh per family, so a whole explosion costs three draw calls.
+// One InstancedMesh per family. The glow mesh draws its instances twice
+// (geometry groups): a darker normal-blended underlay, then the additive glow,
+// so hues stay readable on bright ground (fx-billboard-material.ts). A whole
+// explosion costs four draw calls.
 //
 // Materials and the debris geometry are shared across every instance of a
 // layer (FxParticleShared3D); each instance owns only its meshes and the
@@ -29,6 +32,7 @@ export type FxParticleShared3D = {
   readonly debrisGeometry: DodecahedronGeometry;
   readonly debrisMaterial: MeshStandardMaterial;
   readonly glowMaterial: ShaderMaterial;
+  readonly glowUnderlayMaterial: ShaderMaterial;
   readonly smokeMaterial: ShaderMaterial;
   readonly dispose: () => void;
 };
@@ -37,16 +41,19 @@ export const createFxParticleShared3D = (): FxParticleShared3D => {
   const debrisGeometry = new DodecahedronGeometry(1, 0);
   const debrisMaterial = new MeshStandardMaterial({ roughness: 0.92, metalness: 0, flatShading: true });
   const glowMaterial = createFxBillboardMaterial("additive");
+  const glowUnderlayMaterial = createFxBillboardMaterial("underlay");
   const smokeMaterial = createFxBillboardMaterial("normal");
   return {
     debrisGeometry,
     debrisMaterial,
     glowMaterial,
+    glowUnderlayMaterial,
     smokeMaterial,
     dispose: () => {
       debrisGeometry.dispose();
       debrisMaterial.dispose();
       glowMaterial.dispose();
+      glowUnderlayMaterial.dispose();
       smokeMaterial.dispose();
     }
   };
@@ -76,8 +83,13 @@ const WHITE = new Color(1, 1, 1);
 
 type BillboardMesh = { readonly mesh: InstancedMesh; readonly alpha: InstancedBufferAttribute };
 
-const createBillboardMesh = (material: ShaderMaterial, capacity: number, renderOrder: number): BillboardMesh => {
+/** Several materials draw every instance once each, in order (one geometry group per material). */
+const createBillboardMesh = (material: ShaderMaterial | ShaderMaterial[], capacity: number, renderOrder: number): BillboardMesh => {
   const geometry = new PlaneGeometry(1, 1);
+  if (Array.isArray(material)) {
+    const indexCount = geometry.index?.count ?? 6;
+    material.forEach((_, index) => geometry.addGroup(0, indexCount, index));
+  }
   const alpha = new InstancedBufferAttribute(new Float32Array(Math.max(1, capacity)), 1);
   alpha.setUsage(DynamicDrawUsage);
   geometry.setAttribute("aAlpha", alpha);
@@ -99,7 +111,7 @@ export const createFxParticleMeshes3D = (shared: FxParticleShared3D, capacity: F
   debris.setColorAt(0, WHITE);
   debris.count = 0;
   const smoke = createBillboardMesh(shared.smokeMaterial, capacity.smoke, 1);
-  const glow = createBillboardMesh(shared.glowMaterial, capacity.glow, 2);
+  const glow = createBillboardMesh([shared.glowUnderlayMaterial, shared.glowMaterial], capacity.glow, 2);
   group.add(debris, smoke.mesh, glow.mesh);
 
   const matrix = new Matrix4();
