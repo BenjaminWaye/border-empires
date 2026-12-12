@@ -123,3 +123,18 @@ export const BLIND_EYE_HELP =
   "If your Domain Weight stays at least 1.5 times second place for a Cycle, the Court turns a blind eye to you: your weakest Sector loses 4 Stability each Cycle, the Court's protection stops covering you, and rivals can declare grievances against you for free, earning double Renown. Lending a Fighter to the Court for 7 days wins its Favor back.";
 export const WARDEN_HELP =
   "Wardens are ancient machines that attack Planets. They are worst when the galaxy is young: the same few attacks are shared between every Planet, so each new Planet eases everyone's share.";
+
+// Live preview under the Court wager slider. Domain Weight gains are fractional (wager / 5).
+// Court Strength is floor(galaxy total committed / 5), so a wager lowers it by floor(wager / 5)
+// or one more depending on the galaxy's remainder, and never below 0 (galaxy-court.ts).
+export type CourtWagerPreview = { text: string; valid: boolean };
+export const courtWagerPreview = (raw: number, influence: number, minWager: number, courtCurrent: number): CourtWagerPreview => {
+  const wager = Math.floor(raw);
+  if (!Number.isFinite(wager) || wager < minWager) return { text: `Wager at least ${minWager} Influence.`, valid: false };
+  if (wager > influence) return { text: `You only have ${influence} Influence.`, valid: false };
+  const gain = Math.round((wager / 5) * 10) / 10;
+  const low = Math.floor(wager / 5);
+  if (low >= courtCurrent) return { text: `Domain Weight +${gain} · the Court falls`, valid: true };
+  const high = Math.min(courtCurrent, wager % 5 === 0 ? low : low + 1);
+  return { text: `Domain Weight +${gain} · Court Strength −${low}${high > low ? ` or −${high}` : ""}`, valid: true };
+};
