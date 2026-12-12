@@ -10,7 +10,8 @@ import { counterOfferScreenInput } from "../client-alliance/client-alliance-coun
 import { diplomacyTradeDepsFor, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { battleClick, battleEscape, renderBattle } from "./client-hud-v2-battle-runtime.js";
 import { chronicleTabClick, loadChronicleTab, renderChronicle } from "./client-hud-v2-chronicle-runtime.js";
-import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, chronicleRowLabel, isShowingChronicleRow, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
+import { chronicleViewerClick, syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
+import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, chronicleRowShowClick, isShowingChronicleRow } from "./client-hud-v2-chronicle-show.js";
 import {
   clearScreen,
   focusCamera,
@@ -443,27 +444,23 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     return true;
   }
   if (screen.id === "towns" && townsClick(deps, target, () => closeScreen(deps, { toMap: true }))) return true;
-  if (chronicleTabClick(deps, target)) return true;
+  const chronicle = { press: (stop: HTMLElement) => { screenClick(deps, stop); }, back: () => backToChronicle(deps.state), close: () => closeScreen(deps) };
+  if (screen.id === "chronicle" && chronicleViewerClick(target, chronicle)) {
+    deps.requestViewRefresh();
+    return true;
+  }
+  if (chronicleTabClick(deps, target)) {
+    syncChronicleViewer();
+    return true;
+  }
   const filter = target.closest<HTMLElement>("[data-v2-chronicle-filter]");
   if (filter) {
     screen.chronicleRival = filter.dataset.v2ChronicleFilter ?? "";
     renderScreen(deps);
     return true;
   }
-  if (target.closest("[data-v2-chronicle-back]")) {
-    backToChronicle(deps.state);
-    deps.requestViewRefresh();
-    return true;
-  }
-  const show = target.closest<HTMLElement>("[data-v2-chronicle-show]");
-  if (show) {
-    const x = Number(show.dataset.x);
-    const y = Number(show.dataset.y);
-    screen.chronicleSelectedId = show.dataset.v2ChronicleShow;
-    // Where it happened, not the tile's orders: tapping the ringed tile still opens those (client-hud-v2-chronicle-show.ts).
-    if (Number.isFinite(x) && Number.isFinite(y)) showChronicleOnMap(deps, [{ x, y }], chronicleRowLabel(show));
-    renderScreen(deps);
-    deps.renderHud();
+  if (chronicleRowShowClick(deps, target, () => renderScreen(deps))) {
+    syncChronicleViewer();
     return true;
   }
   if (screen.id === "town") return townClick(deps, target, closeScreen);

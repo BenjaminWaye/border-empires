@@ -7,7 +7,8 @@
 // tile takes, not the event, and where the tile was not loaded (fog), nothing visible happened at all.
 import type { ScoutFindingTile } from "@border-empires/shared";
 import { showScoutFindingHighlight } from "../client-scout-drone/client-scout-finding-highlight.js";
-import { focusCamera, type HudV2Deps } from "./client-hud-v2-context.js";
+import { focusCamera, screen, type HudV2Deps } from "./client-hud-v2-context.js";
+import { CHRONICLE_VIEWER_BAR_HTML, forgetChronicleStop } from "./client-hud-v2-chronicle-viewer.js";
 
 /** Body class while a row is being shown. Its hud-v2-screen- prefix clears it when the screen changes. */
 export const CHRONICLE_SHOWING_CLASS = "hud-v2-screen-chronicle-showing";
@@ -15,10 +16,8 @@ export const CHRONICLE_SHOWING_CLASS = "hud-v2-screen-chronicle-showing";
 /** On a phone the ring stays while the player looks (the bar is up); going back or closing the Chronicle clears it. */
 export const CHRONICLE_SHOW_RING_MS = 10 * 60_000;
 
-/** The bar standing in for the phone Chronicle while a row is shown. Part of the Chronicle's screen skeleton. */
-export const CHRONICLE_SHOWING_BAR_HTML =
-  `<div class="v2c-showing" id="v2c-showing" role="status"><span class="v2c-showing-what"></span>` +
-  `<button type="button" class="v2c-showing-back" data-v2-chronicle-back>◂ Chronicle</button></div>`;
+/** The bar standing in for the phone Chronicle while a row is shown, with its arrows (client-hud-v2-chronicle-viewer.ts). */
+export const CHRONICLE_SHOWING_BAR_HTML = CHRONICLE_VIEWER_BAR_HTML;
 
 /** The event's own words from its row (a timeline or an Ahead row), for the bar. */
 export const chronicleRowLabel = (from: Element): string => {
@@ -62,7 +61,25 @@ export const isShowingChronicleRow = (doc: Document = document): boolean => doc.
 /** Back to the list: the Chronicle returns where it was scrolled, and the ring goes. True when a row was being shown. */
 export const backToChronicle = (state: Pick<HudV2Deps["state"], "scoutFindingHighlight">, doc: Document = document): boolean => {
   if (!doc.body.classList.contains(CHRONICLE_SHOWING_CLASS)) return false;
+  forgetChronicleStop();
   doc.body.classList.remove(CHRONICLE_SHOWING_CLASS);
   state.scoutFindingHighlight = undefined;
+  return true;
+};
+
+/** Show on a timeline row: the place, not the tile's orders (tapping the ringed tile still opens those). True when handled. */
+export const chronicleRowShowClick = (
+  deps: Pick<HudV2Deps, "state" | "wrapX" | "wrapY" | "requestViewRefresh" | "renderHud">,
+  target: Element,
+  rerender: () => void
+): boolean => {
+  const show = target.closest<HTMLElement>("[data-v2-chronicle-show]");
+  if (!show) return false;
+  const x = Number(show.dataset.x);
+  const y = Number(show.dataset.y);
+  screen.chronicleSelectedId = show.dataset.v2ChronicleShow;
+  if (Number.isFinite(x) && Number.isFinite(y)) showChronicleOnMap(deps, [{ x, y }], chronicleRowLabel(show));
+  rerender();
+  deps.renderHud();
   return true;
 };

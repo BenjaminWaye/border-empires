@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { CHRONICLE_VIEWER_ENTRY } from "./client-changelog-chronicle-viewer.js";
 import { APP_UPDATE_ALERT_ENTRY } from "./client-changelog-app-update-alert.js";
 import { FORT_PERIMETER_COLLAPSE_ENTRY } from "./client-changelog-fort-perimeter-collapse.js";
 import { MILITARY_BUILDUP_HEADLINE_ENTRY } from "./client-changelog-military-buildup-headline.js";
@@ -71,5 +72,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...APP_UPDATE_ALERT_ENTRY, createdAt: 1797067544663 },
   { ...REFINERY_SHEET_CLOSE_ENTRY, createdAt: 1797068337198 },
   { ...FORT_PERIMETER_COLLAPSE_ENTRY, createdAt: 1797068002024 },
-  { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 }
+  { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 },
+  { ...CHRONICLE_VIEWER_ENTRY, createdAt: 1797078098884 }
 ];
