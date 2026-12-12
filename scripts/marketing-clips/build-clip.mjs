@@ -8,7 +8,8 @@
 //      the push-in that names it (a day with no front timelapse opens on the
 //      wide frames instead),
 //   2. for each other place the update names, most changed first, a push-in
-//      captioned with its headline, then that place's own timelapse,
+//      captioned with its headline, then that place's own timelapse, at
+//      double speed when no town, building or resource there changed hands,
 //   3. the update's stories with no place to film, on one card,
 //   4. a closing card with the Sector's top 5 and where to play.
 //
@@ -147,7 +148,8 @@ const main = async () => {
         const { frames } = segment.front;
         const span = spanLabel(frames[0].at, frames.at(-1).at);
         const card = await renderCard(timelapseCard(segment.opener ? { label: title, headline: span } : { label: segment.shot.event.headline, headline: `${span} here` }), `card-${name}`);
-        encode(name, timelapseEntries(frames, options.frontSeconds), card, { blend: true });
+        // Nothing valuable changed hands there: the same day in half the time.
+        encode(name, timelapseEntries(frames, segment.quiet ? options.frontSeconds / 2 : options.frontSeconds), card, { blend: true });
       } else if (backdrop) {
         const card = await renderCard(headlinesCard({ label: "Also today", stories: segment.stories }), `card-${name}`);
         encode(name, [{ file: backdrop, seconds: options.headlinesSeconds }], card);
@@ -177,7 +179,7 @@ const main = async () => {
   const reveals = new Set(wide.map((frame) => frame.reveal));
   console.log(`clip: ${clip}`);
   console.log(`caption: ${join(options.day, "caption.txt")}`);
-  console.log(`${wide.length} wide frames, ${shots.length} story shots, ${plan.filter((entry) => entry.type === "front").length} front timelapses${plan[0]?.opener ? `, opening on ${plan[0].front.id} (change ${change.get(plan[0].front.id).toFixed(1)})` : ""}${story ? "" : " (the day was never closed: no story)"}${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
+  console.log(`${wide.length} wide frames, ${shots.length} story shots, ${plan.filter((entry) => entry.type === "front").length} front timelapses (${plan.filter((entry) => entry.quiet).length} at double speed)${plan[0]?.opener ? `, opening on ${plan[0].front.id} (change ${change.get(plan[0].front.id).toFixed(1)})` : ""}${story ? "" : " (the day was never closed: no story)"}${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -137,6 +137,25 @@ export const frameChange = (first, last) => {
 };
 
 /**
+ * Whether a town, building or resource in a front's frame changed owner over
+ * its frames (`valuables` from the recorder): true or false, or undefined when
+ * fewer than two frames carry valuables (recorded before the client had the
+ * hook) and nothing can be said.
+ */
+export const valuablesChangedHands = (frames) => {
+  const recorded = frames.filter((frame) => Array.isArray(frame.valuables));
+  if (recorded.length < 2) return undefined;
+  for (let index = 1; index < recorded.length; index += 1) {
+    const before = new Map(recorded[index - 1].valuables.map((tile) => [`${tile.x},${tile.y}`, tile.ownerId ?? null]));
+    for (const tile of recorded[index].valuables) {
+      const key = `${tile.x},${tile.y}`;
+      if (before.has(key) && before.get(key) !== (tile.ownerId ?? null)) return true;
+    }
+  }
+  return false;
+};
+
+/**
  * The clip's story beats. Places are ordered by how much their front changed
  * (`change`, front id -> frameChange), so the clip opens on the most visible
  * fighting: that front's timelapse comes first, as the hook, then its push-in
@@ -149,8 +168,9 @@ export const storySegments = ({ stories = [], shots = [], fronts = [], change = 
     const front = shot.frontId === undefined ? undefined : fronts.find((entry) => entry.id === shot.frontId);
     return { shot, order, front: front && front.frames.length >= minFrontFrames ? front : undefined };
   });
+  const tookValuables = (place) => (place.front && valuablesChangedHands(place.front.frames) === true ? 1 : 0);
   const score = (place) => (place.front ? (change.get(place.front.id) ?? 0) : -1);
-  places.sort((a, b) => score(b) - score(a) || a.order - b.order);
+  places.sort((a, b) => tookValuables(b) - tookValuables(a) || score(b) - score(a) || a.order - b.order);
   const segments = [];
   for (const [index, { shot, front }] of places.entries()) {
     if (index === 0 && front) {
@@ -158,7 +178,7 @@ export const storySegments = ({ stories = [], shots = [], fronts = [], change = 
       continue;
     }
     segments.push({ type: "push", shot });
-    if (front) segments.push({ type: "front", shot, front });
+    if (front) segments.push({ type: "front", shot, front, quiet: valuablesChangedHands(front.frames) === false });
   }
   const filmedKeys = new Set(shots.map((shot) => shot.event.key));
   const unfilmed = stories.filter((story) => !filmedKeys.has(story.key)).slice(0, maxUnfilmed);

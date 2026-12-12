@@ -13,6 +13,8 @@
 // input and then released, so a capturer can still pan to find a framing.
 // Purely client-side and read-only — it never sends anything to the server.
 import { MAX_ZOOM, MIN_ZOOM } from "../client-constants.js";
+import type { Tile } from "../client-types.js";
+import { valuablesNear, type PhotoModeValuable } from "./client-photo-mode-valuables.js";
 
 export type PhotoModeParams = {
   readonly camX?: number;
@@ -152,6 +154,8 @@ export const exitPhotoMode = (): void => {
 export type PhotoModeConsoleApi = {
   enter: (options?: { x?: number; y?: number; zoom?: number }) => void;
   exit: () => void;
+  /** Towns, buildings and resources near a tile, for the clip recorder (client-photo-mode-valuables.ts). */
+  valuables: (options: { x: number; y: number; halfWidth: number; halfHeight: number }) => PhotoModeValuable[];
 };
 
 export type PhotoModeSettingsState = PhotoModeCameraState & {
@@ -224,7 +228,7 @@ export const bindPhotoModeSettingsControls = (hud: ParentNode, state: PhotoModeS
   });
 };
 
-export const startPhotoMode = (state: PhotoModeCameraState, search: string): void => {
+export const startPhotoMode = (state: PhotoModeCameraState & { readonly tiles: ReadonlyMap<string, Tile> }, search: string): void => {
   (window as unknown as { borderEmpiresPhoto?: PhotoModeConsoleApi }).borderEmpiresPhoto = {
     enter: (options = {}) => {
       const query = new URLSearchParams({ photo: "1" });
@@ -233,7 +237,8 @@ export const startPhotoMode = (state: PhotoModeCameraState, search: string): voi
       if (options.zoom !== undefined) query.set("photoZoom", String(options.zoom));
       enterPhotoMode(state, parsePhotoModeParams(query.toString()) ?? {});
     },
-    exit: exitPhotoMode
+    exit: exitPhotoMode,
+    valuables: ({ x, y, halfWidth, halfHeight }) => valuablesNear(state.tiles, { x, y }, { halfWidth, halfHeight })
   };
   const params = parsePhotoModeParams(search);
   if (params) enterPhotoMode(state, params);

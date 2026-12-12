@@ -34,8 +34,10 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
 2. **The other places, most changed first.** For each story with a tile, up
    to four: a push-in captioned with that story's headline and text, then,
    when the recorder filmed that place as a front all day, the place's own
-   timelapse ("24 hours of war here"). Places with no front timelapse
-   follow, in the update's order. A later story within 6 tiles of one
+   timelapse ("24 hours of war here"), at double speed when no town,
+   building or resource in its frame changed hands. Places with no front
+   timelapse follow, in the update's order. A front where one did change
+   hands ranks above every front where none did, so it can open the clip. A later story within 6 tiles of one
    already filmed is not filmed again. Raw hotspots and the biggest battle are
    filmed only on a quiet day when no story has a place. Which stories have a
    place (`apps/realtime-gateway/src/activity-api/daily-story-location.ts`):
@@ -54,6 +56,14 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
 
 How the places are filmed:
 
+- **What's at stake at a front.** With each front frame the recorder asks
+  the game client (`borderEmpiresPhoto.valuables`,
+  `packages/client/src/client-photo-mode/client-photo-mode-valuables.ts`)
+  for the towns, docks, resources and buildings in frame (about 17 by 30
+  tiles) and their owners, and saves them in `frames.jsonl`. A front is
+  quiet when none of them changed owner between two frames; a building that
+  appears is not a capture. Frames from a client without the hook (before
+  2026-12-12) save none, and their fronts play at normal speed.
 - **Fronts.** Every tick the recorder also takes one JPEG at zoom 32 of the
   eight busiest places in the feed (stories, hotspots, biggest battle),
   starting at most three new ones a tick; a place that drops out of the top
