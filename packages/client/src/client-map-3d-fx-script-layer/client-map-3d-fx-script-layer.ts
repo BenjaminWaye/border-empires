@@ -1,0 +1,131 @@
+import { AdditiveBlending, CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, RingGeometry, SRGBColorSpace, type Object3D } from "three";
+import { createFxParticleSim, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
+import { fxDensityFor, fxMarkFrame, fxScriptDurationSec, prefersReducedFxMotion, type FxGroundMark, type FxRandom, type FxScript } from "../client-fx-physics/fx-script.js";
+import { capacityFor, createFxParticleMeshes3D, createFxParticleShared3D, type FxParticleMeshes3D } from "../client-map-3d-fx-particles/fx-particle-meshes-3d.js";
+
+// Plays fx scripts (client-fx-physics/fx-script.ts) on the true-3D map: the
+// particle sim as instanced meshes, ground marks as flat additive rings and
+// flash discs. One layer can play any script, so crystal and monument
+// effects share it instead of each owning bespoke meshes. Created under the
+// anchored fx root (client-map-3d-anchored-fx-layers.ts) like every one-shot
+// effect: each spawn is one direct child placed once at its tile.
+
+const MAX_ENTRIES = 16;
+const PARTICLE_CAPACITY_PER_ENTRY = 1500;
+/** Safety margin after a script's computed end before the entry is dropped. */
+const END_PADDING_MS = 100;
+
+type MarkMesh = { readonly mark: FxGroundMark; readonly mesh: Mesh; readonly material: MeshBasicMaterial };
+
+type Entry = {
+  readonly group: Group;
+  readonly sim: FxParticleSim;
+  readonly meshes: FxParticleMeshes3D;
+  readonly marks: readonly MarkMesh[];
+  readonly startedAt: number;
+  readonly endsAt: number;
+  lastStepAt: number;
+};
+
+export type FxScriptLayer = {
+  readonly group: Group;
+  readonly spawn: (sceneX: number, sceneZ: number, surfaceY: number, script: FxScript) => void;
+  readonly update: (nowMs: number) => void;
+  readonly liveCount: () => number;
+  readonly clear: () => void;
+  readonly dispose: () => void;
+};
+
+export type FxScriptLayerOptions = {
+  readonly random?: FxRandom;
+  readonly reducedMotion?: () => boolean;
+  readonly now?: () => number;
+};
+
+export const createFxScriptLayer = (scene: Object3D, name: string, options: FxScriptLayerOptions = {}): FxScriptLayer => {
+  const group = new Group();
+  group.name = name;
+  scene.add(group);
+
+  const random = options.random ?? Math.random;
+  const reducedMotion = options.reducedMotion ?? prefersReducedFxMotion;
+  const now = options.now ?? (() => performance.now());
+  // Unit-radius shapes, scaled per mark: a thin ring band and a filled disc.
+  const ringGeometry = new RingGeometry(0.86, 1, 48);
+  const discGeometry = new CircleGeometry(1, 32);
+  const particles = createFxParticleShared3D();
+  const entries: Entry[] = [];
+  const color = new Color();
+
+  const disposeEntry = (entry: Entry): void => {
+    group.remove(entry.group);
+    entry.meshes.dispose();
+    for (const mark of entry.marks) mark.material.dispose();
+  };
+
+  const spawn = (sceneX: number, sceneZ: number, surfaceY: number, script: FxScript): void => {
+    while (entries.length >= MAX_ENTRIES) disposeEntry(entries.shift()!);
+    const entryGroup = new Group();
+    entryGroup.position.set(sceneX, surfaceY + 0.02, sceneZ);
+    const sim = createFxParticleSim(PARTICLE_CAPACITY_PER_ENTRY);
+    const output = script(sim, random, fxDensityFor(entries.length, reducedMotion));
+
+    const marks: MarkMesh[] = output.marks.map((mark, index) => {
+      color.setRGB(mark.color[0], mark.color[1], mark.color[2], SRGBColorSpace);
+      const material = new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
+      const mesh = new Mesh(mark.kind === "ring" ? ringGeometry : discGeometry, material);
+      mesh.rotation.x = -Math.PI / 2;
+      // Stagger heights a hair so overlapping marks don't z-fight.
+      mesh.position.set(mark.x, 0.004 + index * 0.0005, mark.z);
+      mesh.visible = false;
+      entryGroup.add(mesh);
+      return { mark, mesh, material };
+    });
+
+    const meshes = createFxParticleMeshes3D(particles, capacityFor(sim));
+    entryGroup.add(meshes.group);
+    group.add(entryGroup);
+    const startedAt = now();
+    entries.push({ group: entryGroup, sim, meshes, marks, startedAt, endsAt: startedAt + fxScriptDurationSec(sim, output) * 1000 + END_PADDING_MS, lastStepAt: startedAt });
+  };
+
+  const update = (nowMs: number): void => {
+    for (let i = entries.length - 1; i >= 0; i -= 1) {
+      const entry = entries[i]!;
+      if (nowMs >= entry.endsAt) {
+        disposeEntry(entry);
+        entries.splice(i, 1);
+        continue;
+      }
+      // Never step backwards: a stale timestamp must not rewind the clock and replay time.
+      if (nowMs > entry.lastStepAt) {
+        entry.sim.step((nowMs - entry.lastStepAt) / 1000);
+        entry.lastStepAt = nowMs;
+      }
+      entry.meshes.sync(entry.sim);
+      const ageSec = (nowMs - entry.startedAt) / 1000;
+      for (const { mark, mesh, material } of entry.marks) {
+        const frame = fxMarkFrame(mark, ageSec);
+        mesh.visible = Boolean(frame);
+        if (!frame) continue;
+        const radius = mark.kind === "ring" ? mark.radius * (0.15 + 0.85 * frame.grow) : mark.radius * frame.grow;
+        mesh.scale.setScalar(Math.max(1e-3, radius));
+        material.opacity = frame.opacity;
+      }
+    }
+  };
+
+  const clear = (): void => {
+    while (entries.length > 0) disposeEntry(entries.pop()!);
+  };
+
+  const dispose = (): void => {
+    clear();
+    scene.remove(group);
+    ringGeometry.dispose();
+    discGeometry.dispose();
+    particles.dispose();
+  };
+
+  return { group, spawn, update, liveCount: () => entries.length, clear, dispose };
+};

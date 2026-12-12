@@ -16,6 +16,7 @@ import { createWaystationOpenFxLayer } from "../client-waystation-holo-crates/ho
 import { createSalvageDeliveryFxLayer } from "../client-salvage-delivery-fx/client-map-3d-salvage-delivery-fx.js";
 import { createUnsettleFxLayer } from "../client-map-3d-unsettle-fx/client-map-3d-unsettle-fx.js";
 import { createAnchoredFxRoot, type AnchoredFxRoot } from "./client-map-3d-anchored-fx-root.js";
+import { createFxScriptLayer } from "../client-map-3d-fx-script-layer/client-map-3d-fx-script-layer.js";
 
 // The one place the 3D map creates its one-shot effect layers: every effect
 // that is positioned once at spawn and then plays out over time must be
@@ -49,6 +50,8 @@ export type AnchoredFxLayers = {
   /** A collected waystation's crate opening (client-waystation-holo-crates/). */
   readonly waystationOpenFx: ReturnType<typeof createWaystationOpenFxLayer>;
   readonly salvageDeliveryFx: ReturnType<typeof createSalvageDeliveryFxLayer>;
+  /** Physics particles shared by every crystal ability and monument effect (client-fx-physics/ability-recipes/). */
+  readonly abilityFx: ReturnType<typeof createFxScriptLayer>;
 };
 
 export const createAnchoredFxLayers = (scene: Object3D, buildingEnvironmentTexture: Texture | undefined): AnchoredFxLayers => {
@@ -83,6 +86,7 @@ export const createAnchoredFxLayers = (scene: Object3D, buildingEnvironmentTextu
     afcDropFx: anchored(createAfcDropFxLayer(root.group, buildingEnvironmentTexture)),
     townTierUpgradeFx: anchored(createTownTierUpgradeFxLayer(root.group)),
     waystationOpenFx: anchored(createWaystationOpenFxLayer(root.group, buildingEnvironmentTexture)),
-    salvageDeliveryFx: anchored(createSalvageDeliveryFxLayer(root.group, buildingEnvironmentTexture))
+    salvageDeliveryFx: anchored(createSalvageDeliveryFxLayer(root.group, buildingEnvironmentTexture)),
+    abilityFx: anchored(createFxScriptLayer(root.group, "ability-physics-fx"))
   };
 };

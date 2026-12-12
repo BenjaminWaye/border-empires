@@ -16,6 +16,8 @@ import { createRevealEmpireFxLayer } from "../client-map-3d-reveal-empire-fx/cli
 import { createMonumentPulseFxLayer } from "../client-map-3d-monument-pulse-fx/client-map-3d-monument-pulse-fx.js";
 import { createUnsettleFxLayer } from "../client-map-3d-unsettle-fx/client-map-3d-unsettle-fx.js";
 import { createCameraShakeFx } from "../client-map-3d-camera-shake-fx/client-map-3d-camera-shake-fx.js";
+import type { createFxScriptLayer } from "../client-map-3d-fx-script-layer/client-map-3d-fx-script-layer.js";
+import { abilityFxScript } from "../client-fx-physics/ability-recipes/ability-fx-scripts.js";
 import { createAegisLockFxLayer } from "../client-map-3d-aegis-lock-fx/client-map-3d-aegis-lock-fx.js";
 import { createRevealEmpireStatsFxLayer } from "../client-map-3d-reveal-empire-stats-fx/client-map-3d-reveal-empire-stats-fx.js";
 import { createBombardFxLayer } from "../client-map-3d-bombard-fx/client-map-3d-bombard-fx.js";
@@ -48,6 +50,7 @@ export type FxCastOverlayLayers = {
   revealEmpireStatsFx: ReturnType<typeof createRevealEmpireStatsFxLayer>;
   bombardFx: ReturnType<typeof createBombardFxLayer>;
   siegeBombardFx: ReturnType<typeof createBombardFxLayer>;
+  abilityFx: ReturnType<typeof createFxScriptLayer>;
   sovereignSiegeEngineStrikeFx: ReturnType<typeof createMonumentPulseFxLayer>;
   sovereignSiegeEngineShakeFx: ReturnType<typeof createCameraShakeFx>;
   imperialExchangeLevyFx: ReturnType<typeof createMonumentPulseFxLayer>;
@@ -122,6 +125,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.aetherLanceFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.aetherLanceFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("aetherLance"));
     }
   };
 
@@ -130,6 +134,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.surveySweepFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.surveySweepFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("surveySweep"));
     }
   };
 
@@ -161,6 +166,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.siphonFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.siphonFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("siphon"));
     }
   };
 
@@ -169,6 +175,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.retortRecastFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.retortRecastFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, cast.targetResource);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("retortRecast", cast));
     }
   };
 
@@ -177,6 +184,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.revealEmpireFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.revealEmpireFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("revealEmpire"));
     }
   };
 
@@ -185,6 +193,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.revealEmpireStatsFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.revealEmpireStatsFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("revealEmpireStats"));
     }
   };
 
@@ -209,6 +218,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.sovereignSiegeEngineStrikeFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.sovereignSiegeEngineStrikeFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("sovereignSiegeEngineStrike"));
     }
   };
 
@@ -224,6 +234,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.imperialExchangeLevyFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.imperialExchangeLevyFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("imperialExchangeLevy"));
     }
   };
 
@@ -232,6 +243,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.unsettleFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.unsettleFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("unsettle"));
     }
   };
 
@@ -275,6 +287,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
       const cast = state.astralDockLaunchFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
       layers.astralDockLaunchFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("astralDockLaunch"));
     }
   };
 
@@ -289,6 +302,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
         AEGIS_LOCK_FIELD_RADIUS_TILES,
         AEGIS_LOCK_FIELD_DURATION_MS
       );
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("aegisLock"));
     }
   };
 

@@ -4,10 +4,12 @@ import type { StartClientRuntimeLoopDeps } from "./client-runtime-loop.js";
 import { effectiveFogDisabled } from "./client-map-reveal/client-map-reveal.js";
 import { drawLandingGroundAndSupply2D } from "./client-dock-landing-ground/client-dock-landing-ground-2d.js";
 import { createBombardFx2D } from "./client-map-render-2d-bombard-fx/client-map-render-2d-bombard-fx.js";
+import { createFxScripts2D } from "./client-map-render-2d-fx-scripts/client-map-render-2d-fx-scripts.js";
+import { drainAbilityFxQueues2D } from "./client-map-render-2d-fx-scripts/fx-2d-queue-drains.js";
 
 // The 2D map's field and impact effects pass, drawn after routes and before
 // the minimap: Aether walls and bridges, a selected dock's landing ground and
-// frontier supply lines, and bombard impacts. Only called while the 2D canvas
+// frontier supply lines, bombard impacts, and crystal ability / monument effects. Only called while the 2D canvas
 // renderer is active (client-runtime-loop.ts guards the call with
 // isTrue3DRendererActive()); the true-3D map draws its own versions of all
 // of these.
@@ -34,6 +36,7 @@ export type FieldFxPass2DFrame = {
 
 export const createFieldFxPass2D = (state: ClientState, deps: FieldFxPass2DDeps): ((frame: FieldFxPass2DFrame) => void) => {
   const bombardFx = createBombardFx2D();
+  const abilityFx = createFxScripts2D();
 
   return ({ size, halfW, halfH, nowMs, drawAetherWallEdge }) => {
     const visibleAetherWalls = state.activeAetherWalls.filter((wall) => wall.endsAt > nowMs);
@@ -67,6 +70,10 @@ export const createFieldFxPass2D = (state: ClientState, deps: FieldFxPass2DDeps)
     // Bombard impacts, 2D twin of client-map-3d-bombard-fx.ts. Uses wall-clock ms like the 3D layer's performance clock.
     const fxNow = performance.now();
     bombardFx.drain(state, fxNow);
-    bombardFx.draw({ ctx: deps.ctx, tileCenter: (x, y) => deps.worldToScreen(x, y, size, halfW, halfH), size, nowMs: fxNow });
+    const tileCenter = (x: number, y: number): { sx: number; sy: number } => deps.worldToScreen(x, y, size, halfW, halfH);
+    bombardFx.draw({ ctx: deps.ctx, tileCenter, size, nowMs: fxNow });
+    // Crystal abilities and monument effects (client-fx-physics/ability-recipes/).
+    drainAbilityFxQueues2D(state, (wx, wy, script) => abilityFx.play(wx, wy, script, fxNow));
+    abilityFx.draw({ ctx: deps.ctx, tileCenter, size, nowMs: fxNow });
   };
 };

@@ -1,4 +1,5 @@
-import { createFxParticleSim, isVisible, particleVisual, type FxParticle, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
+import { createFxParticleSim, isVisible, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
+import { drawFxParticle2D, fxRgba as rgba } from "../client-map-render-2d-fx-scripts/fx-particle-canvas.js";
 import { BOMBARD_SCRIPT_MAX_SEC, DEFAULT_BOMBARD_PALETTE, hexToRgb, scriptBombardTile, type BombardPalette, type FxRandom } from "../client-fx-physics/fx-bombard-recipes.js";
 
 // 2D canvas twin of client-map-3d-bombard-fx.ts. The same particle physics and
@@ -12,8 +13,6 @@ export const BOMBARD_FX_2D_DURATION_MS = Math.ceil(BOMBARD_SCRIPT_MAX_SEC * 1000
 const MAX_ENTRIES = 12;
 const BUSY_ENTRY_COUNT = 4;
 const PARTICLE_CAPACITY_PER_ENTRY = 1200;
-/** Screen pixels a particle rises per tile of height, as a fraction of tile size (a steep oblique look). */
-const HEIGHT_LIFT = 0.75;
 const RING_MS = 600;
 const FLASH_MS = 180;
 const SCORCH_HOLD_MS = 1200;
@@ -59,8 +58,6 @@ export type BombardFx2DOptions = {
 };
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
-const rgba = (r: number, g: number, b: number, a: number): string =>
-  `rgba(${Math.round(clamp01(r) * 255)}, ${Math.round(clamp01(g) * 255)}, ${Math.round(clamp01(b) * 255)}, ${clamp01(a).toFixed(3)})`;
 
 const prefersReducedMotion = (): boolean => {
   try {
@@ -68,37 +65,6 @@ const prefersReducedMotion = (): boolean => {
   } catch {
     return false;
   }
-};
-
-const drawParticle = (ctx: CanvasRenderingContext2D, p: FxParticle, cx: number, cy: number, size: number): void => {
-  const v = particleVisual(p);
-  if (v.opacity <= 0.003) return;
-  const gx = cx + p.x * size;
-  const gy = cy + p.z * size;
-  const sy = gy - Math.max(0, p.y) * size * HEIGHT_LIFT;
-  const radius = Math.max(0.6, v.radius * size);
-  if (p.kind === "debris") {
-    const shrink = Math.sqrt(v.opacity);
-    // Ground shadow first, so airborne chunks visibly hang above their landing spot.
-    if (p.y > p.size0 * 1.5) {
-      ctx.fillStyle = `rgba(0, 0, 0, ${(0.25 * shrink).toFixed(3)})`;
-      ctx.fillRect(gx - radius * 0.7, gy - radius * 0.35, radius * 1.4, radius * 0.7);
-    }
-    ctx.save();
-    ctx.translate(gx, sy);
-    ctx.rotate(p.rotation);
-    ctx.fillStyle = rgba(v.r, v.g, v.b, 1);
-    const half = radius * shrink;
-    ctx.fillRect(-half, -half, half * 2, half * 2);
-    ctx.restore();
-    return;
-  }
-  ctx.globalCompositeOperation = p.kind === "smoke" ? "source-over" : "lighter";
-  ctx.fillStyle = rgba(v.r, v.g, v.b, v.opacity * (p.kind === "smoke" ? 0.85 : 1));
-  ctx.beginPath();
-  ctx.arc(gx, sy, radius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalCompositeOperation = "source-over";
 };
 
 const drawImpact = (ctx: CanvasRenderingContext2D, impact: Impact2D, age: number, cx: number, cy: number, size: number): void => {
@@ -171,7 +137,7 @@ export const createBombardFx2D = (options: BombardFx2DOptions = {}): BombardFx2D
       ctx.save();
       for (const impact of entry.impacts) drawImpact(ctx, impact, age, sx, sy, size);
       for (const particle of entry.sim.particles()) {
-        if (isVisible(particle)) drawParticle(ctx, particle, sx, sy, size);
+        if (isVisible(particle)) drawFxParticle2D(ctx, particle, sx, sy, size);
       }
       ctx.restore();
     }

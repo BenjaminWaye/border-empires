@@ -504,7 +504,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
       retortRecastFx,
       revealEmpireFx,
       revealEmpireStatsFx,
-      bombardFx, siegeBombardFx,
+      bombardFx, siegeBombardFx, abilityFx: anchoredFx.abilityFx,
       sovereignSiegeEngineStrikeFx,
       sovereignSiegeEngineShakeFx,
       imperialExchangeLevyFx,
@@ -1105,7 +1105,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     retortRecastFx.update(nowMs);
     revealEmpireFx.update(nowMs);
     revealEmpireStatsFx.update(nowMs);
-    bombardFx.update(nowMs); siegeBombardFx.update(nowMs);
+    bombardFx.update(nowMs); siegeBombardFx.update(nowMs); anchoredFx.abilityFx.update(nowMs);
     sovereignSiegeEngineStrikeFx.update(nowMs);
     sovereignSiegeEngineShakeFx.update(nowMs);
     imperialExchangeLevyFx.update(nowMs);
@@ -1193,7 +1193,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     retortRecastFx.dispose();
     revealEmpireFx.dispose();
     revealEmpireStatsFx.dispose();
-    bombardFx.dispose(); siegeBombardFx.dispose();
+    bombardFx.dispose(); siegeBombardFx.dispose(); anchoredFx.abilityFx.dispose();
     sovereignSiegeEngineStrikeFx.dispose();
     imperialExchangeLevyFx.dispose();
     astralDockLaunchFx.dispose();
