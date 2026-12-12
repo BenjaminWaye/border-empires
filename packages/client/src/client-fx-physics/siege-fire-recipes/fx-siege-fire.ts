@@ -48,7 +48,7 @@ const MUZZLE_HEIGHT: Readonly<Record<SiegeFireView, Readonly<Record<SiegeFireTie
 };
 const MUZZLE_FORWARD: Readonly<Record<SiegeFireTier, number>> = { SIEGE_BATTERY: 0.35, SIEGE_TOWER: 0.35, DREAD_TOWER: 0 };
 /** Beat between the aim override turning the model and the first shot. */
-const FIRE_DELAY_SEC = 0.18;
+export const FIRE_DELAY_SEC = 0.18;
 
 const BATTERY_IMPACT: ImpactSpec = { power: 1, rocks: 14, bounce: [0.25, 0.45], shards: 4, smoke: 8, smokeLifeSec: 2.8 };
 

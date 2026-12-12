@@ -63,6 +63,12 @@ const LOOKS: Readonly<Record<BeamTier, BeamLook>> = {
   }
 };
 
+/** Charge and beam length of a tower's strike, for the models' firing reaction (client-siege-fire-animation/). */
+export const siegeBeamTiming = (tier: BeamTier): { readonly chargeSec: number; readonly durationSec: number } => ({
+  chargeSec: LOOKS[tier].chargeSec,
+  durationSec: LOOKS[tier].durationSec
+});
+
 /** Eruption where the Dread beam first touches the ground. */
 const DREAD_CONTACT: ImpactSpec = { power: 1.5, rocks: 22, bounce: [0.35, 0.55], shards: 12, smoke: 6, smokeLifeSec: 3 };
 

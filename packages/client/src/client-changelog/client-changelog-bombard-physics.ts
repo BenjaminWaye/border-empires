@@ -20,6 +20,7 @@ export const ABILITY_PHYSICS_FX_ENTRY: Omit<ClientChangelogEntry, "createdAt"> =
   why: "Crystal abilities and monument powers were flat flashes and rings; they should feel like something big just happened.",
   changes: [
     "Aether Lance, Siphon, Retort Recast, Aegis Lock, Survey Sweep, Reveal Empire and Reveal Empire Stats each have their own effect, with shards, sparks and dust that fly, bounce and settle",
+    "The siege models react when they fire: a Battery's gun kicks back in its cradle, a Siege Tower's rail channel surges with light before the accelerator jolts back, and a Dread Tower's core swells while its rings spin up",
     "Aegis Lock sends a wave out to the edge of its 30-tile field, then raises a dome of light over the whole area",
     "The Sovereign Siege Engine strike, Imperial Exchange levy, Astral Dock launch and Unsettle are much bigger too",
     "Siege Batteries, Siege Towers and Dread Towers now visibly fire. A Battery lobs a shell from its cannon. A Siege Tower charges its split-rail accelerator and fires a beam. A Dread Tower spins up its reactor and sweeps a much bigger beam across the target, then the ground erupts",

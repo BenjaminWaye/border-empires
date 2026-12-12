@@ -4,10 +4,12 @@ import { nearestSiegeBatteryTileForBattle, type FortificationOverlayDeps } from 
 
 // How long a battery's cosmetic aim override sticks before it falls back to
 // its normal nearest-rival-tile idle facing (client-fortification-overlays.ts).
-// Long enough to read as "aim, then fire" alongside the purple bombard FX
-// (client-fx-physics/siege-fire-recipes/), short enough that a battery isn't stuck
-// aiming at a long-finished battle.
-export const SIEGE_AIM_DURATION_MS = 1800;
+// Long enough to cover the whole shot, the Dread Tower's charge and full beam
+// included (client-fx-physics/siege-fire-recipes/, about 2.8 s), so the model
+// never turns away mid-beam; short enough that a battery isn't stuck aiming at a
+// long-finished battle. siege-fire-curves.test.ts checks every firing
+// animation ends inside it.
+export const SIEGE_AIM_DURATION_MS = 3000;
 
 /**
  * Client-visual only: when a new battle starts (see

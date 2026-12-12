@@ -1,4 +1,6 @@
 import { SIEGE_AIM_DURATION_MS } from "../client-battle-overlay/client-siege-bombardment.js";
+import { FIRE_DELAY_SEC } from "../client-fx-physics/siege-fire-recipes/fx-siege-fire.js";
+import { siegeBeamTiming } from "../client-fx-physics/siege-fire-recipes/fx-siege-beam.js";
 
 // Client-visual only: how the siege MODELS react when their structure fires
 // (the particle shot itself is the bombardment fx). All curves are pure
@@ -20,13 +22,19 @@ export type SiegeFireSource = {
   readonly keyFor: (x: number, y: number) => string;
 };
 
-/** Beat between the aim override turning the model and the shot (FIRE_DELAY_SEC
- * in the bombardment fx); towers then charge before they discharge. */
-export const SIEGE_FIRE_DELAY_SEC = 0.18;
+/** Beat between the aim override turning the model and the shot, and each tower's
+ * charge and beam length: read from the bombardment fx so model and shot stay in step. */
+export const SIEGE_FIRE_DELAY_SEC = FIRE_DELAY_SEC;
+const towerTiming = (tier: "SIEGE_TOWER" | "DREAD_TOWER") => {
+  const { chargeSec, durationSec } = siegeBeamTiming(tier);
+  const fireAtSec = SIEGE_FIRE_DELAY_SEC + chargeSec;
+  // The model keeps its flare/settle going for the whole beam, plus a short settle.
+  return { chargeSec, fireAtSec, endSec: fireAtSec + Math.max(0.9, durationSec + 0.3) };
+};
 export const SIEGE_FIRE_TIMING: Readonly<Record<SiegeFireTier, { readonly chargeSec: number; readonly fireAtSec: number; readonly endSec: number }>> = {
   SIEGE_BATTERY: { chargeSec: 0, fireAtSec: SIEGE_FIRE_DELAY_SEC, endSec: SIEGE_FIRE_DELAY_SEC + 0.6 },
-  SIEGE_TOWER: { chargeSec: 0.32, fireAtSec: SIEGE_FIRE_DELAY_SEC + 0.32, endSec: SIEGE_FIRE_DELAY_SEC + 0.32 + 0.9 },
-  DREAD_TOWER: { chargeSec: 0.55, fireAtSec: SIEGE_FIRE_DELAY_SEC + 0.55, endSec: SIEGE_FIRE_DELAY_SEC + 0.55 + 0.9 }
+  SIEGE_TOWER: towerTiming("SIEGE_TOWER"),
+  DREAD_TOWER: towerTiming("DREAD_TOWER")
 };
 
 /** Seconds since the structure on (wx, wy) fired, or undefined when it has no live aim override. */
