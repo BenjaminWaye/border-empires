@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { dukeCourtHtml } from "./client-duke-court-html.js";
-import { wagerFillPercent } from "./client-duke-court-wager-html.js";
+import { clampWager, wagerFillPercent } from "./client-duke-court-wager-html.js";
 import { H, NOW, dukeStatus } from "./client-duke-fixtures.js";
 import { courtWagerPreview } from "./client-duke-format.js";
 import { dukeStyle } from "./client-duke-style.js";
@@ -11,19 +12,21 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-// The rule in style.css that used to paint the wager field white over the Duke styles.
-const HUD_INPUT_RULE = "#hud input, #hud select { background: rgba(255, 255, 255, 0.9); color: #081622; border-radius: 10px; }";
+// The real global stylesheet: its "#hud input, #hud select" rule used to paint Duke fields white.
+const GLOBAL_CSS = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 
 const mountInHud = (html: string): void => {
-  const style = document.createElement("style");
-  style.textContent = `${HUD_INPUT_RULE}\n${dukeStyle}`;
-  document.head.append(style);
+  for (const css of [GLOBAL_CSS, dukeStyle]) {
+    const style = document.createElement("style");
+    style.textContent = css;
+    document.head.append(style);
+  }
   document.body.innerHTML = `<div id="hud"><div class="dk-card">${html}<select data-probe></select></div></div>`;
 };
 
 describe("Court wager", () => {
-  it("keeps the Duke panel's own field styles inside #hud", () => {
-    mountInHud(dukeCourtHtml(dukeStatus(), NOW, true));
+  it("keeps the Duke panel's own field styles under the real #hud rules", () => {
+    mountInHud(dukeCourtHtml(dukeStatus(), NOW, 5));
     expect(getComputedStyle(document.querySelector("[data-duke-court-wager]")!).backgroundColor).toBe("transparent");
     const select = getComputedStyle(document.querySelector("[data-probe]")!);
     expect(select.backgroundColor).toMatch(/^rgba\(0, 0, 0, 0?\.35\)$/);
@@ -34,19 +37,27 @@ describe("Court wager", () => {
     expect(html).toContain("data-duke-court-open");
     expect(html).not.toContain("data-duke-court-wager");
   });
-  it("opens a slider from your minimum to your Influence, with a confirm, cancel and preview", () => {
+  it("opens a slider from your minimum to your Influence, at the amount you chose", () => {
     const status = dukeStatus();
-    mountInHud(dukeCourtHtml(status, NOW, true));
+    mountInHud(dukeCourtHtml(status, NOW, 10));
     const slider = document.querySelector<HTMLInputElement>("[data-duke-court-wager]")!;
     expect(slider.type).toBe("range");
     expect(slider.min).toBe(String(status.court.minWager));
     expect(slider.max).toBe(String(status.influence));
-    expect(document.querySelector("[data-duke-court-move]")!.textContent).toBe(`Wager ${status.court.minWager} Influence`);
+    expect(slider.value).toBe("10");
+    expect(document.querySelector("[data-duke-court-move]")!.textContent).toBe("Wager 10 Influence");
     expect(document.querySelector("[data-duke-court-cancel]")).not.toBeNull();
-    expect(document.querySelector("[data-duke-court-wager-preview]")!.textContent).toBe("Domain Weight +1 · Court Strength about −1");
+    expect(document.querySelector("[data-duke-court-wager-preview]")!.textContent).toBe("Domain Weight +2 · Court Strength −2");
+  });
+  it("clamps a remembered amount into today's range and fills a single-value track", () => {
+    const status = dukeStatus({ influence: 5 });
+    expect(clampWager(40, status)).toBe(5);
+    expect(clampWager(Number.NaN, status)).toBe(5);
+    mountInHud(dukeCourtHtml(status, NOW, 40));
+    expect(document.querySelector<HTMLInputElement>("[data-duke-court-wager]")!.getAttribute("style")).toContain("--fill:100%");
   });
   it("shows nothing to edit, only the reason, when you can't wager", () => {
-    const html = dukeCourtHtml(dukeStatus({ decree: { ready: false, readyAt: NOW + 3 * H } }), NOW, true);
+    const html = dukeCourtHtml(dukeStatus({ decree: { ready: false, readyAt: NOW + 3 * H } }), NOW, 10);
     expect(html).toContain("Next in 3h.");
     expect(html).not.toContain("data-duke-court-wager");
     expect(html).not.toContain("data-duke-court-open");
@@ -58,11 +69,16 @@ describe("Court wager", () => {
 });
 
 describe("wager helpers", () => {
-  it("previews the fractional Domain Weight gain and guards the limits", () => {
-    expect(courtWagerPreview(12, 36, 5)).toBe("Domain Weight +2.4 · Court Strength about −2.4");
-    expect(courtWagerPreview(3, 36, 5)).toBe("Wager at least 5 Influence.");
-    expect(courtWagerPreview(Number.NaN, 36, 5)).toBe("Wager at least 5 Influence.");
-    expect(courtWagerPreview(40, 36, 5)).toBe("You only have 36 Influence.");
+  it("previews whole Court Strength points as the server floors them, and when the Court falls", () => {
+    expect(courtWagerPreview(12, 36, 5, 280)).toEqual({ text: "Domain Weight +2.4 · Court Strength −2 or −3", valid: true });
+    expect(courtWagerPreview(15, 36, 5, 280)).toEqual({ text: "Domain Weight +3 · Court Strength −3", valid: true });
+    expect(courtWagerPreview(14, 36, 5, 3)).toEqual({ text: "Domain Weight +2.8 · Court Strength −2 or −3", valid: true });
+    expect(courtWagerPreview(200, 200, 5, 3)).toEqual({ text: "Domain Weight +40 · the Court falls", valid: true });
+  });
+  it("marks out-of-range amounts invalid", () => {
+    expect(courtWagerPreview(3, 36, 5, 280)).toEqual({ text: "Wager at least 5 Influence.", valid: false });
+    expect(courtWagerPreview(Number.NaN, 36, 5, 280).valid).toBe(false);
+    expect(courtWagerPreview(40, 36, 5, 280)).toEqual({ text: "You only have 36 Influence.", valid: false });
   });
   it("fills the slider track in proportion", () => {
     expect(wagerFillPercent(5, 5, 36)).toBe(0);

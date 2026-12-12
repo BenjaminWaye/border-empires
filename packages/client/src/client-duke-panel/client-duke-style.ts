@@ -61,12 +61,10 @@ export const dukeStyle = `
   .dk-body{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.2)}
   .dk-body-built{border-left:3px solid #6fd2c6;font-size:12px}
   .dk-body-name{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#b9926a}
-  /* #hud is repeated: style.css's "#hud input, #hud select" paints every field white, and an id beats these classes. */
-  :is(#hud,body) .dk-card select,:is(#hud,body) .dk-card input[type=number]{background:rgba(0,0,0,.35);color:#f0e0c8;border:1px solid rgba(214,150,68,.35);border-radius:6px;padding:6px 8px;font-size:13px;font-weight:600;max-width:100%;box-sizing:border-box;color-scheme:dark}
-  :is(#hud,body) .dk-card input[type=number]{width:84px;appearance:textfield;-moz-appearance:textfield}
-  .dk-card input[type=number]::-webkit-inner-spin-button,.dk-card input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-  :is(#hud,body) .dk-card :is(select,input[type=number]):focus-visible{outline:2px solid #ffd68f;outline-offset:1px;border-color:#ffd68f}
-  :is(#hud,body) .dk-card :is(select,input[type=number]):disabled{opacity:.45;cursor:not-allowed}
+  /* #hud is repeated: style.css's "#hud input, #hud select" paints every field white, and an id beats plain classes. */
+  :is(#hud,body) .dk-card select{background:rgba(0,0,0,.35);color:#f0e0c8;border:1px solid rgba(214,150,68,.35);border-radius:6px;padding:6px 8px;font-size:13px;font-weight:600;max-width:100%;box-sizing:border-box;color-scheme:dark}
+  :is(#hud,body) .dk-card select:focus-visible{outline:2px solid #ffd68f;outline-offset:1px;border-color:#ffd68f}
+  :is(#hud,body) .dk-card select:disabled{opacity:.45;cursor:not-allowed}
   .dk-wager{margin-top:8px;padding:10px;border-radius:6px;background:rgba(0,0,0,.25);border:1px solid rgba(214,150,68,.25)}
   .dk-wager-head{display:flex;justify-content:space-between;align-items:baseline;color:#c9b08a;font-size:12px}
   .dk-wager-head b{color:#ffd68f;font-size:16px}
@@ -94,6 +92,6 @@ export const dukeStyle = `
     .sv-screen.sv-panel-open .dk-hud{display:none}
     .dk-pill,.dk-btn,.dk-ship{min-height:40px}
     .dk-builds{grid-template-columns:1fr 1fr}
-    :is(#hud,body) .dk-card select,:is(#hud,body) .dk-card input[type=number]{min-height:40px;font-size:16px}
+    :is(#hud,body) .dk-card select{min-height:40px;font-size:16px}
   }
 `;

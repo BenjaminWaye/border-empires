@@ -18,7 +18,7 @@ const offerHtml = (status: DukeStatus): string =>
         </div>
       </section>`;
 
-export const dukeCourtHtml = (status: DukeStatus, now: number, wagerOpen = false): string => {
+export const dukeCourtHtml = (status: DukeStatus, now: number, wager: number | null = null): string => {
   const pct = status.court.start > 0 ? Math.round((status.court.current / status.court.start) * 100) : 0;
   return `
     ${offerHtml(status)}
@@ -31,7 +31,7 @@ export const dukeCourtHtml = (status: DukeStatus, now: number, wagerOpen = false
       <p class="dk-line">Your Domain Weight <b>${status.meters.domainWeight}</b> · #${status.meters.rank} of ${plural(status.meters.dukeCount, "Duke")}. You have wagered ${status.court.myContribution} Influence so far.</p>
       <p class="dk-note">${escapeHtml(DOMAIN_WEIGHT_HELP)}</p>
     </section>
-    ${dukeCourtWagerHtml(status, now, wagerOpen)}
+    ${dukeCourtWagerHtml(status, now, wager)}
     ${dukeHallHtml(status, now)}
     <section class="dk-card">
       <h4>Wardens</h4>

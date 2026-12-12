@@ -229,18 +229,68 @@ describe("a system that is not yours", () => {
   });
 });
 
-describe("Court wager preview", () => {
+describe("Court wager slider", () => {
+  const drag = (panel: HTMLElement, amount: string): void => {
+    const wager = panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!;
+    wager.value = amount;
+    wager.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const moveButton = (panel: HTMLElement) => panel.querySelector<HTMLButtonElement>("[data-duke-court-move]")!;
+
   it("updates the amount, button and preview as you drag, and Cancel closes it", async () => {
     const { panel, controller } = await setup();
     controller.showTab("COURT");
     click(panel, "[data-duke-court-open]");
-    const wager = panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!;
-    wager.value = "12";
-    wager.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(panel.querySelector("[data-duke-court-wager-preview]")!.textContent).toBe("Domain Weight +2.4 · Court Strength about −2.4");
+    drag(panel, "12");
+    expect(panel.querySelector("[data-duke-court-wager-preview]")!.textContent).toBe("Domain Weight +2.4 · Court Strength −2 or −3");
     expect(panel.querySelector("[data-duke-court-wager-value]")!.textContent).toBe("12 Influence");
-    expect(panel.querySelector("[data-duke-court-move]")!.textContent).toBe("Wager 12 Influence");
+    expect(moveButton(panel).textContent).toBe("Wager 12 Influence");
     click(panel, "[data-duke-court-cancel]");
+    expect(panel.querySelector("[data-duke-court-wager]")).toBeNull();
+  });
+  it("disables Wager when the amount is no longer affordable", async () => {
+    const duke = await setup();
+    duke.controller.showTab("COURT");
+    click(duke.panel, "[data-duke-court-open]");
+    // While the slider has focus the refresh leaves the panel alone, so its max is stale.
+    duke.panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!.focus();
+    duke.setStatus(dukeStatus({ influence: 8 }));
+    await duke.controller.refresh();
+    drag(duke.panel, "12");
+    expect(moveButton(duke.panel).disabled).toBe(true);
+    expect(duke.panel.querySelector("[data-duke-court-wager-preview]")!.textContent).toBe("You only have 8 Influence.");
+  });
+  it("sends one wager however fast you tap, and closes once it is accepted", async () => {
+    const { panel, api, controller } = await setup();
+    controller.showTab("COURT");
+    click(panel, "[data-duke-court-open]");
+    drag(panel, "10");
+    moveButton(panel).click();
+    moveButton(panel).click();
+    await flush();
+    expect(api.moveAgainstCourt).toHaveBeenCalledTimes(1);
+    expect(api.moveAgainstCourt).toHaveBeenCalledWith(10);
+    expect(panel.querySelector("[data-duke-court-wager]")).toBeNull();
+  });
+  it("keeps the slider and your amount open when the wager is refused", async () => {
+    const { panel, controller } = await setup(dukeStatus(), { moveAgainstCourt: async () => ({ ok: false, code: "INSUFFICIENT_INFLUENCE" }) });
+    controller.showTab("COURT");
+    click(panel, "[data-duke-court-open]");
+    drag(panel, "9");
+    moveButton(panel).click();
+    await flush();
+    expect(panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!.value).toBe("9");
+    expect(moveButton(panel).disabled).toBe(false);
+  });
+  it("keeps your amount through a refresh, and closes when you change tab", async () => {
+    const { panel, controller } = await setup();
+    controller.showTab("COURT");
+    click(panel, "[data-duke-court-open]");
+    drag(panel, "11");
+    await controller.refresh();
+    expect(panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!.value).toBe("11");
+    controller.showTab("LOG");
+    controller.showTab("COURT");
     expect(panel.querySelector("[data-duke-court-wager]")).toBeNull();
   });
 });

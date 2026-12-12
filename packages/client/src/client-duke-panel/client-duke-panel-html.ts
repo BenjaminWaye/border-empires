@@ -12,13 +12,14 @@ export type PanelViewOptions = {
   targets: ReadonlyArray<DukeTargetOption>;
   selectedShip: DukeShipKind | null;
   target?: DukeTargetInfo | null;
-  courtWagerOpen?: boolean;
+  /** The open Court wager slider's amount, or null while it is closed. */
+  courtWager?: number | null;
 };
 
 export const dukePanelHtml = (status: DukeStatus, o: PanelViewOptions): string => {
   let title = "The Court";
   let body: string;
-  if (o.tab === "COURT") body = dukeCourtHtml(status, o.now, o.courtWagerOpen ?? false);
+  if (o.tab === "COURT") body = dukeCourtHtml(status, o.now, o.courtWager ?? null);
   else if (o.tab === "TARGET" && o.target) {
     title = `System · ${o.target.label}`;
     body = dukeTargetHtml(status, o.target, o.now);
