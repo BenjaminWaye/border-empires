@@ -1,6 +1,7 @@
 // The phone Chronicle's Show bar as a viewer: after Show, ‹ › step through the places of the same kind in the list as it
 // stands (every event row under the current filter, so a House filter steps through that House's events; every drone
-// find; every forecast; every survey clue), "List" goes back to the list, ✕ stops looking and closes the Chronicle.
+// find, across all listed reports; every forecast; every survey clue), "List" goes back to the list, ✕ stops looking
+// and closes the Chronicle. The count and arrows follow the list as it re-renders (renderChronicle syncs them).
 //
 // Playtest 2026-12-12 (phone): the bar only went back to the list, so after one look it stayed over the map until the
 // player went back and closed the Chronicle by hand; a run of events (a drone's finds, one House's attacks) took a trip
@@ -14,8 +15,12 @@ const STOP_KINDS = [
   { selector: "[data-v2-chronicle-show]", key: (el: HTMLElement) => el.dataset.v2ChronicleShow ?? "" },
   { selector: "[data-v2-chronicle-find]", key: (el: HTMLElement) => `${el.dataset.v2ChronicleFind ?? ""}|${el.dataset.tiles ?? ""}` },
   // An agenda row with a loaded tile opens its orders instead of showing a place: not a stop.
-  { selector: "[data-v2-ahead-focus]:not([data-v2-ahead-select])", key: (el: HTMLElement) => `${el.dataset.x},${el.dataset.y}|${el.textContent?.trim() ?? ""}` },
-  { selector: "[data-v2-chronicle-survey]", key: (el: HTMLElement) => `${el.dataset.x},${el.dataset.y}` }
+  // A forecast's button only says "Show": its own words, in the row, tell two forecasts on one tile apart.
+  {
+    selector: "[data-v2-ahead-focus]:not([data-v2-ahead-select])",
+    key: (el: HTMLElement) => `${el.dataset.x},${el.dataset.y}|${el.closest(".v2c-ahead-row")?.querySelector(".v2c-ahead-text")?.textContent?.trim() ?? ""}`
+  },
+  { selector: "[data-v2-chronicle-survey]", key: (el: HTMLElement) => el.dataset.v2ChronicleSurvey ?? "" }
 ] as const;
 
 type StopKind = (typeof STOP_KINDS)[number];
@@ -64,27 +69,33 @@ export const neighbourChronicleStop = (dir: -1 | 1, doc: Document = document): H
   return next >= 0 ? stops[next] : undefined;
 };
 
-/** Writes "2 of 7" and greys an arrow at either end. A lone stop has no count and no arrows. */
+/**
+ * Writes "2 of 7" and greys an arrow with nothing past it. A lone stop has no count and no arrows; a stop that has left
+ * the list (a refetch) has no count but keeps the arrows that still lead somewhere.
+ */
 export const syncChronicleViewer = (doc: Document = document): void => {
   const bar = doc.getElementById("v2c-showing");
   if (!bar) return;
   const stops = current ? stopsOf(current.kind, doc) : [];
   const at = currentIndex(stops);
-  const many = stops.length > 1 && at >= 0;
+  const prevStop = neighbourChronicleStop(-1, doc);
+  const nextStop = neighbourChronicleStop(1, doc);
+  const many = at >= 0 ? stops.length > 1 : Boolean(prevStop ?? nextStop);
   bar.classList.toggle("v2c-showing-many", many);
   const pos = bar.querySelector(".v2c-showing-pos");
-  if (pos) pos.textContent = many ? `${at + 1} of ${stops.length}` : "";
+  const count = many && at >= 0 ? `${at + 1} of ${stops.length}` : "";
+  if (pos && pos.textContent !== count) pos.textContent = count;
   const prev = bar.querySelector<HTMLButtonElement>("[data-v2-chronicle-step='-1']");
   const next = bar.querySelector<HTMLButtonElement>("[data-v2-chronicle-step='1']");
-  if (prev) prev.disabled = !many || at === 0;
-  if (next) next.disabled = !many || at === stops.length - 1;
+  if (prev) prev.disabled = !prevStop;
+  if (next) next.disabled = !nextStop;
 };
 
 /** The bar standing in for the phone Chronicle while a place is shown. Part of the Chronicle's screen skeleton. */
 export const CHRONICLE_VIEWER_BAR_HTML =
-  `<div class="v2c-showing" id="v2c-showing" role="status">` +
+  `<div class="v2c-showing" id="v2c-showing" role="group" aria-label="Shown on the map">` +
   `<button type="button" class="v2c-showing-step" data-v2-chronicle-step="-1" aria-label="Previous" disabled>‹</button>` +
-  `<span class="v2c-showing-label"><span class="v2c-showing-what"></span><span class="v2c-showing-pos"></span></span>` +
+  `<span class="v2c-showing-label" aria-live="polite"><span class="v2c-showing-what"></span><span class="v2c-showing-pos"></span></span>` +
   `<button type="button" class="v2c-showing-step" data-v2-chronicle-step="1" aria-label="Next" disabled>›</button>` +
   `<button type="button" class="v2c-showing-back" data-v2-chronicle-back>List</button>` +
   `<button type="button" class="v2c-showing-close" data-v2-chronicle-stop aria-label="Stop looking">✕</button></div>`;
@@ -106,6 +117,9 @@ export const chronicleViewerClick = (
       actions.press(stop);
     }
     syncChronicleViewer(doc);
+    // Showing moves focus to List; a step keeps it on the arrows, so pressing again steps again.
+    const again = doc.querySelector<HTMLButtonElement>(`#v2c-showing [data-v2-chronicle-step='${step.dataset.v2ChronicleStep}']:not(:disabled)`);
+    (again ?? doc.querySelector<HTMLButtonElement>("#v2c-showing [data-v2-chronicle-step]:not(:disabled)"))?.focus({ preventScroll: true });
     return true;
   }
   if (target.closest("[data-v2-chronicle-back]")) {
@@ -116,7 +130,11 @@ export const chronicleViewerClick = (
     actions.close();
     return true;
   }
-  // A stop pressed in the list: its own handler shows it, then the caller syncs the bar (syncChronicleViewer).
-  if (target.closest("#v2c-drawer")) rememberChronicleStop(target, doc);
+  // A press in the list: a stop is remembered (its own handler shows it, then the bar syncs); anything else, such as
+  // an agenda row that shows an unloaded tile without being a stop, forgets the last one so no stale run carries over.
+  if (target.closest("#v2c-drawer")) {
+    if (kindOf(target)) rememberChronicleStop(target, doc);
+    else forgetChronicleStop();
+  }
   return false;
 };

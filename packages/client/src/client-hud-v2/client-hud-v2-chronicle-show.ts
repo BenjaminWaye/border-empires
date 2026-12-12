@@ -60,8 +60,8 @@ export const isShowingChronicleRow = (doc: Document = document): boolean => doc.
 
 /** Back to the list: the Chronicle returns where it was scrolled, and the ring goes. True when a row was being shown. */
 export const backToChronicle = (state: Pick<HudV2Deps["state"], "scoutFindingHighlight">, doc: Document = document): boolean => {
-  if (!doc.body.classList.contains(CHRONICLE_SHOWING_CLASS)) return false;
   forgetChronicleStop();
+  if (!doc.body.classList.contains(CHRONICLE_SHOWING_CLASS)) return false;
   doc.body.classList.remove(CHRONICLE_SHOWING_CLASS);
   state.scoutFindingHighlight = undefined;
   return true;
