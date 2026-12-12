@@ -18,7 +18,8 @@ import {
   type FortificationOverlayDeps,
   type FortificationOverlayKind
 } from "./client-fortification-overlays.js";
-import { drawFortPerimeterWall2D, fortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js";
+import { drawFortPerimeterCollapse2D, drawFortPerimeterWall2D, fortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js";
+import { fortPerimeterCollapses } from "../client-fort-perimeter/client-fort-perimeter-collapse.js";
 
 // Which structure record a fortification overlay kind is built from; undefined for
 // kinds that have no construction rendering yet (siege camps).
@@ -85,7 +86,11 @@ export const drawTileFortificationOverlays2D = (
   epochMs: number = Date.now(),
   remembered = false
 ): void => {
-  if (!remembered && deps.perimeterWallState) drawFortPerimeterWall2D(ctx, tile, fortPerimeterCoverage(deps.perimeterWallState), px, py, size);
+  if (!remembered && deps.perimeterWallState) {
+    drawFortPerimeterWall2D(ctx, tile, fortPerimeterCoverage(deps.perimeterWallState), px, py, size);
+    // A wall whose fort was purged, captured or lost falls instead of blinking out.
+    drawFortPerimeterCollapse2D(ctx, fortPerimeterCollapses.active(epochMs).get(`${tile.x},${tile.y}`), epochMs, px, py, size);
+  }
   const kind = fortificationOverlayKindForTile(tile);
   if (!kind) return;
   drawFortificationOverlay2D(ctx, tile, kind, overlayImageFor(kind, fortificationOpeningForTile(tile, deps)), px, py, size, deps, epochMs, remembered);

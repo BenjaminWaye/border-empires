@@ -1,4 +1,4 @@
-import { BoxGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, type Scene } from "three";
+import { BoxGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3, type Scene } from "three";
 import type { FortVariant } from "@border-empires/shared";
 import {
   FORT_PERIMETER_WALL_STYLES,
@@ -7,6 +7,7 @@ import {
   type FortPerimeterCoverage,
   type FortPerimeterCoverageState
 } from "./client-fort-perimeter/client-fort-perimeter.js";
+import { fortPerimeterCollapseProgress, fortPerimeterCollapses, type FortPerimeterCollapse } from "./client-fort-perimeter/client-fort-perimeter-collapse.js";
 import type { Tile } from "./client-types.js";
 
 // True-3D half of the fort perimeter wall (rule and 2D fallback:
@@ -15,7 +16,9 @@ import type { Tile } from "./client-types.js";
 // (FORT_PERIMETER_WALL_STYLES: wooden fence, stone, titanium, dark metal),
 // inset to sit just inside the territory edge so it never overlaps buildings
 // in the middle of the tile. Palisade fences carry stakes along the top;
-// the stone and metal walls carry battlements.
+// the stone and metal walls carry battlements. A wall whose fort was purged,
+// captured or lost (client-fort-perimeter-collapse.ts) loses its battlements,
+// tips outward and sinks into the ground over FORT_PERIMETER_COLLAPSE_MS.
 
 const VARIANTS: readonly FortVariant[] = ["PALISADE", "FORT", "TITANIUM_BASTION", "THUNDER_BASTION"];
 const TOPPINGS_PER_SEGMENT = 4;
@@ -26,10 +29,14 @@ export type FortPerimeterWallOverlay3D = {
   /** (sceneX, sceneZ) is the tile centre, surfaceY the terrain height there. */
   readonly addTile: (tile: Tile | undefined, sceneX: number, sceneZ: number, surfaceY: number) => void;
   readonly commit: () => void;
+  /** Per-frame: animates collapsing segments. */
+  readonly tick: () => void;
   readonly dispose: () => void;
 };
 
 type Segment = { x: number; y: number; z: number; alongZ: boolean };
+/** `outward` is the sign along the wall's normal axis (z for alongZ=false, x otherwise) that points out of the old walled area. */
+type FallingSegment = Segment & { readonly outward: 1 | -1; readonly collapse: FortPerimeterCollapse };
 
 type TierMeshes = {
   readonly wall: InstancedMesh;
@@ -38,6 +45,7 @@ type TierMeshes = {
   readonly height: number;
   readonly toppingHeight: number;
   segments: Segment[];
+  falling: FallingSegment[];
 };
 
 const tierMeshes = (scene: Scene, variant: FortVariant, maxSegments: number): TierMeshes => {
@@ -56,12 +64,17 @@ const tierMeshes = (scene: Scene, variant: FortVariant, maxSegments: number): Ti
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
-  return { wall, topping, half: 0.5 - style.thickness / 2, height: style.height, toppingHeight, segments: [] };
+  return { wall, topping, half: 0.5 - style.thickness / 2, height: style.height, toppingHeight, segments: [], falling: [] };
 };
 
 export const createFortPerimeterWallOverlay3D = (scene: Scene, maxSegments: number): FortPerimeterWallOverlay3D => {
   const tiers = new Map(VARIANTS.map((variant) => [variant, tierMeshes(scene, variant, maxSegments)] as const));
   let coverage: FortPerimeterCoverage | undefined;
+  let collapses: ReadonlyMap<string, FortPerimeterCollapse> = new Map();
+  const axisX = new Vector3(1, 0, 0);
+  const axisZ = new Vector3(0, 0, 1);
+  const tilt = new Matrix4();
+  const squash = new Matrix4();
   const matrix = new Matrix4();
   const rotateToZ = new Matrix4().makeRotationY(Math.PI / 2);
   const place = (mesh: InstancedMesh, index: number, x: number, y: number, z: number, alongZ: boolean): void => {
@@ -70,12 +83,55 @@ export const createFortPerimeterWallOverlay3D = (scene: Scene, maxSegments: numb
     mesh.setMatrixAt(index, matrix);
   };
 
+  const addFalling = (tile: Tile, sceneX: number, sceneZ: number, surfaceY: number): void => {
+    const collapse = collapses.get(`${tile.x},${tile.y}`);
+    if (!collapse) return;
+    const { edges } = collapse;
+    const tier = tiers.get(edges.variant)!;
+    if (tier.falling.length + 4 > maxSegments) return;
+    const y = surfaceY + tier.height / 2;
+    if (edges.north) tier.falling.push({ x: sceneX, y, z: sceneZ - tier.half, alongZ: false, outward: -1, collapse });
+    if (edges.south) tier.falling.push({ x: sceneX, y, z: sceneZ + tier.half, alongZ: false, outward: 1, collapse });
+    if (edges.west) tier.falling.push({ x: sceneX - tier.half, y, z: sceneZ, alongZ: true, outward: -1, collapse });
+    if (edges.east) tier.falling.push({ x: sceneX + tier.half, y, z: sceneZ, alongZ: true, outward: 1, collapse });
+  };
+
+  // Falling segments sit after the standing ones in the same wall mesh. The
+  // fall accelerates: the wall tips up to ~70 degrees outward while it shrinks
+  // and drops below the terrain, which hides it by the end.
+  const placeFalling = (tier: TierMeshes, nowMs: number): boolean => {
+    const capacity = maxSegments - tier.segments.length;
+    let count = 0;
+    for (const segment of tier.falling) {
+      if (count >= capacity) break;
+      const progress = fortPerimeterCollapseProgress(segment.collapse, nowMs);
+      if (progress >= 1) continue;
+      const eased = progress * progress;
+      const angle = eased * 1.2;
+      // Rotating about +x lifts the top toward +z; about +z, toward -x.
+      if (segment.alongZ) tilt.makeRotationAxis(axisZ, -segment.outward * angle).multiply(rotateToZ);
+      else tilt.makeRotationAxis(axisX, segment.outward * angle);
+      squash.makeScale(1, 1 - 0.4 * eased, 1);
+      matrix.copy(tilt).multiply(squash).setPosition(segment.x, segment.y - eased * tier.height * 1.5, segment.z);
+      tier.wall.setMatrixAt(tier.segments.length + count, matrix);
+      count += 1;
+    }
+    tier.wall.count = tier.segments.length + count;
+    tier.wall.instanceMatrix.needsUpdate = true;
+    return count > 0;
+  };
+
   return {
     begin: (state) => {
-      for (const tier of tiers.values()) tier.segments = [];
+      for (const tier of tiers.values()) {
+        tier.segments = [];
+        tier.falling = [];
+      }
       coverage = fortPerimeterCoverage(state);
+      collapses = fortPerimeterCollapses.active(Date.now());
     },
     addTile: (tile, sceneX, sceneZ, surfaceY) => {
+      if (tile && collapses.size > 0) addFalling(tile, sceneX, sceneZ, surfaceY);
       if (!tile || !coverage || coverage.size === 0) return;
       const edges = fortPerimeterWallEdges(tile, coverage);
       if (!edges) return;
@@ -103,6 +159,14 @@ export const createFortPerimeterWallOverlay3D = (scene: Scene, maxSegments: numb
         });
         tier.wall.instanceMatrix.needsUpdate = true;
         tier.topping.instanceMatrix.needsUpdate = true;
+        placeFalling(tier, Date.now());
+      }
+    },
+    tick: () => {
+      const nowMs = Date.now();
+      for (const tier of tiers.values()) {
+        if (tier.falling.length === 0) continue;
+        if (!placeFalling(tier, nowMs)) tier.falling = [];
       }
     },
     dispose: () => {
