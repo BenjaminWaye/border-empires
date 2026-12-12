@@ -1,3 +1,4 @@
+import { SIEGE_REVIEW_KINDS } from "@client/client-siege-models/installation-art.js";
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import { renderStructureIdentityReview } from "./town-district-identity-review.js";
 
@@ -7,7 +8,7 @@ const meta: Meta = {
   title: "Map/Structures/Siege Installations",
   parameters: { layout: "fullscreen" },
   render: () => renderStructureIdentityReview([
-    "SIEGE_BATTERY", "SIEGE_TOWER", "DREAD_TOWER", "UMBRITE_REFINERY", "UMBRITE_WEAPONS_FACTORY"
+    ...SIEGE_REVIEW_KINDS, "UMBRITE_REFINERY", "UMBRITE_WEAPONS_FACTORY"
   ], "Siege installation")
 };
 export default meta;
