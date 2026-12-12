@@ -8,7 +8,7 @@ import { chromium } from "playwright-core";
 import { CARD, headlinesCard } from "./caption-cards.mjs";
 
 import { readFronts, readStory, readStoryShots } from "./day-folder.mjs";
-import { CAPTION_MAX, contestDay, frontFor, planFronts, previousStoryDay, storyBeats, storyCaption, storyDayKey, storySegments, storyTitle } from "./story-plan.mjs";
+import { CAPTION_MAX, contestDay, frameChange, frontFor, planFronts, previousStoryDay, storyBeats, storyCaption, storyDayKey, storySegments, storyTitle } from "./story-plan.mjs";
 import { boardUrlFor, closeStoryDay, pruneFronts, shootFronts } from "./story-recorder.mjs";
 
 // The live feed on 2026-12-10: the lead story (open war) and the alliance
@@ -106,8 +106,34 @@ test("storySegments: push-in, then the front's timelapse when it has enough fram
   const [battle, fighting] = beats.filter((beat) => beat.film).map((beat) => ({ event: beat.event, frontId: beat.event.kind === "BLOODIEST_BATTLE" ? "f1" : "f2" }));
   const fronts = [{ id: "f1", frames: Array.from({ length: 6 }, (_, at) => ({ at })) }, { id: "f2", frames: [{ at: 1 }] }];
   const plan = storySegments({ stories, shots: [battle, fighting], fronts });
-  assert.deepEqual(plan.map((segment) => segment.type), ["push", "front", "push", "headlines"]);
+  // The one place with a usable front opens the clip: its timelapse, then the push-in naming it.
+  assert.deepEqual(plan.map((segment) => [segment.type, segment.shot?.event.kind]), [
+    ["front", "BLOODIEST_BATTLE"],
+    ["push", "BLOODIEST_BATTLE"],
+    ["push", "FIERCEST_FIGHTING"],
+    ["headlines", undefined]
+  ]);
+  assert.equal(plan[0].opener, true);
   assert.deepEqual(plan.at(-1).stories.map((story) => story.kind), ["OPEN_WAR", "ALLIANCE_FORMED"]);
+});
+
+// 2026-12-11 opened on 12 seconds of a still map; the Open War front, 22 seconds in, was the strong shot.
+test("the clip opens on the front that changed most, and the rest follow by change", () => {
+  const frames = Array.from({ length: 6 }, (_, at) => ({ at }));
+  const shot = (key, frontId) => ({ event: { key, kind: key }, frontId });
+  const fronts = ["quiet", "war", "middling"].map((id) => ({ id, frames }));
+  const change = new Map([["quiet", 1], ["war", 9], ["middling", 4]]);
+  const plan = storySegments({ shots: [shot("A", "quiet"), shot("B", "war"), shot("C", "middling"), shot("D", undefined)], fronts, change });
+  assert.deepEqual(plan.map((segment) => `${segment.type} ${segment.shot.event.key}`), ["front B", "push B", "push C", "front C", "push A", "front A", "push D"]);
+  assert.deepEqual(plan.map((segment) => segment.opener === true), [true, false, false, false, false, false, false]);
+  // No front timelapse at all: nothing is an opener, so the builder opens on the wide frames.
+  assert.ok(storySegments({ shots: [shot("D", undefined)] }).every((segment) => segment.opener !== true));
+});
+
+test("frameChange is the mean per-channel difference, 0 for unusable renders", () => {
+  assert.equal(frameChange(Buffer.from([0, 10, 20, 30]), Buffer.from([0, 20, 20, 0])), 10);
+  assert.equal(frameChange(Buffer.from([1, 2]), Buffer.from([1, 2, 3])), 0);
+  assert.equal(frameChange(Buffer.alloc(0), Buffer.alloc(0)), 0);
 });
 
 // The live 2026-12-10 card ran three long stories off the bottom, under the Reels buttons.

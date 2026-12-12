@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Turns one story day of record.mjs captures into a 9:16 MP4 for TikTok,
 // Reels and Shorts, plus the text to post under it. It tells the Sector's
-// daily update for that day, in the update's order:
+// daily update for that day:
 //
-//   1. timelapse of the wide frames, titled like the update ("Sector #007 ·
-//      Imperial Sector · Day 4"),
-//   2. for each place the update names, a push-in captioned with its
-//      headline, then that place's own timelapse of the day when the recorder
-//      filmed it as a front,
+//   1. the timelapse of the place whose front changed most over the day,
+//      titled like the update ("Sector #007 · Imperial Sector · Day 4"), then
+//      the push-in that names it (a day with no front timelapse opens on the
+//      wide frames instead),
+//   2. for each other place the update names, most changed first, a push-in
+//      captioned with its headline, then that place's own timelapse,
 //   3. the update's stories with no place to film, on one card,
 //   4. a closing card with the Sector's top 5 and where to play.
 //
@@ -25,7 +26,7 @@ import { chromium } from "playwright-core";
 import { battleCard, CARD, headlinesCard, outroCard, spanLabel, timelapseCard } from "./caption-cards.mjs";
 import { sampleFrames, timelapseTiming } from "./clip-plan.mjs";
 import { readFronts, readStory, readStoryShots, readWideFrames } from "./day-folder.mjs";
-import { storyCaption, storySegments } from "./story-plan.mjs";
+import { frameChange, storyCaption, storySegments } from "./story-plan.mjs";
 import { concatList, joinArgs, listSeconds, pushInArgs, segmentArgs, segmentList } from "./ffmpeg-plan.mjs";
 
 const DEFAULTS = {
@@ -86,6 +87,13 @@ const timelapseEntries = (frames, targetSeconds) => {
   return sampleFrames(frames, Math.max(2, Math.round(targetSeconds / frameSeconds))).map((frame) => ({ file: frame.file, seconds: frameSeconds }));
 };
 
+// A small raw RGB render of one frame, to compare a front's first and last.
+const thumbnail = (file) => execFileSync("ffmpeg", ["-v", "error", "-i", file, "-vf", "scale=54:96,format=rgb24", "-f", "rawvideo", "-"], { maxBuffer: 1 << 20 });
+
+/** front id -> how much its frame changed from first to last (frameChange). */
+const frontChanges = (fronts) =>
+  new Map(fronts.filter((front) => front.frames.length >= 2).map((front) => [front.id, frameChange(thumbnail(front.frames[0].file), thumbnail(front.frames.at(-1).file))]));
+
 const main = async () => {
   const options = parseArgs(process.argv.slice(2));
   const day = basename(options.day);
@@ -95,7 +103,9 @@ const main = async () => {
   // Without story.json the recorder never closed the day: the clip is the timelapse alone.
   const story = readStory(options.day);
   const shots = story ? readStoryShots(options.day).slice(0, options.maxBattles) : [];
-  const plan = storySegments({ stories: story?.dailyStory ?? [], shots, fronts: readFronts(options.day) });
+  const fronts = readFronts(options.day);
+  const change = frontChanges(fronts);
+  const plan = storySegments({ stories: story?.dailyStory ?? [], shots, fronts, change });
   if (wide.length < 2 && shots.length === 0) throw new Error(`${options.day}: nothing to build (need 2+ wide frames or a story shot)`);
   const title = story?.title ?? dateLabel(day);
 
@@ -119,7 +129,8 @@ const main = async () => {
   const backdrop = wide.at(-1)?.file ?? shots.at(-1)?.files.at(-1);
 
   try {
-    if (wide.length >= 2) {
+    // The wide frames show one fixed spot; they open the clip only when no place has a front timelapse.
+    if (plan[0]?.opener !== true && wide.length >= 2) {
       const card = await renderCard(timelapseCard({ label: title, headline: spanLabel(wide[0].at, wide.at(-1).at) }), "card-timelapse");
       encode("01-timelapse", timelapseEntries(wide, options.timelapseSeconds), card, { blend: true });
     }
@@ -134,7 +145,8 @@ const main = async () => {
         segments.push(out);
       } else if (segment.type === "front") {
         const { frames } = segment.front;
-        const card = await renderCard(timelapseCard({ label: segment.shot.event.headline, headline: `${spanLabel(frames[0].at, frames.at(-1).at)} here` }), `card-${name}`);
+        const span = spanLabel(frames[0].at, frames.at(-1).at);
+        const card = await renderCard(timelapseCard(segment.opener ? { label: title, headline: span } : { label: segment.shot.event.headline, headline: `${span} here` }), `card-${name}`);
         encode(name, timelapseEntries(frames, options.frontSeconds), card, { blend: true });
       } else if (backdrop) {
         const card = await renderCard(headlinesCard({ label: "Also today", stories: segment.stories }), `card-${name}`);
@@ -165,7 +177,7 @@ const main = async () => {
   const reveals = new Set(wide.map((frame) => frame.reveal));
   console.log(`clip: ${clip}`);
   console.log(`caption: ${join(options.day, "caption.txt")}`);
-  console.log(`${wide.length} wide frames, ${shots.length} story shots, ${plan.filter((entry) => entry.type === "front").length} front timelapses${story ? "" : " (the day was never closed: no story)"}${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
+  console.log(`${wide.length} wide frames, ${shots.length} story shots, ${plan.filter((entry) => entry.type === "front").length} front timelapses${plan[0]?.opener ? `, opening on ${plan[0].front.id} (change ${change.get(plan[0].front.id).toFixed(1)})` : ""}${story ? "" : " (the day was never closed: no story)"}${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
