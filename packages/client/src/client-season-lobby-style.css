@@ -195,6 +195,19 @@ body.season-lobby-active .hosted-sectors-panel {
   border-bottom: 1px solid var(--sl-line);
 }
 
+#join-season-overlay .season-lobby-claim-title {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid #d4a73a;
+  border-radius: 999px;
+  background: rgba(212, 167, 58, 0.12);
+  color: #f3d27a;
+  font-size: 12px;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
 #join-season-overlay .season-lobby-roster-row:last-child {
   border-bottom: none;
 }

@@ -137,6 +137,7 @@ body.hud-v2-compact .hud-v2-season-title {
 }
 body.hud-v2-compact .hud-v2-season-title::after { content: " ›"; }
 body.hud-v2-compact .hud-v2-season-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+body.hud-v2-compact .hud-v2-season-sector { font-size: 10px; }
 
 /* The season pill takes up to 44vw from the right; the folded tracker stops a gutter short of it. 56vw minus the
    gutter alone ran ~6px (more with notch insets) under "Victory race". */

@@ -144,3 +144,58 @@ html[data-native-platform="ios"] #auth-apple.auth-apple-btn[hidden] { display: i
   color: #fff;
 }
 #auth-apple.auth-apple-btn:hover:not(:disabled) { background: #1a1a1a; }
+
+/* Store update prompt shown at launch (client-native-update). */
+.native-update-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(3, 6, 12, 0.72);
+}
+
+.native-update-card {
+  box-sizing: border-box;
+  width: min(100%, 360px);
+  padding: 20px;
+  border: 1px solid rgba(138, 97, 31, 0.7);
+  border-radius: 6px;
+  background: rgb(14, 10, 6);
+  color: #e6d6ae;
+}
+
+.native-update-card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: rgb(201, 150, 64);
+}
+
+.native-update-card p {
+  margin: 0 0 16px;
+  line-height: 1.4;
+}
+
+.native-update-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.native-update-actions button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(138, 97, 31, 0.7);
+  border-radius: 4px;
+  background: transparent;
+  color: #e6d6ae;
+  font: inherit;
+}
+
+.native-update-actions .native-update-now {
+  border-color: rgb(201, 150, 64);
+  background: rgb(201, 150, 64);
+  color: rgb(14, 10, 6);
+  font-weight: 600;
+}

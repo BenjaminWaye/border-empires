@@ -243,7 +243,7 @@ product, including paid Houses.
 | Product | What it is | Status |
 |---|---|---|
 | Free play | The full game in the one free public sector | Launch |
-| Hosting subscription | *Changed 2026-12-08 (owner):* USD 10 a month. Hosting a sector and playing in one both need it; one live sector per subscriber; a sector closes if it lacks 5 human members within 3 days of opening; never more live hosted servers than active subscriptions. Replaces the one-time hosted sector and split funding below ([`hosting-subscriptions-plan.md`](hosting-subscriptions-plan.md)) | Launch |
+| Hosting subscription | *Changed 2026-12-08 (owner):* USD 10 a month; *changed 2026-12-11 (owner): USD 5 a month, and one live hosted server per two active subscriptions, rounded up* (two subscriptions cover a server). Hosting a sector and playing in one both need it; one live sector per subscriber; a sector closes if it lacks 5 human members within 3 days of opening. Replaces the one-time hosted sector and split funding below ([`hosting-subscriptions-plan.md`](hosting-subscriptions-plan.md)) | Launch |
 | Hosted sector (superseded 2026-12-08) | A Sector Contest paid for by one host or split among a group, with AI Houses filling the rest; it opens when its funding bar is full. Open by default: listed for every player and anyone may land; its backers may make it private, for them and the people they invite (decided 2026-11-30; open campaigns are not built yet) | Launch |
 | Cosmetics | One-time purchases kept permanently across contests. Sell what rivals see. Launch set, in build order (decided 2026-11-23): muster flag design, ancillary soldier skin, then colour scheme and beacon skin | Launch |
 | Paid playable Houses | Houses that play differently, balanced as sidegrades | Decide after the first public contest, on its data |
@@ -274,7 +274,7 @@ product, including paid Houses.
   speed, AI difficulty and custom rules come later.
 - **Price at launch: USD 20 for a standard sector** (decided 2026-11-23;
   confirmed by the owner 2026-12-03; *changed 2026-12-08: USD 10 a month,
-  per player in hosted sectors*). Each
+  per player in hosted sectors; changed 2026-12-11: USD 5 a month*). Each
   sector needs its own server for now. Smaller maps should cost less, but a
   cheaper tier is added only after it has been measured.
 - **A funded sector starts by itself.** *Since 2026-12-08:* once a

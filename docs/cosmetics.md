@@ -31,7 +31,7 @@ area.
 
 | Id | Slot | Working title | Look |
 |---|---|---|---|
-| `ancillaries-lancet-guard` | `ancillaries` | Lancet guard | A House guard in a long coat and tall hooded helm, in the owner's colour, with a black faceplate split by a white sight slit and a slim rifle with a blue-lit barrel, baked into the model and skinned to the right hand like the standard marine's. With a Titanium Weapons Factory: the same guard in titanium plate, with massive pauldrons, armoured forearms and greaves, every plate edged in bare titanium |
+| `ancillaries-lancet-guard` | `ancillaries` | Lancet guard | A House guard in a long coat and tall hooded helm, in the owner's colour, with a black faceplate split by a white sight slit and a compact lancet carbine with a blue-lit barrel, its pistol grip in the right fist and its butt in the left palm (the shared stances hold the hands as for a two-handed pistol grip, so no shouldered rifle fits them), baked into the model and skinned to the right hand. With a Titanium Weapons Factory: the same guard in titanium plate, with massive pauldrons, armoured forearms and greaves, every plate edged in bare titanium |
 | `flag-high-noble` | `musterFlag` | High-noble standard | A gilded standard: a slowly turning aureole of gold rays inside a studded halo that turns the other way, round a glowing, pulsing gem in the owner's colour, with a soft gold glow behind it; gilded wings spread from the crossbar; two swallow-tailed streamers in the owner's colour from each end of the crossbar, edged and banded in gold, rippling in the wind; four tall gold posts topped with glowing gems and joined by gold chains inside a double gold rim on the plinth; a sheen that sweeps up the gold, glints that twinkle on it, and gold dust drifting up round the flag; and a gold-bordered damask cloth with a scalloped pelmet and a sun in splendour, its gold thread shining as metal with a glint running down it |
 
 The muster flag came first (owner decision, 2026-11-24): the muster flag,
@@ -54,6 +54,18 @@ Owner decisions, 2026-11-25:
 Products live in `COSMETIC_PRODUCTS` beside the catalogue. Ownership is still
 stored per cosmetic, so a product is only a list of grants; taxes and other
 currencies are the payment provider's.
+
+**The shop page ("The Court", web only).** Each product is sold with a story
+(`PITCHES` in `packages/client/src/client-cosmetic-shop/client-cosmetic-shop-html.ts`):
+for `title-count`, "Rise to Count", a before-and-after picture for the standard
+and the Lancet guard (`packages/client/public/shop/*-compare.webp`, cropped from
+the pictures below), the title drawn on the player's own House name, and the
+line that it commands nothing and wins nothing. The consent boxes and the Pay
+button are on a second step, after "Become a Count". The way in is **Rise to
+Count** on your own empire's profile and **Claim a title** beside your own
+name on the contest roster (`client-cosmetic-shop-entry.ts`: signed in, not a
+guest, not a Count, web builds with `VITE_WEB_SHOP=1` only). A Count sees a
+Count badge on their own profile instead. Settings has no shop button.
 
 **The title.** An account that owns everything a titled product grants holds
 its title (`accountTitleFor`); revoking one of the cosmetics (a refund) takes
@@ -131,7 +143,7 @@ At map distance:
   for Houses with a Titanium Weapons Factory,
   `popup-marine-lancet-titan-24bone.glb` (each about 5,000 triangles,
   1.3 MB, like the heavy armour; the titanium one is baked with `--titan`). Built from a Meshy
-  sculpt and rifle by `packages/client/scripts/bake-popup-marine-lancet-model.py`
+  sculpt and carbine by `packages/client/scripts/bake-popup-marine-lancet-model.py`
   then `retarget-popup-marine-heavy-clips.py`; the asset test checks its rig,
   clips and size like the other two.
 - Height 0.058 against the standard marine's 0.052 (owner request, 2026-11-24): about 12% taller, hood included. Soldiers are picked by tile, so this changes no hit area, and their count and spacing are unchanged.

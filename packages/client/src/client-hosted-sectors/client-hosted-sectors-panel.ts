@@ -9,19 +9,17 @@ import {
   activeHostedSectorId,
   clearHostedSectorSession,
   hostedInviteCodeFromPath,
-  isAllowedHostedSectorBoardUrl,
   isAllowedHostedSectorWsUrl,
   stashHostedSectorSession,
   type StorageLike
 } from "./client-hosted-sector-session.js";
 import { readChipInCents } from "./client-hosted-sector-funding.js";
 import { withdrawalConfirmHtml, withdrawalReceivedNotice } from "./client-hosted-sector-withdrawal.js";
-import { CHECKOUT_CONSENT, hostSectorFormHtml, isAllowedCheckoutUrl, readHostSectorForm, releaseTakenStar } from "./client-hosted-sector-order.js";
+import { CHECKOUT_CONSENT, hostSectorFormHtml, isAllowedCheckoutUrl, readHostSectorForm, releaseTakenStar, SUBSCRIPTION_PRICE_LABEL } from "./client-hosted-sector-order.js";
 import type { HostingApi, HostingSubscriptionStatus } from "./client-hosted-sectors-api.js";
-import { handleSubscriptionClick, rememberPendingInvite, subscriptionAllowsHosting, subscriptionBlockHtml, subscriptionReturnNotice, takePendingInvite } from "./client-hosting-subscription.js";
-import { registerHostedSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
+import { handleSubscriptionClick, rememberPendingHost, rememberPendingInvite, subscriptionAllowsHosting, subscriptionBlockHtml } from "./client-hosting-subscription.js";
 import { clearLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";
-import { closeSectorMap } from "../client-sector-map/client-sector-map-entry.js";
+import { closeSectorMap, openSectorMap } from "../client-sector-map/client-sector-map-entry.js";
 
 export type HostedSectorsPanelDeps = {
   api: Pick<HostingApi, "listSectors" | "issueTicket" | "acceptInvite" | "createOrder" | "createInvite" | "openFundingBar" | "contribute" | "quoteWithdrawal" | "withdraw" | "getSubscription" | "startSubscription" | "openSubscriptionPortal">;
@@ -143,7 +141,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       ${notice ? `<p class="hosted-sector-notice">${escapeHtml(notice)}</p>` : ""}
       <ul class="hosted-sector-list">${publicSectorRowHtml()}${rows}</ul>
       ${listed.sectors.length === 0 ? `<p class="hosted-sector-note">You are not a member of any hosted sector. A host can send you an invite link.</p>` : ""}
-      <div data-hosted-sector-invite-output hidden><input data-hosted-sector-invite-url readonly aria-label="Invite link" /></div>
+      <div data-hosted-sector-invite-output hidden><input data-hosted-sector-invite-url readonly aria-label="Invite link" />${subscription?.enabled ? `<p class="hosted-sector-note">Each player needs their own subscription (${SUBSCRIPTION_PRICE_LABEL}) to join.</p>` : ""}</div>
       ${subscriptionBlockHtml(subscription)}
       ${subscriptionUnread ? `<p class="hosted-sector-note" role="alert">Couldn't load your subscription, so hosting is not offered. Try again later.</p>` : ""}
       ${hostsLiveSector || subscriptionUnread || !subscriptionAllowsHosting(subscription) || subscription?.hostingFull ? "" : `<button type="button" class="panel-btn" data-hosted-sector-host>Host a sector</button>`}
@@ -195,7 +193,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
         else fail(releaseTakenStar(form, hosted.code) ?? hosted.message);
         return;
       }
-      await showList("Your sector is being prepared. Press Invite for the link: it needs 5 players, you included, within 3 days of opening.");
+      await showList(`Your sector is being prepared; Enter appears when it opens, usually within 5 minutes. Press Invite for the link. Each player needs their own subscription (${SUBSCRIPTION_PRICE_LABEL}), and it closes unless 5 players, you included, join within 3 days.`);
       return;
     }
     if (options.split) {
@@ -330,7 +328,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       if (target.closest("[data-hosted-sector-withdraw-cancel]")) void showList();
       const inviteButton = target.closest<HTMLElement>("[data-hosted-sector-invite]");
       if (inviteButton?.dataset.hostedSectorInvite) void invite(inviteButton.dataset.hostedSectorInvite);
-      if (target.closest("[data-hosted-sector-host]")) { stopRefresh(); listRequest += 1; setBody(hostSectorFormHtml(undefined, subscription?.enabled === true)); }
+      if (target.closest("[data-hosted-sector-host]")) hostFromMap();
       if (target.closest("[data-hosted-sector-form-cancel]")) void showList();
       if (target.closest("[data-hosted-sector-leave]")) {
         clearHostedSectorSession(deps.storage);
@@ -345,6 +343,20 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
     // Inside #hud so it stacks with the other panels (see client-rally-links.ts).
     (document.getElementById("hud") ?? document.body).append(panel);
     return panel;
+  };
+
+  /**
+   * "Host a sector": a host picks a star on the Sector Map first (owner, 2026-12-11), whose card leads to the
+   * form. Where this build has no map, or it cannot show, the form opens with a star picked for the host.
+   */
+  const showHostForm = (): void => {
+    stopRefresh();
+    listRequest += 1;
+    setBody(hostSectorFormHtml(undefined, subscription?.enabled === true));
+  };
+  const hostFromMap = (): void => {
+    close();
+    if (!openSectorMap(undefined, undefined, () => { open(); showHostForm(); })) { open(); showHostForm(); }
   };
 
   return {
@@ -363,8 +375,12 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
       if (request !== listRequest || !panel) return;
       subscription = subscribed.ok ? subscribed.status : undefined;
       subscriptionUnread = !subscribed.ok;
-      // Without a subscription, or when it could not be read, the list says how things stand.
-      if (subscriptionUnread || !subscriptionAllowsHosting(subscription)) return showList();
+      // Without a subscription, or when it could not be read, the list says how things stand. Hosting resumes on
+      // this star after subscribing (mountHostedSectorsPanel).
+      if (subscriptionUnread || !subscriptionAllowsHosting(subscription)) {
+        if (!subscriptionUnread) rememberPendingHost(deps.storage, starIndex);
+        return showList();
+      }
       setBody(hostSectorFormHtml(starIndex, subscription?.enabled === true));
     },
 
@@ -394,7 +410,7 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
     async openInvite(code: string): Promise<void> {
       open();
       if (!deps.isSignedIn()) {
-        setBody(`<p>You have been invited to a private Sector Contest. Sign in, then open the link again to join.</p>`);
+        setBody(`<p>You have been invited to a hosted sector. Joining it needs an account and a subscription (${SUBSCRIPTION_PRICE_LABEL}). Sign in with an account, then open the link again.</p><p class="hosted-sector-note">The world behind this is the Imperial Sector, free for every House.</p>`);
         return;
       }
       setBody(`<p>Joining…</p>`);
@@ -415,66 +431,4 @@ export const createHostedSectorsPanel = (deps: HostedSectorsPanelDeps) => {
 
     close
   };
-};
-
-/**
- * Mounts the panel's two ways in: the settings card button and an invite link.
- * The sign-in is restored after page load, so an invite link waits for
- * `whenAuthReady` before deciding whether the player is signed in.
- */
-export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAuthReady: () => Promise<void> }): { openList: () => void; enterOpenSector: (sectorId: string) => Promise<boolean> } => {
-  const panel = createHostedSectorsPanel(deps);
-  // The join card's sector list (client-sector-list/) lists these sectors and uses the buttons below.
-  registerHostedSectorListSource(async () => {
-    if (!deps.isSignedIn()) return [];
-    const listed = await deps.api.listSectors();
-    if (!listed.ok) return [];
-    return listed.sectors.filter(hostedSectorFitsThisBuild).map((sector) => ({
-      sectorId: sector.sectorId,
-      state: sector.state,
-      title: hostedSectorTitle(sector),
-      ...(sector.boardUrl && isAllowedHostedSectorBoardUrl(sector.boardUrl, deps.pageIsLocal, sector.sectorId) ? { boardUrl: sector.boardUrl } : {}),
-      ...(sector.board ? { board: sector.board } : {})
-    }));
-  });
-  document.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element)) return;
-    const opener = event.target.closest<HTMLElement>("[data-hosted-sectors-open]");
-    if (opener) {
-      if (opener.dataset.hostedSectorsOpen === "host") void panel.openHostForm(opener.dataset.sectorStar ? Number(opener.dataset.sectorStar) : undefined);
-      else void panel.openList();
-    }
-    const enterId = event.target.closest<HTMLElement>("[data-hosted-sectors-enter]")?.dataset.hostedSectorsEnter;
-    if (enterId) void panel.enter(enterId);
-    if (event.target.closest("[data-hosted-sectors-leave]")) {
-      clearHostedSectorSession(deps.storage);
-      deps.navigate("/");
-    }
-  });
-  const inviteCode = hostedInviteCodeFromPath(window.location.pathname);
-  if (inviteCode) void deps.whenAuthReady().catch(() => undefined).then(() => panel.openInvite(inviteCode));
-  // Back from subscribing: an invite that needed the subscription is accepted now.
-  const returned = new URLSearchParams(window.location.search).get("hosted");
-  const pendingInvite = returned === "subscribed" ? takePendingInvite(deps.storage) : undefined;
-  if (pendingInvite) {
-    window.history.replaceState(null, "", "/");
-    void deps.whenAuthReady().catch(() => undefined).then(() => panel.openInvite(pendingInvite));
-    return { openList: () => void panel.openList(), enterOpenSector: panel.enterOpenSector };
-  }
-  // Back from Stripe Checkout: show the list, where the new sector appears as it is prepared.
-  const notice = checkoutReturnNotice(window.location.search) ?? subscriptionReturnNotice(returned);
-  if (notice !== undefined) {
-    window.history.replaceState(null, "", "/");
-    void deps.whenAuthReady().catch(() => undefined).then(() => panel.openList(notice));
-  }
-  return { openList: () => void panel.openList(), enterOpenSector: panel.enterOpenSector };
-};
-
-/** The notice for a return from Stripe Checkout (`?hosted=paid|cancelled`), or undefined for any other page. */
-export const checkoutReturnNotice = (search: string): string | undefined => {
-  const returned = new URLSearchParams(search).get("hosted");
-  if (returned === "paid") return "Thank you. Your sector is being prepared; it appears here when it is ready, and an email follows.";
-  if (returned === "pledged") return "Thank you. Your share is held on your card; you are charged when the bar is full, and the sector starts at once.";
-  if (returned === "cancelled") return "Payment was cancelled. Nothing was charged. Your order stays here for 30 minutes if you want to pay after all.";
-  return undefined;
 };
