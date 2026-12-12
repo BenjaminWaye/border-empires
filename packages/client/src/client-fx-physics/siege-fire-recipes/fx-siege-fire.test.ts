@@ -42,26 +42,62 @@ describe("siege fire fx scripts", () => {
   }
 
   it("escalates by tier", () => {
-    // More thrown rock per tier, and the Dread Tower's payload plays longest.
+    // The Dread Tower throws the most rock and plays longest.
     const rocks = TIERS.map((tier) => run(tier, SOURCE).sim.particles().filter((p) => p.kind === "debris").length);
-    expect(rocks[1]).toBeGreaterThan(rocks[0]!);
-    expect(rocks[2]).toBeGreaterThan(rocks[1]!);
+    expect(rocks[2]).toBeGreaterThan(Math.max(rocks[0]!, rocks[1]!));
     const durations = TIERS.map((tier) => {
       const { sim, output } = run(tier, SOURCE);
       return fxScriptDurationSec(sim, output);
     });
     expect(durations[2]).toBeGreaterThan(Math.max(durations[0]!, durations[1]!));
-    // The Siege Tower fires a three-shell volley: three impact flashes.
-    const volley = run("SIEGE_TOWER", SOURCE).output.marks.filter((mark) => mark.kind === "ring" && mark.radius < 3);
-    expect(volley.length).toBe(3);
+    // One impact per strike: the Siege Tower beam pops once, not a three-shell volley.
+    const towerRings = run("SIEGE_TOWER", SOURCE).output.marks.filter((mark) => mark.kind === "ring");
+    expect(towerRings.length).toBe(1);
   });
 
-  it("starts the shot at the firing structure and lands it on the target", () => {
+  it("starts the battery shot at the firing structure, lobs it in an arc and lands it on the target", () => {
     const { sim, output } = run("SIEGE_BATTERY", SOURCE);
     const first = sim.particles().reduce((a, b) => (b.delay < a.delay ? b : a));
     expect(Math.hypot(first.x - SOURCE.dx, first.z - SOURCE.dy)).toBeLessThan(1);
+    // The shell is a ballistic glow: it leaves the muzzle climbing and falls under gravity.
+    const shell = sim.particles().find((p) => p.kind === "fire" && p.gravity > 0 && !p.collides);
+    expect(shell).toBeDefined();
+    expect(shell!.vy).toBeGreaterThan(0);
     const impactRing = output.marks.find((mark) => mark.kind === "ring");
     expect(impactRing).toMatchObject({ x: 0, z: 0 });
+  });
+
+  for (const tier of ["SIEGE_TOWER", "DREAD_TOWER"] as const) {
+    it(`${tier}: fires a straight beam along the source -> target line and pops on the target`, () => {
+      const { sim, output } = run(tier, SOURCE);
+      // Beam glows fly in a straight line with no gravity; their paths cross the beam's midpoint.
+      const midX = SOURCE.dx / 2;
+      const midZ = SOURCE.dy / 2;
+      const beam = sim.particles().filter((p) => (p.kind === "fire" || p.kind === "spark") && p.gravity === 0);
+      const crossing = beam.filter((p) => {
+        const steps = 20;
+        for (let i = 0; i <= steps; i += 1) {
+          const t = (p.life * i) / steps;
+          if (Math.hypot(p.x + p.vx * t - midX, p.z + p.vz * t - midZ) < 0.35) return true;
+        }
+        return false;
+      });
+      expect(crossing.length).toBeGreaterThan(40);
+      // The beam is on (particles at the midpoint) well before the final pop as it cuts out.
+      const ring = output.marks.filter((mark) => mark.kind === "ring" && mark.radius < 5).reduce((a, b) => (b.atSec > a.atSec ? b : a));
+      expect(Math.min(...crossing.map((p) => p.delay))).toBeLessThan(ring.atSec - 0.5);
+      // No shell: nothing ballistic leaves the tower.
+      expect(sim.particles().some((p) => p.kind === "fire" && p.gravity > 0)).toBe(false);
+      // The beam's ground point stays on the target tile.
+      expect(Math.hypot(ring.x, ring.z)).toBeLessThan(0.6);
+    });
+  }
+
+  it("brings an unknown tower's beam down steeply from above", () => {
+    const { sim } = run("SIEGE_TOWER", undefined);
+    const high = sim.particles().filter((p) => p.kind === "fire" && p.y > 4);
+    expect(high.length).toBeGreaterThan(10);
+    for (const p of high) expect(Math.hypot(p.x, p.z)).toBeLessThan(1.5);
   });
 
   it("measures the source the shortest way round the wrapped world", () => {
