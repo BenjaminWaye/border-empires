@@ -282,7 +282,7 @@ describe("reach explanation", () => {
   it("stays short and states the garrison exceptions", () => {
     const body = DISCOVERY_TIPS.OUT_OF_REACH_EXPAND.body;
     expect(body.split(/\s+/).length).toBeLessThan(45);
-    expect(body).toContain("Towns, Docks and captured buildings can still be garrisoned");
+    expect(body).toContain("Only Towns, Docks and AFCs can still be garrisoned");
     expect(body).not.toContain("can't Garrison");
   });
 });

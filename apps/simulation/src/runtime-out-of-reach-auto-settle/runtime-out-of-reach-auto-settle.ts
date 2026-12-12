@@ -49,6 +49,13 @@ export type CapturedAutoSettleEligibilityInput = {
   playerId: string;
   isAnchorStructureTile: boolean;
   hasCapturedBuilding: boolean;
+  /**
+   * The captured tile sits inside the capturer's own reach border, the test a manual SETTLE uses. Not the
+   * same as !targetBeyondReach: a contested zone is not "beyond reach" yet is no one's own reach for this.
+   */
+  targetInOwnReach: boolean;
+  /** The captured building produces its own reach once garrisoned (an AFC), so it may garrison beyond reach. */
+  capturedBuildingMakesReach?: boolean;
   /** The captured tile sits beyond the capturer's reach (see isTileBeyondReach). */
   targetBeyondReach: boolean;
   canAutoSettleCapturedAnchor: (playerId: string) => boolean;
@@ -58,11 +65,13 @@ export type CapturedAutoSettleEligibilityInput = {
 
 /**
  * Whether a just-resolved capture (town/dock anchor OR a fort/observatory/
- * economic-structure building) should auto-settle instead of landing plain
+ * economic-structure/AFC building) should auto-settle instead of landing plain
  * FRONTIER. Anchors only auto-settle when they land beyond reach, where a
- * manual SETTLE would be rejected (see module doc comment); buildings auto-settle unconditionally
- * on capture -- an idle captured building produces no income and is barely
- * defensible, so leaving it FRONTIER by default just traps value. Both share
+ * manual SETTLE would be rejected (see module doc comment); buildings auto-settle
+ * on capture when inside reach -- an idle captured building produces no income and
+ * is barely defensible, so leaving it FRONTIER by default just traps value. Beyond
+ * reach only a building that produces its own reach (an AFC) auto-settles: the owner
+ * rule (2026-12-12, settleIgnoresReach) is that nothing else garrisons outside reach. Both share
  * the same cost/dev-slot affordability gate, and barbarians never take this
  * path (their captures resolve straight to SETTLED elsewhere).
  */
@@ -70,6 +79,7 @@ export const capturedTileWillAutoSettle = (input: CapturedAutoSettleEligibilityI
   if (input.playerId === "barbarian-1") return false;
   const anchorEligible =
     input.targetBeyondReach && input.isAnchorStructureTile && (input.isAnchorAutoSettleAllowed?.(input.playerId) ?? true);
-  const eligible = anchorEligible || input.hasCapturedBuilding;
+  const buildingEligible = input.hasCapturedBuilding && (input.targetInOwnReach || Boolean(input.capturedBuildingMakesReach));
+  const eligible = anchorEligible || buildingEligible;
   return eligible && input.canAutoSettleCapturedAnchor(input.playerId);
 };

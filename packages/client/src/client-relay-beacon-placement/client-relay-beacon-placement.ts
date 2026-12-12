@@ -32,7 +32,7 @@ export const isRelayBeaconPlacementTarget = (state: ClientState, tile: Tile | un
   if (tile.ownerId === state.me && tile.ownershipState === "FRONTIER") {
     const clear = tile.terrain === "LAND" && !tile.optimisticPending && !tile.economicStructure && !tile.siegeBattery && !tile.observatory;
     const inOwnReach = reach.has(tileKey(tile.x, tile.y));
-    // Same shared rule as the menu: towns, docks and captured buildings garrison (and so build) outside reach too.
+    // Same shared rule as the menu: towns, docks and AFCs garrison (and so build) outside reach too.
     return clear && !frontierBuildBlockedByReach(tile, "RELAY_BEACON", { inOwnReach, inAnyReach: inOwnReach || Boolean(tile.reachOwnerId) });
   }
   return isRelayBeaconSiteCandidate(tile, state.me, reach);

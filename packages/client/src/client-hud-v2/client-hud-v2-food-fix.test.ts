@@ -38,6 +38,21 @@ describe("one-tap FOOD fix", () => {
     expect(fixFor(state([town, ...ring()], { supply: 1, demand: 4 }, 320))).toMatchObject({ kind: "plots", count: 2, label: "Build 2 Farm Plots" });
   });
 
+  // Playtest 2026-12-12: the fix garrisoned a captured Hydrogarden outside reach. Only towns, docks and AFCs
+  // garrison outside reach now, so a captured food building out there is skipped for the next fix.
+  it("skips grain you hold outside your reach, even with a captured Hydrogarden on it", () => {
+    const far = mine(30, 10, { resource: "FARM", ownershipState: "FRONTIER", economicStructure: { ownerId: "me", type: "HYDROGARDEN", status: "active" } });
+    const s = state([town, ...ring(), far]);
+    s.serverReach = new Set(ring().map((t) => `${t.x},${t.y}`).concat("10,10", "12,10"));
+    s.serverReachRevision = 1;
+    expect(fixFor(s)).toMatchObject({ kind: "plots", x: 10, y: 10 });
+    const near = mine(12, 10, { resource: "FARM", ownershipState: "FRONTIER" });
+    const both = state([town, ...ring(), far, near]);
+    both.serverReach = s.serverReach;
+    both.serverReachRevision = 1;
+    expect(fixFor(both)).toMatchObject({ kind: "garrison", x: 12, y: 10 });
+  });
+
   it("offers nothing when FOOD isn't short or nothing in reach fixes it", () => {
     expect(fixFor(state([town, ...ring()], { supply: 4, demand: 4 }))).toBeUndefined();
     expect(fixFor(state([town, ...ring()], undefined, 10))).toBeUndefined();

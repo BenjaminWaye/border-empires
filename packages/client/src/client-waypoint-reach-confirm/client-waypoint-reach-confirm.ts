@@ -6,7 +6,7 @@ import { showBreakPactSheet, type BreakPactSheetOptions } from "../client-break-
 
 /**
  * True when an Expand To to (x, y) ends on land the player can't garrison: outside reach, and not a tile that is
- * garrisoned without reach (towns, docks, captured buildings -- settleIgnoresReach). Same test as the post-send tip.
+ * garrisoned without reach (towns, docks, AFCs -- settleIgnoresReach). Same test as the post-send tip.
  */
 export const waypointEndsOutsideReach = (
   target: { x: number; y: number },

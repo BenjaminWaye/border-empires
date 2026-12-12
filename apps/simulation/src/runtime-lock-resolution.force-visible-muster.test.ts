@@ -53,6 +53,7 @@ function createContext(tiles: Map<string, DomainTileState>) {
     maybeActivateWaystation: () => {},
     maybeDrainClaimContinuation: () => {},
     isTileBeyondReach: () => false,
+    isPlayerTileInOwnReach: () => true,
     canAutoSettleCapturedAnchor: () => false,
     autoSettleCapturedAnchor: () => {},
     tryDrainWaypointQueue: () => {}

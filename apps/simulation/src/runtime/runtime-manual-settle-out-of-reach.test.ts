@@ -4,9 +4,9 @@ import { SimulationRuntime } from "./runtime.js";
 import { buildPlayer, collectEvents } from "./runtime.test-helpers.js";
 
 /**
- * Manual Garrison (SETTLE) must accept every out-of-reach tile the sim
- * garrisons on its own: towns/docks (reach anchors) and captured buildings.
- * Plain land far from any anchor stays OUT_OF_REACH.
+ * Manual Garrison (SETTLE) outside reach: only tiles that produce their own
+ * reach (towns, docks, AFCs, Relay Beacons -- settleIgnoresReach) are accepted.
+ * Plain land and every other captured building stay OUT_OF_REACH.
  */
 const settleAt = async (extraTile: Record<string, unknown>): Promise<SimulationEvent[]> => {
   const scheduledTasks: Array<() => void> = [];
@@ -48,14 +48,18 @@ describe("manual Garrison on out-of-reach frontier tiles", () => {
     expect(rejection(await settleAt({}))).toBe("OUT_OF_REACH");
   });
 
-  it("accepts a captured fort tile outside reach", async () => {
-    const seen = await settleAt({ fort: { ownerId: "player-1", status: "active" } });
-    expect(rejection(seen)).toBeUndefined();
-    expect(seen.some((event) => event.eventType === "SETTLEMENT_STARTED")).toBe(true);
+  // Owner rule 2026-12-12: only tiles that produce their own reach garrison outside reach. A captured
+  // Hydrogarden out of reach was garrisoned from the FOOD warning's "Garrison" fix (playtest screenshot).
+  it.each([
+    ["a captured fort", { fort: { ownerId: "player-1", status: "active" } }],
+    ["a captured observatory", { observatory: { ownerId: "player-1", status: "active" } }],
+    ["a captured Hydrogarden", { resource: "FARM", economicStructure: { ownerId: "player-1", type: "HYDROGARDEN", status: "active" } }]
+  ])("rejects %s outside reach", async (_label, extra) => {
+    expect(rejection(await settleAt(extra))).toBe("OUT_OF_REACH");
   });
 
-  it("accepts a captured economic structure tile outside reach", async () => {
-    const seen = await settleAt({ economicStructure: { ownerId: "player-1", type: "HYDROGARDEN", status: "active" } });
+  it("accepts a town tile outside reach (it makes its own reach)", async () => {
+    const seen = await settleAt({ town: { name: "Far", type: "FARMING", populationTier: "TOWN" } });
     expect(rejection(seen)).toBeUndefined();
     expect(seen.some((event) => event.eventType === "SETTLEMENT_STARTED")).toBe(true);
   });
