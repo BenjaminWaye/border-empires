@@ -14,22 +14,30 @@ public Sector board.
 
 ## What a clip is
 
-One clip per **story day**, about 20–40 seconds, 1080×1920, silent (add a
-trending sound in the app when posting). It is the video of the Sector's
+One clip per **story day**, about 20–40 seconds, 1080×1920, with music. It is the video of the Sector's
 daily update: the Discord Sector summary posted at 07:00 Europe/Stockholm
 (`apps/realtime-gateway/src/discord-sector-summary/`) tells the daily story
 of `GET /api/activity` for the 24 hours before it, so a story day runs 07:00
 to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
 
-1. **Timelapse.** A wide frame of the map every 10 minutes, played back in
-   about 12 seconds, titled like the update ("Sector #007 · Imperial Sector ·
-   Day 4", from the public `/sector/board`) over "24 hours of war" (the real
-   span when the recording was shorter). Each frame blends into the next, so
-   borders grow rather than snap.
-2. **The update's places, in its order.** For each story with a tile, up to
-   four: a push-in captioned with that story's headline and text, then, when
-   the recorder filmed that place as a front all day, the place's own
-   timelapse ("24 hours of war here"). A later story within 6 tiles of one
+1. **Opening: the place that changed most.** The front timelapse whose
+   first and last frames differ most (mean pixel difference of small
+   renders, `frameChange`), titled like the update ("Sector #007 · Imperial
+   Sector · Day 4", from the public `/sector/board`) over "24 hours of war"
+   (the real span when the front was filmed for less). The push-in that
+   names the place follows it. A day with no front timelapse opens instead
+   on the wide frames: one fixed spot of the map every 10 minutes, about 12
+   seconds, each frame blending into the next. (Until 2026-12-12 the wide
+   frames always opened the clip; that spot barely moves, so it read as a
+   still map under a title.)
+2. **The other places, most changed first.** For each story with a tile, up
+   to four: a push-in captioned with that story's headline and text, then,
+   when the recorder filmed that place as a front all day, the place's own
+   timelapse ("24 hours of war here"), at double speed when no town,
+   building or resource in its frame changed hands and nothing was built.
+   Places with no front timelapse follow, in the update's order. A front
+   where something did change hands or go up ranks above every front where
+   nothing did, so it can open the clip. A later story within 6 tiles of one
    already filmed is not filmed again. Raw hotspots and the biggest battle are
    filmed only on a quiet day when no story has a place. Which stories have a
    place (`apps/realtime-gateway/src/activity-api/daily-story-location.ts`):
@@ -43,11 +51,19 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
    assembles.
 3. **"Also today".** The update's stories with no place on the map (an
    alliance, a war with no shared front), the first two, on one card.
-4. **Closing card.** The Sector's top 5, the game's name and
-   `play.borderempires.com`.
+4. **Closing card.** The Sector's top 5, the game's name and "Free on
+   iPhone and Android · App Store · Google Play".
 
 How the places are filmed:
 
+- **What's at stake at a front.** With each front frame the recorder asks
+  the game client (`borderEmpiresPhoto.valuables`,
+  `packages/client/src/client-photo-mode/client-photo-mode-valuables.ts`)
+  for the towns, docks, resources and buildings in frame (about 17 by 30
+  tiles) and their owners, and saves them in `frames.jsonl`. A front is
+  quiet when none of them changed owner between two frames and no town or
+  building went up (a building torn down doesn't count). Frames from a client without the hook (before
+  2026-12-12) save none, and their fronts play at normal speed.
 - **Fronts.** Every tick the recorder also takes one JPEG at zoom 32 of the
   eight busiest places in the feed (stories, hotspots, biggest battle),
   starting at most three new ones a tick; a place that drops out of the top
@@ -67,9 +83,22 @@ How the places are filmed:
   camera scales by the zoom ratio to within about 2%, so the stills line up.
 
 `build-clip.mjs` also writes `caption.txt`: the update's title, its stories
-in its order, the play link and hashtags. A day the recorder never closed (it
+in its order, the App Store and Google Play links and hashtags (the clips
+point to the apps, not the browser game). A day the recorder never closed (it
 was off from 07:00 until 19:00, when the feed has drifted too far from the
 update) gets the timelapse alone.
+
+### Music
+
+Each day's clip plays the next track in turn (`music.mjs`): the game's two
+battle themes and two calm themes, then any audio file in a `music/` folder
+beside the day folders (`~/be-clips/music/`). Drop a track there to add it
+to the rotation; `--music <dir>` names another folder and `--no-music` makes
+a silent clip. `clip.json` in each day folder records the track, so the
+tracks' views can be compared once each has had a few days. Only add tracks
+we may use commercially (our own, or royalty-free with a commercial licence):
+Facebook and Instagram mute or block clips with unlicensed music, and their
+trending sounds can only be added in their apps, not through the API.
 
 ## Running it
 
