@@ -25,6 +25,7 @@ import { SWORN_NO_TRUCE_ENTRY } from "./client-changelog-sworn-no-truce.js";
 import { ECONOMIC_ASCENDANCY_SHARE_ENTRY } from "./client-changelog-economic-ascendancy-share.js";
 import { BIOTA_FIX_BUTTON_ENTRY } from "./client-changelog-biota-fix-button.js";
 import { CHARTER_DIAGONAL_ROAD_ENTRY } from "./client-changelog-charter-diagonal-road.js";
+import { RECONNECT_STALE_REACH_ENTRY } from "./client-changelog-reconnect-stale-reach.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -53,5 +54,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...PLOT_PICK_CLARITY_ENTRY, createdAt: 1797025544402 },
   { ...BIOTA_FIX_BUTTON_ENTRY, createdAt: 1797026228005 },
   { ...CHARTER_DIAGONAL_ROAD_ENTRY, createdAt: 1797026416756 },
-  { ...SPACE_VIEW_CLUTTER_ENTRY, createdAt: 1797026850565 }
+  { ...SPACE_VIEW_CLUTTER_ENTRY, createdAt: 1797026850565 },
+  { ...RECONNECT_STALE_REACH_ENTRY, createdAt: 1797028169591 }
 ];
