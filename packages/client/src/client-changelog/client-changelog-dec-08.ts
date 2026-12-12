@@ -34,6 +34,7 @@ import { RECONNECT_STALE_REACH_ENTRY } from "./client-changelog-reconnect-stale-
 import { SECTOR_STANDINGS_NAMES_ENTRY } from "./client-changelog-sector-standings-names.js";
 import { REFINERY_SHEET_CLOSE_ENTRY } from "./client-changelog-refinery-sheet-close.js";
 import { GARRISON_OWN_REACH_ENTRY } from "./client-changelog-garrison-own-reach.js";
+import { SPACE_STANDINGS_ENTRY } from "./client-changelog-space-standings.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -71,5 +72,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...APP_UPDATE_ALERT_ENTRY, createdAt: 1797067544663 },
   { ...REFINERY_SHEET_CLOSE_ENTRY, createdAt: 1797068337198 },
   { ...FORT_PERIMETER_COLLAPSE_ENTRY, createdAt: 1797068002024 },
-  { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 }
+  { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 },
+  { ...SPACE_STANDINGS_ENTRY, createdAt: 1797089721858 }
 ];

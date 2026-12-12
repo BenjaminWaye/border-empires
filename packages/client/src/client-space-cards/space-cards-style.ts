@@ -13,7 +13,7 @@ export const spaceCardsStyle = `
 .sc-root button { font: inherit; color: inherit; cursor: pointer; }
 .sc-root button:disabled { cursor: not-allowed; }
 .sc-root :focus-visible { outline: 2px solid var(--v2-gold-hi); outline-offset: 2px; }
-.sc-bar, .sc-systems, .sc-hand-wrap { pointer-events: auto; }
+.sc-bar, .sc-systems, .sc-hand-wrap, .sc-standings { pointer-events: auto; }
 /* The bar and the systems strip stack, so neither can cover the other. */
 .sc-top { position: absolute; top: 64px; left: 16px; right: 16px; display: grid; gap: 8px; justify-items: start; }
 .sc-bar {
@@ -22,7 +22,23 @@ export const spaceCardsStyle = `
 }
 .sc-back { height: 34px; padding: 0 12px; background: var(--v2-chip); border: 1px solid var(--v2-line); font-family: var(--v2-display); font-weight: 700; }
 .sc-back:hover { border-color: var(--v2-gold); }
-.sc-race { display: grid; gap: 3px; width: min(320px, 100%); }
+.sc-race { display: grid; gap: 3px; width: min(320px, 100%); padding: 2px 0; background: none; border: 0; text-align: left; }
+.sc-race-bar, .sc-race-text { display: block; }
+.sc-race:hover .sc-race-text span, .sc-race[aria-expanded="true"] .sc-race-text span { color: var(--v2-gold-hi); }
+.sc-standings {
+  width: min(360px, 100%); max-height: 50vh; overflow-y: auto; padding: 8px 10px; box-sizing: border-box;
+  background: var(--v2-ink); border: 1px solid var(--v2-edge); box-shadow: 0 10px 28px rgba(0,0,0,.5);
+}
+.sc-standings-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sc-standings-head .sc-link { min-height: 32px; }
+.sc-standings-head h2 { margin: 0; font-family: var(--v2-display); font-size: 14px; color: var(--v2-gold-hi); }
+.sc-standings-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
+.sc-standing { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 8px; min-height: 32px; padding: 0 6px; font-family: var(--v2-mono); font-size: 12px; }
+.sc-standing-me { background: var(--v2-chip); border: 1px solid var(--v2-gold); }
+.sc-standing-rank { color: var(--v2-muted); }
+.sc-standing-weight { color: var(--v2-gold-hi); }
+.sc-standing-ai { font-size: 10px; color: var(--v2-muted); }
+.sc-standings-note { margin: 6px 0 0; font-size: 11px; color: var(--v2-muted); }
 .sc-race-bar { height: 8px; background: #2a241b; }
 .sc-race-bar span { display: block; height: 8px; background: var(--v2-gold-hi); }
 .sc-race-text { display: flex; justify-content: space-between; gap: 8px; font-family: var(--v2-mono); font-size: 11px; color: var(--v2-muted); }

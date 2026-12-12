@@ -85,7 +85,7 @@ export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): Spac
     const stopKey = stop.mode === "galaxy" ? "galaxy" : stop.seasonId;
     const scrolled = stopKey === lastStopKey ? (root.querySelector<HTMLElement>(".sc-hand")?.scrollLeft ?? 0) : 0;
     lastStopKey = stopKey;
-    root.innerHTML = spaceCardsHtml(status, stop, hand, at, message, confirmingCancel);
+    root.innerHTML = spaceCardsHtml(status, stop, hand, at, message, confirmingCancel, standingsOpen);
     // A phone's hand scrolls sideways: fade its right edge while cards are hidden there.
     untrackHand();
     const row = root.querySelector<HTMLElement>(".sc-hand");
@@ -94,6 +94,8 @@ export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): Spac
   };
   let untrackHand: () => void = () => undefined;
   let lastStopKey = "";
+  // The standings list under the race bar; it stays open across redraws until closed.
+  let standingsOpen = false;
 
   const go = (next: SpaceStop): void => {
     stop = next;
@@ -151,6 +153,10 @@ export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): Spac
     // While an action is in flight the view is about to move on by itself.
     if (busy) return;
     const d = button.dataset;
+    if (button.hasAttribute("data-sc-standings") || button.hasAttribute("data-sc-standings-close")) {
+      standingsOpen = button.hasAttribute("data-sc-standings") ? !standingsOpen : false;
+      return render();
+    }
     if (button.hasAttribute("data-sc-galaxy")) return go({ mode: "galaxy" });
     if (d.scSystem) return go({ mode: "system", seasonId: d.scSystem });
     if (button.hasAttribute("data-sc-cancel") && stop.mode === "system") {
