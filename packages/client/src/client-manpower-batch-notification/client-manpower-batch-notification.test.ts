@@ -42,7 +42,7 @@ describe("syncManpowerBatchNotifications", () => {
     await syncManpowerBatchNotifications(state, false, deps);
     expect(deps.clear).toHaveBeenCalledWith(MANPOWER_BATCH_NOTIFICATION_IDS);
     expect(deps.schedule).toHaveBeenCalledTimes(1);
-    expect(deps.schedule.mock.calls[0]?.[0]).toHaveLength(5);
+    expect(vi.mocked(deps.schedule).mock.calls[0]?.[0]).toHaveLength(5);
   });
 
   it("only clears when the app comes back to the foreground", async () => {
