@@ -1,5 +1,6 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { APP_UPDATE_ALERT_ENTRY } from "./client-changelog-app-update-alert.js";
+import { FORT_PERIMETER_COLLAPSE_ENTRY } from "./client-changelog-fort-perimeter-collapse.js";
 import { MILITARY_BUILDUP_HEADLINE_ENTRY } from "./client-changelog-military-buildup-headline.js";
 import { GALAXY_BUTTON_ENTRY } from "./client-changelog-galaxy-button.js";
 import { ALLIED_FLAG_STAKES_ENTRY } from "./client-changelog-allied-flag-stakes.js";
@@ -69,5 +70,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...SECTOR_STANDINGS_NAMES_ENTRY, createdAt: 1797058033571 },
   { ...APP_UPDATE_ALERT_ENTRY, createdAt: 1797067544663 },
   { ...REFINERY_SHEET_CLOSE_ENTRY, createdAt: 1797068337198 },
+  { ...FORT_PERIMETER_COLLAPSE_ENTRY, createdAt: 1797068002024 },
   { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 }
 ];

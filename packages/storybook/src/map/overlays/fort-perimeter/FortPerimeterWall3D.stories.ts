@@ -99,3 +99,41 @@ export const AllTiers: Story = {
       { variant: "THUNDER_BASTION", x: 4, z: 5, frontier: [[1, 1]] }
     ])
 };
+
+// The Fort's tile is Aether Purged every few seconds (its owner cleared, the
+// fort left standing): the perimeter wall tips outward and sinks
+// (client-fort-perimeter-collapse.ts), then the tile is retaken and it rises again.
+const PURGE_CYCLE_MS = 3200;
+const renderPurgeLoop = (args: Args): HTMLElement => {
+  const stage = createStage({ cameraDistance: args.cameraDistance, cameraTilt: 0.85, background: "#1d1810" });
+  const ground = createGrassGround(GROUND_RADIUS);
+  stage.scene.add(ground.group);
+  const tiles = new Map<string, Tile>();
+  for (let z = -3; z <= 3; z += 1) {
+    for (let x = -3; x <= 3; x += 1) tiles.set(`${ORIGIN + x},${ORIGIN + z}`, { x: ORIGIN + x, y: ORIGIN + z, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
+  }
+  const fortKey = `${ORIGIN},${ORIGIN}`;
+  const fort = { ownerId: "me", status: "active", variant: "FORT" } as const;
+  const forts = createFortOverlay(stage.scene, 1);
+  forts.addInstance(0, 0, 0, "FORT", "CLOSED");
+  forts.commit();
+  const walls = createFortPerimeterWallOverlay3D(stage.scene, 512);
+  const state = { tiles, tilesRevision: 0, chunkFullCount: 0, dormantStructures: [] };
+  const rebuild = (owned: boolean): void => {
+    tiles.set(fortKey, owned ? { x: ORIGIN, y: ORIGIN, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", fort } : { x: ORIGIN, y: ORIGIN, terrain: "LAND", fort });
+    state.tilesRevision += 1;
+    walls.begin(state);
+    for (const tile of tiles.values()) walls.addTile(tile, tile.x - ORIGIN, tile.y - ORIGIN, 0);
+    walls.commit();
+  };
+  let owned = true;
+  rebuild(owned);
+  const cycle = window.setInterval(() => rebuild((owned = !owned)), PURGE_CYCLE_MS / 2);
+  let rafId = requestAnimationFrame(function frame() {
+    walls.tick();
+    rafId = requestAnimationFrame(frame);
+  });
+  return wrapWithCleanup(stage, [() => { window.clearInterval(cycle); cancelAnimationFrame(rafId); }, forts.dispose, walls.dispose, ground.dispose]);
+};
+
+export const PurgedFortWallsFall: Story = { args: { cameraDistance: 8 }, render: renderPurgeLoop };
