@@ -1,4 +1,5 @@
 import { DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, NormalBlending, Object3D, PlaneGeometry, ShaderMaterial } from "three";
+import { LATTICE_HASH_GLSL } from "../client-map-3d-lattice-hash/client-map-3d-lattice-hash-glsl.js";
 import type { ScorchMark } from "@border-empires/shared";
 import { scorchMarkHash, scorchMarkStrength } from "../client-scorch-marks/client-scorch-marks.js";
 
@@ -35,7 +36,9 @@ varying vec2 vUv;
 varying float vFade;
 varying float vHeat;
 varying float vSeed;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + vSeed * 43.7) * 43758.5453); }
+${LATTICE_HASH_GLSL}
+// Exact integer lattice hash, salted per burn by a whole-number offset (see client-map-3d-lattice-hash/).
+float hash(vec2 p) { return latticeHash2(p + vec2(floor(vSeed * 97.0), 0.0)); }
 float noise(vec2 p) {
   vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
