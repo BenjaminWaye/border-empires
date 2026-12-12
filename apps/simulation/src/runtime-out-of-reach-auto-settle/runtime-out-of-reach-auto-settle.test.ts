@@ -23,9 +23,19 @@ describe("capturedTileWillAutoSettle and the towns auto-settle opt-in", () => {
     expect(capturedTileWillAutoSettle({ ...base, targetBeyondReach: false })).toBe(false);
   });
 
-  it("still auto-settles captured buildings: the towns toggle governs anchors only", () => {
+  it("auto-settles a captured building inside reach", () => {
+    expect(capturedTileWillAutoSettle({ ...base, isAnchorStructureTile: false, hasCapturedBuilding: true, targetBeyondReach: false })).toBe(true);
+  });
+
+  it("leaves a captured building beyond reach FRONTIER unless it makes its own reach (owner rule 2026-12-12)", () => {
+    const building = { ...base, isAnchorStructureTile: false, hasCapturedBuilding: true };
+    expect(capturedTileWillAutoSettle(building)).toBe(false);
+    expect(capturedTileWillAutoSettle({ ...building, capturedBuildingMakesReach: true })).toBe(true);
+  });
+
+  it("still auto-settles captured buildings in reach: the towns toggle governs anchors only", () => {
     expect(
-      capturedTileWillAutoSettle({ ...base, isAnchorStructureTile: false, hasCapturedBuilding: true, isAnchorAutoSettleAllowed: () => false })
+      capturedTileWillAutoSettle({ ...base, isAnchorStructureTile: false, hasCapturedBuilding: true, targetBeyondReach: false, isAnchorAutoSettleAllowed: () => false })
     ).toBe(true);
   });
 });

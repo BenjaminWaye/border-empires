@@ -31,8 +31,8 @@ export function applyWinningTileCapture(context: RuntimeLockResolutionContext, l
           campCount: context.planetaryDefenseCampCount()
         })
       : undefined;
-    // Towns/docks (reach anchors) and forts/observatories/economic structures
-    // (buildings) try to auto-settle instead of landing plain FRONTIER -- see
+    // Towns/docks (reach anchors) and forts/observatories/economic structures/AFCs
+    // (buildings; beyond reach only AFCs) try to auto-settle instead of landing plain FRONTIER -- see
     // capturedTileWillAutoSettle's doc comment for why each qualifies.
     const isAnchorStructureTile = Boolean(townAftermath.town) || Boolean(previousTarget?.dockId);
     const capturedFields = capturedStructureFields(previousTarget, lock.playerId, context.now());
@@ -41,6 +41,7 @@ export function applyWinningTileCapture(context: RuntimeLockResolutionContext, l
       playerId: lock.playerId,
       isAnchorStructureTile,
       hasCapturedBuilding,
+      capturedBuildingMakesReach: Boolean(capturedFields.afc),
       targetBeyondReach,
       canAutoSettleCapturedAnchor: context.canAutoSettleCapturedAnchor,
       ...(context.isTownAutoSettleAllowed ? { isAnchorAutoSettleAllowed: context.isTownAutoSettleAllowed } : {})

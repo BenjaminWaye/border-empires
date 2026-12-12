@@ -7,7 +7,7 @@ import { settleIgnoresReach, type SettleReachExemptionTile } from "./reach-settl
  *
  * - Garrison (SETTLE, runtime.ts handleSettleCommand): the tile must be inside
  *   the player's own reach border, unless it is exempt (settleIgnoresReach:
- *   towns, docks, captured buildings).
+ *   towns, docks, AFCs, Relay Beacons: tiles that make their own reach).
  * - Build on FRONTIER (runtime-structure-command-handlers.ts): every structure
  *   except the siege ladder needs SETTLED, so it garrisons first and inherits
  *   the garrison rule. The siege ladder skips SETTLED and only needs the tile

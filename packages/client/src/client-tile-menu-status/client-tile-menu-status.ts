@@ -137,7 +137,7 @@ export const tileMenuHeaderStatusForTile = (
   // other empire's reach covers ("Inside ... Reach"), and genuine
   // no-man's-land nobody's reach covers ("Beyond your reach"), which can't be
   // garrisoned and lives or dies by its supply line (see encirclement.ts).
-  // Exempt tiles (towns, docks, captured buildings) garrison anyway: no "can't garrison" line over a working Garrison button.
+  // Exempt tiles (towns, docks, AFCs: they make their own reach) garrison anyway: no "can't garrison" line over a working Garrison button.
   if (tile.ownershipState === "FRONTIER" && isOwnedTileInReach && garrisonBlockedByReach(tile, isOwnedTileInReach(tile))) {
     const ownerNames = reachOwnerNames?.() ?? [];
     if (ownerNames.length === 0 && !tile.reachOwnerId) return { text: "Beyond your reach", tone: "warning", helpText: BEYOND_REACH_HELP_TEXT };

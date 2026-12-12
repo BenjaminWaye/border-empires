@@ -155,15 +155,13 @@ describe("build_siege_camp's reach gate — weaker than settle_land's", () => {
 });
 
 // Manual Garrison mirrors the server's reach exemption (settleIgnoresReach):
-// towns, docks and captured buildings are garrisoned out of reach by the sim
-// automatically, so the tile menu must not refuse them either.
-describe("settle_land on out-of-reach tiles the sim garrisons automatically", () => {
+// only tiles that produce their own reach (owner rule 2026-12-12) may be
+// garrisoned outside reach.
+describe("settle_land on out-of-reach tiles that make their own reach", () => {
   it.each([
     ["a town", { town: { name: "Far", type: "FARMING", populationTier: "TOWN" } }],
     ["a dock", { dockId: "dock-far" }],
-    ["a captured fort", { fort: { ownerId: "me", status: "active" } }],
-    ["a captured observatory", { observatory: { ownerId: "me", status: "active" } }],
-    ["a captured economic structure", { economicStructure: { ownerId: "me", type: "HYDROGARDEN", status: "active" } }]
+    ["an AFC", { afc: { ownerId: "me", status: "active" } }]
   ])("leaves settle_land enabled on %s outside reach", (_label, extra) => {
     const { state, target } = stateWithTownAndFrontierTile(50, 50);
     Object.assign(target, extra);
@@ -171,6 +169,23 @@ describe("settle_land on out-of-reach tiles the sim garrisons automatically", ()
     const settleLand = findAction(menuActionsForSingleTile(state, target, baseDeps as never), "settle_land");
     expect(settleLand).toBeDefined();
     expect(settleLand?.disabled).toBeFalsy();
+  });
+});
+
+// Regression (2026-12-12 playtest): the FOOD warning's "Garrison" fix garrisoned a captured Hydrogarden outside
+// reach, because the menu exempted every captured building.
+describe("settle_land on out-of-reach captured buildings that make no reach", () => {
+  it.each([
+    ["a captured fort", { fort: { ownerId: "me", status: "active" } }],
+    ["a captured observatory", { observatory: { ownerId: "me", status: "active" } }],
+    ["a captured Hydrogarden", { resource: "FARM", economicStructure: { ownerId: "me", type: "HYDROGARDEN", status: "active" } }]
+  ])("disables settle_land on %s outside reach", (_label, extra) => {
+    const { state, target } = stateWithTownAndFrontierTile(50, 50);
+    Object.assign(target, extra);
+
+    const settleLand = findAction(menuActionsForSingleTile(state, target, baseDeps as never), "settle_land");
+    expect(settleLand).toBeDefined();
+    expect(settleLand?.disabled).toBe(true);
   });
 });
 
