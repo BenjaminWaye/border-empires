@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { APP_UPDATE_ALERT_ENTRY } from "./client-changelog-app-update-alert.js";
 import { MILITARY_BUILDUP_HEADLINE_ENTRY } from "./client-changelog-military-buildup-headline.js";
 import { GALAXY_BUTTON_ENTRY } from "./client-changelog-galaxy-button.js";
 import { ALLIED_FLAG_STAKES_ENTRY } from "./client-changelog-allied-flag-stakes.js";
@@ -65,5 +66,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...RECONNECT_STALE_REACH_ENTRY, createdAt: 1797028169591 },
   { ...CHARTER_ROAD_PRICING_ENTRY, createdAt: 1797028889705 },
   { ...SECTOR_STANDINGS_NAMES_ENTRY, createdAt: 1797058033571 },
+  { ...APP_UPDATE_ALERT_ENTRY, createdAt: 1797067544663 },
   { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 }
 ];
