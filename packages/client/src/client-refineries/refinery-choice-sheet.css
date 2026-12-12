@@ -1,6 +1,7 @@
 /*
  * Refinery pickers (refinery-choice-sheet.ts): the tier sheet's card and rows,
  * docked at the bottom with no backdrop so the map highlights stay visible.
+ * Only the list scrolls: the title, its close button and Cancel stay on screen.
  */
 .refinery-sheet-dock {
   position: fixed;
@@ -14,25 +15,25 @@
   pointer-events: none;
 }
 
-.refinery-sheet-card {
+/* Half the screen, but never so short that the list collapses (landscape phones). */
+.refinery-sheet-dock .refinery-sheet-card {
   width: 380px;
   max-width: 100%;
-  max-height: 48vh;
-  pointer-events: auto;
-}
-
-/* Only the list scrolls: the title, its close button and Cancel stay on screen. */
-.refinery-sheet-card {
+  max-height: min(calc(100dvh - 32px), max(48dvh, 320px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  pointer-events: auto;
 }
 
-.refinery-sheet-options {
+/* The padding (offset by the margin) keeps the rows' focus outline inside the scroll box. */
+.refinery-sheet-card .refinery-sheet-options {
   flex: 1 1 auto;
-  min-height: 0;
-  margin: 0;
+  min-height: 96px;
+  margin: -3px;
+  padding: 3px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .refinery-sheet-head {
@@ -51,9 +52,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  margin: -8px -8px 0 0;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px 0 0;
   padding: 0;
   border: 0;
   background: transparent;
