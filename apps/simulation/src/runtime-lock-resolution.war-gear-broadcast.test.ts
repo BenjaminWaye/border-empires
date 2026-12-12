@@ -58,6 +58,7 @@ const resolveWithGear = (gear: Pick<LockedCombatResolution, "attackerGear" | "de
   maybeActivateWaystation: () => {},
     maybeDrainClaimContinuation: () => {},
     isTileBeyondReach: () => false,
+    isPlayerTileInOwnReach: () => true,
     canAutoSettleCapturedAnchor: () => false,
     autoSettleCapturedAnchor: () => {},
     tryDrainWaypointQueue: () => {}
