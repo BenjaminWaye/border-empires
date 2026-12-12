@@ -137,7 +137,7 @@ export const createBombardFx2D = (options: BombardFx2DOptions = {}): BombardFx2D
   const reducedMotion = options.reducedMotion ?? prefersReducedMotion;
   const entries: Entry2D[] = [];
 
-  const spawn = (wx: number, wy: number, tiles: readonly BombardTileOutcome2D[], palette: BombardPalette, nowMs: number): void => {
+  const addStrike = (wx: number, wy: number, tiles: readonly BombardTileOutcome2D[], palette: BombardPalette, nowMs: number): void => {
     while (entries.length >= MAX_ENTRIES) entries.shift();
     const scale = (reducedMotion() ? 0.35 : 1) * (entries.length >= BUSY_ENTRY_COUNT ? 0.55 : 1);
     const sim = createFxParticleSim(PARTICLE_CAPACITY_PER_ENTRY);
@@ -150,8 +150,8 @@ export const createBombardFx2D = (options: BombardFx2DOptions = {}): BombardFx2D
   };
 
   const drain = (queues: BombardFxQueues2D, nowMs: number): void => {
-    for (const cast of queues.bombardFxQueue.splice(0)) spawn(cast.x, cast.y, cast.tiles, DEFAULT_BOMBARD_PALETTE, nowMs);
-    for (const cast of queues.siegeBombardFxQueue.splice(0)) spawn(cast.x, cast.y, [{ dx: 0, dy: 0, outcome: "hit" }], SIEGE_PALETTE, nowMs);
+    for (const cast of queues.bombardFxQueue.splice(0)) addStrike(cast.x, cast.y, cast.tiles, DEFAULT_BOMBARD_PALETTE, nowMs);
+    for (const cast of queues.siegeBombardFxQueue.splice(0)) addStrike(cast.x, cast.y, [{ dx: 0, dy: 0, outcome: "hit" }], SIEGE_PALETTE, nowMs);
   };
 
   const draw = (frame: BombardFx2DFrame): void => {
