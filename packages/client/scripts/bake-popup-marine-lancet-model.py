@@ -8,11 +8,10 @@
 # Same pipeline as bake-popup-marine-heavy-model.py -- read its header for
 # the rig, the retarget and the Blender 5.x traps -- with two differences:
 #
-#   - Its own rifle. Not the standard marine's rifle grafted on, but the
-#     guard's ornate beam rifle, a separate Meshy model (argv[4]), decimated,
-#     coloured from its own texture and skinned fully to RightHand -- laid
-#     along the hand bone exactly as the standard marine's rifle is (muzzle
-#     out along the bone's +y), a little longer, as a ceremonial piece.
+#   - Its own weapon. Not the standard marine's rifle grafted on, but the
+#     guard's ornate lancet carbine, a separate Meshy model (argv[4]),
+#     decimated, coloured from its own texture and skinned fully to
+#     RightHand, with its pistol grip in the fist (see GRIP_ALONG).
 #   - The classifier works on geometry as well as colour. Meshy painted the
 #     plates a flat pale grey, the filigree too faint to find, and the slit
 #     barely brighter than the faceplate; so the faceplate is the front of the
@@ -30,14 +29,18 @@
 # retarget-popup-marine-heavy-clips.py has been run on the output; run it
 # before shipping (it works for any rig on Meshy's 24-bone template).
 #
-# Source (not checked in): text-to-image 01a20f75-c008-76a5-8bad-df52d3792a96
-# (concept), image-to-image 01a20f9d-d6c4-71ce-ba43-a0f8a1c345cc (A-pose
-# sheet), image-to-3d 01a20f9e-afda-74cf-8c1d-0be1af30b5a5 (textured mesh),
-# rigging 01a20faf-c070-77f1-811e-6ded028f196d (height 2.1 m). Meshy keeps
-# task outputs only for a limited time. Titanium: image-to-image
-# 01a20fce-5c5c-769f-ad88-d40bbb326b49 (from the A-pose sheet), image-to-3d
-# 01a20fce-e11c-70b5-9b15-2339cc65f481, rigging
-# 01a20fd0-d69d-7517-8329-1e63a2ac8b31 (height 1.8 m).
+# Source (not checked in), the 2026-12-11 remodel: text-to-image
+# 01a26737-b7aa-7340-a058-7cf79352dd09 (A-pose concept), image-to-3d
+# 01a2673b-2279-7044-82ab-c2a16aa86c02 (meshy-7.1, meshy-7 PBR texture), remesh
+# 01a2673d-4e56-7545-9155-7e595de1729e (100k triangles: rigging takes at most
+# 300k), rigging 01a2673d-e9eb-7379-8bab-7de238bd0edc (height 2.1 m).
+# Carbine: text-to-image 01a2673b-2a12-7060-8dba-f3d4ee3916c2, image-to-image
+# 01a2673c-fee9-7075-9b98-a8970ca45912 (hand removed), image-to-3d
+# 01a2673d-9b52-7668-a1e4-2c37fef01ce9. Titanium: image-to-image
+# 01a2673e-0c47-7375-b47b-98c982d32d8a (from the concept), image-to-3d
+# 01a2673f-0811-73f5-a125-520d606e99b3 (remeshed to 100k), rigging
+# 01a26742-2e1a-7484-adb2-6ca478bba920 (height 2.1 m). Meshy keeps task
+# outputs only for a limited time.
 #
 # Run (Blender 5.x, or `python -I` with the bpy wheel):
 #   blender --background --python bake-popup-marine-lancet-model.py -- \
@@ -89,18 +92,26 @@ SLIT_ROWS = 6
 # so it never z-fights with the faceplate.
 SLIT_LIFT = 0.002
 FACEPLATE_RGB = (0.03, 0.03, 0.04)
-# The rifle, in the RightHand bone's rest frame (units: the baked soldier's,
-# 0.052 tall): its stock end at RIFLE_STOCK_Y along the bone, its length
-# RIFLE_LENGTH (the standard marine's hand-and-rifle shell spans about
-# 0.0155), RIFLE_TRIS triangles. RIFLE_ROLL turns it about its own barrel so
-# the grip hangs below the barrel line in the clips' aiming poses.
+# The carbine, in the RightHand bone's rest frame (units: the baked soldier's,
+# 0.058 tall; +y runs from the wrist along the hand, +z is the thumb side).
+# The shared clips hold the hands as for a two-handed pistol grip: the left
+# palm cups under the right fist, never out along a barrel. So the guard's
+# weapon is a compact carbine whose pistol grip sits in the right fist: the
+# point GRIP_ALONG of the way from its back to its muzzle, on the barrel's
+# centre line, lands at (0, GRIP_Y, BARREL_Z) -- the barrel above the fist,
+# pointing along the hand, the grip's butt down in the left palm.
+# RIFLE_LENGTH is the whole carbine, back to muzzle.
 WEAPON_BONE = "RightHand"
-RIFLE_STOCK_Y = -0.0035
-RIFLE_LENGTH = 0.021
+RIFLE_LENGTH = 0.014
+GRIP_ALONG = 0.06
+GRIP_Y = 0.0018
+BARREL_Z = 0.0011
+# The hand bone points about 15 degrees up in the aiming stances; the carbine
+# turns down by this much about the grip (+y toward -z) so it aims level.
+RIFLE_PITCH_DEGREES = 16.0
 RIFLE_TRIS = 700
 # Voxels along the rifle's length: fine enough to keep the slim barrel whole.
 RIFLE_VOXEL_DIVISIONS = 400
-RIFLE_ROLL_DEGREES = 0.0
 RIFLE_METAL_GAIN = 1.4
 SLIT_RGB = (1.0, 0.97, 0.9)
 
@@ -320,8 +331,8 @@ def add_slit(game_mesh, source_mesh, face_box):
 
 
 def graft_rifle(game_mesh, rifle_path):
-    """Appends the guard's rifle to `game_mesh`, skinned fully to RightHand.
-    Returns (vertex count added, their sRGB colours). The source rifle lies
+    """Appends the guard's carbine to `game_mesh`, skinned fully to RightHand.
+    Returns (vertex count added, their sRGB colours). The source carbine lies
     along its own x axis, z up; its muzzle is the thinner end."""
     objects = import_glb(rifle_path)
     meshes = [o for o in objects if o.type == "MESH"]
@@ -347,16 +358,19 @@ def graft_rifle(game_mesh, rifle_path):
     span = hi - lo
     end_width = lambda sel: np.ptp(co[sel, 2]) if sel.any() else 0.0
     muzzle_at_high_x = end_width(co[:, 0] > hi - span * 0.1) < end_width(co[:, 0] < lo + span * 0.1)
-    # Along the bone: 0 at the stock, 1 at the muzzle.
+    # Along the carbine: 0 at its back, 1 at the muzzle.
     along = (co[:, 0] - lo) / span if muzzle_at_high_x else (hi - co[:, 0]) / span
     scale = RIFLE_LENGTH / span
     side = co[:, 1] * scale * (1 if muzzle_at_high_x else -1)
-    up = (co[:, 2] - (co[:, 2].min() + co[:, 2].max()) / 2) * scale
-    roll = np.radians(RIFLE_ROLL_DEGREES)
+    # Heights from the barrel's centre line, read at the muzzle end.
+    barrel_z = co[along > 0.95, 2].mean()
+    up = (co[:, 2] - barrel_z) * scale
+    forward = (along - GRIP_ALONG) * RIFLE_LENGTH
+    pitch = np.radians(RIFLE_PITCH_DEGREES)
     in_hand = np.stack([
-        side * np.cos(roll) - up * np.sin(roll),
-        RIFLE_STOCK_Y + along * RIFLE_LENGTH,
-        side * np.sin(roll) + up * np.cos(roll),
+        side,
+        GRIP_Y + forward * np.cos(pitch) + up * np.sin(pitch),
+        BARREL_Z - forward * np.sin(pitch) + up * np.cos(pitch),
     ], axis=1)
     hand_head, hand_rot = (armature.matrix_world @ armature.data.bones[WEAPON_BONE].matrix_local).decompose()[:2]
     to_mesh = game_mesh.matrix_world.inverted()

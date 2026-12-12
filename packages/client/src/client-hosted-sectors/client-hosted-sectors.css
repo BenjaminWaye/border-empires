@@ -33,10 +33,10 @@
 
 .hosted-sectors-close {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 32px;
-  height: 32px;
+  top: 2px;
+  right: 2px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: transparent;
   color: var(--sp-parchment-muted);
