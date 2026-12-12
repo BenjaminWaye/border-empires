@@ -73,6 +73,10 @@ export type BiotaTownStatus = {
   manpowerTier: "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
   /** Slots of `received` covered by the town's own Vivaria (omitted when none). */
   local?: number;
+  /** Short towns: the empire manpower cap a full supply would add (its Ancillary Depots and Allied Levies included). */
+  missingCap?: number;
+  /** Short towns: the Coin/min a full supply would add to the town's own Coin figure (focus and buildings included). */
+  missingGoldPerMinute?: number;
 };
 
 export type FrontierCombatResultChange = {

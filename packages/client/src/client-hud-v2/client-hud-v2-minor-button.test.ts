@@ -31,7 +31,7 @@ describe("minor-row buttons say why they are blocked", () => {
 
   // Playtest Run 6: an upgrade that leaves the town Unruly warned only in a tooltip (and none when disabled).
   it("shows an upgrade's Unruly warning on the button, enabled or disabled", () => {
-    const warning = "Will be Unruly: needs luxury biota (1 of 3)";
+    const warning = "Will be Unruly: needs sedative biota (1 of 3)";
     const grow = (disabled: boolean): TileActionDef => ({ id: "grow_city_to_great_city", label: "Upgrade to Great City", warning, ...(disabled ? { disabled, disabledReason: "Need 200 coin" } : {}) });
     for (const disabled of [false, true]) {
       const button = minorButton(actionBarHtml(neutral([{ id: "settle_land", label: "Expand To" }, grow(disabled)])), "grow_city_to_great_city");

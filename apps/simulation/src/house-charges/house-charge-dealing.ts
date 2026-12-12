@@ -32,7 +32,7 @@ import {
   type HouseChargeTarget,
   type HouseChargesState
 } from "@border-empires/shared";
-import { chargeDistance, nearestCell, type ChargeTownSite, type HouseChargesWorld } from "./house-charges-world.js";
+import { chargeDistance, chargeRoadDistance, nearestCell, type ChargeTownSite, type HouseChargesWorld } from "./house-charges-world.js";
 import { houseChargeDifficulty, rivalsNearTarget } from "./house-charge-difficulty.js";
 
 export type RivalLanding = HouseChargePoint & { readonly playerId: string; readonly name: string };
@@ -168,7 +168,8 @@ const charterCandidate = (input: DealHouseChargesInput, random: () => number): H
   const midpoint = { x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2) };
   const { renown, rarity } = houseChargeDifficulty({
     kind: "CHARTER",
-    roadTiles: pairDistance,
+    // Priced on straight-line road steps (diagonals count), not the Manhattan band distance used to pick the pair.
+    roadTiles: chargeRoadDistance(world, a, b),
     reach: Math.min(chargeDistance(world, home, a), chargeDistance(world, home, b)),
     crossesWater: a.islandId !== homeIsland || b.islandId !== homeIsland,
     rivalsNear: rivalsNear(input, midpoint)

@@ -25,7 +25,7 @@ import { smokeReason, systemMarkersFromStatus } from "./client-space-view-marker
 import type { DukeStatus } from "../client-duke-panel/client-duke-types.js";
 import { mountPanelDismissal } from "./client-space-view-panels.js";
 import { createStrategicMapController, type StrategicMapController } from "./client-strategic-map/client-strategic-map-controller.js";
-import { openSectorMap, sectorMapAvailable } from "../client-sector-map/client-sector-map-entry.js";
+import { openSectorMap, refreshSectorMap } from "../client-sector-map/client-sector-map-entry.js";
 import { mountSenatePanel } from "../client-senate-panel/client-senate-panel.js";
 import { senateStyle, type SenateTargetOption } from "../client-senate-panel/client-senate-panel-html.js";
 import { mountDukeController, type DukeController } from "../client-duke-panel/client-duke-panel.js";
@@ -124,6 +124,8 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
     // screen-swap pattern given none already existed for full-screen swaps.
     hud.style.visibility = visible ? "hidden" : "";
     hud.style.pointerEvents = visible ? "none" : "";
+    // The scout drone's pill and report live on <body>, outside #hud: hide them at once (client-scout-drone-hud.css).
+    document.body.classList.toggle("space-view-on", visible);
     updateLauncherForScreen(visible);
     if (visible) scene?.resize();
   };
@@ -203,7 +205,23 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
     let systemFocused = false;
     const relabelMapButton = (): void => {
       const button = screen?.querySelector<HTMLButtonElement>("[data-space-view-strategic-map]");
-      if (button) button.textContent = strategicMap?.isVisible() || systemFocused ? "Galaxy View" : "Strategic Map";
+      if (button) button.textContent = strategicMap?.isVisible() || systemFocused ? "Galaxy View" : "Galaxy Map";
+    };
+    // One galaxy map (owner, 2026-12-11): the Sector Map, with the Court and every Planet on it, where this build
+    // has one; the flat Court map only where it does not (production until hosted sectors launch). Closing it
+    // flies back out to the 3D galaxy, which re-arms the zoom out.
+    const openGalaxyMap = (): void => {
+      const opened = openSectorMap(() => scene?.resetView(), {
+        planets: () => [...modelsBySeasonId.values()],
+        onSelectCourt: () => duke?.showTab("COURT"),
+        onSelectPlanet: (seasonId) => {
+          scene?.focusSystem(seasonId);
+          openSystemPanel(seasonId);
+        },
+        // Probes, raids in flight, smoke and builds, as the Court map drew them.
+        status: () => ({ orbiting: new Set(lastStatus?.orbiting.map((o) => o.seasonId) ?? []), raids: lastStatus?.raids ?? [], markers: systemMarkersFromStatus(lastStatus) })
+      });
+      if (!opened) strategicMap?.show();
     };
     strategicMap = createStrategicMapController({
       screen,
@@ -214,17 +232,14 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
       onSelectCourt: () => duke?.showTab("COURT"),
       onClose: () => scene?.resetView(),
       // One button toggles the map: it offers the way back out to the 3D galaxy while the map is up.
-      onVisibleChange: () => relabelMapButton(),
-      // Further out still is the Sector Map: the only way to it in game, so Dukes only (owner, 2026-12-07).
-      onZoomedOutPastWidest: (onReturn) => openSectorMap(onReturn),
-      canZoomOutPastWidest: sectorMapAvailable
+      onVisibleChange: () => relabelMapButton()
     });
     scene.onFocusChange((focused) => {
       systemFocused = focused;
       if (!focused) cards?.showGalaxy();
       relabelMapButton();
     });
-    scene.onZoomedOut(() => strategicMap?.show());
+    scene.onZoomedOut(() => openGalaxyMap());
 
     // Every panel closes with its close button, a press outside it, or Escape.
     mountPanelDismissal(screen);
@@ -262,6 +277,7 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
         const markers = systemMarkersFromStatus(status);
         scene?.setMarkers(markers);
         strategicMap?.setMarkers(markers);
+        refreshSectorMap();
         showDukeStats(status);
         // A red dot on the Court button when the Court offer or a Petition is waiting.
         const courtButton = screen?.querySelector<HTMLButtonElement>("[data-space-view-court]");
@@ -298,7 +314,7 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
         } else if (systemFocused) {
           scene?.resetView();
         } else {
-          strategicMap?.show();
+          openGalaxyMap();
         }
         return;
       }

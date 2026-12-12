@@ -1,7 +1,7 @@
 // The town screen's click handling, split out of client-hud-v2-screens.ts (which passes its closeScreen in,
 // so this file does not import it back).
 import { openTechDetailFromTileMenu } from "../client-tile-action-support/client-tech-locked-tile-action.js";
-import type { BuildingCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
+import { buildingActionCategory, type BuildingCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import type { TileActionDef } from "../client-types.js";
 import { focusCamera, screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { townPlotPickClick } from "./client-hud-v2-town-plot-pick.js";
@@ -30,6 +30,27 @@ export const townClick = (deps: HudV2Deps, target: Element, closeScreen: CloseSc
   if (build) {
     screen.townBuildSelection = build.dataset.v2BuildPick;
     renderTownScreen(deps);
+    return true;
+  }
+  // The biota fix's "Build Vivarium" (client-hud-v2-town-biota-fix.ts): open its tab, pick it, and bring its row into view.
+  const biotaBuild = target.closest<HTMLElement>("[data-v2-biota-build]")?.dataset.v2BiotaBuild;
+  if (biotaBuild) {
+    screen.townCategory = buildingActionCategory({ id: biotaBuild as TileActionDef["id"], label: "" });
+    screen.townBuildSelection = biotaBuild;
+    renderTownScreen(deps);
+    document.querySelector(`[data-v2-build-pick="${biotaBuild}"]`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    return true;
+  }
+  // "Show nearest biota" / "Show biota on the map": to the map with the Resources lens on, centred on the site when there is one.
+  const lens = target.closest<HTMLElement>("[data-v2-biota-lens]");
+  if (lens) {
+    const at = lens.dataset.v2BiotaLens?.split(",").map(Number);
+    deps.state.showResourceOverlay = true;
+    deps.state.showDiplomacyOverlay = false;
+    closeScreen(deps, { toMap: true });
+    if (at?.length === 2 && at.every(Number.isFinite)) focusCamera(deps, at[0]!, at[1]!);
+    deps.requestViewRefresh();
+    deps.renderHud();
     return true;
   }
   // Biota next steps (client-hud-v2-town-biota.ts): a site's coordinates go to it on the map; the charter opens in the Manifest.

@@ -1,5 +1,4 @@
 import { analyticsConsentSettingHtml } from "../client-analytics-consent/client-analytics-consent-ui.js";
-import { Capacitor } from "@capacitor/core";
 import { settingsCreditsPageHtml } from "../client-credits/client-credits-page.js";
 // Settings panel content: a hub of focused sub-pages (Account, Gameplay,
 // Diagnostics & Support, plus an Admin page for fog-admin accounts) instead of
@@ -8,7 +7,6 @@ import { settingsCreditsPageHtml } from "../client-credits/client-credits-page.j
 // client-audio-settings-ui.ts and client-hud-debug.ts.
 import type { Auth } from "firebase/auth";
 import { cosmeticsCardHtml } from "../client-cosmetics/client-cosmetics-card.js";
-import { webShopEnabled } from "../client-cosmetic-shop/client-cosmetic-shop-panel.js";
 import { audioSettingsFieldHtml } from "../client-audio/client-audio-settings-ui.js";
 import { hintsSettingsFieldHtml } from "../client-discovery-tips/client-hints-settings-ui.js";
 import { emailNotificationsSettingsPageHtml } from "../client-email-notifications/client-email-notifications-settings-ui.js";
@@ -144,7 +142,6 @@ export const settingsAccountPageHtml = (
       ${analyticsConsentSettingHtml()}
     </div>
     ${cosmeticsCardHtml(state)}
-    ${shopButtonHtml(state, webShopEnabled(Capacitor.isNativePlatform()))}
     <div class="card auth-settings-card settings-danger-zone">
       <button type="button" class="panel-btn settings-danger-btn" data-account-delete ${state.authSessionReady ? "" : "disabled"}>Delete account</button>
       <p>Permanent. This can't be undone.</p>
@@ -159,10 +156,6 @@ export const rallyLinkButtonHtml = (state: Pick<ClientState, "authSessionReady">
   state.authSessionReady
     ? `<button type="button" class="panel-btn" data-rally-link-open title="A rally link drops friends in next to your starting location">Invite friends</button>`
     : "";
-
-/** The web shop's way in (client-cosmetic-shop-panel.ts): web builds with the shop on, signed in. */
-export const shopButtonHtml = (state: Pick<ClientState, "authSessionReady">, enabled: boolean): string =>
-  state.authSessionReady && enabled ? `<div class="card auth-settings-card"><button type="button" class="panel-btn" data-cosmetic-shop-open>Shop</button></div>` : "";
 
 export const settingsGameplayPageHtml = (state: Pick<ClientState, "authEmail" | "autoSettle" | "photoModeActive">): string => `
     <div class="card auth-settings-card">

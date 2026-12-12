@@ -109,7 +109,7 @@ describe("chooseBestEconomicBuild — economic synergy", () => {
     expect(result?.structureType).toBe("NEURAL_WORKS");
   });
 
-  it("builds a Vivarium in a town short of luxury biota once Census Office is researched", () => {
+  it("builds a Vivarium in a town short of sedative biota once Census Office is researched", () => {
     const tiles = townSite(10, 10, "METROPOLIS");
     const short = [entry("10,10", { biotaShortSlots: 3 })];
     expect(plan(player(short, ["census-records"]), tiles)?.structureType).toBe("VIVARIUM");

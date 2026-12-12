@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SeasonVictoryObjectiveView, SeasonWinnerView } from "../client-types.js";
 import { ranksBannerHtml, ranksBodyHtml, type RanksInput } from "./client-hud-v2-ranks.js";
-import { seasonClockHtml } from "./client-hud-v2-rivals.js";
+import { hereSectorTitle, seasonClockHtml } from "./client-hud-v2-rivals.js";
 
 // After crowning, the winner's path can still read conditionMet with a leader,
 // which made every victory surface say "<winner> holding <path>".
@@ -59,5 +59,21 @@ describe("Ranks after the season is won", () => {
 
   it("banner still counts down a hold before anyone is crowned", () => {
     expect(ranksBannerHtml(input({ winner: undefined }))).toContain("Astrid is holding Economic Ascendancy");
+  });
+});
+
+describe("Which sector the game is in (owner, 2026-12-11)", () => {
+  it("heads the Victory race box with this page's sector, escaped", () => {
+    // Regression: nothing in game said which sector the player had landed on.
+    const rows = [{ here: false, title: "Continents, standard map" }, { here: true, title: "Sector #004 · Imperial <Sector>" }];
+    const html = seasonClockHtml([], undefined, "", () => "", hereSectorTitle(rows));
+    expect(html).toContain("Imperial &lt;Sector&gt;");
+    expect(html).not.toContain("<Sector>");
+    expect(html.indexOf("hud-v2-season-sector")).toBeLessThan(html.indexOf("Victory race"));
+  });
+
+  it("leaves the line out until the sector list has loaded", () => {
+    expect(hereSectorTitle(undefined)).toBeUndefined();
+    expect(seasonClockHtml([], undefined, "", () => "", hereSectorTitle(undefined))).not.toContain("hud-v2-season-sector");
   });
 });
