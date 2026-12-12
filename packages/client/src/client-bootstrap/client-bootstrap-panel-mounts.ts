@@ -45,9 +45,12 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
         const load = kind === "guard"
           ? import("../client-cosmetic-shop/client-cosmetic-shop-guard-preview.js").then((m) => m.mountGuardPreview)
           : import("../client-cosmetic-shop/client-cosmetic-shop-flag-preview.js").then((m) => m.mountFlagPreview);
-        void load.then((mountPreview) => {
-          if (!gone) live = mountPreview(slot, color);
-        });
+        // A failed chunk load (a stale tab after a deploy) keeps the still picture.
+        load
+          .then((mountPreview) => {
+            if (!gone) live = mountPreview(slot, color);
+          })
+          .catch(() => undefined);
         return { dispose: () => { gone = true; live?.dispose(); } };
       },
       openLooks: () => {

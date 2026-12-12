@@ -3,7 +3,7 @@
 // hold on the map, turning slowly. The same models, clips and material the
 // battle overlay uses (popup-marine-asset.ts, popup-marine-material.ts), so
 // what the page shows is what a rival will see.
-import { AnimationMixer, Group, type Object3D, type Texture } from "three";
+import { AnimationMixer, Group, type Material, type Object3D, type Texture } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { MARINE_CLIP_NAMES, firstSkinnedMesh, loadPopupMarineTemplate } from "../client-map-3d-popup-marine/popup-marine-asset.js";
 import { marineModelSurfaceMasked, type MarineModelKey } from "../client-map-3d-popup-marine/popup-marine-gear.js";
@@ -16,11 +16,12 @@ const GAP = 0.034;
 const TURN_RADIANS_PER_SECOND = 0.35;
 const MODELS: readonly MarineModelKey[] = ["standard", "lancet"];
 
-const placeSoldier = (template: Object3D, model: MarineModelKey, color: string, envMap: Texture): Object3D => {
+const placeSoldier = (template: Object3D, model: MarineModelKey, color: string, envMap: Texture, materials: Material[]): Object3D => {
   const root = cloneSkinned(template);
   const mesh = firstSkinnedMesh(root);
   const material = createMarineMaterial(marineModelSurfaceMasked(model), envMap);
   material.color.set(color);
+  materials.push(material);
   mesh.material = material;
   mesh.frustumCulled = false;
   return root;
@@ -33,11 +34,12 @@ export const mountGuardPreview = (slot: HTMLElement, houseColor: string): ShopSt
     const color = normalizeColorForThree(houseColor, "#4fb3ff");
     const mixers: AnimationMixer[] = [];
     const tables: Group[] = [];
+    const materials: Material[] = [];
     templates.forEach((template, index) => {
       const model = MODELS[index] ?? "standard";
       const table = new Group();
       table.position.x = (index - (MODELS.length - 1) / 2) * GAP;
-      const soldier = placeSoldier(template.root, model, color, envMap);
+      const soldier = placeSoldier(template.root, model, color, envMap, materials);
       table.add(soldier);
       scene.add(table);
       tables.push(table);
@@ -54,7 +56,12 @@ export const mountGuardPreview = (slot: HTMLElement, houseColor: string): ShopSt
         for (const table of tables) table.rotation.y += dt * TURN_RADIANS_PER_SECOND;
       },
       dispose: () => {
+        for (const mixer of mixers) {
+          mixer.stopAllAction();
+          mixer.uncacheRoot(mixer.getRoot());
+        }
         for (const table of tables) scene.remove(table);
+        for (const material of materials) material.dispose();
       }
     };
   });
