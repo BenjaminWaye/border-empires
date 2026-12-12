@@ -56,6 +56,21 @@ describe("2D scorch blotch sprites", () => {
     expect(cache.stats().entries).toBe(3);
   });
 
+  it("does not thrash when more burns are on screen than it holds: the overflow is drawn directly", () => {
+    const cache = createScorchSpriteCache(surfaces().make, { maxEntries: 3 });
+    const ctx = fakeCtx();
+    const frameOf = (): boolean[] => {
+      cache.beginFrame();
+      return [1, 2, 3, 4, 5].map((x) => cache.draw(ctx, { x, y: 0 }, 0, 0, 10));
+    };
+    expect(frameOf()).toEqual([true, true, true, false, false]);
+    const before = cache.stats();
+    expect(frameOf()).toEqual([true, true, true, false, false]);
+    expect(cache.stats().hits - before.hits).toBe(3);
+    expect(cache.stats().misses).toBe(before.misses);
+    expect(cache.stats()).toMatchObject({ evictions: 0, bypasses: 4 });
+  });
+
   it("also bounds total sprite pixels", () => {
     const cache = createScorchSpriteCache(surfaces().make, { maxPixels: 3 * 60 * 60 });
     const ctx = fakeCtx();

@@ -14,6 +14,7 @@ import { resetFortPerimeterCoverage } from "../client-fort-perimeter/client-fort
 type RolloverState = Pick<
   ClientState,
   | "detachedAttacksByCommandId"
+  | "scorchMarks"
   | "musterFlagPlanByTargetKey"
   | "launchFlagOrders"
   | "orderPreview"
@@ -70,6 +71,7 @@ export const resetClientForNewSeason = (state: RolloverState): void => {
   state.tiles.clear(); // callers re-derive render caches from state.tiles afterwards, so clear it first
   resetFortPerimeterCoverage(); // the old season's forts did not fall
   state.discoveredTiles.clear();
+  state.scorchMarks.clear(); // last season's burns; the new season's are backfilled on INIT
   resetMetPlayers(state);
   clearInsurgentMarches();
   state.leaderboard = { overall: [], selfOverall: undefined, selfByTiles: undefined, selfByIncome: undefined, selfByTechs: undefined, byTiles: [], byIncome: [], byTechs: [] };

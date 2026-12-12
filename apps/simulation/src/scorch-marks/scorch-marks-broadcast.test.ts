@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { emitScorchMarks } from "./scorch-marks-broadcast.js";
 
 describe("scorch mark broadcast", () => {
@@ -17,5 +18,15 @@ describe("scorch mark broadcast", () => {
     const sent: unknown[] = [];
     emitScorchMarks((_command, payload) => sent.push(payload), "cmd-8", 5_000, "bombard", []);
     expect(sent).toEqual([]);
+  });
+
+  // Review of PR #3290: the strike handler passed the raw payload target, so a fractional, negative or
+  // off-map target was broadcast (and kept by the gateway) as a burn.
+  it("drops burns that are not on a map tile", () => {
+    const sent: Array<Record<string, unknown>> = [];
+    emitScorchMarks((_command, payload) => sent.push(payload), "cmd-9", 5_000, "siege_engine", [{ x: -1, y: 2 }, { x: 1.5, y: 2 }, { x: WORLD_WIDTH, y: 0 }, { x: 0, y: WORLD_HEIGHT }]);
+    expect(sent).toEqual([]);
+    emitScorchMarks((_command, payload) => sent.push(payload), "cmd-10", 5_000, "bombard", [{ x: 3.2, y: 1 }, { x: 3, y: 1 }]);
+    expect(sent[0]?.marks).toEqual([{ x: 3, y: 1, occurredAt: 5_000, source: "bombard" }]);
   });
 });

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Group, InstancedMesh } from "three";
 import { SCORCH_MARK_LIFETIME_MS, type ScorchMark } from "@border-empires/shared";
@@ -29,5 +30,13 @@ describe("3D scorch mark decals", () => {
     expect(layer.liveCount()).toBe(MAX_SCORCH_DECALS);
     layer.sync([], NOW, place);
     expect(layer.liveCount()).toBe(0);
+  });
+
+  // Review of PR #3290: the layer's geometry and shader were never freed when the 3D renderer was torn down
+  // (renderer toggle, context loss). The renderer needs WebGL, so like the anchored-fx guard this reads the wiring.
+  it("is freed with the 3D renderer", () => {
+    const read = (relative: string): string => readFileSync(new URL(relative, import.meta.url), "utf8");
+    expect(read("../client-map-3d/client-map-3d-fx-cast-overlays.ts")).toMatch(/disposeScorchMarks: scorchMarks\.dispose/);
+    expect(read("../client-map-3d/client-map-3d.ts")).toMatch(/disposeScorchMarks\(\);/);
   });
 });

@@ -490,7 +490,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     syncAfcModuleDeliveryFxQueue,
     syncAfcDropFxQueue,
     syncTownTierUpgradeFxQueue,
-    syncAegisLockFxQueue
+    syncAegisLockFxQueue, disposeScorchMarks
   } = createFxCastOverlaySyncs({
     state: deps.state,
     sceneOrigin,
@@ -1193,7 +1193,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     retortRecastFx.dispose();
     revealEmpireFx.dispose();
     revealEmpireStatsFx.dispose();
-    bombardFx.dispose(); siegeBombardFx.dispose(); anchoredFx.abilityFx.dispose();
+    bombardFx.dispose(); siegeBombardFx.dispose(); anchoredFx.abilityFx.dispose(); disposeScorchMarks();
     sovereignSiegeEngineStrikeFx.dispose();
     imperialExchangeLevyFx.dispose();
     astralDockLaunchFx.dispose();

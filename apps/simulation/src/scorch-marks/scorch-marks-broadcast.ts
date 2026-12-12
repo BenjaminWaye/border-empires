@@ -1,4 +1,4 @@
-import { SCORCH_MARKS_MESSAGE_TYPE, type ScorchMarkSource, type ScorchMarksMessage } from "@border-empires/shared";
+import { SCORCH_MARKS_MESSAGE_TYPE, WORLD_HEIGHT, WORLD_WIDTH, type ScorchMarkSource, type ScorchMarksMessage } from "@border-empires/shared";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 
 // Announces burnt ground to every connected player (the "__broadcast__"
@@ -27,7 +27,9 @@ export const emitScorchMarks = (
   source: ScorchMarkSource,
   tiles: ReadonlyArray<{ readonly x: number; readonly y: number }>
 ): void => {
-  if (tiles.length === 0) return;
-  const message = scorchMarksMessage(commandId, occurredAt, source, tiles);
+  // A strike's target comes straight from the command payload; a burn off the map would be stored and served for 24 h.
+  const onMap = tiles.filter((tile) => Number.isInteger(tile.x) && Number.isInteger(tile.y) && tile.x >= 0 && tile.y >= 0 && tile.x < WORLD_WIDTH && tile.y < WORLD_HEIGHT);
+  if (onMap.length === 0) return;
+  const message = scorchMarksMessage(commandId, occurredAt, source, onMap);
   emitPlayerMessage({ commandId: message.burnId, playerId: "__broadcast__" }, { ...message, marks: [...message.marks] });
 };

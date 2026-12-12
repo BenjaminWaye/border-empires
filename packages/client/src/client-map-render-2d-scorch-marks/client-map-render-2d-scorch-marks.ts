@@ -28,6 +28,7 @@ export type ScorchMarks2DFrame = {
 export const drawScorchMarks2D = (marks: Iterable<ScorchMark>, frame: ScorchMarks2DFrame): number => {
   const { ctx, size, nowMs } = frame;
   let drawn = 0;
+  frame.sprites?.beginFrame();
   for (const mark of marks) {
     const strength = scorchMarkStrength(mark, nowMs);
     if (strength <= 0) continue;

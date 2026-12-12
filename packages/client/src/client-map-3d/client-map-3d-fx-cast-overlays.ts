@@ -110,6 +110,8 @@ export type FxCastOverlaySyncs = {
   readonly syncMusterCaptureLabels: (epochMs: number) => void;
   /** The per-frame drains that run before the anchored fx root follows the scene origin, in that order. */
   readonly syncQueuesBeforeAnchorFollow: (nowMs: number) => void;
+  /** Frees the 24 h scorch decal layer's geometry and shader. */
+  readonly disposeScorchMarks: () => void;
 };
 
 export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlaySyncs => {
@@ -397,6 +399,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
 
   return {
     syncQueuesBeforeAnchorFollow,
+    disposeScorchMarks: scorchMarks.dispose,
     syncMusterCaptureLabels,
     syncTownTierUpgradeFxQueue,
     syncAetherLanceFxQueue,

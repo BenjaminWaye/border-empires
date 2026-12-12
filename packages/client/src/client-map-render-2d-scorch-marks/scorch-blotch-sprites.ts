@@ -60,6 +60,8 @@ export type ScorchSpriteCacheStats = {
   readonly hits: number;
   readonly misses: number;
   readonly evictions: number;
+  /** Misses drawn directly because caching them would evict a sprite already drawn this frame. */
+  readonly bypasses: number;
 };
 
 export type ScorchSpriteCacheLimits = { readonly maxEntries?: number; readonly maxPixels?: number };
@@ -72,6 +74,13 @@ export type ScorchSpriteCache = {
    */
   readonly draw: (ctx: CanvasRenderingContext2D, mark: Pick<ScorchMark, "x" | "y">, sx: number, sy: number, radius: number) => boolean;
   readonly stats: () => ScorchSpriteCacheStats;
+  /**
+   * Starts a frame. Within a frame a miss never evicts a sprite drawn earlier
+   * in the same frame: with more burns on screen than the cache holds, LRU
+   * eviction in a fixed draw order would miss every time, so the overflow is
+   * drawn directly instead and the cached ones stay hits.
+   */
+  readonly beginFrame: () => void;
 };
 
 export const defaultScorchSpriteSurface: ScorchSpriteSurfaceFactory = (width, height) => {
@@ -95,7 +104,7 @@ export const defaultScorchSpriteSurface: ScorchSpriteSurfaceFactory = (width, he
 /** The cached radius a burn of `radius` px draws from. */
 export const scorchSpriteBucketRadius = (radius: number): number => 2 ** (Math.ceil(Math.log2(Math.max(1, radius)) * BUCKETS_PER_OCTAVE - 1e-9) / BUCKETS_PER_OCTAVE);
 
-type Sprite = { readonly image: CanvasImageSource; readonly half: number; readonly radius: number };
+type Sprite = { readonly image: CanvasImageSource; readonly half: number; readonly radius: number; frame: number };
 
 export const createScorchSpriteCache = (
   makeSurface: ScorchSpriteSurfaceFactory = defaultScorchSpriteSurface,
@@ -109,14 +118,21 @@ export const createScorchSpriteCache = (
   let hits = 0;
   let misses = 0;
   let evictions = 0;
+  let bypasses = 0;
   let unavailable = false;
+  let frame = 0; // 0: no frame begun, plain LRU
+
+  const wouldEvictThisFrame = (area: number): boolean => {
+    if (frame === 0 || sprites.size === 0 || (sprites.size < maxEntries && pixels + area <= maxPixels)) return false;
+    return sprites.get(sprites.keys().next().value as string)!.frame === frame;
+  };
 
   const build = (mark: Pick<ScorchMark, "x" | "y">, radius: number): Sprite | undefined => {
     const half = Math.ceil(radius * GRADIENT_REACH) + 1;
     const surface = makeSurface(half * 2, half * 2);
     if (!surface) return undefined;
     fillScorchBlotch(surface.ctx, mark, half, half, radius);
-    return { image: surface.image, half, radius };
+    return { image: surface.image, half, radius, frame };
   };
 
   const draw = (ctx: CanvasRenderingContext2D, mark: Pick<ScorchMark, "x" | "y">, sx: number, sy: number, radius: number): boolean => {
@@ -128,6 +144,10 @@ export const createScorchSpriteCache = (
       hits += 1;
       sprites.delete(key);
     } else {
+      if (wouldEvictThisFrame((Math.ceil(bucket * GRADIENT_REACH) + 1) ** 2 * 4)) {
+        bypasses += 1;
+        return false;
+      }
       misses += 1;
       sprite = build(mark, bucket);
       if (!sprite) {
@@ -144,6 +164,7 @@ export const createScorchSpriteCache = (
       }
       pixels += area;
     }
+    sprite.frame = frame;
     sprites.set(key, sprite);
     const scale = radius / sprite.radius;
     const half = sprite.half * scale;
@@ -151,5 +172,11 @@ export const createScorchSpriteCache = (
     return true;
   };
 
-  return { draw, stats: () => ({ entries: sprites.size, pixels, hits, misses, evictions }) };
+  return {
+    draw,
+    stats: () => ({ entries: sprites.size, pixels, hits, misses, evictions, bypasses }),
+    beginFrame: () => {
+      frame += 1;
+    }
+  };
 };
