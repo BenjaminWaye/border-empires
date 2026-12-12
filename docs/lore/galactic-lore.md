@@ -36,7 +36,8 @@ the Bleed. The heartland the Court secured is the **Core**.
 
 The Court never gave up the powers it took for the war. It rules through
 noble **Houses**; a House that holds a world for the Court is led by a
-**Duke**.
+**Duke**. The Imperium is a **feudal autocracy**: Houses hold worlds as
+vassals, but all authority is the Court's, and it is not a republic.
 
 Every House goes by its family name, "House Brassmoor", and bears a
 **crest** on its emblem: one plain device such as a cog, an anchor, a
