@@ -3,7 +3,8 @@
 // Court and the log. Split from the *-html.ts modules (pure HTML) like the
 // other Space View panels.
 import { createDukeApi, type DukeActionOutcome, type DukeApi } from "./client-duke-api.js";
-import { errorMessage } from "./client-duke-format.js";
+import { wagerFillPercent } from "./client-duke-court-wager-html.js";
+import { courtWagerPreview, errorMessage } from "./client-duke-format.js";
 import { dukeHudHtml } from "./client-duke-hud-html.js";
 import { dukePanelHtml } from "./client-duke-panel-html.js";
 import type { DukePanelTab, DukeShipKind, DukeStatus, DukeTargetInfo, DukeTargetOption } from "./client-duke-types.js";
@@ -54,6 +55,7 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
   let selectedShip: DukeShipKind | null = null;
   let target: DukeTargetInfo | null = null;
   let pendingMessage = "";
+  let courtWagerOpen = false;
 
   const currentSeasonId = (): string | null => {
     if (!status) return null;
@@ -72,7 +74,7 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
     if (!status) return;
     // Don't rebuild the panel under the player's cursor while they type or drag.
     if (!force && panel.contains(document.activeElement) && document.activeElement !== panel) return;
-    panel.innerHTML = dukePanelHtml(status, { now: now(), tab, seasonId: currentSeasonId(), targets: deps.getTargetOptions(), selectedShip, target });
+    panel.innerHTML = dukePanelHtml(status, { now: now(), tab, seasonId: currentSeasonId(), targets: deps.getTargetOptions(), selectedShip, target, courtWagerOpen });
     showMessage(pendingMessage);
   };
 
@@ -112,6 +114,20 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
   const value = (selector: string): string => panel.querySelector<HTMLInputElement | HTMLSelectElement>(selector)?.value ?? "";
   const seasonId = (): string => currentSeasonId() ?? "";
 
+  panel.addEventListener("input", (event) => {
+    const field = event.target as HTMLInputElement;
+    if (!field.matches("[data-duke-court-wager]") || !status) return;
+    const amount = Number(field.value);
+    field.style.setProperty("--fill", `${wagerFillPercent(amount, Number(field.min), Number(field.max))}%`);
+    const set = (selector: string, text: string): void => {
+      const el = panel.querySelector(selector);
+      if (el) el.textContent = text;
+    };
+    set("[data-duke-court-wager-value]", `${amount} Influence`);
+    set("[data-duke-court-move]", `Wager ${amount} Influence`);
+    set("[data-duke-court-wager-preview]", courtWagerPreview(amount, status.influence, status.court.minWager));
+  });
+
   panel.addEventListener("click", (event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
     if (!button || button.disabled) return;
@@ -134,7 +150,16 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
     if (d.dukeDevelop !== undefined) return void api.build(seasonId(), { kind: "DEVELOP", bodyIndex: Number(d.dukeDevelop) }).then(report);
     if (button.hasAttribute("data-duke-fortify")) return void api.build(seasonId(), { kind: "FORTIFY" }).then(report);
     if (button.hasAttribute("data-duke-cancel-build")) return void api.cancelBuild(seasonId()).then(report);
-    if (button.hasAttribute("data-duke-court-move")) return void api.moveAgainstCourt(Number(value("[data-duke-court-wager]"))).then(report);
+    if (button.hasAttribute("data-duke-court-open") || button.hasAttribute("data-duke-court-cancel")) {
+      courtWagerOpen = button.hasAttribute("data-duke-court-open");
+      render(true);
+      if (courtWagerOpen) panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")?.focus();
+      return;
+    }
+    if (button.hasAttribute("data-duke-court-move")) {
+      courtWagerOpen = false;
+      return void api.moveAgainstCourt(Number(value("[data-duke-court-wager]"))).then(report);
+    }
     if (d.dukeOrderLaunch === "PROBE" || d.dukeOrderLaunch === "RAID") {
       const target = value(d.dukeOrderLaunch === "PROBE" ? "[data-duke-probe-target]" : "[data-duke-raid-target]");
       selectedShip = null;

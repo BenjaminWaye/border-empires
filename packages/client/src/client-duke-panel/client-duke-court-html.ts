@@ -1,6 +1,7 @@
 // The Court tab (Petition, offer, ranks) and the Log tab (digest).
 import { escapeHtml } from "./client-duke-escape.js";
-import { COURT_STRENGTH_HELP, DOMAIN_WEIGHT_HELP, WARDEN_HELP, formatAge, formatDuration, plural } from "./client-duke-format.js";
+import { dukeCourtWagerHtml } from "./client-duke-court-wager-html.js";
+import { COURT_STRENGTH_HELP, DOMAIN_WEIGHT_HELP, WARDEN_HELP, formatAge, plural } from "./client-duke-format.js";
 import { dukeEraHtml, dukeHallHtml } from "./client-duke-hall-html.js";
 import { dukePoliticsHtml } from "./client-duke-politics-html.js";
 import type { DukeStatus } from "./client-duke-types.js";
@@ -17,18 +18,8 @@ const offerHtml = (status: DukeStatus): string =>
         </div>
       </section>`;
 
-const petitionReason = (status: DukeStatus, now: number): string | null => {
-  if (status.court.fallen) return "The Court has fallen.";
-  if (!status.court.canMoveAgainstCourt) return "Locked by the Court's offer.";
-  if (!status.decree.ready && status.decree.readyAt !== null) return `You've used today's decree. Next in ${formatDuration(status.decree.readyAt - now)}.`;
-  if (status.influence < status.court.minWager) return `You need at least ${status.court.minWager} Influence.`;
-  return null;
-};
-
-export const dukeCourtHtml = (status: DukeStatus, now: number): string => {
-  const reason = petitionReason(status, now);
+export const dukeCourtHtml = (status: DukeStatus, now: number, wagerOpen = false): string => {
   const pct = status.court.start > 0 ? Math.round((status.court.current / status.court.start) * 100) : 0;
-  const upkeep = status.economy.developmentUpkeepPerCycle;
   return `
     ${offerHtml(status)}
     ${dukePoliticsHtml(status, now)}
@@ -40,16 +31,7 @@ export const dukeCourtHtml = (status: DukeStatus, now: number): string => {
       <p class="dk-line">Your Domain Weight <b>${status.meters.domainWeight}</b> · #${status.meters.rank} of ${plural(status.meters.dukeCount, "Duke")}. You have wagered ${status.court.myContribution} Influence so far.</p>
       <p class="dk-note">${escapeHtml(DOMAIN_WEIGHT_HELP)}</p>
     </section>
-    <section class="dk-card" data-duke-petition>
-      <h4>Move Against the Court <small>your decree for the day</small></h4>
-      <p class="dk-note">Move Against the Court: wager Influence. Every 5 Influence lowers Court Strength by 1 and raises your Domain Weight by 1. It is spent either way.</p>
-      <p class="dk-line">You have <b>${status.influence} Influence</b>. It also pays for development upkeep${upkeep > 0 ? ` (${upkeep} per Cycle now)` : ""}, and if it runs out Stability starts to drain.</p>
-      <div class="dk-row">
-        <input type="number" min="${status.court.minWager}" value="${status.court.minWager}" data-duke-court-wager aria-label="Influence to wager" />
-        <button type="button" class="dk-btn" data-duke-court-move${reason ? ` disabled title="${escapeHtml(reason)}"` : ""}>Move Against the Court</button>
-      </div>
-      ${reason ? `<p class="dk-note">${escapeHtml(reason)}</p>` : ""}
-    </section>
+    ${dukeCourtWagerHtml(status, now, wagerOpen)}
     ${dukeHallHtml(status, now)}
     <section class="dk-card">
       <h4>Wardens</h4>

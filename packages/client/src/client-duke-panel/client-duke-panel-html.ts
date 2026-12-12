@@ -12,12 +12,13 @@ export type PanelViewOptions = {
   targets: ReadonlyArray<DukeTargetOption>;
   selectedShip: DukeShipKind | null;
   target?: DukeTargetInfo | null;
+  courtWagerOpen?: boolean;
 };
 
 export const dukePanelHtml = (status: DukeStatus, o: PanelViewOptions): string => {
   let title = "The Court";
   let body: string;
-  if (o.tab === "COURT") body = dukeCourtHtml(status, o.now);
+  if (o.tab === "COURT") body = dukeCourtHtml(status, o.now, o.courtWagerOpen ?? false);
   else if (o.tab === "TARGET" && o.target) {
     title = `System · ${o.target.label}`;
     body = dukeTargetHtml(status, o.target, o.now);

@@ -169,10 +169,12 @@ describe("actions send exactly what was pressed, for the planet shown", () => {
     await flush();
     expect(api.answerOffer).toHaveBeenCalledWith(true);
     controller.showTab("COURT");
-    panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!.value = "20";
+    expect(panel.querySelector("[data-duke-court-wager]")).toBeNull();
+    click(panel, "[data-duke-court-open]");
+    panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!.value = "10";
     click(panel, "[data-duke-court-move]");
     await flush();
-    expect(api.moveAgainstCourt).toHaveBeenCalledWith(20);
+    expect(api.moveAgainstCourt).toHaveBeenCalledWith(10);
   });
   it("disabled options do nothing", async () => {
     const blocked = dukeStatus({ systems: [dukeSystem({ options: [buildOption({ blockedBy: "SLOT_BUSY" })] })] });
@@ -196,6 +198,7 @@ describe("failures", () => {
   it("the Petition limit says when it opens again", async () => {
     const { panel, controller } = await setup(dukeStatus(), { moveAgainstCourt: async () => ({ ok: false, code: "DECREE_NOT_READY", availableAt: NOW + 26 * H }) });
     controller.showTab("COURT");
+    click(panel, "[data-duke-court-open]");
     click(panel, "[data-duke-court-move]");
     await flush();
     expect(panel.querySelector("[data-duke-message]")!.textContent).toMatch(/1d 2h/);
@@ -226,15 +229,32 @@ describe("a system that is not yours", () => {
   });
 });
 
+describe("Court wager preview", () => {
+  it("updates the amount, button and preview as you drag, and Cancel closes it", async () => {
+    const { panel, controller } = await setup();
+    controller.showTab("COURT");
+    click(panel, "[data-duke-court-open]");
+    const wager = panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!;
+    wager.value = "12";
+    wager.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(panel.querySelector("[data-duke-court-wager-preview]")!.textContent).toBe("Domain Weight +2.4 · Court Strength about −2.4");
+    expect(panel.querySelector("[data-duke-court-wager-value]")!.textContent).toBe("12 Influence");
+    expect(panel.querySelector("[data-duke-court-move]")!.textContent).toBe("Wager 12 Influence");
+    click(panel, "[data-duke-court-cancel]");
+    expect(panel.querySelector("[data-duke-court-wager]")).toBeNull();
+  });
+});
+
 describe("refresh", () => {
   it("does not rebuild the panel under a focused input", async () => {
     const { panel, controller } = await setup();
     controller.showTab("COURT");
+    click(panel, "[data-duke-court-open]");
     const wager = panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!;
     wager.focus();
-    wager.value = "42";
+    wager.value = "9";
     await controller.refresh();
-    expect(panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!.value).toBe("42");
+    expect(panel.querySelector<HTMLInputElement>("[data-duke-court-wager]")!.value).toBe("9");
   });
   it("reflects new status after a refresh", async () => {
     const duke = await setup();
