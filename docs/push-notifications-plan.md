@@ -60,7 +60,9 @@ Built separately (2026-12-12): a **local** notification on each manpower refill
 batch in the native apps (`client-manpower-batch-notification`, see
 [`agents/mobile-apps.md`](agents/mobile-apps.md)). It needs no server because the
 refill schedule is computed on the device. It covers the "manpower full" moment
-on the phone without FCM. When push ships, `manpowerFull` push should not
+on the phone without FCM. Unlike decision 7 below, the owner chose (2026-12-12)
+to have it on by default: the app asks for the OS permission once, when the
+player first reaches a game. When push ships, `manpowerFull` push should not
 duplicate it on a device that has the local switch on.
 
 ## 3. Decisions

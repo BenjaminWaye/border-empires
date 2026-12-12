@@ -126,13 +126,26 @@ Manpower batch notifications (added 2026-12-12) are local, not push:
 `@capacitor/local-notifications`. The refill schedule is a pure function of the
 player id, so when the app goes to the background it schedules one notification
 per upcoming 4-hour batch (at most 6), stopping at the batch that fills the pool,
-and clears them all when the app comes back. Settings > Email Notifications shows
-a "Phone Notifications" switch in the native app only; turning it on asks for the
-OS permission (Android 13+, iOS). Alarms are inexact on purpose: the app manifest
-removes the plugin's `SCHEDULE_EXACT_ALARM`, so there is no Play exact-alarm
-declaration and no "Alarms & reminders" screen. The Android status-bar icon is
-`res/drawable/ic_stat_border_empires.xml` (set in `capacitor.config.ts`). No data
-leaves the device, so the privacy inventory is unchanged.
+and clears them all when the app comes back. It projects from the time the server
+last sent the pool (`manpowerSyncedAt`), so batches that landed before a fresh
+PLAYER_UPDATE are not announced again. While the dev queue holds orders the
+server pays from refills, no alert claims the pool is full.
+
+It is on by default: the app asks for the OS permission (Android 13+, iOS) once,
+by itself, when the player first reaches a game. On Android 12 and older there is
+no permission prompt, so it is simply on. Settings > Email Notifications shows a
+"Phone Notifications" switch in the native app only; turning it on asks again
+where the OS still allows. The setting is per device, not per account.
+
+Alarms are inexact on purpose: the app manifest removes the plugin's
+`SCHEDULE_EXACT_ALARM`, so there is no "Alarms & reminders" screen. Android may
+deliver late: up to about an hour on Android 12+, and for alerts many hours away
+on Android 7-11 the window can be much wider. The plugin adds
+`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` (pending alerts survive a reboot)
+and `WAKE_LOCK` to the merged manifest; declare notifications in the store
+listings. No data leaves the device, so the privacy inventory is unchanged. The
+Android status-bar icon is `res/drawable/ic_stat_border_empires.xml` (set in
+`capacitor.config.ts`).
 
 Push notifications are planned (Firebase Cloud Messaging, Android first):
 [`../push-notifications-plan.md`](../push-notifications-plan.md).

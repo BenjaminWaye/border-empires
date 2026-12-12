@@ -1,30 +1,38 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock("@capacitor/app", () => ({ App: { addListener: vi.fn() } }));
 vi.mock("@capacitor/local-notifications", () => ({ LocalNotifications: {} }));
 
+import type { NotificationPermission } from "./client-manpower-batch-notification-permission.js";
 import {
   bindManpowerNotificationSettingsControls,
   manpowerNotificationSettingsHtml,
+  resetManpowerNotificationSettingsState,
   type ManpowerNotificationSettingsDeps
 } from "./client-manpower-batch-notification-settings-ui.js";
 
-const makeDeps = (overrides: Partial<ManpowerNotificationSettingsDeps> = {}) => ({
-  isNative: () => true,
-  enabled: () => true,
-  setEnabled: vi.fn(),
-  permissionGranted: vi.fn(async () => true),
-  requestPermission: vi.fn(async () => true),
-  ...overrides
-}) satisfies ManpowerNotificationSettingsDeps;
+const makeDeps = (overrides: Partial<ManpowerNotificationSettingsDeps> = {}) => {
+  let enabled = true;
+  let permission: NotificationPermission = "granted";
+  const deps: ManpowerNotificationSettingsDeps = {
+    isNative: () => true,
+    enabled: () => enabled,
+    setEnabled: vi.fn((next: boolean) => { enabled = next; }),
+    cachedPermission: () => permission,
+    checkPermission: vi.fn(async () => permission),
+    requestPermission: vi.fn(async () => { permission = "granted"; return permission; }),
+    ...overrides
+  };
+  return { deps, setPermission: (next: NotificationPermission) => { permission = next; }, setEnabled: (next: boolean) => { enabled = next; } };
+};
 
-const mount = (deps: ManpowerNotificationSettingsDeps): { root: HTMLElement; input: HTMLInputElement } => {
-  const root = document.createElement("div");
+/** Renders and binds like the HUD does on every render. */
+const render = (root: HTMLElement, deps: ManpowerNotificationSettingsDeps): HTMLInputElement => {
   root.innerHTML = manpowerNotificationSettingsHtml(deps);
   bindManpowerNotificationSettingsControls(root, deps);
-  return { root, input: root.querySelector<HTMLInputElement>("[data-settings-manpower-batch-notification]")! };
+  return root.querySelector<HTMLInputElement>("[data-settings-manpower-batch-notification]")!;
 };
 
 const toggle = (input: HTMLInputElement, checked: boolean): void => {
@@ -33,38 +41,71 @@ const toggle = (input: HTMLInputElement, checked: boolean): void => {
 };
 
 describe("manpower notification settings", () => {
+  beforeEach(() => resetManpowerNotificationSettingsState());
+
   it("is not shown on the web", () => {
-    expect(manpowerNotificationSettingsHtml(makeDeps({ isNative: () => false }))).toBe("");
+    expect(manpowerNotificationSettingsHtml(makeDeps({ isNative: () => false }).deps)).toBe("");
   });
 
-  it("shows the switch off while the OS has not allowed notifications", async () => {
-    const { input } = mount(makeDeps({ permissionGranted: vi.fn(async () => false) }));
-    await vi.waitFor(() => expect(input.checked).toBe(false));
+  it("is on by default once the OS allows it, and off while it does not", () => {
+    const { deps, setPermission } = makeDeps();
+    const root = document.createElement("div");
+    expect(render(root, deps).checked).toBe(true);
+    setPermission("denied");
+    expect(render(root, deps).checked).toBe(false);
   });
 
-  it("asks for permission when turned on and saves the answer", async () => {
-    const deps = makeDeps({ enabled: () => false });
-    const { input } = mount(deps);
-    toggle(input, true);
+  it("reads an unknown permission once, not on every render", async () => {
+    let permission: NotificationPermission = "unknown";
+    const { deps } = makeDeps({
+      cachedPermission: () => permission,
+      checkPermission: vi.fn(async () => { permission = "denied"; return permission; })
+    });
+    const root = document.createElement("div");
+    expect(render(root, deps).checked).toBe(true);
+    await vi.waitFor(() => expect(root.querySelector<HTMLInputElement>("[data-settings-manpower-batch-notification]")!.checked).toBe(false));
+    render(root, deps);
+    render(root, deps);
+    expect(deps.checkPermission).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for permission when turned on and keeps the result through a re-render mid-prompt", async () => {
+    let answer: (value: NotificationPermission) => void = () => undefined;
+    const { deps, setEnabled, setPermission } = makeDeps({ requestPermission: vi.fn(() => new Promise<NotificationPermission>((resolve) => { answer = resolve; })) });
+    setEnabled(false);
+    setPermission("prompt");
+    const root = document.createElement("div");
+    toggle(render(root, deps), true);
+    // The HUD re-renders while the OS prompt is up: the new switch stays on and disabled.
+    const during = render(root, deps);
+    expect(during.disabled).toBe(true);
+    expect(during.checked).toBe(true);
+    setPermission("granted");
+    answer("granted");
     await vi.waitFor(() => expect(deps.setEnabled).toHaveBeenCalledWith(true));
-    expect(deps.requestPermission).toHaveBeenCalledTimes(1);
-    expect(input.checked).toBe(true);
+    const after = root.querySelector<HTMLInputElement>("[data-settings-manpower-batch-notification]")!;
+    expect(after.disabled).toBe(false);
+    expect(after.checked).toBe(true);
   });
 
-  it("goes back off and explains when the player refuses", async () => {
-    const deps = makeDeps({ enabled: () => false, requestPermission: vi.fn(async () => false) });
-    const { root, input } = mount(deps);
-    toggle(input, true);
+  it("goes back off and keeps explaining when the player refuses, across re-renders", async () => {
+    const { deps, setEnabled, setPermission } = makeDeps({ requestPermission: vi.fn(async (): Promise<NotificationPermission> => "denied") });
+    setEnabled(false);
+    setPermission("denied");
+    const root = document.createElement("div");
+    toggle(render(root, deps), true);
     await vi.waitFor(() => expect(deps.setEnabled).toHaveBeenCalledWith(false));
+    const input = render(root, deps);
     expect(input.checked).toBe(false);
     expect(root.querySelector("[data-settings-manpower-batch-notification-status]")?.textContent).toContain("phone's settings");
   });
 
   it("turning it off needs no permission", () => {
-    const deps = makeDeps();
-    const { input } = mount(deps);
-    toggle(input, false);
+    const { deps } = makeDeps();
+    const root = document.createElement("div");
+    toggle(render(root, deps), false);
     expect(deps.setEnabled).toHaveBeenCalledWith(false);
     expect(deps.requestPermission).not.toHaveBeenCalled();
+    expect(render(root, deps).checked).toBe(false);
   });
 });
