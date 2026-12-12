@@ -99,7 +99,7 @@ export type AutomationPlannerTile = AiTacticalTileFields & {
   } | null | undefined;
   fort?: { ownerId?: string; status?: string } | null | undefined;
   observatory?: { ownerId?: string; status?: string } | null | undefined;
-  siegeBattery?: { ownerId?: string; status?: string } | null | undefined;
+  siegeBattery?: { ownerId?: string; status?: string; variant?: string | undefined } | null | undefined;
   economicStructure?: { ownerId?: string; type?: EconomicStructureType; status?: string; inactiveReason?: string | undefined; refineryField?: RefineryFieldAssignment | undefined } | null | undefined;
 };
 
