@@ -10,13 +10,21 @@
 // sectors on; elsewhere opening does nothing.
 import type { SectorMapCourt } from "./client-sector-map-court.js";
 
-type SectorMapOpener = (onClose?: () => void, court?: SectorMapCourt, onUnavailable?: () => void) => void;
+/** False when the map cannot open over what is on screen now. */
+type SectorMapOpener = (onClose?: () => void, court?: SectorMapCourt, onUnavailable?: () => void) => boolean | void;
 let opener: SectorMapOpener | undefined;
 let closer: (() => void) | undefined;
+let refresher: (() => void) | undefined;
 
-export const registerSectorMapOpener = (open: SectorMapOpener | undefined, close?: () => void): void => {
+export const registerSectorMapOpener = (open: SectorMapOpener | undefined, close?: () => void, refresh?: () => void): void => {
   opener = open;
   closer = open ? close : undefined;
+  refresher = open ? refresh : undefined;
+};
+
+/** Redraws an open galaxy map from Space View's latest status: raids, Probes, smoke and builds stay live. */
+export const refreshSectorMap = (): void => {
+  refresher?.();
 };
 
 /** Closes the Sector Map if it is open: "My sectors" needs the screen to explain a refused entry. */
@@ -24,16 +32,12 @@ export const closeSectorMap = (): void => {
   closer?.();
 };
 
-/** True when this build has a Sector Map to open. */
-export const sectorMapAvailable = (): boolean => opener !== undefined;
-
 /**
- * Opens the Sector Map if this build has one (false when it does not); `onClose` runs when it closes. `court`
+ * Opens the Sector Map if this build has one (false when it does not, or it cannot open now); `onClose` runs when it closes. `court`
  * (Space View) draws the Court and the Planets on it. `onUnavailable` runs instead of opening "My sectors" when
  * the map cannot show (this page's sector did not load).
  */
 export const openSectorMap = (onClose?: () => void, court?: SectorMapCourt, onUnavailable?: () => void): boolean => {
   if (!opener) return false;
-  opener(onClose, court, onUnavailable);
-  return true;
+  return opener(onClose, court, onUnavailable) !== false;
 };

@@ -46,6 +46,8 @@ export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAut
   if (inviteCode) void deps.whenAuthReady().catch(() => undefined).then(() => panel.openInvite(inviteCode));
   // Back from subscribing: an invite that needed the subscription is accepted now.
   const returned = new URLSearchParams(window.location.search).get("hosted");
+  // A picked star is resumed once, and only after subscribing: a cancelled checkout drops it too.
+  const pendingHost = returned === "subscribed" || returned === "subscription-cancelled" ? takePendingHost(deps.storage) : undefined;
   const pendingInvite = returned === "subscribed" ? takePendingInvite(deps.storage) : undefined;
   if (pendingInvite) {
     window.history.replaceState(null, "", "/");
@@ -53,8 +55,7 @@ export const mountHostedSectorsPanel = (deps: HostedSectorsPanelDeps & { whenAut
     return { openList: () => void panel.openList(), enterOpenSector: panel.enterOpenSector };
   }
   // Back from subscribing with hosting begun: the host form again, on the star that was picked.
-  const pendingHost = returned === "subscribed" ? takePendingHost(deps.storage) : undefined;
-  if (pendingHost) {
+  if (pendingHost && returned === "subscribed") {
     window.history.replaceState(null, "", "/");
     void deps.whenAuthReady().catch(() => undefined).then(() => panel.openHostForm(pendingHost.starIndex));
     return { openList: () => void panel.openList(), enterOpenSector: panel.enterOpenSector };

@@ -51,8 +51,13 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
 
   // Told when the map closes, whichever way (Space View re-arms its zoom out on it).
   let onClosed: (() => void) | undefined;
+  // Drawn (not loading), and whether a press is down: a status redraw waits for the press to end.
+  let drawn = false;
+  let pressed = false;
+  let redrawOnRelease = false;
   const close = (): void => {
     openSeq += 1;
+    drawn = false;
     if (el) resetSectorMapView(el);
     el?.remove();
     el = undefined;
@@ -69,6 +74,7 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     created.setAttribute("role", "dialog");
     created.setAttribute("aria-modal", "true");
     created.setAttribute("aria-label", "Sector Map");
+    created.addEventListener("pointerdown", () => { pressed = true; }, true);
     created.addEventListener("click", (event) => {
       if (!(event.target instanceof Element)) return;
       const opener = court;
@@ -125,8 +131,24 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
     rows = loaded;
     selectedKey = "";
     if (el) resetSectorMapView(el);
+    drawn = true;
     render();
   };
+
+  // Space View's status changed: redraw its Court layer, but never under a drag or before the map has loaded.
+  const refresh = (): void => {
+    if (!court || !drawn) return;
+    if (pressed) redrawOnRelease = true;
+    else render();
+  };
+  const release = (): void => {
+    pressed = false;
+    if (!redrawOnRelease) return;
+    redrawOnRelease = false;
+    refresh();
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
 
   return {
     open: (onClose?: () => void, fromSpaceView?: SectorMapCourt, onUnavailable?: () => void): Promise<void> => {
@@ -136,6 +158,7 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
       return open();
     },
     close,
+    refresh,
     isOpen: (): boolean => el !== undefined
   };
 };
@@ -144,10 +167,13 @@ export const createSectorMapOverlay = (deps: SectorMapOverlayDeps) => {
 export const mountSectorMapOverlay = (deps: SectorMapOverlayDeps): void => {
   const overlay = createSectorMapOverlay(deps);
   registerSectorMapOpener((onClose, court, onUnavailable) => {
-    // Not over "My sectors" either: the map falls back to it, and a scroll over it must not loop back here.
-    if (overlay.isOpen() || document.querySelector("[data-hosted-sectors-close]")) return;
+    if (overlay.isOpen()) return true;
+    // Not over "My sectors": the map falls back to it, and a scroll over it must not loop back here. The
+    // caller is told, so Space View shows its own map instead of waiting for one that never opens.
+    if (document.querySelector("[data-hosted-sectors-close]")) return false;
     void overlay.open(onClose, court, onUnavailable);
-  }, () => overlay.close());
+    return true;
+  }, () => overlay.close(), () => overlay.refresh());
   // Captured first, so Escape closes only the map, not a Space View panel under it.
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !overlay.isOpen()) return;

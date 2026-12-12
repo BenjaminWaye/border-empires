@@ -6,12 +6,13 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildSectorListRows, publicSectorFull, sectorListHtml, type SectorBoard } from "../client-sector-list/client-sector-list.js";
-import { openSectorMap, registerSectorMapOpener } from "./client-sector-map-entry.js";
+import { openSectorMap, refreshSectorMap, registerSectorMapOpener } from "./client-sector-map-entry.js";
 import { mountSectorMapOverlay } from "./client-sector-map-overlay.js";
 import { strategicPosition } from "../client-space-view/client-strategic-map/client-strategic-map-layout.js";
 import { projectToBox, FIT_VIEW } from "./client-sector-map-clusters.js";
 import { sectorMapLayerHtml } from "./client-sector-map-layer.js";
 import type { SectorMapCourt, SectorMapPlanet } from "./client-sector-map-court.js";
+import { NO_COURT_STATUS, type SectorMapCourtStatus } from "./client-sector-map-court-layer.js";
 
 const board = (overrides: Partial<SectorBoard> = {}): SectorBoard => ({ status: "active", houses: 3, maxHouses: 40, full: false, noLandingSite: false, ...overrides });
 
@@ -55,7 +56,8 @@ describe("Sector Map entry guard", () => {
     list.innerHTML = '<button type="button" data-hosted-sectors-close>x</button>';
     document.body.appendChild(list);
     mount();
-    openSectorMap();
+    // Regression (review of PR 3270): it said it had opened, so Space View's zoom out waited on a map that never came.
+    expect(openSectorMap()).toBe(false);
     expect(document.getElementById("sector-map-overlay")).toBeNull();
   });
 
@@ -123,6 +125,22 @@ describe("One galaxy map: the Court map merged into the Sector Map (owner, 2026-
     expect(el.querySelector("[data-sector-map-court]")).toBeNull();
     expect(el.querySelector(".sector-map-core")?.textContent).toBe("The Core");
     expect(el.querySelector("[data-sector-map-planet]")).toBeNull();
+  });
+
+  it("redraws raids from Space View's latest status while open, but not under a drag", async () => {
+    // Regression (review of PR 3270): status was read once at open, so a raid launched later never appeared.
+    let status: SectorMapCourtStatus = NO_COURT_STATUS;
+    mountSectorMapOverlay({ loadRows: vi.fn(async () => buildSectorListRows({ publicBoard: board() })), openHostedList: vi.fn(), canFund: () => true, storage: window.sessionStorage });
+    openSectorMap(undefined, { planets: () => planets, onSelectCourt: vi.fn(), onSelectPlanet: vi.fn(), status: () => status });
+    await flush();
+    const raider = () => document.querySelector('[data-sector-map-raider="season-41>platinus"]');
+    expect(raider()).toBeNull();
+    status = { ...NO_COURT_STATUS, raids: [{ fromSeasonId: "season-41", seasonId: "platinus", launchedAt: Date.now(), arrivesAt: Date.now() + 60_000 }] };
+    document.getElementById("sector-map-overlay")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    refreshSectorMap();
+    expect(raider()).toBeNull();
+    window.dispatchEvent(new PointerEvent("pointerup"));
+    expect(raider()).not.toBeNull();
   });
 
   it("puts each Planet where the Court map put it", () => {

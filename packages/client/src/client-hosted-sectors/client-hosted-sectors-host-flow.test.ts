@@ -87,6 +87,21 @@ describe("Subscribing on the way to hosting", () => {
   });
 });
 
+describe("Cancelling the subscription checkout", () => {
+  it("drops the picked star, so a later subscription does not reopen it", async () => {
+    // Regression (review of PR 3270): only a subscribed return took the star, so a cancelled one kept it for later.
+    const h = makeDeps();
+    h.api.getSubscription.mockResolvedValue(subscribed);
+    h.api.listSectors.mockResolvedValue({ ok: true, sectors: [] });
+    rememberPendingHost(h.deps.storage, 538);
+    window.history.replaceState(null, "", "/?hosted=subscription-cancelled");
+    mountHostedSectorsPanel({ ...h.deps, whenAuthReady: async () => undefined });
+    await flush();
+    expect(takePendingHost(h.deps.storage)).toBeUndefined();
+    expect(document.querySelector("[data-hosted-sector-form]")).toBeNull();
+  });
+});
+
 describe("After hosting", () => {
   it("tells the host when Enter appears while the sector is being prepared", () => {
     const html = hostedSectorRowHtml(sector({ state: "creating", role: "host" }), undefined);

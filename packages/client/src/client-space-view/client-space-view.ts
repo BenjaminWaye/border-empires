@@ -25,7 +25,7 @@ import { smokeReason, systemMarkersFromStatus } from "./client-space-view-marker
 import type { DukeStatus } from "../client-duke-panel/client-duke-types.js";
 import { mountPanelDismissal } from "./client-space-view-panels.js";
 import { createStrategicMapController, type StrategicMapController } from "./client-strategic-map/client-strategic-map-controller.js";
-import { openSectorMap } from "../client-sector-map/client-sector-map-entry.js";
+import { openSectorMap, refreshSectorMap } from "../client-sector-map/client-sector-map-entry.js";
 import { mountSenatePanel } from "../client-senate-panel/client-senate-panel.js";
 import { senateStyle, type SenateTargetOption } from "../client-senate-panel/client-senate-panel-html.js";
 import { mountDukeController, type DukeController } from "../client-duke-panel/client-duke-panel.js";
@@ -277,6 +277,7 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
         const markers = systemMarkersFromStatus(status);
         scene?.setMarkers(markers);
         strategicMap?.setMarkers(markers);
+        refreshSectorMap();
         showDukeStats(status);
         // A red dot on the Court button when the Court offer or a Petition is waiting.
         const courtButton = screen?.querySelector<HTMLButtonElement>("[data-space-view-court]");

@@ -31,7 +31,7 @@ of hosted sectors.
 ### Subscribing
 
 The account page of the hosting service ("My sectors") offers **Subscribe,
-USD 10/month** while the account has no active subscription, and **Manage
+USD 5/month** while the account has no active subscription, and **Manage
 subscription** while it has one. Subscribe opens Stripe Checkout in
 subscription mode (price `STRIPE_SUBSCRIPTION_PRICE_ID`); Manage opens the
 Stripe customer portal, where the player cancels or changes their card.
