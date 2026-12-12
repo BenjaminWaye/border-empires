@@ -63,7 +63,7 @@ export const formatBrandedEmail = (appUrl: string, input: BrandedEmailInput): Em
     : "";
 
   const unsubscribeHtml = input.unsubscribeUrl
-    ? `<div style="font:400 12px/1.5 'Segoe UI',Arial,sans-serif;color:#5b647f;margin-top:8px;"><a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#7c8bb3;text-decoration:underline;">Unsubscribe</a> &middot; or manage emails in Settings &rarr; Email Notifications</div>`
+    ? `<div style="font:400 12px/1.5 'Segoe UI',Arial,sans-serif;color:#5b647f;margin-top:8px;"><a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#7c8bb3;text-decoration:underline;">Unsubscribe</a> &middot; or manage emails in Settings &rarr; Notifications</div>`
     : "";
 
   const html = `<!doctype html>

@@ -1,4 +1,4 @@
-// The "Email Notifications" settings sub-page: one checkbox per gameplay
+// The email section of the "Notifications" settings sub-page: one checkbox per gameplay
 // email category the gateway can send (email-alerts.ts), mirroring
 // client-audio-settings-ui.ts's field-builder + binder split. Every category
 // defaults to on, matching the server's opt-out model.
@@ -29,6 +29,7 @@ export const emailNotificationsSettingsPageHtml = (): string => {
   const prefs = getEmailNotificationPrefs();
   return `${manpowerNotificationSettingsHtml()}
     <div class="card auth-settings-card settings-email-notifications">
+      <p class="settings-section-title">Email Notifications</p>
       <p>Choose which gameplay emails Border Empires can send to your account's email address.</p>
       ${CATEGORY_LABELS.map(
         (category) => `
