@@ -27,6 +27,7 @@ describe("Charter pricing", () => {
     const state = dealHouseCharges({ world: houseChargesWorldFor(tiles), tiles, playerId: "p1", home: HOME, worldSeed: 42, holders: () => 0, now: 1_000 });
     const charter = state?.offered.find((charge) => charge.kind === "CHARTER");
     expect(charter).toBeDefined();
+    expect(charter!.targets.map((target) => target.name).sort()).toEqual(["Kell", "Ostry"]);
     expect(charter!.renown).toBe(1);
     expect(charter!.rarity).toBe("COMMON");
   });

@@ -189,8 +189,9 @@ the pips set rarity and the Domain score paid. Bands were set on the seeded
 100-empire continent and island worlds (2026-11-20) so that relics usually
 score 1-2 pips, Charters and Writs 2-3, Three Seats 3, and large Survey,
 Desert and Tundra targets up to 4. Since 2026-12-11 a Charter's road counts
-diagonal steps and is priced on its fewest road steps, so a close diagonal
-pair can score 1 pip. Numbers are in the
+diagonal steps, and since 2026-12-12 it is priced on its straight-line road
+steps (Chebyshev; the pairing band stays Manhattan), so a close diagonal pair
+can score 1 pip. Numbers are in the
 [gameplay reference](game-mechanics.md#house-charges).
 
 ### Card design

@@ -168,7 +168,7 @@ const charterCandidate = (input: DealHouseChargesInput, random: () => number): H
   const midpoint = { x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2) };
   const { renown, rarity } = houseChargeDifficulty({
     kind: "CHARTER",
-    // Priced on the fewest road steps (diagonals count), not the Manhattan band distance used to pick the pair.
+    // Priced on straight-line road steps (diagonals count), not the Manhattan band distance used to pick the pair.
     roadTiles: chargeRoadDistance(world, a, b),
     reach: Math.min(chargeDistance(world, home, a), chargeDistance(world, home, b)),
     crossesWater: a.islandId !== homeIsland || b.islandId !== homeIsland,

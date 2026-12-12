@@ -95,9 +95,10 @@ export const chargeDistance = (world: Pick<HouseChargesWorld, "width" | "height"
 };
 
 /**
- * Fewest steps of a Charter road between two points on the wrapping world:
- * roads step to all 8 neighbours (house-charge-held.ts), so this is the wrapped
- * Chebyshev distance, the larger of the two axis gaps.
+ * Straight-line steps of a Charter road between two points on the wrapping
+ * world: roads step to all 8 neighbours (house-charge-held.ts), so this is the
+ * wrapped Chebyshev distance, the larger of the two axis gaps. It is a lower
+ * bound: it ignores detours round water and other land the road cannot use.
  */
 export const chargeRoadDistance = (world: Pick<HouseChargesWorld, "width" | "height">, a: { x: number; y: number }, b: { x: number; y: number }): number => {
   const dx = Math.abs(a.x - b.x);
