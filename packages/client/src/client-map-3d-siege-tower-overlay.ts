@@ -1,15 +1,12 @@
-// 3D Siege Tower overlay — the upgraded SIEGE_TOWER and DREAD_TOWER variants
-// render as a tall, futuristic-steampunk siege engine instead of the low
-// watchtower+catapult used for base siege batteries (that stays on the fort
-// overlay). Each instance is a heavy black-iron lattice tower carrying one
-// enormous glowing aether lens in a yoke of aged-brass gimbal rings, firing a
-// cyan-violet additive lance down at the battlefield.
+import { createOpenArtilleryOverlay } from "./client-siege-models/open-artillery-overlay.js";
+import { ARTILLERY_PARK_PITCH } from "./client-siege-models/open-artillery-models.js";
+import { createDistrictOverlay } from "./client-town-district/district-overlay.js";
+// Merged twin-pier artillery for the Siege Tower and a dedicated Dread reactor,
+// sharing native targeting and battle beams.
 //
-// Every frame update(nowMs, battleTargetFor) aims each tower's lens assembly
-// (outer cradle ring facing the azimuth + inner cradle ring tilted by the beam
-// pitch + barrel/lens/beam) at the battle that tower is boosting, if any. The aim
-// mode (siegeTowerRotationMode) decides whether only that lens assembly swings
-// or the whole tower wheels around to face the battle.
+// Native battle lookup aims the Siege Tower's accelerator and Dread Tower's
+// containment core. Rotation mode keeps the architecture parked, or turns the
+// complete structure. Dedicated beam buffers retain per-tile fading.
 //
 // The write path follows the ambaric-transformer overlay: matrices are appended per
 // addInstance (recording each piece's base slot index in `bases`), commit()
@@ -56,11 +53,9 @@ export type SiegeTowerOverlay = {
   readonly dispose: () => void;
 };
 
-const BARREL_BACK = 0.12;
-
-const PLATFORM_Y = 1.72;
-const BRACE_LOW_Y = 0.55;
-const BRACE_HIGH_Y = 1.25;
+const PLATFORM_Y = 0.48;
+const BRACE_LOW_Y = 0.14;
+const BRACE_HIGH_Y = 0.40;
 
 const Y_AXIS = new Vector3(0, 1, 0);
 const Z_AXIS = new Vector3(0, 0, 1);
@@ -74,6 +69,8 @@ export const createSiegeTowerOverlay = (
   buildingEnvironmentTexture?: Texture
 ): SiegeTowerOverlay => {
   const CAP = Math.min(64, Math.max(1, Math.floor(maxTiles)));
+  const housing = createDistrictOverlay(scene, CAP, buildingEnvironmentTexture);
+  const artillery = createOpenArtilleryOverlay(scene, CAP, "tower", buildingEnvironmentTexture);
 
   // ─── Materials ──────────────────────────────────────────────────────
   const materials: Material[] = [];
@@ -95,8 +92,8 @@ export const createSiegeTowerOverlay = (
     const brass = new MeshStandardMaterial({ color: pal.brass, roughness: 0.4, metalness: 0.85, flatShading: true });
     const brassBright = new MeshStandardMaterial({ color: pal.brassBright, roughness: 0.32, metalness: 0.9, flatShading: true });
     const brassDark = new MeshStandardMaterial({ color: pal.brassDark, roughness: 0.5, metalness: 0.8, flatShading: true });
-    const lens = new MeshStandardMaterial({ color: pal.lensEmissive, emissive: pal.lensEmissive, emissiveIntensity: 1.35, roughness: 0.25, metalness: 0.15, flatShading: true });
-    const halo = new MeshBasicMaterial({ toneMapped: false, color: pal.halo, transparent: true, opacity: 0.45, blending: AdditiveBlending, depthWrite: false });
+    const lens = new MeshStandardMaterial({ color: pal.lensCore, emissive: pal.lensEmissive, emissiveIntensity: 0.65, roughness: 0.18, metalness: 0.15, flatShading: false });
+    const halo = new MeshBasicMaterial({ toneMapped: false, color: pal.halo, transparent: true, opacity: 0.16, blending: AdditiveBlending, depthWrite: false });
     const sky = new MeshBasicMaterial({ toneMapped: false, color: pal.beamViolet, transparent: true, opacity: 0.1, blending: AdditiveBlending, depthWrite: false });
     const beam = new MeshBasicMaterial({ toneMapped: false, color: pal.beamViolet, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
     const beamCore = new MeshBasicMaterial({ toneMapped: false, color: pal.beamCyan, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
@@ -113,6 +110,7 @@ export const createSiegeTowerOverlay = (
   const matFor = (variant: SiegeTowerVariant, key: string): Material => {
     const mats = matsOf[variant];
     switch (key) {
+      case "barrel":
       case "base": return mats.iron;
       case "pylon": return mats.iron;
       case "core": return mats.lens;
@@ -123,7 +121,6 @@ export const createSiegeTowerOverlay = (
       case "ringA":
       case "ringC": return mats.brass;
       case "ringInner":
-      case "barrel":
       case "ringB":
       case "ringD": return mats.brassBright;
       case "rim": return mats.brassDark;
@@ -149,21 +146,23 @@ export const createSiegeTowerOverlay = (
     box: unitBox,
     leg: unitBox,
     brace: unitBox,
-    platform: unitBox,
+    platform: geo(new CylinderGeometry(0.5, 0.5, 1, 16)),
     column: geo(new CylinderGeometry(0.85, 1, 1, 8)),
     ringOuter: geo(new TorusGeometry(1, 0.05, 6, 24)),
     ringInner: geo(new TorusGeometry(1, 0.045, 6, 20)),
     barrel: geo(new CylinderGeometry(1, 1, 1, 12)),
     lens: geo(new IcosahedronGeometry(1, 1)),
+    optic: geo(new SphereGeometry(1, 24, 12)),
     rim: geo(new TorusGeometry(1, 0.06, 6, 24)),
     halo: geo(new SphereGeometry(1, 12, 9)),
     ring: geo(new TorusGeometry(1, 0.06, 6, 28)),
     sky: geo(new CylinderGeometry(1, 1, 1, 8, 1, true)),
-    beam: geo(new CylinderGeometry(1, 1, 1, 6, 1, true))
+    beam: geo(new CylinderGeometry(1, 1, 1, 6, 1, true)),
+    beamCore: geo(new CylinderGeometry(1, 1, 1, 6, 1, true))
   };
 
   // ─── InstancedMesh registry ─────────────────────────────────────────
-const slots = new Map<string, Slot>();
+  const slots = new Map<string, Slot>();
   for (const variant of ["SIEGE_TOWER", "DREAD_TOWER"] as const) {
     for (const spec of PIECE_SPECS_BY_VARIANT[variant]) {
       const slotKey = `${variant}:${spec.key}`;
@@ -190,10 +189,7 @@ const slots = new Map<string, Slot>();
   const qYaw = new Quaternion();
   const qLocal = new Quaternion();
   const qBeam = new Quaternion();
-  const qRingBase = new Quaternion();
-  const qTilt = new Quaternion();
   const qCombined = new Quaternion();
-  const qRim = new Quaternion();
   const qSpin = new Quaternion();
   const qIdentity = new Quaternion();
   const ringAxis = new Vector3();
@@ -206,6 +202,7 @@ const slots = new Map<string, Slot>();
     readonly wx: number;
     readonly wy: number;
     readonly variant: SiegeTowerVariant;
+    readonly artilleryIndex: number;
     readonly frozen: boolean;
     readonly shape: TowerShape;
     readonly phase: number;
@@ -233,7 +230,7 @@ const slots = new Map<string, Slot>();
     }
     position.set(target.x + ox, target.y + oy, target.z + oz);
     scale.set(sx, sy, sz);
-    if (target.frozen && key === "halo") scale.setScalar(0);
+    if (target.frozen && (key === "halo" || key === "coreHalo")) scale.setScalar(0);
     matrix.compose(position, quat, scale);
     slot.mesh.setMatrixAt(target.bases[key]! + rel, matrix);
     if (!isAppend) touched.add(slotKey);
@@ -265,44 +262,8 @@ const slots = new Map<string, Slot>();
     touched.clear();
   };
 
-  const writeDreadBody = (target: SiegeTowerInstance, isAppend: boolean, yaw: number): void => {
-    const { shape } = target;
-    const cosYaw = Math.cos(yaw);
-    const sinYaw = Math.sin(yaw);
-    qYaw.setFromAxisAngle(Y_AXIS, yaw);
-    const rx = (ox: number, oz: number): [number, number] => [ox * cosYaw + oz * sinYaw, -ox * sinYaw + oz * cosYaw];
-
-    write(target, "base", 0, 0, 0, 0, qYaw, shape.baseR, 1, shape.baseR, isAppend);
-
-    const corners = [rx(shape.spread, shape.spread), rx(-shape.spread, shape.spread), rx(shape.spread, -shape.spread), rx(-shape.spread, -shape.spread)];
-    for (let i = 0; i < 4; i += 1) {
-      write(target, "leg", i, corners[i]![0], shape.legH / 2, corners[i]![1], qYaw, shape.legW, shape.legH, shape.legW, isAppend);
-    }
-
-    let rel = 0;
-    for (const levelY of [BRACE_LOW_Y, BRACE_HIGH_Y] as const) {
-      write(target, "brace", rel, 0, levelY, 0, qYaw, shape.braceW, 0.05, 0.045, isAppend);
-      rel += 1;
-      write(target, "brace", rel, 0, levelY, 0, qYaw, 0.045, 0.05, shape.braceW, isAppend);
-      rel += 1;
-      for (const rot of [Math.PI / 4, -Math.PI / 4] as const) {
-        qLocal.setFromAxisAngle(Y_AXIS, rot);
-        qCombined.multiplyQuaternions(qYaw, qLocal);
-        write(target, "brace", rel, 0, levelY, 0, qCombined, shape.braceW, 0.05, 0.045, isAppend);
-        rel += 1;
-      }
-    }
-
-    write(target, "platform", 0, 0, PLATFORM_Y, 0, qYaw, shape.platformW, 0.06, shape.platformW, isAppend);
-    const pylonH = shape.pylonTopY - PLATFORM_Y;
-    write(target, "pylon", 0, 0, PLATFORM_Y + pylonH / 2, 0, qYaw, shape.pylonR, pylonH, shape.pylonR, isAppend);
-  };
-
   const writeStatic = (target: SiegeTowerInstance, isAppend: boolean, yaw: number): void => {
-    if (target.variant === "DREAD_TOWER") {
-      writeDreadBody(target, isAppend, yaw);
-      return;
-    }
+    if (target.variant === "SIEGE_TOWER") { artillery.turnFrame(target.artilleryIndex, yaw); return; }
     const { shape } = target;
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
@@ -331,7 +292,9 @@ const slots = new Map<string, Slot>();
     }
 
     write(target, "platform", 0, 0, PLATFORM_Y, 0, qYaw, shape.platformW, 0.06, shape.platformW, isAppend);
-    write(target, "column", 0, 0, PLATFORM_Y + 0.21, 0, qYaw, 0.07, 0.42, 0.07, isAppend);
+    const dread = target.variant === "DREAD_TOWER";
+    const height = dread ? shape.pylonTopY - PLATFORM_Y : 0.20;
+    write(target, dread ? "pylon" : "column", 0, 0, PLATFORM_Y + height / 2, 0, qYaw, dread ? shape.pylonR : 0.04, height, dread ? shape.pylonR : 0.04, isAppend);
   };
 
   const RING_KEYS = ["ringA", "ringB", "ringC", "ringD"] as const;
@@ -376,27 +339,7 @@ const slots = new Map<string, Slot>();
         writeRaw(target, "sky", 0, matrix, isAppend);
       }
     } else {
-      // Cradle rings: outer hoop faces only the azimuth; inner hoop is then
-      // tilted by the beam pitch about the hoop's pivot axis.
-      ringAxis.set(-Math.cos(yaw), 0, Math.sin(yaw)).normalize();
-      qRingBase.setFromUnitVectors(Z_AXIS, ringAxis);
-      write(target, "ringOuter", 0, 0, emitterY, 0, qRingBase, 0.5, 0.5, 0.5, isAppend);
-
-      qTilt.setFromAxisAngle(ringAxis, -pitch);
-      qCombined.multiplyQuaternions(qTilt, qRingBase);
-      write(target, "ringInner", 0, 0, emitterY, 0, qCombined, 0.36, 0.36, 0.36, isAppend);
-
-      // Barrel sits just behind the lens, pointing back along the beam axis.
-      position.set(target.x - dir.x * BARREL_BACK, target.y + emitterY - dir.y * BARREL_BACK, target.z - dir.z * BARREL_BACK);
-      scale.set(0.15, 0.3, 0.15);
-      matrix.compose(position, qBeam, scale);
-      writeRaw(target, "barrel", 0, matrix, isAppend);
-
-      write(target, "lens", 0, 0, emitterY, 0, qBeam, shape.mediumR, shape.mediumR, shape.mediumR, isAppend);
-
-      qRim.setFromUnitVectors(Z_AXIS, dir);
-      write(target, "rim", 0, 0, emitterY, 0, qRim, shape.mediumR * 1.25, shape.mediumR * 1.25, shape.mediumR * 1.25, isAppend);
-      write(target, "halo", 0, 0, emitterY, 0, qRim, shape.mediumR * 1.6, shape.mediumR * 1.6, shape.mediumR * 1.6, isAppend);
+      artillery.aim(target.artilleryIndex, yaw, pitch);
     }
 
     // Beam: a unit cylinder stretched from the emitter down to the impact point.
@@ -414,21 +357,27 @@ const slots = new Map<string, Slot>();
 
   // ─── Public API ─────────────────────────────────────────────────────
   const clear = (): void => {
+    housing.clear();
+    artillery.clear();
     for (const slot of slots.values()) slot.count = 0;
     instances.length = 0;
   };
 
   const addInstance = (sceneX: number, sceneZ: number, surfaceY: number, worldTileX: number, worldTileY: number, variant: SiegeTowerVariant, frozen = false): void => {
     if (instances.length >= CAP) return;
+    if (variant === "DREAD_TOWER") housing.add({ kind: "DREAD_HOUSING", x: sceneX, y: surfaceY, z: sceneZ, foundation: false, operational: !frozen });
+    const artilleryIndex = variant === "SIEGE_TOWER" ? artillery.add(sceneX, surfaceY, sceneZ, 0, frozen) : -1;
     const hash = ((worldTileX * 92_821) ^ (worldTileY * 68_917)) >>> 0;
     const phase = ((hash % 1000) / 1000) * Math.PI * 2;
-    const target: SiegeTowerInstance = { x: sceneX, y: surfaceY, z: sceneZ, wx: worldTileX, wy: worldTileY, variant, frozen, shape: SHAPES[variant], phase, bases: {}, yaw: 0 };
+    const target: SiegeTowerInstance = { x: sceneX, y: surfaceY, z: sceneZ, wx: worldTileX, wy: worldTileY, variant, artilleryIndex, frozen, shape: SHAPES[variant], phase, bases: {}, yaw: 0 };
     writeStatic(target, true, 0);
-    writeLens(target, true, 0, Math.PI / 2, 0, 0);
+    writeLens(target, true, 0, variant === "SIEGE_TOWER" ? ARTILLERY_PARK_PITCH.tower : Math.PI / 2, 0, 0);
     instances.push(target);
   };
 
   const commit = (): void => {
+    housing.commit();
+    artillery.commit();
     const liveKeys = new Set(instances.map(beamKeyOf));
     for (const key of beamStates.keys()) if (!liveKeys.has(key)) beamStates.delete(key);
     for (const slot of slots.values()) {
@@ -453,7 +402,7 @@ const slots = new Map<string, Slot>();
 
     beamOp = approach(beamOp, hasBattle ? 1 : 0, 0.05);
     const flicker = 0.78 + 0.22 * Math.sin(nowMs * 0.02);
-    const haloGlow = 0.3 + 0.55 * beamOp + 0.15 * Math.sin(nowMs * 0.004);
+    const haloGlow = 0.12 + 0.20 * beamOp + 0.04 * Math.sin(nowMs * 0.004);
     const siegeMats = matsOf.SIEGE_TOWER;
     siegeMats.beam.opacity = beamOp * flicker;
     siegeMats.beamCore.opacity = beamOp * 0.95 * flicker;
@@ -471,17 +420,25 @@ const slots = new Map<string, Slot>();
       beamStates.set(beamKeyOf(target), beam);
       if (battle) beam.lastBattle = battle;
       beam.scale = approach(beam.scale, battle ? 1 : 0, 0.05);
-      const aim = siegeTowerAim(target.wx, target.wy, target.shape.emitterY, target.yaw, battle ?? (beam.scale > 0 ? beam.lastBattle : undefined));
+      const aimBattle = battle ?? (beam.scale > 0 ? beam.lastBattle : undefined);
+      const aim = siegeTowerAim(target.wx, target.wy, target.shape.emitterY, target.yaw, aimBattle);
+      const pitch = target.variant === "SIEGE_TOWER" && !aimBattle ? ARTILLERY_PARK_PITCH.tower : aim.pitch;
       target.yaw = turnToward(target.yaw, aim.yaw, 0.08);
       if (structureMode) writeStatic(target, false, target.yaw);
-      writeLens(target, false, target.yaw, aim.pitch, aim.beamLen * beam.scale, nowMs);
+      writeLens(target, false, target.yaw, pitch, aim.beamLen * beam.scale, nowMs);
     });
+    artillery.commit();
     flushTouched();
     return beamed;
   };
 
   const dispose = (): void => {
-    for (const slot of slots.values()) scene.remove(slot.mesh);
+    housing.dispose();
+    artillery.dispose();
+    for (const slot of slots.values()) {
+      scene.remove(slot.mesh);
+      slot.mesh.dispose();
+    }
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();
   };

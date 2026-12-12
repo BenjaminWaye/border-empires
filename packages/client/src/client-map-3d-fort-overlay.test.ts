@@ -87,7 +87,7 @@ describe("createFortOverlay siege battery machine", () => {
     return group!.children.filter((child): child is InstancedMesh => child instanceof InstancedMesh);
   };
 
-  it("places a full 49-part machine with shadows for one SIEGE_BATTERY instance", () => {
+  it("places the detailed gun carriage with shadows for one SIEGE_BATTERY instance", () => {
     const scene = new Scene();
     const overlay = createFortOverlay(scene, 4);
     overlay.addInstance(0, 0, 0, "SIEGE_BATTERY", "CLOSED", 5, 9);
@@ -95,11 +95,12 @@ describe("createFortOverlay siege battery machine", () => {
     const meshes = machineMeshes(scene);
     expect(meshes.length).toBeGreaterThan(0);
     const totalParts = meshes.reduce((total, mesh) => total + mesh.count, 0);
-    expect(totalParts).toBe(49); // one instance = one full machine
+    expect(totalParts).toBeGreaterThan(5);
+    expect(totalParts).toBeLessThan(20);
     for (const mesh of meshes) {
       expect(mesh.count).toBeGreaterThanOrEqual(1);
-      expect(mesh.castShadow).toBe(true);
-      expect(mesh.receiveShadow).toBe(true);
+      expect(mesh.castShadow).toBe(!mesh.name.endsWith("-glow"));
+      expect(mesh.receiveShadow).toBe(mesh.castShadow);
     }
     overlay.dispose();
     expect(scene.getObjectByName(MACHINE_GROUP)).toBeUndefined();
@@ -110,8 +111,8 @@ describe("createFortOverlay siege battery machine", () => {
     const overlay = createFortOverlay(scene, 4);
     overlay.addInstance(0, 0, 0, "SIEGE_BATTERY", "CLOSED", 1, 2);
     overlay.commit();
-    const headMesh = scene.getObjectByName("siege-headRing:violet") as InstancedMesh | undefined;
-    const hullMesh = scene.getObjectByName("siege-box:darkIron") as InstancedMesh | undefined;
+    const headMesh = scene.getObjectByName("siege-battery-sensor-metal") as InstancedMesh | undefined;
+    const hullMesh = scene.getObjectByName("siege-battery-frame-metal") as InstancedMesh | undefined;
     expect(headMesh).toBeDefined();
     expect(hullMesh).toBeDefined();
     const beforeHead = new Float32Array(headMesh!.instanceMatrix.array);

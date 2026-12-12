@@ -1,3 +1,4 @@
+import { siegeArtUrl } from "../client-siege-models/installation-menu-art.js";
 import { infrastructureArtUrl } from "../client-infrastructure/infrastructure-art.js";
 import { monumentArtUrl } from "../client-monuments/monument-art.js";
 import { districtArtUrl } from "../client-town-district/district-art.js";
@@ -56,16 +57,13 @@ const STRUCTURE_INFO_ART: Readonly<Record<string, string>> = {
 // Each entry is the art the 2D map draws for that building: Hydrogarden (the
 // renamed Farmstead) is the hydroponic dome and Hydroworks keeps the old
 // hydrogarden overlay (client-map-render-resource-overlays.ts); bastions draw
-// the fort ring and siege/dread towers the siege battery
+// the fort ring. Siege tiers use their own generated artwork
 // (client-map-overlay-images.ts, client-fortification-overlays.ts).
 const BUILD_MENU_EXTRA_ART: Readonly<Record<string, string>> = {
   FORT: "/overlays/fort-ring-overlay-closed.svg",
   TITANIUM_BASTION: "/overlays/fort-ring-overlay-closed.svg",
   THUNDER_BASTION: "/overlays/fort-ring-overlay-closed.svg",
   PALISADE: "/overlays/palisade-ring-overlay-closed.svg",
-  SIEGE_BATTERY: "/overlays/siege-battery-overlay.svg",
-  SIEGE_TOWER: "/overlays/siege-battery-overlay.svg",
-  DREAD_TOWER: "/overlays/siege-battery-overlay.svg",
   HYDROGARDEN: "/overlays/farm-hydroponic-overlay-1.svg",
   HYDROWORKS: "/overlays/farm-hydrogarden-overlay-1.svg",
   BANK: "/overlays/bank-overlay.svg",
@@ -75,7 +73,7 @@ const BUILD_MENU_EXTRA_ART: Readonly<Record<string, string>> = {
 const lookup = (table: Readonly<Record<string, string>>, key: string): string | undefined =>
   Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
 
-export const structureInfoArtUrl = (key: string): string | undefined => infrastructureArtUrl(key) ?? monumentArtUrl(key) ?? districtArtUrl(key) ?? lookup(STRUCTURE_INFO_ART, key);
+export const structureInfoArtUrl = (key: string): string | undefined => siegeArtUrl(key) ?? infrastructureArtUrl(key) ?? monumentArtUrl(key) ?? districtArtUrl(key) ?? lookup(STRUCTURE_INFO_ART, key);
 
 export const buildMenuArtUrl = (structureType: string): string | undefined =>
   structureInfoArtUrl(structureType) ?? lookup(BUILD_MENU_EXTRA_ART, structureType);
