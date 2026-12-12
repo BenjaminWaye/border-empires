@@ -279,9 +279,13 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
           },
           sectorBoard: {
             store: ctx.sectorWaitlistStore,
+            // Hydrated like getPowerScore below: the sim's leaderboard carries only the
+            // anonymized "Empire XXXXXX" name for humans, and these standings reach the
+            // Sector Map card and the daily Discord sector summary.
             getOccupancy: () =>
               ctx.simulationClient
                 .getCurrentSeasonSummary()
+                .then((summary) => hydrateCurrentSeasonSummaryDisplayNames(summary, ctx.profileStore))
                 .then(async (summary) => ({ summary, sectorNumber: await boardSectorNumber(ctx, summary) }))
                 .then(({ summary: { seasonId, status, overall, landingSiteAvailable, startedAt }, sectorNumber }) => ({
                   seasonId,
