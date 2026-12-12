@@ -20,6 +20,8 @@ export type ManpowerState = {
   nextManpowerBatchAmount: number | undefined;
   /** Client clock when nextManpowerBatchAmount arrived; the amount is stale once a refill boundary passes after it. */
   nextManpowerBatchAmountAt: number | undefined;
+  /** Client clock when the server last sent the manpower pool (INIT or PLAYER_UPDATE); undefined before the first. */
+  manpowerSyncedAt: number | undefined;
   /** Dev-queue tiles whose manpower the server already holds (PLAYER_UPDATE devQueue `manpowerReserved`). */
   devQueueManpowerReservedTileKeys: Set<string>;
 };
@@ -40,5 +42,6 @@ export const createInitialManpowerState = (): ManpowerState => ({
   },
   nextManpowerBatchAmount: undefined,
   nextManpowerBatchAmountAt: undefined,
+  manpowerSyncedAt: undefined,
   devQueueManpowerReservedTileKeys: new Set<string>()
 });

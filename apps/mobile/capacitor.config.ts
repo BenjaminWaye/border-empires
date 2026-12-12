@@ -16,6 +16,9 @@ const config: CapacitorConfig = {
     // Native Google/Apple/Twitch/Discord sign-in. The web Firebase SDK stays the
     // game's session; the native SDK only produces credentials for it
     // (client-native-sso). authDomain matches the web client's Firebase handler.
+    // Manpower batch notifications (client-manpower-batch-notification). The small icon is a white
+    // silhouette (res/drawable/ic_stat_border_empires.xml); the colour tints it on Android.
+    LocalNotifications: { smallIcon: "ic_stat_border_empires", iconColor: "#d4a64a" },
     FirebaseAuthentication: { skipNativeAuth: true, providers: ["google.com", "apple.com"], authDomain: "play.borderempires.com" }
   },
   // Only the Google Sign-In SDK: the plugin's default iOS traits also link the
