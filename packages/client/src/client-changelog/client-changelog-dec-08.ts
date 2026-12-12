@@ -19,6 +19,7 @@ import { FLAG_MENU_OPENS_ENTRY } from "./client-changelog-flag-menu-opens.js";
 import { MINIMAP_RELIC_PRESS_ENTRY } from "./client-changelog-minimap-relic-press.js";
 import { PLAIN_QUEUE_WORDING_ENTRY } from "./client-changelog-plain-queue-wording.js";
 import { DIPLOMACY_EXPLAINS_ENTRY } from "./client-changelog-diplomacy-explains.js";
+import { SPACE_VIEW_CLUTTER_ENTRY } from "./client-changelog-space-view-clutter.js";
 import { TRUCE_PRICE_WHY_ENTRY } from "./client-changelog-truce-price-why.js";
 import { SURVEY_VIEW_PHONE_ENTRY } from "./client-changelog-survey-view-phone.js";
 import { SWORN_NO_TRUCE_ENTRY } from "./client-changelog-sworn-no-truce.js";
@@ -55,6 +56,7 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...PLOT_PICK_CLARITY_ENTRY, createdAt: 1797025544402 },
   { ...BIOTA_FIX_BUTTON_ENTRY, createdAt: 1797026228005 },
   { ...CHARTER_DIAGONAL_ROAD_ENTRY, createdAt: 1797026416756 },
+  { ...SPACE_VIEW_CLUTTER_ENTRY, createdAt: 1797026850565 },
   { ...HOSTING_WALKTHROUGH_ENTRY, createdAt: 1797027827690 },
   { ...RECONNECT_STALE_REACH_ENTRY, createdAt: 1797028169591 },
   { ...SECTOR_STANDINGS_NAMES_ENTRY, createdAt: 1797058033571 }
