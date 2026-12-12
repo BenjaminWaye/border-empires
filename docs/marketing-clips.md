@@ -21,15 +21,21 @@ daily update: the Discord Sector summary posted at 07:00 Europe/Stockholm
 of `GET /api/activity` for the 24 hours before it, so a story day runs 07:00
 to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
 
-1. **Timelapse.** A wide frame of the map every 10 minutes, played back in
-   about 12 seconds, titled like the update ("Sector #007 · Imperial Sector ·
-   Day 4", from the public `/sector/board`) over "24 hours of war" (the real
-   span when the recording was shorter). Each frame blends into the next, so
-   borders grow rather than snap.
-2. **The update's places, in its order.** For each story with a tile, up to
-   four: a push-in captioned with that story's headline and text, then, when
-   the recorder filmed that place as a front all day, the place's own
-   timelapse ("24 hours of war here"). A later story within 6 tiles of one
+1. **Opening: the place that changed most.** The front timelapse whose
+   first and last frames differ most (mean pixel difference of small
+   renders, `frameChange`), titled like the update ("Sector #007 · Imperial
+   Sector · Day 4", from the public `/sector/board`) over "24 hours of war"
+   (the real span when the front was filmed for less). The push-in that
+   names the place follows it. A day with no front timelapse opens instead
+   on the wide frames: one fixed spot of the map every 10 minutes, about 12
+   seconds, each frame blending into the next. (Until 2026-12-12 the wide
+   frames always opened the clip; that spot barely moves, so it read as a
+   still map under a title.)
+2. **The other places, most changed first.** For each story with a tile, up
+   to four: a push-in captioned with that story's headline and text, then,
+   when the recorder filmed that place as a front all day, the place's own
+   timelapse ("24 hours of war here"). Places with no front timelapse
+   follow, in the update's order. A later story within 6 tiles of one
    already filmed is not filmed again. Raw hotspots and the biggest battle are
    filmed only on a quiet day when no story has a place. Which stories have a
    place (`apps/realtime-gateway/src/activity-api/daily-story-location.ts`):

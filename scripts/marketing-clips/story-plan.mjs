@@ -127,18 +127,38 @@ export const storyCaption = ({ title, stories, day, playUrl, hashtags = DEFAULT_
   return build(count);
 };
 
+/** How much a front changed over the day: the mean per-channel difference
+ * (0-255) between two same-sized raw RGB renders of its first and last frame. */
+export const frameChange = (first, last) => {
+  if (first.length === 0 || first.length !== last.length) return 0;
+  let total = 0;
+  for (let index = 0; index < first.length; index += 1) total += Math.abs(first[index] - last[index]);
+  return total / first.length;
+};
+
 /**
- * The story part of a clip, in the update's order: each filmed place is a
- * push-in, followed by its front's timelapse when the front has at least
- * `minFrontFrames`; the stories with nothing filmed are read out together on
- * one card after them (at most `maxUnfilmed`).
+ * The clip's story beats. Places are ordered by how much their front changed
+ * (`change`, front id -> frameChange), so the clip opens on the most visible
+ * fighting: that front's timelapse comes first, as the hook, then its push-in
+ * names it. Every other place is a push-in followed by its front's timelapse.
+ * Places with no usable front keep the update's order, after those with one.
+ * The update's stories with no place to film end on one card.
  */
-export const storySegments = ({ stories = [], shots = [], fronts = [] }, { minFrontFrames = 6, maxUnfilmed = 2 } = {}) => {
-  const segments = [];
-  for (const shot of shots) {
-    segments.push({ type: "push", shot });
+export const storySegments = ({ stories = [], shots = [], fronts = [], change = new Map() }, { minFrontFrames = 6, maxUnfilmed = 2 } = {}) => {
+  const places = shots.map((shot, order) => {
     const front = shot.frontId === undefined ? undefined : fronts.find((entry) => entry.id === shot.frontId);
-    if (front && front.frames.length >= minFrontFrames) segments.push({ type: "front", shot, front });
+    return { shot, order, front: front && front.frames.length >= minFrontFrames ? front : undefined };
+  });
+  const score = (place) => (place.front ? (change.get(place.front.id) ?? 0) : -1);
+  places.sort((a, b) => score(b) - score(a) || a.order - b.order);
+  const segments = [];
+  for (const [index, { shot, front }] of places.entries()) {
+    if (index === 0 && front) {
+      segments.push({ type: "front", shot, front, opener: true }, { type: "push", shot });
+      continue;
+    }
+    segments.push({ type: "push", shot });
+    if (front) segments.push({ type: "front", shot, front });
   }
   const filmedKeys = new Set(shots.map((shot) => shot.event.key));
   const unfilmed = stories.filter((story) => !filmedKeys.has(story.key)).slice(0, maxUnfilmed);
