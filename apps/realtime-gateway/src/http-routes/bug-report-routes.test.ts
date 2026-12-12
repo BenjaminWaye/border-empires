@@ -35,4 +35,24 @@ describe("POST /api/bug-reports", () => {
     expect(alertPlayerBugReport.mock.calls[0]![0]).not.toHaveProperty("diagnostics");
     await app.close();
   });
+
+  it("copies the sim worker's lag diagnostics and the longer-lived gateway warnings into the report", async () => {
+    const alertPlayerBugReport = vi.fn<(report: BugReportInput) => void>();
+    const olderWarning = { at: 1, level: "warn" as const, event: "simulation_submit_failed", payload: { playerId: "player-1" } };
+    const simEntries: unknown[] = [{ at: 2, level: "warn", event: "simulation_snapshot_build_slow", phase: "snapshot_materialize", durationMs: 2_400 }, "junk"];
+    setBugReportAlerter({
+      recentEvents: () => [],
+      recentNotableEvents: () => [olderWarning],
+      simDiagnostics: () => simEntries,
+      alertPlayerBugReport,
+      alertPlayerSuggestion: vi.fn()
+    });
+    const app = Fastify();
+    registerBugReportRoutes(app);
+    await app.inject({ method: "POST", url: "/api/bug-reports", payload: { description: "sim unavailable", clientContext: { me: "player-1" } } });
+    const report = alertPlayerBugReport.mock.calls[0]![0];
+    expect(report.serverEvents).toEqual([olderWarning]);
+    expect(report.simDiagnostics).toEqual([simEntries[0]]);
+    await app.close();
+  });
 });

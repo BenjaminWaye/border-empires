@@ -31,6 +31,8 @@ export type BugReportInput = {
   playerId: string;
   clientEvents: Array<{ at: number; level: string; scope: string; event: string; payload: Record<string, unknown> }>;
   serverEvents: RecentEvent[];
+  // The sim worker's recent lag diagnostics at filing time (slow phases, blocked loop).
+  simDiagnostics?: Array<Record<string, unknown>>;
   clientContext: Record<string, unknown>;
   metadata: Record<string, unknown>;
   // Client diagnostics bundle (what "Download diagnostics" used to save).

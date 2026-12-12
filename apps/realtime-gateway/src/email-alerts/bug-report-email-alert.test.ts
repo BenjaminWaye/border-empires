@@ -41,6 +41,14 @@ describe("buildPlayerReportEmail", () => {
     expect(text).not.toContain("summary_opened");
   });
 
+  it("summarizes the sim's slowest diagnostics in the body and attaches them all", () => {
+    const simDiagnostics = [{ at: 0, event: "event_loop_blocked", durationMs: 2_600 }];
+    const { text, attachment } = buildPlayerReportEmail("bug", { ...report(), simDiagnostics }, "staging");
+    expect(text).toContain("Sim diagnostics: 1 entries");
+    expect(text).toContain("1970-01-01T00:00:00.000Z event_loop_blocked 2600ms");
+    expect(JSON.parse(Buffer.from(attachment.content, "base64").toString("utf8")).simDiagnostics).toEqual(simDiagnostics);
+  });
+
   it("falls back to 'unknown' for missing context fields", () => {
     const { text } = buildPlayerReportEmail("suggestion", { ...report(), clientContext: {}, metadata: {} }, "staging");
     expect(text).toContain("Server build: unknown");

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GatewayDebugEvent } from "./http-routes.js";
 import {
   BUG_REPORT_GLOBAL_EVENT_BUDGET,
+  BUG_REPORT_LEAD_UP_WINDOW_MS,
   BUG_REPORT_PLAYER_EVENT_BUDGET,
   selectBugReportServerEvents
 } from "./bug-report-server-events.js";
@@ -52,5 +53,34 @@ describe("selectBugReportServerEvents", () => {
     expect(selected[0]?.event).toBe("gateway_fog_refresh_failed");
     expect(selected).toHaveLength(BUG_REPORT_PLAYER_EVENT_BUDGET);
     expect(selected.at(-1)?.at).toBe(200);
+  });
+
+  // Report fceb90ac (2026-12-12): a SETTLE timed out at 13:34:23, then the
+  // population tick sent ~60 TILE_DELTA_BATCH events to the reporter. The
+  // newest-info-first fill kept only those, so the report started at the
+  // timeout warning and showed nothing of what led up to it.
+  it("keeps the reporter's info events from just before a warning even when later traffic fills the budget", () => {
+    const warnAt = 100_000;
+    const events = [
+      ev(warnAt - BUG_REPORT_LEAD_UP_WINDOW_MS - 1, "info", "too_early", { playerId: "player-1" }),
+      ev(warnAt - 2_500, "info", "gateway_command_received", { playerId: "player-1" }),
+      ev(warnAt - 2_400, "info", "gateway_command_queued", { playerId: "player-1" }),
+      ev(warnAt, "warn", "simulation_submit_failed", { playerId: "player-1" })
+    ];
+    for (let i = 1; i <= 200; i += 1) events.push(ev(warnAt + 20_000 + i, "info", "gateway_command_payload_sent", { playerId: "player-1" }));
+    const names = selectBugReportServerEvents(events, "player-1").map((e) => e.event);
+    expect(names).toContain("gateway_command_received");
+    expect(names).toContain("gateway_command_queued");
+    expect(names).not.toContain("too_early");
+    expect(names).toContain("gateway_command_payload_sent");
+    expect(names).toHaveLength(BUG_REPORT_PLAYER_EVENT_BUDGET);
+  });
+
+  it("includes warnings that only the longer-lived notable buffer still holds, without duplicating shared ones", () => {
+    const old = ev(1, "warn", "simulation_submit_failed", { playerId: "player-1" });
+    const shared = ev(5, "error", "sim_unavailable");
+    const recent = [shared, ev(6, "info", "snapshot_sent", { playerId: "player-1" })];
+    const selected = selectBugReportServerEvents(recent, "player-1", [old, shared]);
+    expect(selected.map((e) => e.at)).toEqual([1, 5, 6]);
   });
 });
