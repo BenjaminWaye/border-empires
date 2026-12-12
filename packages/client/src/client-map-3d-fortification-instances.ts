@@ -80,7 +80,8 @@ export const addFortificationInstancesForTile = (
   const fortConstruction = fortSite ? { site: fortSite, keepStanding: Boolean(tile.fort?.upgradingFrom) } : undefined;
   // A fort just captured with its tile stands breached while the capturing troops hold it.
   const breachSeed = !remembered && isFortWreckedByCapture(tile) ? wx * 73 + wy * 151 + ((tile.captureHoldUntil ?? 0) % 997) : undefined;
-  const breach = overlays.fortOverlay.addInstance(x, z, surfaceY, fortKind, opening, wx, wy, facingRad, fortConstruction, remembered, breachSeed);
+  const siegeFrozen = fortKind === "SIEGE_BATTERY" && (tile.siegeBattery?.status === "under_construction" || tile.siegeBattery?.status === "removing");
+  const breach = overlays.fortOverlay.addInstance(x, z, surfaceY, fortKind, opening, wx, wy, facingRad, fortConstruction, remembered || siegeFrozen, breachSeed);
   if (breach && breachSeed !== undefined) overlays.captureAftermathFx?.addFortBreachGround(x, z, surfaceY, breach.facing, breachSeed);
   // LARGE: fort walls run WALL_LENGTH = 0.86 tiles (client-map-3d-fort-overlay.ts) — same reasoning as towns.
   overlays.contactShadowOverlay.addShadow(x, z, surfaceY, LARGE_CONTACT_SHADOW_RADIUS_TILES);

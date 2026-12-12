@@ -1,7 +1,7 @@
 // Siege Tower aim mode — how a siege tower (SIEGE_TOWER / DREAD_TOWER) tracks
 // the latest ongoing battle on the 3D map. Two deliberate modes:
 //
-//  - "lens":  only the aether lens assembly (gimbal rings + lens + beam) rotates
+//  - "lens":  only the weapon assembly and beam rotate
 //             to track the battle; the tower stays planted on its axis.
 //  - "structure": the entire tower swings around to face the battle.
 //
