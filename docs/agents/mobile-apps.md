@@ -105,6 +105,17 @@ pages open in the system browser sheet. App foreground events reach the existing
 reconnect scheduler. The contained viewport and native inset handling protect
 fixed controls without shifting either renderer's input coordinates. Deep links,
 push notifications, billing, and background simulation are not implemented.
+
+Store update alert (added 2026-12-12): at each launch
+`packages/client/src/client-native-update` asks the store, through
+`@capawesome/capacitor-app-update`, whether a newer version exists. If one does, a
+dialog offers Update or Later. Android uses Google Play's in-app update (immediate
+flow) when Play allows it, otherwise it opens the Play listing; iOS compares
+against the public App Store version and opens the listing by Apple ID
+`6825524099`. Play only reports updates to installs that came from Play (the
+internal testing track counts), so sideloaded or debug builds never see the
+alert; iOS sees it only once a version is live on the App Store (TestFlight
+builds are not compared). Offline and failed checks stay silent.
 Push notifications are planned (Firebase Cloud Messaging, Android first):
 [`../push-notifications-plan.md`](../push-notifications-plan.md).
 Rally invites use the selected remote gateway and public production/staging
