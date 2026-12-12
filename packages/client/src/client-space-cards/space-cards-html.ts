@@ -4,7 +4,7 @@
 import { escapeHtml } from "../client-duke-panel/client-duke-escape.js";
 import { formatDuration } from "../client-duke-panel/client-duke-format.js";
 import type { DukeStatus } from "../client-duke-panel/client-duke-types.js";
-import { NO_COST, nextStop, type CardIcon, type SpaceCard, type SpaceStop } from "./space-cards-model.js";
+import { isSpend, nextStop, type CardIcon, type SpaceCard, type SpaceStop } from "./space-cards-model.js";
 import { smokeReason } from "../client-space-view/client-space-view-markers.js";
 
 const ICON_PATHS: Record<CardIcon, string> = {
@@ -28,11 +28,11 @@ const icon = (name: CardIcon): string =>
 const cardHtml = (c: SpaceCard): string => {
   const off = c.disabledReason !== null;
   return `<article class="sc-card${c.urgent ? " sc-urgent" : ""}${off ? " sc-off" : ""}${c.free ? " sc-free" : ""}" data-sc-card="${escapeHtml(c.id)}">
-    <div class="sc-card-top"><span class="sc-icon">${icon(c.icon)}</span>${c.badge ? `<span class="sc-badge">${escapeHtml(c.badge)}</span>` : ""}</div>
+    <div class="sc-card-top"><span class="sc-icon">${icon(c.icon)}</span>${c.badge ? `<span class="sc-badge"${c.badgeTitle ? ` title="${escapeHtml(c.badgeTitle)}"` : ""}>${escapeHtml(c.badge)}</span>` : ""}</div>
     <h3 class="sc-title">${escapeHtml(c.title)}</h3>
     <div class="sc-chips">
       <span class="sc-gain"><b>+</b>${escapeHtml(c.gain)}</span>
-      ${c.cost === NO_COST ? `<span class="sc-cost sc-cost-none">${NO_COST}</span>` : `<span class="sc-cost"><b>−</b>${escapeHtml(c.cost)}</span>`}
+      ${isSpend(c.cost) ? `<span class="sc-cost"><b>−</b>${escapeHtml(c.cost)}</span>` : `<span class="sc-cost sc-cost-none">${escapeHtml(c.cost)}</span>`}
     </div>
     <button type="button" class="sc-play" data-sc-play="${escapeHtml(c.id)}"${off ? ` disabled title="${escapeHtml(c.disabledReason!)}"` : ""}>${escapeHtml(off ? c.disabledReason! : c.verb)}</button>
     ${c.alt ? `<button type="button" class="sc-alt" data-sc-alt="${escapeHtml(c.id)}">${escapeHtml(c.alt.verb)}</button>` : ""}
@@ -69,7 +69,7 @@ const systemsHtml = (status: DukeStatus, stop: SpaceStop): string => {
       const tone = s.stability >= 80 ? "ok" : s.stability >= 40 ? "warn" : "bad";
       return `<button type="button" class="sc-sys${on ? " sc-sys-on" : ""}" data-sc-system="${escapeHtml(s.seasonId)}" aria-pressed="${on}">
         ${s.order.ready ? `<span class="sc-dot" title="Order ready"></span>` : ""}${escapeHtml(s.label)}
-        <span class="sc-stab sc-stab-${tone}"><span style="width:${s.stability}%"></span></span><span class="sc-num" aria-label="Stability ${s.stability}"><span class="sc-num-label" aria-hidden="true">Stab.</span>${s.stability}</span>
+        <span class="sc-stab sc-stab-${tone}"><span style="width:${s.stability}%"></span></span><span class="sc-num"><span class="sc-num-label" title="Stability">Stab.</span>${s.stability}</span>
       </button>`;
     })
     .join("");
@@ -116,15 +116,25 @@ const turnHtml = (status: DukeStatus, stop: SpaceStop, now: number, confirmingCa
   return `<p class="sc-turn">${s.order.ready ? `<b>${escapeHtml(s.label)}: order ready</b>` : `${escapeHtml(s.label)}: next order in ${formatDuration((s.order.readyAt ?? now) - now)}`}${building}</p>`;
 };
 
-// Once the day's decree or order is spent every card is greyed out: the hand steps aside and only the
-// "next in" line stays, rather than a wall of dead cards over the galaxy (player report 2026-12-11).
-const handPlayable = (hand: ReadonlyArray<SpaceCard>): boolean => hand.some((c) => c.disabledReason === null);
+// Once the day's decree or order is spent its cards are dead: they step aside and only the "next in" line
+// stays, rather than a wall of greyed cards over the galaxy (player report 2026-12-11). Free answers still
+// playable stay, and so do urgent cards, which carry the warning (a raid's countdown, a revoked Favor).
+// While the turn is ready the whole hand shows, even if every card is blocked ("Already building"), so a
+// ready system never shows an empty hand with no reason (review of PR #3269).
+const turnReady = (status: DukeStatus, stop: SpaceStop): boolean =>
+  stop.mode === "galaxy" ? status.decree.ready : status.systems.some((s) => s.seasonId === stop.seasonId && s.order.ready);
 
-export const spaceCardsHtml = (status: DukeStatus, stop: SpaceStop, hand: ReadonlyArray<SpaceCard>, now: number, message: string, confirmingCancel = false): string =>
-  `<div class="sc-top">${barHtml(status, stop)}${systemsHtml(status, stop)}</div>
+export const visibleHand = (status: DukeStatus, stop: SpaceStop, hand: ReadonlyArray<SpaceCard>): ReadonlyArray<SpaceCard> =>
+  turnReady(status, stop) ? hand : hand.filter((c) => c.urgent || (c.free && c.disabledReason === null));
+
+export const spaceCardsHtml = (status: DukeStatus, stop: SpaceStop, hand: ReadonlyArray<SpaceCard>, now: number, message: string, confirmingCancel = false): string => {
+  const shown = visibleHand(status, stop, hand);
+  return `<div class="sc-top">${barHtml(status, stop)}${systemsHtml(status, stop)}</div>
    <section class="sc-hand-wrap" aria-label="${stop.mode === "galaxy" ? "Your decrees" : "This system's orders"}">
      ${turnHtml(status, stop, now, confirmingCancel)}
      ${stop.mode === "system" && smokeReason(status, stop.seasonId, now) ? `<p class="sc-hit" role="status">${escapeHtml(smokeReason(status, stop.seasonId, now)!)}</p>` : ""}
      ${message ? `<p class="sc-message" role="status">${escapeHtml(message)}</p>` : ""}
-     ${handPlayable(hand) ? `<div class="sc-hand">${hand.map(cardHtml).join("")}</div>` : nextReadyHtml(status, stop)}
+     ${shown.length > 0 ? `<div class="sc-hand">${shown.map(cardHtml).join("")}</div>` : ""}
+     ${turnReady(status, stop) ? "" : nextReadyHtml(status, stop)}
    </section>`;
+};

@@ -26,8 +26,10 @@ export type SpaceCard = {
   gain: string;
   // What playing it spends, or NO_COST. Only a real spend is drawn with a minus.
   cost: string;
-  // A short badge: how long the build takes, or "Instant".
+  // A short badge: how long the build takes, "Instant", or on an urgent card how soon the threat lands.
   badge: string | null;
+  // What the badge means, for a tooltip and screen readers, when the number alone does not say.
+  badgeTitle: string | null;
   urgent: boolean;
   // Free cards (answering an offer) do not spend the day's order or decree.
   free: boolean;
@@ -43,10 +45,13 @@ const MAX_HAND = 5;
 // The cost line for a card that spends nothing but the day's decree or order. Time is never a cost:
 // "− 8h" read as losing eight hours (UI review 2026-12-11), so build time is always the badge.
 export const NO_COST = "No cost";
+/** Whether the cost line is something the card spends (drawn with a minus), not "No cost" or "Takes 8h". */
+export const isSpend = (cost: string): boolean => cost !== NO_COST && !cost.startsWith("Takes ");
 const hours = (ms: number): string => `${Math.max(1, Math.round(ms / 3_600_000))}h`;
 
 const card = (c: Partial<SpaceCard> & Pick<SpaceCard, "id" | "icon" | "title" | "gain" | "cost" | "verb" | "action">): SpaceCard => ({
   badge: null,
+  badgeTitle: null,
   urgent: false,
   free: false,
   alt: null,
@@ -144,10 +149,13 @@ export const orderCards = (status: DukeStatus, seasonId: string, now: number): S
   if (!s) return [];
   const notReady = s.order.ready ? null : `Next order in ${formatDuration((s.order.readyAt ?? now) - now)}`;
   const defended = s.fighters.some((h) => h > 0);
-  const threat = s.incursionArrivesAt !== null && !defended ? formatDuration(s.incursionArrivesAt - now) : null;
+  const threatMs = s.incursionArrivesAt !== null && !defended ? s.incursionArrivesAt - now : null;
+  // The red badge is the raid's countdown, the most urgent number on the card. Build time moves to the cost line
+  // as "Takes 8h": the card no longer promises it stops a raid it may be too slow for (review of PR #3269).
+  const threat = threatMs === null ? null : threatMs <= 0 ? "Now" : formatDuration(threatMs);
   const fighter = s.options.find((o) => o.kind === "FIGHTER")!;
   const cards: SpaceCard[] = [
-    card({ id: "fighter", icon: "shield", title: threat ? `Defend ${s.label}` : "Build Fighter", gain: threat ? `Stops the raid in ${threat}` : "Blocks raids", cost: NO_COST, badge: hours(fighter.durationMs), urgent: threat !== null, verb: "Build", action: { kind: "BUILD", seasonId, body: { kind: "FIGHTER" } }, disabledReason: notReady ?? (fighter.blockedBy ? blocked(fighter.blockedBy) : null) })
+    card({ id: "fighter", icon: "shield", title: threat ? `Defend ${s.label}` : "Build Fighter", gain: "Blocks raids", cost: threat ? `Takes ${hours(fighter.durationMs)}` : NO_COST, badge: threat ?? hours(fighter.durationMs), badgeTitle: threat ? `Raid lands in ${threat === "Now" ? "moments" : threat}` : null, urgent: threat !== null, verb: "Build", action: { kind: "BUILD", seasonId, body: { kind: "FIGHTER" } }, disabledReason: notReady ?? (fighter.blockedBy ? blocked(fighter.blockedBy) : null) })
   ];
   if (s.stability < 100) {
     cards.push(card({ id: "fortify", icon: "wall", title: "Fortify", gain: `${s.fortify.stability} Stability`, cost: NO_COST, badge: "Instant", urgent: s.hitsRemaining <= 2, verb: "Fortify", action: { kind: "BUILD", seasonId, body: { kind: "FORTIFY" } }, disabledReason: notReady }));

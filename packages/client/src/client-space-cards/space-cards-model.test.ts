@@ -41,7 +41,13 @@ describe("decree cards (galaxy view)", () => {
 describe("order cards (a system's view)", () => {
   it("puts Defend first when craft are coming and nothing guards the system", () => {
     const cards = orderCards(dukeStatus(), "s1", NOW);
-    expect(cards[0]).toMatchObject({ id: "fighter", title: "Defend Aurelia", urgent: true, badge: "8h", gain: "Stops the raid in 2d", cost: "No cost" });
+    expect(cards[0]).toMatchObject({ id: "fighter", title: "Defend Aurelia", urgent: true, badge: "2d", badgeTitle: "Raid lands in 2d", gain: "Blocks raids", cost: "Takes 8h" });
+  });
+  it("never promises a Defend card stops a raid, and a raid already due reads Now (review of PR #3269)", () => {
+    const due = dukeStatus({ systems: [dukeSystem({ incursionArrivesAt: NOW - 60_000 })] });
+    expect(orderCards(due, "s1", NOW)[0]).toMatchObject({ badge: "Now", badgeTitle: "Raid lands in moments", gain: "Blocks raids" });
+    const calm = dukeStatus({ systems: [dukeSystem({ incursionArrivesAt: null })] });
+    expect(orderCards(calm, "s1", NOW)[0]).toMatchObject({ title: "Build Fighter", badge: "8h", badgeTitle: null, cost: "No cost" });
   });
   it("offers Fortify (+15 now) when Stability is down, and raids on scouted rivals once a Fighter is home", () => {
     const status = dukeStatus({

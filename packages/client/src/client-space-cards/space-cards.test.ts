@@ -175,7 +175,7 @@ describe("a spent hand steps aside (player report 2026-12-11)", () => {
   });
 
   it("hides a system's orders once its order is spent", () => {
-    const used = dukeStatus({ systems: [dukeSystem({ order: { ready: false, readyAt: NOW + 3 * H } })] });
+    const used = dukeStatus({ systems: [dukeSystem({ incursionArrivesAt: null, order: { ready: false, readyAt: NOW + 3 * H } })] });
     const { screen, cards } = setup(used, used);
     cards.showSystem("s1");
     expect(screen.querySelector(".sc-hand")).toBeNull();
@@ -196,14 +196,15 @@ describe("UI review fixes (2026-12-11)", () => {
     expect(screen.querySelector("[data-sc-card='hold'] .sc-cost")?.textContent).toBe("No cost");
     cards.showSystem("s1");
     for (const cost of Array.from(screen.querySelectorAll(".sc-cost"))) expect(cost.textContent).not.toMatch(/^−?\d+[hd]$/);
-    expect(screen.querySelector("[data-sc-card='fighter'] .sc-badge")?.textContent).toBe("8h");
+    expect(screen.querySelector("[data-sc-card='fighter'] .sc-badge")?.textContent).toBe("2d");
+    expect(screen.querySelector("[data-sc-card='fighter'] .sc-cost")?.textContent).toBe("Takes 8h");
   });
 
   it("labels each system's stability", () => {
     const { screen, cards } = setup(two, two);
     cards.showSystem("s1");
-    expect(screen.querySelector("[data-sc-system='s1'] .sc-num")?.getAttribute("aria-label")).toBe("Stability 80");
-    expect(screen.querySelector("[data-sc-system='s1'] .sc-num-label")?.textContent).toBe("Stab.");
+    expect(screen.querySelector("[data-sc-system='s1'] .sc-num")?.textContent).toBe("Stab.80");
+    expect(screen.querySelector("[data-sc-system='s1'] .sc-num-label")?.getAttribute("title")).toBe("Stability");
   });
 
   it("with the decree spent, points at the next system with an order ready and goes there", () => {
@@ -232,3 +233,42 @@ describe("UI review fixes (2026-12-11)", () => {
   });
 });
 
+describe("review of PR #3269", () => {
+  it("keeps a ready system's hand up even when every card is blocked, so it says why", () => {
+    const busy = dukeStatus({
+      systems: [dukeSystem({ stability: 100, incursionArrivesAt: null, slot: { kind: "FIGHTER", label: "Fighter", startedAt: NOW - H, completesAt: NOW + H } })]
+    });
+    const blocked = {
+      ...busy,
+      systems: busy.systems.map((s) => ({ ...s, options: s.options.map((o) => ({ ...o, blockedBy: "SLOT_BUSY" as const })), bodies: [] }))
+    };
+    const { screen, cards } = setup(blocked, blocked);
+    cards.showSystem("s1");
+    expect(screen.querySelector(".sc-turn")?.textContent).toContain("order ready");
+    expect(screen.querySelector("[data-sc-card='fighter'] .sc-play")?.textContent).toBe("Already building");
+    expect(screen.querySelector(".sc-next")).toBeNull();
+  });
+
+  it("keeps an urgent card, with the raid's countdown, after the system's order is spent", () => {
+    const used = dukeStatus({ systems: [dukeSystem({ order: { ready: false, readyAt: NOW + 3 * H } })] });
+    const { screen, cards } = setup(used, used);
+    cards.showSystem("s1");
+    expect(screen.querySelectorAll("[data-sc-card]")).toHaveLength(1);
+    expect(screen.querySelector("[data-sc-card='fighter'] .sc-badge")?.getAttribute("title")).toBe("Raid lands in 2d");
+  });
+
+  it("with the decree spent and an offer waiting, shows only the offer, not the dead decrees", () => {
+    const spent = dukeStatus({ decree: { ready: false, readyAt: NOW + 24 * H } });
+    const offer = { ...spent, court: { ...spent.court, offer: { ...spent.court.offer, status: "PENDING" as const } } };
+    const { screen } = setup(offer, offer);
+    expect(Array.from(screen.querySelectorAll("[data-sc-card]")).map((c) => c.getAttribute("data-sc-card"))).toEqual(["offer"]);
+  });
+
+  it("keeps a swiped hand where it was across a redraw", () => {
+    const { screen, cards } = setup(dukeStatus(), dukeStatus());
+    const row = screen.querySelector<HTMLElement>(".sc-hand")!;
+    row.scrollLeft = 120;
+    cards.setStatus(dukeStatus());
+    expect(screen.querySelector<HTMLElement>(".sc-hand")!.scrollLeft).toBe(120);
+  });
+});

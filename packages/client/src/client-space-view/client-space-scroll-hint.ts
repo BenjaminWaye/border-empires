@@ -10,15 +10,26 @@ export const syncScrollMore = (el: HTMLElement, axis: "x" | "y"): void => {
   el.classList.toggle(SCROLL_MORE_CLASS, more);
 };
 
-/** Keeps the mark in step as the element scrolls; returns the listener's remover. */
+/**
+ * Keeps the mark in step as the element scrolls, resizes (a phone rotating) or its content grows (an error
+ * line, late web fonts); returns the remover.
+ */
 export const trackScrollMore = (el: HTMLElement, axis: "x" | "y"): (() => void) => {
-  const sync = (): void => syncScrollMore(el, axis);
+  let live = true;
+  const sync = (): void => {
+    if (live) syncScrollMore(el, axis);
+  };
   el.addEventListener("scroll", sync, { passive: true });
+  const resize = typeof ResizeObserver === "function" ? new ResizeObserver(sync) : undefined;
+  resize?.observe(el);
+  for (const child of Array.from(el.children)) resize?.observe(child);
+  if (typeof window !== "undefined") window.addEventListener("resize", sync);
+  if (typeof document !== "undefined") void document.fonts?.ready.then(sync);
   sync();
-  // Fonts and the parchment texture can change the size after the first paint.
-  const frame = typeof requestAnimationFrame === "function" ? requestAnimationFrame(sync) : undefined;
   return () => {
+    live = false;
     el.removeEventListener("scroll", sync);
-    if (frame !== undefined && typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
+    resize?.disconnect();
+    if (typeof window !== "undefined") window.removeEventListener("resize", sync);
   };
 };

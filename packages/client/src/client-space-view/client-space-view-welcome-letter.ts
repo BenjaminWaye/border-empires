@@ -142,13 +142,16 @@ export const mountSpaceViewWelcomeLetter = (deps: SpaceViewWelcomeLetterDeps): v
   const wrapper = document.createElement("div");
   deps.screen.appendChild(wrapper);
   // Fade the parchment's bottom edge while the letter runs below the fold.
+  let untrackFrame: () => void = () => undefined;
   const trackFrame = (): void => {
+    untrackFrame();
     const frame = wrapper.querySelector<HTMLElement>(".sv-welcome-frame");
-    if (frame) trackScrollMore(frame, "y");
+    untrackFrame = frame ? trackScrollMore(frame, "y") : () => undefined;
   };
 
   const dismiss = (): void => {
     markDiscoveryTipSeen(SPACE_VIEW_WELCOME_TIP_ID, deps.authEmail);
+    untrackFrame();
     wrapper.remove();
   };
 

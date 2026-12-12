@@ -81,13 +81,19 @@ export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): Spac
     root.hidden = false;
     const at = now();
     hand = stop.mode === "galaxy" ? decreeCards(status, at) : orderCards(status, stop.seasonId, at);
+    // Redraws (the 30 s tick, each status poll) keep a swiped hand where the player left it, at the same stop.
+    const stopKey = stop.mode === "galaxy" ? "galaxy" : stop.seasonId;
+    const scrolled = stopKey === lastStopKey ? (root.querySelector<HTMLElement>(".sc-hand")?.scrollLeft ?? 0) : 0;
+    lastStopKey = stopKey;
     root.innerHTML = spaceCardsHtml(status, stop, hand, at, message, confirmingCancel);
     // A phone's hand scrolls sideways: fade its right edge while cards are hidden there.
     untrackHand();
     const row = root.querySelector<HTMLElement>(".sc-hand");
+    if (row && scrolled > 0) row.scrollLeft = scrolled;
     untrackHand = row ? trackScrollMore(row, "x") : () => undefined;
   };
   let untrackHand: () => void = () => undefined;
+  let lastStopKey = "";
 
   const go = (next: SpaceStop): void => {
     stop = next;
