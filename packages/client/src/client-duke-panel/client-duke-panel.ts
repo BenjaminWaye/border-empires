@@ -3,7 +3,8 @@
 // Court and the log. Split from the *-html.ts modules (pure HTML) like the
 // other Space View panels.
 import { createDukeApi, type DukeActionOutcome, type DukeApi } from "./client-duke-api.js";
-import { errorMessage } from "./client-duke-format.js";
+import { wagerFillPercent } from "./client-duke-court-wager-html.js";
+import { courtWagerPreview, errorMessage } from "./client-duke-format.js";
 import { dukeHudHtml } from "./client-duke-hud-html.js";
 import { dukePanelHtml } from "./client-duke-panel-html.js";
 import type { DukePanelTab, DukeShipKind, DukeStatus, DukeTargetInfo, DukeTargetOption } from "./client-duke-types.js";
@@ -54,6 +55,9 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
   let selectedShip: DukeShipKind | null = null;
   let target: DukeTargetInfo | null = null;
   let pendingMessage = "";
+  // The open Court wager slider's amount (kept here so a refresh doesn't snap it back), or null when closed.
+  let courtWager: number | null = null;
+  let courtWagerSending = false;
 
   const currentSeasonId = (): string | null => {
     if (!status) return null;
@@ -72,7 +76,8 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
     if (!status) return;
     // Don't rebuild the panel under the player's cursor while they type or drag.
     if (!force && panel.contains(document.activeElement) && document.activeElement !== panel) return;
-    panel.innerHTML = dukePanelHtml(status, { now: now(), tab, seasonId: currentSeasonId(), targets: deps.getTargetOptions(), selectedShip, target });
+    panel.innerHTML = dukePanelHtml(status, { now: now(), tab, seasonId: currentSeasonId(), targets: deps.getTargetOptions(), selectedShip, target, courtWager });
+    if (courtWagerSending) panel.querySelector<HTMLButtonElement>("[data-duke-court-move]")?.setAttribute("disabled", "");
     showMessage(pendingMessage);
   };
 
@@ -112,6 +117,24 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
   const value = (selector: string): string => panel.querySelector<HTMLInputElement | HTMLSelectElement>(selector)?.value ?? "";
   const seasonId = (): string => currentSeasonId() ?? "";
 
+  panel.addEventListener("input", (event) => {
+    const field = event.target as HTMLInputElement;
+    if (!field.matches("[data-duke-court-wager]") || !status) return;
+    const amount = Number(field.value);
+    courtWager = amount;
+    const preview = courtWagerPreview(amount, status.influence, status.court.minWager, status.court.current);
+    field.style.setProperty("--fill", `${wagerFillPercent(amount, Number(field.min), Number(field.max))}%`);
+    const valueEl = panel.querySelector("[data-duke-court-wager-value]");
+    if (valueEl) valueEl.textContent = `${amount} Influence`;
+    const previewEl = panel.querySelector("[data-duke-court-wager-preview]");
+    if (previewEl) previewEl.textContent = preview.text;
+    const move = panel.querySelector<HTMLButtonElement>("[data-duke-court-move]");
+    if (move) {
+      move.textContent = `Wager ${amount} Influence`;
+      move.disabled = !preview.valid || courtWagerSending;
+    }
+  });
+
   panel.addEventListener("click", (event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
     if (!button || button.disabled) return;
@@ -134,7 +157,20 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
     if (d.dukeDevelop !== undefined) return void api.build(seasonId(), { kind: "DEVELOP", bodyIndex: Number(d.dukeDevelop) }).then(report);
     if (button.hasAttribute("data-duke-fortify")) return void api.build(seasonId(), { kind: "FORTIFY" }).then(report);
     if (button.hasAttribute("data-duke-cancel-build")) return void api.cancelBuild(seasonId()).then(report);
-    if (button.hasAttribute("data-duke-court-move")) return void api.moveAgainstCourt(Number(value("[data-duke-court-wager]"))).then(report);
+    if (button.hasAttribute("data-duke-court-open") || button.hasAttribute("data-duke-court-cancel")) {
+      courtWager = button.hasAttribute("data-duke-court-open") && status ? status.court.minWager : null;
+      return render(true);
+    }
+    if (button.hasAttribute("data-duke-court-move")) {
+      // Disable at once so a double tap can't send a second decree; close only once the server accepts it.
+      courtWagerSending = true;
+      button.disabled = true;
+      return void api.moveAgainstCourt(Number(value("[data-duke-court-wager]"))).then((outcome) => {
+        courtWagerSending = false;
+        if (outcome.ok) courtWager = null;
+        return report(outcome);
+      });
+    }
     if (d.dukeOrderLaunch === "PROBE" || d.dukeOrderLaunch === "RAID") {
       const target = value(d.dukeOrderLaunch === "PROBE" ? "[data-duke-probe-target]" : "[data-duke-raid-target]");
       selectedShip = null;
@@ -151,6 +187,7 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
   };
   const showTarget = (info: DukeTargetInfo): void => {
     target = info;
+    courtWager = null;
     tab = "TARGET";
     pendingMessage = "";
     render(true);
@@ -158,6 +195,7 @@ export const mountDukeController = (screen: HTMLElement, panel: HTMLElement, dep
   };
   const showTab = (next: DukePanelTab): void => {
     tab = next;
+    courtWager = null;
     pendingMessage = "";
     render(true);
     deps.openPanel();
