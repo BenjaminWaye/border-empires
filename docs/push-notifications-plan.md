@@ -56,6 +56,13 @@ Push must not assume one shared "when" rule.
 
 Not built: push of any kind, native deep links.
 
+Built separately (2026-12-12): a **local** notification on each manpower refill
+batch in the native apps (`client-manpower-batch-notification`, see
+[`agents/mobile-apps.md`](agents/mobile-apps.md)). It needs no server because the
+refill schedule is computed on the device. It covers the "manpower full" moment
+on the phone without FCM. When push ships, `manpowerFull` push should not
+duplicate it on a device that has the local switch on.
+
 ## 3. Decisions
 
 1. **Same events, push's own rules.** Push fires from the same trigger points

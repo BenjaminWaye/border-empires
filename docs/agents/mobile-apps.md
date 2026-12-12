@@ -104,7 +104,7 @@ builds; first-party game telemetry remains active. External anchor links and leg
 pages open in the system browser sheet. App foreground events reach the existing
 reconnect scheduler. The contained viewport and native inset handling protect
 fixed controls without shifting either renderer's input coordinates. Deep links,
-push notifications, billing, and background simulation are not implemented.
+server push notifications, billing, and background simulation are not implemented.
 
 Store update alert (added 2026-12-12): at each launch
 `packages/client/src/client-native-update` asks the store, through
@@ -120,6 +120,19 @@ with the live App Store version and opens the listing by Apple ID `6825524099`.
 Bump the marketing version for every App Store release, or iOS players are not
 alerted; a TestFlight install older than the live version is alerted too.
 Offline and failed checks stay silent.
+
+Manpower batch notifications (added 2026-12-12) are local, not push:
+`packages/client/src/client-manpower-batch-notification` uses
+`@capacitor/local-notifications`. The refill schedule is a pure function of the
+player id, so when the app goes to the background it schedules one notification
+per upcoming 4-hour batch (at most 6), stopping at the batch that fills the pool,
+and clears them all when the app comes back. Settings > Email Notifications shows
+a "Phone Notifications" switch in the native app only; turning it on asks for the
+OS permission (Android 13+, iOS). Alarms are inexact on purpose: the app manifest
+removes the plugin's `SCHEDULE_EXACT_ALARM`, so there is no Play exact-alarm
+declaration and no "Alarms & reminders" screen. The Android status-bar icon is
+`res/drawable/ic_stat_border_empires.xml` (set in `capacitor.config.ts`). No data
+leaves the device, so the privacy inventory is unchanged.
 
 Push notifications are planned (Firebase Cloud Messaging, Android first):
 [`../push-notifications-plan.md`](../push-notifications-plan.md).
