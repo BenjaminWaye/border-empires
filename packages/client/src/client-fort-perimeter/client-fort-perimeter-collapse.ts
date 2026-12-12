@@ -1,11 +1,11 @@
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import type { FortPerimeterCoverage, FortPerimeterWallEdges } from "./client-fort-perimeter.js";
 
-// Fort perimeter wall collapse, shared by both map renderers. When a tile
-// stops being covered by its owner's fort perimeter -- the fort's tile was
-// Aether Purged, captured, disabled or torn down -- the wall segments it had
-// along the old outer edge fall over and sink into the ground instead of
-// blinking out. Presentation only: the coverage itself (client-fort-perimeter.ts)
+// Fort perimeter wall collapse, shared by both map renderers. When a fort in
+// view stops defending -- its tile was Aether Purged or captured, or it was
+// disabled, made dormant or is being torn down -- the wall segments on the
+// tiles it covered fall over and sink into the ground instead of blinking out. Presentation only: the coverage itself (client-fort-perimeter.ts)
 // already drops the walls the moment the fort stops defending.
 
 export const FORT_PERIMETER_COLLAPSE_MS = 1400;
@@ -22,10 +22,20 @@ export type FortPerimeterCollapse = {
   readonly startedAt: number;
 };
 
+// Widest perimeter reach (Fort and Bastions, FORT_PERIMETER_BY_VARIANT).
+const MAX_PERIMETER_RADIUS = 2;
+
+const wrappedDistance = (a: number, b: number, size: number): number => {
+  const d = Math.abs(a - b) % size;
+  return Math.min(d, size - d);
+};
+
 /**
- * Wall segments that vanished because their tile lost its owner's cover
- * (not because the walled area grew or changed tier). Tiles no longer known
- * or now under fog are skipped: losing sight of a fort is not its walls falling.
+ * Wall segments that vanished because a fort in view was lost: a tile that
+ * lost its owner's cover falls only if, within perimeter reach, a fort tile
+ * of that owner which was a cover source is still known, not fogged, still
+ * carries its fort, and no longer covers. So a fort slipping into fog, a
+ * single ring tile changing hands, or the walled area growing just redraw.
  */
 export const lostFortPerimeterWalls = (
   previous: FortPerimeterCoverage,
@@ -33,11 +43,25 @@ export const lostFortPerimeterWalls = (
   tiles: ReadonlyMap<string, Tile>,
   edgesFor: (tile: Pick<Tile, "x" | "y">, coverage: FortPerimeterCoverage) => FortPerimeterWallEdges | undefined
 ): Array<Omit<FortPerimeterCollapse, "startedAt">> => {
-  const lost: Array<Omit<FortPerimeterCollapse, "startedAt">> = [];
+  const lostCover: Array<{ key: string; ownerId: string; tile: Tile }> = [];
+  const lostForts: Array<{ x: number; y: number; ownerId: string }> = [];
   for (const [key, cover] of previous) {
     if (next.get(key)?.ownerId === cover.ownerId) continue;
     const tile = tiles.get(key);
     if (!tile || tile.fogged) continue;
+    lostCover.push({ key, ownerId: cover.ownerId, tile });
+    if (cover.fortHere && tile.fort) lostForts.push({ x: tile.x, y: tile.y, ownerId: cover.ownerId });
+  }
+  if (lostForts.length === 0) return [];
+  const lost: Array<Omit<FortPerimeterCollapse, "startedAt">> = [];
+  for (const { key, ownerId, tile } of lostCover) {
+    const nearLostFort = lostForts.some(
+      (fort) =>
+        fort.ownerId === ownerId &&
+        wrappedDistance(fort.x, tile.x, WORLD_WIDTH) <= MAX_PERIMETER_RADIUS &&
+        wrappedDistance(fort.y, tile.y, WORLD_HEIGHT) <= MAX_PERIMETER_RADIUS
+    );
+    if (!nearLostFort) continue;
     const edges = edgesFor(tile, previous);
     if (edges) lost.push({ key, x: tile.x, y: tile.y, edges });
   }
@@ -45,7 +69,8 @@ export const lostFortPerimeterWalls = (
 };
 
 export type FortPerimeterCollapseTracker = {
-  readonly record: (lost: ReadonlyArray<Omit<FortPerimeterCollapse, "startedAt">>, nowMs: number) => void;
+  /** `coveredNow` cancels a fall on a tile that is walled again (retaken, re-enabled, an optimistic change reverted). */
+  readonly record: (lost: ReadonlyArray<Omit<FortPerimeterCollapse, "startedAt">>, nowMs: number, coveredNow?: (key: string) => boolean) => void;
   /** Collapses still falling at `nowMs`, by tile key; expired ones are dropped. */
   readonly active: (nowMs: number) => ReadonlyMap<string, FortPerimeterCollapse>;
   readonly clear: () => void;
@@ -61,11 +86,12 @@ export const createFortPerimeterCollapseTracker = (): FortPerimeterCollapseTrack
     for (const [key, collapse] of collapses) if (nowMs - collapse.startedAt >= FORT_PERIMETER_COLLAPSE_MS) collapses.delete(key);
   };
   return {
-    record: (lost, nowMs) => {
+    record: (lost, nowMs, coveredNow) => {
       lastPruneAt = Number.NaN;
       prune(nowMs);
+      if (coveredNow) for (const key of collapses.keys()) if (coveredNow(key)) collapses.delete(key);
       for (const entry of lost) {
-        if (collapses.size >= MAX_FORT_PERIMETER_COLLAPSES) break;
+        if (!collapses.has(entry.key) && collapses.size >= MAX_FORT_PERIMETER_COLLAPSES) continue;
         collapses.set(entry.key, { ...entry, startedAt: nowMs });
       }
     },

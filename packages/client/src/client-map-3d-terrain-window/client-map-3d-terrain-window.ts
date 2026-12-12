@@ -156,6 +156,11 @@ export const terrainWindowContainsPoint = (
 // i.e. whether client-map-3d.ts's maybeRebuild should rebuild for it, instead
 // of treating every tilesRevision bump (anywhere on the whole known map) as
 // reason to rebuild the entire visible window.
+// A tile just outside the window can still change what is drawn inside it: a
+// fort's perimeter wall reaches 2 tiles out (FORT_PERIMETER_BY_VARIANT), so a
+// fort purged just past the edge must still rebuild the walls on its ring.
+export const WINDOW_CHANGE_NEIGHBOUR_MARGIN = 2;
+
 export const tileChangeIsWindowRelevant = (
   builtWindow: TerrainWindow | undefined,
   changedKeys: ReadonlySet<string>,
@@ -164,9 +169,10 @@ export const tileChangeIsWindowRelevant = (
   worldHeight: number
 ): boolean => {
   if (builtWindow === undefined || overflowed) return true;
+  const reach = { ...builtWindow, halfW: builtWindow.halfW + WINDOW_CHANGE_NEIGHBOUR_MARGIN, halfH: builtWindow.halfH + WINDOW_CHANGE_NEIGHBOUR_MARGIN };
   for (const key of changedKeys) {
     const parsed = parseTileKey(key);
-    if (parsed && terrainWindowContainsPoint(builtWindow, parsed.x, parsed.y, worldWidth, worldHeight)) return true;
+    if (parsed && terrainWindowContainsPoint(reach, parsed.x, parsed.y, worldWidth, worldHeight)) return true;
   }
   return false;
 };

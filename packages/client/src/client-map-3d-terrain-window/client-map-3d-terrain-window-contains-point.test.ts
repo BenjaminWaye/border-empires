@@ -70,6 +70,14 @@ describe("tileChangeIsWindowRelevant", () => {
     expect(tileChangeIsWindowRelevant(built, changed, false, WORLD_WIDTH, WORLD_HEIGHT)).toBe(true);
   });
 
+  // A fort just past the edge carries a perimeter wall 2 tiles into the window:
+  // purging it must rebuild those walls, or they stand until the next pan.
+  it("is true for a change just outside the window that reaches into it", () => {
+    const edge = built.camX + built.halfW + 1;
+    expect(tileChangeIsWindowRelevant(built, new Set([`${edge + 2},${built.camY}`]), false, WORLD_WIDTH, WORLD_HEIGHT)).toBe(true);
+    expect(tileChangeIsWindowRelevant(built, new Set([`${edge + 3},${built.camY}`]), false, WORLD_WIDTH, WORLD_HEIGHT)).toBe(false);
+  });
+
   it("is true regardless of changed keys once overflowed", () => {
     expect(tileChangeIsWindowRelevant(built, new Set(), true, WORLD_WIDTH, WORLD_HEIGHT)).toBe(true);
   });

@@ -75,6 +75,7 @@ export const createFortPerimeterWallOverlay3D = (scene: Scene, maxSegments: numb
   const axisZ = new Vector3(0, 0, 1);
   const tilt = new Matrix4();
   const squash = new Matrix4();
+  const lift = new Matrix4();
   const matrix = new Matrix4();
   const rotateToZ = new Matrix4().makeRotationY(Math.PI / 2);
   const place = (mesh: InstancedMesh, index: number, x: number, y: number, z: number, alongZ: boolean): void => {
@@ -97,8 +98,8 @@ export const createFortPerimeterWallOverlay3D = (scene: Scene, maxSegments: numb
   };
 
   // Falling segments sit after the standing ones in the same wall mesh. The
-  // fall accelerates: the wall tips up to ~70 degrees outward while it shrinks
-  // and drops below the terrain, which hides it by the end.
+  // fall accelerates: the wall pivots on its base, tipping up to ~70 degrees
+  // outward while it shrinks and drops below the terrain, which hides it by the end.
   const placeFalling = (tier: TierMeshes, nowMs: number): boolean => {
     const capacity = maxSegments - tier.segments.length;
     let count = 0;
@@ -112,7 +113,10 @@ export const createFortPerimeterWallOverlay3D = (scene: Scene, maxSegments: numb
       if (segment.alongZ) tilt.makeRotationAxis(axisZ, -segment.outward * angle).multiply(rotateToZ);
       else tilt.makeRotationAxis(axisX, segment.outward * angle);
       squash.makeScale(1, 1 - 0.4 * eased, 1);
-      matrix.copy(tilt).multiply(squash).setPosition(segment.x, segment.y - eased * tier.height * 1.5, segment.z);
+      // The box is centred: lift it so its base sits on the pivot, then rotate about the base.
+      lift.makeTranslation(0, tier.height / 2, 0);
+      const baseY = segment.y - tier.height / 2 - eased * tier.height * 1.5;
+      matrix.makeTranslation(segment.x, baseY, segment.z).multiply(tilt).multiply(squash).multiply(lift);
       tier.wall.setMatrixAt(tier.segments.length + count, matrix);
       count += 1;
     }

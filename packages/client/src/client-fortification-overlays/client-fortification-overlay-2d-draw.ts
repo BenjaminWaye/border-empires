@@ -89,7 +89,8 @@ export const drawTileFortificationOverlays2D = (
   if (!remembered && deps.perimeterWallState) {
     drawFortPerimeterWall2D(ctx, tile, fortPerimeterCoverage(deps.perimeterWallState), px, py, size);
     // A wall whose fort was purged, captured or lost falls instead of blinking out.
-    drawFortPerimeterCollapse2D(ctx, fortPerimeterCollapses.active(epochMs).get(`${tile.x},${tile.y}`), epochMs, px, py, size);
+    const falling = fortPerimeterCollapses.active(epochMs);
+    if (falling.size > 0) drawFortPerimeterCollapse2D(ctx, falling.get(`${tile.x},${tile.y}`), epochMs, px, py, size);
   }
   const kind = fortificationOverlayKindForTile(tile);
   if (!kind) return;

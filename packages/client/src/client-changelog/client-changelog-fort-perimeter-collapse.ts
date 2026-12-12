@@ -5,7 +5,8 @@ export const FORT_PERIMETER_COLLAPSE_ENTRY: Omit<ClientChangelogEntry, "createdA
   title: "Fort walls fall when the fort is lost",
   why: "When an Aether Purge or a capture left a fort's tile unclaimed, its perimeter wall on the tiles around it vanished without anything to show it had happened.",
   changes: [
-    "The perimeter wall around a fort that is purged, captured or disabled now tips outward and sinks into the ground",
-    "Works on both the 3D and 2D maps; with reduced motion on, the wall simply goes"
+    "When a fort you can see is purged, captured, disabled or goes dormant, its perimeter wall falls: on the 3D map it tips outward and sinks into the ground, on the 2D map it thins and fades",
+    "Walls no longer stay standing in 3D after a fort just past the screen edge is lost, or after one of your forts goes dormant",
+    "With reduced motion on, the wall simply goes"
   ]
 };

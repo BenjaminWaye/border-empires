@@ -36,9 +36,38 @@ describe("3D fort perimeter wall collapse", () => {
     const up = new Vector3(0, 1, 0).applyMatrix4(m.setPosition(0, 0, 0));
     expect(up.z).toBeLessThan(0); // a north wall falls north (-z), out of the old walled area
 
+    // It pivots on its base: the foot stays at the tile edge (z = -half) while the top swings out.
+    wall.getMatrixAt(0, m);
+    const foot = new Vector3(0, -0.04, 0).applyMatrix4(m);
+    expect(foot.z).toBeCloseTo(-(0.5 - 0.07 / 2), 5);
+
     vi.setSystemTime(NOW + FORT_PERIMETER_COLLAPSE_MS);
     overlay.tick();
     expect(wall.count).toBe(0);
+    overlay.dispose();
+  });
+
+  it("tips east and west walls outward too", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const scene = new Scene();
+    const overlay = createFortPerimeterWallOverlay3D(scene, 64);
+    const fall = (east: boolean): Vector3 => {
+      fortPerimeterCollapses.clear();
+      vi.setSystemTime(NOW);
+      fortPerimeterCollapses.record([{ key: "3,4", x: 3, y: 4, edges: { north: false, east, south: false, west: !east, variant: "FORT" } }], NOW);
+      overlay.begin(state);
+      overlay.addTile({ x: 3, y: 4, terrain: "LAND" } as Tile, 0, 0, 0);
+      overlay.commit();
+      vi.setSystemTime(NOW + FORT_PERIMETER_COLLAPSE_MS * 0.75);
+      overlay.tick();
+      const wall = scene.children.find((c): c is InstancedMesh => c instanceof InstancedMesh && c.count > 0)!;
+      const m = new Matrix4();
+      wall.getMatrixAt(0, m);
+      return new Vector3(0, 1, 0).applyMatrix4(m.setPosition(0, 0, 0));
+    };
+    expect(fall(true).x).toBeGreaterThan(0);
+    expect(fall(false).x).toBeLessThan(0);
     overlay.dispose();
   });
 });

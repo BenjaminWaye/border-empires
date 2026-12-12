@@ -9,6 +9,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import { clearCameraLocation } from "../client-view-refresh.js";
 import { hideMusterOrdersSheet } from "../client-muster-orders/client-muster-orders-sheet.js";
 import { hideFlagOrdersPrompt } from "../client-muster-orders/client-flag-orders-prompt.js";
+import { resetFortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js";
 
 type RolloverState = Pick<
   ClientState,
@@ -67,6 +68,7 @@ type RolloverState = Pick<
 export const resetClientForNewSeason = (state: RolloverState): void => {
   Object.assign(state, createInitialAfcState());
   state.tiles.clear(); // callers re-derive render caches from state.tiles afterwards, so clear it first
+  resetFortPerimeterCoverage(); // the old season's forts did not fall
   state.discoveredTiles.clear();
   resetMetPlayers(state);
   clearInsurgentMarches();
