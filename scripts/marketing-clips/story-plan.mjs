@@ -104,7 +104,13 @@ export const planFronts = (events, fronts, { perTick = 3, maxFronts = 8, radius 
   return planned;
 };
 
-export const DEFAULT_HASHTAGS = ["#strategygame", "#indiegame", "#browsergame", "#mapgame", "#4x"];
+export const DEFAULT_HASHTAGS = ["#strategygame", "#indiegame", "#mobilegame", "#mapgame", "#4x"];
+
+/** Where the clip sends people: the stores, not the browser game. */
+export const STORE_LINKS = Object.freeze([
+  { label: "App Store", url: "https://apps.apple.com/us/app/border-empires/id6825524099" },
+  { label: "Google Play", url: "https://play.google.com/store/apps/details?id=com.borderempires.game" }
+]);
 
 /** Instagram's caption limit; Facebook's is far higher. */
 export const CAPTION_MAX = 2_200;
@@ -113,13 +119,14 @@ export const CAPTION_MAX = 2_200;
  * The text under the video: the update's title and stories in its order, a
  * call to play, hashtags. Stories are dropped from the end until it fits.
  */
-export const storyCaption = ({ title, stories, day, playUrl, hashtags = DEFAULT_HASHTAGS }) => {
+export const storyCaption = ({ title, stories, day, links = STORE_LINKS, hashtags = DEFAULT_HASHTAGS }) => {
   const build = (count) =>
     [
       title ?? `24 hours of war, ${day}`,
       ...stories.slice(0, count).map((story) => (story.text ? `• ${story.headline}: ${story.text}` : `• ${story.headline}`)),
       "",
-      `Play free in your browser: ${playUrl}`,
+      "Free on iPhone and Android:",
+      ...links.map((link) => `${link.label}: ${link.url}`),
       hashtags.join(" ")
     ].join("\n");
   let count = stories.length;
@@ -127,18 +134,61 @@ export const storyCaption = ({ title, stories, day, playUrl, hashtags = DEFAULT_
   return build(count);
 };
 
+/** How much a front changed over the day: the mean per-channel difference
+ * (0-255) between two same-sized raw RGB renders of its first and last frame. */
+export const frameChange = (first, last) => {
+  if (first.length === 0 || first.length !== last.length) return 0;
+  let total = 0;
+  for (let index = 0; index < first.length; index += 1) total += Math.abs(first[index] - last[index]);
+  return total / first.length;
+};
+
 /**
- * The story part of a clip, in the update's order: each filmed place is a
- * push-in, followed by its front's timelapse when the front has at least
- * `minFrontFrames`; the stories with nothing filmed are read out together on
- * one card after them (at most `maxUnfilmed`).
+ * Whether anything valuable happened in a front's frame between two of its
+ * frames (`valuables` from the recorder): a town, building or resource got a
+ * new owner, or a town or building went up (a kind other than "resource" new
+ * on a tile). True or false, or undefined when fewer than two frames carry
+ * valuables (recorded before the client had the hook) and nothing can be said.
  */
-export const storySegments = ({ stories = [], shots = [], fronts = [] }, { minFrontFrames = 6, maxUnfilmed = 2 } = {}) => {
-  const segments = [];
-  for (const shot of shots) {
-    segments.push({ type: "push", shot });
+export const frontHadAction = (frames) => {
+  const recorded = frames.filter((frame) => Array.isArray(frame.valuables));
+  if (recorded.length < 2) return undefined;
+  for (let index = 1; index < recorded.length; index += 1) {
+    const before = new Map(recorded[index - 1].valuables.map((tile) => [`${tile.x},${tile.y}`, tile]));
+    for (const tile of recorded[index].valuables) {
+      const earlier = before.get(`${tile.x},${tile.y}`);
+      const earlierKinds = new Set(earlier?.kinds ?? []);
+      if (tile.kinds.some((kind) => kind !== "resource" && !earlierKinds.has(kind))) return true;
+      if (earlier && (earlier.ownerId ?? null) !== (tile.ownerId ?? null)) return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * The clip's story beats. Places are ordered by how much their front changed
+ * (`change`, front id -> frameChange), so the clip opens on the most visible
+ * fighting: that front's timelapse comes first, as the hook, then its push-in
+ * names it. Every other place is a push-in followed by its front's timelapse.
+ * Places with no usable front keep the update's order, after those with one.
+ * The update's stories with no place to film end on one card.
+ */
+export const storySegments = ({ stories = [], shots = [], fronts = [], change = new Map() }, { minFrontFrames = 6, maxUnfilmed = 2 } = {}) => {
+  const places = shots.map((shot, order) => {
     const front = shot.frontId === undefined ? undefined : fronts.find((entry) => entry.id === shot.frontId);
-    if (front && front.frames.length >= minFrontFrames) segments.push({ type: "front", shot, front });
+    return { shot, order, front: front && front.frames.length >= minFrontFrames ? front : undefined };
+  });
+  const hadAction = (place) => (place.front && frontHadAction(place.front.frames) === true ? 1 : 0);
+  const score = (place) => (place.front ? (change.get(place.front.id) ?? 0) : -1);
+  places.sort((a, b) => hadAction(b) - hadAction(a) || score(b) - score(a) || a.order - b.order);
+  const segments = [];
+  for (const [index, { shot, front }] of places.entries()) {
+    if (index === 0 && front) {
+      segments.push({ type: "front", shot, front, opener: true }, { type: "push", shot });
+      continue;
+    }
+    segments.push({ type: "push", shot });
+    if (front) segments.push({ type: "front", shot, front, quiet: frontHadAction(front.frames) === false });
   }
   const filmedKeys = new Set(shots.map((shot) => shot.event.key));
   const unfilmed = stories.filter((story) => !filmedKeys.has(story.key)).slice(0, maxUnfilmed);

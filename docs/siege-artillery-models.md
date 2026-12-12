@@ -43,6 +43,15 @@ world-tile facing. `client-map-3d-siege-tower-overlay.ts` retains native battle
 lookup, wrapped aim, per-tower beam fading, both rotation modes and frozen
 construction/fog instances. Gun, muzzle and saddle share a trunnion pivot.
 
+When a structure fires on a battle (client-visual only), the model reacts in
+both renderers: the battery's gun slides back through its fixed recoil
+cylinders and springs forward; the Siege Tower's channel surges with packets
+racing to the fork, flares, and the accelerator kicks up on its trunnion; the
+Dread core swells while its rings spin up, then flares and spins down. The
+firing moment is read from `state.siegeAimOverrides` (no new state) and every
+curve lives in `client-siege-fire-animation/siege-fire-curves.ts`; only firing
+instances are rewritten. The 2D sprites kick and flash from the same curves.
+
 The 2D canvas path uses production mesh projections, with distinct tier sprites
 and exact menu crops. After model changes run
 `node scripts/generate-siege-installation-icons.mjs`; the export also refreshes

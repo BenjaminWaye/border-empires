@@ -27,6 +27,8 @@ import { registerPublicHouseProfileRoutes, type PublicHouseProfileRouteDeps } fr
 import { registerHouseChargeRoutes } from "../house-charge-routes/house-charge-routes.js";
 import { registerSocialRoutes, type PublicSocialView } from "../social-routes/social-routes.js";
 import { registerSovereignSiegeEngineStrikeRoutes } from "../sovereign-siege-engine-strike-routes/sovereign-siege-engine-strike-routes.js";
+import { registerScorchMarkRoutes } from "../scorch-marks/scorch-mark-routes.js";
+import type { ScorchMarkStore } from "../scorch-marks/scorch-mark-store.js";
 import { registerActivityApiRoute, type RegisterActivityApiRouteDeps } from "../activity-api/activity-api-route.js";
 import type { PlayerInsightsRouteDeps } from "../player-insights/player-insights-routes.js";
 import { registerPlayerSyncDiagnostics } from "../player-sync-diagnostics/player-sync-diagnostics.js";
@@ -143,6 +145,7 @@ export type RegisterGatewayHttpRoutesDeps = {
   emailUnsubscribe?: EmailUnsubscribeRouteDeps;
   disconnectDeletedPlayer?: (playerId: string) => void;
   sovereignSiegeEngineStrikeStore?: SovereignSiegeEngineStrikeStore;
+  scorchMarkStore?: ScorchMarkStore;
   activityApi?: RegisterActivityApiRouteDeps;
   playerInsights?: PlayerInsightsRouteDeps;
   /** Set only on a hosted sector: what the hosting service asks it (register-hosted-status-route.ts, register-hosted-crowning-route.ts). */
@@ -452,6 +455,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
   registerSovereignSiegeEngineStrikeRoutes(app, {
     ...(deps.sovereignSiegeEngineStrikeStore ? { sovereignSiegeEngineStrikeStore: deps.sovereignSiegeEngineStrikeStore } : {})
   });
+  registerScorchMarkRoutes(app, { ...(deps.scorchMarkStore ? { scorchMarkStore: deps.scorchMarkStore } : {}) });
   if (deps.activityApi) registerActivityApiRoute(app, deps.activityApi);
 };
   const forceRequested = (value: unknown): boolean =>

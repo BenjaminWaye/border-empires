@@ -49,3 +49,12 @@ it("closes a flag's Orders panel, its map marks and a Give orders prompt", async
   expect(document.querySelector(".muster-orders-overlay")).toBeNull();
   expect(document.querySelector(".flag-orders-prompt")).toBeNull();
 });
+
+// Review of PR #3290: scorch marks were only ever merged in, so a tab open through a rollover kept
+// up to 24 h of last season's burns on the new map at the same coordinates.
+it("drops the previous season's scorch marks", () => {
+  const state = createInitialState();
+  state.scorchMarks.set("4,4", { x: 4, y: 4, occurredAt: Date.now(), source: "bombard" });
+  resetClientForNewSeason(state);
+  expect(state.scorchMarks.size).toBe(0);
+});

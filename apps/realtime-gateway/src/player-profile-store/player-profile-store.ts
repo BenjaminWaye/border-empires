@@ -50,7 +50,7 @@ export type StoredPlayerProfile = {
   metPlayersSeasonId?: string;
   // Per-category opt-out for gameplay email alerts (email-alerts.ts). Every
   // category defaults to on (undefined/missing == enabled) so existing
-  // players see no behavior change until they visit the Email Notifications
+  // players see no behavior change until they visit the Notifications
   // settings page and flip a toggle off.
   emailNotificationPrefs?: EmailNotificationPrefs;
   // The newest personal-activity-timeline event the player has viewed (see

@@ -80,6 +80,7 @@ const createState = () =>
     chunkFullCount: 0,
     hasOwnedTileInCache: false,
     discoveredTiles: new Set<string>(),
+    scorchMarks: new Map(),
     metPlayerIds: new Set<string>(),
     metPlayersScannedRevision: -1,
     discoveredDockTiles: new Set<string>(),

@@ -1,0 +1,85 @@
+import { MAX_SCORCH_MARKS, SCORCH_MARK_LIFETIME_MS, SCORCH_MARKS_MESSAGE_TYPE, parseScorchMark, type ScorchMark } from "@border-empires/shared";
+
+// Gateway-side memory of scorched ground (packages/shared/src/scorch-marks/),
+// so a player who connects after a bombardment still sees the burn for its
+// 24 h lifetime. One mark per tile: scorching a tile again refreshes it.
+// Bounded twice over: marks expire after SCORCH_MARK_LIFETIME_MS, and at most
+// MAX_SCORCH_MARKS are kept (oldest evicted first, reported via onEvicted).
+
+export type ScorchMarkStore = {
+  insert: (marks: readonly ScorchMark[]) => Promise<void>;
+  listLive: () => Promise<ScorchMark[]>;
+  /** Forget everything: a new season is a new world. */
+  clear: () => Promise<void>;
+};
+
+export type ScorchMarkStoreOptions = {
+  now?: () => number;
+  maxMarks?: number;
+  /** Called with how many marks the size cap pushed out. */
+  onEvicted?: (count: number) => void;
+};
+
+export type ScorchMarksAnnouncement = { readonly burnId: string; readonly marks: ScorchMark[] };
+
+/** Parses a SCORCH_MARKS broadcast payload; undefined if it is not one or carries nothing usable. */
+export const readScorchMarksAnnouncement = (payload: Record<string, unknown>): ScorchMarksAnnouncement | undefined => {
+  if (payload.type !== SCORCH_MARKS_MESSAGE_TYPE || typeof payload.burnId !== "string" || !Array.isArray(payload.marks)) return undefined;
+  const marks = payload.marks.map(parseScorchMark).filter((mark): mark is ScorchMark => mark !== undefined);
+  return marks.length > 0 ? { burnId: payload.burnId, marks } : undefined;
+};
+
+const tileKey = (mark: Pick<ScorchMark, "x" | "y">): string => `${mark.x},${mark.y}`;
+
+export class InMemoryScorchMarkStore implements ScorchMarkStore {
+  private readonly marks = new Map<string, ScorchMark>();
+  private readonly now: () => number;
+  private readonly maxMarks: number;
+  private readonly onEvicted: (count: number) => void;
+
+  constructor(options: ScorchMarkStoreOptions = {}) {
+    this.now = options.now ?? (() => Date.now());
+    this.maxMarks = options.maxMarks ?? MAX_SCORCH_MARKS;
+    this.onEvicted = options.onEvicted ?? (() => {});
+  }
+
+  async insert(marks: readonly ScorchMark[]): Promise<void> {
+    for (const mark of marks) {
+      const key = tileKey(mark);
+      const existing = this.marks.get(key);
+      if (existing && existing.occurredAt >= mark.occurredAt) continue;
+      // Re-insert so Map order stays oldest-first for eviction.
+      this.marks.delete(key);
+      this.marks.set(key, mark);
+    }
+    this.prune();
+  }
+
+  async listLive(): Promise<ScorchMark[]> {
+    this.prune();
+    return [...this.marks.values()];
+  }
+
+  async clear(): Promise<void> {
+    this.marks.clear();
+  }
+
+  size(): number {
+    return this.marks.size;
+  }
+
+  private prune(): void {
+    const cutoff = this.now() - SCORCH_MARK_LIFETIME_MS;
+    for (const [key, mark] of this.marks) {
+      if (mark.occurredAt < cutoff) this.marks.delete(key);
+    }
+    let evicted = 0;
+    // Map iteration is insertion order, and insert() re-inserts refreshed marks, so the first key is the oldest.
+    while (this.marks.size > this.maxMarks) {
+      const oldest = this.marks.keys().next().value as string;
+      this.marks.delete(oldest);
+      evicted += 1;
+    }
+    if (evicted > 0) this.onEvicted(evicted);
+  }
+}
