@@ -32,6 +32,7 @@ import { CHARTER_ROAD_PRICING_ENTRY } from "./client-changelog-charter-road-pric
 import { RECONNECT_STALE_REACH_ENTRY } from "./client-changelog-reconnect-stale-reach.js";
 import { SECTOR_STANDINGS_NAMES_ENTRY } from "./client-changelog-sector-standings-names.js";
 import { PHOTO_MODE_VALUABLES_ENTRY } from "./client-changelog-photo-mode-valuables.js";
+import { REFINERY_SHEET_CLOSE_ENTRY } from "./client-changelog-refinery-sheet-close.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -67,5 +68,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...CHARTER_ROAD_PRICING_ENTRY, createdAt: 1797028889705 },
   { ...SECTOR_STANDINGS_NAMES_ENTRY, createdAt: 1797058033571 },
   { ...PHOTO_MODE_VALUABLES_ENTRY, createdAt: 1797060865451 },
-  { ...APP_UPDATE_ALERT_ENTRY, createdAt: 1797067544663 }
+  { ...APP_UPDATE_ALERT_ENTRY, createdAt: 1797067544663 },
+  { ...REFINERY_SHEET_CLOSE_ENTRY, createdAt: 1797068337198 }
 ];
