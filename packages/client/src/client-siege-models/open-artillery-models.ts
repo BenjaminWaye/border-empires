@@ -119,18 +119,27 @@ const buildTowerAccelerator = (t: TownBuilders): void => {
   for (let i = 0; i < 5; i++) t.body.box(-0.06 + i * 0.03, 0.112, -0.10, 0.012, 0.006, 0.11, "brassDark");
 };
 
-/** Horizontal gun authored around its trunnion axis, firing along local +z. */
-export const buildArtilleryWeapon = (t: TownBuilders, kind: ArtilleryKind): void => {
-  if (kind === "tower") { buildTowerAccelerator(t); return; }
+/** The battery's recoil cylinders stay with the cradle while the gun, and the
+ * piston rods it carries, slide back through them when it fires. */
+const buildBatteryRecoilCylinders = (t: TownBuilders): void => {
+  for (const side of [-1, 1]) t.body.pipe(side * 0.075, -0.025, -0.12, side * 0.075, -0.025, 0.025, 0.017, "ironDark", 10);
+};
+
+/** Horizontal gun authored around its trunnion axis, firing along local +z.
+ * `part` splits the battery's recoiling gun from its fixed recoil cylinders
+ * for the animated overlay; "all" is the complete, assembled weapon. */
+export const buildArtilleryWeapon = (t: TownBuilders, kind: ArtilleryKind, part: "all" | "gun" | "cylinders" = "all"): void => {
+  if (kind === "tower") { if (part !== "cylinders") buildTowerAccelerator(t); return; }
+  if (part !== "gun") buildBatteryRecoilCylinders(t);
+  if (part === "cylinders") return;
   armourBlock(t, 0, -0.052, -0.045, 0.15, 0.105, 0.26, "iron");
   armourBlock(t, 0, -0.044, -0.16, 0.13, 0.088, 0.045, "graphite");
   // Four joined staves form a square, open bore, not a capped box or crystal ball.
   for (const side of [-1, 1]) {
     armourBlock(t, side * 0.034, -0.037, 0.20, 0.017, 0.074, 0.28, "iron");
     armourBlock(t, 0, side > 0 ? 0.025 : -0.042, 0.20, 0.055, 0.017, 0.28, "iron");
-    // Recoil pistons connect the anchored breech to the moving collar.
+    // Recoil piston rods run from the breech into the cradle's cylinders.
     t.body.pipe(side * 0.075, -0.025, -0.12, side * 0.075, -0.025, 0.15, 0.01, "plate", 10);
-    t.body.pipe(side * 0.075, -0.025, -0.12, side * 0.075, -0.025, 0.025, 0.017, "ironDark", 10);
   }
   // Square muzzle frame and two captive stress collars with recessed dark bore.
   for (const z of [0.065, 0.19, 0.34]) for (const side of [-1, 1]) {

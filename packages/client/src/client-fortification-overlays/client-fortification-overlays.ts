@@ -39,6 +39,8 @@ export type FortificationOverlayDeps = {
   wrapY: (y: number) => number;
   /** When set (live 2D map only), the fort perimeter wall is drawn along covered tiles' outer edges (client-fort-perimeter.ts). */
   perimeterWallState?: FortPerimeterCoverageState;
+  /** When set (live 2D map only), siege structures that just fired aim at their battle and play the firing kick (client-siege-fire-animation/). */
+  siegeAimOverrides?: Map<string, { targetX: number; targetY: number; expiresAt: number }>;
 };
 
 const CARDINAL_STEPS: Array<{ dx: number; dy: number; opening: FortificationSide }> = [
