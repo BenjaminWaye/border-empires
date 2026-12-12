@@ -1,0 +1,85 @@
+# Border Empires — Godot client spike
+
+A Godot 4.7 client that renders one real Border Empires world with the game's
+production 3D models, to judge whether a native client is worth pursuing. It is
+a spike: it is not wired to the gateway and is not part of any deploy.
+
+## What is real and what is demo
+
+| Real | Demo or approximate |
+|---|---|
+| World: terrain, biomes, hills, forests, resources, towns, docks, rivers and natural wonders from the shared worldgen (`tools/export-world.mts`) | Territory: empires grow from real fair-spawn sites by a toy loop in `scripts/territory.gd`, not the game's rules |
+| Models: towns (all five tiers), forests, mountains, docks, deposits, AFC and every structure, exported from the three.js client's own factories (`tools/export-models.mts`) | Town tiers and the structures around each capital are picked by hash, not from game state |
+| Camera, tile picking, HUD, minimap, tap-to-select and "Expand here" | Natural wonders keep their exact geometry but their animated shaders are replaced by flat materials |
+| | Terrain, water, rivers and grass are new Godot shaders, not ports of the three.js ones; the map does not wrap |
+| | Mountains are sculpted terrain relief (ridged noise, rock strata, snow line). The game's low-poly mountain models are still exported; pass `--mountain-models` to draw them instead |
+| | HUD mirrors the live game's layout and style (resource chips, crest and destination tiles, dev slots, victory race, minimap, tile panel, manpower orb; tab bar on phones). Only tiles, towns, rivals and coordinates are live; the other figures are placeholders and the destination tiles do nothing |
+| | No fog of war: the whole world is visible |
+
+## Run it
+
+Godot 4.7.1 and its export templates come from the `godotengine/godot-builds`
+GitHub releases.
+
+```sh
+# From the repo root. Models are generated, not committed.
+pnpm install --frozen-lockfile
+pnpm --filter @border-empires/shared --filter @border-empires/game-domain build
+apps/realtime-gateway/node_modules/.bin/tsx apps/godot-client/tools/export-models.mts
+# Optional: regenerate the world (seed, then continents|islands).
+apps/realtime-gateway/node_modules/.bin/tsx apps/godot-client/tools/export-world.mts 20261212 continents
+
+godot --path apps/godot-client --import     # first run only
+godot --path apps/godot-client              # play
+godot --headless --path apps/godot-client -s tests/run_tests.gd
+godot --path apps/godot-client -- --showcase=/tmp/shots   # scripted screenshots
+```
+
+## How the terrain is built
+
+- `scripts/world_data.gd` `height_at` and `shaders/terrain_height.gdshaderinc`
+  `surface` are the same function on CPU and GPU: tile base heights plus
+  seamless noise relief. Picking, props and grass use the CPU copy. Change both
+  together; `tests/run_tests.gd` checks that relief keeps land above water.
+- One flat grid mesh per level of detail is shared by every chunk and lifted
+  in the vertex shader, so there is no per-chunk mesh building.
+- Per-tile data (colour, masks, ownership) lives in small textures. A tile
+  changing owner is one texture update.
+- Grass is instanced in 4x4-tile cells around the camera at close zoom only.
+
+Controls: drag to pan, wheel or pinch to zoom, right-drag or two-finger twist
+to rotate, tap a tile to select it.
+
+## Export
+
+`export_presets.cfg` has Linux, Windows, macOS, Android and iOS presets.
+
+```sh
+godot --headless --path apps/godot-client --export-release Linux
+godot --headless --path apps/godot-client --export-release Windows
+godot --headless --path apps/godot-client --export-release macOS
+godot --headless --path apps/godot-client --export-debug Android
+godot --headless --path apps/godot-client --export-release iOS
+```
+
+- Android needs a JDK, an Android SDK path with `build-tools` and
+  `platform-tools`, and a debug keystore set in Godot's editor settings.
+- iOS exports an Xcode project (`export_project_only`). Building and signing it
+  needs a Mac with Xcode and a real team id in the preset.
+- The macOS build is unsigned; signing and notarization need Apple credentials.
+
+Output goes to `build/`, which is not committed.
+
+## Known flaws
+
+- A few stray white quads appear beside some mountain-side props (seen in
+  `docs/desktop-mountains.jpg`); the source model has not been tracked down.
+- Wide views are plainer than close views: biome colours are flat per tile and
+  there is no fog of war to frame the scene.
+- No frame-rate figure exists yet. This spike was rendered in a container
+  without a GPU (software Vulkan, about 1 fps), so performance on phones and
+  desktops is unmeasured.
+- The Windows, macOS and Android builds were exported but not run; the iOS
+  export is an Xcode project that still needs a Mac, Xcode and a team id.
+
+Screenshots from the last render are in `docs/`.

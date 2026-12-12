@@ -1,0 +1,251 @@
+extends Node3D
+## Border Empires Godot client spike: renders one real generated world with
+## live territory, a strategy camera and a phone-first HUD.
+##
+## Command line (after `--`): --showcase=<dir> saves a set of screenshots and
+## quits; --ui-scale=<n> overrides the HUD scale; --empires=<n>.
+
+const SIM_INTERVAL := 0.12
+
+var world: WorldData
+var territory: Territory
+var terrain: Terrain
+var props: Props
+var grass: Grass
+var rig: StrategyCamera
+var hud: Hud
+var sun: DirectionalLight3D
+var selected := -1
+var _sim_clock := 0.0
+var _sim_paused := false
+var _hud_clock := 0.0
+var _ui_scale := 0.0
+var _args := {}
+
+
+func _ready() -> void:
+	_parse_args()
+	var started := Time.get_ticks_msec()
+	world = WorldData.load_from("res://data/world.json", "res://data/world.bin.gz")
+	territory = Territory.new()
+	territory.setup(world, int(_args.get("empires", "14")))
+	_build_environment()
+	terrain = Terrain.new()
+	add_child(terrain)
+	terrain.setup(world, territory.texture)
+	_build_water()
+	props = Props.new()
+	add_child(props)
+	props.mountain_models = _args.has("mountain-models")
+	props.setup(world, territory)
+	_style_rivers()
+	grass = Grass.new()
+	add_child(grass)
+	grass.setup(world, terrain.color_texture, terrain.material.get_shader_parameter("detail_tex"))
+	var capital := territory.capitals[Territory.PLAYER]
+	rig = StrategyCamera.new()
+	add_child(rig)
+	rig.setup(world, Vector2i(capital % world.width, capital / world.width))
+	rig.tile_tapped.connect(_select_tile)
+	hud = Hud.new()
+	add_child(hud)
+	_apply_ui_scale()
+	hud.setup(world, territory)
+	_build_empire_labels()
+	rig.ui_blocker = hud.covers
+	hud.expand_pressed.connect(_expand_selected)
+	hud.home_pressed.connect(_go_home)
+	hud.pause_toggled.connect(func(paused: bool) -> void: _sim_paused = paused)
+	hud.minimap_picked.connect(func(at: Vector2) -> void: rig.fly_to(Vector3(at.x, 0, at.y), rig.distance))
+	get_window().size_changed.connect(_apply_ui_scale)
+	print("world ready in %d ms (%dx%d, seed %d)" % [Time.get_ticks_msec() - started, world.width, world.height, world.seed])
+	if _args.has("showcase"):
+		var showcase := Showcase.new()
+		add_child(showcase)
+		showcase.run(self, _args["showcase"])
+
+
+func _parse_args() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var parts := arg.trim_prefix("--").split("=", true, 1)
+		_args[parts[0]] = parts[1] if parts.size() > 1 else "1"
+
+
+## HUD scale: density-based on phones, so controls keep a physical size.
+func _apply_ui_scale() -> void:
+	var window := get_window()
+	var scale := 1.0
+	if _args.has("ui-scale"):
+		scale = float(_args["ui-scale"])
+	elif OS.has_feature("mobile"):
+		scale = clampf(DisplayServer.screen_get_dpi() / 160.0, 1.0, 4.0)
+	elif mini(window.size.x, window.size.y) > 1300:
+		scale = 1.5
+	var logical := Vector2i(Vector2(window.size) / scale)
+	if window.content_scale_size != logical:
+		window.content_scale_size = logical
+	_ui_scale = scale
+
+
+func _build_environment() -> void:
+	var desktop := RenderingServer.get_current_rendering_method() != "mobile"
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.16, 0.36, 0.7)
+	sky_material.sky_horizon_color = Color(0.78, 0.82, 0.86)
+	sky_material.ground_bottom_color = Color(0.05, 0.12, 0.22)
+	sky_material.ground_horizon_color = Color(0.6, 0.72, 0.82)
+	sky_material.sun_angle_max = 25.0
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.75
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.tonemap_exposure = 1.15
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.45
+	environment.glow_bloom = 0.06
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.72, 0.8, 0.9)
+	environment.fog_density = 0.0004
+	environment.fog_sun_scatter = 0.25
+	environment.fog_aerial_perspective = 0.35
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = 1.07
+	environment.adjustment_saturation = 1.12
+	# Screen-space effects the mobile renderer does not have.
+	if desktop:
+		environment.ssao_enabled = true
+		environment.ssao_radius = 0.9
+		environment.ssao_intensity = 2.2
+		environment.ssil_enabled = true
+		environment.ssil_radius = 3.0
+	var world_environment := WorldEnvironment.new()
+	world_environment.environment = environment
+	add_child(world_environment)
+	# A low, warm sun so relief throws long shadows across the map.
+	sun = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-34, -52, 0)
+	sun.light_color = Color(1.0, 0.93, 0.8)
+	sun.light_energy = 1.55
+	sun.light_angular_distance = 1.2
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if desktop else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	add_child(sun)
+
+
+## Floating name plates over each capital; fixed screen size, hidden up close.
+func _build_empire_labels() -> void:
+	for empire in range(1, territory.empire_count() + 1):
+		var capital := territory.capitals[empire]
+		var label := Label3D.new()
+		label.text = territory.empire_name(empire)
+		label.font = load("res://fonts/cinzel-latin-700-normal.woff2")
+		label.font_size = 40
+		label.outline_size = 12
+		label.modulate = territory.colors[empire].lightened(0.45)
+		label.outline_modulate = Color(0.03, 0.04, 0.07, 0.9)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.fixed_size = true
+		label.pixel_size = 0.00042
+		label.no_depth_test = true
+		label.position = Vector3(capital % world.width + 0.5, 2.6, capital / world.width + 0.5)
+		add_child(label)
+
+
+func _water_material(river: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/water.gdshader")
+	material.set_shader_parameter("detail_tex", terrain.material.get_shader_parameter("detail_tex"))
+	material.set_shader_parameter("wave_normal_tex", terrain.material.get_shader_parameter("detail_normal_tex"))
+	material.set_shader_parameter("river", river)
+	for parameter: String in ["height_tex", "relief_tex", "world_size"]:
+		material.set_shader_parameter(parameter, terrain.material.get_shader_parameter(parameter))
+	return material
+
+
+func _build_water() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(world.width + 1600.0, world.height + 1600.0)
+	var sea := MeshInstance3D.new()
+	sea.mesh = plane
+	sea.position = Vector3(world.width * 0.5, 0.0, world.height * 0.5)
+	sea.material_override = _water_material(0.0)
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sea)
+
+
+func _style_rivers() -> void:
+	props.river_instance().material_override = _water_material(1.0)
+
+
+func _process(delta: float) -> void:
+	if not _sim_paused:
+		_sim_clock += delta
+		if _sim_clock >= SIM_INTERVAL:
+			_sim_clock = 0.0
+			territory.demo_step(3, _args.has("autoplay"))
+	terrain.set_grid_strength(clampf(inverse_lerp(45.0, 14.0, rig.distance), 0.0, 1.0) * 0.5)
+	grass.update(rig.focus, rig.distance)
+	terrain.set_overview(smoothstep(40.0, 200.0, rig.distance))
+	sun.directional_shadow_max_distance = clampf(rig.distance * 2.6, 40.0, 420.0)
+	_hud_clock += delta
+	if _hud_clock >= 0.25:
+		_hud_clock = 0.0
+		_refresh_hud()
+
+
+func _refresh_hud() -> void:
+	var mine := territory.tile_counts[Territory.PLAYER]
+	var rank := 1
+	for empire in range(1, territory.empire_count() + 1):
+		if territory.tile_counts[empire] > mine:
+			rank += 1
+	var towns := 0
+	for town in world.towns:
+		if territory.owners[town] == Territory.PLAYER:
+			towns += 1
+	hud.set_empire(territory.empire_name(Territory.PLAYER), territory.colors[Territory.PLAYER], mine, towns, rank, territory.empire_count())
+	var rivals: Array = []
+	for empire in range(2, territory.empire_count() + 1):
+		rivals.append([territory.empire_name(empire), territory.colors[empire], territory.tile_counts[empire]])
+	rivals.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+	hud.set_rivals(rivals.slice(0, 4))
+	hud.set_view(rig.focus, rig.distance * 0.55)
+	hud.set_stats("%d fps · %.1f ms · %d draws · %dk tris\n%s · %s\ndemo data: territory, figures" % [
+		Engine.get_frames_per_second(),
+		1000.0 / maxf(Engine.get_frames_per_second(), 1.0),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0),
+		RenderingServer.get_current_rendering_method(),
+		RenderingServer.get_video_adapter_name(),
+	])
+
+
+func _select_tile(tile: Vector2i) -> void:
+	if not world.in_bounds(tile.x, tile.y):
+		return
+	selected = world.index_of(tile.x, tile.y)
+	terrain.set_selected_tile(tile.x, tile.y)
+	_show_selected()
+
+
+func _show_selected() -> void:
+	var owner := territory.owners[selected]
+	hud.show_tile(world.describe(selected), territory.empire_name(owner), territory.colors[owner], territory.can_claim(selected, Territory.PLAYER), owner == Territory.PLAYER)
+
+
+func _expand_selected() -> void:
+	if selected >= 0 and territory.claim(selected, Territory.PLAYER):
+		_show_selected()
+
+
+func _go_home() -> void:
+	var capital := territory.capitals[Territory.PLAYER]
+	rig.fly_to(Vector3(capital % world.width + 0.5, 0, capital / world.width + 0.5), 42.0)

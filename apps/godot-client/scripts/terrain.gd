@@ -1,0 +1,171 @@
+class_name Terrain
+extends Node3D
+## Height-displaced terrain. One flat grid mesh is shared by every chunk and the
+## vertex shader lifts it from a per-tile height texture, so building the world
+## costs two small images rather than a million CPU-built vertices.
+
+const CHUNK_TILES := 32
+## Vertices per tile edge and the camera distance each level of detail ends at.
+const LODS := [[4, 75.0], [2, 190.0], [1, 0.0]]
+
+const BIOME_COLORS := {
+	0: Color(0.36, 0.54, 0.22), 1: Color(0.86, 0.76, 0.5), 2: Color(0.9, 0.83, 0.6),
+	3: Color(0.6, 0.66, 0.62), 4: Color(0.6, 0.62, 0.3), 5: Color(0.16, 0.44, 0.2),
+	6: Color(0.36, 0.45, 0.3), 7: Color(0.93, 0.95, 0.98), 8: Color(0.52, 0.68, 0.28),
+	9: Color(0.45, 0.66, 0.24),
+}
+const FOREST_FLOOR := Color(0.2, 0.36, 0.17)
+const FARM_COLOR := Color(0.83, 0.7, 0.28)
+const ROCK_COLOR := Color(0.47, 0.45, 0.44)
+const SEABED_COLOR := Color(0.72, 0.68, 0.5)
+
+var world: WorldData
+var material: ShaderMaterial
+var height_texture: ImageTexture
+var color_texture: ImageTexture
+
+
+func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
+	world = world_data
+	height_texture = ImageTexture.create_from_image(_build_height_image())
+	color_texture = ImageTexture.create_from_image(_build_color_image())
+	material = ShaderMaterial.new()
+	material.shader = load("res://shaders/terrain.gdshader")
+	material.set_shader_parameter("height_tex", height_texture)
+	material.set_shader_parameter("color_tex", color_texture)
+	material.set_shader_parameter("owner_tex", owner_texture)
+	material.set_shader_parameter("mask_tex", ImageTexture.create_from_image(_build_mask_image()))
+	material.set_shader_parameter("relief_tex", ImageTexture.create_from_image(world.relief_image))
+	material.set_shader_parameter("detail_normal_tex", noise_texture(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.03, true))
+	material.set_shader_parameter("cell_tex", noise_texture(FastNoiseLite.TYPE_CELLULAR, 0.05, false))
+	material.set_shader_parameter("detail_tex", _detail_noise())
+	material.set_shader_parameter("world_size", Vector2(world.width, world.height))
+	material.set_shader_parameter("selected_tile", Vector2(-10, -10))
+	_build_chunks()
+
+
+func _build_height_image() -> Image:
+	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RF, world.heights.to_byte_array())
+
+
+func _build_color_image() -> Image:
+	var bytes := PackedByteArray()
+	bytes.resize(world.width * world.height * 3)
+	for index in world.width * world.height:
+		var x := index % world.width
+		var y := index / world.width
+		var color := SEABED_COLOR
+		match world.terrain[index]:
+			WorldData.TERRAIN_LAND:
+				color = BIOME_COLORS.get(world.biome[index], BIOME_COLORS[0])
+				if world.biome[index] == WorldData.BIOME_GRASS and world.shade[index] == 1:
+					color = color.lightened(0.12)
+				if world.is_forest(index):
+					color = color.lerp(FOREST_FLOOR, 0.6)
+				if world.resource[index] == 2:
+					color = FARM_COLOR
+				color = color.darkened(WorldData.hash01(x, y, 3) * 0.08)
+			WorldData.TERRAIN_MOUNTAIN:
+				color = ROCK_COLOR.lightened(WorldData.hash01(x, y, 5) * 0.1)
+		bytes[index * 3] = int(color.r * 255.0)
+		bytes[index * 3 + 1] = int(color.g * 255.0)
+		bytes[index * 3 + 2] = int(color.b * 255.0)
+	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RGB8, bytes)
+
+
+## Linear-filtered tile masks: r mountain, g snow biome, b sand biomes.
+func _build_mask_image() -> Image:
+	var bytes := PackedByteArray()
+	bytes.resize(world.width * world.height * 3)
+	for index in world.width * world.height:
+		var land := world.terrain[index] == WorldData.TERRAIN_LAND
+		bytes[index * 3] = 255 if world.terrain[index] == WorldData.TERRAIN_MOUNTAIN else 0
+		bytes[index * 3 + 1] = 255 if land and world.biome[index] == 7 else 0
+		bytes[index * 3 + 2] = 255 if land and world.biome[index] in [1, 2] else 0
+	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RGB8, bytes)
+
+
+static func noise_texture(type: FastNoiseLite.NoiseType, frequency: float, as_normal: bool) -> NoiseTexture2D:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = type
+	noise.frequency = frequency
+	noise.fractal_octaves = 4
+	var texture := NoiseTexture2D.new()
+	texture.width = 512
+	texture.height = 512
+	texture.seamless = true
+	texture.generate_mipmaps = true
+	texture.as_normal_map = as_normal
+	texture.bump_strength = 5.0
+	texture.noise = noise
+	return texture
+
+
+func _detail_noise() -> NoiseTexture2D:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.02
+	noise.fractal_octaves = 4
+	var texture := NoiseTexture2D.new()
+	texture.width = 256
+	texture.height = 256
+	texture.seamless = true
+	texture.noise = noise
+	return texture
+
+
+func _grid_mesh(subdivision: int) -> ArrayMesh:
+	var side := CHUNK_TILES * subdivision
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for z in side + 1:
+		for x in side + 1:
+			vertices.append(Vector3(float(x) / subdivision, 0.0, float(z) / subdivision))
+	for z in side:
+		for x in side:
+			var a := z * (side + 1) + x
+			var b := a + side + 1
+			indices.append_array([a, a + 1, b, a + 1, b + 1, b])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, material)
+	# The shader displaces vertices, so culling needs the lifted bounds.
+	mesh.custom_aabb = AABB(Vector3(0, -1.5, 0), Vector3(CHUNK_TILES, 6.0, CHUNK_TILES))
+	return mesh
+
+
+func _build_chunks() -> void:
+	var meshes: Array[ArrayMesh] = []
+	for lod: Array in LODS:
+		meshes.append(_grid_mesh(lod[0]))
+	for cz in ceili(float(world.height) / CHUNK_TILES):
+		for cx in ceili(float(world.width) / CHUNK_TILES):
+			var begin := 0.0
+			for level in LODS.size():
+				var chunk := MeshInstance3D.new()
+				chunk.mesh = meshes[level]
+				chunk.position = Vector3(cx * CHUNK_TILES, 0, cz * CHUNK_TILES)
+				chunk.visibility_range_begin = begin
+				chunk.visibility_range_end = LODS[level][1]
+				chunk.visibility_range_begin_margin = 6.0
+				chunk.visibility_range_end_margin = 6.0
+				if level == LODS.size() - 1:
+					chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(chunk)
+				begin = LODS[level][1]
+
+
+func set_selected_tile(x: int, y: int) -> void:
+	material.set_shader_parameter("selected_tile", Vector2(x, y))
+
+
+func set_grid_strength(strength: float) -> void:
+	material.set_shader_parameter("grid_strength", strength)
+
+
+func set_overview(amount: float) -> void:
+	material.set_shader_parameter("overview", amount)

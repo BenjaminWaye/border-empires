@@ -133,6 +133,13 @@ pnpm dev
 - Client: http://localhost:5173
 - Gateway health: http://localhost:3101/health
 
+### Godot client spike
+
+`apps/godot-client` is an experimental Godot 4.7 client that renders one real
+generated world with the production models. It is not connected to the gateway,
+is not a pnpm workspace package and is not deployed. See its
+[README](apps/godot-client/README.md).
+
 ### Android and iOS apps
 
 `apps/mobile` packages the client with Capacitor 8 and checked-in Android Studio

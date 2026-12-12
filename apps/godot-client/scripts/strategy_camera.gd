@@ -1,0 +1,207 @@
+class_name StrategyCamera
+extends Node3D
+## Map camera for mouse and touch. Pan drags the ground under the pointer,
+## zoom keeps the point under the cursor or pinch centre fixed.
+
+signal tile_tapped(tile: Vector2i)
+
+const MIN_DISTANCE := 5.0
+const MAX_DISTANCE := 330.0
+const TAP_MAX_PIXELS := 12.0
+const TAP_MAX_MSEC := 350
+
+var world: WorldData
+var camera := Camera3D.new()
+var focus := Vector3.ZERO
+var distance := 60.0
+var yaw := 0.0
+var _goal_focus := Vector3.ZERO
+var _goal_distance := 60.0
+var _goal_yaw := 0.0
+var _touches := {}
+var _press_position := Vector2.ZERO
+var _press_msec := 0
+var _moved := 0.0
+var _mouse_pan := false
+var _mouse_rotate := false
+## Returns true when a screen point is covered by HUD, so map gestures skip it.
+var ui_blocker := func(_point: Vector2) -> bool: return false
+
+
+func setup(world_data: WorldData, start_tile: Vector2i) -> void:
+	world = world_data
+	camera.fov = 38.0
+	camera.near = 0.5
+	camera.far = 1400.0
+	add_child(camera)
+	jump_to(Vector3(start_tile.x + 0.5, 0, start_tile.y + 0.5), 42.0, 0.35)
+
+
+func jump_to(target: Vector3, new_distance: float, new_yaw: float) -> void:
+	focus = target
+	distance = new_distance
+	yaw = new_yaw
+	_goal_focus = target
+	_goal_distance = new_distance
+	_goal_yaw = new_yaw
+	_apply()
+
+
+func fly_to(target: Vector3, new_distance: float) -> void:
+	_goal_focus = target
+	_goal_distance = new_distance
+
+
+## Tilts toward top-down as the camera pulls out, like a strategy map.
+func pitch() -> float:
+	var t := inverse_lerp(MIN_DISTANCE, MAX_DISTANCE, distance)
+	return lerpf(deg_to_rad(38.0), deg_to_rad(74.0), pow(t, 0.6))
+
+
+func _apply() -> void:
+	var p := pitch()
+	var offset := Vector3(sin(yaw) * cos(p), sin(p), cos(yaw) * cos(p)) * distance
+	camera.position = focus + offset
+	camera.look_at(focus, Vector3.UP)
+
+
+func _process(delta: float) -> void:
+	var keys := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
+	if keys != Vector2.ZERO:
+		_goal_focus += Vector3(keys.x, 0, keys.y).rotated(Vector3.UP, yaw) * distance * delta
+	_goal_focus.x = clampf(_goal_focus.x, 0.0, world.width)
+	_goal_focus.z = clampf(_goal_focus.z, 0.0, world.height)
+	_goal_distance = clampf(_goal_distance, MIN_DISTANCE, MAX_DISTANCE)
+	var blend := 1.0 - exp(-14.0 * delta)
+	focus = focus.lerp(_goal_focus, blend)
+	distance = lerpf(distance, _goal_distance, blend)
+	yaw = lerp_angle(yaw, _goal_yaw, blend)
+	_apply()
+
+
+## World position on the sea-level plane under a screen point.
+func ground_point(screen: Vector2) -> Vector3:
+	var origin := camera.project_ray_origin(screen)
+	var direction := camera.project_ray_normal(screen)
+	if absf(direction.y) < 0.0001:
+		return focus
+	return origin + direction * (-origin.y / direction.y)
+
+
+## Tile under a screen point, marching the ray against the height field.
+func tile_at(screen: Vector2) -> Vector2i:
+	var origin := camera.project_ray_origin(screen)
+	var direction := camera.project_ray_normal(screen)
+	var hit := ground_point(screen)
+	if direction.y < -0.0001:
+		var start := origin + direction * ((3.0 - origin.y) / direction.y)
+		var end_t := (start.y + 1.0) / -direction.y
+		var t := 0.0
+		while t < end_t:
+			var point := start + direction * t
+			if point.y <= maxf(world.height_at(point.x, point.z), 0.0):
+				hit = point
+				break
+			t += 0.05
+	return Vector2i(floori(hit.x), floori(hit.z))
+
+
+func _zoom(factor: float, anchor_screen: Vector2) -> void:
+	var before := ground_point(anchor_screen)
+	_goal_distance = clampf(_goal_distance * factor, MIN_DISTANCE, MAX_DISTANCE)
+	# Shift focus so the anchor stays under the pointer once the zoom settles.
+	var applied := _goal_distance / distance
+	_goal_focus = before + (focus - before) * applied
+
+
+func _pan(from_screen: Vector2, to_screen: Vector2) -> void:
+	var shift := ground_point(from_screen) - ground_point(to_screen)
+	_goal_focus += shift
+	focus += shift
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Touches also arrive as emulated mouse events (the HUD needs those); the
+	# map handles the real touch events only.
+	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventMouseButton:
+		_mouse_button(event)
+	elif event is InputEventMouseMotion:
+		if _mouse_pan:
+			_moved += event.relative.length()
+			_pan(event.position - event.relative, event.position)
+		elif _mouse_rotate:
+			_goal_yaw -= event.relative.x * 0.006
+	elif event is InputEventScreenTouch:
+		_screen_touch(event)
+	elif event is InputEventScreenDrag:
+		_screen_drag(event)
+	elif event is InputEventMagnifyGesture:
+		_zoom(1.0 / event.factor, event.position)
+
+
+func _mouse_button(event: InputEventMouseButton) -> void:
+	match event.button_index:
+		MOUSE_BUTTON_LEFT:
+			_mouse_pan = event.pressed
+			if event.pressed:
+				_begin_press(event.position)
+			elif _is_tap():
+				tile_tapped.emit(tile_at(event.position))
+		MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
+			_mouse_rotate = event.pressed
+		MOUSE_BUTTON_WHEEL_UP:
+			_zoom(0.88, event.position)
+		MOUSE_BUTTON_WHEEL_DOWN:
+			_zoom(1.0 / 0.88, event.position)
+
+
+func _begin_press(at: Vector2) -> void:
+	_press_position = at
+	_press_msec = Time.get_ticks_msec()
+	_moved = 0.0
+
+
+func _is_tap() -> bool:
+	return _moved <= TAP_MAX_PIXELS and Time.get_ticks_msec() - _press_msec <= TAP_MAX_MSEC
+
+
+func _screen_touch(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		if ui_blocker.call(event.position):
+			return
+		_touches[event.index] = event.position
+		if _touches.size() == 1:
+			_begin_press(event.position)
+		else:
+			_moved = TAP_MAX_PIXELS + 1.0
+	else:
+		if _touches.size() == 1 and _touches.has(event.index) and _is_tap():
+			tile_tapped.emit(tile_at(event.position))
+		_touches.erase(event.index)
+
+
+func _screen_drag(event: InputEventScreenDrag) -> void:
+	if not _touches.has(event.index):
+		return
+	if _touches.size() == 1:
+		_moved += event.relative.length()
+		_pan(_touches[event.index], event.position)
+		_touches[event.index] = event.position
+		return
+	var other_index: int = -1
+	for index: int in _touches:
+		if index != event.index:
+			other_index = index
+			break
+	var other: Vector2 = _touches[other_index]
+	var before: Vector2 = _touches[event.index]
+	var old_span := before - other
+	var new_span := event.position - other
+	if old_span.length() > 1.0 and new_span.length() > 1.0:
+		var centre := (event.position + other) * 0.5
+		_pan((before + other) * 0.5, centre)
+		_zoom(old_span.length() / new_span.length(), centre)
+		_goal_yaw -= old_span.angle_to(new_span)
+	_touches[event.index] = event.position
