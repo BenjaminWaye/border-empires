@@ -181,3 +181,15 @@ export const hydrateSeasonArchiveDisplayNames = async (
     };
   });
 };
+
+// /admin/players (and the admin AI/world/tile views built on it): the sim only
+// knows a human's account id, so without this every human row in the admin
+// Players tab showed its raw Firebase uid as its name.
+export const hydrateAdminPlayerRowDisplayNames = async <T extends { id: string; name: string }>(
+  rows: T[],
+  profileStore: GatewayPlayerProfileStore
+): Promise<T[]> => {
+  if (rows.length === 0) return rows;
+  const lookup = await buildNameLookup(rows.map((row) => row.id), profileStore);
+  return lookup.size === 0 ? rows : overrideEntryNames(rows, lookup);
+};

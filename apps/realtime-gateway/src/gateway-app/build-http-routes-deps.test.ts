@@ -192,3 +192,21 @@ describe("buildGatewayHttpRoutesDeps listGalaxyArchives", () => {
     expect((await deps.listSeasonArchives()).map((archive) => archive.winner?.playerName)).toEqual(["House Renamed"]);
   });
 });
+
+describe("buildGatewayHttpRoutesDeps getAdminPlayers", () => {
+  // Regression: the admin Players tab listed every human by their raw account
+  // id, because the sim's admin rows only carry the id as a human's name.
+  it("gives admin player rows the player's real profile name", async () => {
+    const profileStore = new InMemoryGatewayPlayerProfileStore();
+    await profileStore.setProfile(opaquePlayerId, "Real Chosen Name", "#ffffff");
+    const rows = [
+      { id: opaquePlayerId, name: opaquePlayerId, isAi: false },
+      { id: "ai-1", name: "House Brassmoor", isAi: true }
+    ];
+    const simulationClient = { getAdminPlayers: async () => rows } as unknown as ReturnType<typeof createSimulationClient>;
+
+    const players = await buildGatewayHttpRoutesDeps(Fastify(), buildMinimalCtx({ profileStore, simulationClient })).getAdminPlayers();
+
+    expect(players.map((player) => player.name)).toEqual(["Real Chosen Name", "House Brassmoor"]);
+  });
+});
