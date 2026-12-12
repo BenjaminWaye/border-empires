@@ -5,9 +5,9 @@ extends Node3D
 ## so the cost is bounded by the view, not by the size of the world.
 
 const CELL_TILES := 4
-const RADIUS_CELLS := 3
-const CLUMPS_PER_TILE := 64
-const MAX_CAMERA_DISTANCE := 34.0
+const RADIUS_CELLS := 2
+const CLUMPS_PER_TILE := 240
+const MAX_CAMERA_DISTANCE := 22.0
 const CELLS_BUILT_PER_FRAME := 2
 const GRASSY_BIOMES := [0, 4, 5, 6, 8, 9]
 
@@ -32,7 +32,7 @@ func setup(world_data: WorldData, color_texture: Texture2D, detail_texture: Text
 func _clump_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for blade in 7:
+	for blade in 4:
 		var angle := blade * 2.399
 		var lean := Vector3(cos(angle), 0, sin(angle))
 		var side := Vector3(-lean.z, 0, lean.x) * 0.011
@@ -103,8 +103,9 @@ func _build_cell(cell: Vector2i) -> MultiMeshInstance3D:
 				var ground := world.height_at(px, pz)
 				if ground < 0.09:
 					continue
-				var size := 0.7 + rng.randf() * 0.8
-				var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size * (0.8 + rng.randf() * 0.6), size))
+				# Sized against the town models: blades reach about a fifth of a house.
+				var size := 0.22 + rng.randf() * 0.2
+				var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size * (0.6 + rng.randf() * 0.5), size))
 				transforms.append(Transform3D(basis, Vector3(px, ground, pz)))
 	if transforms.is_empty():
 		return null

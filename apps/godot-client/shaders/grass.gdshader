@@ -26,7 +26,7 @@ void vertex() {
 void fragment() {
 	vec3 ground = texture(color_tex, world_pos.xz / world_size).rgb;
 	float variety = texture(detail_tex, world_pos.xz * 0.37).r;
-	vec3 blade = ground * mix(0.55, 1.35, along) * (0.85 + variety * 0.3);
+	vec3 blade = ground * mix(0.9, 1.5, along) * (0.85 + variety * 0.3);
 	blade = mix(blade, blade * vec3(1.15, 1.1, 0.7), along * smoothstep(0.5, 0.8, variety));
 	ALBEDO = blade;
 	ROUGHNESS = 0.75;
