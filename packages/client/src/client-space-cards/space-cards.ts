@@ -54,6 +54,10 @@ const run = (api: DukeApi, action: CardAction): Promise<DukeActionOutcome> => {
 // or decree moves the view on.
 const TICK_MS = 30_000;
 
+type StandingsControl = "data-sc-standings" | "data-sc-standings-close";
+const standingsControl = (el: Element | null): StandingsControl | null =>
+  el?.hasAttribute("data-sc-standings") ? "data-sc-standings" : el?.hasAttribute("data-sc-standings-close") ? "data-sc-standings-close" : null;
+
 const movesOn = (action: CardAction): boolean => action.kind !== "ANSWER_WRIT" && action.kind !== "ANSWER_OFFER";
 
 export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): SpaceCards => {
@@ -85,7 +89,16 @@ export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): Spac
     const stopKey = stop.mode === "galaxy" ? "galaxy" : stop.seasonId;
     const scrolled = stopKey === lastStopKey ? (root.querySelector<HTMLElement>(".sc-hand")?.scrollLeft ?? 0) : 0;
     lastStopKey = stopKey;
-    root.innerHTML = spaceCardsHtml(status, stop, hand, at, message, confirmingCancel);
+    // The standings list keeps its scroll, and its controls keep keyboard focus, across redraws.
+    const listScroll = root.querySelector<HTMLElement>(".sc-standings")?.scrollTop ?? 0;
+    const focused = root.contains(document.activeElement) ? standingsControl(document.activeElement) : null;
+    root.innerHTML = spaceCardsHtml(status, stop, hand, at, message, confirmingCancel, standingsOpen);
+    root.classList.toggle("sc-standings-on", standingsOpen);
+    const list = root.querySelector<HTMLElement>(".sc-standings");
+    if (list && listScroll > 0) list.scrollTop = listScroll;
+    const refocus = focusAfter ?? focused;
+    focusAfter = null;
+    if (refocus) root.querySelector<HTMLElement>(`[${refocus}]`)?.focus();
     // A phone's hand scrolls sideways: fade its right edge while cards are hidden there.
     untrackHand();
     const row = root.querySelector<HTMLElement>(".sc-hand");
@@ -94,6 +107,10 @@ export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): Spac
   };
   let untrackHand: () => void = () => undefined;
   let lastStopKey = "";
+  // The standings list under the race bar; it stays open across redraws until closed.
+  let standingsOpen = false;
+  // After a toggle, focus moves to the control that now makes sense (Close, or back to the bar).
+  let focusAfter: StandingsControl | null = null;
 
   const go = (next: SpaceStop): void => {
     stop = next;
@@ -148,6 +165,12 @@ export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): Spac
     const target = event.target as HTMLElement;
     const button = target.closest<HTMLButtonElement>("button");
     if (!button || button.disabled) return;
+    // The standings are read-only, so they open and close even while an action is in flight.
+    if (standingsControl(button)) {
+      standingsOpen = button.hasAttribute("data-sc-standings") ? !standingsOpen : false;
+      focusAfter = standingsOpen ? "data-sc-standings-close" : "data-sc-standings";
+      return render();
+    }
     // While an action is in flight the view is about to move on by itself.
     if (busy) return;
     const d = button.dataset;
