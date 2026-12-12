@@ -2,7 +2,7 @@ import { defendingFortVariant, isFortDefending, OUTPOST_AURA_RADIUS } from "@bor
 import type { Tile } from "../client-types.js";
 import type { FortPerimeterCoverageState } from "../client-fort-perimeter/client-fort-perimeter.js";
 
-export type FortificationOverlayKind = "FORT" | "TITANIUM_BASTION" | "THUNDER_BASTION" | "SIEGE_BATTERY" | "PALISADE" | "RELAY_BEACON";
+export type FortificationOverlayKind = "FORT" | "TITANIUM_BASTION" | "THUNDER_BASTION" | "SIEGE_BATTERY" | "SIEGE_TOWER" | "DREAD_TOWER" | "PALISADE" | "RELAY_BEACON";
 export type FortificationSide = "NORTH" | "EAST" | "SOUTH" | "WEST";
 const FORTIFICATION_SIDES: ReadonlyArray<FortificationSide> = ["NORTH", "EAST", "SOUTH", "WEST"];
 
@@ -60,7 +60,7 @@ const fortOverlayKind = (fort: NonNullable<Tile["fort"]>): FortificationOverlayK
 export const fortificationOverlayKindForTile = (tile: Tile | undefined): FortificationOverlayKind | undefined => {
   if (!tile) return undefined;
   if (tile.fort) return fortOverlayKind(tile.fort);
-  if (tile.siegeBattery) return "SIEGE_BATTERY";
+  if (tile.siegeBattery) return tile.siegeBattery.variant ?? "SIEGE_BATTERY";
   if (tile.economicStructure?.type === "RELAY_BEACON") return "RELAY_BEACON";
   return undefined;
 };
@@ -93,7 +93,7 @@ export const fortificationOpeningForTile = (
 ): FortificationOpening => {
   if (!tile) return "CLOSED";
   const kind = fortificationOverlayKindForTile(tile);
-  if (!kind || kind === "RELAY_BEACON" || kind === "SIEGE_BATTERY") return "CLOSED";
+  if (!kind || kind === "RELAY_BEACON" || ["SIEGE_BATTERY", "SIEGE_TOWER", "DREAD_TOWER"].includes(kind)) return "CLOSED";
   const ownerId = fortificationOwnerIdForTile(tile);
   if (!ownerId) return "CLOSED";
   // Walls only join between standing forts: a fresh site (or one being torn
