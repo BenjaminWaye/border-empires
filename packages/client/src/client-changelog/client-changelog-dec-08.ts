@@ -37,7 +37,7 @@ import { SECTOR_STANDINGS_NAMES_ENTRY } from "./client-changelog-sector-standing
 import { REFINERY_SHEET_CLOSE_ENTRY } from "./client-changelog-refinery-sheet-close.js";
 import { GARRISON_OWN_REACH_ENTRY } from "./client-changelog-garrison-own-reach.js";
 import { ABILITY_PHYSICS_FX_ENTRY, BOMBARD_PHYSICS_ENTRY } from "./client-changelog-bombard-physics.js";
-import { MANPOWER_BATCH_NOTIFICATION_ENTRY } from "./client-changelog-manpower-batch-notification.js";
+import { MANPOWER_BATCH_NOTIFICATION_ENTRY, NOTIFICATIONS_SETTINGS_RENAME_ENTRY } from "./client-changelog-manpower-batch-notification.js";
 import { SPACE_STANDINGS_ENTRY } from "./client-changelog-space-standings.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
@@ -75,6 +75,7 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...SECTOR_STANDINGS_NAMES_ENTRY, createdAt: 1797058033571 },
   { ...APP_UPDATE_ALERT_ENTRY, createdAt: 1797067544663 },
   { ...MANPOWER_BATCH_NOTIFICATION_ENTRY, createdAt: 1797089098853 },
+  { ...NOTIFICATIONS_SETTINGS_RENAME_ENTRY, createdAt: 1797100782608 },
   { ...REFINERY_SHEET_CLOSE_ENTRY, createdAt: 1797068337198 },
   { ...FORT_PERIMETER_COLLAPSE_ENTRY, createdAt: 1797068002024 },
   { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 },

@@ -270,7 +270,7 @@ Phase 1b gap):
 - **"Manpower full"** when the pool reaches its cap. This is the main
   "come back" signal: after it, regen is wasted.
   - Email: add a `manpowerFull` value to `EmailNotificationCategory`
-    (`player-profile-store.ts`), a toggle on the Email Notifications settings
+    (`player-profile-store.ts`), a toggle on the Notifications settings
     page, and handling in `email-alerts.ts`.
   - Send **at most once per absence**: only while the player is offline, and
     not again until they have visited. Auto-settle and flag fill can spend

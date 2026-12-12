@@ -133,7 +133,7 @@ server pays from refills, no alert claims the pool is full.
 
 It is on by default: the app asks for the OS permission (Android 13+, iOS) once,
 by itself, when the player first reaches a game. On Android 12 and older there is
-no permission prompt, so it is simply on. Settings > Email Notifications shows a
+no permission prompt, so it is simply on. Settings > Notifications shows a
 "Phone Notifications" switch in the native app only; turning it on asks again
 where the OS still allows. The setting is per device, not per account.
 
