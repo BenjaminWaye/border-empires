@@ -1,7 +1,8 @@
+import { buildUmbriteRig, buildSiegeHousing, buildBatteryHousing } from "../client-siege-models/installation-models.js";
 import { octagonPlate, type TownBuilders } from "../client-map-3d-town-overlay/town-parts.js";
 import { crate, windowStrip } from "../client-town-district/support-model-core.js";
 
-export const INFRASTRUCTURE_MODEL_KINDS = ["MINE", "CRYSTAL_MINE", "HARBOR_EXCHANGE", "RELAY_HOUSING", "AETHER_HOUSING", "INFRASTRUCTURE_SLAB"] as const;
+export const INFRASTRUCTURE_MODEL_KINDS = ["MINE", "CRYSTAL_MINE", "HARBOR_EXCHANGE", "RELAY_HOUSING", "AETHER_HOUSING", "INFRASTRUCTURE_SLAB", "UMBRITE_RIG_HOUSING", "SIEGE_HOUSING", "DREAD_HOUSING", "BATTERY_HOUSING"] as const;
 export type InfrastructureModelKind = typeof INFRASTRUCTURE_MODEL_KINDS[number];
 export const isInfrastructureModel = (kind: string | undefined): kind is InfrastructureModelKind =>
   INFRASTRUCTURE_MODEL_KINDS.some(value => value === kind);
@@ -119,6 +120,10 @@ const aetherHousing = (t: TownBuilders): void => {
 };
 export const buildInfrastructure = (t: TownBuilders, kind: InfrastructureModelKind): void => {
   switch (kind) {
+    case "UMBRITE_RIG_HOUSING": return buildUmbriteRig(t);
+    case "SIEGE_HOUSING": return buildSiegeHousing(t, false);
+    case "DREAD_HOUSING": return buildSiegeHousing(t, true);
+    case "BATTERY_HOUSING": return buildBatteryHousing(t);
     case "MINE": return mine(t, false);
     case "CRYSTAL_MINE": return mine(t, true);
     case "HARBOR_EXCHANGE": return harbor(t);

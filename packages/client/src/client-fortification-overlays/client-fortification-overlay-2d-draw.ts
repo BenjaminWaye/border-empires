@@ -18,12 +18,13 @@ import {
   type FortificationOverlayDeps,
   type FortificationOverlayKind
 } from "./client-fortification-overlays.js";
-import { drawFortPerimeterWall2D, fortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js";
+import { drawFortPerimeterCollapse2D, drawFortPerimeterWall2D, fortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js";
+import { fortPerimeterCollapses } from "../client-fort-perimeter/client-fort-perimeter-collapse.js";
 
 // Which structure record a fortification overlay kind is built from; undefined for
 // kinds that have no construction rendering yet (siege camps).
 const constructionFieldFor = (kind: FortificationOverlayKind): "fort" | "economicStructure" | undefined =>
-  kind === "RELAY_BEACON" ? "economicStructure" : kind === "SIEGE_BATTERY" ? undefined : "fort";
+  kind === "RELAY_BEACON" ? "economicStructure" : ["SIEGE_BATTERY", "SIEGE_TOWER", "DREAD_TOWER"].includes(kind) ? undefined : "fort";
 
 // Split out of client-runtime-loop.ts (already over the repo's 500-line
 // file-growth cap): the 2D-canvas draw for a fortification overlay tile.
@@ -85,7 +86,12 @@ export const drawTileFortificationOverlays2D = (
   epochMs: number = Date.now(),
   remembered = false
 ): void => {
-  if (!remembered && deps.perimeterWallState) drawFortPerimeterWall2D(ctx, tile, fortPerimeterCoverage(deps.perimeterWallState), px, py, size);
+  if (!remembered && deps.perimeterWallState) {
+    drawFortPerimeterWall2D(ctx, tile, fortPerimeterCoverage(deps.perimeterWallState), px, py, size);
+    // A wall whose fort was purged, captured or lost falls instead of blinking out.
+    const falling = fortPerimeterCollapses.active(epochMs);
+    if (falling.size > 0) drawFortPerimeterCollapse2D(ctx, falling.get(`${tile.x},${tile.y}`), epochMs, px, py, size);
+  }
   const kind = fortificationOverlayKindForTile(tile);
   if (!kind) return;
   drawFortificationOverlay2D(ctx, tile, kind, overlayImageFor(kind, fortificationOpeningForTile(tile, deps)), px, py, size, deps, epochMs, remembered);

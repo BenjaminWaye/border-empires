@@ -39,6 +39,19 @@ const createState = (): TriggerState => ({
 });
 
 describe("3D map rebuild triggers", () => {
+  // A dormant fort loses its perimeter wall, and going dormant sends no tile delta.
+  it("rebuilds when one of the player's forts goes dormant, not when the list is merely resent", () => {
+    const state = createState();
+    const awake = captureMap3DRebuildTriggers(state, keyFor, true);
+    state.dormantStructures = [{ key: "4,5:observatory", resources: [] }];
+    expect(map3DRebuildTriggersChanged(awake, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(false);
+    state.dormantStructures = [{ key: "4,5:observatory", resources: [] }, { key: "10,10:fort", resources: [] }];
+    const dormant = captureMap3DRebuildTriggers(state, keyFor, true);
+    expect(map3DRebuildTriggersChanged(awake, dormant)).toBe(true);
+    state.dormantStructures = [{ key: "10,10:fort", resources: [] }, { key: "4,5:observatory", resources: [] }];
+    expect(map3DRebuildTriggersChanged(dormant, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(false);
+  });
+
   it("rebuilds when the Diplomacy overlay is toggled or a stance changes while it's on", () => {
     const state = createState();
     const off = captureMap3DRebuildTriggers(state, keyFor, true);

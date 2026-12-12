@@ -10,21 +10,7 @@ import type { SiegeTowerVariant } from "./client-map-3d-siege-tower-palette.js";
 // Every variant slot must resolve to a geometry and each addInstance must
 // emit the full piece set.
 const PIECE_COUNTS: Record<SiegeTowerVariant, Record<string, number>> = {
-  SIEGE_TOWER: {
-    base: 1,
-    leg: 4,
-    brace: 8,
-    platform: 1,
-    column: 1,
-    ringOuter: 1,
-    ringInner: 1,
-    barrel: 1,
-    lens: 1,
-    rim: 1,
-    halo: 1,
-    beam: 1,
-    beamCore: 1
-  },
+  SIEGE_TOWER: { beam: 1, beamCore: 1 },
   DREAD_TOWER: {
     base: 1,
     pylon: 1,
@@ -55,7 +41,7 @@ const pieceMesh = (scene: Scene, variant: SiegeTowerVariant, key: string): Insta
 };
 
 describe("createSiegeTowerOverlay", () => {
-  it("renders the full piece set for both upgraded siege variants (23 siege, 24 dread)", () => {
+  it("renders complete native effect geometry alongside the merged artillery architecture", () => {
     const scene = new Scene();
     const overlay = createSiegeTowerOverlay(scene, 8, () => "lens");
     overlay.addInstance(0, 0, 0, 3, 4, "SIEGE_TOWER");
@@ -66,11 +52,12 @@ describe("createSiegeTowerOverlay", () => {
       for (const [key, mult] of Object.entries(PIECE_COUNTS[variant])) {
         const mesh = pieceMesh(scene, variant, key);
         expect(mesh.geometry, `${variant}:${key} geometry`).toBeDefined();
+        expect(mesh.geometry.getAttribute("position")?.count, `${variant}:${key} has renderable geometry`).toBeGreaterThan(0);
         expect(mesh.count).toBe(mult);
         total += mesh.count;
       }
       expect(total).toBe(TOTAL_PIECES_PER_TOWER[variant]);
-      expect(total).toBe(variant === "DREAD_TOWER" ? 24 : 23);
+      expect(total).toBe(variant === "DREAD_TOWER" ? 24 : 2);
     }
     overlay.dispose();
   });
@@ -80,15 +67,15 @@ describe("createSiegeTowerOverlay", () => {
     const overlay = createSiegeTowerOverlay(scene, 4, () => "lens");
     overlay.addInstance(0, 0, 0, 1, 1, "SIEGE_TOWER");
     overlay.commit();
-    for (const key of ["base", "leg", "brace", "platform", "column", "ringOuter", "ringInner", "barrel", "lens", "rim"]) {
+    const solids: InstancedMesh[] = [];
+    scene.traverse(object => {
+      if (object instanceof InstancedMesh && object.count > 0 && object.name.startsWith("siege-tower-") && !object.name.endsWith("-glow")) solids.push(object);
+    });
+    expect(solids.length).toBeGreaterThan(0);
+    for (const mesh of solids) { expect(mesh.castShadow).toBe(true); expect(mesh.receiveShadow).toBe(true); }
+    for (const key of ["beam", "beamCore"]) {
       const mesh = pieceMesh(scene, "SIEGE_TOWER", key);
-      expect(mesh.castShadow).toBe(true);
-      expect(mesh.receiveShadow).toBe(true);
-    }
-    for (const key of ["halo", "beam", "beamCore"]) {
-      const mesh = pieceMesh(scene, "SIEGE_TOWER", key);
-      expect(mesh.castShadow).toBe(false);
-      expect(mesh.receiveShadow).toBe(false);
+      expect(mesh.castShadow).toBe(false); expect(mesh.receiveShadow).toBe(false);
     }
     overlay.dispose();
   });
@@ -104,12 +91,12 @@ describe("createSiegeTowerOverlay", () => {
     overlay.dispose();
   });
 
-  it("aims the lens at the latest battle and fades the beam in only while a battle is live", () => {
+  it("aims the gun at the latest battle and fades the beam in only while a battle is live", () => {
     const scene = new Scene();
     const overlay = createSiegeTowerOverlay(scene, 8, () => "lens");
     overlay.addInstance(0, 0, 0, 10, 10, "SIEGE_TOWER");
     overlay.commit();
-    const lensMesh = pieceMesh(scene, "SIEGE_TOWER", "lens");
+    const lensMesh = scene.getObjectByName("siege-tower-weapon-metal") as InstancedMesh;
     const beamMesh = pieceMesh(scene, "SIEGE_TOWER", "beam");
     const beamMaterial = beamMesh.material as MeshBasicMaterial;
 
@@ -187,12 +174,12 @@ describe("createSiegeTowerOverlay", () => {
   });
 
   it("keeps the static tower parked in lens mode but wheels the whole tower in structure mode", () => {
-    for (const mode of ["lens", "structure"] as const) {
+    for (const variant of ["SIEGE_TOWER", "DREAD_TOWER"] as const) for (const mode of ["lens", "structure"] as const) {
       const scene = new Scene();
       const overlay = createSiegeTowerOverlay(scene, 8, () => mode);
-      overlay.addInstance(0, 0, 0, 10, 10, "DREAD_TOWER");
+      overlay.addInstance(0, 0, 0, 10, 10, variant);
       overlay.commit();
-      const platformMesh = pieceMesh(scene, "DREAD_TOWER", "platform");
+      const platformMesh = variant === "SIEGE_TOWER" ? scene.getObjectByName("siege-tower-frame-metal") as InstancedMesh : pieceMesh(scene, "DREAD_TOWER", "platform");
       const parkedPlatform = new Float32Array(platformMesh.instanceMatrix.array);
       overlay.update(0, () => ({ x: 30, y: 10 })); // battle east of the tower
       const moved = new Float32Array(platformMesh.instanceMatrix.array);

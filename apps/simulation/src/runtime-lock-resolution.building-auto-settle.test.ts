@@ -7,7 +7,7 @@ import { simulationTileKey } from "./seed-state/seed-state.js";
 import { CombatLockIndex } from "./combat-lock-index/combat-lock-index.js";
 
 /**
- * Captured forts and economic structures auto-settle immediately (same
+ * Captured forts and economic structures inside the capturer's own reach auto-settle immediately (same
  * cost/dev-slot gate as a manual SETTLE, or as the anchor-town/dock case in
  * runtime-lock-resolution.out-of-reach-auto-settle.test.ts) instead of
  * sitting FRONTIER and idle -- an unsettled building produces no income and
@@ -21,7 +21,7 @@ const TARGET_KEY = simulationTileKey(6, 5);
 
 const makePlayer = (id: string): DomainPlayer => ({ id, isAi: false, points: 0, manpower: 0, techIds: new Set(), allies: new Set() });
 
-function createContext(tiles: Map<string, DomainTileState>, options: { canAutoSettle: boolean }) {
+function createContext(tiles: Map<string, DomainTileState>, options: { canAutoSettle: boolean; inOwnReach?: boolean }) {
   const events: SimulationEvent[] = [];
   const autoSettleCapturedAnchor = vi.fn((_playerId: string, targetKey: string, target: DomainTileState) => {
     tiles.set(targetKey, target);
@@ -60,6 +60,7 @@ function createContext(tiles: Map<string, DomainTileState>, options: { canAutoSe
     maybeActivateWaystation: () => {},
     maybeDrainClaimContinuation: () => {},
     isTileBeyondReach: () => false,
+    isPlayerTileInOwnReach: () => options.inOwnReach ?? true,
     canAutoSettleCapturedAnchor,
     autoSettleCapturedAnchor,
     tryDrainWaypointQueue: () => {}
@@ -142,6 +143,23 @@ describe("resolveLock — auto-settle for captured forts and economic structures
 
     expect(autoSettleCapturedAnchor).toHaveBeenCalledTimes(1);
     expect(autoSettleCapturedAnchor).toHaveBeenCalledWith(ATTACKER_ID, TARGET_KEY, expect.objectContaining({ economicStructure: expect.objectContaining({ ownerId: ATTACKER_ID }) }), "attack-1");
+  });
+
+  // Owner rule 2026-12-12 (PR #3281 review): a contested zone isn't "beyond reach", yet a fort there is outside
+  // the capturer's own reach, where a manual Garrison is refused -- so the capture leaves it FRONTIER.
+  it("leaves a captured fort FRONTIER in a contested zone outside the capturer's own reach", () => {
+    const tiles = new Map<string, DomainTileState>([
+      [ORIGIN_KEY, originTile()],
+      [TARGET_KEY, { x: 6, y: 5, terrain: "LAND", ownerId: DEFENDER_ID, ownershipState: "SETTLED", fort: { ownerId: DEFENDER_ID, status: "active", activatedAt: 0 } }]
+    ]);
+    const { context, autoSettleCapturedAnchor } = createContext(tiles, { canAutoSettle: true, inOwnReach: false });
+    const lock = makeWonAttackLock();
+    lockTile(context, lock);
+
+    resolveLock(context, lock);
+
+    expect(tiles.get(TARGET_KEY)?.ownershipState).toBe("FRONTIER");
+    expect(autoSettleCapturedAnchor).not.toHaveBeenCalled();
   });
 
   it("falls back to plain FRONTIER when the player can't afford to auto-settle a captured fort", () => {

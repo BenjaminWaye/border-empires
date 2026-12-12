@@ -42,6 +42,7 @@ import {
   structureOverlayImages
 } from "./client-map-render/client-map-render.js";
 import { createInitialState, storageSet } from "./client-state/client-state.js";
+import { installManpowerBatchNotifications } from "./client-manpower-batch-notification/client-manpower-batch-notification.js";
 import { initClientAudio } from "./client-audio/client-audio.js";
 import { clearUrlTileFocus } from "./client-state/client-camera-storage.js";
 import { startPhotoMode } from "./client-photo-mode/client-photo-mode.js";
@@ -50,6 +51,7 @@ import { techOwnedHtml } from "./client-manifest-detail/client-manifest-owned-ht
 
 installWorldTerrainStore(); // before any terrain query: lets a returning login reuse its saved world terrain
 const state = createInitialState();
+installManpowerBatchNotifications(state); // native app only: phone notification per manpower batch while in the background
 // Consumes the ?x=&y= deep-link (already read into state.camX/camY/selected
 // above) so a later reload restores the last-viewed camera instead of
 // re-jumping to a stale linked tile.
