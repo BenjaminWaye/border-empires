@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { dukeCourtHtml } from "./client-duke-court-html.js";
 import { clampWager, wagerFillPercent } from "./client-duke-court-wager-html.js";
@@ -13,7 +15,7 @@ afterEach(() => {
 });
 
 // The real global stylesheet: its "#hud input, #hud select" rule used to paint Duke fields white.
-const GLOBAL_CSS = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+const GLOBAL_CSS = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../style.css"), "utf8");
 
 const mountInHud = (html: string): void => {
   for (const css of [GLOBAL_CSS, dukeStyle]) {
