@@ -36,6 +36,13 @@ export const hostedSectorsEnabled = (native: boolean, flag: string | undefined =
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
+/**
+ * Hosted sectors need an account: a guest (an anonymous Firebase user) counts as signed out. Counting a guest
+ * as signed in sent an invite link straight to the hosting service, whose refusal showed as a bare error over
+ * the Imperial Sector's landing card (owner, 2026-12-11).
+ */
+export const signedInWithAccount = (user: { isAnonymous: boolean } | null | undefined): boolean => Boolean(user && !user.isAnonymous);
+
 /** sessionStorage, or undefined where the browser blocks it (reading the property itself can throw). */
 export const safeSessionStorage = (): StorageLike | undefined => {
   try {

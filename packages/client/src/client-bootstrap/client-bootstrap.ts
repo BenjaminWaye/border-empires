@@ -144,7 +144,7 @@ export const bootstrapClientApp = (deps: BootstrapDeps): void => {
   });
 
   const { setAuthStatus, syncAuthPanelState, syncAuthOverlay, seedProfileSetupFields, authenticateSocket, clearAuthInFlight } = authFlow;
-  mountBootstrapSidePanels({ state, firebaseAuth, wsUrl });
+  mountBootstrapSidePanels({ state, firebaseAuth, wsUrl, renderHud: () => renderHudImpl() });
 
   const requireAuthedSession = (message = "Finish sign-in before interacting with the map."): boolean => {
     if (ws.readyState === ws.OPEN && state.authSessionReady) return true;

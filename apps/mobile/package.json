@@ -19,7 +19,8 @@
     "@capacitor/app": "8.1.2",
     "@capacitor/browser": "8.0.5",
     "@capacitor/core": "8.5.3",
-    "@capacitor/ios": "8.5.3"
+    "@capacitor/ios": "8.5.3",
+    "@capawesome/capacitor-app-update": "8.1.1"
   },
   "devDependencies": {
     "@border-empires/client": "workspace:*",

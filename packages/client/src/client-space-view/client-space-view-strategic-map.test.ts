@@ -90,7 +90,7 @@ describe("strategic map wiring (§22)", () => {
     expect(strategicCanvas(screen).hidden).toBe(false);
   });
 
-  it("the Strategic Map button toggles the map, and closing it flies back to the wide view", async () => {
+  it("the Galaxy Map button toggles the Court map where there is no Sector Map, and closing it flies back to the wide view", async () => {
     const screen = await mountWithPlanets();
     const button = screen.querySelector<HTMLButtonElement>("[data-space-view-strategic-map]")!;
     button.click();
@@ -103,14 +103,14 @@ describe("strategic map wiring (§22)", () => {
   it("the one map button reads Galaxy View while the map is up and goes back out when pressed", async () => {
     const screen = await mountWithPlanets();
     const button = screen.querySelector<HTMLButtonElement>("[data-space-view-strategic-map]")!;
-    expect(button.textContent).toContain("Strategic Map");
+    expect(button.textContent).toContain("Galaxy Map");
     zoomedOutCallback?.();
     expect(button.textContent).toContain("Galaxy View");
     expect(screen.querySelector("[data-space-view-galaxy-view]")).toBeNull();
     button.click();
     expect(strategicCanvas(screen).hidden).toBe(true);
     expect(resetView).toHaveBeenCalled();
-    expect(button.textContent).toContain("Strategic Map");
+    expect(button.textContent).toContain("Galaxy Map");
   });
 
   it("the map has its own Galaxy View button, and the top button offers the way out of a focused system", async () => {

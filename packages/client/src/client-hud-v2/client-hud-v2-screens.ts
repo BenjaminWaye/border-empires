@@ -5,6 +5,7 @@
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { profileCrestClick, profileCrestFields } from "./client-hud-v2-profile-crest.js";
+import { profileCourtFields } from "./client-hud-v2-profile-court.js";
 import { counterOfferScreenInput } from "../client-alliance/client-alliance-counter-offer.js";
 import { diplomacyTradeDepsFor, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { battleClick, battleEscape, renderBattle } from "./client-hud-v2-battle-runtime.js";
@@ -318,7 +319,7 @@ const renderProfile = (deps: HudV2Deps): void => {
     id,
     name,
     color: deps.ownerColor(id),
-    ...profileCrestFields(state, id, self),
+    ...profileCrestFields(state, id, self), ...profileCourtFields(state, self),
     relation: profileRelation(state, id),
     ...(self || hasDealContact(state, id) ? {} : { notMet: true }),
     entry: state.leaderboard.overall.find((e) => e.id === id),

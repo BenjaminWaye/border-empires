@@ -36,7 +36,7 @@ export const hostedSectorRowHtml = (sector: HostedSectorSummary, activeSectorId:
   const action = sector.sectorId === activeSectorId
     ? `<span class="hosted-sector-here">You are here</span>`
     : !enterable
-      ? ""
+      ? sector.state === "creating" ? `<span class="hosted-sector-note">Enter appears when it opens.</span>` : ""
       : hostedSectorFitsThisBuild(sector)
         ? `<button type="button" class="panel-btn" data-hosted-sector-enter="${escapeHtml(sector.sectorId)}">Enter</button>`
         : `<span class="hosted-sector-note">This map size can't be played here yet.</span>`;
