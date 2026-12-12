@@ -36,7 +36,7 @@ import { RECONNECT_STALE_REACH_ENTRY } from "./client-changelog-reconnect-stale-
 import { SECTOR_STANDINGS_NAMES_ENTRY } from "./client-changelog-sector-standings-names.js";
 import { REFINERY_SHEET_CLOSE_ENTRY } from "./client-changelog-refinery-sheet-close.js";
 import { GARRISON_OWN_REACH_ENTRY } from "./client-changelog-garrison-own-reach.js";
-import { BOMBARD_PHYSICS_ENTRY } from "./client-changelog-bombard-physics.js";
+import { ABILITY_PHYSICS_FX_ENTRY, BOMBARD_PHYSICS_ENTRY } from "./client-changelog-bombard-physics.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -77,5 +77,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 },
   { ...CHRONICLE_VIEWER_ENTRY, createdAt: 1797078098884 },
   { ...AI_SIEGE_SPACING_ENTRY, createdAt: 1797083031365 },
-  { ...BOMBARD_PHYSICS_ENTRY, createdAt: 1797090077493 }
+  { ...BOMBARD_PHYSICS_ENTRY, createdAt: 1797090077493 },
+  { ...ABILITY_PHYSICS_FX_ENTRY, createdAt: 1797095417204 }
 ];

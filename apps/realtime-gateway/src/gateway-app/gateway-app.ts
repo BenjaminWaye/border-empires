@@ -46,6 +46,7 @@ import { rallyAnchorFromTiles } from "../rally-link-anchor.js";
 import { createGatewayJoinStores } from "../gateway-join-stores/gateway-join-stores.js";
 import type { RallyAnchor } from "../rally-link-store/rally-link-store.js";
 import { wireGatewayGalaxy } from "./wire-gateway-galaxy.js";
+import { createScorchMarkGatewayIntegration } from "../scorch-marks/scorch-mark-gateway.js";
 import { createSovereignSiegeEngineStrikeGatewayIntegration } from "../sovereign-siege-engine-strike-broadcast/sovereign-siege-engine-strike-broadcast.js";
 import { startNextContestTimer } from "../next-contest/next-contest.js"; import { createGatewayNextContest } from "../next-contest/gateway-next-contest.js"; import { handleStartNewSeasonMessage } from "../season-start-vote/handle-start-new-season-message.js"; import { createSeasonLobbyGatewayIntegration } from "../season-lobby-roster/season-lobby-gateway-integration.js"; import type { SeasonLobbyUpdatePayload } from "../season-lobby-broadcast/season-lobby-broadcast.js"; import { handlePrepareResultSeasonPending } from "./handle-prepare-result-season-pending.js";
 import { notifySeasonStarted as notifySeasonStartedImpl } from "../season-start-notify/season-start-notify.js";
@@ -549,6 +550,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   const { galaxyPlanetStore, hostedGalaxy, sectorNumbering, listGalaxyArchives, galaxySenateStore, galaxyDefenseCampaignStore, galaxyEconomyStore } = galaxy;
   const { galaxyBattleLogStore, galaxyExplorationStore, galaxyFleetStore, galaxyDukeService, stopGalaxySchedulers } = galaxy;
   const sovereignSiegeEngineStrike = await createSovereignSiegeEngineStrikeGatewayIntegration(commandStoreFactoryOptions);
+  const scorchMarks = await createScorchMarkGatewayIntegration({ ...commandStoreFactoryOptions, onPersistError: (error) => app.log.warn({ err: error }, "scorch mark persist failed"), onEvicted: (count) => app.log.warn({ count }, "scorch marks evicted by cap") });
   const emailAlerts = createEmailAlertService({
     authBindingStore,
     profileStore,
@@ -906,6 +908,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       galaxyPlanetStore, galaxyEconomyStore, galaxySenateStore,
       galaxyDefenseCampaignStore, galaxyFleetStore, galaxyBattleLogStore, galaxyExplorationStore, galaxyDukeService,
       sovereignSiegeEngineStrikeStore: sovereignSiegeEngineStrike.store,
+      scorchMarkStore: scorchMarks.store,
       accountCosmetics,
       authBindingStore, emailAlertConfig: options.emailAlerts, invalidateProfileCache, ...(options.playerReportGithubIssues ? { playerReportGithubIssues: options.playerReportGithubIssues } : {}),
       disconnectDeletedPlayer: (playerId) => {
@@ -921,6 +924,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     })
   );
 
+  const fanOutToAllSockets = (payload: unknown): void => { for (const socket of playerSubscriptions.allSockets()) queueOrSendSessionPayload(socket, payload); };
   const queueOrSendSessionPayload = (socket: import("ws").WebSocket, payload: unknown): void => {
     const session = sessionsBySocket.get(socket);
     if (!session || session.initSent) {
@@ -1153,15 +1157,9 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       if (event.eventType === "PLAYER_MESSAGE" && event.messageType === "PLAYER_RESPAWNED") handlePlayerRespawned(event.playerId, event.payload, { ...(slackAlerter ? { alertPlayerRespawned: (id, reason) => slackAlerter.alertPlayerRespawned(id, reason) } : {}), nameOf: (id) => socialState.playerNameOf(id), sendEmpireFellAlert: emailAlerts.sendEmpireFellAlert, sendGameplayEmailAlert });
       // docs/replenishment-update-plan.md D1/D11: purely a server-to-server signal (runtime-manpower-full-alert.ts only fires it while the player is offline), so there's nothing for a live client to render -- return before the socket-relay logic below.
       if (event.eventType === "PLAYER_MESSAGE" && event.messageType === "MANPOWER_FULL_ALERT") { sendGameplayEmailAlert("manpower_full", event.playerId, () => emailAlerts.sendManpowerFullAlert({ recipientPlayerId: event.playerId })); return; }
+      if (scorchMarks.handleSimulationEvent(event, fanOutToAllSockets)) return; // before the relay: it also forgets scorches on a season rollover
       if (relaySimulationBroadcastEvent(event, { allSockets: () => playerSubscriptions.allSockets(), socketGroups: () => playerSubscriptions.socketGroups(), sendToSocket: queueOrSendSessionPayload, preSerializeBroadcast, recordGatewayEvent, countSeasonRolloverResyncSockets: (count) => gatewayMetrics.incrementSeasonRolloverResyncSocketsTotal(count) })) return;
-      if (event.playerId === "__broadcast__" && event.eventType === "PLAYER_MESSAGE" && event.messageType === "SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT") {
-        sovereignSiegeEngineStrike.handleBroadcastEvent(
-          event.payload,
-          (payload) => { for (const socket of playerSubscriptions.allSockets()) queueOrSendSessionPayload(socket, payload); },
-          (error) => recordGatewayEvent("error", "gateway_sovereign_siege_engine_strike_persist_failed", { error: error instanceof Error ? error.message : String(error) })
-        );
-        return;
-      }
+      if (sovereignSiegeEngineStrike.handleSimulationEvent(event, fanOutToAllSockets, (error) => recordGatewayEvent("error", "gateway_sovereign_siege_engine_strike_persist_failed", { error: error instanceof Error ? error.message : String(error) }))) return;
       const sockets = playerSubscriptions.socketsForPlayer(event.playerId);
       if (sockets.size === 0) {
         if (!event.commandId.startsWith("bootstrap:") && !event.commandId.startsWith(DIPLOMACY_SETTLEMENT_COMMAND_PREFIX)) {

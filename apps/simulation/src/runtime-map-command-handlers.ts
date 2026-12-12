@@ -24,6 +24,7 @@ import {
   parseSovereignSiegeEngineStrikePayload
 } from "./runtime-command-parsers.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
+import { emitScorchMarks } from "./scorch-marks/scorch-marks-broadcast.js";
 import type { EconomicStructureType } from "@border-empires/shared";
 import type { SimulationTileWireDelta } from "./runtime-types.js";
 
@@ -133,6 +134,7 @@ export function handleSkyDockBombardCommand(context: RuntimeMapCommandContext, c
   const broadcastMusterClears: SimulationTileWireDelta[] = [];
   const hitTileKeysByOwner = new Map<string, string[]>();
   const tileOutcomes: Array<{ dx: number; dy: number; outcome: "hit" | "miss" }> = [];
+  const scorchedTiles: Array<{ x: number; y: number }> = [];
   let targetableTiles = 0;
   let hitTiles = 0;
   let missedTiles = 0;
@@ -153,6 +155,7 @@ export function handleSkyDockBombardCommand(context: RuntimeMapCommandContext, c
       }
       hitTiles += 1;
       tileOutcomes.push({ dx, dy, outcome: "hit" });
+      scorchedTiles.push({ x: tile.x, y: tile.y });
       const victimHits = hitTileKeysByOwner.get(tile.ownerId);
       if (victimHits) victimHits.push(tileKey);
       else hitTileKeysByOwner.set(tile.ownerId, [tileKey]);
@@ -218,6 +221,8 @@ export function handleSkyDockBombardCommand(context: RuntimeMapCommandContext, c
     missedTiles,
     tiles: tileOutcomes
   });
+  // Every hit leaves burnt ground that every player sees for 24 h.
+  emitScorchMarks(context.emitPlayerMessage, command.commandId, now, "bombard", scorchedTiles);
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
 }
 
@@ -322,6 +327,7 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
       });
     }
   }
+  emitScorchMarks(context.emitPlayerMessage, command.commandId, now, "siege_engine", [{ x: target?.x ?? payload.toX, y: target?.y ?? payload.toY }]);
   context.setAbilityCooldownUntil(actor.id, "sovereign_siege_engine_strike", now + SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS);
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
 }

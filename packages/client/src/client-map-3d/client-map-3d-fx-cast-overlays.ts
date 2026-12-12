@@ -18,6 +18,8 @@ import { createUnsettleFxLayer } from "../client-map-3d-unsettle-fx/client-map-3
 import { createCameraShakeFx } from "../client-map-3d-camera-shake-fx/client-map-3d-camera-shake-fx.js";
 import type { createFxScriptLayer } from "../client-map-3d-fx-script-layer/client-map-3d-fx-script-layer.js";
 import { abilityFxScript } from "../client-fx-physics/ability-recipes/ability-fx-scripts.js";
+import { createScorchMarkLayer3D, type ScorchMarkPlacement } from "../client-map-3d-scorch-marks/client-map-3d-scorch-marks.js";
+import { liveScorchMarks } from "../client-scorch-marks/client-scorch-marks.js";
 import { createAegisLockFxLayer } from "../client-map-3d-aegis-lock-fx/client-map-3d-aegis-lock-fx.js";
 import { createRevealEmpireStatsFxLayer } from "../client-map-3d-reveal-empire-stats-fx/client-map-3d-reveal-empire-stats-fx.js";
 import { createBombardFxLayer } from "../client-map-3d-bombard-fx/client-map-3d-bombard-fx.js";
@@ -66,6 +68,9 @@ export type FxCastOverlayLayers = {
   /** "+N / −N manpower" over a captured muster flag (client-muster-capture/; 2D draws its own). */
   floatingText: FloatingTextLayer;
 };
+
+/** Burns further than this many tiles from the camera are not drawn. */
+const SCORCH_VIEW_RADIUS = 48;
 
 export type FxCastOverlayDeps = {
   readonly state: ClientState;
@@ -353,7 +358,17 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
     }
   };
 
+  // 24 h burnt ground (client-scorch-marks.ts): explored tiles within view distance, in the anchored root's local space.
+  const scorchMarks = createScorchMarkLayer3D(anchoredFx.group);
+  const placeScorchMark = (x: number, y: number): ScorchMarkPlacement | undefined => {
+    if (!state.tiles.has(deps.keyFor(x, y))) return undefined;
+    if (Math.abs(toroidDelta(sceneOrigin.camX, x, WORLD_WIDTH)) > SCORCH_VIEW_RADIUS || Math.abs(toroidDelta(sceneOrigin.camY, y, WORLD_HEIGHT)) > SCORCH_VIEW_RADIUS) return undefined;
+    const { sceneX, sceneZ } = fxXZ(x, y);
+    return { sceneX, sceneZ, surfaceY: aetherBridgeTileSurfaceY(x, y) + MARKER_RISE_ABOVE_HEIGHTFIELD };
+  };
+
   const syncQueuesBeforeAnchorFollow = (nowMs: number): void => {
+    scorchMarks.sync(liveScorchMarks(state, Date.now()), Date.now(), placeScorchMark);
     syncAetherLanceFxQueue();
     syncSurveySweepFxQueue();
     syncSurveySweepPings();

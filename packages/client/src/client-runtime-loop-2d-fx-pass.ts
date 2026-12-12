@@ -5,10 +5,12 @@ import { effectiveFogDisabled } from "./client-map-reveal/client-map-reveal.js";
 import { drawLandingGroundAndSupply2D } from "./client-dock-landing-ground/client-dock-landing-ground-2d.js";
 import { createBombardFx2D } from "./client-map-render-2d-bombard-fx/client-map-render-2d-bombard-fx.js";
 import { createFxScripts2D } from "./client-map-render-2d-fx-scripts/client-map-render-2d-fx-scripts.js";
+import { drawScorchMarks2D } from "./client-map-render-2d-scorch-marks/client-map-render-2d-scorch-marks.js";
+import { liveScorchMarks } from "./client-scorch-marks/client-scorch-marks.js";
 import { drainAbilityFxQueues2D } from "./client-map-render-2d-fx-scripts/fx-2d-queue-drains.js";
 
 // The 2D map's field and impact effects pass, drawn after routes and before
-// the minimap: Aether walls and bridges, a selected dock's landing ground and
+// the minimap: 24 h scorch marks, Aether walls and bridges, a selected dock's landing ground and
 // frontier supply lines, bombard impacts, and crystal ability / monument effects. Only called while the 2D canvas
 // renderer is active (client-runtime-loop.ts guards the call with
 // isTrue3DRendererActive()); the true-3D map draws its own versions of all
@@ -39,6 +41,16 @@ export const createFieldFxPass2D = (state: ClientState, deps: FieldFxPass2DDeps)
   const abilityFx = createFxScripts2D();
 
   return ({ size, halfW, halfH, nowMs, drawAetherWallEdge }) => {
+    // 24 h burnt ground (client-scorch-marks.ts), under every other field effect.
+    drawScorchMarks2D(liveScorchMarks(state, Date.now()), {
+      ctx: deps.ctx,
+      tileCenter: (x, y) => deps.worldToScreen(x, y, size, halfW, halfH),
+      size,
+      viewWidth: halfW * 2,
+      viewHeight: halfH * 2,
+      nowMs: Date.now(),
+      explored: (x, y) => state.tiles.has(deps.keyFor(x, y))
+    });
     const visibleAetherWalls = state.activeAetherWalls.filter((wall) => wall.endsAt > nowMs);
     for (const wall of visibleAetherWalls) {
       const segments = buildAetherWallSegments(wall.origin.x, wall.origin.y, wall.direction, wall.length, deps.wrapX, deps.wrapY);

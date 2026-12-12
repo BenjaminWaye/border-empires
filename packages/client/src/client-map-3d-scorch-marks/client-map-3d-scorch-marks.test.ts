@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { Group, InstancedMesh } from "three";
+import { SCORCH_MARK_LIFETIME_MS, type ScorchMark } from "@border-empires/shared";
+import { MAX_SCORCH_DECALS, createScorchMarkLayer3D } from "./client-map-3d-scorch-marks.js";
+
+const NOW = 5 * SCORCH_MARK_LIFETIME_MS;
+const mark = (x: number, y: number, occurredAt = NOW - 1000): ScorchMark => ({ x, y, occurredAt, source: "bombard" });
+const place = (x: number, y: number) => ({ sceneX: x, sceneZ: y, surfaceY: 0.2 });
+
+describe("3D scorch mark decals", () => {
+  it("lays one decal per live mark on its tile surface, skipping expired and unplaced ones", () => {
+    const parent = new Group();
+    const layer = createScorchMarkLayer3D(parent);
+    layer.sync([mark(1, 2), mark(3, 4, NOW - SCORCH_MARK_LIFETIME_MS - 1), mark(9, 9)], NOW, (x, y) => (x === 9 ? undefined : place(x, y)));
+    expect(layer.liveCount()).toBe(1);
+    const mesh = layer.group.children[0] as InstancedMesh;
+    const e = mesh.instanceMatrix.array;
+    expect([e[12], e[13]! > 0.2, e[14]]).toEqual([1, true, 2]);
+    expect((mesh.geometry.getAttribute("aFade").array as Float32Array)[0]).toBe(1);
+    expect((mesh.geometry.getAttribute("aHeat").array as Float32Array)[0]).toBeGreaterThan(0.9);
+    layer.dispose();
+    expect(parent.children).toHaveLength(0);
+  });
+
+  it("never exceeds its instance budget", () => {
+    const layer = createScorchMarkLayer3D(new Group());
+    const marks = Array.from({ length: MAX_SCORCH_DECALS + 50 }, (_, i) => mark(i, 0));
+    layer.sync(marks, NOW, place);
+    expect(layer.liveCount()).toBe(MAX_SCORCH_DECALS);
+    layer.sync([], NOW, place);
+    expect(layer.liveCount()).toBe(0);
+  });
+});
