@@ -398,9 +398,10 @@ export const withReconnectSnapshotClears = (tile: GatewayTileUpdate, viewerSideI
   for (const field of GATEWAY_OVERLAY_JSON_FIELDS) if (!(field in tile)) cleared[field] = "";
   const hasTownIdentity = "townJson" in tile || "townType" in tile || "townName" in tile || "townPopulationTier" in tile;
   if (!hasTownIdentity) cleared.townJson = "";
-  // The projection sends reachOwnerId whenever anyone's reach covers the tile,
-  // so its absence means nobody's does now (e.g. a restart's boot restore
-  // dropped a rival's dead reach without a live delta).
+  // Every INIT tile source (login projection, sparse/reveal deltas feeding the
+  // snapshot caches) carries reachOwnerId whenever reach covers the tile, so
+  // its absence on a non-stub tile means no reach (e.g. boot restore dropped
+  // a rival's dead reach without a live delta). See game-mechanics.md.
   if (!("reachOwnerId" in tile)) cleared.reachOwnerId = null;
   return cleared;
 };
