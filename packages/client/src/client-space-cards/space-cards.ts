@@ -7,6 +7,7 @@ import type { DukeActionOutcome, DukeApi } from "../client-duke-panel/client-duk
 import { errorMessage } from "../client-duke-panel/client-duke-format.js";
 import type { DukeStatus } from "../client-duke-panel/client-duke-types.js";
 import { spaceCardsHtml } from "./space-cards-html.js";
+import { trackScrollMore } from "../client-space-view/client-space-scroll-hint.js";
 import { decreeCards, nextStop, orderCards, type CardAction, type SpaceCard, type SpaceStop } from "./space-cards-model.js";
 
 export type SpaceCardsDeps = {
@@ -80,8 +81,19 @@ export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): Spac
     root.hidden = false;
     const at = now();
     hand = stop.mode === "galaxy" ? decreeCards(status, at) : orderCards(status, stop.seasonId, at);
+    // Redraws (the 30 s tick, each status poll) keep a swiped hand where the player left it, at the same stop.
+    const stopKey = stop.mode === "galaxy" ? "galaxy" : stop.seasonId;
+    const scrolled = stopKey === lastStopKey ? (root.querySelector<HTMLElement>(".sc-hand")?.scrollLeft ?? 0) : 0;
+    lastStopKey = stopKey;
     root.innerHTML = spaceCardsHtml(status, stop, hand, at, message, confirmingCancel);
+    // A phone's hand scrolls sideways: fade its right edge while cards are hidden there.
+    untrackHand();
+    const row = root.querySelector<HTMLElement>(".sc-hand");
+    if (row && scrolled > 0) row.scrollLeft = scrolled;
+    untrackHand = row ? trackScrollMore(row, "x") : () => undefined;
   };
+  let untrackHand: () => void = () => undefined;
+  let lastStopKey = "";
 
   const go = (next: SpaceStop): void => {
     stop = next;
@@ -182,6 +194,7 @@ export const mountSpaceCards = (screen: HTMLElement, deps: SpaceCardsDeps): Spac
     stop: () => stop,
     dispose: () => {
       clearInterval(ticker);
+      untrackHand();
       root.remove();
       screen.classList.remove("sv-cards-on");
     }
