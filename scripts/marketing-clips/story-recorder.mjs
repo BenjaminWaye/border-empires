@@ -14,6 +14,9 @@ import { frontFor, planFronts, shiftDate, storyBeats, storyTitle } from "./story
 
 const timeStamp = (ms) => new Date(ms).toISOString().slice(11, 19).replaceAll(":", "");
 
+/** A front frame's half-size in tiles: 540x960 CSS pixels at zoom 32 (32 pixels a tile) is about 17 by 30 tiles. */
+export const FRONT_FRAME_TILES = { halfWidth: 8, halfHeight: 15 };
+
 /** One frame at every front of the day, adding the busiest new places while there is room. */
 export const shootFronts = async (camera, options, dayDir, events, log) => {
   const now = Date.now();
@@ -27,7 +30,9 @@ export const shootFronts = async (camera, options, dayDir, events, log) => {
     }
     const file = join(dir, `${timeStamp(now)}.jpg`);
     await camera.shoot({ x: front.x, y: front.y, zoom: options.frontZoom, file });
-    appendFileSync(join(dir, "frames.jsonl"), `${JSON.stringify({ file, at: now, reveal: camera.reveal })}\n`);
+    // Which towns, buildings and resources are in frame, and whose: the builder plays a front where none changed hands or went up at double speed.
+    const valuables = await camera.valuables?.({ x: front.x, y: front.y, ...FRONT_FRAME_TILES });
+    appendFileSync(join(dir, "frames.jsonl"), `${JSON.stringify({ file, at: now, reveal: camera.reveal, ...(Array.isArray(valuables) ? { valuables } : {}) })}\n`);
   }
 };
 

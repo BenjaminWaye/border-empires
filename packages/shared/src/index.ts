@@ -43,6 +43,7 @@ export * from "./cosmetics/cosmetic-grant-instruction.js";
 export * from "./cosmetics/default-house-crest.js";
 export type { ClientMessage } from "./messages/messages.js";
 export * from "./aether-wall/aether-wall.js";
+export * from "./scorch-marks/scorch-marks.js";
 export { aetherWallEdgeKey, buildAetherWallSegments } from "./aether-wall/aether-wall.js";
 export type { AetherWallDirection } from "./aether-wall/aether-wall.js";
 export * from "./math/math.js";

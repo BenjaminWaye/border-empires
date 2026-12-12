@@ -1,5 +1,7 @@
 import { createOpenArtilleryOverlay } from "./client-siege-models/open-artillery-overlay.js";
 import { ARTILLERY_PARK_PITCH } from "./client-siege-models/open-artillery-models.js";
+import { siegeFireElapsedSec, siegeTowerFirePose, type SiegeFireSource, type SiegeTowerFirePose } from "./client-siege-fire-animation/siege-fire-curves.js";
+import { towerFireArtilleryPose, towerFireScale } from "./client-siege-fire-animation/siege-tower-fire-pose.js";
 import { createDistrictOverlay } from "./client-town-district/district-overlay.js";
 // Merged twin-pier artillery for the Siege Tower and a dedicated Dread reactor,
 // sharing native targeting and battle beams.
@@ -45,7 +47,7 @@ export type SiegeTowerOverlay = {
   readonly commit: () => void;
   /** Aims every tower at `battleTargetFor(its world tile)` and returns the
    * battle tiles towers are beaming this frame (see siegeTowerBattleTargetFor). */
-  readonly update: (nowMs: number, battleTargetFor?: (worldTileX: number, worldTileY: number) => SiegeTowerBattleTarget | undefined) => ReadonlyArray<SiegeTowerBattleTarget>;
+  readonly update: (nowMs: number, battleTargetFor?: (worldTileX: number, worldTileY: number) => SiegeTowerBattleTarget | undefined, fire?: SiegeFireSource) => ReadonlyArray<SiegeTowerBattleTarget>;
   /** Whether any real siege tower is currently on the map. Tower-caused
    * effects (the pop-up-marine "kill shot") are gated on update()'s returned
    * beamed battles instead, which are empty when no tower is on the map. */
@@ -208,6 +210,7 @@ export const createSiegeTowerOverlay = (
     readonly phase: number;
     readonly bases: Record<string, number>;
     yaw: number;
+    fire: SiegeTowerFirePose | undefined;
   };
 
   const instances: SiegeTowerInstance[] = [];
@@ -229,7 +232,7 @@ export const createSiegeTowerOverlay = (
       slot.count += 1;
     }
     position.set(target.x + ox, target.y + oy, target.z + oz);
-    scale.set(sx, sy, sz);
+    scale.set(sx, sy, sz).multiplyScalar(target.fire ? towerFireScale(key, target.fire) : 1);
     if (target.frozen && (key === "halo" || key === "coreHalo")) scale.setScalar(0);
     matrix.compose(position, quat, scale);
     slot.mesh.setMatrixAt(target.bases[key]! + rel, matrix);
@@ -246,6 +249,7 @@ export const createSiegeTowerOverlay = (
     }
     // Shared effect materials animate; hide combat effects on construction instances.
     if (target.frozen && ["beam", "beamCore", "sky"].includes(key)) matrixToWrite.scale(scale.setScalar(0));
+    else if (target.fire) matrixToWrite.scale(scale.set(towerFireScale(key, target.fire), 1, towerFireScale(key, target.fire)));
     slot.mesh.setMatrixAt(target.bases[key]! + rel, matrixToWrite);
     if (!isAppend) touched.add(slotKey);
   };
@@ -322,7 +326,7 @@ export const createSiegeTowerOverlay = (
       // vertical and swept around the shared axis at its own rate.
       const tSec = tMs / 1000;
       shape.rings.forEach((ring, i) => {
-        const spin = tSec * ring.spinSpeed + target.phase + ring.phaseOffset;
+        const spin = tSec * ring.spinSpeed + target.phase + ring.phaseOffset + Math.sign(ring.spinSpeed) * (target.fire?.ringSpin ?? 0);
         const cosT = Math.cos(ring.tilt);
         const sinT = Math.sin(ring.tilt);
         ringAxis.set(Math.cos(spin) * sinT, cosT, -Math.sin(spin) * sinT).normalize();
@@ -340,6 +344,7 @@ export const createSiegeTowerOverlay = (
       }
     } else {
       artillery.aim(target.artilleryIndex, yaw, pitch);
+      artillery.fire(target.artilleryIndex, target.fire && towerFireArtilleryPose(target.fire));
     }
 
     // Beam: a unit cylinder stretched from the emitter down to the impact point.
@@ -369,7 +374,7 @@ export const createSiegeTowerOverlay = (
     const artilleryIndex = variant === "SIEGE_TOWER" ? artillery.add(sceneX, surfaceY, sceneZ, 0, frozen) : -1;
     const hash = ((worldTileX * 92_821) ^ (worldTileY * 68_917)) >>> 0;
     const phase = ((hash % 1000) / 1000) * Math.PI * 2;
-    const target: SiegeTowerInstance = { x: sceneX, y: surfaceY, z: sceneZ, wx: worldTileX, wy: worldTileY, variant, artilleryIndex, frozen, shape: SHAPES[variant], phase, bases: {}, yaw: 0 };
+    const target: SiegeTowerInstance = { x: sceneX, y: surfaceY, z: sceneZ, wx: worldTileX, wy: worldTileY, variant, artilleryIndex, frozen, shape: SHAPES[variant], phase, bases: {}, yaw: 0, fire: undefined };
     writeStatic(target, true, 0);
     writeLens(target, true, 0, variant === "SIEGE_TOWER" ? ARTILLERY_PARK_PITCH.tower : Math.PI / 2, 0, 0);
     instances.push(target);
@@ -392,7 +397,7 @@ export const createSiegeTowerOverlay = (
 
   let beamOp = 0;
   const beamed: SiegeTowerBattleTarget[] = [];
-  const update: SiegeTowerOverlay["update"] = (nowMs, battleTargetFor) => {
+  const update: SiegeTowerOverlay["update"] = (nowMs, battleTargetFor, fire) => {
     beamed.length = 0;
     if (instances.length === 0) return beamed;
     const structureMode = rotationMode() === "structure";
@@ -420,6 +425,8 @@ export const createSiegeTowerOverlay = (
       beamStates.set(beamKeyOf(target), beam);
       if (battle) beam.lastBattle = battle;
       beam.scale = approach(beam.scale, battle ? 1 : 0, 0.05);
+      const elapsed = siegeFireElapsedSec(fire, target.wx, target.wy, nowMs);
+      target.fire = elapsed === undefined ? undefined : siegeTowerFirePose(target.variant, elapsed);
       const aimBattle = battle ?? (beam.scale > 0 ? beam.lastBattle : undefined);
       const aim = siegeTowerAim(target.wx, target.wy, target.shape.emitterY, target.yaw, aimBattle);
       const pitch = target.variant === "SIEGE_TOWER" && !aimBattle ? ARTILLERY_PARK_PITCH.tower : aim.pitch;

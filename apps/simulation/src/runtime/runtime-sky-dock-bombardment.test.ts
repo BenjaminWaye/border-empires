@@ -148,5 +148,15 @@ describe("simulation runtime", () => {
     const skyDockStructure = JSON.parse(skyDockStructureJson as string) as Record<string, unknown>;
     expect(typeof skyDockStructure["bombardCooldownUntil"]).toBe("number");
     expect(skyDockStructure["bombardCooldownUntil"] as number).toBeGreaterThan(1_000);
+
+    // Every hit tile is announced to every player as 24 h scorched ground.
+    const scorch = events.find((e) => e["eventType"] === "PLAYER_MESSAGE" && e["playerId"] === "__broadcast__" && e["messageType"] === "SCORCH_MARKS");
+    expect(scorch).toBeDefined();
+    const scorchPayload = JSON.parse(scorch!["payloadJson"] as string) as { burnId: string; marks: Array<Record<string, unknown>> };
+    expect(scorchPayload.burnId).toBe("bombard-1:scorch");
+    expect(scorchPayload.marks).toEqual(expect.arrayContaining([
+      { x: 2, y: 20, occurredAt: 1_000, source: "bombard" },
+      { x: 2, y: 21, occurredAt: 1_000, source: "bombard" }
+    ]));
   });
 });

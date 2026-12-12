@@ -34,8 +34,11 @@ import { CHARTER_DIAGONAL_ROAD_ENTRY } from "./client-changelog-charter-diagonal
 import { CHARTER_ROAD_PRICING_ENTRY } from "./client-changelog-charter-road-pricing.js";
 import { RECONNECT_STALE_REACH_ENTRY } from "./client-changelog-reconnect-stale-reach.js";
 import { SECTOR_STANDINGS_NAMES_ENTRY } from "./client-changelog-sector-standings-names.js";
+import { PHOTO_MODE_VALUABLES_ENTRY } from "./client-changelog-photo-mode-valuables.js";
+import { GOLDEN_B_ICON_ENTRY } from "./client-changelog-golden-b-icon.js";
 import { REFINERY_SHEET_CLOSE_ENTRY } from "./client-changelog-refinery-sheet-close.js";
 import { GARRISON_OWN_REACH_ENTRY } from "./client-changelog-garrison-own-reach.js";
+import { ABILITY_PHYSICS_FX_ENTRY, BOMBARD_PHYSICS_ENTRY } from "./client-changelog-bombard-physics.js";
 import { MANPOWER_BATCH_NOTIFICATION_ENTRY, NOTIFICATIONS_SETTINGS_RENAME_ENTRY } from "./client-changelog-manpower-batch-notification.js";
 import { SPACE_STANDINGS_ENTRY } from "./client-changelog-space-standings.js";
 
@@ -72,6 +75,8 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...RECONNECT_STALE_REACH_ENTRY, createdAt: 1797028169591 },
   { ...CHARTER_ROAD_PRICING_ENTRY, createdAt: 1797028889705 },
   { ...SECTOR_STANDINGS_NAMES_ENTRY, createdAt: 1797058033571 },
+  { ...PHOTO_MODE_VALUABLES_ENTRY, createdAt: 1797060865451 },
+  { ...GOLDEN_B_ICON_ENTRY, createdAt: 1797065372794 },
   { ...APP_UPDATE_ALERT_ENTRY, createdAt: 1797067544663 },
   { ...MANPOWER_BATCH_NOTIFICATION_ENTRY, createdAt: 1797089098853 },
   { ...NOTIFICATIONS_SETTINGS_RENAME_ENTRY, createdAt: 1797100782608 },
@@ -80,5 +85,7 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...GARRISON_OWN_REACH_ENTRY, createdAt: 1797077431709 },
   { ...CHRONICLE_VIEWER_ENTRY, createdAt: 1797078098884 },
   { ...AI_SIEGE_SPACING_ENTRY, createdAt: 1797083031365 },
-  { ...SPACE_STANDINGS_ENTRY, createdAt: 1797089721858 }
+  { ...SPACE_STANDINGS_ENTRY, createdAt: 1797089721858 },
+  { ...BOMBARD_PHYSICS_ENTRY, createdAt: 1797090077493 },
+  { ...ABILITY_PHYSICS_FX_ENTRY, createdAt: 1797095417204 }
 ];
