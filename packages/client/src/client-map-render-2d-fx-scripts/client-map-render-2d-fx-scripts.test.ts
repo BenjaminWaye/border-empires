@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFxScripts2D } from "./client-map-render-2d-fx-scripts.js";
-import { drainAbilityFxQueues2D, FX_QUEUES_2D, type FxQueueState2D } from "./fx-2d-queue-drains.js";
+import { drainAbilityFxQueues2D, drainSiegeFireFxQueue2D, FX_QUEUES_2D, type FxQueueState2D } from "./fx-2d-queue-drains.js";
+import { createFxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
 import { fxArcaneBurst } from "../client-fx-physics/ability-recipes/fx-arcane-burst.js";
 
 const recordingContext = (): { calls: string[]; ctx: CanvasRenderingContext2D } => {
@@ -30,6 +31,23 @@ describe("2D fx scripts", () => {
     drainAbilityFxQueues2D(queues, (wx, wy) => spawned.push(`${wx},${wy}`));
     expect(spawned.length).toBe(Object.keys(FX_QUEUES_2D).length);
     for (const key of Object.keys(FX_QUEUES_2D) as Array<keyof FxQueueState2D>) expect(queues[key].length).toBe(0);
+  });
+
+  it("plays siege fire at the battle tile with the shot leaving from the firing structure", () => {
+    // Regression: the 2D map played one generic purple impact at the target, ignoring the firing structure and its tier.
+    const queue = [{ x: 1, y: 5, fromX: 398, fromY: 7, tier: "SIEGE_TOWER" as const }, { x: 3, y: 3 }];
+    const played: Array<{ wx: number; wy: number; firstX: number; firstZ: number }> = [];
+    drainSiegeFireFxQueue2D(queue, { width: 400, height: 300 }, (wx, wy, script) => {
+      const sim = createFxParticleSim(5000);
+      script(sim, () => 0.5, { scale: 1 });
+      const first = sim.particles().reduce((a, b) => (b.delay < a.delay ? b : a));
+      played.push({ wx, wy, firstX: first.x, firstZ: first.z });
+    });
+    expect(queue.length).toBe(0);
+    expect(played.length).toBe(2);
+    expect(played[0]).toMatchObject({ wx: 1, wy: 5 });
+    // The structure is 3 tiles west across the wrap seam and 2 south: the muzzle blast starts there, not at the target.
+    expect(Math.hypot(played[0]!.firstX + 3, played[0]!.firstZ - 2)).toBeLessThan(1);
   });
 
   it("draws particles and ground marks, then expires", () => {

@@ -1,6 +1,6 @@
 import { createFxParticleSim, isVisible, type FxParticleSim } from "../client-fx-physics/fx-particle-sim.js";
 import { drawFxParticle2D, fxRgba as rgba } from "../client-map-render-2d-fx-scripts/fx-particle-canvas.js";
-import { BOMBARD_SCRIPT_MAX_SEC, DEFAULT_BOMBARD_PALETTE, hexToRgb, scriptBombardTile, type BombardPalette, type FxRandom } from "../client-fx-physics/fx-bombard-recipes.js";
+import { BOMBARD_SCRIPT_MAX_SEC, DEFAULT_BOMBARD_PALETTE, scriptBombardTile, type BombardPalette, type FxRandom } from "../client-fx-physics/fx-bombard-recipes.js";
 
 // 2D canvas twin of client-map-3d-bombard-fx.ts. The same particle physics and
 // impact choreography (client-fx-physics/) drive both renderers; here each
@@ -17,13 +17,12 @@ const RING_MS = 600;
 const FLASH_MS = 180;
 const SCORCH_HOLD_MS = 1200;
 
-const SIEGE_PALETTE: BombardPalette = { hot: hexToRgb("#7a3bff"), flash: hexToRgb("#c79bff") };
-
 export type BombardTileOutcome2D = { readonly dx: number; readonly dy: number; readonly outcome: "hit" | "miss" };
 
+// Siege-structure firing (siegeBombardFxQueue) is not drained here: it plays
+// through the fx scripts player (client-map-render-2d-fx-scripts/fx-2d-queue-drains.ts).
 export type BombardFxQueues2D = {
   bombardFxQueue: Array<{ x: number; y: number; tiles: BombardTileOutcome2D[] }>;
-  siegeBombardFxQueue: Array<{ x: number; y: number }>;
 };
 
 export type BombardFx2DFrame = {
@@ -117,7 +116,6 @@ export const createBombardFx2D = (options: BombardFx2DOptions = {}): BombardFx2D
 
   const drain = (queues: BombardFxQueues2D, nowMs: number): void => {
     for (const cast of queues.bombardFxQueue.splice(0)) addStrike(cast.x, cast.y, cast.tiles, DEFAULT_BOMBARD_PALETTE, nowMs);
-    for (const cast of queues.siegeBombardFxQueue.splice(0)) addStrike(cast.x, cast.y, [{ dx: 0, dy: 0, outcome: "hit" }], SIEGE_PALETTE, nowMs);
   };
 
   const draw = (frame: BombardFx2DFrame): void => {

@@ -24,21 +24,19 @@ const recordingContext = (): Recorded => {
 };
 
 const queues = (): BombardFxQueues2D => ({
-  bombardFxQueue: [{ x: 5, y: 6, tiles: [{ dx: 0, dy: 0, outcome: "hit" }, { dx: 1, dy: 0, outcome: "miss" }] }],
-  siegeBombardFxQueue: [{ x: 9, y: 9 }]
+  bombardFxQueue: [{ x: 5, y: 6, tiles: [{ dx: 0, dy: 0, outcome: "hit" }, { dx: 1, dy: 0, outcome: "miss" }] }, { x: 9, y: 9, tiles: [{ dx: 0, dy: 0, outcome: "hit" }] }]
 });
 
 const frame = (ctx: CanvasRenderingContext2D, nowMs: number) => ({ ctx, tileCenter: (x: number, y: number) => ({ sx: x * 32, sy: y * 32 }), size: 32, nowMs });
 
 describe("2D bombard FX", () => {
-  it("drains both the bombard and siege bombardment queues", () => {
+  it("drains the bombard queue", () => {
     // Regression: the 2D renderer never drained these queues, so 2D players saw
     // no bombard effect at all and the queues grew for the whole session.
     const fx = createBombardFx2D({ random: () => 0.5, reducedMotion: () => false });
     const q = queues();
     fx.drain(q, 0);
     expect(q.bombardFxQueue.length).toBe(0);
-    expect(q.siegeBombardFxQueue.length).toBe(0);
     expect(fx.liveCount()).toBe(2);
   });
 
@@ -62,7 +60,7 @@ describe("2D bombard FX", () => {
 
   it("caps simultaneous strikes", () => {
     const fx = createBombardFx2D({ random: () => 0.5, reducedMotion: () => false });
-    const q: BombardFxQueues2D = { bombardFxQueue: [], siegeBombardFxQueue: Array.from({ length: 40 }, (_, i) => ({ x: i, y: 0 })) };
+    const q: BombardFxQueues2D = { bombardFxQueue: Array.from({ length: 40 }, (_, i) => ({ x: i, y: 0, tiles: [{ dx: 0, dy: 0, outcome: "hit" as const }] })) };
     fx.drain(q, 0);
     expect(fx.liveCount()).toBeLessThanOrEqual(12);
   });

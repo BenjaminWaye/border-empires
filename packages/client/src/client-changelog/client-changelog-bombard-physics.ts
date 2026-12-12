@@ -16,11 +16,12 @@ export const BOMBARD_PHYSICS_ENTRY: Omit<ClientChangelogEntry, "createdAt"> = {
 
 export const ABILITY_PHYSICS_FX_ENTRY: Omit<ClientChangelogEntry, "createdAt"> = {
   introducedIn: "2026.12.12",
-  title: "Crystal abilities and monuments get physical effects, and strikes scorch the ground",
+  title: "Crystal abilities, monuments and siege towers get physical effects, and strikes scorch the ground",
   why: "Crystal abilities and monument powers were flat flashes and rings; they should feel like something big just happened.",
   changes: [
     "Aether Lance, Siphon, Retort Recast, Aegis Lock, Survey Sweep, Reveal Empire and Reveal Empire Stats each have their own effect, with shards, sparks and dust that fly, bounce and settle",
     "The Sovereign Siege Engine strike, Imperial Exchange levy, Astral Dock launch and Unsettle are much bigger too",
+    "Siege Batteries, Siege Towers and Dread Towers now visibly fire: a muzzle blast, a shell arcing to the target and a purple impact that throws debris. A Tower fires a three-shell volley, and a Dread Tower charges up before its much bigger blast",
     "Sky Dock bombardment hits and Siege Engine strikes now leave scorch marks every player can see for 24 hours; fresh burns glow with embers, and they fade out over the last few hours",
     "All of these now show on the 2D map as well as the 3D map"
   ]

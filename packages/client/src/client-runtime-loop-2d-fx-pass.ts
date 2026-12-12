@@ -7,7 +7,7 @@ import { createBombardFx2D } from "./client-map-render-2d-bombard-fx/client-map-
 import { createFxScripts2D } from "./client-map-render-2d-fx-scripts/client-map-render-2d-fx-scripts.js";
 import { drawScorchMarks2D } from "./client-map-render-2d-scorch-marks/client-map-render-2d-scorch-marks.js";
 import { liveScorchMarks } from "./client-scorch-marks/client-scorch-marks.js";
-import { drainAbilityFxQueues2D } from "./client-map-render-2d-fx-scripts/fx-2d-queue-drains.js";
+import { drainAbilityFxQueues2D, drainSiegeFireFxQueue2D } from "./client-map-render-2d-fx-scripts/fx-2d-queue-drains.js";
 
 // The 2D map's field and impact effects pass, drawn after routes and before
 // the minimap: 24 h scorch marks, Aether walls and bridges, a selected dock's landing ground and
@@ -86,6 +86,8 @@ export const createFieldFxPass2D = (state: ClientState, deps: FieldFxPass2DDeps)
     bombardFx.draw({ ctx: deps.ctx, tileCenter, size, nowMs: fxNow });
     // Crystal abilities and monument effects (client-fx-physics/ability-recipes/).
     drainAbilityFxQueues2D(state, (wx, wy, script) => abilityFx.play(wx, wy, script, fxNow));
+    // Siege Battery / Tower / Dread Tower firing on a battle (client-fx-physics/siege-fire-recipes/).
+    drainSiegeFireFxQueue2D(state.siegeBombardFxQueue, { width: WORLD_WIDTH, height: WORLD_HEIGHT }, (wx, wy, script) => abilityFx.play(wx, wy, script, fxNow));
     abilityFx.draw({ ctx: deps.ctx, tileCenter, size, nowMs: fxNow });
   };
 };

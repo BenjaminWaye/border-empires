@@ -37,8 +37,8 @@ export type AnchoredFxLayers = {
   readonly revealEmpireFx: ReturnType<typeof createRevealEmpireFxLayer>;
   readonly revealEmpireStatsFx: ReturnType<typeof createRevealEmpireStatsFxLayer>;
   readonly bombardFx: ReturnType<typeof createBombardFxLayer>;
-  /** Umbrite-purple, cosmetic siege-structure bombardment (client-siege-bombardment.ts). */
-  readonly siegeBombardFx: ReturnType<typeof createBombardFxLayer>;
+  /** Umbrite-purple, cosmetic siege-structure firing: muzzle blast, shell arc and impact (client-siege-bombardment.ts, client-fx-physics/siege-fire-recipes/). */
+  readonly siegeBombardFx: ReturnType<typeof createFxScriptLayer>;
   readonly sovereignSiegeEngineStrikeFx: ReturnType<typeof createMonumentPulseFxLayer>;
   readonly imperialExchangeLevyFx: ReturnType<typeof createMonumentPulseFxLayer>;
   readonly astralDockLaunchFx: ReturnType<typeof createRevealEmpireFxLayer>;
@@ -76,7 +76,7 @@ export const createAnchoredFxLayers = (scene: Object3D, buildingEnvironmentTextu
     revealEmpireFx: anchored(createRevealEmpireFxLayer(root.group)),
     revealEmpireStatsFx: anchored(createRevealEmpireStatsFxLayer(root.group)),
     bombardFx: anchored(createBombardFxLayer(root.group)),
-    siegeBombardFx: anchored(createBombardFxLayer(root.group, { ring: "#7a3bff", flash: "#c79bff" })),
+    siegeBombardFx: anchored(createFxScriptLayer(root.group, "siege-fire-fx")),
     sovereignSiegeEngineStrikeFx: anchored(createMonumentPulseFxLayer(root.group, "#ff5533", "sovereign-siege-engine-strike-fx")),
     imperialExchangeLevyFx: anchored(createMonumentPulseFxLayer(root.group, "#ffd166", "imperial-exchange-levy-fx")),
     astralDockLaunchFx: anchored(createRevealEmpireFxLayer(root.group)),

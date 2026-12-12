@@ -20,6 +20,7 @@ import type { createFxScriptLayer } from "../client-map-3d-fx-script-layer/clien
 import { abilityFxScript } from "../client-fx-physics/ability-recipes/ability-fx-scripts.js";
 import { createScorchMarkLayer3D, type ScorchMarkPlacement } from "../client-map-3d-scorch-marks/client-map-3d-scorch-marks.js";
 import { liveScorchMarks } from "../client-scorch-marks/client-scorch-marks.js";
+import { siegeFireFxScript, siegeFireSourceFor } from "../client-fx-physics/siege-fire-recipes/fx-siege-fire.js";
 import { createAegisLockFxLayer } from "../client-map-3d-aegis-lock-fx/client-map-3d-aegis-lock-fx.js";
 import { createRevealEmpireStatsFxLayer } from "../client-map-3d-reveal-empire-stats-fx/client-map-3d-reveal-empire-stats-fx.js";
 import { createBombardFxLayer } from "../client-map-3d-bombard-fx/client-map-3d-bombard-fx.js";
@@ -51,7 +52,7 @@ export type FxCastOverlayLayers = {
   revealEmpireFx: ReturnType<typeof createRevealEmpireFxLayer>;
   revealEmpireStatsFx: ReturnType<typeof createRevealEmpireStatsFxLayer>;
   bombardFx: ReturnType<typeof createBombardFxLayer>;
-  siegeBombardFx: ReturnType<typeof createBombardFxLayer>;
+  siegeBombardFx: ReturnType<typeof createFxScriptLayer>;
   abilityFx: ReturnType<typeof createFxScriptLayer>;
   sovereignSiegeEngineStrikeFx: ReturnType<typeof createMonumentPulseFxLayer>;
   sovereignSiegeEngineShakeFx: ReturnType<typeof createCameraShakeFx>;
@@ -214,7 +215,12 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
     while (state.siegeBombardFxQueue.length > 0) {
       const cast = state.siegeBombardFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
-      layers.siegeBombardFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, [{ dx: 0, dy: 0, outcome: "hit" }]);
+      const surfaceY = aetherBridgeTileSurfaceY(cast.x, cast.y);
+      // Scripts are centred on the battle tile; the firing structure is the shortest wrapped tile offset away (1 tile = 1 scene unit).
+      const source = siegeFireSourceFor(cast, WORLD_WIDTH, WORLD_HEIGHT);
+      const sourceRise = cast.fromX === undefined || cast.fromY === undefined ? 0 : aetherBridgeTileSurfaceY(cast.fromX, cast.fromY) - surfaceY;
+      const script = siegeFireFxScript(cast.tier ?? "SIEGE_BATTERY", { source, sourceRise, view: "3d" });
+      layers.siegeBombardFx.spawn(sceneX, sceneZ, surfaceY + MARKER_RISE_ABOVE_HEIGHTFIELD, script);
     }
   };
 

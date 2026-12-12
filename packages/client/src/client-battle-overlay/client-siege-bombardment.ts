@@ -5,7 +5,7 @@ import { nearestSiegeBatteryTileForBattle, type FortificationOverlayDeps } from 
 // How long a battery's cosmetic aim override sticks before it falls back to
 // its normal nearest-rival-tile idle facing (client-fortification-overlays.ts).
 // Long enough to read as "aim, then fire" alongside the purple bombard FX
-// (client-map-3d-bombard-fx.ts), short enough that a battery isn't stuck
+// (client-fx-physics/siege-fire-recipes/), short enough that a battery isn't stuck
 // aiming at a long-finished battle.
 export const SIEGE_AIM_DURATION_MS = 1800;
 
@@ -47,5 +47,8 @@ export const triggerSiegeBombardmentForNewBattle = (
     targetY: battle.targetY,
     expiresAt: nowMs + SIEGE_AIM_DURATION_MS
   });
-  state.siegeBombardFxQueue.push({ x: battle.targetX, y: battle.targetY, queuedAt: Date.now() });
+  // The firing structure's tile and tier let the renderers stage the shot from
+  // the structure itself (muzzle blast, shell arc) and escalate by tier.
+  const tier = fortDeps.tiles.get(fortDeps.keyFor(battery.x, battery.y))?.siegeBattery?.variant ?? "SIEGE_BATTERY";
+  state.siegeBombardFxQueue.push({ x: battle.targetX, y: battle.targetY, queuedAt: Date.now(), fromX: battery.x, fromY: battery.y, tier });
 };
