@@ -124,6 +124,8 @@ export const mountSpaceView = (deps: SpaceViewDeps): void => {
     // screen-swap pattern given none already existed for full-screen swaps.
     hud.style.visibility = visible ? "hidden" : "";
     hud.style.pointerEvents = visible ? "none" : "";
+    // The scout drone's pill and report live on <body>, outside #hud: hide them at once (client-scout-drone-hud.css).
+    document.body.classList.toggle("space-view-on", visible);
     updateLauncherForScreen(visible);
     if (visible) scene?.resize();
   };
