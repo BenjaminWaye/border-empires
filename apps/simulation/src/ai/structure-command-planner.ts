@@ -73,7 +73,7 @@ export type StructurePlannerTile = LandmarkTile & {
   } | null | undefined;
   fort?: { ownerId?: string | undefined; status?: string | undefined } | null | undefined;
   observatory?: { ownerId?: string | undefined; status?: string | undefined } | null | undefined;
-  siegeBattery?: { ownerId?: string | undefined; status?: string | undefined } | null | undefined;
+  siegeBattery?: { ownerId?: string | undefined; status?: string | undefined; variant?: string | undefined } | null | undefined;
   economicStructure?: {
     ownerId?: string | undefined; type?: EconomicStructureType | undefined; status?: string | undefined; inactiveReason?: string | undefined;
     refineryField?: { x: number; y: number; assignedAt: number } | undefined;
@@ -470,7 +470,7 @@ export const chooseBestSiegeBatteryBuild = (
   if (!canAffordGold(player, siegeTier.gold)) return undefined;
   if (!canAffordManpower(player, siegeTier.variant, siegeTier.manpower)) return undefined;
 
-  // Auras don't stack (max wins): only score hostile ground no own battery covers yet.
+  // Auras don't stack (max wins): only score hostile ground no own engine of this tier or better covers yet.
   const auras = ownSiegeAuraPositions(player.id, ownedTiles);
   let best: { tile: StructurePlannerTile; score: number } | undefined;
   for (const tile of candidateTiles) {
@@ -483,7 +483,7 @@ export const chooseBestSiegeBatteryBuild = (
     forEachFrontierNeighbor(tile.x, tile.y, (nx, ny) => {
       const neighbor = tilesByKey.get(`${nx},${ny}`);
       if (!neighbor || neighbor.terrain !== "LAND" || !neighbor.ownerId || neighbor.ownerId === player.id) return;
-      if (siegeAuraCovers(auras, nx, ny)) return;
+      if (siegeAuraCovers(auras, nx, ny, siegeTier.attackMult)) return;
       hostileAdjacency += 1;
       if (neighbor.town) townPressure += 1;
       if (neighbor.dockId || neighbor.resource || neighbor.economicStructure) economicPressure += 1;

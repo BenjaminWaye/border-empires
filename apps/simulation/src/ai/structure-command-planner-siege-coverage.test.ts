@@ -14,13 +14,13 @@ const PLAYER: StructurePlannerPlayer = {
   strategicResources: { UMBRITE: 45 }
 };
 
-const own = (x: number, y: number, siegeStatus?: string): StructurePlannerTile => ({
+const own = (x: number, y: number, siegeStatus?: string, variant?: string, siegeOwner = "ai-1"): StructurePlannerTile => ({
   x,
   y,
   terrain: "LAND",
   ownerId: "ai-1",
   ownershipState: "SETTLED",
-  ...(siegeStatus ? { siegeBattery: { ownerId: "ai-1", status: siegeStatus } } : {})
+  ...(siegeStatus ? { siegeBattery: { ownerId: siegeOwner, status: siegeStatus, ...(variant ? { variant } : {}) } } : {})
 });
 
 // An enemy row at y=1 with a town on every tile, so any own tile at y=0 scores
@@ -59,5 +59,30 @@ describe("chooseBestSiegeBatteryBuild aura coverage", () => {
     const candidate = own(1, 0);
     const owned = [existing, candidate];
     expect(chooseBestSiegeBatteryBuild(PLAYER, owned, world(owned), [candidate])).toBe(candidate);
+  });
+
+  it("ignores a siege engine owned by someone else", () => {
+    const existing = own(0, 0, "active", undefined, "other-player");
+    const candidate = own(1, 0);
+    const owned = [existing, candidate];
+    expect(chooseBestSiegeBatteryBuild(PLAYER, owned, world(owned), [candidate])).toBe(candidate);
+  });
+
+  // Review of #3284: an old base battery must not block a stronger tier nearby,
+  // since a Siege Tower's 1.8x beats the battery's 1.6x on the same ground.
+  it("still builds a stronger tier next to an older, weaker battery", () => {
+    const existing = own(0, 0, "active", "SIEGE_BATTERY");
+    const candidate = own(1, 0);
+    const owned = [existing, candidate];
+    const towerPlayer = { ...PLAYER, techIds: ["leatherworking", "siegecraft"], strategicResources: { UMBRITE: 90 } };
+    expect(chooseBestSiegeBatteryBuild(towerPlayer, owned, world(owned), [candidate])).toBe(candidate);
+  });
+
+  it("does not add a tower next to an own tower of the same tier", () => {
+    const existing = own(0, 0, "active", "SIEGE_TOWER");
+    const candidate = own(1, 0);
+    const owned = [existing, candidate];
+    const towerPlayer = { ...PLAYER, techIds: ["leatherworking", "siegecraft"], strategicResources: { UMBRITE: 90 } };
+    expect(chooseBestSiegeBatteryBuild(towerPlayer, owned, world(owned), [candidate])).toBeUndefined();
   });
 });

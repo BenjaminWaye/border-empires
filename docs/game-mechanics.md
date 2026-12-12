@@ -344,7 +344,8 @@ All actions are defined in `AI_EMPIRE_ACTIONS` at `apps/simulation/src/ai/automa
 - Economy: `settle_owned_frontier_tile`, `build_economic_structure`
 - Defend: `build_fort_on_exposed_tile`
 - Recovery: `wait_and_recover`
-- **Siege battery sites**: siege auras don't stack (the best one in range counts, `targetOutpostMult`), so `chooseBestSiegeBatteryBuild` scores a site only by hostile neighbours that no own active or under-construction siege engine already covers (`apps/simulation/src/ai/build/siege-aura-coverage.ts`); a border already inside an own aura gets no second battery.
+
+**Siege battery sites** (structure planner, not an action): siege auras don't stack (the best one in range counts, `targetOutpostMult`), so `chooseBestSiegeBatteryBuild` scores a site only by its hostile neighbours that no own active or under-construction siege engine of the tier being built or better already covers (`apps/simulation/src/ai/build/siege-aura-coverage.ts`; planner tile views carry the siege `variant` for this). A new engine can still sit a few tiles from an existing one and overlap part of its aura, since scoring looks only at the site's neighbours.
 
 ## 11. Strategic snapshot (the meta layer that already exists)
 
