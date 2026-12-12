@@ -42,19 +42,22 @@ const findEnclosingGuardCloseLine = (lines: string[], targetLineIndex: number): 
 };
 
 describe("2D aether wall/bridge renderer-parity gate regression guard", () => {
+  // The wall/bridge draws moved into the 2D field-fx pass (client-runtime-loop-2d-fx-pass.ts);
+  // the guard now applies to the one call site that runs that pass.
   it("keeps the aether wall edge and aether bridge lane draws inside an isTrue3DRendererActive() guard block", () => {
-    const source = clientSource("./client-runtime-loop.ts");
-    const lines = source.split("\n");
+    const loopLines = clientSource("./client-runtime-loop.ts").split("\n");
+    const passSource = clientSource("./client-runtime-loop-2d-fx-pass.ts");
+    expect(passSource).toContain("state.activeAetherWalls.filter");
+    expect(passSource).toContain("state.activeAetherBridges.filter");
+    expect(loopSourceHasNoDirectAetherDraws(loopLines)).toBe(true);
 
-    const wallLoopLine = lines.findIndex((line) => line.includes("state.activeAetherWalls.filter"));
-    const bridgeLoopLine = lines.findIndex((line) => line.includes("state.activeAetherBridges.filter"));
-    expect(wallLoopLine).toBeGreaterThan(-1);
-    expect(bridgeLoopLine).toBeGreaterThan(-1);
-
-    const wallGuardCloseLine = findEnclosingGuardCloseLine(lines, wallLoopLine);
-    const bridgeGuardCloseLine = findEnclosingGuardCloseLine(lines, bridgeLoopLine);
-
-    expect(wallGuardCloseLine).toBeGreaterThan(wallLoopLine);
-    expect(bridgeGuardCloseLine).toBeGreaterThan(bridgeLoopLine);
+    const callLines = loopLines.map((line, index) => ({ line, index })).filter(({ line }) => /\bdrawFieldFx2D\(\{/.test(line));
+    expect(callLines.length).toBe(1);
+    const { line, index } = callLines[0]!;
+    const guardedInline = line.includes("if (!isTrue3DRendererActive()) drawFieldFx2D(");
+    expect(guardedInline || findEnclosingGuardCloseLine(loopLines, index) > index).toBe(true);
   });
 });
+
+const loopSourceHasNoDirectAetherDraws = (lines: string[]): boolean =>
+  !lines.some((line) => line.includes("state.activeAetherWalls.filter") || line.includes("state.activeAetherBridges.filter"));

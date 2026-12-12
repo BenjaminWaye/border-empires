@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { triggerSiegeBombardmentForNewBattle, SIEGE_AIM_DURATION_MS } from "./client-siege-bombardment.js";
 import type { Tile } from "../client-types.js";
+import type { SiegeBombardFxCast } from "../client-state/client-state-siege-bombardment-defaults.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
 const wrap = (value: number): number => value;
@@ -27,6 +28,19 @@ describe("triggerSiegeBombardmentForNewBattle", () => {
     expect(state.siegeAimOverrides.get(keyFor(5, 5))).toEqual({ targetX: 5, targetY: 4, expiresAt: 1000 + SIEGE_AIM_DURATION_MS });
     expect(state.siegeBombardFxQueue).toHaveLength(1);
     expect(state.siegeBombardFxQueue[0]).toMatchObject({ x: 5, y: 4 });
+  });
+
+  it("queues the firing structure's tile and tier so renderers can stage the shot from it", () => {
+    const tower = { ...siegeBatteryTile(7, 6, "attacker"), siegeBattery: { ownerId: "attacker", status: "active" as const, variant: "DREAD_TOWER" as const } };
+    const battery = siegeBatteryTile(2, 4, "attacker");
+    const state = { siegeAimOverrides: new Map<string, { targetX: number; targetY: number; expiresAt: number }>(), siegeBombardFxQueue: [] as SiegeBombardFxCast[] };
+
+    triggerSiegeBombardmentForNewBattle(state, { tiles: new Map<string, Tile>([[keyFor(7, 6), tower]]), keyFor, wrapX: wrap, wrapY: wrap }, battle, 1000);
+    triggerSiegeBombardmentForNewBattle(state, { tiles: new Map<string, Tile>([[keyFor(2, 4), battery]]), keyFor, wrapX: wrap, wrapY: wrap }, battle, 1000);
+
+    expect(state.siegeBombardFxQueue[0]).toMatchObject({ x: 5, y: 4, fromX: 7, fromY: 6, tier: "DREAD_TOWER" });
+    // A battery without an explicit variant is the base tier.
+    expect(state.siegeBombardFxQueue[1]).toMatchObject({ x: 5, y: 4, fromX: 2, fromY: 4, tier: "SIEGE_BATTERY" });
   });
 
   it("no-ops when no attacker-owned siege structure is in range", () => {

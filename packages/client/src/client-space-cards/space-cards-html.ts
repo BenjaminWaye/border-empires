@@ -6,6 +6,7 @@ import { formatDuration } from "../client-duke-panel/client-duke-format.js";
 import type { DukeStatus } from "../client-duke-panel/client-duke-types.js";
 import { isSpend, nextStop, type CardIcon, type SpaceCard, type SpaceStop } from "./space-cards-model.js";
 import { smokeReason } from "../client-space-view/client-space-view-markers.js";
+import { standingsHtml } from "./space-cards-standings.js";
 
 const ICON_PATHS: Record<CardIcon, string> = {
   crown: "M4 17l2-9 6 5 6-5 2 9z",
@@ -39,22 +40,23 @@ const cardHtml = (c: SpaceCard): string => {
   </article>`;
 };
 
-const raceHtml = (status: DukeStatus): string => {
+// Pressing the race bar opens the standings: who leads, and everyone else.
+const raceHtml = (status: DukeStatus, standingsOpen: boolean): string => {
   const rivals = status.politics?.rivals ?? [];
   const leader = Math.max(status.meters.domainWeight, ...rivals.map((r) => r.weight));
   const mine = leader > 0 ? Math.round((status.meters.domainWeight / leader) * 100) : 100;
   // Named, so "+2 Domain" on a card has something to point at (UI review 2026-12-11).
   const leaderText = status.meters.rank === 1 ? "You lead" : `Leader ${Math.round(leader)}`;
-  return `<div class="sc-race" title="Domain Weight: the strongest Duke when the Court falls becomes Emperor">
-    <div class="sc-race-bar"><span style="width:${mine}%"></span></div>
-    <div class="sc-race-text"><b>Domain ${Math.round(status.meters.domainWeight)} · rank #${status.meters.rank}</b><span>${leaderText}</span></div>
-  </div>`;
+  return `<button type="button" class="sc-race" data-sc-standings aria-expanded="${standingsOpen}" aria-controls="sc-standings" title="Domain Weight: the strongest Duke when the Court falls becomes Emperor. Press for the standings.">
+    <span class="sc-race-bar"><span style="width:${mine}%"></span></span>
+    <span class="sc-race-text"><b>Domain ${Math.round(status.meters.domainWeight)} · rank #${status.meters.rank}</b><span>${leaderText} <span aria-hidden="true">›</span></span></span>
+  </button>`;
 };
 
-const barHtml = (status: DukeStatus, stop: SpaceStop): string => {
+const barHtml = (status: DukeStatus, stop: SpaceStop, standingsOpen: boolean): string => {
   const production = status.systems.reduce((sum, s) => sum + s.ratePerDay, 0);
   const back = stop.mode === "system" ? `<button type="button" class="sc-back" data-sc-galaxy aria-label="Back to the galaxy">${"‹"} Galaxy</button>` : "";
-  return `<header class="sc-bar">${back}${raceHtml(status)}
+  return `<header class="sc-bar">${back}${raceHtml(status, standingsOpen)}
     <span class="sc-stat" title="Court Strength: when it falls, the era ends"><span>Court</span><b>${status.court.current}</b></span>
     <span class="sc-stat" title="Influence pays for decrees"><span>Influence</span><b>${Math.floor(status.influence)}</b></span>
     <span class="sc-stat" title="Production: how fast your systems build"><span>Production</span><b>${Math.round(production)}</b></span>
@@ -127,9 +129,9 @@ const turnReady = (status: DukeStatus, stop: SpaceStop): boolean =>
 export const visibleHand = (status: DukeStatus, stop: SpaceStop, hand: ReadonlyArray<SpaceCard>): ReadonlyArray<SpaceCard> =>
   turnReady(status, stop) ? hand : hand.filter((c) => c.urgent || (c.free && c.disabledReason === null));
 
-export const spaceCardsHtml = (status: DukeStatus, stop: SpaceStop, hand: ReadonlyArray<SpaceCard>, now: number, message: string, confirmingCancel = false): string => {
+export const spaceCardsHtml = (status: DukeStatus, stop: SpaceStop, hand: ReadonlyArray<SpaceCard>, now: number, message: string, confirmingCancel = false, standingsOpen = false): string => {
   const shown = visibleHand(status, stop, hand);
-  return `<div class="sc-top">${barHtml(status, stop)}${systemsHtml(status, stop)}</div>
+  return `<div class="sc-top">${barHtml(status, stop, standingsOpen)}${standingsOpen ? standingsHtml(status) : ""}${systemsHtml(status, stop)}</div>
    <section class="sc-hand-wrap" aria-label="${stop.mode === "galaxy" ? "Your decrees" : "This system's orders"}">
      ${turnHtml(status, stop, now, confirmingCancel)}
      ${stop.mode === "system" && smokeReason(status, stop.seasonId, now) ? `<p class="sc-hit" role="status">${escapeHtml(smokeReason(status, stop.seasonId, now)!)}</p>` : ""}

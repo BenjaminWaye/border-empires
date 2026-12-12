@@ -1,4 +1,4 @@
-// The "Email Notifications" settings sub-page: one checkbox per gameplay
+// The email section of the "Notifications" settings sub-page: one checkbox per gameplay
 // email category the gateway can send (email-alerts.ts), mirroring
 // client-audio-settings-ui.ts's field-builder + binder split. Every category
 // defaults to on, matching the server's opt-out model.
@@ -7,6 +7,10 @@ import {
   setEmailNotificationPref,
   type EmailNotificationCategory
 } from "./client-email-notification-prefs-storage.js";
+import {
+  bindManpowerNotificationSettingsControls,
+  manpowerNotificationSettingsHtml
+} from "../client-manpower-batch-notification/client-manpower-batch-notification-settings-ui.js";
 
 const CATEGORY_LABELS: Array<{ id: EmailNotificationCategory; title: string; desc: string }> = [
   { id: "allianceRequest", title: "Fealty Offers", desc: "Someone swears or demands fealty" },
@@ -23,8 +27,9 @@ const CATEGORY_LABELS: Array<{ id: EmailNotificationCategory; title: string; des
 
 export const emailNotificationsSettingsPageHtml = (): string => {
   const prefs = getEmailNotificationPrefs();
-  return `
+  return `${manpowerNotificationSettingsHtml()}
     <div class="card auth-settings-card settings-email-notifications">
+      <p class="settings-section-title">Email Notifications</p>
       <p>Choose which gameplay emails Border Empires can send to your account's email address.</p>
       ${CATEGORY_LABELS.map(
         (category) => `
@@ -46,6 +51,7 @@ export const emailNotificationsSettingsPageHtml = (): string => {
 
 /** Binds the checkboxes rendered by emailNotificationsSettingsPageHtml() within `root`. */
 export const bindEmailNotificationsSettingsControls = (root: ParentNode): void => {
+  bindManpowerNotificationSettingsControls(root);
   (root.querySelectorAll("[data-settings-email-notification]") as NodeListOf<HTMLInputElement>).forEach((input) => {
     input.onchange = () => {
       const category = input.dataset.settingsEmailNotification as EmailNotificationCategory | undefined;

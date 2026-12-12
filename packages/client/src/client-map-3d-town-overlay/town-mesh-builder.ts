@@ -1,3 +1,4 @@
+import { createChamferedUnitBox } from "./town-chamfered-box.js";
 // Vertex-coloured primitive kit the procedural towns are assembled from.
 //
 // Every primitive is baked into one merged, flat-shaded BufferGeometry per
@@ -87,6 +88,9 @@ export const townOcclusionAt = (y: number): number => {
 };
 
 const UNIT_BOX = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+const UNIT_TAPERED_BOX = new CylinderGeometry(0.7, 1, 1, 4).rotateY(Math.PI / 4).scale(Math.SQRT1_2, 1, Math.SQRT1_2).translate(0, 0.5, 0).toNonIndexed();
+UNIT_TAPERED_BOX.computeVertexNormals();
+const UNIT_CHAMFERED_BOX = createChamferedUnitBox();
 const UNIT_BOX_CENTRED = new BoxGeometry(1, 1, 1);
 const UNIT_PANEL = new PlaneGeometry(1, 1);
 const UNIT_PYRAMID = new ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0);
@@ -202,6 +206,10 @@ export type TownMeshBuilder = {
   readonly authored: (geometry: BufferGeometry, material?: TownColor) => void;
   /** Box of size w x h x d standing on (x, y, z), turned ry about y. */
   readonly box: (x: number, y: number, z: number, w: number, h: number, d: number, color: TownColor, ry?: number) => void;
+  /** Rectangular buttress standing on y, with its top narrowed to 70% of its base. */
+  readonly taperedBox: (x: number, y: number, z: number, w: number, h: number, d: number, color: TownColor, ry?: number) => void;
+  /** Centred armour block with machined edge bevels, rotated about z then y. */
+  readonly chamferedBox: (x: number, y: number, z: number, w: number, h: number, d: number, color: TownColor, ry?: number, rz?: number) => void;
   /** Gable roof, ridge along the (turned) x axis. */
   readonly gable: (x: number, y: number, z: number, w: number, h: number, d: number, color: TownColor, ry?: number) => void;
   /** Four-sided hip / mansard / spire roof. */
@@ -356,6 +364,8 @@ export const createTownMeshBuilder = (options: TownMeshBuilderOptions = {}): Tow
       parts.push(part);
     },
     box: (x, y, z, w, h, d, color, ry = 0) => push(UNIT_BOX, color, x, y, z, w, h, d, ry),
+    taperedBox: (x, y, z, w, h, d, color, ry = 0) => push(UNIT_TAPERED_BOX, color, x, y, z, w, h, d, ry),
+    chamferedBox: (x, y, z, w, h, d, color, ry = 0, rz = 0) => push(UNIT_CHAMFERED_BOX, color, x, y, z, w, h, d, ry, rz),
     gable: (x, y, z, w, h, d, color, ry = 0) => push(UNIT_GABLE, color, x, y, z, w, h, d, ry),
     pyramid: (x, y, z, w, h, d, color, ry = 0) => push(UNIT_PYRAMID, color, x, y, z, w, h, d, ry),
     cylinder: (x, y, z, radiusTop, radiusBottom, h, color, segments = 8, ry = 0) =>
@@ -408,6 +418,8 @@ export const createTownMeshBuilder = (options: TownMeshBuilderOptions = {}): Tow
 export const createRoutedTownBuilder = (matte: TownMeshBuilder, metal: TownMeshBuilder, glass: TownMeshBuilder = metal): TownMeshBuilder => {
   const to = (color: TownColor): TownMeshBuilder => (TOWN_METAL_COLORS.has(color) ? metal : TOWN_GLASS_COLORS.has(color) ? glass : matte);
   return {
+    chamferedBox: (x, y, z, w, h, d, color, ry, rz) => to(color).chamferedBox(x, y, z, w, h, d, color, ry, rz),
+    taperedBox: (x, y, z, w, h, d, color, ry) => to(color).taperedBox(x, y, z, w, h, d, color, ry),
     authored: (geometry, material) => (material ? to(material) : matte).authored(geometry),
     box: (x, y, z, w, h, d, color, ry) => to(color).box(x, y, z, w, h, d, color, ry),
     gable: (x, y, z, w, h, d, color, ry) => to(color).gable(x, y, z, w, h, d, color, ry),

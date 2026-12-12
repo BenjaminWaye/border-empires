@@ -13,7 +13,7 @@ import {
 // in packages/client/public/overlays/, cache-busted by
 // overlayAssetVersion — bump it whenever overlay art changes.
 
-const overlayAssetVersion = "20261112-dock-art";
+const overlayAssetVersion = "20261212-open-artillery-final";
 export const overlaySrc = (filename: string): string => `/overlays/${filename}?v=${overlayAssetVersion}`;
 const loadOverlayImage = (filename: string): HTMLImageElement => {
   const image = new Image();
@@ -113,6 +113,8 @@ const fortRingOverlaySet = createDirectionalOverlaySet("fort-ring-overlay"); // 
 export const fortificationOverlayImages: Record<FortificationOverlayKind, Record<FortificationOpening, HTMLImageElement>> = {
   FORT: fortRingOverlaySet, TITANIUM_BASTION: fortRingOverlaySet, THUNDER_BASTION: fortRingOverlaySet,
   SIEGE_BATTERY: createDirectionalOverlaySet("siege-battery-overlay", "static"),
+  SIEGE_TOWER: createDirectionalOverlaySet("siege-tower-overlay", "static"),
+  DREAD_TOWER: createDirectionalOverlaySet("dread-tower-overlay", "static"),
   PALISADE: createDirectionalOverlaySet("palisade-ring-overlay"),
   RELAY_BEACON: createDirectionalOverlaySet("relay-beacon-overlay", "static")
 };

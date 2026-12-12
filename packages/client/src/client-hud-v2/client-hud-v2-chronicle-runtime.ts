@@ -22,6 +22,7 @@ import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { chronicleSurveyClick } from "./client-hud-v2-chronicle-surveys.js";
 import { chronicleScoutFindClick } from "./client-hud-v2-chronicle-scout-chips.js";
 import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
+import { syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
 import { occupationSurveyController } from "../client-occupation-survey.js";
 
 // The newest release note the Chronicle has been opened past. Opening the Chronicle answers the button's badge:
@@ -48,7 +49,13 @@ const markChronicleBadgeSeen = (): void => {
   storageSet(CHRONICLE_BADGE_SEEN_KEY, String(latest));
 };
 
+/** Draws the open tab, then brings the Show bar's count and arrows up to date with the list as it now stands. */
 export const renderChronicle = (deps: HudV2Deps): void => {
+  renderChronicleTab(deps);
+  syncChronicleViewer();
+};
+
+const renderChronicleTab = (deps: HudV2Deps): void => {
   const { state } = deps;
   const dash = state.activityDashboard;
   const tab = screen.chronicleTab;

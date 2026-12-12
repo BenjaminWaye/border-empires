@@ -16,6 +16,7 @@ import { createWaystationOpenFxLayer } from "../client-waystation-holo-crates/ho
 import { createSalvageDeliveryFxLayer } from "../client-salvage-delivery-fx/client-map-3d-salvage-delivery-fx.js";
 import { createUnsettleFxLayer } from "../client-map-3d-unsettle-fx/client-map-3d-unsettle-fx.js";
 import { createAnchoredFxRoot, type AnchoredFxRoot } from "./client-map-3d-anchored-fx-root.js";
+import { createFxScriptLayer } from "../client-map-3d-fx-script-layer/client-map-3d-fx-script-layer.js";
 
 // The one place the 3D map creates its one-shot effect layers: every effect
 // that is positioned once at spawn and then plays out over time must be
@@ -36,8 +37,8 @@ export type AnchoredFxLayers = {
   readonly revealEmpireFx: ReturnType<typeof createRevealEmpireFxLayer>;
   readonly revealEmpireStatsFx: ReturnType<typeof createRevealEmpireStatsFxLayer>;
   readonly bombardFx: ReturnType<typeof createBombardFxLayer>;
-  /** Umbrite-purple, cosmetic siege-structure bombardment (client-siege-bombardment.ts). */
-  readonly siegeBombardFx: ReturnType<typeof createBombardFxLayer>;
+  /** Umbrite-purple, cosmetic siege-structure firing: muzzle blast, shell arc and impact (client-siege-bombardment.ts, client-fx-physics/siege-fire-recipes/). */
+  readonly siegeBombardFx: ReturnType<typeof createFxScriptLayer>;
   readonly sovereignSiegeEngineStrikeFx: ReturnType<typeof createMonumentPulseFxLayer>;
   readonly imperialExchangeLevyFx: ReturnType<typeof createMonumentPulseFxLayer>;
   readonly astralDockLaunchFx: ReturnType<typeof createRevealEmpireFxLayer>;
@@ -49,6 +50,8 @@ export type AnchoredFxLayers = {
   /** A collected waystation's crate opening (client-waystation-holo-crates/). */
   readonly waystationOpenFx: ReturnType<typeof createWaystationOpenFxLayer>;
   readonly salvageDeliveryFx: ReturnType<typeof createSalvageDeliveryFxLayer>;
+  /** Physics particles shared by every crystal ability and monument effect (client-fx-physics/ability-recipes/). */
+  readonly abilityFx: ReturnType<typeof createFxScriptLayer>;
 };
 
 export const createAnchoredFxLayers = (scene: Object3D, buildingEnvironmentTexture: Texture | undefined): AnchoredFxLayers => {
@@ -73,7 +76,7 @@ export const createAnchoredFxLayers = (scene: Object3D, buildingEnvironmentTextu
     revealEmpireFx: anchored(createRevealEmpireFxLayer(root.group)),
     revealEmpireStatsFx: anchored(createRevealEmpireStatsFxLayer(root.group)),
     bombardFx: anchored(createBombardFxLayer(root.group)),
-    siegeBombardFx: anchored(createBombardFxLayer(root.group, { ring: "#7a3bff", flash: "#c79bff" })),
+    siegeBombardFx: anchored(createFxScriptLayer(root.group, "siege-fire-fx")),
     sovereignSiegeEngineStrikeFx: anchored(createMonumentPulseFxLayer(root.group, "#ff5533", "sovereign-siege-engine-strike-fx")),
     imperialExchangeLevyFx: anchored(createMonumentPulseFxLayer(root.group, "#ffd166", "imperial-exchange-levy-fx")),
     astralDockLaunchFx: anchored(createRevealEmpireFxLayer(root.group)),
@@ -83,6 +86,7 @@ export const createAnchoredFxLayers = (scene: Object3D, buildingEnvironmentTextu
     afcDropFx: anchored(createAfcDropFxLayer(root.group, buildingEnvironmentTexture)),
     townTierUpgradeFx: anchored(createTownTierUpgradeFxLayer(root.group)),
     waystationOpenFx: anchored(createWaystationOpenFxLayer(root.group, buildingEnvironmentTexture)),
-    salvageDeliveryFx: anchored(createSalvageDeliveryFxLayer(root.group, buildingEnvironmentTexture))
+    salvageDeliveryFx: anchored(createSalvageDeliveryFxLayer(root.group, buildingEnvironmentTexture)),
+    abilityFx: anchored(createFxScriptLayer(root.group, "ability-physics-fx"))
   };
 };

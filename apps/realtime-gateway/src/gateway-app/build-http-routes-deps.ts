@@ -1,3 +1,4 @@
+import type { ScorchMarkStore } from "../scorch-marks/scorch-mark-store.js";
 import type { AllianceFealty } from "@border-empires/shared";
 import type { HouseSafetyStore } from "../house-safety/house-safety-store.js";
 // Builds the dependency object handed to `registerGatewayHttpRoutes`. Lifted
@@ -44,7 +45,7 @@ import type { createSimulationClient } from "../sim-client/sim-client.js";
 import type { loadLegacySnapshotBootstrap } from "../../../simulation/src/legacy-snapshot-bootstrap/legacy-snapshot-bootstrap.js";
 import type { BugReportInput } from "../slack-alerts/slack-alerts.js";
 import { supportedClientMessageTypes } from "../supported-client-messages/supported-client-messages.js";
-import { hydrateCurrentSeasonSummaryDisplayNames, hydrateSeasonArchiveDisplayNames } from "../hq-summary-hydration/hq-summary-hydration.js";
+import { hydrateAdminPlayerRowDisplayNames, hydrateCurrentSeasonSummaryDisplayNames, hydrateSeasonArchiveDisplayNames } from "../hq-summary-hydration/hq-summary-hydration.js";
 import { setBugReportAlerter, registerBugReportRoutes } from "../http-routes/bug-report-routes.js";
 import { createPlayerReportGithubIssue, type PlayerReportGithubIssueConfig } from "../github-issues/player-report-github-issue.js";
 import { toPublicSocialView, type PublicSocialActiveTruce, type PublicSocialTruceBreak } from "../social-routes/social-routes.js";
@@ -101,6 +102,7 @@ export type BuildGatewayHttpRoutesDepsContext = {
   invalidateProfileCache?: (playerId: string) => void;
   disconnectDeletedPlayer?: (playerId: string) => void;
   sovereignSiegeEngineStrikeStore: SovereignSiegeEngineStrikeStore;
+  scorchMarkStore: ScorchMarkStore;
   /** Adds open hosted sectors' crownings to the galaxy's archives, and the route that receives them (hosted-galaxy-credit/). */
   hostedGalaxy?: HostedGalaxyCreditWiring;
   /** Sector numbers (main gateway only, sector-numbering/): on the galaxy's seasons and the Sector board. */
@@ -224,7 +226,8 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     ...(ctx.hostedGalaxy?.route ? { hostedGalaxyCredit: { ...ctx.hostedGalaxy.route, onEvent: (event: string, details: Record<string, unknown>) => app.log.warn({ hostedGalaxyCredit: event, ...details }, event) } } : {}),
     getSeasonParticipationForPlayer: (playerId: string) => ctx.simulationClient.getSeasonParticipationForPlayer(playerId),
     getSocialSnapshotForPlayer: (playerId: string) => toPublicSocialView(ctx.snapshotForPlayer(playerId)),
-    getAdminPlayers: () => ctx.simulationClient.getAdminPlayers(),
+    getAdminPlayers: async () => hydrateAdminPlayerRowDisplayNames(await ctx.simulationClient.getAdminPlayers(), ctx.profileStore,
+      (err) => app.log.warn({ err }, "admin players name lookup failed; showing sim names")),
     ...(ctx.simulationClient.fetchTileDetail ? { fetchTileDetail: ctx.simulationClient.fetchTileDetail.bind(ctx.simulationClient) } : {}),
     getRecentCommands: (limit?: number) => ctx.simulationClient.getRecentCommands(limit),
     getAiDecisionDiagnostics: async (playerId?: string) => {
@@ -336,6 +339,7 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     authBindingStore: ctx.authBindingStore,
     ...emailUnsubscribeRouteDeps(ctx),
     sovereignSiegeEngineStrikeStore: ctx.sovereignSiegeEngineStrikeStore,
+    scorchMarkStore: ctx.scorchMarkStore,
     // On a hosted sector the hosting service asks when a human last came (idle closure).
     // ...and, for the galaxy credit of an open sector, who won (hosted-crowning/).
     ...(ctx.playerFunnel && ctx.admin?.singleContest

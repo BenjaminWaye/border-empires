@@ -44,9 +44,13 @@ Keep Android/iOS Capacitor versions aligned with the client core package.
 App icons come from `apps/mobile/assets/icon-only.png`,
 `icon-foreground.png` and `icon-background.png` (the golden B on a bordered
 planet, chosen by the owner on 2026-12-06; full-bleed 1024 px, no transparency,
-since Android and iOS apply their own masks). Splash screens still derive from
-`apps/mobile/assets/logo.svg` (the game favicon). Regenerate both with
-`pnpm --filter @border-empires/mobile assets`. The 512 px Play Store icon is
+since Android and iOS apply their own masks). Splash screens derive from
+`apps/mobile/assets/logo.png`, the same planet cut to a circle with
+transparent corners (since 2026-12-12; the gold fort `logo.svg` before).
+Regenerate both with `pnpm --filter @border-empires/mobile assets`. The web
+client's `favicon.ico` (16/32/48), `favicon-192.png` and
+`apple-touch-icon.png` (180 px, full square) in `packages/client/public/` are
+made from the same art. The 512 px Play Store icon is
 `apps/mobile/store/google-play-icon-512.png`.
 
 ## Authentication and platform behavior
@@ -104,7 +108,7 @@ builds; first-party game telemetry remains active. External anchor links and leg
 pages open in the system browser sheet. App foreground events reach the existing
 reconnect scheduler. The contained viewport and native inset handling protect
 fixed controls without shifting either renderer's input coordinates. Deep links,
-push notifications, billing, and background simulation are not implemented.
+server push notifications, billing, and background simulation are not implemented.
 
 Store update alert (added 2026-12-12): at each launch
 `packages/client/src/client-native-update` asks the store, through
@@ -120,6 +124,32 @@ with the live App Store version and opens the listing by Apple ID `6825524099`.
 Bump the marketing version for every App Store release, or iOS players are not
 alerted; a TestFlight install older than the live version is alerted too.
 Offline and failed checks stay silent.
+
+Manpower batch notifications (added 2026-12-12) are local, not push:
+`packages/client/src/client-manpower-batch-notification` uses
+`@capacitor/local-notifications`. The refill schedule is a pure function of the
+player id, so when the app goes to the background it schedules one notification
+per upcoming 4-hour batch (at most 6), stopping at the batch that fills the pool,
+and clears them all when the app comes back. It projects from the time the server
+last sent the pool (`manpowerSyncedAt`), so batches that landed before a fresh
+PLAYER_UPDATE are not announced again. While the dev queue holds orders the
+server pays from refills, no alert claims the pool is full.
+
+It is on by default: the app asks for the OS permission (Android 13+, iOS) once,
+by itself, when the player first reaches a game. On Android 12 and older there is
+no permission prompt, so it is simply on. Settings > Notifications shows a
+"Phone Notifications" switch in the native app only; turning it on asks again
+where the OS still allows. The setting is per device, not per account.
+
+Alarms are inexact on purpose: the app manifest removes the plugin's
+`SCHEDULE_EXACT_ALARM`, so there is no "Alarms & reminders" screen. Android may
+deliver late: up to about an hour on Android 12+, and for alerts many hours away
+on Android 7-11 the window can be much wider. The plugin adds
+`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` (pending alerts survive a reboot)
+and `WAKE_LOCK` to the merged manifest; declare notifications in the store
+listings. No data leaves the device, so the privacy inventory is unchanged. The
+Android status-bar icon is `res/drawable/ic_stat_border_empires.xml` (set in
+`capacitor.config.ts`).
 
 Push notifications are planned (Firebase Cloud Messaging, Android first):
 [`../push-notifications-plan.md`](../push-notifications-plan.md).
@@ -442,8 +472,8 @@ These are existing product gaps, not tasks that signing the wrapper completes:
 3. Review player-generated content moderation, reporting/blocking, age rating and
    audience settings. Supply review access/instructions for the persistent online game.
 4. Supply verified store screenshots, descriptions, support contact, content rights,
-   and final artwork review. The wrapper includes icons derived from the existing
-   game favicon; store screenshots must come from the built native app.
+   and final artwork review. The wrapper's icons and the web favicon are the golden
+   B on a bordered planet; store screenshots must come from the built native app.
 5. Complete signing and internal device testing in the owner's Apple/Google accounts.
    Store acceptance is subject to each review process. The first iOS build has
    been uploaded and the first Android bundle is on the Play internal testing

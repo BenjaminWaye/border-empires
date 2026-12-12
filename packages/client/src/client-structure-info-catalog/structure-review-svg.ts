@@ -7,9 +7,11 @@ import { projectMeshesToSvg } from "./mesh-projection-svg.js";
 /** Deterministic 2D projection of the production mesh, for exports and audits. */
 export const structureReviewSvg = (kind: StructureInfoKey): string => {
   const scene = new Scene(), model = createStructureReviewModel(scene, kind, undefined, false);
-  // Only the scene's direct meshes, as the exports always projected.
+  // Include grouped machinery as well as district meshes in the production export.
   const root = new Group();
-  for (const child of scene.children) if (child instanceof Mesh) root.add(child.clone(false));
+  for (const child of scene.children) {
+    if (child instanceof Mesh || child instanceof Group) root.add(child.clone(true));
+  }
   try {
     return projectMeshesToSvg(root, structureDisplayName(kind));
   } finally {
