@@ -4,6 +4,7 @@ import type { DukeApi } from "../client-duke-panel/client-duke-api.js";
 import { H, NOW, dukeStatus, dukeSystem } from "../client-duke-panel/client-duke-fixtures.js";
 import type { DukeStatus } from "../client-duke-panel/client-duke-types.js";
 import { mountSpaceCards } from "./space-cards.js";
+import { spaceCardsStyle } from "./space-cards-style.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -154,5 +155,120 @@ describe("review fixes", () => {
     // A later poll arrives: it must not be taken as the action's result.
     cards.setStatus(two);
     expect(focusSystem).not.toHaveBeenCalled();
+  });
+});
+
+describe("a spent hand steps aside (player report 2026-12-11)", () => {
+  const spent = dukeStatus({ decree: { ready: false, readyAt: NOW + 24 * H } });
+
+  it("hides the decree cards once the day's decree is used, keeping the next-decree line", () => {
+    const { screen } = setup(spent, spent);
+    expect(screen.querySelector(".sc-hand")).toBeNull();
+    expect(screen.querySelector("[data-sc-card]")).toBeNull();
+    expect(screen.querySelector(".sc-turn")?.textContent).toContain("Decree used · next in 1d");
+  });
+
+  it("keeps the hand while a free answer can still be played", () => {
+    const offer = { ...spent, court: { ...spent.court, offer: { ...spent.court.offer, status: "PENDING" as const } } };
+    const { screen } = setup(offer, offer);
+    expect(screen.querySelector("[data-sc-card='offer']")).not.toBeNull();
+  });
+
+  it("hides a system's orders once its order is spent", () => {
+    const used = dukeStatus({ systems: [dukeSystem({ incursionArrivesAt: null, order: { ready: false, readyAt: NOW + 3 * H } })] });
+    const { screen, cards } = setup(used, used);
+    cards.showSystem("s1");
+    expect(screen.querySelector(".sc-hand")).toBeNull();
+    expect(screen.querySelector(".sc-turn")?.textContent).toContain("next order in 3h");
+  });
+});
+
+describe("UI review fixes (2026-12-11)", () => {
+  const two = dukeStatus({ systems: [dukeSystem(), dukeSystem({ seasonId: "s2", label: "Vesk", incursionArrivesAt: null })] });
+
+  it("names Domain on the race bar", () => {
+    const { screen } = setup(two, two);
+    expect(screen.querySelector(".sc-race-text b")?.textContent).toMatch(/^Domain \d+ · rank #\d+$/);
+  });
+
+  it("draws no minus on a card that spends nothing, and keeps build time out of the cost line", () => {
+    const { screen, cards } = setup(two, two);
+    expect(screen.querySelector("[data-sc-card='hold'] .sc-cost")?.textContent).toBe("No cost");
+    cards.showSystem("s1");
+    for (const cost of Array.from(screen.querySelectorAll(".sc-cost"))) expect(cost.textContent).not.toMatch(/^−?\d+[hd]$/);
+    expect(screen.querySelector("[data-sc-card='fighter'] .sc-badge")?.textContent).toBe("2d");
+    expect(screen.querySelector("[data-sc-card='fighter'] .sc-cost")?.textContent).toBe("Takes 8h");
+  });
+
+  it("labels each system's stability", () => {
+    const { screen, cards } = setup(two, two);
+    cards.showSystem("s1");
+    expect(screen.querySelector("[data-sc-system='s1'] .sc-num")?.textContent).toBe("Stab.80");
+    expect(screen.querySelector("[data-sc-system='s1'] .sc-num-label")?.getAttribute("title")).toBe("Stability");
+  });
+
+  it("with the decree spent, points at the next system with an order ready and goes there", () => {
+    const spent = { ...two, decree: { ready: false, readyAt: NOW + 24 * H } };
+    const { screen, press, focusSystem } = setup(spent, spent);
+    expect(screen.querySelector(".sc-next")?.textContent).toBe("2 systems have an order ready ›");
+    press(".sc-next");
+    expect(focusSystem).toHaveBeenCalledWith("s1");
+    expect(screen.querySelector("[data-sc-card='fighter']")).not.toBeNull();
+  });
+
+  it("says nothing more once every order is spent too", () => {
+    const allSpent = dukeStatus({ decree: { ready: false, readyAt: NOW + 24 * H }, systems: [dukeSystem({ order: { ready: false, readyAt: NOW + H } })] });
+    const { screen } = setup(allSpent, allSpent);
+    expect(screen.querySelector(".sc-next")).toBeNull();
+  });
+
+  it("dims a disabled card's contents, never the card itself, so the galaxy cannot glow through it", () => {
+    expect(spaceCardsStyle).not.toMatch(/\.sc-off\s*\{[^}]*opacity/);
+    expect(spaceCardsStyle).toMatch(/\.sc-off \.sc-title[^{]*\{[^}]*opacity/);
+  });
+
+  it("gives Decline a full 44px tap target and moves the home button off the hand on phones", () => {
+    expect(spaceCardsStyle).toMatch(/\.sc-alt \{ min-height: 44px;/);
+    expect(spaceCardsStyle).toMatch(/\.sv-cards-on:not\(\[hidden\]\)\) > \.sv-launcher \{ top:[^}]*bottom: auto;/);
+  });
+});
+
+describe("review of PR #3269", () => {
+  it("keeps a ready system's hand up even when every card is blocked, so it says why", () => {
+    const busy = dukeStatus({
+      systems: [dukeSystem({ stability: 100, incursionArrivesAt: null, slot: { kind: "FIGHTER", label: "Fighter", startedAt: NOW - H, completesAt: NOW + H } })]
+    });
+    const blocked = {
+      ...busy,
+      systems: busy.systems.map((s) => ({ ...s, options: s.options.map((o) => ({ ...o, blockedBy: "SLOT_BUSY" as const })), bodies: [] }))
+    };
+    const { screen, cards } = setup(blocked, blocked);
+    cards.showSystem("s1");
+    expect(screen.querySelector(".sc-turn")?.textContent).toContain("order ready");
+    expect(screen.querySelector("[data-sc-card='fighter'] .sc-play")?.textContent).toBe("Already building");
+    expect(screen.querySelector(".sc-next")).toBeNull();
+  });
+
+  it("keeps an urgent card, with the raid's countdown, after the system's order is spent", () => {
+    const used = dukeStatus({ systems: [dukeSystem({ order: { ready: false, readyAt: NOW + 3 * H } })] });
+    const { screen, cards } = setup(used, used);
+    cards.showSystem("s1");
+    expect(screen.querySelectorAll("[data-sc-card]")).toHaveLength(1);
+    expect(screen.querySelector("[data-sc-card='fighter'] .sc-badge")?.getAttribute("title")).toBe("Raid lands in 2d");
+  });
+
+  it("with the decree spent and an offer waiting, shows only the offer, not the dead decrees", () => {
+    const spent = dukeStatus({ decree: { ready: false, readyAt: NOW + 24 * H } });
+    const offer = { ...spent, court: { ...spent.court, offer: { ...spent.court.offer, status: "PENDING" as const } } };
+    const { screen } = setup(offer, offer);
+    expect(Array.from(screen.querySelectorAll("[data-sc-card]")).map((c) => c.getAttribute("data-sc-card"))).toEqual(["offer"]);
+  });
+
+  it("keeps a swiped hand where it was across a redraw", () => {
+    const { screen, cards } = setup(dukeStatus(), dukeStatus());
+    const row = screen.querySelector<HTMLElement>(".sc-hand")!;
+    row.scrollLeft = 120;
+    cards.setStatus(dukeStatus());
+    expect(screen.querySelector<HTMLElement>(".sc-hand")!.scrollLeft).toBe(120);
   });
 });
