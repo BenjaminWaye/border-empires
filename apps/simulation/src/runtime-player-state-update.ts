@@ -17,6 +17,7 @@ import type { RuntimePlayer } from "./runtime-types.js";
 import type { PendingRespawnNoticeContext } from "./player-respawn-notice.js";
 import type { WeaponsFactoryBreakdownCounts } from "./tech-domain-bridge/weapons-factory-mod-breakdown.js";
 import { achievementStatsFor, updateAchievements } from "./achievements/achievement-view.js";
+import { isAiControlledActor } from "./runtime-player-factory.js";
 import type { DormantStructureDetail, ResourceSlotTotals } from "./resource-slot-view/resource-slot-view.js";
 
 /** Dependencies {@link emitPlayerStateUpdate} needs to build and emit a PLAYER_UPDATE message. */
@@ -91,6 +92,12 @@ export function emitPlayerStateUpdate(
 ): void {
   const player = context.players.get(playerId);
   if (!player) return;
+  // AI and barbarian players have no client, so their PLAYER_UPDATE was built
+  // and thrown away. Building one rebuilds the economy, defensibility and town
+  // network caches (70-200ms each on prod); a burst for all 20 AIs blocked the
+  // sim for 2.5s on 2026-12-13 (bug report e9325a27). Lock resolution already
+  // skipped AI updates; this covers every other caller.
+  if (isAiControlledActor(player.id, player.isAi)) return;
   context.applyManpowerRegen(player);
   const summary = context.summaryForPlayer(playerId);
   const metrics = context.cachedDefensibilityMetrics(playerId, summary);
