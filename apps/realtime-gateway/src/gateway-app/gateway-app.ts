@@ -18,6 +18,7 @@ import { createGatewayStringifier } from "../gateway-stringifier/gateway-stringi
 import { dispatchAfcOrRevealCommand } from "./gateway-afc-and-reveal-command.js";
 import { dispatchEconomicBuildOrRefineryCommand } from "./gateway-refinery-command.js";
 import { createLoginPhaseNotifier } from "../login-phase-notifier/login-phase-notifier.js";
+import { createRecentGatewayEventLog } from "./recent-gateway-events.js";
 import { createSlowLoginAlerter } from "../slow-login-alert/slow-login-alert.js";
 import { createSlackAlerter, type SlackAlerter, type BugReportInput } from "../slack-alerts/slack-alerts.js";
 import { initialSocialNameForSeedPlayer, socialRegistrationNameFor } from "../auth-identity/auth-identity.js";
@@ -171,7 +172,8 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       );
     }
   }
-  const recentGatewayEvents: Array<{ at: number; level: "info" | "warn" | "error"; event: string; payload: Record<string, unknown> }> = [];
+  const recentGatewayEventLog = createRecentGatewayEventLog();
+  const recentGatewayEvents = recentGatewayEventLog.all;
   // Forward-declared so recordGatewayEvent can reference it before the initializer runs;
   // assigned after gatewayMetrics is created. Recorded events guard with a null check.
   let slackAlerter: SlackAlerter | undefined;
@@ -182,19 +184,15 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   }));
   const recordGatewayEvent = (level: "info" | "warn" | "error", event: string, payload: Record<string, unknown> = {}): void => {
     const entry = { at: Date.now(), level, event, payload };
-    recentGatewayEvents.push(entry);
+    recentGatewayEventLog.record(entry);
     commandDiagnostics.record(entry);
-    if (recentGatewayEvents.length > 250) recentGatewayEvents.splice(0, recentGatewayEvents.length - 250);
     if (event.startsWith("gateway_fog_")) {
       const logger = level === "error" ? app.log.error.bind(app.log) : level === "warn" ? app.log.warn.bind(app.log) : app.log.info.bind(app.log);
       logger({ event, ...payload }, event);
     }
     // Slow-event Slack alert triggers
     if (slackAlerter && event === "QUEUE_PERSIST_FAILED") {
-      const cutoff = Date.now() - 60_000;
-      const count = recentGatewayEvents.filter(
-        e => e.event === "QUEUE_PERSIST_FAILED" && e.at >= cutoff
-      ).length;
+      const count = recentGatewayEventLog.countSince("QUEUE_PERSIST_FAILED", Date.now() - 60_000);
       if (count >= 3) {
         slackAlerter.alertQueuePersistFailed(count, 60_000);
       }
@@ -892,7 +890,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       simulationHealth,
       ...(options.snapshotDir ? { snapshotDir: options.snapshotDir } : {}),
       ...(legacySnapshotBootstrap ? { legacySnapshotBootstrap } : {}),
-      recentGatewayEvents,
+      recentGatewayEventLog,
       buildAttackDebug,
       buildAttackTraces,
       playerSyncDiagnosticSnapshot: commandDiagnostics.snapshot,
