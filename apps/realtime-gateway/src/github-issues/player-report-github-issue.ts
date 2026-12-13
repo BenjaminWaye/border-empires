@@ -1,4 +1,5 @@
 import type { BugReportInput } from "../slack-alerts/slack-alerts.js";
+import { formatSlowestSimDiagnostics } from "../http-routes/bug-report-sim-diagnostics.js";
 
 // Files player bug reports / suggestions as GitHub issues, alongside the admin
 // email (bug-report-email-alert.ts). The issue tracker may be public, so the
@@ -79,12 +80,13 @@ const titleSnippet = (description: string): string => {
 };
 
 // Server events can include other players' activity (an unauthenticated
-// reporter gets gateway-wide warnings), so the public issue lists names only
-// for the reporter's own client events and gives server events as counts.
-const eventLines = (label: string, events: LeveledEvent[], listNotable: boolean): string[] => {
+// reporter gets gateway-wide warnings), so the public issue names only the
+// reporter's own events: all their client events, and the server events
+// tagged with their player id. Everything else is given as counts.
+const eventLines = (label: string, events: LeveledEvent[], listNotable: (event: LeveledEvent) => boolean): string[] => {
   const errors = events.filter((e) => e.level === "error").length;
   const warnings = events.filter((e) => e.level === "warn").length;
-  const notable = listNotable ? events.filter((e) => e.level !== "info").slice(-NOTABLE_EVENTS_IN_BODY) : [];
+  const notable = events.filter((e) => e.level !== "info" && listNotable(e)).slice(-NOTABLE_EVENTS_IN_BODY);
   return [
     `${label} events: ${events.length} total (${errors} errors, ${warnings} warnings)`,
     ...notable.map((e) => {
@@ -106,8 +108,10 @@ export const buildPlayerReportIssue = (kind: PlayerReportIssueKind, report: BugR
     `Renderer: ${contextString(report.metadata, "renderer")}`,
     `User agent: ${contextString(report.metadata, "userAgent")}`,
     "",
-    ...eventLines("Server", report.serverEvents, false),
-    ...eventLines("Client", report.clientEvents, true)
+    ...eventLines("Server", report.serverEvents, (e) => report.playerId.length > 0 && e.payload.playerId === report.playerId),
+    ...eventLines("Client", report.clientEvents, () => true),
+    // Event, phase and duration only: no per-player details reach the issue.
+    ...(kind === "bug" ? ["", ...formatSlowestSimDiagnostics(report.simDiagnostics)] : [])
   ].join("\n");
   const body = [
     `Submitted in-game by a player via **${kind === "bug" ? "Report Bug" : "Suggest Improvement"}**.`,
