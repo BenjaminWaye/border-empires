@@ -41,17 +41,23 @@ Generated web bundles, Gradle/Xcode output, signing keys and provisioning profil
 are ignored. Commit the native projects and Gradle wrapper, not machine paths.
 Keep Android/iOS Capacitor versions aligned with the client core package.
 
-App icons come from `apps/mobile/assets/icon-only.png`,
-`icon-foreground.png` and `icon-background.png` (the golden B on a map of
-glowing empire borders, chosen by the owner on 2026-12-12; the bordered planet
-before; full-bleed 1024 px cropped inside the art's gold frame, no
-transparency, since Android and iOS apply their own masks). Splash screens
-derive from `apps/mobile/assets/logo.png`, the same art with its gold frame
-and transparent rounded corners.
-Regenerate both with `pnpm --filter @border-empires/mobile assets`. The web
-client's `favicon.ico` (16/32/48), `favicon-192.png` and
-`apple-touch-icon.png` (180 px, full square) in `packages/client/public/` are
-made from the same art. The 512 px Play Store icon is
+App icons come from `apps/mobile/assets/icon-only.png` and
+`icon-foreground.png` (the golden B on a map of glowing empire borders, chosen
+by the owner on 2026-12-12; the bordered planet before). They are the owner's
+artwork cropped just inside its gold frame, with the frame's corner arcs
+inpainted over with the surrounding map, so no launcher mask shape shows gold
+or dark corners: full-bleed 1024 px, no transparency, since Android and iOS
+apply their own masks. `icon-background.png` is the same art heavily blurred,
+so Android adaptive-icon parallax never reveals a mismatched colour. Splash
+screens derive from `apps/mobile/assets/logo.png`, the same art with its gold
+frame and transparent rounded corners. Regenerate native icons and splashes
+with `pnpm --filter @border-empires/mobile assets` (then revert the tool's
+cosmetic `AndroidManifest.xml` reformat). The web client's `favicon.ico`
+(16/32/48) and `favicon-192.png` are cut from `logo.png` (framed, transparent
+corners); `apple-touch-icon.png` (180 px, full square, since iOS masks it) is
+cut from `icon-only.png`. These and the Play Store icon are resized by hand,
+not by the assets script.
+The 512 px Play Store icon is
 `apps/mobile/store/google-play-icon-512.png`.
 
 ## Authentication and platform behavior
