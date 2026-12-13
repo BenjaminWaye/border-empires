@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BUG_REPORT_SIM_DIAGNOSTICS_MAX,
+  BUG_REPORT_SIM_DIAGNOSTICS_MAX_AGE_MS,
   formatSlowestSimDiagnostics,
   normalizeBugReportSimDiagnostics
 } from "./bug-report-sim-diagnostics.js";
@@ -9,14 +10,23 @@ describe("normalizeBugReportSimDiagnostics", () => {
   it("keeps only object entries, newest last, up to the cap", () => {
     const entries: unknown[] = [null, 3, ["x"]];
     for (let i = 0; i < BUG_REPORT_SIM_DIAGNOSTICS_MAX + 5; i += 1) entries.push({ at: i });
-    const normalized = normalizeBugReportSimDiagnostics(entries);
+    const normalized = normalizeBugReportSimDiagnostics(entries, 1_000);
     expect(normalized).toHaveLength(BUG_REPORT_SIM_DIAGNOSTICS_MAX);
     expect(normalized.at(-1)).toEqual({ at: BUG_REPORT_SIM_DIAGNOSTICS_MAX + 4 });
   });
 
+  // The worker only appends on a slow phase, so a quiet sim can hand over a
+  // stall from hours ago; the report must not present it as the cause.
+  it("drops entries older than the age limit", () => {
+    const now = 10 * BUG_REPORT_SIM_DIAGNOSTICS_MAX_AGE_MS;
+    const stale = { at: now - BUG_REPORT_SIM_DIAGNOSTICS_MAX_AGE_MS - 1, event: "event_loop_blocked", durationMs: 9_000 };
+    const fresh = { at: now - 1_000, event: "simulation_snapshot_build_slow", durationMs: 400 };
+    expect(normalizeBugReportSimDiagnostics([stale, fresh], now)).toEqual([fresh]);
+  });
+
   it("returns nothing when the sim posted nothing usable", () => {
-    expect(normalizeBugReportSimDiagnostics(undefined)).toEqual([]);
-    expect(normalizeBugReportSimDiagnostics({ entries: [] })).toEqual([]);
+    expect(normalizeBugReportSimDiagnostics(undefined, 0)).toEqual([]);
+    expect(normalizeBugReportSimDiagnostics({ entries: [] }, 0)).toEqual([]);
   });
 });
 
@@ -28,13 +38,15 @@ describe("formatSlowestSimDiagnostics", () => {
       { event: "no_duration" }
     ], 2);
     expect(lines).toEqual([
-      "Slowest 2 sim diagnostics:",
+      "Sim diagnostics: 3 in the last 10 min; slowest 2:",
       "  1970-01-01T00:00:01.000Z event_loop_blocked 2600ms",
       "  1970-01-01T00:00:00.000Z simulation_ai_worker_slow request_plan_round_trip 70ms"
     ]);
   });
 
-  it("adds nothing when there are no entries", () => {
-    expect(formatSlowestSimDiagnostics([])).toEqual([]);
+  it("tells an empty sim log apart from a gateway with no sim to read", () => {
+    expect(formatSlowestSimDiagnostics([])).toEqual(["Sim diagnostics: none in the last 10 min"]);
+    expect(formatSlowestSimDiagnostics(undefined)).toEqual(["Sim diagnostics: not available from this gateway"]);
+    expect(formatSlowestSimDiagnostics([{ event: "x" }])[1]).toBe("  unknown time x no duration");
   });
 });

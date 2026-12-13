@@ -173,7 +173,7 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
       : undefined;
     setBugReportAlerter({
       recentEvents: () => ctx.recentGatewayEventLog.all,
-      recentNotableEvents: () => ctx.recentGatewayEventLog.notable,
+      retainedEvents: () => [...ctx.recentGatewayEventLog.notable, ...ctx.recentGatewayEventLog.leadUp],
       ...(ctx.simDiagnostics ? { simDiagnostics: ctx.simDiagnostics } : {}),
       alertPlayerBugReport: (report) => {
         alertPlayerBugReport(report);

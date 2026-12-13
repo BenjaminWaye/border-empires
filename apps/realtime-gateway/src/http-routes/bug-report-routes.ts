@@ -19,22 +19,22 @@ type AlertFn = (report: BugReportInput) => void;
 // ---------------------------------------------------------------------------
 
 let recentEventsFn: RecentEventsFn | undefined;
-let recentNotableEventsFn: RecentEventsFn | undefined;
+let retainedEventsFn: RecentEventsFn | undefined;
 let simDiagnosticsFn: SimDiagnosticsFn | undefined;
 let alertFn: AlertFn | undefined;
 let suggestionAlertFn: AlertFn | undefined;
 
 export const setBugReportAlerter = (args: {
   recentEvents: RecentEventsFn;
-  /** Warnings/errors kept longer than recentEvents; see recent-gateway-events.ts. */
-  recentNotableEvents?: RecentEventsFn;
+  /** Warnings/errors and their lead-up, kept longer than recentEvents; see recent-gateway-events.ts. */
+  retainedEvents?: RecentEventsFn;
   /** The simulation worker's recent lag diagnostics, when it runs in this process. */
   simDiagnostics?: SimDiagnosticsFn;
   alertPlayerBugReport: AlertFn;
   alertPlayerSuggestion: AlertFn;
 }): void => {
   recentEventsFn = args.recentEvents;
-  recentNotableEventsFn = args.recentNotableEvents;
+  retainedEventsFn = args.retainedEvents;
   simDiagnosticsFn = args.simDiagnostics;
   alertFn = args.alertPlayerBugReport;
   suggestionAlertFn = args.alertPlayerSuggestion;
@@ -64,7 +64,8 @@ const registerPlayerReportRoute = (
   path: string,
   unavailableError: string,
   rateMapWarnEvent: string,
-  getAlertFn: () => AlertFn | undefined
+  getAlertFn: () => AlertFn | undefined,
+  attachSimDiagnostics: boolean
 ): void => {
   const rateLimit = new Map<string, number[]>();
 
@@ -115,8 +116,9 @@ const registerPlayerReportRoute = (
     const clientEvents = normalizeBugReportClientEvents(body.clientEvents);
     const playerId = typeof clientContext.me === "string" && clientContext.me.length > 0 ? clientContext.me : "unknown";
     const playerName = typeof clientContext.meName === "string" ? clientContext.meName : "unknown";
-    const serverEvents = selectBugReportServerEvents(recentEventsFn(), playerId, recentNotableEventsFn?.() ?? []);
-    const simDiagnostics = normalizeBugReportSimDiagnostics(simDiagnosticsFn?.());
+    const serverEvents = selectBugReportServerEvents(recentEventsFn(), playerId, retainedEventsFn?.() ?? []);
+    // Suggestions aren't about a failure, so the sim's lag dump would only be noise there.
+    const simDiagnostics = attachSimDiagnostics && simDiagnosticsFn ? normalizeBugReportSimDiagnostics(simDiagnosticsFn(), now) : undefined;
     const reportId = randomUUID();
 
     // Durable breadcrumb: the email is the only other copy of the report, so
@@ -131,7 +133,7 @@ const registerPlayerReportRoute = (
         description: description.slice(0, 1_000),
         clientEventCount: clientEvents.length,
         serverEventCount: serverEvents.length,
-        simDiagnosticCount: simDiagnostics.length,
+        simDiagnosticCount: simDiagnostics?.length ?? null,
         serverBuildSha: boundedContextString(clientContext, "bridgeDebugServerBuildSha"),
         seasonId: boundedContextString(clientContext, "bridgeDebugSeasonId")
       },
@@ -145,7 +147,7 @@ const registerPlayerReportRoute = (
       playerId,
       clientEvents,
       serverEvents,
-      simDiagnostics,
+      ...(simDiagnostics ? { simDiagnostics } : {}),
       clientContext,
       metadata,
       ...(diagnostics ? { diagnostics } : {})
@@ -156,6 +158,6 @@ const registerPlayerReportRoute = (
 };
 
 export const registerBugReportRoutes = (app: FastifyInstance): void => {
-  registerPlayerReportRoute(app, "/api/bug-reports", "bug reports are unavailable", "bug_report_rate_map_evicted", () => alertFn);
-  registerPlayerReportRoute(app, "/api/suggestions", "suggestions are unavailable", "suggestion_rate_map_evicted", () => suggestionAlertFn);
+  registerPlayerReportRoute(app, "/api/bug-reports", "bug reports are unavailable", "bug_report_rate_map_evicted", () => alertFn, true);
+  registerPlayerReportRoute(app, "/api/suggestions", "suggestions are unavailable", "suggestion_rate_map_evicted", () => suggestionAlertFn, false);
 };

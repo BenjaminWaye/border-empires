@@ -115,8 +115,7 @@ export const buildPlayerReportEmail = (kind: PlayerReportKind, report: BugReport
     countLine("Client", report.clientEvents),
     ...formatNotableEvents("server", report.serverEvents),
     ...formatNotableEvents("client", report.clientEvents),
-    `Sim diagnostics: ${report.simDiagnostics?.length ?? 0} entries`,
-    ...formatSlowestSimDiagnostics(report.simDiagnostics ?? []),
+    ...(kind === "bug" ? formatSlowestSimDiagnostics(report.simDiagnostics) : []),
     "",
     `Full report (all events, sim diagnostics, client context, metadata) attached as ${kind}-report-${report.reportId}.json.`
   ].join("\n");

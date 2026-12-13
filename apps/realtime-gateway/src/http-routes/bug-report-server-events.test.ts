@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GatewayDebugEvent } from "./http-routes.js";
+import { createRecentGatewayEventLog } from "../gateway-app/recent-gateway-events.js";
 import {
   BUG_REPORT_GLOBAL_EVENT_BUDGET,
   BUG_REPORT_LEAD_UP_WINDOW_MS,
@@ -82,5 +83,33 @@ describe("selectBugReportServerEvents", () => {
     const recent = [shared, ev(6, "info", "snapshot_sent", { playerId: "player-1" })];
     const selected = selectBugReportServerEvents(recent, "player-1", [old, shared]);
     expect(selected.map((e) => e.at)).toEqual([1, 5, 6]);
+  });
+
+  it("gives the reporter's events lead-up before a gateway-wide warning that carries no playerId", () => {
+    const warnAt = 100_000;
+    const events = [
+      ev(warnAt - 1_000, "info", "gateway_command_received", { playerId: "player-1" }),
+      ev(warnAt, "warn", "simulation_command_rejected_unavailable")
+    ];
+    for (let i = 1; i <= 200; i += 1) events.push(ev(warnAt + 20_000 + i, "info", "gateway_command_payload_sent", { playerId: "player-1" }));
+    expect(selectBugReportServerEvents(events, "player-1").map((e) => e.event)).toContain("gateway_command_received");
+  });
+
+  // Report fceb90ac was filed 24s after the warning; a report filed a minute
+  // later would find the warning's lead-up already rolled out of the 250-event
+  // ring. Runs the real event log, so the shared-identity de-duplication is
+  // exercised too.
+  it("still has the lead-up when the report is filed after the full ring has rolled over", () => {
+    const log = createRecentGatewayEventLog({ all: 50 });
+    log.record(ev(1_000, "info", "gateway_command_received", { playerId: "player-1" }));
+    log.record(ev(1_100, "info", "other_player_command", { playerId: "player-2" }));
+    log.record(ev(3_500, "warn", "simulation_submit_failed", { playerId: "player-1" }));
+    log.record(ev(3_501, "warn", "gateway_command_submit_slow", { playerId: "player-1" }));
+    for (let i = 1; i <= 500; i += 1) log.record(ev(60_000 + i, "info", "gateway_command_payload_sent", { playerId: "player-1" }));
+    const selected = selectBugReportServerEvents(log.all, "player-1", [...log.notable, ...log.leadUp]);
+    const names = selected.map((e) => e.event);
+    expect(names.slice(0, 3)).toEqual(["gateway_command_received", "simulation_submit_failed", "gateway_command_submit_slow"]);
+    expect(names).not.toContain("other_player_command");
+    expect(new Set(selected).size).toBe(selected.length);
   });
 });
