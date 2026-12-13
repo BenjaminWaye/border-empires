@@ -2,11 +2,11 @@ import { wireStepsForPlan, type WaypointBlockReason } from "@border-empires/shar
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
 import {
-  showCaptureAlert,
   notifyInsufficientManpowerForFrontierClaim,
   notifyWaypointQueueFullForFrontierClaim,
   waypointQueueFullMessage
 } from "../client-alerts/client-alerts.js";
+import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import {
@@ -99,12 +99,13 @@ export const enqueueAdjacentExpandWaypoint = (
 /**
  * A click whose claim waits behind earlier queued expansions used to look like nothing happened while
  * manpower kept draining on the older ones (2026-11-14 playtest: "tapping a tile silently set a waypoint").
- * Says where it sits in the queue and where to cancel it.
+ * It then got a warn-tone popup, which read like an error (owner, 2026-12-13). Now the tile gets a fading
+ * map marker with its queue place. The queue is client-owned, so this is not an optimistic server ack.
  */
-export const announceQueuedBehindEarlierWaypoints = (state: Pick<ClientState, "waypoint" | "captureAlert">, x: number, y: number): void => {
+export const announceQueuedBehindEarlierWaypoints = (state: Pick<ClientState, "waypoint">, x: number, y: number): void => {
   const position = state.waypoint.findIndex((w) => w.target.x === x && w.target.y === y);
   if (position <= 0) return;
-  showCaptureAlert(state, "Expansion queued", `(${x}, ${y}) is #${position + 1} in your queue, after ${position} earlier ${position === 1 ? "expansion" : "expansions"}. Cancel from the tracker.`, "warn", undefined, { x, y });
+  showActionMarker(x, y, `Queued #${position + 1}`);
 };
 
 export type RelayBeaconFrontierBlockReason = "UNREACHABLE" | "QUEUE_FULL";
