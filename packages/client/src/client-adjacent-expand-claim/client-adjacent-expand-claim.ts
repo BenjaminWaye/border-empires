@@ -6,7 +6,7 @@ import {
   notifyWaypointQueueFullForFrontierClaim,
   waypointQueueFullMessage
 } from "../client-alerts/client-alerts.js";
-import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { showQueuePlaceMarker } from "../client-action-markers/client-action-markers.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import {
@@ -105,7 +105,7 @@ export const enqueueAdjacentExpandWaypoint = (
 export const announceQueuedBehindEarlierWaypoints = (state: Pick<ClientState, "waypoint">, x: number, y: number): void => {
   const position = state.waypoint.findIndex((w) => w.target.x === x && w.target.y === y);
   if (position <= 0) return;
-  showActionMarker(x, y, `Queued #${position + 1}`);
+  showQueuePlaceMarker(x, y, position + 1);
 };
 
 export type RelayBeaconFrontierBlockReason = "UNREACHABLE" | "QUEUE_FULL";
