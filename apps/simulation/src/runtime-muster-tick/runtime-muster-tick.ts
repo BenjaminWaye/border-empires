@@ -69,6 +69,9 @@ export type MusterTickInput = {
   // What the player can currently see (see muster-visibility.ts). ADVANCE only
   // closes the distance toward hostiles in vision -- a flag doesn't scout.
   isTileVisibleToPlayer: (playerId: string, x: number, y: number) => boolean;
+  // Whether the tile has ever been in the player's vision this season (ExploredTilesStore). Take towns
+  // goes after towns the player has seen, even once they sit in the fog: towns don't move. Absent: none.
+  isTileExploredByPlayer?: ((playerId: string, x: number, y: number) => boolean) | undefined;
 };
 
 export type MusterTickContext = Omit<MusterTickInput, "nowMs" | "musterTilesByOwner">;

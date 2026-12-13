@@ -1209,7 +1209,7 @@ export class SimulationRuntime {
 
   private musterTickContext(): MusterTickContext {
     return buildMusterTickContext({
-      state: this.state,
+      state: this.state, exploredTiles: this.fog.exploredTiles,
       activeSiegeBatteriesByOwner: this.ownerIndexes.activeSiegeBatteriesByOwner,
       activeRelayBeaconsByOwner: this.ownerIndexes.activeRelayBeaconsByOwner,
       neuralWorksTilesByOwner: this.ownerIndexes.neuralWorksTilesByOwner,

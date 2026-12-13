@@ -4,8 +4,8 @@
 //
 //   hold     enemy frontier and Insurgent tiles touching your land within HOLD_BORDER_RANGE_STEPS
 //   advance  hostile tiles touching your land within the advance reach, nearest first
-//   towns    hostile towns in sight in reach; none in sight: the border tiles it digs into first, of
-//            the House with the most land in sight
+//   towns    hostile towns it knows of in reach (in sight, or seen before and fogged: towns don't move);
+//            none: the border tiles it digs into first, of the House with the most land in sight
 //   losses   the House's muster flags and active relay beacons in sight; none: its border tiles it digs into
 //
 // The marks come from the Orders panel while it is open (it previews as you pick, owner 2026-12-09), for
@@ -77,10 +77,15 @@ export const orderPreview = (
   const range = order === "hold" ? HOLD_BORDER_RANGE_STEPS : MUSTER_ADVANCE_RANGE_STEPS;
   const flag = { x, y };
   const seen: Tile[] = [];
+  // Hostile towns remembered in the fog: Take towns goes after those too (territory sees one tile past
+  // your land, so a town a few tiles off is fogged), as the server's muster-order-targets.ts.
+  const fogTowns: Tile[] = [];
   for (let dy = -range; dy <= range; dy += 1) {
     for (let dx = -range; dx <= range; dx += 1) {
       const tile = tileAt(state, x + dx, y + dy);
-      if (tile && !tile.fogged && tile.terrain === "LAND" && hostile(tile.ownerId)) seen.push(tile);
+      if (!tile || tile.terrain !== "LAND" || !hostile(tile.ownerId)) continue;
+      if (!tile.fogged) seen.push(tile);
+      else if (tile.town) fogTowns.push(tile);
     }
   }
   const onBorder = (tile: Tile): boolean => neighbours(state, tile).some((n) => n?.ownerId === state.me);
@@ -109,8 +114,8 @@ export const orderPreview = (
     // with the most land touching yours, else the one with the most land in sight.
     const houses = seen.filter((t) => !isInsurgent(t.ownerId!));
     const front = new Set(houses.filter(onBorder).map((t) => t.ownerId!));
-    const towns = seen.filter((t) => t.town && (isInsurgent(t.ownerId!) || front.has(t.ownerId!)));
-    if (towns.length > 0) return result(nearestFirst(towns), `Marked: ${plural(towns.length, "enemy town", "enemy towns")} in sight. It attacks only their Houses on the way.`);
+    const towns = [...seen, ...fogTowns].filter((t) => t.town && (isInsurgent(t.ownerId!) || front.has(t.ownerId!)));
+    if (towns.length > 0) return result(nearestFirst(towns), `Marked: ${plural(towns.length, "enemy town", "enemy towns")} in reach. It attacks only their Houses on the way.`);
     const most = (tiles: Tile[]): string | undefined => {
       const counts = new Map<string, number>();
       for (const t of tiles) counts.set(t.ownerId!, (counts.get(t.ownerId!) ?? 0) + 1);
@@ -123,7 +128,7 @@ export const orderPreview = (
     if (!dig) {
       return insurgents.length > 0
         ? result(deepestFirst(insurgents), "No enemy town or House land in sight. Marked: the Insurgent land it clears while it looks.")
-        : result([], "No enemy town or House land in sight in reach. The flag holds until some comes into sight.");
+        : result([], "No enemy town or House land in reach. The flag holds until some comes into sight.");
     }
     const digTiles = deepestFirst(border.filter((t) => t.ownerId === dig || isInsurgent(t.ownerId!)));
     return result(digTiles, digTiles.length > 0

@@ -162,7 +162,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       // and the status line should say that the flag needs more.
       // Standing orders close the distance only toward what they go after (OrderTargeting.approach).
       const approachable = order ? order.approach : () => true;
-      const hostile = !waiting && approachable ? nearestHostileWithinSteps(input, musterTile, playerId, approachable) : undefined;
+      const hostile = !waiting && approachable ? nearestHostileWithinSteps(input, musterTile, playerId, approachable, order?.knownInFog) : undefined;
       if (hostile) {
         if (maybeMarchFire(input, musterTile, playerId, { target: { x: hostile.x, y: hostile.y }, expandOnly: true })) {
           markAdvanceClearing(input, originKey, playerId);

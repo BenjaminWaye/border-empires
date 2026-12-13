@@ -29,6 +29,8 @@ export type MusterTickContextDeps = {
   handleFrontierCommand: (command: CommandEnvelope, actionType: FrontierCommandType) => FrontierCommandResult;
   isStructureDormant: (playerId: string, tileKey: string, field: "siegeBattery" | "economicStructure") => boolean;
   isInReach: (playerId: string, x: number, y: number) => boolean;
+  /** The player's explored-tile memory, for Take towns' towns known in the fog. */
+  exploredTiles: { isExplored(playerId: string, x: number, y: number): boolean };
 };
 
 /**
@@ -67,5 +69,6 @@ export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickC
   isStructureDormant: (playerId: string, tileKey: string, field: "siegeBattery" | "economicStructure") =>
     deps.isStructureDormant(playerId, tileKey, field),
   isInReach: (playerId: string, x: number, y: number) => deps.isInReach(playerId, x, y),
-  isTileVisibleToPlayer: (playerId: string, x: number, y: number) => isTileVisibleToPlayer(deps.state, playerId, x, y)
+  isTileVisibleToPlayer: (playerId: string, x: number, y: number) => isTileVisibleToPlayer(deps.state, playerId, x, y),
+  isTileExploredByPlayer: (playerId: string, x: number, y: number) => deps.exploredTiles.isExplored(playerId, x, y)
 });
