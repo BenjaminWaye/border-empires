@@ -7,6 +7,7 @@
 // so every named human player showed their anonymized name on the activity
 // API regardless of what they'd actually set.
 import { describe, expect, it } from "vitest";
+import { createRecentGatewayEventLog } from "./recent-gateway-events.js";
 import type { CurrentSeasonSummary, SeasonArchiveRow } from "@border-empires/sim-protocol";
 import { anonymizedEmpireNameForId } from "@border-empires/shared";
 import Fastify from "fastify";
@@ -52,7 +53,7 @@ const buildMinimalCtx = (
   startupStartedAt: Date.now(),
   simulationSeedProfile: { mode: "empty" } as BuildGatewayHttpRoutesDepsContext["simulationSeedProfile"],
   simulationHealth: { connected: true, lastReadyAt: Date.now(), lastError: undefined },
-  recentGatewayEvents: [],
+  recentGatewayEventLog: createRecentGatewayEventLog(),
   buildAttackDebug: () => ({}) as ReturnType<BuildGatewayHttpRoutesDepsContext["buildAttackDebug"]>,
   buildAttackTraces: () => [],
   gatewayMetrics: { renderPrometheus: () => "" },

@@ -13,7 +13,7 @@ import type { FastifyInstance } from "fastify";
 import type { CurrentSeasonSummary, SeasonArchiveRow } from "@border-empires/sim-protocol";
 import type { SectorNumbering } from "../sector-numbering/sector-numbering.js";
 import type { HostedGalaxyCreditWiring } from "../hosted-galaxy-credit/wire-hosted-galaxy-credit.js";
-import type { GatewayAttackDebug, GatewayAttackTrace, GatewayDebugEvent, RegisterGatewayHttpRoutesDeps } from "../http-routes/http-routes.js";
+import type { GatewayAttackDebug, GatewayAttackTrace, RegisterGatewayHttpRoutesDeps } from "../http-routes/http-routes.js";
 import { DEFAULT_ADMIN_GITHUB_REPO, type AdminGithubAuthConfig } from "../admin-auth/admin-auth.js";
 import { fetchSimTileVisibility, type TileVisibilityQuery } from "../http-routes/register-admin-tile-visibility-route.js";
 import { createFirebaseTokenVerifier } from "../auth-identity/firebase-token-verifier.js";
@@ -47,6 +47,7 @@ import type { BugReportInput } from "../slack-alerts/slack-alerts.js";
 import { supportedClientMessageTypes } from "../supported-client-messages/supported-client-messages.js";
 import { hydrateAdminPlayerRowDisplayNames, hydrateCurrentSeasonSummaryDisplayNames, hydrateSeasonArchiveDisplayNames } from "../hq-summary-hydration/hq-summary-hydration.js";
 import { setBugReportAlerter, registerBugReportRoutes } from "../http-routes/bug-report-routes.js";
+import type { RecentGatewayEventLog } from "./recent-gateway-events.js";
 import { createPlayerReportGithubIssue, type PlayerReportGithubIssueConfig } from "../github-issues/player-report-github-issue.js";
 import { toPublicSocialView, type PublicSocialActiveTruce, type PublicSocialTruceBreak } from "../social-routes/social-routes.js";
 
@@ -66,7 +67,7 @@ export type BuildGatewayHttpRoutesDepsContext = {
   snapshotDir?: string;
   legacySnapshotBootstrap?: ReturnType<typeof loadLegacySnapshotBootstrap>;
   playerSyncDiagnosticSnapshot?: RegisterGatewayHttpRoutesDeps["playerSyncDiagnosticSnapshot"];
-  recentGatewayEvents: GatewayDebugEvent[];
+  recentGatewayEventLog: RecentGatewayEventLog;
   buildAttackDebug: () => GatewayAttackDebug;
   buildAttackTraces: () => GatewayAttackTrace[];
   gatewayMetrics: {
@@ -171,7 +172,9 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
       ? { ...github, log: app.log, ...(ctx.emailAlertConfig?.appLabel ? { appLabel: ctx.emailAlertConfig.appLabel } : {}) }
       : undefined;
     setBugReportAlerter({
-      recentEvents: () => ctx.recentGatewayEvents,
+      recentEvents: () => ctx.recentGatewayEventLog.all,
+      retainedEvents: () => [...ctx.recentGatewayEventLog.notable, ...ctx.recentGatewayEventLog.leadUp],
+      ...(ctx.simDiagnostics ? { simDiagnostics: ctx.simDiagnostics } : {}),
       alertPlayerBugReport: (report) => {
         alertPlayerBugReport(report);
         if (issueDeps) void createPlayerReportGithubIssue("bug", report, issueDeps);
@@ -201,7 +204,7 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     ...(ctx.snapshotDir ? { snapshotDir: ctx.snapshotDir } : {}),
     ...(ctx.legacySnapshotBootstrap ? { runtimeIdentity: ctx.legacySnapshotBootstrap.runtimeIdentity } : {}),
     supportedMessageTypes: [...supportedClientMessageTypes],
-    recentEvents: () => [...ctx.recentGatewayEvents],
+    recentEvents: () => [...ctx.recentGatewayEventLog.all],
     attackDebug: ctx.buildAttackDebug,
     attackTraces: ctx.buildAttackTraces,
     ...(ctx.playerSyncDiagnosticSnapshot ? { playerSyncDiagnosticSnapshot: ctx.playerSyncDiagnosticSnapshot } : {}),
