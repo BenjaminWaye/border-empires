@@ -123,6 +123,30 @@ export const sampleFrames = (frames, maxFrames) => {
  * several battles can land on empty map between them, and the wide frame
  * covers only ~45x80 tiles.) Undefined when the feed has no located event.
  */
+/** Rows of the world and of each polar mountain band (WORLD_HEIGHT and POLAR_BAND in packages/shared). */
+export const WORLD_ROWS = 320;
+export const POLAR_ROWS = 11;
+
+/**
+ * A camera centre for (x, y) whose frame keeps off the polar mountains, which
+ * fill a frame's top or bottom third near y 0 or 320 (the world wraps there).
+ * The tilted camera sees farther up than down: measured on the 2026-12-12/13
+ * frames, about 1.1 and 0.8 times the flat half-height. The subject stays at
+ * least `keep` tiles inside the frame, so a place by a pole is shifted as far
+ * as that allows rather than out of shot.
+ */
+export const offPoles = ({ x, y }, { zoom, viewHeight = 960, keep = 0, worldRows = WORLD_ROWS, polarRows = POLAR_ROWS }) => {
+  const half = viewHeight / 2 / zoom;
+  const up = Math.ceil(half * 1.1);
+  const down = Math.ceil(half * 0.8);
+  const lowest = polarRows + up;
+  const highest = worldRows - polarRows - down;
+  if (lowest > highest) return { x, y };
+  const clamped = Math.min(Math.max(y, lowest), highest);
+  const shifted = clamped > y ? Math.min(clamped, y + Math.max(0, up - keep)) : Math.max(clamped, y - Math.max(0, down - keep));
+  return { x, y: Math.round(shifted) };
+};
+
 export const wideCentreFor = (events) => {
   const [top] = rankShots(events);
   return top ? { x: top.x, y: top.y } : undefined;

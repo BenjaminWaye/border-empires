@@ -18,7 +18,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { locatedEvents, wideCentreFor } from "./clip-plan.mjs";
+import { locatedEvents, offPoles, wideCentreFor } from "./clip-plan.mjs";
 import { readJson } from "./day-folder.mjs";
 import { startCamera } from "./game-camera.mjs";
 import { interactiveLogin } from "./profile-login.mjs";
@@ -177,8 +177,10 @@ const wideCentre = async (dayDir, options, events, camera) => {
       ? { x: options.wideX, y: options.wideY }
       : (wideCentreFor(events) ?? (await camera.centre()));
   if (!centre) throw new Error("no centre for the wide frame: pass --wide-x and --wide-y");
-  writeFileSync(file, JSON.stringify(centre));
-  return centre;
+  // The battle stays at least 12 tiles inside the frame, the polar mountains out of it where they can be.
+  const framed = offPoles(centre, { zoom: options.wideZoom, viewHeight: options.viewport.height, keep: 12 });
+  writeFileSync(file, JSON.stringify(framed));
+  return framed;
 };
 
 const CLOSE_WINDOW_MS = 12 * 3_600_000;

@@ -77,7 +77,10 @@ How the places are filmed:
   starting at most three new ones a tick; a place that drops out of the top
   eight stops being filmed, so the morning's fighting can't hold every slot.
   A place within 6 tiles of a front is that front and keeps its first centre,
-  so its timelapse doesn't jump and the place stays in frame. These frames (about 0.5 GB a day) are deleted
+  so its timelapse doesn't jump and the place stays in frame. Near the top or
+  bottom of the map that centre is moved away from the pole (up to where the
+  place is 8 tiles inside the frame), so the polar mountains, which fill rows
+  0-10 and 309-319 and meet across the wrap, stay out of the picture. These frames (about 0.5 GB a day) are deleted
   after 7 days (`--keep-front-days`); the clips and wide frames stay.
 - **Closing the day.** On its first tick after 07:00 (after that tick's own
   frames, so a close that keeps failing can't cost the new day its footage)
@@ -142,7 +145,8 @@ day closes, then `clip.mp4` and `caption.txt` after the build.
 
 Useful options: `--interval-min` (frame spacing), `--wide-x/--wide-y/--wide-zoom`
 (timelapse framing; by default it centres on the top battle in the feed when
-the day's first frame is taken at 07:00, and stays there all day),
+the day's first frame is taken at 07:00, moved off the polar mountains as
+far as keeps that battle 12 tiles inside the frame, and stays there all day),
 `--front-zoom`, `--max-fronts`, `--max-story-shots`, `--once` (one tick, for
 testing). `--help` lists the rest.
 
