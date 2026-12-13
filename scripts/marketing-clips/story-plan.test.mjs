@@ -170,6 +170,35 @@ test("a front where something valuable was taken opens; a front where nothing wa
   ]);
 });
 
+// 2026-12-12's update put its only two places on one spot (158, 22): the clip
+// showed one frontier for 14 seconds while 15 other filmed fronts went unused.
+test("a day with fewer than four places fills up with the busiest other fronts", () => {
+  const day = (count, valuables) => Array.from({ length: count }, (_, at) => ({ at, ...(valuables ? { valuables: valuables(at) } : {}) }));
+  const town = (ownerId) => [{ x: 1, y: 1, ownerId, kinds: ["town"] }];
+  const fronts = [
+    { id: "158-22", x: 158, y: 22, frames: day(81) },
+    { id: "moved", x: 110, y: 47, frames: day(138) },
+    { id: "taken", x: 27, y: 177, frames: day(40, (at) => town(at < 20 ? "a" : "b")) },
+    { id: "middling", x: 175, y: 189, frames: day(111) },
+    { id: "still", x: 37, y: 284, frames: day(104, () => town("a")) },
+    { id: "brief", x: 602, y: 58, frames: day(5) }
+  ];
+  const change = new Map([["158-22", 9], ["moved", 8], ["taken", 2], ["middling", 5], ["still", 7], ["brief", 20]]);
+  const shot = { event: { key: "BIGGEST_DEFEAT:158,22", kind: "BIGGEST_DEFEAT" }, frontId: "158-22" };
+  const plan = storySegments({ shots: [shot], fronts, change });
+  assert.deepEqual(plan.map((segment) => `${segment.type} ${segment.front?.id ?? segment.shot.event.kind}${segment.extra ? " extra" : ""}${segment.quiet ? " quiet" : ""}`), [
+    "front 158-22",
+    "push BIGGEST_DEFEAT",
+    // A town changed hands at "taken"; then by change. "still" had nothing taken: double speed. "brief" is too short.
+    "front taken extra",
+    "front moved extra",
+    "front still extra quiet"
+  ]);
+  // A day that names four places adds nothing.
+  const four = ["a", "b", "c", "d"].map((key) => ({ event: { key, kind: key } }));
+  assert.ok(storySegments({ shots: four, fronts, change }).every((segment) => !segment.extra));
+});
+
 test("frameChange is the mean per-channel difference, 0 for unusable renders", () => {
   assert.equal(frameChange(Buffer.from([0, 10, 20, 30]), Buffer.from([0, 20, 20, 0])), 10);
   assert.equal(frameChange(Buffer.from([1, 2]), Buffer.from([1, 2, 3])), 0);

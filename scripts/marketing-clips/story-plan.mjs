@@ -171,9 +171,16 @@ export const frontHadAction = (frames) => {
  * fighting: that front's timelapse comes first, as the hook, then its push-in
  * names it. Every other place is a push-in followed by its front's timelapse.
  * Places with no usable front keep the update's order, after those with one.
+ * A day whose update names fewer than `minPlaces` places is filled up with
+ * the busiest other fronts the recorder filmed (where something valuable
+ * changed hands first, then most changed), each a timelapse of its own
+ * marked `extra`, so a quiet update still shows several battles.
  * The update's stories with no place to film end on one card.
  */
-export const storySegments = ({ stories = [], shots = [], fronts = [], change = new Map() }, { minFrontFrames = 6, maxUnfilmed = 2 } = {}) => {
+export const storySegments = (
+  { stories = [], shots = [], fronts = [], change = new Map() },
+  { minFrontFrames = 6, maxUnfilmed = 2, minPlaces = 4, minExtraFrames = 18 } = {}
+) => {
   const places = shots.map((shot, order) => {
     const front = shot.frontId === undefined ? undefined : fronts.find((entry) => entry.id === shot.frontId);
     return { shot, order, front: front && front.frames.length >= minFrontFrames ? front : undefined };
@@ -190,6 +197,13 @@ export const storySegments = ({ stories = [], shots = [], fronts = [], change = 
     segments.push({ type: "push", shot });
     if (front) segments.push({ type: "front", shot, front, quiet: frontHadAction(front.frames) === false });
   }
+  const used = new Set(places.map((place) => place.shot.frontId));
+  const extras = fronts
+    .filter((front) => !used.has(front.id) && front.frames.length >= minExtraFrames)
+    .map((front) => ({ front, action: frontHadAction(front.frames) }))
+    .sort((a, b) => (b.action === true) - (a.action === true) || (change.get(b.front.id) ?? 0) - (change.get(a.front.id) ?? 0) || b.front.frames.length - a.front.frames.length)
+    .slice(0, Math.max(0, minPlaces - places.length));
+  for (const { front, action } of extras) segments.push({ type: "front", front, extra: true, quiet: action === false });
   const filmedKeys = new Set(shots.map((shot) => shot.event.key));
   const unfilmed = stories.filter((story) => !filmedKeys.has(story.key)).slice(0, maxUnfilmed);
   if (unfilmed.length > 0) segments.push({ type: "headlines", stories: unfilmed });
