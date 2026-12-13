@@ -4,12 +4,14 @@ import type { GatewayDebugEvent } from "./http-routes.js";
 import type { BugReportInput } from "../slack-alerts/slack-alerts.js";
 import { selectBugReportServerEvents } from "./bug-report-server-events.js";
 import { boundedContextString, normalizeBugReportClientEvents } from "./bug-report-client-events.js";
+import { normalizeBugReportSimDiagnostics } from "./bug-report-sim-diagnostics.js";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 type RecentEventsFn = () => GatewayDebugEvent[];
+type SimDiagnosticsFn = () => unknown[];
 type AlertFn = (report: BugReportInput) => void;
 
 // ---------------------------------------------------------------------------
@@ -17,15 +19,23 @@ type AlertFn = (report: BugReportInput) => void;
 // ---------------------------------------------------------------------------
 
 let recentEventsFn: RecentEventsFn | undefined;
+let retainedEventsFn: RecentEventsFn | undefined;
+let simDiagnosticsFn: SimDiagnosticsFn | undefined;
 let alertFn: AlertFn | undefined;
 let suggestionAlertFn: AlertFn | undefined;
 
 export const setBugReportAlerter = (args: {
   recentEvents: RecentEventsFn;
+  /** Warnings/errors and their lead-up, kept longer than recentEvents; see recent-gateway-events.ts. */
+  retainedEvents?: RecentEventsFn;
+  /** The simulation worker's recent lag diagnostics, when it runs in this process. */
+  simDiagnostics?: SimDiagnosticsFn;
   alertPlayerBugReport: AlertFn;
   alertPlayerSuggestion: AlertFn;
 }): void => {
   recentEventsFn = args.recentEvents;
+  retainedEventsFn = args.retainedEvents;
+  simDiagnosticsFn = args.simDiagnostics;
   alertFn = args.alertPlayerBugReport;
   suggestionAlertFn = args.alertPlayerSuggestion;
 };
@@ -54,7 +64,8 @@ const registerPlayerReportRoute = (
   path: string,
   unavailableError: string,
   rateMapWarnEvent: string,
-  getAlertFn: () => AlertFn | undefined
+  getAlertFn: () => AlertFn | undefined,
+  attachSimDiagnostics: boolean
 ): void => {
   const rateLimit = new Map<string, number[]>();
 
@@ -105,7 +116,9 @@ const registerPlayerReportRoute = (
     const clientEvents = normalizeBugReportClientEvents(body.clientEvents);
     const playerId = typeof clientContext.me === "string" && clientContext.me.length > 0 ? clientContext.me : "unknown";
     const playerName = typeof clientContext.meName === "string" ? clientContext.meName : "unknown";
-    const serverEvents = selectBugReportServerEvents(recentEventsFn(), playerId);
+    const serverEvents = selectBugReportServerEvents(recentEventsFn(), playerId, retainedEventsFn?.() ?? []);
+    // Suggestions aren't about a failure, so the sim's lag dump would only be noise there.
+    const simDiagnostics = attachSimDiagnostics && simDiagnosticsFn ? normalizeBugReportSimDiagnostics(simDiagnosticsFn(), now) : undefined;
     const reportId = randomUUID();
 
     // Durable breadcrumb: the email is the only other copy of the report, so
@@ -120,6 +133,7 @@ const registerPlayerReportRoute = (
         description: description.slice(0, 1_000),
         clientEventCount: clientEvents.length,
         serverEventCount: serverEvents.length,
+        simDiagnosticCount: simDiagnostics?.length ?? null,
         serverBuildSha: boundedContextString(clientContext, "bridgeDebugServerBuildSha"),
         seasonId: boundedContextString(clientContext, "bridgeDebugSeasonId")
       },
@@ -133,6 +147,7 @@ const registerPlayerReportRoute = (
       playerId,
       clientEvents,
       serverEvents,
+      ...(simDiagnostics ? { simDiagnostics } : {}),
       clientContext,
       metadata,
       ...(diagnostics ? { diagnostics } : {})
@@ -143,6 +158,6 @@ const registerPlayerReportRoute = (
 };
 
 export const registerBugReportRoutes = (app: FastifyInstance): void => {
-  registerPlayerReportRoute(app, "/api/bug-reports", "bug reports are unavailable", "bug_report_rate_map_evicted", () => alertFn);
-  registerPlayerReportRoute(app, "/api/suggestions", "suggestions are unavailable", "suggestion_rate_map_evicted", () => suggestionAlertFn);
+  registerPlayerReportRoute(app, "/api/bug-reports", "bug reports are unavailable", "bug_report_rate_map_evicted", () => alertFn, true);
+  registerPlayerReportRoute(app, "/api/suggestions", "suggestions are unavailable", "suggestion_rate_map_evicted", () => suggestionAlertFn, false);
 };
