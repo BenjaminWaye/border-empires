@@ -38,7 +38,6 @@ func _ready() -> void:
 	props = Props.new()
 	add_child(props)
 	props.mountain_models = _args.has("mountain-models")
-	props.realistic = _args.has("generated-models")
 	props.setup(world, territory)
 	_style_rivers()
 	grass = Grass.new()

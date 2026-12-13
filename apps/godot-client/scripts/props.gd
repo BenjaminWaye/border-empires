@@ -23,9 +23,6 @@ var library := ModelLibrary.new()
 ## model name -> Array[Transform3D], filled by _place and flushed per batch.
 var _pending := {}
 var mountain_models := false
-## Textured generated models for towns, docks, capitals and trees.
-var realistic := false
-const TREES_PER_TILE := 7
 
 
 func setup(world_data: WorldData, territory_state: Territory) -> void:
@@ -49,20 +46,6 @@ func _place(model: String, x: int, y: int, yaw: float, scale := 1.0) -> void:
 		_pending[model] = []
 	var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale)
 	_pending[model].append(Transform3D(basis, _ground(x + 0.5, y + 0.5)))
-
-
-## Individual trees scattered over a forest tile (realistic mode).
-func _place_trees(x: int, y: int) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = x * 73856093 ^ y * 19349663
-	if not _pending.has("r:pine"):
-		_pending["r:pine"] = []
-	for tree in TREES_PER_TILE:
-		var px := x + rng.randf()
-		var pz := y + rng.randf()
-		var size := 0.7 + rng.randf() * 0.6
-		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size * (0.9 + rng.randf() * 0.3), size))
-		_pending["r:pine"].append(Transform3D(basis, _ground(px, pz)))
 
 
 func _quarter_turn(x: int, y: int, salt: int) -> float:
@@ -127,8 +110,6 @@ func _place_tile_detail(x: int, y: int) -> void:
 				_place("%s-%d" % [DEPOSITS[kind], pick % 3], x, y, 0.0)
 			elif kind == 2:
 				_place("farmland-detailed", x, y, 0.0)
-			elif world.is_forest(index) and realistic:
-				_place_trees(x, y)
 			elif world.is_forest(index):
 				var band := "tropical" if world.biome[index] == WorldData.BIOME_JUNGLE else "temperate"
 				_place("forest-%s-%d" % [band, pick % 6], x, y, _quarter_turn(x, y, 29))
@@ -143,7 +124,7 @@ func _build_towns() -> void:
 		var x := index % world.width
 		var y := index / world.width
 		var tier: String = TOWN_TIERS[int(WorldData.hash01(x, y, 51) * TOWN_TIERS.size())]
-		_place("r:town" if realistic else "town-%s" % tier, x, y, _quarter_turn(x, y, 53))
+		_place("town-%s" % tier, x, y, _quarter_turn(x, y, 53))
 
 
 func _build_docks() -> void:
@@ -158,7 +139,7 @@ func _build_docks() -> void:
 			if world.in_bounds(nx, ny) and world.terrain[world.index_of(nx, ny)] != WorldData.TERRAIN_LAND:
 				yaw = atan2(offset.x, offset.y)
 				break
-		_place("r:dock" if realistic else "dock", x, y, yaw)
+		_place("dock", x, y, yaw)
 
 
 func _build_wonders() -> void:
@@ -173,9 +154,7 @@ func _build_capitals() -> void:
 		var capital := territory.capitals[empire]
 		var cx := capital % world.width
 		var cy := capital / world.width
-		_place("r:afc" if realistic else "afc", cx, cy, 0.0)
-		if realistic:
-			continue
+		_place("afc", cx, cy, 0.0)
 		var slot := 0
 		for dy in range(-3, 4):
 			for dx in range(-3, 4):
