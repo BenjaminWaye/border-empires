@@ -1,5 +1,6 @@
 import type { BugReportInput } from "../slack-alerts/slack-alerts.js";
 import { escapeHtml } from "./escape-html.js";
+import { formatSlowestSimDiagnostics } from "../http-routes/bug-report-sim-diagnostics.js";
 
 export type PlayerReportKind = "bug" | "suggestion";
 
@@ -114,8 +115,9 @@ export const buildPlayerReportEmail = (kind: PlayerReportKind, report: BugReport
     countLine("Client", report.clientEvents),
     ...formatNotableEvents("server", report.serverEvents),
     ...formatNotableEvents("client", report.clientEvents),
+    ...(kind === "bug" ? formatSlowestSimDiagnostics(report.simDiagnostics) : []),
     "",
-    `Full report (all events, client context, metadata) attached as ${kind}-report-${report.reportId}.json.`
+    `Full report (all events, sim diagnostics, client context, metadata) attached as ${kind}-report-${report.reportId}.json.`
   ].join("\n");
   const attachment: ResendAttachment = {
     filename: `${kind}-report-${report.reportId}.json`,
