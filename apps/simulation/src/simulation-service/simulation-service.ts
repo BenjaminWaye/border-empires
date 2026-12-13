@@ -2158,7 +2158,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
       manpowerFullAlertTicker = setInterval(() => {
         if (currentSeasonState.status === "ended") return;
         // "Manpower full" email -- docs/replenishment-update-plan.md D1/D11, runtime-manpower-full-alert.ts
-        try { runtime.tickManpowerFullAlerts(Date.now()); } catch (error) { log.error({ err: error }, "manpower full alert tick failed"); }
+        try { trackSyncMainThreadTaskWithMetrics("tick_manpower_full_alerts", undefined, () => runtime.tickManpowerFullAlerts(Date.now())); } catch (error) { log.error({ err: error }, "manpower full alert tick failed"); }
       }, 60_000);
       populationGrowthTicker = setInterval(() => {
         if (currentSeasonState.status === "ended") return;
@@ -2194,13 +2194,13 @@ export const createSimulationService = async (options: SimulationServiceOptions 
       }, 30_000);
       watchedMusterTicker = setInterval(() => {
         if (currentSeasonState.status === "ended") return;
-        runtime.tickWatchedMusterTiles(Date.now());
+        trackSyncMainThreadTaskWithMetrics("tick_watched_muster_tiles", undefined, () => runtime.tickWatchedMusterTiles(Date.now()));
       }, 1_000);
       watchtowerRevealTicker = setInterval(() => {
         if (currentSeasonState.status === "ended") return;
-        runtime.tickWatchtowerReveals(Date.now());
-        runtime.tickAetherShields(Date.now()); // bounded per-tick work inside -- aether-shield/aether-shield-tick.ts
-        runtime.tickSideTickers(Date.now()); // island names + House Charges, throttled inside -- side-tickers/runtime-side-tickers.ts
+        trackSyncMainThreadTaskWithMetrics("tick_watchtower_reveals", undefined, () => runtime.tickWatchtowerReveals(Date.now()));
+        trackSyncMainThreadTaskWithMetrics("tick_aether_shields", undefined, () => runtime.tickAetherShields(Date.now())); // bounded per-tick work inside -- aether-shield/aether-shield-tick.ts
+        trackSyncMainThreadTaskWithMetrics("tick_side_tickers", undefined, () => runtime.tickSideTickers(Date.now())); // island names + House Charges, throttled inside -- side-tickers/runtime-side-tickers.ts
       }, 1_000);
       let passiveIncomeRunning = false;
       passiveIncomeTicker = setInterval(() => {
