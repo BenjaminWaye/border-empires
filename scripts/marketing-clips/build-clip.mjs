@@ -117,7 +117,8 @@ const main = async () => {
   const shots = story ? readStoryShots(options.day).slice(0, options.maxBattles) : [];
   const fronts = readFronts(options.day);
   const change = frontChanges(fronts);
-  const plan = storySegments({ stories: story?.dailyStory ?? [], shots, fronts, change });
+  // Extra fronts fill a closed day's update, never past --max-battles; a day never closed stays the timelapse alone.
+  const plan = storySegments({ stories: story?.dailyStory ?? [], shots, fronts, change }, { minPlaces: story ? Math.min(4, options.maxBattles) : 0 });
   if (wide.length < 2 && shots.length === 0) throw new Error(`${options.day}: nothing to build (need 2+ wide frames or a story shot)`);
   const title = story?.title ?? dateLabel(day);
 

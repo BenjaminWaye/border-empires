@@ -53,8 +53,10 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
    places (12 December named one spot twice and the clip showed one front for
    14 seconds), the busiest other fronts filmed that day fill it up: first
    where a town, building or resource changed hands, then by how much the
-   frame changed, each with at least 3 hours of frames. Each is a timelapse
-   captioned "Elsewhere in the Sector · x, y".
+   frame changed, each with at least 18 frames (3 hours at the default
+   10-minute interval), never past `--max-battles` places in all. Each is a
+   timelapse captioned "Elsewhere in the Sector · x, y"; when no place of the
+   update has a front, the best of them opens the clip instead.
 4. **"Also today".** The update's stories with no place on the map (an
    alliance, a war with no shared front), the first two, on one card.
 5. **Closing card.** The Sector's top 5, the game's name and "Free on

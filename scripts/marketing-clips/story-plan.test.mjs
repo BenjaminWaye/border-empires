@@ -197,6 +197,20 @@ test("a day with fewer than four places fills up with the busiest other fronts",
   // A day that names four places adds nothing.
   const four = ["a", "b", "c", "d"].map((key) => ({ event: { key, kind: key } }));
   assert.ok(storySegments({ shots: four, fronts, change }).every((segment) => !segment.extra));
+  const label = (segment) => `${segment.type} ${segment.front?.id ?? segment.shot.event.kind}${segment.opener ? " opener" : ""}${segment.extra ? " extra" : ""}`;
+  // Two places on one front are one place shown: three extras still come.
+  const twice = [shot, { event: { key: "FIERCEST:158,22", kind: "FIERCEST" }, frontId: "158-22" }];
+  assert.equal(storySegments({ shots: twice, fronts, change }).filter((segment) => segment.extra).length, 3);
+  // No place has a front: the best extra opens instead of the fixed wide view.
+  const unplaced = { event: { key: "x", kind: "UNDER_SIEGE" } };
+  assert.deepEqual(storySegments({ shots: [unplaced], fronts, change }).map(label), [
+    "front taken opener",
+    "push UNDER_SIEGE",
+    "front 158-22 extra",
+    "front moved extra"
+  ]);
+  // minPlaces 0 (a day never closed, or --max-battles 0) adds nothing.
+  assert.ok(storySegments({ shots: [shot], fronts, change }, { minPlaces: 0 }).every((segment) => !segment.extra && !(segment.opener && !segment.shot)));
 });
 
 test("frameChange is the mean per-channel difference, 0 for unusable renders", () => {

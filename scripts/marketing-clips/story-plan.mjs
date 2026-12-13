@@ -198,11 +198,15 @@ export const storySegments = (
     if (front) segments.push({ type: "front", shot, front, quiet: frontHadAction(front.frames) === false });
   }
   const used = new Set(places.map((place) => place.shot.frontId));
+  // Two places can share one front: count the distinct ground the update already shows.
+  const shown = new Set(places.map((place) => place.front?.id ?? `shot-${place.order}`)).size;
   const extras = fronts
     .filter((front) => !used.has(front.id) && front.frames.length >= minExtraFrames)
     .map((front) => ({ front, action: frontHadAction(front.frames) }))
     .sort((a, b) => (b.action === true) - (a.action === true) || (change.get(b.front.id) ?? 0) - (change.get(a.front.id) ?? 0) || b.front.frames.length - a.front.frames.length)
-    .slice(0, Math.max(0, minPlaces - places.length));
+    .slice(0, Math.max(0, minPlaces - shown));
+  // No place of the update has a front to open on: the best extra opens instead of the fixed wide view.
+  if (segments[0]?.opener !== true && extras.length > 0) segments.unshift({ type: "front", front: extras.shift().front, opener: true });
   for (const { front, action } of extras) segments.push({ type: "front", front, extra: true, quiet: action === false });
   const filmedKeys = new Set(shots.map((shot) => shot.event.key));
   const unfilmed = stories.filter((story) => !filmedKeys.has(story.key)).slice(0, maxUnfilmed);
