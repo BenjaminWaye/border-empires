@@ -1,4 +1,5 @@
 import { COURT_WAGER_FIELD_ENTRY } from "./client-changelog-court-wager-field.js";
+import { QUEUED_EXPANSION_POPUP_REMOVED_ENTRY } from "./client-changelog-queued-expansion-popup.js";
 import { OPEN_ARTILLERY_ENTRY } from "./client-changelog-open-artillery.js";
 import { SIEGE_DETAIL_REVIEW_ENTRY } from "./client-changelog-siege-detail-review.js";
 import { COASTAL_LANDINGS_ENTRY } from "./client-changelog-coastal-landings.js";
@@ -487,6 +488,7 @@ const ALL_CLIENT_CHANGELOG_ENTRIES: ClientChangelogEntry[] = [
   SIEGE_DETAIL_REVIEW_ENTRY,
   OPEN_ARTILLERY_ENTRY,
   COURT_WAGER_FIELD_ENTRY,
+  QUEUED_EXPANSION_POPUP_REMOVED_ENTRY,
 ];
 
 export const CLIENT_CHANGELOG_ENTRIES = recentClientChangelogEntries(ALL_CLIENT_CHANGELOG_ENTRIES);
