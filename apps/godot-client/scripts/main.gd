@@ -31,12 +31,14 @@ func _ready() -> void:
 	territory.setup(world, int(_args.get("empires", "14")))
 	_build_environment()
 	terrain = Terrain.new()
+	terrain.realistic = _args.has("realistic")
 	add_child(terrain)
 	terrain.setup(world, territory.texture)
 	_build_water()
 	props = Props.new()
 	add_child(props)
 	props.mountain_models = _args.has("mountain-models")
+	props.realistic = _args.has("generated-models")
 	props.setup(world, territory)
 	_style_rivers()
 	grass = Grass.new()
@@ -123,6 +125,14 @@ func _build_environment() -> void:
 		environment.ssao_intensity = 1.6
 		environment.ssil_enabled = true
 		environment.ssil_radius = 3.0
+	if _args.has("realistic"):
+		# Natural grading: softer saturation and a filmic shoulder.
+		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+		environment.tonemap_exposure = 1.15
+		environment.adjustment_saturation = 1.2
+		environment.fog_density = 0.0006
+		environment.fog_aerial_perspective = 0.4
+		environment.glow_intensity = 0.3
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
@@ -165,6 +175,12 @@ func _water_material(river: float) -> ShaderMaterial:
 	material.set_shader_parameter("detail_tex", terrain.material.get_shader_parameter("detail_tex"))
 	material.set_shader_parameter("wave_normal_tex", terrain.material.get_shader_parameter("detail_normal_tex"))
 	material.set_shader_parameter("river", river)
+	if _args.has("realistic"):
+		material.set_shader_parameter("shallow_color", Color(0.13, 0.42, 0.42))
+		material.set_shader_parameter("mid_color", Color(0.04, 0.22, 0.3))
+		material.set_shader_parameter("deep_color", Color(0.015, 0.08, 0.15))
+		material.set_shader_parameter("foam_lines", 0.25)
+		material.set_shader_parameter("wave_strength", 2.6)
 	for parameter: String in ["height_tex", "relief_tex", "world_size"]:
 		material.set_shader_parameter(parameter, terrain.material.get_shader_parameter(parameter))
 	return material

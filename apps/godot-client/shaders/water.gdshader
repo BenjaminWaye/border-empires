@@ -12,6 +12,9 @@ uniform vec3 shallow_color : source_color = vec3(0.16, 0.6, 0.58);
 uniform vec3 mid_color : source_color = vec3(0.05, 0.34, 0.47);
 uniform vec3 deep_color : source_color = vec3(0.03, 0.16, 0.31);
 uniform float river = 0.0;
+// Strength of the travelling wave lines and of the surface ripples.
+uniform float foam_lines = 1.0;
+uniform float wave_strength = 1.0;
 
 varying vec3 world_pos;
 
@@ -29,7 +32,7 @@ void fragment() {
 	vec2 flow = vec2(TIME * 0.015, TIME * 0.01);
 	vec3 n1 = texture(wave_normal_tex, xz * 0.09 + flow).rgb * 2.0 - 1.0;
 	vec3 n2 = texture(wave_normal_tex, xz * 0.31 - flow * 1.6).rgb * 2.0 - 1.0;
-	vec3 n = normalize(vec3(n1.x * 0.35 + n2.x * 0.2, 1.6, n1.y * 0.35 + n2.y * 0.2));
+	vec3 n = normalize(vec3((n1.x * 0.35 + n2.x * 0.2) * wave_strength, 1.6, (n1.y * 0.35 + n2.y * 0.2) * wave_strength));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
 	// Body colour by depth: turquoise shallows, through teal, to deep blue.
@@ -44,11 +47,11 @@ void fragment() {
 	float shore = smoothstep(0.05, 0.03, depth);
 	float travel = fract(depth * 3.2 + TIME * 0.12 + wobble * 0.35);
 	float lines = smoothstep(0.09, 0.0, abs(travel - 0.5)) * smoothstep(0.42, 0.1, depth) * smoothstep(0.03, 0.08, depth);
-	float foam = clamp(shore + lines * 0.7, 0.0, 1.0) * (1.0 - river * 0.7);
+	float foam = clamp(shore + lines * 0.7 * foam_lines, 0.0, 1.0) * (1.0 - river * 0.7);
 
 	ALBEDO = mix(body * 0.6, vec3(1.0), foam);
 	EMISSION = body * 0.28 * (1.0 - foam);
-	ROUGHNESS = mix(0.18, 0.8, foam);
+	ROUGHNESS = mix(mix(0.18, 0.06, step(1.5, wave_strength)), 0.8, foam);
 	SPECULAR = 0.5;
 	// Shallows are see-through so the beach slides under the water.
 	ALPHA = smoothstep(0.0, 0.012, depth + river) * mix(0.62, 1.0, max(smoothstep(0.0, 0.3, depth), foam));

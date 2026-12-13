@@ -14,12 +14,16 @@ const BIOME_COLORS := {
 	6: Color(0.36, 0.48, 0.3), 7: Color(0.9, 0.93, 0.96), 8: Color(0.5, 0.66, 0.27),
 	9: Color(0.43, 0.64, 0.24),
 }
+## Layer order must match the constants in terrain_realistic.gdshader.
+const REALISTIC_LAYERS := ["grass", "sand", "rock", "snow", "forest"]
 const FOREST_FLOOR := Color(0.24, 0.43, 0.18)
 const FARM_COLOR := Color(0.83, 0.7, 0.28)
 const ROCK_COLOR := Color(0.47, 0.45, 0.44)
 const SEABED_COLOR := Color(0.72, 0.68, 0.5)
 
 var world: WorldData
+## Set before setup: photo-scanned ground materials instead of flat colours.
+var realistic := false
 var material: ShaderMaterial
 var height_texture: ImageTexture
 var color_texture: ImageTexture
@@ -30,7 +34,11 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 	height_texture = ImageTexture.create_from_image(_build_height_image())
 	color_texture = ImageTexture.create_from_image(_build_color_image())
 	material = ShaderMaterial.new()
-	material.shader = load("res://shaders/terrain.gdshader")
+	material.shader = load("res://shaders/terrain_realistic.gdshader" if realistic else "res://shaders/terrain.gdshader")
+	if realistic:
+		material.set_shader_parameter("albedo_layers", layer_array("diff"))
+		material.set_shader_parameter("normal_layers", layer_array("nor"))
+		material.set_shader_parameter("arm_layers", layer_array("arm"))
 	material.set_shader_parameter("height_tex", height_texture)
 	material.set_shader_parameter("color_tex", color_texture)
 	material.set_shader_parameter("owner_tex", owner_texture)
@@ -73,16 +81,33 @@ func _build_color_image() -> Image:
 	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RGB8, bytes)
 
 
-## Linear-filtered tile masks: r mountain, g snow biome, b sand biomes.
+## Linear-filtered tile masks: r mountain, g snow biome, b sand biomes,
+## a forest.
 func _build_mask_image() -> Image:
 	var bytes := PackedByteArray()
-	bytes.resize(world.width * world.height * 3)
+	bytes.resize(world.width * world.height * 4)
 	for index in world.width * world.height:
 		var land := world.terrain[index] == WorldData.TERRAIN_LAND
-		bytes[index * 3] = 255 if world.terrain[index] == WorldData.TERRAIN_MOUNTAIN else 0
-		bytes[index * 3 + 1] = 255 if land and world.biome[index] == 7 else 0
-		bytes[index * 3 + 2] = 255 if land and world.biome[index] in [1, 2] else 0
-	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RGB8, bytes)
+		bytes[index * 4] = 255 if world.terrain[index] == WorldData.TERRAIN_MOUNTAIN else 0
+		bytes[index * 4 + 1] = 255 if land and world.biome[index] == 7 else 0
+		bytes[index * 4 + 2] = 255 if land and world.biome[index] in [1, 2] else 0
+		bytes[index * 4 + 3] = 255 if land and world.is_forest(index) else 0
+	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RGBA8, bytes)
+
+
+## One texture array layer per ground material, read straight from the JPEGs
+## so mipmaps are generated whatever the import settings are.
+static func layer_array(suffix: String) -> Texture2DArray:
+	var images: Array[Image] = []
+	for layer: String in REALISTIC_LAYERS:
+		var image := Image.new()
+		image.load_jpg_from_buffer(FileAccess.get_file_as_bytes("res://realistic/textures/%s_%s.jpg" % [layer, suffix]))
+		image.convert(Image.FORMAT_RGB8)
+		image.generate_mipmaps()
+		images.append(image)
+	var array := Texture2DArray.new()
+	array.create_from_images(images)
+	return array
 
 
 static func noise_texture(type: FastNoiseLite.NoiseType, frequency: float, as_normal: bool) -> NoiseTexture2D:

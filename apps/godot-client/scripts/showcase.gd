@@ -32,7 +32,11 @@ func run(main: Node3D, directory: String) -> void:
 		["05-forest", _first_forest(world), 16.0, 0.8],
 		["04-world", Vector3(world.width * 0.5, 0, world.height * 0.5), 320.0, 0.0],
 	]
+	# --shots=02-close,06-capital renders only the named shots.
+	var wanted := String(main._args.get("shots", "")).split(",", false)
 	for shot: Array in shots:
+		if not wanted.is_empty() and not wanted.has(shot[0]):
+			continue
 		main.rig.jump_to(shot[1], shot[2], shot[3])
 		if shot[0] == "02-close":
 			main._select_tile(Vector2i(town % world.width, town / world.width))

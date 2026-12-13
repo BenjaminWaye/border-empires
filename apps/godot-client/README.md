@@ -72,6 +72,30 @@ godot --headless --path apps/godot-client --export-release iOS
 
 Output goes to `build/`, which is not committed.
 
+## Realistic test slice
+
+`--realistic` swaps the flat-painted terrain for photo-scanned ground
+materials (grass, sand, rock, snow, forest floor) blended by biome, slope and
+height, with natural colour grading. `--generated-models` additionally swaps
+towns, docks, capitals and forests for textured models. Both are experiments
+to judge an art direction; neither changes the game.
+
+```sh
+godot --path apps/godot-client -- --realistic                      # production models
+godot --path apps/godot-client -- --realistic --generated-models   # textured models
+```
+
+- Ground textures in `realistic/textures/` are CC0 scans from Poly Haven
+  (`leafy_grass`, `coast_sand_01`, `rock_face_03`, `snow_02`,
+  `forest_ground_04`), reduced to 1k JPEG. The scans supply surface detail;
+  colour still comes from the game's biome palette.
+- Models in `realistic/models/` (town, capital, dock, pine) were generated
+  with Meshy from text prompts and reduced to 1k WebP textures. They are
+  placeholders to test the look, not approved game art: every town uses the
+  same model whatever its tier, and deposits, farms, wonders and structures
+  keep their low-poly production models.
+- `--shots=02-close,06-capital` limits a `--showcase` run to the named shots.
+
 ## Known flaws
 
 - A few stray white quads appear beside some mountain-side props (seen in
