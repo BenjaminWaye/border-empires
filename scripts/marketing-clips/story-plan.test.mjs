@@ -268,6 +268,23 @@ test("each front frame records the towns, buildings and resources in frame, when
 
 const recorderOptions = { frontsPerTick: 3, maxFronts: 8, frontZoom: 32, pushFrom: 16, pushTo: 96, pushSteps: 3, settleMs: 0, maxStoryShots: 4, activityFile: "unused" };
 
+test("a front by a pole is filmed off it, and the push-in into it ends on the same centre", async () => {
+  const out = mkdtempSync(join(tmpdir(), "clips-pole-"));
+  const dayDir = join(out, "2026-12-13");
+  mkdirSync(dayDir);
+  const camera = fakeCamera();
+  const hot = [{ key: "h", x: 158, y: 22, significance: 1 }];
+  await shootFronts(camera, recorderOptions, dayDir, hot, () => {});
+  await shootFronts(camera, recorderOptions, dayDir, hot, () => {});
+  // Every frame from the same shifted centre: the timelapse never jumps.
+  assert.deepEqual(camera.shots, [{ x: 158, y: 28, zoom: 32 }, { x: 158, y: 28, zoom: 32 }]);
+  const [front] = readFronts(dayDir);
+  assert.deepEqual([front.id, front.camera], ["158-22", { x: 158, y: 28 }]);
+  const fierce = { type: "FIERCEST_FIGHTING", headline: "Fiercest Fighting", text: "t", x: 158, y: 22 };
+  await closeStoryDay(camera, recorderOptions, dayDir, { generatedAt: "2026-12-14T06:00:05Z", dailyStory: [fierce], frontlineHotspots: [] }, () => {});
+  assert.deepEqual(camera.shots.at(-1), { x: 158, y: 28, zoom: 32 });
+});
+
 test("a closed day keeps the update and its push-ins; a push-in at a front ends on the front's zoom", async () => {
   const out = mkdtempSync(join(tmpdir(), "clips-story-"));
   const dayDir = join(out, "2026-12-10");
@@ -323,5 +340,20 @@ test("a re-close after a crash drops the earlier attempt's push-ins", async () =
   writeFileSync(join(stale, "01.png"), "i");
   await closeStoryDay(fakeCamera(), recorderOptions, dayDir, { dailyStory }, () => {});
   assert.deepEqual(readStoryShots(dayDir).map((shot) => shot.event.kind), ["BLOODIEST_BATTLE", "FIERCEST_FIGHTING"]);
+  rmSync(out, { recursive: true, force: true });
+});
+
+test("a front started before cameras were saved keeps its own centre, through the day and into its push-in", async () => {
+  const out = mkdtempSync(join(tmpdir(), "clips-legacy-front-"));
+  const dayDir = join(out, "2026-12-13");
+  const frontDir = join(dayDir, "fronts", "158-22");
+  mkdirSync(frontDir, { recursive: true });
+  writeFileSync(join(frontDir, "front.json"), JSON.stringify({ id: "158-22", x: 158, y: 22, firstAt: 1 }));
+  const camera = fakeCamera();
+  await shootFronts(camera, recorderOptions, dayDir, [{ key: "h", x: 158, y: 22, significance: 1 }], () => {});
+  assert.deepEqual(camera.shots, [{ x: 158, y: 22, zoom: 32 }]);
+  const fierce = { type: "FIERCEST_FIGHTING", headline: "Fiercest Fighting", text: "t", x: 158, y: 22 };
+  await closeStoryDay(camera, recorderOptions, dayDir, { generatedAt: "2026-12-14T06:00:05Z", dailyStory: [fierce], frontlineHotspots: [] }, () => {});
+  assert.deepEqual(camera.shots.at(-1), { x: 158, y: 22, zoom: 32 });
   rmSync(out, { recursive: true, force: true });
 });

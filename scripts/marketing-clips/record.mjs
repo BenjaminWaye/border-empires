@@ -18,7 +18,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { locatedEvents, wideCentreFor } from "./clip-plan.mjs";
+import { locatedEvents, offPoles, wideCentreFor } from "./clip-plan.mjs";
 import { readJson } from "./day-folder.mjs";
 import { startCamera } from "./game-camera.mjs";
 import { interactiveLogin } from "./profile-login.mjs";
@@ -168,17 +168,18 @@ const readActivity = async (options) => {
  * doesn't jump: --wide-x/--wide-y, else the top battle in the feed when the
  * day's first frame is taken (at 07:00, the update's lead story), else the camera's last saved position.
  */
-const wideCentre = async (dayDir, options, events, camera) => {
+export const wideCentre = async (dayDir, options, events, camera) => {
   const file = join(dayDir, "centre.json");
   const saved = readJson(file);
   if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) return saved;
-  const centre =
-    Number.isFinite(options.wideX) && Number.isFinite(options.wideY)
-      ? { x: options.wideX, y: options.wideY }
-      : (wideCentreFor(events) ?? (await camera.centre()));
+  const explicit = Number.isFinite(options.wideX) && Number.isFinite(options.wideY);
+  const centre = explicit ? { x: options.wideX, y: options.wideY } : (wideCentreFor(events) ?? (await camera.centre()));
   if (!centre) throw new Error("no centre for the wide frame: pass --wide-x and --wide-y");
-  writeFileSync(file, JSON.stringify(centre));
-  return centre;
+  // A chosen centre: the battle stays at least 12 tiles inside the frame, the polar
+  // mountains out of it where they can be. --wide-x/--wide-y are used as given.
+  const framed = explicit ? centre : offPoles(centre, { zoom: options.wideZoom, viewHeight: options.viewport.height, keep: 12 });
+  writeFileSync(file, JSON.stringify(framed));
+  return framed;
 };
 
 const CLOSE_WINDOW_MS = 12 * 3_600_000;
