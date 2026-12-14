@@ -105,7 +105,7 @@ Both are listed as open questions.
 
 ### R3. Placement: grow out from the town
 
-A stacking building may be placed on an owned, settled, open LAND tile that
+A stacking building may be placed on an owned, garrisoned, open LAND tile that
 either:
 
 1. **seeds** a district: is inside an anchor town's support ring (radius 1, or
@@ -369,7 +369,7 @@ a plan change before the phase that depends on it.
   cache keyed on member-tile changes goes stale. Cache only connectivity and
   anchors, and apply the dormant set at read time.
 - **Captured members become FRONTIER**, and every count today requires
-  SETTLED. Define whether they count before they settle, and invalidate on the
+  SETTLED. Define whether they count before they garrison, and invalidate on the
   later ownershipState change. Under-construction members are destroyed on
   capture.
 - **Re-anchoring moves reach.** With "lowest-x town" anchoring and reach

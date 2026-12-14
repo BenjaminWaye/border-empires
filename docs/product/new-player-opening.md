@@ -49,7 +49,7 @@ not a perpetual safety or food guarantee for every late joiner.
 ## Guidance
 
 Only settled/garrisoned food supplies slots; FRONTIER food does not count.
-Owned settled TOWN, CITY, GREAT_CITY and METROPOLIS tiers satisfy the town goal.
+Owned garrisoned TOWN, CITY, GREAT_CITY and METROPOLIS tiers satisfy the town goal.
 Lightweight town identity is sufficient: no detail-fetch dependency. Enemy
 towns are excluded from neutral expansion goals, and actionable objectives
 must be inside uncontested reach.

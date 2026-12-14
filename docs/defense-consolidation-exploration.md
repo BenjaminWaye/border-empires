@@ -18,10 +18,10 @@ Status: exploratory research
 
 - Players sit at a **constant ~50% "defensibility"** no matter what they do, which
   *reads* as "I am permanently easy to attack" and makes defense feel hopeless.
-- The desired feel: **driving a wedge into another player's settled tiles should
+- The desired feel: **driving a wedge into another player's garrisoned tiles should
   make the rest of that area easier to clean up.** Defense should be about local
   shape and connectivity, not a single global gauge.
-- Suspicion (correct — see §3): **settling purely for defensibility is boring**,
+- Suspicion (correct — see §3): **garrisoning purely for defensibility is boring**,
   and any fix should make *consolidation* easier and more rewarding, not add more
   busywork.
 
@@ -33,7 +33,7 @@ defensibility metric.** `packages/shared/src/frontier-combat/frontier-combat.ts:
 
 - `FRONTIER` ownership → **0× defense** (free to capture)
 - `SETTLED` → ×1.35
-- has town → ×1.2 (stacks: a settled town ≈ ×1.62)
+- has town → ×1.2 (stacks: a garrisoned town ≈ ×1.62)
 - has dock → ×1.1
 - `terrain === "MOUNTAIN"` → ×1.15 — **effectively dead code.** Attacks are
   rejected on any non-LAND target (`packages/game-domain/src/index.ts:233-234`,
@@ -54,7 +54,7 @@ combat.** Its only consumers are client-side:
 - Consumed only in `packages/client/src/client-tech-panel-flow.ts:46`
   (`× 100` → a percentage) and `client-app-runtime.ts`. **No server/combat
   consumer** (verified by grep across `apps/` and `packages/`).
-- `T` (settled tile count) and `E` (exposed-edge weight) come from
+- `T` (garrisoned tile count) and `E` (exposed-edge weight) come from
   `packages/shared/src/exposure/exposure.ts` (`recomputeExposureForPlayer`,
   `exposureWeightFromSides` in `math.ts:27-33`: 0/1 sides→0, 2→1, 3→2.5, 4→4).
 - Per-player metrics assembled in
@@ -74,11 +74,11 @@ readout, which we should replace with something local and actionable.
 ## 3. Candidate direction
 
 ### 3.1 — Replace tile defense with a single LOCAL model
-> **Tile defense = base + (support per adjacent friendly *settled* tile) + garrison**
+> **Tile defense = base + (support per adjacent friendly *garrisoned* tile) + garrison**
 
 - Replaces the multiplier grab-bag (§2) AND the global gauge with one legible
   quantity.
-- **Wedges now matter automatically:** capture a tile inside an enemy's settled
+- **Wedges now matter automatically:** capture a tile inside an enemy's garrisoned
   area and every neighbour that leaned on it loses support and drops in defense.
   Push the wedge deeper → a whole pocket softens at once → cleanup snowballs.
   Exactly the requested feel.
@@ -87,14 +87,14 @@ readout, which we should replace with something local and actionable.
 - Ties into mustering: a **cut-off pocket also loses its logistics pipeline** and
   can't receive reinforcement muster, compounding the local weakness.
 
-### 3.2 — Make consolidation frictionless (NOT a settle-the-perimeter chore)
-The earlier "encircle an area then settle the encirclement" idea was rejected as
+### 3.2 — Make consolidation frictionless (NOT a garrison-the-perimeter chore)
+The earlier "encircle an area then garrison the encirclement" idea was rejected as
 too much work and undiscoverable. Replace it with the *opposite*:
 
 - **A tile fully surrounded by your own territory is automatically consolidated**
   — it becomes core/heartland with **zero clicks**, rendered as a solid interior
   rather than individual tiles to babysit.
-- Manual settling then only ever matters at the **contested edge**. We *remove*
+- Manual garrisoning then only ever matters at the **contested edge**. We *remove*
   tedium rather than adding a hidden combo. "The middle of my country is safe" is
   intuitive and needs no tutorialization.
 - Optional payoff loop: a consolidated interior **strengthens your logistics
@@ -118,12 +118,12 @@ where they're weak and act on it. More situational awareness, not less.
   with the new local-support model rather than duplicated.
 
 ## 5. Open questions for the next explorer
-1. **Support curve:** how much defense does each friendly settled neighbour add?
+1. **Support curve:** how much defense does each friendly garrisoned neighbour add?
    Linear (0–4 neighbours)? Diminishing? Should it use 4-neighbour (matches
    `exposure.ts`) or 8-neighbour (matches `frontier-topology.ts`)? The codebase is
    split today — pick one and make combat + support + consolidation all use it.
 2. **Auto-consolidation trigger:** what exactly counts as "fully enclosed"? All 4
-   cardinal neighbours owned+settled? A flood-fill interior test? How fast does an
+   cardinal neighbours owned+garrisoned? A flood-fill interior test? How fast does an
    enclosed tile consolidate, and does losing an edge tile instantly de-consolidate
    the pocket (the "wedge breaks support" moment)?
 3. **Garrison vs. support interaction:** is garrison just additive on top of

@@ -58,7 +58,7 @@ owner is `P`. Every key in `R(P)` is a vision source.
 Every source contributes the existing terrain-aware visibility footprint at
 radius one to `P` and to P's current allies. The sources make every key inside
 reach visible and make the outermost keys expose one additional ring. Existing
-frontier, settled-tile, town/Observatory/Relay Beacon, dock, temporary, and
+frontier, garrisoned-tile, town/Observatory/Relay Beacon, dock, temporary, and
 lock visibility are unchanged.
 
 This creates a one-tile band outside the real reach outline while maintaining
@@ -102,7 +102,7 @@ authoritative and synchronous with the mutation.
 Do not change the existing `FRONTIER_STANDING_VISION_RADIUS` behavior.
 Frontier vision remains useful as a claim-specific source; the new reach
 source is what guarantees visibility when the reach area is neutral, owned
-settled land, or no longer contains frontier tiles.
+garrisoned land, or no longer contains frontier tiles.
 
 ## Implementation sequence
 

@@ -140,7 +140,7 @@ docked tech ids) but nothing client-side surfaces it — tapping an AFC tile
 shows only the generic "Automated Fabrication Complex" title
 (`client-tile-menu-title.ts`), no module list. Scope: a dedicated
 tile-overview component (mirroring how `client-tile-overview-modifiers.ts`
-/ the town stat grid present a settled town's state) that reads
+/ the town stat grid present a garrisoned town's state) that reads
 `tile.afc.modules`, resolves each tech id to its Manifest display name via
 the existing tech catalog, and groups/labels them by category. This is
 presentation-only (no new server state) and does not depend on the 3D
@@ -465,7 +465,7 @@ Extra AFCs are purely risk-spreading module hosts.
 The authoritative command and module deployment rules are now implemented.
 The remaining client enhancement is the landing-site picker: surface Build AFC
 on an AFC tile, enter a picker state, and highlight valid sites in both 2D and
-true-3D renderers. Until then, valid empty settled tiles expose Build AFC
+true-3D renderers. Until then, valid empty garrisoned tiles expose Build AFC
 directly in the Buildings tab; simulation remains the authority for every
 placement rule and charge.
 
@@ -486,7 +486,7 @@ placement rule and charge.
    down to the home AFC the same way. Captured AFCs retain their installed modules and can
    produce extra captured copies, but research never duplicates one. A
    building whose unlock tech has `manifestCategory: AFC_MODULE` requires that
-   module installed on any active, owned, settled AFC; a captured copy counts
+   module installed on any active, owned, garrisoned AFC; a captured copy counts
    without research (2026-11-23), for its abilities as well as its buildings
    (2026-11-25, `hasAbilityAccess`). Keep this check in the shared availability path used by client actions
    and simulation validation, with regressions for move, capture, and loss.

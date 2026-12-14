@@ -253,7 +253,7 @@ Prometheus-format metrics including AI diagnostics:
 - `sim_ai_player_gold{player_id}` – Current gold for each AI player (gauge, 1s cadence)
 - `sim_ai_player_gold_capacity{player_id}` – Gold storage cap for each AI player (gauge)
   - `max(EMPIRE_STORAGE_FLOOR.GOLD, goldIncomePerMinute * STORAGE_MINUTES)`, `STORAGE_MINUTES = 720` (12h)
-- `sim_ai_player_settled_tiles{player_id}` – Settled tile count for each AI player (gauge)
+- `sim_ai_player_settled_tiles{player_id}` – Garrisoned tile count for each AI player (gauge)
 - `sim_ai_player_owned_tiles{player_id}` – Owned tile count for each AI player (gauge)
 - `sim_ai_expand_total{player_id}` – Cumulative accepted `EXPAND` commands per AI player (counter)
 - `sim_ai_player_manpower{player_id}` / `sim_ai_player_manpower_cap{player_id}` / `sim_ai_player_manpower_regen_per_minute{player_id}` – Pool manpower (as last applied), its cap, and regen rate per AI player (gauges)

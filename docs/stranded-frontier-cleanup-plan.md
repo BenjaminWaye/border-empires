@@ -8,7 +8,7 @@ Replaces: none
 ## Problem
 
 A FRONTIER tile is supposed to be released when it can no longer reach one of
-its owner's settled tiles (or a frontier dock tile) through the owner's own
+its owner's garrisoned tiles (or a frontier dock tile) through the owner's own
 frontier tiles. That rule lives in `apps/simulation/src/encirclement/encirclement.ts`
 and is **event-driven only**: `applyEncirclement` runs when a nearby tile
 changes, from combat resolution, `UNCAPTURE_TILE`, and out-of-reach decay
@@ -16,7 +16,7 @@ expiry. There is no periodic sweep (the last one, removed in PR #627, blocked
 the sim event loop for 9 s).
 
 Observed on staging 2026-10-03: tile `258,40` owned by `player-1`, FRONTIER,
-inside its owner's reach, not connected to any settled tile, and not decaying.
+inside its owner's reach, not connected to any garrisoned tile, and not decaying.
 Reach protects it from out-of-reach decay, and nothing re-ran the connectivity
 check after the tile it hung off was lost.
 

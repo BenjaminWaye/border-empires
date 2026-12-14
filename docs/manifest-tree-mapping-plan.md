@@ -179,14 +179,14 @@ Hydrogarden, Hydroworks, and so on.
 AFC — not "Fabrication Yard."
 
 - A House's very first tile is the AFC itself, not a SETTLEMENT-tier town.
-  This is starting-placement only — every other town a player settles later
+  This is starting-placement only — every other town a player garrisons later
   still uses the normal SETTLEMENT→TOWN→CITY→GREAT_CITY→METROPOLIS tier
   progression; only the House's opening tile changes.
 - Rationale: thematically, the House arrives and deploys offworld industrial
   capability rather than spawning with an abstract native settlement.
   Mechanically, replacing the Settlement outright (rather than placing the
   AFC *alongside* it, per the original Phase 6 §4 text) would leave the
-  player with zero starting Coin/Manpower until they manually settle a first
+  player with zero starting Coin/Manpower until they manually garrison a first
   real town — an unwanted early-game dead spot.
 - Fix: the AFC itself grants the same baseline economic output a
   SETTLEMENT-tier town currently provides, before terrain scaling:
@@ -233,7 +233,7 @@ schema/wire plumbing, then spawn/reach/economy wiring.
 - **Reach**: `gatherReachAnchors` / `newlyActivatedReachAnchors` /
   `newlyDeactivatedReachAnchors` in
   `apps/simulation/src/runtime/runtime-reach-anchors.ts` treat an owned,
-  settled AFC tile as a `"TOWN"`-kind reach anchor, alongside a real town.
+  garrisoned AFC tile as a `"TOWN"`-kind reach anchor, alongside a real town.
 - **Economy**: `playerManpowerCapFromSummary` /
   `playerManpowerRegenPerMinuteFromSummary` (`runtime-manpower.ts`) and
   `buildPlayerUpdateEconomySnapshot` (`player-update-economy.ts`) add the
