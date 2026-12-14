@@ -7,6 +7,7 @@ import type { UmbriteExtractionRigOverlay } from "../client-map-3d-umbrite-extra
 import type { UmbriteWeaponsFactoryOverlay } from "../client-map-3d-umbrite-weapons-factory.js";
 import type { TradeNexusOverlay } from "../client-map-3d-trade-nexus-overlay.js";
 import type { AmbaricTransformerOverlay } from "../client-map-3d-ambaric-transformer-overlay.js";
+import { siphonDrainTowerTile, tileIsSiphonDrained } from "../client-siphon-drain/client-siphon-drain.js";
 import type { ObservatoryCooldownBadgeOverlay } from "../client-map-3d-observatory-cooldown-badge-overlay/client-map-3d-observatory-cooldown-badge-overlay.js";
 
 export type BuildingOverlays = {
@@ -17,7 +18,7 @@ export type BuildingOverlays = {
   umbriteWeaponsFactoryOverlay: Pick<UmbriteWeaponsFactoryOverlay, "addInstance">;
   tradeNexusOverlay: Pick<TradeNexusOverlay, "addInstance">;
   ambaricTransformerOverlay: Pick<AmbaricTransformerOverlay, "addInstance">;
-  observatoryCooldownBadgeOverlay: Pick<ObservatoryCooldownBadgeOverlay, "addInstance" | "addSiphonModeInstance">;
+  observatoryCooldownBadgeOverlay: Pick<ObservatoryCooldownBadgeOverlay, "addInstance" | "addSiphonModeInstance" | "siphonDrain">;
 };
 
 export type BuildingState = { tiles: Map<string, Tile>; tilesRevision: number; me: string | undefined };
@@ -50,6 +51,10 @@ export const addBuildingInstancesForTile = (
   const { x, z, surfaceY, wx, wy } = site;
   const shadow = (): void => overlays.contactShadowOverlay.addShadow(x, z, surfaceY, DEFAULT_CONTACT_SHADOW_RADIUS_TILES);
   const handled = overlays.district?.addTile(tile, site, rebuildStartAt);
+  if (!remembered && tileIsSiphonDrained(tile, Date.now())) {
+    const tower = siphonDrainTowerTile(tile);
+    overlays.observatoryCooldownBadgeOverlay.siphonDrain.addDrainedTile(x, z, surfaceY - (site.farmLift ?? 0), wx, wy, tower && `${tower.x},${tower.y}`);
+  }
   const structure = tile.economicStructure;
   if (structure && !handled?.economic) {
     const frozen = remembered || buildingAnimationFrozen(structure.status);
@@ -71,6 +76,7 @@ export const addBuildingInstancesForTile = (
       shadow();
     }
     if (remembered) return;
+    if (tile.observatory.siphon) overlays.observatoryCooldownBadgeOverlay.siphonDrain.addSiphonTower(`${wx},${wy}`, x, z, surfaceY);
     const cooldownActive = tile.ownerId === state.me && tile.observatory.status === "active" && (tile.observatory.cooldownUntil ?? 0) > Date.now();
     if (cooldownActive) overlays.observatoryCooldownBadgeOverlay.addInstance(x, z, surfaceY);
     else if (tile.observatory.siphon) overlays.observatoryCooldownBadgeOverlay.addSiphonModeInstance(x, z, surfaceY);
