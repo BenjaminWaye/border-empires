@@ -28,7 +28,7 @@
 // only ever compared within one day's events (never displayed, never
 // compared across days), so there is no meaningful "max" to clamp to.
 export const SIGNIFICANCE_SCALE = {
-  /** BIGGEST_DEFEAT (tilesLost), FASTEST_EXPANSION (net24h), OPEN_WAR (tilesContested24h). Observed range 5-130. */
+  /** BIGGEST_DEFEAT (net tiles lost), FASTEST_EXPANSION (net24h), OPEN_WAR (tilesContested24h). Observed range 5-130. */
   tileCount: 150,
   /** FIERCEST_FIGHTING (flips24h). Observed range 5-95. */
   flipCount: 100,

@@ -11,8 +11,10 @@
 //      captioned with its headline, then that place's own timelapse, at
 //      double speed when no town, building or resource there changed hands
 //      and nothing was built,
-//   3. the update's stories with no place to film, on one card,
-//   4. a closing card with the Sector's top 5 and the app stores.
+//   3. on a day whose update names fewer than 4 places, the busiest other
+//      fronts filmed that day, each a timelapse of its own,
+//   4. the update's stories with no place to film, on one card,
+//   5. a closing card with the Sector's top 5 and the app stores.
 //
 //   pnpm clips:build --day .local-data/marketing-clips/2026-12-06
 //
@@ -115,7 +117,8 @@ const main = async () => {
   const shots = story ? readStoryShots(options.day).slice(0, options.maxBattles) : [];
   const fronts = readFronts(options.day);
   const change = frontChanges(fronts);
-  const plan = storySegments({ stories: story?.dailyStory ?? [], shots, fronts, change });
+  // Extra fronts fill a closed day's update, never past --max-battles; a day never closed stays the timelapse alone.
+  const plan = storySegments({ stories: story?.dailyStory ?? [], shots, fronts, change }, { minPlaces: story ? Math.min(4, options.maxBattles) : 0 });
   if (wide.length < 2 && shots.length === 0) throw new Error(`${options.day}: nothing to build (need 2+ wide frames or a story shot)`);
   const title = story?.title ?? dateLabel(day);
 
@@ -156,7 +159,12 @@ const main = async () => {
       } else if (segment.type === "front") {
         const { frames } = segment.front;
         const span = spanLabel(frames[0].at, frames.at(-1).at);
-        const card = await renderCard(timelapseCard(segment.opener ? { label: title, headline: span } : { label: segment.shot.event.headline, headline: `${span} here` }), `card-${name}`);
+        const caption = segment.opener
+          ? { label: title, headline: span }
+          : segment.extra
+            ? { label: `Elsewhere in the Sector · ${segment.front.x}, ${segment.front.y}`, headline: span }
+            : { label: segment.shot.event.headline, headline: `${span} here` };
+        const card = await renderCard(timelapseCard(caption), `card-${name}`);
         // Nothing valuable changed hands or went up there: the same day in half the time.
         encode(name, timelapseEntries(frames, segment.quiet ? options.frontSeconds / 2 : options.frontSeconds), card, { blend: true });
       } else if (backdrop) {
@@ -195,7 +203,7 @@ const main = async () => {
   console.log(`clip: ${clip}`);
   console.log(`caption: ${join(options.day, "caption.txt")}`);
   console.log(`music: ${track ?? "none"}`);
-  console.log(`${wide.length} wide frames, ${shots.length} story shots, ${plan.filter((entry) => entry.type === "front").length} front timelapses (${plan.filter((entry) => entry.quiet).length} at double speed)${plan[0]?.opener ? `, opening on ${plan[0].front.id} (change ${change.get(plan[0].front.id).toFixed(1)})` : ""}${story ? "" : " (the day was never closed: no story)"}${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
+  console.log(`${wide.length} wide frames, ${shots.length} story shots, ${plan.filter((entry) => entry.type === "front").length} front timelapses (${plan.filter((entry) => entry.extra).length} filling in, ${plan.filter((entry) => entry.quiet).length} at double speed)${plan[0]?.opener ? `, opening on ${plan[0].front.id} (change ${change.get(plan[0].front.id).toFixed(1)})` : ""}${story ? "" : " (the day was never closed: no story)"}${reveals.has("on") ? "" : " (map reveal was off: frames are fogged)"}`);
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
