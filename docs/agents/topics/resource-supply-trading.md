@@ -174,7 +174,7 @@ unfolding the branch and scrolling to the selected node. The classic HUD has sin
 
 Deposit cards label their potential output After development and explicitly
 name the required installation plus beneficiary. A frontier claim or even a
-settled bare deposit must never be presented as immediate Coin or Ancillary
+garrisoned bare deposit must never be presented as immediate Coin or Ancillary
 income. This is explanatory copy; allocation and activation rules are unchanged.
 Lore reviewed; no canon change.
 

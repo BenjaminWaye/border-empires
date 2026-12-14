@@ -253,7 +253,7 @@ Prometheus-format metrics including AI diagnostics:
 - `sim_ai_player_gold{player_id}` – Current gold for each AI player (gauge, 1s cadence)
 - `sim_ai_player_gold_capacity{player_id}` – Gold storage cap for each AI player (gauge)
   - `max(EMPIRE_STORAGE_FLOOR.GOLD, goldIncomePerMinute * STORAGE_MINUTES)`, `STORAGE_MINUTES = 720` (12h)
-- `sim_ai_player_settled_tiles{player_id}` – Settled tile count for each AI player (gauge)
+- `sim_ai_player_settled_tiles{player_id}` – Garrisoned tile count for each AI player (gauge)
 - `sim_ai_player_owned_tiles{player_id}` – Owned tile count for each AI player (gauge)
 - `sim_ai_expand_total{player_id}` – Cumulative accepted `EXPAND` commands per AI player (counter)
 - `sim_ai_player_manpower{player_id}` / `sim_ai_player_manpower_cap{player_id}` / `sim_ai_player_manpower_regen_per_minute{player_id}` – Pool manpower (as last applied), its cap, and regen rate per AI player (gauges)
@@ -313,7 +313,7 @@ locally) rather than reading a single point:
 
 ### AI resource economy broken
 1. Check `/admin/players` → `incomePerMinute`, resource reserves
-2. Check whether settled/owned tiles are reasonable for that AI
+2. Check whether garrisoned/owned tiles are reasonable for that AI
 3. Check `/admin/runtime/metrics` → main thread lag (can starve economic calculations)
 
 ### AI gold is growing but the empire isn't (no tile/structure growth)

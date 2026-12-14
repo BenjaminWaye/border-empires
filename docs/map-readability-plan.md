@@ -113,7 +113,7 @@ their own (`#fabebe` beside `#f7b6d2`, CIEDE2000 9.4).
 
 ### 3. 3D reach and ownership overlay (client, 3D first). Partly implemented
 
-Status: rival-reach hatching (3D only) and the "Inside <player>'s reach" / "Owned by <player>" tile header are implemented, with the Storybook story `3D Library/RivalReachHatch` for sign-off. Still to do: the own-territory border and the clash-seam rework. Own tiles keep the more informative "Your frontier" / "Your settled land" labels instead of a bare "Yours".
+Status: rival-reach hatching (3D only) and the "Inside <player>'s reach" / "Owned by <player>" tile header are implemented, with the Storybook story `3D Library/RivalReachHatch` for sign-off. Still to do: the own-territory border and the clash-seam rework. Own tiles keep the more informative "Your frontier" / "Your garrisoned land" labels instead of a bare "Yours".
 
 The visual rule: **color is for ownership; line style and pattern are for
 reach.**

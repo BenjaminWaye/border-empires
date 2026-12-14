@@ -151,7 +151,7 @@ the world bible in the same branch if later art changes imply new fiction.
 
 Use actual town assignment, not the nearest visible town or the selected
 town's highlighted support plots. Current assignment selects the eligible
-same-owner settled non-Settlement town with lowest world x, then y; range is
+same-owner garrisoned non-Settlement town with lowest world x, then y; range is
 tier-aware and wraps across world seams. Town/City have radius 1; Great
 City/Metropolis have radius 2. Do not hardcode eight buildings or eight ports
 as a cap on connected destinations.

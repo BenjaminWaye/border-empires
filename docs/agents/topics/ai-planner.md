@@ -184,7 +184,7 @@ refineries off again. Scores: `docs/game-mechanics.md` §11.
 emits `SETTLE` on a FRONTIER `RELAY_BEACON` site before the build itself can
 land — `RELAY_BEACON_SPEC`'s placement rule requires `SETTLED`. There is
 still no standalone SETTLE *decision class* (deliberately — see below); this
-is the one narrow, purpose-built exception, not a general settle-everything
+is the one narrow, purpose-built exception, not a general garrison-everything
 policy.
 
 ## Already-removed dead work (don't re-flag)
@@ -306,7 +306,7 @@ consolidation, planning cadence), not deletion.
   demolished or one disabled for any reason other than FOOD relief
   (`inactiveReason: "manual"` on a SETTLED tile — the only place the AI's
   re-enable is accepted), and is set to `OUTPOST_REACH_RADIUS`: a FRONTIER
-  site must be inside reach to be settled, so the next beacon in a chain can
+  site must be inside reach to be garrisoned, so the next beacon in a chain can
   sit at most one radius from the last. There is deliberately no minimum on
   how much new ground a site adds — a chain step along a 3-wide isthmus only
   opens ~15 tiles. Skips show as
@@ -317,8 +317,8 @@ consolidation, planning cadence), not deletion.
 - **Out-of-reach dock crossings are a planner fallback.** EXPAND is never
   runtime reach-gated (game-domain validation ignores `isInReach`); the
   planner's reach gate in `frontier-command-planner.ts` is AI policy, because
-  out-of-reach land can't be settled. Dock tiles are the exception —
-  auto-settle exempts town/dock tiles from reach — so the planner defers
+  out-of-reach land can't be garrisoned. Dock tiles are the exception —
+  auto-garrison exempts town/dock tiles from reach — so the planner defers
   out-of-reach dock crossings and scores them only when the scan finds no
   in-reach neutral target (deferring keeps healthy AIs from hopping docks
   early). Its >150-origin border prefilter must also keep linked docks.
@@ -495,7 +495,7 @@ consolidation, planning cadence), not deletion.
   `utility/utility-dispatch-insurgent-muster.test.ts`.
 
 - **EXPAND is priced and weighed by distance (2026-12-05).** EXPAND costs
-  10 within 3 tiles of the House's nearest settled town, AFC or dock, +5 a
+  10 within 3 tiles of the House's nearest garrisoned town, AFC or dock, +5 a
   tile beyond (`expandManpowerPriceAt`, `apps/simulation/src/expand-manpower-price/`),
   so the runtime charge, the client and every AI planner price the same tile
   the same way. The AI gets the anchors as `expandPriceAnchors` (planner world

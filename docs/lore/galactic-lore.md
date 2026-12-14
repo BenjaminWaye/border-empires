@@ -275,7 +275,7 @@ receives the AI's command stream through modulated gravitational waves at
 light speed and relays it to the ancillaries around it. The ground its signal covers is its **reach**. A
 beacon is a relay, not an AI in a tower.
 
-- **It marks.** Ground inside its reach is the House's to settle and build on:
+- **It marks.** Ground inside its reach is the House's to garrison and build on:
   ancillaries there can take the House's orders.
 - **It watches.** Its receiver stands above the forest canopy, so woodland hides
   nothing; only a mountain blocks its view.
@@ -421,7 +421,7 @@ whose haul route is cut, yields only what a garrison can scrape by hand.
 
 Connected towns are linked by elevated maglev freight lines: twin graphite beams
 on forked pylons, unmanned haulers, a gantry at each town. The cyan lights are
-induction coils, not aether-work. A line runs only over the House's settled
+induction coils, not aether-work. A line runs only over the House's garrisoned
 land.
 
 Houses may pledge resource output (not salvage) to each other as binding supply
