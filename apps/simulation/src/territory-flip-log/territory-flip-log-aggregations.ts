@@ -123,6 +123,13 @@ export const computeTerritoryMomentum = (
 
 // `excludeBarbarianId` keeps the barbarian system player from being reported
 // as suffering the day's biggest defeat (the daily story's "Biggest Defeat").
+// Distinct settled tiles among a player's losses, or undefined when any loss
+// was logged before flips carried wasSettled (the count would be short).
+const garrisonedTilesLostIn = (losses: readonly TerritoryFlip[]): number | undefined => {
+  if (losses.some((flip) => flip.wasSettled === undefined)) return undefined;
+  return new Set(losses.filter((flip) => flip.wasSettled).map((flip) => flip.tileId)).size;
+};
+
 export const computeBiggestSwing24h = (flipLog: readonly TerritoryFlip[], excludeBarbarianId?: string): BiggestSwing24h => {
   if (flipLog.length === 0) return null;
   const momentum = computeTerritoryMomentum(flipLog, excludeBarbarianId === undefined ? {} : { excludeBarbarianId });
@@ -139,7 +146,14 @@ export const computeBiggestSwing24h = (flipLog: readonly TerritoryFlip[], exclud
     if (flip.at < windowStart) windowStart = flip.at;
     if (flip.at > windowEnd) windowEnd = flip.at;
   }
-  return { playerId: worst.playerId, tilesLost: worst.tilesLost24h, windowStart, windowEnd };
+  const garrisonedTilesLost = garrisonedTilesLostIn(losses);
+  return {
+    playerId: worst.playerId,
+    tilesLost: worst.tilesLost24h,
+    ...(garrisonedTilesLost === undefined ? {} : { garrisonedTilesLost }),
+    windowStart,
+    windowEnd
+  };
 };
 
 const FRONTLINE_HOTSPOT_TOP_N = 20;

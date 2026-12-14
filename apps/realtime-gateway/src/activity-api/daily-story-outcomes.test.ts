@@ -96,7 +96,7 @@ describe("buildDailyStory outcomes", () => {
     );
     expect(events.map((e) => e.type)).toEqual(["OPEN_WAR"]);
     expect(events[0]!.text).toBe(
-      "Alden and Freja are locked in open war — 476 tiles changed hands today. Alden is bleeding worst: 475 tiles lost, more than any empire, leaving their realm 48% smaller."
+      "Alden and Freja are locked in open war — 476 tiles changed hands today. Alden is bleeding worst: 475 tiles lost, more than any empire. All told, their realm is 475 tiles smaller (48%)."
     );
     expect(events[0]!.participantIds).toEqual(["alden", "freja"]);
   });

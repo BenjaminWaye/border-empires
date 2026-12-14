@@ -146,6 +146,27 @@ describe("computeBiggestSwing24h", () => {
   });
 });
 
+describe("computeBiggestSwing24h garrisoned losses", () => {
+  it("counts distinct settled tiles among the loser's losses", () => {
+    const flips = [
+      flip({ tileId: "t-1", fromOwner: "p1", toOwner: "p2", at: 100, wasSettled: true }),
+      flip({ tileId: "t-1", fromOwner: "p2", toOwner: "p1", at: 150, wasSettled: false }),
+      flip({ tileId: "t-1", fromOwner: "p1", toOwner: "p2", at: 200, wasSettled: true }),
+      flip({ tileId: "t-2", fromOwner: "p1", toOwner: "p2", at: 300, wasSettled: false }),
+      flip({ tileId: "t-3", fromOwner: "p1", toOwner: "p2", at: 400, wasSettled: true })
+    ];
+    expect(computeBiggestSwing24h(flips)).toEqual({ playerId: "p1", tilesLost: 3, garrisonedTilesLost: 2, windowStart: 100, windowEnd: 400 });
+  });
+
+  it("leaves the count out while any loss predates the wasSettled field", () => {
+    const flips = [
+      flip({ tileId: "t-1", fromOwner: "p1", toOwner: "p2", at: 100, wasSettled: true }),
+      flip({ tileId: "t-2", fromOwner: "p1", toOwner: "p2", at: 200 })
+    ];
+    expect(computeBiggestSwing24h(flips)).not.toHaveProperty("garrisonedTilesLost");
+  });
+});
+
 describe("computeBiggestSwing24h barbarian exclusion", () => {
   it("never reports the barbarian system player as the biggest defeat when excluded", () => {
     const flips = [

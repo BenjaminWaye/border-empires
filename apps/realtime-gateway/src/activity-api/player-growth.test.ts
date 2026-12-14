@@ -1,3 +1,4 @@
+import type { PlayerGrowthDelta } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 
 import { computePlayerGrowth, buildEconomyBoom, buildManpowerSurge, GROWTH_BASELINE_ROLL_INTERVAL_MS } from "./player-growth.js";
@@ -69,22 +70,44 @@ describe("buildEconomyBoom", () => {
 });
 
 describe("buildManpowerSurge", () => {
-  it("narrates the player whose manpower cap grew the most", () => {
-    const event = buildManpowerSurge([
-      { playerId: "p1", playerName: "Alice", incomePerMinute: 5, incomePerMinuteDelta: 0, manpowerCap: 1200, manpowerCapDelta: 320, baselineAt: 0 }
-    ]);
+  const grower = (overrides: Partial<PlayerGrowthDelta>): PlayerGrowthDelta => ({
+    playerId: "p1", playerName: "Alice", incomePerMinute: 5, incomePerMinuteDelta: 0, manpowerCap: 1200, manpowerCapDelta: 320, baselineAt: 0, ...overrides
+  });
+
+  it("narrates manpower growing out of step with coin income, without claiming an army was raised", () => {
+    // Cap 880 -> 1,200 is +36%; income 4.8 -> 5 is +4%.
+    const event = buildManpowerSurge([grower({ incomePerMinuteDelta: 0.2 })]);
     expect(event).toEqual({
       type: "MANPOWER_SURGE",
       headline: "Manpower Surge",
-      text: "Alice is raising an army — their manpower cap is up 320 since yesterday.",
+      text: "Alice is putting manpower before coin — their manpower cap is up 36% (+320) since yesterday, while coin income rose only 4%.",
       significance: 6, // normalizeSignificance(320, SIGNIFICANCE_SCALE.manpowerCapDelta=5000)
       players: ["Alice"]
     });
   });
 
-  it("returns nothing when nobody's manpower cap actually grew", () => {
-    expect(
-      buildManpowerSurge([{ playerId: "p1", playerName: "Alice", incomePerMinute: 5, incomePerMinuteDelta: 0, manpowerCap: 900, manpowerCapDelta: -100, baselineAt: 0 }])
-    ).toBeUndefined();
+  // Regression (owner, 2026-12-14): "Wayepoint is raising an army" fired for
+  // the biggest raw cap gain even when coin grew just as fast -- plain growth.
+  it("stays quiet when coin income grew in step with manpower", () => {
+    expect(buildManpowerSurge([grower({ incomePerMinute: 5, incomePerMinuteDelta: 1.3 })])).toBeUndefined();
+  });
+
+  it("picks the most lopsided grower over the biggest raw gain", () => {
+    const balanced = grower({ playerId: "big", playerName: "Big", manpowerCap: 6000, manpowerCapDelta: 2000, incomePerMinute: 30, incomePerMinuteDelta: 8 });
+    const lopsided = grower({ playerId: "war", playerName: "Warlike", manpowerCap: 1500, manpowerCapDelta: 500, incomePerMinute: 5, incomePerMinuteDelta: -0.5 });
+    const event = buildManpowerSurge([balanced, lopsided]);
+    expect(event?.players).toEqual(["Warlike"]);
+    expect(event?.text).toBe("Warlike is putting manpower before coin — their manpower cap is up 50% (+500) since yesterday, while coin income fell 9%.");
+  });
+
+  it("says income held flat when it did not move", () => {
+    expect(buildManpowerSurge([grower({})])?.text).toContain("while coin income held flat.");
+  });
+
+  it("returns nothing for a cap that shrank, a gain too small to be news, or no baseline income", () => {
+    expect(buildManpowerSurge([grower({ manpowerCap: 900, manpowerCapDelta: -100 })])).toBeUndefined();
+    expect(buildManpowerSurge([grower({ manpowerCap: 300, manpowerCapDelta: 150 })])).toBeUndefined();
+    expect(buildManpowerSurge([grower({ incomePerMinute: 1, incomePerMinuteDelta: 1 })])).toBeUndefined();
+    expect(buildManpowerSurge([])).toBeUndefined();
   });
 });

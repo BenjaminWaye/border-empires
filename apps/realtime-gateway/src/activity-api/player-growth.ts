@@ -61,16 +61,48 @@ export const buildEconomyBoom = (growth: PlayerGrowthDelta[]): DailyStoryEvent |
   }, top.playerId);
 };
 
+// A bigger manpower cap alone is not news: it rises with every town and
+// tile an empire grows into, so the biggest raw gain was usually just the
+// biggest empire, and "raising an army" claimed a choice the data never
+// showed (owner, 2026-12-14). The story is a realm whose manpower outgrew
+// its coin income -- an empire choosing soldiers over treasure. Ranked by
+// that tilt in percentage points; a small absolute gain never qualifies, so
+// a tiny realm's +40% on a cap of 200 doesn't win.
+const MIN_MANPOWER_CAP_GAIN = 200;
+const MIN_TILT_OVER_INCOME = 0.15;
+
+/** Growth as a fraction of the baseline, or undefined when there was no baseline to grow from. */
+const growthShare = (current: number, delta: number): number | undefined => {
+  const baseline = current - delta;
+  return baseline > 0 ? delta / baseline : undefined;
+};
+
+const percent = (share: number): string => `${formatCount(Math.round(Math.abs(share) * 100))}%`;
+
+const incomeClause = (share: number): string => {
+  if (Math.round(share * 100) === 0) return "coin income held flat";
+  return share > 0 ? `coin income rose only ${percent(share)}` : `coin income fell ${percent(share)}`;
+};
+
 export const buildManpowerSurge = (growth: PlayerGrowthDelta[]): DailyStoryEvent | undefined => {
-  if (growth.length === 0) return undefined;
-  const top = [...growth].sort((a, b) => b.manpowerCapDelta - a.manpowerCapDelta)[0];
-  if (!top || top.manpowerCapDelta <= 0) return undefined;
-  const gained = Math.round(top.manpowerCapDelta);
+  const candidates = growth.flatMap((entry) => {
+    if (entry.manpowerCapDelta < MIN_MANPOWER_CAP_GAIN) return [];
+    const manpowerShare = growthShare(entry.manpowerCap, entry.manpowerCapDelta);
+    const incomeShare = growthShare(entry.incomePerMinute, entry.incomePerMinuteDelta);
+    if (manpowerShare === undefined || incomeShare === undefined) return [];
+    const tilt = manpowerShare - incomeShare;
+    return tilt >= MIN_TILT_OVER_INCOME ? [{ entry, manpowerShare, incomeShare, tilt }] : [];
+  });
+  const top = candidates.sort((a, b) => b.tilt - a.tilt)[0];
+  if (!top) return undefined;
+  const gained = Math.round(top.entry.manpowerCapDelta);
   return growthStory({
     type: "MANPOWER_SURGE",
     headline: "Manpower Surge",
-    text: `${top.playerName} is raising an army — their manpower cap is up ${formatCount(gained)} since yesterday.`,
+    text:
+      `${top.entry.playerName} is putting manpower before coin — their manpower cap is up ${percent(top.manpowerShare)} ` +
+      `(+${formatCount(gained)}) since yesterday, while ${incomeClause(top.incomeShare)}.`,
     significance: normalizeSignificance(gained, SIGNIFICANCE_SCALE.manpowerCapDelta),
-    players: [top.playerName]
-  }, top.playerId);
+    players: [top.entry.playerName]
+  }, top.entry.playerId);
 };

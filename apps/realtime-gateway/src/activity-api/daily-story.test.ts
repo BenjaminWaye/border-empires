@@ -145,7 +145,7 @@ describe("buildDailyStory", () => {
     ]);
   });
 
-  it("narrates a manpower surge for the player whose cap grew most since the stored baseline", () => {
+  it("narrates a manpower surge for a player whose cap outgrew their coin income", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
@@ -157,7 +157,7 @@ describe("buildDailyStory", () => {
       {
         type: "MANPOWER_SURGE",
         headline: "Manpower Surge",
-        text: "Grower is raising an army — their manpower cap is up 330 since yesterday.",
+        text: "Grower is putting manpower before coin — their manpower cap is up 38% (+330) since yesterday, while coin income held flat.",
         significance: 7, // normalizeSignificance(330, SIGNIFICANCE_SCALE.manpowerCapDelta=5000)
         players: ["Grower"]
       }

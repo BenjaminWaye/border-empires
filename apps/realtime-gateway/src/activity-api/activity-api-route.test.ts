@@ -201,7 +201,7 @@ describe("GET /api/activity", () => {
     });
     const body = (await app.inject({ method: "GET", url: "/api/activity" })).json();
     const defeat = body.dailyStory.find((e: { type: string }) => e.type === "BIGGEST_DEFEAT");
-    expect(defeat.text).toBe("p7 lost 50 tiles today — more than any other empire, leaving their realm 25% smaller.");
+    expect(defeat.text).toBe("p7 lost 50 tiles today — more than any other empire. All told, their realm is 50 tiles smaller (25%).");
     expect(body.territoryMomentum[0]).not.toHaveProperty("tilesOwned");
   });
 });
