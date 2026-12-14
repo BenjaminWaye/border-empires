@@ -1,4 +1,5 @@
 import type { BugReportInput } from "../slack-alerts/slack-alerts.js";
+import { formatSlowestSimDiagnostics } from "../http-routes/bug-report-sim-diagnostics.js";
 
 // Files player bug reports / suggestions as GitHub issues, alongside the admin
 // email (bug-report-email-alert.ts). The issue tracker may be public, so the
@@ -78,9 +79,9 @@ const titleSnippet = (description: string): string => {
   return oneLine.length > TITLE_DESCRIPTION_CHARS ? `${oneLine.slice(0, TITLE_DESCRIPTION_CHARS - 1)}…` : oneLine;
 };
 
-// Server events can include other players' activity (an unauthenticated
-// reporter gets gateway-wide warnings), so the public issue lists names only
-// for the reporter's own client events and gives server events as counts.
+// Server events can include other players' activity, and the report's player
+// id is whatever the unauthenticated request claims, so server events are
+// counts only; only the reporter's own client events are named.
 const eventLines = (label: string, events: LeveledEvent[], listNotable: boolean): string[] => {
   const errors = events.filter((e) => e.level === "error").length;
   const warnings = events.filter((e) => e.level === "warn").length;
@@ -107,7 +108,9 @@ export const buildPlayerReportIssue = (kind: PlayerReportIssueKind, report: BugR
     `User agent: ${contextString(report.metadata, "userAgent")}`,
     "",
     ...eventLines("Server", report.serverEvents, false),
-    ...eventLines("Client", report.clientEvents, true)
+    ...eventLines("Client", report.clientEvents, true),
+    // Event, phase and duration only: no per-player details reach the issue.
+    ...(kind === "bug" ? ["", ...formatSlowestSimDiagnostics(report.simDiagnostics)] : [])
   ].join("\n");
   const body = [
     `Submitted in-game by a player via **${kind === "bug" ? "Report Bug" : "Suggest Improvement"}**.`,

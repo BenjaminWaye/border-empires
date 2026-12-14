@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { POLAR_ICE_CAP_ENTRY } from "./client-changelog-polar-ice-cap.js";
 import { CHRONICLE_VIEWER_ENTRY } from "./client-changelog-chronicle-viewer.js";
 import { APP_UPDATE_ALERT_ENTRY } from "./client-changelog-app-update-alert.js";
 import { FORT_PERIMETER_COLLAPSE_ENTRY } from "./client-changelog-fort-perimeter-collapse.js";
@@ -89,5 +90,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...SPACE_STANDINGS_ENTRY, createdAt: 1797089721858 },
   { ...BOMBARD_PHYSICS_ENTRY, createdAt: 1797090077493 },
   { ...ABILITY_PHYSICS_FX_ENTRY, createdAt: 1797095417204 },
-  { ...BORDER_MAP_ICON_ENTRY, createdAt: 1797116244879 }
+  { ...BORDER_MAP_ICON_ENTRY, createdAt: 1797116244879 },
+  { ...POLAR_ICE_CAP_ENTRY, createdAt: 1797241630380 }
 ];

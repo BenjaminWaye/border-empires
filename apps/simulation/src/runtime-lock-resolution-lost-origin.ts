@@ -48,6 +48,7 @@ export function resolveLostOrigin(context: RuntimeLockResolutionContext, lock: L
       fromOwner: previousOrigin.ownerId,
       toOwner: resolvedOrigin.ownerId,
       at: context.now(),
+      wasSettled: previousOrigin.ownershipState === "SETTLED",
       ...flipFeatures(previousOrigin)
     });
     recordDockChangeImpacts(context, previousOrigin, resolvedOrigin.ownerId, lock.commandId);

@@ -1,5 +1,5 @@
 import { standingTreeFilter } from "./client-forest-war/forest-war.js";
-import { WORLD_WIDTH, clearForestAroundLandmarkTiles, isSeaTerrain, terrainAt, clearForestOnTownAndDockTiles, grassShadeAt, grassToneAt, isForestClearedAt, visualLandBiomeAt, worldgenVersion } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH, clearForestAroundLandmarkTiles, isWhitePolarPeakAt, isSeaTerrain, terrainAt, clearForestOnTownAndDockTiles, grassShadeAt, grassToneAt, isForestClearedAt, visualLandBiomeAt, worldgenVersion } from "@border-empires/shared";
 import { prospectClueDrawFor } from "./client-prospect-signature-overlay.js";
 import { createRetiredProspectCluesLookup } from "./client-prospect-clue/client-prospect-clue.js";
 import { createMiniMapBaseBuilder } from "./client-minimap/client-minimap-base-builder.js";
@@ -236,7 +236,7 @@ export const createClientMapFacade = (deps: MapFacadeDeps) => {
   const terrainColorAt = (x: number, y: number, terrain: Tile["terrain"]): string => {
     if (terrain === "COASTAL_SEA") return "#1f6ea0";
     if (terrain === "SEA") return "#0b3d91";
-    if (terrain === "MOUNTAIN") return "#8b8d92";
+    if (terrain === "MOUNTAIN") return isWhitePolarPeakAt(y, WORLD_HEIGHT) ? "#e8edf3" : "#8b8d92";
     return landTone(x, y);
   };
 

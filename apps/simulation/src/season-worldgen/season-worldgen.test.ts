@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH, isPolarRow } from "@border-empires/shared";
 
 import { generateSeasonWorld } from "./season-worldgen.js";
 import type { RecoveredSimulationState } from "../event-recovery/event-recovery.js";
@@ -85,6 +85,10 @@ describe("season worldgen", () => {
     // camp at boot (camps are capped at MAX_PLANETARY_DEFENSE_CAMPS).
     const roster = generated.initialState.fairSpawnSites ?? [];
     expect(roster).toHaveLength(50);
+    // No start on a polar snowfield (worldgen v14).
+    expect(roster.filter((site) => isPolarRow(site.y, WORLD_HEIGHT))).toEqual([]);
+    // Nor towns or deposits: the polar snowfield is as bare as the mountain band it replaced.
+    expect(generated.initialState.tiles.filter((tile) => isPolarRow(tile.y, WORLD_HEIGHT) && (tile.town || tile.resource)).length).toBe(0);
     const ringDistance = (site: { x: number; y: number }, tile: { x: number; y: number }): number => {
       const dx = Math.abs(site.x - tile.x);
       const dy = Math.abs(site.y - tile.y);

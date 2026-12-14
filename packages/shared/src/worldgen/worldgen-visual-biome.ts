@@ -32,6 +32,7 @@ import {
 } from "./worldgen.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../config.js";
 import { worldgenVersion } from "./worldgen-version.js";
+import { isPolarSnowfieldRow } from "./worldgen-polar.js";
 import { grassToneAt } from "./worldgen-grass-tone.js";
 import { isTropicalLatitudeAt, latitudeOf } from "./worldgen-latitude.js";
 import { valueNoise, seeded01 } from "./worldgen-noise.js";
@@ -146,6 +147,7 @@ const computeVisualLandBiomeAt = (wx: number, wy: number): LandBiome | undefined
   const biome = landBiomeAt(wx, wy);
   const version = worldgenVersion();
   if (biome === undefined || version < 8) return biome;
+  if (isPolarSnowfieldRow(wy, WORLD_HEIGHT)) return "SNOW";
 
   if (biome === "TUNDRA") {
     return tundraFieldAt(wx, wy) > SNOW_TUNDRA_FIELD_CUTOFF ? "SNOW" : "TUNDRA";

@@ -85,21 +85,21 @@ describe("buildDailyStory locations", () => {
       {
         ...emptyInput,
         wars: [war("alden", "freja", 476)],
-        biggestSwing24h: { playerId: "alden", playerName: "alden", tilesLost: 475, windowStart: 0, windowEnd: 1000 },
+        biggestSwing24h: { playerId: "alden", playerName: "alden", tilesLost: 475, netTilesLost: 475, windowStart: 0, windowEnd: 1000 },
         frontlineHotspots: [hotspot(60, 61, 40, ["alden", "bjorn"]), hotspot(12, 13, 25, ["freja", "alden"])]
       },
       nameFor
     );
     expect(events.map((e) => e.type)).toEqual(["OPEN_WAR", "FIERCEST_FIGHTING"]);
     expect(events[0]).toMatchObject({ x: 12, y: 13 });
-    expect(events[0]!.text).toContain("alden is bleeding worst: 475 tiles lost");
+    expect(events[0]!.text).toContain("alden is bleeding worst, down 475 tiles");
   });
 
   it("places a standalone Heaviest Defeat on the busiest front the loser is contesting", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
-        biggestSwing24h: { playerId: "milo", playerName: "milo", tilesLost: 61, windowStart: 0, windowEnd: 1000 },
+        biggestSwing24h: { playerId: "milo", playerName: "milo", tilesLost: 61, netTilesLost: 61, windowStart: 0, windowEnd: 1000 },
         frontlineHotspots: [hotspot(1, 1, 50, ["x", "y"]), hotspot(4, 6, 8, ["milo", "x"])]
       },
       nameFor
