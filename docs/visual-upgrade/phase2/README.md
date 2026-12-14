@@ -54,6 +54,13 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   lighting; sunlit rock is warm, shaded rock takes the blue of the sky;
   crevices are deeper. Tried and dropped: steering the slab pattern by the
   face normal, which smeared the slabs into swirls.
+- New tactic (owner: "we are not getting any closer"): what was missing is
+  geometry. A dense smooth surface can only have slabs painted on it. The
+  rock is now its own coarse, flat-shaded mesh (`diorama-rock.ts`): each
+  face is a real plane with hard edges, triangles in one plane share a
+  shade so they read as one slab, and cracks, grain and bedding are laid
+  out per face so they never stretch on a cliff. The ground under it is a
+  scree pedestal (`DIORAMA_ROCK_PEDESTAL`).
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 

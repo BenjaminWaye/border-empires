@@ -48,6 +48,10 @@ const sampleField = (field: Field, x: number, z: number, radius = 1): number => 
   return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
 };
 
+/** Share of the rock height the ground itself rises under the massif: a
+ *  pedestal of scree. The rock proper is its own mesh (diorama-rock.ts). */
+export const DIORAMA_ROCK_PEDESTAL = 0.3;
+
 export type DioramaSurface = {
   readonly height: number;
   /** 0..1 weights used by the terrain shader. */
@@ -78,7 +82,7 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
 
   // The rock massif is carved by erosion and baked (diorama-massif.ts).
   const massifSample = dioramaMassifAt(x, z);
-  height += massifSample.rise * shore;
+  height += massifSample.rise * shore * DIORAMA_ROCK_PEDESTAL;
   const massif = massifSample.rock;
   // A scree apron spreads onto the plain past the foot of the rock.
   const apron = smoothstep(0.08, 0.55, sampleField(mountainField, wx, wz)) * 0.3;

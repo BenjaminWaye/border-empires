@@ -1,3 +1,4 @@
+import { dioramaMassifAt } from "./diorama-massif.js";
 import { describe, expect, it } from "vitest";
 import { DIORAMA_SEA_LEVEL, dioramaHeightAt } from "./diorama-height.js";
 import { DIORAMA_BUILDINGS, DIORAMA_SLICE_SIZE, dioramaOwnershipAt, dioramaSliceRowsForTest, dioramaTileKindAt } from "./diorama-slice-map.js";
@@ -47,7 +48,9 @@ describe("diorama height", () => {
   });
 
   it("raises the mountain massif well above the plain", () => {
-    expect(dioramaHeightAt(2.5, 1.5)).toBeGreaterThan(1);
+    expect(dioramaMassifAt(2.5, 1.5).rise).toBeGreaterThan(1);
+    // The ground under it only forms a pedestal; the rock is its own mesh.
+    expect(dioramaHeightAt(2.5, 1.5)).toBeGreaterThan(0.3);
   });
 
   it("has no tile-sized steps on open grass", () => {

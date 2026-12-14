@@ -5,6 +5,7 @@ import type { Scene, Texture } from "three";
 import { createDioramaBuildings } from "./diorama-buildings.js";
 import { createDioramaCloudUniforms } from "./diorama-clouds.js";
 import { createDioramaOwnershipOverlay } from "./diorama-ownership.js";
+import { createDioramaRock } from "./diorama-rock.js";
 import { createDioramaScatter } from "./diorama-scatter.js";
 import { DIORAMA_SLICE_SIZE } from "./diorama-slice-map.js";
 import { createDioramaTerrain, type DioramaBounds } from "./diorama-terrain.js";
@@ -37,7 +38,8 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture): 
   const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12 });
   const water = createDioramaWater(DIORAMA_BOUNDS, clouds, SURROUND_BOUNDS);
   const ownership = createDioramaOwnershipOverlay();
-  scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh);
+  const rock = createDioramaRock(clouds);
+  scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh);
   const scatter = createDioramaScatter(scene, DIORAMA_BOUNDS, clouds);
   const buildings = createDioramaBuildings(scene, environmentTexture);
   return {
@@ -47,7 +49,8 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture): 
       buildings.update(seconds * 1000);
     },
     dispose: () => {
-      scene.remove(terrain.mesh, surround.mesh, water.mesh, ownership.mesh);
+      scene.remove(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh);
+      rock.dispose();
       surround.dispose();
       ownership.dispose();
       scatter.dispose();
