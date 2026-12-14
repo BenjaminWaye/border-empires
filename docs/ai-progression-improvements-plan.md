@@ -136,7 +136,7 @@ Use structural scan-count assertions for large empires. Before opening a PR,
 run `pnpm ci:local` and review README drift. Before production promotion, run
 the prod-shape gate against an isolated snapshot and compare planner latency,
 rejections and *successful* actions to the deployed baseline. In a longer
-offline run, track per-AI income, settled towns, techs, reach anchors, manpower
+offline run, track per-AI income, garrisoned towns, techs, reach anchors, manpower
 production, WAIT reasons and recovery time after resource loss. A lower WAIT
 percentage alone is insufficient: pointless casts and rejected offers are not
 progress. Ship each gameplay change with a client changelog entry; do not

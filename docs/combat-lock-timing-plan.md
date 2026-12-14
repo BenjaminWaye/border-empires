@@ -112,7 +112,7 @@ the storage change.
    target tile) and an `origins` map (`tileKey -> Set<LockRecord>`, any number).
    `locksByTile` keeps its field name. `values()` yields each lock once,
    `has()` still means "this tile is the target or an origin of any fight", so
-   the busy-tile readers (structure builds, auto-settle, muster pathing,
+   the busy-tile readers (structure builds, auto-garrison, muster pathing,
    respawn, barbarians) behave as before. Only the readers that mean one role
    specifically use `targetLockAt` / `originLocksAt`. Snapshot/hydration is
    unchanged (it serializes `locksByCommandId`).

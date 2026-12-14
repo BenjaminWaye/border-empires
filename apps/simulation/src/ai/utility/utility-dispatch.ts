@@ -20,9 +20,9 @@ import type { FrontierAnalysis } from "../frontier-command-planner.js";
 import { tileKeyOf } from "../frontier-scoring.js";
 import type {
   chooseBestEconomicBuild,
-  chooseBestFortBuild,
   chooseBestSiegeBatteryBuild
 } from "../structure-command-planner.js";
+import type { DefenceBuild } from "../build/defence-build-planner.js";
 import type { chooseBestRelayBeaconBuild } from "../relay-beacon-command-planner.js";
 import type { FoodSlotReenableTarget, FoodSlotReliefPlan } from "../food-slot-relief.js";
 import type { DecisionClass, DecisionInputs } from "./decisions.js";
@@ -46,7 +46,10 @@ export type UtilityDispatchState<TTile extends AutomationPlannerTile> = {
   /** Rivals near/holding a season win (ai-victory-focus.ts); undefined = nobody. */
   victoryFocusTargets?: VictoryFocusTargets | undefined;
   economicBuild: ReturnType<typeof chooseBestEconomicBuild> | undefined;
-  fortBuild: ReturnType<typeof chooseBestFortBuild> | undefined;
+  /** Best Fort tier, else a Palisade (build/defence-build-planner.ts). */
+  fortBuild: DefenceBuild | undefined;
+  /** A stronger or attacking hostile borders this AI House (ai-defence-threat.ts). */
+  defenceThreatened?: boolean;
   siegeBatteryBuild: ReturnType<typeof chooseBestSiegeBatteryBuild> | undefined;
   /** Best RELAY_BEACON placement candidate (fixed-borders-via-reach plan). */
   relayBeaconBuild: ReturnType<typeof chooseBestRelayBeaconBuild> | undefined;
@@ -172,6 +175,7 @@ export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
     pressureAttackScore: strategic.pressureAttackScore,
     pressureThreatensCore: strategic.pressureThreatensCore,
     underThreat: strategic.underThreat,
+    defenceThreatened: state.defenceThreatened === true,
     needsEconomy: context.needsEconomy,
     needsFood: context.needsFood,
     hasEconomicBuild: Boolean(state.economicBuild),
@@ -263,7 +267,11 @@ const executeClass = <TTile extends AutomationPlannerTile>(
     }
 
     case "BUILD_DEFENSE":
-      if (state.fortBuild && fa.frontierEnemyTargetCount > 0) {
+      if (state.fortBuild && (fa.frontierEnemyTargetCount > 0 || state.defenceThreatened)) {
+        // BUILD_FORT only builds Fort tiers; a Palisade goes as a structure build.
+        if (state.fortBuild.variant === "PALISADE") {
+          return buildPlannerCommand(context, "BUILD_ECONOMIC_STRUCTURE", { x: state.fortBuild.x, y: state.fortBuild.y, structureType: "PALISADE" });
+        }
         return buildPlannerCommand(context, "BUILD_FORT", {
           x: state.fortBuild.x,
           y: state.fortBuild.y

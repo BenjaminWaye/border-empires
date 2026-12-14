@@ -216,6 +216,11 @@ export type SimulationMetricsSnapshot = {
   // that player despite the cap being wired). See PR #1954.
   simAiFocusFrontSize: Record<string, number>;
   simAiFocusFallbackTotal: Record<string, number>;
+  // ai/ai-defence-threat.ts: 1 while an AI House is threatened; recent-attack tracker size and evictions.
+  simAiDefenceThreatened: Record<string, number>;
+  simAiRecentAttackTrackerSize: number;
+  simAiRecentAttackTrackerEvictedTotal: number;
+  simAiBorderScanTruncatedTotal: number;
   simAiCommandTotalByType: Record<DurableCommandType, number>;
   simAiCommandRejectedTotalByType: Record<DurableCommandType, number>;
   // Coarse rejection triage: the runtime's rejectCommand code (e.g.

@@ -1273,7 +1273,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
             runtime: createAiProducerRuntime(runtime, trackSyncMainThreadTaskWithMetrics, createVictoryStandingsLookup(() => ({
               objectives: currentSummary?.seasonVictory ?? [],
               selfProgress: currentSummaryPlayerSelfProgress.values
-            }))),
+            })), simulationMetrics),
             trackSync: (phase, details, task) => trackSyncMainThreadTaskWithMetrics(phase, details, task),
             aiPlayerIds,
             submitCommand: submitDurableCommand,

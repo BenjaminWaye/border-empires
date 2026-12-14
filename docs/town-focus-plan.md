@@ -37,11 +37,11 @@ the fun" and that "players should control town growth more directly"
 (`docs/core-loop.md` §1.1), but once the pool is empty there is little left to
 adjust:
 
-- Every verb that changes the map costs manpower: expand, settle, build,
+- Every verb that changes the map costs manpower: expand, garrison, build,
   beacon, muster (`docs/core-loop.md` §3). What stays available at zero
   manpower (research, a town tier upgrade, a scout route, queueing) is a
   handful of one-off purchases, not something to tune.
-- The free levers that exist (converter mode, refinery field, auto-settle
+- The free levers that exist (converter mode, refinery field, auto-garrison
   preferences) mostly have one right answer and are set once.
 - Resource slots cannot be shuffled: a structure holds its slots from build
   start until removal, even while inactive
@@ -161,7 +161,7 @@ a town's standing situation. Open question 6 covers the alternative.
   captor chooses again.
 - A town returned by diplomacy
   (`apps/simulation/src/diplomacy-town-return/`) also resets to Balanced.
-- A new or newly settled town starts Balanced.
+- A new or newly garrisoned town starts Balanced.
 
 ### Scale: 5 towns and 50 towns
 

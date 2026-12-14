@@ -142,6 +142,18 @@ describe("rejection cooldown", () => {
     expect(cooldowns).toEqual({ BUILD_BEACON: true });
   });
 
+  it("recordRejectionCooldown maps a PALISADE BUILD_ECONOMIC_STRUCTURE to BUILD_DEFENSE", () => {
+    // A Palisade is chosen by BUILD_DEFENSE (build/defence-build-planner.ts); cooling BUILD_ECONOMY would let it re-propose every tick.
+    const state = createRejectionCooldownState();
+    recordRejectionCooldown(
+      state,
+      "p1",
+      { type: "BUILD_ECONOMIC_STRUCTURE", payloadJson: JSON.stringify({ x: 1, y: 1, structureType: "PALISADE" }) },
+      1000
+    );
+    expect(activeCooldownsForPlayer(state, "p1", 1000 + REJECTION_COOLDOWN_MS - 1)).toEqual({ BUILD_DEFENSE: true });
+  });
+
   it("recordRejectionCooldown maps ATTACK to ATTACK", () => {
     // Regression: ATTACK was missing from COMMAND_TO_DECISION_CLASS, so a
     // rejected ATTACK (e.g. ATTACK_COOLDOWN/LOCKED while the previous attack

@@ -240,7 +240,7 @@ The new geography takes effect on new seasons; deployment preserves the current
 campaign's saved deposits and does not trigger a rollover.
 
 New placement reserves each town and its eight adjacent support tiles for town
-industry; frontier installations work on their own settled deposits without
+industry; frontier installations work on their own garrisoned deposits without
 town support. Catalysts exclude coastal sand. These changes apply when a map is
 generated, preserving current campaign geography.
 

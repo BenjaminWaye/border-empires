@@ -15,6 +15,7 @@ import type { MainThreadTaskTracker } from "../main-thread-task-tracker/main-thr
 import type { PlannerPlayerView } from "./planner-world-view.js";
 import type { WorldVictoryProgress } from "./victory-path-scoring.js";
 import { victoryFocusTargetsFor, victoryFocusWeights } from "./ai-victory-focus.js";
+import { createDefenceThreatRuntime, type DefenceThreatMetrics } from "./ai-defence-threat-runtime.js";
 
 export type VictoryStandingsSource = {
   objectives: readonly SeasonVictoryObjectiveSnapshot[];
@@ -97,20 +98,25 @@ export type AiProducerRuntime = Pick<SimulationRuntime, "queueDepths" | "onEvent
 
 /** The worker AI producer's view of the runtime: main-thread-tracked exports, with standings attached. */
 export const createAiProducerRuntime = (
-  runtime: AiProducerRuntime,
+  baseRuntime: AiProducerRuntime,
   trackSync: MainThreadTaskTracker["trackSync"],
-  standings: VictoryStandingsLookup
-): AiProducerRuntime => ({
-  queueDepths: () => runtime.queueDepths(),
-  onEvent: (handler) => runtime.onEvent(handler),
-  exportPlannerWorldView: (playerIds) =>
-    trackSync("ai_export_planner_world_view", { playerCount: playerIds.length }, () => {
-      const view = runtime.exportPlannerWorldView(playerIds);
-      return { ...view, players: withVictoryStandings(view.players, standings) };
-    }),
-  exportPlannerPlayerViews: (playerIds) =>
-    trackSync("ai_export_planner_player_views", { playerCount: playerIds.length }, () =>
-      withVictoryStandings(runtime.exportPlannerPlayerViews(playerIds), standings)
-    ),
-  exportTilesForKeys: (keys) => trackSync("ai_export_tiles_for_keys", undefined, () => runtime.exportTilesForKeys(keys))
-});
+  standings: VictoryStandingsLookup,
+  // The defence threat (ai-defence-threat.ts) rides the same tracked exports.
+  defenceMetrics?: DefenceThreatMetrics
+): AiProducerRuntime => {
+  const runtime = createDefenceThreatRuntime(baseRuntime, defenceMetrics ? { metrics: defenceMetrics } : {});
+  return {
+    queueDepths: () => runtime.queueDepths(),
+    onEvent: (handler) => runtime.onEvent(handler),
+    exportPlannerWorldView: (playerIds) =>
+      trackSync("ai_export_planner_world_view", { playerCount: playerIds.length }, () => {
+        const view = runtime.exportPlannerWorldView(playerIds);
+        return { ...view, players: withVictoryStandings(view.players, standings) };
+      }),
+    exportPlannerPlayerViews: (playerIds) =>
+      trackSync("ai_export_planner_player_views", { playerCount: playerIds.length }, () =>
+        withVictoryStandings(runtime.exportPlannerPlayerViews(playerIds), standings)
+      ),
+    exportTilesForKeys: (keys) => trackSync("ai_export_tiles_for_keys", undefined, () => runtime.exportTilesForKeys(keys))
+  };
+};

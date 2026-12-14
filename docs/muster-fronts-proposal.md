@@ -57,10 +57,10 @@ Status: active proposal
 - **Commitment is counted in multiples of the target's base cost:**
   the odds ratio `p/(1-p)` is scaled by `commit / base` (superseding the original `(commit / base)²`), so 2× base gives the same boost on any
   target.
-- **Base costs are the existing attack-muster ladder:** settled **60**,
+- **Base costs are the existing attack-muster ladder:** garrisoned **60**,
   Palisade 150, Fort 300, Titanium Bastion 480, Thunder Bastion 960
   (`requiredMusterForFort`). 1× gives today's win chance. (The simulation below
-  uses 30 for a settled tile; only the ratio matters there.)
+  uses 30 for a garrisoned tile; only the ratio matters there.)
 - **No cap.** Committing 10,000 MP is a huge loss if it fails, but buying speed
   is a legitimate choice.
 - **Rule of thumb for players:** "match their defense". The cheapest point per
@@ -84,7 +84,7 @@ Status: active proposal
 ## 5. Simulation results
 
 Monte Carlo simulation, 3,000 runs per cell: `docs/sims/fronts_sim.py`.
-Simplified: a line of plain settled tiles, base 30, 40% at 1×, attacker commits
+Simplified: a line of plain garrisoned tiles, base 30, 40% at 1×, attacker commits
 to about 55% per battle. No reach, terrain, forts or exposure; the numbers show
 direction, not final balance.
 

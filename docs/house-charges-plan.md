@@ -18,7 +18,7 @@ only a leaderboard rank to show for it, and there are no hidden goals at all
 Relevant existing pieces:
 
 - **Longest Road** is already captured as a season record from the final map
-  (settled same-empire land between two towns of at least Town tier).
+  (garrisoned same-empire land between two towns of at least Town tier).
 - An **old mission system** survives only as types
   (`packages/shared/src/mission-types.ts`) and an empty `#panel-missions` in
   the client. The rewrite stack never populates it. Reuse the pattern, not
@@ -59,12 +59,12 @@ never decide who wins the season.
 
 | Charge | Objective (all held at game end) | Availability | Existing rule it reuses |
 |---|---|---|---|
-| **Charter of Passage** | Connect *{Town A}* and *{Town B}* with an unbroken road of your settled land | Common | Longest Road connectivity (endpoints at least Town tier) |
+| **Charter of Passage** | Connect *{Town A}* and *{Town B}* with an unbroken road of your garrisoned land | Common | Longest Road connectivity (endpoints at least Town tier) |
 | ~~Founding of a Seat~~ | Own *{Town}* and grow it to City. **Retired 2026-11-18** (owner: growing one town to City is not a real goal); no longer dealt | — | Town `populationTier` |
 | **Writ of Correction** | Capture any AFC founded by *{House}* and hold it | Rare | AFC capture, AFC founder (`afc.foundedBy`) |
 | **Founding of the Three Seats** | Hold three towns on *{Landmass}* and grow each to a Metropolis | Common (own landmass) / Rare | Town `populationTier`, island registry |
 | **Survey Claim** | Hold *{Landmass}* fully enough that your House's name stands in the charts | Common on island maps | Island naming, held/contested/revert rules |
-| **Garrison the {Desert}** | Garrison at least 75% (proposed) of a named desert region as settled land | Common | Tile `landBiome` (`SAND`, `COASTAL_SAND`) |
+| **Garrison the {Desert}** | Garrison at least 75% (proposed) of a named desert region as garrisoned land | Common | Tile `landBiome` (`SAND`, `COASTAL_SAND`) |
 | **Garrison the {Tundra}** | As above, for a named tundra region | Rare | Tile `landBiome` (`TUNDRA`) |
 | **Reawakening** | Garrison and operate *{relic installation}* | Rare | Relic garrison activation |
 

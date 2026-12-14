@@ -254,6 +254,12 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
   for (const [playerId, count] of Object.entries(sample.simAiFocusFallbackTotal)) {
     lines.push(`sim_ai_focus_fallback_total{playerId=\"${playerId}\"} ${formatMetricValue(count)}`);
   }
+  for (const [playerId, threatened] of Object.entries(sample.simAiDefenceThreatened)) {
+    lines.push(`sim_ai_defence_threatened{playerId=\"${playerId}\"} ${formatMetricValue(threatened)}`);
+  }
+  lines.push(`sim_ai_recent_attack_tracker_size ${formatMetricValue(sample.simAiRecentAttackTrackerSize)}`);
+  lines.push(`sim_ai_recent_attack_tracker_evicted_total ${formatMetricValue(sample.simAiRecentAttackTrackerEvictedTotal)}`);
+  lines.push(`sim_ai_border_scan_truncated_total ${formatMetricValue(sample.simAiBorderScanTruncatedTotal)}`);
   for (const [playerId, tsMs] of Object.entries(sample.simAiLastCommandAcceptedAtMs)) {
     lines.push(`sim_ai_last_command_accepted_at_ms{player_id=\"${playerId}\"} ${formatMetricValue(tsMs)}`);
   }
