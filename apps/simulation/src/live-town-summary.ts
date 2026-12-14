@@ -240,7 +240,7 @@ export const supportTileBelongsToTown = (
     ownerId,
     supportTile.x,
     supportTile.y,
-    (t) => t.ownerId === ownerId && t.ownershipState === "SETTLED" && Boolean(t.townType) && hasWideSupportRing(t.townPopulationTier)
+    (t) => (t.ownershipState === "SETTLED" && Boolean(t.townType) && hasWideSupportRing(t.townPopulationTier) ? t.ownerId : undefined)
   );
   for (const { tile: candidate, dx, dy } of supportRingCandidates(tilesByKey, supportTile.x, supportTile.y, scanRadius)) {
     if (candidate.ownerId !== ownerId || candidate.ownershipState !== "SETTLED") continue;
