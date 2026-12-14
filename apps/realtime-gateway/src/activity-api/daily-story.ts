@@ -18,7 +18,8 @@ import type {
 import { buildFiercestAttacker, buildFiercestFighting, buildToughestTarget } from "./daily-story-combat.js";
 import { locateStory } from "./daily-story-location.js";
 import { FIXED_SIGNIFICANCE, normalizeSignificance, SIGNIFICANCE_SCALE } from "./daily-story-significance.js";
-import { formatCount, lossShareClause, pluralize, story, territoryShrinkShare } from "./daily-story-text.js";
+import { lossDetailSentence, netLossPhrase, netTilesLostOf } from "./daily-story-defeat.js";
+import { formatCount, pluralize, story } from "./daily-story-text.js";
 import { buildMilitaryBuildup } from "./daily-story-military.js";
 import { buildEconomyBoom, buildManpowerSurge } from "./player-growth.js";
 
@@ -52,13 +53,15 @@ const buildBiggestDefeat = (
   swing: DailyStoryInput["biggestSwing24h"],
   territoryMomentum: DailyStoryInput["territoryMomentum"]
 ): DailyStoryEvent | undefined => {
-  if (!swing || swing.tilesLost <= 0) return undefined;
-  const share = lossShareClause(territoryShrinkShare(swing.playerId, territoryMomentum));
+  const net = netTilesLostOf(swing, territoryMomentum);
+  if (!swing || net === undefined) return undefined;
   return story({
     type: "BIGGEST_DEFEAT",
     headline: "Heaviest Defeat",
-    text: `${swing.playerName} lost ${pluralize(swing.tilesLost, "tile")} today — more than any other empire${share}.`,
-    significance: normalizeSignificance(swing.tilesLost, SIGNIFICANCE_SCALE.tileCount),
+    text:
+      `${swing.playerName} lost ${netLossPhrase(swing, net, territoryMomentum)} today — more than any other empire.` +
+      lossDetailSentence(swing, net),
+    significance: normalizeSignificance(net, SIGNIFICANCE_SCALE.tileCount),
     players: [swing.playerName]
   }, [swing.playerId]);
 };
@@ -84,7 +87,7 @@ const buildOpenWar = (wars: DailyStoryInput["wars"]): DailyStoryEvent | undefine
 // the loss into the war headline instead, so it reads as one escalating
 // story with a clear loser.
 //
-// tilesLost is the loser's total from every front, so the fold only happens
+// The net loss is the loser's total from every front, so the fold only happens
 // when this war is big enough to account for at least half of it --
 // otherwise a 3-tile skirmish with Freja would be blamed for 470 tiles lost
 // to Bjorn, and inherit the defeat's ranking.
@@ -97,12 +100,15 @@ const mergeDefeatIntoWar = (
   territoryMomentum: DailyStoryInput["territoryMomentum"]
 ): { events: DailyStoryEvent[]; folded: boolean } => {
   const topWarTiles = Math.max(0, ...wars.map((entry) => entry.tilesContested24h));
-  const warExplainsLoss = !!swing && topWarTiles >= swing.tilesLost * WAR_SHARE_OF_LOSS_TO_MERGE;
+  // Judged against the net loss the defeat story reports, not the gross.
+  const net = netTilesLostOf(swing, territoryMomentum) ?? 0;
+  const warExplainsLoss = !!swing && net > 0 && topWarTiles >= net * WAR_SHARE_OF_LOSS_TO_MERGE;
   if (!war || !defeat || !swing || !warExplainsLoss || !war.participantIds.includes(swing.playerId)) {
     return { events: [war, defeat].filter((event): event is DailyStoryEvent => event !== undefined), folded: false };
   }
-  const share = lossShareClause(territoryShrinkShare(swing.playerId, territoryMomentum));
-  const text = `${war.text} ${swing.playerName} is bleeding worst: ${pluralize(swing.tilesLost, "tile")} lost, more than any empire${share}.`;
+  const text =
+    `${war.text} ${swing.playerName} is bleeding worst, down ${netLossPhrase(swing, net, territoryMomentum)}, more than any empire.` +
+    lossDetailSentence(swing, net);
   return { events: [story({ ...war, text, significance: Math.max(war.significance, defeat.significance) }, war.participantIds)], folded: true };
 };
 
@@ -219,7 +225,7 @@ const dedupeByPlayerSet = (events: readonly DailyStoryEvent[]): DailyStoryEvent[
 
 /** Builds the day's narrated highlights, ranked most-significant first. */
 export const buildDailyStory = (input: DailyStoryInput, nameFor: PlayerNameResolver): DailyStoryEvent[] => {
-  const heaviestLoserId = input.biggestSwing24h && input.biggestSwing24h.tilesLost > 0 ? input.biggestSwing24h.playerId : undefined;
+  const heaviestLoserId = netTilesLostOf(input.biggestSwing24h, input.territoryMomentum) === undefined ? undefined : input.biggestSwing24h?.playerId;
   const hotspots = input.frontlineHotspots;
   const toughestTarget = locateStory(buildToughestTarget(input.toughestTarget24h, input.territoryMomentum, heaviestLoserId), hotspots);
   // Located before the fold, so a defeat folded into the war keeps the war's place.

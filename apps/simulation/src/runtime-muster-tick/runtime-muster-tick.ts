@@ -69,6 +69,11 @@ export type MusterTickInput = {
   // What the player can currently see (see muster-visibility.ts). ADVANCE only
   // closes the distance toward hostiles in vision -- a flag doesn't scout.
   isTileVisibleToPlayer: (playerId: string, x: number, y: number) => boolean;
+  // Fog memory, for Take towns' towns remembered in the fog (muster-known-towns.ts). Absent: none.
+  // Explored: the tile has been in the player's vision this season (ExploredTilesStore).
+  isTileExploredByPlayer?: ((playerId: string, x: number, y: number) => boolean) | undefined;
+  // The owner of the town the player remembers on the tile, as they last saw it (RememberedTilesStore).
+  rememberedTownOwner?: ((playerId: string, x: number, y: number) => string | undefined) | undefined;
 };
 
 export type MusterTickContext = Omit<MusterTickInput, "nowMs" | "musterTilesByOwner">;

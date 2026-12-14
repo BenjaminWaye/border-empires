@@ -59,7 +59,7 @@ export const buildActivityDashboardSnapshot = (input: {
       excludeBarbarianId: BARBARIAN_PLAYER_ID,
       currentOwnerOf: (tileId) => input.tiles.get(tileId)?.ownerId
     }).map((entry) => ({ ...entry, tilesOwned: tilesOwnedBy.get(entry.playerId) ?? 0 })),
-    biggestSwing24h: computeBiggestSwing24h(input.flipLogEntries, BARBARIAN_PLAYER_ID),
+    biggestSwing24h: computeBiggestSwing24h(input.flipLogEntries, BARBARIAN_PLAYER_ID, (tileId) => input.tiles.get(tileId)?.ownerId),
     frontlineHotspots: computeFrontlineHotspots(input.flipLogEntries, input.combatManpowerLogEntries, BARBARIAN_PLAYER_ID),
     manpowerLost24h: computeManpowerLostTotal24h(input.combatManpowerLogEntries),
     biggestBattle24h: computeBiggestBattle24h(input.combatManpowerLogEntries, BARBARIAN_PLAYER_ID),

@@ -31,9 +31,10 @@ describe("guide town lead on PLAYER_UPDATE", () => {
     expect(leadAfterIncome("SETTLEMENT")).toEqual({ x: 25, y: 10 });
   });
 
-  // Review of PR #2933: PLAYER_UPDATE runs for AI players too; they never read the guide, so they skip the scan.
+  // Review of PR #2933: AI players never read the guide, so they skip the scan.
+  // Since bug report e9325a27 they get no PLAYER_UPDATE at all (they have no client).
   it("sends no lead to an AI player", () => {
-    expect(leadAfterIncome("SETTLEMENT", true)).toBeNull();
+    expect(leadAfterIncome("SETTLEMENT", true)).toBe("no PLAYER_UPDATE");
   });
 
   it("sends null once the player holds a town, so the client drops its lead", () => {
