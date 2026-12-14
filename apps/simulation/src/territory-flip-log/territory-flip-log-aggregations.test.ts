@@ -142,7 +142,38 @@ describe("computeBiggestSwing24h", () => {
       flip({ tileId: "t-2", fromOwner: "p1", toOwner: "p2", at: 500 }),
       flip({ tileId: "t-3", fromOwner: "p3", toOwner: "p2", at: 300 })
     ];
-    expect(computeBiggestSwing24h(flips)).toEqual({ playerId: "p1", tilesLost: 2, windowStart: 100, windowEnd: 500 });
+    expect(computeBiggestSwing24h(flips)).toEqual({ playerId: "p1", tilesLost: 2, netTilesLost: 2, windowStart: 100, windowEnd: 500 });
+  });
+});
+
+describe("computeBiggestSwing24h net ranking", () => {
+  // Owner, 2026-12-14: an empire that lost the most tiles but took more
+  // than it lost is not the day's heaviest defeat.
+  it("names the biggest net loser, not the biggest gross loser", () => {
+    const flips = [
+      ...["a", "b", "c", "d"].map((id, index) => flip({ tileId: `lost-${id}`, fromOwner: "churner", toOwner: "p2", at: 100 + index })),
+      ...["e", "f", "g", "h", "i"].map((id, index) => flip({ tileId: `won-${id}`, fromOwner: undefined, toOwner: "churner", at: 200 + index })),
+      flip({ tileId: "core-1", fromOwner: "shrinker", toOwner: "p2", at: 300 }),
+      flip({ tileId: "core-2", fromOwner: "shrinker", toOwner: "p2", at: 301 })
+    ];
+    expect(computeBiggestSwing24h(flips)).toMatchObject({ playerId: "shrinker", tilesLost: 2, netTilesLost: 2 });
+  });
+
+  it("returns null when nobody ended the window smaller", () => {
+    const flips = [
+      flip({ tileId: "t-1", fromOwner: "p1", toOwner: "p2", at: 100 }),
+      flip({ tileId: "t-2", fromOwner: "p2", toOwner: "p1", at: 200 })
+    ];
+    expect(computeBiggestSwing24h(flips)).toBeNull();
+  });
+
+  it("does not count a tile the live map says they no longer hold as won back", () => {
+    const flips = [
+      flip({ tileId: "t-1", fromOwner: "p1", toOwner: "p2", at: 100 }),
+      flip({ tileId: "t-2", fromOwner: "p2", toOwner: "p1", at: 200 })
+    ];
+    // p2 has since retaken t-2 through a path the log never saw.
+    expect(computeBiggestSwing24h(flips, undefined, () => "p2")).toMatchObject({ playerId: "p1", netTilesLost: 1 });
   });
 });
 
@@ -155,7 +186,7 @@ describe("computeBiggestSwing24h garrisoned losses", () => {
       flip({ tileId: "t-2", fromOwner: "p1", toOwner: "p2", at: 300, wasSettled: false }),
       flip({ tileId: "t-3", fromOwner: "p1", toOwner: "p2", at: 400, wasSettled: true })
     ];
-    expect(computeBiggestSwing24h(flips)).toEqual({ playerId: "p1", tilesLost: 3, garrisonedTilesLost: 2, windowStart: 100, windowEnd: 400 });
+    expect(computeBiggestSwing24h(flips)).toEqual({ playerId: "p1", tilesLost: 3, netTilesLost: 3, garrisonedTilesLost: 2, windowStart: 100, windowEnd: 400 });
   });
 
   it("leaves the count out while any loss predates the wasSettled field", () => {

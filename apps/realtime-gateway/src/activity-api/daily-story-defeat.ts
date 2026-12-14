@@ -1,9 +1,10 @@
 // Wording for the day's heaviest defeat, shared by the standalone "Heaviest
 // Defeat" headline and the version folded into the Open War line
-// (daily-story.ts). Gross tiles lost alone overstated it (owner, 2026-12-14):
-// it counts frontier claimed and lost again inside the day, and frontier is
-// free to take. So the copy also says how much of the loss was garrisoned
-// land, and how much smaller the realm ended up after ground won back.
+// (daily-story.ts). Owner, 2026-12-14: gross tiles lost overstated it -- it
+// counts frontier claimed and lost again inside the day, and frontier is free
+// to take -- and if the realm didn't shrink it isn't a defeat at all. So the
+// headline leads with the NET loss, goes untold when nobody shrank, and adds
+// the gross loss and how much of it was garrisoned land as detail.
 import type { ActivityApiResponse, TerritoryMomentumEntry } from "@border-empires/game-domain";
 
 import { formatCount, MEANINGFUL_LOSS_SHARE, pluralize, territoryShrinkShare } from "./daily-story-text.js";
@@ -11,25 +12,47 @@ import { formatCount, MEANINGFUL_LOSS_SHARE, pluralize, territoryShrinkShare } f
 type Swing = NonNullable<ActivityApiResponse["biggestSwing24h"]>;
 type Momentum = readonly Pick<TerritoryMomentumEntry, "playerId" | "net24h" | "tilesOwned">[];
 
-/** ", 48 of them garrisoned" -- empty when the sim sends no garrisoned count. */
-export const garrisonedClause = (swing: Pick<Swing, "tilesLost" | "garrisonedTilesLost">): string => {
-  const garrisoned = swing.garrisonedTilesLost;
-  if (garrisoned === undefined) return "";
-  if (garrisoned === 0) return ", none of them garrisoned";
-  if (garrisoned >= swing.tilesLost) return swing.tilesLost === 1 ? ", a garrisoned one" : ", every one of them garrisoned";
-  return `, ${formatCount(garrisoned)} of them garrisoned`;
+/**
+ * How many tiles smaller the loser's realm ended the day, or undefined when it
+ * didn't shrink. An older sim sends no netTilesLost and picks the swing by
+ * gross loss, so fall back to the momentum row and let it rule the story out.
+ */
+export const netTilesLostOf = (swing: Swing | null, momentum: Momentum): number | undefined => {
+  if (!swing) return undefined;
+  const net = swing.netTilesLost ?? -(momentum.find((entry) => entry.playerId === swing.playerId)?.net24h ?? 0);
+  return net > 0 ? net : undefined;
 };
 
 /**
- * " All told, their realm is 312 tiles smaller (18%)." -- the net change
- * after ground won back. Empty when the loser has no momentum row.
+ * "a net 312 tiles (17% of their realm)" -- "a net" only when ground was won
+ * back (otherwise it equals the gross loss), the share only when it is big
+ * enough to be news.
  */
-export const netLossSentence = (playerId: string, momentum: Momentum): string => {
-  const entry = momentum.find((candidate) => candidate.playerId === playerId);
-  if (!entry) return "";
-  if (entry.net24h > 0) return ` All told, they still ended the day ${pluralize(entry.net24h, "tile")} up.`;
-  if (entry.net24h === 0) return " All told, they ended the day no smaller.";
-  const share = territoryShrinkShare(playerId, momentum);
-  const percent = share !== undefined && share >= MEANINGFUL_LOSS_SHARE ? ` (${Math.round(share * 100)}%)` : "";
-  return ` All told, their realm is ${pluralize(-entry.net24h, "tile")} smaller${percent}.`;
+export const netLossPhrase = (swing: Swing, net: number, momentum: Momentum): string => {
+  const share = territoryShrinkShare(swing.playerId, momentum);
+  const percent = share !== undefined && share >= MEANINGFUL_LOSS_SHARE ? ` (${Math.round(share * 100)}% of their realm)` : "";
+  return `${swing.tilesLost > net ? "a net " : ""}${pluralize(net, "tile")}${percent}`;
+};
+
+const garrisonedPart = (garrisoned: number, lost: number): string => {
+  if (garrisoned === 0) return "none of them garrisoned";
+  if (garrisoned >= lost) return lost === 1 ? "and it was garrisoned" : "every one of them garrisoned";
+  return `${formatCount(garrisoned)} of them garrisoned`;
+};
+
+/**
+ * " In all they lost 521 tiles, 48 of them garrisoned." Gross loss only when
+ * ground was won back (otherwise it equals the net); garrisoned only when the
+ * sim sends the count. Empty when there is nothing to add.
+ */
+export const lossDetailSentence = (swing: Swing, net: number): string => {
+  const garrisoned = swing.garrisonedTilesLost;
+  if (swing.tilesLost > net) {
+    const tail = garrisoned === undefined ? "" : `, ${garrisonedPart(garrisoned, swing.tilesLost)}`;
+    return ` In all they lost ${pluralize(swing.tilesLost, "tile")}${tail}.`;
+  }
+  if (garrisoned === undefined) return "";
+  if (garrisoned === 0) return " None of them were garrisoned.";
+  if (garrisoned >= swing.tilesLost) return swing.tilesLost === 1 ? " It was garrisoned." : " Every one was garrisoned.";
+  return ` ${formatCount(garrisoned)} of them were garrisoned.`;
 };

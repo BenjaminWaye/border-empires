@@ -25,7 +25,7 @@ describe("buildDailyStory", () => {
 
   it("narrates the biggest defeat in the game's own voice", () => {
     const events = buildDailyStory(
-      { ...emptyInput, biggestSwing24h: { playerId: "p1", playerName: "Milo Ash", tilesLost: 61, windowStart: 0, windowEnd: 1000 } },
+      { ...emptyInput, biggestSwing24h: { playerId: "p1", playerName: "Milo Ash", tilesLost: 61, netTilesLost: 61, windowStart: 0, windowEnd: 1000 } },
       nameFor
     );
     expect(events).toEqual([
@@ -265,7 +265,7 @@ describe("buildDailyStory", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
-        biggestSwing24h: { playerId: "p1", playerName: "Milo Ash", tilesLost: 1, windowStart: 0, windowEnd: 1000 },
+        biggestSwing24h: { playerId: "p1", playerName: "Milo Ash", tilesLost: 1, netTilesLost: 1, windowStart: 0, windowEnd: 1000 },
         wars: [{ playerA: "p1", playerB: "p2", playerAName: "Milo Ash", playerBName: "Barbarians", tileFlips24h: 1, tilesContested24h: 1, lastFlipAt: 0 }],
         frontlineHotspots: [
           { tileId: "434,154", x: 434, y: 154, flips24h: 1, contestedBy: ["p3"], contestedByNames: ["Sigrid"], manpowerLost24h: 0 }
@@ -276,7 +276,7 @@ describe("buildDailyStory", () => {
       nameFor
     );
     const byType = new Map(events.map((e) => [e.type, e.text]));
-    expect(byType.get("OPEN_WAR")).toBe("Milo Ash and Barbarians are locked in open war — 1 tile changed hands today. Milo Ash is bleeding worst: 1 tile lost, more than any empire.");
+    expect(byType.get("OPEN_WAR")).toBe("Milo Ash and Barbarians are locked in open war — 1 tile changed hands today. Milo Ash is bleeding worst, down 1 tile, more than any empire.");
     expect(byType.get("FIERCEST_FIGHTING")).toBe("Sigrid's front changed hands once at (434, 154) today.");
     expect(byType.get("FASTEST_EXPANSION")).toBe("Racer grew faster than any empire today — a net 1 tile gained.");
     expect(byType.get("STRONGEST_EMPIRE")).toBe("Champion still holds the strongest empire in the realm — 1 tile, score 7.9.");
@@ -286,7 +286,7 @@ describe("buildDailyStory", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
-        biggestSwing24h: { playerId: "p1", playerName: "Milo Ash", tilesLost: 61, windowStart: 0, windowEnd: 1000 },
+        biggestSwing24h: { playerId: "p1", playerName: "Milo Ash", tilesLost: 61, netTilesLost: 61, windowStart: 0, windowEnd: 1000 },
         powerScore: [{ id: "p2", name: "Empire ZOE10T", tiles: 1016, incomePerMinute: 0.68, techs: 11, manpowerCap: 14070, score: 1693.2, rank: 1 }]
       },
       nameFor
@@ -324,7 +324,7 @@ describe("buildDailyStory", () => {
           // pair the alliance break already named.
           allianceBreaks: [{ playerA: "p1", playerB: "p2", brokenBy: "p1", brokenAt: 900, noticeEndsAt: 1900 }],
           wars: [{ playerA: "p1", playerB: "p2", playerAName: "p1", playerBName: "p2", tileFlips24h: 40, tilesContested24h: 40, lastFlipAt: 0 }],
-          biggestSwing24h: { playerId: "p1", playerName: "p1", tilesLost: 30, windowStart: 0, windowEnd: 1000 }
+          biggestSwing24h: { playerId: "p1", playerName: "p1", tilesLost: 30, netTilesLost: 30, windowStart: 0, windowEnd: 1000 }
         },
         (id) => id
       );
@@ -350,7 +350,7 @@ describe("buildDailyStory", () => {
         {
           ...emptyInput,
           allianceBreaks: [{ playerA: "p1", playerB: "p2", brokenBy: "p1", brokenAt: 900, noticeEndsAt: 1900 }],
-          biggestSwing24h: { playerId: "p3", playerName: "p3", tilesLost: 30, windowStart: 0, windowEnd: 1000 }
+          biggestSwing24h: { playerId: "p3", playerName: "p3", tilesLost: 30, netTilesLost: 30, windowStart: 0, windowEnd: 1000 }
         },
         (id) => id
       );
@@ -391,7 +391,7 @@ describe("buildDailyStory", () => {
       const events = buildDailyStory(
         {
           ...emptyInput,
-          biggestSwing24h: { playerId: "p1", playerName: "SirExodus", tilesLost: 226, windowStart: 0, windowEnd: 1000 },
+          biggestSwing24h: { playerId: "p1", playerName: "SirExodus", tilesLost: 226, netTilesLost: 226, windowStart: 0, windowEnd: 1000 },
           wars: [{ playerA: "p2", playerB: "p1", playerAName: "Wayepoint", playerBName: "SirExodus", tileFlips24h: 301, tilesContested24h: 301, lastFlipAt: 0 }],
           frontlineHotspots: [
             { tileId: "1,1", x: 1, y: 1, flips24h: 21, contestedBy: ["p2", "p1"], contestedByNames: ["Wayepoint", "SirExodus"], manpowerLost24h: 320 }

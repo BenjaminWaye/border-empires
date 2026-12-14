@@ -88,7 +88,7 @@ describe("buildDailyStory outcomes", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
-        biggestSwing24h: { playerId: "alden", playerName: "Alden", tilesLost: 475, windowStart: 0, windowEnd: 1000 },
+        biggestSwing24h: { playerId: "alden", playerName: "Alden", tilesLost: 475, netTilesLost: 475, windowStart: 0, windowEnd: 1000 },
         wars: [{ playerA: "alden", playerB: "freja", playerAName: "Alden", playerBName: "Freja", tileFlips24h: 600, tilesContested24h: 476, lastFlipAt: 0 }],
         territoryMomentum: [{ playerId: "alden", playerName: "Alden", tilesGained24h: 0, tilesLost24h: 475, net24h: -475, tilesOwned: 525 }]
       },
@@ -96,7 +96,7 @@ describe("buildDailyStory outcomes", () => {
     );
     expect(events.map((e) => e.type)).toEqual(["OPEN_WAR"]);
     expect(events[0]!.text).toBe(
-      "Alden and Freja are locked in open war — 476 tiles changed hands today. Alden is bleeding worst: 475 tiles lost, more than any empire. All told, their realm is 475 tiles smaller (48%)."
+      "Alden and Freja are locked in open war — 476 tiles changed hands today. Alden is bleeding worst, down 475 tiles (48% of their realm), more than any empire."
     );
     expect(events[0]!.participantIds).toEqual(["alden", "freja"]);
   });
@@ -117,7 +117,7 @@ describe("buildDailyStory outcomes", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
-        biggestSwing24h: { playerId: "alden", playerName: "Alden", tilesLost: 475, windowStart: 0, windowEnd: 1000 },
+        biggestSwing24h: { playerId: "alden", playerName: "Alden", tilesLost: 475, netTilesLost: 475, windowStart: 0, windowEnd: 1000 },
         wars: [{ playerA: "alden", playerB: "freja", playerAName: "Alden", playerBName: "Freja", tileFlips24h: 600, tilesContested24h: 476, lastFlipAt: 0 }],
         toughestTarget24h: { defenderId: "sigrid", defenderName: "Sigrid", manpowerSpentAgainst: 18730 },
         fiercestAttacker24h: { attackerId: "ivar", attackerName: "Ivar", manpowerSpent: 11755 },
@@ -134,14 +134,14 @@ describe("buildDailyStory outcomes", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
-        biggestSwing24h: { playerId: "alden", playerName: "Alden", tilesLost: 475, windowStart: 0, windowEnd: 1000 },
+        biggestSwing24h: { playerId: "alden", playerName: "Alden", tilesLost: 475, netTilesLost: 475, windowStart: 0, windowEnd: 1000 },
         wars: [{ playerA: "alden", playerB: "freja", playerAName: "Alden", playerBName: "Freja", tileFlips24h: 600, tilesContested24h: 476, lastFlipAt: 0 }],
         toughestTarget24h: { defenderId: "alden", defenderName: "Alden", manpowerSpentAgainst: 18730 },
         territoryMomentum: [{ playerId: "alden", playerName: "Alden", tilesGained24h: 0, tilesLost24h: 475, net24h: -475, tilesOwned: 525 }]
       },
       nameFor
     );
-    expect(events.filter((e) => e.text.includes("475 tiles lost") || e.text.includes("lost 475 tiles"))).toHaveLength(1);
+    expect(events.filter((e) => e.text.includes("down 475 tiles") || e.text.includes("lost 475 tiles"))).toHaveLength(1);
     expect(events.map((e) => e.type)).toEqual(["OPEN_WAR"]);
   });
 
@@ -160,7 +160,7 @@ describe("buildDailyStory outcomes", () => {
     const events = buildDailyStory(
       {
         ...emptyInput,
-        biggestSwing24h: { playerId: "alden", playerName: "Alden", tilesLost: 470, windowStart: 0, windowEnd: 1000 },
+        biggestSwing24h: { playerId: "alden", playerName: "Alden", tilesLost: 470, netTilesLost: 470, windowStart: 0, windowEnd: 1000 },
         wars: [{ playerA: "alden", playerB: "freja", playerAName: "Alden", playerBName: "Freja", tileFlips24h: 3, tilesContested24h: 3, lastFlipAt: 0 }]
       },
       nameFor

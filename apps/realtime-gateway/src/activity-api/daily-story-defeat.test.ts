@@ -16,41 +16,54 @@ const emptyInput = {
   now: 1_000
 };
 
-const defeatText = (garrisonedTilesLost: number | undefined, net24h: number, tilesOwned = 1_500): string | undefined => {
-  const swing = { playerId: "k", playerName: "House Kettleford", tilesLost: 521, windowStart: 0, windowEnd: 1_000 };
+const defeat = (options: { tilesLost?: number; net: number; garrisoned?: number; netFromSim?: boolean; tilesOwned?: number }) => {
+  const tilesLost = options.tilesLost ?? 521;
+  const swing = {
+    playerId: "k",
+    playerName: "House Kettleford",
+    tilesLost,
+    windowStart: 0,
+    windowEnd: 1_000,
+    ...(options.netFromSim === false ? {} : { netTilesLost: -options.net }),
+    ...(options.garrisoned === undefined ? {} : { garrisonedTilesLost: options.garrisoned })
+  };
   const events = buildDailyStory({
     ...emptyInput,
-    biggestSwing24h: garrisonedTilesLost === undefined ? swing : { ...swing, garrisonedTilesLost },
-    territoryMomentum: [{ playerId: "k", playerName: "House Kettleford", tilesGained24h: 209, tilesLost24h: 521, net24h, tilesOwned }]
+    biggestSwing24h: swing,
+    territoryMomentum: [
+      { playerId: "k", playerName: "House Kettleford", tilesGained24h: 209, tilesLost24h: tilesLost, net24h: options.net, tilesOwned: options.tilesOwned ?? 1_500 }
+    ]
   }, String);
-  return events.find((event) => event.type === "BIGGEST_DEFEAT")?.text;
+  return events.find((event) => event.type === "BIGGEST_DEFEAT");
 };
 
-// Owner, 2026-12-14: "House Kettleford lost 521 tiles today" didn't say how
-// much of it was core land or how much smaller the realm actually ended up --
-// gross loss counts frontier churned and won back inside the day.
-describe("Heaviest Defeat detail", () => {
-  it("says how many of the lost tiles were garrisoned and the net change", () => {
-    expect(defeatText(48, -312)).toBe(
-      "House Kettleford lost 521 tiles today — more than any other empire, 48 of them garrisoned. All told, their realm is 312 tiles smaller (17%)."
+// Owner, 2026-12-14: "House Kettleford lost 521 tiles today" counted frontier
+// churned and won back inside the day, said nothing of garrisoned land, and
+// isn't a defeat at all if the realm didn't end up smaller.
+describe("Heaviest Defeat", () => {
+  it("leads with the net loss, then the gross loss and how much was garrisoned", () => {
+    const event = defeat({ net: -312, garrisoned: 48 });
+    expect(event?.text).toBe(
+      "House Kettleford lost a net 312 tiles (17% of their realm) today — more than any other empire. In all they lost 521 tiles, 48 of them garrisoned."
+    );
+    expect(event?.significance).toBe(208); // normalizeSignificance(312, SIGNIFICANCE_SCALE.tileCount=150)
+  });
+
+  it("is not told when the realm ended the day no smaller", () => {
+    // An older sim still picks the swing by gross loss and sends no net.
+    expect(defeat({ net: 20, netFromSim: false })).toBeUndefined();
+    expect(defeat({ net: 0, netFromSim: false })).toBeUndefined();
+  });
+
+  it("drops 'a net' and the gross figure when nothing was won back", () => {
+    expect(defeat({ tilesLost: 40, net: -40, garrisoned: 12, tilesOwned: 3_000 })?.text).toBe(
+      "House Kettleford lost 40 tiles today — more than any other empire. 12 of them were garrisoned."
     );
   });
 
-  it("says when none of the loss was garrisoned and the realm still grew", () => {
-    expect(defeatText(0, 20)).toBe(
-      "House Kettleford lost 521 tiles today — more than any other empire, none of them garrisoned. All told, they still ended the day 20 tiles up."
-    );
-  });
-
-  it("drops the percentage when the shrink is small and the garrison count when the sim omits it", () => {
-    expect(defeatText(undefined, -40, 3_000)).toBe(
-      "House Kettleford lost 521 tiles today — more than any other empire. All told, their realm is 40 tiles smaller."
-    );
-  });
-
-  it("says the realm ended no smaller when gains matched losses", () => {
-    expect(defeatText(521, 0)).toBe(
-      "House Kettleford lost 521 tiles today — more than any other empire, every one of them garrisoned. All told, they ended the day no smaller."
-    );
+  it("says when none or all of the lost tiles were garrisoned, and omits it when the sim sends no count", () => {
+    expect(defeat({ net: -312, garrisoned: 0 })?.text).toContain("In all they lost 521 tiles, none of them garrisoned.");
+    expect(defeat({ tilesLost: 30, net: -30, garrisoned: 30 })?.text).toContain(" Every one was garrisoned.");
+    expect(defeat({ net: -312 })?.text).toMatch(/In all they lost 521 tiles\.$/);
   });
 });
