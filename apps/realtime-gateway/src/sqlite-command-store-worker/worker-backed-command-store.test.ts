@@ -77,6 +77,21 @@ describe("WorkerBackedGatewayCommandStore", () => {
     } finally { db.close(); }
   });
 
+  it("dedupes a pending same-content resend but flags a seq taken by any other command", async () => {
+    await store.persistQueuedCommand(makeCommand({ commandId: "settle", clientSeq: 7, type: "SETTLE", payloadJson: "{\"x\":1,\"y\":2}" }), 1000);
+
+    const resend = await store.persistQueuedCommand(makeCommand({ commandId: "settle-resend", clientSeq: 7, type: "SETTLE", payloadJson: "{\"x\":1,\"y\":2}" }), 1001);
+    expect(resend.commandId).toBe("settle");
+
+    const expand = await store.persistQueuedCommand(makeCommand({ commandId: "expand", clientSeq: 7, type: "EXPAND", payloadJson: "{\"toX\":3}" }), 1002);
+    expect(expand).toMatchObject({ commandId: "settle", clientSeq: 7, clientSeqTakenByOtherCommand: true });
+    expect(await store.get("expand")).toBeUndefined();
+
+    await store.markRejected("settle", 1003, "SETTLE_INVALID", "no");
+    const retry = await store.persistQueuedCommand(makeCommand({ commandId: "settle-retry", clientSeq: 7, type: "SETTLE", payloadJson: "{\"x\":1,\"y\":2}" }), 1004);
+    expect(retry).toMatchObject({ commandId: "settle", clientSeqTakenByOtherCommand: true });
+  });
+
   it("returns undefined for a command that was never persisted", async () => {
     await expect(store.get("missing")).resolves.toBeUndefined();
   });
