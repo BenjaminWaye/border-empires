@@ -48,6 +48,8 @@ describe("simulation metrics", () => {
     metrics.observeSimAiPlannerPhaseMs("request_plan_round_trip", 21);
     metrics.observeSimMainThreadTaskMs("town_network_rebuild", 396);
     metrics.observeSimMainThreadTaskMs("tile_yield_economy_context_rebuild", 243);
+    // The 60s manpower-full tick ran untracked while prod stalled 4.3s every minute (bug report e9325a27).
+    metrics.observeSimMainThreadTaskMs("tick_manpower_full_alerts", 4318);
     metrics.observeSimMainThreadTaskMs("some_future_phase_not_yet_tracked", 999);
     metrics.observeSimRuntimeDrain({
       durationMs: 31,
@@ -182,6 +184,7 @@ describe("simulation metrics", () => {
     expect(exposition).toContain('sim_ai_planner_phase_ms{phase="request_plan_round_trip",quantile="p95"} 21');
     expect(exposition).toContain('sim_main_thread_task_ms{phase="town_network_rebuild",quantile="p95"} 396');
     expect(exposition).toContain('sim_main_thread_task_ms{phase="tile_yield_economy_context_rebuild",quantile="p95"} 243');
+    expect(exposition).toContain('sim_main_thread_task_ms{phase="tick_manpower_full_alerts",quantile="p95"} 4318');
     expect(exposition).toContain('sim_runtime_drain_ms{quantile="p95"} 31');
     expect(exposition).toContain('sim_runtime_drain_ms_by_lane{lane="ai",quantile="p95"} 31');
     expect(exposition).toContain('sim_runtime_apply_ms_by_command{type="EXPAND",quantile="p95"} 17');
