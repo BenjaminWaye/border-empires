@@ -89,4 +89,39 @@ describe("dock carrier battle lifecycle in both renderers", () => {
     expect(ctx.stroke).not.toHaveBeenCalled();
   });
 
+  // Beach beside the far dock: 5,1 is the dock, 5,2 a coastal beach with sea at 4,2.
+  const withBeach = (state: ReturnType<typeof fixture>) => {
+    state.tiles.set("5,2", { x: 5, y: 2, terrain: "LAND", ownerId: "defender", ownershipState: "FRONTIER" });
+    state.tiles.set("4,2", { x: 4, y: 2, terrain: "SEA" });
+    state.tiles.set("6,2", { x: 6, y: 2, terrain: "LAND" });
+    state.tiles.set("5,3", { x: 5, y: 3, terrain: "LAND" });
+    return state;
+  };
+
+  it("sails the carrier for a frontier attack on a beach beside the linked dock", () => {
+    const state = withBeach(fixture());
+    state.capture = { ...state.capture!, target: { x: 5, y: 2 } };
+    const entry = collect(state, NOW).skirmishes[0]!;
+    expect(entry.landing).toBeDefined(); expect(entry.unopposed).toBe(true);
+    // Comes ashore from the beach's own water (west), not from the dock's.
+    expect(entry.landing!.inwardX).toBe(1); expect(entry.landing!.inwardZ).toBeCloseTo(0);
+  });
+
+  it("sails the carrier for an expand onto unclaimed land across the sea", () => {
+    const state = withBeach(fixture());
+    state.tiles.set("5,2", { x: 5, y: 2, terrain: "LAND" });
+    state.capture = { ...state.capture!, target: { x: 5, y: 2 }, actionType: "EXPAND" };
+    const entry = collect(state, NOW).skirmishes[0]!;
+    expect(entry.landing).toBeDefined(); expect(entry.unopposed).toBe(true);
+  });
+
+  it("sails the carrier for a muster expand across the sea, but not for one over land", () => {
+    const state = withBeach(fixture()); state.capture = undefined;
+    state.tiles.set("5,2", { x: 5, y: 2, terrain: "LAND" });
+    const expand = { originX: 1, originY: 1, targetX: 5, targetY: 2, resolvesAt: Date.now() + 30_000, isExpand: true };
+    state.outgoingMusterAttacksByTile.set("5,2", expand as never);
+    expect(collect(state, NOW).skirmishes[0]!.landing).toBeDefined();
+    state.outgoingMusterAttacksByTile.set("5,2", { ...expand, originX: 6, originY: 2 } as never);
+    expect(collect(state, NOW + 1).skirmishes).toHaveLength(0);
+  });
 });
