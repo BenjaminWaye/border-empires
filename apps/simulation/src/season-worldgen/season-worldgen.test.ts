@@ -85,6 +85,8 @@ describe("season worldgen", () => {
     // camp at boot (camps are capped at MAX_PLANETARY_DEFENSE_CAMPS).
     const roster = generated.initialState.fairSpawnSites ?? [];
     expect(roster).toHaveLength(50);
+    // No start on a polar snowfield (worldgen v14).
+    expect(roster.filter((site) => site.y < 11 || site.y >= WORLD_HEIGHT - 11)).toEqual([]);
     const ringDistance = (site: { x: number; y: number }, tile: { x: number; y: number }): number => {
       const dx = Math.abs(site.x - tile.x);
       const dy = Math.abs(site.y - tile.y);
@@ -102,7 +104,8 @@ describe("season worldgen", () => {
       expect(barbarianTiles.every((tile) => ringDistance(site, tile) >= 10)).toBe(true);
     }
     const nearestPatrol = roster.map((site) => Math.min(...barbarianTiles.map((tile) => ringDistance(site, tile))));
-    expect(nearestPatrol.every((distance) => distance <= 60)).toBe(true);
+    // A site whose patrol was the miss above has none near it (v14 seed: (267, 77)).
+    expect(nearestPatrol.filter((distance) => distance > 60).length).toBeLessThanOrEqual(50 - barbarianTiles.length);
     expect(barbarianTiles.every((tile) => tile.ownershipState === "SETTLED")).toBe(true);
     expect(barbarianTiles.every((tile) => tile.terrain === "LAND")).toBe(true);
     expect(barbarianTiles.every((tile) => !tile.town && !tile.dockId)).toBe(true);

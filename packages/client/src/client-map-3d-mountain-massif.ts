@@ -33,8 +33,6 @@ import {
   MOUNTAIN_MODELS,
   SUMMIT_MODELS
 } from "./client-map-3d-mountain-models.js";
-// Re-exported for client-map-3d.ts, which is over the line limit and cannot take another import line.
-export { isPolarIceRow } from "./client-map-polar-ice/client-map-polar-ice.js";
 import { markUnexploredStormClip } from "./client-map-3d-unexplored-storm/client-map-3d-unexplored-storm-clip.js";
 
 // Per-instance rock colour shift (multiplies the vertex colours).
@@ -48,8 +46,8 @@ const FILLER_FOOTPRINT = 1.25;
 const FOOTPRINT_SPREAD = 0.6;
 
 export type MountainMassifDeps = MountainNeighbourhoodLookup & {
-  /** A mountain tile drawn as ground instead of rock: the polar ice cap (client-map-polar-ice.ts). */
-  readonly isRocklessAt?: (wx: number, wy: number) => boolean;
+  /** A mountain drawn entirely white: a peak on a polar snowfield (worldgen-polar.ts). */
+  readonly isWhitePeakAt?: (wx: number, wy: number) => boolean;
 };
 
 export type MountainMassif = {
@@ -143,11 +141,11 @@ export const createMountainMassifs = (scene: Scene, maxInstances: number, deps: 
   };
 
   const addInstance = (x: number, z: number, surfaceY: number, wx: number, wy: number, tint?: Color): void => {
-    if (deps.isRocklessAt?.(wx, wy) === true) return;
     const neighbourhood = mountainNeighbourhoodAt(wx, wy, deps);
     const variation = mountainVariationAt(wx, wy, neighbourhood);
     const placement = mountainPlacementAt(wx, wy, deps);
-    const layer = (neighbourhood.cold ? alpine : temperate)[placement.modelIndex]!;
+    const white = deps.isWhitePeakAt?.(wx, wy) === true;
+    const layer = (neighbourhood.cold || white ? alpine : temperate)[placement.modelIndex]!;
     if (layer.count >= layer.mesh.instanceMatrix.count) return;
     tempQuaternion.setFromAxisAngle(yAxis, placement.yaw);
     tempScale.set(placement.footprint, placement.heightScale, placement.footprint);
@@ -160,9 +158,10 @@ export const createMountainMassifs = (scene: Scene, maxInstances: number, deps: 
     if (tint) tempColor.multiply(tint);
     layer.mesh.setColorAt(layer.count, tempColor);
     // Shared with the 2D peaks: cold country, and most summits elsewhere.
-    const snow = mountainSnowAt(wx, wy, deps, neighbourhood.cold) ? 1 : 0;
+    // 2 = snow on every facet (createMountainModelMaterial): the white polar peaks.
+    const snow = white ? 2 : mountainSnowAt(wx, wy, deps, neighbourhood.cold) ? 1 : 0;
     layer.snowLines.setX(layer.count, snow);
-    snowy += snow;
+    snowy += snow > 0 ? 1 : 0;
     layer.count += 1;
   };
 

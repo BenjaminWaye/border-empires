@@ -2,6 +2,7 @@ import type { LandBiome, RegionType, ResourceType, Terrain } from "../types.js";
 import { wrapX, wrapY } from "../math/math.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../config.js";
 import { isMountainCluster } from "./worldgen-mountain-rings.js";
+import { POLAR_BAND, polarTileIsMountain } from "./worldgen-polar.js";
 import { continentSeparationActive, setWorldgenVersionState, worldgenVersion } from "./worldgen-version.js";
 import { continentField, getInlandThresholds, getLandWaterThresholds, resetContinentScoreCaches } from "./worldgen-continent-score.js";
 import { nonCoastalLandBiomeAt } from "./worldgen-biome-thresholds.js";
@@ -31,7 +32,7 @@ const TERRAIN_COASTAL_SEA = 3;
 // and 55/450 did before the widescreen (640x320) aspect-ratio change --
 // otherwise a shorter world height would make the polar/tundra bands eat a
 // disproportionately larger share of the map top-to-bottom.
-export const POLAR_BAND = 11; // rows from each edge that form polar mountain zones
+export { POLAR_BAND } from "./worldgen-polar.js"; // rows from each edge in the polar bands
 export const TUNDRA_BAND_WIDTH = 39; // rows beyond the polar mountain band where cold can still win out over sand/grass
 const BIOME_GRASS = 0;
 const BIOME_SAND = 1;
@@ -120,8 +121,8 @@ const decodeTerrain = (terrain: number): Terrain => {
 const isWaterTerrainCode = (terrain: number): boolean => terrain === TERRAIN_SEA || terrain === TERRAIN_COASTAL_SEA;
 
 const computeRawBaseTerrainCodeAt = (wx: number, wy: number): number => {
-  // Polar zones: fixed mountain bands at the top and bottom of the map.
-  if (wy < POLAR_BAND || wy >= WORLD_HEIGHT - POLAR_BAND) return TERRAIN_MOUNTAIN;
+  // Polar bands: solid mountain before v14, snow land with a few white peaks after (worldgen-polar.ts).
+  if (wy < POLAR_BAND || wy >= WORLD_HEIGHT - POLAR_BAND) return polarTileIsMountain(wx, wy, worldSeed(), WORLD_HEIGHT) ? TERRAIN_MOUNTAIN : TERRAIN_LAND;
   const cField = continentField(wx, wy);
   // Thresholds are calibrated per (seed, style) against the actual score
   // distribution so the realized land/water ratio matches a target fraction

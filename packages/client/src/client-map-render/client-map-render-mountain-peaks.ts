@@ -4,7 +4,7 @@
 // uses, and snow from the same rule (mountainSnowAt in
 // client-map-mountain-variation.ts), so a snow-capped mountain in 3D is one
 // in the 2D fallback too.
-import { terrainAt, visualLandBiomeAt, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { isWhitePolarPeakAt, terrainAt, visualLandBiomeAt, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import {
   mountainNeighbourhoodAt,
   mountainSnowAt,
@@ -15,7 +15,6 @@ import {
 } from "../client-map-mountain-variation/client-map-mountain-variation.js";
 import { riverMountainFaceAt } from "../client-map-river-mountains/client-map-river-mountains.js";
 import { drawRiverMountainStream, riverMountainStream } from "./client-map-render-river-mountain.js";
-import { isPolarIceRow } from "../client-map-polar-ice/client-map-polar-ice.js";
 
 type Point = { readonly x: number; readonly y: number };
 
@@ -53,8 +52,7 @@ const wrapWorldX = (x: number): number => ((x % WORLD_WIDTH) + WORLD_WIDTH) % WO
 const wrapWorldY = (y: number): number => ((y % WORLD_HEIGHT) + WORLD_HEIGHT) % WORLD_HEIGHT;
 
 const WORLD_LOOKUP: MountainNeighbourhoodLookup = {
-  // The polar ice cap draws no peaks, so a ridge beside it is a range edge (client-map-polar-ice.ts).
-  isMountainAt: (x, y) => terrainAt(x, y) === "MOUNTAIN" && !isPolarIceRow(y),
+  isMountainAt: (x, y) => terrainAt(x, y) === "MOUNTAIN",
   isColdAt: (x, y) => {
     const biome = visualLandBiomeAt(x, y);
     return biome === "TUNDRA" || biome === "SNOW";
@@ -131,6 +129,8 @@ type RockPalette = { readonly lit: Rgb; readonly shaded: Rgb; readonly ridge: Rg
 const TEMPERATE_ROCK: RockPalette = { lit: [150, 114, 84], shaded: [108, 80, 60], ridge: [128, 96, 70] };
 // Cold country (matches the 3D alpine palette).
 const ALPINE_ROCK: RockPalette = { lit: [150, 152, 160], shaded: [98, 101, 109], ridge: [124, 126, 134] };
+// White polar peaks on a snowfield (worldgen-polar.ts): snow on every face.
+const WHITE_ROCK: RockPalette = { lit: [244, 247, 250], shaded: [200, 210, 222], ridge: [226, 232, 240] };
 
 // East/west ridge: a sloped shoulder from the main peak's flank down to a
 // low crest at the tile edge, where the neighbour's mirrored shoulder meets it.
@@ -204,21 +204,21 @@ const drawPeak = (ctx: CanvasRenderingContext2D, peak: PeakShape, px: number, py
 };
 
 /** Draws a peaks layout into the tile square at (px, py). */
-export const drawMountainPeaksLayout = (ctx: CanvasRenderingContext2D, layout: MountainPeaksLayout, px: number, py: number, size: number): void => {
-  const rock = layout.alpine ? ALPINE_ROCK : TEMPERATE_ROCK;
+export const drawMountainPeaksLayout = (ctx: CanvasRenderingContext2D, layout: MountainPeaksLayout, px: number, py: number, size: number, white = false): void => {
+  const rock = white ? WHITE_ROCK : layout.alpine ? ALPINE_ROCK : TEMPERATE_ROCK;
   for (const ridge of layout.ridges) drawRidge(ctx, ridge, px, py, size, layout.tint, rock);
   for (const peak of layout.peaks) drawPeak(ctx, peak, px, py, size, layout.tint, rock);
 };
 
 export const drawMountainPeaks2D = (ctx: CanvasRenderingContext2D, wx: number, wy: number, px: number, py: number, size: number): void => {
-  if (size < 8 || isPolarIceRow(wy)) return;
+  if (size < 8) return;
   const face = riverMountainFaceAt(wx, wy, WORLD_LOOKUP.isMountainAt);
   const neighbourhood = mountainNeighbourhoodAt(wx, wy, WORLD_LOOKUP);
   const layout = mountainPeaksLayout(wx, wy, neighbourhood, {
     riverMountain: face !== null,
     snow: mountainSnowAt(wx, wy, WORLD_LOOKUP, neighbourhood.cold)
   });
-  drawMountainPeaksLayout(ctx, layout, px, py, size);
+  drawMountainPeaksLayout(ctx, layout, px, py, size, isWhitePolarPeakAt(wy, WORLD_HEIGHT));
   const main = layout.peaks[layout.peaks.length - 1];
   if (face && main) drawRiverMountainStream(ctx, riverMountainStream(face, wx, wy, main), px, py, size);
 };

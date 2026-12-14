@@ -18,7 +18,7 @@ import {
   LineSegments,
   Scene
 } from "three";
-import { MAX_SUPPORT_RING_RADIUS, WORLD_HEIGHT, WORLD_WIDTH, landBiomeAt, riverCornerWidthsForCurrentSeed, visualLandBiomeAt, worldgenVersion, type SlotResource } from "@border-empires/shared";
+import { MAX_SUPPORT_RING_RADIUS, WORLD_HEIGHT, WORLD_WIDTH, isWhitePolarPeakAt, landBiomeAt, riverCornerWidthsForCurrentSeed, visualLandBiomeAt, worldgenVersion, type SlotResource } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import { isHillsTile, isTropicalForestLatitude, MIN_ZOOM } from "../client-constants.js"; import { forestTreeKeepSlot, shouldDrawForestInstance } from "../client-map-3d-forest-structure-gate.js"; import { addMusterFlagForTile, musterBadgeLookup } from "../client-map-3d-muster-fill.js";
 import { resolveTileBudget } from "../client-map-3d-tile-budget/client-map-3d-tile-budget.js"; import { markRendererFirstRenderStarted, markRendererFirstRenderCompleted } from "../client-renderer-crash-breadcrumb/client-renderer-crash-breadcrumb.js";
@@ -41,7 +41,7 @@ import { addRememberedBuildingsForTile, rememberedForestKeepSlot } from "./clien
 import { createFogOverlays } from "../client-map-3d-fogged-mist/client-map-3d-fog-overlays.js";
 import { createPointerPick, toroidDelta } from "../client-map-3d-pointer-pick.js";
 import { createHeightfield, type HeightfieldTerrainKind } from "../client-map-3d-heightfield/client-map-3d-heightfield.js";
-import { createMountainMassifs, isPolarIceRow } from "../client-map-3d-mountain-massif.js";
+import { createMountainMassifs } from "../client-map-3d-mountain-massif.js";
 import { createHillTerrain, forestZoneFromHeightfield } from "../client-map-3d-hills.js";
 import { createMapWater, riverFoggedAt } from "./client-map-3d-water-wiring.js";
 import { hasLiveNeighbour, isShallowSeaTile, terrainVisibilityLookups } from "./client-map-3d-terrain-tile-rules.js";
@@ -153,7 +153,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   const heightfield = createHeightfield();
   scene.add(heightfield.mesh);
   scene.add(heightfield.skirtMesh); // no ground gridlines: territory borders and tile markers carry the tile reading
-  const mountainMassifs = createMountainMassifs(scene, MAX_VISIBLE_TILES, { isMountainAt: (x, y) => terrainForWorldTile(x, y) === "MOUNTAIN" && !isPolarIceRow(y), isRocklessAt: (_x, y) => isPolarIceRow(y), isColdAt: (x, y) => { const k = heightfieldKindAt(x, y); return k === "TUNDRA" || k === "SNOW"; }, wrapX: deps.wrapX, wrapY: deps.wrapY }); // lambdas: both lookups are declared further down
+  const mountainMassifs = createMountainMassifs(scene, MAX_VISIBLE_TILES, { isMountainAt: (x, y) => terrainForWorldTile(x, y) === "MOUNTAIN", isWhitePeakAt: (_x, y) => isWhitePolarPeakAt(y, WORLD_HEIGHT), isColdAt: (x, y) => { const k = heightfieldKindAt(x, y); return k === "TUNDRA" || k === "SNOW"; }, wrapX: deps.wrapX, wrapY: deps.wrapY }); // lambdas: both lookups are declared further down
   const hillTerrain = createHillTerrain(scene, MAX_VISIBLE_TILES, heightfield.material);
   const { waterSurface, riverOverlay } = createMapWater(scene, MAX_VISIBLE_TILES, { heightfield, mountainLookup: mountainMassifs.lookup, wrapX: deps.wrapX, wrapY: deps.wrapY, terrainAt: (x, y) => terrainForWorldTile(x, y), // server tile first: season worldgen's carved 1-tile channels are SEA only there
     onShoreFringe: (fringe) => extendMapShoreOverlays(fringe, ownershipOverlay, fogOverlays, reachOverlay3D)
@@ -342,7 +342,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
       if (terrain === "COASTAL_SEA") return "COASTAL_SEA";
       return "SEA";
     }
-    if (terrain === "MOUNTAIN") return isPolarIceRow(wy) ? "SNOW" : "MOUNTAIN"; // polar ice cap: snow ground, no peaks
+    if (terrain === "MOUNTAIN") return isWhitePolarPeakAt(wy, WORLD_HEIGHT) ? "SNOW" : "MOUNTAIN"; // white polar peaks stand on snow
     if (terrain !== "LAND") return "GRASS";
     const biome = visualLandBiomeAt(wx, wy);
     if (biome === "SAND" || biome === "COASTAL_SAND") return "SAND";

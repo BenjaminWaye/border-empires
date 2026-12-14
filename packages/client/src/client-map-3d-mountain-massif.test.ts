@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Color, InstancedMesh, Matrix4, Scene } from "three";
-import { createMountainMassifs, isPolarIceRow, isSummitTile, mountainModelIndexAt, type MountainMassifDeps } from "./client-map-3d-mountain-massif.js";
+import { createMountainMassifs, isSummitTile, mountainModelIndexAt, type MountainMassifDeps } from "./client-map-3d-mountain-massif.js";
 import { LONE_MOUNTAIN_LOOKUP } from "./client-map-3d-mountain-massif.test-helpers.js";
 import { MOUNTAIN_MODELS } from "./client-map-3d-mountain-models.js";
 
@@ -34,19 +34,19 @@ describe("mountain massif (one rock cluster per tile)", () => {
     expect(shapeAt(3, -2)).toEqual(shapeAt(-17, 9));
   });
 
-  // 2026-12-13: the polar bands drew 22 rows of identical peaks; the deep rows are an ice cap now.
-  it("places no rock on the polar ice cap, but keeps its ridge", () => {
-    const placed = (wy: number): number => {
-      const massifs = createMountainMassifs(new Scene(), 2, { ...LONE_MOUNTAIN_LOOKUP, isRocklessAt: (_x, y) => isPolarIceRow(y) });
-      massifs.addInstance(0, 0, 0.3, 40, wy);
+  // Owner, 2026-12-14: the few peaks on a v14 polar snowfield are entirely white.
+  it("draws a white peak with snow on every facet, on the alpine model", () => {
+    const snowLineOf = (white: boolean): number[] => {
+      const massifs = createMountainMassifs(new Scene(), 2, { ...LONE_MOUNTAIN_LOOKUP, isWhitePeakAt: () => white });
+      massifs.addInstance(0, 0, 0.3, 40, 12);
       massifs.commit();
-      const total = massifs.meshes.reduce((sum, mesh) => sum + mesh.count, 0);
+      const index = massifs.meshes.findIndex((m) => m.count > 0);
+      const line = (massifs.meshes[index]!.geometry.getAttribute("aSnowLine") as { getX: (i: number) => number }).getX(0);
       massifs.dispose();
-      return total;
+      return [index >= MOUNTAIN_MODELS.length ? 1 : 0, line];
     };
-    expect(placed(4)).toBe(0);
-    expect(placed(315)).toBe(0);
-    expect(placed(9)).toBeGreaterThan(0);
+    expect(snowLineOf(true)).toEqual([1, 2]);
+    expect(snowLineOf(false)[1]).toBeLessThan(2);
   });
 
   it("prints a remembered mountain in the fogged tint, on top of its own per-tile shade", () => {

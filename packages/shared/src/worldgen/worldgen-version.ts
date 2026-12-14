@@ -12,7 +12,9 @@
 // and off every town tile, dock and support ring
 // (game-domain server-worldgen-strategic-reach.ts). Existing worlds keep their
 // saved deposits; this only changes newly generated maps.
-export const CURRENT_WORLDGEN_VERSION = 13;
+// v14: the polar bands are snow land with a few white peak clusters instead of
+// solid mountain (worldgen-polar.ts).
+export const CURRENT_WORLDGEN_VERSION = 14;
 // v12 adds habitat-based frontier deposits in separated groups of 1–3 tiles.
 // v11: v10 + edge rivers start at headwater corners beside a mountain where
 // they can (worldgen-rivers-edge.ts), so the client draws them flowing out of

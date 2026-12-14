@@ -1,19 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { setWorldSeed } from "@border-empires/shared";
+import { setWorldSeed, setWorldgenVersionState } from "@border-empires/shared";
 import { terrainTextureIdAt } from "./client-map-render-texture-id.js";
 
 describe("terrainTextureIdAt", () => {
   it("maps sea/mountain terrain straight through, ignoring biome", () => {
     expect(terrainTextureIdAt(0, 0, "SEA", (v) => v, (v) => v)).toBe("SEA_DEEP");
     expect(terrainTextureIdAt(0, 0, "COASTAL_SEA", (v) => v, (v) => v)).toBe("SEA_COAST");
-    expect(terrainTextureIdAt(0, 100, "MOUNTAIN", (v) => v, (v) => v)).toBe("MOUNTAIN");
+    expect(terrainTextureIdAt(0, 0, "MOUNTAIN", (v) => v, (v) => v)).toBe("MOUNTAIN");
   });
 
-  // 2026-12-13: the polar bands drew as 22 rows of identical peaks.
-  it("draws the polar ice cap's mountain as snow ground, its ridge rows as mountain", () => {
-    expect(terrainTextureIdAt(0, 0, "MOUNTAIN", (v) => v, (v) => v)).toBe("SNOW");
-    expect(terrainTextureIdAt(0, 319, "MOUNTAIN", (v) => v, (v) => v)).toBe("SNOW");
-    expect(terrainTextureIdAt(0, 10, "MOUNTAIN", (v) => v, (v) => v)).toBe("MOUNTAIN");
+  // Owner, 2026-12-14: from worldgen v14 the poles are snow land whose few peaks are drawn white.
+  it("stands a v14 polar peak on snow; older seasons' polar mountains stay rock", () => {
+    setWorldgenVersionState(14);
+    expect(terrainTextureIdAt(0, 3, "MOUNTAIN", (v) => v, (v) => v)).toBe("SNOW");
+    expect(terrainTextureIdAt(0, 100, "MOUNTAIN", (v) => v, (v) => v)).toBe("MOUNTAIN");
+    setWorldgenVersionState(13);
+    expect(terrainTextureIdAt(0, 3, "MOUNTAIN", (v) => v, (v) => v)).toBe("MOUNTAIN");
+    setWorldgenVersionState(1);
   });
 
   it("returns a v8 biome texture id for at least one LAND tile of each new promotion, plus legacy ids elsewhere", () => {

@@ -44,7 +44,6 @@ import { diplomacyOverlayKey, diplomacyOwnerColor } from "./client-diplomacy-ove
 import { drawIncomingAttackTile } from "./client-map-render/client-map-render-incoming-attack-tile.js";
 import type { DockPair, EmpireVisualStyle, StrategicReplayEvent, Tile, TileVisibilityState } from "./client-types.js";
 import { isForestTileWithAfcLandingHold, terrainWithAfcLandingHold } from "./client-afc-join-drop/client-afc-join-drop-state.js";
-import { isPolarIceRow } from "./client-map-polar-ice/client-map-polar-ice.js";
 
 type MapFacadeDeps = {
   state: ClientState;
@@ -237,7 +236,7 @@ export const createClientMapFacade = (deps: MapFacadeDeps) => {
   const terrainColorAt = (x: number, y: number, terrain: Tile["terrain"]): string => {
     if (terrain === "COASTAL_SEA") return "#1f6ea0";
     if (terrain === "SEA") return "#0b3d91";
-    if (terrain === "MOUNTAIN") return isPolarIceRow(y) ? "#e6ecf2" : "#8b8d92"; // polar ice cap, client-map-polar-ice.ts
+    if (terrain === "MOUNTAIN") return "#8b8d92";
     return landTone(x, y);
   };
 
