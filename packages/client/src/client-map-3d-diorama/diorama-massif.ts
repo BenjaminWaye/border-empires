@@ -8,7 +8,7 @@ import { dioramaLayout, dioramaRockRegion, dioramaTileKindAt, type DioramaLayout
 
 const CELLS_PER_TILE = 24;
 /** Erosion droplets per tile of carved area. */
-const DROPLETS_PER_TILE = 30;
+const DROPLETS_PER_TILE = 12;
 const RISE_PER_TILE = 1.4;
 const SEARCH = 4;
 
@@ -39,7 +39,7 @@ const SPINE_LINKS: ReadonlyArray<readonly [number, number]> = [[1, 0], [0, 1], [
 const SPINE_LINKS_AND_SELF: ReadonlyArray<readonly [number, number]> = [[0, 0], ...SPINE_LINKS];
 const SPINE_REACH = 2;
 /** Half-width in tiles of the rock that stands along a spine. */
-const SPINE_RADIUS = 0.62;
+const SPINE_RADIUS = 0.78;
 
 export type DioramaSpine = { readonly distance: number; readonly nearX: number; readonly nearZ: number };
 
@@ -184,7 +184,7 @@ const bake = (): Bake => {
       const thin = thinnessBlend(spine.nearX, spine.nearZ);
       // Where the mountain is thin the tile squares are dropped altogether,
       // or their corners would lie around the ridge as flat plates of gravel.
-      const inside = insideDistance(wx, wz) * (1 - thin) + thin * Math.max(0, radius - spine.distance) * 2.1;
+      const inside = insideDistance(wx, wz) * (1 - thin) + thin * Math.max(0, radius - spine.distance) * 1.7;
       if (inside <= 0) continue;
       // One long ridge: crests are stretched along the range (east-west), with
       // saw teeth along it, so the skyline is a wall with notches, not cones.

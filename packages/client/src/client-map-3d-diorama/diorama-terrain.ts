@@ -188,36 +188,8 @@ float dioRockRelief(vec2 q) {
   vec2 nuv = dioMassifUv(vDioPos.xz);
   vec4 nShape = texture2D(uMassifShape, nuv);
   float onRock = dioMassifInside(nuv) * smoothstep(0.06, 0.4, texture2D(uMassifCover, nuv).b);
-  if (onRock > 0.0) {
-    vec3 carved = dioMassifNormal(nShape);
-    normal = normalize(mix(normal, normalize((viewMatrix * vec4(carved, 0.0)).xyz), onRock));
-    // Fine cracks and ribs, stretched down the face.
-    // Each slab is a flat face with its own lean; three sizes of slab.
-    vec2 rp = dioRockCoord(vDioPos);
-    vec2 r2 = vec2(rp.x * 0.8 - rp.y * 0.6, rp.x * 0.6 + rp.y * 0.8);
-    vec3 s1 = dioSlab(rp * 1.3);
-    vec3 s2 = dioSlab(r2 * 3.6 + 31.0);
-    vec3 s3 = dioSlab(rp * 9.5 + 7.0);
-    float fade = 1.0 - smoothstep(18.0, 45.0, length(vViewPosition));
-    vec2 lean = dioSlabTilt(s1.xy) * 1.15 + dioSlabTilt(s2.xy) * 0.7 * fade + dioSlabTilt(s3.xy) * 0.28 * fade;
-    float cliff = smoothstep(0.1, 0.45, 1.0 - carved.y);
-    // Chiselled edges: each slab falls away toward its cracks, so one side of
-    // every edge catches the sun and the other drops into shade.
-    float be = 0.02;
-    vec2 g1 = vec2(dioSlab((rp + vec2(be, 0.0)) * 1.3).z - s1.z, dioSlab((rp + vec2(0.0, be)) * 1.3).z - s1.z) / be;
-    vec2 g2 = vec2(dioSlab((r2 + vec2(be, 0.0)) * 3.6 + 31.0).z - s2.z, dioSlab((r2 + vec2(0.0, be)) * 3.6 + 31.0).z - s2.z) / be;
-    g2 = vec2(g2.x * 0.8 + g2.y * 0.6, -g2.x * 0.6 + g2.y * 0.8);
-    vec2 bevel = -clamp(g1, -3.0, 3.0) * (1.0 - smoothstep(0.0, 0.16, s1.z)) * 0.24
-      - clamp(g2, -3.0, 3.0) * (1.0 - smoothstep(0.0, 0.2, s2.z)) * 0.16 * fade;
-    // Stone grain: a fine rough tooth over everything.
-    vec2 gp = vDioPos.xz * 46.0 + vDioPos.y * 23.0;
-    float n0 = dioNoise(gp);
-    vec2 grain = vec2(dioNoise(gp + vec2(0.6, 0.0)) - n0, dioNoise(gp + vec2(0.0, 0.6)) - n0) * 0.55 * fade;
-    vec3 tilt = vec3(lean.x + bevel.x + grain.x, 0.0, lean.y + bevel.y + grain.y) * onRock * (0.3 + 0.7 * cliff);
-    normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz);
-  }
   // Rubble has real relief: the scan's bumps light the scree apron.
-  float onScree = smoothstep(0.04, 0.26, vDioSurface.y) * (1.0 - onRock);
+  float onScree = max(smoothstep(0.04, 0.26, vDioSurface.y), onRock);
   if (onScree > 0.0) {
     vec3 rb = texture2D(uRubbleNor, vDioPos.xz * 0.8).xyz * 2.0 - 1.0;
     float near = 1.0 - smoothstep(22.0, 60.0, length(vViewPosition));
@@ -256,64 +228,25 @@ float dioRockRelief(vec2 q) {
   // Eased contrast and a warm dusty tone, so it reads as gravel, not static.
   rubble = mix(vec3(dot(rubble, vec3(0.33))), rubble, 0.6);
   rubble = mix(vec3(0.19), rubble, 0.6);
-  vec3 screeCol = rubble * vec3(1.12, 1.02, 0.86) * 2.5;
+  vec3 screeCol = rubble * vec3(1.16, 1.02, 0.82) * 2.05;
   // The gravel thins out into the grass in ragged tongues, not at a line.
   float reach = m + (dioFbm(p * 1.6 + 3.0) - 0.5) * 0.28 + (dioNoise(p * 7.0) - 0.5) * 0.08;
   col = mix(col, screeCol, smoothstep(0.1, 0.34, reach));
-  float warm = dioFbm(p * 0.35 + 5.0);
-  float grit = dioNoise(p * 38.0 + h * 21.0);
-  vec3 rockCol = mix(uRockDark, uRock, 0.5 + 0.22 * fine + 0.16 * warm + 0.12 * grit);
-  rockCol = mix(rockCol, rockCol * vec3(1.07, 0.99, 0.9), warm);
-  // Hard layers show as faint bands across the faces.
-  float layer = dioNoise(p * vec2(2.2, 0.7) + dioNoise(p * 0.8) * 1.5);
-  rockCol *= 0.94 + 0.12 * layer * smoothstep(0.25, 0.6, steep);
-  // Each chip of rock is a slightly different shade.
-  vec2 rq = dioRockCoord(vDioPos);
-  vec2 rq2 = vec2(rq.x * 0.8 - rq.y * 0.6, rq.x * 0.6 + rq.y * 0.8);
-  vec3 sl1 = dioSlab(rq * 1.3);
-  vec3 sl2 = dioSlab(rq2 * 3.6 + 31.0);
-  vec3 sl3 = dioSlab(rq * 9.5 + 7.0);
-  // Patches of different greys: whole areas of cool pale grey, mid grey and
-  // dark grey-brown, with each slab a shade of its own on top.
-  float patchA = dioFbm(p * 0.55 + 71.0);
-  float patchB = dioFbm(p * 1.3 + 19.0);
-  float grey = dot(rockCol, vec3(0.33));
-  rockCol = mix(rockCol, vec3(grey) * vec3(0.98, 1.0, 1.04) * 1.12, smoothstep(0.45, 0.7, patchA) * 0.8);
-  rockCol = mix(rockCol, vec3(grey) * 0.68, smoothstep(0.55, 0.8, patchB) * 0.6);
-  rockCol *= 0.84 + 0.32 * dioHash(sl1.xy);
-  rockCol *= 0.9 + 0.2 * dioHash(sl2.xy);
-  rockCol *= 0.94 + 0.12 * dioHash(sl3.xy);
-  // Cracks between slabs, and pitting and pebbles on their faces.
-  // Cracks come and go along their length; only some are deep.
-  float crackKeep = smoothstep(0.35, 0.75, dioFbm(p * 1.7 + 41.0));
-  float cracks = max(max((1.0 - smoothstep(0.0, 0.035, sl1.z)) * 0.4 * crackKeep, (1.0 - smoothstep(0.0, 0.05, sl2.z)) * 0.22 * crackKeep), (1.0 - smoothstep(0.0, 0.08, sl3.z)) * 0.1);
-  rockCol *= 1.0 - cracks;
-  float pits = smoothstep(0.72, 0.9, dioNoise(p * 55.0 + h * 30.0));
-  rockCol *= 1.0 - 0.22 * pits;
-  rockCol += 0.05 * smoothstep(0.8, 0.95, dioNoise(p * 90.0 + 4.0));
-  // Cliffs are darker than the slopes below them.
-  rockCol *= mix(1.08, 0.72, smoothstep(0.3, 0.8, steep));
-  float rockW = max(smoothstep(0.1, 0.3, m) * smoothstep(0.14, 0.4, steep + fine * 0.1), onMassif * smoothstep(0.12, 0.34, steep + fine * 0.08));
-  col = mix(col, rockCol, rockW);
+  // Ground inside the massif is the talus its rock stands in: plain gravel.
+  // (The rock itself is its own mesh; painting rock here as well made the
+  // foothills look like a bulging growth on the mountain.)
+  // Grass creeps onto the lower, gentler talus in patches.
+  float talusGrass = smoothstep(0.5, 0.68, dioFbm(p * 1.1 + 23.0)) * (1.0 - smoothstep(0.12, 0.3, steep)) * (1.0 - smoothstep(0.25, 0.7, cover.b));
+  col = mix(col, mix(screeCol, col, talusGrass * 0.8), onMassif);
   // Gravel that erosion laid down: fans at the foot and the floors of gullies.
   float gravel = max(smoothstep(0.12, 0.6, vDioScree), dioMassifInside(muv) * smoothstep(0.1, 0.5, cover.r));
   // Settled gravel fades out with the apron, so no hard-edged plate of it
   // lies on the grass.
   col = mix(col, screeCol, gravel * smoothstep(0.1, 0.34, reach) * (1.0 - smoothstep(0.45, 0.7, steep)) * 0.9);
-  // Thin grass holds on to gentle shoulders and ledges.
-  float ledge = smoothstep(0.4, 0.8, m) * (1.0 - smoothstep(0.1, 0.3, steep)) * smoothstep(0.42, 0.62, dioFbm(p * 1.4 + 13.0));
-  col = mix(col, mix(uGrassDark, uGrassLight, fine) * 0.9, ledge * 0.85);
   // The masks: hollows sit in shade, sharp edges are worn pale, and the
   // lines water ran down are stained dark.
   float hollow = (shape.b - 0.5) * 2.0;
-  col *= mix(1.0, 1.0 - 0.88 * clamp(hollow * 1.3, 0.0, 1.0) + 0.38 * clamp(-hollow * 1.3, 0.0, 1.0), onMassif);
-  // Sunlit stone is warm and a touch bleached; stone in shade picks up the
-  // blue of the sky. This is what separates one face from the next.
-  float facing = dot(bakedNormal, normalize(vec3(-20.0, 15.0, 8.0)));
-  vec3 sunTone = vec3(1.1, 1.03, 0.9);
-  vec3 shadeTone = vec3(0.74, 0.82, 0.98);
-  col *= mix(vec3(1.0), mix(shadeTone, sunTone, smoothstep(0.25, 0.75, facing)), onMassif * rockW);
-  col *= 1.0 - 0.2 * smoothstep(0.45, 0.9, shape.a) * onMassif;
+  col *= mix(1.0, 1.0 - 0.4 * clamp(hollow * 1.3, 0.0, 1.0), onMassif);
   col *= 1.0 - 0.6 * vDioSurface.w * smoothstep(0.05, 0.3, m) * (1.0 - onMassif);
   diffuseColor.rgb = col * dioCloudShade(p);
 }`

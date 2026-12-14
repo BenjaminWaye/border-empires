@@ -91,11 +91,11 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
   // does not ride on this: its foot is buried in it, unevenly.
   const swell = sampleField(mountainField, wx, wz, 2);
   const spurs = fbm(x * 0.55, z * 0.55, 3, 47);
-  const broad = smoothstep(0.26, 0.66, swell) * 0.22 + smoothstep(0.22, 0.75, swell) * (0.18 + 0.75 * spurs * spurs);
+  const broad = smoothstep(0.26, 0.66, swell) * 0.22 + smoothstep(0.22, 0.75, swell) * (0.16 + 0.3 * spurs);
   // A thin ridge or lone peak is too small to register in that average, so
   // its foothill is measured from its spine instead.
   const ridge = dioramaThinRidgeAt(wx, wz, 1.6);
-  const thin = smoothstep(0.1, 0.7, ridge) * 0.22 + smoothstep(0.3, 0.8, ridge) * (0.18 + 0.75 * spurs * spurs);
+  const thin = smoothstep(0.1, 0.7, ridge) * 0.14 + smoothstep(0.3, 0.8, ridge) * (0.06 + 0.16 * spurs);
   const foothill = shore * Math.max(broad, thin);
   height += foothill;
   // A scree apron spreads onto the plain past the foot of the rock.

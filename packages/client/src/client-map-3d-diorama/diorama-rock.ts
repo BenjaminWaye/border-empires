@@ -123,24 +123,28 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   // Scanned stone at two sizes, so the tiling never shows.
   vec3 stone = rockTri(uStoneDiff, vRockPos, 0.55).rgb;
   vec3 stoneFar = rockTri(uStoneDiff, vRockPos, 0.17).rgb;
-  stone = mix(stone, stoneFar, 0.62);
+  stone = mix(stone, stoneFar, 0.5);
+  // A third, fine copy carries the grain you see up close.
+  float fine = dot(rockTri(uStoneDiff, vRockPos, 1.9).rgb, vec3(0.33));
   rockArm = rockTri(uStoneArm, vRockPos, 0.55).rgb;
-  rockBump = rockTriBump(uStoneNor, vRockPos, 0.55);
+  rockBump = rockTriBump(uStoneNor, vRockPos, 0.55) + rockTriBump(uStoneNor, vRockPos, 1.9) * 0.6;
   // The scan is a warm brown; this rock is grey-brown and paler.
   float lum = dot(stone, vec3(0.3, 0.55, 0.15));
   // Contrast within the scan is eased so the mountain reads by its shapes.
   stone = mix(vec3(lum), stone, 0.8);
-  stone = mix(vec3(0.2), stone, 0.75);
-  vec3 col = mix(stone, vec3(dot(stone, vec3(0.33))) * vec3(1.1, 1.0, 0.87), 0.45) * 2.35;
+  stone = mix(vec3(0.2), stone, 0.88);
+  vec3 col = mix(stone, vec3(dot(stone, vec3(0.33))) * vec3(1.12, 1.0, 0.85), 0.35) * 2.1;
+  col *= clamp(mix(1.0, fine / 0.2, 0.35), 0.7, 1.3);
   // Whole areas of paler and darker grey, and each broken piece its own shade.
   float grey = dot(col, vec3(0.33));
   col = mix(col, vec3(grey) * vec3(0.98, 1.0, 1.04) * 1.1, smoothstep(0.45, 0.7, dioFbm(p * 0.55 + 71.0)) * 0.6);
   col = mix(col, vec3(grey) * 0.72, smoothstep(0.55, 0.8, dioFbm(p * 1.3 + 19.0)) * 0.45);
   col *= 0.97 + 0.06 * shape.a;
-  col *= 0.86 + 0.28 * tone.r;
   // Baked sculpt and the scan's own occlusion: cavities fall dark, raised
   // edges are worn pale.
   float trust = 1.0 - 0.85 * sheer;
+  // Shades baked flat from above smear into vertical streaks on a cliff.
+  col *= 1.0 + (0.28 * tone.r - 0.14) * trust;
   col *= 1.0 - 0.5 * clamp(cavity, 0.0, 1.0) * trust;
   col = mix(col, vec3(0.86, 0.83, 0.77), clamp(-cavity, 0.0, 1.0) * 0.28 * trust);
   col *= mix(1.0, rockArm.r, 0.6 * (1.0 - 0.6 * sheer));
@@ -167,7 +171,7 @@ const FRAGMENT_NORMAL = /* glsl */ `#include <normal_fragment_maps>
   float fade = 1.0 - smoothstep(22.0, 60.0, length(vViewPosition));
   vec3 rubbleBump = texture2D(uRubbleNor, vRockPos.xz * 1.5).xyz * 2.0 - 1.0;
   vec3 bump = mix(rockBump, vec3(rubbleBump.x, 0.0, rubbleBump.y), rockRubble);
-  vec3 lit = normalize(rockGeoN + bump * 0.55 * fade);
+  vec3 lit = normalize(rockGeoN + bump * 0.75 * fade);
   normal = normalize((viewMatrix * vec4(lit, 0.0)).xyz);
 }`;
 
