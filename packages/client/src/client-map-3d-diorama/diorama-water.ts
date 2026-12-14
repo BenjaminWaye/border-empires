@@ -31,13 +31,17 @@ const bakeHeightTexture = (bounds: DioramaBounds): DataTexture => {
   return texture;
 };
 
-export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUniforms): DioramaWater => {
+/** `bounds` is where depth is baked; `extent` is how far the sheet reaches (the
+ *  baked edge repeats outward, so far sea stays deep and far land stays dry). */
+export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUniforms, extent: DioramaBounds = bounds): DioramaWater => {
   const heightTexture = bakeHeightTexture(bounds);
   const sizeX = bounds.maxX - bounds.minX;
   const sizeZ = bounds.maxZ - bounds.minZ;
-  const geometry = new PlaneGeometry(sizeX, sizeZ, 1, 1);
+  const extentX = extent.maxX - extent.minX;
+  const extentZ = extent.maxZ - extent.minZ;
+  const geometry = new PlaneGeometry(extentX, extentZ, 1, 1);
   geometry.rotateX(-Math.PI / 2);
-  geometry.translate(bounds.minX + sizeX / 2, DIORAMA_SEA_LEVEL, bounds.minZ + sizeZ / 2);
+  geometry.translate(extent.minX + extentX / 2, DIORAMA_SEA_LEVEL, extent.minZ + extentZ / 2);
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -65,7 +69,7 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
       ${DIORAMA_GLSL_NOISE}
       ${DIORAMA_GLSL_CLOUDS}
       void main() {
-        vec2 uv = (vWorld - uOrigin) / uSize;
+        vec2 uv = clamp((vWorld - uOrigin) / uSize, 0.002, 0.998);
         float ground = ${HEIGHT_TOP.toFixed(2)} - texture2D(uHeight, uv).r * ${HEIGHT_RANGE.toFixed(2)};
         float depth = -ground;
         if (depth < -0.012) discard;

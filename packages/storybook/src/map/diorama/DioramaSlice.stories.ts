@@ -27,8 +27,8 @@ const applyDioramaLighting = (stage: ReturnType<typeof createStage>, focusX: num
   stage.scene.remove(...previewLights);
   // Soft high sun from the left and a little in front, so the faces of the
   // massif that the camera sees are lit, as in the reference picture.
-  const hemi = new HemisphereLight("#dbe9ff", "#7d7355", 1.15);
-  const sun = new DirectionalLight("#fff3dc", 2.4);
+  const hemi = new HemisphereLight("#dbe9ff", "#7d7355", 0.95);
+  const sun = new DirectionalLight("#fff3dc", 2.9);
   sun.position.set(focusX - 17, 24, focusZ + 9);
   sun.target.position.set(focusX, 0, focusZ);
   sun.castShadow = true;
@@ -101,5 +101,6 @@ type Story = StoryObj<Args>;
 
 export const Overview: Story = {};
 export const Coast: Story = { args: { focusX: 10, focusZ: 8.5, cameraDistance: 15, cameraTilt: 0.62 } };
-export const Mountains: Story = { args: { focusX: 5, focusZ: 4.5, cameraDistance: 19, cameraTilt: 0.72 } };
+export const Mountains: Story = { args: { focusX: 4, focusZ: 2, cameraDistance: 21, cameraTilt: 0.74 } };
+export const MountainsClose: Story = { args: { focusX: 4.5, focusZ: 2.5, cameraDistance: 11.5, cameraTilt: 0.9 } };
 export const Rivals: Story = { args: { focusX: 6, focusZ: 13.5, cameraDistance: 18, cameraTilt: 0.62 } };

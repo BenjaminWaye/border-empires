@@ -10,12 +10,13 @@ import { DIORAMA_BUILDINGS, dioramaTileKindAt, type DioramaTileKind } from "./di
 export const DIORAMA_SEA_LEVEL = 0;
 export const DIORAMA_GRASS_HEIGHT = 0.16;
 const SEA_FLOOR_HEIGHT = -1.5;
-const MOUNTAIN_RISE_PER_TILE = 1.25;
+const MOUNTAIN_RISE_PER_TILE = 2.0;
 
 type Field = (kind: DioramaTileKind) => number;
 
 const landField: Field = (kind) => (kind === "SEA" ? 0 : 1);
 const sandField: Field = (kind) => (kind === "SAND" ? 1 : 0);
+const mountainField: Field = (kind) => (kind === "MOUNTAIN" ? 1 : 0);
 const forestField: Field = (kind) => (kind === "FOREST" ? 1 : 0);
 
 /** Box-blurred field value at a tile centre. */
@@ -113,13 +114,23 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
   const depth = massifDepthAt(wx, wz);
   const massif = smoothstep(0.0, 0.75, depth);
   if (depth > 0) {
+    // Big ridges set the skyline; spurs run off them; small crags break the
+    // faces. Each is a ridged noise, so crests stay sharp, not rounded.
     const crest = ridgedFbm(x * 0.3, z * 0.3, 2, 7);
-    const gullies = ridgedFbm(x * 0.85 + crest * 0.8, z * 0.85, 2, 41);
-    const peaks = fbm(x * 0.3, z * 0.3, 2, 61);
-    const rise = depth * MOUNTAIN_RISE_PER_TILE;
-    height += rise * (0.2 + 0.75 * Math.pow(crest, 1.3) + 0.7 * peaks * peaks) + Math.min(1, depth) * (gullies - 0.35) * 0.3;
+    const spurs = ridgedFbm(x * 0.9 + crest * 1.3, z * 0.9 - crest * 0.9, 2, 41);
+    const crags = ridgedFbm(x * 2.3, z * 2.3, 2, 83);
+    const peaks = fbm(x * 0.33, z * 0.33, 2, 61);
+    // Faces go up fast from the foot (walls, not ramps); peaks stand well
+    // clear of the saddles between them.
+    const rise = Math.pow(depth, 0.8) * MOUNTAIN_RISE_PER_TILE;
+    const foot = Math.min(1, depth * 1.4);
+    height += rise * (0.2 + 0.95 * Math.pow(crest, 1.5) + 0.4 * peaks * peaks)
+      + foot * (spurs - 0.3) * 0.5 * (0.35 + crest)
+      + foot * (crags - 0.3) * 0.11;
   }
-  return { height, sand, mountain: massif, forest };
+  // A scree apron spreads onto the plain past the foot of the rock.
+  const apron = smoothstep(0.08, 0.55, sampleField(mountainField, wx, wz)) * 0.3;
+  return { height, sand, mountain: Math.max(massif, apron), forest };
 };
 
 /** Height the ground is levelled to under a building. */

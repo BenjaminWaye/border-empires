@@ -51,13 +51,19 @@ const KIND_BY_CHAR: Readonly<Record<string, DioramaTileKind>> = {
   M: "MOUNTAIN"
 };
 
+const MASSIF_OVERHANG_TILES = 3;
+
 const clampIndex = (value: number): number => Math.max(0, Math.min(DIORAMA_SLICE_SIZE - 1, Math.floor(value)));
 
 /** Tile kind at a tile coordinate. Outside the slice the edge tile repeats, so
  *  terrain continues past the frame instead of ending in a cliff. */
 export const dioramaTileKindAt = (tileX: number, tileZ: number): DioramaTileKind => {
   const row = ROWS[clampIndex(tileZ)] ?? "";
-  return KIND_BY_CHAR[row[clampIndex(tileX)] ?? "g"] ?? "GRASS";
+  const kind = KIND_BY_CHAR[row[clampIndex(tileX)] ?? "g"] ?? "GRASS";
+  // The massif is a range with a far side, not an endless wall: past a few
+  // tiles outside the slice it gives way to grass.
+  if (kind === "MOUNTAIN" && (tileZ < -MASSIF_OVERHANG_TILES || tileX < -MASSIF_OVERHANG_TILES - 2)) return "GRASS";
+  return kind;
 };
 
 export const dioramaIsInsideSlice = (tileX: number, tileZ: number): boolean =>

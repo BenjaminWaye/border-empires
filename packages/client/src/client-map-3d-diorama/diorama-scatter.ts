@@ -116,7 +116,11 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
       const yaw = hash(gx, gz, 4) * Math.PI * 2;
       if (surface.mountain > 0.02) {
         // Boulders gather on the scree at the foot of the rock.
-        if (surface.mountain < 0.55 && roll < 0.05) boulders.push({ x, y: surface.height, z, scale: 0.12 + hash(gx, gz, 5) * 0.2, yaw, tint: hash(gx, gz, 8) });
+        if (surface.mountain < 0.6 && roll < 0.1) {
+          // Mostly small stones, a few big blocks.
+          const big = hash(gx, gz, 5);
+          boulders.push({ x, y: surface.height, z, scale: 0.04 + big * big * big * 0.3, yaw, tint: hash(gx, gz, 8) });
+        }
         continue;
       }
       if (surface.sand > 0.4) continue;

@@ -20,9 +20,21 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   shadows cannot dim it.
 - The game's own town, AFC and dock models, unchanged, on levelled ground.
 
+## Mountain pass (2026-12-14, owner: "start with getting the mountains right")
+
+- The massif is a range with a far side; it crests along its middle line, with
+  spurs, crags and steep faces, not a plateau.
+- Rock faces are crisp planes with fine relief in the lighting, dark seams that
+  run downhill, soft shade in hollows, and grass on gentle ledges.
+- A scree apron with many small stones and a few blocks spreads onto the plain.
+- Mist drifts at the foot of the rock.
+- Land and sea continue far past the slice so no camera sees an edge.
+- Still short of the reference: its rock has photographic detail; this is
+  procedural colour and lighting only.
+
 ## Not in yet
 
-- Mist at the foot of the rock, and cloud over unexplored land.
+- Cloud over unexplored land.
 - The live game does not use any of this; it is only in the preview.
 - Phone performance is untested.
 
