@@ -3,6 +3,7 @@ import { Mesh, MeshStandardMaterial, PlaneGeometry } from "three";
 import { createPopupMarineOverlayFx, APPROACH_MS, CLASH_MS, ROUT_MS } from "@client/client-map-3d-popup-marine/popup-marine-overlay-fx.js";
 import type { BattleOverlaySkirmishEntry } from "@client/client-dock-landing/client-battle-render-types.js";
 import { createDockOverlay } from "@client/client-map-3d-dock-overlay.js";
+import { WATER_SURFACE_Y } from "@client/client-map-3d-water-surface.js";
 import { createStage, wrapWithCleanup } from "../../../fixtures/three-stage.js";
 
 type Args = { seconds: number; play: boolean; attackerWon: boolean; closeUp?: boolean };
@@ -14,11 +15,12 @@ const render = (args: Args): HTMLElement => {
   if (args.closeUp) { stage.camera.position.set(-0.1, 0.75, -1.05); stage.camera.lookAt(-0.85, 0.02, 0); }
   const fx = createPopupMarineOverlayFx(stage.scene);
   const meshes: Mesh[] = [];
-  const plane = (x: number, z: number, w: number, d: number, color: string): void => {
+  const plane = (x: number, z: number, w: number, d: number, color: string, y: number): void => {
     const mesh = new Mesh(new PlaneGeometry(w, d), new MeshStandardMaterial({ color, roughness: 0.85 }));
-    mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, -0.012, z); stage.scene.add(mesh); meshes.push(mesh);
+    mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); stage.scene.add(mesh); meshes.push(mesh);
   };
-  plane(-1.6, 0, 2.2, 3, "#326e86"); plane(1, 0, 3, 3, "#cab785");
+  // Sea at the game's real water level, so the carrier's waterline and wake sit on it.
+  plane(-1.6, 0, 2.2, 3, "#326e86", WATER_SURFACE_Y); plane(1, 0, 3, 3, "#cab785", -0.012);
   const dock = createDockOverlay(stage.scene, 1);
   dock.addInstance(0, 0, 0, -Math.PI / 2, 5, 1); dock.commit();
   const b: BattleOverlaySkirmishEntry = {

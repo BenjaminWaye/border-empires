@@ -237,13 +237,27 @@ export const createWakeTexture = (): Texture | null => {
   const made = canvas2d(64, 128);
   if (!made) return null;
   const { canvas, ctx } = made;
-  for (let i = 0; i < 360; i += 1) {
+  // A soft churn band behind each thruster, spreading as it goes aft.
+  for (const lane of [18, 46]) {
+    for (let y = 0; y < 128; y += 2) {
+      const t = y / 128;
+      const half = 5 + t * 12;
+      const band = ctx.createLinearGradient(lane - half, 0, lane + half, 0);
+      band.addColorStop(0, "rgba(255,255,255,0)");
+      band.addColorStop(0.5, `rgba(255,255,255,${0.75 * (1 - t) ** 1.3})`);
+      band.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = band;
+      ctx.fillRect(lane - half, y, half * 2, 2);
+    }
+  }
+  // Foam flecks over the churn.
+  for (let i = 0; i < 520; i += 1) {
     const r1 = Math.sin(i * 12.9898) * 43758.5453;
     const r2 = Math.sin(i * 78.233) * 12345.6789;
-    const v = (r1 - Math.floor(r1)) ** 1.6;
+    const v = (r1 - Math.floor(r1)) ** 1.4;
     const lane = r2 - Math.floor(r2);
-    const x = (lane < 0.5 ? 18 : 46) + (lane * 2 % 1 - 0.5) * (10 + v * 40);
-    ctx.fillStyle = `rgba(255,255,255,${(1 - v) * 0.85})`;
+    const x = (lane < 0.5 ? 18 : 46) + ((lane * 2) % 1 - 0.5) * (12 + v * 36);
+    ctx.fillStyle = `rgba(255,255,255,${(1 - v) * 0.9})`;
     ctx.beginPath();
     ctx.arc(x, v * 128, 1.5 + (1 - v) * 2.5, 0, Math.PI * 2);
     ctx.fill();

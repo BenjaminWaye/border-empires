@@ -11,7 +11,7 @@ import {
 
 type CarrierBattle = BattleOverlayRenderEntry | BattleOverlaySkirmishEntry;
 const MAX_CARRIERS = 16;
-const WAKE_LENGTH = 0.9;
+const WAKE_LENGTH = 1.2;
 // Route speed (tiles/s) at which the wake and bow lift reach full strength.
 const FULL_WAY_TILES_PER_S = 1.5;
 
@@ -121,7 +121,8 @@ export function createDockCarrierOverlay(scene: Scene, envMap?: Texture): {
       carrier.hinge.rotation.x = -Math.PI / 2 + pose.rampOpen * (Math.PI / 2 + 0.18);
       carrier.dish.rotation.y = nowMs / 700;
       carrier.wake.visible = afloat > 0.05 && way > 0;
-      carrier.wakeMaterial.opacity = way * afloat * 0.85;
+      // Any carrier under way shows a wake; faster crossings churn harder.
+      carrier.wakeMaterial.opacity = (0.45 + 0.5 * way) * afloat;
       carrier.wake.scale.set(1, 1, 0.4 + way * 0.6);
       carrier.accent.color.set(battle.attackerColor); carrier.accent.emissive.set(battle.attackerColor);
     }
