@@ -1,4 +1,4 @@
-import { tileKey, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { settleIgnoresReach, tileKey, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { rivalReachOverMyTile } from "../client-reach-incursion/client-reach-incursion.js";
 import { authoritativeIsInReach, type ReachAuthoritativeState } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { keyForTile } from "../client-app-runtime-utils.js";
@@ -28,7 +28,8 @@ export const foreignOwnersReachingTile = (tiles: ReachOverlayTileMap, target: Ti
   for (let dy = -MAX_REACH_RADIUS; dy <= MAX_REACH_RADIUS; dy += 1) {
     for (let dx = -MAX_REACH_RADIUS; dx <= MAX_REACH_RADIUS; dx += 1) {
       const tile = tiles.get(tileKey(wrap(target.x + dx, WORLD_WIDTH), wrap(target.y + dy, WORLD_HEIGHT)));
-      if (!tile?.ownerId || tile.ownerId === me || owners.has(tile.ownerId)) continue;
+      // Barbarians hold no reach anchors (server: runtime-reach-anchors.ts isBarbarianOwner), even in a captured town.
+      if (!tile?.ownerId || tile.ownerId === me || owners.has(tile.ownerId) || tile.ownerId.startsWith("barbarian")) continue;
       const covers = localAnchorsForTile(tile).some(
         (anchor) =>
           Math.abs(dx) <= REACH_RADIUS_BY_KIND[anchor.kind] &&
@@ -41,12 +42,6 @@ export const foreignOwnersReachingTile = (tiles: ReachOverlayTileMap, target: Ti
   return [...owners];
 };
 
-/** A rival's (never a barbarian's) reach stamp on land nobody holds; rivalReachOverMyTile covers the viewer's own tiles. */
-const rivalReachOverUnclaimedTile = (tile: Tile, me: string): string | undefined => {
-  const reachOwnerId = tile.reachOwnerId;
-  return !tile.ownerId && reachOwnerId && reachOwnerId !== me && !reachOwnerId.startsWith("barbarian") ? reachOwnerId : undefined;
-};
-
 /**
  * Owners to name in the "Inside ... Reach" line. The server's own stamp
  * (`reachOwnerId`, off its persistent reach border) leads: it is authoritative
@@ -55,7 +50,7 @@ const rivalReachOverUnclaimedTile = (tile: Tile, me: string): string | undefined
  * overlapping owners the scan finds follow it.
  */
 export const reachOwnerIdsForTile = (tiles: ReachOverlayTileMap, target: Tile, me: string): string[] => {
-  const serverOwner = rivalReachOverMyTile(target, me) ?? rivalReachOverUnclaimedTile(target, me);
+  const serverOwner = rivalReachOverMyTile(target, me);
   const local = foreignOwnersReachingTile(tiles, target, me);
   return serverOwner ? [serverOwner, ...local.filter((ownerId) => ownerId !== serverOwner)] : local;
 };
@@ -77,29 +72,45 @@ export const ownTileHeaderStatus = (
 
 type OwnerNames = (ownerId?: string | null) => string | undefined;
 
-/** Names of the rival empires whose reach covers `tile`, for the badge and the Expand To prompt. */
+/** Names of the rival empires whose reach covers one of your own tiles (server stamp, then the local anchor scan). */
 export const rivalReachNamesForTile = (state: ReachAuthoritativeState, tile: Tile, playerNameForOwner: OwnerNames): string[] =>
   reachOwnerIdsForTile(state.tiles, tile, state.me).map((ownerId) => playerNameForOwner(ownerId) ?? ownerId.slice(0, 8));
+
+/**
+ * The empire whose reach covers visible land nobody holds, from the server's own stamp only: a visible tile
+ * always carries `reachOwnerId` when someone's reach covers it, so no stamp means nobody's, and the local anchor
+ * scan (an approximation) must not overrule it. Empty for fogged tiles (stale stamp), barbarians (no reach), the
+ * viewer, and tiles garrisoned without reach (towns, docks, AFCs: settleIgnoresReach).
+ */
+export const rivalReachNamesForUnclaimedTile = (tile: Tile, me: string, playerNameForOwner: OwnerNames): string[] => {
+  const reachOwnerId = tile.reachOwnerId;
+  if (tile.ownerId || tile.fogged || tile.terrain !== "LAND" || settleIgnoresReach(tile)) return [];
+  if (!reachOwnerId || reachOwnerId === me || reachOwnerId.startsWith("barbarian")) return [];
+  return [playerNameForOwner(reachOwnerId) ?? reachOwnerId.slice(0, 8)];
+};
 
 /**
  * Unclaimed land inside a rival's reach: "Inside <Name> Reach" before Expand To spends manpower on it, not
  * only once the tile is yours (playtest 2026-12-14: the badge first appeared after the expand).
  */
-export const unclaimedTileReachStatus = (state: ReachAuthoritativeState, tile: Tile, playerNameForOwner: OwnerNames): TileMenuHeaderStatus | undefined => {
-  if (tile.ownerId || tile.fogged || tile.terrain !== "LAND") return undefined;
-  if (authoritativeIsInReach(state, keyForTile)(tile.x, tile.y)) return undefined;
-  const names = rivalReachNamesForTile(state, tile, playerNameForOwner);
+export const unclaimedTileReachStatus = (tile: Tile, me: string, playerNameForOwner: OwnerNames): TileMenuHeaderStatus | undefined => {
+  const names = rivalReachNamesForUnclaimedTile(tile, me, playerNameForOwner);
   return names.length > 0 ? { text: insideReachText(names), tone: "warning", helpText: INSIDE_REACH_HELP_TEXT } : undefined;
 };
 
-/** The tile menu's header status for any tile: your own (reach-aware), unclaimed (rival reach), or anyone else's. */
+/**
+ * The tile menu's header status for any tile: your own (reach-aware), unclaimed (rival reach), or anyone
+ * else's. `battleStatus` (capture / incoming attack) keeps its place: after your own tile's reach status, and
+ * ahead of an unclaimed tile's reach line.
+ */
 export const tileMenuReachHeaderStatus = (
   state: Pick<ReachAuthoritativeState, "me"> & Partial<ReachAuthoritativeState>,
   tile: Tile,
-  playerNameForOwner: OwnerNames
+  playerNameForOwner: OwnerNames,
+  battleStatus: () => TileMenuHeaderStatus | undefined = () => undefined
 ): TileMenuHeaderStatus | undefined => {
-  const reachState = state.tiles ? (state as ReachAuthoritativeState) : undefined;
-  if (reachState && tile.ownerId === state.me) return ownTileHeaderStatus(reachState, tile, playerNameForOwner);
-  return (reachState ? unclaimedTileReachStatus(reachState, tile, playerNameForOwner) : undefined)
-    ?? tileMenuHeaderStatusForTile(tile, Date.now(), undefined, undefined, tile.ownerId === state.me);
+  if (state.tiles && tile.ownerId === state.me) return ownTileHeaderStatus(state as ReachAuthoritativeState, tile, playerNameForOwner) ?? battleStatus();
+  return tileMenuHeaderStatusForTile(tile, Date.now(), undefined, undefined, tile.ownerId === state.me)
+    ?? battleStatus()
+    ?? unclaimedTileReachStatus(tile, state.me, playerNameForOwner);
 };

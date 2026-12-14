@@ -19,7 +19,7 @@ import type { Tile } from "./client-types.js";
 import type { WaypointPlan } from "./client-waypoint-planner/client-waypoint-planner.js";
 import { confirmWaypointAttacks } from "./client-waypoint-attack-confirm/client-waypoint-attack-confirm.js";
 import { confirmWaypointReach, waypointEndsOutsideReach } from "./client-waypoint-reach-confirm/client-waypoint-reach-confirm.js";
-import { rivalReachNamesForTile } from "./client-tile-menu-status/client-tile-menu-reach-owners.js";
+import { rivalReachNamesForUnclaimedTile } from "./client-tile-menu-status/client-tile-menu-reach-owners.js";
 import { playerDisplayNameForOwnerFromState } from "./client-owner-name/client-owner-name.js";
 
 type WaypointHandlerDeps = {
@@ -94,7 +94,7 @@ const setWaypointForSelected = (
   // replaces the "Beyond Your Reach" tip that used to fire here after sending (the player has just read the warning).
   if (outsideReach && !params.reachConfirmed) {
     hideTileActionMenu();
-    const rivalNames = selectedTile ? rivalReachNamesForTile(state, selectedTile, (ownerId) => playerDisplayNameForOwnerFromState(state, ownerId)) : [];
+    const rivalNames = selectedTile ? rivalReachNamesForUnclaimedTile(selectedTile, state.me, (ownerId) => playerDisplayNameForOwnerFromState(state, ownerId)) : [];
     confirmWaypointReach(true, () => {
       setWaypointForSelected({ ...params, reachConfirmed: true }, feedPrefix);
     }, rivalNames);

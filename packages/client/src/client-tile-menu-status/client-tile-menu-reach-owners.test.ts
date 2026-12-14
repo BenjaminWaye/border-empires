@@ -1,7 +1,7 @@
 import { tileKey } from "@border-empires/shared";
 import { describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
-import { foreignOwnersReachingTile, reachOwnerIdsForTile, tileMenuReachHeaderStatus, unclaimedTileReachStatus } from "./client-tile-menu-reach-owners.js";
+import { foreignOwnersReachingTile, reachOwnerIdsForTile, rivalReachNamesForUnclaimedTile, tileMenuReachHeaderStatus, unclaimedTileReachStatus } from "./client-tile-menu-reach-owners.js";
 
 const tile = (x: number, y: number, overrides: Partial<Tile> = {}): Tile => ({ x, y, terrain: "LAND", ...overrides }) as Tile;
 
@@ -63,35 +63,45 @@ describe("reachOwnerIdsForTile", () => {
 
 // Regression (playtest 2026-12-14): an unclaimed tile inside House Kettleford's reach said only "Unclaimed";
 // "Inside House Kettleford Reach" first appeared after Expand To had taken it.
-describe("unclaimedTileReachStatus", () => {
+describe("unclaimed land inside a rival's reach", () => {
   const names = (ownerId?: string | null): string | undefined => (ownerId === "rival" ? "House Kettleford" : undefined);
-  const stateOf = (tiles: Map<string, Tile>, myReach: string[] = []) =>
-    ({ tiles, me: "me", serverReach: new Set(myReach), serverReachRevision: 1 });
+  const state = (tiles: Map<string, Tile>) => ({ tiles, me: "me", serverReach: new Set<string>(), serverReachRevision: 1 });
+  const battle = { text: "Being captured", tone: "warning" as const };
 
-  it("names the rival whose reach covers unclaimed land", () => {
+  it("names the House from the server's reach stamp", () => {
     const target = tile(50, 50, { reachOwnerId: "rival" });
-    expect(unclaimedTileReachStatus(stateOf(mapOf(target)), target, names)).toEqual(
-      expect.objectContaining({ text: "Inside House Kettleford Reach", tone: "warning" })
-    );
-    expect(tileMenuReachHeaderStatus(stateOf(mapOf(target)), target, names)?.text).toBe("Inside House Kettleford Reach");
+    expect(unclaimedTileReachStatus(target, "me", names)).toEqual(expect.objectContaining({ text: "Inside House Kettleford Reach", tone: "warning" }));
+    expect(tileMenuReachHeaderStatus(state(mapOf(target)), target, names)?.text).toBe("Inside House Kettleford Reach");
+    expect(rivalReachNamesForUnclaimedTile(target, "me", names)).toEqual(["House Kettleford"]);
   });
 
-  it("finds the rival from a visible town when the server stamp is missing", () => {
+  it("trusts a missing stamp over a nearby rival town (the local scan is only an approximation)", () => {
     const target = tile(50, 50);
-    expect(unclaimedTileReachStatus(stateOf(mapOf(target, enemyTown(52, 50, "rival"))), target, names)?.text).toBe("Inside House Kettleford Reach");
+    expect(tileMenuReachHeaderStatus(state(mapOf(target, enemyTown(52, 50, "rival"))), target, names)).toBeUndefined();
   });
 
-  it("says nothing on unclaimed land no rival reaches, or inside your own reach", () => {
-    const plain = tile(50, 50);
-    expect(unclaimedTileReachStatus(stateOf(mapOf(plain)), plain, names)).toBeUndefined();
-    const ours = tile(50, 50, { reachOwnerId: "me" });
-    expect(unclaimedTileReachStatus(stateOf(mapOf(ours), ["50,50"]), ours, names)).toBeUndefined();
+  it("says nothing for your own reach, barbarians, fogged tiles, or towns and docks (garrisoned without reach)", () => {
+    for (const overrides of [{ reachOwnerId: "me" }, { reachOwnerId: "barbarian-1" }, { reachOwnerId: "rival", fogged: true }, { reachOwnerId: "rival", town: {} }, { reachOwnerId: "rival", dockId: "d1" }]) {
+      expect(unclaimedTileReachStatus(tile(50, 50, overrides as Partial<Tile>), "me", names)).toBeUndefined();
+    }
   });
 
-  it("ignores a barbarian stamp and fogged tiles", () => {
-    const barb = tile(50, 50, { reachOwnerId: "barbarian-1" });
-    expect(unclaimedTileReachStatus(stateOf(mapOf(barb)), barb, names)).toBeUndefined();
-    const fogged = tile(50, 50, { reachOwnerId: "rival", fogged: true } as Partial<Tile>);
-    expect(unclaimedTileReachStatus(stateOf(mapOf(fogged)), fogged, names)).toBeUndefined();
+  it("keeps a battle status ahead of the reach line", () => {
+    const target = tile(50, 50, { reachOwnerId: "rival" });
+    expect(tileMenuReachHeaderStatus(state(mapOf(target)), target, names, () => battle)).toBe(battle);
+  });
+
+  it("leaves your own and other empires' tiles to their existing status", () => {
+    const foreign = tile(50, 50, { ownerId: "rival", ownershipState: "SETTLED", reachOwnerId: "rival" });
+    expect(tileMenuReachHeaderStatus(state(mapOf(foreign)), foreign, names)).toBeUndefined();
+    const mine = tile(50, 50, { ownerId: "me", ownershipState: "FRONTIER", reachOwnerId: "rival" });
+    expect(tileMenuReachHeaderStatus(state(mapOf(mine)), mine, names)?.text).toBe("Inside House Kettleford Reach");
+  });
+});
+
+describe("foreignOwnersReachingTile and barbarians", () => {
+  it("ignores a barbarian-held town: barbarians hold no reach anchors", () => {
+    const mine = tile(50, 50, { ownerId: "me", ownershipState: "FRONTIER" });
+    expect(foreignOwnersReachingTile(mapOf(mine, enemyTown(52, 50, "barbarian-1")), mine, "me")).toEqual([]);
   });
 });

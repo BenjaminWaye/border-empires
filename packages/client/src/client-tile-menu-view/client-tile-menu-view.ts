@@ -475,7 +475,7 @@ export const tileMenuViewForTile = (
   const ownershipHelpKind: OwnershipHelpKind | undefined = tile.terrain !== "LAND" ? undefined : !tile.ownerId ? (tile.fogged ? "last-seen-unclaimed" : "unclaimed") : tile.ownerId === deps.state.me ? (tile.ownershipState === "FRONTIER" ? "frontier" : "settled") : undefined;
   const subtitleHtml = isForeignLandOwner ? [tileOwnerLabelHtml(ownerLabel, tile.ownerId, ownerLabelIsAlly, Boolean(tile.ownerId && deps.state.dukePlayers?.has(tile.ownerId))), regionLabel ?? ""].filter(Boolean).join(" · ") : ownershipHelpKind ? ownershipHelpSubtitleHtml(ownershipHelpKind, ownerLabel, regionLabel) : undefined;
   const { titleLabel, townCharacter } = tileMenuTitleForTile(tile, deps.prettyToken, deps.terrainLabel);
-  const headerStatus: TileMenuHeaderStatus | undefined = tileMenuReachHeaderStatus(deps.state, tile, deps.playerNameForOwner) ?? battleMenuHeaderStatus(incomingAttack ?? capture); return {
+  const headerStatus: TileMenuHeaderStatus | undefined = tileMenuReachHeaderStatus(deps.state, tile, deps.playerNameForOwner, () => battleMenuHeaderStatus(incomingAttack ?? capture)); return {
     title: `${titleLabel} (${tile.x}, ${tile.y})`,
     ...(townCharacter ? { townCharacter } : {}),
     ...(tile.town ? { isTownTile: true } : {}),
