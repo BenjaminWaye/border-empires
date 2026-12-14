@@ -92,13 +92,14 @@ export function emitPlayerStateUpdate(
 ): void {
   const player = context.players.get(playerId);
   if (!player) return;
-  // AI and barbarian players have no client, so their PLAYER_UPDATE was built
-  // and thrown away. Building one rebuilds the economy, defensibility and town
-  // network caches (70-200ms each on prod); a burst for all 20 AIs blocked the
-  // sim for 2.5s on 2026-12-13 (bug report e9325a27). Lock resolution already
-  // skipped AI updates; this covers every other caller.
-  if (isAiControlledActor(player.id, player.isAi)) return;
+  // The regen also runs the economy/upkeep accrual, which the income tick
+  // relies on reaching every player (AI included) through this call.
   context.applyManpowerRegen(player);
+  // AI and barbarian players have no client, so the PLAYER_UPDATE built below
+  // was thrown away. Building one rebuilds the economy, defensibility and town
+  // network caches (70-200ms each on prod); a burst for all 20 AIs blocked the
+  // sim for 2.5s on 2026-12-13 (bug report e9325a27).
+  if (isAiControlledActor(player.id, player.isAi)) return;
   const summary = context.summaryForPlayer(playerId);
   const metrics = context.cachedDefensibilityMetrics(playerId, summary);
   const economy = context.cachedEconomySnapshot(player);

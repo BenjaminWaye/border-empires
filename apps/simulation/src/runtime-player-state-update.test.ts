@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { emitPlayerStateUpdate, type RuntimePlayerStateUpdateContext } from "./runtime-player-state-update.js";
 import type { RuntimePlayer } from "./runtime-types.js";
 
-// Only the fields the early exit reads are real; anything past it throws, so a
+// Only the fields read before the AI exit are real; anything past it throws, so a
 // build that goes further than the guard fails the test loudly.
 const contextFor = (players: RuntimePlayer[]) => {
   const applyManpowerRegen = vi.fn();
@@ -23,17 +23,18 @@ const contextFor = (players: RuntimePlayer[]) => {
 const player = (id: string, isAi: boolean): RuntimePlayer => ({ id, isAi }) as RuntimePlayer;
 
 describe("emitPlayerStateUpdate", () => {
-  it("builds nothing for AI players, who have no client (bug report e9325a27)", () => {
+  it("builds no update for AI players, who have no client (bug report e9325a27)", () => {
     const { context, applyManpowerRegen, emitPlayerMessage } = contextFor([player("ai-7", true)]);
     emitPlayerStateUpdate(context, { commandId: "income-tick:ai-7", playerId: "ai-7" });
-    expect(applyManpowerRegen).not.toHaveBeenCalled();
+    // The income tick still has to run the AI's economy/upkeep accrual.
+    expect(applyManpowerRegen).toHaveBeenCalledTimes(1);
     expect(emitPlayerMessage).not.toHaveBeenCalled();
   });
 
-  it("builds nothing for barbarians, which are AI-controlled without the isAi flag", () => {
+  it("builds no update for barbarians, which are AI-controlled without the isAi flag", () => {
     const { context, applyManpowerRegen, emitPlayerMessage } = contextFor([player("barbarian-1", false)]);
     emitPlayerStateUpdate(context, { commandId: "c1", playerId: "barbarian-1" });
-    expect(applyManpowerRegen).not.toHaveBeenCalled();
+    expect(applyManpowerRegen).toHaveBeenCalledTimes(1);
     expect(emitPlayerMessage).not.toHaveBeenCalled();
   });
 

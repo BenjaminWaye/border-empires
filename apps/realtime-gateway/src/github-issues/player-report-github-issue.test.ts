@@ -60,11 +60,11 @@ describe("buildPlayerReportIssue", () => {
     expect(title).toBe("[Bug] ok gnp.exe end");
   });
 
-  it("names only the reporter's own events; other players' server events are counts only", () => {
+  it("names only the reporter's own client events; server events (the player id is unverified) are counts only", () => {
     const { body } = buildPlayerReportIssue("bug", report(), "production");
     expect(body).toContain("[error] map/chunk_timeout");
     expect(body).toContain("Server events: 2 total (0 errors, 2 warnings)");
-    expect(body).toContain("[warn] simulation_submit_failed");
+    expect(body).not.toContain("simulation_submit_failed");
     expect(body).not.toContain("command_rejected");
   });
 
