@@ -31,15 +31,26 @@ See `staging-login-cpu-contention.md` for the login-vs-CPU story.
 
 Owner decision 2026-12-14 (`docs/gdd.md` §4, "AI Houses are rivals"). An AI
 plans only during a turn (`ai-turn-schedule.ts`, wired through the worker
-producer's `playerBudgetCheck` / `onCommand` hooks in
+producer's `playerBudgetCheck` / `onCommand` / `onNoCommand` hooks in
 `ai-turn-producer-options.ts`):
 
 - A turn starts at the AI's own manpower refill (`nextManpowerRefillAtMs`)
-  plus 30 s grace, so the refill is credited and synced first.
-- It ends after 2 min without a submitted command (`idle`) or 30 min in all
-  (`turn_cap`). Log line: `simulation ai turn ended` with reason, turn length,
-  command count, wake time and how many AIs are asleep.
-- Skipped ticks count as `sim_ai_tick_throttled_total{reason="turn_asleep"}`.
+  plus 30 s grace.
+- It ends (`idle`) when 3 plans in a row return no command and at least 2 min
+  have passed since its last command. Idleness is measured on plans, so time
+  the producer spends not reaching the AI (human backlog, checkpoint, CPU
+  budget) never ends a turn. An idle end is also held off until one full
+  periodic player-sync cycle (`playerSyncIntervalMs` x AI count / batch size,
+  plus 15 s) after the turn starts: manpower reaches the planner only when the
+  player view is re-exported.
+- `turn_cap` ends a turn after 2 h, a backstop for an AI whose submitted
+  commands keep being rejected. Rejected commands still count as activity.
+- Log line `simulation ai turn ended`: reason, turn length, command count,
+  wake time, AIs asleep. Counter: `sim_ai_tick_throttled_total{reason="turn_ended"}`,
+  once per turn end.
+- While asleep the AI does not plan at all, so it does not counter-attack,
+  build defences, or use a truce-expiry reserve until its next refill. Being
+  attacked does not wake it: by owner decision it reacts through diplomacy.
 - Turn state is in memory only: after a restart every AI starts a fresh turn.
 - Not paused: gateway diplomacy (offer answers; `proactive-ai-diplomacy.ts`
   every 15 s), the system producer (barbarians, upkeep) and server-side

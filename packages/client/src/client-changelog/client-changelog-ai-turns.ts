@@ -6,7 +6,7 @@ export const AI_TURNS_ENTRY: ClientChangelogEntry = {
   title: "AI Houses play in turns",
   why: "AI Houses spent their manpower the moment it refilled, then kept watching the map for hours with nothing to spend.",
   changes: [
-    "An AI House now takes its turn when its manpower refills every 4 hours, plays until it has nothing left to do (30 minutes at most), then rests until its next refill, as a player would.",
+    "An AI House now takes its turn when its manpower refills every 4 hours, plays until it finds nothing more to do, then rests until its next refill, as a player would.",
     "Diplomacy never rests: an AI House still answers your offers and asks for peace when attacked."
   ]
 };
