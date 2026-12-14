@@ -62,6 +62,46 @@ producer's `playerBudgetCheck` / `onCommand` / `onNoCommand` hooks in
 Why: an AI that had spent its refill re-planned every ~4 s for hours, every
 plan a WAIT (House Kettleford, production 2026-12-14).
 
+## AI defence
+
+Owner decision 2026-12-14, after House Kettleford (production `ai-7`) spent
+every refill on economy and lost garrisons to a stronger human neighbour:
+
+- **Threat** (`ai-defence-threat.ts`): an AI House is threatened when a hostile
+  neighbour (not an ally, truce partner or barbarian) has more available
+  manpower (pool + staged muster) than it does, or took a tile from it in a
+  won ATTACK within the last manpower-refill window (4 h).
+  - Bordering owners: `ai-defence-threat-view.ts`, called from the planner
+    player-view export for AI Houses only. It scans the whole territory edge
+    (garrisoned and frontier tiles), capped at 20,000 tiles, cached per AI
+    for 2 min (time only: its own topology changes too often to key on).
+  - Recent attacks: `ai-defence-threat-runtime.ts`, a wrapper inside
+    `createAiProducerRuntime` that reads `COMBAT_RESOLVED` events into a
+    TTL- and size-bounded tracker and attaches `defenceThreat` to every
+    exported AI player view.
+  - A rival's pool is read as stored: one not yet credited with its refill
+    reads low until that player acts; the recent-attack half still fires.
+  - Metrics: `sim_ai_defence_threatened{playerId}` (0/1),
+    `sim_ai_recent_attack_tracker_size`,
+    `sim_ai_recent_attack_tracker_evicted_total`.
+- **Reserve**: while threatened, defence builds (Fort tiers and Palisades) may
+  spend the whole pool, war reserve included
+  (`spendableDefenceManpowerForPlanner`). Economy, Relay Beacons, Aether and
+  EXPAND keep their reserved figures.
+- **Palisades** (`build/defence-build-planner.ts`): `BUILD_DEFENSE` picks the
+  best Fort tier when the AI has the tech, TITANIUM slots and manpower for it;
+  otherwise, only while threatened, a Palisade (30 manpower, 1 FOOD slot, no
+  tech), sent as `BUILD_ECONOMIC_STRUCTURE {structureType:"PALISADE"}`. A
+  Palisade may share a tile with an economic structure, as the runtime allows.
+  Its rejection cools `BUILD_DEFENSE`. A calm AI never builds Palisades and
+  keeps attacking first.
+- **Scoring** (`utility/decisions.ts`): a threat satisfies `BUILD_DEFENSE`'s
+  enemy gate even when the frontier scan saw no enemy, floors its pressure
+  term, adds the WAR boost, and suppresses `BUILD_ECONOMY` as WAR posture
+  does (economic and food emergencies stay exempt).
+- The AI still plans only during its turn (above), so it fortifies at its
+  next refill, not the moment it is hit.
+
 ## Profiling per-plan cost
 
 `sim_ai_planner_phase_ms{phase=...}` (p50/p95/p99) breaks a plan into phases.

@@ -166,6 +166,8 @@ export type AutomationPlannerInput<TTile extends AutomationPlannerTile> = {
   musterStagedManpower?: number;
   /** When each of this player's truces runs out; one ending soon raises the war reserve (truceExpiringSoon). */
   truceEndsAt?: readonly number[];
+  /** A stronger or attacking hostile borders this AI House (ai-defence-threat.ts): defence may spend the war reserve. */
+  defenceThreatened?: boolean;
   /** Per-decision-class rejection cooldowns — true means the class is on cooldown. */
   decisionCooldowns?: DecisionCooldownMap;
   /** Exact rejected action keys and codes, valid only for the current world revision. */

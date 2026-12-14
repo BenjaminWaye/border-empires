@@ -32,6 +32,7 @@ import { ECONOMIC_STRUCTURE_CATALOG, economicCatalogScore } from "./build/econom
 import { averageManufactoriesPerTown, pendingAmplifierTypes } from "./build/economic-synergy-scoring.js";
 import { townSupportCandidates } from "./build/town-support-candidates.js";
 import { chooseRefineryBuild } from "./build/refinery-build-planner.js";
+import { defenceSiteScore, FORT_MIN_SITE_SCORE } from "./build/defence-site-score.js";
 import { ownSiegeAuraPositions, siegeAuraCovers } from "./build/siege-aura-coverage.js";
 import type { NeedVector } from "./build/build-need-vector.js";
 import type { TownEconomyEntry } from "./build/town-economy-view.js";
@@ -201,7 +202,7 @@ const canAffordGold = (player: StructurePlannerPlayer, goldCost: number): boolea
 // Compares against the same AFC-discounted cost the runtime charges
 // (structureManpowerCostForPlayer), so an AI with Bastion/Dominion upgrades
 // doesn't sit idle waiting for manpower it doesn't need.
-const canAffordManpower = (player: StructurePlannerPlayer, structureType: string, baseManpowerCost: number): boolean =>
+export const canAffordManpower = (player: StructurePlannerPlayer, structureType: string, baseManpowerCost: number): boolean =>
   (player.manpower ?? 0) >= structureManpowerCostForPlayer(
     { techIds: new Set(player.techIds ?? []), domainIds: new Set(player.domainIds ?? []) },
     structureType,
@@ -428,26 +429,10 @@ export const chooseBestFortBuild = (
     if (tile.ownerId !== player.id || tile.ownershipState !== "SETTLED" || tile.terrain !== "LAND") continue;
     if (tile.fort || !tileOpenForStructure(tile)) continue;
     if (!structureVisibleOnTile("FORT", player.id, tile, tilesByKey)) continue;
-    let adjacentLandCount = 0;
-    let hostileAdjacency = 0;
-    let neutralAdjacency = 0;
-    forEachFrontierNeighbor(tile.x, tile.y, (nx, ny) => {
-      const neighbor = tilesByKey.get(`${nx},${ny}`);
-      if (!neighbor || neighbor.terrain !== "LAND") return;
-      adjacentLandCount++;
-      if (neighbor.ownerId && neighbor.ownerId !== player.id) hostileAdjacency++;
-      else if (!neighbor.ownerId) neutralAdjacency++;
-    });
-    let score = 0;
-    if (tile.town) score += 140;
-    if (tile.dockId) score += 120;
-    if (tile.resource) score += 80;
-    if (adjacentLandCount <= 3) score += 70;
-    if (tile.dockId && adjacentLandCount <= 3) score += 110;
-    score += hostileAdjacency * 24 + neutralAdjacency * (tile.dockId ? 10 : 4);
+    const score = defenceSiteScore(player.id, tile, tilesByKey);
     if (!best || score > best.score) best = { tile, score };
   }
-  return best && best.score >= 70 ? best.tile : undefined;
+  return best && best.score >= FORT_MIN_SITE_SCORE ? best.tile : undefined;
 };
 
 export const chooseBestSiegeBatteryBuild = (

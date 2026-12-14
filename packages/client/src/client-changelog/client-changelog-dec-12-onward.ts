@@ -8,6 +8,7 @@ import { CHRONICLE_DEFEAT_MANPOWER_ENTRY } from "./client-changelog-chronicle-de
 import { DOCK_CARRIER_LOOK_ENTRY } from "./client-changelog-dock-carrier-look.js";
 import { REGISTRY_CENSUS_PREREQ_ENTRY } from "./client-changelog-registry-census-prereq.js";
 import { AI_TURNS_ENTRY } from "./client-changelog-ai-turns.js";
+import { AI_PALISADES_ENTRY } from "./client-changelog-ai-palisades.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -20,4 +21,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   DOCK_CARRIER_LOOK_ENTRY,
   REGISTRY_CENSUS_PREREQ_ENTRY,
   AI_TURNS_ENTRY,
+  AI_PALISADES_ENTRY,
 ];
