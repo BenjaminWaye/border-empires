@@ -4,6 +4,7 @@
 import type { Scene, Texture } from "three";
 import { createDioramaBuildings } from "./diorama-buildings.js";
 import { createDioramaCloudUniforms } from "./diorama-clouds.js";
+import { createDioramaFogBank } from "./diorama-fog-bank.js";
 import { createDioramaOwnershipOverlay } from "./diorama-ownership.js";
 import { createDioramaRock } from "./diorama-rock.js";
 import { createDioramaScatter } from "./diorama-scatter.js";
@@ -30,6 +31,9 @@ const SURROUND_BOUNDS: DioramaBounds = {
   maxZ: DIORAMA_SLICE_SIZE + SURROUND_TILES
 };
 
+/** How far the cloud bank over unexplored land is drawn. */
+const SURROUND_BOUNDS_NEAR: DioramaBounds = { minX: -14, minZ: -22, maxX: DIORAMA_SLICE_SIZE + 22, maxZ: DIORAMA_SLICE_SIZE + 14 };
+
 export type DioramaSlice = { readonly tick: (seconds: number) => void; readonly dispose: () => void };
 
 export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture): DioramaSlice => {
@@ -39,17 +43,20 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture): 
   const water = createDioramaWater(DIORAMA_BOUNDS, clouds, SURROUND_BOUNDS);
   const ownership = createDioramaOwnershipOverlay();
   const rock = createDioramaRock(clouds);
-  scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh);
+  const fogBank = createDioramaFogBank(SURROUND_BOUNDS_NEAR);
+  scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh, fogBank.mesh);
   const scatter = createDioramaScatter(scene, DIORAMA_BOUNDS, clouds);
   const buildings = createDioramaBuildings(scene, environmentTexture);
   return {
     tick: (seconds) => {
       clouds.uCloudTime.value = seconds;
       water.tick(seconds);
+      fogBank.tick(seconds);
       buildings.update(seconds * 1000);
     },
     dispose: () => {
-      scene.remove(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh);
+      scene.remove(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh, fogBank.mesh);
+      fogBank.dispose();
       rock.dispose();
       surround.dispose();
       ownership.dispose();

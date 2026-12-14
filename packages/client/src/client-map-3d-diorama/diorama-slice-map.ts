@@ -134,6 +134,16 @@ const NO_BUILDINGS: ReadonlyArray<DioramaBuilding> = [];
 /** Buildings of the current layout; the shapes sheet has none. */
 export const dioramaBuildings = (): ReadonlyArray<DioramaBuilding> => (layout === "coast" ? COAST_BUILDINGS : NO_BUILDINGS);
 
+/** How far, in tiles, a point lies inside unexplored land (0 or less =
+ *  explored). In the coast slice the north-east corner has not been seen
+ *  yet; it lies well clear of every owned tile. The edge wanders so the
+ *  cloud bank that covers it does not follow the grid. */
+export const dioramaUnexploredDepth = (x: number, z: number): number => {
+  if (layout !== "coast") return 0;
+  const wander = Math.sin(x * 0.9 + z * 0.4) * 0.45 + Math.sin(z * 1.3 - x * 0.35 + 2.0) * 0.35;
+  return Math.min(x - 8.6, 2.1 - z) + wander;
+};
+
 const inBox = (x: number, z: number, x0: number, z0: number, x1: number, z1: number): boolean =>
   x >= x0 && x <= x1 && z >= z0 && z <= z1;
 
