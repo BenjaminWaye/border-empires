@@ -1,6 +1,6 @@
 // Split out of client-map-render.ts (already at the repo's 500-line file
 // cap) so this didn't push that file over the limit.
-import { grassToneAt, visualLandBiomeAt, worldgenVersion } from "@border-empires/shared";
+import { WORLD_HEIGHT, grassToneAt, isWhitePolarPeakAt, visualLandBiomeAt, worldgenVersion } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 
 export type TerrainTextureId =
@@ -29,7 +29,8 @@ export const terrainTextureIdAt = (
 ): TerrainTextureId => {
   if (terrain === "COASTAL_SEA") return "SEA_COAST";
   if (terrain === "SEA") return "SEA_DEEP";
-  if (terrain === "MOUNTAIN") return "MOUNTAIN";
+  // White polar peaks (worldgen-polar.ts) stand on snow.
+  if (terrain === "MOUNTAIN") return isWhitePolarPeakAt(y, WORLD_HEIGHT) ? "SNOW" : "MOUNTAIN";
   // visualLandBiomeAt re-derives the mechanical biome from (x, y) itself (the
   // same deterministic value visibleLandBiome would carry), so it's always
   // used directly rather than trusting visibleLandBiome -- that field is

@@ -34,6 +34,21 @@ describe("mountain massif (one rock cluster per tile)", () => {
     expect(shapeAt(3, -2)).toEqual(shapeAt(-17, 9));
   });
 
+  // Owner, 2026-12-14: the few peaks on a v14 polar snowfield are entirely white.
+  it("draws a white peak with snow on every facet, on the alpine model", () => {
+    const snowLineOf = (white: boolean): number[] => {
+      const massifs = createMountainMassifs(new Scene(), 2, { ...LONE_MOUNTAIN_LOOKUP, isWhitePeakAt: () => white });
+      massifs.addInstance(0, 0, 0.3, 40, 12);
+      massifs.commit();
+      const index = massifs.meshes.findIndex((m) => m.count > 0);
+      const line = (massifs.meshes[index]!.geometry.getAttribute("aSnowLine") as { getX: (i: number) => number }).getX(0);
+      massifs.dispose();
+      return [index >= MOUNTAIN_MODELS.length ? 1 : 0, line];
+    };
+    expect(snowLineOf(true)).toEqual([1, 2]);
+    expect(snowLineOf(false)[1]).toBeLessThan(2);
+  });
+
   it("prints a remembered mountain in the fogged tint, on top of its own per-tile shade", () => {
     const colourAt = (tint?: Color): Color => {
       const scene = new Scene();

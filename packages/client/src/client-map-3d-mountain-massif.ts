@@ -45,7 +45,10 @@ const FILLER_FOOTPRINT = 1.25;
 // How much the per-tile footprint variation (0.9..1.1) widens or narrows a model.
 const FOOTPRINT_SPREAD = 0.6;
 
-export type MountainMassifDeps = MountainNeighbourhoodLookup;
+export type MountainMassifDeps = MountainNeighbourhoodLookup & {
+  /** A mountain drawn entirely white: a peak on a polar snowfield (worldgen-polar.ts). */
+  readonly isWhitePeakAt?: (wx: number, wy: number) => boolean;
+};
 
 export type MountainMassif = {
   /** One InstancedMesh per model and climate. */
@@ -141,7 +144,8 @@ export const createMountainMassifs = (scene: Scene, maxInstances: number, deps: 
     const neighbourhood = mountainNeighbourhoodAt(wx, wy, deps);
     const variation = mountainVariationAt(wx, wy, neighbourhood);
     const placement = mountainPlacementAt(wx, wy, deps);
-    const layer = (neighbourhood.cold ? alpine : temperate)[placement.modelIndex]!;
+    const white = deps.isWhitePeakAt?.(wx, wy) === true;
+    const layer = (neighbourhood.cold || white ? alpine : temperate)[placement.modelIndex]!;
     if (layer.count >= layer.mesh.instanceMatrix.count) return;
     tempQuaternion.setFromAxisAngle(yAxis, placement.yaw);
     tempScale.set(placement.footprint, placement.heightScale, placement.footprint);
@@ -154,9 +158,10 @@ export const createMountainMassifs = (scene: Scene, maxInstances: number, deps: 
     if (tint) tempColor.multiply(tint);
     layer.mesh.setColorAt(layer.count, tempColor);
     // Shared with the 2D peaks: cold country, and most summits elsewhere.
-    const snow = mountainSnowAt(wx, wy, deps, neighbourhood.cold) ? 1 : 0;
+    // 2 = snow on every facet (createMountainModelMaterial): the white polar peaks.
+    const snow = white ? 2 : mountainSnowAt(wx, wy, deps, neighbourhood.cold) ? 1 : 0;
     layer.snowLines.setX(layer.count, snow);
-    snowy += snow;
+    snowy += snow > 0 ? 1 : 0;
     layer.count += 1;
   };
 
