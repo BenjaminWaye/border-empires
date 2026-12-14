@@ -101,6 +101,24 @@ export const submitDurableCommand = async <TType extends ClientCommandEnvelope["
   let storedQueued;
   try {
     storedQueued = await deps.commandStore.persistQueuedCommand(durableCommand, now());
+    if (storedQueued.clientSeqTakenByOtherCommand) {
+      // The client's seq is already another command's (its counter was rewound,
+      // e.g. by a stale INIT). Store this one under a server-assigned seq, a
+      // range the client never mints, instead of dropping it. The simulation
+      // dedupes on (player, clientSeq) too, so it gets the new seq as well.
+      const collidedCommandId = storedQueued.commandId;
+      durableCommand.clientSeq = session.nextServerAssignedClientSeq -= 1;
+      deps.recordGatewayEvent?.("warn", "gateway_command_client_seq_reassigned", {
+        commandId: envelope.commandId,
+        playerId: session.playerId,
+        messageType: message.type,
+        requestedClientSeq: envelope.clientSeq,
+        assignedClientSeq: durableCommand.clientSeq,
+        collidedCommandId
+      });
+      storedQueued = await deps.commandStore.persistQueuedCommand(durableCommand, now());
+      if (storedQueued.clientSeqTakenByOtherCommand) throw new Error("server-assigned clientSeq already taken");
+    }
   } catch (err) {
     trace("persist-failed");
     deps.onError?.("persist", err);
@@ -114,21 +132,6 @@ export const submitDurableCommand = async <TType extends ClientCommandEnvelope["
   }
 
   trace("persisted");
-  if (storedQueued.commandId === envelope.commandId && storedQueued.clientSeq !== envelope.clientSeq) {
-    // The requested seq belonged to a different command; the store assigned a
-    // fresh one. The simulation dedupes on (player, clientSeq) too, so it must
-    // see the reassigned seq.
-    durableCommand.clientSeq = storedQueued.clientSeq;
-    session.nextClientSeq = Math.max(session.nextClientSeq, storedQueued.clientSeq + 1);
-    deps.recordGatewayEvent?.("warn", "gateway_command_client_seq_reassigned", {
-      commandId: envelope.commandId,
-      playerId: session.playerId,
-      messageType: message.type,
-      requestedClientSeq: envelope.clientSeq,
-      assignedClientSeq: storedQueued.clientSeq,
-      collidedCommandId: storedQueued.clientSeqCollidedWithCommandId
-    });
-  }
   deps.sendJson({
     ...queuedMessage,
     commandId: storedQueued.commandId,
@@ -136,8 +139,19 @@ export const submitDurableCommand = async <TType extends ClientCommandEnvelope["
   });
 
   if (storedQueued.commandId !== envelope.commandId) {
+    // A resend of a still-pending command under a new commandId: the stored
+    // one answers for it, so this one is not submitted.
+    deps.recordGatewayEvent?.("info", "gateway_command_deduped_by_client_seq", {
+      commandId: envelope.commandId,
+      playerId: session.playerId,
+      messageType: message.type,
+      clientSeq: envelope.clientSeq,
+      storedCommandId: storedQueued.commandId
+    });
     return;
   }
+  // A resend of a command stored under a reassigned seq keeps the stored seq.
+  durableCommand.clientSeq = storedQueued.clientSeq;
 
   try {
     trace("simulation-submit-start");

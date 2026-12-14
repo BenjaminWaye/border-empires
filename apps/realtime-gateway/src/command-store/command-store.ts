@@ -17,11 +17,12 @@ export type StoredGatewayCommand = {
   rejectedMessage?: string;
   resolvedAt?: number;
   /**
-   * Set only on the value persistQueuedCommand returns, when the requested
-   * clientSeq already belonged to a different command (type or payload differ)
-   * and the command was stored under a fresh seq instead of being dropped.
+   * Set only on a value persistQueuedCommand returns: the requested clientSeq
+   * already belongs to this (different) command, and nothing was inserted. The
+   * caller retries under a seq of its own. A pending command with the same type
+   * and payload is returned without this flag: it is a resend of that one.
    */
-  clientSeqCollidedWithCommandId?: string;
+  clientSeqTakenByOtherCommand?: true;
 };
 
 export type GatewayCommandStore = {
@@ -48,9 +49,9 @@ export class InMemoryGatewayCommandStore implements GatewayCommandStore {
     const existingCommandId = this.commandIdsByPlayerSeq.get(playerSeqKey);
     if (existingCommandId) {
       const existing = this.commands.get(existingCommandId)!;
-      if (existing.type === command.type && existing.payloadJson === command.payloadJson) return existing;
-      const stored = await this.persistQueuedCommand({ ...command, clientSeq: await this.nextClientSeqForPlayer(command.playerId) }, queuedAt);
-      return { ...stored, clientSeqCollidedWithCommandId: existingCommandId };
+      const pending = existing.status === "QUEUED" || existing.status === "ACCEPTED";
+      if (pending && existing.type === command.type && existing.payloadJson === command.payloadJson) return existing;
+      return { ...existing, clientSeqTakenByOtherCommand: true };
     }
 
     const storedCommand: StoredGatewayCommand = {

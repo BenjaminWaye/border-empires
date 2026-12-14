@@ -32,10 +32,21 @@ describe("client frontier command helpers", () => {
       actionCurrent: { x: 1, y: 2, retries: 0, clientSeq: 8634, commandId: "new-expand" } as { x: number; y: number; retries: number; clientSeq?: number; commandId?: string }
     };
 
-    const bound = bindQueuedFrontierCommandIdentity(state, { commandId: "new-expand", clientSeq: 8635 });
+    const bound = bindQueuedFrontierCommandIdentity(state, { commandId: "new-expand", clientSeq: -2 });
 
     expect(bound).toBe(true);
-    expect(state.actionCurrent.clientSeq).toBe(8635);
+    expect(state.actionCurrent.clientSeq).toBe(-2);
+    expect(state.nextCommandClientSeq).toBe(8635);
+  });
+
+  it("does not rebind the in-flight action to another command reassigned onto a nearby seq", () => {
+    const state = {
+      nextCommandClientSeq: 8636,
+      actionCurrent: { x: 1, y: 2, retries: 0, clientSeq: 8635, commandId: "expand" } as { x: number; y: number; retries: number; clientSeq?: number; commandId?: string }
+    };
+
+    expect(bindQueuedFrontierCommandIdentity(state, { commandId: "settle", clientSeq: -1797283628000 })).toBe(false);
+    expect(state.actionCurrent).toMatchObject({ commandId: "expand", clientSeq: 8635 });
     expect(state.nextCommandClientSeq).toBe(8636);
   });
 

@@ -32,18 +32,18 @@ export const bindQueuedFrontierCommandIdentity = (
     state.nextCommandClientSeq = Math.max(state.nextCommandClientSeq, Math.trunc(message.clientSeq) + 1);
   }
   if (!state.actionCurrent) return false;
-  if (typeof message.clientSeq === "number" && Number.isFinite(message.clientSeq) && state.actionCurrent.clientSeq === Math.trunc(message.clientSeq)) {
-    if (typeof message.commandId === "string" && message.commandId) state.actionCurrent.commandId = message.commandId;
-    return true;
-  }
   if (
     typeof message.commandId === "string" &&
     state.actionCurrent.commandId === message.commandId &&
     typeof message.clientSeq === "number" &&
     Number.isFinite(message.clientSeq)
   ) {
-    // The gateway reassigned this command's seq after a collision.
+    // Matched by id first: the gateway may have reassigned this command's seq.
     state.actionCurrent.clientSeq = Math.trunc(message.clientSeq);
+    return true;
+  }
+  if (typeof message.clientSeq === "number" && Number.isFinite(message.clientSeq) && state.actionCurrent.clientSeq === Math.trunc(message.clientSeq)) {
+    if (typeof message.commandId === "string" && message.commandId) state.actionCurrent.commandId = message.commandId;
     return true;
   }
   if (!state.actionCurrent.commandId && typeof message.commandId === "string" && message.commandId) {
