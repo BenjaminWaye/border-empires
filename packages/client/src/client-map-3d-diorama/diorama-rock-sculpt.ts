@@ -62,13 +62,14 @@ export const dioramaRockSculptAt = (x: number, z: number): RockSculptSample => {
   if (massif.rock < 0.02) return { rise: 0, layerTone: 0.5, chipTone: 0.5, rock: 0 };
   const body = smoothstep(0.08, 0.5, massif.rise);
   let rise = massif.rise;
-  // Strata: the rock is a stack of hard layers. Each is a ledge with a riser,
-  // and the stack leans, so the ledges run at a slant across the faces.
+  // Strata. Cutting real ledges along these layers was tried and dropped: the
+  // steps follow the height contours, which wobble, and read as wavy bands
+  // across the rock. The layers now only vary the shade very slightly.
   const t = rise / LAYER_THICKNESS + fbm(x * 0.6, z * 0.6, 2, 211) * 1.6 + x * 0.22 + z * 0.1;
   const layer = Math.floor(t);
   const within = t - layer;
   const stepped = layer + smoothstep(0.35, 0.95, within);
-  rise += (stepped - t) * LAYER_THICKNESS * 0.45 * body;
+  rise += (stepped - t) * LAYER_THICKNESS * 0.0 * body;
   // Big and small broken pieces, each trimmed to its own flat plane, with a
   // groove where two pieces meet.
   const big = chipAt(x * 1.5, z * 1.5, 31);

@@ -94,13 +94,13 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   col = mix(col, vec3(grey) * vec3(0.98, 1.0, 1.04) * 1.1, smoothstep(0.45, 0.7, dioFbm(p * 0.55 + 71.0)) * 0.75);
   col = mix(col, vec3(grey) * 0.7, smoothstep(0.55, 0.8, dioFbm(p * 1.3 + 19.0)) * 0.5);
   // Every stratum and every broken piece is its own shade.
-  col *= 0.94 + 0.12 * shape.a;
+  col *= 0.97 + 0.06 * shape.a;
   col *= 0.84 + 0.32 * tone.r;
   // Baked sculpt: cavities and cracks fall dark, raised edges are worn pale.
   // On near-vertical rock the flat bake smears, so it counts for less there.
-  float trust = 1.0 - 0.6 * smoothstep(0.45, 0.85, steep);
+  float trust = 1.0 - 0.85 * smoothstep(0.4, 0.8, steep);
   col *= 1.0 - 0.45 * clamp(cavity, 0.0, 1.0) * trust;
-  col = mix(col, vec3(0.86, 0.83, 0.77), clamp(-cavity, 0.0, 1.0) * 0.32);
+  col = mix(col, vec3(0.86, 0.83, 0.77), clamp(-cavity, 0.0, 1.0) * 0.32 * trust);
   // Pits and pale chips.
   col *= 1.0 - 0.18 * smoothstep(0.72, 0.9, dioNoise(gp * 60.0));
   col += 0.04 * smoothstep(0.82, 0.95, dioNoise(gp * 95.0 + 4.0));
@@ -125,7 +125,10 @@ const FRAGMENT_NORMAL = /* glsl */ `#include <normal_fragment_maps>
   vec2 grain = vec2(dioNoise(gp + vec2(0.6, 0.0)) - n0, dioNoise(gp + vec2(0.0, 0.6)) - n0) * 0.22;
   float fade = 1.0 - smoothstep(20.0, 48.0, length(vViewPosition));
   vec3 lit = normalize(rockN + vec3(grain.x, 0.0, grain.y) * fade);
-  normal = normalize((viewMatrix * vec4(lit, 0.0)).xyz);
+  // The bake is laid flat from above, so it smears on near-vertical rock;
+  // there the real mesh surface lights the face.
+  float sheer = smoothstep(0.4, 0.8, 1.0 - rockN.y);
+  normal = normalize(mix(normalize((viewMatrix * vec4(lit, 0.0)).xyz), normal, sheer * 0.8));
 }`;
 
 export type DioramaRock = { readonly mesh: Mesh; readonly triangles: number; readonly dispose: () => void };

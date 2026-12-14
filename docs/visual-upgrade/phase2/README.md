@@ -71,8 +71,10 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   at 48 cells per tile. `diorama-rock.ts` is now a 24-cells-per-tile mesh
   displaced by the sculpt and lit and coloured from the bake. The coarse
   flat-shaded mesh of the pass before is replaced by this.
-- Known limit: the bake is laid flat from above, so near-vertical rock gets
-  smeared detail (dark vertical streaks).
+- Owner: "a wavy pattern along the rock". Cause: the strata ledges follow
+  height contours, which wobble. Ledges removed (strata only tint the shade
+  slightly); near-vertical rock is lit from the real mesh surface, because
+  the bake, laid flat from above, smears there.
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 

@@ -7,12 +7,12 @@ describe("diorama rock sculpt", () => {
     expect(dioramaRockSculptAt(8.5, 10.5).rock).toBe(0);
   });
 
-  it("cuts the rock into ledges: height does not rise evenly up a slope", () => {
+  it("breaks the rock into pieces: height does not rise evenly up a slope", () => {
     const steps: number[] = [];
     for (let x = 1; x < 4; x += 0.02) steps.push(Math.abs(dioramaRockSculptAt(x + 0.02, 1.5).rise - dioramaRockSculptAt(x, 1.5).rise));
     const sorted = [...steps].sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
-    expect(Math.max(...steps)).toBeGreaterThan(median * 4);
+    expect(Math.max(...steps)).toBeGreaterThan(median * 3);
   });
 
   it("bakes maps that stay inside 0..1", () => {
