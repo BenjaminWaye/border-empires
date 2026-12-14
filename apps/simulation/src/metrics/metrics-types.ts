@@ -122,7 +122,9 @@ export const AI_TICK_THROTTLE_REASONS = [
   "plan_timeout",
   "season_ended",
   "season_pending",
-  "checkpoint_in_flight"
+  "checkpoint_in_flight",
+  // An AI turn ended (ai-turn-schedule.ts): it sleeps until its next manpower refill. Counted once per turn, not per skipped tick.
+  "turn_ended"
 ] as const;
 export type AiTickThrottleReason = (typeof AI_TICK_THROTTLE_REASONS)[number];
 

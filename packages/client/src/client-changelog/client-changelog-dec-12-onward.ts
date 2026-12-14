@@ -1,0 +1,23 @@
+import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { SIEGE_INSTALLATIONS_ENTRY } from "./client-changelog-siege-installations.js";
+import { SIEGE_DETAIL_REVIEW_ENTRY } from "./client-changelog-siege-detail-review.js";
+import { OPEN_ARTILLERY_ENTRY } from "./client-changelog-open-artillery.js";
+import { COURT_WAGER_FIELD_ENTRY } from "./client-changelog-court-wager-field.js";
+import { QUEUED_EXPANSION_POPUP_REMOVED_ENTRY } from "./client-changelog-queued-expansion-popup.js";
+import { CHRONICLE_DEFEAT_MANPOWER_ENTRY } from "./client-changelog-chronicle-defeat-manpower.js";
+import { DOCK_CARRIER_LOOK_ENTRY } from "./client-changelog-dock-carrier-look.js";
+import { REGISTRY_CENSUS_PREREQ_ENTRY } from "./client-changelog-registry-census-prereq.js";
+import { AI_TURNS_ENTRY } from "./client-changelog-ai-turns.js";
+
+// The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
+export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
+  SIEGE_INSTALLATIONS_ENTRY,
+  SIEGE_DETAIL_REVIEW_ENTRY,
+  OPEN_ARTILLERY_ENTRY,
+  COURT_WAGER_FIELD_ENTRY,
+  QUEUED_EXPANSION_POPUP_REMOVED_ENTRY,
+  CHRONICLE_DEFEAT_MANPOWER_ENTRY,
+  DOCK_CARRIER_LOOK_ENTRY,
+  REGISTRY_CENSUS_PREREQ_ENTRY,
+  AI_TURNS_ENTRY,
+];
