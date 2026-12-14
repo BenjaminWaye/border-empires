@@ -12,7 +12,7 @@ const overlays = () => ({
   umbriteWeaponsFactoryOverlay: { addInstance: vi.fn() },
   tradeNexusOverlay: { addInstance: vi.fn() },
   ambaricTransformerOverlay: { addInstance: vi.fn() },
-  observatoryCooldownBadgeOverlay: { addInstance: vi.fn(), addSiphonModeInstance: vi.fn(), siphonDrain: { addDrainedTile: vi.fn(), addSiphonTower: vi.fn() } }
+  observatoryCooldownBadgeOverlay: { addInstance: vi.fn(), addSiphonModeInstance: vi.fn(), siphonDrain: { addDrainedTile: vi.fn() } }
 });
 
 describe.each(["under_construction", "removing", "active", "inactive"] as const)("%s building routing", (status) => {
@@ -50,17 +50,11 @@ describe("Siphon drain routing", () => {
   it("sends a drained tile to the 3D drain layer with its caster tower", () => {
     const target = overlays();
     addBuildingInstancesForTile(drained, site, target, state, 0, undefined);
-    expect(target.observatoryCooldownBadgeOverlay.siphonDrain.addDrainedTile).toHaveBeenCalledWith(0, 0, 0, 0, 0, "5,6");
+    expect(target.observatoryCooldownBadgeOverlay.siphonDrain.addDrainedTile).toHaveBeenCalledWith(0, 0, 0, 0, "5,6");
   });
   it("leaves remembered (fogged) tiles alone", () => {
     const target = overlays();
     addBuildingInstancesForTile(drained, site, target, state, 0, undefined, true);
     expect(target.observatoryCooldownBadgeOverlay.siphonDrain.addDrainedTile).not.toHaveBeenCalled();
-  });
-  it("records a siphon-mode tower so the tether ends on its spire", () => {
-    const target = overlays();
-    const tower: Tile = { x: 5, y: 6, terrain: "LAND", observatory: { status: "active", ownerId: "caster", siphon: { targetX: 0, targetY: 0, tileKeys: ["0,0"], startedAt: 0 } } };
-    addBuildingInstancesForTile(tower, { ...site, wx: 5, wy: 6 }, target, state, 0, undefined);
-    expect(target.observatoryCooldownBadgeOverlay.siphonDrain.addSiphonTower).toHaveBeenCalledWith("5,6", 0, 0, 0);
   });
 });

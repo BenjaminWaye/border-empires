@@ -28,11 +28,16 @@ const recorder = () => {
 describe("2D Siphon overlay", () => {
   // Player report 2026-12-14: the drained tile's red X read as "broken" and
   // showed through the 3D view. A Siphon redirects output, so it's a whirl now.
-  it("draws a drained tile as a whirl, not an X, only while the sabotage is live", () => {
+  it("draws a drained tile as electricity, not an X, only while the sabotage is live", () => {
     const live = recorder();
     drawSiphonOverlay2D(live.ctx, { x: 0, y: 0, sabotage: { ownerId: "p1", endsAt: 2_000, outputMultiplier: 0 } }, 0, 0, 20, 1_000);
-    expect(live.calls).toContain("arc");
+    const sparkStrokes = live.calls.filter((call) => call === "stroke").length;
     expect(live.calls).not.toContain("moveTo 3,3"); // the old X's first diagonal
+    expect(live.ctx.lineWidth).toBe(1);
+    const tethered = recorder();
+    drawSiphonOverlay2D(tethered.ctx, { x: 0, y: 0, sabotage: { ownerId: "p1", endsAt: 2_000, outputMultiplier: 0, observatoryTileKey: "4,0" } }, 0, 0, 20, 1_000);
+    // The current to the tower at (4,0) adds strokes beyond the tile's own sparks.
+    expect(tethered.calls.filter((call) => call === "stroke").length).toBeGreaterThan(sparkStrokes);
     const expired = recorder();
     drawSiphonOverlay2D(expired.ctx, { x: 0, y: 0, sabotage: { ownerId: "p1", endsAt: 500, outputMultiplier: 0 } }, 0, 0, 20, 1_000);
     expect(expired.calls).toEqual([]);
@@ -42,8 +47,7 @@ describe("2D Siphon overlay", () => {
     const { ctx, calls } = recorder();
     drawSiphonOverlay2D(ctx, { x: 5, y: 5, observatory: { ownerId: "p1", status: "active", siphon: { targetX: 1, targetY: 1, tileKeys: ["1,1"], startedAt: 0 } } }, 0, 0, 20, 1_000);
     expect(calls).toContain("arc");
-    expect(calls).toContain("tether"); // one tether from the drained area to the tower
-    expect(calls.filter((call) => call === "stroke")).toHaveLength(3);
+    expect(calls.filter((call) => call === "stroke")).toHaveLength(2);
     expect(ctx.lineWidth).toBe(1);
     const idle = recorder();
     drawSiphonOverlay2D(idle.ctx, { x: 0, y: 0, observatory: { ownerId: "p1", status: "active" } }, 0, 0, 20, 1_000);

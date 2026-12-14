@@ -13,7 +13,7 @@ import {
   Vector3
 } from "three";
 import { TOWER } from "../client-map-3d-ambaric-transformer-body.js";
-import { createSiphonDrainOverlay, type SiphonDrainOverlay } from "../client-map-3d-siphon-drain/client-map-3d-siphon-drain.js";
+import { createSiphonDrainOverlay, type SiphonDrainGround, type SiphonDrainOverlay } from "../client-map-3d-siphon-drain/client-map-3d-siphon-drain.js";
 
 // Floats a small crystal-blue badge with an hourglass (⧗) above an owned
 // observatory whose crystal-casting is still on cooldown
@@ -30,8 +30,8 @@ import { createSiphonDrainOverlay, type SiphonDrainOverlay } from "../client-map
 // is draining them as well as the caster. Same float/bob/tilt as the
 // cooldown badge, own InstancedMesh + texture; the 2D renderer's twin is
 // client-siphon-overlay-2d.ts. It also owns the drained land's half of the
-// Siphon visual (client-map-3d-siphon-drain/: ground whirl + tether to this
-// tower), so the whole Siphon look shares one clear/commit/tick lifecycle.
+// Siphon visual (client-map-3d-siphon-drain/: electricity running along the
+// ground from each drained tile to this tower), so the whole Siphon look shares one clear/commit/tick lifecycle.
 
 const BADGE_SIZE = 0.36;
 const CANVAS_SIZE = 192;
@@ -127,7 +127,7 @@ export type ObservatoryCooldownBadgeOverlay = {
   readonly addInstance: (centerX: number, centerZ: number, surfaceY: number) => void;
   /** Siphon-mode lock badge (any owner's tower with `observatory.siphon`). */
   readonly addSiphonModeInstance: (centerX: number, centerZ: number, surfaceY: number) => void;
-  readonly siphonDrain: Pick<SiphonDrainOverlay, "addDrainedTile" | "addSiphonTower">;
+  readonly siphonDrain: Pick<SiphonDrainOverlay, "addDrainedTile">;
   readonly commit: () => void;
   readonly tick: (nowMs: number) => void;
   readonly dispose: () => void;
@@ -239,7 +239,8 @@ const createBadgeLayer = (group: Group, name: string, canvas: HTMLCanvasElement 
 
 export const createObservatoryCooldownBadgeOverlay = (
   scene: Scene,
-  maxTiles: number
+  maxTiles: number,
+  ground: SiphonDrainGround = { cornerYAt: () => 0 }
 ): ObservatoryCooldownBadgeOverlay => {
   const group = new Group();
   group.name = "observatory-cooldown-badge-overlay";
@@ -247,7 +248,7 @@ export const createObservatoryCooldownBadgeOverlay = (
 
   const cooldown = createBadgeLayer(group, "observatory-cooldown-badge", drawBadgeCanvas(), maxTiles);
   const siphonMode = createBadgeLayer(group, "observatory-siphon-mode-badge", drawSiphonBadgeCanvas(), maxTiles);
-  const siphonDrain = createSiphonDrainOverlay(group, maxTiles);
+  const siphonDrain = createSiphonDrainOverlay(group, ground);
   const layers = [cooldown, siphonMode];
 
   const tick = (nowMs: number): void => {

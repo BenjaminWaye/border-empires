@@ -53,7 +53,7 @@ export const addBuildingInstancesForTile = (
   const handled = overlays.district?.addTile(tile, site, rebuildStartAt);
   if (!remembered && tileIsSiphonDrained(tile, Date.now())) {
     const tower = siphonDrainTowerTile(tile);
-    overlays.observatoryCooldownBadgeOverlay.siphonDrain.addDrainedTile(x, z, surfaceY - (site.farmLift ?? 0), wx, wy, tower && `${tower.x},${tower.y}`);
+    overlays.observatoryCooldownBadgeOverlay.siphonDrain.addDrainedTile(x, z, wx, wy, tower && `${tower.x},${tower.y}`);
   }
   const structure = tile.economicStructure;
   if (structure && !handled?.economic) {
@@ -76,7 +76,6 @@ export const addBuildingInstancesForTile = (
       shadow();
     }
     if (remembered) return;
-    if (tile.observatory.siphon) overlays.observatoryCooldownBadgeOverlay.siphonDrain.addSiphonTower(`${wx},${wy}`, x, z, surfaceY);
     const cooldownActive = tile.ownerId === state.me && tile.observatory.status === "active" && (tile.observatory.cooldownUntil ?? 0) > Date.now();
     if (cooldownActive) overlays.observatoryCooldownBadgeOverlay.addInstance(x, z, surfaceY);
     else if (tile.observatory.siphon) overlays.observatoryCooldownBadgeOverlay.addSiphonModeInstance(x, z, surfaceY);

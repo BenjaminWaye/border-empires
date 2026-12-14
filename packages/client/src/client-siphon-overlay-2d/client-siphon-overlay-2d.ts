@@ -1,68 +1,82 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import { toroidDelta } from "../client-map-3d-pointer-pick.js";
-import { tileIsSiphonDrained } from "../client-siphon-drain/client-siphon-drain.js";
+import { siphonDrainTowerTile, tileIsSiphonDrained } from "../client-siphon-drain/client-siphon-drain.js";
+import {
+  CURRENT_TOWER_INSET_TILES,
+  SPARKS_PER_TILE,
+  currentJag,
+  currentPointCount,
+  currentPulse,
+  flickerPattern,
+  hash01,
+  sparkPoints
+} from "../client-siphon-drain/client-siphon-drain-bolts.js";
 
 // 2D canvas Siphon overlays (docs/game-mechanics.md "Siphon"), drawn per visible tile
 // by client-runtime-loop.ts's two tile passes (2D renderer only; the true-3D
 // twins are client-map-3d-siphon-drain/ and the 3D siphon-mode badge):
-//   - a drained tile (`tile.sabotage`, still live) gets a slowly turning
-//     whirl: a crimson rim with teal arms curling inward. A Siphon redirects
-//     output, it doesn't break the site, so this is no longer a red X;
+//   - a drained tile (`tile.sabotage`, still live) crackles with sparks, and a
+//     current runs from it to the caster's Aether Tower, bright packets flowing
+//     towards the tower. A Siphon redirects output, it doesn't break the site,
+//     so this is no longer a red X. Bolt shapes are shared with 3D
+//     (client-siphon-drain-bolts.ts);
 //   - a tower locked into siphon mode (`tile.observatory.siphon`) gets a
-//     crimson ring with a teal inward spiral, plus one tether from the
-//     drained area's centre (the cast target) to the tower, its dashes
-//     flowing towards the tower. The tether is drawn from the tower's tile,
-//     so it shows while the tower is on screen.
+//     crimson ring with a teal inward spiral.
 // Shown for every owner's tower, so a victim can see what is draining them.
-const drawDrainWhirl2D = (ctx: CanvasRenderingContext2D, px: number, py: number, size: number, nowMs: number): void => {
-  const cx = px + size / 2;
-  const cy = py + size / 2;
-  const radius = Math.max(3, size / 2 - 2);
-  ctx.strokeStyle = "rgba(224, 54, 79, 0.8)";
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.stroke();
-  const spin = -((nowMs % 6_000) / 6_000) * Math.PI * 2;
-  ctx.strokeStyle = "rgba(70, 240, 210, 0.9)";
-  ctx.beginPath();
-  for (let arm = 0; arm < 3; arm += 1) {
-    for (let step = 0; step <= 10; step += 1) {
-      const t = step / 10;
-      const angle = spin + (arm / 3) * Math.PI * 2 + t * Math.PI * 1.4;
-      const r = radius * (0.95 - t * 0.55);
-      if (step === 0) ctx.moveTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
-      else ctx.lineTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+const HALO = "rgba(6, 158, 199, ";
+const CORE = "rgba(220, 255, 255, ";
+
+const strokeBolt = (ctx: CanvasRenderingContext2D, points: ReadonlyArray<{ x: number; y: number; glow: number }>, size: number): void => {
+  for (let layer = 0; layer < 2; layer += 1) {
+    ctx.lineWidth = layer === 0 ? Math.max(2, size * 0.14) : Math.max(1, size * 0.04);
+    for (let i = 1; i < points.length; i += 1) {
+      const a = points[i - 1]!;
+      const b = points[i]!;
+      ctx.strokeStyle = layer === 0 ? `${HALO}${(0.55 * b.glow).toFixed(3)})` : `${CORE}${(0.6 + 0.4 * b.glow).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
     }
   }
-  ctx.stroke();
 };
 
-const drawSiphonTether2D = (
+const drawDrainSparks2D = (ctx: CanvasRenderingContext2D, tile: Pick<Tile, "x" | "y">, px: number, py: number, size: number, nowMs: number): void => {
+  const salt = Math.floor(hash01(tile.x, tile.y) * 1000);
+  for (let bolt = 0; bolt < SPARKS_PER_TILE; bolt += 1) {
+    if (hash01(Math.floor(nowMs / 90), salt + bolt * 17) < 0.3) continue;
+    const points = sparkPoints(salt, bolt, nowMs).map((p) => ({ x: px + (p.x + 0.5) * size, y: py + (p.z + 0.5) * size, glow: 1 }));
+    strokeBolt(ctx, points, size);
+  }
+};
+
+const drawDrainCurrent2D = (
   ctx: CanvasRenderingContext2D,
-  tower: Pick<Tile, "x" | "y">,
-  target: { targetX: number; targetY: number },
+  tile: Pick<Tile, "x" | "y">,
+  tower: { x: number; y: number },
   px: number,
   py: number,
   size: number,
   nowMs: number
 ): void => {
-  const toX = px + size / 2;
-  const toY = py + size / 2;
-  const fromX = toX + toroidDelta(tower.x, target.targetX, WORLD_WIDTH) * size;
-  const fromY = toY + toroidDelta(tower.y, target.targetY, WORLD_HEIGHT) * size;
-  if (fromX === toX && fromY === toY) return;
-  const lift = Math.min(size * 3, Math.hypot(toX - fromX, toY - fromY) * 0.25);
-  ctx.save();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "rgba(70, 240, 210, 0.75)";
-  ctx.setLineDash([size * 0.3, size * 0.2]);
-  ctx.lineDashOffset = -((nowMs % 1_000) / 1_000) * size * 0.5; // dashes flow towards the tower
-  ctx.beginPath();
-  ctx.moveTo(fromX, fromY);
-  ctx.quadraticCurveTo((fromX + toX) / 2, Math.min(fromY, toY) - lift, toX, toY);
-  ctx.stroke();
-  ctx.restore();
+  const dx = toroidDelta(tile.x, tower.x, WORLD_WIDTH);
+  const dy = toroidDelta(tile.y, tower.y, WORLD_HEIGHT);
+  const length = Math.hypot(dx, dy);
+  const runLength = length - CURRENT_TOWER_INSET_TILES;
+  if (runLength <= 0) return;
+  const salt = Math.floor(hash01(tile.x, tile.y) * 1000);
+  const pattern = flickerPattern(nowMs, salt);
+  const count = currentPointCount(runLength);
+  const points: Array<{ x: number; y: number; glow: number }> = [];
+  for (let i = 0; i < count; i += 1) {
+    const along = (i / (count - 1)) * runLength;
+    const jag = currentJag(i, count, salt, pattern);
+    const tx = (along / length) * dx - (dy / length) * jag;
+    const ty = (along / length) * dy + (dx / length) * jag;
+    points.push({ x: px + (0.5 + tx) * size, y: py + (0.5 + ty) * size, glow: currentPulse(along, nowMs) });
+  }
+  strokeBolt(ctx, points, size);
 };
 
 export const drawSiphonOverlay2D = (
@@ -73,9 +87,14 @@ export const drawSiphonOverlay2D = (
   size: number,
   nowMs: number
 ): void => {
-  if (tileIsSiphonDrained(tile, nowMs)) drawDrainWhirl2D(ctx, px, py, size, nowMs);
+  if (tileIsSiphonDrained(tile, nowMs)) {
+    const previousLineWidth = ctx.lineWidth;
+    const tower = siphonDrainTowerTile(tile);
+    if (tower) drawDrainCurrent2D(ctx, tile, tower, px, py, size, nowMs);
+    drawDrainSparks2D(ctx, tile, px, py, size, nowMs);
+    ctx.lineWidth = previousLineWidth;
+  }
   if (!tile.observatory?.siphon) return;
-  drawSiphonTether2D(ctx, tile, tile.observatory.siphon, px, py, size, nowMs);
   const cx = px + size / 2;
   const cy = py + size / 2;
   const radius = Math.max(3, size / 2 - 2);

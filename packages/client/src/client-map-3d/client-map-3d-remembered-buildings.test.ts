@@ -21,7 +21,7 @@ const layers = () => {
       umbriteWeaponsFactoryOverlay: { addInstance: vi.fn() },
       tradeNexusOverlay: { addInstance: vi.fn() },
       ambaricTransformerOverlay: { addInstance: vi.fn() },
-      observatoryCooldownBadgeOverlay: { addInstance: vi.fn(), addSiphonModeInstance: vi.fn(), siphonDrain: { addDrainedTile: vi.fn(), addSiphonTower: vi.fn() } }
+      observatoryCooldownBadgeOverlay: { addInstance: vi.fn(), addSiphonModeInstance: vi.fn(), siphonDrain: { addDrainedTile: vi.fn() } }
     },
     fortifications: {
       contactShadowOverlay,
