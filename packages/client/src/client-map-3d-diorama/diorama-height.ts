@@ -60,6 +60,8 @@ export type DioramaSurface = {
   readonly forest: number;
   /** 0..1 where gravel settled at the foot of the rock and in its gullies. */
   readonly scree: number;
+  /** Height of the foothill the ground adds here; the rock stands under it. */
+  readonly foothill: number;
 };
 
 const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
@@ -84,9 +86,16 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
   const massifSample = dioramaMassifAt(x, z);
   height += massifSample.rise * shore * DIORAMA_ROCK_PEDESTAL;
   const massif = massifSample.rock;
+  // The land swells into foothills well before the rock, and scree banks up
+  // against the cliffs, so the massif grows out of the plain. The rock mesh
+  // does not ride on this: its foot is buried in it, unevenly.
+  const swell = sampleField(mountainField, wx, wz, 2);
+  const spurs = fbm(x * 0.55, z * 0.55, 3, 47);
+  const foothill = shore * (smoothstep(0.26, 0.66, swell) * 0.22 + smoothstep(0.22, 0.75, swell) * (0.18 + 0.75 * spurs * spurs));
+  height += foothill;
   // A scree apron spreads onto the plain past the foot of the rock.
-  const apron = smoothstep(0.03, 0.45, sampleField(mountainField, wx, wz)) * 0.42;
-  return { height, sand, mountain: Math.max(massif, apron), forest, scree: massifSample.scree };
+  const apron = smoothstep(0.16, 0.6, sampleField(mountainField, wx, wz)) * 0.42;
+  return { height, sand, mountain: Math.max(massif, apron), forest, scree: massifSample.scree, foothill };
 };
 
 /** Height the ground is levelled to under a building. */

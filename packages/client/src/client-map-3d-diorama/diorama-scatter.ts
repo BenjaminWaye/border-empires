@@ -129,7 +129,7 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
           const ravine = dioramaRavineAt(x, z);
           // Tight clumps inside each fall zone, with bare gravel between them.
           const group = ravine * smoothstep01((valueNoise(x * 2.1, z * 2.1, 77) - 0.42) / 0.3);
-          if (roll < 0.008 + group * 1.3) {
+          if (roll < 0.006 + group * 0.75) {
             // Mostly small stones; a block or two in the middle of a group.
             const big = hash(gx, gz, 5);
             boulders.push({ x, y: surface.height, z, scale: 0.045 + big * big * (0.05 + 0.26 * group), yaw, tint: hash(gx, gz, 8) });

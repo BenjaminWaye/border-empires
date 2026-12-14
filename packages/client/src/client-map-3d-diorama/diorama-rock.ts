@@ -8,7 +8,7 @@ import {
 } from "three";
 import { DIORAMA_GLSL_CLOUDS, type DioramaCloudUniforms } from "./diorama-clouds.js";
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
-import { dioramaHeightAt, DIORAMA_ROCK_PEDESTAL } from "./diorama-height.js";
+import { dioramaSurfaceAt, DIORAMA_ROCK_PEDESTAL } from "./diorama-height.js";
 import { dioramaMassifAt } from "./diorama-massif.js";
 import { loadDioramaScan } from "./diorama-scans.js";
 import { dioramaRockBake, dioramaRockSculptAt, ROCK_MAX_X, ROCK_MAX_Z, ROCK_MIN_X, ROCK_MIN_Z } from "./diorama-rock-sculpt.js";
@@ -38,7 +38,9 @@ const createGeometry = (): BufferGeometry => {
     if (existing >= 0) return existing;
     const x = xAt(i);
     const z = zAt(j);
-    const ground = dioramaHeightAt(x, z);
+    // The rock stands on the plain; the foothill banks up over its foot.
+    const surface = dioramaSurfaceAt(x, z);
+    const ground = surface.height - surface.foothill;
     const y = isInside(i, j) ? ground - dioramaMassifAt(x, z).rise * DIORAMA_ROCK_PEDESTAL + dioramaRockSculptAt(x, z).rise : ground - 0.3;
     const created = positions.length / 3;
     positions.push(x, y, z);

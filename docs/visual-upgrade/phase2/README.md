@@ -96,6 +96,12 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   warm lit faces, dust at the rock foot, gravel softened and feathered
   into the grass. NOTE: these textures ship with the client build if this
   branch is ever merged; decide then whether to keep them in `public/`.
+- Owner: "make it rise more naturally out of the ground". The ground now
+  swells into foothills around the massif (`foothill` on the surface) and
+  the rock mesh stands on the plain underneath, so scree and grass bank up
+  over its foot unevenly. The gravel apron is narrower; grass climbs to
+  the cliffs. Known: the owned corner tile nearest the rock rides the
+  swell, so its outline bends slightly there.
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 
