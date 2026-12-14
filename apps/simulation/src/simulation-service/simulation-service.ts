@@ -40,6 +40,8 @@ import {
 import { createSnapshotBuilder } from "../snapshot-builder/snapshot-builder.js";
 import { createAiCommandProducer } from "../ai/ai-command-producer.js";
 import { createWorkerAiCommandProducer } from "../ai/ai-command-producer-worker.js";
+import { createAiTurnHooks, withAiTurns } from "../ai/ai-turn-producer-options.js";
+import { createSlowAiTickLogger } from "./ai-slow-tick-log.js";
 import { createAiProducerRuntime, createVictoryStandingsLookup } from "../ai/ai-victory-standings.js";
 import { recoverCommandHistory } from "../command-recovery/command-recovery.js";
 import { createSystemCommandProducer } from "../ai/system-command-producer.js";
@@ -1267,7 +1269,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
         });
       }
       aiCommandProducer = useAiWorker
-        ? createWorkerAiCommandProducer({
+        ? createWorkerAiCommandProducer(withAiTurns({
             runtime: createAiProducerRuntime(runtime, trackSyncMainThreadTaskWithMetrics, createVictoryStandingsLookup(() => ({
               objectives: currentSummary?.seasonVictory ?? [],
               selfProgress: currentSummaryPlayerSelfProgress.values
@@ -1305,24 +1307,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
             onIntervalChange: (intervalMs) => {
               simulationMetrics.setSimAiCurrentTickIntervalMs(intervalMs);
             },
-            onSlowTick: (sample) => {
-              // Rare-event diagnostic: a single ai tick that crossed the
-              // 1s threshold. Per-phase histograms aren't enough — the
-              // sample is what each outlier tick was actually doing.
-              emitLog("warn", "simulation ai tick slow", {
-                phase: "ai_tick_slow",
-                durationMs: sample.durationMs,
-                planRequestCount: sample.planRequestCount,
-                submitCount: sample.submitCount,
-                preplanWaitMs: sample.preplanWaitMs,
-                queueDepthAiAtStart: sample.queueDepthAiAtStart,
-                pendingPlayerSyncAtStart: sample.pendingPlayerSyncAtStart,
-                pendingTileDeltasAtStart: sample.pendingTileDeltasAtStart,
-                iterationOrderLength: sample.iterationOrderLength,
-                lastPlayerId: sample.lastPlayerId,
-                lastCommandType: sample.lastCommandType
-              });
-            },
+            onSlowTick: createSlowAiTickLogger(emitLog),
             onNoCommand: (diagnostic) => {
               if (diagnostic.noCommandReason) {
                 simulationMetrics.observeSimAiNoop(diagnostic.noCommandReason, diagnostic.playerId);
@@ -1342,7 +1327,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
               else if (reason === "expand_disabled") simulationMetrics.incrementSimAiExpandDisabled();
               else if (reason === "build_disabled") simulationMetrics.incrementSimAiBuildDisabled();
             }
-          })
+          }, createAiTurnHooks(simulationMetrics, emitLog)))
         : createAiCommandProducer({
             runtime,
             aiPlayerIds,
