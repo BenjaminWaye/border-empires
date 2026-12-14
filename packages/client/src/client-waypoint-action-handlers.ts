@@ -125,7 +125,7 @@ const setWaypointForSelected = (
   pushFeed(`${feedPrefix ?? ""}Waypoint set at (${selected.x}, ${selected.y}) — ${summary}.${queueLabel}`, "info", "info");
   hideTileActionMenu();
   processActionQueue();
-  // The feed line above is admin-only; behind earlier expansions the player also gets the on-screen notice.
+  // The feed line above is admin-only; behind earlier expansions the tile also gets a "Queued #N" map marker.
   announceQueuedBehindEarlierWaypoints(state, selected.x, selected.y);
   renderHud();
   return true;

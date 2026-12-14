@@ -455,7 +455,7 @@
       "name": "Population Registry Dossier",
       "description": "Reserves an offworld Registry Engine Core for the Census Directorate project.",
       "prereqIds": [
-        "global-trade-networks"
+        "census-records"
       ],
       "cost": {
         "gold": 10

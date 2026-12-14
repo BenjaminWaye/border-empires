@@ -49,9 +49,17 @@ to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
    contradict it. Fealty Sworn, Fastest Expansion, Economy Boom, Manpower
    Surge, Military Buildup and Standing have no place in the data the API
    assembles.
-3. **"Also today".** The update's stories with no place on the map (an
+3. **More fronts on a short day.** When the update names fewer than four
+   places (12 December named one spot twice and the clip showed one front for
+   14 seconds), the busiest other fronts filmed that day fill it up: first
+   where a town, building or resource changed hands, then by how much the
+   frame changed, each with at least 18 frames (3 hours at the default
+   10-minute interval), never past `--max-battles` places in all. Each is a
+   timelapse captioned "Elsewhere in the Sector · x, y"; when no place of the
+   update has a front, the best of them opens the clip instead.
+4. **"Also today".** The update's stories with no place on the map (an
    alliance, a war with no shared front), the first two, on one card.
-4. **Closing card.** The Sector's top 5, the game's name and "Free on
+5. **Closing card.** The Sector's top 5, the game's name and "Free on
    iPhone and Android · App Store · Google Play".
 
 How the places are filmed:
@@ -69,7 +77,10 @@ How the places are filmed:
   starting at most three new ones a tick; a place that drops out of the top
   eight stops being filmed, so the morning's fighting can't hold every slot.
   A place within 6 tiles of a front is that front and keeps its first centre,
-  so its timelapse doesn't jump and the place stays in frame. These frames (about 0.5 GB a day) are deleted
+  so its timelapse doesn't jump and the place stays in frame. Near the top or
+  bottom of the map that centre is moved away from the pole (up to where the
+  place is 8 tiles inside the frame), so the polar mountains, which fill rows
+  0-10 and 309-319 and meet across the wrap, stay out of the picture. These frames (about 0.5 GB a day) are deleted
   after 7 days (`--keep-front-days`); the clips and wide frames stay.
 - **Closing the day.** On its first tick after 07:00 (after that tick's own
   frames, so a close that keeps failing can't cost the new day its footage)
@@ -132,9 +143,10 @@ Output per story day (`day-folder.mjs` has the layout): `wide/` frames and
 `wide.jsonl`, `fronts/<place>/`, then `story.json` and `story-shots/` when the
 day closes, then `clip.mp4` and `caption.txt` after the build.
 
-Useful options: `--interval-min` (frame spacing), `--wide-x/--wide-y/--wide-zoom`
+Useful options: `--interval-min` (frame spacing), `--wide-x/--wide-y/--wide-zoom` (a centre given this way is used as given, not moved off the poles)
 (timelapse framing; by default it centres on the top battle in the feed when
-the day's first frame is taken at 07:00, and stays there all day),
+the day's first frame is taken at 07:00, moved off the polar mountains as
+far as keeps that battle 12 tiles inside the frame, and stays there all day),
 `--front-zoom`, `--max-fronts`, `--max-story-shots`, `--once` (one tick, for
 testing). `--help` lists the rest.
 

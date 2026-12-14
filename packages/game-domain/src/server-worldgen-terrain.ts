@@ -1,4 +1,4 @@
-import { frontierClaimDurationMsAt as sharedFrontierClaimDurationMsAt, isSeaTerrain, type ResourceType, type Terrain, type TileKey } from "@border-empires/shared";
+import { frontierClaimDurationMsAt as sharedFrontierClaimDurationMsAt, isPolarSnowfieldRow, isSeaTerrain, type ResourceType, type Terrain, type TileKey } from "@border-empires/shared";
 
 import type { ClusterDefinition } from "./server-shared-types.js";
 import type {
@@ -193,8 +193,9 @@ export const createServerWorldgenTerrain = (deps: ServerWorldgenTerrainDeps): Se
     return isNearMountain(x, y, radius);
   };
 
+  // No deposits on the polar snowfield (v14+), as on the mountain band it replaced.
   const clusterRuleMatch = (x: number, y: number, resource: ResourceType): boolean => {
-    if (terrainAt(x, y) !== "LAND") return false;
+    if (terrainAt(x, y) !== "LAND" || isPolarSnowfieldRow(y, WORLD_HEIGHT)) return false;
     const biome = landBiomeAt(x, y);
     const shade = grassShadeAt(x, y);
     if (resource === "FISH") return biome === "COASTAL_SAND";
@@ -206,7 +207,7 @@ export const createServerWorldgenTerrain = (deps: ServerWorldgenTerrainDeps): Se
   };
 
   const clusterRuleMatchRelaxed = (x: number, y: number, resource: ResourceType): boolean => {
-    if (terrainAt(x, y) !== "LAND") return false;
+    if (terrainAt(x, y) !== "LAND" || isPolarSnowfieldRow(y, WORLD_HEIGHT)) return false;
     const biome = landBiomeAt(x, y);
     const shade = grassShadeAt(x, y);
     if (resource === "FISH") return biome === "COASTAL_SAND";

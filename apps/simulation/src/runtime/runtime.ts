@@ -1210,6 +1210,7 @@ export class SimulationRuntime {
   private musterTickContext(): MusterTickContext {
     return buildMusterTickContext({
       state: this.state,
+      fog: this.fog,
       activeSiegeBatteriesByOwner: this.ownerIndexes.activeSiegeBatteriesByOwner,
       activeRelayBeaconsByOwner: this.ownerIndexes.activeRelayBeaconsByOwner,
       neuralWorksTilesByOwner: this.ownerIndexes.neuralWorksTilesByOwner,
@@ -2995,7 +2996,6 @@ export class SimulationRuntime {
   }
 
   private respawnPlayerOnUnownedLand(playerId: string, commandId: string): boolean { return respawnPlayerOnUnownedLandImpl(this.respawnContext(), playerId, commandId); }
-
 
   private applySettledCapturePlunder(input: {
     attacker: DomainPlayer;

@@ -8,7 +8,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { locatedEvents, pushInZooms, shotId } from "./clip-plan.mjs";
+import { locatedEvents, offPoles, pushInZooms, shotId } from "./clip-plan.mjs";
 import { readFronts, readStory } from "./day-folder.mjs";
 import { frontFor, planFronts, shiftDate, storyBeats, storyTitle } from "./story-plan.mjs";
 
@@ -23,15 +23,20 @@ export const shootFronts = async (camera, options, dayDir, events, log) => {
   const planned = planFronts(events, readFronts(dayDir), { perTick: options.frontsPerTick, maxFronts: options.maxFronts });
   for (const front of planned) {
     const dir = join(dayDir, "fronts", front.id);
-    if (!existsSync(join(dir, "front.json"))) {
+    // The camera centre is fixed when the front is first filmed (off the polar mountains, the
+    // place within the front's 6 tiles still in shot), so its timelapse never jumps. A front
+    // saved before cameras were recorded keeps filming at its own centre, as it always did.
+    const started = existsSync(join(dir, "front.json"));
+    const camAt = front.camera ?? (started ? { x: front.x, y: front.y } : offPoles(front, { zoom: options.frontZoom, viewHeight: options.viewport?.height, keep: 8 }));
+    if (!started) {
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, "front.json"), JSON.stringify({ ...front, firstAt: now }));
-      log(`new front at ${front.x},${front.y}`);
+      writeFileSync(join(dir, "front.json"), JSON.stringify({ ...front, camera: camAt, firstAt: now }));
+      log(`new front at ${front.x},${front.y}${camAt.y === front.y ? "" : ` (camera at ${camAt.x},${camAt.y}, off the pole)`}`);
     }
     const file = join(dir, `${timeStamp(now)}.jpg`);
-    await camera.shoot({ x: front.x, y: front.y, zoom: options.frontZoom, file });
+    await camera.shoot({ x: camAt.x, y: camAt.y, zoom: options.frontZoom, file });
     // Which towns, buildings and resources are in frame, and whose: the builder plays a front where none changed hands or went up at double speed.
-    const valuables = await camera.valuables?.({ x: front.x, y: front.y, ...FRONT_FRAME_TILES });
+    const valuables = await camera.valuables?.({ x: camAt.x, y: camAt.y, ...FRONT_FRAME_TILES });
     appendFileSync(join(dir, "frames.jsonl"), `${JSON.stringify({ file, at: now, reveal: camera.reveal, ...(Array.isArray(valuables) ? { valuables } : {}) })}\n`);
   }
 };
@@ -86,7 +91,8 @@ export const closeStoryDay = async (camera, options, dayDir, activity, log) => {
   const fronts = readFronts(dayDir);
   for (const beat of beats.filter((entry) => entry.film)) {
     const front = frontFor(beat.event, fronts);
-    const target = front ? { x: front.x, y: front.y } : { x: beat.event.x, y: beat.event.y };
+    // Into a front, the push-in ends where its frames are centred, so it cuts straight into its timelapse.
+    const target = front ? (front.camera ?? { x: front.x, y: front.y }) : { x: beat.event.x, y: beat.event.y };
     const zooms = pushInZooms({ from: options.pushFrom, to: front ? options.frontZoom : options.pushTo, steps: options.pushSteps });
     const shotDir = join(dayDir, "story-shots", `${String(beat.order).padStart(2, "0")}-${shotId(beat.event)}`);
     mkdirSync(shotDir, { recursive: true });

@@ -133,6 +133,7 @@ export function applyWinningTileCapture(context: RuntimeLockResolutionContext, l
         fromOwner: previousOwnerId,
         toOwner: resolvedTarget.ownerId,
         at: context.now(),
+        wasSettled: previousTarget?.ownershipState === "SETTLED",
         ...flipFeatures(previousTarget)
       });
     }

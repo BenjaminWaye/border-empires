@@ -3,7 +3,9 @@
 // (first-15 playtest round 1: no "accepted!" moment, builds and claims closed with no confirmation).
 // It replaces a top-of-screen toast: the owner asked for indicators on the map that fade, with an arrow
 // at the screen edge when the tile is off-screen (2026-11-28). Callers raise a marker only on a server
-// message, never when the order is sent. client-action-marker-layer.ts draws them.
+// message, never when the order is sent. The one exception is showQueuePlaceMarker: a tile's place in the
+// expansion queue is client-owned state, not a server confirmation (2026-12-13: it replaced a warn-tone
+// "Expansion queued" popup that read like an error). client-action-marker-layer.ts draws them.
 //
 // A marker respects the notice gate (client-notice-gate.ts): while a sheet or modal covers the map, or the
 // player is mid-tap, it waits, and its fade clock starts only once the map is clear. A deal agreed while
@@ -41,6 +43,19 @@ export const showActionMarker = (x: number, y: number, label: string, nowMs = Da
   if (same >= 0) markers.splice(same, 1);
   markers.push({ id: nextId++, x, y, label: label.trim(), queuedAt: nowMs, startedAt: undefined });
   while (markers.length > ACTION_MARKER_CAP) markers.shift();
+};
+
+const QUEUE_PLACE_PREFIX = "Queued #";
+
+/**
+ * Marks a tile with its place in the expansion queue ("Queued #2"). Only one such marker lives at a time,
+ * so rapid taps never push server confirmations ("+1 tile", "Trade agreed") out of the ACTION_MARKER_CAP pool.
+ */
+export const showQueuePlaceMarker = (x: number, y: number, place: number, nowMs = Date.now()): void => {
+  for (let i = markers.length - 1; i >= 0; i -= 1) {
+    if (markers[i]?.label.startsWith(QUEUE_PLACE_PREFIX)) markers.splice(i, 1);
+  }
+  showActionMarker(x, y, `${QUEUE_PLACE_PREFIX}${place}`, nowMs);
 };
 
 /**

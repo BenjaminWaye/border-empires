@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { battleCard, spanLabel } from "./caption-cards.mjs";
-import { locatedEvents, parseJsonLines, pushInZooms, rankShots, sampleFrames, timelapseTiming, wideCentreFor } from "./clip-plan.mjs";
+import { locatedEvents, offPoles, parseJsonLines, pushInZooms, rankShots, sampleFrames, timelapseTiming, wideCentreFor } from "./clip-plan.mjs";
 import { concatList, listSeconds, pushInArgs, pushInSeconds, pushInStepSeconds, segmentArgs } from "./ffmpeg-plan.mjs";
 import { assertProfileFree, chromeExecutable, loginArgs, profileOwner } from "./profile-login.mjs";
 import { defaultActivityUrl, parseArgs } from "./record.mjs";
@@ -145,4 +145,37 @@ test("profileOwner: only a live Chrome on this host holds the profile", () => {
   assert.equal(profileOwner("/p", lock("other-host-42")), undefined);
   assert.equal(profileOwner("/p", { readLink: () => { throw new Error("ENOENT"); } }), undefined);
   assert.throws(() => assertProfileFree("/p", lock("mac.lan-42")), /open in another Chrome \(pid 42\)/);
+});
+
+// 2026-12-12's wide view at y 297 and 2026-12-13's at y 22 filled a third of
+// every frame with the polar mountains (rows 0-10 and 309-319, wrapping).
+test("offPoles keeps a frame's view off the polar mountains, with the place still in shot", () => {
+  // Wide view, zoom 12 in a 960-pixel-tall view: 40 tiles half-height, ~44 up and ~32 down.
+  assert.deepEqual(offPoles({ x: 574, y: 297 }, { zoom: 12, keep: 12 }), { x: 574, y: 277 });
+  assert.deepEqual(offPoles({ x: 158, y: 22 }, { zoom: 12, keep: 12 }), { x: 158, y: 54 });
+  // Mid-map: untouched.
+  assert.deepEqual(offPoles({ x: 10, y: 160 }, { zoom: 12, keep: 12 }), { x: 10, y: 160 });
+  // A front at zoom 32 (15 tiles half-height): fully clear of the pole.
+  assert.deepEqual(offPoles({ x: 158, y: 22 }, { zoom: 32, keep: 8 }), { x: 158, y: 28 });
+  // Right by the pole the place must stay `keep` tiles inside the frame: shifted only that far.
+  assert.deepEqual(offPoles({ x: 0, y: 12 }, { zoom: 12, keep: 12 }), { x: 0, y: 44 });
+  // Zoomed out past the room between the poles: left alone.
+  assert.deepEqual(offPoles({ x: 0, y: 12 }, { zoom: 1 }), { x: 0, y: 12 });
+});
+
+test("the day's wide centre: a chosen battle by a pole is moved off it, --wide-x/--wide-y are used as given", async () => {
+  const { wideCentre } = await import("./record.mjs");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const base = { wideZoom: 12, viewport: { width: 540, height: 960 } };
+  const camera = { centre: async () => undefined };
+  const chosen = mkdtempSync(join(tmpdir(), "clips-wide-"));
+  assert.deepEqual(await wideCentre(chosen, base, [{ key: "b", x: 574, y: 297, significance: 1 }], camera), { x: 574, y: 277 });
+  // Saved for the rest of the day.
+  assert.deepEqual(await wideCentre(chosen, base, [{ key: "b", x: 10, y: 160, significance: 1 }], camera), { x: 574, y: 277 });
+  const pinned = mkdtempSync(join(tmpdir(), "clips-wide-"));
+  assert.deepEqual(await wideCentre(pinned, { ...base, wideX: 574, wideY: 300 }, [], camera), { x: 574, y: 300 });
+  rmSync(chosen, { recursive: true, force: true });
+  rmSync(pinned, { recursive: true, force: true });
 });

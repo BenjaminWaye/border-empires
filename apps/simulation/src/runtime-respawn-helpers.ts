@@ -79,10 +79,12 @@ const legacySpawnSearchInput = (
   playerId: string,
   blockedTileKeys: ReadonlySet<string>,
   rallyAnchor?: { x: number; y: number },
-  viableOnly = false
+  viableOnly = false,
+  existenceOnly = false
 ): LegacySpawnPlacementInput => ({
   playerId,
   ...(viableOnly ? { allowRivalReachRelaxation: false } : {}),
+  ...(existenceOnly ? { existenceOnly: true } : {}),
   tiles: ctx.tiles.values(),
   blockedTileKeys,
   coastalLandKeys: ctx.coastalLandKeys(),
@@ -104,10 +106,10 @@ const legacySpawnSearchInput = (
 // used, so this is also a side-effect-free probe (hasViableLandingSite).
 const findStarterSpawn = (
   ctx: RuntimeRespawnContext, playerId: string, blockedTileKeys: ReadonlySet<string>, rallyAnchor: { x: number; y: number } | undefined, viableOnly: boolean,
-  aiHouseBand?: AiHouseBandPreference
+  aiHouseBand?: AiHouseBandPreference, existenceOnly = false
 ): { fair: ReturnType<RuntimeRespawnContext["claimFairSpawnSite"]>; spawn: { x: number; y: number } | undefined } => {
   const fair = ctx.claimFairSpawnSite(isSpawnableTile(ctx, blockedTileKeys), rallyAnchor, aiHouseBand);
-  return { fair, spawn: fair ?? chooseLegacySpawnPlacement(legacySpawnSearchInput(ctx, playerId, blockedTileKeys, rallyAnchor, viableOnly)) };
+  return { fair, spawn: fair ?? chooseLegacySpawnPlacement(legacySpawnSearchInput(ctx, playerId, blockedTileKeys, rallyAnchor, viableOnly, existenceOnly)) };
 };
 
 // `viableOnly`: accept only a viable landing site -- a qualified fair-spawn
@@ -253,7 +255,7 @@ export const ensurePlayerHasSpawnTerritory = (
   onRallySpawnPlaced?: (outcome: RallySpawnOutcome) => void,
   options: SpawnTerritoryOptions = {}
 ): boolean => {
-  if (options.probeOnly) return ctx.tiles.size > 0 && Boolean(findStarterSpawn(ctx, playerId, landingBlockedTileKeys(ctx), rallyAnchor, true).spawn);
+  if (options.probeOnly) return ctx.tiles.size > 0 && Boolean(findStarterSpawn(ctx, playerId, landingBlockedTileKeys(ctx), rallyAnchor, true, undefined, true).spawn);
   let player = ctx.players.get(playerId);
   // Sign-in and join land a House only once: a human House already in the contest lands again
   // only when its player presses Redeploy (REDEPLOY_HOUSE, respawnIfEliminated).
