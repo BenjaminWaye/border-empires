@@ -149,6 +149,9 @@ vec3 dioSlab(vec2 q) {
   return vec3(id, f2 - f1);
 }
 vec2 dioSlabTilt(vec2 id) { return vec2(dioHash(id + 3.1), dioHash(id + 9.7)) - 0.5; }
+// Slab coordinates: height is folded in at a fixed slant so steep faces get
+// pattern too. (Following the face normal here was tried and smears the
+// slabs into swirls.)
 vec2 dioRockCoord(vec3 pos) { return pos.xz + vec2(pos.y * 0.3, pos.y * 0.22); }
 // Baked massif detail at a world position. w of the result is 0 outside.
 vec2 dioMassifUv(vec2 p) { return (p - uMassifOrigin) / uMassifSize; }
@@ -189,7 +192,19 @@ float dioRockRelief(vec2 q) {
     float fade = 1.0 - smoothstep(18.0, 45.0, length(vViewPosition));
     vec2 lean = dioSlabTilt(s1.xy) * 1.15 + dioSlabTilt(s2.xy) * 0.7 * fade + dioSlabTilt(s3.xy) * 0.28 * fade;
     float cliff = smoothstep(0.1, 0.45, 1.0 - carved.y);
-    vec3 tilt = vec3(lean.x, 0.0, lean.y) * onRock * (0.3 + 0.7 * cliff);
+    // Chiselled edges: each slab falls away toward its cracks, so one side of
+    // every edge catches the sun and the other drops into shade.
+    float be = 0.02;
+    vec2 g1 = vec2(dioSlab((rp + vec2(be, 0.0)) * 1.3).z - s1.z, dioSlab((rp + vec2(0.0, be)) * 1.3).z - s1.z) / be;
+    vec2 g2 = vec2(dioSlab((r2 + vec2(be, 0.0)) * 3.6 + 31.0).z - s2.z, dioSlab((r2 + vec2(0.0, be)) * 3.6 + 31.0).z - s2.z) / be;
+    g2 = vec2(g2.x * 0.8 + g2.y * 0.6, -g2.x * 0.6 + g2.y * 0.8);
+    vec2 bevel = -clamp(g1, -3.0, 3.0) * (1.0 - smoothstep(0.0, 0.16, s1.z)) * 0.24
+      - clamp(g2, -3.0, 3.0) * (1.0 - smoothstep(0.0, 0.2, s2.z)) * 0.16 * fade;
+    // Stone grain: a fine rough tooth over everything.
+    vec2 gp = vDioPos.xz * 46.0 + vDioPos.y * 23.0;
+    float n0 = dioNoise(gp);
+    vec2 grain = vec2(dioNoise(gp + vec2(0.6, 0.0)) - n0, dioNoise(gp + vec2(0.0, 0.6)) - n0) * 0.55 * fade;
+    vec3 tilt = vec3(lean.x + bevel.x + grain.x, 0.0, lean.y + bevel.y + grain.y) * onRock * (0.3 + 0.7 * cliff);
     normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz);
   }
 }`
@@ -270,7 +285,13 @@ float dioRockRelief(vec2 q) {
   // The masks: hollows sit in shade, sharp edges are worn pale, and the
   // lines water ran down are stained dark.
   float hollow = (shape.b - 0.5) * 2.0;
-  col *= mix(1.0, 1.0 - 0.75 * clamp(hollow, 0.0, 1.0) + 0.3 * clamp(-hollow, 0.0, 1.0), onMassif);
+  col *= mix(1.0, 1.0 - 0.88 * clamp(hollow * 1.3, 0.0, 1.0) + 0.38 * clamp(-hollow * 1.3, 0.0, 1.0), onMassif);
+  // Sunlit stone is warm and a touch bleached; stone in shade picks up the
+  // blue of the sky. This is what separates one face from the next.
+  float facing = dot(bakedNormal, normalize(vec3(-17.0, 24.0, 9.0)));
+  vec3 sunTone = vec3(1.1, 1.03, 0.9);
+  vec3 shadeTone = vec3(0.74, 0.82, 0.98);
+  col *= mix(vec3(1.0), mix(shadeTone, sunTone, smoothstep(0.25, 0.75, facing)), onMassif * rockW);
   col *= 1.0 - 0.2 * smoothstep(0.45, 0.9, shape.a) * onMassif;
   col *= 1.0 - 0.6 * vDioSurface.w * smoothstep(0.05, 0.3, m) * (1.0 - onMassif);
   diffuseColor.rgb = col * dioCloudShade(p);

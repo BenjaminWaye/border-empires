@@ -49,6 +49,11 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   whole areas of pale, mid and dark grey; cracks thinner and broken along
   their length; sparse rubble painted into the scree; loose stones kept off
   owned land.
+  Sixth pass (owner: "more lighting and other effects, more stone"): slab
+  edges are chiselled so one side catches the sun; fine stone grain in the
+  lighting; sunlit rock is warm, shaded rock takes the blue of the sky;
+  crevices are deeper. Tried and dropped: steering the slab pattern by the
+  face normal, which smeared the slabs into swirls.
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 
