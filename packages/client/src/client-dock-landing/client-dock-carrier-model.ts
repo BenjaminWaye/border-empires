@@ -123,7 +123,7 @@ export const buildCarrierHull = (): Record<CarrierPartKey, BufferGeometry> => {
   bins.accent.push(placed(new SphereGeometry(0.006, 8, 6), -0.1, 0.372, -0.3));
 
   // Bow door frame either side of the ramp.
-  for (const side of [-1, 1]) box("trim", 0.02, 0.1, 0.03, side * 0.155, 0.1, 0.285);
+  for (const side of [-1, 1]) box("trim", 0.02, 0.1, 0.03, side * 0.162, 0.1, 0.285);
   return merge(bins);
 };
 

@@ -23,7 +23,7 @@ export function drawDockLandings2D(
     const boat = worldToScreen(point.x - 0.5, point.z - 0.5, size, halfW, halfH);
     ctx.save(); ctx.translate(target.sx, target.sy); ctx.scale(size, size);
     ctx.save(); ctx.translate((boat.sx - target.sx) / size, (boat.sy - target.sy) / size); ctx.rotate(-carrier.yaw);
-    drawDockCarrier2D(ctx, b.attackerColor, carrier.rampOpen, nowMs - landing.startAt < landing.sailMs);
+    drawDockCarrier2D(ctx, b.attackerColor, carrier.rampOpen, nowMs >= landing.startAt && nowMs - landing.startAt < landing.sailMs * 0.8);
     ctx.restore();
     const ux = landing.inwardX; const uz = landing.inwardZ;
     for (const side of [0, 1] as const) {
