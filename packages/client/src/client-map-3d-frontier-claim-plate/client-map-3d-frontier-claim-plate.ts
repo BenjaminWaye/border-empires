@@ -1,5 +1,6 @@
 import { Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 import { CLAIM_STRIPES_GLSL, claimStripesGlslHelpers } from "../client-claim-stripes/client-claim-stripes.js";
+import { RENDER_ORDER } from "../client-map-3d-render-order.js";
 import { frontierHatchOrigin, frontierHatchPixelRatio } from "../client-frontier-hatch-pattern/client-frontier-hatch-pattern.js";
 
 // Frontier-claim fill, shown for every claim collectFrontierClaims finds --
@@ -56,12 +57,37 @@ ${CLAIM_STRIPES_GLSL}`);
 const createFrontierClaimPlate = (): Mesh => {
   const geometry = new PlaneGeometry(FRONTIER_CLAIM_PLATE_SIZE, FRONTIER_CLAIM_PLATE_SIZE);
   geometry.rotateX(-Math.PI * 0.5);
-  const material = new MeshBasicMaterial({ toneMapped: false, color: "#ffffff", transparent: true, opacity: 1, depthTest: false, depthWrite: false });
+  // Depth-tested once draped (drapeClaimPlate), so whatever stands on the
+  // tile -- a slipway, trees, units -- stays in front of the plate.
+  const material = new MeshBasicMaterial({ toneMapped: false, color: "#ffffff", transparent: true, opacity: 1, depthTest: true, depthWrite: false });
   const plate = new Mesh(geometry, material);
   plate.userData.claimStripes = attachClaimStripes(material);
   plate.visible = false;
   plate.frustumCulled = false;
   return plate;
+};
+
+/**
+ * Lays the plate on the ground under it. With `groundAt` (the rendered ground
+ * height at a point offset from the plate's centre, in scene units) each
+ * vertex follows that surface, relative to `baseY` (the plate's own position Y
+ * minus its rise), and the plate is depth-tested, so the ground can't poke
+ * through it and anything standing on the tile draws in front.
+ * The plate's PlaneGeometry splits along the same diagonal as the
+ * heightfield's quads, so each of its triangles lies inside one ground
+ * triangle and the plate runs exactly parallel to the ground.
+ * Without `groundAt` (a hill tile, where the dome mesh is not the
+ * heightfield) the plate stays flat and draws over the dome, as before.
+ */
+export const drapeClaimPlate = (plate: Mesh, groundAt: ((dx: number, dz: number) => number) | undefined, baseY: number): void => {
+  const position = plate.geometry.getAttribute("position");
+  for (let i = 0; i < position.count; i += 1) {
+    position.setY(i, groundAt ? groundAt(position.getX(i), position.getZ(i)) - baseY : 0);
+  }
+  position.needsUpdate = true;
+  // Three sorts transparent meshes by this sphere's centre.
+  plate.geometry.computeBoundingSphere();
+  (plate.material as MeshBasicMaterial).depthTest = groundAt !== undefined;
 };
 
 // Generous headroom above what's actually likely to be claiming
@@ -74,7 +100,7 @@ export const FRONTIER_CLAIM_PLATE_CAP = 12;
 export const createFrontierClaimPlatePool = (): Mesh[] =>
   Array.from({ length: FRONTIER_CLAIM_PLATE_CAP }, () => {
     const plate = createFrontierClaimPlate();
-    plate.renderOrder = 7;
+    plate.renderOrder = RENDER_ORDER.frontierClaimPlate;
     return plate;
   });
 

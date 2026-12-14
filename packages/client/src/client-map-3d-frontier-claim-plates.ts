@@ -7,7 +7,9 @@ import type { ClientState } from "./client-state/client-state.js";
 import { collectFrontierClaims, type FrontierClaim } from "./client-frontier-claim-collect/client-frontier-claim-collect.js";
 import { expandCrewPlateProgress } from "./client-expand-crew/client-expand-crew.js";
 import { claimStripesReversed } from "./client-claim-stripes/client-claim-stripes.js";
-import { claimPlateUniforms } from "./client-map-3d-frontier-claim-plate/client-map-3d-frontier-claim-plate.js";
+import { claimPlateUniforms, drapeClaimPlate } from "./client-map-3d-frontier-claim-plate/client-map-3d-frontier-claim-plate.js";
+import { OWNERSHIP_RISE_ABOVE_HEIGHTFIELD } from "./client-map-3d-ownership-shore.js";
+import { heightfieldSurfaceY } from "./client-map-3d-rivers/client-map-3d-rivers-channel.js";
 
 // Moved to client-frontier-claim-collect.ts (shared with the 2D crew); re-exported for existing callers.
 export { activeFrontierAttackClaimTargetKeys } from "./client-frontier-claim-collect/client-frontier-claim-collect.js";
@@ -56,16 +58,16 @@ export function syncFrontierClaimPlates(
   const claims = collectFrontierClaims(state, keyFor, nowEpochMs);
   const placed: PlacedFrontierClaim[] = [];
 
+  // The rendered heightfield surface at an offset from a tile's centre.
+  const groundAt = (x: number, y: number) => (dx: number, dz: number): number =>
+    heightfieldSurfaceY(toroidDelta(originX, x, WORLD_WIDTH) + TILE_CENTER_OFFSET + dx, toroidDelta(originY, y, WORLD_HEIGHT) + TILE_CENTER_OFFSET + dz, originX, originY, heightfield.cornerYAt);
   const tileSurfaceY = (x: number, y: number): number => {
+    // Off a hill the plate is draped (drapeClaimPlate), so the crew stands
+    // on the ground at the tile's centre, which is where the plate is too.
+    if (!isHillsAt(x, y)) return groundAt(x, y)(0, 0);
     const wxNext = wrapX(x + 1);
     const wyNext = wrapY(y + 1);
     const groundY = (heightfield.cornerYAt(x, y) + heightfield.cornerYAt(wxNext, y) + heightfield.cornerYAt(x, wyNext) + heightfield.cornerYAt(wxNext, wyNext)) / 4;
-    // This plate is one flat quad (not subdivided like the dome-draped
-    // ownership/settle meshes), so it can't contour every bump -- but it
-    // must at least clear the dome's own height at the tile's center
-    // instead of sitting on the flat corner average, which used to bury it
-    // inside (or leave it floating below) a hill's peak entirely.
-    if (!isHillsAt(x, y)) return groundY;
     const bumps = hillBumpsWithCorridorAt(x, y, hillNeighborFlagsAt(x, y, isHillsAt, wrapX, wrapY));
     return groundY + HEIGHTFIELD_HILLS_ELEVATION_BONUS * hillShapeHeight(0, 0, bumps, x, y);
   };
@@ -83,7 +85,14 @@ export function syncFrontierClaimPlates(
     // The plate covers the tile; its stripes draw in as the claim runs
     // (client-claim-stripes.ts). With a crew they wait for it to walk in.
     plate.scale.set(1, 1, 1);
-    plate.position.set(dxw + TILE_CENTER_OFFSET, surfaceY + markerRise, dyw + TILE_CENTER_OFFSET);
+    // Draped over the ground and depth-tested off a hill, so a slipway or tree
+    // on the tile stands in front of it (it used to paint over them). The
+    // draped plate rises with the ownership tint, clear of the ground it now
+    // depth-tests against.
+    const onHill = isHillsAt(claim.targetX, claim.targetY);
+    const rise = onHill ? markerRise : Math.max(markerRise, OWNERSHIP_RISE_ABOVE_HEIGHTFIELD);
+    plate.position.set(dxw + TILE_CENTER_OFFSET, surfaceY + rise, dyw + TILE_CENTER_OFFSET);
+    drapeClaimPlate(plate, onHill ? undefined : groundAt(claim.targetX, claim.targetY), surfaceY);
     const uniforms = claimPlateUniforms(plate);
     if (uniforms) {
       uniforms.uClaimProgress.value = claim.crew > 0
