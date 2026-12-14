@@ -35,7 +35,7 @@ const kettleford = (overrides: Record<string, unknown> = {}) =>
 
 describe("automation command planner — palisade defence", () => {
   it("garrisons an exposed town with a Palisade when a stronger neighbour threatens it", () => {
-    const result = kettleford({ defenceThreatened: true });
+    const result = kettleford({ defenceThreatened: true, defenceThreatPlayerIds: new Set(["human-1"]) });
     expect(result.command).toMatchObject({
       type: "BUILD_ECONOMIC_STRUCTURE",
       payloadJson: JSON.stringify({ x: 8, y: 8, structureType: "PALISADE" })
@@ -47,7 +47,14 @@ describe("automation command planner — palisade defence", () => {
     // spend only the 50 build floor, so a 300-manpower Fort is out of reach.
     const fortReady = { techIds: ["masonry"], slotSupplyByResource: { FOOD: 4, TITANIUM: 2 }, slotDemandByResource: { FOOD: 1 } };
     expect(kettleford(fortReady).command?.type).not.toBe("BUILD_FORT");
-    expect(kettleford({ ...fortReady, defenceThreatened: true }).command).toMatchObject({ type: "BUILD_FORT", payloadJson: JSON.stringify({ x: 8, y: 8 }) });
+    expect(kettleford({ ...fortReady, defenceThreatened: true, defenceThreatPlayerIds: new Set(["human-1"]) }).command).toMatchObject({ type: "BUILD_FORT", payloadJson: JSON.stringify({ x: 8, y: 8 }) });
+  });
+
+  it("fortifies only the garrison facing the threatening House, not an interior town", () => {
+    // The town faces human-2 (weaker, not a threat); human-1 is the threat but borders no candidate.
+    const result = kettleford({ defenceThreatened: true, defenceThreatPlayerIds: new Set(["human-9"]) });
+    expect(result.command?.payloadJson ?? "").not.toContain("PALISADE");
+    expect(result.command?.type).not.toBe("BUILD_FORT");
   });
 
   it("keeps a calm AI House off Palisades", () => {
@@ -55,7 +62,7 @@ describe("automation command planner — palisade defence", () => {
   });
 
   it("does not build a Palisade without a free FOOD slot", () => {
-    const result = kettleford({ defenceThreatened: true, slotSupplyByResource: { FOOD: 1 }, slotDemandByResource: { FOOD: 1 } });
+    const result = kettleford({ defenceThreatened: true, defenceThreatPlayerIds: new Set(["human-1"]), slotSupplyByResource: { FOOD: 1 }, slotDemandByResource: { FOOD: 1 } });
     expect(result.command?.payloadJson ?? "").not.toContain("PALISADE");
   });
 });

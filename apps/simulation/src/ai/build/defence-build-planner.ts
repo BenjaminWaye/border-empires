@@ -5,6 +5,7 @@
 import { bestFortTierForTech, FORT_TIER_LADDER, structureSlotRequirements, type FortVariant, type SlotResource } from "@border-empires/shared";
 
 import { hasAiTierTech } from "../ai-build-unlocks.js";
+import { forEachFrontierNeighbor } from "../../frontier-topology.js";
 import { defenceSiteScore } from "./defence-site-score.js";
 import {
   canAffordManpower,
@@ -18,7 +19,15 @@ import {
 
 export type DefenceBuild = { x: number; y: number; variant: FortVariant };
 
-/** Lowest exposure score a Palisade site needs: two hostile sides, or a town, dock or resource. */
+const bordersAnyOwner = (tile: StructurePlannerTile, ownerIds: ReadonlySet<string>, tilesByKey: TileLookup): boolean => {
+  let found = false;
+  forEachFrontierNeighbor(tile.x, tile.y, (nx, ny) => {
+    if (!found) found = ownerIds.has(tilesByKey.get(`${nx},${ny}`)?.ownerId ?? "");
+  });
+  return found;
+};
+
+/** Lowest exposure score a Palisade site needs (sites already border a threatening House): two other-owner sides, or a town, dock or resource. */
 export const PALISADE_MIN_SITE_SCORE = 48;
 
 /**
@@ -54,8 +63,9 @@ const freeSlotsShortfall = (variant: FortVariant, resource: SlotResource, free: 
 
 /**
  * The defence build for this tick: the best Fort tier (chooseBestFortBuild's
- * tech, slot and cost gates), or else a Palisade when `allowPalisade` (the AI
- * is threatened; a calm AI keeps attacking first, as before). Free slot
+ * tech, slot and cost gates), or else a Palisade. With `threatPlayerIds` (the
+ * AI is threatened) both go only on garrisons bordering one of those Houses;
+ * without, no Palisade (a calm AI keeps attacking first, as before). Free slot
  * counts are supply − demand; undefined skips that slot check.
  */
 export const chooseBestDefenceBuild = (
@@ -63,17 +73,23 @@ export const chooseBestDefenceBuild = (
   ownedTiles: readonly StructurePlannerTile[],
   tilesByKey: TileLookup,
   candidateTiles: readonly StructurePlannerTile[],
-  options: { freeTitaniumSlots?: number | undefined; freeFoodSlots?: number | undefined; allowPalisade?: boolean } = {}
+  options: { freeTitaniumSlots?: number | undefined; freeFoodSlots?: number | undefined; threatPlayerIds?: ReadonlySet<string> | undefined } = {}
 ): DefenceBuild | undefined => {
-  const fort = chooseBestFortBuild(player, ownedTiles, tilesByKey, candidateTiles, options.freeTitaniumSlots);
+  const threatIds = options.threatPlayerIds;
+  const threatened = threatIds !== undefined && threatIds.size > 0;
+  // Threatened: fortify only garrisons that touch a threatening House, so the
+  // opened war reserve goes to the front under threat, not interior towns.
+  const sites = threatened ? candidateTiles.filter((tile) => bordersAnyOwner(tile, threatIds, tilesByKey)) : candidateTiles;
+  if (sites.length === 0) return undefined;
+  const fort = chooseBestFortBuild(player, ownedTiles, tilesByKey, sites, options.freeTitaniumSlots);
   if (fort) {
     const tier = bestFortTierForTech((id) => hasAiTierTech(playerTechSet(player), player.installedModuleTechIds, id));
     return { x: fort.x, y: fort.y, variant: tier.variant };
   }
-  if (!options.allowPalisade) return undefined;
+  if (!threatened) return undefined;
   const palisade = FORT_TIER_LADDER.PALISADE;
   if (freeSlotsShortfall(palisade.variant, "FOOD", options.freeFoodSlots)) return undefined;
   if (!canAffordManpower(player, palisade.variant, palisade.manpower)) return undefined;
-  const site = bestDefenceSite(player, candidateTiles, tilesByKey, { allowSharedTile: true, minScore: PALISADE_MIN_SITE_SCORE });
+  const site = bestDefenceSite(player, sites, tilesByKey, { allowSharedTile: true, minScore: PALISADE_MIN_SITE_SCORE });
   return site ? { x: site.x, y: site.y, variant: palisade.variant } : undefined;
 };

@@ -4,13 +4,13 @@
 // hostileNeighbours the export already carries.
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 
-import { createRecentAttackTracker, defenceThreatFor, type RecentAttackTracker } from "./ai-defence-threat.js";
+import { borderOwnerScanTruncatedTotal, createRecentAttackTracker, defenceThreatFor, type RecentAttackTracker } from "./ai-defence-threat.js";
 import type { AiProducerRuntime } from "./ai-victory-standings.js";
 import type { PlannerPlayerView } from "./planner-world-view.js";
 
 export type DefenceThreatMetrics = {
   setSimAiDefenceThreatened: (playerId: string, threatened: boolean) => void;
-  setSimAiRecentAttackTracker: (size: number, evictions: number) => void;
+  setSimAiRecentAttackTracker: (size: number, evictions: number, borderScanTruncated?: number) => void;
 };
 
 /** A won ATTACK that took the tile from another player: who lost it, to whom. */
@@ -53,7 +53,7 @@ export const createDefenceThreatRuntime = (
       if (next.defenceThreat) options.metrics?.setSimAiDefenceThreatened(player.id, next.defenceThreat.threatened);
       return next;
     });
-    options.metrics?.setSimAiRecentAttackTracker(tracker.size(), tracker.evictions());
+    options.metrics?.setSimAiRecentAttackTracker(tracker.size(), tracker.evictions(), borderOwnerScanTruncatedTotal());
     return result;
   };
   return {

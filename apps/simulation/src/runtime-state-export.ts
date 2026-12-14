@@ -398,7 +398,7 @@ export function buildRuntimePlannerPlayerViews(input: PlannerExportInput): Plann
         nonHostilePlayerIds: [...player.allies, ...(player.truces ?? [])],
         musterStagedManpower: musterStagedManpowerForPlayer(playerId, input.musterTilesByOwner.get(playerId), input.tiles),
         ...(player.truceEndsAt?.size ? { truceEndsAt: [...player.truceEndsAt.values()] } : {}),
-        ...(player.isAi ? { hostileNeighbours: hostileNeighboursForPlannerView(input, player, tileKeys) } : {}),
+        ...(player.isAi ? { hostileNeighbours: track("planner_view_hostile_neighbours", playerId, () => hostileNeighboursForPlannerView(input, player, tileKeys)) } : {}),
         ownedTileCount,
         frontierTileCount,
         ...(input.playerManpowerCap ? { manpowerCapacity: input.playerManpowerCap(playerId) } : {}),

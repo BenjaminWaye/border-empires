@@ -168,6 +168,8 @@ export type AutomationPlannerInput<TTile extends AutomationPlannerTile> = {
   truceEndsAt?: readonly number[];
   /** A stronger or attacking hostile borders this AI House (ai-defence-threat.ts): defence may spend the war reserve. */
   defenceThreatened?: boolean;
+  /** The Houses behind that threat; defence builds go only on garrisons bordering them. */
+  defenceThreatPlayerIds?: ReadonlySet<string>;
   /** Per-decision-class rejection cooldowns — true means the class is on cooldown. */
   decisionCooldowns?: DecisionCooldownMap;
   /** Exact rejected action keys and codes, valid only for the current world revision. */

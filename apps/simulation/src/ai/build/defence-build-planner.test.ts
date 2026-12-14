@@ -9,11 +9,18 @@ const enemy = tile(1, 0, { ownerId: "human-1", ownershipState: "SETTLED" });
 const world = (site: StructurePlannerTile = town) => new Map([["0,0", site], ["1,0", enemy]]);
 const player = (overrides: Partial<StructurePlannerPlayer> = {}): StructurePlannerPlayer => ({ id: "ai-1", points: 1_000, manpower: 1_000, techIds: [], ...overrides });
 const choose = (p: StructurePlannerPlayer, site: StructurePlannerTile = town, slots = { freeTitaniumSlots: 2, freeFoodSlots: 1 }) =>
-  chooseBestDefenceBuild(p, [site], world(site), [site], { ...slots, allowPalisade: true });
+  chooseBestDefenceBuild(p, [site], world(site), [site], { ...slots, threatPlayerIds: new Set(["human-1"]) });
 
 describe("chooseBestDefenceBuild", () => {
   it("picks a Palisade when the AI has no Fort tech", () => {
     expect(choose(player())).toEqual({ x: 0, y: 0, variant: "PALISADE" });
+  });
+
+  it("fortifies only garrisons bordering a threatening House", () => {
+    const interiorTown = tile(5, 5, { ownerId: "ai-1", ownershipState: "SETTLED", town: { populationTier: "TOWN" } });
+    const both = new Map([["0,0", town], ["1,0", enemy], ["5,5", interiorTown]]);
+    expect(chooseBestDefenceBuild(player(), [town, interiorTown], both, [interiorTown], { freeFoodSlots: 1, threatPlayerIds: new Set(["human-1"]) })).toBeUndefined();
+    expect(chooseBestDefenceBuild(player(), [town], world(), [town], { freeFoodSlots: 1, threatPlayerIds: new Set(["someone-else"]) })).toBeUndefined();
   });
 
   it("offers no Palisade unless allowed (a calm AI)", () => {
@@ -45,6 +52,6 @@ describe("chooseBestDefenceBuild", () => {
     const interior = owned(5, 5);
     const neighbours = [owned(4, 5), owned(6, 5), owned(5, 4), owned(5, 6), owned(4, 4), owned(6, 6), owned(4, 6), owned(6, 4)];
     const ownedWorld = new Map([interior, ...neighbours].map((t) => [`${t.x},${t.y}`, t] as const));
-    expect(chooseBestDefenceBuild(player(), [interior], ownedWorld, [interior], { freeFoodSlots: 1, allowPalisade: true })).toBeUndefined();
+    expect(chooseBestDefenceBuild(player(), [interior], ownedWorld, [interior], { freeFoodSlots: 1, threatPlayerIds: new Set(["human-1"]) })).toBeUndefined();
   });
 });

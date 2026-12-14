@@ -255,10 +255,11 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     // computed ahead of the strategic snapshot below rather than reusing that.
     const buildScoringNeedVector = buildScoringNeedVectorFromPlannerInput(input, { settledTileCount, incomePerMinute, frontierEnemyTargetCount: frontierAnalysis.frontierEnemyTargetCount });
     economicBuild = chooseBestEconomicBuild(structurePlayer, input.ownedTiles, input.tilesByKey, buildCandidates, buildScoringNeedVector);
-    // Defence: best Fort tier; when threatened, else a Palisade, and either may spend the war reserve.
+    // Defence: best Fort tier; when threatened, only on garrisons facing the threat
+    // (whole territory, not the focus front), else a Palisade, and either may spend the war reserve.
     const freeSlots = (resource: "TITANIUM" | "FOOD"): number | undefined =>
       input.slotSupplyByResource?.[resource] === undefined ? undefined : input.slotSupplyByResource[resource]! - (input.slotDemandByResource?.[resource] ?? 0);
-    fortBuild = chooseBestDefenceBuild({ ...structurePlayer, manpower: spendableDefenceManpowerForPlanner(input) }, input.ownedTiles, input.tilesByKey, buildCandidates, { freeTitaniumSlots: freeSlots("TITANIUM"), freeFoodSlots: freeSlots("FOOD"), allowPalisade: input.defenceThreatened === true });
+    fortBuild = chooseBestDefenceBuild({ ...structurePlayer, manpower: spendableDefenceManpowerForPlanner(input) }, input.ownedTiles, input.tilesByKey, input.defenceThreatened ? structureCandidates : buildCandidates, { freeTitaniumSlots: freeSlots("TITANIUM"), freeFoodSlots: freeSlots("FOOD"), ...(input.defenceThreatened && input.defenceThreatPlayerIds ? { threatPlayerIds: input.defenceThreatPlayerIds } : {}) });
     siegeBatteryBuild = chooseBestSiegeBatteryBuild(structurePlayer, input.ownedTiles, input.tilesByKey, buildCandidates);
     // The relay beacon is the one build that may target an owned FRONTIER
     // tile (it settles it first — see chooseBestRelayBeaconBuild). The shared

@@ -6,18 +6,21 @@ export const createAiDefenceMetrics = () => {
   const simAiDefenceThreatened = new Map<string, number>();
   let simAiRecentAttackTrackerSize = 0;
   let simAiRecentAttackTrackerEvictedTotal = 0;
+  let simAiBorderScanTruncatedTotal = 0;
   return {
     snapshot: () => ({
       simAiDefenceThreatened: Object.fromEntries(simAiDefenceThreatened),
       simAiRecentAttackTrackerSize,
-      simAiRecentAttackTrackerEvictedTotal
+      simAiRecentAttackTrackerEvictedTotal,
+      simAiBorderScanTruncatedTotal
     }),
     setSimAiDefenceThreatened(playerId: string, threatened: boolean): void {
       simAiDefenceThreatened.set(playerId, threatened ? 1 : 0);
     },
-    setSimAiRecentAttackTracker(size: number, evictions: number): void {
+    setSimAiRecentAttackTracker(size: number, evictions: number, borderScanTruncated = 0): void {
       simAiRecentAttackTrackerSize = size;
       simAiRecentAttackTrackerEvictedTotal = evictions;
+      simAiBorderScanTruncatedTotal = borderScanTruncated;
     }
   };
 };

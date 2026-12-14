@@ -20,7 +20,7 @@ type HostileNeighbourExportInput = {
 export const hostileNeighboursForPlannerView = (
   input: HostileNeighbourExportInput,
   player: DomainPlayer,
-  tileKeys: { territoryTileKeys: readonly string[] },
+  tileKeys: { hotFrontierTileKeys?: readonly string[]; territoryTileKeys: readonly string[] },
   nowMs: number = Date.now()
 ): HostileNeighbour[] => {
   const ownerAt = (tileKey: string): string | undefined => input.tiles.get(tileKey)?.ownerId;
@@ -28,6 +28,7 @@ export const hostileNeighboursForPlannerView = (
     world: input.tiles,
     playerId: player.id,
     nowMs,
+    ...(tileKeys.hotFrontierTileKeys ? { priorityTileKeys: tileKeys.hotFrontierTileKeys } : {}),
     territoryTileKeys: tileKeys.territoryTileKeys,
     ownerAt
   });

@@ -20,8 +20,9 @@ const isNonPlayerOwner = (ownerId: string): boolean => ownerId.startsWith("barba
 
 /**
  * Hostile players among `borderOwnerIds` and their available manpower (pool +
- * staged muster). Allies and truce partners (`nonHostileIds`), barbarians and
- * owners `availableManpowerOf` doesn't know (not a player) are skipped.
+ * staged muster), strongest first, at most HOSTILE_NEIGHBOUR_MAX. Allies and
+ * truce partners (`nonHostileIds`), barbarians and owners `availableManpowerOf`
+ * doesn't know (not a player) are skipped.
  */
 export const hostileNeighboursFrom = (input: {
   borderOwnerIds: readonly string[];
@@ -30,13 +31,14 @@ export const hostileNeighboursFrom = (input: {
 }): HostileNeighbour[] => {
   const neighbours: HostileNeighbour[] = [];
   for (const ownerId of input.borderOwnerIds) {
-    if (neighbours.length >= HOSTILE_NEIGHBOUR_MAX) break;
     if (input.nonHostileIds.has(ownerId) || isNonPlayerOwner(ownerId)) continue;
     const availableManpower = input.availableManpowerOf(ownerId);
     if (availableManpower === undefined) continue;
     neighbours.push({ playerId: ownerId, availableManpower });
   }
-  return neighbours;
+  // Strongest first, so the cap never drops the neighbour that makes the threat.
+  neighbours.sort((left, right) => right.availableManpower - left.availableManpower || left.playerId.localeCompare(right.playerId));
+  return neighbours.slice(0, HOSTILE_NEIGHBOUR_MAX);
 };
 
 /** The threat rule: a bordering hostile with more available manpower, or any recent attacker. */
@@ -76,7 +78,11 @@ export const createRecentAttackTracker = (options: { windowMs?: number; maxDefen
     record(defenderId: string, attackerId: string, nowMs: number): void {
       if (defenderId === attackerId) return;
       let attackers = byDefender.get(defenderId);
-      if (!attackers) {
+      if (attackers) {
+        // Most recently attacked last, so the cap evicts the quietest defender.
+        byDefender.delete(defenderId);
+        byDefender.set(defenderId, attackers);
+      } else {
         if (byDefender.size >= maxDefenders) {
           for (const [id, entries] of byDefender) prune(id, entries, nowMs);
         }
@@ -120,6 +126,16 @@ export const BORDER_OWNER_CACHE_MAX_AGE_MS = 2 * 60_000;
 export const BORDER_OWNER_SCAN_TILE_CAP = 20_000;
 
 type BorderOwnerEntry = { computedAt: number; ownerIds: string[] };
+let borderScanTruncatedTotal = 0;
+/** Scans that hit BORDER_OWNER_SCAN_TILE_CAP and left territory unread (gauge source; counter on every cap). */
+export const borderOwnerScanTruncatedTotal = (): number => borderScanTruncatedTotal;
+
+/** 0..30 s per player, so AI entries cached by the same export don't all expire on the same tick. */
+const refreshJitterMs = (playerId: string): number => {
+  let hash = 0;
+  for (let index = 0; index < playerId.length; index += 1) hash = (hash * 31 + playerId.charCodeAt(index)) >>> 0;
+  return hash % 30_000;
+};
 // Per-world memo, keyed by the runtime's tiles map so each runtime (and each
 // test world) has its own. One entry per AI House planned, so bounded by the
 // AI player count.
@@ -127,12 +143,16 @@ const borderOwnerCacheByWorld = new WeakMap<object, Map<string, BorderOwnerEntry
 
 /**
  * Every other owner bordering `playerId`'s territory (garrisoned and frontier
- * edges alike). Rescanned once the entry is BORDER_OWNER_CACHE_MAX_AGE_MS old.
+ * edges alike). Rescanned once the entry is BORDER_OWNER_CACHE_MAX_AGE_MS old
+ * (plus a per-player jitter). Hot-frontier tiles are scanned before the rest
+ * of the territory; a scan cut short by the cap is counted.
  */
 export const borderOwnerIdsForPlayer = (input: {
   world: object;
   playerId: string;
   nowMs: number;
+  /** Scanned first (the hot frontier: the live front), so the cap never drops it. */
+  priorityTileKeys?: readonly string[];
   territoryTileKeys: readonly string[];
   ownerAt: (tileKey: string) => string | undefined;
 }): string[] => {
@@ -142,18 +162,23 @@ export const borderOwnerIdsForPlayer = (input: {
     borderOwnerCacheByWorld.set(input.world, cache);
   }
   const cached = cache.get(input.playerId);
-  if (cached && input.nowMs - cached.computedAt < BORDER_OWNER_CACHE_MAX_AGE_MS) {
+  if (cached && input.nowMs - cached.computedAt < BORDER_OWNER_CACHE_MAX_AGE_MS + refreshJitterMs(input.playerId)) {
     return cached.ownerIds;
   }
   const ownerIds = new Set<string>();
-  const limit = Math.min(input.territoryTileKeys.length, BORDER_OWNER_SCAN_TILE_CAP);
-  for (let index = 0; index < limit; index += 1) {
-    const [x, y] = input.territoryTileKeys[index]!.split(",").map(Number) as [number, number];
-    forEachFrontierNeighbor(x, y, (nx, ny) => {
-      const ownerId = input.ownerAt(`${nx},${ny}`);
-      if (ownerId && ownerId !== input.playerId) ownerIds.add(ownerId);
-    });
-  }
+  let scanned = 0;
+  const scan = (tileKeys: readonly string[]): void => {
+    for (let index = 0; index < tileKeys.length && scanned < BORDER_OWNER_SCAN_TILE_CAP; index += 1, scanned += 1) {
+      const [x, y] = tileKeys[index]!.split(",").map(Number) as [number, number];
+      forEachFrontierNeighbor(x, y, (nx, ny) => {
+        const ownerId = input.ownerAt(`${nx},${ny}`);
+        if (ownerId && ownerId !== input.playerId) ownerIds.add(ownerId);
+      });
+    }
+  };
+  scan(input.priorityTileKeys ?? []);
+  scan(input.territoryTileKeys);
+  if (scanned >= BORDER_OWNER_SCAN_TILE_CAP && (input.priorityTileKeys?.length ?? 0) + input.territoryTileKeys.length > scanned) borderScanTruncatedTotal += 1;
   const entry = { computedAt: input.nowMs, ownerIds: [...ownerIds].sort() };
   cache.set(input.playerId, entry);
   return entry.ownerIds;

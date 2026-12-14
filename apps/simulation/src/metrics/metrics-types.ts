@@ -220,6 +220,7 @@ export type SimulationMetricsSnapshot = {
   simAiDefenceThreatened: Record<string, number>;
   simAiRecentAttackTrackerSize: number;
   simAiRecentAttackTrackerEvictedTotal: number;
+  simAiBorderScanTruncatedTotal: number;
   simAiCommandTotalByType: Record<DurableCommandType, number>;
   simAiCommandRejectedTotalByType: Record<DurableCommandType, number>;
   // Coarse rejection triage: the runtime's rejectCommand code (e.g.

@@ -320,8 +320,10 @@ const scoreBuildEconomy = (inp: DecisionInputs): number => {
   // economic emergency (needsEconomy/needsFood) bypasses this entirely,
   // matching the explicit "very close to a hard veto" design call rather
   // than letting an AI starve itself to death mid-war.
-  // A defence threat consolidates the same way: garrisons first, economy after.
-  if (base === 0 || (inp.frontPosture !== "WAR" && inp.defenceThreatened !== true) || inp.needsEconomy || inp.needsFood) return base;
+  // A defence threat consolidates the same way: garrisons first, economy after,
+  // but only while there is a defence build to make (else the slot would idle).
+  const threatConsolidates = inp.defenceThreatened === true && inp.hasFortBuild;
+  if (base === 0 || (inp.frontPosture !== "WAR" && !threatConsolidates) || inp.needsEconomy || inp.needsFood) return base;
   return base * WAR_POSTURE_ECONOMY_SUPPRESSION;
 };
 

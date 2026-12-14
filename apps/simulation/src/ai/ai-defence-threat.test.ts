@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   BORDER_OWNER_CACHE_MAX_AGE_MS,
+  BORDER_OWNER_SCAN_TILE_CAP,
+  borderOwnerScanTruncatedTotal,
   borderOwnerIdsForPlayer,
   createRecentAttackTracker,
   defenceThreatFor,
@@ -39,6 +41,15 @@ describe("hostileNeighboursFrom", () => {
   });
 });
 
+describe("hostileNeighboursFrom cap", () => {
+  it("keeps the strongest neighbours when more than the cap border the AI", () => {
+    const ids = Array.from({ length: 12 }, (_, index) => `p-${String(index).padStart(2, "0")}`);
+    const result = hostileNeighboursFrom({ borderOwnerIds: ids, nonHostileIds: new Set(), availableManpowerOf: (id) => Number(id.slice(2)) });
+    expect(result).toHaveLength(8);
+    expect(result[0]).toEqual({ playerId: "p-11", availableManpower: 11 });
+  });
+});
+
 describe("borderOwnerIdsForPlayer", () => {
   const owners = new Map([["1,0", "ai-1"], ["2,0", "human-1"], ["0,1", "ai-1"], ["0,2", "human-2"]]);
   const scan = (world: object, nowMs: number, ownerAt = (key: string) => owners.get(key)) =>
@@ -56,8 +67,19 @@ describe("borderOwnerIdsForPlayer", () => {
     const afterFirst = lookups;
     scan(world, BORDER_OWNER_CACHE_MAX_AGE_MS - 1, counted);
     expect(lookups).toBe(afterFirst);
-    scan(world, BORDER_OWNER_CACHE_MAX_AGE_MS, counted);
+    scan(world, BORDER_OWNER_CACHE_MAX_AGE_MS + 30_000, counted);
     expect(lookups).toBe(afterFirst * 2);
+  });
+});
+
+describe("borderOwnerIdsForPlayer cap", () => {
+  it("scans the hot frontier first and counts a truncated scan", () => {
+    const before = borderOwnerScanTruncatedTotal();
+    const territory = Array.from({ length: BORDER_OWNER_SCAN_TILE_CAP + 5 }, (_, index) => `${index % 400},${200 + Math.floor(index / 400)}`);
+    const owners = new Map([["100,101", "human-1"]]);
+    const ids = borderOwnerIdsForPlayer({ world: {}, playerId: "ai-1", nowMs: 0, priorityTileKeys: ["100,100"], territoryTileKeys: territory, ownerAt: (key) => owners.get(key) });
+    expect(ids).toEqual(["human-1"]);
+    expect(borderOwnerScanTruncatedTotal()).toBe(before + 1);
   });
 });
 
@@ -68,6 +90,16 @@ describe("recent attack tracker", () => {
     expect(tracker.attackersOf("ai-1", 1_000)).toEqual(["human-1"]);
     expect(tracker.attackersOf("ai-1", 1_001)).toEqual([]);
     expect(tracker.size()).toBe(0);
+  });
+
+  it("evicts the least recently attacked defender at the cap", () => {
+    const tracker = createRecentAttackTracker({ windowMs: 10_000, maxDefenders: 2 });
+    tracker.record("a", "x", 0);
+    tracker.record("b", "x", 1);
+    tracker.record("a", "y", 2);
+    tracker.record("c", "x", 3);
+    expect(tracker.attackersOf("a", 3)).toEqual(["x", "y"]);
+    expect(tracker.attackersOf("b", 3)).toEqual([]);
   });
 
   it("caps defenders, pruning expired entries before evicting and counting evictions", () => {
