@@ -8,6 +8,7 @@ import { DIORAMA_GLSL_CLOUDS, type DioramaCloudUniforms } from "./diorama-clouds
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaHeightAt, dioramaSurfaceAt } from "./diorama-height.js";
 import { dioramaMassifMasks } from "./diorama-massif.js";
+import { loadDioramaScan } from "./diorama-scans.js";
 
 export type DioramaBounds = { readonly minX: number; readonly minZ: number; readonly maxX: number; readonly maxZ: number };
 
@@ -93,10 +94,14 @@ const createMaterial = (clouds: DioramaCloudUniforms, drop: number): MeshStandar
   const masks = dioramaMassifMasks();
   const shapeTexture = maskTexture(masks.shape, masks.width, masks.depth);
   const coverTexture = maskTexture(masks.cover, masks.width, masks.depth);
+  const rubbleDiff = loadDioramaScan("gray_rocks_diff.jpg");
+  const rubbleNor = loadDioramaScan("gray_rocks_nor_gl.jpg");
   const material = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, clouds, {
       uDrop: { value: drop },
+      uRubbleDiff: { value: rubbleDiff },
+      uRubbleNor: { value: rubbleNor },
       uMassifShape: { value: shapeTexture },
       uMassifCover: { value: coverTexture },
       uMassifOrigin: { value: new Vector2(masks.minX, masks.minZ) },
@@ -123,6 +128,7 @@ varying vec3 vDioNormal;
 varying vec4 vDioSurface;
 varying float vDioScree;
 uniform float uDrop;
+uniform sampler2D uRubbleDiff; uniform sampler2D uRubbleNor;
 uniform sampler2D uMassifShape; uniform sampler2D uMassifCover; uniform vec2 uMassifOrigin; uniform vec2 uMassifSize;
 uniform vec3 uGrassLight; uniform vec3 uGrassDark; uniform vec3 uForestFloor; uniform vec3 uEarth;
 uniform vec3 uSand; uniform vec3 uSandWet; uniform vec3 uRock; uniform vec3 uRockDark; uniform vec3 uScree;
@@ -207,6 +213,13 @@ float dioRockRelief(vec2 q) {
     vec3 tilt = vec3(lean.x + bevel.x + grain.x, 0.0, lean.y + bevel.y + grain.y) * onRock * (0.3 + 0.7 * cliff);
     normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz);
   }
+  // Rubble has real relief: the scan's bumps light the scree apron.
+  float onScree = smoothstep(0.04, 0.26, vDioSurface.y) * (1.0 - onRock);
+  if (onScree > 0.0) {
+    vec3 rb = texture2D(uRubbleNor, vDioPos.xz * 0.8).xyz * 2.0 - 1.0;
+    float near = 1.0 - smoothstep(22.0, 60.0, length(vViewPosition));
+    normal = normalize(normal + (viewMatrix * vec4(rb.x, 0.0, rb.y, 0.0)).xyz * 0.5 * onScree * near);
+  }
 }`
       )
       .replace(
@@ -235,12 +248,15 @@ float dioRockRelief(vec2 q) {
   vec3 bakedNormal = dioMassifNormal(shape);
   float steep = mix(slope, 1.0 - bakedNormal.y, onMassif);
   // Scree and gravel at the foot and on gentle rock; bare rock where steep.
-  vec3 screeCol = uScree * (0.84 + 0.2 * fine + 0.12 * dioNoise(p * 30.0));
-  // Rubble: small dark and pale stones scattered through the gravel.
-  vec3 pebble = dioSlab(p * 21.0 + 3.0);
-  float stone = step(0.8, dioHash(pebble.xy)) * smoothstep(0.18, 0.38, pebble.z) * smoothstep(0.3, 0.6, dioFbm(p * 2.3 + 9.0));
-  screeCol = mix(screeCol, uRockDark * (0.9 + 0.7 * dioHash(pebble.xy + 5.0)), stone * 0.6);
-  col = mix(col, screeCol, smoothstep(0.04, 0.26, m) * (0.55 + 0.45 * smoothstep(0.35, 0.6, dioFbm(p * 0.9 + 3.0))));
+  // Scree is scanned rubble, at two sizes so the tiling does not show.
+  vec3 rubble = mix(texture2D(uRubbleDiff, p * 0.8).rgb, texture2D(uRubbleDiff, p * 0.27 + 0.3).rgb, 0.45);
+  // Eased contrast and a warm dusty tone, so it reads as gravel, not static.
+  rubble = mix(vec3(dot(rubble, vec3(0.33))), rubble, 0.6);
+  rubble = mix(vec3(0.19), rubble, 0.6);
+  vec3 screeCol = rubble * vec3(1.12, 1.02, 0.86) * 2.9;
+  // The gravel thins out into the grass in ragged tongues, not at a line.
+  float reach = m + (dioFbm(p * 1.6 + 3.0) - 0.5) * 0.28 + (dioNoise(p * 7.0) - 0.5) * 0.08;
+  col = mix(col, screeCol, smoothstep(0.1, 0.34, reach));
   float warm = dioFbm(p * 0.35 + 5.0);
   float grit = dioNoise(p * 38.0 + h * 21.0);
   vec3 rockCol = mix(uRockDark, uRock, 0.5 + 0.22 * fine + 0.16 * warm + 0.12 * grit);
@@ -288,7 +304,7 @@ float dioRockRelief(vec2 q) {
   col *= mix(1.0, 1.0 - 0.88 * clamp(hollow * 1.3, 0.0, 1.0) + 0.38 * clamp(-hollow * 1.3, 0.0, 1.0), onMassif);
   // Sunlit stone is warm and a touch bleached; stone in shade picks up the
   // blue of the sky. This is what separates one face from the next.
-  float facing = dot(bakedNormal, normalize(vec3(-17.0, 24.0, 9.0)));
+  float facing = dot(bakedNormal, normalize(vec3(-20.0, 15.0, 8.0)));
   vec3 sunTone = vec3(1.1, 1.03, 0.9);
   vec3 shadeTone = vec3(0.74, 0.82, 0.98);
   col *= mix(vec3(1.0), mix(shadeTone, sunTone, smoothstep(0.25, 0.75, facing)), onMassif * rockW);
@@ -301,6 +317,8 @@ float dioRockRelief(vec2 q) {
   material.addEventListener("dispose", () => {
     shapeTexture.dispose();
     coverTexture.dispose();
+    rubbleDiff.dispose();
+    rubbleNor.dispose();
   });
   return material;
 };

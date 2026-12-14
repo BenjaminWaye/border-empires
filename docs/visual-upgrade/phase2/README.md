@@ -82,6 +82,20 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
 - Owner: "too many pebbles, too big; groups of rocks where ravines are".
   Loose rock is now placed from the erosion flow data (`dioramaRavineAt`):
   tight clumps of small stones at ravine mouths, almost none elsewhere.
+- Owner: "make it AAA, 10x more realistic". Owner chose free CC0 downloads.
+  Two photo-scanned PBR sets from Poly Haven live in
+  `packages/client/public/textures/diorama/` (10.7 MB, licence in its
+  README): `rock_face_03` on the rock, `gray_rocks` on scree. The rock is
+  textured from three sides (triplanar) at two sizes, with the scan's
+  normal, occlusion and roughness; the sculpt bake still drives the large
+  lighting, cavities and worn edges.
+- Owner: "don't hate it, don't love it; figure out what is wrong". Found:
+  flat muddy light, texture too busy, gravel like static with a hard edge,
+  rock not grounded. Fixed: sun lowered and strengthened (long cast
+  shadows), scan contrast eased so shapes lead, cool deep shade against
+  warm lit faces, dust at the rock foot, gravel softened and feathered
+  into the grass. NOTE: these textures ship with the client build if this
+  branch is ever merged; decide then whether to keep them in `public/`.
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 

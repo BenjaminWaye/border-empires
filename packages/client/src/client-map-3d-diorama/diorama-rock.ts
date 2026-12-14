@@ -3,11 +3,14 @@
 // steps in the mesh, and the fine lighting, cavity shade and worn edges come
 // from the bake, which is twice as fine as the mesh.
 
-import { BufferAttribute, BufferGeometry, Color, DataTexture, FloatType, LinearFilter, Mesh, MeshStandardMaterial, RGBAFormat, Vector2 } from "three";
+import {
+  BufferAttribute, BufferGeometry, Color, DataTexture, FloatType, LinearFilter, Mesh, MeshStandardMaterial, RGBAFormat, Vector2
+} from "three";
 import { DIORAMA_GLSL_CLOUDS, type DioramaCloudUniforms } from "./diorama-clouds.js";
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaHeightAt, DIORAMA_ROCK_PEDESTAL } from "./diorama-height.js";
 import { dioramaMassifAt } from "./diorama-massif.js";
+import { loadDioramaScan } from "./diorama-scans.js";
 import { dioramaRockBake, dioramaRockSculptAt, ROCK_MAX_X, ROCK_MAX_Z, ROCK_MIN_X, ROCK_MIN_Z } from "./diorama-rock-sculpt.js";
 
 const MESH_CELLS_PER_TILE = 40;
@@ -69,6 +72,21 @@ const bakeTexture = (data: Float32Array, width: number, height: number): DataTex
 
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec3 vRockPos;
+varying vec3 vRockMeshN;
+uniform sampler2D uStoneDiff; uniform sampler2D uStoneNor; uniform sampler2D uStoneArm;
+uniform sampler2D uRubbleDiff; uniform sampler2D uRubbleNor; uniform sampler2D uRubbleArm;
+vec3 rockW; vec3 rockGeoN; vec3 rockArm; vec3 rockBump; float rockRubble;
+// A scanned texture laid on from three sides and blended by which way the
+// surface faces, so it keeps its true scale on a cliff.
+vec4 rockTri(sampler2D map, vec3 pos, float scale) {
+  return texture2D(map, pos.zy * scale) * rockW.x + texture2D(map, pos.xz * scale) * rockW.y + texture2D(map, pos.xy * scale) * rockW.z;
+}
+vec3 rockTriBump(sampler2D map, vec3 pos, float scale) {
+  vec3 tx = texture2D(map, pos.zy * scale).xyz * 2.0 - 1.0;
+  vec3 ty = texture2D(map, pos.xz * scale).xyz * 2.0 - 1.0;
+  vec3 tz = texture2D(map, pos.xy * scale).xyz * 2.0 - 1.0;
+  return vec3(0.0, tx.y, tx.x) * rockW.x + vec3(ty.x, 0.0, ty.y) * rockW.y + vec3(tz.x, tz.y, 0.0) * rockW.z;
+}
 uniform vec3 uRock; uniform vec3 uRockDark; uniform vec3 uScree; uniform vec3 uGrass;
 uniform sampler2D uRockShape; uniform sampler2D uRockTone; uniform vec2 uRockOrigin; uniform vec2 uRockSize;
 vec3 rockN;
@@ -87,49 +105,65 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   float steep = 1.0 - rockN.y;
   float cavity = (shape.b - 0.5) * 2.0;
   float rise = tone.b;
-  vec2 gp = p + vec2(vRockPos.y * 0.12, vRockPos.y * 0.08);
-  // Stone colour: grey-brown, with whole areas of paler and darker grey.
-  vec3 col = mix(uRockDark, uRock, 0.5 + 0.18 * dioFbm(p * 2.4) + 0.12 * dioNoise(gp * 34.0));
+  // Which way the real surface faces: the sculpt on slopes, the mesh on
+  // sheer rock where the flat bake smears.
+  float sheer = smoothstep(0.4, 0.8, steep);
+  rockGeoN = normalize(mix(rockN, normalize(vRockMeshN), sheer * 0.8));
+  rockW = pow(abs(rockGeoN), vec3(4.0));
+  rockW /= rockW.x + rockW.y + rockW.z;
+  // Scanned stone at two sizes, so the tiling never shows.
+  vec3 stone = rockTri(uStoneDiff, vRockPos, 0.55).rgb;
+  vec3 stoneFar = rockTri(uStoneDiff, vRockPos, 0.17).rgb;
+  stone = mix(stone, stoneFar, 0.62);
+  rockArm = rockTri(uStoneArm, vRockPos, 0.55).rgb;
+  rockBump = rockTriBump(uStoneNor, vRockPos, 0.55);
+  // The scan is a warm brown; this rock is grey-brown and paler.
+  float lum = dot(stone, vec3(0.3, 0.55, 0.15));
+  // Contrast within the scan is eased so the mountain reads by its shapes.
+  stone = mix(vec3(lum), stone, 0.8);
+  stone = mix(vec3(0.2), stone, 0.75);
+  vec3 col = mix(stone, vec3(dot(stone, vec3(0.33))) * vec3(1.1, 1.0, 0.87), 0.45) * 2.35;
+  // Whole areas of paler and darker grey, and each broken piece its own shade.
   float grey = dot(col, vec3(0.33));
-  col = mix(col, vec3(grey) * vec3(0.98, 1.0, 1.04) * 1.1, smoothstep(0.45, 0.7, dioFbm(p * 0.55 + 71.0)) * 0.75);
-  col = mix(col, vec3(grey) * 0.7, smoothstep(0.55, 0.8, dioFbm(p * 1.3 + 19.0)) * 0.5);
-  // Every stratum and every broken piece is its own shade.
+  col = mix(col, vec3(grey) * vec3(0.98, 1.0, 1.04) * 1.1, smoothstep(0.45, 0.7, dioFbm(p * 0.55 + 71.0)) * 0.6);
+  col = mix(col, vec3(grey) * 0.72, smoothstep(0.55, 0.8, dioFbm(p * 1.3 + 19.0)) * 0.45);
   col *= 0.97 + 0.06 * shape.a;
-  col *= 0.84 + 0.32 * tone.r;
-  // Baked sculpt: cavities and cracks fall dark, raised edges are worn pale.
-  // On near-vertical rock the flat bake smears, so it counts for less there.
-  float trust = 1.0 - 0.85 * smoothstep(0.4, 0.8, steep);
-  col *= 1.0 - 0.45 * clamp(cavity, 0.0, 1.0) * trust;
-  col = mix(col, vec3(0.86, 0.83, 0.77), clamp(-cavity, 0.0, 1.0) * 0.32 * trust);
-  // Pits and pale chips.
-  col *= 1.0 - 0.18 * smoothstep(0.72, 0.9, dioNoise(gp * 60.0));
-  col += 0.04 * smoothstep(0.82, 0.95, dioNoise(gp * 95.0 + 4.0));
-  // Risers are darker than ledges.
-  col *= mix(1.1, 0.88, smoothstep(0.2, 0.75, steep));
-  // Gravel gathers on ledges low down; grass takes the gentle tops.
+  col *= 0.86 + 0.28 * tone.r;
+  // Baked sculpt and the scan's own occlusion: cavities fall dark, raised
+  // edges are worn pale.
+  float trust = 1.0 - 0.85 * sheer;
+  col *= 1.0 - 0.5 * clamp(cavity, 0.0, 1.0) * trust;
+  col = mix(col, vec3(0.86, 0.83, 0.77), clamp(-cavity, 0.0, 1.0) * 0.28 * trust);
+  col *= mix(1.0, rockArm.r, 0.6 * (1.0 - 0.6 * sheer));
+  col *= mix(1.06, 0.94, smoothstep(0.2, 0.75, steep));
+  // The foot of the rock is dusted with the gravel it stands in.
+  col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(1.06, 1.0, 0.9) * 1.12, (1.0 - smoothstep(0.0, 0.45, rise)) * 0.55);
+  // Rubble lies on ledges low down; grass takes the gentle tops.
   float gentle = 1.0 - smoothstep(0.1, 0.36, steep);
-  vec3 screeCol = uScree * (0.86 + 0.2 * dioNoise(p * 26.0));
-  col = mix(col, screeCol, gentle * (1.0 - smoothstep(0.25, 1.0, rise)) * 0.85);
-  col = mix(col, uGrass * (0.85 + 0.3 * dioNoise(p * 9.0)), gentle * smoothstep(0.8, 1.4, rise) * smoothstep(0.34, 0.52, dioFbm(p * 1.4 + 13.0)) * 0.92);
+  rockRubble = gentle * (1.0 - smoothstep(0.25, 1.0, rise)) * 0.9;
+  vec3 rubble = texture2D(uRubbleDiff, p * 1.5).rgb;
+  float rubbleLum = dot(rubble, vec3(0.33));
+  col = mix(col, mix(rubble, vec3(rubbleLum), 0.5) * vec3(1.04, 1.0, 0.94) * 2.3, rockRubble);
+  col = mix(col, uGrass * (0.85 + 0.3 * dioNoise(p * 9.0)) * (0.7 + 0.6 * lum * 2.0), gentle * smoothstep(0.8, 1.4, rise) * smoothstep(0.34, 0.52, dioFbm(p * 1.4 + 13.0)) * 0.92);
   // Warm where the sun falls, cool where the sky fills in.
-  float facing = dot(rockN, normalize(vec3(-17.0, 24.0, 9.0)));
-  col *= mix(vec3(0.76, 0.83, 0.98), vec3(1.16, 1.07, 0.92), smoothstep(0.25, 0.75, facing));
+  float facing = dot(rockGeoN, normalize(vec3(-20.0, 15.0, 8.0)));
+  col *= mix(vec3(0.6, 0.7, 0.92), vec3(1.2, 1.09, 0.9), smoothstep(0.15, 0.7, facing));
   diffuseColor.rgb = col * dioCloudShade(p);
 }`;
 
 const FRAGMENT_NORMAL = /* glsl */ `#include <normal_fragment_maps>
 {
-  // Light the rock from the sculpt, with a fine stone tooth on top.
-  vec2 gp = (vRockPos.xz + vec2(vRockPos.y * 0.12, vRockPos.y * 0.08)) * 40.0;
-  float n0 = dioNoise(gp);
-  vec2 grain = vec2(dioNoise(gp + vec2(0.6, 0.0)) - n0, dioNoise(gp + vec2(0.0, 0.6)) - n0) * 0.22;
-  float fade = 1.0 - smoothstep(20.0, 48.0, length(vViewPosition));
-  vec3 lit = normalize(rockN + vec3(grain.x, 0.0, grain.y) * fade);
-  // The bake is laid flat from above, so it smears on near-vertical rock;
-  // there the real mesh surface lights the face.
-  float sheer = smoothstep(0.4, 0.8, 1.0 - rockN.y);
-  normal = normalize(mix(normalize((viewMatrix * vec4(lit, 0.0)).xyz), normal, sheer * 0.8));
+  // Light the rock from the sculpt (the mesh itself on sheer faces), then
+  // add the scan's own surface relief.
+  float fade = 1.0 - smoothstep(22.0, 60.0, length(vViewPosition));
+  vec3 rubbleBump = texture2D(uRubbleNor, vRockPos.xz * 1.5).xyz * 2.0 - 1.0;
+  vec3 bump = mix(rockBump, vec3(rubbleBump.x, 0.0, rubbleBump.y), rockRubble);
+  vec3 lit = normalize(rockGeoN + bump * 0.55 * fade);
+  normal = normalize((viewMatrix * vec4(lit, 0.0)).xyz);
 }`;
+
+const FRAGMENT_ROUGHNESS = /* glsl */ `#include <roughnessmap_fragment>
+roughnessFactor = clamp(mix(rockArm.g, texture2D(uRubbleArm, vRockPos.xz * 1.5).g, rockRubble), 0.55, 1.0);`;
 
 export type DioramaRock = { readonly mesh: Mesh; readonly triangles: number; readonly dispose: () => void };
 
@@ -138,25 +172,35 @@ export const createDioramaRock = (clouds: DioramaCloudUniforms): DioramaRock => 
   const bake = dioramaRockBake();
   const shapeTexture = bakeTexture(bake.shape, bake.width, bake.depth);
   const toneTexture = bakeTexture(bake.tone, bake.width, bake.depth);
+  const scans = {
+    uStoneDiff: loadDioramaScan("rock_face_03_diff.jpg"),
+    uStoneNor: loadDioramaScan("rock_face_03_nor_gl.jpg"),
+    uStoneArm: loadDioramaScan("rock_face_03_arm.jpg"),
+    uRubbleDiff: loadDioramaScan("gray_rocks_diff.jpg"),
+    uRubbleNor: loadDioramaScan("gray_rocks_nor_gl.jpg"),
+    uRubbleArm: loadDioramaScan("gray_rocks_arm.jpg")
+  };
   const material = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, clouds, {
       uRock: { value: new Color("#cdbba1") },
       uRockDark: { value: new Color("#5b544c") },
       uScree: { value: new Color("#b8a98f") },
-      uGrass: { value: new Color("#6f9a47") },
+      uGrass: { value: new Color("#5f8440") },
       uRockShape: { value: shapeTexture },
       uRockTone: { value: toneTexture },
       uRockOrigin: { value: new Vector2(ROCK_MIN_X, ROCK_MIN_Z) },
-      uRockSize: { value: new Vector2(ROCK_MAX_X - ROCK_MIN_X, ROCK_MAX_Z - ROCK_MIN_Z) }
+      uRockSize: { value: new Vector2(ROCK_MAX_X - ROCK_MIN_X, ROCK_MAX_Z - ROCK_MIN_Z) },
+      ...Object.fromEntries(Object.entries(scans).map(([name, texture]) => [name, { value: texture }]))
     });
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vRockPos;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRockPos = (modelMatrix * vec4(position, 1.0)).xyz;");
+      .replace("#include <common>", "#include <common>\nvarying vec3 vRockPos;\nvarying vec3 vRockMeshN;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRockPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvRockMeshN = normalize(mat3(modelMatrix) * normal);");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${FRAGMENT_HEAD}`)
       .replace("#include <color_fragment>", FRAGMENT_COLOUR)
-      .replace("#include <normal_fragment_maps>", FRAGMENT_NORMAL);
+      .replace("#include <normal_fragment_maps>", FRAGMENT_NORMAL)
+      .replace("#include <roughnessmap_fragment>", FRAGMENT_ROUGHNESS);
   };
   const mesh = new Mesh(geometry, material);
   mesh.castShadow = true;
@@ -170,6 +214,7 @@ export const createDioramaRock = (clouds: DioramaCloudUniforms): DioramaRock => 
       material.dispose();
       shapeTexture.dispose();
       toneTexture.dispose();
+      for (const texture of Object.values(scans)) texture.dispose();
     }
   };
 };
