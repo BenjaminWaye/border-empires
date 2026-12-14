@@ -1,8 +1,9 @@
 import type { DomainTileState } from "@border-empires/game-domain";
-import { computeAfcBlockerKeys, computeCoastalLandKeys, computeLandRegions, hasWaterNeighbor, isAfcSiteClear, preferDryFootprintCandidates } from "@border-empires/game-domain";
+import { computeCoastalLandKeys, computeLandRegions, hasWaterNeighbor, isAfcSiteClear, preferDryFootprintCandidates } from "@border-empires/game-domain";
 import { TOWN_REACH_RADIUS, type Terrain } from "@border-empires/shared";
 
 import { simulationTileKey } from "../seed-state/seed-state.js";
+import { afcBlockerLookup } from "./afc-blocker-mask.js";
 import { BARBARIAN_SPAWN_AVOID_RADIUS } from "./barbarian-proximity.js";
 import { toroidalChebyshevDistance, toroidalManhattanDistance } from "./coord-grid.js";
 
@@ -84,6 +85,11 @@ export type LegacySpawnPlacementInput = {
   // yields undefined. A first-time join uses this (GDD §6: no landing site,
   // no join); recovery and redeploy paths leave it unset and still land.
   allowRivalReachRelaxation?: boolean;
+  // Only "is there any site?" matters (the landing-site probe), not which one:
+  // skip the random quality passes and return the first candidate the loosest
+  // allowed pass accepts. Every stricter pass accepts a subset of that, so the
+  // answer is the same, without the ~41,000 tries a full map otherwise costs.
+  existenceOnly?: boolean;
 };
 
 // The AFC's own TOWN_REACH_RADIUS disk plus one ring, so the new border never
@@ -155,8 +161,7 @@ export const chooseLegacySpawnPlacement = (input: LegacySpawnPlacementInput): { 
   // footprint. The center and every neighbour must therefore be clear of
   // structures, landmarks, and resources on every search pass. There is no fallback:
   // an invalid footprint must never be handed to a player.
-  const afcBlockerKeys = computeAfcBlockerKeys(tileList);
-  const blocksAfcSite = (x: number, y: number): boolean => afcBlockerKeys.has(simulationTileKey(x, y));
+  const blocksAfcSite = afcBlockerLookup(tileList);
   const spawnCandidates = tileList.filter((tile) => {
     const tileKey = simulationTileKey(tile.x, tile.y);
     if (tile.terrain !== "LAND" || tile.ownerId || tile.town || tile.dockId || blocked.has(tileKey)) return false;
@@ -255,6 +260,13 @@ export const chooseLegacySpawnPlacement = (input: LegacySpawnPlacementInput): { 
     }
   }
 
+  const allowedPasses = LEGACY_SPAWN_SEARCH_ORDER.filter((searchPass) => passAllowed(searchPass.requirements));
+  const loosestPass = allowedPasses[allowedPasses.length - 1]!;
+  if (input.existenceOnly) {
+    const site = spawnCandidates.find((candidate) => canSpawnAt(candidate.x, candidate.y, loosestPass.requirements, false));
+    return site ? { x: site.x, y: site.y } : undefined;
+  }
+
   let seed = hashString(input.playerId);
   for (const pass of LEGACY_SPAWN_SEARCH_ORDER.filter((searchPass) => passAllowed(searchPass.requirements))) {
     for (let attempt = 0; attempt < pass.tries; attempt += 1) {
@@ -266,8 +278,6 @@ export const chooseLegacySpawnPlacement = (input: LegacySpawnPlacementInput): { 
   }
   // Last resort: the loosest pass again without the dry-footprint rule, so a
   // waterlogged map still yields a spawn rather than none.
-  const allowedPasses = LEGACY_SPAWN_SEARCH_ORDER.filter((searchPass) => passAllowed(searchPass.requirements));
-  const loosestPass = allowedPasses[allowedPasses.length - 1]!;
   for (let attempt = 0; attempt < loosestPass.tries; attempt += 1) {
     seed = nextSeed(seed + attempt);
     const candidate = spawnCandidates[seed % spawnCandidates.length];

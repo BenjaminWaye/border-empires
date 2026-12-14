@@ -3,8 +3,8 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from "../config.js";
 import { supportRingCandidates, wideSupportRingScanRadiusFor } from "./town-support-ring.js";
 
 type WideRingTestTile = { x: number; y: number; ownerId?: string; town?: { populationTier: string } };
-const isOwnedWideRingTown = (playerId: string) => (tile: WideRingTestTile): boolean =>
-  tile.ownerId === playerId && (tile.town?.populationTier === "GREAT_CITY" || tile.town?.populationTier === "METROPOLIS");
+const wideRingTownOwner = (tile: WideRingTestTile): string | undefined =>
+  tile.town?.populationTier === "GREAT_CITY" || tile.town?.populationTier === "METROPOLIS" ? tile.ownerId : undefined;
 
 describe("supportRingCandidates", () => {
   it("returns all 8 neighbors at radius 1, excluding the center", () => {
@@ -95,21 +95,21 @@ describe("wideSupportRingScanRadiusFor", () => {
 
     // Far away from the town -- this is the shape of the incident: a huge
     // frontier, most of it nowhere near the one Great City the player owns.
-    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 200, 200, isOwnedWideRingTown("player-1"))).toBe(1);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 200, 200, wideRingTownOwner)).toBe(1);
   });
 
   it("returns radius 2 for a candidate within range of the player's GREAT_CITY town", () => {
     const greatCity: WideRingTestTile = { x: 10, y: 10, ownerId: "player-1", town: { populationTier: "GREAT_CITY" } };
     const tiles = new Map<string, WideRingTestTile>([["10,10", greatCity]]);
 
-    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 12, 10, isOwnedWideRingTown("player-1"))).toBe(2);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 12, 10, wideRingTownOwner)).toBe(2);
   });
 
   it("returns radius 1 for a player who owns no wide-ring town at all", () => {
     const cityTile: WideRingTestTile = { x: 10, y: 10, ownerId: "player-1", town: { populationTier: "CITY" } };
     const tiles = new Map<string, WideRingTestTile>([["10,10", cityTile]]);
 
-    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 10, 10, isOwnedWideRingTown("player-1"))).toBe(1);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 10, 10, wideRingTownOwner)).toBe(1);
   });
 
   it("accounts for world wrap when measuring distance to the wide-ring town", () => {
@@ -117,7 +117,7 @@ describe("wideSupportRingScanRadiusFor", () => {
     const tiles = new Map<string, WideRingTestTile>([["0,20", greatCity]]);
 
     // Two tiles west of x=0 wraps around to WORLD_WIDTH - 2, distance 2.
-    expect(wideSupportRingScanRadiusFor(tiles, "player-1", WORLD_WIDTH - 2, 20, isOwnedWideRingTown("player-1"))).toBe(2);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-1", WORLD_WIDTH - 2, 20, wideRingTownOwner)).toBe(2);
   });
 
   // REGRESSION: the position list is memoized against the live tiles map,
@@ -132,19 +132,42 @@ describe("wideSupportRingScanRadiusFor", () => {
     const cityTile: WideRingTestTile = { x: 10, y: 10, ownerId: "player-1", town: { populationTier: "CITY" } };
     const tiles = new Map<string, WideRingTestTile>([["10,10", cityTile]]);
 
-    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 12, 10, isOwnedWideRingTown("player-1"))).toBe(1);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 12, 10, wideRingTownOwner)).toBe(1);
 
     // Same tile, same Map object (mirroring the simulation's persistent
     // this.state.tiles), now upgraded to GREAT_CITY.
     tiles.set("10,10", { ...cityTile, town: { populationTier: "GREAT_CITY" } });
 
     // Still within the TTL window: cached "no wide-ring town" answer holds.
-    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 12, 10, isOwnedWideRingTown("player-1"))).toBe(1);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 12, 10, wideRingTownOwner)).toBe(1);
 
     vi.advanceTimersByTime(60_001);
 
     // Past the TTL: rescans and picks up the upgrade.
-    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 12, 10, isOwnedWideRingTown("player-1"))).toBe(2);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 12, 10, wideRingTownOwner)).toBe(2);
+  });
+});
+
+describe("wideSupportRingScanRadiusFor shares one world scan across players", () => {
+  // Regression (bug report d96e99f7, 2026-12-14): the scan ran once per
+  // player each minute, and the 60s population tick hit every stale entry at
+  // once (~0.8s on prod).
+  it("scans the world once for every player, not once per player", () => {
+    const tiles = new Map<string, WideRingTestTile>([
+      ["10,10", { x: 10, y: 10, ownerId: "player-1", town: { populationTier: "GREAT_CITY" } }],
+      ["50,50", { x: 50, y: 50, ownerId: "player-2", town: { populationTier: "METROPOLIS" } }],
+      ["90,90", { x: 90, y: 90, ownerId: "player-3" }]
+    ]);
+    let reads = 0;
+    const counted = (tile: WideRingTestTile): string | undefined => {
+      reads += 1;
+      return wideRingTownOwner(tile);
+    };
+    expect(wideSupportRingScanRadiusFor(tiles, "player-1", 12, 10, counted)).toBe(2);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-2", 52, 50, counted)).toBe(2);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-2", 12, 10, counted)).toBe(1);
+    expect(wideSupportRingScanRadiusFor(tiles, "player-3", 90, 90, counted)).toBe(1);
+    expect(reads).toBe(tiles.size);
   });
 });
 
