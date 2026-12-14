@@ -21,6 +21,8 @@ export type ReliefTerrainTileOptions = {
   readonly isLandAt?: (x: number, y: number) => boolean;
 };
 
+const WHITE_PEAK_GROUND = "#e8edf3";
+
 export const drawReliefTerrainTile = (
   ctx: CanvasRenderingContext2D,
   options: ReliefTerrainTileOptions,
@@ -28,8 +30,9 @@ export const drawReliefTerrainTile = (
 ): void => {
   const relief = terrainReliefPx(options.wx, options.wy, options.terrain, options.size);
   const topHeight = Math.max(2, options.size - relief);
-  // White polar peaks take the textured path below: snow ground, white peaks.
-  if (options.terrain === "MOUNTAIN" && options.size >= 12 && !isWhitePolarPeakAt(options.wy, WORLD_HEIGHT)) {
+  // White polar peaks take the path below: snow ground, white peaks, pale cliff.
+  const whitePeak = options.terrain === "MOUNTAIN" && isWhitePolarPeakAt(options.wy, WORLD_HEIGHT);
+  if (options.terrain === "MOUNTAIN" && options.size >= 12 && !whitePeak) {
     drawReliefMountainTile(ctx, {
       wx: options.wx,
       wy: options.wy,
@@ -45,8 +48,9 @@ export const drawReliefTerrainTile = (
     ctx.drawImage(texture, 0, 0, texture.width, texture.height, options.px, options.py, options.size, topHeight);
     if (options.terrain === "MOUNTAIN") drawMountainPeaks2D(ctx, options.wx, options.wy, options.px, options.py, options.size);
   } else {
-    ctx.fillStyle = options.cachedTerrainColorAt(options.wx, options.wy, options.terrain);
+    ctx.fillStyle = whitePeak ? WHITE_PEAK_GROUND : options.cachedTerrainColorAt(options.wx, options.wy, options.terrain);
     ctx.fillRect(options.px, options.py, options.size, topHeight);
+    if (whitePeak) drawMountainPeaks2D(ctx, options.wx, options.wy, options.px, options.py, options.size);
   }
 
   if (options.terrain === "SEA" || options.terrain === "COASTAL_SEA") {
@@ -56,7 +60,7 @@ export const drawReliefTerrainTile = (
     ctx.fillRect(options.px + 1, options.py + 1, options.size - 2, Math.max(1, Math.floor(options.size * 0.12)));
     drawSeaCoast2D(ctx, options.wx, options.wy, options.px, options.py, options.size, topHeight, options.isLandAt);
   } else {
-    ctx.fillStyle = options.terrain === "MOUNTAIN" ? "rgba(52, 55, 63, 0.9)" : "rgba(34, 42, 26, 0.65)";
+    ctx.fillStyle = whitePeak ? "rgba(168, 180, 196, 0.9)" : options.terrain === "MOUNTAIN" ? "rgba(52, 55, 63, 0.9)" : "rgba(34, 42, 26, 0.65)";
     ctx.fillRect(options.px, options.py + topHeight, options.size, relief);
     ctx.fillStyle = options.terrain === "MOUNTAIN" ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.08)";
     ctx.fillRect(options.px + 1, options.py + 1, options.size - 2, Math.max(1, Math.floor(options.size * 0.08)));

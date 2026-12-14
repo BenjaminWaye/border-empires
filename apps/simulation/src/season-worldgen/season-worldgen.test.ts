@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH, isPolarRow } from "@border-empires/shared";
 
 import { generateSeasonWorld } from "./season-worldgen.js";
 import type { RecoveredSimulationState } from "../event-recovery/event-recovery.js";
@@ -86,7 +86,9 @@ describe("season worldgen", () => {
     const roster = generated.initialState.fairSpawnSites ?? [];
     expect(roster).toHaveLength(50);
     // No start on a polar snowfield (worldgen v14).
-    expect(roster.filter((site) => site.y < 11 || site.y >= WORLD_HEIGHT - 11)).toEqual([]);
+    expect(roster.filter((site) => isPolarRow(site.y, WORLD_HEIGHT))).toEqual([]);
+    // Nor towns or deposits: the polar snowfield is as bare as the mountain band it replaced.
+    expect(generated.initialState.tiles.filter((tile) => isPolarRow(tile.y, WORLD_HEIGHT) && (tile.town || tile.resource)).length).toBe(0);
     const ringDistance = (site: { x: number; y: number }, tile: { x: number; y: number }): number => {
       const dx = Math.abs(site.x - tile.x);
       const dy = Math.abs(site.y - tile.y);
@@ -104,8 +106,7 @@ describe("season worldgen", () => {
       expect(barbarianTiles.every((tile) => ringDistance(site, tile) >= 10)).toBe(true);
     }
     const nearestPatrol = roster.map((site) => Math.min(...barbarianTiles.map((tile) => ringDistance(site, tile))));
-    // A site whose patrol was the miss above has none near it (v14 seed: (267, 77)).
-    expect(nearestPatrol.filter((distance) => distance > 60).length).toBeLessThanOrEqual(50 - barbarianTiles.length);
+    expect(nearestPatrol.every((distance) => distance <= 60)).toBe(true);
     expect(barbarianTiles.every((tile) => tile.ownershipState === "SETTLED")).toBe(true);
     expect(barbarianTiles.every((tile) => tile.terrain === "LAND")).toBe(true);
     expect(barbarianTiles.every((tile) => !tile.town && !tile.dockId)).toBe(true);

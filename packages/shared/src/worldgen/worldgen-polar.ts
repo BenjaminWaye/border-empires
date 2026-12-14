@@ -7,6 +7,7 @@
 //   unbroken over long stretches so most of the pole can't be crossed, with
 //   passes between them;
 // - scattered peak clusters on the snow either side.
+import { WORLD_WIDTH } from "../config.js";
 import { worldgenVersion } from "./worldgen-version.js";
 import { valueNoise } from "./worldgen-noise.js";
 
@@ -33,6 +34,17 @@ export const isPolarRow = (wy: number, worldHeight: number): boolean => {
 
 export const polarSnowfieldActive = (): boolean => worldgenVersion() >= POLAR_SNOWFIELD_MIN_WORLDGEN_VERSION;
 
+/** A row of v14+ polar snowfield: its land is snow (TUNDRA, drawn SNOW) and does not spread onto the sea beside it. */
+export const isPolarSnowfieldRow = (wy: number, worldHeight: number): boolean => polarSnowfieldActive() && isPolarRow(wy, worldHeight);
+
+// valueNoise does not repeat across the x wrap; blending each sample with the
+// one a world-width further on makes x = 0 and x = WORLD_WIDTH agree, so ridges
+// and clusters carry on across the seam instead of stopping in a straight cut.
+const noiseWrappedX = (wx: number, y: number, cell: number, seed: number): number => {
+  const t = (((wx % WORLD_WIDTH) + WORLD_WIDTH) % WORLD_WIDTH) / WORLD_WIDTH;
+  return (1 - t) * valueNoise(wx + WORLD_WIDTH, y, cell, seed) + t * valueNoise(wx, y, cell, seed);
+};
+
 /** Signed rows from the seam: 0 is the first row, -1 the last (they meet across the wrap). */
 const rowsFromSeam = (wy: number, worldHeight: number): number => {
   const row = ((wy % worldHeight) + worldHeight) % worldHeight;
@@ -40,17 +52,20 @@ const rowsFromSeam = (wy: number, worldHeight: number): number => {
 };
 
 /** Whether column wx has the seam ridge: false at a pass. */
-export const polarRidgeAt = (wx: number, seed: number): boolean => valueNoise(wx, 0, RIDGE_CELL, seed + 2203) > RIDGE_THRESHOLD;
+export const polarRidgeAt = (wx: number, seed: number): boolean => noiseWrappedX(wx, 0, RIDGE_CELL, seed + 2203) > RIDGE_THRESHOLD;
 
 /** Whether a polar-row tile is MOUNTAIN: all of them before v14; the ridge and the scattered clusters from v14. */
 export const polarTileIsMountain = (wx: number, wy: number, seed: number, worldHeight: number): boolean => {
   if (!polarSnowfieldActive()) return true;
+  const fromSeam = rowsFromSeam(wy, worldHeight);
   if (polarRidgeAt(wx, seed)) {
-    const centre = Math.round((valueNoise(wx, 7, 18, seed + 2207) - 0.5) * 2 * RIDGE_WANDER) - 0.5;
-    if (Math.abs(rowsFromSeam(wy, worldHeight) - centre) <= RIDGE_HALF_ROWS) return true;
+    const centre = Math.round((noiseWrappedX(wx, 7, 18, seed + 2207) - 0.5) * 2 * RIDGE_WANDER) - 0.5;
+    if (Math.abs(fromSeam - centre) <= RIDGE_HALF_ROWS) return true;
   }
-  return valueNoise(wx, wy, PEAK_NOISE_CELL, seed + 1409) > PEAK_THRESHOLD;
+  // Rows counted across the seam (offset to stay positive for valueNoise), so
+  // clusters carry on across the y wrap too.
+  return noiseWrappedX(wx, fromSeam + 4 * POLAR_BAND, PEAK_NOISE_CELL, seed + 1409) > PEAK_THRESHOLD;
 };
 
 /** A MOUNTAIN tile both renderers draw entirely white: a peak on a v14+ polar snowfield. */
-export const isWhitePolarPeakAt = (wy: number, worldHeight: number): boolean => polarSnowfieldActive() && isPolarRow(wy, worldHeight);
+export const isWhitePolarPeakAt = (wy: number, worldHeight: number): boolean => isPolarSnowfieldRow(wy, worldHeight);

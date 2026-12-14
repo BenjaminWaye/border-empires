@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../config.js";
-import { isPolarRow, isWhitePolarPeakAt, polarRidgeAt, polarTileIsMountain } from "./worldgen-polar.js";
+import { POLAR_BAND, isPolarRow, isWhitePolarPeakAt, polarRidgeAt, polarTileIsMountain } from "./worldgen-polar.js";
+import { setWorldSeed, terrainAt, underlyingLandBiomeAt } from "./worldgen.js";
+import { visualLandBiomeAt } from "./worldgen-visual-biome.js";
 import { setWorldgenVersionState } from "./worldgen-version.js";
 
 // Owner, 2026-12-14: the poles are snow land with white mountains, long
@@ -49,11 +51,51 @@ describe("polar bands", () => {
       if (!ridge[x]) continue;
       let best = 0;
       let current = 0;
-      for (let y = -11; y < 11; y++) {
+      for (let i = -POLAR_BAND; i < POLAR_BAND; i++) {
+        const y = (i + WORLD_HEIGHT) % WORLD_HEIGHT;
         current = polarTileIsMountain(x, y, SEED, WORLD_HEIGHT) ? current + 1 : 0;
         best = Math.max(best, current);
       }
       expect(best).toBeGreaterThanOrEqual(6);
     }
+  });
+});
+
+describe("polar snowfield in a generated world", () => {
+  afterEach(() => setWorldSeed(1, "continents", 1));
+  const rowLand = (y: number): number => {
+    let land = 0;
+    for (let x = 0; x < WORLD_WIDTH; x++) if (terrainAt(x, y) === "LAND") land += 1;
+    return land;
+  };
+
+  it("does not turn the sea beside the pole into land, so islands stay apart", () => {
+    for (const [seed, style] of [[4242, "islands"], [9001, "islands"], [9001, "continents"]] as const) {
+      setWorldSeed(seed, style, 13);
+      const before = [rowLand(POLAR_BAND), rowLand(WORLD_HEIGHT - POLAR_BAND - 1)];
+      setWorldSeed(seed, style, 14);
+      expect([rowLand(POLAR_BAND), rowLand(WORLD_HEIGHT - POLAR_BAND - 1)]).toEqual(before);
+    }
+  });
+
+  it("is snow, not grass or forest, all the way across", () => {
+    setWorldSeed(9001, "continents", 14);
+    const biomes = new Set<string | undefined>();
+    const visual = new Set<string | undefined>();
+    for (const y of [0, 5, POLAR_BAND - 1, WORLD_HEIGHT - 1]) {
+      for (let x = 0; x < WORLD_WIDTH; x++) {
+        if (terrainAt(x, y) !== "LAND") continue;
+        biomes.add(underlyingLandBiomeAt(x, y));
+        visual.add(visualLandBiomeAt(x, y));
+      }
+    }
+    expect([...biomes]).toEqual(["TUNDRA"]);
+    expect([...visual]).toEqual(["SNOW"]);
+  });
+
+  it("carries the ridge across the east-west wrap", () => {
+    let mismatches = 0;
+    for (let seed = 1; seed <= 40; seed++) if (polarRidgeAt(WORLD_WIDTH - 1, seed) !== polarRidgeAt(0, seed)) mismatches += 1;
+    expect(mismatches).toBeLessThanOrEqual(1);
   });
 });

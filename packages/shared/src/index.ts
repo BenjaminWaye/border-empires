@@ -63,7 +63,7 @@ export * from "./structure-placement.js";
 export * from "./trickle-resources.js";
 export * from "./worldgen/worldgen.js";
 export * from "./worldgen/worldgen-version.js";
-export { isPolarRow, isWhitePolarPeakAt, polarSnowfieldActive } from "./worldgen/worldgen-polar.js";
+export { isPolarRow, isPolarSnowfieldRow, isWhitePolarPeakAt, polarSnowfieldActive } from "./worldgen/worldgen-polar.js";
 export { setWorldTerrainStore, type WorldTerrainLayer, type WorldTerrainStore } from "./worldgen/worldgen-terrain-persistence.js";
 export * from "./worldgen/worldgen-mountain-rings.js";
 export * from "./worldgen/worldgen-rivers.js";

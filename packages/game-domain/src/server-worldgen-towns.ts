@@ -1,4 +1,4 @@
-import { DEFAULT_WORLD_HEIGHT, WORLD_HEIGHT as CONFIGURED_WORLD_HEIGHT, edgeRiversActive, townTerrainProfileForBiome, type ResourceType, type TileKey } from "@border-empires/shared";
+import { DEFAULT_WORLD_HEIGHT, WORLD_HEIGHT as CONFIGURED_WORLD_HEIGHT, edgeRiversActive, isPolarSnowfieldRow, townTerrainProfileForBiome, type ResourceType, type TileKey } from "@border-empires/shared";
 
 import { riverAdjacentTilesFor } from "./server-worldgen-river-adjacent.js";
 
@@ -75,7 +75,8 @@ export const createServerWorldgenTowns = (deps: ServerWorldgenTownsDeps): Server
     const placed: Array<{ x: number; y: number }> = [];
 
     const tryPlaceTownAt = (x: number, y: number): boolean => {
-      if (terrainAt(x, y) !== "LAND") return false;
+      // No towns on the polar snowfield (v14+), as on the mountain band it replaced.
+      if (terrainAt(x, y) !== "LAND" || isPolarSnowfieldRow(y, WORLD_HEIGHT)) return false;
       const tileKey = key(x, y);
       if (docksByTile.has(tileKey) || clusterByTile.has(tileKey)) return false;
       const tooClose = placed.some((entry) => {
@@ -120,6 +121,7 @@ export const createServerWorldgenTowns = (deps: ServerWorldgenTownsDeps): Server
     const tileKey = key(x, y);
     return (
       terrainAt(x, y) === "LAND" &&
+      !isPolarSnowfieldRow(y, WORLD_HEIGHT) &&
       (tileKey === ignoreTileKey || !townsByTile.has(tileKey)) &&
       !docksByTile.has(tileKey) &&
       !clusterByTile.has(tileKey) &&
@@ -182,7 +184,7 @@ export const createServerWorldgenTowns = (deps: ServerWorldgenTownsDeps): Server
           for (let dx = 0; dx < cell; dx += 1) {
             const x = wrapX(bx + dx, WORLD_WIDTH);
             const y = wrapY(by + dy, WORLD_HEIGHT);
-            if (terrainAt(x, y) !== "LAND") continue;
+            if (terrainAt(x, y) !== "LAND" || isPolarSnowfieldRow(y, WORLD_HEIGHT)) continue;
             const tileKey = key(x, y);
             land.push({ x, y });
             if (townsByTile.has(tileKey)) hasTown = true;
@@ -243,7 +245,7 @@ export const createServerWorldgenTowns = (deps: ServerWorldgenTownsDeps): Server
           for (let dx = 0; dx < 15; dx += 1) {
             const x = wrapX(bx + dx, WORLD_WIDTH);
             const y = wrapY(by + dy, WORLD_HEIGHT);
-            if (terrainAt(x, y) !== "LAND") continue;
+            if (terrainAt(x, y) !== "LAND" || isPolarSnowfieldRow(y, WORLD_HEIGHT)) continue;
             const tileKey = key(x, y);
             land.push({ x, y });
             if (clusterByTile.has(tileKey) || docksByTile.has(tileKey) || townsByTile.has(tileKey)) interesting = true;
