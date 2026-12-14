@@ -1,0 +1,32 @@
+# Phase 2: Diorama slice, first pass (2026-12-14)
+
+A fixed 20x20-tile coastline in the three.js client, in the picked Diorama
+direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
+
+- Code: `packages/client/src/client-map-3d-diorama/`
+- Preview: `packages/storybook`, story `Map/Diorama/DioramaSlice`, one story per
+  fixed camera (Overview, Coast, Mountains, Rivals).
+- Captures here are 1600x900 from those cameras, scaled to 1400 wide.
+
+## What is in
+
+- One continuous sculpted ground with no tile steps; beach sloping into the sea;
+  a rock massif that crests along its middle line.
+- Translucent shallows over a sand bed, deepening to blue, with a foam line.
+- Drifting cloud shadows on ground, water, trees and boulders (owner request).
+- Dense mixed forest, copses, lone trees and boulders, all instanced.
+- Ownership overlay drawn by the renderer: diagonal dashes, solid garrison fill,
+  one outline on the territory edge only, never on sea or mountain, unlit so
+  shadows cannot dim it.
+- The game's own town, AFC and dock models, unchanged, on levelled ground.
+
+## Not in yet
+
+- Mist at the foot of the rock, and cloud over unexplored land.
+- The live game does not use any of this; it is only in the preview.
+- Phone performance is untested.
+
+## Measured
+
+Headless Chrome on the development Mac at 1600x900: 60 frames per second
+(capped), 63 draw calls, about 1.77 million triangles, most of them trees.
