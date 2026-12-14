@@ -121,11 +121,6 @@ export const computeTerritoryMomentum = (
     .sort((a, b) => b.net24h - a.net24h);
 };
 
-// `excludeBarbarianId` keeps the barbarian system player from being reported
-// as suffering the day's biggest defeat (the daily story's "Biggest Defeat").
-// Ranked by NET loss, not gross tiles lost (owner, 2026-12-14): gross counts
-// frontier taken and won back inside the day, so an empire that ended the
-// day bigger could be named the heaviest defeat. Nobody shrank -> null.
 // Distinct settled tiles among a player's losses, or undefined when any loss
 // was logged before flips carried wasSettled (the count would be short).
 const garrisonedTilesLostIn = (losses: readonly TerritoryFlip[]): number | undefined => {
@@ -133,6 +128,11 @@ const garrisonedTilesLostIn = (losses: readonly TerritoryFlip[]): number | undef
   return new Set(losses.filter((flip) => flip.wasSettled).map((flip) => flip.tileId)).size;
 };
 
+// `excludeBarbarianId` keeps the barbarian system player from being reported
+// as suffering the day's biggest defeat (the daily story's "Biggest Defeat").
+// Ranked by NET loss, not gross tiles lost (owner, 2026-12-14): gross counts
+// frontier taken and won back inside the day, so an empire that ended the
+// day bigger could be named the heaviest defeat. Nobody shrank -> null.
 export const computeBiggestSwing24h = (
   flipLog: readonly TerritoryFlip[],
   excludeBarbarianId?: string,

@@ -87,7 +87,7 @@ const buildOpenWar = (wars: DailyStoryInput["wars"]): DailyStoryEvent | undefine
 // the loss into the war headline instead, so it reads as one escalating
 // story with a clear loser.
 //
-// tilesLost is the loser's total from every front, so the fold only happens
+// The net loss is the loser's total from every front, so the fold only happens
 // when this war is big enough to account for at least half of it --
 // otherwise a 3-tile skirmish with Freja would be blamed for 470 tiles lost
 // to Bjorn, and inherit the defeat's ranking.
@@ -100,11 +100,12 @@ const mergeDefeatIntoWar = (
   territoryMomentum: DailyStoryInput["territoryMomentum"]
 ): { events: DailyStoryEvent[]; folded: boolean } => {
   const topWarTiles = Math.max(0, ...wars.map((entry) => entry.tilesContested24h));
-  const warExplainsLoss = !!swing && topWarTiles >= swing.tilesLost * WAR_SHARE_OF_LOSS_TO_MERGE;
+  // Judged against the net loss the defeat story reports, not the gross.
+  const net = netTilesLostOf(swing, territoryMomentum) ?? 0;
+  const warExplainsLoss = !!swing && net > 0 && topWarTiles >= net * WAR_SHARE_OF_LOSS_TO_MERGE;
   if (!war || !defeat || !swing || !warExplainsLoss || !war.participantIds.includes(swing.playerId)) {
     return { events: [war, defeat].filter((event): event is DailyStoryEvent => event !== undefined), folded: false };
   }
-  const net = netTilesLostOf(swing, territoryMomentum) ?? 0;
   const text =
     `${war.text} ${swing.playerName} is bleeding worst, down ${netLossPhrase(swing, net, territoryMomentum)}, more than any empire.` +
     lossDetailSentence(swing, net);

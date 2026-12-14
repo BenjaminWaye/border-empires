@@ -67,9 +67,12 @@ export const buildEconomyBoom = (growth: PlayerGrowthDelta[]): DailyStoryEvent |
 // showed (owner, 2026-12-14). The story is a realm whose manpower outgrew
 // its coin income -- an empire choosing soldiers over treasure. Ranked by
 // that tilt in percentage points; a small absolute gain never qualifies, so
-// a tiny realm's +40% on a cap of 200 doesn't win.
+// a tiny realm's +40% on a cap of 200 doesn't win. Falling income counts as
+// flat in the tilt, and a realm whose income fell hard is skipped: that is a
+// treasury collapsing (towns or trade lost), not a choice of soldiers.
 const MIN_MANPOWER_CAP_GAIN = 200;
 const MIN_TILT_OVER_INCOME = 0.15;
+const MAX_INCOME_FALL = -0.1;
 
 /** Growth as a fraction of the baseline, or undefined when there was no baseline to grow from. */
 const growthShare = (current: number, delta: number): number | undefined => {
@@ -89,8 +92,8 @@ export const buildManpowerSurge = (growth: PlayerGrowthDelta[]): DailyStoryEvent
     if (entry.manpowerCapDelta < MIN_MANPOWER_CAP_GAIN) return [];
     const manpowerShare = growthShare(entry.manpowerCap, entry.manpowerCapDelta);
     const incomeShare = growthShare(entry.incomePerMinute, entry.incomePerMinuteDelta);
-    if (manpowerShare === undefined || incomeShare === undefined) return [];
-    const tilt = manpowerShare - incomeShare;
+    if (manpowerShare === undefined || incomeShare === undefined || incomeShare < MAX_INCOME_FALL) return [];
+    const tilt = manpowerShare - Math.max(0, incomeShare);
     return tilt >= MIN_TILT_OVER_INCOME ? [{ entry, manpowerShare, incomeShare, tilt }] : [];
   });
   const top = candidates.sort((a, b) => b.tilt - a.tilt)[0];

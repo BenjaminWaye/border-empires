@@ -100,6 +100,15 @@ describe("buildManpowerSurge", () => {
     expect(event?.text).toBe("Warlike is putting manpower before coin — their manpower cap is up 50% (+500) since yesterday, while coin income fell 9%.");
   });
 
+  // Review-found: a collapsing treasury (towns or trade lost) inflated the
+  // tilt without limit and read as a choice of soldiers over coin.
+  it("does not credit a falling income as a choice of manpower", () => {
+    const collapsing = grower({ playerId: "fall", playerName: "Falling", manpowerCap: 1250, manpowerCapDelta: 250, incomePerMinute: 6, incomePerMinuteDelta: -4 });
+    const builder = grower({ playerId: "war", playerName: "Warlike", manpowerCap: 1500, manpowerCapDelta: 500, incomePerMinute: 10.5, incomePerMinuteDelta: 0.5 });
+    expect(buildManpowerSurge([collapsing])).toBeUndefined();
+    expect(buildManpowerSurge([collapsing, builder])?.players).toEqual(["Warlike"]);
+  });
+
   it("says income held flat when it did not move", () => {
     expect(buildManpowerSurge([grower({})])?.text).toContain("while coin income held flat.");
   });

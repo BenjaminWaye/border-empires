@@ -34,9 +34,10 @@ export const netLossPhrase = (swing: Swing, net: number, momentum: Momentum): st
   return `${swing.tilesLost > net ? "a net " : ""}${pluralize(net, "tile")}${percent}`;
 };
 
+// Only reached when ground was won back, so lost >= 2.
 const garrisonedPart = (garrisoned: number, lost: number): string => {
   if (garrisoned === 0) return "none of them garrisoned";
-  if (garrisoned >= lost) return lost === 1 ? "and it was garrisoned" : "every one of them garrisoned";
+  if (garrisoned >= lost) return "every one of them garrisoned";
   return `${formatCount(garrisoned)} of them garrisoned`;
 };
 
@@ -52,7 +53,8 @@ export const lossDetailSentence = (swing: Swing, net: number): string => {
     return ` In all they lost ${pluralize(swing.tilesLost, "tile")}${tail}.`;
   }
   if (garrisoned === undefined) return "";
+  if (swing.tilesLost === 1) return garrisoned > 0 ? " It was garrisoned." : " It was not garrisoned.";
   if (garrisoned === 0) return " None of them were garrisoned.";
-  if (garrisoned >= swing.tilesLost) return swing.tilesLost === 1 ? " It was garrisoned." : " Every one was garrisoned.";
+  if (garrisoned >= swing.tilesLost) return " Every one was garrisoned.";
   return ` ${formatCount(garrisoned)} of them were garrisoned.`;
 };

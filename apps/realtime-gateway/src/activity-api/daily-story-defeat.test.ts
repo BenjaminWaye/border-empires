@@ -65,5 +65,20 @@ describe("Heaviest Defeat", () => {
     expect(defeat({ net: -312, garrisoned: 0 })?.text).toContain("In all they lost 521 tiles, none of them garrisoned.");
     expect(defeat({ tilesLost: 30, net: -30, garrisoned: 30 })?.text).toContain(" Every one was garrisoned.");
     expect(defeat({ net: -312 })?.text).toMatch(/In all they lost 521 tiles\.$/);
+    expect(defeat({ tilesLost: 1, net: -1, garrisoned: 0 })?.text).toContain("lost 1 tile today — more than any other empire. It was not garrisoned.");
+    expect(defeat({ tilesLost: 1, net: -1, garrisoned: 1 })?.text).toContain(" It was garrisoned.");
+  });
+
+  // Review-found: the fold into Open War still compared the war to the GROSS
+  // loss, so a war that explained most of the net loss was told separately.
+  it("folds into the war when the war explains half of the net loss", () => {
+    const events = buildDailyStory({
+      ...emptyInput,
+      biggestSwing24h: { playerId: "k", playerName: "House Kettleford", tilesLost: 521, netTilesLost: 312, windowStart: 0, windowEnd: 1_000 },
+      wars: [{ playerA: "k", playerB: "u", playerAName: "House Kettleford", playerBName: "House Umberly", tileFlips24h: 300, tilesContested24h: 220, lastFlipAt: 0 }],
+      territoryMomentum: [{ playerId: "k", playerName: "House Kettleford", tilesGained24h: 209, tilesLost24h: 521, net24h: -312, tilesOwned: 1_500 }]
+    }, String);
+    expect(events.map((event) => event.type)).toEqual(["OPEN_WAR"]);
+    expect(events[0]?.text).toContain("House Kettleford is bleeding worst, down a net 312 tiles (17% of their realm), more than any empire. In all they lost 521 tiles.");
   });
 });
