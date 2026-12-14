@@ -85,7 +85,7 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
   height += massifSample.rise * shore * DIORAMA_ROCK_PEDESTAL;
   const massif = massifSample.rock;
   // A scree apron spreads onto the plain past the foot of the rock.
-  const apron = smoothstep(0.08, 0.55, sampleField(mountainField, wx, wz)) * 0.3;
+  const apron = smoothstep(0.03, 0.45, sampleField(mountainField, wx, wz)) * 0.42;
   return { height, sand, mountain: Math.max(massif, apron), forest, scree: massifSample.scree };
 };
 

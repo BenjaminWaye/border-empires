@@ -61,6 +61,18 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   shade so they read as one slab, and cracks, grain and bedding are laid
   out per face so they never stretch on a cliff. The ground under it is a
   scree pedestal (`DIORAMA_ROCK_PEDESTAL`).
+- Researched how studios do it (owner asked): sculpt a high-detail rock with
+  flat-plane and edge-chipping brushes, slice it into strata, bake the
+  sculpt into normal and cavity maps, colour from those maps (dark
+  cavities, pale worn edges). Sources: 80.lv Paragon rock workflow and
+  "Procedural rock generation in Houdini" breakdown; Polycount rock threads.
+  Done procedurally in `diorama-rock-sculpt.ts`: strata ledges, big and
+  small chipped pieces trimmed to flat planes, grooves between them, baked
+  at 48 cells per tile. `diorama-rock.ts` is now a 24-cells-per-tile mesh
+  displaced by the sculpt and lit and coloured from the bake. The coarse
+  flat-shaded mesh of the pass before is replaced by this.
+- Known limit: the bake is laid flat from above, so near-vertical rock gets
+  smeared detail (dark vertical streaks).
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 

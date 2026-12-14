@@ -117,10 +117,10 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
       if (surface.mountain > 0.02) {
         // Boulders gather on the scree at the foot of the rock.
         // Not on owned land, where they would sit on the ownership marks.
-        if (surface.mountain < 0.6 && roll < 0.16 && dioramaOwnershipAt(Math.floor(x), Math.floor(z)).state === 0) {
+        if (surface.mountain < 0.6 && roll < 0.3 && dioramaOwnershipAt(Math.floor(x), Math.floor(z)).state === 0) {
           // Mostly small stones, a few big blocks.
           const big = hash(gx, gz, 5);
-          boulders.push({ x, y: surface.height, z, scale: 0.04 + big * big * big * 0.3, yaw, tint: hash(gx, gz, 8) });
+          boulders.push({ x, y: surface.height, z, scale: 0.035 + big * big * big * big * 0.42, yaw, tint: hash(gx, gz, 8) });
         }
         continue;
       }
