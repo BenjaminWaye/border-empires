@@ -2,6 +2,7 @@ import { garrisonStartFor } from "../client-map-3d-popup-marine/popup-marine-gar
 import type { ClientState } from "../client-state/client-state.js";
 import { collectBattleRenderEntries } from "../client-map-3d-capture-overlays.js";
 import { computeBattlePose, computeSkirmishPose, MARINES_PER_SIDE, clampLocal } from "../client-map-3d-popup-marine/popup-marine-timeline.js";
+import { drawDockCarrier2D } from "./client-dock-carrier-2d.js";
 import { landingCarrierPose, landingCarrierScenePoint, landingMarinePose } from "./client-dock-landing.js";
 
 type WorldToScreen = (x: number, y: number, size: number, halfW: number, halfH: number) => { sx: number; sy: number };
@@ -22,14 +23,7 @@ export function drawDockLandings2D(
     const boat = worldToScreen(point.x - 0.5, point.z - 0.5, size, halfW, halfH);
     ctx.save(); ctx.translate(target.sx, target.sy); ctx.scale(size, size);
     ctx.save(); ctx.translate((boat.sx - target.sx) / size, (boat.sy - target.sy) / size); ctx.rotate(-carrier.yaw);
-    ctx.fillStyle = "#17222b"; ctx.fillRect(-0.23, -0.34, 0.46, 0.66);
-    ctx.fillStyle = "#576b78";
-    ctx.fillRect(-0.26, -0.34, 0.11, 0.67); ctx.fillRect(0.15, -0.34, 0.11, 0.67);
-    ctx.fillRect(-0.17, -0.30, 0.34, 0.16);
-    ctx.fillStyle = b.attackerColor;
-    ctx.fillRect(-0.245, -0.22, 0.08, 0.28); ctx.fillRect(0.165, -0.22, 0.08, 0.28);
-    ctx.fillStyle = "#91a5b0";
-    ctx.fillRect(-0.15, 0.30, 0.30, 0.02 + 0.22 * carrier.rampOpen);
+    drawDockCarrier2D(ctx, b.attackerColor, carrier.rampOpen, nowMs >= landing.startAt && nowMs - landing.startAt < landing.sailMs * 0.8);
     ctx.restore();
     const ux = landing.inwardX; const uz = landing.inwardZ;
     for (const side of [0, 1] as const) {
