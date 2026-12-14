@@ -92,7 +92,7 @@ describe("buildDailyStory military buildup", () => {
       {
         ...emptyInput,
         topMilitaryBuilder24h: { ...builder(40, 0), builderId: "spammer", builderName: "Spammer" },
-        biggestSwing24h: { playerId: "p9", playerName: "Loser", tilesLost: 226, windowStart: 0, windowEnd: 1000 },
+        biggestSwing24h: { playerId: "p9", playerName: "Loser", tilesLost: 226, netTilesLost: 226, windowStart: 0, windowEnd: 1000 },
         alliances: [{ playerA: "a1", playerB: "a2", since: 900, liege: "a2" }]
       },
       (id) => id

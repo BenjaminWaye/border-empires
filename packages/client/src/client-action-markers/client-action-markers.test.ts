@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   ACTION_MARKER_CAP, ACTION_MARKER_MS, ACTION_MARKER_WAIT_MS,
-  actionMarkerOpacity, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker
+  actionMarkerOpacity, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker, showQueuePlaceMarker
 } from "./client-action-markers.js";
 
 afterEach(() => resetActionMarkers());
@@ -55,5 +55,12 @@ describe("action markers", () => {
     expect(late).toBeGreaterThan(0);
     expect(late).toBeLessThan(0.5);
     expect(actionMarkerOpacity(marker, ACTION_MARKER_MS)).toBe(0);
+  });
+
+  // PR #3304 review: rapid queue taps must not evict server confirmations from the ACTION_MARKER_CAP pool.
+  it("keeps only the newest queue-place marker and leaves server markers alone", () => {
+    showActionMarker(1, 1, "Trade agreed", 0);
+    for (let i = 0; i < 10; i += 1) showQueuePlaceMarker(10 + i, 0, i + 2, 1);
+    expect(pendingActionMarkers().map((m) => m.label)).toEqual(["Trade agreed", "Queued #11"]);
   });
 });

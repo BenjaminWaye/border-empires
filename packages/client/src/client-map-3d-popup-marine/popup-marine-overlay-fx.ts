@@ -105,7 +105,7 @@ export type BattleOverlayFx = ReturnType<typeof createPopupMarineOverlayFx>;
  * metal of the heavy armour an empire owning a Titanium Weapons Factory
  * fields (popup-marine-material.ts). */
 export function createPopupMarineOverlayFx(scene: Scene, envMap?: Texture) {
-  const carriers = createDockCarrierOverlay(scene);
+  const carriers = createDockCarrierOverlay(scene, envMap);
   const flashFx = createFlashMesh(scene, FLASH_SIZE, MAX_MARINES * 2);
   const flashMesh = flashFx.mesh;
   const shots = createShotRenderer(scene, MARINE_MODEL_SCALE, MAX_BOLTS);

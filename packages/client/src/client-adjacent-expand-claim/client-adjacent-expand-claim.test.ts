@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
 import { EXPAND_MANPOWER_COST } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { WAYPOINT_QUEUE_CLIENT_CAP } from "../client-waypoint-planner/client-waypoint-persistence.js";
@@ -26,19 +27,23 @@ const baseState = (overrides: Partial<ClientState> = {}): ClientState =>
   }) as unknown as ClientState;
 
 describe("enqueueAdjacentExpandWaypoint", () => {
+  beforeEach(() => resetActionMarkers());
+
   // 2026-11-14 playtest: a click queued behind older waypoints looked like it did nothing.
-  it("says the claim is queued, and its place, when earlier expansions are still ahead of it", () => {
+  // 2026-12-13 owner: the warn-tone "Expansion queued" popup read like an error; show it on the map instead.
+  it("marks the tile with its queue place, without an alert popup, when earlier expansions are ahead of it", () => {
     const earlier = { target: { x: 9, y: 9 }, plan: { reachable: true, steps: [] }, planId: "old", plannedAt: 0 };
     const state = baseState({ waypoint: [earlier] as never });
     enqueueAdjacentExpandWaypoint(state, 6, 5, keyFor, () => true, () => false);
-    expect(state.captureAlert).toMatchObject({ title: "Expansion queued", tone: "warn", focusX: 6, focusY: 5 });
-    expect(state.captureAlert?.detail).toContain("#2 in your queue");
+    expect(state.captureAlert).toBeUndefined();
+    expect(pendingActionMarkers()).toEqual([expect.objectContaining({ x: 6, y: 5, label: "Queued #2" })]);
   });
 
   it("stays quiet when the claim is the only one queued", () => {
     const state = baseState();
     enqueueAdjacentExpandWaypoint(state, 6, 5, keyFor, () => true, () => false);
     expect(state.captureAlert).toBeUndefined();
+    expect(pendingActionMarkers()).toHaveLength(0);
   });
 
   it("pushes a durable single-step waypoint entry and mirrors it to the server via WAYPOINT_ENQUEUE, instead of only queueing in memory", () => {
