@@ -7,7 +7,7 @@ import { createDockOverlay } from "../client-map-3d-dock-overlay.js";
 import { createFabricationComplexOverlay } from "../client-map-3d-fabrication-complex.js";
 import { createTownOverlay } from "../client-map-3d-town-overlay.js";
 import { dioramaHeightAt } from "./diorama-height.js";
-import { DIORAMA_BUILDINGS } from "./diorama-slice-map.js";
+import { dioramaBuildings } from "./diorama-slice-map.js";
 
 export type DioramaBuildings = { readonly update: (nowMs: number) => void; readonly dispose: () => void };
 
@@ -15,7 +15,7 @@ export const createDioramaBuildings = (scene: Scene, environmentTexture?: Textur
   const towns = createTownOverlay(scene, 8, environmentTexture);
   const complexes = createFabricationComplexOverlay(scene, 2, environmentTexture, true);
   const docks = createDockOverlay(scene, 2, environmentTexture);
-  for (const building of DIORAMA_BUILDINGS) {
+  for (const building of dioramaBuildings()) {
     const cx = building.x + 0.5;
     const cz = building.z + 0.5;
     const y = dioramaHeightAt(cx, cz);

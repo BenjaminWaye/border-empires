@@ -11,11 +11,13 @@ import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaSurfaceAt, DIORAMA_ROCK_PEDESTAL } from "./diorama-height.js";
 import { dioramaMassifAt } from "./diorama-massif.js";
 import { loadDioramaScan } from "./diorama-scans.js";
-import { dioramaRockBake, dioramaRockSculptAt, ROCK_MAX_X, ROCK_MAX_Z, ROCK_MIN_X, ROCK_MIN_Z } from "./diorama-rock-sculpt.js";
+import { dioramaRockBake, dioramaRockSculptAt } from "./diorama-rock-sculpt.js";
+import { dioramaRockRegion } from "./diorama-slice-map.js";
 
 const MESH_CELLS_PER_TILE = 40;
 
 const createGeometry = (): BufferGeometry => {
+  const { minX: ROCK_MIN_X, minZ: ROCK_MIN_Z, maxX: ROCK_MAX_X, maxZ: ROCK_MAX_Z } = dioramaRockRegion();
   const columns = (ROCK_MAX_X - ROCK_MIN_X) * MESH_CELLS_PER_TILE + 1;
   const rows = (ROCK_MAX_Z - ROCK_MIN_Z) * MESH_CELLS_PER_TILE + 1;
   const inside = new Uint8Array(columns * rows);
@@ -24,7 +26,12 @@ const createGeometry = (): BufferGeometry => {
   for (let j = 0; j < rows; j += 1) {
     for (let i = 0; i < columns; i += 1) {
       const massif = dioramaMassifAt(xAt(i), zAt(j));
-      inside[j * columns + i] = massif.rock > 0.3 && massif.rise > 0.06 ? 1 : 0;
+      if (massif.rock <= 0.3 || massif.rise <= 0.06) continue;
+      // Rock the ground has buried is left out, so no thin plate of it lies
+      // on the grass where the foothill runs out. A little below ground is
+      // kept so rock and ground meet along a natural line, not a mesh edge.
+      const cover = massif.rise * DIORAMA_ROCK_PEDESTAL + dioramaSurfaceAt(xAt(i), zAt(j)).foothill;
+      inside[j * columns + i] = dioramaRockSculptAt(xAt(i), zAt(j)).rise > cover - 0.06 ? 1 : 0;
     }
   }
   const isInside = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < columns && j < rows && inside[j * columns + i] === 1;
@@ -191,8 +198,8 @@ export const createDioramaRock = (clouds: DioramaCloudUniforms): DioramaRock => 
       uGrass: { value: new Color("#5f8440") },
       uRockShape: { value: shapeTexture },
       uRockTone: { value: toneTexture },
-      uRockOrigin: { value: new Vector2(ROCK_MIN_X, ROCK_MIN_Z) },
-      uRockSize: { value: new Vector2(ROCK_MAX_X - ROCK_MIN_X, ROCK_MAX_Z - ROCK_MIN_Z) },
+      uRockOrigin: { value: new Vector2(bake.minX, bake.minZ) },
+      uRockSize: { value: new Vector2(bake.sizeX, bake.sizeZ) },
       ...Object.fromEntries(Object.entries(scans).map(([name, texture]) => [name, { value: texture }]))
     });
     shader.vertexShader = shader.vertexShader

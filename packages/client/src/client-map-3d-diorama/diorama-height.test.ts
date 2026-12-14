@@ -1,7 +1,7 @@
 import { dioramaMassifAt } from "./diorama-massif.js";
 import { describe, expect, it } from "vitest";
 import { DIORAMA_SEA_LEVEL, dioramaHeightAt } from "./diorama-height.js";
-import { DIORAMA_BUILDINGS, DIORAMA_SLICE_SIZE, dioramaOwnershipAt, dioramaSliceRowsForTest, dioramaTileKindAt } from "./diorama-slice-map.js";
+import { dioramaBuildings, DIORAMA_SLICE_SIZE, dioramaOwnershipAt, dioramaSliceRowsForTest, dioramaTileKindAt } from "./diorama-slice-map.js";
 
 describe("diorama slice map", () => {
   it("is a full 20x20 grid", () => {
@@ -20,7 +20,7 @@ describe("diorama slice map", () => {
   });
 
   it("puts every building on owned land", () => {
-    for (const building of DIORAMA_BUILDINGS) {
+    for (const building of dioramaBuildings()) {
       expect(dioramaTileKindAt(building.x, building.z)).not.toBe("SEA");
       expect(dioramaOwnershipAt(building.x, building.z).owner).toBe(building.owner);
     }
@@ -29,7 +29,7 @@ describe("diorama slice map", () => {
 
 describe("diorama height", () => {
   it("keeps the ground level under every building footprint", () => {
-    for (const building of DIORAMA_BUILDINGS) {
+    for (const building of dioramaBuildings()) {
       const cx = building.x + 0.5;
       const cz = building.z + 0.5;
       const centre = dioramaHeightAt(cx, cz);

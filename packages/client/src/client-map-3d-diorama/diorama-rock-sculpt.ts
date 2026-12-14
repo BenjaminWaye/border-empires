@@ -6,12 +6,8 @@
 
 import { dioramaMassifAt } from "./diorama-massif.js";
 import { fbm, smoothstep } from "./diorama-noise.js";
+import { dioramaLayout, dioramaRockRegion, type DioramaLayout } from "./diorama-slice-map.js";
 
-/** Rock region in tiles; the same rectangle the massif bake covers. */
-export const ROCK_MIN_X = -9;
-export const ROCK_MIN_Z = -7;
-export const ROCK_MAX_X = 11;
-export const ROCK_MAX_Z = 8;
 const BAKE_CELLS_PER_TILE = 64;
 const LAYER_THICKNESS = 0.5;
 
@@ -92,6 +88,12 @@ export const dioramaRockSculptAt = (x: number, z: number): RockSculptSample => {
 };
 
 export type RockBake = {
+  readonly layout: DioramaLayout;
+  /** World rectangle the bake covers, in tiles. */
+  readonly minX: number;
+  readonly minZ: number;
+  readonly sizeX: number;
+  readonly sizeZ: number;
   readonly width: number;
   readonly depth: number;
   /** RGBA floats: normal x, normal z (0..1 = -1..1), cavity (0.5 = flat,
@@ -104,15 +106,18 @@ export type RockBake = {
 let baked: RockBake | undefined;
 
 export const dioramaRockBake = (): RockBake => {
-  if (baked) return baked;
-  const width = (ROCK_MAX_X - ROCK_MIN_X) * BAKE_CELLS_PER_TILE + 1;
-  const depth = (ROCK_MAX_Z - ROCK_MIN_Z) * BAKE_CELLS_PER_TILE + 1;
+  if (baked && baked.layout === dioramaLayout()) return baked;
+  const region = dioramaRockRegion();
+  const sizeX = region.maxX - region.minX;
+  const sizeZ = region.maxZ - region.minZ;
+  const width = sizeX * BAKE_CELLS_PER_TILE + 1;
+  const depth = sizeZ * BAKE_CELLS_PER_TILE + 1;
   const height = new Float32Array(width * depth);
   const shape = new Float32Array(width * depth * 4);
   const tone = new Float32Array(width * depth * 4);
   for (let r = 0; r < depth; r += 1) {
     for (let c = 0; c < width; c += 1) {
-      const sample = dioramaRockSculptAt(ROCK_MIN_X + c / BAKE_CELLS_PER_TILE, ROCK_MIN_Z + r / BAKE_CELLS_PER_TILE);
+      const sample = dioramaRockSculptAt(region.minX + c / BAKE_CELLS_PER_TILE, region.minZ + r / BAKE_CELLS_PER_TILE);
       const i = r * width + c;
       height[i] = sample.rise;
       shape[i * 4 + 3] = sample.layerTone;
@@ -139,6 +144,6 @@ export const dioramaRockBake = (): RockBake => {
       shape[i * 4 + 2] = unit(0.5 + (ring(c, r, 3) - here) * 3 + (ring(c, r, 9) - here) * 1.2);
     }
   }
-  baked = { width, depth, shape, tone };
+  baked = { layout: dioramaLayout(), minX: region.minX, minZ: region.minZ, sizeX, sizeZ, width, depth, shape, tone };
   return baked;
 };

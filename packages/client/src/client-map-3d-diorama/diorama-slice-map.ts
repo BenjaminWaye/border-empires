@@ -20,7 +20,27 @@ export type DioramaBuilding = {
   readonly owner: number;
 };
 
-const ROWS: ReadonlyArray<string> = [
+/** "coast" is the Phase 2 slice. "shapes" is a test sheet of mountain
+ *  layouts (thin ridge, L chain, diagonal, single peak, coast, block) used to
+ *  check that the massif recipe holds for any arrangement of mountain tiles. */
+export type DioramaLayout = "coast" | "shapes";
+
+let layout: DioramaLayout = "coast";
+
+/** Choose the layout before building a slice; baked data follows it. */
+export const setDioramaLayout = (next: DioramaLayout): void => {
+  layout = next;
+};
+
+export const dioramaLayout = (): DioramaLayout => layout;
+
+export type DioramaRegion = { readonly minX: number; readonly minZ: number; readonly maxX: number; readonly maxZ: number };
+
+/** Tiles the rock carving covers: the mountain tiles plus room for scree. */
+export const dioramaRockRegion = (): DioramaRegion =>
+  layout === "coast" ? { minX: -9, minZ: -7, maxX: 11, maxZ: 8 } : { minX: -2, minZ: -1, maxX: 19, maxZ: 20 };
+
+const COAST_ROWS: ReadonlyArray<string> = [
   "MMMMMMMggggffgg..~~~",
   "MMMMMMgggggfffg..~~~",
   "MMMMMggggggffgg.~~~~",
@@ -43,6 +63,31 @@ const ROWS: ReadonlyArray<string> = [
   "gggggggg.~~~~~~~~~~~"
 ];
 
+const SHAPE_ROWS: ReadonlyArray<string> = [
+  "gggggggggggggggg.~~~",
+  "gggggggggggggggg.~~~",
+  "gMMMMMMMMMMggggg.~~~",
+  "ggggggggggggggg..~~~",
+  "gggggggggggggMM.~~~~",
+  "ggMggggggggggMMM~~~~",
+  "gggggggggggggMM.~~~~",
+  "ggggggggggggggg.~~~~",
+  "gggMMggggggggg..~~~~",
+  "gggMMgggggMgggg.~~~~",
+  "gggMMggggggMggg.~~~~",
+  "gggMMMMMMgggMgg.~~~~",
+  "gggMMMMMMggggMg.~~~~",
+  "gggggggggggggg..~~~~",
+  "ggggggggggggg..~~~~~",
+  "gMMMggggffffg.~~~~~~",
+  "gMMMggggffffg.~~~~~~",
+  "gMMMgggggggg..~~~~~~",
+  "gggggggggggg.~~~~~~~",
+  "gggggggggggg.~~~~~~~"
+];
+
+const rowsNow = (): ReadonlyArray<string> => (layout === "coast" ? COAST_ROWS : SHAPE_ROWS);
+
 const KIND_BY_CHAR: Readonly<Record<string, DioramaTileKind>> = {
   "~": "SEA",
   ".": "SAND",
@@ -58,11 +103,11 @@ const clampIndex = (value: number): number => Math.max(0, Math.min(DIORAMA_SLICE
 /** Tile kind at a tile coordinate. Outside the slice the edge tile repeats, so
  *  terrain continues past the frame instead of ending in a cliff. */
 export const dioramaTileKindAt = (tileX: number, tileZ: number): DioramaTileKind => {
-  const row = ROWS[clampIndex(tileZ)] ?? "";
+  const row = rowsNow()[clampIndex(tileZ)] ?? "";
   const kind = KIND_BY_CHAR[row[clampIndex(tileX)] ?? "g"] ?? "GRASS";
   // The massif is a range with a far side, not an endless wall: past a few
   // tiles outside the slice it gives way to grass.
-  if (kind === "MOUNTAIN" && (tileZ < -MASSIF_OVERHANG_TILES || tileX < -MASSIF_OVERHANG_TILES - 2)) return "GRASS";
+  if (layout === "coast" && kind === "MOUNTAIN" && (tileZ < -MASSIF_OVERHANG_TILES || tileX < -MASSIF_OVERHANG_TILES - 2)) return "GRASS";
   return kind;
 };
 
@@ -77,12 +122,17 @@ export const DIORAMA_OWNER_COLORS: Readonly<Record<number, string>> = {
   [DIORAMA_RIVAL_OWNER]: "#2f6fd6"
 };
 
-export const DIORAMA_BUILDINGS: ReadonlyArray<DioramaBuilding> = [
+const COAST_BUILDINGS: ReadonlyArray<DioramaBuilding> = [
   { kind: "AFC", x: 8, z: 8, footprintRadius: 1.7, owner: DIORAMA_PLAYER_OWNER },
   { kind: "TOWN", x: 5, z: 6, footprintRadius: 0.75, owner: DIORAMA_PLAYER_OWNER },
   { kind: "DOCK", x: 12, z: 9, footprintRadius: 0.6, owner: DIORAMA_PLAYER_OWNER },
   { kind: "TOWN", x: 4, z: 17, footprintRadius: 0.75, owner: DIORAMA_RIVAL_OWNER }
 ];
+
+const NO_BUILDINGS: ReadonlyArray<DioramaBuilding> = [];
+
+/** Buildings of the current layout; the shapes sheet has none. */
+export const dioramaBuildings = (): ReadonlyArray<DioramaBuilding> => (layout === "coast" ? COAST_BUILDINGS : NO_BUILDINGS);
 
 const inBox = (x: number, z: number, x0: number, z0: number, x1: number, z1: number): boolean =>
   x >= x0 && x <= x1 && z >= z0 && z <= z1;
@@ -93,7 +143,7 @@ const UNOWNED: DioramaOwnership = { owner: 0, state: 0 };
 
 /** Ownership of a tile. Sea and mountain tiles are never owned in the slice. */
 export const dioramaOwnershipAt = (tileX: number, tileZ: number): DioramaOwnership => {
-  if (!dioramaIsInsideSlice(tileX, tileZ)) return UNOWNED;
+  if (layout !== "coast" || !dioramaIsInsideSlice(tileX, tileZ)) return UNOWNED;
   const kind = dioramaTileKindAt(tileX, tileZ);
   if (kind === "SEA" || kind === "MOUNTAIN") return UNOWNED;
   if (inBox(tileX, tileZ, 7, 7, 9, 9)) return { owner: DIORAMA_PLAYER_OWNER, state: 2 };
@@ -103,4 +153,4 @@ export const dioramaOwnershipAt = (tileX: number, tileZ: number): DioramaOwnersh
   return UNOWNED;
 };
 
-export const dioramaSliceRowsForTest = (): ReadonlyArray<string> => ROWS;
+export const dioramaSliceRowsForTest = (): ReadonlyArray<string> => rowsNow();

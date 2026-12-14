@@ -36,7 +36,7 @@ const hollowAt = (x: number, z: number, height: number): number => {
   return Math.max(0, Math.min(1, (around - height) * 3.2));
 };
 
-const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number): BufferGeometry => {
+const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number, hidden?: DioramaBounds): BufferGeometry => {
   const cols = Math.round((bounds.maxX - bounds.minX) * subdivisions);
   const rows = Math.round((bounds.maxZ - bounds.minZ) * subdivisions);
   const vertexCount = (cols + 1) * (rows + 1);
@@ -50,7 +50,10 @@ const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number
       const z = bounds.minZ + r / subdivisions;
       const s = dioramaSurfaceAt(x, z);
       positions[v * 3] = x;
-      positions[v * 3 + 1] = s.height - drop;
+      // Under finer ground the coarse mesh is sunk out of the way; its long
+      // straight triangles would otherwise poke through steep foothills.
+      const covered = hidden !== undefined && x > hidden.minX + 1 && x < hidden.maxX - 1 && z > hidden.minZ + 1 && z < hidden.maxZ - 1;
+      positions[v * 3 + 1] = covered ? -3 : s.height - drop;
       positions[v * 3 + 2] = z;
       surface[v * 4] = s.sand;
       surface[v * 4 + 1] = s.mountain;
@@ -253,7 +256,7 @@ float dioRockRelief(vec2 q) {
   // Eased contrast and a warm dusty tone, so it reads as gravel, not static.
   rubble = mix(vec3(dot(rubble, vec3(0.33))), rubble, 0.6);
   rubble = mix(vec3(0.19), rubble, 0.6);
-  vec3 screeCol = rubble * vec3(1.12, 1.02, 0.86) * 2.9;
+  vec3 screeCol = rubble * vec3(1.12, 1.02, 0.86) * 2.5;
   // The gravel thins out into the grass in ragged tongues, not at a line.
   float reach = m + (dioFbm(p * 1.6 + 3.0) - 0.5) * 0.28 + (dioNoise(p * 7.0) - 0.5) * 0.08;
   col = mix(col, screeCol, smoothstep(0.1, 0.34, reach));
@@ -294,7 +297,9 @@ float dioRockRelief(vec2 q) {
   col = mix(col, rockCol, rockW);
   // Gravel that erosion laid down: fans at the foot and the floors of gullies.
   float gravel = max(smoothstep(0.12, 0.6, vDioScree), dioMassifInside(muv) * smoothstep(0.1, 0.5, cover.r));
-  col = mix(col, screeCol, gravel * (1.0 - smoothstep(0.45, 0.7, steep)) * 0.9);
+  // Settled gravel fades out with the apron, so no hard-edged plate of it
+  // lies on the grass.
+  col = mix(col, screeCol, gravel * smoothstep(0.1, 0.34, reach) * (1.0 - smoothstep(0.45, 0.7, steep)) * 0.9);
   // Thin grass holds on to gentle shoulders and ledges.
   float ledge = smoothstep(0.4, 0.8, m) * (1.0 - smoothstep(0.1, 0.3, steep)) * smoothstep(0.42, 0.62, dioFbm(p * 1.4 + 13.0));
   col = mix(col, mix(uGrassDark, uGrassLight, fine) * 0.9, ledge * 0.85);
@@ -328,10 +333,12 @@ export type DioramaTerrainOptions = {
   readonly subdivisions?: number;
   /** Lowers the whole mesh; used by the coarse surround so it sits under the fine mesh. */
   readonly drop?: number;
+  /** Area drawn by a finer terrain; this mesh is sunk below it there. */
+  readonly hidden?: DioramaBounds;
 };
 
 export const createDioramaTerrain = (bounds: DioramaBounds, clouds: DioramaCloudUniforms, options: DioramaTerrainOptions = {}): DioramaTerrain => {
-  const geometry = buildGeometry(bounds, options.subdivisions ?? 12, options.drop ?? 0);
+  const geometry = buildGeometry(bounds, options.subdivisions ?? 12, options.drop ?? 0, options.hidden);
   const material = createMaterial(clouds, options.drop ?? 0);
   const mesh = new Mesh(geometry, material);
   mesh.receiveShadow = true;

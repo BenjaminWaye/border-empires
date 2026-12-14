@@ -4,9 +4,9 @@
 // Ground is levelled under every building so models stand on the surface
 // (owner rule: no model sunk into the ground).
 
-import { dioramaMassifAt } from "./diorama-massif.js";
+import { dioramaMassifAt, dioramaThinRidgeAt } from "./diorama-massif.js";
 import { fbm, smoothstep } from "./diorama-noise.js";
-import { DIORAMA_BUILDINGS, dioramaTileKindAt, type DioramaTileKind } from "./diorama-slice-map.js";
+import { dioramaBuildings, dioramaTileKindAt, type DioramaTileKind } from "./diorama-slice-map.js";
 
 export const DIORAMA_SEA_LEVEL = 0;
 export const DIORAMA_GRASS_HEIGHT = 0.16;
@@ -91,10 +91,18 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
   // does not ride on this: its foot is buried in it, unevenly.
   const swell = sampleField(mountainField, wx, wz, 2);
   const spurs = fbm(x * 0.55, z * 0.55, 3, 47);
-  const foothill = shore * (smoothstep(0.26, 0.66, swell) * 0.22 + smoothstep(0.22, 0.75, swell) * (0.18 + 0.75 * spurs * spurs));
+  const broad = smoothstep(0.26, 0.66, swell) * 0.22 + smoothstep(0.22, 0.75, swell) * (0.18 + 0.75 * spurs * spurs);
+  // A thin ridge or lone peak is too small to register in that average, so
+  // its foothill is measured from its spine instead.
+  const ridge = dioramaThinRidgeAt(wx, wz, 1.6);
+  const thin = smoothstep(0.1, 0.7, ridge) * 0.22 + smoothstep(0.3, 0.8, ridge) * (0.18 + 0.75 * spurs * spurs);
+  const foothill = shore * Math.max(broad, thin);
   height += foothill;
   // A scree apron spreads onto the plain past the foot of the rock.
-  const apron = smoothstep(0.16, 0.6, sampleField(mountainField, wx, wz)) * 0.42;
+  // The tile average only counts beside a broad block; beside a thin ridge
+  // it would lay a tile-shaped plate of gravel on the grass.
+  const broadApron = smoothstep(0.16, 0.6, sampleField(mountainField, wx, wz)) * smoothstep(0.24, 0.34, swell);
+  const apron = Math.max(broadApron, smoothstep(0.35, 0.7, ridge)) * 0.42;
   return { height, sand, mountain: Math.max(massif, apron), forest, scree: massifSample.scree, foothill };
 };
 
@@ -104,7 +112,7 @@ const footprintHeight = (kind: string): number => (kind === "DOCK" ? 0.07 : DIOR
 export const dioramaSurfaceAt = (x: number, z: number): DioramaSurface => {
   const natural = naturalSurfaceAt(x, z);
   let height = natural.height;
-  for (const building of DIORAMA_BUILDINGS) {
+  for (const building of dioramaBuildings()) {
     const distance = Math.hypot(x - (building.x + 0.5), z - (building.z + 0.5));
     const level = 1 - smoothstep(building.footprintRadius, building.footprintRadius + 0.9, distance);
     if (level > 0) height += (footprintHeight(building.kind) - height) * level;

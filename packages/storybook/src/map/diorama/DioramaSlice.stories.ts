@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/html-vite";
 import { ACESFilmicToneMapping, Color, DirectionalLight, Fog, HemisphereLight, Light, PCFSoftShadowMap, SRGBColorSpace } from "three";
 import { createBuildingEnvironmentTexture } from "@client/client-map-3d-atmosphere.js";
 import { createDioramaSlice } from "@client/client-map-3d-diorama/diorama-slice.js";
+import { setDioramaLayout, type DioramaLayout } from "@client/client-map-3d-diorama/diorama-slice-map.js";
 import { createStage, wrapWithCleanup } from "../../fixtures/three-stage.js";
 
 // Phase 2 of the visual upgrade: the picked Diorama direction as a fixed
@@ -15,6 +16,8 @@ type Args = {
   focusZ: number;
   cameraDistance: number;
   cameraTilt: number;
+  // "coast" is the slice; "shapes" is the mountain layout test sheet.
+  layout: DioramaLayout;
 };
 
 const SKY = "#bcd3e6";
@@ -57,6 +60,7 @@ const render = (args: Args): HTMLElement => {
   stage.camera.position.x += args.focusX;
   stage.camera.position.z += args.focusZ;
   stage.camera.lookAt(args.focusX, 0, args.focusZ);
+  setDioramaLayout(args.layout);
   const environment = createBuildingEnvironmentTexture(stage.renderer);
   const slice = createDioramaSlice(stage.scene, environment);
   const start = performance.now();
@@ -92,7 +96,7 @@ const meta: Meta<Args> = {
     cameraDistance: { control: { type: "range", min: 6, max: 50, step: 1 } },
     cameraTilt: { control: { type: "range", min: 0.2, max: 1.4, step: 0.05 } }
   },
-  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62 },
+  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast" },
   render
 };
 
@@ -104,3 +108,10 @@ export const Coast: Story = { args: { focusX: 10, focusZ: 8.5, cameraDistance: 1
 export const Mountains: Story = { args: { focusX: 4, focusZ: 2, cameraDistance: 21, cameraTilt: 0.74 } };
 export const MountainsClose: Story = { args: { focusX: 4.5, focusZ: 2.5, cameraDistance: 11.5, cameraTilt: 0.9 } };
 export const Rivals: Story = { args: { focusX: 6, focusZ: 13.5, cameraDistance: 18, cameraTilt: 0.62 } };
+
+// Mountain layout test sheet: does the recipe hold for any arrangement of tiles?
+export const Shapes: Story = { args: { layout: "shapes", focusX: 8, focusZ: 9.5, cameraDistance: 27, cameraTilt: 0.8 } };
+export const ShapesRidge: Story = { args: { layout: "shapes", focusX: 6, focusZ: 3, cameraDistance: 12, cameraTilt: 0.85 } };
+export const ShapesChain: Story = { args: { layout: "shapes", focusX: 7.5, focusZ: 10.5, cameraDistance: 12, cameraTilt: 0.85 } };
+export const ShapesCoast: Story = { args: { layout: "shapes", focusX: 13.5, focusZ: 5.5, cameraDistance: 9, cameraTilt: 0.85 } };
+export const ShapesBlock: Story = { args: { layout: "shapes", focusX: 2.5, focusZ: 16.5, cameraDistance: 9, cameraTilt: 0.85 } };

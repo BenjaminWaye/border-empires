@@ -102,6 +102,40 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   over its foot unevenly. The gravel apron is narrower; grass climbs to
   the cliffs. Known: the owned corner tile nearest the rock rides the
   swell, so its outline bends slightly there.
+
+## Does the recipe generalise? (mountain shapes test)
+
+Owner: "is this something we can accurately generate now, for ridges that
+follow the same look?" Tested with a second layout, `shapes`
+(`setDioramaLayout`, stories `Shapes*`): a one-tile-wide ridge, a lone
+peak, a diagonal chain, an L-shaped chain, a mountain on the coast and a
+3x3 block. Captures: `shapes*.jpg`.
+
+First run failed as feared: thin ridges were a low wall, the lone peak a
+square pyramid, diagonal tiles separate blocks, all with tile-straight
+edges. Fixes:
+
+- **Spines.** Mountain tile centres are joined to every neighbouring
+  mountain tile, diagonals included (`dioramaSpineAt`). Where the mountain
+  is thin (few mountain tiles in the 3x3 around the spine) rock stands
+  along the spine with a ragged edge and the tile squares are ignored.
+  Broad blocks keep the old depth-from-edge rule, so the coast massif is
+  unchanged.
+- **Foothills and scree apron** for thin shapes are measured from the
+  spine; the tile average is too weak to register a one-tile ridge.
+- **Buried rock is not meshed**, so no thin plate of rock lies on grass.
+- **Coarse far-land mesh** is sunk under the detailed ground; it was
+  poking through steep foothills as flat gravel plates.
+
+Still open before this could go in the game:
+
+- Broad blocks still show a squarish footprint when small (see the 3x3).
+- Carving is one fixed rectangle per layout. The real 450x450 map needs
+  carving in chunks with seams handled; untested.
+- Cost: carving the 21x22-tile shapes area took about 4.6 s in Node on
+  this Mac (roughly 10 ms per tile), before the sculpt bake. Too slow to
+  do while scrolling; it would need a worker, caching, or a cheaper carve.
+- Snow, and mountains inside owned territory, are untried.
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 

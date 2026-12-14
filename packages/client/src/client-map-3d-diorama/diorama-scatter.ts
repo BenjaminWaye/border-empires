@@ -12,7 +12,7 @@ import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaSurfaceAt } from "./diorama-height.js";
 import { dioramaMassifAt, dioramaRavineAt } from "./diorama-massif.js";
 import { valueNoise } from "./diorama-noise.js";
-import { DIORAMA_BUILDINGS, dioramaOwnershipAt } from "./diorama-slice-map.js";
+import { dioramaBuildings, dioramaOwnershipAt } from "./diorama-slice-map.js";
 import type { DioramaBounds } from "./diorama-terrain.js";
 
 export type DioramaScatter = { readonly treeCount: number; readonly boulderCount: number; readonly dispose: () => void };
@@ -72,7 +72,7 @@ const boulderGeometry = (): BufferGeometry => {
 };
 
 const nearBuilding = (x: number, z: number): boolean =>
-  DIORAMA_BUILDINGS.some((b) => Math.hypot(x - (b.x + 0.5), z - (b.z + 0.5)) < b.footprintRadius + 0.35);
+  dioramaBuildings().some((b) => Math.hypot(x - (b.x + 0.5), z - (b.z + 0.5)) < b.footprintRadius + 0.35);
 
 const hash = (x: number, z: number, salt: number): number => {
   const h = Math.sin(x * 127.1 + z * 311.7 + salt * 53.3) * 43758.5453;

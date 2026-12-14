@@ -35,7 +35,7 @@ export type DioramaSlice = { readonly tick: (seconds: number) => void; readonly 
 export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture): DioramaSlice => {
   const clouds = createDioramaCloudUniforms();
   const terrain = createDioramaTerrain(DIORAMA_BOUNDS, clouds);
-  const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12 });
+  const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12, hidden: DIORAMA_BOUNDS });
   const water = createDioramaWater(DIORAMA_BOUNDS, clouds, SURROUND_BOUNDS);
   const ownership = createDioramaOwnershipOverlay();
   const rock = createDioramaRock(clouds);
