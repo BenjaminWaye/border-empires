@@ -103,6 +103,12 @@ export const MAIN_THREAD_TASK_PHASES = [
   "system_get_barb_activation_vision_signature",
   "tick_orphan_lock_sweep",
   "tick_population_growth",
+  "tick_manpower_full_alerts",
+  "tick_watched_muster_tiles",
+  "tick_watchtower_reveals",
+  "tick_aether_shields",
+  "tick_side_tickers",
+  "tick_waypoint_drain",
   "tile_delta_fanout",
   "tile_yield_economy_context_rebuild",
   "town_network_rebuild"
