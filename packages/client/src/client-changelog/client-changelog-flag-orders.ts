@@ -43,5 +43,15 @@ export const FLAG_ORDERS_CHANGELOG: ClientChangelogEntry[] = [
       "When the Launch Attack sheet raises a new flag, it also asks what the flag does next: Stay, Hold border, Clear nearby, Take towns or Inflict losses on that House",
       "A flag raised by a quick Launch Attack (one that fires without its sheet) offers Give orders once its attack has gone out"
     ]
+  },
+  {
+    createdAt: 1797195993786, // Date.now() captured once for this entry.
+    introducedIn: "2026.12.13",
+    title: "Take towns goes after towns you remember",
+    why: "A flag on Take towns next to an Insurgent town a few tiles away said no enemy town was in sight and never moved: your land only sees one tile past its edge, so the town sat in the fog.",
+    changes: [
+      "Take towns now goes after enemy towns you remember in the fog, and crosses the fog to reach them. Towns you have never seen, or that changed hands since you looked, don't count",
+      "Insurgent towns count for Take towns even when no Insurgent land touches yours, as long as the flag can reach them. One across water no longer stops it digging into a House it can reach"
+    ]
   }
 ];
