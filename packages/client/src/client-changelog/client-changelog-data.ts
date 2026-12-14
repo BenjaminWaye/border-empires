@@ -1,11 +1,5 @@
-import { COURT_WAGER_FIELD_ENTRY } from "./client-changelog-court-wager-field.js";
-import { DOCK_CARRIER_LOOK_ENTRY } from "./client-changelog-dock-carrier-look.js";
-import { QUEUED_EXPANSION_POPUP_REMOVED_ENTRY } from "./client-changelog-queued-expansion-popup.js";
-import { CHRONICLE_DEFEAT_MANPOWER_ENTRY } from "./client-changelog-chronicle-defeat-manpower.js";
-import { OPEN_ARTILLERY_ENTRY } from "./client-changelog-open-artillery.js";
-import { SIEGE_DETAIL_REVIEW_ENTRY } from "./client-changelog-siege-detail-review.js";
+import { DEC_12_ONWARD_CHANGELOG } from "./client-changelog-dec-12-onward.js";
 import { COASTAL_LANDINGS_ENTRY } from "./client-changelog-coastal-landings.js";
-import { SIEGE_INSTALLATIONS_ENTRY } from "./client-changelog-siege-installations.js";
 import { NOV_19_20_CHANGELOG } from "./client-changelog-nov-19-20.js";
 import { NOV_21_CHANGELOG } from "./client-changelog-nov-21.js";
 import { NOV_23_CHANGELOG } from "./client-changelog-nov-23.js";
@@ -486,13 +480,7 @@ const ALL_CLIENT_CHANGELOG_ENTRIES: ClientChangelogEntry[] = [
   { ...CHRONICLE_PHONE_LAYOUT_ENTRY, createdAt: 1795889787140, },
   { ...CHRONICLE_SHOW_ON_MAP_ENTRY, createdAt: 1795900882072, },
   ...NOV_29_ONWARD_CHANGELOG,
-  SIEGE_INSTALLATIONS_ENTRY,
-  SIEGE_DETAIL_REVIEW_ENTRY,
-  OPEN_ARTILLERY_ENTRY,
-  COURT_WAGER_FIELD_ENTRY,
-  QUEUED_EXPANSION_POPUP_REMOVED_ENTRY,
-  CHRONICLE_DEFEAT_MANPOWER_ENTRY,
-  DOCK_CARRIER_LOOK_ENTRY,
+  ...DEC_12_ONWARD_CHANGELOG,
 ];
 
 export const CLIENT_CHANGELOG_ENTRIES = recentClientChangelogEntries(ALL_CLIENT_CHANGELOG_ENTRIES);
