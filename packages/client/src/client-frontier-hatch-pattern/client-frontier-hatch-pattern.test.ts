@@ -3,6 +3,7 @@ import {
   DEFAULT_FRONTIER_HATCH,
   frontierHatchDashAt,
   frontierHatchGlsl,
+  frontierHatchMeanOpacity,
   frontierHatchPairs,
   frontierHatchRepeatTiles
 } from "./client-frontier-hatch-pattern.js";
@@ -53,6 +54,30 @@ describe("frontier hatch pattern (owner 2026-12-14: dashes grow and spread out a
       const expected = 2 * hatch.stripeHalfWidth * 2 * hatch.dashHalfLength;
       expect(on / (samples * samples)).toBeCloseTo(expected, 1);
     }
+  });
+
+  it("fades to the dashes' true mean opacity, not the half-and-half stripes' average", () => {
+    // Regression (PR #3318 review): the sub-pixel fade target stayed (gap + stripe) / 2,
+    // ~60% brighter than dashes covering a quarter of the ground.
+    const samples = 200;
+    let sum = 0;
+    for (let y = 0; y < samples; y += 1) {
+      for (let x = 0; x < samples; x += 1) {
+        const dash = frontierHatchDashAt(hatch, (x + 0.5) / samples, (y + 0.5) / samples, 1);
+        sum += hatch.gapOpacity + (hatch.stripeOpacity - hatch.gapOpacity) * dash;
+      }
+    }
+    expect(frontierHatchMeanOpacity(hatch)).toBeCloseTo(sum / (samples * samples), 2);
+    expect(frontierHatchMeanOpacity(hatch)).toBeLessThan((hatch.gapOpacity + hatch.stripeOpacity) / 2 - 0.1);
+  });
+
+  it("antialiases from n-free derivatives, so a per-pixel ladder step draws no seam line", () => {
+    // Regression (PR #3318 review): fwidth( t ) with t = (x + y) * n saw the jump in n
+    // between neighbouring pixels where the ladder steps and blurred a line across the hatch.
+    const source = frontierHatchGlsl(hatch);
+    expect(source).not.toMatch(/fwidth\( t \)|fwidth\( along \)|fwidth\( \( p\.x \+ p\.y \) \* n \)/);
+    expect(source).toContain("fwidth( p.x + p.y ) * n");
+    expect(source).toContain("fwidth( p.x - p.y ) * n");
   });
 
   it("gives the shader the same constants", () => {

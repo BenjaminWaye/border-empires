@@ -1,6 +1,7 @@
 import type { MeshBasicMaterial } from "three";
 import {
   frontierHatchGlsl,
+  frontierHatchMeanOpacity,
   frontierHatchOrigin,
   frontierHatchPixelRatio,
   type FrontierHatch
@@ -23,7 +24,7 @@ export {
 const glsl = (value: number): string => value.toFixed(4);
 
 export const attachFrontierHatch = (material: MeshBasicMaterial, hatch: FrontierHatch): void => {
-  const average = (hatch.gapOpacity + hatch.stripeOpacity) / 2;
+  const average = frontierHatchMeanOpacity(hatch);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uFrontierHatchPixelRatio = frontierHatchPixelRatio;
     shader.uniforms.uFrontierHatchOrigin = frontierHatchOrigin;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_FRONTIER_HATCH } from "../client-map-3d-settled-edge-glow/client-map-3d-frontier-hatch.js";
-import { frontierHatchDashAt, frontierHatchRepeatTiles } from "../client-frontier-hatch-pattern/client-frontier-hatch-pattern.js";
+import { frontierHatchDashAt, frontierHatchMeanOpacity, frontierHatchRepeatTiles } from "../client-frontier-hatch-pattern/client-frontier-hatch-pattern.js";
 import { createFrontierHatch2D, frontierHatchTexelCoverage, frontierHatchTexelsPerTile } from "./client-map-render-frontier-hatch-2d.js";
 import { drawLiveOwnershipTint2D } from "./client-map-render-live-ownership-tint.js";
 
@@ -36,6 +36,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("frontier hatch 2D (owner 2026-11-27: frontier blends into the ground; 2026-12-14: zoom-aware dashes)", () => {
   it("bakes the same dashes as the shared pattern, cell by cell across the repeat", () => {
+    let partial = 0;
+    let checked = 0;
     for (const pairs of [4, 1, 0.25]) {
       const texels = frontierHatchTexelsPerTile(pairs);
       const edge = frontierHatchRepeatTiles(pairs) * texels;
@@ -46,8 +48,12 @@ describe("frontier hatch 2D (owner 2026-11-27: frontier blends into the ground; 
         const centre = frontierHatchDashAt(DEFAULT_FRONTIER_HATCH, (tx + 0.5) / texels, (ty + 0.5) / texels, pairs);
         // A texel fully on or off a dash matches the pattern at its centre.
         if (coverage === 0 || coverage === 1) expect(coverage).toBe(centre);
+        else partial += 1;
+        checked += 1;
       }
     }
+    // Most texels are wholly on or off a dash, so the check above is not vacuous.
+    expect(partial / checked).toBeLessThan(0.25);
   });
 
   it("draws a 2D frontier tile as the wash plus its baked dash cell, not a flat wash", () => {
@@ -60,6 +66,27 @@ describe("frontier hatch 2D (owner 2026-11-27: frontier blends into the ground; 
     expect(calls[1]?.op).toBe("drawImage");
     expect(calls[1]?.alpha).toBeCloseTo(dashOverWash, 9);
     expect(calls.some((call) => call.op === "fillRect" && call.alpha === 0.2)).toBe(false);
+  });
+
+  it("scales a dimmed tile's dashes evenly, like 3D", () => {
+    // Regression (PR #3318 review): dashes drew at a fixed over-wash alpha times the scale,
+    // which composites off stripeOpacity * scale once the wash is dimmed too.
+    vi.stubGlobal("OffscreenCanvas", FakeOffscreenCanvas);
+    const { ctx, calls } = recordingCtx();
+    createFrontierHatch2D(DEFAULT_FRONTIER_HATCH).draw(ctx, "#39ff14", 0, 0, 0, 0, 40, 0.5);
+    const wash = calls[0]!.alpha;
+    const dash = calls[1]!.alpha;
+    expect(wash).toBeCloseTo(DEFAULT_FRONTIER_HATCH.gapOpacity * 0.5, 9);
+    expect(wash + dash * (1 - wash)).toBeCloseTo(DEFAULT_FRONTIER_HATCH.stripeOpacity * 0.5, 9);
+  });
+
+  it("tops a too-fine tile up to the hatch's mean opacity", () => {
+    vi.stubGlobal("OffscreenCanvas", FakeOffscreenCanvas);
+    const { ctx, calls } = recordingCtx();
+    createFrontierHatch2D(DEFAULT_FRONTIER_HATCH).draw(ctx, "#39ff14", 0, 0, 0, 0, 1, 1);
+    expect(calls.map((call) => call.op)).toEqual(["fillRect", "fillRect"]);
+    const [wash, top] = [calls[0]!.alpha, calls[1]!.alpha];
+    expect(wash + top * (1 - wash)).toBeCloseTo(frontierHatchMeanOpacity(DEFAULT_FRONTIER_HATCH), 9);
   });
 
   it("keeps drawing dashes on tiles far too small for 4 pairs per tile", () => {

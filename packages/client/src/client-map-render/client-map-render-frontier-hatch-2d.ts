@@ -10,6 +10,7 @@
 import {
   DEFAULT_FRONTIER_HATCH,
   frontierHatchDashAt,
+  frontierHatchMeanOpacity,
   frontierHatchPairs,
   frontierHatchRepeatTiles,
   type FrontierHatch
@@ -18,12 +19,14 @@ import {
 type HatchCanvas = HTMLCanvasElement | OffscreenCanvas;
 type HatchContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-// Texels per tile edge per stripe pair: a step is drawn at tiles of
-// 23-45px per pair, so this keeps drawImage's stretch under ~2x.
+// Texels per tile edge per stripe pair: a middle step is drawn at 23-45px
+// per pair, so drawImage only ever shrinks it; the densest step keeps
+// stretching as you zoom further in (it has no step above).
 const TEXELS_PER_PAIR = 48;
 const MIN_TEXELS_PER_TILE = 12;
-// Least-recently-used eviction past this many (owner colour, step) blocks.
-const MAX_TINTED_BLOCKS = 128;
+// Least-recently-used eviction past this many (owner colour, step) blocks:
+// a block is at most 192x192 RGBA (~147 KB), so the cache stays under ~7 MB.
+const MAX_TINTED_BLOCKS = 48;
 // Below this many screen pixels between stripes they alias; draw the average.
 const MIN_STRIPE_SPACING_PX = 4;
 
@@ -69,10 +72,9 @@ export type FrontierHatch2D = {
 export const createFrontierHatch2D = (hatch: FrontierHatch): FrontierHatch2D => {
   const masks = new Map<number, HatchCanvas>();
   const tinted = new Map<string, HatchCanvas>();
-  const average = (hatch.stripeOpacity + hatch.gapOpacity) / 2;
-  const averageOverWash = (average - hatch.gapOpacity) / (1 - hatch.gapOpacity);
-  // Dashes drawn over the wash at this alpha composite to stripeOpacity.
-  const dashOverWash = (hatch.stripeOpacity - hatch.gapOpacity) / (1 - hatch.gapOpacity);
+  const mean = frontierHatchMeanOpacity(hatch);
+  // Alpha that, drawn over the wash at `wash`, composites to `target`.
+  const over = (target: number, wash: number): number => (target - wash) / (1 - wash);
 
   const maskFor = (pairs: number): HatchCanvas | undefined => {
     const cached = masks.get(pairs);
@@ -135,12 +137,14 @@ export const createFrontierHatch2D = (hatch: FrontierHatch): FrontierHatch2D => 
   };
 
   const draw: FrontierHatch2D["draw"] = (ctx, ownerColor, wx, wy, px, py, size, alphaScale) => {
+    const wash = hatch.gapOpacity * alphaScale;
     ctx.fillStyle = ownerColor;
-    ctx.globalAlpha = hatch.gapOpacity * alphaScale;
+    ctx.globalAlpha = wash;
     ctx.fillRect(px, py, size, size);
-    if (!drawDashes(ctx, ownerColor, wx, wy, px, py, size, dashOverWash * alphaScale)) {
-      // Too fine to draw: top the wash up to the average, as the 3D shader fades to.
-      ctx.globalAlpha = averageOverWash * alphaScale;
+    // Dashes composite to stripeOpacity * alphaScale, so a dimmed tile scales evenly, as in 3D.
+    if (!drawDashes(ctx, ownerColor, wx, wy, px, py, size, over(hatch.stripeOpacity * alphaScale, wash))) {
+      // Too fine to draw: top the wash up to the hatch's mean, as the 3D shader fades to.
+      ctx.globalAlpha = over(mean * alphaScale, wash);
       ctx.fillRect(px, py, size, size);
     }
     ctx.globalAlpha = 1;

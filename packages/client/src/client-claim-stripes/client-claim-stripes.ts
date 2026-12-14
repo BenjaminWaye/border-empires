@@ -1,6 +1,7 @@
 import {
   DEFAULT_FRONTIER_HATCH,
   frontierHatchGlsl,
+  frontierHatchMeanOpacity,
   type FrontierHatch
 } from "../client-frontier-hatch-pattern/client-frontier-hatch-pattern.js";
 import type { ExpandCrewStep } from "../client-expand-crew/client-expand-crew.js";
@@ -85,5 +86,5 @@ export const CLAIM_STRIPES_GLSL = `{
   float claimed = mix( ${glsl(CLAIM_GAP_OPACITY)} * progress, ${glsl(CLAIM_STRIPE_OPACITY)}, stripe );
   // Stripes gone sub-pixel (far zoom): fade toward the drawn share of the
   // average, as the frontier hatch does, instead of shimmering.
-  diffuseColor.a = mix( claimed, ${glsl((CLAIM_GAP_OPACITY + CLAIM_STRIPE_OPACITY) / 2)} * progress, frontierHatchSubPixel( claimPos, lo ) );
+  diffuseColor.a = mix( claimed, ${glsl(frontierHatchMeanOpacity(DEFAULT_FRONTIER_HATCH))} * progress, frontierHatchSubPixel( claimPos, lo ) );
 }`;

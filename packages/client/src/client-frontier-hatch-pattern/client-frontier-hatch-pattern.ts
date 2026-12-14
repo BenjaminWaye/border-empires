@@ -67,6 +67,14 @@ export const frontierHatchRepeatTiles = (pairs: number): number => Math.max(1, M
 
 const fract = (v: number): number => v - Math.floor(v);
 
+/** Share of the ground the dashes cover (stripe width times dash length). */
+export const frontierHatchCoverage = (hatch: FrontierHatch): number =>
+  Math.min(1, 2 * hatch.stripeHalfWidth) * Math.min(1, 2 * hatch.dashHalfLength);
+
+/** Mean opacity of the hatch: what it reads as from afar, and what each renderer fades to once dashes go sub-pixel. */
+export const frontierHatchMeanOpacity = (hatch: FrontierHatch): number =>
+  hatch.gapOpacity + (hatch.stripeOpacity - hatch.gapOpacity) * frontierHatchCoverage(hatch);
+
 /** 1 on a dash, 0 between, at world tile coordinates (x, y) and `pairs` per tile. Mirrors the GLSL. */
 export const frontierHatchDashAt = (hatch: FrontierHatch, x: number, y: number, pairs: number): number => {
   const t = (x + y) * pairs;
@@ -90,10 +98,13 @@ export const frontierHatchGlsl = (hatch: FrontierHatch): string => {
 float frontierHatchPattern( vec2 p, float n ) {
   float t = ( p.x + p.y ) * n;
   float m = floor( t + 0.5 );
-  float aa = fwidth( t ) * 0.75;
+  // Derivatives of n-free values times n: n is picked per pixel, so where
+  // the ladder steps between neighbouring pixels the derivative of t would see the
+  // jump in n * (p.x + p.y) and blur a line across the hatch.
+  float aa = fwidth( p.x + p.y ) * n * 0.75;
   float stripe = 1.0 - smoothstep( ${glsl(hatch.stripeHalfWidth)} - aa, ${glsl(hatch.stripeHalfWidth)} + aa, abs( t - m ) );
   float along = ( p.x - p.y ) * n / ${glsl(FRONTIER_HATCH_DASH_PERIOD)};
-  float aa2 = fwidth( along ) * 0.75;
+  float aa2 = fwidth( p.x - p.y ) * n / ${glsl(FRONTIER_HATCH_DASH_PERIOD)} * 0.75;
   float c2 = abs( fract( along + m * 0.5 ) - 0.5 );
   return stripe * ( 1.0 - smoothstep( ${glsl(hatch.dashHalfLength)} - aa2, ${glsl(hatch.dashHalfLength)} + aa2, c2 ) );
 }
@@ -109,7 +120,7 @@ float frontierHatchBlend( float level ) {
 }
 // 1 once the stripes at n pairs per tile are too fine to draw without moire.
 float frontierHatchSubPixel( vec2 p, float n ) {
-  return smoothstep( 0.2, 0.5, fwidth( ( p.x + p.y ) * n ) );
+  return smoothstep( 0.2, 0.5, fwidth( p.x + p.y ) * n );
 }`;
 };
 
