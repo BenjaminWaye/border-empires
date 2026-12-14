@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import { Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from "three";
 import { createFrontierClaimVisuals } from "@client/client-map-3d-expand-crew/client-map-3d-expand-crew.js";
+import { createDockOverlay } from "@client/client-map-3d-dock-overlay.js";
 import type { ClientState } from "@client/client-state/client-state.js";
 import { createStage, wrapWithCleanup } from "../../fixtures/three-stage.js";
 
@@ -8,7 +9,10 @@ import { createStage, wrapWithCleanup } from "../../fixtures/three-stage.js";
 // owned ground (left, tinted) onto a neutral tile, idly patrol it while the
 // claim plate grows from where they arrived, and kneel as it completes. Top
 // row: a manual EXPAND. Bottom row: a muster flag's auto-fired EXPAND.
+// `slipwayOnClaimedTile` stands a dock's landing slipway on the top claimed
+// tile: the plate lies on the ground, so the slipway stays in front of it.
 type Args = {
+  slipwayOnClaimedTile: boolean;
   durationMs: number;
   ownerColor: string;
   cameraDistance: number;
@@ -43,6 +47,7 @@ const render = (args: Args): HTMLElement => {
   const state = {
     me: "me",
     playerColors: new Map([["me", args.ownerColor]]),
+    playerCosmetics: new Map(),
     tiles,
     incomingAttacksByTile: new Map(),
     outgoingMusterAttacksByTile: new Map(),
@@ -60,6 +65,10 @@ const render = (args: Args): HTMLElement => {
   spawnWave();
   const interval = setInterval(spawnWave, args.durationMs + 800);
 
+  const dockOverlay = args.slipwayOnClaimedTile ? createDockOverlay(stage.scene, 1) : undefined;
+  dockOverlay?.addSlipway(0.5, 0.5, 0, 0, "full");
+  dockOverlay?.commit();
+
   const visuals = createFrontierClaimVisuals(stage.scene, undefined, { recordFrame: () => {}, shouldAnimate: () => !args.reducedMotion, prefersReducedMotion: () => args.reducedMotion });
   stage.scene.add(...visuals.objects);
   let rafId = 0;
@@ -73,6 +82,7 @@ const render = (args: Args): HTMLElement => {
     () => clearInterval(interval),
     () => cancelAnimationFrame(rafId),
     visuals.dispose,
+    () => dockOverlay?.dispose(),
     () => groundGeometry.dispose(),
     () => groundMaterial.dispose(),
     () => ownMaterial.dispose()
@@ -85,9 +95,10 @@ const meta: Meta<Args> = {
     durationMs: { control: { type: "range", min: 2000, max: 12000, step: 500 } },
     ownerColor: { control: "color" },
     cameraDistance: { control: { type: "range", min: 2, max: 12, step: 1 } },
-    reducedMotion: { control: "boolean" }
+    reducedMotion: { control: "boolean" },
+    slipwayOnClaimedTile: { control: "boolean" }
   },
-  args: { durationMs: 7500, ownerColor: "#4a8cff", cameraDistance: 4, reducedMotion: false },
+  args: { durationMs: 7500, ownerColor: "#4a8cff", cameraDistance: 4, reducedMotion: false, slipwayOnClaimedTile: false },
   render
 };
 
@@ -95,3 +106,4 @@ export default meta;
 type Story = StoryObj<Args>;
 export const Default: Story = {};
 export const ReducedMotion: Story = { args: { reducedMotion: true } };
+export const SlipwayOnClaimedTile: Story = { args: { slipwayOnClaimedTile: true, cameraDistance: 3 } };

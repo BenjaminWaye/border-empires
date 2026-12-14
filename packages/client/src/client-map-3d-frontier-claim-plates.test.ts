@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { type BufferGeometry, type MeshBasicMaterial, PlaneGeometry } from "three";
+import { createFrontierClaimPlatePool } from "./client-map-3d-frontier-claim-plate/client-map-3d-frontier-claim-plate.js";
+import { OWNERSHIP_RISE_ABOVE_HEIGHTFIELD } from "./client-map-3d-ownership-shore.js";
 
 import { activeFrontierAttackClaimTargetKeys, syncFrontierClaimPlates, type PlacedFrontierClaim } from "./client-map-3d-frontier-claim-plates.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -12,7 +15,8 @@ type FakePlate = {
   visible: boolean;
   scale: { set: (x: number, y: number, z: number) => void };
   position: { set: (x: number, y: number, z: number) => void };
-  material: { color: { set: (c: string) => void }; opacity: number };
+  geometry: BufferGeometry;
+  material: { color: { set: (c: string) => void }; opacity: number; depthTest: boolean };
   userData: { claimStripes: { uClaimProgress: { value: number }; uClaimReverse: { value: number } } };
 };
 
@@ -20,7 +24,8 @@ const createPlate = (): FakePlate => ({
   visible: false,
   scale: { set: () => {} },
   position: { set: () => {} },
-  material: { color: { set: () => {} }, opacity: 0 },
+  geometry: new PlaneGeometry(0.94, 0.94).rotateX(-Math.PI * 0.5),
+  material: { color: { set: () => {} }, opacity: 0, depthTest: true },
   userData: { claimStripes: { uClaimProgress: { value: 0 }, uClaimReverse: { value: 0 } } }
 });
 
@@ -396,5 +401,57 @@ describe("frontier claim plates with an expand crew", () => {
     expect(placed[0]?.claim.crew).toBe(2);
     expect(placed[0]?.claim.attack).toBe(true);
     expect(placed[0]?.claim.fromStep).toEqual({ dx: -1, dy: 0 });
+  });
+});
+
+describe("frontier claim plate draping", () => {
+  // A beach tile sloping down to the sea: north corners on the land, south ones on the coast bevel.
+  const corners: Record<string, number> = { "5,5": 0.12, "6,5": 0.1, "5,6": -0.04, "6,6": -0.03 };
+  const slopedHeightfield = { elevationAt: () => 0, cornerYAt: (x: number, y: number) => corners[`${x},${y}`] ?? 0 } as never;
+  // The heightfield draws each tile as the triangles (00, 01, 10) and (10, 01, 11)
+  // (client-map-3d-heightfield.ts's index buffer); u, v run 0..1 east and south.
+  const tile = { y00: 0.12, y10: 0.1, y01: -0.04, y11: -0.03 };
+  const groundOnTile = (u: number, v: number): number =>
+    u + v <= 1
+      ? tile.y00 + u * (tile.y10 - tile.y00) + v * (tile.y01 - tile.y00)
+      : tile.y11 + (1 - u) * (tile.y01 - tile.y11) + (1 - v) * (tile.y10 - tile.y11);
+  const claimOn = (): ClientState => createState({
+    capture: { startAt: 0, resolvesAt: Date.now() + 5_000, target: { x: 5, y: 5 }, actionType: "EXPAND" }
+  });
+
+  // Regression: the plate was one flat quad drawn with depthTest off, so it
+  // painted over everything on the claimed tile -- a dock's landing slipway
+  // came out covered in the claim colour.
+  it("lies on the sloping ground and depth-tests, so structures on the tile stay in front", () => {
+    const plates = createFrontierClaimPlatePool();
+    syncFrontierClaimPlates(claimOn(), keyFor, slopedHeightfield, plates, 0, 0, 0.012, wrapX, wrapY, neverHills);
+    const plate = plates[0]!;
+    expect((plate.material as MeshBasicMaterial).depthTest).toBe(true);
+    const position = plate.geometry.getAttribute("position");
+    for (let i = 0; i < position.count; i += 1) {
+      const u = position.getX(i) + 0.5;
+      const v = position.getZ(i) + 0.5;
+      expect(plate.position.y + position.getY(i)).toBeCloseTo(groundOnTile(u, v) + OWNERSHIP_RISE_ABOVE_HEIGHTFIELD, 6);
+    }
+  });
+
+  it("stands the expand crew on the ground at the tile's centre, under the draped plate", () => {
+    const plates = createFrontierClaimPlatePool();
+    const state = createState({
+      capture: { startAt: 0, resolvesAt: Date.now() + 5_000, target: { x: 5, y: 5 }, origin: { x: 4, y: 5 }, actionType: "EXPAND" }
+    });
+    const placed = syncFrontierClaimPlates(state, keyFor, slopedHeightfield, plates, 0, 0, 0.012, wrapX, wrapY, neverHills);
+    expect(placed[0]?.surfaceY).toBeCloseTo(groundOnTile(0.5, 0.5), 6);
+  });
+
+  it("stays flat over a hill's dome, drawn over it as before", () => {
+    const plates = createFrontierClaimPlatePool();
+    // Same pool plate, re-used on a hill after a sloping tile: the drape must not stick.
+    syncFrontierClaimPlates(claimOn(), keyFor, slopedHeightfield, plates, 0, 0, 0.012, wrapX, wrapY, neverHills);
+    syncFrontierClaimPlates(claimOn(), keyFor, slopedHeightfield, plates, 0, 0, 0.012, wrapX, wrapY, () => true);
+    const plate = plates[0]!;
+    expect((plate.material as MeshBasicMaterial).depthTest).toBe(false);
+    const position = plate.geometry.getAttribute("position");
+    for (let i = 0; i < position.count; i += 1) expect(position.getY(i)).toBeCloseTo(0, 9);
   });
 });
