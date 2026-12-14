@@ -107,6 +107,9 @@ export const Overview: Story = {};
 export const Coast: Story = { args: { focusX: 10, focusZ: 8.5, cameraDistance: 15, cameraTilt: 0.62 } };
 export const Mountains: Story = { args: { focusX: 4, focusZ: 2, cameraDistance: 21, cameraTilt: 0.74 } };
 export const MountainsClose: Story = { args: { focusX: 4.5, focusZ: 2.5, cameraDistance: 11.5, cameraTilt: 0.9 } };
+// Framed like the style reference: massif above, cloud bank to its right,
+// forest to the left, the owned territory and town in front.
+export const Reference: Story = { args: { focusX: 6.2, focusZ: 4.2, cameraDistance: 14.5, cameraTilt: 0.8 } };
 export const Rivals: Story = { args: { focusX: 6, focusZ: 13.5, cameraDistance: 18, cameraTilt: 0.62 } };
 
 // Mountain layout test sheet: does the recipe hold for any arrangement of tiles?

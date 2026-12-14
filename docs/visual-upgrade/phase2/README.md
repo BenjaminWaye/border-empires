@@ -149,3 +149,41 @@ Still open before this could go in the game:
 
 Headless Chrome on the development Mac at 1600x900: 60 frames per second
 (capped), 63 draw calls, about 1.77 million triangles, most of them trees.
+
+## Overnight pass toward the reference (2026-12-14, owner: "a completed demo of the reference image")
+
+New story `Reference` frames the slice like the style reference; capture
+`reference.jpg`.
+
+- **Mountains, final pass** (owner: "still look a bit off", "bulgy mould on
+  the mountain base"). Faults found against the reference: faces fluted into
+  narrow vertical ribs, stretched streaks on cliffs, soft detail, pale grey
+  colour, and a foothill that was a smooth lump painted with fake rock.
+  Fixes: erosion droplets cut from 30 to 12 per tile so faces are broad
+  planes; shades baked from above no longer apply on cliffs; a third, fine
+  copy of the scan gives close-up grain; warmer, darker stone; the ground
+  inside the massif is plain scanned scree (all the old painted-rock code in
+  the terrain shader is gone); foothill lumps flattened.
+- **Cloud bank** over unexplored land (`diorama-fog-bank.ts`,
+  `dioramaUnexploredDepth`): about 900 lit puffs with dithered fading rims,
+  wisps at the edge, breathing slowly. The unexplored area is the
+  north-east corner, clear of every owned tile, so it cannot cover an
+  ownership line. This is fog of war, not the mist at the mountain foot the
+  owner ruled out.
+- **Trees** (`diorama-flora.ts`): lumpy six-part broadleaf crowns lit as one
+  rounded mass, five-tier conifers, dark-to-light shading, about 1.5 times
+  the old size so a tree is roughly house-high. Fewer instances per tile.
+  These are the slice's own scatter pieces; no game model was replaced.
+- **Boulders**: angular cut shapes with the scanned rock relief; the odd
+  house-sized block on unowned land only.
+- **Ground**: slightly less saturated grass, sun-bleached streaks, pale
+  earth patches with broken edges.
+
+Not done, on purpose or for lack of approval:
+
+- No game model was re-textured (the one-model test needs the owner's eye
+  before going further) and no Meshy credits were spent.
+- The HUD is untouched; the slice has no HUD of its own.
+- The reference shows a watch tower; the slice uses the game's own town,
+  AFC and dock models instead.
+- Cloud rims are dithered, which shows as fine grain up close.

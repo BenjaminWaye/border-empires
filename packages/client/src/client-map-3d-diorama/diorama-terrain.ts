@@ -15,10 +15,10 @@ export type DioramaBounds = { readonly minX: number; readonly minZ: number; read
 export type DioramaTerrain = { readonly mesh: Mesh; readonly dispose: () => void };
 
 const PALETTE = {
-  grassLight: "#7fa64d",
-  grassDark: "#5b8a41",
+  grassLight: "#8aa858",
+  grassDark: "#5d8747",
   forestFloor: "#3f6a33",
-  earth: "#b89b66",
+  earth: "#c9b381",
   sand: "#e2cb8c",
   sandWet: "#c4ab74",
   rock: "#c0ae95",
@@ -207,11 +207,14 @@ float dioRockRelief(vec2 q) {
   float broad = dioFbm(p * 0.55);
   float fine = dioFbm(p * 5.0);
   vec3 col = mix(uGrassDark, uGrassLight, smoothstep(0.3, 0.7, broad));
-  float bare = smoothstep(0.58, 0.72, dioFbm(p * 0.4 + 31.0));
-  col = mix(col, uEarth, bare * 0.7);
+  // Sun-bleached streaks in the grass, and patches worn down to pale earth
+  // whose edges break up into the turf.
+  col = mix(col, uGrassLight * vec3(1.1, 1.05, 0.8), smoothstep(0.55, 0.8, dioFbm(p * vec2(1.6, 0.9) + 57.0)) * 0.35);
+  float bare = smoothstep(0.56, 0.7, dioFbm(p * 0.4 + 31.0) + (dioFbm(p * 3.1 + 8.0) - 0.5) * 0.16);
+  col = mix(col, uEarth * (0.92 + 0.16 * dioNoise(p * 14.0)), bare * 0.78);
   col = mix(col, uForestFloor, smoothstep(0.25, 0.8, vDioSurface.z) * 0.7);
   float tuft = dioNoise(p * 22.0);
-  col *= 0.86 + 0.2 * fine + 0.1 * tuft;
+  col *= 0.84 + 0.2 * fine + 0.1 * tuft + 0.08 * dioNoise(p * 61.0);
   float sandW = max(smoothstep(0.3, 0.65, vDioSurface.x), 1.0 - smoothstep(0.03, 0.12, h));
   vec3 sandCol = mix(uSandWet, uSand, smoothstep(-0.02, 0.07, h)) * (0.94 + 0.12 * fine);
   col = mix(col, sandCol, sandW);
