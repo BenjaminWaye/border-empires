@@ -27,6 +27,30 @@ See `staging-login-cpu-contention.md` for the login-vs-CPU story.
   classes are **EXPAND, ATTACK, MUSTER, BUILD_DEFENSE, BUILD_ECONOMY,
   BUILD_BEACON, CHOOSE_TECH, WAIT**. There is **no SETTLE class** (see below).
 
+## AI turns
+
+Owner decision 2026-12-14 (`docs/gdd.md` §4, "AI Houses are rivals"). An AI
+plans only during a turn (`ai-turn-schedule.ts`, wired through the worker
+producer's `playerBudgetCheck` / `onCommand` hooks in
+`ai-turn-producer-options.ts`):
+
+- A turn starts at the AI's own manpower refill (`nextManpowerRefillAtMs`)
+  plus 30 s grace, so the refill is credited and synced first.
+- It ends after 2 min without a submitted command (`idle`) or 30 min in all
+  (`turn_cap`). Log line: `simulation ai turn ended` with reason, turn length,
+  command count, wake time and how many AIs are asleep.
+- Skipped ticks count as `sim_ai_tick_throttled_total{reason="turn_asleep"}`.
+- Turn state is in memory only: after a restart every AI starts a fresh turn.
+- Not paused: gateway diplomacy (offer answers; `proactive-ai-diplomacy.ts`
+  every 15 s), the system producer (barbarians, upkeep) and server-side
+  territory automation.
+- Only the worker producer (`SIMULATION_AI_WORKER=1`, staging and production)
+  has turns; the in-process producer still plans continuously.
+- `SIMULATION_AI_TURNS=0` switches turns off.
+
+Why: an AI that had spent its refill re-planned every ~4 s for hours, every
+plan a WAIT (House Kettleford, production 2026-12-14).
+
 ## Profiling per-plan cost
 
 `sim_ai_planner_phase_ms{phase=...}` (p50/p95/p99) breaks a plan into phases.

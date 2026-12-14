@@ -114,6 +114,13 @@ Three principles sit beside the pillars:
   the owner accepted that. Refusing a Warlike or Vengeful AI's demand lowers
   its attitude one step ([`game-mechanics.md`](game-mechanics.md) §8,
   "First-contact cards and AI envoys").
+  *Decided 2026-12-14 (owner):* AI Houses play in turns, like humans. A turn
+  starts at the House's own manpower refill (every 4 hours) and ends when it
+  has nothing left to do (2 minutes without an action) or after 30 minutes.
+  The House then stops playing until its next refill. Diplomacy doesn't
+  sleep: an AI House still answers offers and asks for peace when attacked,
+  as a player who gets an alert might log in to do
+  ([`agents/topics/ai-planner.md`](agents/topics/ai-planner.md), "AI turns").
 
 ## 5. What Border Empires is not
 
