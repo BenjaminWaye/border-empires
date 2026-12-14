@@ -5,11 +5,13 @@ import type { BattleOverlaySkirmishEntry } from "@client/client-dock-landing/cli
 import { createDockOverlay } from "@client/client-map-3d-dock-overlay.js";
 import { createStage, wrapWithCleanup } from "../../../fixtures/three-stage.js";
 
-type Args = { seconds: number; play: boolean; attackerWon: boolean };
+type Args = { seconds: number; play: boolean; attackerWon: boolean; closeUp?: boolean };
 
 const render = (args: Args): HTMLElement => {
   const stage = createStage({ cameraDistance: 3.8, width: 900, height: 620, background: "#9ebbc6" });
   stage.camera.position.set(2.5, 2.7, -3); stage.camera.lookAt(-0.4, 0, 0);
+  // Close on the troop carrier at its berth, to judge the model itself.
+  if (args.closeUp) { stage.camera.position.set(-0.1, 0.75, -1.05); stage.camera.lookAt(-0.85, 0.02, 0); }
   const fx = createPopupMarineOverlayFx(stage.scene);
   const meshes: Mesh[] = [];
   const plane = (x: number, z: number, w: number, d: number, color: string): void => {
@@ -56,4 +58,6 @@ export default meta;
 type Story = StoryObj<Args>;
 export const Landing: Story = {};
 export const RampUnloading: Story = { args: { play: false, seconds: 3.8 } };
+export const CarrierCloseUp: Story = { args: { play: false, seconds: 4.2, closeUp: true } };
+export const CarrierSailing: Story = { args: { play: false, seconds: 1.4, closeUp: true } };
 export const BeachedDuringBattle: Story = { args: { play: false, seconds: 7 } };
