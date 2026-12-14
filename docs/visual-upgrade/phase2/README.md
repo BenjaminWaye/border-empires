@@ -75,6 +75,13 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   height contours, which wobble. Ledges removed (strata only tint the shade
   slightly); near-vertical rock is lit from the real mesh surface, because
   the bake, laid flat from above, smears there.
+- Owner: "it looks pixelated". Cause: broken pieces met in abrupt height
+  jumps, which the mesh drew as staircases. A piece's plane now fades out
+  toward its edge so pieces meet in a groove; rock mesh 40 and bake 64
+  cells per tile.
+- Owner: "too many pebbles, too big; groups of rocks where ravines are".
+  Loose rock is now placed from the erosion flow data (`dioramaRavineAt`):
+  tight clumps of small stones at ravine mouths, almost none elsewhere.
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 

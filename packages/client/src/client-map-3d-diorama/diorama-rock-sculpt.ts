@@ -12,7 +12,7 @@ export const ROCK_MIN_X = -9;
 export const ROCK_MIN_Z = -7;
 export const ROCK_MAX_X = 11;
 export const ROCK_MAX_Z = 8;
-const BAKE_CELLS_PER_TILE = 48;
+const BAKE_CELLS_PER_TILE = 64;
 const LAYER_THICKNESS = 0.5;
 
 const hash = (x: number, z: number, salt: number): number => {
@@ -75,9 +75,14 @@ export const dioramaRockSculptAt = (x: number, z: number): RockSculptSample => {
   const big = chipAt(x * 1.5, z * 1.5, 31);
   const small = chipAt(x * 5.2 + 9, z * 5.2 + 4, 57);
   const bigTone = hash(big.idX, big.idZ, 3);
-  rise += body * ((bigTone - 0.5) * 0.24 + (big.dx * (hash(big.idX, big.idZ, 4) - 0.5) + big.dz * (hash(big.idX, big.idZ, 5) - 0.5)) * 0.55);
-  rise -= body * (1 - smoothstep(0, 0.1, big.edge)) * 0.06;
-  rise += body * ((hash(small.idX, small.idZ, 6) - 0.5) * 0.05 - (1 - smoothstep(0, 0.12, small.edge)) * 0.022);
+  // A piece's own plane fades out toward its edge, so two pieces meet in a
+  // groove at the same height and never in a jagged step (which the mesh
+  // can only draw as a staircase).
+  const bigIn = smoothstep(0, 0.22, big.edge);
+  const smallIn = smoothstep(0, 0.25, small.edge);
+  rise += body * bigIn * ((bigTone - 0.5) * 0.24 + (big.dx * (hash(big.idX, big.idZ, 4) - 0.5) + big.dz * (hash(big.idX, big.idZ, 5) - 0.5)) * 0.55);
+  rise -= body * (1 - smoothstep(0, 0.1, big.edge)) * 0.05;
+  rise += body * smallIn * (hash(small.idX, small.idZ, 6) - 0.5) * 0.05 - body * (1 - smoothstep(0, 0.12, small.edge)) * 0.018;
   return {
     rise: Math.max(0, rise),
     layerTone: hash(layer, 7, 8),
@@ -131,7 +136,7 @@ export const dioramaRockBake = (): RockBake => {
       shape[i * 4] = unit(0.5 - (dx / length) * 0.5);
       shape[i * 4 + 1] = unit(0.5 - (dz / length) * 0.5);
       // Cavity at two sizes: fine cracks and the broad shade of a gully.
-      shape[i * 4 + 2] = unit(0.5 + (ring(c, r, 2) - here) * 3 + (ring(c, r, 7) - here) * 1.2);
+      shape[i * 4 + 2] = unit(0.5 + (ring(c, r, 3) - here) * 3 + (ring(c, r, 9) - here) * 1.2);
     }
   }
   baked = { width, depth, shape, tone };

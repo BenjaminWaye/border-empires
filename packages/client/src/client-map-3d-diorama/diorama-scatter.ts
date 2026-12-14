@@ -10,6 +10,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { applyDioramaCloudShade, type DioramaCloudUniforms } from "./diorama-clouds.js";
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaSurfaceAt } from "./diorama-height.js";
+import { dioramaMassifAt, dioramaRavineAt } from "./diorama-massif.js";
 import { valueNoise } from "./diorama-noise.js";
 import { DIORAMA_BUILDINGS, dioramaOwnershipAt } from "./diorama-slice-map.js";
 import type { DioramaBounds } from "./diorama-terrain.js";
@@ -78,6 +79,11 @@ const hash = (x: number, z: number, salt: number): number => {
   return h - Math.floor(h);
 };
 
+const smoothstep01 = (t: number): number => {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+};
+
 type Placement = { readonly x: number; readonly y: number; readonly z: number; readonly scale: number; readonly yaw: number; readonly tint: number };
 
 const toMesh = (geometry: BufferGeometry, material: MeshStandardMaterial, placements: ReadonlyArray<Placement>): InstancedMesh => {
@@ -115,12 +121,19 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
       const roll = hash(gx, gz, 3);
       const yaw = hash(gx, gz, 4) * Math.PI * 2;
       if (surface.mountain > 0.02) {
-        // Boulders gather on the scree at the foot of the rock.
-        // Not on owned land, where they would sit on the ownership marks.
-        if (surface.mountain < 0.6 && roll < 0.3 && dioramaOwnershipAt(Math.floor(x), Math.floor(z)).state === 0) {
-          // Mostly small stones, a few big blocks.
-          const big = hash(gx, gz, 5);
-          boulders.push({ x, y: surface.height, z, scale: 0.035 + big * big * big * big * 0.42, yaw, tint: hash(gx, gz, 8) });
+        // Fallen rock collects in groups below ravines, where it would come
+        // down; elsewhere the foot of the mountain has only the odd stone.
+        // Never on owned land, where it would sit on the ownership marks.
+        // Only on open ground: under the rock mesh they would be hidden.
+        if (dioramaMassifAt(x, z).rock < 0.25 && dioramaOwnershipAt(Math.floor(x), Math.floor(z)).state === 0) {
+          const ravine = dioramaRavineAt(x, z);
+          // Tight clumps inside each fall zone, with bare gravel between them.
+          const group = ravine * smoothstep01((valueNoise(x * 2.1, z * 2.1, 77) - 0.42) / 0.3);
+          if (roll < 0.008 + group * 1.3) {
+            // Mostly small stones; a block or two in the middle of a group.
+            const big = hash(gx, gz, 5);
+            boulders.push({ x, y: surface.height, z, scale: 0.045 + big * big * (0.05 + 0.26 * group), yaw, tint: hash(gx, gz, 8) });
+          }
         }
         continue;
       }

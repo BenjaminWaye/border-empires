@@ -145,6 +145,26 @@ export const dioramaMassifAt = (x: number, z: number): DioramaMassifSample => {
   };
 };
 
+const RAVINE_FLOOR = 1.25;
+const RAVINE_SPAN = 1.3;
+
+/** Strongest run of water within about half a tile, on a log scale. */
+export const dioramaRavineRaw = (x: number, z: number): number => {
+  baked ??= bake();
+  let best = 0;
+  for (let dz = -3; dz <= 3; dz += 1) {
+    for (let dx = -3; dx <= 3; dx += 1) {
+      const reach = Math.hypot(dx, dz) * 0.15;
+      // Rock rolls out from the mouth of a ravine and thins with distance.
+      best = Math.max(best, Math.log1p(bilinear(baked.flow, x + dx * 0.15, z + dz * 0.15)) - reach * 1.6);
+    }
+  }
+  return best;
+};
+
+/** 0..1 at and just below the mouths of ravines: where rock falls and collects. */
+export const dioramaRavineAt = (x: number, z: number): number => Math.max(0, Math.min(1, (dioramaRavineRaw(x, z) - RAVINE_FLOOR) / RAVINE_SPAN));
+
 export type DioramaMassifMasks = {
   readonly width: number;
   readonly depth: number;

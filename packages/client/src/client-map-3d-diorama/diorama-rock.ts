@@ -10,7 +10,7 @@ import { dioramaHeightAt, DIORAMA_ROCK_PEDESTAL } from "./diorama-height.js";
 import { dioramaMassifAt } from "./diorama-massif.js";
 import { dioramaRockBake, dioramaRockSculptAt, ROCK_MAX_X, ROCK_MAX_Z, ROCK_MIN_X, ROCK_MIN_Z } from "./diorama-rock-sculpt.js";
 
-const MESH_CELLS_PER_TILE = 24;
+const MESH_CELLS_PER_TILE = 40;
 
 const createGeometry = (): BufferGeometry => {
   const columns = (ROCK_MAX_X - ROCK_MIN_X) * MESH_CELLS_PER_TILE + 1;
@@ -107,13 +107,13 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   // Risers are darker than ledges.
   col *= mix(1.1, 0.88, smoothstep(0.2, 0.75, steep));
   // Gravel gathers on ledges low down; grass takes the gentle tops.
-  float gentle = 1.0 - smoothstep(0.08, 0.3, steep);
+  float gentle = 1.0 - smoothstep(0.1, 0.36, steep);
   vec3 screeCol = uScree * (0.86 + 0.2 * dioNoise(p * 26.0));
   col = mix(col, screeCol, gentle * (1.0 - smoothstep(0.25, 1.0, rise)) * 0.85);
-  col = mix(col, uGrass * (0.85 + 0.3 * dioNoise(p * 9.0)), gentle * smoothstep(0.9, 1.6, rise) * smoothstep(0.42, 0.6, dioFbm(p * 1.4 + 13.0)) * 0.9);
+  col = mix(col, uGrass * (0.85 + 0.3 * dioNoise(p * 9.0)), gentle * smoothstep(0.8, 1.4, rise) * smoothstep(0.34, 0.52, dioFbm(p * 1.4 + 13.0)) * 0.92);
   // Warm where the sun falls, cool where the sky fills in.
   float facing = dot(rockN, normalize(vec3(-17.0, 24.0, 9.0)));
-  col *= mix(vec3(0.76, 0.83, 0.98), vec3(1.1, 1.03, 0.9), smoothstep(0.25, 0.75, facing));
+  col *= mix(vec3(0.76, 0.83, 0.98), vec3(1.16, 1.07, 0.92), smoothstep(0.25, 0.75, facing));
   diffuseColor.rgb = col * dioCloudShade(p);
 }`;
 
@@ -141,7 +141,7 @@ export const createDioramaRock = (clouds: DioramaCloudUniforms): DioramaRock => 
   const material = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, clouds, {
-      uRock: { value: new Color("#c0ae95") },
+      uRock: { value: new Color("#cdbba1") },
       uRockDark: { value: new Color("#5b544c") },
       uScree: { value: new Color("#b8a98f") },
       uGrass: { value: new Color("#6f9a47") },
