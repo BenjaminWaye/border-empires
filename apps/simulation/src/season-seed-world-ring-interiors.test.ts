@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { setWorldSeed, terrainAt, enumerateMountainRings, CURRENT_WORLDGEN_VERSION, type TileKey, type WorldStyle } from "@border-empires/shared";
+import { setWorldSeed, terrainAt, enumerateMountainRings, isPolarSnowfieldRow, CURRENT_WORLDGEN_VERSION, type TileKey, type WorldStyle } from "@border-empires/shared";
 import { WORLD_WIDTH, WORLD_HEIGHT } from "@border-empires/shared";
 import { createSeasonSeedWorld } from "./season-seed-world.js";
 import { parseTestShard, valuesForTestShard } from "./season-seed-world-coverage-shard.test-support.js";
@@ -43,7 +43,8 @@ const checkRingCoverage = (
         if (dx * dx + dy * dy > radius * radius) continue;
         const x = ((ring.cx + dx) % WORLD_WIDTH + WORLD_WIDTH) % WORLD_WIDTH;
         const y = ((ring.cy + dy) % WORLD_HEIGHT + WORLD_HEIGHT) % WORLD_HEIGHT;
-        if (terrainAt(x, y) !== "LAND") continue;
+        // The polar snowfield (v14+) stays bare, so a ring reaching into it only counts its other land.
+        if (terrainAt(x, y) !== "LAND" || isPolarSnowfieldRow(y, WORLD_HEIGHT)) continue;
         hasLand = true;
         const tile = tiles.get(`${x},${y}`);
         if (tile?.town || tile?.resource || tile?.dockId) hasContent = true;

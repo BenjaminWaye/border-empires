@@ -41,7 +41,9 @@ export const readFronts = (dayDir) =>
   subfolders(join(dayDir, "fronts")).flatMap((dir) => {
     const front = readJson(join(dir, "front.json"));
     if (!Number.isFinite(front?.x) || !Number.isFinite(front?.y) || typeof front.id !== "string") return [];
-    return [{ id: front.id, x: front.x, y: front.y, dir, frames: readFrames(join(dir, "frames.jsonl")) }];
+    // `camera`: where its frames are centred when that is not the front itself (off a pole).
+    const camera = Number.isFinite(front.camera?.x) && Number.isFinite(front.camera?.y) ? { camera: { x: front.camera.x, y: front.camera.y } } : {};
+    return [{ id: front.id, x: front.x, y: front.y, ...camera, dir, frames: readFrames(join(dir, "frames.jsonl")) }];
   });
 
 /** The daily update saved when the day closed, or undefined if the recorder never closed it. */
