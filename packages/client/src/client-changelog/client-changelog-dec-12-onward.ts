@@ -11,6 +11,7 @@ import { AI_TURNS_ENTRY } from "./client-changelog-ai-turns.js";
 import { AI_PALISADES_ENTRY } from "./client-changelog-ai-palisades.js";
 import { FRONTIER_DASHES_ENTRY } from "./client-changelog-frontier-dashes.js";
 import { RIVAL_REACH_BEFORE_EXPAND_ENTRY } from "./client-changelog-rival-reach-before-expand.js";
+import { CLAIM_PLATE_UNDER_STRUCTURES_ENTRY } from "./client-changelog-claim-plate-under-structures.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -26,4 +27,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AI_PALISADES_ENTRY,
   FRONTIER_DASHES_ENTRY,
   RIVAL_REACH_BEFORE_EXPAND_ENTRY,
+  CLAIM_PLATE_UNDER_STRUCTURES_ENTRY,
 ];
