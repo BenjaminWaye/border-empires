@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Color, InstancedMesh, Matrix4, Scene } from "three";
-import { createMountainMassifs, isSummitTile, mountainModelIndexAt, type MountainMassifDeps } from "./client-map-3d-mountain-massif.js";
+import { createMountainMassifs, isPolarIceRow, isSummitTile, mountainModelIndexAt, type MountainMassifDeps } from "./client-map-3d-mountain-massif.js";
 import { LONE_MOUNTAIN_LOOKUP } from "./client-map-3d-mountain-massif.test-helpers.js";
 import { MOUNTAIN_MODELS } from "./client-map-3d-mountain-models.js";
 
@@ -32,6 +32,21 @@ describe("mountain massif (one rock cluster per tile)", () => {
       return shape;
     };
     expect(shapeAt(3, -2)).toEqual(shapeAt(-17, 9));
+  });
+
+  // 2026-12-13: the polar bands drew 22 rows of identical peaks; the deep rows are an ice cap now.
+  it("places no rock on the polar ice cap, but keeps its ridge", () => {
+    const placed = (wy: number): number => {
+      const massifs = createMountainMassifs(new Scene(), 2, { ...LONE_MOUNTAIN_LOOKUP, isRocklessAt: (_x, y) => isPolarIceRow(y) });
+      massifs.addInstance(0, 0, 0.3, 40, wy);
+      massifs.commit();
+      const total = massifs.meshes.reduce((sum, mesh) => sum + mesh.count, 0);
+      massifs.dispose();
+      return total;
+    };
+    expect(placed(4)).toBe(0);
+    expect(placed(315)).toBe(0);
+    expect(placed(9)).toBeGreaterThan(0);
   });
 
   it("prints a remembered mountain in the fogged tint, on top of its own per-tile shade", () => {

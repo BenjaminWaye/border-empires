@@ -2,6 +2,7 @@
 // cap) so this didn't push that file over the limit.
 import { grassToneAt, visualLandBiomeAt, worldgenVersion } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
+import { isPolarIceRow } from "../client-map-polar-ice/client-map-polar-ice.js";
 
 export type TerrainTextureId =
   | "SEA_DEEP"
@@ -29,7 +30,8 @@ export const terrainTextureIdAt = (
 ): TerrainTextureId => {
   if (terrain === "COASTAL_SEA") return "SEA_COAST";
   if (terrain === "SEA") return "SEA_DEEP";
-  if (terrain === "MOUNTAIN") return "MOUNTAIN";
+  // The polar ice cap (client-map-polar-ice.ts) is snow ground, not peaks.
+  if (terrain === "MOUNTAIN") return isPolarIceRow(y) ? "SNOW" : "MOUNTAIN";
   // visualLandBiomeAt re-derives the mechanical biome from (x, y) itself (the
   // same deterministic value visibleLandBiome would carry), so it's always
   // used directly rather than trusting visibleLandBiome -- that field is

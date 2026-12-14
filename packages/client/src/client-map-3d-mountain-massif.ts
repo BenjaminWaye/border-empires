@@ -33,6 +33,8 @@ import {
   MOUNTAIN_MODELS,
   SUMMIT_MODELS
 } from "./client-map-3d-mountain-models.js";
+// Re-exported for client-map-3d.ts, which is over the line limit and cannot take another import line.
+export { isPolarIceRow } from "./client-map-polar-ice/client-map-polar-ice.js";
 import { markUnexploredStormClip } from "./client-map-3d-unexplored-storm/client-map-3d-unexplored-storm-clip.js";
 
 // Per-instance rock colour shift (multiplies the vertex colours).
@@ -45,7 +47,10 @@ const FILLER_FOOTPRINT = 1.25;
 // How much the per-tile footprint variation (0.9..1.1) widens or narrows a model.
 const FOOTPRINT_SPREAD = 0.6;
 
-export type MountainMassifDeps = MountainNeighbourhoodLookup;
+export type MountainMassifDeps = MountainNeighbourhoodLookup & {
+  /** A mountain tile drawn as ground instead of rock: the polar ice cap (client-map-polar-ice.ts). */
+  readonly isRocklessAt?: (wx: number, wy: number) => boolean;
+};
 
 export type MountainMassif = {
   /** One InstancedMesh per model and climate. */
@@ -138,6 +143,7 @@ export const createMountainMassifs = (scene: Scene, maxInstances: number, deps: 
   };
 
   const addInstance = (x: number, z: number, surfaceY: number, wx: number, wy: number, tint?: Color): void => {
+    if (deps.isRocklessAt?.(wx, wy) === true) return;
     const neighbourhood = mountainNeighbourhoodAt(wx, wy, deps);
     const variation = mountainVariationAt(wx, wy, neighbourhood);
     const placement = mountainPlacementAt(wx, wy, deps);

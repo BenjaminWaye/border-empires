@@ -15,6 +15,7 @@ import {
 } from "../client-map-mountain-variation/client-map-mountain-variation.js";
 import { riverMountainFaceAt } from "../client-map-river-mountains/client-map-river-mountains.js";
 import { drawRiverMountainStream, riverMountainStream } from "./client-map-render-river-mountain.js";
+import { isPolarIceRow } from "../client-map-polar-ice/client-map-polar-ice.js";
 
 type Point = { readonly x: number; readonly y: number };
 
@@ -52,7 +53,8 @@ const wrapWorldX = (x: number): number => ((x % WORLD_WIDTH) + WORLD_WIDTH) % WO
 const wrapWorldY = (y: number): number => ((y % WORLD_HEIGHT) + WORLD_HEIGHT) % WORLD_HEIGHT;
 
 const WORLD_LOOKUP: MountainNeighbourhoodLookup = {
-  isMountainAt: (x, y) => terrainAt(x, y) === "MOUNTAIN",
+  // The polar ice cap draws no peaks, so a ridge beside it is a range edge (client-map-polar-ice.ts).
+  isMountainAt: (x, y) => terrainAt(x, y) === "MOUNTAIN" && !isPolarIceRow(y),
   isColdAt: (x, y) => {
     const biome = visualLandBiomeAt(x, y);
     return biome === "TUNDRA" || biome === "SNOW";
@@ -209,7 +211,7 @@ export const drawMountainPeaksLayout = (ctx: CanvasRenderingContext2D, layout: M
 };
 
 export const drawMountainPeaks2D = (ctx: CanvasRenderingContext2D, wx: number, wy: number, px: number, py: number, size: number): void => {
-  if (size < 8) return;
+  if (size < 8 || isPolarIceRow(wy)) return;
   const face = riverMountainFaceAt(wx, wy, WORLD_LOOKUP.isMountainAt);
   const neighbourhood = mountainNeighbourhoodAt(wx, wy, WORLD_LOOKUP);
   const layout = mountainPeaksLayout(wx, wy, neighbourhood, {

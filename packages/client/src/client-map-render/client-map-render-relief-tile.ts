@@ -7,6 +7,7 @@ import { drawReliefMountainTile } from "./client-map-render-relief-mountain.js";
 import { drawRiverEdges } from "./client-map-render-river-edges.js";
 import { drawSeaCoast2D } from "./client-map-render-shore-foam.js";
 import { terrainReliefPx } from "./client-map-render-terrain-relief.js";
+import { isPolarIceRow } from "../client-map-polar-ice/client-map-polar-ice.js";
 
 export type ReliefTerrainTileOptions = {
   readonly wx: number;
@@ -27,7 +28,9 @@ export const drawReliefTerrainTile = (
 ): void => {
   const relief = terrainReliefPx(options.wx, options.wy, options.terrain, options.size);
   const topHeight = Math.max(2, options.size - relief);
-  if (options.terrain === "MOUNTAIN" && options.size >= 12) {
+  // The polar ice cap (client-map-polar-ice.ts) draws as snow ground with a snow bank, not rock.
+  const rock = options.terrain === "MOUNTAIN" && !isPolarIceRow(options.wy);
+  if (rock && options.size >= 12) {
     drawReliefMountainTile(ctx, {
       wx: options.wx,
       wy: options.wy,
@@ -41,7 +44,7 @@ export const drawReliefTerrainTile = (
   }
   if (texture) {
     ctx.drawImage(texture, 0, 0, texture.width, texture.height, options.px, options.py, options.size, topHeight);
-    if (options.terrain === "MOUNTAIN") drawMountainPeaks2D(ctx, options.wx, options.wy, options.px, options.py, options.size);
+    if (rock) drawMountainPeaks2D(ctx, options.wx, options.wy, options.px, options.py, options.size);
   } else {
     ctx.fillStyle = options.cachedTerrainColorAt(options.wx, options.wy, options.terrain);
     ctx.fillRect(options.px, options.py, options.size, topHeight);
@@ -54,7 +57,7 @@ export const drawReliefTerrainTile = (
     ctx.fillRect(options.px + 1, options.py + 1, options.size - 2, Math.max(1, Math.floor(options.size * 0.12)));
     drawSeaCoast2D(ctx, options.wx, options.wy, options.px, options.py, options.size, topHeight, options.isLandAt);
   } else {
-    ctx.fillStyle = options.terrain === "MOUNTAIN" ? "rgba(52, 55, 63, 0.9)" : "rgba(34, 42, 26, 0.65)";
+    ctx.fillStyle = rock ? "rgba(52, 55, 63, 0.9)" : options.terrain === "MOUNTAIN" ? "rgba(168, 186, 204, 0.9)" : "rgba(34, 42, 26, 0.65)";
     ctx.fillRect(options.px, options.py + topHeight, options.size, relief);
     ctx.fillStyle = options.terrain === "MOUNTAIN" ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.08)";
     ctx.fillRect(options.px + 1, options.py + 1, options.size - 2, Math.max(1, Math.floor(options.size * 0.08)));
