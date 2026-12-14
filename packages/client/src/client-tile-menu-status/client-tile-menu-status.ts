@@ -18,7 +18,7 @@ export type TileMenuHeaderStatus = {
   helpText?: string;
 };
 
-const INSIDE_REACH_HELP_TEXT = "Can't garrison inside another empire's reach.";
+export const INSIDE_REACH_HELP_TEXT = "Can't garrison inside another empire's reach.";
 // Says what reach is and how far it goes, not only what it blocks: players couldn't find where theirs ended (2026-11-14 playtest).
 // Names the button that works on this tile: Build Relay Beacon is greyed out here (playtest 2026-11-27).
 // Names the land-only spread (shared landGatedTileKeysInDisk): a tile 2 from a town behind a mountain or water is outside it.
@@ -72,7 +72,7 @@ export const isFrontierOriginCutOff = (tile: Tile, nowMs = Date.now()): boolean 
  * otherwise -- unknown owner (fogged anchors) or a crowd -- the generic
  * "Inside Enemy Reach".
  */
-const insideReachText = (ownerNames: readonly string[]): string =>
+export const insideReachText = (ownerNames: readonly string[]): string =>
   ownerNames.length === 0 || ownerNames.length > 2
     ? "Inside Enemy Reach"
     : `Inside ${ownerNames.join(" and ")} Reach`;
