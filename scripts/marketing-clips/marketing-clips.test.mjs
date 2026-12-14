@@ -162,3 +162,20 @@ test("offPoles keeps a frame's view off the polar mountains, with the place stil
   // Zoomed out past the room between the poles: left alone.
   assert.deepEqual(offPoles({ x: 0, y: 12 }, { zoom: 1 }), { x: 0, y: 12 });
 });
+
+test("the day's wide centre: a chosen battle by a pole is moved off it, --wide-x/--wide-y are used as given", async () => {
+  const { wideCentre } = await import("./record.mjs");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const base = { wideZoom: 12, viewport: { width: 540, height: 960 } };
+  const camera = { centre: async () => undefined };
+  const chosen = mkdtempSync(join(tmpdir(), "clips-wide-"));
+  assert.deepEqual(await wideCentre(chosen, base, [{ key: "b", x: 574, y: 297, significance: 1 }], camera), { x: 574, y: 277 });
+  // Saved for the rest of the day.
+  assert.deepEqual(await wideCentre(chosen, base, [{ key: "b", x: 10, y: 160, significance: 1 }], camera), { x: 574, y: 277 });
+  const pinned = mkdtempSync(join(tmpdir(), "clips-wide-"));
+  assert.deepEqual(await wideCentre(pinned, { ...base, wideX: 574, wideY: 300 }, [], camera), { x: 574, y: 300 });
+  rmSync(chosen, { recursive: true, force: true });
+  rmSync(pinned, { recursive: true, force: true });
+});

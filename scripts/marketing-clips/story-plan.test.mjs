@@ -342,3 +342,18 @@ test("a re-close after a crash drops the earlier attempt's push-ins", async () =
   assert.deepEqual(readStoryShots(dayDir).map((shot) => shot.event.kind), ["BLOODIEST_BATTLE", "FIERCEST_FIGHTING"]);
   rmSync(out, { recursive: true, force: true });
 });
+
+test("a front started before cameras were saved keeps its own centre, through the day and into its push-in", async () => {
+  const out = mkdtempSync(join(tmpdir(), "clips-legacy-front-"));
+  const dayDir = join(out, "2026-12-13");
+  const frontDir = join(dayDir, "fronts", "158-22");
+  mkdirSync(frontDir, { recursive: true });
+  writeFileSync(join(frontDir, "front.json"), JSON.stringify({ id: "158-22", x: 158, y: 22, firstAt: 1 }));
+  const camera = fakeCamera();
+  await shootFronts(camera, recorderOptions, dayDir, [{ key: "h", x: 158, y: 22, significance: 1 }], () => {});
+  assert.deepEqual(camera.shots, [{ x: 158, y: 22, zoom: 32 }]);
+  const fierce = { type: "FIERCEST_FIGHTING", headline: "Fiercest Fighting", text: "t", x: 158, y: 22 };
+  await closeStoryDay(camera, recorderOptions, dayDir, { generatedAt: "2026-12-14T06:00:05Z", dailyStory: [fierce], frontlineHotspots: [] }, () => {});
+  assert.deepEqual(camera.shots.at(-1), { x: 158, y: 22, zoom: 32 });
+  rmSync(out, { recursive: true, force: true });
+});

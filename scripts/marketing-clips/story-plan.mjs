@@ -95,7 +95,7 @@ export const planFronts = (events, fronts, { perTick = 3, maxFronts = 8, radius 
     if (planned.length >= maxFronts) break;
     if (planned.some((front) => near(front, event))) continue;
     const existing = fronts.find((front) => near(front, event));
-    if (existing) planned.push({ id: existing.id, x: existing.x, y: existing.y });
+    if (existing) planned.push({ id: existing.id, x: existing.x, y: existing.y, ...(existing.camera ? { camera: existing.camera } : {}) });
     else if (added < perTick) {
       planned.push({ id: `${event.x}-${event.y}`, x: event.x, y: event.y });
       added += 1;

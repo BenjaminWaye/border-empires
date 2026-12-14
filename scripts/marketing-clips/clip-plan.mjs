@@ -118,11 +118,6 @@ export const sampleFrames = (frames, maxFrames) => {
   return Array.from({ length: maxFrames }, (_, index) => frames[Math.round(index * step)]);
 };
 
-/**
- * Where the day's wide frame looks: the top-ranked battle. (An average of
- * several battles can land on empty map between them, and the wide frame
- * covers only ~45x80 tiles.) Undefined when the feed has no located event.
- */
 /** Rows of the world and of each polar mountain band (WORLD_HEIGHT and POLAR_BAND in packages/shared). */
 export const WORLD_ROWS = 320;
 export const POLAR_ROWS = 11;
@@ -147,6 +142,11 @@ export const offPoles = ({ x, y }, { zoom, viewHeight = 960, keep = 0, worldRows
   return { x, y: Math.round(shifted) };
 };
 
+/**
+ * Where the day's wide frame looks: the top-ranked battle. (An average of
+ * several battles can land on empty map between them, and the wide frame
+ * covers only ~45x80 tiles.) Undefined when the feed has no located event.
+ */
 export const wideCentreFor = (events) => {
   const [top] = rankShots(events);
   return top ? { x: top.x, y: top.y } : undefined;

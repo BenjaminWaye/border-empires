@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSy
 import { join } from "node:path";
 
 import { locatedEvents, offPoles, pushInZooms, shotId } from "./clip-plan.mjs";
-import { readFronts, readJson, readStory } from "./day-folder.mjs";
+import { readFronts, readStory } from "./day-folder.mjs";
 import { frontFor, planFronts, shiftDate, storyBeats, storyTitle } from "./story-plan.mjs";
 
 const timeStamp = (ms) => new Date(ms).toISOString().slice(11, 19).replaceAll(":", "");
@@ -24,9 +24,11 @@ export const shootFronts = async (camera, options, dayDir, events, log) => {
   for (const front of planned) {
     const dir = join(dayDir, "fronts", front.id);
     // The camera centre is fixed when the front is first filmed (off the polar mountains, the
-    // place within the front's 6 tiles still in shot), so its timelapse never jumps.
-    const camAt = front.camera ?? (readJson(join(dir, "front.json")) ?? {}).camera ?? offPoles(front, { zoom: options.frontZoom, viewHeight: options.viewport?.height, keep: 8 });
-    if (!existsSync(join(dir, "front.json"))) {
+    // place within the front's 6 tiles still in shot), so its timelapse never jumps. A front
+    // saved before cameras were recorded keeps filming at its own centre, as it always did.
+    const started = existsSync(join(dir, "front.json"));
+    const camAt = front.camera ?? (started ? { x: front.x, y: front.y } : offPoles(front, { zoom: options.frontZoom, viewHeight: options.viewport?.height, keep: 8 }));
+    if (!started) {
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, "front.json"), JSON.stringify({ ...front, camera: camAt, firstAt: now }));
       log(`new front at ${front.x},${front.y}${camAt.y === front.y ? "" : ` (camera at ${camAt.x},${camAt.y}, off the pole)`}`);

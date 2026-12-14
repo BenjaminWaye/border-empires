@@ -143,7 +143,7 @@ Output per story day (`day-folder.mjs` has the layout): `wide/` frames and
 `wide.jsonl`, `fronts/<place>/`, then `story.json` and `story-shots/` when the
 day closes, then `clip.mp4` and `caption.txt` after the build.
 
-Useful options: `--interval-min` (frame spacing), `--wide-x/--wide-y/--wide-zoom`
+Useful options: `--interval-min` (frame spacing), `--wide-x/--wide-y/--wide-zoom` (a centre given this way is used as given, not moved off the poles)
 (timelapse framing; by default it centres on the top battle in the feed when
 the day's first frame is taken at 07:00, moved off the polar mountains as
 far as keeps that battle 12 tiles inside the frame, and stays there all day),
