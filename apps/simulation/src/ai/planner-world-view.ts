@@ -6,6 +6,7 @@ import type { EconomicStructureType, RefineryFieldAssignment, SlotResource, Terr
 import type { PlannerOwnedStructureCounts } from "./planner-owned-structure-counts.js";
 import type { WorldVictoryProgress } from "./victory-path-scoring.js";
 import type { TownEconomyEntry } from "./build/town-economy-view.js";
+import type { DefenceThreat, HostileNeighbour } from "./ai-defence-threat.js";
 
 /**
  * Serializable world-view snapshot passed to AI and system worker threads via
@@ -147,6 +148,10 @@ export type PlannerPlayerView = {
   musterStagedManpower?: number;
   /** When each of this player's timed truces runs out (ms); one entry per truce partner. */
   truceEndsAt?: number[];
+  /** Hostile players bordering this AI House and their available manpower (ai-defence-threat-view.ts). AI Houses only. */
+  hostileNeighbours?: HostileNeighbour[];
+  /** Whether a stronger or attacking hostile threatens this AI House (ai-defence-threat-runtime.ts). */
+  defenceThreat?: DefenceThreat;
   /** Total owned tiles (territoryTileKeys.length = settled + frontier). */
   ownedTileCount: number;
   /** Total frontier tiles (frontierTileKeys.length). */

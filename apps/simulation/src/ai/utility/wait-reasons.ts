@@ -55,7 +55,7 @@ const musterVeto = (inp: DecisionInputs, ctx: WaitContext): string | undefined =
 
 const buildDefenseVeto = (inp: DecisionInputs): string | undefined => {
   if (!(inp.hasFortBuild || inp.hasSiegeBattery)) return "no_site_or_unaffordable";
-  if (inp.frontierEnemyCount <= 0) return "no_enemy_on_frontier";
+  if (inp.frontierEnemyCount <= 0 && inp.defenceThreatened !== true) return "no_enemy_on_frontier";
   if (!inp.devSlotAvailable) return "no_dev_slot";
   return undefined;
 };

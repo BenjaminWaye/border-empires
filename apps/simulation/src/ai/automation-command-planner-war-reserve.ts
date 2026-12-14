@@ -18,7 +18,7 @@ export const TRUCE_EXPIRY_RESERVE_CAP_FRACTION = 0.6;
 
 type ReserveInput = Pick<
   AutomationPlannerInput<AutomationPlannerTile>,
-  "sessionPrefix" | "manpowerCapacity" | "manpower" | "musterStagedManpower" | "truceEndsAt"
+  "sessionPrefix" | "manpowerCapacity" | "manpower" | "musterStagedManpower" | "truceEndsAt" | "defenceThreatened"
 > & { issuedAt?: number };
 
 /**
@@ -84,3 +84,13 @@ export const spendableBuildManpowerForPlanner = (input: ReserveInput): number =>
   if (input.sessionPrefix !== "ai-runtime" || typeof input.manpowerCapacity !== "number") return spendable;
   return Math.max(spendable, Math.min(Math.max(0, input.manpower), AI_BUILD_MANPOWER_FLOOR));
 };
+
+/**
+ * Spendable manpower for DEFENCE builds (Palisade and Fort tiers): the whole
+ * pool while a stronger or attacking hostile threatens the AI House
+ * (ai-defence-threat.ts), so the war reserve can garrison the border instead
+ * of sitting idle while land is taken. Otherwise the build figure above.
+ * Economy, beacons, Aether and EXPAND keep their reserved figures.
+ */
+export const spendableDefenceManpowerForPlanner = (input: ReserveInput): number =>
+  input.sessionPrefix === "ai-runtime" && input.defenceThreatened ? Math.max(0, input.manpower) : spendableBuildManpowerForPlanner(input);
