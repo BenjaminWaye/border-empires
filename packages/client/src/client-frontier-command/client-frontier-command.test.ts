@@ -15,6 +15,30 @@ describe("client frontier command helpers", () => {
     expect(state.nextCommandClientSeq).toBe(6);
   });
 
+  it("never lowers the local sequence when a reconnect INIT carries a stale recovery value", () => {
+    // Bug report 09cc1107: the INIT's nextClientSeq was read before a SETTLE
+    // the client sent meanwhile was stored, so overwriting rewound the counter
+    // onto that SETTLE's seq and the next EXPAND collided with it.
+    const state = { nextCommandClientSeq: 8635 };
+
+    applyGatewayRecoveryNextClientSeq(state, 8634);
+
+    expect(state.nextCommandClientSeq).toBe(8635);
+  });
+
+  it("adopts a gateway-reassigned client sequence for the in-flight action by command id", () => {
+    const state = {
+      nextCommandClientSeq: 8635,
+      actionCurrent: { x: 1, y: 2, retries: 0, clientSeq: 8634, commandId: "new-expand" } as { x: number; y: number; retries: number; clientSeq?: number; commandId?: string }
+    };
+
+    const bound = bindQueuedFrontierCommandIdentity(state, { commandId: "new-expand", clientSeq: 8635 });
+
+    expect(bound).toBe(true);
+    expect(state.actionCurrent.clientSeq).toBe(8635);
+    expect(state.nextCommandClientSeq).toBe(8636);
+  });
+
   it("binds a queued gateway command id to the active frontier action by client sequence", () => {
     const state = {
       nextCommandClientSeq: 3,

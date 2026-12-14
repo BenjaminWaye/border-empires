@@ -61,6 +61,8 @@ type StoredGatewayCommand = {
   rejectedCode?: string;
   rejectedMessage?: string;
   resolvedAt?: number;
+  /** Set when the requested clientSeq belonged to a different command and a fresh one was assigned. */
+  clientSeqCollidedWithCommandId?: string;
 };
 
 type Row = {
@@ -177,6 +179,9 @@ const isSqliteUniqueConstraint = (error: unknown): boolean => {
   return errcode === 2067; // SQLITE_CONSTRAINT_UNIQUE
 };
 
+const isSameClientCommand = (existing: Row, command: CommandEnvelopeLike): boolean =>
+  existing.command_type === command.type && existing.payload_json === command.payloadJson;
+
 /** Retry backoff for SQLITE_BUSY contention (50ms, 150ms, 300ms). */
 const SQLITE_BUSY_RETRY_DELAYS_MS = [50, 150, 300] as const;
 
@@ -225,11 +230,11 @@ const selectNextClientSeq = db.prepare(`SELECT COALESCE(MAX(client_seq), 0) + 1 
 
 const methods = {
   async persistQueuedCommand(command: CommandEnvelopeLike, queuedAt: number): Promise<StoredGatewayCommand> {
-    try {
-      await withSqliteRetry(() => {
+    const insert = (clientSeq: number): Promise<void> =>
+      withSqliteRetry(() => {
         db.exec("BEGIN");
         try {
-          insertCmd.run(command.commandId, command.sessionId, command.playerId, command.clientSeq, command.type, command.payloadJson, queuedAt);
+          insertCmd.run(command.commandId, command.sessionId, command.playerId, clientSeq, command.type, command.payloadJson, queuedAt);
           insertResult.run(command.commandId);
           db.exec("COMMIT");
         } catch (error) {
@@ -237,15 +242,22 @@ const methods = {
           throw error;
         }
       });
+    try {
+      await insert(command.clientSeq);
     } catch (error) {
-      // UNIQUE constraint on (player_id, client_seq) with a different commandId:
-      // idempotent re-submission after a reconnect or clientSeq tracking gap.
-      // Return the existing stored command rather than surfacing QUEUE_PERSIST_FAILED.
-      if (isSqliteUniqueConstraint(error)) {
-        const existing = selectByPlayerSeqOnly.get(command.playerId, command.clientSeq) as Row | undefined;
-        if (existing) return toStored(existing);
-      }
-      throw error;
+      if (!isSqliteUniqueConstraint(error)) throw error;
+      const existing = selectByPlayerSeqOnly.get(command.playerId, command.clientSeq) as Row | undefined;
+      if (!existing) throw error;
+      // Same type and payload under a new commandId: a resend of the stored
+      // command after a reconnect, so answer with the stored one.
+      if (isSameClientCommand(existing, command)) return toStored(existing);
+      // A different command on a seq the client already used (its counter was
+      // rewound): give it the next free seq instead of dropping it.
+      const { next_seq: nextSeq } = selectNextClientSeq.get(command.playerId) as { next_seq: number };
+      await insert(nextSeq);
+      const row = selectByCommandId.get(command.commandId) as Row | undefined;
+      if (!row) throw new Error("reassigned queued command insert returned no row");
+      return { ...toStored(row), clientSeqCollidedWithCommandId: existing.command_id };
     }
     const row = selectByCommandIdOrPlayerSeq.get(command.commandId, command.playerId, command.clientSeq) as Row | undefined;
     if (!row) throw new Error("queued command insert returned no row");

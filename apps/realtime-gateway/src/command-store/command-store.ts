@@ -16,6 +16,12 @@ export type StoredGatewayCommand = {
   rejectedCode?: string;
   rejectedMessage?: string;
   resolvedAt?: number;
+  /**
+   * Set only on the value persistQueuedCommand returns, when the requested
+   * clientSeq already belonged to a different command (type or payload differ)
+   * and the command was stored under a fresh seq instead of being dropped.
+   */
+  clientSeqCollidedWithCommandId?: string;
 };
 
 export type GatewayCommandStore = {
@@ -41,7 +47,10 @@ export class InMemoryGatewayCommandStore implements GatewayCommandStore {
 
     const existingCommandId = this.commandIdsByPlayerSeq.get(playerSeqKey);
     if (existingCommandId) {
-      return this.commands.get(existingCommandId)!;
+      const existing = this.commands.get(existingCommandId)!;
+      if (existing.type === command.type && existing.payloadJson === command.payloadJson) return existing;
+      const stored = await this.persistQueuedCommand({ ...command, clientSeq: await this.nextClientSeqForPlayer(command.playerId) }, queuedAt);
+      return { ...stored, clientSeqCollidedWithCommandId: existingCommandId };
     }
 
     const storedCommand: StoredGatewayCommand = {

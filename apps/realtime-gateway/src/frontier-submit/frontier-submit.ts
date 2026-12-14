@@ -114,6 +114,21 @@ export const submitDurableCommand = async <TType extends ClientCommandEnvelope["
   }
 
   trace("persisted");
+  if (storedQueued.commandId === envelope.commandId && storedQueued.clientSeq !== envelope.clientSeq) {
+    // The requested seq belonged to a different command; the store assigned a
+    // fresh one. The simulation dedupes on (player, clientSeq) too, so it must
+    // see the reassigned seq.
+    durableCommand.clientSeq = storedQueued.clientSeq;
+    session.nextClientSeq = Math.max(session.nextClientSeq, storedQueued.clientSeq + 1);
+    deps.recordGatewayEvent?.("warn", "gateway_command_client_seq_reassigned", {
+      commandId: envelope.commandId,
+      playerId: session.playerId,
+      messageType: message.type,
+      requestedClientSeq: envelope.clientSeq,
+      assignedClientSeq: storedQueued.clientSeq,
+      collidedCommandId: storedQueued.clientSeqCollidedWithCommandId
+    });
+  }
   deps.sendJson({
     ...queuedMessage,
     commandId: storedQueued.commandId,
