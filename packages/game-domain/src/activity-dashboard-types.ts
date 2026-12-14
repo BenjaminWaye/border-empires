@@ -42,6 +42,19 @@ export type TerritoryMomentumEntry = {
 export type BiggestSwing24h = {
   playerId: string;
   tilesLost: number;
+  /**
+   * How many tiles smaller the realm ended the window -- losses minus ground
+   * won back; always positive, since the swing goes to the biggest net loser.
+   * Optional so a gateway reading an older sim's snapshot mid-deploy works.
+   */
+  netTilesLost?: number;
+  /**
+   * Distinct tiles among tilesLost that were SETTLED (garrisoned) when taken
+   * -- the core losses, as opposed to frontier that is free to take. Omitted
+   * while any of the window's losses predate the flip log's wasSettled field,
+   * so the story never quotes an undercount.
+   */
+  garrisonedTilesLost?: number;
   windowStart: number;
   windowEnd: number;
 } | null;
