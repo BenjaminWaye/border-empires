@@ -46,7 +46,7 @@ no fighting units, so its military is **manpower and borders**.
 ```mermaid
 flowchart LR
     SC[1. Scout<br/>fog, waystations, towns, resources] --> PR[2. Push reach<br/>beacons, captured towns and docks]
-    PR --> DV[3. Develop<br/>settle, slots, structures, town tiers]
+    PR --> DV[3. Develop<br/>garrison, slots, structures, town tiers]
     DV --> RS[4. Research<br/>tech and domains]
     RS --> CT[5. Contest<br/>manpower vs borders, monuments, victory race]
     CT --> SC
@@ -162,17 +162,17 @@ gameplay changes.
 
 ```mermaid
 flowchart LR
-    A[Manpower pool<br/>regenerates from towns] -->|30 MP| R[Relay Beacon<br/>on a settled edge tile]
+    A[Manpower pool<br/>regenerates from towns] -->|30 MP| R[Relay Beacon<br/>on a garrisoned edge tile]
     R -->|radius 5| K[Reach disk<br/>neutral land claimed<br/>as FRONTIER, free]
-    K -->|auto-settle 20 MP, EXPAND time:<br/>towns, docks, resources,<br/>town support ring| C[Settled land]
-    C -->|new settled edge| R
-    K -->|settle by hand, 20 MP:<br/>plain tiles| C
-    C -->|settled corridor links towns:<br/>+50/40/30% town gold| RN[Road network]
+    K -->|auto-garrison 20 MP, EXPAND time:<br/>towns, docks, resources,<br/>town support ring| C[Garrisoned land]
+    C -->|new garrisoned edge| R
+    K -->|garrison by hand, 20 MP:<br/>plain tiles| C
+    C -->|garrisoned corridor links towns:<br/>+50/40/30% town gold| RN[Road network]
     RN --> G
     A -->|10+ MP| B[Expand To<br/>beyond reach]
-    B -->|town or dock:<br/>auto-settles, new anchor| K
-    B -.->|anything else: stays FRONTIER,<br/>can't be settled; lost if cut off| X[Lost]
-    K -->|town tiles auto-settle| D[Towns grow<br/>population tiers]
+    B -->|town or dock:<br/>auto-garrisons, new anchor| K
+    B -.->|anything else: stays FRONTIER,<br/>can't be garrisoned; lost if cut off| X[Lost]
+    K -->|town tiles auto-garrison| D[Towns grow<br/>population tiers]
     E -->|FOOD slots: only fed towns grow| D
     K --> DK[Docks<br/>reach anchor + sea crossing]
     C --> E[Resource slots<br/>FOOD / TITANIUM / CRYSTAL / UMBRITE]
@@ -185,12 +185,12 @@ flowchart LR
     D -->|gold, more per tier| G[Gold]
     DK -->|gold per connected dock| G
     G --> H[Tech / Domains<br/>research is instant]
-    G -.->|rush-buy an in-progress build or settle| F
+    G -.->|rush-buy an in-progress build or garrison| F
     H -->|unlocks and multipliers| F
     A -->|muster: 10 to 960 MP by target| I[Attack enemy tile]
     MB -->|forts defend, siege adds attack| I
     I -->|capture| CF[Captured tile<br/>lands as FRONTIER]
-    CF -->|in-reach captured buildings and<br/>out-of-reach towns/docks/AFCs auto-settle;<br/>others settle by hand, 20 MP| C
+    CF -->|in-reach captured buildings and<br/>out-of-reach towns/docks/AFCs auto-garrison;<br/>others garrison by hand, 20 MP| C
     CF -.->|outside reach and cut off<br/>from supply: lost at once| X
     K -.->|expand onto one| WS[Waystations<br/>1 random reward]
     WS -.->|+1 slot| E
@@ -225,7 +225,7 @@ what the main engine does. Gold comes mainly from **towns**, which earn more as
 they grow a tier, and from **docks**. War is the second way to get land (and towns) once neutral ground runs out.
 Military buildings shape what war costs.
 
-**Why garrison plain tiles by hand?** Auto-settle skips most of a beacon's disk
+**Why garrison plain tiles by hand?** Auto-garrison skips most of a beacon's disk
 (see the reach notes above), and garrisoning one of those plain tiles costs 20 MP and
 a development slot. It buys three things:
 
@@ -253,7 +253,7 @@ a development slot. It buys three things:
   neutral (`claimNeutralAlreadyInReach`). Land a rival's live reach holds is
   never taken this way. The ground inside your reach is therefore normally
   already yours as FRONTIER, and a beacon sweeps up any that isn't.
-- Only some of that FRONTIER garrisons on its own: town and dock tiles, resource
+- Only some of that FRONTIER is garrisoned on its own: town and dock tiles, resource
   tiles you've revealed, and plain tiles inside a town's support ring (radius
   1, or 2 at City and up; owner call 2026-11-23, it was Great City) (`isAutoSettlementEligibleTarget` in
   `territory-automation.ts`). The rest stays FRONTIER, with zero defense,
@@ -265,10 +265,10 @@ a development slot. It buys three things:
   to FRONTIER.
 - A Relay Beacon has to go on a SETTLED tile you own. So the growth step is:
   get a garrisoned tile near the edge of your reach (usually a resource or
-  town-ring tile that auto-settled) → build a beacon there (30 MP, 60s) → its
+  town-ring tile that auto-garrisoned) → build a beacon there (30 MP, 60s) → its
   radius-5 disk auto-claims the next ring of land → repeat.
 - **Expand To is the way across gaps, not a way to garrison.** Its lasting use
-  is reaching a town or dock outside your reach. Towns and docks auto-settle
+  is reaching a town or dock outside your reach. Towns and docks auto-garrison
   even when out of reach, and then act as a new anchor. Any other tile claimed
   beyond reach stays FRONTIER: it can't be garrisoned until reach covers it, and
   it is lost at once if it is cut off from supply (encirclement).
@@ -285,8 +285,8 @@ growing your economy *means* taking the land around you.
 |---|---|---|---|
 | **Relay Beacon** | The main growth verb. An outpost on a SETTLED tile that anchors reach radius 5. Every neutral tile in that radius becomes your FRONTIER for free | First five owned: 50 MP, instant, no food slots; later: 100 MP, 100s, one food slot | `relayBeaconManpowerCost`, `relayBeaconBuildDurationMs`, `OUTPOST_REACH_RADIUS` |
 | **Explore** | Plan a scout drone route from your AFC through stops on unexplored ground (each leg up to 20 open tiles), then straight home: it reveals radius 3 around itself, claims nothing, and files a scout report. It flies over rival land too, and each House it crosses is alerted (2026-12-05) | 1 charge per stop (8 held, each back 4h after use); one drone in the air; 3s per tile past your land, 1s over it | `planScoutDroneFlight`, `apps/simulation/src/scout-drone/` |
-| **Expand To** | Claim an adjacent neutral tile. Not offered on unexplored tiles (Explore is). Mostly used *beyond* reach to reach a town or dock, which then auto-settles and becomes an anchor. Other out-of-reach claims stay FRONTIER (can't be garrisoned; lost only if cut off from supply) | 10 MP within 3 tiles of your nearest garrisoned town, AFC or dock, +5 per tile beyond (6 tiles 25, 10 tiles 45); 7.5s (×1.5 forest/hills) | `expandManpowerCostAt`, `FRONTIER_CLAIM_MS` |
-| **Garrison** | FRONTIER → SETTLED: produces yield, gains defense, can hold a structure. Only legal in reach (towns and docks excepted). Auto-settle does this for towns, docks, revealed resources and town-ring tiles, per the player's opt-in (see below) | 20 MP, same time as an EXPAND on that tile (first 10 lifetime garrisons instant), uses a development slot | `SETTLE_MANPOWER_COST`, `garrisonBaseDurationMsAt`, `INSTANT_GARRISON_COUNT` |
+| **Expand To** | Claim an adjacent neutral tile. Not offered on unexplored tiles (Explore is). Mostly used *beyond* reach to reach a town or dock, which then auto-garrisons and becomes an anchor. Other out-of-reach claims stay FRONTIER (can't be garrisoned; lost only if cut off from supply) | 10 MP within 3 tiles of your nearest garrisoned town, AFC or dock, +5 per tile beyond (6 tiles 25, 10 tiles 45); 7.5s (×1.5 forest/hills) | `expandManpowerCostAt`, `FRONTIER_CLAIM_MS` |
+| **Garrison** | FRONTIER → SETTLED: produces yield, gains defense, can hold a structure. Only legal in reach (towns and docks excepted). Auto-garrison does this for towns, docks, revealed resources and town-ring tiles, per the player's opt-in (see below) | 20 MP, same time as an EXPAND on that tile (first 10 lifetime garrisons instant), uses a development slot | `SETTLE_MANPOWER_COST`, `garrisonBaseDurationMsAt`, `INSTANT_GARRISON_COUNT` |
 | **Build** | Place one structure on a garrisoned tile | MP (e.g. Hydrogarden 80, Fort/Bank 300) plus a resource slot, 1–10 min | `structure-registry*.ts`, `structure-slots.ts` |
 | **Upgrade town** | Raise a town's tier once its population passes the threshold | 20/40/80/160 gold plus 1 FOOD slot | `TOWN_TIER_UPGRADE_GOLD_COST` |
 | **Research** | Buy a tech (instant). Cost rises with the number already owned | 10 gold, then +30/+40/+50 per tech | `techGoldCostForResearchedCount` |
@@ -316,7 +316,7 @@ a victory hold.
 3. When it activates, every neutral land tile within radius 5 becomes your
    FRONTIER at once. **FRONTIER has zero defense**, so any adjacent enemy takes
    it without a roll (`frontier-combat.ts`).
-4. Auto-settle (20 MP, same time as an EXPAND each, one per free development slot) works through
+4. Auto-garrison (20 MP, same time as an EXPAND each, one per free development slot) works through
    the tiles that qualify: towns, docks, revealed resources, and the town
    support ring, but only in the categories the player has opted into (below). Garrison other tiles by hand if you want them defended or need
    one as the next beacon site.
@@ -325,7 +325,7 @@ a victory hold.
 
 For a town or dock outside reach, **Expand To** a path of tiles out to it
 (10 MP each, 7.5s, or 11.25s on forest or hills). The town or dock
-auto-settles and anchors its own reach. The path tiles behind it stay
+auto-garrisons and anchors its own reach. The path tiles behind it stay
 FRONTIER until reach covers them; they are lost only if cut off from supply.
 
 The feedback at this scale is the beacon's disk filling in all at once, the
@@ -509,11 +509,11 @@ to expansion and war.
 5. **Resolve:** the winner takes the tile, including any town, dock or
    resource record on it. **A captured tile lands as FRONTIER, not SETTLED**
    (`runtime-lock-resolution.ts`). Captured buildings (forts, observatories,
-   economic structures, AFCs) auto-settle straight away when inside your reach;
+   economic structures, AFCs) auto-garrison straight away when inside your reach;
    outside it only an AFC does, since only tiles that make their own reach can be
    garrisoned outside reach (owner rule 2026-12-12). Captured towns and docks
-   auto-settle only if they are outside your reach and
-   the player's towns auto-settle opt-in is on (`capturedTileWillAutoSettle`). Everything else has to be garrisoned by hand
+   auto-garrison only if they are outside your reach and
+   the player's towns auto-garrison opt-in is on (`capturedTileWillAutoSettle`). Everything else has to be garrisoned by hand
    (20 MP, in reach) or it stays zero-defense FRONTIER; outside reach it can't
    be garrisoned and is lost at once if cut off from supply. A failed assault can
    lose the **origin** tile.
@@ -618,7 +618,7 @@ town-engine loop at small scale.
 - The dev queue drains.
 - Waypoint routes replay on the server.
 - Enclosed regions auto-fill on garrison (`runtime-auto-fill.ts`).
-- Captured anchors auto-settle.
+- Captured anchors auto-garrison.
 - Manpower regenerates.
 
 **What you risk by being away:** ungarrisoned frontier is free to take, and
@@ -670,7 +670,7 @@ deliberately no decay for simply being offline.
    with no guide progress when the gateway sends no season id
    (`isEnrolledInTutorialGuide`), still says "Expand To".
    [The opening contract](product/new-player-opening.md) keeps those rows.
-5. **Most of a beacon disk stays FRONTIER.** Auto-settle only takes towns,
+5. **Most of a beacon disk stays FRONTIER.** Auto-garrison only takes towns,
    docks, revealed resources and the town support ring. Everything else in a
    radius-5 disk is zero-defense FRONTIER that any neighbour takes without a
    roll, unless you spend 20 MP a tile garrisoning it. That isn't necessarily
@@ -696,7 +696,7 @@ deliberately no decay for simply being offline.
    - README says research costs "gold + strategic resources + time". It is
      instant and gold-only (`chooseTechForPlayer`). `researchTimeSeconds` in
      `tech-tree.json` is not enforced by the simulation.
-   - `docs/game-mechanics.md` says Garrison costs gold and gives METROPOLIS
+   - `docs/game-mechanics.md` says Settle costs gold and gives METROPOLIS
      "120/min cap 2400". Actually `SETTLE_COST = 0` and METROPOLIS is a 1,350
      cap.
    - The expansion brief quotes `FRONTIER_CLAIM_COST = 1` and a 1.25s claim.
@@ -707,9 +707,9 @@ deliberately no decay for simply being offline.
    - *Fixed 2026-11-24 (PR #2951):* the tutorial guide said a Relay Beacon
      "uses one food slot". The first 5 need none (`RELAY_BEACON_FREE_FOOD_SLOT_COUNT`).
 
-## Auto-settle is opt-in per category
+## Auto-garrison is opt-in per category
 
-Auto-settle spends manpower without a click, so it is a per-player setting
+Auto-garrison spends manpower without a click, so it is a per-player setting
 (`DomainPlayer.autoSettle`, `packages/shared/src/auto-settle-prefs/`), one switch
 per category: **towns** (towns, docks and the town support ring), **food**
 (farm, fish), **strategic** (titanium, umbrite, crystal/gems) and **luxury** (every
@@ -717,11 +717,11 @@ other revealed resource). Values stored before the strategic/luxury split carry
 one `resources` switch; `parseAutoSettleCategoryPrefs` applies it to both.
 
 - **New humans** start with every category off. Spawn still claims the tiles
-  in reach for free, but nothing garrisons until they choose. The prompt
+  in reach for free, but nothing is garrisoned until they choose. The prompt
   (`packages/client/src/client-auto-settle-prompt/`) lists what is in reach, the
   real manpower cost (20 per tile), the yield, and a food-shortfall warning for
   towns; each category has a stepper (nearest to the capital first) and an
-  "auto-settle these in future" box.
+  "auto-garrison these in future" box.
 - **The prompt returns for anything held back.** It shows whenever there are
   candidate tiles in a category that is not switched on, for any player (not
   just new ones). Closing it (Not now, X, backdrop, Escape) dismisses the tiles
@@ -734,12 +734,12 @@ one `resources` switch; `parseAutoSettleCategoryPrefs` applies it to both.
 - **The client** keeps `state.autoSettle` as `unloaded | loaded(prefs)`. Until the
   server sends the value (INIT/PLAYER_UPDATE), the client's queue fill garrisons
   nothing and the prompt does not show; an older server that never sends it
-  therefore gets no client-side auto-settle.
+  therefore gets no client-side auto-garrison.
 - The gate sits at every server path that spends on the player's behalf
   (`attemptImmediateSettle`, the tick's `runTickForOwner`, and captured
   town/dock anchors in `capturedTileWillAutoSettle`) and in the client's own
   queue fill (`applyAutoSettlementQueueFromServer`). Captured *buildings* still
-  auto-settle regardless. A category left off keeps its candidates in the
+  auto-garrison regardless. A category left off keeps its candidates in the
   bounded eligible queue, and switching it on (`SET_AUTO_SETTLE_PREFS`, also in
   Settings > Gameplay) drains them immediately.
 - Persistence is snapshot-only, so a crash between

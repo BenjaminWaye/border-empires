@@ -75,8 +75,8 @@ Status: active proposal
 | D18 | **Combat base costs are the ones we already have:** the attack-muster ladder (garrisoned 60, Palisade 150, Fort 300, Titanium Bastion 480, Thunder Bastion 960). |
 | D19 | **Enemy arrows are never revealed.** Defenders see the battles on their tiles, not the order behind them. No new warning: the existing attack alerts already cover it. |
 | D20 | ~~**Muster flags have no cap.**~~ **Reversed (2026-10-01):** flags are capped again and "Expand Capacity" is back. A fresh flag's cap is `max(150, 10% of the manpower cap)` (was `min(…)`), plus another 10% share per "Expand Capacity" press, never above the manpower cap. An ADVANCE flag saves up for its nearest target only if the flag can hold that target's cost; otherwise it skips it, attacks what it can afford and tells the player to expand the flag. |
-| D21 | **Garrisoning and structures keep sharing the development slots** (`DEVELOPMENT_PROCESS_LIMIT` = 3, plus `developmentProcessCapacityAdd`). While three long builds run, no tile is garrisoned, auto-settle included. That's a deliberate build-or-grow trade-off. |
-| D22 | **Manpower priority:** the next queued build sets aside its cost first. Server auto-settle only spends manpower above that. A muster flag fills up to the size the player set on the slider, which is the player's own choice. |
+| D21 | **Garrisoning and structures keep sharing the development slots** (`DEVELOPMENT_PROCESS_LIMIT` = 3, plus `developmentProcessCapacityAdd`). While three long builds run, no tile is garrisoned, auto-garrison included. That's a deliberate build-or-grow trade-off. |
+| D22 | **Manpower priority:** the next queued build sets aside its cost first. Server auto-garrison only spends manpower above that. A muster flag fills up to the size the player set on the slider, which is the player's own choice. |
 | D23 | **The 5 instant beacons count beacons built this season**, not beacons owned. Lose one and the replacement costs 100 MP (tough luck). The FOOD-slot waiver (`RELAY_BEACON_FREE_FOOD_SLOT_COUNT` = 5) is a separate rule and stays as it is: it covers the 5 oldest beacons you still own. **Implemented as owned count instead** (2026-09-25) — see B2's Relay Beacons entry for why. |
 | D24 | **Builds already queued at rollout count as paid** (today the queue takes manpower at enqueue). They start as normal, with no refunds and no deploy-time check. |
 
@@ -252,7 +252,7 @@ Phase 1b gap):
   and the head entry's cost, and recompute it on the same triggers as the
   "Manpower full" deadline (A). It runs whether the player is online or not.
   Use a deadline queue, not a per-tick scan (see Risks).
-- **Priority (D22):** the head entry's cost is set aside. Auto-settle
+- **Priority (D22):** the head entry's cost is set aside. Auto-garrison
   (`runAutoSettleForPlayer`) only spends manpower above it, so it can't starve a
   waiting build and the "starts in" estimate stays true. Muster fill is the
   player's own choice (slider size), so it isn't held back, but the estimate
@@ -273,7 +273,7 @@ Phase 1b gap):
     (`player-profile-store.ts`), a toggle on the Notifications settings
     page, and handling in `email-alerts.ts`.
   - Send **at most once per absence**: only while the player is offline, and
-    not again until they have visited. Auto-settle and flag fill can spend
+    not again until they have visited. Auto-garrison and flag fill can spend
     and refill the pool while they're away, which would otherwise send a new
     email for every refill.
 - **"Your queue is empty"**, optionally.

@@ -269,7 +269,7 @@ consolidation, planning cadence), not deletion.
   runtime reach-gated (game-domain validation ignores `isInReach`); the
   planner's reach gate in `frontier-command-planner.ts` is AI policy, because
   out-of-reach land can't be garrisoned. Dock tiles are the exception —
-  auto-settle exempts town/dock tiles from reach — so the planner defers
+  auto-garrison exempts town/dock tiles from reach — so the planner defers
   out-of-reach dock crossings and scores them only when the scan finds no
   in-reach neutral target (deferring keeps healthy AIs from hopping docks
   early). Its >150-origin border prefilter must also keep linked docks.

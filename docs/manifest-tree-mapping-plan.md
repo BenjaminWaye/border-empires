@@ -283,7 +283,7 @@ anchor afterward).
   out-of-reach decay on the whole frontier ring around it. The keep-on-abandon
   rule now only matters for an inert AFC another player left on your tile.
 - A captured AFC counts toward `hasCapturedBuilding` in
-  `runtime-lock-resolution.ts`, so it auto-settles instead of landing
+  `runtime-lock-resolution.ts`, so it auto-garrisons instead of landing
   FRONTIER and sitting idle — same reasoning as a captured fort/economic
   structure (an idle captured building produces no income).
 - No cap on how many AFCs a House can hold this way (see status update

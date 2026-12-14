@@ -18,7 +18,7 @@ Status: implementation contract (2026-11-06).
 - The campaign counter persists through snapshot and event recovery. A new
   campaign starts with zero losses. Additional AFC expansion pricing is unchanged.
 - A replacement requires an empty owned LAND centre, outside combat locks and
-  capture holds. FRONTIER is allowed and garrisons on landing. Its 3×3 footprint
+  capture holds. FRONTIER is allowed and is garrisoned on landing. Its 3×3 footprint
   avoids structures, resources and water, and must not overlap another AFC's
   footprint. Mountains may be flattened by the existing landing preparation.
 - One delivery per player. Ordering reserves the quoted Coin and locks that

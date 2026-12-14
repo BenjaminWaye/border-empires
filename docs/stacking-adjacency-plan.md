@@ -369,7 +369,7 @@ a plan change before the phase that depends on it.
   cache keyed on member-tile changes goes stale. Cache only connectivity and
   anchors, and apply the dormant set at read time.
 - **Captured members become FRONTIER**, and every count today requires
-  SETTLED. Define whether they count before they garrison, and invalidate on the
+  SETTLED. Define whether they count before they are garrisoned, and invalidate on the
   later ownershipState change. Under-construction members are destroyed on
   capture.
 - **Re-anchoring moves reach.** With "lowest-x town" anchoring and reach

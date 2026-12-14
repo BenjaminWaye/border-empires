@@ -313,7 +313,7 @@ locally) rather than reading a single point:
 
 ### AI resource economy broken
 1. Check `/admin/players` → `incomePerMinute`, resource reserves
-2. Check whether settled/owned tiles are reasonable for that AI
+2. Check whether garrisoned/owned tiles are reasonable for that AI
 3. Check `/admin/runtime/metrics` → main thread lag (can starve economic calculations)
 
 ### AI gold is growing but the empire isn't (no tile/structure growth)

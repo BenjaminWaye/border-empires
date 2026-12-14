@@ -4,7 +4,7 @@ Status: implemented (2026-09-29) — kept as a historical design record; see
 "Execution notes" at the bottom for what actually shipped.
 
 Source: user decision (2026-09-29), resolving a gap this session's review of
-PR #2085 surfaced — an existing, still-alive empire that garrisoned before the
+PR #2085 surfaced — an existing, still-alive empire that settled before the
 Manifest/AFC rework shipped has no `tile.afc` and no migration path ever
 retrofits one; only a genuinely fresh spawn or a full elimination-respawn
 creates one (`apps/simulation/src/runtime-respawn-helpers.ts:171,208,268` are
@@ -211,7 +211,7 @@ neighbors):
   rediscover the same "what about existing players" gap this session's
   review surfaced.
 - Changelog entry (AGENTS.md gate): plain language — existing empires that
-  garrisoned before Automated Fabrication Complexes existed now receive one
+  settled before Automated Fabrication Complexes existed now receive one
   automatically, placed on free land near their original settlement, the
   next time they reconnect; their settlement itself is untouched.
 

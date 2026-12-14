@@ -41,7 +41,7 @@ adjust:
   beacon, muster (`docs/core-loop.md` §3). What stays available at zero
   manpower (research, a town tier upgrade, a scout route, queueing) is a
   handful of one-off purchases, not something to tune.
-- The free levers that exist (converter mode, refinery field, auto-settle
+- The free levers that exist (converter mode, refinery field, auto-garrison
   preferences) mostly have one right answer and are set once.
 - Resource slots cannot be shuffled: a structure holds its slots from build
   start until removal, even while inactive

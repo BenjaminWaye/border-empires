@@ -25,14 +25,14 @@ and assembled on site by ancillaries (bodies run by one AI).
   ancillaries consume it (steps are derived from the clock every frame).
 - **Scaffolding.** Corner posts + a bar at the current cut height mark the
   finished footprint while the structure is incomplete.
-- **Ancillary crew.** The same black pinprick figures as the garrison overlay, at the
+- **Ancillary crew.** The same black pinprick figures as the settle overlay, at the
   same size and with the same random pause-and-walk wander (the wander lives in
   `client-ancillary-wander/`, three-free, so 2D uses it too). Crew size comes from
-  manpower committed (about 1 figure per 12.5 manpower, 4 to 12, like the garrison
+  manpower committed (about 1 figure per 12.5 manpower, 4 to 12, like the settle
   swarm). They wander on the wall clock, and a stalled build (paused under attack,
   or past `completesAt` but still `under_construction`) stops that clock at the
   moment it stalled, so they freeze exactly where they were standing. (An earlier version scaled them up 2.4x and walked
-  them in lockstep between the stack and the structure; players expected the garrison
+  them in lockstep between the stack and the structure; players expected the settle
   look, so that was dropped.)
 - **Removal** (`removing`) plays the same phases backwards.
 - **Supply pods** (build phase change): when an on-screen site enters a new phase, the
@@ -77,7 +77,7 @@ estimate. Structures cross the wire as opaque JSON, so no protocol change.
 3. **Builder phase gating (3D)** — builder learns a per-instance height gate;
    per-kind structure height measured from geometry bounds; scaffolding + crate
    slots; rebuild trigger when a boundary passes.
-4. **Ancillary figures** — extract hash/wander/figure assets out of the garrison
+4. **Ancillary figures** — extract hash/wander/figure assets out of the settle
    overlay (also brings that file back under the 500-line limit); crew layer.
 5. **2D** — stepped fill, dashed outline, crew dots.
 6. **Supply pods** — phase-transition detection on rebuild, pod FX layer.
@@ -259,10 +259,10 @@ camps keep the flat translucent look in 2D.
   until the build passes its top and then appears whole (the roof goes on last).
   A family that re-poses pieces every frame (Mintworks' flywheel) checks
   `lastPieceWasCut()` and leaves a growing piece alone.
-- **Crew = garrison dots**, as above. The carried-parts meshes and the lockstep walk
+- **Crew = settle dots**, as above. The carried-parts meshes and the lockstep walk
   cycle (`client-construction-crew-cycle`) are gone; the crates remain as a static
   prop that shrinks.
-- The 2D garrison loader's dots used to collapse into one corner pixel; `develop` has
+- The 2D settle loader's dots used to collapse into one corner pixel; `develop` has
   since fixed that by moving it onto the same `wanderPoint` hash construction uses.
 
 ## Revision: AFC pods

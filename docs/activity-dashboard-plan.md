@@ -249,7 +249,7 @@ Below that is a newest-first timeline. Each card has a timestamp, readable
 event outcome, effects where applicable, and a **Center** button whenever it
 has a player-safe map location:
 
-- `09:42 · Osmond captured a settled tile · 85 gold raided · Center`
+- `09:42 · Osmond captured a garrisoned tile · 85 gold raided · Center`
 - `10:03 · Waystation activated · +1 CRYSTAL slot · Center`
 - `10:27 · Incubation Engine completed in Rivergate · +50,000 population · Center`
 
