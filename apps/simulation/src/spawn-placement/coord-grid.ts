@@ -39,7 +39,8 @@ const wrapIndex = (value: number, size: number): number => ((value % size) + siz
 /**
  * Per-axis wrapped distance bounds from a query point to every point of one
  * cell: no coord in the cell is nearer than `min*` or farther than `max*`.
- * Reused across a query to avoid allocating per cell.
+ * One per query (not per grid), so a callback that queries the grid again
+ * cannot overwrite the bounds the outer query is still using.
  */
 type CellSpan = { minX: number; maxX: number; minY: number; maxY: number };
 
@@ -50,7 +51,6 @@ export class CoordGrid {
   private readonly cellsX: number;
   private readonly cellsY: number;
   private readonly offsetsByCellRadius = new Map<number, { x: number[]; y: number[] }>();
-  private readonly span: CellSpan = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
 
   constructor(
     private readonly cellSize: number,
@@ -127,7 +127,7 @@ export class CoordGrid {
     const offsets = this.offsetsFor(Math.ceil(radius / this.cellSize) + 1);
     const cx = this.cellIndexX(x);
     const cy = this.cellIndexY(y);
-    const span = this.span;
+    const span: CellSpan = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
     for (const dy of offsets.y) {
       const cellY = wrapIndex(cy + dy, this.cellsY);
       [span.minY, span.maxY] = CoordGrid.axisBounds(y, cellY, this.cellSize, this.height);
