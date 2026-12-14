@@ -79,8 +79,13 @@ export const supportRingCandidates = <T>(
 // single-CPU host with a 202,500-tile world, short enough that a tier
 // upgrade is picked up within a minute rather than never.
 const WIDE_SUPPORT_RING_TOWN_POSITIONS_TTL_MS = 60_000;
-type WideSupportRingTownPositionsEntry = { positions: Array<{ x: number; y: number }>; computedAtMs: number };
-const wideSupportRingTownPositionsCache = new WeakMap<object, Map<string, WideSupportRingTownPositionsEntry>>();
+// One world scan per tiles map serves every player: it records each owner's
+// wide-ring towns at once. Scanning the world once PER PLAYER whenever their
+// entry expired cost the prod population-growth tick ~0.8s every minute
+// (2026-12-14 profile, bug report d96e99f7): the tick runs every 60s, so every
+// tick found every player's entry stale.
+type WideSupportRingTownPositionsEntry = { byOwner: Map<string, Array<{ x: number; y: number }>>; computedAtMs: number };
+const wideSupportRingTownPositionsCache = new WeakMap<object, WideSupportRingTownPositionsEntry>();
 
 /**
  * Cost-scoped replacement for the old playerHasWideSupportRingTown gate
@@ -109,26 +114,27 @@ export const wideSupportRingScanRadiusFor = <T extends { x: number; y: number }>
   playerId: string,
   x: number,
   y: number,
-  isOwnedWideRingTown: (tile: T) => boolean
+  /** The owner of `tile` when it is a settled town with a wide support ring, else undefined. */
+  wideRingTownOwner: (tile: T) => string | undefined
 ): number => {
-  let perPlayer = wideSupportRingTownPositionsCache.get(tiles);
-  if (!perPlayer) {
-    perPlayer = new Map();
-    wideSupportRingTownPositionsCache.set(tiles, perPlayer);
-  }
   const now = Date.now();
-  const cached = perPlayer.get(playerId);
-  let positions: Array<{ x: number; y: number }>;
-  if (cached && now - cached.computedAtMs < WIDE_SUPPORT_RING_TOWN_POSITIONS_TTL_MS) {
-    positions = cached.positions;
-  } else {
-    positions = [];
+  let entry = wideSupportRingTownPositionsCache.get(tiles);
+  if (!entry || now - entry.computedAtMs >= WIDE_SUPPORT_RING_TOWN_POSITIONS_TTL_MS) {
+    const byOwner = new Map<string, Array<{ x: number; y: number }>>();
     for (const tile of tiles.values()) {
-      if (isOwnedWideRingTown(tile)) positions.push({ x: tile.x, y: tile.y });
+      const owner = wideRingTownOwner(tile);
+      if (owner === undefined) continue;
+      let positions = byOwner.get(owner);
+      if (!positions) {
+        positions = [];
+        byOwner.set(owner, positions);
+      }
+      positions.push({ x: tile.x, y: tile.y });
     }
-    perPlayer.set(playerId, { positions, computedAtMs: now });
+    entry = { byOwner, computedAtMs: now };
+    wideSupportRingTownPositionsCache.set(tiles, entry);
   }
-  for (const town of positions) {
+  for (const town of entry.byOwner.get(playerId) ?? []) {
     if (chebyshevWithWrap(x, y, town.x, town.y) <= MAX_SUPPORT_RING_RADIUS) return MAX_SUPPORT_RING_RADIUS;
   }
   return 1;
