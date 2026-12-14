@@ -40,6 +40,7 @@ const MOTE_TRAVEL_MS = 2_600;
 const MAX_TETHERS = 64;
 const TEAL = "#46f0d2";
 const CRIMSON = "#e0364f";
+const TETHER_LINE = "#0f8f7c"; // deeper than the motes so the arc holds on pale sand and snow
 
 const drawWhirlCanvas = (): HTMLCanvasElement | null => {
   if (typeof document === "undefined") return null;
@@ -68,8 +69,8 @@ const drawWhirlCanvas = (): HTMLCanvasElement | null => {
       };
       const [x0, y0] = point(t0);
       const [x1, y1] = point(t1);
-      ctx.strokeStyle = `rgba(70, 240, 210, ${(0.95 * (1 - t0 * 0.8)).toFixed(3)})`;
-      ctx.lineWidth = 12 - t0 * 7;
+      ctx.strokeStyle = `rgba(70, 240, 210, ${(1 - t0 * 0.7).toFixed(3)})`;
+      ctx.lineWidth = 14 - t0 * 8;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
@@ -119,7 +120,7 @@ export const createSiphonDrainOverlay = (parent: Group, maxTiles: number): Sipho
   const lineGeometry = new BufferGeometry();
   lineGeometry.setAttribute("position", new BufferAttribute(linePositions, 3));
   lineGeometry.setDrawRange(0, 0);
-  const lineMaterial = new LineBasicMaterial({ toneMapped: false, color: TEAL, transparent: true, opacity: 0.5, depthWrite: false });
+  const lineMaterial = new LineBasicMaterial({ toneMapped: false, color: TETHER_LINE, transparent: true, opacity: 0.85, depthWrite: false });
   const tetherLines = new LineSegments(lineGeometry, lineMaterial);
   tetherLines.name = "siphon-drain-tether";
 
