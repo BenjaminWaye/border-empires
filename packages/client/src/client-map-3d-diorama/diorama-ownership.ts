@@ -16,8 +16,10 @@ import { DIORAMA_OWNER_COLORS, DIORAMA_SLICE_SIZE, dioramaOwnershipAt } from "./
 export type DioramaOwnershipOverlay = { readonly mesh: Mesh; readonly dispose: () => void };
 
 /** Clearance above the ground so the overlay never z-fights the terrain. */
-const LIFT = 0.018;
-const SUBDIVISIONS = 6;
+const LIFT = 0.022;
+// Same density as the terrain mesh, so the overlay follows every bump and the
+// ground never pokes through an outline.
+const SUBDIVISIONS = 12;
 const SIZE = DIORAMA_SLICE_SIZE;
 
 /** rgb = owner colour, alpha = 0 unowned, 128 dashes, 255 garrison fill. */

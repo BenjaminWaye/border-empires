@@ -41,7 +41,7 @@ export const createDioramaMist = (scene: Scene, bounds: DioramaBounds): DioramaM
         const z = gz + hash(gx, gz, 5 + i);
         const surface = dioramaSurfaceAt(x, z);
         // Only where rock meets plain: on the apron and the lowest faces.
-        if (surface.mountain < 0.12 || surface.mountain > 0.75 || hash(gx, gz, 9 + i) > 0.42) continue;
+        if (surface.mountain < 0.12 || surface.mountain > 0.75 || hash(gx, gz, 9 + i) > 0.6) continue;
         const sprite = new Sprite(material);
         const size = 1.1 + hash(gx, gz, 13 + i) * 1.5;
         sprite.scale.set(size * 1.7, size * 0.75, 1);

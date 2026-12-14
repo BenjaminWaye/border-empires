@@ -19,8 +19,8 @@ const PALETTE = {
   earth: "#b89b66",
   sand: "#e2cb8c",
   sandWet: "#c4ab74",
-  rock: "#b5a48d",
-  rockDark: "#5e554b",
+  rock: "#b3a591",
+  rockDark: "#5b544c",
   scree: "#b8a98f"
 } as const;
 
@@ -40,6 +40,7 @@ const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number
   const vertexCount = (cols + 1) * (rows + 1);
   const positions = new Float32Array(vertexCount * 3);
   const surface = new Float32Array(vertexCount * 4);
+  const scree = new Float32Array(vertexCount);
   let v = 0;
   for (let r = 0; r <= rows; r += 1) {
     for (let c = 0; c <= cols; c += 1) {
@@ -53,6 +54,7 @@ const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number
       surface[v * 4 + 1] = s.mountain;
       surface[v * 4 + 2] = s.forest;
       surface[v * 4 + 3] = s.mountain > 0 ? hollowAt(x, z, s.height) : 0;
+      scree[v] = s.scree;
       v += 1;
     }
   }
@@ -72,6 +74,7 @@ const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(positions, 3));
   geometry.setAttribute("aSurface", new BufferAttribute(surface, 4));
+  geometry.setAttribute("aScree", new BufferAttribute(scree, 1));
   geometry.setIndex(new BufferAttribute(indices, 1));
   geometry.computeVertexNormals();
   return geometry;
@@ -93,8 +96,8 @@ const createMaterial = (clouds: DioramaCloudUniforms, drop: number): MeshStandar
       uScree: uniformColor(PALETTE.scree)
     });
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 aSurface;\nvarying vec3 vDioPos;\nvarying vec3 vDioNormal;\nvarying vec4 vDioSurface;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvDioPos = position;\nvDioNormal = normal;\nvDioSurface = aSurface;");
+      .replace("#include <common>", "#include <common>\nattribute vec4 aSurface;\nattribute float aScree;\nvarying float vDioScree;\nvarying vec3 vDioPos;\nvarying vec3 vDioNormal;\nvarying vec4 vDioSurface;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvDioPos = position;\nvDioNormal = normal;\nvDioSurface = aSurface;\nvDioScree = aScree;");
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
@@ -102,6 +105,7 @@ const createMaterial = (clouds: DioramaCloudUniforms, drop: number): MeshStandar
 varying vec3 vDioPos;
 varying vec3 vDioNormal;
 varying vec4 vDioSurface;
+varying float vDioScree;
 uniform float uDrop;
 uniform vec3 uGrassLight; uniform vec3 uGrassDark; uniform vec3 uForestFloor; uniform vec3 uEarth;
 uniform vec3 uSand; uniform vec3 uSandWet; uniform vec3 uRock; uniform vec3 uRockDark; uniform vec3 uScree;
@@ -120,10 +124,16 @@ float dioRockRelief(vec2 q) {
   // by the slope of a small ridged pattern. Rock only, fading with distance.
   float rockAmount = smoothstep(0.1, 0.3, vDioSurface.y);
   if (rockAmount > 0.0) {
+    // The pattern is stretched down the face, so it reads as cracks and ribs
+    // of rock and not as dimples.
+    vec2 fall = normalize(vDioNormal.xz + vec2(0.0001));
+    vec2 side = vec2(-fall.y, fall.x);
     vec2 rp = vDioPos.xz;
     float e = 0.02;
-    float c0 = dioRockRelief(rp);
-    vec2 grad = vec2(dioRockRelief(rp + vec2(e, 0.0)) - c0, dioRockRelief(rp + vec2(0.0, e)) - c0) / e;
+    float c0 = dioRockRelief(vec2(dot(rp, side), dot(rp, fall) * 0.22));
+    float cx = dioRockRelief(vec2(dot(rp + vec2(e, 0.0), side), dot(rp + vec2(e, 0.0), fall) * 0.22));
+    float cz = dioRockRelief(vec2(dot(rp + vec2(0.0, e), side), dot(rp + vec2(0.0, e), fall) * 0.22));
+    vec2 grad = vec2(cx - c0, cz - c0) / e;
     float fade = 1.0 - smoothstep(18.0, 45.0, length(vViewPosition));
     vec3 tilt = vec3(-grad.x, 0.0, -grad.y) * 0.085 * rockAmount * fade;
     // Rock breaks into planes: lean the normal toward the true face normal so
@@ -164,10 +174,14 @@ float dioRockRelief(vec2 q) {
   float seams = smoothstep(0.6, 0.95, 1.0 - abs(flute * 2.0 - 1.0)) * smoothstep(0.2, 0.5, slope);
   float grit = dioNoise(p * 38.0 + h * 21.0);
   vec3 rockCol = mix(uRockDark, uRock, 0.42 + 0.3 * fine + 0.18 * warm + 0.14 * grit);
-  rockCol = mix(rockCol, uRockDark * 0.85, seams * 0.5);
+  rockCol = mix(rockCol, uRockDark * 0.85, seams * 0.28);
   rockCol = mix(rockCol, rockCol * vec3(1.07, 0.99, 0.9), warm);
+  // Cliffs are darker than the slopes below them.
+  rockCol *= mix(1.05, 0.8, smoothstep(0.3, 0.75, slope));
   float rockW = smoothstep(0.1, 0.3, m) * smoothstep(0.14, 0.4, slope + fine * 0.1);
   col = mix(col, rockCol, rockW);
+  // Gravel that erosion laid down: fans at the foot and the floors of gullies.
+  col = mix(col, screeCol, smoothstep(0.12, 0.6, vDioScree) * (1.0 - smoothstep(0.45, 0.7, slope)) * 0.9);
   // Thin grass holds on to gentle shoulders and ledges.
   float ledge = smoothstep(0.4, 0.8, m) * (1.0 - smoothstep(0.06, 0.2, slope)) * smoothstep(0.42, 0.62, dioFbm(p * 1.4 + 13.0));
   col = mix(col, mix(uGrassDark, uGrassLight, fine) * 0.9, ledge * 0.85);

@@ -29,6 +29,11 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
 - A scree apron with many small stones and a few blocks spreads onto the plain.
 - Mist drifts at the foot of the rock.
 - Land and sea continue far past the slice so no camera sees an edge.
+- Second pass, same day (owner: "still not satisfactory"): the massif is now
+  carved by a droplet erosion simulation (`diorama-erosion.ts`,
+  `diorama-massif.ts`), which gives branching gullies and ridges and lays
+  gravel fans at the foot. Cliffs are darker than slopes and carry cracks
+  that run down the face.
 - Still short of the reference: its rock has photographic detail; this is
   procedural colour and lighting only.
 
