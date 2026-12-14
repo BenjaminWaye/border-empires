@@ -36,11 +36,21 @@ const wrapIndex = (value: number, size: number): number => ((value % size) + siz
  *
  * Cells and distances wrap on both axes, matching the toroidal world.
  */
+/**
+ * Per-axis wrapped distance bounds from a query point to every point of one
+ * cell: no coord in the cell is nearer than `min*` or farther than `max*`.
+ * Reused across a query to avoid allocating per cell.
+ */
+type CellSpan = { minX: number; maxX: number; minY: number; maxY: number };
+
 export class CoordGrid {
-  private readonly buckets = new Map<string, Map<string, GridCoord>>();
-  private readonly cellKeyByEntryKey = new Map<string, string>();
+  // One bucket per cell, indexed cy * cellsX + cx (no string keys on the hot path).
+  private readonly buckets: (Map<string, GridCoord> | undefined)[];
+  private readonly cellIndexByEntryKey = new Map<string, number>();
   private readonly cellsX: number;
   private readonly cellsY: number;
+  private readonly offsetsByCellRadius = new Map<number, { x: number[]; y: number[] }>();
+  private readonly span: CellSpan = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
 
   constructor(
     private readonly cellSize: number,
@@ -49,6 +59,7 @@ export class CoordGrid {
   ) {
     this.cellsX = Math.ceil(width / cellSize);
     this.cellsY = Math.ceil(height / cellSize);
+    this.buckets = new Array(this.cellsX * this.cellsY);
   }
 
   private cellIndexX(x: number): number {
@@ -61,40 +72,71 @@ export class CoordGrid {
 
   set(entryKey: string, coord: GridCoord): void {
     this.delete(entryKey);
-    const cellKey = `${this.cellIndexX(coord.x)}:${this.cellIndexY(coord.y)}`;
-    let bucket = this.buckets.get(cellKey);
+    const cellIndex = this.cellIndexY(coord.y) * this.cellsX + this.cellIndexX(coord.x);
+    let bucket = this.buckets[cellIndex];
     if (!bucket) {
       bucket = new Map<string, GridCoord>();
-      this.buckets.set(cellKey, bucket);
+      this.buckets[cellIndex] = bucket;
     }
     bucket.set(entryKey, coord);
-    this.cellKeyByEntryKey.set(entryKey, cellKey);
+    this.cellIndexByEntryKey.set(entryKey, cellIndex);
   }
 
   delete(entryKey: string): void {
-    const cellKey = this.cellKeyByEntryKey.get(entryKey);
-    if (cellKey === undefined) return;
-    this.buckets.get(cellKey)?.delete(entryKey);
-    this.cellKeyByEntryKey.delete(entryKey);
+    const cellIndex = this.cellIndexByEntryKey.get(entryKey);
+    if (cellIndex === undefined) return;
+    this.buckets[cellIndex]?.delete(entryKey);
+    this.cellIndexByEntryKey.delete(entryKey);
   }
 
   // Offsets to visit along one axis: a window around the origin cell, or every
-  // cell once when the window would wrap onto itself.
+  // cell once when the window would wrap onto itself. Cached per radius.
   private static axisOffsets(cellRadius: number, cells: number): number[] {
     if (cellRadius * 2 + 1 >= cells) return Array.from({ length: cells }, (_, index) => index);
     return Array.from({ length: cellRadius * 2 + 1 }, (_, index) => index - cellRadius);
   }
 
-  private forEachNearbyBucket(x: number, y: number, radius: number, visit: (bucket: ReadonlyMap<string, GridCoord>) => boolean): boolean {
-    const cellRadius = Math.ceil(radius / this.cellSize) + 1;
+  private offsetsFor(cellRadius: number): { x: number[]; y: number[] } {
+    let offsets = this.offsetsByCellRadius.get(cellRadius);
+    if (!offsets) {
+      offsets = { x: CoordGrid.axisOffsets(cellRadius, this.cellsX), y: CoordGrid.axisOffsets(cellRadius, this.cellsY) };
+      this.offsetsByCellRadius.set(cellRadius, offsets);
+    }
+    return offsets;
+  }
+
+  // Wrapped distance bounds along one axis from `p` to cell `cell`'s span.
+  // The nearest point of a span is an endpoint (or p itself, inside it); the
+  // farthest is at most the span's length beyond the nearest, and never more
+  // than half the axis.
+  private static axisBounds(p: number, cell: number, cellSize: number, size: number): [number, number] {
+    const lo = cell * cellSize;
+    const hi = Math.min(lo + cellSize, size) - 1;
+    const point = wrapIndex(p, size);
+    const min = point >= lo && point <= hi ? 0 : Math.min(wrappedAxisDelta(point, lo, size), wrappedAxisDelta(point, hi, size));
+    return [min, Math.min(min + (hi - lo), Math.floor(size / 2))];
+  }
+
+  // Visits each non-empty cell that could hold a coord within `radius`, with
+  // the distance bounds of that cell, so callers can settle a whole cell
+  // without reading its coords.
+  private forEachNearbyBucket(
+    x: number, y: number, radius: number,
+    visit: (bucket: ReadonlyMap<string, GridCoord>, span: Readonly<CellSpan>) => boolean
+  ): boolean {
+    const offsets = this.offsetsFor(Math.ceil(radius / this.cellSize) + 1);
     const cx = this.cellIndexX(x);
     const cy = this.cellIndexY(y);
-    const offsetsX = CoordGrid.axisOffsets(cellRadius, this.cellsX);
-    const offsetsY = CoordGrid.axisOffsets(cellRadius, this.cellsY);
-    for (const dy of offsetsY) {
-      for (const dx of offsetsX) {
-        const bucket = this.buckets.get(`${wrapIndex(cx + dx, this.cellsX)}:${wrapIndex(cy + dy, this.cellsY)}`);
-        if (bucket && visit(bucket)) return true;
+    const span = this.span;
+    for (const dy of offsets.y) {
+      const cellY = wrapIndex(cy + dy, this.cellsY);
+      [span.minY, span.maxY] = CoordGrid.axisBounds(y, cellY, this.cellSize, this.height);
+      for (const dx of offsets.x) {
+        const cellX = wrapIndex(cx + dx, this.cellsX);
+        const bucket = this.buckets[cellY * this.cellsX + cellX];
+        if (!bucket || bucket.size === 0) continue;
+        [span.minX, span.maxX] = CoordGrid.axisBounds(x, cellX, this.cellSize, this.width);
+        if (visit(bucket, span)) return true;
       }
     }
     return false;
@@ -109,9 +151,15 @@ export class CoordGrid {
   }
 
   // Chebyshev distance strictly less than radius — matches
-  // chooseLegacySpawnPlacement's hasNearbySpawn semantics.
+  // chooseLegacySpawnPlacement's hasNearbySpawn semantics. A cell wholly out
+  // of range is skipped and a non-empty cell wholly in range answers at once,
+  // so only cells straddling the edge are read coord by coord. Reading every
+  // coord of every nearby cell cost the prod sim 3.8s in one landing-site
+  // probe on 2026-12-14 (bug report d96e99f7).
   hasWithinChebyshev(x: number, y: number, radius: number): boolean {
-    return this.forEachNearbyBucket(x, y, radius, (bucket) => {
+    return this.forEachNearbyBucket(x, y, radius, (bucket, span) => {
+      if (Math.max(span.minX, span.minY) >= radius) return false;
+      if (Math.max(span.maxX, span.maxY) < radius) return true;
       for (const coord of bucket.values()) if (this.chebyshev(x, y, coord.x, coord.y) < radius) return true;
       return false;
     });
@@ -120,14 +168,20 @@ export class CoordGrid {
   // Manhattan distance less-than-or-equal radius — matches
   // chooseLegacySpawnPlacement's hasNearbyTown/hasNearbyFood semantics.
   hasWithinManhattan(x: number, y: number, radius: number): boolean {
-    return this.hasWithinManhattanMatching(x, y, radius, () => true);
+    return this.forEachNearbyBucket(x, y, radius, (bucket, span) => {
+      if (span.minX + span.minY > radius) return false;
+      if (span.maxX + span.maxY <= radius) return true;
+      for (const coord of bucket.values()) if (this.manhattan(x, y, coord.x, coord.y) <= radius) return true;
+      return false;
+    });
   }
 
   // Same as hasWithinManhattan, but a candidate coord must also satisfy
   // `matches` (used to require same-land-region membership so a resource
   // across water doesn't count as "nearby").
   hasWithinManhattanMatching(x: number, y: number, radius: number, matches: (coord: GridCoord) => boolean): boolean {
-    return this.forEachNearbyBucket(x, y, radius, (bucket) => {
+    return this.forEachNearbyBucket(x, y, radius, (bucket, span) => {
+      if (span.minX + span.minY > radius) return false;
       for (const coord of bucket.values()) if (this.manhattan(x, y, coord.x, coord.y) <= radius && matches(coord)) return true;
       return false;
     });
@@ -143,7 +197,7 @@ export class CoordGrid {
   // candidate, so a linear scan here would reintroduce the
   // O(candidates * coords) cost this grid was built to avoid.
   nearestDistance(x: number, y: number): number | undefined {
-    if (this.cellKeyByEntryKey.size === 0) return undefined;
+    if (this.cellIndexByEntryKey.size === 0) return undefined;
     let best: number | undefined;
     let radius = this.cellSize;
     while (true) {
