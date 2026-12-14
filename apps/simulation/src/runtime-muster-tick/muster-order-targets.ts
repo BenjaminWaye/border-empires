@@ -4,9 +4,8 @@
 //
 //   BORDER  (HOLD)    only enemy FRONTIER/Insurgent tiles within HOLD_BORDER_RANGE_STEPS; never settled land.
 //   TOWNS   (ADVANCE) every candidate, ranked by how close it is to the nearest enemy town the player
-//                     knows of within reach and can attack (the town tile itself first): one in sight, or
-//                     one it has seen before that now sits in the fog -- territory sees one tile past owned
-//                     land, so a town a few tiles off is fogged, and towns don't move. No such town: the
+//                     knows of within reach and can reach (the town tile itself first): one in sight, or
+//                     one remembered in the fog under the owner it still has (muster-known-towns.ts). No such town: the
 //                     flag digs into one hostile House's land (digHouse: the one it already dug into while it touches yours, else
 //                     the one with the most land touching yours in reach), deepest tiles nearest the flag
 //                     first (digInRank), searching for one -- towns are rarely in sight from the border.
@@ -18,8 +17,8 @@
 // land is in sight but doesn't touch the player's border yet.
 //
 // Key tiles (towns, flags, beacons) are looked up once per search in the flag's reach box, and only
-// where the player can see them (towns: or has seen them), so a flag never homes in on something it
-// has never seen.
+// where the player can see them (Take towns' towns: or remembers them), so a flag never homes in on
+// something hidden in the fog.
 import type { DomainTileState } from "@border-empires/game-domain";
 import { HOLD_BORDER_RANGE_STEPS, isLocalSupplyCut, type MusterState } from "@border-empires/shared";
 import { chebyshevDistanceToroidal, coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
@@ -27,13 +26,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { ADVANCE_MAX_RANGE_TILES } from "./muster-auto-fire-shared.js";
-import { isBarbarianOwner } from "../runtime-encirclement-application.js";
-
-/**
- * Insurgent land: roaming FRONTIER-style BARBARIAN tiles, and the SETTLED (garrisoned) land and towns of
- * their camps, which keep that state under the barbarian owner -- so the owner decides, not the state.
- */
-const isInsurgentTile = (tile: DomainTileState): boolean => tile.ownershipState === "BARBARIAN" || (tile.ownerId !== undefined && isBarbarianOwner(tile.ownerId));
+import { isInsurgentTile, takeTownsTargets } from "./muster-known-towns.js";
 
 export type OrderTargeting = {
   /** Whether the scan may take this enemy tile as a candidate at all. */
@@ -51,8 +44,8 @@ export type OrderTargeting = {
   doneText: string | undefined;
   /** Take towns digging for a town: the House it digs into, pinned on the flag once an attack on it goes out. */
   digOwnerId?: string | undefined;
-  /** Targets the flag may close in on though they sit in the fog (Take towns: the towns it knows of there). */
-  knownInFog?: ((tile: DomainTileState) => boolean) | undefined;
+  /** Take towns: the town to expand toward when `approach` finds nothing it can see (one remembered in the fog). */
+  approachTown?: DomainTileState | undefined;
 };
 
 /** A Hold the border flag: HOLD mode with focus BORDER, the only HOLD flag that fires on its own. */
@@ -62,14 +55,12 @@ const keyTilesInReach = (
   input: MusterTickInput,
   flag: DomainTileState,
   playerId: string,
-  isKey: (tile: DomainTileState) => boolean,
-  orExplored = false
+  isKey: (tile: DomainTileState) => boolean
 ): DomainTileState[] => {
   const keys: DomainTileState[] = [];
   for (const { x, y } of coordsInChebyshevRadius(flag.x, flag.y, ADVANCE_MAX_RANGE_TILES)) {
     const tile = input.tiles.get(simulationTileKey(x, y));
-    if (!tile || !isKey(tile)) continue;
-    if (input.isTileVisibleToPlayer(playerId, x, y) || (orExplored && input.isTileExploredByPlayer?.(playerId, x, y))) keys.push(tile);
+    if (tile && isKey(tile) && input.isTileVisibleToPlayer(playerId, x, y)) keys.push(tile);
   }
   return keys;
 };
@@ -175,17 +166,17 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
   }
   if (muster.focus === "TOWNS") {
     const houses = housesInReach(input, flag, playerId, hostileOwner, tileAt);
-    // Towns the player knows of (in sight, or seen before and now in the fog) whose House the flag can
-    // attack (its land touches yours in reach). A town across water or behind a third House doesn't stop
-    // the flag digging for one it can reach.
-    const towns = keyTilesInReach(input, flag, playerId, (tile) => Boolean(tile.town) && hostileOwner(tile.ownerId), true)
-      .filter((town) => isInsurgentTile(town) || houses.front.has(town.ownerId!));
+    // Towns the player knows of (in sight, or remembered in the fog under the same owner) that the flag
+    // can reach (muster-known-towns.ts). A town across water or behind a third House doesn't stop the
+    // flag digging for one it can reach.
+    const { towns, approachTown } = takeTownsTargets(input, flag, playerId, hostileOwner, houses.front);
     // Only the towns' owners, and Insurgents in the way: a flag on Take towns must not open a war with
     // a House between it and the town. No town in sight: dig into one House's land to find one (still
     // only that House, for the same reason), the tiles deepest in its land and nearest the flag first.
     const dig = towns.length === 0 ? digHouse(muster.focusOwnerId, houses, hostileOwner) : undefined;
     const townOwners = new Set(towns.length > 0 ? towns.map((town) => town.ownerId) : dig ? [dig] : []);
-    const accepts = (enemy: DomainTileState): boolean => isInsurgentTile(enemy) || townOwners.has(enemy.ownerId);
+    // Roaming Insurgents on the way, and the towns' owners (an Insurgent town's camp land too).
+    const accepts = (enemy: DomainTileState): boolean => enemy.ownershipState === "BARBARIAN" || townOwners.has(enemy.ownerId);
     return {
       accepts,
       rank: (enemy) =>
@@ -194,9 +185,7 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
       approach: accepts,
       doneText: `No enemy town or House land left in reach of the flag at (${flag.x}, ${flag.y}). The flag awaits orders.`,
       digOwnerId: dig,
-      // A known town in the fog sits behind its owner's fogged land: the flag may close in on that land
-      // where the player has explored it, so it can reach the town rather than stall at the fog's edge.
-      knownInFog: towns.length > 0 ? (tile) => townOwners.has(tile.ownerId) && input.isTileExploredByPlayer?.(playerId, tile.x, tile.y) === true : undefined
+      approachTown
     };
   }
   const targetId = muster.focusOwnerId;

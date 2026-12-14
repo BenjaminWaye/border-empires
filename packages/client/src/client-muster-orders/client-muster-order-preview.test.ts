@@ -66,10 +66,15 @@ describe("orderPreviewTiles", () => {
   it("Take towns rings an Insurgent town it has seen, though it sits in the fog now", () => {
     const state = makeState();
     for (const [key, t] of [...state.tiles]) if (t.ownerId === "rival" || t.ownerId === "barbarian-1") state.tiles.delete(key);
+    for (const x of [47, 48, 49]) state.tiles.set(`${x},50`, tile(x, 50, { fogged: x < 49 }));
+    state.tiles.set("46,50", tile(46, 50, { ownerId: "barbarian-1", ownershipState: "SETTLED", fogged: true }));
     state.tiles.set("45,50", tile(45, 50, { ownerId: "barbarian-1", ownershipState: "SETTLED", fogged: true, town: {} as NonNullable<Tile["town"]> }));
     const preview = orderPreview(state, 50, 50, "towns", undefined);
     expect(keys(preview.tiles)).toEqual(["45,50"]);
     expect(preview.line).toBe("Marked: 1 enemy town in reach. It attacks only their Houses on the way.");
+    // Across water the flag never goes after it (the server's walk doesn't reach it), so it isn't marked.
+    state.tiles.set("47,50", tile(47, 50, { terrain: "SEA" } as Partial<Tile>));
+    expect(orderPreview(state, 50, 50, "towns", undefined).tiles).toEqual([]);
   });
 
   it("Take towns ignores a town whose House it cannot reach, and digs instead", () => {

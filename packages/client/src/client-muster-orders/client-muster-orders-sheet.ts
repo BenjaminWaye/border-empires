@@ -94,7 +94,7 @@ export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeRea
   {
     id: "towns",
     name: "Take towns",
-    line: "Pushes toward the nearest enemy town in sight. With none in sight, digs into one enemy House's land to find one.",
+    line: "Pushes toward the nearest enemy town you know of. With none, digs into one enemy House's land to find one.",
     attacks: true,
     disabledReason: input.siegeReason
   },

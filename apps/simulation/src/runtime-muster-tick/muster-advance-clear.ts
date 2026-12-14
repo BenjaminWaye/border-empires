@@ -25,7 +25,7 @@ export const isHumanFlagOwner = (input: MusterTickInput, playerId: string): bool
 const isAttackableState = (state: DomainTileState["ownershipState"]): boolean =>
   state === "FRONTIER" || state === "SETTLED" || state === "BARBARIAN";
 
-type HostileFind = { tile: DomainTileState; steps: number };
+export type HostileFind = { tile: DomainTileState; steps: number };
 
 /** True when `a` is a better pick than `b` at the same step count: a barbarian (the softer target), then lowest y, then x. */
 const winsTie = (a: DomainTileState, b: DomainTileState): boolean => {
@@ -59,11 +59,31 @@ export const nearestHostileWithinSteps = (
   input: MusterTickInput,
   flag: DomainTileState,
   playerId: string,
-  accepts: (tile: DomainTileState) => boolean = () => true,
-  knownInFog: ((tile: DomainTileState) => boolean) | undefined = undefined
-): DomainTileState | undefined => {
+  accepts: (tile: DomainTileState) => boolean = () => true
+): DomainTileState | undefined => hostilesWithinSteps(input, flag, playerId, { accepts })[0]?.tile;
+
+export type HostileWalkOptions = {
+  /** Which hostile tiles count as finds. Default: all. */
+  accepts?: ((tile: DomainTileState) => boolean) | undefined;
+  /** Fogged tiles that still count as finds (Take towns: towns the player remembers there). */
+  knownInFog?: ((tile: DomainTileState) => boolean) | undefined;
+  /** Hostile land the walk crosses as if it were a road, never a find: a town's own land, to see if the town is reachable. */
+  crosses?: ((tile: DomainTileState) => boolean) | undefined;
+  /** Every find, nearest first, instead of only the nearest. */
+  all?: boolean | undefined;
+};
+
+/** nearestHostileWithinSteps's walk, with the options Take towns' towns remembered in the fog need (muster-known-towns.ts). */
+export const hostilesWithinSteps = (
+  input: MusterTickInput,
+  flag: DomainTileState,
+  playerId: string,
+  options: HostileWalkOptions = {}
+): HostileFind[] => {
+  const accepts = options.accepts ?? (() => true);
+  const finds: HostileFind[] = [];
   const actor = input.players.get(playerId);
-  if (!actor) return undefined;
+  if (!actor) return finds;
   const walkable = musterWalkFilter(flag, playerId, actor);
   // Dock and aether-bridge crossings are one step, same as in the attack search
   // (muster-advance-fire.ts), so an enemy across one is not "out of range".
@@ -79,7 +99,8 @@ export const nearestHostileWithinSteps = (
     visited.add(numericKey);
     const tile = input.tiles.get(simulationTileKey(x, y));
     if (!tile || tile.terrain !== "LAND") return;
-    if (!tile.ownerId || walkable(tile)) {
+    // A crossed tile is a road unless it is itself a find (a town on its owner's land).
+    if (!tile.ownerId || walkable(tile) || (options.crosses?.(tile) && !accepts(tile))) {
       // Our land or neutral land (and allied land for a flag raised on it): a road. Hostile tiles found from a node at
       // depth d are d + 1 steps away, so nodes at the cap stay leaves.
       if (depth + 1 < ADVANCE_MAX_RANGE_TILES) {
@@ -97,10 +118,14 @@ export const nearestHostileWithinSteps = (
     }
     // Only advance on what the player can see: a flag holds a front, it
     // doesn't scout, so a hostile out in the fog never pulls it off to expand --
-    // save what its orders know is there (Take towns: a town seen before).
-    if (!input.isTileVisibleToPlayer(playerId, x, y) && !knownInFog?.(tile)) return;
+    // save what its orders know is there (Take towns: a town remembered in the fog).
+    if (!input.isTileVisibleToPlayer(playerId, x, y) && !options.knownInFog?.(tile)) return;
     // A flag with standing orders only closes in on what its orders go after.
     if (!accepts(tile)) return;
+    if (options.all) {
+      finds.push({ tile, steps: depth + 1 });
+      return;
+    }
     if (!best || depth + 1 < best.steps || (depth + 1 === best.steps && winsTie(tile, best.tile))) {
       best = { tile, steps: depth + 1 };
     }
@@ -128,7 +153,8 @@ export const nearestHostileWithinSteps = (
       }
     }
   }
-  return best?.tile;
+  if (best) finds.push(best);
+  return finds;
 };
 
 /**
