@@ -107,7 +107,7 @@ const bake = (): Bake => {
   }
   // Heights are in tiles; erosion works in grid cells.
   for (let i = 0; i < raw.length; i += 1) raw[i] = (raw[i] ?? 0) * CELLS_PER_TILE;
-  const carved = erodeHeightGrid(raw, { width: WIDTH, depth: DEPTH, droplets: 22_000, seed: 20261214, carvable: (index) => (rock[index] ?? 0) > 0 });
+  const carved = erodeHeightGrid(raw, { width: WIDTH, depth: DEPTH, droplets: 9_000, seed: 20261214, carvable: (index) => (rock[index] ?? 0) > 0 });
   for (let i = 0; i < raw.length; i += 1) {
     carved.height[i] = (carved.height[i] ?? 0) / CELLS_PER_TILE;
     carved.sediment[i] = (carved.sediment[i] ?? 0) / CELLS_PER_TILE;

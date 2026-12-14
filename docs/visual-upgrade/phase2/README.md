@@ -40,7 +40,11 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   lighting normal, hollowness, water flow, gravel and rock cover. The shader
   lights the rock from the baked normal, shades hollows, lays gravel where
   erosion dropped it, and adds chipped-rock shards in lighting and colour.
-  Mist banks sit at the foot and never drift over owned land.
+  Fourth pass (owner: "slab details, flat surfaces, small details; no white
+  cloud at the foot"): mist removed for good; the mist in the reference is an
+  artefact of the fog next to it. Rock faces are now flat slabs in three
+  sizes, each with its own lean and shade, dark cracks between them, and
+  pitting on the faces.
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 

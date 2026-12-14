@@ -4,7 +4,6 @@
 import type { Scene, Texture } from "three";
 import { createDioramaBuildings } from "./diorama-buildings.js";
 import { createDioramaCloudUniforms } from "./diorama-clouds.js";
-import { createDioramaMist } from "./diorama-mist.js";
 import { createDioramaOwnershipOverlay } from "./diorama-ownership.js";
 import { createDioramaScatter } from "./diorama-scatter.js";
 import { DIORAMA_SLICE_SIZE } from "./diorama-slice-map.js";
@@ -41,13 +40,11 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture): 
   scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh);
   const scatter = createDioramaScatter(scene, DIORAMA_BOUNDS, clouds);
   const buildings = createDioramaBuildings(scene, environmentTexture);
-  const mist = createDioramaMist(scene, DIORAMA_BOUNDS);
   return {
     tick: (seconds) => {
       clouds.uCloudTime.value = seconds;
       water.tick(seconds);
       buildings.update(seconds * 1000);
-      mist.tick(seconds);
     },
     dispose: () => {
       scene.remove(terrain.mesh, surround.mesh, water.mesh, ownership.mesh);
@@ -55,7 +52,6 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture): 
       ownership.dispose();
       scatter.dispose();
       buildings.dispose();
-      mist.dispose();
       terrain.dispose();
       water.dispose();
     }

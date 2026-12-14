@@ -128,30 +128,28 @@ uniform vec3 uGrassLight; uniform vec3 uGrassDark; uniform vec3 uForestFloor; un
 uniform vec3 uSand; uniform vec3 uSandWet; uniform vec3 uRock; uniform vec3 uRockDark; uniform vec3 uScree;
 ${DIORAMA_GLSL_NOISE}
 ${DIORAMA_GLSL_CLOUDS}
-// Chipped rock: distance to the nearest of scattered points, which gives
-// flat chips that meet in sharp creases. xy = cell id, z = distance.
-vec3 dioChips(vec2 q) {
+// Rock slabs: the surface is split into cells; each cell is one flat slab.
+// xy = slab id, z = distance to the slab's edge (0 on a crack).
+vec3 dioSlab(vec2 q) {
   vec2 cell = floor(q);
   vec2 f = fract(q);
-  float best = 8.0;
+  float f1 = 8.0;
+  float f2 = 8.0;
   vec2 id = vec2(0.0);
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
       vec2 g = vec2(float(i), float(j));
       vec2 o = vec2(dioHash(cell + g), dioHash(cell + g + 17.3));
       vec2 d = g + o - f;
-      // Uneven measure, so chips are long shards and not round cells.
-      float dist = max(abs(d.x) * 0.85 + abs(d.y) * 0.3, abs(d.y) * 0.75);
-      if (dist < best) { best = dist; id = cell + g; }
+      // Straight-sided measure, so slabs are angular blocks.
+      float dist = max(abs(d.x), abs(d.y)) * 0.7 + (abs(d.x) + abs(d.y)) * 0.3;
+      if (dist < f1) { f2 = f1; f1 = dist; id = cell + g; } else if (dist < f2) { f2 = dist; }
     }
   }
-  return vec3(id, best);
+  return vec3(id, f2 - f1);
 }
-float dioChipHeight(vec2 q) {
-  vec2 r1 = vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8);
-  vec2 r2 = vec2(q.x * 0.5 + q.y * 0.87, -q.x * 0.87 + q.y * 0.5);
-  return dioChips(q * 2.2).z * 0.6 + dioChips(r1 * 5.5 + 31.0).z * 0.28 + dioChips(r2 * 13.0 + 7.0).z * 0.12;
-}
+vec2 dioSlabTilt(vec2 id) { return vec2(dioHash(id + 3.1), dioHash(id + 9.7)) - 0.5; }
+vec2 dioRockCoord(vec3 pos) { return pos.xz + vec2(pos.y * 0.3, pos.y * 0.22); }
 // Baked massif detail at a world position. w of the result is 0 outside.
 vec2 dioMassifUv(vec2 p) { return (p - uMassifOrigin) / uMassifSize; }
 float dioMassifInside(vec2 uv) {
@@ -182,15 +180,16 @@ float dioRockRelief(vec2 q) {
     vec3 carved = dioMassifNormal(nShape);
     normal = normalize(mix(normal, normalize((viewMatrix * vec4(carved, 0.0)).xyz), onRock));
     // Fine cracks and ribs, stretched down the face.
-    vec2 rp = vDioPos.xz + vec2(vDioPos.y * 0.6, vDioPos.y * 0.35);
-    float e = 0.012;
-    float c0 = dioChipHeight(rp);
-    float cx = dioChipHeight(rp + vec2(e, 0.0));
-    float cz = dioChipHeight(rp + vec2(0.0, e));
-    vec2 grad = vec2(cx - c0, cz - c0) / e;
+    // Each slab is a flat face with its own lean; three sizes of slab.
+    vec2 rp = dioRockCoord(vDioPos);
+    vec2 r2 = vec2(rp.x * 0.8 - rp.y * 0.6, rp.x * 0.6 + rp.y * 0.8);
+    vec3 s1 = dioSlab(rp * 1.3);
+    vec3 s2 = dioSlab(r2 * 3.6 + 31.0);
+    vec3 s3 = dioSlab(rp * 9.5 + 7.0);
     float fade = 1.0 - smoothstep(18.0, 45.0, length(vViewPosition));
-    float cliff = smoothstep(0.15, 0.5, 1.0 - carved.y);
-    vec3 tilt = vec3(-grad.x, 0.0, -grad.y) * 0.3 * onRock * fade * (0.35 + 0.65 * cliff);
+    vec2 lean = dioSlabTilt(s1.xy) * 1.15 + dioSlabTilt(s2.xy) * 0.7 * fade + dioSlabTilt(s3.xy) * 0.28 * fade;
+    float cliff = smoothstep(0.1, 0.45, 1.0 - carved.y);
+    vec3 tilt = vec3(lean.x, 0.0, lean.y) * onRock * (0.3 + 0.7 * cliff);
     normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz);
   }
 }`
@@ -231,8 +230,19 @@ float dioRockRelief(vec2 q) {
   float layer = dioNoise(p * vec2(2.2, 0.7) + dioNoise(p * 0.8) * 1.5);
   rockCol *= 0.94 + 0.12 * layer * smoothstep(0.25, 0.6, steep);
   // Each chip of rock is a slightly different shade.
-  vec3 chip = dioChips((p + vec2(h * 0.6, h * 0.35)) * 2.2);
-  rockCol *= 0.93 + 0.14 * dioHash(chip.xy);
+  vec2 rq = dioRockCoord(vDioPos);
+  vec2 rq2 = vec2(rq.x * 0.8 - rq.y * 0.6, rq.x * 0.6 + rq.y * 0.8);
+  vec3 sl1 = dioSlab(rq * 1.3);
+  vec3 sl2 = dioSlab(rq2 * 3.6 + 31.0);
+  vec3 sl3 = dioSlab(rq * 9.5 + 7.0);
+  rockCol *= 0.86 + 0.28 * dioHash(sl1.xy);
+  rockCol *= 0.94 + 0.12 * dioHash(sl2.xy);
+  // Cracks between slabs, and pitting and pebbles on their faces.
+  float cracks = max(max((1.0 - smoothstep(0.0, 0.05, sl1.z)) * 0.6, (1.0 - smoothstep(0.0, 0.07, sl2.z)) * 0.45), (1.0 - smoothstep(0.0, 0.1, sl3.z)) * 0.25);
+  rockCol *= 1.0 - cracks;
+  float pits = smoothstep(0.72, 0.9, dioNoise(p * 55.0 + h * 30.0));
+  rockCol *= 1.0 - 0.22 * pits;
+  rockCol += 0.05 * smoothstep(0.8, 0.95, dioNoise(p * 90.0 + 4.0));
   // Cliffs are darker than the slopes below them.
   rockCol *= mix(1.06, 0.78, smoothstep(0.3, 0.8, steep));
   float rockW = max(smoothstep(0.1, 0.3, m) * smoothstep(0.14, 0.4, steep + fine * 0.1), onMassif * smoothstep(0.12, 0.34, steep + fine * 0.08));
