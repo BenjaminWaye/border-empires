@@ -4,6 +4,7 @@
 
 import { CanvasTexture, Sprite, SpriteMaterial, type Scene } from "three";
 import { dioramaSurfaceAt } from "./diorama-height.js";
+import { dioramaOwnershipAt } from "./diorama-slice-map.js";
 import type { DioramaBounds } from "./diorama-terrain.js";
 
 export type DioramaMist = { readonly count: number; readonly tick: (seconds: number) => void; readonly dispose: () => void };
@@ -30,9 +31,19 @@ const hash = (x: number, z: number, salt: number): number => {
   return h - Math.floor(h);
 };
 
+/** Mist never drifts over owned land: ownership marks stay uncovered. */
+const nearOwnedLand = (x: number, z: number): boolean => {
+  for (let dz = -2; dz <= 2; dz += 1) {
+    for (let dx = -2; dx <= 2; dx += 1) {
+      if (dioramaOwnershipAt(Math.floor(x) + dx, Math.floor(z) + dz).state !== 0) return true;
+    }
+  }
+  return false;
+};
+
 export const createDioramaMist = (scene: Scene, bounds: DioramaBounds): DioramaMist => {
   const texture = puffTexture();
-  const material = new SpriteMaterial({ map: texture, transparent: true, opacity: 0.36, depthWrite: false, fog: false });
+  const material = new SpriteMaterial({ map: texture, transparent: true, opacity: 0.42, depthWrite: false, fog: false });
   const puffs: { readonly sprite: Sprite; readonly x: number; readonly z: number; readonly phase: number }[] = [];
   for (let gz = bounds.minZ; gz < bounds.maxZ; gz += 1) {
     for (let gx = bounds.minX; gx < bounds.maxX; gx += 1) {
@@ -41,11 +52,12 @@ export const createDioramaMist = (scene: Scene, bounds: DioramaBounds): DioramaM
         const z = gz + hash(gx, gz, 5 + i);
         const surface = dioramaSurfaceAt(x, z);
         // Only where rock meets plain: on the apron and the lowest faces.
-        if (surface.mountain < 0.12 || surface.mountain > 0.75 || hash(gx, gz, 9 + i) > 0.6) continue;
+        if (surface.mountain < 0.12 || surface.mountain > 0.75 || hash(gx, gz, 9 + i) > 0.55) continue;
+        if (nearOwnedLand(x, z)) continue;
         const sprite = new Sprite(material);
-        const size = 1.1 + hash(gx, gz, 13 + i) * 1.5;
+        const size = 1.8 + hash(gx, gz, 13 + i) * 2.4;
         sprite.scale.set(size * 1.7, size * 0.75, 1);
-        sprite.position.set(x, surface.height + 0.28 + hash(gx, gz, 17 + i) * 0.25, z);
+        sprite.position.set(x, surface.height + 0.4 + hash(gx, gz, 17 + i) * 0.35, z);
         sprite.renderOrder = 4;
         scene.add(sprite);
         puffs.push({ sprite, x, z, phase: hash(gx, gz, 21 + i) * Math.PI * 2 });

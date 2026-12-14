@@ -3,10 +3,11 @@
 // lighter and darker patches and bare earth, sand near sea level, rock where
 // the massif is steep, scree at its foot.
 
-import { BufferAttribute, BufferGeometry, Color, Mesh, MeshStandardMaterial } from "three";
+import { BufferAttribute, BufferGeometry, Color, DataTexture, FloatType, LinearFilter, Mesh, MeshStandardMaterial, RGBAFormat, UnsignedByteType, Vector2 } from "three";
 import { DIORAMA_GLSL_CLOUDS, type DioramaCloudUniforms } from "./diorama-clouds.js";
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaHeightAt, dioramaSurfaceAt } from "./diorama-height.js";
+import { dioramaMassifMasks } from "./diorama-massif.js";
 
 export type DioramaBounds = { readonly minX: number; readonly minZ: number; readonly maxX: number; readonly maxZ: number };
 
@@ -19,7 +20,7 @@ const PALETTE = {
   earth: "#b89b66",
   sand: "#e2cb8c",
   sandWet: "#c4ab74",
-  rock: "#b3a591",
+  rock: "#c0ae95",
   rockDark: "#5b544c",
   scree: "#b8a98f"
 } as const;
@@ -80,11 +81,26 @@ const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number
   return geometry;
 };
 
+const maskTexture = (data: Uint8Array | Float32Array, width: number, height: number): DataTexture => {
+  const texture = new DataTexture(data, width, height, RGBAFormat, data instanceof Float32Array ? FloatType : UnsignedByteType);
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+};
+
 const createMaterial = (clouds: DioramaCloudUniforms, drop: number): MeshStandardMaterial => {
+  const masks = dioramaMassifMasks();
+  const shapeTexture = maskTexture(masks.shape, masks.width, masks.depth);
+  const coverTexture = maskTexture(masks.cover, masks.width, masks.depth);
   const material = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, clouds, {
       uDrop: { value: drop },
+      uMassifShape: { value: shapeTexture },
+      uMassifCover: { value: coverTexture },
+      uMassifOrigin: { value: new Vector2(masks.minX, masks.minZ) },
+      uMassifSize: { value: new Vector2(masks.sizeX, masks.sizeZ) },
       uGrassLight: uniformColor(PALETTE.grassLight),
       uGrassDark: uniformColor(PALETTE.grassDark),
       uForestFloor: uniformColor(PALETTE.forestFloor),
@@ -107,10 +123,45 @@ varying vec3 vDioNormal;
 varying vec4 vDioSurface;
 varying float vDioScree;
 uniform float uDrop;
+uniform sampler2D uMassifShape; uniform sampler2D uMassifCover; uniform vec2 uMassifOrigin; uniform vec2 uMassifSize;
 uniform vec3 uGrassLight; uniform vec3 uGrassDark; uniform vec3 uForestFloor; uniform vec3 uEarth;
 uniform vec3 uSand; uniform vec3 uSandWet; uniform vec3 uRock; uniform vec3 uRockDark; uniform vec3 uScree;
 ${DIORAMA_GLSL_NOISE}
 ${DIORAMA_GLSL_CLOUDS}
+// Chipped rock: distance to the nearest of scattered points, which gives
+// flat chips that meet in sharp creases. xy = cell id, z = distance.
+vec3 dioChips(vec2 q) {
+  vec2 cell = floor(q);
+  vec2 f = fract(q);
+  float best = 8.0;
+  vec2 id = vec2(0.0);
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec2 o = vec2(dioHash(cell + g), dioHash(cell + g + 17.3));
+      vec2 d = g + o - f;
+      // Uneven measure, so chips are long shards and not round cells.
+      float dist = max(abs(d.x) * 0.85 + abs(d.y) * 0.3, abs(d.y) * 0.75);
+      if (dist < best) { best = dist; id = cell + g; }
+    }
+  }
+  return vec3(id, best);
+}
+float dioChipHeight(vec2 q) {
+  vec2 r1 = vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8);
+  vec2 r2 = vec2(q.x * 0.5 + q.y * 0.87, -q.x * 0.87 + q.y * 0.5);
+  return dioChips(q * 2.2).z * 0.6 + dioChips(r1 * 5.5 + 31.0).z * 0.28 + dioChips(r2 * 13.0 + 7.0).z * 0.12;
+}
+// Baked massif detail at a world position. w of the result is 0 outside.
+vec2 dioMassifUv(vec2 p) { return (p - uMassifOrigin) / uMassifSize; }
+float dioMassifInside(vec2 uv) {
+  vec2 edge = min(uv, 1.0 - uv);
+  return smoothstep(0.0, 0.02, min(edge.x, edge.y));
+}
+vec3 dioMassifNormal(vec4 shape) {
+  vec2 xz = shape.rg * 2.0 - 1.0;
+  return normalize(vec3(xz.x, sqrt(max(0.0, 1.0 - dot(xz, xz))), xz.y));
+}
 float dioRidge(vec2 q) { float n = 1.0 - abs(dioNoise(q) * 2.0 - 1.0); return n * n; }
 float dioRockRelief(vec2 q) {
   return dioRidge(q * vec2(2.2, 3.4)) * 0.6 + dioRidge(q * vec2(5.3, 7.9) + 3.0) * 0.3 + dioRidge(q * 13.0 + 9.0) * 0.1;
@@ -122,24 +173,24 @@ float dioRockRelief(vec2 q) {
 {
   // Fine rock relief the mesh is too coarse to carry: tilt the lighting normal
   // by the slope of a small ridged pattern. Rock only, fading with distance.
-  float rockAmount = smoothstep(0.1, 0.3, vDioSurface.y);
-  if (rockAmount > 0.0) {
-    // The pattern is stretched down the face, so it reads as cracks and ribs
-    // of rock and not as dimples.
-    vec2 fall = normalize(vDioNormal.xz + vec2(0.0001));
-    vec2 side = vec2(-fall.y, fall.x);
-    vec2 rp = vDioPos.xz;
-    float e = 0.02;
-    float c0 = dioRockRelief(vec2(dot(rp, side), dot(rp, fall) * 0.22));
-    float cx = dioRockRelief(vec2(dot(rp + vec2(e, 0.0), side), dot(rp + vec2(e, 0.0), fall) * 0.22));
-    float cz = dioRockRelief(vec2(dot(rp + vec2(0.0, e), side), dot(rp + vec2(0.0, e), fall) * 0.22));
+  // On the massif the lighting normal comes from the baked carving, which is
+  // twice as fine as the mesh, so every gully and rib catches the light.
+  vec2 nuv = dioMassifUv(vDioPos.xz);
+  vec4 nShape = texture2D(uMassifShape, nuv);
+  float onRock = dioMassifInside(nuv) * smoothstep(0.06, 0.4, texture2D(uMassifCover, nuv).b);
+  if (onRock > 0.0) {
+    vec3 carved = dioMassifNormal(nShape);
+    normal = normalize(mix(normal, normalize((viewMatrix * vec4(carved, 0.0)).xyz), onRock));
+    // Fine cracks and ribs, stretched down the face.
+    vec2 rp = vDioPos.xz + vec2(vDioPos.y * 0.6, vDioPos.y * 0.35);
+    float e = 0.012;
+    float c0 = dioChipHeight(rp);
+    float cx = dioChipHeight(rp + vec2(e, 0.0));
+    float cz = dioChipHeight(rp + vec2(0.0, e));
     vec2 grad = vec2(cx - c0, cz - c0) / e;
     float fade = 1.0 - smoothstep(18.0, 45.0, length(vViewPosition));
-    vec3 tilt = vec3(-grad.x, 0.0, -grad.y) * 0.085 * rockAmount * fade;
-    // Rock breaks into planes: lean the normal toward the true face normal so
-    // crags are crisp, then add the fine relief.
-    vec3 faceNormal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-    normal = normalize(mix(normal, faceNormal, 0.7 * rockAmount));
+    float cliff = smoothstep(0.15, 0.5, 1.0 - carved.y);
+    vec3 tilt = vec3(-grad.x, 0.0, -grad.y) * 0.3 * onRock * fade * (0.35 + 0.65 * cliff);
     normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz);
   }
 }`
@@ -163,34 +214,49 @@ float dioRockRelief(vec2 q) {
   vec3 sandCol = mix(uSandWet, uSand, smoothstep(-0.02, 0.07, h)) * (0.94 + 0.12 * fine);
   col = mix(col, sandCol, sandW);
   float m = vDioSurface.y;
+  vec2 muv = dioMassifUv(p);
+  vec4 shape = texture2D(uMassifShape, muv);
+  vec4 cover = texture2D(uMassifCover, muv);
+  float onMassif = dioMassifInside(muv) * smoothstep(0.06, 0.4, cover.b);
+  vec3 bakedNormal = dioMassifNormal(shape);
+  float steep = mix(slope, 1.0 - bakedNormal.y, onMassif);
   // Scree and gravel at the foot and on gentle rock; bare rock where steep.
   vec3 screeCol = uScree * (0.84 + 0.2 * fine + 0.12 * dioNoise(p * 30.0));
   col = mix(col, screeCol, smoothstep(0.04, 0.26, m) * (0.55 + 0.45 * smoothstep(0.35, 0.6, dioFbm(p * 0.9 + 3.0))));
   float warm = dioFbm(p * 0.35 + 5.0);
-  // Fluting: dark seams that run down the face, the way water cuts rock.
-  vec2 downhill = normalize(vDioNormal.xz + vec2(0.0001));
-  float acrossFace = dot(p, vec2(-downhill.y, downhill.x));
-  float flute = dioNoise(vec2(acrossFace * 6.0, dot(p, downhill) * 0.22));
-  float seams = smoothstep(0.6, 0.95, 1.0 - abs(flute * 2.0 - 1.0)) * smoothstep(0.2, 0.5, slope);
   float grit = dioNoise(p * 38.0 + h * 21.0);
-  vec3 rockCol = mix(uRockDark, uRock, 0.42 + 0.3 * fine + 0.18 * warm + 0.14 * grit);
-  rockCol = mix(rockCol, uRockDark * 0.85, seams * 0.28);
+  vec3 rockCol = mix(uRockDark, uRock, 0.5 + 0.22 * fine + 0.16 * warm + 0.12 * grit);
   rockCol = mix(rockCol, rockCol * vec3(1.07, 0.99, 0.9), warm);
+  // Hard layers show as faint bands across the faces.
+  float layer = dioNoise(p * vec2(2.2, 0.7) + dioNoise(p * 0.8) * 1.5);
+  rockCol *= 0.94 + 0.12 * layer * smoothstep(0.25, 0.6, steep);
+  // Each chip of rock is a slightly different shade.
+  vec3 chip = dioChips((p + vec2(h * 0.6, h * 0.35)) * 2.2);
+  rockCol *= 0.93 + 0.14 * dioHash(chip.xy);
   // Cliffs are darker than the slopes below them.
-  rockCol *= mix(1.05, 0.8, smoothstep(0.3, 0.75, slope));
-  float rockW = smoothstep(0.1, 0.3, m) * smoothstep(0.14, 0.4, slope + fine * 0.1);
+  rockCol *= mix(1.06, 0.78, smoothstep(0.3, 0.8, steep));
+  float rockW = max(smoothstep(0.1, 0.3, m) * smoothstep(0.14, 0.4, steep + fine * 0.1), onMassif * smoothstep(0.12, 0.34, steep + fine * 0.08));
   col = mix(col, rockCol, rockW);
   // Gravel that erosion laid down: fans at the foot and the floors of gullies.
-  col = mix(col, screeCol, smoothstep(0.12, 0.6, vDioScree) * (1.0 - smoothstep(0.45, 0.7, slope)) * 0.9);
+  float gravel = max(smoothstep(0.12, 0.6, vDioScree), dioMassifInside(muv) * smoothstep(0.1, 0.5, cover.r));
+  col = mix(col, screeCol, gravel * (1.0 - smoothstep(0.45, 0.7, steep)) * 0.9);
   // Thin grass holds on to gentle shoulders and ledges.
-  float ledge = smoothstep(0.4, 0.8, m) * (1.0 - smoothstep(0.06, 0.2, slope)) * smoothstep(0.42, 0.62, dioFbm(p * 1.4 + 13.0));
+  float ledge = smoothstep(0.4, 0.8, m) * (1.0 - smoothstep(0.1, 0.3, steep)) * smoothstep(0.42, 0.62, dioFbm(p * 1.4 + 13.0));
   col = mix(col, mix(uGrassDark, uGrassLight, fine) * 0.9, ledge * 0.85);
-  // Hollows and gullies sit in soft shade.
-  col *= 1.0 - 0.72 * vDioSurface.w * smoothstep(0.05, 0.3, m);
+  // The masks: hollows sit in shade, sharp edges are worn pale, and the
+  // lines water ran down are stained dark.
+  float hollow = (shape.b - 0.5) * 2.0;
+  col *= mix(1.0, 1.0 - 0.75 * clamp(hollow, 0.0, 1.0) + 0.3 * clamp(-hollow, 0.0, 1.0), onMassif);
+  col *= 1.0 - 0.2 * smoothstep(0.45, 0.9, shape.a) * onMassif;
+  col *= 1.0 - 0.6 * vDioSurface.w * smoothstep(0.05, 0.3, m) * (1.0 - onMassif);
   diffuseColor.rgb = col * dioCloudShade(p);
 }`
       );
   };
+  material.addEventListener("dispose", () => {
+    shapeTexture.dispose();
+    coverTexture.dispose();
+  });
   return material;
 };
 

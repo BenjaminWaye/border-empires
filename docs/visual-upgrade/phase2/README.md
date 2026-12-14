@@ -34,8 +34,15 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   `diorama-massif.ts`), which gives branching gullies and ridges and lays
   gravel fans at the foot. Cliffs are darker than slopes and carry cracks
   that run down the face.
-- Still short of the reference: its rock has photographic detail; this is
-  procedural colour and lighting only.
+- Third pass, same day (owner: "you need a mask"): the massif is built from
+  a few large flat-sided crags, lightly eroded, on a 24-cells-per-tile grid.
+  From that grid the client bakes two mask textures (`dioramaMassifMasks`):
+  lighting normal, hollowness, water flow, gravel and rock cover. The shader
+  lights the rock from the baked normal, shades hollows, lays gravel where
+  erosion dropped it, and adds chipped-rock shards in lighting and colour.
+  Mist banks sit at the foot and never drift over owned land.
+- Still short of the reference: its rock has photographic detail and its
+  shards all run one way here; this is procedural colour and lighting only.
 
 ## Not in yet
 

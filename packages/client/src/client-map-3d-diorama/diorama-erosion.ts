@@ -8,6 +8,8 @@ export type ErosionResult = {
   readonly height: Float32Array;
   /** How much sediment settled in each cell (scree and gravel). */
   readonly sediment: Float32Array;
+  /** How much water ran through each cell (gullies and streaks). */
+  readonly flow: Float32Array;
 };
 
 export type ErosionOptions = {
@@ -27,7 +29,7 @@ const DEPOSIT = 0.28;
 const EVAPORATE = 0.018;
 const GRAVITY = 4;
 const LIFETIME = 40;
-const BRUSH = 3;
+const BRUSH = 2;
 
 const seededRandom = (seed: number): (() => number) => {
   let state = seed >>> 0;
@@ -44,6 +46,20 @@ export const erodeHeightGrid = (source: Float32Array, options: ErosionOptions): 
   const { width, depth } = options;
   const height = Float32Array.from(source);
   const sediment = new Float32Array(source.length);
+  const flow = new Float32Array(source.length);
+  // Brush cells and weights never change, so work them out once.
+  const brushOffsets: number[] = [];
+  const brushWeights: number[] = [];
+  let brushTotal = 0;
+  for (let bz = -BRUSH; bz <= BRUSH; bz += 1) {
+    for (let bx = -BRUSH; bx <= BRUSH; bx += 1) {
+      const weight = Math.max(0, BRUSH + 1 - Math.hypot(bx, bz));
+      if (weight <= 0) continue;
+      brushOffsets.push(bx, bz);
+      brushWeights.push(weight);
+      brushTotal += weight;
+    }
+  }
   const random = seededRandom(options.seed);
 
   const sample = (x: number, z: number): { h: number; gx: number; gz: number } => {
@@ -103,31 +119,25 @@ export const erodeHeightGrid = (source: Float32Array, options: ErosionOptions): 
       } else {
         // Room to carry more: cut the ground in a small brush around the drop.
         const amount = Math.min((capacity - load) * ERODE, -drop);
-        let total = 0;
-        for (let bz = -BRUSH; bz <= BRUSH; bz += 1) {
-          for (let bx = -BRUSH; bx <= BRUSH; bx += 1) total += Math.max(0, BRUSH + 1 - Math.hypot(bx, bz));
-        }
-        for (let bz = -BRUSH; bz <= BRUSH; bz += 1) {
-          for (let bx = -BRUSH; bx <= BRUSH; bx += 1) {
-            const px = cx + bx;
-            const pz = cz + bz;
-            if (px < 0 || pz < 0 || px >= width || pz >= depth) continue;
-            const cell = pz * width + px;
-            if (!options.carvable(cell)) continue;
-            const weight = Math.max(0, BRUSH + 1 - Math.hypot(bx, bz)) / total;
-            const cut = Math.min(height[cell] ?? 0, amount * weight);
-            height[cell] = (height[cell] ?? 0) - cut;
-            load += cut;
-          }
+        for (let k = 0; k < brushWeights.length; k += 1) {
+          const px = cx + (brushOffsets[k * 2] ?? 0);
+          const pz = cz + (brushOffsets[k * 2 + 1] ?? 0);
+          if (px < 0 || pz < 0 || px >= width || pz >= depth) continue;
+          const cell = pz * width + px;
+          if (!options.carvable(cell)) continue;
+          const cut = Math.min(height[cell] ?? 0, (amount * (brushWeights[k] ?? 0)) / brushTotal);
+          height[cell] = (height[cell] ?? 0) - cut;
+          load += cut;
         }
       }
+      flow[index] = (flow[index] ?? 0) + water;
       speed = Math.sqrt(Math.max(0, speed * speed + -drop * GRAVITY));
       water *= 1 - EVAPORATE;
       x = nx;
       z = nz;
     }
   }
-  return { height: relaxed(height, width, depth), sediment };
+  return { height: relaxed(height, width, depth), sediment, flow };
 };
 
 /** One gentle smoothing pass: erosion leaves single-cell needles that no real
@@ -141,7 +151,7 @@ const relaxed = (height: Float32Array, width: number, depth: number): Float32Arr
       const here = height[i] ?? 0;
       // Peaks that stand far above their neighbours slump most.
       const excess = Math.max(0, here - around);
-      out[i] = here - excess * 0.75 + (around - here) * 0.2;
+      out[i] = here - excess * 0.3 + (around - here) * 0.05;
     }
   }
   return out;
