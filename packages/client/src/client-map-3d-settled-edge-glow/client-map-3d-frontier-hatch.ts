@@ -1,49 +1,50 @@
 import type { MeshBasicMaterial } from "three";
+import {
+  frontierHatchGlsl,
+  frontierHatchOrigin,
+  frontierHatchPixelRatio,
+  type FrontierHatch
+} from "../client-frontier-hatch-pattern/client-frontier-hatch-pattern.js";
 
-// Optional frontier look for the 3D ownership overlay: owner-colour diagonal
-// stripes over a faint wash instead of one flat translucent tint, so frontier
-// stays recognisable from a single tile even when the settled interior is
-// fainter than frontier. Same stripe recipe as the incursion hatch
-// (client-map-3d-incursion-overlay.ts): a whole number of stripe pairs per
-// tile on tile-local UVs, so stripes run on across tile seams, and a fade to
-// the average when stripes go sub-pixel to avoid moire.
+// Optional frontier look for the 3D ownership overlay: the shared dash
+// pattern (client-frontier-hatch-pattern.ts) over a faint wash instead of
+// one flat translucent tint, so frontier stays recognisable from a single
+// tile even when the settled interior is fainter than frontier. The shader
+// reads the density ladder off screen derivatives per pixel and crossfades
+// near each step, so the far end of a tilted view gets sparser dashes too.
 
-export type FrontierHatch = {
-  readonly stripeOpacity: number;
-  readonly gapOpacity: number;
-  readonly stripePairsPerTile: number;
-};
-
-export const DEFAULT_FRONTIER_HATCH: FrontierHatch = {
-  stripeOpacity: 0.55,
-  gapOpacity: 0.1,
-  stripePairsPerTile: 4
-};
+export {
+  bindFrontierHatchSceneOrigin,
+  DEFAULT_FRONTIER_HATCH,
+  frontierHatchPixelRatio,
+  type FrontierHatch
+} from "../client-frontier-hatch-pattern/client-frontier-hatch-pattern.js";
 
 const glsl = (value: number): string => value.toFixed(4);
 
-// Reads the edgeUv attribute written by the overlay (createEdgeGlowBuffers).
 export const attachFrontierHatch = (material: MeshBasicMaterial, hatch: FrontierHatch): void => {
-  const pairs = Math.max(1, Math.round(hatch.stripePairsPerTile));
+  const average = (hatch.gapOpacity + hatch.stripeOpacity) / 2;
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uFrontierHatchPixelRatio = frontierHatchPixelRatio;
+    shader.uniforms.uFrontierHatchOrigin = frontierHatchOrigin;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
-attribute vec2 edgeUv;
-varying vec2 vEdgeUv;`)
+uniform vec2 uFrontierHatchOrigin;
+varying vec2 vHatchPos;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-vEdgeUv = edgeUv;`);
+vHatchPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xz + uFrontierHatchOrigin;`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
-varying vec2 vEdgeUv;`)
+varying vec2 vHatchPos;
+${frontierHatchGlsl(hatch)}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
 {
-  float t = ( vEdgeUv.x + vEdgeUv.y ) * ${pairs.toFixed(1)};
-  float tri = abs( fract( t ) - 0.5 );
-  float aa = fwidth( t );
-  float stripe = smoothstep( 0.25 - aa * 0.75, 0.25 + aa * 0.75, tri );
+  float level = frontierHatchLevel( vHatchPos );
+  float lo = exp2( floor( level ) );
+  float stripe = mix( frontierHatchPattern( vHatchPos, lo ), frontierHatchPattern( vHatchPos, lo * 2.0 ), frontierHatchBlend( level ) );
   float striped = mix( ${glsl(hatch.gapOpacity)}, ${glsl(hatch.stripeOpacity)}, stripe );
-  diffuseColor.a = ( diffuseColor.a / opacity ) * mix( striped, ${glsl((hatch.gapOpacity + hatch.stripeOpacity) / 2)}, smoothstep( 0.2, 0.5, aa ) );
+  diffuseColor.a = ( diffuseColor.a / opacity ) * mix( striped, ${glsl(average)}, frontierHatchSubPixel( vHatchPos, lo ) );
 }`);
   };
-  material.customProgramCacheKey = () => `frontier-hatch:${hatch.stripeOpacity}:${hatch.gapOpacity}:${pairs}`;
+  material.customProgramCacheKey = () => `frontier-hatch:${JSON.stringify(hatch)}`;
 };
