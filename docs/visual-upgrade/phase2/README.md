@@ -45,6 +45,10 @@ direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
   artefact of the fog next to it. Rock faces are now flat slabs in three
   sizes, each with its own lean and shade, dark cracks between them, and
   pitting on the faces.
+  Fifth pass (owner: "patches of different greys, some lines too much"):
+  whole areas of pale, mid and dark grey; cracks thinner and broken along
+  their length; sparse rubble painted into the scree; loose stones kept off
+  owned land.
 - Still short of the reference: its rock has photographic detail and its
   shards all run one way here; this is procedural colour and lighting only.
 

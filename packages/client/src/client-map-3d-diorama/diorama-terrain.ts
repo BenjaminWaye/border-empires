@@ -221,6 +221,10 @@ float dioRockRelief(vec2 q) {
   float steep = mix(slope, 1.0 - bakedNormal.y, onMassif);
   // Scree and gravel at the foot and on gentle rock; bare rock where steep.
   vec3 screeCol = uScree * (0.84 + 0.2 * fine + 0.12 * dioNoise(p * 30.0));
+  // Rubble: small dark and pale stones scattered through the gravel.
+  vec3 pebble = dioSlab(p * 21.0 + 3.0);
+  float stone = step(0.8, dioHash(pebble.xy)) * smoothstep(0.18, 0.38, pebble.z) * smoothstep(0.3, 0.6, dioFbm(p * 2.3 + 9.0));
+  screeCol = mix(screeCol, uRockDark * (0.9 + 0.7 * dioHash(pebble.xy + 5.0)), stone * 0.6);
   col = mix(col, screeCol, smoothstep(0.04, 0.26, m) * (0.55 + 0.45 * smoothstep(0.35, 0.6, dioFbm(p * 0.9 + 3.0))));
   float warm = dioFbm(p * 0.35 + 5.0);
   float grit = dioNoise(p * 38.0 + h * 21.0);
@@ -235,16 +239,26 @@ float dioRockRelief(vec2 q) {
   vec3 sl1 = dioSlab(rq * 1.3);
   vec3 sl2 = dioSlab(rq2 * 3.6 + 31.0);
   vec3 sl3 = dioSlab(rq * 9.5 + 7.0);
-  rockCol *= 0.86 + 0.28 * dioHash(sl1.xy);
-  rockCol *= 0.94 + 0.12 * dioHash(sl2.xy);
+  // Patches of different greys: whole areas of cool pale grey, mid grey and
+  // dark grey-brown, with each slab a shade of its own on top.
+  float patchA = dioFbm(p * 0.55 + 71.0);
+  float patchB = dioFbm(p * 1.3 + 19.0);
+  float grey = dot(rockCol, vec3(0.33));
+  rockCol = mix(rockCol, vec3(grey) * vec3(0.98, 1.0, 1.04) * 1.12, smoothstep(0.45, 0.7, patchA) * 0.8);
+  rockCol = mix(rockCol, vec3(grey) * 0.68, smoothstep(0.55, 0.8, patchB) * 0.6);
+  rockCol *= 0.84 + 0.32 * dioHash(sl1.xy);
+  rockCol *= 0.9 + 0.2 * dioHash(sl2.xy);
+  rockCol *= 0.94 + 0.12 * dioHash(sl3.xy);
   // Cracks between slabs, and pitting and pebbles on their faces.
-  float cracks = max(max((1.0 - smoothstep(0.0, 0.05, sl1.z)) * 0.6, (1.0 - smoothstep(0.0, 0.07, sl2.z)) * 0.45), (1.0 - smoothstep(0.0, 0.1, sl3.z)) * 0.25);
+  // Cracks come and go along their length; only some are deep.
+  float crackKeep = smoothstep(0.35, 0.75, dioFbm(p * 1.7 + 41.0));
+  float cracks = max(max((1.0 - smoothstep(0.0, 0.035, sl1.z)) * 0.4 * crackKeep, (1.0 - smoothstep(0.0, 0.05, sl2.z)) * 0.22 * crackKeep), (1.0 - smoothstep(0.0, 0.08, sl3.z)) * 0.1);
   rockCol *= 1.0 - cracks;
   float pits = smoothstep(0.72, 0.9, dioNoise(p * 55.0 + h * 30.0));
   rockCol *= 1.0 - 0.22 * pits;
   rockCol += 0.05 * smoothstep(0.8, 0.95, dioNoise(p * 90.0 + 4.0));
   // Cliffs are darker than the slopes below them.
-  rockCol *= mix(1.06, 0.78, smoothstep(0.3, 0.8, steep));
+  rockCol *= mix(1.08, 0.72, smoothstep(0.3, 0.8, steep));
   float rockW = max(smoothstep(0.1, 0.3, m) * smoothstep(0.14, 0.4, steep + fine * 0.1), onMassif * smoothstep(0.12, 0.34, steep + fine * 0.08));
   col = mix(col, rockCol, rockW);
   // Gravel that erosion laid down: fans at the foot and the floors of gullies.
