@@ -121,14 +121,31 @@ export const computeTerritoryMomentum = (
     .sort((a, b) => b.net24h - a.net24h);
 };
 
+// Distinct settled tiles among a player's losses, or undefined when any loss
+// was logged before flips carried wasSettled (the count would be short).
+const garrisonedTilesLostIn = (losses: readonly TerritoryFlip[]): number | undefined => {
+  if (losses.some((flip) => flip.wasSettled === undefined)) return undefined;
+  return new Set(losses.filter((flip) => flip.wasSettled).map((flip) => flip.tileId)).size;
+};
+
 // `excludeBarbarianId` keeps the barbarian system player from being reported
 // as suffering the day's biggest defeat (the daily story's "Biggest Defeat").
-export const computeBiggestSwing24h = (flipLog: readonly TerritoryFlip[], excludeBarbarianId?: string): BiggestSwing24h => {
+// Ranked by NET loss, not gross tiles lost (owner, 2026-12-14): gross counts
+// frontier taken and won back inside the day, so an empire that ended the
+// day bigger could be named the heaviest defeat. Nobody shrank -> null.
+export const computeBiggestSwing24h = (
+  flipLog: readonly TerritoryFlip[],
+  excludeBarbarianId?: string,
+  currentOwnerOf?: TerritoryMomentumOptions["currentOwnerOf"]
+): BiggestSwing24h => {
   if (flipLog.length === 0) return null;
-  const momentum = computeTerritoryMomentum(flipLog, excludeBarbarianId === undefined ? {} : { excludeBarbarianId });
+  const momentum = computeTerritoryMomentum(flipLog, {
+    ...(excludeBarbarianId === undefined ? {} : { excludeBarbarianId }),
+    ...(currentOwnerOf === undefined ? {} : { currentOwnerOf })
+  });
   const worst = momentum.reduce<TerritoryMomentum | undefined>((acc, entry) => {
-    if (entry.tilesLost24h === 0) return acc;
-    if (!acc || entry.tilesLost24h > acc.tilesLost24h) return entry;
+    if (entry.net24h >= 0) return acc;
+    if (!acc || entry.net24h < acc.net24h || (entry.net24h === acc.net24h && entry.tilesLost24h > acc.tilesLost24h)) return entry;
     return acc;
   }, undefined);
   if (!worst) return null;
@@ -139,7 +156,15 @@ export const computeBiggestSwing24h = (flipLog: readonly TerritoryFlip[], exclud
     if (flip.at < windowStart) windowStart = flip.at;
     if (flip.at > windowEnd) windowEnd = flip.at;
   }
-  return { playerId: worst.playerId, tilesLost: worst.tilesLost24h, windowStart, windowEnd };
+  const garrisonedTilesLost = garrisonedTilesLostIn(losses);
+  return {
+    playerId: worst.playerId,
+    tilesLost: worst.tilesLost24h,
+    netTilesLost: -worst.net24h,
+    ...(garrisonedTilesLost === undefined ? {} : { garrisonedTilesLost }),
+    windowStart,
+    windowEnd
+  };
 };
 
 const FRONTLINE_HOTSPOT_TOP_N = 20;
