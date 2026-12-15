@@ -9,6 +9,7 @@ import {
 import { DIORAMA_GLSL_CLOUDS, type DioramaCloudUniforms } from "./diorama-clouds.js";
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaSurfaceAt, DIORAMA_ROCK_PEDESTAL } from "./diorama-height.js";
+import { dioramaBuriedHeight } from "./diorama-storm-drape.js";
 import { dioramaMassifAt } from "./diorama-massif.js";
 import { loadDioramaScan } from "./diorama-scans.js";
 import { dioramaRockBake, dioramaRockSculptAt } from "./diorama-rock-sculpt.js";
@@ -16,7 +17,7 @@ import { dioramaRockRegion } from "./diorama-slice-map.js";
 
 const MESH_CELLS_PER_TILE = 40;
 
-const createGeometry = (): BufferGeometry => {
+const createGeometry = (sunk: boolean): BufferGeometry => {
   const { minX: ROCK_MIN_X, minZ: ROCK_MIN_Z, maxX: ROCK_MAX_X, maxZ: ROCK_MAX_Z } = dioramaRockRegion();
   const columns = (ROCK_MAX_X - ROCK_MIN_X) * MESH_CELLS_PER_TILE + 1;
   const rows = (ROCK_MAX_Z - ROCK_MIN_Z) * MESH_CELLS_PER_TILE + 1;
@@ -50,7 +51,7 @@ const createGeometry = (): BufferGeometry => {
     const ground = surface.height - surface.foothill;
     const y = isInside(i, j) ? ground - dioramaMassifAt(x, z).rise * DIORAMA_ROCK_PEDESTAL + dioramaRockSculptAt(x, z).rise : ground - 0.3;
     const created = positions.length / 3;
-    positions.push(x, y, z);
+    positions.push(x, sunk ? dioramaBuriedHeight(x, z, y) : y, z);
     index[key] = created;
     return created;
   };
@@ -199,8 +200,8 @@ roughnessFactor = clamp(mix(rockArm.g, texture2D(uRubbleArm, vRockPos.xz * 1.5).
 
 export type DioramaRock = { readonly mesh: Mesh; readonly triangles: number; readonly dispose: () => void };
 
-export const createDioramaRock = (clouds: DioramaCloudUniforms, scanned = false): DioramaRock => {
-  const geometry = createGeometry();
+export const createDioramaRock = (clouds: DioramaCloudUniforms, scanned = false, sunk = false): DioramaRock => {
+  const geometry = createGeometry(sunk);
   const bake = dioramaRockBake();
   const shapeTexture = bakeTexture(bake.shape, bake.width, bake.depth);
   const toneTexture = bakeTexture(bake.tone, bake.width, bake.depth);

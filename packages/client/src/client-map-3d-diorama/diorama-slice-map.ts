@@ -143,8 +143,9 @@ export const dioramaBuildings = (): ReadonlyArray<DioramaBuilding> => (layout ==
 export const dioramaUnexploredDepth = (x: number, z: number): number => {
   if (layout !== "coast") return 0;
   const wander = Math.sin(x * 0.9 + z * 0.4) * 0.45 + Math.sin(z * 1.3 - x * 0.35 + 2.0) * 0.35;
-  // The north-east corner, and a band that wraps round behind the mountain.
-  return Math.max(Math.min(x - 8.6, 2.1 - z), -3.6 - z) + wander;
+  // The north-east corner, which takes in the east end of the mountain, and
+  // a band that wraps round behind it.
+  return Math.max(Math.min(x - 3.4, 2.3 - z), -3.6 - z) + wander;
 };
 
 const inBox = (x: number, z: number, x0: number, z0: number, x1: number, z1: number): boolean =>

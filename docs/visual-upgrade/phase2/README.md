@@ -390,3 +390,36 @@ uses today, the dark etched storm cloud with the golden border.
   the gravel apron has light and dark washes.
 
 Frame rate: every view 60 fps except the overview at 53.
+
+## Board-game logic: polished pieces, fog as a mass, walled territory (2026-12-15)
+
+A second agent judged the slice four styles, not one (cartoon landscape,
+semi-realistic mountain, dark glossy buildings, flat unlit graphics). The
+owner's answers set the rules:
+
+- **Buildings are chess pieces.** They stay polished and dark, as shipped,
+  on their shared marble base. The matte town re-shade test is shelved (still
+  behind `townReshade`, off).
+- **The storm fog must make sense on the board**: an unformed mass that
+  follows the terrain partly. `diorama-storm-drape.ts`: the fog's surface
+  rises by half the height of what it hides, with soft lumps of its own, and
+  real ground and rock sink under it (to about a fifth of their height two
+  tiles in), so a mountain at the fog's edge rises out of it and one deep
+  inside is only a swelling. The shipped storm sheet is draped on that
+  surface and lit by the scene's sun (`diorama-storm.ts`; the shipped shader
+  is patched for the slice only, the game's files are untouched). The slice's
+  unexplored area now takes in the mountain's east end to show it.
+  Not done: the fog casts and receives no shadow, and the brass edge still
+  runs at ground level where the fog meets a slope.
+- **Territory, trial: one kind, inside a wall.** Owned and garrisoned land
+  both show diagonal dashes; the solid outline is a low polished wall with a
+  post at each tile corner in the owner's colour, lit and casting shadow
+  (`diorama-territory-wall.ts`). This departs from the brief's "garrisoned is
+  a solid saturated fill" at the owner's suggestion; the earlier look stays
+  behind the story arg `flatTerritory`. Open: garrisoned tiles are no longer
+  told apart on the map.
+
+Lore reviewed: `docs/lore/galactic-lore.md` does not describe unexplored land
+as nanobots or an unformed mass; no canon change was made here.
+
+Frame rate: all six main views 59 to 60 fps.

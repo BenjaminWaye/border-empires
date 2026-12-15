@@ -18,7 +18,7 @@ uniform float uCloudBank;
 // edge inward. Mirrors dioramaUnexploredDepth in diorama-slice-map.ts.
 float dioBankShade(vec2 p) {
   float wander = sin(p.x * 0.9 + p.y * 0.4) * 0.45 + sin(p.y * 1.3 - p.x * 0.35 + 2.0) * 0.35;
-  float depth = max(min(p.x - 8.6, 2.1 - p.y), -3.6 - p.y) + wander;
+  float depth = max(min(p.x - 3.4, 2.3 - p.y), -3.6 - p.y) + wander;
   return smoothstep(-1.1, 1.2, depth + (dioFbm(p * 1.3 + 17.0) - 0.5) * 0.8) * uCloudBank;
 }
 vec3 dioCloudShade(vec2 p) {

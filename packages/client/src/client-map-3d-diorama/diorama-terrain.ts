@@ -8,6 +8,7 @@ import { DIORAMA_GLSL_CLOUDS, type DioramaCloudUniforms } from "./diorama-clouds
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaHeightAt, dioramaSurfaceAt } from "./diorama-height.js";
 import { dioramaMassifMasks } from "./diorama-massif.js";
+import { dioramaBuriedHeight } from "./diorama-storm-drape.js";
 import { dioramaBuildings } from "./diorama-slice-map.js";
 import { loadDioramaScan } from "./diorama-scans.js";
 
@@ -37,7 +38,7 @@ const hollowAt = (x: number, z: number, height: number): number => {
   return Math.max(0, Math.min(1, (around - height) * 3.2));
 };
 
-const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number, hidden?: DioramaBounds): BufferGeometry => {
+const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number, hidden: DioramaBounds | undefined, sunk: boolean): BufferGeometry => {
   const cols = Math.round((bounds.maxX - bounds.minX) * subdivisions);
   const rows = Math.round((bounds.maxZ - bounds.minZ) * subdivisions);
   const vertexCount = (cols + 1) * (rows + 1);
@@ -54,7 +55,7 @@ const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number
       // Under finer ground the coarse mesh is sunk out of the way; its long
       // straight triangles would otherwise poke through steep foothills.
       const covered = hidden !== undefined && x > hidden.minX + 1 && x < hidden.maxX - 1 && z > hidden.minZ + 1 && z < hidden.maxZ - 1;
-      positions[v * 3 + 1] = covered ? -3 : s.height - drop;
+      positions[v * 3 + 1] = covered ? -3 : (sunk ? dioramaBuriedHeight(x, z, s.height) : s.height) - drop;
       positions[v * 3 + 2] = z;
       surface[v * 4] = s.sand;
       surface[v * 4 + 1] = s.mountain;
@@ -305,6 +306,8 @@ float dioRockRelief(vec2 q) {
 };
 
 export type DioramaTerrainOptions = {
+  /** Ground under the storm fog sinks so only the fog's own shape shows (diorama-storm-drape.ts). */
+  readonly sunkUnderStorm?: boolean;
   /** Comparison only: the earlier photo-scanned gravel at the foot of the rock. */
   readonly scannedRock?: boolean;
   /** Mesh cells per tile. */
@@ -326,7 +329,7 @@ const wornPatches = (): Vector3[] => {
 };
 
 export const createDioramaTerrain = (bounds: DioramaBounds, clouds: DioramaCloudUniforms, options: DioramaTerrainOptions = {}): DioramaTerrain => {
-  const geometry = buildGeometry(bounds, options.subdivisions ?? 12, options.drop ?? 0, options.hidden);
+  const geometry = buildGeometry(bounds, options.subdivisions ?? 12, options.drop ?? 0, options.hidden, options.sunkUnderStorm === true);
   const material = createMaterial(clouds, options.drop ?? 0, options.scannedRock === true);
   const mesh = new Mesh(geometry, material);
   mesh.receiveShadow = true;

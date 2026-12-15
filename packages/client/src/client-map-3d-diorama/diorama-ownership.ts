@@ -76,7 +76,8 @@ const buildGeometry = (): BufferGeometry => {
   return geometry;
 };
 
-export const createDioramaOwnershipOverlay = (): DioramaOwnershipOverlay => {
+/** `walled`: one kind of owned land (dashes everywhere, no solid fill) and no flat outline, since a wall stands there instead (diorama-territory-wall.ts). */
+export const createDioramaOwnershipOverlay = (walled = false): DioramaOwnershipOverlay => {
   const ownerTexture = bakeOwnerTexture();
   const geometry = buildGeometry();
   const material = new ShaderMaterial({
@@ -85,7 +86,7 @@ export const createDioramaOwnershipOverlay = (): DioramaOwnershipOverlay => {
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
-    uniforms: { uOwners: { value: ownerTexture }, uSize: { value: SIZE } },
+    uniforms: { uOwners: { value: ownerTexture }, uSize: { value: SIZE }, uWalled: { value: walled ? 1 : 0 } },
     vertexShader: /* glsl */ `
       varying vec2 vWorld;
       void main() {
@@ -95,6 +96,7 @@ export const createDioramaOwnershipOverlay = (): DioramaOwnershipOverlay => {
     fragmentShader: /* glsl */ `
       uniform sampler2D uOwners;
       uniform float uSize;
+      uniform float uWalled;
       varying vec2 vWorld;
       const float OUTLINE = 0.085;
       const float CASING = 0.022;
@@ -129,7 +131,9 @@ export const createDioramaOwnershipOverlay = (): DioramaOwnershipOverlay => {
 
         vec3 rgb = self.rgb;
         float alpha;
-        if (self.a > 0.75) {
+        outline *= 1.0 - uWalled;
+        casing *= 1.0 - uWalled;
+        if (self.a > 0.75 && uWalled < 0.5) {
           alpha = 0.86;
         } else {
           // Short straight diagonal dashes in world space, so they line up
