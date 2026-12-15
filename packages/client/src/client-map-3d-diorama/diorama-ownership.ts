@@ -8,9 +8,9 @@
 //    colour and shadows never dim it. Only models and tree crowns stand in
 //    front.
 
-import { BufferAttribute, BufferGeometry, Color, DataTexture, Mesh, NearestFilter, RGBAFormat, ShaderMaterial, UnsignedByteType } from "three";
+import { BufferAttribute, BufferGeometry, Color, DataTexture, Mesh, NearestFilter, RGBAFormat, ShaderMaterial, UnsignedByteType, Vector3 } from "three";
 import { dioramaHeightAt } from "./diorama-height.js";
-import { DIORAMA_OWNER_COLORS, DIORAMA_SLICE_SIZE, dioramaOwnershipAt } from "./diorama-slice-map.js";
+import { DIORAMA_OWNER_COLORS, DIORAMA_SLICE_SIZE, dioramaBuildings, dioramaOwnershipAt } from "./diorama-slice-map.js";
 
 export type DioramaOwnershipOverlay = { readonly mesh: Mesh; readonly dispose: () => void };
 
@@ -22,6 +22,20 @@ const LIFT = 0.012;
 // ground never pokes through an outline.
 const SUBDIVISIONS = 12;
 const SIZE = DIORAMA_SLICE_SIZE;
+// A town stands on an octagonal marble base with a brass band and a flared
+// wall below its top. Those sit lower than the marks do, so the marks are cut
+// away over the base's whole footprint: nothing is painted on a marker.
+// The cut is the base's flat-to-flat half-width as it stands in the slice
+// (measured from the Town story: 0.36 of a tile) plus a hair for the band.
+const TOWN_BASE_CUT = 0.395;
+const MAX_CUTS = 8;
+
+/** (x, z, half-width) of each town base in the slice. */
+const baseCuts = (): Vector3[] => {
+  const cuts = dioramaBuildings().filter((building) => building.kind === "TOWN").map((building) => new Vector3(building.x + 0.5, building.z + 0.5, TOWN_BASE_CUT));
+  while (cuts.length < MAX_CUTS) cuts.push(new Vector3(-99, -99, 0));
+  return cuts.slice(0, MAX_CUTS);
+};
 
 /** rgb = owner colour, alpha = 0 unowned, 128 dashes, 255 garrison fill. */
 const bakeOwnerTexture = (ownerOf: (x: number, z: number) => number): DataTexture => {
@@ -87,7 +101,7 @@ export const createDioramaOwnershipOverlay = (ownerOf: (x: number, z: number) =>
     transparent: true,
     depthWrite: false,
     // No polygon offset: it would pull the marks in front of the towns' low marble bases.
-    uniforms: { uOwners: { value: ownerTexture }, uSize: { value: SIZE } },
+    uniforms: { uOwners: { value: ownerTexture }, uSize: { value: SIZE }, uCuts: { value: baseCuts() } },
     vertexShader: /* glsl */ `
       varying vec2 vWorld;
       void main() {
@@ -97,6 +111,7 @@ export const createDioramaOwnershipOverlay = (ownerOf: (x: number, z: number) =>
     fragmentShader: /* glsl */ `
       uniform sampler2D uOwners;
       uniform float uSize;
+      uniform vec3 uCuts[8];
       varying vec2 vWorld;
       vec4 ownerAt(vec2 tile) {
         if (tile.x < 0.0 || tile.y < 0.0 || tile.x >= uSize || tile.y >= uSize) return vec4(0.0);
@@ -138,6 +153,12 @@ export const createDioramaOwnershipOverlay = (ownerOf: (x: number, z: number) =>
           float boundary = 1.0 - smoothstep(0.035 - aa, 0.035 + aa, edge);
           rgb = mix(self.rgb, self.rgb * 0.55, boundary);
           alpha = max(alpha, boundary * 0.95);
+        }
+        for (int k = 0; k < 8; k += 1) {
+          // Distance to an octagon whose flats face the axes and diagonals.
+          vec2 q = abs(vWorld - uCuts[k].xy);
+          float octagon = max(max(q.x, q.y), (q.x + q.y) * 0.70710678);
+          alpha *= smoothstep(uCuts[k].z - aa, uCuts[k].z + aa, octagon);
         }
         if (alpha < 0.01) discard;
         gl_FragColor = vec4(rgb, alpha);

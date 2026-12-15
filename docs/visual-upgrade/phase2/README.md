@@ -551,3 +551,21 @@ draw calls, as noted above).
 - **Territory marks painted over the towns**: the marks sat 0.022 above the
   ground, above the top of a town's marble base (0.016). They now sit at the
   game's own 0.012, without polygon offset.
+
+## Marks cut away over town bases; independent review (2026-12-15)
+
+- Lowering the marks to 0.012 cleared the top of the town's base but still
+  tinted its brass band and flared wall, which sit below the top. The marks
+  are now cut away over each town base's octagonal footprint
+  (`TOWN_BASE_CUT` in `diorama-ownership.ts`), so nothing is painted on a
+  marker.
+- An independent agent reviewed the eight views against the style
+  reference. Verdict: not one style yet. Its ranked problems: territory
+  stripes swamp the ground; fog reads as flat brown; garrison glow is an
+  opaque carpet; shadows long, hard and near black; reach line too bright
+  and thick; small artefacts (a ring on the ground right of the beacon, the
+  town's steam puffs reading as debug shapes); ground too smooth and too
+  saturated; deep sea a flat cobalt slab. It would leave alone: mountain,
+  boulders, shore foam, building materials, the town's marble base, forest
+  massing. Several of its fixes touch owner decisions (the live game's
+  territory marks, model sizes), so none were applied without the owner.
