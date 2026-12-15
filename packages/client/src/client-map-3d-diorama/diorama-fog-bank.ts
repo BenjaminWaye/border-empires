@@ -40,7 +40,7 @@ const billow = (x: number, z: number): number => {
   // Bend the sample point so the domes are not laid on a grid.
   const wx = x + (fbm(x * 0.45, z * 0.45, 3, 7) - 0.5) * 1.8;
   const wz = z + (fbm(x * 0.45 + 9, z * 0.45 + 4, 3, 8) - 0.5) * 1.8;
-  return (domes(wx * 0.5, wz * 0.5, 21) + domes(wx * 1.15, wz * 1.15, 31) * 0.5 + domes(wx * 2.7, wz * 2.7, 41) * 0.2) / 1.7;
+  return (domes(wx * 0.4, wz * 0.4, 21) + domes(wx * 0.95, wz * 0.95, 31) * 0.45 + domes(wx * 2.3, wz * 2.3, 41) * 0.14) / 1.59;
 };
 
 export const createDioramaFogBank = (bounds: DioramaBounds): DioramaFogBank => {
@@ -114,7 +114,7 @@ vCloudNormal = normal;`
   // Soft light from the sun side; clouds scatter, so shade is pale blue, never dark.
   float lit = clamp(0.55 + dot(n.xz, normalize(vec2(-0.93, 0.37))) * 0.75, 0.0, 1.0);
   float shade = clamp(crease * 0.65 + lit * 0.35, 0.0, 1.0);
-  vec3 tone = mix(vec3(0.62, 0.71, 0.86), vec3(0.97, 0.98, 1.0), smoothstep(0.08, 0.85, shade));
+  vec3 tone = mix(vec3(0.7, 0.76, 0.86), vec3(0.96, 0.97, 0.99), smoothstep(0.05, 0.9, shade));
   // Sunlit crowns go faintly warm against the blue shade.
   diffuseColor.rgb = mix(tone, vec3(1.0, 0.985, 0.95), smoothstep(0.75, 1.0, shade));
   // The edge frays into drifting mist.

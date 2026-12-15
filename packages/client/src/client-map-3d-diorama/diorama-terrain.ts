@@ -15,10 +15,10 @@ export type DioramaBounds = { readonly minX: number; readonly minZ: number; read
 export type DioramaTerrain = { readonly mesh: Mesh; readonly dispose: () => void };
 
 const PALETTE = {
-  grassLight: "#8aa858",
-  grassDark: "#5d8747",
+  grassLight: "#9cc457",
+  grassDark: "#69a548",
   forestFloor: "#3f6a33",
-  earth: "#c9b381",
+  earth: "#e0cd98",
   sand: "#f1dfab",
   sandWet: "#d6bf8a",
   rock: "#c0ae95",
@@ -227,8 +227,8 @@ float dioRockRelief(vec2 q) {
   // Scanned turf, at two sizes so the tiling does not show, as a detail
   // layer over the painted colour: blades, leaf litter and worn spots.
   vec3 turf = mix(texture2D(uGrassDiff, p * 1.1).rgb, texture2D(uGrassDiff, p * 0.31 + 0.4).rgb, 0.45) / vec3(0.31, 0.23, 0.1);
-  turf = mix(vec3(dot(turf, vec3(0.3, 0.5, 0.2))), turf, 0.55);
-  col *= mix(vec3(1.0), turf, 0.85) * (0.9 + 0.16 * fine);
+  turf = mix(vec3(dot(turf, vec3(0.3, 0.5, 0.2))), turf, 0.3);
+  col *= mix(vec3(1.0), turf, 0.7) * (0.94 + 0.14 * fine);
   // Grass gives way to sand along a ragged edge, in tufts.
   float sandW = max(smoothstep(0.2, 0.42, vDioSurface.x + (dioFbm(p * 2.6 + 5.0) - 0.5) * 0.3 + (dioNoise(p * 11.0) - 0.5) * 0.08), 1.0 - smoothstep(0.03, 0.12, h));
   vec3 beach = mix(texture2D(uBeachDiff, p * 0.7).rgb, texture2D(uBeachDiff, p * 0.19 + 0.3).rgb, 0.4) / vec3(0.283, 0.238, 0.195);
@@ -254,7 +254,7 @@ float dioRockRelief(vec2 q) {
   // Eased contrast and a warm dusty tone, so it reads as gravel, not static.
   rubble = mix(vec3(dot(rubble, vec3(0.33))), rubble, 0.6);
   rubble = mix(vec3(0.19), rubble, 0.6);
-  vec3 screeCol = rubble * vec3(1.16, 1.02, 0.82) * 2.05;
+  vec3 screeCol = rubble * vec3(1.14, 1.04, 0.88) * 2.4;
   // The gravel thins out into the grass in ragged tongues, not at a line.
   float reach = m + (dioFbm(p * 1.6 + 3.0) - 0.5) * 0.28 + (dioNoise(p * 7.0) - 0.5) * 0.08;
   col = mix(col, screeCol, smoothstep(0.1, 0.34, reach));

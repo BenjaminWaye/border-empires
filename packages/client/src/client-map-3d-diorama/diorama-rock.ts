@@ -133,7 +133,7 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   // Contrast within the scan is eased so the mountain reads by its shapes.
   stone = mix(vec3(lum), stone, 0.8);
   stone = mix(vec3(0.2), stone, 0.88);
-  vec3 col = mix(stone, vec3(dot(stone, vec3(0.33))) * vec3(1.12, 1.0, 0.85), 0.35) * 2.1;
+  vec3 col = mix(stone, vec3(dot(stone, vec3(0.33))) * vec3(1.1, 1.01, 0.9), 0.5) * 3.0;
   col *= clamp(mix(1.0, fine / 0.2, 0.35), 0.7, 1.3);
   // Whole areas of paler and darker grey, and each broken piece its own shade.
   float grey = dot(col, vec3(0.33));

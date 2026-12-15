@@ -86,17 +86,23 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
       // Dense inside forest, thinning at its edge, with rare lone trees and
       // small copses out on the grass.
       const copse = valueNoise(x * 0.5, z * 0.5, 17) > 0.76 ? 0.22 : 0;
-      const density = Math.max(surface.forest > 0.3 ? 0.3 + surface.forest * 0.6 : 0, copse, 0.004);
+      const density = Math.max(surface.forest > 0.3 ? 0.2 + surface.forest * 0.42 : 0, copse, 0.004);
       if (roll < density) {
-        const scale = 0.36 + hash(gx, gz, 6) * 0.2;
+        const scale = 0.46 + hash(gx, gz, 6) * 0.26;
         const mixed = valueNoise(x * 0.8, z * 0.8, 23);
         (hash(gx, gz, 7) < 0.25 + mixed * 0.5 ? conifers : broadleaves).push({ x, y: surface.height - 0.01, z, scale, yaw, tint: hash(gx, gz, 8) * 0.6 + valueNoise(x * 0.9, z * 0.9, 31) * 0.4 });
-      } else if (roll > 0.994) {
+      } else if (roll > 0.9885) {
         // Mostly knee-high stones; now and then a block the size of a house,
         // kept off owned land so it never sits on the ownership marks.
         const size = hash(gx, gz, 5);
         const owned = dioramaOwnershipAt(Math.floor(x), Math.floor(z)).state !== 0;
-        const scale = size > 0.72 && !owned ? 0.34 + (size - 0.72) * 1.1 : 0.1 + size * 0.14;
+        // A big block never sits across a border: the ownership outline must stay clear.
+        const here = dioramaOwnershipAt(Math.floor(x), Math.floor(z));
+        const onBorder = [[0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]].some(([ox, oz]) => {
+          const there = dioramaOwnershipAt(Math.floor(x + (ox ?? 0)), Math.floor(z + (oz ?? 0)));
+          return there.state !== here.state || there.owner !== here.owner;
+        });
+        const scale = !onBorder && size > (owned ? 0.8 : 0.55) ? 0.34 + hash(gx, gz, 12) * 0.36 : 0.1 + size * 0.14;
         boulders.push({ x, y: surface.height, z, scale, yaw, tint: hash(gx, gz, 8) });
       }
     }
@@ -105,7 +111,7 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
   // Boulders wear the same scanned stone as the massif.
   const rockNormal = loadDioramaScan("rock_face_03_nor_gl.jpg");
   rockNormal.repeat.set(2, 1);
-  const rockMaterial = new MeshStandardMaterial({ normalMap: rockNormal, roughness: 0.95, color: new Color("#a79d8c") });
+  const rockMaterial = new MeshStandardMaterial({ normalMap: rockNormal, roughness: 0.95, color: new Color("#bdb19c") });
   applyDioramaCloudShade(treeMaterial, clouds, DIORAMA_GLSL_NOISE);
   // The lumpy tree meshes are kept only to cast shadows; what is seen are
   // baked sprites of scanned trees.

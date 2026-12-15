@@ -15,11 +15,13 @@ export type DioramaTreeKind = {
   readonly spanPerHeight: number;
   /** Where the foot of the tree sits up the sprite, 0..1. */
   readonly anchor: number;
+  /** Brightness the bake is lifted by. */
+  readonly gain: number;
 };
 
 /** Values printed by docs/visual-upgrade/phase2/tools/bake_tree.py. */
-export const DIORAMA_BROADLEAF: DioramaTreeKind = { file: "tree_broadleaf.png", spanPerHeight: 2.0771, anchor: 0.3453 };
-export const DIORAMA_FIR: DioramaTreeKind = { file: "tree_fir.png", spanPerHeight: 1.3749, anchor: 0.2662 };
+export const DIORAMA_BROADLEAF: DioramaTreeKind = { file: "tree_broadleaf.png", spanPerHeight: 2.0771, anchor: 0.3453, gain: 2.5 };
+export const DIORAMA_FIR: DioramaTreeKind = { file: "tree_fir.png", spanPerHeight: 1.3749, anchor: 0.2662, gain: 1.55 };
 
 export type DioramaTreeSprite = { readonly x: number; readonly y: number; readonly z: number; readonly height: number; readonly turn: number; readonly tint: number };
 export type DioramaTreeSprites = { readonly mesh: Mesh; readonly dispose: () => void };
@@ -46,7 +48,7 @@ export const createDioramaTreeSprites = (kind: DioramaTreeKind, trees: ReadonlyA
   geometry.instanceCount = trees.length;
   const material = new ShaderMaterial({
     side: DoubleSide,
-    uniforms: { ...clouds, uAtlas: { value: atlas }, uAnchor: { value: kind.anchor } },
+    uniforms: { ...clouds, uAtlas: { value: atlas }, uAnchor: { value: kind.anchor }, uGain: { value: kind.gain } },
     vertexShader: /* glsl */ `
       attribute vec3 aOrigin; attribute vec3 aLook;
       uniform float uAnchor;
@@ -66,7 +68,7 @@ export const createDioramaTreeSprites = (kind: DioramaTreeKind, trees: ReadonlyA
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uAtlas;
+      uniform sampler2D uAtlas; uniform float uGain;
       varying vec2 vUv; varying vec2 vGround; varying float vTint; varying vec2 vCard;
       ${DIORAMA_GLSL_NOISE}
       ${DIORAMA_GLSL_CLOUDS}
@@ -75,7 +77,8 @@ export const createDioramaTreeSprites = (kind: DioramaTreeKind, trees: ReadonlyA
         if (texel.a < 0.4) discard;
         // Lusher and lighter than the raw scan; crowns brighten toward the
         // top and sink into shade at the skirt, so each tree stands apart.
-        vec3 leaf = texel.rgb * vec3(0.98, 1.16, 0.8) * 1.9;
+        // Each tree leans a little toward yellow-green or deep green.
+        vec3 leaf = texel.rgb * mix(vec3(0.78, 1.22, 0.66), vec3(1.02, 1.3, 0.62), smoothstep(0.75, 1.25, vTint)) * uGain;
         float lift = smoothstep(0.18, 0.8, vCard.y);
         leaf *= mix(0.72, 1.12, lift) * vTint;
         gl_FragColor = vec4(leaf * dioCloudShade(vGround), 1.0);

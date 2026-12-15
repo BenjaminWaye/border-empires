@@ -247,3 +247,10 @@ The coast outline now comes from a bell-curve average of nearby tiles
 (`coastField` in `diorama-height.ts`) on a broader, calmer bend, so the
 shore is one smooth curve instead of a row of scallops. The mountain is
 placed by its own lookup and did not move.
+
+### Second comparison with the reference (2026-12-15, owner: "Check ref pic and fix")
+
+Lighter, greyer rock and scree; brighter yellow-green grass and paler earth;
+trees greener, about a quarter larger and less crowded, firs kept dark;
+more house-sized boulders, now also on owned land as in the reference;
+larger, softer cloud billows with gentler shading.
