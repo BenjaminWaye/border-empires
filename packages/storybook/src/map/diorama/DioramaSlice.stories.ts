@@ -4,6 +4,7 @@ import { createBuildingEnvironmentTexture } from "@client/client-map-3d-atmosphe
 import { createDioramaSlice } from "@client/client-map-3d-diorama/diorama-slice.js";
 import { setDioramaLayout, type DioramaLayout } from "@client/client-map-3d-diorama/diorama-slice-map.js";
 import { createStage, wrapWithCleanup } from "../../fixtures/three-stage.js";
+import { createDioramaSoftLight } from "./diorama-soft-light.js";
 
 // Phase 2 of the visual upgrade: the picked Diorama direction as a fixed
 // 20x20-tile coastline. Each story is one fixed camera, so screenshots are
@@ -20,6 +21,8 @@ type Args = {
   layout: DioramaLayout;
   // Comparison only: leave out the reach border (the game's Aether Survey Line).
   hideReach: boolean;
+  // Lighting test: soft contact shadow and a faint glow as a post-process (diorama-soft-light.ts).
+  softLight: boolean;
 };
 
 const SKY = "#bcd3e6";
@@ -58,7 +61,8 @@ const applyDioramaLighting = (stage: ReturnType<typeof createStage>, focusX: num
 };
 
 const render = (args: Args): HTMLElement => {
-  const stage = createStage({ width: 1600, height: 900, cameraDistance: args.cameraDistance, cameraTilt: args.cameraTilt, background: SKY });
+  const stage = createStage({ width: 1600, height: 900, cameraDistance: args.cameraDistance, cameraTilt: args.cameraTilt, background: SKY, ...(args.softLight ? { postProcess: createDioramaSoftLight } : {}) });
+  if (args.softLight) stage.scene.background = new Color(SKY);
   applyDioramaLighting(stage, args.focusX, args.focusZ);
   stage.camera.position.x += args.focusX;
   stage.camera.position.z += args.focusZ;
@@ -99,7 +103,7 @@ const meta: Meta<Args> = {
     cameraDistance: { control: { type: "range", min: 6, max: 50, step: 1 } },
     cameraTilt: { control: { type: "range", min: 0.2, max: 1.4, step: 0.05 } }
   },
-  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", hideReach: false },
+  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", hideReach: false, softLight: false },
   render
 };
 
@@ -118,6 +122,12 @@ export const Rivals: Story = { args: { focusX: 6, focusZ: 13.5, cameraDistance: 
 // Close views of the town and the forest edge.
 export const Town: Story = { args: { focusX: 5.5, focusZ: 6.45, cameraDistance: 1.9, cameraTilt: 0.85 } };
 export const Trees: Story = { args: { focusX: 2.5, focusZ: 8.5, cameraDistance: 5.5, cameraTilt: 0.75 } };
+
+// Lighting test: the same cameras with soft contact shadow and glow.
+export const OverviewLit: Story = { args: { softLight: true } };
+export const ReferenceLit: Story = { args: { ...Reference.args, softLight: true } };
+export const TownLit: Story = { args: { ...Town.args, softLight: true } };
+export const TreesLit: Story = { args: { ...Trees.args, softLight: true } };
 
 // Mountain layout test sheet: does the recipe hold for any arrangement of tiles?
 export const Shapes: Story = { args: { layout: "shapes", focusX: 8, focusZ: 9.5, cameraDistance: 27, cameraTilt: 0.8 } };

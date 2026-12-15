@@ -591,3 +591,23 @@ Owner, after the independent review:
   edge still follows baked depth, not distance to shore.
 - The "ring on the ground right of the beacon" the review flagged is the
   shadow of the beacon's own mirror frame, not an artefact.
+
+## Lighting test: is the gap to the reference lighting? (2026-12-15)
+
+Owner asked whether Godot would reach the reference more easily. Godot's
+advantage is built-in soft lighting, so the test adds the three.js
+equivalents to the slice as a switchable post-process
+(`packages/storybook/src/map/diorama/diorama-soft-light.ts`, stories
+`*-lit`): ground-truth ambient occlusion for soft contact shadow, plus a
+faint glow, on a 4x multisampled HDR target.
+
+- **Result: the picture barely changes.** Compare `reference.jpg` with
+  `reference-lit.jpg` and `town.jpg` with `town-lit.jpg`: a little more
+  depth between tree crowns and at the foot of buildings, nothing that moves
+  the slice toward the reference. The gap is content (sculpt, paint, shapes,
+  colour), not engine lighting.
+- **Cost on this desktop:** reference view 52 to 41 fps, overview to 37;
+  close views hold 60.
+- See-through sheets (fog, sea, territory marks) have to be kept out of the
+  occlusion pass or they count as solid and bury the land.
+- Not adopted; left in as a story switch for comparison only.
