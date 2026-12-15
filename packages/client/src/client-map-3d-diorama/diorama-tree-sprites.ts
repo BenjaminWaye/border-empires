@@ -18,8 +18,8 @@ export type DioramaTreeKind = {
 };
 
 /** Values printed by docs/visual-upgrade/phase2/tools/bake_tree.py. */
-export const DIORAMA_BROADLEAF: DioramaTreeKind = { file: "tree_broadleaf.png", spanPerHeight: 1.9373, anchor: 0.3341 };
-export const DIORAMA_FIR: DioramaTreeKind = { file: "tree_fir.png", spanPerHeight: 1.3503, anchor: 0.262 };
+export const DIORAMA_BROADLEAF: DioramaTreeKind = { file: "tree_broadleaf.png", spanPerHeight: 2.0771, anchor: 0.3453 };
+export const DIORAMA_FIR: DioramaTreeKind = { file: "tree_fir.png", spanPerHeight: 1.3749, anchor: 0.2662 };
 
 export type DioramaTreeSprite = { readonly x: number; readonly y: number; readonly z: number; readonly height: number; readonly turn: number; readonly tint: number };
 export type DioramaTreeSprites = { readonly mesh: Mesh; readonly dispose: () => void };
@@ -75,9 +75,9 @@ export const createDioramaTreeSprites = (kind: DioramaTreeKind, trees: ReadonlyA
         if (texel.a < 0.4) discard;
         // Lusher and lighter than the raw scan; crowns brighten toward the
         // top and sink into shade at the skirt, so each tree stands apart.
-        vec3 leaf = texel.rgb * vec3(1.0, 1.22, 0.78) * 1.75;
+        vec3 leaf = texel.rgb * vec3(0.98, 1.16, 0.8) * 1.9;
         float lift = smoothstep(0.18, 0.8, vCard.y);
-        leaf *= mix(0.5, 1.2, lift) * vTint;
+        leaf *= mix(0.72, 1.12, lift) * vTint;
         gl_FragColor = vec4(leaf * dioCloudShade(vGround), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

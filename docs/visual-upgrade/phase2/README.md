@@ -228,3 +228,15 @@ the fir is a thin sapling, and shadows come from the old lump shapes.
 
 Also: the shallows are now opaque from the waterline (owner: "I don't want
 to see that sand under water").
+
+### Thicker trees, rolling surf (2026-12-15, owner: "Beach and trees look weak")
+
+- Trees: the scanned models are sparse, so `tools/bake_tree.py` now layers
+  rotated copies of the same tree round one trunk (10 for the broadleaf, 9
+  for the fir) with a dark core, under stronger sunlight, at 448 px a view.
+  Crowns are dense and rounded and the fir is a full conifer.
+- Beach: waves roll in along the shape of the coast (fronts are bands of
+  water depth) with a sharp white edge and a lacy tail; lacy swash at the
+  waterline; soft dappled light instead of the drawn light nets; sand in low
+  dunes with a darker wet band, a broken high-water line of weed, and a
+  ragged, tufted edge where grass meets sand.

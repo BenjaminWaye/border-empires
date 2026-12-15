@@ -112,8 +112,8 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
   treeMaterial.colorWrite = false;
   treeMaterial.depthWrite = false;
   const sprites = [
-    createDioramaTreeSprites(DIORAMA_FIR, conifers.map((t) => ({ x: t.x, y: t.y, z: t.z, height: t.scale * 1.5, turn: t.yaw / (Math.PI * 2), tint: t.tint })), clouds),
-    createDioramaTreeSprites(DIORAMA_BROADLEAF, broadleaves.map((t) => ({ x: t.x, y: t.y, z: t.z, height: t.scale * 0.95, turn: t.yaw / (Math.PI * 2), tint: t.tint })), clouds)
+    createDioramaTreeSprites(DIORAMA_FIR, conifers.map((t) => ({ x: t.x, y: t.y, z: t.z, height: t.scale * 1.25, turn: t.yaw / (Math.PI * 2), tint: t.tint })), clouds),
+    createDioramaTreeSprites(DIORAMA_BROADLEAF, broadleaves.map((t) => ({ x: t.x, y: t.y, z: t.z, height: t.scale * 0.8, turn: t.yaw / (Math.PI * 2), tint: t.tint })), clouds)
   ];
   scene.add(...sprites.map((sprite) => sprite.mesh));
   applyDioramaCloudShade(rockMaterial, clouds, DIORAMA_GLSL_NOISE);

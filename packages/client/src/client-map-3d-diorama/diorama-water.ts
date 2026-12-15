@@ -86,24 +86,29 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         // Long soft streaks of wave running with the wind.
         float streak = dioNoise(vWorld * vec2(0.9, 7.0) + vec2(uTime * 0.12, uTime * 0.03) + 60.0) * (0.5 + 0.5 * chop);
         col += vec3(0.03, 0.055, 0.07) * smoothstep(0.45, 0.8, streak) * smoothstep(0.3, 0.9, deepness);
-        // Sunlight nets on the sand bed, strongest over the shelf.
+        // Soft dappled light over the shelf.
         vec2 cp = vWorld + (vec2(dioNoise(vWorld * 1.1 + uTime * 0.05), dioNoise(vWorld * 1.1 + 7.0 - uTime * 0.04)) - 0.5) * 0.5;
         float net = dioNoise(cp * 3.4 + vec2(uTime * 0.1, -uTime * 0.07)) - dioNoise(cp * 3.8 - vec2(uTime * 0.08, uTime * 0.06) + 9.0);
-        float caustic = pow(1.0 - min(1.0, abs(net) * 3.2), 9.0) * (1.0 - deepness) * smoothstep(0.03, 0.2, depth);
-        col += caustic * vec3(0.24, 0.3, 0.27);
+        float caustic = pow(1.0 - min(1.0, abs(net) * 2.2), 3.0) * (1.0 - deepness) * smoothstep(0.03, 0.2, depth);
+        col += caustic * vec3(0.07, 0.1, 0.09);
         col *= dioCloudShade(vWorld);
-        // A crisp white line at the water's edge with a thin wash behind it.
-        float lap = 0.03 + 0.018 * sin(uTime * 0.9 + dioNoise(vWorld * 1.3) * 6.28);
-        float line = 1.0 - smoothstep(lap * 0.5, lap + 0.02, depth);
-        float wash = (1.0 - smoothstep(lap, lap + 0.16, depth)) * (0.25 + 0.35 * dioFbm(vWorld * 6.0 + uTime * 0.25));
-        // Broken surf where the shelf falls away.
-        float roll = 0.85 + 0.12 * sin(uTime * 0.5 + dioNoise(vWorld * 0.7 + 4.0) * 6.28);
-        float surf = (1.0 - smoothstep(0.0, 0.1, abs(depth - roll))) * smoothstep(0.55, 0.8, dioFbm(vWorld * vec2(1.8, 3.6) + uTime * 0.12));
-        float foam = clamp(max(line, max(wash, surf * 0.35)), 0.0, 1.0);
+        // Waves roll in along the shape of the coast: each front is a sharp
+        // white edge with a lacy tail that thins as it runs up the beach.
+        float lace = dioFbm(vWorld * 5.0 + vec2(uTime * 0.2, 0.0));
+        float wobble = dioNoise(vWorld * 0.6 + 4.0) * 2.2 + dioNoise(vWorld * 2.3) * 0.5;
+        float phase = fract(depth * 3.6 + uTime * 0.11 + wobble);
+        float front = smoothstep(0.0, 0.05, phase) * (1.0 - smoothstep(0.05, 0.42, phase));
+        float reachIn = (1.0 - smoothstep(0.1, 0.62, depth)) * smoothstep(0.0, 0.03, depth);
+        float roller = front * reachIn * smoothstep(0.32, 0.62, lace + front * 0.35);
+        // The swash at the waterline: solid white at its lip, lace behind.
+        float lap = 0.03 + 0.02 * sin(uTime * 0.9 + dioNoise(vWorld * 1.3) * 6.28);
+        float lip = 1.0 - smoothstep(lap * 0.5, lap + 0.025, depth);
+        float swash = (1.0 - smoothstep(lap, lap + 0.2, depth)) * smoothstep(0.38, 0.62, lace);
+        float foam = clamp(max(lip, max(swash * 0.85, roller * 0.9)), 0.0, 1.0);
         col = mix(col, uFoam, foam);
         // Opaque almost from the waterline: the sand bed must not show through.
         float alpha = mix(0.82, 0.98, smoothstep(0.0, 0.12, depth));
-        alpha = max(alpha, foam * 0.92) * smoothstep(-0.012, 0.004, depth);
+        alpha = max(alpha, foam * 0.95) * smoothstep(-0.012, 0.004, depth);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
