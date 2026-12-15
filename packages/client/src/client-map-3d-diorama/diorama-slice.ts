@@ -34,9 +34,11 @@ const SURROUND_BOUNDS: DioramaBounds = {
 /** How far the cloud bank over unexplored land is drawn. */
 const SURROUND_BOUNDS_NEAR: DioramaBounds = { minX: -14, minZ: -22, maxX: DIORAMA_SLICE_SIZE + 22, maxZ: DIORAMA_SLICE_SIZE + 14 };
 
+export type DioramaSliceOptions = { readonly townReshade?: boolean };
+
 export type DioramaSlice = { readonly tick: (seconds: number) => void; readonly dispose: () => void };
 
-export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture): DioramaSlice => {
+export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, options: DioramaSliceOptions = {}): DioramaSlice => {
   const clouds = createDioramaCloudUniforms();
   const terrain = createDioramaTerrain(DIORAMA_BOUNDS, clouds);
   const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12, hidden: DIORAMA_BOUNDS });
@@ -46,7 +48,7 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture): 
   const fogBank = createDioramaFogBank(SURROUND_BOUNDS_NEAR);
   scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh, fogBank.mesh);
   const scatter = createDioramaScatter(scene, DIORAMA_BOUNDS, clouds);
-  const buildings = createDioramaBuildings(scene, environmentTexture);
+  const buildings = createDioramaBuildings(scene, environmentTexture, options.townReshade === true);
   return {
     tick: (seconds) => {
       clouds.uCloudTime.value = seconds;

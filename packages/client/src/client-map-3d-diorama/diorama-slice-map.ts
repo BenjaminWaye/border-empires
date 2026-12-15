@@ -9,7 +9,7 @@ export type DioramaTileKind = "SEA" | "SAND" | "GRASS" | "FOREST" | "MOUNTAIN";
 /** 0 = unowned, 1 = owned (dashes), 2 = garrisoned (solid fill). */
 export type DioramaOwnershipState = 0 | 1 | 2;
 
-export type DioramaBuildingKind = "AFC" | "TOWN" | "DOCK";
+export type DioramaBuildingKind = "AFC" | "TOWN" | "DOCK" | "BEACON";
 
 export type DioramaBuilding = {
   readonly kind: DioramaBuildingKind;
@@ -125,6 +125,8 @@ export const DIORAMA_OWNER_COLORS: Readonly<Record<number, string>> = {
 const COAST_BUILDINGS: ReadonlyArray<DioramaBuilding> = [
   { kind: "AFC", x: 8, z: 8, footprintRadius: 1.7, owner: DIORAMA_PLAYER_OWNER },
   { kind: "TOWN", x: 5, z: 6, footprintRadius: 0.75, owner: DIORAMA_PLAYER_OWNER },
+  // The tower in the style reference is the game's relay beacon.
+  { kind: "BEACON", x: 9, z: 5, footprintRadius: 0.45, owner: DIORAMA_PLAYER_OWNER },
   { kind: "DOCK", x: 12, z: 9, footprintRadius: 0.6, owner: DIORAMA_PLAYER_OWNER },
   { kind: "TOWN", x: 4, z: 17, footprintRadius: 0.75, owner: DIORAMA_RIVAL_OWNER }
 ];

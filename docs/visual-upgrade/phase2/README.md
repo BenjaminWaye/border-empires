@@ -289,3 +289,20 @@ beside the foam.
 - Tree shadows are cast by shapes sized to the sprites (a wide low dome for
   the broadleaf, one full cone for the fir); the old lumpy tree meshes are gone.
 - Grass a touch less vivid under the stronger sun.
+
+## One-model re-shade test: the town (2026-12-15)
+
+`diorama-town-reshade.ts`, off by default (story arg `townReshade`; stories
+`TownBefore`, `TownAfter`, `TownAfterWide`). Geometry, silhouette and
+animation are the shipped town's; only colour and finish change: black marble
+base to pale worn flagstone, grey towers to warm limestone, mirror-navy glass
+to a soft slate blue, lime parks to the slice's grass green, brass less
+polished. The game's own town overlay code is not edited; the step is appended
+to its materials from outside. AFC, dock and beacon are untouched until the
+owner has judged the town. Pictures: `town-before.jpg`, `town-after.jpg`,
+`town-after-wide.jpg`.
+
+Also: the tower in the style reference is the game's relay beacon (owner), so
+the shipped relay beacon model now stands in the slice at tile (9, 5). The
+earlier note that the slice lacks the reference's watch tower is superseded.
+The owner judged the mountain colour close enough; it is left as is.
