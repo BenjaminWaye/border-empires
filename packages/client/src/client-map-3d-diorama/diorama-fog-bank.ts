@@ -1,100 +1,132 @@
-// Unexplored land in the Diorama direction is hidden under a cloud bank
-// (docs/visual-upgrade/art-directions-2.md, direction 3). The bank is a field
-// of overlapping lit puffs that thins to wisps at its edge. It only ever lies
-// on unexplored ground, so it cannot cover an ownership line.
+// Unexplored land in the Diorama direction is hidden under a cloud deck seen
+// from above (docs/visual-upgrade/art-directions-2.md, direction 3): one
+// continuous billowing sheet, white on white with soft blue creases, that
+// sinks and thins to mist at its edge. It only ever lies on unexplored
+// ground, so it cannot cover an ownership line.
 
-import { Color, DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial } from "three";
+import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { fbm, smoothstep } from "./diorama-noise.js";
 import { dioramaUnexploredDepth } from "./diorama-slice-map.js";
 import type { DioramaBounds } from "./diorama-terrain.js";
 
-export type DioramaFogBank = { readonly mesh: InstancedMesh; readonly tick: (seconds: number) => void; readonly dispose: () => void };
+export type DioramaFogBank = { readonly mesh: Mesh; readonly tick: (seconds: number) => void; readonly dispose: () => void };
 
-type Puff = { readonly x: number; readonly y: number; readonly z: number; readonly radius: number; readonly squash: number; readonly phase: number };
+const STEP = 0.1;
+const MARGIN = -0.35;
 
-const hash = (x: number, z: number, salt: number): number => {
+const cellHash = (x: number, z: number, salt: number): number => {
   const h = Math.sin(x * 127.1 + z * 311.7 + salt * 74.7) * 43758.5453;
   return h - Math.floor(h);
 };
 
-const SPACING = 0.62;
-
-const layOutPuffs = (bounds: DioramaBounds): Puff[] => {
-  const puffs: Puff[] = [];
-  for (let gz = Math.floor(bounds.minZ / SPACING); gz < bounds.maxZ / SPACING; gz += 1) {
-    for (let gx = Math.floor(bounds.minX / SPACING); gx < bounds.maxX / SPACING; gx += 1) {
-      const x = (gx + hash(gx, gz, 1)) * SPACING;
-      const z = (gz + hash(gx, gz, 2)) * SPACING;
-      const depth = dioramaUnexploredDepth(x, z);
-      if (depth <= 0) continue;
-      // Thin wisps at the edge, a deep rolling bank further in.
-      const body = smoothstep(0, 1.6, depth);
-      if (hash(gx, gz, 3) > 0.35 + body * 0.65) continue;
-      const billow = fbm(x * 0.35, z * 0.35, 3, 91);
-      const radius = (0.4 + 0.85 * body + 0.6 * billow * body) * (0.7 + 0.6 * hash(gx, gz, 4));
-      puffs.push({ x, y: 0.45 + body * (0.7 + billow * 1.3) + hash(gx, gz, 5) * 0.25, z, radius, squash: 0.62 + 0.2 * hash(gx, gz, 6), phase: hash(gx, gz, 7) * Math.PI * 2 });
+/** A field of round domes packed against each other with pinched creases
+ *  between them, which is how heaped cloud tops look from above. */
+const domes = (x: number, z: number, seed: number): number => {
+  const cx = Math.floor(x);
+  const cz = Math.floor(z);
+  let nearest = 9;
+  for (let dz = -1; dz <= 1; dz += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const px = cx + dx + cellHash(cx + dx, cz + dz, seed);
+      const pz = cz + dz + cellHash(cx + dx, cz + dz, seed + 1);
+      nearest = Math.min(nearest, (x - px) * (x - px) + (z - pz) * (z - pz));
     }
   }
-  return puffs;
+  return Math.max(0, 1 - nearest * 1.7);
+};
+
+const billow = (x: number, z: number): number => {
+  // Bend the sample point so the domes are not laid on a grid.
+  const wx = x + (fbm(x * 0.6, z * 0.6, 2, 7) - 0.5) * 0.9;
+  const wz = z + (fbm(x * 0.6 + 9, z * 0.6 + 4, 2, 8) - 0.5) * 0.9;
+  return (domes(wx * 0.6, wz * 0.6, 21) + domes(wx * 1.35, wz * 1.35, 31) * 0.45 + domes(wx * 3.1, wz * 3.1, 41) * 0.16) / 1.61;
 };
 
 export const createDioramaFogBank = (bounds: DioramaBounds): DioramaFogBank => {
-  const puffs = layOutPuffs(bounds);
-  const geometry = new IcosahedronGeometry(1, 2);
-  // Flat icosphere normals would facet the puffs; a sphere's normal is its position.
-  geometry.setAttribute("normal", geometry.getAttribute("position").clone());
-  const material = new MeshStandardMaterial({ color: new Color("#f4f7fb"), roughness: 1, metalness: 0, emissive: new Color("#8fa6c4"), emissiveIntensity: 0.22, fog: false });
-  // Dithered transparency needs no sorting, so hundreds of overlapping puffs
-  // can each fade out at their rim and melt into one soft bank.
-  material.alphaHash = true;
+  const columns = Math.ceil((bounds.maxX - bounds.minX) / STEP) + 1;
+  const rows = Math.ceil((bounds.maxZ - bounds.minZ) / STEP) + 1;
+  const slot = new Int32Array(columns * rows).fill(-1);
+  const positions: number[] = [];
+  const shades: number[] = [];
+  // Rows run far to near, so the sheet blends back to front from the camera.
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const x = bounds.minX + column * STEP;
+      const z = bounds.minZ + row * STEP;
+      // The mist reaches a little past the unexplored line before it is gone.
+      const depth = dioramaUnexploredDepth(x, z) + 0.5;
+      if (depth < MARGIN) continue;
+      const body = smoothstep(0, 2.4, depth);
+      const lump = billow(x, z);
+      const swell = fbm(x * 0.22, z * 0.22, 3, 91);
+      const height = 0.08 + body * (0.5 + swell * 0.8) + lump * (0.12 + 1.0 * body);
+      slot[row * columns + column] = positions.length / 3;
+      positions.push(x, height, z);
+      shades.push(lump, smoothstep(MARGIN, 2.6, depth));
+    }
+  }
+  const indices: number[] = [];
+  for (let row = 0; row < rows - 1; row += 1) {
+    for (let column = 0; column < columns - 1; column += 1) {
+      const a = slot[row * columns + column] ?? -1;
+      const b = slot[row * columns + column + 1] ?? -1;
+      const c = slot[(row + 1) * columns + column] ?? -1;
+      const d = slot[(row + 1) * columns + column + 1] ?? -1;
+      if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute("aShade", new BufferAttribute(new Float32Array(shades), 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  const time = { value: 0 };
+  const material = new MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false });
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uCloudTime = time;
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying float vPuffHeight;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPuffHeight = (modelMatrix * instanceMatrix * vec4(position, 1.0)).y;");
+      .replace("#include <common>", "#include <common>\nattribute vec2 aShade;\nvarying vec2 vShade;\nvarying vec3 vCloudPos;\nvarying vec3 vCloudNormal;\nuniform float uCloudTime;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+// The deck breathes slowly.
+transformed.y += sin(uCloudTime * 0.3 + position.x * 1.1 + position.z * 0.8) * 0.035 * aShade.y;
+vShade = aShade;
+vCloudPos = transformed;
+vCloudNormal = normal;`
+      );
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vPuffHeight;")
+      .replace("#include <common>", `#include <common>\nvarying vec2 vShade;\nvarying vec3 vCloudPos;\nvarying vec3 vCloudNormal;\nuniform float uCloudTime;\n${DIORAMA_GLSL_NOISE}`)
       .replace(
-        "#include <alphahash_fragment>",
-        `{
-  float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
-  diffuseColor.a *= smoothstep(0.02, 0.8, facing);
-  // Undersides sit in the bank's own shade.
-  diffuseColor.rgb *= mix(vec3(0.7, 0.76, 0.86), vec3(1.0), smoothstep(0.35, 1.7, vPuffHeight));
-}
-#include <alphahash_fragment>`
-      )
-      // Clouds scatter light, so the side away from the sun is never dark.
-      .replace(
-        "#include <normal_fragment_maps>",
-        "#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.3));"
+        "#include <color_fragment>",
+        `#include <color_fragment>
+{
+  vec2 p = vCloudPos.xz + vec2(uCloudTime * 0.012, 0.0);
+  vec3 n = normalize(vCloudNormal);
+  // Fine cauliflower detail the mesh is too coarse to carry.
+  float fine = dioFbm(p * 5.0);
+  float crease = smoothstep(0.3, 0.82, vShade.x + (fine - 0.5) * 0.25);
+  // Soft light from the sun side; clouds scatter, so shade is pale blue, never dark.
+  float lit = clamp(0.55 + dot(n.xz, normalize(vec2(-0.93, 0.37))) * 0.75, 0.0, 1.0);
+  float shade = clamp(crease * 0.65 + lit * 0.35, 0.0, 1.0);
+  diffuseColor.rgb = mix(vec3(0.68, 0.75, 0.87), vec3(1.0), smoothstep(0.05, 0.9, shade));
+  // The edge frays into drifting mist.
+  float wisp = dioFbm(p * 1.3 + 17.0) * 0.7 + dioFbm(p * 4.1) * 0.3;
+  diffuseColor.a = smoothstep(0.0, 0.7, vShade.y - (1.0 - vShade.y) * wisp * 1.1) * 0.98;
+}`
       );
   };
-  const mesh = new InstancedMesh(geometry, material, Math.max(1, puffs.length));
-  mesh.count = puffs.length;
-  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-  mesh.castShadow = true;
-  mesh.receiveShadow = false;
+  const mesh = new Mesh(geometry, material);
+  mesh.renderOrder = 6;
   mesh.frustumCulled = false;
-  const matrix = new Matrix4();
-  const position = new Vector3();
-  const scale = new Vector3();
-  const rotation = new Quaternion();
-  const place = (seconds: number): void => {
-    puffs.forEach((puff, index) => {
-      // The bank breathes: each puff rises, sinks and swells a little.
-      const breath = Math.sin(seconds * 0.35 + puff.phase);
-      position.set(puff.x + Math.sin(seconds * 0.11 + puff.phase) * 0.06, puff.y + breath * 0.05, puff.z);
-      const r = puff.radius * (1 + breath * 0.04);
-      scale.set(r, r * puff.squash, r);
-      matrix.compose(position, rotation, scale);
-      mesh.setMatrixAt(index, matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  };
-  place(0);
   return {
     mesh,
-    tick: place,
+    tick: (seconds) => {
+      time.value = seconds;
+    },
     dispose: () => {
       geometry.dispose();
       material.dispose();

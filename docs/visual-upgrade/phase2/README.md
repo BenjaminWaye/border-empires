@@ -187,3 +187,11 @@ Not done, on purpose or for lack of approval:
 - The reference shows a watch tower; the slice uses the game's own town,
   AFC and dock models instead.
 - Cloud rims are dithered, which shows as fine grain up close.
+
+### Cloud rework (2026-12-15, owner: "The clouds are not close")
+
+The ball puffs are gone. The bank is now one continuous sheet
+(`diorama-fog-bank.ts`): a height field of packed round domes with pinched
+blue-grey creases, lit softly from the sun side, sinking and fraying into
+transparent mist at its edge. It also wraps round behind the mountain as in
+the reference. It no longer casts a shadow and is one draw call.
