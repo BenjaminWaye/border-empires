@@ -31,9 +31,24 @@ describe("scout drone dock on a phone", () => {
     expect(reserved - dockLeft - orbWidth - orbInset).toBeGreaterThanOrEqual(8);
   });
 
-  it("hides the search lens only on a phone, where the dock, pill or report takes its corner", () => {
-    expect(dockCss).toContain("body.hud-v2-compact.scout-focus .hud-v2-lens-btn");
+  it("hides the search lens only on a phone, where the dock or report takes its corner", () => {
+    expect(dockCss).toContain("body.hud-v2-compact.scout-focus:not(.scout-flying) .hud-v2-lens-btn");
     expect(dockCss).not.toMatch(/(^|\n)body\.scout-(planning|focus) \.hud-v2-lens-btn/);
+  });
+
+  // Owner screenshot 2026-12-15: a 7-minute flight hid the search lens, its pill sitting in the lens's corner.
+  it("keeps the search lens in flight, the pill beside it and clear of the manpower gauge", () => {
+    expect(dockCss).not.toContain("scout-flying .hud-v2-lens-btn");
+    const lensRule = ruleBody(compactCss, "body.hud-v2-compact #mini-map-wrap");
+    const lensLeft = px(lensRule, /left:\s*calc\(var\(--v2c-safe-left\)\s*\+\s*(\d+)px\)/);
+    const lensWidth = px(compactCss, /--v2c-touch:\s*(\d+)px/);
+    const flying = ruleBody(hudCss, "body.hud-v2-compact #scout-drone-pill:not(.is-offer)");
+    const pillLeft = px(flying, /left:\s*calc\(var\(--v2c-safe-left\)\s*\+\s*(\d+)px\)/);
+    const reserved = px(flying, /max-width:\s*calc\(100vw - var\(--v2c-safe-left\) - var\(--v2c-safe-right\) - (\d+)px\)/);
+    const orbWidth = px(ruleBody(compactCss, "body.hud-v2-compact .hud-v2-orb"), /width:\s*(\d+)px/);
+    const orbInset = px(ruleBody(compactCss, "body.hud-v2-compact .hud-v2-orb-slot"), /right:\s*calc\(var\(--v2c-safe-right\)\s*\+\s*(\d+)px\)/);
+    expect(pillLeft - (lensLeft + lensWidth)).toBeGreaterThanOrEqual(8);
+    expect(reserved - pillLeft - orbWidth - orbInset).toBeGreaterThanOrEqual(8);
   });
 
   // Review 2026-11-21: a bad edit pasted the brass offer rules (with their infinite animation) into the
