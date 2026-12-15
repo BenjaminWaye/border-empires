@@ -19,7 +19,7 @@ const PALETTE = {
   grassDark: "#5d8747",
   forestFloor: "#3f6a33",
   earth: "#c9b381",
-  sand: "#e2cb8c",
+  sand: "#ecd9a2",
   sandWet: "#c4ab74",
   rock: "#c0ae95",
   rockDark: "#5b544c",
@@ -216,7 +216,10 @@ float dioRockRelief(vec2 q) {
   float tuft = dioNoise(p * 22.0);
   col *= 0.84 + 0.2 * fine + 0.1 * tuft + 0.08 * dioNoise(p * 61.0);
   float sandW = max(smoothstep(0.3, 0.65, vDioSurface.x), 1.0 - smoothstep(0.03, 0.12, h));
-  vec3 sandCol = mix(uSandWet, uSand, smoothstep(-0.02, 0.07, h)) * (0.94 + 0.12 * fine);
+  // Dry pale sand above, a darker wet band where the surf reaches, and
+  // wind ripples along the beach.
+  float beachRipple = sin((p.y * 0.9 + p.x * 0.25 + dioFbm(p * 1.2) * 1.6) * 16.0) * 0.5 + 0.5;
+  vec3 sandCol = mix(uSandWet, uSand, smoothstep(-0.02, 0.07, h)) * (0.9 + 0.12 * fine + 0.07 * beachRipple * smoothstep(0.02, 0.1, h) + 0.06 * dioNoise(p * 48.0));
   col = mix(col, sandCol, sandW);
   float m = vDioSurface.y;
   vec2 muv = dioMassifUv(p);

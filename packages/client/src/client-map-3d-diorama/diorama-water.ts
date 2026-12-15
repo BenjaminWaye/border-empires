@@ -51,7 +51,7 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
       uOrigin: { value: [bounds.minX, bounds.minZ] },
       uSize: { value: [sizeX, sizeZ] },
       uTime: { value: 0 },
-      uShallow: { value: new Color("#6fc9c2") },
+      uShallow: { value: new Color("#7fe0d2") },
       uDeep: { value: new Color("#1f5f9a") },
       uFoam: { value: new Color("#f4fbf8") }
     },
@@ -84,9 +84,13 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         col += caustic * 0.16;
         col *= dioCloudShade(vWorld);
         float lap = 0.035 + 0.02 * sin(uTime * 0.9 + dioNoise(vWorld * 1.3) * 6.28);
-        float foam = (1.0 - smoothstep(lap * 0.4, lap + 0.03, depth)) * (0.65 + 0.35 * dioNoise(vWorld * 9.0 + uTime * 0.2));
+        float foam = (1.0 - smoothstep(lap * 0.4, lap + 0.045, depth)) * (0.75 + 0.25 * dioNoise(vWorld * 9.0 + uTime * 0.2));
+        // A second, broken line of surf rolls in behind the first.
+        float roll = 0.16 + 0.05 * sin(uTime * 0.6 + dioNoise(vWorld * 0.9 + 4.0) * 6.28);
+        float surf = (1.0 - smoothstep(0.0, 0.03, abs(depth - roll))) * smoothstep(0.45, 0.7, dioNoise(vWorld * vec2(2.2, 5.0) + uTime * 0.15));
+        foam = max(foam, surf * 0.75);
         col = mix(col, uFoam, clamp(foam, 0.0, 1.0));
-        float alpha = mix(0.38, 0.97, deepness);
+        float alpha = mix(0.5, 0.97, deepness);
         alpha = max(alpha, foam * 0.9) * smoothstep(-0.012, 0.004, depth);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>

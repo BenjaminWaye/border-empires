@@ -38,9 +38,9 @@ const domes = (x: number, z: number, seed: number): number => {
 
 const billow = (x: number, z: number): number => {
   // Bend the sample point so the domes are not laid on a grid.
-  const wx = x + (fbm(x * 0.6, z * 0.6, 2, 7) - 0.5) * 0.9;
-  const wz = z + (fbm(x * 0.6 + 9, z * 0.6 + 4, 2, 8) - 0.5) * 0.9;
-  return (domes(wx * 0.6, wz * 0.6, 21) + domes(wx * 1.35, wz * 1.35, 31) * 0.45 + domes(wx * 3.1, wz * 3.1, 41) * 0.16) / 1.61;
+  const wx = x + (fbm(x * 0.45, z * 0.45, 3, 7) - 0.5) * 1.8;
+  const wz = z + (fbm(x * 0.45 + 9, z * 0.45 + 4, 3, 8) - 0.5) * 1.8;
+  return (domes(wx * 0.5, wz * 0.5, 21) + domes(wx * 1.15, wz * 1.15, 31) * 0.5 + domes(wx * 2.7, wz * 2.7, 41) * 0.2) / 1.7;
 };
 
 export const createDioramaFogBank = (bounds: DioramaBounds): DioramaFogBank => {
@@ -60,7 +60,9 @@ export const createDioramaFogBank = (bounds: DioramaBounds): DioramaFogBank => {
       const body = smoothstep(0, 2.4, depth);
       const lump = billow(x, z);
       const swell = fbm(x * 0.22, z * 0.22, 3, 91);
-      const height = 0.08 + body * (0.5 + swell * 0.8) + lump * (0.12 + 1.0 * body);
+      // Here and there the deck heaps up into taller towers.
+      const tower = smoothstep(0.5, 0.75, swell);
+      const height = 0.08 + body * (0.45 + swell * 0.7 + tower * 0.45) + lump * (0.12 + (0.9 + tower * 0.3) * body);
       slot[row * columns + column] = positions.length / 3;
       positions.push(x, height, z);
       shades.push(lump, smoothstep(MARGIN, 2.6, depth));
@@ -108,11 +110,13 @@ vCloudNormal = normal;`
   vec3 n = normalize(vCloudNormal);
   // Fine cauliflower detail the mesh is too coarse to carry.
   float fine = dioFbm(p * 5.0);
-  float crease = smoothstep(0.3, 0.82, vShade.x + (fine - 0.5) * 0.25);
+  float crease = smoothstep(0.3, 0.85, vShade.x + (fine - 0.5) * 0.28);
   // Soft light from the sun side; clouds scatter, so shade is pale blue, never dark.
   float lit = clamp(0.55 + dot(n.xz, normalize(vec2(-0.93, 0.37))) * 0.75, 0.0, 1.0);
   float shade = clamp(crease * 0.65 + lit * 0.35, 0.0, 1.0);
-  diffuseColor.rgb = mix(vec3(0.68, 0.75, 0.87), vec3(1.0), smoothstep(0.05, 0.9, shade));
+  vec3 tone = mix(vec3(0.62, 0.71, 0.86), vec3(0.97, 0.98, 1.0), smoothstep(0.08, 0.85, shade));
+  // Sunlit crowns go faintly warm against the blue shade.
+  diffuseColor.rgb = mix(tone, vec3(1.0, 0.985, 0.95), smoothstep(0.75, 1.0, shade));
   // The edge frays into drifting mist.
   float wisp = dioFbm(p * 1.3 + 17.0) * 0.7 + dioFbm(p * 4.1) * 0.3;
   diffuseColor.a = smoothstep(0.0, 0.7, vShade.y - (1.0 - vShade.y) * wisp * 1.1) * 0.98;
