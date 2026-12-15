@@ -48,7 +48,7 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, o
   const fogBank = createDioramaFogBank(SURROUND_BOUNDS_NEAR);
   scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh, fogBank.mesh);
   const scatter = createDioramaScatter(scene, DIORAMA_BOUNDS, clouds);
-  const buildings = createDioramaBuildings(scene, environmentTexture, options.townReshade === true);
+  const buildings = createDioramaBuildings(scene, environmentTexture, options.townReshade === true ? clouds : undefined);
   return {
     tick: (seconds) => {
       clouds.uCloudTime.value = seconds;

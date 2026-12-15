@@ -294,15 +294,26 @@ beside the foam.
 
 `diorama-town-reshade.ts`, off by default (story arg `townReshade`; stories
 `TownBefore`, `TownAfter`, `TownAfterWide`). Geometry, silhouette and
-animation are the shipped town's; only colour and finish change: black marble
-base to pale worn flagstone, grey towers to warm limestone, mirror-navy glass
-to a soft slate blue, lime parks to the slice's grass green, brass less
-polished. The game's own town overlay code is not edited; the step is appended
-to its materials from outside. AFC, dock and beacon are untouched until the
-owner has judged the town. Pictures: `town-before.jpg`, `town-after.jpg`,
-`town-after-wide.jpg`.
+animation are the shipped town's, and the game's own town overlay code is not
+edited; one colour step is appended to its materials from outside.
+
+A first, pale version (limestone towers on flagstone) was rejected by the
+owner: "someone dropped a 3d model in a semi realistic world". The style
+reference in fact keeps the town dark, navy with gold trim, standing straight
+on worn earth. Second version: dark slate-blue stone with scanned rock grain,
+deep navy glass, aged brass; the black marble plate re-coloured as the packed
+earth round the town so it stops reading as a tray; dust at the feet of the
+walls; the land's cloud shadows on the town; a soft shade on the ground at
+its feet (terrain, on for every view). AFC, dock and beacon are untouched
+until the owner has judged the town.
+
+Owner, same day: "maybe it is that the trees are too realistic". The tree
+sprites are now drawn stylised: colour from a blurred read of the scan (big
+lit and shaded clumps, no single leaves) with a rounded outline, so they sit
+with the clean low-poly models. This is on in every view.
 
 Also: the tower in the style reference is the game's relay beacon (owner), so
-the shipped relay beacon model now stands in the slice at tile (9, 5). The
-earlier note that the slice lacks the reference's watch tower is superseded.
-The owner judged the mountain colour close enough; it is left as is.
+the shipped relay beacon model now stands in the slice at tile (9, 5), on its
+own small worn patch. The earlier note that the slice lacks the reference's
+watch tower is superseded. The owner judged the mountain colour close enough;
+it is left as is.

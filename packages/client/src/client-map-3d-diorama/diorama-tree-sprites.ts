@@ -73,8 +73,19 @@ export const createDioramaTreeSprites = (kind: DioramaTreeKind, trees: ReadonlyA
       ${DIORAMA_GLSL_NOISE}
       ${DIORAMA_GLSL_CLOUDS}
       void main() {
-        vec4 texel = texture2D(uAtlas, vUv);
-        if (texel.a < 0.4) discard;
+        // Stylised, not photographic (owner, 2026-12-15): the game's models
+        // are clean low-poly, so leaf-by-leaf scans beside them look pasted
+        // together. Colour comes from a blurred read of the scan, which keeps
+        // the crown's big lit and shaded clumps and drops the leaves; the
+        // outline is read a little blurred too, so it rounds off.
+        vec4 soft = texture2D(uAtlas, vUv, 2.5);
+        // Clumps lit against the crown's own average, so the form still reads.
+        vec4 whole = texture2D(uAtlas, vUv, 5.5);
+        float form = dot(soft.rgb / max(soft.a, 0.4), vec3(0.3, 0.6, 0.1)) / max(dot(whole.rgb / max(whole.a, 0.4), vec3(0.3, 0.6, 0.1)), 0.004);
+        soft.rgb *= pow(clamp(form, 0.4, 2.2), 0.7);
+        vec4 edge = texture2D(uAtlas, vUv, 1.7);
+        if (edge.a < 0.42) discard;
+        vec4 texel = vec4(mix(soft.rgb / max(soft.a, 0.4), texture2D(uAtlas, vUv, 1.0).rgb, 0.18), 1.0);
         // Lusher and lighter than the raw scan; crowns brighten toward the
         // top and sink into shade at the skirt, so each tree stands apart.
         // Each tree leans a little toward yellow-green or deep green.

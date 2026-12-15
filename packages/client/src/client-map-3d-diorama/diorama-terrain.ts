@@ -224,9 +224,12 @@ float dioRockRelief(vec2 q) {
   // whose edges break up into the turf.
   col = mix(col, uGrassLight * vec3(1.1, 1.05, 0.8), smoothstep(0.55, 0.8, dioFbm(p * vec2(1.6, 0.9) + 57.0)) * 0.35);
   float bare = smoothstep(0.56, 0.7, dioFbm(p * 0.4 + 31.0) + (dioFbm(p * 3.1 + 8.0) - 0.5) * 0.16);
-  // A town stands on ground its people have worn bare.
+  // A town stands on ground its people have worn bare, and shades the
+  // ground at its own feet.
+  float contact = 0.0;
   for (int i = 0; i < 4; i += 1) {
     vec3 worn = uWorn[i];
+    if (worn.z > 0.0) contact = max(contact, 1.0 - smoothstep(worn.z * 0.2, worn.z * 0.5, length(p - worn.xy)));
     if (worn.z > 0.0) bare = max(bare, 1.0 - smoothstep(worn.z * 0.5, worn.z, length(p - worn.xy) + (dioFbm(p * 3.1 + 8.0) - 0.5) * 0.7));
   }
   col = mix(col, uEarth * (0.92 + 0.16 * dioNoise(p * 14.0)), bare * 0.78);
@@ -279,7 +282,7 @@ float dioRockRelief(vec2 q) {
   float hollow = (shape.b - 0.5) * 2.0;
   col *= mix(1.0, 1.0 - 0.4 * clamp(hollow * 1.3, 0.0, 1.0), onMassif);
   col *= 1.0 - 0.6 * vDioSurface.w * smoothstep(0.05, 0.3, m) * (1.0 - onMassif);
-  diffuseColor.rgb = col * dioCloudShade(p);
+  diffuseColor.rgb = col * (1.0 - 0.3 * contact) * dioCloudShade(p);
 }`
       );
   };
@@ -305,9 +308,9 @@ export type DioramaTerrainOptions = {
 /** Where towns have worn the grass down to earth: x, z and radius, padded to four. */
 const wornPatches = (): Vector3[] => {
   const patches = dioramaBuildings()
-    .filter((building) => building.kind === "TOWN")
+    .filter((building) => building.kind === "TOWN" || building.kind === "BEACON")
     .slice(0, 4)
-    .map((building) => new Vector3(building.x + 0.5, building.z + 0.5, 1.35));
+    .map((building) => new Vector3(building.x + 0.5, building.z + 0.5, building.kind === "TOWN" ? 1.35 : 0.7));
   while (patches.length < 4) patches.push(new Vector3(0, 0, 0));
   return patches;
 };
