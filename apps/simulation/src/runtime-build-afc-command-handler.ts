@@ -41,7 +41,7 @@ export const handleBuildAfcCommand = (context: RuntimeStructureCommandContext, c
 export function landBuiltAfc(context: RuntimeStructureCommandContext, actor: DomainPlayer, tile: DomainTileState, commandId: string, replacement = false): void {
   const tileKey = simulationTileKey(tile.x, tile.y);
   const footprint = prepareAfcLandingFootprint(context, tile.x, tile.y, commandId);
-  const { frontierDecayAt: _decayAt, frontierDecayKind: _decayKind, ...siteTile } = tile;
+  const { frontierDecayAt: _decayAt, frontierDecayKind: _decayKind, captureHoldUntil: _hold, ...siteTile } = tile;
   const afcTile: DomainTileState = { ...siteTile, ownershipState: "SETTLED", afc: { ownerId: actor.id, status: "active", activatedAt: context.now() } };
   context.replaceTileState(tileKey, afcTile, commandId);
   if (replacement) {
