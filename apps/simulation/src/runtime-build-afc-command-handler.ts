@@ -1,10 +1,8 @@
-import { orderAfcReplacement, isClearAfcFootprint } from "./afc-owned-site/afc-recovery.js";
+import { orderAfcReplacement, validReplacementSite } from "./afc-owned-site/afc-recovery.js";
 import { afcBuildCost } from "@border-empires/shared";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { prepareAfcLandingFootprint } from "./afc-landing-footprint/afc-landing-footprint.js";
-import { footprintHeldByRival } from "./landmark-super-tile/landmark-super-tile.js";
-import { isEmptyAfcSite } from "./afc-owned-site/afc-owned-site.js";
 import { backfillMissingHouseModules, rebalanceOverfullAfcs } from "./afc-module-commissioning.js";
 import { afcModuleDeliveryContextFor } from "./runtime-redeploy-afc-module-command-handler.js";
 import { parseBuildAfcPayload } from "./runtime-command-parsers.js";
@@ -28,9 +26,10 @@ export const handleBuildAfcCommand = (context: RuntimeStructureCommandContext, c
   if (context.summaryForPlayer && context.summaryForPlayer(actor.id).ownedAfcTileKeys.size === 0) {
     return rejectCommand(context, command, "AFC_REQUIRED", "Garrison your captured AFC before commissioning additional complexes");
   }
-  const ownershipOk = tile?.ownerId === actor.id && tile.ownershipState === "SETTLED";
-  if (!tile || tile.terrain !== "LAND" || !ownershipOk || !isEmptyAfcSite(tile) || !isClearAfcFootprint(context.tiles, tile.x, tile.y) || footprintHeldByRival(context.tiles, tile.x, tile.y, actor.id) || context.locksByTile.has(tileKey)) {
-    return rejectCommand(context, command, "BUILD_INVALID", "AFCs need an unlocked garrisoned land tile with a clear 3×3 footprint");
+  // Same site rule as a replacement (owner request 2026-12-15): FRONTIER is fine outside a capture
+  // hold, and landBuiltAfc settles the tile as the AFC lands.
+  if (!tile || !validReplacementSite(context, actor.id, payload.x, payload.y)) {
+    return rejectCommand(context, command, "BUILD_INVALID", "AFCs need an unlocked owned land tile, outside a capture hold, with a clear 3×3 footprint");
   }
   const cost = afcBuildCost(ownedAfcCount);
   if (actor.points < cost) return rejectCommand(context, command, "INSUFFICIENT_GOLD", `AFC needs ${cost} coin`);

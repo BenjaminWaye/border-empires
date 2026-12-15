@@ -104,8 +104,16 @@ describe("Build AFC on empty land", () => {
     expect(buildAfcActionForTile(richState([arriving, empty]), empty, availability)).toBeUndefined();
   });
 
-  it("is hidden on a tile that can't take an AFC", () => {
+  // Owner request 2026-12-15: Build AFC no longer waits for the landing tile to be garrisoned.
+  it("is offered on FRONTIER land you own", () => {
     const frontier = { ...plain(10), ownershipState: "FRONTIER" } as Tile;
-    expect(buildAfcActionForTile(richState([withModules(6), frontier]), frontier, availability)).toBeUndefined();
+    expect(buildAfcActionForTile(richState([withModules(6), frontier]), frontier, availability)).toMatchObject({ id: "build_afc", label: "Build AFC", disabled: false });
+  });
+
+  it("is hidden on a tile that can't take an AFC", () => {
+    const held = { ...plain(10), ownershipState: "FRONTIER", captureHoldUntil: Date.now() + 60_000 } as Tile;
+    expect(buildAfcActionForTile(richState([withModules(6), held]), held, availability)).toBeUndefined();
+    const water = { ...plain(10), terrain: "SEA" } as Tile;
+    expect(buildAfcActionForTile(richState([withModules(6), water]), water, availability)).toBeUndefined();
   });
 });
