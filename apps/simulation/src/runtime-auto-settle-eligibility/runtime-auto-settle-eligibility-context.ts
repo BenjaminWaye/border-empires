@@ -137,7 +137,7 @@ export const buildAutoSettleEligibilityRuntime = (deps: AutoSettleEligibilityRun
       isRevealedToPlayer: (tile) =>
         deps.isVisible(playerId, simulationTileKey(tile.x, tile.y)) && isAutoSettlementResourceTechRevealed(tile, player),
       isAutoSettleAllowed: (tile) => player !== undefined && isAllowedFor(player, tile),
-      garrisonsRelicsInReach: player !== undefined && isAiControlledActor(player.id, player.isAi)
+      garrisonsRelics: player !== undefined && isAiControlledActor(player.id, player.isAi)
     };
   };
 
@@ -251,8 +251,8 @@ export const buildAutoSettleEligibilityRuntime = (deps: AutoSettleEligibilityRun
         if (target.frontierDecayKind === "ENCIRCLEMENT" || target.terrain !== "LAND") continue;
         if (isBlocked(targetKey)) continue;
         if (!isAllowedFor(actor, target)) continue;
-        // Same OUT_OF_REACH gate (and town/dock exemption) as handleSettleCommand -- this path bypasses that handler.
-        if (!(target.town || target.dockId) && !deps.isPlayerTileInReach(ownerId, target.x, target.y)) continue;
+        // Same OUT_OF_REACH gate (and town/dock/relic exemption) as handleSettleCommand -- this path bypasses that handler.
+        if (!(target.town || target.dockId || target.naturalWonder) && !deps.isPlayerTileInReach(ownerId, target.x, target.y)) continue;
         const commandId = deps.nextTerritoryAutomationCommandId("auto-settle", ownerId, targetKey, nowMs);
         deps.startSettlementProcess({ commandId, playerId: ownerId, targetKey, target, startedAt: nowMs });
         settledCount++;

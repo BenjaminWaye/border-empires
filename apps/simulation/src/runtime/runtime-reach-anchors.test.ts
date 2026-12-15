@@ -190,3 +190,43 @@ describe("isRelayBeaconBuildCompletion", () => {
     expect(isRelayBeaconBuildCompletion(bare, beaconTile("under_construction"))).toBe(false);
   });
 });
+
+// Owner rule 2026-12-15: a garrisoned relic makes reach at dock radius, so it
+// can be garrisoned (and then holds ground) outside its owner's reach.
+describe("relic reach anchors", () => {
+  const relicTile = (overrides: Partial<DomainTileState> = {}): DomainTileState => ({
+    x: 40,
+    y: 40,
+    terrain: "LAND",
+    ownerId: "player-1",
+    ownershipState: "SETTLED",
+    naturalWonder: { type: "WARPRESS", relicVersion: 1, remainingUses: 5 },
+    ...overrides
+  });
+  const gather = (tile: DomainTileState): ReturnType<typeof gatherReachAnchors> => {
+    const summary = createEmptyPlayerRuntimeSummary();
+    summary.relicTileKeys = new Set(["40,40"]);
+    return gatherReachAnchors({
+      playerSummaries: new Map([["player-1", summary]]),
+      tiles: new Map([["40,40", tile]]),
+      activeRelayBeaconsByOwner: new Map(),
+      docks: [],
+      tileSettledAtByKey: new Map(),
+      now: 1000
+    });
+  };
+
+  it("gatherReachAnchors projects a DOCK-kind anchor from a garrisoned relic", () => {
+    expect(gather(relicTile())).toEqual([{ x: 40, y: 40, ownerId: "player-1", activatedAt: 1000, kind: "DOCK" }]);
+  });
+
+  it("projects nothing from a relic still on FRONTIER", () => {
+    expect(gather(relicTile({ ownershipState: "FRONTIER" }))).toEqual([]);
+  });
+
+  it("fires on garrison and on loss", () => {
+    const frontier = relicTile({ ownershipState: "FRONTIER" });
+    expect(newlyActivatedReachAnchors(frontier, relicTile(), 2000)).toEqual([{ x: 40, y: 40, ownerId: "player-1", activatedAt: 2000, kind: "DOCK" }]);
+    expect(newlyDeactivatedReachAnchors(relicTile(), frontier, 3000)).toEqual([{ x: 40, y: 40, ownerId: "player-1", activatedAt: 3000, kind: "DOCK" }]);
+  });
+});

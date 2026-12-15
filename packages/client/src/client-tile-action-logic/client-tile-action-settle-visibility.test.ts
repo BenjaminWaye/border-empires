@@ -100,6 +100,30 @@ describe("Garrison visibility on your own frontier", () => {
     expect(settle?.disabledReason).toMatch(/^Outside your reach/);
   });
 
+  // Owner rule 2026-12-15: a relic makes its own reach, so it garrisons outside reach. The sim garrisons
+  // the whole site from its centre, so a tap on any of the relic's footprint tiles must offer it too.
+  it.each([["the relic centre", 50, 50], ["a relic footprint tile", 51, 49]])(
+    "offers Garrison on %s outside your reach",
+    (_label, x, y) => {
+      const state = createInitialState();
+      state.me = "me";
+      state.gold = 10_000;
+      state.manpower = 10_000;
+      state.tiles.set(keyFor(0, 0), settledTownTile);
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const tile = { x: 50 + dx, y: 50 + dy, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER" } as Tile;
+          if (dx === 0 && dy === 0) tile.naturalWonder = { type: "WARPRESS", relicVersion: 1, remainingUses: 5 };
+          state.tiles.set(keyFor(tile.x, tile.y), tile);
+        }
+      }
+      const tapped = state.tiles.get(keyFor(x, y))!;
+      const settle = findAction(menuActionsForSingleTile(state, tapped, baseDeps as never), "settle_land");
+      expect(settle).toBeDefined();
+      expect(settle?.disabledReason ?? "").not.toMatch(/Outside your reach/);
+    }
+  );
+
   // Regression (first-15 round 2, Priya): Garrison was offered on her frontier tile while Insurgents were
   // capturing it, then failed with "Action failed: tile is under attack".
   it("disables Garrison with the reason on a tile an enemy is attacking", () => {

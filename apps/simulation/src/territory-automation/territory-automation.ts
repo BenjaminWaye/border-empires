@@ -131,19 +131,20 @@ export const isAutoSettlementEligibleTarget = (
   // plain support tiles here -- those have no such bypass and no
   // consolation prize for being claimed too far out.
   isInReach: (tile: DomainTileState) => boolean = () => true,
-  // AI Houses only: a live captured relic in reach garrisons like a town. The
+  // AI Houses only: a live captured relic garrisons like a town, in reach or not. The
   // AI has no Garrison decision of its own, so without this its relics stayed
   // FRONTIER for good and never operated or gave off a wake. Humans garrison
   // relics by hand (61e8e836a: "wonders are rare and strategic"), with the
   // relic card's Garrison now; a relic still auto-garrisons as an ordinary
   // support-ring tile below, for anyone.
-  garrisonsRelicsInReach = false
+  garrisonsRelics = false
 ): tile is DomainTileState => {
   if (!isAutoSettlementTarget(tile, playerId)) return false;
   if (tile.town || tile.dockId) return true;
-  if (!isInReach(tile)) return false;
+  // A relic makes its own reach (owner rule 2026-12-15), so like a dock it needs none to garrison.
   // A depleted relic is not taken for its own sake (it can no longer operate), but falls through like any tile.
-  if (garrisonsRelicsInReach && tile.naturalWonder && relicRemainingUses(tile.naturalWonder) !== 0) return true;
+  if (garrisonsRelics && tile.naturalWonder && relicRemainingUses(tile.naturalWonder) !== 0) return true;
+  if (!isInReach(tile)) return false;
   if (tile.resource) return isRevealedToPlayer(tile);
   return hasTownSupport(tile);
 };
@@ -182,10 +183,10 @@ export const orderedAutoSettlementTileKeys = (
   for (const tileKey of territoryTileKeys) {
     if (deps.isBlocked(tileKey)) continue;
     const tile = deps.getTile(tileKey);
-    // Town/dock tiles are exempt from the reach gate (see
+    // Town/dock/relic tiles are exempt from the reach gate (see
     // isAutoSettlementEligibleTarget) -- don't let this cheap early-out skip
     // them before eligibility even gets a look.
-    if (tile && !tile.town && !tile.dockId && deps.isInReach && !deps.isInReach(tile)) continue;
+    if (tile && !tile.town && !tile.dockId && !tile.naturalWonder && deps.isInReach && !deps.isInReach(tile)) continue;
     let eligible = deps.eligibilityCache?.get(tileKey);
     if (eligible === undefined) {
       eligible = isAutoSettlementEligibleTarget(tile, playerId, deps.hasTownSupport, deps.isRevealedToPlayer, deps.isInReach);

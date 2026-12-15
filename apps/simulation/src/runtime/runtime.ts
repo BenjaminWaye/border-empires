@@ -2581,7 +2581,7 @@ export class SimulationRuntime {
     if (target.terrain !== "LAND") { this.rejectCommand(command, "SETTLE_INVALID", "tile is not valid land"); return; }
     // Fixed-border reach (packages/shared/src/reach/reach.ts), same gate as
     // EXPAND's OUT_OF_REACH check. Only tiles that make their own reach (towns,
-    // docks, AFCs, Relay Beacons) are exempt (settleIgnoresReach, owner rule 2026-12-12).
+    // docks, AFCs, relics, Relay Beacons) are exempt (settleIgnoresReach, owner rules 2026-12-12/15).
     if (garrisonBlockedByReach(target, this.isPlayerTileInReach(command.playerId, (clicked ?? target).x, (clicked ?? target).y))) {
       rejectOutOfReachSettle(this.devQueueCommandContext(), command, targetKey); return; // also drops the build queued behind it (runtime-claim-continuation-command-handlers.ts)
     }
