@@ -86,6 +86,11 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         // Long soft streaks of wave running with the wind.
         float streak = dioNoise(vWorld * vec2(0.9, 7.0) + vec2(uTime * 0.12, uTime * 0.03) + 60.0) * (0.5 + 0.5 * chop);
         col += vec3(0.03, 0.055, 0.07) * smoothstep(0.45, 0.8, streak) * smoothstep(0.3, 0.9, deepness);
+        // The open sea is not one blue: broad lighter reaches drift across it,
+        // and the sun glitters on the chop.
+        col = mix(col, col * vec3(0.82, 1.08, 1.16) * 1.12, smoothstep(0.42, 0.75, dioFbm(vWorld * 0.17 + uTime * 0.012 + 33.0)) * deepness * 0.4);
+        float glint = dioNoise(vWorld * vec2(3.0, 13.0) + vec2(uTime * 0.3, -uTime * 0.2)) * dioNoise(vWorld * vec2(2.2, 8.0) - vec2(uTime * 0.25, uTime * 0.15) + 3.0);
+        col += vec3(0.06, 0.085, 0.09) * smoothstep(0.5, 0.85, glint) * (0.25 + 0.75 * deepness);
         // Soft dappled light over the shelf.
         vec2 cp = vWorld + (vec2(dioNoise(vWorld * 1.1 + uTime * 0.05), dioNoise(vWorld * 1.1 + 7.0 - uTime * 0.04)) - 0.5) * 0.5;
         float net = dioNoise(cp * 3.4 + vec2(uTime * 0.1, -uTime * 0.07)) - dioNoise(cp * 3.8 - vec2(uTime * 0.08, uTime * 0.06) + 9.0);

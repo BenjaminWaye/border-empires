@@ -271,3 +271,13 @@ inshore; the wet sand band is no longer darker than the dry sand.
 
 The wet-sand band is now wide and faint, so it no longer draws a tan line
 beside the foam.
+
+### Polish pass (2026-12-15, owner: "make this pop even more")
+
+- Mountain: paler grey-tan rock with lighter shaded faces, close to the
+  reference at last (the shade tint, not the base colour, had held it dark).
+- Light: slightly stronger, warmer sun and a bluer sky fill.
+- Forests: ragged edges with outlying trees instead of tile-shaped blocks;
+  crowns have more light-to-shade contrast.
+- Towns stand on a worn patch of bare earth.
+- Sea: broad lighter reaches drift over the deep water, with soft glints.

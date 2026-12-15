@@ -133,7 +133,7 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   // Contrast within the scan is eased so the mountain reads by its shapes.
   stone = mix(vec3(lum), stone, 0.8);
   stone = mix(vec3(0.2), stone, 0.88);
-  vec3 col = mix(stone, vec3(dot(stone, vec3(0.33))) * vec3(1.1, 1.01, 0.9), 0.5) * 3.0;
+  vec3 col = mix(stone, vec3(dot(stone, vec3(0.33))) * vec3(1.08, 1.02, 0.93), 0.62) * 3.5;
   col *= clamp(mix(1.0, fine / 0.2, 0.35), 0.7, 1.3);
   // Whole areas of paler and darker grey, and each broken piece its own shade.
   float grey = dot(col, vec3(0.33));
@@ -145,7 +145,7 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   float trust = 1.0 - 0.85 * sheer;
   // Shades baked flat from above smear into vertical streaks on a cliff.
   col *= 1.0 + (0.28 * tone.r - 0.14) * trust;
-  col *= 1.0 - 0.5 * clamp(cavity, 0.0, 1.0) * trust;
+  col *= 1.0 - 0.42 * clamp(cavity, 0.0, 1.0) * trust;
   col = mix(col, vec3(0.86, 0.83, 0.77), clamp(-cavity, 0.0, 1.0) * 0.28 * trust);
   col *= mix(1.0, rockArm.r, 0.6 * (1.0 - 0.6 * sheer));
   col *= mix(1.06, 0.94, smoothstep(0.2, 0.75, steep));
@@ -160,7 +160,7 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   col = mix(col, uGrass * (0.85 + 0.3 * dioNoise(p * 9.0)) * (0.7 + 0.6 * lum * 2.0), gentle * smoothstep(0.8, 1.4, rise) * smoothstep(0.34, 0.52, dioFbm(p * 1.4 + 13.0)) * 0.92);
   // Warm where the sun falls, cool where the sky fills in.
   float facing = dot(rockGeoN, normalize(vec3(-20.0, 15.0, 8.0)));
-  col *= mix(vec3(0.6, 0.7, 0.92), vec3(1.2, 1.09, 0.9), smoothstep(0.15, 0.7, facing));
+  col *= mix(vec3(0.8, 0.87, 1.04), vec3(1.22, 1.1, 0.92), smoothstep(0.1, 0.7, facing));
   diffuseColor.rgb = col * dioCloudShade(p);
 }`;
 

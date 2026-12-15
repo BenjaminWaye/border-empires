@@ -86,7 +86,9 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
       // Dense inside forest, thinning at its edge, with rare lone trees and
       // small copses out on the grass.
       const copse = valueNoise(x * 0.5, z * 0.5, 17) > 0.76 ? 0.22 : 0;
-      const density = Math.max(surface.forest > 0.3 ? 0.2 + surface.forest * 0.42 : 0, copse, 0.004);
+      // The forest edge is ragged, with outliers, not the line of a tile.
+      const wood = surface.forest + (valueNoise(x * 0.75, z * 0.75, 53) - 0.5) * 0.55;
+      const density = Math.max(wood > 0.32 ? 0.2 + Math.min(1, wood) * 0.42 : wood > 0.14 ? 0.05 : 0, copse, 0.004);
       if (roll < density) {
         const scale = 0.46 + hash(gx, gz, 6) * 0.26;
         const mixed = valueNoise(x * 0.8, z * 0.8, 23);

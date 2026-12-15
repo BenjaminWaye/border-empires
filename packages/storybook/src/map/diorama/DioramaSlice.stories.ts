@@ -30,8 +30,8 @@ const applyDioramaLighting = (stage: ReturnType<typeof createStage>, focusX: num
   stage.scene.remove(...previewLights);
   // Soft high sun from the left and a little in front, so the faces of the
   // massif that the camera sees are lit, as in the reference picture.
-  const hemi = new HemisphereLight("#cfe0ff", "#7d7355", 0.78);
-  const sun = new DirectionalLight("#ffeecf", 3.4);
+  const hemi = new HemisphereLight("#c4d8ff", "#7d7355", 0.74);
+  const sun = new DirectionalLight("#ffe9c4", 3.8);
   sun.position.set(focusX - 20, 15, focusZ + 8);
   sun.target.position.set(focusX, 0, focusZ);
   sun.castShadow = true;
@@ -49,7 +49,7 @@ const applyDioramaLighting = (stage: ReturnType<typeof createStage>, focusX: num
   stage.scene.fog = new Fog(new Color(SKY), 34, 95);
   stage.renderer.outputColorSpace = SRGBColorSpace;
   stage.renderer.toneMapping = ACESFilmicToneMapping;
-  stage.renderer.toneMappingExposure = 0.88;
+  stage.renderer.toneMappingExposure = 0.92;
   stage.renderer.shadowMap.enabled = true;
   stage.renderer.shadowMap.type = PCFSoftShadowMap;
 };

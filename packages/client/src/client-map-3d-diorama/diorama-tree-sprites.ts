@@ -80,7 +80,7 @@ export const createDioramaTreeSprites = (kind: DioramaTreeKind, trees: ReadonlyA
         // Each tree leans a little toward yellow-green or deep green.
         vec3 leaf = texel.rgb * mix(vec3(0.78, 1.22, 0.66), vec3(1.02, 1.3, 0.62), smoothstep(0.75, 1.25, vTint)) * uGain;
         float lift = smoothstep(0.18, 0.8, vCard.y);
-        leaf *= mix(0.72, 1.12, lift) * vTint;
+        leaf *= mix(0.62, 1.2, lift) * vTint;
         gl_FragColor = vec4(leaf * dioCloudShade(vGround), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

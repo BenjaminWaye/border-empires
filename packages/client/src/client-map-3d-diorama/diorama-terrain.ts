@@ -3,11 +3,12 @@
 // lighter and darker patches and bare earth, sand near sea level, rock where
 // the massif is steep, scree at its foot.
 
-import { BufferAttribute, BufferGeometry, Color, DataTexture, FloatType, LinearFilter, Mesh, MeshStandardMaterial, RGBAFormat, UnsignedByteType, Vector2 } from "three";
+import { BufferAttribute, BufferGeometry, Color, DataTexture, FloatType, LinearFilter, Mesh, MeshStandardMaterial, RGBAFormat, UnsignedByteType, Vector2, Vector3 } from "three";
 import { DIORAMA_GLSL_CLOUDS, type DioramaCloudUniforms } from "./diorama-clouds.js";
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaHeightAt, dioramaSurfaceAt } from "./diorama-height.js";
 import { dioramaMassifMasks } from "./diorama-massif.js";
+import { dioramaBuildings } from "./diorama-slice-map.js";
 import { loadDioramaScan } from "./diorama-scans.js";
 
 export type DioramaBounds = { readonly minX: number; readonly minZ: number; readonly maxX: number; readonly maxZ: number };
@@ -118,6 +119,7 @@ const createMaterial = (clouds: DioramaCloudUniforms, drop: number): MeshStandar
       uGrassDark: uniformColor(PALETTE.grassDark),
       uForestFloor: uniformColor(PALETTE.forestFloor),
       uEarth: uniformColor(PALETTE.earth),
+      uWorn: { value: wornPatches() },
       uSand: uniformColor(PALETTE.sand),
       uSandWet: uniformColor(PALETTE.sandWet),
       uRock: uniformColor(PALETTE.rock),
@@ -139,7 +141,7 @@ uniform float uDrop;
 uniform sampler2D uRubbleDiff; uniform sampler2D uRubbleNor;
 uniform sampler2D uGrassDiff; uniform sampler2D uGrassNor; uniform sampler2D uBeachDiff; uniform sampler2D uBeachNor;
 uniform sampler2D uMassifShape; uniform sampler2D uMassifCover; uniform vec2 uMassifOrigin; uniform vec2 uMassifSize;
-uniform vec3 uGrassLight; uniform vec3 uGrassDark; uniform vec3 uForestFloor; uniform vec3 uEarth;
+uniform vec3 uGrassLight; uniform vec3 uGrassDark; uniform vec3 uForestFloor; uniform vec3 uEarth; uniform vec3 uWorn[4];
 uniform vec3 uSand; uniform vec3 uSandWet; uniform vec3 uRock; uniform vec3 uRockDark; uniform vec3 uScree;
 ${DIORAMA_GLSL_NOISE}
 ${DIORAMA_GLSL_CLOUDS}
@@ -222,6 +224,11 @@ float dioRockRelief(vec2 q) {
   // whose edges break up into the turf.
   col = mix(col, uGrassLight * vec3(1.1, 1.05, 0.8), smoothstep(0.55, 0.8, dioFbm(p * vec2(1.6, 0.9) + 57.0)) * 0.35);
   float bare = smoothstep(0.56, 0.7, dioFbm(p * 0.4 + 31.0) + (dioFbm(p * 3.1 + 8.0) - 0.5) * 0.16);
+  // A town stands on ground its people have worn bare.
+  for (int i = 0; i < 4; i += 1) {
+    vec3 worn = uWorn[i];
+    if (worn.z > 0.0) bare = max(bare, 1.0 - smoothstep(worn.z * 0.5, worn.z, length(p - worn.xy) + (dioFbm(p * 3.1 + 8.0) - 0.5) * 0.7));
+  }
   col = mix(col, uEarth * (0.92 + 0.16 * dioNoise(p * 14.0)), bare * 0.78);
   col = mix(col, uForestFloor, smoothstep(0.25, 0.8, vDioSurface.z) * 0.7);
   // Scanned turf, at two sizes so the tiling does not show, as a detail
@@ -293,6 +300,16 @@ export type DioramaTerrainOptions = {
   readonly drop?: number;
   /** Area drawn by a finer terrain; this mesh is sunk below it there. */
   readonly hidden?: DioramaBounds;
+};
+
+/** Where towns have worn the grass down to earth: x, z and radius, padded to four. */
+const wornPatches = (): Vector3[] => {
+  const patches = dioramaBuildings()
+    .filter((building) => building.kind === "TOWN")
+    .slice(0, 4)
+    .map((building) => new Vector3(building.x + 0.5, building.z + 0.5, 1.35));
+  while (patches.length < 4) patches.push(new Vector3(0, 0, 0));
+  return patches;
 };
 
 export const createDioramaTerrain = (bounds: DioramaBounds, clouds: DioramaCloudUniforms, options: DioramaTerrainOptions = {}): DioramaTerrain => {
