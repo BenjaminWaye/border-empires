@@ -56,6 +56,15 @@ its beam at its owner's live attack in range for the whole countdown
 (`siegeTowerBattleTargetFor`). The old sky "opening lance" flash on the
 target tile was removed; the engine's own shot replaces it.
 
+**Always-on range outline (2026-12-15, owner ask).** The player's own siege
+range is always marked: the union of the `OUTPOST_AURA_RADIUS` squares around
+their active engines (`ownSiegeRangeField`, `client-siege-range/client-siege-range.ts`),
+outlined with a thin dashed ember line and open arrowheads every third tile
+pointing outward. There is no fill, so it stays subtle and reads as attack
+range, unlike the Aether shield's solid strip and glow. 2D: `drawSiegeRangeTile2D`
+through `drawTileFeatureOverlays2D`. 3D: `client-map-3d-siege-range-overlay.ts`,
+driven by the Aether protection overlay's per-tile pass.
+
 When a structure fires on a battle (client-visual only), the model reacts in
 both renderers: the battery's gun slides back through its fixed recoil
 cylinders and springs forward; the Siege Tower's channel surges with packets
