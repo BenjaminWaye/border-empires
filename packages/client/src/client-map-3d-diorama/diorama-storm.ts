@@ -6,7 +6,7 @@
 // is draped over the land it hides (diorama-storm-drape.ts) and lit by the
 // scene's sun, so it reads as a mass lying on the board, not a flat mask.
 
-import { BufferAttribute, BufferGeometry, DirectionalLight, DoubleSide, Mesh, MeshBasicMaterial, Vector3, type Scene } from "three";
+import { BufferAttribute, BufferGeometry, DirectionalLight, Vector3, type Scene } from "three";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { createUnexploredStormLayer } from "../client-map-3d-unexplored-storm/client-map-3d-unexplored-storm.js";
 import { smoothstep } from "./diorama-noise.js";
@@ -64,26 +64,6 @@ const createDrapedSheet = (): BufferGeometry => {
 
 const FINE_COUNT = Math.round((FINE.max - FINE.min) / FINE.step);
 
-/** The part of the sheet that is solid fog, as an unseen mesh that only casts the fog's shadow on the land beside it. */
-const createShadowCaster = (sheet: BufferGeometry): Mesh => {
-  const indices: number[] = [];
-  for (let j = 0; j < FINE_COUNT; j += 1) {
-    for (let i = 0; i < FINE_COUNT; i += 1) {
-      if (dioramaUnexploredDepth(FINE.min + (i + 0.5) * FINE.step, FINE.min + (j + 0.5) * FINE.step) < 0.3) continue;
-      const a = j * (FINE_COUNT + 1) + i;
-      const d = a + FINE_COUNT + 1;
-      indices.push(a, d, a + 1, a + 1, d, d + 1);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", sheet.getAttribute("position"));
-  geometry.setIndex(indices);
-  const mesh = new Mesh(geometry, new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }));
-  mesh.castShadow = true;
-  mesh.name = "diorama-storm-shadow";
-  return mesh;
-};
-
 /** Writes, per vertex of the draped part, how far the mountain (or a taller swell of fog) shades it from the sun. */
 const shadeSheet = (sheet: BufferGeometry, toSun: Vector3): void => {
   const side = FINE_COUNT + 1;
@@ -98,24 +78,52 @@ const shadeSheet = (sheet: BufferGeometry, toSun: Vector3): void => {
       occluder[j * side + i] = Math.max(fog, dioramaBuriedHeight(x, z, dioramaTopAt(x, z)));
     }
   }
+  const occluderAt = (gx: number, gz: number): number => {
+    const i0 = Math.floor(gx);
+    const j0 = Math.floor(gz);
+    if (i0 < 0 || j0 < 0 || i0 >= side - 1 || j0 >= side - 1) return -1;
+    const fx = gx - i0;
+    const fz = gz - j0;
+    const a = occluder[j0 * side + i0] ?? 0;
+    const b = occluder[j0 * side + i0 + 1] ?? 0;
+    const c = occluder[(j0 + 1) * side + i0] ?? 0;
+    const d = occluder[(j0 + 1) * side + i0 + 1] ?? 0;
+    return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
+  };
   const flat = Math.hypot(toSun.x, toSun.z) || 1;
-  const stepX = (toSun.x / flat) * FINE.step;
-  const stepZ = (toSun.z / flat) * FINE.step;
-  const rise = (toSun.y / flat) * FINE.step;
+  const stepX = (toSun.x / flat) * 0.5;
+  const stepZ = (toSun.z / flat) * 0.5;
+  const rise = (toSun.y / flat) * 0.5 * FINE.step;
+  const raw = new Float32Array(side * side);
   for (let j = 0; j < side; j += 1) {
     for (let i = 0; i < side; i += 1) {
       const index = j * side + i;
-      const x = FINE.min + i * FINE.step;
-      const z = FINE.min + j * FINE.step;
-      const y = DIORAMA_STORM_LEVEL + position.getY(index) + 0.04;
+      const y = DIORAMA_STORM_LEVEL + position.getY(index) + 0.08;
       let dark = 0;
-      for (let k = 1; k <= 32 && dark < 1; k += 1) {
-        const ci = Math.round((x + stepX * k - FINE.min) / FINE.step);
-        const cj = Math.round((z + stepZ * k - FINE.min) / FINE.step);
-        if (ci < 0 || cj < 0 || ci >= side || cj >= side) break;
-        dark = Math.max(dark, Math.min(1, ((occluder[cj * side + ci] ?? 0) - (y + rise * k)) / 0.25));
+      for (let k = 2; k <= 64 && dark < 1; k += 1) {
+        const height = occluderAt(i + stepX * k, j + stepZ * k);
+        if (height < 0) break;
+        dark = Math.max(dark, Math.min(1, (height - (y + rise * k)) / 0.6));
       }
-      shade.setX(index, dark);
+      raw[index] = dark;
+    }
+  }
+  // A wide soft edge: the fog is a loose mass, so a crisp shadow would look cut out.
+  const BLUR = 3;
+  for (let j = 0; j < side; j += 1) {
+    for (let i = 0; i < side; i += 1) {
+      let sum = 0;
+      let count = 0;
+      for (let dj = -BLUR; dj <= BLUR; dj += 1) {
+        for (let di = -BLUR; di <= BLUR; di += 1) {
+          const ci = i + di;
+          const cj = j + dj;
+          if (ci < 0 || cj < 0 || ci >= side || cj >= side) continue;
+          sum += raw[cj * side + ci] ?? 0;
+          count += 1;
+        }
+      }
+      shade.setX(j * side + i, sum / count);
     }
   }
   shade.needsUpdate = true;
@@ -143,7 +151,7 @@ export const createDioramaStorm = (scene: Scene): DioramaStorm => {
     .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nvarying vec3 vDioStormN;\nvarying float vDioStormH;\nvarying float vDioStormShade;\nuniform vec3 uDioSun;")
     .replace(
       "float bright = smoothstep(0.62, 0.85, body) * (1.0 - density);",
-      "float dioLit = dot(normalize(vDioStormN), uDioSun);\n  storm *= mix(0.4, 2.0, smoothstep(0.05, 0.92, dioLit));\n  storm = mix(storm, uLight * 1.5, smoothstep(0.08, 0.7, vDioStormH) * 0.45);\n  storm *= 1.0 - 0.5 * vDioStormShade;\n  float bright = smoothstep(0.62, 0.85, body) * (1.0 - density);"
+      "float dioLit = dot(normalize(vDioStormN), uDioSun);\n  storm *= mix(0.4, 2.0, smoothstep(0.05, 0.92, dioLit));\n  storm = mix(storm, uLight * 1.5, smoothstep(0.08, 0.7, vDioStormH) * 0.45);\n  storm *= 1.0 - 0.38 * vDioStormShade;\n  float bright = smoothstep(0.62, 0.85, body) * (1.0 - density);"
     );
   material.needsUpdate = true;
   const tickStorm = layer.mesh.onBeforeRender;
@@ -159,13 +167,9 @@ export const createDioramaStorm = (scene: Scene): DioramaStorm => {
       shadeSheet(sheet, sunDirection);
     }
   };
-  const caster = createShadowCaster(sheet);
-  layer.mesh.add(caster);
+
   return {
     dispose: () => {
-      layer.mesh.remove(caster);
-      caster.geometry.dispose();
-      (caster.material as MeshBasicMaterial).dispose();
       layer.mesh.geometry = flat;
       sheet.dispose();
       layer.dispose();

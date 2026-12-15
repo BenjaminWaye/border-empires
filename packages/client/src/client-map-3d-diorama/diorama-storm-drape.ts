@@ -23,7 +23,7 @@ const FOLLOW = 0.6;
 const SUNK = 0.22;
 
 /** 0 on explored land, rising to 1 about two tiles into the fog. */
-export const dioramaBuried = (x: number, z: number): number => smoothstep(0.35, 2.2, dioramaUnexploredDepth(x, z));
+export const dioramaBuried = (x: number, z: number): number => smoothstep(0.1, 1.8, dioramaUnexploredDepth(x, z));
 
 /** A ground or rock height as it stands once the fog has partly swallowed it. */
 export const dioramaBuriedHeight = (x: number, z: number, height: number): number => {
@@ -46,8 +46,12 @@ export const dioramaStormSwell = (x: number, z: number): number => {
   // At its edge the fog lies right on the slope, so its brass border runs up
   // and over the rock instead of vanishing behind it; further in it sags to
   // a share of the hidden height.
-  const above = Math.max(0, dioramaTopAt(x, z) - DIORAMA_STORM_LEVEL);
-  const over = above > 0 ? above * (1.03 + (FOLLOW - 1.03) * dioramaBuried(x, z)) + 0.03 : 0;
+  // The rock is finer than the fog's mesh, so the fog is laid over the
+  // highest point nearby, with room to spare: no crag pokes through it.
+  const reach = 0.16;
+  const top = Math.max(dioramaTopAt(x, z), dioramaTopAt(x - reach, z), dioramaTopAt(x + reach, z), dioramaTopAt(x, z - reach), dioramaTopAt(x, z + reach));
+  const above = Math.max(0, top - DIORAMA_STORM_LEVEL);
+  const over = above > 0 ? above * (1.05 + (FOLLOW - 1.05) * dioramaBuried(x, z)) + 0.07 : 0;
   // Soft lumps of its own, so even over flat land it is a mass, not a sheet.
   const lumps = (fbm(x * 0.33, z * 0.33, 3, 211) - 0.42) * 0.5 + (fbm(x * 0.9, z * 0.9, 2, 223) - 0.5) * 0.1;
   return over + Math.max(0, lumps) * smoothstep(-0.2, 1.4, dioramaUnexploredDepth(x, z));

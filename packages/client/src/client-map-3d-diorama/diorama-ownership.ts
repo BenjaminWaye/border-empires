@@ -15,7 +15,9 @@ import { DIORAMA_OWNER_COLORS, DIORAMA_SLICE_SIZE, dioramaOwnershipAt } from "./
 export type DioramaOwnershipOverlay = { readonly mesh: Mesh; readonly dispose: () => void };
 
 /** Clearance above the ground so the overlay never z-fights the terrain. */
-const LIFT = 0.022;
+// The game's own figure (OVERLAY_RISE_ABOVE_HEIGHTFIELD): below the top of a town's base (TOWN_BASE_LIFT, 0.016),
+// so the marks never paint over a marker's marble.
+const LIFT = 0.012;
 // Same density as the terrain mesh, so the overlay follows every bump and the
 // ground never pokes through an outline.
 const SUBDIVISIONS = 12;
@@ -84,9 +86,7 @@ export const createDioramaOwnershipOverlay = (ownerOf: (x: number, z: number) =>
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
+    // No polygon offset: it would pull the marks in front of the towns' low marble bases.
     uniforms: { uOwners: { value: ownerTexture }, uSize: { value: SIZE } },
     vertexShader: /* glsl */ `
       varying vec2 vWorld;

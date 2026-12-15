@@ -536,3 +536,18 @@ Frame rate: 60 fps in five views, 53 in the overview.
 
 Frame rate: 60 fps in six views, 52 in the overview (the reach overlay's
 draw calls, as noted above).
+
+## Fixes after the owner's look (2026-12-15)
+
+- **Blocky shadow under the fog**: the unseen shadow-caster mesh threw
+  tile-sized dark blocks on the land along the fog's edge. Removed; the fog
+  casts no shadow on the land.
+- **Shadow on the fog**: was blotchy (nearest-vertex lookups). Now marched
+  in half steps over a bilinear height field, with a wide falloff and a
+  blur, at lower strength.
+- **Mountain breaking through the fog**: the fog is laid over the highest
+  rock within 0.16 tiles of each vertex with more clearance, and the ground
+  starts sinking sooner past the fog's edge.
+- **Territory marks painted over the towns**: the marks sat 0.022 above the
+  ground, above the top of a town's marble base (0.016). They now sit at the
+  game's own 0.012, without polygon offset.
