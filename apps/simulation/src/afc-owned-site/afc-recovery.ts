@@ -6,7 +6,7 @@ import { isEmptyAfcSite } from "./afc-owned-site.js";
 import { landBuiltAfc } from "../runtime-build-afc-command-handler.js";
 import { footprintHeldByRival } from "../landmark-super-tile/landmark-super-tile.js";
 
-/** Replacements reserve a 3x3 footprint; neighbouring AFC centres must be >=3 tiles apart. */
+/** AFC sites (replacement or Build AFC) reserve a 3x3 footprint; neighbouring AFC centres must be >=3 tiles apart. */
 export function isClearAfcFootprint(tiles: ReadonlyMap<string, DomainTileState>, x: number, y: number): boolean {
   return isAfcFootprintClear((tx, ty) => tiles.get(`${tx},${ty}`), x, y);
 }

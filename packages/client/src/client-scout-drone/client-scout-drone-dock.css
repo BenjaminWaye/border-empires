@@ -171,9 +171,10 @@
   #scout-drone-dock .sd-bar.is-shaking .sd-count { animation: none; }
 }
 
-/* Phone: the dock, flight pill or report card takes the search lens's corner (client-scout-drone-hud.ts). */
-body.hud-v2-compact.scout-focus .hud-v2-lens-btn,
-body.hud-v2-compact.scout-flying .hud-v2-lens-btn {
+/* Phone: the dock or report card takes the search lens's corner (client-scout-drone-hud.ts). In flight the
+   pill sits beside the lens instead: hiding it for the whole flight (minutes) left no way to change the map
+   lens (owner screenshot 2026-12-15; client-scout-drone-dock-layout.test.ts). */
+body.hud-v2-compact.scout-focus:not(.scout-flying) .hud-v2-lens-btn {
   visibility: hidden;
 }
 
