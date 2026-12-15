@@ -301,16 +301,19 @@ A first, pale version (limestone towers on flagstone) was rejected by the
 owner: "someone dropped a 3d model in a semi realistic world". The style
 reference in fact keeps the town dark, navy with gold trim, standing straight
 on worn earth. Second version: dark slate-blue stone with scanned rock grain,
-deep navy glass, aged brass; the black marble plate re-coloured as the packed
-earth round the town so it stops reading as a tray; dust at the feet of the
-walls; the land's cloud shadows on the town; a soft shade on the ground at
+deep navy glass, aged brass; dust at the feet of the walls; the land's cloud shadows on the town; a soft shade on the ground at
 its feet (terrain, on for every view). AFC, dock and beacon are untouched
 until the owner has judged the town.
 
 Owner, same day: "maybe it is that the trees are too realistic". The tree
 sprites are now drawn stylised: colour from a blurred read of the scan (big
 lit and shaded clumps, no single leaves) with a rounded outline, so they sit
-with the clean low-poly models. This is on in every view.
+with the clean low-poly models. Their outlines are feathered (alpha to
+coverage, so no sorting; it needs an antialiased canvas, which the game's
+renderer must be checked for). This is on in every view.
+
+Owner rule, same day: every model is a marker on the same marble base, so the
+base is never re-coloured. The town's base is as shipped.
 
 Also: the tower in the style reference is the game's relay beacon (owner), so
 the shipped relay beacon model now stands in the slice at tile (9, 5), on its

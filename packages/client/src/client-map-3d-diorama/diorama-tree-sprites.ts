@@ -48,6 +48,7 @@ export const createDioramaTreeSprites = (kind: DioramaTreeKind, trees: ReadonlyA
   geometry.instanceCount = trees.length;
   const material = new ShaderMaterial({
     side: DoubleSide,
+    alphaToCoverage: true,
     uniforms: { ...clouds, uAtlas: { value: atlas }, uAnchor: { value: kind.anchor }, uGain: { value: kind.gain } },
     vertexShader: /* glsl */ `
       attribute vec3 aOrigin; attribute vec3 aLook;
@@ -84,7 +85,11 @@ export const createDioramaTreeSprites = (kind: DioramaTreeKind, trees: ReadonlyA
         float form = dot(soft.rgb / max(soft.a, 0.4), vec3(0.3, 0.6, 0.1)) / max(dot(whole.rgb / max(whole.a, 0.4), vec3(0.3, 0.6, 0.1)), 0.004);
         soft.rgb *= pow(clamp(form, 0.4, 2.2), 0.7);
         vec4 edge = texture2D(uAtlas, vUv, 1.7);
-        if (edge.a < 0.42) discard;
+        // Feathered outline: the edge fades out over a few pixels instead of
+        // being cut. Done as coverage, so the cards need no back-to-front
+        // sorting (needs an antialiased canvas; without one it is a hard cut).
+        float cover = smoothstep(0.2, 0.62, edge.a);
+        if (cover < 0.04) discard;
         vec4 texel = vec4(mix(soft.rgb / max(soft.a, 0.4), texture2D(uAtlas, vUv, 1.0).rgb, 0.18), 1.0);
         // Lusher and lighter than the raw scan; crowns brighten toward the
         // top and sink into shade at the skirt, so each tree stands apart.
@@ -92,7 +97,7 @@ export const createDioramaTreeSprites = (kind: DioramaTreeKind, trees: ReadonlyA
         vec3 leaf = texel.rgb * mix(vec3(0.78, 1.22, 0.66), vec3(1.02, 1.3, 0.62), smoothstep(0.75, 1.25, vTint)) * uGain;
         float lift = smoothstep(0.18, 0.8, vCard.y);
         leaf *= mix(0.62, 1.2, lift) * vTint;
-        gl_FragColor = vec4(leaf * dioCloudShade(vGround), 1.0);
+        gl_FragColor = vec4(leaf * dioCloudShade(vGround), cover);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`

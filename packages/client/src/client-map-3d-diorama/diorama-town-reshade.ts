@@ -5,10 +5,10 @@
 // The style reference keeps the town dark: deep navy stone with gold trim,
 // standing straight on worn earth with no tray under it. So: the towers go
 // from flat grey to dark slate-blue stone with scanned rock grain, the mirror
-// glass to a deep quiet navy, the brass a little aged; the black marble plate
-// becomes the same packed earth as the worn ground round the town, so it
-// stops reading as a base; dust climbs the feet of the walls; and the whole
-// town takes the drifting cloud shadows the land takes.
+// glass to a deep quiet navy, the brass a little aged; dust climbs the feet of
+// the walls; and the whole town takes the drifting cloud shadows the land
+// takes. The marble base is the marker base all models share and is not
+// re-coloured.
 //
 // Works from outside: it finds the live town meshes createTownOverlay added to
 // the scene by name and appends one colour step to each material's shader.
@@ -74,7 +74,7 @@ ${PRELUDE}
   vec3 stone = mix(c, l * vec3(0.62, 0.7, 0.98), 0.8) * 0.42 * mix(0.6, 1.25, dioGrain - 0.45);
   vec3 grass = vec3(0.15, 0.25, 0.07) * (0.6 + l * 1.5);
   c = mix(stone, grass, park);
-  c = mix(c, dioEarth * 0.8, dioDust * 0.6);
+  c = mix(c, dioEarth * 0.8, dioDust * 0.35);
   diffuseColor.rgb = c * dioFoot * dioShade;
 }
 `,
@@ -101,17 +101,11 @@ ${PRELUDE}
   diffuseColor.rgb = c * dioFoot * dioShade;
 }
 `,
-  // The marble plate becomes the packed earth round the town: streets worn a
-  // touch darker, its low wall an earthen bank, no veining.
+  // The base is the marker base every model shares (owner rule): its marble
+  // is left exactly as shipped. It only takes the land's cloud shadows.
   plinth: /* glsl */ `
 {
-${PRELUDE}
-  float l = dot(diffuseColor.rgb, DIO_LUMA);
-  float pale = smoothstep(0.02, 0.2, l);
-  vec3 c = dioEarth * mix(0.86, 1.0, pale) * (0.92 + 0.16 * dioNoise(dioP.xz * 14.0));
-  c *= mix(0.74, 1.0, smoothstep(0.3, 0.8, abs(dioFace.y)));
-  diffuseColor.rgb = c * dioShade;
-  roughnessFactor = 0.96;
+  diffuseColor.rgb *= dioCloudShade(vDioTownWorld.xz);
 }
 `
 };
@@ -142,8 +136,6 @@ const reshade = (material: MeshStandardMaterial, part: Part, uniforms: DioramaCl
     material.envMapIntensity *= 0.7;
   } else if (part === "body") {
     material.roughness = 0.9;
-  } else {
-    material.envMapIntensity *= 0.15;
   }
   material.needsUpdate = true;
 };
