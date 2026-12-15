@@ -423,3 +423,21 @@ Lore reviewed: `docs/lore/galactic-lore.md` does not describe unexplored land
 as nanobots or an unformed mass; no canon change was made here.
 
 Frame rate: all six main views 59 to 60 fps.
+
+## Reach line beside the territory wall (2026-12-15)
+
+The first wall (a line with a post at every tile corner) looked like the
+game's reach border, the Aether Survey Line: pylons joined by a line in the
+owner's colour. Reach is where an empire may expand; territory is what it
+holds; the two often run close together.
+
+- The slice now draws the reach border with the game's own overlay
+  (`diorama-reach.ts` calls `createReachOverlay3D` and the shipped boundary
+  trace; no game file changed). Reach in the slice is a stand-in: land within
+  about five tiles of an empire's town, dock, AFC or beacon. Off with the
+  story arg `hideReach`.
+- The wall lost its posts and is lower and broader: one solid polished curb.
+  Only the reach has pylons and glow.
+
+Frame rate 60 fps on the views measured; the reach overlay adds draw calls
+(80 to about 445 in the rivals view), as it does in the game.

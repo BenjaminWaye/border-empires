@@ -28,6 +28,8 @@ type Args = {
   whiteClouds: boolean;
   // Comparison only: owned dashes and solid garrison fill inside a flat outline, instead of one walled territory.
   flatTerritory: boolean;
+  // Comparison only: leave out the reach border (the game's Aether Survey Line).
+  hideReach: boolean;
 };
 
 const SKY = "#bcd3e6";
@@ -72,7 +74,7 @@ const render = (args: Args): HTMLElement => {
   stage.camera.lookAt(args.focusX, 0, args.focusZ);
   setDioramaLayout(args.layout);
   const environment = createBuildingEnvironmentTexture(stage.renderer);
-  const slice = createDioramaSlice(stage.scene, environment, { townReshade: args.townReshade, spriteTrees: args.spriteTrees, scannedRock: args.scannedRock, whiteClouds: args.whiteClouds, flatTerritory: args.flatTerritory });
+  const slice = createDioramaSlice(stage.scene, environment, { townReshade: args.townReshade, spriteTrees: args.spriteTrees, scannedRock: args.scannedRock, whiteClouds: args.whiteClouds, flatTerritory: args.flatTerritory, hideReach: args.hideReach });
   const start = performance.now();
   let rafId = 0;
   let frames = 0;
@@ -106,7 +108,7 @@ const meta: Meta<Args> = {
     cameraDistance: { control: { type: "range", min: 6, max: 50, step: 1 } },
     cameraTilt: { control: { type: "range", min: 0.2, max: 1.4, step: 0.05 } }
   },
-  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", townReshade: false, spriteTrees: false, scannedRock: false, whiteClouds: false, flatTerritory: false },
+  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", townReshade: false, spriteTrees: false, scannedRock: false, whiteClouds: false, flatTerritory: false, hideReach: false },
   render
 };
 

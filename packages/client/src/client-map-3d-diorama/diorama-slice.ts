@@ -10,6 +10,7 @@ import { createDioramaRock } from "./diorama-rock.js";
 import { createDioramaScatter } from "./diorama-scatter.js";
 import { DIORAMA_SLICE_SIZE } from "./diorama-slice-map.js";
 import { createDioramaStorm } from "./diorama-storm.js";
+import { createDioramaReach } from "./diorama-reach.js";
 import { createDioramaTerritoryWall } from "./diorama-territory-wall.js";
 import { createDioramaTerrain, type DioramaBounds } from "./diorama-terrain.js";
 import { createDioramaWater } from "./diorama-water.js";
@@ -36,7 +37,7 @@ const SURROUND_BOUNDS: DioramaBounds = {
 /** How far the cloud bank over unexplored land is drawn. */
 const SURROUND_BOUNDS_NEAR: DioramaBounds = { minX: -14, minZ: -22, maxX: DIORAMA_SLICE_SIZE + 22, maxZ: DIORAMA_SLICE_SIZE + 14 };
 
-export type DioramaSliceOptions = { readonly townReshade?: boolean; readonly spriteTrees?: boolean; readonly scannedRock?: boolean; readonly whiteClouds?: boolean; readonly flatTerritory?: boolean };
+export type DioramaSliceOptions = { readonly townReshade?: boolean; readonly spriteTrees?: boolean; readonly scannedRock?: boolean; readonly whiteClouds?: boolean; readonly flatTerritory?: boolean; readonly hideReach?: boolean };
 
 export type DioramaSlice = { readonly tick: (seconds: number) => void; readonly dispose: () => void };
 
@@ -57,18 +58,21 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, o
   scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh, fogBank.mesh);
   const scatter = createDioramaScatter(scene, DIORAMA_BOUNDS, clouds, options.spriteTrees === true);
   const buildings = createDioramaBuildings(scene, environmentTexture, options.townReshade === true ? clouds : undefined);
+  const reach = options.hideReach === true ? undefined : createDioramaReach(scene);
   return {
     tick: (seconds) => {
       clouds.uCloudTime.value = seconds;
       water.tick(seconds);
       fogBank.tick(seconds);
       buildings.update(seconds * 1000);
+      reach?.update(seconds * 1000);
     },
     dispose: () => {
       scene.remove(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh, fogBank.mesh);
       fogBank.dispose();
       storm?.dispose();
       wall?.dispose();
+      reach?.dispose();
       rock.dispose();
       surround.dispose();
       ownership.dispose();

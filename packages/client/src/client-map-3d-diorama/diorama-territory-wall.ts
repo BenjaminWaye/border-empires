@@ -1,8 +1,9 @@
 // Territory drawn as one kind of land inside a wall (owner trial, 2026-12-15):
 // owned and garrisoned land look the same, diagonal dashes, and the solid
-// outline round a territory becomes a low wall with a post at every tile
-// corner, in the owner's colour. Like the buildings it is a game piece on the
-// board: polished, lit by the sun and casting a shadow.
+// outline round a territory becomes a low, solid wall in the owner's colour.
+// Like the buildings it is a game piece on the board: polished, lit by the
+// sun and casting a shadow. It has no posts: posts joined by a glowing line
+// are the reach border (diorama-reach.ts), and the two must not be confused.
 
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type Scene } from "three";
 import { dioramaHeightAt } from "./diorama-height.js";
@@ -10,10 +11,8 @@ import { DIORAMA_OWNER_COLORS, DIORAMA_SLICE_SIZE, dioramaOwnershipAt } from "./
 
 export type DioramaTerritoryWall = { readonly segments: number; readonly dispose: () => void };
 
-const WALL_HEIGHT = 0.085;
-const WALL_THICKNESS = 0.06;
-const POST_SIZE = 0.1;
-const POST_HEIGHT = 0.15;
+const WALL_HEIGHT = 0.07;
+const WALL_THICKNESS = 0.085;
 /** Pieces a tile edge's wall is cut into, so it follows the ground. */
 const PIECES = 4;
 
@@ -23,10 +22,11 @@ const ownerAt = (x: number, z: number): number => (x < 0 || z < 0 || x >= DIORAM
 
 const collect = (): Piece[] => {
   const pieces: Piece[] = [];
-  const posts = new Map<string, Piece>();
-  const post = (x: number, z: number, owner: number): void => {
-    const key = `${x},${z},${owner}`;
-    if (!posts.has(key)) posts.set(key, { x, y: dioramaHeightAt(x, z) + POST_HEIGHT / 2 - 0.01, z, sx: POST_SIZE, sy: POST_HEIGHT, sz: POST_SIZE, owner });
+  // A block the wall's own size closes each corner, where two runs meet.
+  const corners = new Map<string, Piece>();
+  const corner = (x: number, z: number, owner: number): void => {
+    const key = `${x.toFixed(3)},${z.toFixed(3)},${owner}`;
+    if (!corners.has(key)) corners.set(key, { x, y: dioramaHeightAt(x, z) + WALL_HEIGHT / 2 - 0.01, z, sx: WALL_THICKNESS, sy: WALL_HEIGHT, sz: WALL_THICKNESS, owner });
   };
   for (let z = 0; z < DIORAMA_SLICE_SIZE; z += 1) {
     for (let x = 0; x < DIORAMA_SLICE_SIZE; x += 1) {
@@ -47,18 +47,21 @@ const collect = (): Piece[] => {
           const along = 1 / PIECES + 0.005;
           pieces.push({ x: px, y: dioramaHeightAt(px, pz) + WALL_HEIGHT / 2 - 0.01, z: pz, sx: nx === 0 ? along : WALL_THICKNESS, sy: WALL_HEIGHT, sz: nx === 0 ? WALL_THICKNESS : along, owner });
         }
-        post(x0 - nx * inset, z0 - nz * inset, owner);
-        post(x1 - nx * inset, z1 - nz * inset, owner);
+        // Ends pulled in along the run as well, to where a wall turning the corner would stand.
+        const tx = Math.sign(x1 - x0);
+        const tz = Math.sign(z1 - z0);
+        corner(x0 - nx * inset + tx * inset, z0 - nz * inset + tz * inset, owner);
+        corner(x1 - nx * inset - tx * inset, z1 - nz * inset - tz * inset, owner);
       }
     }
   }
-  return [...pieces, ...posts.values()];
+  return [...pieces, ...corners.values()];
 };
 
 export const createDioramaTerritoryWall = (scene: Scene): DioramaTerritoryWall => {
   const pieces = collect();
   const geometry = new BoxGeometry(1, 1, 1);
-  const material = new MeshStandardMaterial({ roughness: 0.32, metalness: 0.05 });
+  const material = new MeshStandardMaterial({ roughness: 0.28, metalness: 0.05 });
   const mesh = new InstancedMesh(geometry, material, Math.max(1, pieces.length));
   const matrix = new Matrix4();
   const still = new Quaternion();
