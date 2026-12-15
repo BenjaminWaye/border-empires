@@ -111,6 +111,13 @@ export const clearCompletedSettleEntry = (
   summary.devQueue = devQueueCancel(summary.devQueue, tileKey);
 };
 
+/** clearCompletedSettleEntry against the owner's own runtime summary (settlement resolution's retire step). */
+export const clearCompletedSettleEntryForOwner = (
+  context: Pick<RuntimeDevQueueCommandContext, "refundManpowerReservation" | "summaryForPlayer">,
+  playerId: string,
+  tileKey: string
+): void => clearCompletedSettleEntry(context, playerId, context.summaryForPlayer(playerId), tileKey);
+
 /**
  * CANCEL_SETTLE: the player gave up garrisoning this tile, so the build that
  * was waiting behind that garrison is abandoned with it -- otherwise the

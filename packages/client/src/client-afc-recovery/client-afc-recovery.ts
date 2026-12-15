@@ -123,7 +123,7 @@ export function renderAfcRecovery(deps: AfcRecoveryUiDeps): void {
     state.afcRecoveryPopupOpen = false;
   };
   root.querySelector("[data-afc-choose]")?.addEventListener("click", () => {
-    const site = [...state.tiles.values()].find(tile => isValidAfcLandingTile(state, tile, true));
+    const site = [...state.tiles.values()].find(tile => isValidAfcLandingTile(state, tile));
     if (!site) {
       if (cancellation) cancellation.textContent = "No clear landing site is visible. Scout or clear owned land, or withdraw and redeploy.";
       return;

@@ -2,7 +2,7 @@ import { landmarkConstructionBlocker, structureDisplayName } from "@border-empir
 import { canBuildPlacementStructure } from "../client-structure-effects/client-structure-effects.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { OptimisticStructureKind, Tile } from "../client-types.js";
-import { isValidAfcLandingTile, ownedAfcCount } from "../client-afc-actions.js";
+import { isValidAfcLandingTile } from "../client-afc-actions.js";
 import { afcCallDownChargesForState, afcCallDownPlacementCopy, afcCallDownProblemForTile } from "../client-afc-call-down/client-afc-call-down.js";
 import type { TapConfirmButton } from "../client-tap-confirm-button/client-tap-confirm-button.js";
 import { isRelayBeaconPlacementTarget, relayBeaconPlacementCostLabel } from "../client-relay-beacon-placement/client-relay-beacon-placement.js";
@@ -31,17 +31,10 @@ export type BuildingPlacementFlowDeps = {
 };
 
 export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPlacementFlowDeps) => {
-  // Whether this AFC placement replaces the last lost complex (no AFC owned), computed once
-  // per placement session: both map renderers ask about every visible tile.
-  let afcReplacement: boolean | undefined;
   const isPlacementValidForTile = (tile: Tile | undefined): boolean => {
-    if (!state.buildingPlacement.active) afcReplacement = undefined;
     if (!tile || !state.buildingPlacement.active) return false;
     const st = state.buildingPlacement.structureType;
-    if (st === "AFC") {
-      afcReplacement ??= ownedAfcCount(state) === 0;
-      return isValidAfcLandingTile(state, tile, afcReplacement);
-    }
+    if (st === "AFC") return isValidAfcLandingTile(state, tile);
     if (st === "AFC_CALL_DOWN") return afcCallDownChargesForState(state) > 0 && !afcCallDownProblemForTile(state, tile.x, tile.y);
     if (landmarkConstructionBlocker(state.tiles, tile.x, tile.y)) return false;
     if (st === "RELAY_BEACON") return isRelayBeaconPlacementTarget(state, tile);
@@ -55,7 +48,6 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
   };
 
   const cancelBuildingPlacement = (): void => {
-    afcReplacement = undefined;
     state.buildingPlacement.active = false;
     state.buildingPlacement.structureType = "";
     resetBeaconExpansionClock(); // the next placement, even on this tile, grows from the beacon out again
@@ -69,7 +61,7 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
     if (structureType === "AFC") {
       const tile = state.tiles.get(deps.keyFor(x, y));
       if (!isPlacementValidForTile(tile)) {
-        deps.pushFeed(afcReplacement ? "Your new AFC needs empty land you control." : "AFCs need empty garrisoned land you control.", "combat", "warn");
+        deps.pushFeed("Your new AFC needs empty land you control.", "combat", "warn");
         cancelBuildingPlacement();
         return;
       }
