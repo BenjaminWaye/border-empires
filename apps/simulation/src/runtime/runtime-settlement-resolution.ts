@@ -2,6 +2,7 @@ import { appendOccupationSurveyReports, type DomainPlayer, type DomainTileState 
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
 import { SETTLE_COST } from "@border-empires/shared";
+import { refundSettleCost } from "../runtime-settlement-rules.js";
 import { pendingSettlementMatches, type PendingSettlementRecord } from "../player-runtime-summary.js";
 import { resolveTileAfterBuildTail } from "../runtime-claim-continuation-command-handlers.js";
 import { refreshTownFedStateIfFoodChanged, type TownFedRefreshDeps } from "../town-fed-heal/town-fed-refresh.js";
@@ -15,6 +16,7 @@ export interface SettlementResolutionContext {
   removePendingSettlement(tileKey: string): void;
   drainDevQueue(ownerId: string): void;
   retireQueuedSettlement(ownerId: string, tileKey: string): void;
+  playerManpowerCap(player: DomainPlayer): number;
   drainAutoSettle(ownerId: string): number;
   drainBuildTail(ownerId: string, tileKey: string, x: number, y: number): void;
   emitPlayerStateUpdate(command: Pick<CommandEnvelope, "commandId" | "playerId">): void;
@@ -44,6 +46,10 @@ export const resolvePendingSettlement = (context: SettlementResolutionContext, i
     latest.ownerId !== input.ownerId ||
     latest.ownershipState !== "FRONTIER"
   ) {
+    // The owner's tile was settled some other way while this garrison ran (an AFC landed on it or on
+    // its footprint, 2026-12-15): the garrison bought nothing, so hand its cost back like CANCEL_SETTLE.
+    const settler = latest?.ownerId === input.ownerId && latest.ownershipState === "SETTLED" ? context.players.get(input.ownerId) : undefined;
+    if (settler && currentSettlement) refundSettleCost(settler, currentSettlement.goldCost, context.playerManpowerCap(settler));
     context.drainDevQueue(input.ownerId);
     context.emitPlayerStateUpdate({ commandId: input.commandId, playerId: input.ownerId });
     // Slot-freed drain (Design §5) even when the settlement itself didn't
