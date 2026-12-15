@@ -15,6 +15,7 @@ import { shownTownFocus } from "../client-town-focus/client-town-focus.js";
 import { isTownGrowthPaused } from "../client-town-growth/client-town-growth.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { empireBiota } from "../client-town-biota/client-empire-biota.js";
 
 /** How long "Set every town" waits for its confirming second press. */
 const CONFIRM_ALL_MS = 4_000;
@@ -49,6 +50,9 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
   const towns = myTowns(deps);
   const sort = townListSort();
   const body = document.getElementById("v2s-body");
+  // The header's biota figures change without the town list changing (a site developed, a trade), so it is written every render.
+  const biota = empireBiota(deps.state.manpowerBreakdown.biotaTowns, deps.state.resourceSlots.bonusSupply?.supply.LUXURY_BIOTA ?? 0);
+  writeHtml("v2s-head-right", townsBannerHtml(towns, biota));
   if (!options.force && built && built.towns === towns && built.sort === sort && built.body === body) return;
   // Hold the rows still while the pointer is on them, so a press can't land on a row that just moved.
   if (!options.force && built?.body === body && document.querySelector(".v2l-table:hover")) return;
@@ -68,7 +72,6 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
   const rank = new Map(previousOrder?.map((key, index) => [key, index]));
   const rows = previousOrder ? [...sorted].sort((a, b) => (rank.get(`${a.x},${a.y}`) ?? Infinity) - (rank.get(`${b.x},${b.y}`) ?? Infinity)) : sorted;
   built = { towns, sort, body, order: rows.map((row) => `${row.x},${row.y}`) };
-  writeHtml("v2s-head-right", townsBannerHtml(rows));
   writeHtml("v2s-body", townsBodyHtml(rows, sort, focusView(deps.state, rows)));
   // A row reading "…" is waiting on a coin figure only a tile-detail reply carries; without this it stayed
   // at 0.0 until you opened that town (playtest 2026-11-16). The request throttles and dedupes itself.

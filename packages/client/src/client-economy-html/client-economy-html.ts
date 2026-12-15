@@ -51,6 +51,8 @@ export type EconomyPanelArgs = {
   rateToneClass: (rate: number) => string;
   resourceLabel: (resource: string) => string;
   economicStructureName: (type: EconomicStructureType) => string;
+  /** Each town's sedative biota supply (ManpowerBreakdown.biotaTowns): the biota row's demand. */
+  biotaTowns?: readonly import("@border-empires/sim-protocol").BiotaTownStatus[];
   resourceSlots: { supply: Record<SlotResource, number>; demand: Record<SlotResource, number>; sources?: ResourceSlotSources; bonusSupply?: import("@border-empires/shared").NetworkSupplyStatus };
   dormantStructures: Array<{ key: string; resources: SlotResource[] }>;
   /** Names for the upgrade / player ids in resourceSlots.sources. */
