@@ -207,6 +207,13 @@ body.hud-v2-compact #scout-drone-pill {
   transform: none;
 }
 
+/* In flight the pill sits right of the search lens (44px at 10px in, then an 8px gap), which stays usable,
+   and stops 8px short of the manpower gauge (84px at 8px in) (client-scout-drone-dock-layout.test.ts). */
+body.hud-v2-compact #scout-drone-pill:not(.is-offer) {
+  left: calc(var(--v2c-safe-left) + 62px);
+  max-width: calc(100vw - var(--v2c-safe-left) - var(--v2c-safe-right) - 162px);
+}
+
 /* The offer is a nudge, not news: tips and cards (z-index 30 and up) sit over it. */
 #scout-drone-pill.is-offer { z-index: 25; }
 
