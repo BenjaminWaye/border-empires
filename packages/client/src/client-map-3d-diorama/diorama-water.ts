@@ -90,25 +90,29 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         vec2 cp = vWorld + (vec2(dioNoise(vWorld * 1.1 + uTime * 0.05), dioNoise(vWorld * 1.1 + 7.0 - uTime * 0.04)) - 0.5) * 0.5;
         float net = dioNoise(cp * 3.4 + vec2(uTime * 0.1, -uTime * 0.07)) - dioNoise(cp * 3.8 - vec2(uTime * 0.08, uTime * 0.06) + 9.0);
         float caustic = pow(1.0 - min(1.0, abs(net) * 2.2), 3.0) * (1.0 - deepness) * smoothstep(0.03, 0.2, depth);
-        col += caustic * vec3(0.07, 0.1, 0.09);
+        col += caustic * vec3(0.1, 0.14, 0.12);
+        // At the waterline the water thins to a pale sandy aqua, so sea and
+        // beach meet in a soft gradient, not a hard edge.
+        col = mix(vec3(0.83, 0.9, 0.78), col, smoothstep(0.0, 0.11, depth));
         col *= dioCloudShade(vWorld);
         // Waves roll in along the shape of the coast: each front is a sharp
         // white edge with a lacy tail that thins as it runs up the beach.
         float lace = dioFbm(vWorld * 5.0 + vec2(uTime * 0.2, 0.0));
         float wobble = dioNoise(vWorld * 0.6 + 4.0) * 2.2 + dioNoise(vWorld * 2.3) * 0.5;
         float phase = fract(depth * 3.6 + uTime * 0.11 + wobble);
-        float front = smoothstep(0.0, 0.05, phase) * (1.0 - smoothstep(0.05, 0.42, phase));
-        float reachIn = (1.0 - smoothstep(0.1, 0.62, depth)) * smoothstep(0.0, 0.03, depth);
+        float front = smoothstep(0.0, 0.05, phase) * (1.0 - smoothstep(0.05, 0.26, phase));
+        float reachIn = (1.0 - smoothstep(0.08, 0.4, depth)) * smoothstep(0.0, 0.03, depth);
         float roller = front * reachIn * smoothstep(0.32, 0.62, lace + front * 0.35);
         // The swash at the waterline: solid white at its lip, lace behind.
         float lap = 0.03 + 0.02 * sin(uTime * 0.9 + dioNoise(vWorld * 1.3) * 6.28);
-        float lip = 1.0 - smoothstep(lap * 0.5, lap + 0.025, depth);
-        float swash = (1.0 - smoothstep(lap, lap + 0.2, depth)) * smoothstep(0.38, 0.62, lace);
-        float foam = clamp(max(lip, max(swash * 0.85, roller * 0.9)), 0.0, 1.0);
+        float lip = (1.0 - smoothstep(lap * 0.4, lap + 0.012, depth)) * smoothstep(-0.004, 0.006, depth);
+        float swash = (1.0 - smoothstep(lap, lap + 0.1, depth)) * smoothstep(0.42, 0.66, lace);
+        float foam = clamp(max(lip * 0.9, max(swash * 0.6, roller * 0.5)), 0.0, 1.0);
         col = mix(col, uFoam, foam);
-        // Opaque almost from the waterline: the sand bed must not show through.
-        float alpha = mix(0.82, 0.98, smoothstep(0.0, 0.12, depth));
-        alpha = max(alpha, foam * 0.95) * smoothstep(-0.012, 0.004, depth);
+        // Clear only in a hair-thin film at the very edge, opaque beyond it:
+        // the sand bed must not show through the shallows.
+        float alpha = mix(0.0, 0.98, smoothstep(-0.006, 0.07, depth));
+        alpha = max(alpha, foam * 0.95);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

@@ -261,3 +261,10 @@ The sand used to stay at grass height and then drop to the water over a
 short band, which lit as a ledge along the beach. The beach now climbs from
 the water to the grass in one long gentle slope (`beachRise` in
 `diorama-height.ts`). The dark weed line is removed and the wet band is paler.
+
+### Softer waterline (2026-12-15, owner: "See how the beach touches the water")
+
+Matched to the coast reference: the water thins to a pale sandy aqua at the
+edge and fades into the sand over a hair-thin film, with one thin foam line
+instead of heavy white surf bands. Rolling fronts are fainter and stay close
+inshore; the wet sand band is no longer darker than the dry sand.
