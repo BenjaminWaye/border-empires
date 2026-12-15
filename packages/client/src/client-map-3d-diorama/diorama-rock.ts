@@ -96,7 +96,7 @@ vec3 rockTriBump(sampler2D map, vec3 pos, float scale) {
   vec3 tz = texture2D(map, pos.xy * scale).xyz * 2.0 - 1.0;
   return vec3(0.0, tx.y, tx.x) * rockW.x + vec3(ty.x, 0.0, ty.y) * rockW.y + vec3(tz.x, tz.y, 0.0) * rockW.z;
 }
-uniform vec3 uRock; uniform vec3 uRockDark; uniform vec3 uScree; uniform vec3 uGrass;
+uniform vec3 uRock; uniform vec3 uRockDark; uniform vec3 uScree; uniform vec3 uGrass; uniform float uRockPainted;
 uniform sampler2D uRockShape; uniform sampler2D uRockTone; uniform vec2 uRockOrigin; uniform vec2 uRockSize;
 vec3 rockN;
 ${DIORAMA_GLSL_NOISE}
@@ -149,6 +149,22 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   col = mix(col, vec3(0.86, 0.83, 0.77), clamp(-cavity, 0.0, 1.0) * 0.28 * trust);
   col *= mix(1.0, rockArm.r, 0.6 * (1.0 - 0.6 * sheer));
   col *= mix(1.06, 0.94, smoothstep(0.2, 0.75, steep));
+  // Painted look (owner, 2026-12-15: match the stylised trees). The way
+  // stylised rock is done: big clean planes in a few tones, a light-to-dark
+  // run from top to foot, raised edges worn pale and cracks drawn dark from
+  // the baked masks, and no photographic grain.
+  {
+    vec3 paint = mix(vec3(0.33, 0.3, 0.28), vec3(0.62, 0.56, 0.47), smoothstep(0.0, 1.5, rise));
+    // Broad washes of warmer and cooler stone, and faint beds across the face.
+    paint *= mix(vec3(0.9, 0.95, 1.04), vec3(1.1, 1.03, 0.92), smoothstep(0.35, 0.65, dioFbm(p * 0.5 + 71.0)));
+    paint *= 0.94 + 0.1 * smoothstep(0.35, 0.65, fract(vRockPos.y * 2.6 + dioFbm(p * 0.7 + 5.0) * 1.6));
+    paint *= 1.0 - 0.5 * clamp(cavity, 0.0, 1.0) * trust;
+    paint = mix(paint, vec3(0.8, 0.76, 0.66), clamp(-cavity, 0.0, 1.0) * 0.5 * trust);
+    // The scan's coarsest shadows only, as drawn cracks.
+    float crack = 1.0 - smoothstep(0.42, 0.7, rockTri(uStoneArm, vRockPos, 0.3).r);
+    paint *= 1.0 - 0.34 * crack;
+    col = mix(col, paint, uRockPainted);
+  }
   // The foot of the rock is dusted with the gravel it stands in.
   col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(1.06, 1.0, 0.9) * 1.12, (1.0 - smoothstep(0.0, 0.45, rise)) * 0.55);
   // Rubble lies on ledges low down; grass takes the gentle tops.
@@ -156,11 +172,14 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   rockRubble = gentle * (1.0 - smoothstep(0.25, 1.0, rise)) * 0.9;
   vec3 rubble = texture2D(uRubbleDiff, p * 1.5).rgb;
   float rubbleLum = dot(rubble, vec3(0.33));
-  col = mix(col, mix(rubble, vec3(rubbleLum), 0.5) * vec3(1.04, 1.0, 0.94) * 2.3, rockRubble);
-  col = mix(col, uGrass * (0.85 + 0.3 * dioNoise(p * 9.0)) * (0.7 + 0.6 * lum * 2.0), gentle * smoothstep(0.8, 1.4, rise) * smoothstep(0.34, 0.52, dioFbm(p * 1.4 + 13.0)) * 0.92);
+  vec3 rubbleCol = mix(mix(rubble, vec3(rubbleLum), 0.5) * vec3(1.04, 1.0, 0.94) * 2.3, vec3(0.5, 0.46, 0.39) * (0.9 + 0.2 * dioNoise(p * 6.0)), uRockPainted);
+  col = mix(col, rubbleCol, rockRubble);
+  col = mix(col, uGrass * (0.85 + 0.3 * dioNoise(p * 9.0)) * mix(0.7 + 0.6 * lum * 2.0, 1.0, uRockPainted), gentle * smoothstep(0.8, 1.4, rise) * smoothstep(0.34, 0.52, dioFbm(p * 1.4 + 13.0)) * 0.92);
   // Warm where the sun falls, cool where the sky fills in.
   float facing = dot(rockGeoN, normalize(vec3(-20.0, 15.0, 8.0)));
-  col *= mix(vec3(0.8, 0.87, 1.04), vec3(1.22, 1.1, 0.92), smoothstep(0.1, 0.7, facing));
+  // Painted: light falls in three flat tones instead of a smooth ramp.
+  float tones = mix(smoothstep(0.1, 0.7, facing), smoothstep(0.02, 0.14, facing) * 0.5 + smoothstep(0.42, 0.56, facing) * 0.5, uRockPainted);
+  col *= mix(mix(vec3(0.8, 0.87, 1.04), vec3(0.66, 0.74, 0.98), uRockPainted), vec3(1.22, 1.1, 0.92), tones);
   diffuseColor.rgb = col * dioCloudShade(p);
 }`;
 
@@ -171,7 +190,7 @@ const FRAGMENT_NORMAL = /* glsl */ `#include <normal_fragment_maps>
   float fade = 1.0 - smoothstep(22.0, 60.0, length(vViewPosition));
   vec3 rubbleBump = texture2D(uRubbleNor, vRockPos.xz * 1.5).xyz * 2.0 - 1.0;
   vec3 bump = mix(rockBump, vec3(rubbleBump.x, 0.0, rubbleBump.y), rockRubble);
-  vec3 lit = normalize(rockGeoN + bump * 0.75 * fade);
+  vec3 lit = normalize(rockGeoN + bump * mix(0.75, 0.16, uRockPainted) * fade);
   normal = normalize((viewMatrix * vec4(lit, 0.0)).xyz);
 }`;
 
@@ -180,7 +199,7 @@ roughnessFactor = clamp(mix(rockArm.g, texture2D(uRubbleArm, vRockPos.xz * 1.5).
 
 export type DioramaRock = { readonly mesh: Mesh; readonly triangles: number; readonly dispose: () => void };
 
-export const createDioramaRock = (clouds: DioramaCloudUniforms): DioramaRock => {
+export const createDioramaRock = (clouds: DioramaCloudUniforms, scanned = false): DioramaRock => {
   const geometry = createGeometry();
   const bake = dioramaRockBake();
   const shapeTexture = bakeTexture(bake.shape, bake.width, bake.depth);
@@ -200,6 +219,7 @@ export const createDioramaRock = (clouds: DioramaCloudUniforms): DioramaRock => 
       uRockDark: { value: new Color("#5b544c") },
       uScree: { value: new Color("#b8a98f") },
       uGrass: { value: new Color("#5f8440") },
+      uRockPainted: { value: scanned ? 0 : 1 },
       uRockShape: { value: shapeTexture },
       uRockTone: { value: toneTexture },
       uRockOrigin: { value: new Vector2(bake.minX, bake.minZ) },

@@ -344,3 +344,26 @@ Cost: about 205,000 more triangles in the slice (1.65 M against 1.45 M). Six
 of seven views held 60 fps; the overview read 57 in one capture. Trees do not
 receive shadows from other things, as before. The cut-out edges need an
 antialiased canvas.
+
+## Mountain painted to match the trees (2026-12-15)
+
+Owner: use the same style on the mountain as on the trees; research how.
+Findings: stylised rock is big clean planes in a few tones, a light-to-dark
+run from top to foot, raised edges worn pale and cracks dark from baked
+curvature and cavity masks (broken up, never a plain curvature map), and no
+photographic grain. Sources: 80.lv "Rock shader pipeline from ZBrush to
+Unreal" and "Stylized PBR weapons workflow", Marmoset's stylised crystal
+tutorial (baked maps plus gradients), the s&box cliff shader notes.
+
+The massif already had the baked masks, so this is a shading change only
+(`uRockPainted` in `diorama-rock.ts`, `uPaintedRock` in `diorama-terrain.ts`):
+colour by height with broad warm and cool washes and faint beds, pale edges
+and dark cavities from the sculpt bake, the scan's coarsest shadows kept only
+as drawn cracks, light in three flat tones, the scan's surface bumps almost
+off. The gravel apron is a soft tan wash with scattered stones instead of
+scanned rubble. Shapes are unchanged. The scanned look stays behind the story
+arg `scannedRock` (story `MountainsScanned`).
+
+Frame rate in this capture run: coast and rivals 60, mountains, close and
+reference 56 to 59, overview 52. The scanned-rock comparison read 56 too, so
+the dip is the leaf-card trees (or the machine), not the rock.

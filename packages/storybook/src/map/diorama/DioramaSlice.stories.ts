@@ -22,6 +22,8 @@ type Args = {
   townReshade: boolean;
   // Comparison only: the earlier photo-sprite trees instead of the leaf-card trees.
   spriteTrees: boolean;
+  // Comparison only: the earlier photo-scanned rock instead of the painted rock.
+  scannedRock: boolean;
 };
 
 const SKY = "#bcd3e6";
@@ -66,7 +68,7 @@ const render = (args: Args): HTMLElement => {
   stage.camera.lookAt(args.focusX, 0, args.focusZ);
   setDioramaLayout(args.layout);
   const environment = createBuildingEnvironmentTexture(stage.renderer);
-  const slice = createDioramaSlice(stage.scene, environment, { townReshade: args.townReshade, spriteTrees: args.spriteTrees });
+  const slice = createDioramaSlice(stage.scene, environment, { townReshade: args.townReshade, spriteTrees: args.spriteTrees, scannedRock: args.scannedRock });
   const start = performance.now();
   let rafId = 0;
   let frames = 0;
@@ -100,7 +102,7 @@ const meta: Meta<Args> = {
     cameraDistance: { control: { type: "range", min: 6, max: 50, step: 1 } },
     cameraTilt: { control: { type: "range", min: 0.2, max: 1.4, step: 0.05 } }
   },
-  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", townReshade: false, spriteTrees: false },
+  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", townReshade: false, spriteTrees: false, scannedRock: false },
   render
 };
 
@@ -123,6 +125,7 @@ export const TownAfterWide: Story = { args: { ...Reference.args, townReshade: tr
 // Trees: close on the forest edge, new leaf-card trees and the earlier sprites.
 export const Trees: Story = { args: { focusX: 2.5, focusZ: 8.5, cameraDistance: 5.5, cameraTilt: 0.75 } };
 export const TreesSprites: Story = { args: { ...Trees.args, spriteTrees: true } };
+export const MountainsScanned: Story = { args: { ...Mountains.args, scannedRock: true } };
 
 // Mountain layout test sheet: does the recipe hold for any arrangement of tiles?
 export const Shapes: Story = { args: { layout: "shapes", focusX: 8, focusZ: 9.5, cameraDistance: 27, cameraTilt: 0.8 } };

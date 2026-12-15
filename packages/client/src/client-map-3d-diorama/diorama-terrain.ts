@@ -94,7 +94,7 @@ const maskTexture = (data: Uint8Array | Float32Array, width: number, height: num
   return texture;
 };
 
-const createMaterial = (clouds: DioramaCloudUniforms, drop: number): MeshStandardMaterial => {
+const createMaterial = (clouds: DioramaCloudUniforms, drop: number, scannedRock: boolean): MeshStandardMaterial => {
   const masks = dioramaMassifMasks();
   const shapeTexture = maskTexture(masks.shape, masks.width, masks.depth);
   const coverTexture = maskTexture(masks.cover, masks.width, masks.depth);
@@ -105,6 +105,7 @@ const createMaterial = (clouds: DioramaCloudUniforms, drop: number): MeshStandar
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, clouds, {
       uDrop: { value: drop },
+      uPaintedRock: { value: scannedRock ? 0 : 1 },
       uRubbleDiff: { value: rubbleDiff },
       uRubbleNor: { value: rubbleNor },
       uGrassDiff: { value: scans[0] },
@@ -137,7 +138,7 @@ varying vec3 vDioPos;
 varying vec3 vDioNormal;
 varying vec4 vDioSurface;
 varying float vDioScree;
-uniform float uDrop;
+uniform float uDrop; uniform float uPaintedRock;
 uniform sampler2D uRubbleDiff; uniform sampler2D uRubbleNor;
 uniform sampler2D uGrassDiff; uniform sampler2D uGrassNor; uniform sampler2D uBeachDiff; uniform sampler2D uBeachNor;
 uniform sampler2D uMassifShape; uniform sampler2D uMassifCover; uniform vec2 uMassifOrigin; uniform vec2 uMassifSize;
@@ -201,7 +202,7 @@ float dioRockRelief(vec2 q) {
   if (onScree > 0.0) {
     vec3 rb = texture2D(uRubbleNor, vDioPos.xz * 0.8).xyz * 2.0 - 1.0;
     float near = 1.0 - smoothstep(22.0, 60.0, length(vViewPosition));
-    normal = normalize(normal + (viewMatrix * vec4(rb.x, 0.0, rb.y, 0.0)).xyz * 0.5 * onScree * near);
+    normal = normalize(normal + (viewMatrix * vec4(rb.x, 0.0, rb.y, 0.0)).xyz * mix(0.5, 0.12, uPaintedRock) * onScree * near);
   }
   // Scanned turf and beach sand give the rest of the ground real relief too.
   float nSand = max(smoothstep(0.18, 0.5, vDioSurface.x), 1.0 - smoothstep(0.03, 0.12, vDioPos.y + uDrop));
@@ -263,6 +264,12 @@ float dioRockRelief(vec2 q) {
   rubble = mix(vec3(dot(rubble, vec3(0.33))), rubble, 0.6);
   rubble = mix(vec3(0.19), rubble, 0.6);
   vec3 screeCol = rubble * vec3(1.14, 1.04, 0.88) * 2.4;
+  // Painted rock (diorama-rock.ts): the gravel is a soft tan wash with a
+  // scatter of paler and darker stones, not a photograph of rubble.
+  vec3 screePaint = vec3(0.47, 0.42, 0.34) * (0.9 + 0.2 * dioFbm(p * 1.7 + 9.0));
+  float stones = dioNoise(p * 9.0);
+  screePaint *= 1.0 + 0.16 * smoothstep(0.62, 0.74, stones) - 0.14 * smoothstep(0.38, 0.26, stones);
+  screeCol = mix(screeCol, screePaint, uPaintedRock);
   // The gravel thins out into the grass in ragged tongues, not at a line.
   float reach = m + (dioFbm(p * 1.6 + 3.0) - 0.5) * 0.28 + (dioNoise(p * 7.0) - 0.5) * 0.08;
   col = mix(col, screeCol, smoothstep(0.1, 0.34, reach));
@@ -297,6 +304,8 @@ float dioRockRelief(vec2 q) {
 };
 
 export type DioramaTerrainOptions = {
+  /** Comparison only: the earlier photo-scanned gravel at the foot of the rock. */
+  readonly scannedRock?: boolean;
   /** Mesh cells per tile. */
   readonly subdivisions?: number;
   /** Lowers the whole mesh; used by the coarse surround so it sits under the fine mesh. */
@@ -317,7 +326,7 @@ const wornPatches = (): Vector3[] => {
 
 export const createDioramaTerrain = (bounds: DioramaBounds, clouds: DioramaCloudUniforms, options: DioramaTerrainOptions = {}): DioramaTerrain => {
   const geometry = buildGeometry(bounds, options.subdivisions ?? 12, options.drop ?? 0, options.hidden);
-  const material = createMaterial(clouds, options.drop ?? 0);
+  const material = createMaterial(clouds, options.drop ?? 0, options.scannedRock === true);
   const mesh = new Mesh(geometry, material);
   mesh.receiveShadow = true;
   mesh.castShadow = (options.drop ?? 0) === 0;
