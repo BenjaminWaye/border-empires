@@ -29,7 +29,7 @@ const bakeOwnerTexture = (ownerOf?: (x: number, z: number) => number): DataTextu
     for (let x = 0; x < SIZE; x += 1) {
       const held = dioramaOwnershipAt(x, z);
       const owner = ownerOf ? ownerOf(x, z) : held.owner;
-      const state = ownerOf ? (owner === 0 ? 0 : 1) : held.state;
+      const state = ownerOf ? (owner === 0 ? 0 : held.state === 2 ? 2 : 1) : held.state;
       if (state === 0) continue;
       // Shader output is linear; convert so the on-screen colour matches the hex.
       const color = new Color(DIORAMA_OWNER_COLORS[owner] ?? "#ffffff");

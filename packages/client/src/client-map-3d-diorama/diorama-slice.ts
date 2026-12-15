@@ -50,10 +50,10 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, o
   const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12, hidden: DIORAMA_BOUNDS, scannedRock: options.scannedRock === true, sunkUnderStorm: !whiteClouds });
   const water = createDioramaWater(DIORAMA_BOUNDS, clouds, SURROUND_BOUNDS);
   // Default (owner, 2026-12-15): territory "like it works today" -- the live game's frontier stripes,
-  // settled edge glow and reach signal line. `walledTerritory` and `flatTerritory` keep earlier trials.
+  // settled edge glow and reach signal line; all land in reach that is not garrisoned carries the stripes. `walledTerritory` and `flatTerritory` keep earlier trials.
   const walled = options.walledTerritory === true;
   const flat = options.flatTerritory === true;
-  const ownership = flat ? createDioramaOwnershipOverlay(false) : createDioramaOwnershipOverlay(false, undefined, true);
+  const ownership = flat ? createDioramaOwnershipOverlay(false) : createDioramaOwnershipOverlay(false, dioramaHeldOrReachOwnerAt, true);
   ownership.mesh.visible = !walled;
   const wall = walled ? createDioramaTerritoryWall(scene, dioramaHeldOrReachOwnerAt) : undefined;
   const rock = createDioramaRock(clouds, options.scannedRock === true, !whiteClouds);
