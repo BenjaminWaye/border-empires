@@ -268,3 +268,6 @@ Matched to the coast reference: the water thins to a pale sandy aqua at the
 edge and fades into the sand over a hair-thin film, with one thin foam line
 instead of heavy white surf bands. Rolling fronts are fainter and stay close
 inshore; the wet sand band is no longer darker than the dry sand.
+
+The wet-sand band is now wide and faint, so it no longer draws a tan line
+beside the foam.

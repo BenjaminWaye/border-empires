@@ -235,9 +235,9 @@ float dioRockRelief(vec2 q) {
   // Dry sand in low wind-blown dunes; a broad darker wet band where the
   // waves reach.
   float dune = dioFbm(vec2(p.x * 2.2 + p.y * 0.4, p.y * 0.7) + 3.0);
-  float wet = 1.0 - smoothstep(0.005, 0.05, h + (dioNoise(p * 2.0) - 0.5) * 0.015);
+  float wet = 1.0 - smoothstep(-0.02, 0.14, h + (dioNoise(p * 2.0) - 0.5) * 0.03);
   vec3 sandCol = uSand * (0.86 + 0.28 * dune) * mix(vec3(1.0), beach, 0.9);
-  sandCol = mix(sandCol, uSandWet * vec3(1.04, 1.03, 1.0) * mix(vec3(1.0), beach, 0.4), wet * 0.7);
+  sandCol = mix(sandCol, uSandWet * vec3(1.04, 1.03, 1.0) * mix(vec3(1.0), beach, 0.4), wet * 0.3);
   col = mix(col, sandCol, sandW);
   float m = vDioSurface.y;
   vec2 muv = dioMassifUv(p);
