@@ -195,3 +195,12 @@ The ball puffs are gone. The bank is now one continuous sheet
 blue-grey creases, lit softly from the sun side, sinking and fraying into
 transparent mist at its edge. It also wraps round behind the mountain as in
 the reference. It no longer casts a shadow and is one draw call.
+
+### Beach toward the Diorama coast key art (2026-12-15, owner: "Make the beach look identical to reference")
+
+Target: `key-art/round2/3-diorama-coast.jpg` (the frontier reference shows
+only a sliver of shore). Pale smooth sand with a slightly darker wet band;
+a seabed shelf about twice as wide (radius-3 land blur); pale aqua over the
+sand, a broad turquoise shelf with thin sunlight nets, then deep blue; a
+crisp white line at the water's edge with a thin wash behind it and faint
+broken surf at the drop-off. Ground under the cloud bank is now shaded.

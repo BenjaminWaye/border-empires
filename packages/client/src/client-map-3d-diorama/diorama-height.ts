@@ -77,7 +77,8 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
 
   // A gentle shelf under the shallows that falls away to the open-sea floor,
   // so the water shows a wide turquoise band before it turns deep blue.
-  const seabed = -0.04 + SEA_FLOOR_HEIGHT * Math.pow(1 - smoothstep(0, 0.56, landWide), 1.6);
+  const landFar = sampleField(landField, wx, wz, 3);
+  const seabed = -0.04 + SEA_FLOOR_HEIGHT * Math.pow(1 - smoothstep(0.02, 0.52, Math.max(landFar, landWide * 0.6)), 2.0);
   const shore = smoothstep(0.42, 0.62, land);
   const roll = (fbm(x * 0.22, z * 0.22, 4, 3) - 0.5) * 0.16;
   let height = seabed + (DIORAMA_GRASS_HEIGHT + roll - seabed) * shore;

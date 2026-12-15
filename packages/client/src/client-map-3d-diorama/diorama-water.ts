@@ -51,8 +51,9 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
       uOrigin: { value: [bounds.minX, bounds.minZ] },
       uSize: { value: [sizeX, sizeZ] },
       uTime: { value: 0 },
-      uShallow: { value: new Color("#7fe0d2") },
-      uDeep: { value: new Color("#1f5f9a") },
+      uShallow: { value: new Color("#a4efdf") },
+      uShelf: { value: new Color("#2fb7bd") },
+      uDeep: { value: new Color("#165a96") },
       uFoam: { value: new Color("#f4fbf8") }
     },
     vertexShader: /* glsl */ `
@@ -64,7 +65,7 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
     fragmentShader: /* glsl */ `
       uniform sampler2D uHeight;
       uniform vec2 uOrigin; uniform vec2 uSize; uniform float uTime;
-      uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uFoam;
+      uniform vec3 uShallow; uniform vec3 uShelf; uniform vec3 uDeep; uniform vec3 uFoam;
       varying vec2 vWorld;
       ${DIORAMA_GLSL_NOISE}
       ${DIORAMA_GLSL_CLOUDS}
@@ -73,25 +74,35 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         float ground = ${HEIGHT_TOP.toFixed(2)} - texture2D(uHeight, uv).r * ${HEIGHT_RANGE.toFixed(2)};
         float depth = -ground;
         if (depth < -0.012) discard;
-        float deepness = smoothstep(0.08, 1.25, depth);
-        vec3 col = mix(uShallow, uDeep, deepness);
+        // Pale aqua over the sand, a broad turquoise shelf, then the drop to deep blue.
+        float deepness = smoothstep(0.5, 1.52, depth);
+        vec3 col = mix(uShallow, uShelf, smoothstep(0.02, 0.6, depth));
+        col = mix(col, uDeep, deepness);
         float swell = dioFbm(vWorld * 0.7 + vec2(uTime * 0.05, uTime * 0.03));
-        col *= 0.88 + 0.24 * swell;
-        float ripple = dioNoise(vWorld * vec2(7.0, 11.0) + vec2(uTime * 0.35, uTime * 0.2));
-        col += smoothstep(0.7, 1.0, ripple) * 0.035;
-        float net = dioNoise(vWorld * 3.2 + vec2(uTime * 0.12, -uTime * 0.08)) - dioNoise(vWorld * 3.4 - vec2(uTime * 0.1, uTime * 0.07) + 9.0);
-        float caustic = pow(1.0 - min(1.0, abs(net) * 3.0), 5.0) * (1.0 - smoothstep(0.1, 0.8, depth));
-        col += caustic * 0.16;
+        col *= 0.8 + 0.4 * swell;
+        // Open water is mottled with lighter streaks of wind-driven wave.
+        float chop = dioFbm(vWorld * vec2(1.6, 3.4) + vec2(uTime * 0.08, uTime * 0.05) + 20.0);
+        col += vec3(0.015, 0.035, 0.05) * smoothstep(0.35, 0.8, chop) * deepness;
+        // Fine wind ripples, soft enough never to read as flecks.
+        float ripple = dioFbm(vWorld * vec2(5.0, 9.0) + vec2(uTime * 0.3, uTime * 0.18));
+        col *= 0.95 + 0.1 * ripple;
+        // Sunlight nets on the sand bed, strongest over the shelf.
+        vec2 cp = vWorld + (vec2(dioNoise(vWorld * 1.1 + uTime * 0.05), dioNoise(vWorld * 1.1 + 7.0 - uTime * 0.04)) - 0.5) * 0.5;
+        float net = dioNoise(cp * 3.4 + vec2(uTime * 0.1, -uTime * 0.07)) - dioNoise(cp * 3.8 - vec2(uTime * 0.08, uTime * 0.06) + 9.0);
+        float caustic = pow(1.0 - min(1.0, abs(net) * 3.2), 9.0) * (1.0 - deepness) * smoothstep(0.03, 0.2, depth);
+        col += caustic * vec3(0.24, 0.3, 0.27);
         col *= dioCloudShade(vWorld);
-        float lap = 0.035 + 0.02 * sin(uTime * 0.9 + dioNoise(vWorld * 1.3) * 6.28);
-        float foam = (1.0 - smoothstep(lap * 0.4, lap + 0.045, depth)) * (0.75 + 0.25 * dioNoise(vWorld * 9.0 + uTime * 0.2));
-        // A second, broken line of surf rolls in behind the first.
-        float roll = 0.16 + 0.05 * sin(uTime * 0.6 + dioNoise(vWorld * 0.9 + 4.0) * 6.28);
-        float surf = (1.0 - smoothstep(0.0, 0.03, abs(depth - roll))) * smoothstep(0.45, 0.7, dioNoise(vWorld * vec2(2.2, 5.0) + uTime * 0.15));
-        foam = max(foam, surf * 0.75);
-        col = mix(col, uFoam, clamp(foam, 0.0, 1.0));
-        float alpha = mix(0.5, 0.97, deepness);
-        alpha = max(alpha, foam * 0.9) * smoothstep(-0.012, 0.004, depth);
+        // A crisp white line at the water's edge with a thin wash behind it.
+        float lap = 0.03 + 0.018 * sin(uTime * 0.9 + dioNoise(vWorld * 1.3) * 6.28);
+        float line = 1.0 - smoothstep(lap * 0.5, lap + 0.02, depth);
+        float wash = (1.0 - smoothstep(lap, lap + 0.16, depth)) * (0.25 + 0.35 * dioFbm(vWorld * 6.0 + uTime * 0.25));
+        // Broken surf where the shelf falls away.
+        float roll = 0.85 + 0.12 * sin(uTime * 0.5 + dioNoise(vWorld * 0.7 + 4.0) * 6.28);
+        float surf = (1.0 - smoothstep(0.0, 0.1, abs(depth - roll))) * smoothstep(0.55, 0.8, dioFbm(vWorld * vec2(1.8, 3.6) + uTime * 0.12));
+        float foam = clamp(max(line, max(wash, surf * 0.35)), 0.0, 1.0);
+        col = mix(col, uFoam, foam);
+        float alpha = mix(0.42, 0.97, smoothstep(0.0, 0.7, depth));
+        alpha = max(alpha, foam * 0.92) * smoothstep(-0.012, 0.004, depth);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
