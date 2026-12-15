@@ -16,8 +16,8 @@ export type DioramaBounds = { readonly minX: number; readonly minZ: number; read
 export type DioramaTerrain = { readonly mesh: Mesh; readonly dispose: () => void };
 
 const PALETTE = {
-  grassLight: "#9cc457",
-  grassDark: "#69a548",
+  grassLight: "#97bb5c",
+  grassDark: "#679b4d",
   forestFloor: "#3f6a33",
   earth: "#e0cd98",
   sand: "#f1dfab",

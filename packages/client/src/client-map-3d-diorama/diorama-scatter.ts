@@ -4,7 +4,7 @@
 
 import { Color, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry, type Scene } from "three";
 import { applyDioramaCloudShade, type DioramaCloudUniforms } from "./diorama-clouds.js";
-import { dioramaBoulderGeometry, dioramaBroadleafGeometry, dioramaConiferGeometry } from "./diorama-flora.js";
+import { dioramaBoulderGeometry, dioramaBroadleafShadowGeometry, dioramaConiferShadowGeometry } from "./diorama-flora.js";
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { createDioramaTreeSprites, DIORAMA_BROADLEAF, DIORAMA_FIR } from "./diorama-tree-sprites.js";
 import { dioramaSurfaceAt } from "./diorama-height.js";
@@ -27,6 +27,15 @@ const hash = (x: number, z: number, salt: number): number => {
 const smoothstep01 = (t: number): number => {
   const c = Math.max(0, Math.min(1, t));
   return c * c * (3 - 2 * c);
+};
+
+/** Whether ownership changes within `reach` tiles of a point. */
+const nearOwnershipEdge = (x: number, z: number, reach: number): boolean => {
+  const here = dioramaOwnershipAt(Math.floor(x), Math.floor(z));
+  return ([[reach, 0], [-reach, 0], [0, reach], [0, -reach]] as const).some(([ox, oz]) => {
+    const there = dioramaOwnershipAt(Math.floor(x + ox), Math.floor(z + oz));
+    return there.state !== here.state || there.owner !== here.owner;
+  });
 };
 
 type Placement = { readonly x: number; readonly y: number; readonly z: number; readonly scale: number; readonly yaw: number; readonly tint: number };
@@ -89,7 +98,10 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
       // The forest edge is ragged, with outliers, not the line of a tile.
       const wood = surface.forest + (valueNoise(x * 0.75, z * 0.75, 53) - 0.5) * 0.55;
       const density = Math.max(wood > 0.32 ? 0.2 + Math.min(1, wood) * 0.42 : wood > 0.14 ? 0.05 : 0, copse, 0.004);
-      if (roll < density) {
+      // Trees keep off solid garrison fills and off every ownership edge, so
+      // the marks stay readable; only crowns may lean over a line.
+      const marked = dioramaOwnershipAt(Math.floor(x), Math.floor(z)).state === 2 || nearOwnershipEdge(x, z, 0.3);
+      if (roll < density && !marked) {
         const scale = 0.46 + hash(gx, gz, 6) * 0.26;
         const mixed = valueNoise(x * 0.8, z * 0.8, 23);
         (hash(gx, gz, 7) < 0.25 + mixed * 0.5 ? conifers : broadleaves).push({ x, y: surface.height - 0.01, z, scale, yaw, tint: hash(gx, gz, 8) * 0.6 + valueNoise(x * 0.9, z * 0.9, 31) * 0.4 });
@@ -99,17 +111,13 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
         const size = hash(gx, gz, 5);
         const owned = dioramaOwnershipAt(Math.floor(x), Math.floor(z)).state !== 0;
         // A big block never sits across a border: the ownership outline must stay clear.
-        const here = dioramaOwnershipAt(Math.floor(x), Math.floor(z));
-        const onBorder = [[0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]].some(([ox, oz]) => {
-          const there = dioramaOwnershipAt(Math.floor(x + (ox ?? 0)), Math.floor(z + (oz ?? 0)));
-          return there.state !== here.state || there.owner !== here.owner;
-        });
+        const onBorder = nearOwnershipEdge(x, z, 0.45);
         const scale = !onBorder && size > (owned ? 0.8 : 0.55) ? 0.34 + hash(gx, gz, 12) * 0.36 : 0.1 + size * 0.14;
         boulders.push({ x, y: surface.height, z, scale, yaw, tint: hash(gx, gz, 8) });
       }
     }
   }
-  const treeMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
+  const treeMaterial = new MeshStandardMaterial({ roughness: 0.92 });
   // Boulders wear the same scanned stone as the massif.
   const rockNormal = loadDioramaScan("rock_face_03_nor_gl.jpg");
   rockNormal.repeat.set(2, 1);
@@ -125,10 +133,11 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
   ];
   scene.add(...sprites.map((sprite) => sprite.mesh));
   applyDioramaCloudShade(rockMaterial, clouds, DIORAMA_GLSL_NOISE);
-  const geometries = [dioramaConiferGeometry(), dioramaBroadleafGeometry(), dioramaBoulderGeometry()] as const;
+  const geometries = [dioramaConiferShadowGeometry(), dioramaBroadleafShadowGeometry(), dioramaBoulderGeometry()] as const;
   const meshes = [
-    toMesh(geometries[0], treeMaterial, conifers),
-    toMesh(geometries[1], treeMaterial, broadleaves),
+    // Shadow shapes are sized to the sprites: fir 1.25 and broadleaf 0.8 of the placement scale.
+    toMesh(geometries[0], treeMaterial, conifers.map((t) => ({ ...t, scale: t.scale * 1.25 }))),
+    toMesh(geometries[1], treeMaterial, broadleaves.map((t) => ({ ...t, scale: t.scale * 0.8 * 1.15 }))),
     toMesh(geometries[2], rockMaterial, boulders)
   ];
   scene.add(...meshes);

@@ -281,3 +281,11 @@ beside the foam.
   crowns have more light-to-shade contrast.
 - Towns stand on a worn patch of bare earth.
 - Sea: broad lighter reaches drift over the deep water, with soft glints.
+
+### Leftovers fixed (2026-12-15, owner: "Fix the rest")
+
+- Trees no longer stand on solid garrison fills or on ownership edges, so
+  outlines and fills stay readable; only crowns lean over a line.
+- Tree shadows are cast by shapes sized to the sprites (a wide low dome for
+  the broadleaf, one full cone for the fir); the old lumpy tree meshes are gone.
+- Grass a touch less vivid under the stronger sun.
