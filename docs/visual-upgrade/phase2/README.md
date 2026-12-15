@@ -569,3 +569,25 @@ draw calls, as noted above).
   boulders, shore foam, building materials, the town's marble base, forest
   massing. Several of its fixes touch owner decisions (the live game's
   territory marks, model sizes), so none were applied without the owner.
+
+## Charcoal fog on the real ground; shadows, grass, deep sea (2026-12-15)
+
+Owner, after the independent review:
+
+- **Fog**: charcoal (neutral dark grey) cloud instead of the game's
+  brass-brown, slice only; the brass edge and lantern glow keep the game's
+  colours. No invented lumps, and the land under it is no longer sunk: the
+  fog is a skin over the real ground, so its only relief is the land's.
+  Consequence to decide before rollout: a mountain in unexplored land shows
+  its shape through the fog.
+- **Shadows** (review item 4): sun raised from about 35 to about 50 degrees,
+  softer edge, more and bluer sky light, so shadows are shorter and no
+  longer near black. This is the story's lighting, not the game's.
+- **Ground** (item 7): a third of the grass's saturation taken out, toward
+  olive; two finer sizes of mottle; bare earth breaks into the turf along a
+  ragged edge. Broadleaf crowns a little less lime.
+- **Deep sea** (item 8): darker, less saturated blue (#1f4e7a); hard streaks
+  and glints cut back in favour of a slow broad swell. The shelf-to-deep
+  edge still follows baked depth, not distance to shore.
+- The "ring on the ground right of the beacon" the review flagged is the
+  shadow of the beacon's own mirror frame, not an artefact.

@@ -8,7 +8,6 @@ import { DIORAMA_GLSL_CLOUDS, type DioramaCloudUniforms } from "./diorama-clouds
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { dioramaHeightAt, dioramaSurfaceAt } from "./diorama-height.js";
 import { dioramaMassifMasks } from "./diorama-massif.js";
-import { dioramaBuriedHeight } from "./diorama-storm-drape.js";
 import { dioramaBuildings } from "./diorama-slice-map.js";
 import { loadDioramaScan } from "./diorama-scans.js";
 
@@ -38,7 +37,7 @@ const hollowAt = (x: number, z: number, height: number): number => {
   return Math.max(0, Math.min(1, (around - height) * 3.2));
 };
 
-const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number, hidden: DioramaBounds | undefined, sunk: boolean): BufferGeometry => {
+const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number, hidden?: DioramaBounds): BufferGeometry => {
   const cols = Math.round((bounds.maxX - bounds.minX) * subdivisions);
   const rows = Math.round((bounds.maxZ - bounds.minZ) * subdivisions);
   const vertexCount = (cols + 1) * (rows + 1);
@@ -55,7 +54,7 @@ const buildGeometry = (bounds: DioramaBounds, subdivisions: number, drop: number
       // Under finer ground the coarse mesh is sunk out of the way; its long
       // straight triangles would otherwise poke through steep foothills.
       const covered = hidden !== undefined && x > hidden.minX + 1 && x < hidden.maxX - 1 && z > hidden.minZ + 1 && z < hidden.maxZ - 1;
-      positions[v * 3 + 1] = covered ? -3 : (sunk ? dioramaBuriedHeight(x, z, s.height) : s.height) - drop;
+      positions[v * 3 + 1] = covered ? -3 : s.height - drop;
       positions[v * 3 + 2] = z;
       surface[v * 4] = s.sand;
       surface[v * 4 + 1] = s.mountain;
@@ -234,6 +233,13 @@ float dioRockRelief(vec2 q) {
     if (worn.z > 0.0) contact = max(contact, 1.0 - smoothstep(worn.z * 0.2, worn.z * 0.5, length(p - worn.xy)));
     if (worn.z > 0.0) bare = max(bare, 1.0 - smoothstep(worn.z * 0.5, worn.z, length(p - worn.xy) + (dioFbm(p * 3.1 + 8.0) - 0.5) * 0.7));
   }
+  // Mottle at two finer sizes, so the grass is not one smooth gradient.
+  col *= 0.9 + 0.2 * smoothstep(0.35, 0.65, dioFbm(p * 2.3 + 41.0));
+  col = mix(col, uGrassDark * 0.8, smoothstep(0.6, 0.78, dioFbm(p * 6.5 + 77.0)) * 0.3);
+  // Toward the reference's olive: a third of the green's saturation taken out.
+  col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 0.68) * vec3(1.04, 1.0, 0.9);
+  // Bare earth breaks into the turf in ragged tufts, not an airbrushed fade.
+  bare = smoothstep(0.35, 0.65, bare + (dioFbm(p * 9.0 + 19.0) - 0.5) * 0.5 * bare * (1.0 - bare) * 4.0);
   col = mix(col, uEarth * (0.92 + 0.16 * dioNoise(p * 14.0)), bare * 0.78);
   col = mix(col, uForestFloor, smoothstep(0.25, 0.8, vDioSurface.z) * 0.7);
   // Scanned turf, at two sizes so the tiling does not show, as a detail
@@ -306,8 +312,6 @@ float dioRockRelief(vec2 q) {
 };
 
 export type DioramaTerrainOptions = {
-  /** Ground under the storm fog sinks so only the fog's own shape shows (diorama-storm-drape.ts). */
-  readonly sunkUnderStorm?: boolean;
   /** Mesh cells per tile. */
   readonly subdivisions?: number;
   /** Lowers the whole mesh; used by the coarse surround so it sits under the fine mesh. */
@@ -327,7 +331,7 @@ const wornPatches = (): Vector3[] => {
 };
 
 export const createDioramaTerrain = (bounds: DioramaBounds, clouds: DioramaCloudUniforms, options: DioramaTerrainOptions = {}): DioramaTerrain => {
-  const geometry = buildGeometry(bounds, options.subdivisions ?? 12, options.drop ?? 0, options.hidden, options.sunkUnderStorm === true);
+  const geometry = buildGeometry(bounds, options.subdivisions ?? 12, options.drop ?? 0, options.hidden);
   const material = createMaterial(clouds, options.drop ?? 0);
   const mesh = new Mesh(geometry, material);
   mesh.receiveShadow = true;

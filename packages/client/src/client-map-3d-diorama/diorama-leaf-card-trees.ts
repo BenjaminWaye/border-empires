@@ -147,7 +147,7 @@ const drawLeafTexture = (kind: DioramaLeafCardKind): Texture => {
 };
 
 const PALETTE: Record<DioramaLeafCardKind, { readonly lit: readonly [number, number, number]; readonly shade: readonly [number, number, number] }> = {
-  broadleaf: { lit: [0.17, 0.32, 0.07], shade: [0.022, 0.075, 0.035] },
+  broadleaf: { lit: [0.17, 0.28, 0.075], shade: [0.022, 0.075, 0.035] },
   fir: { lit: [0.1, 0.24, 0.085], shade: [0.018, 0.06, 0.035] }
 };
 

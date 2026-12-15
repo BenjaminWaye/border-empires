@@ -6,12 +6,12 @@
 // is draped over the land it hides (diorama-storm-drape.ts) and lit by the
 // scene's sun, so it reads as a mass lying on the board, not a flat mask.
 
-import { BufferAttribute, BufferGeometry, DirectionalLight, Vector3, type Scene } from "three";
+import { BufferAttribute, BufferGeometry, type Color, DirectionalLight, Vector3, type Scene } from "three";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { createUnexploredStormLayer } from "../client-map-3d-unexplored-storm/client-map-3d-unexplored-storm.js";
 import { smoothstep } from "./diorama-noise.js";
 import { dioramaUnexploredDepth } from "./diorama-slice-map.js";
-import { DIORAMA_STORM_LEVEL, dioramaBuriedHeight, dioramaStormSwell, dioramaTopAt } from "./diorama-storm-drape.js";
+import { DIORAMA_STORM_LEVEL, dioramaStormSwell, dioramaTopAt } from "./diorama-storm-drape.js";
 
 /** Tiles each way from the slice origin that the explored mask covers; past it the layer draws deep storm. */
 const MASK_HALF = 62;
@@ -75,7 +75,7 @@ const shadeSheet = (sheet: BufferGeometry, toSun: Vector3): void => {
       const x = FINE.min + i * FINE.step;
       const z = FINE.min + j * FINE.step;
       const fog = dioramaUnexploredDepth(x, z) > 0 ? DIORAMA_STORM_LEVEL + position.getY(j * side + i) : -1;
-      occluder[j * side + i] = Math.max(fog, dioramaBuriedHeight(x, z, dioramaTopAt(x, z)));
+      occluder[j * side + i] = Math.max(fog, dioramaTopAt(x, z));
     }
   }
   const occluderAt = (gx: number, gz: number): number => {
@@ -143,6 +143,13 @@ export const createDioramaStorm = (scene: Scene): DioramaStorm => {
   // edge) is shaded by the scene's sun.
   const sunDirection = new Vector3(-0.7, 0.6, 0.3).normalize();
   const material = layer.material;
+  // Trial (owner, 2026-12-15, after the independent review): charcoal cloud instead of the game's
+  // brass-brown, so the mass reads as unformed against the warm land. The brass edge and
+  // lantern glow keep the game's colours.
+  (material.uniforms.uDark?.value as Color).set("#1b1b1d");
+  (material.uniforms.uMid?.value as Color).set("#2b2b2e");
+  (material.uniforms.uLight?.value as Color).set("#4b4b50");
+  (material.uniforms.uInk?.value as Color).set("#0d0d0f");
   material.uniforms.uDioSun = { value: sunDirection };
   material.vertexShader = material.vertexShader
     .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nattribute float aDioShade;\nvarying vec3 vDioStormN;\nvarying float vDioStormH;\nvarying float vDioStormShade;")

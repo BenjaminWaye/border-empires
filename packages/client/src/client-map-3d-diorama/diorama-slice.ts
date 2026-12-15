@@ -41,13 +41,13 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, o
   const clouds = createDioramaCloudUniforms();
   // Unexplored land is the game's storm fog, so the cloud bank's own shade on the land is off.
   clouds.uCloudBank.value = 0;
-  const terrain = createDioramaTerrain(DIORAMA_BOUNDS, clouds, { sunkUnderStorm: true });
-  const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12, hidden: DIORAMA_BOUNDS, sunkUnderStorm: true });
+  const terrain = createDioramaTerrain(DIORAMA_BOUNDS, clouds);
+  const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12, hidden: DIORAMA_BOUNDS });
   const water = createDioramaWater(DIORAMA_BOUNDS, clouds, SURROUND_BOUNDS);
   // Territory as the live game draws it (owner, 2026-12-15): frontier stripes on all land in reach that
   // is not garrisoned, the settled edge glow on garrisoned land, and the reach signal line round it.
   const ownership = createDioramaOwnershipOverlay(dioramaHeldOrReachOwnerAt);
-  const rock = createDioramaRock(clouds, true);
+  const rock = createDioramaRock(clouds);
   const storm = createDioramaStorm(scene);
   scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh);
   const scatter = createDioramaScatter(scene, DIORAMA_BOUNDS, clouds);
