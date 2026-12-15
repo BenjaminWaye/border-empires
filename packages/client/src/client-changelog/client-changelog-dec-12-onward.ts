@@ -14,6 +14,7 @@ import { RIVAL_REACH_BEFORE_EXPAND_ENTRY } from "./client-changelog-rival-reach-
 import { RECONNECT_DROPPED_ORDERS_ENTRY } from "./client-changelog-reconnect-dropped-orders.js";
 import { CLAIM_PLATE_UNDER_STRUCTURES_ENTRY } from "./client-changelog-claim-plate-under-structures.js";
 import { AFC_FRONTIER_BUILD_ENTRY } from "./client-changelog-afc-frontier-build.js";
+import { LENS_IN_FLIGHT_ENTRY } from "./client-changelog-lens-in-flight.js";
 import { SIEGE_FIRES_ON_LAUNCH_ENTRY } from "./client-changelog-siege-fires-on-launch.js";
 import { SIEGE_RANGE_OUTLINE_ENTRY } from "./client-changelog-siege-range-outline.js";
 
@@ -34,6 +35,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   RECONNECT_DROPPED_ORDERS_ENTRY,
   CLAIM_PLATE_UNDER_STRUCTURES_ENTRY,
   AFC_FRONTIER_BUILD_ENTRY,
+  LENS_IN_FLIGHT_ENTRY,
   SIEGE_FIRES_ON_LAUNCH_ENTRY,
   SIEGE_RANGE_OUTLINE_ENTRY,
 ];
