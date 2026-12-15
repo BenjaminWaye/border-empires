@@ -79,8 +79,9 @@ const buildGeometry = (): BufferGeometry => {
 };
 
 /** `walled`: dashes everywhere, no solid fill and no flat outline (the wall trial, diorama-territory-wall.ts).
- *  `garrisonGlow`: only garrisoned land is drawn, as the live game draws settled land (client-settled-edge-glow):
- *  the owner's colour strong at the rim, fading inward, with a thin darker line on the boundary. */
+ *  `garrisonGlow`: territory as the live game draws it today. Frontier is diagonal stripes over a faint wash
+ *  (client-map-3d-frontier-hatch); settled land is the owner's colour strong at the rim, fading inward, with a
+ *  thin darker line on the boundary (client-settled-edge-glow). */
 export const createDioramaOwnershipOverlay = (walled = false, ownerOf?: (x: number, z: number) => number, garrisonGlow = false): DioramaOwnershipOverlay => {
   const ownerTexture = bakeOwnerTexture(ownerOf);
   const geometry = buildGeometry();
@@ -118,7 +119,7 @@ export const createDioramaOwnershipOverlay = (walled = false, ownerOf?: (x: numb
         vec2 tile = floor(vWorld);
         vec2 f = vWorld - tile;
         vec4 self = ownerAt(tile);
-        if (self.a < mix(0.25, 0.75, uGlow)) discard;
+        if (self.a < 0.25) discard;
         // Distance to the nearest edge of this tile that is a territory edge.
         float edge = 1.0;
         edge = min(edge, mix(1.0, f.x, foreign(self, tile + vec2(-1.0, 0.0))));
@@ -154,7 +155,14 @@ export const createDioramaOwnershipOverlay = (walled = false, ownerOf?: (x: numb
         alpha = max(alpha, outline);
         rgb = mix(rgb, rgb * 0.35, clamp(casing, 0.0, 1.0) * (1.0 - outline));
         alpha = max(alpha, clamp(casing, 0.0, 1.0) * 0.55);
-        if (uGlow > 0.5) {
+        if (uGlow > 0.5 && self.a < 0.75) {
+          // Frontier, as the live game draws it (DEFAULT_FRONTIER_HATCH): 4 stripe pairs a tile, 0.55 on a 0.1 wash, no outline.
+          float t = (vWorld.x + vWorld.y) * 4.0;
+          float fw = fwidth(t);
+          float stripe = smoothstep(0.25 - fw * 0.75, 0.25 + fw * 0.75, abs(fract(t) - 0.5));
+          rgb = self.rgb;
+          alpha = mix(mix(0.1, 0.55, stripe), 0.325, smoothstep(0.2, 0.5, fw));
+        } else if (uGlow > 0.5) {
           // DEFAULT_SETTLED_EDGE_GLOW: rim 0.85, interior 0.35, one tile wide, boundary line 0.035 at 0.55 of the colour.
           alpha = mix(0.85, 0.35, smoothstep(0.0, 1.0, edge));
           float boundary = 1.0 - smoothstep(0.035 - aa, 0.035 + aa, edge);

@@ -49,9 +49,8 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, o
   const terrain = createDioramaTerrain(DIORAMA_BOUNDS, clouds, { scannedRock: options.scannedRock === true, sunkUnderStorm: !whiteClouds });
   const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12, hidden: DIORAMA_BOUNDS, scannedRock: options.scannedRock === true, sunkUnderStorm: !whiteClouds });
   const water = createDioramaWater(DIORAMA_BOUNDS, clouds, SURROUND_BOUNDS);
-  // Default (owner, 2026-12-15, after the lore): no territory walls, since walls are forts. The reach
-  // border is the beacons' signal line, land inside it is clean, and garrisoned land carries the game's
-  // settled edge glow. `walledTerritory` and `flatTerritory` keep the two earlier trials for comparison.
+  // Default (owner, 2026-12-15): territory "like it works today" -- the live game's frontier stripes,
+  // settled edge glow and reach signal line. `walledTerritory` and `flatTerritory` keep earlier trials.
   const walled = options.walledTerritory === true;
   const flat = options.flatTerritory === true;
   const ownership = flat ? createDioramaOwnershipOverlay(false) : createDioramaOwnershipOverlay(false, undefined, true);

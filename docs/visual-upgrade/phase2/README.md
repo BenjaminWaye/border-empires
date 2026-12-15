@@ -484,3 +484,15 @@ colour on the ground, the kind of mark the style review called out; on the
 slice's 3x3 garrison blocks it is nearly all rim.
 
 Frame rate: 60 fps in five views, 56 in the overview.
+
+## Territory as the live game draws it today (2026-12-15)
+
+Owner: "let's just have it like it works today", then move on to other
+things. The slice's default territory now copies the live true-3D map's
+values: frontier is diagonal stripes over a faint wash
+(`DEFAULT_FRONTIER_HATCH`, 4 pairs a tile, 0.55 on 0.1, no outline), settled
+land is the edge glow (`DEFAULT_SETTLED_EDGE_GLOW`), and reach is the game's
+signal line. The territory experiments are closed; `walledTerritory` and
+`flatTerritory` remain as story args only.
+
+Frame rate: 60 fps in five views, 53 in the overview.
