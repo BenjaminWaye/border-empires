@@ -18,7 +18,8 @@ const makeState = (selection?: PlayerCosmeticSelection) => ({
   suggestedColors: ["#38b000", "#f59e0b"],
   playerCosmetics: new Map<string, PlayerCosmeticSelection>(selection ? [["me", selection]] : []),
   ownedCosmetics: [] as CosmeticId[],
-  authSessionReady: true
+  authSessionReady: true,
+  authIsGuest: false
 });
 
 const mount = (state = makeState(), send = vi.fn((_payload: unknown, _message?: string) => true)) => {

@@ -14,6 +14,7 @@ import { RIVAL_REACH_BEFORE_EXPAND_ENTRY } from "./client-changelog-rival-reach-
 import { RECONNECT_DROPPED_ORDERS_ENTRY } from "./client-changelog-reconnect-dropped-orders.js";
 import { CLAIM_PLATE_UNDER_STRUCTURES_ENTRY } from "./client-changelog-claim-plate-under-structures.js";
 import { AFC_FRONTIER_BUILD_ENTRY } from "./client-changelog-afc-frontier-build.js";
+import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -32,4 +33,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   RECONNECT_DROPPED_ORDERS_ENTRY,
   CLAIM_PLATE_UNDER_STRUCTURES_ENTRY,
   AFC_FRONTIER_BUILD_ENTRY,
+  PAID_CRESTS_ENTRY,
 ];

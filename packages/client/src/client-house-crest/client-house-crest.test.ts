@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { CREST_COSMETIC_IDS, type PlayerCosmeticSelection } from "@border-empires/shared";
+import { CREST_COSMETIC_IDS, FREE_CREST_COSMETIC_IDS, PAID_CREST_COSMETIC_IDS, type PlayerCosmeticSelection } from "@border-empires/shared";
 import { describe, expect, it } from "vitest";
 
 import { CREST_GLYPHS, crestSvg } from "./client-house-crest-art.js";
@@ -49,13 +49,40 @@ describe("emblem face", () => {
 
 describe("crest picker", () => {
   it("offers the letter and every free crest even before the server lists what the account owns", () => {
-    expect(availableCrests({ ownedCosmetics: [] })).toEqual([...CREST_COSMETIC_IDS]);
+    expect(availableCrests({ ownedCosmetics: [] })).toEqual([...FREE_CREST_COSMETIC_IDS]);
     const host = document.createElement("div");
     host.innerHTML = crestPickerHtml({ color: "#123456", initial: "H", selected: "crest-key", available: availableCrests({ ownedCosmetics: [] }), disabled: false, attr: "data-profile-edit-crest" });
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>("[data-profile-edit-crest]"));
-    expect(buttons.map((b) => b.getAttribute("data-profile-edit-crest"))).toEqual(["", ...CREST_COSMETIC_IDS]);
+    expect(buttons.map((b) => b.getAttribute("data-profile-edit-crest"))).toEqual(["", ...FREE_CREST_COSMETIC_IDS]);
+    // No shop on offer (the apps, guests): no paid crest, no price.
+    expect(host.querySelector(".is-for-sale")).toBeNull();
+    expect(host.textContent).not.toContain("$");
     expect(host.querySelector('[aria-pressed="true"]')?.getAttribute("data-profile-edit-crest")).toBe("crest-key");
     expect(host.querySelector<HTMLElement>(".crest-pick-emblem")?.style.background).toContain("#123456");
+  });
+
+  it("lets an account pick a paid crest it bought", () => {
+    const available = availableCrests({ ownedCosmetics: ["crest-phoenix"] });
+    expect(available).toContain("crest-phoenix");
+    expect(available).not.toContain("crest-dragon");
+    const host = document.createElement("div");
+    host.innerHTML = crestPickerHtml({ color: "#123456", initial: "H", selected: undefined, available, forSale: ["crest-dragon"], disabled: false, attr: "data-profile-edit-crest" });
+    expect(host.querySelector('[data-profile-edit-crest="crest-phoenix"]')).not.toBeNull();
+    expect(host.querySelector('[data-profile-edit-crest="crest-dragon"]')).toBeNull();
+  });
+
+  it("shows paid crests for sale locked, priced, and opening the shop on that crest instead of picking it", () => {
+    const host = document.createElement("div");
+    host.innerHTML = crestPickerHtml({ color: "#123456", initial: "H", selected: undefined, available: availableCrests({ ownedCosmetics: [] }), forSale: PAID_CREST_COSMETIC_IDS, disabled: true, attr: "data-profile-edit-crest" });
+    const locked = Array.from(host.querySelectorAll<HTMLButtonElement>(".crest-pick.is-for-sale"));
+    expect(locked.map((b) => b.dataset.cosmeticShopOpen)).toEqual([...PAID_CREST_COSMETIC_IDS]);
+    for (const button of locked) {
+      expect(button.hasAttribute("data-profile-edit-crest")).toBe(false);
+      expect(button.querySelector(".crest-pick-price")?.textContent).toBe("$0.99");
+      // Buying stays open when this contest's crest change is spent.
+      expect(button.disabled).toBe(false);
+      expect(pickedCrest(button, "data-profile-edit-crest")).toBeUndefined();
+    }
   });
 
   it("reads the picked crest, null for the letter, and ignores anything else", () => {

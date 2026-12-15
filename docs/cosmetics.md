@@ -2,7 +2,7 @@
 
 Status: canonical reference
 Owner: Border Empires maintainers
-Last verified: 2026-11-27
+Last verified: 2026-12-15
 
 The product decisions are in [`gdd.md`](gdd.md) §8. This page describes what
 is built and the rules new cosmetics must follow.
@@ -50,6 +50,10 @@ Owner decisions, 2026-11-25:
 | Product id | Shop name | Price | Grants | Title |
 |---|---|---|---|---|
 | `title-count` | Claim the title of Count | USD 4.99, one-time | `flag-high-noble` and `ancillaries-lancet-guard` | Count |
+| `crest-phoenix`, `crest-dragon`, `crest-wolf`, `crest-sun-lion`, `crest-eclipse`, `crest-orrery`, `crest-storm-cog`, `crest-ouroboros` | "Phoenix crest" and so on | USD 0.99 each, one-time | That one crest (the product id is the crest's id) | None |
+
+The paid crests were added on 2026-12-15 (owner request): see
+[Paid crests](#paid-crests).
 
 Products live in `COSMETIC_PRODUCTS` beside the catalogue. Ownership is still
 stored per cosmetic, so a product is only a list of grants; taxes and other
@@ -66,6 +70,9 @@ Count** on your own empire's profile and **Claim a title** beside your own
 name on the contest roster (`client-cosmetic-shop-entry.ts`: signed in, not a
 guest, not a Count, web builds with `VITE_WEB_SHOP=1` only). A Count sees a
 Count badge on their own profile instead. Settings has no shop button.
+Paid crests are sold from a **House crests** gallery below the Count's pitch
+(`client-cosmetic-shop-crests.ts`) and from the crest picker (see
+[Paid crests](#paid-crests)).
 
 **The title.** An account that owns everything a titled product grants holds
 its title (`accountTitleFor`); revoking one of the cosmetics (a refund) takes
@@ -181,20 +188,21 @@ and with a Titanium Weapons Factory blue's guards wear titanium plate:
 ## House crests
 
 Owner decision, 2026-11-27: build a crest picker now, free, so a House's
-emblem stops being only its initial in a coloured square. Paid crests may
-come later.
+emblem stops being only its initial in a coloured square. Paid crests
+followed on 2026-12-15.
 
 - **Catalogue.** `packages/shared/src/cosmetics/crest-cosmetics.ts`, slot
-  `crest`, 12 crests: cog, anchor, tower, lighthouse, airship, crossed
-  spanners, gear-wing, key, compass, kraken, stag and hammer. Every entry has
-  `free: true`. There is no crown, which would read as the earned Duke title.
+  `crest`, 20 crests. The first 12 are free (`free: true`): cog, anchor,
+  tower, lighthouse, airship, crossed spanners, gear-wing, key, compass,
+  kraken, stag and hammer. The other 8 are paid (below). There is no crown,
+  which would read as the earned Duke title.
 - **Free cosmetics.** A `free` cosmetic is owned by every account without a
   grant: the gateway adds every free id to `COSMETICS_STATE.owned`
   (`ownedWithFreeCosmetics`) and accepts `SET_COSMETIC` for it without a
   stored grant. Free cosmetics are never written to `account_cosmetics_owned`
   and never count towards a title. Admin grant and revoke ignore a free id
-  (they answer `ok` and change nothing), so a revoke cannot clear a crest. To sell a crest later, add it without
-  `free` and grant it like any other cosmetic.
+  (they answer `ok` and change nothing), so a revoke cannot clear a free crest. A paid
+  crest has no `free` and is granted, refunded and revoked like any other cosmetic.
 - **Once per Sector Contest** (owner decision, 2026-11-27). Like the name and
   colour, a House can change its crest once per contest, the first pick from
   the letter included. The gateway records the contest of each crest change in
@@ -257,10 +265,53 @@ come later.
 | Battle sides (`client-hud-v2-battle.ts`) | Yes |
 | Profile hero (`client-hud-v2-profile.ts`) | Yes |
 | Public House web page (`client-public-house-view.ts`) | No: `GET /public/house/:id` does not carry the crest yet |
-| Muster flags, true-3D | Every visible flag, yours and rivals': the crest is stitched on the cloth in place of the cog (or the High-noble sun), in the same thread with the same dark outline. Crests are rasterised once into a 4×3 atlas (`muster-banner-crest-atlas.ts`); `aBannerCrest` per flag picks the cell. A flag keeps its cog (or sun) until its crest's cell has loaded, and for good if the image fails twice. A flag with no crest keeps its cog. Relic banners keep the cog. A crest or flag change redraws the flags at once (`cosmeticsRevision` in `client-map-3d-rebuild-triggers.ts`) |
+| Muster flags, true-3D | Every visible flag, yours and rivals': the crest is stitched on the cloth in place of the cog (or the High-noble sun), in the same thread with the same dark outline. Crests are rasterised once into a 4×5 atlas (`muster-banner-crest-atlas.ts`); `aBannerCrest` per flag picks the cell. A flag keeps its cog (or sun) until its crest's cell has loaded, and for good if the image fails twice. A flag with no crest keeps its cog. Relic banners keep the cog. A crest or flag change redraws the flags at once (`cosmeticsRevision` in `client-map-3d-rebuild-triggers.ts`) |
 | Muster flags, 2D canvas | Your own besieged flag's pennant (the only muster flag 2D draws, see the known gap above) carries your crest in place of the High-noble sun once tiles are drawn 48 px or larger (`client-map-render-muster-siege-badge.ts`); smaller, the pennant stays plain. Rivals' flags are not drawn on the 2D map for anyone |
 
-AI Houses show their letter: nothing picks a crest for them.
+Default crests for AI and guest Houses come only from the 12 free crests
+(`FREE_CREST_COSMETIC_IDS`), in the same order as before, so no House is
+given a paid crest and no existing guest's default changed.
+
+### Paid crests
+
+Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
+
+| Id | Name | Look |
+|---|---|---|
+| `crest-phoenix` | Phoenix | A phoenix rising, wings spread, trailing flame |
+| `crest-dragon` | Dragon | A horned dragon's head, jaws open |
+| `crest-wolf` | Dire wolf | A dire wolf's head, ears back, eyes narrowed |
+| `crest-sun-lion` | Sun lion | A lion's head in a blazing mane |
+| `crest-eclipse` | Eclipse | A dark moon crossing a burning sun |
+| `crest-orrery` | Orrery | A world and its moons on their brass rings |
+| `crest-storm-cog` | Storm cog | A thunderbolt in a great cog |
+| `crest-ouroboros` | Ouroboros | A serpent devouring its own tail |
+
+- **Same rule as the free crests.** One currentColor silhouette on the
+  24-unit grid, on the House colour, in place of the letter; no gold or
+  second colour on the emblem itself, so a paid crest takes no more of the
+  emblem and hides the House colour no more than a free one. They are
+  stitched on muster flags through the same atlas (now 4×5 cells).
+- **Products.** `PAID_CREST_PRODUCTS` (in `COSMETIC_PRODUCTS`): one product
+  per crest, id equal to the crest id, `priceUsdCents: 99`, granting just
+  that crest, no title. Bought, confirmed by email and granted exactly like
+  the Count bundle (`apps/sector-control/src/cosmetic-shop/`); a full refund
+  or a lost dispute revokes the crest, and the House falls back to its
+  letter.
+- **Where it is sold** (web builds with the shop only, signed-in non-guest
+  accounts; never in the apps, which show no prices):
+  - **The crest picker** in Edit Name, Colour & Crest lists unowned paid
+    crests after the others, dimmed with a gold edge and a "$0.99" tag. A
+    press closes the dialog and opens the Court on that crest's confirm step
+    (`data-cosmetic-shop-open="<product id>"`). In the apps and for guests
+    they are not listed at all.
+  - **The Court** shows a House crests gallery under the Count's pitch, each
+    crest on the buyer's own House colour, with its price, "Owned" or
+    "Arriving".
+- **Wearing it.** A bought crest appears in the picker like a free one. It
+  still counts as the once-per-contest crest change: a House that already
+  changed its crest this contest can buy one now and wear it from the next
+  contest. The gallery says so.
 
 ## Ownership and selection
 
@@ -318,7 +369,8 @@ for.
 
 - A player who shows no cosmetic (no crest either) adds **no bytes** to
   `INIT` or to any broadcast.
-- `COSMETICS_STATE.owned` always lists the 12 free crest ids, about 200
+- `COSMETICS_STATE.owned` always lists the 12 free crest ids (bought crests
+  are listed with the other grants), about 200
   bytes, once per session to that player only.
 - A non-default look is one short id per slot, about 45 bytes as JSON today. A
   change is one broadcast, serialised once and shared by every recipient.

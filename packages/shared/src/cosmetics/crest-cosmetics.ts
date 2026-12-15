@@ -2,9 +2,12 @@
 // (owner decision 2026-11-27, docs/cosmetics.md "House crests"). The emblem's
 // field stays the House colour, so a crest never hides who a House is.
 //
-// Every crest here is free for now. `free: true` means every account owns it
-// without a grant; a later paid crest leaves `free` off and is granted like
-// any other cosmetic. Ids are stored and sent on the wire: never rename one.
+// The first twelve are free: `free: true` means every account owns them
+// without a grant. The rest are paid crests, sold one by one in the web shop
+// for USD 0.99 each (PAID_CREST_PRODUCTS) and granted like any other
+// cosmetic. Ids are stored and sent on the wire: never rename one, and keep
+// the free crests first and in this order (default-house-crest.ts hashes
+// guests onto them by position).
 //
 // No crown: a crown would read as the earned Duke title.
 
@@ -20,5 +23,39 @@ export const CREST_COSMETICS = [
   { id: "crest-compass", slot: "crest", free: true, label: "Compass", description: "A compass star." },
   { id: "crest-kraken", slot: "crest", free: true, label: "Kraken", description: "A kraken rising." },
   { id: "crest-stag", slot: "crest", free: true, label: "Stag", description: "A stag's head." },
-  { id: "crest-hammer", slot: "crest", free: true, label: "Hammer", description: "A forge hammer." }
+  { id: "crest-hammer", slot: "crest", free: true, label: "Hammer", description: "A forge hammer." },
+  // Paid crests (owner request 2026-12-15): USD 0.99 each.
+  { id: "crest-phoenix", slot: "crest", label: "Phoenix", description: "A phoenix rising, wings spread, trailing flame." },
+  { id: "crest-dragon", slot: "crest", label: "Dragon", description: "A horned dragon's head, jaws open." },
+  { id: "crest-wolf", slot: "crest", label: "Dire wolf", description: "A dire wolf's head, ears back, eyes narrowed." },
+  { id: "crest-sun-lion", slot: "crest", label: "Sun lion", description: "A lion's head in a blazing mane." },
+  { id: "crest-eclipse", slot: "crest", label: "Eclipse", description: "A dark moon crossing a burning sun." },
+  { id: "crest-orrery", slot: "crest", label: "Orrery", description: "A world and its moons on their brass rings." },
+  { id: "crest-storm-cog", slot: "crest", label: "Storm cog", description: "A thunderbolt in a great cog." },
+  { id: "crest-ouroboros", slot: "crest", label: "Ouroboros", description: "A serpent devouring its own tail." }
+] as const;
+
+type CrestEntry = (typeof CREST_COSMETICS)[number];
+type PaidCrestId = Exclude<CrestEntry, { free: true }>["id"];
+
+/** One-time price of each paid crest, in US cents. */
+export const PAID_CREST_PRICE_USD_CENTS = 99;
+
+/** A crest product: its id is the crest's own id, and it grants that one crest. */
+type CrestProduct<Id extends PaidCrestId = PaidCrestId> = { readonly id: Id; readonly name: string; readonly priceUsdCents: number; readonly grants: readonly [Id] };
+
+const crestProduct = <Id extends PaidCrestId>(id: Id, label: string): CrestProduct<Id> => ({
+  id, name: `${label} crest`, priceUsdCents: PAID_CREST_PRICE_USD_CENTS, grants: [id]
+});
+
+/** Every paid crest as a shop product (COSMETIC_PRODUCTS). */
+export const PAID_CREST_PRODUCTS = [
+  crestProduct("crest-phoenix", "Phoenix"),
+  crestProduct("crest-dragon", "Dragon"),
+  crestProduct("crest-wolf", "Dire wolf"),
+  crestProduct("crest-sun-lion", "Sun lion"),
+  crestProduct("crest-eclipse", "Eclipse"),
+  crestProduct("crest-orrery", "Orrery"),
+  crestProduct("crest-storm-cog", "Storm cog"),
+  crestProduct("crest-ouroboros", "Ouroboros")
 ] as const;

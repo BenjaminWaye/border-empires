@@ -12,6 +12,7 @@
 import type { Auth } from "firebase/auth";
 import { bindCosmeticsCard } from "../client-cosmetics/client-cosmetics-card.js";
 import { bindCrestEditor, cancelCrestSave, crestEditorHtml, saveCrest } from "../client-profile-edit-crest/client-profile-edit-crest.js";
+import "./client-hud-profile-edit-overlay.css";
 import { syncColorSwatchButtons } from "../client-auth-ui/client-auth-ui.js";
 import { colorsInUseFor, syncColorClashNote } from "../client-color-clash/client-color-clash.js";
 import { hideBreakPactSheet, showBreakPactSheet, type BreakPactSheetOptions } from "../client-break-pact-sheet/client-break-pact-sheet.js";
@@ -37,7 +38,7 @@ export const setProfileEditOpen = (open: boolean): void => { profileEditOpen = o
 const escapeAttr = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
-type CrestFields = "playerCosmetics" | "ownedCosmetics" | "authSessionReady";
+type CrestFields = "playerCosmetics" | "ownedCosmetics" | "authSessionReady" | "authIsGuest";
 
 /** "Name · 1 change left" / "Colour · used" (client-profile-change-allowance.ts); nothing while unknown. */
 const allowanceHtml = (field: ProfileChangeField): string => {
@@ -171,6 +172,8 @@ export const bindProfileEditModal = (args: {
   };
   if (backdrop) backdrop.onclick = close;
   if (cancelBtn) cancelBtn.onclick = close;
+  // A paid crest's price tag opens the shop (client-cosmetic-shop-panel.ts listens on the document): make way for it.
+  overlayEl.querySelectorAll<HTMLElement>("[data-cosmetic-shop-open]").forEach((btn) => btn.addEventListener("click", close));
 
   const save = async (newName: string, newColor: string, nameChanged: boolean, colorChanged: boolean, crestChanged: boolean): Promise<void> => {
     const currentColor = state.playerColors.get(state.me) ?? "#38b000";
@@ -295,7 +298,7 @@ export const bindProfileEditModal = (args: {
 const OVERLAY_ID = "profile-edit-overlay";
 
 export const renderProfileEditOverlay = (args: {
-  state: Pick<ClientState, "meName" | "me" | "playerColors" | "playerNames" | "suggestedColors" | "pendingDisplayNameChange" | "pendingColorChange" | "playerCosmetics" | "ownedCosmetics" | "cosmeticsRequested" | "authSessionReady" | "serverSupportedMessageTypes">;
+  state: Pick<ClientState, "meName" | "me" | "playerColors" | "playerNames" | "suggestedColors" | "pendingDisplayNameChange" | "pendingColorChange" | "playerCosmetics" | "ownedCosmetics" | "cosmeticsRequested" | "authSessionReady" | "authIsGuest" | "serverSupportedMessageTypes">;
   dom: { hud: HTMLElement };
   sendGameMessage: (payload: unknown, message?: string) => boolean;
   pushFeed: (message: string, type: FeedType, severity?: FeedSeverity) => void;

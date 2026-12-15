@@ -306,6 +306,13 @@ product, including paid Houses.
   once per Sector Contest, with its own allowance; the first crest pick (letter
   to crest) counts (owner decision, 2026-11-27). The catalogue flags each crest `free`, so paid crests can be added
   later without new plumbing. Details: [`cosmetics.md`](cosmetics.md#house-crests).
+- **Paid House crests, USD 0.99 each** (owner request, 2026-12-15). Eight
+  more crests (Phoenix, Dragon, Dire wolf, Sun lion, Eclipse, Orrery, Storm
+  cog, Ouroboros), each sold on its own, one-time, on the web shop and in the
+  crest picker on web. The 12 free crests stay free, and AI and guest Houses
+  are only ever given free ones. A bought crest still uses the House's
+  once-per-contest crest change. Details:
+  [`cosmetics.md`](cosmetics.md#paid-crests).
 - **Purchases belong to the account, not the device.** The web is the main
   shop. Payments go through Stripe (decided 2026-11-23). Stripe collects
   the money but does not file sales tax or VAT for the owner; registration and

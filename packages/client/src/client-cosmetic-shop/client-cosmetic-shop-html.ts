@@ -11,6 +11,7 @@ import {
 } from "@border-empires/shared";
 
 import { titledNameHtml } from "../client-account-title/client-account-title.js";
+import { crestConfirmPictureHtml } from "./client-cosmetic-shop-crests.js";
 import "../client-account-title/client-account-title.css";
 
 export type ProductStatus = "owned" | "delivering" | "confirming" | "awaiting_payment" | "buyable" | "shut";
@@ -104,7 +105,7 @@ const doneHtml = (product: CosmeticProduct, status: ProductStatus, pitch: Pitch 
   const headline = owned ? pitch?.owned.headline ?? "Owned" : "Payment received";
   const body = owned
     ? pitch?.owned.body ?? "It is on your account."
-    : status === "confirming" ? "Confirming your payment. Your title is added within a minute or two." : "Your title is on its way to your account.";
+    : status === "confirming" ? `Confirming your payment. Your ${product.title ? "title" : "item"} is added within a minute or two.` : `Your ${product.title ? "title" : "item"} is on its way to your account.`;
   return `
     <article class="shop-product shop-done" data-shop-state="${status}">
       <header class="shop-hero">
@@ -137,8 +138,8 @@ export const productCardHtml = (product: CosmeticProduct, status: ProductStatus,
     </article>`;
 };
 
-/** The second step: what is being bought, both consent boxes unticked, and the payment button. */
-export const productConfirmHtml = (product: CosmeticProduct): string => {
+/** The second step: what is being bought, both consent boxes unticked, and the payment button. `color`: the House colour, for a crest's picture. */
+export const productConfirmHtml = (product: CosmeticProduct, color = "#4fb3ff"): string => {
   const price = priceLabel(product.priceUsdCents);
   const pitchItems = PITCHES[product.id]?.items;
   const items = pitchItems
@@ -148,6 +149,7 @@ export const productConfirmHtml = (product: CosmeticProduct): string => {
     <form class="shop-confirm" data-shop-buy="${escapeHtml(product.id)}">
       <button type="button" class="shop-back" data-shop-back>‹ Back</button>
       <h3 class="shop-headline">${escapeHtml(PITCHES[product.id]?.headline ?? product.name)}</h3>
+      ${crestConfirmPictureHtml(product, color)}
       <p class="shop-summary">${items.join(" · ")}</p>
       <p class="shop-confirm-price">${price}</p>
       <p class="shop-facts">${COSMETIC_PRICE_FACTS}</p>

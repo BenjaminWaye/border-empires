@@ -33,4 +33,20 @@
   line-height: 1;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
-.crest-pick-name { font-size: 10px; line-height: 1.1; white-space: nowrap; }
+.crest-pick-name { font-size: 10px; line-height: 1.1; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* A paid crest the account can buy: gold edge and a price tag, the crest dimmed until owned. */
+.crest-pick { position: relative; }
+.crest-pick.is-for-sale { border-color: rgba(240, 207, 130, 0.45); background: linear-gradient(160deg, rgba(240, 207, 130, 0.16), rgba(0, 0, 0, 0.3)); }
+.crest-pick.is-for-sale .crest-pick-emblem { opacity: 0.82; box-shadow: 0 0 0 1px rgba(240, 207, 130, 0.55), 0 0 8px rgba(240, 207, 130, 0.35); }
+.crest-pick-price {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #f0cf82;
+  color: #2a1d08;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+}

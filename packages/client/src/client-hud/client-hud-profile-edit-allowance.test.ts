@@ -20,7 +20,8 @@ const makeState = () => ({
   suggestedColors: ["#38b000", "#f59e0b", "#3b82f6"],
   playerCosmetics: new Map<string, PlayerCosmeticSelection>(),
   ownedCosmetics: ["crest-anchor"] as CosmeticId[],
-  authSessionReady: true
+  authSessionReady: true,
+  authIsGuest: false
 });
 
 const mount = () => {

@@ -16,4 +16,7 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 .profile-edit-preview-note { font-size: 12px; opacity: 0.8; }
-.profile-edit-crest .crest-picker { max-height: 196px; overflow-y: auto; padding: 2px; }
+/* No scroll box of its own: a nested one inside the scrolling dialog trapped
+   swipes on phones (a swipe that began on a crest scrolled only the picker,
+   then stopped). The picker grows and the dialog scrolls. */
+.profile-edit-crest .crest-picker { padding: 2px; }
