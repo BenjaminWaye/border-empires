@@ -215,3 +215,16 @@ broken surf at the drop-off. Ground under the cloud bank is now shaded.
   streaks and the odd foam fleck on open water.
 - Not changed: the shoreline outline (its wiggle comes from the same warp
   that places the approved mountain) and the tree shapes themselves.
+
+### Scanned trees as baked sprites (2026-12-15, owner approved the free Poly Haven tree models)
+
+The Poly Haven tree models are 1 to 8 million triangles each, far too heavy
+to place thousands of. Instead each was rendered once in Blender from the
+game's viewing angle (50 degrees, sun from the left) into a strip of four
+turns (`tools/bake_tree.py`), and a tree is one camera-facing card
+(`diorama-tree-sprites.ts`). The old lumpy tree meshes are kept invisible,
+only to cast shadows. Limits: the lighting is baked for this camera heading,
+the fir is a thin sapling, and shadows come from the old lump shapes.
+
+Also: the shallows are now opaque from the waterline (owner: "I don't want
+to see that sand under water").

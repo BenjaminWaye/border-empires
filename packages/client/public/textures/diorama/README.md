@@ -11,3 +11,9 @@ recompressed. Used only by the Diorama visual slice (`client-map-3d-diorama`).
 
 `diff` is colour, `nor_gl` the OpenGL normal map, `arm` packs ambient
 occlusion (R), roughness (G) and metalness (B).
+
+`tree_broadleaf.png` and `tree_fir.png` are sprite strips (four turns each)
+rendered in Blender from the CC0 Poly Haven models
+https://polyhaven.com/a/island_tree_02 and https://polyhaven.com/a/fir_sapling
+with `docs/visual-upgrade/phase2/tools/bake_tree.py` (2026-12-15). The models
+themselves (about 70 MB) are not in the repository.

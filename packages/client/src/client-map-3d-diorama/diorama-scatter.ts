@@ -6,6 +6,7 @@ import { Color, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector
 import { applyDioramaCloudShade, type DioramaCloudUniforms } from "./diorama-clouds.js";
 import { dioramaBoulderGeometry, dioramaBroadleafGeometry, dioramaConiferGeometry } from "./diorama-flora.js";
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
+import { createDioramaTreeSprites, DIORAMA_BROADLEAF, DIORAMA_FIR } from "./diorama-tree-sprites.js";
 import { dioramaSurfaceAt } from "./diorama-height.js";
 import { dioramaMassifAt, dioramaRavineAt } from "./diorama-massif.js";
 import { valueNoise } from "./diorama-noise.js";
@@ -106,41 +107,15 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
   rockNormal.repeat.set(2, 1);
   const rockMaterial = new MeshStandardMaterial({ normalMap: rockNormal, roughness: 0.95, color: new Color("#a79d8c") });
   applyDioramaCloudShade(treeMaterial, clouds, DIORAMA_GLSL_NOISE);
-  // Scanned foliage breaks the smooth crowns into leaf clumps with relief.
-  const leafDiff = loadDioramaScan("leafy_grass_diff.jpg");
-  const leafNor = loadDioramaScan("leafy_grass_nor_gl.jpg");
-  const shadeTrees = treeMaterial.onBeforeCompile;
-  treeMaterial.onBeforeCompile = (shader, renderer) => {
-    shadeTrees.call(treeMaterial, shader, renderer);
-    Object.assign(shader.uniforms, { uLeafDiff: { value: leafDiff }, uLeafNor: { value: leafNor } });
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vLeafPos;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLeafPos = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vLeafPos;\nuniform sampler2D uLeafDiff; uniform sampler2D uLeafNor;")
-      .replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-{
-  vec3 q = vLeafPos * 2.6;
-  vec3 leaf = (texture2D(uLeafDiff, q.xz).rgb + texture2D(uLeafDiff, q.xy + 0.37).rgb + texture2D(uLeafDiff, q.zy + 0.71).rgb) / 3.0;
-  float clump = dot(leaf, vec3(0.3, 0.5, 0.2)) / 0.22;
-  // Leaf clumps catch light; the gaps between them fall into shade.
-  float gaps = dioNoise(vLeafPos.xz * 21.0 + vLeafPos.y * 9.0) * 0.6 + dioNoise(vLeafPos.xy * 43.0 + vLeafPos.z * 17.0) * 0.4;
-  diffuseColor.rgb *= clamp(0.35 + clump * clump * 0.75, 0.3, 1.9) * (0.5 + 0.95 * smoothstep(0.2, 0.75, gaps));
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.12, 0.6), smoothstep(0.72, 0.9, gaps) * 0.5);
-}`
-      )
-      .replace(
-        "#include <normal_fragment_maps>",
-        `#include <normal_fragment_maps>
-{
-  vec3 q = vLeafPos * 2.6;
-  vec3 bump = (texture2D(uLeafNor, q.xz).xyz + texture2D(uLeafNor, q.xy + 0.37).xyz) - 1.0;
-  normal = normalize(normal + (viewMatrix * vec4(bump.x, bump.y * 0.5, bump.y, 0.0)).xyz * 0.9);
-}`
-      );
-  };
+  // The lumpy tree meshes are kept only to cast shadows; what is seen are
+  // baked sprites of scanned trees.
+  treeMaterial.colorWrite = false;
+  treeMaterial.depthWrite = false;
+  const sprites = [
+    createDioramaTreeSprites(DIORAMA_FIR, conifers.map((t) => ({ x: t.x, y: t.y, z: t.z, height: t.scale * 1.5, turn: t.yaw / (Math.PI * 2), tint: t.tint })), clouds),
+    createDioramaTreeSprites(DIORAMA_BROADLEAF, broadleaves.map((t) => ({ x: t.x, y: t.y, z: t.z, height: t.scale * 0.95, turn: t.yaw / (Math.PI * 2), tint: t.tint })), clouds)
+  ];
+  scene.add(...sprites.map((sprite) => sprite.mesh));
   applyDioramaCloudShade(rockMaterial, clouds, DIORAMA_GLSL_NOISE);
   const geometries = [dioramaConiferGeometry(), dioramaBroadleafGeometry(), dioramaBoulderGeometry()] as const;
   const meshes = [
@@ -156,8 +131,10 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
       scene.remove(...meshes);
       for (const geometry of geometries) geometry.dispose();
       treeMaterial.dispose();
-      leafDiff.dispose();
-      leafNor.dispose();
+      for (const sprite of sprites) {
+        scene.remove(sprite.mesh);
+        sprite.dispose();
+      }
       rockMaterial.dispose();
       rockNormal.dispose();
     }
