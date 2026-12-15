@@ -51,6 +51,15 @@ describe("scout drone dock on a phone", () => {
     expect(reserved - pillLeft - orbWidth - orbInset).toBeGreaterThanOrEqual(8);
   });
 
+  // Review of PR #3326: on a phone the lens button opens the full-screen map overview, which lives in #hud's
+  // stacking context; the body-level flight pill painted over its lens switch, and a tap there framed the drone.
+  it("steps the flight pill and refill notice aside while the phone map overview is open", () => {
+    const overviewCss = read("../client-hud-v2/client-hud-v2-map-overview.css");
+    for (const id of ["#scout-drone-pill", "#scout-refill-notice"]) {
+      expect(overviewCss).toContain(`body.hud-v2-compact.v2c-map-overview ${id}`);
+    }
+  });
+
   // Review 2026-11-21: a bad edit pasted the brass offer rules (with their infinite animation) into the
   // reduced-motion block, so Reduce Motion made the report card pulse instead of holding still.
   it("stills every scout HUD animation under Reduce Motion", () => {
