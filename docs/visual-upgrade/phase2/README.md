@@ -496,3 +496,20 @@ signal line. The territory experiments are closed; `walledTerritory` and
 `flatTerritory` remain as story args only.
 
 Frame rate: 60 fps in five views, 53 in the overview.
+
+## Stripes across reach; fog shape, sea and mountain pass (2026-12-15)
+
+- **Territory**: all land in reach that is not garrisoned carries the
+  frontier stripes (owner: "all the territory inside reach that isn't
+  garrisoned should be marked"). Display only; no rule was changed.
+- **Fog**: at its edge the sheet now lies on the slope, so the brass border
+  climbs the mountain instead of vanishing behind it; deeper in it sags to
+  0.6 of the hidden height. Its own lumps are about twice as tall and its
+  high parts are lighter, so the mass reads from the overview. Still no cast
+  or received shadow.
+- **Sea**: open water desaturated by about a third (shallows unchanged).
+- **Mountain**: rock and gravel foot shifted a little warmer, toward the
+  land's sand.
+- **Frame rate**: 59 to 60 fps this run. The overview has read 53 to 59
+  across runs since the reach line went in; its cost is the shipped
+  overlay's draw calls (80 to about 430), which the slice does not change.

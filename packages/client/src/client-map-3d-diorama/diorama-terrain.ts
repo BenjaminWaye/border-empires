@@ -268,7 +268,7 @@ float dioRockRelief(vec2 q) {
   vec3 screeCol = rubble * vec3(1.14, 1.04, 0.88) * 2.4;
   // Painted rock (diorama-rock.ts): the gravel is a soft tan wash with a
   // scatter of paler and darker stones, not a photograph of rubble.
-  vec3 screePaint = mix(vec3(0.4, 0.36, 0.3), vec3(0.58, 0.52, 0.41), smoothstep(0.3, 0.7, dioFbm(p * 1.1 + 9.0)));
+  vec3 screePaint = mix(vec3(0.47, 0.4, 0.29), vec3(0.63, 0.55, 0.4), smoothstep(0.3, 0.7, dioFbm(p * 1.1 + 9.0)));
   float stones = dioNoise(p * 9.0);
   screePaint *= 1.0 + 0.16 * smoothstep(0.62, 0.74, stones) - 0.14 * smoothstep(0.38, 0.26, stones);
   screeCol = mix(screeCol, screePaint, uPaintedRock);

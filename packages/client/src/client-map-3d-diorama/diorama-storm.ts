@@ -78,13 +78,13 @@ export const createDioramaStorm = (scene: Scene, draped: boolean): DioramaStorm 
   const material = layer.material;
   material.uniforms.uDioSun = { value: sunDirection };
   material.vertexShader = material.vertexShader
-    .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nvarying vec3 vDioStormN;")
-    .replace("vSceneXZ = wp.xz;", "vSceneXZ = wp.xz;\n  vDioStormN = normal;");
+    .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nvarying vec3 vDioStormN;\nvarying float vDioStormH;")
+    .replace("vSceneXZ = wp.xz;", "vSceneXZ = wp.xz;\n  vDioStormN = normal;\n  vDioStormH = position.y;");
   material.fragmentShader = material.fragmentShader
-    .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nvarying vec3 vDioStormN;\nuniform vec3 uDioSun;")
+    .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nvarying vec3 vDioStormN;\nvarying float vDioStormH;\nuniform vec3 uDioSun;")
     .replace(
       "float bright = smoothstep(0.62, 0.85, body) * (1.0 - density);",
-      "float dioLit = dot(normalize(vDioStormN), uDioSun);\n  storm *= mix(0.4, 2.0, smoothstep(0.05, 0.92, dioLit));\n  float bright = smoothstep(0.62, 0.85, body) * (1.0 - density);"
+      "float dioLit = dot(normalize(vDioStormN), uDioSun);\n  storm *= mix(0.4, 2.0, smoothstep(0.05, 0.92, dioLit));\n  storm = mix(storm, uLight * 1.5, smoothstep(0.08, 0.7, vDioStormH) * 0.45);\n  float bright = smoothstep(0.62, 0.85, body) * (1.0 - density);"
     );
   material.needsUpdate = true;
   const tickStorm = layer.mesh.onBeforeRender;

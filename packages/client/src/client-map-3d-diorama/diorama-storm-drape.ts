@@ -18,7 +18,7 @@ import { dioramaUnexploredDepth } from "./diorama-slice-map.js";
 /** Level of the fog over flat land (the game's own: UNEXPLORED_STORM_Y). */
 export const DIORAMA_STORM_LEVEL = 0.27;
 /** Share of a hidden hill's height the fog rises by. */
-const FOLLOW = 0.5;
+const FOLLOW = 0.6;
 /** Share of its height a hill keeps once it is deep under the fog. */
 const SUNK = 0.22;
 
@@ -43,8 +43,12 @@ export const dioramaTopAt = (x: number, z: number): number => {
 
 /** Height of the fog's surface above DIORAMA_STORM_LEVEL at a point. */
 export const dioramaStormSwell = (x: number, z: number): number => {
-  const over = Math.max(0, dioramaTopAt(x, z) - DIORAMA_STORM_LEVEL) * FOLLOW;
+  // At its edge the fog lies right on the slope, so its brass border runs up
+  // and over the rock instead of vanishing behind it; further in it sags to
+  // a share of the hidden height.
+  const above = Math.max(0, dioramaTopAt(x, z) - DIORAMA_STORM_LEVEL);
+  const over = above > 0 ? above * (1.03 + (FOLLOW - 1.03) * dioramaBuried(x, z)) + 0.03 : 0;
   // Soft lumps of its own, so even over flat land it is a mass, not a sheet.
-  const lumps = (fbm(x * 0.33, z * 0.33, 3, 211) - 0.42) * 0.22 + (fbm(x * 0.9, z * 0.9, 2, 223) - 0.5) * 0.05;
+  const lumps = (fbm(x * 0.33, z * 0.33, 3, 211) - 0.42) * 0.5 + (fbm(x * 0.9, z * 0.9, 2, 223) - 0.5) * 0.1;
   return over + Math.max(0, lumps) * smoothstep(-0.2, 1.4, dioramaUnexploredDepth(x, z));
 };

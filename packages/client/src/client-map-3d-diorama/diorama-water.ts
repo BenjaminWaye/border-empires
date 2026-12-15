@@ -99,6 +99,8 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         // At the waterline the water thins to a pale sandy aqua, so sea and
         // beach meet in a soft gradient, not a hard edge.
         col = mix(vec3(0.83, 0.9, 0.78), col, smoothstep(0.0, 0.11, depth));
+        // Open water held to about the land's saturation, so the sea does not outshout the board.
+        col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.0 - 0.34 * deepness);
         col *= dioCloudShade(vWorld);
         // Waves roll in along the shape of the coast: each front is a sharp
         // white edge with a lacy tail that thins as it runs up the beach.

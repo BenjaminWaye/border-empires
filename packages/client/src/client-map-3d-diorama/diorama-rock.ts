@@ -155,7 +155,7 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
   // run from top to foot, raised edges worn pale and cracks drawn dark from
   // the baked masks, and no photographic grain.
   {
-    vec3 paint = mix(vec3(0.33, 0.3, 0.28), vec3(0.62, 0.56, 0.47), smoothstep(0.0, 1.5, rise));
+    vec3 paint = mix(vec3(0.37, 0.31, 0.25), vec3(0.67, 0.58, 0.45), smoothstep(0.0, 1.5, rise));
     // Broad washes of warmer and cooler stone, and faint beds across the face.
     paint *= mix(vec3(0.9, 0.95, 1.04), vec3(1.1, 1.03, 0.92), smoothstep(0.35, 0.65, dioFbm(p * 0.5 + 71.0)));
     paint *= 0.94 + 0.1 * smoothstep(0.35, 0.65, fract(vRockPos.y * 2.6 + dioFbm(p * 0.7 + 5.0) * 1.6));
