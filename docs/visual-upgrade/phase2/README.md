@@ -460,3 +460,27 @@ to fill all the gaps"), and the dash effect can go entirely.
   land, and two empires' walls run side by side where their reach meets.
 
 Frame rate: 60 fps in five views, 54 in the overview.
+
+## No territory walls: signal line for reach, settled glow for garrisons (2026-12-15)
+
+Owner: not two wall heights, and a territory wall means several walls inside
+one territory (a fort wall and this one). Look at the lore.
+
+Lore (`docs/lore/galactic-lore.md` section 10): reach is the ground a Relay
+Beacon's signal covers, where the House's ancillaries can take its orders;
+garrisoned ground is ground its levies hold. Neither is a wall. Walls in this
+world are forts. So the slice's default is now:
+
+- **Reach** (all land the House may use): the game's own glowing signal line
+  with pylons round it (`diorama-reach.ts`), clean ground inside. No dashes.
+- **Garrisoned land**: the game's own settled look (`client-settled-edge-glow`
+  values: owner colour 0.85 at the rim fading to 0.35 inside, thin darker
+  boundary line), drawn by `diorama-ownership.ts`.
+- **No territory wall.** The wall trial is kept behind `walledTerritory`, the
+  original dashes and fill behind `flatTerritory`.
+
+Lore reviewed; no canon change. Open: the garrison glow is a flat unlit
+colour on the ground, the kind of mark the style review called out; on the
+slice's 3x3 garrison blocks it is nearly all rim.
+
+Frame rate: 60 fps in five views, 56 in the overview.

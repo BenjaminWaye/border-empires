@@ -11,8 +11,10 @@ import { DIORAMA_OWNER_COLORS, DIORAMA_SLICE_SIZE, dioramaOwnershipAt } from "./
 
 export type DioramaTerritoryWall = { readonly segments: number; readonly dispose: () => void };
 
-const WALL_HEIGHT = 0.07;
-const WALL_THICKNESS = 0.085;
+export type DioramaWallStyle = { readonly height: number; readonly thickness: number };
+/** The low curb round everything an empire holds or has in reach. */
+export const DIORAMA_CURB: DioramaWallStyle = { height: 0.07, thickness: 0.085 };
+
 /** Pieces a tile edge's wall is cut into, so it follows the ground. */
 const PIECES = 4;
 
@@ -20,7 +22,9 @@ type Piece = { readonly x: number; readonly y: number; readonly z: number; reado
 
 const heldOwnerAt = (x: number, z: number): number => (x < 0 || z < 0 || x >= DIORAMA_SLICE_SIZE || z >= DIORAMA_SLICE_SIZE ? 0 : dioramaOwnershipAt(x, z).state === 0 ? 0 : dioramaOwnershipAt(x, z).owner);
 
-const collect = (ownerAt: (x: number, z: number) => number): Piece[] => {
+const collect = (ownerAt: (x: number, z: number) => number, style: DioramaWallStyle): Piece[] => {
+  const WALL_HEIGHT = style.height;
+  const WALL_THICKNESS = style.thickness;
   const pieces: Piece[] = [];
   // A block the wall's own size closes each corner, where two runs meet.
   const corners = new Map<string, Piece>();
@@ -58,8 +62,8 @@ const collect = (ownerAt: (x: number, z: number) => number): Piece[] => {
   return [...pieces, ...corners.values()];
 };
 
-export const createDioramaTerritoryWall = (scene: Scene, ownerOf?: (x: number, z: number) => number): DioramaTerritoryWall => {
-  const pieces = collect(ownerOf ?? heldOwnerAt);
+export const createDioramaTerritoryWall = (scene: Scene, ownerOf?: (x: number, z: number) => number, style: DioramaWallStyle = DIORAMA_CURB): DioramaTerritoryWall => {
+  const pieces = collect(ownerOf ?? heldOwnerAt, style);
   const geometry = new BoxGeometry(1, 1, 1);
   const material = new MeshStandardMaterial({ roughness: 0.28, metalness: 0.05 });
   const mesh = new InstancedMesh(geometry, material, Math.max(1, pieces.length));
