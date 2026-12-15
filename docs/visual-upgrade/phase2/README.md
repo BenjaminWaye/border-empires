@@ -439,5 +439,6 @@ holds; the two often run close together.
 - The wall lost its posts and is lower and broader: one solid polished curb.
   Only the reach has pylons and glow.
 
-Frame rate 60 fps on the views measured; the reach overlay adds draw calls
-(80 to about 445 in the rivals view), as it does in the game.
+Frame rate: 60 fps in five views, 53 in the overview (it was 59 before the
+reach line). The reach overlay adds draw calls (80 to about 430 to 445 in the
+wide views), as it does in the game.
