@@ -51,7 +51,7 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
       uOrigin: { value: [bounds.minX, bounds.minZ] },
       uSize: { value: [sizeX, sizeZ] },
       uTime: { value: 0 },
-      uShallow: { value: new Color("#a4efdf") },
+      uShallow: { value: new Color("#6fdccf") },
       uShelf: { value: new Color("#2fb7bd") },
       uDeep: { value: new Color("#165a96") },
       uFoam: { value: new Color("#f4fbf8") }
@@ -76,7 +76,7 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         if (depth < -0.012) discard;
         // Pale aqua over the sand, a broad turquoise shelf, then the drop to deep blue.
         float deepness = smoothstep(0.3, 1.5, depth);
-        vec3 col = mix(uShallow, uShelf, smoothstep(0.02, 0.6, depth));
+        vec3 col = mix(uShallow, uShelf, smoothstep(0.0, 0.28, depth));
         col = mix(col, uDeep, deepness);
         float swell = dioFbm(vWorld * 0.7 + vec2(uTime * 0.05, uTime * 0.03));
         col *= 0.8 + 0.4 * swell;
@@ -101,7 +101,8 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         float surf = (1.0 - smoothstep(0.0, 0.1, abs(depth - roll))) * smoothstep(0.55, 0.8, dioFbm(vWorld * vec2(1.8, 3.6) + uTime * 0.12));
         float foam = clamp(max(line, max(wash, surf * 0.35)), 0.0, 1.0);
         col = mix(col, uFoam, foam);
-        float alpha = mix(0.42, 0.97, smoothstep(0.0, 0.7, depth));
+        // Opaque almost from the waterline: the sand bed must not show through.
+        float alpha = mix(0.82, 0.98, smoothstep(0.0, 0.12, depth));
         alpha = max(alpha, foam * 0.92) * smoothstep(-0.012, 0.004, depth);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
