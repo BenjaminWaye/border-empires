@@ -254,3 +254,10 @@ Lighter, greyer rock and scree; brighter yellow-green grass and paler earth;
 trees greener, about a quarter larger and less crowded, firs kept dark;
 more house-sized boulders, now also on owned land as in the reference;
 larger, softer cloud billows with gentler shading.
+
+### Beach ledge removed (2026-12-15, owner: "Remove the ledge on the beach")
+
+The sand used to stay at grass height and then drop to the water over a
+short band, which lit as a ledge along the beach. The beach now climbs from
+the water to the grass in one long gentle slope (`beachRise` in
+`diorama-height.ts`). The dark weed line is removed and the wet band is paler.

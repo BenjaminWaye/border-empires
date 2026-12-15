@@ -103,7 +103,10 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
   const coast = coastField(x + (fbm(x * 0.16, z * 0.16, 2, 11) - 0.5) * 1.6, z + (fbm(x * 0.16, z * 0.16, 2, 29) - 0.5) * 1.6);
   const shore = smoothstep(0.33, 0.53, coast);
   const roll = (fbm(x * 0.22, z * 0.22, 4, 3) - 0.5) * 0.16;
-  let height = seabed + (DIORAMA_GRASS_HEIGHT + roll - seabed) * shore;
+  // The beach climbs from the water to the grass in one long gentle slope;
+  // rising over the short shore band instead left a ledge along the sand.
+  const beachRise = smoothstep(0.3, 0.86, coast);
+  let height = seabed + (DIORAMA_GRASS_HEIGHT + roll - seabed) * beachRise;
 
   // The rock massif is carved by erosion and baked (diorama-massif.ts).
   const massifSample = dioramaMassifAt(x, z);

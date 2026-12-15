@@ -232,14 +232,12 @@ float dioRockRelief(vec2 q) {
   // Grass gives way to sand along a ragged edge, in tufts.
   float sandW = max(smoothstep(0.2, 0.42, vDioSurface.x + (dioFbm(p * 2.6 + 5.0) - 0.5) * 0.3 + (dioNoise(p * 11.0) - 0.5) * 0.08), 1.0 - smoothstep(0.03, 0.12, h));
   vec3 beach = mix(texture2D(uBeachDiff, p * 0.7).rgb, texture2D(uBeachDiff, p * 0.19 + 0.3).rgb, 0.4) / vec3(0.283, 0.238, 0.195);
-  // Dry sand in low wind-blown dunes; a broad dark wet band where the
-  // waves reach; a broken line of weed and debris at the high-water mark.
+  // Dry sand in low wind-blown dunes; a broad darker wet band where the
+  // waves reach.
   float dune = dioFbm(vec2(p.x * 2.2 + p.y * 0.4, p.y * 0.7) + 3.0);
-  float wet = 1.0 - smoothstep(0.015, 0.075, h + (dioNoise(p * 2.0) - 0.5) * 0.02);
+  float wet = 1.0 - smoothstep(0.005, 0.05, h + (dioNoise(p * 2.0) - 0.5) * 0.015);
   vec3 sandCol = uSand * (0.86 + 0.28 * dune) * mix(vec3(1.0), beach, 0.9);
-  sandCol = mix(sandCol, uSandWet * vec3(0.72, 0.74, 0.76) * mix(vec3(1.0), beach, 0.5), wet);
-  float wrack = (1.0 - smoothstep(0.0, 0.012, abs(h - 0.085 - (dioNoise(p * 1.4) - 0.5) * 0.02))) * smoothstep(0.45, 0.7, dioNoise(p * vec2(9.0, 5.0)));
-  sandCol = mix(sandCol, vec3(0.2, 0.17, 0.1), wrack * 0.3);
+  sandCol = mix(sandCol, uSandWet * vec3(0.86, 0.87, 0.88) * mix(vec3(1.0), beach, 0.5), wet);
   col = mix(col, sandCol, sandW);
   float m = vDioSurface.y;
   vec2 muv = dioMassifUv(p);
