@@ -95,7 +95,7 @@ const maskTexture = (data: Uint8Array | Float32Array, width: number, height: num
   return texture;
 };
 
-const createMaterial = (clouds: DioramaCloudUniforms, drop: number, scannedRock: boolean): MeshStandardMaterial => {
+const createMaterial = (clouds: DioramaCloudUniforms, drop: number): MeshStandardMaterial => {
   const masks = dioramaMassifMasks();
   const shapeTexture = maskTexture(masks.shape, masks.width, masks.depth);
   const coverTexture = maskTexture(masks.cover, masks.width, masks.depth);
@@ -106,7 +106,7 @@ const createMaterial = (clouds: DioramaCloudUniforms, drop: number, scannedRock:
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, clouds, {
       uDrop: { value: drop },
-      uPaintedRock: { value: scannedRock ? 0 : 1 },
+      uPaintedRock: { value: 1 },
       uRubbleDiff: { value: rubbleDiff },
       uRubbleNor: { value: rubbleNor },
       uGrassDiff: { value: scans[0] },
@@ -308,8 +308,6 @@ float dioRockRelief(vec2 q) {
 export type DioramaTerrainOptions = {
   /** Ground under the storm fog sinks so only the fog's own shape shows (diorama-storm-drape.ts). */
   readonly sunkUnderStorm?: boolean;
-  /** Comparison only: the earlier photo-scanned gravel at the foot of the rock. */
-  readonly scannedRock?: boolean;
   /** Mesh cells per tile. */
   readonly subdivisions?: number;
   /** Lowers the whole mesh; used by the coarse surround so it sits under the fine mesh. */
@@ -330,7 +328,7 @@ const wornPatches = (): Vector3[] => {
 
 export const createDioramaTerrain = (bounds: DioramaBounds, clouds: DioramaCloudUniforms, options: DioramaTerrainOptions = {}): DioramaTerrain => {
   const geometry = buildGeometry(bounds, options.subdivisions ?? 12, options.drop ?? 0, options.hidden, options.sunkUnderStorm === true);
-  const material = createMaterial(clouds, options.drop ?? 0, options.scannedRock === true);
+  const material = createMaterial(clouds, options.drop ?? 0);
   const mesh = new Mesh(geometry, material);
   mesh.receiveShadow = true;
   mesh.castShadow = (options.drop ?? 0) === 0;

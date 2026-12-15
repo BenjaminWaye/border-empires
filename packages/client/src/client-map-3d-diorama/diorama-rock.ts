@@ -200,7 +200,7 @@ roughnessFactor = clamp(mix(rockArm.g, texture2D(uRubbleArm, vRockPos.xz * 1.5).
 
 export type DioramaRock = { readonly mesh: Mesh; readonly triangles: number; readonly dispose: () => void };
 
-export const createDioramaRock = (clouds: DioramaCloudUniforms, scanned = false, sunk = false): DioramaRock => {
+export const createDioramaRock = (clouds: DioramaCloudUniforms, sunk = false): DioramaRock => {
   const geometry = createGeometry(sunk);
   const bake = dioramaRockBake();
   const shapeTexture = bakeTexture(bake.shape, bake.width, bake.depth);
@@ -220,7 +220,7 @@ export const createDioramaRock = (clouds: DioramaCloudUniforms, scanned = false,
       uRockDark: { value: new Color("#5b544c") },
       uScree: { value: new Color("#b8a98f") },
       uGrass: { value: new Color("#5f8440") },
-      uRockPainted: { value: scanned ? 0 : 1 },
+      uRockPainted: { value: 1 },
       uRockShape: { value: shapeTexture },
       uRockTone: { value: toneTexture },
       uRockOrigin: { value: new Vector2(bake.minX, bake.minZ) },

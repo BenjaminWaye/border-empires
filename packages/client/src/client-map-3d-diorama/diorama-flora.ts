@@ -1,6 +1,6 @@
 // Boulders and tree shadow shapes for the Diorama slice. These are the
 // slice's own scatter pieces (not the game's structure models). The trees
-// that are seen are baked sprites (diorama-tree-sprites.ts); the shapes here
+// that are seen are crowns of leaf cards (diorama-leaf-card-trees.ts); the shapes here
 // only cast their shadows.
 
 import { type BufferGeometry, ConeGeometry, IcosahedronGeometry } from "three";

@@ -513,3 +513,26 @@ Frame rate: 60 fps in five views, 53 in the overview.
 - **Frame rate**: 59 to 60 fps this run. The overview has read 53 to 59
   across runs since the reach line went in; its cost is the shipped
   overlay's draw calls (80 to about 430), which the slice does not change.
+
+## Fog shadows, the living map, and clean-up before the verdict (2026-12-15)
+
+- **Framing (owner)**: we are looking at a map. The player is a general on a
+  ship coordinating the House's Ancillary armies on this living map. Written
+  into `docs/lore/galactic-lore.md` ("The living map"): buildings are polished
+  markers on it, and uncharted ground is a dark unshaped mass edged in brass.
+- **Fog shadows**: the mountain (and any taller swell of fog) now shades the
+  fog behind it, worked out once per vertex along the sun's direction
+  (`shadeSheet` in `diorama-storm.ts`). The solid part of the fog also casts
+  a shadow onto the land beside it through an unseen caster mesh; the fog is
+  low there, so that shadow is slight.
+- **Shelved experiments deleted**: the matte town re-shade, the sprite trees,
+  the white cloud deck, the territory wall and the old dashes-and-fill
+  territory, with their story args and stories. The slice has one look and
+  one option left (`hideReach`). Stories: six main views, Town, Trees, and
+  the five mountain shape sheets. Left in place: the rock and ground shaders
+  still carry their scanned-texture branch behind a uniform now fixed to the
+  painted look. Earlier captures of removed stories stay in this folder as a
+  record.
+
+Frame rate: 60 fps in six views, 52 in the overview (the reach overlay's
+draw calls, as noted above).

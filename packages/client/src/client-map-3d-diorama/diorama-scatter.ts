@@ -7,7 +7,6 @@ import { applyDioramaCloudShade, type DioramaCloudUniforms } from "./diorama-clo
 import { dioramaBoulderGeometry, dioramaBroadleafShadowGeometry, dioramaConiferShadowGeometry } from "./diorama-flora.js";
 import { DIORAMA_GLSL_NOISE } from "./diorama-glsl-noise.js";
 import { createDioramaLeafCardTrees } from "./diorama-leaf-card-trees.js";
-import { createDioramaTreeSprites, DIORAMA_BROADLEAF, DIORAMA_FIR } from "./diorama-tree-sprites.js";
 import { dioramaSurfaceAt } from "./diorama-height.js";
 import { dioramaMassifAt, dioramaRavineAt } from "./diorama-massif.js";
 import { valueNoise } from "./diorama-noise.js";
@@ -61,7 +60,7 @@ const toMesh = (geometry: BufferGeometry, material: MeshStandardMaterial, placem
   return mesh;
 };
 
-export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds: DioramaCloudUniforms, spriteTrees = false): DioramaScatter => {
+export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds: DioramaCloudUniforms): DioramaScatter => {
   const conifers: Placement[] = [];
   const broadleaves: Placement[] = [];
   const boulders: Placement[] = [];
@@ -126,21 +125,15 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
   const rockMaterial = new MeshStandardMaterial({ normalMap: rockNormal, roughness: 0.95, color: new Color("#bdb19c") });
   applyDioramaCloudShade(treeMaterial, clouds, DIORAMA_GLSL_NOISE);
   // These tree meshes only cast shadows. What is seen are crowns of leaf
-  // cards (diorama-leaf-card-trees.ts), or, for comparison, the earlier
-  // baked sprites of scanned trees.
+  // cards (diorama-leaf-card-trees.ts).
   treeMaterial.colorWrite = false;
   treeMaterial.depthWrite = false;
   const asTree = (t: Placement, height: number): { x: number; y: number; z: number; height: number; turn: number; tint: number } =>
     ({ x: t.x, y: t.y, z: t.z, height, turn: t.yaw / (Math.PI * 2), tint: t.tint });
-  const sprites = spriteTrees
-    ? [
-        createDioramaTreeSprites(DIORAMA_FIR, conifers.map((t) => asTree(t, t.scale * 1.25)), clouds),
-        createDioramaTreeSprites(DIORAMA_BROADLEAF, broadleaves.map((t) => asTree(t, t.scale * 0.8)), clouds)
-      ]
-    : [
-        createDioramaLeafCardTrees("fir", conifers.map((t) => asTree(t, t.scale * 1.25)), clouds),
-        createDioramaLeafCardTrees("broadleaf", broadleaves.map((t) => asTree(t, t.scale * 0.95)), clouds)
-      ];
+  const sprites = [
+    createDioramaLeafCardTrees("fir", conifers.map((t) => asTree(t, t.scale * 1.25)), clouds),
+    createDioramaLeafCardTrees("broadleaf", broadleaves.map((t) => asTree(t, t.scale * 0.95)), clouds)
+  ];
   scene.add(...sprites.map((sprite) => sprite.mesh));
   applyDioramaCloudShade(rockMaterial, clouds, DIORAMA_GLSL_NOISE);
   const geometries = [dioramaConiferShadowGeometry(), dioramaBroadleafShadowGeometry(), dioramaBoulderGeometry()] as const;

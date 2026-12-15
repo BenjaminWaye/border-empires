@@ -6,12 +6,12 @@
 // is draped over the land it hides (diorama-storm-drape.ts) and lit by the
 // scene's sun, so it reads as a mass lying on the board, not a flat mask.
 
-import { BufferAttribute, BufferGeometry, DirectionalLight, Vector3, type Scene } from "three";
+import { BufferAttribute, BufferGeometry, DirectionalLight, DoubleSide, Mesh, MeshBasicMaterial, Vector3, type Scene } from "three";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { createUnexploredStormLayer } from "../client-map-3d-unexplored-storm/client-map-3d-unexplored-storm.js";
 import { smoothstep } from "./diorama-noise.js";
 import { dioramaUnexploredDepth } from "./diorama-slice-map.js";
-import { dioramaStormSwell } from "./diorama-storm-drape.js";
+import { DIORAMA_STORM_LEVEL, dioramaBuriedHeight, dioramaStormSwell, dioramaTopAt } from "./diorama-storm-drape.js";
 
 /** Tiles each way from the slice origin that the explored mask covers; past it the layer draws deep storm. */
 const MASK_HALF = 62;
@@ -57,17 +57,76 @@ const createDrapedSheet = (): BufferGeometry => {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
   geometry.setIndex(indices);
+  geometry.setAttribute("aDioShade", new BufferAttribute(new Float32Array(positions.length / 3), 1));
   geometry.computeVertexNormals();
   return geometry;
 };
 
-export const createDioramaStorm = (scene: Scene, draped: boolean): DioramaStorm => {
+const FINE_COUNT = Math.round((FINE.max - FINE.min) / FINE.step);
+
+/** The part of the sheet that is solid fog, as an unseen mesh that only casts the fog's shadow on the land beside it. */
+const createShadowCaster = (sheet: BufferGeometry): Mesh => {
+  const indices: number[] = [];
+  for (let j = 0; j < FINE_COUNT; j += 1) {
+    for (let i = 0; i < FINE_COUNT; i += 1) {
+      if (dioramaUnexploredDepth(FINE.min + (i + 0.5) * FINE.step, FINE.min + (j + 0.5) * FINE.step) < 0.3) continue;
+      const a = j * (FINE_COUNT + 1) + i;
+      const d = a + FINE_COUNT + 1;
+      indices.push(a, d, a + 1, a + 1, d, d + 1);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", sheet.getAttribute("position"));
+  geometry.setIndex(indices);
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }));
+  mesh.castShadow = true;
+  mesh.name = "diorama-storm-shadow";
+  return mesh;
+};
+
+/** Writes, per vertex of the draped part, how far the mountain (or a taller swell of fog) shades it from the sun. */
+const shadeSheet = (sheet: BufferGeometry, toSun: Vector3): void => {
+  const side = FINE_COUNT + 1;
+  const position = sheet.getAttribute("position");
+  const shade = sheet.getAttribute("aDioShade");
+  const occluder = new Float32Array(side * side);
+  for (let j = 0; j < side; j += 1) {
+    for (let i = 0; i < side; i += 1) {
+      const x = FINE.min + i * FINE.step;
+      const z = FINE.min + j * FINE.step;
+      const fog = dioramaUnexploredDepth(x, z) > 0 ? DIORAMA_STORM_LEVEL + position.getY(j * side + i) : -1;
+      occluder[j * side + i] = Math.max(fog, dioramaBuriedHeight(x, z, dioramaTopAt(x, z)));
+    }
+  }
+  const flat = Math.hypot(toSun.x, toSun.z) || 1;
+  const stepX = (toSun.x / flat) * FINE.step;
+  const stepZ = (toSun.z / flat) * FINE.step;
+  const rise = (toSun.y / flat) * FINE.step;
+  for (let j = 0; j < side; j += 1) {
+    for (let i = 0; i < side; i += 1) {
+      const index = j * side + i;
+      const x = FINE.min + i * FINE.step;
+      const z = FINE.min + j * FINE.step;
+      const y = DIORAMA_STORM_LEVEL + position.getY(index) + 0.04;
+      let dark = 0;
+      for (let k = 1; k <= 32 && dark < 1; k += 1) {
+        const ci = Math.round((x + stepX * k - FINE.min) / FINE.step);
+        const cj = Math.round((z + stepZ * k - FINE.min) / FINE.step);
+        if (ci < 0 || cj < 0 || ci >= side || cj >= side) break;
+        dark = Math.max(dark, Math.min(1, ((occluder[cj * side + ci] ?? 0) - (y + rise * k)) / 0.25));
+      }
+      shade.setX(index, dark);
+    }
+  }
+  shade.needsUpdate = true;
+};
+
+export const createDioramaStorm = (scene: Scene): DioramaStorm => {
   const layer = createUnexploredStormLayer(scene);
   // Slice tile (x, z) spans scene [x, x + 1] x [z, z + 1], as a game tile does round a window centred on (0, 0).
   layer.rebuild({ camX: 0, camY: 0, halfW: MASK_HALF, halfH: MASK_HALF }, (wx, wy) =>
     dioramaTileIsUnexplored(unwrap(wx, WORLD_WIDTH), unwrap(wy, WORLD_HEIGHT)) ? "unexplored" : "visible"
   );
-  if (!draped) return { dispose: layer.dispose };
   const flat = layer.mesh.geometry;
   const sheet = createDrapedSheet();
   layer.mesh.geometry = sheet;
@@ -78,24 +137,35 @@ export const createDioramaStorm = (scene: Scene, draped: boolean): DioramaStorm 
   const material = layer.material;
   material.uniforms.uDioSun = { value: sunDirection };
   material.vertexShader = material.vertexShader
-    .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nvarying vec3 vDioStormN;\nvarying float vDioStormH;")
-    .replace("vSceneXZ = wp.xz;", "vSceneXZ = wp.xz;\n  vDioStormN = normal;\n  vDioStormH = position.y;");
+    .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nattribute float aDioShade;\nvarying vec3 vDioStormN;\nvarying float vDioStormH;\nvarying float vDioStormShade;")
+    .replace("vSceneXZ = wp.xz;", "vSceneXZ = wp.xz;\n  vDioStormN = normal;\n  vDioStormH = position.y;\n  vDioStormShade = aDioShade;");
   material.fragmentShader = material.fragmentShader
-    .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nvarying vec3 vDioStormN;\nvarying float vDioStormH;\nuniform vec3 uDioSun;")
+    .replace("varying vec2 vSceneXZ;", "varying vec2 vSceneXZ;\nvarying vec3 vDioStormN;\nvarying float vDioStormH;\nvarying float vDioStormShade;\nuniform vec3 uDioSun;")
     .replace(
       "float bright = smoothstep(0.62, 0.85, body) * (1.0 - density);",
-      "float dioLit = dot(normalize(vDioStormN), uDioSun);\n  storm *= mix(0.4, 2.0, smoothstep(0.05, 0.92, dioLit));\n  storm = mix(storm, uLight * 1.5, smoothstep(0.08, 0.7, vDioStormH) * 0.45);\n  float bright = smoothstep(0.62, 0.85, body) * (1.0 - density);"
+      "float dioLit = dot(normalize(vDioStormN), uDioSun);\n  storm *= mix(0.4, 2.0, smoothstep(0.05, 0.92, dioLit));\n  storm = mix(storm, uLight * 1.5, smoothstep(0.08, 0.7, vDioStormH) * 0.45);\n  storm *= 1.0 - 0.5 * vDioStormShade;\n  float bright = smoothstep(0.62, 0.85, body) * (1.0 - density);"
     );
   material.needsUpdate = true;
   const tickStorm = layer.mesh.onBeforeRender;
   let sun: DirectionalLight | undefined;
+  let shaded = false;
   layer.mesh.onBeforeRender = (renderer, renderScene, camera, geometry, renderMaterial, group) => {
     tickStorm.call(layer.mesh, renderer, renderScene, camera, geometry, renderMaterial, group);
     if (!sun) renderScene.traverse((object) => { if (!sun && object instanceof DirectionalLight) sun = object; });
-    if (sun) sunDirection.copy(sun.position).sub(sun.target.position).normalize();
+    if (!sun) return;
+    sunDirection.copy(sun.position).sub(sun.target.position).normalize();
+    if (!shaded) {
+      shaded = true;
+      shadeSheet(sheet, sunDirection);
+    }
   };
+  const caster = createShadowCaster(sheet);
+  layer.mesh.add(caster);
   return {
     dispose: () => {
+      layer.mesh.remove(caster);
+      caster.geometry.dispose();
+      (caster.material as MeshBasicMaterial).dispose();
       layer.mesh.geometry = flat;
       sheet.dispose();
       layer.dispose();

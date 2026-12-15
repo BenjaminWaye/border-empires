@@ -3,20 +3,17 @@
 // dock and relay beacon factories, standing on ground that diorama-height.ts levelled for them.
 
 import type { Scene, Texture } from "three";
-import type { DioramaCloudUniforms } from "./diorama-clouds.js";
 import { createDockOverlay } from "../client-map-3d-dock-overlay.js";
 import { createFabricationComplexOverlay } from "../client-map-3d-fabrication-complex.js";
 import { createRelayBeaconOverlay } from "../client-map-3d-relay-beacon-overlay.js";
 import { createTownOverlay } from "../client-map-3d-town-overlay.js";
 import { dioramaHeightAt } from "./diorama-height.js";
 import { dioramaBuildings } from "./diorama-slice-map.js";
-import { applyDioramaTownReshade } from "./diorama-town-reshade.js";
 
 export type DioramaBuildings = { readonly update: (nowMs: number) => void; readonly dispose: () => void };
 
-export const createDioramaBuildings = (scene: Scene, environmentTexture?: Texture, clouds?: DioramaCloudUniforms): DioramaBuildings => {
+export const createDioramaBuildings = (scene: Scene, environmentTexture?: Texture): DioramaBuildings => {
   const towns = createTownOverlay(scene, 8, environmentTexture);
-  const reshade = clouds ? applyDioramaTownReshade(scene, clouds) : undefined;
   const complexes = createFabricationComplexOverlay(scene, 2, environmentTexture, true);
   const docks = createDockOverlay(scene, 2, environmentTexture);
   const beacons = createRelayBeaconOverlay(scene, 2, environmentTexture);
@@ -41,7 +38,6 @@ export const createDioramaBuildings = (scene: Scene, environmentTexture?: Textur
     },
     dispose: () => {
       towns.dispose();
-      reshade?.dispose();
       complexes.dispose();
       docks.dispose();
       beacons.dispose();

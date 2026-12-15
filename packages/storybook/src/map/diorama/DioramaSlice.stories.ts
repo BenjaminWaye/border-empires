@@ -18,20 +18,8 @@ type Args = {
   cameraTilt: number;
   // "coast" is the slice; "shapes" is the mountain layout test sheet.
   layout: DioramaLayout;
-  // One-model test: the town re-shaded to the Diorama look (geometry untouched).
-  townReshade: boolean;
-  // Comparison only: the earlier photo-sprite trees instead of the leaf-card trees.
-  spriteTrees: boolean;
-  // Comparison only: the earlier photo-scanned rock instead of the painted rock.
-  scannedRock: boolean;
-  // Comparison only: the first pass's white cloud deck over unexplored land instead of the game's storm fog.
-  whiteClouds: boolean;
-  // Comparison only: owned dashes and solid garrison fill inside a flat outline, instead of one walled territory.
-  flatTerritory: boolean;
   // Comparison only: leave out the reach border (the game's Aether Survey Line).
   hideReach: boolean;
-  // Comparison only: the wall trial (one solid wall round all land in reach, nothing inside).
-  walledTerritory: boolean;
 };
 
 const SKY = "#bcd3e6";
@@ -76,7 +64,7 @@ const render = (args: Args): HTMLElement => {
   stage.camera.lookAt(args.focusX, 0, args.focusZ);
   setDioramaLayout(args.layout);
   const environment = createBuildingEnvironmentTexture(stage.renderer);
-  const slice = createDioramaSlice(stage.scene, environment, { townReshade: args.townReshade, spriteTrees: args.spriteTrees, scannedRock: args.scannedRock, whiteClouds: args.whiteClouds, flatTerritory: args.flatTerritory, hideReach: args.hideReach, walledTerritory: args.walledTerritory });
+  const slice = createDioramaSlice(stage.scene, environment, { hideReach: args.hideReach });
   const start = performance.now();
   let rafId = 0;
   let frames = 0;
@@ -110,7 +98,7 @@ const meta: Meta<Args> = {
     cameraDistance: { control: { type: "range", min: 6, max: 50, step: 1 } },
     cameraTilt: { control: { type: "range", min: 0.2, max: 1.4, step: 0.05 } }
   },
-  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", townReshade: false, spriteTrees: false, scannedRock: false, whiteClouds: false, flatTerritory: false, hideReach: false, walledTerritory: false },
+  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", hideReach: false },
   render
 };
 
@@ -126,14 +114,9 @@ export const MountainsClose: Story = { args: { focusX: 4.5, focusZ: 2.5, cameraD
 export const Reference: Story = { args: { focusX: 6.2, focusZ: 4.2, cameraDistance: 14.5, cameraTilt: 0.8 } };
 export const Rivals: Story = { args: { focusX: 6, focusZ: 13.5, cameraDistance: 18, cameraTilt: 0.62 } };
 
-// One-model re-shade test: the same town, as shipped and re-shaded.
-export const TownBefore: Story = { args: { focusX: 5.5, focusZ: 6.45, cameraDistance: 1.9, cameraTilt: 0.85 } };
-export const TownAfter: Story = { args: { ...TownBefore.args, townReshade: true } };
-export const TownAfterWide: Story = { args: { ...Reference.args, townReshade: true } };
-// Trees: close on the forest edge, new leaf-card trees and the earlier sprites.
+// Close views of the town and the forest edge.
+export const Town: Story = { args: { focusX: 5.5, focusZ: 6.45, cameraDistance: 1.9, cameraTilt: 0.85 } };
 export const Trees: Story = { args: { focusX: 2.5, focusZ: 8.5, cameraDistance: 5.5, cameraTilt: 0.75 } };
-export const TreesSprites: Story = { args: { ...Trees.args, spriteTrees: true } };
-export const MountainsScanned: Story = { args: { ...Mountains.args, scannedRock: true } };
 
 // Mountain layout test sheet: does the recipe hold for any arrangement of tiles?
 export const Shapes: Story = { args: { layout: "shapes", focusX: 8, focusZ: 9.5, cameraDistance: 27, cameraTilt: 0.8 } };
