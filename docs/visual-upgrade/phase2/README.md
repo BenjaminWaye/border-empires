@@ -320,3 +320,27 @@ the shipped relay beacon model now stands in the slice at tile (9, 5), on its
 own small worn patch. The earlier note that the slice lacks the reference's
 watch tower is superseded. The owner judged the mountain colour close enough;
 it is left as is.
+
+## Trees rebuilt as leaf-card crowns (2026-12-15)
+
+Owner: the blurred sprite trees "look a bit odd"; research how it is properly
+done. Findings: stylised game trees are a cloud of small leaf-cluster cards on
+a blob, each card billboarded in the shader, with every card's normal pointing
+out from the crown's middle so the crown lights as one soft rounded volume;
+the card picture is drawn, not photographed; edges use alpha to coverage.
+Sources: douges.dev/blog/threejs-trees-1, simonschreibt.de (Airborn trees),
+the Unreal forum thread "Stylized/Fluffy Tree style", godotshaders.com
+"Stylized Fluffy Tree Leaves", lisyarus.github.io on mip-mapping alpha-tested
+textures.
+
+`diorama-leaf-card-trees.ts` does this in code, with no scans: a broadleaf is
+five puffs (about 80 cards), a fir seven tiers (about 45), each with dark core
+cards so the crown is never see-through. They are lit by the scene's own sun
+from any camera heading and take the cloud shadows. The earlier sprite trees
+stay behind the story arg `spriteTrees` (story `TreesSprites`) for comparison.
+Shadows are still cast by the simple dome and cone shapes.
+
+Cost: about 205,000 more triangles in the slice (1.65 M against 1.45 M). Six
+of seven views held 60 fps; the overview read 57 in one capture. Trees do not
+receive shadows from other things, as before. The cut-out edges need an
+antialiased canvas.
