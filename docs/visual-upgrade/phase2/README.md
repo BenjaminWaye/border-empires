@@ -367,3 +367,26 @@ arg `scannedRock` (story `MountainsScanned`).
 Frame rate in this capture run: coast and rivals 60, mountains, close and
 reference 56 to 59, overview 52. The scanned-rock comparison read 56 too, so
 the dip is the leaf-card trees (or the machine), not the rock.
+
+## Whole-frame pass and the game's storm fog (2026-12-15)
+
+Owner: the slice was not good enough element by element; do one pass on the
+whole frame. And unexplored land cannot be white cloud: use what the game
+uses today, the dark etched storm cloud with the golden border.
+
+- **Unexplored land** is now the shipped storm layer itself
+  (`client-map-3d-unexplored-storm`, through `diorama-storm.ts`, which only
+  tells it which slice tiles are unexplored). The white cloud deck stays
+  behind the story arg `whiteClouds`. Trees and stones no longer stand in
+  unexplored land. Not done: the shipped layer also presses hills and clips
+  features under the storm on the game's own materials; the slice's materials
+  are not wired to that, so a mountain in unexplored land would poke through.
+- **Ground**: with the painted style, the scanned turf and beach are only a
+  faint texture under the painted colour, and their bumps are turned down.
+- **Trees**: crowns are shaded more strongly and lit from above as well as
+  from the sun, broadleaves are a deeper green, both kinds have trunks, and
+  the card counts are lower (about 55 and 35 per tree).
+- **Mountain**: drawn cracks are fewer and fainter so the big planes read;
+  the gravel apron has light and dark washes.
+
+Frame rate: every view 60 fps except the overview at 53.

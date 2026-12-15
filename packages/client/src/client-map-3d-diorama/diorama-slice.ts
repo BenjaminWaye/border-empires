@@ -9,6 +9,7 @@ import { createDioramaOwnershipOverlay } from "./diorama-ownership.js";
 import { createDioramaRock } from "./diorama-rock.js";
 import { createDioramaScatter } from "./diorama-scatter.js";
 import { DIORAMA_SLICE_SIZE } from "./diorama-slice-map.js";
+import { createDioramaStorm } from "./diorama-storm.js";
 import { createDioramaTerrain, type DioramaBounds } from "./diorama-terrain.js";
 import { createDioramaWater } from "./diorama-water.js";
 
@@ -34,18 +35,23 @@ const SURROUND_BOUNDS: DioramaBounds = {
 /** How far the cloud bank over unexplored land is drawn. */
 const SURROUND_BOUNDS_NEAR: DioramaBounds = { minX: -14, minZ: -22, maxX: DIORAMA_SLICE_SIZE + 22, maxZ: DIORAMA_SLICE_SIZE + 14 };
 
-export type DioramaSliceOptions = { readonly townReshade?: boolean; readonly spriteTrees?: boolean; readonly scannedRock?: boolean };
+export type DioramaSliceOptions = { readonly townReshade?: boolean; readonly spriteTrees?: boolean; readonly scannedRock?: boolean; readonly whiteClouds?: boolean };
 
 export type DioramaSlice = { readonly tick: (seconds: number) => void; readonly dispose: () => void };
 
 export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, options: DioramaSliceOptions = {}): DioramaSlice => {
   const clouds = createDioramaCloudUniforms();
+  // Unexplored land: the game's own storm fog, or (comparison only) the white cloud deck.
+  const whiteClouds = options.whiteClouds === true;
+  if (!whiteClouds) clouds.uCloudBank.value = 0;
   const terrain = createDioramaTerrain(DIORAMA_BOUNDS, clouds, { scannedRock: options.scannedRock === true });
   const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12, hidden: DIORAMA_BOUNDS, scannedRock: options.scannedRock === true });
   const water = createDioramaWater(DIORAMA_BOUNDS, clouds, SURROUND_BOUNDS);
   const ownership = createDioramaOwnershipOverlay();
   const rock = createDioramaRock(clouds, options.scannedRock === true);
   const fogBank = createDioramaFogBank(SURROUND_BOUNDS_NEAR);
+  fogBank.mesh.visible = whiteClouds;
+  const storm = whiteClouds ? undefined : createDioramaStorm(scene);
   scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh, fogBank.mesh);
   const scatter = createDioramaScatter(scene, DIORAMA_BOUNDS, clouds, options.spriteTrees === true);
   const buildings = createDioramaBuildings(scene, environmentTexture, options.townReshade === true ? clouds : undefined);
@@ -59,6 +65,7 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, o
     dispose: () => {
       scene.remove(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh, fogBank.mesh);
       fogBank.dispose();
+      storm?.dispose();
       rock.dispose();
       surround.dispose();
       ownership.dispose();

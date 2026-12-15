@@ -24,6 +24,8 @@ type Args = {
   spriteTrees: boolean;
   // Comparison only: the earlier photo-scanned rock instead of the painted rock.
   scannedRock: boolean;
+  // Comparison only: the first pass's white cloud deck over unexplored land instead of the game's storm fog.
+  whiteClouds: boolean;
 };
 
 const SKY = "#bcd3e6";
@@ -68,7 +70,7 @@ const render = (args: Args): HTMLElement => {
   stage.camera.lookAt(args.focusX, 0, args.focusZ);
   setDioramaLayout(args.layout);
   const environment = createBuildingEnvironmentTexture(stage.renderer);
-  const slice = createDioramaSlice(stage.scene, environment, { townReshade: args.townReshade, spriteTrees: args.spriteTrees, scannedRock: args.scannedRock });
+  const slice = createDioramaSlice(stage.scene, environment, { townReshade: args.townReshade, spriteTrees: args.spriteTrees, scannedRock: args.scannedRock, whiteClouds: args.whiteClouds });
   const start = performance.now();
   let rafId = 0;
   let frames = 0;
@@ -102,7 +104,7 @@ const meta: Meta<Args> = {
     cameraDistance: { control: { type: "range", min: 6, max: 50, step: 1 } },
     cameraTilt: { control: { type: "range", min: 0.2, max: 1.4, step: 0.05 } }
   },
-  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", townReshade: false, spriteTrees: false, scannedRock: false },
+  args: { focusX: 9, focusZ: 9, cameraDistance: 26, cameraTilt: 0.62, layout: "coast", townReshade: false, spriteTrees: false, scannedRock: false, whiteClouds: false },
   render
 };
 

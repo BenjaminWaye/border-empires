@@ -32,16 +32,19 @@ const unit = (x: number, y: number, z: number): [number, number, number] => {
   return [x / length, y / length, z / length];
 };
 
+/** A trunk card: `core` 2 marks it, and it is drawn as an upright brown strip. */
+const TRUNK = (height: number, width: number): Card => ({ x: 0, y: height / 2, z: 0, nx: width / height, ny: 0, nz: 0, size: height, core: 2 });
+
 /** A broadleaf crown, one unit tall: a few overlapping puffs of cards round dark cores. */
 const broadleafCards = (): Card[] => {
   const random = seeded(7);
   const puffs: ReadonlyArray<readonly [number, number, number, number]> = [
-    [0, 0.62, 0, 0.36], [0.27, 0.47, 0.08, 0.26], [-0.23, 0.49, -0.14, 0.27], [0.02, 0.5, 0.27, 0.24], [-0.05, 0.45, -0.28, 0.22]
+    [0, 0.66, 0, 0.34], [0.26, 0.53, 0.08, 0.25], [-0.22, 0.55, -0.14, 0.26], [0.02, 0.55, 0.26, 0.23], [-0.05, 0.52, -0.27, 0.21]
   ];
-  const cards: Card[] = [];
+  const cards: Card[] = [TRUNK(0.36, 0.085)];
   for (const [cx, cy, cz, radius] of puffs) {
     cards.push({ x: cx, y: cy, z: cz, nx: 0, ny: 1, nz: 0, size: radius * 1.9, core: 1 });
-    const count = Math.round(8 + radius * 26);
+    const count = Math.round(5 + radius * 20);
     for (let i = 0; i < count; i += 1) {
       // Evenly spread directions over the puff, skipping its underside.
       const dy = 1 - ((i + 0.5) / count) * 1.5;
@@ -52,7 +55,7 @@ const broadleafCards = (): Card[] => {
       const y = cy + dy * radius * 0.74;
       const z = cz + dz * radius * 0.74;
       // Mostly the whole crown's roundness, a little of the puff's own.
-      const [wx, wy, wz] = unit(x, y - 0.4, z);
+      const [wx, wy, wz] = unit(x, y - 0.46, z);
       const [nx, ny, nz] = unit(wx * 0.6 + dx * 0.4, wy * 0.6 + dy * 0.4, wz * 0.6 + dz * 0.4);
       cards.push({ x, y, z, nx, ny, nz, size: radius * (1.0 + random() * 0.45), core: 0 });
     }
@@ -63,18 +66,18 @@ const broadleafCards = (): Card[] => {
 /** A fir, one unit tall: tiers of cards narrowing to a point round a dark spine. */
 const firCards = (): Card[] => {
   const random = seeded(19);
-  const cards: Card[] = [];
-  const tiers = 7;
+  const cards: Card[] = [TRUNK(0.26, 0.06)];
+  const tiers = 6;
   for (let k = 0; k < tiers; k += 1) {
     const t = k / (tiers - 1);
-    const y = 0.14 + 0.78 * t;
+    const y = 0.2 + 0.72 * t;
     const radius = 0.25 * (1 - t) + 0.025;
     cards.push({ x: 0, y, z: 0, nx: 0, ny: 1, nz: 0, size: radius * 1.7 + 0.05, core: 1 });
-    const count = Math.round(7 - 3.5 * t);
+    const count = Math.round(6 - 3 * t);
     for (let i = 0; i < count; i += 1) {
       const angle = (i / count) * Math.PI * 2 + k * 0.9 + random() * 0.4;
       const [nx, ny, nz] = unit(Math.cos(angle), 0.5, Math.sin(angle));
-      cards.push({ x: Math.cos(angle) * radius * 0.72, y: y + (random() - 0.5) * 0.03, z: Math.sin(angle) * radius * 0.72, nx, ny, nz, size: radius * 1.35 + 0.05, core: 0 });
+      cards.push({ x: Math.cos(angle) * radius * 0.72, y: y + (random() - 0.5) * 0.03, z: Math.sin(angle) * radius * 0.72, nx, ny, nz, size: radius * 1.15 + 0.05, core: 0 });
     }
   }
   cards.push({ x: 0, y: 0.98, z: 0, nx: 0, ny: 1, nz: 0, size: 0.09, core: 0 });
@@ -144,7 +147,7 @@ const drawLeafTexture = (kind: DioramaLeafCardKind): Texture => {
 };
 
 const PALETTE: Record<DioramaLeafCardKind, { readonly lit: readonly [number, number, number]; readonly shade: readonly [number, number, number] }> = {
-  broadleaf: { lit: [0.2, 0.36, 0.075], shade: [0.03, 0.095, 0.04] },
+  broadleaf: { lit: [0.17, 0.32, 0.07], shade: [0.022, 0.075, 0.035] },
   fir: { lit: [0.1, 0.24, 0.085], shade: [0.018, 0.06, 0.035] }
 };
 
@@ -166,7 +169,7 @@ export const createDioramaLeafCardTrees = (kind: DioramaLeafCardKind, trees: Rea
   const index: number[] = [];
   const corners: ReadonlyArray<readonly [number, number]> = [[0, 0], [1, 0], [1, 1], [0, 1]];
   cards.forEach((card, c) => {
-    const spin = random() * Math.PI * 2;
+    const spin = card.core > 1.5 ? 0 : random() * Math.PI * 2;
     const vary = random();
     corners.forEach(([u, v], k) => {
       const i = c * 4 + k;
@@ -208,8 +211,9 @@ export const createDioramaLeafCardTrees = (kind: DioramaLeafCardKind, trees: Rea
     },
     vertexShader: /* glsl */ `
       attribute vec3 aOrigin; attribute vec3 aTree; attribute vec3 aCrown; attribute vec4 aCard;
-      varying vec2 vUv; varying vec2 vGround; varying vec3 vCrown; varying vec4 vLook;
+      varying vec2 vUv; varying vec2 vGround; varying vec3 vCrown; varying vec4 vLook; varying float vTrunk;
       void main() {
+        vTrunk = aCard.w > 1.5 ? aCrown.x : 0.0;
         float c = cos(aTree.y); float s = sin(aTree.y);
         vec3 local = vec3(c * position.x + s * position.z, position.y, c * position.z - s * position.x);
         vec3 crown = vec3(c * aCrown.x + s * aCrown.z, aCrown.y, c * aCrown.z - s * aCrown.x);
@@ -219,7 +223,7 @@ export const createDioramaLeafCardTrees = (kind: DioramaLeafCardKind, trees: Rea
         vec2 corner = uv - 0.5;
         float cs = cos(aCard.y); float sn = sin(aCard.y);
         corner = vec2(cs * corner.x - sn * corner.y, sn * corner.x + cs * corner.y);
-        vec3 spread = right * corner.x + up * corner.y;
+        vec3 spread = aCard.w > 1.5 ? right * corner.x + vec3(0.0, corner.y, 0.0) : right * corner.x + up * corner.y;
         vec3 world = aOrigin + (local + spread * aCard.x) * aTree.x;
         vUv = uv;
         vGround = aOrigin.xz;
@@ -230,22 +234,33 @@ export const createDioramaLeafCardTrees = (kind: DioramaLeafCardKind, trees: Rea
       }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D uLeaf; uniform vec3 uSun; uniform vec3 uLit; uniform vec3 uShade;
-      varying vec2 vUv; varying vec2 vGround; varying vec3 vCrown; varying vec4 vLook;
+      varying vec2 vUv; varying vec2 vGround; varying vec3 vCrown; varying vec4 vLook; varying float vTrunk;
       ${DIORAMA_GLSL_NOISE}
       ${DIORAMA_GLSL_CLOUDS}
       void main() {
+        if (vTrunk > 0.0) {
+          // The trunk: an upright strip, lighter on its sunward side.
+          float across = (vUv.x - 0.5) / (vTrunk * 0.5);
+          if (abs(across) > 1.0) discard;
+          vec3 bark = mix(vec3(0.06, 0.04, 0.03), vec3(0.2, 0.14, 0.09), smoothstep(-0.9, 0.5, -across * sign(uSun.x)));
+          gl_FragColor = vec4(bark * dioCloudShade(vGround), 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          return;
+        }
         vec4 leaf = texture2D(uLeaf, vUv);
         // A crisp cut-out edge at any size, smoothed by the canvas's own
         // anti-aliasing instead of blending (so the cards need no sorting).
         float cover = clamp((leaf.r - 0.5) / max(fwidth(leaf.r), 0.0001) + 0.5, 0.0, 1.0);
         if (cover < 0.03) discard;
         // Lit as one rounded crown: light wraps round to the shaded side.
-        float wrap = dot(normalize(vCrown), uSun) * 0.5 + 0.5;
-        vec3 col = mix(uShade, uLit, smoothstep(0.3, 0.88, wrap));
+        vec3 crownN = normalize(vCrown);
+        float wrap = clamp((dot(crownN, uSun) * 0.5 + 0.5) * 0.78 + crownN.y * 0.22, 0.0, 1.0);
+        vec3 col = mix(uShade, uLit, smoothstep(0.34, 0.78, wrap));
         col = mix(col, uLit * vec3(1.35, 1.25, 0.8), smoothstep(0.78, 1.0, wrap) * 0.5);
         // Depth inside a clump, a darker skirt, a dark heart, and each card and tree a little its own green.
         col *= mix(0.6, 1.12, leaf.g) * mix(0.5, 1.0, smoothstep(0.12, 0.62, vLook.x)) * (0.88 + 0.24 * vLook.y);
-        col = mix(col, uShade * 0.75, vLook.z);
+        col = mix(col, uShade * 0.75, min(vLook.z, 1.0));
         col *= mix(vec3(0.82, 0.96, 0.92), vec3(1.14, 1.06, 0.8), vLook.w);
         gl_FragColor = vec4(col * dioCloudShade(vGround), cover);
         #include <tonemapping_fragment>

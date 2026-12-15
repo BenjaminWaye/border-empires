@@ -12,7 +12,7 @@ import { dioramaSurfaceAt } from "./diorama-height.js";
 import { dioramaMassifAt, dioramaRavineAt } from "./diorama-massif.js";
 import { valueNoise } from "./diorama-noise.js";
 import { loadDioramaScan } from "./diorama-scans.js";
-import { dioramaBuildings, dioramaOwnershipAt } from "./diorama-slice-map.js";
+import { dioramaBuildings, dioramaOwnershipAt, dioramaUnexploredDepth } from "./diorama-slice-map.js";
 import type { DioramaBounds } from "./diorama-terrain.js";
 
 export type DioramaScatter = { readonly treeCount: number; readonly boulderCount: number; readonly dispose: () => void };
@@ -72,7 +72,8 @@ export const createDioramaScatter = (scene: Scene, bounds: DioramaBounds, clouds
       const x = (gx + 0.15 + hash(gx, gz, 1) * 0.7) * step;
       const z = (gz + 0.15 + hash(gx, gz, 2) * 0.7) * step;
       const surface = dioramaSurfaceAt(x, z);
-      if (surface.height < 0.1 || nearBuilding(x, z)) continue;
+      // Nothing stands up out of the storm that hides unexplored land.
+      if (surface.height < 0.1 || nearBuilding(x, z) || dioramaUnexploredDepth(x, z) > -0.6) continue;
       const roll = hash(gx, gz, 3);
       const yaw = hash(gx, gz, 4) * Math.PI * 2;
       if (surface.mountain > 0.02) {

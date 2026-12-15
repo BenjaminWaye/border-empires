@@ -161,8 +161,8 @@ const FRAGMENT_COLOUR = /* glsl */ `#include <color_fragment>
     paint *= 1.0 - 0.5 * clamp(cavity, 0.0, 1.0) * trust;
     paint = mix(paint, vec3(0.8, 0.76, 0.66), clamp(-cavity, 0.0, 1.0) * 0.5 * trust);
     // The scan's coarsest shadows only, as drawn cracks.
-    float crack = 1.0 - smoothstep(0.42, 0.7, rockTri(uStoneArm, vRockPos, 0.3).r);
-    paint *= 1.0 - 0.34 * crack;
+    float crack = 1.0 - smoothstep(0.42, 0.7, rockTri(uStoneArm, vRockPos, 0.2).r);
+    paint *= 1.0 - 0.2 * crack;
     col = mix(col, paint, uRockPainted);
   }
   // The foot of the rock is dusted with the gravel it stands in.
@@ -190,7 +190,7 @@ const FRAGMENT_NORMAL = /* glsl */ `#include <normal_fragment_maps>
   float fade = 1.0 - smoothstep(22.0, 60.0, length(vViewPosition));
   vec3 rubbleBump = texture2D(uRubbleNor, vRockPos.xz * 1.5).xyz * 2.0 - 1.0;
   vec3 bump = mix(rockBump, vec3(rubbleBump.x, 0.0, rubbleBump.y), rockRubble);
-  vec3 lit = normalize(rockGeoN + bump * mix(0.75, 0.16, uRockPainted) * fade);
+  vec3 lit = normalize(rockGeoN + bump * mix(0.75, 0.08, uRockPainted) * fade);
   normal = normalize((viewMatrix * vec4(lit, 0.0)).xyz);
 }`;
 

@@ -208,7 +208,7 @@ float dioRockRelief(vec2 q) {
   float nSand = max(smoothstep(0.18, 0.5, vDioSurface.x), 1.0 - smoothstep(0.03, 0.12, vDioPos.y + uDrop));
   vec3 gb = mix(texture2D(uGrassNor, vDioPos.xz * 1.1).xyz * 2.0 - 1.0, texture2D(uBeachNor, vDioPos.xz * 0.7).xyz * 2.0 - 1.0, nSand);
   float nearGround = 1.0 - smoothstep(18.0, 46.0, length(vViewPosition));
-  normal = normalize(normal + (viewMatrix * vec4(gb.x, 0.0, gb.y, 0.0)).xyz * mix(0.55, 0.3, nSand) * (1.0 - onScree) * nearGround);
+  normal = normalize(normal + (viewMatrix * vec4(gb.x, 0.0, gb.y, 0.0)).xyz * mix(0.55, 0.3, nSand) * mix(1.0, 0.35, uPaintedRock) * (1.0 - onScree) * nearGround);
 }`
       )
       .replace(
@@ -239,7 +239,8 @@ float dioRockRelief(vec2 q) {
   // layer over the painted colour: blades, leaf litter and worn spots.
   vec3 turf = mix(texture2D(uGrassDiff, p * 1.1).rgb, texture2D(uGrassDiff, p * 0.31 + 0.4).rgb, 0.45) / vec3(0.31, 0.23, 0.1);
   turf = mix(vec3(dot(turf, vec3(0.3, 0.5, 0.2))), turf, 0.3);
-  col *= mix(vec3(1.0), turf, 0.7) * (0.94 + 0.14 * fine);
+  // Painted style: the scanned turf is only a faint texture under the painted colour.
+  col *= mix(vec3(1.0), turf, mix(0.7, 0.22, uPaintedRock)) * (0.94 + 0.14 * fine);
   // Grass gives way to sand along a ragged edge, in tufts.
   float sandW = max(smoothstep(0.2, 0.42, vDioSurface.x + (dioFbm(p * 2.6 + 5.0) - 0.5) * 0.3 + (dioNoise(p * 11.0) - 0.5) * 0.08), 1.0 - smoothstep(0.03, 0.12, h));
   vec3 beach = mix(texture2D(uBeachDiff, p * 0.7).rgb, texture2D(uBeachDiff, p * 0.19 + 0.3).rgb, 0.4) / vec3(0.283, 0.238, 0.195);
@@ -247,7 +248,7 @@ float dioRockRelief(vec2 q) {
   // waves reach.
   float dune = dioFbm(vec2(p.x * 2.2 + p.y * 0.4, p.y * 0.7) + 3.0);
   float wet = 1.0 - smoothstep(-0.02, 0.14, h + (dioNoise(p * 2.0) - 0.5) * 0.03);
-  vec3 sandCol = uSand * (0.86 + 0.28 * dune) * mix(vec3(1.0), beach, 0.9);
+  vec3 sandCol = uSand * (0.86 + 0.28 * dune) * mix(vec3(1.0), beach, mix(0.9, 0.35, uPaintedRock));
   sandCol = mix(sandCol, uSandWet * vec3(1.04, 1.03, 1.0) * mix(vec3(1.0), beach, 0.4), wet * 0.3);
   col = mix(col, sandCol, sandW);
   float m = vDioSurface.y;
@@ -266,7 +267,7 @@ float dioRockRelief(vec2 q) {
   vec3 screeCol = rubble * vec3(1.14, 1.04, 0.88) * 2.4;
   // Painted rock (diorama-rock.ts): the gravel is a soft tan wash with a
   // scatter of paler and darker stones, not a photograph of rubble.
-  vec3 screePaint = vec3(0.47, 0.42, 0.34) * (0.9 + 0.2 * dioFbm(p * 1.7 + 9.0));
+  vec3 screePaint = mix(vec3(0.4, 0.36, 0.3), vec3(0.58, 0.52, 0.41), smoothstep(0.3, 0.7, dioFbm(p * 1.1 + 9.0)));
   float stones = dioNoise(p * 9.0);
   screePaint *= 1.0 + 0.16 * smoothstep(0.62, 0.74, stones) - 0.14 * smoothstep(0.38, 0.26, stones);
   screeCol = mix(screeCol, screePaint, uPaintedRock);
