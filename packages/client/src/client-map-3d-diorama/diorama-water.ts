@@ -75,7 +75,7 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         float depth = -ground;
         if (depth < -0.012) discard;
         // Pale aqua over the sand, a broad turquoise shelf, then the drop to deep blue.
-        float deepness = smoothstep(0.5, 1.52, depth);
+        float deepness = smoothstep(0.3, 1.5, depth);
         vec3 col = mix(uShallow, uShelf, smoothstep(0.02, 0.6, depth));
         col = mix(col, uDeep, deepness);
         float swell = dioFbm(vWorld * 0.7 + vec2(uTime * 0.05, uTime * 0.03));
@@ -83,9 +83,9 @@ export const createDioramaWater = (bounds: DioramaBounds, clouds: DioramaCloudUn
         // Open water is mottled with lighter streaks of wind-driven wave.
         float chop = dioFbm(vWorld * vec2(1.6, 3.4) + vec2(uTime * 0.08, uTime * 0.05) + 20.0);
         col += vec3(0.015, 0.035, 0.05) * smoothstep(0.35, 0.8, chop) * deepness;
-        // Fine wind ripples, soft enough never to read as flecks.
-        float ripple = dioFbm(vWorld * vec2(5.0, 9.0) + vec2(uTime * 0.3, uTime * 0.18));
-        col *= 0.95 + 0.1 * ripple;
+        // Long soft streaks of wave running with the wind.
+        float streak = dioNoise(vWorld * vec2(0.9, 7.0) + vec2(uTime * 0.12, uTime * 0.03) + 60.0) * (0.5 + 0.5 * chop);
+        col += vec3(0.03, 0.055, 0.07) * smoothstep(0.45, 0.8, streak) * smoothstep(0.3, 0.9, deepness);
         // Sunlight nets on the sand bed, strongest over the shelf.
         vec2 cp = vWorld + (vec2(dioNoise(vWorld * 1.1 + uTime * 0.05), dioNoise(vWorld * 1.1 + 7.0 - uTime * 0.04)) - 0.5) * 0.5;
         float net = dioNoise(cp * 3.4 + vec2(uTime * 0.1, -uTime * 0.07)) - dioNoise(cp * 3.8 - vec2(uTime * 0.08, uTime * 0.06) + 9.0);

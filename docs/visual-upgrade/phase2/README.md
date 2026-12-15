@@ -204,3 +204,14 @@ a seabed shelf about twice as wide (radius-3 land blur); pale aqua over the
 sand, a broad turquoise shelf with thin sunlight nets, then deep blue; a
 crisp white line at the water's edge with a thin wash behind it and faint
 broken surf at the drop-off. Ground under the cloud bank is now shaded.
+
+### Scanned ground and foliage, softer sea (2026-12-15, owner approved the free Poly Haven download)
+
+- Two more CC0 Poly Haven scans at 1K (`leafy_grass`, `aerial_beach_01`,
+  3.1 MB): scanned turf as a detail and relief layer over the painted grass
+  and earth, scanned sand on the beach, and the turf scan projected onto
+  tree crowns with leaf-clump light and shade.
+- Sea: gentler seabed fall so turquoise fades into deep blue, soft wind
+  streaks and the odd foam fleck on open water.
+- Not changed: the shoreline outline (its wiggle comes from the same warp
+  that places the approved mountain) and the tree shapes themselves.

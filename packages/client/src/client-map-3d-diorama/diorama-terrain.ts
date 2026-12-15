@@ -99,12 +99,17 @@ const createMaterial = (clouds: DioramaCloudUniforms, drop: number): MeshStandar
   const coverTexture = maskTexture(masks.cover, masks.width, masks.depth);
   const rubbleDiff = loadDioramaScan("gray_rocks_diff.jpg");
   const rubbleNor = loadDioramaScan("gray_rocks_nor_gl.jpg");
+  const scans = [loadDioramaScan("leafy_grass_diff.jpg"), loadDioramaScan("leafy_grass_nor_gl.jpg"), loadDioramaScan("aerial_beach_01_diff.jpg"), loadDioramaScan("aerial_beach_01_nor_gl.jpg")] as const;
   const material = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, clouds, {
       uDrop: { value: drop },
       uRubbleDiff: { value: rubbleDiff },
       uRubbleNor: { value: rubbleNor },
+      uGrassDiff: { value: scans[0] },
+      uGrassNor: { value: scans[1] },
+      uBeachDiff: { value: scans[2] },
+      uBeachNor: { value: scans[3] },
       uMassifShape: { value: shapeTexture },
       uMassifCover: { value: coverTexture },
       uMassifOrigin: { value: new Vector2(masks.minX, masks.minZ) },
@@ -132,6 +137,7 @@ varying vec4 vDioSurface;
 varying float vDioScree;
 uniform float uDrop;
 uniform sampler2D uRubbleDiff; uniform sampler2D uRubbleNor;
+uniform sampler2D uGrassDiff; uniform sampler2D uGrassNor; uniform sampler2D uBeachDiff; uniform sampler2D uBeachNor;
 uniform sampler2D uMassifShape; uniform sampler2D uMassifCover; uniform vec2 uMassifOrigin; uniform vec2 uMassifSize;
 uniform vec3 uGrassLight; uniform vec3 uGrassDark; uniform vec3 uForestFloor; uniform vec3 uEarth;
 uniform vec3 uSand; uniform vec3 uSandWet; uniform vec3 uRock; uniform vec3 uRockDark; uniform vec3 uScree;
@@ -195,6 +201,11 @@ float dioRockRelief(vec2 q) {
     float near = 1.0 - smoothstep(22.0, 60.0, length(vViewPosition));
     normal = normalize(normal + (viewMatrix * vec4(rb.x, 0.0, rb.y, 0.0)).xyz * 0.5 * onScree * near);
   }
+  // Scanned turf and beach sand give the rest of the ground real relief too.
+  float nSand = max(smoothstep(0.18, 0.5, vDioSurface.x), 1.0 - smoothstep(0.03, 0.12, vDioPos.y + uDrop));
+  vec3 gb = mix(texture2D(uGrassNor, vDioPos.xz * 1.1).xyz * 2.0 - 1.0, texture2D(uBeachNor, vDioPos.xz * 0.7).xyz * 2.0 - 1.0, nSand);
+  float nearGround = 1.0 - smoothstep(18.0, 46.0, length(vViewPosition));
+  normal = normalize(normal + (viewMatrix * vec4(gb.x, 0.0, gb.y, 0.0)).xyz * mix(0.55, 0.3, nSand) * (1.0 - onScree) * nearGround);
 }`
       )
       .replace(
@@ -213,11 +224,15 @@ float dioRockRelief(vec2 q) {
   float bare = smoothstep(0.56, 0.7, dioFbm(p * 0.4 + 31.0) + (dioFbm(p * 3.1 + 8.0) - 0.5) * 0.16);
   col = mix(col, uEarth * (0.92 + 0.16 * dioNoise(p * 14.0)), bare * 0.78);
   col = mix(col, uForestFloor, smoothstep(0.25, 0.8, vDioSurface.z) * 0.7);
-  float tuft = dioNoise(p * 22.0);
-  col *= 0.84 + 0.2 * fine + 0.1 * tuft + 0.08 * dioNoise(p * 61.0);
+  // Scanned turf, at two sizes so the tiling does not show, as a detail
+  // layer over the painted colour: blades, leaf litter and worn spots.
+  vec3 turf = mix(texture2D(uGrassDiff, p * 1.1).rgb, texture2D(uGrassDiff, p * 0.31 + 0.4).rgb, 0.45) / vec3(0.31, 0.23, 0.1);
+  turf = mix(vec3(dot(turf, vec3(0.3, 0.5, 0.2))), turf, 0.55);
+  col *= mix(vec3(1.0), turf, 0.85) * (0.9 + 0.16 * fine);
   float sandW = max(smoothstep(0.18, 0.5, vDioSurface.x), 1.0 - smoothstep(0.03, 0.12, h));
   // Smooth pale beach sand, a shade darker where the surf wets it.
-  vec3 sandCol = mix(uSandWet, uSand, smoothstep(0.0, 0.06, h)) * (1.04 + 0.07 * fine + 0.03 * dioNoise(p * 40.0));
+  vec3 beach = mix(texture2D(uBeachDiff, p * 0.7).rgb, texture2D(uBeachDiff, p * 0.19 + 0.3).rgb, 0.4) / vec3(0.283, 0.238, 0.195);
+  vec3 sandCol = mix(uSandWet, uSand, smoothstep(0.0, 0.06, h)) * (1.0 + 0.06 * fine) * mix(vec3(1.0), beach, 0.8);
   col = mix(col, sandCol, sandW);
   float m = vDioSurface.y;
   vec2 muv = dioMassifUv(p);
@@ -260,6 +275,7 @@ float dioRockRelief(vec2 q) {
     shapeTexture.dispose();
     coverTexture.dispose();
     rubbleDiff.dispose();
+    for (const scan of scans) scan.dispose();
     rubbleNor.dispose();
   });
   return material;
