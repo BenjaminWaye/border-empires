@@ -239,7 +239,7 @@ float dioRockRelief(vec2 q) {
   vec3 sandCol = uSand * (0.86 + 0.28 * dune) * mix(vec3(1.0), beach, 0.9);
   sandCol = mix(sandCol, uSandWet * vec3(0.72, 0.74, 0.76) * mix(vec3(1.0), beach, 0.5), wet);
   float wrack = (1.0 - smoothstep(0.0, 0.012, abs(h - 0.085 - (dioNoise(p * 1.4) - 0.5) * 0.02))) * smoothstep(0.45, 0.7, dioNoise(p * vec2(9.0, 5.0)));
-  sandCol = mix(sandCol, vec3(0.2, 0.17, 0.1), wrack * 0.55);
+  sandCol = mix(sandCol, vec3(0.2, 0.17, 0.1), wrack * 0.3);
   col = mix(col, sandCol, sandW);
   float m = vDioSurface.y;
   vec2 muv = dioMassifUv(p);

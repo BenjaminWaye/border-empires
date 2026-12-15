@@ -240,3 +240,10 @@ to see that sand under water").
   waterline; soft dappled light instead of the drawn light nets; sand in low
   dunes with a darker wet band, a broken high-water line of weed, and a
   ragged, tufted edge where grass meets sand.
+
+### Smooth shoreline (2026-12-15, owner: "fix the shoreline")
+
+The coast outline now comes from a bell-curve average of nearby tiles
+(`coastField` in `diorama-height.ts`) on a broader, calmer bend, so the
+shore is one smooth curve instead of a row of scallops. The mountain is
+placed by its own lookup and did not move.

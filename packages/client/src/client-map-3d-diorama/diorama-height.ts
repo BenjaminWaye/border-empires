@@ -48,6 +48,27 @@ const sampleField = (field: Field, x: number, z: number, radius = 1): number => 
   return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
 };
 
+/** Land share round a world position, weighted by a bell curve over the
+ *  nearby tiles. Unlike the tile-to-tile blend above it has no flat spots at
+ *  tile centres, so the shoreline it draws is one smooth curve, not a row of
+ *  scallops. */
+const coastField = (x: number, z: number): number => {
+  const tileX = Math.floor(x);
+  const tileZ = Math.floor(z);
+  let sum = 0;
+  let total = 0;
+  for (let dz = -3; dz <= 3; dz += 1) {
+    for (let dx = -3; dx <= 3; dx += 1) {
+      const offX = tileX + dx + 0.5 - x;
+      const offZ = tileZ + dz + 0.5 - z;
+      const weight = Math.exp(-(offX * offX + offZ * offZ) / 2.2);
+      sum += landField(dioramaTileKindAt(tileX + dx, tileZ + dz)) * weight;
+      total += weight;
+    }
+  }
+  return sum / total;
+};
+
 /** Share of the rock height the ground itself rises under the massif: a
  *  pedestal of scree. The rock proper is its own mesh (diorama-rock.ts). */
 export const DIORAMA_ROCK_PEDESTAL = 0.3;
@@ -70,7 +91,6 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
   const warpZ = (fbm(x * 0.35, z * 0.35, 3, 29) - 0.5) * 1.5;
   const wx = x + warpX;
   const wz = z + warpZ;
-  const land = sampleField(landField, wx, wz);
   const landWide = sampleField(landField, wx, wz, 2);
   const sand = sampleField(sandField, wx, wz);
   const forest = sampleField(forestField, wx, wz);
@@ -79,7 +99,9 @@ const naturalSurfaceAt = (x: number, z: number): DioramaSurface => {
   // so the water shows a wide turquoise band before it turns deep blue.
   const landFar = sampleField(landField, wx, wz, 3);
   const seabed = -0.04 + SEA_FLOOR_HEIGHT * Math.pow(1 - smoothstep(0.02, 0.52, Math.max(landFar, landWide * 0.6)), 1.5);
-  const shore = smoothstep(0.42, 0.62, land);
+  // The coast bends on a broader, calmer warp than the rest of the land.
+  const coast = coastField(x + (fbm(x * 0.16, z * 0.16, 2, 11) - 0.5) * 1.6, z + (fbm(x * 0.16, z * 0.16, 2, 29) - 0.5) * 1.6);
+  const shore = smoothstep(0.33, 0.53, coast);
   const roll = (fbm(x * 0.22, z * 0.22, 4, 3) - 0.5) * 0.16;
   let height = seabed + (DIORAMA_GRASS_HEIGHT + roll - seabed) * shore;
 
