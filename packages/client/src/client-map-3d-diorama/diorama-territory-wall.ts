@@ -18,9 +18,9 @@ const PIECES = 4;
 
 type Piece = { readonly x: number; readonly y: number; readonly z: number; readonly sx: number; readonly sy: number; readonly sz: number; readonly owner: number };
 
-const ownerAt = (x: number, z: number): number => (x < 0 || z < 0 || x >= DIORAMA_SLICE_SIZE || z >= DIORAMA_SLICE_SIZE ? 0 : dioramaOwnershipAt(x, z).state === 0 ? 0 : dioramaOwnershipAt(x, z).owner);
+const heldOwnerAt = (x: number, z: number): number => (x < 0 || z < 0 || x >= DIORAMA_SLICE_SIZE || z >= DIORAMA_SLICE_SIZE ? 0 : dioramaOwnershipAt(x, z).state === 0 ? 0 : dioramaOwnershipAt(x, z).owner);
 
-const collect = (): Piece[] => {
+const collect = (ownerAt: (x: number, z: number) => number): Piece[] => {
   const pieces: Piece[] = [];
   // A block the wall's own size closes each corner, where two runs meet.
   const corners = new Map<string, Piece>();
@@ -58,8 +58,8 @@ const collect = (): Piece[] => {
   return [...pieces, ...corners.values()];
 };
 
-export const createDioramaTerritoryWall = (scene: Scene): DioramaTerritoryWall => {
-  const pieces = collect();
+export const createDioramaTerritoryWall = (scene: Scene, ownerOf?: (x: number, z: number) => number): DioramaTerritoryWall => {
+  const pieces = collect(ownerOf ?? heldOwnerAt);
   const geometry = new BoxGeometry(1, 1, 1);
   const material = new MeshStandardMaterial({ roughness: 0.28, metalness: 0.05 });
   const mesh = new InstancedMesh(geometry, material, Math.max(1, pieces.length));

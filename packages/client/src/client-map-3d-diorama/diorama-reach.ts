@@ -12,7 +12,7 @@ import type { Scene } from "three";
 import { createReachOverlay3D } from "../client-map-3d-aether-survey-line/client-map-3d-aether-survey-line.js";
 import { samplePerimeterPylons, traceReachBoundaryEdgeLoops } from "../client-reach-overlay/client-reach-overlay.js";
 import { dioramaHeightAt } from "./diorama-height.js";
-import { DIORAMA_OWNER_COLORS, DIORAMA_PLAYER_OWNER, DIORAMA_SLICE_SIZE, dioramaBuildings, dioramaTileKindAt, dioramaUnexploredDepth } from "./diorama-slice-map.js";
+import { DIORAMA_OWNER_COLORS, DIORAMA_PLAYER_OWNER, DIORAMA_SLICE_SIZE, dioramaBuildings, dioramaOwnershipAt, dioramaTileKindAt, dioramaUnexploredDepth } from "./diorama-slice-map.js";
 
 export type DioramaReach = { readonly update: (nowMs: number) => void; readonly dispose: () => void };
 
@@ -33,6 +33,14 @@ export const dioramaReachOwnerAt = (tileX: number, tileZ: number): number => {
     }
   }
   return owner;
+};
+
+/** Owner a tile is shown as belonging to when all land in reach counts as owned (owner trial, 2026-12-15): what is held, else whose reach it lies in; never unexplored land. */
+export const dioramaHeldOrReachOwnerAt = (tileX: number, tileZ: number): number => {
+  if (tileX < 0 || tileZ < 0 || tileX >= DIORAMA_SLICE_SIZE || tileZ >= DIORAMA_SLICE_SIZE) return 0;
+  const held = dioramaOwnershipAt(tileX, tileZ);
+  if (held.state !== 0) return held.owner;
+  return dioramaUnexploredDepth(tileX + 0.5, tileZ + 0.5) > -0.6 ? 0 : dioramaReachOwnerAt(tileX, tileZ);
 };
 
 const identity = (value: number): number => value;

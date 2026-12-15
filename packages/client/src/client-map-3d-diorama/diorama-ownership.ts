@@ -23,11 +23,13 @@ const SUBDIVISIONS = 12;
 const SIZE = DIORAMA_SLICE_SIZE;
 
 /** rgb = owner colour, alpha = 0 unowned, 128 dashes, 255 garrison fill. */
-const bakeOwnerTexture = (): DataTexture => {
+const bakeOwnerTexture = (ownerOf?: (x: number, z: number) => number): DataTexture => {
   const data = new Uint8Array(SIZE * SIZE * 4);
   for (let z = 0; z < SIZE; z += 1) {
     for (let x = 0; x < SIZE; x += 1) {
-      const { owner, state } = dioramaOwnershipAt(x, z);
+      const held = dioramaOwnershipAt(x, z);
+      const owner = ownerOf ? ownerOf(x, z) : held.owner;
+      const state = ownerOf ? (owner === 0 ? 0 : 1) : held.state;
       if (state === 0) continue;
       // Shader output is linear; convert so the on-screen colour matches the hex.
       const color = new Color(DIORAMA_OWNER_COLORS[owner] ?? "#ffffff");
@@ -77,8 +79,8 @@ const buildGeometry = (): BufferGeometry => {
 };
 
 /** `walled`: one kind of owned land (dashes everywhere, no solid fill) and no flat outline, since a wall stands there instead (diorama-territory-wall.ts). */
-export const createDioramaOwnershipOverlay = (walled = false): DioramaOwnershipOverlay => {
-  const ownerTexture = bakeOwnerTexture();
+export const createDioramaOwnershipOverlay = (walled = false, ownerOf?: (x: number, z: number) => number): DioramaOwnershipOverlay => {
+  const ownerTexture = bakeOwnerTexture(ownerOf);
   const geometry = buildGeometry();
   const material = new ShaderMaterial({
     transparent: true,

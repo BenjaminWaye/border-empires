@@ -10,7 +10,7 @@ import { createDioramaRock } from "./diorama-rock.js";
 import { createDioramaScatter } from "./diorama-scatter.js";
 import { DIORAMA_SLICE_SIZE } from "./diorama-slice-map.js";
 import { createDioramaStorm } from "./diorama-storm.js";
-import { createDioramaReach } from "./diorama-reach.js";
+import { createDioramaReach, dioramaHeldOrReachOwnerAt } from "./diorama-reach.js";
 import { createDioramaTerritoryWall } from "./diorama-territory-wall.js";
 import { createDioramaTerrain, type DioramaBounds } from "./diorama-terrain.js";
 import { createDioramaWater } from "./diorama-water.js";
@@ -37,7 +37,7 @@ const SURROUND_BOUNDS: DioramaBounds = {
 /** How far the cloud bank over unexplored land is drawn. */
 const SURROUND_BOUNDS_NEAR: DioramaBounds = { minX: -14, minZ: -22, maxX: DIORAMA_SLICE_SIZE + 22, maxZ: DIORAMA_SLICE_SIZE + 14 };
 
-export type DioramaSliceOptions = { readonly townReshade?: boolean; readonly spriteTrees?: boolean; readonly scannedRock?: boolean; readonly whiteClouds?: boolean; readonly flatTerritory?: boolean; readonly hideReach?: boolean };
+export type DioramaSliceOptions = { readonly townReshade?: boolean; readonly spriteTrees?: boolean; readonly scannedRock?: boolean; readonly whiteClouds?: boolean; readonly flatTerritory?: boolean; readonly hideReach?: boolean; readonly reachSeparate?: boolean };
 
 export type DioramaSlice = { readonly tick: (seconds: number) => void; readonly dispose: () => void };
 
@@ -49,8 +49,13 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, o
   const terrain = createDioramaTerrain(DIORAMA_BOUNDS, clouds, { scannedRock: options.scannedRock === true, sunkUnderStorm: !whiteClouds });
   const surround = createDioramaTerrain(SURROUND_BOUNDS, clouds, { subdivisions: 1, drop: 0.12, hidden: DIORAMA_BOUNDS, scannedRock: options.scannedRock === true, sunkUnderStorm: !whiteClouds });
   const water = createDioramaWater(DIORAMA_BOUNDS, clouds, SURROUND_BOUNDS);
-  const ownership = createDioramaOwnershipOverlay(options.flatTerritory !== true);
-  const wall = options.flatTerritory === true ? undefined : createDioramaTerritoryWall(scene);
+  // All land in reach shows as owned, inside one wall, unless a comparison arg asks for the older looks.
+  const reachOwned = options.flatTerritory !== true && options.reachSeparate !== true;
+  const ownerOf = reachOwned ? dioramaHeldOrReachOwnerAt : undefined;
+  const ownership = createDioramaOwnershipOverlay(options.flatTerritory !== true, ownerOf);
+  // Owner, 2026-12-15: no dashes at all; the wall alone marks owned land.
+  ownership.mesh.visible = !reachOwned;
+  const wall = options.flatTerritory === true ? undefined : createDioramaTerritoryWall(scene, ownerOf);
   const rock = createDioramaRock(clouds, options.scannedRock === true, !whiteClouds);
   const fogBank = createDioramaFogBank(SURROUND_BOUNDS_NEAR);
   fogBank.mesh.visible = whiteClouds;
@@ -58,7 +63,7 @@ export const createDioramaSlice = (scene: Scene, environmentTexture?: Texture, o
   scene.add(terrain.mesh, surround.mesh, water.mesh, ownership.mesh, rock.mesh, fogBank.mesh);
   const scatter = createDioramaScatter(scene, DIORAMA_BOUNDS, clouds, options.spriteTrees === true);
   const buildings = createDioramaBuildings(scene, environmentTexture, options.townReshade === true ? clouds : undefined);
-  const reach = options.hideReach === true ? undefined : createDioramaReach(scene);
+  const reach = options.hideReach === true || reachOwned ? undefined : createDioramaReach(scene);
   return {
     tick: (seconds) => {
       clouds.uCloudTime.value = seconds;

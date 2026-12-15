@@ -442,3 +442,21 @@ holds; the two often run close together.
 Frame rate: 60 fps in five views, 53 in the overview (it was 59 before the
 reach line). The reach overlay adds draw calls (80 to about 430 to 445 in the
 wide views), as it does in the game.
+
+## All land in reach shown as owned; wall only, no dashes (2026-12-15)
+
+Owner: tiles within reach should come up as owned too ("otherwise it is hell
+to fill all the gaps"), and the dash effect can go entirely.
+
+- The slice's default now draws one border per empire: the solid wall round
+  everything it holds or has in reach (`dioramaHeldOrReachOwnerAt`). No
+  dashes, no fill, no separate reach line. Land inside is clean ground.
+- Comparison args: `reachSeparate` (dashes inside the wall, reach as the
+  game's glowing line), `flatTerritory` (the original dashes and solid fill).
+- This is a picture of the idea only. Whether land in reach actually becomes
+  owned is a rule change in the simulation (frontier, settling, defence,
+  income); nothing in the game's rules was changed or checked here.
+- Open: with no fill, nothing tells settled from unsettled or garrisoned
+  land, and two empires' walls run side by side where their reach meets.
+
+Frame rate: 60 fps in five views, 54 in the overview.
