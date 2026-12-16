@@ -87,8 +87,8 @@ const facetLift = (x, z) => {
   return value;
 };
 const slabLift = (x, z) => {
-  const fx = x * 2.3;
-  const fz = z * 2.3;
+  const fx = x * 1.5;
+  const fz = z * 1.5;
   const cellX = Math.floor(fx);
   const cellZ = Math.floor(fz);
   let f1 = 9;
@@ -115,7 +115,7 @@ const slabLift = (x, z) => {
     }
   }
   const lean = offX * (hash(idX, idZ, 303) - 0.5) + offZ * (hash(idX, idZ, 304) - 0.5);
-  return smoothstep(0, 0.13, f2 - f1) * ((hash(idX, idZ, 305) - 0.42) * 0.42 + lean * 0.7);
+  return smoothstep(0, 0.16, f2 - f1) * ((hash(idX, idZ, 305) - 0.42) * 0.3 + lean * 1.1);
 };
 const world = globalThis.__rockBakeWorld;
 const isMountain = (tx, tz) => tx >= 0 && tz >= 0 && tx < world.width && tz < world.height && world.terrain[tz * world.width + tx] === 2;
@@ -161,15 +161,17 @@ for (let r = 0; r < depth; r += 1) {
     // Rock outside the mountain's own tiles goes too, or it stands as a
     // straight rim round a trench. A thin ridge keeps a narrower margin.
     const inside = insideTiles(ragX, ragZ);
-    rise *= smoothstep(0.02, 0.34 - 0.2 * Math.min(1, thin * 1.4), inside);
+    rise *= smoothstep(0.0, 0.3 - 0.16 * Math.min(1, thin * 1.4), inside) ** 0.7;
     // One spine: a broad block climbs toward its middle.
     rise *= 1 + 0.3 * smoothstep(0.35, 1, inside) * (1 - Math.min(1, thin * 1.5));
     // Steeper toward the top, then broken into slabs.
     rise *= 1 + 0.22 * smoothstep(0.5, 1.5, rise);
     rise = Math.max(0, rise + smoothstep(0.22, 0.8, rise) * (0.33 + 0.2 * rise) * (1 - 0.3 * thin) * slabLift(x, z));
-    rise = Math.max(0, rise + smoothstep(0.2, 0.6, rise) * 0.16 * facetLift(x, z));
+    rise = Math.max(0, rise + smoothstep(0.2, 0.6, rise) * 0.1 * facetLift(x, z));
     // Last word on needles: a thin ridge tops out low.
     if (rise > 1.1) rise = 1.1 + (rise - 1.1) * (1 - 0.85 * Math.min(1, thin * 1.5));
+    // Weight over height: the tallest summits are held down.
+    if (rise > 1.7) rise = 1.7 + (rise - 1.7) * 0.55;
     height[i] = rise;
     shape[i * 4 + 3] = sample.layerTone;
     tone[i * 4] = byte(sample.chipTone);

@@ -63,7 +63,7 @@ void fragment() {
 	tri /= tri.x + tri.y + tri.z;
 	// Height above the foot, from the surface itself.
 	float rise = world_pos.y - 0.2;
-	vec3 paint = mix(vec3(0.215, 0.19, 0.165), vec3(0.3, 0.26, 0.215), smoothstep(0.0, 1.5, rise));
+	vec3 paint = mix(vec3(0.235, 0.195, 0.15), vec3(0.325, 0.27, 0.195), smoothstep(0.0, 1.5, rise));
 	// Broad washes of warmer and cooler stone, and faint beds across the face.
 	paint *= mix(vec3(0.9, 0.95, 1.04), vec3(1.1, 1.03, 0.92), smoothstep(0.35, 0.65, fbm(p * 0.5 + 71.0)));
 	paint *= 0.94 + 0.1 * smoothstep(0.35, 0.65, fract(world_pos.y * 2.6 + fbm(p * 0.7 + 5.0) * 1.6));
