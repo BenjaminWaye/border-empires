@@ -31,6 +31,26 @@ float fbm(vec2 p) {
 	return noise(p) * 0.5 + noise(p * 2.03 + 17.0) * 0.3 + noise(p * 4.1 + 41.0) * 0.2;
 }
 
+// The baked maps hold 48 points a tile and are drawn far larger than that.
+// Plain blending between points leaves stair steps wherever a value is cut
+// to a hard edge, so blend along smooth curves instead (four taps).
+vec4 smooth_tex(sampler2D tex, vec2 uv) {
+	vec2 size = vec2(textureSize(tex, 0));
+	vec2 st = uv * size - 0.5;
+	vec2 i = floor(st);
+	vec2 f = st - i;
+	vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+	vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
+	vec2 w3 = f * f * f / 6.0;
+	vec2 w2 = 1.0 - w0 - w1 - w3;
+	vec2 g0 = w0 + w1;
+	vec2 g1 = w2 + w3;
+	vec2 h0 = (i - 0.5 + w1 / g0) / size;
+	vec2 h1 = (i + 1.5 + w3 / g1) / size;
+	return (texture(tex, vec2(h0.x, h0.y)) * g0.x + texture(tex, vec2(h1.x, h0.y)) * g1.x) * g0.y
+		+ (texture(tex, vec2(h0.x, h1.y)) * g0.x + texture(tex, vec2(h1.x, h1.y)) * g1.x) * g1.y;
+}
+
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	smooth_n = NORMAL;
@@ -39,8 +59,8 @@ void vertex() {
 void fragment() {
 	vec2 p = world_pos.xz;
 	vec2 uv = (p - rock_origin) / rock_size;
-	vec4 shape = texture(shape_tex, uv);
-	vec4 tone = texture(tone_tex, uv);
+	vec4 shape = smooth_tex(shape_tex, uv);
+	vec4 tone = smooth_tex(tone_tex, uv);
 	vec2 nxz = (shape.rg * 2.0 - 1.0);
 	vec3 sculpt_n = normalize(vec3(nxz.x * rock_scale, sqrt(max(0.0, 1.0 - dot(nxz, nxz))), nxz.y * rock_scale));
 	float steep = 1.0 - sculpt_n.y;
@@ -87,7 +107,7 @@ void fragment() {
 	float g1 = dot(texture(scan_tex, q1.zy * 1.1).rgb * tri.x + texture(scan_tex, q1.xz * 1.1).rgb * tri.y + texture(scan_tex, q1.xy * 1.1).rgb * tri.z, vec3(0.33));
 	float g2 = dot(texture(scan_tex, q2.zy * 1.1).rgb * tri.x + texture(scan_tex, q2.xz * 1.1).rgb * tri.y + texture(scan_tex, q2.xy * 1.1).rgb * tri.z, vec3(0.33));
 	float g3 = dot(texture(scan_tex, q3.zy * 1.1).rgb * tri.x + texture(scan_tex, q3.xz * 1.1).rgb * tri.y + texture(scan_tex, q3.xy * 1.1).rgb * tri.z, vec3(0.33));
-	n = normalize(n + vec3(grain - g1, grain - g2, grain - g3) * 2.2);
+	n = normalize(n + vec3(grain - g1, grain - g2, grain - g3) * 1.1);
 	paint *= 1.0 - 0.22 * crack;
 	// The foot of the rock is dusted with the gravel it stands in.
 	paint = mix(paint, vec3(dot(paint, vec3(0.33))) * vec3(1.03, 1.0, 0.94) * 0.95, (1.0 - smoothstep(0.0, 0.45, rise)) * 0.55);
@@ -103,7 +123,13 @@ void fragment() {
 	// Light in three flat tones.
 	float facing = dot(n, normalize(sun_direction));
 	float tones = smoothstep(-0.04, 0.2, facing) * 0.5 + smoothstep(0.36, 0.62, facing) * 0.5;
+	// The foot never goes black: where rock meets gravel the shade lifts and
+	// takes the ground's colour, so the base fades in instead of ending in a
+	// dark band.
+	float foot = 1.0 - smoothstep(0.0, 0.5, rise);
+	tones = max(tones, foot * 0.7);
 	paint *= mix(vec3(0.42, 0.41, 0.46) * (0.75 + 0.45 * n.y), vec3(1.08, 0.97, 0.8), tones);
+	paint = mix(paint, vec3(0.4, 0.34, 0.24), foot * foot * 0.7);
 	ALBEDO = paint;
 	AO = mix(0.65, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
 	// Shade never falls to black: a little sky light always reaches the rock.

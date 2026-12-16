@@ -103,7 +103,9 @@ func _tile(tx: int, tz: int, positions: PackedVector3Array, normals: PackedVecto
 	for j in CELLS:
 		for i in CELLS:
 			var k := (j + 1) * wide + i + 1
-			if rises[k] <= MIN_RISE and rises[k + 1] <= MIN_RISE and rises[k + wide] <= MIN_RISE and rises[k + wide + 1] <= MIN_RISE:
+			# Keep every quad that touches rock, down to the sunk rim, so the
+			# foot runs into the ground instead of ending in square notches.
+			if rises[k] <= 0.002 and rises[k + 1] <= 0.002 and rises[k + wide] <= 0.002 and rises[k + wide + 1] <= 0.002:
 				continue
 			var a := base + j * side + i
 			indices.append_array([a, a + 1, a + side, a + 1, a + side + 1, a + side])
