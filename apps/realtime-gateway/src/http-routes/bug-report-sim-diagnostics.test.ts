@@ -44,6 +44,22 @@ describe("formatSlowestSimDiagnostics", () => {
     ]);
   });
 
+  it("names what a blocked event loop was running, without task details", () => {
+    const lines = formatSlowestSimDiagnostics([
+      {
+        at: 0, event: "event_loop_blocked", phase: "event_loop_blocked", durationMs: 3165,
+        mainThreadTasks: [
+          { phase: "snapshot_build", active: false, durationMs: 700, details: { playerId: "player-7" } },
+          { phase: "ai_tick", active: true, elapsedMs: 2400.4 }
+        ]
+      },
+      { at: 0, event: "event_loop_blocked", phase: "event_loop_blocked", durationMs: 1200, mainThreadTasks: [] }
+    ]);
+    expect(lines[1]).toContain("event_loop_blocked event_loop_blocked 3165ms (tasks: ai_tick 2400ms, snapshot_build 700ms)");
+    expect(lines[2]).toContain("1200ms (no tracked task)");
+    expect(lines.join("\n")).not.toContain("player-7");
+  });
+
   it("tells an empty sim log apart from a gateway with no sim to read", () => {
     expect(formatSlowestSimDiagnostics([])).toEqual(["Sim diagnostics: none in the last 10 min"]);
     expect(formatSlowestSimDiagnostics(undefined)).toEqual(["Sim diagnostics: not available from this gateway"]);

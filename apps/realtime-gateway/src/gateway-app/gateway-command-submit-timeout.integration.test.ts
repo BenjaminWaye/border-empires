@@ -76,6 +76,7 @@ describe("gateway command submit timeout handling", () => {
       defaultHumanPlayerId: "player-1",
       commandStore: new InMemoryGatewayCommandStore(),
       simulationSubmitTimeoutMs: 75,
+      simulationSubmitHardTimeoutMs: 600,
       simulationClient: {
         preparePlayer: async () => ({ playerId: "player-1", spawned: false }),
         submitCommand: async () =>
@@ -126,6 +127,54 @@ describe("gateway command submit timeout handling", () => {
       code: "SIMULATION_UNAVAILABLE",
       message: "command could not be queued in simulation"
     });
+
+    socket.close();
+  });
+
+  // Bug reports d96e99f7 / 6cf5523b: the simulation thread stalled ~3s, the
+  // 2.5s submit timeout fired, and the player saw "Simulation unavailable"
+  // with the action rolled back, while the un-cancelled RPC still landed and
+  // the simulation applied the command anyway.
+  it("waits past the soft timeout for a submit the busy simulation answers late", async () => {
+    const submitCommand = vi.fn(async () => await new Promise<void>((resolve) => setTimeout(resolve, 900)));
+    const app = await createRealtimeGatewayApp({
+      logger: false,
+      port: 0,
+      defaultHumanPlayerId: "player-1",
+      commandStore: new InMemoryGatewayCommandStore(),
+      simulationSubmitTimeoutMs: 500, // the gateway's floor
+      simulationSubmitHardTimeoutMs: 3_000,
+      simulationClient: {
+        preparePlayer: async () => ({ playerId: "player-1", spawned: false }),
+        submitCommand,
+        subscribePlayer: async () => ({ playerId: "player-1", tiles: [] }),
+        unsubscribePlayer: async () => undefined,
+        getSubscriptionNamespace: async () => "1",
+        ping: async () => undefined,
+        streamEvents: (_listener, options) => {
+          options?.onConnect?.();
+          return () => undefined;
+        }
+      }
+    });
+    const started = await app.start();
+    openApps.push(app);
+
+    const socket = await openSocket(started.wsUrl);
+    socket.send(JSON.stringify({ type: "AUTH", token: "player-1" }));
+    await waitForMessage(socket, "init", (message) => message.type === "INIT");
+
+    const errors: Array<Record<string, unknown>> = [];
+    socket.addEventListener("message", (event) => {
+      const parsed = JSON.parse(event.data) as Record<string, unknown>;
+      if (parsed.type === "ERROR") errors.push(parsed);
+    });
+    socket.send(JSON.stringify({ type: "EXPAND", fromX: 324, fromY: 186, toX: 325, toY: 186, commandId: "cmd-slow-submit", clientSeq: 1 }));
+    await waitForMessage(socket, "queued", (message) => message.type === "COMMAND_QUEUED");
+
+    await new Promise<void>((resolve) => setTimeout(resolve, 1_300));
+    expect(submitCommand).toHaveBeenCalledTimes(1);
+    expect(errors).toEqual([]);
 
     socket.close();
   });
