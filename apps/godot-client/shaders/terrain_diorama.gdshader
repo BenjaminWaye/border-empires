@@ -234,6 +234,8 @@ void fragment() {
 	// One warm tan family with the bare earth inland, a shade lighter.
 	// Grass dries to straw-coloured earth before it gives way to sand.
 	albedo = mix(albedo, vec3(0.47, 0.46, 0.2), (1.0 - smoothstep(0.88, 1.0, sand_edge)) * (1.0 - mountain) * 0.75);
+	// Turf is drier and duller for a few tiles behind the shore.
+	albedo = mix(albedo, vec3(0.45, 0.45, 0.19), (1.0 - smoothstep(0.7, 0.98, coast_share(xz).g)) * (1.0 - mountain) * (1.0 - masks.a) * 0.5);
 	float sand_grain = texture(detail_tex, xz * 5.3).r;
 	vec3 sand = vec3(0.5, 0.41, 0.19) * (0.88 + 0.24 * smoothstep(0.3, 0.7, texture(detail_tex, xz * 0.21 + vec2(0.15, 0.6)).r)) * (0.93 + 0.14 * dune) * mix(1.0, dot(scan, vec3(0.33)), 0.2) * (0.94 + 0.12 * tuft) * (0.9 + 0.2 * sand_grain) * (0.94 + 0.12 * texture(detail_tex, xz * 14.0).r);
 	// Faint drift lines left by the tide, running along the shore.
