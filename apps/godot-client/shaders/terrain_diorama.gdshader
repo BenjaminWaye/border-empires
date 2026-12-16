@@ -58,10 +58,10 @@ void fragment() {
 	// through the turf along a ragged edge.
 	float wash = texture(detail_tex, xz * 0.045).r;
 	float wash_fine = texture(detail_tex, xz * 0.21 + vec2(0.5, 0.2)).r;
-	albedo *= 0.95 + smoothstep(0.25, 0.75, wash) * 0.09 + (wash_fine - 0.5) * 0.06;
+	albedo *= 0.97 + smoothstep(0.25, 0.75, wash) * 0.06 + (wash_fine - 0.5) * 0.06;
 	// Broad warm and cool drifts so no two meadows are the same green.
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
-	albedo = mix(albedo * vec3(0.9, 1.0, 0.86), albedo * vec3(1.0, 1.03, 0.95), smoothstep(0.3, 0.7, drift));
+	albedo = mix(albedo * vec3(0.96, 1.0, 0.94), albedo * vec3(1.0, 1.03, 0.95), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
 	albedo *= mix(1.0, 0.6, smoothstep(0.2, 0.7, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
@@ -70,7 +70,7 @@ void fragment() {
 	
 	// Slow light and dark drift, six to ten tiles across.
 	float sweep = texture(detail_tex, xz * 0.009 + vec2(0.44, 0.08)).r;
-	albedo *= mix(1.0, mix(0.84, 1.1, smoothstep(0.3, 0.7, sweep)), turf);
+	albedo *= mix(1.0, mix(0.95, 1.05, smoothstep(0.3, 0.7, sweep)), turf);
 	// Broad two-tone mottling, several tiles across.
 	float mottle = texture(detail_tex, xz * 0.031 + vec2(0.71, 0.23)).r;
 	albedo *= mix(1.0, mix(0.96, 1.06, smoothstep(0.35, 0.65, mottle)), turf);
@@ -79,7 +79,7 @@ void fragment() {
 	float dry = smoothstep(0.55, 0.62, earth_field + (wobble - 0.5) * 0.08) * open_ground;
 	albedo = mix(albedo, vec3(0.36, 0.34, 0.09) * (0.85 + wash_fine * 0.3), dry * 0.45);
 	float bare = smoothstep(0.6, 0.68, earth_field + (wash_fine - 0.5) * 0.12 + (wobble2 - 0.5) * 0.06) * open_ground;
-	vec3 earth = mix(vec3(0.5, 0.38, 0.17), vec3(0.6, 0.47, 0.22), wash_fine);
+	vec3 earth = mix(vec3(0.58, 0.48, 0.28), vec3(0.68, 0.57, 0.35), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.9);
 
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in

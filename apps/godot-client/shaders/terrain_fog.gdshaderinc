@@ -13,7 +13,7 @@ vec2 storm_cover(vec2 xz) {
 	float wander = texture(fog_noise_tex, xz * 0.05).r + texture(fog_noise_tex, xz * 0.19 + vec2(0.4, 0.7)).r * 0.35;
 	float known = texture(explored_tex, xz / world_size).r + (wander - 0.67) * 0.22;
 	float cover = 1.0 - smoothstep(0.44, 0.5, known);
-	float edge = 1.0 - smoothstep(0.0, 0.03, abs(known - 0.485));
+	float edge = 1.0 - smoothstep(0.0, 0.02, abs(known - 0.485));
 	return vec2(cover, edge);
 }
 
@@ -27,7 +27,7 @@ void apply_storm(inout vec3 albedo, inout vec3 emission, vec2 xz) {
 	vec3 cloud = mix(vec3(0.008, 0.008, 0.01), vec3(0.05, 0.05, 0.056), tone);
 	albedo = mix(albedo, cloud, storm.x);
 	emission *= 1.0 - storm.x;
-	vec3 brass = vec3(0.9, 0.5, 0.12);
+	vec3 brass = vec3(0.66, 0.4, 0.11);
 	albedo = mix(albedo, brass * 0.6, storm.y);
 	emission += brass * storm.y * 0.55;
 }

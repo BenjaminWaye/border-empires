@@ -154,7 +154,7 @@ func _build_environment() -> void:
 		# Natural grading: softer saturation and a filmic shoulder.
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 		environment.tonemap_exposure = 1.15
-		environment.adjustment_saturation = 1.02
+		environment.adjustment_saturation = 0.94
 		environment.fog_density = 0.0006
 		environment.fog_aerial_perspective = 0.4
 		environment.glow_intensity = 0.3
