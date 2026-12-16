@@ -9,7 +9,7 @@ extends Node3D
 const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
-	"broadleaf": [Color(0.26, 0.41, 0.22), Color(0.07, 0.17, 0.13)],
+	"broadleaf": [Color(0.245, 0.37, 0.215), Color(0.07, 0.17, 0.13)],
 	"fir": [Color(0.21, 0.37, 0.23), Color(0.07, 0.17, 0.14)],
 }
 

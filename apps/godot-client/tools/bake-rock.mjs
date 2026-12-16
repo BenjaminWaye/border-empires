@@ -51,6 +51,48 @@ started = Date.now();
 const height = new Float32Array(width * depth);
 const shape = new Float16Array(width * depth * 4);
 const tone = new Uint8Array(width * depth * 4);
+const hash = (x, z, salt) => {
+  const h = Math.sin(x * 127.1 + z * 311.7 + salt * 74.7) * 43758.5453;
+  return h - Math.floor(h);
+};
+const smoothstep = (a, b, v) => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+// Fractured slabs: the rock breaks into upright pieces a third of a tile
+// across, each standing at its own height with its own lean, so faces between
+// them are sheer and the skyline is a saw of unequal spires.
+const slabLift = (x, z) => {
+  const fx = x * 3.1;
+  const fz = z * 3.1;
+  const cellX = Math.floor(fx);
+  const cellZ = Math.floor(fz);
+  let f1 = 9;
+  let f2 = 9;
+  let idX = 0;
+  let idZ = 0;
+  let offX = 0;
+  let offZ = 0;
+  for (let j = -1; j <= 1; j += 1) {
+    for (let i = -1; i <= 1; i += 1) {
+      const cx = cellX + i;
+      const cz = cellZ + j;
+      const dx = cx + hash(cx, cz, 301) - fx;
+      const dz = cz + hash(cx, cz, 302) - fz;
+      const dist = Math.hypot(dx, dz);
+      if (dist < f1) {
+        f2 = f1;
+        f1 = dist;
+        idX = cx;
+        idZ = cz;
+        offX = dx;
+        offZ = dz;
+      } else if (dist < f2) f2 = dist;
+    }
+  }
+  const lean = offX * (hash(idX, idZ, 303) - 0.5) + offZ * (hash(idX, idZ, 304) - 0.5);
+  return smoothstep(0, 0.07, f2 - f1) * ((hash(idX, idZ, 305) - 0.42) * 0.42 + lean * 0.7);
+};
 const byte = (value) => Math.round(Math.max(0, Math.min(1, value)) * 255);
 for (let r = 0; r < depth; r += 1) {
   for (let c = 0; c < width; c += 1) {
@@ -63,9 +105,13 @@ for (let r = 0; r < depth; r += 1) {
     // One-tile ridges and lone peaks: summits of different heights along the
     // spine instead of one level wall, and never a needle.
     const thin = dioramaThinRidgeAt(x, z, 1.3);
-    let rise = sample.rise * (1 + thin * (fbm(x * 0.55, z * 0.55, 2, 137) * 1.5 - 0.6));
-    const cap = 1.25;
-    if (rise > cap) rise = cap + (rise - cap) * (1 - 0.65 * Math.min(1, thin * 1.5));
+    const teeth = 1 - Math.abs(fbm(x * 1.2, z * 1.2, 2, 171) * 2 - 1);
+    let rise = sample.rise * (1 + thin * (fbm(x * 0.55, z * 0.55, 2, 137) * 1.3 + teeth * 0.6 - 0.95));
+    const cap = 1.0;
+    if (rise > cap) rise = cap + (rise - cap) * (1 - 0.45 * Math.min(1, thin * 1.5));
+    // Steeper toward the top, then broken into slabs.
+    rise *= 1 + 0.3 * smoothstep(0.5, 1.5, rise);
+    rise = Math.max(0, rise + smoothstep(0.22, 0.8, rise) * (0.35 + 0.3 * rise) * slabLift(x, z));
     height[i] = rise;
     shape[i * 4 + 3] = sample.layerTone;
     tone[i * 4] = byte(sample.chipTone);

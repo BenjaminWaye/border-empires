@@ -72,7 +72,7 @@ void fragment() {
 		ALBEDO = color;
 		NORMAL = normalize((VIEW_MATRIX * vec4(crown, 0.0)).xyz);
 		// Sky light reaches the top of a crown, not its underside.
-		AO = mix(0.5, 1.0, smoothstep(-0.4, 0.7, crown.y));
+		AO = mix(0.35, 1.0, smoothstep(-0.4, 0.7, crown.y)) * mix(0.6, 1.0, smoothstep(0.3, 0.7, look.x));
 		AO_LIGHT_AFFECT = 0.25;
 	}
 }
