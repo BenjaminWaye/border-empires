@@ -79,7 +79,7 @@ func _place_boulders(x: int, y: int) -> void:
 		count = 1
 	# Rubble spilled at the foot of a range.
 	if near > 0:
-		for i in 7:
+		for i in 16:
 			var rx := x + WorldData.hash01(x, y, 110 + i * 2)
 			var rz := y + WorldData.hash01(x, y, 111 + i * 2)
 			var rs := 0.03 + WorldData.hash01(x, y, 130 + i) * 0.035

@@ -154,7 +154,7 @@ func _build_environment() -> void:
 		# Natural grading: softer saturation and a filmic shoulder.
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 		environment.tonemap_exposure = 1.15
-		environment.adjustment_saturation = 0.94
+		environment.adjustment_saturation = 0.9
 		environment.fog_density = 0.0006
 		environment.fog_aerial_perspective = 0.4
 		environment.glow_intensity = 0.3
@@ -168,7 +168,7 @@ func _build_environment() -> void:
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		environment.ambient_light_color = Color(0.6, 0.74, 0.72)
 		environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-		environment.ambient_light_energy = 0.8
+		environment.ambient_light_energy = 0.62
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 		environment.tonemap_exposure = 1.2
 		environment.adjustment_contrast = 1.04
@@ -197,7 +197,7 @@ func _build_environment() -> void:
 	if _args.has("diorama"):
 		sun.rotation_degrees = Vector3(-31, -48, 0)
 		sun.light_color = Color(1.0, 0.91, 0.77)
-		sun.light_energy = 1.5
+		sun.light_energy = 1.65
 		sun.light_angular_distance = 3.0
 	add_child(sun)
 
