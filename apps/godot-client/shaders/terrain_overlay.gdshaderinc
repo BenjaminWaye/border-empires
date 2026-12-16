@@ -48,10 +48,10 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 		if (dash_marks > 0.5) {
 			// Key-art marks: short strokes in the empire's own colour, broken
 			// along their length and staggered from row to row.
-			float row = floor((xz.x + xz.y) * 1.4);
-			float gap = step(fract((xz.x - xz.y) * 1.0 + row * 0.37), 0.5);
-			stripe = abs(fract((xz.x + xz.y) * 1.4) - 0.5);
-			dashes = (1.0 - smoothstep(0.035, 0.05, stripe)) * gap * 0.62;
+			float row = floor((xz.x + xz.y) * 2.0);
+			float gap = step(fract((xz.x - xz.y) * 1.0 + row * 0.5), 0.55);
+			stripe = abs(fract((xz.x + xz.y) * 2.0) - 0.5);
+			dashes = (1.0 - smoothstep(0.07, 0.1, stripe)) * gap * 0.82;
 			line_width = mix(0.09, 0.3, overview);
 			line = 1.0 - smoothstep(line_width, line_width + 0.015, d);
 			tint = owner.rgb;
@@ -68,7 +68,7 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 			if (texture(owner_tex, (tile + vec2(1.5, 0.5)) / world_size).a < 0.5) rim = min(rim, 1.0 - f.x);
 			if (texture(owner_tex, (tile + vec2(0.5, -0.5)) / world_size).a < 0.5) rim = min(rim, f.y);
 			if (texture(owner_tex, (tile + vec2(0.5, 1.5)) / world_size).a < 0.5) rim = min(rim, 1.0 - f.y);
-			cover = mix(hatch, mix(0.55, 0.16, smoothstep(0.02, 0.16, rim)), garrisoned);
+			cover = mix(hatch, mix(0.6, 0.1, smoothstep(0.02, 0.14, rim)), garrisoned);
 		}
 		if (live_marks > 0.5) {
 			float band = step(0.5, fract((xz.x + xz.y) * 2.0));

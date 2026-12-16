@@ -72,7 +72,7 @@ func _diorama_tone(color: Color) -> Color:
 	if grey > 0.6:
 		color = color * (0.6 / grey) * Color(1.0, 0.95, 0.82)
 		grey = color.get_luminance()
-	return Color(lerpf(grey, color.r, 0.9) * 0.82, lerpf(grey, color.g, 0.9) * 0.86, lerpf(grey, color.b, 0.9) * 0.74)
+	return Color(lerpf(grey, color.r, 0.9) * 0.68, lerpf(grey, color.g, 0.9) * 0.9, lerpf(grey, color.b, 0.9) * 0.72)
 
 
 func set_explored(texture: Texture2D) -> void:
@@ -99,7 +99,7 @@ func _build_color_image() -> Image:
 				if world.biome[index] == WorldData.BIOME_GRASS and world.shade[index] == 1:
 					color = color.lightened(0.12)
 				if diorama and world.town_set.has(index):
-					color = Color(0.5, 0.4, 0.22)
+					color = Color(0.6, 0.5, 0.3)
 				if world.is_forest(index):
 					color = color.lerp(FOREST_FLOOR, 0.6)
 				if world.resource[index] == 2 and not diorama:

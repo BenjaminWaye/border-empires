@@ -40,7 +40,7 @@ func _one_green(mesh: Mesh) -> Mesh:
 			var c := colors[i]
 			if c.g > c.r and c.g > c.b:
 				var tone := clampf(c.get_luminance() * 2.2, 0.0, 1.0)
-				var family := Color(0.025, 0.11, 0.02).lerp(Color(0.12, 0.3, 0.045), tone)
+				var family := Color(0.04, 0.17, 0.035).lerp(Color(0.14, 0.37, 0.06), tone)
 				colors[i] = Color(family.r, family.g, family.b, c.a)
 		if colors.size() > 0:
 			arrays[Mesh.ARRAY_COLOR] = colors

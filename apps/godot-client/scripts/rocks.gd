@@ -51,7 +51,7 @@ func _place_crags(x: int, y: int) -> void:
 		var pz := y + 0.15 + WorldData.hash01(x, y, 63 + i * 7) * 0.7
 		var ground := world.height_at(px, pz)
 		var width := 0.55 + WorldData.hash01(x, y, 64 + i * 7) * 0.55 + ring * 0.03
-		var tall := width * (1.0 + WorldData.hash01(x, y, 65 + i * 7) * 0.7)
+		var tall := width * (0.7 + WorldData.hash01(x, y, 65 + i * 7) * 0.4)
 		_add(model if i == 0 else CRAGS[i % 2], Vector3(px, ground - tall * 0.5, pz), WorldData.hash01(x, y, 66 + i * 7) * TAU, Vector3(width, tall, width))
 
 
