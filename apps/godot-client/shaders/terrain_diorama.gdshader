@@ -205,6 +205,8 @@ void fragment() {
 		skirt = max(skirt, max(texture(mask_tex, muv + dir * 1.5).r, texture(mask_tex, muv + dir * 2.6).r * 0.7));
 	}
 	float apron = smoothstep(0.42, 0.5, skirt + (earth_field - 0.5) * 0.9 + (wobble2 - 0.5) * 0.35 + (pebble - 0.5) * 0.12) * step(0.02, skirt) * (1.0 - masks.a) * (1.0 - masks.g) * (1.0 - rocky) * step(0.02, shape.z);
+	// Turf at the foot of a range is dry and dull, never bright lime.
+	albedo = mix(albedo, vec3(0.42, 0.44, 0.18), smoothstep(0.02, 0.3, skirt) * (1.0 - masks.a) * (1.0 - rocky) * 0.5);
 	albedo = mix(albedo, mix(vec3(0.44, 0.36, 0.23), vec3(0.52, 0.44, 0.3), wash_fine), apron * 0.8);
 	float fan = range_near * smoothstep(0.25, 0.33, h + (pebble - 0.5) * 0.06) * (1.0 - smoothstep(0.45, 0.85, h + (wobble - 0.5) * 0.3));
 	vec3 gravel = mix(vec3(0.4, 0.34, 0.25), vec3(0.68, 0.6, 0.47), smoothstep(0.3, 0.7, pebble)) * mix(0.85, 1.0, wash_fine);
@@ -236,7 +238,7 @@ void fragment() {
 	// Grass dries to straw-coloured earth before it gives way to sand.
 	albedo = mix(albedo, vec3(0.47, 0.46, 0.2), (1.0 - smoothstep(0.87, 0.9, sand_edge)) * (1.0 - mountain) * 0.4);
 	// Turf is drier and duller for a few tiles behind the shore.
-	albedo = mix(albedo, vec3(0.45, 0.45, 0.19), (1.0 - smoothstep(0.55, 0.95, coast_share(xz).g)) * (1.0 - mountain) * (1.0 - masks.a) * 0.6);
+	albedo = mix(albedo, vec3(0.45, 0.45, 0.19), (1.0 - smoothstep(0.72, 1.0, coast_share(xz).g)) * (1.0 - mountain) * (1.0 - masks.a) * 0.6);
 	float sand_grain = texture(detail_tex, xz * 5.3).r;
 	vec3 sand = vec3(0.545, 0.45, 0.2) * (0.95 + 0.1 * smoothstep(0.35, 0.65, mottle)) * (0.94 + 0.12 * smoothstep(0.3, 0.7, texture(detail_tex, xz * 0.21 + vec2(0.15, 0.6)).r)) * (0.93 + 0.14 * dune) * mix(1.0, dot(scan, vec3(0.33)), 0.07) * (0.94 + 0.12 * tuft) * (0.9 + 0.2 * sand_grain) * (0.94 + 0.12 * texture(detail_tex, xz * 14.0).r);
 	// Faint drift lines left by the tide, running along the shore.
