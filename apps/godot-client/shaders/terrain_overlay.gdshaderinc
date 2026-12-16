@@ -48,17 +48,19 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 		if (dash_marks > 0.5) {
 			// Key-art marks: short strokes in the empire's own colour, broken
 			// along their length and staggered from row to row.
-			float row = floor((xz.x + xz.y) * 2.0);
-			float gap = step(fract((xz.x - xz.y) * 1.0 + row * 0.5), 0.55);
-			stripe = abs(fract((xz.x + xz.y) * 2.0) - 0.5);
-			dashes = (1.0 - smoothstep(0.07, 0.1, stripe)) * gap * 0.82;
-			line_width = mix(0.09, 0.3, overview);
+			float row = floor((xz.x + xz.y) * 2.4);
+			float gap = step(fract((xz.x - xz.y) * 1.0 + row * 0.5), 0.6);
+			stripe = abs(fract((xz.x + xz.y) * 2.4) - 0.5);
+			dashes = (1.0 - smoothstep(0.075, 0.1, stripe)) * gap * 0.85;
+			line_width = mix(0.11, 0.3, overview);
 			line = 1.0 - smoothstep(line_width, line_width + 0.015, d);
 			tint = owner.rgb;
 		}
 		float hatch = mix(dashes * mix(0.7, 0.9, dash_marks), 0.3, overview) * (1.0 - mountain);
 		// Garrisoned land is a solid, saturated fill instead of dashes.
 		hatch *= 1.0 - rocky * dash_marks;
+		// Garrisoned ground is a pale worn pad, so buildings read against it.
+		albedo = mix(albedo, vec3(0.62, 0.5, 0.29), garrisoned * dash_marks * 0.6 * land_mask);
 		float cover = mix(hatch, 0.62, garrisoned);
 		if (dash_marks > 0.5) {
 			// Garrisoned land: a vivid rim that fades inward, as the live game

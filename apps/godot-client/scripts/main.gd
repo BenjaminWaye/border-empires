@@ -162,7 +162,7 @@ func _build_environment() -> void:
 		# Soft, warm, slightly hazy: a lit model on a table, not a satellite view.
 		# Beyond the map edge there is only storm.
 		environment.background_mode = Environment.BG_COLOR
-		environment.background_color = Color(0.02, 0.02, 0.024)
+		environment.background_color = Color(0.035, 0.035, 0.04)
 		environment.fog_sky_affect = 0.0
 		environment.fog_light_color = Color(0.3, 0.32, 0.36)
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -217,7 +217,7 @@ func _build_empire_labels() -> void:
 		label.fixed_size = true
 		label.pixel_size = 0.00042
 		label.no_depth_test = true
-		label.position = Vector3(capital % world.width + 0.5, 3.6 if _args.has("diorama") else 2.6, capital / world.width + 0.5)
+		label.position = Vector3(capital % world.width + 0.5, 2.6, capital / world.width + 0.5)
 		add_child(label)
 
 

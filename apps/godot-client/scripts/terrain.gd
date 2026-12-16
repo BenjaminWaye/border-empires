@@ -72,7 +72,7 @@ func _diorama_tone(color: Color) -> Color:
 	if grey > 0.6:
 		color = color * (0.6 / grey) * Color(1.0, 0.95, 0.82)
 		grey = color.get_luminance()
-	return Color(lerpf(grey, color.r, 0.9) * 0.68, lerpf(grey, color.g, 0.9) * 0.9, lerpf(grey, color.b, 0.9) * 0.72)
+	return Color(lerpf(grey, color.r, 0.62) * 0.84, lerpf(grey, color.g, 0.62) * 0.92, lerpf(grey, color.b, 0.62) * 0.66)
 
 
 func set_explored(texture: Texture2D) -> void:

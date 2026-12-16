@@ -51,8 +51,8 @@ func _place_crags(x: int, y: int) -> void:
 		var pz := y + 0.15 + WorldData.hash01(x, y, 63 + i * 7) * 0.7
 		var ground := world.height_at(px, pz)
 		var width := 0.55 + WorldData.hash01(x, y, 64 + i * 7) * 0.55 + ring * 0.03
-		var tall := width * (0.7 + WorldData.hash01(x, y, 65 + i * 7) * 0.4)
-		_add(model if i == 0 else CRAGS[i % 2], Vector3(px, ground - tall * 0.5, pz), WorldData.hash01(x, y, 66 + i * 7) * TAU, Vector3(width, tall, width))
+		var tall := 0.95 + WorldData.hash01(x, y, 65 + i * 7) * 0.4
+		_add(CRAGS[(i + int(pick * 2.0)) % 2], Vector3(px, ground - width * 0.34, pz), WorldData.hash01(x, y, 66 + i * 7) * TAU, Vector3(width, width * tall, width))
 
 
 func _place_boulders(x: int, y: int) -> void:
@@ -73,7 +73,7 @@ func _place_boulders(x: int, y: int) -> void:
 		var pz := y + WorldData.hash01(x, y, 74 + i * 3)
 		var size := 0.1 + pow(WorldData.hash01(x, y, 75 + i * 3), 2.0) * (0.26 if near > 0 else 0.16)
 		var model: String = BOULDERS[i % 2]
-		_add(model, Vector3(px, world.height_at(px, pz) - size * 0.12, pz), WorldData.hash01(x, y, 90 + i) * TAU, Vector3(size, size * 0.8, size))
+		_add(model, Vector3(px, world.height_at(px, pz) - size * 0.2, pz), WorldData.hash01(x, y, 90 + i) * TAU, Vector3(size, size * 1.3, size) * 2.2)
 
 
 func _add(model: String, at: Vector3, yaw: float, scale: Vector3) -> void:
@@ -90,7 +90,7 @@ func _unit_mesh(model: String) -> Array:
 	var mesh: Mesh = found[0][0]
 	var box: AABB = (found[0][1] as Transform3D) * mesh.get_aabb()
 	var unit := 1.0 / maxf(box.size.x, box.size.z)
-	var fit := Transform3D(Basis.IDENTITY.scaled(Vector3(unit, 1.0 / box.size.y, unit)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -Vector3(box.get_center().x, box.position.y, box.get_center().z)) * (found[0][1] as Transform3D)
+	var fit := Transform3D(Basis.IDENTITY.scaled(Vector3(unit, unit, unit)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -Vector3(box.get_center().x, box.position.y, box.get_center().z)) * (found[0][1] as Transform3D)
 	var scan := mesh.surface_get_material(0) as BaseMaterial3D
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/rock_model.gdshader")
