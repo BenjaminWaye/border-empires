@@ -65,6 +65,7 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 	material.set_shader_parameter("height_tex", height_texture)
 	if not world.hill_flags.is_empty():
 		material.set_shader_parameter("hill_tex", ImageTexture.create_from_image(Image.create_from_data(world.width, world.height, false, Image.FORMAT_R8, world.hill_flags)))
+		_bake_hills.call_deferred()
 	material.set_shader_parameter("color_tex", color_texture)
 	material.set_shader_parameter("owner_tex", owner_texture)
 	material.set_shader_parameter("mask_tex", ImageTexture.create_from_image(_build_mask_image()))
@@ -81,6 +82,30 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 
 
 ## Diorama ground: a third less saturated and slightly warm, toward olive.
+## Draws every hill's height into a texture once (see hill_bake.gdshader);
+## the ground is level where hills stand until it is ready, a frame or two in.
+func _bake_hills() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(world.width * 10, world.height * 10)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.disable_3d = true
+	var quad := ColorRect.new()
+	quad.size = viewport.size
+	var bake := ShaderMaterial.new()
+	bake.shader = load("res://shaders/hill_bake.gdshader")
+	bake.set_shader_parameter("hill_tex", material.get_shader_parameter("hill_tex"))
+	bake.set_shader_parameter("world_size", Vector2(world.width, world.height))
+	quad.material = bake
+	viewport.add_child(quad)
+	add_child(viewport)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	image.convert(Image.FORMAT_R8)
+	material.set_shader_parameter("hill_height_tex", ImageTexture.create_from_image(image))
+	viewport.queue_free()
+
+
 func _diorama_tone(color: Color) -> Color:
 	var grey := color.get_luminance()
 	# Pale sand and tundra burn out to white under the brighter light.
