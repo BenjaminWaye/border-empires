@@ -185,7 +185,7 @@ void fragment() {
 	float pebble = texture(cell_tex, xz * 1.7).r;
 	albedo = mix(albedo, mix(vec3(0.34, 0.29, 0.22), vec3(0.46, 0.4, 0.31), pebble), scree * 0.9);
 	// Bare dirt on the shoulders, so a range never sits on a green mound.
-	albedo = mix(albedo, mix(vec3(0.31, 0.26, 0.2), vec3(0.43, 0.37, 0.28), pebble), max(smoothstep(0.03, 0.26, masks.r + (wobble - 0.5) * 0.14 + (pebble - 0.5) * 0.06), range_near * smoothstep(0.29, 0.4, h + (wobble - 0.5) * 0.08 + (pebble - 0.5) * 0.04)) * (1.0 - masks.g) * (1.0 - masks.a) * 0.9);
+	albedo = mix(albedo, mix(vec3(0.31, 0.26, 0.2), vec3(0.43, 0.37, 0.28), pebble), max(smoothstep(0.03, 0.26, masks.r + ((wobble - 0.5) * 0.5 + (pebble - 0.5) * 0.3) * smoothstep(0.0, 0.2, masks.r)), range_near * smoothstep(0.29, 0.4, h + (wobble - 0.5) * 0.08 + (pebble - 0.5) * 0.04)) * (1.0 - masks.g) * (1.0 - masks.a) * 0.9);
 	if (range_near > 0.01) {
 		// Painted stone: clefts fall to cool shade, crests catch a pale edge.
 		float d = 0.22;
