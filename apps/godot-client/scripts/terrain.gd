@@ -43,6 +43,7 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 		material.shader = load("res://shaders/terrain_diorama.gdshader")
 		material.set_shader_parameter("rock_tex", _scan("rock_diff"))
 		material.set_shader_parameter("rock_normal_tex", _scan("rock_nor"))
+		material.set_shader_parameter("grass_tex", _scan("grass_diff"))
 		material.set_shader_parameter("fog_noise_tex", _detail_noise())
 		material.set_shader_parameter("diorama_relief", 1.0)
 		material.set_shader_parameter("live_marks", 1.0 if live_marks else 0.0)
@@ -71,7 +72,7 @@ func _diorama_tone(color: Color) -> Color:
 	if grey > 0.6:
 		color = color * (0.6 / grey) * Color(1.0, 0.95, 0.82)
 		grey = color.get_luminance()
-	return Color(lerpf(grey, color.r, 0.9) * 1.0, lerpf(grey, color.g, 0.9) * 1.03, lerpf(grey, color.b, 0.9) * 0.9)
+	return Color(lerpf(grey, color.r, 0.9) * 0.82, lerpf(grey, color.g, 0.9) * 0.86, lerpf(grey, color.b, 0.9) * 0.74)
 
 
 func set_explored(texture: Texture2D) -> void:
@@ -97,6 +98,8 @@ func _build_color_image() -> Image:
 					color = _diorama_tone(color)
 				if world.biome[index] == WorldData.BIOME_GRASS and world.shade[index] == 1:
 					color = color.lightened(0.12)
+				if diorama and world.town_set.has(index):
+					color = Color(0.5, 0.4, 0.22)
 				if world.is_forest(index):
 					color = color.lerp(FOREST_FLOOR, 0.6)
 				if world.resource[index] == 2 and not diorama:

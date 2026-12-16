@@ -31,6 +31,7 @@ var diorama := false
 func setup(world_data: WorldData, territory_state: Territory) -> void:
 	world = world_data
 	territory = territory_state
+	library.diorama = diorama
 	_build_blocks()
 	_build_towns()
 	_build_docks()

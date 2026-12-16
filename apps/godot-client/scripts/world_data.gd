@@ -42,6 +42,8 @@ var relief_image: Image
 var _relief := PackedByteArray()
 
 const RELIEF_SIZE := 512
+## Diorama look: connected, sloped massifs (see terrain_height.gdshaderinc).
+var diorama_relief := false
 
 
 static func load_from(json_path: String, bin_path: String) -> WorldData:
@@ -169,7 +171,16 @@ func height_at(wx: float, wz: float) -> float:
 	var h := base
 	h += land * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1)
 	h += hill * (ridge - 0.45) * 0.4
-	h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
+	if diorama_relief:
+		var spread := (base + base_height(wx + 0.7, wz) + base_height(wx - 0.7, wz) + base_height(wx, wz + 0.7) + base_height(wx, wz - 0.7)) * 0.2
+		var rise := smoothstep(0.25, 1.45, spread)
+		var warp := relief(wx * 0.07 + 0.13, wz * 0.07 + 0.57)
+		var crest := 1.0 - absf(relief(wx * 0.083 + warp * 0.55, wz * 0.083 + 0.29) * 2.0 - 1.0)
+		var crag := 1.0 - absf(relief(wx * 0.41 + 0.2, wz * 0.41 + 0.9) * 2.0 - 1.0)
+		var peak := pow(crest, 1.5) * 1.5 + ridge * 0.45 + ridge_fine * 0.3 + crag * 0.1
+		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + rise * rise * peak
+	else:
+		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2
 	return h
 

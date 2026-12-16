@@ -5,6 +5,8 @@ extends RefCounted
 ## MultiMesh: one draw call per part for every instance on screen.
 
 var _cache := {}
+## Diorama look: forest models keep their geometry but share one green family.
+var diorama := false
 
 
 func has(model: String) -> bool:
@@ -19,11 +21,32 @@ func parts(model: String) -> Array:
 	if has(model):
 		var scene: Node = (load("res://models/%s.glb" % model) as PackedScene).instantiate()
 		_collect(scene, Transform3D.IDENTITY, found)
+		if diorama and model.begins_with("forest-"):
+			for part: Array in found:
+				part[0] = _one_green(part[0])
 		scene.free()
 	else:
 		push_warning("model %s is missing; run tools/export-models.mts" % model)
 	_cache[model] = found
 	return found
+
+
+func _one_green(mesh: Mesh) -> Mesh:
+	var out := ArrayMesh.new()
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		for i in colors.size():
+			var c := colors[i]
+			if c.g > c.r and c.g > c.b:
+				var tone := clampf(c.get_luminance() * 2.2, 0.0, 1.0)
+				var family := Color(0.045, 0.19, 0.03).lerp(Color(0.15, 0.36, 0.05), tone)
+				colors[i] = Color(family.r, family.g, family.b, c.a)
+		if colors.size() > 0:
+			arrays[Mesh.ARRAY_COLOR] = colors
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(surface, mesh.surface_get_material(surface))
+	return out
 
 
 func _collect(node: Node, parent: Transform3D, found: Array) -> void:

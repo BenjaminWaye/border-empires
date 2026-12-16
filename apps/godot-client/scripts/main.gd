@@ -30,6 +30,10 @@ func _ready() -> void:
 	world = WorldData.load_from("res://data/world.json", "res://data/world.bin.gz")
 	territory = Territory.new()
 	territory.setup(world, int(_args.get("empires", "14")))
+	if _args.has("diorama"):
+		world.diorama_relief = true
+		# The key art's coral for the empire in view.
+		territory.colors[view_empire()] = Color("d9573c")
 	_build_environment()
 	terrain = Terrain.new()
 	terrain.realistic = _args.has("realistic")
@@ -210,6 +214,9 @@ func _water_material(river: float) -> ShaderMaterial:
 	material.set_shader_parameter("detail_tex", terrain.material.get_shader_parameter("detail_tex"))
 	material.set_shader_parameter("wave_normal_tex", terrain.material.get_shader_parameter("detail_normal_tex"))
 	material.set_shader_parameter("river", river)
+	if _args.has("diorama"):
+		material.set_shader_parameter("mid_color", Color(0.05, 0.25, 0.36))
+		material.set_shader_parameter("deep_color", Color(0.025, 0.11, 0.2))
 	if _args.has("realistic"):
 		material.set_shader_parameter("shallow_color", Color(0.13, 0.42, 0.42))
 		material.set_shader_parameter("mid_color", Color(0.04, 0.22, 0.3))

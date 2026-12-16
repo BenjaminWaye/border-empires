@@ -48,15 +48,28 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 		if (dash_marks > 0.5) {
 			// Key-art marks: short strokes in the empire's own colour, broken
 			// along their length and staggered from row to row.
-			float row = floor((xz.x + xz.y) * 2.0);
-			float gap = step(fract((xz.x - xz.y) * 0.9 + row * 0.37), 0.58);
-			stripe = abs(fract((xz.x + xz.y) * 2.0) - 0.5);
-			dashes = (1.0 - smoothstep(0.05, 0.075, stripe)) * gap;
+			float row = floor((xz.x + xz.y) * 1.4);
+			float gap = step(fract((xz.x - xz.y) * 1.0 + row * 0.37), 0.5);
+			stripe = abs(fract((xz.x + xz.y) * 1.4) - 0.5);
+			dashes = (1.0 - smoothstep(0.07, 0.09, stripe)) * gap;
+			line_width = mix(0.12, 0.3, overview);
+			line = 1.0 - smoothstep(line_width, line_width + 0.02, d);
 			tint = owner.rgb;
 		}
 		float hatch = mix(dashes * mix(0.7, 0.9, dash_marks), 0.3, overview) * (1.0 - mountain);
 		// Garrisoned land is a solid, saturated fill instead of dashes.
+		hatch *= 1.0 - rocky * dash_marks;
 		float cover = mix(hatch, 0.62, garrisoned);
+		if (dash_marks > 0.5) {
+			// Garrisoned land: a vivid rim that fades inward, as the live game
+			// draws it, so the ground and the buildings stay visible.
+			float rim = 1.0;
+			if (texture(owner_tex, (tile + vec2(-0.5, 0.5)) / world_size).a < 0.5) rim = min(rim, f.x);
+			if (texture(owner_tex, (tile + vec2(1.5, 0.5)) / world_size).a < 0.5) rim = min(rim, 1.0 - f.x);
+			if (texture(owner_tex, (tile + vec2(0.5, -0.5)) / world_size).a < 0.5) rim = min(rim, f.y);
+			if (texture(owner_tex, (tile + vec2(0.5, 1.5)) / world_size).a < 0.5) rim = min(rim, 1.0 - f.y);
+			cover = mix(hatch, mix(0.7, 0.2, smoothstep(0.0, 0.6, rim)), garrisoned);
+		}
 		if (live_marks > 0.5) {
 			float band = step(0.5, fract((xz.x + xz.y) * 2.0));
 			float frontier = mix(mix(0.1, 0.5, band), 0.3, overview) * (1.0 - mountain);

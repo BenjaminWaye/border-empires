@@ -15,6 +15,7 @@ uniform sampler2D detail_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cell_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_normal_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 
 varying vec3 world_pos;
@@ -60,8 +61,10 @@ void fragment() {
 	albedo *= 0.88 + smoothstep(0.25, 0.75, wash) * 0.2 + (wash_fine - 0.5) * 0.08;
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.031 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
-	float bare = smoothstep(0.64, 0.71, earth_field) * turf;
-	vec3 earth = mix(vec3(0.36, 0.27, 0.13), vec3(0.47, 0.37, 0.19), wash_fine);
+	float blades = luma(texture(grass_tex, xz * 0.9).rgb) * 0.6 + luma(texture(grass_tex, xz * 0.23 + vec2(0.3, 0.6)).rgb) * 0.4;
+	albedo *= mix(1.0, 0.72 + blades * 1.1, turf);
+	float bare = smoothstep(0.66, 0.69, earth_field) * turf;
+	vec3 earth = mix(vec3(0.4, 0.26, 0.1), vec3(0.5, 0.35, 0.15), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.92);
 
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
@@ -103,7 +106,7 @@ void fragment() {
 	vec3 bump_y = texture(rock_normal_tex, xz * 0.55).rgb * 2.0 - 1.0;
 	vec3 bump_z = texture(rock_normal_tex, vec2(xz.x, h) * 0.55).rgb * 2.0 - 1.0;
 	vec3 bump = vec3(bump_y.x * tri.y + bump_z.x * tri.z, 0.0, bump_y.y * tri.y + bump_x.x * tri.x) + vec3(0.0, (bump_x.y * tri.x + bump_z.y * tri.z), 0.0);
-	n = normalize(n + bump * 0.7 * rocky * (1.0 - storm_cover(xz).x));
+	n = normalize(n + bump * 0.4 * rocky * (1.0 - storm_cover(xz).x));
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = albedo;
