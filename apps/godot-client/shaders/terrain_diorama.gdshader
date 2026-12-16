@@ -225,8 +225,9 @@ void fragment() {
 	vec3 scan = mix(texture(beach_tex, xz * 0.7).rgb, texture(beach_tex, xz * 0.19 + 0.3).rgb, 0.4) / vec3(0.283, 0.238, 0.195);
 	float dune = texture(detail_tex, vec2(xz.x * 0.11 + xz.y * 0.02, xz.y * 0.035) + 0.3).r;
 	float wet = 1.0 - smoothstep(-0.02, 0.14, h + (tuft - 0.5) * 0.03);
-	vec3 sand = vec3(0.8, 0.7, 0.46) * (0.9 + 0.2 * dune) * mix(vec3(1.0), scan, 0.4);
-	sand = mix(sand, vec3(0.56, 0.44, 0.22) * mix(vec3(1.0), scan, 0.4), wet * 0.5);
+	// One warm tan family with the bare earth inland, a shade lighter.
+	vec3 sand = vec3(0.7, 0.54, 0.27) * (0.93 + 0.14 * dune) * mix(vec3(1.0), scan, 0.22);
+	sand = mix(sand, vec3(0.52, 0.38, 0.17), wet * 0.45);
 	albedo = mix(albedo, sand, sand_w);
 
 	vec3 emission = vec3(0.0);

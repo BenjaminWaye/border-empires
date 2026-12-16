@@ -29,7 +29,7 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 	vec2 tile = floor(xz);
 	vec2 f = fract(xz);
 	vec4 owner = texture(owner_tex, (tile + 0.5) / world_size);
-	float land_mask = smoothstep(0.02, 0.08, h) * (1.0 - smoothstep(0.03, 0.25, mountain));
+	float land_mask = smoothstep(-0.01, 0.03, h) * (1.0 - smoothstep(0.03, 0.25, mountain));
 	if (owner.a > 0.0) {
 		float me = owner_key(owner.a);
 		float garrisoned = step(0.5, owner.a);
