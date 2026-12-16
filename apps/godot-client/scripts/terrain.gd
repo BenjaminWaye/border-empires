@@ -184,8 +184,7 @@ func _build_mask_image() -> Image:
 static func layer_array(suffix: String) -> Texture2DArray:
 	var images: Array[Image] = []
 	for layer: String in REALISTIC_LAYERS:
-		var image := Image.new()
-		image.load_jpg_from_buffer(FileAccess.get_file_as_bytes("res://realistic/textures/%s_%s.jpg" % [layer, suffix]))
+		var image := _jpg("%s_%s" % [layer, suffix])
 		image.convert(Image.FORMAT_RGB8)
 		image.generate_mipmaps()
 		images.append(image)
@@ -195,10 +194,25 @@ static func layer_array(suffix: String) -> Texture2DArray:
 
 
 static func _scan(name: String) -> ImageTexture:
-	var image := Image.new()
-	image.load_jpg_from_buffer(FileAccess.get_file_as_bytes("res://realistic/textures/%s.jpg" % name))
+	var image := _jpg(name)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+## The raw JPEG when running from the project folder; an exported build only
+## carries the imported copy, so fall back to that.
+static func _jpg(name: String) -> Image:
+	var path := "res://realistic/textures/%s.jpg" % name
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty():
+		var image := (load(path) as Texture2D).get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.clear_mipmaps()
+		return image
+	var image := Image.new()
+	image.load_jpg_from_buffer(bytes)
+	return image
 
 
 static func noise_texture(type: FastNoiseLite.NoiseType, frequency: float, as_normal: bool) -> NoiseTexture2D:
