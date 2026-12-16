@@ -337,7 +337,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       }
       if (verboseTileDebug) logVerboseTileRender({ state, keyFor: deps.keyFor, structureOverlayImages: deps.structureOverlayImages, builtResourceOverlayForTile: deps.builtResourceOverlayForTile, lastRenderedTileStateByKey }, { wx, wy, vis, t }, size);
       if (t && vis === "visible" && t.terrain === "LAND") drawConstructionCountdownOverlay(t, wk, px, py, size);
-      if (!isTrue3DRendererActive() && t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile whirl + siphon-mode tower ring/tether; 3D: client-map-3d-siphon-drain
+      if (!isTrue3DRendererActive() && t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile electricity + siphon-mode tower ring; 3D: client-map-3d-siphon-drain
 
       if (!isTrue3DRendererActive() && crystalTargetingActive && t && vis === "visible" && state.crystalTargeting.validTargets.has(wk)) {
         deps.ctx.fillStyle =
@@ -554,7 +554,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
           drawEconomicStructureOverlay2D(deps, t, px, py, size, false);
         }
         if (t && vis === "visible" && t.terrain === "LAND") drawConstructionCountdownOverlay(t, wk, px, py, size);
-        if (!isTrue3DRendererActive() && t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile whirl + siphon-mode tower ring/tether; 3D: client-map-3d-siphon-drain
+        if (!isTrue3DRendererActive() && t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile electricity + siphon-mode tower ring; 3D: client-map-3d-siphon-drain
 
         if (!isTrue3DRendererActive() && crystalTargetingActive && t && vis === "visible" && state.crystalTargeting.validTargets.has(wk)) {
           deps.ctx.fillStyle =
