@@ -6,7 +6,9 @@ import { TimeoutError, withTimeout } from "../promise-timeout.js";
 // not cancel that RPC, so rejecting at the soft timeout told the player
 // "Simulation unavailable" and rolled the action back while the simulation
 // went on to apply it. Keep waiting on the same submission until the hard
-// timeout; only then is the simulation really unreachable.
+// timeout. The RPC is still not cancelled then, so a simulation stalled past
+// the hard timeout can still apply a command reported as failed; that takes a
+// stall several times longer than any reported one.
 export type SubmitWithGraceOptions = {
   softTimeoutMs: number;
   hardTimeoutMs: number;
@@ -35,9 +37,12 @@ export const submitWithGrace = async <T>(submission: Promise<T>, options: Submit
 // unacknowledged frontier action waiting for sync (client-runtime-loop.ts).
 export const DEFAULT_SIMULATION_SUBMIT_HARD_TIMEOUT_MS = 12_000;
 
+// An unset, empty, non-numeric or non-positive value means the default, so a
+// blank env line can't silently bring back the old single 2.5s timeout.
 export const resolveSubmitHardTimeoutMs = (softTimeoutMs: number, configuredMs: number | undefined, envValue: string | undefined): number => {
-  const parsed = configuredMs ?? Number(envValue ?? DEFAULT_SIMULATION_SUBMIT_HARD_TIMEOUT_MS);
-  return Math.max(softTimeoutMs, Number.isFinite(parsed) ? parsed : DEFAULT_SIMULATION_SUBMIT_HARD_TIMEOUT_MS);
+  const raw = configuredMs ?? (envValue === undefined || envValue.trim() === "" ? Number.NaN : Number(envValue));
+  const hardMs = Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_SIMULATION_SUBMIT_HARD_TIMEOUT_MS;
+  return Math.max(softTimeoutMs, hardMs);
 };
 
 type SubmittedCommand = { commandId: string; playerId: string };

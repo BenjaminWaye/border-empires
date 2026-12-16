@@ -6,7 +6,7 @@ export const BUSY_SERVER_ORDERS_ENTRY: ClientChangelogEntry = {
   title: "No more false \"Simulation unavailable\"",
   why: "When the server was busy for a few seconds, an order could show \"Simulation unavailable\" and be rolled back, then carry out anyway a moment later.",
   changes: [
-    "Orders sent while the server is busy now wait for it instead of failing after 2.5 seconds.",
-    "\"Simulation unavailable\" now shows only if the server hasn't answered after 12 seconds."
+    "Orders like expanding, attacking and building now wait out a busy server instead of failing after 2.5 seconds. You may still see a \"delayed\" notice while they wait.",
+    "These orders now report \"Simulation unavailable\" only if the server still hasn't taken them after about 12 seconds."
   ]
 };
