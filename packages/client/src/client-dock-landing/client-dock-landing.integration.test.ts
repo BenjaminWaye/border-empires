@@ -89,4 +89,53 @@ describe("dock carrier battle lifecycle in both renderers", () => {
     expect(ctx.stroke).not.toHaveBeenCalled();
   });
 
+  // Beach beside the far dock: 5,1 is the dock, 5,2 a coastal beach with sea at 4,2.
+  const withBeach = (state: ReturnType<typeof fixture>) => {
+    state.tiles.set("5,2", { x: 5, y: 2, terrain: "LAND", ownerId: "defender", ownershipState: "FRONTIER" });
+    state.tiles.set("4,2", { x: 4, y: 2, terrain: "SEA" });
+    state.tiles.set("6,2", { x: 6, y: 2, terrain: "LAND" });
+    state.tiles.set("5,3", { x: 5, y: 3, terrain: "LAND" });
+    return state;
+  };
+
+  it("sails the carrier for a frontier attack on a beach beside the linked dock", () => {
+    const state = withBeach(fixture());
+    state.capture = { ...state.capture!, target: { x: 5, y: 2 } };
+    const entry = collect(state, NOW).skirmishes[0]!;
+    expect(entry.landing).toBeDefined(); expect(entry.unopposed).toBe(true);
+    // Comes ashore from the beach's own water (west), not from the dock's.
+    expect(entry.landing!.inwardX).toBe(1); expect(entry.landing!.inwardZ).toBeCloseTo(0);
+  });
+
+  it("sails the carrier for an expand onto unclaimed land across the sea", () => {
+    const state = withBeach(fixture());
+    state.tiles.set("5,2", { x: 5, y: 2, terrain: "LAND" });
+    state.capture = { ...state.capture!, target: { x: 5, y: 2 }, actionType: "EXPAND" };
+    const entry = collect(state, NOW).skirmishes[0]!;
+    expect(entry.landing).toBeDefined(); expect(entry.unopposed).toBe(true);
+  });
+
+  it("sails the carrier for a muster expand across the sea, but not for one over land", () => {
+    const state = withBeach(fixture()); state.capture = undefined;
+    state.tiles.set("5,2", { x: 5, y: 2, terrain: "LAND" });
+    const expand = { originX: 1, originY: 1, targetX: 5, targetY: 2, resolvesAt: Date.now() + 30_000, isExpand: true };
+    state.outgoingMusterAttacksByTile.set("5,2", expand);
+    expect(collect(state, NOW).skirmishes[0]!.landing).toBeDefined();
+    // Not adjacent, not a linked dock: an ordinary march-mode claim, so no skirmish FX.
+    state.outgoingMusterAttacksByTile.set("5,2", { ...expand, originX: 8, originY: 2 });
+    expect(collect(state, NOW + 1).skirmishes).toHaveLength(0);
+  });
+
+  it("lands a long sea expand before the claim resolves, so the carrier never vanishes at sea", () => {
+    const state = withBeach(fixture());
+    state.tiles.set("5,2", { x: 5, y: 2, terrain: "LAND" });
+    // A long lane: an unhurried voyage would take far longer than the claim.
+    const route = Array.from({ length: 60 }, (_, i) => ({ x: 2 + (i % 3), y: 1 }));
+    state.dockPairs = [{ ax: 1, ay: 1, bx: 5, by: 1, route }];
+    const claimMs = 7_500;
+    state.capture = { ...state.capture!, target: { x: 5, y: 2 }, actionType: "EXPAND", resolvesAt: Date.now() + claimMs };
+    const landing = collect(state, NOW).skirmishes[0]!.landing!;
+    expect(landing.approachMs).toBeLessThanOrEqual(claimMs);
+    expect(landing.sailMs).toBeGreaterThan(0);
+  });
 });

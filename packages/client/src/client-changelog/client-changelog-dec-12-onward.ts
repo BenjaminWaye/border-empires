@@ -19,6 +19,7 @@ import { SIEGE_FIRES_ON_LAUNCH_ENTRY } from "./client-changelog-siege-fires-on-l
 import { SIEGE_RANGE_OUTLINE_ENTRY } from "./client-changelog-siege-range-outline.js";
 import { BUSY_SERVER_ORDERS_ENTRY } from "./client-changelog-busy-server-orders.js";
 import { RELIC_REACH_ENTRY } from "./client-changelog-relic-reach.js";
+import { CARRIER_BEACH_EXPAND_ENTRY } from "./client-changelog-carrier-beach-expand.js";
 import { SIEGE_RANGE_BY_TIER_ENTRY } from "./client-changelog-siege-range-by-tier.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
@@ -43,5 +44,6 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   SIEGE_RANGE_OUTLINE_ENTRY,
   BUSY_SERVER_ORDERS_ENTRY,
   RELIC_REACH_ENTRY,
+  CARRIER_BEACH_EXPAND_ENTRY,
   SIEGE_RANGE_BY_TIER_ENTRY,
 ];

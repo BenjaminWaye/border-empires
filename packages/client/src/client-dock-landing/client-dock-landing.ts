@@ -1,4 +1,4 @@
-import { WORLD_HEIGHT, WORLD_WIDTH, terrainAt } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH, isDockLandingTile, terrainAt } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { toroidDelta } from "../client-map-3d-pointer-pick.js";
 import { clamp01, clampLocal, marineKitFor, stopOffsetFor, type MarinePose } from "../client-map-3d-popup-marine/popup-marine-timeline.js";
@@ -29,7 +29,11 @@ export const sailMsForRoute = (route: readonly LandingPoint[]): number => {
 };
 const BERTH_DISTANCE = 0.72;
 
-/** Require a real linked-dock crossing; attacking a dock over land is ordinary combat. */
+/**
+ * Require a real linked-dock crossing; attacking a dock over land is ordinary
+ * combat. A crossing lands on the linked dock or on a beach beside it
+ * (packages/shared dock-landing), for ATTACK and EXPAND alike.
+ */
 export function dockLandingFor(
   state: Pick<ClientState, "dockPairs" | "tiles">,
   srcX: number, srcY: number, targetX: number, targetY: number, startAt: number
@@ -37,40 +41,56 @@ export function dockLandingFor(
   const dx = toroidDelta(srcX, targetX, WORLD_WIDTH);
   const dz = toroidDelta(srcY, targetY, WORLD_HEIGHT);
   if (Math.max(Math.abs(dx), Math.abs(dz)) <= 1) return undefined;
-  const pair = state.dockPairs?.find((p) =>
-    (p.ax === srcX && p.ay === srcY && p.bx === targetX && p.by === targetY) ||
-    (p.bx === srcX && p.by === srcY && p.ax === targetX && p.ay === targetY));
-  if (!pair) return undefined;
-  const reversed = pair.ax !== srcX || pair.ay !== srcY;
-  const route = reversed ? [...(pair.route ?? [])].reverse() : pair.route ?? [];
-  const sea = (x: number, y: number): boolean => {
+  const terrainOf = (x: number, y: number): string => {
     const wx = ((x % WORLD_WIDTH) + WORLD_WIDTH) % WORLD_WIDTH;
     const wy = ((y % WORLD_HEIGHT) + WORLD_HEIGHT) % WORLD_HEIGHT;
-    const terrain = state.tiles.get(`${wx},${wy}`)?.terrain ?? terrainAt(wx, wy);
+    return state.tiles.get(`${wx},${wy}`)?.terrain ?? terrainAt(wx, wy);
+  };
+  const sea = (x: number, y: number): boolean => {
+    const terrain = terrainOf(x, y);
     return terrain === "SEA" || terrain === "COASTAL_SEA";
   };
+  // Far ends of this dock's links, each with its sea lane oriented outbound.
+  const linked = (state.dockPairs ?? []).flatMap((p) =>
+    p.ax === srcX && p.ay === srcY ? [{ x: p.bx, y: p.by, route: p.route ?? [] }]
+      : p.bx === srcX && p.by === srcY ? [{ x: p.ax, y: p.ay, route: [...(p.route ?? [])].reverse() }] : []);
+  // The dock itself first, so a dock target never resolves to a neighbour's beach.
+  const dock = linked.find((d) => d.x === targetX && d.y === targetY)
+    ?? linked.find((d) => isDockLandingTile(d.x, d.y, targetX, targetY, terrainOf));
+  if (!dock) return undefined;
+  const onBeach = dock.x !== targetX || dock.y !== targetY;
+  const pairRoute = dock.route;
+  const route = onBeach ? pairRoute.filter((p) => (p.x !== dock.x || p.y !== dock.y) && (p.x !== targetX || p.y !== targetY)) : pairRoute;
+  const cardinal = [{ x: targetX, y: targetY + 1 }, { x: targetX + 1, y: targetY },
+    { x: targetX, y: targetY - 1 }, { x: targetX - 1, y: targetY }].filter((p) => sea(p.x, p.y));
   // Do not draw a fabricated straight route over islands. Older payloads
   // without a sea path get just the final approach from a known sea neighbour.
   // Server waypoints already encode the frozen world's sea. Do not filter
   // them through procedural client terrain, which may disagree with it.
   const lastSea = [...route].reverse().find((p) => p.x !== targetX || p.y !== targetY);
-  const shore = lastSea ?? [{ x: targetX, y: targetY + 1 }, { x: targetX + 1, y: targetY },
-    { x: targetX, y: targetY - 1 }, { x: targetX - 1, y: targetY }].find((p) => sea(p.x, p.y));
+  // A beach is approached from its own water, the side nearest the end of the sea lane.
+  const nearLast = (p: { x: number; y: number }): number => lastSea
+    ? Math.hypot(toroidDelta(lastSea.x, p.x, WORLD_WIDTH), toroidDelta(lastSea.y, p.y, WORLD_HEIGHT)) : 0;
+  const shore = onBeach
+    ? [...cardinal].sort((a, b) => nearLast(a) - nearLast(b))[0]
+    : lastSea ?? cardinal[0];
   if (!shore) return undefined;
+  const seaRoute = onBeach && (!lastSea || lastSea.x !== shore.x || lastSea.y !== shore.y) ? [...route, shore] : route;
   const sx = toroidDelta(targetX, shore.x, WORLD_WIDTH);
   const sz = toroidDelta(targetY, shore.y, WORLD_HEIGHT);
   const length = Math.hypot(sx, sz);
   const inwardX = -sx / length;
   const inwardZ = -sz / length;
-  // Beach beside the pier, keeping the bow clear of the dock's centre.
+  // Beach beside the pier, keeping the bow clear of the dock's centre; an
+  // open beach has no pier, so the carrier runs straight up onto it.
   const berthDistance = Math.max(BERTH_DISTANCE, length - 0.28);
-  const berth = { x: -inwardX * berthDistance + inwardZ * 0.45,
-    z: -inwardZ * berthDistance - inwardX * 0.45 };
+  const side = onBeach ? 0 : 0.45;
+  const berth = { x: -inwardX * berthDistance + inwardZ * side,
+    z: -inwardZ * berthDistance - inwardX * side };
   // Unwrap backwards from the landing so a route crossing the world seam
   // stays continuous and ends at the correct beach.
   const points: LandingPoint[] = [];
   let x = targetX; let y = targetY; let px = 0; let pz = 0;
-  const seaRoute = route;
   for (let i = seaRoute.length - 1; i >= 0; i--) {
     const p = seaRoute[i]!;
     px += toroidDelta(x, p.x, WORLD_WIDTH);
@@ -82,6 +102,19 @@ export function dockLandingFor(
   points.push(berth);
   const sailMs = sailMsForRoute(points);
   return { startAt, inwardX, inwardZ, route: points, sailMs, approachMs: sailMs + RAMP_MS + UNLOAD_MS };
+}
+
+/** Shortest sail kept when a landing is squeezed into a short window. */
+const MIN_FITTED_SAIL_MS = 400;
+/**
+ * An EXPAND has no resolved battle to carry the carrier past its claim, so a
+ * long voyage would vanish mid-sea when the claim lands. Sail faster instead,
+ * so the marines are ashore by the time the claim resolves.
+ */
+export function fitLandingWithin(landing: DockLanding, windowMs: number): DockLanding {
+  if (landing.approachMs <= windowMs) return landing;
+  const sailMs = Math.max(MIN_FITTED_SAIL_MS, Math.round(windowMs - RAMP_MS - UNLOAD_MS));
+  return { ...landing, sailMs, approachMs: sailMs + RAMP_MS + UNLOAD_MS };
 }
 
 export function landingCarrierPose(landing: DockLanding, nowMs: number): LandingPoint & { yaw: number; rampOpen: number } {
