@@ -90,7 +90,7 @@ void vertex() {
 	VERTEX.y = s.x;
 	world_pos.y = s.x;
 	shape = s.yzw;
-	float e = 0.2;
+	float e = 0.06;
 	float hx = surface_height(world_pos.xz + vec2(e, 0.0));
 	float hz = surface_height(world_pos.xz + vec2(0.0, e));
 	NORMAL = normalize(vec3(s.x - hx, e, s.x - hz));

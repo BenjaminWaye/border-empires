@@ -45,7 +45,7 @@ func setup(world_data: WorldData, fog_of_war: FogOfWar) -> void:
 				_place_crags(x, y)
 			elif massif_crags and not world.rock_meta.is_empty():
 				_place_massif_crags(x, y)
-		elif world.is_land(index) and _clear_of_storm(x, y):
+		elif world.is_land(index) and world.hills[index] != 1 and _clear_of_storm(x, y):
 			_place_boulders(x, y)
 	for model: String in _pending:
 		_flush(model)

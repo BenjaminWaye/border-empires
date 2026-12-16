@@ -27,6 +27,8 @@ func run(main: Node3D, directory: String) -> void:
 		["01-empire", home + Vector3(6.0, 0, 4.0), 36.0, 0.35],
 		["02-close", town_at, 11.0, -0.5],
 		["03-region", home, 130.0, 0.0],
+		["12-hills", home + Vector3(-2.0, 0, 3.5), 9.0, 0.4],
+		["13-hills-wide", home + Vector3(8.0, 0, 6.0), 22.0, 0.4],
 		["06-capital", home + Vector3(1.0, 0, 0.5), 14.0, 0.6],
 		["07-meadow", _first_forest(world) + Vector3(-3, 0, 2), 7.5, 2.2],
 		["08-mountains", _reference_view(world, main) + Vector3(1.0, 0, -1.5), 17.0, 0.2],

@@ -370,6 +370,93 @@ func _cliffs(m: float) -> float:
 
 ## Height of the rendered surface. Keep in step with surface_height() in
 ## shaders/terrain_height.gdshaderinc: picking and prop placement rely on it.
+## Hill tiles as the live game draws them; mirrors hill_rise in
+## shaders/terrain_height.gdshaderinc. `hill_flags` holds, a tile: 1 hill,
+## 2/4/8/16 hill to the north/south/west/east, 32 built on.
+var hill_flags := PackedByteArray()
+
+
+func build_hill_flags() -> void:
+	hill_flags.resize(width * height)
+	hill_flags.fill(0)
+	for y in height:
+		for x in width:
+			var index := y * width + x
+			if hills[index] != 1 or terrain[index] != TERRAIN_LAND:
+				continue
+			var flags := 1
+			if y > 0 and hills[index - width] == 1 and terrain[index - width] == TERRAIN_LAND:
+				flags |= 2
+			if y < height - 1 and hills[index + width] == 1 and terrain[index + width] == TERRAIN_LAND:
+				flags |= 4
+			if x > 0 and hills[index - 1] == 1 and terrain[index - 1] == TERRAIN_LAND:
+				flags |= 8
+			if x < width - 1 and hills[index + 1] == 1 and terrain[index + 1] == TERRAIN_LAND:
+				flags |= 16
+			hill_flags[index] = flags
+	for index in towns:
+		hill_flags[index] |= 32
+	for index in docks:
+		hill_flags[index] |= 32
+
+
+static func _hill_hash(x: int, y: int, salt: int) -> int:
+	return ((x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)) & 0xFFFFFFFF
+
+
+static func _hill_grain(px: float, pz: float, seed_value: int) -> float:
+	var gx := floori(px)
+	var gz := floori(pz)
+	var fx := px - gx
+	var fz := pz - gz
+	fx = fx * fx * (3.0 - 2.0 * fx)
+	fz = fz * fz * (3.0 - 2.0 * fz)
+	var a := float(_hill_hash(gx, gz, seed_value) >> 8) / 16777215.0
+	var b := float(_hill_hash(gx + 1, gz, seed_value) >> 8) / 16777215.0
+	var d := float(_hill_hash(gx, gz + 1, seed_value) >> 8) / 16777215.0
+	var e := float(_hill_hash(gx + 1, gz + 1, seed_value) >> 8) / 16777215.0
+	return lerpf(lerpf(a, b, fx), lerpf(d, e, fx), fz)
+
+
+static func _hill_mound(u: float, v: float, at: Vector2, radius: float, weight: float) -> float:
+	var core := radius * 0.35
+	var t := clampf(1.0 - (Vector2(u, v).distance_to(at) - core) / (radius - core), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t) * weight
+
+
+func hill_rise(wx: float, wz: float) -> float:
+	var tx := floori(wx)
+	var tz := floori(wz)
+	if hill_flags.is_empty() or tx < 0 or tz < 0 or tx >= width or tz >= height:
+		return 0.0
+	var flags := hill_flags[tz * width + tx]
+	if flags & 1 == 0:
+		return 0.0
+	var u := wx - tx - 0.5
+	var v := wz - tz - 0.5
+	var r := sqrt(u * u + v * v)
+	var plateau := (0.2 + (_hill_grain(wx / 0.22, wz / 0.22, 61) - 0.5) * 0.12) * smoothstep(0.44, 0.32, r)
+	var mounds := 0.0
+	if flags & 32 == 0:
+		var variant := _hill_hash(tx, tz, 97) % 3
+		var turn := float(variant) * 0.35
+		for i in 3:
+			var angle := turn + float(i) * 2.0944 - 1.5708
+			var jitter := Vector2(float(_hill_hash(tx, tz, 53 + i * 5) % 21), float(_hill_hash(tx, tz, 54 + i * 5) % 21)) / 21.0 - Vector2(0.5, 0.5)
+			var weight := (0.23 + 0.03 * float((i + variant) % 3)) * (0.85 + 0.3 * float(_hill_hash(tx, tz, 55 + i * 5) % 21) / 21.0)
+			mounds = maxf(mounds, _hill_mound(u, v, Vector2(cos(angle), sin(angle)) * 0.185 + jitter * 0.08, 0.125, weight))
+	if flags & 2 != 0:
+		mounds = maxf(mounds, _hill_mound(u, v, Vector2(0.0, -0.49), 0.2, 0.34))
+	if flags & 4 != 0:
+		mounds = maxf(mounds, _hill_mound(u, v, Vector2(0.0, 0.49), 0.2, 0.34))
+	if flags & 8 != 0:
+		mounds = maxf(mounds, _hill_mound(u, v, Vector2(-0.49, 0.0), 0.2, 0.34))
+	if flags & 16 != 0:
+		mounds = maxf(mounds, _hill_mound(u, v, Vector2(0.49, 0.0), 0.2, 0.34))
+	var rough := (_hill_grain(wx / 0.22, wz / 0.22, 79) - 0.5) * 0.08 * smoothstep(0.4, 0.0, r)
+	return maxf(0.0, plateau + mounds + rough)
+
+
 func height_at(wx: float, wz: float, with_rock := true) -> float:
 	var base := base_height(wx, wz)
 	var broad := relief(wx * 0.011, wz * 0.011)
@@ -380,7 +467,7 @@ func height_at(wx: float, wz: float, with_rock := true) -> float:
 	if diorama_relief:
 		# The land as if there were no sea; the coast is cut into it below.
 		var level := base_height(wx, wz, true)
-		var h := level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + smoothstep(0.25, 0.5, level) * (ridge - 0.45) * 0.08
+		var h := level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + hill_rise(wx, wz)
 		if in_rock_region(wx, wz):
 			h += maxf(0.0, rock_rise(wx, wz) - ROCK_SEAT) if with_rock else 0.0
 		else:
@@ -441,12 +528,14 @@ func coast_share(wx: float, wz: float) -> Vector2:
 ## shoreline they draw is a smooth curve and not a row of tile corners.
 func prepare_diorama_ground() -> void:
 	ground_heights = heights.duplicate()
+	build_hill_flags()
 	var land := PackedFloat32Array()
 	land.resize(width * height)
 	for index in width * height:
 		var dry := terrain[index] == TERRAIN_LAND or terrain[index] == TERRAIN_MOUNTAIN
 		land[index] = 1.0 if dry else 0.0
-		if not dry:
+		if not dry or hills[index] == 1:
+			# Hill tiles stand on level ground; hill_rise shapes them.
 			ground_heights[index] = 0.16
 	coast.resize(width * height * 2)
 	for pass_index in 2:

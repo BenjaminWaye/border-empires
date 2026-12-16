@@ -24,6 +24,65 @@ float base_height(vec2 xz) {
 	return textureLod(height_tex, (floor(p) + 0.5 + f) / world_size, 0.0).r;
 }
 
+// Hill tiles, as the live game draws them (packages/client
+// client-map-3d-hill-shape.ts): each hill tile is a low plateau carrying three
+// small mounds, all inside its own tile, joined to a neighbouring hill tile by
+// a saddle across the shared edge. Mirrored by WorldData.hill_rise.
+// hill_tex bits: 1 hill, 2/4/8/16 hill to the north/south/west/east, 32 built on.
+uniform sampler2D hill_tex : filter_nearest, repeat_disable;
+
+uint hill_hash(ivec2 t, int salt) {
+	return (uint(t.x) * 73856093u) ^ (uint(t.y) * 19349663u) ^ (uint(salt) * 83492791u);
+}
+
+float hill_grain(vec2 p, int seed) {
+	vec2 g = floor(p);
+	vec2 f = p - g;
+	f = f * f * (3.0 - 2.0 * f);
+	ivec2 c = ivec2(g);
+	float a = float(hill_hash(c, seed) >> 8u) / 16777215.0;
+	float b = float(hill_hash(c + ivec2(1, 0), seed) >> 8u) / 16777215.0;
+	float d = float(hill_hash(c + ivec2(0, 1), seed) >> 8u) / 16777215.0;
+	float e = float(hill_hash(c + ivec2(1, 1), seed) >> 8u) / 16777215.0;
+	return mix(mix(a, b, f.x), mix(d, e, f.x), f.y);
+}
+
+float hill_mound(vec2 uv, vec2 at, float radius, float weight) {
+	float core = radius * 0.35;
+	float t = clamp(1.0 - (length(uv - at) - core) / (radius - core), 0.0, 1.0);
+	return t * t * (3.0 - 2.0 * t) * weight;
+}
+
+float hill_rise(vec2 xz) {
+	ivec2 t = ivec2(floor(xz));
+	if (t.x < 0 || t.y < 0 || t.x >= int(world_size.x) || t.y >= int(world_size.y)) {
+		return 0.0;
+	}
+	int flags = int(texelFetch(hill_tex, t, 0).r * 255.0 + 0.5);
+	if ((flags & 1) == 0) {
+		return 0.0;
+	}
+	vec2 uv = xz - vec2(t) - 0.5;
+	float r = length(uv);
+	float plateau = (0.2 + (hill_grain(xz / 0.22, 61) - 0.5) * 0.12) * smoothstep(0.44, 0.32, r);
+	float mounds = 0.0;
+	if ((flags & 32) == 0) {
+		float turn = float(hill_hash(t, 97) % 3u) * 0.35;
+		for (int i = 0; i < 3; i++) {
+			float angle = turn + float(i) * 2.0944 - 1.5708;
+			vec2 jitter = vec2(float(hill_hash(t, 53 + i * 5) % 21u), float(hill_hash(t, 54 + i * 5) % 21u)) / 21.0 - 0.5;
+			float weight = (0.23 + 0.03 * float((i + int(hill_hash(t, 97) % 3u)) % 3)) * (0.85 + 0.3 * float(hill_hash(t, 55 + i * 5) % 21u) / 21.0);
+			mounds = max(mounds, hill_mound(uv, vec2(cos(angle), sin(angle)) * 0.185 + jitter * 0.08, 0.125, weight));
+		}
+	}
+	if ((flags & 2) != 0) { mounds = max(mounds, hill_mound(uv, vec2(0.0, -0.49), 0.2, 0.34)); }
+	if ((flags & 4) != 0) { mounds = max(mounds, hill_mound(uv, vec2(0.0, 0.49), 0.2, 0.34)); }
+	if ((flags & 8) != 0) { mounds = max(mounds, hill_mound(uv, vec2(-0.49, 0.0), 0.2, 0.34)); }
+	if ((flags & 16) != 0) { mounds = max(mounds, hill_mound(uv, vec2(0.49, 0.0), 0.2, 0.34)); }
+	float rough = (hill_grain(xz / 0.22, 79) - 0.5) * 0.08 * smoothstep(0.4, 0.0, r);
+	return max(0.0, plateau + mounds + rough);
+}
+
 float relief(vec2 uv) {
 	return textureLod(relief_tex, uv, 0.0).r;
 }
@@ -90,7 +149,7 @@ vec4 surface(vec2 xz) {
 		vec2 gf = fract(gp);
 		gf = gf * gf * (3.0 - 2.0 * gf);
 		float level = textureLod(height_tex, (floor(gp) + 0.5 + gf) / world_size, 0.0).g;
-		float h = level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + smoothstep(0.25, 0.5, level) * (ridge - 0.45) * 0.08;
+		float h = level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + hill_rise(xz);
 		// Baked rock stands as its own mesh; elsewhere a massif of warped
 		// ridge noise rises from scree to crests wherever mountain tiles lie.
 		if (!(xz.x >= rock_region.x && xz.y >= rock_region.y && xz.x < rock_region.z && xz.y < rock_region.w)) {
