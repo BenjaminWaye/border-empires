@@ -57,13 +57,13 @@ void fragment() {
 	vec3 scaled = n * 2.1 + 0.5;
 	vec3 snapped = floor(scaled) + smoothstep(0.3, 0.7, fract(scaled));
 	vec3 cut = normalize((snapped - 0.5) / 2.1 + vec3(0.0, 0.08, 0.0));
-	n = normalize(mix(n, cut, 0.6));
+	n = normalize(mix(n, cut, 0.7));
 	float trust = 1.0 - 0.85 * sheer;
 	vec3 tri = pow(abs(n), vec3(4.0));
 	tri /= tri.x + tri.y + tri.z;
 	// Height above the foot, from the surface itself.
 	float rise = world_pos.y - 0.2;
-	vec3 paint = mix(vec3(0.235, 0.21, 0.185), vec3(0.325, 0.285, 0.24), smoothstep(0.0, 1.5, rise));
+	vec3 paint = mix(vec3(0.215, 0.19, 0.165), vec3(0.3, 0.26, 0.215), smoothstep(0.0, 1.5, rise));
 	// Broad washes of warmer and cooler stone, and faint beds across the face.
 	paint *= mix(vec3(0.9, 0.95, 1.04), vec3(1.1, 1.03, 0.92), smoothstep(0.35, 0.65, fbm(p * 0.5 + 71.0)));
 	paint *= 0.94 + 0.1 * smoothstep(0.35, 0.65, fract(world_pos.y * 2.6 + fbm(p * 0.7 + 5.0) * 1.6));
@@ -76,6 +76,9 @@ void fragment() {
 	// sides so they keep their scale on a cliff.
 	float scan = dot(texture(scan_tex, world_pos.zy * 0.2).rgb * tri.x + texture(scan_tex, world_pos.xz * 0.2).rgb * tri.y + texture(scan_tex, world_pos.xy * 0.2).rgb * tri.z, vec3(0.33));
 	float crack = 1.0 - smoothstep(0.16, 0.34, scan);
+	// Fine stone grain, so a close view stays crisp.
+	float grain = dot(texture(scan_tex, world_pos.zy * 1.1).rgb * tri.x + texture(scan_tex, world_pos.xz * 1.1).rgb * tri.y + texture(scan_tex, world_pos.xy * 1.1).rgb * tri.z, vec3(0.33));
+	paint *= clamp(0.72 + grain * 1.1, 0.75, 1.25);
 	paint *= 1.0 - 0.22 * crack;
 	// The foot of the rock is dusted with the gravel it stands in.
 	paint = mix(paint, vec3(dot(paint, vec3(0.33))) * vec3(1.06, 1.0, 0.9) * 1.12, (1.0 - smoothstep(0.0, 0.45, rise)) * 0.55);
@@ -90,7 +93,7 @@ void fragment() {
 	// Light in three flat tones.
 	float facing = dot(n, normalize(sun_direction));
 	float tones = smoothstep(-0.04, 0.2, facing) * 0.5 + smoothstep(0.36, 0.62, facing) * 0.5;
-	paint *= mix(vec3(0.52, 0.55, 0.64) * (0.75 + 0.45 * n.y), vec3(1.2, 1.08, 0.9), tones);
+	paint *= mix(vec3(0.5, 0.5, 0.55) * (0.75 + 0.45 * n.y), vec3(1.2, 1.08, 0.9), tones);
 	ALBEDO = paint;
 	AO = mix(0.65, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
 	// Shade never falls to black: a little sky light always reaches the rock.

@@ -91,7 +91,7 @@ const slabLift = (x, z) => {
     }
   }
   const lean = offX * (hash(idX, idZ, 303) - 0.5) + offZ * (hash(idX, idZ, 304) - 0.5);
-  return smoothstep(0, 0.2, f2 - f1) * ((hash(idX, idZ, 305) - 0.42) * 0.42 + lean * 0.7);
+  return smoothstep(0, 0.13, f2 - f1) * ((hash(idX, idZ, 305) - 0.42) * 0.42 + lean * 0.7);
 };
 const world = globalThis.__rockBakeWorld;
 const isMountain = (tx, tz) => tx >= 0 && tz >= 0 && tx < world.width && tz < world.height && world.terrain[tz * world.width + tx] === 2;
@@ -128,6 +128,8 @@ for (let r = 0; r < depth; r += 1) {
     const gather = smoothstep(0.3, 0.7, fbm(x * 0.8 + 3.1, z * 0.8 + 7.7, 2, 137));
     let rise = sample.rise * (1 + thin * (gather * 1.3 + teeth * 0.25 - 1.0));
     rise *= 1 - 0.28 * Math.min(1, thin * 1.5);
+    // No needles: peaks on a thin ridge stay broader than they are tall.
+    if (rise > 0.95) rise = 0.95 + (rise - 0.95) * (1 - 0.7 * Math.min(1, thin * 1.5));
     // A broad block's foot must not follow the straight tile edge: it is
     // worn back by a ragged margin, so the rock rises from an uneven line.
     const ragX = x + (fbm(x * 2.1, z * 2.1, 2, 211) - 0.5) * 0.7;

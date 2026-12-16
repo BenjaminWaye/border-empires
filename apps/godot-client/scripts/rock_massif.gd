@@ -98,7 +98,7 @@ func _tile(tx: int, tz: int, positions: PackedVector3Array, normals: PackedVecto
 			var ground := lerpf(lerpf(g00, g10, u), lerpf(g01, g11, u), v)
 			var k := (j + 1) * wide + i + 1
 			var rise := rises[k]
-			positions.append(Vector3(tx + u, ground - WorldData.ROCK_SEAT + rise if rise > MIN_RISE else ground - 0.3, tz + v))
+			positions.append(Vector3(tx + u, ground - WorldData.ROCK_SEAT + rise if rise > 0.002 else ground - 0.3, tz + v))
 			normals.append(Vector3(rises[k - 1] - rises[k + 1], 2.0 * step, rises[k - wide] - rises[k + wide]).normalized())
 	for j in CELLS:
 		for i in CELLS:
