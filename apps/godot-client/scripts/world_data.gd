@@ -370,52 +370,72 @@ func _cliffs(m: float) -> float:
 
 ## Height of the rendered surface. Keep in step with surface_height() in
 ## shaders/terrain_height.gdshaderinc: picking and prop placement rely on it.
-## Hill tiles as the live game draws them; mirrors hill_rise in
-## shaders/terrain_height.gdshaderinc. `hill_flags` holds, a tile: 1 hill,
-## 2/4/8/16 hill to the north/south/west/east, 32 built on.
+## Hill tiles; mirrors hill_rise in shaders/terrain_height.gdshaderinc.
+## `hill_flags` holds two bytes a tile. First: 1 hill, 2/4/8/16 hill to the
+## north/south/west/east, 32 built on. Second: 1/2/4/8 the corner to the
+## NW/NE/SW/SE has hill on all four sides.
 var hill_flags := PackedByteArray()
 
 
+func _is_hill(x: int, y: int) -> bool:
+	if x < 0 or y < 0 or x >= width or y >= height:
+		return false
+	return hills[y * width + x] == 1 and terrain[y * width + x] == TERRAIN_LAND
+
+
 func build_hill_flags() -> void:
-	hill_flags.resize(width * height)
+	hill_flags.resize(width * height * 2)
 	hill_flags.fill(0)
 	for y in height:
 		for x in width:
-			var index := y * width + x
-			if hills[index] != 1 or terrain[index] != TERRAIN_LAND:
+			if not _is_hill(x, y):
 				continue
 			var flags := 1
-			if y > 0 and hills[index - width] == 1 and terrain[index - width] == TERRAIN_LAND:
-				flags |= 2
-			if y < height - 1 and hills[index + width] == 1 and terrain[index + width] == TERRAIN_LAND:
-				flags |= 4
-			if x > 0 and hills[index - 1] == 1 and terrain[index - 1] == TERRAIN_LAND:
-				flags |= 8
-			if x < width - 1 and hills[index + 1] == 1 and terrain[index + 1] == TERRAIN_LAND:
-				flags |= 16
-			hill_flags[index] = flags
+			var n := _is_hill(x, y - 1)
+			var s := _is_hill(x, y + 1)
+			var w := _is_hill(x - 1, y)
+			var e := _is_hill(x + 1, y)
+			flags |= (2 if n else 0) | (4 if s else 0) | (8 if w else 0) | (16 if e else 0)
+			var corners := 0
+			if n and w and _is_hill(x - 1, y - 1):
+				corners |= 1
+			if n and e and _is_hill(x + 1, y - 1):
+				corners |= 2
+			if s and w and _is_hill(x - 1, y + 1):
+				corners |= 4
+			if s and e and _is_hill(x + 1, y + 1):
+				corners |= 8
+			hill_flags[(y * width + x) * 2] = flags
+			hill_flags[(y * width + x) * 2 + 1] = corners
 	for index in towns:
-		hill_flags[index] |= 32
+		hill_flags[index * 2] |= 32
 	for index in docks:
-		hill_flags[index] |= 32
+		hill_flags[index * 2] |= 32
 
 
-static func _hill_hash(x: int, y: int, salt: int) -> int:
-	return ((x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)) & 0xFFFFFFFF
+static func _hill_peak(x: int, y: int, salt: int) -> float:
+	var k := ((x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)) & 0xFFFFFFFF
+	k ^= k >> 15
+	k = (k * 739982445) & 0xFFFFFFFF
+	k ^= k >> 12
+	k = (k * 695872825) & 0xFFFFFFFF
+	k ^= k >> 15
+	var v := float(k >> 8) / 16777215.0
+	return v * v
 
 
-static func _hill_grain(px: float, pz: float, seed_value: int) -> float:
+static func _hill_facets(px: float, pz: float, salt: int) -> float:
 	var gx := floori(px)
 	var gz := floori(pz)
 	var fx := px - gx
 	var fz := pz - gz
-	fx = fx * fx * (3.0 - 2.0 * fx)
-	fz = fz * fz * (3.0 - 2.0 * fz)
-	var a := float(_hill_hash(gx, gz, seed_value) >> 8) / 16777215.0
-	var b := float(_hill_hash(gx + 1, gz, seed_value) >> 8) / 16777215.0
-	var d := float(_hill_hash(gx, gz + 1, seed_value) >> 8) / 16777215.0
-	var e := float(_hill_hash(gx + 1, gz + 1, seed_value) >> 8) / 16777215.0
-	return lerpf(lerpf(a, b, fx), lerpf(d, e, fx), fz)
+	var a := _hill_peak(gx, gz, salt)
+	var e := _hill_peak(gx + 1, gz + 1, salt)
+	if fx > fz:
+		var b := _hill_peak(gx + 1, gz, salt)
+		return a + (b - a) * fx + (e - b) * fz
+	var d := _hill_peak(gx, gz + 1, salt)
+	return a + (d - a) * fz + (e - d) * fx
 
 
 func hill_rise(wx: float, wz: float) -> float:
@@ -423,26 +443,27 @@ func hill_rise(wx: float, wz: float) -> float:
 	var tz := floori(wz)
 	if hill_flags.is_empty() or tx < 0 or tz < 0 or tx >= width or tz >= height:
 		return 0.0
-	var flags := hill_flags[tz * width + tx]
+	var flags := hill_flags[(tz * width + tx) * 2]
 	if flags & 1 == 0:
 		return 0.0
-	var u := wx - tx - 0.5
-	var v := wz - tz - 0.5
-	var centre := (Vector2(float(_hill_hash(tx, tz, 53) % 21), float(_hill_hash(tx, tz, 54) % 21)) / 21.0 - Vector2(0.5, 0.5)) * 0.12
-	var top := (0.2 + 0.12 * float(_hill_hash(tx, tz, 55) % 21) / 21.0) * (0.4 if flags & 32 != 0 else 1.0)
-	var at := Vector2(u, v)
-	var knoll := 1.0 - smoothstep(0.0, 0.42, at.distance_to(centre))
-	var saddles := 0.0
+	var corners := hill_flags[(tz * width + tx) * 2 + 1]
+	var at := Vector2(wx - tx - 0.5, wz - tz - 0.5)
+	var sx := smoothstep(0.0, 1.0, at.x + 0.5)
+	var sz := smoothstep(0.0, 1.0, at.y + 0.5)
+	var inside := lerpf(lerpf(float(corners & 1), float((corners >> 1) & 1), sx), lerpf(float((corners >> 2) & 1), float((corners >> 3) & 1), sx), sz)
+	inside = maxf(inside, 1.0 - smoothstep(0.25, 0.49, at.length()))
 	if flags & 2 != 0:
-		saddles += 1.0 - smoothstep(0.0, 0.3, at.distance_to(Vector2(0.0, -0.5)))
+		inside = maxf(inside, 1.0 - smoothstep(0.25, 0.5, at.distance_to(Vector2(0.0, -0.5))))
 	if flags & 4 != 0:
-		saddles += 1.0 - smoothstep(0.0, 0.3, at.distance_to(Vector2(0.0, 0.5)))
+		inside = maxf(inside, 1.0 - smoothstep(0.25, 0.5, at.distance_to(Vector2(0.0, 0.5))))
 	if flags & 8 != 0:
-		saddles += 1.0 - smoothstep(0.0, 0.3, at.distance_to(Vector2(-0.5, 0.0)))
+		inside = maxf(inside, 1.0 - smoothstep(0.25, 0.5, at.distance_to(Vector2(-0.5, 0.0))))
 	if flags & 16 != 0:
-		saddles += 1.0 - smoothstep(0.0, 0.3, at.distance_to(Vector2(0.5, 0.0)))
-	var rough := (_hill_grain(wx / 0.22, wz / 0.22, 79) - 0.5) * 0.04 * knoll
-	return maxf(0.0, top * knoll + 0.15 * saddles * (1.0 - 0.6 * knoll) + rough)
+		inside = maxf(inside, 1.0 - smoothstep(0.25, 0.5, at.distance_to(Vector2(0.5, 0.0))))
+	var px := wx * 0.8 + wz * 0.6
+	var pz := wz * 0.8 - wx * 0.6
+	var broken := _hill_facets(px * 2.3, pz * 2.3, 61) + 0.25 * _hill_facets(px * 5.3 + 3.7, pz * 5.3 + 3.7, 79)
+	return inside * (0.03 + 0.4 * broken) * (0.3 if flags & 32 != 0 else 1.0)
 
 
 func height_at(wx: float, wz: float, with_rock := true) -> float:

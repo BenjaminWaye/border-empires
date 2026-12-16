@@ -102,7 +102,9 @@ float luma(vec3 c) {
 
 void fragment() {
 	vec2 xz = world_pos.xz;
-	float h = world_pos.y;
+	// Hills keep the colour of the ground they rise from: every height-keyed
+	// choice below (scree, rock, bare earth) sees the ground without them.
+	float h = world_pos.y - hill_rise(world_pos.xz);
 	// Normal from the height function itself, finer than the mesh.
 	float e = 0.035;
 	float h0 = surface_height(xz);
