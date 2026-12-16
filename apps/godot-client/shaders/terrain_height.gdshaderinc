@@ -85,7 +85,7 @@ float hill_rise(vec2 xz) {
 	if ((flags & 16) != 0) { inside = max(inside, 1.0 - smoothstep(0.25, 0.5, length(uv - vec2(0.5, 0.0)))); }
 	vec2 p = vec2(xz.x * 0.8 + xz.y * 0.6, xz.y * 0.8 - xz.x * 0.6);
 	float broken = hill_facets(p * 2.3, 61) + 0.25 * hill_facets(p * 5.3 + 3.7, 79);
-	return inside * (0.03 + 0.4 * broken) * ((flags & 32) != 0 ? 0.3 : 1.0);
+	return inside * (0.02 + 0.22 * broken) * ((flags & 32) != 0 ? 0.3 : 1.0);
 }
 
 // 1 on a hill tile: its mounds are turf like the ground round them, not rock.

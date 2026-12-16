@@ -377,10 +377,20 @@ func _cliffs(m: float) -> float:
 var hill_flags := PackedByteArray()
 
 
-func _is_hill(x: int, y: int) -> bool:
+func _is_hill_tile(x: int, y: int) -> bool:
 	if x < 0 or y < 0 or x >= width or y >= height:
 		return false
 	return hills[y * width + x] == 1 and terrain[y * width + x] == TERRAIN_LAND
+
+
+## Hill ground: hill tiles, and any mountain tile beside one, so hills run up
+## against the rock and a mountain among hills does not stand in a pit.
+func _is_hill(x: int, y: int) -> bool:
+	if _is_hill_tile(x, y):
+		return true
+	if x < 0 or y < 0 or x >= width or y >= height or terrain[y * width + x] != TERRAIN_MOUNTAIN:
+		return false
+	return _is_hill_tile(x - 1, y) or _is_hill_tile(x + 1, y) or _is_hill_tile(x, y - 1) or _is_hill_tile(x, y + 1)
 
 
 func build_hill_flags() -> void:
@@ -463,7 +473,7 @@ func hill_rise(wx: float, wz: float) -> float:
 	var px := wx * 0.8 + wz * 0.6
 	var pz := wz * 0.8 - wx * 0.6
 	var broken := _hill_facets(px * 2.3, pz * 2.3, 61) + 0.25 * _hill_facets(px * 5.3 + 3.7, pz * 5.3 + 3.7, 79)
-	return inside * (0.03 + 0.4 * broken) * (0.3 if flags & 32 != 0 else 1.0)
+	return inside * (0.02 + 0.22 * broken) * (0.3 if flags & 32 != 0 else 1.0)
 
 
 func height_at(wx: float, wz: float, with_rock := true) -> float:
