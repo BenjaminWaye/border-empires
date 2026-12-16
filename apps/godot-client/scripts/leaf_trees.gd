@@ -10,7 +10,7 @@ const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
 	"broadleaf": [Color(0.245, 0.37, 0.215), Color(0.07, 0.17, 0.13)],
-	"fir": [Color(0.235, 0.39, 0.235), Color(0.09, 0.2, 0.15)],
+	"fir": [Color(0.27, 0.43, 0.23), Color(0.1, 0.22, 0.15)],
 }
 
 var world: WorldData
@@ -79,7 +79,7 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 		if depth < 0.36 * smoothstep(0.35, 0.65, world.relief(px * 0.9 + 3.1, pz * 0.9 + 9.2)):
 			continue
 		var fir := WorldData.hash01(x, y, 1360 + i) < (0.05 if jungle else 0.08) + smoothstep(0.47, 0.57, world.relief(x * 0.06 + 0.71, y * 0.06 + 0.13)) * 0.86
-		var height := (0.46 if fir else 0.32) * lerpf(0.7, 1.5, WorldData.hash01(x, y, 1380 + i)) * (1.25 if open >= 6 else 1.0) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
+		var height := (0.5 if fir else 0.37) * lerpf(0.7, 1.5, WorldData.hash01(x, y, 1380 + i)) * (1.25 if open >= 6 else 1.0) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
 		var kind := "fir" if fir else "broadleaf"
 		var key := "%s:%d:%d" % [kind, x / BLOCK, y / BLOCK]
 		if not _pending.has(key):
@@ -122,17 +122,22 @@ func _stragglers() -> int:
 				toward += Vector2(offset.x, offset.y)
 		if toward == Vector2.ZERO:
 			continue
+		# One tile in three gets a small group, set close together.
+		if WorldData.hash01(x, y, 1490) > 0.34:
+			continue
 		toward = toward.normalized()
-		for i in 3:
-			if WorldData.hash01(x, y, 1500 + i) > 0.3:
+		var cx := x + 0.5 + toward.x * 0.28 + (WorldData.hash01(x, y, 1491) - 0.5) * 0.3
+		var cz := y + 0.5 + toward.y * 0.28 + (WorldData.hash01(x, y, 1492) - 0.5) * 0.3
+		for i in 5:
+			if WorldData.hash01(x, y, 1500 + i) > 0.7:
 				continue
-			var px := x + 0.5 + toward.x * 0.2 + (WorldData.hash01(x, y, 1520 + i) - 0.5) * 0.7
-			var pz := y + 0.5 + toward.y * 0.2 + (WorldData.hash01(x, y, 1540 + i) - 0.5) * 0.7
+			var px := cx + (WorldData.hash01(x, y, 1520 + i) - 0.5) * 0.36
+			var pz := cz + (WorldData.hash01(x, y, 1540 + i) - 0.5) * 0.36
 			var ground := world.height_at(px, pz)
 			if ground > 0.36 or world.rock_rise(px, pz) > 0.02:
 				continue
 			var fir := WorldData.hash01(x, y, 1560 + i) < 0.08 + smoothstep(0.47, 0.57, world.relief(x * 0.06 + 0.71, y * 0.06 + 0.13)) * 0.86
-			var height := (0.46 if fir else 0.32) * lerpf(0.6, 1.05, WorldData.hash01(x, y, 1580 + i))
+			var height := (0.5 if fir else 0.37) * lerpf(0.65, 1.1, WorldData.hash01(x, y, 1580 + i))
 			var key := "%s:%d:%d" % ["fir" if fir else "broadleaf", x / BLOCK, y / BLOCK]
 			if not _pending.has(key):
 				_pending[key] = []

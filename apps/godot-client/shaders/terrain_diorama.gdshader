@@ -125,7 +125,7 @@ void fragment() {
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
 	albedo = mix(albedo * vec3(0.96, 1.0, 0.94), albedo * vec3(1.0, 1.02, 1.0), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
-	albedo *= mix(vec3(1.0), vec3(0.5, 0.58, 0.54), smoothstep(0.1, 0.7, masks.a));
+	albedo *= mix(vec3(1.0), vec3(0.6, 0.67, 0.62), smoothstep(0.5, 0.98, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.017 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 1.3).rgb);
@@ -203,7 +203,7 @@ void fragment() {
 		skirt = max(skirt, max(texture(mask_tex, muv + dir * 1.5).r, texture(mask_tex, muv + dir * 2.6).r * 0.7));
 	}
 	float apron = smoothstep(0.42, 0.5, skirt + (earth_field - 0.5) * 0.9 + (wobble2 - 0.5) * 0.35 + (pebble - 0.5) * 0.12) * step(0.02, skirt) * (1.0 - masks.a) * (1.0 - masks.g) * (1.0 - rocky) * step(0.02, shape.z);
-	albedo = mix(albedo, mix(vec3(0.5, 0.38, 0.2), vec3(0.6, 0.47, 0.27), wash_fine), apron * 0.8);
+	albedo = mix(albedo, mix(vec3(0.44, 0.36, 0.23), vec3(0.52, 0.44, 0.3), wash_fine), apron * 0.8);
 	float fan = range_near * smoothstep(0.25, 0.33, h + (pebble - 0.5) * 0.06) * (1.0 - smoothstep(0.45, 0.85, h + (wobble - 0.5) * 0.3));
 	vec3 gravel = mix(vec3(0.4, 0.34, 0.25), vec3(0.68, 0.6, 0.47), smoothstep(0.3, 0.7, pebble)) * mix(0.85, 1.0, wash_fine);
 	// Fans under the gullies, grass tongues between them.

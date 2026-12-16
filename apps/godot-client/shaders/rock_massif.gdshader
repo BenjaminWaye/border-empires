@@ -70,7 +70,7 @@ void fragment() {
 	// Each broken piece and each stratum its own shade.
 	paint *= 1.0 + (0.28 * tone.r - 0.14) * trust;
 	paint *= 0.97 + 0.06 * shape.a;
-	paint *= 1.0 - 0.6 * clamp(cavity * 1.4, 0.0, 1.0) * mix(1.0, 0.5, sheer);
+	paint *= 1.0 - 0.7 * clamp(cavity * 1.4, 0.0, 1.0) * mix(1.0, 0.6, sheer);
 	paint = mix(paint, vec3(0.56, 0.52, 0.44), clamp(-cavity, 0.0, 1.0) * 0.5 * trust);
 	// The scan's coarsest shadows only, as drawn cracks, laid on from three
 	// sides so they keep their scale on a cliff.
@@ -79,14 +79,24 @@ void fragment() {
 	// Fine stone grain, so a close view stays crisp.
 	float grain = dot(texture(scan_tex, world_pos.zy * 1.1).rgb * tri.x + texture(scan_tex, world_pos.xz * 1.1).rgb * tri.y + texture(scan_tex, world_pos.xy * 1.1).rgb * tri.z, vec3(0.33));
 	paint *= clamp(0.72 + grain * 1.1, 0.75, 1.25);
+	// The same grain as relief: chips and pits that catch the light up close.
+	vec3 e = vec3(0.025, 0.0, 0.0);
+	vec3 q1 = world_pos + e.xyy;
+	vec3 q2 = world_pos + e.yxy;
+	vec3 q3 = world_pos + e.yyx;
+	float g1 = dot(texture(scan_tex, q1.zy * 1.1).rgb * tri.x + texture(scan_tex, q1.xz * 1.1).rgb * tri.y + texture(scan_tex, q1.xy * 1.1).rgb * tri.z, vec3(0.33));
+	float g2 = dot(texture(scan_tex, q2.zy * 1.1).rgb * tri.x + texture(scan_tex, q2.xz * 1.1).rgb * tri.y + texture(scan_tex, q2.xy * 1.1).rgb * tri.z, vec3(0.33));
+	float g3 = dot(texture(scan_tex, q3.zy * 1.1).rgb * tri.x + texture(scan_tex, q3.xz * 1.1).rgb * tri.y + texture(scan_tex, q3.xy * 1.1).rgb * tri.z, vec3(0.33));
+	n = normalize(n + vec3(grain - g1, grain - g2, grain - g3) * 2.2);
 	paint *= 1.0 - 0.22 * crack;
 	// The foot of the rock is dusted with the gravel it stands in.
-	paint = mix(paint, vec3(dot(paint, vec3(0.33))) * vec3(1.06, 1.0, 0.9) * 1.12, (1.0 - smoothstep(0.0, 0.45, rise)) * 0.55);
+	paint = mix(paint, vec3(dot(paint, vec3(0.33))) * vec3(1.03, 1.0, 0.94) * 0.95, (1.0 - smoothstep(0.0, 0.45, rise)) * 0.55);
 	// Rubble lies on ledges low down; grass takes the gentle tops.
 	float gentle = 1.0 - smoothstep(0.04, 0.3, steep);
 	float rubble = gentle * (1.0 - smoothstep(0.25, 1.0, rise)) * 0.9;
 	paint = mix(paint, vec3(0.36, 0.33, 0.27) * (0.9 + 0.2 * noise(p * 6.0)), rubble);
-	paint = mix(paint, vec3(0.2, 0.3, 0.1) * (0.85 + 0.3 * noise(p * 9.0)), gentle * smoothstep(0.45, 0.9, rise) * smoothstep(0.26, 0.5, fbm(p * 1.4 + 13.0)) * 0.92);
+	// Only on ledges and flat tops, never as streaks down a face.
+	paint = mix(paint, vec3(0.23, 0.33, 0.11) * (0.85 + 0.3 * noise(p * 9.0)), (1.0 - smoothstep(0.03, 0.13, steep)) * (1.0 - sheer) * smoothstep(0.4, 0.8, rise) * smoothstep(0.3, 0.45, fbm(p * 1.4 + 13.0)) * 0.95);
 	// Streaks run down sheer faces.
 	float streak = noise(vec2((p.x * 0.8 + p.y * 0.6) * 9.0, world_pos.y * 1.3));
 	paint *= 1.0 - 0.08 * sheer * smoothstep(0.45, 0.75, streak);
@@ -97,7 +107,7 @@ void fragment() {
 	ALBEDO = paint;
 	AO = mix(0.65, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
 	// Shade never falls to black: a little sky light always reaches the rock.
-	EMISSION = paint * vec3(0.07, 0.08, 0.1);
+	EMISSION = paint * vec3(0.1, 0.11, 0.13);
 	AO_LIGHT_AFFECT = 0.3;
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.1;

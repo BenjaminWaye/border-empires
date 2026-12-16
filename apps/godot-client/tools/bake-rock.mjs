@@ -143,6 +143,8 @@ for (let r = 0; r < depth; r += 1) {
     // Steeper toward the top, then broken into slabs.
     rise *= 1 + 0.22 * smoothstep(0.5, 1.5, rise);
     rise = Math.max(0, rise + smoothstep(0.22, 0.8, rise) * (0.33 + 0.2 * rise) * (1 - 0.3 * thin) * slabLift(x, z));
+    // Last word on needles: a thin ridge tops out low.
+    if (rise > 1.1) rise = 1.1 + (rise - 1.1) * (1 - 0.85 * Math.min(1, thin * 1.5));
     height[i] = rise;
     shape[i * 4 + 3] = sample.layerTone;
     tone[i * 4] = byte(sample.chipTone);
