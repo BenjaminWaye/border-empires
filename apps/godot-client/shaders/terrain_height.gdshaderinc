@@ -24,44 +24,72 @@ float base_height(vec2 xz) {
 	return textureLod(height_tex, (floor(p) + 0.5 + f) / world_size, 0.0).r;
 }
 
-// Hill tiles, after the live game's hills: broken ground of small flat-faced
-// peaks and creases in the turf's own colour, low at the rim of a group of
-// hill tiles and running on unbroken across tiles inside it.
-// Mirrored by WorldData.hill_rise.
-// hill_tex red bits: 1 hill, 2/4/8/16 hill to the north/south/west/east, 32
-// built on. Green bits: 1/2/4/8 the corner to the NW/NE/SW/SE has hill on all
-// four sides.
+// Hill tiles, exactly as the live game builds them (packages/client
+// client-map-3d-hill-shape.ts and client-map-3d-hills.ts): a low plateau with
+// three mounds inside the tile, a saddle mound on each edge shared with another
+// hill tile, fine roughness, all times 0.45, sampled on a 10 x 10 grid a tile
+// and joined by flat triangles. Mirrored by WorldData.hill_rise.
+// hill_tex bits: 1 hill, 2/4/8/16 hill to the north/south/west/east, 32 built on.
 uniform sampler2D hill_tex : filter_nearest, repeat_disable;
 
-uint hill_hash(ivec2 t, int salt) {
+const vec4 HILL_MOUNDS[9] = {
+	vec4(0.0, -0.18, 0.13, 0.28), vec4(0.16, 0.10, 0.12, 0.25), vec4(-0.15, 0.11, 0.12, 0.23),
+	vec4(0.05, -0.19, 0.12, 0.25), vec4(0.17, 0.08, 0.13, 0.29), vec4(-0.18, 0.07, 0.12, 0.23),
+	vec4(-0.06, -0.17, 0.13, 0.29), vec4(0.14, 0.12, 0.12, 0.23), vec4(-0.16, 0.09, 0.13, 0.26)
+};
+
+uint hill_tile_hash(ivec2 t, int salt) {
 	return (uint(t.x) * 73856093u) ^ (uint(t.y) * 19349663u) ^ (uint(salt) * 83492791u);
 }
 
-float hill_peak(ivec2 c, int seed) {
-	// Scrambled: the plain hash changes slowly from one cell to the next.
-	uint k = hill_hash(c, seed);
-	k ^= k >> 15u;
-	k *= 739982445u;
-	k ^= k >> 12u;
-	k *= 695872825u;
-	k ^= k >> 15u;
-	float v = float(k >> 8u) / 16777215.0;
-	return v * v;
+float hill_cell(ivec2 c, int seed) {
+	return float((uint(c.x) * 374761393u) ^ (uint(c.y) * 668265263u) ^ (uint(seed) * 2246822519u)) / 4294967295.0;
 }
 
-// Flat triangles between random peak heights: a square lattice cut along one diagonal.
-float hill_facets(vec2 p, int seed) {
+float hill_grain(vec2 p, int seed) {
 	vec2 g = floor(p);
 	vec2 f = p - g;
+	f = f * f * (3.0 - 2.0 * f);
 	ivec2 c = ivec2(g);
-	float a = hill_peak(c, seed);
-	float e = hill_peak(c + ivec2(1, 1), seed);
-	if (f.x > f.y) {
-		float b = hill_peak(c + ivec2(1, 0), seed);
-		return a + (b - a) * f.x + (e - b) * f.y;
+	return mix(mix(hill_cell(c, seed), hill_cell(c + ivec2(1, 0), seed), f.x), mix(hill_cell(c + ivec2(0, 1), seed), hill_cell(c + ivec2(1, 1), seed), f.x), f.y);
+}
+
+float hill_mound(vec2 uv, vec2 at, float radius, float weight) {
+	float core = radius * 0.35;
+	float t = clamp(1.0 - (length(uv - at) - core) / (radius - core), 0.0, 1.0);
+	return t * t * (3.0 - 2.0 * t) * weight;
+}
+
+float hill_shape(ivec2 t, int flags, vec2 uv) {
+	float mounds = 0.0;
+	int variant = int(hill_tile_hash(t, 97) % 3u);
+	for (int i = 0; i < 3; i++) {
+		vec4 m = HILL_MOUNDS[variant * 3 + i];
+		int salt = 53 + i * 5;
+		vec2 jitter = (vec2(float(hill_tile_hash(t, salt) % 21u), float(hill_tile_hash(t, salt + 1) % 21u)) / 21.0 - 0.5) * 0.08;
+		float weight = m.w * (0.85 + float(hill_tile_hash(t, salt + 2) % 21u) / 21.0 * 0.3);
+		mounds = max(mounds, hill_mound(uv, m.xy + jitter, m.z, weight));
 	}
-	float d = hill_peak(c + ivec2(0, 1), seed);
-	return a + (d - a) * f.y + (e - d) * f.x;
+	if ((flags & 2) != 0) { mounds = max(mounds, hill_mound(uv, vec2(0.0, -0.49), 0.2, 0.34)); }
+	if ((flags & 4) != 0) { mounds = max(mounds, hill_mound(uv, vec2(0.0, 0.49), 0.2, 0.34)); }
+	if ((flags & 8) != 0) { mounds = max(mounds, hill_mound(uv, vec2(-0.49, 0.0), 0.2, 0.34)); }
+	if ((flags & 16) != 0) { mounds = max(mounds, hill_mound(uv, vec2(0.49, 0.0), 0.2, 0.34)); }
+	float r = length(uv);
+	vec2 cell = (vec2(t) + uv) / 0.22;
+	float plateau = 0.0;
+	if (r < 0.44) {
+		plateau = 0.2 + (hill_grain(cell, 61) - 0.5) * 0.12;
+		if (r > 0.32) {
+			float k = clamp(1.0 - (r - 0.32) / 0.12, 0.0, 1.0);
+			plateau *= k * k * (3.0 - 2.0 * k);
+		}
+	}
+	float rough = 0.0;
+	if (r < 0.4) {
+		float k = 1.0 - r / 0.4;
+		rough = (hill_grain(cell, 79) - 0.5) * 0.08 * k * k * (3.0 - 2.0 * k);
+	}
+	return max(0.0, plateau + mounds + rough) * 0.45 * ((flags & 32) != 0 ? 0.3 : 1.0);
 }
 
 float hill_rise(vec2 xz) {
@@ -69,23 +97,22 @@ float hill_rise(vec2 xz) {
 	if (t.x < 0 || t.y < 0 || t.x >= int(world_size.x) || t.y >= int(world_size.y)) {
 		return 0.0;
 	}
-	vec2 packed = texelFetch(hill_tex, t, 0).rg * 255.0 + 0.5;
-	int flags = int(packed.x);
+	int flags = int(texelFetch(hill_tex, t, 0).r * 255.0 + 0.5);
 	if ((flags & 1) == 0) {
 		return 0.0;
 	}
-	int corners = int(packed.y);
-	vec2 uv = xz - vec2(t) - 0.5;
-	vec2 w = smoothstep(vec2(0.0), vec2(1.0), uv + 0.5);
-	float inside = mix(mix(float(corners & 1), float((corners >> 1) & 1), w.x), mix(float((corners >> 2) & 1), float((corners >> 3) & 1), w.x), w.y);
-	inside = max(inside, 1.0 - smoothstep(0.25, 0.49, length(uv)));
-	if ((flags & 2) != 0) { inside = max(inside, 1.0 - smoothstep(0.25, 0.5, length(uv - vec2(0.0, -0.5)))); }
-	if ((flags & 4) != 0) { inside = max(inside, 1.0 - smoothstep(0.25, 0.5, length(uv - vec2(0.0, 0.5)))); }
-	if ((flags & 8) != 0) { inside = max(inside, 1.0 - smoothstep(0.25, 0.5, length(uv - vec2(-0.5, 0.0)))); }
-	if ((flags & 16) != 0) { inside = max(inside, 1.0 - smoothstep(0.25, 0.5, length(uv - vec2(0.5, 0.0)))); }
-	vec2 p = vec2(xz.x * 0.8 + xz.y * 0.6, xz.y * 0.8 - xz.x * 0.6);
-	float broken = hill_facets(p * 2.3, 61) + 0.25 * hill_facets(p * 5.3 + 3.7, 79);
-	return inside * (0.02 + 0.22 * broken) * ((flags & 32) != 0 ? 0.3 : 1.0);
+	vec2 g = (xz - vec2(t)) * 10.0;
+	vec2 c = min(floor(g), vec2(9.0));
+	vec2 f = g - c;
+	vec2 at = c / 10.0 - 0.5;
+	float right = hill_shape(t, flags, at + vec2(0.1, 0.0));
+	float below = hill_shape(t, flags, at + vec2(0.0, 0.1));
+	if (f.x + f.y < 1.0) {
+		float here = hill_shape(t, flags, at);
+		return here + (right - here) * f.x + (below - here) * f.y;
+	}
+	float far = hill_shape(t, flags, at + vec2(0.1, 0.1));
+	return far + (below - far) * (1.0 - f.x) + (right - far) * (1.0 - f.y);
 }
 
 // 1 on a hill tile: its mounds are turf like the ground round them, not rock.

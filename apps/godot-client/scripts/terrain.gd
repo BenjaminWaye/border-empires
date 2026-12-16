@@ -63,7 +63,7 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 		material.set_shader_parameter("arm_layers", layer_array("arm"))
 	material.set_shader_parameter("height_tex", height_texture)
 	if not world.hill_flags.is_empty():
-		material.set_shader_parameter("hill_tex", ImageTexture.create_from_image(Image.create_from_data(world.width, world.height, false, Image.FORMAT_RG8, world.hill_flags)))
+		material.set_shader_parameter("hill_tex", ImageTexture.create_from_image(Image.create_from_data(world.width, world.height, false, Image.FORMAT_R8, world.hill_flags)))
 	material.set_shader_parameter("color_tex", color_texture)
 	material.set_shader_parameter("owner_tex", owner_texture)
 	material.set_shader_parameter("mask_tex", ImageTexture.create_from_image(_build_mask_image()))
