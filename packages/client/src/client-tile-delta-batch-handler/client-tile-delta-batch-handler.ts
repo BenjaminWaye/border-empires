@@ -118,7 +118,9 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
       registerActiveBattleFromTileDelta(state, keyFor, update, nowMs,
         previous?.ownerId && previous.defenderGarrison ? { ownerId: previous.ownerId, facing: previous.defenderGarrison } : undefined);
       const battle = wasNewBattle ? state.activeBattles.get(updateKey) : undefined;
-      if (battle) triggerSiegeBombardmentForNewBattle(state, fortDeps, battle, nowMs);
+      // A siege structure that already fired when this attack launched
+      // (client-siege-live-attacks.ts) doesn't fire a second time here.
+      if (battle && !state.siegeFiredAttacks.has(updateKey)) triggerSiegeBombardmentForNewBattle(state, fortDeps, battle, nowMs);
     }
   }
   let resolvedQueuedFrontierCapture = false;
