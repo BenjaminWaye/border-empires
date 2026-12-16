@@ -21,25 +21,9 @@ uniform sampler2D rock_normal_tex : filter_linear_mipmap_anisotropic, repeat_ena
 varying vec3 world_pos;
 varying vec3 shape; // ridge, mountain mask, base height
 
-void vertex() {
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec4 s = surface(world_pos.xz);
-	VERTEX.y = s.x;
-	world_pos.y = s.x;
-	shape = s.yzw;
-	float e = 0.2;
-	float hx = surface_height(world_pos.xz + vec2(e, 0.0));
-	float hz = surface_height(world_pos.xz + vec2(0.0, e));
-	NORMAL = normalize(vec3(s.x - hx, e, s.x - hz));
-}
-
-float luma(vec3 c) {
-	return dot(c, vec3(0.299, 0.587, 0.114));
-}
-
-// The flat normal of the lattice triangle under xz (cell size g, tilted so
-// the facets never line up with the tile grid).
-vec3 facet_normal(vec2 xz, float g) {
+// The lattice triangle under xz (cell size g, tilted so facets never line up
+// with the tile grid): xyz its flat normal, w the height of its plane at xz.
+vec4 facet_plane(vec2 xz, float g) {
 	mat2 turn = mat2(vec2(0.891, 0.454), vec2(-0.454, 0.891));
 	mat2 back = transpose(turn);
 	vec2 r = (turn * xz) / g;
@@ -64,7 +48,33 @@ vec3 facet_normal(vec2 xz, float g) {
 	vec3 vb = vec3(pb.x, surface_height(pb), pb.y);
 	vec3 vd = vec3(pd.x, surface_height(pd), pd.y);
 	vec3 result = normalize(cross(vb - va, vd - va));
-	return result.y < 0.0 ? -result : result;
+	result = result.y < 0.0 ? -result : result;
+	float plane = va.y - (result.x * (xz.x - va.x) + result.z * (xz.y - va.z)) / max(result.y, 0.05);
+	return vec4(result, plane);
+}
+
+vec3 facet_normal(vec2 xz, float g) {
+	return facet_plane(xz, g).xyz;
+}
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec4 s = surface(world_pos.xz);
+	// Cut stone: where a range stands, the ground itself is flat planes.
+	if (s.z > 0.02 && s.x > 0.4) {
+		s.x = mix(s.x, facet_plane(world_pos.xz, 0.21).w, 0.8 * smoothstep(0.4, 0.6, s.x));
+	}
+	VERTEX.y = s.x;
+	world_pos.y = s.x;
+	shape = s.yzw;
+	float e = 0.2;
+	float hx = surface_height(world_pos.xz + vec2(e, 0.0));
+	float hz = surface_height(world_pos.xz + vec2(0.0, e));
+	NORMAL = normalize(vec3(s.x - hx, e, s.x - hz));
+}
+
+float luma(vec3 c) {
+	return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
 void fragment() {
@@ -93,7 +103,7 @@ void fragment() {
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
 	albedo = mix(albedo * vec3(0.96, 1.0, 0.94), albedo * vec3(1.0, 1.02, 1.0), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
-	albedo *= mix(1.0, 0.5, smoothstep(0.05, 0.45, masks.a));
+	albedo *= mix(1.0, 0.4, smoothstep(0.05, 0.45, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.017 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 1.3).rgb);
@@ -121,7 +131,7 @@ void fragment() {
 	if (range_near > 0.01) {
 		vec3 flat_n = facet_normal(xz, 0.21);
 		vec3 chip_n = facet_normal(xz + vec2(3.7, 1.9), 0.12);
-		n = normalize(mix(n, normalize(flat_n + chip_n * 0.3), 0.55 * smoothstep(0.3, 0.45, h)));
+		n = normalize(mix(n, normalize(flat_n + chip_n * 0.25), 0.85 * smoothstep(0.3, 0.45, h)));
 	}
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
 	// the clefts, with strata, grass on the ledges and scree at the foot.
@@ -142,10 +152,10 @@ void fragment() {
 	float beds = smoothstep(0.56, 0.7, texture(detail_tex, xz * 2.7 + vec2(0.0, h * 0.12)).r) * (1.0 - tri.y);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
 	float lit = clamp(0.6 + n.y * 0.16 + (grain - 0.35) * 0.9 + (strata - 0.5) * 0.2 - beds * 0.3, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.085, 0.075, 0.07), vec3(0.42, 0.36, 0.3), lit);
+	vec3 rock = mix(vec3(0.085, 0.075, 0.07), vec3(0.44, 0.37, 0.31), lit);
 	// Three values: warm tan in the sun, grey-brown, deep umber on the far side.
 	float sunward = dot(n, normalize(vec3(-0.637, 0.515, 0.573)));
-	rock *= mix(vec3(0.74, 0.8, 0.94), vec3(1.04, 1.0, 0.96), smoothstep(-0.1, 0.5, sunward));
+	rock *= mix(vec3(0.56, 0.65, 0.84), vec3(1.06, 1.0, 0.94), smoothstep(0.02, 0.3, sunward));
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;
@@ -158,7 +168,7 @@ void fragment() {
 		float around = (surface_height(xz + vec2(d, 0.0)) + surface_height(xz - vec2(d, 0.0)) + surface_height(xz + vec2(0.0, d)) + surface_height(xz - vec2(0.0, d))) * 0.25;
 		float cleft = clamp((around - h) * 8.0, 0.0, 1.0);
 		float crest_edge = clamp((h - around) * 6.0, 0.0, 1.0);
-		rock = mix(rock, vec3(0.1, 0.09, 0.09), cleft * 0.45);
+		rock = mix(rock, vec3(0.09, 0.11, 0.14), cleft * 0.6);
 		rock = mix(rock, vec3(0.5, 0.45, 0.39), crest_edge * 0.3);
 	}
 	albedo = mix(albedo, rock, rocky);
@@ -177,7 +187,7 @@ void fragment() {
 	// Fans under the gullies, grass tongues between them.
 	fan *= smoothstep(0.34, 0.5, texture(detail_tex, xz * 0.31 + vec2(0.2, 0.7)).r + (h - 0.3) * 0.6);
 	albedo = mix(albedo, gravel, fan * 0.9);
-	float ledge = range_near * smoothstep(0.9, 0.96, soft_n.y) * smoothstep(0.8, 0.95, n.y) * smoothstep(0.4, 0.5, wash + wobble * 0.3) * smoothstep(0.5, 0.9, h);
+	float ledge = range_near * smoothstep(0.8, 0.9, soft_n.y) * smoothstep(0.7, 0.9, n.y) * smoothstep(0.4, 0.5, wash + wobble * 0.3) * smoothstep(0.5, 0.9, h);
 	albedo = mix(albedo, vec3(0.2, 0.3, 0.09), ledge * 0.7);
 
 	// Snow biome only: no snow caps on temperate mountains.

@@ -65,8 +65,8 @@ vec4 surface(vec2 xz) {
 		vec2 q = xz + (vec2(smooth_relief(xz * 0.05 + vec2(0.13, 0.57)), smooth_relief(xz * 0.05 + vec2(0.61, 0.29))) - 0.5) * 2.4;
 		float rib = 1.0 - abs(smooth_relief(q * 0.21 + vec2(0.67, 0.35)) * 2.0 - 1.0);
 		float shard = 1.0 - facet_relief(xz * 0.27 + vec2(0.15, 0.48));
-		float summit = 0.5 + 1.0 * smooth_relief(xz * 0.1 + vec2(0.3, 0.6));
-		float depth = (inside + 0.5 * smoothstep(0.02, 0.4, inside)) * (0.5 + 0.5 * rib) * summit;
+		float summit = 0.68 + 0.64 * smooth_relief(xz * 0.07 + vec2(0.3, 0.6));
+		float depth = (inside + 0.5 * smoothstep(0.0, 0.7, inside)) * (0.5 + 0.5 * rib) * summit;
 		depth = depth / (1.0 + 0.5 * depth);
 		float mass = 3.3 * depth * depth / (depth + 0.1) + min(inside * 2.5, 1.0) * (shard - 0.5) * 0.14;
 		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + cliffs(max(mass, 0.0));

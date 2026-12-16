@@ -318,8 +318,8 @@ func height_at(wx: float, wz: float) -> float:
 		var qz := wz + (smooth_relief(wx * 0.05 + 0.61, wz * 0.05 + 0.29) - 0.5) * 2.4
 		var rib := 1.0 - absf(smooth_relief(qx * 0.21 + 0.67, qz * 0.21 + 0.35) * 2.0 - 1.0)
 		var shard := 1.0 - facet_relief(wx * 0.27 + 0.15, wz * 0.27 + 0.48)
-		var summit := 0.5 + 1.0 * smooth_relief(wx * 0.1 + 0.3, wz * 0.1 + 0.6)
-		var depth := (inside + 0.5 * smoothstep(0.02, 0.4, inside)) * (0.5 + 0.5 * rib) * summit
+		var summit := 0.68 + 0.64 * smooth_relief(wx * 0.07 + 0.3, wz * 0.07 + 0.6)
+		var depth := (inside + 0.5 * smoothstep(0.0, 0.7, inside)) * (0.5 + 0.5 * rib) * summit
 		depth = depth / (1.0 + 0.5 * depth)
 		var mass := 3.3 * depth * depth / (depth + 0.1) + minf(inside * 2.5, 1.0) * (shard - 0.5) * 0.14
 		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + _cliffs(maxf(mass, 0.0))

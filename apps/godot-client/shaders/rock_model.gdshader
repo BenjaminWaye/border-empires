@@ -7,7 +7,7 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 void fragment() {
 	vec3 scan = texture(albedo_tex, UV).rgb;
 	float lit = smoothstep(0.0, 0.3, dot(scan, vec3(0.299, 0.587, 0.114)));
-	ALBEDO = mix(vec3(0.13, 0.11, 0.09), vec3(0.6, 0.5, 0.38), lit);
+	ALBEDO = mix(vec3(0.24, 0.21, 0.18), vec3(0.6, 0.52, 0.42), lit);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = 0.35;
 	ROUGHNESS = 1.0;

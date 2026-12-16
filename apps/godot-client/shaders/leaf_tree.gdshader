@@ -58,13 +58,13 @@ void fragment() {
 		vec3 crown = normalize(crown_normal);
 		// Depth inside a clump, a darker skirt, a dark heart, and each card and
 		// tree a little its own green.
-		vec3 color = lit_color * mix(0.6, 1.12, leaf.g) * mix(0.3, 1.0, smoothstep(0.34, 0.78, look.x)) * (0.88 + 0.24 * look.y);
+		vec3 color = lit_color * mix(0.6, 1.12, leaf.g) * mix(0.22, 1.0, smoothstep(0.34, 0.85, look.x)) * (0.88 + 0.24 * look.y);
 		color = mix(color, shade_color * 0.75, min(look.z, 1.0));
 		color *= mix(vec3(0.8, 0.92, 0.96), vec3(1.16, 1.08, 0.9), look.w);
 		// One rounded crown: a warm sunlit side falling to a cool deep shade.
 		float facing = dot(crown, normalize(sun_direction)) * 0.5 + 0.5;
 		color = mix(mix(color * 0.66, shade_color, 0.1), color, smoothstep(0.22, 0.6, facing));
-		color *= mix(vec3(1.0), vec3(1.25, 1.18, 0.9), smoothstep(0.72, 1.0, facing) * 0.6);
+		color *= mix(vec3(1.0), vec3(1.3, 1.22, 0.9), smoothstep(0.66, 1.0, facing) * 0.8);
 		// The top of every crown catches the sun.
 		color *= mix(vec3(1.0), vec3(1.4, 1.35, 1.0), smoothstep(0.3, 0.95, crown.y) * smoothstep(0.55, 0.9, look.x));
 		ALBEDO = color;

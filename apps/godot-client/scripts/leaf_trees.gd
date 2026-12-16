@@ -9,8 +9,8 @@ extends Node3D
 const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
-	"broadleaf": [Color(0.34, 0.5, 0.28), Color(0.04, 0.12, 0.08)],
-	"fir": [Color(0.18, 0.38, 0.27), Color(0.04, 0.12, 0.09)],
+	"broadleaf": [Color(0.29, 0.43, 0.24), Color(0.04, 0.12, 0.08)],
+	"fir": [Color(0.23, 0.39, 0.23), Color(0.05, 0.13, 0.09)],
 }
 
 var world: WorldData
@@ -64,17 +64,17 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 	# Clumps and glades: density drifts over a few tiles, taller in the thick of it.
 	var thick := world.relief(x * 0.031 + 0.27, y * 0.031 + 0.64)
 	var gaps := 0.04 + minf(open, 5.0) * 0.035 + smoothstep(0.45, 0.2, thick) * 0.35 + float(_clearing.get(world.index_of(x, y), 0.0))
-	for i in 16:
+	for i in 9:
 		if WorldData.hash01(x, y, 1300 + i) < gaps:
 			continue
-		var px := x + (i % 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1320 + i) - 0.5) * 0.24
-		var pz := y + (i / 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1340 + i) - 0.5) * 0.24
+		var px := x + (i % 3 + 0.5) / 3.0 + (WorldData.hash01(x, y, 1320 + i) - 0.5) * 0.3
+		var pz := y + (i / 3 + 0.5) / 3.0 + (WorldData.hash01(x, y, 1340 + i) - 0.5) * 0.3
 		var ground := world.height_at(px, pz)
 		# No trees up on a mountain flank.
 		if ground > 0.36:
 			continue
-		var fir := WorldData.hash01(x, y, 1360 + i) < (0.12 if jungle else 0.2) + smoothstep(0.42, 0.62, world.relief(x * 0.06 + 0.71, y * 0.06 + 0.13)) * 0.7
-		var height := (0.46 if fir else 0.3) * lerpf(0.7, 1.5, WorldData.hash01(x, y, 1380 + i)) * (1.25 if open >= 6 else 1.0) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
+		var fir := WorldData.hash01(x, y, 1360 + i) < (0.05 if jungle else 0.08) + smoothstep(0.47, 0.57, world.relief(x * 0.06 + 0.71, y * 0.06 + 0.13)) * 0.86
+		var height := (0.6 if fir else 0.42) * lerpf(0.7, 1.5, WorldData.hash01(x, y, 1380 + i)) * (1.25 if open >= 6 else 1.0) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
 		var kind := "fir" if fir else "broadleaf"
 		var key := "%s:%d:%d" % [kind, x / BLOCK, y / BLOCK]
 		if not _pending.has(key):
