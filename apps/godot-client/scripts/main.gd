@@ -22,14 +22,78 @@ var _hud_clock := 0.0
 var _ui_scale := 0.0
 var _args := {}
 var fog: FogOfWar
+## --live[=ws url] --token=<token>: play on a real game server.
+var live: LiveSession
+var _built := false
+var _notice: Label
 
 
 func _ready() -> void:
 	_parse_args()
-	var started := Time.get_ticks_msec()
+	if _args.has("live"):
+		_start_live()
+		return
 	world = WorldData.load_from("res://data/world.json", "res://data/world.bin.gz")
 	territory = Territory.new()
 	territory.setup(world, int(_args.get("empires", "14")))
+	_build_scene()
+
+
+## Logs in, then builds the scene for the world the server is running.
+func _start_live() -> void:
+	_notice = Label.new()
+	_notice.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_notice.text = "Connecting..."
+	add_child(_notice)
+	live = LiveSession.new()
+	add_child(live)
+	live.lost.connect(_on_live_lost)
+	var url := String(_args["live"])
+	live.start(url if url.contains("://") else "ws://127.0.0.1:3101/ws", String(_args.get("token", "player-1")))
+	await live.joined
+	var season := live.season()
+	var base := "res://data/world-%d-%s" % [int(season.get("worldSeed", 0)), String(season.get("mapStyle", "continents"))]
+	if not FileAccess.file_exists(base + ".json"):
+		# The game makes its map from the seed; until that is ported, each
+		# world has to be exported first with tools/export-world.mts.
+		_notice.text = "No map for this world yet (seed %d, %s)." % [int(season.get("worldSeed", 0)), String(season.get("mapStyle", ""))]
+		return
+	world = WorldData.load_from(base + ".json", base + ".bin.gz")
+	territory = Territory.new()
+	territory.setup_live(world, live.init.get("playerStyles", []), live.self_id)
+	live.bind(world, territory)
+	if live.home < 0:
+		_notice.text = "This player has no town in this world."
+		return
+	_notice.queue_free()
+	_notice = null
+	_build_scene()
+	hud.live = true
+	live.player_changed.connect(_refresh_live_figures)
+	live.rejected.connect(func(text: String) -> void:
+		print("server refused: ", text)
+		hud.set_stats(text))
+	_refresh_live_figures()
+
+
+func _on_live_lost(reason: String) -> void:
+	if _notice == null:
+		_notice = Label.new()
+		_notice.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		add_child(_notice)
+	_notice.text = "Disconnected: %s" % reason
+
+
+func _refresh_live_figures() -> void:
+	var player := live.player
+	var food: Variant = player.get("strategicResources", {}).get("FOOD", 0)
+	hud.set_resources(float(player.get("gold", 0)), float(player.get("incomePerMinute", 0)) * 1440.0, float(food), float(player.get("manpower", 0)), float(player.get("manpowerCap", 0)))
+
+
+func _build_scene() -> void:
+	var started := Time.get_ticks_msec()
 	if _args.has("diorama"):
 		world.diorama_relief = true
 		world.prepare_diorama_ground()
@@ -37,7 +101,8 @@ func _ready() -> void:
 			var meta := world.rock_meta
 			RenderingServer.global_shader_parameter_set("rock_region", Vector4(meta["minX"], meta["minZ"], meta["minX"] + meta["sizeX"], meta["minZ"] + meta["sizeZ"]))
 		# The key art's coral for the empire in view.
-		territory.colors[view_empire()] = Color("e2624a")
+		if live == null:
+			territory.colors[view_empire()] = Color("e2624a")
 	_build_environment()
 	terrain = Terrain.new()
 	terrain.realistic = _args.has("realistic")
@@ -79,7 +144,7 @@ func _ready() -> void:
 		if props.leaf_trees:
 			var trees := LeafTrees.new()
 			add_child(trees)
-			var capitals: Array = Array(territory.capitals)
+			var capitals: Array = Array(territory.capitals).filter(func(index: int) -> bool: return index >= 0)
 			trees.setup(world, fog, sun, capitals, world.town_set.keys() + world.dock_set.keys())
 	grass = Grass.new()
 	add_child(grass)
@@ -101,6 +166,7 @@ func _ready() -> void:
 	hud.minimap_picked.connect(func(at: Vector2) -> void: rig.fly_to(Vector3(at.x, 0, at.y), rig.distance))
 	get_window().size_changed.connect(_apply_ui_scale)
 	print("world ready in %d ms (%dx%d, seed %d)" % [Time.get_ticks_msec() - started, world.width, world.height, world.seed])
+	_built = true
 	if _args.has("showcase"):
 		var showcase := Showcase.new()
 		add_child(showcase)
@@ -109,6 +175,8 @@ func _ready() -> void:
 
 ## The empire the camera and the storm follow; --view-empire=<n> for test shots.
 func view_empire() -> int:
+	if live != null:
+		return live.self_empire()
 	return clampi(int(_args.get("view-empire", "1")), 1, territory.empire_count())
 
 
@@ -234,6 +302,8 @@ func _build_environment() -> void:
 func _build_empire_labels() -> void:
 	for empire in range(1, territory.empire_count() + 1):
 		var capital := territory.capitals[empire]
+		if capital < 0:
+			continue
 		var label := Label3D.new()
 		label.text = territory.empire_name(empire)
 		label.font = load("res://fonts/cinzel-latin-700-normal.woff2")
@@ -294,7 +364,7 @@ var _snap_frames := 0
 
 func _snap() -> void:
 	_snap_frames += 1
-	if _snap_frames == 240:
+	if _snap_frames == int(_args.get("snap-frames", "240")):
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_args["snap"])
 		print("snap saved: %d fps, %dk tris" % [Engine.get_frames_per_second(), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000)])
@@ -332,12 +402,18 @@ var _profiling := false
 
 
 func _process(delta: float) -> void:
+	if not _built:
+		return
+	if live != null:
+		live.watch(rig.focus)
+		if _args.has("autoplay"):
+			_live_autoplay(delta)
 	if _args.has("profile") and not _profiling:
 		_profiling = true
 		_profile()
 	if _args.has("snap"):
 		_snap()
-	if not _sim_paused:
+	if not _sim_paused and live == null:
 		_sim_clock += delta
 		if _sim_clock >= SIM_INTERVAL:
 			_sim_clock = 0.0
@@ -373,13 +449,14 @@ func _refresh_hud() -> void:
 	if _args.has("showcase") and _args.has("diorama"):
 		hud.set_stats("")
 		return
-	hud.set_stats("%d fps · %.1f ms · %d draws · %dk tris\n%s · %s\ndemo data: territory, figures" % [
+	hud.set_stats("%d fps · %.1f ms · %d draws · %dk tris\n%s · %s\n%s" % [
 		Engine.get_frames_per_second(),
 		1000.0 / maxf(Engine.get_frames_per_second(), 1.0),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0),
 		RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_video_adapter_name(),
+		"live server" if live != null else "demo data: territory, figures",
 	])
 
 
@@ -397,8 +474,48 @@ func _show_selected() -> void:
 
 
 func _expand_selected() -> void:
+	if live != null:
+		_expand_live()
+		return
 	if selected >= 0 and territory.claim(selected, view_empire()):
 		_show_selected()
+
+
+var _autoplay_clock := 0.0
+
+
+## --live --autoplay: claims a free tile beside ours every two seconds, to
+## exercise the round trip without a hand on the mouse.
+func _live_autoplay(delta: float) -> void:
+	_autoplay_clock += delta
+	if _autoplay_clock < 2.0:
+		return
+	_autoplay_clock = 0.0
+	var home := Vector2i(live.home % world.width, live.home / world.width)
+	for radius in range(1, 12):
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				var at := home + Vector2i(dx, dy)
+				if maxi(absi(dx), absi(dy)) != radius or not world.in_bounds(at.x, at.y):
+					continue
+				var index := world.index_of(at.x, at.y)
+				if territory.owners[index] == 0 and territory.can_claim(index, view_empire()):
+					selected = index
+					_expand_live()
+					print("autoplay: expand to ", at, " · tiles held ", territory.tile_counts[view_empire()])
+					return
+
+
+## Live: asks the server to claim the selected tile from one of ours beside it.
+func _expand_live() -> void:
+	if selected < 0 or not territory.can_claim(selected, view_empire()):
+		return
+	var at := Vector2i(selected % world.width, selected / world.width)
+	for offset in Territory.NEIGHBORS:
+		var from := at + offset
+		if world.in_bounds(from.x, from.y) and territory.owners[world.index_of(from.x, from.y)] == view_empire():
+			live.expand(from, at)
+			return
 
 
 func _go_home() -> void:

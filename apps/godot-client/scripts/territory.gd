@@ -33,6 +33,10 @@ var texture: ImageTexture
 var _frontiers: Array = []
 var _rng := RandomNumberGenerator.new()
 var _dirty := false
+## Live play: server player id → empire number, and the empires' real names.
+var live := false
+var ids := {}
+var names: Array[String] = [""]
 
 
 func setup(world_data: WorldData, empire_count: int) -> void:
@@ -59,11 +63,38 @@ func setup(world_data: WorldData, empire_count: int) -> void:
 	flush()
 
 
+## Live play: one empire per player the server names, in the server's colours;
+## nobody owns anything until the server says so. `styles` is the login
+## message's playerStyles; `first_id` (us) becomes empire 1.
+func setup_live(world_data: WorldData, styles: Array, first_id: String) -> void:
+	world = world_data
+	live = true
+	owners.resize(world.width * world.height)
+	image = Image.create_empty(world.width, world.height, false, Image.FORMAT_RGBA8)
+	texture = ImageTexture.create_from_image(image)
+	var ordered: Array = styles.filter(func(style: Dictionary) -> bool: return String(style.get("id", "")) == first_id)
+	ordered.append_array(styles.filter(func(style: Dictionary) -> bool: return String(style.get("id", "")) != first_id))
+	# The ownership texture keeps the empire number in seven bits.
+	ordered = ordered.slice(0, GARRISON_FLAG - 1)
+	for style: Dictionary in ordered:
+		ids[String(style.get("id", ""))] = colors.size()
+		colors.append(Color.from_string(String(style.get("tileColor", "#888888")), Color.GRAY))
+		names.append(String(style.get("name", style.get("id", ""))))
+	tile_counts.resize(colors.size())
+	_frontiers.resize(colors.size())
+	capitals.resize(colors.size())
+	for empire in range(1, colors.size()):
+		_frontiers[empire] = PackedInt32Array()
+		capitals[empire] = -1
+
+
 func empire_count() -> int:
 	return colors.size() - 1
 
 
 func empire_name(empire: int) -> String:
+	if live:
+		return names[empire] if empire > 0 and empire < names.size() else "Unclaimed"
 	return "Unclaimed" if empire == 0 else EMPIRE_NAMES[(empire - 1) % EMPIRE_NAMES.size()]
 
 
@@ -93,6 +124,8 @@ func _pick_spread_sites(count: int) -> PackedInt32Array:
 ## Demo rule: tiles within GARRISON_RADIUS of the capital count as garrisoned.
 ## The real game decides this from its own state.
 func is_garrisoned(index: int, empire: int) -> bool:
+	if live:
+		return false
 	var capital := capitals[empire]
 	var dx := absi(index % world.width - capital % world.width)
 	var dy := absi(index / world.width - capital / world.width)

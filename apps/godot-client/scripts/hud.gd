@@ -267,9 +267,20 @@ func _layout() -> void:
 	_tile_panel.position.y = size.y - bottom - sheet.y
 
 
+## Live play: the player's real figures from the server.
+var live := false
+
+
+func set_resources(coin: float, coin_per_day: float, food: float, manpower: float, manpower_cap: float) -> void:
+	_coin.text = "Coin %s  +%d/day" % [_thousands(int(coin)), int(round(coin_per_day))]
+	_food.text = "Food %d" % int(food)
+	_orb.set_pool(int(manpower), int(manpower_cap))
+
+
 func set_empire(name: String, color: Color, tiles: int, towns: int, _rank: int, _total: int) -> void:
-	_coin.text = "Coin %s  +%d/day" % [_thousands(tiles * 3 + towns * 40), tiles / 4 + towns * 6]
-	_food.text = "Food %d free" % towns
+	if not live:
+		_coin.text = "Coin %s  +%d/day" % [_thousands(tiles * 3 + towns * 40), tiles / 4 + towns * 6]
+		_food.text = "Food %d free" % towns
 	var words := name.split(" ")
 	_crest.text = (words[0].left(1) + (words[1].left(1) if words.size() > 1 else "")).to_upper()
 	_crest.add_theme_color_override("font_color", Color.WHITE)

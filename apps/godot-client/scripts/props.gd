@@ -38,7 +38,8 @@ func setup(world_data: WorldData, territory_state: Territory) -> void:
 	_build_towns()
 	_build_docks()
 	_build_wonders()
-	_build_capitals()
+	if not territory.live:
+		_build_capitals()
 	_flush(self, 0.0)
 	_build_rivers()
 

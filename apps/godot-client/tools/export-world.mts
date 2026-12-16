@@ -3,7 +3,7 @@
 //
 // Run from the repo root (after `pnpm --filter @border-empires/shared --filter
 // @border-empires/game-domain build`):
-//   apps/realtime-gateway/node_modules/.bin/tsx apps/godot-client/tools/export-world.mts [seed] [continents|islands]
+//   apps/realtime-gateway/node_modules/.bin/tsx apps/godot-client/tools/export-world.mts [seed] [continents|islands] [file name]
 import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { dirname, join } from "node:path";
@@ -17,6 +17,9 @@ type WorkerScope = {
 
 const seed = Number(process.argv[2] ?? 20261212);
 const mapStyle = process.argv[3] === "islands" ? "islands" : "continents";
+// A fourth argument names the files, e.g. world-22-continents for the live
+// client, which picks its world by the server's seed and map style.
+const baseName = process.argv[4] ?? "world";
 const outDir = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 
 let done: WorkerResponse | undefined;
@@ -39,9 +42,9 @@ const width = shared.WORLD_WIDTH;
 const height = shared.WORLD_HEIGHT;
 const layers = [done.terrain, done.biome, done.region, done.shade, done.hills, done.resourceLayer];
 const raw = Buffer.concat(layers.map((layer) => Buffer.from(layer.buffer, layer.byteOffset, layer.byteLength)));
-writeFileSync(join(outDir, "world.bin.gz"), gzipSync(raw, { level: 9 }));
+writeFileSync(join(outDir, `${baseName}.bin.gz`), gzipSync(raw, { level: 9 }));
 writeFileSync(
-  join(outDir, "world.json"),
+  join(outDir, `${baseName}.json`),
   JSON.stringify({
     width,
     height,
