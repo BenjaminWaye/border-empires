@@ -77,6 +77,13 @@ func _place_boulders(x: int, y: int) -> void:
 		count = 1 + int(WorldData.hash01(x, y, 71) * 2.0)
 	elif not world.is_forest(index) and WorldData.hash01(x, y, 72) < 0.04:
 		count = 1
+	# Rubble spilled at the foot of a range.
+	if near > 0:
+		for i in 7:
+			var rx := x + WorldData.hash01(x, y, 110 + i * 2)
+			var rz := y + WorldData.hash01(x, y, 111 + i * 2)
+			var rs := 0.03 + WorldData.hash01(x, y, 130 + i) * 0.035
+			_add(BOULDERS[i % 2], Vector3(rx, world.height_at(rx, rz) - rs * 0.2, rz), WorldData.hash01(x, y, 140 + i) * TAU, Vector3(rs, rs * 1.3, rs) * 2.2)
 	for i in count:
 		var px := x + WorldData.hash01(x, y, 73 + i * 3)
 		var pz := y + WorldData.hash01(x, y, 74 + i * 3)
