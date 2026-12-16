@@ -9,6 +9,8 @@
 // triangle from it (shaders/rock_massif.gdshader, face_at), so a crease is as
 // sharp as the screen however far the baked maps are stretched.
 
+import { blur } from "./rock-carve.mjs";
+
 /** Whole-number hash to 0..1; identical to cell_hash in the rock shader. */
 export const cellHash = (x, z, salt) => {
   let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(z, 0x165667b1) ^ Math.imul(salt, 0x9e3779b9);
@@ -20,7 +22,7 @@ export const cellHash = (x, z, salt) => {
 
 // A corner may sit this far from the middle of its cell (in cells). Under
 // half, so the four-cornered patches between corners never fold over.
-const REACH = 0.3;
+const REACH = 0.22;
 
 /**
  * Replaces `height` (rise in tiles, `width` x `depth` samples, `cells` per
@@ -38,28 +40,7 @@ export const facetRock = ({ height, width, depth, cells, minX, minZ, sizeX, size
   // make a net of spikes. Read the rock's broad form instead: each point the
   // mean of its surroundings (two passes of a running mean, rows then columns).
   const reach = Math.max(1, Math.round((cells / perTile) * smooth));
-  const carved = height.slice();
-  const line = new Float32Array(Math.max(width, depth));
-  for (let pass = 0; pass < 2; pass += 1) {
-    for (let r = 0; r < depth; r += 1) {
-      for (let c = 0; c < width; c += 1) line[c] = carved[r * width + c];
-      let sum = 0;
-      for (let c = -reach; c <= reach; c += 1) sum += line[Math.max(0, Math.min(width - 1, c))];
-      for (let c = 0; c < width; c += 1) {
-        carved[r * width + c] = sum / (2 * reach + 1);
-        sum += line[Math.min(width - 1, c + reach + 1)] - line[Math.max(0, c - reach)];
-      }
-    }
-    for (let c = 0; c < width; c += 1) {
-      for (let r = 0; r < depth; r += 1) line[r] = carved[r * width + c];
-      let sum = 0;
-      for (let r = -reach; r <= reach; r += 1) sum += line[Math.max(0, Math.min(depth - 1, r))];
-      for (let r = 0; r < depth; r += 1) {
-        carved[r * width + c] = sum / (2 * reach + 1);
-        sum += line[Math.min(depth - 1, r + reach + 1)] - line[Math.max(0, r - reach)];
-      }
-    }
-  }
+  const carved = blur(height, width, depth, reach);
   // Blurring spreads the rock past its own foot; outside the carve stays bare.
   for (let i = 0; i < carved.length; i += 1) if (height[i] <= 0.02) carved[i] = 0;
   const read = (c, r) => (c < 0 || r < 0 || c >= width || r >= depth ? 0 : carved[r * width + c]);

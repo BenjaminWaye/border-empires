@@ -13,6 +13,7 @@ import { registerHooks } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { blur, recarve } from "./rock-carve.mjs";
 import { facetRock } from "./rock-facets.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -196,20 +197,27 @@ if (cache !== undefined && !cached) {
   writeFileSync(join(cache, "carved_shape.bin"), Buffer.from(shape.buffer));
   writeFileSync(join(cache, "carved_tone.bin"), Buffer.from(tone.buffer));
 }
+// Crests, gullies, beds and a scree foot on the mound (tools/rock-carve.mjs).
+const knob = (name) => Number(process.env[name] ?? 1);
+recarve({ height, width, depth, cells: CELLS, minX, minZ }, fbm, { crests: knob("ROCK_CRESTS"), gullies: knob("ROCK_GULLIES"), beds: knob("ROCK_BEDS"), foot: knob("ROCK_FOOT") });
 // Flat faces with sharp creases, FACETS across a tile.
-const FACETS = Number(process.env.ROCK_FACETS ?? 10);
-const facets = facetRock({ height, width, depth, cells: CELLS, minX, minZ, sizeX, sizeZ }, FACETS, Number(process.env.ROCK_SMOOTH ?? 0.18), Number(process.env.ROCK_SNAP ?? 0.03));
+const FACETS = Number(process.env.ROCK_FACETS ?? 16);
+const facets = facetRock({ height, width, depth, cells: CELLS, minX, minZ, sizeX, sizeZ }, FACETS, Number(process.env.ROCK_SMOOTH ?? 0.3), Number(process.env.ROCK_SNAP ?? 0.1));
 const at = (c, r) => height[Math.max(0, Math.min(depth - 1, r)) * width + Math.max(0, Math.min(width - 1, c))];
 const ring = (c, r, reach) =>
   (at(c + reach, r) + at(c - reach, r) + at(c, r + reach) + at(c, r - reach) + at(c + reach, r + reach) + at(c - reach, r - reach) + at(c + reach, r - reach) + at(c - reach, r + reach)) / 8;
 const unit = (value) => Math.max(0, Math.min(1, value));
 const cell = 1 / CELLS;
+// The rock's facing with the faces rounded off, half a face across: the shader
+// lights gentle bends from this and keeps hard creases only on real edges.
+const round = blur(height, width, depth, Math.max(1, Math.round((CELLS / FACETS) * 0.5)));
+const rounded = (c, r) => round[Math.max(0, Math.min(depth - 1, r)) * width + Math.max(0, Math.min(width - 1, c))];
 for (let r = 0; r < depth; r += 1) {
   for (let c = 0; c < width; c += 1) {
     const i = r * width + c;
     const rise = height[i];
-    const dx = (at(c + 1, r) - at(c - 1, r)) / (2 * cell);
-    const dz = (at(c, r + 1) - at(c, r - 1)) / (2 * cell);
+    const dx = (rounded(c + 1, r) - rounded(c - 1, r)) / (2 * cell);
+    const dz = (rounded(c, r + 1) - rounded(c, r - 1)) / (2 * cell);
     const length = Math.hypot(dx, 1, dz);
     shape[i * 4] = unit(0.5 - (dx / length) * 0.5);
     shape[i * 4 + 1] = unit(0.5 - (dz / length) * 0.5);

@@ -103,6 +103,24 @@ godot --path apps/godot-client -- --realistic
 
 Screenshots from the last render are in `docs/`.
 
+## To settle before the assets go in: level of detail by zoom
+
+Owner request (2026-12-16): once the look is picked and we get to the assets,
+decide how each one is drawn at each zoom so the map stays fast on phones.
+Nothing here is built or measured yet. To cover then:
+
+- Rock: the massif mesh is 48 cells a tile at every zoom (about half a
+  million triangles in the showcase rectangle). Far out it needs coarser
+  meshes, and the per-pixel face lookup and scanned relief in
+  `shaders/rock_massif.gdshader` should drop away with distance.
+- Buildings and markers: simpler versions, then flat icons, as the camera
+  pulls back; where each switch happens.
+- Trees, loose rocks, grass: thinner counts and simpler shapes with distance
+  (grass already shows at close zoom only).
+- Textures: sizes per platform, and which maps a phone can skip.
+- A frame-rate budget per platform (Android, iOS, Steam) measured on real
+  devices, so the choices above are made against numbers.
+
 ## Diorama look: sculpted rock (bake step)
 
 With `--diorama`, mountains are drawn as sculpted rock when `baked/` exists
@@ -112,8 +130,10 @@ With `--diorama`, mountains are drawn as sculpted rock when `baked/` exists
 
 It runs the web slice's massif code (`packages/client/src/client-map-3d-diorama`:
 flat-sided crags carved by droplet erosion, then chipped pieces) over the
-mountain tiles of `data/world.json`, breaks the rock into upright slabs, and
-writes height, lighting and shade maps. `scripts/rock_massif.gd` builds the
+mountain tiles of `data/world.json`, breaks the rock into upright slabs,
+rebuilds it as peaks with crests, gullies, beds and a scree foot
+(`tools/rock-carve.mjs`), cuts it into flat faces (`tools/rock-facets.mjs`),
+and writes height, lighting, shade and face maps. `scripts/rock_massif.gd` builds the
 mesh; `shaders/rock_massif.gdshader` paints it. The default rectangle (tiles
 92,124 to 176,188) covers the showcase views of empire 9 only; outside it, and
 without `baked/` or with `--no-rock-bake`, the older height-function mountains

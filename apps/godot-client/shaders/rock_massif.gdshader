@@ -16,6 +16,14 @@ uniform sampler2D relief_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float relief_broad = 1.4;
 uniform float relief_fine = 0.9;
 uniform float fill = 1.0;
+uniform float bounce = 1.0;
+uniform vec3 stone_dark = vec3(0.13, 0.105, 0.082);
+uniform vec3 stone_light = vec3(0.6, 0.48, 0.315);
+uniform float scan_low = 0.27;
+uniform float scan_high = 0.6;
+uniform float crease_from = 0.025;
+uniform float crease_to = 0.1;
+uniform float bed_tone = 0.2;
 uniform vec2 rock_origin;
 uniform vec2 rock_size;
 uniform float rock_scale = 0.85;
@@ -166,61 +174,70 @@ void fragment() {
 		face_n = normalize(face_n);
 		face_shade = (tone_here + t1 + t2 + t3) * 0.25;
 	}
-	vec3 n = face_n;
+	// A hard crease only where the rock really turns. Where two faces lie
+	// nearly level with each other the rounded facing lights them as one, so
+	// a gentle bend is not drawn as a fan of triangles.
+	float turn = 1.0 - dot(face_n, sculpt_n);
+	vec3 n = normalize(mix(sculpt_n, face_n, smoothstep(crease_from, crease_to, turn)));
 	float face_tone = 1.0 + (face_shade - 0.5) * face_vary;
 	float trust = 1.0 - 0.85 * sheer;
 	vec3 tri = pow(abs(n), vec3(4.0));
 	tri /= tri.x + tri.y + tri.z;
-	vec3 paint = mix(vec3(0.235, 0.195, 0.15), vec3(0.325, 0.27, 0.195), smoothstep(0.0, 1.5, rise));
-	// Broad washes of warmer and cooler stone, and faint beds across the face.
+	// The same scanned stone as the loose boulders, toned the way they are
+	// (shaders/rock_model.gdshader): the scan's light and dark carried across a
+	// dark-to-light stone ramp, laid on from three sides at two sizes.
+	float stone = dot(texture(scan_tex, world_pos.zy * 2.4).rgb * tri.x + texture(scan_tex, world_pos.xz * 2.4).rgb * tri.y + texture(scan_tex, world_pos.xy * 2.4).rgb * tri.z, vec3(0.299, 0.587, 0.114));
+	float slab = dot(texture(scan_tex, world_pos.zy * 0.45).rgb * tri.x + texture(scan_tex, world_pos.xz * 0.45).rgb * tri.y + texture(scan_tex, world_pos.xy * 0.45).rgb * tri.z, vec3(0.299, 0.587, 0.114));
+	float finest = dot(texture(scan_tex, world_pos.zy * 6.1).rgb * tri.x + texture(scan_tex, world_pos.xz * 6.1).rgb * tri.y + texture(scan_tex, world_pos.xy * 6.1).rgb * tri.z, vec3(0.299, 0.587, 0.114));
+	float fine = stone;
+	float grit = dot(texture(scan_tex, world_pos.zy * 15.0).rgb * tri.x + texture(scan_tex, world_pos.xz * 15.0).rgb * tri.y + texture(scan_tex, world_pos.xy * 15.0).rgb * tri.z, vec3(0.299, 0.587, 0.114));
+	vec3 paint = mix(stone_dark, stone_light, smoothstep(scan_low, scan_high, stone * 0.9 + slab * 0.1));
+	// Finer chips and grit keep their own light and dark, so a close view is crisp.
+	paint *= mix(0.8, 1.16, smoothstep(0.26, 0.6, finest)) * mix(0.86, 1.1, smoothstep(0.26, 0.6, grit));
+	paint *= mix(0.9, 1.08, smoothstep(0.0, 1.5, rise));
+	// Broad washes of warmer and cooler stone.
 	paint *= mix(vec3(0.95, 0.975, 1.02), vec3(1.05, 1.015, 0.96), smoothstep(0.3, 0.7, fbm(p * 0.5 + 71.0)));
-	paint *= 0.97 + 0.05 * smoothstep(0.35, 0.65, fract(world_pos.y * 2.6 + fbm(p * 0.7 + 5.0) * 1.6));
-	// Each broken piece and each stratum its own shade.
-	paint *= 1.0 + (0.14 * tone.r - 0.07) * trust;
-	paint *= 0.97 + 0.06 * shape.a;
+	// The beds the bake stepped the face into (bedAt in tools/rock-carve.mjs),
+	// each its own shade, of unequal thickness.
+	float bed = (rise / rock_scale + 0.12 * p.x - 0.07 * p.y + 0.05 * sin(p.x * 1.3 + p.y * 0.7) + 0.04 * sin(p.y * 2.1 - p.x * 0.9 + 1.7)) / 0.17;
+	bed += 0.45 * sin(bed * 1.7) + 0.2 * sin(bed * 4.1 + 1.0);
+	float bed_w = fwidth(bed);
+	float bed_id = floor(bed);
+	float bed_up = bed - bed_id;
+	float bed_shade = mix(hash(vec2(bed_id, 7.0)), hash(vec2(bed_id + 1.0, 7.0)), smoothstep(0.8 - bed_w, 1.0, bed_up));
+	paint *= 1.0 + (bed_shade - 0.5) * bed_tone * smoothstep(0.2, 0.5, steep);
 	paint *= face_tone;
-	paint *= 1.0 - 0.32 * smoothstep(0.1, 0.8, cavity) * mix(1.0, 0.6, sheer);
-	paint = mix(paint, vec3(0.56, 0.52, 0.44), smoothstep(0.15, 0.9, -cavity) * 0.2 * trust);
-	// The scan's coarsest shadows only, as drawn cracks, laid on from three
-	// sides so they keep their scale on a cliff.
-	float scan = dot(texture(scan_tex, world_pos.zy * 0.2).rgb * tri.x + texture(scan_tex, world_pos.xz * 0.2).rgb * tri.y + texture(scan_tex, world_pos.xy * 0.2).rgb * tri.z, vec3(0.33));
-	float crack = 1.0 - smoothstep(0.16, 0.34, scan);
-	// Fine stone grain, so a close view stays crisp.
-	float grain = dot(texture(scan_tex, world_pos.zy * 1.1).rgb * tri.x + texture(scan_tex, world_pos.xz * 1.1).rgb * tri.y + texture(scan_tex, world_pos.xy * 1.1).rgb * tri.z, vec3(0.33));
-	paint *= clamp(0.86 + grain * 0.55, 0.88, 1.12);
-	// The same scanned stone as the loose boulders, at their scale, so the
-	// massif is as crisp as they are.
-	float fine = dot(texture(scan_tex, world_pos.zy * 3.3).rgb * tri.x + texture(scan_tex, world_pos.xz * 3.3).rgb * tri.y + texture(scan_tex, world_pos.xy * 3.3).rgb * tri.z, vec3(0.33));
-	paint *= mix(0.72, 1.15, smoothstep(0.1, 0.5, fine));
-	float finest = dot(texture(scan_tex, world_pos.zy * 8.7).rgb * tri.x + texture(scan_tex, world_pos.xz * 8.7).rgb * tri.y + texture(scan_tex, world_pos.xy * 8.7).rgb * tri.z, vec3(0.33));
-	paint *= 0.9 + finest * 0.4;
+	// Gullies a little darker; never soot.
+	paint *= 1.0 - 0.08 * smoothstep(0.15, 0.9, cavity);
 	// Scanned stone relief, laid on from three sides at two sizes: beds and
 	// cracks across a face, and fine chips, so a flat face is still stone.
-	n = normalize(mix(relief(n, tri, 0.55, relief_broad), relief(n, tri, 2.3, relief_fine), 0.5));
-	paint *= 1.0 - 0.22 * crack;
+	n = normalize(relief(n, tri, 0.55, relief_broad) + relief(n, tri, 2.3, relief_fine) + relief(n, tri, 7.0, relief_fine));
 	// The foot of the rock is dusted with the gravel it stands in.
-	paint = mix(paint, vec3(dot(paint, vec3(0.33))) * vec3(1.03, 1.0, 0.94) * 0.95, (1.0 - smoothstep(0.0, 0.45, rise)) * 0.55);
+	
 	// Rubble lies on ledges low down; grass takes the gentle tops.
 	float gentle = 1.0 - smoothstep(0.04, 0.3, steep);
 	float rubble = gentle * (1.0 - smoothstep(0.25, 1.0, rise)) * 0.9;
 	paint = mix(paint, vec3(0.36, 0.33, 0.27) * (0.9 + 0.2 * noise(p * 6.0)), rubble);
 	// Only on ledges and flat tops, never as streaks down a face.
-	paint = mix(paint, vec3(0.23, 0.33, 0.11) * (0.85 + 0.3 * noise(p * 9.0)), (1.0 - smoothstep(0.03, 0.13, steep)) * (1.0 - sheer) * smoothstep(0.4, 0.8, rise) * smoothstep(0.3, 0.45, fbm(p * 1.4 + 13.0)) * 0.95);
+	paint = mix(paint, vec3(0.16, 0.25, 0.09) * (0.75 + 0.5 * noise(p * 9.0)) * mix(0.8, 1.15, smoothstep(scan_low, scan_high, finest)), (1.0 - smoothstep(0.15, 0.4, steep + (fbm(p * 11.0) - 0.5) * 0.3)) * (1.0 - sheer) * smoothstep(0.35, 0.7, rise) * smoothstep(0.25, 0.4, fbm(p * 1.4 + 13.0)) * 0.95);
 	// Streaks run down sheer faces.
 	float streak = noise(vec2((p.x * 0.8 + p.y * 0.6) * 9.0, world_pos.y * 1.3));
 	paint *= 1.0 - 0.0 * streak;
 	// The engine lights the rock, once, as it lights the boulders. Painting
 	// a second light-to-shade run on top turned shaded faces near black and
 	// small bumps into patches. Stone tone brought up to the boulders'.
-	paint *= vec3(1.12, 1.0, 0.86);
-	float foot = 1.0 - smoothstep(0.0, 0.35, rise);
-	paint = mix(paint, vec3(0.5, 0.43, 0.3), foot * foot * 0.3);
+	float foot = 1.0 - smoothstep(0.1, 0.2, rise);
+	paint = mix(paint, vec3(0.38, 0.335, 0.265) * mix(0.62, 1.2, smoothstep(0.12, 0.45, finest)) * mix(0.8, 1.1, smoothstep(0.1, 0.5, fine)), foot * 0.1);
 	ALBEDO = paint;
 	AO = mix(0.8, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
 	// Shade never falls to black: a little sky light always reaches the rock.
 	// Shade is filled by the sky from above and by the pale ground from below,
 	// so a shaded face still shows its form.
-	EMISSION = paint * (vec3(0.05, 0.055, 0.07) + fill * mix(vec3(0.085, 0.07, 0.05), vec3(0.05, 0.065, 0.09), n.y * 0.5 + 0.5));
+	EMISSION = paint * (vec3(0.03, 0.034, 0.045) + fill * 0.3 * mix(vec3(0.085, 0.07, 0.05), vec3(0.05, 0.065, 0.09), n.y * 0.5 + 0.5));
+	// Light thrown back off the ground from the side away from the sun, so
+	// faces in shade are told apart by which way they turn.
+	vec3 back = normalize(vec3(-sun_direction.x, 0.3, -sun_direction.z));
+	EMISSION += paint * vec3(0.11, 0.09, 0.066) * bounce * pow(max(0.0, dot(n, back)), 1.5);
 	AO_LIGHT_AFFECT = 0.3;
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.1;
