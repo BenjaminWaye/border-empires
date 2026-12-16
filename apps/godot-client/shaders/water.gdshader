@@ -64,7 +64,7 @@ vec4 diorama_water(vec2 w, float depth, float t) {
 	float caustic = pow(1.0 - min(1.0, abs(net) * 2.2), 3.0) * (1.0 - deepness) * smoothstep(0.03, 0.2, depth);
 	col += caustic * vec3(0.1, 0.14, 0.12);
 	// At the waterline the water thins to a pale sandy aqua.
-	col = mix(vec3(0.83, 0.9, 0.78), col, smoothstep(0.0, 0.07, depth));
+	col = mix(vec3(0.72, 0.88, 0.78), col, smoothstep(0.0, 0.05, depth));
 	// Open water held to about the land's saturation.
 	col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.0 - 0.34 * deepness);
 	// Each wave front is a sharp white edge with a lacy tail that thins as it
@@ -77,12 +77,12 @@ vec4 diorama_water(vec2 w, float depth, float t) {
 	float roller = front * reach_in * smoothstep(0.32, 0.62, lace + front * 0.35);
 	// The swash at the waterline: solid white at its lip, lace behind.
 	float lap = 0.03 + 0.02 * sin(t * 0.9 + d_noise(w * 1.3) * 6.28);
-	float lip = (1.0 - smoothstep(lap * 0.4, lap + 0.012, depth)) * smoothstep(-0.004, 0.006, depth);
-	float swash = (1.0 - smoothstep(lap, lap + 0.1, depth)) * smoothstep(0.42, 0.66, lace);
-	float foam = clamp(max(lip * 0.9, max(swash * 0.7, roller * 0.75)), 0.0, 1.0);
+	float lip = (1.0 - smoothstep(lap * 0.3, lap * 0.3 + 0.008, depth)) * smoothstep(-0.003, 0.002, depth);
+	float swash = (1.0 - smoothstep(lap, lap + 0.07, depth)) * smoothstep(0.46, 0.66, lace);
+	float foam = clamp(max(lip * 0.9, max(swash * 0.5, roller * 0.75)), 0.0, 1.0);
 	col = mix(col, vec3(0.905, 0.965, 0.939), foam);
 	// Opaque from a hair past the edge: the sand bed never shows through.
-	float alpha = max(0.98 * smoothstep(-0.006, 0.07, depth), foam * 0.95);
+	float alpha = max(0.98 * smoothstep(-0.003, 0.012, depth), foam * 0.95);
 	return vec4(col, alpha);
 }
 

@@ -105,7 +105,9 @@ func _build_color_image() -> Image:
 	for index in world.width * world.height:
 		var x := index % world.width
 		var y := index / world.width
-		var color := SEABED_COLOR
+		# In the Diorama look the sea bed is never seen; its tiles carry the
+		# sand colour, so ground near the shore blends toward beach, not mud.
+		var color := Color(0.85, 0.76, 0.56) if diorama else SEABED_COLOR
 		match world.terrain[index]:
 			WorldData.TERRAIN_LAND:
 				color = BIOME_COLORS.get(world.biome[index], BIOME_COLORS[0])

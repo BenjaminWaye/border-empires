@@ -101,7 +101,7 @@ func _build_cell(cell: Vector2i) -> MultiMeshInstance3D:
 				var px := x + rng.randf()
 				var pz := y + rng.randf()
 				var ground := world.height_at(px, pz)
-				if ground < 0.09:
+				if ground < 0.14:
 					continue
 				# Sized against the town models: blades reach about a fifth of a house.
 				var size := 0.36 + rng.randf() * 0.26
