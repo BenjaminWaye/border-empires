@@ -353,7 +353,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   if (!cardOver) {
     const focusPhase = state.scoutDronePicking.active ? "plan" : pill && !offering ? "flight" : card ? "report" : "";
     document.body.classList.toggle("scout-focus", focusPhase !== "");
-    // On a phone the flight pill takes the search lens's corner (client-scout-drone-dock.css).
+    // On a phone the flight pill sits beside the search lens, which stays up only in flight (client-scout-drone-dock.css).
     document.body.classList.toggle("scout-flying", pill && !offering);
   }
   // The pill's clock moves every second, and the card times out; the dock keeps its own ticker. Under a

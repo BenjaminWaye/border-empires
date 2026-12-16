@@ -10,7 +10,8 @@ const heightfield = { elevationAt: () => 0, cornerYAt: () => 0 } as unknown as H
 const run = (
   outgoing: Record<string, unknown> | undefined,
   targetOwnership: string | undefined,
-  capture?: Record<string, unknown>
+  capture?: Record<string, unknown>,
+  dockPairs: readonly Record<string, unknown>[] = []
 ): MusterTransit[] => {
   const added: MusterTransit[] = [];
   const overlay: MusterTransitOverlay = {
@@ -26,7 +27,7 @@ const run = (
     playerCosmetics: new Map(),
     capture,
     tiles: new Map(targetOwnership ? [[keyFor(5, 5), { ownershipState: targetOwnership }]] : []),
-    dockPairs: [],
+    dockPairs,
     musterTransitByCommand: new Map(),
     deferredAttackByCommand: new Map(),
     outgoingMusterAttacksByTile: new Map(outgoing ? [[keyFor(5, 5), outgoing]] : []),
@@ -59,6 +60,12 @@ describe("muster claim-phase stand at ease", () => {
 
   it("adds nothing for a real fight on a defended tile (battle overlay owns it)", () => {
     expect(run(claiming(Date.now()), "SETTLED")).toHaveLength(0);
+  });
+
+  it("leaves a sea-crossing expand to the troop carrier instead of walking over the water", () => {
+    const now = Date.now();
+    const seaExpand = { ...claiming(now), originX: 1, originY: 5, isExpand: true };
+    expect(run(seaExpand, undefined, undefined, [{ ax: 1, ay: 5, bx: 5, by: 5 }])).toHaveLength(0);
   });
 
   it("adds nothing once the claim has resolved", () => {

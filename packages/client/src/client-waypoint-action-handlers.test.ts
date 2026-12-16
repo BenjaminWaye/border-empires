@@ -60,6 +60,14 @@ describe("Expand To outside reach asks before sending", () => {
     expect(state.discoveryTipQueue).not.toContain("OUT_OF_REACH_EXPAND");
   });
 
+  // Regression (playtest 2026-12-14): the prompt never said whose reach the tile was in.
+  it("names the House whose reach covers the target", () => {
+    const state = outOfReachState();
+    state.tiles.set("9,9", { x: 9, y: 9, terrain: "LAND", reachOwnerId: "rival-house" } as never);
+    expandTo99(state);
+    expect(document.querySelector(".break-pact-card")?.textContent).toContain("Inside rival-ho Reach");
+  });
+
   it("sends nothing when the player cancels", () => {
     const state = outOfReachState();
     const sendGameMessage = vi.fn();

@@ -18,7 +18,8 @@ export const SIEGE_AIM_DURATION_MS = 3000;
  * turn to aim at the battle tile and fire a purple ("Umbrite") bombardment
  * effect there. Only the attacker's own structures react -- siege is
  * offense-only for this feature. No-ops silently when no attacker-owned
- * siege structure is in range; never affects combat resolution.
+ * siege structure is in range; never affects combat resolution. Returns
+ * whether a structure fired.
  *
  * Call once per newly-registered battle (i.e. only when
  * `!state.activeBattles.has(key)` was true immediately before this battle's
@@ -34,7 +35,7 @@ export const triggerSiegeBombardmentForNewBattle = (
   fortDeps: FortificationOverlayDeps,
   battle: Pick<ActiveBattleOverlay, "attackerOwnerId" | "targetX" | "targetY">,
   nowMs: number
-): void => {
+): boolean => {
   // Prune expired overrides here rather than adding a separate per-frame
   // pass: this map only ever grows on a new battle, so reclaiming space at
   // that same moment keeps it bounded by the count of siege structures that
@@ -43,7 +44,7 @@ export const triggerSiegeBombardmentForNewBattle = (
     if (override.expiresAt <= nowMs) state.siegeAimOverrides.delete(key);
   }
   const battery = nearestSiegeBatteryTileForBattle(fortDeps, battle.targetX, battle.targetY, battle.attackerOwnerId);
-  if (!battery) return;
+  if (!battery) return false;
   state.siegeAimOverrides.set(fortDeps.keyFor(battery.x, battery.y), {
     targetX: battle.targetX,
     targetY: battle.targetY,
@@ -53,4 +54,5 @@ export const triggerSiegeBombardmentForNewBattle = (
   // the structure itself (muzzle blast, shell arc) and escalate by tier.
   const tier = fortDeps.tiles.get(fortDeps.keyFor(battery.x, battery.y))?.siegeBattery?.variant ?? "SIEGE_BATTERY";
   state.siegeBombardFxQueue.push({ x: battle.targetX, y: battle.targetY, queuedAt: Date.now(), fromX: battery.x, fromY: battery.y, tier });
+  return true;
 };

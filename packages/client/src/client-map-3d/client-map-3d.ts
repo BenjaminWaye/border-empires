@@ -53,7 +53,7 @@ import { createTownSupportTileSync } from "../client-map-3d-town-support-tile/cl
 import type { RoadCutDirections } from "../client-map-3d-hill-shape.js";
 import { type TownSupportLookupDeps } from "../client-town-support-plot-lookup.js";
 import { createForest } from "../client-map-3d-forest.js"; import { createTropicalForest } from "../client-map-3d-tropical-forest.js";
-import { createOwnershipOverlay, DEFAULT_FRONTIER_HATCH, DEFAULT_SETTLED_EDGE_GLOW } from "../client-map-3d-ownership-overlay.js";
+import { bindFrontierHatchSceneOrigin, createOwnershipOverlay, DEFAULT_FRONTIER_HATCH, DEFAULT_SETTLED_EDGE_GLOW } from "../client-map-3d-ownership-overlay.js";
 import type { OwnershipTilePlacementDeps } from "../client-map-3d-ownership-tile/client-map-3d-ownership-tile.js";
 import { paintTerritoryTile3D } from "../client-map-3d-territory-paint/client-map-3d-territory-paint.js";
 import { OWNERSHIP_RISE_ABOVE_HEIGHTFIELD } from "../client-map-3d-ownership-shore.js"; import { hillNeighborFlagsAt } from "../client-map-3d-hill-shape.js"; import { tileSurfaceHeights } from "../client-map-3d-tile-surface-y/client-map-3d-tile-surface-y.js";
@@ -124,6 +124,8 @@ import { MAX_PYLONS_HARD_CAP, MAX_SEGMENTS_HARD_CAP } from "../client-map-3d-aet
 import { recordTerrainRebuildSample } from "../client-performance-metrics/client-performance-metrics.js";
 import { addFortificationInstancesForTile } from "../client-map-3d-fortification-instances.js";
 import { normalizeColorForThree } from "../client-three-color/client-three-color.js";
+import { selectedOwnershipDebugSnapshot } from "./client-map-3d-selected-ownership-debug.js";
+import { createSiegeRangeOverlay3D } from "../client-map-3d-siege-range-overlay.js";
 import { createThreeRenderTarget } from "../client-map-3d-render-target/client-map-3d-render-target.js";
 import { createCrystalTargetingOverlay } from "../client-map-3d-crystal-targeting-overlay/client-map-3d-crystal-targeting-overlay.js"; import { createNaturalWonderOverlays } from "../client-map-3d-natural-wonders/client-map-3d-natural-wonder-overlays.js";
 import { lightenHex, parseTileKey } from "../client-map-3d-utils/client-map-3d-utils.js";
@@ -201,6 +203,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   const musterOverlay = createMusterOverlay(scene, atmosphere.buildingEnvironmentTexture, () => musterBadgeLookup(deps.state, deps.keyFor)); const winChancePaintOverlay = createWinChancePaintOverlay(scene); const arrowOverlay = createArrowOverlay(scene); const shieldAreaOverlay = createShieldAreaOverlay(scene); // F1: right-click-drag arrow gesture visual; F3: known-shield coverage-area overlay (client-known-shield-flags.ts)
   const scoutDroneOverlay = createScoutDroneOverlay(scene, { world: { width: WORLD_WIDTH, height: WORLD_HEIGHT }, envMap: atmosphere.buildingEnvironmentTexture, camera, homeSource: deps.state, planSource: deps.state, sceneFor: (x, y, out) => { out.sceneX = toroidDelta(sceneOrigin.camX, x, WORLD_WIDTH) + TILE_CENTER_OFFSET; out.sceneZ = toroidDelta(sceneOrigin.camY, y, WORLD_HEIGHT) + TILE_CENTER_OFFSET; out.surfaceY = aetherBridgeTileSurfaceY(Math.round(x), Math.round(y)); } }); // Explore: the scout drone, its vision ring and route (docs/explore-scout-plan.md)
   const aetherProtectionOverlay = createAetherProtectionOverlay3D(scene, MAX_VISIBLE_TILES); // Aether Tower protection field wash (client-aether-tower-protection.ts)
+  const siegeRangeOverlay = createSiegeRangeOverlay3D(scene, MAX_VISIBLE_TILES); // always-on siege range outline (client-siege-range.ts)
   const fortPerimeterWallOverlay = createFortPerimeterWallOverlay3D(scene, MAX_VISIBLE_TILES); // fort perimeter wall, client-fort-perimeter.ts
   const battleOverlayFx = createPopupMarineOverlayFx(scene, atmosphere.buildingEnvironmentTexture);
   const musterTransitOverlay = createMusterTransitOverlay(scene, atmosphere.buildingEnvironmentTexture);
@@ -323,7 +326,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   // used to exist to prevent. Updated only where a rebuild actually commits, in
   // maybeRebuild below. The camera transform itself uses the live camX/camY
   // delta from this origin (applyCamera) so panning still reads live.
-  const sceneOrigin = { camX: deps.state.camX, camY: deps.state.camY };
+  const sceneOrigin = bindFrontierHatchSceneOrigin({ camX: deps.state.camX, camY: deps.state.camY }); // the frontier hatch anchors its dashes to the world through this
   let rafId: number | undefined; let releaseFrameGateProbe: (() => void) | undefined;
   const emitOwnershipDebug = createOwnershipDebugEmitter();
 
@@ -608,6 +611,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     observatoryCooldownBadgeOverlay.clear();
     musterOverlay.clear(); winChancePaintOverlay.clear(); if (deps.state.winChancePaint && performance.now() > deps.state.winChancePaint.expiresAt && !deps.state.pendingArrowGestureConfirm) deps.state.winChancePaint = undefined; shieldAreaOverlay.clear(); const knownShieldFlags = collectKnownShieldFlags(deps.state.tiles.values()); // F3: recomputed once per frame; cheap (bounded by live muster-flag count, not tile count)
     aetherProtectionOverlay.begin(deps.state, deps.keyFor);
+    siegeRangeOverlay.begin(deps.state);
     fortPerimeterWallOverlay.begin(deps.state);
     dockOverlay.clear();
     waterSurface.clear();
@@ -716,26 +720,14 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
         const ownershipState = tile?.ownershipState;
         const isOwnedLand = terrain === "LAND" && Boolean(ownerId) && visibility === "visible";
         if (selectedCoord && wx === selectedCoord.x && wy === selectedCoord.y) {
-          const playerColor = ownerId ? deps.state.playerColors.get(ownerId) : undefined;
-          const effectiveColor = ownerId ? deps.effectiveOverlayColor(ownerId) : undefined;
-          const normalizedColor = effectiveColor ? normalizeColorForThree(effectiveColor) : undefined;
-          selectedOwnershipDebug = {
-            selected: { x: wx, y: wy },
-            terrain,
-            visibility,
-            ownerId: ownerId ?? null,
-            ownershipState: ownershipState ?? null,
-            playerColor: playerColor ?? null,
-            effectiveColor: effectiveColor ?? null,
-            normalizedColor: normalizedColor ?? null,
-            isOwnedLand
-          };
+          selectedOwnershipDebug = selectedOwnershipDebugSnapshot(deps, { x: wx, y: wy, terrain, visibility, ownerId, ownershipState, isOwnedLand });
         }
         // surfaceY: highest rendered point (props); flatOverlayY: follows the hill dome (flat planes/labels) -- see client-map-3d-tile-surface-y.ts
         const wxNext = deps.wrapX(wx + 1);
         const wyNext = deps.wrapY(wy + 1);
         const { surfaceY, flatOverlayY } = tileSurfaceHeights({ heightfield, wx, wy, wxNext, wyNext, rise: OVERLAY_RISE_ABOVE_HEIGHTFIELD, isHillsAt: isHillsTile, wrapX: deps.wrapX, wrapY: deps.wrapY, roadDirsAt: hillCutAt });
         prospectClues.addTile({ tile, terrain, visibility, x, z, wx, wy, wxNext, wyNext, surfaceY, flatOverlayY, cornerYAt: heightfield.cornerYAt, forestOnTile: shouldDrawForestInstance(forestTile, tile), techState: deps.state });
+        siegeRangeOverlay.addTile(tile, x, z, flatOverlayY); // before the fog / sea / mountain branches skip ahead: the outline crosses all of them
         if (visibility === "fogged" && !revealWholeMapInTrue3DMode) {
           if (tile?.naturalWonder?.relicVersion === 1 && terrain === "LAND") naturalWonderOverlays.addInstance(tile.naturalWonder.type, x, z, surfaceY, wx, wy, { state: tile.naturalWonder, ownerId: tile.ownerId ?? undefined, garrisoned: false, ownerColor: normalizeColorForThree(deps.state.playerColors.get(tile.ownerId ?? "") ?? "#a8b69d") });
           // Fogged (remembered) tiles show their terrain dimmed under the
@@ -904,6 +896,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     musterOverlay.commit(); winChancePaintOverlay.commit(); shieldAreaOverlay.commit();
     nameDecal.sync({ camX: window.camX, camY: window.camY, halfW, halfH, nowMs: performance.now(), terrainRevision: deps.state.tilesRevision });
     aetherProtectionOverlay.commit();
+    siegeRangeOverlay.commit();
     fortPerimeterWallOverlay.commit();
     dockOverlay.commit();
     waterSurface.commit();
@@ -1182,6 +1175,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     musterOverlay.dispose(); winChancePaintOverlay.dispose(); arrowOverlay.dispose(); shieldAreaOverlay.dispose(); nameDecal.dispose();
     scoutDroneOverlay.dispose();
     aetherProtectionOverlay.dispose();
+    siegeRangeOverlay.dispose();
     fortPerimeterWallOverlay.dispose();
     battleOverlayFx.dispose();
     musterTransitOverlay.dispose();

@@ -17,6 +17,7 @@ import { ACESFilmicToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } fr
 import { getLightingSettings } from "../client-lighting-tuner/client-lighting-tuner-settings.js";
 import { describeWebGLProbe, webGLProbe } from "../client-webgl-probe/client-webgl-probe.js";
 import { pixelRatioFor } from "../client-map-3d-pixel-ratio/client-map-3d-pixel-ratio.js";
+import { frontierHatchPixelRatio } from "../client-frontier-hatch-pattern/client-frontier-hatch-pattern.js";
 import { qualitySettingsFor } from "../client-map-3d-quality-tier/client-map-3d-quality-tier.js";
 import { isIOSSafari } from "../client-ios-safari-detect/client-ios-safari-detect.js";
 import {
@@ -125,6 +126,8 @@ export const createThreeRenderTarget = (
   renderer.setPixelRatio(
     pixelRatioFor({ devicePixelRatio: window.devicePixelRatio, maxPixelRatio: quality.maxPixelRatio })
   );
+  // The frontier hatch sizes its dashes in CSS pixels (client-map-3d-frontier-hatch.ts).
+  frontierHatchPixelRatio.value = renderer.getPixelRatio();
 
   // Filmic tone mapping gives the lit terrain/water/structure materials the
   // highlight rolloff they were tuned to expect instead of clipped, flat
