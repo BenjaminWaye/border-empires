@@ -136,3 +136,8 @@ export const GILDED: Partial<Record<CrestCosmeticId, GildedArt>> = {
     motion: "Gold-scaled, it turns forever chasing its own tail, its emerald eye alight."
   }
 };
+
+const GOLD_STONE: RGB = [255, 219, 107];
+
+/** A gilded crest's stone colour (its first gem), 0..255 RGB; gold for a crest without one. */
+export const crestStoneColor = (id: CrestCosmeticId): RGB => GILDED[id]?.parts.flatMap((part) => part.gems ?? [])[0]?.color ?? GOLD_STONE;

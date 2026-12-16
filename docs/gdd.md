@@ -314,7 +314,9 @@ product, including paid Houses.
   once-per-contest crest change. Paid crests are gilded (owner request,
   2026-12-16): cast as engraved gold relics set with a stone, each with its
   own motion, and stitched in gold thread on muster flags with a glow in the
-  stone's colour, in the same footprint as a free crest.
+  stone's colour, in the same footprint as a free crest. When its House takes
+  a tile, a gilded crest rises over that ground in a burst of its stone's
+  colour, seen by the rival who lost it (2026-12-16).
   Details: [`cosmetics.md`](cosmetics.md#paid-crests).
 - **Purchases belong to the account, not the device.** The web is the main
   shop. Payments go through Stripe (decided 2026-11-23). Stripe collects

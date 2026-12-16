@@ -329,6 +329,18 @@ Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
   - Each SVG has its own gradient and mask ids (an emblem can be on screen
     many times). Cost after casting: CSS transform and opacity animations
     only; nothing per frame in script.
+  - **Crest moments** (owner go-ahead 2026-12-16, after research showed
+    paid cosmetics sell best when a rival sees them at the moment of
+    contact). When a House with a gilded crest takes a tile, its crest rises
+    over the tile in its emblem, with a burst in its stone's colour, for
+    2.6 s, then fades. Everyone watching that ground sees it: the attacker,
+    and the rival who just lost it. A capture is spotted where tile updates
+    merge (`client-tile-merge.ts`): a new capture-hold deadline that began in
+    the last 8 s. A House's captures within 1.5 s share one moment, and at
+    most 6 play at once (`client-crest-moments/`). It is a DOM layer placed
+    through the frame's projection, so it serves both the 2D canvas and
+    true-3D. Free crests have no moment. Reduced motion: a still fade, no
+    burst. It shows only what the map already shows.
   - True-3D muster flags: a paid crest (`aBannerCrest` at or past
     `FIRST_GILDED_CREST_INDEX`) is stitched in bright gold thread, half
     metal, with a glint sweeping across it. The glint flashes in the
