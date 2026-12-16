@@ -1,0 +1,64 @@
+/* Gilded crests (client-house-crest-gilded.ts): the paid crests, struck in
+   gold, with a sweep of light and a motion of their own. Every motion stays
+   inside the crest's own square; the House colour round it is untouched.
+   Each animation starts --crest-t into its cycle (set from the wall clock),
+   so a redrawn emblem carries on where the old one was. */
+.house-crest-glyph.is-gilded {
+  /* A dark bronze edge first, so gold still reads on a yellow or gold House colour, then a faint warm glow. */
+  filter: drop-shadow(0 0 0.6px #2a1500) drop-shadow(0 0 0.6px #2a1500) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 1.5px rgba(255, 210, 110, 0.5));
+}
+.is-gilded .crest-anim {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  animation-delay: calc(var(--crest-t, 0s) - var(--crest-d, 0s));
+  animation-iteration-count: infinite;
+}
+.is-gilded .crest-sweep { animation-name: crest-sweep; animation-duration: 5s; animation-timing-function: ease-in-out; }
+.is-gilded .crest-spin { animation-name: crest-spin; animation-duration: 24s; animation-timing-function: linear; }
+.is-gilded .crest-spin-back { animation-name: crest-spin; animation-duration: 30s; animation-timing-function: linear; animation-direction: reverse; }
+.is-gilded .crest-orbit { animation-name: crest-spin; animation-duration: 14s; animation-timing-function: linear; }
+.is-gilded .crest-orbit-fast { animation-name: crest-spin; animation-duration: 6s; animation-timing-function: linear; animation-direction: reverse; }
+.is-gilded .crest-flicker { transform-origin: 12px 3.4px; animation-name: crest-flicker; animation-duration: 0.9s; animation-timing-function: ease-in-out; animation-direction: alternate; }
+.is-gilded .crest-ember { animation-name: crest-ember; animation-duration: 2.6s; animation-timing-function: ease-out; }
+.is-gilded .crest-pulse { animation-name: crest-pulse; animation-duration: 2.4s; animation-timing-function: ease-in-out; }
+.is-gilded .crest-spark { animation-name: crest-spark; animation-duration: 1.4s; animation-timing-function: ease-out; }
+.is-gilded .crest-twinkle { transform-origin: 19.1px 9.3px; animation-name: crest-twinkle; animation-duration: 3.2s; animation-timing-function: ease-in-out; }
+.is-gilded .crest-flash { animation-name: crest-flash; animation-duration: 3.6s; animation-timing-function: linear; }
+
+@keyframes crest-sweep {
+  0% { transform: translateX(0); }
+  30%, 100% { transform: translateX(40px); }
+}
+@keyframes crest-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes crest-flicker {
+  from { transform: scale(0.85, 0.8); }
+  to { transform: scale(1.1, 1.15); }
+}
+@keyframes crest-ember {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(0, -7px); opacity: 0; }
+}
+@keyframes crest-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+@keyframes crest-spark {
+  0% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(2.6px, -1.6px); opacity: 0; }
+}
+@keyframes crest-twinkle {
+  0%, 60%, 100% { transform: scale(0.2) rotate(0deg); opacity: 0; }
+  75% { transform: scale(1) rotate(45deg); opacity: 1; }
+}
+@keyframes crest-flash {
+  0%, 82%, 90%, 100% { opacity: 0; }
+  85%, 94% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-gilded .crest-anim { animation: none; }
+  .is-gilded .crest-sweep, .is-gilded .crest-ember, .is-gilded .crest-spark, .is-gilded .crest-twinkle, .is-gilded .crest-flash { opacity: 0; }
+}

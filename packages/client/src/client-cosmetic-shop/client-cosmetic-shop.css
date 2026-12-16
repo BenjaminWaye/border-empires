@@ -381,4 +381,17 @@ button.shop-crest:hover, button.shop-crest:focus-visible { transform: translateY
 .shop-crest-badge { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); }
 .shop-crest-badge.is-price { background: #f0cf82; color: #2a1d08; }
 .shop-crest-badge.is-owned { background: rgba(140, 210, 140, 0.25); color: #cfeecf; }
-.shop-crest-hero { display: grid; place-items: center; padding: 8px 0 4px; }
+.shop-crest-hero { display: grid; place-items: center; gap: 10px; padding: 8px 0 4px; }
+.shop-crest-motion { margin: 0; max-width: 32ch; text-align: center; font-style: italic; color: #f3e3bd; opacity: 0.9; }
+/* A slow gold halo behind each gilded crest in the gallery and on the confirm step. */
+.shop-crest-emblem { position: relative; isolation: isolate; overflow: hidden; }
+.shop-crest-emblem::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background: conic-gradient(from 0deg, transparent 0 20%, rgba(255, 224, 140, 0.28) 25%, transparent 30% 70%, rgba(255, 224, 140, 0.28) 75%, transparent 80%);
+  animation: shop-crest-halo 9s linear infinite;
+}
+@keyframes shop-crest-halo { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .shop-crest-emblem::before { animation: none; } }

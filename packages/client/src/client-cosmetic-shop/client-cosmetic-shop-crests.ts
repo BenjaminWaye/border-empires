@@ -5,6 +5,7 @@
 import { PAID_CREST_PRODUCTS, isCrestCosmeticId, type CosmeticProduct } from "@border-empires/shared";
 
 import { crestSvg } from "../client-house-crest/client-house-crest-art.js";
+import { gildedCrestMotion } from "../client-house-crest/client-house-crest-gilded.js";
 import { esc } from "../client-house-crest/client-crest-escape.js";
 import { crestLabel } from "../client-house-crest/client-house-crest.js";
 import type { ProductStatus } from "./client-cosmetic-shop-html.js";
@@ -37,9 +38,10 @@ export const crestGalleryHtml = (entries: readonly { product: CosmeticProduct; s
   return `
     <section class="shop-crests" data-shop-crests aria-label="House crests">
       <header class="shop-hero">
-        <h3 class="shop-headline">House crests</h3>
-        <p class="shop-subhead">${price} each. Stitched on your flags, shown beside your name to every House.</p>
+        <h3 class="shop-headline">Gilded crests</h3>
+        <p class="shop-subhead">Struck in gold, and alive. ${price} each.</p>
       </header>
+      <p class="shop-lede">Every one moves: the orrery's moons orbit, the storm cog turns, the wolf's eyes burn. Rivals see it beside your name, and on your muster flags in gold thread.</p>
       <div class="shop-crest-grid">${entries.map(({ product, status }) => tileHtml(product, status, color)).join("")}</div>
       <p class="shop-facts">A crest is yours for good. Wear it from the Edit Name, Colour &amp; Crest dialog; a House still changes its crest once per contest.</p>
     </section>`;
@@ -49,5 +51,6 @@ export const crestGalleryHtml = (entries: readonly { product: CosmeticProduct; s
 export const crestConfirmPictureHtml = (product: CosmeticProduct, color: string): string => {
   const crest = product.grants[0];
   if (!isCrestProduct(product) || !isCrestCosmeticId(crest)) return "";
-  return `<div class="shop-crest-hero"><span class="shop-crest-emblem is-large" style="background:${esc(color)}">${crestSvg(crest)}</span></div>`;
+  const motion = gildedCrestMotion(crest);
+  return `<div class="shop-crest-hero"><span class="shop-crest-emblem is-large" style="background:${esc(color)}">${crestSvg(crest)}</span>${motion ? `<p class="shop-crest-motion">${esc(motion)}</p>` : ""}</div>`;
 };

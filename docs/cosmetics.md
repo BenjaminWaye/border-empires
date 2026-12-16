@@ -265,7 +265,7 @@ followed on 2026-12-15.
 | Battle sides (`client-hud-v2-battle.ts`) | Yes |
 | Profile hero (`client-hud-v2-profile.ts`) | Yes |
 | Public House web page (`client-public-house-view.ts`) | No: `GET /public/house/:id` does not carry the crest yet |
-| Muster flags, true-3D | Every visible flag, yours and rivals': the crest is stitched on the cloth in place of the cog (or the High-noble sun), in the same thread with the same dark outline. Crests are rasterised once into a 4×5 atlas (`muster-banner-crest-atlas.ts`); `aBannerCrest` per flag picks the cell. A flag keeps its cog (or sun) until its crest's cell has loaded, and for good if the image fails twice. A flag with no crest keeps its cog. Relic banners keep the cog. A crest or flag change redraws the flags at once (`cosmeticsRevision` in `client-map-3d-rebuild-triggers.ts`) |
+| Muster flags, true-3D | Every visible flag, yours and rivals': the crest is stitched on the cloth in place of the cog (or the High-noble sun), in the same thread with the same dark outline. Crests are rasterised once into a 4×5 atlas (`muster-banner-crest-atlas.ts`); `aBannerCrest` per flag picks the cell. The cloth shader rounds the crest index before finding its cell (a varying arriving as 12.9999 used to put row-start crests, such as Airship, Compass, Phoenix and Eclipse, in the wrong cell and speckle the flag). A flag keeps its cog (or sun) until its crest's cell has loaded, and for good if the image fails twice. A flag with no crest keeps its cog. Relic banners keep the cog. A crest or flag change redraws the flags at once (`cosmeticsRevision` in `client-map-3d-rebuild-triggers.ts`) |
 | Muster flags, 2D canvas | Your own besieged flag's pennant (the only muster flag 2D draws, see the known gap above) carries your crest in place of the High-noble sun once tiles are drawn 48 px or larger (`client-map-render-muster-siege-badge.ts`); smaller, the pennant stays plain. Rivals' flags are not drawn on the 2D map for anyone |
 
 Default crests for AI and guest Houses come only from the 12 free crests
@@ -287,11 +287,44 @@ Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
 | `crest-storm-cog` | Storm cog | A thunderbolt in a great cog |
 | `crest-ouroboros` | Ouroboros | A serpent devouring its own tail |
 
-- **Same rule as the free crests.** One currentColor silhouette on the
-  24-unit grid, on the House colour, in place of the letter; no gold or
-  second colour on the emblem itself, so a paid crest takes no more of the
-  emblem and hides the House colour no more than a free one. They are
-  stitched on muster flags through the same atlas (now 4×5 cells).
+- **Same footprint as the free crests.** A paid crest sits in the same
+  square, in place of the letter, on the House colour; it takes no more of
+  the emblem and hides the House colour no more than a free one. Its
+  silhouette is stitched on muster flags through the same atlas (now 4×5
+  cells).
+- **Gilded** (owner request 2026-12-16, "make the paid ones even more
+  premium"). `client-house-crest-gilded.ts`; every HUD emblem gets this
+  through `crestSvg`, so it shows wherever the House's emblem does:
+  - Struck in gold: a polished gold gradient with a dark bronze edge, so it
+    still reads on a yellow or gold House colour, and a faint warm glow.
+  - A sweep of light crosses every gilded crest every 5 s.
+  - Each has a motion of its own, inside its own square:
+
+    | Crest | Motion |
+    |---|---|
+    | Phoenix | Crown flame flickers; embers rise from the tail |
+    | Dragon | Eye smoulders; sparks spit from the jaws |
+    | Dire wolf | Ice-white eyes burn and dim |
+    | Sun lion | Mane turns slowly |
+    | Eclipse | Corona turns; a diamond-ring flare at the moon's edge |
+    | Orrery | Two moons orbit, each at its own speed |
+    | Storm cog | Cog turns; the bolt flashes white |
+    | Ouroboros | Serpent turns, chasing its tail; green eye |
+
+  - Every motion starts `--crest-t` into its cycle, from the wall clock, so
+    the HUD redrawing an emblem does not restart it. `prefers-reduced-motion`
+    stops them all and hides the sweep, embers and flashes.
+  - Each SVG has its own gradient and mask ids (an emblem can be on screen
+    many times). Cost: CSS transform and opacity animations only; nothing
+    per frame in script.
+  - True-3D muster flags: a paid crest (`aBannerCrest` at or past
+    `FIRST_GILDED_CREST_INDEX`) is stitched in bright gold thread, half
+    metal, with a glint sweeping across it. A free crest keeps the banner's
+    thread.
+  - 2D pennant: drawn in gold (`crestImage(crest, "#f5c754")`).
+  - The Court sells them as **Gilded crests**, each tile live and animated
+    on the buyer's colour with a slow halo behind it; the Pay step names the
+    crest's motion.
 - **Products.** `PAID_CREST_PRODUCTS` (in `COSMETIC_PRODUCTS`): one product
   per crest, id equal to the crest id, `priceUsdCents: 99`, granting just
   that crest, no title. Bought, confirmed by email and granted exactly like

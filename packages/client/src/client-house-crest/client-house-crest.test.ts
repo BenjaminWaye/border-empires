@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { CREST_COSMETIC_IDS, FREE_CREST_COSMETIC_IDS, PAID_CREST_COSMETIC_IDS, type PlayerCosmeticSelection } from "@border-empires/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { CREST_GLYPHS, crestSvg } from "./client-house-crest-art.js";
+import { gildedCrestMotion, isGildedCrest } from "./client-house-crest-gilded.js";
 import { availableCrests, crestFor, crestLabel, emblemFaceHtml, emblemInitial } from "./client-house-crest.js";
 import { crestPickerHtml, pickedCrest } from "./client-crest-picker.js";
 
@@ -13,8 +14,8 @@ describe("House crest art", () => {
     expect(Object.keys(CREST_GLYPHS).sort()).toEqual([...CREST_COSMETIC_IDS].sort());
   });
 
-  it("is a single currentColor SVG, so the emblem's text colour paints it on the House colour", () => {
-    for (const id of CREST_COSMETIC_IDS) {
+  it("draws free crests as a single currentColor SVG, so the emblem's text colour paints it on the House colour", () => {
+    for (const id of FREE_CREST_COSMETIC_IDS) {
       const host = document.createElement("span");
       host.innerHTML = crestSvg(id);
       const svg = host.querySelector("svg");
@@ -22,6 +23,51 @@ describe("House crest art", () => {
       expect(svg?.getAttribute("fill")).toBe("currentColor");
       expect(svg?.getAttribute("aria-hidden")).toBe("true");
       expect(crestSvg(id)).not.toMatch(/#[0-9a-f]{3,6}/i);
+    }
+  });
+});
+
+describe("gilded (paid) crests", () => {
+  it("draws every paid crest gilded and moving, and no free one", () => {
+    for (const id of PAID_CREST_COSMETIC_IDS) {
+      expect(isGildedCrest(id)).toBe(true);
+      expect(gildedCrestMotion(id)).toBeTruthy();
+      const host = document.createElement("span");
+      host.innerHTML = crestSvg(id);
+      const svg = host.querySelector("svg");
+      expect(svg?.getAttribute("viewBox")).toBe("0 0 24 24");
+      expect(svg?.classList.contains("house-crest-glyph")).toBe(true);
+      expect(svg?.classList.contains("is-gilded")).toBe(true);
+      expect(svg?.getAttribute("aria-hidden")).toBe("true");
+      expect(svg?.querySelector("linearGradient")).not.toBeNull();
+      expect(svg?.querySelector(".crest-sweep")).not.toBeNull();
+      expect(svg?.querySelectorAll(".crest-anim").length).toBeGreaterThan(1);
+    }
+    for (const id of FREE_CREST_COSMETIC_IDS) {
+      expect(isGildedCrest(id)).toBe(false);
+      expect(crestSvg(id)).not.toContain("is-gilded");
+    }
+  });
+
+  it("gives each drawing its own gradient ids, since one emblem can be on screen many times", () => {
+    const ids = (markup: string): string[] => Array.from(markup.matchAll(/ id="([^"]+)"/g), (match) => match[1]!);
+    const first = ids(crestSvg("crest-orrery"));
+    const second = ids(crestSvg("crest-orrery"));
+    expect(first.length).toBeGreaterThan(0);
+    for (const id of first) expect(second).not.toContain(id);
+  });
+
+  it("starts its motions from the wall clock, so a redrawn emblem does not jump", () => {
+    vi.spyOn(Date, "now").mockReturnValue(3_600_000 * 5 + 1234);
+    expect(crestSvg("crest-storm-cog")).toContain('style="--crest-t:-1234ms"');
+    vi.restoreAllMocks();
+  });
+
+  it("stitches a plain one-colour silhouette of each paid crest on the map", () => {
+    for (const id of PAID_CREST_COSMETIC_IDS) {
+      const glyph = CREST_GLYPHS[id];
+      expect(glyph.length).toBeGreaterThan(20);
+      expect(glyph).not.toMatch(/#[0-9a-f]{3,6}|url\(/i);
     }
   });
 });

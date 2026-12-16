@@ -16,6 +16,7 @@ import { CLAIM_PLATE_UNDER_STRUCTURES_ENTRY } from "./client-changelog-claim-pla
 import { AFC_FRONTIER_BUILD_ENTRY } from "./client-changelog-afc-frontier-build.js";
 import { LENS_IN_FLIGHT_ENTRY } from "./client-changelog-lens-in-flight.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
+import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -36,4 +37,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AFC_FRONTIER_BUILD_ENTRY,
   LENS_IN_FLIGHT_ENTRY,
   PAID_CRESTS_ENTRY,
+  GILDED_CRESTS_ENTRY,
 ];
