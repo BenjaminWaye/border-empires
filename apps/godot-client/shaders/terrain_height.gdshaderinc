@@ -63,9 +63,10 @@ float cliffs(float m) {
 
 // The Diorama coast. Mirrors WorldData.shore_cut.
 float shore_cut(vec2 xz, float land_height) {
-	vec2 c = xz + (vec2(smooth_relief(xz * 0.03 + vec2(0.17, 0.71)), smooth_relief(xz * 0.03 + vec2(0.63, 0.29))) - 0.5) * 1.4;
+	vec2 c = xz + (vec2(smooth_relief(xz * 0.03 + vec2(0.17, 0.71)), smooth_relief(xz * 0.03 + vec2(0.63, 0.29))) - 0.5) * 1.4 + (vec2(smooth_relief(xz * 0.13 + vec2(0.51, 0.07)), smooth_relief(xz * 0.13 + vec2(0.23, 0.83))) - 0.5) * 0.6;
 	vec2 share = textureLod(coast_tex, clamp(c, vec2(0.5), world_size - 0.501) / world_size, 0.0).rg;
-	float seabed = -0.04 - 1.5 * pow(1.0 - smoothstep(0.03, 0.5, share.g), 1.5);
+	// A wide shallow shelf, then a short decisive drop to the open-sea floor.
+	float seabed = -0.04 - 0.26 * (1.0 - smoothstep(0.12, 0.5, share.g)) - 1.4 * pow(1.0 - smoothstep(0.02, 0.14, share.g), 1.2);
 	return seabed + (land_height - seabed) * smoothstep(0.3, 0.86, share.r);
 }
 

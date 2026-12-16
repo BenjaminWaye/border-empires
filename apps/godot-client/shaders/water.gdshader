@@ -46,17 +46,17 @@ float d_fbm(vec2 p) {
 vec4 diorama_water(vec2 w, float depth, float t) {
 	float deepness = smoothstep(0.3, 1.5, depth);
 	vec3 col = mix(vec3(0.159, 0.716, 0.624), vec3(0.028, 0.474, 0.509), smoothstep(0.0, 0.28, depth));
-	col = mix(col, vec3(0.014, 0.076, 0.195), deepness);
-	col *= 0.8 + 0.4 * d_fbm(w * 0.7 + vec2(t * 0.05, t * 0.03));
+	col = mix(col, vec3(0.008, 0.042, 0.125), deepness);
+	col *= 0.8 + 0.4 * mix(d_fbm(w * 0.7 + vec2(t * 0.05, t * 0.03)), 0.5, 0.5 * deepness);
 	// Open water is mottled with lighter streaks of wind-driven wave.
 	float chop = d_fbm(w * vec2(1.6, 3.4) + vec2(t * 0.08, t * 0.05) + 20.0);
-	col += vec3(0.015, 0.035, 0.05) * smoothstep(0.35, 0.8, chop) * deepness * 0.5;
+	col += vec3(0.015, 0.035, 0.05) * smoothstep(0.35, 0.8, chop) * deepness * 0.3;
 	float streak = d_noise(w * vec2(0.9, 7.0) + vec2(t * 0.12, t * 0.03) + 60.0) * (0.5 + 0.5 * chop);
-	col += vec3(0.03, 0.055, 0.07) * smoothstep(0.45, 0.8, streak) * smoothstep(0.3, 0.9, deepness) * 0.3;
+	col += vec3(0.03, 0.055, 0.07) * smoothstep(0.45, 0.8, streak) * smoothstep(0.3, 0.9, deepness) * 0.14;
 	// Broad lighter reaches drift across it, and the sun glitters on the chop.
 	col = mix(col, col * vec3(0.82, 1.08, 1.16) * 1.12, smoothstep(0.42, 0.75, d_fbm(w * 0.17 + t * 0.012 + 33.0)) * deepness * 0.4);
 	float glint = d_noise(w * vec2(3.0, 13.0) + vec2(t * 0.3, -t * 0.2)) * d_noise(w * vec2(2.2, 8.0) - vec2(t * 0.25, t * 0.15) + 3.0);
-	col += vec3(0.06, 0.085, 0.09) * smoothstep(0.5, 0.85, glint) * (0.25 + 0.2 * deepness);
+	col += vec3(0.06, 0.085, 0.09) * smoothstep(0.5, 0.85, glint) * (0.25 - 0.1 * deepness);
 	col *= 1.0 + 0.1 * deepness * (d_fbm(w * 0.35 + vec2(t * 0.03, t * 0.02) + 71.0) - 0.5) * 2.0;
 	// Soft dappled light over the shelf.
 	vec2 cp = w + (vec2(d_noise(w * 1.1 + t * 0.05), d_noise(w * 1.1 + 7.0 - t * 0.04)) - 0.5) * 0.5;
@@ -64,22 +64,22 @@ vec4 diorama_water(vec2 w, float depth, float t) {
 	float caustic = pow(1.0 - min(1.0, abs(net) * 2.2), 3.0) * (1.0 - deepness) * smoothstep(0.03, 0.2, depth);
 	col += caustic * vec3(0.1, 0.14, 0.12);
 	// At the waterline the water thins to a pale sandy aqua.
-	col = mix(vec3(0.83, 0.9, 0.78), col, smoothstep(0.0, 0.11, depth));
+	col = mix(vec3(0.83, 0.9, 0.78), col, smoothstep(0.0, 0.07, depth));
 	// Open water held to about the land's saturation.
 	col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.0 - 0.34 * deepness);
 	// Each wave front is a sharp white edge with a lacy tail that thins as it
 	// runs up the beach.
 	float lace = d_fbm(w * 5.0 + vec2(t * 0.2, 0.0));
 	float wobble = d_noise(w * 0.6 + 4.0) * 2.2 + d_noise(w * 2.3) * 0.5;
-	float phase = fract(depth * 3.6 + t * 0.11 + wobble);
+	float phase = fract(depth * 8.0 + t * 0.11 + wobble);
 	float front = smoothstep(0.0, 0.05, phase) * (1.0 - smoothstep(0.05, 0.26, phase));
-	float reach_in = (1.0 - smoothstep(0.08, 0.4, depth)) * smoothstep(0.0, 0.03, depth);
+	float reach_in = (1.0 - smoothstep(0.1, 0.32, depth)) * smoothstep(0.0, 0.03, depth);
 	float roller = front * reach_in * smoothstep(0.32, 0.62, lace + front * 0.35);
 	// The swash at the waterline: solid white at its lip, lace behind.
 	float lap = 0.03 + 0.02 * sin(t * 0.9 + d_noise(w * 1.3) * 6.28);
 	float lip = (1.0 - smoothstep(lap * 0.4, lap + 0.012, depth)) * smoothstep(-0.004, 0.006, depth);
 	float swash = (1.0 - smoothstep(lap, lap + 0.1, depth)) * smoothstep(0.42, 0.66, lace);
-	float foam = clamp(max(lip * 0.9, max(swash * 0.6, roller * 0.5)), 0.0, 1.0);
+	float foam = clamp(max(lip * 0.9, max(swash * 0.7, roller * 0.75)), 0.0, 1.0);
 	col = mix(col, vec3(0.905, 0.965, 0.939), foam);
 	// Opaque from a hair past the edge: the sand bed never shows through.
 	float alpha = max(0.98 * smoothstep(-0.006, 0.07, depth), foam * 0.95);

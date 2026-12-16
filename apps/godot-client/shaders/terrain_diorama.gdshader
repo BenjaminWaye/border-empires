@@ -221,12 +221,12 @@ void fragment() {
 	// As in the web slice: pale scanned sand in low dunes, a broad darker
 	// wet band by the water, and grass giving way along a ragged tufted edge.
 	float tuft = texture(detail_tex, xz * 0.9 + vec2(0.4, 0.1)).r;
-	float sand_w = (1.0 - smoothstep(0.05, 0.13, h + (wobble - 0.5) * 0.06 + (tuft - 0.5) * 0.05)) * (1.0 - mountain);
+	float sand_w = (1.0 - smoothstep(0.04, 0.1, h + (wobble - 0.5) * 0.06 + (tuft - 0.5) * 0.05)) * (1.0 - mountain);
 	vec3 scan = mix(texture(beach_tex, xz * 0.7).rgb, texture(beach_tex, xz * 0.19 + 0.3).rgb, 0.4) / vec3(0.283, 0.238, 0.195);
 	float dune = texture(detail_tex, vec2(xz.x * 0.11 + xz.y * 0.02, xz.y * 0.035) + 0.3).r;
 	float wet = 1.0 - smoothstep(-0.02, 0.14, h + (tuft - 0.5) * 0.03);
-	vec3 sand = vec3(0.74, 0.63, 0.37) * (0.86 + 0.28 * dune) * mix(vec3(1.0), scan, 0.6);
-	sand = mix(sand, vec3(0.56, 0.44, 0.22) * mix(vec3(1.0), scan, 0.4), wet * 0.3);
+	vec3 sand = vec3(0.8, 0.7, 0.46) * (0.9 + 0.2 * dune) * mix(vec3(1.0), scan, 0.4);
+	sand = mix(sand, vec3(0.56, 0.44, 0.22) * mix(vec3(1.0), scan, 0.4), wet * 0.5);
 	albedo = mix(albedo, sand, sand_w);
 
 	vec3 emission = vec3(0.0);
