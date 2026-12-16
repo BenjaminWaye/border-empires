@@ -125,7 +125,7 @@ void fragment() {
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
 	albedo = mix(albedo * vec3(0.96, 1.0, 0.94), albedo * vec3(1.0, 1.02, 1.0), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
-	albedo *= mix(vec3(1.0), vec3(0.3, 0.38, 0.36), smoothstep(0.05, 0.45, masks.a));
+	albedo *= mix(vec3(1.0), vec3(0.5, 0.58, 0.54), smoothstep(0.1, 0.7, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.017 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 1.3).rgb);

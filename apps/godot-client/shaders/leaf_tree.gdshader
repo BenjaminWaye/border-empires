@@ -62,13 +62,13 @@ void fragment() {
 		// tree a little its own green.
 		vec3 color = lit_color * mix(0.5, 1.18, leaf.g) * mix(0.36, 1.0, smoothstep(0.3, 0.7, look.x)) * (0.88 + 0.24 * look.y);
 		color = mix(color, shade_color * 0.75, min(look.z, 1.0));
-		color *= mix(vec3(0.62, 0.8, 0.84), vec3(1.14, 1.06, 0.86), look.w);
+		color *= mix(vec3(0.66, 0.84, 0.8), vec3(1.2, 1.1, 0.8), look.w);
 		// One rounded crown: a warm sunlit side falling to a cool deep shade.
 		float facing = dot(crown, normalize(sun_direction)) * 0.5 + 0.5;
 		color = mix(mix(color * vec3(0.6, 0.7, 0.78), shade_color, 0.1), color, smoothstep(0.16, 0.5, facing));
 		color *= mix(vec3(1.0), vec3(1.3, 1.22, 0.9), smoothstep(0.66, 1.0, facing) * 0.8);
 		// The top of every crown catches the sun.
-		color *= mix(vec3(1.0), vec3(1.4, 1.38, 1.1), smoothstep(0.15, 0.85, crown.y) * smoothstep(0.45, 0.8, look.x));
+		color *= mix(vec3(1.0), vec3(1.55, 1.5, 1.05), smoothstep(0.15, 0.85, crown.y) * smoothstep(0.45, 0.8, look.x));
 		ALBEDO = color;
 		NORMAL = normalize((VIEW_MATRIX * vec4(crown, 0.0)).xyz);
 		// Sky light reaches the top of a crown, not its underside.

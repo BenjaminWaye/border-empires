@@ -63,8 +63,8 @@ const smoothstep = (a, b, v) => {
 // across, each standing at its own height with its own lean, so faces between
 // them are sheer and the skyline is a saw of unequal spires.
 const slabLift = (x, z) => {
-  const fx = x * 3.1;
-  const fz = z * 3.1;
+  const fx = x * 2.3;
+  const fz = z * 2.3;
   const cellX = Math.floor(fx);
   const cellZ = Math.floor(fz);
   let f1 = 9;
@@ -107,11 +107,11 @@ for (let r = 0; r < depth; r += 1) {
     const thin = dioramaThinRidgeAt(x, z, 1.3);
     const teeth = 1 - Math.abs(fbm(x * 1.2, z * 1.2, 2, 171) * 2 - 1);
     let rise = sample.rise * (1 + thin * (fbm(x * 0.55, z * 0.55, 2, 137) * 1.3 + teeth * 0.6 - 0.95));
-    const cap = 1.0;
-    if (rise > cap) rise = cap + (rise - cap) * (1 - 0.45 * Math.min(1, thin * 1.5));
+    const cap = 0.8;
+    if (rise > cap) rise = cap + (rise - cap) * (1 - 0.75 * Math.min(1, thin * 1.5));
     // Steeper toward the top, then broken into slabs.
-    rise *= 1 + 0.3 * smoothstep(0.5, 1.5, rise);
-    rise = Math.max(0, rise + smoothstep(0.22, 0.8, rise) * (0.35 + 0.3 * rise) * slabLift(x, z));
+    rise *= 1 + 0.12 * smoothstep(0.5, 1.5, rise);
+    rise = Math.max(0, rise + smoothstep(0.22, 0.8, rise) * (0.3 + 0.12 * rise) * (1 - 0.4 * thin) * slabLift(x, z));
     height[i] = rise;
     shape[i * 4 + 3] = sample.layerTone;
     tone[i * 4] = byte(sample.chipTone);

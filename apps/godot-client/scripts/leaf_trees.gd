@@ -63,18 +63,18 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 			open += 1
 	# Clumps and glades: density drifts over a few tiles, taller in the thick of it.
 	var thick := world.relief(x * 0.031 + 0.27, y * 0.031 + 0.64)
-	var gaps := 0.04 + minf(open, 5.0) * 0.035 + smoothstep(0.45, 0.2, thick) * 0.35 + float(_clearing.get(world.index_of(x, y), 0.0))
-	for i in 9:
+	var gaps := 0.1 + minf(open, 5.0) * 0.035 + smoothstep(0.45, 0.2, thick) * 0.35 + float(_clearing.get(world.index_of(x, y), 0.0))
+	for i in 16:
 		if WorldData.hash01(x, y, 1300 + i) < gaps:
 			continue
-		var px := x + (i % 3 + 0.5) / 3.0 + (WorldData.hash01(x, y, 1320 + i) - 0.5) * 0.3
-		var pz := y + (i / 3 + 0.5) / 3.0 + (WorldData.hash01(x, y, 1340 + i) - 0.5) * 0.3
+		var px := x + (i % 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1320 + i) - 0.5) * 0.26
+		var pz := y + (i / 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1340 + i) - 0.5) * 0.26
 		var ground := world.height_at(px, pz)
 		# No trees up on a mountain flank.
-		if ground > 0.36:
+		if ground > 0.36 or world.rock_rise(px, pz) > 0.02:
 			continue
 		var fir := WorldData.hash01(x, y, 1360 + i) < (0.05 if jungle else 0.08) + smoothstep(0.47, 0.57, world.relief(x * 0.06 + 0.71, y * 0.06 + 0.13)) * 0.86
-		var height := (0.6 if fir else 0.42) * lerpf(0.7, 1.5, WorldData.hash01(x, y, 1380 + i)) * (1.25 if open >= 6 else 1.0) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
+		var height := (0.46 if fir else 0.32) * lerpf(0.7, 1.5, WorldData.hash01(x, y, 1380 + i)) * (1.25 if open >= 6 else 1.0) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
 		var kind := "fir" if fir else "broadleaf"
 		var key := "%s:%d:%d" % [kind, x / BLOCK, y / BLOCK]
 		if not _pending.has(key):
