@@ -36,6 +36,7 @@ globalThis.__rockBakeWorld = { width: meta.width, height: meta.height, terrain: 
 const { dioramaRockSculptAt } = await import(pathToFileURL(join(client, "diorama-rock-sculpt.ts")).href);
 const { dioramaMassifAt, dioramaThinRidgeAt } = await import(pathToFileURL(join(client, "diorama-massif.ts")).href);
 
+const { fbm } = await import(pathToFileURL(join(client, "diorama-noise.ts")).href);
 const CELLS = 48;
 const sizeX = maxX - minX;
 const sizeZ = maxZ - minZ;
@@ -59,7 +60,13 @@ for (let r = 0; r < depth; r += 1) {
     const i = r * width + c;
     if (sample.rock < 0.02) continue;
     // One-tile ridges and lone peaks carve low; they stand taller here.
-    height[i] = sample.rise * (1 + 0.12 * dioramaThinRidgeAt(x, z, 1.3));
+    // One-tile ridges and lone peaks: summits of different heights along the
+    // spine instead of one level wall, and never a needle.
+    const thin = dioramaThinRidgeAt(x, z, 1.3);
+    let rise = sample.rise * (1 + thin * (fbm(x * 0.55, z * 0.55, 2, 137) * 1.5 - 0.6));
+    const cap = 1.25;
+    if (rise > cap) rise = cap + (rise - cap) * (1 - 0.65 * Math.min(1, thin * 1.5));
+    height[i] = rise;
     shape[i * 4 + 3] = sample.layerTone;
     tone[i * 4] = byte(sample.chipTone);
     tone[i * 4 + 1] = byte(sample.rock);

@@ -49,19 +49,23 @@ void fragment() {
 	mesh_n = mesh_n.y < 0.0 ? -mesh_n : mesh_n;
 	float sheer = smoothstep(0.4, 0.8, steep);
 	vec3 n = normalize(mix(sculpt_n, mesh_n, sheer * 0.8));
+	// Cut planes: the surface direction snaps to a few facings, so a slope
+	// lights as flat faces that meet in creases instead of one soft curve.
+	vec3 cut = normalize(floor(n * 2.6 + 0.5) / 2.6 + vec3(0.0, 0.08, 0.0));
+	n = normalize(mix(n, cut, 0.7));
 	float trust = 1.0 - 0.85 * sheer;
 	vec3 tri = pow(abs(n), vec3(4.0));
 	tri /= tri.x + tri.y + tri.z;
 	// Height above the foot, from the surface itself.
 	float rise = world_pos.y - 0.2;
-	vec3 paint = mix(vec3(0.26, 0.215, 0.175), vec3(0.44, 0.37, 0.29), smoothstep(0.0, 1.5, rise));
+	vec3 paint = mix(vec3(0.22, 0.2, 0.18), vec3(0.41, 0.36, 0.3), smoothstep(0.0, 1.5, rise));
 	// Broad washes of warmer and cooler stone, and faint beds across the face.
 	paint *= mix(vec3(0.9, 0.95, 1.04), vec3(1.1, 1.03, 0.92), smoothstep(0.35, 0.65, fbm(p * 0.5 + 71.0)));
 	paint *= 0.94 + 0.1 * smoothstep(0.35, 0.65, fract(world_pos.y * 2.6 + fbm(p * 0.7 + 5.0) * 1.6));
 	// Each broken piece and each stratum its own shade.
 	paint *= 1.0 + (0.28 * tone.r - 0.14) * trust;
 	paint *= 0.97 + 0.06 * shape.a;
-	paint *= 1.0 - 0.6 * clamp(cavity, 0.0, 1.0) * trust;
+	paint *= 1.0 - 0.8 * clamp(cavity * 1.4, 0.0, 1.0) * mix(1.0, 0.5, sheer);
 	paint = mix(paint, vec3(0.56, 0.52, 0.44), clamp(-cavity, 0.0, 1.0) * 0.5 * trust);
 	// The scan's coarsest shadows only, as drawn cracks, laid on from three
 	// sides so they keep their scale on a cliff.
@@ -78,8 +82,10 @@ void fragment() {
 	// Light in three flat tones.
 	float facing = dot(n, normalize(sun_direction));
 	float tones = smoothstep(0.02, 0.14, facing) * 0.5 + smoothstep(0.42, 0.56, facing) * 0.5;
-	paint *= mix(vec3(0.5, 0.58, 0.8), vec3(1.16, 1.06, 0.9), tones);
+	paint *= mix(vec3(0.4, 0.47, 0.66) * (0.75 + 0.5 * n.y), vec3(1.2, 1.08, 0.9), tones);
 	ALBEDO = paint;
+	AO = mix(0.35, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0)) * mix(0.6, 1.0, tones);
+	AO_LIGHT_AFFECT = 0.3;
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.1;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
