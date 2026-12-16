@@ -45,13 +45,15 @@ it("offers Garrison now on a dormant relic in reach, and garrisons the relic til
   expect(garrisonSelected).toHaveBeenCalledTimes(1);
 });
 
-it("says the relic is outside your reach instead of offering a garrison the server would refuse", () => {
+// Owner rule 2026-12-15: a relic makes its own reach, so it garrisons outside reach like a town or dock.
+it("offers Garrison now on a relic outside your reach", () => {
   const { garrisonSelected } = install({ inReach: false });
   const dialog = open();
-  expect(dialog.querySelector<HTMLButtonElement>(".relic-dialog-garrison")?.hidden).toBe(true);
-  expect(dialog.querySelector(".relic-status")?.textContent).toBe("Outside your reach");
-  expect(dialog.querySelector(".relic-benefit")?.textContent).toBe("Extend your reach to garrison it.");
-  expect(garrisonSelected).not.toHaveBeenCalled();
+  const button = dialog.querySelector<HTMLButtonElement>(".relic-dialog-garrison")!;
+  expect(button.hidden).toBe(false);
+  expect(dialog.querySelector(".relic-status")?.textContent).toBe("Garrison to activate");
+  button.click();
+  expect(garrisonSelected).toHaveBeenCalledTimes(1);
 });
 
 it("shows a garrison already queued as on its way, with no second button", () => {

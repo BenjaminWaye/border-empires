@@ -163,7 +163,9 @@ of it, and no new building goes there. An AFC's landing pad is held the same
 way.
 
 Relics are aether-powered, which is why frontier towns left them dormant.
-A House that garrisons one puts it back into service. Some hold finite
+A House that garrisons one puts it back into service, and its old
+command relay carries the House's orders across the site, so a held relic
+is reach of its own even far beyond the House's beacons. Some hold finite
 reserves (an **Ancillary Vault**'s prepared bodies, a combat-suit factory's
 stock, a nanofabricator's material) that do not refill. Families include
 reclamation works, marine drive works, ancillary vaults, combat-suit
@@ -288,7 +290,7 @@ Siege guns relay nothing. A Siege Battery and the towers raised from it
 strike ground but never claim it.
 
 Two flags cannot own the same ground. Where a rival's reach covers land the
-House's own towns, docks and beacons no longer reach, the rival's claim wins.
+House's own towns, docks, relics and beacons no longer reach, the rival's claim wins.
 
 A House can push a supplied frontier beyond its reach, but only along an
 unbroken supply route; cut the route and the advance can be stripped away.

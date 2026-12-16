@@ -271,14 +271,14 @@ export type EvaluateTileEligibilityDeps = {
    * (refillForOwner). Optional so existing fixtures stay valid; omitted means allowed.
    */
   isAutoSettleAllowed?: (tile: DomainTileState) => boolean;
-  /** True for AI Houses: a live captured relic in reach is eligible on its own (isAutoSettlementEligibleTarget). */
-  garrisonsRelicsInReach?: boolean;
+  /** True for AI Houses: a live captured relic, in reach or not, is eligible on its own (isAutoSettlementEligibleTarget). */
+  garrisonsRelics?: boolean;
 };
 
 export const evaluateTileEligibility = (tileKey: string, playerId: string, deps: EvaluateTileEligibilityDeps): boolean => {
   if (deps.isBlocked(tileKey)) return false;
   const tile = deps.getTile(tileKey);
-  if (!isAutoSettlementEligibleTarget(tile, playerId, deps.hasTownSupport, deps.isRevealedToPlayer, deps.isInReach, deps.garrisonsRelicsInReach)) return false;
+  if (!isAutoSettlementEligibleTarget(tile, playerId, deps.hasTownSupport, deps.isRevealedToPlayer, deps.isInReach, deps.garrisonsRelics)) return false;
   return deps.isAutoSettleAllowed?.(tile) ?? true;
 };
 
@@ -329,7 +329,7 @@ export const attemptImmediateSettle = (
     insertEligibleFrontierTile(eligibleFrontierByOwner, ownerId, tileKey);
     return;
   }
-  if (!(target.town || target.dockId) && !ctx.isInReach(ownerId, target)) return;
+  if (!(target.town || target.dockId || target.naturalWonder) && !ctx.isInReach(ownerId, target)) return; // a relic makes its own reach (owner rule 2026-12-15)
   // A category the player hasn't opted into is never queued: those tiles used to
   // sit in the capped queue forever and, once it was full, crowded out towns and
   // support tiles the player had opted into. Switching the category on rescans
