@@ -58,14 +58,14 @@ void fragment() {
 	tri /= tri.x + tri.y + tri.z;
 	// Height above the foot, from the surface itself.
 	float rise = world_pos.y - 0.2;
-	vec3 paint = mix(vec3(0.27, 0.24, 0.205), vec3(0.37, 0.32, 0.265), smoothstep(0.0, 1.5, rise));
+	vec3 paint = mix(vec3(0.235, 0.21, 0.185), vec3(0.325, 0.285, 0.24), smoothstep(0.0, 1.5, rise));
 	// Broad washes of warmer and cooler stone, and faint beds across the face.
 	paint *= mix(vec3(0.9, 0.95, 1.04), vec3(1.1, 1.03, 0.92), smoothstep(0.35, 0.65, fbm(p * 0.5 + 71.0)));
 	paint *= 0.94 + 0.1 * smoothstep(0.35, 0.65, fract(world_pos.y * 2.6 + fbm(p * 0.7 + 5.0) * 1.6));
 	// Each broken piece and each stratum its own shade.
 	paint *= 1.0 + (0.28 * tone.r - 0.14) * trust;
 	paint *= 0.97 + 0.06 * shape.a;
-	paint *= 1.0 - 0.5 * clamp(cavity * 1.4, 0.0, 1.0) * mix(1.0, 0.5, sheer);
+	paint *= 1.0 - 0.6 * clamp(cavity * 1.4, 0.0, 1.0) * mix(1.0, 0.5, sheer);
 	paint = mix(paint, vec3(0.56, 0.52, 0.44), clamp(-cavity, 0.0, 1.0) * 0.5 * trust);
 	// The scan's coarsest shadows only, as drawn cracks, laid on from three
 	// sides so they keep their scale on a cliff.

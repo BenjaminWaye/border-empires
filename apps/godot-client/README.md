@@ -102,3 +102,19 @@ godot --path apps/godot-client -- --realistic
   export is an Xcode project that still needs a Mac, Xcode and a team id.
 
 Screenshots from the last render are in `docs/`.
+
+## Diorama look: sculpted rock (bake step)
+
+With `--diorama`, mountains are drawn as sculpted rock when `baked/` exists
+(not committed; about 190 MB). Make it from the repo root with Node 24+:
+
+    node apps/godot-client/tools/bake-rock.mjs [minX minZ maxX maxZ]
+
+It runs the web slice's massif code (`packages/client/src/client-map-3d-diorama`:
+flat-sided crags carved by droplet erosion, then chipped pieces) over the
+mountain tiles of `data/world.json`, breaks the rock into upright slabs, and
+writes height, lighting and shade maps. `scripts/rock_massif.gd` builds the
+mesh; `shaders/rock_massif.gdshader` paints it. The default rectangle (tiles
+92,124 to 176,188) covers the showcase views of empire 9 only; outside it, and
+without `baked/` or with `--no-rock-bake`, the older height-function mountains
+are drawn. A mountain that straddles the rectangle's edge is cut there.
