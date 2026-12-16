@@ -13,6 +13,8 @@ const CRAG_SIZE := 0.66
 ## How much of a crag's height is sunk into the massif under it.
 const CRAG_SINK := 0.5
 const CRAG_TURN := 0.0
+## How far a crag leans from upright toward the slope it stands on (0..1).
+const CRAG_LEAN := 0.0
 ## Warm painted stone over the grey scans.
 const TINT := Color(1.18, 1.0, 0.76)
 
@@ -93,11 +95,20 @@ func _place_massif_crags(x: int, y: int) -> void:
 			var fall := Vector2(world.rock_rise(px - reach, pz) - world.rock_rise(px + reach, pz), world.rock_rise(px, pz - reach) - world.rock_rise(px, pz + reach))
 			# Smaller pieces low on the flank, so the foot is not a wall.
 			var size := CRAG_SIZE * (0.75 + 0.6 * WorldData.hash01(x, y, salt + 2)) * (0.55 + 0.45 * smoothstep(0.13, 0.8, rise))
-			var tall := 1.25 + 0.4 * WorldData.hash01(x, y, salt + 3)
+			# Low on the flank the pieces are broad and squat; toward a summit they
+			# narrow and stand tall, so high rock ends in spires, not a level top.
+			var high := smoothstep(0.7, 1.9, rise)
+			size *= 1.0 - 0.12 * high
+			var tall := 1.05 + 0.35 * WorldData.hash01(x, y, salt + 3) + 1.3 * high
 			var yaw := atan2(fall.x, fall.y) + CRAG_TURN + (WorldData.hash01(x, y, salt + 4) - 0.5) * 0.4
 			var top := world.height_at(px, pz, false) - WorldData.ROCK_SEAT + rise
 			var model: String = CRAGS[int(WorldData.hash01(x, y, salt + 5) * 2.0) % 2]
-			_add(model, Vector3(px, top - size * tall * lerpf(0.42, CRAG_SINK, smoothstep(0.13, 0.8, rise)), pz), yaw, Vector3(size, size * tall, size))
+			# Leaned part of the way onto the slope, so a face of the mountain
+			# stays a face and its crest stays a crest.
+			var up := Vector3.UP.lerp(Vector3(fall.x, 2.0 * reach, fall.y).normalized(), CRAG_LEAN).normalized()
+			var basis := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(size, size * tall, size))
+			var sink := size * tall * lerpf(0.42, CRAG_SINK, smoothstep(0.13, 0.8, rise))
+			_add_turned(model, Transform3D(basis, Vector3(px, top, pz) - up * sink))
 
 
 func _place_boulders(x: int, y: int) -> void:
@@ -133,6 +144,12 @@ func _place_boulders(x: int, y: int) -> void:
 		_add(model, Vector3(px, world.height_at(px, pz) - size * 0.2, pz), WorldData.hash01(x, y, 90 + i) * TAU, Vector3(size, size * 1.3, size) * 2.2)
 
 
+func _add_turned(model: String, placed: Transform3D) -> void:
+	if not _pending.has(model):
+		_pending[model] = []
+	_pending[model].append(placed)
+
+
 func _add(model: String, at: Vector3, yaw: float, scale: Vector3) -> void:
 	if not _pending.has(model):
 		_pending[model] = []
@@ -159,6 +176,10 @@ func _unit_mesh(model: String) -> Array:
 		material.set_shader_parameter("stone_light", Vector3(0.56, 0.43, 0.265))
 		material.set_shader_parameter("relief", 1.0)
 		material.set_shader_parameter("moss", 1.0)
+		material.set_shader_parameter("sky_light", 0.5)
+		if scan.ao_texture != null:
+			material.set_shader_parameter("shade_tex", scan.ao_texture)
+			material.set_shader_parameter("shade", 1.0)
 	scene.free()
 	return [mesh, fit, material]
 

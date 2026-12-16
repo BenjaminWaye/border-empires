@@ -7,6 +7,12 @@ uniform vec3 stone_dark = vec3(0.24, 0.21, 0.18);
 uniform vec3 stone_light = vec3(0.6, 0.52, 0.42);
 uniform float relief = 0.35;
 // Crags on the massif: grass on their level tops, above this height.
+// The scan's own crevice shade (red channel), for crags.
+uniform sampler2D shade_tex : filter_linear_mipmap_anisotropic;
+uniform float shade = 0.0;
+// How much of the sky's even light reaches the rock (1 = all). Lower on the
+// crags, so a face turned from the sun falls into real shade.
+uniform float sky_light = 1.0;
 uniform float moss = 0.0;
 uniform float moss_from = 0.9;
 
@@ -26,7 +32,7 @@ float noise(vec2 p) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	world_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	world_n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
@@ -39,6 +45,13 @@ void fragment() {
 	ALBEDO = mix(paint, vec3(0.075, 0.13, 0.04) * (0.6 + 0.7 * lit) * (0.8 + 0.4 * noise(world_pos.xz * 60.0)), grown);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = relief * (1.0 - 0.6 * grown);
+	if (shade > 0.5) {
+		float crevice = texture(shade_tex, UV).r;
+		ALBEDO *= mix(0.72, 1.0, smoothstep(0.35, 0.95, crevice));
+		AO = crevice * sky_light;
+		AO_LIGHT_AFFECT = 0.35;
+	}
+	AO = sky_light;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

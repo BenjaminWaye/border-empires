@@ -71,6 +71,8 @@ func _ready() -> void:
 			var massif := RockMassif.new()
 			add_child(massif)
 			massif.setup(world, fog, sun, Terrain._scan("rock_diff"))
+			if rocks.massif_crags:
+				massif.tuck(0.2)
 		if props.leaf_trees:
 			var trees := LeafTrees.new()
 			add_child(trees)

@@ -14,6 +14,7 @@ const MIN_RISE := 0.1
 const SOFTEN := 0.0
 
 var world: WorldData
+var _material: ShaderMaterial
 
 
 func setup(world_data: WorldData, fog: FogOfWar, sun: DirectionalLight3D, scan: Texture2D) -> void:
@@ -24,6 +25,7 @@ func setup(world_data: WorldData, fog: FogOfWar, sun: DirectionalLight3D, scan: 
 	var shape := Image.create_from_data(w, d, false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes("res://baked/rock_shape.bin"))
 	var tone := Image.create_from_data(w, d, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes("res://baked/rock_tone.bin"))
 	var material := ShaderMaterial.new()
+	_material = material
 	material.shader = load("res://shaders/rock_massif.gdshader")
 	material.set_shader_parameter("shape_tex", ImageTexture.create_from_image(shape))
 	material.set_shader_parameter("tone_tex", ImageTexture.create_from_image(tone))
@@ -65,6 +67,11 @@ func setup(world_data: WorldData, fog: FogOfWar, sun: DirectionalLight3D, scan: 
 			add_child(instance)
 			triangles += indices.size() / 3
 	print("rock massif: %d triangles" % triangles)
+
+
+## Draws the massif in under the cliff pieces set into it.
+func tuck(amount: float) -> void:
+	_material.set_shader_parameter("tuck", amount)
 
 
 func _near_mountain(tx: int, tz: int) -> bool:
