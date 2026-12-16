@@ -102,8 +102,15 @@ func _bake_hills() -> void:
 	await RenderingServer.frame_post_draw
 	var image := viewport.get_texture().get_image()
 	image.convert(Image.FORMAT_R8)
+	image.generate_mipmaps()
 	material.set_shader_parameter("hill_height_tex", ImageTexture.create_from_image(image))
 	viewport.queue_free()
+
+
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and material != null:
+		material.set_shader_parameter("hill_view", camera.global_position)
 
 
 func _diorama_tone(color: Color) -> Color:
@@ -307,6 +314,10 @@ func _build_chunks() -> void:
 	for lod: Array in LODS:
 		meshes.append(_grid_mesh(lod[0]))
 	var shadow_mesh := _grid_mesh(SHADOW_SUBDIVISION)
+	# The coarse shadow copy leaves the hills out (it never gets the baked hill
+	# texture): sampled this coarsely they would stand proud of the real hills
+	# and shade them in a lattice.
+	var shadow_material: ShaderMaterial = material.duplicate()
 	for cz in ceili(float(world.height) / CHUNK_TILES):
 		for cx in ceili(float(world.width) / CHUNK_TILES):
 			var begin := 0.0
@@ -327,6 +338,7 @@ func _build_chunks() -> void:
 			caster.position = Vector3(cx * CHUNK_TILES, 0, cz * CHUNK_TILES)
 			caster.visibility_range_end = SHADOW_FINE_UNTIL
 			caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			caster.material_override = shadow_material
 			add_child(caster)
 
 

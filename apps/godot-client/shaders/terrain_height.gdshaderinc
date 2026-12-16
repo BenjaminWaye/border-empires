@@ -30,11 +30,15 @@ float base_height(vec2 xz) {
 // texels a tile, height / HILL_RANGE). Mirrored by WorldData.hill_rise.
 // hill_tex bits: 1 hill, 2/4/8/16 hill to the north/south/west/east, 32 built on.
 uniform sampler2D hill_tex : filter_nearest, repeat_disable;
-uniform sampler2D hill_height_tex : filter_linear, repeat_disable, hint_default_black;
+uniform sampler2D hill_height_tex : filter_linear_mipmap, repeat_disable, hint_default_black;
+// The camera, so far hills are read from a blurred level that the coarser
+// ground mesh out there can follow, instead of a lattice of stray peaks.
+uniform vec3 hill_view = vec3(0.0);
 const float HILL_RANGE = 0.32;
 
 float hill_rise(vec2 xz) {
-	return textureLod(hill_height_tex, (xz * 10.0 + 0.5) / (world_size * 10.0), 0.0).r * HILL_RANGE;
+	float level = clamp(log2(distance(vec3(xz.x, 0.0, xz.y), hill_view) / 42.0) + 0.6, 0.0, 3.4);
+	return textureLod(hill_height_tex, (xz * 10.0 + 0.5) / (world_size * 10.0), level).r * HILL_RANGE;
 }
 
 // 1 on a hill tile: its mounds are turf like the ground round them, not rock.
@@ -93,7 +97,8 @@ float shore_cut(vec2 xz, float land_height) {
 }
 
 // x: height, y: ridge (0..1, 1 on crests), z: mountain mask, w: base height.
-vec4 surface(vec2 xz) {
+// `hill_add`: the hill rise to stand on the ground here (0 for the bare ground).
+vec4 surface_with(vec2 xz, float hill_add) {
 	float base = base_height(xz);
 	float broad = relief(xz * 0.011);
 	float mid = relief(xz * 0.047 + vec2(0.37, 0.11));
@@ -108,7 +113,7 @@ vec4 surface(vec2 xz) {
 		vec2 gf = fract(gp);
 		gf = gf * gf * (3.0 - 2.0 * gf);
 		float level = textureLod(height_tex, (floor(gp) + 0.5 + gf) / world_size, 0.0).g;
-		float h = level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + hill_rise(xz);
+		float h = level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + hill_add;
 		// Baked rock stands as its own mesh; elsewhere a massif of warped
 		// ridge noise rises from scree to crests wherever mountain tiles lie.
 		if (!(xz.x >= rock_region.x && xz.y >= rock_region.y && xz.x < rock_region.z && xz.y < rock_region.w)) {
@@ -132,6 +137,10 @@ vec4 surface(vec2 xz) {
 	h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2;
 	return vec4(h, ridge, mountain, base);
+}
+
+vec4 surface(vec2 xz) {
+	return surface_with(xz, hill_rise(xz));
 }
 
 float surface_height(vec2 xz) {
