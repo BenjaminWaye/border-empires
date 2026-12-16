@@ -32,7 +32,7 @@ vec4 surface(vec2 xz) {
 	float mountain = smoothstep(0.7, 1.4, base);
 	float h = base;
 	h += land * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1);
-	h += hill * (ridge - 0.45) * mix(0.4, 0.16, diorama_relief);
+	h += hill * (ridge - 0.45) * mix(0.4, 0.08, diorama_relief);
 	if (diorama_relief > 0.5) {
 		// A massif instead of a raised slab: the tile step is flattened to a
 		// low foot and the height comes from warped ridge noise, so the
@@ -44,7 +44,7 @@ vec4 surface(vec2 xz) {
 		float warp = relief(xz * 0.07 + vec2(0.13, 0.57));
 		float crest = 1.0 - abs(relief(xz * 0.083 + vec2(warp * 0.55, 0.29)) * 2.0 - 1.0);
 		float crag = 1.0 - abs(relief(xz * 0.41 + vec2(0.2, 0.9)) * 2.0 - 1.0);
-		float peak = pow(crest, 1.6) * 1.25 + ridge * 0.45 + ridge_fine * 0.06;
+		float peak = pow(crest, 1.8) * 1.7 + ridge * 0.45 + ridge_fine * 0.06;
 		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + rise * rise * peak;
 	} else {
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);

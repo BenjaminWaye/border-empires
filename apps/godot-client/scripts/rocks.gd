@@ -59,9 +59,9 @@ func _place_crags(x: int, y: int) -> void:
 		var px := x + 0.3 + WorldData.hash01(x, y, 62 + i * 7) * 0.4
 		var pz := y + 0.3 + WorldData.hash01(x, y, 63 + i * 7) * 0.4
 		var ground := world.height_at(px, pz)
-		var width := (1.7 if i == 0 else 1.0) + WorldData.hash01(x, y, 64 + i * 7) * 0.5 + ring * 0.05
+		var width := (1.25 if i == 0 else 0.85) + WorldData.hash01(x, y, 64 + i * 7) * 0.35 + ring * 0.04
 		var tall := 0.95 + WorldData.hash01(x, y, 65 + i * 7) * 0.4
-		_add(CRAGS[(i + int(pick * 2.0)) % 2], Vector3(px, ground - width * 0.27, pz), WorldData.hash01(x, y, 66 + i * 7) * TAU, Vector3(width, width * tall, width))
+		_add(CRAGS[(i + int(pick * 2.0)) % 2], Vector3(px, ground - width * 0.36, pz), WorldData.hash01(x, y, 66 + i * 7) * TAU, Vector3(width, width * tall, width))
 
 
 func _place_boulders(x: int, y: int) -> void:
@@ -80,7 +80,7 @@ func _place_boulders(x: int, y: int) -> void:
 	for i in count:
 		var px := x + WorldData.hash01(x, y, 73 + i * 3)
 		var pz := y + WorldData.hash01(x, y, 74 + i * 3)
-		var size := 0.05 + pow(WorldData.hash01(x, y, 75 + i * 3), 2.0) * (0.2 if near > 0 else 0.2)
+		var size := 0.09 + pow(WorldData.hash01(x, y, 75 + i * 3), 2.0) * (0.2 if near > 0 else 0.2)
 		var model: String = BOULDERS[i % 2]
 		_add(model, Vector3(px, world.height_at(px, pz) - size * 0.2, pz), WorldData.hash01(x, y, 90 + i) * TAU, Vector3(size, size * 1.3, size) * 2.2)
 

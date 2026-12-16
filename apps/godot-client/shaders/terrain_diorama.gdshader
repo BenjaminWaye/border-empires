@@ -78,7 +78,7 @@ void fragment() {
 	float open_ground = turf * (1.0 - smoothstep(0.4, 0.52, h));
 	float dry = smoothstep(0.55, 0.62, earth_field + (wobble - 0.5) * 0.08) * open_ground;
 	albedo = mix(albedo, vec3(0.36, 0.34, 0.09) * (0.85 + wash_fine * 0.3), dry * 0.45);
-	float bare = smoothstep(0.62, 0.66, earth_field + (wash_fine - 0.5) * 0.12 + (wobble2 - 0.5) * 0.06) * open_ground;
+	float bare = smoothstep(0.6, 0.68, earth_field + (wash_fine - 0.5) * 0.12 + (wobble2 - 0.5) * 0.06) * open_ground;
 	vec3 earth = mix(vec3(0.5, 0.38, 0.17), vec3(0.6, 0.47, 0.22), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.9);
 
@@ -92,13 +92,13 @@ void fragment() {
 	float grain = luma(stone_x * tri.x + stone_y * tri.y + stone_z * tri.z);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
 	float lit = clamp(0.5 + n.y * 0.35 + (grain - 0.35) * 0.8 + (strata - 0.5) * 0.14, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.17, 0.13, 0.09), vec3(0.74, 0.6, 0.41), lit);
+	vec3 rock = mix(vec3(0.13, 0.11, 0.09), vec3(0.6, 0.5, 0.38), lit);
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;
-	albedo = mix(albedo, mix(vec3(0.34, 0.25, 0.14), vec3(0.5, 0.38, 0.22), pebble), scree * 0.9);
+	albedo = mix(albedo, mix(vec3(0.34, 0.29, 0.22), vec3(0.46, 0.4, 0.31), pebble), scree * 0.9);
 	// Bare dirt on the shoulders, so a range never sits on a green mound.
-	albedo = mix(albedo, mix(vec3(0.4, 0.3, 0.16), vec3(0.52, 0.4, 0.23), pebble), smoothstep(0.3, 0.46, h) * smoothstep(0.02, 0.3, masks.r) * (1.0 - masks.g) * 0.85);
+	albedo = mix(albedo, mix(vec3(0.36, 0.3, 0.22), vec3(0.47, 0.4, 0.3), pebble), smoothstep(0.3, 0.46, h) * smoothstep(0.02, 0.3, masks.r) * (1.0 - masks.g) * 0.85);
 	albedo = mix(albedo, rock, rocky);
 	float ledge = mountain * smoothstep(0.86, 0.95, n.y) * smoothstep(0.45, 0.6, wash + wobble * 0.3) * smoothstep(0.9, 1.3, h);
 	albedo = mix(albedo, vec3(0.2, 0.3, 0.1), ledge * 0.7);

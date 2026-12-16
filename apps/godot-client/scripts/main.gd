@@ -166,11 +166,11 @@ func _build_environment() -> void:
 		environment.fog_sky_affect = 0.0
 		environment.fog_light_color = Color(0.3, 0.32, 0.36)
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		environment.ambient_light_color = Color(0.76, 0.76, 0.8)
+		environment.ambient_light_color = Color(0.6, 0.74, 0.72)
 		environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-		environment.ambient_light_energy = 0.62
+		environment.ambient_light_energy = 0.8
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
-		environment.tonemap_exposure = 1.05
+		environment.tonemap_exposure = 1.2
 		environment.adjustment_contrast = 1.04
 		environment.adjustment_saturation = 1.2
 		environment.glow_intensity = 0.22
