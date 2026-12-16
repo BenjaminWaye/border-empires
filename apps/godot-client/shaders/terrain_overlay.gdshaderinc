@@ -54,8 +54,8 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 			// Never thinner than about two pixels; far out they melt into a wash.
 			float px = fwidth((xz.x + xz.y) * 2.4);
 			float thick = max(0.085, px * 0.55);
-			float far = smoothstep(0.1, 0.26, px);
-			dashes = mix((1.0 - smoothstep(thick, thick + max(px, 0.02), stripe)) * gap * 0.85, 0.13, far);
+			float far = smoothstep(0.06, 0.17, px);
+			dashes = mix((1.0 - smoothstep(thick, thick + max(px, 0.02), stripe)) * gap * 0.95, 0.12, far);
 			line_width = max(mix(0.1, 0.3, overview), fwidth(xz.x) * 2.5);
 			line = 1.0 - smoothstep(line_width, line_width + 0.015, d);
 			tint = owner.rgb;
@@ -74,7 +74,7 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 			if (texture(owner_tex, (tile + vec2(0.5, -0.5)) / world_size).a < 0.5) rim = min(rim, f.y);
 			if (texture(owner_tex, (tile + vec2(0.5, 1.5)) / world_size).a < 0.5) rim = min(rim, 1.0 - f.y);
 			// A pale worn pad under the garrison, feathered in from its rim.
-			albedo = mix(albedo, vec3(0.58, 0.47, 0.27), garrisoned * 0.55 * land_mask * smoothstep(0.0, 0.5, rim));
+			albedo = mix(albedo, vec3(0.6, 0.48, 0.27), garrisoned * 0.6 * land_mask * smoothstep(0.05, 0.4, rim + sin(xz.x * 6.3) * sin(xz.y * 5.1) * 0.14 + sin((xz.x + xz.y) * 17.0) * 0.04));
 			cover = mix(hatch, mix(0.6, 0.1, smoothstep(0.02, 0.14, rim)), garrisoned);
 		}
 		if (live_marks > 0.5) {

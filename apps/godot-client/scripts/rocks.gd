@@ -28,10 +28,19 @@ func setup(world_data: WorldData, fog_of_war: FogOfWar) -> void:
 		var y := index / world.width
 		if world.terrain[index] == WorldData.TERRAIN_MOUNTAIN:
 			_place_crags(x, y)
-		elif world.is_land(index):
+		elif world.is_land(index) and _clear_of_storm(x, y):
 			_place_boulders(x, y)
 	for model: String in _pending:
 		_flush(model)
+
+
+func _clear_of_storm(x: int, y: int) -> bool:
+	if fog == null:
+		return true
+	for offset in Territory.NEIGHBORS:
+		if world.in_bounds(x + offset.x * 2, y + offset.y * 2) and not fog.is_explored(world.index_of(x + offset.x * 2, y + offset.y * 2)):
+			return false
+	return true
 
 
 func _mountain(x: int, y: int) -> bool:

@@ -63,7 +63,7 @@ void fragment() {
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
 	albedo = mix(albedo * vec3(0.9, 1.0, 0.86), albedo * vec3(1.04, 1.03, 0.9), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
-	albedo *= mix(1.0, 0.68, smoothstep(0.25, 0.7, masks.a));
+	albedo *= mix(1.0, 0.8, smoothstep(0.25, 0.7, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.031 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 1.3).rgb);
@@ -71,8 +71,8 @@ void fragment() {
 	// Broad two-tone mottling, several tiles across.
 	float mottle = texture(detail_tex, xz * 0.031 + vec2(0.71, 0.23)).r;
 	albedo *= mix(1.0, mix(0.92, 1.08, smoothstep(0.35, 0.65, mottle)), turf);
-	float bare = smoothstep(0.56, 0.76, earth_field) * turf;
-	vec3 earth = mix(vec3(0.5, 0.37, 0.17), vec3(0.62, 0.48, 0.24), wash_fine);
+	float bare = smoothstep(0.62, 0.67, earth_field + (wash_fine - 0.5) * 0.07) * turf * (1.0 - smoothstep(0.4, 0.52, h));
+	vec3 earth = mix(vec3(0.56, 0.44, 0.23), vec3(0.68, 0.55, 0.31), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.92);
 
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
@@ -85,7 +85,7 @@ void fragment() {
 	float grain = luma(stone_x * tri.x + stone_y * tri.y + stone_z * tri.z);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
 	float lit = clamp(0.5 + n.y * 0.35 + (grain - 0.35) * 0.8 + (strata - 0.5) * 0.14, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.2, 0.15, 0.1), vec3(0.68, 0.53, 0.35), lit);
+	vec3 rock = mix(vec3(0.22, 0.17, 0.12), vec3(0.76, 0.61, 0.42), lit);
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;

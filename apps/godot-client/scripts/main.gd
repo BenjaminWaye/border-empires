@@ -33,7 +33,7 @@ func _ready() -> void:
 	if _args.has("diorama"):
 		world.diorama_relief = true
 		# The key art's coral for the empire in view.
-		territory.colors[view_empire()] = Color("d9573c")
+		territory.colors[view_empire()] = Color("e0603f")
 	_build_environment()
 	terrain = Terrain.new()
 	terrain.realistic = _args.has("realistic")
@@ -166,9 +166,9 @@ func _build_environment() -> void:
 		environment.fog_sky_affect = 0.0
 		environment.fog_light_color = Color(0.3, 0.32, 0.36)
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		environment.ambient_light_color = Color(0.62, 0.72, 0.85)
+		environment.ambient_light_color = Color(0.76, 0.76, 0.8)
 		environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-		environment.ambient_light_energy = 0.72
+		environment.ambient_light_energy = 0.85
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 		environment.tonemap_exposure = 1.05
 		environment.adjustment_contrast = 1.04
@@ -197,7 +197,7 @@ func _build_environment() -> void:
 	if _args.has("diorama"):
 		sun.rotation_degrees = Vector3(-37, -48, 0)
 		sun.light_color = Color(1.0, 0.94, 0.84)
-		sun.light_energy = 1.4
+		sun.light_energy = 1.3
 		sun.light_angular_distance = 3.0
 	add_child(sun)
 
