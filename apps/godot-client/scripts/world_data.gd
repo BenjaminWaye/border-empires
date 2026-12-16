@@ -53,6 +53,45 @@ var _relief := PackedByteArray()
 const RELIEF_SIZE := 512
 ## Diorama look: connected, sloped massifs (see terrain_height.gdshaderinc).
 var diorama_relief := false
+## Diorama look: sculpted rock baked by tools/bake-rock.mjs. Inside its
+## rectangle the ground stays low and the rock stands on it as its own mesh
+## (scripts/rock_massif.gd); rock_rise is its height above the ground.
+const ROCK_SCALE := 1.0
+const ROCK_SEAT := 0.05
+var rock_meta := {}
+var _rock_height := PackedFloat32Array()
+
+
+func load_rock_bake(folder: String) -> bool:
+	if not FileAccess.file_exists(folder + "/rock.json"):
+		return false
+	rock_meta = JSON.parse_string(FileAccess.get_file_as_string(folder + "/rock.json"))
+	_rock_height = FileAccess.get_file_as_bytes(folder + "/rock_height.bin").to_float32_array()
+	return _rock_height.size() == int(rock_meta["width"]) * int(rock_meta["depth"])
+
+
+func in_rock_region(wx: float, wz: float) -> bool:
+	if rock_meta.is_empty():
+		return false
+	var gx: float = wx - rock_meta["minX"]
+	var gz: float = wz - rock_meta["minZ"]
+	return gx >= 0.0 and gz >= 0.0 and gx < rock_meta["sizeX"] and gz < rock_meta["sizeZ"]
+
+
+## Height of the baked rock above the ground it stands on, in world units.
+func rock_rise(wx: float, wz: float) -> float:
+	if not in_rock_region(wx, wz):
+		return 0.0
+	var cells: float = rock_meta["cells"]
+	var w := int(rock_meta["width"])
+	var gx: float = (wx - rock_meta["minX"]) * cells
+	var gz: float = (wz - rock_meta["minZ"]) * cells
+	var cx := int(gx)
+	var cz := int(gz)
+	var u := gx - cx
+	var v := gz - cz
+	var i := cz * w + cx
+	return ROCK_SCALE * lerpf(lerpf(_rock_height[i], _rock_height[i + 1], u), lerpf(_rock_height[i + w], _rock_height[i + w + 1], u), v)
 
 
 static func load_from(json_path: String, bin_path: String) -> WorldData:
@@ -315,7 +354,7 @@ func _cliffs(m: float) -> float:
 
 ## Height of the rendered surface. Keep in step with surface_height() in
 ## shaders/terrain_height.gdshaderinc: picking and prop placement rely on it.
-func height_at(wx: float, wz: float) -> float:
+func height_at(wx: float, wz: float, with_rock := true) -> float:
 	var base := base_height(wx, wz)
 	var broad := relief(wx * 0.011, wz * 0.011)
 	var mid := relief(wx * 0.047 + 0.37, wz * 0.047 + 0.11)
@@ -339,6 +378,8 @@ func height_at(wx: float, wz: float) -> float:
 		var depth := (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit
 		depth = depth / (1.0 + 0.45 * depth)
 		var mass := 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags)
+		if in_rock_region(wx, wz):
+			mass = maxf(0.0, rock_rise(wx, wz) - ROCK_SEAT) if with_rock else 0.0
 		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + maxf(mass, 0.0)
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)

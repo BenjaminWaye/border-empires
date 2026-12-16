@@ -34,3 +34,10 @@ lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/size.mobile=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=5
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+
+[shader_globals]
+
+rock_region={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

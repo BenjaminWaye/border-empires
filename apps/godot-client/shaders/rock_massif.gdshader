@@ -1,0 +1,86 @@
+shader_type spatial;
+// Diorama look: sculpted rock, painted (see scripts/rock_massif.gd). Big clean
+// planes in a few tones, a light-to-dark run from top to foot, raised edges
+// worn pale and hollows dark from the baked sculpt, light in flat tones: warm
+// where the sun falls, cool where the sky fills in.
+render_mode cull_disabled;
+
+uniform sampler2D shape_tex : filter_linear, repeat_disable;
+uniform sampler2D tone_tex : filter_linear, repeat_disable;
+uniform sampler2D scan_tex : filter_linear_mipmap, repeat_enable;
+uniform vec2 rock_origin;
+uniform vec2 rock_size;
+uniform float rock_scale = 0.85;
+uniform vec3 sun_direction = vec3(-0.6, 0.5, 0.6);
+
+varying vec3 world_pos;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float fbm(vec2 p) {
+	return noise(p) * 0.5 + noise(p * 2.03 + 17.0) * 0.3 + noise(p * 4.1 + 41.0) * 0.2;
+}
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 p = world_pos.xz;
+	vec2 uv = (p - rock_origin) / rock_size;
+	vec4 shape = texture(shape_tex, uv);
+	vec4 tone = texture(tone_tex, uv);
+	vec2 nxz = (shape.rg * 2.0 - 1.0);
+	vec3 sculpt_n = normalize(vec3(nxz.x * rock_scale, sqrt(max(0.0, 1.0 - dot(nxz, nxz))), nxz.y * rock_scale));
+	float steep = 1.0 - sculpt_n.y;
+	float cavity = (shape.b - 0.5) * 2.0;
+	// Which way the real surface faces: the sculpt on slopes, the mesh itself
+	// on sheer rock, where a map laid flat from above smears.
+	vec3 mesh_n = normalize(cross(dFdy(world_pos), dFdx(world_pos)));
+	mesh_n = mesh_n.y < 0.0 ? -mesh_n : mesh_n;
+	float sheer = smoothstep(0.4, 0.8, steep);
+	vec3 n = normalize(mix(sculpt_n, mesh_n, sheer * 0.8));
+	float trust = 1.0 - 0.85 * sheer;
+	vec3 tri = pow(abs(n), vec3(4.0));
+	tri /= tri.x + tri.y + tri.z;
+	// Height above the foot, from the surface itself.
+	float rise = world_pos.y - 0.2;
+	vec3 paint = mix(vec3(0.26, 0.215, 0.175), vec3(0.44, 0.37, 0.29), smoothstep(0.0, 1.5, rise));
+	// Broad washes of warmer and cooler stone, and faint beds across the face.
+	paint *= mix(vec3(0.9, 0.95, 1.04), vec3(1.1, 1.03, 0.92), smoothstep(0.35, 0.65, fbm(p * 0.5 + 71.0)));
+	paint *= 0.94 + 0.1 * smoothstep(0.35, 0.65, fract(world_pos.y * 2.6 + fbm(p * 0.7 + 5.0) * 1.6));
+	// Each broken piece and each stratum its own shade.
+	paint *= 1.0 + (0.28 * tone.r - 0.14) * trust;
+	paint *= 0.97 + 0.06 * shape.a;
+	paint *= 1.0 - 0.6 * clamp(cavity, 0.0, 1.0) * trust;
+	paint = mix(paint, vec3(0.56, 0.52, 0.44), clamp(-cavity, 0.0, 1.0) * 0.5 * trust);
+	// The scan's coarsest shadows only, as drawn cracks, laid on from three
+	// sides so they keep their scale on a cliff.
+	float scan = dot(texture(scan_tex, world_pos.zy * 0.2).rgb * tri.x + texture(scan_tex, world_pos.xz * 0.2).rgb * tri.y + texture(scan_tex, world_pos.xy * 0.2).rgb * tri.z, vec3(0.33));
+	float crack = 1.0 - smoothstep(0.16, 0.34, scan);
+	paint *= 1.0 - 0.22 * crack;
+	// The foot of the rock is dusted with the gravel it stands in.
+	paint = mix(paint, vec3(dot(paint, vec3(0.33))) * vec3(1.06, 1.0, 0.9) * 1.12, (1.0 - smoothstep(0.0, 0.45, rise)) * 0.55);
+	// Rubble lies on ledges low down; grass takes the gentle tops.
+	float gentle = 1.0 - smoothstep(0.1, 0.36, steep);
+	float rubble = gentle * (1.0 - smoothstep(0.25, 1.0, rise)) * 0.9;
+	paint = mix(paint, vec3(0.36, 0.33, 0.27) * (0.9 + 0.2 * noise(p * 6.0)), rubble);
+	paint = mix(paint, vec3(0.2, 0.3, 0.1) * (0.85 + 0.3 * noise(p * 9.0)), gentle * smoothstep(0.7, 1.2, rise) * smoothstep(0.34, 0.52, fbm(p * 1.4 + 13.0)) * 0.92);
+	// Light in three flat tones.
+	float facing = dot(n, normalize(sun_direction));
+	float tones = smoothstep(0.02, 0.14, facing) * 0.5 + smoothstep(0.42, 0.56, facing) * 0.5;
+	paint *= mix(vec3(0.5, 0.58, 0.8), vec3(1.16, 1.06, 0.9), tones);
+	ALBEDO = paint;
+	ROUGHNESS = 0.96;
+	SPECULAR = 0.1;
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+}

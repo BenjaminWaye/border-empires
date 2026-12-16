@@ -32,6 +32,9 @@ func _ready() -> void:
 	territory.setup(world, int(_args.get("empires", "14")))
 	if _args.has("diorama"):
 		world.diorama_relief = true
+		if not _args.has("no-rock-bake") and world.load_rock_bake("res://baked"):
+			var meta := world.rock_meta
+			RenderingServer.global_shader_parameter_set("rock_region", Vector4(meta["minX"], meta["minZ"], meta["minX"] + meta["sizeX"], meta["minZ"] + meta["sizeZ"]))
 		# The key art's coral for the empire in view.
 		territory.colors[view_empire()] = Color("e2624a")
 	_build_environment()
@@ -63,6 +66,10 @@ func _ready() -> void:
 		add_child(rocks)
 		rocks.crags = _args.has("crags")
 		rocks.setup(world, fog)
+		if not world.rock_meta.is_empty():
+			var massif := RockMassif.new()
+			add_child(massif)
+			massif.setup(world, fog, sun, Terrain._scan("rock_diff"))
 		if props.leaf_trees:
 			var trees := LeafTrees.new()
 			add_child(trees)

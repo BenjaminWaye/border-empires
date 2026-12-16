@@ -9,8 +9,8 @@ extends Node3D
 const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
-	"broadleaf": [Color(0.31, 0.45, 0.25), Color(0.07, 0.17, 0.13)],
-	"fir": [Color(0.24, 0.4, 0.26), Color(0.07, 0.17, 0.14)],
+	"broadleaf": [Color(0.26, 0.41, 0.22), Color(0.07, 0.17, 0.13)],
+	"fir": [Color(0.21, 0.37, 0.23), Color(0.07, 0.17, 0.14)],
 }
 
 var world: WorldData
@@ -130,13 +130,13 @@ func _trunk(height: float, width: float) -> Array:
 ## A broadleaf crown, one unit tall: overlapping puffs of cards round dark cores.
 func _broadleaf_cards() -> Array:
 	_seed = 7
-	var puffs := [[0.0, 0.7, 0.0, 0.31], [0.24, 0.6, 0.08, 0.23], [-0.2, 0.62, -0.13, 0.24], [0.02, 0.61, 0.24, 0.21], [-0.05, 0.59, -0.25, 0.2]]
+	var puffs := [[0.0, 0.74, 0.0, 0.27], [0.27, 0.6, 0.1, 0.21], [-0.23, 0.63, -0.15, 0.22], [0.03, 0.6, 0.28, 0.2], [-0.06, 0.58, -0.28, 0.19], [0.2, 0.68, -0.2, 0.17], [-0.2, 0.7, 0.18, 0.17]]
 	var cards := [_trunk(0.5, 0.13)]
 	for puff: Array in puffs:
 		var centre := Vector3(puff[0], puff[1], puff[2])
 		var radius: float = puff[3]
 		cards.append([centre, Vector3.UP, radius * 1.9, 1.0, 0.0])
-		var count := roundi(5.0 + radius * 20.0)
+		var count := roundi(7.0 + radius * 26.0)
 		for i in count:
 			var dy := 1.0 - ((i + 0.5) / count) * 1.5
 			var ring := sqrt(maxf(0.0, 1.0 - dy * dy))
@@ -144,7 +144,7 @@ func _broadleaf_cards() -> Array:
 			var direction := Vector3(cos(angle) * ring, dy, sin(angle) * ring)
 			var at := centre + direction * radius * 0.74
 			var whole := (at - Vector3(0.0, 0.54, 0.0)).normalized()
-			cards.append([at, (whole * 0.6 + direction * 0.4).normalized(), radius * (1.0 + _random() * 0.45), 0.0, 0.0])
+			cards.append([at, (whole * 0.45 + direction * 0.55).normalized(), radius * (0.85 + _random() * 0.4), 0.0, 0.0])
 	return cards
 
 

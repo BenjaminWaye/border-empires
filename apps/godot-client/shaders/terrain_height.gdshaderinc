@@ -1,6 +1,7 @@
 // Shared surface height. Mirrors WorldData.height_at in scripts/world_data.gd
 // so tile picking and prop placement on the CPU match what is drawn.
 
+global uniform vec4 rock_region;
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform sampler2D relief_tex : filter_linear, repeat_enable;
 // Two-octave noise: its creases make long ridgelines with broad clean faces.
@@ -87,6 +88,10 @@ vec4 surface(vec2 xz) {
 		float depth = (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit;
 		depth = depth / (1.0 + 0.45 * depth);
 		float mass = 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags);
+		// Baked rock stands here as its own mesh; the ground stays low under it.
+		if (xz.x >= rock_region.x && xz.y >= rock_region.y && xz.x < rock_region.z && xz.y < rock_region.w) {
+			mass = 0.0;
+		}
 		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + max(mass, 0.0);
 	} else {
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);

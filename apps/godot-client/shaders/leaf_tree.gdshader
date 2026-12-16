@@ -49,16 +49,18 @@ void fragment() {
 	} else {
 		vec4 leaf = texture(leaf_tex, UV);
 		// A crisp cut-out edge at any size.
-		float cover = clamp((leaf.r - 0.5) / max(fwidth(leaf.r), 0.0001) + 0.5, 0.0, 1.0);
-		// Far away, cards fill out into soft lumps instead of speckling.
-		float disc = 1.0 - smoothstep(0.36, 0.48, length(UV - 0.5));
-		cover = mix(cover, disc, smoothstep(0.04, 0.1, fwidth(UV.x)));
+		// A feathered cut-out edge at any size: the leaf clumps keep their
+		// scalloped outline however small the card is drawn. Smaller copies of
+		// the picture lose cover as they are averaged down, so it is given back.
+		float small = clamp(log2(max(fwidth(UV.x) * 128.0, 1.0)), 0.0, 5.0);
+		float cut = leaf.r * (1.0 + small * 0.22);
+		float cover = clamp((cut - 0.5) / max(fwidth(cut), 0.0001) + 0.5, 0.0, 1.0);
 		ALPHA = cover;
 		ALPHA_ANTIALIASING_EDGE = 0.5;
 		vec3 crown = normalize(crown_normal);
 		// Depth inside a clump, a darker skirt, a dark heart, and each card and
 		// tree a little its own green.
-		vec3 color = lit_color * mix(0.6, 1.12, leaf.g) * mix(0.36, 1.0, smoothstep(0.3, 0.7, look.x)) * (0.88 + 0.24 * look.y);
+		vec3 color = lit_color * mix(0.5, 1.18, leaf.g) * mix(0.36, 1.0, smoothstep(0.3, 0.7, look.x)) * (0.88 + 0.24 * look.y);
 		color = mix(color, shade_color * 0.75, min(look.z, 1.0));
 		color *= mix(vec3(0.8, 0.92, 0.96), vec3(1.16, 1.08, 0.9), look.w);
 		// One rounded crown: a warm sunlit side falling to a cool deep shade.
