@@ -82,14 +82,14 @@ func _place_boulders(x: int, y: int) -> void:
 		count = 1
 	# Rubble spilled at the foot of a range.
 	if near > 0:
-		for i in 34:
+		for i in 44:
 			var rx := x + WorldData.hash01(x, y, 2110 + i * 2)
 			var rz := y + WorldData.hash01(x, y, 2111 + i * 2)
-			var rs := 0.022 + pow(WorldData.hash01(x, y, 130 + i), 3.0) * 0.1
+			var rs := 0.018 + pow(WorldData.hash01(x, y, 130 + i), 4.0) * 0.11
 			# Loose stones lie at the foot, never up on the flank.
 			if world.height_at(rx, rz) > 0.6:
 				continue
-			_add(BOULDERS[i % 2], Vector3(rx, world.height_at(rx, rz) - rs * 0.2, rz), WorldData.hash01(x, y, 140 + i) * TAU, Vector3(rs, rs * 1.3, rs) * 2.2)
+			_add(BOULDERS[i % 2], Vector3(rx, world.height_at(rx, rz) - rs * 0.2, rz), WorldData.hash01(x, y, 140 + i) * TAU, Vector3(rs, rs * 0.75, rs) * 2.2)
 	for i in count:
 		var px := x + WorldData.hash01(x, y, 73 + i * 3)
 		var pz := y + WorldData.hash01(x, y, 74 + i * 3)

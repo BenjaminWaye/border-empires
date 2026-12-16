@@ -9,8 +9,8 @@ extends Node3D
 const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
-	"broadleaf": [Color(0.2, 0.32, 0.09), Color(0.022, 0.075, 0.035)],
-	"fir": [Color(0.09, 0.26, 0.11), Color(0.018, 0.06, 0.035)],
+	"broadleaf": [Color(0.23, 0.39, 0.1), Color(0.022, 0.075, 0.035)],
+	"fir": [Color(0.13, 0.34, 0.15), Color(0.04, 0.13, 0.08)],
 }
 
 var world: WorldData

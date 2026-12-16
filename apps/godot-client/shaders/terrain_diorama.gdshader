@@ -93,7 +93,7 @@ void fragment() {
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
 	albedo = mix(albedo * vec3(0.96, 1.0, 0.94), albedo * vec3(1.0, 1.02, 1.0), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
-	albedo *= mix(1.0, 0.7, smoothstep(0.3, 0.62, masks.a));
+	albedo *= mix(1.0, 0.56, smoothstep(0.15, 0.55, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.017 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 1.3).rgb);
@@ -120,8 +120,8 @@ void fragment() {
 	vec3 soft_n = n;
 	if (range_near > 0.01) {
 		vec3 flat_n = facet_normal(xz, 0.21);
-		vec3 chip_n = facet_normal(xz + vec2(3.7, 1.9), 0.08);
-		n = normalize(mix(n, normalize(flat_n + chip_n * 0.6), 0.7 * smoothstep(0.3, 0.45, h)));
+		vec3 chip_n = facet_normal(xz + vec2(3.7, 1.9), 0.12);
+		n = normalize(mix(n, normalize(flat_n + chip_n * 0.3), 0.7 * smoothstep(0.3, 0.45, h)));
 	}
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
 	// the clefts, with strata, grass on the ledges and scree at the foot.
@@ -136,10 +136,12 @@ void fragment() {
 	float fine_grain = luma(texture(rock_tex, vec2(xz.y, h) * 2.1).rgb * tri.x + texture(rock_tex, xz * 2.1).rgb * tri.y + texture(rock_tex, vec2(xz.x, h) * 2.1).rgb * tri.z);
 	grain = mix(grain, fine_grain, 0.45);
 	float crack = texture(detail_tex, vec2(xz.y * 2.6, h * 0.35)).r * tri.x + texture(detail_tex, vec2(xz.x * 2.6, h * 0.35)).r * tri.z + 0.5 * tri.y;
-	crack = smoothstep(0.42, 0.3, crack);
+	crack = 0.0;
+	// Fine horizontal strata and fracture lines.
+	float beds = smoothstep(0.75, 0.95, sin(h * 46.0 + wobble * 6.0 + wash_fine * 4.0) * 0.5 + 0.5) * (1.0 - tri.y);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
-	float lit = clamp(0.6 + n.y * 0.16 + (grain - 0.35) * 0.9 + (strata - 0.5) * 0.2 - crack * 0.28, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.1, 0.09, 0.08), vec3(0.47, 0.4, 0.32), lit);
+	float lit = clamp(0.6 + n.y * 0.16 + (grain - 0.35) * 0.9 + (strata - 0.5) * 0.2 - beds * 0.3, 0.0, 1.0);
+	vec3 rock = mix(vec3(0.085, 0.07, 0.055), vec3(0.4, 0.31, 0.21), lit);
 	// Three values: warm tan in the sun, grey-brown, deep umber on the far side.
 	float sunward = dot(n, normalize(vec3(-0.637, 0.515, 0.573)));
 	rock *= mix(vec3(0.5, 0.52, 0.6), vec3(1.12, 1.04, 0.92), smoothstep(-0.1, 0.5, sunward));

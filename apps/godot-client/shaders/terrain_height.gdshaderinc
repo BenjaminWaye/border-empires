@@ -7,6 +7,8 @@ uniform sampler2D relief_tex : filter_linear, repeat_enable;
 uniform sampler2D smooth_tex : filter_linear, repeat_enable;
 // Cell noise: flat-sided pyramids with hard creases, for chiselled rock.
 uniform sampler2D facet_tex : filter_linear, repeat_enable;
+// Tiles from each point inside a mountain range to the range edge.
+uniform sampler2D range_tex : filter_linear, repeat_disable;
 uniform vec2 world_size = vec2(640.0, 320.0);
 // 1 in the Diorama look: mountains become taller, sharper ridged massifs.
 // Mirrored by WorldData.height_at when its diorama_relief is set.
@@ -56,22 +58,18 @@ vec4 surface(vec2 xz) {
 		// low foot and the height comes from warped ridge noise, so the
 		// range rises from scree to crests wherever mountain tiles lie.
 		// Sampled through a wobble so the foot never follows the tile square.
-		vec2 wp = xz + (vec2(smooth_relief(xz * 0.11 + vec2(0.4, 0.4)), smooth_relief(xz * 0.11 + vec2(0.9, 0.1))) - 0.5) * 1.5;
-		float spread = (base_height(wp) + base_height(wp + vec2(0.7, 0.0)) + base_height(wp - vec2(0.7, 0.0)) + base_height(wp + vec2(0.0, 0.7)) + base_height(wp - vec2(0.0, 0.7))) * 0.2;
-		float rise = smoothstep(0.25, 1.45, spread);
-		// Spurs and gullies: creased smooth noise, bent so no ridge runs straight.
+		vec2 wp = xz + (vec2(smooth_relief(xz * 0.11 + vec2(0.4, 0.4)), smooth_relief(xz * 0.11 + vec2(0.9, 0.1))) - 0.5) * 1.2;
+		// How far inside the range this point is: the crest runs along the middle.
+		float inside = textureLod(range_tex, clamp(wp / world_size, vec2(0.0), vec2(1.0)), 0.0).r;
+		// Ribs and gullies run down from the crest, bent so none is straight.
 		vec2 q = xz + (vec2(smooth_relief(xz * 0.05 + vec2(0.13, 0.57)), smooth_relief(xz * 0.05 + vec2(0.61, 0.29))) - 0.5) * 2.4;
-		float spur = 1.0 - abs(smooth_relief(q * 0.07 + vec2(0.21, 0.83)) * 2.0 - 1.0);
 		float rib = 1.0 - abs(smooth_relief(q * 0.21 + vec2(0.67, 0.35)) * 2.0 - 1.0);
-		float chip = 1.0 - abs(smooth_relief(q * 0.62 + vec2(0.09, 0.44)) * 2.0 - 1.0);
-		float flute = 1.0 - abs(smooth_relief(xz * 1.1 + vec2(0.52, 0.18)) * 2.0 - 1.0);
-		// Cliffs: the flank climbs fast from the scree, then breaks into crests.
-		float wall = smoothstep(0.02, 0.8, rise);
-		float flank = 4.0 * wall * (1.0 - wall);
-		float block = smoothstep(0.0, 0.9, 1.0 - facet_relief(q * 0.085 + vec2(0.31, 0.77)));
 		float shard = 1.0 - facet_relief(xz * 0.27 + vec2(0.15, 0.48));
-		float peak = 0.36 + spur * spur * 0.85 + rib * 0.3 + block * 0.3 + shard * 0.14 + wall * wall * spur * 0.3 + wall * wall * wall * 0.4;
-		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + cliffs(wall * peak * 1.1 + flank * ((flute - 0.5) * 0.08 + (shard - 0.5) * 0.16));
+		float summit = 0.72 + 0.6 * smooth_relief(xz * 0.035 + vec2(0.3, 0.6));
+		float depth = inside * (0.5 + 0.5 * rib) * summit;
+		depth = depth / (1.0 + 0.5 * depth);
+		float mass = 2.3 * depth * depth / (depth + 0.1) + min(inside * 2.5, 1.0) * (shard - 0.5) * 0.14;
+		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + cliffs(max(mass, 0.0));
 	} else {
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);
 	}

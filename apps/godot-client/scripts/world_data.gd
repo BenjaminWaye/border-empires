@@ -41,6 +41,10 @@ var heights := PackedFloat32Array()
 var relief_image: Image
 var smooth_image: Image
 var facet_image: Image
+## Diorama look: how far inside a mountain range each point is, in tiles.
+var range_image: Image
+var _range: PackedFloat32Array
+const RANGE_RES := 4
 var _facet: PackedByteArray
 var _smooth: PackedByteArray
 const SMOOTH_SIZE := 256
@@ -149,6 +153,7 @@ func _build_heights() -> void:
 	facet_image = facet.get_seamless_image(SMOOTH_SIZE, SMOOTH_SIZE)
 	facet_image.convert(Image.FORMAT_L8)
 	_facet = facet_image.get_data()
+	_build_range_depth()
 
 
 ## Base height between tile centres: bilinear with a smoothstep weight, which
@@ -216,6 +221,74 @@ func facet_relief(u: float, v: float) -> float:
 	return lerpf(top, bottom, ty) / 255.0
 
 
+## Distance from each point inside a mountain range to the range's edge
+## (a chamfer distance transform at RANGE_RES samples per tile). Raising the
+## ground by it gives every range one continuous crest along its middle.
+func _build_range_depth() -> void:
+	var w := width * RANGE_RES
+	var h := height * RANGE_RES
+	_range = PackedFloat32Array()
+	_range.resize(w * h)
+	var rows: Array = []
+	for ty in height:
+		var row := PackedInt32Array()
+		for tx in width:
+			if terrain[ty * width + tx] == TERRAIN_MOUNTAIN:
+				row.append(tx)
+		rows.append(row)
+		for tx: int in row:
+			for sy in RANGE_RES:
+				for sx in RANGE_RES:
+					_range[(ty * RANGE_RES + sy) * w + tx * RANGE_RES + sx] = 1e6
+	for y in h:
+		for tx: int in rows[y / RANGE_RES]:
+			for x in range(tx * RANGE_RES, (tx + 1) * RANGE_RES):
+				var i := y * w + x
+				var best := _range[i]
+				if x > 0:
+					best = minf(best, _range[i - 1] + 1.0)
+				if y > 0:
+					best = minf(best, _range[i - w] + 1.0)
+					if x > 0:
+						best = minf(best, _range[i - w - 1] + 1.414)
+					if x < w - 1:
+						best = minf(best, _range[i - w + 1] + 1.414)
+				_range[i] = best if x > 0 and y > 0 else 0.5
+	for y in range(h - 1, -1, -1):
+		var row: PackedInt32Array = rows[y / RANGE_RES]
+		for k in range(row.size() - 1, -1, -1):
+			var tx := row[k]
+			for x in range((tx + 1) * RANGE_RES - 1, tx * RANGE_RES - 1, -1):
+				var i := y * w + x
+				var best := _range[i]
+				if x < w - 1:
+					best = minf(best, _range[i + 1] + 1.0)
+				if y < h - 1:
+					best = minf(best, _range[i + w] + 1.0)
+					if x < w - 1:
+						best = minf(best, _range[i + w + 1] + 1.414)
+					if x > 0:
+						best = minf(best, _range[i + w - 1] + 1.414)
+				_range[i] = best if x < w - 1 and y < h - 1 else 0.5
+	for i in _range.size():
+		_range[i] = maxf(_range[i] - 0.5, 0.0) / RANGE_RES
+	range_image = Image.create_from_data(w, h, false, Image.FORMAT_RF, _range.to_byte_array())
+
+
+## Bilinear sample of the range depth, in tiles (matches the GPU).
+func range_depth(wx: float, wz: float) -> float:
+	var w := width * RANGE_RES
+	var fx := clampf(wx * RANGE_RES - 0.5, 0.0, w - 1.001)
+	var fy := clampf(wz * RANGE_RES - 0.5, 0.0, height * RANGE_RES - 1.001)
+	var x0 := int(fx)
+	var y0 := int(fy)
+	var tx := fx - x0
+	var ty := fy - y0
+	var top := lerpf(_range[y0 * w + x0], _range[y0 * w + x0 + 1], tx)
+	var bottom := lerpf(_range[(y0 + 1) * w + x0], _range[(y0 + 1) * w + x0 + 1], tx)
+	return lerpf(top, bottom, ty)
+
+
 ## Cliff bands: a slope broken into steep steps and narrow ledges.
 func _cliffs(m: float) -> float:
 	var t := m * 3.2
@@ -238,22 +311,18 @@ func height_at(wx: float, wz: float) -> float:
 	h += land * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1)
 	h += hill * (ridge - 0.45) * (0.08 if diorama_relief else 0.4)
 	if diorama_relief:
-		var px := wx + (smooth_relief(wx * 0.11 + 0.4, wz * 0.11 + 0.4) - 0.5) * 1.5
-		var pz := wz + (smooth_relief(wx * 0.11 + 0.9, wz * 0.11 + 0.1) - 0.5) * 1.5
-		var spread := (base_height(px, pz) + base_height(px + 0.7, pz) + base_height(px - 0.7, pz) + base_height(px, pz + 0.7) + base_height(px, pz - 0.7)) * 0.2
-		var rise := smoothstep(0.25, 1.45, spread)
+		var px := wx + (smooth_relief(wx * 0.11 + 0.4, wz * 0.11 + 0.4) - 0.5) * 1.2
+		var pz := wz + (smooth_relief(wx * 0.11 + 0.9, wz * 0.11 + 0.1) - 0.5) * 1.2
+		var inside := range_depth(px, pz)
 		var qx := wx + (smooth_relief(wx * 0.05 + 0.13, wz * 0.05 + 0.57) - 0.5) * 2.4
 		var qz := wz + (smooth_relief(wx * 0.05 + 0.61, wz * 0.05 + 0.29) - 0.5) * 2.4
-		var spur := 1.0 - absf(smooth_relief(qx * 0.07 + 0.21, qz * 0.07 + 0.83) * 2.0 - 1.0)
 		var rib := 1.0 - absf(smooth_relief(qx * 0.21 + 0.67, qz * 0.21 + 0.35) * 2.0 - 1.0)
-		var chip := 1.0 - absf(smooth_relief(qx * 0.62 + 0.09, qz * 0.62 + 0.44) * 2.0 - 1.0)
-		var flute := 1.0 - absf(smooth_relief(wx * 1.1 + 0.52, wz * 1.1 + 0.18) * 2.0 - 1.0)
-		var wall := smoothstep(0.02, 0.8, rise)
-		var flank := 4.0 * wall * (1.0 - wall)
-		var block := smoothstep(0.0, 0.9, 1.0 - facet_relief(qx * 0.085 + 0.31, qz * 0.085 + 0.77))
 		var shard := 1.0 - facet_relief(wx * 0.27 + 0.15, wz * 0.27 + 0.48)
-		var peak := 0.36 + spur * spur * 0.85 + rib * 0.3 + block * 0.3 + shard * 0.14 + wall * wall * spur * 0.3 + wall * wall * wall * 0.4
-		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + _cliffs(wall * peak * 1.1 + flank * ((flute - 0.5) * 0.08 + (shard - 0.5) * 0.16))
+		var summit := 0.72 + 0.6 * smooth_relief(wx * 0.035 + 0.3, wz * 0.035 + 0.6)
+		var depth := inside * (0.5 + 0.5 * rib) * summit
+		depth = depth / (1.0 + 0.5 * depth)
+		var mass := 2.3 * depth * depth / (depth + 0.1) + minf(inside * 2.5, 1.0) * (shard - 0.5) * 0.14
+		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + _cliffs(maxf(mass, 0.0))
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2

@@ -244,7 +244,7 @@ func _water_material(river: float) -> ShaderMaterial:
 		material.set_shader_parameter("deep_color", Color(0.015, 0.08, 0.15))
 		material.set_shader_parameter("foam_lines", 0.25)
 		material.set_shader_parameter("wave_strength", 2.6)
-	for parameter: String in ["height_tex", "relief_tex", "smooth_tex", "facet_tex", "world_size", "diorama_relief", "explored_tex", "fog_noise_tex", "fog_enabled"]:
+	for parameter: String in ["height_tex", "relief_tex", "smooth_tex", "facet_tex", "range_tex", "world_size", "diorama_relief", "explored_tex", "fog_noise_tex", "fog_enabled"]:
 		material.set_shader_parameter(parameter, terrain.material.get_shader_parameter(parameter))
 	return material
 

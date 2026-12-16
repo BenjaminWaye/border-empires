@@ -50,6 +50,9 @@ void fragment() {
 		vec4 leaf = texture(leaf_tex, UV);
 		// A crisp cut-out edge at any size.
 		float cover = clamp((leaf.r - 0.5) / max(fwidth(leaf.r), 0.0001) + 0.5, 0.0, 1.0);
+		// Far away, cards fill out into soft lumps instead of speckling.
+		float disc = 1.0 - smoothstep(0.36, 0.48, length(UV - 0.5));
+		cover = mix(cover, disc, smoothstep(0.04, 0.1, fwidth(UV.x)));
 		ALPHA = cover;
 		ALPHA_ANTIALIASING_EDGE = 0.5;
 		vec3 crown = normalize(crown_normal);
@@ -63,11 +66,11 @@ void fragment() {
 		color = mix(mix(color * 0.66, shade_color, 0.1), color, smoothstep(0.22, 0.6, facing));
 		color *= mix(vec3(1.0), vec3(1.32, 1.2, 0.78), smoothstep(0.72, 1.0, facing) * 0.6);
 		// The top of every crown catches the sun.
-		color *= mix(vec3(1.0), vec3(1.5, 1.45, 0.95), smoothstep(0.3, 0.95, crown.y) * smoothstep(0.55, 0.9, look.x));
+		color *= mix(vec3(1.0), vec3(1.7, 1.6, 0.95), smoothstep(0.3, 0.95, crown.y) * smoothstep(0.55, 0.9, look.x));
 		ALBEDO = color;
 		NORMAL = normalize((VIEW_MATRIX * vec4(crown, 0.0)).xyz);
 		// Sky light reaches the top of a crown, not its underside.
-		AO = mix(0.3, 1.0, smoothstep(-0.4, 0.7, crown.y));
+		AO = mix(0.5, 1.0, smoothstep(-0.4, 0.7, crown.y));
 		AO_LIGHT_AFFECT = 0.25;
 	}
 }
