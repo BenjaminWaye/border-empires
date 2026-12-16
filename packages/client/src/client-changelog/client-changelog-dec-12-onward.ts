@@ -19,6 +19,7 @@ import { SIEGE_FIRES_ON_LAUNCH_ENTRY } from "./client-changelog-siege-fires-on-l
 import { SIEGE_RANGE_OUTLINE_ENTRY } from "./client-changelog-siege-range-outline.js";
 import { BUSY_SERVER_ORDERS_ENTRY } from "./client-changelog-busy-server-orders.js";
 import { RELIC_REACH_ENTRY } from "./client-changelog-relic-reach.js";
+import { CARRIER_BEACH_EXPAND_ENTRY } from "./client-changelog-carrier-beach-expand.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 
@@ -44,6 +45,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   SIEGE_RANGE_OUTLINE_ENTRY,
   BUSY_SERVER_ORDERS_ENTRY,
   RELIC_REACH_ENTRY,
+  CARRIER_BEACH_EXPAND_ENTRY,
   PAID_CRESTS_ENTRY,
   GILDED_CRESTS_ENTRY,
 ];
