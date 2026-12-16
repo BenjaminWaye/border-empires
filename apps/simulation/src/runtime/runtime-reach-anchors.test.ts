@@ -216,8 +216,8 @@ describe("relic reach anchors", () => {
     });
   };
 
-  it("gatherReachAnchors projects a DOCK-kind anchor from a garrisoned relic", () => {
-    expect(gather(relicTile())).toEqual([{ x: 40, y: 40, ownerId: "player-1", activatedAt: 1000, kind: "DOCK" }]);
+  it("gatherReachAnchors projects a DOCK-kind anchor from a garrisoned relic, guaranteeing its site", () => {
+    expect(gather(relicTile())).toEqual([{ x: 40, y: 40, ownerId: "player-1", activatedAt: 1000, kind: "DOCK", guaranteedRadius: 1 }]);
   });
 
   it("projects nothing from a relic still on FRONTIER", () => {
@@ -226,7 +226,7 @@ describe("relic reach anchors", () => {
 
   it("fires on garrison and on loss", () => {
     const frontier = relicTile({ ownershipState: "FRONTIER" });
-    expect(newlyActivatedReachAnchors(frontier, relicTile(), 2000)).toEqual([{ x: 40, y: 40, ownerId: "player-1", activatedAt: 2000, kind: "DOCK" }]);
+    expect(newlyActivatedReachAnchors(frontier, relicTile(), 2000)).toEqual([{ x: 40, y: 40, ownerId: "player-1", activatedAt: 2000, kind: "DOCK", guaranteedRadius: 1 }]);
     expect(newlyDeactivatedReachAnchors(relicTile(), frontier, 3000)).toEqual([{ x: 40, y: 40, ownerId: "player-1", activatedAt: 3000, kind: "DOCK" }]);
   });
 });

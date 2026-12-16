@@ -6,7 +6,7 @@ export const RELIC_REACH_ENTRY: ClientChangelogEntry = {
   title: "Relics make their own reach",
   why: "A relic captured outside your reach couldn't be garrisoned, so it stayed dormant until a beacon or town reached it.",
   changes: [
-    "A garrisoned relic gives you reach over the ring of land around it, like a dock",
+    "A garrisoned relic gives you reach over its whole site, like a dock, even inside a rival's reach",
     "You can garrison a relic outside your reach, like a town or dock",
     "AI Houses garrison their captured relics outside their reach too"
   ]

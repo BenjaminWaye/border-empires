@@ -120,7 +120,7 @@ describe("Garrison visibility on your own frontier", () => {
       const tapped = state.tiles.get(keyFor(x, y))!;
       const settle = findAction(menuActionsForSingleTile(state, tapped, baseDeps as never), "settle_land");
       expect(settle).toBeDefined();
-      expect(settle?.disabledReason ?? "").not.toMatch(/Outside your reach/);
+      expect(settle?.disabled).toBeFalsy();
     }
   );
 

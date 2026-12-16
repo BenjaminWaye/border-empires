@@ -1,7 +1,7 @@
 import { announceQueuedBehindEarlierWaypoints } from "./client-adjacent-expand-claim/client-adjacent-expand-claim.js";
 import { planWaypoint } from "./client-waypoint-planner/client-waypoint-planner.js";
 import { authoritativeIsInReach } from "./client-reach-authoritative/client-reach-authoritative.js";
-import { wireStepsForPlan } from "@border-empires/shared";
+import { garrisonExemptionTile, wireStepsForPlan } from "@border-empires/shared";
 import {
   persistWaypointQueueForPlayer,
   waypointCancelAllWirePayload,
@@ -89,7 +89,8 @@ const setWaypointForSelected = (
   }
   const selectedTile = state.tiles.get(keyFor(selected.x, selected.y));
   // Anchors and captured structures can be garrisoned without existing reach.
-  const outsideReach = waypointEndsOutsideReach(selected, selectedTile, isInReach);
+  // An AFC/relic footprint tile takes its centre's exemption, as the sim garrisons the site from there.
+  const outsideReach = waypointEndsOutsideReach(selected, selectedTile && garrisonExemptionTile(state.tiles, selectedTile), isInReach);
   // Asks before the order is sent when it ends on land that can't be garrisoned; cancel sends nothing. This
   // replaces the "Beyond Your Reach" tip that used to fire here after sending (the player has just read the warning).
   if (outsideReach && !params.reachConfirmed) {

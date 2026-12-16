@@ -1,5 +1,5 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { AFC_LANDING_GUARANTEED_REACH_RADIUS, reachSetForPlayer, isInReach, type ReachAnchor } from "@border-empires/shared";
+import { AFC_LANDING_GUARANTEED_REACH_RADIUS, DOCK_REACH_RADIUS, reachSetForPlayer, isInReach, type ReachAnchor } from "@border-empires/shared";
 import type { DockRouteDefinition } from "../dock-network/dock-network.js";
 import type { PlayerRuntimeSummary } from "../player-runtime-summary.js";
 
@@ -30,6 +30,13 @@ const isBarbarianOwner = (ownerId: string | undefined): boolean => ownerId?.star
 // strip a defender's surrounding ground this way.
 const landedAfcGuarantee = (tile: DomainTileState): Pick<ReachAnchor, "guaranteedRadius"> =>
   tile.afc?.landedAt !== undefined && tile.afc.ownerId === tile.ownerId ? { guaranteedRadius: AFC_LANDING_GUARANTEED_REACH_RADIUS } : {};
+
+// A garrisoned relic's whole 3x3 site is its holder's (the super tile mirrors
+// ownership), so its reach covers the site outright even inside a rival's live
+// reach; otherwise a relic garrisoned there would leave its own footprint
+// "Inside <rival> Reach". Its reach never extends past the site.
+const relicSiteGuarantee = (tile: DomainTileState): Pick<ReachAnchor, "guaranteedRadius"> =>
+  tile.naturalWonder && !tile.dockId ? { guaranteedRadius: DOCK_REACH_RADIUS } : {};
 
 export interface GatherReachAnchorsDeps {
   players?: ReadonlyMap<string, DomainPlayer>;
@@ -87,7 +94,7 @@ export function gatherReachAnchors(deps: GatherReachAnchorsDeps): ReachAnchor[] 
     for (const tileKey of summary.relicTileKeys ?? []) {
       const tile = tiles.get(tileKey);
       if (!tile?.naturalWonder || tile.ownerId !== playerId || tile.ownershipState !== "SETTLED") continue;
-      anchors.push({ x: tile.x, y: tile.y, ownerId: playerId, activatedAt: tileSettledAtByKey.get(tileKey) ?? now, kind: "DOCK" });
+      anchors.push({ x: tile.x, y: tile.y, ownerId: playerId, activatedAt: tileSettledAtByKey.get(tileKey) ?? now, kind: "DOCK", ...relicSiteGuarantee(tile) });
     }
   }
   for (const [ownerId, keys] of activeRelayBeaconsByOwner) {
@@ -153,7 +160,7 @@ export function newlyActivatedReachAnchors(previous: DomainTileState | undefined
   const wasActiveDock = wasSettled && (previous?.dockId || previous?.naturalWonder) ? previous.ownerId : undefined;
   const isActiveDock = isSettled && (tile.dockId || tile.naturalWonder) ? tile.ownerId : undefined;
   if (isActiveDock && isActiveDock !== wasActiveDock) {
-    anchors.push({ x: tile.x, y: tile.y, ownerId: isActiveDock, activatedAt: now, kind: "DOCK" });
+    anchors.push({ x: tile.x, y: tile.y, ownerId: isActiveDock, activatedAt: now, kind: "DOCK", ...relicSiteGuarantee(tile) });
   }
   // Barbarians hold no anchors (see isBarbarianOwner): a capture hands the
   // barbarian no activation, so it never writes a border slot.

@@ -46,7 +46,8 @@ empty-cell symbol and the tile information/dialog says **Depleted**.
 
 **Garrisoning a captured relic.** A captured relic lands as its captor's
 FRONTIER and stays dormant until garrisoned. A garrisoned relic makes its own
-reach at dock radius (`DOCK_REACH_RADIUS`, 1, covering its footprint), so like a
+reach at dock radius (`DOCK_REACH_RADIUS`, 1): exactly its footprint, which stays
+the holder's reach even inside a rival's live reach. Like a
 town or dock it can be garrisoned outside the holder's reach (owner rule
 2026-12-15, `settleIgnoresReach`). Auto-garrison takes an AI House's live
 captured relic, in reach or not, which is how AI Houses operate theirs; humans
