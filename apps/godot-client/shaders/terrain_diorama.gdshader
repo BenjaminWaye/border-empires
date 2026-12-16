@@ -224,16 +224,16 @@ void fragment() {
 	// The beach is wide in some coves and narrow elsewhere, and grass meets it
 	// in firm blotchy clumps.
 	float cove = texture(detail_tex, xz * 0.05 + vec2(0.7, 0.2)).r;
-	float sand_edge = coast_share(xz).r + (cove - 0.5) * 0.36 + (wobble - 0.5) * 0.1 + (tuft - 0.5) * 0.07;
-	float sand_w = (1.0 - smoothstep(0.76, 0.79, sand_edge)) * (1.0 - mountain);
+	float sand_edge = coast_share(xz).r + (cove - 0.5) * 0.5 + (smoothstep(0.35, 0.65, wash_fine) - 0.5) * 0.14 + (wobble - 0.5) * 0.1 + (tuft - 0.5) * 0.07;
+	float sand_w = (1.0 - smoothstep(0.84, 0.87, sand_edge)) * (1.0 - mountain);
 	vec3 scan = mix(texture(beach_tex, xz * 0.7).rgb, texture(beach_tex, xz * 0.19 + 0.3).rgb, 0.4) / vec3(0.283, 0.238, 0.195);
 	float dune = texture(detail_tex, vec2(xz.x * 0.11 + xz.y * 0.02, xz.y * 0.035) + 0.3).r;
-	float wet = 1.0 - smoothstep(0.008, 0.04, h + (tuft - 0.5) * 0.012);
+	float wet = 1.0 - smoothstep(0.012, 0.06, h + (tuft - 0.5) * 0.012);
 	// One warm tan family with the bare earth inland, a shade lighter.
 	// Grass dries to straw-coloured earth before it gives way to sand.
-	albedo = mix(albedo, vec3(0.55, 0.43, 0.19), (1.0 - smoothstep(0.79, 0.86, sand_edge)) * (1.0 - mountain) * 0.7);
+	albedo = mix(albedo, vec3(0.62, 0.57, 0.27), (1.0 - smoothstep(0.87, 0.93, sand_edge)) * (1.0 - mountain) * 0.45);
 	float sand_grain = texture(detail_tex, xz * 5.3).r;
-	vec3 sand = vec3(0.64, 0.5, 0.25) * (0.93 + 0.14 * dune) * mix(vec3(1.0), scan, 0.15) * (0.94 + 0.12 * tuft) * (0.93 + 0.14 * sand_grain);
+	vec3 sand = vec3(0.63, 0.51, 0.28) * (0.88 + 0.24 * smoothstep(0.3, 0.7, texture(detail_tex, xz * 0.21 + vec2(0.15, 0.6)).r)) * (0.93 + 0.14 * dune) * mix(vec3(1.0), scan, 0.15) * (0.94 + 0.12 * tuft) * (0.93 + 0.14 * sand_grain);
 	// Faint drift lines left by the tide, running along the shore.
 	sand *= 1.0 - 0.07 * smoothstep(0.75, 0.95, sin(h * 260.0 + dune * 9.0) * 0.5 + 0.5) * (1.0 - smoothstep(0.03, 0.09, h));
 	// The same pale blotches as the bare earth inland; palest by the water.
