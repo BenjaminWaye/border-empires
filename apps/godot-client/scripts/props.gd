@@ -23,6 +23,9 @@ var library := ModelLibrary.new()
 ## model name -> Array[Transform3D], filled by _place and flushed per batch.
 var _pending := {}
 var mountain_models := false
+## Diorama look: nothing is drawn under the storm, and no crop fields.
+var fog: FogOfWar
+var diorama := false
 
 
 func setup(world_data: WorldData, territory_state: Territory) -> void:
@@ -42,6 +45,10 @@ func _ground(x: float, z: float) -> Vector3:
 
 
 func _place(model: String, x: int, y: int, yaw: float, scale := 1.0) -> void:
+	if fog != null and not fog.is_explored(world.index_of(x, y)):
+		return
+	if diorama and model == "farmland-detailed":
+		return
 	if not _pending.has(model):
 		_pending[model] = []
 	var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale)

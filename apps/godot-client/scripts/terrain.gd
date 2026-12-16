@@ -24,6 +24,10 @@ const SEABED_COLOR := Color(0.72, 0.68, 0.5)
 var world: WorldData
 ## Set before setup: photo-scanned ground materials instead of flat colours.
 var realistic := false
+## Set before setup: the Diorama look (terrain_diorama.gdshader).
+var diorama := false
+## Diorama only: the live game's stripes and edge glow instead of the key art's dashes.
+var live_marks := false
 var material: ShaderMaterial
 var height_texture: ImageTexture
 var color_texture: ImageTexture
@@ -35,6 +39,14 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 	color_texture = ImageTexture.create_from_image(_build_color_image())
 	material = ShaderMaterial.new()
 	material.shader = load("res://shaders/terrain_realistic.gdshader" if realistic else "res://shaders/terrain.gdshader")
+	if diorama:
+		material.shader = load("res://shaders/terrain_diorama.gdshader")
+		material.set_shader_parameter("rock_tex", _scan("rock_diff"))
+		material.set_shader_parameter("rock_normal_tex", _scan("rock_nor"))
+		material.set_shader_parameter("fog_noise_tex", _detail_noise())
+		material.set_shader_parameter("diorama_relief", 1.0)
+		material.set_shader_parameter("live_marks", 1.0 if live_marks else 0.0)
+		material.set_shader_parameter("dash_marks", 0.0 if live_marks else 1.0)
 	if realistic:
 		material.set_shader_parameter("albedo_layers", layer_array("diff"))
 		material.set_shader_parameter("normal_layers", layer_array("nor"))
@@ -52,6 +64,21 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 	_build_chunks()
 
 
+## Diorama ground: a third less saturated and slightly warm, toward olive.
+func _diorama_tone(color: Color) -> Color:
+	var grey := color.get_luminance()
+	# Pale sand and tundra burn out to white under the brighter light.
+	if grey > 0.6:
+		color = color * (0.6 / grey) * Color(1.0, 0.95, 0.82)
+		grey = color.get_luminance()
+	return Color(lerpf(grey, color.r, 0.9) * 1.0, lerpf(grey, color.g, 0.9) * 1.03, lerpf(grey, color.b, 0.9) * 0.9)
+
+
+func set_explored(texture: Texture2D) -> void:
+	material.set_shader_parameter("explored_tex", texture)
+	material.set_shader_parameter("fog_enabled", 1.0)
+
+
 func _build_height_image() -> Image:
 	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RF, world.heights.to_byte_array())
 
@@ -66,11 +93,13 @@ func _build_color_image() -> Image:
 		match world.terrain[index]:
 			WorldData.TERRAIN_LAND:
 				color = BIOME_COLORS.get(world.biome[index], BIOME_COLORS[0])
+				if diorama:
+					color = _diorama_tone(color)
 				if world.biome[index] == WorldData.BIOME_GRASS and world.shade[index] == 1:
 					color = color.lightened(0.12)
 				if world.is_forest(index):
 					color = color.lerp(FOREST_FLOOR, 0.6)
-				if world.resource[index] == 2:
+				if world.resource[index] == 2 and not diorama:
 					color = FARM_COLOR
 				color = color.darkened(WorldData.hash01(x, y, 3) * 0.08)
 			WorldData.TERRAIN_MOUNTAIN:
@@ -108,6 +137,13 @@ static func layer_array(suffix: String) -> Texture2DArray:
 	var array := Texture2DArray.new()
 	array.create_from_images(images)
 	return array
+
+
+static func _scan(name: String) -> ImageTexture:
+	var image := Image.new()
+	image.load_jpg_from_buffer(FileAccess.get_file_as_bytes("res://realistic/textures/%s.jpg" % name))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 static func noise_texture(type: FastNoiseLite.NoiseType, frequency: float, as_normal: bool) -> NoiseTexture2D:

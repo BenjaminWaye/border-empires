@@ -21,6 +21,7 @@ var _sim_paused := false
 var _hud_clock := 0.0
 var _ui_scale := 0.0
 var _args := {}
+var fog: FogOfWar
 
 
 func _ready() -> void:
@@ -32,11 +33,23 @@ func _ready() -> void:
 	_build_environment()
 	terrain = Terrain.new()
 	terrain.realistic = _args.has("realistic")
+	terrain.diorama = _args.has("diorama")
+	terrain.live_marks = _args.has("live-marks")
 	add_child(terrain)
 	terrain.setup(world, territory.texture)
+	if _args.has("diorama"):
+		# The storm hides what the player has not explored, so territory has to
+		# be grown before anything is placed.
+		for step in Showcase.WARMUP_SIM_STEPS if _args.has("showcase") else 0:
+			territory.demo_step(3, true)
+		fog = FogOfWar.new()
+		fog.build(world, territory, view_empire())
+		terrain.set_explored(fog.texture)
 	_build_water()
 	props = Props.new()
 	add_child(props)
+	props.fog = fog
+	props.diorama = _args.has("diorama")
 	props.mountain_models = _args.has("mountain-models")
 	props.setup(world, territory)
 	_style_rivers()
@@ -64,6 +77,11 @@ func _ready() -> void:
 		var showcase := Showcase.new()
 		add_child(showcase)
 		showcase.run(self, _args["showcase"])
+
+
+## The empire the camera and the storm follow; --view-empire=<n> for test shots.
+func view_empire() -> int:
+	return clampi(int(_args.get("view-empire", "1")), 1, territory.empire_count())
 
 
 func _parse_args() -> void:
@@ -132,6 +150,19 @@ func _build_environment() -> void:
 		environment.fog_density = 0.0006
 		environment.fog_aerial_perspective = 0.4
 		environment.glow_intensity = 0.3
+	if _args.has("diorama"):
+		# Soft, warm, slightly hazy: a lit model on a table, not a satellite view.
+		environment.ambient_light_energy = 0.85
+		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+		environment.tonemap_exposure = 1.05
+		environment.adjustment_contrast = 1.04
+		environment.adjustment_saturation = 1.2
+		environment.glow_intensity = 0.22
+		environment.fog_density = 0.0005
+		environment.fog_aerial_perspective = 0.3
+		if desktop:
+			environment.ssao_radius = 1.4
+			environment.ssao_intensity = 2.2
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
@@ -146,6 +177,11 @@ func _build_environment() -> void:
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
+	if _args.has("diorama"):
+		sun.rotation_degrees = Vector3(-50, -40, 0)
+		sun.light_color = Color(1.0, 0.93, 0.8)
+		sun.light_energy = 1.35
+		sun.light_angular_distance = 2.5
 	add_child(sun)
 
 
@@ -180,7 +216,7 @@ func _water_material(river: float) -> ShaderMaterial:
 		material.set_shader_parameter("deep_color", Color(0.015, 0.08, 0.15))
 		material.set_shader_parameter("foam_lines", 0.25)
 		material.set_shader_parameter("wave_strength", 2.6)
-	for parameter: String in ["height_tex", "relief_tex", "world_size"]:
+	for parameter: String in ["height_tex", "relief_tex", "world_size", "diorama_relief", "explored_tex", "fog_noise_tex", "fog_enabled"]:
 		material.set_shader_parameter(parameter, terrain.material.get_shader_parameter(parameter))
 	return material
 

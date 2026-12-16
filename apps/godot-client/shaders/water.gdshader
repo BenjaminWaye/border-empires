@@ -5,6 +5,7 @@ render_mode cull_back;
 // thin wave lines travelling in.
 
 #include "res://shaders/terrain_height.gdshaderinc"
+#include "res://shaders/terrain_fog.gdshaderinc"
 
 uniform sampler2D wave_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D detail_tex : filter_linear_mipmap, repeat_enable;
@@ -49,10 +50,14 @@ void fragment() {
 	float lines = smoothstep(0.09, 0.0, abs(travel - 0.5)) * smoothstep(0.42, 0.1, depth) * smoothstep(0.03, 0.08, depth);
 	float foam = clamp(shore + lines * 0.7 * foam_lines, 0.0, 1.0) * (1.0 - river * 0.7);
 
-	ALBEDO = mix(body * 0.6, vec3(1.0), foam);
-	EMISSION = body * 0.28 * (1.0 - foam);
-	ROUGHNESS = mix(mix(0.18, 0.06, step(1.5, wave_strength)), 0.8, foam);
+	vec3 albedo = mix(body * 0.6, vec3(1.0), foam);
+	vec3 emission = body * 0.28 * (1.0 - foam);
+	apply_storm(albedo, emission, xz);
+	float storm = storm_cover(xz).x;
+	ALBEDO = albedo;
+	EMISSION = emission;
+	ROUGHNESS = mix(mix(mix(0.18, 0.06, step(1.5, wave_strength)), 0.8, foam), 1.0, storm);
 	SPECULAR = 0.5;
 	// Shallows are see-through so the beach slides under the water.
-	ALPHA = smoothstep(0.0, 0.012, depth + river) * mix(0.62, 1.0, max(smoothstep(0.0, 0.3, depth), foam));
+	ALPHA = smoothstep(0.0, 0.012, depth + river) * mix(0.62, 1.0, max(max(smoothstep(0.0, 0.3, depth), foam), storm));
 }

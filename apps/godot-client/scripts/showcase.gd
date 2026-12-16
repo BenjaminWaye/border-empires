@@ -10,11 +10,12 @@ func run(main: Node3D, directory: String) -> void:
 	DirAccess.make_dir_recursive_absolute(directory)
 	var world: WorldData = main.world
 	var territory: Territory = main.territory
-	for step in WARMUP_SIM_STEPS:
-		territory.demo_step(3, true)
+	if not main._args.has("diorama"):
+		for step in WARMUP_SIM_STEPS:
+			territory.demo_step(3, true)
 	main._sim_paused = true
 	await _settle(40)
-	var capital := territory.capitals[Territory.PLAYER]
+	var capital := territory.capitals[main.view_empire()]
 	var home := Vector3(capital % world.width + 0.5, 0, capital / world.width + 0.5)
 	var town := world.towns[0]
 	for candidate in world.towns:
@@ -30,6 +31,8 @@ func run(main: Node3D, directory: String) -> void:
 		["07-meadow", _first_forest(world) + Vector3(-3, 0, 2), 7.5, 2.2],
 		["08-mountains", _mountain_view(world), 30.0, 0.9],
 		["05-forest", _first_forest(world), 16.0, 0.8],
+		["09-reference", _reference_view(world, main), 24.0, 0.45],
+		["10-storm", _storm_edge(world, main), 26.0, 0.3],
 		["04-world", Vector3(world.width * 0.5, 0, world.height * 0.5), 320.0, 0.0],
 	]
 	# --shots=02-close,06-capital renders only the named shots.
@@ -52,6 +55,50 @@ func _settle(frames: int) -> void:
 	for frame in frames:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
+
+
+## The key-art view: explored grass with forest beside a mountain range.
+func _reference_view(world: WorldData, main: Node3D) -> Vector3:
+	var best := -1
+	var best_score := 0
+	for index in world.width * world.height:
+		if main.fog == null or not main.fog.is_explored(index) or world.terrain[index] != WorldData.TERRAIN_MOUNTAIN:
+			continue
+		var x := index % world.width
+		var y := index / world.width
+		var score := 0
+		for dy in range(-4, 7):
+			for dx in range(-5, 6):
+				if not world.in_bounds(x + dx, y + dy):
+					continue
+				var near := world.index_of(x + dx, y + dy)
+				if not main.fog.is_explored(near):
+					continue
+				if world.terrain[near] == WorldData.TERRAIN_MOUNTAIN and dy < 1:
+					score += 2
+				elif world.is_forest(near):
+					score += 2
+				elif world.is_land(near) and world.biome[near] in [0, 8, 9] and dy > 0:
+					score += 1
+				if main.territory.owners[near] == main.view_empire() and dy > 0:
+					score += 1
+		if score > best_score:
+			best_score = score
+			best = index
+	print("reference view score %d" % best_score)
+	if best < 0:
+		return Vector3(world.width * 0.5, 0, world.height * 0.5)
+	return Vector3(best % world.width + 0.5, 0, best / world.width + 3.0)
+
+
+## Where explored land meets the storm, east of the capital.
+func _storm_edge(world: WorldData, main: Node3D) -> Vector3:
+	var capital: int = main.territory.capitals[main.view_empire()]
+	var y := capital / world.width
+	for x in range(capital % world.width, world.width):
+		if main.fog != null and not main.fog.is_explored(world.index_of(x, y)):
+			return Vector3(x - 4.5, 0, y + 0.5)
+	return Vector3(capital % world.width + 0.5, 0, y + 0.5)
 
 
 func _first_forest(world: WorldData) -> Vector3:

@@ -8,6 +8,11 @@ uniform float grid_strength = 0.0;
 // 0 when the camera is close, 1 when pulled out: widens borders and
 // strengthens the fill so territory stays readable from far away.
 uniform float overview = 0.0;
+// 1: the live game's marks. Frontier land is wide diagonal stripes, garrisoned
+// land a fill that is vivid at its rim and fades inward, one solid outer line.
+uniform float live_marks = 0.0;
+// 1: the key art's broken dashes in the empire's saturated colour.
+uniform float dash_marks = 0.0;
 
 // Owner alpha is the empire id (1..127), plus 128 on garrisoned tiles.
 float owner_key(float alpha) {
@@ -40,11 +45,32 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 		// out they merge into a light fill.
 		float stripe = abs(fract((xz.x + xz.y) * 4.0) - 0.5);
 		float dashes = 1.0 - smoothstep(0.07, 0.1, stripe);
-		float hatch = mix(dashes * 0.7, 0.3, overview) * (1.0 - mountain);
+		if (dash_marks > 0.5) {
+			// Key-art marks: short strokes in the empire's own colour, broken
+			// along their length and staggered from row to row.
+			float row = floor((xz.x + xz.y) * 2.0);
+			float gap = step(fract((xz.x - xz.y) * 0.9 + row * 0.37), 0.58);
+			stripe = abs(fract((xz.x + xz.y) * 2.0) - 0.5);
+			dashes = (1.0 - smoothstep(0.05, 0.075, stripe)) * gap;
+			tint = owner.rgb;
+		}
+		float hatch = mix(dashes * mix(0.7, 0.9, dash_marks), 0.3, overview) * (1.0 - mountain);
 		// Garrisoned land is a solid, saturated fill instead of dashes.
 		float cover = mix(hatch, 0.62, garrisoned);
+		if (live_marks > 0.5) {
+			float band = step(0.5, fract((xz.x + xz.y) * 2.0));
+			float frontier = mix(mix(0.1, 0.5, band), 0.3, overview) * (1.0 - mountain);
+			float inward = 1.0;
+			if (texture(owner_tex, (tile + vec2(-0.5, 0.5)) / world_size).a < 0.5) inward = min(inward, f.x);
+			if (texture(owner_tex, (tile + vec2(1.5, 0.5)) / world_size).a < 0.5) inward = min(inward, 1.0 - f.x);
+			if (texture(owner_tex, (tile + vec2(0.5, -0.5)) / world_size).a < 0.5) inward = min(inward, f.y);
+			if (texture(owner_tex, (tile + vec2(0.5, 1.5)) / world_size).a < 0.5) inward = min(inward, 1.0 - f.y);
+			float held = mix(0.8, 0.38, smoothstep(0.0, 0.9, inward));
+			cover = mix(frontier, held, garrisoned);
+			tint = owner.rgb;
+		}
 		albedo = mix(albedo, mix(tint, owner.rgb, garrisoned), cover * land_mask);
-		albedo = mix(albedo, mix(tint, vec3(1.0), 0.45), line * land_mask);
+		albedo = mix(albedo, mix(tint, vec3(1.0), 0.45 * (1.0 - dash_marks)), line * land_mask);
 		emission = tint * line * 0.2 * land_mask;
 	}
 
