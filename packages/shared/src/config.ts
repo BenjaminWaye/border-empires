@@ -295,9 +295,8 @@ export const OUTPOST_ATTACK_REACH = 2;
 // and SETTLE are legal, projected from each anchor type. ATTACK is
 // deliberately not reach-gated. See packages/shared/src/reach/reach.ts.
 export const TOWN_REACH_RADIUS = 3;
-// Reuses OUTPOST_AURA_RADIUS's value for all four outpost-family variants
-// (RELAY_BEACON, SIEGE_BATTERY, SIEGE_TOWER, DREAD_TOWER) but kept as its own
-// named constant so reach and the combat aura can be tuned independently.
+// A Relay Beacon's reach. Independent of the siege attack range
+// (SIEGE_RANGE_BY_VARIANT in outpost-aura.ts, 5/6/7 by tier).
 export const OUTPOST_REACH_RADIUS = 5;
 export const DOCK_REACH_RADIUS = 1;
 // An AFC always sees one ring past its own TOWN_REACH_RADIUS disk — the view

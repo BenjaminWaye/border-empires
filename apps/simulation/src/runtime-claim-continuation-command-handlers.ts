@@ -8,7 +8,7 @@
 // runtime-lock-resolution.ts's resolveLock).
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { DEV_QUEUE_SERVER_CAP, garrisonBlockedByReach, isChosenStructureTier, type SettleReachExemptionTile, structureRequiresClientPlacement, structureSkipsSettledRequirement, type ChosenStructureTier } from "@border-empires/shared";
+import { DEV_QUEUE_SERVER_CAP, garrisonBlockedByReach, garrisonExemptionTile, isChosenStructureTier, type SettleReachExemptionTile, type SuperTileMember, structureRequiresClientPlacement, structureSkipsSettledRequirement, type ChosenStructureTier } from "@border-empires/shared";
 import { devQueueCancel, devQueueEnqueue, devQueueEntryForTileKey } from "./runtime-dev-queue.js";
 import { tryDrainDevQueue, type RuntimeDevQueueCommandContext } from "./runtime-dev-queue-command-handlers.js";
 import type { ClaimContinuation, PlayerRuntimeSummary, ServerDevQueueEntry } from "./player-runtime-summary.js";
@@ -23,7 +23,7 @@ export type RuntimeClaimContinuationCommandContext = RuntimeDevQueueCommandConte
 /** Builds the full context from a devQueue context + the tiles map -- keeps runtime.ts's own wiring to one line (that file is already oversized). */
 export const claimContinuationContextFromDevQueueContext = (
   devQueueContext: RuntimeDevQueueCommandContext,
-  tiles: Map<string, SettleReachExemptionTile & { ownerId?: string | undefined; ownershipState?: string | undefined }>,
+  tiles: Map<string, SettleReachExemptionTile & SuperTileMember & { ownerId?: string | undefined; ownershipState?: string | undefined }>,
   isPlayerTileInReach: (playerId: string, x: number, y: number) => boolean
 ): RuntimeClaimContinuationCommandContext => ({
   ...devQueueContext,
@@ -33,7 +33,8 @@ export const claimContinuationContextFromDevQueueContext = (
   },
   isGarrisonBlockedByReach: (playerId, x, y) => {
     const tile = tiles.get(`${x},${y}`);
-    return tile !== undefined && garrisonBlockedByReach(tile, isPlayerTileInReach(playerId, x, y));
+    // Judged by the AFC/relic centre for a footprint tile, as handleSettleCommand garrisons the site from there.
+    return tile !== undefined && garrisonBlockedByReach(garrisonExemptionTile(tiles, tile), isPlayerTileInReach(playerId, x, y));
   }
 });
 
@@ -110,6 +111,13 @@ export const clearCompletedSettleEntry = (
   if (entry.reservedManpower) context.refundManpowerReservation(playerId, entry.reservedManpower);
   summary.devQueue = devQueueCancel(summary.devQueue, tileKey);
 };
+
+/** clearCompletedSettleEntry against the owner's own runtime summary (settlement resolution's retire step). */
+export const clearCompletedSettleEntryForOwner = (
+  context: Pick<RuntimeDevQueueCommandContext, "refundManpowerReservation" | "summaryForPlayer">,
+  playerId: string,
+  tileKey: string
+): void => clearCompletedSettleEntry(context, playerId, context.summaryForPlayer(playerId), tileKey);
 
 /**
  * CANCEL_SETTLE: the player gave up garrisoning this tile, so the build that

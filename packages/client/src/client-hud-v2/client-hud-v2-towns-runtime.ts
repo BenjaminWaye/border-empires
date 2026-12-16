@@ -15,6 +15,7 @@ import { shownTownFocus } from "../client-town-focus/client-town-focus.js";
 import { isTownGrowthPaused } from "../client-town-growth/client-town-growth.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { empireBiota } from "../client-town-biota/client-empire-biota.js";
 
 /** How long "Set every town" waits for its confirming second press. */
 const CONFIRM_ALL_MS = 4_000;
@@ -42,16 +43,22 @@ const focusView = (state: Pick<ClientState, "tiles" | "me">, rows: readonly Town
 const SORT_KEYS: ReadonlySet<string> = new Set<TownListSortKey>(["gold", "manpower", "population", "growth", "slots"]);
 
 /** What the table was last built from: rebuilt only when the town list, sort or screen changes, not every HUD tick. */
-let built: { towns: unknown; sort: TownListSort; body: HTMLElement | null; order: readonly string[] } | undefined;
+let built: { towns: unknown; sort: TownListSort; body: HTMLElement | null; order: readonly string[]; rows: readonly TownListRow[] } | undefined;
 
 /** `keepOrder`: redraw in the current row order, so a focus pick that changes a sorted figure can't move rows under the pointer. */
 export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; keepOrder?: boolean } = {}): void => {
   const towns = myTowns(deps);
   const sort = townListSort();
   const body = document.getElementById("v2s-body");
-  if (!options.force && built && built.towns === towns && built.sort === sort && built.body === body) return;
-  // Hold the rows still while the pointer is on them, so a press can't land on a row that just moved.
-  if (!options.force && built?.body === body && document.querySelector(".v2l-table:hover")) return;
+  // The header's biota figures change without the town list changing (a site developed, a trade), so the header is
+  // rewritten even when the table is kept; its town count stays the table's row count.
+  const biota = empireBiota(deps.state.manpowerBreakdown.biotaTowns, deps.state.resourceSlots.bonusSupply?.supply.LUXURY_BIOTA ?? 0);
+  const keepTable = !options.force && built !== undefined && built.body === body &&
+    ((built.towns === towns && built.sort === sort) || document.querySelector(".v2l-table:hover") !== null);
+  if (keepTable && built) {
+    writeHtml("v2s-head-right", townsBannerHtml(built.rows, biota));
+    return;
+  }
   const previousOrder = options.keepOrder && built?.body === body ? built.order : undefined;
   // The town list is cached for a moment: read each town from live tiles, at its shown focus (or the one previewed
   // on its row), so Coin, MP and growth move the moment a focus is picked or confirmed.
@@ -67,8 +74,8 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
   const sorted = sortTownListRows(derive(shown), sort).map((row) => rowByKey.get(`${row.x},${row.y}`) ?? row);
   const rank = new Map(previousOrder?.map((key, index) => [key, index]));
   const rows = previousOrder ? [...sorted].sort((a, b) => (rank.get(`${a.x},${a.y}`) ?? Infinity) - (rank.get(`${b.x},${b.y}`) ?? Infinity)) : sorted;
-  built = { towns, sort, body, order: rows.map((row) => `${row.x},${row.y}`) };
-  writeHtml("v2s-head-right", townsBannerHtml(rows));
+  built = { towns, sort, body, order: rows.map((row) => `${row.x},${row.y}`), rows };
+  writeHtml("v2s-head-right", townsBannerHtml(rows, biota));
   writeHtml("v2s-body", townsBodyHtml(rows, sort, focusView(deps.state, rows)));
   // A row reading "…" is waiting on a coin figure only a tile-detail reply carries; without this it stayed
   // at 0.0 until you opened that town (playtest 2026-11-16). The request throttles and dedupes itself.

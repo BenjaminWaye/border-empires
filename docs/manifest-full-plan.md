@@ -465,7 +465,7 @@ Extra AFCs are purely risk-spreading module hosts.
 The authoritative command and module deployment rules are now implemented.
 The remaining client enhancement is the landing-site picker: surface Build AFC
 on an AFC tile, enter a picker state, and highlight valid sites in both 2D and
-true-3D renderers. Until then, valid empty garrisoned tiles expose Build AFC
+true-3D renderers. Until then, valid empty owned tiles (garrisoned, or FRONTIER outside a capture hold since 2026-12-15) expose Build AFC
 directly in the Buildings tab; simulation remains the authority for every
 placement rule and charge.
 

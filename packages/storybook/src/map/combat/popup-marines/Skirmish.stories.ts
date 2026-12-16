@@ -84,8 +84,6 @@ const render = (args: Args): HTMLElement => {
     defenderColor: args.defenderColor,
     startAt,
     hashSeed: 1,
-    // A beaming tower is boosting this fight, so the opening lance plays too.
-    siegeBoosted: args.siegeTowerBeaming,
     attackerGear: { titanium: args.attackerTitanium, umbrite: args.attackerUmbrite, ...(args.attackerLancet ? { skin: LANCET } : {}) },
     defenderGear: { titanium: args.defenderTitanium, umbrite: args.defenderUmbrite, ...(args.defenderLancet ? { skin: LANCET } : {}) }
   };

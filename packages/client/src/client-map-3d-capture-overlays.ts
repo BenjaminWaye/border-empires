@@ -1,10 +1,9 @@
 import { battleChoreographyFor } from "./client-map-3d-popup-marine/popup-marine-choreography.js";
-import { dockLandingFor, landingBattleSource } from "./client-dock-landing/client-dock-landing.js";
+import { dockLandingFor, fitLandingWithin, landingBattleSource } from "./client-dock-landing/client-dock-landing.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { Heightfield } from "./client-map-3d-heightfield/client-map-3d-heightfield.js";
 import { type BattleOverlayFx, type BattleOverlayRenderEntry, type BattleOverlaySkirmishEntry } from "./client-map-3d-popup-marine/popup-marine-overlay-fx.js";
 import { pruneExpiredActiveBattles, squadGearFields } from "./client-battle-overlay/client-battle-overlay.js";
-import { battleIsSiegeBoosted } from "./client-battle-overlay/client-siege-battle-targets.js";
 import { pruneExpiredIncomingAttacks, pruneExpiredOutgoingMusterAttacks } from "./client-siege-tracking/client-siege-tracking.js";
 import { toroidDelta } from "./client-map-3d-pointer-pick.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -118,7 +117,6 @@ export function collectBattleRenderEntries(
       // (offset/perp/freq/phase) continuous when a battle picks up from a
       // preceding skirmish on the same tile.
       hashSeed: battle.targetX * 92821 + battle.targetY,
-      siegeBoosted: battleIsSiegeBoosted(state, keyFor, battle.attackerOwnerId, battle.targetX, battle.targetY),
       ...(battle.defenderGarrison ? { defenderGarrison: battle.defenderGarrison } : defenderGarrisonField(state, keyFor, keyFor(battle.targetX, battle.targetY), battle.defenderOwnerId, nowEpochMs)),
       ...squadGearFields(state, battle.attackerOwnerId, battle.defenderOwnerId, battle)
     });
@@ -134,7 +132,8 @@ export function collectBattleRenderEntries(
     attackerOwnerId: string,
     defenderOwnerId: string,
     holdApproachUntilElapsed?: number,
-    unopposed = false
+    unopposed = false,
+    claimResolvesAt?: number
   ): void => {
     if (skirmishKeys.has(key)) return;
     skirmishKeys.add(key);
@@ -151,7 +150,9 @@ export function collectBattleRenderEntries(
     const srcDy = toroidDelta(originY, srcY, WORLD_HEIGHT);
     const tgtDx = toroidDelta(originX, target.x, WORLD_WIDTH);
     const tgtDy = toroidDelta(originY, target.y, WORLD_HEIGHT);
-    const candidate = dockLandingFor(state, srcX, srcY, target.x, target.y, startAt);
+    const found = dockLandingFor(state, srcX, srcY, target.x, target.y, startAt);
+    // A claim's window, measured from this skirmish's own start, is constant frame to frame.
+    const candidate = found && claimResolvesAt !== undefined ? fitLandingWithin(found, claimResolvesAt - nowEpochMs + nowMs - startAt) : found;
     const landing = candidate && (state.dockLandings?.remember(key, keyFor(srcX, srcY), candidate, nowMs, false) ?? candidate);
     skirmishes.push({
       ...(landing ? { landing } : {}),
@@ -166,7 +167,6 @@ export function collectBattleRenderEntries(
       startAt,
       hashSeed: target.x * 92821 + target.y,
       choreography: battleChoreographyFor(target.x * 92821 + target.y),
-      siegeBoosted: !unopposed && battleIsSiegeBoosted(state, keyFor, attackerOwnerId, target.x, target.y),
       ...defenderGarrisonField(state, keyFor, key, defenderOwnerId, nowEpochMs),
       ...squadGearFields(state, attackerOwnerId, defenderOwnerId),
       // A long sea voyage holds the firefight back until the marines are ashore.
@@ -209,7 +209,8 @@ export function collectBattleRenderEntries(
     // runtime-frontier-command.ts), so this client's own outgoing attack never
     // reaches incomingAttacksByTile — without this it would show no dots at
     // all until the resolution flourish. Drive it off the in-flight action
-    // instead. EXPAND is excluded: claiming neutral land is not a fight.
+    // instead. EXPAND is not a fight, so it only shows here when it crosses
+    // the sea: the troop carrier still sails over and unloads, unopposed.
     //
     // Deliberately does NOT require state.tiles.get(key) to already know the
     // target's ownerId, unlike the defending branch above. A manual attack is
@@ -239,6 +240,11 @@ export function collectBattleRenderEntries(
         pushSkirmish(key, capture.origin.x, capture.origin.y, capture.target, state.me, defenderOwnerId, undefined, unopposed);
       }
     }
+    if (capture?.actionType === "EXPAND" && capture.origin && capture.resolvesAt > nowEpochMs &&
+        !state.activeBattles.has(keyFor(capture.target.x, capture.target.y)) &&
+        dockLandingFor(state, capture.origin.x, capture.origin.y, capture.target.x, capture.target.y, nowMs)) {
+      pushSkirmish(keyFor(capture.target.x, capture.target.y), capture.origin.x, capture.origin.y, capture.target, state.me, UNKNOWN_ENEMY_OWNER_ID, undefined, true, capture.resolvesAt);
+    }
 
     // A muster flag's ADVANCE- or MARCH-mode auto-fire attack: the server
     // dispatches it without this client ever submitting anything, so it never
@@ -248,11 +254,10 @@ export function collectBattleRenderEntries(
     // state.tiles.get(key): an auto-fired swing can target a tile this
     // client has never had vision of.
     for (const [key, outgoing] of state.outgoingMusterAttacksByTile) {
-      // EXPAND is excluded, same as the manual-attack branch above: claiming
-      // neutral land isn't a fight, so it gets no skirmish FX — the transit
-      // overlay's arrow simply comes to rest on the tile once resolvesAt
-      // passes instead of switching into clash animation.
-      if (outgoing.isExpand || outgoing.resolvesAt <= nowEpochMs || state.activeBattles.has(key)) continue;
+      // EXPAND gets no skirmish FX over land: claiming neutral ground isn't a
+      // fight, and the transit overlay's arrow simply comes to rest on the
+      // tile. Across the sea it still lands from the troop carrier, unopposed.
+      if (outgoing.resolvesAt <= nowEpochMs || state.activeBattles.has(key)) continue;
       // While the funding flag's company is still marching (mechanical
       // travel-time delay -- see runtime-frontier-command.ts), the fight
       // hasn't reached the target tile yet: the transit overlay
@@ -260,11 +265,11 @@ export function collectBattleRenderEntries(
       if (outgoing.transitEndsAt !== undefined && outgoing.transitEndsAt > nowEpochMs) continue;
       // Same FRONTIER exclusion as the manual-attack branch above.
       const knownTarget = state.tiles.get(key);
-      const unopposed = frontierAttackIsUndefended(knownTarget, outgoing.winChance, nowEpochMs);
+      const unopposed = outgoing.isExpand || frontierAttackIsUndefended(knownTarget, outgoing.winChance, nowEpochMs);
       if (unopposed && !dockLandingFor(state, outgoing.originX, outgoing.originY, outgoing.targetX, outgoing.targetY, nowMs)) continue;
       const knownOwnerId = knownTarget?.ownerId;
       const defenderOwnerId = knownOwnerId && knownOwnerId !== state.me ? knownOwnerId : UNKNOWN_ENEMY_OWNER_ID;
-      pushSkirmish(key, outgoing.originX, outgoing.originY, { x: outgoing.targetX, y: outgoing.targetY }, state.me, defenderOwnerId, undefined, unopposed);
+      pushSkirmish(key, outgoing.originX, outgoing.originY, { x: outgoing.targetX, y: outgoing.targetY }, state.me, defenderOwnerId, undefined, unopposed, outgoing.isExpand ? outgoing.resolvesAt : undefined);
     }
   }
 

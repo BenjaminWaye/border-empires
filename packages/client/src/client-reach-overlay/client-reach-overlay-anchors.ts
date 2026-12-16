@@ -43,6 +43,8 @@ export const localAnchorsForTile = (tile: Tile): LocalAnchor[] => {
   // already present on any dock-linked tile regardless of detail level,
   // matching what the server actually checks.
   if (tile.dockId) anchors.push({ x: tile.x, y: tile.y, kind: "DOCK" });
+  // A garrisoned relic makes reach at dock radius (owner rule 2026-12-15).
+  if (isSettled && tile.naturalWonder) anchors.push({ x: tile.x, y: tile.y, kind: "DOCK" });
   const outpostType = tile.economicStructure?.type;
   const isActiveOutpostEconomic =
     isSettled &&
