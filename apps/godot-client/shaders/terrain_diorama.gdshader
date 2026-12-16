@@ -63,7 +63,7 @@ void fragment() {
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
 	albedo = mix(albedo * vec3(0.96, 1.0, 0.94), albedo * vec3(1.0, 1.02, 1.0), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
-	albedo *= mix(1.0, 0.72, smoothstep(0.06, 0.5, masks.a));
+	albedo *= mix(1.0, 0.7, smoothstep(0.3, 0.62, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.017 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 1.3).rgb);
@@ -90,9 +90,18 @@ void fragment() {
 	vec3 stone_y = texture(rock_tex, xz * 0.55).rgb;
 	vec3 stone_z = texture(rock_tex, vec2(xz.x, h) * 0.55).rgb;
 	float grain = luma(stone_x * tri.x + stone_y * tri.y + stone_z * tri.z);
+	// A finer layer so rock holds up close to the camera, and vertical
+	// fracture lines down the cliff faces.
+	float fine_grain = luma(texture(rock_tex, vec2(xz.y, h) * 2.1).rgb * tri.x + texture(rock_tex, xz * 2.1).rgb * tri.y + texture(rock_tex, vec2(xz.x, h) * 2.1).rgb * tri.z);
+	grain = mix(grain, fine_grain, 0.45);
+	float crack = texture(detail_tex, vec2(xz.y * 2.6, h * 0.35)).r * tri.x + texture(detail_tex, vec2(xz.x * 2.6, h * 0.35)).r * tri.z + 0.5 * tri.y;
+	crack = smoothstep(0.42, 0.3, crack);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
-	float lit = clamp(0.56 + n.y * 0.2 + (grain - 0.35) * 0.9 + (strata - 0.5) * 0.2, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.13, 0.11, 0.09), vec3(0.62, 0.5, 0.36), lit);
+	float lit = clamp(0.6 + n.y * 0.16 + (grain - 0.35) * 0.9 + (strata - 0.5) * 0.2 - crack * 0.28, 0.0, 1.0);
+	vec3 rock = mix(vec3(0.12, 0.1, 0.08), vec3(0.66, 0.52, 0.35), lit);
+	// Three values: warm tan in the sun, grey-brown, deep umber on the far side.
+	float sunward = dot(n, normalize(vec3(-0.637, 0.515, 0.573)));
+	rock *= mix(vec3(0.42, 0.42, 0.5), vec3(1.08, 1.02, 0.94), smoothstep(-0.15, 0.55, sunward));
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;
@@ -106,27 +115,27 @@ void fragment() {
 		// Painted stone: clefts fall to cool shade, crests catch a pale edge.
 		float d = 0.22;
 		float around = (surface_height(xz + vec2(d, 0.0)) + surface_height(xz - vec2(d, 0.0)) + surface_height(xz + vec2(0.0, d)) + surface_height(xz - vec2(0.0, d))) * 0.25;
-		float cleft = clamp((around - h) * 5.0, 0.0, 1.0);
+		float cleft = clamp((around - h) * 8.0, 0.0, 1.0);
 		float crest_edge = clamp((h - around) * 6.0, 0.0, 1.0);
-		rock = mix(rock, vec3(0.16, 0.15, 0.15), cleft * 0.7);
+		rock = mix(rock, vec3(0.1, 0.09, 0.09), cleft * 0.85);
 		rock = mix(rock, vec3(0.72, 0.63, 0.5), crest_edge * 0.5);
 	}
 	albedo = mix(albedo, rock, rocky);
 	// A warm bare-earth apron round the range, ragged at its edge, then a
 	// pale gravel fan where the cliff meets the ground.
-	vec2 muv = xz / world_size;
+	vec2 muv = (p + 0.5) / world_size;
 	float skirt = 0.0;
 	for (int k = 0; k < 8; k++) {
 		vec2 dir = vec2(cos(float(k) * 0.7854), sin(float(k) * 0.7854)) * reach;
 		skirt = max(skirt, max(texture(mask_tex, muv + dir * 1.5).r, texture(mask_tex, muv + dir * 2.6).r * 0.7));
 	}
-	float apron = smoothstep(0.3, 0.62, skirt + (earth_field - 0.5) * 0.8 + (wobble - 0.5) * 0.3) * step(0.02, skirt) * (1.0 - masks.a) * (1.0 - masks.g) * (1.0 - rocky) * step(0.02, shape.z);
+	float apron = smoothstep(0.42, 0.5, skirt + (earth_field - 0.5) * 0.9 + (wobble2 - 0.5) * 0.35 + (pebble - 0.5) * 0.12) * step(0.02, skirt) * (1.0 - masks.a) * (1.0 - masks.g) * (1.0 - rocky) * step(0.02, shape.z);
 	albedo = mix(albedo, mix(vec3(0.5, 0.38, 0.2), vec3(0.6, 0.47, 0.27), wash_fine), apron * 0.8);
 	float fan = range_near * smoothstep(0.25, 0.33, h + (pebble - 0.5) * 0.06) * (1.0 - smoothstep(0.45, 0.85, h + (wobble - 0.5) * 0.3));
-	vec3 gravel = mix(vec3(0.3, 0.27, 0.22), vec3(0.66, 0.6, 0.5), smoothstep(0.3, 0.7, pebble));
+	vec3 gravel = mix(vec3(0.2, 0.18, 0.15), vec3(0.6, 0.54, 0.44), smoothstep(0.3, 0.7, pebble)) * mix(0.7, 1.0, wash_fine);
 	albedo = mix(albedo, gravel, fan * 0.9);
-	float ledge = mountain * smoothstep(0.86, 0.95, n.y) * smoothstep(0.45, 0.6, wash + wobble * 0.3) * smoothstep(0.9, 1.3, h);
-	albedo = mix(albedo, vec3(0.2, 0.3, 0.1), ledge * 0.3);
+	float ledge = range_near * smoothstep(0.8, 0.93, n.y) * smoothstep(0.4, 0.55, wash + wobble * 0.3) * smoothstep(0.5, 0.9, h);
+	albedo = mix(albedo, vec3(0.2, 0.32, 0.09), ledge * 0.8);
 
 	// Snow biome only: no snow caps on temperate mountains.
 	float snow = masks.g * smoothstep(0.5, 0.25, slope);
@@ -140,7 +149,7 @@ void fragment() {
 	albedo = mix(albedo, vec3(0.6, 0.74, 0.66), smoothstep(-0.05, -0.5, h));
 
 	vec3 emission = vec3(0.0);
-	apply_overlays(albedo, emission, xz, h, masks.r, max(rocky, smoothstep(0.35, 0.6, masks.a)));
+	apply_overlays(albedo, emission, xz, h, masks.r, max(max(rocky, fan), smoothstep(0.35, 0.6, masks.a)));
 	apply_storm(albedo, emission, xz);
 
 	// Stone relief only on rock; ground stays smooth.
@@ -148,6 +157,10 @@ void fragment() {
 	vec3 bump_y = texture(rock_normal_tex, xz * 0.55).rgb * 2.0 - 1.0;
 	vec3 bump_z = texture(rock_normal_tex, vec2(xz.x, h) * 0.55).rgb * 2.0 - 1.0;
 	vec3 bump = vec3(bump_y.x * tri.y + bump_z.x * tri.z, 0.0, bump_y.y * tri.y + bump_x.x * tri.x) + vec3(0.0, (bump_x.y * tri.x + bump_z.y * tri.z), 0.0);
+	vec3 fine_x = texture(rock_normal_tex, vec2(xz.y, h) * 2.1).rgb * 2.0 - 1.0;
+	vec3 fine_y = texture(rock_normal_tex, xz * 2.1).rgb * 2.0 - 1.0;
+	vec3 fine_z = texture(rock_normal_tex, vec2(xz.x, h) * 2.1).rgb * 2.0 - 1.0;
+	bump += (vec3(fine_y.x * tri.y + fine_z.x * tri.z, 0.0, fine_y.y * tri.y + fine_x.x * tri.x) + vec3(0.0, (fine_x.y * tri.x + fine_z.y * tri.z), 0.0)) * 0.8;
 	n = normalize(n + bump * 0.95 * rocky * (1.0 - storm_cover(xz).x));
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

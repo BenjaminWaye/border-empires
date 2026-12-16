@@ -9,8 +9,8 @@ extends Node3D
 const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
-	"broadleaf": [Color(0.27, 0.38, 0.1), Color(0.022, 0.075, 0.035)],
-	"fir": [Color(0.15, 0.3, 0.12), Color(0.018, 0.06, 0.035)],
+	"broadleaf": [Color(0.19, 0.36, 0.085), Color(0.022, 0.075, 0.035)],
+	"fir": [Color(0.09, 0.26, 0.11), Color(0.018, 0.06, 0.035)],
 }
 
 var world: WorldData
@@ -63,7 +63,7 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 			open += 1
 	# Clumps and glades: density drifts over a few tiles, taller in the thick of it.
 	var thick := world.relief(x * 0.031 + 0.27, y * 0.031 + 0.64)
-	var gaps := 0.06 + minf(open, 5.0) * 0.09 + smoothstep(0.5, 0.25, thick) * 0.5 + float(_clearing.get(world.index_of(x, y), 0.0))
+	var gaps := 0.04 + minf(open, 5.0) * 0.035 + smoothstep(0.45, 0.2, thick) * 0.35 + float(_clearing.get(world.index_of(x, y), 0.0))
 	for i in 16:
 		if WorldData.hash01(x, y, 1300 + i) < gaps:
 			continue
@@ -73,8 +73,8 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 		# No trees up on a mountain flank.
 		if ground > 0.5:
 			continue
-		var fir := WorldData.hash01(x, y, 11420 + i) < (0.15 if jungle else 0.38)
-		var height := ((0.4 if fir else 0.27) + WorldData.hash01(x, y, 1380 + i) * (0.16 if jungle else 0.12)) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
+		var fir := WorldData.hash01(x, y, 11420 + i) < (0.2 if jungle else 0.46)
+		var height := (0.46 if fir else 0.3) * lerpf(0.72, 1.35, WorldData.hash01(x, y, 1380 + i)) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
 		var kind := "fir" if fir else "broadleaf"
 		var key := "%s:%d:%d" % [kind, x / BLOCK, y / BLOCK]
 		if not _pending.has(key):

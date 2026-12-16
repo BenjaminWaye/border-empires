@@ -58,6 +58,7 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 	material.set_shader_parameter("mask_tex", ImageTexture.create_from_image(_build_mask_image()))
 	material.set_shader_parameter("relief_tex", ImageTexture.create_from_image(world.relief_image))
 	material.set_shader_parameter("smooth_tex", ImageTexture.create_from_image(world.smooth_image))
+	material.set_shader_parameter("facet_tex", ImageTexture.create_from_image(world.facet_image))
 	material.set_shader_parameter("detail_normal_tex", noise_texture(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.03, true))
 	material.set_shader_parameter("cell_tex", noise_texture(FastNoiseLite.TYPE_CELLULAR, 0.05, false))
 	material.set_shader_parameter("detail_tex", _detail_noise())

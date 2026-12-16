@@ -5,6 +5,8 @@ uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform sampler2D relief_tex : filter_linear, repeat_enable;
 // Two-octave noise: its creases make long ridgelines with broad clean faces.
 uniform sampler2D smooth_tex : filter_linear, repeat_enable;
+// Cell noise: flat-sided pyramids with hard creases, for chiselled rock.
+uniform sampler2D facet_tex : filter_linear, repeat_enable;
 uniform vec2 world_size = vec2(640.0, 320.0);
 // 1 in the Diorama look: mountains become taller, sharper ridged massifs.
 // Mirrored by WorldData.height_at when its diorama_relief is set.
@@ -19,6 +21,10 @@ float base_height(vec2 xz) {
 
 float relief(vec2 uv) {
 	return textureLod(relief_tex, uv, 0.0).r;
+}
+
+float facet_relief(vec2 uv) {
+	return textureLod(facet_tex, uv, 0.0).r;
 }
 
 float smooth_relief(vec2 uv) {
@@ -56,8 +62,10 @@ vec4 surface(vec2 xz) {
 		// Cliffs: the flank climbs fast from the scree, then breaks into crests.
 		float wall = smoothstep(0.02, 0.8, rise);
 		float flank = 4.0 * wall * (1.0 - wall);
-		float peak = 0.42 + spur * spur * 0.75 + rib * 0.42 + chip * 0.26;
-		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + wall * peak * 1.1 + flank * ((flute - 0.5) * 0.14 + (chip - 0.5) * 0.12);
+		float block = smoothstep(0.0, 0.8, facet_relief(q * 0.075 + vec2(0.31, 0.77)));
+		float shard = 1.0 - facet_relief(xz * 0.27 + vec2(0.15, 0.48));
+		float peak = 0.3 + spur * spur * 0.7 + rib * 0.22 + block * 0.62 + shard * 0.17 + wall * wall * spur * block * 0.55;
+		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + wall * peak * 1.1 + flank * ((flute - 0.5) * 0.08 + (shard - 0.5) * 0.16);
 	} else {
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);
 	}

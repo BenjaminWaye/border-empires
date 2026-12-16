@@ -40,6 +40,8 @@ var heights := PackedFloat32Array()
 ## Seamless relief noise, sampled identically here and in the terrain shader.
 var relief_image: Image
 var smooth_image: Image
+var facet_image: Image
+var _facet: PackedByteArray
 var _smooth: PackedByteArray
 const SMOOTH_SIZE := 256
 var _relief := PackedByteArray()
@@ -135,6 +137,18 @@ func _build_heights() -> void:
 	smooth_image = smooth.get_seamless_image(SMOOTH_SIZE, SMOOTH_SIZE)
 	smooth_image.convert(Image.FORMAT_L8)
 	_smooth = smooth_image.get_data()
+	# Cell noise: flat-sided pyramids with hard creases, for chiselled rock.
+	var facet := FastNoiseLite.new()
+	facet.seed = seed + 23
+	facet.noise_type = FastNoiseLite.TYPE_CELLULAR
+	facet.cellular_distance_function = FastNoiseLite.DISTANCE_EUCLIDEAN
+	facet.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	facet.cellular_jitter = 1.0
+	facet.frequency = 1.0 / 32.0
+	facet.fractal_type = FastNoiseLite.FRACTAL_NONE
+	facet_image = facet.get_seamless_image(SMOOTH_SIZE, SMOOTH_SIZE)
+	facet_image.convert(Image.FORMAT_L8)
+	_facet = facet_image.get_data()
 
 
 ## Base height between tile centres: bilinear with a smoothstep weight, which
@@ -185,6 +199,23 @@ func smooth_relief(u: float, v: float) -> float:
 	return lerpf(top, bottom, ty) / 255.0
 
 
+## Bilinear, wrapping sample of the facet noise in 0..1 (matches the GPU).
+func facet_relief(u: float, v: float) -> float:
+	var fx := u * SMOOTH_SIZE - 0.5
+	var fy := v * SMOOTH_SIZE - 0.5
+	var x0 := floori(fx)
+	var y0 := floori(fy)
+	var tx := fx - x0
+	var ty := fy - y0
+	var xa := posmod(x0, SMOOTH_SIZE)
+	var xb := posmod(x0 + 1, SMOOTH_SIZE)
+	var ya := posmod(y0, SMOOTH_SIZE) * SMOOTH_SIZE
+	var yb := posmod(y0 + 1, SMOOTH_SIZE) * SMOOTH_SIZE
+	var top := lerpf(_facet[ya + xa], _facet[ya + xb], tx)
+	var bottom := lerpf(_facet[yb + xa], _facet[yb + xb], tx)
+	return lerpf(top, bottom, ty) / 255.0
+
+
 ## Height of the rendered surface. Keep in step with surface_height() in
 ## shaders/terrain_height.gdshaderinc: picking and prop placement rely on it.
 func height_at(wx: float, wz: float) -> float:
@@ -213,8 +244,10 @@ func height_at(wx: float, wz: float) -> float:
 		var flute := 1.0 - absf(smooth_relief(wx * 1.1 + 0.52, wz * 1.1 + 0.18) * 2.0 - 1.0)
 		var wall := smoothstep(0.02, 0.8, rise)
 		var flank := 4.0 * wall * (1.0 - wall)
-		var peak := 0.42 + spur * spur * 0.75 + rib * 0.42 + chip * 0.26
-		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + wall * peak * 1.1 + flank * ((flute - 0.5) * 0.14 + (chip - 0.5) * 0.12)
+		var block := smoothstep(0.0, 0.8, facet_relief(qx * 0.075 + 0.31, qz * 0.075 + 0.77))
+		var shard := 1.0 - facet_relief(wx * 0.27 + 0.15, wz * 0.27 + 0.48)
+		var peak := 0.3 + spur * spur * 0.7 + rib * 0.22 + block * 0.62 + shard * 0.17 + wall * wall * spur * block * 0.55
+		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + wall * peak * 1.1 + flank * ((flute - 0.5) * 0.08 + (shard - 0.5) * 0.16)
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2

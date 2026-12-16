@@ -3,7 +3,7 @@ shader_type spatial;
 // one smooth rounded crown by the scene's own sun (see scripts/leaf_trees.gd).
 // Cards face the sun in the shadow pass and the camera in the colour pass, so
 // received shadows would blacken every crown; the crown normal shades it instead.
-render_mode cull_disabled, diffuse_lambert_wrap, world_vertex_coords, shadows_disabled;
+render_mode cull_disabled, diffuse_lambert_wrap, world_vertex_coords, shadows_disabled, alpha_to_coverage;
 
 uniform sampler2D leaf_tex : filter_linear_mipmap, repeat_disable;
 uniform vec3 lit_color = vec3(0.13, 0.25, 0.05);
@@ -50,13 +50,12 @@ void fragment() {
 		vec4 leaf = texture(leaf_tex, UV);
 		// A crisp cut-out edge at any size.
 		float cover = clamp((leaf.r - 0.5) / max(fwidth(leaf.r), 0.0001) + 0.5, 0.0, 1.0);
-		if (cover < 0.5) {
-			discard;
-		}
+		ALPHA = cover;
+		ALPHA_ANTIALIASING_EDGE = 0.5;
 		vec3 crown = normalize(crown_normal);
 		// Depth inside a clump, a darker skirt, a dark heart, and each card and
 		// tree a little its own green.
-		vec3 color = lit_color * mix(0.6, 1.12, leaf.g) * mix(0.42, 1.0, smoothstep(0.3, 0.72, look.x)) * (0.88 + 0.24 * look.y);
+		vec3 color = lit_color * mix(0.6, 1.12, leaf.g) * mix(0.3, 1.0, smoothstep(0.34, 0.74, look.x)) * (0.88 + 0.24 * look.y);
 		color = mix(color, shade_color * 0.75, min(look.z, 1.0));
 		color *= mix(vec3(0.82, 0.96, 0.92), vec3(1.14, 1.06, 0.8), look.w);
 		// One rounded crown: a warm sunlit side falling to a cool deep shade.
@@ -64,7 +63,7 @@ void fragment() {
 		color = mix(mix(color * 0.58, shade_color, 0.15), color, smoothstep(0.22, 0.6, facing));
 		color *= mix(vec3(1.0), vec3(1.32, 1.2, 0.78), smoothstep(0.72, 1.0, facing) * 0.6);
 		// The top of every crown catches the sun.
-		color *= mix(vec3(1.0), vec3(1.28, 1.24, 0.9), smoothstep(0.3, 0.95, crown.y) * smoothstep(0.55, 0.9, look.x));
+		color *= mix(vec3(1.0), vec3(1.5, 1.45, 0.95), smoothstep(0.3, 0.95, crown.y) * smoothstep(0.55, 0.9, look.x));
 		ALBEDO = color;
 		NORMAL = normalize((VIEW_MATRIX * vec4(crown, 0.0)).xyz);
 		// Sky light reaches the top of a crown, not its underside.
