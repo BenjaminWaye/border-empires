@@ -7,7 +7,7 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH
 } from "../config.js";
-import { OUTPOST_AURA_RADIUS, type OutpostAuraTileFacts, type OutpostPosition, scanOutpostMult, targetOutpostMult, tileOutpostMult } from "./outpost-aura.js";
+import { OUTPOST_AURA_RADIUS, SIEGE_RANGE_BY_VARIANT, siegeRangeRadius, type OutpostAuraTileFacts, type OutpostPosition, scanOutpostMult, targetOutpostMult, tileOutpostMult } from "./outpost-aura.js";
 
 describe("tileOutpostMult — per-variant multipliers", () => {
   it("VariantMult: SIEGE_BATTERY → 1.6", () => {
@@ -84,7 +84,7 @@ describe("tileOutpostMult — per-variant multipliers", () => {
   });
 });
 
-describe("scanOutpostMult — target-based radius-5 aura", () => {
+describe("scanOutpostMult — target-based aura (Siege Battery range 5)", () => {
   const tilesByKey = new Map<string, OutpostAuraTileFacts>();
   const seed = (x: number, y: number, tile: OutpostAuraTileFacts) => {
     tilesByKey.set(`${x},${y}`, tile);
@@ -162,8 +162,10 @@ describe("scanOutpostMult — target-based radius-5 aura", () => {
     expect(scanOutpostMult("p1", 6, 0, lookup)).toBe(1);
   });
 
-  it("OUTPOST_AURA_RADIUS constant is 5", () => {
-    expect(OUTPOST_AURA_RADIUS).toBe(5);
+  it("each siege tier reaches one tile further: 5 / 6 / 7, and the scan bound is the longest", () => {
+    expect(SIEGE_RANGE_BY_VARIANT).toEqual({ SIEGE_BATTERY: 5, SIEGE_TOWER: 6, DREAD_TOWER: 7 });
+    expect(siegeRangeRadius(undefined)).toBe(5);
+    expect(OUTPOST_AURA_RADIUS).toBe(7);
   });
 
   it("NoSweep1: non-outpost structures (MILL) do not contribute aura", () => {
@@ -249,5 +251,28 @@ describe("targetOutpostMult — outpost-list iteration", () => {
       { x: 10, y: 10, variant: "SIEGE_TOWER" }
     ];
     expect(targetOutpostMult(outposts, 10, 10)).toBeCloseTo(SIEGE_TOWER_ATTACK_MULT, 6);
+  });
+});
+
+// Owner decision 2026-12-16: a Siege Tower reaches 6 tiles, a Dread Tower 7.
+describe("per-tier siege range", () => {
+  const engineAt = (variant: "SIEGE_BATTERY" | "SIEGE_TOWER" | "DREAD_TOWER") => (x: number, y: number): OutpostAuraTileFacts | undefined =>
+    x === 10 && y === 10 ? { ownerId: "p1", siegeBattery: { ownerId: "p1", status: "active", variant } } : undefined;
+
+  it("scanOutpostMult: each tier boosts out to its own range and no further", () => {
+    expect(scanOutpostMult("p1", 15, 10, engineAt("SIEGE_BATTERY"))).toBeCloseTo(SIEGE_BATTERY_ATTACK_MULT, 6);
+    expect(scanOutpostMult("p1", 16, 10, engineAt("SIEGE_BATTERY"))).toBe(1);
+    expect(scanOutpostMult("p1", 16, 10, engineAt("SIEGE_TOWER"))).toBeCloseTo(SIEGE_TOWER_ATTACK_MULT, 6);
+    expect(scanOutpostMult("p1", 17, 10, engineAt("SIEGE_TOWER"))).toBe(1);
+    expect(scanOutpostMult("p1", 17, 3, engineAt("DREAD_TOWER"))).toBeCloseTo(DREAD_TOWER_ATTACK_MULT, 6);
+    expect(scanOutpostMult("p1", 18, 10, engineAt("DREAD_TOWER"))).toBe(1);
+  });
+
+  it("targetOutpostMult: a far tower still counts where a nearer battery is out of range", () => {
+    const outposts: OutpostPosition[] = [{ x: 10, y: 10, variant: "SIEGE_BATTERY" }, { x: 4, y: 10, variant: "DREAD_TOWER" }];
+    expect(targetOutpostMult(outposts, 11, 10)).toBeCloseTo(DREAD_TOWER_ATTACK_MULT, 6);
+    expect(targetOutpostMult([{ x: 10, y: 10, variant: "SIEGE_TOWER" }], 16, 10)).toBeCloseTo(SIEGE_TOWER_ATTACK_MULT, 6);
+    expect(targetOutpostMult([{ x: 10, y: 10, variant: "SIEGE_BATTERY" }], 16, 10)).toBe(1);
+    expect(targetOutpostMult([{ x: 10, y: 10, variant: "DREAD_TOWER" }], 17, 17)).toBeCloseTo(DREAD_TOWER_ATTACK_MULT, 6);
   });
 });

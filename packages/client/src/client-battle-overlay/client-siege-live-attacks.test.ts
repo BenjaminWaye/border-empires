@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
-import { fireSiegeForLaunchedAttacks, liveSiegeAttacks, SIEGE_LAUNCH_MEMORY_MS } from "./client-siege-live-attacks.js";
+import { fireSiegeForLaunchedAttacks, liveSiegeAttacks, siegeAlreadyFiredAtLaunch, SIEGE_LAUNCH_MEMORY_MS } from "./client-siege-live-attacks.js";
 import { createInitialSiegeBombardmentState } from "../client-state/client-state-siege-bombardment-defaults.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
 
-const towerTile = (x: number, y: number, ownerId: string): Tile => ({
+const towerTile = (x: number, y: number, ownerId: string, variant: "SIEGE_BATTERY" | "SIEGE_TOWER" | "DREAD_TOWER" = "SIEGE_TOWER"): Tile => ({
   x,
   y,
   terrain: "LAND",
   ownerId,
   ownershipState: "SETTLED",
-  siegeBattery: { ownerId, status: "active", variant: "SIEGE_TOWER" }
+  siegeBattery: { ownerId, status: "active", variant }
 });
 
 // An undefended rival FRONTIER tile: the sim sends no battle broadcast for it.
@@ -21,6 +21,8 @@ type CaptureState = { startAt: number; resolvesAt: number; target: { x: number; 
 
 const stateWith = (tiles: Tile[], capture?: CaptureState) => ({
   me: "me",
+  actionAcceptedAck: true,
+  dormantStructures: [] as Array<{ key: string; resources: never[] }>,
   tiles: new Map(tiles.map((tile) => [keyFor(tile.x, tile.y), tile])),
   capture,
   incomingAttacksByTile: new Map<string, { attackerName: string; resolvesAt: number; attackerId?: string; fromX?: number; fromY?: number; transitEndsAt?: number }>(),
@@ -49,14 +51,59 @@ describe("fireSiegeForLaunchedAttacks", () => {
     fireSiegeForLaunchedAttacks(state, 116, 1_016);
     fireSiegeForLaunchedAttacks(state, 2_000, 3_000);
     expect(state.siegeBombardFxQueue).toHaveLength(1);
-    expect(state.siegeFiredAttacks.get("13,11")).toBe(5_000);
+    expect(state.siegeFiredAttacks.get("13,11")).toMatchObject({ id: "capture:0", attackerOwnerId: "me" });
   });
 
-  it("does nothing for an attack outside every siege structure's range", () => {
-    const state = stateWith([towerTile(10, 10, "me")], attackOn(16, 10));
+  // Review of #3328: ACTION_ACCEPTED (then COMBAT_START) replace the optimistic
+  // resolvesAt, which made the tower fire a second time.
+  it("doesn't fire again when the server moves the attack's resolvesAt", () => {
+    const state = stateWith([towerTile(10, 10, "me")], attackOn(13, 11, 4_000));
+    fireSiegeForLaunchedAttacks(state, 100, 1_000);
+    state.capture = attackOn(13, 11, 5_200);
+    fireSiegeForLaunchedAttacks(state, 200, 1_100);
+    state.capture = attackOn(13, 11, 5_150);
+    fireSiegeForLaunchedAttacks(state, 300, 1_200);
+    expect(state.siegeBombardFxQueue).toHaveLength(1);
+  });
+
+  // Review of #3328: the optimistic capture fired the tower before the server
+  // had accepted (or rejected) the attack.
+  it("waits for the server to accept a manual attack", () => {
+    const state = { ...stateWith([towerTile(10, 10, "me")], attackOn(13, 11)), actionAcceptedAck: false };
+    fireSiegeForLaunchedAttacks(state, 100, 1_000);
+    expect(state.siegeBombardFxQueue).toHaveLength(0);
+    state.actionAcceptedAck = true;
+    fireSiegeForLaunchedAttacks(state, 200, 1_100);
+    expect(state.siegeBombardFxQueue).toHaveLength(1);
+  });
+
+  it("doesn't fire a dormant engine, which boosts nothing", () => {
+    const state = stateWith([towerTile(10, 10, "me")], attackOn(13, 11));
+    state.dormantStructures = [{ key: "10,10:siegeBattery", resources: [] }];
+    fireSiegeForLaunchedAttacks(state, 100, 1_000);
+    expect(state.siegeBombardFxQueue).toHaveLength(0);
+    expect(state.siegeFiredAttacks.size).toBe(0);
+  });
+
+  // Owner decision 2026-12-16: Battery 5, Tower 6, Dread Tower 7.
+  it("fires each tier out to its own range", () => {
+    const battery = stateWith([towerTile(10, 10, "me", "SIEGE_BATTERY")], attackOn(16, 10));
+    fireSiegeForLaunchedAttacks(battery, 100, 1_000);
+    expect(battery.siegeBombardFxQueue).toHaveLength(0);
+    const tower = stateWith([towerTile(10, 10, "me", "SIEGE_TOWER")], attackOn(16, 10));
+    fireSiegeForLaunchedAttacks(tower, 100, 1_000);
+    expect(tower.siegeBombardFxQueue).toHaveLength(1);
+    const dread = stateWith([towerTile(10, 10, "me", "DREAD_TOWER")], attackOn(17, 3));
+    fireSiegeForLaunchedAttacks(dread, 100, 1_000);
+    expect(dread.siegeBombardFxQueue[0]).toMatchObject({ fromX: 10, fromY: 10, tier: "DREAD_TOWER" });
+  });
+
+  it("does nothing for an attack outside every siege structure's range, and remembers nothing", () => {
+    const state = stateWith([towerTile(10, 10, "me")], attackOn(17, 10));
     fireSiegeForLaunchedAttacks(state, 100, 1_000);
     expect(state.siegeBombardFxQueue).toHaveLength(0);
     expect(state.siegeAimOverrides.size).toBe(0);
+    expect(state.siegeFiredAttacks.size).toBe(0);
   });
 
   it("fires the rival's tower for an attack incoming on my tile, but not while their company is still marching", () => {
@@ -76,6 +123,18 @@ describe("fireSiegeForLaunchedAttacks", () => {
     expect(state.siegeFiredAttacks.has("13,11")).toBe(true);
     fireSiegeForLaunchedAttacks(state, 100, 5_000 + SIEGE_LAUNCH_MEMORY_MS + 1);
     expect(state.siegeFiredAttacks.size).toBe(0);
+  });
+});
+
+// Review of #3328: the resolution skip ignored who was attacking, so a
+// different battle on the same tile lost its shot.
+describe("siegeAlreadyFiredAtLaunch", () => {
+  it("skips only the same attacker's battle, once", () => {
+    const state = stateWith([towerTile(10, 10, "me")], attackOn(13, 11));
+    fireSiegeForLaunchedAttacks(state, 100, 1_000);
+    expect(siegeAlreadyFiredAtLaunch(state, "13,11", "rival")).toBe(false);
+    expect(siegeAlreadyFiredAtLaunch(state, "13,11", "me")).toBe(true);
+    expect(siegeAlreadyFiredAtLaunch(state, "13,11", "me")).toBe(false);
   });
 });
 
