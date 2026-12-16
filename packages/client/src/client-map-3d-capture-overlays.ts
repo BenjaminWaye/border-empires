@@ -4,7 +4,6 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { Heightfield } from "./client-map-3d-heightfield/client-map-3d-heightfield.js";
 import { type BattleOverlayFx, type BattleOverlayRenderEntry, type BattleOverlaySkirmishEntry } from "./client-map-3d-popup-marine/popup-marine-overlay-fx.js";
 import { pruneExpiredActiveBattles, squadGearFields } from "./client-battle-overlay/client-battle-overlay.js";
-import { battleIsSiegeBoosted } from "./client-battle-overlay/client-siege-battle-targets.js";
 import { pruneExpiredIncomingAttacks, pruneExpiredOutgoingMusterAttacks } from "./client-siege-tracking/client-siege-tracking.js";
 import { toroidDelta } from "./client-map-3d-pointer-pick.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -118,7 +117,6 @@ export function collectBattleRenderEntries(
       // (offset/perp/freq/phase) continuous when a battle picks up from a
       // preceding skirmish on the same tile.
       hashSeed: battle.targetX * 92821 + battle.targetY,
-      siegeBoosted: battleIsSiegeBoosted(state, keyFor, battle.attackerOwnerId, battle.targetX, battle.targetY),
       ...(battle.defenderGarrison ? { defenderGarrison: battle.defenderGarrison } : defenderGarrisonField(state, keyFor, keyFor(battle.targetX, battle.targetY), battle.defenderOwnerId, nowEpochMs)),
       ...squadGearFields(state, battle.attackerOwnerId, battle.defenderOwnerId, battle)
     });
@@ -169,7 +167,6 @@ export function collectBattleRenderEntries(
       startAt,
       hashSeed: target.x * 92821 + target.y,
       choreography: battleChoreographyFor(target.x * 92821 + target.y),
-      siegeBoosted: !unopposed && battleIsSiegeBoosted(state, keyFor, attackerOwnerId, target.x, target.y),
       ...defenderGarrisonField(state, keyFor, key, defenderOwnerId, nowEpochMs),
       ...squadGearFields(state, attackerOwnerId, defenderOwnerId),
       // A long sea voyage holds the firefight back until the marines are ashore.
