@@ -46,7 +46,6 @@ import { marineModelFor, type SquadGear } from "./popup-marine-gear.js";
 import { createMarinePools } from "./popup-marine-pools.js";
 import { playMarineStance, type MarineSlot } from "./popup-marine-slot.js";
 import {
-  APPROACH_MS,
   MARINES_PER_SIDE,
   MARINE_MODEL_SCALE,
   computeBattlePose,
@@ -66,7 +65,7 @@ import {
 } from "./popup-marine-bolts.js";
 import { createFlashMesh } from "./popup-marine-effect-meshes.js";
 import { createShotRenderer } from "./popup-marine-shot-render.js";
-import { createBattleStrikeFxLayer, STRIKE_LEAD_MS } from "./popup-marine-strike-fx.js";
+import { createBattleStrikeFxLayer } from "./popup-marine-strike-fx.js";
 
 export {
   LINEUP_MS,
@@ -110,10 +109,6 @@ export function createPopupMarineOverlayFx(scene: Scene, envMap?: Texture) {
   const flashMesh = flashFx.mesh;
   const shots = createShotRenderer(scene, MARINE_MODEL_SCALE, MAX_BOLTS);
   const strikeFx = createBattleStrikeFxLayer(scene);
-  // key -> the effective clash time (nowMs clock) it was fired for, so this
-  // can be pruned as battles resolve/expire instead of growing forever over
-  // a long session — see AGENTS.md's state/persistence discipline note.
-  const struckAt = new Map<string, number>();
   // Siege-tower "kill shot" attribution/dedup — see popup-marine-siege-victim.ts.
   const siegeKillTracker = createSiegeKillTracker(strikeFx);
 
@@ -133,22 +128,8 @@ export function createPopupMarineOverlayFx(scene: Scene, envMap?: Texture) {
     flashMesh.count = 0;
     shots.clear();
     strikeFx.clear();
-    struckAt.clear();
     siegeKillTracker.clear();
   };
-
-  /** Fires the opening-strike beam exactly once per (tile, approach) —
-   * `effectiveClashAt` is the nowMs-clock moment the firefight begins, so a
-   * key of hashSeed+that moment is stable across frames of the same
-   * approach but distinct from a later battle that reuses the same tile. */
-  const maybeFireStrike = (key: string, effectiveClashAt: number, tileX: number, tileY: number, tileZ: number, nowMs: number): void => {
-    if (struckAt.get(key) === effectiveClashAt) return;
-    const dueAt = effectiveClashAt - STRIKE_LEAD_MS;
-    if (nowMs < dueAt || nowMs >= effectiveClashAt) return;
-    struckAt.set(key, effectiveClashAt);
-    strikeFx.spawn(tileX, tileZ, tileY, nowMs);
-  };
-
 
   const writeMarine = (
     slot: MarineSlot,
@@ -206,13 +187,6 @@ export function createPopupMarineOverlayFx(scene: Scene, envMap?: Texture) {
     carriers.tick([...battles, ...skirmishes].slice(0, MAX_CONCURRENT_BATTLES), nowMs);
     const siegeTargetHashes = new Set(siegeTowerTargets.map((target) => tileHashSeed(target.x, target.y)));
 
-    // Prune stale strike dedup entries (a battle that resolved/expired
-    // without ever crossing STRIKE_LEAD_MS, e.g. a resolved battle that
-    // starts already standing at the firing line — see
-    // client-battle-overlay.ts) so this map never grows unbounded.
-    for (const [key, effectiveClashAt] of struckAt) {
-      if (nowMs > effectiveClashAt) struckAt.delete(key);
-    }
     siegeKillTracker.prune(nowMs);
 
     pools.beginFrame();
@@ -241,14 +215,6 @@ export function createPopupMarineOverlayFx(scene: Scene, envMap?: Texture) {
       const tileX = b.tgtWorldX;
       const tileZ = b.tgtWorldZ;
       const tileY = b.tgtSurfaceY;
-      // Resolved battles start already standing at the firing line
-      // (clashAt backdated to ~nowMs at registration — see
-      // client-battle-overlay.ts), so this window has, in the overwhelming
-      // majority of cases, already closed by the first frame that sees the
-      // battle; the strike beam plays for the skirmish approach below
-      // instead. Kept here too so a battle whose clashAt is still ahead
-      // (e.g. a slow first frame) still gets its shot.
-      if (b.siegeBoosted) maybeFireStrike(`b:${b.hashSeed}`, b.clashAt, tileX, tileY, tileZ, nowMs);
       const battleVictim = siegeTargetHashes.has(b.hashSeed) ? battleSiegeVictim(b) : undefined;
       siegeKillTracker.fire(`bk:${b.hashSeed}`, b.hashSeed, battleVictim, tileX, tileY, tileZ, perpX, perpZ, ux, uz, nowMs);
 
@@ -296,13 +262,6 @@ export function createPopupMarineOverlayFx(scene: Scene, envMap?: Texture) {
       const tileX = b.tgtWorldX;
       const tileZ = b.tgtWorldZ;
       const tileY = b.tgtSurfaceY;
-      // The main case this beam is built for: a live pre-resolution approach
-      // (see client-map-3d-capture-overlays.ts's pushSkirmish) runs the real
-      // LINEUP_MS/MARCH_MS march, so this window lands right before the
-      // squads' firefight starts — mirrors computeSkirmishPose/skirmishCycleT's
-      // own approachMs-with-hold override so the strike never lands ahead of
-      // a held (in-transit) approach.
-      if (b.siegeBoosted) maybeFireStrike(`s:${b.hashSeed}`, b.startAt + Math.max(APPROACH_MS, b.holdApproachUntilElapsed ?? 0), tileX, tileY, tileZ, nowMs);
       const skirmishVictim = siegeTargetHashes.has(b.hashSeed) ? skirmishSiegeVictim(b) : undefined;
       siegeKillTracker.fire(`sk:${b.hashSeed}`, b.hashSeed, skirmishVictim, tileX, tileY, tileZ, perpX, perpZ, ux, uz, nowMs);
 
