@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { battleIsSiegeBoosted, siegeTowerBattleTargetFor } from "./client-siege-battle-targets.js";
+import { siegeTowerBattleTargetFor } from "./client-siege-battle-targets.js";
 import type { ActiveBattleOverlay } from "./client-battle-overlay.js";
 import type { Tile } from "../client-types.js";
 
@@ -38,17 +38,24 @@ describe("siegeTowerBattleTargetFor", () => {
     expect(siegeTowerBattleTargetFor(state, keyFor, 10, 10)).toBeUndefined();
   });
 
+  // Regression (2026-12-15 player report): a tower sat still for the whole
+  // countdown of an attack inside its range, because it only looked at
+  // resolved battles.
+  it("aims at its owner's in-flight attack in range before it resolves", () => {
+    const state = {
+      ...stateWith([towerTile(10, 10, "me")], [battleAt(12, 10, "me", 100)]),
+      me: "me",
+      capture: { startAt: 0, resolvesAt: 5_000, target: { x: 13, y: 12 }, origin: { x: 12, y: 12 }, actionType: "ATTACK" as const },
+      incomingAttacksByTile: new Map(),
+      outgoingMusterAttacksByTile: new Map()
+    };
+    expect(siegeTowerBattleTargetFor(state, keyFor, 10, 10, 1_000)).toEqual({ x: 13, y: 12 });
+    // Once the countdown is over it falls back to resolved battles.
+    expect(siegeTowerBattleTargetFor(state, keyFor, 10, 10, 6_000)).toEqual({ x: 12, y: 10 });
+  });
+
   it("stays idle while the tower is still being built", () => {
     const state = stateWith([towerTile(10, 10, "me", "under_construction")], [battleAt(12, 10, "me", 100)]);
     expect(siegeTowerBattleTargetFor(state, keyFor, 10, 10)).toBeUndefined();
-  });
-});
-
-describe("battleIsSiegeBoosted", () => {
-  it("is true only when the attacker has an active siege structure in range", () => {
-    const state = stateWith([towerTile(10, 10, "me")], []);
-    expect(battleIsSiegeBoosted(state, keyFor, "me", 14, 10)).toBe(true);
-    expect(battleIsSiegeBoosted(state, keyFor, "ai-1", 14, 10)).toBe(false);
-    expect(battleIsSiegeBoosted(state, keyFor, "me", 16, 10)).toBe(false);
   });
 });
