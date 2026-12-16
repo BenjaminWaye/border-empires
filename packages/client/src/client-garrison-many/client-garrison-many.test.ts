@@ -187,6 +187,21 @@ describe("Garrison Many selection and real development queue", () => {
     expect(garrisonTileReason(state, state.tiles.get("2,0"))).toBe("Garrison already queued");
     expect(state.garrisonMany.keys).toEqual(["0,0", "1,0"]);
   });
+
+  // Review of #3329: the sim garrisons a relic site from its centre and a relic makes its own reach, so every
+  // footprint tile outside reach is garrisonable, not "Outside your reach".
+  it("lets relic footprint tiles outside reach be garrisoned", () => {
+    const { state } = setup(1);
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        const member: Tile = { x: 50 + dx, y: 50 + dy, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER" };
+        if (dx === 0 && dy === 0) member.naturalWonder = { type: "WARPRESS", relicVersion: 1, remainingUses: 5 };
+        state.tiles.set(`${member.x},${member.y}`, member);
+      }
+    }
+    expect(garrisonTileReason(state, state.tiles.get("51,49"))).toBe("");
+    expect(garrisonTileReason(state, state.tiles.get("50,50"))).toBe("");
+  });
   it.each(["disconnect", "account", "season", "join", "space"])("clears selection on %s", (change) => {
     const { state, request } = setup();
     if (change === "disconnect") state.authSessionReady = false;

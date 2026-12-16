@@ -70,8 +70,9 @@ export type CapturedAutoSettleEligibilityInput = {
  * manual SETTLE would be rejected (see module doc comment); buildings auto-settle
  * on capture when inside reach -- an idle captured building produces no income and
  * is barely defensible, so leaving it FRONTIER by default just traps value. Beyond
- * reach only a building that produces its own reach (an AFC) auto-settles: the owner
- * rule (2026-12-12, settleIgnoresReach) is that nothing else garrisons outside reach. Both share
+ * reach only a building that produces its own reach (an AFC) auto-settles: only tiles
+ * that make their own reach garrison outside reach (settleIgnoresReach; owner rules
+ * 2026-12-12/15), and a captured relic waits for its holder's hand garrison. Both share
  * the same cost/dev-slot affordability gate, and barbarians never take this
  * path (their captures resolve straight to SETTLED elsewhere).
  */
