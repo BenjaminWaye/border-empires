@@ -58,10 +58,10 @@ void fragment() {
 	// through the turf along a ragged edge.
 	float wash = texture(detail_tex, xz * 0.045).r;
 	float wash_fine = texture(detail_tex, xz * 0.21 + vec2(0.5, 0.2)).r;
-	albedo *= 0.84 + smoothstep(0.25, 0.75, wash) * 0.26 + (wash_fine - 0.5) * 0.1;
+	albedo *= 0.92 + smoothstep(0.25, 0.75, wash) * 0.14 + (wash_fine - 0.5) * 0.07;
 	// Broad warm and cool drifts so no two meadows are the same green.
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
-	albedo = mix(albedo * vec3(0.9, 1.0, 0.86), albedo * vec3(1.04, 1.03, 0.9), smoothstep(0.3, 0.7, drift));
+	albedo = mix(albedo * vec3(0.9, 1.0, 0.86), albedo * vec3(1.0, 1.03, 0.95), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
 	albedo *= mix(1.0, 0.8, smoothstep(0.25, 0.7, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
@@ -89,7 +89,7 @@ void fragment() {
 	float grain = luma(stone_x * tri.x + stone_y * tri.y + stone_z * tri.z);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
 	float lit = clamp(0.5 + n.y * 0.35 + (grain - 0.35) * 0.8 + (strata - 0.5) * 0.14, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.22, 0.17, 0.12), vec3(0.76, 0.61, 0.42), lit);
+	vec3 rock = mix(vec3(0.22, 0.17, 0.12), vec3(0.8, 0.67, 0.49), lit);
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;
@@ -98,7 +98,7 @@ void fragment() {
 	albedo = mix(albedo, mix(vec3(0.4, 0.3, 0.16), vec3(0.52, 0.4, 0.23), pebble), smoothstep(0.36, 0.55, h) * smoothstep(0.02, 0.3, masks.r) * (1.0 - masks.g) * 0.85);
 	albedo = mix(albedo, rock, rocky);
 	float ledge = mountain * smoothstep(0.86, 0.95, n.y) * smoothstep(0.45, 0.6, wash + wobble * 0.3) * smoothstep(0.9, 1.3, h);
-	albedo = mix(albedo, vec3(0.2, 0.27, 0.1), ledge * 0.45);
+	albedo = mix(albedo, vec3(0.2, 0.3, 0.1), ledge * 0.7);
 
 	// Snow biome only: no snow caps on temperate mountains.
 	float snow = masks.g * smoothstep(0.5, 0.25, slope);

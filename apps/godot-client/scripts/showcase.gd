@@ -24,7 +24,7 @@ func run(main: Node3D, directory: String) -> void:
 			break
 	var town_at := Vector3(town % world.width + 0.5, 0, town / world.width + 0.5)
 	var shots := [
-		["01-empire", home, 46.0, 0.35],
+		["01-empire", home + Vector3(6.0, 0, 4.0), 36.0, 0.35],
 		["02-close", town_at, 11.0, -0.5],
 		["03-region", home, 130.0, 0.0],
 		["06-capital", home + Vector3(1.0, 0, 0.5), 14.0, 0.6],

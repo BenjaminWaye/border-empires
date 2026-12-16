@@ -33,7 +33,7 @@ func _ready() -> void:
 	if _args.has("diorama"):
 		world.diorama_relief = true
 		# The key art's coral for the empire in view.
-		territory.colors[view_empire()] = Color("e0603f")
+		territory.colors[view_empire()] = Color("e4503f")
 	_build_environment()
 	terrain = Terrain.new()
 	terrain.realistic = _args.has("realistic")
@@ -154,7 +154,7 @@ func _build_environment() -> void:
 		# Natural grading: softer saturation and a filmic shoulder.
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 		environment.tonemap_exposure = 1.15
-		environment.adjustment_saturation = 1.2
+		environment.adjustment_saturation = 1.02
 		environment.fog_density = 0.0006
 		environment.fog_aerial_perspective = 0.4
 		environment.glow_intensity = 0.3
@@ -228,7 +228,7 @@ func _water_material(river: float) -> ShaderMaterial:
 	material.set_shader_parameter("wave_normal_tex", terrain.material.get_shader_parameter("detail_normal_tex"))
 	material.set_shader_parameter("river", river)
 	if _args.has("diorama"):
-		material.set_shader_parameter("shallow_color", Color(0.1, 0.5, 0.55))
+		material.set_shader_parameter("shallow_color", Color(0.14, 0.56, 0.58))
 		material.set_shader_parameter("mid_color", Color(0.08, 0.32, 0.44))
 		material.set_shader_parameter("deep_color", Color(0.045, 0.18, 0.3))
 	if _args.has("realistic"):
