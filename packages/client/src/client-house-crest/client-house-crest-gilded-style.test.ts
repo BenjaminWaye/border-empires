@@ -5,7 +5,7 @@ const css = readFileSync(new URL("./client-house-crest-gilded.css", import.meta.
 
 describe("gilded crest motion", () => {
   it("stops every motion for players who ask for reduced motion", () => {
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.is-gilded \.crest-anim \{ animation: none; \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.is-gilded \.crest-anim, \.is-gilded \.crest-relic::after \{ animation: none; \}/);
   });
 
   it("starts each motion from the wall-clock phase the SVG carries", () => {

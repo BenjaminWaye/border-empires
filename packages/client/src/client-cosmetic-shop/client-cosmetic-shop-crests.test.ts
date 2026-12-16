@@ -27,7 +27,7 @@ describe("the Court's crest gallery", () => {
     const buyable = Array.from(el.querySelectorAll<HTMLElement>("[data-shop-claim]"));
     expect(buyable.map((b) => b.dataset.shopClaim)).toEqual(PAID_CREST_PRODUCTS.map((p) => p.id).filter((id) => id !== "crest-dragon"));
     expect(buyable[0]?.textContent).toContain("$0.99");
-    expect(el.querySelectorAll(".shop-crest svg")).toHaveLength(PAID_CREST_PRODUCTS.length);
+    expect(el.querySelectorAll(".shop-crest .house-crest-glyph.is-gilded")).toHaveLength(PAID_CREST_PRODUCTS.length);
     expect(el.querySelector<HTMLElement>(".shop-crest-emblem")?.style.background).toContain("#2f6fd6");
     const owned = el.querySelector(".shop-crest.is-owned");
     expect(owned?.textContent).toContain("Dragon");

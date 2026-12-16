@@ -295,36 +295,50 @@ Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
 - **Gilded** (owner request 2026-12-16, "make the paid ones even more
   premium"). `client-house-crest-gilded.ts`; every HUD emblem gets this
   through `crestSvg`, so it shows wherever the House's emblem does:
-  - Struck in gold: a polished gold gradient with a dark bronze edge, so it
-    still reads on a yellow or gold House colour, and a faint warm glow.
+  - **Cast as a gold relic** (`client-house-crest-relic.ts`, maths in
+    `client-house-crest-relic-shade.ts`). Each part of the crest is
+    rasterised once a session and given relief: the gold is domed from its
+    edges over a distance field, engraved grooves (feathers, scales, fur)
+    are cut into it, and gems sit in it as cabochons. It is lit as polished
+    gold under a turning studio of soft lights, in two lightings that
+    cross-fade, so the light plays over the metal. A dark bronze rim keeps
+    it readable on a gold House colour. The art (parts, engraving, stones)
+    is in `client-house-crest-gilded-art.ts`.
+  - Until a crest's relic is ready, or for good where no canvas can be had,
+    a flat gold SVG of the same parts shows. A relic becoming ready injects
+    one style rule, so emblems already on screen switch over without a
+    redraw. Bounded: one relic per paid crest (8), 256 px a frame.
   - A sweep of light crosses every gilded crest every 5 s.
-  - Each has a motion of its own, inside its own square:
+  - Each has a stone and a motion of its own, inside its own square:
 
-    | Crest | Motion |
-    |---|---|
-    | Phoenix | Crown flame flickers; embers rise from the tail |
-    | Dragon | Eye smoulders; sparks spit from the jaws |
-    | Dire wolf | Ice-white eyes burn and dim |
-    | Sun lion | Mane turns slowly |
-    | Eclipse | Corona turns; a diamond-ring flare at the moon's edge |
-    | Orrery | Two moons orbit, each at its own speed |
-    | Storm cog | Cog turns; the bolt flashes white |
-    | Ouroboros | Serpent turns, chasing its tail; green eye |
+    | Crest | Stone | Motion |
+    |---|---|---|
+    | Phoenix | Ruby in its brow | Crown flame flickers; embers rise from the tail |
+    | Dragon | Amber eye | Eye smoulders; sparks spit from the jaws |
+    | Dire wolf | Sapphire eyes | Eyes burn ice-white and dim |
+    | Sun lion | Ruby eyes | Mane turns slowly |
+    | Eclipse | Obsidian moon | Corona turns; a diamond-ring flare at the moon's edge |
+    | Orrery | Lapis world | Two gold moons orbit, each at its own speed |
+    | Storm cog | Storm-crystal bolt | Cog turns; the bolt flashes white |
+    | Ouroboros | Emerald eye | Serpent turns, chasing its tail |
 
   - Every motion starts `--crest-t` into its cycle, from the wall clock, so
     the HUD redrawing an emblem does not restart it. `prefers-reduced-motion`
-    stops them all and hides the sweep, embers and flashes.
+    stops them all (the relic keeps one lighting) and hides the sweep,
+    embers and flashes.
   - Each SVG has its own gradient and mask ids (an emblem can be on screen
-    many times). Cost: CSS transform and opacity animations only; nothing
-    per frame in script.
+    many times). Cost after casting: CSS transform and opacity animations
+    only; nothing per frame in script.
   - True-3D muster flags: a paid crest (`aBannerCrest` at or past
     `FIRST_GILDED_CREST_INDEX`) is stitched in bright gold thread, half
-    metal, with a glint sweeping across it. A free crest keeps the banner's
-    thread.
+    metal, with a glint sweeping across it. The glint flashes in the
+    crest's stone colour, and an aura of that colour breathes round the
+    stitching, emitted so it glows on a dark map
+    (`muster-banner-crest-gems.ts`). A free crest keeps the banner's thread.
   - 2D pennant: drawn in gold (`crestImage(crest, "#f5c754")`).
   - The Court sells them as **Gilded crests**, each tile live and animated
     on the buyer's colour with a slow halo behind it; the Pay step names the
-    crest's motion.
+    crest's stone and motion.
 - **Products.** `PAID_CREST_PRODUCTS` (in `COSMETIC_PRODUCTS`): one product
   per crest, id equal to the crest id, `priceUsdCents: 99`, granting just
   that crest, no title. Bought, confirmed by email and granted exactly like

@@ -36,6 +36,7 @@ import {
 } from "three";
 import type { MusterFlagDesign } from "../client-cosmetics/client-cosmetics.js";
 import { BANNER_CLOTH } from "./muster-banner-geometry.js";
+import { bannerCrestGemGlsl } from "./muster-banner-crest-gems.js";
 import { CREST_ATLAS_COLUMNS, CREST_ATLAS_ROWS, FIRST_GILDED_CREST_INDEX, sharedBannerCrestAtlas } from "./muster-banner-crest-atlas.js";
 
 /**
@@ -121,7 +122,9 @@ uniform float uBannerTime;
 uniform vec3 uBannerTrim;
 // How much of this fragment is the High-noble standard's gold thread: it shines as metal.
 float gBannerGold = 0.0;
-uniform vec3 uBannerBand;
+// A gilded crest's aura and glint, in its stone's colour: emitted, so it glows on a dark map.
+vec3 gBannerGlow = vec3(0.0);
+${bannerCrestGemGlsl()}uniform vec3 uBannerBand;
 ${SHAPE_CONSTANTS}
 // Antialiased 1 inside / 0 outside for a signed distance d (negative inside).
 float bannerFill(float d) {
@@ -239,7 +242,11 @@ const COLOR_PATCH = /* glsl */ `
   // Half-metal, so it stays bright gold away from the light instead of going olive.
   float gilded = hasCrest * step(${FIRST_GILDED_CREST_INDEX}.0 - 0.5, vBannerCrest);
   float crestGlint = gilded * pow(max(0.0, sin((deviceP.x * 0.8 - deviceP.y * 0.5) * 2.4 - uBannerTime * 1.7)), 24.0);
-  vec3 crestThread = mix(thread, mix(vec3(1.0, 0.86, 0.42) * 1.15, vec3(1.0, 0.98, 0.86) * 1.3, crestGlint), gilded);
+  // The glint flashes in the crest's stone colour, and an aura of it breathes round the stitching.
+  vec3 crestGem = bannerCrestGem(vBannerCrest);
+  float crestPulse = 0.5 + 0.5 * sin(uBannerTime * 2.1 + vBannerCrest);
+  vec3 crestThread = mix(thread, mix(vec3(1.0, 0.86, 0.42) * 1.15, mix(vec3(1.0, 0.98, 0.86) * 1.3, crestGem * 1.4, 0.5), crestGlint), gilded);
+  gBannerGlow = gilded * crestGem * (outline * (0.22 + 0.38 * crestPulse) + device * crestGlint * 0.6);
   diffuseColor.rgb = mix(diffuseColor.rgb, crestThread, device * hasCrest);
   gBannerGold = max(step(0.5, vBannerDesign) * max(max(trim, device), fringe), gilded * device * 0.55);
   diffuseColor.rgb *= shade;
@@ -296,7 +303,8 @@ export const createMusterBannerClothMaterials = (): MusterBannerClothMaterials =
       .replace("#include <color_fragment>", COLOR_PATCH)
       // The High-noble standard's thread and a paid crest's gold: gBannerGold is 0 everywhere else, which leaves the rest as it was.
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.32, gBannerGold);")
-      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, gBannerGold);");
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, gBannerGold);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += gBannerGlow;");
   };
   cloth.customProgramCacheKey = () => "muster-banner-cloth";
 

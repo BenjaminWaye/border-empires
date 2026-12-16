@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { CREST_GLYPHS, crestSvg } from "./client-house-crest-art.js";
 import { gildedCrestMotion, isGildedCrest } from "./client-house-crest-gilded.js";
+import { GILDED } from "./client-house-crest-gilded-art.js";
 import { availableCrests, crestFor, crestLabel, emblemFaceHtml, emblemInitial } from "./client-house-crest.js";
 import { crestPickerHtml, pickedCrest } from "./client-crest-picker.js";
 
@@ -34,19 +35,40 @@ describe("gilded (paid) crests", () => {
       expect(gildedCrestMotion(id)).toBeTruthy();
       const host = document.createElement("span");
       host.innerHTML = crestSvg(id);
-      const svg = host.querySelector("svg");
-      expect(svg?.getAttribute("viewBox")).toBe("0 0 24 24");
-      expect(svg?.classList.contains("house-crest-glyph")).toBe(true);
-      expect(svg?.classList.contains("is-gilded")).toBe(true);
-      expect(svg?.getAttribute("aria-hidden")).toBe("true");
-      expect(svg?.querySelector("linearGradient")).not.toBeNull();
-      expect(svg?.querySelector(".crest-sweep")).not.toBeNull();
-      expect(svg?.querySelectorAll(".crest-anim").length).toBeGreaterThan(1);
+      const glyph = host.firstElementChild;
+      expect(glyph?.classList.contains("house-crest-glyph")).toBe(true);
+      expect(glyph?.classList.contains("is-gilded")).toBe(true);
+      expect(glyph?.getAttribute("data-crest")).toBe(id);
+      expect(glyph?.getAttribute("aria-hidden")).toBe("true");
+      // The flat gold, shown until the relic is cast (or for good without a canvas).
+      expect(glyph?.querySelector("svg.crest-gilt linearGradient")).not.toBeNull();
+      expect(glyph?.querySelector("svg.crest-gilt")?.getAttribute("viewBox")).toBe("0 0 24 24");
+      expect(glyph?.querySelector(".crest-fx .crest-sweep")).not.toBeNull();
+      expect(glyph?.querySelectorAll(".crest-anim").length).toBeGreaterThan(1);
     }
     for (const id of FREE_CREST_COSMETIC_IDS) {
       expect(isGildedCrest(id)).toBe(false);
       expect(crestSvg(id)).not.toContain("is-gilded");
     }
+  });
+
+  it("carries one relic layer per part, each in its part's motion", () => {
+    for (const id of PAID_CREST_COSMETIC_IDS) {
+      const parts = GILDED[id]!.parts;
+      const host = document.createElement("span");
+      host.innerHTML = crestSvg(id);
+      const relics = Array.from(host.querySelectorAll(".crest-relic"));
+      expect(relics.map((relic) => relic.getAttribute("data-relic"))).toEqual(parts.map((_, index) => `${id}-${index}`));
+      relics.forEach((relic, index) => {
+        const spin = parts[index]!.spin;
+        if (spin) expect(relic.parentElement?.classList.contains(spin.cls)).toBe(true);
+        else expect(relic.parentElement?.classList.contains("crest-anim")).toBe(false);
+      });
+    }
+  });
+
+  it("sets a stone in every gilded crest", () => {
+    for (const id of PAID_CREST_COSMETIC_IDS) expect(GILDED[id]!.parts.some((part) => (part.gems ?? []).length > 0)).toBe(true);
   });
 
   it("gives each drawing its own gradient ids, since one emblem can be on screen many times", () => {

@@ -39,9 +39,9 @@ export const crestGalleryHtml = (entries: readonly { product: CosmeticProduct; s
     <section class="shop-crests" data-shop-crests aria-label="House crests">
       <header class="shop-hero">
         <h3 class="shop-headline">Gilded crests</h3>
-        <p class="shop-subhead">Struck in gold, and alive. ${price} each.</p>
+        <p class="shop-subhead">Cast in gold, set with gems, alive. ${price} each.</p>
       </header>
-      <p class="shop-lede">Every one moves: the orrery's moons orbit, the storm cog turns, the wolf's eyes burn. Rivals see it beside your name, and on your muster flags in gold thread.</p>
+      <p class="shop-lede">Each is a gold relic with a stone set in it, the light playing across the metal, and each moves: the orrery's moons orbit a lapis world, the storm cog's crystal bolt flashes, the wolf's sapphire eyes burn. Rivals see it beside your name, and on your muster flags in gold thread with a glow in its stone's colour.</p>
       <div class="shop-crest-grid">${entries.map(({ product, status }) => tileHtml(product, status, color)).join("")}</div>
       <p class="shop-facts">A crest is yours for good. Wear it from the Edit Name, Colour &amp; Crest dialog; a House still changes its crest once per contest.</p>
     </section>`;
