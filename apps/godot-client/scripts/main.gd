@@ -228,6 +228,7 @@ func _water_material(river: float) -> ShaderMaterial:
 	material.set_shader_parameter("wave_normal_tex", terrain.material.get_shader_parameter("detail_normal_tex"))
 	material.set_shader_parameter("river", river)
 	if _args.has("diorama"):
+		material.set_shader_parameter("shallow_color", Color(0.1, 0.5, 0.55))
 		material.set_shader_parameter("mid_color", Color(0.08, 0.32, 0.44))
 		material.set_shader_parameter("deep_color", Color(0.045, 0.18, 0.3))
 	if _args.has("realistic"):

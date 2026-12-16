@@ -37,7 +37,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
 	// Body colour by depth: turquoise shallows, through teal, to deep blue.
-	vec3 body = mix(shallow_color, mid_color, smoothstep(0.04, 0.4, depth));
+	vec3 body = mix(shallow_color, mid_color, smoothstep(0.06, 0.6, depth));
 	body = mix(body, deep_color, smoothstep(0.35, 0.9, depth));
 	float swell = texture(detail_tex, xz * 0.03 + flow * 0.6).r;
 	body *= 0.93 + swell * 0.14;

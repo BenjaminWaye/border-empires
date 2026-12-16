@@ -50,8 +50,8 @@ void fragment() {
 
 	float wobble = texture(detail_tex, xz * 0.23 + vec2(0.31, 0.77)).r;
 	float wobble2 = texture(detail_tex, xz * 0.29 + vec2(0.63, 0.12)).r;
-	vec2 p = xz + (vec2(wobble, wobble2) - 0.5) * 0.9 - 0.5;
-	vec2 blend = smoothstep(vec2(0.3), vec2(0.7), fract(p));
+	vec2 p = xz + (vec2(wobble, wobble2) - 0.5) * 1.7 - 0.5;
+	vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(p));
 	vec3 albedo = texture(color_tex, (floor(p) + 0.5 + blend) / world_size).rgb;
 
 	// Painted ground: broad light and dark washes, then bare earth breaking
@@ -71,9 +71,13 @@ void fragment() {
 	// Broad two-tone mottling, several tiles across.
 	float mottle = texture(detail_tex, xz * 0.031 + vec2(0.71, 0.23)).r;
 	albedo *= mix(1.0, mix(0.92, 1.08, smoothstep(0.35, 0.65, mottle)), turf);
-	float bare = smoothstep(0.62, 0.67, earth_field + (wash_fine - 0.5) * 0.07) * turf * (1.0 - smoothstep(0.4, 0.52, h));
-	vec3 earth = mix(vec3(0.56, 0.44, 0.23), vec3(0.68, 0.55, 0.31), wash_fine);
-	albedo = mix(albedo, earth, bare * 0.92);
+	// Turf dries to straw, then gives way to warm tan earth: no hard rim.
+	float open_ground = turf * (1.0 - smoothstep(0.4, 0.52, h));
+	float dry = smoothstep(0.56, 0.65, earth_field) * open_ground;
+	albedo = mix(albedo, vec3(0.36, 0.34, 0.09) * (0.85 + wash_fine * 0.3), dry * 0.5);
+	float bare = smoothstep(0.63, 0.72, earth_field + (wash_fine - 0.5) * 0.1) * open_ground;
+	vec3 earth = mix(vec3(0.5, 0.36, 0.14), vec3(0.6, 0.44, 0.19), wash_fine);
+	albedo = mix(albedo, earth, bare * 0.9);
 
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
 	// the clefts, with strata, grass on the ledges and scree at the foot.
@@ -90,6 +94,8 @@ void fragment() {
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;
 	albedo = mix(albedo, mix(vec3(0.34, 0.25, 0.14), vec3(0.5, 0.38, 0.22), pebble), scree * 0.9);
+	// Bare dirt on the shoulders, so a range never sits on a green mound.
+	albedo = mix(albedo, mix(vec3(0.4, 0.3, 0.16), vec3(0.52, 0.4, 0.23), pebble), smoothstep(0.36, 0.55, h) * smoothstep(0.02, 0.3, masks.r) * (1.0 - masks.g) * 0.85);
 	albedo = mix(albedo, rock, rocky);
 	float ledge = mountain * smoothstep(0.86, 0.95, n.y) * smoothstep(0.45, 0.6, wash + wobble * 0.3) * smoothstep(0.9, 1.3, h);
 	albedo = mix(albedo, vec3(0.2, 0.27, 0.1), ledge * 0.45);

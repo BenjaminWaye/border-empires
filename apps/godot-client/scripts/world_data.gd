@@ -170,7 +170,7 @@ func height_at(wx: float, wz: float) -> float:
 	var mountain := smoothstep(0.7, 1.4, base)
 	var h := base
 	h += land * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1)
-	h += hill * (ridge - 0.45) * 0.4
+	h += hill * (ridge - 0.45) * (0.16 if diorama_relief else 0.4)
 	if diorama_relief:
 		var px := wx + (relief(wx * 0.23 + 0.4, wz * 0.23 + 0.4) - 0.5) * 1.3
 		var pz := wz + (relief(wx * 0.23 + 0.9, wz * 0.23 + 0.1) - 0.5) * 1.3

@@ -74,7 +74,7 @@ func _diorama_tone(color: Color) -> Color:
 		grey = color.get_luminance()
 	# Meadow greens gather round the key art's fresh green.
 	if color.g > color.r and color.g > color.b:
-		return Color("74913f").lerp(color, 0.25)
+		return Color("6a973c").lerp(color, 0.25)
 	return Color(lerpf(grey, color.r, 0.55) * 1.02, lerpf(grey, color.g, 0.55) * 0.98, lerpf(grey, color.b, 0.55) * 0.62)
 
 

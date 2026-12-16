@@ -53,9 +53,9 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 			stripe = abs(fract((xz.x + xz.y) * 2.4) - 0.5);
 			// Never thinner than about two pixels; far out they melt into a wash.
 			float px = fwidth((xz.x + xz.y) * 2.4);
-			float thick = max(0.085, px * 0.55);
+			float thick = max(0.115, px * 0.55);
 			float far = smoothstep(0.06, 0.17, px);
-			dashes = mix((1.0 - smoothstep(thick, thick + max(px, 0.02), stripe)) * gap * 0.95, 0.12, far);
+			dashes = mix((1.0 - smoothstep(thick, thick + max(px, 0.02), stripe)) * gap * 0.8, 0.05, far);
 			line_width = max(mix(0.1, 0.3, overview), fwidth(xz.x) * 2.5);
 			line = 1.0 - smoothstep(line_width, line_width + 0.015, d);
 			tint = owner.rgb;
