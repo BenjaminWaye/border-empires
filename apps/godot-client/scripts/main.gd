@@ -66,6 +66,10 @@ func _ready() -> void:
 		var rocks := Rocks.new()
 		add_child(rocks)
 		rocks.crags = _args.has("crags")
+		# For measuring what the cliff pieces cost: --no-cliff-pieces draws the
+		# bare massif; --cliff-detail=<n> sets how soon they simplify (1 = engine default).
+		rocks.massif_crags = not _args.has("no-cliff-pieces")
+		rocks.crag_detail = float(_args.get("cliff-detail", "1.0"))
 		rocks.setup(world, fog)
 		if not world.rock_meta.is_empty():
 			var massif := RockMassif.new()
@@ -81,7 +85,7 @@ func _ready() -> void:
 	grass = Grass.new()
 	add_child(grass)
 	grass.setup(world, terrain.color_texture, terrain.material.get_shader_parameter("detail_tex"))
-	var capital := territory.capitals[Territory.PLAYER]
+	var capital := territory.capitals[view_empire()]
 	rig = StrategyCamera.new()
 	add_child(rig)
 	rig.setup(world, Vector2i(capital % world.width, capital / world.width))
@@ -283,7 +287,25 @@ func _style_rivers() -> void:
 	props.river_instance().material_override = _water_material(1.0)
 
 
+## --snap=<file.png>: saves what the app itself shows a few seconds after it
+## opens, without moving the camera, to check an exported build as a player
+## first sees it.
+var _snap_frames := 0
+
+
+func _snap() -> void:
+	_snap_frames += 1
+	if _snap_frames == 240:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(_args["snap"])
+		print("snap saved: %d fps, %dk tris" % [Engine.get_frames_per_second(), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000)])
+		if _args.has("snap-quit"):
+			get_tree().quit()
+
+
 func _process(delta: float) -> void:
+	if _args.has("snap"):
+		_snap()
 	if not _sim_paused:
 		_sim_clock += delta
 		if _sim_clock >= SIM_INTERVAL:
@@ -301,16 +323,16 @@ func _process(delta: float) -> void:
 
 
 func _refresh_hud() -> void:
-	var mine := territory.tile_counts[Territory.PLAYER]
+	var mine := territory.tile_counts[view_empire()]
 	var rank := 1
 	for empire in range(1, territory.empire_count() + 1):
 		if territory.tile_counts[empire] > mine:
 			rank += 1
 	var towns := 0
 	for town in world.towns:
-		if territory.owners[town] == Territory.PLAYER:
+		if territory.owners[town] == view_empire():
 			towns += 1
-	hud.set_empire(territory.empire_name(Territory.PLAYER), territory.colors[Territory.PLAYER], mine, towns, rank, territory.empire_count())
+	hud.set_empire(territory.empire_name(view_empire()), territory.colors[view_empire()], mine, towns, rank, territory.empire_count())
 	var rivals: Array = []
 	for empire in range(2, territory.empire_count() + 1):
 		rivals.append([territory.empire_name(empire), territory.colors[empire], territory.tile_counts[empire]])
@@ -340,14 +362,14 @@ func _select_tile(tile: Vector2i) -> void:
 
 func _show_selected() -> void:
 	var owner := territory.owners[selected]
-	hud.show_tile(world.describe(selected), territory.empire_name(owner), territory.colors[owner], territory.can_claim(selected, Territory.PLAYER), owner == Territory.PLAYER)
+	hud.show_tile(world.describe(selected), territory.empire_name(owner), territory.colors[owner], territory.can_claim(selected, view_empire()), owner == view_empire())
 
 
 func _expand_selected() -> void:
-	if selected >= 0 and territory.claim(selected, Territory.PLAYER):
+	if selected >= 0 and territory.claim(selected, view_empire()):
 		_show_selected()
 
 
 func _go_home() -> void:
-	var capital := territory.capitals[Territory.PLAYER]
+	var capital := territory.capitals[view_empire()]
 	rig.fly_to(Vector3(capital % world.width + 0.5, 0, capital / world.width + 0.5), 42.0)

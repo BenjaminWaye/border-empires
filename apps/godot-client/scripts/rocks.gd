@@ -24,6 +24,8 @@ var fog: FogOfWar
 var crags := false
 ## Over the baked massif: sculpted crags set into its faces (see _place_massif_crags).
 var massif_crags := true
+## How soon the cliff pieces swap to their simplified meshes (1 = engine default; lower = sooner).
+var crag_detail := 1.0
 var _meshes := {}
 var _pending := {}
 
@@ -217,5 +219,7 @@ func _flush(model: String) -> void:
 	instance.multimesh = multimesh
 	instance.material_override = _meshes[model][2]
 	instance.visibility_range_end = VISIBLE_DISTANCE
+	if model in CRAGS:
+		instance.lod_bias = crag_detail
 	add_child(instance)
 	print("rocks: %d x %s" % [transforms.size(), model])
