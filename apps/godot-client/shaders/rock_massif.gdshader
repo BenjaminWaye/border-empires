@@ -18,11 +18,11 @@ uniform float relief_fine = 0.9;
 uniform float fill = 1.0;
 uniform float bounce = 1.0;
 uniform vec3 stone_dark = vec3(0.13, 0.105, 0.082);
-uniform vec3 stone_light = vec3(0.6, 0.48, 0.315);
+uniform vec3 stone_light = vec3(0.56, 0.43, 0.265);
 uniform float scan_low = 0.27;
 uniform float scan_high = 0.6;
-uniform float crease_from = 0.025;
-uniform float crease_to = 0.1;
+uniform float crease_from = 0.018;
+uniform float crease_to = 0.07;
 uniform float bed_tone = 0.2;
 uniform vec2 rock_origin;
 uniform vec2 rock_size;
@@ -191,7 +191,7 @@ void fragment() {
 	float finest = dot(texture(scan_tex, world_pos.zy * 6.1).rgb * tri.x + texture(scan_tex, world_pos.xz * 6.1).rgb * tri.y + texture(scan_tex, world_pos.xy * 6.1).rgb * tri.z, vec3(0.299, 0.587, 0.114));
 	float fine = stone;
 	float grit = dot(texture(scan_tex, world_pos.zy * 15.0).rgb * tri.x + texture(scan_tex, world_pos.xz * 15.0).rgb * tri.y + texture(scan_tex, world_pos.xy * 15.0).rgb * tri.z, vec3(0.299, 0.587, 0.114));
-	vec3 paint = mix(stone_dark, stone_light, smoothstep(scan_low, scan_high, stone * 0.9 + slab * 0.1));
+	vec3 paint = mix(stone_dark, stone_light, smoothstep(scan_low, scan_high, stone));
 	// Finer chips and grit keep their own light and dark, so a close view is crisp.
 	paint *= mix(0.8, 1.16, smoothstep(0.26, 0.6, finest)) * mix(0.86, 1.1, smoothstep(0.26, 0.6, grit));
 	paint *= mix(0.9, 1.08, smoothstep(0.0, 1.5, rise));
@@ -208,26 +208,28 @@ void fragment() {
 	paint *= 1.0 + (bed_shade - 0.5) * bed_tone * smoothstep(0.2, 0.5, steep);
 	paint *= face_tone;
 	// Gullies a little darker; never soot.
-	paint *= 1.0 - 0.08 * smoothstep(0.15, 0.9, cavity);
 	// Scanned stone relief, laid on from three sides at two sizes: beds and
 	// cracks across a face, and fine chips, so a flat face is still stone.
 	n = normalize(relief(n, tri, 0.55, relief_broad) + relief(n, tri, 2.3, relief_fine) + relief(n, tri, 7.0, relief_fine));
 	// The foot of the rock is dusted with the gravel it stands in.
 	
-	// Rubble lies on ledges low down; grass takes the gentle tops.
-	float gentle = 1.0 - smoothstep(0.04, 0.3, steep);
-	float rubble = gentle * (1.0 - smoothstep(0.25, 1.0, rise)) * 0.9;
-	paint = mix(paint, vec3(0.36, 0.33, 0.27) * (0.9 + 0.2 * noise(p * 6.0)), rubble);
+	// Grass takes the gentle tops.
 	// Only on ledges and flat tops, never as streaks down a face.
-	paint = mix(paint, vec3(0.16, 0.25, 0.09) * (0.75 + 0.5 * noise(p * 9.0)) * mix(0.8, 1.15, smoothstep(scan_low, scan_high, finest)), (1.0 - smoothstep(0.15, 0.4, steep + (fbm(p * 11.0) - 0.5) * 0.3)) * (1.0 - sheer) * smoothstep(0.35, 0.7, rise) * smoothstep(0.25, 0.4, fbm(p * 1.4 + 13.0)) * 0.95);
+	// Its edge is a ragged line of its own, not the edge of a face.
+	float moss_edge = fbm(p * 1.4 + 13.0) * 0.6 + fbm(p * 7.0 + 3.0) * 0.3 + noise(p * 31.0) * 0.1;
+	float moss = smoothstep(0.0, 0.07, moss_edge - 0.33 - steep * 0.95) * (1.0 - sheer) * smoothstep(0.4, 0.5, rise);
+	paint = mix(paint, vec3(0.135, 0.2, 0.08) * (0.75 + 0.5 * noise(p * 9.0)) * mix(0.8, 1.15, smoothstep(scan_low, scan_high, finest)), moss);
 	// Streaks run down sheer faces.
 	float streak = noise(vec2((p.x * 0.8 + p.y * 0.6) * 9.0, world_pos.y * 1.3));
 	paint *= 1.0 - 0.0 * streak;
 	// The engine lights the rock, once, as it lights the boulders. Painting
 	// a second light-to-shade run on top turned shaded faces near black and
 	// small bumps into patches. Stone tone brought up to the boulders'.
-	float foot = 1.0 - smoothstep(0.1, 0.2, rise);
-	paint = mix(paint, vec3(0.38, 0.335, 0.265) * mix(0.62, 1.2, smoothstep(0.12, 0.45, finest)) * mix(0.8, 1.1, smoothstep(0.1, 0.5, fine)), foot * 0.1);
+	// Scree lies against the foot, ending in a ragged line up the rock.
+	float foot = 1.0 - smoothstep(0.0, 0.03, rise - 0.15 - (fbm(p * 6.0) - 0.5) * 0.1);
+	// The lowest rock is a shade darker and duller, where it stands in the gravel.
+	paint *= mix(1.0, 0.82, foot);
+	paint = mix(paint, vec3(0.42, 0.375, 0.3) * mix(0.62, 1.2, smoothstep(0.12, 0.45, finest)) * mix(0.8, 1.1, smoothstep(0.1, 0.5, fine)), foot * 0.0);
 	ALBEDO = paint;
 	AO = mix(0.8, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
 	// Shade never falls to black: a little sky light always reaches the rock.

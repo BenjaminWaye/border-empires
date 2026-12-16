@@ -89,7 +89,7 @@ export const recarve = ({ height, width, depth, cells, minX, minZ }, fbm, knobs 
   const foot = knobs.foot ?? 1;
   const peak = knobs.peak ?? 1;
   // The carve's gullies, without the teeth too fine to cut into faces.
-  const fine = blur(height, width, depth, Math.max(1, Math.round(cells * 0.04)));
+  const fine = blur(height, width, depth, Math.max(1, Math.round(cells * 0.075)));
   const bulk = blur(height, width, depth, Math.round(cells * 0.22));
   // The mound stands as a loaf: sheer sides, level top. A mountain climbs
   // from its foot to a summit, so the build is taken from how far inside the
@@ -102,25 +102,29 @@ export const recarve = ({ height, width, depth, cells, minX, minZ }, fbm, knobs 
       if (carved <= 0.02) continue;
       const x = minX + c / cells;
       const z = minZ + r / cells;
-      const reach = (inside[i] / cells) * (0.75 + 0.6 * fbm(x * 0.55 + 2.2, z * 0.55 + 8.4, 2, 551));
-      // Up out of the ground it is seated in, a scree slope, then the face.
-      const far = Math.max(0, reach - 0.15);
-      const climb = 0.13 * smoothstep(0, 0.04, reach) + Math.min(reach, 0.18) * 0.65 + (2.0 * far) / (1 + 0.45 * far);
-      const mound = bulk[i] + (climb * (0.8 + 0.25 * Math.min(1.6, bulk[i])) - bulk[i]) * peak;
-      const body = smoothstep(0.06, 0.35, mound);
       // Crest lines: where the bent noise crosses its middle the rock stands in
       // a sharp edge, and falls away to both sides into a gully.
       const wx = x + (fbm(x * 0.9, z * 0.9, 2, 501) - 0.5) * 0.7;
       const wz = z + (fbm(x * 0.9, z * 0.9, 2, 503) - 0.5) * 0.7;
-      const main = 1 - Math.abs(fbm(wx * 1.15, wz * 1.15, 2, 511) * 2 - 1);
+      const main = 1 - Math.abs(fbm(wx * 0.95, wz * 0.95, 2, 511) * 2 - 1);
       const rib = 1 - Math.abs(fbm(wx * 2.9 + 4.3, wz * 2.9 + 9.1, 2, 523) * 2 - 1);
-      const chip = 1 - Math.abs(fbm(wx * 5.6 + 1.7, wz * 5.6 + 6.3, 2, 529) * 2 - 1);
-      let rise = mound * (1 + crests * body * (1.3 * (main - 0.78) + 0.42 * (rib - 0.78) + 0.2 * (chip - 0.78)));
+      // One summit stands over the rest: how far in a point counts for is
+      // stretched and shrunk over a broad area.
+      const reach = (inside[i] / cells) * (0.5 + 1.15 * fbm(x * 0.7 + 2.2, z * 0.7 + 8.4, 2, 551));
+      // Up out of the ground it is seated in, a scree slope, then the face.
+      // Under a rib the face comes down to the foot as a buttress; between
+      // ribs the scree runs up into the gully as a fan.
+      const scree = 0.1 + 0.16 * smoothstep(0.15, 0.5, 1 - rib) * foot;
+      const far = Math.max(0, reach - scree);
+      const climb = 0.13 * smoothstep(0, 0.04, reach) + Math.min(reach, scree) * 0.6 + (2.1 * far) / (1 + 0.4 * far);
+      const mound = bulk[i] + (climb * (0.8 + 0.25 * Math.min(1.6, bulk[i])) - bulk[i]) * peak;
+      const body = smoothstep(0.06, 0.35, mound);
+      let rise = mound * (1 + crests * body * (1.4 * (main - 0.78) + 0.3 * (rib - 0.78)));
       // Low on the flank the crests would shrink with the rock; ribs and
       // buttresses keep a size of their own down to the scree.
-      rise += crests * body * (0.16 * (rib - 0.78) + 0.07 * (chip - 0.78));
+      rise += crests * body * 0.3 * (rib - 0.78) * (1 - 0.6 * smoothstep(0.9, 1.6, mound));
       // The carve's own gullies and ribs, which already run down the slope.
-      rise += gullies * 1.9 * (fine[i] - bulk[i]) * smoothstep(0.25, 0.6, mound);
+      rise += gullies * 1.5 * (fine[i] - bulk[i]) * smoothstep(0.25, 0.6, mound);
       // A gully never cuts through to the ground under the mountain.
       rise = Math.max(0.03, 0.55 * mound, rise);
       // Beds: the face climbs in steps, a level ledge and then a riser. Some
