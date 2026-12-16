@@ -9,8 +9,8 @@ extends Node3D
 const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
-	"broadleaf": [Color(0.24, 0.41, 0.09), Color(0.022, 0.075, 0.035)],
-	"fir": [Color(0.14, 0.33, 0.12), Color(0.018, 0.06, 0.035)],
+	"broadleaf": [Color(0.27, 0.38, 0.1), Color(0.022, 0.075, 0.035)],
+	"fir": [Color(0.15, 0.3, 0.12), Color(0.018, 0.06, 0.035)],
 }
 
 var world: WorldData
@@ -19,11 +19,18 @@ var _meshes := {}
 var _materials := {}
 var _pending := {}
 var _seed := 0
+var _clearing := {}
 
 
-func setup(world_data: WorldData, fog_of_war: FogOfWar, sun: DirectionalLight3D) -> void:
+## capitals and sites are tile indices: forests open into a clearing round a
+## capital and thin out beside towns and docks, so buildings stay readable.
+func setup(world_data: WorldData, fog_of_war: FogOfWar, sun: DirectionalLight3D, capitals: Array, sites: Array) -> void:
 	world = world_data
 	fog = fog_of_war
+	for index: int in capitals:
+		_open_round(index, 2, 1.0, 0.5)
+	for index: int in sites:
+		_open_round(index, 1, 0.75, 0.75)
 	for kind: String in PALETTE:
 		_meshes[kind] = _build_mesh(_broadleaf_cards() if kind == "broadleaf" else _fir_cards(), 29 if kind == "broadleaf" else 41)
 		var material := ShaderMaterial.new()
@@ -54,20 +61,26 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 	for offset in Territory.NEIGHBORS:
 		if world.in_bounds(x + offset.x, y + offset.y) and not world.is_forest(world.index_of(x + offset.x, y + offset.y)):
 			open += 1
-	var gaps := 0.1 + minf(open, 5.0) * 0.1
+	# Clumps and glades: density drifts over a few tiles, taller in the thick of it.
+	var thick := world.relief(x * 0.031 + 0.27, y * 0.031 + 0.64)
+	var gaps := 0.06 + minf(open, 5.0) * 0.09 + smoothstep(0.5, 0.25, thick) * 0.5 + float(_clearing.get(world.index_of(x, y), 0.0))
 	for i in 16:
 		if WorldData.hash01(x, y, 1300 + i) < gaps:
 			continue
 		var px := x + (i % 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1320 + i) - 0.5) * 0.24
 		var pz := y + (i / 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1340 + i) - 0.5) * 0.24
+		var ground := world.height_at(px, pz)
+		# No trees up on a mountain flank.
+		if ground > 0.5:
+			continue
 		var fir := WorldData.hash01(x, y, 11420 + i) < (0.15 if jungle else 0.38)
-		var height := (0.4 if fir else 0.29) + WorldData.hash01(x, y, 1380 + i) * (0.14 if jungle else 0.1)
+		var height := ((0.4 if fir else 0.27) + WorldData.hash01(x, y, 1380 + i) * (0.16 if jungle else 0.12)) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
 		var kind := "fir" if fir else "broadleaf"
 		var key := "%s:%d:%d" % [kind, x / BLOCK, y / BLOCK]
 		if not _pending.has(key):
 			_pending[key] = []
 		var basis := Basis(Vector3.UP, WorldData.hash01(x, y, 1400 + i) * TAU).scaled(Vector3(height, height, height))
-		_pending[key].append([Transform3D(basis, Vector3(px, world.height_at(px, pz) - 0.01, pz)), WorldData.hash01(x, y, 360 + i)])
+		_pending[key].append([Transform3D(basis, Vector3(px, ground - 0.01, pz)), WorldData.hash01(x, y, 360 + i)])
 		planted += 1
 	return planted
 
@@ -91,6 +104,18 @@ func _flush(key: String) -> void:
 	add_child(instance)
 
 
+func _open_round(index: int, radius: int, inner: float, outer: float) -> void:
+	var cx := index % world.width
+	var cy := index / world.width
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			if not world.in_bounds(cx + dx, cy + dy):
+				continue
+			var amount := inner if maxi(absi(dx), absi(dy)) <= 1 else outer
+			var tile := world.index_of(cx + dx, cy + dy)
+			_clearing[tile] = maxf(_clearing.get(tile, 0.0), amount)
+
+
 func _random() -> float:
 	_seed = (_seed * 1664525 + 1013904223) & 0xFFFFFFFF
 	return _seed / 4294967296.0
@@ -105,8 +130,8 @@ func _trunk(height: float, width: float) -> Array:
 ## A broadleaf crown, one unit tall: overlapping puffs of cards round dark cores.
 func _broadleaf_cards() -> Array:
 	_seed = 7
-	var puffs := [[0.0, 0.66, 0.0, 0.34], [0.26, 0.53, 0.08, 0.25], [-0.22, 0.55, -0.14, 0.26], [0.02, 0.55, 0.26, 0.23], [-0.05, 0.52, -0.27, 0.21]]
-	var cards := [_trunk(0.42, 0.1)]
+	var puffs := [[0.0, 0.7, 0.0, 0.31], [0.24, 0.6, 0.08, 0.23], [-0.2, 0.62, -0.13, 0.24], [0.02, 0.61, 0.24, 0.21], [-0.05, 0.59, -0.25, 0.2]]
+	var cards := [_trunk(0.5, 0.1)]
 	for puff: Array in puffs:
 		var centre := Vector3(puff[0], puff[1], puff[2])
 		var radius: float = puff[3]
@@ -118,7 +143,7 @@ func _broadleaf_cards() -> Array:
 			var angle := i * 2.39996 + _random() * 0.6
 			var direction := Vector3(cos(angle) * ring, dy, sin(angle) * ring)
 			var at := centre + direction * radius * 0.74
-			var whole := (at - Vector3(0.0, 0.46, 0.0)).normalized()
+			var whole := (at - Vector3(0.0, 0.54, 0.0)).normalized()
 			cards.append([at, (whole * 0.6 + direction * 0.4).normalized(), radius * (1.0 + _random() * 0.45), 0.0, 0.0])
 	return cards
 

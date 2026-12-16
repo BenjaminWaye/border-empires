@@ -56,13 +56,15 @@ void fragment() {
 		vec3 crown = normalize(crown_normal);
 		// Depth inside a clump, a darker skirt, a dark heart, and each card and
 		// tree a little its own green.
-		vec3 color = lit_color * mix(0.6, 1.12, leaf.g) * mix(0.5, 1.0, smoothstep(0.12, 0.62, look.x)) * (0.88 + 0.24 * look.y);
+		vec3 color = lit_color * mix(0.6, 1.12, leaf.g) * mix(0.42, 1.0, smoothstep(0.3, 0.72, look.x)) * (0.88 + 0.24 * look.y);
 		color = mix(color, shade_color * 0.75, min(look.z, 1.0));
 		color *= mix(vec3(0.82, 0.96, 0.92), vec3(1.14, 1.06, 0.8), look.w);
 		// One rounded crown: a warm sunlit side falling to a cool deep shade.
 		float facing = dot(crown, normalize(sun_direction)) * 0.5 + 0.5;
 		color = mix(mix(color * 0.58, shade_color, 0.15), color, smoothstep(0.22, 0.6, facing));
 		color *= mix(vec3(1.0), vec3(1.32, 1.2, 0.78), smoothstep(0.72, 1.0, facing) * 0.6);
+		// The top of every crown catches the sun.
+		color *= mix(vec3(1.0), vec3(1.28, 1.24, 0.9), smoothstep(0.3, 0.95, crown.y) * smoothstep(0.55, 0.9, look.x));
 		ALBEDO = color;
 		NORMAL = normalize((VIEW_MATRIX * vec4(crown, 0.0)).xyz);
 		// Sky light reaches the top of a crown, not its underside.

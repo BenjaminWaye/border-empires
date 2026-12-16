@@ -91,8 +91,8 @@ void fragment() {
 	vec3 stone_z = texture(rock_tex, vec2(xz.x, h) * 0.55).rgb;
 	float grain = luma(stone_x * tri.x + stone_y * tri.y + stone_z * tri.z);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
-	float lit = clamp(0.5 + n.y * 0.35 + (grain - 0.35) * 0.8 + (strata - 0.5) * 0.14, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.13, 0.11, 0.09), vec3(0.6, 0.5, 0.38), lit);
+	float lit = clamp(0.56 + n.y * 0.2 + (grain - 0.35) * 0.9 + (strata - 0.5) * 0.2, 0.0, 1.0);
+	vec3 rock = mix(vec3(0.13, 0.11, 0.09), vec3(0.62, 0.5, 0.36), lit);
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;
@@ -102,7 +102,29 @@ void fragment() {
 	float range_near = max(max(texture(mask_tex, xz / world_size + vec2(reach.x, 0.0)).r, texture(mask_tex, xz / world_size - vec2(reach.x, 0.0)).r), max(texture(mask_tex, xz / world_size + vec2(0.0, reach.y)).r, texture(mask_tex, xz / world_size - vec2(0.0, reach.y)).r));
 	range_near = smoothstep(0.05, 0.4, max(range_near, masks.r));
 	albedo = mix(albedo, mix(vec3(0.31, 0.26, 0.2), vec3(0.43, 0.37, 0.28), pebble), max(smoothstep(0.03, 0.26, masks.r + (wobble - 0.5) * 0.14 + (pebble - 0.5) * 0.06), range_near * smoothstep(0.29, 0.4, h + (wobble - 0.5) * 0.08 + (pebble - 0.5) * 0.04)) * (1.0 - masks.g) * (1.0 - masks.a) * 0.9);
+	if (range_near > 0.01) {
+		// Painted stone: clefts fall to cool shade, crests catch a pale edge.
+		float d = 0.22;
+		float around = (surface_height(xz + vec2(d, 0.0)) + surface_height(xz - vec2(d, 0.0)) + surface_height(xz + vec2(0.0, d)) + surface_height(xz - vec2(0.0, d))) * 0.25;
+		float cleft = clamp((around - h) * 5.0, 0.0, 1.0);
+		float crest_edge = clamp((h - around) * 6.0, 0.0, 1.0);
+		rock = mix(rock, vec3(0.16, 0.15, 0.15), cleft * 0.7);
+		rock = mix(rock, vec3(0.72, 0.63, 0.5), crest_edge * 0.5);
+	}
 	albedo = mix(albedo, rock, rocky);
+	// A warm bare-earth apron round the range, ragged at its edge, then a
+	// pale gravel fan where the cliff meets the ground.
+	vec2 muv = xz / world_size;
+	float skirt = 0.0;
+	for (int k = 0; k < 8; k++) {
+		vec2 dir = vec2(cos(float(k) * 0.7854), sin(float(k) * 0.7854)) * reach;
+		skirt = max(skirt, max(texture(mask_tex, muv + dir * 1.5).r, texture(mask_tex, muv + dir * 2.6).r * 0.7));
+	}
+	float apron = smoothstep(0.3, 0.62, skirt + (earth_field - 0.5) * 0.8 + (wobble - 0.5) * 0.3) * step(0.02, skirt) * (1.0 - masks.a) * (1.0 - masks.g) * (1.0 - rocky) * step(0.02, shape.z);
+	albedo = mix(albedo, mix(vec3(0.5, 0.38, 0.2), vec3(0.6, 0.47, 0.27), wash_fine), apron * 0.8);
+	float fan = range_near * smoothstep(0.25, 0.33, h + (pebble - 0.5) * 0.06) * (1.0 - smoothstep(0.45, 0.85, h + (wobble - 0.5) * 0.3));
+	vec3 gravel = mix(vec3(0.3, 0.27, 0.22), vec3(0.66, 0.6, 0.5), smoothstep(0.3, 0.7, pebble));
+	albedo = mix(albedo, gravel, fan * 0.9);
 	float ledge = mountain * smoothstep(0.86, 0.95, n.y) * smoothstep(0.45, 0.6, wash + wobble * 0.3) * smoothstep(0.9, 1.3, h);
 	albedo = mix(albedo, vec3(0.2, 0.3, 0.1), ledge * 0.3);
 
@@ -126,7 +148,7 @@ void fragment() {
 	vec3 bump_y = texture(rock_normal_tex, xz * 0.55).rgb * 2.0 - 1.0;
 	vec3 bump_z = texture(rock_normal_tex, vec2(xz.x, h) * 0.55).rgb * 2.0 - 1.0;
 	vec3 bump = vec3(bump_y.x * tri.y + bump_z.x * tri.z, 0.0, bump_y.y * tri.y + bump_x.x * tri.x) + vec3(0.0, (bump_x.y * tri.x + bump_z.y * tri.z), 0.0);
-	n = normalize(n + bump * 0.22 * rocky * (1.0 - storm_cover(xz).x));
+	n = normalize(n + bump * 0.95 * rocky * (1.0 - storm_cover(xz).x));
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = albedo;

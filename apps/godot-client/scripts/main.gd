@@ -61,11 +61,13 @@ func _ready() -> void:
 	if _args.has("diorama"):
 		var rocks := Rocks.new()
 		add_child(rocks)
+		rocks.crags = _args.has("crags")
 		rocks.setup(world, fog)
 		if props.leaf_trees:
 			var trees := LeafTrees.new()
 			add_child(trees)
-			trees.setup(world, fog, sun)
+			var capitals: Array = Array(territory.capitals)
+			trees.setup(world, fog, sun, capitals, world.town_set.keys() + world.dock_set.keys())
 	grass = Grass.new()
 	add_child(grass)
 	grass.setup(world, terrain.color_texture, terrain.material.get_shader_parameter("detail_tex"))
@@ -242,7 +244,7 @@ func _water_material(river: float) -> ShaderMaterial:
 		material.set_shader_parameter("deep_color", Color(0.015, 0.08, 0.15))
 		material.set_shader_parameter("foam_lines", 0.25)
 		material.set_shader_parameter("wave_strength", 2.6)
-	for parameter: String in ["height_tex", "relief_tex", "world_size", "diorama_relief", "explored_tex", "fog_noise_tex", "fog_enabled"]:
+	for parameter: String in ["height_tex", "relief_tex", "smooth_tex", "world_size", "diorama_relief", "explored_tex", "fog_noise_tex", "fog_enabled"]:
 		material.set_shader_parameter(parameter, terrain.material.get_shader_parameter(parameter))
 	return material
 

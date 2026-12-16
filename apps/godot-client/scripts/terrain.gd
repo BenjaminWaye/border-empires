@@ -6,7 +6,7 @@ extends Node3D
 
 const CHUNK_TILES := 32
 ## Vertices per tile edge and the camera distance each level of detail ends at.
-const LODS := [[4, 75.0], [2, 190.0], [1, 0.0]]
+const LODS := [[6, 75.0], [2, 190.0], [1, 0.0]]
 
 const BIOME_COLORS := {
 	0: Color(0.38, 0.58, 0.22), 1: Color(0.82, 0.7, 0.44), 2: Color(0.85, 0.77, 0.55),
@@ -57,6 +57,7 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 	material.set_shader_parameter("owner_tex", owner_texture)
 	material.set_shader_parameter("mask_tex", ImageTexture.create_from_image(_build_mask_image()))
 	material.set_shader_parameter("relief_tex", ImageTexture.create_from_image(world.relief_image))
+	material.set_shader_parameter("smooth_tex", ImageTexture.create_from_image(world.smooth_image))
 	material.set_shader_parameter("detail_normal_tex", noise_texture(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.03, true))
 	material.set_shader_parameter("cell_tex", noise_texture(FastNoiseLite.TYPE_CELLULAR, 0.05, false))
 	material.set_shader_parameter("detail_tex", _detail_noise())

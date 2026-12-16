@@ -39,6 +39,9 @@ var dock_set := {}
 var heights := PackedFloat32Array()
 ## Seamless relief noise, sampled identically here and in the terrain shader.
 var relief_image: Image
+var smooth_image: Image
+var _smooth: PackedByteArray
+const SMOOTH_SIZE := 256
 var _relief := PackedByteArray()
 
 const RELIEF_SIZE := 512
@@ -123,6 +126,15 @@ func _build_heights() -> void:
 	relief_image = noise.get_seamless_image(RELIEF_SIZE, RELIEF_SIZE)
 	relief_image.convert(Image.FORMAT_L8)
 	_relief = relief_image.get_data()
+	var smooth := FastNoiseLite.new()
+	smooth.seed = seed + 11
+	smooth.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	smooth.frequency = 1.0 / 64.0
+	smooth.fractal_octaves = 2
+	smooth.fractal_gain = 0.35
+	smooth_image = smooth.get_seamless_image(SMOOTH_SIZE, SMOOTH_SIZE)
+	smooth_image.convert(Image.FORMAT_L8)
+	_smooth = smooth_image.get_data()
 
 
 ## Base height between tile centres: bilinear with a smoothstep weight, which
@@ -156,6 +168,23 @@ func relief(u: float, v: float) -> float:
 	return lerpf(top, bottom, ty) / 255.0
 
 
+## Bilinear, wrapping sample of the smooth ridge noise in 0..1 (matches the GPU).
+func smooth_relief(u: float, v: float) -> float:
+	var fx := u * SMOOTH_SIZE - 0.5
+	var fy := v * SMOOTH_SIZE - 0.5
+	var x0 := floori(fx)
+	var y0 := floori(fy)
+	var tx := fx - x0
+	var ty := fy - y0
+	var xa := posmod(x0, SMOOTH_SIZE)
+	var xb := posmod(x0 + 1, SMOOTH_SIZE)
+	var ya := posmod(y0, SMOOTH_SIZE) * SMOOTH_SIZE
+	var yb := posmod(y0 + 1, SMOOTH_SIZE) * SMOOTH_SIZE
+	var top := lerpf(_smooth[ya + xa], _smooth[ya + xb], tx)
+	var bottom := lerpf(_smooth[yb + xa], _smooth[yb + xb], tx)
+	return lerpf(top, bottom, ty) / 255.0
+
+
 ## Height of the rendered surface. Keep in step with surface_height() in
 ## shaders/terrain_height.gdshaderinc: picking and prop placement rely on it.
 func height_at(wx: float, wz: float) -> float:
@@ -172,15 +201,20 @@ func height_at(wx: float, wz: float) -> float:
 	h += land * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1)
 	h += hill * (ridge - 0.45) * (0.08 if diorama_relief else 0.4)
 	if diorama_relief:
-		var px := wx + (relief(wx * 0.23 + 0.4, wz * 0.23 + 0.4) - 0.5) * 1.3
-		var pz := wz + (relief(wx * 0.23 + 0.9, wz * 0.23 + 0.1) - 0.5) * 1.3
+		var px := wx + (smooth_relief(wx * 0.11 + 0.4, wz * 0.11 + 0.4) - 0.5) * 1.5
+		var pz := wz + (smooth_relief(wx * 0.11 + 0.9, wz * 0.11 + 0.1) - 0.5) * 1.5
 		var spread := (base_height(px, pz) + base_height(px + 0.7, pz) + base_height(px - 0.7, pz) + base_height(px, pz + 0.7) + base_height(px, pz - 0.7)) * 0.2
 		var rise := smoothstep(0.25, 1.45, spread)
-		var warp := relief(wx * 0.07 + 0.13, wz * 0.07 + 0.57)
-		var crest := 1.0 - absf(relief(wx * 0.083 + warp * 0.55, wz * 0.083 + 0.29) * 2.0 - 1.0)
-		var crag := 1.0 - absf(relief(wx * 0.41 + 0.2, wz * 0.41 + 0.9) * 2.0 - 1.0)
-		var peak := pow(crest, 1.8) * 1.7 + ridge * 0.45 + ridge_fine * 0.06
-		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + rise * rise * peak
+		var qx := wx + (smooth_relief(wx * 0.05 + 0.13, wz * 0.05 + 0.57) - 0.5) * 2.4
+		var qz := wz + (smooth_relief(wx * 0.05 + 0.61, wz * 0.05 + 0.29) - 0.5) * 2.4
+		var spur := 1.0 - absf(smooth_relief(qx * 0.07 + 0.21, qz * 0.07 + 0.83) * 2.0 - 1.0)
+		var rib := 1.0 - absf(smooth_relief(qx * 0.21 + 0.67, qz * 0.21 + 0.35) * 2.0 - 1.0)
+		var chip := 1.0 - absf(smooth_relief(qx * 0.62 + 0.09, qz * 0.62 + 0.44) * 2.0 - 1.0)
+		var flute := 1.0 - absf(smooth_relief(wx * 1.1 + 0.52, wz * 1.1 + 0.18) * 2.0 - 1.0)
+		var wall := smoothstep(0.02, 0.8, rise)
+		var flank := 4.0 * wall * (1.0 - wall)
+		var peak := 0.42 + spur * spur * 0.75 + rib * 0.42 + chip * 0.26
+		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + wall * peak * 1.1 + flank * ((flute - 0.5) * 0.14 + (chip - 0.5) * 0.12)
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2
