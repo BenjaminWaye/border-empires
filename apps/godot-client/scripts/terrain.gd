@@ -6,7 +6,8 @@ extends Node3D
 
 const CHUNK_TILES := 16
 ## Vertices per tile edge and the camera distance each level of detail ends at.
-const LODS := [[10, 30.0], [4, 85.0], [2, 190.0], [1, 0.0]]
+# The two near levels divide the hills' 10 x 10 grid evenly, so a hill keeps its shape.
+const LODS := [[10, 42.0], [5, 85.0], [2, 190.0], [1, 0.0]]
 ## The ground's fine meshes do not cast shadows themselves: up to this distance
 ## a coarse copy, drawn only into the shadow map, casts for them. The sun's
 ## shadow passes draw everything again, several times, so this is where the

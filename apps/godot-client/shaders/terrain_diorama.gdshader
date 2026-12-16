@@ -104,11 +104,18 @@ void fragment() {
 	vec2 xz = world_pos.xz;
 	// Hills keep the colour of the ground they rise from: every height-keyed
 	// choice below (scree, rock, bare earth) sees the ground without them.
-	float h = world_pos.y - hill_rise(world_pos.xz);
+	float hill_h = hill_rise(world_pos.xz);
+	float h = world_pos.y - hill_h;
 	// Normal from the height function itself, finer than the mesh.
 	float e = 0.035;
 	float h0 = surface_height(xz);
 	vec3 n = normalize(vec3(h0 - surface_height(xz + vec2(e, 0.0)), e, h0 - surface_height(xz + vec2(0.0, e))));
+	if (hill_tile(xz) > 0.5) {
+		// Hills are shaded smooth across their flat triangles, as the live
+		// game's averaged vertex normals do: the slope over a whole grid step.
+		float w = 0.1;
+		n = normalize(vec3(surface_height(xz - vec2(w, 0.0)) - surface_height(xz + vec2(w, 0.0)), 2.0 * w, surface_height(xz - vec2(0.0, w)) - surface_height(xz + vec2(0.0, w))));
+	}
 	vec4 masks = texture(mask_tex, xz / world_size);
 	float mountain = smoothstep(0.2, 0.6, masks.r);
 	float slope = 1.0 - n.y;
@@ -253,6 +260,8 @@ void fragment() {
 	albedo = mix(albedo, sand, sand_w);
 
 	vec3 emission = vec3(0.0);
+	// The live game's bare-rock tint on the higher hill peaks.
+	albedo = mix(albedo, vec3(0.2, 0.19, 0.165), 0.45 * smoothstep(0.28, 0.55, hill_h / 0.45));
 	apply_overlays(albedo, emission, xz, h, masks.r, max(max(rocky, max(fan, range_near * smoothstep(0.28, 0.36, h))), smoothstep(0.35, 0.6, masks.a)));
 	apply_storm(albedo, emission, xz);
 
