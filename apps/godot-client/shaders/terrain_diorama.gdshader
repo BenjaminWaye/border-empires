@@ -63,20 +63,23 @@ void fragment() {
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
 	albedo = mix(albedo * vec3(0.9, 1.0, 0.86), albedo * vec3(1.0, 1.03, 0.95), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
-	albedo *= mix(1.0, 0.8, smoothstep(0.25, 0.7, masks.a));
+	albedo *= mix(1.0, 0.6, smoothstep(0.2, 0.7, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
-	float earth_field = texture(detail_tex, xz * 0.031 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
+	float earth_field = texture(detail_tex, xz * 0.017 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 1.3).rgb);
-	albedo *= mix(1.0, 0.9 + blades * 0.3, turf);
+	albedo *= mix(1.0, 0.97 + blades * 0.08, turf);
+	// Slow light and dark drift, six to ten tiles across.
+	float sweep = texture(detail_tex, xz * 0.009 + vec2(0.44, 0.08)).r;
+	albedo *= mix(1.0, mix(0.84, 1.1, smoothstep(0.3, 0.7, sweep)), turf);
 	// Broad two-tone mottling, several tiles across.
 	float mottle = texture(detail_tex, xz * 0.031 + vec2(0.71, 0.23)).r;
 	albedo *= mix(1.0, mix(0.96, 1.06, smoothstep(0.35, 0.65, mottle)), turf);
 	// Turf dries to straw, then gives way to warm tan earth: no hard rim.
 	float open_ground = turf * (1.0 - smoothstep(0.4, 0.52, h));
-	float dry = smoothstep(0.56, 0.65, earth_field) * open_ground;
-	albedo = mix(albedo, vec3(0.36, 0.34, 0.09) * (0.85 + wash_fine * 0.3), dry * 0.18);
-	float bare = smoothstep(0.63, 0.72, earth_field + (wash_fine - 0.5) * 0.1) * open_ground;
-	vec3 earth = mix(vec3(0.58, 0.45, 0.22), vec3(0.68, 0.54, 0.28), wash_fine);
+	float dry = smoothstep(0.55, 0.62, earth_field + (wobble - 0.5) * 0.08) * open_ground;
+	albedo = mix(albedo, vec3(0.36, 0.34, 0.09) * (0.85 + wash_fine * 0.3), dry * 0.45);
+	float bare = smoothstep(0.62, 0.66, earth_field + (wash_fine - 0.5) * 0.12 + (wobble2 - 0.5) * 0.06) * open_ground;
+	vec3 earth = mix(vec3(0.5, 0.38, 0.17), vec3(0.6, 0.47, 0.22), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.9);
 
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
@@ -95,7 +98,7 @@ void fragment() {
 	float pebble = texture(cell_tex, xz * 1.7).r;
 	albedo = mix(albedo, mix(vec3(0.34, 0.25, 0.14), vec3(0.5, 0.38, 0.22), pebble), scree * 0.9);
 	// Bare dirt on the shoulders, so a range never sits on a green mound.
-	albedo = mix(albedo, mix(vec3(0.4, 0.3, 0.16), vec3(0.52, 0.4, 0.23), pebble), smoothstep(0.36, 0.55, h) * smoothstep(0.02, 0.3, masks.r) * (1.0 - masks.g) * 0.85);
+	albedo = mix(albedo, mix(vec3(0.4, 0.3, 0.16), vec3(0.52, 0.4, 0.23), pebble), smoothstep(0.3, 0.46, h) * smoothstep(0.02, 0.3, masks.r) * (1.0 - masks.g) * 0.85);
 	albedo = mix(albedo, rock, rocky);
 	float ledge = mountain * smoothstep(0.86, 0.95, n.y) * smoothstep(0.45, 0.6, wash + wobble * 0.3) * smoothstep(0.9, 1.3, h);
 	albedo = mix(albedo, vec3(0.2, 0.3, 0.1), ledge * 0.7);

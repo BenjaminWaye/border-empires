@@ -168,7 +168,7 @@ func _build_environment() -> void:
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		environment.ambient_light_color = Color(0.76, 0.76, 0.8)
 		environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-		environment.ambient_light_energy = 0.7
+		environment.ambient_light_energy = 0.62
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 		environment.tonemap_exposure = 1.05
 		environment.adjustment_contrast = 1.04
@@ -195,7 +195,7 @@ func _build_environment() -> void:
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
 	if _args.has("diorama"):
-		sun.rotation_degrees = Vector3(-37, -48, 0)
+		sun.rotation_degrees = Vector3(-31, -48, 0)
 		sun.light_color = Color(1.0, 0.94, 0.84)
 		sun.light_energy = 1.5
 		sun.light_angular_distance = 3.0
