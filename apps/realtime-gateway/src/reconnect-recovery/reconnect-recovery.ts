@@ -50,7 +50,9 @@ export const buildInitMessage = (
   shownCosmeticFor?: ShownCosmeticLookup,
   // Honest join screen (GDD §6): when the running contest started, for the
   // day and late-join manpower bonus; singleContest = hosted, no next contest.
-  joinScreen?: { seasonStartedAt?: number; singleContest?: boolean }
+  joinScreen?: { seasonStartedAt?: number; singleContest?: boolean },
+  // Told when a recovery read timed out or failed and INIT used its fallback.
+  onRecoveryReadFailed?: (read: "nextClientSeqForPlayer" | "listUnresolvedForPlayer", reason: unknown) => void
 ): Promise<{
   type: "INIT";
   // process.env.BUILD_SHA is injected via `fly deploy --env BUILD_SHA=…` in
@@ -118,7 +120,12 @@ export const buildInitMessage = (
     withTimeout(commandStore.listUnresolvedForPlayer(playerIdentity.playerId), INIT_RECOVERY_TIMEOUT_MS, "listUnresolvedForPlayer")
   ]).then(
     ([nextClientSeqResult, unresolvedCommandsResult]) => {
-      const nextClientSeq = nextClientSeqResult.status === "fulfilled" ? nextClientSeqResult.value : timeoutFallbackNextClientSeq(Date.now());
+      if (nextClientSeqResult.status === "rejected") onRecoveryReadFailed?.("nextClientSeqForPlayer", nextClientSeqResult.reason);
+      if (unresolvedCommandsResult.status === "rejected") {
+        onRecoveryReadFailed?.("listUnresolvedForPlayer", unresolvedCommandsResult.reason);
+      }
+      const nextClientSeq =
+        nextClientSeqResult.status === "fulfilled" ? nextClientSeqResult.value : timeoutFallbackNextClientSeq(Date.now());
       const pendingCommands =
         unresolvedCommandsResult.status === "fulfilled" ? toPendingGatewayCommands(unresolvedCommandsResult.value) : [];
       const bootstrap = buildGatewayInitPayload(playerIdentity, initialState, seedProfile, snapshotBootstrap, dukeAuthUids);

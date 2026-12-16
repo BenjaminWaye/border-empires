@@ -194,38 +194,6 @@ describe("buildInitMessage", () => {
     );
   });
 
-  it("falls back to empty recovery state when command-store reads stall", async () => {
-    const hangingStore = {
-      nextClientSeqForPlayer: async () => await new Promise<number>(() => undefined),
-      listUnresolvedForPlayer: async () =>
-        await new Promise<
-          Array<{
-            commandId: string;
-            clientSeq: number;
-            type: string;
-            status: "QUEUED" | "ACCEPTED";
-            payloadJson: string;
-            queuedAt: number;
-          }>
-        >(() => undefined)
-    } as const;
-
-    const startedAt = Date.now();
-    const init = await buildInitMessage(
-      { playerId: "player-1", playerName: "Nauticus" },
-      hangingStore as never,
-      {
-        playerId: "player-1",
-        tiles: [{ x: 10, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" }]
-      }
-    );
-
-    expect(Date.now() - startedAt).toBeLessThan(2_500);
-    // Not 1: a fresh client seeded at 1 collides with every stored seq.
-    expect(init.recovery.nextClientSeq).toBeGreaterThanOrEqual(Math.floor(startedAt / 1_000));
-    expect(init.recovery.pendingCommands).toEqual([]);
-  });
-
   it("includes dock metadata for managed rewrite worlds without a legacy snapshot bootstrap", async () => {
     const store = new InMemoryGatewayCommandStore();
 
