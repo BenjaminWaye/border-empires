@@ -104,6 +104,19 @@ export function dockLandingFor(
   return { startAt, inwardX, inwardZ, route: points, sailMs, approachMs: sailMs + RAMP_MS + UNLOAD_MS };
 }
 
+/** Shortest sail kept when a landing is squeezed into a short window. */
+const MIN_FITTED_SAIL_MS = 400;
+/**
+ * An EXPAND has no resolved battle to carry the carrier past its claim, so a
+ * long voyage would vanish mid-sea when the claim lands. Sail faster instead,
+ * so the marines are ashore by the time the claim resolves.
+ */
+export function fitLandingWithin(landing: DockLanding, windowMs: number): DockLanding {
+  if (landing.approachMs <= windowMs) return landing;
+  const sailMs = Math.max(MIN_FITTED_SAIL_MS, Math.round(windowMs - RAMP_MS - UNLOAD_MS));
+  return { ...landing, sailMs, approachMs: sailMs + RAMP_MS + UNLOAD_MS };
+}
+
 export function landingCarrierPose(landing: DockLanding, nowMs: number): LandingPoint & { yaw: number; rampOpen: number } {
   const t = clamp01((nowMs - landing.startAt) / landing.sailMs);
   const route = landing.route;

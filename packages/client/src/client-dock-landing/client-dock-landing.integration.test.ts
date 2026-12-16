@@ -119,9 +119,23 @@ describe("dock carrier battle lifecycle in both renderers", () => {
     const state = withBeach(fixture()); state.capture = undefined;
     state.tiles.set("5,2", { x: 5, y: 2, terrain: "LAND" });
     const expand = { originX: 1, originY: 1, targetX: 5, targetY: 2, resolvesAt: Date.now() + 30_000, isExpand: true };
-    state.outgoingMusterAttacksByTile.set("5,2", expand as never);
+    state.outgoingMusterAttacksByTile.set("5,2", expand);
     expect(collect(state, NOW).skirmishes[0]!.landing).toBeDefined();
-    state.outgoingMusterAttacksByTile.set("5,2", { ...expand, originX: 6, originY: 2 } as never);
+    // Not adjacent, not a linked dock: an ordinary march-mode claim, so no skirmish FX.
+    state.outgoingMusterAttacksByTile.set("5,2", { ...expand, originX: 8, originY: 2 });
     expect(collect(state, NOW + 1).skirmishes).toHaveLength(0);
+  });
+
+  it("lands a long sea expand before the claim resolves, so the carrier never vanishes at sea", () => {
+    const state = withBeach(fixture());
+    state.tiles.set("5,2", { x: 5, y: 2, terrain: "LAND" });
+    // A long lane: an unhurried voyage would take far longer than the claim.
+    const route = Array.from({ length: 60 }, (_, i) => ({ x: 2 + (i % 3), y: 1 }));
+    state.dockPairs = [{ ax: 1, ay: 1, bx: 5, by: 1, route }];
+    const claimMs = 7_500;
+    state.capture = { ...state.capture!, target: { x: 5, y: 2 }, actionType: "EXPAND", resolvesAt: Date.now() + claimMs };
+    const landing = collect(state, NOW).skirmishes[0]!.landing!;
+    expect(landing.approachMs).toBeLessThanOrEqual(claimMs);
+    expect(landing.sailMs).toBeGreaterThan(0);
   });
 });

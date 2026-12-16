@@ -232,6 +232,8 @@ export function syncMusterTransitOverlay(
     if (outgoing.transitEndsAt === undefined || outgoing.transitEndsAt > nowEpochMs) continue;
     if (outgoing.resolvesAt <= nowEpochMs) continue;
     if (!outgoing.isExpand && !claimKeys.has(targetKey)) continue;
+    // A sea crossing lands its company from the troop carrier (the skirmish overlay); don't also walk one over the water.
+    if (isDockCrossingBetween(state, outgoing.originX, outgoing.originY, outgoing.targetX, outgoing.targetY)) continue;
     addMarch(outgoing.originX, outgoing.originY, outgoing.targetX, outgoing.targetY, outgoing.transitEndsAt, outgoing.transitEndsAt + CLAIM_STEP_IN_MS, outgoing.resolvesAt);
   }
   // Same claim-phase step-in for this client's own manually-dispatched ATTACK

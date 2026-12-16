@@ -1,5 +1,5 @@
 import { battleChoreographyFor } from "./client-map-3d-popup-marine/popup-marine-choreography.js";
-import { dockLandingFor, landingBattleSource } from "./client-dock-landing/client-dock-landing.js";
+import { dockLandingFor, fitLandingWithin, landingBattleSource } from "./client-dock-landing/client-dock-landing.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { Heightfield } from "./client-map-3d-heightfield/client-map-3d-heightfield.js";
 import { type BattleOverlayFx, type BattleOverlayRenderEntry, type BattleOverlaySkirmishEntry } from "./client-map-3d-popup-marine/popup-marine-overlay-fx.js";
@@ -134,7 +134,8 @@ export function collectBattleRenderEntries(
     attackerOwnerId: string,
     defenderOwnerId: string,
     holdApproachUntilElapsed?: number,
-    unopposed = false
+    unopposed = false,
+    claimResolvesAt?: number
   ): void => {
     if (skirmishKeys.has(key)) return;
     skirmishKeys.add(key);
@@ -151,7 +152,9 @@ export function collectBattleRenderEntries(
     const srcDy = toroidDelta(originY, srcY, WORLD_HEIGHT);
     const tgtDx = toroidDelta(originX, target.x, WORLD_WIDTH);
     const tgtDy = toroidDelta(originY, target.y, WORLD_HEIGHT);
-    const candidate = dockLandingFor(state, srcX, srcY, target.x, target.y, startAt);
+    const found = dockLandingFor(state, srcX, srcY, target.x, target.y, startAt);
+    // A claim's window, measured from this skirmish's own start, is constant frame to frame.
+    const candidate = found && claimResolvesAt !== undefined ? fitLandingWithin(found, claimResolvesAt - nowEpochMs + nowMs - startAt) : found;
     const landing = candidate && (state.dockLandings?.remember(key, keyFor(srcX, srcY), candidate, nowMs, false) ?? candidate);
     skirmishes.push({
       ...(landing ? { landing } : {}),
@@ -241,8 +244,9 @@ export function collectBattleRenderEntries(
       }
     }
     if (capture?.actionType === "EXPAND" && capture.origin && capture.resolvesAt > nowEpochMs &&
+        !state.activeBattles.has(keyFor(capture.target.x, capture.target.y)) &&
         dockLandingFor(state, capture.origin.x, capture.origin.y, capture.target.x, capture.target.y, nowMs)) {
-      pushSkirmish(keyFor(capture.target.x, capture.target.y), capture.origin.x, capture.origin.y, capture.target, state.me, UNKNOWN_ENEMY_OWNER_ID, undefined, true);
+      pushSkirmish(keyFor(capture.target.x, capture.target.y), capture.origin.x, capture.origin.y, capture.target, state.me, UNKNOWN_ENEMY_OWNER_ID, undefined, true, capture.resolvesAt);
     }
 
     // A muster flag's ADVANCE- or MARCH-mode auto-fire attack: the server
@@ -268,7 +272,7 @@ export function collectBattleRenderEntries(
       if (unopposed && !dockLandingFor(state, outgoing.originX, outgoing.originY, outgoing.targetX, outgoing.targetY, nowMs)) continue;
       const knownOwnerId = knownTarget?.ownerId;
       const defenderOwnerId = knownOwnerId && knownOwnerId !== state.me ? knownOwnerId : UNKNOWN_ENEMY_OWNER_ID;
-      pushSkirmish(key, outgoing.originX, outgoing.originY, { x: outgoing.targetX, y: outgoing.targetY }, state.me, defenderOwnerId, undefined, unopposed);
+      pushSkirmish(key, outgoing.originX, outgoing.originY, { x: outgoing.targetX, y: outgoing.targetY }, state.me, defenderOwnerId, undefined, unopposed, outgoing.isExpand ? outgoing.resolvesAt : undefined);
     }
   }
 
