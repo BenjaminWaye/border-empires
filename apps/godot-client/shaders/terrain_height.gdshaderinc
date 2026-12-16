@@ -31,6 +31,12 @@ float smooth_relief(vec2 uv) {
 	return textureLod(smooth_tex, uv, 0.0).r;
 }
 
+// Cliff bands: a slope broken into steep steps and narrow ledges.
+float cliffs(float m) {
+	float t = m * 3.2;
+	return mix(m, (floor(t) + smoothstep(0.2, 0.8, fract(t))) / 3.2, 0.6);
+}
+
 // x: height, y: ridge (0..1, 1 on crests), z: mountain mask, w: base height.
 vec4 surface(vec2 xz) {
 	float base = base_height(xz);
@@ -62,10 +68,10 @@ vec4 surface(vec2 xz) {
 		// Cliffs: the flank climbs fast from the scree, then breaks into crests.
 		float wall = smoothstep(0.02, 0.8, rise);
 		float flank = 4.0 * wall * (1.0 - wall);
-		float block = smoothstep(0.0, 0.8, facet_relief(q * 0.075 + vec2(0.31, 0.77)));
+		float block = smoothstep(0.0, 0.9, 1.0 - facet_relief(q * 0.085 + vec2(0.31, 0.77)));
 		float shard = 1.0 - facet_relief(xz * 0.27 + vec2(0.15, 0.48));
-		float peak = 0.3 + spur * spur * 0.7 + rib * 0.22 + block * 0.62 + shard * 0.17 + wall * wall * spur * block * 0.55;
-		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + wall * peak * 1.1 + flank * ((flute - 0.5) * 0.08 + (shard - 0.5) * 0.16);
+		float peak = 0.36 + spur * spur * 0.85 + rib * 0.3 + block * 0.3 + shard * 0.14 + wall * wall * spur * 0.3 + wall * wall * wall * 0.4;
+		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + cliffs(wall * peak * 1.1 + flank * ((flute - 0.5) * 0.08 + (shard - 0.5) * 0.16));
 	} else {
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);
 	}

@@ -9,7 +9,7 @@ extends Node3D
 const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
-	"broadleaf": [Color(0.19, 0.36, 0.085), Color(0.022, 0.075, 0.035)],
+	"broadleaf": [Color(0.2, 0.32, 0.09), Color(0.022, 0.075, 0.035)],
 	"fir": [Color(0.09, 0.26, 0.11), Color(0.018, 0.06, 0.035)],
 }
 
@@ -71,10 +71,10 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 		var pz := y + (i / 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1340 + i) - 0.5) * 0.24
 		var ground := world.height_at(px, pz)
 		# No trees up on a mountain flank.
-		if ground > 0.5:
+		if ground > 0.36:
 			continue
-		var fir := WorldData.hash01(x, y, 11420 + i) < (0.2 if jungle else 0.46)
-		var height := (0.46 if fir else 0.3) * lerpf(0.72, 1.35, WorldData.hash01(x, y, 1380 + i)) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
+		var fir := WorldData.hash01(x, y, 1360 + i) < (0.12 if jungle else 0.2) + smoothstep(0.42, 0.62, world.relief(x * 0.06 + 0.71, y * 0.06 + 0.13)) * 0.7
+		var height := (0.46 if fir else 0.3) * lerpf(0.7, 1.5, WorldData.hash01(x, y, 1380 + i)) * (1.25 if open >= 6 else 1.0) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
 		var kind := "fir" if fir else "broadleaf"
 		var key := "%s:%d:%d" % [kind, x / BLOCK, y / BLOCK]
 		if not _pending.has(key):
@@ -131,7 +131,7 @@ func _trunk(height: float, width: float) -> Array:
 func _broadleaf_cards() -> Array:
 	_seed = 7
 	var puffs := [[0.0, 0.7, 0.0, 0.31], [0.24, 0.6, 0.08, 0.23], [-0.2, 0.62, -0.13, 0.24], [0.02, 0.61, 0.24, 0.21], [-0.05, 0.59, -0.25, 0.2]]
-	var cards := [_trunk(0.5, 0.1)]
+	var cards := [_trunk(0.5, 0.13)]
 	for puff: Array in puffs:
 		var centre := Vector3(puff[0], puff[1], puff[2])
 		var radius: float = puff[3]

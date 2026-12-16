@@ -216,6 +216,12 @@ func facet_relief(u: float, v: float) -> float:
 	return lerpf(top, bottom, ty) / 255.0
 
 
+## Cliff bands: a slope broken into steep steps and narrow ledges.
+func _cliffs(m: float) -> float:
+	var t := m * 3.2
+	return lerpf(m, (floorf(t) + smoothstep(0.2, 0.8, t - floorf(t))) / 3.2, 0.6)
+
+
 ## Height of the rendered surface. Keep in step with surface_height() in
 ## shaders/terrain_height.gdshaderinc: picking and prop placement rely on it.
 func height_at(wx: float, wz: float) -> float:
@@ -244,10 +250,10 @@ func height_at(wx: float, wz: float) -> float:
 		var flute := 1.0 - absf(smooth_relief(wx * 1.1 + 0.52, wz * 1.1 + 0.18) * 2.0 - 1.0)
 		var wall := smoothstep(0.02, 0.8, rise)
 		var flank := 4.0 * wall * (1.0 - wall)
-		var block := smoothstep(0.0, 0.8, facet_relief(qx * 0.075 + 0.31, qz * 0.075 + 0.77))
+		var block := smoothstep(0.0, 0.9, 1.0 - facet_relief(qx * 0.085 + 0.31, qz * 0.085 + 0.77))
 		var shard := 1.0 - facet_relief(wx * 0.27 + 0.15, wz * 0.27 + 0.48)
-		var peak := 0.3 + spur * spur * 0.7 + rib * 0.22 + block * 0.62 + shard * 0.17 + wall * wall * spur * block * 0.55
-		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + wall * peak * 1.1 + flank * ((flute - 0.5) * 0.08 + (shard - 0.5) * 0.16)
+		var peak := 0.36 + spur * spur * 0.85 + rib * 0.3 + block * 0.3 + shard * 0.14 + wall * wall * spur * 0.3 + wall * wall * wall * 0.4
+		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + _cliffs(wall * peak * 1.1 + flank * ((flute - 0.5) * 0.08 + (shard - 0.5) * 0.16))
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2

@@ -37,6 +37,36 @@ float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
+// The flat normal of the lattice triangle under xz (cell size g, tilted so
+// the facets never line up with the tile grid).
+vec3 facet_normal(vec2 xz, float g) {
+	mat2 turn = mat2(vec2(0.891, 0.454), vec2(-0.454, 0.891));
+	mat2 back = transpose(turn);
+	vec2 r = (turn * xz) / g;
+	vec2 c = floor(r);
+	vec2 f = r - c;
+	vec2 a;
+	vec2 b;
+	vec2 d;
+	if (fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453) > 0.5) {
+		a = vec2(0.0, 0.0);
+		b = vec2(1.0, 1.0);
+		d = f.x > f.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+	} else {
+		a = vec2(1.0, 0.0);
+		b = vec2(0.0, 1.0);
+		d = f.x + f.y < 1.0 ? vec2(0.0, 0.0) : vec2(1.0, 1.0);
+	}
+	vec2 pa = back * ((c + a) * g);
+	vec2 pb = back * ((c + b) * g);
+	vec2 pd = back * ((c + d) * g);
+	vec3 va = vec3(pa.x, surface_height(pa), pa.y);
+	vec3 vb = vec3(pb.x, surface_height(pb), pb.y);
+	vec3 vd = vec3(pd.x, surface_height(pd), pd.y);
+	vec3 result = normalize(cross(vb - va, vd - va));
+	return result.y < 0.0 ? -result : result;
+}
+
 void fragment() {
 	vec2 xz = world_pos.xz;
 	float h = world_pos.y;
@@ -82,6 +112,17 @@ void fragment() {
 	vec3 earth = mix(vec3(0.56, 0.39, 0.15), vec3(0.64, 0.46, 0.2), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.9);
 
+	vec2 reach = vec2(1.0) / world_size;
+	float range_near = max(max(texture(mask_tex, xz / world_size + vec2(reach.x, 0.0)).r, texture(mask_tex, xz / world_size - vec2(reach.x, 0.0)).r), max(texture(mask_tex, xz / world_size + vec2(0.0, reach.y)).r, texture(mask_tex, xz / world_size - vec2(0.0, reach.y)).r));
+	range_near = smoothstep(0.05, 0.4, max(range_near, masks.r));
+	// Chiselled rock: shade each small triangle of a tilted lattice as one
+	// flat plane, so faces meet at hard creases like cut stone.
+	vec3 soft_n = n;
+	if (range_near > 0.01) {
+		vec3 flat_n = facet_normal(xz, 0.21);
+		vec3 chip_n = facet_normal(xz + vec2(3.7, 1.9), 0.08);
+		n = normalize(mix(n, normalize(flat_n + chip_n * 0.6), 0.7 * smoothstep(0.3, 0.45, h)));
+	}
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
 	// the clefts, with strata, grass on the ledges and scree at the foot.
 	vec3 tri = pow(abs(n), vec3(4.0));
@@ -98,18 +139,15 @@ void fragment() {
 	crack = smoothstep(0.42, 0.3, crack);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
 	float lit = clamp(0.6 + n.y * 0.16 + (grain - 0.35) * 0.9 + (strata - 0.5) * 0.2 - crack * 0.28, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.12, 0.1, 0.08), vec3(0.66, 0.52, 0.35), lit);
+	vec3 rock = mix(vec3(0.1, 0.09, 0.08), vec3(0.47, 0.4, 0.32), lit);
 	// Three values: warm tan in the sun, grey-brown, deep umber on the far side.
 	float sunward = dot(n, normalize(vec3(-0.637, 0.515, 0.573)));
-	rock *= mix(vec3(0.42, 0.42, 0.5), vec3(1.08, 1.02, 0.94), smoothstep(-0.15, 0.55, sunward));
+	rock *= mix(vec3(0.5, 0.52, 0.6), vec3(1.12, 1.04, 0.92), smoothstep(-0.1, 0.5, sunward));
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;
 	albedo = mix(albedo, mix(vec3(0.34, 0.29, 0.22), vec3(0.46, 0.4, 0.31), pebble), scree * 0.9);
 	// Bare dirt on the shoulders, so a range never sits on a green mound.
-	vec2 reach = vec2(1.0) / world_size;
-	float range_near = max(max(texture(mask_tex, xz / world_size + vec2(reach.x, 0.0)).r, texture(mask_tex, xz / world_size - vec2(reach.x, 0.0)).r), max(texture(mask_tex, xz / world_size + vec2(0.0, reach.y)).r, texture(mask_tex, xz / world_size - vec2(0.0, reach.y)).r));
-	range_near = smoothstep(0.05, 0.4, max(range_near, masks.r));
 	albedo = mix(albedo, mix(vec3(0.31, 0.26, 0.2), vec3(0.43, 0.37, 0.28), pebble), max(smoothstep(0.03, 0.26, masks.r + (wobble - 0.5) * 0.14 + (pebble - 0.5) * 0.06), range_near * smoothstep(0.29, 0.4, h + (wobble - 0.5) * 0.08 + (pebble - 0.5) * 0.04)) * (1.0 - masks.g) * (1.0 - masks.a) * 0.9);
 	if (range_near > 0.01) {
 		// Painted stone: clefts fall to cool shade, crests catch a pale edge.
@@ -117,7 +155,7 @@ void fragment() {
 		float around = (surface_height(xz + vec2(d, 0.0)) + surface_height(xz - vec2(d, 0.0)) + surface_height(xz + vec2(0.0, d)) + surface_height(xz - vec2(0.0, d))) * 0.25;
 		float cleft = clamp((around - h) * 8.0, 0.0, 1.0);
 		float crest_edge = clamp((h - around) * 6.0, 0.0, 1.0);
-		rock = mix(rock, vec3(0.1, 0.09, 0.09), cleft * 0.85);
+		rock = mix(rock, vec3(0.1, 0.09, 0.09), cleft * 0.45);
 		rock = mix(rock, vec3(0.72, 0.63, 0.5), crest_edge * 0.5);
 	}
 	albedo = mix(albedo, rock, rocky);
@@ -134,8 +172,8 @@ void fragment() {
 	float fan = range_near * smoothstep(0.25, 0.33, h + (pebble - 0.5) * 0.06) * (1.0 - smoothstep(0.45, 0.85, h + (wobble - 0.5) * 0.3));
 	vec3 gravel = mix(vec3(0.2, 0.18, 0.15), vec3(0.6, 0.54, 0.44), smoothstep(0.3, 0.7, pebble)) * mix(0.7, 1.0, wash_fine);
 	albedo = mix(albedo, gravel, fan * 0.9);
-	float ledge = range_near * smoothstep(0.8, 0.93, n.y) * smoothstep(0.4, 0.55, wash + wobble * 0.3) * smoothstep(0.5, 0.9, h);
-	albedo = mix(albedo, vec3(0.2, 0.32, 0.09), ledge * 0.8);
+	float ledge = range_near * smoothstep(0.9, 0.96, soft_n.y) * smoothstep(0.8, 0.95, n.y) * smoothstep(0.4, 0.5, wash + wobble * 0.3) * smoothstep(0.5, 0.9, h);
+	albedo = mix(albedo, vec3(0.2, 0.3, 0.09), ledge * 0.7);
 
 	// Snow biome only: no snow caps on temperate mountains.
 	float snow = masks.g * smoothstep(0.5, 0.25, slope);
@@ -149,7 +187,7 @@ void fragment() {
 	albedo = mix(albedo, vec3(0.6, 0.74, 0.66), smoothstep(-0.05, -0.5, h));
 
 	vec3 emission = vec3(0.0);
-	apply_overlays(albedo, emission, xz, h, masks.r, max(max(rocky, fan), smoothstep(0.35, 0.6, masks.a)));
+	apply_overlays(albedo, emission, xz, h, masks.r, max(max(rocky, max(fan, range_near * smoothstep(0.28, 0.36, h))), smoothstep(0.35, 0.6, masks.a)));
 	apply_storm(albedo, emission, xz);
 
 	// Stone relief only on rock; ground stays smooth.
@@ -168,5 +206,5 @@ void fragment() {
 	EMISSION = emission;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.05;
-	AO = mix(1.0, 0.62 + shape.x * 0.38, shape.y);
+	AO = mix(1.0, 0.62 + shape.x * 0.38, shape.y) * mix(1.0, 0.6, rocky);
 }
