@@ -12,6 +12,7 @@ import type { SocialState } from "../social-state/social-state.js";
 import { supportedClientMessageTypes } from "../supported-client-messages/supported-client-messages.js";
 import { withTimeout } from "../promise-timeout.js";
 import { toPendingGatewayCommands } from "./pending-command-recovery.js";
+import { timeoutFallbackNextClientSeq } from "./timeout-client-seq-fallback.js";
 
 export const INIT_RECOVERY_TIMEOUT_MS = 1_500;
 
@@ -117,7 +118,7 @@ export const buildInitMessage = (
     withTimeout(commandStore.listUnresolvedForPlayer(playerIdentity.playerId), INIT_RECOVERY_TIMEOUT_MS, "listUnresolvedForPlayer")
   ]).then(
     ([nextClientSeqResult, unresolvedCommandsResult]) => {
-      const nextClientSeq = nextClientSeqResult.status === "fulfilled" ? nextClientSeqResult.value : 1;
+      const nextClientSeq = nextClientSeqResult.status === "fulfilled" ? nextClientSeqResult.value : timeoutFallbackNextClientSeq(Date.now());
       const pendingCommands =
         unresolvedCommandsResult.status === "fulfilled" ? toPendingGatewayCommands(unresolvedCommandsResult.value) : [];
       const bootstrap = buildGatewayInitPayload(playerIdentity, initialState, seedProfile, snapshotBootstrap, dukeAuthUids);

@@ -221,10 +221,9 @@ describe("buildInitMessage", () => {
     );
 
     expect(Date.now() - startedAt).toBeLessThan(2_500);
-    expect(init.recovery).toEqual({
-      nextClientSeq: 1,
-      pendingCommands: []
-    });
+    // Not 1: a fresh client seeded at 1 collides with every stored seq.
+    expect(init.recovery.nextClientSeq).toBeGreaterThanOrEqual(Math.floor(startedAt / 1_000));
+    expect(init.recovery.pendingCommands).toEqual([]);
   });
 
   it("includes dock metadata for managed rewrite worlds without a legacy snapshot bootstrap", async () => {
