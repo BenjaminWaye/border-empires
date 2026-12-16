@@ -13,17 +13,14 @@ uniform ivec2 facet_origin;
 uniform float facet_cells = 5.0;
 uniform float face_vary = 0.0;
 uniform sampler2D relief_tex : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float relief_broad = 2.4;
-uniform float relief_fine = 1.8;
+uniform float relief_broad = 1.4;
+uniform float relief_fine = 0.9;
 uniform float fill = 1.0;
 uniform float bounce = 1.0;
-// Lowered by this much (world units) when cliff pieces are set into it, so
-// its own smooth spires stay inside them (scripts/rock_massif.gd, tuck).
-uniform float tuck = 0.0;
 uniform vec3 stone_dark = vec3(0.13, 0.105, 0.082);
 uniform vec3 stone_light = vec3(0.56, 0.43, 0.265);
-uniform float scan_low = 0.3;
-uniform float scan_high = 0.54;
+uniform float scan_low = 0.27;
+uniform float scan_high = 0.6;
 uniform float crease_from = 0.018;
 uniform float crease_to = 0.07;
 uniform float bed_tone = 0.2;
@@ -97,18 +94,6 @@ vec3 face_at(vec2 fp, out float tone, out float margin) {
 	return vec3(0.0, 1.0, 0.0);
 }
 
-// The same grey banding as the cliff pieces (shaders/rock_model.gdshader).
-float band_hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float band_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(band_hash(i), band_hash(i + vec2(1.0, 0.0)), f.x), mix(band_hash(i + vec2(0.0, 1.0)), band_hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 float noise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
@@ -152,7 +137,6 @@ vec3 relief(vec3 n, vec3 tri, float scale, float strength) {
 }
 
 void vertex() {
-	VERTEX.y -= tuck;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	smooth_n = NORMAL;
 }
@@ -210,8 +194,6 @@ void fragment() {
 	vec3 paint = mix(stone_dark, stone_light, smoothstep(scan_low, scan_high, stone));
 	// Finer chips and grit keep their own light and dark, so a close view is crisp.
 	paint *= mix(0.8, 1.16, smoothstep(0.26, 0.6, finest)) * mix(0.86, 1.1, smoothstep(0.26, 0.6, grit));
-	float grey = smoothstep(0.3, 0.8, band_noise(world_pos.xz * 0.8 + world_pos.y * 1.3 + 31.0));
-	paint = mix(paint, vec3(dot(paint, vec3(0.299, 0.587, 0.114))) * vec3(0.96, 0.98, 1.02), 0.32 * grey);
 	paint *= mix(0.9, 1.08, smoothstep(0.0, 1.5, rise));
 	// Broad washes of warmer and cooler stone.
 	paint *= mix(vec3(0.95, 0.975, 1.02), vec3(1.05, 1.015, 0.96), smoothstep(0.3, 0.7, fbm(p * 0.5 + 71.0)));
@@ -249,16 +231,16 @@ void fragment() {
 	paint *= mix(1.0, 0.82, foot);
 	paint = mix(paint, vec3(0.42, 0.375, 0.3) * mix(0.62, 1.2, smoothstep(0.12, 0.45, finest)) * mix(0.8, 1.1, smoothstep(0.1, 0.5, fine)), foot * 0.0);
 	ALBEDO = paint;
-	AO = 0.85 * mix(0.8, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
+	AO = mix(0.8, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
 	// Shade never falls to black: a little sky light always reaches the rock.
 	// Shade is filled by the sky from above and by the pale ground from below,
 	// so a shaded face still shows its form.
-	EMISSION = paint * (vec3(0.03, 0.034, 0.045) + fill * 0.16 * mix(vec3(0.085, 0.07, 0.05), vec3(0.05, 0.065, 0.09), n.y * 0.5 + 0.5));
+	EMISSION = paint * (vec3(0.03, 0.034, 0.045) + fill * 0.3 * mix(vec3(0.085, 0.07, 0.05), vec3(0.05, 0.065, 0.09), n.y * 0.5 + 0.5));
 	// Light thrown back off the ground from the side away from the sun, so
 	// faces in shade are told apart by which way they turn.
 	vec3 back = normalize(vec3(-sun_direction.x, 0.3, -sun_direction.z));
-	EMISSION += paint * vec3(0.06, 0.05, 0.036) * bounce * pow(max(0.0, dot(n, back)), 1.5);
-	AO_LIGHT_AFFECT = 0.0;
+	EMISSION += paint * vec3(0.11, 0.09, 0.066) * bounce * pow(max(0.0, dot(n, back)), 1.5);
+	AO_LIGHT_AFFECT = 0.3;
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.1;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

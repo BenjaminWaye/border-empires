@@ -66,9 +66,10 @@ func _ready() -> void:
 		var rocks := Rocks.new()
 		add_child(rocks)
 		rocks.crags = _args.has("crags")
-		# For measuring what the cliff pieces cost: --no-cliff-pieces draws the
-		# bare massif; --cliff-detail=<n> sets how soon they simplify (1 = engine default).
-		rocks.massif_crags = not _args.has("no-cliff-pieces")
+		# The mountain is the carved massif. --cliff-pieces sets scanned cliff
+		# models into it (tried 2026-12-16; the owner preferred the carve);
+		# --cliff-detail=<n> sets how soon they simplify (1 = engine default).
+		rocks.massif_crags = _args.has("cliff-pieces")
 		rocks.crag_detail = float(_args.get("cliff-detail", "1.0"))
 		rocks.setup(world, fog)
 		if not world.rock_meta.is_empty():

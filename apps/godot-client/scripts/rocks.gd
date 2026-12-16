@@ -23,7 +23,7 @@ var fog: FogOfWar
 ## False leaves the ranges to the terrain alone (boulders stay).
 var crags := false
 ## Over the baked massif: sculpted crags set into its faces (see _place_massif_crags).
-var massif_crags := true
+var massif_crags := false
 ## How soon the cliff pieces swap to their simplified meshes (1 = engine default; lower = sooner).
 var crag_detail := 1.0
 var _meshes := {}
