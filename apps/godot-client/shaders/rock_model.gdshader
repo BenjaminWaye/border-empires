@@ -3,13 +3,42 @@ shader_type spatial;
 // crags, boulders and the massif under them read as one material.
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
+uniform vec3 stone_dark = vec3(0.24, 0.21, 0.18);
+uniform vec3 stone_light = vec3(0.6, 0.52, 0.42);
+uniform float relief = 0.35;
+// Crags on the massif: grass on their level tops, above this height.
+uniform float moss = 0.0;
+uniform float moss_from = 0.9;
+
+varying vec3 world_pos;
+varying vec3 world_n;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
 
 void fragment() {
 	vec3 scan = texture(albedo_tex, UV).rgb;
 	float lit = smoothstep(0.0, 0.3, dot(scan, vec3(0.299, 0.587, 0.114)));
-	ALBEDO = mix(vec3(0.24, 0.21, 0.18), vec3(0.6, 0.52, 0.42), lit);
+	vec3 paint = mix(stone_dark, stone_light, lit);
+	// Ragged patches of grass where the rock lies level, high on the mountain.
+	float patch = noise(world_pos.xz * 1.6 + 13.0) * 0.6 + noise(world_pos.xz * 7.0 + 3.0) * 0.3 + noise(world_pos.xz * 29.0) * 0.1;
+	float grown = moss * smoothstep(0.0, 0.08, patch - 0.36 - (1.0 - normalize(world_n).y) * 1.7) * smoothstep(moss_from, moss_from + 0.15, world_pos.y);
+	ALBEDO = mix(paint, vec3(0.075, 0.13, 0.04) * (0.6 + 0.7 * lit) * (0.8 + 0.4 * noise(world_pos.xz * 60.0)), grown);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
-	NORMAL_MAP_DEPTH = 0.35;
+	NORMAL_MAP_DEPTH = relief * (1.0 - 0.6 * grown);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

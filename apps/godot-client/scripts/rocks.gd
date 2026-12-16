@@ -7,6 +7,12 @@ extends Node3D
 const CRAGS := ["rock_face_01", "rock_face_02", "mountainside"]
 const BOULDERS := ["rock_07", "rock_09"]
 const VISIBLE_DISTANCE := 230.0
+const CRAG_GRID := 4
+const CRAG_MIN_RISE := 0.13
+const CRAG_SIZE := 0.66
+## How much of a crag's height is sunk into the massif under it.
+const CRAG_SINK := 0.5
+const CRAG_TURN := 0.0
 ## Warm painted stone over the grey scans.
 const TINT := Color(1.18, 1.0, 0.76)
 
@@ -14,6 +20,8 @@ var world: WorldData
 var fog: FogOfWar
 ## False leaves the ranges to the terrain alone (boulders stay).
 var crags := false
+## Over the baked massif: sculpted crags set into its faces (see _place_massif_crags).
+var massif_crags := true
 var _meshes := {}
 var _pending := {}
 
@@ -31,6 +39,8 @@ func setup(world_data: WorldData, fog_of_war: FogOfWar) -> void:
 		if world.terrain[index] == WorldData.TERRAIN_MOUNTAIN:
 			if crags:
 				_place_crags(x, y)
+			elif massif_crags and not world.rock_meta.is_empty():
+				_place_massif_crags(x, y)
 		elif world.is_land(index) and _clear_of_storm(x, y):
 			_place_boulders(x, y)
 	for model: String in _pending:
@@ -65,6 +75,29 @@ func _place_crags(x: int, y: int) -> void:
 		var width := (1.25 if i == 0 else 0.85) + WorldData.hash01(x, y, 64 + i * 7) * 0.35 + ring * 0.04
 		var tall := 0.95 + WorldData.hash01(x, y, 65 + i * 7) * 0.4
 		_add(CRAGS[(i + int(pick * 2.0)) % 2], Vector3(px, ground - width * 0.36, pz), WorldData.hash01(x, y, 66 + i * 7) * TAU, Vector3(width, width * tall, width))
+
+
+## The baked massif gives a mountain its build; scanned cliff pieces set into
+## its steep faces give it broken, layered stone. Each stands on the massif's
+## own surface, turned to face down the slope and sunk in so no base shows.
+func _place_massif_crags(x: int, y: int) -> void:
+	for j in CRAG_GRID:
+		for i in CRAG_GRID:
+			var salt := 300 + (j * CRAG_GRID + i) * 11
+			var px := x + (i + WorldData.hash01(x, y, salt)) / CRAG_GRID
+			var pz := y + (j + WorldData.hash01(x, y, salt + 1)) / CRAG_GRID
+			var rise := world.rock_rise(px, pz)
+			if rise < CRAG_MIN_RISE:
+				continue
+			var reach := 0.08
+			var fall := Vector2(world.rock_rise(px - reach, pz) - world.rock_rise(px + reach, pz), world.rock_rise(px, pz - reach) - world.rock_rise(px, pz + reach))
+			# Smaller pieces low on the flank, so the foot is not a wall.
+			var size := CRAG_SIZE * (0.75 + 0.6 * WorldData.hash01(x, y, salt + 2)) * (0.55 + 0.45 * smoothstep(0.13, 0.8, rise))
+			var tall := 1.25 + 0.4 * WorldData.hash01(x, y, salt + 3)
+			var yaw := atan2(fall.x, fall.y) + CRAG_TURN + (WorldData.hash01(x, y, salt + 4) - 0.5) * 0.4
+			var top := world.height_at(px, pz, false) - WorldData.ROCK_SEAT + rise
+			var model: String = CRAGS[int(WorldData.hash01(x, y, salt + 5) * 2.0) % 2]
+			_add(model, Vector3(px, top - size * tall * lerpf(0.42, CRAG_SINK, smoothstep(0.13, 0.8, rise)), pz), yaw, Vector3(size, size * tall, size))
 
 
 func _place_boulders(x: int, y: int) -> void:
@@ -120,6 +153,12 @@ func _unit_mesh(model: String) -> Array:
 	material.shader = load("res://shaders/rock_model.gdshader")
 	material.set_shader_parameter("albedo_tex", scan.albedo_texture)
 	material.set_shader_parameter("normal_tex", scan.normal_texture)
+	if model in CRAGS:
+		# The massif's own stone (shaders/rock_massif.gdshader).
+		material.set_shader_parameter("stone_dark", Vector3(0.13, 0.105, 0.082))
+		material.set_shader_parameter("stone_light", Vector3(0.56, 0.43, 0.265))
+		material.set_shader_parameter("relief", 1.0)
+		material.set_shader_parameter("moss", 1.0)
 	scene.free()
 	return [mesh, fit, material]
 
