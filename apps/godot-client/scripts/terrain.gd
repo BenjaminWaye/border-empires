@@ -30,6 +30,7 @@ var diorama := false
 var live_marks := false
 var material: ShaderMaterial
 var height_texture: ImageTexture
+var _spread := {}
 var color_texture: ImageTexture
 
 
@@ -127,6 +128,40 @@ func _build_color_image() -> Image:
 		bytes[index * 3] = int(color.r * 255.0)
 		bytes[index * 3 + 1] = int(color.g * 255.0)
 		bytes[index * 3 + 2] = int(color.b * 255.0)
+	if diorama:
+		# Sea tiles take the colour of the land beside them (two tiles out), so
+		# ground near the shore keeps its own colour up to the sand instead of
+		# blending toward a sea colour that is never seen.
+		for step in 2:
+			var filled := bytes.duplicate()
+			var done := PackedByteArray()
+			done.resize(world.width * world.height)
+			for index in world.width * world.height:
+				var t := world.terrain[index]
+				if (t == WorldData.TERRAIN_LAND or t == WorldData.TERRAIN_MOUNTAIN) or _spread.has(index):
+					continue
+				var x := index % world.width
+				var y := index / world.width
+				var sum := Vector3.ZERO
+				var count := 0
+				for offset in Territory.NEIGHBORS:
+					var nx: int = x + offset.x
+					var ny: int = y + offset.y
+					if not world.in_bounds(nx, ny):
+						continue
+					var n := ny * world.width + nx
+					if world.terrain[n] == WorldData.TERRAIN_LAND or _spread.has(n):
+						sum += Vector3(bytes[n * 3], bytes[n * 3 + 1], bytes[n * 3 + 2])
+						count += 1
+				if count > 0:
+					filled[index * 3] = int(sum.x / count)
+					filled[index * 3 + 1] = int(sum.y / count)
+					filled[index * 3 + 2] = int(sum.z / count)
+					done[index] = 1
+			for index in done.size():
+				if done[index] == 1:
+					_spread[index] = true
+			bytes = filled
 	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RGB8, bytes)
 
 

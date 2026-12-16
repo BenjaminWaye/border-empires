@@ -80,7 +80,8 @@ vec4 diorama_water(vec2 w, float depth, float t) {
 	float lip = (1.0 - smoothstep(lap * 0.3, lap * 0.3 + 0.008, depth)) * smoothstep(-0.003, 0.002, depth);
 	float swash = (1.0 - smoothstep(lap, lap + 0.07, depth)) * smoothstep(0.46, 0.66, lace);
 	float foam = clamp(max(lip * 0.9, max(swash * 0.5, roller * 0.75)), 0.0, 1.0);
-	col = mix(col, vec3(0.905, 0.965, 0.939), foam);
+	// Dimmed to sit with the land under this tone mapping; foam stays white.
+	col = mix(col * 0.74, vec3(0.905, 0.965, 0.939), foam);
 	// Opaque from a hair past the edge: the sand bed never shows through.
 	float alpha = max(0.98 * smoothstep(-0.003, 0.012, depth), foam * 0.95);
 	return vec4(col, alpha);
@@ -101,7 +102,7 @@ void fragment() {
 		float signed_depth = mix(1.5, -surface_height(xz), inside.x * inside.y);
 		vec4 sea = diorama_water(xz, signed_depth, TIME);
 		vec3 sea_albedo = vec3(0.0);
-		vec3 sea_light = sea.rgb * 0.74;
+		vec3 sea_light = sea.rgb;
 		apply_storm(sea_albedo, sea_light, xz);
 		ALBEDO = sea_albedo;
 		EMISSION = sea_light;

@@ -412,6 +412,14 @@ func height_at(wx: float, wz: float, with_rock := true) -> float:
 ## shallows that falls away to the open-sea floor. Mirrors shore_cut in
 ## shaders/terrain_height.gdshaderinc.
 func shore_cut(wx: float, wz: float, land_height: float) -> float:
+	var share := coast_share(wx, wz)
+	# A wide shallow shelf, then a short decisive drop to the open-sea floor.
+	var seabed := -0.04 - 0.26 * (1.0 - smoothstep(0.12, 0.5, share.y)) - 1.4 * pow(1.0 - smoothstep(0.02, 0.14, share.y), 1.2)
+	return seabed + (land_height - seabed) * smoothstep(0.3, 0.86, share.x)
+
+
+## Share of land round a point on the bent coast: x close up, y far out.
+func coast_share(wx: float, wz: float) -> Vector2:
 	var cx := wx + (smooth_relief(wx * 0.03 + 0.17, wz * 0.03 + 0.71) - 0.5) * 1.4 + (smooth_relief(wx * 0.13 + 0.51, wz * 0.13 + 0.07) - 0.5) * 0.6
 	var cz := wz + (smooth_relief(wx * 0.03 + 0.63, wz * 0.03 + 0.29) - 0.5) * 1.4 + (smooth_relief(wx * 0.13 + 0.23, wz * 0.13 + 0.83) - 0.5) * 0.6
 	var fx := clampf(cx - 0.5, 0.0, width - 1.001)
@@ -424,9 +432,7 @@ func shore_cut(wx: float, wz: float, land_height: float) -> float:
 	var row := width * 2
 	var near := lerpf(lerpf(coast[i], coast[i + 2], tx), lerpf(coast[i + row], coast[i + row + 2], tx), tz)
 	var far := lerpf(lerpf(coast[i + 1], coast[i + 3], tx), lerpf(coast[i + row + 1], coast[i + row + 3], tx), tz)
-	# A wide shallow shelf, then a short decisive drop to the open-sea floor.
-	var seabed := -0.04 - 0.26 * (1.0 - smoothstep(0.12, 0.5, far)) - 1.4 * pow(1.0 - smoothstep(0.02, 0.14, far), 1.2)
-	return seabed + (land_height - seabed) * smoothstep(0.3, 0.86, near)
+	return Vector2(near, far)
 
 
 ## Builds the Diorama ground: tile heights with the sea filled in as land
