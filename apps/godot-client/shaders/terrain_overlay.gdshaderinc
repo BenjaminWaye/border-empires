@@ -51,9 +51,9 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 			float row = floor((xz.x + xz.y) * 1.4);
 			float gap = step(fract((xz.x - xz.y) * 1.0 + row * 0.37), 0.5);
 			stripe = abs(fract((xz.x + xz.y) * 1.4) - 0.5);
-			dashes = (1.0 - smoothstep(0.07, 0.09, stripe)) * gap;
-			line_width = mix(0.12, 0.3, overview);
-			line = 1.0 - smoothstep(line_width, line_width + 0.02, d);
+			dashes = (1.0 - smoothstep(0.035, 0.05, stripe)) * gap * 0.62;
+			line_width = mix(0.09, 0.3, overview);
+			line = 1.0 - smoothstep(line_width, line_width + 0.015, d);
 			tint = owner.rgb;
 		}
 		float hatch = mix(dashes * mix(0.7, 0.9, dash_marks), 0.3, overview) * (1.0 - mountain);
@@ -68,7 +68,7 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 			if (texture(owner_tex, (tile + vec2(1.5, 0.5)) / world_size).a < 0.5) rim = min(rim, 1.0 - f.x);
 			if (texture(owner_tex, (tile + vec2(0.5, -0.5)) / world_size).a < 0.5) rim = min(rim, f.y);
 			if (texture(owner_tex, (tile + vec2(0.5, 1.5)) / world_size).a < 0.5) rim = min(rim, 1.0 - f.y);
-			cover = mix(hatch, mix(0.7, 0.2, smoothstep(0.0, 0.6, rim)), garrisoned);
+			cover = mix(hatch, mix(0.55, 0.16, smoothstep(0.02, 0.16, rim)), garrisoned);
 		}
 		if (live_marks > 0.5) {
 			float band = step(0.5, fract((xz.x + xz.y) * 2.0));

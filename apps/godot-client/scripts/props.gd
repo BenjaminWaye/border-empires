@@ -120,7 +120,10 @@ func _place_tile_detail(x: int, y: int) -> void:
 				_place("farmland-detailed", x, y, 0.0)
 			elif world.is_forest(index):
 				var band := "tropical" if world.biome[index] == WorldData.BIOME_JUNGLE else "temperate"
-				_place("forest-%s-%d" % [band, pick % 6], x, y, _quarter_turn(x, y, 29))
+				if diorama:
+					_place("forest-%s-%d" % [band, pick % 6], x, y, WorldData.hash01(x, y, 29) * TAU, 0.88 + WorldData.hash01(x, y, 31) * 0.34)
+				else:
+					_place("forest-%s-%d" % [band, pick % 6], x, y, _quarter_turn(x, y, 29))
 		_:
 			if world.resource[index] == 5:
 				_place("fishing-site", x, y, 0.0)

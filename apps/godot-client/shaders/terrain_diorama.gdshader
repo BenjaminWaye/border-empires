@@ -58,12 +58,17 @@ void fragment() {
 	// through the turf along a ragged edge.
 	float wash = texture(detail_tex, xz * 0.045).r;
 	float wash_fine = texture(detail_tex, xz * 0.21 + vec2(0.5, 0.2)).r;
-	albedo *= 0.88 + smoothstep(0.25, 0.75, wash) * 0.2 + (wash_fine - 0.5) * 0.08;
+	albedo *= 0.84 + smoothstep(0.25, 0.75, wash) * 0.26 + (wash_fine - 0.5) * 0.1;
+	// Broad warm and cool drifts so no two meadows are the same green.
+	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
+	albedo = mix(albedo * vec3(0.9, 1.0, 0.86), albedo * vec3(1.12, 1.02, 0.8), smoothstep(0.3, 0.7, drift));
+	// Shade pooled under the forest canopy.
+	albedo *= mix(1.0, 0.55, smoothstep(0.25, 0.7, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.031 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 0.9).rgb) * 0.6 + luma(texture(grass_tex, xz * 0.23 + vec2(0.3, 0.6)).rgb) * 0.4;
 	albedo *= mix(1.0, 0.72 + blades * 1.1, turf);
-	float bare = smoothstep(0.66, 0.69, earth_field) * turf;
+	float bare = smoothstep(0.63, 0.7, earth_field) * turf;
 	vec3 earth = mix(vec3(0.4, 0.26, 0.1), vec3(0.5, 0.35, 0.15), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.92);
 
@@ -77,11 +82,11 @@ void fragment() {
 	float grain = luma(stone_x * tri.x + stone_y * tri.y + stone_z * tri.z);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
 	float lit = clamp(0.5 + n.y * 0.35 + (grain - 0.35) * 0.8 + (strata - 0.5) * 0.14, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.27, 0.2, 0.15), vec3(0.68, 0.55, 0.38), lit);
+	vec3 rock = mix(vec3(0.2, 0.15, 0.11), vec3(0.6, 0.49, 0.35), lit);
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;
-	albedo = mix(albedo, mix(vec3(0.4, 0.33, 0.22), vec3(0.52, 0.45, 0.32), pebble), scree * 0.9);
+	albedo = mix(albedo, mix(vec3(0.36, 0.28, 0.17), vec3(0.48, 0.4, 0.27), pebble), scree * 0.75 * smoothstep(0.3, 0.6, pebble + wash_fine * 0.5));
 	albedo = mix(albedo, rock, rocky);
 	float ledge = mountain * smoothstep(0.86, 0.95, n.y) * smoothstep(0.45, 0.6, wash + wobble * 0.3) * smoothstep(0.9, 1.3, h);
 	albedo = mix(albedo, vec3(0.36, 0.45, 0.2), ledge * 0.85);
@@ -98,7 +103,7 @@ void fragment() {
 	albedo = mix(albedo, vec3(0.6, 0.74, 0.66), smoothstep(-0.05, -0.5, h));
 
 	vec3 emission = vec3(0.0);
-	apply_overlays(albedo, emission, xz, h, masks.r, rocky);
+	apply_overlays(albedo, emission, xz, h, masks.r, max(rocky, smoothstep(0.35, 0.6, masks.a)));
 	apply_storm(albedo, emission, xz);
 
 	// Stone relief only on rock; ground stays smooth.

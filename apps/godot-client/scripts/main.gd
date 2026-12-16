@@ -57,6 +57,10 @@ func _ready() -> void:
 	props.mountain_models = _args.has("mountain-models")
 	props.setup(world, territory)
 	_style_rivers()
+	if _args.has("diorama"):
+		var rocks := Rocks.new()
+		add_child(rocks)
+		rocks.setup(world, fog)
 	grass = Grass.new()
 	add_child(grass)
 	grass.setup(world, terrain.color_texture, terrain.material.get_shader_parameter("detail_tex"))
@@ -156,7 +160,15 @@ func _build_environment() -> void:
 		environment.glow_intensity = 0.3
 	if _args.has("diorama"):
 		# Soft, warm, slightly hazy: a lit model on a table, not a satellite view.
-		environment.ambient_light_energy = 0.85
+		# Beyond the map edge there is only storm.
+		environment.background_mode = Environment.BG_COLOR
+		environment.background_color = Color(0.02, 0.02, 0.024)
+		environment.fog_sky_affect = 0.0
+		environment.fog_light_color = Color(0.3, 0.32, 0.36)
+		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		environment.ambient_light_color = Color(0.55, 0.62, 0.8)
+		environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+		environment.ambient_light_energy = 0.5
 		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 		environment.tonemap_exposure = 1.05
 		environment.adjustment_contrast = 1.04
@@ -165,8 +177,9 @@ func _build_environment() -> void:
 		environment.fog_density = 0.0005
 		environment.fog_aerial_perspective = 0.3
 		if desktop:
-			environment.ssao_radius = 1.4
-			environment.ssao_intensity = 2.2
+			environment.ssao_radius = 1.6
+			environment.ssao_intensity = 3.0
+			environment.ssao_power = 1.8
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
@@ -182,10 +195,10 @@ func _build_environment() -> void:
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
 	if _args.has("diorama"):
-		sun.rotation_degrees = Vector3(-50, -40, 0)
-		sun.light_color = Color(1.0, 0.93, 0.8)
-		sun.light_energy = 1.35
-		sun.light_angular_distance = 2.5
+		sun.rotation_degrees = Vector3(-37, -48, 0)
+		sun.light_color = Color(1.0, 0.88, 0.7)
+		sun.light_energy = 1.4
+		sun.light_angular_distance = 3.0
 	add_child(sun)
 
 
@@ -204,7 +217,7 @@ func _build_empire_labels() -> void:
 		label.fixed_size = true
 		label.pixel_size = 0.00042
 		label.no_depth_test = true
-		label.position = Vector3(capital % world.width + 0.5, 2.6, capital / world.width + 0.5)
+		label.position = Vector3(capital % world.width + 0.5, 3.6 if _args.has("diorama") else 2.6, capital / world.width + 0.5)
 		add_child(label)
 
 
@@ -215,8 +228,8 @@ func _water_material(river: float) -> ShaderMaterial:
 	material.set_shader_parameter("wave_normal_tex", terrain.material.get_shader_parameter("detail_normal_tex"))
 	material.set_shader_parameter("river", river)
 	if _args.has("diorama"):
-		material.set_shader_parameter("mid_color", Color(0.05, 0.25, 0.36))
-		material.set_shader_parameter("deep_color", Color(0.025, 0.11, 0.2))
+		material.set_shader_parameter("mid_color", Color(0.08, 0.32, 0.44))
+		material.set_shader_parameter("deep_color", Color(0.045, 0.18, 0.3))
 	if _args.has("realistic"):
 		material.set_shader_parameter("shallow_color", Color(0.13, 0.42, 0.42))
 		material.set_shader_parameter("mid_color", Color(0.04, 0.22, 0.3))
@@ -249,7 +262,7 @@ func _process(delta: float) -> void:
 		if _sim_clock >= SIM_INTERVAL:
 			_sim_clock = 0.0
 			territory.demo_step(3, _args.has("autoplay"))
-	terrain.set_grid_strength(clampf(inverse_lerp(45.0, 14.0, rig.distance), 0.0, 1.0) * 0.5)
+	terrain.set_grid_strength(0.0 if _args.has("diorama") else clampf(inverse_lerp(45.0, 14.0, rig.distance), 0.0, 1.0) * 0.5)
 	if _args.has("grass"):
 		grass.update(rig.focus, rig.distance)
 	terrain.set_overview(smoothstep(40.0, 200.0, rig.distance))
@@ -277,6 +290,9 @@ func _refresh_hud() -> void:
 	rivals.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
 	hud.set_rivals(rivals.slice(0, 4))
 	hud.set_view(rig.focus, rig.distance * 0.55)
+	if _args.has("showcase") and _args.has("diorama"):
+		hud.set_stats("")
+		return
 	hud.set_stats("%d fps · %.1f ms · %d draws · %dk tris\n%s · %s\ndemo data: territory, figures" % [
 		Engine.get_frames_per_second(),
 		1000.0 / maxf(Engine.get_frames_per_second(), 1.0),
