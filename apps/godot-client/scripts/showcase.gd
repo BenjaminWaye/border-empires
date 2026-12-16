@@ -30,6 +30,7 @@ func run(main: Node3D, directory: String) -> void:
 		["06-capital", home + Vector3(1.0, 0, 0.5), 14.0, 0.6],
 		["07-meadow", _first_forest(world) + Vector3(-3, 0, 2), 7.5, 2.2],
 		["08-mountains", _reference_view(world, main) + Vector3(1.0, 0, -1.5), 17.0, 0.2],
+		["11-rock-close", _reference_view(world, main) + Vector3(0.0, 0, -3.6), 7.0, 0.2],
 		["05-forest", _first_forest(world), 16.0, 0.8],
 		["09-reference", _reference_view(world, main) + Vector3(-5.0, 0, 1.0), 26.0, 0.25],
 		["10-storm", _storm_edge(world, main), 26.0, 0.3],

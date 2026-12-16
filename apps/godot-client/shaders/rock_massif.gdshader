@@ -99,6 +99,10 @@ void fragment() {
 	// Fine stone grain, so a close view stays crisp.
 	float grain = dot(texture(scan_tex, world_pos.zy * 1.1).rgb * tri.x + texture(scan_tex, world_pos.xz * 1.1).rgb * tri.y + texture(scan_tex, world_pos.xy * 1.1).rgb * tri.z, vec3(0.33));
 	paint *= clamp(0.72 + grain * 1.1, 0.75, 1.25);
+	// The same scanned stone as the loose boulders, at their scale, so the
+	// massif is as crisp as they are.
+	float fine = dot(texture(scan_tex, world_pos.zy * 3.3).rgb * tri.x + texture(scan_tex, world_pos.xz * 3.3).rgb * tri.y + texture(scan_tex, world_pos.xy * 3.3).rgb * tri.z, vec3(0.33));
+	paint *= mix(0.7, 1.15, smoothstep(0.1, 0.5, fine));
 	// The same grain as relief: chips and pits that catch the light up close.
 	vec3 e = vec3(0.025, 0.0, 0.0);
 	vec3 q1 = world_pos + e.xyy;
@@ -120,20 +124,16 @@ void fragment() {
 	// Streaks run down sheer faces.
 	float streak = noise(vec2((p.x * 0.8 + p.y * 0.6) * 9.0, world_pos.y * 1.3));
 	paint *= 1.0 - 0.08 * sheer * smoothstep(0.45, 0.75, streak);
-	// Light in three flat tones.
-	float facing = dot(n, normalize(sun_direction));
-	float tones = smoothstep(-0.04, 0.2, facing) * 0.5 + smoothstep(0.36, 0.62, facing) * 0.5;
-	// The foot never goes black: where rock meets gravel the shade lifts and
-	// takes the ground's colour, so the base fades in instead of ending in a
-	// dark band.
-	float foot = 1.0 - smoothstep(0.0, 0.5, rise);
-	tones = max(tones, foot * 0.7);
-	paint *= mix(vec3(0.42, 0.41, 0.46) * (0.75 + 0.45 * n.y), vec3(1.08, 0.97, 0.8), tones);
-	paint = mix(paint, vec3(0.4, 0.34, 0.24), foot * foot * 0.7);
+	// The engine lights the rock, once, as it lights the boulders. Painting
+	// a second light-to-shade run on top turned shaded faces near black and
+	// small bumps into patches. Stone tone brought up to the boulders'.
+	paint *= vec3(1.12, 1.0, 0.86);
+	float foot = 1.0 - smoothstep(0.0, 0.35, rise);
+	paint = mix(paint, vec3(0.5, 0.43, 0.3), foot * foot * 0.5);
 	ALBEDO = paint;
 	AO = mix(0.65, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
 	// Shade never falls to black: a little sky light always reaches the rock.
-	EMISSION = paint * vec3(0.1, 0.11, 0.13);
+	EMISSION = paint * vec3(0.05, 0.055, 0.07);
 	AO_LIGHT_AFFECT = 0.3;
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.1;
