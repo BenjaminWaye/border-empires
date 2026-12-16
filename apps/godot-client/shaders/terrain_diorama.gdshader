@@ -112,11 +112,15 @@ void fragment() {
 	// mesh, whose coarser levels would not agree with hill_h.
 	float h = hill_h > 0.0 ? surface_with(xz, 0.0).x : h0;
 	vec3 n = normalize(vec3(h0 - surface_height(xz + vec2(e, 0.0)), e, h0 - surface_height(xz + vec2(0.0, e))));
-	if (hill_tile(xz) > 0.5) {
+	if (hill_h > 0.0) {
 		// Hills are shaded smooth across their flat triangles, as the live
-		// game's averaged vertex normals do: the slope over a whole grid step.
+		// game's averaged vertex normals do. The live game lights them with a
+		// strong sky light and a fill light, so slopes there neither bleach in
+		// the sun nor go black behind it; this look has one hard low sun, so the
+		// hills are lit as if their slopes were gentler.
 		float w = 0.05;
-		n = normalize(vec3(surface_height(xz - vec2(w, 0.0)) - surface_height(xz + vec2(w, 0.0)), 2.0 * w, surface_height(xz - vec2(0.0, w)) - surface_height(xz + vec2(0.0, w))));
+		vec3 hn = normalize(vec3(surface_height(xz - vec2(w, 0.0)) - surface_height(xz + vec2(w, 0.0)), 2.0 * w * 2.6, surface_height(xz - vec2(0.0, w)) - surface_height(xz + vec2(0.0, w))));
+		n = normalize(mix(n, hn, smoothstep(0.0, 0.02, hill_h)));
 	}
 	vec4 masks = texture(mask_tex, xz / world_size);
 	float mountain = smoothstep(0.2, 0.6, masks.r);
