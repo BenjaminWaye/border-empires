@@ -85,7 +85,7 @@ export const toggleTownListSort = (key: TownListSortKey): void => {
 /**
  * `towns` is any iterable holding the towns to list; `tiles` is the full map, read for each town's support ring.
  * `garrisoning` (garrisonPlannedTileKeys): towns whose garrison is on its way don't read "Not garrisoned".
- * `biotaTowns` (ManpowerBreakdown.biotaTowns): a large town short of luxury biota gives less manpower.
+ * `biotaTowns` (ManpowerBreakdown.biotaTowns): a large town short of sedative biota gives less manpower.
  */
 export const deriveTownListRows = (
   towns: Iterable<Tile>, me: string, tiles: ReadonlyMap<string, Tile>, garrisoning?: { has(key: string): boolean },

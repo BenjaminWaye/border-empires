@@ -47,7 +47,7 @@
 // attitude), then near Diplomatic Dominance survival against ambition
 // (ai-fealty-survival.ts), then a House much bigger than the requester
 // refuses outright and a somewhat bigger one asks tribute.
-import { GOODWILL_POINTS_PER_INCOME_HOUR, type AiDiplomacyPricing, type DiplomacyGoods, type ReturnableTown } from "@border-empires/shared";
+import { GOODWILL_POINTS_PER_INCOME_HOUR, LONG_TRUCE_PRICE_MULTIPLIER, type AiDiplomacyPricing, type TrucePriceParts, type DiplomacyGoods, type ReturnableTown } from "@border-empires/shared";
 
 import type { DiplomacyMemoryView } from "../ai-diplomacy-memory/ai-diplomacy-memory.js";
 import { ATTITUDE_RANK, type AiAttitude, type AiOpinion } from "./ai-diplomacy-opinion.js";
@@ -63,7 +63,7 @@ import type { FealtyRealmSizes } from "./ai-fealty-survival.js";
 export const TRUCE_HOURS = { apartAtPeace: 2, neighboursAtPeace: 12, atWar: 24, aiWinning: 48 } as const;
 export const REPARATION_HOURS_PER_TILE = 1;
 export const REPEAT_TRUCE_SURCHARGE = 0.5;
-export const LONG_TRUCE_MULTIPLIER = 1.5;
+export const LONG_TRUCE_MULTIPLIER = LONG_TRUCE_PRICE_MULTIPLIER;
 export const ATTITUDE_PRICE_MULTIPLIER: Record<AiAttitude, number> = { FURIOUS: 2, ANNOYED: 1.5, CAUTIOUS: 1, PLEASED: 0.75, FRIENDLY: 0.5 };
 /** A desperate AI waives the base price for neighbours and opponents; reparations remain. */
 export const DESPERATE_DISCOUNT = 0;
@@ -195,9 +195,10 @@ export const aiDiplomacyPricing = (input: {
       ? `You attacked ${aiName} ${Math.max(1, Math.round(minutesSinceAttack))} min ago and they have an army ready to strike back. They won't talk peace for another ${minutesLeft} min.`
       : `You attacked ${aiName} ${Math.max(1, Math.round(minutesSinceAttack))} min ago. They won't talk peace yet.`;
   }
-  const priceTruce = (): { truce12: number | null; truce24: number | null } => {
+  const priceTruce = (): { truce12: number | null; truce24: number | null; parts?: TrucePriceParts } => {
     let truce12: number | null = null;
     let truce24: number | null = null;
+    let parts: TrucePriceParts | undefined;
     const suing = input.outlook?.kind === "SUE_FOR_PEACE" ? input.outlook : undefined;
     if (war.aiLosing && !memory.aiAlreadyPaidThisWar && (!freshAttack || suing)) {
       // The loser pays: offer up to a capped sum to end a war it is losing.
@@ -216,6 +217,12 @@ export const aiDiplomacyPricing = (input: {
       const reparationHours = freshAttack ? memory.tilesTakenFromAi * REPARATION_HOURS_PER_TILE * temperament.tileGrudge * (input.requesterTruceCostMult ?? 1) : 0;
       truce12 = hoursToCoin(reparationHours, aiIncome);
       truce24 = hoursToCoin(reparationHours * LONG_TRUCE_MULTIPLIER, aiIncome);
+      if (truce12 > 0) {
+        parts = {
+          base: 0, baseReason: "atWar", attitude: opinion.attitude, attitudeMultiplier: 1, tilesTaken: memory.tilesTakenFromAi,
+          reparations: truce12, trucesBought: 0, repeat: 0, freshAttack: 0
+        };
+      }
     } else {
       // Meeting is how empires discover each other, so nearly every known empire
       // borders you: the neighbour price is for neighbours who attacked this AI in
@@ -235,10 +242,27 @@ export const aiDiplomacyPricing = (input: {
       const minimumCoin = desperation === DESPERATE_DISCOUNT && reparationHours === 0 ? 0 : 1;
       truce12 = Math.max(minimumCoin, hoursToCoin(hours * corps, aiIncome));
       truce24 = Math.max(minimumCoin, hoursToCoin(hours * LONG_TRUCE_MULTIPLIER * corps, aiIncome));
+      // The same sum in steps, each rounded as a running total so the parts add up to truce12.
+      const attitudeMultiplier = ATTITUDE_PRICE_MULTIPLIER[opinion.attitude];
+      const baseHoursPriced = baseHours * temperament.trucePrice * attitudeMultiplier * desperation;
+      const steps = [baseHoursPriced, baseHoursPriced + reparationHours, (baseHoursPriced + reparationHours) * repeat, hours]
+        .map((stepHours) => hoursToCoin(stepHours * corps, aiIncome));
+      const [base = 0, withReparations = 0, withRepeat = 0] = steps;
+      parts = {
+        base: base + (truce12 - (steps[3] ?? truce12)),
+        baseReason: war.atWar ? (war.aiWinning ? "aiWinning" : "atWar") : input.bordersTouch && attackedLately ? "attackedLately" : "peace",
+        attitude: opinion.attitude,
+        attitudeMultiplier,
+        tilesTaken: memory.tilesTakenFromAi,
+        reparations: withReparations - base,
+        trucesBought: repeat > 1 ? memory.truceDeals : 0,
+        repeat: withRepeat - withReparations,
+        freshAttack: (steps[3] ?? withRepeat) - withRepeat
+      };
     }
-    return { truce12, truce24 };
+    return { truce12, truce24, ...(parts ? { parts } : {}) };
   };
-  const { truce12, truce24 } = truceRefusal ? { truce12: null, truce24: null } : priceTruce();
+  const { truce12, truce24, parts: truceParts } = truceRefusal ? { truce12: null, truce24: null, parts: undefined } : priceTruce();
   // Never a payment from the AI on top of getting its town back.
   const floorAtZero = (price: number | null): number | null => (price === null ? null : Math.max(0, price));
   const retakePrices = retakeOnly && townValues.length > 0 ? priceTruce() : undefined;
@@ -282,7 +306,8 @@ export const aiDiplomacyPricing = (input: {
       required: { truce12, truce24, alliance, aiSworn: sworn.price },
       aiHoldings,
       ...(townValues.length > 0 ? { townValues } : {}),
-      ...(townReturn ? { townReturn } : {})
+      ...(townReturn ? { townReturn } : {}),
+      ...(truceParts ? { truceParts } : {})
     },
     ...(truceRefusal ? { truceRefusal } : {}),
     ...(allianceRefusal ? { allianceRefusal } : {}),

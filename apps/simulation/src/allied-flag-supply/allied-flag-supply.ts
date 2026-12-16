@@ -24,3 +24,33 @@ export const isAlliedFlagLaunchOrigin = (
   actor: { id: string; allies: ReadonlySet<string> }
 ): boolean =>
   tile.terrain === "LAND" && isAlliedFlagSupply(tile, actor.id) && actor.allies.has(tile.ownerId ?? "");
+
+type AllianceView = { allies: ReadonlySet<string>; truces?: ReadonlySet<string> | undefined };
+
+/**
+ * Whose land a failed attack launched from `origin` hands to the defender:
+ * the attacker's own tile, or, under the attacker's flag, the ally hosting it
+ * (owner decision 2026-12-09: the host gambles its ground on an attack on a
+ * common enemy). Undefined when the tile is no longer at stake (it changed
+ * hands, or the flag went, mid-fight).
+ */
+export const launchTileStakeHolder = (
+  origin: (AlliedFlagSupplyTileView & { terrain?: string | undefined }) | undefined,
+  attackerId: string,
+  players: ReadonlyMap<string, AllianceView>
+): string | undefined => {
+  if (!origin?.ownerId || origin.terrain !== "LAND") return undefined;
+  if (origin.ownerId === attackerId) return attackerId;
+  return isAlliedFlagSupply(origin, attackerId) && players.get(attackerId)?.allies.has(origin.ownerId) ? origin.ownerId : undefined;
+};
+
+/**
+ * True when an attack from a flag on `hostId`'s land would hit one of the
+ * host's own allies or truce partners (owner decision 2026-12-09): a House's
+ * ground can't be used against its friends, so whoever is attacked from it
+ * can always strike back at it.
+ */
+export const isBlockedByHostTreaty = (hostId: string, targetOwnerId: string | undefined, players: ReadonlyMap<string, AllianceView>): boolean => {
+  const host = players.get(hostId);
+  return Boolean(host && targetOwnerId && targetOwnerId !== hostId && (host.allies.has(targetOwnerId) || (host.truces?.has(targetOwnerId) ?? false)));
+};

@@ -48,6 +48,7 @@ const createContext = (tiles: Map<string, DomainTileState>, flips: TerritoryFlip
   maybeActivateWaystation: () => {},
   maybeDrainClaimContinuation: () => {},
   isTileBeyondReach: () => false,
+  isPlayerTileInOwnReach: () => true,
   canAutoSettleCapturedAnchor: () => false,
   autoSettleCapturedAnchor: () => {},
   tryDrainWaypointQueue: () => {},

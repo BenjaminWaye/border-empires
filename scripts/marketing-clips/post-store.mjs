@@ -80,5 +80,5 @@ export const lockDay = (dayDir, { pid = process.pid, alive = pidAlive } = {}) =>
 export const tiktokDaysLeft = (tiktok, nowMs) =>
   tiktok?.refreshExpiresAt ? Math.floor((Date.parse(tiktok.refreshExpiresAt) - nowMs) / 86_400_000) : undefined;
 
-/** The UTC day before `nowMs`, matching the recorder's day folders (clip-plan.mjs dayKey). */
-export const previousDay = (nowMs) => new Date(nowMs - 86_400_000).toISOString().slice(0, 10);
+/** The last closed story day at `nowMs`, matching the recorder's day folders (story-plan.mjs). */
+export { previousStoryDay as previousDay } from "./story-plan.mjs";

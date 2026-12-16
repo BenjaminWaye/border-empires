@@ -4,12 +4,11 @@ import { emptyResourceCounts } from "@border-empires/game-domain";
 // when no live world-status broadcast has arrived yet; it mirrors the
 // simulation's computeSeasonVictory (apps/simulation/src/season-victory-objectives/).
 
-import { economicHegemonyLeadMultFor, type ResourceType, type SeasonVictoryObjectiveView, type SeasonVictoryPathId } from "@border-empires/shared";
+import { economicHegemonyIncomeShareFor, type ResourceType, type SeasonVictoryObjectiveView, type SeasonVictoryPathId } from "@border-empires/shared";
 import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 import {
   SEASON_VICTORY_DIPLOMATIC_CONTROL_SHARE,
-  SEASON_VICTORY_ECONOMY_LEAD_MULT,
-  SEASON_VICTORY_ECONOMY_MIN_INCOME,
+  SEASON_VICTORY_ECONOMY_INCOME_SHARE,
   SEASON_VICTORY_MARITIME_DOCK_SHARE,
   SEASON_VICTORY_MARITIME_MIN_DOCKS,
   SEASON_VICTORY_RESOURCE_MONOPOLY_SHARE,
@@ -18,6 +17,10 @@ import {
   VICTORY_RESOURCE_TYPES,
   type VictoryPressureDefinition,
   createVictoryResourceTally,
+  economicHegemonyShareLabel,
+  economicHegemonyStanding,
+  economicHegemonyThresholdLabel,
+  totalEconomicIncomePerMinute,
   diplomaticDominanceProgressLabel,
   diplomaticDominanceThresholdLabel,
   maritimeSupremacyProgressLabel,
@@ -120,12 +123,13 @@ const objectiveSelfProgressLabel = (
   totalResourceCounts: Record<ResourceType, number>,
   ownedResourceCountsByPlayerId: Map<string, Record<ResourceType, number>>,
   playerAlliesById: ReadonlyMap<string, ReadonlySet<string>>,
-  competitivePlayerIds: ReadonlySet<string>
+  competitivePlayerIds: ReadonlySet<string>,
+  worldIncomePerMinute: number
 ): string | undefined => {
   const metric = metricsByPlayerId.get(playerId);
   if (!metric) return undefined;
   if (objectiveId === "TOWN_CONTROL") return `${metric.towns}/${townTarget} towns`;
-  if (objectiveId === "ECONOMIC_HEGEMONY") return `${(metric.incomePerMinute * 1440).toFixed(1)} gross coin/day`;
+  if (objectiveId === "ECONOMIC_HEGEMONY") return economicHegemonyShareLabel(metric.incomePerMinute, worldIncomePerMinute);
   if (objectiveId === "RESOURCE_MONOPOLY") {
     const owned = ownedResourceCountsByPlayerId.get(playerId) ?? emptyResourceCounts();
     let bestResource: ResourceType | undefined;
@@ -159,6 +163,7 @@ export const buildSeasonVictoryObjectives = (
   if (!snapshotBootstrap || !initialState) return [];
   const worldTiles = snapshotBootstrap.initialState.tiles;
   const competitivePlayerIds = new Set(leaderboardOverall.map((entry) => entry.id));
+  const worldIncomePerMinute = totalEconomicIncomePerMinute(leaderboardOverall);
   const playerAlliesById = new Map<string, ReadonlySet<string>>();
   const techIdsByPlayerId = new Map<string, ReadonlySet<string>>();
   for (const playerId of competitivePlayerIds) {
@@ -220,23 +225,16 @@ export const buildSeasonVictoryObjectives = (
       thresholdLabel = `Need ${townTarget} towns`;
       conditionMet = Boolean(leaderPlayerId && leaderValue >= townTarget);
     } else if (def.id === "ECONOMIC_HEGEMONY") {
-      const ranked = leaderboardOverall.slice().sort((a, b) => (b.incomePerMinute - a.incomePerMinute) || a.id.localeCompare(b.id));
-      const leader = ranked[0];
-      const runnerUp = ranked[1];
-      leaderPlayerId = leader?.id;
-      leaderName = leader?.name ?? "No leader";
-      leaderValue = leader?.incomePerMinute ?? 0;
-      progressLabel = `${(leaderValue * 1440).toFixed(1)} gross coin/day vs ${((runnerUp?.incomePerMinute ?? 0) * 1440).toFixed(1)}`;
-      // Metropolitan Concession lowers its holder's required lead; the live broadcast uses the same rule.
-      const leadMult = economicHegemonyLeadMultFor(leaderPlayerId ? snapshotBootstrap.players.get(leaderPlayerId)?.domainIds : undefined, SEASON_VICTORY_ECONOMY_LEAD_MULT);
-      thresholdLabel = `Need at least 1000 gross coin/day and ${Math.round((leadMult - 1) * 100)}% lead`;
-      conditionMet = Boolean(
-        leaderPlayerId &&
-          runnerUp &&
-          leaderValue >= SEASON_VICTORY_ECONOMY_MIN_INCOME &&
-          runnerUp.incomePerMinute > 0 &&
-          leaderValue >= runnerUp.incomePerMinute * leadMult
+      // Metropolitan Concession lowers its holder's required share; the simulation uses the same rule.
+      const standing = economicHegemonyStanding(leaderboardOverall, (id) =>
+        economicHegemonyIncomeShareFor(id ? snapshotBootstrap.players.get(id)?.domainIds : undefined, SEASON_VICTORY_ECONOMY_INCOME_SHARE)
       );
+      leaderPlayerId = standing.leaderPlayerId;
+      leaderName = standing.leaderName;
+      leaderValue = standing.leaderIncomePerMinute;
+      progressLabel = economicHegemonyShareLabel(leaderValue, standing.totalIncomePerMinute);
+      thresholdLabel = economicHegemonyThresholdLabel(standing.requiredShare);
+      conditionMet = standing.conditionMet;
     } else if (def.id === "RESOURCE_MONOPOLY") {
       const monopoly = resourceMonopolyLeader(ownedResourceCountsByPlayerId, totalResourceCounts);
       leaderPlayerId = monopoly.leaderPlayerId;
@@ -309,7 +307,8 @@ export const buildSeasonVictoryObjectives = (
       totalResourceCounts,
       ownedResourceCountsByPlayerId,
       playerAlliesById,
-      competitivePlayerIds
+      competitivePlayerIds,
+      worldIncomePerMinute
     );
     if (selfProgressLabel && objective.leaderPlayerId !== playerId) objective.selfProgressLabel = selfProgressLabel;
     return objective;

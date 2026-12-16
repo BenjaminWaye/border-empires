@@ -1,12 +1,9 @@
 // @vitest-environment happy-dom
-// The galaxy button for players without a Planet who are in a hosted sector too, and Space View's hint that
-// zooming on out of the strategic map reaches the Sector Map (owner, 2026-12-08).
+// The galaxy button for players without a Planet who are in a hosted sector too (owner, 2026-12-08).
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStrategicMapController } from "../client-space-view/client-strategic-map/client-strategic-map-controller.js";
-import { LEAVE_QUIET_MS } from "../client-space-view/client-strategic-map/client-strategic-map-gestures.js";
 import { buildSectorListRows } from "../client-sector-list/client-sector-list.js";
 import type { HostedSectorState } from "../client-hosted-sectors/client-hosted-sectors-api.js";
 import { openSectorMap, registerSectorMapOpener } from "./client-sector-map-entry.js";
@@ -73,41 +70,6 @@ describe("The galaxy button", () => {
     const launcher = mountSectorMapLauncher({ whenAuthReady: async () => undefined, hostedSectorStates: async () => { throw new Error("offline"); } });
     await launcher.refresh();
     expect(button().hidden).toBe(true);
-  });
-});
-
-describe("Space View's zoom-out hint", () => {
-  const mount = (canZoomOutPastWidest: () => boolean) => {
-    let clock = 10_000;
-    const screen = document.createElement("div");
-    document.body.appendChild(screen);
-    const map = createStrategicMapController({ screen, onSelectSystem: vi.fn(), onClose: vi.fn(), onZoomedOutPastWidest: vi.fn(), canZoomOutPastWidest, now: () => clock });
-    const wheel = (deltaY: number): void => {
-      clock += LEAVE_QUIET_MS;
-      screen.querySelector("canvas")!.dispatchEvent(new WheelEvent("wheel", { deltaY, cancelable: true }));
-    };
-    return { map, wheel, hint: () => screen.querySelector<HTMLElement>("[data-space-view-zoom-out-hint]")! };
-  };
-
-  it("shows at the widest, and not once zoomed in or with the map closed", () => {
-    const { map, wheel, hint } = mount(() => true);
-    expect(hint().hidden).toBe(true);
-    map.show();
-    expect(hint().hidden).toBe(false);
-    wheel(-100);
-    expect(hint().hidden).toBe(true);
-    wheel(100);
-    expect(hint().hidden).toBe(false);
-    map.hide();
-    expect(hint().hidden).toBe(true);
-    map.dispose();
-  });
-
-  it("does not show in a build without a Sector Map", () => {
-    const { map, hint } = mount(() => false);
-    map.show();
-    expect(hint().hidden).toBe(true);
-    map.dispose();
   });
 });
 

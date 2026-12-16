@@ -37,7 +37,7 @@ Push must not assume one shared "when" rule.
 
 - **Manpower full is not "once per absence".** The sweep marks a player as
   told and clears the mark as soon as the pool drops below cap. A muster flag
-  or auto-settle that spends and refills the pool while the player is away
+  or auto-garrison that spends and refills the pool while the player is away
   triggers a new alert each time. A restart can repeat one alert.
 - **The email throttle** (`email-alerts.ts`) is a daily limit plus a one-hour
   minimum interval, counted in memory per email address and reset on restart.
@@ -55,6 +55,15 @@ Push must not assume one shared "when" rule.
   natural transport for both platforms (FCM relays to APNs on iOS).
 
 Not built: push of any kind, native deep links.
+
+Built separately (2026-12-12): a **local** notification on each manpower refill
+batch in the native apps (`client-manpower-batch-notification`, see
+[`agents/mobile-apps.md`](agents/mobile-apps.md)). It needs no server because the
+refill schedule is computed on the device. It covers the "manpower full" moment
+on the phone without FCM. Unlike decision 7 below, the owner chose (2026-12-12)
+to have it on by default: the app asks for the OS permission once, when the
+player first reaches a game. When push ships, `manpowerFull` push should not
+duplicate it on a device that has the local switch on.
 
 ## 3. Decisions
 

@@ -60,7 +60,7 @@ merged into `develop`. No player-visible change (old Activity Feed and
   (`apps/realtime-gateway/src/metrics/metrics.ts`).
 
 **Phase 1 shipped** — [PR #2080](https://github.com/BenjaminWaye/border-empires/pull/2080),
-merged into `develop` on 2026-09-22. It added exact settled-capture plunder
+merged into `develop` on 2026-09-22. It added exact garrisoned-capture plunder
 to `CombatManpowerLoss`, real `goldPlundered`/`goldRaidedFromYou` aggregation,
 the Yours dashboard with Center actions and unread state, and a persistent
 Activity HUD control. It deliberately kept the legacy Feed/Alerts panel in
@@ -249,7 +249,7 @@ Below that is a newest-first timeline. Each card has a timestamp, readable
 event outcome, effects where applicable, and a **Center** button whenever it
 has a player-safe map location:
 
-- `09:42 · Osmond captured a settled tile · 85 gold raided · Center`
+- `09:42 · Osmond captured a garrisoned tile · 85 gold raided · Center`
 - `10:03 · Waystation activated · +1 CRYSTAL slot · Center`
 - `10:27 · Incubation Engine completed in Rivergate · +50,000 population · Center`
 
@@ -279,9 +279,9 @@ Manpower is useful context for unattended muster flags, but is secondary:
 
 Gold plunder is always explicit and directional:
 
-- `−240 gold raided from you` means attackers captured the player's settled
+- `−240 gold raided from you` means attackers captured the player's garrisoned
   tiles and took that amount.
-- `+130 gold plundered` means the player captured settled enemy tiles.
+- `+130 gold plundered` means the player captured garrisoned enemy tiles.
 - Never net these two amounts together. Each combat card attributes the
   amount, attacker/defender, target, and result.
 
@@ -363,7 +363,7 @@ event. It records only explicit, named producers:
   and relevant captured anchor/building outcome;
 - building completion with type, location, town where relevant, and any
   authoritative instant or permanent effect;
-- a settled-tile plunder outcome when it cannot be represented unambiguously
+- a garrisoned-tile plunder outcome when it cannot be represented unambiguously
   by the extended combat record.
 
 Every record has a stable event id, `playerId`, event type, occurred-at time,
@@ -390,7 +390,7 @@ events discarded from a client response.
 ### 3.3 Required additions to existing records
 
 Extend `CombatManpowerLoss` with typed numeric fields for the already
-resolved settled-capture transfer:
+resolved garrisoned-capture transfer:
 
 - `pillagedGold` — amount credited to the attacker;
 - `defenderGoldLoss` — amount removed from the defender;

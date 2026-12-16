@@ -62,8 +62,8 @@ const adjacentTileStates = <T extends TownSupportTile>(
   return result;
 };
 
-const isOwnedWideRingTown = <T extends TownSupportTile>(playerId: string) => (tile: T): boolean =>
-  tile.ownerId === playerId && tile.ownershipState === "SETTLED" && hasWideSupportRing(tile.town?.populationTier);
+const wideRingTownOwner = <T extends TownSupportTile>(tile: T): string | undefined =>
+  tile.ownershipState === "SETTLED" && hasWideSupportRing(tile.town?.populationTier) ? tile.ownerId : undefined;
 
 export function supportedTownKeysForTile<T extends TownSupportTile>(
   tiles: ReadonlyMap<string, T>,
@@ -87,7 +87,7 @@ export function assignedTownKeyForSupportTile<T extends TownSupportTile>(
   // incident; see town-growth.ts's history note). This is the exact call
   // site that incident traced back to: autoSettlementQueueForPlayer's
   // hasTownSupport callback (runtime.ts) calls this once per frontier tile.
-  const scanRadius = wideSupportRingScanRadiusFor(tiles, playerId, x, y, isOwnedWideRingTown<T>(playerId));
+  const scanRadius = wideSupportRingScanRadiusFor(tiles, playerId, x, y, wideRingTownOwner<T>);
   const best = supportRingCandidates(tiles, x, y, scanRadius)
     .filter(
       ({ tile, dx, dy }) =>

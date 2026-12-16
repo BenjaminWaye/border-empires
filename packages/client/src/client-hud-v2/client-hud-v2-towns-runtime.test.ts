@@ -57,6 +57,22 @@ describe("HUD v2 Towns screen", () => {
     document.body.innerHTML = "";
   });
 
+  // Review of #3331: the header counted myTowns() while the table skips fogged towns, so the two could disagree.
+  it("counts the table's rows in the header and keeps biota there current while the table is kept", async () => {
+    const { deps, state } = setup();
+    const { renderTownsScreen } = await import("./client-hud-v2-towns-runtime.js");
+    forgetMyTowns();
+    state.tiles.set("40,5", town(40, "Cedar", 2, { fogged: true }));
+    renderTownsScreen(deps, { force: true });
+    const head = (): string => document.getElementById("v2s-head-right")?.textContent ?? "";
+    expect(document.querySelectorAll("[data-v2-towns-open]")).toHaveLength(2);
+    expect(head()).toContain("2 towns");
+    state.resourceSlots = { ...state.resourceSlots, bonusSupply: { supply: { LUXURY_BIOTA: 2, PRECURSOR_SALVAGE: 0 }, used: { LUXURY_BIOTA: 0, PRECURSOR_SALVAGE: 0 } } };
+    renderTownsScreen(deps);
+    expect(head()).toContain("2 towns");
+    expect(head()).toContain("Biota 4 spare");
+  });
+
   it("opens the town screen for a town with a muster flag on it", () => {
     const { deps, state, row } = setup();
     expect(screen.id).toBe("towns");

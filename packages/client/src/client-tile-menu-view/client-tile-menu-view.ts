@@ -29,8 +29,8 @@ import { displayTownPopulationTierLabel } from "../client-town-growth/client-tow
 import { foreignTileOwnershipLabel, tileMenuOverviewIntroLines, tileMenuSubtitleText } from "../client-tile-menu-copy/client-tile-menu-copy.js";
 import { landingGroundMenuLine, type DockLandingState } from "../client-dock-landing-ground/client-dock-landing-ground.js";
 import { captureAftermathMenuLines } from "../client-capture-aftermath/client-capture-aftermath.js";
-import { captureRecoveryRemainingMsForTile, tileMenuHeaderStatusForTile, type TileMenuHeaderStatus } from "../client-tile-menu-status/client-tile-menu-status.js";
-import { ownTileHeaderStatus } from "../client-tile-menu-status/client-tile-menu-reach-owners.js";
+import { captureRecoveryRemainingMsForTile, type TileMenuHeaderStatus } from "../client-tile-menu-status/client-tile-menu-status.js";
+import { tileMenuReachHeaderStatus } from "../client-tile-menu-status/client-tile-menu-reach-owners.js";
 import type { ReachAuthoritativeState } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { tileOverviewUpkeepLines } from "../client-tile-upkeep-view.js"; import type { MusterCommitView } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import { townStatGridHtml } from "../client-town-stat-grid/client-town-stat-grid.js";
@@ -383,6 +383,15 @@ export const menuOverviewForTile = (
   return lines;
 };
 
+/**
+ * A tile's actions with construction gated, before they are split into tabs: the one path both the menu below
+ * and the phone plot pick (client-hud-v2-town-build-target.ts tileBuildings) read, so the two cannot drift.
+ */
+export const tileMenuGatedActions = (
+  tile: Tile,
+  deps: { menuActionsForSingleTile: (tile: Tile) => TileActionDef[]; state: { afcRecovery?: import("@border-empires/shared").AfcRecoveryState | undefined; tiles?: ReadonlyMap<string, Tile> } }
+): TileActionDef[] => gateTileConstructionActions(deps.menuActionsForSingleTile(tile), deps.state, tile);
+
 export const tileMenuViewForTile = (
   tile: Tile,
   deps: {
@@ -415,7 +424,7 @@ export const tileMenuViewForTile = (
   }
 ): TileMenuView => {
   const actionSourceTile: Tile = deps.pendingOwnershipTile ? { ...tile, ownerId: deps.state.me, ownershipState: "FRONTIER" } : tile;
-  const actions = gateTileConstructionActions(deps.menuActionsForSingleTile(actionSourceTile), deps.state, actionSourceTile);
+  const actions = tileMenuGatedActions(actionSourceTile, deps);
   const actionTabs = deps.splitTileActionsIntoTabs(actions);
   const combatBreakdown = actionTabs.actions.some((action) => action.id === "launch_attack")
     ? deps.combatBreakdownForTile?.(tile)
@@ -466,7 +475,7 @@ export const tileMenuViewForTile = (
   const ownershipHelpKind: OwnershipHelpKind | undefined = tile.terrain !== "LAND" ? undefined : !tile.ownerId ? (tile.fogged ? "last-seen-unclaimed" : "unclaimed") : tile.ownerId === deps.state.me ? (tile.ownershipState === "FRONTIER" ? "frontier" : "settled") : undefined;
   const subtitleHtml = isForeignLandOwner ? [tileOwnerLabelHtml(ownerLabel, tile.ownerId, ownerLabelIsAlly, Boolean(tile.ownerId && deps.state.dukePlayers?.has(tile.ownerId))), regionLabel ?? ""].filter(Boolean).join(" · ") : ownershipHelpKind ? ownershipHelpSubtitleHtml(ownershipHelpKind, ownerLabel, regionLabel) : undefined;
   const { titleLabel, townCharacter } = tileMenuTitleForTile(tile, deps.prettyToken, deps.terrainLabel);
-  const reachState = deps.state; const headerStatus: TileMenuHeaderStatus | undefined = (tile.ownerId === reachState.me && reachState.tiles ? ownTileHeaderStatus(reachState as ReachAuthoritativeState, tile, deps.playerNameForOwner) : tileMenuHeaderStatusForTile(tile, Date.now(), undefined, undefined, tile.ownerId === reachState.me)) ?? battleMenuHeaderStatus(incomingAttack ?? capture); return {
+  const headerStatus: TileMenuHeaderStatus | undefined = tileMenuReachHeaderStatus(deps.state, tile, deps.playerNameForOwner, () => battleMenuHeaderStatus(incomingAttack ?? capture)); return {
     title: `${titleLabel} (${tile.x}, ${tile.y})`,
     ...(townCharacter ? { townCharacter } : {}),
     ...(tile.town ? { isTownTile: true } : {}),

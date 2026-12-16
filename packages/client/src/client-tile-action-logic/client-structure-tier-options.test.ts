@@ -103,6 +103,15 @@ describe("siegeTierOptionsForTile", () => {
     ]);
   });
 
+  it("shows each siege tier's attack and range (5 / 6 / 7)", () => {
+    const state = playerState(["leatherworking", "siegecraft", "standing-army"]);
+    expect(siegeTierOptionsForTile(state, tileAt(), false).map((option) => option.stat)).toEqual([
+      "Attack ×1.60 · Range 5",
+      "Attack ×1.80 · Range 6",
+      "Attack ×2.00 · Range 7"
+    ]);
+  });
+
   it("blocks every tier outside reach", () => {
     const state = playerState(["leatherworking"]);
     expect(siegeTierOptionsForTile(state, tileAt({ ownershipState: "FRONTIER" }), true)[0]).toMatchObject({ disabled: true, disabledReason: "Outside your reach" });

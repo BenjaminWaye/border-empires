@@ -50,13 +50,13 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { DockPair, FeedSeverity, FeedType, Tile, TileMenuView, TileVisibilityState, TileTimedProgress } from "./client-types.js";
 import { createVisibleTileDetailRequester } from "./client-visible-tile-detail/client-visible-tile-detail.js";
 import { sweepExpiredFrontierRecovery } from "./client-frontier-recovery/client-frontier-recovery.js";
-import { WORLD_HEIGHT, WORLD_WIDTH, buildAetherWallSegments, terrainAt } from "@border-empires/shared";
+import { buildAetherWallSegments, terrainAt } from "@border-empires/shared";
 import { devQueueBadgeIndex } from "./client-dev-queue-badge-index/client-dev-queue-badge-index.js";
 import { attackSyncLog, recordClientDebugEvent, verboseTileDebugEnabled } from "./client-debug/client-debug.js";
 import { logVerboseTileRender } from "./client-runtime-loop-tile-debug.js";
 import { clampedTileHalfExtents, resolveTileBudget } from "./client-map-3d-tile-budget/client-map-3d-tile-budget.js";
 import { drawTileGround2D } from "./client-map-render-2d-tile-ground/client-map-render-2d-tile-ground.js";
-import { drawLandingGroundAndSupply2D } from "./client-dock-landing-ground/client-dock-landing-ground-2d.js";
+import { createFieldFxPass2D } from "./client-runtime-loop-2d-fx-pass.js";
 import { dockEndpointKeySet } from "./client-harbour-slipways/client-harbour-slipways.js";
 import { drawAetherTowerSprite2D } from "./client-aether-tower-sprite-2d/client-aether-tower-sprite-2d.js";
 import { drawSiphonOverlay2D } from "./client-siphon-overlay-2d/client-siphon-overlay-2d.js"; import { drawShieldAreaTile2D, drawWinChanceLabel2D, winChancePaintColorForTile2D } from "./client-map-render-2d-combat-overlays.js"; import { collectKnownShieldFlags, tileShieldCoverage } from "./client-known-shield-flags.js"; import { drawRouteOverlays2D } from "./client-map-render-2d-route-overlays/client-map-render-2d-route-overlays.js";
@@ -74,7 +74,7 @@ type VisibleRenderTile = {
   settlementProgress: TileTimedProgress | undefined;
 };
 
-type StartClientRuntimeLoopDeps = {
+export type StartClientRuntimeLoopDeps = {
   canvas: ClientDom["canvas"];
   ctx: ClientDom["ctx"];
   initTerrainTextures: () => void;
@@ -180,6 +180,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
   let roadNetwork = new Map<string, RoadDirections>();
   const lastRenderedTileStateByKey = new Map<string, string>();
   let roadNetworkBuiltAt = 0;
+  const drawFieldFx2D = createFieldFxPass2D(state, deps);
   const syncRoadNetwork = createCanvasRoadNetwork({ tiles: state.tiles, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY });
   const mapScreenOverlays = createMapScreenOverlays(deps.canvas, state, () => {
     state.activePanel = "domains"; state.domainDetailOpen = false; state.techDetailOpen = false; deps.renderHud();
@@ -253,7 +254,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       afcJoinDrop: state.afcJoinDrop,
       resourceInstallations: deps
     };
-    const tileFeatureDeps2D = { relicMapHints: state.relicMapHints, ctx: deps.ctx, structureAccentColor: deps.structureAccentColor, effectiveOverlayColor: deps.effectiveOverlayColor, afcJoinDrop: state.afcJoinDrop, afcModuleDeliveryLandedAt: state.afcModuleDeliveryLandedAt, remembered: rememberedStructureDeps2D, townTierUpgradeFxByKey: state.townTierUpgradeFxByKey, waystationOpenFxByKey: state.waystationOpenFxByKey, tiles: state.tiles }; // hoisted: drawTileFeatureOverlays2D runs per visible tile per frame
+    const tileFeatureDeps2D = { relicMapHints: state.relicMapHints, ctx: deps.ctx, structureAccentColor: deps.structureAccentColor, effectiveOverlayColor: deps.effectiveOverlayColor, afcJoinDrop: state.afcJoinDrop, afcModuleDeliveryLandedAt: state.afcModuleDeliveryLandedAt, remembered: rememberedStructureDeps2D, townTierUpgradeFxByKey: state.townTierUpgradeFxByKey, waystationOpenFxByKey: state.waystationOpenFxByKey, tiles: state.tiles, siegeRangeState: state }; // hoisted: drawTileFeatureOverlays2D runs per visible tile per frame
     const verboseTileDebug = verboseTileDebugEnabled(nowMs); // read once per frame: renderOverlayTile runs for every visible tile
     const crystalTargetingActive = state.crystalTargeting.active;
     const crystalTone = crystalTargetingActive ? deps.crystalTargetingTone(state.crystalTargeting.ability) : "amber";
@@ -325,7 +326,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
 
       if (!isTrue3DRendererActive() && t && vis === "visible" && t.terrain === "LAND") {
         drawTileFortificationOverlays2D(deps.ctx, t, px, py, size,
-          { tiles: state.tiles, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY, perimeterWallState: state }, deps.fortificationOverlayImageFor);
+          { tiles: state.tiles, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY, perimeterWallState: state, siegeAimOverrides: state.siegeAimOverrides }, deps.fortificationOverlayImageFor);
       }
       if (t && vis === "visible" && t.observatory && !isTrue3DRendererActive()) {
         // 2D-only: the 3D renderer paints the Aether Tower via ambaricTransformerOverlay.
@@ -336,7 +337,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       }
       if (verboseTileDebug) logVerboseTileRender({ state, keyFor: deps.keyFor, structureOverlayImages: deps.structureOverlayImages, builtResourceOverlayForTile: deps.builtResourceOverlayForTile, lastRenderedTileStateByKey }, { wx, wy, vis, t }, size);
       if (t && vis === "visible" && t.terrain === "LAND") drawConstructionCountdownOverlay(t, wk, px, py, size);
-      if (t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile X + siphon-mode tower ring
+      if (!isTrue3DRendererActive() && t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile electricity + siphon-mode tower ring; 3D: client-map-3d-siphon-drain
 
       if (!isTrue3DRendererActive() && crystalTargetingActive && t && vis === "visible" && state.crystalTargeting.validTargets.has(wk)) {
         deps.ctx.fillStyle =
@@ -553,7 +554,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
           drawEconomicStructureOverlay2D(deps, t, px, py, size, false);
         }
         if (t && vis === "visible" && t.terrain === "LAND") drawConstructionCountdownOverlay(t, wk, px, py, size);
-        if (t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile X + siphon-mode tower ring
+        if (!isTrue3DRendererActive() && t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile electricity + siphon-mode tower ring; 3D: client-map-3d-siphon-drain
 
         if (!isTrue3DRendererActive() && crystalTargetingActive && t && vis === "visible" && state.crystalTargeting.validTargets.has(wk)) {
           deps.ctx.fillStyle =
@@ -776,37 +777,8 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
     }
     const routesMs = phaseMs();
 
-    // Skip entirely in 3D mode: it draws its own wall/bridge pylons
-    // natively, so this flat 2D lane/edge otherwise leaves a stale duplicate.
-    if (!isTrue3DRendererActive()) {
-      const visibleAetherWalls = state.activeAetherWalls.filter((wall) => wall.endsAt > nowMs);
-      for (const wall of visibleAetherWalls) {
-        const segments = buildAetherWallSegments(wall.origin.x, wall.origin.y, wall.direction, wall.length, deps.wrapX, deps.wrapY);
-        for (const segment of segments) drawAetherWallEdge(segment.baseX, segment.baseY, wall.direction, { nowMs, pylons: true });
-      }
-
-      const visibleAetherBridges = state.activeAetherBridges.filter((bridge) => bridge.endsAt > nowMs);
-      for (const bridge of visibleAetherBridges) {
-        const from = deps.worldToScreen(bridge.from.x, bridge.from.y, size, halfW, halfH);
-        const dx = deps.toroidDelta(bridge.from.x, bridge.to.x, WORLD_WIDTH) * size;
-        const dy = deps.toroidDelta(bridge.from.y, bridge.to.y, WORLD_HEIGHT) * size;
-        const to = { sx: from.sx + dx, sy: from.sy + dy };
-        deps.drawAetherBridgeLane(deps.ctx, from.sx, from.sy, to.sx, to.sy, nowMs, { anchors: true });
-      }
-    }
-
-    // Landing ground of a selected dock, then frontier supply lines (2D; the 3D path draws client-map-3d-dock-landing-overlay.ts and client-map-3d-frontier-supply-overlay.ts): pale pulsing lines from settled land out to fragile land beyond reach, a ring on the tile it hangs on.
-    if (!isTrue3DRendererActive()) {
-      drawLandingGroundAndSupply2D(deps.ctx, state, {
-        tileCenter: (x, y) => deps.worldToScreen(x, y, size, halfW, halfH),
-        size,
-        viewportWidth: deps.canvas.width,
-        viewportHeight: deps.canvas.height,
-        ownerColor: deps.effectiveOverlayColor(state.me),
-        nowMs,
-        tileVisible: (x, y) => effectiveFogDisabled(state) || deps.tileVisibilityStateAt(x, y, state.tiles.get(deps.keyFor(x, y))) === "visible"
-      });
-    }
+    // Aether walls/bridges, dock landing ground and frontier supply, bombard impacts: 2D only, the 3D map draws its own.
+    if (!isTrue3DRendererActive()) drawFieldFx2D({ size, halfW, halfH, nowMs, drawAetherWallEdge });
 
     const fxMs = phaseMs();
 
@@ -931,10 +903,10 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         if (currentKey) deps.dropQueuedTargetKeyIfAbsent(currentKey);
         showCaptureTimeoutAlert(
           state,
-          "Expansion sync delayed",
-          "No server acceptance arrived within 2 seconds. Refreshing nearby tiles while waiting for frontier sync. Use Report bug below if this keeps happening."
+          "Expansion delayed",
+          "No reply within 2 seconds. Refreshing nearby tiles. Use Report bug below if this keeps happening."
         );
-        deps.pushFeed("No server acceptance arrived within 2s; waiting for frontier sync instead of retrying the same tile.", "combat", "warn");
+        deps.pushFeed("No reply within 2s; waiting instead of retrying the same tile.", "combat", "warn");
         deps.requestViewRefresh(1, true);
         attackSyncLog("action-accept-timeout-refresh", {
           strategy: "wait-for-frontier-sync",
@@ -946,11 +918,11 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         if (currentKey) state.frontierLateAckUntilByTarget.set(currentKey, Date.now() + 12_000);
         showCaptureTimeoutAlert(
           state,
-          "Attack sync delayed",
-          "No server acceptance arrived within 2 seconds. Keeping the current attack active while waiting for the server result."
+          "Attack delayed",
+          "No reply within 2 seconds. Your attack continues while the result comes in."
         );
         deps.requestViewRefresh(1, true);
-        deps.pushFeed("No server acceptance within 2s; holding the current attack and waiting for the authoritative result.", "combat", "warn");
+        deps.pushFeed("No reply within 2s; your attack continues while the result comes in.", "combat", "warn");
         attackSyncLog("action-accept-timeout-refresh", {
           strategy: "wait-for-authoritative-result",
           currentKey,
@@ -973,9 +945,9 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         // otherwise sit forever, permanently blocking a re-queue with
         // "Build already queued".
         if (currentKey) { state.autoSettleTargets.delete(currentKey); state.autoBuildTargets.delete(currentKey); }
-        showCaptureTimeoutAlert(state, "Attack sync delayed", "No server acceptance arrived within 2 seconds. Refreshing nearby tiles to resync.");
+        showCaptureTimeoutAlert(state, "Attack delayed", "No reply within 2 seconds. Refreshing nearby tiles.");
         deps.requestViewRefresh(1, true);
-        deps.pushFeed("No server acceptance within 2s; skipping queued action.", "combat", "warn");
+        deps.pushFeed("No reply within 2s; skipping queued action.", "combat", "warn");
         if (currentKey) deps.dropQueuedTargetKeyIfAbsent(currentKey);
         attackSyncLog("action-accept-timeout-refresh", {
           strategy: "resync-without-retry",
@@ -1012,8 +984,8 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       if (timedOutCurrentKey && !keepOptimisticExpand) deps.clearOptimisticTileState(timedOutCurrentKey, true);
       deps.pushFeed(
         keepOptimisticExpand
-          ? "Frontier result delayed; keeping optimistic tile while continuing queue."
-          : "Combat result delayed locally; continuing queue.",
+          ? "Expansion result delayed; showing the tile while the queue continues."
+          : "Combat result delayed; continuing queue.",
         "combat",
         "info"
       );
@@ -1028,7 +1000,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         // reconciled by a later frontier sync, so drop any queued
         // settle+build for this tile rather than leaving it orphaned.
         if (timedOutCurrentKey) { state.autoSettleTargets.delete(timedOutCurrentKey); state.autoBuildTargets.delete(timedOutCurrentKey); }
-        showCaptureTimeoutAlert(state, "Combat result delayed", "Refreshing nearby tiles because the server result did not arrive in time.");
+        showCaptureTimeoutAlert(state, "Combat result delayed", "The result is late. Refreshing nearby tiles.");
         deps.requestViewRefresh(1, true);
       }
       deps.reconcileActionQueue();

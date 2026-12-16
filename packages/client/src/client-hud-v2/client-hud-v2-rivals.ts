@@ -95,18 +95,27 @@ export const holdingObjective = (objectives: readonly SeasonVictoryObjectiveView
     .filter((o) => o.conditionMet && o.leaderName)
     .sort((a, b) => (a.holdRemainingSeconds ?? Infinity) - (b.holdRemainingSeconds ?? Infinity) || a.name.localeCompare(b.name))[0];
 
-/** Once a winner is crowned the race is over: name the winner and the path, not whoever is still "holding". */
+/** This page's sector as the sector list titles it ("Sector #004 · Imperial Sector"), once the list has loaded. */
+export const hereSectorTitle = (rows: ReadonlyArray<{ here: boolean; title: string }> | undefined): string | undefined =>
+  rows?.find((row) => row.here)?.title;
+
+/**
+ * Once a winner is crowned the race is over: name the winner and the path, not whoever is still "holding".
+ * `sectorTitle` heads the box: which sector this is was written nowhere in game (owner, 2026-12-11).
+ */
 export const seasonClockHtml = (
   objectives: readonly SeasonVictoryObjectiveView[],
   winner?: SeasonWinnerView,
   me = "",
-  nameOf: (playerId: string) => string = () => ""
+  nameOf: (playerId: string) => string = () => "",
+  sectorTitle?: string
 ): string => {
+  const sector = sectorTitle ? `<span class="hud-v2-season-sector">${esc(sectorTitle)}</span>` : "";
   if (winner) {
-    return `<span class="hud-v2-season-title">Victory race</span><span class="hud-v2-season-line hud-v2-season-won">♛ <b>${esc(seasonWinnerName(winner, me, nameOf))}</b> won ${esc(seasonWinnerPath(winner))}</span>`;
+    return `${sector}<span class="hud-v2-season-title">Victory race</span><span class="hud-v2-season-line hud-v2-season-won">♛ <b>${esc(seasonWinnerName(winner, me, nameOf))}</b> won ${esc(seasonWinnerPath(winner))}</span>`;
   }
   const holding = holdingObjective(objectives);
-  if (!holding) return `<span class="hud-v2-season-title">Victory race</span><span class="hud-v2-season-line">Nobody holding a path</span>`;
+  if (!holding) return `${sector}<span class="hud-v2-season-title">Victory race</span><span class="hud-v2-season-line">Nobody holding a path</span>`;
   const left = holding.holdRemainingSeconds !== undefined ? ` · ${hoursLeft(Date.now() + holding.holdRemainingSeconds * 1000, Date.now())}` : "";
-  return `<span class="hud-v2-season-title">Victory race</span><span class="hud-v2-season-line hud-v2-season-holding">⧗ <b>${esc(holding.leaderName)}</b> holding ${esc(holding.name)}${left}</span>`;
+  return `${sector}<span class="hud-v2-season-title">Victory race</span><span class="hud-v2-season-line hud-v2-season-holding">⧗ <b>${esc(holding.leaderName)}</b> holding ${esc(holding.name)}${left}</span>`;
 };

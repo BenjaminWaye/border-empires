@@ -14,18 +14,21 @@ const recoveryTitleForAction = (actionType: FrontierActionType): string => {
   }
 };
 
+/** The expansion timeout alert title in client-runtime-loop.ts (kept in step by client-login-frontier-regression.test.ts); listed below so a late reply clears it. */
+export const EXPANSION_DELAYED_TITLE = "Expansion delayed";
+
 const managedTitles = new Set<string>([
   "Recovering attack",
   "Recovering expansion",
   "Recovering frontier action",
-  "Expansion sync delayed"
+  EXPANSION_DELAYED_TITLE
 ]);
 
 export const showRecoveredFrontierAlert = (
   state: CaptureAlertState,
   showCaptureAlert: (title: string, detail: string, tone?: "info" | "success" | "error" | "warn") => void
 ): void => {
-  const detail = state.actionAcceptedAck ? "Combat should resume as the gateway resyncs the action." : "Waiting for server confirmation after reconnect.";
+  const detail = state.actionAcceptedAck ? "Accepted. It carries on once you reconnect." : "Reconnected. Confirming your last action.";
   showCaptureAlert(recoveryTitleForAction(state.actionCurrent?.actionType), detail, "warn");
 };
 

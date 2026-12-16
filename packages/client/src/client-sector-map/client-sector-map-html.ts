@@ -4,6 +4,7 @@
 // new sector can be funded on, and the selected sector's card over the map. Used by the join card (client-sector-map-join.ts) and by the
 // in-game Sectors entry (client-sector-map-overlay.ts).
 import "./client-sector-map.css";
+import "./client-sector-map-court.css";
 import "./client-sector-map-controls.css";
 import type { StorageLike } from "../client-hosted-sectors/client-hosted-sector-session.js";
 import { writeLandIntent } from "../client-sector-land-intent/client-sector-land-intent.js";

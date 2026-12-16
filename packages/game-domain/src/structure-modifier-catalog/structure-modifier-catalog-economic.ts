@@ -153,7 +153,7 @@ export const economicStructureModifiers = (type: ModifierStructureType, ctx: Mod
     ];
   }
   if (type === "VIVARIUM") {
-    return [{ statLabel: "Luxury biota slots covered", valueText: `+${VIVARIUM_BIOTA_SLOTS}`, tone: "positive", isTownWide: true, rawValue: VIVARIUM_BIOTA_SLOTS }];
+    return [{ statLabel: "Sedative biota slots covered", valueText: `+${VIVARIUM_BIOTA_SLOTS}`, tone: "positive", isTownWide: true, rawValue: VIVARIUM_BIOTA_SLOTS }];
   }
   if (type === "ANCILLARY_DEPOT") {
     return [{ statLabel: "Manpower cap", valueText: `+${ANCILLARY_DEPOT_MANPOWER_CAP_BONUS}`, tone: "positive", isTownWide: true, rawValue: ANCILLARY_DEPOT_MANPOWER_CAP_BONUS }];

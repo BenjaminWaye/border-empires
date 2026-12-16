@@ -18,7 +18,7 @@ export type TileMenuHeaderStatus = {
   helpText?: string;
 };
 
-const INSIDE_REACH_HELP_TEXT = "Can't garrison inside another empire's reach.";
+export const INSIDE_REACH_HELP_TEXT = "Can't garrison inside another empire's reach.";
 // Says what reach is and how far it goes, not only what it blocks: players couldn't find where theirs ended (2026-11-14 playtest).
 // Names the button that works on this tile: Build Relay Beacon is greyed out here (playtest 2026-11-27).
 // Names the land-only spread (shared landGatedTileKeysInDisk): a tile 2 from a town behind a mountain or water is outside it.
@@ -72,7 +72,7 @@ export const isFrontierOriginCutOff = (tile: Tile, nowMs = Date.now()): boolean 
  * otherwise -- unknown owner (fogged anchors) or a crowd -- the generic
  * "Inside Enemy Reach".
  */
-const insideReachText = (ownerNames: readonly string[]): string =>
+export const insideReachText = (ownerNames: readonly string[]): string =>
   ownerNames.length === 0 || ownerNames.length > 2
     ? "Inside Enemy Reach"
     : `Inside ${ownerNames.join(" and ")} Reach`;
@@ -84,7 +84,9 @@ export const tileMenuHeaderStatusForTile = (
   // Lazy: only called when the "Inside ... Reach" line is actually shown, so
   // the (cached-tile scan) owner lookup costs nothing on every other status.
   reachOwnerNames?: () => readonly string[],
-  viewerOwnsTile = true
+  viewerOwnsTile = true,
+  // The tile whose reach exemption applies (garrisonExemptionTile: an AFC/relic footprint's centre).
+  exemptionTile: Tile = tile
 ): TileMenuHeaderStatus | undefined => {
   // Fogged takes precedence over everything below: those other statuses
   // (encirclement countdowns, capture recovery) are all
@@ -110,7 +112,7 @@ export const tileMenuHeaderStatusForTile = (
   // stand on this freshly captured FRONTIER tile, so it fights back instead
   // of being a free retake -- and the clock is how long that lasts.
   if (isCaptureHoldActive(tile, nowMs)) {
-    const garrisonNote = isOwnedTileInReach && garrisonBlockedByReach(tile, isOwnedTileInReach(tile))
+    const garrisonNote = isOwnedTileInReach && garrisonBlockedByReach(exemptionTile, isOwnedTileInReach(tile))
       ? "Extend your reach here before you can garrison it."
       : "Garrison it to keep it defended.";
     return {
@@ -137,8 +139,8 @@ export const tileMenuHeaderStatusForTile = (
   // other empire's reach covers ("Inside ... Reach"), and genuine
   // no-man's-land nobody's reach covers ("Beyond your reach"), which can't be
   // garrisoned and lives or dies by its supply line (see encirclement.ts).
-  // Exempt tiles (towns, docks, captured buildings) garrison anyway: no "can't garrison" line over a working Garrison button.
-  if (tile.ownershipState === "FRONTIER" && isOwnedTileInReach && garrisonBlockedByReach(tile, isOwnedTileInReach(tile))) {
+  // Exempt tiles (towns, docks, AFCs, relics: they make their own reach) garrison anyway: no "can't garrison" line over a working Garrison button.
+  if (tile.ownershipState === "FRONTIER" && isOwnedTileInReach && garrisonBlockedByReach(exemptionTile, isOwnedTileInReach(tile))) {
     const ownerNames = reachOwnerNames?.() ?? [];
     if (ownerNames.length === 0 && !tile.reachOwnerId) return { text: "Beyond your reach", tone: "warning", helpText: BEYOND_REACH_HELP_TEXT };
     return { text: insideReachText(ownerNames), tone: "warning", helpText: INSIDE_REACH_HELP_TEXT };

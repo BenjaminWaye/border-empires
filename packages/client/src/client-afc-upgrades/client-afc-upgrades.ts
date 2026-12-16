@@ -54,7 +54,7 @@ function detail(state: UpgradeState, upgrade: DomainInfo, id: string): string {
     : upgrade.requiresTechId && !state.techIds.includes(upgrade.requiresTechId)
       ? `Requires ${state.techCatalog.find(tech => tech.id === upgrade.requiresTechId)?.name ?? upgrade.requiresTechId}.`
       : state.afcUpgradeInstallAllowed === false ? "An active owned AFC is required to install an upgrade."
-      : state.pendingDomainUnlockId ? "Waiting for server confirmation of the current installation."
+      : state.pendingDomainUnlockId ? "Confirming the current installation..."
       : !available && !pending ? "The listed resources are not yet available." : "";
   const resourceChoice = owned && typeof upgrade.effects?.chosenResourceSlotGrant === "number" && state.chosenTrickleResource
     ? `<p>Installed allocation: ${escape(state.chosenTrickleResource)}.</p>` : "";

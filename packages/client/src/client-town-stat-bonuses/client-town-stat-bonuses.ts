@@ -57,7 +57,7 @@ const buildingBonuses = (town: Town, matches: RegExp): TownStatBonus[] =>
 
 // includeBuildings: false leaves out per-building lines for surfaces that
 // already list the town's buildings separately (HUD v2 "In this town").
-// biota: the town's luxury biota supply (ManpowerBreakdown.biotaTowns); a short
+// biota: the town's sedative biota supply (ManpowerBreakdown.biotaTowns); a short
 // City+ earns between a Town's coin and its tier's (biota-town-output.ts).
 export const townGoldBonuses = (town: Town, options: { includeBuildings?: boolean; biota?: { received: number; needed: number } | undefined } = {}): TownStatBonus[] => {
   if (town.populationTier === "SETTLEMENT") return [];

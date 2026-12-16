@@ -15,7 +15,7 @@ const activity = (): ActivityApiResponse => ({
     { playerId: "a", playerName: "Aria", tilesGained24h: 5, tilesLost24h: 0, net24h: 5 }
   ],
   biggestSwing24h: null, frontlineHotspots: [], manpowerLost24h: 0,
-  biggestBattle24h: null, fiercestAttacker24h: null, toughestTarget24h: null,
+  biggestBattle24h: null, fiercestAttacker24h: null, toughestTarget24h: null, topMilitaryBuilder24h: null,
   growth: [],
   powerScore: [
     { id: "barbarian-1", name: "Barbarians", tiles: 999, incomePerMinute: 0, techs: 0, manpowerCap: 0, score: 999, rank: 1 },

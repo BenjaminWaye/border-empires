@@ -171,6 +171,13 @@ export class RememberedTilesStore {
     return [...memory.structures.values(), ...memory.resources.values()].map((record) => rememberedTileWire(record, playerId, revealResource));
   }
 
+  /** What `playerId` remembers standing on `tileKey` ("x,y") as they last saw it, if anything. */
+  recall(playerId: string, tileKey: string): RememberedTileRecord | undefined {
+    this.flush();
+    const memory = this.byPlayer.get(playerId);
+    return memory?.structures.get(tileKey) ?? memory?.resources.get(tileKey);
+  }
+
   /** Unions a persisted snapshot into memory. Malformed entries are skipped, never thrown. */
   restore(entries: readonly RememberedTilesSnapshotEntry[] | undefined): void {
     if (!Array.isArray(entries)) return;

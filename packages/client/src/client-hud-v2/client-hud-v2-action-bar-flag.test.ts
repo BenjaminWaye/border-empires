@@ -52,6 +52,34 @@ describe("action bar on your own muster flag", () => {
     expect(buttons[1]).toMatchObject({ kind: "panel", panel: "flag", primary: false });
   });
 
+  // Regression (2026-12-09 playtest): on a frontier flag, a gold Build Relay Beacon took the main slot,
+  // so the Flag button (and Disband Flag inside it) read as a side option and clearing the flag was hard to find.
+  it("keeps gold on Flag over a fallback suggestion, which stays on the bar", () => {
+    const beacon: TileActionDef = { id: "build_relay_beacon_frontier", label: "Build Relay Beacon" };
+    const buttons = selectBarButtons(flagTile({ actions: [...flagTile().actions, beacon] }));
+    expect(buttons[0]).toMatchObject({ kind: "panel", panel: "flag", primary: true });
+    expect(buttons[1]).toEqual({ kind: "action", action: beacon, primary: false, displaced: true });
+  });
+
+  it("puts Flag ahead of a non-attack main action such as Cross Sea", () => {
+    const cross: TileActionDef = { id: "dock_cross_sea", label: "Cross Sea" };
+    const buttons = selectBarButtons(flagTile({ actions: [...flagTile().actions, cross] }));
+    expect(buttons[0]).toMatchObject({ kind: "panel", panel: "flag", primary: true });
+    expect(buttons[1]).toMatchObject({ kind: "action", action: cross, primary: false });
+  });
+
+  it("keeps a displaced Garrison's auto-garrison checkbox", () => {
+    const garrison: TileActionDef = { id: "settle_land", label: "Garrison", recommended: true, autoSettleOption: { category: "FARM", checked: false, label: "Garrison farm tiles automatically from now on", tileKey: "4,4" } } as TileActionDef;
+    expect(actionBarHtml(flagTile({ actions: [...flagTile().actions, garrison] }))).toContain("Garrison farm tiles automatically from now on");
+  });
+
+  it("leaves a displaced Relay Beacon out of the Build list", () => {
+    const beacon: TileActionDef = { id: "build_relay_beacon_frontier", label: "Build Relay Beacon" };
+    const buttons = selectBarButtons(flagTile({ buildings: [beacon] }));
+    expect(buttons).toContainEqual({ kind: "action", action: beacon, primary: false, displaced: true });
+    expect(buttons.some((b) => b.kind === "panel" && b.panel === "build")).toBe(false);
+  });
+
   it("shows no Flag button on a tile without your flag", () => {
     const view = flagTile({ actions: [{ id: "muster_hold", label: "Stage Muster" }] });
     expect(selectBarButtons(view).some((b) => b.kind === "panel" && b.panel === "flag")).toBe(false);

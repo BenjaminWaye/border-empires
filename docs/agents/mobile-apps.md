@@ -41,12 +41,23 @@ Generated web bundles, Gradle/Xcode output, signing keys and provisioning profil
 are ignored. Commit the native projects and Gradle wrapper, not machine paths.
 Keep Android/iOS Capacitor versions aligned with the client core package.
 
-App icons come from `apps/mobile/assets/icon-only.png`,
-`icon-foreground.png` and `icon-background.png` (the golden B on a bordered
-planet, chosen by the owner on 2026-12-06; full-bleed 1024 px, no transparency,
-since Android and iOS apply their own masks). Splash screens still derive from
-`apps/mobile/assets/logo.svg` (the game favicon). Regenerate both with
-`pnpm --filter @border-empires/mobile assets`. The 512 px Play Store icon is
+App icons come from `apps/mobile/assets/icon-only.png` and
+`icon-foreground.png` (the golden B on a map of glowing empire borders, chosen
+by the owner on 2026-12-12; the bordered planet before). They are the owner's
+artwork cropped just inside its gold frame, with the frame's corner arcs
+inpainted over with the surrounding map, so no launcher mask shape shows gold
+or dark corners: full-bleed 1024 px, no transparency, since Android and iOS
+apply their own masks. `icon-background.png` is the same art heavily blurred,
+so Android adaptive-icon parallax never reveals a mismatched colour. Splash
+screens derive from `apps/mobile/assets/logo.png`, the same art with its gold
+frame and transparent rounded corners. Regenerate native icons and splashes
+with `pnpm --filter @border-empires/mobile assets` (then revert the tool's
+cosmetic `AndroidManifest.xml` reformat). The web client's `favicon.ico`
+(16/32/48) and `favicon-192.png` are cut from `logo.png` (framed, transparent
+corners); `apple-touch-icon.png` (180 px, full square, since iOS masks it) is
+cut from `icon-only.png`. These and the Play Store icon are resized by hand,
+not by the assets script.
+The 512 px Play Store icon is
 `apps/mobile/store/google-play-icon-512.png`.
 
 ## Authentication and platform behavior
@@ -104,7 +115,49 @@ builds; first-party game telemetry remains active. External anchor links and leg
 pages open in the system browser sheet. App foreground events reach the existing
 reconnect scheduler. The contained viewport and native inset handling protect
 fixed controls without shifting either renderer's input coordinates. Deep links,
-push notifications, billing, and background simulation are not implemented.
+server push notifications, billing, and background simulation are not implemented.
+
+Store update alert (added 2026-12-12): at each launch
+`packages/client/src/client-native-update` asks the store, through
+`@capawesome/capacitor-app-update`, whether a newer version exists. If one does, a
+dialog offers Update or Later. Android uses Google Play's in-app update (immediate
+flow) when Play allows it; if Play reports a failure, or does not allow it, the
+Play listing opens. Play only reports updates to installs that came from Play
+(the internal testing track counts, so internal testers see the alert after each
+production deploy); sideloaded and debug builds never see it. iOS looks the app
+up in the storefront of the device's locale region (then the default US
+storefront), compares only the marketing version (`CFBundleShortVersionString`)
+with the live App Store version and opens the listing by Apple ID `6825524099`.
+Bump the marketing version for every App Store release, or iOS players are not
+alerted; a TestFlight install older than the live version is alerted too.
+Offline and failed checks stay silent.
+
+Manpower batch notifications (added 2026-12-12) are local, not push:
+`packages/client/src/client-manpower-batch-notification` uses
+`@capacitor/local-notifications`. The refill schedule is a pure function of the
+player id, so when the app goes to the background it schedules one notification
+per upcoming 4-hour batch (at most 6), stopping at the batch that fills the pool,
+and clears them all when the app comes back. It projects from the time the server
+last sent the pool (`manpowerSyncedAt`), so batches that landed before a fresh
+PLAYER_UPDATE are not announced again. While the dev queue holds orders the
+server pays from refills, no alert claims the pool is full.
+
+It is on by default: the app asks for the OS permission (Android 13+, iOS) once,
+by itself, when the player first reaches a game. On Android 12 and older there is
+no permission prompt, so it is simply on. Settings > Notifications shows a
+"Phone Notifications" switch in the native app only; turning it on asks again
+where the OS still allows. The setting is per device, not per account.
+
+Alarms are inexact on purpose: the app manifest removes the plugin's
+`SCHEDULE_EXACT_ALARM`, so there is no "Alarms & reminders" screen. Android may
+deliver late: up to about an hour on Android 12+, and for alerts many hours away
+on Android 7-11 the window can be much wider. The plugin adds
+`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` (pending alerts survive a reboot)
+and `WAKE_LOCK` to the merged manifest; declare notifications in the store
+listings. No data leaves the device, so the privacy inventory is unchanged. The
+Android status-bar icon is `res/drawable/ic_stat_border_empires.xml` (set in
+`capacitor.config.ts`).
+
 Push notifications are planned (Firebase Cloud Messaging, Android first):
 [`../push-notifications-plan.md`](../push-notifications-plan.md).
 Rally invites use the selected remote gateway and public production/staging
@@ -198,6 +251,51 @@ only the step that uses it:
   it for both unless the key was given its own.
 - `PLAY_SERVICE_ACCOUNT_JSON`: a Google Cloud service account JSON key, invited
   in Play Console (Users and permissions) with release access to Border Empires.
+
+Set them from the owner's Mac with these commands, which never print a value.
+Pipe each value straight in without a trailing newline: a pasted or `echo`ed
+password stores the newline too, and the build then fails at
+`:app:signReleaseBundle` with "keystore password was incorrect" (first release
+run, 2026-12-09).
+
+```bash
+R=BenjaminWaye/border-empires
+P="$(security find-generic-password -l 'Border Empires Android upload key' -w)"
+printf '%s' "$P" | gh secret set ANDROID_UPLOAD_KEYSTORE_PASSWORD -R "$R"
+printf '%s' "$P" | gh secret set ANDROID_UPLOAD_KEY_PASSWORD -R "$R"
+unset P
+base64 -i ~/Documents/border-empires-signing/upload.jks | tr -d '\n' \
+  | gh secret set ANDROID_UPLOAD_KEYSTORE_BASE64 -R "$R"
+```
+
+To check the Keychain password against the keystore before setting it:
+
+```bash
+KSP="$(security find-generic-password -l 'Border Empires Android upload key' -w)" \
+  keytool -list -keystore ~/Documents/border-empires-signing/upload.jks \
+  -storepass:env KSP -alias upload
+```
+
+The Play key belongs to the service account
+`github-play-upload@border-empires.iam.gserviceaccount.com` in the
+`border-empires` Google Cloud project (no Cloud IAM roles; Play Console grants
+it "View app information" and "Release apps to testing tracks" on Border
+Empires only). To replace the key, make a new one into a private temp file,
+load it and delete the file:
+
+```bash
+umask 077
+gcloud iam service-accounts keys create "$TMPDIR/play-upload.json" \
+  --iam-account github-play-upload@border-empires.iam.gserviceaccount.com
+gh secret set PLAY_SERVICE_ACCOUNT_JSON -R BenjaminWaye/border-empires < "$TMPDIR/play-upload.json"
+rm -P "$TMPDIR/play-upload.json"
+```
+
+Then delete the old key with `gcloud iam service-accounts keys list` and
+`gcloud iam service-accounts keys delete <key-id>` on the same account.
+
+After changing a signing secret, re-run only the Android job of the last
+`Deploy production` run: `gh run rerun <run-id> -R BenjaminWaye/border-empires --failed`.
 
 If the Play upload fails with "Changes cannot be sent for review automatically",
 the app has changes waiting in the Play Console publishing overview (managed
@@ -381,8 +479,8 @@ These are existing product gaps, not tasks that signing the wrapper completes:
 3. Review player-generated content moderation, reporting/blocking, age rating and
    audience settings. Supply review access/instructions for the persistent online game.
 4. Supply verified store screenshots, descriptions, support contact, content rights,
-   and final artwork review. The wrapper includes icons derived from the existing
-   game favicon; store screenshots must come from the built native app.
+   and final artwork review. The wrapper's icons and the web favicon are the golden
+   B on a map of empire borders; store screenshots must come from the built native app.
 5. Complete signing and internal device testing in the owner's Apple/Google accounts.
    Store acceptance is subject to each review process. The first iOS build has
    been uploaded and the first Android bundle is on the Play internal testing

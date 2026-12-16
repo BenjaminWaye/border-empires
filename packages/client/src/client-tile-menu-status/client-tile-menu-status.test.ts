@@ -129,10 +129,15 @@ describe("tileMenuHeaderStatusForTile — reach lines", () => {
   it.each([
     ["a town", { town: { name: "Far", type: "FARMING", populationTier: "TOWN" } }],
     ["a dock", { dockId: "dock-far" }],
-    ["a captured building", { economicStructure: { ownerId: "me", type: "HYDROGARDEN", status: "active" } }]
+    ["an AFC", { afc: { ownerId: "me", status: "active" } }]
   ])("shows no reach warning on %s, which Garrison accepts out of reach", (_label, extra) => {
     expect(tileMenuHeaderStatusForTile(makeFrontierTile(extra as never), 1_000, () => false, () => ["Ravenwood"])).toBeUndefined();
     expect(tileMenuHeaderStatusForTile(makeFrontierTile({ ...(extra as object), reachOwnerId: "player-2" } as never), 1_000, () => false, () => [])).toBeUndefined();
+  });
+
+  it("warns on a captured Hydrogarden out of reach: only tiles that make their own reach garrison there (2026-12-12)", () => {
+    const tile = makeFrontierTile({ economicStructure: { ownerId: "me", type: "HYDROGARDEN", status: "active" } } as never);
+    expect(tileMenuHeaderStatusForTile(tile, 1_000, () => false, () => [])?.text).toBe("Beyond your reach");
   });
 
   it("shows \"Inside Enemy Reach\" when a rival's reach border covers the tile but its owner isn't known locally", () => {

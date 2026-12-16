@@ -45,6 +45,6 @@ export const nextTierBiotaShortfall = (
   return supply && supply.received < supply.needed ? { received: supply.received, needed: supply.needed } : undefined;
 };
 
-/** Upgrade-offer warning: "Will be Unruly: needs luxury biota (1 of 3)". */
+/** Upgrade-offer warning: "Will be Unruly: needs sedative biota (1 of 3)". */
 export const nextTierUnrulyWarning = (shortfall: NextTierBiotaShortfall | undefined): string | undefined =>
-  shortfall ? `Will be Unruly: needs luxury biota (${shortfall.received} of ${shortfall.needed})` : undefined;
+  shortfall ? `Will be Unruly: needs sedative biota (${shortfall.received} of ${shortfall.needed})` : undefined;

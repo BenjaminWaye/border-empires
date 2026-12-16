@@ -36,7 +36,8 @@ the Bleed. The heartland the Court secured is the **Core**.
 
 The Court never gave up the powers it took for the war. It rules through
 noble **Houses**; a House that holds a world for the Court is led by a
-**Duke**.
+**Duke**. The Imperium is a **feudal autocracy**: Houses hold worlds as
+vassals, but all authority is the Court's, and it is not a republic.
 
 Every House goes by its family name, "House Brassmoor", and bears a
 **crest** on its emblem: one plain device such as a cog, an anchor, a
@@ -162,7 +163,9 @@ of it, and no new building goes there. An AFC's landing pad is held the same
 way.
 
 Relics are aether-powered, which is why frontier towns left them dormant.
-A House that garrisons one puts it back into service. Some hold finite
+A House that garrisons one puts it back into service, and its old
+command relay carries the House's orders across the site, so a held relic
+is reach of its own even far beyond the House's beacons. Some hold finite
 reserves (an **Ancillary Vault**'s prepared bodies, a combat-suit factory's
 stock, a nanofabricator's material) that do not refill. Families include
 reclamation works, marine drive works, ancillary vaults, combat-suit
@@ -274,7 +277,7 @@ receives the AI's command stream through modulated gravitational waves at
 light speed and relays it to the ancillaries around it. The ground its signal covers is its **reach**. A
 beacon is a relay, not an AI in a tower.
 
-- **It marks.** Ground inside its reach is the House's to settle and build on:
+- **It marks.** Ground inside its reach is the House's to garrison and build on:
   ancillaries there can take the House's orders.
 - **It watches.** Its receiver stands above the forest canopy, so woodland hides
   nothing; only a mountain blocks its view.
@@ -287,7 +290,7 @@ Siege guns relay nothing. A Siege Battery and the towers raised from it
 strike ground but never claim it.
 
 Two flags cannot own the same ground. Where a rival's reach covers land the
-House's own towns, docks and beacons no longer reach, the rival's claim wins.
+House's own towns, docks, relics and beacons no longer reach, the rival's claim wins.
 
 A House can push a supplied frontier beyond its reach, but only along an
 unbroken supply route; cut the route and the advance can be stripped away.
@@ -398,7 +401,7 @@ Depots and processed in Ancillary Factories.
 A working site gives continuing contracted output, not a stock spent to zero.
 A **Siphon** diverts a site's output to the caster.
 
-**Cultivation Estates** grow native luxury biota in warm, wet grassland and
+**Cultivation Estates** grow native sedative biota in warm, wet grassland and
 marsh. The Core buys its fragrances; on a Sector world its intoxicants are
 control. A large town's people are where future Ancillaries come from. Where
 the House supplies what they depend on, they stay put; where supply runs short
@@ -420,7 +423,7 @@ whose haul route is cut, yields only what a garrison can scrape by hand.
 
 Connected towns are linked by elevated maglev freight lines: twin graphite beams
 on forked pylons, unmanned haulers, a gantry at each town. The cyan lights are
-induction coils, not aether-work. A line runs only over the House's settled
+induction coils, not aether-work. A line runs only over the House's garrisoned
 land.
 
 Houses may pledge resource output (not salvage) to each other as binding supply
@@ -457,7 +460,9 @@ A **muster flag** marks bodies gathered to march. A House that takes the ground
 they stand on takes them too, pressed into its own manpower. The Insurgents
 keep no reserve, so a muster they overrun is simply lost.
 A House may gather its muster on an ally's ground, and fight from there: while
-the alliance holds, that camp feeds the ground the House wins beside it.
+the alliance holds, that camp feeds the ground the House wins beside it. The
+host wagers that ground on every sally, and lends it only against its own
+enemies, never against a House it is sworn or at truce with.
 
 A House's industry shows on its soldiers. A Titanium Weapons Factory puts them
 in heavy House-coloured plate riveted in titanium. An Umbrite Weapons Factory

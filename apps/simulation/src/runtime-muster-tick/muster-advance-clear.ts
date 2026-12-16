@@ -1,6 +1,7 @@
 import { appendPlayerEventLogEntry, type DomainTileState } from "@border-empires/game-domain";
 import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
+import { isBlockedByHostTreaty } from "../allied-flag-supply/allied-flag-supply.js";
 import { BARBARIAN_PLAYER_ID } from "../ai/system-job-barbarian-planner.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
@@ -24,7 +25,7 @@ export const isHumanFlagOwner = (input: MusterTickInput, playerId: string): bool
 const isAttackableState = (state: DomainTileState["ownershipState"]): boolean =>
   state === "FRONTIER" || state === "SETTLED" || state === "BARBARIAN";
 
-type HostileFind = { tile: DomainTileState; steps: number };
+export type HostileFind = { tile: DomainTileState; steps: number };
 
 /** True when `a` is a better pick than `b` at the same step count: a barbarian (the softer target), then lowest y, then x. */
 const winsTie = (a: DomainTileState, b: DomainTileState): boolean => {
@@ -59,9 +60,30 @@ export const nearestHostileWithinSteps = (
   flag: DomainTileState,
   playerId: string,
   accepts: (tile: DomainTileState) => boolean = () => true
-): DomainTileState | undefined => {
+): DomainTileState | undefined => hostilesWithinSteps(input, flag, playerId, { accepts })[0]?.tile;
+
+export type HostileWalkOptions = {
+  /** Which hostile tiles count as finds. Default: all. */
+  accepts?: ((tile: DomainTileState) => boolean) | undefined;
+  /** Fogged tiles that still count as finds (Take towns: towns the player remembers there). */
+  knownInFog?: ((tile: DomainTileState) => boolean) | undefined;
+  /** Hostile land the walk crosses as if it were a road, never a find: a town's own land, to see if the town is reachable. */
+  crosses?: ((tile: DomainTileState) => boolean) | undefined;
+  /** Every find, nearest first, instead of only the nearest. */
+  all?: boolean | undefined;
+};
+
+/** nearestHostileWithinSteps's walk, with the options Take towns' towns remembered in the fog need (muster-known-towns.ts). */
+export const hostilesWithinSteps = (
+  input: MusterTickInput,
+  flag: DomainTileState,
+  playerId: string,
+  options: HostileWalkOptions = {}
+): HostileFind[] => {
+  const accepts = options.accepts ?? (() => true);
+  const finds: HostileFind[] = [];
   const actor = input.players.get(playerId);
-  if (!actor) return undefined;
+  if (!actor) return finds;
   const walkable = musterWalkFilter(flag, playerId, actor);
   // Dock and aether-bridge crossings are one step, same as in the attack search
   // (muster-advance-fire.ts), so an enemy across one is not "out of range".
@@ -71,13 +93,14 @@ export const nearestHostileWithinSteps = (
   const queueDepth: number[] = [0];
   let best: HostileFind | undefined;
 
-  const consider = (x: number, y: number, depth: number): void => {
+  const consider = (x: number, y: number, depth: number, from: DomainTileState): void => {
     const numericKey = y * WORLD_WIDTH + x;
     if (visited.has(numericKey)) return;
     visited.add(numericKey);
     const tile = input.tiles.get(simulationTileKey(x, y));
     if (!tile || tile.terrain !== "LAND") return;
-    if (!tile.ownerId || walkable(tile)) {
+    // A crossed tile is a road unless it is itself a find (a town on its owner's land).
+    if (!tile.ownerId || walkable(tile) || (options.crosses?.(tile) && !accepts(tile))) {
       // Our land or neutral land (and allied land for a flag raised on it): a road. Hostile tiles found from a node at
       // depth d are d + 1 steps away, so nodes at the cap stay leaves.
       if (depth + 1 < ADVANCE_MAX_RANGE_TILES) {
@@ -87,11 +110,22 @@ export const nearestHostileWithinSteps = (
       return;
     }
     if (!isAttackableState(tile.ownershipState) || isAlliedOrTruced(actor, tile.ownerId)) return;
+    // Seen across a host's land: not a target from there if the host is sworn or at truce with it
+    // (HOST_TREATY). Left unvisited, so it still counts if reached from the player's own land.
+    if (from.ownerId && from.ownerId !== playerId && isBlockedByHostTreaty(from.ownerId, tile.ownerId, input.players)) {
+      visited.delete(numericKey);
+      return;
+    }
     // Only advance on what the player can see: a flag holds a front, it
-    // doesn't scout, so a hostile out in the fog never pulls it off to expand.
-    if (!input.isTileVisibleToPlayer(playerId, x, y)) return;
+    // doesn't scout, so a hostile out in the fog never pulls it off to expand --
+    // save what its orders know is there (Take towns: a town remembered in the fog).
+    if (!input.isTileVisibleToPlayer(playerId, x, y) && !options.knownInFog?.(tile)) return;
     // A flag with standing orders only closes in on what its orders go after.
     if (!accepts(tile)) return;
+    if (options.all) {
+      finds.push({ tile, steps: depth + 1 });
+      return;
+    }
     if (!best || depth + 1 < best.steps || (depth + 1 === best.steps && winsTie(tile, best.tile))) {
       best = { tile, steps: depth + 1 };
     }
@@ -105,7 +139,7 @@ export const nearestHostileWithinSteps = (
     for (let dy = -1; dy <= 1; dy += 1) {
       for (let dx = -1; dx <= 1; dx += 1) {
         if (dx === 0 && dy === 0) continue;
-        consider(wrapX(node.x + dx, WORLD_WIDTH), wrapY(node.y + dy, WORLD_HEIGHT), depth);
+        consider(wrapX(node.x + dx, WORLD_WIDTH), wrapY(node.y + dy, WORLD_HEIGHT), depth, node);
       }
     }
     // Only docks and bridge endpoints have links; the key is built just for them.
@@ -114,12 +148,13 @@ export const nearestHostileWithinSteps = (
       for (const linkedKeys of [input.dockCrossingTargetsByDockTileKey.get(nodeKey), bridgeLinks.get(nodeKey)]) {
         for (const linkedKey of linkedKeys ?? []) {
           const [lx, ly] = linkedKey.split(",").map(Number);
-          if (lx !== undefined && ly !== undefined) consider(lx, ly, depth);
+          if (lx !== undefined && ly !== undefined) consider(lx, ly, depth, node);
         }
       }
     }
   }
-  return best?.tile;
+  if (best) finds.push(best);
+  return finds;
 };
 
 /**
@@ -170,7 +205,8 @@ export const completeAdvanceClearing = (input: MusterTickInput, originKey: strin
       fightX: undefined,
       fightY: undefined,
       noTargetInRange: undefined,
-      insufficientManpower: undefined
+      insufficientManpower: undefined,
+      awaitingOrders: { at: input.nowMs }
     }
   };
   const commandId = `muster-area-cleared:${playerId}:${originKey}:${input.nowMs}`;
@@ -181,7 +217,7 @@ export const completeAdvanceClearing = (input: MusterTickInput, originKey: strin
   if (!player) return;
   appendPlayerEventLogEntry(player, {
     type: "AREA_CLEARED",
-    text: doneText ?? `Area cleared near (${tile.x}, ${tile.y}). The flag is holding again.`,
+    text: doneText ?? `Area cleared near (${tile.x}, ${tile.y}). The flag awaits orders.`,
     occurredAt: input.nowMs,
     x: tile.x,
     y: tile.y

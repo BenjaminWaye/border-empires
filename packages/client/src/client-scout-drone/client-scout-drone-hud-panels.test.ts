@@ -41,6 +41,16 @@ describe("Explore pill never covers an open panel", () => {
     expect(pillShown()).toBe(true);
   });
 
+  it("hides while Space View replaces the map, and comes back on return (player report 2026-12-11)", () => {
+    const state = baseState();
+    state.activeScreen = "space";
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    state.activeScreen = "season";
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(true);
+  });
+
   it("hides while a side panel such as Economy is open", () => {
     const state = baseState();
     state.activePanel = "economy";

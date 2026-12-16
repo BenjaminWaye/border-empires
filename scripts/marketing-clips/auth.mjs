@@ -8,11 +8,11 @@
 // Setup steps: docs/marketing-clips.md, "Stage 2".
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
-import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 
 import { GRAPH_VERSION, graphJson } from "./meta-publish.mjs";
 import { DEFAULT_SECRETS, readSecrets, writeSecrets } from "./post-store.mjs";
+import { createPrompter } from "./prompt.mjs";
 import { exchangeTikTokCode, tiktokAuthorizeUrl } from "./tiktok-publish.mjs";
 
 const FLAGS = { "--app-id": "appId", "--app-secret": "appSecret", "--user-token": "userToken", "--page": "page", "--client-key": "clientKey", "--client-secret": "clientSecret", "--redirect-uri": "redirectUri", "--secrets": "secrets" };
@@ -55,8 +55,8 @@ export const codeFromRedirect = (address, expectedState) => {
 
 const metaAuth = async (options, ask, fetchFn) => {
   const appId = options.appId ?? (await ask("Meta app ID: "));
-  const appSecret = options.appSecret ?? (await ask("Meta app secret: "));
-  const userToken = options.userToken ?? (await ask("User access token from Graph API Explorer: "));
+  const appSecret = options.appSecret ?? (await ask("Meta app secret: ", { secret: true }));
+  const userToken = options.userToken ?? (await ask("User access token from Graph API Explorer: ", { secret: true }));
   const graph = `https://graph.facebook.com/${GRAPH_VERSION}`;
   const longLived = await graphJson(
     await fetchFn(`${graph}/oauth/access_token?${new URLSearchParams({ grant_type: "fb_exchange_token", client_id: appId, client_secret: appSecret, fb_exchange_token: userToken })}`),
@@ -74,7 +74,7 @@ const metaAuth = async (options, ask, fetchFn) => {
 
 const tiktokAuth = async (options, ask, fetchFn) => {
   const clientKey = options.clientKey ?? (await ask("TikTok client key: "));
-  const clientSecret = options.clientSecret ?? (await ask("TikTok client secret: "));
+  const clientSecret = options.clientSecret ?? (await ask("TikTok client secret: ", { secret: true }));
   const redirectUri = options.redirectUri ?? (await ask("Redirect URI registered in the TikTok app (https://...): "));
   const state = randomBytes(12).toString("hex");
   console.log(`\nOpen this address, sign in to the Border Empires TikTok account and allow access:\n\n${tiktokAuthorizeUrl({ clientKey, redirectUri, state })}\n`);
@@ -85,22 +85,33 @@ const tiktokAuth = async (options, ask, fetchFn) => {
   return { clientKey, clientSecret, refreshToken: tokens.refresh_token, openId: tokens.open_id, refreshedAt: new Date().toISOString(), ...(refreshExpiresAt ? { refreshExpiresAt } : {}) };
 };
 
+/**
+ * Signs in and saves the entry. The secrets file is read again at write time,
+ * so a meta and a tiktok sign-in running side by side (minutes of prompts
+ * each) keep each other's entry. There is no lock: the last few milliseconds
+ * of read-merge-write can still race. It is also read once at the start, so a
+ * corrupt file fails before the prompts rather than after a spent sign-in.
+ */
+export const runAuth = async (options, { ask, fetch: fetchFn, log = console.log }) => {
+  readSecrets(options.secrets);
+  if (options.platform === "meta") {
+    const meta = await metaAuth(options, ask, fetchFn);
+    writeSecrets(options.secrets, { ...readSecrets(options.secrets), meta });
+    log(`Facebook Page: ${meta.pageName} (${meta.pageId})`);
+    log(meta.igUserId ? `Instagram account: ${meta.igUserId}` : "No Instagram professional account is linked to this Page: Instagram posting is off.");
+  } else {
+    const tiktok = await tiktokAuth(options, ask, fetchFn);
+    writeSecrets(options.secrets, { ...readSecrets(options.secrets), tiktok });
+    log(`TikTok connected${tiktok.refreshExpiresAt ? `; sign-in valid until ${tiktok.refreshExpiresAt.slice(0, 10)}` : ""}. Each daily run warns when fewer than 30 days are left.`);
+  }
+  log(`saved to ${options.secrets}`);
+};
+
 const main = async () => {
   const options = parseArgs(process.argv.slice(2));
-  const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  const ask = async (question) => (await prompt.question(question)).trim();
+  const prompt = createPrompter();
   try {
-    const secrets = readSecrets(options.secrets);
-    if (options.platform === "meta") {
-      secrets.meta = await metaAuth(options, ask, fetch);
-      console.log(`Facebook Page: ${secrets.meta.pageName} (${secrets.meta.pageId})`);
-      console.log(secrets.meta.igUserId ? `Instagram account: ${secrets.meta.igUserId}` : "No Instagram professional account is linked to this Page: Instagram posting is off.");
-    } else {
-      secrets.tiktok = await tiktokAuth(options, ask, fetch);
-      console.log(`TikTok connected${secrets.tiktok.refreshExpiresAt ? `; sign-in valid until ${secrets.tiktok.refreshExpiresAt.slice(0, 10)}` : ""}. Each daily run warns when fewer than 30 days are left.`);
-    }
-    writeSecrets(options.secrets, secrets);
-    console.log(`saved to ${options.secrets}`);
+    await runAuth(options, { ask: prompt.ask, fetch });
   } finally {
     prompt.close();
   }

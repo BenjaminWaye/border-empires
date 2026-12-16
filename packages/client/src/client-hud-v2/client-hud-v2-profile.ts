@@ -5,6 +5,7 @@
 // its own overlay stays hidden under the new HUD.
 
 import { profileCrestHtml, type ProfileCrestFields } from "./client-hud-v2-profile-crest.js";
+import { profileCourtHtml, type ProfileCourt } from "./client-hud-v2-profile-court.js";
 import { leaderboardScoreParts, type LeaderboardOverallEntry } from "@border-empires/game-domain";
 import type { CareerStatsView, GalaxyHoldingsView, SocialPublicView, TruceBreakView } from "../client-player-profile/client-player-profile-types.js";
 import { sectorOrSeasonLabel, specializationLabel, trophyIconHtml } from "../client-player-profile/client-player-profile-galaxy.js";
@@ -47,6 +48,8 @@ export type ProfileInput = ProfileCrestFields & {
   chargeCards?: HouseChargeCardView[] | "loading" | undefined;
   /** Your own profile only: a guest must save first; otherwise Stop sharing shows only while a public link exists. */
   share?: "guest" | PublicProfileShareView;
+  /** Your own profile only: the Count title you hold, or the way to claim it (client-hud-v2-profile-court.ts). */
+  court?: ProfileCourt;
   /** Rivals only: a House you haven't met can't be offered a deal (deals need contact), so Diplomacy is shut. */
   notMet?: boolean;
   /** Rivals only: whether you've ever seen one of their tiles, so "Show on map" has somewhere to go. */
@@ -84,6 +87,7 @@ const heroHtml = (input: ProfileInput): string => {
   const holdings = input.holdings !== "loading" ? input.holdings : undefined;
   const breaks = Array.isArray(input.truceBreaks) ? input.truceBreaks : [];
   const badges = [
+    input.court === "count" ? profileCourtHtml("count") : "",
     holdings && holdings.planets.length > 0 ? `<span class="v2p-badge v2p-badge-duke">Duke · holds a planet</span>` : "",
     breaks.length > 0 ? `<span class="v2p-badge v2p-badge-oath">Oathbreaker ×${breaks.length}</span>` : ""
   ].join("");
@@ -113,6 +117,7 @@ const heroHtml = (input: ProfileInput): string => {
     ${badges ? `<div class="v2p-badges">${badges}</div>` : ""}
     ${diplomacy}
     ${showOnMap}
+    ${input.court === "claim" ? profileCourtHtml("claim") : ""}
     ${share}
   </aside>`;
 };

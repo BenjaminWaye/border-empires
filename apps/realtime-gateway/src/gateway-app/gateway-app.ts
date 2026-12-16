@@ -18,6 +18,7 @@ import { createGatewayStringifier } from "../gateway-stringifier/gateway-stringi
 import { dispatchAfcOrRevealCommand } from "./gateway-afc-and-reveal-command.js";
 import { dispatchEconomicBuildOrRefineryCommand } from "./gateway-refinery-command.js";
 import { createLoginPhaseNotifier } from "../login-phase-notifier/login-phase-notifier.js";
+import { createRecentGatewayEventLog } from "./recent-gateway-events.js";
 import { createSlowLoginAlerter } from "../slow-login-alert/slow-login-alert.js";
 import { createSlackAlerter, type SlackAlerter, type BugReportInput } from "../slack-alerts/slack-alerts.js";
 import { initialSocialNameForSeedPlayer, socialRegistrationNameFor } from "../auth-identity/auth-identity.js";
@@ -46,6 +47,7 @@ import { rallyAnchorFromTiles } from "../rally-link-anchor.js";
 import { createGatewayJoinStores } from "../gateway-join-stores/gateway-join-stores.js";
 import type { RallyAnchor } from "../rally-link-store/rally-link-store.js";
 import { wireGatewayGalaxy } from "./wire-gateway-galaxy.js";
+import { createScorchMarkGatewayIntegration } from "../scorch-marks/scorch-mark-gateway.js";
 import { createSovereignSiegeEngineStrikeGatewayIntegration } from "../sovereign-siege-engine-strike-broadcast/sovereign-siege-engine-strike-broadcast.js";
 import { startNextContestTimer } from "../next-contest/next-contest.js"; import { createGatewayNextContest } from "../next-contest/gateway-next-contest.js"; import { handleStartNewSeasonMessage } from "../season-start-vote/handle-start-new-season-message.js"; import { createSeasonLobbyGatewayIntegration } from "../season-lobby-roster/season-lobby-gateway-integration.js"; import type { SeasonLobbyUpdatePayload } from "../season-lobby-broadcast/season-lobby-broadcast.js"; import { handlePrepareResultSeasonPending } from "./handle-prepare-result-season-pending.js";
 import { notifySeasonStarted as notifySeasonStartedImpl } from "../season-start-notify/season-start-notify.js";
@@ -63,6 +65,7 @@ import { seedBootstrapSnapshotWithDiagnostics } from "./seed-bootstrap-snapshot.
 import { computeLiveSubscribeMessage, createFinalizeStageTracker, sendInitPayload } from "./login-progress-stages.js";
 import { claimAuthSlot, releaseAuthSlot, createSeededPlayerTracker } from "./duplicate-auth-guard.js";
 import { TimeoutError, withTimeout } from "../promise-timeout.js";
+import { createPlayerCommandSubmitter, resolveSubmitHardTimeoutMs } from "./sim-submit-grace.js";
 import { createEphemeralSimCommands } from "../ephemeral-sim-commands/ephemeral-sim-commands.js";
 import { createTruceSimulationSync } from "../truce-simulation-sync/truce-simulation-sync.js";
 import { provisionGuestProfile } from "../guest-profile/guest-profile.js";
@@ -170,7 +173,8 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       );
     }
   }
-  const recentGatewayEvents: Array<{ at: number; level: "info" | "warn" | "error"; event: string; payload: Record<string, unknown> }> = [];
+  const recentGatewayEventLog = createRecentGatewayEventLog();
+  const recentGatewayEvents = recentGatewayEventLog.all;
   // Forward-declared so recordGatewayEvent can reference it before the initializer runs;
   // assigned after gatewayMetrics is created. Recorded events guard with a null check.
   let slackAlerter: SlackAlerter | undefined;
@@ -181,19 +185,15 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   }));
   const recordGatewayEvent = (level: "info" | "warn" | "error", event: string, payload: Record<string, unknown> = {}): void => {
     const entry = { at: Date.now(), level, event, payload };
-    recentGatewayEvents.push(entry);
+    recentGatewayEventLog.record(entry);
     commandDiagnostics.record(entry);
-    if (recentGatewayEvents.length > 250) recentGatewayEvents.splice(0, recentGatewayEvents.length - 250);
     if (event.startsWith("gateway_fog_")) {
       const logger = level === "error" ? app.log.error.bind(app.log) : level === "warn" ? app.log.warn.bind(app.log) : app.log.info.bind(app.log);
       logger({ event, ...payload }, event);
     }
     // Slow-event Slack alert triggers
     if (slackAlerter && event === "QUEUE_PERSIST_FAILED") {
-      const cutoff = Date.now() - 60_000;
-      const count = recentGatewayEvents.filter(
-        e => e.event === "QUEUE_PERSIST_FAILED" && e.at >= cutoff
-      ).length;
+      const count = recentGatewayEventLog.countSince("QUEUE_PERSIST_FAILED", Date.now() - 60_000);
       if (count >= 3) {
         slackAlerter.alertQueuePersistFailed(count, 60_000);
       }
@@ -228,6 +228,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     options.simulationSubmitTimeoutMs ??
       Number(process.env.GATEWAY_SIMULATION_SUBMIT_TIMEOUT_MS ?? Math.min(simulationPingTimeoutMs, 2_500))
   );
+  const simulationSubmitHardTimeoutMs = resolveSubmitHardTimeoutMs(simulationSubmitTimeoutMs, options.simulationSubmitHardTimeoutMs, process.env.GATEWAY_SIMULATION_SUBMIT_HARD_TIMEOUT_MS);
   const simulationWakeMaxAttempts = Math.max(1, Number(process.env.GATEWAY_SIMULATION_WAKE_MAX_ATTEMPTS ?? 12));
   const simulationWakeBaseDelayMs = Math.max(100, Number(process.env.GATEWAY_SIMULATION_WAKE_BASE_DELAY_MS ?? 500));
   const simulationWakeMaxDelayMs = Math.max(simulationWakeBaseDelayMs, Number(process.env.GATEWAY_SIMULATION_WAKE_MAX_DELAY_MS ?? 5_000));
@@ -453,6 +454,12 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     simulationHealth.connected = false;
     simulationHealth.lastError = error instanceof Error ? error.message : String(error);
   };
+  const submitPlayerCommand = createPlayerCommandSubmitter({
+    submit: (command: Parameters<typeof simulationClient.submitCommand>[0]) => simulationClient.submitCommand(command),
+    softTimeoutMs: simulationSubmitTimeoutMs, hardTimeoutMs: simulationSubmitHardTimeoutMs, slowRpcWarnMs: slowGatewayRpcWarnMs,
+    markSimulationReady, handleSubmitError, recordGatewayEvent, simulationStatus: () => simulationHealth,
+    observeRpcLatencyMs: (durationMs) => gatewayMetrics.observeGatewaySimRpcLatencyMs(durationMs)
+  });
   const syncAllianceToSimulation = createAllianceSimulationSync({
     simulationClient, simulationHealth, simulationSubmitTimeoutMs,
     withTimeout, markSimulationReady, handleSubmitError, recordGatewayEvent, liegeOf: (a, b) => socialState.allianceLiege(a, b) // socialState is built below; syncs only run after
@@ -549,6 +556,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   const { galaxyPlanetStore, hostedGalaxy, sectorNumbering, listGalaxyArchives, galaxySenateStore, galaxyDefenseCampaignStore, galaxyEconomyStore } = galaxy;
   const { galaxyBattleLogStore, galaxyExplorationStore, galaxyFleetStore, galaxyDukeService, stopGalaxySchedulers } = galaxy;
   const sovereignSiegeEngineStrike = await createSovereignSiegeEngineStrikeGatewayIntegration(commandStoreFactoryOptions);
+  const scorchMarks = await createScorchMarkGatewayIntegration({ ...commandStoreFactoryOptions, onPersistError: (error) => app.log.warn({ err: error }, "scorch mark persist failed"), onEvicted: (count) => app.log.warn({ count }, "scorch marks evicted by cap") });
   const emailAlerts = createEmailAlertService({
     authBindingStore,
     profileStore,
@@ -890,7 +898,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       simulationHealth,
       ...(options.snapshotDir ? { snapshotDir: options.snapshotDir } : {}),
       ...(legacySnapshotBootstrap ? { legacySnapshotBootstrap } : {}),
-      recentGatewayEvents,
+      recentGatewayEventLog,
       buildAttackDebug,
       buildAttackTraces,
       playerSyncDiagnosticSnapshot: commandDiagnostics.snapshot,
@@ -906,6 +914,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       galaxyPlanetStore, galaxyEconomyStore, galaxySenateStore,
       galaxyDefenseCampaignStore, galaxyFleetStore, galaxyBattleLogStore, galaxyExplorationStore, galaxyDukeService,
       sovereignSiegeEngineStrikeStore: sovereignSiegeEngineStrike.store,
+      scorchMarkStore: scorchMarks.store,
       accountCosmetics,
       authBindingStore, emailAlertConfig: options.emailAlerts, invalidateProfileCache, ...(options.playerReportGithubIssues ? { playerReportGithubIssues: options.playerReportGithubIssues } : {}),
       disconnectDeletedPlayer: (playerId) => {
@@ -921,6 +930,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     })
   );
 
+  const fanOutToAllSockets = (payload: unknown): void => { for (const socket of playerSubscriptions.allSockets()) queueOrSendSessionPayload(socket, payload); };
   const queueOrSendSessionPayload = (socket: import("ws").WebSocket, payload: unknown): void => {
     const session = sessionsBySocket.get(socket);
     if (!session || session.initSent) {
@@ -1153,15 +1163,9 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
       if (event.eventType === "PLAYER_MESSAGE" && event.messageType === "PLAYER_RESPAWNED") handlePlayerRespawned(event.playerId, event.payload, { ...(slackAlerter ? { alertPlayerRespawned: (id, reason) => slackAlerter.alertPlayerRespawned(id, reason) } : {}), nameOf: (id) => socialState.playerNameOf(id), sendEmpireFellAlert: emailAlerts.sendEmpireFellAlert, sendGameplayEmailAlert });
       // docs/replenishment-update-plan.md D1/D11: purely a server-to-server signal (runtime-manpower-full-alert.ts only fires it while the player is offline), so there's nothing for a live client to render -- return before the socket-relay logic below.
       if (event.eventType === "PLAYER_MESSAGE" && event.messageType === "MANPOWER_FULL_ALERT") { sendGameplayEmailAlert("manpower_full", event.playerId, () => emailAlerts.sendManpowerFullAlert({ recipientPlayerId: event.playerId })); return; }
+      if (scorchMarks.handleSimulationEvent(event, fanOutToAllSockets)) return; // before the relay: it also forgets scorches on a season rollover
       if (relaySimulationBroadcastEvent(event, { allSockets: () => playerSubscriptions.allSockets(), socketGroups: () => playerSubscriptions.socketGroups(), sendToSocket: queueOrSendSessionPayload, preSerializeBroadcast, recordGatewayEvent, countSeasonRolloverResyncSockets: (count) => gatewayMetrics.incrementSeasonRolloverResyncSocketsTotal(count) })) return;
-      if (event.playerId === "__broadcast__" && event.eventType === "PLAYER_MESSAGE" && event.messageType === "SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT") {
-        sovereignSiegeEngineStrike.handleBroadcastEvent(
-          event.payload,
-          (payload) => { for (const socket of playerSubscriptions.allSockets()) queueOrSendSessionPayload(socket, payload); },
-          (error) => recordGatewayEvent("error", "gateway_sovereign_siege_engine_strike_persist_failed", { error: error instanceof Error ? error.message : String(error) })
-        );
-        return;
-      }
+      if (sovereignSiegeEngineStrike.handleSimulationEvent(event, fanOutToAllSockets, (error) => recordGatewayEvent("error", "gateway_sovereign_siege_engine_strike_persist_failed", { error: error instanceof Error ? error.message : String(error) }))) return;
       const sockets = playerSubscriptions.socketsForPlayer(event.playerId);
       if (sockets.size === 0) {
         if (!event.commandId.startsWith("bootstrap:") && !event.commandId.startsWith(DIPLOMACY_SETTLEMENT_COMMAND_PREFIX)) {
@@ -2308,44 +2312,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
                 app.log.warn({ err, phase }, "gateway submit secondary error (best-effort path)");
               }
             },
-            submitCommand: async (command: Parameters<typeof simulationClient.submitCommand>[0]) => {
-              const rpcStartedAt = Date.now();
-              expandTracer?.stage("gateway_rpc_start", { commandId: command.commandId });
-              try {
-                await withTimeout(
-                  simulationClient.submitCommand(command),
-                  simulationSubmitTimeoutMs,
-                  "gateway submit command"
-                );
-                markSimulationReady();
-                expandTracer?.stage("gateway_rpc_end", { commandId: command.commandId });
-              } catch (error) {
-                expandTracer?.stage("gateway_rpc_timeout_or_error", {
-                  commandId: command.commandId,
-                  error: error instanceof Error ? error.message : String(error)
-                });
-                handleSubmitError(error, { commandId: command.commandId, playerId: command.playerId });
-                recordGatewayEvent("warn", "simulation_submit_failed", {
-                  commandId: command.commandId,
-                  playerId: command.playerId,
-                  error: error instanceof Error ? error.message : String(error)
-                });
-                throw error;
-              } finally {
-                const rpcDurationMs = Date.now() - rpcStartedAt;
-                gatewayMetrics.observeGatewaySimRpcLatencyMs(rpcDurationMs);
-                if (rpcDurationMs >= slowGatewayRpcWarnMs) {
-                  recordGatewayEvent("warn", "simulation_submit_rpc_slow", {
-                    commandId: command.commandId,
-                    playerId: command.playerId,
-                    durationMs: rpcDurationMs,
-                    timeoutMs: simulationSubmitTimeoutMs,
-                    simulationConnected: simulationHealth.connected,
-                    simulationLastError: simulationHealth.lastError ?? ""
-                  });
-                }
-              }
-            },
+            submitCommand: submitPlayerCommand(expandTracer),
             sendJson: (payload: unknown) => sendJson(socket, payload)
           };
           const trackSubmitLatency = async (submit: () => Promise<void>): Promise<void> => {

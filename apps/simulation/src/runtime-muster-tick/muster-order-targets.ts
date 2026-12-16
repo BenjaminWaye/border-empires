@@ -4,7 +4,8 @@
 //
 //   BORDER  (HOLD)    only enemy FRONTIER/Insurgent tiles within HOLD_BORDER_RANGE_STEPS; never settled land.
 //   TOWNS   (ADVANCE) every candidate, ranked by how close it is to the nearest enemy town the player
-//                     can see within reach and can attack (the town tile itself first). No such town: the
+//                     knows of within reach and can reach (the town tile itself first): one in sight, or
+//                     one remembered in the fog under the owner it still has (muster-known-towns.ts). No such town: the
 //                     flag digs into one hostile House's land (digHouse: the one it already dug into while it touches yours, else
 //                     the one with the most land touching yours in reach), deepest tiles nearest the flag
 //                     first (digInRank), searching for one -- towns are rarely in sight from the border.
@@ -16,7 +17,8 @@
 // land is in sight but doesn't touch the player's border yet.
 //
 // Key tiles (towns, flags, beacons) are looked up once per search in the flag's reach box, and only
-// where the player can see them, so a flag never homes in on something hidden in the fog.
+// where the player can see them (Take towns' towns: or remembers them), so a flag never homes in on
+// something hidden in the fog.
 import type { DomainTileState } from "@border-empires/game-domain";
 import { HOLD_BORDER_RANGE_STEPS, isLocalSupplyCut, type MusterState } from "@border-empires/shared";
 import { chebyshevDistanceToroidal, coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
@@ -24,6 +26,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { ADVANCE_MAX_RANGE_TILES } from "./muster-auto-fire-shared.js";
+import { isInsurgentTile, takeTownsTargets } from "./muster-known-towns.js";
 
 export type OrderTargeting = {
   /** Whether the scan may take this enemy tile as a candidate at all. */
@@ -41,6 +44,8 @@ export type OrderTargeting = {
   doneText: string | undefined;
   /** Take towns digging for a town: the House it digs into, pinned on the flag once an attack on it goes out. */
   digOwnerId?: string | undefined;
+  /** Take towns: the town to expand toward when `approach` finds nothing it can see (one remembered in the fog). */
+  approachTown?: DomainTileState | undefined;
 };
 
 /** A Hold the border flag: HOLD mode with focus BORDER, the only HOLD flag that fires on its own. */
@@ -105,7 +110,7 @@ const housesInReach = (
 ): { front: Map<string, number>; seen: Map<string, number> } => {
   const front = new Map<string, number>();
   const seen = new Map<string, number>();
-  for (const tile of keyTilesInReach(input, flag, playerId, (t) => t.terrain === "LAND" && t.ownershipState !== "BARBARIAN" && hostileOwner(t.ownerId))) {
+  for (const tile of keyTilesInReach(input, flag, playerId, (t) => t.terrain === "LAND" && !isInsurgentTile(t) && hostileOwner(t.ownerId))) {
     const owner = tile.ownerId!;
     seen.set(owner, (seen.get(owner) ?? 0) + 1);
     if (coordsInChebyshevRadius(tile.x, tile.y, 1).some(({ x, y }) => tileAt(x, y)?.ownerId === playerId)) front.set(owner, (front.get(owner) ?? 0) + 1);
@@ -161,15 +166,16 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
   }
   if (muster.focus === "TOWNS") {
     const houses = housesInReach(input, flag, playerId, hostileOwner, tileAt);
-    // Towns in sight whose House the flag can attack (its land touches yours in reach). A town across water
-    // or behind a third House doesn't stop the flag digging for one it can reach.
-    const towns = keyTilesInReach(input, flag, playerId, (tile) => Boolean(tile.town) && hostileOwner(tile.ownerId))
-      .filter((town) => town.ownershipState === "BARBARIAN" || houses.front.has(town.ownerId!));
+    // Towns the player knows of (in sight, or remembered in the fog under the same owner) that the flag
+    // can reach (muster-known-towns.ts). A town across water or behind a third House doesn't stop the
+    // flag digging for one it can reach.
+    const { towns, approachTown } = takeTownsTargets(input, flag, playerId, hostileOwner, houses.front);
     // Only the towns' owners, and Insurgents in the way: a flag on Take towns must not open a war with
     // a House between it and the town. No town in sight: dig into one House's land to find one (still
     // only that House, for the same reason), the tiles deepest in its land and nearest the flag first.
     const dig = towns.length === 0 ? digHouse(muster.focusOwnerId, houses, hostileOwner) : undefined;
     const townOwners = new Set(towns.length > 0 ? towns.map((town) => town.ownerId) : dig ? [dig] : []);
+    // Roaming Insurgents on the way, and the towns' owners (an Insurgent town's camp land too).
     const accepts = (enemy: DomainTileState): boolean => enemy.ownershipState === "BARBARIAN" || townOwners.has(enemy.ownerId);
     return {
       accepts,
@@ -177,8 +183,9 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
         towns.length > 0 ? distanceToNearest(enemy, towns) : digScore(enemy, flag, tileAt),
       maxHops: ADVANCE_MAX_RANGE_TILES,
       approach: accepts,
-      doneText: `No enemy town or House land left in reach of the flag at (${flag.x}, ${flag.y}). The flag is holding again.`,
-      digOwnerId: dig
+      doneText: `No enemy town or House land left in reach of the flag at (${flag.x}, ${flag.y}). The flag awaits orders.`,
+      digOwnerId: dig,
+      approachTown
     };
   }
   const targetId = muster.focusOwnerId;
@@ -196,6 +203,6 @@ export const orderTargetingFor = (input: MusterTickInput, flag: DomainTileState,
     rank: (enemy) => (keySet.has(enemy) || isLocalSupplyCut(enemy, tileAt) ? 0 : 1 + fallbackRank(enemy)),
     maxHops: ADVANCE_MAX_RANGE_TILES,
     approach: targetsHouse,
-    doneText: `${houseName(input, targetId)} has nothing left in reach of the flag at (${flag.x}, ${flag.y}). The flag is holding again.`
+    doneText: `${houseName(input, targetId)} has nothing left in reach of the flag at (${flag.x}, ${flag.y}). The flag awaits orders.`
   };
 };

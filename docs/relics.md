@@ -45,13 +45,15 @@ its House banner but losing its operating lights. Both renderers show a crossed
 empty-cell symbol and the tile information/dialog says **Depleted**.
 
 **Garrisoning a captured relic.** A captured relic lands as its captor's
-FRONTIER and stays dormant until garrisoned. Garrisoning needs the relic inside
-the holder's own reach (relics have no reach exemption). Auto-garrison takes
-an AI House's live captured relic once it is in reach, which is how AI Houses
-operate theirs; humans garrison relics by hand. The relic card (on capture and
-from the tile menu's View relic installation) offers **Garrison now** when a garrison could
-start, says when one is on its way, and says **Outside your reach** when it
-cannot (`relic-capture-garrison.ts`).
+FRONTIER and stays dormant until garrisoned. A garrisoned relic makes its own
+reach at dock radius (`DOCK_REACH_RADIUS`, 1): exactly its footprint, which stays
+the holder's reach even inside a rival's live reach. Like a
+town or dock it can be garrisoned outside the holder's reach (owner rule
+2026-12-15, `settleIgnoresReach`). Auto-garrison takes an AI House's live
+captured relic, in reach or not, which is how AI Houses operate theirs; humans
+garrison relics by hand. The relic card (on capture and from the tile menu's
+View relic installation) offers **Garrison now** when a garrison could start and
+says when one is on its way (`relic-capture-garrison.ts`).
 
 **Aether wake.** While an installation is garrisoned (SETTLED) and not
 depleted, it gives off an aether wake every other House sees, through fog and
@@ -62,7 +64,7 @@ points at the closest one the player has not yet brought on screen; its card
 gives the distance from the view. A site brought on screen loses its tab for
 good (remembered per House and site) and the next closest gets it; the tab
 moves to another site only when that one is clearly closer (`pickEdgeTab`) and the
-plate's badge on the minimap (with a brass point toward the site when it is pinned to the minimap edge).
+plate's badge on the minimap when the site is inside the minimap's frame.
 A transponder in signal range shows a "Relic signal" plate instead. Tapping a
 plate, or the site's tile, opens the site's card (Show, Send scout, and a "?" that explains what a
 relic is) rather
@@ -82,13 +84,12 @@ connect, and seeding at boot sends nothing.
 The first time a client sees a given House operating a given site it posts
 one alert naming the House and the coordinates, with Show to centre the map
 (`relic-wake-notice.ts`; remembered in local storage so reloads do not repeat
-it). Pressing a relic's minimap badge, including one pinned to the edge, centres
-the camera on the relic rather than the pressed edge
-(`client-minimap-relic-hit.ts`).
+it). The minimap badges only relics inside its frame; it draws no edge arrows,
+and a press on it always pans to the pressed place.
 
 A maintenance transponder identifies a relic's location once a House has a
 garrison within 12 tiles. Its "Relic signal" plate can appear through unexplored
-ground and is marked on the minimap. The signal discloses no installation type,
+ground and is marked on the minimap while inside its frame. The signal discloses no installation type,
 owner or current reserve. A remembered depleted site suppresses its plate and
 uses a crossed minimap marker. Known ruins remain marked after leaving proximity range. Both renderers retain
 a sealed ruin in remembered terrain, using the last observed banner and reserve.

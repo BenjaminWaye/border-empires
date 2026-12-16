@@ -77,6 +77,17 @@ export const parseOwnedStructure = (
   }
 };
 
+/** A siege engine's tier (`variant`) from its record JSON; the planner's siege coverage reads it. */
+export const parseSiegeVariant = (raw: string | undefined): { variant?: string } => {
+  if (typeof raw !== "string") return {};
+  try {
+    const parsed = JSON.parse(raw) as { variant?: unknown };
+    return typeof parsed.variant === "string" ? { variant: parsed.variant } : {};
+  } catch {
+    return {};
+  }
+};
+
 // A town refinery's stored field anchor rides on the full record JSON
 // (tile-delta-stringify-cache.ts stringifies the domain record as-is).
 const parseRefineryField = (raw: string): { x: number; y: number; assignedAt: number } | undefined => {

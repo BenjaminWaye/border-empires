@@ -11,12 +11,16 @@
 // must be true of the data (no "heroic" defence that lost 400 tiles).
 import type {
   ActivityApiResponse,
-  DailyStoryEvent
+  DailyStoryEvent,
+  DailyStoryEventType
 } from "@border-empires/game-domain";
 
-import { buildBloodiestBattle, buildFiercestAttacker, buildFiercestFighting, buildToughestTarget } from "./daily-story-combat.js";
+import { buildFiercestAttacker, buildFiercestFighting, buildToughestTarget } from "./daily-story-combat.js";
+import { locateStory } from "./daily-story-location.js";
 import { FIXED_SIGNIFICANCE, normalizeSignificance, SIGNIFICANCE_SCALE } from "./daily-story-significance.js";
-import { formatCount, lossShareClause, pluralize, story, territoryShrinkShare } from "./daily-story-text.js";
+import { lossDetailSentence, netLossPhrase, netTilesLostOf } from "./daily-story-defeat.js";
+import { formatCount, pluralize, story } from "./daily-story-text.js";
+import { buildMilitaryBuildup } from "./daily-story-military.js";
 import { buildEconomyBoom, buildManpowerSurge } from "./player-growth.js";
 
 type DailyStoryInput = Pick<
@@ -28,11 +32,15 @@ type DailyStoryInput = Pick<
   | "alliances"
   | "allianceBreaks"
   | "powerScore"
-  | "biggestBattle24h"
   | "fiercestAttacker24h"
   | "toughestTarget24h"
   | "growth"
->;
+> & {
+  /** Optional: absent when the sim predates the military build log. */
+  topMilitaryBuilder24h?: ActivityApiResponse["topMilitaryBuilder24h"];
+  /** The time "today" is measured back from, so a bond sworn last week isn't news. */
+  now: number;
+};
 
 // alliances/allianceBreaks carry raw player ids on the wire (see
 // social-activity-views.ts — that's a deliberate, separate decision from the
@@ -45,13 +53,15 @@ const buildBiggestDefeat = (
   swing: DailyStoryInput["biggestSwing24h"],
   territoryMomentum: DailyStoryInput["territoryMomentum"]
 ): DailyStoryEvent | undefined => {
-  if (!swing || swing.tilesLost <= 0) return undefined;
-  const share = lossShareClause(territoryShrinkShare(swing.playerId, territoryMomentum));
+  const net = netTilesLostOf(swing, territoryMomentum);
+  if (!swing || net === undefined) return undefined;
   return story({
     type: "BIGGEST_DEFEAT",
     headline: "Heaviest Defeat",
-    text: `${swing.playerName} lost ${pluralize(swing.tilesLost, "tile")} today — more than any other empire${share}.`,
-    significance: normalizeSignificance(swing.tilesLost, SIGNIFICANCE_SCALE.tileCount),
+    text:
+      `${swing.playerName} lost ${netLossPhrase(swing, net, territoryMomentum)} today — more than any other empire.` +
+      lossDetailSentence(swing, net),
+    significance: normalizeSignificance(net, SIGNIFICANCE_SCALE.tileCount),
     players: [swing.playerName]
   }, [swing.playerId]);
 };
@@ -77,7 +87,7 @@ const buildOpenWar = (wars: DailyStoryInput["wars"]): DailyStoryEvent | undefine
 // the loss into the war headline instead, so it reads as one escalating
 // story with a clear loser.
 //
-// tilesLost is the loser's total from every front, so the fold only happens
+// The net loss is the loser's total from every front, so the fold only happens
 // when this war is big enough to account for at least half of it --
 // otherwise a 3-tile skirmish with Freja would be blamed for 470 tiles lost
 // to Bjorn, and inherit the defeat's ranking.
@@ -90,21 +100,32 @@ const mergeDefeatIntoWar = (
   territoryMomentum: DailyStoryInput["territoryMomentum"]
 ): { events: DailyStoryEvent[]; folded: boolean } => {
   const topWarTiles = Math.max(0, ...wars.map((entry) => entry.tilesContested24h));
-  const warExplainsLoss = !!swing && topWarTiles >= swing.tilesLost * WAR_SHARE_OF_LOSS_TO_MERGE;
+  // Judged against the net loss the defeat story reports, not the gross.
+  const net = netTilesLostOf(swing, territoryMomentum) ?? 0;
+  const warExplainsLoss = !!swing && net > 0 && topWarTiles >= net * WAR_SHARE_OF_LOSS_TO_MERGE;
   if (!war || !defeat || !swing || !warExplainsLoss || !war.participantIds.includes(swing.playerId)) {
     return { events: [war, defeat].filter((event): event is DailyStoryEvent => event !== undefined), folded: false };
   }
-  const share = lossShareClause(territoryShrinkShare(swing.playerId, territoryMomentum));
-  const text = `${war.text} ${swing.playerName} is bleeding worst: ${pluralize(swing.tilesLost, "tile")} lost, more than any empire${share}.`;
+  const text =
+    `${war.text} ${swing.playerName} is bleeding worst, down ${netLossPhrase(swing, net, territoryMomentum)}, more than any empire.` +
+    lossDetailSentence(swing, net);
   return { events: [story({ ...war, text, significance: Math.max(war.significance, defeat.significance) }, war.participantIds)], folded: true };
 };
 
+// Only a bond sworn inside the last day is news. `alliances` is every bond
+// still standing, so picking its newest repeated the same oath in every
+// digest until someone else swore one (owner, 2026-12-10: "Fealty Sworn is
+// the same every day").
+const ALLIANCE_NEWS_WINDOW_MS = 24 * 60 * 60_000;
+
 const buildAllianceFormed = (
   alliances: DailyStoryInput["alliances"],
-  nameFor: PlayerNameResolver
+  nameFor: PlayerNameResolver,
+  now: number
 ): DailyStoryEvent | undefined => {
-  if (alliances.length === 0) return undefined;
-  const newest = [...alliances].sort((a, b) => b.since - a.since)[0];
+  const sworn = alliances.filter((alliance) => alliance.since > now - ALLIANCE_NEWS_WINDOW_MS);
+  if (sworn.length === 0) return undefined;
+  const newest = [...sworn].sort((a, b) => b.since - a.since)[0];
   if (!newest) return undefined;
   const playerA = nameFor(newest.playerA);
   const playerB = nameFor(newest.playerB);
@@ -173,25 +194,29 @@ const buildStrongestEmpire = (powerScore: DailyStoryInput["powerScore"]): DailyS
 
 // Collapses events that are really the same story told twice: once a player
 // pair has anchored a higher-ranked event (say, Open War between A and B),
-// a later, lower-ranked event about a subset of the same players and with no
-// place attached (Heaviest Defeat for A alone, Standing for A) adds nothing
+// a later, lower-ranked event about a subset of the same players that doesn't
+// name a place (Heaviest Defeat for A alone, Standing for A) adds nothing
 // a reader hasn't already been told, so it's dropped rather than padding the
 // digest with the same border conflict narrated four different ways.
 // Deliberately a SUBSET check, not an overlap check: an event introducing
 // even one new name (e.g. a three-way situation) still earns its place.
 //
-// A located event (x/y set -- Fiercest Fighting, Bloodiest Battle) is never
-// dropped by this even when its players are already fully covered: naming a
-// specific tile is itself new information about an already-known rivalry
-// (WHERE they're fighting, not just THAT they're fighting), not a repeat of
-// it. It still contributes its players to `covered` so a later, unlocated
-// event about the same pair is still correctly dropped.
+// An event whose TEXT names a tile (Fiercest Fighting) is never dropped by
+// this even when its players are already fully covered: naming a specific
+// tile is itself new information about an already-known rivalry (WHERE
+// they're fighting, not just THAT they're fighting), not a repeat of it. It
+// still contributes its players to `covered` so a later event about the same
+// pair is still correctly dropped. Keyed on type, not on x/y: other stories
+// now carry coordinates for the clip recorder (daily-story-location.ts)
+// without saying where, and that metadata must not change which are told.
+const PLACE_NAMED_TYPES: ReadonlySet<DailyStoryEventType> = new Set<DailyStoryEventType>(["FIERCEST_FIGHTING"]);
+
 const dedupeByPlayerSet = (events: readonly DailyStoryEvent[]): DailyStoryEvent[] => {
   const covered = new Set<string>();
   const kept: DailyStoryEvent[] = [];
   for (const event of events) {
-    const isLocated = typeof event.x === "number";
-    const alreadyTold = !isLocated && event.participantIds.length > 0 && event.participantIds.every((playerId) => covered.has(playerId));
+    const namesPlace = PLACE_NAMED_TYPES.has(event.type);
+    const alreadyTold = !namesPlace && event.participantIds.length > 0 && event.participantIds.every((playerId) => covered.has(playerId));
     if (!alreadyTold) kept.push(event);
     for (const player of event.participantIds) covered.add(player);
   }
@@ -200,11 +225,13 @@ const dedupeByPlayerSet = (events: readonly DailyStoryEvent[]): DailyStoryEvent[
 
 /** Builds the day's narrated highlights, ranked most-significant first. */
 export const buildDailyStory = (input: DailyStoryInput, nameFor: PlayerNameResolver): DailyStoryEvent[] => {
-  const heaviestLoserId = input.biggestSwing24h && input.biggestSwing24h.tilesLost > 0 ? input.biggestSwing24h.playerId : undefined;
-  const toughestTarget = buildToughestTarget(input.toughestTarget24h, input.territoryMomentum, heaviestLoserId);
+  const heaviestLoserId = netTilesLostOf(input.biggestSwing24h, input.territoryMomentum) === undefined ? undefined : input.biggestSwing24h?.playerId;
+  const hotspots = input.frontlineHotspots;
+  const toughestTarget = locateStory(buildToughestTarget(input.toughestTarget24h, input.territoryMomentum, heaviestLoserId), hotspots);
+  // Located before the fold, so a defeat folded into the war keeps the war's place.
   const warAndDefeat = mergeDefeatIntoWar(
-    buildOpenWar(input.wars),
-    buildBiggestDefeat(input.biggestSwing24h, input.territoryMomentum),
+    locateStory(buildOpenWar(input.wars), hotspots),
+    locateStory(buildBiggestDefeat(input.biggestSwing24h, input.territoryMomentum), hotspots),
     input.biggestSwing24h,
     input.wars,
     input.territoryMomentum
@@ -218,11 +245,11 @@ export const buildDailyStory = (input: DailyStoryInput, nameFor: PlayerNameResol
   const events = [
     ...warAndDefeat.events,
     buildFiercestFighting(input.frontlineHotspots),
-    buildBloodiestBattle(input.biggestBattle24h),
-    buildFiercestAttacker(input.fiercestAttacker24h, input.territoryMomentum),
+    locateStory(buildFiercestAttacker(input.fiercestAttacker24h, input.territoryMomentum), hotspots),
+    buildMilitaryBuildup(input.topMilitaryBuilder24h),
     siegeRepeatsDefeat ? undefined : toughestTarget,
-    buildAllianceFormed(input.alliances, nameFor),
-    buildAllianceBroken(input.allianceBreaks, nameFor),
+    buildAllianceFormed(input.alliances, nameFor, input.now),
+    locateStory(buildAllianceBroken(input.allianceBreaks, nameFor), hotspots),
     buildFastestExpansion(input.territoryMomentum),
     buildEconomyBoom(input.growth),
     buildManpowerSurge(input.growth),

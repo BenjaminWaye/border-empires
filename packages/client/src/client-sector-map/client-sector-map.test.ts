@@ -244,14 +244,16 @@ describe("Sectors in game", () => {
     expect(openHostedList).not.toHaveBeenCalled();
   });
 
-  it("opens the map with only this sector, Fund in view, so a Duke can fund a grey star", async () => {
-    // Regression (2026-12-07): with one sector the map never opened, and when it did the Fund marker was off screen.
+  it("opens the map with only this sector, offering the grey stars, with no Fund marker", async () => {
+    // Regression (2026-12-07): with one sector the map never opened. Since 2026-12-11 (owner) the in-game map
+    // draws no "Fund a new sector" marker: it read as a spot already picked. The key says a grey star funds.
     const openHostedList = vi.fn();
     const overlay = createSectorMapOverlay({ loadRows: async () => buildSectorListRows({ publicBoard: board() }), openHostedList, canFund: () => true, storage: window.sessionStorage });
     await overlay.open();
     expect(openHostedList).not.toHaveBeenCalled();
     expect(overlay.isOpen()).toBe(true);
-    expect(document.querySelector('#sector-map-overlay .sector-map-marker.is-fund[data-hosted-sectors-open="host"]')).not.toBeNull();
+    expect(document.querySelector("#sector-map-overlay .sector-map-marker.is-fund")).toBeNull();
+    expect(document.querySelector("#sector-map-overlay .sector-map-key")?.textContent).toContain("tap to fund");
     overlay.close();
   });
 

@@ -87,6 +87,8 @@ export type DecisionInputs = {
   pressureAttackScore: number;
   pressureThreatensCore: boolean;
   underThreat: boolean;
+  /** A stronger or attacking hostile borders this AI House (ai-defence-threat.ts). Optional: absent = not threatened. */
+  defenceThreatened?: boolean;
   // Economy heuristics
   needsEconomy: boolean;
   needsFood: boolean;
@@ -264,15 +266,21 @@ const scoreMuster = (inp: DecisionInputs): number => {
   return base === 0 ? 0 : Math.min(1, base + inp.victoryFocusWeight * VICTORY_FOCUS_COMBAT_BOOST);
 };
 
+// Pressure a defence threat stands in for when the frontier scan saw none:
+// logistic(240, 160, 0.018) ≈ 0.81, well into "worth a dev slot".
+const DEFENCE_THREAT_PRESSURE = 240;
+
 const scoreBuildDefense = (inp: DecisionInputs): number => {
+  const threatened = inp.defenceThreatened === true;
   const base = scoreConsiderations([
     boolVeto(inp.hasFortBuild || inp.hasSiegeBattery),
-    boolVeto(inp.frontierEnemyCount > 0),
+    boolVeto(inp.frontierEnemyCount > 0 || threatened),
     boolVeto(inp.devSlotAvailable),
     // Only worth spending a slot when there's meaningful attack pressure
-    logistic(inp.pressureAttackScore, 160, 0.018)
+    logistic(threatened ? Math.max(inp.pressureAttackScore, DEFENCE_THREAT_PRESSURE) : inp.pressureAttackScore, 160, 0.018)
   ]);
-  if (base === 0 || inp.frontPosture !== "WAR") return base;
+  // A threat fortifies like WAR posture does (owner decision 2026-12-14).
+  if (base === 0 || (inp.frontPosture !== "WAR" && !threatened)) return base;
   return Math.min(1, base + WAR_POSTURE_COMBAT_BOOST);
 };
 
@@ -312,7 +320,10 @@ const scoreBuildEconomy = (inp: DecisionInputs): number => {
   // economic emergency (needsEconomy/needsFood) bypasses this entirely,
   // matching the explicit "very close to a hard veto" design call rather
   // than letting an AI starve itself to death mid-war.
-  if (base === 0 || inp.frontPosture !== "WAR" || inp.needsEconomy || inp.needsFood) return base;
+  // A defence threat consolidates the same way: garrisons first, economy after,
+  // but only while there is a defence build to make (else the slot would idle).
+  const threatConsolidates = inp.defenceThreatened === true && inp.hasFortBuild;
+  if (base === 0 || (inp.frontPosture !== "WAR" && !threatConsolidates) || inp.needsEconomy || inp.needsFood) return base;
   return base * WAR_POSTURE_ECONOMY_SUPPRESSION;
 };
 

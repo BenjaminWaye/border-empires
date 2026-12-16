@@ -51,18 +51,21 @@ describe("hosting with subscriptions", () => {
     expect(h.service.openFundingBar(account("host"), STANDARD)).toMatchObject({ ok: false, code: "SALES_CLOSED" });
   });
 
-  it("never runs more live servers than active subscriptions", async () => {
+  it("runs one live server per two active subscriptions, rounded up (owner, 2026-12-11)", async () => {
     const { h, host } = await harness();
+    // A lone subscriber can open the first sector.
     h.subscribe("a");
-    h.subscribe("b");
     await host("a");
-    // b's subscription leaves a slot: two subscriptions, one live server.
-    expect((await h.service.createOrder(account("b"), STANDARD, undefined)).ok).toBe(true);
-    // c subscribes but a lapses: 2 active, 2 live.
+    // Two subscriptions pay for one server: b cannot open a second.
+    h.subscribe("b");
+    expect(await h.service.createOrder(account("b"), STANDARD, undefined)).toMatchObject({ ok: false, code: "HOSTING_FULL", message: "Every hosting slot is in use. Try again later." });
+    expect(h.subscriptions.view(account("b")).hostingFull).toBe(true);
+    // A third subscription opens a second slot.
     h.subscribe("c");
+    expect((await h.service.createOrder(account("b"), STANDARD, undefined)).ok).toBe(true);
+    // a lapses: 2 active, 1 slot, 2 live.
     h.subscriptionStore.applyChange({ accountUid: "a", customerId: "cus-a", subscriptionId: "sub-a", status: "canceled", cancelAtPeriodEnd: false, eventAt: h.clock.now + 1 }, h.clock.now);
-    expect(await h.service.createOrder(account("c"), STANDARD, undefined)).toMatchObject({ ok: false, code: "HOSTING_FULL", message: "Every hosting slot is in use. Try again later." });
-    expect(h.subscriptions.view(account("c")).hostingFull).toBe(true);
+    expect(await h.service.createOrder(account("c"), STANDARD, undefined)).toMatchObject({ ok: false, code: "HOSTING_FULL" });
     // Running sectors are not stopped when subscriptions fall below them.
     await h.reconciler.runOnce();
     expect(h.store.countSectorsByState().open).toBe(1);
@@ -215,8 +218,10 @@ describe("five players in three days", () => {
 
   it("does not close a sector whose contest has ended, but does close an unreachable one", async () => {
     const { h, host } = await harness();
+    // Three subscriptions: two hosting slots (one per two, rounded up).
     h.subscribe("a");
     h.subscribe("b");
+    h.subscribe("x");
     const ended = await host("a");
     const quiet = await host("b");
     h.clock.now += 3 * DAY;

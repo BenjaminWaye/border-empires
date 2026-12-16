@@ -64,6 +64,10 @@ export type MusterState = {
   // or mountains, or a route longer than the march cap): where it was marching and when it stopped. Cleared by the
   // next SET_MUSTER. The client explains the stop and won't offer the same march from this flag again.
   marchStopped?: { x: number; y: number; at: number } | undefined;
+  // HOLD, set when the flag finished its orders on its own: a MARCH that took its target (x, y), or an ADVANCE
+  // order that cleared its area (no x, y). The flag keeps staging manpower, so the client says it is awaiting
+  // orders until the player gives it new ones or clears it. Cleared by the next SET_MUSTER.
+  awaitingOrders?: { at: number; x?: number | undefined; y?: number | undefined } | undefined;
   // Manpower/min this flag is currently accruing at, computed by tickMuster
   // (MUSTER_BASE_RATE_PER_MIN / activeMusterCount * depotMult *
   // wonderMusterRateMult, quantized to ~3 decimals). Lets the client

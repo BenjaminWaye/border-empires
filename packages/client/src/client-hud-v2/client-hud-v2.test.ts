@@ -105,6 +105,33 @@ describe("tracker", () => {
     expect(needs).toEqual([{ kind: "flag", title: "Flag (407, 307) march stopped", sub: "No land route to (410, 300)", x: 407, y: 307 }]);
   });
 
+  // Owner 2026-12-09 (pt-predator, pt-warlord): a flag that took its target dropped back to Hold and kept drawing
+  // manpower with no word. It now waits for new orders or Clear, and the tracker says so.
+  it("lists a flag that finished its orders and awaits new ones", () => {
+    const needs = trackerNeeds({
+      ...base,
+      flags: [
+        { x: 5, y: 6, amount: 80, mode: "HOLD", awaitingOrders: { at: 0, x: 7, y: 6 } },
+        { x: 8, y: 9, amount: 40, mode: "HOLD", awaitingOrders: { at: 0 } }
+      ]
+    });
+    expect(needs).toEqual([
+      { kind: "flag", title: "Flag (5, 6) awaiting orders", sub: "Reached (7, 6) · New orders or Clear", x: 5, y: 6 },
+      { kind: "flag", title: "Flag (8, 9) awaiting orders", sub: "New orders or Clear", x: 8, y: 9 }
+    ]);
+  });
+
+  it("lists flags awaiting orders after a stalled flag, so the cap never hides the stall", () => {
+    const needs = trackerNeeds({
+      ...base,
+      flags: [
+        { x: 5, y: 6, amount: 80, mode: "HOLD", awaitingOrders: { at: 0 } },
+        { x: 1, y: 1, amount: 10, mode: "ADVANCE", noTargetInRange: true }
+      ]
+    });
+    expect(needs.map((need) => need.title)).toEqual(["Flag (1, 1) stalled", "Flag (5, 6) awaiting orders"]);
+  });
+
   it("lists idle flags with no target, or a target beyond what the flag can hold", () => {
     const needs = trackerNeeds({
       ...base,

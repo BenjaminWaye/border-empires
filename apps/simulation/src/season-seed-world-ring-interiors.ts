@@ -13,7 +13,7 @@
 // pass instead visits every ring directly and guarantees its interior gets a
 // town if it's land-accessible and still empty after every earlier pass.
 import type { TileKey, WorldStyle } from "@border-empires/shared";
-import { enumerateMountainRings, type MountainRingParams } from "@border-empires/shared";
+import { enumerateMountainRings, isPolarSnowfieldRow, type MountainRingParams } from "@border-empires/shared";
 import type { TownDefinition } from "@border-empires/game-domain";
 
 export type RingInteriorTownsRuntime = {
@@ -48,7 +48,8 @@ const interiorLandTilesByDistance = (
       if (d2 > radius * radius) continue;
       const x = ((ring.cx + dx) % WORLD_WIDTH + WORLD_WIDTH) % WORLD_WIDTH;
       const y = ((ring.cy + dy) % WORLD_HEIGHT + WORLD_HEIGHT) % WORLD_HEIGHT;
-      if (terrainAt(x, y) !== "LAND") continue;
+      // Polar snowfield (v14+) stays bare, as the mountain band it replaced was.
+      if (terrainAt(x, y) !== "LAND" || isPolarSnowfieldRow(y, WORLD_HEIGHT)) continue;
       tiles.push({ x, y, d2 });
     }
   }

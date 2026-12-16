@@ -18,7 +18,7 @@ only a leaderboard rank to show for it, and there are no hidden goals at all
 Relevant existing pieces:
 
 - **Longest Road** is already captured as a season record from the final map
-  (settled same-empire land between two towns of at least Town tier).
+  (garrisoned same-empire land between two towns of at least Town tier).
 - An **old mission system** survives only as types
   (`packages/shared/src/mission-types.ts`) and an empty `#panel-missions` in
   the client. The rewrite stack never populates it. Reuse the pattern, not
@@ -59,12 +59,12 @@ never decide who wins the season.
 
 | Charge | Objective (all held at game end) | Availability | Existing rule it reuses |
 |---|---|---|---|
-| **Charter of Passage** | Connect *{Town A}* and *{Town B}* with an unbroken road of your settled land | Common | Longest Road connectivity (endpoints at least Town tier) |
+| **Charter of Passage** | Connect *{Town A}* and *{Town B}* with an unbroken road of your garrisoned land | Common | Longest Road connectivity (endpoints at least Town tier) |
 | ~~Founding of a Seat~~ | Own *{Town}* and grow it to City. **Retired 2026-11-18** (owner: growing one town to City is not a real goal); no longer dealt | — | Town `populationTier` |
 | **Writ of Correction** | Capture any AFC founded by *{House}* and hold it | Rare | AFC capture, AFC founder (`afc.foundedBy`) |
 | **Founding of the Three Seats** | Hold three towns on *{Landmass}* and grow each to a Metropolis | Common (own landmass) / Rare | Town `populationTier`, island registry |
 | **Survey Claim** | Hold *{Landmass}* fully enough that your House's name stands in the charts | Common on island maps | Island naming, held/contested/revert rules |
-| **Garrison the {Desert}** | Garrison at least 75% (proposed) of a named desert region as settled land | Common | Tile `landBiome` (`SAND`, `COASTAL_SAND`) |
+| **Garrison the {Desert}** | Garrison at least 75% (proposed) of a named desert region as garrisoned land | Common | Tile `landBiome` (`SAND`, `COASTAL_SAND`) |
 | **Garrison the {Tundra}** | As above, for a named tundra region | Rare | Tile `landBiome` (`TUNDRA`) |
 | **Reawakening** | Garrison and operate *{relic installation}* | Rare | Relic garrison activation |
 
@@ -188,7 +188,10 @@ another, so that would score the same target differently by dealing order. The s
 the pips set rarity and the Domain score paid. Bands were set on the seeded
 100-empire continent and island worlds (2026-11-20) so that relics usually
 score 1-2 pips, Charters and Writs 2-3, Three Seats 3, and large Survey,
-Desert and Tundra targets up to 4. Numbers are in the
+Desert and Tundra targets up to 4. Since 2026-12-11 a Charter's road counts
+diagonal steps, and since 2026-12-12 it is priced on its straight-line road
+steps (Chebyshev; the pairing band stays Manhattan), so a close diagonal pair
+can score 1 pip. Numbers are in the
 [gameplay reference](game-mechanics.md#house-charges).
 
 ### Card design

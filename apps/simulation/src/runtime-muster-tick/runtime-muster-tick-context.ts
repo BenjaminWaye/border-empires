@@ -8,6 +8,7 @@ import type { MusterAdvanceCooldowns, MusterTickContext } from "./runtime-muster
 import type { RuntimeState } from "../runtime/runtime-state.js";
 import { isTileVisibleToPlayer } from "./muster-visibility.js";
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
+import type { RuntimeFogMemoryStores } from "../runtime/runtime-snapshot-sidecars.js";
 
 export type MusterTickContextDeps = {
   // Shared world state: players, tiles, combat locks, the dock network and
@@ -29,6 +30,8 @@ export type MusterTickContextDeps = {
   handleFrontierCommand: (command: CommandEnvelope, actionType: FrontierCommandType) => FrontierCommandResult;
   isStructureDormant: (playerId: string, tileKey: string, field: "siegeBattery" | "economicStructure") => boolean;
   isInReach: (playerId: string, x: number, y: number) => boolean;
+  /** The players' fog memory, for Take towns' towns remembered in the fog. */
+  fog: Pick<RuntimeFogMemoryStores, "exploredTiles" | "rememberedTiles">;
 };
 
 /**
@@ -67,5 +70,10 @@ export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickC
   isStructureDormant: (playerId: string, tileKey: string, field: "siegeBattery" | "economicStructure") =>
     deps.isStructureDormant(playerId, tileKey, field),
   isInReach: (playerId: string, x: number, y: number) => deps.isInReach(playerId, x, y),
-  isTileVisibleToPlayer: (playerId: string, x: number, y: number) => isTileVisibleToPlayer(deps.state, playerId, x, y)
+  isTileVisibleToPlayer: (playerId: string, x: number, y: number) => isTileVisibleToPlayer(deps.state, playerId, x, y),
+  isTileExploredByPlayer: (playerId: string, x: number, y: number) => deps.fog.exploredTiles.isExplored(playerId, x, y),
+  rememberedTownOwner: (playerId: string, x: number, y: number) => {
+    const record = deps.fog.rememberedTiles.recall(playerId, `${x},${y}`);
+    return record?.town ? record.ownerId : undefined;
+  }
 });

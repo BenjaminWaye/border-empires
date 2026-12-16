@@ -21,7 +21,7 @@ import { barButtonText, minorButtonLabel } from "./client-hud-v2-deep-attack.js"
 export type BarPanel = "aether" | "build" | "details" | "flag" | "progress" | "status" | TileViewPanel;
 
 export type BarButton =
-  | { kind: "action"; action: TileActionDef; primary: boolean }
+  | { kind: "action"; action: TileActionDef; primary: boolean; displaced?: true }
   | { kind: "afc"; primary: boolean }
   | { kind: "panel"; panel: BarPanel; label: string; primary?: boolean; note?: string | undefined };
 
@@ -126,6 +126,14 @@ const hasModuleToCallDown = (view: Pick<BarView, "modules">): boolean => view.mo
 /** The scout drone's AFC rows: the main action only when the AFC has nothing to upgrade or call down. */
 const SCOUT_AFC_IDS: ReadonlyArray<TileActionDef["id"]> = ["afc_scout_drone", "recall_scout"];
 
+/** Attacks keep gold even on your own flag's tile; every other main action steps aside for Flag. */
+const ATTACK_PRIMARY_IDS: ReadonlyArray<TileActionDef["id"]> = ["launch_attack", "march_attack_flag", "march_attack_flag_2", "march_attack_flag_3", "march_attack_new_flag"];
+const isUrgentPrimary = (a: TileActionDef): boolean => ATTACK_PRIMARY_IDS.includes(a.id) || isAttackEnRouteRow(a);
+
+/** The bar's main action: the gold one, or the suggestion Flag displaced (still the tile's main action for Build and Garrison). */
+export const mainBarAction = (buttons: readonly BarButton[]): TileActionDef | undefined =>
+  buttons.find((b): b is Extract<BarButton, { kind: "action" }> => b.kind === "action" && (b.primary || b.displaced === true))?.action;
+
 /** Your own flag's controls (flagMenu): one Flag button opens them, instead of a button each on the bar. */
 export const flagMenuActions = (view: Pick<BarView, "actions">): TileActionDef[] => view.actions.filter((a) => a.flagMenu);
 
@@ -137,7 +145,12 @@ export const selectBarButtons = (view: BarView): BarButton[] => {
   const candidate = afcReady ? undefined : primaryAction(view);
   // A module to call down outranks only the scout drone; an urgent action (e.g. Launch Attack) keeps gold.
   const modulesReady = !afcReady && isOwnAfc(view) && hasModuleToCallDown(view) && (!candidate || SCOUT_AFC_IDS.includes(candidate.id));
-  const primary = modulesReady ? undefined : candidate;
+  // On your own flag, the flag outranks every other main action (Relay Beacon, Garrison, Cross Sea, a
+  // waypoint's Cancel, …): only an attack keeps gold over it. The suggestion
+  // stays on the bar, plain (playtest 2026-12-09: a gold Build Relay Beacon hid how to disband the flag).
+  const flagLeads = flagActions.length > 0 && !afcReady && !modulesReady && (!candidate || !isUrgentPrimary(candidate));
+  const displaced = flagLeads ? candidate : undefined;
+  const primary = modulesReady || flagLeads ? undefined : candidate;
   // On your own AFC, a ready AFC upgrade leads in gold, then a module to call down; with neither,
   // Send scout drone does (PRIMARY_ORDER), unless an urgent action (e.g. Launch Attack) applies.
   // AFC upgrades and Modules always stay on the bar instead of hiding in the minor row under Build ▸.
@@ -150,10 +163,12 @@ export const selectBarButtons = (view: BarView): BarButton[] => {
   if (restingScout) buttons.push({ kind: "action", action: restingScout, primary: false });
   if (primary) buttons.push({ kind: "action", action: primary, primary: true });
   // The flag is usually why the tile was tapped: its button leads in gold unless something more urgent does.
-  if (flagActions.length > 0) buttons.push({ kind: "panel", panel: "flag", label: "Flag", primary: !primary && !afcReady && !modulesReady, note: flagOrder });
+  if (flagActions.length > 0) buttons.push({ kind: "panel", panel: "flag", label: "Flag", primary: flagLeads, note: flagOrder });
+  if (displaced) buttons.push({ kind: "action", action: displaced, primary: false, displaced: true });
   if (isOwnAfc(view) && (primary || modulesReady)) buttons.push({ kind: "afc", primary: false });
   if (!modulesReady && modules) buttons.push(modules);
-  let secondary = 0;
+  // The displaced suggestion takes one of the two other slots, so the bar doesn't grow.
+  let secondary = displaced ? 1 : 0;
   // Launch Attack on a truced House stays on the bar, not gold, with "Breaks truce" on it; pressing it asks first.
   const truceAttack = view.actions.find((a) => a.breaksTruce && !a.disabled && a !== primary);
   if (truceAttack) {
@@ -167,7 +182,7 @@ export const selectBarButtons = (view: BarView): BarButton[] => {
     buttons.push({ kind: "action", action: hit, primary: false });
     secondary += 1;
   }
-  if (barBuildings(view, primary).length > 0) buttons.push({ kind: "panel", panel: "build", label: "Build ▸" });
+  if (barBuildings(view, primary ?? displaced).length > 0) buttons.push({ kind: "panel", panel: "build", label: "Build ▸" });
   if (view.crystal.length > 0) buttons.push({ kind: "panel", panel: "aether", label: "Aether ▸" });
   if (hasDetails(view)) buttons.push({ kind: "panel", panel: "details", label: "Details ▾" });
   return buttons;
@@ -272,15 +287,14 @@ export const actionBarHtml = (fullView: TileMenuView, panel?: BarPanel, facts: r
   const head = `<div class="hud-v2-tile-head"><span class="hud-v2-tile-text"><span class="hud-v2-tile-title">${esc(view.title)}</span><span class="hud-v2-tile-sub">${ownerTagHtml}${view.subtitleHtml ?? esc(view.subtitle)}</span></span>${status}<button type="button" class="hud-v2-tile-close" data-hud-v2-close aria-label="Close">✕</button></div>`;
   // A recommended building (the guide's Manufactory) marks Build ▸ with ★ and its id, so the guide's
   // outline points the player into the Build list instead of a duplicate button on the bar.
-  const recommendedBuild = barBuildings(view, buttons.find((b): b is Extract<BarButton, { kind: "action" }> => b.kind === "action" && b.primary)?.action).find((b) => b.recommended);
+  const recommendedBuild = barBuildings(view, mainBarAction(buttons)).find((b) => b.recommended);
   const panelExtra = (b: Extract<BarButton, { kind: "panel" }>): { attr: string; star: string } =>
     b.panel === "build" && recommendedBuild ? { attr: ` data-v2-build-recommended="${esc(recommendedBuild.id)}"`, star: "★ " } : { attr: "", star: "" };
   const row = buttons.map((b) => (b.kind === "action"
     ? actionButtonHtml(b)
     : b.kind === "afc" ? `<button type="button" class="hud-v2-act${b.primary ? " hud-v2-act-primary" : ""}" data-hud-v2-open="afc">${(view.afcUpgradesReady ?? 0) > 0 ? `AFC upgrades · ${view.afcUpgradesReady} ready` : "AFC upgrades"}</button>`
     : `<button type="button" class="hud-v2-act${b.primary ? " hud-v2-act-primary" : ""} hud-v2-act-${b.panel}${b.panel === panel ? " hud-v2-act-open" : ""}" data-hud-v2-panel="${b.panel}"${panelExtra(b).attr} aria-expanded="${b.panel === panel}">${b.note === undefined ? `${panelExtra(b).star}${esc(b.label)}` : `<span class="hud-v2-act-label">${esc(b.label)} ${b.panel === panel ? "▾" : "▸"}</span><span class="hud-v2-act-cost">${esc(b.note)}</span>`}</button>`)).join("");
-  const primary = buttons.find((b): b is Extract<BarButton, { kind: "action" }> => b.kind === "action" && b.primary);
-  const autoSettle = primary?.action.autoSettleOption;
+  const autoSettle = mainBarAction(buttons)?.autoSettleOption;
   // A Garrison checkbox belongs with whichever Garrison button is showing (main or minor row).
   const garrisonOption = autoSettle ?? moreActions(view, buttons).find((a) => a.autoSettleOption)?.autoSettleOption;
   return `${head}${factsHtml(facts)}${panel === "details" ? detailsHtml(view) : panel === "status" && hasHelp ? statusHelpHtml(view) : panel === "progress" ? tileProgressHtml(view.progress) : panel === "flag" ? flagMenuHtml(view) : ""}${row ? `<div class="hud-v2-act-row">${row}</div>` : ""}${minorRowHtml(view, buttons, panel)}${garrisonOption ? autoSettleOptionHtml(garrisonOption) : ""}`;

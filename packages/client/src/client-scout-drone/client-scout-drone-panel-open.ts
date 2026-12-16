@@ -5,6 +5,11 @@ import type { ClientState } from "../client-state/client-state.js";
 import { screen as hudV2Screen } from "../client-hud-v2/client-hud-v2-context.js";
 import { openSheetCount } from "../client-hud-v2/client-hud-v2-sheet.js";
 
-/** A HUD screen, side panel or sheet is open: the drone's dock, pill and report card stay off it. */
-export const hudPanelOpen = (state: Pick<ClientState, "activePanel">): boolean =>
+/**
+ * A HUD screen, side panel or sheet is open, or Space View has replaced the season map: the drone's dock,
+ * pill and report card stay off it. The Explore pill sat over Space View's welcome letter and decree cards
+ * (player report 2026-12-11).
+ */
+export const hudPanelOpen = (state: Pick<ClientState, "activePanel" | "activeScreen">): boolean =>
+  state.activeScreen === "space" ||
   hudV2Screen.id !== null || state.activePanel !== null || openSheetCount() > 0;

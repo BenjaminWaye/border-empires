@@ -1,4 +1,4 @@
-import { isAlliedFlagLaunchOrigin } from "./allied-flag-supply/allied-flag-supply.js";
+import { isAlliedFlagLaunchOrigin, isBlockedByHostTreaty } from "./allied-flag-supply/allied-flag-supply.js";
 import { activeRelicTiles, consumeBattleRelics, type RelicMutationContext } from "./runtime-relics.js";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import { aiNameFromStored, PLANETARY_DEFENSE_DISPLAY_NAME, type DockLandingIndex } from "@border-empires/shared";
@@ -130,11 +130,12 @@ export const handleFrontierCommandImpl = (
   // The actor's own flag on an ally's land launches too: when submitted and
   // touching the target it is used as sent, otherwise after their own land.
   // Only by plain adjacency, never across a sea lane or bridge from it.
-  const submittedAlliedFlag = isAlliedFlagLaunchOrigin(submittedFrom, actor) && isFrontierAdjacent(submittedFrom.x, submittedFrom.y, clickedTo.x, clickedTo.y);
+  const hostForbids = (tile: DomainTileState): boolean => actionType === "ATTACK" && isBlockedByHostTreaty(tile.ownerId ?? "", to.ownerId, ctx.players);
+  const submittedAlliedFlag = isAlliedFlagLaunchOrigin(submittedFrom, actor) && isFrontierAdjacent(submittedFrom.x, submittedFrom.y, clickedTo.x, clickedTo.y) && !hostForbids(submittedFrom);
   const keepSubmitted = submittedFrom.ownerId === actor.id || submittedAlliedFlag;
   const adjacentToTarget = keepSubmitted ? [] : ctx.adjacentTileStates(clickedTo.x, clickedTo.y);
   const adjacentOwnedOrigin = adjacentToTarget.find((candidate) => candidate.ownerId === actor.id && candidate.terrain === "LAND") ??
-    adjacentToTarget.find((candidate) => isAlliedFlagLaunchOrigin(candidate, actor));
+    adjacentToTarget.find((candidate) => isAlliedFlagLaunchOrigin(candidate, actor) && !hostForbids(candidate));
   const dockOrigin = keepSubmitted || adjacentOwnedOrigin
     ? undefined
     : ctx.findOwnedDockOriginForCrossing(actor.id, clickedTo.x, clickedTo.y);
@@ -147,6 +148,10 @@ export const handleFrontierCommandImpl = (
         submittedFrom;
   const originIsAlliedDockCrossing = dockOrigin?.isAlliedDockCrossing === true && from === dockOrigin.tile;
   const originIsAlliedMusterFlag = from.ownerId !== actor.id && isAlliedFlagLaunchOrigin(from, actor) && isFrontierAdjacent(from.x, from.y, clickedTo.x, clickedTo.y);
+  if (originIsAlliedMusterFlag && hostForbids(from)) {
+    ctx.rejectCommand(command, "HOST_TREATY", "can't attack your host's allies or truce partners from their land");
+    return { accepted: false, code: "HOST_TREATY" };
+  }
 
   // Only a tile that is the TARGET of a fight is locked against new attacks
   // (and can't launch any). Being the origin of someone else's fight -- the

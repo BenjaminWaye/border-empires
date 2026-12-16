@@ -194,7 +194,7 @@ const fightFacts = (view: Pick<TileMenuView, "combatBreakdown" | "overviewLines"
     facts.push({ label: "Odds", value: `${pct}%${besiegedOddsSuffix(combatSideIsBesieged(view.combatBreakdown.defender))}`, ...(pct >= 50 ? { tone: "good" as const } : { tone: "warn" as const }) });
     // Said before the attack, not only in its result (2026-11-28 playtest): a failed attack costs its launch tile.
     const risk = view.combatBreakdown.launchTileAtRisk;
-    if (risk) facts.push({ label: "Risk", value: `Lose (${risk.x}, ${risk.y}) if beaten back`, tone: "warn" });
+    if (risk) facts.push({ label: "Risk", value: `${risk.allied ? "Ally loses" : "Lose"} (${risk.x}, ${risk.y}) if beaten back`, tone: "warn" });
   }
   for (const line of view.overviewLines) {
     const hit = CAPTURE_LINE.exec(plainText(line.html));

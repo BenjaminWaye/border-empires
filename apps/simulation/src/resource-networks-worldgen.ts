@@ -1,7 +1,7 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import {
   NETWORK_RESOURCES, RESOURCE_NETWORKS, emptyNetworkSiteCounts, isForestTileAt, isHillsTileAt,
-  isTropicalForestLatitudeAt, landBiomeAt, isNetworkResource, networkBiomePriority, type NetworkBiomeContext,
+  isTropicalForestLatitudeAt, isPolarSnowfieldRow, landBiomeAt, isNetworkResource, networkBiomePriority, type NetworkBiomeContext,
   type NetworkResource, type NetworkSiteCounts
 } from "@border-empires/shared";
 import {
@@ -11,7 +11,7 @@ import {
 const STANDARD_MAP_AREA = 640 * 320;
 
 /**
- * Tile budget for one resource. A resource with `sitesPerTown` (luxury biota,
+ * Tile budget for one resource. A resource with `sitesPerTown` (sedative biota,
  * whose demand comes from towns) scales with the map's town count; the others,
  * and any map with no towns yet, scale with area.
  */
@@ -42,7 +42,8 @@ export function seedResourceNetworks(tiles: Map<string, DomainTileState>, seed: 
   const sectors = new Map<string, DomainTileState[]>();
   for (const tile of candidates) {
     const key = keyFor(tile.x, tile.y, width, height);
-    if (protectedKeys.has(key)) continue;
+    // None on the polar snowfield (v14+), as on the mountain band it replaced.
+    if (protectedKeys.has(key) || isPolarSnowfieldRow(tile.y, height)) continue;
     const context = readBiome?.(tile) ?? {
       biome: tile.landBiome ?? landBiomeAt(tile.x, tile.y), forest: isForestTileAt(tile.x, tile.y),
       hills: isHillsTileAt(tile.x, tile.y), tropical: isTropicalForestLatitudeAt(tile.y),

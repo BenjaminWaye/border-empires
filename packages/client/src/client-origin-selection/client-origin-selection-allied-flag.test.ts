@@ -37,10 +37,10 @@ describe("origin selection from a flag on allied ground", () => {
 });
 
 describe("launch tile warning from a flag on allied ground", () => {
-  it("does not warn that the ally's tile is lost when the attack is beaten back", async () => {
+  it("warns that the ally's tile and the flag are lost when the attack is beaten back", async () => {
     const { launchTileRiskNote } = await import("../client-launch-tile-risk/client-launch-tile-risk.js");
     const target = { ownerId: "enemy", ownershipState: "SETTLED" as const };
-    expect(launchTileRiskNote("me", { x: 9, y: 10, ownerId: "ally" }, target, 0.5)).toBe("");
+    expect(launchTileRiskNote("me", { x: 9, y: 10, ownerId: "ally" }, target, 0.5)).toContain("your ally loses (9, 10) and your flag there");
     expect(launchTileRiskNote("me", { x: 9, y: 10, ownerId: "me" }, target, 0.5)).toContain("you lose (9, 10)");
   });
 });

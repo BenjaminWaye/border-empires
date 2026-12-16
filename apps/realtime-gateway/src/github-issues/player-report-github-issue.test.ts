@@ -16,7 +16,13 @@ const report = (description = "Map stuck loading after login.\nSecond line @some
     { at: 1_000, level: "info", scope: "map", event: "chunk_received", payload: {} },
     { at: 2_000, level: "error", scope: "map", event: "chunk_timeout", payload: { cx: 1 } }
   ],
-  serverEvents: [{ at: 1_500, level: "warn", event: "command_rejected", payload: { playerId: "player-42" } }],
+  serverEvents: [
+    { at: 1_500, level: "warn", event: "simulation_submit_failed", payload: { playerId: "player-42" } },
+    { at: 1_600, level: "warn", event: "command_rejected", payload: { playerId: "someone-else" } }
+  ],
+  simDiagnostics: [
+    { at: 1_700, level: "warn", event: "event_loop_blocked", phase: "event_loop_blocked", durationMs: 4318, mainThreadTasks: [{ details: { playerId: "player-42" } }] }
+  ],
   clientContext: { bridgeDebugServerBuildSha: "deadbeef", bridgeDebugSeasonId: "season-7", connection: "connected", meName: "Waypoint" },
   metadata: { renderer: "true-3d", pageUrl: "https://borderempires.com/?token=secret", userAgent: "TestAgent/1" }
 });
@@ -54,11 +60,19 @@ describe("buildPlayerReportIssue", () => {
     expect(title).toBe("[Bug] ok gnp.exe end");
   });
 
-  it("lists only the reporter's own client event names; server events (which can be other players') as counts only", () => {
+  it("names only the reporter's own client events; server events (the player id is unverified) are counts only", () => {
     const { body } = buildPlayerReportIssue("bug", report(), "production");
     expect(body).toContain("[error] map/chunk_timeout");
-    expect(body).toContain("Server events: 1 total (0 errors, 1 warnings)");
+    expect(body).toContain("Server events: 2 total (0 errors, 2 warnings)");
+    expect(body).not.toContain("simulation_submit_failed");
     expect(body).not.toContain("command_rejected");
+  });
+
+  it("gives the slowest sim stalls for a bug, so whoever picks up the issue can see what blocked the sim", () => {
+    const { body } = buildPlayerReportIssue("bug", report(), "production");
+    expect(body).toContain("Sim diagnostics: 1 in the last 10 min; slowest 1:");
+    expect(body).toContain("event_loop_blocked event_loop_blocked 4318ms");
+    expect(buildPlayerReportIssue("suggestion", report(), "production").body).not.toContain("Sim diagnostics");
   });
 
   it("does not claim an email copy exists unconditionally", () => {

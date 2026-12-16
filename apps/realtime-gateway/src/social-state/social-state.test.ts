@@ -55,12 +55,16 @@ describe("social state", () => {
     expect(social.snapshotForPlayer("player-1").allies).toEqual(["player-2"]);
     expect(social.snapshotForPlayer("player-2").allies).toEqual(["player-1"]);
 
-    const truceRequest = social.requestTruce("player-1", "Valka", 12);
-    expect(truceRequest.ok).toBe(true);
+    // Fealty keeps the peace: no truce between bonded Houses (social-bonded-truce.test.ts).
+    expect(social.requestTruce("player-1", "Valka", 12)).toEqual(expect.objectContaining({ ok: false, code: "TRUCE_BONDED" }));
+  });
+
+  it("tracks a truce lifecycle for both players", () => {
+    const social = createSocialState({ now: () => 1_000, players: [{ id: "player-1", name: "Nauticus" }, { id: "player-2", name: "Valka" }] });
+    expect(social.requestTruce("player-1", "Valka", 12).ok).toBe(true);
     const truceRequestId = social.snapshotForPlayer("player-2").incomingTruceRequests[0]?.id;
     expect(truceRequestId).toBeTruthy();
-    const truceAccepted = social.acceptTruce("player-2", truceRequestId!);
-    expect(truceAccepted.ok).toBe(true);
+    expect(social.acceptTruce("player-2", truceRequestId!).ok).toBe(true);
     expect(social.snapshotForPlayer("player-1").activeTruces).toEqual([
       expect.objectContaining({ otherPlayerId: "player-2", otherPlayerName: "Valka" })
     ]);

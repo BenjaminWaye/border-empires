@@ -16,6 +16,17 @@ const agreements = (count: number, expiresAt?: number): ResourceSupplyAgreementS
 }));
 const supplyTerms = { give: { gold: 0 }, ask: { gold: 0, resources: { FOOD: 1 } } };
 
+describe("the other House's full supply agreements", () => {
+  // Playtest day 6: "refused for 16/16 supply deals with no list of their deals or when one frees up".
+  it("says when their next agreement ends, when known", () => {
+    const selection: TradeSelection = { kind: "trade", durationHours: 12, terms: { give: { gold: 0, resources: { FOOD: 1 } }, ask: { gold: 5 } } };
+    const reply = { found: true as const, targetPlayerName: "Lanternholt", targetPlayerId: "ai-1", ai: true as const, supplyAgreementsFull: true as const };
+    const verdict = (extra: object) => tradeVerdict({ targetName: "Lanternholt", reply: { ...reply, ...extra }, selection, own: { gold: 0, resources: { FOOD: 5 } }, cooldownRemainingMs: 0, ownSupplyAgreements: 0 });
+    expect(verdict({ supplyAgreementFreesAt: Date.now() + 26 * 3_600_000 + 60_000 }).text).toBe("Lanternholt already has 16/16 active supply agreements and can't take on another. Their next one ends in 26h 1m.");
+    expect(verdict({}).text).toContain("The offer will be refused unless one of theirs ends first.");
+  });
+});
+
 describe("supply agreement limit in the client", () => {
   it("counts only your agreements that have not run out", () => {
     expect(ownSupplyAgreementCount([...agreements(3), ...agreements(2, 50)], "me", 100)).toBe(3);

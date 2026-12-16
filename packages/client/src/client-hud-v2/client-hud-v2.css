@@ -144,6 +144,8 @@ body.hud-v2.hud-v2-waiting #tile-action-menu { display: none !important; }
 .hud-v2-season:hover { border-color: var(--v2-edge-strong); background: #1b170f; }
 .hud-v2-season-title { font-family: var(--v2-display); font-size: 15px; font-weight: 700; letter-spacing: 0.08em; color: var(--v2-gold); }
 .hud-v2-season-line { font-size: 13px; color: var(--v2-muted); }
+/* Which sector this is, above the race: small, so the race stays the headline. */
+.hud-v2-season-sector { font-size: 11px; letter-spacing: 0.06em; color: var(--v2-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-v2-season-holding { color: var(--v2-text); }
 .hud-v2-season-holding b { color: var(--v2-red-hi); font-weight: 600; }
 .hud-v2-season-won { color: var(--v2-text); }

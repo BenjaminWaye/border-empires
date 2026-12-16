@@ -19,13 +19,14 @@ const tileAt = (x: number, y: number, ownerId?: string, ownershipState: "FRONTIE
 });
 const flag = { ownerId: "player-1", amount: 500, mode: "HOLD", updatedAt: 1_000, setAt: 1_000 };
 
-const buildRuntime = (tiles: TileInit[]) =>
+// `hostTruce`: the host (player-2) is at truce with the enemy (player-3).
+const buildRuntime = (tiles: TileInit[], hostTruce = false) =>
   new SimulationRuntime({
     now: () => 1_000,
     initialPlayers: new Map([
       ["player-1", { ...makePlayer("player-1"), manpower: 1_000, allies: new Set(["player-2"]) }],
-      ["player-2", { ...makePlayer("player-2"), manpower: 1_000, allies: new Set(["player-1"]) }],
-      ["player-3", makePlayer("player-3")]
+      ["player-2", { ...makePlayer("player-2"), manpower: 1_000, allies: new Set(["player-1"]), truces: new Set(hostTruce ? ["player-3"] : []) }],
+      ["player-3", { ...makePlayer("player-3"), truces: new Set(hostTruce ? ["player-2"] : []) }]
     ]),
     initialState: { tiles, activeLocks: [] }
   });
@@ -60,19 +61,52 @@ describe("muster flags on allied ground launch and supply", () => {
     expect(accepted(events)).toMatchObject({ actionType: "ATTACK", originX: at(1, 0).x, targetX: at(2, 0).x });
   });
 
-  it("a lost attack from the ally's tile hands the defender neither that land nor the flag", async () => {
+  it("a lost attack from the ally's tile hands the defender that tile and the flag on it", async () => {
     vi.useFakeTimers();
     vi.spyOn(Math, "random").mockReturnValue(0.999999); // the roll is made at launch
-    const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(2, 0, "player-3"), tileAt(3, 0, "player-3")]);
+    const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(2, 0, "player-3"), tileAt(3, 0, "player-3"), tileAt(9, 9, "player-2")]);
     const seen: SimulationEvent[] = [];
     runtime.onEvent((event) => seen.push(event));
     expect(rejection(await submit(runtime, "player-1", "ATTACK", { fromX: at(1, 0).x, fromY: at(1, 0).y, toX: at(2, 0).x, toY: at(2, 0).y }))).toBeUndefined();
     vi.advanceTimersByTime(COMBAT_LOCK_MS * 2 + 100);
     const resolved = seen.find((event): event is Extract<SimulationEvent, { eventType: "COMBAT_RESOLVED" }> => event.eventType === "COMBAT_RESOLVED");
     expect(resolved?.attackerWon).toBe(false);
-    expect(resolved?.combatResult?.changes).toEqual([]);
-    expect(tileOf(runtime, 1, 0)?.ownerId).toBe("player-2");
-    expect(JSON.parse(tileOf(runtime, 1, 0)?.musterJson ?? "{}")).toMatchObject({ ownerId: "player-1" });
+    expect(resolved?.combatResult?.changes).toEqual([expect.objectContaining({ x: at(1, 0).x, y: at(1, 0).y, ownerId: "player-3" })]);
+    expect(tileOf(runtime, 1, 0)?.ownerId).toBe("player-3");
+    expect(tileOf(runtime, 1, 0)?.musterJson).toBeFalsy();
+  });
+
+  it("refuses an attack from the ally's tile on a House the ally is at truce with", async () => {
+    const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(2, 0, "player-3")], true);
+    const events = await submit(runtime, "player-1", "ATTACK", { fromX: at(1, 0).x, fromY: at(1, 0).y, toX: at(2, 0).x, toY: at(2, 0).y });
+    expect(rejection(events)).toMatchObject({ code: "HOST_TREATY" });
+  });
+
+  it("ADVANCE does not fire from the ally's tile at a House the ally is at truce with", () => {
+    const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", { ...flag, mode: "ADVANCE" }), tileAt(2, 0, "player-3")], true);
+    const seen: SimulationEvent[] = [];
+    runtime.onEvent((event) => seen.push(event));
+    runtime.tickMuster(1_000);
+    expect(accepted(seen)).toBeUndefined();
+    expect(seen.some((event) => event.eventType === "COMMAND_REJECTED")).toBe(false);
+  });
+
+  it("can't be sent home by either side while an attack launched from it is in flight", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0.999999);
+    const runtime = buildRuntime([tileAt(0, 0, "player-1"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(2, 0, "player-3"), tileAt(3, 0, "player-3"), tileAt(9, 9, "player-2")]);
+    expect(rejection(await submit(runtime, "player-1", "ATTACK", { fromX: at(1, 0).x, fromY: at(1, 0).y, toX: at(2, 0).x, toY: at(2, 0).y }))).toBeUndefined();
+    expect(rejection(await submit(runtime, "player-1", "CLEAR_MUSTER", at(1, 0)))).toMatchObject({ code: "MUSTER_IN_FIGHT" });
+    expect(rejection(await submit(runtime, "player-2", "CLEAR_MUSTER", at(1, 0)))).toMatchObject({ code: "MUSTER_IN_FIGHT" });
+    vi.advanceTimersByTime(COMBAT_LOCK_MS * 2 + 100);
+    expect(tileOf(runtime, 1, 0)?.ownerId).toBe("player-3");
+  });
+
+  it("falls back to the player's own land when the submitted flag tile may not attack the host's truce partner", async () => {
+    const runtime = buildRuntime([tileAt(0, 0, "player-2"), tileAt(1, 0, "player-2", "SETTLED", flag), tileAt(2, 0, "player-3"), tileAt(2, 1, "player-1"), tileAt(3, 1, "player-1")], true);
+    const events = await submit(runtime, "player-1", "ATTACK", { fromX: at(1, 0).x, fromY: at(1, 0).y, toX: at(2, 0).x, toY: at(2, 0).y });
+    expect(rejection(events)).toBeUndefined();
+    expect(accepted(events)).toMatchObject({ originX: at(2, 1).x, originY: at(2, 1).y });
   });
 
   it("uses a submitted flag origin as sent even when the player's own land also touches the target", async () => {

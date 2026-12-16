@@ -88,7 +88,11 @@ export const treatyButtonsHtml = (input: { allied: boolean; inTruce: boolean; fi
     input.inTruce
       ? `<button type="button" data-trade-kind="truce:${hours}"${input.fits(hours) ? "" : ` disabled title="${input.capTitle}"`}>Extend ${hours}h</button>`
       : `<button type="button" data-trade-kind="truce:${hours}">Truce ${hours}h</button>`;
+  // The greyed button said why only in a hover title, which a phone never shows (playtest day 6: "greyed, no reason").
+  const capNote = !input.inTruce || input.fits(24)
+    ? ""
+    : `<p class="diplomacy-trade-allied-note" data-trade-cap-note>${input.fits(12) ? "Only 12h fits." : "Can't extend."} ${input.capTitle}</p>`;
   return `${truceButton(12)}${truceButton(24)}
           <button type="button" data-trade-kind="alliance:SWEAR" title="You become their sworn House">Swear fealty</button>
-          <button type="button" data-trade-kind="alliance:DEMAND" title="You become their liege">Demand fealty</button>`;
+          <button type="button" data-trade-kind="alliance:DEMAND" title="You become their liege">Demand fealty</button>${capNote}`;
 };

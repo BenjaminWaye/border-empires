@@ -1,44 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { HostedSectorSummary, HostedSectorTicket, HostedWithdrawalQuote, HostingApiResult, HostingSubscriptionStatus } from "./client-hosted-sectors-api.js";
 import { setActiveHostedSectorSession } from "./client-hosted-sector-session.js";
-import { checkoutReturnNotice, createHostedSectorsPanel, hostedSectorRowHtml, mountHostedSectorsPanel, type HostedSectorsPanelDeps } from "./client-hosted-sectors-panel.js";
+import { createHostedSectorsPanel, hostedSectorRowHtml } from "./client-hosted-sectors-panel.js";
+import { checkoutReturnNotice, mountHostedSectorsPanel } from "./client-hosted-sectors-mount.js";
 import { CHECKOUT_CONSENT } from "./client-hosted-sector-order.js";
 
 vi.mock("./client-hosted-sectors.css", () => ({}));
 
-const sector = (overrides: Partial<HostedSectorSummary> = {}): HostedSectorSummary => ({
-  sectorId: "s-abc", state: "open", role: "member", options: { mapStyle: "continents", mapSize: "standard" }, members: 3, humanPlaces: 40, delayed: false, visibility: "private", ...overrides
-});
-
-const memoryStorage = () => {
-  const values = new Map<string, string>();
-  return { values, getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); }, removeItem: (key: string) => { values.delete(key); } };
-};
-
-const makeDeps = (overrides: Partial<HostedSectorsPanelDeps> = {}) => {
-  const storage = memoryStorage();
-  const api = {
-    listSectors: vi.fn(async (): Promise<HostingApiResult<{ sectors: HostedSectorSummary[] }>> => ({ ok: true, sectors: [sector()] })),
-    issueTicket: vi.fn(async (_sectorId: string): Promise<HostingApiResult<HostedSectorTicket>> => ({ ok: true, ticket: "t-1", expiresAt: 99, wsUrl: "wss://s-abc.borderempires-sectors.com/ws" })),
-    acceptInvite: vi.fn(async (_code: string): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> => ({ ok: true, sector: sector() })),
-    createOrder: vi.fn(async (_options: HostedSectorSummary["options"], _consent: unknown, _visibility: string): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> => ({ ok: true, sector: sector({ state: "awaiting_payment", role: "host", checkoutUrl: "https://checkout.stripe.com/c/pay/abc" }) })),
-    createInvite: vi.fn(async (_sectorId: string): Promise<HostingApiResult<{ code: string }>> => ({ ok: true, code: "invite1" })),
-    openFundingBar: vi.fn(async (_options: HostedSectorSummary["options"], _visibility: string): Promise<HostingApiResult<{ sector: HostedSectorSummary }>> => ({ ok: true, sector: sector({ state: "funding", role: "host" }) })),
-    contribute: vi.fn(async (_sectorId: string, _amountCents: number, _consent: unknown): Promise<HostingApiResult<{ checkoutUrl: string }>> => ({ ok: true, checkoutUrl: "https://checkout.stripe.com/c/pay/share1" })),
-    quoteWithdrawal: vi.fn(async (_sectorId: string): Promise<HostingApiResult<{ quote: HostedWithdrawalQuote }>> => ({ ok: true, quote: { purchaseKey: "s-abc", paidCents: 2000, daysOpen: 3, deductionCents: 200, refundCents: 1800, deadline: 0 } })),
-    withdraw: vi.fn(async (_sectorId: string, _purchaseKey: string): Promise<HostingApiResult<{ refundCents: number; requestedAt: number; refundPending: boolean }>> => ({ ok: true, refundCents: 1800, requestedAt: Date.UTC(2026, 10, 26, 12), refundPending: false })),
-    getSubscription: vi.fn(async (): Promise<HostingApiResult<{ status: HostingSubscriptionStatus }>> => ({ ok: true, status: { enabled: false, active: false, hostingFull: false } })),
-    startSubscription: vi.fn(async (_consent: unknown): Promise<HostingApiResult<{ checkoutUrl: string }>> => ({ ok: true, checkoutUrl: "https://checkout.stripe.com/c/pay/sub1" })),
-    openSubscriptionPortal: vi.fn(async (): Promise<HostingApiResult<{ portalUrl: string }>> => ({ ok: true, portalUrl: "https://billing.stripe.com/p/session/abc" }))
-  };
-  const navigate = vi.fn();
-  const deps: HostedSectorsPanelDeps = { api, isSignedIn: () => true, navigate, storage, pageIsLocal: false, shareOrigin: "https://play.borderempires.com", refreshMs: 0, ...overrides };
-  return { deps, api, navigate, storage };
-};
-
-const flush = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 0)); };
+import { flush, makeDeps, sector } from "./client-hosted-sectors-test-support.js";
+import type { HostedSectorSummary, HostingApiResult } from "./client-hosted-sectors-api.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -169,8 +140,9 @@ describe("my sectors panel", () => {
     document.querySelector<HTMLButtonElement>("[data-hosted-sector-host]")?.click();
     const form = document.querySelector<HTMLFormElement>("[data-hosted-sector-form]");
     expect(form).not.toBeNull();
-    // Options that cannot be played yet are shown but cannot be chosen.
-    expect(form?.querySelector<HTMLInputElement>('input[value="islands"]')?.disabled).toBe(true);
+    // One map type on sale: sent without asking (owner, 2026-12-11). Sizes that cannot be played are shown greyed.
+    expect(form?.querySelector('input[value="islands"]')).toBeNull();
+    expect(form?.querySelector<HTMLInputElement>('input[name="mapStyle"]')?.value).toBe("continents");
     expect(form?.querySelector<HTMLInputElement>('input[value="small"]')?.disabled).toBe(true);
     expect(form?.textContent).toContain("USD 20");
 

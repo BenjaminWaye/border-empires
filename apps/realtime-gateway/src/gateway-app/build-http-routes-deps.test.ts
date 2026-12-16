@@ -7,12 +7,14 @@
 // so every named human player showed their anonymized name on the activity
 // API regardless of what they'd actually set.
 import { describe, expect, it } from "vitest";
+import { createRecentGatewayEventLog } from "./recent-gateway-events.js";
 import type { CurrentSeasonSummary, SeasonArchiveRow } from "@border-empires/sim-protocol";
 import { anonymizedEmpireNameForId } from "@border-empires/shared";
 import Fastify from "fastify";
 
 import { buildGatewayHttpRoutesDeps, type BuildGatewayHttpRoutesDepsContext } from "./build-http-routes-deps.js";
 import { InMemoryGatewayPlayerProfileStore } from "../player-profile-store/player-profile-store.js";
+import { InMemorySectorWaitlistStore } from "../sector-waitlist-store/sector-waitlist-store.js";
 import { InMemoryPlayerGrowthBaselineStore } from "../player-growth-baseline-store/player-growth-baseline-store.js";
 import type { createSimulationClient } from "../sim-client/sim-client.js";
 import { InMemoryHostedGalaxyCrowningStore } from "../hosted-galaxy-credit/hosted-galaxy-crowning-store.js";
@@ -51,7 +53,7 @@ const buildMinimalCtx = (
   startupStartedAt: Date.now(),
   simulationSeedProfile: { mode: "empty" } as BuildGatewayHttpRoutesDepsContext["simulationSeedProfile"],
   simulationHealth: { connected: true, lastReadyAt: Date.now(), lastError: undefined },
-  recentGatewayEvents: [],
+  recentGatewayEventLog: createRecentGatewayEventLog(),
   buildAttackDebug: () => ({}) as ReturnType<BuildGatewayHttpRoutesDepsContext["buildAttackDebug"]>,
   buildAttackTraces: () => [],
   gatewayMetrics: { renderPrometheus: () => "" },
@@ -116,6 +118,40 @@ describe("buildGatewayHttpRoutesDeps activityApi.getPowerScore", () => {
   });
 });
 
+describe("buildGatewayHttpRoutesDeps sectorBoard.getOccupancy", () => {
+  const boardCtx = (profileStore: InMemoryGatewayPlayerProfileStore) =>
+    buildMinimalCtx({
+      profileStore,
+      sectorWaitlistStore: new InMemorySectorWaitlistStore(),
+      simulationClient: { getCurrentSeasonSummary: async () => buildSummary() } as unknown as ReturnType<typeof createSimulationClient>
+    });
+
+  // Regression: /sector/board's standings (Sector Map card, daily Discord
+  // sector summary) read the sim's leaderboard unhydrated, so a named human
+  // showed as "Empire XXXXXX" in the Discord Standings list.
+  it("gives the sector board standings the player's real profile name", async () => {
+    const profileStore = new InMemoryGatewayPlayerProfileStore();
+    await profileStore.setProfile(opaquePlayerId, "Real Chosen Name", "#ffffff");
+
+    const occupancy = await buildGatewayHttpRoutesDeps(Fastify(), boardCtx(profileStore)).sectorBoard!.getOccupancy();
+
+    expect(occupancy.standings?.map((entry) => entry.name)).toEqual(["Real Chosen Name"]);
+    expect(occupancy.playerIds).toEqual([opaquePlayerId]);
+  });
+
+  it("still answers with the simulation's names when the profile lookup fails", async () => {
+    const profileStore = new InMemoryGatewayPlayerProfileStore();
+    profileStore.getMany = async () => {
+      throw new Error("profile store down");
+    };
+
+    const occupancy = await buildGatewayHttpRoutesDeps(Fastify({ logger: false }), boardCtx(profileStore)).sectorBoard!.getOccupancy();
+
+    expect(occupancy.standings?.map((entry) => entry.name)).toEqual([anonymizedEmpireNameForId(opaquePlayerId)]);
+    expect(occupancy.seasonId).toBe("season-1");
+  });
+});
+
 // Regression (PR #3149 review): with the hosted galaxy wiring always present,
 // the galaxy routes read listGalaxyArchives, which skipped the display-name
 // hydration listSeasonArchives applies, so /hq/galaxy showed stale House names.
@@ -155,5 +191,45 @@ describe("buildGatewayHttpRoutesDeps listGalaxyArchives", () => {
     ]);
     // The non-galaxy readers keep the hydrated public archives as before.
     expect((await deps.listSeasonArchives()).map((archive) => archive.winner?.playerName)).toEqual(["House Renamed"]);
+  });
+});
+
+describe("buildGatewayHttpRoutesDeps getAdminPlayers", () => {
+  // Regression: the admin Players tab listed every human by their raw account
+  // id, because the sim's admin rows only carry the id as a human's name.
+  it("gives admin player rows the player's real profile name", async () => {
+    const profileStore = new InMemoryGatewayPlayerProfileStore();
+    await profileStore.setProfile(opaquePlayerId, "Real Chosen Name", "#ffffff");
+    const rows = [
+      { id: opaquePlayerId, name: opaquePlayerId, isAi: false },
+      { id: "ai-1", name: "House Brassmoor", isAi: true }
+    ];
+    const simulationClient = { getAdminPlayers: async () => rows } as unknown as ReturnType<typeof createSimulationClient>;
+
+    const players = await buildGatewayHttpRoutesDeps(Fastify(), buildMinimalCtx({ profileStore, simulationClient })).getAdminPlayers();
+
+    expect(players.map((player) => player.name)).toEqual(["Real Chosen Name", "House Brassmoor"]);
+  });
+
+  it("keeps the sim's rows when the profile name lookup fails", async () => {
+    const profileStore = new InMemoryGatewayPlayerProfileStore();
+    profileStore.getMany = async () => { throw new Error("profile db locked"); };
+    const rows = [{ id: opaquePlayerId, name: opaquePlayerId, isAi: false, gold: 7 }];
+    const simulationClient = { getAdminPlayers: async () => rows } as unknown as ReturnType<typeof createSimulationClient>;
+
+    const players = await buildGatewayHttpRoutesDeps(Fastify(), buildMinimalCtx({ profileStore, simulationClient })).getAdminPlayers();
+
+    expect(players).toEqual(rows);
+  });
+
+  it("never replaces an AI house name with a stored profile name", async () => {
+    const profileStore = new InMemoryGatewayPlayerProfileStore();
+    await profileStore.setProfile("ai-1", "Stale Profile Name", "#123456");
+    const rows = [{ id: "ai-1", name: "House Brassmoor", isAi: true }];
+    const simulationClient = { getAdminPlayers: async () => rows } as unknown as ReturnType<typeof createSimulationClient>;
+
+    const players = await buildGatewayHttpRoutesDeps(Fastify(), buildMinimalCtx({ profileStore, simulationClient })).getAdminPlayers();
+
+    expect(players.map((player) => player.name)).toEqual(["House Brassmoor"]);
   });
 });

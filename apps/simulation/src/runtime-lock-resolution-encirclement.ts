@@ -11,7 +11,9 @@ export function applyCombatEncirclement(
   lock: LockRecord,
   attackerWon: boolean,
   originLost: boolean,
-  previousOwnerId: string | undefined
+  previousOwnerId: string | undefined,
+  /** Who held the lost origin: the attacker, or the ally hosting the attacker's flag (launchTileStakeHolder). */
+  originHostId?: string
 ): void {
   if (lock.actionType === "ATTACK") {
     const encirclementChangedKeys: string[] = [];
@@ -22,6 +24,7 @@ export function applyCombatEncirclement(
     if (attackerWon && previousOwnerId) affectedPlayerIds.add(previousOwnerId);
     if (originLost) affectedPlayerIds.add(lock.playerId);
     if (originLost && previousOwnerId) affectedPlayerIds.add(previousOwnerId);
+    if (originLost && originHostId) affectedPlayerIds.add(originHostId);
     for (const pid of affectedPlayerIds) {
       // Planetary Defense land is supplied per camp (planetary-defense-camps/camp-supply.ts):
       // whatever this fight cut off from its camp collapses to neutral there. The
@@ -29,11 +32,12 @@ export function applyCombatEncirclement(
       if (pid.startsWith("barbarian-")) continue;
       // Frontier cut off by this fight goes to the side that made the cut:
       // the attacker when the defender lost the target, the defender when
-      // the attacker lost their origin (see encirclement-pocket-capture.ts).
+      // the attacker (or the ally hosting their flag) lost the origin
+      // (see encirclement-pocket-capture.ts).
       // The side that gained a tile has nothing cut off by it: no claimant.
       const claimantId =
         attackerWon && pid === previousOwnerId ? lock.playerId
-        : originLost && pid === lock.playerId ? previousOwnerId
+        : originLost && (pid === lock.playerId || pid === originHostId) ? previousOwnerId
         : undefined;
       context.applyEncirclement(encirclementChangedKeys, pid, lock.commandId, {
         bfsCap: 2000,

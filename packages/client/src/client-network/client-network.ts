@@ -6,12 +6,12 @@ import { applyMapPushMessage } from "./client-map-push-messages.js";
 import { notifyCombatResult } from "./client-combat-result-notifications.js";
 import { musterReportFlagKey, trackMusterReportStart } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { applyPlayerUpdateManpowerFields } from "../client-player-update-manpower/client-player-update-manpower.js";
-import { COMBAT_LOCK_MS, OUT_OF_REACH_LABEL, spendableCoin, type FrontierCombatSideBreakdown, type FrontierDecayKind } from "@border-empires/shared";
+import { COMBAT_LOCK_MS, OUT_OF_REACH_LABEL, SCORCH_MARKS_MESSAGE_TYPE, spendableCoin, type FrontierCombatSideBreakdown, type FrontierDecayKind } from "@border-empires/shared";
 import { resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
 import { triggerTechUnlockFx } from "../client-tech-unlock-fx/client-tech-unlock-fx.js";
 import { startAuthProgressLogger } from "../client-auth-progress-log/client-auth-progress-log.js";
 import { parseServerMessage } from "../client-server-clock/client-server-clock.js";
-import { resetClientForNewSeason } from "../client-season-rollover/client-season-rollover.js"; import { applyJoinSeasonSpawnRecenter, parseJoinSeasonAckSpawnTile } from "../client-join-season-spawn-recenter.js";
+import { resetClientForNewSeason } from "../client-season-rollover/client-season-rollover.js"; import { resetFortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js"; import { applyJoinSeasonSpawnRecenter, parseJoinSeasonAckSpawnTile } from "../client-join-season-spawn-recenter.js";
 import { feedEntryForEventLogEntry, seedFeedFromEventLog } from "../client-event-log-html.js"; import { eventLogDepsFromClientState, notifyWaystationActivationsFromEventLog } from "../client-waystation-activation/client-waystation-activation-catchup.js"; import { occupationSurveyController } from "../client-occupation-survey.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { SeasonStatsView } from "../client-types.js";
@@ -52,6 +52,8 @@ import { notificationCategoryForServerError, serverStartingBusyMessages } from "
 import { acceptedFrontierSilence, announceFrontierAccepted } from "../client-action-feedback/client-accepted-action-labels.js";
 import { handleTileDeltaBatchMessage, refreshOnboardingChecklistHighlight } from "../client-tile-delta-batch-handler/client-tile-delta-batch-handler.js";
 import { emitTownCaptureIfCaptured } from "../client-town-capture/client-town-capture-detect.js";
+import { applySkyDockBombardResult } from "../client-sky-dock-bombard-result/client-sky-dock-bombard-result.js";
+import { applyScorchMarks, backfillScorchMarks } from "../client-scorch-marks/client-scorch-marks.js";
 import { applySovereignSiegeEngineStrikeAnnouncement, backfillSovereignSiegeEngineStrikeHistory } from "../client-sovereign-siege-engine-strike-network/client-sovereign-siege-engine-strike-network.js";
 import { applyPlayerAppearanceMessage, applyPlayerProfileFields } from "../client-player-style-message/client-player-style-message.js";
 import { applyPlayerUpdateNameChange } from "../client-player-update-name-change/client-player-update-name-change.js";
@@ -952,6 +954,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       });
       socketLifecycle.recovered();
       backfillSovereignSiegeEngineStrikeHistory(state, wsUrl, renderHud); // fires on first connect and every reconnect (INIT resends each time)
+      void backfillScorchMarks(state, wsUrl); // scorched ground burnt while this client was away
       applyInitActivitySeen(state, msg);
       // Only the true first INIT of this browser session -- handle-activity-timeline-messages.ts
       // is explicit that REQUEST_PERSONAL_ACTIVITY must never be wired into every
@@ -1394,34 +1397,13 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       return;
     }
     if (msg.type === "SKY_DOCK_BOMBARD_RESULT") {
-      const targetableTiles = Number(msg.targetableTiles ?? 0);
-      const hitTiles = Number(msg.hitTiles ?? 0);
-      const missedTiles = Number(msg.missedTiles ?? 0);
-      const x = Number(msg.x ?? -1);
-      const y = Number(msg.y ?? -1);
-      const rawTiles = Array.isArray(msg.tiles) ? (msg.tiles as Array<Record<string, unknown>>) : [];
-      const tiles = rawTiles
-        .map((t) => ({
-          dx: Number(t.dx ?? 0),
-          dy: Number(t.dy ?? 0),
-          outcome: t.outcome === "hit" ? ("hit" as const) : ("miss" as const)
-        }))
-        .filter((t) => Number.isFinite(t.dx) && Number.isFinite(t.dy));
-      if (x >= 0 && y >= 0 && tiles.length > 0) {
-        state.bombardFxQueue.push({ x, y, queuedAt: Date.now(), tiles });
-      }
-      if (targetableTiles === 0) {
-        pushFeedSafely("Bombardment found no enemy tiles in range.", "combat", "warn");
-      } else if (missedTiles === 0) {
-        pushFeedSafely(`Bombardment hit all ${hitTiles} target tile${hitTiles === 1 ? "" : "s"}.`, "combat", "success");
-      } else {
-        pushFeedSafely(
-          `Bombardment hit ${hitTiles}/${targetableTiles} tiles — ${missedTiles} missed (forts reduce hit chance).`,
-          "combat",
-          hitTiles > 0 ? "warn" : "error"
-        );
-      }
+      applySkyDockBombardResult(msg as Record<string, unknown>, state, pushFeedSafely);
       renderHud();
+      return;
+    }
+    // Burnt ground from any player's bombardment or Siege Engine strike (client-scorch-marks.ts); drawn by the next frame.
+    if (msg.type === SCORCH_MARKS_MESSAGE_TYPE) {
+      applyScorchMarks(state, msg.marks, Date.now());
       return;
     }
 
@@ -2286,7 +2268,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     if (msg.type === "SEASON_ROLLOVER" || msg.type === "WORLD_REGENERATED") {
       clearDeferredBootstrapRefreshTimer();
       const season = msg.season as { worldSeed?: number; mapStyle?: "continents" | "islands"; worldgenVersion?: number } | undefined;
-      if (msg.type === "SEASON_ROLLOVER") resetClientForNewSeason(state); else { state.tiles.clear(); clearMetPlayersForNewWorld(state); } // before clearRenderCaches, which re-derives AFC forest clearings from state.tiles -- the old season's AFCs must not clear the new world
+      if (msg.type === "SEASON_ROLLOVER") resetClientForNewSeason(state); else { state.tiles.clear(); state.scorchMarks.clear(); resetFortPerimeterCoverage(); clearMetPlayersForNewWorld(state); } // before clearRenderCaches, which re-derives AFC forest clearings from state.tiles -- the old season's AFCs must not clear the new world
       if (typeof season?.worldSeed === "number") {
         setWorldSeed(season.worldSeed, season.mapStyle, season.worldgenVersion);
         clearRenderCaches();

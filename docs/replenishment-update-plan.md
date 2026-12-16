@@ -72,11 +72,11 @@ Status: active proposal
 | D15 | **Cooldowns stay as they are.** The cooldowns-to-charges idea is dropped. |
 | D16 | **No decision yet on mid-season vs next-season rollout.** Parked. |
 | D17 | **Every cost lives in one place.** The Palisade keeps the 30 MP players pay today (18 min under D9); the unused 150 in `FORT_TIER_LADDER` goes. |
-| D18 | **Combat base costs are the ones we already have:** the attack-muster ladder (settled 60, Palisade 150, Fort 300, Titanium Bastion 480, Thunder Bastion 960). |
+| D18 | **Combat base costs are the ones we already have:** the attack-muster ladder (garrisoned 60, Palisade 150, Fort 300, Titanium Bastion 480, Thunder Bastion 960). |
 | D19 | **Enemy arrows are never revealed.** Defenders see the battles on their tiles, not the order behind them. No new warning: the existing attack alerts already cover it. |
 | D20 | ~~**Muster flags have no cap.**~~ **Reversed (2026-10-01):** flags are capped again and "Expand Capacity" is back. A fresh flag's cap is `max(150, 10% of the manpower cap)` (was `min(…)`), plus another 10% share per "Expand Capacity" press, never above the manpower cap. An ADVANCE flag saves up for its nearest target only if the flag can hold that target's cost; otherwise it skips it, attacks what it can afford and tells the player to expand the flag. |
-| D21 | **Settling and structures keep sharing the development slots** (`DEVELOPMENT_PROCESS_LIMIT` = 3, plus `developmentProcessCapacityAdd`). While three long builds run, no tile is settled, auto-settle included. That's a deliberate build-or-grow trade-off. |
-| D22 | **Manpower priority:** the next queued build sets aside its cost first. Server auto-settle only spends manpower above that. A muster flag fills up to the size the player set on the slider, which is the player's own choice. |
+| D21 | **Garrisoning and structures keep sharing the development slots** (`DEVELOPMENT_PROCESS_LIMIT` = 3, plus `developmentProcessCapacityAdd`). While three long builds run, no tile is garrisoned, auto-garrison included. That's a deliberate build-or-grow trade-off. |
+| D22 | **Manpower priority:** the next queued build sets aside its cost first. Server auto-garrison only spends manpower above that. A muster flag fills up to the size the player set on the slider, which is the player's own choice. |
 | D23 | **The 5 instant beacons count beacons built this season**, not beacons owned. Lose one and the replacement costs 100 MP (tough luck). The FOOD-slot waiver (`RELAY_BEACON_FREE_FOOD_SLOT_COUNT` = 5) is a separate rule and stays as it is: it covers the 5 oldest beacons you still own. **Implemented as owned count instead** (2026-09-25) — see B2's Relay Beacons entry for why. |
 | D24 | **Builds already queued at rollout count as paid** (today the queue takes manpower at enqueue). They start as normal, with no refunds and no deploy-time check. |
 
@@ -99,7 +99,7 @@ Manpower keeps regenerating continuously, as today (`applyManpowerRegen`).
 - **Alert:** "Manpower full" when the pool reaches its cap (see B2,
   Notifications). Schedule it as a per-player deadline, never a per-tick scan
   of all players. Recompute the deadline whenever any of its inputs change:
-  manpower spent (builds, settles, attacks, flag fill), cap changes (town
+  manpower spent (builds, garrisons, attacks, flag fill), cap changes (town
   growth, town lost or captured, Ancillary Depot built or lost, neural-works
   networks) and regen changes (towns, Titanium Levy freeze start and end).
 
@@ -149,12 +149,12 @@ Manpower keeps regenerating continuously, as today (`applyManpowerRegen`).
 - Existing speed effects become the "construction speed" lever:
   `economicStructureBuildSpeedMult` (Cogwork Foundries), fort build speed
   (Titanium Bastions), `settlementSpeedMult`.
-- **Scope:** applies to **structures only**. Expand (7.5s), settle (60s), attacks
+- **Scope:** applies to **structures only**. Expand (7.5s), garrison (60s), attacks
   and muster keep their current timers. Reach grows through Relay Beacons, which
   follow the rule (D12, D23).
-- **Slots are shared (D21):** settles and structures draw from the same
-  development slots, so starting three long builds pauses settling. The build
-  sheet should say so when the last free slot is taken ("Settling pauses until a
+- **Slots are shared (D21):** garrisons and structures draw from the same
+  development slots, so starting three long builds pauses garrisoning. The build
+  sheet should say so when the last free slot is taken ("Garrisoning pauses until a
   slot frees up"). `developmentProcessCapacityAdd` effects become much more
   valuable; review them in Phase 5 tuning.
 - **Timers show hours:** build progress labels and rings on the map must format
@@ -252,7 +252,7 @@ Phase 1b gap):
   and the head entry's cost, and recompute it on the same triggers as the
   "Manpower full" deadline (A). It runs whether the player is online or not.
   Use a deadline queue, not a per-tick scan (see Risks).
-- **Priority (D22):** the head entry's cost is set aside. Auto-settle
+- **Priority (D22):** the head entry's cost is set aside. Auto-garrison
   (`runAutoSettleForPlayer`) only spends manpower above it, so it can't starve a
   waiting build and the "starts in" estimate stays true. Muster fill is the
   player's own choice (slider size), so it isn't held back, but the estimate
@@ -270,10 +270,10 @@ Phase 1b gap):
 - **"Manpower full"** when the pool reaches its cap. This is the main
   "come back" signal: after it, regen is wasted.
   - Email: add a `manpowerFull` value to `EmailNotificationCategory`
-    (`player-profile-store.ts`), a toggle on the Email Notifications settings
+    (`player-profile-store.ts`), a toggle on the Notifications settings
     page, and handling in `email-alerts.ts`.
   - Send **at most once per absence**: only while the player is offline, and
-    not again until they have visited. Auto-settle and flag fill can spend
+    not again until they have visited. Auto-garrison and flag fill can spend
     and refill the pool while they're away, which would otherwise send a new
     email for every refill.
 - **"Your queue is empty"**, optionally.
@@ -295,10 +295,10 @@ on the flag's own tile menu, not "Launch Attack" — see note below).**
   `commitOddsMultiplier(commit, base)` in `frontier-combat.ts`, applied to
   `rollFrontierCombat`'s `winChance` (new optional `commitMultiplier` param,
   clamped to `[0, 1]`) from `resolveAttackCombat` in `runtime-combat-support.ts`.
-- **Base costs are the existing attack-muster ladder (D18):** settled 60,
+- **Base costs are the existing attack-muster ladder (D18):** garrisoned 60,
   Palisade 150, Fort 300, Titanium Bastion 480, Thunder Bastion 960
   (`requiredMusterForFort`). 1× commitment gives today's win chance; the fort's
-  defense multiplier stays as it is. The "settled 30" in earlier examples was
+  defense multiplier stays as it is. The "garrisoned 30" in earlier examples was
   only illustrative. ✅ unchanged, reused as-is.
 - **No cap.** Manual attacks get a commitment choice with a live preview
   ("Commit 30 · 45 · 60 → 40% · 60% · 73%"). ✅ **Implemented, on the flag's
@@ -370,7 +370,7 @@ on the flag's own tile menu, not "Launch Attack" — see note below).**
     commit tab's slider max (the player's whole manpower cap) is now actually
     reachable, no longer bounded by a flag's own smaller ceiling.
 - The flag sheet's slider and effort level (normal / extra / double) show the
-  expected win chance against an enemy settled tile. ✅ implemented as above.
+  expected win chance against an enemy garrisoned tile. ✅ implemented as above.
   Phase 3b can also paint the win chance on each target tile in view while
   the slider moves (see F) — not yet implemented, depends on the arrow
   gesture.
@@ -714,7 +714,7 @@ The planner (`apps/simulation/src/ai/`) must handle build times with charge on
 start, the new beacon and siege costs, the commit rule, shields and arrow flags.
 It must also handle shared slots (D21): it reserves development slots today
 (`reservedDevelopmentSlots` in `automation-command-planner.ts`), so it needs to
-keep a slot for settling instead of filling all three with long builds. Respect `docs/agents/ai-guardrails.md`
+keep a slot for garrisoning instead of filling all three with long builds. Respect `docs/agents/ai-guardrails.md`
 (no heavy selectors in snapshot builders).
 
 ## 3. Delivery order
@@ -764,7 +764,7 @@ No open questions remain.
   out-of-reach decay queue for the pattern). Both deadlines are one entry per
   player, replaced on recompute, so the queue stays bounded by player count.
 - **Slot lock-up (D21):** players who fill all slots with long builds stop
-  settling. Watch in telemetry how often settling is blocked by slots, and tune
+  garrisoning. Watch in telemetry how often garrisoning is blocked by slots, and tune
   `developmentProcessCapacityAdd` in Phase 5 if it hurts.
 
 ## Appendix: dropped ideas (2026-09-24)

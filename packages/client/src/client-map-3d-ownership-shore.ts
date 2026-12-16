@@ -78,10 +78,10 @@ export const createOwnershipShoreTint = (
     // RGBA: the alpha channel carries the waterline fade (three.js turns on
     // vertex alpha for a 4-component colour attribute).
     geometry.setAttribute("color", new BufferAttribute(new Float32Array(buffers.colors), 4));
-    // The frontier hatch reads edgeUv; without it every fringe pixel sits at
-    // uv (0,0), mid-stripe, and the beach draws as a solid band. Tile corners
-    // are on whole scene units and the stripe count per tile is whole, so the
-    // scene x/z continue the tiles' stripes onto the sand.
+    // Unused since the frontier hatch anchors its dashes to world x/z itself
+    // (client-frontier-hatch-pattern.ts); it still carries on onto the sand
+    // because the fringe shares the frontier material. Kept until the
+    // edgeUv plumbing is removed from frontier buckets as a whole.
     if (withHatchUv) {
       const uv = new Float32Array((buffers.positions.length / 3) * 2);
       for (let i = 0; i < uv.length / 2; i++) {

@@ -203,7 +203,7 @@ import {
   handleWaypointEnqueueCommand as handleWaypointEnqueueCommandImpl, tryDrainWaypointQueue as tryDrainWaypointQueueImpl,
   type RuntimeWaypointQueueCommandContext
 } from "../runtime-waypoint-queue-command-handlers.js"; import { WaypointDrainScheduler, tickWaypointDrain as tickWaypointDrainImpl } from "../runtime-waypoint-drain-scheduler/runtime-waypoint-drain-scheduler.js";
-import { handleClaimContinuationSetCommand as handleClaimContinuationSetCommandImpl, tryDrainClaimContinuation as tryDrainClaimContinuationImpl, tryDrainClaimContinuationBuildTail as tryDrainClaimContinuationBuildTailImpl, clearCompletedSettleEntry, rejectOutOfReachSettle, claimContinuationContextFromDevQueueContext } from "../runtime-claim-continuation-command-handlers.js";
+import { handleClaimContinuationSetCommand as handleClaimContinuationSetCommandImpl, tryDrainClaimContinuation as tryDrainClaimContinuationImpl, tryDrainClaimContinuationBuildTail as tryDrainClaimContinuationBuildTailImpl, clearCompletedSettleEntryForOwner, rejectOutOfReachSettle, claimContinuationContextFromDevQueueContext } from "../runtime-claim-continuation-command-handlers.js";
 import { pendingSettlementsSnapshotForPlayer, resolveOverduePendingSettlements, scheduleRecoveredPendingSettlements as scheduleRecoveredPendingSettlementsImpl } from "../runtime-pending-settlements.js";
 import {
   createDocksFromInitialState,
@@ -1210,6 +1210,7 @@ export class SimulationRuntime {
   private musterTickContext(): MusterTickContext {
     return buildMusterTickContext({
       state: this.state,
+      fog: this.fog,
       activeSiegeBatteriesByOwner: this.ownerIndexes.activeSiegeBatteriesByOwner,
       activeRelayBeaconsByOwner: this.ownerIndexes.activeRelayBeaconsByOwner,
       neuralWorksTilesByOwner: this.ownerIndexes.neuralWorksTilesByOwner,
@@ -1400,7 +1401,7 @@ export class SimulationRuntime {
       ensureGrossIncomeSettlementForPlayer: (playerId, commandId) => this.ensureGrossIncomeSettlementForPlayer(playerId, commandId),
       maybeActivateWatchtower: (targetKey, x, y, playerId, commandId) => this.activateWatchtowerAt(targetKey, x, y, playerId, commandId), maybeActivateWaystation: (targetKey, x, y, playerId, commandId) => this.activateWaystationAt(targetKey, x, y, playerId, commandId),
       maybeDrainClaimContinuation: (targetKey, x, y, playerId) => tryDrainClaimContinuationImpl(this.claimContinuationCommandContext(), playerId, targetKey, x, y),
-      isTileBeyondReach: (playerId, x, y) => isTileBeyondReachImpl({ isPlayerTileInReach: (pid, tx, ty) => this.isPlayerTileInReach(pid, tx, ty), gatherReachAnchors: () => this.gatherReachAnchors(), isLandTile: this.isLandTileQuery }, playerId, x, y), canAutoSettleCapturedAnchor: (playerId) => canAutoSettleCapturedAnchorImpl(autoSettleDeps, playerId), isTownAutoSettleAllowed: (playerId) => { const player = this.state.players.get(playerId); return player !== undefined && isAutoSettleAllowed(player.autoSettle, "towns"); }, autoSettleCapturedAnchor: (playerId, targetKey, target, commandId) => autoSettleCapturedAnchorImpl(autoSettleDeps, playerId, targetKey, target, commandId),
+      isPlayerTileInOwnReach: (playerId, x, y) => this.isPlayerTileInReach(playerId, x, y), isTileBeyondReach: (playerId, x, y) => isTileBeyondReachImpl({ isPlayerTileInReach: (pid, tx, ty) => this.isPlayerTileInReach(pid, tx, ty), gatherReachAnchors: () => this.gatherReachAnchors(), isLandTile: this.isLandTileQuery }, playerId, x, y), canAutoSettleCapturedAnchor: (playerId) => canAutoSettleCapturedAnchorImpl(autoSettleDeps, playerId), isTownAutoSettleAllowed: (playerId) => { const player = this.state.players.get(playerId); return player !== undefined && isAutoSettleAllowed(player.autoSettle, "towns"); }, autoSettleCapturedAnchor: (playerId, targetKey, target, commandId) => autoSettleCapturedAnchorImpl(autoSettleDeps, playerId, targetKey, target, commandId),
       applyBreachToNeighbors: BREAKTHROUGH_ENABLED
         ? (capturedTile, attackerId) => applyBreachToNeighborsImpl({ capturedTile, attackerId, nowMs: this.now(), tiles: this.state.tiles, invalidateTileStringifyCache: (key) => this.tileDeltaStringifyCache.invalidate(key) })
         : undefined,
@@ -1412,9 +1413,7 @@ export class SimulationRuntime {
   exportActivityDashboardSnapshot() { return this.activityLogs.exportDashboardSnapshot(this.state.tiles, this.state.players); }
   exportActivityLogs() { return this.activityLogs.export(); }
   restoreActivityLogs(logs: PersistedActivityLogs | undefined) { this.activityLogs.restore(logs); }
-  territoryFlipLogGauge() { return this.activityLogs.territoryGauge(); }
-  combatManpowerLogGauge() { return this.activityLogs.combatGauge(); }
-  personalImpactLogGauge() { return this.activityLogs.personalImpactGauge(); }
+  activityLogGauges() { return this.activityLogs.gauges(); }
   onboardingMilestoneGauge() { return this.onboardingMilestones.gauge(); }
   getPersonalActivityTimeline(playerId: string, from: number, to: number) { return this.activityLogs.personalTimeline(playerId, from, to); }
   private emitAutoFillForSettlement(settledTile: DomainTileState, ownerId: string, tileKey: string): void {
@@ -1554,7 +1553,8 @@ export class SimulationRuntime {
       getAbilityCooldownUntil: (playerId, abilityKey) => this.getAbilityCooldownUntil(playerId, abilityKey),
       seasonStartedAt: () => this.seasonStartedAt?.(),
       settlePassiveIncome: (player, nowMs) => applyPassiveIncomeForPlayerImpl(this.passiveIncomeContext(), player, nowMs, PASSIVE_INCOME_INACTIVITY_CAP_MS, false),
-      applyEconomyAccrual: (player, nowMs) => this.applyEconomyAccrual(player, nowMs)
+      applyEconomyAccrual: (player, nowMs) => this.applyEconomyAccrual(player, nowMs),
+      biotaMissingGoldPerMinuteByTown: (player) => this.cachedEconomySnapshot(player).biotaMissingGoldPerMinuteByTown
     };
   }
 
@@ -1595,14 +1595,7 @@ export class SimulationRuntime {
       dockLinksByDockTileKey: this.state.dockLinksByDockTileKey,
       players: this.state.players,
       ...frontierSupplyAccessors(id => this.resourceSupply?.network(id), this.state.players, p => this.cachedManpowerStructureBonusForPlayer(p)),
-      economySnapshotCacheByPlayer: this.economyCaches.economySnapshotCacheByPlayer,
-      economySnapshotDirtyPlayerIds: this.economyCaches.economySnapshotDirtyPlayerIds,
-      economySnapshotLastRebuiltAtMsByPlayer: this.economyCaches.economySnapshotLastRebuiltAtMsByPlayer,
-      defensibilityMetricsCacheByPlayer: this.economyCaches.defensibilityMetricsCacheByPlayer,
-      defensibilityMetricsDirtyPlayerIds: this.economyCaches.defensibilityMetricsDirtyPlayerIds,
-      defensibilityMetricsLastRebuiltAtMsByPlayer: this.economyCaches.defensibilityMetricsLastRebuiltAtMsByPlayer,
-      upkeepAccrualReadCountByPlayer: this.economyCaches.upkeepAccrualReadCountByPlayer,
-      upkeepAccrualCacheByPlayer: this.economyCaches.upkeepAccrualCacheByPlayer,
+      ...this.economyCaches.cacheContextFields(),
       settledTilesForPlayer: (playerId) => this.settledTilesForPlayer(playerId),
       cachedTownNetworkForPlayer: (player, settledTiles, maxConnectedTownNames) =>
         this.cachedTownNetworkForPlayer(player, settledTiles, maxConnectedTownNames),
@@ -2536,10 +2529,8 @@ export class SimulationRuntime {
       tiles: this.state.tiles, players: this.state.players,
       removePendingSettlement: (key) => this.removePendingSettlement(key),
       drainDevQueue: (ownerId) => tryDrainDevQueueImpl(this.devQueueCommandContext(), ownerId),
-      retireQueuedSettlement: (ownerId, key) => {
-        const context = this.devQueueCommandContext();
-        clearCompletedSettleEntry(context, ownerId, context.summaryForPlayer(ownerId), key);
-      },
+      retireQueuedSettlement: (ownerId, key) => clearCompletedSettleEntryForOwner(this.devQueueCommandContext(), ownerId, key),
+      playerManpowerCap: (player) => this.playerManpowerCap(player),
       drainAutoSettle: (ownerId) => this.autoSettleEligibilityRuntime().drainForOwner(ownerId),
       drainBuildTail: (ownerId, key, x, y) => tryDrainClaimContinuationBuildTailImpl(this.devQueueCommandContext(), ownerId, key, x, y),
       emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
@@ -2587,9 +2578,8 @@ export class SimulationRuntime {
     if (target.frontierDecayKind === "ENCIRCLEMENT") { this.rejectCommand(command, "ORIGIN_CUT_OFF", "tile is cut off from supply and cannot be garrisoned"); return; }
     if (target.terrain !== "LAND") { this.rejectCommand(command, "SETTLE_INVALID", "tile is not valid land"); return; }
     // Fixed-border reach (packages/shared/src/reach/reach.ts), same gate as
-    // EXPAND's OUT_OF_REACH check. Town/dock tiles and tiles holding a captured
-    // building are exempt (settleIgnoresReach) -- the same tiles the sim
-    // auto-settles out of reach on capture, so manual Garrison must accept them.
+    // EXPAND's OUT_OF_REACH check. Only tiles that make their own reach (towns,
+    // docks, AFCs, relics, Relay Beacons) are exempt (settleIgnoresReach, owner rules 2026-12-12/15).
     if (garrisonBlockedByReach(target, this.isPlayerTileInReach(command.playerId, (clicked ?? target).x, (clicked ?? target).y))) {
       rejectOutOfReachSettle(this.devQueueCommandContext(), command, targetKey); return; // also drops the build queued behind it (runtime-claim-continuation-command-handlers.ts)
     }
@@ -3004,7 +2994,6 @@ export class SimulationRuntime {
   }
 
   private respawnPlayerOnUnownedLand(playerId: string, commandId: string): boolean { return respawnPlayerOnUnownedLandImpl(this.respawnContext(), playerId, commandId); }
-
 
   private applySettledCapturePlunder(input: {
     attacker: DomainPlayer;

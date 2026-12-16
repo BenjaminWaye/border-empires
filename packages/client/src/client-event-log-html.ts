@@ -50,6 +50,7 @@ const FEED_MAPPING_BY_EVENT_TYPE: Record<string, { type: FeedType; severity: Fee
   WAYSTATION_ACTIVATED: { type: "tech", severity: "success" },
   OCCUPATION_SURVEY: { type: "tech", severity: "success" },
   AREA_CLEARED: { type: "combat", severity: "success" },
+  MARCH_COMPLETE: { type: "combat", severity: "success" },
   ACHIEVEMENT_EARNED: { type: "mission", severity: "success" }
 };
 const DEFAULT_FEED_MAPPING: { type: FeedType; severity: FeedSeverity } = { type: "info", severity: "info" };

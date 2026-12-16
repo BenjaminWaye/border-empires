@@ -1,3 +1,4 @@
+import type { ScorchMarkStore } from "../scorch-marks/scorch-mark-store.js";
 import type { AllianceFealty } from "@border-empires/shared";
 import type { HouseSafetyStore } from "../house-safety/house-safety-store.js";
 // Builds the dependency object handed to `registerGatewayHttpRoutes`. Lifted
@@ -12,7 +13,7 @@ import type { FastifyInstance } from "fastify";
 import type { CurrentSeasonSummary, SeasonArchiveRow } from "@border-empires/sim-protocol";
 import type { SectorNumbering } from "../sector-numbering/sector-numbering.js";
 import type { HostedGalaxyCreditWiring } from "../hosted-galaxy-credit/wire-hosted-galaxy-credit.js";
-import type { GatewayAttackDebug, GatewayAttackTrace, GatewayDebugEvent, RegisterGatewayHttpRoutesDeps } from "../http-routes/http-routes.js";
+import type { GatewayAttackDebug, GatewayAttackTrace, RegisterGatewayHttpRoutesDeps } from "../http-routes/http-routes.js";
 import { DEFAULT_ADMIN_GITHUB_REPO, type AdminGithubAuthConfig } from "../admin-auth/admin-auth.js";
 import { fetchSimTileVisibility, type TileVisibilityQuery } from "../http-routes/register-admin-tile-visibility-route.js";
 import { createFirebaseTokenVerifier } from "../auth-identity/firebase-token-verifier.js";
@@ -44,8 +45,9 @@ import type { createSimulationClient } from "../sim-client/sim-client.js";
 import type { loadLegacySnapshotBootstrap } from "../../../simulation/src/legacy-snapshot-bootstrap/legacy-snapshot-bootstrap.js";
 import type { BugReportInput } from "../slack-alerts/slack-alerts.js";
 import { supportedClientMessageTypes } from "../supported-client-messages/supported-client-messages.js";
-import { hydrateCurrentSeasonSummaryDisplayNames, hydrateSeasonArchiveDisplayNames } from "../hq-summary-hydration/hq-summary-hydration.js";
+import { hydrateAdminPlayerRowDisplayNames, hydrateCurrentSeasonSummaryDisplayNames, hydrateSeasonArchiveDisplayNames } from "../hq-summary-hydration/hq-summary-hydration.js";
 import { setBugReportAlerter, registerBugReportRoutes } from "../http-routes/bug-report-routes.js";
+import type { RecentGatewayEventLog } from "./recent-gateway-events.js";
 import { createPlayerReportGithubIssue, type PlayerReportGithubIssueConfig } from "../github-issues/player-report-github-issue.js";
 import { toPublicSocialView, type PublicSocialActiveTruce, type PublicSocialTruceBreak } from "../social-routes/social-routes.js";
 
@@ -65,7 +67,7 @@ export type BuildGatewayHttpRoutesDepsContext = {
   snapshotDir?: string;
   legacySnapshotBootstrap?: ReturnType<typeof loadLegacySnapshotBootstrap>;
   playerSyncDiagnosticSnapshot?: RegisterGatewayHttpRoutesDeps["playerSyncDiagnosticSnapshot"];
-  recentGatewayEvents: GatewayDebugEvent[];
+  recentGatewayEventLog: RecentGatewayEventLog;
   buildAttackDebug: () => GatewayAttackDebug;
   buildAttackTraces: () => GatewayAttackTrace[];
   gatewayMetrics: {
@@ -101,6 +103,7 @@ export type BuildGatewayHttpRoutesDepsContext = {
   invalidateProfileCache?: (playerId: string) => void;
   disconnectDeletedPlayer?: (playerId: string) => void;
   sovereignSiegeEngineStrikeStore: SovereignSiegeEngineStrikeStore;
+  scorchMarkStore: ScorchMarkStore;
   /** Adds open hosted sectors' crownings to the galaxy's archives, and the route that receives them (hosted-galaxy-credit/). */
   hostedGalaxy?: HostedGalaxyCreditWiring;
   /** Sector numbers (main gateway only, sector-numbering/): on the galaxy's seasons and the Sector board. */
@@ -169,7 +172,9 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
       ? { ...github, log: app.log, ...(ctx.emailAlertConfig?.appLabel ? { appLabel: ctx.emailAlertConfig.appLabel } : {}) }
       : undefined;
     setBugReportAlerter({
-      recentEvents: () => ctx.recentGatewayEvents,
+      recentEvents: () => ctx.recentGatewayEventLog.all,
+      retainedEvents: () => [...ctx.recentGatewayEventLog.notable, ...ctx.recentGatewayEventLog.leadUp],
+      ...(ctx.simDiagnostics ? { simDiagnostics: ctx.simDiagnostics } : {}),
       alertPlayerBugReport: (report) => {
         alertPlayerBugReport(report);
         if (issueDeps) void createPlayerReportGithubIssue("bug", report, issueDeps);
@@ -199,7 +204,7 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     ...(ctx.snapshotDir ? { snapshotDir: ctx.snapshotDir } : {}),
     ...(ctx.legacySnapshotBootstrap ? { runtimeIdentity: ctx.legacySnapshotBootstrap.runtimeIdentity } : {}),
     supportedMessageTypes: [...supportedClientMessageTypes],
-    recentEvents: () => [...ctx.recentGatewayEvents],
+    recentEvents: () => [...ctx.recentGatewayEventLog.all],
     attackDebug: ctx.buildAttackDebug,
     attackTraces: ctx.buildAttackTraces,
     ...(ctx.playerSyncDiagnosticSnapshot ? { playerSyncDiagnosticSnapshot: ctx.playerSyncDiagnosticSnapshot } : {}),
@@ -224,7 +229,8 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     ...(ctx.hostedGalaxy?.route ? { hostedGalaxyCredit: { ...ctx.hostedGalaxy.route, onEvent: (event: string, details: Record<string, unknown>) => app.log.warn({ hostedGalaxyCredit: event, ...details }, event) } } : {}),
     getSeasonParticipationForPlayer: (playerId: string) => ctx.simulationClient.getSeasonParticipationForPlayer(playerId),
     getSocialSnapshotForPlayer: (playerId: string) => toPublicSocialView(ctx.snapshotForPlayer(playerId)),
-    getAdminPlayers: () => ctx.simulationClient.getAdminPlayers(),
+    getAdminPlayers: async () => hydrateAdminPlayerRowDisplayNames(await ctx.simulationClient.getAdminPlayers(), ctx.profileStore,
+      (err) => app.log.warn({ err }, "admin players name lookup failed; showing sim names")),
     ...(ctx.simulationClient.fetchTileDetail ? { fetchTileDetail: ctx.simulationClient.fetchTileDetail.bind(ctx.simulationClient) } : {}),
     getRecentCommands: (limit?: number) => ctx.simulationClient.getRecentCommands(limit),
     getAiDecisionDiagnostics: async (playerId?: string) => {
@@ -279,9 +285,19 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
           },
           sectorBoard: {
             store: ctx.sectorWaitlistStore,
+            // Hydrated with the profile store's chosen names (hydrateCurrentSeasonSummaryDisplayNames):
+            // the sim's leaderboard carries only the anonymized "Empire XXXXXX" name for humans, and
+            // these standings reach the Sector Map card and the daily Discord sector summary.
+            // Names are cosmetic, so a failed lookup keeps the sim's names instead of failing the board.
             getOccupancy: () =>
               ctx.simulationClient
                 .getCurrentSeasonSummary()
+                .then((summary) =>
+                  hydrateCurrentSeasonSummaryDisplayNames(summary, ctx.profileStore).catch((err: unknown) => {
+                    app.log.warn({ err }, "sector board: display-name lookup failed, using simulation names");
+                    return summary;
+                  })
+                )
                 .then(async (summary) => ({ summary, sectorNumber: await boardSectorNumber(ctx, summary) }))
                 .then(({ summary: { seasonId, status, overall, landingSiteAvailable, startedAt }, sectorNumber }) => ({
                   seasonId,
@@ -326,6 +342,7 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
     authBindingStore: ctx.authBindingStore,
     ...emailUnsubscribeRouteDeps(ctx),
     sovereignSiegeEngineStrikeStore: ctx.sovereignSiegeEngineStrikeStore,
+    scorchMarkStore: ctx.scorchMarkStore,
     // On a hosted sector the hosting service asks when a human last came (idle closure).
     // ...and, for the galaxy credit of an open sector, who won (hosted-crowning/).
     ...(ctx.playerFunnel && ctx.admin?.singleContest

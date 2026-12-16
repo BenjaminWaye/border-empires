@@ -1,6 +1,8 @@
 import { createSocialOfferSettlementState } from "./social-offer-settlement-state.js";
+import { bondedTruceError, createBondedTruceDropper } from "./social-bonded-truce.js";
 import { InMemoryResourceTradeOfferStore, type ResourceTradeOfferStore } from "../resource-trade/resource-trade-store.js";
 import { createForcedTruces } from "./social-forced-truce.js";
+import { createSocialSweep } from "./social-state-sweep.js";
 import crypto from "node:crypto";
 import { TRUCE_BREAK_LOCKOUT_MS, TRUCE_REQUEST_TTL_MS } from "@border-empires/game-domain";
 import {
@@ -40,7 +42,6 @@ import { createDiplomacyHistory, diplomacyActivityCards } from "./social-diploma
 import {
   createSocialOfferCooldowns,
   formatCooldownRemaining,
-  OFFER_EXPIRED_COOLDOWN_MS,
   OFFER_REJECTED_COOLDOWN_MS,
   type SocialOfferKind
 } from "./social-offer-cooldowns.js";
@@ -121,41 +122,23 @@ export const createSocialState = (options: {
 
   const resolveByName = (playerName: string): SocialPlayerRecord | undefined => resolveSocialPlayerByName(playersById, playerName);
 
-  const sweepExpired = (): void => {
-    const current = now();
-    let pruned = false;
-    for (const [requestId, request] of truceRequests) {
-      if (request.expiresAt <= current && !request.settlementPhase && !settlingRequestIds.has(requestId)) {
-        truceRequests.delete(requestId);
-        startOfferCooldown("truce", request.fromPlayerId, request.toPlayerId, OFFER_EXPIRED_COOLDOWN_MS);
-        staleOfferPlayerIds.add(request.fromPlayerId).add(request.toPlayerId);
-        pruned = true;
-      }
-    }
-    for (const [key, truce] of trucesByPair) {
-      if (truce.endsAt <= current) {
-        trucesByPair.delete(key);
-        // Chronicle row for both sides, and a TRUCE_UPDATE on the next maintenance flush so their clients drop it.
-        diplomacyHistory.recordPair(truce.playerAId, truce.playerBId, "TRUCE_ENDED", truce.endsAt);
-        staleOfferPlayerIds.add(truce.playerAId).add(truce.playerBId);
-        pruned = true;
-      }
-    }
-    for (const [key, notice] of completedAllianceBreaks) {
-      if (notice.notificationExpiresAt <= current) {
-        completedAllianceBreaks.delete(key);
-        pruned = true;
-      }
-    }
-    for (const [playerId, lockoutUntil] of truceLockoutUntilByPlayerId) {
-      if (lockoutUntil <= current) {
-        truceLockoutUntilByPlayerId.delete(playerId);
-        pruned = true;
-      }
-    }
-    if (offerCooldowns.sweep()) pruned = true;
-    if (pruned) sink?.pruneExpired(current);
-  };
+  // Houses bound by fealty keep no truce or truce offer between them (social-bonded-truce.ts).
+  const dropBondedTrucesNow = createBondedTruceDropper({
+    playersById,
+    truceRequests,
+    trucesByPair,
+    settlingRequestIds,
+    sink,
+    stalePlayerIds: staleOfferPlayerIds,
+    onTruceEnded: (truce) => diplomacyHistory.recordPair(truce.playerAId, truce.playerBId, "TRUCE_ENDED", now())
+  });
+
+  const sweepExpired = createSocialSweep({
+    now, sink, truceRequests, trucesByPair, completedAllianceBreaks, truceLockoutUntilByPlayerId, settlingRequestIds, staleOfferPlayerIds,
+    startExpiredOfferCooldown: (fromPlayerId, toPlayerId, durationMs) => startOfferCooldown("truce", fromPlayerId, toPlayerId, durationMs),
+    onTruceEnded: (truce) => diplomacyHistory.recordPair(truce.playerAId, truce.playerBId, "TRUCE_ENDED", truce.endsAt),
+    extraSweeps: [() => offerCooldowns.sweep(), () => dropBondedTrucesNow() > 0]
+  });
 
   const forcedTruces = createForcedTruces({ now, playersById, trucesByPair, ...(options.initial?.forcedTruceCooldowns ? { initial: options.initial.forcedTruceCooldowns } : {}), sink, ok: (ids, announcement) => ok(ids, announcement), onForced: (actorId, targetId, truce) => diplomacyHistory.recordPair(actorId, targetId, "TRUCE_STARTED", truce.startedAt, { durationHours: Math.round((truce.endsAt - truce.startedAt) / 3_600_000), endsAt: truce.endsAt, court: true }) });
 
@@ -278,6 +261,7 @@ export const createSocialState = (options: {
       allianceRequests.delete(requestId);
       completedAllianceBreaks.delete(pairKey(actor.id, from.id));
       settlingRequestIds.delete(requestId);
+      dropBondedTrucesNow();
       const notifyPlayerIds = [actor.id, from.id];
       return { ok: true, notifyPlayerIds, payloadsByPlayerId: updatePayloadsFor(notifyPlayerIds, undefined, acceptedAllianceAnnouncements(from, actor, announcementByPlayerId, fealty)) };
     },
@@ -315,6 +299,8 @@ export const createSocialState = (options: {
       if (!target || target.id === fromPlayerId || target.id.startsWith("barbarian")) {
         return { ok: false, code: "TRUCE_TARGET", message: "target not found" };
       }
+      const bondedError = bondedTruceError(playersById, actor.id, target.id);
+      if (bondedError) return bondedError;
       if (playerIsTruceLockedOut(actor.id, truceLockoutUntilByPlayerId, now())) {
         return { ok: false, code: "TRUCE_LOCKED_OUT", message: "you broke a truce recently and cannot request a new truce yet" };
       }
@@ -367,6 +353,9 @@ export const createSocialState = (options: {
         }
         return { ok: false, code: "TRUCE_REQUEST_INVALID", message: "request sender offline/unknown" };
       }
+      // An offer paid for before the Houses swore fealty is refused here, so its payment is refunded.
+      const bondedError = bondedTruceError(playersById, actor.id, from.id);
+      if (bondedError) return bondedError;
       if (
         playerIsTruceLockedOut(actor.id, truceLockoutUntilByPlayerId, now()) ||
         playerIsTruceLockedOut(from.id, truceLockoutUntilByPlayerId, now())
@@ -459,7 +448,8 @@ export const createSocialState = (options: {
       return ok([actor.id, target.id], { [actor.id]: announcement, [target.id]: `${actor.name} broke the truce with ${target.name}.` });
     },
     ...createSocialOfferSettlementState({ allianceRequests, truceRequests, settlingRequestIds, now, sweepExpired, sink, updates: ids => ok(ids),
-      validateTruceOffer: request => truceOfferIsStale(request, activeTruceBetween(request.fromPlayerId, request.toPlayerId, trucesByPair, now())) ? STALE_TRUCE_OFFER : undefined }),
+      validateTruceOffer: request => bondedTruceError(playersById, request.fromPlayerId, request.toPlayerId)
+        ?? (truceOfferIsStale(request, activeTruceBetween(request.fromPlayerId, request.toPlayerId, trucesByPair, now())) ? STALE_TRUCE_OFFER : undefined) }),
     playerNameOf: (playerId) => playersById.get(playerId)?.name ?? playerId,
     truceLockoutUntil: (playerId) => playerIsTruceLockedOut(playerId, truceLockoutUntilByPlayerId, now()) ? (truceLockoutUntilByPlayerId.get(playerId) ?? 0) : 0,
     resolvePlayerByName: (playerName) => {

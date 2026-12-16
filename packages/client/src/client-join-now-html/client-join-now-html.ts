@@ -19,11 +19,18 @@ export type JoinNowHtmlInput = {
   sectorListHtml?: string;
   landDisabled?: boolean;
   fullByCap?: boolean;
+  /**
+   * This page's sector, "Sector #004 · Imperial Sector", as its row in the sector list is titled. Shown above the
+   * title so a player who came from an invite link sees which world Land now lands on (owner, 2026-12-11).
+   */
+  sectorTitle?: string;
 };
+
+const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 const FULL_LINE = '<p class="respawn-summary" data-join-full="cap">Every House place in this Sector Contest is taken. Wait for the next contest, or land if you hold a reserved place.</p>';
 
-export const joinNowHtml = ({ joining, waitHintHtml, warningHtml = "", waitButtonHtml = () => "", sectorListHtml = "", landDisabled = false, fullByCap = false }: JoinNowHtmlInput): string => {
+export const joinNowHtml = ({ joining, waitHintHtml, warningHtml = "", waitButtonHtml = () => "", sectorListHtml = "", landDisabled = false, fullByCap = false, sectorTitle }: JoinNowHtmlInput): string => {
   const waitFirst = fullByCap && !joining && !landDisabled;
   const buttonLabel = joining ? '<span class="season-lobby-join-spinner" aria-hidden="true"></span>Joining... setting up your empire' : landDisabled ? "This sector is full" : waitFirst ? "Land with a reserved place" : "Land now";
   const disabled = joining ? 'disabled aria-busy="true"' : landDisabled ? "disabled" : "";
@@ -33,7 +40,7 @@ export const joinNowHtml = ({ joining, waitHintHtml, warningHtml = "", waitButto
     <div class="respawn-modal card" role="dialog" aria-modal="true" aria-labelledby="join-season-title">
       ${joining ? "" : '<button id="join-season-close" class="guide-close-btn" type="button" aria-label="Close">×</button>'}
       <div class="respawn-modal-scroll">
-        <div class="respawn-kicker">Sector Contest</div>
+        <div class="respawn-kicker" data-join-sector-title>${sectorTitle ? escapeHtml(sectorTitle) : "Sector Contest"}</div>
         <h2 id="join-season-title" class="respawn-title">${joining ? "Entering the Sector" : "Sector open"}</h2>
         ${joining ? "" : warningHtml}
         ${waitFirst ? FULL_LINE : ""}

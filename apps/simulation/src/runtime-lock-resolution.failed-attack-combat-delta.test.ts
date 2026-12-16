@@ -64,6 +64,7 @@ describe("resolveLock failed-attack combat-only delta", () => {
     maybeActivateWaystation: () => {},
       maybeDrainClaimContinuation: () => {},
       isTileBeyondReach: () => false,
+      isPlayerTileInOwnReach: () => true,
       canAutoSettleCapturedAnchor: () => false,
       autoSettleCapturedAnchor: () => {},
       tryDrainWaypointQueue: () => {}

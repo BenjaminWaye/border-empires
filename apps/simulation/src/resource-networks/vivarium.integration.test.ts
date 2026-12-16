@@ -6,19 +6,20 @@ import { SimulationRuntime } from "../runtime/runtime.js";
 import { afcModuleFixtureTile, buildPlayer, collectEvents } from "../runtime/runtime.test-helpers.js";
 
 // Vivarium: each active copy in a town's support ring covers one of that
-// town's luxury biota slots, so it draws one fewer from biota sites.
+// town's sedative biota slots, so it draws one fewer from biota sites.
 const boundary = lastManpowerRefillAtMs("p", 100 * MANPOWER_REFILL_WINDOW_MS);
 const BIOTA_TECH = RESOURCE_NETWORKS.LUXURY_BIOTA.tech;
 const land = (x: number, y: number): DomainTileState => ({ x, y, terrain: "LAND", ownerId: "p", ownershipState: "SETTLED" });
 
-type Fixture = { tier: "CITY" | "GREAT_CITY" | "METROPOLIS"; vivaria: number; biotaSite: boolean; techs?: string[]; manpower?: number; now?: () => number; farms?: number; population?: number };
-function fixture({ tier, vivaria, biotaSite, techs = [BIOTA_TECH, "census-records"], manpower = 0, now = () => boundary, farms = 24, population = 50000 }: Fixture): SimulationRuntime {
+type Fixture = { tier: "CITY" | "GREAT_CITY" | "METROPOLIS"; vivaria: number; biotaSite: boolean; techs?: string[]; manpower?: number; now?: () => number; farms?: number; population?: number; depot?: boolean; domains?: string[] };
+function fixture({ tier, vivaria, biotaSite, techs = [BIOTA_TECH, "census-records"], manpower = 0, now = () => boundary, farms = 24, population = 50000, depot = false, domains = [] }: Fixture): SimulationRuntime {
   const tiles: DomainTileState[] = [];
   for (let y = 9; y <= 11; y += 1) for (let x = 9; x <= 11; x += 1) tiles.push(land(x, y));
   tiles.find(tile => tile.x === 10 && tile.y === 10)!.town = { name: "Heartland", type: "MARKET", populationTier: tier, population, maxPopulation: 100000, supportCurrent: 8, supportMax: 8 };
   for (const [x, y] of ([[9, 9], [10, 9], [11, 9]] as const).slice(0, vivaria)) {
     tiles.find(tile => tile.x === x && tile.y === y)!.economicStructure = { ownerId: "p", type: "VIVARIUM", status: "active" };
   }
+  if (depot) tiles.find(tile => tile.x === 11 && tile.y === 11)!.economicStructure = { ownerId: "p", type: "ANCILLARY_DEPOT", status: "active" };
   for (let i = 0; i < farms; i += 1) tiles.push({ ...land(40 + i, 40), resource: "FARM" });
   tiles.push({
     ...land(20, 20), resource: "LUXURY_BIOTA",
@@ -27,7 +28,7 @@ function fixture({ tier, vivaria, biotaSite, techs = [BIOTA_TECH, "census-record
   return new SimulationRuntime({
     now,
     initialPlayers: new Map([["p", buildPlayer("p", {
-      points: 500, manpower, manpowerUpdatedAt: boundary, manpowerCapSnapshot: 10000, landingReserveGranted: true, techIds: new Set(techs)
+      points: 500, manpower, manpowerUpdatedAt: boundary, manpowerCapSnapshot: 10000, landingReserveGranted: true, techIds: new Set(techs), domainIds: new Set(domains)
     })]]),
     seedTiles: new Map(),
     initialState: { tiles: [afcModuleFixtureTile("p"), ...tiles], activeLocks: [] }
@@ -55,6 +56,26 @@ describe("Vivarium in the real runtime", () => {
     expect(unrulyRow(covered)).toBeUndefined();
     expect(player(covered).manpowerCap! - player(short).manpowerCap!).toBe(150);
     expect(player(covered).manpowerBreakdown?.biotaTowns).toEqual([{ tileKey: "10,10", received: 3, needed: 3, manpowerTier: "GREAT_CITY", local: 1 }]);
+  });
+  // Playtest 2026-12-11: the town screen guessed a short town's loss from tier tables, missing its buildings.
+  it("sends what a short town is missing, as the simulation counts it, Ancillary Depot share and Coin included", () => {
+    for (const depot of [false, true]) {
+      const short = fixture({ tier: "GREAT_CITY", vivaria: 0, biotaSite: true, depot });
+      const covered = fixture({ tier: "GREAT_CITY", vivaria: 1, biotaSite: true, depot });
+      const missing = player(short).manpowerBreakdown?.biotaTowns?.[0];
+      expect(missing?.missingCap).toBeCloseTo(player(covered).manpowerCap! - player(short).manpowerCap!, 3);
+      if (depot) expect(missing?.missingCap).toBeGreaterThan(150);
+      const income = (runtime: SimulationRuntime): number => { runtime.applyPassiveIncome(boundary, Number.MAX_SAFE_INTEGER); return player(runtime).incomePerMinute!; };
+      expect(missing?.missingGoldPerMinute).toBeGreaterThan(0);
+      expect(missing?.missingGoldPerMinute).toBeCloseTo(income(covered) - income(short), 4);
+    }
+    // On the town's own Coin figure's basis, as the town screen shows it: a town-coin domain's share is not in it.
+    const short = fixture({ tier: "GREAT_CITY", vivaria: 0, biotaSite: true, domains: ["provincial-governors"] });
+    const covered = fixture({ tier: "GREAT_CITY", vivaria: 1, biotaSite: true, domains: ["provincial-governors"] });
+    const income = (runtime: SimulationRuntime): number => { runtime.applyPassiveIncome(boundary, Number.MAX_SAFE_INTEGER); return player(runtime).incomePerMinute!; };
+    const gain = income(covered) - income(short);
+    expect(player(short).manpowerBreakdown?.biotaTowns?.[0]?.missingGoldPerMinute).toBeCloseTo(gain / 1.25, 4);
+    expect(player(fixture({ tier: "GREAT_CITY", vivaria: 1, biotaSite: true })).manpowerBreakdown?.biotaTowns?.[0]).not.toHaveProperty("missingCap");
   });
   it("raises a Metropolis's manpower by a sixth of the Town-to-Metropolis gap for every slot, Vivarium or site", () => {
     // Metropolis 1350, Town 300: each of the 6 slots is worth 175 cap.

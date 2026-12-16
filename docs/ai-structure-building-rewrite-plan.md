@@ -665,7 +665,7 @@ Amortising the Neural Works's own 300 MP across the guilds it serves:
 
 Against a 30-day season (`SEASON_LENGTH_DAYS = 30`, `config.ts:195` — 720 h) a
 ~25 h payback returns ~29×, so these are **not** dead buildings. The issue is
-opportunity cost. Settling a `TOWN`-tier town costs ~50 MP all-in and yields
+opportunity cost. Garrisoning a `TOWN`-tier town costs ~50 MP all-in and yields
 0.417 MP/min **plus +300 cap** — roughly a 2-hour payback, ~8× better on both
 axes. The regen taper (`manpowerRegenWeightForSettlementIndex`,
 `config.ts:132-136`) narrows but never closes the gap:
@@ -681,10 +681,10 @@ the guild never provides. Manpower buildings are therefore correctly a
 **hemmed-in / no-land-left** lever, not a general one.
 
 This is the ordering §4's `MANPOWER_THROUGHPUT` need must encode — cheapest
-first: **town tier upgrade (§13.5, costs no manpower at all) → settle a new town
+first: **town tier upgrade (§13.5, costs no manpower at all) → garrison a new town
 (~2 h) → manpower buildings (~25 h)**. Ranking guilds highly before the first two
 are exhausted would optimise the wrong end. §6.2's `requiresOwned` gate is the
-natural place to express "only when settling is unavailable".
+natural place to express "only when garrisoning is unavailable".
 
 ### §13.2 `ANCILLARY_DEPOT` is cost-neutral on the ceiling
 
@@ -703,7 +703,7 @@ tables is worth confirming.
 
 Per §1.3 the AI's manpower is pinned near zero regardless of empire health, so
 `manpower < max(40, settledTiles × 6)` reads "weak" essentially always for any
-empire past ~7 settled tiles. It has the same permanently-tripped character the
+empire past ~7 garrisoned tiles. It has the same permanently-tripped character the
 `incomePerMinute` version had before §24.5 rescaled it.
 
 ### §13.5 Town tier upgrades dominate every manpower building, and cost no manpower
@@ -758,7 +758,7 @@ and it means the AI never fortifies *pre-emptively*.
 Affording the structure needs `manpower ≥ cost`. Both hold only when
 `settledTileCount × 6 > cost`:
 
-| Structure | Manpower | Minimum settled tiles for the window to exist |
+| Structure | Manpower | Minimum garrisoned tiles for the window to exist |
 | --- | --- | --- |
 | `INCUBATION_ENGINE` | 80 | > 13 |
 | `MINTWORKS` | 150 | > 25 |
@@ -915,8 +915,8 @@ source of truth the client's own tooltips read from) — not guessed:
 
 | Type | needKey | Placement |
 | --- | --- | --- |
-| HYDROWORKS | FOOD_SLOTS | any open settled tile |
-| MINISTRY_HALL | FOOD_SLOTS | any open settled tile |
+| HYDROWORKS | FOOD_SLOTS | any open garrisoned tile |
+| MINISTRY_HALL | FOOD_SLOTS | any open garrisoned tile |
 | ANCILLARY_DEPOT | MANPOWER_CEILING | town-support neighbor |
 | ANCILLARY_FACTORY | MANPOWER_THROUGHPUT | town-support neighbor |
 | TRADE_NEXUS | GOLD | town-support neighbor |

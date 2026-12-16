@@ -1,4 +1,4 @@
-// What an unruly town's owner can do next about luxury biota, from what the
+// What an unruly town's owner can do next about sedative biota, from what the
 // client knows: the charter tech, your own biota sites and Estates, and the
 // deposits you have seen, then the local Vivarium alternative. The town
 // screen shows these under its biota row.

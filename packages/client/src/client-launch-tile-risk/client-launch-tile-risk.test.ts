@@ -43,6 +43,16 @@ describe("launch tile risk", () => {
     ]);
   });
 
+  it("says the ally loses the tile when the attack launches from my flag on their land", () => {
+    const state = createInitialState();
+    state.me = "me";
+    const allyTile = { ...origin, ownerId: "ally", ownershipState: "SETTLED", muster: { ownerId: "me", mode: "HOLD", amount: 100, updatedAt: 0 } } as unknown as Tile;
+    state.attackPreviewCacheByKey.set("556,302->557,303", { fromKey: "556,302", toKey: "557,303", valid: true, winChance: 0.37, attacker: side, defender: side, receivedAt: Date.now() });
+    const breakdown = attackPreviewBreakdownForTarget(state, dock, { keyFor: (x, y) => `${x},${y}`, pickOriginForTarget: () => allyTile });
+    expect(breakdown?.launchTileAtRisk).toEqual({ x: 556, y: 302, allied: true });
+    expect(tileFactsFor(dock, { combatBreakdown: breakdown, overviewLines: [] }, "me")[1]).toEqual({ label: "Risk", value: "Ally loses (556, 302) if beaten back", tone: "warn" });
+  });
+
   it("tells the March To sheet that the flag fills first and that failed fights cost their launch tile", () => {
     const state = createInitialState();
     state.me = "me";

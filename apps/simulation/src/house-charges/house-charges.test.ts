@@ -104,12 +104,33 @@ describe("held state", () => {
     const tiles = buildChargeWorld();
     garrisonKeys(tiles, "p1", charterRoadKeys());
     const charge = chargeOfKind("CHARTER", tiles);
-    expect(charterRoadLength(tiles, houseChargesWorldFor(tiles), "p1", VELL, HARROWMERE)).toBe(28);
+    // The L's corner is cut diagonally ((29,15) to (30,16)), as the map's trains run.
+    expect(charterRoadLength(tiles, houseChargesWorldFor(tiles), "p1", VELL, HARROWMERE)).toBe(27);
     const road = houseChargeStanding(charge, context(tiles));
-    expect(road).toMatchObject({ complete: true, size: 28 });
+    expect(road).toMatchObject({ complete: true, size: 27 });
     expect(road.shape?.[0]).toEqual({ x: 8, y: 15 });
     expect(road.shape?.at(-1)).toEqual({ x: 30, y: 20 });
+    expect(road.shape).not.toContainEqual({ x: 30, y: 15 });
     tiles.set("20,15", { ...tiles.get("20,15")!, ownerId: "rival" });
+    expect(houseChargeStanding(charge, context(tiles)).complete).toBe(false);
+  });
+
+  it("completes a Charter whose garrisoned road steps diagonally, like the trains drawn on it", () => {
+    const tiles = buildChargeWorld();
+    // Vell (8,15) east to (13,15), then a corner-only step to (14,16), then east and down to Harrowmere (30,20).
+    const keys = [
+      ...Array.from({ length: 6 }, (_, i) => `${8 + i},15`),
+      ...Array.from({ length: 17 }, (_, i) => `${14 + i},16`),
+      ...Array.from({ length: 4 }, (_, i) => `30,${17 + i}`)
+    ];
+    garrisonKeys(tiles, "p1", keys);
+    const charge = chargeOfKind("CHARTER", tiles);
+    const road = houseChargeStanding(charge, context(tiles));
+    expect(road.complete).toBe(true);
+    expect(road.shape).toContainEqual({ x: 13, y: 15 });
+    expect(road.shape).toContainEqual({ x: 14, y: 16 });
+    // Frontier (unsettled) land at the step still breaks it.
+    tiles.set("14,16", { ...tiles.get("14,16")!, ownershipState: "FRONTIER" });
     expect(houseChargeStanding(charge, context(tiles)).complete).toBe(false);
   });
 

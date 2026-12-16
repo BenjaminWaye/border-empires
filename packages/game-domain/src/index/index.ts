@@ -22,6 +22,7 @@ export * from "../server-worldgen-waystations.js";
 export * from "../structure-modifier-catalog/structure-modifier-catalog.js";
 export * from "../town-names.js";
 export * from "../victory-pressure-utils.js";
+export * from "../economic-hegemony-share/economic-hegemony-share.js";
 export * from "../victory-resource-tally.js";
 export * from "../leaderboard-score/leaderboard-score.js";
 

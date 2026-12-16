@@ -7,6 +7,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import { foundingEngineerNameHtml } from "./client-founding-engineer/client-founding-engineer.js";
 import { dukeNameHtml } from "./client-duke-title/client-duke-title.js";
 import { titledNameHtml } from "./client-account-title/client-account-title.js";
+import { isAccountTitle } from "@border-empires/shared";
 
 export const DISCORD_INVITE_URL = "https://discord.gg/KaKSnaH5T";
 // Lightweight utm param, not a tracked referral system -- just distinguishes
@@ -15,8 +16,14 @@ export const GAME_SHARE_URL = "https://play.borderempires.com?utm_source=share";
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
-const rosterRowHtml = (entry: { playerId: string; name: string; title?: string }, dukePlayers: ReadonlySet<string>): string =>
-  `<li class="season-lobby-roster-row">${titledNameHtml(dukeNameHtml(foundingEngineerNameHtml(escapeHtml(entry.name), entry.playerId), dukePlayers.has(entry.playerId)), entry.title)}</li>`;
+// `claimFor`: your own player id when you may claim a title (client-cosmetic-shop-entry.ts), so your
+// untitled row offers the way to the Court beside the Counts already listed.
+const rosterRowHtml = (entry: { playerId: string; name: string; title?: string }, dukePlayers: ReadonlySet<string>, claimFor: string | undefined): string => {
+  const claim = claimFor !== undefined && entry.playerId === claimFor && !isAccountTitle(entry.title)
+    ? ` <button type="button" class="season-lobby-claim-title" data-cosmetic-shop-open>Claim a title</button>`
+    : "";
+  return `<li class="season-lobby-roster-row">${titledNameHtml(dukeNameHtml(foundingEngineerNameHtml(escapeHtml(entry.name), entry.playerId), dukePlayers.has(entry.playerId)), entry.title)}${claim}</li>`;
+};
 
 // `joined` distinguishes the two callers: the pending-season countdown
 // branch (player already has a spot reserved, waiting for the world to
@@ -32,12 +39,13 @@ const rosterRowHtml = (entry: { playerId: string; name: string; title?: string }
 export const renderSeasonLobbyPanelHtml = (
   state: Pick<ClientState, "seasonLobbyWaitingCount" | "seasonLobbyMaxPlayers" | "seasonLobbyRoster"> & Partial<Pick<ClientState, "dukePlayers">>,
   joined = true,
-  showRoster = true
+  showRoster = true,
+  claimFor?: string
 ): string => {
   const { seasonLobbyWaitingCount, seasonLobbyMaxPlayers, seasonLobbyRoster, dukePlayers = new Set<string>() } = state;
   const countLabel = seasonLobbyMaxPlayers > 0 ? `${seasonLobbyWaitingCount} / ${seasonLobbyMaxPlayers} PLAYERS` : `${seasonLobbyWaitingCount} PLAYERS WAITING`;
   const rosterHtml = seasonLobbyRoster.length > 0
-    ? `<ul class="season-lobby-roster">${seasonLobbyRoster.map((entry) => rosterRowHtml(entry, dukePlayers)).join("")}</ul>`
+    ? `<ul class="season-lobby-roster">${seasonLobbyRoster.map((entry) => rosterRowHtml(entry, dukePlayers, claimFor)).join("")}</ul>`
     : `<p class="season-lobby-roster-empty">You're the first one here.</p>`;
   const confirmedHtml = joined
     ? `<div class="season-lobby-confirmed">You're in. Your empire will be placed when the world begins.</div>`

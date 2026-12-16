@@ -1,3 +1,4 @@
+import { landmarkSuperTileAt, type SuperTileMember } from "../afc-landing-site/landmark-footprint.js";
 import { structureSkipsSettledRequirement } from "../structure-registry-index.js";
 import { settleIgnoresReach, type SettleReachExemptionTile } from "./reach-settle-exemption.js";
 
@@ -7,7 +8,7 @@ import { settleIgnoresReach, type SettleReachExemptionTile } from "./reach-settl
  *
  * - Garrison (SETTLE, runtime.ts handleSettleCommand): the tile must be inside
  *   the player's own reach border, unless it is exempt (settleIgnoresReach:
- *   towns, docks, captured buildings).
+ *   towns, docks, AFCs, relics, Relay Beacons: tiles that make their own reach).
  * - Build on FRONTIER (runtime-structure-command-handlers.ts): every structure
  *   except the siege ladder needs SETTLED, so it garrisons first and inherits
  *   the garrison rule. The siege ladder skips SETTLED and only needs the tile
@@ -24,6 +25,15 @@ export type FrontierReachInput = {
   /** Tile is inside any player's reach border (own or rival). */
   inAnyReach: boolean;
 };
+
+/**
+ * The tile whose reach exemption a Garrison on (x, y) is judged by: the site's
+ * centre for any tile of an AFC or relic footprint (the sim garrisons the whole
+ * site from its centre, handleSettleCommand), else the tile itself. Reach is
+ * still read at the tile tapped.
+ */
+export const garrisonExemptionTile = <T extends SuperTileMember>(tiles: { get(key: string): T | undefined }, tile: T): T =>
+  landmarkSuperTileAt(tiles, tile.x, tile.y)?.centre ?? tile;
 
 /** True when the sim would reject a Garrison on this tile as OUT_OF_REACH. */
 export const garrisonBlockedByReach = (tile: SettleReachExemptionTile, inOwnReach: boolean): boolean =>

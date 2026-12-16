@@ -51,7 +51,7 @@ dropped on recovery by
 
 **Rules.** Resin, conductive minerals and catalyst disappear: no deposits, no
 Resin Extractor / Implant Foundry / Catalyst Refinery, no manpower regen from
-them, no trades in them. Luxury biota and precursor salvage are unchanged.
+them, no trades in them. Sedative biota and precursor salvage are unchanged.
 
 **Code.**
 

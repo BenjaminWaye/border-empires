@@ -37,3 +37,16 @@ describe("the join card on a full Sector Contest", () => {
     expect(host.querySelector("#join-season-confirm")?.textContent).toBe("Land with a reserved place");
   });
 });
+
+describe("Which sector the card lands on (owner, 2026-12-11)", () => {
+  it("names this page's sector above the title, escaped", () => {
+    // Regression: a player from an invite link saw only "Sector open" and landed on the Imperial Sector unaware.
+    const host = render(joinNowHtml({ joining: false, waitHintHtml: "", sectorTitle: "Sector #004 · Imperial <Sector>" }));
+    expect(host.querySelector("[data-join-sector-title]")?.textContent).toBe("Sector #004 · Imperial <Sector>");
+  });
+
+  it("falls back to Sector Contest when the sector is not known", () => {
+    const host = render(joinNowHtml({ joining: false, waitHintHtml: "" }));
+    expect(host.querySelector("[data-join-sector-title]")?.textContent).toBe("Sector Contest");
+  });
+});

@@ -6,8 +6,8 @@
 import { Capacitor } from "@capacitor/core";
 import { onAuthStateChanged, type Auth } from "firebase/auth";
 import { createHostingApi } from "../client-hosted-sectors/client-hosted-sectors-api.js";
-import { hostedSectorsEnabled, safeSessionStorage } from "../client-hosted-sectors/client-hosted-sector-session.js";
-import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-panel.js";
+import { hostedSectorsEnabled, safeSessionStorage, signedInWithAccount } from "../client-hosted-sectors/client-hosted-sector-session.js";
+import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-mount.js";
 import { createShopApi } from "../client-cosmetic-shop/client-cosmetic-shop-api.js";
 import { mountCosmeticShopPanel, webShopEnabled } from "../client-cosmetic-shop/client-cosmetic-shop-panel.js";
 import { mountSectorMapOverlay } from "../client-sector-map/client-sector-map-overlay.js";
@@ -23,8 +23,8 @@ import { mountGalaxyView } from "../client-galaxy-view/client-galaxy-view.js";
 import { mountSpaceView } from "../client-space-view/client-space-view.js";
 import type { ClientState } from "../client-state/client-state.js";
 
-export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAuth: Auth | undefined; wsUrl: string }): void => {
-  const { state, firebaseAuth, wsUrl } = deps;
+export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAuth: Auth | undefined; wsUrl: string; renderHud: () => void }): void => {
+  const { state, firebaseAuth, wsUrl, renderHud } = deps;
   [mountRallyNewPanel, mountRallyInvitePanel].forEach((mount) => mount(firebaseAuth ? { firebaseAuth, wsUrl } : { wsUrl }));
   // The galaxy overlay's own launcher hides itself for accounts that own a
   // Planet, and Space View no longer opens it, so for them christening is not reachable from the UI (see client-galaxy-view.ts).
@@ -32,10 +32,32 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
   mountSpaceView({ state, firebaseAuth, wsUrl });
   const pageHost = window.location.hostname.toLowerCase();
   if (webShopEnabled(Capacitor.isNativePlatform())) {
-    // The Settings → Account page's Shop button, and the return from Stripe Checkout (client-cosmetic-shop-panel.ts).
+    // Opened from your empire's profile and the contest roster, and on the return from Stripe Checkout (client-cosmetic-shop-panel.ts).
     mountCosmeticShopPanel({
       api: createShopApi({ wsUrl, getIdToken: async () => firebaseAuth?.currentUser?.getIdToken() }),
       ownedCosmetics: () => state.ownedCosmetics,
+      houseName: () => state.meName,
+      houseColor: () => state.playerColors.get(state.me) ?? "#4fb3ff",
+      // Loaded on first use, so the shop pulls in the 3D models only when opened.
+      mountLivePreview: (kind, slot, color) => {
+        let live: { dispose: () => void } | undefined;
+        let gone = false;
+        const load = kind === "guard"
+          ? import("../client-cosmetic-shop/client-cosmetic-shop-guard-preview.js").then((m) => m.mountGuardPreview)
+          : import("../client-cosmetic-shop/client-cosmetic-shop-flag-preview.js").then((m) => m.mountFlagPreview);
+        // A failed chunk load (a stale tab after a deploy) keeps the still picture.
+        load
+          .then((mountPreview) => {
+            if (!gone) live = mountPreview(slot, color);
+          })
+          .catch(() => undefined);
+        return { dispose: () => { gone = true; live?.dispose(); } };
+      },
+      openLooks: () => {
+        state.activePanel = "settings";
+        state.settingsSubPage = "account";
+        renderHud();
+      },
       navigate: (url) => window.location.assign(url),
       pageIsLocal: pageHost === "localhost" || pageHost === "127.0.0.1",
       whenAuthReady: async () => { await firebaseAuth?.authStateReady(); }
@@ -59,7 +81,7 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
     });
     const hostedPanel = mountHostedSectorsPanel({
       api: hostingApi,
-      isSignedIn: () => Boolean(firebaseAuth?.currentUser),
+      isSignedIn: () => signedInWithAccount(firebaseAuth?.currentUser),
       navigate: (path) => window.location.assign(path),
       storage: safeSessionStorage(),
       whenAuthReady,
@@ -73,7 +95,7 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
     const sectorMapLauncher = mountSectorMapLauncher({
       whenAuthReady,
       hostedSectorStates: async () => {
-        if (!firebaseAuth?.currentUser) return [];
+        if (!signedInWithAccount(firebaseAuth?.currentUser)) return [];
         const listed = await hostingApi.listSectors();
         return listed.ok ? listed.sectors.map((sector) => sector.state) : [];
       }

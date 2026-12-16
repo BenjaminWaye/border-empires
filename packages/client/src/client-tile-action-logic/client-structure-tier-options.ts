@@ -15,6 +15,7 @@ import {
   SIEGE_VARIANT_LABELS,
   fortTierForChoice,
   fortTierTechId,
+  siegeRangeRadius,
   siegeTierForChoice,
   siegeTierTechId,
   type FortVariant,
@@ -142,7 +143,7 @@ export const siegeTierOptionsForTile = (state: OptionState, tile: Tile, outOfRea
         tier: variant as SiegeBatteryVariant,
         variant,
         label: SIEGE_VARIANT_LABELS[variant],
-        stat: `Attack ×${tier.attackMult.toFixed(2)}`,
+        stat: `Attack ×${tier.attackMult.toFixed(2)} · Range ${siegeRangeRadius(variant)}`,
         cost: costLine([`${manpower} manpower`, buildTimeLabel(siegeBuildMsForState(state, variant))], upkeepSuffixFor(variant))
       },
       blocked

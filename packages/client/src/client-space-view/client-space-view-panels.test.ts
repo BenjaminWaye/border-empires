@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
+import { spaceViewStyle } from "./client-space-view-html.js";
 import { CLOSE_BUTTON_SIZE, closeButtonPosition, mountPanelDismissal } from "./client-space-view-panels.js";
 
 afterEach(() => {
@@ -23,6 +24,14 @@ const build = () => {
   const tick = () => new Promise((r) => setTimeout(r, 0));
   return { screen, dismissal, a, b, close, press, tick };
 };
+
+describe("side panel background", () => {
+  it("is fully opaque, so cards under the panel don't show through its text", () => {
+    const rule = /\.sv-settings-panel\{[^}]*\}/.exec(spaceViewStyle)![0];
+    const background = /background:([^;]*);/.exec(rule)![1]!;
+    expect(background).not.toMatch(/rgba\([^)]*,\s*0?\.\d+\)/);
+  });
+});
 
 describe("closeButtonPosition", () => {
   it("desktop: beside the panel's top-left corner, clear of the top bar", () => {

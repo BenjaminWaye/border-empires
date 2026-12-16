@@ -508,7 +508,7 @@ export const renderDomainDetailCardHtml = (args: {
           : `This domain will only become choosable when Tier ${domain.tier} opens.`;
   const buttonLabel = owned ? "Chosen" : pendingUnlock ? `Choosing Tier ${domain.tier}...` : canUnlock ? `Choose Tier ${domain.tier}` : "Locked";
   const statusText = pendingUnlock
-    ? "Sending your domain choice to the server..."
+    ? "Sending your domain choice..."
     : blockedByPending
       ? "Waiting for the current domain choice to resolve..."
       : "";

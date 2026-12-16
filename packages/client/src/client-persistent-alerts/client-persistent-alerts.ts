@@ -66,6 +66,8 @@ const musterLabel = (tile: Tile, state: Pick<ClientState, "me" | "tiles">): stri
     unfundableTarget: muster.unfundableTarget,
     focus: muster.focus,
     spendCap: muster.spendCap,
+    marchStopped: muster.marchStopped,
+    awaitingOrders: muster.awaitingOrders,
     clearing: muster.clearing
   });
 };

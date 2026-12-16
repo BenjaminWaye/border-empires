@@ -49,6 +49,12 @@ export type TerritoryFlip = {
    * this field existed.
    */
   features?: PersonalActivityTileFeature[];
+  /**
+   * Whether the tile was SETTLED (garrisoned) just before it flipped, so the
+   * daily story can count garrisoned land lost apart from shed frontier.
+   * Absent on entries persisted before this field existed.
+   */
+  wasSettled?: boolean;
 };
 
 export type TerritoryFlipLogGauge = {

@@ -1,11 +1,6 @@
-// Shared Siege Tower palette — the visual shorthand for the two upgraded siege
-// variants that replace the low watchtower+catapult with a real siege tower.
-// Both tell the same steampunk material story (heavy black iron skeleton, aged
-// brass gimbals, one enormous glowing aether lens), but each tier reads as a
-// distinct weapon: SIEGE_TOWER fires a cyan-violet beam, DREAD_TOWER a hotter
-// molten violet-magenta beam out of a bulkier, darker frame. Keeping the swatch
-// in one module lets the 3D overlay and its regression tests read one source of
-// truth instead of drifting apart.
+import { TOWN_COLORS } from "./client-map-3d-town-overlay/town-mesh-builder.js";
+// Siege tiers share the town brass palette; their native beam colours remain
+// distinct so the lens and reactor weapons are recognisable in combat.
 export type SiegeTowerVariant = "SIEGE_TOWER" | "DREAD_TOWER";
 
 export type SiegeTowerPalette = {
@@ -25,8 +20,8 @@ export const SIEGE_TOWER_PALETTES: Record<SiegeTowerVariant, SiegeTowerPalette> 
   SIEGE_TOWER: {
     iron: "#23252c",
     ironDark: "#191b20",
-    brass: "#9b7b51",
-    brassBright: "#b08a54",
+    brass: TOWN_COLORS.brassDark,
+    brassBright: TOWN_COLORS.brass,
     brassDark: "#6f5a38",
     lensEmissive: "#8f6bff",
     lensCore: "#9feaff",
@@ -37,8 +32,8 @@ export const SIEGE_TOWER_PALETTES: Record<SiegeTowerVariant, SiegeTowerPalette> 
   DREAD_TOWER: {
     iron: "#191a1f",
     ironDark: "#101116",
-    brass: "#6f5f40",
-    brassBright: "#8a7450",
+    brass: TOWN_COLORS.brassDark,
+    brassBright: TOWN_COLORS.brass,
     brassDark: "#4e4230",
     lensEmissive: "#c03aff",
     lensCore: "#ff85f0",

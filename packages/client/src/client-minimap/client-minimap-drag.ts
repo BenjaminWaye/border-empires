@@ -1,5 +1,4 @@
 import { computeMiniMapViewBox } from "./client-minimap-view-box.js";
-import { miniMapRelicHintAt } from "./client-minimap-relic-hit.js";
 import { jumpCameraToTile } from "./client-minimap-camera-jump.js";
 import { effectiveFogDisabled } from "../client-map-reveal/client-map-reveal.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -14,7 +13,7 @@ import type { ClientState } from "../client-state/client-state.js";
 // A mouse press on the minimap pans the view there at once, so a desktop player can click around on it. A touch
 // tap on the corner minimap opens the world map (`onTap`, client-world-map.ts) and a touch drag pans; in the phone
 // map overview (`panOnPress`), where the minimap fills the screen, a touch pans straight away and the overview then
-// closes. A press on a relic's box jumps to the relic either way.
+// closes. A press always goes to the pressed place, even on a relic's badge.
 
 export type MinimapDragDeps = {
   miniMapEl: HTMLElement;
@@ -22,7 +21,7 @@ export type MinimapDragDeps = {
   wrapY: (y: number) => number;
   requestViewRefresh: (radius?: number, force?: boolean) => void;
   maybeRefreshForCamera: (force?: boolean) => void;
-  /** A touch tap that neither dragged nor hit a relic box. Without it, a press pans at once. Mouse clicks always pan. */
+  /** A touch tap that did not drag. Without it, a press pans at once. Mouse clicks always pan. */
   onTap?: () => void;
   /** True while a touch must pan at once instead of waiting to see a tap or a drag (the phone map overview). */
   panOnPress?: () => boolean;
@@ -32,9 +31,7 @@ export type MinimapDragDeps = {
 export const MINIMAP_TAP_SLOP_PX = 6;
 
 export const bindMinimapDrag = (state: ClientState, deps: MinimapDragDeps): void => {
-  // `onPress`: the first press may land on a relic's box (drawn at the edge when the site is out of view),
-  // which jumps to the relic itself; dragging on afterwards pans as usual. `relicOnly`: jump only for a relic.
-  const setCameraFromMinimapPointer = (clientX: number, clientY: number, onPress = false, relicOnly = false): boolean => {
+  const setCameraFromMinimapPointer = (clientX: number, clientY: number): void => {
     const rect = deps.miniMapEl.getBoundingClientRect();
     const px = Math.max(0, Math.min(rect.width, clientX - rect.left));
     const py = Math.max(0, Math.min(rect.height, clientY - rect.top));
@@ -46,37 +43,31 @@ export const bindMinimapDrag = (state: ClientState, deps: MinimapDragDeps): void
       canvasW: rect.width,
       canvasH: rect.height
     });
-    // The minimap canvas draws in device pixels; its 8px edge inset is that many canvas pixels.
-    const canvasW = (deps.miniMapEl as Partial<HTMLCanvasElement>).width || rect.width;
-    const relic = onPress ? miniMapRelicHintAt(state.relicMapHints.values(), box, rect.width, rect.height, px, py, (8 * rect.width) / canvasW) : undefined;
-    if (relicOnly && !relic) return false;
-    jumpCameraToTile(state, deps, relic ? relic.x : Math.floor(box.x0 + nx * box.w), relic ? relic.y : Math.floor(box.y0 + ny * box.h));
-    return relic !== undefined;
+    jumpCameraToTile(state, deps, Math.floor(box.x0 + nx * box.w), Math.floor(box.y0 + ny * box.h));
   };
 
   const touchPansOnPress = (): boolean => !deps.onTap || (deps.panOnPress?.() ?? false);
 
-  // The press in progress: where it started, whether it has become a drag, and whether it jumped to a relic.
-  let press: { x: number; y: number; dragging: boolean; relic: boolean } | undefined;
+  // The press in progress: where it started and whether it has become a drag.
+  let press: { x: number; y: number; dragging: boolean } | undefined;
   const startPress = (x: number, y: number, immediate: boolean): void => {
-    const relic = setCameraFromMinimapPointer(x, y, true, !immediate);
-    press = { x, y, dragging: immediate, relic };
+    if (immediate) setCameraFromMinimapPointer(x, y);
+    press = { x, y, dragging: immediate };
   };
   const movePress = (x: number, y: number): void => {
     if (!press) return;
     if (!press.dragging) {
-      // Hand jitter during a tap (or a click on a relic box) must not pan.
+      // Hand jitter during a tap must not pan.
       if (Math.hypot(x - press.x, y - press.y) < MINIMAP_TAP_SLOP_PX) return;
       press.dragging = true;
-    } else if (press.relic && Math.hypot(x - press.x, y - press.y) < MINIMAP_TAP_SLOP_PX) return;
-    press.relic = false;
+    }
     setCameraFromMinimapPointer(x, y);
   };
   /** Ends the press; true when it was a tap that went to `onTap`. */
   const endPress = (): boolean => {
     const ended = press;
     press = undefined;
-    if (!ended || ended.dragging || ended.relic || !deps.onTap) return false;
+    if (!ended || ended.dragging || !deps.onTap) return false;
     deps.onTap();
     return true;
   };

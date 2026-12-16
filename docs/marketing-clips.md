@@ -3,39 +3,113 @@
 Status: stage 1 built (2026-12-06): recording and building a clip are
 automatic. Stage 2 built (2026-12-07): the clip posts itself to the Facebook
 Page and Instagram every day, and goes to the TikTok account's drafts for the
-owner to post. Not yet run against the live accounts. YouTube Shorts is not
-started.
+owner to post. Posting live on the owner's Mac since 2026-12-10 (Facebook and
+Instagram; TikTok dropped). Since 2026-12-10 each clip follows the Sector's
+daily update. YouTube Shorts is not started.
 
 Short vertical videos for TikTok, Facebook/Instagram Reels and YouTube Shorts,
 made from the game server that already runs all day. Nothing on the server
-changes: the clips use a normal game client and the public activity feed.
+changes: the clips use a normal game client, the public activity feed and the
+public Sector board.
 
 ## What a clip is
 
-One clip per day, about 15–30 seconds, 1080×1920, silent (add a trending
-sound in the app when posting):
+One clip per **story day**, about 20–40 seconds, 1080×1920, with music. It is the video of the Sector's
+daily update: the Discord Sector summary posted at 07:00 Europe/Stockholm
+(`apps/realtime-gateway/src/discord-sector-summary/`) tells the daily story
+of `GET /api/activity` for the 24 hours before it, so a story day runs 07:00
+to 07:00 Stockholm and is named by the date it starts (`story-plan.mjs`).
 
-1. **Timelapse.** A wide frame of the map every 10 minutes, played back in
-   about 12 seconds, titled "24 hours of war" (the real span when the
-   recording was shorter). Each frame blends into the next, so borders grow
-   rather than snap.
-2. **Battles.** Up to three zoomed-in push-ins on the day's top events, each
-   captioned with the activity feed's own headline. The events and their
-   tiles come from `GET /api/activity` (the daily story, the biggest battle
-   and the frontline hotspots; see
-   `apps/realtime-gateway/src/activity-api/daily-story.ts`). Two events
-   within 12 tiles of each other get one shot, and a place is filmed once
-   (the feed covers the trailing 24 hours, so places filmed the previous UTC
-   day are skipped too). The push-in is filmed when the battle first shows up in the feed, so
-   it shows the front shortly after the fighting. The recorder takes six
-   stills at increasing camera zoom; the builder plays them as one continuous
-   zoom (each still zoomed digitally to the next one's framing, then
-   crossfaded), easing to a stop on the battle. The game's camera scales by
-   the zoom ratio to within about 2%, so the stills line up.
-3. **Closing card.** The game's name and `play.borderempires.com`.
+1. **Opening: the place that changed most.** The front timelapse whose
+   first and last frames differ most (mean pixel difference of small
+   renders, `frameChange`), titled like the update ("Sector #007 · Imperial
+   Sector · Day 4", from the public `/sector/board`) over "24 hours of war"
+   (the real span when the front was filmed for less). The push-in that
+   names the place follows it. A day with no front timelapse opens instead
+   on the wide frames: one fixed spot of the map every 10 minutes, about 12
+   seconds, each frame blending into the next. (Until 2026-12-12 the wide
+   frames always opened the clip; that spot barely moves, so it read as a
+   still map under a title.)
+2. **The other places, most changed first.** For each story with a tile, up
+   to four: a push-in captioned with that story's headline and text, then,
+   when the recorder filmed that place as a front all day, the place's own
+   timelapse ("24 hours of war here"), at double speed when no town,
+   building or resource in its frame changed hands and nothing was built.
+   Places with no front timelapse follow, in the update's order. A front
+   where something did change hands or go up ranks above every front where
+   nothing did, so it can open the clip. A later story within 6 tiles of one
+   already filmed is not filmed again. Raw hotspots and the biggest battle are
+   filmed only on a quiet day when no story has a place. Which stories have a
+   place (`apps/realtime-gateway/src/activity-api/daily-story-location.ts`):
+   Fiercest Fighting uses its own tile. Open War and Oath Broken use the
+   busiest hotspot both sides contest, and have no place when there is none
+   (a front with a third House would caption the wrong war). Heaviest Defeat,
+   Fiercest Attacker and Under Siege use the busiest hotspot that empire
+   contests; Held the Line has no place, since a tile that changed hands would
+   contradict it. Fealty Sworn, Fastest Expansion, Economy Boom, Manpower
+   Surge, Military Buildup and Standing have no place in the data the API
+   assembles.
+3. **More fronts on a short day.** When the update names fewer than four
+   places (12 December named one spot twice and the clip showed one front for
+   14 seconds), the busiest other fronts filmed that day fill it up: first
+   where a town, building or resource changed hands, then by how much the
+   frame changed, each with at least 18 frames (3 hours at the default
+   10-minute interval), never past `--max-battles` places in all. Each is a
+   timelapse captioned "Elsewhere in the Sector · x, y"; when no place of the
+   update has a front, the best of them opens the clip instead.
+4. **"Also today".** The update's stories with no place on the map (an
+   alliance, a war with no shared front), the first two, on one card.
+5. **Closing card.** The Sector's top 5, the game's name and "Free on
+   iPhone and Android · App Store · Google Play".
 
-`build-clip.mjs` also writes `caption.txt`: the lead story, the other
-battles, the play link and hashtags, ready to paste under the video.
+How the places are filmed:
+
+- **What's at stake at a front.** With each front frame the recorder asks
+  the game client (`borderEmpiresPhoto.valuables`,
+  `packages/client/src/client-photo-mode/client-photo-mode-valuables.ts`)
+  for the towns, docks, resources and buildings in frame (about 17 by 30
+  tiles) and their owners, and saves them in `frames.jsonl`. A front is
+  quiet when none of them changed owner between two frames and no town or
+  building went up (a building torn down doesn't count). Frames from a client without the hook (before
+  2026-12-12) save none, and their fronts play at normal speed.
+- **Fronts.** Every tick the recorder also takes one JPEG at zoom 32 of the
+  eight busiest places in the feed (stories, hotspots, biggest battle),
+  starting at most three new ones a tick; a place that drops out of the top
+  eight stops being filmed, so the morning's fighting can't hold every slot.
+  A place within 6 tiles of a front is that front and keeps its first centre,
+  so its timelapse doesn't jump and the place stays in frame. Near the top or
+  bottom of the map that centre is moved away from the pole (up to where the
+  place is 8 tiles inside the frame), so the polar mountains, which fill rows
+  0-10 and 309-319 and meet across the wrap, stay out of the picture. These frames (about 0.5 GB a day) are deleted
+  after 7 days (`--keep-front-days`); the clips and wide frames stay.
+- **Closing the day.** On its first tick after 07:00 (after that tick's own
+  frames, so a close that keeps failing can't cost the new day its footage)
+  the recorder reads the
+  feed (the update's own data) and the board, films a push-in at each place
+  the update names into the day that just ended, then writes `story.json`
+  there. The recorder takes six stills at increasing camera zoom; the builder
+  plays them as one continuous zoom (each still zoomed digitally to the next
+  one's framing, then crossfaded). A push-in into a front ends on that front's
+  centre and zoom, so it cuts straight into the front's timelapse. The game's
+  camera scales by the zoom ratio to within about 2%, so the stills line up.
+
+`build-clip.mjs` also writes `caption.txt`: the update's title, its stories
+in its order, the App Store and Google Play links and hashtags (the clips
+point to the apps, not the browser game). A day the recorder never closed (it
+was off from 07:00 until 19:00, when the feed has drifted too far from the
+update) gets the timelapse alone.
+
+### Music
+
+Each day's clip plays the next track in turn (`music.mjs`): the game's two
+battle themes and two calm themes, then any audio file in a `music/` folder
+beside the day folders (`~/be-clips/music/`). Drop a track there to add it
+to the rotation; `--music <dir>` names another folder and `--no-music` makes
+a silent clip. `clip.json` in each day folder records the track, so the
+tracks' views can be compared once each has had a few days. Only add tracks
+we may use commercially (our own, or royalty-free with a commercial licence):
+Facebook and Instagram mute or block clips with unlicensed music, and their
+trending sounds can only be added in their apps, not through the API.
 
 ## Running it
 
@@ -52,7 +126,7 @@ pnpm clips:record --url https://play.borderempires.com/ --profile-dir ~/.be-clip
 # All day (leave running; restart-safe):
 pnpm clips:record --url https://play.borderempires.com/ --profile-dir ~/.be-clip-profile --out ~/be-clips
 
-# Each morning, build yesterday's clip:
+# After 07:00 Stockholm, build the day that just closed:
 pnpm clips:build --day ~/be-clips/2026-12-06
 ```
 
@@ -65,14 +139,16 @@ recorder both refuse to start while another Chrome has it open (a recorder
 still running in another terminal, or a sign-in window not yet quit). Set
 `CHROME_PATH` if Chrome is not in its standard place.
 
-Output per UTC day: `wide/` frames and `wide.jsonl`, `shots/<event>/` push-in
-frames and `shot.json`, then `clip.mp4` and `caption.txt` after the build.
+Output per story day (`day-folder.mjs` has the layout): `wide/` frames and
+`wide.jsonl`, `fronts/<place>/`, then `story.json` and `story-shots/` when the
+day closes, then `clip.mp4` and `caption.txt` after the build.
 
-Useful options: `--interval-min` (frame spacing), `--wide-x/--wide-y/--wide-zoom`
+Useful options: `--interval-min` (frame spacing), `--wide-x/--wide-y/--wide-zoom` (a centre given this way is used as given, not moved off the poles)
 (timelapse framing; by default it centres on the top battle in the feed when
-the day's first frame is taken, just after UTC midnight, and stays there all
-day), `--max-shots-per-day`, `--once` (one frame and one battle
-check, for testing). `--help` lists the rest.
+the day's first frame is taken at 07:00, moved off the polar mountains as
+far as keeps that battle 12 tiles inside the frame, and stays there all day),
+`--front-zoom`, `--max-fronts`, `--max-story-shots`, `--once` (one tick, for
+testing). `--help` lists the rest.
 
 Locally, against `pnpm dev` with the `season-20ai` seed (README "Login
 experience probe"), use `--player ai-1` instead of a profile. A fresh local
@@ -82,9 +158,12 @@ response to test the push-ins.
 ## Map reveal and server load
 
 Only the fog-admin account can reveal the whole map, and the client clears
-the reveal on every sign-in, so the recorder clicks Settings' "Reveal Full
-Map" after each page load and waits up to 20 seconds for the server to
-confirm (the card's "Map reveal is on" line). A throttled or refused reveal
+the reveal on every sign-in, so after each page load the recorder opens
+Settings > Admin (the button exists only while that page is open; the panel
+itself stays hidden), clicks "Reveal Full Map", waits up to 20 seconds for the
+server to confirm (the card's "Map reveal is on" line) and returns Settings to
+its hub page. No Admin entry within 15 seconds means the account is not the
+fog admin, logged as `map reveal: unavailable`. A throttled or refused reveal
 logs `map reveal: off`. With any other account the frames show only what
 that account can see; the recorder logs this and `build-clip.mjs` says so.
 
@@ -101,10 +180,8 @@ hour, so a lasting fault cannot turn into a reveal every 10 minutes. Whether one
 holds a fully revealed map at launch size is still an open GDD item
 (`docs/gdd.md` §11), so keep the recorder to one instance.
 
-**Not yet verified:** the reveal click has only been run with an account
-that is not the fog admin (locally the dev bypass carries no email). The
-first run against staging with the admin profile should check the log for
-`map reveal: on`.
+Verified against production with the admin profile on 2026-12-09: the log
+reads `map reveal: on` and the wide frame shows the unfogged map.
 
 ## Posting (stage 1: by hand)
 
@@ -114,8 +191,8 @@ automatically.
 
 ## Stage 2: automatic posting
 
-`pnpm clips:daily` builds yesterday's clip (UTC day, like the recorder's
-folders) and posts it:
+`pnpm clips:daily` builds the story day that closed at 07:00 Stockholm and
+posts it:
 
 - **Facebook Page:** a published Reel, through the Reels Publishing API.
 - **Instagram:** a Reel on the professional account linked to the Page
@@ -138,14 +215,17 @@ hourly, up to 4 runs a day. Nothing is posted twice:
 - A `posting.lock` in the day folder stops a second run (for example a manual
   `--day` run beside the `--at` loop) from posting the same day.
 
-The day is the UTC day, like the recorder's folders, and `--at` is local
-time: pick an `--at` after UTC midnight has passed where you are (any time
-from 01:00 in Europe; from about 09:00 on the US west coast).
+`--at` is local time: pick one after 07:00 Stockholm has passed where you
+are, with a little room for the recorder to film the update's places (07:30
+in Sweden). With `--at`, the poster checks every 5 minutes for the recorder to
+close the day, for up to 3 hours, and then builds without its story; the wait
+doesn't use up the 4 posting attempts. A clip built before the day closed (a
+`--dry-run` preview, say) is rebuilt once `story.json` exists.
 
 Run it beside the recorder, on the same machine (the Mac must stay awake):
 
 ```
-caffeinate -i pnpm clips:daily --out ~/be-clips --at 09:00
+caffeinate -i pnpm clips:daily --out ~/be-clips --at 07:30
 pnpm clips:daily --out ~/be-clips --dry-run           # build and show, post nothing
 pnpm clips:daily --out ~/be-clips --day 2026-12-06 --platforms facebook
 ```
@@ -154,7 +234,9 @@ pnpm clips:daily --out ~/be-clips --day 2026-12-06 --platforms facebook
 
 Tokens live in `~/.be-clips-secrets.json` (owner-readable only; `--secrets`
 to move it), never in the repo. `pnpm clips:auth` asks for anything not given
-as a flag, so secrets stay out of shell history.
+as a flag, so secrets stay out of shell history. The app secret, user access token
+and TikTok client secret you paste are not shown on screen (the redirect
+address is).
 
 **Meta (Facebook and Instagram).** Request shapes were read from Meta's docs
 on 2026-12-07 (Graph API v27.0). Not confirmed: whether a development-mode app

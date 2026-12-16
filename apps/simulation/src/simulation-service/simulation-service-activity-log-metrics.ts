@@ -2,9 +2,12 @@ type ActivityLogGauge = { entryCount: number; capHits: number };
 
 type ActivityLogMetricRuntime = {
   manpowerCapBootstrapRestampedTotal: () => number;
-  territoryFlipLogGauge: () => ActivityLogGauge;
-  combatManpowerLogGauge: () => ActivityLogGauge;
-  personalImpactLogGauge: () => ActivityLogGauge;
+  activityLogGauges: () => {
+    territory: ActivityLogGauge;
+    combat: ActivityLogGauge;
+    personalImpact: ActivityLogGauge;
+    militaryBuild: ActivityLogGauge;
+  };
 };
 
 type ActivityLogMetricSink = {
@@ -14,18 +17,20 @@ type ActivityLogMetricSink = {
     combatManpowerEntries: number;
     personalImpactEntries: number;
     personalImpactCapHits: number;
+    militaryBuildEntries: number;
+    militaryBuildCapHits: number;
   }) => void;
 };
 
 export const sampleActivityLogMetrics = (runtime: ActivityLogMetricRuntime, metrics: ActivityLogMetricSink): void => {
-  const territory = runtime.territoryFlipLogGauge();
-  const combat = runtime.combatManpowerLogGauge();
-  const personalImpact = runtime.personalImpactLogGauge();
+  const gauges = runtime.activityLogGauges();
   metrics.setSimManpowerCapBootstrapRestampedTotal(runtime.manpowerCapBootstrapRestampedTotal());
   metrics.setSimActivityLogStats({
-    territoryFlipEntries: territory.entryCount,
-    combatManpowerEntries: combat.entryCount,
-    personalImpactEntries: personalImpact.entryCount,
-    personalImpactCapHits: personalImpact.capHits
+    territoryFlipEntries: gauges.territory.entryCount,
+    combatManpowerEntries: gauges.combat.entryCount,
+    personalImpactEntries: gauges.personalImpact.entryCount,
+    personalImpactCapHits: gauges.personalImpact.capHits,
+    militaryBuildEntries: gauges.militaryBuild.entryCount,
+    militaryBuildCapHits: gauges.militaryBuild.capHits
   });
 };

@@ -15,7 +15,9 @@ export type HudV2ActionFlow = Pick<
   /** Shows the build placement bar after the HUD arms a placement (the tracker's Relay Beacon step). */
   Partial<Pick<ReturnType<typeof createClientActionFlow>, "renderPlacementOverlay">> &
   /** The town screen's Garrison plots queues a Garrison per plot through these. */
-  Partial<Pick<ReturnType<typeof createClientActionFlow>, "requestSettlement" | "processDevelopmentQueue">>;
+  Partial<Pick<ReturnType<typeof createClientActionFlow>, "requestSettlement" | "processDevelopmentQueue">> &
+  /** A tile's buildings without its whole menu view (the phone plot pick checks every plot of a ring). */
+  Partial<Pick<ReturnType<typeof createClientActionFlow>, "menuActionsForSingleTile" | "splitTileActionsIntoTabs">>;
 
 export type HudV2Deps = {
   state: ClientState;

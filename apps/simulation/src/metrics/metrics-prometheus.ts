@@ -55,6 +55,10 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
     `sim_personal_impact_log_entries ${formatMetricValue(sample.simPersonalImpactLogEntries)}`,
     "# TYPE sim_personal_impact_log_cap_hits_total counter",
     `sim_personal_impact_log_cap_hits_total ${formatMetricValue(sample.simPersonalImpactLogCapHitsTotal)}`,
+    "# TYPE sim_military_build_log_entries gauge",
+    `sim_military_build_log_entries ${formatMetricValue(sample.simMilitaryBuildLogEntries)}`,
+    "# TYPE sim_military_build_log_cap_hits_total counter",
+    `sim_military_build_log_cap_hits_total ${formatMetricValue(sample.simMilitaryBuildLogCapHitsTotal)}`,
     "# TYPE sim_event_loop_delay_ms gauge",
     `sim_event_loop_delay_ms{quantile=\"p50\"} ${formatMetricValue(sample.simEventLoopDelayMs.p50)}`,
     `sim_event_loop_delay_ms{quantile=\"p95\"} ${formatMetricValue(sample.simEventLoopDelayMs.p95)}`,
@@ -250,6 +254,12 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
   for (const [playerId, count] of Object.entries(sample.simAiFocusFallbackTotal)) {
     lines.push(`sim_ai_focus_fallback_total{playerId=\"${playerId}\"} ${formatMetricValue(count)}`);
   }
+  for (const [playerId, threatened] of Object.entries(sample.simAiDefenceThreatened)) {
+    lines.push(`sim_ai_defence_threatened{playerId=\"${playerId}\"} ${formatMetricValue(threatened)}`);
+  }
+  lines.push(`sim_ai_recent_attack_tracker_size ${formatMetricValue(sample.simAiRecentAttackTrackerSize)}`);
+  lines.push(`sim_ai_recent_attack_tracker_evicted_total ${formatMetricValue(sample.simAiRecentAttackTrackerEvictedTotal)}`);
+  lines.push(`sim_ai_border_scan_truncated_total ${formatMetricValue(sample.simAiBorderScanTruncatedTotal)}`);
   for (const [playerId, tsMs] of Object.entries(sample.simAiLastCommandAcceptedAtMs)) {
     lines.push(`sim_ai_last_command_accepted_at_ms{player_id=\"${playerId}\"} ${formatMetricValue(tsMs)}`);
   }

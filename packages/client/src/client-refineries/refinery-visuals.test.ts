@@ -171,4 +171,26 @@ describe("true-3D adapter", () => {
     expect(highlight.sync(deps)).toBe(3);
     highlight.dispose();
   });
+
+  // Regression (2026-12-11 playtest): in true-3D the town plot pick's chosen plot was only a faint blue tint
+  // among green ones, with no edge (2D strokes one), so where the building would go could not be seen.
+  it("edges every picker tile in 3D and gives the chosen site a thick frame", () => {
+    const scene = new Scene();
+    const highlight = createRefineryHighlight3D(scene);
+    const deps = { state: { tiles: new Map() }, sceneOrigin: { camX: 100, camY: 100 }, tileVisibilityStateAt: () => "visible" as const, cornerYAt: () => 0, nowMs: 0 };
+    highlight.sync({ ...deps, highlight: buildRefineryHighlight([{ keys: ["101,100", "102,100", "103,100"], tone: "eligible" }, { keys: ["102,100"], tone: "site" }]) });
+    const { edges, picks, reach } = highlight.meshes;
+    expect(edges.count).toBe(2);
+    expect(picks.count).toBe(1);
+    expect(picks.visible).toBe(true);
+    expect(reach.count).toBe(0);
+    const at = new Matrix4();
+    picks.getMatrixAt(0, at);
+    expect(new Vector3().setFromMatrixPosition(at).x).toBeCloseTo(2.5);
+    // "Refine at…": the focused field keeps a thin edge, so only the chosen ring tile pulses.
+    highlight.sync({ ...deps, highlight: buildRefineryHighlight([{ keys: ["101,100"], tone: "focus" }, { keys: ["102,100"], tone: "site" }]) });
+    expect(picks.count).toBe(1);
+    expect(edges.count).toBe(1);
+    highlight.dispose();
+  });
 });

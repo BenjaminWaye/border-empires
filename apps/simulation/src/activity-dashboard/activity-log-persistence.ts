@@ -1,10 +1,11 @@
-// Durable backing for the three rolling 24h activity feeds -- territory-flip-
-// log, combat-manpower-log, and personal-impact-log. The first two produce
-// GET /api/activity's wars, territory momentum, biggest swing, frontline
-// hotspots, manpowerLost24h and biggestBattle24h (and, through those, the
-// daily Slack digest); the third supplies personal milestone cards.
+// Durable backing for the rolling 24h activity feeds -- territory-flip-log,
+// combat-manpower-log, personal-impact-log and military-build-log. The first
+// two produce GET /api/activity's wars, territory momentum, biggest swing,
+// frontline hotspots, manpowerLost24h and biggestBattle24h (and, through
+// those, the daily digest); the third supplies personal milestone cards; the
+// fourth, the digest's Military Buildup headline.
 //
-// All three logs are in-memory only and rebuilt empty on restart, so every prod
+// All of these logs are in-memory only and rebuilt empty on restart, so every prod
 // deploy silently reset the dashboard's "today" to whatever had happened since
 // that deploy. Those numbers are presented as a trailing 24h, so a deploy made
 // them quietly wrong rather than obviously missing.
@@ -29,6 +30,7 @@ import type { ActivityDashboardSnapshot, DomainPlayer, DomainTileState } from "@
 
 import { buildActivityDashboardSnapshot } from "./activity-dashboard-snapshot.js";
 import type { CombatManpowerLog, CombatManpowerLoss } from "../combat-manpower-log/combat-manpower-log.js";
+import type { MilitaryBuild, MilitaryBuildLog } from "../military-build-log/military-build-log.js";
 import type { PersonalImpactEvent, PersonalImpactLog } from "../personal-impact-log/personal-impact-log.js";
 import type { TerritoryFlip, TerritoryFlipLog } from "../territory-flip-log/territory-flip-log.js";
 
@@ -37,17 +39,24 @@ export type PersistedActivityLogs = {
   combat: CombatManpowerLoss[];
   personalImpacts: PersonalImpactEvent[];
   personalImpactCapHits?: number;
+  /** Optional: absent from a blob saved before the military build log existed. */
+  militaryBuilds?: MilitaryBuild[];
 };
 
-export const exportActivityLogs = (
-  flipLog: Pick<TerritoryFlipLog, "entries">,
-  combatLog: Pick<CombatManpowerLog, "entries">,
-  personalImpactLog: Pick<PersonalImpactLog, "entries" | "gauge">
-): PersistedActivityLogs => ({
-  flips: [...flipLog.entries()],
-  combat: [...combatLog.entries()],
-  personalImpacts: [...personalImpactLog.entries()],
-  personalImpactCapHits: personalImpactLog.gauge().capHits
+/** Every rolling activity log, as runtime-activity-logs.ts owns them. */
+export type ActivityLogSet = {
+  territory: Pick<TerritoryFlipLog, "entries" | "prune" | "restore">;
+  combat: Pick<CombatManpowerLog, "entries" | "prune" | "restore">;
+  personalImpacts: Pick<PersonalImpactLog, "entries" | "gauge" | "restore">;
+  militaryBuilds: Pick<MilitaryBuildLog, "entries" | "prune" | "restore">;
+};
+
+export const exportActivityLogs = (logs: ActivityLogSet): PersistedActivityLogs => ({
+  flips: [...logs.territory.entries()],
+  combat: [...logs.combat.entries()],
+  personalImpacts: [...logs.personalImpacts.entries()],
+  personalImpactCapHits: logs.personalImpacts.gauge().capHits,
+  militaryBuilds: [...logs.militaryBuilds.entries()]
 });
 
 /**
@@ -55,17 +64,12 @@ export const exportActivityLogs = (
  * outside its 24h window, so a process that was down for more than a day
  * correctly comes back with nothing rather than stale "today" numbers.
  */
-export const restoreActivityLogs = (
-  flipLog: Pick<TerritoryFlipLog, "restore">,
-  combatLog: Pick<CombatManpowerLog, "restore">,
-  personalImpactLog: Pick<PersonalImpactLog, "restore">,
-  logs: PersistedActivityLogs | undefined,
-  now: number
-): void => {
-  if (!logs) return;
-  if (Array.isArray(logs.flips)) flipLog.restore(logs.flips, now);
-  if (Array.isArray(logs.combat)) combatLog.restore(logs.combat, now);
-  if (Array.isArray(logs.personalImpacts)) personalImpactLog.restore(logs.personalImpacts, now, logs.personalImpactCapHits);
+export const restoreActivityLogs = (logs: ActivityLogSet, persisted: PersistedActivityLogs | undefined, now: number): void => {
+  if (!persisted) return;
+  if (Array.isArray(persisted.flips)) logs.territory.restore(persisted.flips, now);
+  if (Array.isArray(persisted.combat)) logs.combat.restore(persisted.combat, now);
+  if (Array.isArray(persisted.personalImpacts)) logs.personalImpacts.restore(persisted.personalImpacts, now, persisted.personalImpactCapHits);
+  if (Array.isArray(persisted.militaryBuilds)) logs.militaryBuilds.restore(persisted.militaryBuilds, now);
 };
 
 /**
@@ -77,19 +81,20 @@ export const restoreActivityLogs = (
  * beside the persistence helpers that share the public logs.
  */
 export const exportActivityDashboardSnapshotFrom = (
-  flipLog: Pick<TerritoryFlipLog, "entries" | "prune">,
-  combatLog: Pick<CombatManpowerLog, "entries" | "prune">,
+  logs: Pick<ActivityLogSet, "territory" | "combat" | "militaryBuilds">,
   tiles: ReadonlyMap<string, DomainTileState>,
   players: ReadonlyMap<string, DomainPlayer>,
   now: number
 ): ActivityDashboardSnapshot => {
-  flipLog.prune(now);
-  combatLog.prune(now);
+  logs.territory.prune(now);
+  logs.combat.prune(now);
+  logs.militaryBuilds.prune(now);
   return buildActivityDashboardSnapshot({
     tiles,
     players,
-    flipLogEntries: flipLog.entries(),
-    combatManpowerLogEntries: combatLog.entries(),
+    flipLogEntries: logs.territory.entries(),
+    combatManpowerLogEntries: logs.combat.entries(),
+    militaryBuildEntries: logs.militaryBuilds.entries(),
     now
   });
 };

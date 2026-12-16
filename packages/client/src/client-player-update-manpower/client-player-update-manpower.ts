@@ -14,6 +14,7 @@ export type PlayerUpdateManpowerState = Pick<
   | "instantGarrisonsRemaining"
   | "nextManpowerBatchAmount"
   | "nextManpowerBatchAmountAt"
+  | "manpowerSyncedAt"
   | "devQueueManpowerReservedTileKeys"
 >;
 
@@ -57,6 +58,7 @@ export const applyPlayerUpdateManpowerFields = (state: PlayerUpdateManpowerState
     state.nextManpowerBatchAmount = msg.nextManpowerBatchAmount;
     state.nextManpowerBatchAmountAt = nowMs;
   }
+  if (typeof msg.manpower === "number") state.manpowerSyncedAt = nowMs;
   state.manpower = numberOr(msg.manpower, state.manpower);
   state.manpowerCap = numberOr(msg.manpowerCap, state.manpowerCap);
   state.manpowerRegenPerMinute = numberOr(msg.manpowerRegenPerMinute, state.manpowerRegenPerMinute);
@@ -67,4 +69,21 @@ export const applyPlayerUpdateManpowerFields = (state: PlayerUpdateManpowerState
   state.settleManpowerCost = numberOr(msg.settleManpowerCost, state.settleManpowerCost);
   state.instantGarrisonsRemaining = numberOr(msg.instantGarrisonsRemaining, state.instantGarrisonsRemaining);
   state.devQueueManpowerReservedTileKeys = devQueueManpowerReservedTileKeys(msg.devQueue) ?? state.devQueueManpowerReservedTileKeys;
+};
+
+/**
+ * INIT's manpower pool, cap, regen and next-batch amount. Unlike PLAYER_UPDATE,
+ * INIT always describes the whole pool, so a missing next-batch amount clears
+ * the old one. Lifted out of client-network-init-message.ts.
+ */
+export const applyInitManpowerFields = (
+  state: Pick<ClientState, "manpower" | "manpowerCap" | "manpowerRegenPerMinute" | "nextManpowerBatchAmount" | "manpowerSyncedAt">,
+  player: Record<string, unknown>,
+  nowMs: number = Date.now()
+): void => {
+  state.manpower = (player.manpower as number | undefined) ?? state.manpower;
+  state.manpowerCap = (player.manpowerCap as number | undefined) ?? state.manpowerCap;
+  state.nextManpowerBatchAmount = typeof player.nextManpowerBatchAmount === "number" ? player.nextManpowerBatchAmount : undefined;
+  state.manpowerRegenPerMinute = (player.manpowerRegenPerMinute as number | undefined) ?? state.manpowerRegenPerMinute;
+  if (typeof player.manpower === "number") state.manpowerSyncedAt = nowMs;
 };

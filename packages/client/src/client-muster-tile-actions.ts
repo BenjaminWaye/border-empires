@@ -53,6 +53,8 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     unfundableTarget: muster.unfundableTarget,
     focus: muster.focus,
     spendCap: muster.spendCap,
+    marchStopped: muster.marchStopped,
+    awaitingOrders: muster.awaitingOrders,
     clearing: muster.clearing
   });
 };

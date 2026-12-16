@@ -6,6 +6,7 @@ import { resourceSupplyCoinValue, missingResourceSupply, clampedResourceSupply, 
 // Upfront Coin settles once; optional resource and income terms are continuing
 // commitments, backed by actual production instead of stockpile deductions.
 import { z } from "zod";
+import type { AiAttitudeLevel } from "../diplomacy-gift/diplomacy-gift.js";
 import { RESOURCE_SUPPLY_TRADE_DAYS, TradeCoinPerHourSchema, ResourceSupplyOfferSchema, hasResourceSupplyOffer, supplyResourceLabel, TRADABLE_SUPPLY_RESOURCES } from "../resource-supply-trades/resource-supply-trades.js";
 import { DiplomacyTownListSchema, hasTowns, returnsPricedTown, townRefKey, townsLabel, townsToCover, townsValueToAi, type DiplomacyTownRef, type PricedTown } from "./diplomacy-town-return.js";
 
@@ -184,6 +185,28 @@ export type AiDiplomacyPricing = {
    * land (a returned town is reparations that buys peace anyway).
    */
   townReturn?: { truce12: number | null; truce24: number | null };
+  /** What makes up a paid 12h truce price (24h is 1.5×), so the deal screen can say why it moved. Absent when the AI pays or refuses. */
+  truceParts?: TrucePriceParts;
+};
+
+/** A 24h truce costs this many times a 12h one (gateway pricing and the deal screen). */
+export const LONG_TRUCE_PRICE_MULTIPLIER = 1.5;
+
+/**
+ * A paid 12h truce price split into coin that sums to `required.truce12`: the base
+ * (why the AI wants peace priced at all, scaled by its attitude), reparations for
+ * tiles taken, the repeat surcharge and the fresh-attack surcharge.
+ */
+export type TrucePriceParts = {
+  base: number;
+  baseReason: "peace" | "attackedLately" | "atWar" | "aiWinning";
+  attitude: AiAttitudeLevel;
+  attitudeMultiplier: number;
+  tilesTaken: number;
+  reparations: number;
+  trucesBought: number;
+  repeat: number;
+  freshAttack: number;
 };
 
 /** Returning one of the AI's lost towns lifts a "can still retake" refusal to this price. */

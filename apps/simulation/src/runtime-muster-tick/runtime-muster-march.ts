@@ -1,4 +1,5 @@
 import type { DomainTileState } from "@border-empires/game-domain";
+import { isBlockedByHostTreaty } from "../allied-flag-supply/allied-flag-supply.js";
 import { isFrontierAdjacent } from "../frontier-adjacency/frontier-adjacency.js";
 import { coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
@@ -295,8 +296,8 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
           hopsFromFlag.set(nKey, nextHops);
           queue.push(neighbor);
         }
-      } else if (current.ownerId !== playerId && (current !== musterTile || !isFrontierAdjacent(current.x, current.y, x, y))) {
-        continue; // allied ground is walked; only the flag's own tile launches, to tiles it touches
+      } else if (current.ownerId !== playerId && (current !== musterTile || !isFrontierAdjacent(current.x, current.y, x, y) || isBlockedByHostTreaty(current.ownerId ?? "", neighbor.ownerId, input.players))) {
+        continue; // allied ground is walked; only the flag's own tile launches, to tiles it touches, never at its host's friends
       } else if (
         neighbor.ownerId &&
         !options.expandOnly &&

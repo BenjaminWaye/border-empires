@@ -27,7 +27,7 @@ export type SubscriptionView = { active: boolean; renewsAt?: number; cancelsAt?:
 /** What hosting, joining and entering ask (hosting-service.ts). */
 export type SubscriptionGate = {
   isActive(accountUid: string): boolean;
-  /** True while live hosted servers (sectors creating or open) are fewer than active subscriptions. */
+  /** True while live hosted servers (sectors creating or open) are fewer than hostingSlots(active subscriptions). */
   hasFreeSlot(): boolean;
 };
 
@@ -70,6 +70,14 @@ export const subscriptionView = (record: SubscriptionRecord | undefined, now: nu
   return { active: true, ...(currentPeriodEnd !== undefined ? { renewsAt: currentPeriodEnd } : {}) };
 };
 
+/**
+ * One live server per two active subscriptions, rounded up (owner, 2026-12-11, with the price cut to USD 5 a
+ * month): two subscriptions pay for a server (about EUR 6 a month), and rounding up lets a lone subscriber open
+ * the first sector, which closes within 3 days unless 5 players join.
+ */
+export const SUBSCRIPTIONS_PER_SERVER = 2;
+export const hostingSlots = (activeSubscriptions: number): number => Math.ceil(activeSubscriptions / SUBSCRIPTIONS_PER_SERVER);
+
 export const createSubscriptionService = (deps: SubscriptionServiceDeps) => {
   const { store, subscriptions, config } = deps;
 
@@ -77,7 +85,7 @@ export const createSubscriptionService = (deps: SubscriptionServiceDeps) => {
     const counts = store.countSectorsByState();
     return counts.creating + counts.open;
   };
-  const hostingFull = (now: number): boolean => liveServers() >= subscriptions.countActive(now);
+  const hostingFull = (now: number): boolean => liveServers() >= hostingSlots(subscriptions.countActive(now));
 
   /** The provider's current state of a subscription, or undefined when it cannot be read (the event's own data is used then). */
   const fetchSubscription = async (subscriptionId: string): Promise<SubscriptionState | undefined> => {

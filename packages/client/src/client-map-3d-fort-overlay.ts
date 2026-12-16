@@ -17,6 +17,7 @@ import {
 } from "./client-fortification-overlays/client-fortification-overlays.js";
 import { applyBuildingEnvMap } from "./client-map-3d-building-envmap/client-map-3d-building-envmap.js";
 import { createSiegeMachineOverlay } from "./client-map-3d-siege-machine-overlay.js";
+import type { SiegeFireSource } from "./client-siege-fire-animation/siege-fire-curves.js";
 import { CONSTRUCTION_PHASES, type ConstructionSite } from "./client-construction-phase/client-construction-phase.js";
 import { createLazyConstructionPresentation } from "./client-map-3d-construction/client-map-3d-construction-presentation.js";
 import { FORT_CONSTRUCTION_LAYOUT } from "./client-map-3d-construction/client-map-3d-construction-layout.js";
@@ -94,7 +95,7 @@ export type FortOverlay = {
   readonly constructionBoundaryPassed: () => boolean;
   readonly commit: () => void;
   /** Per-frame hook for animated pieces (the siege machine's rotating aether head). */
-  readonly tick: (nowMs: number) => void;
+  readonly tick: (nowMs: number, siegeFire?: SiegeFireSource) => void;
   readonly dispose: () => void;
 };
 
@@ -347,8 +348,8 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
     thunderTowerMaterial.dispose();
   };
 
-  const tick = (nowMs: number): void => {
-    siegeMachine.tick(nowMs);
+  const tick = (nowMs: number, siegeFire?: SiegeFireSource): void => {
+    siegeMachine.tick(nowMs, siegeFire);
     presentation.update(nowMs);
   };
 

@@ -1,14 +1,15 @@
-// Daily posting: builds yesterday's clip (if record.mjs left one to build) and
+// Daily posting: builds the last closed story day's clip (07:00 to 07:00
+// Stockholm, the Sector daily update's window; story-plan.mjs) and
 // posts it as a Reel to the Facebook Page and Instagram, and to the TikTok
 // inbox for the owner to post. Each success is written to the day's
 // posted.json at once, so a rerun only retries what failed.
 //
-//   pnpm clips:daily --out ~/be-clips --at 09:00     # stays running, posts every day
+//   pnpm clips:daily --out ~/be-clips --at 07:30     # stays running, posts every day
 //   pnpm clips:daily --out ~/be-clips --day 2026-12-06 --platforms facebook
 //
 // Tokens come from the secrets file written by auth.mjs (docs/marketing-clips.md).
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -19,14 +20,23 @@ import { refreshTikTok, sendToTikTokInbox } from "./tiktok-publish.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const RETRY_MS = 60 * 60 * 1000;
 const MAX_RUNS_PER_DAY = 4;
+/** How long after --at to wait for the recorder to close the day before building without its story. */
+const STORY_WAIT_MS = 3 * 60 * 60 * 1000;
+
+/** True when a clip must be (re)built: missing, or built before the day's update was saved (a preview, say). */
+export const clipIsStale = (dayDir) => {
+  const clip = join(dayDir, "clip.mp4");
+  if (!existsSync(clip) || !existsSync(join(dayDir, "caption.txt"))) return true;
+  const story = join(dayDir, "story.json");
+  return existsSync(story) && statSync(story).mtimeMs > statSync(clip).mtimeMs;
+};
 
 const usage = () => console.log(`Usage: node scripts/marketing-clips/daily.mjs --out <dir> [options]
   --out <dir>             The recorder's --out folder (required)
-  --day <YYYY-MM-DD>      Post this day instead of yesterday (UTC), then exit
-  --at <HH:MM>            Keep running and post yesterday's clip every day at this local time
+  --day <YYYY-MM-DD>      Post this story day instead of the last closed one, then exit
+  --at <HH:MM>            Keep running and post each story day's clip at this local time (after 07:00 Stockholm)
   --platforms <list>      Comma-separated subset of ${PLATFORMS.join(",")} (default: all configured)
   --secrets <file>        Token file from clips:auth (default ${DEFAULT_SECRETS})
-  --play-url <url>        Passed to clips:build
   --dry-run               Build and print what would be posted; post nothing`);
 
 export const parseArgs = (argv) => {
@@ -49,7 +59,6 @@ export const parseArgs = (argv) => {
     else if (arg === "--at") options.at = value;
     else if (arg === "--platforms") options.platforms = value.split(",").map((name) => name.trim()).filter(Boolean);
     else if (arg === "--secrets") options.secrets = resolve(value);
-    else if (arg === "--play-url") options.playUrl = value;
     else throw new Error(`unknown option ${arg}`);
   }
   if (!options.out) throw new Error("--out is required");
@@ -69,15 +78,15 @@ export const todayAt = (nowMs, hhmm) => {
   return at.getTime();
 };
 
-const buildClip = (dayDir, playUrl) => {
-  const args = [join(here, "build-clip.mjs"), "--day", dayDir, ...(playUrl ? ["--play-url", playUrl] : [])];
+const buildClip = (dayDir) => {
+  const args = [join(here, "build-clip.mjs"), "--day", dayDir];
   execFileSync(process.execPath, args, { stdio: "inherit" });
 };
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Posts one day; returns the platforms that failed. */
-export const postDay = async ({ out, day, platforms, secretsFile, playUrl, dryRun }, { fetch: fetchFn = fetch, log = console.log, build = buildClip } = {}) => {
+export const postDay = async ({ out, day, platforms, secretsFile, dryRun }, { fetch: fetchFn = fetch, log = console.log, build = buildClip } = {}) => {
   const dayDir = join(out, day);
   if (!existsSync(dayDir)) throw new Error(`${dayDir} does not exist: was the recorder running that day?`);
   const secrets = readSecrets(secretsFile);
@@ -89,13 +98,13 @@ export const postDay = async ({ out, day, platforms, secretsFile, playUrl, dryRu
 
   const release = lockDay(dayDir);
   try {
-    return await postLocked({ dayDir, day, requested, secrets, secretsFile, playUrl, dryRun }, { fetchFn, log, build });
+    return await postLocked({ dayDir, day, requested, secrets, secretsFile, dryRun }, { fetchFn, log, build });
   } finally {
     release();
   }
 };
 
-const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, playUrl, dryRun }, { fetchFn, log, build }) => {
+const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, dryRun }, { fetchFn, log, build }) => {
   const postLog = readPostLog(dayDir);
   for (const platform of requested) {
     if (postLog[platform]?.uncertain) log(`${day}: ${platform} may already be posted (${postLog[platform].error}); check it, then delete its entry in posted.json to retry`);
@@ -108,7 +117,7 @@ const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, playUr
   const clip = join(dayDir, "clip.mp4");
   const captionFile = join(dayDir, "caption.txt");
   // build-clip writes caption.txt first and clip.mp4 last, atomically.
-  if (!existsSync(clip) || !existsSync(captionFile)) build(dayDir, playUrl);
+  if (clipIsStale(dayDir)) build(dayDir);
   const bytes = readFileSync(clip);
   const caption = readFileSync(captionFile, "utf8").trim();
   if (dryRun) {
@@ -158,14 +167,21 @@ const postLocked = async ({ dayDir, day, requested, secrets, secretsFile, playUr
 
 const runDaily = async (options) => {
   const runs = new Map();
-  console.log(`posting yesterday's clip every day at ${options.at}; Ctrl+C to stop`);
+  console.log(`posting each story day's clip every day at ${options.at}; Ctrl+C to stop`);
   for (;;) {
     const now = Date.now();
     const day = previousDay(now);
-    const state = runs.get(day) ?? { count: 0, lastMs: 0, done: false };
-    if (!state.done && now >= todayAt(now, options.at) && state.count < MAX_RUNS_PER_DAY && now - state.lastMs >= RETRY_MS) {
-      state.count += 1;
+    const state = runs.get(day) ?? { count: 0, lastMs: 0, done: false, waitLogged: false };
+    const due = now >= todayAt(now, options.at);
+    // The recorder closes the day with the update after 07:00: checked every 5 minutes, without using up the posting attempts.
+    const waiting = due && !existsSync(join(options.out, day, "story.json")) && now - todayAt(now, options.at) < STORY_WAIT_MS;
+    if (waiting && !state.waitLogged) {
+      state.waitLogged = true;
+      console.log(`${day}: waiting for the recorder to save this day's update (up to 3 hours, then it is built without)`);
+    }
+    if (!state.done && due && !waiting && state.count < MAX_RUNS_PER_DAY && now - state.lastMs >= RETRY_MS) {
       state.lastMs = now;
+      state.count += 1;
       try {
         const failed = await postDay({ ...options, day, secretsFile: options.secrets });
         state.done = failed.length === 0;
@@ -173,8 +189,8 @@ const runDaily = async (options) => {
       } catch (error) {
         console.error(`${day}: ${error.message}`);
       }
-      runs.set(day, state);
     }
+    runs.set(day, state);
     await sleep(5 * 60 * 1000);
   }
 };

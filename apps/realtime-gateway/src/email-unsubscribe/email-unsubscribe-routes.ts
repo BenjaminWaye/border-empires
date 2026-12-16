@@ -14,7 +14,7 @@ export type EmailUnsubscribeRouteDeps = {
   invalidateProfileCache?: (playerId: string) => void;
 };
 
-// Mirrors the client's Email Notifications settings labels.
+// Mirrors the client's Notifications settings labels.
 const CATEGORY_LABELS: Record<EmailNotificationCategory, string> = {
   allianceRequest: "Fealty Offer",
   allianceBreak: "Oath Break",
@@ -83,7 +83,7 @@ const sendPage = (reply: FastifyReply, status: number, html: string): FastifyRep
 
 const invalidLinkPage = (appUrl: string): string =>
   page("Link not valid", `<h1>This link isn't valid</h1>
-    <p>It may have been copied incompletely. You can still turn emails off in Border Empires under <strong>Settings → Email Notifications</strong>.</p>
+    <p>It may have been copied incompletely. You can still turn emails off in Border Empires under <strong>Settings → Notifications</strong>.</p>
     <p><a href="${escapeHtml(appUrl)}">Open Border Empires</a></p>`);
 
 export const registerEmailUnsubscribeRoutes = (app: FastifyInstance, deps: EmailUnsubscribeRouteDeps): void => {
@@ -106,7 +106,7 @@ export const registerEmailUnsubscribeRoutes = (app: FastifyInstance, deps: Email
         <form method="post" action="${actionUrl(deps.signer, parsed.playerId, parsed.scope)}">
           <button class="primary" type="submit">Unsubscribe from ${escapeHtml(scopeLabel(parsed.scope))}</button>
         </form>${allButton}
-        <p>You can change this any time in Border Empires under <strong>Settings → Email Notifications</strong>.</p>`));
+        <p>You can change this any time in Border Empires under <strong>Settings → Notifications</strong>.</p>`));
     });
 
     scope.post(EMAIL_UNSUBSCRIBE_PATH, async (request, reply) => {
@@ -121,7 +121,7 @@ export const registerEmailUnsubscribeRoutes = (app: FastifyInstance, deps: Email
       }
       return sendPage(reply, 200, page("Unsubscribed", `<h1>You're unsubscribed</h1>
         <p>You won't receive ${escapeHtml(scopeLabel(parsed.scope))} any more.</p>
-        <p>To turn them back on, open Border Empires and go to <strong>Settings → Email Notifications</strong>.</p>
+        <p>To turn them back on, open Border Empires and go to <strong>Settings → Notifications</strong>.</p>
         <p><a href="${escapeHtml(deps.appUrl)}">Open Border Empires</a></p>`));
     });
   });

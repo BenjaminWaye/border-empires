@@ -5,6 +5,7 @@
 //
 // Extracted out of client-tile-menu-view.ts (which is already over the
 // repo's 500-line file-growth cap) so this module can grow independently.
+import { DEV_QUEUE_SERVER_CAP } from "@border-empires/shared";
 import type { Tile, TileMenuProgressView } from "../client-types.js";
 
 type QueuedEntryLike = { kind: string; tileKey: string; label?: string; optimisticKind?: string };
@@ -41,15 +42,15 @@ export const queuedSettlementProgressForTile = (
     title: isPlanned ? "Garrison planned" : "Garrison queued",
     // A planned entry keeps its "local only" warning; its copy already covers waiting for manpower.
     detail: isPlanned
-      ? "Waiting locally for coin/manpower and a free server queue slot before this is submitted."
+      ? "Waiting for coin, manpower and a free queue spot."
       : awaitsManpower
       ? "Starts after the next manpower batch."
-      : "This frontier tile is confirmed by the server and will garrison automatically -- even if you log off.",
+      : "Garrisons automatically, even if you log off.",
     remainingLabel: awaitsManpower ? "Needs manpower" : remainingLabelFor(queueState, index),
     progress: 0,
     note: isPlanned
-      ? "Planned actions live only on this device -- they are not durable and can be lost if you close the game before a server slot frees up. Jumping the queue will bump whichever tile is currently last in line back to Planned."
-      : "Queued garrisons reserve a durable server slot (max 20 per player) and can be cancelled before they start.",
+      ? "Kept on this device only, so closing the game before a queue spot frees up loses it. Jumping the queue moves the last queued tile back to Planned."
+      : `Up to ${DEV_QUEUE_SERVER_CAP} garrisons and builds queued. Cancel any time before it starts.`,
     cancelLabel: isPlanned ? "Remove from plan" : "Cancel queued garrison",
     cancelActionId: "cancel_queued_settlement",
     queueState,
@@ -86,13 +87,13 @@ export const queuedBuildProgressForTile = (
   return {
     title: isPlanned ? `${baseTitle} planned` : `${baseTitle} queued`,
     detail: isPlanned
-      ? "Waiting locally for a free server queue slot before this is submitted."
-      : "This build is confirmed by the server and will start automatically -- even if you log off.",
+      ? "Waiting for a free queue spot."
+      : "Starts automatically, even if you log off.",
     remainingLabel: isPlanned ? "Planned" : "Queued",
     progress: 0,
     note: isPlanned
-      ? "Planned builds live only on this device until a server queue slot frees up. Jumping the queue will bump whichever tile is currently last in line back to Planned."
-      : "Queued builds hold a durable server slot (max 20 per player) and can be cancelled before they start.",
+      ? "Kept on this device only until a queue spot frees up. Jumping the queue moves the last queued tile back to Planned."
+      : `Up to ${DEV_QUEUE_SERVER_CAP} garrisons and builds queued. Cancel any time before it starts.`,
     cancelLabel: isPlanned ? "Remove from plan" : "Cancel queued build",
     cancelActionId: "cancel_queued_build",
     queueState,

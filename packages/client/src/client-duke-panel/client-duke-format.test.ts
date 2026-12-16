@@ -11,6 +11,12 @@ describe("formatDuration / formatAge", () => {
     expect(formatDuration(2 * D)).toBe("2d");
     expect(formatDuration(2 * D + 5 * H)).toBe("2d 5h");
   });
+  it("rounds into the next unit instead of showing 60m or 24h", () => {
+    expect(formatDuration(24 * H - 20_000)).toBe("1d");
+    expect(formatDuration(H - 20_000)).toBe("1h");
+    expect(formatDuration(2 * H - 20_000)).toBe("2h");
+    expect(formatDuration(2 * D - 10 * 60_000)).toBe("2d");
+  });
   it("age says just now under an hour", () => {
     expect(formatAge(NOW - 10 * 60_000, NOW)).toBe("just now");
     expect(formatAge(NOW - 26 * H, NOW)).toBe("1d 2h ago");

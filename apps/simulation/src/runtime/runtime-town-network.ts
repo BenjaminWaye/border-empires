@@ -37,7 +37,7 @@ import { biotaShareMet } from "@border-empires/shared";
 
 export interface RuntimeTownNetworkContext {
   networkSitesForPlayer?: (id: string) => import("@border-empires/shared").NetworkSiteCounts | undefined;
-  /** The player's luxury biota allocation (cachedManpowerStructureBonusForPlayer). */
+  /** The player's sedative biota allocation (cachedManpowerStructureBonusForPlayer). */
   biotaTownSupplyForPlayer?: (id: string) => ReadonlyMap<string, import("@border-empires/shared").BiotaTownSupply> | undefined;
   tiles: Map<string, DomainTileState>;
   townNetworkCacheByPlayer: Map<string, Map<string, ConnectedTownNetworkEntry>>;

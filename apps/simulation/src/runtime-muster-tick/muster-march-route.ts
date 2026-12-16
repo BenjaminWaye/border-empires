@@ -1,4 +1,5 @@
-import type { DomainTileState } from "@border-empires/game-domain";
+import { appendPlayerEventLogEntry, type DomainTileState } from "@border-empires/game-domain";
+import { isHumanFlagOwner } from "./muster-advance-clear.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { incrementMusterMarchCounter } from "./muster-march-metrics.js";
 
@@ -39,9 +40,13 @@ export const endMarch = (
   // time with no word why). The client shows the reason and won't offer the same march from this flag again.
   const stopped = reason === "stopped-short" && targetX !== undefined && targetY !== undefined ? { marchStopped: { x: targetX, y: targetY, at: input.nowMs } } : {};
   if (reason === "stopped-short") incrementMusterMarchCounter("stoppedShort");
+  // A march that took its target holds where it is, still staging manpower: it awaits new orders or Clear
+  // (owner 2026-12-09) instead of slipping back to a plain Hold with no word.
+  // Human flags only, like the ADVANCE path: an AI planner gives its flags new orders on its own.
+  const awaiting = reason === "complete" && isHumanFlagOwner(input, playerId) ? { awaitingOrders: { at: input.nowMs, ...(targetX !== undefined && targetY !== undefined ? { x: targetX, y: targetY } : {}) } } : {};
   const clearedTile: DomainTileState = {
     ...musterTile,
-    muster: { ...restMuster, mode: "HOLD", ...stopped }
+    muster: { ...restMuster, mode: "HOLD", ...stopped, ...awaiting }
   };
   input.replaceTileState(originKey, clearedTile);
   input.emitEvent({
@@ -51,4 +56,14 @@ export const endMarch = (
     tileDeltas: [input.tileDeltaFromState(clearedTile)]
   });
   input.advanceCooldowns.delete(originKey);
+  const player = awaiting.awaitingOrders && targetX !== undefined && targetY !== undefined ? input.players.get(playerId) : undefined;
+  if (!player) return;
+  appendPlayerEventLogEntry(player, {
+    type: "MARCH_COMPLETE",
+    text: `Reached (${targetX}, ${targetY}). The flag at (${musterTile.x}, ${musterTile.y}) awaits orders.`,
+    occurredAt: input.nowMs,
+    x: musterTile.x,
+    y: musterTile.y
+  });
+  input.emitPlayerStateUpdate({ commandId: `muster-march-complete:${playerId}:${originKey}:${input.nowMs}`, playerId });
 };

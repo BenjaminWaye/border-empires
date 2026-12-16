@@ -19,6 +19,7 @@ import { sectorMapShown } from "./client-sector-map/client-sector-map-model.js";
 import { renderSectorMapJoin } from "./client-sector-map/client-sector-map-join.js";
 import { resetSectorMapView } from "./client-sector-map/client-sector-map-html.js";
 import { appendJoinAccountFooter } from "./client-join-season-account/client-join-season-account.js";
+import { titleClaimOpen } from "./client-cosmetic-shop/client-cosmetic-shop-entry.js";
 
 type JoinSeasonOverlayDeps = {
   state: Pick<
@@ -29,6 +30,8 @@ type JoinSeasonOverlayDeps = {
     | "joinSeasonPending"
     | "joinSeasonWaiting"
     | "authIsGuest"
+    | "authSessionReady"
+    | "ownedCosmetics"
     | "authEmail"
     | "authUserLabel"
     | "leaderboard"
@@ -189,7 +192,7 @@ const computeRenderKey = (state: JoinSeasonOverlayDeps["state"], visible: boolea
         state.joinSeasonPending,
         // The lobby count/roster is only shown in the pending countdown; in
         // the running-contest card an update must not rebuild the spinner.
-        state.seasonPending ? [state.seasonLobbyWaitingCount, state.seasonLobbyMaxPlayers, state.seasonLobbyRoster] : null,
+        state.seasonPending ? [state.seasonLobbyWaitingCount, state.seasonLobbyMaxPlayers, state.seasonLobbyRoster, titleClaimOpen(state)] : null,
         // The honest card's day/bonus lines and the closed card (client-join-season-late-join.ts).
         state.seasonPending ? null : [state.seasonStartedAt, state.singleContest, state.joinSeasonClosedMessage, state.joinSeasonPending ? null : state.sectorListRows, state.sectorMapSelectedKey],
         // The waiting view (client-join-season-waiting/) and its email line.
@@ -285,6 +288,8 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     renderHud();
   });
   if (!visible) {
+    // In game the sector list is read once, for the sector's name in the Victory race box (client-hud-v2-rivals.ts).
+    if (!state.sectorListRows && !state.seasonPending && deps.wsUrl) refreshSectorListIfNeeded({ state, wsUrl: deps.wsUrl, renderHud });
     if (overlayEl.innerHTML) overlayEl.innerHTML = "";
     clearCountdownTimer();
     clearJoinPendingWatchdog();
@@ -333,7 +338,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
               ${formatCountdown(scheduledStartAt - Date.now())}
             </div>
           </section>
-          ${renderSeasonLobbyPanelHtml(state)}
+          ${renderSeasonLobbyPanelHtml(state, true, true, titleClaimOpen(state) ? state.me : undefined)}
         </div>
       </div>
     `;
@@ -388,6 +393,7 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     return;
   }
   const landDisabled = sectorRows.some((row) => row.here && row.noLandingSite);
+  const hereTitle = sectorRows.find((row) => row.here)?.title;
   const fullByCap = sectorRows.some((row) => row.here && row.full && !row.noLandingSite);
   if (state.joinSeasonWaiting && !state.joinSeasonPending && !state.singleContest) {
     const emailStatus = waitingEmailStatus({ authIsGuest: state.authIsGuest, authEmail: state.authEmail, seasonStartEmailOn: getEmailNotificationPrefs().seasonStart });
@@ -416,7 +422,8 @@ export const renderJoinSeasonOverlay = (deps: JoinSeasonOverlayDeps): void => {
     waitButtonHtml: (primary) => waitButtonHtml(state.singleContest, primary),
     sectorListHtml: listHtml,
     landDisabled,
-    fullByCap
+    fullByCap,
+    ...(hereTitle ? { sectorTitle: hereTitle } : {})
   }));
   // On a hosted sector there is no next contest: "Not now" and × just close the card.
   // Otherwise both lead to the waiting view, since the unjoined map is all fog.

@@ -73,7 +73,7 @@ work is framing the pieces as one sequence, not building new systems.
   It already shows tiles claimed and lost, raids, waystations, towns and
   completed buildings, with a Center button on each.
 - **Add: an ordered turn report.** Show the pending orders that completed
-  first (settles and builds from the queue, waypoint pushes, town tiers
+  first (garrisons and builds from the queue, waypoint pushes, town tiers
   reached, monument stages), then what others did to you. The player should
   see their own plan working before they see the damage.
 - **Add: a "Map since your last visit" playback.** A short animation of
@@ -118,7 +118,7 @@ the season.
   what has built up since the last one. This is already how the economy is
   paced (`docs/core-loop.md` §4.2).
 - Show the budget explicitly: "Manpower 640 / 750 · spend it or lose regen".
-- Keep decisions weighty. The per-target attack costs, settle-by-hand choices
+- Keep decisions weighty. The per-target attack costs, garrison-by-hand choices
   (defense, roads, beacon sites) and slot allocation already make spending a
   real choice. The agenda points at them.
 
@@ -132,7 +132,7 @@ return.
   muster flags.
 - **Add: an "End visit" summary** (optional, never required). It shows a
   forecast of what will happen while you're away:
-  - "6 settles and 1 beacon will finish in the next 2h"
+  - "6 garrisons and 1 beacon will finish in the next 2h"
   - "Manpower full in about 9h"
   - "Rivergate reaches City in about 14h"
   - "Your Maritime hold completes in 18h if you hold 55% of docks"

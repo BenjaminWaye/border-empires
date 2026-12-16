@@ -103,7 +103,7 @@ defines what these systems mean in the fiction; follow the
   Reserve Lattice, Ancillary Factory, Neural Works, Census Directorate, seasonal
   bonuses).
 - Core action anchors: **EXPAND 10** (base, within 3 tiles of the nearest own
-  settled town, AFC or dock; +5 per tile beyond — see `expandManpowerCostAt`),
+  garrisoned town, AFC or dock; +5 per tile beyond — see `expandManpowerCostAt`),
   **SETTLE 20**, ordinary ATTACK **60**,
   and Deep Strike/Naval Infiltration **120** manpower. Structure costs are
   data-driven; inspect the registry instead of assuming a common price.
@@ -166,10 +166,10 @@ same contribution as accrual, rather than estimating an ally’s hidden economy.
 ## Resource slots
 
 FOOD, TITANIUM, CRYSTAL, and UMBRITE are **slot pools**, not stockpiled
-currencies. Supply is global across a player's owned, settled resource tiles;
+currencies. Supply is global across a player's owned, garrisoned resource tiles;
 demand is across its consumers. Gold does not use this system.
 
-| Settled tile resource | Base supply |
+| Garrisoned tile resource | Base supply |
 |---|---:|
 | FARM | 1 FOOD slot |
 | FISH | 2 FOOD slots |
@@ -217,7 +217,7 @@ demand is across its consumers. Gold does not use this system.
   supply rebuild (`apps/simulation/src/refineries/`) and reports them as
   `STRUCTURE_BOOST` rows with the refinery / booster type. Known gap, shared
   with every slot boost: a FOOD-dormant refinery still processes its field.
-- Agrarian Works adds 1 FOOD slot per owned, settled FISH tile.
+- Agrarian Works adds 1 FOOD slot per owned, garrisoned FISH tile.
 - **Strategic deposit placement.** On worlds generated from worldgen v13,
   every Titanium, Umbrite and Gems field (connected group of deposit tiles) has
   a tile within `REFINERY_REACH_LAND_TILES` (10) land steps of a worldgen town,
@@ -239,7 +239,7 @@ demand is across its consumers. Gold does not use this system.
 
 When demand exceeds supply, contributors are sorted by most recent activation
 (with stable key tie-break) and made dormant until the shortfall is covered. A
-newly settled town participates in the same ordering. A multi-resource
+newly garrisoned town participates in the same ordering. A multi-resource
 structure can be short on one resource independently of another; manual
 deactivation is distinct from automatic dormancy.
 
@@ -267,7 +267,7 @@ slot until removal completes.
   last command or subscribe (`PASSIVE_INCOME_INACTIVITY_CAP_MS`, AI exempt);
   the last activity is saved on the player record (`lastActiveAt`), so a
   restart does not stop income early.
-- Town support is a separate settled-territory calculation. An unfed town does
+- Town support is a separate garrisoned-territory calculation. An unfed town does
   not produce gold until support recovers. Support and FOOD slots are separate
   systems.
 - FOOD has no per-minute production/upkeep ledger. FARM and FISH provide FOOD
@@ -285,12 +285,12 @@ slot until removal completes.
 ## Frontier resource networks
 
 New seasons contain two frontier deposits in addition to the slot resources:
-luxury biota and precursor salvage. Neural resin, conductive minerals and
+sedative biota and precursor salvage. Neural resin, conductive minerals and
 catalyst were cut (`docs/territory-development-plan.md`, Phase 1); recovery
 drops their saved deposits and installations
 (`apps/simulation/src/resource-networks/retired-frontier-materials.ts`).
 They are visible when explored, but require a specialised Manifest and an
-owned, settled matching extraction installation before supplying benefits.
+owned, garrisoned matching extraction installation before supplying benefits.
 Extraction installations have no upkeep (no slot requirement) and cost only
 manpower to build:
 Cultivation Estate 33, Reclamation Works 60. Base construction seconds equal manpower.
@@ -299,7 +299,7 @@ Every active developed tile counts as one site; there are no recipient
 buildings and no per-building slot caps. Formulas live in
 `packages/shared/src/resource-networks/frontier-resource-effects.ts`.
 
-**Luxury biota (large towns' manpower).** Each developed biota site supplies 2
+**Sedative biota (large towns' manpower).** Each developed biota site supplies 2
 biota slots. Each tier needs more than the one before (`BIOTA_SLOTS_BY_TIER`):
 a City needs 1 slot, a Great City 3, a Metropolis 6; Settlements and Towns need
 none. A town above Town tier gives a Town's manpower cap, manpower regen and
@@ -327,7 +327,11 @@ so a new conquest never takes biota from towns already held. The manpower
 breakdown shows the loss as "Unruly towns, short of biota (N)" and lists each large
 town's supply (`ManpowerBreakdown.biotaTowns`). A town short of biota is unruly:
 its nameplate shows the biota icon struck through (the DOM plate layer drawn over
-both the 2D and 3D maps), ranked just below unfed.
+both the 2D and 3D maps), ranked just below unfed. Empire-wide totals (since
+2026-12-15) sit in the Towns screen header and the Economy panel's biota line:
+"N spare" site slots, or "N missing" in red when towns need more than they
+get, counting need after Vivaria
+(`empireBiota`, `packages/client/src/client-town-biota/client-empire-biota.ts`).
 
 **Precursor salvage (finite).** Each salvage tile holds 3 loads, recorded on
 its Reclamation Works (`salvageLoadsShipped`). While a Works holds loads, it gives
@@ -355,7 +359,7 @@ settle accrued income and manpower at the old rate before a relevant tile
 mutation. No frontier resource pays Coin.
 
 New standard 640×320 maps target 90 tiles of precursor salvage, scaled by map
-area. Luxury biota is
+area. Sedative biota is
 sized from the map's towns instead: 1.5 tiles per town (3 slots of demand per
 town at 2 slots per site), about 550–585 tiles on a continents map of 360–390
 towns and about 200 on an islands map; a map with no towns falls back to 540
@@ -377,7 +381,7 @@ Sources: `packages/shared/src/resource-networks/`,
 
 ## Diplomatic resource supply
 
-All four upkeep resources and luxury biota (not precursor salvage) can be negotiated in independent Resource trade offers or alongside a
+All four upkeep resources and sedative biota (not precursor salvage) can be negotiated in independent Resource trade offers or alongside a
 truce/alliance. These are exclusive renewable slots or developed sites, not a
 new inventory of mined stockpiles. Upfront Coin transfers at acceptance. Houses
 can also offer Coin per hour from future earnings when a deal includes slots, or
@@ -414,7 +418,7 @@ being resolved cannot be withdrawn: either party finishes/retries the same accep
 payment identity.
 
 Starting AI negotiation values per slot or site are FOOD 4 Coin, Titanium 4,
-Crystal 6, Umbrite 4, and luxury biota 10. These are
+Crystal 6, Umbrite 4, and sedative biota 10. These are
 one-day-equivalent negotiation weights for an open-ended promise, not recurring
 charges, guaranteed market prices or playtest-proven balance. Human offers can
 use other prices. Limits: 16 active supply agreements per House, 256 per world;

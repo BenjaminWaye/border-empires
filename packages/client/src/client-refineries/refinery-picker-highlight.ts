@@ -37,5 +37,5 @@ export const REFINERY_HIGHLIGHT_COLORS: Readonly<Record<RefineryHighlightTone, {
   taken: { fill: "#8b8b8b", alpha: 0.3, edge: "#b5b5b5" },
   unlinked: { fill: "#6d6d6d", alpha: 0.26, edge: "#9a8f80" },
   focus: { fill: "#ffe08a", alpha: 0.45, edge: "#fff3c4" },
-  site: { fill: "#64c8ff", alpha: 0.42, edge: "#c8ecff" }
+  site: { fill: "#64c8ff", alpha: 0.42, edge: "#ffffff" }
 };

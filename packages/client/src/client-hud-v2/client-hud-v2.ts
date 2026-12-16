@@ -31,7 +31,7 @@ import { resourceBarHtml } from "./client-hud-v2-resource-bar.js";
 import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
 import { applyResourceChip } from "./client-hud-v2-resource-panel.js";
 import { hasRevealedResourceCategory } from "../client-tech-html/client-tech-html.js";
-import { rivalsHtml, seasonClockHtml } from "./client-hud-v2-rivals.js";
+import { hereSectorTitle, rivalsHtml, seasonClockHtml } from "./client-hud-v2-rivals.js";
 import { closeProfileFromCrest, closeScreen, openScreen, renderScreen, screenClick, screenEscape } from "./client-hud-v2-screens.js";
 import { syncTechRequests } from "./client-hud-v2-tech-requests.js";
 import { backToChronicle } from "./client-hud-v2-chronicle-show.js";
@@ -328,7 +328,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     chronicleUnread: chronicleBadgeCount(state),
     active: screen.id === "profile" && state.activePlayerProfileId === state.me ? "self" : screen.id ? NAV_ACTIVE[screen.id] : undefined
   }));
-  writeRegion("season", seasonClockHtml(state.seasonVictory, state.seasonWinner, state.me, (id) => state.playerNames.get(id) ?? ""));
+  writeRegion("season", seasonClockHtml(state.seasonVictory, state.seasonWinner, state.me, (id) => state.playerNames.get(id) ?? "", hereSectorTitle(state.sectorListRows)));
   writeRegion("rivals", rivalsHtml({
     me: state.me,
     metPlayerIds: refreshMetPlayerIds(state),

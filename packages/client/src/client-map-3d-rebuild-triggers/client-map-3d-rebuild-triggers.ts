@@ -38,6 +38,10 @@ export type Map3DRebuildTriggers = {
   // A player's crest or muster flag changed (PLAYER_STYLE, INIT, COSMETICS_STATE):
   // the muster banners are built in the rebuild, so redraw them now.
   cosmeticsRevision?: number;
+  // The local player's dormant forts: a dormant fort loses its perimeter wall
+  // (client-fort-perimeter.ts), and going dormant sends no tile delta. A
+  // content key, since PLAYER_UPDATE replaces the array even when unchanged.
+  dormantFortsKey?: string;
 };
 
 export const EMPTY_MAP_3D_REBUILD_TRIGGERS: Map3DRebuildTriggers = { crystalTargetingActive: false, frontierAttackClaimKeys: "", reachKey: "", incursionBreachStyle: DEFAULT_INCURSION_BREACH_STYLE, aetherProtectionKey: "", retiredProspectCluesKey: "", diplomacyOverlayKey: "" };
@@ -95,8 +99,11 @@ type AetherProtectionTriggerState = Parameters<typeof isAetherProtectionFieldSho
 export const aetherProtectionRebuildKey = (state: AetherProtectionTriggerState, keyFor: (x: number, y: number) => string): string =>
   isAetherProtectionFieldShown(state, keyFor) ? `on:${aetherProtectionFieldKey(aetherProtectionField(state, Date.now()))}` : "";
 
+const dormantFortsKey = (dormant: ClientState["dormantStructures"]): string =>
+  dormant.filter((entry) => entry.key.endsWith(":fort")).map((entry) => entry.key).sort().join(";");
+
 export const captureMap3DRebuildTriggers = (
-  state: Pick<ClientState, "playerCosmetics" | "crystalTargeting" | "capture" | "outgoingMusterAttacksByTile" | "tiles" | "incomingAttacksByTile" | "me" | "serverReach" | "serverReachRevision" | "techIds" | "techCatalog" | "showDiplomacyOverlay" | "showResourceOverlay" | "allies" | "activeTruces"> & { relicMapHintsRevision?: number } & AetherProtectionTriggerState,
+  state: Pick<ClientState, "playerCosmetics" | "crystalTargeting" | "capture" | "outgoingMusterAttacksByTile" | "tiles" | "incomingAttacksByTile" | "me" | "serverReach" | "serverReachRevision" | "techIds" | "techCatalog" | "showDiplomacyOverlay" | "showResourceOverlay" | "allies" | "activeTruces" | "dormantStructures"> & { relicMapHintsRevision?: number } & AetherProtectionTriggerState,
   keyFor: (x: number, y: number) => string,
   reach3DActive: boolean
 ): Map3DRebuildTriggers => ({
@@ -108,7 +115,8 @@ export const captureMap3DRebuildTriggers = (
   aetherProtectionKey: aetherProtectionRebuildKey(state, keyFor),
   retiredProspectCluesKey: [...retiredProspectClues(state.techIds, state.techCatalog)].join(","),
   diplomacyOverlayKey: diplomacyOverlayKey(state),
-  cosmeticsRevision: playerCosmeticsRevision(state)
+  cosmeticsRevision: playerCosmeticsRevision(state),
+  dormantFortsKey: dormantFortsKey(state.dormantStructures)
 });
 
 export const map3DRebuildTriggersChanged = (built: Map3DRebuildTriggers, now: Map3DRebuildTriggers): boolean =>
@@ -120,4 +128,5 @@ export const map3DRebuildTriggersChanged = (built: Map3DRebuildTriggers, now: Ma
   built.aetherProtectionKey !== now.aetherProtectionKey ||
   built.retiredProspectCluesKey !== now.retiredProspectCluesKey ||
   built.diplomacyOverlayKey !== now.diplomacyOverlayKey ||
-  (built.cosmeticsRevision ?? 0) !== (now.cosmeticsRevision ?? 0);
+  (built.cosmeticsRevision ?? 0) !== (now.cosmeticsRevision ?? 0) ||
+  (built.dormantFortsKey ?? "") !== (now.dormantFortsKey ?? "");

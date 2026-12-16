@@ -64,7 +64,7 @@ export {
 } from "./runtime-structure-cancel-refund.js";
 import { applyStructureCancelRefund, economicOrObservatoryCancelRefund, fortCancelRefund, returnFreeFortAllowance, siegeBatteryCancelRefund } from "./runtime-structure-cancel-refund.js";
 import { farmPlotAfterCancelledUpgrade } from "./farm-plot/farm-plot.js";
-import { musterOrderFields } from "./muster-order-fields/muster-order-fields.js";
+import { keptAwaitingOrders, musterOrderFields } from "./muster-order-fields/muster-order-fields.js";
 
 export function cancelActiveOutpostAttackLocks(context: RuntimeStructureCommandContext, playerId: string, originKey: string): string[] {
   const cancelled: string[] = [];
@@ -152,6 +152,7 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
       // further so a newly chosen commitment fits on the flag at all.
       ...fittedCapLevelField(context.playerManpowerCap(actor), isNewMuster ? undefined : target.muster?.capLevel, payload.commitManpower),
       ...orders.fields,
+      ...(isNewMuster ? {} : keptAwaitingOrders(payload, target.muster)),
       setAt: isNewMuster ? now : (target.muster!.setAt ?? now),
       updatedAt: now
     }
@@ -202,6 +203,13 @@ export function handleClearMusterCommand(context: RuntimeStructureCommandContext
     return;
   }
   if (rejectIfMusterBesieged(context.locksByTile, command, targetKey, (c, code, message) => rejectCommand(context, c, code, message))) return;
+  // A flag on an ally's land stakes that tile on every attack it launches
+  // (launchTileStakeHolder): it stays until the fight resolves, so neither
+  // side can lift it mid-fight to dodge losing the tile.
+  if (target.ownerId !== flagOwner.id && context.locksByTile.originLocksAt(targetKey).some((lock) => lock.playerId === flagOwner.id)) {
+    rejectCommand(context, command, "MUSTER_IN_FIGHT", "this flag's attack is still being fought; send it home once it resolves");
+    return;
+  }
   creditManpower(flagOwner, target.muster.amount, context.playerManpowerCap(flagOwner));
   const updatedTile: DomainTileState = { ...target, muster: undefined };
   context.replaceTileState(targetKey, updatedTile, command.commandId);

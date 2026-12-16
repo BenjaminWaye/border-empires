@@ -1,4 +1,4 @@
-import { WORLD_HEIGHT, WORLD_WIDTH, afcLandingTileHasObstruction, isSeaTerrain, wrapX, wrapY, type Terrain } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH, afcLandingTileHasObstruction, isPolarSnowfieldRow, isSeaTerrain, wrapX, wrapY, type Terrain } from "@border-empires/shared";
 import { key } from "./server-game-constants/server-game-constants.js";
 import type { DomainTileState } from "./index/index.js";
 import { STARTER_ECONOMY_DISTANCE, STARTER_FOOD_DISTANCE, starterSiteQuality } from "./starter-site-quality.js";
@@ -265,6 +265,8 @@ export const computeFairSpawnSites = (
   const baseCandidates = preferDryFootprintCandidates(tileList.filter((tile) => {
     const tileKeyValue = key(tile.x, tile.y);
     if (tile.terrain !== "LAND" || tile.ownerId || tile.town || tile.dockId) return false;
+    // No start on a polar snowfield (worldgen v14+): remote, cold land at the map's edge.
+    if (isPolarSnowfieldRow(tile.y, options.height ?? WORLD_HEIGHT)) return false;
     if (!isAfcSiteClear(blocksAfcSite, tile.x, tile.y)) return false;
     if (isTooCloseToTown(tile.x, tile.y)) return false;
     return coastalLandKeys.size === 0 || coastalLandKeys.has(tileKeyValue);

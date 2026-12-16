@@ -207,6 +207,13 @@ body.hud-v2-compact #scout-drone-pill {
   transform: none;
 }
 
+/* In flight the pill sits right of the search lens (44px at 10px in, then an 8px gap), which stays usable,
+   and stops 8px short of the manpower gauge (84px at 8px in) (client-scout-drone-dock-layout.test.ts). */
+body.hud-v2-compact #scout-drone-pill:not(.is-offer) {
+  left: calc(var(--v2c-safe-left) + 62px);
+  max-width: calc(100vw - var(--v2c-safe-left) - var(--v2c-safe-right) - 162px);
+}
+
 /* The offer is a nudge, not news: tips and cards (z-index 30 and up) sit over it. */
 #scout-drone-pill.is-offer { z-index: 25; }
 
@@ -310,4 +317,13 @@ body:has(#hud-v2-tile:not([hidden])) #scout-report-card {
 
 @media (prefers-reduced-motion: reduce) {
   #scout-refill-notice { animation: none; }
+}
+
+/* Space View replaces the season map (client-space-view.ts sets body.space-view-on): the drone's pill, report,
+   dock and refill notice wait for the map, even before the next HUD render notices (hudPanelOpen). */
+body.space-view-on #scout-drone-pill,
+body.space-view-on #scout-report-card,
+body.space-view-on #scout-drone-dock,
+body.space-view-on #scout-refill-notice {
+  display: none !important;
 }

@@ -48,15 +48,17 @@ describe("newly shadow-wired overlays", () => {
     overlay.dispose();
   });
 
-  it("fort walls/towers and siege battery pieces cast and receive shadows", () => {
+  it("fort walls/towers and solid siege battery parts cast shadows, while unlit lamps do not", () => {
     const scene = new Scene();
     const overlay = createFortOverlay(scene, 4);
     const meshes = instancedMeshesIn(scene);
     expect(meshes.length).toBeGreaterThan(0);
     for (const mesh of meshes) {
-      expect(mesh.castShadow).toBe(true);
-      expect(mesh.receiveShadow).toBe(true);
+      const solid = !mesh.name.endsWith("-glow");
+      expect(mesh.castShadow).toBe(solid);
+      expect(mesh.receiveShadow).toBe(solid);
     }
+    expect(meshes.some(mesh => mesh.name.endsWith("-glow"))).toBe(true);
     overlay.dispose();
   });
 

@@ -4,7 +4,7 @@ import type { StructureInfoKey } from "../client-map-display.js";
 // from structureModelBriefFor and the live game-domain modifier catalog.
 export type StructurePresentation = { readonly glyph: string; readonly placement: string };
 export const STRUCTURE_PRESENTATION: Readonly<Record<StructureInfoKey, StructurePresentation>> = {
-  CULTIVATION_ESTATE: { glyph: "⚙", placement: "Build on an owned, garrisoned luxury biota site." },
+  CULTIVATION_ESTATE: { glyph: "⚙", placement: "Build on an owned, garrisoned sedative biota site." },
   RECLAMATION_WORKS: { glyph: "⚙", placement: "Build on an owned, garrisoned precursor salvage site." },
   FORT: {
     glyph: "⛨",

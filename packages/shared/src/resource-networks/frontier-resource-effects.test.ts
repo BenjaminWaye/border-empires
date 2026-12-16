@@ -4,7 +4,7 @@ import {
   salvageArmsMultiplier, salvageLoadsRemaining, salvageTributeManpower
 } from "./frontier-resource-effects.js";
 
-describe("luxury biota", () => {
+describe("sedative biota", () => {
   it("needs more slots at each tier than the one before: City 1, Great City 3, Metropolis 6", () => {
     expect((["SETTLEMENT", "TOWN", "CITY", "GREAT_CITY", "METROPOLIS"] as const).map(biotaSlotsNeededForTier)).toEqual([0, 0, 1, 3, 6]);
   });

@@ -126,7 +126,7 @@ describe("synergyCandidatesForTown — manpower engine", () => {
 });
 
 describe("synergyCandidatesForTown — Vivarium", () => {
-  it("proposes a Vivarium only where the town is short of luxury biota", () => {
+  it("proposes a Vivarium only where the town is short of sedative biota", () => {
     expect(pick(synergyCandidatesForTown(town(), ctx()), "VIVARIUM")).toBeUndefined();
     const short = pick(synergyCandidatesForTown(town({ biotaShortSlots: 3 }), ctx()), "VIVARIUM");
     expect(short).toMatchObject({ gain: 1 });

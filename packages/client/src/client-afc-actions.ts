@@ -1,4 +1,4 @@
-import { AFC_BUILD_MIN_MODULES, AFC_MODULE_CALL_DOWN_MS, AFC_MODULE_SLOTS, afcBuildCost, afcReplacementCost, isAfcFootprintClear } from "@border-empires/shared";
+import { AFC_BUILD_MIN_MODULES, AFC_MODULE_CALL_DOWN_MS, AFC_MODULE_SLOTS, afcBuildCost, afcReplacementCost, isAfcFootprintClear, isCaptureHoldActive } from "@border-empires/shared";
 import { afcIsFull } from "./client-afc-slot-notices/client-afc-slot-notices.js";
 import { formatCooldownShort } from "./client-app-runtime-utils.js";
 import { afcScoutDroneActions } from "./client-scout-drone/client-scout-drone-picking.js";
@@ -41,19 +41,20 @@ export const buildAfcActionForTile = (state: ClientState, tile: Tile, availabili
   }
   // Offered on the empty tile the new AFC would land on, never on an AFC, and only once one of
   // your AFCs has AFC_BUILD_MIN_MODULES docked: a new AFC is for more module space.
-  if (!hasAfcReadyToExpand(state) || !isValidAfcLandingTile(state, tile, false)) return undefined;
+  if (!hasAfcReadyToExpand(state) || !isValidAfcLandingTile(state, tile)) return undefined;
   const cost = afcBuildCost(owned);
   return { id: "build_afc", label: "Build AFC", ...availability(state.gold >= cost, state.gold >= cost ? "" : `Need ${cost} coin`, `${cost} Coin`) };
 };
 
-/** Empty land you own; SETTLED only, except a replacement may also use FRONTIER (settled on landing).
- * Per-tile callers (the placement overlays) pass replacement once per session so this never re-scans every tile. */
-export const isValidAfcLandingTile = (state: ClientState, tile: Tile | undefined, replacement?: boolean): boolean =>
+/** Empty land you own, SETTLED or FRONTIER (settled on landing), outside a capture hold. Owner request
+ * 2026-12-15: Build AFC takes FRONTIER too, like a replacement, so it no longer waits on a garrison. */
+export const isValidAfcLandingTile = (state: ClientState, tile: Tile | undefined, nowMs: number = Date.now()): boolean =>
   Boolean(
     tile &&
       tile.terrain === "LAND" &&
       tile.ownerId === state.me &&
-      (tile.ownershipState === "SETTLED" || (tile.ownershipState === "FRONTIER" && (replacement ?? ownedAfcCount(state) === 0))) &&
+      (tile.ownershipState === "SETTLED" || tile.ownershipState === "FRONTIER") &&
+      !isCaptureHoldActive(tile, nowMs) &&
       !tile.town &&
       !tile.dockId &&
       !tile.afc &&

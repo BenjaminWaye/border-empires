@@ -96,7 +96,7 @@ export const renderRespawnOverlay = (deps: RespawnOverlayDeps): void => {
           <p>${notice.detail}</p>
         </section>
         <section class="respawn-section">
-          <h3>What the server did</h3>
+          <h3>What happened</h3>
           <p>
             A House without a surviving foothold redeploys with a fresh AFC landing.
           </p>

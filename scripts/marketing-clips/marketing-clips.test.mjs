@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { battleCard, spanLabel } from "./caption-cards.mjs";
-import { filmedState, locatedEvents, parseJsonLines, postCaption, pushInZooms, rankShots, sampleFrames, timelapseTiming, unfilmedShots, wideCentreFor } from "./clip-plan.mjs";
+import { locatedEvents, offPoles, parseJsonLines, pushInZooms, rankShots, sampleFrames, timelapseTiming, wideCentreFor } from "./clip-plan.mjs";
 import { concatList, listSeconds, pushInArgs, pushInSeconds, pushInStepSeconds, segmentArgs } from "./ffmpeg-plan.mjs";
 import { assertProfileFree, chromeExecutable, loginArgs, profileOwner } from "./profile-login.mjs";
 import { defaultActivityUrl, parseArgs } from "./record.mjs";
@@ -32,12 +32,6 @@ test("rankShots keeps the more significant of two events at the same place", () 
   assert.deepEqual(shots.map((shot) => shot.kind), ["BLOODIEST_BATTLE", "OPEN_WAR", "HOTSPOT"]);
 });
 
-test("unfilmedShots skips events already filmed and places already filmed", () => {
-  const events = locatedEvents(activity);
-  const shots = unfilmedShots(events, { seenKeys: new Set(["OPEN_WAR:200,90"]), seenPlaces: [{ x: 305, y: 15 }] });
-  assert.deepEqual(shots.map((shot) => shot.kind), ["BLOODIEST_BATTLE"]);
-});
-
 test("pushInZooms runs geometrically from start to end", () => {
   assert.deepEqual(pushInZooms({ from: 16, to: 96, steps: 6 }), [16, 22.9, 32.8, 46.9, 67.1, 96]);
   assert.throws(() => pushInZooms({ from: 16, to: 96, steps: 1 }));
@@ -54,11 +48,6 @@ test("sampleFrames spreads evenly and keeps the first and last frame", () => {
   const frames = Array.from({ length: 10 }, (_, index) => index);
   assert.deepEqual(sampleFrames(frames, 4), [0, 3, 6, 9]);
   assert.deepEqual(sampleFrames(frames, 20), frames);
-});
-
-test("postCaption leads with the top story and ends with the play link and hashtags", () => {
-  const caption = postCaption(rankShots(locatedEvents(activity)).slice(0, 2), { day: "2026-12-06", playUrl: "https://play.example", hashtags: ["#a"] });
-  assert.equal(caption, "Vael broke through.\n• Open war: Reach and Pact traded 38 tiles.\n\nPlay free in your browser: https://play.example\n#a");
 });
 
 test("spanLabel only claims 24 hours when the frames span about a day", () => {
@@ -123,14 +112,6 @@ test("pushInArgs fades each still in as the previous one reaches its framing", (
   assert.throws(() => pushInArgs({ files: ["a.png"], zooms: [16], stepSeconds: 0.4, holdSeconds: 2, fadeSeconds: 0.1, out: "o.mp4" }));
 });
 
-test("at UTC midnight, battles filmed yesterday are not filmed again but don't use today's budget", () => {
-  const yesterday = [{ event: { key: "BLOODIEST_BATTLE:42,302", x: 42, y: 302 } }];
-  const filmed = filmedState([], yesterday);
-  assert.equal(filmed.count, 0);
-  // The trailing-24h feed still lists yesterday's battle; only the unfilmed ones remain.
-  assert.deepEqual(unfilmedShots(locatedEvents(activity), filmed).map((shot) => shot.kind), ["OPEN_WAR", "HOTSPOT"]);
-});
-
 test("wideCentreFor centres on the top battle, not the average of distant ones", () => {
   // The average of 42,302 / 200,90 / 300,10 would be empty map at about 181,134.
   assert.deepEqual(wideCentreFor(locatedEvents(activity)), { x: 42, y: 302 });
@@ -164,4 +145,37 @@ test("profileOwner: only a live Chrome on this host holds the profile", () => {
   assert.equal(profileOwner("/p", lock("other-host-42")), undefined);
   assert.equal(profileOwner("/p", { readLink: () => { throw new Error("ENOENT"); } }), undefined);
   assert.throws(() => assertProfileFree("/p", lock("mac.lan-42")), /open in another Chrome \(pid 42\)/);
+});
+
+// 2026-12-12's wide view at y 297 and 2026-12-13's at y 22 filled a third of
+// every frame with the polar mountains (rows 0-10 and 309-319, wrapping).
+test("offPoles keeps a frame's view off the polar mountains, with the place still in shot", () => {
+  // Wide view, zoom 12 in a 960-pixel-tall view: 40 tiles half-height, ~44 up and ~32 down.
+  assert.deepEqual(offPoles({ x: 574, y: 297 }, { zoom: 12, keep: 12 }), { x: 574, y: 277 });
+  assert.deepEqual(offPoles({ x: 158, y: 22 }, { zoom: 12, keep: 12 }), { x: 158, y: 54 });
+  // Mid-map: untouched.
+  assert.deepEqual(offPoles({ x: 10, y: 160 }, { zoom: 12, keep: 12 }), { x: 10, y: 160 });
+  // A front at zoom 32 (15 tiles half-height): fully clear of the pole.
+  assert.deepEqual(offPoles({ x: 158, y: 22 }, { zoom: 32, keep: 8 }), { x: 158, y: 28 });
+  // Right by the pole the place must stay `keep` tiles inside the frame: shifted only that far.
+  assert.deepEqual(offPoles({ x: 0, y: 12 }, { zoom: 12, keep: 12 }), { x: 0, y: 44 });
+  // Zoomed out past the room between the poles: left alone.
+  assert.deepEqual(offPoles({ x: 0, y: 12 }, { zoom: 1 }), { x: 0, y: 12 });
+});
+
+test("the day's wide centre: a chosen battle by a pole is moved off it, --wide-x/--wide-y are used as given", async () => {
+  const { wideCentre } = await import("./record.mjs");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const base = { wideZoom: 12, viewport: { width: 540, height: 960 } };
+  const camera = { centre: async () => undefined };
+  const chosen = mkdtempSync(join(tmpdir(), "clips-wide-"));
+  assert.deepEqual(await wideCentre(chosen, base, [{ key: "b", x: 574, y: 297, significance: 1 }], camera), { x: 574, y: 277 });
+  // Saved for the rest of the day.
+  assert.deepEqual(await wideCentre(chosen, base, [{ key: "b", x: 10, y: 160, significance: 1 }], camera), { x: 574, y: 277 });
+  const pinned = mkdtempSync(join(tmpdir(), "clips-wide-"));
+  assert.deepEqual(await wideCentre(pinned, { ...base, wideX: 574, wideY: 300 }, [], camera), { x: 574, y: 300 });
+  rmSync(chosen, { recursive: true, force: true });
+  rmSync(pinned, { recursive: true, force: true });
 });

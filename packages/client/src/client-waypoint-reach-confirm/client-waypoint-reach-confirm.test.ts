@@ -14,8 +14,12 @@ describe("waypointEndsOutsideReach", () => {
     expect(waypointEndsOutsideReach({ x: 9, y: 9 }, {}, reachOf("9,9"))).toBe(false);
   });
 
-  it.each(["town", "dockId", "fort", "observatory", "economicStructure", "afc"])("is false for a %s, garrisoned without reach", (field) => {
+  it.each(["town", "dockId", "afc"])("is false for a %s, garrisoned without reach", (field) => {
     expect(waypointEndsOutsideReach({ x: 9, y: 9 }, { [field]: {} }, reachOf("0,0"))).toBe(false);
+  });
+
+  it.each(["fort", "observatory"])("is true for a %s: it makes no reach, so it can't be garrisoned there", (field) => {
+    expect(waypointEndsOutsideReach({ x: 9, y: 9 }, { [field]: {} }, reachOf("0,0"))).toBe(true);
   });
 });
 
@@ -23,7 +27,7 @@ describe("confirmWaypointReach", () => {
   it("asks first outside reach and proceeds only on confirm", () => {
     const proceed = vi.fn();
     const show = vi.fn().mockReturnValue(true);
-    confirmWaypointReach(true, proceed, show);
+    confirmWaypointReach(true, proceed, [], show);
     expect(proceed).not.toHaveBeenCalled();
     expect(show).toHaveBeenCalledWith(expect.objectContaining({
       title: "Ends outside your reach",
@@ -35,17 +39,24 @@ describe("confirmWaypointReach", () => {
     expect(proceed).toHaveBeenCalledOnce();
   });
 
+  // Regression (playtest 2026-12-14): expanding into House Kettleford's reach only said "Ends outside your reach".
+  it("names the rival whose reach the tile is in", () => {
+    const show = vi.fn().mockReturnValue(true);
+    confirmWaypointReach(true, vi.fn(), ["House Kettleford"], show);
+    expect(show).toHaveBeenCalledWith(expect.objectContaining({ title: "Inside House Kettleford Reach", subtitle: "Can't garrison it.", confirmLabel: "Expand anyway" }));
+  });
+
   it("goes straight ahead in reach", () => {
     const proceed = vi.fn();
     const show = vi.fn();
-    confirmWaypointReach(false, proceed, show);
+    confirmWaypointReach(false, proceed, [], show);
     expect(show).not.toHaveBeenCalled();
     expect(proceed).toHaveBeenCalledOnce();
   });
 
   it("proceeds when no sheet can be shown", () => {
     const proceed = vi.fn();
-    confirmWaypointReach(true, proceed, () => false);
+    confirmWaypointReach(true, proceed, [], () => false);
     expect(proceed).toHaveBeenCalledOnce();
   });
 });

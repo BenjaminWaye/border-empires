@@ -371,7 +371,7 @@ The water is opaque at its core with a soft alpha edge, so the territory tint
 fades out at the waterline rather than ending in a hard line. No per-owner
 data in the ribbon, so it does not rebuild on ownership changes.
 
-Settled ownership opacity stays 0.85 (owner rule); this design does not touch
+Garrisoned ownership opacity stays 0.85 (owner rule); this design does not touch
 it.
 
 Regression test: render-order constants satisfy

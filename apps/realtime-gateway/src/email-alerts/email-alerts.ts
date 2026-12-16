@@ -51,7 +51,7 @@ type EmailTransport = {
 type EmailAlertServiceOptions = EmailAlertConfig & {
   authBindingStore: GatewayAuthBindingStore;
   // Per-player email-notification-category opt-out, set via the client's
-  // Email Notifications settings page (SET_EMAIL_NOTIFICATION_PREFS). Missing
+  // Notifications settings page (SET_EMAIL_NOTIFICATION_PREFS). Missing
   // means every category defaults to on. Optional so existing tests/callers
   // that construct this service without a profile store keep sending
   // unconditionally.

@@ -83,7 +83,7 @@ export const chooseTechFromUi = (techIdRaw: string | undefined, deps: PlayerActi
   }
   if (pendingTechCommissionId(deps.state, Date.now())) {
     // A double tap lands here while the first commission is on its way: it was sent, so don't say otherwise.
-    refuse("Your Manifest order is on its way. Waiting for the server to confirm...", "warn", "Already commissioning");
+    refuse("Your Manifest order is on its way...", "warn", "Already commissioning");
     return;
   }
   const tech = deps.state.techCatalog.find((item) => item.id === techId);
@@ -226,6 +226,7 @@ export const explainActionFailureFromServer = (
   if (code === "DIPLOMACY_OFFER_WITHDRAWN" || code === "RESOURCE_TERMS_CONFIRMATION_REQUIRED" || code === "OFFER_SETTLING" || code === "DIPLOMACY_NOT_MET") return message;
   // Resource trade refusals are worded by the gateway too ("Astrid already has 16/16 active supply agreements…").
   if (code === "RESOURCE_TRADE_FAILED") return message || "The resource trade didn't go through.";
+  if (code === "TRUCE_BONDED") return "You are bound by fealty with that House; no truce is needed.";
   if (code === "TRUCE_LOCKED_OUT") return "A House in this deal recently broke a truce. New truces are locked for 24 hours after a break.";
   // Only reached once a throttled command was re-sent and refused repeatedly (client-command-pacer).
   if (code === "COMMAND_RATE_LIMITED") return "Too many orders at once. That one didn't go through; try it again in a moment.";

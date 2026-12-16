@@ -14,6 +14,7 @@
 // full-world snapshot per sign-in, and after that it only streams changes.
 import { chromium } from "playwright-core";
 
+import { revealInPage } from "./map-reveal.mjs";
 import { assertProfileFree } from "./profile-login.mjs";
 
 const SWIFTSHADER_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
@@ -80,33 +81,10 @@ const waitForGame = async (page, mapReady, timeoutMs, log) => {
   throw new Error("game did not come up");
 };
 
-/**
- * Turns on the full-map reveal if this account is the fog admin. The client
- * clears the reveal on every sign-in, so this runs after every page load.
- * Returns "on", "off" (the server refused or never confirmed it) or
- * "unavailable" (no reveal control: not the fog admin, so shots show only
- * what this account can see).
- *
- * Success is read from the card's status line, which follows the server's
- * FOG_UPDATE (effectiveFogDisabled in client-hud-settings-panel.ts). The
- * button label is no use: the click flips it before the server answers, and a
- * throttled, busy or failed reveal never flips it back.
- */
-const ensureReveal = async (page, confirmMs = 20_000) =>
-  page.evaluate(async (waitMs) => {
-    const button = () => document.querySelector("[data-map-reveal]");
-    const revealed = () => document.querySelector(".auth-map-reveal p")?.textContent?.includes("Map reveal is on") === true;
-    if (!button()) return "unavailable";
-    if (revealed()) return "on";
-    if (!button().textContent?.includes("Reveal Full Map")) button().click(); // stale "Restore Fog": reset first
-    button()?.click();
-    const deadline = Date.now() + waitMs;
-    while (Date.now() < deadline) {
-      if (revealed()) return "on";
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    return "off";
-  }, confirmMs);
+// Turns on the full-map reveal if this account is the fog admin (see
+// map-reveal.mjs). The client clears the reveal on every sign-in, so this runs
+// after every page load.
+const ensureReveal = async (page, confirmMs = 20_000) => page.evaluate(revealInPage, confirmMs);
 
 /**
  * Starts a camera session. Returns { shoot, centre, reload, close, reveal }:
@@ -140,7 +118,8 @@ export const startCamera = async (options, log = console.log) => {
       ...(Number.isFinite(zoom) ? { zoom } : {})
     });
     await page.waitForTimeout(settleMs);
-    await page.screenshot({ path: file, timeout: options.shotTimeoutMs });
+    // Front frames are JPEG: dozens a day per front, a tenth of a PNG's size.
+    await page.screenshot({ path: file, timeout: options.shotTimeoutMs, ...(file.endsWith(".jpg") ? { quality: 85 } : {}) });
   };
 
   try {
@@ -161,8 +140,14 @@ export const startCamera = async (options, log = console.log) => {
       }
     });
 
+  // The towns, buildings and resources around a tile and their owners
+  // (client-photo-mode-valuables.ts); undefined on a client without the hook.
+  const valuables = ({ x, y, halfWidth, halfHeight }) =>
+    page.evaluate((query) => window.borderEmpiresPhoto?.valuables?.(query), { x, y, halfWidth, halfHeight }).catch(() => undefined);
+
   return {
     shoot,
+    valuables,
     centre,
     reload: load,
     close,

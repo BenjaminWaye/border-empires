@@ -19,7 +19,7 @@ export type StripeSubscriptionConfig = {
 
 /** Shown above the Subscribe button (plan §3.1 default: the service starts at once). */
 export const SUBSCRIPTION_CHECKOUT_TEXT =
-  "USD 10 a month, renewed each month until you cancel. Hosting starts as soon as you subscribe: you asked us to start it during the 14-day withdrawal period. Cancel any time from My sectors; it stays active until the end of the month paid for. See the Terms of Sale.";
+  "USD 5 a month, renewed each month until you cancel. Hosting starts as soon as you subscribe: you asked us to start it during the 14-day withdrawal period. Cancel any time from My sectors; it stays active until the end of the month paid for. See the Terms of Sale.";
 
 export const createStripeSubscriptionProvider = (api: StripeApi, config: StripeSubscriptionConfig): SubscriptionProvider => {
   const origin = config.returnOrigin.replace(/\/+$/, "");

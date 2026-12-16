@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { biotaAdjustedTownManpower, biotaBlend, biotaShareMet } from "./biota-town-output.js";
 import { terrainAdjustedTownManpower } from "../town-terrain-profile.js";
 
-describe("partial luxury biota", () => {
+describe("partial sedative biota", () => {
   it("measures the share of a town's need that is met", () => {
     expect(biotaShareMet(undefined)).toBe(1);
     expect(biotaShareMet({ received: 0, needed: 0 })).toBe(1);

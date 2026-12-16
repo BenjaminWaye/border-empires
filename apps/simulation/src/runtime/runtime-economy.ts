@@ -31,7 +31,7 @@ export {
 
 export interface RuntimeEconomyCacheContext {
   networkSitesForPlayer?: (id: string) => import("@border-empires/shared").NetworkSiteCounts | undefined;
-  /** The player's luxury biota allocation (cachedManpowerStructureBonusForPlayer); short towns earn less coin. */
+  /** The player's sedative biota allocation (cachedManpowerStructureBonusForPlayer); short towns earn less coin. */
   biotaTownSupplyForPlayer?: (id: string) => ReadonlyMap<string, import("@border-empires/shared").BiotaTownSupply> | undefined;
   now: () => number;
   tiles: Map<string, DomainTileState>;

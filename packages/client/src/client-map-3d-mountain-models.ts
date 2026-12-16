@@ -266,11 +266,11 @@ export const createMountainModelMaterial = (): MeshLambertMaterial => {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float aCap;\nattribute float aSnowLine;\nvarying float vSnow;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSnow = aCap * step(0.001, aSnowLine);");
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSnow = max(aCap * step(0.001, aSnowLine), step(1.5, aSnowLine));");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vSnow;")
       .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.95, 0.97), step(0.5, vSnow));");
   };
-  material.customProgramCacheKey = () => "mountain-model-snow";
+  material.customProgramCacheKey = () => "mountain-model-snow-v2";
   return material;
 };

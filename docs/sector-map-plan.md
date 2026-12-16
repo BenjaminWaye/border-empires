@@ -259,12 +259,29 @@ copy of the warning text and of the land logic.
 ### 6.1 Entry point
 
 - **Space View zoomed out** (owner, 2026-12-07; replaces the settings hub's
-  **Sectors** button). Zooming out of Space View's 3D view reveals the
-  strategic map; zooming out again from its widest opens the Sector Map
-  (`client-sector-map-entry.ts`), and closing it returns to Space View. Space
-  View is for Dukes. At the strategic map's widest a hint says that zooming
-  out further opens the Sector Map (2026-12-08). "My sectors" (invites,
-  funding bars, entering) is reached from the map's header.
+  **Sectors** button). Space View is for Dukes. **One galaxy map** (owner,
+  2026-12-11, replacing the two-step zoom of 2026-12-08): the strategic
+  ("Court") map and the Sector Map put the Core in the middle and place worlds
+  with the same hash, so they are one map. Zooming out of Space View's 3D view,
+  or its **Galaxy Map** button, opens the Sector Map
+  (`client-sector-map-entry.ts`) with the Core drawn as **The Court** (a
+  button: the Court panel) and every Planet where the Court map drew it
+  (`client-sector-map-court.ts`; pressing one flies the 3D view to it). It
+  opens on the whole galaxy, as the Court map did, and still opens when the
+  sector list could not be read. Closing it returns to Space View. The flat
+  Court map is kept only for builds without the Sector Map (production until
+  hosted sectors launch). Everything else the Court map drew is drawn too
+  (`client-sector-map-court-layer.ts`): starlanes, territory patches (the
+  Court map's pixel size at every zoom), raids in flight, Probe orbits, smoke
+  and build arcs, read from Space View's status when the map opens. "My sectors"
+  (invites, funding bars, entering) is reached from the map's header.
+- **No "Fund a new sector" marker in game** (owner, 2026-12-11): it read as a
+  spot already picked. The grey stars are the choice; the map key says so. The
+  join card keeps its Fund marker for when the public sector is full.
+- **Host a sector** in "My sectors" opens the Sector Map to pick a star
+  (2026-12-11); the form opens directly only where the map cannot show. A star
+  picked before subscribing is kept through Stripe and the host form reopens on
+  it (`rememberPendingHost`).
 - **The galaxy button** (owner, 2026-12-08), for a player without a Planet
   who is in a running hosted sector as well as the public one: it sits in
   Space View's launcher spot and opens the Sector Map, so they can switch

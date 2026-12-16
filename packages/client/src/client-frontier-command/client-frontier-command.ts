@@ -19,7 +19,9 @@ export const applyGatewayRecoveryNextClientSeq = (
   nextClientSeq: unknown
 ): void => {
   if (typeof nextClientSeq !== "number" || !Number.isFinite(nextClientSeq)) return;
-  state.nextCommandClientSeq = Math.max(1, Math.trunc(nextClientSeq));
+  // Never rewind: the INIT's value can be read before a command this client
+  // sent meanwhile was stored, and reusing that seq collides with it.
+  state.nextCommandClientSeq = Math.max(1, state.nextCommandClientSeq, Math.trunc(nextClientSeq));
 };
 
 export const bindQueuedFrontierCommandIdentity = (
@@ -30,6 +32,16 @@ export const bindQueuedFrontierCommandIdentity = (
     state.nextCommandClientSeq = Math.max(state.nextCommandClientSeq, Math.trunc(message.clientSeq) + 1);
   }
   if (!state.actionCurrent) return false;
+  if (
+    typeof message.commandId === "string" &&
+    state.actionCurrent.commandId === message.commandId &&
+    typeof message.clientSeq === "number" &&
+    Number.isFinite(message.clientSeq)
+  ) {
+    // Matched by id first: the gateway may have reassigned this command's seq.
+    state.actionCurrent.clientSeq = Math.trunc(message.clientSeq);
+    return true;
+  }
   if (typeof message.clientSeq === "number" && Number.isFinite(message.clientSeq) && state.actionCurrent.clientSeq === Math.trunc(message.clientSeq)) {
     if (typeof message.commandId === "string" && message.commandId) state.actionCurrent.commandId = message.commandId;
     return true;

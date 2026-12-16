@@ -4,7 +4,7 @@ import { FakeWebSocket, createState, bindWithDeps } from "./client-network.error
 // Staging debug log: a slow gateway ACCEPTED a neutral EXPAND ~4.5s after send. The 2s accept
 // timeout had already cleared actionCurrent and opened the 12s late-ack window, but the
 // requireActionInFlight guard dropped the ack ("action-accepted-ignored-command-mismatch") so
-// rebindLateFrontierAck never ran and the player was left on "Expansion sync delayed".
+// rebindLateFrontierAck never ran and the player was left on "Expansion delayed".
 const timedOutExpandState = (lateAckUntil: number | undefined) => {
   const state = createState();
   state.actionInFlight = false;

@@ -1,7 +1,7 @@
 // Pure planning for the marketing clips (no browser, no ffmpeg, no I/O):
 // which places on the map are worth a zoomed-in shot, the zoom steps of a
-// push-in, the timing of a timelapse, and the post caption. record.mjs and
-// build-clip.mjs do the side effects; this file is what the tests pin.
+// push-in and the timing of a timelapse. story-plan.mjs ties a clip to the
+// daily update; record.mjs and build-clip.mjs do the side effects.
 //
 // Every event comes from the public GET /api/activity response, which already
 // ranks the day's stories (apps/realtime-gateway/src/activity-api/daily-story.ts)
@@ -83,15 +83,6 @@ export const rankShots = (events, { radius = SAME_PLACE_TILES } = {}) => {
   return kept;
 };
 
-/**
- * Events not yet filmed: not in `seenKeys`, and not at a place already filmed
- * today (`seenPlaces`), so a hotspot that keeps flipping all day is shot once.
- */
-export const unfilmedShots = (events, { seenKeys, seenPlaces, radius = SAME_PLACE_TILES }) =>
-  rankShots(events, { radius }).filter(
-    (event) => !seenKeys.has(event.key) && !seenPlaces.some((place) => samePlace(place, event, radius))
-  );
-
 /** A folder-safe id for an event's shot directory, stable for the same event. */
 export const shotId = (event) => `${slug(event.kind)}-${event.x}-${event.y}`;
 
@@ -104,9 +95,6 @@ export const pushInZooms = ({ from, to, steps }) => {
   const ratio = (to / from) ** (1 / (steps - 1));
   return Array.from({ length: steps }, (_, index) => Math.round(from * ratio ** index * 10) / 10);
 };
-
-/** The UTC day a capture belongs to, as YYYY-MM-DD: one folder and one clip per day. */
-export const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /**
  * How long each timelapse frame stays on screen so `frameCount` frames fill
@@ -130,29 +118,28 @@ export const sampleFrames = (frames, maxFrames) => {
   return Array.from({ length: maxFrames }, (_, index) => frames[Math.round(index * step)]);
 };
 
-export const DEFAULT_HASHTAGS = ["#strategygame", "#indiegame", "#browsergame", "#mapgame", "#4x"];
-
-/** The text to paste under the video: the lead story, the other shots, a call to play, hashtags. */
-export const postCaption = (shots, { day, playUrl, hashtags = DEFAULT_HASHTAGS }) => {
-  const lines = [];
-  const [lead, ...rest] = shots;
-  lines.push(lead ? lead.text || lead.headline : `24 hours of war, ${day}`);
-  for (const shot of rest) lines.push(`• ${shot.headline}: ${shot.text}`);
-  lines.push("");
-  lines.push(`Play free in your browser: ${playUrl}`);
-  lines.push(hashtags.join(" "));
-  return lines.join("\n");
-};
+/** Rows of the world and of each polar mountain band (WORLD_HEIGHT and POLAR_BAND in packages/shared). */
+export const WORLD_ROWS = 320;
+export const POLAR_ROWS = 11;
 
 /**
- * What the recorder must not film again, from the shot records of today and
- * of yesterday. The activity feed covers the trailing 24 hours, so at UTC
- * midnight it still lists battles filmed into yesterday's folder; only
- * today's shots count against today's budget.
+ * A camera centre for (x, y) whose frame keeps off the polar mountains, which
+ * fill a frame's top or bottom third near y 0 or 320 (the world wraps there).
+ * The tilted camera sees farther up than down: measured on the 2026-12-12/13
+ * frames, about 1.1 and 0.8 times the flat half-height. The subject stays at
+ * least `keep` tiles inside the frame, so a place by a pole is shifted as far
+ * as that allows rather than out of shot.
  */
-export const filmedState = (todayShots, yesterdayShots = []) => {
-  const all = [...todayShots, ...yesterdayShots];
-  return { seenKeys: new Set(all.map((shot) => shot.event.key)), seenPlaces: all.map((shot) => shot.event), count: todayShots.length };
+export const offPoles = ({ x, y }, { zoom, viewHeight = 960, keep = 0, worldRows = WORLD_ROWS, polarRows = POLAR_ROWS }) => {
+  const half = viewHeight / 2 / zoom;
+  const up = Math.ceil(half * 1.1);
+  const down = Math.ceil(half * 0.8);
+  const lowest = polarRows + up;
+  const highest = worldRows - polarRows - down;
+  if (lowest > highest) return { x, y };
+  const clamped = Math.min(Math.max(y, lowest), highest);
+  const shifted = clamped > y ? Math.min(clamped, y + Math.max(0, up - keep)) : Math.max(clamped, y - Math.max(0, down - keep));
+  return { x, y: Math.round(shifted) };
 };
 
 /**

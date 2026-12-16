@@ -62,7 +62,7 @@ export function tickPopulationGrowth(input: {
   // (Runtime.dormantEconomicStructureKeysForPlayer) — a dormant Incubation Engine/Seed
   // Incubation Engine doesn't grant its growth bonus.
   dormantEconomicStructureKeysForPlayer: (playerId: string) => ReadonlySet<string>;
-  /** The player's luxury biota allocation; a town whose share changed is re-pushed so its Coin stays current. */
+  /** The player's sedative biota allocation; a town whose share changed is re-pushed so its Coin stays current. */
   biotaTownSupplyForPlayer?: (playerId: string) => ReadonlyMap<string, BiotaTownSupply> | undefined;
 }): {
   growthStalledNoFood: number;

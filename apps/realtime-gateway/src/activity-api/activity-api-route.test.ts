@@ -11,12 +11,13 @@ const dashboard: ActivityDashboardSnapshot = {
   fortification: [{ playerId: "p1", score: 9.25, forts: 2 }],
   wars: [{ playerA: "p1", playerB: "p2", tileFlips24h: 3, tilesContested24h: 3, lastFlipAt: 900_000 }],
   territoryMomentum: [{ playerId: "p1", tilesGained24h: 5, tilesLost24h: 1, net24h: 4, tilesOwned: 40 }],
-  biggestSwing24h: { playerId: "p2", tilesLost: 3, windowStart: 0, windowEnd: 1_000_000 },
+  biggestSwing24h: { playerId: "p2", tilesLost: 3, netTilesLost: 3, windowStart: 0, windowEnd: 1_000_000 },
   frontlineHotspots: [{ tileId: "t-1", x: 5, y: 5, flips24h: 3, contestedBy: ["p1", "p2"], manpowerLost24h: 15 }],
   manpowerLost24h: 15,
   biggestBattle24h: { attackerId: "p2", defenderId: "p1", attackerWon: false, manpowerLoss: 15, x: 9, y: 9, at: 950_000 },
   fiercestAttacker24h: null,
-  toughestTarget24h: null
+  toughestTarget24h: null,
+  topMilitaryBuilder24h: { builderId: "p7", built: 4, fortifications: 3, siegeWorks: 1 }
 };
 
 const socialSnapshot: SocialStoreSnapshot = {
@@ -72,26 +73,24 @@ describe("GET /api/activity", () => {
     ]);
     expect(body.manpowerLost24h).toBe(15);
     expect(body.biggestBattle24h).toEqual({ ...dashboard.biggestBattle24h, attackerName: "p2", defenderName: "Alice" });
+    expect(body.topMilitaryBuilder24h).toEqual({ ...dashboard.topMilitaryBuilder24h, builderName: "p7" });
     // No baseline stored yet on a fresh growthBaselineStore -- growth is
     // empty on the first call (a baseline gets seeded for next time, but
     // there's nothing to diff against yet).
     expect(body.growth).toEqual([]);
     expect(body.powerScore).toEqual(powerScore);
     // Ranked by normalized significance (see daily-story-significance.ts): the
-    // alliance events (fixed 80/70) outrank the 15-manpower battle (5/300
-    // scale = ~5), which in this fixture ties the standing power leader
-    // (fixed 5) but sorts first (stable sort, appears earlier pre-sort).
-    // Everything else in this fixture revolves around p1 (Alice) or p2, both
-    // already named by the battle/alliance events above, so dedupeByPlayerSet
-    // collapses Standing, Fastest Expansion, Heaviest Defeat, and Open War --
-    // they'd only be re-narrating players the reader has already been told
-    // about. Fiercest Fighting survives despite naming the same pair as Open
-    // War: it carries a tile location (x/y), which is new information (WHERE
-    // they're fighting) even about an already-known rivalry.
+    // alliance events (fixed 80/70) outrank the 4-work Military Buildup
+    // (4/20 scale = 20) and Fiercest Fighting (3 flips). Everything else in
+    // this fixture revolves around p1 (Alice) or p2, already named by the
+    // alliance break, so dedupeByPlayerSet collapses Standing, Fastest
+    // Expansion, Heaviest Defeat, and Open War. Fiercest Fighting survives
+    // despite naming the same pair as Open War: it carries a tile location
+    // (x/y), which is new information (WHERE they're fighting).
     expect(body.dailyStory.map((e: { type: string }) => e.type)).toEqual([
       "ALLIANCE_BROKEN",
       "ALLIANCE_FORMED",
-      "BLOODIEST_BATTLE",
+      "MILITARY_BUILDUP",
       "FIERCEST_FIGHTING"
     ]);
     expect(body.dailyStory[0]).toEqual({
@@ -192,7 +191,7 @@ describe("GET /api/activity", () => {
       getActivityDashboardSnapshot: async () => ({
         ...dashboard,
         territoryMomentum: [{ playerId: "p7", tilesGained24h: 0, tilesLost24h: 50, net24h: -50, tilesOwned: 150 }],
-        biggestSwing24h: { playerId: "p7", tilesLost: 50, windowStart: 0, windowEnd: 1_000_000 },
+        biggestSwing24h: { playerId: "p7", tilesLost: 50, netTilesLost: 50, windowStart: 0, windowEnd: 1_000_000 },
         wars: []
       }),
       getSocialSnapshot: () => socialSnapshot,
@@ -202,7 +201,7 @@ describe("GET /api/activity", () => {
     });
     const body = (await app.inject({ method: "GET", url: "/api/activity" })).json();
     const defeat = body.dailyStory.find((e: { type: string }) => e.type === "BIGGEST_DEFEAT");
-    expect(defeat.text).toBe("p7 lost 50 tiles today — more than any other empire, leaving their realm 25% smaller.");
+    expect(defeat.text).toBe("p7 lost 50 tiles (25% of their realm) today — more than any other empire.");
     expect(body.territoryMomentum[0]).not.toHaveProperty("tilesOwned");
   });
 });

@@ -55,7 +55,7 @@ tile instead, leaving the settlement itself untouched.
   `homeAfcTileKey` (`afc-module-commissioning.ts:29`) picks a player's
   *oldest AFC* by `activatedAt` for module-docking purposes — irrelevant
   here, since the whole point is that no AFC exists yet. This plan needs its
-  own, much simpler anchor choice: the player's own settled town/tile with
+  own, much simpler anchor choice: the player's own garrisoned town/tile with
   the lexicographically smallest tile key (deterministic, matches this
   codebase's own established "tile key breaks ties" convention rather than
   inventing a new one).
@@ -77,7 +77,7 @@ tile instead, leaving the settlement itself untouched.
    actively playing to notice either way), and avoids the "world tiles not
    loaded yet at startup" hazard `ensurePlayerHasSpawnTerritory` already
    guards against for exactly this reason (`:125-139`).
-2. **Anchor: the player's own settled tile with the smallest tile key**,
+2. **Anchor: the player's own garrisoned tile with the smallest tile key**,
    not "nearest to camera" or similar client-driven state (the server has
    no reliable notion of where a player is currently looking, and
    determinism matters for reproducible tests). A player with multiple
@@ -127,14 +127,14 @@ structurally parallel to `ensurePlayerHasSpawnTerritory`:
   `tile.ownerId === playerId && tile.ownershipState === "SETTLED"` —
   **not** also requiring `tile.town`. Confirmed against
   `player-runtime-summary.ts:318` vs. `:327`: `SETTLED` and "has a town" are
-  tracked as separate, independent conditions there (a settled mine, farm,
+  tracked as separate, independent conditions there (a garrisoned mine, farm,
   or other structure tile can be `SETTLED` with no town at all), so
-  requiring a town here would silently strand a player whose only settled
+  requiring a town here would silently strand a player whose only garrisoned
   tiles happen not to be towns. Pick whichever qualifying tile has the
   smallest `simulationTileKey(tile.x, tile.y)`. If a player has territory
   (the earlier guard) but genuinely zero `SETTLED` tiles (FRONTIER-only
   ownership), there is no reasonable anchor — return `false` and retry on
-  their next connect once (if ever) they actually settle something, rather
+  their next connect once (if ever) they actually garrison something, rather
   than anchoring off a frontier tile they don't yet firmly hold.
 - `const spawn = chooseLegacySpawnPlacement({ playerId, tiles: ctx.tiles.values(), blockedTileKeys, coastalLandKeys: ctx.coastalLandKeys(), hasNearbySettled: ctx.hasNearbySettled, hasNearbyTown: ctx.hasNearbyTown, hasNearbyFood: ctx.hasNearbyFood, rallyAnchor: anchor });`
   (same `blockedTileKeys` construction as the existing helpers —
@@ -186,7 +186,7 @@ infrastructure being backfilled, not an achievement.
 New `apps/simulation/src/runtime-ensure-player-has-afc.test.ts` (or
 co-located near `runtime-respawn-helpers.ts`, matching that file's own test
 neighbors):
-- A player with a settled town and zero AFCs gets one within
+- A player with a garrisoned town and zero AFCs gets one within
   `RALLY_SPAWN_RADIUS` of their town on the next `ensurePlayerHasAfc` call.
 - A player who already owns an AFC is untouched (no second AFC created, no
   tile state change at all).
@@ -277,7 +277,7 @@ Implementation:
   just freshly spawned in the same call.
 - New `runtime-ensure-player-has-afc.test.ts` (5 tests, through a real
   `SimulationRuntime`, matching `capture-structures-afc.test.ts`'s own
-  style): grants near a settled-but-town-less tile, no-ops when already
+  style): grants near a garrisoned-but-town-less tile, no-ops when already
   AFC'd, no-ops with zero territory, never lands on another player's tile,
   idempotent across repeated calls.
 - Fixed a pre-existing test (`prepare-and-join-player.test.ts`) whose mocked

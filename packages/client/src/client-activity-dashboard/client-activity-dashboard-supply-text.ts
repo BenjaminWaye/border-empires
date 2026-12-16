@@ -7,7 +7,7 @@ import { listNames, nameOf, type PlayerNameLookup } from "./client-activity-dash
 // and why. Persona playtest: an ally's food supply stopped with no record and
 // the player's newest town went unfed without them knowing.
 
-/** "2 food and 1 luxury biota", or undefined for an empty side. */
+/** "2 food and 1 sedative biota", or undefined for an empty side. */
 export const supplyAmountsText = (offer: ResourceSupplyOffer): string | undefined => {
   const parts = TRADABLE_SUPPLY_RESOURCES
     .filter((resource) => (offer[resource] ?? 0) > 0)

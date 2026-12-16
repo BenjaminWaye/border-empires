@@ -67,6 +67,7 @@ function createContext(tiles: Map<string, DomainTileState>, options: ContextOpti
     maybeActivateWaystation: () => {},
     maybeDrainClaimContinuation: () => {},
     isTileBeyondReach: () => options.outOfReach,
+    isPlayerTileInOwnReach: () => !options.outOfReach,
     canAutoSettleCapturedAnchor,
     autoSettleCapturedAnchor,
     tryDrainWaypointQueue: () => {}

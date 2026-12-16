@@ -214,7 +214,7 @@ describe("domain card previews", () => {
     });
 
     expect(html).toContain("Choosing Tier 1...");
-    expect(html).toContain("Sending your domain choice to the server...");
+    expect(html).toContain("Sending your domain choice...");
   });
 
   it("disables the detail action for an already chosen domain", () => {
