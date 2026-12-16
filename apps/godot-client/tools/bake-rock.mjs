@@ -126,7 +126,7 @@ for (let r = 0; r < depth; r += 1) {
     const teeth = 1 - Math.abs(fbm(x * 1.2, z * 1.2, 2, 171) * 2 - 1);
     // Along a thin ridge the rock gathers into separate peaks with low saddles.
     const gather = smoothstep(0.3, 0.7, fbm(x * 0.8 + 3.1, z * 0.8 + 7.7, 2, 137));
-    let rise = sample.rise * (1 + thin * (gather * 1.25 + teeth * 0.35 - 0.8));
+    let rise = sample.rise * (1 + thin * (gather * 1.3 + teeth * 0.25 - 1.0));
     rise *= 1 - 0.28 * Math.min(1, thin * 1.5);
     // A broad block's foot must not follow the straight tile edge: it is
     // worn back by a ragged margin, so the rock rises from an uneven line.
