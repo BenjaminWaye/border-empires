@@ -418,12 +418,6 @@ static func _hill_grain(px: float, pz: float, seed_value: int) -> float:
 	return lerpf(lerpf(a, b, fx), lerpf(d, e, fx), fz)
 
 
-static func _hill_mound(u: float, v: float, at: Vector2, radius: float, weight: float) -> float:
-	var core := radius * 0.35
-	var t := clampf(1.0 - (Vector2(u, v).distance_to(at) - core) / (radius - core), 0.0, 1.0)
-	return t * t * (3.0 - 2.0 * t) * weight
-
-
 func hill_rise(wx: float, wz: float) -> float:
 	var tx := floori(wx)
 	var tz := floori(wz)
@@ -434,27 +428,21 @@ func hill_rise(wx: float, wz: float) -> float:
 		return 0.0
 	var u := wx - tx - 0.5
 	var v := wz - tz - 0.5
-	var r := sqrt(u * u + v * v)
-	var plateau := (0.2 + (_hill_grain(wx / 0.22, wz / 0.22, 61) - 0.5) * 0.12) * smoothstep(0.44, 0.32, r)
-	var mounds := 0.0
-	if flags & 32 == 0:
-		var variant := _hill_hash(tx, tz, 97) % 3
-		var turn := float(variant) * 0.35
-		for i in 3:
-			var angle := turn + float(i) * 2.0944 - 1.5708
-			var jitter := Vector2(float(_hill_hash(tx, tz, 53 + i * 5) % 21), float(_hill_hash(tx, tz, 54 + i * 5) % 21)) / 21.0 - Vector2(0.5, 0.5)
-			var weight := (0.23 + 0.03 * float((i + variant) % 3)) * (0.85 + 0.3 * float(_hill_hash(tx, tz, 55 + i * 5) % 21) / 21.0)
-			mounds = maxf(mounds, _hill_mound(u, v, Vector2(cos(angle), sin(angle)) * 0.185 + jitter * 0.08, 0.125, weight))
+	var centre := (Vector2(float(_hill_hash(tx, tz, 53) % 21), float(_hill_hash(tx, tz, 54) % 21)) / 21.0 - Vector2(0.5, 0.5)) * 0.12
+	var top := (0.2 + 0.12 * float(_hill_hash(tx, tz, 55) % 21) / 21.0) * (0.4 if flags & 32 != 0 else 1.0)
+	var at := Vector2(u, v)
+	var knoll := 1.0 - smoothstep(0.0, 0.42, at.distance_to(centre))
+	var saddles := 0.0
 	if flags & 2 != 0:
-		mounds = maxf(mounds, _hill_mound(u, v, Vector2(0.0, -0.49), 0.2, 0.34))
+		saddles += 1.0 - smoothstep(0.0, 0.3, at.distance_to(Vector2(0.0, -0.5)))
 	if flags & 4 != 0:
-		mounds = maxf(mounds, _hill_mound(u, v, Vector2(0.0, 0.49), 0.2, 0.34))
+		saddles += 1.0 - smoothstep(0.0, 0.3, at.distance_to(Vector2(0.0, 0.5)))
 	if flags & 8 != 0:
-		mounds = maxf(mounds, _hill_mound(u, v, Vector2(-0.49, 0.0), 0.2, 0.34))
+		saddles += 1.0 - smoothstep(0.0, 0.3, at.distance_to(Vector2(-0.5, 0.0)))
 	if flags & 16 != 0:
-		mounds = maxf(mounds, _hill_mound(u, v, Vector2(0.49, 0.0), 0.2, 0.34))
-	var rough := (_hill_grain(wx / 0.22, wz / 0.22, 79) - 0.5) * 0.08 * smoothstep(0.4, 0.0, r)
-	return maxf(0.0, plateau + mounds + rough)
+		saddles += 1.0 - smoothstep(0.0, 0.3, at.distance_to(Vector2(0.5, 0.0)))
+	var rough := (_hill_grain(wx / 0.22, wz / 0.22, 79) - 0.5) * 0.04 * knoll
+	return maxf(0.0, top * knoll + 0.15 * saddles * (1.0 - 0.6 * knoll) + rough)
 
 
 func height_at(wx: float, wz: float, with_rock := true) -> float:

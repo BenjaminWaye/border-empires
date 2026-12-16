@@ -179,7 +179,7 @@ void fragment() {
 	// Three values: warm tan in the sun, grey-brown, deep umber on the far side.
 	float sunward = dot(n, normalize(vec3(-0.637, 0.515, 0.573)));
 	rock *= mix(vec3(0.5, 0.58, 0.76), vec3(1.08, 1.0, 0.92), smoothstep(0.1, 0.28, sunward));
-	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
+	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h) * (1.0 - hill_tile(xz)), mountain * smoothstep(0.45, 0.8, h));
 	// The scree thins out raggedly instead of stopping on the tile edge.
 	float scree = smoothstep(0.2, 0.6, masks.r + ((wobble - 0.5) * 0.7 + (texture(cell_tex, xz * 1.7).r - 0.5) * 0.4) * smoothstep(0.0, 0.3, masks.r)) * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;

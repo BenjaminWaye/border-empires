@@ -24,10 +24,10 @@ float base_height(vec2 xz) {
 	return textureLod(height_tex, (floor(p) + 0.5 + f) / world_size, 0.0).r;
 }
 
-// Hill tiles, as the live game draws them (packages/client
-// client-map-3d-hill-shape.ts): each hill tile is a low plateau carrying three
-// small mounds, all inside its own tile, joined to a neighbouring hill tile by
-// a saddle across the shared edge. Mirrored by WorldData.hill_rise.
+// Hill tiles: one soft rounded knoll a tile, in the ground's own turf, joined
+// to a neighbouring hill tile by a saddle over the shared edge (the live game's
+// idea, client-map-3d-hill-shape.ts, without its small mounds, which read as
+// pimples here). Mirrored by WorldData.hill_rise.
 // hill_tex bits: 1 hill, 2/4/8/16 hill to the north/south/west/east, 32 built on.
 uniform sampler2D hill_tex : filter_nearest, repeat_disable;
 
@@ -47,12 +47,6 @@ float hill_grain(vec2 p, int seed) {
 	return mix(mix(a, b, f.x), mix(d, e, f.x), f.y);
 }
 
-float hill_mound(vec2 uv, vec2 at, float radius, float weight) {
-	float core = radius * 0.35;
-	float t = clamp(1.0 - (length(uv - at) - core) / (radius - core), 0.0, 1.0);
-	return t * t * (3.0 - 2.0 * t) * weight;
-}
-
 float hill_rise(vec2 xz) {
 	ivec2 t = ivec2(floor(xz));
 	if (t.x < 0 || t.y < 0 || t.x >= int(world_size.x) || t.y >= int(world_size.y)) {
@@ -63,24 +57,23 @@ float hill_rise(vec2 xz) {
 		return 0.0;
 	}
 	vec2 uv = xz - vec2(t) - 0.5;
-	float r = length(uv);
-	float plateau = (0.2 + (hill_grain(xz / 0.22, 61) - 0.5) * 0.12) * smoothstep(0.44, 0.32, r);
-	float mounds = 0.0;
-	if ((flags & 32) == 0) {
-		float turn = float(hill_hash(t, 97) % 3u) * 0.35;
-		for (int i = 0; i < 3; i++) {
-			float angle = turn + float(i) * 2.0944 - 1.5708;
-			vec2 jitter = vec2(float(hill_hash(t, 53 + i * 5) % 21u), float(hill_hash(t, 54 + i * 5) % 21u)) / 21.0 - 0.5;
-			float weight = (0.23 + 0.03 * float((i + int(hill_hash(t, 97) % 3u)) % 3)) * (0.85 + 0.3 * float(hill_hash(t, 55 + i * 5) % 21u) / 21.0);
-			mounds = max(mounds, hill_mound(uv, vec2(cos(angle), sin(angle)) * 0.185 + jitter * 0.08, 0.125, weight));
-		}
-	}
-	if ((flags & 2) != 0) { mounds = max(mounds, hill_mound(uv, vec2(0.0, -0.49), 0.2, 0.34)); }
-	if ((flags & 4) != 0) { mounds = max(mounds, hill_mound(uv, vec2(0.0, 0.49), 0.2, 0.34)); }
-	if ((flags & 8) != 0) { mounds = max(mounds, hill_mound(uv, vec2(-0.49, 0.0), 0.2, 0.34)); }
-	if ((flags & 16) != 0) { mounds = max(mounds, hill_mound(uv, vec2(0.49, 0.0), 0.2, 0.34)); }
-	float rough = (hill_grain(xz / 0.22, 79) - 0.5) * 0.08 * smoothstep(0.4, 0.0, r);
-	return max(0.0, plateau + mounds + rough);
+	// One rounded knoll a tile, a little off centre, and a saddle over each
+	// edge shared with another hill tile so a group rolls as one ridge.
+	vec2 centre = (vec2(float(hill_hash(t, 53) % 21u), float(hill_hash(t, 54) % 21u)) / 21.0 - 0.5) * 0.12;
+	float top = (0.2 + 0.12 * float(hill_hash(t, 55) % 21u) / 21.0) * ((flags & 32) != 0 ? 0.4 : 1.0);
+	float knoll = 1.0 - smoothstep(0.0, 0.42, length(uv - centre));
+	float saddles = 0.0;
+	if ((flags & 2) != 0) { saddles += 1.0 - smoothstep(0.0, 0.3, length(uv - vec2(0.0, -0.5))); }
+	if ((flags & 4) != 0) { saddles += 1.0 - smoothstep(0.0, 0.3, length(uv - vec2(0.0, 0.5))); }
+	if ((flags & 8) != 0) { saddles += 1.0 - smoothstep(0.0, 0.3, length(uv - vec2(-0.5, 0.0))); }
+	if ((flags & 16) != 0) { saddles += 1.0 - smoothstep(0.0, 0.3, length(uv - vec2(0.5, 0.0))); }
+	float rough = (hill_grain(xz / 0.22, 79) - 0.5) * 0.04 * knoll;
+	return max(0.0, top * knoll + 0.15 * saddles * (1.0 - 0.6 * knoll) + rough);
+}
+
+// 1 on a hill tile: its mounds are turf like the ground round them, not rock.
+float hill_tile(vec2 xz) {
+	return float(int(texelFetch(hill_tex, clamp(ivec2(floor(xz)), ivec2(0), ivec2(world_size) - 1), 0).r * 255.0 + 0.5) & 1);
 }
 
 float relief(vec2 uv) {
