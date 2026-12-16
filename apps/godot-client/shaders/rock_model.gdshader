@@ -45,10 +45,10 @@ void fragment() {
 	vec3 paint = mix(stone_dark, stone_light, lit);
 	// Bands of cooler grey stone through the warm, so the rock is not one hue.
 	float grey = smoothstep(0.3, 0.8, noise(world_pos.xz * 0.8 + world_pos.y * 1.3 + 31.0));
-	paint = mix(paint, vec3(dot(paint, vec3(0.299, 0.587, 0.114))) * vec3(0.96, 0.98, 1.02), 0.42 * grey);
+	paint = mix(paint, vec3(dot(paint, vec3(0.299, 0.587, 0.114))) * vec3(0.96, 0.98, 1.02), 0.32 * grey);
 	// Ragged patches of grass where the rock lies level, high on the mountain.
-	float patch = noise(world_pos.xz * 1.6 + 13.0) * 0.6 + noise(world_pos.xz * 7.0 + 3.0) * 0.3 + noise(world_pos.xz * 29.0) * 0.1;
-	float grown = moss * smoothstep(0.0, 0.16, patch - 0.3 + 0.14 * smoothstep(moss_from + 0.5, moss_from + 1.4, world_pos.y) - (1.0 - normalize(world_n).y) * 2.8) * smoothstep(moss_from, moss_from + 0.15, world_pos.y);
+	float patch = noise(world_pos.xz * 1.6 + 13.0) * 0.78 + noise(world_pos.xz * 7.0 + 3.0) * 0.17 + noise(world_pos.xz * 29.0) * 0.05;
+	float grown = moss * smoothstep(0.0, 0.16, patch - 0.36 + 0.2 * smoothstep(moss_from + 0.4, moss_from + 1.3, world_pos.y) - (1.0 - normalize(world_n).y) * 2.2) * smoothstep(moss_from, moss_from + 0.15, world_pos.y);
 	ALBEDO = mix(paint, vec3(0.075, 0.13, 0.04) * (0.6 + 0.7 * lit) * (0.8 + 0.4 * noise(world_pos.xz * 60.0)), grown);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = relief * (1.0 - 0.6 * grown);

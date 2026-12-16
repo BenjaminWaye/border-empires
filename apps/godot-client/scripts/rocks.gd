@@ -175,7 +175,7 @@ func _unit_mesh(model: String) -> Array:
 	if model in CRAGS:
 		# The massif's own stone (shaders/rock_massif.gdshader).
 		material.set_shader_parameter("stone_dark", Vector3(0.13, 0.105, 0.082))
-		material.set_shader_parameter("stone_light", Vector3(0.48, 0.39, 0.265))
+		material.set_shader_parameter("stone_light", Vector3(0.45, 0.36, 0.24))
 		# Measured from each scan: its 10th and 90th percentile brightness
 		# land on the same two tones.
 		material.set_shader_parameter("scan_from", -0.048 if model == CRAGS[0] else 0.022)
