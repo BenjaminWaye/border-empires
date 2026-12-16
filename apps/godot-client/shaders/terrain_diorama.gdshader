@@ -61,7 +61,7 @@ void fragment() {
 	albedo *= 0.97 + smoothstep(0.25, 0.75, wash) * 0.06 + (wash_fine - 0.5) * 0.06;
 	// Broad warm and cool drifts so no two meadows are the same green.
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
-	albedo = mix(albedo * vec3(0.96, 1.0, 0.94), albedo * vec3(1.0, 1.03, 0.95), smoothstep(0.3, 0.7, drift));
+	albedo = mix(albedo * vec3(0.96, 1.0, 0.94), albedo * vec3(1.0, 1.02, 1.0), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
 	albedo *= mix(1.0, 0.58, smoothstep(0.06, 0.5, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
@@ -79,7 +79,7 @@ void fragment() {
 	float dry = smoothstep(0.58, 0.65, earth_field + (wobble - 0.5) * 0.08) * open_ground;
 	albedo = mix(albedo, vec3(0.36, 0.34, 0.09) * (0.85 + wash_fine * 0.3), dry * 0.45);
 	float bare = smoothstep(0.64, 0.69, earth_field + (wash_fine - 0.5) * 0.12 + (wobble2 - 0.5) * 0.06) * open_ground;
-	vec3 earth = mix(vec3(0.54, 0.4, 0.18), vec3(0.62, 0.47, 0.23), wash_fine);
+	vec3 earth = mix(vec3(0.56, 0.39, 0.15), vec3(0.64, 0.46, 0.2), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.9);
 
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
