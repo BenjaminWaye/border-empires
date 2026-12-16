@@ -67,7 +67,7 @@ void fragment() {
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.017 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 1.3).rgb);
-	albedo *= mix(1.0, 0.97 + blades * 0.08, turf);
+	
 	// Slow light and dark drift, six to ten tiles across.
 	float sweep = texture(detail_tex, xz * 0.009 + vec2(0.44, 0.08)).r;
 	albedo *= mix(1.0, mix(0.84, 1.1, smoothstep(0.3, 0.7, sweep)), turf);

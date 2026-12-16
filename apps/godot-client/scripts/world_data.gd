@@ -179,7 +179,7 @@ func height_at(wx: float, wz: float) -> float:
 		var warp := relief(wx * 0.07 + 0.13, wz * 0.07 + 0.57)
 		var crest := 1.0 - absf(relief(wx * 0.083 + warp * 0.55, wz * 0.083 + 0.29) * 2.0 - 1.0)
 		var crag := 1.0 - absf(relief(wx * 0.41 + 0.2, wz * 0.41 + 0.9) * 2.0 - 1.0)
-		var peak := pow(crest, 2.2) * 2.2 + ridge * 0.45 + ridge_fine * 0.14 + crag * 0.04
+		var peak := pow(crest, 1.6) * 1.25 + ridge * 0.45 + ridge_fine * 0.06
 		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + rise * rise * peak
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)

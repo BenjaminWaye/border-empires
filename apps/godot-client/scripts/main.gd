@@ -196,7 +196,7 @@ func _build_environment() -> void:
 	sun.shadow_normal_bias = 1.2
 	if _args.has("diorama"):
 		sun.rotation_degrees = Vector3(-31, -48, 0)
-		sun.light_color = Color(1.0, 0.94, 0.84)
+		sun.light_color = Color(1.0, 0.91, 0.77)
 		sun.light_energy = 1.5
 		sun.light_angular_distance = 3.0
 	add_child(sun)

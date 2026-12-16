@@ -55,13 +55,13 @@ func _place_crags(x: int, y: int) -> void:
 	var pick := WorldData.hash01(x, y, 61)
 	var model: String = CRAGS[2] if ring >= 6 and pick < 0.34 else CRAGS[int(pick * 2.0) % 2]
 	# Several outcrops per tile, sunk into the massif so no base seam shows.
-	for i in 3:
-		var px := x + 0.15 + WorldData.hash01(x, y, 62 + i * 7) * 0.7
-		var pz := y + 0.15 + WorldData.hash01(x, y, 63 + i * 7) * 0.7
+	for i in 2:
+		var px := x + 0.3 + WorldData.hash01(x, y, 62 + i * 7) * 0.4
+		var pz := y + 0.3 + WorldData.hash01(x, y, 63 + i * 7) * 0.4
 		var ground := world.height_at(px, pz)
-		var width := 0.55 + WorldData.hash01(x, y, 64 + i * 7) * 0.55 + ring * 0.03
+		var width := (1.7 if i == 0 else 1.0) + WorldData.hash01(x, y, 64 + i * 7) * 0.5 + ring * 0.05
 		var tall := 0.95 + WorldData.hash01(x, y, 65 + i * 7) * 0.4
-		_add(CRAGS[(i + int(pick * 2.0)) % 2], Vector3(px, ground - width * 0.34, pz), WorldData.hash01(x, y, 66 + i * 7) * TAU, Vector3(width, width * tall, width))
+		_add(CRAGS[(i + int(pick * 2.0)) % 2], Vector3(px, ground - width * 0.27, pz), WorldData.hash01(x, y, 66 + i * 7) * TAU, Vector3(width, width * tall, width))
 
 
 func _place_boulders(x: int, y: int) -> void:
@@ -75,12 +75,12 @@ func _place_boulders(x: int, y: int) -> void:
 	var count := 0
 	if near > 0:
 		count = 4 + int(WorldData.hash01(x, y, 71) * 4.0)
-	elif not world.is_forest(index) and WorldData.hash01(x, y, 72) < 0.07:
+	elif not world.is_forest(index) and WorldData.hash01(x, y, 72) < 0.15:
 		count = 1
 	for i in count:
 		var px := x + WorldData.hash01(x, y, 73 + i * 3)
 		var pz := y + WorldData.hash01(x, y, 74 + i * 3)
-		var size := 0.05 + pow(WorldData.hash01(x, y, 75 + i * 3), 2.0) * (0.16 if near > 0 else 0.14)
+		var size := 0.05 + pow(WorldData.hash01(x, y, 75 + i * 3), 2.0) * (0.2 if near > 0 else 0.2)
 		var model: String = BOULDERS[i % 2]
 		_add(model, Vector3(px, world.height_at(px, pz) - size * 0.2, pz), WorldData.hash01(x, y, 90 + i) * TAU, Vector3(size, size * 1.3, size) * 2.2)
 
