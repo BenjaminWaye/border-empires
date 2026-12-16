@@ -292,7 +292,7 @@ func range_depth(wx: float, wz: float) -> float:
 ## Cliff bands: a slope broken into steep steps and narrow ledges.
 func _cliffs(m: float) -> float:
 	var t := m * 3.2
-	return lerpf(m, (floorf(t) + smoothstep(0.2, 0.8, t - floorf(t))) / 3.2, 0.6)
+	return lerpf(m, (floorf(t) + smoothstep(0.2, 0.8, t - floorf(t))) / 3.2, 0.25)
 
 
 ## Height of the rendered surface. Keep in step with surface_height() in
@@ -318,10 +318,10 @@ func height_at(wx: float, wz: float) -> float:
 		var qz := wz + (smooth_relief(wx * 0.05 + 0.61, wz * 0.05 + 0.29) - 0.5) * 2.4
 		var rib := 1.0 - absf(smooth_relief(qx * 0.21 + 0.67, qz * 0.21 + 0.35) * 2.0 - 1.0)
 		var shard := 1.0 - facet_relief(wx * 0.27 + 0.15, wz * 0.27 + 0.48)
-		var summit := 0.72 + 0.6 * smooth_relief(wx * 0.035 + 0.3, wz * 0.035 + 0.6)
+		var summit := 0.5 + 1.0 * smooth_relief(wx * 0.1 + 0.3, wz * 0.1 + 0.6)
 		var depth := (inside + 0.5 * smoothstep(0.02, 0.4, inside)) * (0.5 + 0.5 * rib) * summit
 		depth = depth / (1.0 + 0.5 * depth)
-		var mass := 2.3 * depth * depth / (depth + 0.1) + minf(inside * 2.5, 1.0) * (shard - 0.5) * 0.14
+		var mass := 3.3 * depth * depth / (depth + 0.1) + minf(inside * 2.5, 1.0) * (shard - 0.5) * 0.14
 		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + _cliffs(maxf(mass, 0.0))
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
