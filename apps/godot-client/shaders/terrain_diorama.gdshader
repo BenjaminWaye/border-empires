@@ -227,25 +227,25 @@ void fragment() {
 	float cove = texture(detail_tex, xz * 0.05 + vec2(0.7, 0.2)).r;
 	float near_sea = coast_share(xz).r;
 	// The wandering edge belongs to the coast only: far inland there is no sand.
-	float sand_edge = near_sea + ((cove - 0.5) * 0.5 + (smoothstep(0.35, 0.65, wash_fine) - 0.5) * 0.14 + (wobble - 0.5) * 0.18 + (tuft - 0.5) * 0.1) * smoothstep(0.56, 0.8, near_sea) * (1.0 - smoothstep(0.9, 0.99, near_sea));
+	float sand_edge = near_sea + ((cove - 0.5) * 0.5 + (smoothstep(0.35, 0.65, wash_fine) - 0.5) * 0.14 + (wobble - 0.5) * 0.2 + (smoothstep(0.4, 0.6, tuft) - 0.5) * 0.12) * smoothstep(0.56, 0.8, near_sea) * (1.0 - smoothstep(0.9, 0.99, near_sea));
 	float sand_w = (1.0 - smoothstep(0.85, 0.865, sand_edge)) * (1.0 - mountain * (0.45 + 0.55 * rocky));
 	vec3 scan = mix(texture(beach_tex, xz * 0.7).rgb, texture(beach_tex, xz * 0.19 + 0.3).rgb, 0.4) / vec3(0.283, 0.238, 0.195);
 	float dune = texture(detail_tex, vec2(xz.x * 0.11 + xz.y * 0.02, xz.y * 0.035) + 0.3).r;
-	float wet = 1.0 - smoothstep(0.5, 0.56, near_sea + (tuft - 0.5) * 0.04 + (wobble - 0.5) * 0.04);
+	float wet = 1.0 - smoothstep(0.5, 0.575, near_sea + (tuft - 0.5) * 0.04 + (wobble - 0.5) * 0.04);
 	// One warm tan family with the bare earth inland, a shade lighter.
 	// Grass dries to straw-coloured earth before it gives way to sand.
-	albedo = mix(albedo, vec3(0.47, 0.46, 0.2), (1.0 - smoothstep(0.87, 0.93, sand_edge)) * (1.0 - mountain) * 0.5);
+	albedo = mix(albedo, vec3(0.47, 0.46, 0.2), (1.0 - smoothstep(0.87, 0.9, sand_edge)) * (1.0 - mountain) * 0.4);
 	// Turf is drier and duller for a few tiles behind the shore.
-	albedo = mix(albedo, vec3(0.45, 0.45, 0.19), (1.0 - smoothstep(0.7, 0.98, coast_share(xz).g)) * (1.0 - mountain) * (1.0 - masks.a) * 0.35);
+	albedo = mix(albedo, vec3(0.45, 0.45, 0.19), (1.0 - smoothstep(0.55, 0.95, coast_share(xz).g)) * (1.0 - mountain) * (1.0 - masks.a) * 0.6);
 	float sand_grain = texture(detail_tex, xz * 5.3).r;
-	vec3 sand = vec3(0.5, 0.41, 0.19) * (0.94 + 0.12 * smoothstep(0.3, 0.7, texture(detail_tex, xz * 0.21 + vec2(0.15, 0.6)).r)) * (0.93 + 0.14 * dune) * mix(1.0, dot(scan, vec3(0.33)), 0.07) * (0.94 + 0.12 * tuft) * (0.9 + 0.2 * sand_grain) * (0.94 + 0.12 * texture(detail_tex, xz * 14.0).r);
+	vec3 sand = vec3(0.545, 0.45, 0.2) * (0.95 + 0.1 * smoothstep(0.35, 0.65, mottle)) * (0.94 + 0.12 * smoothstep(0.3, 0.7, texture(detail_tex, xz * 0.21 + vec2(0.15, 0.6)).r)) * (0.93 + 0.14 * dune) * mix(1.0, dot(scan, vec3(0.33)), 0.07) * (0.94 + 0.12 * tuft) * (0.9 + 0.2 * sand_grain) * (0.94 + 0.12 * texture(detail_tex, xz * 14.0).r);
 	// Faint drift lines left by the tide, running along the shore.
 	sand *= 1.0 - 0.07 * smoothstep(0.75, 0.95, sin(h * 260.0 + dune * 9.0) * 0.5 + 0.5) * (1.0 - smoothstep(0.03, 0.09, h));
 	// The same pale blotches as the bare earth inland; palest by the water.
 	sand *= 0.93 + 0.16 * smoothstep(0.35, 0.65, wash_fine);
 	// Scree and the earth apron warm toward the sand where a range meets the shore.
 	albedo = mix(albedo, sand * (0.9 + 0.25 * pebble), (1.0 - smoothstep(0.8, 1.0, sand_edge)) * max(mountain * (1.0 - rocky), apron) * 0.7);
-	sand = mix(sand, sand * vec3(0.84, 0.86, 0.88), wet);
+	sand = mix(sand, sand * vec3(0.78, 0.8, 0.84), wet);
 	albedo = mix(albedo, sand, sand_w);
 
 	vec3 emission = vec3(0.0);
