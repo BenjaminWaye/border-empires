@@ -54,6 +54,7 @@ func _ready() -> void:
 	add_child(props)
 	props.fog = fog
 	props.diorama = _args.has("diorama")
+	props.leaf_trees = _args.has("diorama") and not _args.has("old-trees")
 	props.mountain_models = _args.has("mountain-models")
 	props.setup(world, territory)
 	_style_rivers()
@@ -61,6 +62,10 @@ func _ready() -> void:
 		var rocks := Rocks.new()
 		add_child(rocks)
 		rocks.setup(world, fog)
+		if props.leaf_trees:
+			var trees := LeafTrees.new()
+			add_child(trees)
+			trees.setup(world, fog, sun)
 	grass = Grass.new()
 	add_child(grass)
 	grass.setup(world, terrain.color_texture, terrain.material.get_shader_parameter("detail_tex"))

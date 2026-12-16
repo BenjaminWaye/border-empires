@@ -1,0 +1,228 @@
+class_name LeafTrees
+extends Node3D
+## Diorama look: forests as soft round-crowned trees. A crown is a cloud of
+## small leaf-cluster cards, each turned to face the camera and lit as part of
+## one smooth rounded crown, so the scene's own sun shades it from any heading.
+## Ported from packages/client/src/client-map-3d-diorama/diorama-leaf-card-trees.ts.
+## Purely visual, placed from tile data; nothing here is a photograph.
+
+const BLOCK := 24
+const VISIBLE_DISTANCE := 230.0
+const PALETTE := {
+	"broadleaf": [Color(0.19, 0.3, 0.075), Color(0.022, 0.075, 0.035)],
+	"fir": [Color(0.11, 0.26, 0.085), Color(0.018, 0.06, 0.035)],
+}
+
+var world: WorldData
+var fog: FogOfWar
+var _meshes := {}
+var _materials := {}
+var _pending := {}
+var _seed := 0
+
+
+func setup(world_data: WorldData, fog_of_war: FogOfWar, sun: DirectionalLight3D) -> void:
+	world = world_data
+	fog = fog_of_war
+	for kind: String in PALETTE:
+		_meshes[kind] = _build_mesh(_broadleaf_cards() if kind == "broadleaf" else _fir_cards(), 29 if kind == "broadleaf" else 41)
+		var material := ShaderMaterial.new()
+		material.shader = load("res://shaders/leaf_tree.gdshader")
+		material.set_shader_parameter("leaf_tex", _leaf_texture(kind))
+		material.set_shader_parameter("lit_color", PALETTE[kind][0])
+		material.set_shader_parameter("shade_color", PALETTE[kind][1])
+		material.set_shader_parameter("sun_direction", sun.global_transform.basis.z)
+		_materials[kind] = material
+	var count := 0
+	for index in world.width * world.height:
+		if not world.is_forest(index) or (fog != null and not fog.is_explored(index)):
+			continue
+		if world.town_set.has(index) or world.dock_set.has(index) or world.resource[index] != 0:
+			continue
+		count += _plant(index % world.width, index / world.width, world.biome[index] == WorldData.BIOME_JUNGLE)
+	for key: String in _pending:
+		_flush(key)
+	print("leaf trees: %d" % count)
+
+
+## A tile's trees: a jittered 3 x 3 grid with a few gaps, so crowns overlap
+## into one canopy without standing in rows.
+func _plant(x: int, y: int, jungle: bool) -> int:
+	var planted := 0
+	for i in 9:
+		if WorldData.hash01(x, y, 300 + i) < 0.16:
+			continue
+		var px := x + (i % 3 + 0.5) / 3.0 + (WorldData.hash01(x, y, 310 + i) - 0.5) * 0.26
+		var pz := y + (i / 3 + 0.5) / 3.0 + (WorldData.hash01(x, y, 320 + i) - 0.5) * 0.26
+		var fir := not jungle and WorldData.hash01(x, y, 330 + i) < 0.22
+		var height := (0.5 if fir else 0.42) + WorldData.hash01(x, y, 340 + i) * (0.2 if jungle else 0.14)
+		var kind := "fir" if fir else "broadleaf"
+		var key := "%s:%d:%d" % [kind, x / BLOCK, y / BLOCK]
+		if not _pending.has(key):
+			_pending[key] = []
+		var basis := Basis(Vector3.UP, WorldData.hash01(x, y, 350 + i) * TAU).scaled(Vector3(height, height, height))
+		_pending[key].append([Transform3D(basis, Vector3(px, world.height_at(px, pz) - 0.01, pz)), WorldData.hash01(x, y, 360 + i)])
+		planted += 1
+	return planted
+
+
+func _flush(key: String) -> void:
+	var kind: String = key.split(":")[0]
+	var trees: Array = _pending[key]
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_custom_data = true
+	multimesh.mesh = _meshes[kind]
+	multimesh.instance_count = trees.size()
+	for i in trees.size():
+		multimesh.set_instance_transform(i, trees[i][0])
+		multimesh.set_instance_custom_data(i, Color(trees[i][1], 0.0, 0.0, 0.0))
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multimesh
+	instance.material_override = _materials[kind]
+	instance.extra_cull_margin = 1.0
+	instance.visibility_range_end = VISIBLE_DISTANCE
+	add_child(instance)
+
+
+func _random() -> float:
+	_seed = (_seed * 1664525 + 1013904223) & 0xFFFFFFFF
+	return _seed / 4294967296.0
+
+
+## A card: [centre, crown normal, size, core]. Core 1 is a dark heart card,
+## core 2 the trunk (its normal.x then holds width / height).
+func _trunk(height: float, width: float) -> Array:
+	return [Vector3(0.0, height / 2.0, 0.0), Vector3.UP, height, 2.0, width / height]
+
+
+## A broadleaf crown, one unit tall: overlapping puffs of cards round dark cores.
+func _broadleaf_cards() -> Array:
+	_seed = 7
+	var puffs := [[0.0, 0.66, 0.0, 0.34], [0.26, 0.53, 0.08, 0.25], [-0.22, 0.55, -0.14, 0.26], [0.02, 0.55, 0.26, 0.23], [-0.05, 0.52, -0.27, 0.21]]
+	var cards := [_trunk(0.36, 0.085)]
+	for puff: Array in puffs:
+		var centre := Vector3(puff[0], puff[1], puff[2])
+		var radius: float = puff[3]
+		cards.append([centre, Vector3.UP, radius * 1.9, 1.0, 0.0])
+		var count := roundi(5.0 + radius * 20.0)
+		for i in count:
+			var dy := 1.0 - ((i + 0.5) / count) * 1.5
+			var ring := sqrt(maxf(0.0, 1.0 - dy * dy))
+			var angle := i * 2.39996 + _random() * 0.6
+			var direction := Vector3(cos(angle) * ring, dy, sin(angle) * ring)
+			var at := centre + direction * radius * 0.74
+			var whole := (at - Vector3(0.0, 0.46, 0.0)).normalized()
+			cards.append([at, (whole * 0.6 + direction * 0.4).normalized(), radius * (1.0 + _random() * 0.45), 0.0, 0.0])
+	return cards
+
+
+## A fir, one unit tall: tiers of cards narrowing to a point round a dark spine.
+func _fir_cards() -> Array:
+	_seed = 19
+	var cards := [_trunk(0.26, 0.06)]
+	var tiers := 6
+	for k in tiers:
+		var t := k / float(tiers - 1)
+		var y := 0.2 + 0.72 * t
+		var radius := 0.25 * (1.0 - t) + 0.025
+		cards.append([Vector3(0.0, y, 0.0), Vector3.UP, radius * 1.7 + 0.05, 1.0, 0.0])
+		var count := roundi(6.0 - 3.0 * t)
+		for i in count:
+			var angle := (i / float(count)) * TAU + k * 0.9 + _random() * 0.4
+			var normal := Vector3(cos(angle), 0.5, sin(angle)).normalized()
+			cards.append([Vector3(cos(angle) * radius * 0.72, y + (_random() - 0.5) * 0.03, sin(angle) * radius * 0.72), normal, radius * 1.15 + 0.05, 0.0, 0.0])
+	cards.append([Vector3(0.0, 0.98, 0.0), Vector3.UP, 0.09, 0.0, 0.0])
+	return cards
+
+
+## Each card is a quad whose four corners all sit at the card's centre; the
+## shader spreads them toward the camera. CUSTOM0 = size, spin (or the trunk's
+## width / height), per-card variation, core. UV2.x keeps the card's height in
+## the tree, which the shader cannot read once positions are in world space.
+func _build_mesh(cards: Array, seed_value: int) -> ArrayMesh:
+	_seed = seed_value
+	var positions := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var looks := PackedFloat32Array()
+	var indices := PackedInt32Array()
+	var corners := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+	for c in cards.size():
+		var card: Array = cards[c]
+		var trunk: bool = card[3] > 1.5
+		var spin: float = card[4] if trunk else _random() * TAU
+		var vary := _random()
+		for corner: Vector2 in corners:
+			positions.append(card[0])
+			normals.append(card[1])
+			uvs.append(corner)
+			uv2s.append(Vector2((card[0] as Vector3).y, 0.0))
+			looks.append_array([card[2], spin, vary, card[3]])
+		indices.append_array([c * 4, c * 4 + 1, c * 4 + 2, c * 4, c * 4 + 2, c * 4 + 3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = positions
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
+	arrays[Mesh.ARRAY_CUSTOM0] = looks
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	mesh.custom_aabb = AABB(Vector3(-1.0, -0.2, -1.0), Vector3(2.0, 1.6, 2.0))
+	return mesh
+
+
+## The card's picture, drawn not photographed: red is the cut-out, green the
+## shading inside it. Broadleaf: round leaf clumps. Fir: a spray of needles.
+func _leaf_texture(kind: String) -> ImageTexture:
+	var size := 128
+	var half := size / 2.0
+	_seed = 5 if kind == "fir" else 3
+	var shapes := []
+	if kind == "broadleaf":
+		for i in 11:
+			var angle := (i / 10.0) * TAU + _random() * 0.5
+			var reach := 0.0 if i == 0 else half * (0.34 + _random() * 0.2)
+			var radius := half * (0.46 if i == 0 else 0.26 + _random() * 0.1)
+			shapes.append([Vector2(half + cos(angle) * reach, half + sin(angle) * reach), radius])
+	else:
+		for i in 13:
+			shapes.append([(i / 13.0) * TAU + _random() * 0.3, half * (0.72 + _random() * 0.22)])
+	var image := Image.create(size, size, true, Image.FORMAT_RGB8)
+	for py in size:
+		for px in size:
+			var point := Vector2(px + 0.5, py + 0.5)
+			var cover := 0.0
+			var shade := 96.0 / 255.0
+			if kind == "broadleaf":
+				for shape: Array in shapes:
+					var radius: float = shape[1]
+					var inside := clampf(radius - point.distance_to(shape[0]) + 0.5, 0.0, 1.0)
+					if inside <= 0.0:
+						continue
+					# Each clump is lighter toward its upper side, so the card has depth.
+					var glow := clampf(point.distance_to((shape[0] as Vector2) - Vector2(radius * 0.25, radius * 0.35)) / radius, 0.0, 1.0)
+					shade = lerpf(shade, lerpf(235.0, 120.0, glow) / 255.0, inside)
+					cover = maxf(cover, inside)
+			else:
+				var offset := point - Vector2(half, half)
+				for shape: Array in shapes:
+					var along := offset.rotated(-shape[0])
+					var length: float = shape[1]
+					if along.x < 0.0 or along.x > length:
+						continue
+					var t := along.x / length
+					var inside := clampf(half * 0.2 * (1.0 - t * t) - absf(along.y) + 0.5, 0.0, 1.0)
+					if inside <= 0.0:
+						continue
+					shade = lerpf(shade, lerpf(110.0, 230.0, t) / 255.0, inside)
+					cover = maxf(cover, inside)
+				var heart := clampf(half * 0.34 - offset.length() + 0.5, 0.0, 1.0)
+				shade = lerpf(shade, 120.0 / 255.0, heart)
+				cover = maxf(cover, heart)
+			image.set_pixel(px, py, Color(cover, shade, 0.0))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
