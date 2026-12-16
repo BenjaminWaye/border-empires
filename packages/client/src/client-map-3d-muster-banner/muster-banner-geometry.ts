@@ -19,6 +19,10 @@ import { plateSkirt } from "../client-map-3d-town-overlay/town-parts.js";
 import { createRoutedTownBuilder, createTownMeshBuilder, type TownMeshBuilder } from "../client-map-3d-town-overlay/town-mesh-builder.js";
 
 export const MUSTER_PLINTH_RADIUS = 0.27;
+const CORNER_POST_RING = 1.03;
+const CORNER_CAP_RADIUS = 0.011;
+/** Outermost reach of the plinth: its brass corner caps, which stand proud of the octagon. */
+export const MUSTER_PLINTH_OUTER_RADIUS = MUSTER_PLINTH_RADIUS * CORNER_POST_RING + CORNER_CAP_RADIUS;
 /** Top of the plinth's lower slab, and of its raised stone tier. */
 const PLINTH_TIER_Y = 0.05;
 export const MUSTER_PLINTH_TOP_Y = 0.1;
@@ -77,9 +81,9 @@ const buildPlinth = (body: TownMeshBuilder, tinted: TownMeshBuilder): void => {
   plateSkirt(body, r, 0);
   tinted.cylinder(0, 0, 0, r * 1.025, r * 1.025, 0.032, "plate", 8, OCTAGON_TURN);
   for (let k = 0; k < 8; k += 1) {
-    const [x, z] = octagonCorner(r * 1.03, k);
+    const [x, z] = octagonCorner(r * CORNER_POST_RING, k);
     body.cylinder(x, -0.004, z, 0.009, 0.009, 0.04, "brass", 6);
-    body.ellipsoid(x, 0.036, z, 0.011, 0.008, 0.011, "brass");
+    body.ellipsoid(x, 0.036, z, CORNER_CAP_RADIUS, 0.008, CORNER_CAP_RADIUS, "brass");
   }
   body.cylinder(0, 0.032, 0, r * 1.035, r * 1.035, 0.01, "brass", 8, OCTAGON_TURN);
   // Chamfer: the slab's top edge bevels in to its flat top.

@@ -43,6 +43,7 @@ import { GARRISON_OWN_REACH_ENTRY } from "./client-changelog-garrison-own-reach.
 import { ABILITY_PHYSICS_FX_ENTRY, BOMBARD_PHYSICS_ENTRY } from "./client-changelog-bombard-physics.js";
 import { MANPOWER_BATCH_NOTIFICATION_ENTRY, NOTIFICATIONS_SETTINGS_RENAME_ENTRY } from "./client-changelog-manpower-batch-notification.js";
 import { SPACE_STANDINGS_ENTRY } from "./client-changelog-space-standings.js";
+import { MUSTER_SOLDIERS_BEHIND_FLAG_ENTRY } from "./client-changelog-muster-soldiers-behind-flag.js";
 
 // Entries from 8 December on; client-changelog-dec-04.ts is at its line limit, so new days append here.
 export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -98,5 +99,6 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     title: "Log Out always in view",
     why: "New Settings buttons pushed Log Out off the bottom of the menu.",
     changes: ["Log Out stays pinned to the bottom of Settings"]
-  }
+  },
+  { ...MUSTER_SOLDIERS_BEHIND_FLAG_ENTRY, createdAt: 1797460541588 }
 ];
