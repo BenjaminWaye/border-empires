@@ -87,7 +87,14 @@ func set_explored(texture: Texture2D) -> void:
 
 
 func _build_height_image() -> Image:
-	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RF, world.heights.to_byte_array())
+	# Red: tile heights. Green: the same with baked-rock tiles as plain land.
+	var ground := world.heights if world.ground_heights.is_empty() else world.ground_heights
+	var both := PackedFloat32Array()
+	both.resize(world.heights.size() * 2)
+	for i in world.heights.size():
+		both[i * 2] = world.heights[i]
+		both[i * 2 + 1] = ground[i]
+	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_RGF, both.to_byte_array())
 
 
 func _build_color_image() -> Image:

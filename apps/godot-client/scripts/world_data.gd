@@ -37,6 +37,8 @@ var dock_set := {}
 ## Tile-centre base heights in world units; sea level is 0. The rendered
 ## surface adds noise relief on top (see surface_height).
 var heights := PackedFloat32Array()
+## The same, but with baked-rock mountain tiles lowered to plain land.
+var ground_heights := PackedFloat32Array()
 ## Seamless relief noise, sampled identically here and in the terrain shader.
 var relief_image: Image
 var smooth_image: Image
@@ -67,7 +69,17 @@ func load_rock_bake(folder: String) -> bool:
 		return false
 	rock_meta = JSON.parse_string(FileAccess.get_file_as_string(folder + "/rock.json"))
 	_rock_height = FileAccess.get_file_as_bytes(folder + "/rock_height.bin").to_float32_array()
-	return _rock_height.size() == int(rock_meta["width"]) * int(rock_meta["depth"])
+	if _rock_height.size() != int(rock_meta["width"]) * int(rock_meta["depth"]):
+		rock_meta = {}
+		return false
+	# The rock stands on level ground: its tiles count as plain land below it,
+	# or the ground would climb toward each mountain tile and ring it with a bank.
+	ground_heights = heights.duplicate()
+	for y in range(int(rock_meta["minZ"]), int(rock_meta["minZ"] + rock_meta["sizeZ"])):
+		for x in range(int(rock_meta["minX"]), int(rock_meta["minX"] + rock_meta["sizeX"])):
+			if in_bounds(x, y) and terrain[y * width + x] == TERRAIN_MOUNTAIN:
+				ground_heights[y * width + x] = 0.2
+	return true
 
 
 func in_rock_region(wx: float, wz: float) -> bool:
@@ -197,15 +209,16 @@ func _build_heights() -> void:
 
 ## Base height between tile centres: bilinear with a smoothstep weight, which
 ## is what the shader gets from a linear-filtered texture lookup.
-func base_height(wx: float, wz: float) -> float:
+func base_height(wx: float, wz: float, from_ground := false) -> float:
+	var source := ground_heights if from_ground and not ground_heights.is_empty() else heights
 	var fx := clampf(wx - 0.5, 0.0, width - 1.001)
 	var fz := clampf(wz - 0.5, 0.0, height - 1.001)
 	var x0 := int(fx)
 	var z0 := int(fz)
 	var tx := smoothstep(0.0, 1.0, fx - x0)
 	var tz := smoothstep(0.0, 1.0, fz - z0)
-	var a := lerpf(heights[z0 * width + x0], heights[z0 * width + x0 + 1], tx)
-	var b := lerpf(heights[(z0 + 1) * width + x0], heights[(z0 + 1) * width + x0 + 1], tx)
+	var a := lerpf(source[z0 * width + x0], source[z0 * width + x0 + 1], tx)
+	var b := lerpf(source[(z0 + 1) * width + x0], source[(z0 + 1) * width + x0 + 1], tx)
 	return lerpf(a, b, tz)
 
 
@@ -379,8 +392,11 @@ func height_at(wx: float, wz: float, with_rock := true) -> float:
 		depth = depth / (1.0 + 0.45 * depth)
 		var mass := 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags)
 		if in_rock_region(wx, wz):
-			mass = maxf(0.0, rock_rise(wx, wz) - ROCK_SEAT) if with_rock else 0.0
-		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + maxf(mass, 0.0)
+			var level := base_height(wx, wz, true)
+			h = level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + smoothstep(0.25, 0.5, level) * (ridge - 0.45) * 0.08
+			h += maxf(0.0, rock_rise(wx, wz) - ROCK_SEAT) if with_rock else 0.0
+		else:
+			h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + maxf(mass, 0.0)
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2
