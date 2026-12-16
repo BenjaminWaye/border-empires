@@ -16,6 +16,7 @@ uniform sampler2D detail_normal_tex : hint_normal, filter_linear_mipmap_anisotro
 uniform sampler2D cell_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D beach_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_normal_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 
 varying vec3 world_pos;
@@ -217,11 +218,16 @@ void fragment() {
 	albedo = mix(albedo, vec3(0.93, 0.95, 0.97), snow);
 
 	// Shore: warm beach, wet rim, pale seabed.
-	float base = shape.z;
-	float beach = smoothstep(0.13, 0.04, base) * (1.0 - mountain);
-	albedo = mix(albedo, vec3(0.62, 0.52, 0.32), beach);
-	albedo = mix(albedo, vec3(0.75, 0.68, 0.5), smoothstep(0.03, -0.03, base));
-	albedo = mix(albedo, vec3(0.6, 0.74, 0.66), smoothstep(-0.05, -0.5, h));
+	// As in the web slice: pale scanned sand in low dunes, a broad darker
+	// wet band by the water, and grass giving way along a ragged tufted edge.
+	float tuft = texture(detail_tex, xz * 0.9 + vec2(0.4, 0.1)).r;
+	float sand_w = (1.0 - smoothstep(0.05, 0.13, h + (wobble - 0.5) * 0.06 + (tuft - 0.5) * 0.05)) * (1.0 - mountain);
+	vec3 scan = mix(texture(beach_tex, xz * 0.7).rgb, texture(beach_tex, xz * 0.19 + 0.3).rgb, 0.4) / vec3(0.283, 0.238, 0.195);
+	float dune = texture(detail_tex, vec2(xz.x * 0.11 + xz.y * 0.02, xz.y * 0.035) + 0.3).r;
+	float wet = 1.0 - smoothstep(-0.02, 0.14, h + (tuft - 0.5) * 0.03);
+	vec3 sand = vec3(0.74, 0.63, 0.37) * (0.86 + 0.28 * dune) * mix(vec3(1.0), scan, 0.6);
+	sand = mix(sand, vec3(0.56, 0.44, 0.22) * mix(vec3(1.0), scan, 0.4), wet * 0.3);
+	albedo = mix(albedo, sand, sand_w);
 
 	vec3 emission = vec3(0.0);
 	apply_overlays(albedo, emission, xz, h, masks.r, max(max(rocky, max(fan, range_near * smoothstep(0.28, 0.36, h))), smoothstep(0.35, 0.6, masks.a)));

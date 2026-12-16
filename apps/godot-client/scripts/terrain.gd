@@ -46,6 +46,8 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 		material.set_shader_parameter("grass_tex", _scan("grass_diff"))
 		material.set_shader_parameter("fog_noise_tex", _detail_noise())
 		material.set_shader_parameter("diorama_relief", 1.0)
+		material.set_shader_parameter("beach_tex", _scan("aerial_beach_01_diff"))
+		material.set_shader_parameter("coast_tex", ImageTexture.create_from_image(Image.create_from_data(world.width, world.height, false, Image.FORMAT_RGF, world.coast.to_byte_array())))
 		material.set_shader_parameter("live_marks", 1.0 if live_marks else 0.0)
 		material.set_shader_parameter("dash_marks", 0.0 if live_marks else 1.0)
 	if realistic:

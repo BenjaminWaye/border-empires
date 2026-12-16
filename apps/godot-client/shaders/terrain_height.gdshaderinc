@@ -10,6 +10,8 @@ uniform sampler2D smooth_tex : filter_linear, repeat_enable;
 uniform sampler2D facet_tex : filter_linear, repeat_enable;
 // Tiles from each point inside a mountain range to the range edge.
 uniform sampler2D range_tex : filter_linear, repeat_disable;
+// Share of land round each tile (r: near, g: far), for the Diorama coast.
+uniform sampler2D coast_tex : filter_linear, repeat_disable;
 uniform vec2 world_size = vec2(640.0, 320.0);
 // 1 in the Diorama look: mountains become taller, sharper ridged massifs.
 // Mirrored by WorldData.height_at when its diorama_relief is set.
@@ -59,6 +61,14 @@ float cliffs(float m) {
 	return mix(m, (floor(t) + smoothstep(0.2, 0.8, fract(t))) / 3.2, 0.25);
 }
 
+// The Diorama coast. Mirrors WorldData.shore_cut.
+float shore_cut(vec2 xz, float land_height) {
+	vec2 c = xz + (vec2(smooth_relief(xz * 0.03 + vec2(0.17, 0.71)), smooth_relief(xz * 0.03 + vec2(0.63, 0.29))) - 0.5) * 1.4;
+	vec2 share = textureLod(coast_tex, clamp(c, vec2(0.5), world_size - 0.501) / world_size, 0.0).rg;
+	float seabed = -0.04 - 1.5 * pow(1.0 - smoothstep(0.03, 0.5, share.g), 1.5);
+	return seabed + (land_height - seabed) * smoothstep(0.3, 0.86, share.r);
+}
+
 // x: height, y: ridge (0..1, 1 on crests), z: mountain mask, w: base height.
 vec4 surface(vec2 xz) {
 	float base = base_height(xz);
@@ -67,42 +77,36 @@ vec4 surface(vec2 xz) {
 	float fine = relief(xz * 0.19 + vec2(0.71, 0.53));
 	float ridge = 1.0 - abs(mid * 2.0 - 1.0);
 	float ridge_fine = 1.0 - abs(fine * 2.0 - 1.0);
+	float mountain = smoothstep(0.7, 1.4, base);
+	if (diorama_relief > 0.5) {
+		// The land as if there were no sea (the height map's second channel,
+		// where baked-rock tiles are plain land too); the coast is cut below.
+		vec2 gp = clamp(xz - 0.5, vec2(0.0), world_size - 1.001);
+		vec2 gf = fract(gp);
+		gf = gf * gf * (3.0 - 2.0 * gf);
+		float level = textureLod(height_tex, (floor(gp) + 0.5 + gf) / world_size, 0.0).g;
+		float h = level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + smoothstep(0.25, 0.5, level) * (ridge - 0.45) * 0.08;
+		// Baked rock stands as its own mesh; elsewhere a massif of warped
+		// ridge noise rises from scree to crests wherever mountain tiles lie.
+		if (!(xz.x >= rock_region.x && xz.y >= rock_region.y && xz.x < rock_region.z && xz.y < rock_region.w)) {
+			vec2 wp = xz + (vec2(smooth_relief(xz * 0.11 + vec2(0.4, 0.4)), smooth_relief(xz * 0.11 + vec2(0.9, 0.1))) - 0.5) * 1.2;
+			float inside = textureLod(range_tex, clamp(wp / world_size, vec2(0.0), vec2(1.0)), 0.0).r;
+			vec2 q = xz + (vec2(smooth_relief(xz * 0.05 + vec2(0.13, 0.57)), smooth_relief(xz * 0.05 + vec2(0.61, 0.29))) - 0.5) * 2.4;
+			float crags = ridged(q);
+			float summit = 0.55 + 0.9 * smooth_relief(xz * 0.09 + vec2(0.3, 0.6));
+			float depth = (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit;
+			depth = depth / (1.0 + 0.45 * depth);
+			float mass = 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags);
+			h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, level)) + max(mass, 0.0);
+		}
+		return vec4(shore_cut(xz, h), ridge, mountain, base);
+	}
 	float land = smoothstep(0.06, 0.2, base);
 	float hill = smoothstep(0.25, 0.5, base);
-	float mountain = smoothstep(0.7, 1.4, base);
 	float h = base;
 	h += land * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1);
-	h += hill * (ridge - 0.45) * mix(0.4, 0.08, diorama_relief);
-	if (diorama_relief > 0.5) {
-		// A massif instead of a raised slab: the tile step is flattened to a
-		// low foot and the height comes from warped ridge noise, so the
-		// range rises from scree to crests wherever mountain tiles lie.
-		// Sampled through a wobble so the foot never follows the tile square.
-		vec2 wp = xz + (vec2(smooth_relief(xz * 0.11 + vec2(0.4, 0.4)), smooth_relief(xz * 0.11 + vec2(0.9, 0.1))) - 0.5) * 1.2;
-		// How far inside the range this point is: the crest runs along the middle.
-		float inside = textureLod(range_tex, clamp(wp / world_size, vec2(0.0), vec2(1.0)), 0.0).r;
-		// Ribs and gullies run down from the crest, bent so none is straight.
-		vec2 q = xz + (vec2(smooth_relief(xz * 0.05 + vec2(0.13, 0.57)), smooth_relief(xz * 0.05 + vec2(0.61, 0.29))) - 0.5) * 2.4;
-		float crags = ridged(q);
-		float summit = 0.55 + 0.9 * smooth_relief(xz * 0.09 + vec2(0.3, 0.6));
-		float depth = (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit;
-		depth = depth / (1.0 + 0.45 * depth);
-		float mass = 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags);
-		// Baked rock stands here as its own mesh; the ground stays low under it.
-		// Its tiles count as plain land (the height map's second channel), or
-		// the ground would climb toward them and ring the rock with a bank.
-		if (xz.x >= rock_region.x && xz.y >= rock_region.y && xz.x < rock_region.z && xz.y < rock_region.w) {
-			vec2 gp = clamp(xz - 0.5, vec2(0.0), world_size - 1.001);
-			vec2 gf = fract(gp);
-			gf = gf * gf * (3.0 - 2.0 * gf);
-			float level = textureLod(height_tex, (floor(gp) + 0.5 + gf) / world_size, 0.0).g;
-			h = level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + smoothstep(0.25, 0.5, level) * (ridge - 0.45) * 0.08;
-		} else {
-			h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + max(mass, 0.0);
-		}
-	} else {
-		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);
-	}
+	h += hill * (ridge - 0.45) * 0.4;
+	h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2;
 	return vec4(h, ridge, mountain, base);
 }

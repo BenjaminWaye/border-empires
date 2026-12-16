@@ -39,6 +39,8 @@ var dock_set := {}
 var heights := PackedFloat32Array()
 ## The same, but with baked-rock mountain tiles lowered to plain land.
 var ground_heights := PackedFloat32Array()
+## Share of land round each tile: near, far. See prepare_diorama_ground.
+var coast := PackedFloat32Array()
 ## Seamless relief noise, sampled identically here and in the terrain shader.
 var relief_image: Image
 var smooth_image: Image
@@ -74,7 +76,8 @@ func load_rock_bake(folder: String) -> bool:
 		return false
 	# The rock stands on level ground: its tiles count as plain land below it,
 	# or the ground would climb toward each mountain tile and ring it with a bank.
-	ground_heights = heights.duplicate()
+	if ground_heights.is_empty():
+		ground_heights = heights.duplicate()
 	for y in range(int(rock_meta["minZ"]), int(rock_meta["minZ"] + rock_meta["sizeZ"])):
 		for x in range(int(rock_meta["minX"]), int(rock_meta["minX"] + rock_meta["sizeX"])):
 			if in_bounds(x, y) and terrain[y * width + x] == TERRAIN_MOUNTAIN:
@@ -374,33 +377,93 @@ func height_at(wx: float, wz: float, with_rock := true) -> float:
 	var fine := relief(wx * 0.19 + 0.71, wz * 0.19 + 0.53)
 	var ridge := 1.0 - absf(mid * 2.0 - 1.0)
 	var ridge_fine := 1.0 - absf(fine * 2.0 - 1.0)
+	if diorama_relief:
+		# The land as if there were no sea; the coast is cut into it below.
+		var level := base_height(wx, wz, true)
+		var h := level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + smoothstep(0.25, 0.5, level) * (ridge - 0.45) * 0.08
+		if in_rock_region(wx, wz):
+			h += maxf(0.0, rock_rise(wx, wz) - ROCK_SEAT) if with_rock else 0.0
+		else:
+			var px := wx + (smooth_relief(wx * 0.11 + 0.4, wz * 0.11 + 0.4) - 0.5) * 1.2
+			var pz := wz + (smooth_relief(wx * 0.11 + 0.9, wz * 0.11 + 0.1) - 0.5) * 1.2
+			var inside := range_depth(px, pz)
+			var qx := wx + (smooth_relief(wx * 0.05 + 0.13, wz * 0.05 + 0.57) - 0.5) * 2.4
+			var qz := wz + (smooth_relief(wx * 0.05 + 0.61, wz * 0.05 + 0.29) - 0.5) * 2.4
+			var crags := _ridged(qx, qz)
+			var summit := 0.55 + 0.9 * smooth_relief(wx * 0.09 + 0.3, wz * 0.09 + 0.6)
+			var depth := (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit
+			depth = depth / (1.0 + 0.45 * depth)
+			var mass := 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags)
+			h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, level)) + maxf(mass, 0.0)
+		return shore_cut(wx, wz, h)
 	var land := smoothstep(0.06, 0.2, base)
 	var hill := smoothstep(0.25, 0.5, base)
 	var mountain := smoothstep(0.7, 1.4, base)
 	var h := base
 	h += land * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1)
-	h += hill * (ridge - 0.45) * (0.08 if diorama_relief else 0.4)
-	if diorama_relief:
-		var px := wx + (smooth_relief(wx * 0.11 + 0.4, wz * 0.11 + 0.4) - 0.5) * 1.2
-		var pz := wz + (smooth_relief(wx * 0.11 + 0.9, wz * 0.11 + 0.1) - 0.5) * 1.2
-		var inside := range_depth(px, pz)
-		var qx := wx + (smooth_relief(wx * 0.05 + 0.13, wz * 0.05 + 0.57) - 0.5) * 2.4
-		var qz := wz + (smooth_relief(wx * 0.05 + 0.61, wz * 0.05 + 0.29) - 0.5) * 2.4
-		var crags := _ridged(qx, qz)
-		var summit := 0.55 + 0.9 * smooth_relief(wx * 0.09 + 0.3, wz * 0.09 + 0.6)
-		var depth := (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit
-		depth = depth / (1.0 + 0.45 * depth)
-		var mass := 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags)
-		if in_rock_region(wx, wz):
-			var level := base_height(wx, wz, true)
-			h = level + smoothstep(0.06, 0.2, level) * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1) + smoothstep(0.25, 0.5, level) * (ridge - 0.45) * 0.08
-			h += maxf(0.0, rock_rise(wx, wz) - ROCK_SEAT) if with_rock else 0.0
-		else:
-			h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + maxf(mass, 0.0)
-	else:
-		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
+	h += hill * (ridge - 0.45) * 0.4
+	h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2
 	return h
+
+
+## The Diorama coast: one smooth shoreline on a calm bend, a beach climbing
+## from the water to the grass in one long slope, and a shelf under the
+## shallows that falls away to the open-sea floor. Mirrors shore_cut in
+## shaders/terrain_height.gdshaderinc.
+func shore_cut(wx: float, wz: float, land_height: float) -> float:
+	var cx := wx + (smooth_relief(wx * 0.03 + 0.17, wz * 0.03 + 0.71) - 0.5) * 1.4
+	var cz := wz + (smooth_relief(wx * 0.03 + 0.63, wz * 0.03 + 0.29) - 0.5) * 1.4
+	var fx := clampf(cx - 0.5, 0.0, width - 1.001)
+	var fz := clampf(cz - 0.5, 0.0, height - 1.001)
+	var x0 := int(fx)
+	var z0 := int(fz)
+	var tx := fx - x0
+	var tz := fz - z0
+	var i := (z0 * width + x0) * 2
+	var row := width * 2
+	var near := lerpf(lerpf(coast[i], coast[i + 2], tx), lerpf(coast[i + row], coast[i + row + 2], tx), tz)
+	var far := lerpf(lerpf(coast[i + 1], coast[i + 3], tx), lerpf(coast[i + row + 1], coast[i + row + 3], tx), tz)
+	var seabed := -0.04 - 1.5 * pow(1.0 - smoothstep(0.03, 0.5, far), 1.5)
+	return seabed + (land_height - seabed) * smoothstep(0.3, 0.86, near)
+
+
+## Builds the Diorama ground: tile heights with the sea filled in as land
+## (`ground_heights`) and the share of land round every tile, close up and
+## far out (`coast`, two values a tile), both bell-curve averages so the
+## shoreline they draw is a smooth curve and not a row of tile corners.
+func prepare_diorama_ground() -> void:
+	ground_heights = heights.duplicate()
+	var land := PackedFloat32Array()
+	land.resize(width * height)
+	for index in width * height:
+		var dry := terrain[index] == TERRAIN_LAND or terrain[index] == TERRAIN_MOUNTAIN
+		land[index] = 1.0 if dry else 0.0
+		if not dry:
+			ground_heights[index] = 0.16
+	coast.resize(width * height * 2)
+	for pass_index in 2:
+		var reach := 3 if pass_index == 0 else 5
+		var spread := 2.2 if pass_index == 0 else 8.0
+		var weights := PackedFloat32Array()
+		var total := 0.0
+		for d in range(-reach, reach + 1):
+			weights.append(exp(-d * d / spread))
+			total += weights[-1]
+		var across := PackedFloat32Array()
+		across.resize(width * height)
+		for y in height:
+			for x in width:
+				var sum := 0.0
+				for d in range(-reach, reach + 1):
+					sum += land[y * width + clampi(x + d, 0, width - 1)] * weights[d + reach]
+				across[y * width + x] = sum / total
+		for y in height:
+			for x in width:
+				var sum := 0.0
+				for d in range(-reach, reach + 1):
+					sum += across[clampi(y + d, 0, height - 1) * width + x] * weights[d + reach]
+				coast[(y * width + x) * 2 + pass_index] = sum / total
 
 
 func describe(index: int) -> Dictionary:

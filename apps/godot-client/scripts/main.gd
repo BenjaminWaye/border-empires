@@ -32,6 +32,7 @@ func _ready() -> void:
 	territory.setup(world, int(_args.get("empires", "14")))
 	if _args.has("diorama"):
 		world.diorama_relief = true
+		world.prepare_diorama_ground()
 		if not _args.has("no-rock-bake") and world.load_rock_bake("res://baked"):
 			var meta := world.rock_meta
 			RenderingServer.global_shader_parameter_set("rock_region", Vector4(meta["minX"], meta["minZ"], meta["minX"] + meta["sizeX"], meta["minZ"] + meta["sizeZ"]))
@@ -243,6 +244,7 @@ func _water_material(river: float) -> ShaderMaterial:
 	material.set_shader_parameter("wave_normal_tex", terrain.material.get_shader_parameter("detail_normal_tex"))
 	material.set_shader_parameter("river", river)
 	if _args.has("diorama"):
+		material.set_shader_parameter("diorama_sea", 1.0)
 		material.set_shader_parameter("shallow_color", Color(0.14, 0.56, 0.58))
 		material.set_shader_parameter("mid_color", Color(0.08, 0.32, 0.44))
 		material.set_shader_parameter("deep_color", Color(0.045, 0.18, 0.3))
@@ -252,7 +254,7 @@ func _water_material(river: float) -> ShaderMaterial:
 		material.set_shader_parameter("deep_color", Color(0.015, 0.08, 0.15))
 		material.set_shader_parameter("foam_lines", 0.25)
 		material.set_shader_parameter("wave_strength", 2.6)
-	for parameter: String in ["height_tex", "relief_tex", "smooth_tex", "facet_tex", "range_tex", "world_size", "diorama_relief", "explored_tex", "fog_noise_tex", "fog_enabled"]:
+	for parameter: String in ["height_tex", "relief_tex", "smooth_tex", "facet_tex", "range_tex", "coast_tex", "world_size", "diorama_relief", "explored_tex", "fog_noise_tex", "fog_enabled"]:
 		material.set_shader_parameter(parameter, terrain.material.get_shader_parameter(parameter))
 	return material
 
