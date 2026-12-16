@@ -70,8 +70,8 @@ void fragment() {
 	albedo *= mix(1.0, 0.9 + blades * 0.3, turf);
 	// Broad two-tone mottling, several tiles across.
 	float mottle = texture(detail_tex, xz * 0.031 + vec2(0.71, 0.23)).r;
-	albedo *= mix(1.0, mix(0.82, 1.12, smoothstep(0.35, 0.65, mottle)), turf);
-	float bare = smoothstep(0.6, 0.73, earth_field) * turf;
+	albedo *= mix(1.0, mix(0.92, 1.08, smoothstep(0.35, 0.65, mottle)), turf);
+	float bare = smoothstep(0.56, 0.76, earth_field) * turf;
 	vec3 earth = mix(vec3(0.5, 0.37, 0.17), vec3(0.62, 0.48, 0.24), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.92);
 

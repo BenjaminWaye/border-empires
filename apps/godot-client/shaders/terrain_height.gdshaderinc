@@ -37,7 +37,9 @@ vec4 surface(vec2 xz) {
 		// A massif instead of a raised slab: the tile step is flattened to a
 		// low foot and the height comes from warped ridge noise, so the
 		// range rises from scree to crests wherever mountain tiles lie.
-		float spread = (base + base_height(xz + vec2(0.7, 0.0)) + base_height(xz - vec2(0.7, 0.0)) + base_height(xz + vec2(0.0, 0.7)) + base_height(xz - vec2(0.0, 0.7))) * 0.2;
+		// Sampled through a wobble so the foot never follows the tile square.
+		vec2 wp = xz + (vec2(relief(xz * 0.23 + vec2(0.4, 0.4)), relief(xz * 0.23 + vec2(0.9, 0.1))) - 0.5) * 1.3;
+		float spread = (base_height(wp) + base_height(wp + vec2(0.7, 0.0)) + base_height(wp - vec2(0.7, 0.0)) + base_height(wp + vec2(0.0, 0.7)) + base_height(wp - vec2(0.0, 0.7))) * 0.2;
 		float rise = smoothstep(0.25, 1.45, spread);
 		float warp = relief(xz * 0.07 + vec2(0.13, 0.57));
 		float crest = 1.0 - abs(relief(xz * 0.083 + vec2(warp * 0.55, 0.29)) * 2.0 - 1.0);

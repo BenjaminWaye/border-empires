@@ -65,13 +65,13 @@ func _place_boulders(x: int, y: int) -> void:
 		return
 	var count := 0
 	if near > 0:
-		count = 2 + int(WorldData.hash01(x, y, 71) * 3.0)
+		count = 4 + int(WorldData.hash01(x, y, 71) * 4.0)
 	elif not world.is_forest(index) and WorldData.hash01(x, y, 72) < 0.07:
 		count = 1
 	for i in count:
 		var px := x + WorldData.hash01(x, y, 73 + i * 3)
 		var pz := y + WorldData.hash01(x, y, 74 + i * 3)
-		var size := 0.1 + pow(WorldData.hash01(x, y, 75 + i * 3), 2.0) * (0.26 if near > 0 else 0.16)
+		var size := 0.05 + pow(WorldData.hash01(x, y, 75 + i * 3), 2.0) * (0.16 if near > 0 else 0.14)
 		var model: String = BOULDERS[i % 2]
 		_add(model, Vector3(px, world.height_at(px, pz) - size * 0.2, pz), WorldData.hash01(x, y, 90 + i) * TAU, Vector3(size, size * 1.3, size) * 2.2)
 

@@ -51,8 +51,12 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 			float row = floor((xz.x + xz.y) * 2.4);
 			float gap = step(fract((xz.x - xz.y) * 1.0 + row * 0.5), 0.6);
 			stripe = abs(fract((xz.x + xz.y) * 2.4) - 0.5);
-			dashes = (1.0 - smoothstep(0.075, 0.1, stripe)) * gap * 0.85;
-			line_width = mix(0.11, 0.3, overview);
+			// Never thinner than about two pixels; far out they melt into a wash.
+			float px = fwidth((xz.x + xz.y) * 2.4);
+			float thick = max(0.085, px * 0.55);
+			float far = smoothstep(0.1, 0.26, px);
+			dashes = mix((1.0 - smoothstep(thick, thick + max(px, 0.02), stripe)) * gap * 0.85, 0.13, far);
+			line_width = max(mix(0.1, 0.3, overview), fwidth(xz.x) * 2.5);
 			line = 1.0 - smoothstep(line_width, line_width + 0.015, d);
 			tint = owner.rgb;
 		}
@@ -60,7 +64,6 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 		// Garrisoned land is a solid, saturated fill instead of dashes.
 		hatch *= 1.0 - rocky * dash_marks;
 		// Garrisoned ground is a pale worn pad, so buildings read against it.
-		albedo = mix(albedo, vec3(0.62, 0.5, 0.29), garrisoned * dash_marks * 0.6 * land_mask);
 		float cover = mix(hatch, 0.62, garrisoned);
 		if (dash_marks > 0.5) {
 			// Garrisoned land: a vivid rim that fades inward, as the live game
@@ -70,6 +73,8 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 			if (texture(owner_tex, (tile + vec2(1.5, 0.5)) / world_size).a < 0.5) rim = min(rim, 1.0 - f.x);
 			if (texture(owner_tex, (tile + vec2(0.5, -0.5)) / world_size).a < 0.5) rim = min(rim, f.y);
 			if (texture(owner_tex, (tile + vec2(0.5, 1.5)) / world_size).a < 0.5) rim = min(rim, 1.0 - f.y);
+			// A pale worn pad under the garrison, feathered in from its rim.
+			albedo = mix(albedo, vec3(0.58, 0.47, 0.27), garrisoned * 0.55 * land_mask * smoothstep(0.0, 0.5, rim));
 			cover = mix(hatch, mix(0.6, 0.1, smoothstep(0.02, 0.14, rim)), garrisoned);
 		}
 		if (live_marks > 0.5) {

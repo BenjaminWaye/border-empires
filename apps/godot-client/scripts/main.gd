@@ -162,7 +162,7 @@ func _build_environment() -> void:
 		# Soft, warm, slightly hazy: a lit model on a table, not a satellite view.
 		# Beyond the map edge there is only storm.
 		environment.background_mode = Environment.BG_COLOR
-		environment.background_color = Color(0.035, 0.035, 0.04)
+		environment.background_color = Color(0.07, 0.07, 0.078)
 		environment.fog_sky_affect = 0.0
 		environment.fog_light_color = Color(0.3, 0.32, 0.36)
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

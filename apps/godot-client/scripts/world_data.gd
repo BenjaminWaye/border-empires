@@ -172,7 +172,9 @@ func height_at(wx: float, wz: float) -> float:
 	h += land * ((broad - 0.5) * 0.24 + (mid - 0.5) * 0.1)
 	h += hill * (ridge - 0.45) * 0.4
 	if diorama_relief:
-		var spread := (base + base_height(wx + 0.7, wz) + base_height(wx - 0.7, wz) + base_height(wx, wz + 0.7) + base_height(wx, wz - 0.7)) * 0.2
+		var px := wx + (relief(wx * 0.23 + 0.4, wz * 0.23 + 0.4) - 0.5) * 1.3
+		var pz := wz + (relief(wx * 0.23 + 0.9, wz * 0.23 + 0.1) - 0.5) * 1.3
+		var spread := (base_height(px, pz) + base_height(px + 0.7, pz) + base_height(px - 0.7, pz) + base_height(px, pz + 0.7) + base_height(px, pz - 0.7)) * 0.2
 		var rise := smoothstep(0.25, 1.45, spread)
 		var warp := relief(wx * 0.07 + 0.13, wz * 0.07 + 0.57)
 		var crest := 1.0 - absf(relief(wx * 0.083 + warp * 0.55, wz * 0.083 + 0.29) * 2.0 - 1.0)
