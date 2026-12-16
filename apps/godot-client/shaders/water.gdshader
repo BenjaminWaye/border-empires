@@ -64,7 +64,7 @@ vec4 diorama_water(vec2 w, float depth, float t) {
 	float caustic = pow(1.0 - min(1.0, abs(net) * 2.2), 3.0) * (1.0 - deepness) * smoothstep(0.03, 0.2, depth);
 	col += caustic * vec3(0.1, 0.14, 0.12);
 	// At the waterline the water thins to a pale sandy aqua.
-	col = mix(vec3(0.74, 0.84, 0.7), col, smoothstep(0.0, 0.06, depth));
+	col = mix(vec3(0.5, 0.74, 0.66), col, smoothstep(0.0, 0.06, depth));
 	// Open water held to about the land's saturation.
 	col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.0 - 0.34 * deepness);
 	// Each wave front is a sharp white edge with a lacy tail that thins as it
@@ -84,7 +84,7 @@ vec4 diorama_water(vec2 w, float depth, float t) {
 	// Dimmed to sit with the land under this tone mapping; foam stays white.
 	col = mix(col * 0.74, vec3(0.905, 0.965, 0.939), foam);
 	// Opaque from a hair past the edge: the sand bed never shows through.
-	float alpha = max(0.98 * smoothstep(-0.003, 0.012, depth), foam * 0.95);
+	float alpha = max(0.98 * smoothstep(-0.002, 0.006, depth), foam * 0.95);
 	return vec4(col, alpha);
 }
 
