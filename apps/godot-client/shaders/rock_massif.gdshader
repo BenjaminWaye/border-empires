@@ -211,7 +211,7 @@ void fragment() {
 	// Finer chips and grit keep their own light and dark, so a close view is crisp.
 	paint *= mix(0.8, 1.16, smoothstep(0.26, 0.6, finest)) * mix(0.86, 1.1, smoothstep(0.26, 0.6, grit));
 	float grey = smoothstep(0.3, 0.8, band_noise(world_pos.xz * 0.8 + world_pos.y * 1.3 + 31.0));
-	paint = mix(paint, vec3(dot(paint, vec3(0.299, 0.587, 0.114))) * vec3(0.96, 0.98, 1.02), 0.3 * grey);
+	paint = mix(paint, vec3(dot(paint, vec3(0.299, 0.587, 0.114))) * vec3(0.96, 0.98, 1.02), 0.42 * grey);
 	paint *= mix(0.9, 1.08, smoothstep(0.0, 1.5, rise));
 	// Broad washes of warmer and cooler stone.
 	paint *= mix(vec3(0.95, 0.975, 1.02), vec3(1.05, 1.015, 0.96), smoothstep(0.3, 0.7, fbm(p * 0.5 + 71.0)));

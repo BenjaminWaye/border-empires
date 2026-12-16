@@ -13,6 +13,10 @@ uniform float shade = 0.0;
 // How much of the sky's even light reaches the rock (1 = all). Lower on the
 // crags, so a face turned from the sun falls into real shade.
 uniform float sky_light = 1.0;
+// The scan brightness that maps to stone_dark and to stone_light; set per
+// model so two scans of different stone come out the same tone.
+uniform float scan_from = 0.0;
+uniform float scan_to = 0.3;
 uniform float moss = 0.0;
 uniform float moss_from = 0.9;
 
@@ -37,14 +41,14 @@ void vertex() {
 
 void fragment() {
 	vec3 scan = texture(albedo_tex, UV).rgb;
-	float lit = smoothstep(0.0, 0.3, dot(scan, vec3(0.299, 0.587, 0.114)));
+	float lit = smoothstep(scan_from, scan_to, dot(scan, vec3(0.299, 0.587, 0.114)));
 	vec3 paint = mix(stone_dark, stone_light, lit);
 	// Bands of cooler grey stone through the warm, so the rock is not one hue.
 	float grey = smoothstep(0.3, 0.8, noise(world_pos.xz * 0.8 + world_pos.y * 1.3 + 31.0));
-	paint = mix(paint, vec3(dot(paint, vec3(0.299, 0.587, 0.114))) * vec3(0.96, 0.98, 1.02), 0.3 * grey);
+	paint = mix(paint, vec3(dot(paint, vec3(0.299, 0.587, 0.114))) * vec3(0.96, 0.98, 1.02), 0.42 * grey);
 	// Ragged patches of grass where the rock lies level, high on the mountain.
 	float patch = noise(world_pos.xz * 1.6 + 13.0) * 0.6 + noise(world_pos.xz * 7.0 + 3.0) * 0.3 + noise(world_pos.xz * 29.0) * 0.1;
-	float grown = moss * smoothstep(0.0, 0.16, patch - 0.3 - (1.0 - normalize(world_n).y) * 2.8) * smoothstep(moss_from, moss_from + 0.15, world_pos.y);
+	float grown = moss * smoothstep(0.0, 0.16, patch - 0.3 + 0.14 * smoothstep(moss_from + 0.5, moss_from + 1.4, world_pos.y) - (1.0 - normalize(world_n).y) * 2.8) * smoothstep(moss_from, moss_from + 0.15, world_pos.y);
 	ALBEDO = mix(paint, vec3(0.075, 0.13, 0.04) * (0.6 + 0.7 * lit) * (0.8 + 0.4 * noise(world_pos.xz * 60.0)), grown);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = relief * (1.0 - 0.6 * grown);

@@ -107,7 +107,7 @@ func _place_massif_crags(x: int, y: int) -> void:
 			# stays a face and its crest stays a crest.
 			var up := Vector3.UP.lerp(Vector3(fall.x, 2.0 * reach, fall.y).normalized(), CRAG_LEAN).normalized()
 			var basis := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(size, size * tall, size))
-			var sink := size * tall * lerpf(0.42, CRAG_SINK, smoothstep(0.13, 0.8, rise))
+			var sink := size * tall * lerpf(0.62, CRAG_SINK, smoothstep(0.13, 0.5, rise))
 			_add_turned(model, Transform3D(basis, Vector3(px, top, pz) - up * sink))
 
 
@@ -173,7 +173,11 @@ func _unit_mesh(model: String) -> Array:
 	if model in CRAGS:
 		# The massif's own stone (shaders/rock_massif.gdshader).
 		material.set_shader_parameter("stone_dark", Vector3(0.13, 0.105, 0.082))
-		material.set_shader_parameter("stone_light", Vector3(0.5, 0.385, 0.24))
+		material.set_shader_parameter("stone_light", Vector3(0.48, 0.39, 0.265))
+		# Measured from each scan: its 10th and 90th percentile brightness
+		# land on the same two tones.
+		material.set_shader_parameter("scan_from", -0.048 if model == CRAGS[0] else 0.022)
+		material.set_shader_parameter("scan_to", 0.28 if model == CRAGS[0] else 0.26)
 		material.set_shader_parameter("relief", 1.0)
 		material.set_shader_parameter("moss", 1.0)
 		material.set_shader_parameter("sky_light", 0.62)
