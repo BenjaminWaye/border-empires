@@ -20,7 +20,7 @@ import type { MusterFlagDesign } from "./client-cosmetics/client-cosmetics.js";
 import type { CrestCosmeticId } from "@border-empires/shared";
 import { bannerCrestIndex } from "./client-map-3d-muster-banner/muster-banner-crest-atlas.js";
 import { BANNER_DESIGN_INDEX, createMusterBannerClothMaterials } from "./client-map-3d-muster-banner/muster-banner-cloth-material.js";
-import { getMusterBannerGeometry, MUSTER_PLINTH_LEDGES, MUSTER_PLINTH_RADIUS } from "./client-map-3d-muster-banner/muster-banner-geometry.js";
+import { getMusterBannerGeometry, MUSTER_PLINTH_LEDGES, MUSTER_PLINTH_OUTER_RADIUS } from "./client-map-3d-muster-banner/muster-banner-geometry.js";
 import { createMusterBannerRegalia, type RegaliaFlag } from "./client-map-3d-muster-banner/muster-banner-regalia.js";
 import { applyMarbleFinish } from "./client-map-3d-muster-banner/muster-banner-marble-material.js";
 import { createMusterProgressBadgeLayer, type MusterProgressBadgeSlot } from "./client-map-3d-muster-progress-badge.js";
@@ -59,18 +59,21 @@ import { TOWN_BASE_LIFT } from "./client-map-3d-town-overlay.js";
 const MAX = 256;
 const ADVANCE_WIND_SPEED = 1.6;
 
-const SOLDIER_W = 0.022;
+export const SOLDIER_W = 0.022;
 const SOLDIER_H = 0.048;
-const SOLDIER_Y = SOLDIER_H * 0.5 + 0.006;
+// Stand on a town tile's base plate (TOWN_BASE_LIFT) rather than sunk into it:
+// soldiers are depth-tested.
+const SOLDIER_Y = SOLDIER_H * 0.5 + TOWN_BASE_LIFT + 0.002;
 const SOLDIERS_MAX = 16;
 const SOLDIERS_MIN = 3;
 const MARCH_HOLD_MS = 3400;
 const MARCH_ADVANCE_MS = 2000;
 /** Soldiers halt at the plinth's rim rather than marching into it. */
 const MARCH_REACH = 0.4;
-/** Soldiers are depth-tested, so one standing inside the plinth would be buried in it. */
-const SOLDIER_RIM_RADIUS = MUSTER_PLINTH_RADIUS + SOLDIER_W;
-const SIEGE_GUARD_RADIUS = 0.3;
+/** Soldiers are depth-tested, so one standing inside the plinth (corner caps
+ *  included) would be buried in it: their centres keep this far out. */
+const SOLDIER_RIM_RADIUS = MUSTER_PLINTH_OUTER_RADIUS + SOLDIER_W * 0.5 + 0.002;
+const SIEGE_GUARD_RADIUS = SOLDIER_RIM_RADIUS;
 const SIEGE_RING_INNER = 0.38;
 const SIEGE_RING_OUTER = 0.47;
 const SIEGE_RING_LIFT = 0.012;
@@ -106,6 +109,7 @@ export const soldierPos = (
   const x = sx * scale, z = sz * scale;
   const r = Math.hypot(x, z);
   if (r >= SOLDIER_RIM_RADIUS) return { x, z };
+  if (r === 0) return { x: SOLDIER_RIM_RADIUS, z: 0 };
   return { x: (x / r) * SOLDIER_RIM_RADIUS, z: (z / r) * SOLDIER_RIM_RADIUS };
 };
 
@@ -208,6 +212,7 @@ export const createMusterOverlay = (
   const soldierMesh = new InstancedMesh(soldierGeom, soldierMat, MAX * SOLDIERS_MAX);
   soldierMesh.frustumCulled = false;
   soldierMesh.count = 0;
+  soldierMesh.name = "muster-soldiers";
   soldierMesh.renderOrder = 36;
 
   const siegeRingGeom = new RingGeometry(SIEGE_RING_INNER, SIEGE_RING_OUTER, 32);
