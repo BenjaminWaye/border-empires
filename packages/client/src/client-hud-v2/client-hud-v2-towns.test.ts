@@ -82,10 +82,10 @@ describe("HUD v2 towns screen", () => {
 
   it("shows empire sedative biota in the header, so you know when a Great City would be supplied", () => {
     const html = townsBannerHtml([row(1, "A", 1)], { slots: 6, needed: 2, used: 2, spare: 4, short: 0 });
-    expect(html).toContain("Biota <b>2/6</b> · 4 spare · room for 2 Great Cities");
+    expect(html).toContain("Biota <b>4 spare</b>");
     const short = townsBannerHtml([row(1, "A", 1)], { slots: 2, needed: 4, used: 2, spare: 0, short: 2 });
     expect(short).toContain("v2s-meta-bad");
-    expect(short).toContain("Short 2 slots");
+    expect(short).toContain("Biota <b>2 missing</b>");
     expect(townsBannerHtml([row(1, "A", 1)], { slots: 0, needed: 0, used: 0, spare: 0, short: 0 })).not.toContain("Biota");
   });
 });

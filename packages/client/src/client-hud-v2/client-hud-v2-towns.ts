@@ -25,12 +25,12 @@ const growth = (value: number): string => {
   return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}`;
 };
 
-/** Header: town count, and your empire's sedative biota (used / held, spare) so you can tell when an upgrade will be supplied. */
+/** Header: town count, and your empire's sedative biota (spare or missing) so you can tell when an upgrade will be supplied. */
 export const townsBannerHtml = (rows: readonly unknown[], biota?: EmpireBiota): string => {
   const towns = `<span class="v2s-meta"><b>${rows.length}</b> town${rows.length === 1 ? "" : "s"}</span>`;
   if (!biota || !hasEmpireBiota(biota)) return towns;
   const tone = biota.short > 0 ? " v2s-meta-bad" : "";
-  return `${towns}<span class="v2s-meta v2s-biota${tone}" title="${esc(empireBiotaHint(biota))}">Biota <b>${biota.used}/${biota.slots}</b> · ${esc(empireBiotaStatusText(biota))}</span>`;
+  return `${towns}<span class="v2s-meta v2s-biota${tone}" title="${esc(empireBiotaHint(biota))}">Biota <b>${esc(empireBiotaStatusText(biota))}</b></span>`;
 };
 
 /** `focus`, when given, adds the Focus column and the "Set every town" bar (client-hud-v2-towns-focus.ts). */

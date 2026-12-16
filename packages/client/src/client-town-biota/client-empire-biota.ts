@@ -1,8 +1,7 @@
 // Empire-wide sedative biota: how many slots your developed biota sites (trades
 // included) give, how many your Cities and larger towns need from them, and how
-// many are spare. Spare slots are what an upgrade can draw on: a City becoming
-// a Great City needs BIOTA_SLOTS_BY_TIER.GREAT_CITY − CITY more (2), so this is
-// the figure to check before upgrading (playtest 2026-12-15).
+// many are spare or missing. Spare slots are what an upgrade (City to Great
+// City, Great City to Metropolis) can draw on (playtest 2026-12-15).
 //
 // Built from what the client already holds: ManpowerBreakdown.biotaTowns (each
 // town's received/needed, Vivaria slots as `local`) and the developed biota site
@@ -25,9 +24,6 @@ export type EmpireBiota = {
   readonly short: number;
 };
 
-/** More slots a City needs once it becomes a Great City. */
-export const GREAT_CITY_EXTRA_BIOTA_SLOTS = BIOTA_SLOTS_BY_TIER.GREAT_CITY - BIOTA_SLOTS_BY_TIER.CITY;
-
 export const empireBiota = (biotaTowns: readonly BiotaTownStatus[] | undefined, biotaSites: number): EmpireBiota => {
   let needed = 0, used = 0;
   for (const town of biotaTowns ?? []) {
@@ -43,15 +39,9 @@ export const empireBiota = (biotaTowns: readonly BiotaTownStatus[] | undefined, 
 /** True when there is anything to show: biota held or needed. */
 export const hasEmpireBiota = (biota: EmpireBiota): boolean => biota.slots > 0 || biota.needed > 0;
 
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
-
-/** "2 spare · room for 1 Great City", "Short 2 slots", or "All in use". */
-export const empireBiotaStatusText = (biota: EmpireBiota): string => {
-  if (biota.short > 0) return `Short ${plural(biota.short, "slot", "slots")}`;
-  if (biota.spare <= 0) return "All in use";
-  const upgrades = Math.floor(biota.spare / GREAT_CITY_EXTRA_BIOTA_SLOTS);
-  return `${biota.spare} spare${upgrades > 0 ? ` · room for ${plural(upgrades, "Great City", "Great Cities")}` : ""}`;
-};
+/** "4 spare" or "4 missing", empire-wide, like the other resources' free/short figure. */
+export const empireBiotaStatusText = (biota: EmpireBiota): string =>
+  biota.short > 0 ? `${biota.short} missing` : `${biota.spare} spare`;
 
 /** Longer explanation for a tooltip or note. */
 export const empireBiotaHint = (biota: EmpireBiota): string =>

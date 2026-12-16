@@ -3,19 +3,13 @@ import {
   type NetworkResource, type NetworkSupplyStatus
 } from "@border-empires/shared";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
-import { empireBiota, empireBiotaStatusText, GREAT_CITY_EXTRA_BIOTA_SLOTS, type EmpireBiota } from "../client-town-biota/client-empire-biota.js";
+import { empireBiota, empireBiotaStatusText, type EmpireBiota } from "../client-town-biota/client-empire-biota.js";
 
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
-
-/** Biota: slots in use of those held, against what your towns need, and whether a Great City upgrade would be supplied. */
+/** Biota: slots in use of those held, and how many are spare or missing empire-wide. */
 const biotaRow = (sites: number, biota: EmpireBiota): string => {
   const status = empireBiotaStatusText(biota);
-  const note = biota.short > 0
-    ? `${status}: your towns need ${biota.needed} · capture and develop more biota, or trade for it`
-    : biota.spare > 0
-      ? `${status} · a City needs ${GREAT_CITY_EXTRA_BIOTA_SLOTS} more to become a Great City · trade spares to a House that needs them`
-      : `${status} · a City needs ${GREAT_CITY_EXTRA_BIOTA_SLOTS} more to become a Great City`;
-  return `<div class="economy-line" data-network-row="LUXURY_BIOTA"><span>${RESOURCE_NETWORKS.LUXURY_BIOTA.name} ×${sites}<small>${note}</small></span><strong>${biota.used} / ${plural(biota.slots, "slot", "slots")} used</strong></div>`;
+  const note = biota.short > 0 ? `${status} · capture and develop more biota, or trade for it` : `${status}${biota.spare > 0 ? " · trade spares to a House that needs them" : ""}`;
+  return `<div class="economy-line" data-network-row="LUXURY_BIOTA"><span>${RESOURCE_NETWORKS.LUXURY_BIOTA.name} ×${sites}<small>${note}</small></span><strong>${biota.used} / ${biota.slots} used</strong></div>`;
 };
 
 const salvageRow = (resource: NetworkResource, supply: number): string =>

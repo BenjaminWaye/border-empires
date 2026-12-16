@@ -23,7 +23,7 @@ it("shows industrial supply, occupied slots and bonuses in the Economy panel", (
   const html = renderEconomyPanelHtml(args);
   expect(html).toContain('class="v2e"');
   expect(html).toContain("Sedative biota");
-  expect(html).toContain("0 / 4 slots used");
+  expect(html).toContain("0 / 4 used");
   expect(html).toContain("+1% attack and defense");
   for (const markup of [html, renderEconomyPanelHtml({ ...args, focus: "FOOD" })]) {
     expect(markup).toContain("Trade imports");
