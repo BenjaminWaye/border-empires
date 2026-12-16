@@ -36,6 +36,31 @@ func run(main: Node3D, directory: String) -> void:
 		["10-storm", _storm_edge(world, main), 26.0, 0.3],
 		["04-world", Vector3(world.width * 0.5, 0, world.height * 0.5), 320.0, 0.0],
 	]
+	# --survey: mountains around the capital from both sides and several
+	# zooms, to catch faults the fixed shots miss.
+	if main._args.has("survey"):
+		shots = [["s0-far", home, 70.0, 0.3], ["s0-mid", home, 40.0, 0.3]]
+		var picked: Array[Vector3] = []
+		for radius in range(2, 46):
+			for dy in range(-radius, radius + 1):
+				for dx in range(-radius, radius + 1):
+					if maxi(absi(dx), absi(dy)) != radius or picked.size() >= 6:
+						continue
+					var x := capital % world.width + dx
+					var y := capital / world.width + dy
+					if x < 2 or y < 2 or x >= world.width - 2 or y >= world.height - 2 or world.terrain[y * world.width + x] != WorldData.TERRAIN_MOUNTAIN:
+						continue
+					var at := Vector3(x + 0.5, 0, y + 0.5)
+					var apart := true
+					for other in picked:
+						if other.distance_to(at) < 9.0:
+							apart = false
+					if apart:
+						picked.append(at)
+		for i in picked.size():
+			shots.append(["s%d-near" % (i + 1), picked[i], 11.0, 0.3])
+			shots.append(["s%d-back" % (i + 1), picked[i], 11.0, 3.4])
+			shots.append(["s%d-wide" % (i + 1), picked[i], 26.0, 1.6])
 	# --shots=02-close,06-capital renders only the named shots.
 	var wanted := String(main._args.get("shots", "")).split(",", false)
 	for shot: Array in shots:

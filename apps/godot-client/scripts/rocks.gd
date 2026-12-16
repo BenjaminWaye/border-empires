@@ -99,8 +99,12 @@ func _place_massif_crags(x: int, y: int) -> void:
 			# narrow and stand tall, so high rock ends in spires, not a level top.
 			var high := smoothstep(0.7, 1.9, rise)
 			size *= 1.0 - 0.12 * high
-			var tall := (1.05 + 0.35 * WorldData.hash01(x, y, salt + 3) + 1.3 * high) * lerpf(0.8, 1.0, smoothstep(0.13, 0.55, rise))
-			var yaw := atan2(fall.x, fall.y) + CRAG_TURN + (WorldData.hash01(x, y, salt + 4) - 0.5) * 0.4
+			var tall := (1.05 + 0.35 * WorldData.hash01(x, y, salt + 3) + (0.25 + 1.3 * pow(WorldData.hash01(x, y, salt + 6), 2.0)) * high) * lerpf(0.8, 1.0, smoothstep(0.13, 0.55, rise))
+			# Facing down the slope where there is one; on level rock there is
+			# no downhill, and pieces all turned one way stand in rows like
+			# fence boards, so there they face every way.
+			var sloped := smoothstep(0.05, 0.35, fall.length() / reach)
+			var yaw := atan2(fall.x, fall.y) + CRAG_TURN + (WorldData.hash01(x, y, salt + 4) - 0.5) * lerpf(TAU, 0.4, sloped)
 			var top := world.height_at(px, pz, false) - WorldData.ROCK_SEAT + rise
 			var model: String = CRAGS[int(WorldData.hash01(x, y, salt + 5) * 2.0) % 2]
 			# Leaned part of the way onto the slope, so a face of the mountain
@@ -182,7 +186,8 @@ func _unit_mesh(model: String) -> Array:
 		material.set_shader_parameter("scan_to", 0.28 if model == CRAGS[0] else 0.26)
 		material.set_shader_parameter("relief", 1.0)
 		material.set_shader_parameter("moss", 1.0)
-		material.set_shader_parameter("sky_light", 0.62)
+		material.set_shader_parameter("sky_light", 0.85)
+		material.set_shader_parameter("fill", 0.16)
 		if scan.ao_texture != null:
 			material.set_shader_parameter("shade_tex", scan.ao_texture)
 			material.set_shader_parameter("shade", 1.0)

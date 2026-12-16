@@ -1,4 +1,7 @@
 shader_type spatial;
+// The cliff scans are open shells: drawn from both sides, so seen from behind
+// they are rock and not see-through cards.
+render_mode cull_disabled;
 // Scanned rock models re-toned into the terrain's painted stone palette, so
 // crags, boulders and the massif under them read as one material.
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
@@ -17,6 +20,9 @@ uniform float sky_light = 1.0;
 // model so two scans of different stone come out the same tone.
 uniform float scan_from = 0.0;
 uniform float scan_to = 0.3;
+// A little of the rock's own colour given back as light, so a side turned
+// from the sun is shaded stone and not a black wall.
+uniform float fill = 0.0;
 uniform float moss = 0.0;
 uniform float moss_from = 0.9;
 
@@ -40,6 +46,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
 	vec3 scan = texture(albedo_tex, UV).rgb;
 	float lit = smoothstep(scan_from, scan_to, dot(scan, vec3(0.299, 0.587, 0.114)));
 	vec3 paint = mix(stone_dark, stone_light, lit);
@@ -54,12 +63,13 @@ void fragment() {
 	NORMAL_MAP_DEPTH = relief * (1.0 - 0.6 * grown);
 	if (shade > 0.5) {
 		float crevice = texture(shade_tex, UV).r;
-		ALBEDO *= mix(0.62, 1.0, smoothstep(0.35, 0.95, crevice));
+		ALBEDO *= mix(0.7, 1.0, smoothstep(0.35, 0.95, crevice));
 		AO = crevice * sky_light;
 		AO_LIGHT_AFFECT = 0.35;
 	} else {
 		AO = sky_light;
 	}
+	EMISSION = ALBEDO * fill;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

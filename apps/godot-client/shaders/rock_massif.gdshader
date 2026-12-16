@@ -249,7 +249,7 @@ void fragment() {
 	paint *= mix(1.0, 0.82, foot);
 	paint = mix(paint, vec3(0.42, 0.375, 0.3) * mix(0.62, 1.2, smoothstep(0.12, 0.45, finest)) * mix(0.8, 1.1, smoothstep(0.1, 0.5, fine)), foot * 0.0);
 	ALBEDO = paint;
-	AO = 0.5 * mix(0.8, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
+	AO = 0.85 * mix(0.8, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
 	// Shade never falls to black: a little sky light always reaches the rock.
 	// Shade is filled by the sky from above and by the pale ground from below,
 	// so a shaded face still shows its form.
