@@ -97,6 +97,18 @@ vec3 face_at(vec2 fp, out float tone, out float margin) {
 	return vec3(0.0, 1.0, 0.0);
 }
 
+// The same grey banding as the cliff pieces (shaders/rock_model.gdshader).
+float band_hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float band_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(band_hash(i), band_hash(i + vec2(1.0, 0.0)), f.x), mix(band_hash(i + vec2(0.0, 1.0)), band_hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 float noise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
@@ -198,6 +210,8 @@ void fragment() {
 	vec3 paint = mix(stone_dark, stone_light, smoothstep(scan_low, scan_high, stone));
 	// Finer chips and grit keep their own light and dark, so a close view is crisp.
 	paint *= mix(0.8, 1.16, smoothstep(0.26, 0.6, finest)) * mix(0.86, 1.1, smoothstep(0.26, 0.6, grit));
+	float grey = smoothstep(0.3, 0.8, band_noise(world_pos.xz * 0.8 + world_pos.y * 1.3 + 31.0));
+	paint = mix(paint, vec3(dot(paint, vec3(0.299, 0.587, 0.114))) * vec3(0.96, 0.98, 1.02), 0.3 * grey);
 	paint *= mix(0.9, 1.08, smoothstep(0.0, 1.5, rise));
 	// Broad washes of warmer and cooler stone.
 	paint *= mix(vec3(0.95, 0.975, 1.02), vec3(1.05, 1.015, 0.96), smoothstep(0.3, 0.7, fbm(p * 0.5 + 71.0)));

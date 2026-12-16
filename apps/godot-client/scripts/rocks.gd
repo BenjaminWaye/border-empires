@@ -99,7 +99,7 @@ func _place_massif_crags(x: int, y: int) -> void:
 			# narrow and stand tall, so high rock ends in spires, not a level top.
 			var high := smoothstep(0.7, 1.9, rise)
 			size *= 1.0 - 0.12 * high
-			var tall := 1.05 + 0.35 * WorldData.hash01(x, y, salt + 3) + 1.3 * high
+			var tall := (1.05 + 0.35 * WorldData.hash01(x, y, salt + 3) + 1.3 * high) * lerpf(0.8, 1.0, smoothstep(0.13, 0.55, rise))
 			var yaw := atan2(fall.x, fall.y) + CRAG_TURN + (WorldData.hash01(x, y, salt + 4) - 0.5) * 0.4
 			var top := world.height_at(px, pz, false) - WorldData.ROCK_SEAT + rise
 			var model: String = CRAGS[int(WorldData.hash01(x, y, salt + 5) * 2.0) % 2]
@@ -173,10 +173,10 @@ func _unit_mesh(model: String) -> Array:
 	if model in CRAGS:
 		# The massif's own stone (shaders/rock_massif.gdshader).
 		material.set_shader_parameter("stone_dark", Vector3(0.13, 0.105, 0.082))
-		material.set_shader_parameter("stone_light", Vector3(0.56, 0.43, 0.265))
+		material.set_shader_parameter("stone_light", Vector3(0.5, 0.385, 0.24))
 		material.set_shader_parameter("relief", 1.0)
 		material.set_shader_parameter("moss", 1.0)
-		material.set_shader_parameter("sky_light", 0.5)
+		material.set_shader_parameter("sky_light", 0.62)
 		if scan.ao_texture != null:
 			material.set_shader_parameter("shade_tex", scan.ao_texture)
 			material.set_shader_parameter("shade", 1.0)
