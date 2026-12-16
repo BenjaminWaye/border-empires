@@ -93,6 +93,24 @@ const slabLift = (x, z) => {
   const lean = offX * (hash(idX, idZ, 303) - 0.5) + offZ * (hash(idX, idZ, 304) - 0.5);
   return smoothstep(0, 0.2, f2 - f1) * ((hash(idX, idZ, 305) - 0.42) * 0.42 + lean * 0.7);
 };
+const world = globalThis.__rockBakeWorld;
+const isMountain = (tx, tz) => tx >= 0 && tz >= 0 && tx < world.width && tz < world.height && world.terrain[tz * world.width + tx] === 2;
+// Distance in tiles from a point to the nearest ground that is not mountain.
+const insideTiles = (x, z) => {
+  const tileX = Math.floor(x);
+  const tileZ = Math.floor(z);
+  if (!isMountain(tileX, tileZ)) return 0;
+  let best = 1;
+  for (let dz = -1; dz <= 1; dz += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      if (isMountain(tileX + dx, tileZ + dz)) continue;
+      const nearX = Math.max(tileX + dx, Math.min(x, tileX + dx + 1));
+      const nearZ = Math.max(tileZ + dz, Math.min(z, tileZ + dz + 1));
+      best = Math.min(best, Math.hypot(x - nearX, z - nearZ));
+    }
+  }
+  return best;
+};
 const byte = (value) => Math.round(Math.max(0, Math.min(1, value)) * 255);
 for (let r = 0; r < depth; r += 1) {
   for (let c = 0; c < width; c += 1) {
@@ -109,8 +127,13 @@ for (let r = 0; r < depth; r += 1) {
     // Along a thin ridge the rock gathers into separate peaks with low saddles.
     const gather = smoothstep(0.3, 0.7, fbm(x * 0.8 + 3.1, z * 0.8 + 7.7, 2, 137));
     let rise = sample.rise * (1 + thin * (gather * 1.25 + teeth * 0.35 - 0.8));
-    const cap = 0.9;
-    if (rise > cap) rise = cap + (rise - cap) * (1 - 0.6 * Math.min(1, thin * 1.5));
+    rise *= 1 - 0.28 * Math.min(1, thin * 1.5);
+    // A broad block's foot must not follow the straight tile edge: it is
+    // worn back by a ragged margin, so the rock rises from an uneven line.
+    const ragX = x + (fbm(x * 2.1, z * 2.1, 2, 211) - 0.5) * 0.7;
+    const ragZ = z + (fbm(x * 2.1, z * 2.1, 2, 223) - 0.5) * 0.7;
+    const margin = smoothstep(0.02, 0.34, insideTiles(ragX, ragZ));
+    rise *= margin + (1 - margin) * Math.min(1, thin * 1.4);
     // Steeper toward the top, then broken into slabs.
     rise *= 1 + 0.22 * smoothstep(0.5, 1.5, rise);
     rise = Math.max(0, rise + smoothstep(0.22, 0.8, rise) * (0.33 + 0.2 * rise) * (1 - 0.3 * thin) * slabLift(x, z));
