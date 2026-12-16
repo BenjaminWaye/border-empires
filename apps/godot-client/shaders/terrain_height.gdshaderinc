@@ -86,7 +86,7 @@ vec4 surface(vec2 xz) {
 		float summit = 0.75 + 0.5 * smooth_relief(xz * 0.07 + vec2(0.3, 0.6));
 		float depth = (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit;
 		depth = depth / (1.0 + 0.45 * depth);
-		float mass = 4.2 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags);
+		float mass = 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags);
 		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + max(mass, 0.0);
 	} else {
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);

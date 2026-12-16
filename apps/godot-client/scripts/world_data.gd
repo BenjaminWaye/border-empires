@@ -338,7 +338,7 @@ func height_at(wx: float, wz: float) -> float:
 		var summit := 0.75 + 0.5 * smooth_relief(wx * 0.07 + 0.3, wz * 0.07 + 0.6)
 		var depth := (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit
 		depth = depth / (1.0 + 0.45 * depth)
-		var mass := 4.2 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags)
+		var mass := 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags)
 		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + maxf(mass, 0.0)
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
