@@ -303,7 +303,39 @@ func _snap() -> void:
 			get_tree().quit()
 
 
+## --profile: hides each part of the scene in turn and prints what it costs
+## in triangles, draw calls and frame time, then quits.
+func _profile() -> void:
+	for i in 300:
+		await get_tree().process_frame
+	var base := await _measure()
+	print("profile all: %dk tris, %d draws, %.1f ms" % [base[0] / 1000, base[1], base[2]])
+	for child in get_children():
+		if not (child is Node3D) or not child.visible or child is Camera3D or child is DirectionalLight3D:
+			continue
+		child.visible = false
+		var without := await _measure()
+		child.visible = true
+		print("profile %s (%s): %dk tris, %d draws, %.1f ms" % [child.name, child.get_script().resource_path.get_file() if child.get_script() != null else child.get_class(), (base[0] - without[0]) / 1000, base[1] - without[1], base[2] - without[2]])
+	get_tree().quit()
+
+
+func _measure() -> Array:
+	for i in 4:
+		await get_tree().process_frame
+	var started := Time.get_ticks_usec()
+	for i in 30:
+		await get_tree().process_frame
+	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), (Time.get_ticks_usec() - started) / 30000.0]
+
+
+var _profiling := false
+
+
 func _process(delta: float) -> void:
+	if _args.has("profile") and not _profiling:
+		_profiling = true
+		_profile()
 	if _args.has("snap"):
 		_snap()
 	if not _sim_paused:

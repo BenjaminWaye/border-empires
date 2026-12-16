@@ -4,9 +4,15 @@ extends Node3D
 ## vertex shader lifts it from a per-tile height texture, so building the world
 ## costs two small images rather than a million CPU-built vertices.
 
-const CHUNK_TILES := 32
+const CHUNK_TILES := 16
 ## Vertices per tile edge and the camera distance each level of detail ends at.
-const LODS := [[10, 60.0], [2, 190.0], [1, 0.0]]
+const LODS := [[10, 30.0], [4, 85.0], [2, 190.0], [1, 0.0]]
+## The ground's fine meshes do not cast shadows themselves: up to this distance
+## a coarse copy, drawn only into the shadow map, casts for them. The sun's
+## shadow passes draw everything again, several times, so this is where the
+## triangles go.
+const SHADOW_SUBDIVISION := 2
+const SHADOW_FINE_UNTIL := 85.0
 
 const BIOME_COLORS := {
 	0: Color(0.38, 0.58, 0.22), 1: Color(0.82, 0.7, 0.44), 2: Color(0.85, 0.77, 0.55),
@@ -272,6 +278,7 @@ func _build_chunks() -> void:
 	var meshes: Array[ArrayMesh] = []
 	for lod: Array in LODS:
 		meshes.append(_grid_mesh(lod[0]))
+	var shadow_mesh := _grid_mesh(SHADOW_SUBDIVISION)
 	for cz in ceili(float(world.height) / CHUNK_TILES):
 		for cx in ceili(float(world.width) / CHUNK_TILES):
 			var begin := 0.0
@@ -281,12 +288,18 @@ func _build_chunks() -> void:
 				chunk.position = Vector3(cx * CHUNK_TILES, 0, cz * CHUNK_TILES)
 				chunk.visibility_range_begin = begin
 				chunk.visibility_range_end = LODS[level][1]
-				chunk.visibility_range_begin_margin = 6.0
-				chunk.visibility_range_end_margin = 6.0
-				if level == LODS.size() - 1:
+				# No margins: with them, a block in the overlap keeps whichever
+				# state it had, and after a camera jump neither level draws it.
+				if level == LODS.size() - 1 or float(LODS[level][1]) <= SHADOW_FINE_UNTIL:
 					chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(chunk)
 				begin = LODS[level][1]
+			var caster := MeshInstance3D.new()
+			caster.mesh = shadow_mesh
+			caster.position = Vector3(cx * CHUNK_TILES, 0, cz * CHUNK_TILES)
+			caster.visibility_range_end = SHADOW_FINE_UNTIL
+			caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			add_child(caster)
 
 
 func set_selected_tile(x: int, y: int) -> void:
