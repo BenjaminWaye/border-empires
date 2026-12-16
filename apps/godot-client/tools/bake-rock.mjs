@@ -7,14 +7,11 @@
 //   node apps/godot-client/tools/bake-rock.mjs [minX minZ maxX maxZ]
 // Output is not committed (see .gitignore); the client falls back to its
 // height-function mountains when baked/ is missing.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { registerHooks } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-
-import { blur, recarve } from "./rock-carve.mjs";
-import { facetRock } from "./rock-facets.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const client = join(here, "../../../packages/client/src/client-map-3d-diorama");
@@ -47,21 +44,13 @@ const width = sizeX * CELLS + 1;
 const depth = sizeZ * CELLS + 1;
 console.log(`baking ${sizeX} x ${sizeZ} tiles at ${CELLS} cells per tile (${width} x ${depth})`);
 let started = Date.now();
-// ROCK_BAKE_CACHE=<folder> keeps the carved rock between runs, so the faces
-// can be re-cut without carving again.
-const cache = process.env.ROCK_BAKE_CACHE;
-const cached = cache !== undefined && existsSync(join(cache, "carved_height.bin"));
-if (!cached) dioramaMassifAt(minX, minZ);
+dioramaMassifAt(minX, minZ);
 console.log(`carved in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 started = Date.now();
 
-const fromCache = (name, Type) => {
-  const bytes = readFileSync(join(cache, name));
-  return new Type(bytes.buffer, bytes.byteOffset, bytes.byteLength / Type.BYTES_PER_ELEMENT).slice();
-};
-const height = cached ? fromCache("carved_height.bin", Float32Array) : new Float32Array(width * depth);
-const shape = cached ? fromCache("carved_shape.bin", Float16Array) : new Float16Array(width * depth * 4);
-const tone = cached ? fromCache("carved_tone.bin", Uint8Array) : new Uint8Array(width * depth * 4);
+const height = new Float32Array(width * depth);
+const shape = new Float16Array(width * depth * 4);
+const tone = new Uint8Array(width * depth * 4);
 const hash = (x, z, salt) => {
   const h = Math.sin(x * 127.1 + z * 311.7 + salt * 74.7) * 43758.5453;
   return h - Math.floor(h);
@@ -147,7 +136,7 @@ const insideTiles = (x, z) => {
   return best;
 };
 const byte = (value) => Math.round(Math.max(0, Math.min(1, value)) * 255);
-for (let r = 0; r < (cached ? 0 : depth); r += 1) {
+for (let r = 0; r < depth; r += 1) {
   for (let c = 0; c < width; c += 1) {
     const x = minX + c / CELLS;
     const z = minZ + r / CELLS;
@@ -191,33 +180,17 @@ for (let r = 0; r < (cached ? 0 : depth); r += 1) {
     tone[i * 4 + 3] = 255;
   }
 }
-if (cache !== undefined && !cached) {
-  mkdirSync(cache, { recursive: true });
-  writeFileSync(join(cache, "carved_height.bin"), Buffer.from(height.buffer));
-  writeFileSync(join(cache, "carved_shape.bin"), Buffer.from(shape.buffer));
-  writeFileSync(join(cache, "carved_tone.bin"), Buffer.from(tone.buffer));
-}
-// Crests, gullies, beds and a scree foot on the mound (tools/rock-carve.mjs).
-const knob = (name) => Number(process.env[name] ?? 1);
-recarve({ height, width, depth, cells: CELLS, minX, minZ }, fbm, { crests: knob("ROCK_CRESTS"), gullies: knob("ROCK_GULLIES"), beds: knob("ROCK_BEDS"), foot: knob("ROCK_FOOT") });
-// Flat faces with sharp creases, FACETS across a tile.
-const FACETS = Number(process.env.ROCK_FACETS ?? 16);
-const facets = facetRock({ height, width, depth, cells: CELLS, minX, minZ, sizeX, sizeZ }, FACETS, Number(process.env.ROCK_SMOOTH ?? 0.3), Number(process.env.ROCK_SNAP ?? 0.1));
 const at = (c, r) => height[Math.max(0, Math.min(depth - 1, r)) * width + Math.max(0, Math.min(width - 1, c))];
 const ring = (c, r, reach) =>
   (at(c + reach, r) + at(c - reach, r) + at(c, r + reach) + at(c, r - reach) + at(c + reach, r + reach) + at(c - reach, r - reach) + at(c + reach, r - reach) + at(c - reach, r + reach)) / 8;
 const unit = (value) => Math.max(0, Math.min(1, value));
 const cell = 1 / CELLS;
-// The rock's facing with the faces rounded off, half a face across: the shader
-// lights gentle bends from this and keeps hard creases only on real edges.
-const round = blur(height, width, depth, Math.max(1, Math.round((CELLS / FACETS) * 0.5)));
-const rounded = (c, r) => round[Math.max(0, Math.min(depth - 1, r)) * width + Math.max(0, Math.min(width - 1, c))];
 for (let r = 0; r < depth; r += 1) {
   for (let c = 0; c < width; c += 1) {
     const i = r * width + c;
     const rise = height[i];
-    const dx = (rounded(c + 1, r) - rounded(c - 1, r)) / (2 * cell);
-    const dz = (rounded(c, r + 1) - rounded(c, r - 1)) / (2 * cell);
+    const dx = (at(c + 1, r) - at(c - 1, r)) / (2 * cell);
+    const dz = (at(c, r + 1) - at(c, r - 1)) / (2 * cell);
     const length = Math.hypot(dx, 1, dz);
     shape[i * 4] = unit(0.5 - (dx / length) * 0.5);
     shape[i * 4 + 1] = unit(0.5 - (dz / length) * 0.5);
@@ -231,11 +204,7 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "rock_height.bin"), Buffer.from(height.buffer));
 writeFileSync(join(out, "rock_shape.bin"), Buffer.from(shape.buffer));
 writeFileSync(join(out, "rock_tone.bin"), Buffer.from(tone.buffer));
-writeFileSync(join(out, "rock_facets.bin"), Buffer.from(facets.table.buffer));
-writeFileSync(
-  join(out, "rock.json"),
-  JSON.stringify({ minX, minZ, sizeX, sizeZ, width, depth, cells: CELLS, facets: { width: facets.width, depth: facets.depth, originX: facets.originX, originZ: facets.originZ, perTile: facets.perTile } })
-);
+writeFileSync(join(out, "rock.json"), JSON.stringify({ minX, minZ, sizeX, sizeZ, width, depth, cells: CELLS }));
 let peak = 0;
 for (const value of height) peak = Math.max(peak, value);
 console.log(`highest rock ${peak.toFixed(2)} tiles; wrote ${out}`);
