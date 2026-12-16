@@ -1,5 +1,5 @@
 import {
-  NETWORK_RESOURCES, RESOURCE_NETWORKS, salvageArmsMultiplier,
+  BIOTA_SLOTS_PER_SITE, NETWORK_RESOURCES, RESOURCE_NETWORKS, salvageArmsMultiplier,
   type NetworkResource, type NetworkSupplyStatus
 } from "@border-empires/shared";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
@@ -8,7 +8,10 @@ import { empireBiota, empireBiotaStatusText, type EmpireBiota } from "../client-
 /** Biota: slots in use of those held, and how many are spare or missing empire-wide. */
 const biotaRow = (sites: number, biota: EmpireBiota): string => {
   const status = empireBiotaStatusText(biota);
-  const note = biota.short > 0 ? `${status} · capture and develop more biota, or trade for it` : `${status}${biota.spare > 0 ? " · trade spares to a House that needs them" : ""}`;
+  // Trades move whole sites, so only a site whose 2 slots are both spare can go without leaving a town Unruly.
+  const tradeable = Math.floor(biota.spare / BIOTA_SLOTS_PER_SITE);
+  const trade = tradeable > 0 ? ` · ${tradeable} ${tradeable === 1 ? "site" : "sites"} free to trade` : "";
+  const note = biota.short > 0 ? `${status} · capture and develop more biota, or trade for it` : `${status}${trade}`;
   return `<div class="economy-line" data-network-row="LUXURY_BIOTA"><span>${RESOURCE_NETWORKS.LUXURY_BIOTA.name} ×${sites}<small>${note}</small></span><strong>${biota.used} / ${biota.slots} used</strong></div>`;
 };
 

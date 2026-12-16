@@ -26,7 +26,7 @@ const growth = (value: number): string => {
 };
 
 /** Header: town count, and your empire's sedative biota (spare or missing) so you can tell when an upgrade will be supplied. */
-export const townsBannerHtml = (rows: readonly unknown[], biota?: EmpireBiota): string => {
+export const townsBannerHtml = (rows: readonly TownListRow[], biota?: EmpireBiota): string => {
   const towns = `<span class="v2s-meta"><b>${rows.length}</b> town${rows.length === 1 ? "" : "s"}</span>`;
   if (!biota || !hasEmpireBiota(biota)) return towns;
   const tone = biota.short > 0 ? " v2s-meta-bad" : "";
