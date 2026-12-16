@@ -111,6 +111,13 @@ func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.trim_prefix("--").split("=", true, 1)
 		_args[parts[0]] = parts[1] if parts.size() > 1 else "1"
+	# An exported build opens straight into the diorama look at the coastal
+	# capital; pass --classic for the earlier look.
+	if OS.has_feature("template") and not _args.has("classic"):
+		if not _args.has("diorama"):
+			_args["diorama"] = "1"
+		if not _args.has("view-empire"):
+			_args["view-empire"] = "9"
 
 
 ## HUD scale: density-based on phones, so controls keep a physical size.
