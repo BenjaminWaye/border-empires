@@ -10,6 +10,7 @@ import {
   currentPulse,
   flickerPattern,
   hash01,
+  sparkLit,
   sparkPoints
 } from "../client-siphon-drain/client-siphon-drain-bolts.js";
 
@@ -27,17 +28,31 @@ import {
 const HALO = "rgba(6, 158, 199, ";
 const CORE = "rgba(220, 255, 255, ";
 
+// Segment brightness is quantised into GLOW_LEVELS buckets and each bucket is one
+// path, so a bolt costs at most 2 * GLOW_LEVELS strokes however long it is.
+const GLOW_LEVELS = 4;
+const HALO_STYLES = Array.from({ length: GLOW_LEVELS }, (_, level) => `${HALO}${(0.55 * ((level + 1) / GLOW_LEVELS)).toFixed(3)})`);
+const CORE_STYLES = Array.from({ length: GLOW_LEVELS }, (_, level) => `${CORE}${(0.6 + 0.4 * ((level + 1) / GLOW_LEVELS)).toFixed(3)})`);
+const glowLevel = (glow: number): number => Math.min(GLOW_LEVELS - 1, Math.max(0, Math.ceil(glow * GLOW_LEVELS) - 1));
+
 const strokeBolt = (ctx: CanvasRenderingContext2D, points: ReadonlyArray<{ x: number; y: number; glow: number }>, size: number): void => {
   for (let layer = 0; layer < 2; layer += 1) {
     ctx.lineWidth = layer === 0 ? Math.max(2, size * 0.14) : Math.max(1, size * 0.04);
-    for (let i = 1; i < points.length; i += 1) {
-      const a = points[i - 1]!;
-      const b = points[i]!;
-      ctx.strokeStyle = layer === 0 ? `${HALO}${(0.55 * b.glow).toFixed(3)})` : `${CORE}${(0.6 + 0.4 * b.glow).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
+    for (let level = 0; level < GLOW_LEVELS; level += 1) {
+      let started = false;
+      for (let i = 1; i < points.length; i += 1) {
+        const b = points[i]!;
+        if (glowLevel(b.glow) !== level) continue;
+        if (!started) {
+          ctx.strokeStyle = (layer === 0 ? HALO_STYLES : CORE_STYLES)[level]!;
+          ctx.beginPath();
+          started = true;
+        }
+        const a = points[i - 1]!;
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      }
+      if (started) ctx.stroke();
     }
   }
 };
@@ -45,7 +60,7 @@ const strokeBolt = (ctx: CanvasRenderingContext2D, points: ReadonlyArray<{ x: nu
 const drawDrainSparks2D = (ctx: CanvasRenderingContext2D, tile: Pick<Tile, "x" | "y">, px: number, py: number, size: number, nowMs: number): void => {
   const salt = Math.floor(hash01(tile.x, tile.y) * 1000);
   for (let bolt = 0; bolt < SPARKS_PER_TILE; bolt += 1) {
-    if (hash01(Math.floor(nowMs / 90), salt + bolt * 17) < 0.3) continue;
+    if (!sparkLit(nowMs, salt, bolt)) continue;
     const points = sparkPoints(salt, bolt, nowMs).map((p) => ({ x: px + (p.x + 0.5) * size, y: py + (p.z + 0.5) * size, glow: 1 }));
     strokeBolt(ctx, points, size);
   }

@@ -75,3 +75,8 @@ export const sparkPoints = (salt: number, bolt: number, nowMs: number): Array<{ 
   }
   return points;
 };
+
+// Each spark is lit about two flickers in three, so a drained tile crackles
+// rather than glows. Shared by 2D and 3D so both flicker in step.
+export const sparkLit = (nowMs: number, salt: number, bolt: number): boolean =>
+  hash01(Math.floor(nowMs / FLICKER_MS), salt + bolt * 17) >= 0.3;

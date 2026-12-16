@@ -12,6 +12,7 @@ import {
   currentPulse,
   flickerPattern,
   hash01,
+  sparkLit,
   sparkPoints
 } from "../client-siphon-drain/client-siphon-drain-bolts.js";
 import { createRibbonWriter } from "./siphon-drain-ribbon.js";
@@ -47,7 +48,7 @@ export type SiphonDrainOverlay = {
   readonly tick: (nowMs: number) => void;
   readonly dispose: () => void;
   /** Test hook. */
-  readonly debugState: () => { tiles: number; currents: number; indices: number };
+  readonly debugState: () => { tiles: number; currents: number; indices: number; uploads: number; droppedCurrents: number; droppedStrips: number };
 };
 
 type DrainedTile = { sceneX: number; sceneZ: number; wx: number; wy: number; salt: number };
@@ -93,6 +94,8 @@ export const createSiphonDrainOverlay = (parent: Group, ground: SiphonDrainGroun
   // Committed current centreline points: sceneX, y, sceneZ, distance from the tile.
   const centre = new Float32Array(MAX_CURRENT_POINTS * 4);
   let centrePoints = 0;
+  // Currents skipped because the point budget was full (cumulative, for debugging).
+  let droppedCurrents = 0;
 
   const clear = (): void => {
     tiles.length = 0;
@@ -111,7 +114,10 @@ export const createSiphonDrainOverlay = (parent: Group, ground: SiphonDrainGroun
     const runLength = length - CURRENT_TOWER_INSET_TILES;
     if (runLength <= CURRENT_STEP_TILES) return;
     const count = currentPointCount(runLength);
-    if (centrePoints + count > MAX_CURRENT_POINTS) return;
+    if (centrePoints + count > MAX_CURRENT_POINTS) {
+      droppedCurrents += 1;
+      return;
+    }
     const start = centrePoints;
     for (let i = 0; i < count; i += 1) {
       const along = (i / (count - 1)) * runLength;
@@ -149,8 +155,7 @@ export const createSiphonDrainOverlay = (parent: Group, ground: SiphonDrainGroun
     }
     for (const tile of tiles) {
       for (let bolt = 0; bolt < SPARKS_PER_TILE; bolt += 1) {
-        // Each spark is lit about two flickers in three, so the tile crackles rather than glows.
-        if (hash01(Math.floor(nowMs / 90), tile.salt + bolt * 17) < 0.3) continue;
+        if (!sparkLit(nowMs, tile.salt, bolt)) continue;
         for (const point of sparkPoints(tile.salt, bolt, nowMs)) {
           const y = groundY(tile.wx + 0.5 + point.x, tile.wy + 0.5 + point.z);
           halo.point(tile.sceneX + point.x, y, tile.sceneZ + point.z, HALO_WIDTH * 0.75, HALO[0], HALO[1], HALO[2], 0.5);
@@ -178,6 +183,13 @@ export const createSiphonDrainOverlay = (parent: Group, ground: SiphonDrainGroun
     commit,
     tick,
     dispose,
-    debugState: () => ({ tiles: tiles.length, currents: currents.length, indices: core.geometry.drawRange.count })
+    debugState: () => ({
+      tiles: tiles.length,
+      currents: currents.length,
+      indices: core.geometry.drawRange.count,
+      uploads: core.uploads(),
+      droppedCurrents,
+      droppedStrips: core.droppedStrips()
+    })
   };
 };

@@ -8,7 +8,6 @@ import { drawSiphonOverlay2D } from "./client-siphon-overlay-2d.js";
 // Minimal CanvasRenderingContext2D recorder: counts the strokes each call makes.
 const recorder = () => {
   const calls: string[] = [];
-  const saved: number[] = [];
   const ctx: Record<string, unknown> = {
     lineWidth: 1,
     strokeStyle: "",
@@ -16,10 +15,6 @@ const recorder = () => {
     moveTo: (x: number, y: number) => calls.push(`moveTo ${x},${y}`),
     lineTo: () => undefined,
     arc: () => calls.push("arc"),
-    quadraticCurveTo: () => calls.push("tether"),
-    setLineDash: () => undefined,
-    save: () => saved.push(ctx.lineWidth as number),
-    restore: () => { ctx.lineWidth = saved.pop(); },
     stroke: () => calls.push("stroke")
   };
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
@@ -27,7 +22,7 @@ const recorder = () => {
 
 describe("2D Siphon overlay", () => {
   // Player report 2026-12-14: the drained tile's red X read as "broken" and
-  // showed through the 3D view. A Siphon redirects output, so it's a whirl now.
+  // showed through the 3D view. A Siphon redirects output, so it crackles with electricity now.
   it("draws a drained tile as electricity, not an X, only while the sabotage is live", () => {
     const live = recorder();
     drawSiphonOverlay2D(live.ctx, { x: 0, y: 0, sabotage: { ownerId: "p1", endsAt: 2_000, outputMultiplier: 0 } }, 0, 0, 20, 1_000);
@@ -38,6 +33,12 @@ describe("2D Siphon overlay", () => {
     drawSiphonOverlay2D(tethered.ctx, { x: 0, y: 0, sabotage: { ownerId: "p1", endsAt: 2_000, outputMultiplier: 0, observatoryTileKey: "4,0" } }, 0, 0, 20, 1_000);
     // The current to the tower at (4,0) adds strokes beyond the tile's own sparks.
     expect(tethered.calls.filter((call) => call === "stroke").length).toBeGreaterThan(sparkStrokes);
+    // PR #3335 review: every segment used to be its own stroke (~350 per long
+    // current per frame). Brightness is bucketed now, so a 30-tile current costs
+    // at most 2 layers x 4 levels of strokes.
+    const far = recorder();
+    drawSiphonOverlay2D(far.ctx, { x: 0, y: 0, sabotage: { ownerId: "p1", endsAt: 2_000, outputMultiplier: 0, observatoryTileKey: "30,0" } }, 0, 0, 20, 1_000);
+    expect(far.calls.filter((call) => call === "stroke").length - sparkStrokes).toBeLessThanOrEqual(8);
     const expired = recorder();
     drawSiphonOverlay2D(expired.ctx, { x: 0, y: 0, sabotage: { ownerId: "p1", endsAt: 500, outputMultiplier: 0 } }, 0, 0, 20, 1_000);
     expect(expired.calls).toEqual([]);
