@@ -65,7 +65,7 @@ void fragment() {
 	// Each broken piece and each stratum its own shade.
 	paint *= 1.0 + (0.28 * tone.r - 0.14) * trust;
 	paint *= 0.97 + 0.06 * shape.a;
-	paint *= 1.0 - 0.8 * clamp(cavity * 1.4, 0.0, 1.0) * mix(1.0, 0.5, sheer);
+	paint *= 1.0 - 0.62 * clamp(cavity * 1.4, 0.0, 1.0) * mix(1.0, 0.5, sheer);
 	paint = mix(paint, vec3(0.56, 0.52, 0.44), clamp(-cavity, 0.0, 1.0) * 0.5 * trust);
 	// The scan's coarsest shadows only, as drawn cracks, laid on from three
 	// sides so they keep their scale on a cliff.
@@ -85,9 +85,9 @@ void fragment() {
 	// Light in three flat tones.
 	float facing = dot(n, normalize(sun_direction));
 	float tones = smoothstep(0.02, 0.14, facing) * 0.5 + smoothstep(0.42, 0.56, facing) * 0.5;
-	paint *= mix(vec3(0.4, 0.42, 0.5) * (0.7 + 0.5 * n.y), vec3(1.2, 1.08, 0.9), tones);
+	paint *= mix(vec3(0.52, 0.55, 0.64) * (0.75 + 0.45 * n.y), vec3(1.2, 1.08, 0.9), tones);
 	ALBEDO = paint;
-	AO = mix(0.35, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0)) * mix(0.6, 1.0, tones);
+	AO = mix(0.5, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0)) * mix(0.8, 1.0, tones);
 	AO_LIGHT_AFFECT = 0.3;
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.1;
