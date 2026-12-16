@@ -154,7 +154,7 @@ export type StructureTierOption = {
   tier?: import("@border-empires/shared").ChosenStructureTier;
   variant: import("@border-empires/shared").FortVariant | import("@border-empires/shared").SiegeBatteryVariant;
   label: string;
-  /** "Defense ×2.50" / "Attack ×1.60". */
+  /** "Defense ×2.50" / "Attack ×1.60 · Range 5". */
   stat: string;
   cost: string;
   disabled: boolean;

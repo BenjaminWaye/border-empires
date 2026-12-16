@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { OUTPOST_AURA_RADIUS } from "@border-empires/shared";
+import { SIEGE_RANGE_BY_VARIANT } from "@border-empires/shared";
+
+const OUTPOST_AURA_RADIUS = SIEGE_RANGE_BY_VARIANT.SIEGE_TOWER; // the engines below are Siege Towers
 import type { Tile } from "../client-types.js";
 import { drawSiegeRangeTile2D, ownSiegeRangeField, siegeRangeChevronAt, siegeRangeEdges } from "./client-siege-range.js";
 
@@ -29,6 +31,15 @@ describe("ownSiegeRangeField", () => {
   it("ignores rivals' engines, engines still being built, and engines on a tile I lost", () => {
     const field = ownSiegeRangeField(stateWith([engine(20, 20, "rival"), engine(40, 40, "me", "under_construction"), engine(60, 60, "me", "active", "rival")]));
     expect(field.size).toBe(0);
+  });
+
+  it("draws each tier at its own range and leaves dormant engines out", () => {
+    const battery: Tile = { ...engine(20, 20, "me"), siegeBattery: { ownerId: "me", status: "active", variant: "SIEGE_BATTERY" } };
+    const dread: Tile = { ...engine(60, 60, "me"), siegeBattery: { ownerId: "me", status: "active", variant: "DREAD_TOWER" } };
+    const field = ownSiegeRangeField(stateWith([battery, dread]));
+    expect(field.size).toBe(11 * 11 + 15 * 15);
+    const dormant = { ...stateWith([battery, dread]), dormantStructures: [{ key: "60,60:siegeBattery", resources: [] }] };
+    expect(ownSiegeRangeField(dormant).size).toBe(11 * 11);
   });
 
   it("merges overlapping engines into one area", () => {

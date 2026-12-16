@@ -1,4 +1,4 @@
-import { defendingFortVariant, isFortDefending, OUTPOST_AURA_RADIUS } from "@border-empires/shared";
+import { defendingFortVariant, isFortDefending, OUTPOST_AURA_RADIUS, siegeRangeRadius } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import type { FortPerimeterCoverageState } from "../client-fort-perimeter/client-fort-perimeter.js";
 
@@ -41,6 +41,8 @@ export type FortificationOverlayDeps = {
   perimeterWallState?: FortPerimeterCoverageState;
   /** When set (live 2D map only), siege structures that just fired aim at their battle and play the firing kick (client-siege-fire-animation/). */
   siegeAimOverrides?: Map<string, { targetX: number; targetY: number; expiresAt: number }>;
+  /** Own structures switched off for a resource-slot shortfall (state.dormantStructures): a dormant engine boosts nothing. */
+  dormantStructures?: ReadonlyArray<{ readonly key: string }>;
 };
 
 const CARDINAL_STEPS: Array<{ dx: number; dy: number; opening: FortificationSide }> = [
@@ -123,24 +125,26 @@ export const fortificationOpeningForTile = (
 // threat" anyway.
 const FACING_SEARCH_RADIUS = 6;
 
-// All (dx, dy) offsets in the search box, excluding the origin, sorted by
-// ascending distance so the loop below finds the *nearest* rival tile.
+// All (dx, dy) offsets in a square of `radius`, excluding the origin, sorted
+// by ascending distance so a loop over them finds the *nearest* match first.
 // Precomputed once at module load rather than per call.
-const FACING_SEARCH_OFFSETS: ReadonlyArray<{ dx: number; dy: number }> = (() => {
+const nearestFirstOffsets = (radius: number): ReadonlyArray<{ dx: number; dy: number }> => {
   const offsets: Array<{ dx: number; dy: number }> = [];
-  for (let dy = -FACING_SEARCH_RADIUS; dy <= FACING_SEARCH_RADIUS; dy += 1) {
-    for (let dx = -FACING_SEARCH_RADIUS; dx <= FACING_SEARCH_RADIUS; dx += 1) {
+  for (let dy = -radius; dy <= radius; dy += 1) {
+    for (let dx = -radius; dx <= radius; dx += 1) {
       if (dx === 0 && dy === 0) continue;
       offsets.push({ dx, dy });
     }
   }
   offsets.sort((a, b) => a.dx * a.dx + a.dy * a.dy - (b.dx * b.dx + b.dy * b.dy));
   return offsets;
-})();
+};
+const FACING_SEARCH_OFFSETS = nearestFirstOffsets(FACING_SEARCH_RADIUS);
 
-// The same nearest-first offsets cut to the sim's siege range (a Chebyshev
-// square of OUTPOST_AURA_RADIUS), for nearestSiegeBatteryTileForBattle below.
-const SIEGE_RANGE_OFFSETS = FACING_SEARCH_OFFSETS.filter(({ dx, dy }) => Math.max(Math.abs(dx), Math.abs(dy)) <= OUTPOST_AURA_RADIUS);
+// Nearest-first offsets out to the longest siege range (the Dread Tower's,
+// OUTPOST_AURA_RADIUS), for nearestSiegeBatteryTileForBattle below; each
+// engine found there still only counts within its own tier's range.
+const SIEGE_RANGE_OFFSETS = nearestFirstOffsets(OUTPOST_AURA_RADIUS);
 
 /**
  * Yaw (radians, matching the 3D model's rotationY convention where 0 already
@@ -178,13 +182,19 @@ export const siegeBatteryFacingRadiansForTile = (
  * Only structures that actually boost this battle count, mirroring the sim's
  * attackerOutpostMult (apps/simulation/src/runtime-combat-support.ts): the
  * battery must be active (not still under construction or being removed),
- * stand on a tile the attacker still owns, and be within
- * OUTPOST_AURA_RADIUS (Chebyshev) of the battle tile. Without these gates a
- * half-built battery, or one up to a tile past siege range, fired the
+ * stand on a tile the attacker still owns, not be dormant (when the caller
+ * knows dormancy: the sim skips isStructureDormant engines), and be within
+ * its own tier's siegeRangeRadius (Chebyshev) of the battle tile. Without
+ * these gates a half-built battery, or one past siege range, fired the
  * bombardment for a battle it had no part in.
  */
-export const siegeStructureBoostsAttacker = (tile: Tile | undefined, attackerOwnerId: string): boolean =>
-  tile?.ownerId === attackerOwnerId && tile.siegeBattery?.ownerId === attackerOwnerId && tile.siegeBattery.status === "active";
+export const siegeStructureBoostsAttacker = (
+  tile: Tile | undefined,
+  attackerOwnerId: string,
+  dormantStructures?: ReadonlyArray<{ readonly key: string }>
+): boolean =>
+  tile?.ownerId === attackerOwnerId && tile.siegeBattery?.ownerId === attackerOwnerId && tile.siegeBattery.status === "active" &&
+  !dormantStructures?.some((entry) => entry.key === `${tile.x},${tile.y}:siegeBattery`);
 
 export const nearestSiegeBatteryTileForBattle = (
   deps: FortificationOverlayDeps,
@@ -192,12 +202,13 @@ export const nearestSiegeBatteryTileForBattle = (
   battleY: number,
   attackerOwnerId: string
 ): { x: number; y: number } | undefined => {
-  const boostsBattle = (tile: Tile | undefined): boolean => siegeStructureBoostsAttacker(tile, attackerOwnerId);
-  if (boostsBattle(deps.tiles.get(deps.keyFor(battleX, battleY)))) return { x: battleX, y: battleY };
+  const boostsBattle = (tile: Tile | undefined, distance: number): boolean =>
+    siegeStructureBoostsAttacker(tile, attackerOwnerId, deps.dormantStructures) && distance <= siegeRangeRadius(tile?.siegeBattery?.variant);
+  if (boostsBattle(deps.tiles.get(deps.keyFor(battleX, battleY)), 0)) return { x: battleX, y: battleY };
   for (const { dx, dy } of SIEGE_RANGE_OFFSETS) {
     const x = deps.wrapX(battleX + dx);
     const y = deps.wrapY(battleY + dy);
-    if (boostsBattle(deps.tiles.get(deps.keyFor(x, y)))) return { x, y };
+    if (boostsBattle(deps.tiles.get(deps.keyFor(x, y)), Math.max(Math.abs(dx), Math.abs(dy)))) return { x, y };
   }
   return undefined;
 };
