@@ -35,6 +35,7 @@ export const hudEconomyPanelHtml = (state: ClientState, deps: HudEconomyPanelDep
     storageCap: state.storageCap,
     strategicProductionPerMinute: state.strategicProductionPerMinute,
     resourceSlots: state.resourceSlots,
+    ...(state.manpowerBreakdown.biotaTowns ? { biotaTowns: state.manpowerBreakdown.biotaTowns } : {}),
     commitments: { rows: state.resourceTradeAgreements, ownId: state.me, playerName: (id) => state.playerNames.get(id) },
     dormantStructures: state.dormantStructures,
     slotSourceNames: {

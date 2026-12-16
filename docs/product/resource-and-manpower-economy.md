@@ -327,7 +327,11 @@ so a new conquest never takes biota from towns already held. The manpower
 breakdown shows the loss as "Unruly towns, short of biota (N)" and lists each large
 town's supply (`ManpowerBreakdown.biotaTowns`). A town short of biota is unruly:
 its nameplate shows the biota icon struck through (the DOM plate layer drawn over
-both the 2D and 3D maps), ranked just below unfed.
+both the 2D and 3D maps), ranked just below unfed. Empire-wide totals (since
+2026-12-15) sit in the Towns screen header and the Economy panel's biota line:
+"N spare" site slots, or "N missing" in red when towns need more than they
+get, counting need after Vivaria
+(`empireBiota`, `packages/client/src/client-town-biota/client-empire-biota.ts`).
 
 **Precursor salvage (finite).** Each salvage tile holds 3 loads, recorded on
 its Reclamation Works (`salvageLoadsShipped`). While a Works holds loads, it gives

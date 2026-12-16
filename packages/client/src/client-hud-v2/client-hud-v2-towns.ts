@@ -6,6 +6,7 @@ import { escapeHtml as esc } from "../client-duke-panel/client-duke-escape.js";
 import { formatOpenSlots, formatTownCoinPerDay, townRowWarning, type TownListRow, type TownListSort, type TownListSortKey } from "../client-town-list/client-town-list.js";
 import { townsFocusBarHtml, townsFocusCellHtml, type TownsFocusView } from "./client-hud-v2-towns-focus.js";
 import { hasUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
+import { empireBiotaHint, empireBiotaStatusText, hasEmpireBiota, type EmpireBiota } from "../client-town-biota/client-empire-biota.js";
 
 const COLUMNS: Array<{ key: TownListSortKey; label: string; title: string }> = [
   { key: "gold", label: "Coin/day", title: "Coin per day" },
@@ -24,8 +25,13 @@ const growth = (value: number): string => {
   return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}`;
 };
 
-export const townsBannerHtml = (rows: readonly TownListRow[]): string =>
-  `<span class="v2s-meta"><b>${rows.length}</b> town${rows.length === 1 ? "" : "s"}</span>`;
+/** Header: town count, and your empire's sedative biota (spare or missing) so you can tell when an upgrade will be supplied. */
+export const townsBannerHtml = (rows: readonly TownListRow[], biota?: EmpireBiota): string => {
+  const towns = `<span class="v2s-meta"><b>${rows.length}</b> town${rows.length === 1 ? "" : "s"}</span>`;
+  if (!biota || !hasEmpireBiota(biota)) return towns;
+  const tone = biota.short > 0 ? " v2s-meta-bad" : "";
+  return `${towns}<span class="v2s-meta v2s-biota${tone}" title="${esc(empireBiotaHint(biota))}">Biota <b>${esc(empireBiotaStatusText(biota))}</b></span>`;
+};
 
 /** `focus`, when given, adds the Focus column and the "Set every town" bar (client-hud-v2-towns-focus.ts). */
 export const townsBodyHtml = (rows: readonly TownListRow[], sort: TownListSort, focus?: TownsFocusView): string => {

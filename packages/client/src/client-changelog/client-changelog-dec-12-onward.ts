@@ -16,6 +16,7 @@ import { CLAIM_PLATE_UNDER_STRUCTURES_ENTRY } from "./client-changelog-claim-pla
 import { AFC_FRONTIER_BUILD_ENTRY } from "./client-changelog-afc-frontier-build.js";
 import { LENS_IN_FLIGHT_ENTRY } from "./client-changelog-lens-in-flight.js";
 import { SIEGE_FIRES_ON_LAUNCH_ENTRY } from "./client-changelog-siege-fires-on-launch.js";
+import { EMPIRE_BIOTA_ENTRY } from "./client-changelog-empire-biota.js";
 import { SIEGE_RANGE_OUTLINE_ENTRY } from "./client-changelog-siege-range-outline.js";
 import { BUSY_SERVER_ORDERS_ENTRY } from "./client-changelog-busy-server-orders.js";
 import { RELIC_REACH_ENTRY } from "./client-changelog-relic-reach.js";
@@ -40,6 +41,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AFC_FRONTIER_BUILD_ENTRY,
   LENS_IN_FLIGHT_ENTRY,
   SIEGE_FIRES_ON_LAUNCH_ENTRY,
+  EMPIRE_BIOTA_ENTRY,
   SIEGE_RANGE_OUTLINE_ENTRY,
   BUSY_SERVER_ORDERS_ENTRY,
   RELIC_REACH_ENTRY,
