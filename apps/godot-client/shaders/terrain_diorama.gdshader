@@ -57,6 +57,32 @@ vec3 facet_normal(vec2 xz, float g) {
 	return facet_plane(xz, g).xyz;
 }
 
+// One flat plane per irregular stone cell: the slope of the ground taken
+// across the whole cell, so every cell lights as a single cut face.
+vec3 cell_normal(vec2 xz, float g) {
+	vec2 r = xz / g;
+	vec2 c = floor(r);
+	float best = 1e9;
+	vec2 site = c;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 o = c + vec2(float(i), float(j));
+			vec2 jit = fract(sin(vec2(dot(o, vec2(127.1, 311.7)), dot(o, vec2(269.5, 183.3)))) * 43758.5453);
+			vec2 q = o + jit;
+			float d = dot(q - r, q - r);
+			if (d < best) {
+				best = d;
+				site = q;
+			}
+		}
+	}
+	vec2 centre = site * g;
+	float e = g * 0.5;
+	float dx = surface_height(centre - vec2(e, 0.0)) - surface_height(centre + vec2(e, 0.0));
+	float dz = surface_height(centre - vec2(0.0, e)) - surface_height(centre + vec2(0.0, e));
+	return normalize(vec3(dx, 2.0 * e, dz));
+}
+
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec4 s = surface(world_pos.xz);
@@ -125,9 +151,9 @@ void fragment() {
 	// flat plane, so faces meet at hard creases like cut stone.
 	vec3 soft_n = n;
 	if (range_near > 0.01) {
-		vec3 flat_n = facet_normal(xz, 0.21);
-		vec3 chip_n = facet_normal(xz + vec2(3.7, 1.9), 0.12);
-		n = normalize(mix(n, normalize(flat_n + chip_n * 0.25), 0.0 * smoothstep(0.3, 0.45, h)));
+		vec3 flat_n = cell_normal(xz, 0.3);
+		vec3 chip_n = cell_normal(xz + vec2(3.7, 1.9), 0.13);
+		n = normalize(mix(n, normalize(flat_n + chip_n * 0.45), 0.85 * smoothstep(0.32, 0.45, h)));
 	}
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
 	// the clefts, with strata, grass on the ledges and scree at the foot.
@@ -148,10 +174,10 @@ void fragment() {
 	float beds = smoothstep(0.56, 0.7, texture(detail_tex, xz * 2.7 + vec2(0.0, h * 0.12)).r) * (1.0 - tri.y);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
 	float lit = clamp(0.6 + n.y * 0.16 + (grain - 0.35) * 1.3 + (strata - 0.5) * 0.2 - beds * 0.3, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.085, 0.075, 0.07), vec3(0.46, 0.37, 0.3), lit);
+	vec3 rock = mix(vec3(0.15, 0.13, 0.12), vec3(0.47, 0.38, 0.3), lit);
 	// Three values: warm tan in the sun, grey-brown, deep umber on the far side.
 	float sunward = dot(n, normalize(vec3(-0.637, 0.515, 0.573)));
-	rock *= mix(vec3(0.56, 0.65, 0.84), vec3(1.06, 1.0, 0.94), smoothstep(0.02, 0.3, sunward));
+	rock *= mix(vec3(0.5, 0.58, 0.76), vec3(1.08, 1.0, 0.92), smoothstep(0.1, 0.28, sunward));
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;

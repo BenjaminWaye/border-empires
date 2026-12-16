@@ -83,7 +83,7 @@ vec4 surface(vec2 xz) {
 		// Ribs and gullies run down from the crest, bent so none is straight.
 		vec2 q = xz + (vec2(smooth_relief(xz * 0.05 + vec2(0.13, 0.57)), smooth_relief(xz * 0.05 + vec2(0.61, 0.29))) - 0.5) * 2.4;
 		float crags = ridged(q);
-		float summit = 0.75 + 0.5 * smooth_relief(xz * 0.07 + vec2(0.3, 0.6));
+		float summit = 0.55 + 0.9 * smooth_relief(xz * 0.09 + vec2(0.3, 0.6));
 		float depth = (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit;
 		depth = depth / (1.0 + 0.45 * depth);
 		float mass = 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags);

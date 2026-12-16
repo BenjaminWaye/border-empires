@@ -335,7 +335,7 @@ func height_at(wx: float, wz: float) -> float:
 		var qx := wx + (smooth_relief(wx * 0.05 + 0.13, wz * 0.05 + 0.57) - 0.5) * 2.4
 		var qz := wz + (smooth_relief(wx * 0.05 + 0.61, wz * 0.05 + 0.29) - 0.5) * 2.4
 		var crags := _ridged(qx, qz)
-		var summit := 0.75 + 0.5 * smooth_relief(wx * 0.07 + 0.3, wz * 0.07 + 0.6)
+		var summit := 0.55 + 0.9 * smooth_relief(wx * 0.09 + 0.3, wz * 0.09 + 0.6)
 		var depth := (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit
 		depth = depth / (1.0 + 0.45 * depth)
 		var mass := 3.5 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags)

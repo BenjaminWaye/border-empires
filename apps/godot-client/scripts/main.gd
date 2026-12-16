@@ -205,7 +205,7 @@ func _build_environment() -> void:
 		sun.rotation_degrees = Vector3(-31, -48, 0)
 		sun.light_color = Color(1.0, 0.95, 0.86)
 		sun.light_energy = 1.65
-		sun.light_angular_distance = 3.0
+		sun.light_angular_distance = 1.4
 	add_child(sun)
 
 
