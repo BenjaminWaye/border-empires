@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { InstancedMesh, Matrix4, Scene, Vector3 } from "three";
-import { OUTPOST_AURA_RADIUS } from "@border-empires/shared";
+import { SIEGE_RANGE_BY_VARIANT } from "@border-empires/shared";
+
+const BATTERY_RANGE = SIEGE_RANGE_BY_VARIANT.SIEGE_BATTERY;
 import type { Tile } from "./client-types.js";
 import { createSiegeRangeOverlay3D } from "./client-map-3d-siege-range-overlay.js";
 
@@ -21,7 +23,7 @@ describe("3D siege range outline", () => {
     const scene = new Scene();
     const overlay = createSiegeRangeOverlay3D(scene, 64);
     overlay.begin(state);
-    const y = 20 - OUTPOST_AURA_RADIUS;
+    const y = 20 - BATTERY_RANGE;
     overlay.addTile({ x: 20, y: 20, terrain: "LAND" }, 0.5, 0.5, 0); // inside: nothing
     overlay.addTile({ x: 22, y, terrain: "LAND" }, 10.5, 5.5, 1); // north edge, arrowhead tile (22 mod 3 = 1)
     overlay.commit();
@@ -34,5 +36,18 @@ describe("3D siege range outline", () => {
     expect(at(chevrons!, 0).z).toBeLessThan(5); // outside the range, to the north
     overlay.dispose();
     expect(scene.children).toHaveLength(0);
+  });
+
+  // Review of #3328: the outline was only fed tiles that survived the 3D
+  // loop's fog / sea / mountain skips, leaving holes. Any known tile counts.
+  it("outlines a fogged or sea edge tile like any other", () => {
+    const scene = new Scene();
+    const overlay = createSiegeRangeOverlay3D(scene, 64);
+    overlay.begin(state);
+    overlay.addTile({ x: 20 + BATTERY_RANGE, y: 20, terrain: "SEA", fogged: true }, 3.5, 3.5, -0.2);
+    overlay.commit();
+    const [dashes] = scene.children.filter((child): child is InstancedMesh => child instanceof InstancedMesh);
+    expect(dashes!.count).toBe(2);
+    overlay.dispose();
   });
 });

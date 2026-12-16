@@ -34,7 +34,7 @@ describe("siegeTowerBattleTargetFor", () => {
   });
 
   it("ignores battles out of siege range", () => {
-    const state = stateWith([towerTile(10, 10, "me")], [battleAt(16, 10, "me", 100)]);
+    const state = stateWith([towerTile(10, 10, "me")], [battleAt(17, 10, "me", 100)]);
     expect(siegeTowerBattleTargetFor(state, keyFor, 10, 10)).toBeUndefined();
   });
 
@@ -45,6 +45,7 @@ describe("siegeTowerBattleTargetFor", () => {
     const state = {
       ...stateWith([towerTile(10, 10, "me")], [battleAt(12, 10, "me", 100)]),
       me: "me",
+      actionAcceptedAck: true,
       capture: { startAt: 0, resolvesAt: 5_000, target: { x: 13, y: 12 }, origin: { x: 12, y: 12 }, actionType: "ATTACK" as const },
       incomingAttacksByTile: new Map(),
       outgoingMusterAttacksByTile: new Map()
@@ -52,6 +53,11 @@ describe("siegeTowerBattleTargetFor", () => {
     expect(siegeTowerBattleTargetFor(state, keyFor, 10, 10, 1_000)).toEqual({ x: 13, y: 12 });
     // Once the countdown is over it falls back to resolved battles.
     expect(siegeTowerBattleTargetFor(state, keyFor, 10, 10, 6_000)).toEqual({ x: 12, y: 10 });
+  });
+
+  it("aims out to its own tier's range: 6 tiles for a Siege Tower", () => {
+    expect(siegeTowerBattleTargetFor(stateWith([towerTile(10, 10, "me")], [battleAt(16, 10, "me", 100)]), keyFor, 10, 10)).toEqual({ x: 16, y: 10 });
+    expect(siegeTowerBattleTargetFor(stateWith([towerTile(10, 10, "me")], [battleAt(17, 10, "me", 100)]), keyFor, 10, 10)).toBeUndefined();
   });
 
   it("stays idle while the tower is still being built", () => {
