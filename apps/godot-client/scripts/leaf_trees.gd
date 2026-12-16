@@ -9,8 +9,8 @@ extends Node3D
 const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
-	"broadleaf": [Color(0.19, 0.3, 0.075), Color(0.022, 0.075, 0.035)],
-	"fir": [Color(0.11, 0.26, 0.085), Color(0.018, 0.06, 0.035)],
+	"broadleaf": [Color(0.24, 0.41, 0.09), Color(0.022, 0.075, 0.035)],
+	"fir": [Color(0.14, 0.33, 0.12), Color(0.018, 0.06, 0.035)],
 }
 
 var world: WorldData
@@ -45,22 +45,28 @@ func setup(world_data: WorldData, fog_of_war: FogOfWar, sun: DirectionalLight3D)
 	print("leaf trees: %d" % count)
 
 
-## A tile's trees: a jittered 3 x 3 grid with a few gaps, so crowns overlap
+## A tile's trees: a jittered 4 x 4 grid with a few gaps, so crowns overlap
 ## into one canopy without standing in rows.
 func _plant(x: int, y: int, jungle: bool) -> int:
 	var planted := 0
-	for i in 9:
-		if WorldData.hash01(x, y, 300 + i) < 0.16:
+	# Ragged edges: a forest thins out where it meets open ground.
+	var open := 0
+	for offset in Territory.NEIGHBORS:
+		if world.in_bounds(x + offset.x, y + offset.y) and not world.is_forest(world.index_of(x + offset.x, y + offset.y)):
+			open += 1
+	var gaps := 0.1 + minf(open, 5.0) * 0.1
+	for i in 16:
+		if WorldData.hash01(x, y, 1300 + i) < gaps:
 			continue
-		var px := x + (i % 3 + 0.5) / 3.0 + (WorldData.hash01(x, y, 310 + i) - 0.5) * 0.26
-		var pz := y + (i / 3 + 0.5) / 3.0 + (WorldData.hash01(x, y, 320 + i) - 0.5) * 0.26
-		var fir := not jungle and WorldData.hash01(x, y, 330 + i) < 0.22
-		var height := (0.5 if fir else 0.42) + WorldData.hash01(x, y, 340 + i) * (0.2 if jungle else 0.14)
+		var px := x + (i % 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1320 + i) - 0.5) * 0.24
+		var pz := y + (i / 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1340 + i) - 0.5) * 0.24
+		var fir := WorldData.hash01(x, y, 11420 + i) < (0.15 if jungle else 0.38)
+		var height := (0.4 if fir else 0.29) + WorldData.hash01(x, y, 1380 + i) * (0.14 if jungle else 0.1)
 		var kind := "fir" if fir else "broadleaf"
 		var key := "%s:%d:%d" % [kind, x / BLOCK, y / BLOCK]
 		if not _pending.has(key):
 			_pending[key] = []
-		var basis := Basis(Vector3.UP, WorldData.hash01(x, y, 350 + i) * TAU).scaled(Vector3(height, height, height))
+		var basis := Basis(Vector3.UP, WorldData.hash01(x, y, 1400 + i) * TAU).scaled(Vector3(height, height, height))
 		_pending[key].append([Transform3D(basis, Vector3(px, world.height_at(px, pz) - 0.01, pz)), WorldData.hash01(x, y, 360 + i)])
 		planted += 1
 	return planted
@@ -100,7 +106,7 @@ func _trunk(height: float, width: float) -> Array:
 func _broadleaf_cards() -> Array:
 	_seed = 7
 	var puffs := [[0.0, 0.66, 0.0, 0.34], [0.26, 0.53, 0.08, 0.25], [-0.22, 0.55, -0.14, 0.26], [0.02, 0.55, 0.26, 0.23], [-0.05, 0.52, -0.27, 0.21]]
-	var cards := [_trunk(0.36, 0.085)]
+	var cards := [_trunk(0.42, 0.1)]
 	for puff: Array in puffs:
 		var centre := Vector3(puff[0], puff[1], puff[2])
 		var radius: float = puff[3]
