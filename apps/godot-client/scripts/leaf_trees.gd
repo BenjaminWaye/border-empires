@@ -10,7 +10,7 @@ const BLOCK := 24
 const VISIBLE_DISTANCE := 230.0
 const PALETTE := {
 	"broadleaf": [Color(0.245, 0.37, 0.215), Color(0.07, 0.17, 0.13)],
-	"fir": [Color(0.21, 0.37, 0.23), Color(0.07, 0.17, 0.14)],
+	"fir": [Color(0.235, 0.39, 0.235), Color(0.09, 0.2, 0.15)],
 }
 
 var world: WorldData
@@ -47,6 +47,7 @@ func setup(world_data: WorldData, fog_of_war: FogOfWar, sun: DirectionalLight3D,
 		if world.town_set.has(index) or world.dock_set.has(index) or world.resource[index] != 0:
 			continue
 		count += _plant(index % world.width, index / world.width, world.biome[index] == WorldData.BIOME_JUNGLE)
+	count += _stragglers()
 	for key: String in _pending:
 		_flush(key)
 	print("leaf trees: %d" % count)
@@ -73,15 +74,71 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 		# No trees up on a mountain flank.
 		if ground > 0.36 or world.rock_rise(px, pz) > 0.02:
 			continue
+		# The outline is worn back unevenly, so it never follows the tile line.
+		var depth := _forest_depth(px, pz)
+		if depth < 0.36 * smoothstep(0.35, 0.65, world.relief(px * 0.9 + 3.1, pz * 0.9 + 9.2)):
+			continue
 		var fir := WorldData.hash01(x, y, 1360 + i) < (0.05 if jungle else 0.08) + smoothstep(0.47, 0.57, world.relief(x * 0.06 + 0.71, y * 0.06 + 0.13)) * 0.86
 		var height := (0.46 if fir else 0.32) * lerpf(0.7, 1.5, WorldData.hash01(x, y, 1380 + i)) * (1.25 if open >= 6 else 1.0) * lerpf(0.85, 1.15, smoothstep(0.3, 0.7, thick))
 		var kind := "fir" if fir else "broadleaf"
 		var key := "%s:%d:%d" % [kind, x / BLOCK, y / BLOCK]
 		if not _pending.has(key):
 			_pending[key] = []
+		height *= lerpf(0.78, 1.0, smoothstep(0.0, 0.4, depth))
 		var basis := Basis(Vector3.UP, WorldData.hash01(x, y, 1400 + i) * TAU).scaled(Vector3(height, height, height))
 		_pending[key].append([Transform3D(basis, Vector3(px, ground - 0.01, pz)), WorldData.hash01(x, y, 360 + i)])
 		planted += 1
+	return planted
+
+
+## Distance in tiles from a point in a forest tile to the nearest open ground.
+func _forest_depth(px: float, pz: float) -> float:
+	var x := floori(px)
+	var y := floori(pz)
+	var best := 1.0
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if (dx == 0 and dy == 0) or not world.in_bounds(x + dx, y + dy) or world.is_forest(world.index_of(x + dx, y + dy)):
+				continue
+			var near := Vector2(clampf(px, x + dx, x + dx + 1.0), clampf(pz, y + dy, y + dy + 1.0))
+			best = minf(best, near.distance_to(Vector2(px, pz)))
+	return best
+
+
+## Lone trees and pairs on the open ground beside a forest, nearer the trees
+## than not, so the forest thins out instead of ending at a wall.
+func _stragglers() -> int:
+	var planted := 0
+	for index in world.width * world.height:
+		if not world.is_land(index) or world.is_forest(index) or world.hills[index] == 1:
+			continue
+		if (fog != null and not fog.is_explored(index)) or world.town_set.has(index) or world.dock_set.has(index) or world.resource[index] != 0 or _clearing.has(index):
+			continue
+		var x := index % world.width
+		var y := index / world.width
+		var toward := Vector2.ZERO
+		for offset in Territory.NEIGHBORS:
+			if world.in_bounds(x + offset.x, y + offset.y) and world.is_forest(world.index_of(x + offset.x, y + offset.y)):
+				toward += Vector2(offset.x, offset.y)
+		if toward == Vector2.ZERO:
+			continue
+		toward = toward.normalized()
+		for i in 3:
+			if WorldData.hash01(x, y, 1500 + i) > 0.3:
+				continue
+			var px := x + 0.5 + toward.x * 0.2 + (WorldData.hash01(x, y, 1520 + i) - 0.5) * 0.7
+			var pz := y + 0.5 + toward.y * 0.2 + (WorldData.hash01(x, y, 1540 + i) - 0.5) * 0.7
+			var ground := world.height_at(px, pz)
+			if ground > 0.36 or world.rock_rise(px, pz) > 0.02:
+				continue
+			var fir := WorldData.hash01(x, y, 1560 + i) < 0.08 + smoothstep(0.47, 0.57, world.relief(x * 0.06 + 0.71, y * 0.06 + 0.13)) * 0.86
+			var height := (0.46 if fir else 0.32) * lerpf(0.6, 1.05, WorldData.hash01(x, y, 1580 + i))
+			var key := "%s:%d:%d" % ["fir" if fir else "broadleaf", x / BLOCK, y / BLOCK]
+			if not _pending.has(key):
+				_pending[key] = []
+			var basis := Basis(Vector3.UP, WorldData.hash01(x, y, 1600 + i) * TAU).scaled(Vector3(height, height, height))
+			_pending[key].append([Transform3D(basis, Vector3(px, ground - 0.01, pz)), WorldData.hash01(x, y, 1620 + i)])
+			planted += 1
 	return planted
 
 

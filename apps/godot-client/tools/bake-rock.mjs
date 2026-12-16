@@ -134,8 +134,12 @@ for (let r = 0; r < depth; r += 1) {
     // worn back by a ragged margin, so the rock rises from an uneven line.
     const ragX = x + (fbm(x * 2.1, z * 2.1, 2, 211) - 0.5) * 0.7;
     const ragZ = z + (fbm(x * 2.1, z * 2.1, 2, 223) - 0.5) * 0.7;
-    const margin = smoothstep(0.02, 0.34, insideTiles(ragX, ragZ));
-    rise *= margin + (1 - margin) * Math.min(1, thin * 1.4);
+    // Rock outside the mountain's own tiles goes too, or it stands as a
+    // straight rim round a trench. A thin ridge keeps a narrower margin.
+    const inside = insideTiles(ragX, ragZ);
+    rise *= smoothstep(0.02, 0.34 - 0.2 * Math.min(1, thin * 1.4), inside);
+    // One spine: a broad block climbs toward its middle.
+    rise *= 1 + 0.3 * smoothstep(0.35, 1, inside) * (1 - Math.min(1, thin * 1.5));
     // Steeper toward the top, then broken into slabs.
     rise *= 1 + 0.22 * smoothstep(0.5, 1.5, rise);
     rise = Math.max(0, rise + smoothstep(0.22, 0.8, rise) * (0.33 + 0.2 * rise) * (1 - 0.3 * thin) * slabLift(x, z));
