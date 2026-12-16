@@ -103,7 +103,7 @@ void fragment() {
 	// Light in three flat tones.
 	float facing = dot(n, normalize(sun_direction));
 	float tones = smoothstep(-0.04, 0.2, facing) * 0.5 + smoothstep(0.36, 0.62, facing) * 0.5;
-	paint *= mix(vec3(0.5, 0.5, 0.55) * (0.75 + 0.45 * n.y), vec3(1.2, 1.08, 0.9), tones);
+	paint *= mix(vec3(0.42, 0.41, 0.46) * (0.75 + 0.45 * n.y), vec3(1.08, 0.97, 0.8), tones);
 	ALBEDO = paint;
 	AO = mix(0.65, 1.0, clamp(1.0 - cavity * 1.2, 0.0, 1.0));
 	// Shade never falls to black: a little sky light always reaches the rock.

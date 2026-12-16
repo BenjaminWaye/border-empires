@@ -114,7 +114,7 @@ func _build_color_image() -> Image:
 				if diorama and world.town_set.has(index):
 					color = Color(0.6, 0.5, 0.3)
 				if world.is_forest(index):
-					color = color.lerp(FOREST_FLOOR, 0.6)
+					color = color.lerp(FOREST_FLOOR, 0.25 if diorama else 0.6)
 				if world.resource[index] == 2 and not diorama:
 					color = FARM_COLOR
 				color = color.darkened(WorldData.hash01(x, y, 3) * 0.08)

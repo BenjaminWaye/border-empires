@@ -7,7 +7,7 @@ extends Node3D
 ## hollows fall dark, raised edges are worn pale, light falls in flat tones.
 ## Ported from packages/client/src/client-map-3d-diorama/diorama-rock.ts.
 
-const CELLS := 32
+const CELLS := 48
 const CHUNK := 8
 const MIN_RISE := 0.1
 

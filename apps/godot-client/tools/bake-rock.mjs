@@ -62,6 +62,30 @@ const smoothstep = (a, b, v) => {
 // Fractured slabs: the rock breaks into upright pieces a third of a tile
 // across, each standing at its own height with its own lean, so faces between
 // them are sheer and the skyline is a saw of unequal spires.
+// Small flat facets: each cell a tilted plane, so a face is cut into angular
+// chips with hard creases between them and reads as broken rock up close.
+const facetLift = (x, z) => {
+  const fx = x * 5.3;
+  const fz = z * 5.3;
+  const cellX = Math.floor(fx);
+  const cellZ = Math.floor(fz);
+  let best = 9;
+  let value = 0;
+  for (let j = -1; j <= 1; j += 1) {
+    for (let i = -1; i <= 1; i += 1) {
+      const cx = cellX + i;
+      const cz = cellZ + j;
+      const dx = cx + hash(cx, cz, 401) - fx;
+      const dz = cz + hash(cx, cz, 402) - fz;
+      const dist = dx * dx + dz * dz;
+      if (dist < best) {
+        best = dist;
+        value = hash(cx, cz, 403) - 0.5 + (hash(cx, cz, 404) - 0.5) * 1.6 * dx + (hash(cx, cz, 405) - 0.5) * 1.6 * dz;
+      }
+    }
+  }
+  return value;
+};
 const slabLift = (x, z) => {
   const fx = x * 2.3;
   const fz = z * 2.3;
@@ -143,6 +167,7 @@ for (let r = 0; r < depth; r += 1) {
     // Steeper toward the top, then broken into slabs.
     rise *= 1 + 0.22 * smoothstep(0.5, 1.5, rise);
     rise = Math.max(0, rise + smoothstep(0.22, 0.8, rise) * (0.33 + 0.2 * rise) * (1 - 0.3 * thin) * slabLift(x, z));
+    rise = Math.max(0, rise + smoothstep(0.2, 0.6, rise) * 0.16 * facetLift(x, z));
     // Last word on needles: a thin ridge tops out low.
     if (rise > 1.1) rise = 1.1 + (rise - 1.1) * (1 - 0.85 * Math.min(1, thin * 1.5));
     height[i] = rise;
