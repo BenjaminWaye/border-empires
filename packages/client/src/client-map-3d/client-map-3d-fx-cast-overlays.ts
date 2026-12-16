@@ -22,6 +22,7 @@ import { createScorchMarkLayer3D, type ScorchMarkPlacement } from "../client-map
 import { liveScorchMarks } from "../client-scorch-marks/client-scorch-marks.js";
 import { fxQualityGovernor } from "../client-fx-physics/fx-quality.js";
 import { siegeFireFxScript, siegeFireSourceFor } from "../client-fx-physics/siege-fire-recipes/fx-siege-fire.js";
+import { fireSiegeForLaunchedAttacks } from "../client-battle-overlay/client-siege-live-attacks.js";
 import { createAegisLockFxLayer } from "../client-map-3d-aegis-lock-fx/client-map-3d-aegis-lock-fx.js";
 import { createRevealEmpireStatsFxLayer } from "../client-map-3d-reveal-empire-stats-fx/client-map-3d-reveal-empire-stats-fx.js";
 import { createBombardFxLayer } from "../client-map-3d-bombard-fx/client-map-3d-bombard-fx.js";
@@ -215,6 +216,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
   };
 
   const syncSiegeBombardFxQueue = (): void => {
+    fireSiegeForLaunchedAttacks(state); // a siege structure fires when the attack launches, not only on a resolved clash
     while (state.siegeBombardFxQueue.length > 0) {
       const cast = state.siegeBombardFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);

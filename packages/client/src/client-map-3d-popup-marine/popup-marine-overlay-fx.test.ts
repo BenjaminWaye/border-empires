@@ -60,7 +60,6 @@ vi.mock("./popup-marine-asset.js", async () => {
 import { createPopupMarineOverlayFx } from "./popup-marine-overlay-fx.js";
 import { APPROACH_MS, CLASH_MS, LINEUP_MS, LOSER_DEATHS, MARINES_PER_SIDE, ROUT_MS, WINNER_DEATHS } from "./popup-marine-timeline.js";
 import type { BattleOverlayRenderEntry, BattleOverlaySkirmishEntry } from "./popup-marine-timeline.js";
-import { STRIKE_LEAD_MS } from "./popup-marine-strike-fx.js";
 import { skirmishSiegeVictim, tileHashSeed } from "./popup-marine-siege-victim.js";
 import { MARINE_SILHOUETTE_NAME } from "./popup-marine-occlusion-silhouette.js";
 
@@ -145,34 +144,9 @@ describe("popup-marine overlay fx", () => {
     fx.dispose();
   });
 
-  it("fires the opening strike beam once, right before a skirmish's firefight begins", async () => {
-    const scene = new Scene();
-    const fx = await createLoadedFx(scene);
-    const skirmish: BattleOverlaySkirmishEntry = {
-      srcWorldX: -1, srcWorldZ: 0,
-      tgtWorldX: 1, tgtWorldZ: 0,
-      srcSurfaceY: 0, tgtSurfaceY: 0,
-      attackerColor: "#4fb3ff", defenderColor: "#ff5d5d",
-      startAt: 0,
-      hashSeed: 42,
-      siegeBoosted: true
-    };
-    const dueAt = APPROACH_MS - STRIKE_LEAD_MS;
-
-    fx.tick(dueAt - 10, [], [skirmish]);
-    expect(strikeCountIn(scene)).toBe(0);
-
-    fx.tick(dueAt + 10, [], [skirmish]);
-    expect(strikeCountIn(scene)).toBe(1);
-
-    // Still mid-approach: must not fire a second time.
-    fx.tick(APPROACH_MS - 5, [], [skirmish]);
-    expect(strikeCountIn(scene)).toBe(1);
-
-    fx.dispose();
-  });
-
-  it("skips the opening strike beam when no siege structure boosts the fight", async () => {
+  // The tower's own shot from its tile (client-siege-live-attacks.ts) replaced
+  // the old sky "opening lance" flash on the target tile.
+  it("plays no generic strike flash on a skirmish the tower doesn't target", async () => {
     const scene = new Scene();
     const fx = await createLoadedFx(scene);
     const skirmish: BattleOverlaySkirmishEntry = {
@@ -192,10 +166,8 @@ describe("popup-marine overlay fx", () => {
 
   /** Cumulative count of distinct strike-fx spawns across a stepped
    * simulation (a spawn is any frame-to-frame increase in the shared
-   * "battle-strike-fx" layer's child count) -- both the generic opening
-   * strike and the siege-tower kill-shot land on the SAME instant (combat
-   * start) when a tower is attributed, so a single snapshot can't tell them
-   * apart; counting spawns over the whole approach->early-clash window can. */
+   * "battle-strike-fx" layer's child count) over the whole
+   * approach->early-clash window. */
   const countStrikeSpawns = (
     fx: Awaited<ReturnType<typeof createLoadedFx>>,
     scene: Scene,
@@ -223,24 +195,23 @@ describe("popup-marine overlay fx", () => {
       srcSurfaceY: 0, tgtSurfaceY: 0,
       attackerColor: "#4fb3ff", defenderColor: "#ff5d5d",
       startAt: 0,
-      hashSeed,
-      siegeBoosted: true
+      hashSeed
     };
     const victim = skirmishSiegeVictim(skirmish)!;
     expect(victim.deathAtMs).toBe(APPROACH_MS); // pinned to combat start, not a random roll
 
     const sceneNoTower = new Scene();
     const fxNoTower = await createLoadedFx(sceneNoTower);
-    // Wrong tile: only the generic opening strike fires.
+    // Wrong tile: nothing fires.
     const withoutKillShot = countStrikeSpawns(fxNoTower, sceneNoTower, skirmish, [{ x: 99, y: 99 }], 0, APPROACH_MS + 500);
-    expect(withoutKillShot).toBe(1);
+    expect(withoutKillShot).toBe(0);
     fxNoTower.dispose();
 
     const sceneWithTower = new Scene();
     const fxWithTower = await createLoadedFx(sceneWithTower);
-    // Matching tile: the generic strike AND the tower's kill-shot both fire.
+    // Matching tile: the tower's kill-shot fires once.
     const withKillShot = countStrikeSpawns(fxWithTower, sceneWithTower, skirmish, [{ x: 3, y: 4 }], 0, APPROACH_MS + 500);
-    expect(withKillShot).toBe(2);
+    expect(withKillShot).toBe(1);
     fxWithTower.dispose();
   });
 
