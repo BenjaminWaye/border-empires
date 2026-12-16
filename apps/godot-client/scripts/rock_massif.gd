@@ -74,17 +74,23 @@ func _near_mountain(tx: int, tz: int) -> bool:
 func _tile(tx: int, tz: int, positions: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> void:
 	var side := CELLS + 1
 	var wide := side + 2
+	var raw_wide := wide + 2
 	var step := 1.0 / CELLS
-	var rises := PackedFloat32Array()
-	rises.resize(wide * wide)
+	var raw := PackedFloat32Array()
+	raw.resize(raw_wide * raw_wide)
 	var any := false
-	for j in wide:
-		for i in wide:
-			var rise := world.rock_rise(tx + (i - 1) * step, tz + (j - 1) * step)
-			rises[j * wide + i] = rise
+	for j in raw_wide:
+		for i in raw_wide:
+			var rise := world.rock_rise(tx + (i - 2) * step, tz + (j - 2) * step)
+			raw[j * raw_wide + i] = rise
 			any = any or rise > MIN_RISE
 	if not any:
 		return
+	# The bake leaves rows of tiny teeth along ridges, one sample wide,
+	# and each throws a streak of shadow down the face. Blend each point with
+	# its neighbours so a crest is a clean line; the ground line is
+	# kept as it is.
+	var rises := _soften(raw, raw_wide)
 	# The ground under rock is nearly level: its corners are enough.
 	var g00 := world.height_at(tx, tz, false)
 	var g10 := world.height_at(tx + 1.0, tz, false)
@@ -109,3 +115,20 @@ func _tile(tx: int, tz: int, positions: PackedVector3Array, normals: PackedVecto
 				continue
 			var a := base + j * side + i
 			indices.append_array([a, a + 1, a + side, a + 1, a + side + 1, a + side])
+
+
+## One pass of blending each point with its eight neighbours. Returns a grid
+## one ring smaller on every side.
+static func _soften(from: PackedFloat32Array, from_wide: int) -> PackedFloat32Array:
+	var wide := from_wide - 2
+	var out := PackedFloat32Array()
+	out.resize(wide * wide)
+	for j in wide:
+		for i in wide:
+			var k := (j + 1) * from_wide + i + 1
+			var here := from[k]
+			if here <= 0.002:
+				out[j * wide + i] = here
+				continue
+			out[j * wide + i] = here * 0.25 + (from[k - 1] + from[k + 1] + from[k - from_wide] + from[k + from_wide]) * 0.125 + (from[k - from_wide - 1] + from[k - from_wide + 1] + from[k + from_wide - 1] + from[k + from_wide + 1]) * 0.0625
+	return out
