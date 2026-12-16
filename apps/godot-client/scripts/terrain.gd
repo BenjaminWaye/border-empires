@@ -13,7 +13,7 @@ const LODS := [[10, 42.0], [5, 85.0], [2, 190.0], [1, 0.0]]
 ## shadow passes draw everything again, several times, so this is where the
 ## triangles go.
 const SHADOW_SUBDIVISION := 2
-const SHADOW_FINE_UNTIL := 85.0
+const SHADOW_FINE_UNTIL := 190.0
 
 const BIOME_COLORS := {
 	0: Color(0.38, 0.58, 0.22), 1: Color(0.82, 0.7, 0.44), 2: Color(0.85, 0.77, 0.55),
