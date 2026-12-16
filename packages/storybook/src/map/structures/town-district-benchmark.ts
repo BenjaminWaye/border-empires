@@ -64,7 +64,7 @@ const createFixture = (candidate: boolean, reduced: boolean) => {
     const ambaricTransformerOverlay = createAmbaricTransformerOverlay(stage.scene, 100);
     const overlays = { contactShadowOverlay, structureOverlay, umbriteExtractionRigOverlay,
       umbriteWeaponsFactoryOverlay, tradeNexusOverlay, ambaricTransformerOverlay,
-      observatoryCooldownBadgeOverlay: { addInstance: () => {}, addSiphonModeInstance: () => {} } };
+      observatoryCooldownBadgeOverlay: { addInstance: () => {}, addSiphonModeInstance: () => {}, siphonDrain: { addDrainedTile: () => {} } } };
     for (const tile of fixture.tiles.values()) addBuildingInstancesForTile(tile,
       { x: tile.x - 100 + 0.5, z: tile.y - 100 + 0.5, wx: tile.x, wy: tile.y, surfaceY: 0.01 }, overlays, state, performance.now(), undefined);
     for (const overlay of [contactShadowOverlay, structureOverlay, umbriteExtractionRigOverlay,
