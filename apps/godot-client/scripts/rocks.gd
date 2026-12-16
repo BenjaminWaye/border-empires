@@ -107,7 +107,9 @@ func _place_massif_crags(x: int, y: int) -> void:
 			# stays a face and its crest stays a crest.
 			var up := Vector3.UP.lerp(Vector3(fall.x, 2.0 * reach, fall.y).normalized(), CRAG_LEAN).normalized()
 			var basis := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(size, size * tall, size))
-			var sink := size * tall * lerpf(0.62, CRAG_SINK, smoothstep(0.13, 0.5, rise))
+			# Set deep into the flanks so the slope stays a slope; standing proud
+			# only toward the summit.
+			var sink := size * tall * lerpf(lerpf(0.62, 0.72, smoothstep(0.13, 0.5, rise)), CRAG_SINK, high)
 			_add_turned(model, Transform3D(basis, Vector3(px, top, pz) - up * sink))
 
 
