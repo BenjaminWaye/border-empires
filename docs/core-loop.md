@@ -286,7 +286,7 @@ growing your economy *means* taking the land around you.
 | **Relay Beacon** | The main growth verb. An outpost on a SETTLED tile that anchors reach radius 5. Every neutral tile in that radius becomes your FRONTIER for free | First five owned: 50 MP, instant, no food slots; later: 100 MP, 100s, one food slot | `relayBeaconManpowerCost`, `relayBeaconBuildDurationMs`, `OUTPOST_REACH_RADIUS` |
 | **Explore** | Plan a scout drone route from your AFC through stops on unexplored ground (each leg up to 20 open tiles), then straight home: it reveals radius 3 around itself, claims nothing, and files a scout report. It flies over rival land too, and each House it crosses is alerted (2026-12-05) | 1 charge per stop (8 held, each back 4h after use); one drone in the air; 3s per tile past your land, 1s over it | `planScoutDroneFlight`, `apps/simulation/src/scout-drone/` |
 | **Expand To** | Claim an adjacent neutral tile. Not offered on unexplored tiles (Explore is). Mostly used *beyond* reach to reach a town or dock, which then auto-garrisons and becomes an anchor. Other out-of-reach claims stay FRONTIER (can't be garrisoned; lost only if cut off from supply) | 10 MP within 3 tiles of your nearest garrisoned town, AFC or dock, +5 per tile beyond (6 tiles 25, 10 tiles 45); 7.5s (×1.5 forest/hills) | `expandManpowerCostAt`, `FRONTIER_CLAIM_MS` |
-| **Garrison** | FRONTIER → SETTLED: produces yield, gains defense, can hold a structure. Only legal in reach (towns and docks excepted). Auto-garrison does this for towns, docks, revealed resources and town-ring tiles, per the player's opt-in (see below) | 20 MP, same time as an EXPAND on that tile (first 10 lifetime garrisons instant), uses a development slot | `SETTLE_MANPOWER_COST`, `garrisonBaseDurationMsAt`, `INSTANT_GARRISON_COUNT` |
+| **Garrison** | FRONTIER → SETTLED: produces yield, gains defense, can hold a structure. Only legal in reach (towns, docks, AFCs, relics and Relay Beacons excepted: they make their own reach). Auto-garrison does this for towns, docks, revealed resources and town-ring tiles, per the player's opt-in (see below) | 20 MP, same time as an EXPAND on that tile (first 10 lifetime garrisons instant), uses a development slot | `SETTLE_MANPOWER_COST`, `garrisonBaseDurationMsAt`, `INSTANT_GARRISON_COUNT` |
 | **Build** | Place one structure on a garrisoned tile | MP (e.g. Hydrogarden 80, Fort/Bank 300) plus a resource slot, 1–10 min | `structure-registry*.ts`, `structure-slots.ts` |
 | **Upgrade town** | Raise a town's tier once its population passes the threshold | 20/40/80/160 gold plus 1 FOOD slot | `TOWN_TIER_UPGRADE_GOLD_COST` |
 | **Research** | Buy a tech (instant). Cost rises with the number already owned | 10 gold, then +30/+40/+50 per tech | `techGoldCostForResearchedCount` |
@@ -510,8 +510,9 @@ to expansion and war.
    resource record on it. **A captured tile lands as FRONTIER, not SETTLED**
    (`runtime-lock-resolution.ts`). Captured buildings (forts, observatories,
    economic structures, AFCs) auto-garrison straight away when inside your reach;
-   outside it only an AFC does, since only tiles that make their own reach can be
-   garrisoned outside reach (owner rule 2026-12-12). Captured towns and docks
+   outside it only an AFC does. Only tiles that make their own reach can be
+   garrisoned outside reach (owner rule 2026-12-12; relics added 2026-12-15),
+   but a human's captured relic waits for a hand garrison (AI Houses auto-garrison theirs). Captured towns and docks
    auto-garrison only if they are outside your reach and
    the player's towns auto-garrison opt-in is on (`capturedTileWillAutoSettle`). Everything else has to be garrisoned by hand
    (20 MP, in reach) or it stays zero-defense FRONTIER; outside reach it can't

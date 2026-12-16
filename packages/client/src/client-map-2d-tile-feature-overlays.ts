@@ -21,6 +21,7 @@ import { drawRememberedStructures2D, type RememberedStructures2DDeps } from "./c
 import type { Tile } from "./client-types.js";
 import { drawTownTierUpgrade2D } from "./client-town-tier-upgrade-fx/client-map-2d-town-tier-upgrade.js";
 import type { TownTierUpgradeFxEntry } from "./client-town-tier-upgrade-fx/client-town-tier-upgrade-fx.js";
+import { drawSiegeRangeTile2D, ownSiegeRangeField, type SiegeRangeState } from "./client-siege-range/client-siege-range.js";
 
 export type TileFeatureOverlayDeps2D = {
   ctx: CanvasRenderingContext2D;
@@ -38,6 +39,8 @@ export type TileFeatureOverlayDeps2D = {
   waystationOpenFxByKey?: ReadonlyMap<string, WaystationOpenFxEntry>;
   /** Known tiles: which way a burning dock faces its water. */
   tiles?: ReadonlyMap<string, Tile>;
+  /** For the always-on siege range outline (client-siege-range.ts). */
+  siegeRangeState?: SiegeRangeState;
 };
 
 /** Draws a tile's 2D feature overlays (a fogged tile's remembered buildings too); a no-op in the 3D renderer, which has its own. */
@@ -58,6 +61,8 @@ export const drawTileFeatureOverlays2D = (
     deps.ctx.restore();
   }
   if (t && vis === "fogged" && !isTrue3DRendererActive()) drawRememberedStructures2D(deps.ctx, deps.remembered, t, px, py, size);
+  // Always-on siege range outline, on fogged ground too (3D: client-map-3d-siege-range-overlay.ts).
+  if (t && vis !== "unexplored" && deps.siegeRangeState && !isTrue3DRendererActive()) drawSiegeRangeTile2D(deps.ctx, t, ownSiegeRangeField(deps.siegeRangeState), px, py, size);
   if (!t || vis !== "visible" || isTrue3DRendererActive()) return;
   // Battle scars (shared war-scars.ts) lie under everything else on the tile.
   if (t.terrain === "LAND" && t.warScarUntil !== undefined) drawWarScars2D(deps.ctx, t, px, py, size, Date.now());

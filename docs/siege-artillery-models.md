@@ -43,6 +43,28 @@ world-tile facing. `client-map-3d-siege-tower-overlay.ts` retains native battle
 lookup, wrapped aim, per-tower beam fading, both rotation modes and frozen
 construction/fog instances. Gun, muzzle and saddle share a trunnion pivot.
 
+A structure fires when an attack in its range is launched, not when the result
+lands (2026-12-15): `fireSiegeForLaunchedAttacks`
+(`client-battle-overlay/client-siege-live-attacks.ts`) runs each frame in both
+renderers before the firing queue drains, and fires the attacker's nearest
+active engine within `OUTPOST_AURA_RADIUS` once for each live ATTACK it sees
+(the player's own attack, their flags' attacks, and attacks incoming on their
+tiles, once any march has arrived). Undefended FRONTIER targets count too; the
+sim sends no battle broadcast for those. The resolution broadcast fires an
+engine only when no launch fired it (bystanders). A Siege or Dread Tower aims
+its beam at its owner's live attack in range for the whole countdown
+(`siegeTowerBattleTargetFor`). The old sky "opening lance" flash on the
+target tile was removed; the engine's own shot replaces it.
+
+**Always-on range outline (2026-12-15, owner ask).** The player's own siege
+range is always marked: the union of the `OUTPOST_AURA_RADIUS` squares around
+their active engines (`ownSiegeRangeField`, `client-siege-range/client-siege-range.ts`),
+outlined with a thin dashed ember line and open arrowheads every third tile
+pointing outward. There is no fill, so it stays subtle and reads as attack
+range, unlike the Aether shield's solid strip and glow. 2D: `drawSiegeRangeTile2D`
+through `drawTileFeatureOverlays2D`. 3D: `client-map-3d-siege-range-overlay.ts`,
+driven by the Aether protection overlay's per-tile pass.
+
 When a structure fires on a battle (client-visual only), the model reacts in
 both renderers: the battery's gun slides back through its fixed recoil
 cylinders and springs forward; the Siege Tower's channel surges with packets
