@@ -39,15 +39,16 @@ const pendingAfterTick = async (playerId: string, isAi: boolean, tiles: DomainTi
   return runtime.exportState().pendingSettlements.map((settlement) => settlement.tileKey);
 };
 
-describe("auto-settle garrisons captured relics in reach", () => {
-  it("starts a garrison on an AI House's live relic in reach, but not on a depleted or out-of-reach one", async () => {
-    expect(await pendingAfterTick("ai-1", true, [
+describe("auto-settle garrisons captured relics", () => {
+  // Owner rule 2026-12-15: a relic makes its own reach, so an out-of-reach live relic garrisons too.
+  it("starts a garrison on an AI House's live relic in or out of reach, but not on a depleted one", async () => {
+    expect((await pendingAfterTick("ai-1", true, [
       ...reachTownEastOf(30, 30),
       { x: 30, y: 30, terrain: "LAND", ownerId: "ai-1", ownershipState: "FRONTIER", naturalWonder: { type: "WARPRESS", relicVersion: 1, remainingUses: 5 } },
       ...reachTownEastOf(60, 60),
       { x: 60, y: 60, terrain: "LAND", ownerId: "ai-1", ownershipState: "FRONTIER", naturalWonder: { type: "BASTION_FRAME", relicVersion: 1, remainingUses: 0 } },
       { x: 120, y: 120, terrain: "LAND", ownerId: "ai-1", ownershipState: "FRONTIER", naturalWonder: { type: "FOUNDRY_HEART", relicVersion: 1 } }
-    ])).toEqual(["30,30"]);
+    ])).sort()).toEqual(["120,120", "30,30"]);
   });
 
   it("leaves a human's relic to be garrisoned by hand (no reach-only auto-garrison for humans)", async () => {

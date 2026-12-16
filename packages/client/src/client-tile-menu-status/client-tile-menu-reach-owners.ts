@@ -1,4 +1,4 @@
-import { settleIgnoresReach, tileKey, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { garrisonExemptionTile, settleIgnoresReach, tileKey, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { rivalReachOverMyTile } from "../client-reach-incursion/client-reach-incursion.js";
 import { authoritativeIsInReach, type ReachAuthoritativeState } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { keyForTile } from "../client-app-runtime-utils.js";
@@ -67,7 +67,7 @@ export const ownTileHeaderStatus = (
 ): TileMenuHeaderStatus | undefined => {
   const inReach = authoritativeIsInReach(state, keyForTile);
   const reachOwnerNames = (): string[] => rivalReachNamesForTile(state, tile, playerNameForOwner);
-  return tileMenuHeaderStatusForTile(tile, nowMs, (t) => inReach(t.x, t.y), reachOwnerNames);
+  return tileMenuHeaderStatusForTile(tile, nowMs, (t) => inReach(t.x, t.y), reachOwnerNames, true, garrisonExemptionTile(state.tiles, tile));
 };
 
 type OwnerNames = (ownerId?: string | null) => string | undefined;
@@ -80,7 +80,7 @@ export const rivalReachNamesForTile = (state: ReachAuthoritativeState, tile: Til
  * The empire whose reach covers visible land nobody holds, from the server's own stamp only: a visible tile
  * always carries `reachOwnerId` when someone's reach covers it, so no stamp means nobody's, and the local anchor
  * scan (an approximation) must not overrule it. Empty for fogged tiles (stale stamp), barbarians (no reach), the
- * viewer, and tiles garrisoned without reach (towns, docks, AFCs: settleIgnoresReach).
+ * viewer, and tiles garrisoned without reach (towns, docks, AFCs, relics: settleIgnoresReach).
  */
 export const rivalReachNamesForUnclaimedTile = (tile: Tile, me: string, playerNameForOwner: OwnerNames): string[] => {
   const reachOwnerId = tile.reachOwnerId;

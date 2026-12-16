@@ -56,7 +56,6 @@ export function createRelicCaptureDialog(state: NaturalWonderState, garrisoned: 
 function mountRelicGarrison(dialog: HTMLDialogElement, at: { x: number; y: number }, set: (selector: string, value: string) => void): void {
   const garrison = relicCaptureGarrisonStatus(at.x, at.y);
   if (garrison === "on_its_way") set(".relic-status", "Garrison on its way");
-  if (garrison === "out_of_reach") { set(".relic-status", "Outside your reach"); set(".relic-benefit", "Extend your reach to garrison it."); }
   const button = dialog.querySelector<HTMLButtonElement>(".relic-dialog-garrison");
   if (!button || garrison !== "ready") return;
   button.hidden = false;

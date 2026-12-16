@@ -7,7 +7,7 @@ import { insideReachText } from "../client-tile-menu-status/client-tile-menu-sta
 
 /**
  * True when an Expand To to (x, y) ends on land the player can't garrison: outside reach, and not a tile that is
- * garrisoned without reach (towns, docks, AFCs -- settleIgnoresReach). Same test as the post-send tip.
+ * garrisoned without reach (towns, docks, AFCs, relics -- settleIgnoresReach). Same test as the post-send tip.
  */
 export const waypointEndsOutsideReach = (
   target: { x: number; y: number },
