@@ -60,10 +60,6 @@ vec3 facet_normal(vec2 xz, float g) {
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec4 s = surface(world_pos.xz);
-	// Cut stone: where a range stands, the ground itself is flat planes.
-	if (s.z > 0.02 && s.x > 0.4) {
-		s.x = mix(s.x, facet_plane(world_pos.xz, 0.21).w, 0.8 * smoothstep(0.4, 0.6, s.x));
-	}
 	VERTEX.y = s.x;
 	world_pos.y = s.x;
 	shape = s.yzw;
@@ -81,7 +77,7 @@ void fragment() {
 	vec2 xz = world_pos.xz;
 	float h = world_pos.y;
 	// Normal from the height function itself, finer than the mesh.
-	float e = 0.07;
+	float e = 0.035;
 	float h0 = surface_height(xz);
 	vec3 n = normalize(vec3(h0 - surface_height(xz + vec2(e, 0.0)), e, h0 - surface_height(xz + vec2(0.0, e))));
 	vec4 masks = texture(mask_tex, xz / world_size);
@@ -103,7 +99,7 @@ void fragment() {
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
 	albedo = mix(albedo * vec3(0.96, 1.0, 0.94), albedo * vec3(1.0, 1.02, 1.0), smoothstep(0.3, 0.7, drift));
 	// Shade pooled under the forest canopy.
-	albedo *= mix(1.0, 0.4, smoothstep(0.05, 0.45, masks.a));
+	albedo *= mix(vec3(1.0), vec3(0.45, 0.52, 0.5), smoothstep(0.05, 0.45, masks.a));
 	float turf = (1.0 - masks.b) * (1.0 - masks.g) * (1.0 - masks.a) * (1.0 - mountain);
 	float earth_field = texture(detail_tex, xz * 0.017 + vec2(0.83, 0.41)).r + (wash_fine - 0.5) * 0.14;
 	float blades = luma(texture(grass_tex, xz * 1.3).rgb);
@@ -131,7 +127,7 @@ void fragment() {
 	if (range_near > 0.01) {
 		vec3 flat_n = facet_normal(xz, 0.21);
 		vec3 chip_n = facet_normal(xz + vec2(3.7, 1.9), 0.12);
-		n = normalize(mix(n, normalize(flat_n + chip_n * 0.25), 0.85 * smoothstep(0.3, 0.45, h)));
+		n = normalize(mix(n, normalize(flat_n + chip_n * 0.25), 0.0 * smoothstep(0.3, 0.45, h)));
 	}
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
 	// the clefts, with strata, grass on the ledges and scree at the foot.
@@ -151,8 +147,8 @@ void fragment() {
 	// Fracture lines running down the fall line of the cliffs.
 	float beds = smoothstep(0.56, 0.7, texture(detail_tex, xz * 2.7 + vec2(0.0, h * 0.12)).r) * (1.0 - tri.y);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
-	float lit = clamp(0.6 + n.y * 0.16 + (grain - 0.35) * 0.9 + (strata - 0.5) * 0.2 - beds * 0.3, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.085, 0.075, 0.07), vec3(0.44, 0.37, 0.31), lit);
+	float lit = clamp(0.6 + n.y * 0.16 + (grain - 0.35) * 1.3 + (strata - 0.5) * 0.2 - beds * 0.3, 0.0, 1.0);
+	vec3 rock = mix(vec3(0.085, 0.075, 0.07), vec3(0.46, 0.37, 0.3), lit);
 	// Three values: warm tan in the sun, grey-brown, deep umber on the far side.
 	float sunward = dot(n, normalize(vec3(-0.637, 0.515, 0.573)));
 	rock *= mix(vec3(0.56, 0.65, 0.84), vec3(1.06, 1.0, 0.94), smoothstep(0.02, 0.3, sunward));
@@ -183,9 +179,9 @@ void fragment() {
 	float apron = smoothstep(0.42, 0.5, skirt + (earth_field - 0.5) * 0.9 + (wobble2 - 0.5) * 0.35 + (pebble - 0.5) * 0.12) * step(0.02, skirt) * (1.0 - masks.a) * (1.0 - masks.g) * (1.0 - rocky) * step(0.02, shape.z);
 	albedo = mix(albedo, mix(vec3(0.5, 0.38, 0.2), vec3(0.6, 0.47, 0.27), wash_fine), apron * 0.8);
 	float fan = range_near * smoothstep(0.25, 0.33, h + (pebble - 0.5) * 0.06) * (1.0 - smoothstep(0.45, 0.85, h + (wobble - 0.5) * 0.3));
-	vec3 gravel = mix(vec3(0.36, 0.32, 0.26), vec3(0.64, 0.58, 0.49), smoothstep(0.3, 0.7, pebble)) * mix(0.85, 1.0, wash_fine);
+	vec3 gravel = mix(vec3(0.4, 0.34, 0.25), vec3(0.68, 0.6, 0.47), smoothstep(0.3, 0.7, pebble)) * mix(0.85, 1.0, wash_fine);
 	// Fans under the gullies, grass tongues between them.
-	fan *= smoothstep(0.34, 0.5, texture(detail_tex, xz * 0.31 + vec2(0.2, 0.7)).r + (h - 0.3) * 0.6);
+	fan *= smoothstep(0.4, 0.52, texture(detail_tex, xz * 0.31 + vec2(0.2, 0.7)).r + (h - 0.3) * 0.5);
 	albedo = mix(albedo, gravel, fan * 0.9);
 	float ledge = range_near * smoothstep(0.8, 0.9, soft_n.y) * smoothstep(0.7, 0.9, n.y) * smoothstep(0.4, 0.5, wash + wobble * 0.3) * smoothstep(0.5, 0.9, h);
 	albedo = mix(albedo, vec3(0.2, 0.3, 0.09), ledge * 0.7);

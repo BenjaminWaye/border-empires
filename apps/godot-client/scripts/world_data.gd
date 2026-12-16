@@ -289,6 +289,24 @@ func range_depth(wx: float, wz: float) -> float:
 	return lerpf(top, bottom, ty)
 
 
+## Ridged multifractal, 0..1: creased noise layered at five sizes, each layer
+## strongest on the crests of the one before, so a range breaks into
+## sub-peaks, spurs and gullies with knife edges.
+func _ridged(x: float, z: float) -> float:
+	var total := 0.0
+	var weight := 1.0
+	var amplitude := 0.5
+	var frequency := 0.075
+	for octave in 5:
+		var crease := 1.0 - absf(smooth_relief(x * frequency + 0.21 + octave * 0.37, z * frequency + 0.83 - octave * 0.19) * 2.0 - 1.0)
+		crease *= crease * weight
+		total += crease * amplitude
+		weight = clampf(crease * 2.2, 0.0, 1.0)
+		amplitude *= 0.5
+		frequency *= 2.1
+	return total
+
+
 ## Cliff bands: a slope broken into steep steps and narrow ledges.
 func _cliffs(m: float) -> float:
 	var t := m * 3.2
@@ -316,13 +334,12 @@ func height_at(wx: float, wz: float) -> float:
 		var inside := range_depth(px, pz)
 		var qx := wx + (smooth_relief(wx * 0.05 + 0.13, wz * 0.05 + 0.57) - 0.5) * 2.4
 		var qz := wz + (smooth_relief(wx * 0.05 + 0.61, wz * 0.05 + 0.29) - 0.5) * 2.4
-		var rib := 1.0 - absf(smooth_relief(qx * 0.21 + 0.67, qz * 0.21 + 0.35) * 2.0 - 1.0)
-		var shard := 1.0 - facet_relief(wx * 0.27 + 0.15, wz * 0.27 + 0.48)
-		var summit := 0.68 + 0.64 * smooth_relief(wx * 0.07 + 0.3, wz * 0.07 + 0.6)
-		var depth := (inside + 0.5 * smoothstep(0.0, 0.7, inside)) * (0.5 + 0.5 * rib) * summit
-		depth = depth / (1.0 + 0.5 * depth)
-		var mass := 3.3 * depth * depth / (depth + 0.1) + minf(inside * 2.5, 1.0) * (shard - 0.5) * 0.14
-		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + _cliffs(maxf(mass, 0.0))
+		var crags := _ridged(qx, qz)
+		var summit := 0.75 + 0.5 * smooth_relief(wx * 0.07 + 0.3, wz * 0.07 + 0.6)
+		var depth := (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit
+		depth = depth / (1.0 + 0.45 * depth)
+		var mass := 4.2 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags)
+		h = lerpf(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + maxf(mass, 0.0)
 	else:
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5)
 	h += smoothstep(-0.1, -0.5, base) * (mid - 0.5) * 0.2

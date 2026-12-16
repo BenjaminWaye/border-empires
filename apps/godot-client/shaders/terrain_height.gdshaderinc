@@ -33,6 +33,25 @@ float smooth_relief(vec2 uv) {
 	return textureLod(smooth_tex, uv, 0.0).r;
 }
 
+// Ridged multifractal, 0..1: creased noise layered at five sizes, each layer
+// strongest on the crests of the one before, so a range breaks into
+// sub-peaks, spurs and gullies with knife edges.
+float ridged(vec2 p) {
+	float total = 0.0;
+	float weight = 1.0;
+	float amplitude = 0.5;
+	float frequency = 0.075;
+	for (int octave = 0; octave < 5; octave++) {
+		float crease = 1.0 - abs(smooth_relief(p * frequency + vec2(0.21 + float(octave) * 0.37, 0.83 - float(octave) * 0.19)) * 2.0 - 1.0);
+		crease *= crease * weight;
+		total += crease * amplitude;
+		weight = clamp(crease * 2.2, 0.0, 1.0);
+		amplitude *= 0.5;
+		frequency *= 2.1;
+	}
+	return total;
+}
+
 // Cliff bands: a slope broken into steep steps and narrow ledges.
 float cliffs(float m) {
 	float t = m * 3.2;
@@ -63,13 +82,12 @@ vec4 surface(vec2 xz) {
 		float inside = textureLod(range_tex, clamp(wp / world_size, vec2(0.0), vec2(1.0)), 0.0).r;
 		// Ribs and gullies run down from the crest, bent so none is straight.
 		vec2 q = xz + (vec2(smooth_relief(xz * 0.05 + vec2(0.13, 0.57)), smooth_relief(xz * 0.05 + vec2(0.61, 0.29))) - 0.5) * 2.4;
-		float rib = 1.0 - abs(smooth_relief(q * 0.21 + vec2(0.67, 0.35)) * 2.0 - 1.0);
-		float shard = 1.0 - facet_relief(xz * 0.27 + vec2(0.15, 0.48));
-		float summit = 0.68 + 0.64 * smooth_relief(xz * 0.07 + vec2(0.3, 0.6));
-		float depth = (inside + 0.5 * smoothstep(0.0, 0.7, inside)) * (0.5 + 0.5 * rib) * summit;
-		depth = depth / (1.0 + 0.5 * depth);
-		float mass = 3.3 * depth * depth / (depth + 0.1) + min(inside * 2.5, 1.0) * (shard - 0.5) * 0.14;
-		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + cliffs(max(mass, 0.0));
+		float crags = ridged(q);
+		float summit = 0.75 + 0.5 * smooth_relief(xz * 0.07 + vec2(0.3, 0.6));
+		float depth = (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit;
+		depth = depth / (1.0 + 0.45 * depth);
+		float mass = 4.2 * depth * depth / (depth + 0.1) * (0.38 + 0.8 * crags);
+		h = mix(h, 0.22 + (broad - 0.5) * 0.2, smoothstep(0.3, 1.55, base)) + max(mass, 0.0);
 	} else {
 		h += mountain * (ridge * ridge * 1.7 + ridge_fine * 0.55 - 0.5);
 	}
