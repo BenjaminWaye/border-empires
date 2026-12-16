@@ -48,14 +48,14 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 		if (dash_marks > 0.5) {
 			// Key-art marks: short strokes in the empire's own colour, broken
 			// along their length and staggered from row to row.
-			float row = floor((xz.x + xz.y) * 2.4);
-			float gap = step(fract((xz.x - xz.y) * 1.0 + row * 0.5), 0.6);
-			stripe = abs(fract((xz.x + xz.y) * 2.4) - 0.5);
+			float row = floor((xz.x + xz.y) * 1.7);
+			float gap = step(fract((xz.x - xz.y) * 1.35 + row * 0.5), 0.48);
+			stripe = abs(fract((xz.x + xz.y) * 1.7) - 0.5);
 			// Never thinner than about two pixels; far out they melt into a wash.
-			float px = fwidth((xz.x + xz.y) * 2.4);
-			float thick = max(0.115, px * 0.55);
+			float px = fwidth((xz.x + xz.y) * 1.7);
+			float thick = max(0.07, px * 0.55);
 			float far = smoothstep(0.06, 0.17, px);
-			dashes = mix((1.0 - smoothstep(thick, thick + max(px, 0.02), stripe)) * gap * 0.95, 0.05, far);
+			dashes = mix((1.0 - smoothstep(thick, thick + max(px, 0.02), stripe)) * gap * 0.85, 0.05, far);
 			line_width = max(mix(0.12, 0.3, overview), fwidth(xz.x) * 3.0);
 			line = 1.0 - smoothstep(line_width, line_width + 0.015, d);
 			tint = owner.rgb;

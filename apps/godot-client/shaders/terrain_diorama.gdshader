@@ -58,7 +58,7 @@ void fragment() {
 	// through the turf along a ragged edge.
 	float wash = texture(detail_tex, xz * 0.045).r;
 	float wash_fine = texture(detail_tex, xz * 0.21 + vec2(0.5, 0.2)).r;
-	albedo *= 0.92 + smoothstep(0.25, 0.75, wash) * 0.14 + (wash_fine - 0.5) * 0.07;
+	albedo *= 0.95 + smoothstep(0.25, 0.75, wash) * 0.09 + (wash_fine - 0.5) * 0.06;
 	// Broad warm and cool drifts so no two meadows are the same green.
 	float drift = texture(detail_tex, xz * 0.013 + vec2(0.17, 0.61)).r;
 	albedo = mix(albedo * vec3(0.9, 1.0, 0.86), albedo * vec3(1.0, 1.03, 0.95), smoothstep(0.3, 0.7, drift));
@@ -70,13 +70,13 @@ void fragment() {
 	albedo *= mix(1.0, 0.9 + blades * 0.3, turf);
 	// Broad two-tone mottling, several tiles across.
 	float mottle = texture(detail_tex, xz * 0.031 + vec2(0.71, 0.23)).r;
-	albedo *= mix(1.0, mix(0.92, 1.08, smoothstep(0.35, 0.65, mottle)), turf);
+	albedo *= mix(1.0, mix(0.96, 1.06, smoothstep(0.35, 0.65, mottle)), turf);
 	// Turf dries to straw, then gives way to warm tan earth: no hard rim.
 	float open_ground = turf * (1.0 - smoothstep(0.4, 0.52, h));
 	float dry = smoothstep(0.56, 0.65, earth_field) * open_ground;
-	albedo = mix(albedo, vec3(0.36, 0.34, 0.09) * (0.85 + wash_fine * 0.3), dry * 0.5);
+	albedo = mix(albedo, vec3(0.36, 0.34, 0.09) * (0.85 + wash_fine * 0.3), dry * 0.18);
 	float bare = smoothstep(0.63, 0.72, earth_field + (wash_fine - 0.5) * 0.1) * open_ground;
-	vec3 earth = mix(vec3(0.5, 0.36, 0.14), vec3(0.6, 0.44, 0.19), wash_fine);
+	vec3 earth = mix(vec3(0.58, 0.45, 0.22), vec3(0.68, 0.54, 0.28), wash_fine);
 	albedo = mix(albedo, earth, bare * 0.9);
 
 	// Rock: scanned stone detail re-toned to warm painted cliffs, darker in
@@ -89,7 +89,7 @@ void fragment() {
 	float grain = luma(stone_x * tri.x + stone_y * tri.y + stone_z * tri.z);
 	float strata = sin(h * 9.0 + wobble * 5.0 + wash_fine * 3.0) * 0.5 + 0.5;
 	float lit = clamp(0.5 + n.y * 0.35 + (grain - 0.35) * 0.8 + (strata - 0.5) * 0.14, 0.0, 1.0);
-	vec3 rock = mix(vec3(0.22, 0.17, 0.12), vec3(0.8, 0.67, 0.49), lit);
+	vec3 rock = mix(vec3(0.17, 0.13, 0.09), vec3(0.74, 0.6, 0.41), lit);
 	float rocky = max(smoothstep(0.24, 0.4, slope) * step(0.3, h), mountain * smoothstep(0.45, 0.8, h));
 	float scree = mountain * (1.0 - rocky);
 	float pebble = texture(cell_tex, xz * 1.7).r;
