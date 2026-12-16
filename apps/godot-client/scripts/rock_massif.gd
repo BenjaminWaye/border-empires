@@ -9,7 +9,7 @@ extends Node3D
 
 const CELLS := 32
 const CHUNK := 8
-const MIN_RISE := 0.05
+const MIN_RISE := 0.1
 
 var world: WorldData
 
@@ -36,16 +36,18 @@ func setup(world_data: WorldData, fog: FogOfWar, sun: DirectionalLight3D, scan: 
 	for chunk_z in range(min_z, min_z + int(meta["sizeZ"]), CHUNK):
 		for chunk_x in range(min_x, min_x + int(meta["sizeX"]), CHUNK):
 			var positions := PackedVector3Array()
+			var normals := PackedVector3Array()
 			var indices := PackedInt32Array()
 			for tz in range(chunk_z, mini(chunk_z + CHUNK, min_z + int(meta["sizeZ"]))):
 				for tx in range(chunk_x, mini(chunk_x + CHUNK, min_x + int(meta["sizeX"]))):
 					if _near_mountain(tx, tz) and (fog == null or fog.is_explored(world.index_of(tx, tz))):
-						_tile(tx, tz, positions, indices)
+						_tile(tx, tz, positions, normals, indices)
 			if indices.is_empty():
 				continue
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
 			arrays[Mesh.ARRAY_VERTEX] = positions
+			arrays[Mesh.ARRAY_NORMAL] = normals
 			arrays[Mesh.ARRAY_INDEX] = indices
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -67,15 +69,19 @@ func _near_mountain(tx: int, tz: int) -> bool:
 
 ## One tile of rock: a grid of CELLS x CELLS quads, kept only where rock stands.
 ## Vertices just outside the rock are sunk, so its foot goes into the ground.
-func _tile(tx: int, tz: int, positions: PackedVector3Array, indices: PackedInt32Array) -> void:
+## Normals are smooth and taken from the heights (one ring past the tile, so
+## neighbouring tiles agree along their shared edge).
+func _tile(tx: int, tz: int, positions: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> void:
 	var side := CELLS + 1
+	var wide := side + 2
+	var step := 1.0 / CELLS
 	var rises := PackedFloat32Array()
-	rises.resize(side * side)
+	rises.resize(wide * wide)
 	var any := false
-	for j in side:
-		for i in side:
-			var rise := world.rock_rise(tx + i / float(CELLS), tz + j / float(CELLS))
-			rises[j * side + i] = rise
+	for j in wide:
+		for i in wide:
+			var rise := world.rock_rise(tx + (i - 1) * step, tz + (j - 1) * step)
+			rises[j * wide + i] = rise
 			any = any or rise > MIN_RISE
 	if not any:
 		return
@@ -87,14 +93,17 @@ func _tile(tx: int, tz: int, positions: PackedVector3Array, indices: PackedInt32
 	var base := positions.size()
 	for j in side:
 		for i in side:
-			var u := i / float(CELLS)
-			var v := j / float(CELLS)
+			var u := i * step
+			var v := j * step
 			var ground := lerpf(lerpf(g00, g10, u), lerpf(g01, g11, u), v)
-			var rise := rises[j * side + i]
+			var k := (j + 1) * wide + i + 1
+			var rise := rises[k]
 			positions.append(Vector3(tx + u, ground - WorldData.ROCK_SEAT + rise if rise > MIN_RISE else ground - 0.3, tz + v))
+			normals.append(Vector3(rises[k - 1] - rises[k + 1], 2.0 * step, rises[k - wide] - rises[k + wide]).normalized())
 	for j in CELLS:
 		for i in CELLS:
-			var k := j * side + i
-			if rises[k] <= MIN_RISE and rises[k + 1] <= MIN_RISE and rises[k + side] <= MIN_RISE and rises[k + side + 1] <= MIN_RISE:
+			var k := (j + 1) * wide + i + 1
+			if rises[k] <= MIN_RISE and rises[k + 1] <= MIN_RISE and rises[k + wide] <= MIN_RISE and rises[k + wide + 1] <= MIN_RISE:
 				continue
-			indices.append_array([base + k, base + k + 1, base + k + side, base + k + 1, base + k + side + 1, base + k + side])
+			var a := base + j * side + i
+			indices.append_array([a, a + 1, a + side, a + 1, a + side + 1, a + side])

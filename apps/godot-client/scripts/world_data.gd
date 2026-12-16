@@ -57,7 +57,7 @@ var diorama_relief := false
 ## rectangle the ground stays low and the rock stands on it as its own mesh
 ## (scripts/rock_massif.gd); rock_rise is its height above the ground.
 const ROCK_SCALE := 1.0
-const ROCK_SEAT := 0.05
+const ROCK_SEAT := 0.12
 var rock_meta := {}
 var _rock_height := PackedFloat32Array()
 

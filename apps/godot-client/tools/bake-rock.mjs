@@ -91,7 +91,7 @@ const slabLift = (x, z) => {
     }
   }
   const lean = offX * (hash(idX, idZ, 303) - 0.5) + offZ * (hash(idX, idZ, 304) - 0.5);
-  return smoothstep(0, 0.07, f2 - f1) * ((hash(idX, idZ, 305) - 0.42) * 0.42 + lean * 0.7);
+  return smoothstep(0, 0.2, f2 - f1) * ((hash(idX, idZ, 305) - 0.42) * 0.42 + lean * 0.7);
 };
 const byte = (value) => Math.round(Math.max(0, Math.min(1, value)) * 255);
 for (let r = 0; r < depth; r += 1) {
@@ -106,7 +106,9 @@ for (let r = 0; r < depth; r += 1) {
     // spine instead of one level wall, and never a needle.
     const thin = dioramaThinRidgeAt(x, z, 1.3);
     const teeth = 1 - Math.abs(fbm(x * 1.2, z * 1.2, 2, 171) * 2 - 1);
-    let rise = sample.rise * (1 + thin * (fbm(x * 0.55, z * 0.55, 2, 137) * 1.3 + teeth * 0.6 - 0.95));
+    // Along a thin ridge the rock gathers into separate peaks with low saddles.
+    const gather = smoothstep(0.3, 0.7, fbm(x * 0.8 + 3.1, z * 0.8 + 7.7, 2, 137));
+    let rise = sample.rise * (1 + thin * (gather * 1.25 + teeth * 0.35 - 0.8));
     const cap = 0.9;
     if (rise > cap) rise = cap + (rise - cap) * (1 - 0.6 * Math.min(1, thin * 1.5));
     // Steeper toward the top, then broken into slabs.
