@@ -14,6 +14,48 @@ uniform float live_marks = 0.0;
 // 1: the key art's broken dashes in the empire's saturated colour.
 uniform float dash_marks = 0.0;
 
+// Physical pixels per CSS pixel, so the frontier dashes keep the web's
+// on-screen size (terrain.gd sets it from the screen scale).
+uniform float hatch_pixel_ratio = 1.0;
+
+// The web's frontier hatch (client-frontier-hatch-pattern.ts,
+// DEFAULT_FRONTIER_HATCH): owner-colour diagonal dashes, 0.7 opaque over a 0.1
+// wash, that keep about 16 px between stripes on screen. A power-of-two
+// ladder from 4 stripe pairs per tile down to one per 4 tiles picks the
+// density, crossfading near each step, so zooming out makes them fatter and
+// further apart instead of fading away.
+const float HATCH_STRIPE = 0.7;
+const float HATCH_GAP = 0.1;
+const float HATCH_HALF_WIDTH = 0.17;
+const float HATCH_DASH_HALF = 0.36;
+const float HATCH_SPACING_PX = 16.0;
+const float HATCH_MIN_LEVEL = -2.0;
+const float HATCH_MAX_LEVEL = 2.0;
+
+float hatch_pattern(vec2 p, float n) {
+	float t = (p.x + p.y) * n;
+	float m = floor(t + 0.5);
+	float aa = fwidth(p.x + p.y) * n * 0.75;
+	float stripe = 1.0 - smoothstep(HATCH_HALF_WIDTH - aa, HATCH_HALF_WIDTH + aa, abs(t - m));
+	float along = (p.x - p.y) * n / 2.0;
+	float aa2 = fwidth(p.x - p.y) * n / 2.0 * 0.75;
+	float c2 = abs(fract(along + m * 0.5) - 0.5);
+	return stripe * (1.0 - smoothstep(HATCH_DASH_HALF - aa2, HATCH_DASH_HALF + aa2, c2));
+}
+
+// Opacity of the frontier hatch at world xz `p`.
+float frontier_hatch(vec2 p) {
+	float tile_step = max(max(length(dFdx(p)), length(dFdy(p))), 1e-5);
+	float px_per_tile = 1.0 / (tile_step * hatch_pixel_ratio);
+	float level = clamp(log2(px_per_tile / (HATCH_SPACING_PX * sqrt(2.0))), HATCH_MIN_LEVEL, HATCH_MAX_LEVEL);
+	float lo = exp2(floor(level));
+	float blend = floor(level) >= HATCH_MAX_LEVEL ? 0.0 : smoothstep(0.6, 1.0, level - floor(level));
+	float stripe = mix(hatch_pattern(p, lo), hatch_pattern(p, lo * 2.0), blend);
+	float striped = mix(HATCH_GAP, HATCH_STRIPE, stripe);
+	float mean = HATCH_GAP + (HATCH_STRIPE - HATCH_GAP) * min(1.0, 2.0 * HATCH_HALF_WIDTH) * min(1.0, 2.0 * HATCH_DASH_HALF);
+	return mix(striped, mean, smoothstep(0.2, 0.5, fwidth(p.x + p.y) * lo));
+}
+
 // Owner alpha is the empire id (1..127), plus 128 on garrisoned tiles.
 float owner_key(float alpha) {
 	return mod(floor(alpha * 255.0 + 0.5), 128.0);
@@ -46,23 +88,16 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 		float stripe = abs(fract((xz.x + xz.y) * 4.0) - 0.5);
 		float dashes = 1.0 - smoothstep(0.07, 0.1, stripe);
 		if (dash_marks > 0.5) {
-			// Key-art marks: short strokes in the empire's own colour, broken
-			// along their length and staggered from row to row.
-			float row = floor((xz.x + xz.y) * 1.7);
-			float gap = step(fract((xz.x - xz.y) * 1.35 + row * 0.5), 0.62);
-			stripe = abs(fract((xz.x + xz.y) * 1.7) - 0.5);
-			// Never thinner than about two pixels; far out they melt into a wash.
-			float px = fwidth((xz.x + xz.y) * 1.7);
-			float thick = max(0.085, px * 0.55);
-			float far = smoothstep(0.04, 0.11, px);
-			dashes = mix((1.0 - smoothstep(thick, thick + max(px, 0.02), stripe)) * gap * 0.95, 0.05, far);
+			// The empire's own colour; the dashes are frontier_hatch below.
 			line_width = max(mix(0.08, 0.3, overview), fwidth(xz.x) * 3.0);
 			line = 1.0 - smoothstep(line_width, line_width + 0.015, d);
 			tint = owner.rgb;
 		}
-		float hatch = mix(dashes * mix(0.7, 0.9, dash_marks), 0.3, overview) * (1.0 - mountain);
-		// Garrisoned land is a solid, saturated fill instead of dashes.
-		hatch *= 1.0 - rocky * dash_marks;
+		float hatch = mix(dashes * 0.7, 0.3, overview) * (1.0 - mountain);
+		if (dash_marks > 0.5) {
+			// The live game's frontier: the web hatch at every zoom.
+			hatch = frontier_hatch(xz) * (1.0 - mountain);
+		}
 		// Garrisoned ground is a pale worn pad, so buildings read against it.
 		float cover = mix(hatch, 0.62, garrisoned);
 		if (dash_marks > 0.5) {

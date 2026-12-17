@@ -59,6 +59,7 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 		material.set_shader_parameter("shore_tex", ImageTexture.create_from_image(WorldShore.image(world)))
 		material.set_shader_parameter("live_marks", 1.0 if live_marks else 0.0)
 		material.set_shader_parameter("dash_marks", 0.0 if live_marks else 1.0)
+		material.set_shader_parameter("hatch_pixel_ratio", maxf(1.0, DisplayServer.screen_get_scale()))
 	if realistic:
 		material.set_shader_parameter("albedo_layers", layer_array("diff"))
 		material.set_shader_parameter("normal_layers", layer_array("nor"))
